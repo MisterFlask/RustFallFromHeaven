@@ -1019,6 +1019,9 @@ impl Game {
             self.cities[c].has_religion[religion] = new_value;
             self.plot_update_sight(plot, true, true);
             // FfH: End Modify
+            if new_value && d.religions[religion].betrayal {
+                self.cities[c].betrayal_turn = crate::council::BetrayalTurn(self.game_turn() + d.defines.betrayal_turns);
+            }
 
             for vote_source in d.vote_sources.keys() {
                 self.city_process_vote_source_bonus(c, vote_source, true);

@@ -46,6 +46,10 @@ use crate::setup::{PlayerSetup, SlotStatus};
 use crate::structs::*;
 use ffh_data::*;
 
+/// The game turn from which a player's units no longer all ambush ([`Player::ambush_until`]).
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
+pub struct AmbushUntil(pub i32);
+
 /// C++ `CvPlayer` (+ the `CvPlayerAI` members that rules code touches, prefixed `ai_`).
 #[derive(Clone, Debug, Default)]
 pub struct Player {
@@ -201,7 +205,10 @@ pub struct Player {
     pub declaring_war: bool,
     /// C++ `m_bDisableHuman` (`getDisableHuman`; set through `player_set_disable_human`).
     pub disable_human: bool,
-    pub hide_units: bool,
+    /// Nox Noctis: its units ambush in its own land (engagement/ambush.rs).
+    pub ambush_in_own_lands: bool,
+    /// Its units ambush while the game turn is before this one (Veil of Night).
+    pub ambush_until: AmbushUntil,
     pub ignore_food: bool,
     pub insane: bool,
     pub see_invisible: bool,
@@ -575,7 +582,8 @@ impl Player {
             assimilation: false,
             declaring_war: false,
             disable_human: false,
-            hide_units: false,
+            ambush_in_own_lands: false,
+            ambush_until: AmbushUntil(0),
             ignore_food: false,
             insane: false,
             see_invisible: false,

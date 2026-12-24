@@ -54,7 +54,7 @@ const KIND = { strike: "Strike", charge: "Charge", stab: "Stab", shoot: "Shoot",
 const SPELL = { maelstrom: "SPELL_MAELSTROM", snowfall: "SPELL_SNOWFALL" };
 const TERRAIN = { grassland: "TERRAIN_GRASS", plains: "TERRAIN_PLAINS", desert: "TERRAIN_DESERT", tundra: "TERRAIN_TUNDRA", marsh: "TERRAIN_MARSH" };
 
-const ATT = { player: 0, shown_player: 0, civ: "CIVILIZATION_GRIGORI", leader: "LEADER_CARDITH", label: "1st Army", army: 3, garrison_of: null };
+const ATT = { player: 0, civ: "CIVILIZATION_GRIGORI", leader: "LEADER_CARDITH", label: "1st Army", army: 3, garrison_of: null };
 const CITY = { id: 7, name: "Strages", owner: 1, size: 6, defense_pct: 50 };
 
 /** The sides' pools: each puts 5 places in its line (the rules' largest squad, a large unit 2) and
@@ -81,17 +81,17 @@ const SCENARIOS = {
   field: {
     sc: { ...Sc.SCENARIOS.open, ...POOLS.field },
     text: "The 1st Army (Grigori) meets a Calabim host on open grassland: five places a side, a Hill Giant filling two.",
-    def: { player: 1, shown_player: 1, civ: "CIVILIZATION_CALABIM", leader: "LEADER_FLAUROS", label: "Calabim host", army: 9, garrison_of: null },
+    def: { player: 1, civ: "CIVILIZATION_CALABIM", leader: "LEADER_FLAUROS", label: "Calabim host", army: 9, garrison_of: null },
   },
   forest: {
     sc: { ...Sc.SCENARIOS.forest, ...POOLS.forest },
     text: "The 1st Army attacks a Calabim warband holding a forest: arrows deal half, no flanking.",
-    def: { player: 1, shown_player: 1, civ: "CIVILIZATION_CALABIM", leader: "LEADER_FLAUROS", label: "Calabim warband", army: 11, garrison_of: null },
+    def: { player: 1, civ: "CIVILIZATION_CALABIM", leader: "LEADER_FLAUROS", label: "Calabim warband", army: 11, garrison_of: null },
   },
   hills: {
     sc: { ...Sc.SCENARIOS.forest, ...POOLS.forest, ground: { terrain: "plains", feature: "none", hills: true, city: false, cityDef: 50 } },
     text: "The 1st Army attacks a Calabim warband on a hill: the attackers deal 25% less, the defenders' arrows 25% more.",
-    def: { player: 1, shown_player: 1, civ: "CIVILIZATION_CALABIM", leader: "LEADER_FLAUROS", label: "Calabim warband", army: 11, garrison_of: null },
+    def: { player: 1, civ: "CIVILIZATION_CALABIM", leader: "LEADER_FLAUROS", label: "Calabim warband", army: 11, garrison_of: null },
   },
   raid: {
     sc: {
@@ -100,13 +100,13 @@ const SCENARIOS = {
       def: [U.archer(), U.axeman(), U.disciple()],
     },
     text: "The 1st Army storms Strages, held by three units behind walls at 20%: the city should fall.",
-    def: { player: 1, shown_player: 1, civ: "CIVILIZATION_CALABIM", leader: "LEADER_FLAUROS", label: "Strages", army: null, garrison_of: CITY.id },
+    def: { player: 1, civ: "CIVILIZATION_CALABIM", leader: "LEADER_FLAUROS", label: "Strages", army: null, garrison_of: CITY.id },
     city: { ...CITY, defense_pct: 20, size: 3 },
   },
   city: {
     sc: { ...Sc.SCENARIOS.city, ...POOLS.city },
     text: "The 1st Army assaults Strages, a Calabim city behind walls at 50%: their arrows strike the first attacker as it comes in.",
-    def: { player: 1, shown_player: 1, civ: "CIVILIZATION_CALABIM", leader: "LEADER_FLAUROS", label: "Strages", army: null, garrison_of: CITY.id },
+    def: { player: 1, civ: "CIVILIZATION_CALABIM", leader: "LEADER_FLAUROS", label: "Strages", army: null, garrison_of: CITY.id },
     defStrike: { pct: 15 },
   },
 };

@@ -47,6 +47,7 @@ pub mod diplomacy;
 pub mod economy;
 pub mod empire;
 pub mod ending;
+pub mod esus;
 pub mod ext;
 pub mod events;
 pub mod expansion;
@@ -391,10 +392,10 @@ impl Controller for Ai {
             LairOutcome::Monster { monster, henchman, count, .. } => -(g.d.units[monster].attack_rating() * 10 + g.d.units[henchman].attack_rating() * count * 3),
             LairOutcome::Result(key) => match key {
                 "DEATH" => -10_000,
-                "DEMONIC_POSSESSION" | "CRAZED" | "CAGE" => -900,
+                "DEMONIC_POSSESSION" | "CAGE" => -900,
                 "PLAGUED" | "WITHERED" | "DISEASED" => -600,
                 "COLLAPSE" => -100 - g.units[u].damage,
-                "POISONED" | "RUSTED" | "ENRAGED" => -200,
+                "POISONED" | "RUSTED" | "ENRAGED" | "CRAZED" => -200,
                 k if k.starts_with("SPAWN_") => -300,
                 "NOTHING" => 0,
                 "TECH" | "GOLDEN_AGE" => 500,

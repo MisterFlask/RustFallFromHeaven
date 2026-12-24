@@ -169,7 +169,7 @@ units whose invisibility type hides them (`CvUnit::isInvisible`).
   barbarians and civ enemies near a city (`production::barbarians_near`, `oracle::civ_enemy_near`),
   sorties (`oracle::sortie_ok`) and the enemy's forces near our cities when weighing peace
   (`diplomacy::front_forces`). FfH's hidden units (the Hidden and Invisible promotions,
-  assassins, shadows, hidden nationality) stay hidden: stealth is how those units and
+  assassins) stay hidden: stealth is how those units and
   civilizations play.
 - **What we attack: fog included** (`view::sees_units`, once switch `FOG_ATTACK`): a city's garrison
   on any revealed plot (`combat_sim::visible_defenders`, the siege and amphibious planners, the
@@ -1875,9 +1875,7 @@ Every barbarian sea unit (`Role::Naval`, `Transport`, `SeaExplore`) plays [`barb
    (20 turns; here and below, a port, sea, or plot a ship reaches is one the rules find it a way to:
    the reach flood crosses unknown land and ice); in port it stays while damaged above `HEALED_PCT` (10%).
 2. *Kill*: an enemy ship (the rules' `unit_is_enemy`, as in `warships::enemy_ship`: a team at war
-   with ours, barbarians always, and a ship of hidden nationality, a pirate, whatever its real
-   team, as the guard's own test reads it; with the war tested against the real team, a guard
-   sailed out to a pirate and never attacked it) it can attack this turn (next
+   with ours, and barbarians always) it can attack this turn (next
    to a plot it reaches with moves left) at the rules' odds (`get_combat_odds`) of `ODDS_BAR`
    (65%), or `ODDS_BAR_PRIZE` (50%) against a transport seen carrying units, a ship on Patrol or a
    ship on a sea resource of ours. Order: loaded transports, other prizes, best odds. Each attack is
@@ -2478,6 +2476,22 @@ the odds of failing on the way) against the best building, while such a city lie
 on the landmass. It almost never fires: the shrine comes late (after turn 300, a Great Prophet's
 work), open borders are rare by then, and a building nearly always outscores a gold a turn.
 
+## The Council of Esus (`esus.rs`)
+
+What the AI does with a state religion of deniable raids and betrayal (docs/PORTING.md, "Changes
+from FFH2"; a rules change, so not gated):
+
+- **It raids**: a follower declares raid wars whatever its leader's traits (`ext::raid_wars`).
+- **Agents**: one at a time, a spare unit of the religion (no hero, guard or army unit, alone in its
+  group) goes to the nearest foreign city, within 12 turns, that is open to it and lacks the
+  religion, and spreads it there once the treasury covers the price (at most 200 gold). Seldom seen:
+  docs/AI_LOG.md, "The Council of Esus's agents".
+- **Deserters**: every estimate of an attack counts the guards left after the desertion
+  (`combat_sim::visible_defenders`, `Game::engage_defenders`).
+- **Ambush**: auto-sort gives each squad without an ambusher one from a squad with several
+  (`squad_spread_ambushers`, the rules' code, for a human too). Veil of Night is started at war or
+  preparing one (`world_spells::expert_moment`).
+
 ## Raid wars (`raid_wars.rs`)
 
 A raid war (docs/RAIDS.md, section 13) is a rules change, so it is not gated on the AI. What
@@ -2496,8 +2510,8 @@ city to attack counts wars of conquest only (`team_at_full_war`):
 - the Raiders' raidable cities (`raids::raidable`).
 
 **No stack crosses the cap by accident.** A raid enemy's land is closed to every group of ours
-that stands in squads, except the raiding party (`raid_wars::off_limits`). Civilians and units
-of hidden nationality may enter: the cap does not count them.
+that stands in squads, except the raiding party (`raid_wars::off_limits`). Civilians may
+enter: the cap does not count them.
 - While its team is in a raid war, such a group moves one turn at a time (`raid_wars::step`,
   read by `units::move_to` and the campaign's `order`). The rules carry a move of many turns on
   at the start of each turn, before the AI sees it, and the cap counts where the turn ends. The
@@ -2867,11 +2881,8 @@ counts no Caravan as a defender.
 **Raids.** An enemy caravan (a team at war) on land is a hunt target wherever a stack reaches it
 (`military::find_targets`: not limited to 6 plots of our cities like other units), its value raised
 by 5 per gold of plunder (`TRADE_PLUNDER_TURNS` x its pay, at most +1000); at sea it is a warship's
-target (`warships::targets`, a prize: the 500 bar). A unit of hidden nationality (the AI had no play
-for them; the units with `PROMOTION_HIDDEN_NATIONALITY` free) attacks the caravans of every team that
-is not ours, our vassal, our master or one we are Pleased with: ships through the same warship rule,
-land units through `caravans::raid` (a caravan next to a plot it reaches this turn, alone on its plot
-but for other caravans, at the rules' odds of 650 or more, the most plunder first). **Guarding**: the
+target (`warships::targets`, a prize: the 500 bar). (The raids of units of hidden
+nationality went with the promotion, 2026-12-23.) **Guarding**: the
 seas our open routes' paths cross are the warships' guard need after our ports' and our outposts'
 lanes (`warships::guard`).
 
@@ -3900,7 +3911,7 @@ civilization forced, two fresh seeds each, full games: the same checksums before
 FfH's conditions, the AI's default timing: Legends, Rally, River of Blood and Gifts of
 Nantosuelta at 5 cities (Stasis, at 5 cities too, was replaced on 2026-11-11 by Frozen Passage, a
 targeted spell whose AI is above); Warcry at war with 25 units; Veil of Night at peace with 25
-units; Wild Hunt at war with 20 units; Into the Mist at 40 units; Sanctuary, March of the Trees
+units (at war or preparing one since 2026-12-23); Wild Hunt at war with 20 units; Into the Mist at 40 units; Sanctuary, March of the Trees
 and Divine Retribution at war with two teams (with one since 2026-12-22, `expert_moment`: two at
 once held in 2 of 22 Elohim games and 2 of 30 Ljosalfar games); Raging Seas at war with a player whose fleet is worth
 more than 10; Ardor at 5 great people; Revelry at 25 population; Religious Fervor with 5 cities of

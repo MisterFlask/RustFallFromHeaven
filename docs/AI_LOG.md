@@ -21,6 +21,23 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## The Council of Esus's agents (2026-12-23)
+
+With the Council's new rules (docs/ENGAGEMENTS.md "Ambush", docs/SIEGES.md "Deserters", docs/RAIDS.md
+14.10) its AI follower declares raid wars and sends agents to spread it abroad (`esus.rs`). Over 24
+games of 300 turns (Standard, 6 civilizations): the Council was adopted in most, a follower chose raid
+wars in 14, and an agent spread it only 3 or 4 times, in 2. A treasury asked for before setting out
+stopped 80% of the turns; without that condition the count did not move (4). What remains: the
+religion is already in 7 foreign cities or more, so that the next costs over 200 gold (in about half
+of the turns that get that far), and the units of the religion guard cities, march in armies or
+are heroes. So the AI has little from the betrayal: over 14 games its followers fought 196 battles at
+foreign cities, 27 of them at a city with the religion, and guards deserted before 3. Not pursued
+(a rules change is not gated on the AI); a next step would be a unit trained as an agent before a war.
+
+The guardrail (64 games, 300 turns, against b6ddb4da0) was flat: at turn 100 5.2 cities and 15.6
+techs on both sides; cities taken by civilizations 1700 and 1639, by barbarians 94 and 83;
+eliminations 205 and 189; raid wars 226 and 274. A turn costs the same (96 and 93 ms).
+
 ## How the entries were measured (the rules until 2026-11-03)
 
 - Development: `crates/ffh-cli/scripts/civ_ab.py` (or `ai_metrics.py` / `ab_compare.py` for

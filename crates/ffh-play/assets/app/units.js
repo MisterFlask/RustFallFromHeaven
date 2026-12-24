@@ -83,7 +83,7 @@ addHelp({
         "ul",
         h("li", "Patrol: a warship on a sea plot outside a city takes the order; it ends the ship's moves, and ends when the ship moves or takes another order. Barbarian ships do not patrol."),
         h("li", "A side's strength in a sea: the sum of its warships' strength on Patrol there (damage and wear included). Ships passing through count for nothing."),
-        h("li", `A sea is held by an enemy (closed to you) while it has strength above 0 there and at least ${pct("sea_hold_percent", "a set multiple")} of yours. You hold it at ${pct("sea_hold_percent", "that multiple")} of every enemy's strength there, or as soon as you patrol where no enemy does. Ships of hidden nationality count as at war with everyone.`),
+        h("li", `A sea is held by an enemy (closed to you) while it has strength above 0 there and at least ${pct("sea_hold_percent", "a set multiple")} of yours. You hold it at ${pct("sea_hold_percent", "that multiple")} of every enemy's strength there, or as soon as you patrol where no enemy does.`),
       ),
       h("h4", "Blockade"),
       h(

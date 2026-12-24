@@ -25,7 +25,7 @@ The decisions:
 - A route is established once and then runs by itself: no order is ever given to its caravans.
 - Two caravans a route. Each pays while it lives and is raided separately.
 - A raid weakens a route sharply and never destroys it. Nothing has to be re-established.
-- Killing a caravan is an act of war, except by a unit of hidden nationality.
+- Killing a caravan is an act of war.
 - A route to another civilization needs open borders with it and no agreement from it.
 - The sender owns the route. A caravan may carry one of the sender's resources: the resource goes
   to the recipient, the higher pay to the sender, more when the recipient lacked the resource.
@@ -277,8 +277,7 @@ A rules change is not gated on the AI (CLAUDE.md): it does something reasonable 
   resource only to its vassal or master, or to a team at war with a team it is at war with. It
   never loads its only copy and never refits.
 - **Raiding.** A unit already hunting (an army's hunt, a warship's attack) takes an enemy caravan
-  in reach as a target at good odds. Its hidden-nationality units hunt the caravans of every
-  team that is not its vassal, master or friend. The barbarians do nothing new.
+  in reach as a target at good odds. The barbarians do nothing new.
 - **Guarding.** One more patrol need for its warships: a sea its routes pass through
   (`naval::patrol_target`).
 - **Open borders.** The resources it receives from the other's caravans count in what open
@@ -309,8 +308,7 @@ A rules change is not gated on the AI (CLAUDE.md): it does something reasonable 
   vassal, a master or a team at war with a civilization we are at war with, and only a spare. No
   refit.
 - **Raiding**: as section 8 (an enemy caravan is a hunt and warship target, its plunder in its
-  value; hidden-nationality units attack the caravans of every team that is not theirs, a vassal, a
-  master or one they are Pleased with), with "friend" read as Pleased or better.
+  value).
 - **Guarding**: the seas of our open routes' paths are a guard need of `warships::guard` (there is no
   `naval::patrol_target`).
 - **Open borders**: not the cargo's resources but the routes. Either of two reasons is one
@@ -550,7 +548,7 @@ Choices made where this spec was silent (each open to change):
   then the path toward the city it is bound for.
 - **Waiting**: before each step the plot's cost is taken again (a sea closed meanwhile stops it)
   and the step waits on any unit at war with the owner's team there (`unit_is_enemy`, seen or not:
-  animals, the barbarians and hidden nationality included).
+  animals and the barbarians included).
 - **The move** is `group_move` with the caravan as its forced unit (the rules' step: sight,
   entering a city, the sea patrols' interception, escorts); its movement points are restored after
   each step and its group is set asleep.

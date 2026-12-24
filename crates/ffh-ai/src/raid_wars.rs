@@ -25,10 +25,9 @@ pub(crate) fn raid_land(g: &Game, team: TeamId, q: PlotIdx) -> bool {
     g.map.plots[q].owner.is_some_and(|o| g.team_in_raid_war(team, g.players[o].team))
 }
 
-/// Whether group `grp` holds a unit the cap counts: one that stands in squads, not of hidden
-/// nationality.
+/// Whether group `grp` holds a unit the cap counts: one that stands in squads.
 fn counts(g: &Game, grp: GroupId) -> bool {
-    g.groups[grp].units.iter().any(|&u| g.units.contains(u) && !g.unit_is_hidden_nationality(u) && g.unit_in_squads(u) && !g.unit_is_caravan(u))
+    g.groups[grp].units.iter().any(|&u| g.units.contains(u) && g.unit_in_squads(u) && !g.unit_is_caravan(u))
 }
 
 /// The squads land army `a` forms where it stands. A commissioned army has no squads of its own
@@ -240,7 +239,7 @@ pub(crate) fn party_turn(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) ->
     if !abroad {
         let a = crate::raids::stack_army(g, grp);
         for o in g.groups[grp].units.clone() {
-            if g.units.contains(o) && g.units[o].army != a && g.unit_in_squads(o) && !g.unit_is_hidden_nationality(o) {
+            if g.units.contains(o) && g.units[o].army != a && g.unit_in_squads(o) {
                 g.unit_join_group(o, None, true);
             }
         }

@@ -112,6 +112,32 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
+- **Hidden Nationality is gone** (2026-12-23, the owner's decision). The promotion, Mask, Declare
+  Nationality and every rule that read them are removed: a unit always shows its owner, and
+  attacks only those its team is at war with. What its holders have instead: **Ambush** (next entry)
+  for the Nightwatch, the Shadowrider and Alazkan; nothing for Magnadine's Mercenary; the Mistform
+  stays invisible; Pirates and Privateers earn double the gold of raided outpost lanes; no patrol
+  intercepts the Black Wind; the three Hill Giants of the Pact of the Nilhorn start with 10 XP and so
+  does the Guild of the Nine's Assassin **(default)**. Wild animals are still everyone's enemy, by
+  being wild animals. Saves of format 95 on still load: the promotion's holders lose it.
+- **Ambush** (2026-12-23; docs/ENGAGEMENTS.md, "Ambush"). When a squad with an ambusher attacks
+  outside a city, two random enemy units swap places. The Shadow, the Courtesan and the Dwarven Shadow have it in place of their invisibility, with the
+  Nightwatch, the Shadowrider and Alazkan. Veil of Night gives it to all its caster's units for 3 turns (it gave them
+  Hidden Nationality), Nox Noctis to its owner's units in their own lands (it hid them). The three Shadows
+  lose their free Marksman and stab once from any row (twice from the middle before).
+- **The Council of Esus as a state religion** (2026-12-23; `council.rs`). (1) *Deniable raids*: a raid
+  war its followers declare without a casus belli gives the raided side none, brings in none of its
+  pact partners, and ends none of the raider's own pacts. (2) *Betrayal*: when a follower first attacks
+  a foreign city that has had the Council for 10 turns, in a war of conquest, half the city's guards
+  (rounded down) desert before the battle, and not again there for 10 turns; new guards muster in their
+  place. (3) *Sight*: every follower sees around every city with the Council (FFH2: the holy
+  city's owner). (4) Spreading it to a foreign city costs 25 gold more for each other foreign
+  city that has it. The numbers are **(default)**.
+- **Crazed units strike their own** (2026-12-23, the owner's decision; docs/ENGAGEMENTS.md, "Crazed
+  units"). Each attack action of a Crazed unit has a 20% chance to hit the nearest unit of its own
+  squad. They no longer turn Enraged over time.
+- **A patrol keeps a raid war going** (2026-12-23; docs/RAIDS.md, 13.8): a ship on Patrol in a sea
+  on which the other side has a port counts as a squad on its land does for the quiet end.
 - **The Mercurians always come through a finished Mercurian Gate** (2026-12-23). FFH2 brought nobody,
   and the wonder was spent, when no tile beside the city was free; now they come, and the city's units
   stay in it. Likewise the City Split and Sovereign City events, which did nothing without a free
@@ -1196,7 +1222,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   borders, not on fresh water); `SHIP_BLOCKADE_RANGE`, the blockade of the plots within 3 of the
   ship and the trade-route gold a blockading ship took from cities near it at its turn start
   (`collectBlockadeGold`) are gone. A team's strength in a sea is its warships' on Patrol there; a
-  sea is closed to a team when an enemy (a ship of hidden nationality: everyone's enemy) has
+  sea is closed to a team when an enemy has
   strength there and at least twice the team's. In a closed sea the team cannot work the water plots
   and its trade does not cross them; a coastal city all of whose seas are closed is blockaded.
   *Interception*: a group that steps onto a plot of a sea where an enemy patrols is attacked once
@@ -2253,8 +2279,7 @@ that no player chooses):
     after Blood of the Phoenix a Settler or Great Person could be used twice.
   - *The same unit made again* (a return from death, a change of owner) also counts once among the
     units ever made, so a world unit that then deserts can be trained again; gets back no Recruiter
-    or immortality it has used up, no Hidden Nationality it has given up (Alazkan or the Black Wind
-    after Declare Nationality or Revelation), and no second free pick; and keeps its Wounds, as it does through
+    or immortality it has used up, and no second free pick; and keeps its Wounds, as it does through
     an upgrade.
   - *A mutated unit* that returns from death or changes owner keeps its mutations and rolls no new ones.
     A puppet does not copy Mutated, as its help says (it was mutated anew in every battle), a Flesh
@@ -2344,7 +2369,7 @@ that no player chooses):
 - **Fair Winds has no chance to wear off** (2026-12-23): it is an aura, given or taken back at each
   of the owner's turns, so its 5% roll changed nothing.
 - **Corrections of the entity audit to event hooks** (2026-12-23):
-  - *The Hall of Mirrors* copies the last enemy unit it sees next to the city, hidden nationality included,
+  - *The Hall of Mirrors* copies the last enemy unit it sees next to the city,
     never an unseen unit or an item lying there, and the copy has none of its type's items. FFH2's copy of
     a hero left a real second item behind. An illusion serves no faith or civic: the copy of a High Priest or
     Royal Guard deserted at its owner's next turn. Its copies and the Black Mirror's do not count among the

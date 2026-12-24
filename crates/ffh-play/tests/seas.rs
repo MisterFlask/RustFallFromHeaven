@@ -354,7 +354,7 @@ fn a_partly_seen_holder_shows_the_seen_part_with_a_plus() {
     }
     let v = w.v();
     let x = w.g.unit_sea_strength_x100(ours) / 100;
-    assert_eq!(w.g.sea_state_known(w.bay, w.g.players[w.p0].team).control, ffh_core::seas::SeaControl::Contested(Some(w.g.players[w.p1].team)), "as seen: contested");
+    assert_eq!(w.g.sea_state_known(w.bay, w.g.players[w.p0].team).control, ffh_core::seas::SeaControl::Contested(w.g.players[w.p1].team), "as seen: contested");
     let e = sea_entry(&v, w.bay).unwrap();
     assert_eq!(s(&e, "badge"), format!("HELD: {} {x} to {x}+", w.them().to_uppercase()));
 }

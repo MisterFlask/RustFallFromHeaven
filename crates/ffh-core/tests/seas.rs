@@ -324,18 +324,18 @@ fn each_control_state() {
     let s = w.g.sea_state(w.west, t0);
     assert_eq!((s.control, s.ours, s.theirs), (SeaControl::HeldByUs, 7, 0));
     let s = w.g.sea_state(w.west, t1);
-    assert_eq!((s.control, s.theirs), (SeaControl::PatrolledBy(Some(t0)), 7), "at peace");
+    assert_eq!((s.control, s.theirs), (SeaControl::PatrolledBy(t0), 7), "at peace");
     assert!(!w.g.sea_is_closed_to(w.west, t1));
     w.war();
     let s = w.g.sea_state(w.west, t1);
-    assert_eq!((s.control, s.ours, s.theirs), (SeaControl::HeldBy(Some(t0)), 0, 7));
+    assert_eq!((s.control, s.ours, s.theirs), (SeaControl::HeldBy(t0), 0, 7));
     assert!(w.g.sea_is_closed_to(w.west, t1), "war refreshed the stored control");
     assert_eq!(w.g.sea_closed_to(w.west, t1), Some(t0));
     // A frigate (10) against 7: contested both ways.
     let f = w.patrol(w.p1, "UNIT_FRIGATE", 10, 0);
     let s = w.g.sea_state(w.west, t0);
-    assert_eq!((s.control, s.ours, s.theirs), (SeaControl::Contested(Some(t1)), 7, 10));
-    assert_eq!(w.g.sea_state(w.west, t1).control, SeaControl::Contested(Some(t0)));
+    assert_eq!((s.control, s.ours, s.theirs), (SeaControl::Contested(t1), 7, 10));
+    assert_eq!(w.g.sea_state(w.west, t1).control, SeaControl::Contested(t0));
     assert!(!w.g.sea_is_closed_to(w.west, t1) && !w.g.sea_is_closed_to(w.west, t0));
     // 21 against 10: held.
     w.patrol(w.p0, "UNIT_TRIREME", 7, 1);
@@ -345,7 +345,7 @@ fn each_control_state() {
     // Damage takes it under twice the enemy's: contested again, refreshed at once.
     w.g.unit_set_damage(b, 50, None);
     assert_eq!(w.g.sea_strength(w.west, t0), 17);
-    assert_eq!(w.g.sea_state(w.west, t0).control, SeaControl::Contested(Some(t1)));
+    assert_eq!(w.g.sea_state(w.west, t0).control, SeaControl::Contested(t1));
     assert!(!w.g.sea_is_closed_to(w.west, t1));
     w.fresh();
     // A death: the frigate gone, the sea is held again.
@@ -356,28 +356,8 @@ fn each_control_state() {
     let (t0c, t1c) = (t0, t1);
     w.g.team_make_peace(t0c, t1c, false);
     assert!(!w.g.sea_is_closed_to(w.west, t1));
-    assert_eq!(w.g.sea_state(w.west, t1).control, SeaControl::PatrolledBy(Some(t0)));
+    assert_eq!(w.g.sea_state(w.west, t1).control, SeaControl::PatrolledBy(t0));
     let _ = a;
-    w.fresh();
-}
-
-#[test]
-fn hidden_nationality_counts_as_at_war_with_everyone() {
-    let mut w = world();
-    let (t0, t1) = (w.t0(), w.t1());
-    // A ship of team 0 beside it sees it.
-    w.unit(w.p0, "UNIT_GALLEY", 10, 1);
-    let pirate = w.unit(w.p1, "UNIT_FRIGATE", 9, 0);
-    w.g.unit_change_hidden_nationality(pirate, 1);
-    assert!(w.g.unit_is_hidden_nationality(pirate));
-    assert!(w.g.unit_plunder(pirate));
-    // At peace, the sea is closed to team 0 by a ship of hidden nationality.
-    assert_eq!(w.g.sea_state(w.west, t0).control, SeaControl::HeldBy(Some(t1)), "the truth names its team");
-    assert!(w.g.sea_is_closed_to(w.west, t0));
-    // What team 0 can work out: an unknown party.
-    assert_eq!(w.g.sea_state_known(w.west, t0).control, SeaControl::HeldBy(None));
-    let lane = w.g.sea_lane_known(t0, w.at(9, 1), t0).expect("a lane");
-    assert_eq!(lane.cut_in, Some((w.west, w.g.barbarian_team())), "an unknown holder reads as the barbarians");
     w.fresh();
 }
 
@@ -388,7 +368,7 @@ fn the_view_counts_only_ships_it_sees() {
     w.war();
     w.patrol(w.p1, "UNIT_FRIGATE", 30, 0);
     assert!(!w.g.plot_is_visible(w.at(30, 0), t0), "no unit of team 0 near it");
-    assert_eq!(w.g.sea_state(w.east, t0).control, SeaControl::HeldBy(Some(t1)), "the truth");
+    assert_eq!(w.g.sea_state(w.east, t0).control, SeaControl::HeldBy(t1), "the truth");
     assert_eq!(w.g.sea_state_known(w.east, t0).control, SeaControl::Open, "unseen ships do not count");
 }
 
@@ -477,6 +457,21 @@ fn no_interception_at_low_odds_or_at_peace() {
     w.step(frigate, 27, 0);
     assert!(!w.g.units[weak].intercepted, "odds too low");
     assert!(w.alive(frigate) && w.alive(weak));
+}
+
+/// The Black Wind (`never_intercepted`) passes a patrol that intercepts any other ship.
+#[test]
+fn no_patrol_intercepts_the_black_wind() {
+    let mut w = world();
+    w.war();
+    let patrol = w.patrol(w.p1, "UNIT_FRIGATE", 20, 0);
+    let galley = w.unit(w.p0, "UNIT_GALLEY", 25, 0);
+    assert_eq!(w.g.sea_interceptors_for(galley, w.at(26, 0), Some(galley)), vec![patrol]);
+    // (Damaged, so that the patrol's odds are not what spares it.)
+    let wind = w.unit(w.p0, "UNIT_BLACK_WIND", 25, 0);
+    w.g.unit_set_damage(wind, 80, None);
+    assert!(w.g.get_combat_odds(patrol, wind) >= 500);
+    assert!(w.g.sea_interceptors_for(wind, w.at(26, 0), Some(wind)).is_empty());
 }
 
 #[test]
@@ -649,4 +644,24 @@ fn a_patrol_plot_turned_to_land_refreshes_its_sea() {
     assert!(w.g.units.contains(tri) && w.g.units[tri].blockading, "the ship stays, on the ice");
     w.fresh();
     assert!(!w.g.sea_is_closed_to(w.west, t1), "no patrol left in the sea");
+}
+
+// ---- The raid war (docs/RAIDS.md, 13.8) ----
+
+/// A ship on Patrol in a sea the other side has a port on keeps a raid war going; one in another
+/// sea, or not on Patrol, does not.
+#[test]
+fn a_patrol_off_the_other_sides_port_keeps_a_raid_war_going() {
+    let mut w = world();
+    let (t0, t1) = (w.t0(), w.t1());
+    w.g.team_declare_raid(t1, t0, false);
+    let quiet = |w: &World| w.g.d.defines.raid_war_quiet_turns - w.g.team_raid_quiet_turns_left(t1, t0).unwrap();
+    // (Player 0's one port is on the west sea.)
+    w.patrol(w.p1, "UNIT_FRIGATE", 30, 0);
+    let idle = w.unit(w.p1, "UNIT_FRIGATE", 9, 0);
+    w.g.team_raid_war_quiet_step(t1);
+    assert_eq!(quiet(&w), 1);
+    assert!(w.g.unit_plunder(idle));
+    w.g.team_raid_war_quiet_step(t1);
+    assert_eq!(quiet(&w), 0);
 }

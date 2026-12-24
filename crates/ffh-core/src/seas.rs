@@ -46,23 +46,19 @@ pub struct Sea {
     pub closed_to: Vec<TeamId>,
 }
 
-/// A party on Patrol in a sea as a viewer can tell it: a team, or ships of hidden nationality
-/// whose team the viewer cannot tell (`None`).
-pub type SeaParty = Option<TeamId>;
-
 /// Who holds a sea, for a team (docs/NAVAL.md, 4.3 and 10).
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum SeaControl {
     /// It holds the sea against every enemy that patrols there, and has strength.
     HeldByUs,
     /// Closed to it: held by that party.
-    HeldBy(SeaParty),
+    HeldBy(TeamId),
     /// It and an enemy (the strongest) both have strength; neither holds.
-    Contested(SeaParty),
+    Contested(TeamId),
     /// No enemy patrols, it does not, and no other team does.
     Open,
     /// Patrolled only by a team it is not at war with (the strongest).
-    PatrolledBy(SeaParty),
+    PatrolledBy(TeamId),
 }
 
 /// A sea's state for a team: who holds it and the strengths (`ours`: the team's; `theirs`: the
@@ -92,12 +88,6 @@ pub enum Harbour {
     Blockaded(Vec<(SeaId, TeamId)>),
 }
 
-/// The ships of one party in a sea: total strength (x100) and the part of hidden nationality.
-#[derive(Copy, Clone, Debug, Default)]
-struct Force {
-    all: i32,
-    hidden: i32,
-}
 
 /// No sea yet / unreached, in the generator's arrays.
 const FAR: u32 = u32::MAX;
@@ -397,26 +387,17 @@ impl Game {
         self.unit_get_team(u) == viewer || self.unit_plot_opt(u).is_some_and(|q| self.plot_is_visible(q, viewer) && !self.unit_is_invisible(u, viewer, false))
     }
 
-    /// The forces on Patrol in sea `s` by team (x100), from `ships` (the truth: every patroller).
-    fn sea_forces(&self, ships: &[UnitId]) -> Vec<(TeamId, Force)> {
-        let mut out: Vec<(TeamId, Force)> = Vec::new();
+    /// The strength on Patrol in a sea by team (x100), of `ships`.
+    fn sea_forces(&self, ships: &[UnitId]) -> Vec<(TeamId, i32)> {
+        let mut out: Vec<(TeamId, i32)> = Vec::new();
         for &u in ships {
             let t = self.unit_get_team(u);
             let x = self.unit_sea_strength_x100(u);
-            let hidden = self.unit_is_hidden_nationality(u);
-            let i = match out.iter().position(|e| e.0 == t) {
-                Some(i) => i,
-                None => {
-                    out.push((t, Force::default()));
-                    out.len() - 1
-                }
-            };
-            out[i].1.all += x;
-            if hidden {
-                out[i].1.hidden += x;
+            match out.iter_mut().find(|e| e.0 == t) {
+                Some(e) => e.1 += x,
+                None => out.push((t, x)),
             }
         }
-        out.sort_by_key(|e| e.0);
         out
     }
 
@@ -436,10 +417,9 @@ impl Game {
 
     /// The state from parties: `ours` (the team's strength), the hostile parties' strengths
     /// against it and the others' (each rounded down, x1).
-    fn sea_state_from(&self, ours: i32, hostile: &[(SeaParty, i32)], friendly: &[(SeaParty, i32)]) -> SeaState {
-        // The strongest first, ties to the lower team (hidden last).
-        let key = |p: &SeaParty| p.map_or(u32::MAX, |t| t.0 as u32);
-        let best = |v: &[(SeaParty, i32)], f: &dyn Fn(i32) -> bool| v.iter().filter(|e| e.1 > 0 && f(e.1)).min_by(|a, b| b.1.cmp(&a.1).then(key(&a.0).cmp(&key(&b.0)))).copied();
+    fn sea_state_from(&self, ours: i32, hostile: &[(TeamId, i32)], friendly: &[(TeamId, i32)]) -> SeaState {
+        // The strongest first, ties to the lower team.
+        let best = |v: &[(TeamId, i32)], f: &dyn Fn(i32) -> bool| v.iter().filter(|e| e.1 > 0 && f(e.1)).min_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0))).copied();
         let need = self.sea_hold_need(ours);
         if let Some((p, x)) = best(hostile, &|x| x as i64 >= need) {
             return SeaState { control: SeaControl::HeldBy(p), ours, theirs: x };
@@ -458,65 +438,27 @@ impl Game {
         }
     }
 
-    /// The truth's state of sea `s` for `team`, with `extra` ships counted as on Patrol there
-    /// (a hypothetical patrol; empty for the real state).
-    fn sea_state_truth(&self, s: SeaId, team: TeamId, extra: &[UnitId]) -> SeaState {
-        let mut ships = self.sea_patrollers(s);
-        let more: Vec<UnitId> = extra.iter().copied().filter(|u| !ships.contains(u)).collect();
-        ships.extend(more);
-        let forces = self.sea_forces(&ships);
-        let ours = forces.iter().find(|e| e.0 == team).map_or(0, |e| e.1.all) / 100;
-        let mut hostile: Vec<(SeaParty, i32)> = Vec::new();
-        let mut friendly: Vec<(SeaParty, i32)> = Vec::new();
-        for &(t, f) in &forces {
-            if t == team {
-                continue;
-            }
-            if self.at_war(t, team) {
-                hostile.push((Some(t), f.all / 100));
-            } else {
-                if f.hidden > 0 {
-                    hostile.push((Some(t), f.hidden / 100));
-                }
-                if f.all - f.hidden > 0 {
-                    friendly.push((Some(t), (f.all - f.hidden) / 100));
-                }
-            }
-        }
+    /// The state of a sea for `team` if `ships` are the ones on Patrol there.
+    fn sea_state_of(&self, ships: &[UnitId], team: TeamId) -> SeaState {
+        let forces = self.sea_forces(ships);
+        let ours = forces.iter().find(|e| e.0 == team).map_or(0, |e| e.1) / 100;
+        let others = forces.iter().filter(|e| e.0 != team).map(|&(t, x)| (t, x / 100));
+        let (hostile, friendly): (Vec<_>, Vec<_>) = others.partition(|e| self.at_war(e.0, team));
         self.sea_state_from(ours, &hostile, &friendly)
     }
 
     /// The state of sea `s` for `team` (docs/NAVAL.md, 4.3; module comment): the truth.
     pub fn sea_state(&self, s: SeaId, team: TeamId) -> SeaState {
-        self.sea_state_truth(s, team, &[])
+        self.sea_state_of(&self.sea_patrollers(s), team)
     }
 
     /// The state of sea `s` for `team` as team `viewer` can work it out: only ships `viewer` sees
-    /// count (its own always), and a ship of hidden nationality of another team than the viewer's
-    /// is of an unknown party (`None`), hostile to `team`. `extra`: ships counted as on Patrol
-    /// there (a hypothetical patrol).
+    /// count (its own always). `extra`: ships counted as on Patrol there (a hypothetical patrol).
     pub fn sea_state_known_if(&self, s: SeaId, team: TeamId, viewer: TeamId, extra: &[UnitId]) -> SeaState {
         let mut ships: Vec<UnitId> = self.sea_patrollers(s).into_iter().filter(|&u| self.sea_sees(viewer, u)).collect();
         let more: Vec<UnitId> = extra.iter().copied().filter(|u| !ships.contains(u)).collect();
         ships.extend(more);
-        let mut ours = 0;
-        let mut parties: Vec<(SeaParty, bool, i32)> = Vec::new();
-        for u in ships {
-            let t = self.unit_get_team(u);
-            let x = self.unit_sea_strength_x100(u);
-            if t == team && (t == viewer || !self.unit_is_hidden_nationality(u)) {
-                ours += x;
-                continue;
-            }
-            let (party, hostile) = if self.unit_is_hidden_nationality(u) && t != viewer { (None, true) } else { (Some(t), self.at_war(t, team) || self.unit_is_hidden_nationality(u)) };
-            match parties.iter_mut().find(|e| e.0 == party && e.1 == hostile) {
-                Some(e) => e.2 += x,
-                None => parties.push((party, hostile, x)),
-            }
-        }
-        let hostile: Vec<(SeaParty, i32)> = parties.iter().filter(|e| e.1).map(|e| (e.0, e.2 / 100)).collect();
-        let friendly: Vec<(SeaParty, i32)> = parties.iter().filter(|e| !e.1).map(|e| (e.0, e.2 / 100)).collect();
-        self.sea_state_from(ours / 100, &hostile, &friendly)
+        self.sea_state_of(&ships, team)
     }
 
     /// [`Game::sea_state_known_if`] with no hypothetical ship: what `viewer` can work out of sea
@@ -532,12 +474,11 @@ impl Game {
         self.sea_state_known_if(s, viewer, viewer, ships)
     }
 
-    /// The team holding sea `s` against `team` (the strongest party that closes it; a hidden
-    /// party is reported as its team), `None` when it is not closed to `team`. The truth,
+    /// The team holding sea `s` against `team` (the strongest party that closes it), `None` when it is not closed to `team`. The truth,
     /// computed (the stored blockade is [`Game::sea_is_closed_to`]).
     pub fn sea_closed_to(&self, s: SeaId, team: TeamId) -> Option<TeamId> {
         match self.sea_state(s, team).control {
-            SeaControl::HeldBy(p) => p,
+            SeaControl::HeldBy(p) => Some(p),
             _ => None,
         }
     }
@@ -554,7 +495,7 @@ impl Game {
     }
 
     /// Whether sea `s` is closed to `team` as `viewer` can work it out, and by which party.
-    pub fn sea_closed_known(&self, s: SeaId, team: TeamId, viewer: TeamId) -> Option<SeaParty> {
+    pub fn sea_closed_known(&self, s: SeaId, team: TeamId, viewer: TeamId) -> Option<TeamId> {
         match self.sea_state_known_if(s, team, viewer, &[]).control {
             SeaControl::HeldBy(p) => Some(p),
             _ => None,
@@ -570,7 +511,7 @@ impl Game {
         if ships.is_empty() {
             return Vec::new();
         }
-        self.team_ids().filter(|&t| self.sea_state_truth(s, t, &[]).closed()).collect()
+        self.team_ids().filter(|&t| self.sea_state(s, t).closed()).collect()
     }
 
     /// Recomputes sea `s`'s control and, when it changed, its plots' blockade, the trade network
@@ -671,7 +612,7 @@ impl Game {
             }
             let text = if is {
                 let holder = match state.control {
-                    SeaControl::HeldBy(Some(e)) => self.team_label(e),
+                    SeaControl::HeldBy(e) => self.team_label(e),
                     _ => "An enemy".to_string(),
                 };
                 let mut text = format!("{holder} holds {name} ({} to {}).", state.theirs, state.ours);
@@ -780,6 +721,9 @@ impl Game {
     /// each ship).
     pub fn sea_interceptors_for(&self, head: UnitId, plot: PlotIdx, defender: Option<UnitId>) -> Vec<UnitId> {
         let Some(s) = self.map.plots[plot].sea else { return Vec::new() };
+        if self.d.units[self.units[head].unit_type].never_intercepted {
+            return Vec::new();
+        }
         let team = self.unit_get_team(head);
         let min = self.d.defines.intercept_min_odds.clamp(0, 100) * 10;
         let mut best: Vec<(TeamId, UnitId, i32)> = Vec::new();
@@ -894,7 +838,7 @@ impl Game {
 impl Game {
     /// City `c`'s harbour as team `viewer` can work it out ([`Game::sea_closed_known`]: only the
     /// ships it sees count): for another team's city, so that nothing the viewer does not see
-    /// shows. A holder the viewer cannot name (hidden nationality) is the barbarian team.
+    /// shows.
     pub fn city_harbour_known(&self, c: CityId, viewer: TeamId) -> Harbour {
         let team = self.city_team(c);
         let seas = self.city_seas(c);
@@ -905,7 +849,7 @@ impl Game {
         for s in seas {
             match self.sea_closed_known(s, team, viewer) {
                 None => return Harbour::Open,
-                Some(p) => held.push((s, p.unwrap_or_else(|| self.barbarian_team()))),
+                Some(p) => held.push((s, p)),
             }
         }
         Harbour::Blockaded(held)
@@ -915,38 +859,18 @@ impl Game {
     /// with `ships` (its own) no longer on Patrol there: the sea a patrol order takes them out
     /// of (docs/NAVAL.md, 10: `Bay of Lorda: 0 to 0. Open.`).
     pub fn sea_state_known_without(&self, s: SeaId, viewer: TeamId, ships: &[UnitId]) -> SeaState {
-        let mut ours = 0;
-        let mut parties: Vec<(SeaParty, bool, i32)> = Vec::new();
-        for u in self.sea_patrollers(s) {
-            if ships.contains(&u) || !self.sea_sees(viewer, u) {
-                continue;
-            }
-            let t = self.unit_get_team(u);
-            let x = self.unit_sea_strength_x100(u);
-            if t == viewer {
-                ours += x;
-                continue;
-            }
-            let hidden = self.unit_is_hidden_nationality(u);
-            let (party, hostile) = if hidden { (None, true) } else { (Some(t), self.at_war(t, viewer)) };
-            match parties.iter_mut().find(|e| e.0 == party && e.1 == hostile) {
-                Some(e) => e.2 += x,
-                None => parties.push((party, hostile, x)),
-            }
-        }
-        let hostile: Vec<(SeaParty, i32)> = parties.iter().filter(|e| e.1).map(|e| (e.0, e.2 / 100)).collect();
-        let friendly: Vec<(SeaParty, i32)> = parties.iter().filter(|e| !e.1).map(|e| (e.0, e.2 / 100)).collect();
-        self.sea_state_from(ours / 100, &hostile, &friendly)
+        let left: Vec<UnitId> = self.sea_patrollers(s).into_iter().filter(|&u| !ships.contains(&u) && self.sea_sees(viewer, u)).collect();
+        self.sea_state_of(&left, viewer)
     }
 
 }
 
 impl Game {
     /// The seas closed to `team` that are at this moment cutting one of its outposts' lanes
-    /// ([`Game::outpost_lane`]: the sea the lane is cut in) or blockading one of its ports ([`Game::city_harbour`]), each with its holder as
-    /// the team can name it (`None`: ships of hidden nationality), in sea order. The truth, read
+    /// ([`Game::outpost_lane`]: the sea the lane is cut in) or blockading one of its ports ([`Game::city_harbour`]), each with its holder,
+    /// in sea order. The truth, read
     /// for the client (docs/NAVAL.md 10: a sea that bites a player is known to it as held).
-    pub fn seas_felt_by(&self, team: TeamId) -> Vec<(SeaId, SeaParty)> {
+    pub fn seas_felt_by(&self, team: TeamId) -> Vec<(SeaId, TeamId)> {
         let mut seas: Vec<SeaId> = Vec::new();
         for q in self.player_ids().filter(|&q| self.players[q].team == team) {
             for &c in &self.players[q].cities {
@@ -964,13 +888,7 @@ impl Game {
         seas.sort();
         seas.dedup();
         seas.into_iter()
-            .filter_map(|s| {
-                let holder = self.sea_closed_to(s, team)?;
-                // Hidden nationality: the holder's ships there are all of hidden nationality.
-                let ships: Vec<UnitId> = self.sea_patrollers(s).into_iter().filter(|&u| self.unit_get_team(u) == holder).collect();
-                let hidden = holder != team && !ships.is_empty() && ships.iter().all(|&u| self.unit_is_hidden_nationality(u));
-                Some((s, if hidden { None } else { Some(holder) }))
-            })
+            .filter_map(|s| Some((s, self.sea_closed_to(s, team)?)))
             .collect()
     }
 }

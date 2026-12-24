@@ -248,16 +248,7 @@ impl Game {
         let old_value = self.get_holy_city(religion);
 
         if old_value != new_value {
-            // This game's: the sight the holy city's owner has around the religion's cities
-            // (`plot_update_sight`) moves with it (C++ left it with the old owner).
-            let sight = d.religions[religion].update_sight;
-            if sight {
-                self.update_city_sight_alone(false);
-            }
             self.holy_city[religion] = new_value;
-            if sight {
-                self.update_city_sight_alone(true);
-            }
 
             if new_value.is_some() {
                 // FfH: Added by Kael 08/13/2007
@@ -1057,8 +1048,7 @@ impl Game {
         }
     }
 
-    /// C++ `CvGame::createAnimals` (FfH: also in water areas; GAMEOPTION_DOUBLE_ANIMALS; animals
-    /// get `HIDDEN_NATIONALITY_PROMOTION`).
+    /// C++ `CvGame::createAnimals` (FfH: also in water areas; GAMEOPTION_DOUBLE_ANIMALS).
     pub fn create_animals(&mut self) {
         let d = self.d;
 
@@ -1140,11 +1130,7 @@ impl Game {
 
                         if let Some(best_unit) = best_unit {
                             let (x, y) = self.map.xy(plot);
-                            let unit = self.player_init_unit(barbarian, best_unit, x, y, Some(UnitAIType::UNITAI_ANIMAL), None);
-                            // (HIDDEN_NATIONALITY_PROMOTION is always set in FFH2's GlobalDefines.)
-                            if let Some(promotion) = opt_from_i32::<PromotionType>(d.defines.hidden_nationality_promotion) {
-                                self.unit_set_has_promotion(unit, promotion, true);
-                            }
+                            self.player_init_unit(barbarian, best_unit, x, y, Some(UnitAIType::UNITAI_ANIMAL), None);
                         }
                     }
                 }

@@ -1690,9 +1690,6 @@ impl Cai {
             }
 
             if let Some(head_unit) = g.group_get_head_unit(grp) {
-                if g.unit_is_hidden_nationality(head_unit) != g.unit_is_hidden_nationality(u) {
-                    return false;
-                }
                 if g.unit_is_ai_control(head_unit) != g.unit_is_ai_control(u) {
                     return false;
                 }

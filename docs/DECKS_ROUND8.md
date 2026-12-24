@@ -219,7 +219,7 @@ A road that hides: your units on it are invisible to rivals.
 *Expert:* move armies unseen to the border.
 
 **P14 Mask of a Thousand Faces** · Council of Esus · II · needs Deception · world spell
-For 10 turns, your units have Hidden Nationality: they may attack any civ without a
+(Hidden Nationality left the game on 2026-12-23.) For 10 turns, your units have Hidden Nationality: they may attack any civ without a
 declaration of war.
 *Expert:* a decade of unaccountable war.
 

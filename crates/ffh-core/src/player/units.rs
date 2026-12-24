@@ -1497,9 +1497,9 @@ impl Game {
         } else {
             None
         };
-        if info.hide_units {
+        if info.ambush_in_own_lands {
             if let Some(value) = set_value {
-                self.players[p].hide_units = value;
+                self.players[p].ambush_in_own_lands = value;
             }
         }
         if info.see_invisible {
@@ -1959,9 +1959,9 @@ mod tests {
 
         let nox_noctis = d.t::<BuildingType>("BUILDING_NOX_NOCTIS");
         g.player_process_building(p, nox_noctis, 1, area);
-        assert!(g.players[p].hide_units);
+        assert!(g.players[p].ambush_in_own_lands);
         g.player_process_building(p, nox_noctis, -1, area);
-        assert!(!g.players[p].hide_units);
+        assert!(!g.players[p].ambush_in_own_lands);
 
         let dies_diei = d.t::<BuildingType>("BUILDING_DIES_DIEI");
         g.player_process_building(p, dies_diei, 1, area);

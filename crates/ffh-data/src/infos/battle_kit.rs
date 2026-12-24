@@ -40,6 +40,9 @@ pub struct BattleKit {
     /// percent more defence (Dv), as from an improvement's `engagement_defense` (the larger of the
     /// two counts, not their sum).
     pub defender_defense: i32,
+    /// `battle_wild_percent`: the chance that each of its attacks hits the nearest unit of its own
+    /// squad instead of an enemy.
+    pub wild: i32,
 }
 
 impl BattleKit {
@@ -54,6 +57,7 @@ impl BattleKit {
             immune_charms: self.immune_charms || b.immune_charms,
             immune_hexes: self.immune_hexes || b.immune_hexes,
             defender_defense: self.defender_defense.max(b.defender_defense),
+            wild: self.wild.max(b.wild),
         }
     }
 
@@ -74,6 +78,7 @@ pub fn read_battle_kit(rd: &Rd, what: &str) -> BattleKit {
         drums: rd.int("battle_drums"),
         charge_anywhere: rd.bool("charge_anywhere"),
         defender_defense: rd.int("battle_defender_defense"),
+        wild: rd.int("battle_wild_percent"),
         ..BattleKit::default()
     };
     if rd.has("battle_immune") {

@@ -320,7 +320,7 @@ pub struct BuildingInfo {
     // ---- FfH additions ----
     pub apply_free_promotion_on_move: bool,
     pub equipment: bool,
-    pub hide_units: bool,
+    pub ambush_in_own_lands: bool,
     pub no_civic_anger: bool,
     pub requires_caster: bool,
     pub see_invisible: bool,
@@ -569,7 +569,7 @@ pub fn read_building(rd: &Rd) -> BuildingInfo {
 
         apply_free_promotion_on_move: rd.bool("apply_free_promotion_on_move"),
         equipment: rd.bool("equipment"),
-        hide_units: rd.bool("hide_units"),
+        ambush_in_own_lands: rd.bool("ambush_in_own_lands"),
         no_civic_anger: rd.bool("no_civic_anger"),
         requires_caster: rd.bool("requires_caster"),
         see_invisible: rd.bool("see_invisible"),

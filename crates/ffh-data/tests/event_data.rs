@@ -50,7 +50,7 @@ fn trigger_unit_trigger_prereqs() {
     assert!(t.prereq_and_techs.is_empty() && t.obsolete_techs.is_empty());
     assert_eq!(t.events, vec![ev("EVENT_AMURITE_TRIAL_1"), ev("EVENT_AMURITE_TRIAL_2")]);
     assert!(t.recurring && t.show_plot && !t.global && !t.pick_city);
-    assert_eq!(t.python_can_do_unit, "canTriggerAmuriteTrialUnit");
+    assert_eq!(t.python_can_do_unit, "");
     assert_eq!(t.python_can_do, "");
     assert_eq!(t.prereq_civilization_pleased, Some(d.t::<CivilizationType>("CIVILIZATION_AMURITES")));
     assert_eq!(t.max_our_landmass, -1);

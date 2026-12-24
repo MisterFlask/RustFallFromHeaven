@@ -90,10 +90,7 @@ impl Game {
             return true;
         }
 
-        //FfH: Added by Kael 09/02/2007 (so hidden nationality units can enter all territories)
-        if self.unit_is_hidden_nationality(u) {
-            return true;
-        }
+        //FfH: Added by Kael 09/02/2007
         // (so barbarians can enter player areas they are at peace with an vice versa)
         if self.team_is_barbarian(team) {
             return true;
@@ -758,11 +755,6 @@ impl Game {
             return Some(LoadRefusal::NotHere);
         }
 
-        //FfH Hidden Nationality: Modified by Kael 08/27/2007
-        if self.unit_is_hidden_nationality(u) != self.unit_is_hidden_nationality(transport) {
-            return Some(LoadRefusal::HiddenNationality);
-        }
-
         if let Some(special_unit) = special_unit {
             if self.d.special_units[special_unit].city_load && !self.plot_is_city(plot, true, Some(self.unit_get_team(u))) {
                 return Some(LoadRefusal::CityLoad);
@@ -927,19 +919,6 @@ impl Game {
     /// `invisible_type` field.
     pub fn unit_get_invisible_type(&self, u: UnitId) -> Option<InvisibleType> {
         let unit = &self.units[u];
-
-        //FfH: Modified by Kael 06/20/2010
-        if unit.invisible_type.is_none() {
-            if let Some(plot) = self.unit_plot_opt(u) {
-                if let Some(plot_owner) = self.map.plots[plot].owner {
-                    if self.players[plot_owner].hide_units && !unit.ignore_hide
-                        && self.plot_get_team(plot) == Some(self.unit_get_team(u)) && !self.plot_is_city(plot, false, None)
-                    {
-                        return invisible_type_define(self);
-                    }
-                }
-            }
-        }
 
         if self.unit_is_invisible_from_promotion(u) {
             if self.d.units[unit.unit_type].equipment_promotion.is_some() {
@@ -1126,9 +1105,6 @@ impl Game {
                 if plot_team != our_team && self.players[plot_owner].see_invisible {
                     return false;
                 }
-                if plot_team == our_team && self.players[plot_owner].hide_units && !self.units[u].ignore_hide {
-                    return true;
-                }
             }
         }
         //FfH: End Add
@@ -1178,9 +1154,6 @@ impl Game {
                 let plot_team = self.players[plot_owner].team;
                 if plot_team != our_team && self.players[plot_owner].see_invisible {
                     return false;
-                }
-                if plot_team == our_team && self.players[plot_owner].hide_units && !self.units[u].ignore_hide {
-                    return true;
                 }
             }
         }
@@ -1609,11 +1582,9 @@ impl Game {
 
     /// C++ `CvUnit::isAlwaysHostile` (CvUnit.cpp:18339-18360).
     pub fn unit_is_always_hostile(&self, u: UnitId, plot: Option<PlotIdx>) -> bool {
-        //FfH: Added by Kael 09/15/2007
-        if self.unit_is_hidden_nationality(u) {
+        if self.unit_is_wild_animal(u) {
             return true;
         }
-        //FfH: End Add
 
         if !self.d.units[self.units[u].unit_type].always_hostile {
             return false;
@@ -1850,9 +1821,11 @@ mod tests {
         let mut g = game();
         let u = add(&mut g, "UNIT_WARRIOR");
         assert!(!g.unit_is_always_hostile(u, None));
-        // FfH: hidden nationality makes any unit always hostile (no plot test)
-        g.units[u].hidden_nationality = 1;
-        assert!(g.unit_is_always_hostile(u, None));
+        // A wild animal is an enemy of everyone.
+        let bear = add(&mut g, "UNIT_BEAR");
+        assert!(!g.unit_is_always_hostile(bear, None), "a civilization's own animal is not");
+        g.units[bear].owner = g.barbarian_player();
+        assert!(g.unit_is_always_hostile(bear, None));
     }
 
     #[test]

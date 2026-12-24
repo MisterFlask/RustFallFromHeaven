@@ -276,8 +276,7 @@ impl Game {
     }
 
     /// The units of `calls` made (module comment), each in its cell of its side: a summon as its
-    /// spell makes it, a unit a kill may create as the kill would (its creator's duration and
-    /// hidden nationality), each marked a battle summon until the battle is over. Each is made on
+    /// spell makes it, a unit a kill may create as the kill would (its creator's duration and), each marked a battle summon until the battle is over. Each is made on
     /// its caster's plot without a move's effects there (`Game::calling_summons`): it captures no
     /// city or unit, pushes no unit out and pops no goody, so the plot the battle was planned on,
     /// its city among them, is the plot it is fought on (and a plan's copy of the game keeps the
@@ -314,7 +313,7 @@ impl Game {
                     };
                     let (owner, x, y) = (self.units[creator].owner, self.units[creator].x, self.units[creator].y);
                     let u = self.player_init_unit(owner, c.unit_type, x, y, None, None);
-                    // As `combatWon` makes it: the creator's duration, its hidden nationality.
+                    // As `combatWon` makes it: the creator's duration.
                     let duration = self.units[creator].duration;
                     if duration > 0 {
                         self.unit_change_duration(u, duration);
@@ -322,11 +321,6 @@ impl Game {
                             // Summons do not count as units outside the borders (undoing the
                             // count `unit_set_xy` made).
                             self.players[owner].num_outside_units -= 1;
-                        }
-                    }
-                    if self.unit_is_hidden_nationality(creator) {
-                        if let Some(hidden) = opt_from_i32::<PromotionType>(d.defines.hidden_nationality_promotion) {
-                            self.unit_set_has_promotion(u, hidden, true);
                         }
                     }
                     self.units[u].battle_summon = true;

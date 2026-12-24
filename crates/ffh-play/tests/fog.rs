@@ -65,14 +65,14 @@ fn check_fog(s: &Session, turn: i32) -> usize {
             assert!(listed_cities.contains(&id), "turn {turn}: revealed city {id:?} missing");
         }
     }
-    // Units: ours, or visible and not invisible to us; owners as we see them.
+    // Units: ours, or visible and not invisible to us.
     let mut shown = Vec::new();
     for u in arr(&view, "units") {
         let id = UnitId(int(u, "id") as u32);
         shown.push(id);
         assert!(may_see_unit(g, h, id), "turn {turn}: unit {id:?} of player {:?} is hidden from us", g.units[id].owner);
         if g.units[id].owner != h {
-            assert_eq!(int(u, "owner"), g.unit_get_visual_owner(id, Some(team)).0 as i64, "turn {turn}: unit {id:?} shows its true owner");
+            assert_eq!(int(u, "owner"), g.units[id].owner.0 as i64, "turn {turn}: unit {id:?}'s owner");
             assert!(u.get("group").is_none() && u.get("moves").is_none(), "turn {turn}: foreign unit {id:?} shows its orders");
         }
     }
@@ -176,8 +176,7 @@ fn land_near(g: &Game, x: i32, y: i32, r: i32, ok: impl Fn(PlotIdx) -> bool) -> 
     None
 }
 
-/// The targeted cases: an enemy stack hidden in fog, an invisible unit and a hidden-nationality
-/// unit next to ours; then debug reveal shows them, marked.
+/// The targeted cases: an enemy stack hidden in fog and an invisible unit next to ours; then debug reveal shows them, marked.
 #[test]
 fn hidden_units_stay_hidden() {
     let ng = peaceful_game(5);
@@ -216,24 +215,12 @@ fn hidden_units_stay_hidden() {
     s.g.units[hidden].invisible_type = Some(land_invisible);
     assert!(s.g.unit_is_invisible(hidden, team, true), "the test needs a unit we cannot see");
 
-    // A hidden-nationality warrior next to ours (outside its owner's cities): shown as a
-    // barbarian.
-    let g = &s.g;
-    let next2 = land_near(g, ox, oy, 2, |p| p != next && g.plot_is_visible(p, team) && g.map.plots[p].units.is_empty()).expect("another free plot");
-    let (hx, hy) = s.g.map.xy(next2);
-    let masked = ai_unit(&mut s, ai, warrior, hx, hy);
-    s.g.units[masked].hidden_nationality = 1;
-
     check_fog(&s, s.g.game_turn());
     let view = wire(&s, Query::View);
     let shown: Vec<i64> = arr(&view, "units").iter().map(|u| int(u, "id")).collect();
     for u in stack.iter().chain([&hidden]) {
         assert!(!shown.contains(&(u.0 as i64)), "{u:?} is shown");
     }
-    let masked_json = arr(&view, "units").iter().find(|u| int(u, "id") == masked.0 as i64).expect("the masked unit is visible");
-    assert_eq!(int(masked_json, "owner"), s.g.barbarian_player().0 as i64, "hidden nationality shows a barbarian");
-    assert!(!s.g.units[masked].name.is_empty());
-    assert_eq!(masked_json.get("name"), Some(&Json::Null), "a personal name could give away the owner");
     // The plot query of the fogged plot shows no units; an attack preview there has no target.
     let plot = wire(&s, Query::Plot { x: fx, y: fy, units: vec![], squads: false });
     assert_eq!(int(&plot, "vis"), 1);
@@ -266,12 +253,9 @@ fn hidden_units_stay_hidden() {
     let view = wire(&s, Query::View);
     assert_eq!(view.get("reveal"), Some(&Json::Bool(true)));
     let shown: Vec<i64> = arr(&view, "units").iter().map(|u| int(u, "id")).collect();
-    for u in stack.iter().chain([&hidden, &masked]) {
+    for u in stack.iter().chain([&hidden]) {
         assert!(shown.contains(&(u.0 as i64)), "reveal: {u:?} missing");
     }
-    let masked_json = arr(&view, "units").iter().find(|u| int(u, "id") == masked.0 as i64).unwrap();
-    assert_eq!(int(masked_json, "owner"), ai.0 as i64);
-    assert_eq!(masked_json.get("name").and_then(Json::as_str), Some(s.g.units[masked].name.as_str()));
     s.set_reveal(false);
     check_fog(&s, s.g.game_turn());
 }

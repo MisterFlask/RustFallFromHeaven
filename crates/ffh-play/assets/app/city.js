@@ -53,6 +53,7 @@ addHelp({
         h("li", "Its lane: over water in your range to the nearest of your cities that is not an outpost. While the lane is open the outpost's resources reach you and it trades; the Sea layer draws it."),
         h("li", `Cut (it crosses a sea an enemy holds) or no lane: the outpost is off your trade network, and the players holding that sea with ships on Patrol there share ${q("lane_raid_gold", (v) => `${v} gold`, "gold")} a turn. After ${q("lane_starve_turns", (v) => `${v} turns`, "some turns")} it starves: -1 population a turn (to 1), and it is no port.`),
         h("li", `A sea on an open lane where an enemy patrols without holding it: that enemy gains ${q("lane_raid_gold_contested", (v) => `${v} gold`, "gold")} a turn; the lane stays open.`),
+        h("li", "A Privateer or a Pirate on Patrol doubles its side's gold from the lanes of that sea."),
         h("li", "Far shores: on a map with landmasses no civilization starts on, Gems, Silk and Incense are moved there, with extra mana deposits. A resource none of your landmasses holds says so in its tooltip."),
       ),
     ];

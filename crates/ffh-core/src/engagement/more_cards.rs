@@ -48,6 +48,7 @@ impl Game {
             immune_spells: k.immune_spells,
             immune_charms: k.immune_charms,
             immune_hexes: k.immune_hexes,
+            wild: k.wild.clamp(0, 100),
         };
     }
 

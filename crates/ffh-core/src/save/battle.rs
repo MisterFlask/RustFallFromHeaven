@@ -15,7 +15,7 @@ persist_enum!(EngageResult { 0 => Taken, 1 => Cleared, 2 => Repulsed, 3 => Held 
 persist_enum!(DecidedBy { 0 => Wiped, 1 => Deaths, 2 => Damage, 3 => Even });
 
 persist_struct!(BattleReport { id, turn, plot, from, place, sides, outcome, log });
-persist_struct!(ReportSide { player, shown_player, players, slots, lanes, used, committed, sat_out, fallen, escaped, standing, lost, summons, shore });
+persist_struct!(ReportSide { player, [before 103: u8] players, slots, lanes, used, committed, sat_out, fallen, escaped, standing, lost, summons, shore });
 persist_struct!(PlotSnap { x, y, terrain, feature, hills, river_crossing, city });
 persist_struct!(CitySnap { id, name, owner, size, defense_pct });
 persist_struct!(Outcome { result, rounds, plot_taken, city_captured, moved_in, defenders_left, hp_lost, loser, decided_by, pushed, press_on });
@@ -64,7 +64,7 @@ impl super::Persist for UnitAppearance {
 }
 
 persist_struct!(LogFighter {
-    unit, unit_type, appearance, name, owner, shown_owner, side, place, large, level, xp, hero, max_hp,
+    unit, unit_type, appearance, name, owner, [before 103: u8] side, place, large, level, xp, hero, max_hp,
     hp_start, hp_battle, speed, first_strikes, chance_first_strikes, rolled_first_strikes, actions,
     spell, accuracy, evasion, crit, anti_flank, flanker, withdraw_pct, combat_limit, collateral_limit,
     def_strike, immune, fear, a, dv, mag, mdef, fate, dealt, taken, healed, summoner, on_kill,
@@ -133,7 +133,7 @@ persist_struct!(Entry { unit, lane, row, hp });
 persist_struct!(Hit { target, dmg, expected, r, crit, miss, killed, withdrew, splash });
 persist_struct!(Heal { target, amount, r });
 persist_struct!(Knock { unit, swap, from, to });
-persist_enum!(Note { 0 => NoTarget, 1 => NoOneHurt, 2 => Skipped, 3 => Ignition, 4 => Bramblehide, 5 => Mutation, 6 => Recovery, 7 => Frostbite, 10 => Held, 11 => Harassed, 12 => Exposed, 13 => Seized });
+persist_enum!(Note { 0 => NoTarget, 1 => NoOneHurt, 2 => Skipped, 3 => Ignition, 4 => Bramblehide, 5 => Mutation, 6 => Recovery, 7 => Frostbite, 10 => Held, 11 => Harassed, 12 => Exposed, 13 => Seized, 14 => Wild });
 persist_enum!(CastEffect { 0 => Mod { a_pct, dv_pct }, 1 => Damage(hits), 2 => Summon(b) });
 persist_enum!(SatOutWhy { 0 => Afraid });
 persist_enum!(HealSource { 0 => Medic { b, unit_type, adjacent }, 1 => OnKill, 2 => Spell(s) });
@@ -184,7 +184,6 @@ mod tests {
             appearance: UnitAppearance { metal: 2, sex: crate::unit::UnitSex::Female, ..Default::default() },
             name: String::new(),
             owner: PlayerId(1),
-            shown_owner: PlayerId(8),
             side,
             place,
             large: place.is_some_and(|p| p.0 == 1),
@@ -376,9 +375,8 @@ mod tests {
                 per: vec![ForecastFighter { b: 0, fall_pct: 75, escape_pct: 10 }, ForecastFighter { b: 2, fall_pct: 0, escape_pct: 0 }],
             }),
         };
-        let side = |player: u8, shown: u8| ReportSide {
+        let side = |player: u8| ReportSide {
             player: PlayerId(player),
-            shown_player: PlayerId(shown),
             players: vec![PlayerId(player)],
             slots: 8,
             lanes: 4,
@@ -406,7 +404,7 @@ mod tests {
                 river_crossing: true,
                 city: Some(CitySnap { id: CityId(3), name: "Strages".to_string(), owner: PlayerId(2), size: 7, defense_pct: 60 }),
             },
-            sides: [side(1, 8), side(2, 2)],
+            sides: [side(1), side(2)],
             outcome: Outcome { result: EngageResult::Taken, rounds: 3, plot_taken: true, city_captured: Some(CityId(3)), moved_in: 1, defenders_left: 0, hp_lost: [4200, 9100], loser: Some(Side::Defender), decided_by: DecidedBy::Deaths, pushed: 2, press_on: true },
             log: Some(Box::new(log)),
         }
@@ -430,13 +428,14 @@ mod tests {
         let mut f = fighter(Side::Attacker, None, None);
         f.appearance = UnitAppearance::default();
         let mut w = Writer::new();
+        w.legacy = 98;
         f.write(&mut w);
         let mut bytes = w.into_bytes();
         let mut header = Reader::new(&bytes);
         UnitId::read(&mut header).unwrap();
         UnitType::read(&mut header).unwrap();
         let offset = bytes.len() - header.remaining();
-        bytes.remove(offset + 3); // 97 and 98 kept two absent promotions and the metal rank
+        // (97 and 98 kept two absent promotions and the metal rank.)
         for version in [97, 98] {
             let mut r = Reader::new(&bytes);
             r.version = version;
@@ -470,11 +469,5 @@ mod tests {
         assert_eq!(r.side_of(PlayerId(1)), Some(Side::Attacker));
         assert_eq!(r.side_of(PlayerId(2)), Some(Side::Defender));
         assert!(!r.involves(PlayerId(3)));
-        // The attacker looked like the barbarians (hidden nationality): so it stays to the defender
-        // and to anyone else, and its own side sees its real owner.
-        let a = &r.sides[0];
-        assert_eq!(r.owner_for(PlayerId(2), Side::Attacker, a.player, a.shown_player), PlayerId(8));
-        assert_eq!(r.owner_for(PlayerId(3), Side::Attacker, a.player, a.shown_player), PlayerId(8));
-        assert_eq!(r.owner_for(PlayerId(1), Side::Attacker, a.player, a.shown_player), PlayerId(1));
     }
 }

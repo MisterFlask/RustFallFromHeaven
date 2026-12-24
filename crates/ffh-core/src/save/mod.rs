@@ -277,10 +277,15 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 101: an AI player's grand plan. Older saves start without one, and the AI makes it.
 /// - 102: same layout as 101. The archetypes grow at new rates, and the Duelist's evasion is no
 ///   stat: trained units take the new ones.
+/// - 103: Hidden Nationality is gone (docs/PORTING.md, "Changes from FFH2"): `Unit::hidden_nationality`,
+///   `Unit::ignore_hide` and the battle records' shown owners; Ambush takes the promotion's place in
+///   its table, and the spells Mask, Declare Nationality and Reveal leave theirs.
+///   `Player::ambush_until`, `City::betrayal_turn`. Every follower of the Council of Esus sees its
+///   cities.
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 102;
+pub const FORMAT_VERSION: u32 = 103;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -357,6 +362,45 @@ fn data_fingerprint(d: &GameData) -> Vec<FingerprintEntry> {
     v
 }
 
+/// The spells format 103 took out, by the number each had, in order.
+const SPELLS_GONE_103: [(i32, &str); 3] = [(53, "SPELL_DECLARE_NATIONALITY"), (135, "SPELL_MASK"), (168, "SPELL_REVEAL")];
+
+/// A spell's number before format 103, from its number now.
+pub(crate) fn spell_index_before_103(now: i32) -> i32 {
+    SPELLS_GONE_103.iter().fold(now, |i, &(gone, _)| if i >= gone { i + 1 } else { i })
+}
+
+/// A spell's number now, from its number before format 103. (One of the three gone, which no unit
+/// casts over several turns, reads as the spell after it.)
+pub(crate) fn spell_index_since_103(old: i32) -> i32 {
+    old - SPELLS_GONE_103.iter().filter(|&&(gone, _)| old > gone).count() as i32
+}
+
+/// The fingerprint a save of a format before 103 has with this data: the names Hidden Nationality's
+/// end changed, as they were.
+fn data_fingerprint_before_103(d: &GameData) -> Vec<FingerprintEntry> {
+    let mut v = data_fingerprint(d);
+    for e in v.iter_mut() {
+        let mut names: Vec<&str> = match e.0.as_str() {
+            c if c == PromotionType::CLASS || c == SpellType::CLASS || c == KeywordType::CLASS => d.reg.names_of(&e.0).iter().map(|s| &**s).collect(),
+            _ => continue,
+        };
+        if e.0 == PromotionType::CLASS {
+            for n in names.iter_mut().filter(|n| **n == "PROMOTION_AMBUSH") {
+                *n = "PROMOTION_HIDDEN_NATIONALITY";
+            }
+        } else if e.0 == SpellType::CLASS {
+            for (i, n) in SPELLS_GONE_103 {
+                names.insert(i as usize, n);
+            }
+        } else {
+            names.retain(|n| *n != "KEYWORD_AMBUSH");
+        }
+        (e.1, e.2) = (names.len() as u32, fnv1a(names.iter().map(|s| s.as_bytes())));
+    }
+    v
+}
+
 /// Appending leaders preserves every saved leader index and requires no mutable-state resize.
 /// Every other table, the saved leader-name prefix and the fixed layout must still agree.
 fn fingerprint_entry_matches(d: &GameData, saved: &FingerprintEntry, current: &FingerprintEntry) -> bool {
@@ -401,7 +445,7 @@ impl Game {
             return Err(LoadError::UnsupportedVersion { found: version, supported: FORMAT_VERSION });
         }
         let saved = Vec::<FingerprintEntry>::read(&mut r)?;
-        let current = data_fingerprint(d);
+        let current = if version < 103 { data_fingerprint_before_103(d) } else { data_fingerprint(d) };
         if saved.len() != current.len() || saved.iter().zip(&current).any(|(a, b)| !fingerprint_entry_matches(d, a, b)) {
             let msg = match saved.iter().zip(&current).find(|(a, b)| !fingerprint_entry_matches(d, a, b)) {
                 Some((a, b)) => format!("{}: {} types (hash {:016x}) in the save, {} {} types (hash {:016x}) in the data", a.0, a.1, a.2, b.0, b.1, b.2),
@@ -432,6 +476,10 @@ impl Game {
         }
         if version < 102 {
             g.regrow_old_archetypes();
+        }
+        if version < 103 {
+            g.end_hidden_nationality();
+            g.share_religious_sight();
         }
         g.retire_feasting();
         Ok(g)
@@ -479,6 +527,46 @@ impl Game {
             self.players[p].ai_num_train_ai_units[new] += orders;
             self.map.areas[a].num_train_ai_units[p][old] -= orders;
             self.map.areas[a].num_train_ai_units[p][new] += orders;
+        }
+    }
+
+    /// Before format 103 Ambush's place in the promotions was Hidden Nationality's: a unit has it now
+    /// if its type starts with it. The Shadow and its two variants were invisible.
+    fn end_hidden_nationality(&mut self) {
+        let d = self.d;
+        let (ambush, invisible) = (d.t::<PromotionType>("PROMOTION_AMBUSH"), d.t::<PromotionType>("PROMOTION_INVISIBLE"));
+        for u in self.units.ids() {
+            let t = self.units[u].unit_type;
+            // (Read by the battles only: nothing else to keep in step.)
+            self.units[u].has_promotion[ambush] = d.units[t].free_promotions[ambush];
+            if d.units[t].free_promotions[ambush] && self.units[u].has_promotion[invisible] {
+                self.unit_set_has_promotion(u, invisible, false);
+            }
+        }
+        for p in self.player_ids() {
+            let player = &mut self.players[p];
+            for dead in player.recovering.iter_mut().chain(player.fallen.iter_mut()) {
+                dead.promotions.retain(|&pr| pr != ambush || d.units[dead.unit_type].free_promotions[ambush]);
+            }
+        }
+    }
+
+    /// Before format 103 only the holy city's owner saw around the cities of its state religion
+    /// (`plot_update_sight`): add the other followers' sight.
+    fn share_religious_sight(&mut self) {
+        for c in self.cities.ids() {
+            for r in self.d.religions.keys().filter(|&r| self.d.religions[r].update_sight) {
+                if !self.cities[c].has_religion[r] {
+                    continue;
+                }
+                let holy = self.get_holy_city(r).map(|h| self.city_team(h));
+                for t in self.team_ids() {
+                    if Some(t) != holy && self.team_follows_religion(t, r) {
+                        let range = self.d.defines.plot_visibility_range;
+                        self.plot_change_adjacent_sight(self.city_plot(c), t, range, true, None, true);
+                    }
+                }
+            }
         }
     }
 
@@ -1577,11 +1665,10 @@ mod tests {
 
     fn legacy_save(g: &Game, version: u32) -> Vec<u8> {
         let mut w = Writer::new();
-        w.legacy_units = version < 99;
-        w.legacy_plans = version < 101;
+        w.legacy = version;
         w.bytes(MAGIC);
         w.bytes(&version.to_le_bytes());
-        data_fingerprint(g.d).write(&mut w);
+        if version < 103 { data_fingerprint_before_103(g.d) } else { data_fingerprint(g.d) }.write(&mut w);
         write_game(g, &mut w);
         w.into_bytes()
     }
@@ -1781,6 +1868,60 @@ mod tests {
             assert_eq!(counts(&h, old), [0; 4], "{version}");
             assert_eq!(counts(&h, new), [before[0] + 2, before[1] + 1, before[2] + 2, before[3] + 1], "{version}");
         }
+    }
+
+    #[test]
+    fn old_saves_take_the_new_growth_of_their_archetypes() {
+        let mut g = small_game(5);
+        let d = g.d;
+        let p = PlayerId(0);
+        let at = (g.units[g.players[p].units[0]].x, g.units[g.players[p].units[0]].y);
+        let u = g.player_init_unit(p, d.t("UNIT_WARRIOR"), at.0, at.1, None, None);
+        let mage = g.player_init_unit(p, d.t("UNIT_MAGE"), at.0, at.1, None, None);
+        let bare = (g.units[u].stat_flat, g.units[u].stat_pct);
+        let duelist = d.t::<PromotionType>("PROMOTION_ARCHETYPE_DUELIST");
+        g.unit_set_level(u, 5);
+        g.unit_set_has_promotion(u, duelist, true);
+        g.unit_set_has_promotion(mage, d.t("PROMOTION_PRIMARY_ICE"), true);
+        let new = (g.units[u].stat_flat, g.units[u].stat_pct);
+        let ice = g.units[mage].stat_pct;
+        // What a Duelist of level 5 held in format 101: +15 evasion, then 2 a level, and 8% defense.
+        g.units[u].stat_flat[StatType::Evasion.idx()] = bare.0[StatType::Evasion.idx()] + 15 + 4 * 2;
+        g.units[u].stat_pct[StatType::Defense.idx()] = bare.1[StatType::Defense.idx()] + 4 * 8;
+        let mut g = Game::load(d, &legacy_save(&g, 101)).unwrap();
+        assert_eq!((g.units[u].stat_flat, g.units[u].stat_pct), new);
+        assert_eq!(g.units[mage].stat_pct, ice);
+        g.unit_set_has_promotion(u, duelist, false);
+        assert_eq!((g.units[u].stat_flat, g.units[u].stat_pct), bare);
+    }
+
+    /// The three spells and the promotion that went with Hidden Nationality: a save of format 102
+    /// loads, its spells the same spells, and only the types that start with Ambush have it.
+    #[test]
+    fn saves_from_before_the_end_of_hidden_nationality_load() {
+        let mut g = small_game(5);
+        let d = g.d;
+        let p = PlayerId(0);
+        let (x, y) = (g.units[g.players[p].units[0]].x, g.units[g.players[p].units[0]].y);
+        let ambush = d.t::<PromotionType>("PROMOTION_AMBUSH");
+        let invisible = d.t::<PromotionType>("PROMOTION_INVISIBLE");
+        let mut unit = |t: &str| g.player_init_unit(p, d.t(t), x, y, None, None);
+        let (warrior, watch, shadow, rider) = (unit("UNIT_WARRIOR"), unit("UNIT_NIGHTWATCH"), unit("UNIT_SHADOW"), unit("UNIT_SHADOWRIDER"));
+        // What they held in format 102: Hidden Nationality in Ambush's place, and the Shadow's veil.
+        g.units[warrior].has_promotion[ambush] = true;
+        g.units[watch].has_promotion[ambush] = true;
+        g.units[shadow].has_promotion[ambush] = false;
+        g.unit_set_has_promotion(shadow, invisible, true);
+        // A spell from each side of the three.
+        let spells: Vec<SpellType> = [0, 52, 53, 54, 133, 134, 164, 165, 166, d.spells.len() - 1].into_iter().map(SpellType::from_usize).collect();
+        g.players[p].once_spells = spells.clone();
+        g.players[p].ambush_until = crate::player::AmbushUntil(7);
+        let h = Game::load(d, &legacy_save(&g, 102)).unwrap();
+        assert_eq!([warrior, watch, shadow, rider].map(|u| h.units[u].has_promotion[ambush]), [false, true, true, true]);
+        assert!(!h.units[shadow].has_promotion[invisible]);
+        assert_eq!(h.players[p].once_spells, spells);
+        assert_eq!(h.players[p].ambush_until.0, 0, "no such state then");
+        assert_eq!(Game::load(d, &g.save()).unwrap().players[p].ambush_until.0, 7);
     }
 
     #[test]

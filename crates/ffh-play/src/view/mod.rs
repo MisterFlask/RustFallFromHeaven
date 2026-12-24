@@ -507,8 +507,8 @@ pub fn unit_json(v: &Viewer, u: UnitId) -> Json {
         "id" => u,
         "look" => battles::appearance_json(g.unit_appearance(u), g.unit_is_hero(u)),
         // A civilization's names would give away a disguised owner.
-        "name" => (!unit.name.is_empty() && v.unit_owner(u) == unit.owner).then(|| crate::names::text(g.d, &unit.name)),
-        "owner" => v.unit_owner(u),
+        "name" => (!unit.name.is_empty()).then(|| crate::names::text(g.d, &unit.name)),
+        "owner" => g.units[u].owner,
         "type" => Json::idx(unit.unit_type),
         "x" => unit.x,
         "y" => unit.y,
@@ -597,7 +597,7 @@ pub fn unit_json(v: &Viewer, u: UnitId) -> Json {
     }
     // A crusade Host's unit (docs/CRUSADE.md): who lent it (the lender's banner is public, as the
     // Host's own owner is).
-    if let Some(rec) = unit.lent.as_ref().filter(|_| v.unit_owner(u) == unit.owner) {
+    if let Some(rec) = unit.lent.as_ref() {
         j.set("lent_by", rec.lender);
     }
     j
@@ -628,11 +628,10 @@ fn seen_units(v: &Viewer) -> Vec<UnitId> {
 }
 
 /// The owners of the units the human sees, as the map names them beside their stacks
-/// (r3d/hud.js): `[{id, leader, civ}]` in player order, the owner as the view gives it (a unit of
-/// hidden nationality is the barbarians'), `leader` null for the barbarians, who have none.
+/// (r3d/hud.js): `[{id, leader, civ}]` in player order, `leader` null for the barbarians, who have none.
 fn unit_owners(v: &Viewer, ids: &[UnitId]) -> Json {
     let g = v.g;
-    let owners: std::collections::BTreeSet<PlayerId> = ids.iter().map(|&u| v.unit_owner(u)).collect();
+    let owners: std::collections::BTreeSet<PlayerId> = ids.iter().map(|&u| g.units[u].owner).collect();
     Json::Arr(
         owners
             .into_iter()

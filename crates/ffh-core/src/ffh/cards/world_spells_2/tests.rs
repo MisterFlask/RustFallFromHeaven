@@ -256,19 +256,19 @@ fn judgment_of_junil_holds_against_a_defensive_pact() {
 }
 
 #[test]
-fn judgment_of_junil_keeps_hidden_units_from_attacking() {
+fn judgment_of_junil_holds_back_wild_animals() {
     let mut g = game();
-    let (t0, t1) = (g.players[US].team, g.players[THEM].team);
-    let hn = g.d.t::<PromotionType>("PROMOTION_HIDDEN_NATIONALITY");
-    let ours = unit(&mut g, US, "UNIT_WARRIOR", 5, 5);
-    g.unit_set_has_promotion(ours, hn, true);
+    let wild = g.barbarian_player();
+    let (t1, tw) = (g.players[THEM].team, g.players[wild].team);
+    let bear = unit(&mut g, wild, "UNIT_BEAR", 5, 5);
     let theirs = unit(&mut g, THEM, "UNIT_WARRIOR", 6, 5);
-    assert!(g.unit_is_enemy(ours, Some(t1), None), "hidden nationality: an enemy of all");
-    impose_truce(&mut g, t0, t1);
-    assert!(!g.unit_is_enemy(ours, Some(t1), None));
-    assert!(!g.unit_can_move_into(ours, g.unit_plot(theirs), true, false, false), "no attack");
+    g.teams[t1].at_war[tw] = false;
+    g.teams[tw].at_war[t1] = false;
+    assert!(g.unit_is_enemy(bear, Some(t1), None), "a wild animal: an enemy of all");
+    impose_truce(&mut g, tw, t1);
+    assert!(!g.unit_is_enemy(bear, Some(t1), None));
+    assert!(!g.unit_can_move_into(bear, g.unit_plot(theirs), true, false, false), "no attack");
 }
-
 #[test]
 fn earthshapers_decree_improves_the_unimproved_land_and_keeps_forests() {
     let mut g = game();

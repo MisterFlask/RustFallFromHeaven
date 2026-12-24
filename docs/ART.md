@@ -725,7 +725,7 @@ colour of a city's lit windows (amber by default); by day there is no ground poo
   stands on an ellipse in its tincture's field colour with a shade lip at the front and a checker
   shadow inside (24x8, 30x9 under giants), drawn through the owner slots with the division applied,
   so two players sharing a tincture show two-tone rings. It replaces the contact shadow and plays
-  the part of the references' coloured bases. Units with hidden nationality show no ring.
+  the part of the references' coloured bases.
 - **Borders** (8.1): solid lines in the tincture.
 - **The stack marks** keep to the corners and the top edge, so the figure and its ring stay clear:
   a count chip in the top-left corner (top-right in a city), a gold pip beside it for a hero, the

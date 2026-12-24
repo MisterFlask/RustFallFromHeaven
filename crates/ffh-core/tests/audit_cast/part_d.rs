@@ -83,7 +83,7 @@ fn cast_once(g: &mut Game, u: UnitId, name: &str) {
 
 #[test]
 fn revelation_uncovers_and_dispels_within_three_tiles() {
-    const VEILS: [&str; 3] = ["PROMOTION_HIDDEN", "PROMOTION_INVISIBLE", "PROMOTION_HIDDEN_NATIONALITY"];
+    const VEILS: [&str; 2] = ["PROMOTION_HIDDEN", "PROMOTION_INVISIBLE"];
     for war in [false, true] {
         let (mut g, _, _) = scene("CIVILIZATION_MALAKIM");
         if war {
@@ -108,7 +108,7 @@ fn revelation_uncovers_and_dispels_within_three_tiles() {
 
         let veiled: Vec<UnitId> = VEILS
             .iter()
-            .zip([(0, 2), (3, 5), (6, 0)])
+            .zip([(0, 2), (3, 5)])
             .map(|(&veil, (x, y))| {
                 let u = unit(&mut g, THEM, "UNIT_WARRIOR", x, y);
                 give(&mut g, u, &[veil]);

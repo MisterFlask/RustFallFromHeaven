@@ -644,7 +644,7 @@ impl Game {
             unit_ai_field = [false; UnitAIType::NUM + 1];
 
             // Not in C++: when every unit left was refused by its destination (`canJoinGroup`,
-            // e.g. an FfH AI-controlled or hidden-nationality unit), C++ repeats the same pass
+            // e.g. an FfH AI-controlled unit), C++ repeats the same pass
             // forever; stop instead and leave those units in this group.
             if self.groups[g].units.len() == num_units_before {
                 break;

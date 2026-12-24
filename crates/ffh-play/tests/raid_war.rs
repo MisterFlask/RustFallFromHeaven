@@ -460,7 +460,7 @@ fn the_quiet_end_says_the_truce_and_the_row_reads_peace() {
     let (us, them, rival) = teams(&s, &st);
     let (a, b) = (s.g.raid_war_team_name(us), s.g.raid_war_team_name(them));
     let d = &s.g.d.defines;
-    let end = format!("The raid war between the {a} and the {b} ends: no squad on the other's land for {} turns. Truce for {} turns.", d.raid_war_quiet_turns, d.raid_war_truce_turns);
+    let end = format!("The raid war between the {a} and the {b} ends: no squad on the other's land and no patrol off its ports for {} turns. Truce for {} turns.", d.raid_war_quiet_turns, d.raid_war_truce_turns);
     let ms = messages(&s);
     assert!(ms.contains(&end), "{ms:?}");
     // Told once: the quiet end's line alone, not the treaty's too.

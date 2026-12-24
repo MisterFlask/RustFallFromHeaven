@@ -679,7 +679,7 @@ impl Game {
                 }
             }
         }
-        let cost = self.player_spell_gold_cost(owner, spell);
+        let cost = self.unit_spell_gold_cost(u, spell);
         if cost != 0 && !fresh && self.players[owner].gold < cost {
             return Some(SpellRefusal::Gold(cost));
         }
@@ -1031,16 +1031,6 @@ impl Game {
         let info = &d.spells[spell];
         let promotions = [info.remove_promotion_type1, info.remove_promotion_type2, info.remove_promotion_type3];
         let plot = self.unit_plot(u);
-        if self.plot_is_visible_enemy_unit(plot, self.units[u].owner) {
-            // C++ compares the promotion ints with the define (a NO_PROMOTION slot would match a
-            // -1 define).
-            let hidden_nationality = d.defines.hidden_nationality_promotion;
-            for promotion in promotions {
-                if opt_to_i32(promotion) == hidden_nationality {
-                    return false;
-                }
-            }
-        }
         if info.buff_caster_only {
             for promotion in promotions.into_iter().flatten() {
                 if self.units[u].has_promotion[promotion] {
@@ -1140,17 +1130,15 @@ impl Game {
             SpellTarget::City(c) => self.cities.get(c).map_or_else(|| format!("City {}", c.0), |city| text(&city.name)),
             SpellTarget::Unit(t) => match self.units.get(t) {
                 Some(unit) => {
-                    // Keep the unit type visible in a list of recruits and respect hidden nationality.
-                    let owner = self.units.get(caster).map(|c| c.owner);
-                    let shown = self.unit_get_visual_owner(t, owner.map(|p| self.players[p].team));
-                    let name = if shown != unit.owner || unit.name.is_empty() {
+                    // Keep the unit type visible in a list of recruits.
+                    let name = if unit.name.is_empty() {
                         text(&d.units[unit.unit_type].base.description)
                     } else if unit.sex != super::UnitSex::Unspecified {
                         self.unit_get_name(t)
                     } else {
                         text(&unit.name)
                     };
-                    let whose = if owner == Some(shown) { String::new() } else { format!(" ({})", text(&self.player_get_name(shown))) };
+                    let whose = if self.units.get(caster).is_some_and(|c| c.owner == unit.owner) { String::new() } else { format!(" ({})", text(&self.player_get_name(unit.owner))) };
                     format!("{name}, level {}{whose}", unit.level)
                 }
                 None => format!("Unit {}", t.0),
@@ -1319,7 +1307,7 @@ impl Game {
         }
         // `changeGold(-1 * iCost)`
         let owner = self.units[u].owner;
-        let cost = self.player_spell_gold_cost(owner, spell);
+        let cost = self.unit_spell_gold_cost(u, spell);
         self.players[owner].gold -= cost;
         if info.change_population != 0 {
             // C++ dereferences `plot()->getPlotCity()` unchecked (canCast requires a city for
@@ -1885,46 +1873,10 @@ impl Game {
         }
     }
 
-    /// C++ `CvUnit::isHiddenNationality` (CvUnit.cpp:15399-15409).
-    pub fn unit_is_hidden_nationality(&self, u: UnitId) -> bool {
-        // (Both C++ exits are false without a hidden-nationality source: test that first.)
-        if self.units[u].hidden_nationality == 0 {
-            return false;
-        }
-        // Cargo is only hidden if its transport is.
-        if self.unit_is_cargo(u) {
-            if let Some(transport) = self.units[u].transport_unit {
-                if !self.unit_is_hidden_nationality(transport) {
-                    return false;
-                }
-            }
-        }
-        self.units[u].hidden_nationality != 0
-    }
-
-    /// C++ `CvUnit::changeHiddenNationality` (CvUnit.cpp:15411-15427).
-    /// Losing the last source re-applies blockades and leaves the group (`joinGroup(NULL, true)`).
-    pub fn unit_change_hidden_nationality(&mut self, u: UnitId, change: i32) {
-        if change != 0 {
-            if self.units[u].hidden_nationality + change == 0 {
-                // A blockade moves to the teams the unit is now an enemy of. (C++ updated the
-                // counts for a ship that was not blockading too, leaving -1 on every peaceful
-                // team's water in range, which then cancelled a real blockade there.)
-                let blockading = self.units[u].blockading;
-                if blockading {
-                    self.unit_update_plunder(u, -1, false);
-                }
-                self.units[u].hidden_nationality += change;
-                // C++ `joinGroup(NULL, true)`: bRemoveSelected (interface) with the default
-                // bRejoin = true.
-                self.unit_join_group(u, None, true);
-                if blockading && self.units.contains(u) {
-                    self.unit_update_plunder(u, 1, false);
-                }
-            } else {
-                self.units[u].hidden_nationality += change;
-            }
-        }
+    /// A wild animal: an animal of the barbarians'. It is hostile to every civilization, those at
+    /// peace with the barbarians included, takes no captives and stands in no group.
+    pub fn unit_is_wild_animal(&self, u: UnitId) -> bool {
+        self.unit_is_animal(u) && self.unit_is_barbarian(u)
     }
 
     /// C++ `CvUnit::changeIgnoreBuildingDefense` (CvUnit.cpp:15429-15435).
@@ -2399,7 +2351,7 @@ impl Game {
     /// `ffh/cast_war.rs`): `u`'s, if it stands on its own land and the game's options allow
     /// a new war. GAMECHANGE (Sephi): was on any team difference.
     pub(crate) fn spell_damage_war(&self, attacker: UnitId, u: UnitId) -> Option<TeamId> {
-        if self.options_bar_new_war() || self.unit_is_hidden_nationality(attacker) || self.unit_is_hidden_nationality(u) {
+        if self.options_bar_new_war() {
             return None;
         }
         let team = self.unit_get_team(u);

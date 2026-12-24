@@ -2009,7 +2009,7 @@
     "specialist_yield_changes": "",
     "bonus_yield_modifiers": "",
     "flavors": {"FLAVOR_RELIGION": 10},
-    "hide_units": true,
+    "ambush_in_own_lands": true,
     "specialist_commerce_changes": ""
   },
   {

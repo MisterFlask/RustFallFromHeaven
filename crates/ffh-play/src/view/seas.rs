@@ -8,7 +8,7 @@
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::path::PathFinder;
-use ffh_core::seas::{Harbour, SeaControl, SeaParty, SeaState};
+use ffh_core::seas::{Harbour, SeaControl, SeaState};
 use ffh_data::*;
 
 use crate::json::Json;
@@ -24,19 +24,9 @@ pub fn sea_id_value(g: &Game, p: PlotIdx) -> i32 {
     g.plot_sea(p).map_or(-1, |s| s.0 as i32)
 }
 
-/// A party's name as the human reads it: "you", a team's civilization, or "Unknown" (ships of
-/// hidden nationality whose team the human cannot tell).
-pub fn party_name(v: &Viewer, p: SeaParty) -> String {
-    match p {
-        Some(t) if t == v.team => "you".to_string(),
-        Some(t) => v.g.team_label(t),
-        None => "Unknown".to_string(),
-    }
-}
-
 /// A team's name as the human reads it ("you" for its own).
-fn team_name(v: &Viewer, t: TeamId) -> String {
-    party_name(v, Some(t))
+pub fn team_name(v: &Viewer, t: TeamId) -> String {
+    if t == v.team { "you".to_string() } else { v.g.team_label(t) }
 }
 
 fn sea_name(g: &Game, s: SeaId) -> String {
@@ -70,10 +60,10 @@ fn hold_times(g: &Game) -> String {
 pub fn control_text(v: &Viewer, st: &SeaState) -> String {
     match st.control {
         SeaControl::HeldByUs => "Held by you".to_string(),
-        SeaControl::HeldBy(p) => format!("Held by {}", party_name(v, p)),
+        SeaControl::HeldBy(p) => format!("Held by {}", team_name(v, p)),
         SeaControl::Contested(_) => "Contested".to_string(),
         SeaControl::Open => "Open".to_string(),
-        SeaControl::PatrolledBy(p) => format!("Patrolled by {}", party_name(v, p)),
+        SeaControl::PatrolledBy(p) => format!("Patrolled by {}", team_name(v, p)),
     }
 }
 
@@ -93,7 +83,7 @@ pub struct SeaSummary {
     pub control: String,
     pub st: SeaState,
     /// The party the control names (none for "you" and for Open).
-    pub party: Option<SeaParty>,
+    pub party: Option<TeamId>,
     /// The enemy's strength as shown: `st.theirs`, or for a sea known to be held only by what it
     /// does to the human (`inferred`) "?" or the seen part with "+" ("7+").
     pub theirs_text: String,
@@ -117,15 +107,7 @@ pub fn summary(v: &Viewer, s: SeaId) -> SeaSummary {
             let seen: i32 = g
                 .sea_patrollers(s)
                 .into_iter()
-                .filter(|&u| v.unit_visible(u))
-                .filter(|&u| {
-                    let t = g.unit_get_team(u);
-                    let hidden = g.unit_is_hidden_nationality(u) && t != v.team;
-                    match holder {
-                        Some(h) => t == h && !hidden,
-                        None => hidden,
-                    }
-                })
+                .filter(|&u| v.unit_visible(u) && g.unit_get_team(u) == holder)
                 .map(|u| g.unit_sea_strength_x100(u))
                 .sum::<i32>()
                 / 100;
@@ -135,7 +117,7 @@ pub fn summary(v: &Viewer, s: SeaId) -> SeaSummary {
         }
     }
     let out_of_range = !g.team_sea_exempt(v.team) && !g.map.seas[s.idx()].plots.iter().any(|&q| v.plot_revealed(q) && g.plot_in_sea_range(v.team, q));
-    let upper = |p: SeaParty| party_name(v, p).to_uppercase();
+    let upper = |p: TeamId| team_name(v, p).to_uppercase();
     let (state, badge, party) = match st.control {
         SeaControl::HeldByUs => ("held_you", format!("HELD: YOU {} to {}", st.ours, st.theirs), None),
         SeaControl::HeldBy(p) => ("held", format!("HELD: {} {} to {}", upper(p), st.ours, theirs_text), Some(p)),
@@ -204,8 +186,7 @@ pub fn label_plot(g: &Game, plots: &[PlotIdx]) -> PlotIdx {
 
 /// The view's `seas` (docs/NAVAL.md, 10: the Sea layer's names and badges): each sea the human has
 /// revealed a plot of, `{id, name, x, y (where its name goes), plots (its revealed plots), state,
-/// badge, control, ours, theirs, party (the team the control names; null for none, you or an
-/// unknown party)}`.
+/// badge, control, ours, theirs, party (the team the control names; null for none or you)}`.
 pub fn seas_json(v: &Viewer) -> Json {
     let g = v.g;
     let mut out = Vec::new();
@@ -225,7 +206,7 @@ pub fn seas_json(v: &Viewer) -> Json {
             "theirs" => sm.st.theirs,
             "theirs_text" => sm.theirs_text.clone(),
             "inferred" => sm.inferred,
-            "party" => sm.party.flatten().filter(|&t| t != v.team).map(|t| t.0 as i64),
+            "party" => sm.party.filter(|&t| t != v.team).map(|t| t.0 as i64),
         });
     }
     Json::Arr(out)
@@ -343,14 +324,14 @@ pub fn interception_lines(v: &Viewer, head: UnitId, nodes: &[(i32, i32, i32)]) -
         }
         let sm = summary(v, s);
         let state = match sm.st.control {
-            SeaControl::HeldBy(q) => format!("held by {}", party_name(v, q)),
+            SeaControl::HeldBy(q) => format!("held by {}", team_name(v, q)),
             _ => sm.control.to_lowercase(),
         };
         // The plot is empty before the move: the mover defends (its head).
         let by: Vec<UnitId> = g.sea_interceptors_for(head, p, Some(head)).into_iter().filter(|u| enemies.contains(u)).collect();
         let mut who: Vec<String> = Vec::new();
         for &u in &by {
-            let n = party_name(v, if g.unit_is_hidden_nationality(u) { None } else { Some(g.unit_get_team(u)) });
+            let n = team_name(v, g.unit_get_team(u));
             if !who.contains(&n) {
                 who.push(n);
             }
@@ -417,17 +398,16 @@ pub fn patrol_preview(v: &Viewer, ships: &[UnitId], plot: PlotIdx) -> Vec<String
 // The sea's panel and the Seas screen
 
 /// The ships on Patrol in sea `s` the human sees, by party: the human's team first (always, even
-/// with none), then the others by team, an unknown party last; each `(party, strength x100,
+/// with none), then the others by team; each `(party, strength x100,
 /// ships)`.
-fn sea_sides(v: &Viewer, s: SeaId) -> Vec<(SeaParty, i32, Vec<UnitId>)> {
+fn sea_sides(v: &Viewer, s: SeaId) -> Vec<(TeamId, i32, Vec<UnitId>)> {
     let g = v.g;
-    let mut out: Vec<(SeaParty, i32, Vec<UnitId>)> = vec![(Some(v.team), 0, Vec::new())];
+    let mut out: Vec<(TeamId, i32, Vec<UnitId>)> = vec![(v.team, 0, Vec::new())];
     for u in g.sea_patrollers(s) {
         if !v.unit_visible(u) {
             continue;
         }
-        let t = g.unit_get_team(u);
-        let party = if g.unit_is_hidden_nationality(u) && t != v.team { None } else { Some(t) };
+        let party = g.unit_get_team(u);
         let x = g.unit_sea_strength_x100(u);
         match out.iter_mut().find(|e| e.0 == party) {
             Some(e) => {
@@ -437,12 +417,7 @@ fn sea_sides(v: &Viewer, s: SeaId) -> Vec<(SeaParty, i32, Vec<UnitId>)> {
             None => out.push((party, x, vec![u])),
         }
     }
-    let key = |p: &SeaParty| match p {
-        Some(t) if *t == v.team => 0,
-        Some(t) => 1 + t.0 as i64,
-        None => i64::MAX,
-    };
-    out.sort_by_key(|e| key(&e.0));
+    out.sort_by_key(|e| (e.0 != v.team, e.0));
     out
 }
 
@@ -494,13 +469,13 @@ pub fn sea_panel(v: &Viewer, finder: &mut PathFinder, s: SeaId, units: &[UnitId]
     let sm = summary(v, s);
     let st = sm.st;
     let sides = sea_sides(v, s);
-    let enemy_parties: Vec<SeaParty> = sides.iter().filter(|e| e.0 != Some(v.team) && e.0.is_none_or(|t| g.at_war(t, v.team))).map(|e| e.0).collect();
+    let enemy_parties: Vec<TeamId> = sides.iter().filter(|e| e.0 != v.team && g.at_war(e.0, v.team)).map(|e| e.0).collect();
     let strongest_enemy = sides.iter().filter(|e| enemy_parties.contains(&e.0)).max_by_key(|e| e.1).map(|e| e.0);
     // What holding takes.
     let mut hold = format!("Held at {} the enemy's strength on patrol.", hold_times(g));
     match st.control {
         SeaControl::HeldByUs if st.theirs > 0 => {
-            let who = strongest_enemy.map_or("An enemy".to_string(), |p| capital(&party_name(v, p)));
+            let who = strongest_enemy.map_or("An enemy".to_string(), |p| capital(&team_name(v, p)));
             hold.push_str(&format!(" {who} needs {}.", g.sea_hold_need(st.ours)));
         }
         SeaControl::HeldByUs => hold.push_str(" No enemy patrols it."),
@@ -510,22 +485,18 @@ pub fn sea_panel(v: &Viewer, finder: &mut PathFinder, s: SeaId, units: &[UnitId]
     // Known held by its effect on the human, its ships not all in sight.
     if sm.inferred {
         if let SeaControl::HeldBy(p) = st.control {
-            hold = format!("Held by {}. Its ships on patrol are not all in sight.", party_name(v, p));
+            hold = format!("Held by {}. Its ships on patrol are not all in sight.", team_name(v, p));
         }
     }
     let sides_json: Vec<Json> = sides
         .iter()
         .map(|(p, x, ships)| {
-            let own = *p == Some(v.team);
+            let own = *p == v.team;
             let label = if own {
                 "You".to_string()
             } else {
-                let rel = match p {
-                    Some(t) if g.at_war(*t, v.team) => " (at war)",
-                    Some(_) => " (not at war)",
-                    None => " (hidden nationality)",
-                };
-                format!("{}{rel}", capital(&party_name(v, *p)))
+                let rel = if g.at_war(*p, v.team) { " (at war)" } else { " (not at war)" };
+                format!("{}{rel}", capital(&team_name(v, *p)))
             };
             let list: Vec<Json> = ships.iter().map(|&u| Json::from(format!("{} {}", unit_name(g, u), x100(g.unit_sea_strength_x100(u))))).collect();
             let n = ships.len() as i32;
@@ -534,7 +505,7 @@ pub fn sea_panel(v: &Viewer, finder: &mut PathFinder, s: SeaId, units: &[UnitId]
             } else {
                 format!("{} seen on Patrol. Ships you do not see are not counted.", plural(n, "ship"))
             };
-            crate::jobj! { "label" => label, "own" => own, "strength" => *x / 100, "ships" => Json::Arr(list), "note" => note, "party" => p.filter(|&t| t != v.team).map(|t| t.0 as i64) }
+            crate::jobj! { "label" => label, "own" => own, "strength" => *x / 100, "ships" => Json::Arr(list), "note" => note, "party" => (!own).then_some(p.0 as i64) }
         })
         .collect();
     // Effect now.
@@ -565,7 +536,7 @@ pub fn sea_panel(v: &Viewer, finder: &mut PathFinder, s: SeaId, units: &[UnitId]
     now.push(match (ours_patrol, !enemy_parties.is_empty()) {
         (true, true) => "Interception: both sides.".to_string(),
         (true, false) => "Interception: by your patrol.".to_string(),
-        (false, true) => format!("Interception: by {}.", enemy_parties.iter().map(|&p| party_name(v, p)).collect::<Vec<_>>().join(", ")),
+        (false, true) => format!("Interception: by {}.", enemy_parties.iter().map(|&p| team_name(v, p)).collect::<Vec<_>>().join(", ")),
         (false, false) => "Interception: none.".to_string(),
     });
     // If an enemy holds it (while it is not closed to the human).
@@ -576,7 +547,7 @@ pub fn sea_panel(v: &Viewer, finder: &mut PathFinder, s: SeaId, units: &[UnitId]
             SeaControl::Contested(p) => Some(p),
             _ => strongest_enemy,
         };
-        let title = holder.map_or("If an enemy holds it".to_string(), |p| format!("If {} holds it", party_name(v, p)));
+        let title = holder.map_or("If an enemy holds it".to_string(), |p| format!("If {} holds it", team_name(v, p)));
         let mut lines: Vec<String> = Vec::new();
         for (c, lane) in outpost_lanes.iter().filter(|(_, l)| !l.is_cut()) {
             let here = lane.path.iter().filter(|&&q| g.plot_sea(q) == Some(s)).count();
@@ -721,7 +692,7 @@ pub fn seas_screen(v: &Viewer) -> Json {
         let sm = summary(v, s);
         let seen = plots.iter().any(|&q| v.plot_visible(q));
         let enemy = match sm.party {
-            Some(p) if (sm.st.theirs > 0 || sm.inferred) && !matches!(sm.st.control, SeaControl::PatrolledBy(_)) => format!("{} {}", sm.theirs_text, capital(&party_name(v, p))),
+            Some(p) if (sm.st.theirs > 0 || sm.inferred) && !matches!(sm.st.control, SeaControl::PatrolledBy(_)) => format!("{} {}", sm.theirs_text, capital(&team_name(v, p))),
             _ if !seen => "not seen".to_string(),
             _ => "0".to_string(),
         };

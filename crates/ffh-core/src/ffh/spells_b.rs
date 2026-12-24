@@ -53,7 +53,6 @@ pub fn find_spell(name: &str) -> Option<SpellFn> {
         "spellRepair" => spell_repair,
         "spellRessurection" => spell_ressurection,
         "spellRessurectionGraveyard" => spell_ressurection_graveyard,
-        "spellReveal" => spell_reveal,
         "spellRevelry" => spell_revelry,
         "spellRevelation" => spell_revelation,
         "spellRingofFlames" => spell_ring_of_flames,
@@ -102,7 +101,6 @@ pub fn find_req(name: &str) -> Option<ReqFn> {
         "reqRecruitMercenary" => req_recruit_mercenary,
         "reqReligiousFervor" => req_religious_fervor,
         "reqRepair" => req_repair,
-        "reqReveal" => req_reveal,
         "reqRevelry" => req_revelry,
         "reqRevelation" => req_revelation,
         "reqRoar" => req_roar,
@@ -745,23 +743,6 @@ fn spell_ressurection_graveyard(g: &mut Game, caster: UnitId, _call: &PyCall) {
     g.plot_set_improvement_type(plot, None);
 }
 
-/// `reqReveal(caster)`.
-fn req_reveal(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
-    if g.units[caster].ignore_hide {
-        return Some(SpellUnmet::Revealed);
-    }
-    let plot = g.unit_plot(caster);
-    if g.map.plots[plot].owner != Some(g.units[caster].owner) {
-        return Some(SpellUnmet::NotInOwnBorders);
-    }
-    None
-}
-
-/// `spellReveal(caster)`.
-fn spell_reveal(g: &mut Game, caster: UnitId, _call: &PyCall) {
-    g.units[caster].ignore_hide = true;
-}
-
 /// `reqRevelry(caster)`. Change from FFH2: its AI-only branch (25 population) is AI timing, in
 /// ffh-ai `world_spells` (docs/PORTING.md).
 fn req_revelry(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
@@ -780,12 +761,11 @@ fn spell_revelry(g: &mut Game, caster: UnitId, _call: &PyCall) {
     g.player_change_golden_age_turns(p, turns);
 }
 
-/// The promotions `reqRevelation`/`spellRevelation` look for: hidden, hidden nationality,
-/// invisible, illusion.
-fn revelation_promotions(d: &GameData) -> [PromotionType; 4] {
+/// The promotions `reqRevelation`/`spellRevelation` look for: hidden, invisible,
+/// illusion.
+fn revelation_promotions(d: &GameData) -> [PromotionType; 3] {
     [
         d.t::<PromotionType>("PROMOTION_HIDDEN"),
-        d.t::<PromotionType>("PROMOTION_HIDDEN_NATIONALITY"),
         d.t::<PromotionType>("PROMOTION_INVISIBLE"),
         d.t::<PromotionType>("PROMOTION_ILLUSION"),
     ]
@@ -796,7 +776,7 @@ fn req_revelation(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet
     let p = g.units[caster].owner;
     let team = g.players[p].team;
     let (x, y) = (g.units[caster].x, g.units[caster].y);
-    let [hidden, hidden_nationality, invisible, illusion] = revelation_promotions(g.d);
+    let [hidden, invisible, illusion] = revelation_promotions(g.d);
     for ix in x - 3..x + 4 {
         for iy in y - 3..y + 4 {
             let Some(plot) = g.map.plot_xy(ix, iy) else { continue };
@@ -804,9 +784,6 @@ fn req_revelation(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet
                 if g.unit_get_team(u) != team {
                     let has = &g.units[u].has_promotion;
                     if has[hidden] {
-                        return None;
-                    }
-                    if has[hidden_nationality] {
                         return None;
                     }
                     if has[invisible] {
@@ -819,7 +796,7 @@ fn req_revelation(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet
             }
         }
     }
-    Some(SpellUnmet::Missing(Sought::HiddenUnit(3, [hidden, hidden_nationality, invisible, illusion])))
+    Some(SpellUnmet::Missing(Sought::HiddenUnit(3, [hidden, invisible, illusion])))
 }
 
 /// `spellRevelation(caster)`.
@@ -827,7 +804,7 @@ fn spell_revelation(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let p = g.units[caster].owner;
     let team = g.players[p].team;
     let (x, y) = (g.units[caster].x, g.units[caster].y);
-    let [hidden, hidden_nationality, invisible, illusion] = revelation_promotions(g.d);
+    let [hidden, invisible, illusion] = revelation_promotions(g.d);
     for ix in x - 3..x + 4 {
         for iy in y - 3..y + 4 {
             let Some(plot) = g.map.plot_xy(ix, iy) else { continue };
@@ -835,7 +812,7 @@ fn spell_revelation(g: &mut Game, caster: UnitId, _call: &PyCall) {
             // cannot.
             for u in g.map.plots[plot].units.clone() {
                 if g.units.contains(u) && g.unit_get_team(u) != team {
-                    for veil in [hidden, hidden_nationality, invisible] {
+                    for veil in [hidden, invisible] {
                         if g.units.contains(u) && g.units[u].has_promotion[veil] {
                             g.unit_set_has_promotion(u, veil, false);
                         }
@@ -1887,15 +1864,11 @@ fn req_veil_of_night(_g: &Game, _caster: UnitId, _call: &PyCall) -> Option<Spell
     None
 }
 
-/// `spellVeilOfNight(caster)`.
+/// `spellVeilOfNight(caster)`. Change from FFH2 (docs/PORTING.md): the player's units ambush for
+/// `VEIL_OF_NIGHT_TURNS` turns, this one included (engagement/ambush.rs).
 fn spell_veil_of_night(g: &mut Game, caster: UnitId, _call: &PyCall) {
-    let hidden_nationality = g.d.t::<PromotionType>("PROMOTION_HIDDEN_NATIONALITY");
     let p = g.units[caster].owner;
-    for u in py_unit_list(g, p) {
-        if g.unit_can_fight(u) {
-            g.unit_set_has_promotion(u, hidden_nationality, true);
-        }
-    }
+    g.players[p].ambush_until = crate::player::AmbushUntil(g.game_turn() + g.d.defines.veil_of_night_turns);
 }
 
 /// `reqVitalize(caster)`.
@@ -2732,7 +2705,7 @@ mod tests {
         let req = [
             "reqMarchOfTheTrees", "reqPirateCove", "reqPromoteSettlement",
             "reqRally", "reqRebuildBarnaxus", "reqRecruitMercenary", "reqReligiousFervor", "reqRepair",
-            "reqReveal", "reqRevelry", "reqRevelation", "reqRoar",
+            "reqRevelry", "reqRevelation", "reqRoar",
             "reqRobGrave", "reqSacrificeAltar", "reqSanctify", "reqSanctuary", "reqSandLion", "reqScorch", "reqSironasTouch",
             "reqSpreadTheCouncilOfEsus", "reqSpring", "reqSprint", "reqSteal",
             "reqTakeEquipmentBuilding", "reqTakeEquipmentPromotion", "reqTakeEquipmentUnit", "reqTaunt",
@@ -2746,7 +2719,7 @@ mod tests {
             "spellMarchOfTheTrees", "spellOpenChest", "spellPromoteSettlement",
             "spellRaiseSkeleton", "spellRally", "spellReadTheGrimoire", "spellRebuildBarnaxus",
             "spellRecruit", "spellRecruitMercenary", "spellReleaseFromCage", "spellReligiousFervor", "spellRepair",
-            "spellRessurection", "spellRessurectionGraveyard", "spellReveal", "spellRevelry", "spellRevelation",
+            "spellRessurection", "spellRessurectionGraveyard", "spellRevelry", "spellRevelation",
             "spellRingofFlames", "spellRoar", "spellRobGrave", "spellSacrificeAltar",
             "spellSacrificePyre", "spellSanctify", "spellSanctuary", "spellScorch", "spellSing",
             "spellSironasTouch", "spellSlaveTradeBuy", "spellSnowfall", "spellSnowfallGreator", "spellSpring",
@@ -2770,6 +2743,6 @@ mod tests {
         assert!(find_targets("targetsRessurection").is_some());
         assert!(find_target_label("labelRessurection").is_some());
         // (reqRessurection gone: Resurrection's targets are its choice, unit/fallen.rs.)
-        assert_eq!(req.len() + spell.len() + plot.len() + 1, 96);
+        assert_eq!(req.len() + spell.len() + plot.len() + 1, 94);
     }
 }

@@ -122,7 +122,8 @@ pub fn declare_json(g: &Game, h: PlayerId, t: TeamId) -> Json {
 
 /// The lines of the raid declaration on team `t` by human `h` about its casus belli and the
 /// pacts: with one (a reprisal), `Casus belli: raided.`, `Their defensive pacts do not apply.`;
-/// without, `Your defensive pacts end.` when the human's team holds one (the partners' line is
+/// for a deniable raid (ffh_core::council), `Council of Esus: they gain no casus belli.` and the
+/// same; otherwise `Your defensive pacts end.` when the human's team holds one (the partners' line is
 /// [`raid_pacts_line`]).
 pub fn raid_lines(g: &Game, h: PlayerId, t: TeamId) -> Vec<String> {
     let us = g.players[h].team;
@@ -131,6 +132,7 @@ pub fn raid_lines(g: &Game, h: PlayerId, t: TeamId) -> Vec<String> {
     }
     match g.team_casus_belli(us, t) {
         Some(cb) => vec![format!("Casus belli: {}.", cb.cause.name()), "Their defensive pacts do not apply.".to_string()],
+        None if g.team_raid_is_deniable(us, t) => vec!["Council of Esus: they gain no casus belli.".to_string(), "Their defensive pacts do not apply.".to_string()],
         None if own_pact(g, us) => vec!["Your defensive pacts end.".to_string()],
         None => Vec::new(),
     }
@@ -138,10 +140,10 @@ pub fn raid_lines(g: &Game, h: PlayerId, t: TeamId) -> Vec<String> {
 
 /// The raid declaration's pacts line: `Their defensive pact partners may join them, as raid
 /// wars.` whenever the human holds no casus belli against `t` (whether `t` has a pact is not
-/// shown); None with one ([`raid_lines`] says the pacts do not apply).
+/// shown); None with one or for a deniable raid ([`raid_lines`] says the pacts do not apply).
 pub fn raid_pacts_line(g: &Game, h: PlayerId, t: TeamId) -> Option<String> {
     let us = g.players[h].team;
-    (us != t && g.team_casus_belli(us, t).is_none()).then(|| "Their defensive pact partners may join them, as raid wars.".to_string())
+    (us != t && g.team_pacts_answer_kind(us, t, ffh_core::raid_war::WarKind::Raid)).then(|| "Their defensive pact partners may join them, as raid wars.".to_string())
 }
 
 /// The line under the leader's words when team `them` declared a war of conquest on team `us`:

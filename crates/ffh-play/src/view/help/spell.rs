@@ -865,12 +865,11 @@ mod tests {
     }
 
     /// Vitalize is refused outside its caster's borders (`req_vitalize`): its help says so. So does
-    /// that of the two other spells whose own requirement asks for them.
+    /// that of Pirate Cove, whose own requirement asks for them.
     #[test]
     fn vitalize_names_the_borders_it_needs() {
-        for spell in ["SPELL_PIRATE_COVE", "SPELL_REVEAL"] {
-            assert!(of(spell).contains("[NEWLINE][ICON_BULLET]Can only be cast in your borders"), "{}", of(spell));
-        }
+        let cove = of("SPELL_PIRATE_COVE");
+        assert!(cove.contains("[NEWLINE][ICON_BULLET]Can only be cast in your borders"), "{cove}");
         assert!(of("SPELL_VITALIZE").contains(&txt(ffh_data::global(), "TXT_KEY_SPELL_IN_BORDERS_ONLY", &[])));
     }
 

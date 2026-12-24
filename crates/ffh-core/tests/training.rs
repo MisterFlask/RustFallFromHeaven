@@ -243,31 +243,6 @@ fn healers_draft_no_career_that_only_attacks() {
 }
 
 #[test]
-fn old_saves_take_the_new_growth_of_their_archetypes() {
-    let mut w = world();
-    let d = w.g.d;
-    let u = w.unit("UNIT_WARRIOR", 10, 6);
-    let mage = w.unit("UNIT_MAGE", 10, 6);
-    let bare = (w.g.units[u].stat_flat, w.g.units[u].stat_pct);
-    let duelist = d.t::<PromotionType>("PROMOTION_ARCHETYPE_DUELIST");
-    w.g.unit_set_level(u, 5);
-    w.g.unit_set_has_promotion(u, duelist, true);
-    w.g.unit_set_has_promotion(mage, d.t("PROMOTION_PRIMARY_ICE"), true);
-    let new = (w.g.units[u].stat_flat, w.g.units[u].stat_pct);
-    let ice = w.g.units[mage].stat_pct;
-    // What a Duelist of level 5 held in format 101: +15 evasion, then 2 a level, and 8% defense.
-    w.g.units[u].stat_flat[StatType::Evasion.idx()] = bare.0[StatType::Evasion.idx()] + 15 + 4 * 2;
-    w.g.units[u].stat_pct[StatType::Defense.idx()] = bare.1[StatType::Defense.idx()] + 4 * 8;
-    let mut save = w.g.save();
-    save[8..12].copy_from_slice(&101u32.to_le_bytes());
-    let mut g = Game::load(d, &save).unwrap();
-    assert_eq!((g.units[u].stat_flat, g.units[u].stat_pct), new);
-    assert_eq!(g.units[mage].stat_pct, ice);
-    g.unit_set_has_promotion(u, duelist, false);
-    assert_eq!((g.units[u].stat_flat, g.units[u].stat_pct), bare);
-}
-
-#[test]
 fn legal_primary_survives_a_change_of_class_even_outside_the_new_draft() {
     let mut w = world();
     let u = w.unit("UNIT_WARRIOR", 10, 6);

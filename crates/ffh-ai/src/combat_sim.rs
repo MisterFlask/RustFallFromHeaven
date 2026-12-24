@@ -12,6 +12,7 @@ use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::unit::CombatDetails;
 use ffh_core::utils::{combat_odds, CombatOddsInput};
+use ffh_core::engagement::WarTest;
 use ffh_data::*;
 
 use crate::campaign::{bold_striker, fights, precious_bar};
@@ -24,13 +25,18 @@ pub(crate) fn visible_defenders(g: &Game, team: TeamId, tp: PlotIdx) -> Vec<Unit
         return Vec::new();
     }
     let owner = g.map.plots[tp].plot_city.map(|c| g.players[g.cities[c].owner].team);
+    // The guards that would desert to us as the attack begins (ffh_core::council).
+    let deserters: Vec<UnitId> = g.map.plots[tp].plot_city.map_or_else(Vec::new, |c| {
+        let war = owner.filter(|&t| t != team && !g.team_at_full_war(team, t)).map_or(WarTest::AtWar, WarTest::DeclareWar);
+        g.player_ids().filter(|&p| g.players[p].team == team).map(|p| g.city_deserters(c, p, war)).max_by_key(Vec::len).unwrap_or_default()
+    });
     g.map.plots[tp]
         .units
         .iter()
         .copied()
         .filter(|&e| {
             let et = g.unit_get_team(e);
-            et != team && (g.at_war(team, et) || Some(et) == owner) && g.unit_can_defend(e, Some(tp)) && !g.unit_is_invisible(e, team, false)
+            et != team && (g.at_war(team, et) || Some(et) == owner) && g.unit_can_defend(e, Some(tp)) && !g.unit_is_invisible(e, team, false) && !deserters.contains(&e)
         })
         .collect()
 }

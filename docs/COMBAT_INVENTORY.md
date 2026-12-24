@@ -977,7 +977,7 @@ splashed or hit by area spells unless the attacker sees it; Hidden is removed af
 | Promotion | XML values | Under engagements |
 |---|---|---|
 | `PROMOTION_HIDDEN` | bInvisible | KEEP: not committed, targeted or splashed by a side that cannot see it |
-| `PROMOTION_HIDDEN_NATIONALITY` | bHiddenNationality | KEEP: attacks without war, no war weariness |
+| `PROMOTION_HIDDEN_NATIONALITY` | bHiddenNationality | removed 2026-12-23 (docs/PORTING.md) |
 | `PROMOTION_INVISIBLE` | bInvisible | KEEP: not committed, targeted or splashed by a side that cannot see it |
 | `PROMOTION_PERFECT_SIGHT` | bSeeInvisible | KEEP: its side may commit against, target and splash invisible enemies it sees |
 
@@ -1054,7 +1054,7 @@ turn to become Enraged.
 | `PROMOTION_COMBAT4` | PromotionSummonPerk PROMOTION_EMPOWER4 | KEEP: the caster's summons get PROMOTION_EMPOWER4, pre-battle summons included |
 | `PROMOTION_COMBAT5` | PromotionSummonPerk PROMOTION_EMPOWER5 | KEEP: the caster's summons get PROMOTION_EMPOWER5, pre-battle summons included |
 | `PROMOTION_CRAZED` | PromotionRandomApply PROMOTION_ENRAGED | KEEP: 3% a turn to gain PROMOTION_ENRAGED |
-| `PROMOTION_HIDDEN_NATIONALITY` | PromotionSummonPerk PROMOTION_HIDDEN_NATIONALITY | KEEP: the caster's summons get PROMOTION_HIDDEN_NATIONALITY, pre-battle summons included |
+| `PROMOTION_HIDDEN_NATIONALITY` | PromotionSummonPerk PROMOTION_HIDDEN_NATIONALITY | removed 2026-12-23 (docs/PORTING.md) |
 | `PROMOTION_ILLUSION` | PromotionSummonPerk PROMOTION_ILLUSION | KEEP: the caster's summons get PROMOTION_ILLUSION, pre-battle summons included |
 | `PROMOTION_ILLUSIONIST` | PromotionSummonPerk PROMOTION_ILLUSION | KEEP: the caster's summons get PROMOTION_ILLUSION, pre-battle summons included |
 | `PROMOTION_PUPPET` | PromotionSummonPerk PROMOTION_PUPPET | REMOVED 2026-12-23: a Puppet summons nothing |

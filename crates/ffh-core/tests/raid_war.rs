@@ -546,11 +546,9 @@ fn a_summon_abroad_counts() {
 }
 
 #[test]
-fn hidden_nationality_civilians_and_ships_do_not_count() {
+fn civilians_and_ships_do_not_count() {
     let mut w = world();
     w.raid();
-    let h = w.unit(w.p[0], "UNIT_WARRIOR", 14, 5);
-    w.g.units[h].hidden_nationality = 1;
     w.unit(w.p[0], "UNIT_WORKER", 14, 6);
     w.unit(w.p[0], "UNIT_SETTLER", 13, 6);
     w.unit(w.p[0], "UNIT_CARAVAN", 13, 5);

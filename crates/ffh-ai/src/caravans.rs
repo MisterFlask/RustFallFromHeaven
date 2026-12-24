@@ -30,9 +30,7 @@
 //! - **Caravans in a route** take no orders and are left alone by every AI loop
 //!   (`units::play`, the garrison count `production::garrison`).
 //! - **Raids**: an enemy caravan is a hunt target ([`plunder`] adds to its value in
-//!   `military::find_targets`) and a warship's target at sea (`warships::targets`); units of hidden
-//!   nationality attack the caravans of every team that is not ours, our vassal, our master or one
-//!   we are Pleased with ([`hidden_target`], [`raid`]).
+//!   `military::find_targets`) and a warship's target at sea (`warships::targets`).
 //! - **Open borders** ([`open_borders_why`]): one attitude step ([`OPEN_BORDERS_STEP`]) toward open
 //!   borders when a route of ours to their cities would beat our alternative, or a route of theirs
 //!   into our cities would pay our city at least [`INBOUND_X100`] a turn; the deal is then kept
@@ -46,14 +44,13 @@
 
 use std::collections::BTreeMap;
 
-use ffh_core::defs::*;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::trade::{CargoClass, RouteOffer, RouteRefusal, CARAVAN_SLOTS};
 use ffh_data::*;
 
 use crate::production::Choice;
-use crate::units::{alive, move_to, push, skip};
+use crate::units::{alive, move_to, skip};
 use crate::view::View;
 use crate::Ai;
 
@@ -594,20 +591,9 @@ pub fn plunder(g: &Game, e: UnitId) -> i32 {
     ffh_core::trade::round_x100(g.d.defines.trade_plunder_turns * pay).max(0)
 }
 
-/// Whether a unit of hidden nationality of `p` may attack the caravans of `owner`: not ours, our
-/// vassal or master, nor one we are Pleased or better with.
-pub fn hidden_target(g: &Game, p: PlayerId, owner: PlayerId) -> bool {
-    let (team, ot) = (g.players[p].team, g.players[owner].team);
-    if ot == team || g.player_is_barbarian(owner) || g.teams[team].vassal[ot] || g.teams[ot].vassal[team] {
-        return false;
-    }
-    crate::diplomacy::attitude(g, p, owner) < AttitudeType::ATTITUDE_PLEASED
-}
-
-/// Whether plot `q` holds, as `team` (of player `p`) sees it, a caravan of a route a unit of `p`
-/// may attack: of a team at war with ours, or, for an attacker of hidden nationality, one
-/// [`hidden_target`] accepts. Returns the caravan with the most plunder.
-pub fn caravan_on(g: &Game, p: PlayerId, q: PlotIdx, hidden: bool) -> Option<UnitId> {
+/// Whether plot `q` holds, as `team` (of player `p`) sees it, a caravan of a route of
+/// a team at war with ours. Returns the caravan with the most plunder.
+pub fn caravan_on(g: &Game, p: PlayerId, q: PlotIdx) -> Option<UnitId> {
     let team = g.players[p].team;
     if !g.plot_is_visible(q, team) {
         return None;
@@ -617,76 +603,15 @@ pub fn caravan_on(g: &Game, p: PlayerId, q: PlotIdx, hidden: bool) -> Option<Uni
         .iter()
         .copied()
         .filter(|&e| g.unit_in_route(e) && !g.unit_is_invisible(e, team, false))
-        .filter(|&e| {
-            let owner = g.units[e].owner;
-            g.at_war(team, g.players[owner].team) || hidden && hidden_target(g, p, owner)
-        })
+        .filter(|&e| g.at_war(team, g.unit_get_team(e)))
         .max_by_key(|&e| (plunder(g, e), std::cmp::Reverse(e)))
 }
 
 /// Records an attack of ours on a plot holding a caravan (telemetry `caravan.attack`).
-pub fn note_attack(g: &Game, p: PlayerId, q: PlotIdx, hidden: bool) {
-    let team = g.players[p].team;
+pub fn note_attack(g: &Game, p: PlayerId, q: PlotIdx) {
     if let Some(e) = g.map.plots[q].units.iter().copied().find(|&e| g.unit_in_route(e)) {
-        let war = g.at_war(team, g.unit_get_team(e));
-        g.tel_decision(p, "caravan", "attack", if war && !hidden { "war" } else { "hidden" }, plunder(g, e) as i64, String::new);
+        g.tel_decision(p, "caravan", "attack", "war", plunder(g, e) as i64, String::new);
     }
-}
-
-/// The odds (per mille) a raid on a caravan needs.
-pub const RAID_ODDS: i32 = crate::warships::ODDS_BAR;
-
-/// A land unit of hidden nationality (module comment): it attacks a caravan it may attack
-/// ([`caravan_on`]) next to a plot it reaches this turn, at [`RAID_ODDS`] or better, the most
-/// plunder first. True if it did.
-pub fn raid(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
-    let p = v.p;
-    if v.barbarian || !g.unit_is_hidden_nationality(u) || g.unit_get_domain_type(u) != DomainType::DOMAIN_LAND || g.unit_moves_left(u) <= 0 || !g.unit_can_attack(u) || crate::view::attack_power(g, u) <= 0 {
-        return false;
-    }
-    let reach = v.flood.run(g, u, 0, false);
-    let mut best: Option<(i32, PlotIdx, PlotIdx, i32)> = None; // (plunder, target, from, odds)
-    for r in reach.iter().filter(|r| r.turns == 0) {
-        if g.map.plots[r.plot].units.iter().any(|&o| g.units[o].owner != p) {
-            continue;
-        }
-        let (x, y) = g.map.xy(r.plot);
-        for dir in 0..DirectionType::NUM {
-            let Some(q) = g.plot_direction(x, y, DirectionType::from_usize(dir)) else { continue };
-            if g.plot_is_water(q) || g.map.plots[q].plot_city.is_some() {
-                continue;
-            }
-            let Some(e) = caravan_on(g, p, q, true) else { continue };
-            if !g.unit_can_move_into(u, q, true, false, false) {
-                continue;
-            }
-            let Some(def) = g.plot_get_best_defender(q, None, Some(p), Some(u), false, false, false) else { continue };
-            // Only a plot the caravans hold alone: no fight with their escort.
-            if g.map.plots[q].units.iter().any(|&o| !g.unit_is_caravan(o) && g.unit_can_defend(o, None)) {
-                continue;
-            }
-            let odds = g.get_combat_odds(u, def);
-            let loot = plunder(g, e);
-            if odds >= RAID_ODDS && best.is_none_or(|b| (loot, odds) > (b.0, b.3)) {
-                best = Some((loot, q, r.plot, odds));
-            }
-        }
-    }
-    let Some((_, q, from, odds)) = best else { return false };
-    if from != g.unit_plot(u) {
-        move_to(g, grp, from, 0);
-        if !alive(g, grp) || !g.units.contains(u) || g.unit_plot(u) != from || g.unit_moves_left(u) <= 0 {
-            return true;
-        }
-    }
-    crate::trace!(g, p, "{:?} of hidden nationality raids a caravan at {:?} at odds {}", u, g.map.xy(q), odds);
-    note_attack(g, p, q, true);
-    let (x, y) = g.map.xy(q);
-    push(g, grp, MissionType::MISSION_MOVE_TO, x, y, MOVE_DIRECT_ATTACK, false);
-    if alive(g, grp) && g.group_ready_to_move(grp, true) {
-        skip(g, grp);
-    }
-    true
 }
 
 // ----------------------------------------------------------------------------

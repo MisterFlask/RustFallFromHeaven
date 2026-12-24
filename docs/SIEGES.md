@@ -228,6 +228,15 @@ Worked example: a Developing city with Walls (D 45) has Wall Guards of 87 HP (60
 43.5 and magic defence 43.5. A city without walls grows its Town Guards by its culture defence the
 same way.
 
+## Deserters
+
+A state religion with `betrayal` (the Council of Esus; `council.rs`, 2026-12-23): when a follower
+attacks a foreign city that has had the religion for `BETRAYAL_TURNS` (10) turns, in a war of conquest,
+half its guards (rounded down: 2 of 5) desert, removed before the battle with no kill effect. They do
+not desert there again for as long (`City::betrayal_turn`, one clock a city). The muster replaces
+them as it does the fallen. A city whose owner follows the religion too is not spared **(default)**.
+The preview fights the guards that stay and gives the number that go (`deserters`).
+
 ## Squads
 
 Every battle is one squad against one squad, up to its team's squad places a side (3, 4 at

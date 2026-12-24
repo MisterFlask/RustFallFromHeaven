@@ -443,8 +443,8 @@ fn rantine_converts_a_barbarian_city() {
     assert_eq!(g.cities[foreign].owner, THEM);
     g.unit_set_xy(rantine, 9, 5, false);
     assert_eq!(g.map.plots[plot].plot_city, Some(target), "his arrival takes nothing");
-    let bear = unit(&mut g, barbarian, "UNIT_BEAR", 9, 5);
-    assert!(g.unit_rating(bear) > g.unit_rating(rantine));
+    let ogre = unit(&mut g, barbarian, "UNIT_OGRE", 9, 5);
+    assert!(g.unit_rating(ogre) > g.unit_rating(rantine));
     assert_eq!(refusal(&g, rantine, spell), unmet(SpellUnmet::StrongerBarbarianOnPlot));
     // One of ours may be as strong as it likes.
     unit(&mut g, US, "UNIT_BASIUM", 9, 5);

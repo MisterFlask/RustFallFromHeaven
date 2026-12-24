@@ -145,7 +145,6 @@ const TRIGGER_CITY: &[(&str, TriggerCityFn)] = &[
 ];
 
 const TRIGGER_UNIT: &[(&str, TriggerUnitFn)] = &[
-    ("canTriggerAmuriteTrialUnit", can_trigger_amurite_trial_unit),
     ("canTriggerFoodSicknessUnit", can_trigger_food_sickness_unit),
     ("canTriggerMutateUnit", can_trigger_mutate_unit),
     ("canTriggerSlaveRevoltUnit", can_trigger_slave_revolt_unit),
@@ -726,11 +725,6 @@ fn sign_attitude(g: &mut Game, data: &EventTriggeredData, change: i32) {
 fn can_trigger_aerons_chosen(g: &mut Game, data: &mut EventTriggeredData) -> bool {
     // NULL unit: getLevel() is -1.
     data_unit(g, data).map_or(-1, |u| g.units[u].level) >= 5
-}
-
-/// `canTriggerAmuriteTrialUnit(argsList)`.
-fn can_trigger_amurite_trial_unit(g: &Game, _trigger: EventTriggerType, _p: PlayerId, u: UnitId) -> bool {
-    !g.unit_is_hidden_nationality(u)
 }
 
 /// `applyAmuriteTrial1(argsList)`: the event unit goes to the Amurite capital.
@@ -1339,7 +1333,7 @@ fn can_trigger_guild_of_the_nine_merc5(g: &Game, _trigger: EventTriggerType, _p:
     g.city_is_coastal(c, 10)
 }
 
-/// `doGuildOfTheNineMerc51(argsList)`: amphibious mercenary, boarding party, hidden privateer.
+/// `doGuildOfTheNineMerc51(argsList)`: amphibious mercenary, boarding party, privateer.
 fn do_guild_of_the_nine_merc51(g: &mut Game, _event: EventType, data: &EventTriggeredData) {
     let d = g.d;
     let p = data.player;
@@ -1349,8 +1343,7 @@ fn do_guild_of_the_nine_merc51(g: &mut Game, _event: EventType, data: &EventTrig
     let unit = init_unit(g, p, d.t::<UnitType>("UNIT_MERCENARY"), x, y);
     g.unit_set_has_promotion(unit, d.t::<PromotionType>("PROMOTION_AMPHIBIOUS"), true);
     init_unit(g, p, d.t::<UnitType>("UNIT_BOARDING_PARTY"), x, y);
-    let unit3 = init_unit(g, p, d.t::<UnitType>("UNIT_PRIVATEER"), x, y);
-    g.unit_set_has_promotion(unit3, d.t::<PromotionType>("PROMOTION_HIDDEN_NATIONALITY"), true);
+    init_unit(g, p, d.t::<UnitType>("UNIT_PRIVATEER"), x, y);
 }
 
 /// `doGuildOfTheNineMerc61(argsList)`: mutated mercenary, taskmaster, hunter.
@@ -2090,7 +2083,7 @@ fn can_trigger_smugglers(g: &Game, _trigger: EventTriggerType, _p: PlayerId, c: 
     true
 }
 
-/// `doSpiderMine3(argsList)`: a hidden barbarian Giant Spider on the empty trigger plot.
+/// `doSpiderMine3(argsList)`: a barbarian Giant Spider on the empty trigger plot.
 fn do_spider_mine3(g: &mut Game, _event: EventType, data: &EventTriggeredData) {
     let d = g.d;
     // NULL plot: getNumUnits() is -1.
@@ -2098,8 +2091,7 @@ fn do_spider_mine3(g: &mut Game, _event: EventType, data: &EventTriggeredData) {
     if g.map.plots[plot].units.is_empty() {
         let barbarian = g.barbarian_player();
         let (x, y) = g.map.xy(plot);
-        let unit = init_unit(g, barbarian, d.t::<UnitType>("UNIT_GIANT_SPIDER"), x, y);
-        g.unit_set_has_promotion(unit, d.t::<PromotionType>("PROMOTION_HIDDEN_NATIONALITY"), true);
+        init_unit(g, barbarian, d.t::<UnitType>("UNIT_GIANT_SPIDER"), x, y);
     }
 }
 
@@ -2983,12 +2975,12 @@ mod tests {
         names
     }
 
-    /// 214 callbacks (every function of Python lines 1-3303 that the FFH2 XML names, and this
+    /// 213 callbacks (every function of Python lines 1-3303 that the FFH2 XML names, and this
     /// game's `canTriggerMushrooms`), each registered once.
     #[test]
     fn every_callback_is_registered_once() {
         let names = all_names();
-        assert_eq!(names.len(), 214);
+        assert_eq!(names.len(), 213);
         let unique: BTreeSet<&str> = names.iter().copied().collect();
         assert_eq!(unique.len(), names.len(), "a name is registered twice");
         for name in names {
@@ -3024,7 +3016,7 @@ mod tests {
             check("EventInfo.PythonCallback", &info.python_callback);
             check("EventInfo.PythonExpireCheck", &info.python_expire_check);
         }
-        assert_eq!(referenced.len(), 214);
+        assert_eq!(referenced.len(), 213);
     }
 
     /// A game whose first slots hold freshly reset players (C++ `reset`), alive on their own

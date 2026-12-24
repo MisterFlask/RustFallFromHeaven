@@ -133,7 +133,6 @@ fn report(g: &Game, c: CityId, logged: bool) -> BattleReport {
     let plot = g.city_plot(c);
     let side = |p: u8| ReportSide {
         player: PlayerId(p),
-        shown_player: PlayerId(p),
         players: vec![PlayerId(p)],
         slots: 10,
         lanes: 4,
@@ -156,7 +155,6 @@ fn report(g: &Game, c: CityId, logged: bool) -> BattleReport {
         appearance: Default::default(),
         name: String::new(),
         owner: PlayerId(side.index() as u8 + 1),
-        shown_owner: PlayerId(side.index() as u8 + 1),
         side,
         place: Some((1, 0)),
         large: false,

@@ -133,7 +133,7 @@ export function isoCivicIcon(civic, { px = 32, title, cls } = {}) {
 const ROMAN = ["", "I", "II", "III", "IV", "V"];
 
 /** The promotions whose seal is another's icon (they have none of their own). */
-const ISO_PROMO_ALIAS = { WOUNDED: "WITHERED" };
+const ISO_PROMO_ALIAS = { AMBUSH: "HIDDEN_NATIONALITY", WOUNDED: "WITHERED" };
 
 /** A promotion as the skin's seal: its family's M7 icon (`ui_promo_<family>`: PROMOTION_ and the
  *  level digit dropped) on a gilt disc, the level (the type name's last digit) as a badge, a red rim

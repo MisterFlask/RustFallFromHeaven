@@ -21,11 +21,13 @@
 //! - **Passes** ([`Run::kit_pass`]): a side with drums on the field as the battle's first pass
 //!   starts (War Drums) has their speed more in that pass, taken off when the second starts.
 //!
-//! Nothing here draws a random number: the RNG order of docs/ENGAGEMENTS.md is unchanged.
+//! - **Wild attacks** ([`Run::wild_target`]): a Crazed fighter's attack may go at its own side.
+//!
+//! Only the wild attack draws random numbers (docs/ENGAGEMENTS.md, the RNG order).
 
 use crate::types::ActionKind;
 
-use super::{Formation, Pcts, Run, Side, State};
+use super::{BattleRng, Formation, Pcts, Run, Side, State};
 
 /// A fighter's battle kit (module comment). The default does nothing.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -44,6 +46,30 @@ pub struct Kit {
     pub immune_spells: bool,
     pub immune_charms: bool,
     pub immune_hexes: bool,
+    /// Percent chance that an attack of its own goes at the nearest unit of its own side instead
+    /// (Crazed).
+    pub wild: i32,
+}
+
+impl<'a> Run<'a> {
+    /// Crazed: whether `h`'s attack goes wild, and at whom: with its `wild` percent chance the
+    /// nearest unit of its own side on the field (lanes and rows away added; a draw among equals).
+    /// Draws nothing for a fighter without the chance or alone on its side.
+    pub(super) fn wild_target(&mut self, h: usize, rng: &mut impl BattleRng) -> Option<usize> {
+        let f = self.f;
+        let chance = f.fighters[h].kit.wild;
+        if chance <= 0 {
+            return None;
+        }
+        let away = |t: usize| f.lane_distance(h, t) as i32 + (self.s.row[h] as i32 - self.s.row[t] as i32).abs();
+        let allies: Vec<usize> = (0..f.len()).filter(|&t| t != h && f.fighters[t].side == f.fighters[h].side && self.s.on_field(t) && self.s.hp[t] > 0).collect();
+        let near = allies.iter().map(|&t| away(t)).min()?;
+        if rng.rand(100, "Engagement wild") >= chance {
+            return None;
+        }
+        let nearest: Vec<usize> = allies.into_iter().filter(|&t| away(t) == near).collect();
+        Some(nearest[if nearest.len() > 1 { rng.rand(nearest.len() as i32, "Engagement wild target") as usize } else { 0 }])
+    }
 }
 
 impl Formation {

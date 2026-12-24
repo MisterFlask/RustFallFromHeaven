@@ -1246,10 +1246,9 @@ impl Game {
 
         if is("PROJECT_PACT_OF_THE_NILHORN") {
             let giant = d.t::<UnitType>("UNIT_HILL_GIANT");
-            let hidden_nationality = d.t::<PromotionType>("PROMOTION_HIDDEN_NATIONALITY");
             for name in ["Larry", "Curly", "Moe"] {
                 let new_unit = self.player_init_unit(p, giant, x, y, None, Some(DirectionType::DIRECTION_NORTH));
-                self.unit_set_has_promotion(new_unit, hidden_nationality, true);
+                self.unit_change_experience(new_unit, d.defines.nilhorn_giant_experience, -1, false, false, false);
                 self.units[new_unit].sex = crate::unit::UnitSex::Unspecified;
                 self.unit_set_name(new_unit, name.to_string());
             }

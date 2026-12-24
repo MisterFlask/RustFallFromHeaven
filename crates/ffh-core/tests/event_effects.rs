@@ -356,17 +356,19 @@ fn perfect_sight_gained_on_the_map_sees_from_there() {
     assert_eq!(seen(&g), (0, false), "without the promotion");
 }
 
-/// A visible hidden-nationality raider is an enemy unit whoever sent it (F1484).
+/// The Hall of Mirrors copies a unit once its owner is an enemy.
 #[test]
-fn the_hall_of_mirrors_copies_a_raider_of_a_civilization_at_peace() {
+fn the_hall_of_mirrors_copies_an_enemy() {
     let (mut g, c) = world("CIVILIZATION_BALSERAPHS");
     let d = g.d;
     g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_HALL_OF_MIRRORS"), 1);
     let warrior = d.t::<UnitType>("UNIT_WARRIOR");
-    let raider = g.player_init_unit(PlayerId(1), warrior, 6, 5, None, None);
+    g.player_init_unit(PlayerId(1), warrior, 6, 5, None, None);
     g.ev_city_do_turn(c, US);
     assert!(illusions(&g).is_empty(), "no enemy");
-    g.unit_set_has_promotion(raider, d.t::<PromotionType>("PROMOTION_HIDDEN_NATIONALITY"), true);
+    let (a, b) = (g.players[US].team, g.players[PlayerId(1)].team);
+    g.teams[a].at_war[b] = true;
+    g.teams[b].at_war[a] = true;
     g.ev_city_do_turn(c, US);
     assert_eq!(illusions(&g).iter().map(|&u| g.units[u].unit_type).collect::<Vec<_>>(), [warrior]);
 }

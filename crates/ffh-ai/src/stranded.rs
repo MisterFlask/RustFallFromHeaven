@@ -226,9 +226,9 @@ mod tests {
             g.teams[a].open_borders[b] = true;
             g.teams[b].open_borders[a] = true;
             g.players[us].turn_active = true;
-            // (A pirate off the coast: no way home in boats.)
-            let pirate = g.player_init_unit(them, g.d.t::<UnitType>("UNIT_GALLEY"), 14, 2, None, None);
-            g.units[pirate].hidden_nationality = 1;
+            // (A barbarian ship off the coast: no way home in boats.)
+            let wild = g.barbarian_player();
+            g.player_init_unit(wild, g.d.t::<UnitType>("UNIT_GALLEY"), 14, 2, None, None);
             let u = g.player_init_unit(us, g.d.t::<UnitType>("UNIT_AXEMAN"), 14, 3, Some(UnitAIType::UNITAI_ATTACK), None);
             if wall {
                 crate::testkit::hidden_peaks(&mut g, us, 12);

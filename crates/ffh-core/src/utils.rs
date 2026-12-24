@@ -1792,9 +1792,10 @@ mod tests {
         // +795 in all: the Slinger, the Mystic and the Mender, docs/EARLY_UNITS.md "Tier-1
         // roots". The Colonist was removed; +310 pairs and +530 in all: the three city guard types
         // in, the Sentinel out, docs/SIEGES.md; +213 pairs and +530 in all: Palace Guard and
-        // Militia, docs/SIEGES.md, docs/START.md.)
+        // Militia, docs/SIEGES.md, docs/START.md; -264 pairs: Ambush, which no unit combat allows, in Hidden
+        // Nationality's place; +1 pair: the Nightwatch, which starts with Ambush.)
         // 74 training entries add 5,750 class matches. A unit can only pick its own offers.
-        assert_eq!((n, own_promotions * own_units), (27321 + 5750, 88176 + 74 * 334));
+        assert_eq!((n, own_promotions * own_units), (27058 + 5750, 88176 + 74 * 334));
     }
 
     #[test]

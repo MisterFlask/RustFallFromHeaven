@@ -417,10 +417,6 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
         if crate::caravans::caravan(ai, g, v, grp, head) {
             continue;
         }
-        // A land unit of hidden nationality raids caravans (caravans.rs).
-        if crate::caravans::raid(g, v, grp, head) {
-            continue;
-        }
         // The sea (docs/NAVAL.md, section 8): a group in boats goes on home; a ship out of range,
         // or worn and empty, makes for port (`warships::to_port`).
         if crate::naval::in_boats(g, v, grp, head) || crate::warships::to_port(g, v, grp, head) {

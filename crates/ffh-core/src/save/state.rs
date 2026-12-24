@@ -43,11 +43,47 @@ persist_newtype!(
     HurryType, ImprovementType, InterfaceMessageType, InvisibleType, LeaderHeadType, MemoryType,
     MissionAIType, MissionType, MonthType, OrderType, PlayerOptionType, PlotType, ProbabilityType,
     ProcessType, ProjectType, PromotionType, ReligionType, RouteType, SeaLevelType, SeasonType,
-    SpecialBuildingType, SpecialUnitType, SpecialistType, SpellType, TaskType, TechType,
+    SpecialBuildingType, SpecialUnitType, SpecialistType, TaskType, TechType,
     TerrainType, TradeableItem, TraitType, UnitAIType, UnitArtStyleType, UnitClassType,
     UnitCombatType, UnitType, UpkeepType, VictoryType, VoteSourceType, VoteType, WarPlanType,
     WorldSizeType, YieldType, CityRoleType,
 );
+
+/// Format 103 took three spells out of the table: older numbers move down past them.
+impl Persist for SpellType {
+    fn write(&self, w: &mut Writer) {
+        let old = if w.before(103) { super::spell_index_before_103(self.i()) } else { self.i() };
+        SpellType::from_usize(old as usize).0.write(w);
+    }
+    fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
+        let s = SpellType(Persist::read(r)?);
+        Ok(if r.before(103) { SpellType::from_usize(super::spell_index_since_103(s.i()) as usize) } else { s })
+    }
+}
+
+/// The turn an effect ends, added by format 103: none in older saves.
+impl Persist for crate::player::AmbushUntil {
+    fn write(&self, w: &mut Writer) {
+        if !w.before(103) {
+            self.0.write(w);
+        }
+    }
+    fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
+        Ok(Self(if r.before(103) { 0 } else { Persist::read(r)? }))
+    }
+}
+
+/// A city's turn of betrayal, added by format 103: long past in older saves.
+impl Persist for crate::council::BetrayalTurn {
+    fn write(&self, w: &mut Writer) {
+        if !w.before(103) {
+            self.0.write(w);
+        }
+    }
+    fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
+        Ok(Self(if r.before(103) { 0 } else { Persist::read(r)? }))
+    }
+}
 
 persist_enum!(ActionKind { 0 => None, 1 => Strike, 2 => Charge, 3 => Stab, 4 => Shoot, 5 => Spell, 6 => Bombard, 7 => Heal });
 persist_struct!(RowActions { kind, count });
@@ -374,8 +410,7 @@ persist_struct!(LentRecord { crusade, lender, strength, turn, credited, engaged 
 use crate::unit::fallen::FallenUnit;
 impl Persist for UnitSex {
     fn write(&self, w: &mut Writer) {
-        #[cfg(test)]
-        if w.legacy_units {
+        if w.before(99) {
             return;
         }
         w.u8(match self {
@@ -458,9 +493,9 @@ persist_struct!(Unit {
     extra_hills_attack_percent, extra_hills_defense_percent, revolt_protection,
     collateral_damage_protection, pillage_change, upgrade_discount, experience_percent,
     kamikaze_percent, immobile_timer, made_attack, made_interception, promotion_ready,
-    death_delay, blockading, air_combat, flee_withdrawl, has_casted, ignore_hide, terraformer, alive,
+    death_delay, blockading, air_combat, flee_withdrawl, has_casted, [before 103: bool] terraformer, alive,
     ai_control, boarding, defensive_strike_chance, defensive_strike_damage, double_fortify_bonus,
-    fear, flying, held, hidden_nationality, ignore_building_defense, immortal, immune_to_capture,
+    fear, flying, held, [before 103: i32] ignore_building_defense, immortal, immune_to_capture,
     immune_to_defensive_strike, immune_to_fear, immune_to_magic, invisible, only_defensive,
     see_invisible, summoner, target_weakest_unit, target_weakest_unit_counter, twincast,
     water_walking, better_defender_than_percent, combat_heal_percent,
@@ -514,7 +549,7 @@ persist_struct!(City {
     free_experience, curr_airlift, max_airlift, air_modifier, air_unit_capacity, nuke_modifier,
     free_specialist, power_count, dirty_power_count, defense_damage, last_defense_damage,
     occupation_timer, culture_update_timer, specialist_free_experience,
-    never_lost, bombarded, besieged_by_bombard, siege_turns, siege_relief_turns, guard_muster, guard_type_waits, drafted, airlift_targeted, we_love_the_king_day, citizens_automated,
+    never_lost, bombarded, besieged_by_bombard, siege_turns, siege_relief_turns, guard_muster, guard_type_waits, betrayal_turn, drafted, airlift_targeted, we_love_the_king_day, citizens_automated,
     production_automated, plundered, owner, previous_owner, original_owner, culture_level,
     settlement, civ, legion_civ, mutate_chance, plot_radius, resist_magic, unhappy_production,
     sea_plot_yield, river_plot_yield, base_yield_rate, yield_rate_modifier,
@@ -650,8 +685,7 @@ persist_enum!(PlanStep { 0 => BuildUp, 1 => Expand, 2 => Spike, 3 => Secure, 4 =
 // Written by hand: a save from before format 101 holds no plan.
 impl Persist for GrandPlan {
     fn write(&self, w: &mut Writer) {
-        #[cfg(test)]
-        if w.legacy_plans {
+        if w.before(101) {
             return;
         }
         let GrandPlan { route, route_since, step, since, until, target, unit, goal, at_war, rest_until } = self;
@@ -716,7 +750,7 @@ persist_struct!(Player {
     pop_rush_hurry_count, inflation_modifier, alive, ever_alive, turn_active, auto_moves, end_turn,
     extended_game, founded_first_city, strike, human, conquest_mode, favorite_religion,
     tower_vic_flag, sum_sui_mode, adaptive, agnostic, assimilation, declaring_war, disable_human,
-    hide_units, ignore_food, insane, see_invisible, sprawling, alignment, disable_production,
+    ambush_in_own_lands, ambush_until, ignore_food, insane, see_invisible, sprawling, alignment, disable_production,
     disable_research, disable_spellcasting, discover_rand_modifier, enslavement_chance,
     free_xp_from_combat, heal_change, heal_change_enemy, max_cities, no_diplomacy_with_enemies,
     pillaging_gold, players_killed, real_player, resist_enemy_modify, resist_modify,

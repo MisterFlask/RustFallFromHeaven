@@ -116,7 +116,6 @@
     "obsolete_techs": "",
     "recurring": true,
     "show_plot": true,
-    "python_can_do_unit": "canTriggerAmuriteTrialUnit",
     "prereq_civilization_pleased": "CIVILIZATION_AMURITES"
   },
   {
@@ -3284,7 +3283,6 @@
     "obsolete_techs": "",
     "recurring": true,
     "show_plot": true,
-    "python_can_do_unit": "canTriggerAmuriteTrialUnit",
     "prereq_civilization_pleased": "CIVILIZATION_MALAKIM"
   },
   {

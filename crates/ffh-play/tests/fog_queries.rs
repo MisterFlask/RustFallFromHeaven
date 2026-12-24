@@ -34,8 +34,7 @@ fn may_see_unit(g: &Game, h: PlayerId, u: UnitId) -> bool {
     unit.owner == h || (g.map.plot_xy(unit.x, unit.y).is_some_and(|p| g.plot_is_visible(p, team)) && !g.unit_is_invisible(u, team, true))
 }
 
-/// The human knows player `p`: itself, a player its team has met, or the barbarians (whom a
-/// hidden-nationality unit shows).
+/// The human knows player `p`: itself, a player its team has met, or the barbarians.
 fn knows_player(g: &Game, h: PlayerId, p: i64) -> bool {
     let Ok(p) = u8::try_from(p) else { return false };
     let p = PlayerId(p);
@@ -47,7 +46,7 @@ fn knows_player(g: &Game, h: PlayerId, p: i64) -> bool {
 }
 
 /// Walks reply `j` of query `what` and checks every member that names a game object: `player`,
-/// `owner`, `shown_player` and `with` a known player; `unit` / `units` (ids) a unit the human
+/// `owner` and `with` a known player; `unit` / `units` (ids) a unit the human
 /// may see, while it lives (a report names units that have died since), or one of `fought` (the
 /// units of the human's battles, which it saw fight); `city` a city of the human's or one it has
 /// revealed; an object's `x`, `y` a plot it has revealed. Returns how many members it checked.
@@ -67,7 +66,7 @@ fn check(g: &Game, h: PlayerId, fought: &[UnitId], what: &str, j: &Json) -> usiz
                     continue;
                 }
                 match (k.as_str(), v) {
-                    ("player" | "owner" | "shown_player" | "with", Json::Int(p)) if *p >= 0 => {
+                    ("player" | "owner" | "with", Json::Int(p)) if *p >= 0 => {
                         n += 1;
                         assert!(knows_player(g, h, *p), "{what}: `{k}` names player {p}, whom the human does not know: {j}");
                     }

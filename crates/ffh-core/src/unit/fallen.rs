@@ -69,12 +69,11 @@ pub fn kept_promotion(d: &GameData, p: PromotionType) -> bool {
 
 /// Is promotion `p` one a unit uses up or gives up for good, which its type's own free copy does
 /// not renew when the unit is made again: Recruit's Recruiter, an immortality (spent by the
-/// rebirth), Hidden Nationality (declared, or taken off by Revelation)? Hidden is not among them: a
-/// passing state ([`kept_promotion`]), it is in no death record, held or not.
+/// rebirth)? Hidden is not among them: a passing state ([`kept_promotion`]), it is in no death record, held or not.
 pub(crate) fn spent_when_used(d: &GameData, p: PromotionType) -> bool {
     static R: std::sync::OnceLock<Option<PromotionType>> = std::sync::OnceLock::new();
     let i = &d.promotions[p];
-    i.immortal || i.hidden_nationality || Some(p) == *R.get_or_init(|| d.ty::<PromotionType>("PROMOTION_RECRUITER"))
+    i.immortal || Some(p) == *R.get_or_init(|| d.ty::<PromotionType>("PROMOTION_RECRUITER"))
 }
 
 impl FallenUnit {
@@ -295,8 +294,7 @@ impl Game {
             self.unit_class_created_count[class] -= 1;
         }
         // The items its type starts with lie where it fell (`unit_kill`): it brings no second copy.
-        // Nor does it get back what it had used up or given up (Donal's Recruiter, the Black Wind's
-        // Hidden Nationality).
+        // Nor does it get back what it had used up or given up (Donal's Recruiter).
         for pr in d.promotions.keys() {
             let spent = info.free_promotions[pr] && spent_when_used(d, pr) && !rec.promotions.contains(&pr);
             if (d.promotions[pr].equipment || spent) && self.units[u].has_promotion[pr] {

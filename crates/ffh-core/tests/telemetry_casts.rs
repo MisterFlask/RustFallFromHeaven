@@ -106,16 +106,6 @@ fn a_familiars_bond_is_seen() {
 }
 
 #[test]
-fn seeing_through_hidden_lands_is_seen() {
-    let (mut g, events, at) = game();
-    let warrior = unit(&mut g, at, "UNIT_WARRIOR");
-    let spell = g.d.t::<SpellType>("SPELL_REVEAL");
-    g.unit_cast(warrior, spell);
-    assert!(g.units[warrior].ignore_hide);
-    assert_eq!(events.cast_states("SPELL_REVEAL"), 1);
-}
-
-#[test]
 fn cleaning_the_hell_counter_is_seen() {
     // Tundra has no hell form: Sanctify changes its counter alone.
     let (mut g, events, at) = game();

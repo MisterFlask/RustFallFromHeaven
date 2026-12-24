@@ -109,7 +109,13 @@ pub struct ReligionInfo {
     // FfH
     pub hidden: bool,
     pub sneak_attack: bool,
+    /// Every player that has it as state religion sees around every city that has it.
     pub update_sight: bool,
+    /// This game's: raid wars declared by its followers are deniable (ffh-core/src/council.rs).
+    pub deniable_raids: bool,
+    /// This game's: half the guards of a foreign city that has it desert when a follower attacks
+    /// the city (ffh-core/src/council.rs).
+    pub betrayal: bool,
     pub global_counter_found: i32,
     pub global_counter_spread: i32,
     pub alignment: Option<AlignmentType>,
@@ -141,6 +147,8 @@ pub fn read_religion(rd: &Rd) -> ReligionInfo {
         hidden: rd.bool("hidden"),
         sneak_attack: rd.bool("sneak_attack"),
         update_sight: rd.bool("update_sight"),
+        deniable_raids: rd.bool("deniable_raids"),
+        betrayal: rd.bool("betrayal"),
         global_counter_found: rd.int("global_counter_found"),
         global_counter_spread: rd.int("global_counter_spread"),
         alignment: rd.rf("alignment"),

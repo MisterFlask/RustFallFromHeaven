@@ -504,8 +504,7 @@ pub(crate) fn new_cache() -> RefCell<SeaRangeCache> {
 
 /// A lane ([`Game::sea_lane`]): the path from its plot (first) to a water plot next to a home
 /// port (last), the port, and the first sea along it, counted from its plot, that is closed to
-/// the team with who holds it (the barbarian team for ships of hidden nationality a viewer cannot
-/// name). A lane with `cut_in` is cut.
+/// the team with who holds it. A lane with `cut_in` is cut.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SeaLane {
     pub path: Vec<PlotIdx>,
@@ -554,7 +553,7 @@ impl Game {
                 }
                 seen.push(s);
                 if let Some(holder) = self.sea_closed_known(s, team, viewer) {
-                    cut_in = Some((s, holder.unwrap_or_else(|| self.barbarian_team())));
+                    cut_in = Some((s, holder));
                     break;
                 }
             }

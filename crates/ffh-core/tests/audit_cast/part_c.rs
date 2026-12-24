@@ -301,27 +301,6 @@ fn masker() -> (Game, UnitId) {
 }
 
 #[test]
-fn mask_hides_the_casters_nationality() {
-    const MASK: &str = "SPELL_MASK";
-    let (mut g, hunter) = masker();
-    let friend = unit(&mut g, US, "UNIT_HUNTER", 3, 3);
-    assert!(matches!(refusal(&g, friend, MASK), Some(SpellRefusal::UnitReligion(_))));
-    let group = g.units[friend].group;
-    g.unit_join_group(hunter, group, true);
-    assert_eq!(unmet(&g, hunter, MASK), Some(SpellUnmet::InGroup));
-    g.unit_join_group(hunter, None, true);
-
-    assert!(!g.unit_is_hidden_nationality(hunter));
-    cast(&mut g, hunter, MASK);
-    assert!(has(&g, hunter, "PROMOTION_HIDDEN_NATIONALITY") && g.unit_is_hidden_nationality(hunter));
-    assert!(!has(&g, friend, "PROMOTION_HIDDEN_NATIONALITY"), "the caster only");
-    assert!(g.units[hunter].has_casted);
-    assert!(!g.units[friend].has_casted);
-    g.units[hunter].has_casted = false;
-    assert_eq!(unmet(&g, hunter, MASK), Some(SpellUnmet::HiddenNationality));
-}
-
-#[test]
 fn a_potion_of_restoration_gives_the_cast_back_once() {
     const POTION: &str = "SPELL_POTION_OF_RESTORATION";
     const HELD: &str = "PROMOTION_POTION_OF_RESTORATION";
@@ -332,8 +311,7 @@ fn a_potion_of_restoration_gives_the_cast_back_once() {
     assert!(matches!(refusal(&g, hunter, POTION), Some(SpellRefusal::Promotion(_))));
     give(&mut g, hunter, HELD);
     assert_eq!(refusal(&g, hunter, POTION), Some(SpellRefusal::NotCast));
-    cast(&mut g, hunter, "SPELL_MASK");
-    assert!(g.units[hunter].has_casted);
+    g.units[hunter].has_casted = true;
 
     cast(&mut g, hunter, POTION);
     assert!(!g.units[hunter].has_casted, "it can cast again");

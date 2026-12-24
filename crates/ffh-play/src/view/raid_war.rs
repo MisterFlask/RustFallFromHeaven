@@ -152,7 +152,7 @@ pub fn declares_war_line(g: &Game, t: TeamId) -> String {
 /// Whether the raid war alone refuses `mission` (a Pillage or a Bombard) to one of `units` from
 /// `plot`, so that a declaration of war would let it through: `(the team to declare war on, the
 /// bombard's city)`. The units the mission check skips (in boats) are skipped, and a busy
-/// selection asks nothing (it takes no order). Units of hidden nationality ask like any other.
+/// selection asks nothing (it takes no order).
 pub fn mission_asks_war(g: &Game, units: &[UnitId], mission: MissionType, plot: PlotIdx) -> Option<(TeamId, Option<CityId>)> {
     if !matches!(mission, MissionType::MISSION_PILLAGE | MissionType::MISSION_BOMBARD) || crate::selection::is_busy(g, units) {
         return None;
@@ -178,15 +178,15 @@ pub fn refusal_shown(g: &Game, u: UnitId, r: MissionRefusal) -> MissionRefusal {
 }
 
 /// The city on `plot` that `units` of human `h` would attack or enter, owned by a team in a raid
-/// war with `h`'s, if `h` has revealed it: `(its team, the city)`. Units of hidden nationality and
-/// air units are left out (the first fight under no flag; the second never enter).
+/// war with `h`'s, if `h` has revealed it: `(its team, the city)`. Air units are left out
+/// (they never enter).
 pub fn city_target(g: &Game, h: PlayerId, units: &[UnitId], plot: PlotIdx) -> Option<(TeamId, CityId)> {
     let us = g.players[h].team;
     let c = g.plot_raid_war_city(plot, us)?;
     if !g.city_is_revealed(c, us, false) {
         return None;
     }
-    let moves = units.iter().any(|&u| g.units.contains(u) && g.units[u].owner == h && !g.unit_is_hidden_nationality(u) && g.unit_get_domain_type(u) != DomainType::DOMAIN_AIR);
+    let moves = units.iter().any(|&u| g.units.contains(u) && g.units[u].owner == h && g.unit_get_domain_type(u) != DomainType::DOMAIN_AIR);
     moves.then(|| (g.city_team(c), c))
 }
 

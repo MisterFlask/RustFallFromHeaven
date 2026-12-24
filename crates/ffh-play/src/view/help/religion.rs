@@ -84,6 +84,8 @@ pub fn effects(d: &GameData, r: ReligionType) -> String {
         hidden,
         sneak_attack,
         update_sight,
+        deniable_raids,
+        betrayal,
         global_counter_found,
         global_counter_spread,
         alignment,
@@ -162,7 +164,13 @@ pub fn effects(d: &GameData, r: ReligionType) -> String {
         line(&mut b, "[ICON_BULLET]As state religion: declaring war does not expel your units from the enemy's lands".to_string());
     }
     if *update_sight {
-        line(&mut b, "[ICON_BULLET]The owner of its holy city, with it as state religion, sees around every city it has spread to".to_string());
+        line(&mut b, "[ICON_BULLET]As state religion: you see around every city that has it".to_string());
+    }
+    if *deniable_raids {
+        line(&mut b, "[ICON_BULLET]As state religion: a [KW=KEYWORD_RAID_WAR]raid war[\\KW] you declare gives the other side no [KW=KEYWORD_CASUS_BELLI]casus belli[\\KW], and no defensive pact applies".to_string());
+    }
+    if *betrayal {
+        line(&mut b, format!("[ICON_BULLET]As state religion: when you attack a foreign city that has had it for {n} turns, half the city's guards (rounded down) desert before the battle; not again in that city for {n} turns", n = d.defines.betrayal_turns));
     }
     // The rules hung on a religion outside its row. `ev_religion_spread`: the Order's free unit.
     if d.ty::<ReligionType>("RELIGION_THE_ORDER") == Some(r) && d.defines.order_spawn_chance > 0 {
@@ -322,7 +330,7 @@ mod tests {
         assert_eq!(order.matches(valin.as_str()).count(), 1, "{order}");
 
         let esus = religion("RELIGION_COUNCIL_OF_ESUS");
-        for part in ["[ICON_BULLET]Hidden", "declaring war does not expel", "sees around every city", "Good leaders become Neutral"] {
+        for part in ["[ICON_BULLET]Hidden", "declaring war does not expel", "you see around every city", "no [KW=KEYWORD_CASUS_BELLI]casus belli", "half the city's guards", "Good leaders become Neutral"] {
             assert!(esus.contains(part), "{part}: {esus}");
         }
         // Steal needs both a caster of the Council and it as state religion: listed once.

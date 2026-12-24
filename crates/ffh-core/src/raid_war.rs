@@ -142,7 +142,7 @@ impl Game {
         self.team_in_raid_war(team, self.city_team(c)).then_some(c)
     }
 
-    /// Whether unit `u`'s owner (its real team, hidden nationality or not) is in a raid war with
+    /// Whether unit `u`'s owner is in a raid war with
     /// the owner of the city on `plot` (docs/RAIDS.md, section 13: the city is not attacked,
     /// entered, bombarded, struck from range or besieged by it).
     pub fn unit_raid_war_city_at(&self, u: UnitId, plot: PlotIdx) -> bool {
@@ -200,8 +200,7 @@ impl Game {
     /// `other` (docs/RAIDS.md, section 13.5: the cap). On each such plot, each player's units that
     /// stand in squads count `ENGAGEMENT_SQUAD_PLACES` (5) to a squad, `ceil(n / 5)`, whatever
     /// armies or groups they are in, summed over the plots and the team's players. Civilians stand
-    /// in no squad; units of hidden nationality do not count; ships and their cargo do not (land
-    /// plots only, no carried unit).
+    /// in no squad; ships and their cargo do not count (land plots only, no carried unit).
     pub fn team_raid_squads_abroad(&self, t: TeamId, other: TeamId) -> i32 {
         if t == other {
             return 0;
@@ -213,7 +212,7 @@ impl Game {
             }
             for &u in &self.players[p].units {
                 // (A Caravan is a civilian here, though it may fight: docs/TRADE.md.)
-                if !self.units.contains(u) || self.unit_is_hidden_nationality(u) || !self.unit_in_squads(u) || self.unit_is_caravan(u) {
+                if !self.units.contains(u) || !self.unit_in_squads(u) || self.unit_is_caravan(u) {
                     continue;
                 }
                 let Some(plot) = self.unit_plot_opt(u) else { continue };
@@ -270,9 +269,21 @@ impl Game {
         out
     }
 
+    /// Whether a warship of team `t` is on Patrol in a sea team `other` has a port on: it keeps their
+    /// raid war going as a squad on `other`'s land does.
+    pub fn team_raid_patrols(&self, t: TeamId, other: TeamId) -> bool {
+        self.sea_ids().any(|s| self.sea_patrollers(s).iter().any(|&u| self.unit_get_team(u) == t) && !self.sea_ports(s, other).is_empty())
+    }
+
+    /// Whether team `t` presses its raid war with `other` now: a squad on its land or a ship on
+    /// Patrol in a sea of its ports.
+    pub fn team_raid_presses(&self, t: TeamId, other: TeamId) -> bool {
+        self.team_raid_squads_abroad(t, other) > 0 || self.team_raid_patrols(t, other)
+    }
+
     /// The quiet turns left before the raid war between `t` and `other` ends by itself (`None`:
-    /// no raid war). The counter rises once a game turn with no squad of either side on the
-    /// other's land and returns to 0 otherwise.
+    /// no raid war). The counter rises once a game turn neither side presses the war
+    /// ([`Game::team_raid_presses`]) and returns to 0 otherwise.
     pub fn team_raid_quiet_turns_left(&self, t: TeamId, other: TeamId) -> Option<i32> {
         self.team_in_raid_war(t, other).then(|| (self.d.defines.raid_war_quiet_turns - self.teams[t].raid_quiet[other]).max(0))
     }
@@ -298,8 +309,8 @@ impl Game {
 
     /// The quiet end, once a game turn (in `team_do_turn`, for the raid wars team `t` is the
     /// raider of, between teams that are no vassals: a vassal's raid war ends with its master's).
-    /// With no squad of either side's teams (each team and its vassals) on the other's land the
-    /// counter rises, else it returns to 0; at `RAID_WAR_QUIET_TURNS` the two make peace and a
+    /// With no squad of either side's teams (each team and its vassals) on the other's land and no
+    /// ship of theirs on Patrol in a sea of the other's ports the counter rises, else it returns to 0; at `RAID_WAR_QUIET_TURNS` the two make peace and a
     /// truce holds for `RAID_WAR_TRUCE_TURNS`. A raid war with an eliminated team ends.
     pub fn team_raid_war_quiet_step(&mut self, t: TeamId) {
         for o in self.team_ids() {
@@ -330,7 +341,7 @@ impl Game {
             let mut busy = false;
             for &a in &bloc_t {
                 for &b in &bloc_o {
-                    if self.team_in_raid_war(a, b) && (self.team_raid_squads_abroad(a, b) > 0 || self.team_raid_squads_abroad(b, a) > 0) {
+                    if self.team_in_raid_war(a, b) && (self.team_raid_presses(a, b) || self.team_raid_presses(b, a)) {
                         busy = true;
                     }
                 }
@@ -349,7 +360,7 @@ impl Game {
                 let truce = self.d.defines.raid_war_truce_turns;
                 let turn = self.game_turn();
                 let to = self.audience_met_both(t, o);
-                self.log.msg_to(turn, to, || format!("The raid war between the {us} and the {them} ends: no squad on the other's land for {quiet} turns. Truce for {truce} turns."));
+                self.log.msg_to(turn, to, || format!("The raid war between the {us} and the {them} ends: no squad on the other's land and no patrol off its ports for {quiet} turns. Truce for {truce} turns."));
                 self.team_make_peace_as(t, o, true, RaidWarEnd::Quiet);
                 let until = self.game_turn() + truce;
                 for &a in &bloc_t {

@@ -19,10 +19,6 @@
 //! units in their place, then the reserves (the other units on both plots the battle met,
 //! `place: None`). The resolver fights the committed units that did not sit out, in that order;
 //! the log's actions ([`LogEvent::Action`]) name fighters by their log index.
-//!
-//! **Hidden nationality (G5).** Every side and fighter keeps its real owner and the owner the
-//! other side saw (`unit_get_visual_owner` at battle time). A viewer gets the real owners of its
-//! own side and the shown ones of the other ([`BattleReport::owner_for`]).
 
 use ffh_data::*;
 
@@ -69,11 +65,9 @@ pub struct BattleReport {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ReportSide {
     /// The side's player (the attacker: the launcher's owner; the defender: the city's owner, else
-    /// the owner of its first committed unit) and the player the other side saw (hidden
-    /// nationality, G5).
+    /// the owner of its first committed unit).
     pub player: PlayerId,
-    pub shown_player: PlayerId,
-    /// Every real owner of the side's units in the battle (committed or reserve) and, for the
+    /// Every owner of the side's units in the battle (committed or reserve) and, for the
     /// defender, the city's owner: the players the report is for.
     pub players: Vec<PlayerId>,
     /// The most slots it could fill (its ordinary and river slots; the log's [`SideSlots`] say
@@ -315,7 +309,6 @@ pub struct LogFighter {
     pub name: String,
     /// Its real owner and the owner the other side saw.
     pub owner: PlayerId,
-    pub shown_owner: PlayerId,
     pub side: Side,
     /// Its cell in its side's grid, `(lane, row)` (a large unit: its first lane); `None`: on the
     /// plot, not in the formation (a reserve).
@@ -605,16 +598,6 @@ impl BattleReport {
     /// Whether the report is `p`'s to see: `p` fought on a side.
     pub fn involves(&self, p: PlayerId) -> bool {
         self.side_of(p).is_some()
-    }
-
-    /// The owner to show `viewer` for a side's player or unit: its real owner on the viewer's
-    /// own side, the shown owner on the other (or for a viewer of neither side).
-    pub fn owner_for(&self, viewer: PlayerId, side: Side, owner: PlayerId, shown: PlayerId) -> PlayerId {
-        if self.side_of(viewer) == Some(side) {
-            owner
-        } else {
-            shown
-        }
     }
 }
 

@@ -93,9 +93,8 @@ pub fn ready_for_ritual(g: &Game, p: PlayerId, spell: SpellType) -> bool {
         World::IntoTheMist => units(g, p) >= 40,
         World::ReligiousFervor => g.player_get_state_religion(p).is_some_and(|r| pl.cities.iter().filter(|&&c| g.cities[c].has_religion[r]).count() >= 5),
         // (Decided by `expert_moment`.)
-        World::RagingSeas | World::MarchOfTheTrees | World::Sanctuary | World::DivineRetribution => false,
+        World::RagingSeas | World::MarchOfTheTrees | World::Sanctuary | World::DivineRetribution | World::VeilOfNight => false,
         World::Revelry => pl.total_population >= 25,
-        World::VeilOfNight => units(g, p) >= 25 && wars() == 0,
         World::Warcry => units(g, p) >= 25 && wars() > 0,
         World::Worldbreak => g.get_global_counter() >= 50,
     }
@@ -121,6 +120,8 @@ fn expert_moment(g: &Game, p: PlayerId, w: World) -> Option<bool> {
     let civ_war = || g.teams.keys().any(|t| t != team && t != barb && g.teams[t].alive_count > 0 && g.at_war(team, t));
     Some(match w {
         World::RagingSeas | World::MarchOfTheTrees | World::Sanctuary | World::DivineRetribution => civ_war(),
+        // Veil of Night (every unit of the Svartalfar ambushes for a few turns): for a war.
+        World::VeilOfNight => crate::civs::world_spell::war_or_preparing(g, p),
         // Into the Mist (the Sidar's; `civs/sidar.rs`): for a war, or with 60 units.
         World::IntoTheMist => crate::civs::world_spell::war_or_preparing(g, p) || units(g, p) >= 60,
         World::Worldbreak => g.get_global_counter() >= 20 && civ_war(),

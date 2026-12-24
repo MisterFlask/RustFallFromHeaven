@@ -1101,10 +1101,10 @@ impl Game {
             //FfH: Added by Kael 11/03/2007
             for religion in d.religions.keys() {
                 if self.cities[city].has_religion[religion] && d.religions[religion].update_sight {
-                    if let Some(holy_city) = self.get_holy_city(religion) {
-                        if self.player_get_state_religion(self.cities[holy_city].owner) == Some(religion) {
-                            let holy_team = self.city_team(holy_city);
-                            self.plot_change_adjacent_sight(p, holy_team, plot_visibility_range, increment, None, update_plot_groups);
+                    // (This game's: every follower's, not the holy city's owner's alone.)
+                    for t in self.team_ids() {
+                        if self.team_follows_religion(t, religion) {
+                            self.plot_change_adjacent_sight(p, t, plot_visibility_range, increment, None, update_plot_groups);
                         }
                     }
                 }

@@ -108,7 +108,7 @@ pub(super) fn magic_lines(b: &mut String, d: &GameData, m: &BattleMagic) {
 /// more"), a line each: its shield, drums, charge, immunities and the defence it gives its plot's
 /// defenders. Bare rules text.
 pub(super) fn kit_lines(b: &mut String, k: &BattleKit) {
-    let BattleKit { shield, drums, charge_anywhere, immune_spells, immune_charms, immune_hexes, defender_defense } = k;
+    let BattleKit { shield, drums, charge_anywhere, immune_spells, immune_charms, immune_hexes, defender_defense, wild } = k;
     let mut say = |text: String| {
         b.push_str(NEWLINE);
         b.push_str("[ICON_BULLET]In battle: ");
@@ -119,6 +119,9 @@ pub(super) fn kit_lines(b: &mut String, k: &BattleKit) {
     }
     if *drums > 0 {
         say(format!("while it fights, its side is immune to fear and has +{drums} speed in the first pass"));
+    }
+    if *wild != 0 {
+        say(format!("each of its attacks has a {wild}% chance to hit the nearest unit of its own squad instead of an enemy"));
     }
     if *charge_anywhere {
         say("its Charge works on any ground as it does on open ground: it reaches any enemy".to_string());
@@ -383,7 +386,6 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         fear,
         flying,
         held,
-        hidden_nationality,
         ignore_building_defense,
         immortal,
         immune_to_capture,
@@ -402,6 +404,7 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         twincast,
         water_walking,
         false_colours,
+        ambush,
         // AI weight.
         ai_weight: _,
         betrayal_chance,
@@ -428,7 +431,6 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         promotion_immune1,
         promotion_immune2,
         promotion_immune3,
-        promotion_random_apply,
         promotion_summon_perk,
         bonus_prereq,
         promotion_prereq_or3,
@@ -741,9 +743,6 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         // (The rules roll `rand(100) <= chance`: one point more than the define.)
         line(b, d, "TXT_KEY_PROMOTION_COMBAT_APPLY", &[Arg::S(&display(d, *q)), Arg::N(d.defines.combat_apply_chance + 1)]);
     }
-    if let Some(q) = promotion_random_apply {
-        line(b, d, "TXT_KEY_PROMOTION_RANDOM_APPLY", &[Arg::S(&display(d, *q))]);
-    }
     if *boarding {
         line(b, d, "TXT_KEY_PROMOTION_BOARDING_PEDIA", &[]);
     }
@@ -782,7 +781,6 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
     for (has, key) in [
         (*flying, "TXT_KEY_PROMOTION_FLYING_PEDIA"),
         (*held, "TXT_KEY_PROMOTION_HELD_PEDIA"),
-        (*hidden_nationality, "TXT_KEY_PROMOTION_HIDDEN_NATIONALITY_PEDIA"),
         (*ignore_building_defense, "TXT_KEY_PROMOTION_IGNORE_BUILDING_DEFENSE"),
         (*immortal, "TXT_KEY_PROMOTION_IMMORTAL_ONCE"),
         (*immune_to_capture, "TXT_KEY_PROMOTION_IMMUNE_TO_CAPTURE_PEDIA"),
@@ -812,6 +810,10 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
     if *false_colours {
         b.push_str(NEWLINE);
         b.push_str("[ICON_BULLET]May attack units of a civ you are at peace with, without a declaration: war follows at the battle, whose defenders get no defensive strikes and no fortification. Not against a civ you have a peace treaty or truce with, nor its vassals. Ends for the whole stack at that battle, or at the end of the turn");
+    }
+    if *ambush {
+        b.push_str(NEWLINE);
+        b.push_str("[ICON_BULLET][KW=KEYWORD_AMBUSH]Ambush[\\KW]");
     }
     // This game's (ffh_core::unit::fallen): a hero returns after it dies; Wounds stack.
     if base.type_ == "PROMOTION_HERO" {

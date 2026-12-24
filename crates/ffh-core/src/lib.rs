@@ -11,6 +11,7 @@ pub mod casus_belli;
 pub mod governors;
 pub mod city;
 pub mod controller;
+pub mod council;
 pub mod crusade;
 pub mod deal;
 pub mod deck;

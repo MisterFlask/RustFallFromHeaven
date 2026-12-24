@@ -90,6 +90,8 @@ pub struct MapRules {
     pub conquest_keep_classes: Vec<BuildingClassType>,
     pub naval_capture: Vec<(BuildingClassType, i32)>,
     pub false_colours: Vec<PromotionType>,
+    /// The promotions that make their unit's squad ambush (engagement/ambush.rs).
+    pub ambush: Vec<PromotionType>,
     pub peak_terrain: Option<TerrainType>,
     pub naval_combat: Option<UnitCombatType>,
 }
@@ -137,6 +139,7 @@ impl MapRules {
             conquest_keep_classes: classes(&|b| b.conquest_keeps_all),
             naval_capture: d.buildings.iter().filter(|b| b.naval_capture_percent > 0).filter_map(|b| b.building_class_type.map(|c| (c, b.naval_capture_percent))).collect(),
             false_colours: d.promotions.keys().filter(|&p| d.promotions[p].false_colours).collect(),
+            ambush: d.promotions.keys().filter(|&p| d.promotions[p].ambush).collect(),
             peak_terrain: d.ty::<TerrainType>("TERRAIN_PEAK"),
             naval_combat: d.ty::<UnitCombatType>("UNITCOMBAT_NAVAL"),
         }

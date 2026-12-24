@@ -54,7 +54,7 @@ fn int(j: &Json, key: &str) -> i64 {
 const LOG: &[&str] = &[
     "v", "id", "turn", "viewer_side", "plot", "from", "ground", "params", "slots", "lanes", "sides", "fighters", "pairs", "events", "after", "forecast", "outcome", "summary",
 ];
-const SIDE: &[&str] = &["player", "shown_player", "civ", "leader", "leader_name", "label", "lanes", "ordered"];
+const SIDE: &[&str] = &["player", "civ", "leader", "leader_name", "label", "lanes", "ordered"];
 const FIGHTER: &[&str] = &[
     "b", "unit", "illusion", "summoner", "on_kill", "unit_type", "look", "name", "owner", "side", "lane", "row", "large", "level", "xp", "hero", "promotions", "max_hp", "hp_start", "hp_battle", "speed",
     "first_strikes", "chance_first_strikes", "rolled_first_strikes", "actions", "bonus_action", "spell", "accuracy", "evasion", "crit", "anti_flank", "flanker", "withdraw_pct",
@@ -70,7 +70,7 @@ const SUMMARY: &[&str] = &["id", "turn", "x", "y", "from", "place", "city", "vie
 const SUMMARY_SIDE: &[&str] = &["player", "civ", "leader", "leader_name", "label", "slots", "lanes", "used", "committed", "sat_out", "lost", "lost_types", "escaped", "standing", "shore"];
 const PLAN: &[&str] = &[
     "plot", "from", "ground", "params", "slots", "lanes", "sides", "fighters", "formation", "auto_formation", "squads", "squad", "def_squad", "reserve", "def_formation", "def_reserve", "summons",
-    "starving", "shore", "shore_unseen", "forecast", "assault", "declare_war", "plunder", "errors",
+    "starving", "shore", "shore_unseen", "forecast", "ambush", "assault", "declare_war", "plunder", "deserters", "errors",
 ];
 const FORECAST: &[&str] = &["runs", "line_wiped_permille", "plot_falls_permille", "attackers_wiped_permille", "attackers_win_permille", "lost_x100", "escaped_x100", "per"];
 /// The members of a row of the unit card's `engage_rows`.

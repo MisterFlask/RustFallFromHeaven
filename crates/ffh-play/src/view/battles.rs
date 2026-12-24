@@ -22,9 +22,7 @@
 //! morale rolls that passed and the battle's end stay out (the outcome says how it ended).
 //!
 //! **Per viewer (G5).** A viewer sees the reports of the battles it fought on a side (the
-//! engine's `BattleReport::involves`), or every one under debug reveal. Its own side shows its real
-//! owners, the other side the owners it saw (`BattleReport::owner_for`: a hidden-nationality
-//! attacker stays the barbarian it looked like).
+//! engine's `BattleReport::involves`), or every one under debug reveal.
 //!
 //! **The plan** (`engage_preview`, the engine's `Game::engage_preview`) is the attack before it is
 //! made: the pool on the attacking plot, the plan's formation (the one asked for, checked, else
@@ -297,7 +295,7 @@ fn plot_now(v: &Viewer, p: PlotIdx, river_crossing: bool) -> Json {
 /// A unit as a fighter of an attack from `ctx.from` on `ctx.to` (the plan's): the battle log's
 /// fighter as the engagement writes it (`engagement::sink`), at the unit's HP now, in cell
 /// `place`.
-fn plan_fighter(g: &Game, u: UnitId, side: Side, place: Option<(u8, u8)>, in_city: bool, viewer_team: TeamId, ctx: &HitCtx) -> LogFighter {
+fn plan_fighter(g: &Game, u: UnitId, side: Side, place: Option<(u8, u8)>, in_city: bool, ctx: &HitCtx) -> LogFighter {
     let d = g.d;
     let unit = &g.units[u];
     let max_hp = g.unit_engage_max_hp(u);
@@ -315,7 +313,6 @@ fn plan_fighter(g: &Game, u: UnitId, side: Side, place: Option<(u8, u8)>, in_cit
         appearance: g.unit_appearance(u),
         name: unit.name.clone(),
         owner: unit.owner,
-        shown_owner: g.unit_get_visual_owner(u, Some(viewer_team)),
         side,
         place,
         large: g.unit_engage_large(u),
@@ -624,6 +621,7 @@ fn action_json(g: &Game, e: &Event) -> Json {
             Note::Harassed => "Harassed",
             Note::Exposed => "Exposed",
             Note::Seized => "Seized",
+            Note::Wild => "Wild",
         }),
         // The fighters that enter the field with it (illusions cast, a fighter revived).
         "entered" => Json::Arr(e.entered.iter().map(|x| crate::jobj! { "unit" => x.unit, "lane" => x.lane, "row" => x.row, "hp" => x.hp }).collect()),
@@ -743,17 +741,6 @@ fn viewer_side(v: &Viewer, r: &BattleReport) -> Option<Side> {
     r.side_of(v.h)
 }
 
-/// Side `s`'s player as the viewer may see it: the real one on its own side (or under reveal),
-/// the one it saw on the other.
-fn shown_player(v: &Viewer, r: &BattleReport, s: Side) -> PlayerId {
-    let side = &r.sides[side_ix(s)];
-    if v.reveal || viewer_side(v, r) == Some(s) {
-        side.player
-    } else {
-        side.shown_player
-    }
-}
-
 /// A side's name for the viewer: the defended city's (the defender of a city), "Your force",
 /// else "Calabim force".
 fn side_label(v: &Viewer, r: &BattleReport, s: Side, player: PlayerId) -> String {
@@ -785,7 +772,7 @@ pub fn summary_json(v: &Viewer, r: &BattleReport) -> Json {
     let me = viewer_side(v, r);
     let sides = [Side::Attacker, Side::Defender].map(|s| {
         let side = &r.sides[side_ix(s)];
-        let player = shown_player(v, r, s);
+        let player = side.player;
         crate::jobj! {
             "player" => player,
             "civ" => Json::opt_idx(g.player_get_civilization_type(player)),
@@ -908,10 +895,9 @@ pub fn battle_log(v: &Viewer, id: u32) -> Result<Json, QueryErr> {
     let me = viewer_side(v, r);
     let sides = [Side::Attacker, Side::Defender].map(|s| {
         let side = &r.sides[side_ix(s)];
-        let player = shown_player(v, r, s);
+        let player = side.player;
         crate::jobj! {
             "player" => player,
-            "shown_player" => side.shown_player,
             "civ" => Json::opt_idx(g.player_get_civilization_type(player)),
             "leader" => Json::opt_idx(g.player_get_leader_type(player)),
             "leader_name" => side_leader_name(g, player),
@@ -920,7 +906,7 @@ pub fn battle_log(v: &Viewer, id: u32) -> Result<Json, QueryErr> {
             "ordered" => log.ordered[side_ix(s)],
         }
     });
-    let fighters: Vec<Json> = log.fighters.iter().enumerate().map(|(b, f)| fighter_json(g, b, f, if v.reveal { f.owner } else { r.owner_for(v.h, f.side, f.owner, f.shown_owner) })).collect();
+    let fighters: Vec<Json> = log.fighters.iter().enumerate().map(|(b, f)| fighter_json(g, b, f, f.owner)).collect();
     let moved_in = log.events.iter().find_map(|e| match e {
         LogEvent::MoveIn { units, .. } => Some(idxs(units)),
         _ => None,
@@ -1040,7 +1026,7 @@ pub fn engage_preview(v: &Viewer, by: &EngageBy, to: (i32, i32), squad: Option<S
         .iter()
         .map(|&(u, side)| {
             let place = if side == Side::Attacker { cell(&pv.formation, u) } else { cell(&pv.def_formation, u) };
-            plan_fighter(g, u, side, place, in_city, v.team, &ctx)
+            plan_fighter(g, u, side, place, in_city, &ctx)
         })
         .collect();
     let b_of = |u: UnitId, side: Side| units.iter().position(|&x| x == (u, side));
@@ -1048,11 +1034,11 @@ pub fn engage_preview(v: &Viewer, by: &EngageBy, to: (i32, i32), squad: Option<S
     let fighters_json: Vec<Json> = fighters
         .iter()
         .enumerate()
-        .map(|(b, f)| fighter_json(g, b, f, if f.side == Side::Attacker || v.reveal { f.owner } else { v.unit_owner(f.unit) }))
+        .map(|(b, f)| fighter_json(g, b, f, if f.side == Side::Attacker || v.reveal { f.owner } else { g.units[f.unit].owner }))
         .collect();
     let def_player = match g.map.plots[dest].plot_city.filter(|&c| g.cities.contains(c) && v.city_revealed(c)) {
         Some(c) => g.cities[c].owner,
-        None => pv.defenders.first().map_or(h, |&u| v.unit_owner(u)),
+        None => pv.defenders.first().map_or(h, |&u| g.units[u].owner),
     };
     let def_label = match g.map.plots[dest].plot_city.filter(|&c| g.cities.contains(c) && v.city_revealed(c)) {
         Some(c) => city_name(g, c),
@@ -1137,7 +1123,7 @@ pub fn engage_preview(v: &Viewer, by: &EngageBy, to: (i32, i32), squad: Option<S
         // before round 1, each `{side (0 attacker, 1 defender), unit, unit_type, owner, a_x100}`
         // (the forecast counts every one), and how many it does not see.
         "shore" => Json::Arr(pv.shore.iter().filter(|s| v.unit_visible(s.unit)).map(|s| crate::jobj! {
-            "side" => side_ix(s.side), "unit" => s.unit, "unit_type" => Json::idx(g.units[s.unit].unit_type), "owner" => v.unit_owner(s.unit), "a_x100" => s.a,
+            "side" => side_ix(s.side), "unit" => s.unit, "unit_type" => Json::idx(g.units[s.unit].unit_type), "owner" => g.units[s.unit].owner, "a_x100" => s.a,
         }).collect()),
         "shore_unseen" => pv.shore.iter().filter(|s| !v.unit_visible(s.unit)).count() as i64,
         "forecast" => forecast,
@@ -1149,6 +1135,10 @@ pub fn engage_preview(v: &Viewer, by: &EngageBy, to: (i32, i32), squad: Option<S
             "of" => m,
             "text" => crate::view::help::txt(g.d, "TXT_KEY_ENGAGE_ASSAULT_RULE", &[crate::view::help::Arg::N(m)]),
         }),
+        // An ambush (engagement/ambush.rs): the keyword's reminders, else null; and the guards that
+        // desert as the attack begins (ffh_core::council).
+        "ambush" => if pv.ambush { crate::view::keywords::reminders(g.d, g.d.ty::<KeywordType>("KEYWORD_AMBUSH")) } else { Json::Null },
+        "deserters" => pv.deserters,
         "declare_war" => rival,
         // Trade (docs/TRADE.md, section 9): what killing the caravans there would bring.
         "plunder" => crate::view::trade::attack_plunder(v, dest),

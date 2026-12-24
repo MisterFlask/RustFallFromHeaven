@@ -63,7 +63,7 @@ pub struct Battle {
 
 impl Battle {
     /// `n` when it is a battle of `min_stack` a side between two civilizations at war (not a
-    /// barbarian, an animal or a unit of hidden nationality).
+    /// barbarian or an animal).
     fn of(g: &Game, n: &CombatNote, min_stack: i32) -> Option<Battle> {
         let civ = |p: PlayerId| g.is_civ_player_slot(p);
         let (ta, td) = (g.players[n.attacker_owner].team, g.players[n.defender_owner].team);

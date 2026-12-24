@@ -460,7 +460,7 @@ impl Game {
                 }
                 seen.push(s);
                 if let Some(holder) = self.sea_closed_known(s, team, viewer) {
-                    cut_in = Some((s, holder.unwrap_or_else(|| self.barbarian_team())));
+                    cut_in = Some((s, holder));
                     break;
                 }
             }
@@ -546,6 +546,13 @@ impl Game {
         out
     }
 
+    /// What raiding a lane in sea `s` brings team `team`: `gold`, doubled with a ship of a type that
+    /// doubles it (`double_lane_raids`: Privateer, Pirate) on Patrol there.
+    pub fn lane_raid_gold(&self, gold: i32, s: SeaId, team: TeamId) -> i32 {
+        let raider = self.sea_patrollers(s).into_iter().any(|u| self.unit_get_team(u) == team && self.d.units[self.units[u].unit_type].double_lane_raids);
+        if raider { 2 * gold } else { gold }
+    }
+
     /// Shares `gold` among `players` (the remainder to the lowest ids first: one each), with a
     /// message each.
     fn lane_raid_pay(&mut self, players: &[PlayerId], gold: i32, sea: SeaId, outpost: CityId) {
@@ -568,13 +575,13 @@ impl Game {
         }
     }
 
-    /// The strongest team at war with `team` (or patrolling it with hidden ships) on Patrol in
+    /// The strongest team at war with `team` on Patrol in
     /// sea `s`, with its strength: ties to the lower team. `None` when no enemy patrols.
     fn sea_strongest_enemy(&self, s: SeaId, team: TeamId) -> Option<TeamId> {
         let mut forces: Vec<(TeamId, i32)> = Vec::new();
         for u in self.sea_patrollers(s) {
             let t = self.unit_get_team(u);
-            if t == team || !(self.at_war(t, team) || self.unit_is_hidden_nationality(u)) {
+            if t == team || !self.at_war(t, team) {
                 continue;
             }
             let x = self.unit_sea_strength_x100(u);
@@ -635,7 +642,7 @@ impl Game {
                     for s in seas {
                         if let Some(e) = self.sea_strongest_enemy(s, team) {
                             let players = self.sea_patrolling_players(s, e);
-                            self.lane_raid_pay(&players, d.defines.lane_raid_gold_contested, s, c);
+                            self.lane_raid_pay(&players, self.lane_raid_gold(d.defines.lane_raid_gold_contested, s, e), s, c);
                         }
                     }
                     l.path.clone()
@@ -648,7 +655,7 @@ impl Game {
                         self.log.msg_at(turn, Some(p), at, || format!("{name}: lane cut in {sea} by {who}. Starves after {starve} turns."));
                     }
                     let players = self.sea_patrolling_players(s, holder);
-                    self.lane_raid_pay(&players, d.defines.lane_raid_gold, s, c);
+                    self.lane_raid_pay(&players, self.lane_raid_gold(d.defines.lane_raid_gold, s, holder), s, c);
                     Vec::new()
                 }
                 None => {

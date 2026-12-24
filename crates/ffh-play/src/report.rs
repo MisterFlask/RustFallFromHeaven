@@ -268,7 +268,7 @@ fn enemies_near(v: &Viewer) -> Vec<(UnitId, CityId)> {
                     continue;
                 }
                 for &u in &g.map.plots[p].units {
-                    let owner = v.unit_owner(u);
+                    let owner = g.units[u].owner;
                     if v.unit_visible(u) && g.at_war(v.team, g.players[owner].team) && !out.iter().any(|&(x, _)| x == u) {
                         out.push((u, c));
                     }
@@ -654,7 +654,7 @@ impl Report {
             if !before.enemies.contains(&u) {
                 let unit = &g.units[u];
                 lines.push(format!("enemy {} near {}", unit_name(unit.unit_type), crate::view::city_name(g, c)));
-                enemies.push(crate::jobj! { "unit" => u, "type" => Json::idx(unit.unit_type), "owner" => v.unit_owner(u), "x" => unit.x, "y" => unit.y, "city" => c });
+                enemies.push(crate::jobj! { "unit" => u, "type" => Json::idx(unit.unit_type), "owner" => g.units[u].owner, "x" => unit.x, "y" => unit.y, "city" => c });
             }
         }
 

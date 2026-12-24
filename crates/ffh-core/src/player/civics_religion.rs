@@ -809,9 +809,16 @@ impl Game {
     /// the game's citizen assignment are updated.
     pub fn player_change_state_religion_count(&mut self, p: PlayerId, change: i32) {
         if change != 0 {
-            // religion visibility now part of espionage (C++ comments out updateCitySight here)
-
+            // This game's: what a follower sees around its religion's cities (`plot_update_sight`)
+            // ends and returns with the state religion (C++ comments out updateCitySight here).
+            let sight = self.players[p].last_state_religion.is_some_and(|r| self.d.religions[r].update_sight);
+            if sight {
+                self.update_city_sight_alone(false);
+            }
             self.players[p].state_religion_count += change;
+            if sight {
+                self.update_city_sight_alone(true);
+            }
             debug_assert!(self.players[p].state_religion_count >= 0);
 
             self.player_update_maintenance(p);

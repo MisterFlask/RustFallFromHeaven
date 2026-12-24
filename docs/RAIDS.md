@@ -537,7 +537,6 @@ It leaves out:
 
 - civilians: workers, settlers and missionaries stand in no squad, and a Caravan, which may fight,
   is left out too;
-- units of hidden nationality, which fight under no flag;
 - ships and their cargo, since only land plots count; cargo counts once it lands.
 
 The cap is counted per diplomatic bloc (docs/VASSALS.md, 6.1; 2026-12-01):
@@ -554,8 +553,7 @@ war.`
 
 ### 13.6 Refused in a raid war
 
-Each refusal below applies against the other side. The war state is read by the unit's owner's
-real team, so units of hidden nationality are bound too **(default)**.
+Each refusal below applies against the other side.
 
 - **An attack or engagement on a plot that holds a city of the other side.** The refusal is `A
   raid attacks no city.` (`RAID_NO_CITY`). It applies in:
@@ -611,12 +609,13 @@ it lasts, as it does after a peace (`player_update_war_weariness_percent_anger` 
   has its own line).
 - **The quiet end.** Once a game turn, at the raider team's turn step (`team_do_turn`, after its
   war weariness, `team_raid_war_quiet_step`), the counter is updated for each raid war the team
-  is the raider of. If neither side has a squad on the other's land, the counter rises; otherwise
+  is the raider of. If neither side has a squad on the other's land, nor a ship on Patrol in a sea
+  on which the other side has a port (`team_raid_patrols`, 2026-12-23), the counter rises; otherwise
   it returns to 0. At `RAID_WAR_QUIET_TURNS` the two make peace and a truce holds for
   `RAID_WAR_TRUCE_TURNS` (`Team::truce_until`, the Judgment of Junil card's truce). Under the
   truce neither a war nor a raid war can be declared (`WarRefusal::Truce`). The one message, to
   those who have met both teams, is `The raid war between the Doviello and the Bannor ends: no
-  squad on the other's land for 8 turns. Truce for 10 turns.` (the treaty's line is not logged
+  squad on the other's land and no patrol off its ports for 8 turns. Truce for 10 turns.` (the treaty's line is not logged
   too). The counter starts at 0 when the raid war is declared, so raiders
   have 8 turns to arrive.
 - **Vassals** **(default)**. A pair with a vassal in it runs no counter of its own and ends with
@@ -728,7 +727,7 @@ protocol in docs/HUMAN.md, "Raid wars"; shots in `docs/shots/raid-war/`, made by
   disabled with the reason (`A truce with Sabathiel holds until turn 14.`). The question `Declare a
   raid?`: `Raid war on the Calabim.`, `Drawn in, as raid wars: the Svartalfar.` (the teams the
   vassal rules bring in, both sides; absent for none), `Their defensive pact partners may join
-  them, as raid wars.` (only when the target holds a pact and its partners answer, section 14.8),
+  them, as raid wars.` (only when the target holds a pact and its partners answer, section 14.4),
   the war's memory line (`They remember it: attitude toward you -2
   (fades).`), then the keyword's reminder in a box of its own, shown open. Buttons `Declare a
   raid`, `Cancel`. The human's declaration passes `new_diplo` false, as its war does.
@@ -758,7 +757,7 @@ protocol in docs/HUMAN.md, "Raid wars"; shots in `docs/shots/raid-war/`, made by
   whatever, just say that doing this would declare war"). That Bombard asks too, the texts below
   and the button's line are **(default)**. A Pillage or a Bombard the raid war alone refuses for a
   unit of the selection (`unit_pillage_asks_war`, `unit_bombard_asks_war`; units in boats skipped,
-  a busy selection asks nothing; units of hidden nationality ask like any other **(default)**) is
+  a busy selection asks nothing) is
   offered enabled, with the line `Declares war on the Calabim.` (the action's `help`, drawn as a
   warning line in its tooltip and the card's description box) and `war` (the team); disabled with
   `war_refusal_text` when the declaration itself is refused. The `mission` answers
@@ -788,7 +787,7 @@ protocol in docs/HUMAN.md, "Raid wars"; shots in `docs/shots/raid-war/`, made by
   do: `The Doviello declared a raid war on the Bannor.`, `The Doviello turned their raid war on the
   Bannor into a war.`, `The Doviello have 3 squads on the land of the Bannor (a raid allows 2). The
   raid war is now a war.`, `The raid war between the Doviello and the Bannor ends: no squad on the
-  other's land for 8 turns. Truce for 10 turns.` (the quiet end: its one line), `The Doviello and
+  other's land and no patrol off its ports for 8 turns. Truce for 10 turns.` (the quiet end: its one line), `The Doviello and
   the Bannor ended their raid war.` (a treaty). None has a place, so none has a jump. An AI's raid war on the human opens its leader's
   declaration (the war's moment) with `Raid war declared on you.` (the chip, then the words); the
   turn report says `raid war: team 1 and we`, `war: we and team 1 (was a raid war)`, `raid war
@@ -894,7 +893,7 @@ is not scaled. A raid war still accrues none (13.7).
 
 ### 14.5 What changed for the AI
 
-The AI makes no new decision. Its war gates count the target's pact partners only where they
+The AI makes no new decision (a follower of the Council of Esus does: 14.10). Its war gates count the target's pact partners only where they
 would answer:
 
 - `territory_check`, `victory_target` and the bribe gate in `ffh-ai/src/diplomacy.rs` read
@@ -981,3 +980,11 @@ from the rules.
 ### 14.9 Not built
 
 Other causes of a casus belli are not built (TODO.md).
+
+### 14.10 Deniable raids
+
+A raid war declared by a team that follows a religion with `deniable_raids` (the Council of Esus)
+without a casus belli (`team_raid_is_deniable`; `council.rs`, 2026-12-23) gives the raided side no
+casus belli, brings in none of its pact partners (`team_pacts_answer_kind`) and leaves the
+raider's own pacts standing **(default)**. The declaration's dialog says so: `Council of Esus: they
+gain no casus belli.`, `Their defensive pacts do not apply.` A war of conquest is not deniable.

@@ -360,7 +360,7 @@ full):
 - **A squad at the cap** is as many units of one player on one plot as its squads hold (3, 4 with
   Warfare, 5 with Military Strategy), whatever armies they are in: at 5, 6 units on a plot are 2
   squads, and a hero or a scout alone on a plot is one. Civilians,
-  Caravans, ships and their cargo, and units of hidden nationality are not counted.
+  Caravans, and ships and their cargo are not counted.
 - **The cap binds both sides** and is counted for each side's whole bloc: a master and its vassals
   share the 2 squads (since 2026-12-01, docs/VASSALS.md, 6.1; before, each had its own 2).
 - **Where nobody gives an order, nothing is asked and nothing happens:** no city is besieged, a

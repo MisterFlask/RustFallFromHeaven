@@ -20,8 +20,8 @@ export const FIXTURES = {
    ],
    "lanes": [3,3],
    "sides": [
-    {"player":0,"shown_player":0,"civ":"CIVILIZATION_GRIGORI","leader":"LEADER_CARDITH","label":"1st Army","army":3,"garrison_of":null},
-    {"player":1,"shown_player":1,"civ":"CIVILIZATION_CALABIM","leader":"LEADER_FLAUROS","label":"Calabim host","army":9,"garrison_of":null}
+    {"player":0,"civ":"CIVILIZATION_GRIGORI","leader":"LEADER_CARDITH","label":"1st Army","army":3,"garrison_of":null},
+    {"player":1,"civ":"CIVILIZATION_CALABIM","leader":"LEADER_FLAUROS","label":"Calabim host","army":9,"garrison_of":null}
    ],
    "fighters": [
     {"b":0,"unit":4101,"unit_type":"UNIT_CHAMPION","name":"Champion","owner":0,"side":0,"level":4,"hero":false,"promotions":["PROMOTION_COMBAT1","PROMOTION_COMBAT2"],"large":false,"lane":2,"row":0,"max_hp":120,"hp_start":12000,"a_x100":780,"dv_x100":780,"speed":4,"actions":[{"kind":"Strike","n":2},{"kind":"Strike","n":1},{"kind":"Strike","n":1}],"bonus_action":false,"spell":null,"accuracy":90,"evasion":0,"crit":10,"anti_flank":false,"withdraw_pct":0,"combat_limit":100,"splash":false,"first_strikes":0},
@@ -112,8 +112,8 @@ export const FIXTURES = {
      ],
      "lanes": [3,3],
      "sides": [
-      {"player":0,"shown_player":0,"civ":"CIVILIZATION_GRIGORI","leader":"LEADER_CARDITH","label":"1st Army","army":3,"garrison_of":null},
-      {"player":1,"shown_player":1,"civ":"CIVILIZATION_CALABIM","leader":"LEADER_FLAUROS","label":"Calabim host","army":9,"garrison_of":null}
+      {"player":0,"civ":"CIVILIZATION_GRIGORI","leader":"LEADER_CARDITH","label":"1st Army","army":3,"garrison_of":null},
+      {"player":1,"civ":"CIVILIZATION_CALABIM","leader":"LEADER_FLAUROS","label":"Calabim host","army":9,"garrison_of":null}
      ],
      "fighters": [
       {"b":0,"unit":4101,"unit_type":"UNIT_CHAMPION","name":"Champion","owner":0,"side":0,"level":4,"hero":false,"promotions":["PROMOTION_COMBAT1","PROMOTION_COMBAT2"],"large":false,"lane":2,"row":0,"max_hp":120,"hp_start":12000,"a_x100":780,"dv_x100":780,"speed":4,"actions":[{"kind":"Strike","n":2},{"kind":"Strike","n":1},{"kind":"Strike","n":1}],"bonus_action":false,"spell":null,"accuracy":90,"evasion":0,"crit":10,"anti_flank":false,"withdraw_pct":0,"combat_limit":100,"splash":false,"first_strikes":0},
@@ -215,8 +215,8 @@ export const FIXTURES = {
    ],
    "lanes": [3,3],
    "sides": [
-    {"player":0,"shown_player":0,"civ":"CIVILIZATION_GRIGORI","leader":"LEADER_CARDITH","label":"1st Army","army":3,"garrison_of":null},
-    {"player":1,"shown_player":1,"civ":"CIVILIZATION_CALABIM","leader":"LEADER_FLAUROS","label":"Calabim warband","army":11,"garrison_of":null}
+    {"player":0,"civ":"CIVILIZATION_GRIGORI","leader":"LEADER_CARDITH","label":"1st Army","army":3,"garrison_of":null},
+    {"player":1,"civ":"CIVILIZATION_CALABIM","leader":"LEADER_FLAUROS","label":"Calabim warband","army":11,"garrison_of":null}
    ],
    "fighters": [
     {"b":0,"unit":4101,"unit_type":"UNIT_CHAMPION","name":"Champion","owner":0,"side":0,"level":4,"hero":false,"promotions":["PROMOTION_COMBAT1","PROMOTION_COMBAT2"],"large":false,"lane":1,"row":0,"max_hp":120,"hp_start":12000,"a_x100":780,"dv_x100":780,"speed":4,"actions":[{"kind":"Strike","n":2},{"kind":"Strike","n":1},{"kind":"Strike","n":1}],"bonus_action":false,"spell":null,"accuracy":90,"evasion":0,"crit":10,"anti_flank":false,"withdraw_pct":0,"combat_limit":100,"splash":false,"first_strikes":0},
@@ -321,8 +321,8 @@ export const FIXTURES = {
      ],
      "lanes": [3,3],
      "sides": [
-      {"player":0,"shown_player":0,"civ":"CIVILIZATION_GRIGORI","leader":"LEADER_CARDITH","label":"1st Army","army":3,"garrison_of":null},
-      {"player":1,"shown_player":1,"civ":"CIVILIZATION_CALABIM","leader":"LEADER_FLAUROS","label":"Calabim warband","army":11,"garrison_of":null}
+      {"player":0,"civ":"CIVILIZATION_GRIGORI","leader":"LEADER_CARDITH","label":"1st Army","army":3,"garrison_of":null},
+      {"player":1,"civ":"CIVILIZATION_CALABIM","leader":"LEADER_FLAUROS","label":"Calabim warband","army":11,"garrison_of":null}
      ],
      "fighters": [
       {"b":0,"unit":4101,"unit_type":"UNIT_CHAMPION","name":"Champion","owner":0,"side":0,"level":4,"hero":false,"promotions":["PROMOTION_COMBAT1","PROMOTION_COMBAT2"],"large":false,"lane":1,"row":0,"max_hp":120,"hp_start":12000,"a_x100":780,"dv_x100":780,"speed":4,"actions":[{"kind":"Strike","n":2},{"kind":"Strike","n":1},{"kind":"Strike","n":1}],"bonus_action":false,"spell":null,"accuracy":90,"evasion":0,"crit":10,"anti_flank":false,"withdraw_pct":0,"combat_limit":100,"splash":false,"first_strikes":0},
@@ -434,8 +434,8 @@ export const FIXTURES = {
    ],
    "lanes": [3,3],
    "sides": [
-    {"player":0,"shown_player":0,"civ":"CIVILIZATION_GRIGORI","leader":"LEADER_CARDITH","label":"1st Army","army":3,"garrison_of":null},
-    {"player":1,"shown_player":1,"civ":"CIVILIZATION_CALABIM","leader":"LEADER_FLAUROS","label":"Calabim warband","army":11,"garrison_of":null}
+    {"player":0,"civ":"CIVILIZATION_GRIGORI","leader":"LEADER_CARDITH","label":"1st Army","army":3,"garrison_of":null},
+    {"player":1,"civ":"CIVILIZATION_CALABIM","leader":"LEADER_FLAUROS","label":"Calabim warband","army":11,"garrison_of":null}
    ],
    "fighters": [
     {"b":0,"unit":4101,"unit_type":"UNIT_CHAMPION","name":"Champion","owner":0,"side":0,"level":4,"hero":false,"promotions":["PROMOTION_COMBAT1","PROMOTION_COMBAT2"],"large":false,"lane":1,"row":0,"max_hp":120,"hp_start":12000,"a_x100":780,"dv_x100":780,"speed":4,"actions":[{"kind":"Strike","n":2},{"kind":"Strike","n":1},{"kind":"Strike","n":1}],"bonus_action":false,"spell":null,"accuracy":90,"evasion":0,"crit":10,"anti_flank":false,"withdraw_pct":0,"combat_limit":100,"splash":false,"first_strikes":0},
@@ -542,8 +542,8 @@ export const FIXTURES = {
      ],
      "lanes": [3,3],
      "sides": [
-      {"player":0,"shown_player":0,"civ":"CIVILIZATION_GRIGORI","leader":"LEADER_CARDITH","label":"1st Army","army":3,"garrison_of":null},
-      {"player":1,"shown_player":1,"civ":"CIVILIZATION_CALABIM","leader":"LEADER_FLAUROS","label":"Calabim warband","army":11,"garrison_of":null}
+      {"player":0,"civ":"CIVILIZATION_GRIGORI","leader":"LEADER_CARDITH","label":"1st Army","army":3,"garrison_of":null},
+      {"player":1,"civ":"CIVILIZATION_CALABIM","leader":"LEADER_FLAUROS","label":"Calabim warband","army":11,"garrison_of":null}
      ],
      "fighters": [
       {"b":0,"unit":4101,"unit_type":"UNIT_CHAMPION","name":"Champion","owner":0,"side":0,"level":4,"hero":false,"promotions":["PROMOTION_COMBAT1","PROMOTION_COMBAT2"],"large":false,"lane":1,"row":0,"max_hp":120,"hp_start":12000,"a_x100":780,"dv_x100":780,"speed":4,"actions":[{"kind":"Strike","n":2},{"kind":"Strike","n":1},{"kind":"Strike","n":1}],"bonus_action":false,"spell":null,"accuracy":90,"evasion":0,"crit":10,"anti_flank":false,"withdraw_pct":0,"combat_limit":100,"splash":false,"first_strikes":0},
@@ -644,8 +644,8 @@ export const FIXTURES = {
    ],
    "lanes": [3,3],
    "sides": [
-    {"player":0,"shown_player":0,"civ":"CIVILIZATION_GRIGORI","leader":"LEADER_CARDITH","label":"1st Army","army":3,"garrison_of":null},
-    {"player":1,"shown_player":1,"civ":"CIVILIZATION_CALABIM","leader":"LEADER_FLAUROS","label":"Strages","army":null,"garrison_of":7}
+    {"player":0,"civ":"CIVILIZATION_GRIGORI","leader":"LEADER_CARDITH","label":"1st Army","army":3,"garrison_of":null},
+    {"player":1,"civ":"CIVILIZATION_CALABIM","leader":"LEADER_FLAUROS","label":"Strages","army":null,"garrison_of":7}
    ],
    "fighters": [
     {"b":0,"unit":4101,"unit_type":"UNIT_CHAMPION","name":"Champion","owner":0,"side":0,"level":4,"hero":false,"promotions":["PROMOTION_COMBAT1","PROMOTION_COMBAT2"],"large":false,"lane":1,"row":0,"max_hp":120,"hp_start":12000,"a_x100":780,"dv_x100":780,"speed":4,"actions":[{"kind":"Strike","n":2},{"kind":"Strike","n":1},{"kind":"Strike","n":1}],"bonus_action":false,"spell":null,"accuracy":90,"evasion":0,"crit":10,"anti_flank":false,"withdraw_pct":0,"combat_limit":100,"splash":false,"first_strikes":0},
@@ -744,8 +744,8 @@ export const FIXTURES = {
      ],
      "lanes": [3,3],
      "sides": [
-      {"player":0,"shown_player":0,"civ":"CIVILIZATION_GRIGORI","leader":"LEADER_CARDITH","label":"1st Army","army":3,"garrison_of":null},
-      {"player":1,"shown_player":1,"civ":"CIVILIZATION_CALABIM","leader":"LEADER_FLAUROS","label":"Strages","army":null,"garrison_of":7}
+      {"player":0,"civ":"CIVILIZATION_GRIGORI","leader":"LEADER_CARDITH","label":"1st Army","army":3,"garrison_of":null},
+      {"player":1,"civ":"CIVILIZATION_CALABIM","leader":"LEADER_FLAUROS","label":"Strages","army":null,"garrison_of":7}
      ],
      "fighters": [
       {"b":0,"unit":4101,"unit_type":"UNIT_CHAMPION","name":"Champion","owner":0,"side":0,"level":4,"hero":false,"promotions":["PROMOTION_COMBAT1","PROMOTION_COMBAT2"],"large":false,"lane":1,"row":0,"max_hp":120,"hp_start":12000,"a_x100":780,"dv_x100":780,"speed":4,"actions":[{"kind":"Strike","n":2},{"kind":"Strike","n":1},{"kind":"Strike","n":1}],"bonus_action":false,"spell":null,"accuracy":90,"evasion":0,"crit":10,"anti_flank":false,"withdraw_pct":0,"combat_limit":100,"splash":false,"first_strikes":0},
@@ -837,8 +837,8 @@ export const FIXTURES = {
    ],
    "lanes": [3,3],
    "sides": [
-    {"player":0,"shown_player":0,"civ":"CIVILIZATION_GRIGORI","leader":"LEADER_CARDITH","label":"1st Army","army":3,"garrison_of":null},
-    {"player":1,"shown_player":1,"civ":"CIVILIZATION_CALABIM","leader":"LEADER_FLAUROS","label":"Strages","army":null,"garrison_of":7}
+    {"player":0,"civ":"CIVILIZATION_GRIGORI","leader":"LEADER_CARDITH","label":"1st Army","army":3,"garrison_of":null},
+    {"player":1,"civ":"CIVILIZATION_CALABIM","leader":"LEADER_FLAUROS","label":"Strages","army":null,"garrison_of":7}
    ],
    "fighters": [
     {"b":0,"unit":4101,"unit_type":"UNIT_CHAMPION","name":"Champion","owner":0,"side":0,"level":4,"hero":false,"promotions":["PROMOTION_COMBAT1","PROMOTION_COMBAT2"],"large":false,"lane":1,"row":0,"max_hp":120,"hp_start":12000,"a_x100":780,"dv_x100":780,"speed":4,"actions":[{"kind":"Strike","n":2},{"kind":"Strike","n":1},{"kind":"Strike","n":1}],"bonus_action":false,"spell":null,"accuracy":90,"evasion":0,"crit":10,"anti_flank":false,"withdraw_pct":0,"combat_limit":100,"splash":false,"first_strikes":0},
@@ -944,8 +944,8 @@ export const FIXTURES = {
      ],
      "lanes": [3,3],
      "sides": [
-      {"player":0,"shown_player":0,"civ":"CIVILIZATION_GRIGORI","leader":"LEADER_CARDITH","label":"1st Army","army":3,"garrison_of":null},
-      {"player":1,"shown_player":1,"civ":"CIVILIZATION_CALABIM","leader":"LEADER_FLAUROS","label":"Strages","army":null,"garrison_of":7}
+      {"player":0,"civ":"CIVILIZATION_GRIGORI","leader":"LEADER_CARDITH","label":"1st Army","army":3,"garrison_of":null},
+      {"player":1,"civ":"CIVILIZATION_CALABIM","leader":"LEADER_FLAUROS","label":"Strages","army":null,"garrison_of":7}
      ],
      "fighters": [
       {"b":0,"unit":4101,"unit_type":"UNIT_CHAMPION","name":"Champion","owner":0,"side":0,"level":4,"hero":false,"promotions":["PROMOTION_COMBAT1","PROMOTION_COMBAT2"],"large":false,"lane":1,"row":0,"max_hp":120,"hp_start":12000,"a_x100":780,"dv_x100":780,"speed":4,"actions":[{"kind":"Strike","n":2},{"kind":"Strike","n":1},{"kind":"Strike","n":1}],"bonus_action":false,"spell":null,"accuracy":90,"evasion":0,"crit":10,"anti_flank":false,"withdraw_pct":0,"combat_limit":100,"splash":false,"first_strikes":0},

@@ -19,6 +19,8 @@ const CRATES: &[&str] = &["ffh-core", "ffh-ai", "ffh-play", "ffh-cli", "ffh-stre
 const NOT_TYPES: &[&str] = &[
     "LEADER_FOO", "UNIT_BAR_NOPICK", // inputs of the `is_pickable_name` test (utils.rs)
     "PROMOTION_CHANNELING", // the prefix of the Channeling promotions (`starts_with`)
+    // Gone since save format 103 (save/mod.rs: older saves have them).
+    "PROMOTION_HIDDEN_NATIONALITY", "SPELL_DECLARE_NATIONALITY", "SPELL_MASK", "SPELL_REVEAL",
 ];
 
 fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {

@@ -364,7 +364,6 @@ pub fn load_refusal_text(g: &Game, u: UnitId, r: LoadRefusal) -> String {
         LoadRefusal::TransportCargo => "The transport is itself loaded.".to_string(),
         LoadRefusal::NoRoom => format!("The transport has no room for {name}."),
         LoadRefusal::NotHere => "The transport is not on this plot.".to_string(),
-        LoadRefusal::HiddenNationality => "A unit with hidden nationality and a unit without it do not load together.".to_string(),
         LoadRefusal::CityLoad => format!("{name} loads in a city of your team."),
     }
 }
@@ -672,7 +671,6 @@ mod tests {
             LoadRefusal::TransportCargo,
             LoadRefusal::NoRoom,
             LoadRefusal::NotHere,
-            LoadRefusal::HiddenNationality,
             LoadRefusal::CityLoad,
         ] {
             check(load_refusal_text(&g, u, r));

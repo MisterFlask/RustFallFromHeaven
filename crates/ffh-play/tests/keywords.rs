@@ -66,6 +66,7 @@ const FRAGMENTS: &[(&str, &[&str])] = &[
     ("KEYWORD_COMMISSION", &["dissolved back into squads at will", "do not count against the soldier allowance", "promoted automatically"]),
     // Auras (docs/PORTING.md, "Spells without micromanagement").
     ("KEYWORD_AURA", &["on the caster's tile gain", "until your next turn"]),
+    ("KEYWORD_AMBUSH", &["outside a city", "two random enemy units swap places", "averages over many swaps"]),
     ("KEYWORD_BOUND_SUMMON", &["moves with it", "at full health", "returns at the start"]),
     // Strongholds (docs/CARDS.md, section 1).
     ("KEYWORD_STRONGHOLD", &["barbarian city that holds a wonder", "only by capture", "never revolts to culture", "refill its garrison", "tier i to iii"]),

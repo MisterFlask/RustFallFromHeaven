@@ -1642,11 +1642,6 @@ impl Cai {
             return;
         }
 
-        if g.unit_is_hidden_nationality(u) {
-            g.units[u].ai_groupflag = GROUPFLAG_HNGROUP;
-            return;
-        }
-
         match g.units[u].ai_type {
             Some(UnitAIType::UNITAI_MAGE) => {
                 g.units[u].ai_groupflag = GROUPFLAG_PERMDEFENSE_NEW;
@@ -1713,10 +1708,6 @@ impl Cai {
         }
 
         if g.units[u].duration > 0 {
-            return false;
-        }
-
-        if g.unit_is_hidden_nationality(u) {
             return false;
         }
 
@@ -1907,10 +1898,6 @@ impl Cai {
             return false;
         }
 
-        if g.unit_is_hidden_nationality(u) {
-            return false;
-        }
-
         let ai = g.units[u].ai_type;
         if is_civilian_or_sea_ai(ai) || ai == Some(UnitAIType::UNITAI_HERO) || ai == Some(UnitAIType::UNITAI_WARWIZARD) {
             return false;
@@ -1927,10 +1914,6 @@ impl Cai {
         let info = &g.d.units[g.units[u].unit_type];
 
         if g.unit_get_domain_type(u) != DomainType::DOMAIN_LAND {
-            return false;
-        }
-
-        if g.unit_is_hidden_nationality(u) {
             return false;
         }
 
@@ -1964,10 +1947,6 @@ impl Cai {
     /// C++ `bool CvUnitAI::isUnitAllowedDefenseGroup()` (CvUnitAI.cpp:19598-19644)
     pub fn unit_ai_is_unit_allowed_defense_group(&self, g: &Game, u: UnitId) -> bool {
         if g.unit_get_domain_type(u) != DomainType::DOMAIN_LAND {
-            return false;
-        }
-
-        if g.unit_is_hidden_nationality(u) {
             return false;
         }
 

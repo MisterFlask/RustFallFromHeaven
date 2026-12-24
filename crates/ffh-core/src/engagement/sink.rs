@@ -102,10 +102,6 @@ impl Sink {
         let d = g.d;
         let unit = &g.units[u];
         let max_hp = g.unit_engage_max_hp(u);
-        let other_team = match side {
-            Side::Attacker => e.units.get(e.setup.n_att).map(|&du| g.unit_get_team(du)),
-            Side::Defender => Some(e.team),
-        };
         let withdraw_pct = match side {
             Side::Attacker => g.unit_withdrawal_probability(u),
             Side::Defender if e.in_city() => 0,
@@ -120,7 +116,6 @@ impl Sink {
             appearance: g.unit_appearance(u),
             name: unit.name.clone(),
             owner: unit.owner,
-            shown_owner: g.unit_get_visual_owner(u, other_team),
             side,
             place,
             large: g.unit_engage_large(u),

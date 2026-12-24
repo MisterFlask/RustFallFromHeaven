@@ -897,13 +897,11 @@ impl Game {
     }
 
     /// C++ `CvUnit::isNoCapture` (CvUnit.cpp:8825-8836).
-    /// FfH: hidden-nationality units never capture.
+    /// A wild animal takes no captives.
     pub fn unit_is_no_capture(&self, u: UnitId) -> bool {
-        // FfH: Added by Kael 10/25/2007
-        if self.unit_is_hidden_nationality(u) {
+        if self.unit_is_wild_animal(u) {
             return true;
         }
-        // FfH: End Add
 
         self.d.units[self.units[u].unit_type].no_capture
     }
@@ -1935,7 +1933,6 @@ impl Game {
             self.unit_change_flying(u, flag(info.flying));
             self.unit_change_gold_from_combat(u, info.gold_from_combat * change);
             self.unit_change_held(u, flag(info.held));
-            self.unit_change_hidden_nationality(u, flag(info.hidden_nationality));
             self.unit_change_ignore_building_defense(u, flag(info.ignore_building_defense));
             self.unit_change_immortal(u, flag(info.immortal));
             self.unit_change_immune_to_capture(u, flag(info.immune_to_capture));
@@ -2146,8 +2143,6 @@ mod tests {
         g.units[archer].kamikaze_percent = 50;
         assert!(g.unit_is_suicide(archer));
         assert!(!g.unit_is_no_capture(archer) || info.no_capture);
-        g.units[archer].hidden_nationality = 1;
-        assert!(g.unit_is_no_capture(archer));
 
         // Delayed death disables golden ages.
         let prophet = d.units.keys().find(|&t| d.units[t].golden_age).unwrap();

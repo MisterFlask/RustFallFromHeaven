@@ -78,36 +78,6 @@ fn no_building_promises_a_vote_without_a_council() {
     }
 }
 
-#[test]
-fn the_sight_of_esus_moves_with_its_holy_city() {
-    let mut g = world();
-    let esus = g.d.t::<ReligionType>("RELIGION_COUNCIL_OF_ESUS");
-    let a = city(&mut g, P0, 5, 3);
-    let b = city(&mut g, P1, 25, 3);
-    let far = city(&mut g, P1, 42, 3);
-    for p in [P0, P1] {
-        if !g.player_is_state_religion(p) {
-            g.player_change_state_religion_count(p, 1);
-        }
-        g.player_set_last_state_religion(p, Some(esus));
-        assert_eq!(g.player_get_state_religion(p), Some(esus));
-    }
-    g.city_set_has_religion(far, esus, true, false, false);
-    // (The first city of a religion is its holy city: none yet for this test.)
-    g.set_holy_city(esus, None, false);
-    let q = g.city_plot(far);
-    let teams = [g.players[P0].team, g.players[P1].team];
-    let seen = |g: &Game| teams.map(|t| g.map.plots[q].visibility_count[t]);
-
-    let [own0, own1] = seen(&g);
-    g.set_holy_city(esus, Some(a), false);
-    assert_eq!(seen(&g), [own0 + 1, own1], "the holy city's owner sees around the religion's cities");
-    g.set_holy_city(esus, Some(b), false);
-    assert_eq!(seen(&g), [own0, own1 + 1], "the sight goes with the holy city");
-    g.set_holy_city(esus, None, false);
-    assert_eq!(seen(&g), [own0, own1], "no holy city, no sight");
-}
-
 fn resolution(g: &mut Game, vote: &str, passes: bool) {
     let vote = g.d.t::<VoteType>(vote);
     let data = VoteTriggeredData {

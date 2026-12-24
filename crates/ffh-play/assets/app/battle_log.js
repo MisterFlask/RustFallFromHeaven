@@ -45,9 +45,8 @@
 //                 "Improvement" (improvement: the
 //                 attacker, on a plot whose improvement narrows it: a card's Trench), delta}
 //   lanes: [attacker's lanes, defender's lanes]
-//   sides: [SideSnap, SideSnap]: {player, shown_player, civ, leader (its leader, for the side panels' portrait), leader_name (resolved leader name, null for barbarians), label, lanes, ordered (its formation was given by
-//     the rules' caller (the lab, tests), not the auto formation's)} (`player`: the real one on the viewer's side, the one the viewer saw on the
-//     other: hidden nationality)
+//   sides: [SideSnap, SideSnap]: {player, civ, leader (its leader, for the side panels' portrait), leader_name (resolved leader name, null for barbarians), label, lanes, ordered (its formation was given by
+//     the rules' caller (the lab, tests), not the auto formation's)}
 //   fighters: [Fighter]: both lines, and the units of both sides on the two plots that stayed out of them (the
 //     attacker's pool, the defenders' reserve the viewer sees: `lane` null):
 //     {b, unit, illusion (an
@@ -1023,6 +1022,7 @@ export function logLines(log) {
       parts.push(who(e.actor), t(" heals "), who(e.heal.target), t(" "), t(`+${dmgText(e.heal.amount)}`, "bt-n heal"));
     } else if (e.hits?.length && e.hits[0].miss) {
       parts.push(who(e.actor), t(` ${K.verb} `), who(e.hits[0].target), t(" and misses", "dim"));
+      if (e.note === "Wild") parts.push(t(" · Crazed: aims at its own squad", "dim"));
     } else if (e.hits?.length) {
       const [first, ...rest] = e.hits;
       const effect = { Ignition: "burns", Bramblehide: "returns poison damage to", Mutation: "uses its mutation against" }[e.note];
@@ -1045,6 +1045,7 @@ export function logLines(log) {
       const lasting = {
         Frostbite: "Frostbite (−15 accuracy, −4 speed)", Harassed: "Harassed (−35 accuracy)",
         Exposed: "Exposed (+10% damage taken)", Seized: "Seized (skips its next action)",
+        Wild: "Crazed: hits its own squad",
       }[e.note];
       if (lasting) parts.push(t(` · ${lasting}`, "dim"));
       if (e.knocked) fatesText.push([who(e.knocked.unit), t(` is ${e.knocked.to < e.knocked.from ? "pulled forward" : "knocked back"} to the ${ROWS[e.knocked.to].toLowerCase()} row`)]);

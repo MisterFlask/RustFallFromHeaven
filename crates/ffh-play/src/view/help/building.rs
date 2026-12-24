@@ -106,7 +106,7 @@ fn has_player_wide_effect(i: &BuildingInfo) -> bool {
     ];
     i.free_building_class.is_some()
         || i.civic_option.is_some()
-        || i.hide_units
+        || i.ambush_in_own_lands
         || i.see_invisible
         || numbers.iter().any(|&n| n != 0)
         || [&i.global_sea_plot_yield_change, &i.area_yield_modifier, &i.global_yield_modifier].iter().any(|y| y.iter().any(|&n| n != 0))
@@ -275,7 +275,7 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
         apply_free_promotion_on_move,
         // Not described by C++: razing the city drops the equipment unit that holds it.
         equipment: _,
-        hide_units,
+        ambush_in_own_lands,
         no_civic_anger,
         requires_caster,
         see_invisible,
@@ -502,7 +502,7 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
         add(&mut h, "TXT_KEY_BUILDING_GLOBAL_RESIST_MODIFY", &[Arg::N(*global_resist_modify)]);
     }
     for (has, key) in [
-        (*hide_units, "TXT_KEY_BUILDING_HIDE_UNITS"),
+        (*ambush_in_own_lands, "TXT_KEY_BUILDING_AMBUSH_IN_OWN_LANDS"),
         (*unhappy_production, "TXT_KEY_BUILDING_UNHAPPY_PRODUCTION"),
         (*requires_caster, "TXT_KEY_BUILDING_REQUIRES_CASTER"),
         (*see_invisible, "TXT_KEY_BUILDING_SEE_INVISIBLE"),

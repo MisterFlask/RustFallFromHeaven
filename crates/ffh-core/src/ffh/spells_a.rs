@@ -118,7 +118,6 @@ pub fn find_req(name: &str) -> Option<ReqFn> {
         "reqCrewNormalCrew" => req_crew_normal_crew,
         "reqCrewSkeletonCrew" => req_crew_skeleton_crew,
         "reqCrush" => req_crush,
-        "reqDeclareNationality" => req_declare_nationality,
         "reqDestroyUndead" => req_destroy_undead,
         "reqDispelMagic" => req_dispel_magic,
         "reqDisrupt" => req_disrupt,
@@ -147,7 +146,6 @@ pub fn find_req(name: &str) -> Option<ReqFn> {
         "reqKidnap" => req_kidnap,
         "reqLegends" => req_legends,
         "reqLichdom" => req_lichdom,
-        "reqMask" => req_mask,
         "reqMezmerizeAnimal" => req_mezmerize_animal,
         "reqMirror" => req_mirror,
         "reqPeace" => req_peace,
@@ -1457,27 +1455,6 @@ fn spell_crush(g: &mut Game, caster: UnitId, _call: &PyCall) {
     }
 }
 
-/// `reqDeclareNationality(caster)`.
-fn req_declare_nationality(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
-    let d = g.d;
-    let p = g.units[caster].owner;
-    if !g.players[p].human {
-        let ai = g.units[caster].ai_type;
-        if ai == Some(UnitAIType::UNITAI_PIRATE_SEA) || ai == Some(UnitAIType::UNITAI_ANIMAL) {
-            return Some(SpellUnmet::AiOnly);
-        }
-        if g.units[caster].has_promotion[d.t::<PromotionType>("PROMOTION_HIDDEN")]
-            || g.units[caster].has_promotion[d.t::<PromotionType>("PROMOTION_INVISIBLE")]
-        {
-            return Some(SpellUnmet::AiOnly);
-        }
-        if g.player_is_barbarian(p) {
-            return Some(SpellUnmet::AiOnly);
-        }
-    }
-    None
-}
-
 /// `reqDestroyUndead(caster)`.
 fn req_destroy_undead(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
     let undead = g.d.t::<PromotionType>("PROMOTION_UNDEAD");
@@ -1908,9 +1885,9 @@ fn spell_for_the_horde(g: &mut Game, caster: UnitId, _call: &PyCall) {
             let pl = g.unit_plot(u);
             // range(pPlot.getNumUnits(), -1, -1): the first index is one past the end.
             for i in (0..=num_units(g, pl)).rev() {
-                // NULL unit: isHiddenNationality() is false.
+                // A wild animal beside the orc would be an enemy of its new owner.
                 let Some(lu) = plot_unit(g, pl, i) else { continue };
-                if g.unit_is_hidden_nationality(lu) {
+                if g.unit_is_wild_animal(lu) {
                     // cf.findClearPlot(pLoopUnit, -1): the plot argument is unused with a unit.
                     if let Some(np) = g.cf_find_clear_plot(Some(lu), pl) {
                         let (nx, ny) = (g.map.plots[np].x, g.map.plots[np].y);
@@ -2508,26 +2485,6 @@ fn req_lichdom(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
     let lich = d.t::<UnitClassType>("UNITCLASS_LICH");
     if g.players[p].unit_class_count[lich] >= 4 {
         return Some(SpellUnmet::ClassLimit(lich, 4));
-    }
-    None
-}
-
-/// `reqMask(caster)`.
-fn req_mask(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
-    if g.unit_is_hidden_nationality(caster) {
-        return Some(SpellUnmet::HiddenNationality);
-    }
-    if g.unit_has_cargo(caster) {
-        return Some(SpellUnmet::HasCargo);
-    }
-    if g.unit_is_cargo(caster) {
-        return Some(SpellUnmet::IsCargo);
-    }
-    // pGroup.isNone(): no selection group.
-    if let Some(group) = g.units[caster].group.and_then(|grp| g.groups.get(grp)) {
-        if group.units.len() > 1 {
-            return Some(SpellUnmet::InGroup);
-        }
     }
     None
 }

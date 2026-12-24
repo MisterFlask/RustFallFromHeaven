@@ -441,7 +441,7 @@ turns or less, and research counts those units once the Grove's tech is in
 *Unique building, Balseraphs · 180 hammers · Alteration, a Carnival in the city · +1 happy, illusions*
 
 **What it does.** +1 happy. Every turn (`ev_hall_of_mirrors`) a copy of an enemy unit standing
-next to the city (the last visible one found, hidden nationality included; never an item) appears in the
+next to the city (the last visible one found; never an item) appears in the
 city as an Illusion for 3 turns, without its items, whatever faith or civic its type needs.
 
 **Playing it well.** A defensive building for the frontier: each turn a besieger walks up, the
@@ -2094,8 +2094,7 @@ food allows.
 Sun mana, a Priest and a Sage slot, +2 experience for new disciples; it also reveals all
 invisible units within its owner's borders.
 
-**Playing it well.** Besides the gold, it exposes invisible enemies inside your borders, including an Esus
-empire's units under Nox Noctis.
+**Playing it well.** Besides the gold, it exposes invisible enemies inside your borders.
 
 **AI: Directed.** As the Code of Junil; seeing invisible units is not used by any AI logic beyond
 what the units see.
@@ -2260,16 +2259,14 @@ times a game (docs/AI.md, "Spellcasting").
 Council's holy city*
 
 **What it does.** As the Code of Junil, for the Council of Esus: +1 gold per Esus city, Shadow mana,
-a Bard and a Merchant slot, +2 experience for new recon units; it makes all its owner's
-units invisible while they are inside its borders and outside cities, even to units that see
-invisible units (invisible units never defend, but can attack).
+a Bard and a Merchant slot, +2 experience for new recon units; all its owner's
+units have Ambush when they attack inside its borders (docs/ENGAGEMENTS.md, "Ambush").
 
-**Playing it well.** Your army at home becomes invisible to the enemy and picks its fights against
-invading stacks; since invisible units never defend, keep visible defenders in the cities. It is
-an ambush wonder as much as an economic one.
+**Playing it well.** Fight invaders on your own land and attack first: in every battle two enemy units swap places.
+It does nothing for a city that waits to be attacked.
 
-**AI: Directed.** As the Code of Junil (a Great Merchant may found it too); the invisibility is not
-used by any AI logic.
+**AI: Directed.** As the Code of Junil (a Great Merchant may found it too); the battle forecasts count the
+swap.
 
 ### Orc Cage (`BUILDING_ORC_CAGE`)
 *Freak-show cage · made by a Balseraph slave with the Orc race*
@@ -2551,12 +2548,11 @@ your rivals are spread thin; every animal of every player gets the promotions, y
 ### Pact of the Nilhorn (`PROJECT_PACT_OF_THE_NILHORN`)
 *Ritual, one per game · 500 hammers · Cartography*
 
-**What it does.** Three Hill Giants (70 ATK, 70 DEF, 90 HP, bombard 15, Sentry, hidden nationality),
+**What it does.** Three Hill Giants (70 ATK, 70 DEF, 90 HP, bombard 15, Sentry, 10 experience),
 named Larry, Curly and Moe, join the builder in the city.
 
-**Playing it well.** Cheap and early: three units of 70 ATK at Cartography are an early war party,
-and their hidden nationality lets them raid without a declaration. Build it in a good production
-city before anyone else does.
+**Playing it well.** Cheap and early: three units of 70 ATK at Cartography are an early war party. Build it in a good
+production city before anyone else does.
 
 **AI: Incidental.** Only through `production::best_project` (`ai_weight` 100), when a city has no
 building left with a positive value, which is rare early, when it matters. The giants keep their

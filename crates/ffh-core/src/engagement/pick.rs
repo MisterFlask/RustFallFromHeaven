@@ -11,11 +11,10 @@
 //! attacks from: its armies, its garrison, its heroes and the other units in neither.
 //!
 //! **Who defends** ([`Game::engage_defenders`]): every unit on the plot that can defend there,
-//! is an enemy of the attacking side as `plot_get_best_defender` tests it (both ways, so hidden
-//! nationality works as in the duel) and is not invisible to the attacking team (G5); a
+//! is an enemy of the attacking side as `plot_get_best_defender` tests it (both ways) and is not invisible to the attacking team (G5); a
 //! declare-war preview also counts every team the declaration would bring into the war
 //! ([`WarTest::DeclareWar`]). Ships never
-//! defend land; immobile units with strength do. A unit defends any number of
+//! defend land; immobile units with strength do. Guards that desert (council.rs) do not. A unit defends any number of
 //! times a turn. Under the option `plot_get_best_defender` (and its "better defender" ratings)
 //! no longer picks the land defender; it stays for its other callers.
 //!
@@ -31,8 +30,8 @@ use crate::unit::Declared;
 /// Which war an engagement test assumes (plan 5.2).
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum WarTest {
-    /// The real fight: the defenders are the attacking side's enemies now (at war, or hostile:
-    /// hidden nationality).
+    /// The real fight: the defenders are the attacking side's enemies now (at war, or hostile
+    /// to everyone).
     AtWar,
     /// The preview of a move that declares war on `team`: the units of every team the
     /// declaration would bring into the war count as enemies too (`team`, its vassals and master,
@@ -156,18 +155,26 @@ impl Game {
     }
 
     /// The defender's candidates on `to` against `p`'s attack with `force` (plan 5.2; the module
-    /// comment), in the plot's order. `force` decides hidden nationality: a force all of whose
+    /// comment), in the plot's order. A force all of whose
     /// units are hostile to everyone fights any team's units, as such an attacker does in the
     /// duel; an empty force fights only `p`'s enemies.
     pub fn engage_defenders(&self, to: PlotIdx, p: PlayerId, force: &[UnitId], war: WarTest) -> Vec<UnitId> {
         let team = self.players[p].team;
         let declared = self.engage_declared(team, war);
+        let deserters = self.engage_deserters(to, p, war);
         self.map.plots[to]
             .units
             .iter()
             .copied()
+            .filter(|d| !deserters.contains(d))
             .filter(|&d| self.engage_meets(d, to, team, force, declared.as_ref()) && self.engage_can_defend(d, to))
             .collect()
+    }
+
+    /// The guards on `to` that desert as `p` attacks (council.rs): none off a city.
+    pub(crate) fn engage_deserters(&self, to: PlotIdx, p: PlayerId, war: WarTest) -> Vec<UnitId> {
+        let city = self.map.plots[to].plot_city.filter(|&c| self.cities.contains(c));
+        city.map_or_else(Vec::new, |c| self.city_deserters(c, p, war))
     }
 
     /// The teams a `war` test counts as enemies of `team` beyond its wars now: none for the real
@@ -188,7 +195,7 @@ impl Game {
 
     /// Whether `team`'s attack with `force` on `to` meets unit `d` there, combatant or not: not
     /// its own, alive, not invisible to it (G5), and an enemy as `plot_get_best_defender` tests
-    /// it (both ways: hidden nationality), or of a team in `declared` ([`Game::engage_declared`]).
+    /// it (both ways), or of a team in `declared` ([`Game::engage_declared`]).
     pub(crate) fn engage_meets(&self, d: UnitId, to: PlotIdx, team: TeamId, force: &[UnitId], declared: Option<&IdxVec<TeamId, bool>>) -> bool {
         let d_team = self.unit_get_team(d);
         if d_team == team || self.unit_is_dead(d) || self.unit_is_invisible(d, team, true) {

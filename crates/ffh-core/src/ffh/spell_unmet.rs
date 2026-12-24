@@ -31,10 +31,6 @@ pub enum SpellUnmet {
     OnlyDefensive,
     /// The caster has attacked this turn.
     HasAttacked,
-    /// The caster has already turned off its owner's Nox Noctis invisibility for itself (Reveal).
-    Revealed,
-    /// The caster's nationality is hidden already.
-    HiddenNationality,
     /// The caster carries units.
     HasCargo,
     /// The caster is carried by another unit.
@@ -236,7 +232,7 @@ pub enum Sought {
     /// A unit of this combat type at war with the caster within this many plots.
     EnemyOfCombat(UnitCombatType, i32),
     /// A unit of another team within this many plots with one of these promotions.
-    HiddenUnit(i32, [PromotionType; 4]),
+    HiddenUnit(i32, [PromotionType; 3]),
     /// A unit at war with the caster within this many plots that can flee: it moves (no city
     /// guard) and is not immune to fear.
     FearableEnemy(i32),

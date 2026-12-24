@@ -921,7 +921,7 @@
     "power": 18,
     "free_promotions": {
       "PROMOTION_MARKSMAN": true,
-      "PROMOTION_HIDDEN_NATIONALITY": true,
+      "PROMOTION_AMBUSH": true,
       "PROMOTION_HERO": true,
       "PROMOTION_DARK_ELF": true,
       "PROMOTION_BLACK_MIRROR": true
@@ -2841,9 +2841,10 @@
     "cargo": 2,
     "asset": 10,
     "power": 21,
-    "free_promotions": {"PROMOTION_HERO": true, "PROMOTION_HIDDEN_NATIONALITY": true},
+    "free_promotions": {"PROMOTION_HERO": true},
     "strength_defense": 10,
     "gold_from_combat": 3,
+    "never_intercepted": true,
     "tier": 3
   },
   {
@@ -8906,7 +8907,7 @@
     "culture_garrison": 3,
     "asset": 12,
     "power": 24,
-    "free_promotions": {"PROMOTION_ELEMENTAL": true, "PROMOTION_INVISIBLE": true, "PROMOTION_HIDDEN_NATIONALITY": true},
+    "free_promotions": {"PROMOTION_ELEMENTAL": true, "PROMOTION_INVISIBLE": true},
     "tier": 4,
     "bonus_affinities": {"BONUS_MANA_SHADOW": 10}
   },
@@ -9129,7 +9130,7 @@
     "culture_garrison": 6,
     "asset": 4,
     "power": 9,
-    "free_promotions": {"PROMOTION_HIDDEN_NATIONALITY": true},
+    "free_promotions": {"PROMOTION_AMBUSH": true},
     "never_obsolete": true,
     "defensive_strike_chance": 30,
     "defensive_strike_damage": 15,
@@ -9881,7 +9882,7 @@
     "cargo": 1,
     "asset": 7,
     "power": 15,
-    "free_promotions": {"PROMOTION_HIDDEN_NATIONALITY": true},
+    "double_lane_raids": true,
     "strength_defense": 8,
     "gold_from_combat": 3,
     "tier": 3
@@ -9917,7 +9918,7 @@
     "cargo": 1,
     "asset": 7,
     "power": 15,
-    "free_promotions": {"PROMOTION_HIDDEN_NATIONALITY": true},
+    "double_lane_raids": true,
     "strength_defense": 8,
     "tier": 3
   },
@@ -11164,7 +11165,7 @@
   {
     "type": "UNIT_COURTESAN",
     "stats": {"hp": 30, "attack": 96, "defense": 42, "magic": 0, "magic_defense": 42, "accuracy": 85, "evasion": 20, "crit": 10, "speed": 7},
-    "engage_rows": [{"action": "STAB", "count": 1}, {"action": "STAB", "count": 2}, {"action": "STAB", "count": 1}],
+    "engage_rows": [{"action": "STAB", "count": 1}, {"action": "STAB", "count": 1}, {"action": "STAB", "count": 1}],
     "engage_row_order": ["MIDDLE", "REAR", "FRONT"],
     "class": "UNITCLASS_SHADOW",
     "unit_combat": "UNITCOMBAT_RECON",
@@ -11196,7 +11197,7 @@
     "city_defense": -25,
     "asset": 16,
     "power": 32,
-    "free_promotions": {"PROMOTION_MARKSMAN": true, "PROMOTION_INVISIBLE": true},
+    "free_promotions": {"PROMOTION_AMBUSH": true},
     "immune_to_defensive_strike": true,
     "enslavement_chance": 25,
     "tier": 4,
@@ -11205,7 +11206,7 @@
   {
     "type": "UNIT_DWARVEN_SHADOW",
     "stats": {"hp": 30, "attack": 96, "defense": 42, "magic": 0, "magic_defense": 42, "accuracy": 85, "evasion": 20, "crit": 10, "speed": 7},
-    "engage_rows": [{"action": "STAB", "count": 1}, {"action": "STAB", "count": 2}, {"action": "STAB", "count": 1}],
+    "engage_rows": [{"action": "STAB", "count": 1}, {"action": "STAB", "count": 1}, {"action": "STAB", "count": 1}],
     "engage_row_order": ["MIDDLE", "REAR", "FRONT"],
     "class": "UNITCLASS_SHADOW",
     "unit_combat": "UNITCOMBAT_RECON",
@@ -11240,7 +11241,7 @@
     "city_defense": -25,
     "asset": 16,
     "power": 32,
-    "free_promotions": {"PROMOTION_MARKSMAN": true, "PROMOTION_DWARF": true, "PROMOTION_INVISIBLE": true},
+    "free_promotions": {"PROMOTION_AMBUSH": true, "PROMOTION_DWARF": true},
     "immune_to_defensive_strike": true,
     "tier": 4,
     "damage_type_attacks": {"DAMAGE_POISON": 20}
@@ -11248,7 +11249,7 @@
   {
     "type": "UNIT_SHADOW",
     "stats": {"hp": 30, "attack": 96, "defense": 42, "magic": 0, "magic_defense": 42, "accuracy": 85, "evasion": 20, "crit": 10, "speed": 7},
-    "engage_rows": [{"action": "STAB", "count": 1}, {"action": "STAB", "count": 2}, {"action": "STAB", "count": 1}],
+    "engage_rows": [{"action": "STAB", "count": 1}, {"action": "STAB", "count": 1}, {"action": "STAB", "count": 1}],
     "engage_row_order": ["MIDDLE", "REAR", "FRONT"],
     "class": "UNITCLASS_SHADOW",
     "unit_combat": "UNITCOMBAT_RECON",
@@ -11280,7 +11281,7 @@
     "city_defense": -25,
     "asset": 16,
     "power": 32,
-    "free_promotions": {"PROMOTION_MARKSMAN": true, "PROMOTION_INVISIBLE": true},
+    "free_promotions": {"PROMOTION_AMBUSH": true},
     "immune_to_defensive_strike": true,
     "tier": 4,
     "damage_type_attacks": {"DAMAGE_POISON": 20}
@@ -11321,7 +11322,7 @@
     "culture_garrison": 6,
     "asset": 18,
     "power": 36,
-    "free_promotions": {"PROMOTION_HIDDEN_NATIONALITY": true},
+    "free_promotions": {"PROMOTION_AMBUSH": true},
     "abandon": true,
     "immune_to_defensive_strike": true,
     "tier": 4,

@@ -59,7 +59,6 @@ fn old_max_combat_str(
     if let Some(det) = details.as_deref_mut() {
         *det = CombatDetails {
             owner: Some(g.units[u].owner),
-            visual_owner: Some(g.unit_get_visual_owner(u, None)),
             unit_name: g.unit_get_name(u),
             ..CombatDetails::default()
         };

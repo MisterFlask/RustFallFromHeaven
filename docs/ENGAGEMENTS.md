@@ -270,7 +270,7 @@ it had, so every battle played the same (same seeds, same game checksums). Those
 | Frontline | melee, animals, beasts, recon, units without a unit combat | 2 strike | 1 strike | 1 strike | front, middle, rear |
 | Screen | a frontline unit with Formation: anti-flanking | 2 strike | 1 strike | 1 strike | front, middle, rear |
 | Flanker | mounted | 2 charge | 1 strike | 1 strike | front, middle, rear |
-| Assassin | recon with Marksman free | 1 stab | 2 stab | 1 stab | middle, rear, front |
+| Assassin | recon with Marksman free (the Shadow and its variants: 1 stab in every row since 2026-12-24) | 1 stab | 2 stab | 1 stab | middle, rear, front |
 | Archer | archers, the Airship | 1 shoot | 2 shoot | 2 shoot | middle, rear, front |
 | Siege | siege | none | 1 bombard | 2 bombard | rear, middle, front |
 | Arcane | adepts | 1 strike | 1 spell | 2 spell | rear, middle, front |
@@ -631,6 +631,52 @@ golem of rock) and the War Tortoise; the angels Basium, Herald, Ophanim, Repenta
 and Sphener (2026-11-27), and Hyborem and the Pit Beast (2026-12-08). The Balor and the great
 beasts (the Giant Spider, the Manticore) stay one cell.
 
+## Ambush
+
+`crates/ffh-core/src/engagement/ambush.rs` (2026-12-23, after the owner's idea of a scrambled enemy
+squad; since 2026-12-24 two units swap instead of the whole squad, and not in cities).
+
+- When a squad with an **ambusher** (a unit with a promotion that has `ambush`: `PROMOTION_AMBUSH`)
+  attacks a plot without a city, two random units of the defending squad swap places before the
+  battle, whatever their rows; a large unit swaps only with another. One ambusher is enough for its
+  squad. It does nothing when its squad defends.
+- An attack on a city is never an ambush, whoever defends it. The real fight draws on the game's RNG;
+  the forecast swaps anew in each of its runs, so its numbers average over the swaps.
+- **Who has it**: the Nightwatch, the Shadow (with the Courtesan and the Dwarven Shadow), the Shadowrider and Alazkan. Every unit of a player ambushes for
+  `VEIL_OF_NIGHT_TURNS` (3) turns after its Veil of Night (`Player::ambush_until`), and in its own
+  lands with Nox Noctis (`ambush_in_own_lands`).
+- Auto-sort gives a squad without an ambusher one from a squad with several, for a unit of the same
+  kind and places.
+- The preview's `ambush` holds the keyword's reminders when the plan is an ambush, else null.
+
+**Measured** (`ffh battles`, 600 battles a line, 2026-12-24): wins in the open, in percent, averaged
+over three enemy squads of the same tier (Phalanxes with Crossbowmen or Archmages, Knights with
+Arquebuses; for the Nightwatch, Champion squads). "Scramble" dealt every defender to a random cell.
+
+| Attacker | No Ambush | Swap | Scramble |
+|---|---|---|---|
+| 3 Phalanx, 2 Crossbowmen | 64 | | |
+| 3 Phalanx, 1 Shadow, 1 Crossbowman | 76 | 88 | 97 |
+| 3 Phalanx, 2 Shadows | 86 | 92 | 99 |
+| the same with 1 Shadow of one stab | | 81 | |
+| the same with 2 Shadows of one stab | | 73 | |
+| 3 Phalanx, 1 Shadowrider, 1 Crossbowman | 31 | 50 | |
+| 3 Champions, 2 Longbowmen | 43 | | |
+| 3 Champions, 1 Nightwatch, 1 Longbowman | 36 | 54 | |
+
+The Shadow and its variants lost Marksman and their second stab on these numbers: attack from 96 down
+to 56 moved its squad by 2 points, the second stab by 7. A swap always across two rows was nearly as
+strong as the scramble (96). The Nightwatch has Ambush since 2026-12-24: with it a
+squad with one attacks better than with a second Longbowman (54 against 43) and worse than with an
+Assassin (63), all for 120 hammers, and defends worse than with either.
+
+## Crazed units
+
+In battle, each attack action of a Crazed unit has a `battle_wild_percent` (20%) chance to be **wild**:
+it hits the nearest unit of its own squad (lanes and rows away, a tie at random **(default)**) in
+place of its target. It holds attacking and defending, for every Crazed unit **(default)**.
+FFH2's rule (each turn a small chance to become Enraged, acting on its own) is gone for them.
+
 ## Summons
 
 A bound creature occupies a squad place. Each attack by the caster commands every
@@ -703,7 +749,7 @@ The squad rules are in `engagement/summons.rs` and the command resolver is in
 - **A unit created on a kill** (`UnitCreateFromCombat`: the Air Elemental's Lightning Elemental,
   Ars's Wraith, the werewolves', the Wolf Pack's Wolf, the Giant Spider's Baby Spider) fights on in
   the battle. Its creator brings up to two such units (no more than the enemy's committed units),
-  made at the set-up as `combatWon` makes them (the creator's duration and hidden nationality), each
+  made at the set-up as `combatWon` makes them (with the creator's duration), each
   in a free cell near it, off the field (`Fighter::spawner`; they sit out the morale check and the
   opening). When the creator kills a unit that can create one (alive, capturable, no equipment:
   `Fighter::fodder`) it rolls its chance in the battle (`Engagement create`, `0..100` at most the
@@ -807,7 +853,8 @@ transport counts: an amphibious attack) and `to` is land. The rule is applied at
    attacking plot that can attack the plot (`engage_attackers`: across its armies, garrison,
    heroes and other units in neither); its formation: the order's squad, else the strongest (above,
    "Squads"). The defender's candidates: every unit on the plot that can defend, is an enemy
-   (hidden nationality as in the duel) and is not invisible to the attacker (`engage_defenders`);
+   and is not invisible to the attacker (`engage_defenders`), less the guards that desert
+   (docs/SIEGES.md, "Deserters");
    its formation: the defending squad (`Game::engage_def_plan`; a guard squad only when no other
    can fight), in its cells. After the battle both squads count it (`Game::squad_note_battle`). An empty formation or no defender is a refusal, and nothing has
    changed. The committed units in the engagement's order (the attacker's by lane, then row; then
@@ -892,12 +939,14 @@ plot's own defence in its target's Dv
 (`HitCtx::missile`), and none of the ground's rules (it does not fight on the field). Its target's
 choice reads that hit.
 
-**RNG**, in this order and nowhere else: the morale rolls ("Im afeared!", attackers then
+**RNG**, in this order and nowhere else: an ambush's swap, one draw ("Ambush"), as the
+battle begins; the morale rolls ("Im afeared!", attackers then
 defenders); per committed attacker that did not sit out its defensive strike's roll and damage
 ("Defensive Strike"); then the resolver's (`ffh-battle/src/lib.rs`'s module comment): per battle, each
 fighter with chance first strikes in fighter order ("Engagement first strikes", `0..=chance`); per
 pass each mover's coin in fighter order ("Engagement order"); per action a Wonder's outcome
-("Engagement wonder"), a physical one's miss ("Engagement miss"), if it lands the crit roll of strike, charge, stab and shoot ("Engagement
+("Engagement wonder"), a Crazed unit's attack its wild roll ("Engagement wild") and, when it goes wild
+and several of its side are equally near, whom it hits ("Engagement wild target"), a physical one's miss ("Engagement miss"), if it lands the crit roll of strike, charge, stab and shoot ("Engagement
 crit"), r ("Engagement hit"), the target's withdrawal if the hit would kill it ("Engagement
 withdraw"), before the miss the extra accuracy roll of the first melee attack on a Duelist
 ("Duelist dodge"), a creator's roll on a kill ("Engagement create", "Summons" above), then each

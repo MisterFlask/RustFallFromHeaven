@@ -458,6 +458,22 @@ fn a_contested_sea_pays_the_raider_and_the_lane_stays_open() {
     assert_eq!(w.g.players[w.p1].gold, gold + w.g.d.defines.lane_raid_gold_contested);
 }
 
+/// A ship of a type with `double_lane_raids` (the Privateer) doubles what the raid pays its team.
+#[test]
+fn a_privateer_on_patrol_doubles_the_raiding_gold() {
+    let mut w = world();
+    let c = w.outpost();
+    w.war();
+    w.patrol(w.p0, "UNIT_FRIGATE", 15, 8);
+    w.patrol(w.p1, "UNIT_PRIVATEER", 18, 8);
+    let closed = w.g.sea_is_closed_to(w.gap, w.t0());
+    let base = if closed { w.g.d.defines.lane_raid_gold } else { w.g.d.defines.lane_raid_gold_contested };
+    let gold = w.g.players[w.p1].gold;
+    w.g.player_update_lanes(w.p0);
+    assert!(w.g.cities.contains(c) && base > 0);
+    assert_eq!(w.g.players[w.p1].gold, gold + 2 * base);
+}
+
 #[test]
 fn no_home_port_no_lane() {
     let mut w = world();

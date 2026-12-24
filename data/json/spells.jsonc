@@ -823,21 +823,6 @@
     "button": "Art/Interface/Buttons/Units/Spectre.dds"
   },
   {
-    "type": "SPELL_DECLARE_NATIONALITY",
-    "description": "TXT_KEY_SPELL_DECLARE_NATIONALITY",
-    "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
-    "promotion_prereq1": "PROMOTION_HIDDEN_NATIONALITY",
-    "allow_ai": true,
-    "ai_weight": 50,
-    "display_when_disabled": true,
-    "has_casted": true,
-    "remove_promotion_type1": "PROMOTION_HIDDEN_NATIONALITY",
-    "buff_caster_only": true,
-    "ability": true,
-    "py_requirement": "reqDeclareNationality(pCaster)",
-    "button": "Art/Interface/Buttons/Spells/Declarenationality.dds"
-  },
-  {
     "type": "SPELL_DELUGE",
     "description": "TXT_KEY_SPELL_DELUGE",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
@@ -2007,21 +1992,6 @@
     "button": "Art/Interface/Buttons/Spells/March of the Trees.dds"
   },
   {
-    "type": "SPELL_MASK",
-    "description": "TXT_KEY_SPELL_MASK",
-    "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
-    "help": "TXT_KEY_SPELL_MASK_HELP",
-    "unit_combat_prereq": "UNITCOMBAT_RECON",
-    "religion_prereq": "RELIGION_COUNCIL_OF_ESUS",
-    "tech_prereq": "TECH_DECEPTION",
-    "display_when_disabled": true,
-    "has_casted": true,
-    "add_promotion_type1": "PROMOTION_HIDDEN_NATIONALITY",
-    "buff_caster_only": true,
-    "py_requirement": "reqMask(pCaster)",
-    "button": "Art/Interface/Buttons/Spells/Mask.dds"
-  },
-  {
     "type": "SPELL_MEND",
     "description": "TXT_KEY_SPELL_MEND",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
@@ -2485,18 +2455,6 @@
     "button": "Art/Interface/Buttons/Spells/Ressurection.dds"
   },
   {
-    "type": "SPELL_REVEAL",
-    "description": "TXT_KEY_SPELL_REVEAL",
-    "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
-    "help": "TXT_KEY_SPELL_REVEAL_HELP",
-    "building_class_owned_prereq": "BUILDINGCLASS_NOX_NOCTIS",
-    "has_casted": true,
-    "ability": true,
-    "py_result": "spellReveal(pCaster)",
-    "py_requirement": "reqReveal(pCaster)",
-    "button": "Art/Interface/Buttons/Spells/Reveal.dds"
-  },
-  {
     "type": "SPELL_REVELATION",
     "description": "TXT_KEY_SPELL_REVELATION",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
@@ -2927,6 +2885,7 @@
     "type": "SPELL_SPREAD_THE_COUNCIL_OF_ESUS",
     "description": "TXT_KEY_SPELL_SPREAD_THE_COUNCIL_OF_ESUS",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
+    "help": "TXT_KEY_SPELL_SPREAD_THE_COUNCIL_OF_ESUS_HELP",
     "religion_prereq": "RELIGION_COUNCIL_OF_ESUS",
     "allow_ai": true,
     "in_city_only": true,

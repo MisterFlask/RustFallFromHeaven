@@ -374,7 +374,7 @@ fn named_units_have_their_kinds() {
 }
 
 #[test]
-fn the_religions_fighters_strike_and_every_stabber_has_marksman() {
+fn the_religions_fighters_strike_and_stabbers_have_marksman_or_ambush() {
     let d = d();
     // Section 3: seven disciples that never cast strike from the front, like melee units.
     let channeling = d.t::<PromotionType>("PROMOTION_CHANNELING1");
@@ -401,16 +401,17 @@ fn the_religions_fighters_strike_and_every_stabber_has_marksman() {
         assert_eq!(u.stats.is_some(), u.engage_rows.is_some(), "{}", u.base.type_);
         assert_eq!(u.engage_rows.is_some(), u.engage_row_order.is_some(), "{}", u.base.type_);
     }
-    // Q6: the stabbers are exactly the recon units with Marksman free (the game's own units: the
-    // great-person cards' follow their own rules, docs/CARDS.md).
+    // Q6: the stabbers are exactly the recon units with Marksman or (the Shadows) Ambush free (the
+    // game's own units: the great-person cards' follow their own rules, docs/CARDS.md).
     let marksman = d.t::<PromotionType>("PROMOTION_MARKSMAN");
+    let ambush = d.t::<PromotionType>("PROMOTION_AMBUSH");
     let recon = d.t::<UnitCombatType>("UNITCOMBAT_RECON");
     let stab = |u: UnitType| d.units[u].engage_rows.is_some() && d.engage_kind(u) == ActionKind::Stab;
     // (Only the game's own: a card's stabber follows its card, as the Witch-Hunter, which stabs
     // without Marksman.)
     for u in d.units.keys().take(own).filter(|&u| stab(u)) {
         let (name, u) = (d.type_name(u), &d.units[u]);
-        assert!(u.free_promotions[marksman] && u.unit_combat_type == Some(recon), "{name}");
+        assert!((u.free_promotions[marksman] || u.free_promotions[ambush]) && u.unit_combat_type == Some(recon), "{name}");
     }
     // The game's own stabbers (the cards' follow the rule above too: the Slitherking).
     let mut stabbers: Vec<&str> = d.units.keys().take(own).filter(|&u| stab(u)).map(|u| d.type_name(u)).collect();

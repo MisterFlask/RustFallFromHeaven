@@ -131,10 +131,8 @@ impl Game {
         // A side facing a Whisperer: its same-side pairs (the maddened one hits its own side).
         for side in [Side::Attacker, Side::Defender] {
             let faces = (0..nu).any(|i| sides[i] != side && fighters[i].magic.presence == Some(Presence::Madness));
-            if !faces {
-                continue;
-            }
-            for h in (0..nu).filter(|&h| sides[h] == side) {
+            // (A Crazed unit's too: its attacks may go at its own side.)
+            for h in (0..nu).filter(|&h| sides[h] == side && (faces || self.unit_battle_kit(units[h]).wild > 0)) {
                 for t in (0..nu).filter(|&t| t != h && sides[t] == side) {
                     pairs[h * n + t] = self.engage_hit_on(units[h], units[t], side, side, ctx);
                 }

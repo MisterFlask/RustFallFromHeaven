@@ -62,7 +62,7 @@ the sea three things:
   does not heal that turn. This kills **(default)**. A unit carried by a ship takes no attrition
   of its own. Message on the first turn out of range and when a unit is lost.
 - **Exempt**: the barbarians, animals, and a player whose team has no city (range is not traced
-  at all). A hidden-nationality ship uses its owner's ports.
+  at all).
 - The field is derived state: it is computed from the map, never saved, and may be cached as long
   as the cache cannot change a game's course (a cache rebuilt when ports, open borders, vassalage,
   war or techs change; or recomputed at need).
@@ -216,7 +216,6 @@ barbarians' ships do not patrol.
   rounded down. Ships passing through count for nothing.
 - A sea is **closed to** team A while some team E at war with A has strength above 0 there and at
   least `SEA_HOLD_PERCENT` (200) percent of A's strength there. E then **holds** it against A.
-  Ships of hidden nationality on Patrol count as at war with every other team.
 - What a player is shown (section 10), for its own team: *Held by you* (it holds the sea against
   every enemy that patrols there, and has strength), *Held by X* (closed to it), *Contested* (it
   and an enemy both have strength, neither holds), *Open* (no enemy patrols and it does not), and
@@ -302,7 +301,7 @@ Where the code is:
   (`player_update_seas`).
 - Patrol: `unit_can_plunder`, `unit_update_plunder` (now: refresh the unit's sea) in
   `unit/actions.rs`; the refresh hooks in `unit_set_damage`, `unit_set_has_promotion`, war and peace
-  (`player_update_plunder`), hidden nationality, the crusade Host's war, and each game turn
+  (`player_update_plunder`), the crusade Host's war, and each game turn
   (`do_turn`). The duel without moving: `Game::unit_intercept_attack` (`unit/combat.rs`, an
   `intercept` flag of `updateCombat`).
 - Lanes: `SeaLane`, `Game::sea_lane`, `Game::sea_lane_known` in `naval.rs`.
@@ -330,10 +329,8 @@ Choices made where this spec was silent (each open to change):
 - **Strength** is summed in hundredths and rounded down once (a ship at half strength counts),
   `unit_curr_combat_str` with no plot and no opponent: the duel's strength with its damage and
   wear and no terrain. Every comparison (above 0, twice) is on the rounded numbers.
-- **Hidden nationality.** The truth names the hidden ship's team (it is part of that team's
-  strength, hostile to the teams it is not at war with only through its hidden ships). What a
-  viewer works out puts another team's hidden ships into one unknown party (`SeaParty` `None`),
-  hostile; a lane cut by it names the barbarian team (as such a ship is shown).
+- **A raid war's patrols.** A ship on Patrol in a sea on which the other side has a port keeps
+  the raid war going (docs/RAIDS.md, 13.8).
 - **Held by you** needs strength above 0 and at least twice each enemy's; with no enemy patrolling
   it is held by you as soon as you patrol. *Patrolled by X* only when neither you nor an enemy
   patrols (the strongest such team; ties: the lower).
@@ -363,8 +360,7 @@ Choices made where this spec was silent (each open to change):
   team order, with its strongest ship (sea strength; ties: the lower unit id) that has not
   intercepted this turn and whose odds (`get_combat_odds`, the rules' own) against the plot's best
   defender against it are at least `INTERCEPT_MIN_ODDS`; from anywhere in the sea. "An enemy of
-  it": the ship is an enemy of the mover's team, or the mover's head unit is an enemy of the ship's
-  (a mover of hidden nationality). The duel is `updateCombat`'s without the advance, the attack's
+  it": the ship is an enemy of the mover's team. The duel is `updateCombat`'s without the advance, the attack's
   moves, a change of groups or the clearing of either side's orders: the ship stays on Patrol, and
   the mover's mission goes on if it lives. It stops once no unit of the moving group is on the
   plot. Barbarian movers are intercepted too (every team is at war with them); barbarian ships do

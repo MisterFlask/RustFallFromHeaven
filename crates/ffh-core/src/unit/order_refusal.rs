@@ -423,8 +423,6 @@ pub enum LoadRefusal {
     NoRoom,
     /// The transport is not on the plot.
     NotHere,
-    /// One has hidden nationality and the other not.
-    HiddenNationality,
     /// The unit loads in a city of its team only.
     CityLoad,
 }

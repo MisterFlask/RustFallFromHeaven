@@ -596,7 +596,7 @@ pub fn ffh_value(g: &Game, u: UnitId, spell: SpellType) -> i32 {
 fn gold_price(g: &Game, u: UnitId, spell: SpellType) -> i32 {
     let d = g.d;
     let info = &d.spells[spell];
-    let gold = g.player_spell_gold_cost(g.units[u].owner, spell);
+    let gold = g.unit_spell_gold_cost(u, spell);
     let Some(to) = info.convert_unit_type else { return 4 * gold };
     let from = g.units[u].unit_type;
     // (No order to keep in a city that knows no unhappiness.)
@@ -1096,7 +1096,8 @@ mod tests {
         }
     }
 
-    /// An AI of the Council of Esus spreads it to its own city, and pays for no rival's.
+    /// An AI of the Council of Esus spreads it to its own city; a rival's is its agents' work
+    /// (esus.rs).
     #[test]
     fn the_council_of_esus_is_spread_to_our_own_cities() {
         let mut g = one_landmass_game_with(23, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);

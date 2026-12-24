@@ -525,8 +525,7 @@ whoever clears it: something for the starting squads to fight in the first turns
   the den shows from turn 0, its pack only with vision.
 - **The pack.** The den's `den_guards` (Lion Den: three Lions; Bear Den: a Bear and two Wolves),
   the first `start_den_guards` of them by the den player's handicap (Settler to Noble 2, Prince
-  and above 3): barbarian units made as a lair's spawn is (an animal gets the hidden nationality
-  promotion), with unit AI `UNITAI_CITY_DEFENSE`. Made one after another on one plot, they arrive
+  and above 3): barbarian units made as a lair's spawn is, with unit AI `UNITAI_CITY_DEFENSE`. Made one after another on one plot, they arrive
   in one loose squad (three Lions: the three front cells). In `ffh-ai` a barbarian garrison on a
   lair holds it and never leaves (docs/AI.md, "A turn"). Nothing in the rules moves them: barbarian
   animals cannot enter owned land, but borders that grow over the den do not bump units (except

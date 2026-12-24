@@ -609,28 +609,6 @@ fn a_held_line_keeps_the_plot() {
     assert_eq!(f.g.unit_plot(d), to);
 }
 
-/// A hidden-nationality force at peace attacks: the defender's report shows the barbarians as
-/// the attacker, the attacker's its real owner.
-#[test]
-fn hidden_nationality_shows_the_barbarian() {
-    let mut w = world_with(false);
-    let (p0, p1, from, to) = (w.p0, w.p1, w.from, w.to);
-    let d = w.unit(p1, "UNIT_WARRIOR", to);
-    w.g.units[d].damage = 80;
-    let a = w.unit(p0, "UNIT_AXEMAN", from);
-    w.promote(a, "PROMOTION_HIDDEN_NATIONALITY");
-    let barbarian = w.g.barbarian_player();
-    let mut f = w.fork(1);
-    let (attacked, reports) = f.attack(a);
-    assert!(attacked);
-    let r = &reports[0];
-    let side = &r.sides[0];
-    assert_eq!((side.player, side.shown_player), (p0, barbarian));
-    assert_eq!(r.owner_for(p1, Side::Attacker, side.player, side.shown_player), barbarian);
-    assert_eq!(r.owner_for(p0, Side::Attacker, side.player, side.shown_player), p0);
-    assert!(!f.g.teams[f.g.players[p0].team].at_war[f.g.players[p1].team], "no war was declared");
-}
-
 /// An immortal defender killed in the battle is reborn in its capital.
 #[test]
 fn an_immortal_is_reborn() {
@@ -865,11 +843,11 @@ fn reports_survive_a_save() {
 }
 
 /// The report counts the defender's units still on the plot (its reserve and its line's
-/// survivors), also for a hidden-nationality attack at peace. In a city, where nobody is pushed
+/// survivors). In a city, where nobody is pushed
 /// back. Every battle.
 #[test]
 fn the_report_counts_the_reserve_left() {
-    let mut w = world_with(false);
+    let mut w = world_with(true);
     let (p0, p1, from, to) = (w.p0, w.p1, w.from, w.to);
     w.city(p1, to, 0);
     let warriors = w.units(p1, "UNIT_WARRIOR", to, 9);
@@ -879,9 +857,6 @@ fn the_report_counts_the_reserve_left() {
     // Nine in one army: two squads, one fights, the other is the reserve.
     assert_eq!(w.army(p1, &warriors).len(), 2);
     let a = w.units(p0, "UNIT_AXEMAN", from, 4);
-    for &u in &a {
-        w.promote(u, "PROMOTION_HIDDEN_NATIONALITY");
-    }
     for seed in 0..4 {
         let mut f = w.fork(seed);
         let (attacked, reports) = f.attack(a[0]);

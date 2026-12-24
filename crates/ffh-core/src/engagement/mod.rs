@@ -18,6 +18,7 @@
 //! private RNG ([`preview`]). Sieges and the bombard on a city are [`siege`] (docs/SIEGES.md);
 //! a city's guards fight its battles as ordinary units (`city/guards.rs`).
 
+mod ambush;
 mod apply;
 mod arms;
 pub mod assault;

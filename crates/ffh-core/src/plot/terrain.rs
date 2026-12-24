@@ -152,8 +152,7 @@ impl Game {
         self.d.improvements[self.map.plots[p].improvement_type?].spawn_unit_type
     }
 
-    /// The lair on `p` spawns a barbarian `unit` (the spawn of C++ `CvPlot::doTurn`): an animal
-    /// gets the hidden nationality promotion.
+    /// The lair on `p` spawns a barbarian `unit` (the spawn of C++ `CvPlot::doTurn`).
     pub fn plot_spawn_lair_unit(&mut self, p: PlotIdx, unit: UnitType) -> UnitId {
         self.plot_spawn_lair_unit_ai(p, unit, UnitAIType::UNITAI_ATTACK)
     }
@@ -162,13 +161,7 @@ impl Game {
     pub fn plot_spawn_lair_unit_ai(&mut self, p: PlotIdx, unit: UnitType, ai: UnitAIType) -> UnitId {
         let barbarian = self.barbarian_player();
         let (x, y) = self.map.xy(p);
-        let new_unit = self.player_init_unit(barbarian, unit, x, y, Some(ai), None);
-        if self.units.contains(new_unit) && self.unit_is_animal(new_unit) {
-            if let Some(promotion) = opt_from_i32(self.d.defines.hidden_nationality_promotion) {
-                self.unit_set_has_promotion(new_unit, promotion, true);
-            }
-        }
-        new_unit
+        self.player_init_unit(barbarian, unit, x, y, Some(ai), None)
     }
 
     /// C++ `CvPlot::doImprovement` (worked plots): bonus discovery, then `doImprovementUpgrade`.

@@ -295,7 +295,6 @@ fn build(d: &GameData, u: UnitType) -> Built {
         mech_unit: _,
         suicide,
         line_of_sight: _,
-        hidden_nationality,
         always_hostile,
         // Read by the rules only; C++'s help leaves it out.
         no_reveal_map: _,
@@ -429,6 +428,8 @@ fn build(d: &GameData, u: UnitType) -> Built {
         enslavement_chance,
         free_promotion_pick,
         gold_from_combat,
+        double_lane_raids,
+        never_intercepted,
         min_level,
         // Read by the rules only; FfH2's help leaves it out.
         miscast_chance: _,
@@ -766,7 +767,8 @@ fn build(d: &GameData, u: UnitType) -> Built {
     for (has, key) in [
         (*can_move_impassable, "TXT_KEY_UNIT_CAN_MOVE_IMPASSABLE"),
         (*no_bad_goodies, "TXT_KEY_UNIT_NO_BAD_GOODIES"),
-        (*hidden_nationality, "TXT_KEY_UNIT_HIDDEN_NATIONALITY"),
+        (*never_intercepted, "TXT_KEY_UNIT_NEVER_INTERCEPTED"),
+        (*double_lane_raids, "TXT_KEY_UNIT_DOUBLE_LANE_RAIDS"),
         (*always_hostile, "TXT_KEY_UNIT_ALWAYS_HOSTILE"),
         (*only_defensive, "TXT_KEY_UNIT_ONLY_DEFENSIVE"),
         (*no_capture, "TXT_KEY_UNIT_CANNOT_CAPTURE"),

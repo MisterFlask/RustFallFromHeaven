@@ -1605,9 +1605,7 @@ impl Cai {
                 }
 
                 UnitAIType::UNITAI_PIRATE_SEA => {
-                    let hidden_promotion = opt_from_i32::<PromotionType>(g.d.defines.hidden_nationality_promotion).map_or(false, |pr| ui.free_promotions[pr]);
-                    // FfH: Added by Kael 11/22/2008 (the free hidden nationality promotion)
-                    if (ui.always_hostile && ui.hidden_nationality) || hidden_promotion {
+                    if ui.double_lane_raids {
                         valid = true;
                     }
                 }

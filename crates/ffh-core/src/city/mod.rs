@@ -151,6 +151,9 @@ pub struct City {
     /// This game's own (docs/SIEGES.md): the guards' type change waits for a city turn on which
     /// the city is not besieged.
     pub guard_type_waits: bool,
+    /// This game's own (council.rs): the game turn from which its guards desert to a follower of a
+    /// religion of betrayal that is in the city.
+    pub betrayal_turn: crate::council::BetrayalTurn,
     pub drafted: bool,
     pub airlift_targeted: bool,
     pub we_love_the_king_day: bool,
@@ -432,6 +435,7 @@ impl City {
             siege_relief_turns: 0,
             guard_muster: 0,
             guard_type_waits: false,
+            betrayal_turn: Default::default(),
             drafted: false,
             airlift_targeted: false,
             we_love_the_king_day: false,

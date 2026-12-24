@@ -12,12 +12,14 @@ use std::sync::Arc;
 
 mod capture;
 mod casus_belli;
+mod council;
 mod muster;
 mod raid_war;
 mod rituals;
 mod trade;
 pub use capture::capture_vassal;
 pub use casus_belli::casus_belli;
+pub use council::council;
 pub use muster::muster;
 pub use raid_war::raid_war;
 pub use trade::trade as trade_scene;

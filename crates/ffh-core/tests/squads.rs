@@ -164,6 +164,28 @@ fn auto_sort_evens_the_squads() {
     assert!(w.g.squad_bodies_to_sort(p0).is_empty());
 }
 
+/// Auto-sort gives a squad without an ambusher one from a squad with several.
+#[test]
+fn auto_sort_spreads_the_ambushers() {
+    let mut w = world();
+    let (p0, from) = (w.p0, w.from);
+    let axemen = w.units(p0, "UNIT_AXEMAN", from, 7);
+    w.g.army_form(p0, &axemen).expect("an army");
+    let ambush = w.g.d.t::<PromotionType>("PROMOTION_AMBUSH");
+    for pair in [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [0, 6]] {
+        for (i, &u) in axemen.iter().enumerate() {
+            w.g.unit_set_has_promotion(u, ambush, pair.contains(&i));
+        }
+        let ids: Vec<SquadId> = w.squads(p0, from).iter().map(|s| s.0).collect();
+        w.g.squad_auto_sort(p0, &ids).expect("sorted");
+        let sq = w.squads(p0, from);
+        assert_eq!(sq.len(), 2, "{sq:?}");
+        for (_, units) in &sq {
+            assert_eq!(units.iter().filter(|&&(u, _)| w.g.unit_is_ambusher(u)).count(), 1, "{pair:?}: {units:?}");
+        }
+    }
+}
+
 /// A whole squad of two or more split off into a new army keeps its squad; a lone unit arrives.
 #[test]
 fn a_squad_split_off_keeps_its_id() {

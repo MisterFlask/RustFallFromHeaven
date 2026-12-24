@@ -25,15 +25,21 @@ use crate::slab::Slab;
 #[derive(Default)]
 pub struct Writer {
     pub(crate) buf: Vec<u8>,
-    /// Write the pre-99 unit layout for migration fixtures.
+    /// The format to write, for migration fixtures: 0 is the current one.
     #[cfg(test)]
-    pub(super) legacy_units: bool,
-    /// Write the pre-101 player layout (no grand plan) for migration fixtures.
-    #[cfg(test)]
-    pub(super) legacy_plans: bool,
+    pub(super) legacy: u32,
 }
 
 impl Writer {
+    /// Whether this writes a format older than `version` (a migration fixture's).
+    #[inline]
+    pub(crate) fn before(&self, _version: u32) -> bool {
+        #[cfg(test)]
+        return self.legacy != 0 && self.legacy < _version;
+        #[cfg(not(test))]
+        false
+    }
+
     pub fn new() -> Writer {
         Writer::default()
     }
@@ -81,6 +87,12 @@ pub struct Reader<'a> {
 }
 
 impl<'a> Reader<'a> {
+    /// Whether the save is of a format older than `version`.
+    #[inline]
+    pub(crate) fn before(&self, version: u32) -> bool {
+        self.version < version
+    }
+
     pub fn new(buf: &'a [u8]) -> Reader<'a> {
         Reader { buf, pos: 0, version: super::FORMAT_VERSION }
     }
@@ -183,17 +195,28 @@ pub struct Slots {
 
 /// `Persist` for a struct with named fields, written in the order listed (keep it the
 /// declaration order). `write` destructures the struct with no `..` and `read` builds it with
-/// a struct literal, so a field missing from the list is a compile error.
+/// a struct literal, so a field missing from the list is a compile error. `[before 103: u8] f`:
+/// formats before 103 had a field here, of that type, that is gone; it is read and dropped.
 macro_rules! persist_struct {
-    ($t:ident { $($f:ident),* $(,)? }) => {
+    ($t:ident { $($([before $v:literal : $old:ty])* $f:ident),* $(,)? }) => {
         impl $crate::save::Persist for $t {
             fn write(&self, w: &mut $crate::save::Writer) {
                 let $t { $($f),* } = self;
-                $( $crate::save::Persist::write($f, w); )*
+                $(
+                    $( if w.before($v) {
+                        $crate::save::Persist::write(&<$old>::default(), w);
+                    } )*
+                    $crate::save::Persist::write($f, w);
+                )*
             }
             fn read(r: &mut $crate::save::Reader<'_>) -> Result<Self, $crate::save::LoadError> {
                 // Struct literal fields are evaluated in the order written.
-                Ok($t { $($f: $crate::save::Persist::read(r)?),* })
+                Ok($t { $($f: {
+                    $( if r.before($v) {
+                        <$old as $crate::save::Persist>::read(r)?;
+                    } )*
+                    $crate::save::Persist::read(r)?
+                }),* })
             }
             fn grow(&mut self, slots: &$crate::save::Slots) {
                 let $t { $($f),* } = self;

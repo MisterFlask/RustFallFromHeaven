@@ -1117,8 +1117,7 @@ impl Cai {
                         continue;
                     }
                     let Some(head) = g.group_get_head_unit(lg) else { continue };
-                    // TEMPFIX FOR HIDDEN NATIONALITY
-                    if !(g.units[head].ai_groupflag == GROUPFLAG_CONQUEST && !g.unit_is_hidden_nationality(head)) {
+                    if g.units[head].ai_groupflag != GROUPFLAG_CONQUEST {
                         continue;
                     }
                     if Some(lg) == my {

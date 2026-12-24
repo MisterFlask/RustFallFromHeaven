@@ -381,3 +381,34 @@ fn a_casters_spells_use_the_pairs_magic() {
     let hit = out.events.iter().find(|e| e.actor == 1 && e.kind == K::Spell).and_then(|e| e.hits.first()).unwrap();
     assert_eq!(hit.expected, f.expected_at(1, hit.target as usize, K::Spell, 1, 1, Extra::Target, 100));
 }
+
+/// Crazed: a wild attack goes at the nearest unit of the fighter's own side, as often as its
+/// chance says; a fighter alone on its side, and one without the chance, never draws for it.
+#[test]
+fn a_crazed_fighter_sometimes_hits_the_nearest_of_its_side() {
+    let wild = |chance: i32, allies: bool| {
+        let mut lunatic = frontline(Side::Attacker, 1, 0);
+        lunatic.kit.wild = chance;
+        let mut v = vec![lunatic, frontline(Side::Defender, 1, 0)];
+        if allies {
+            v.push(frontline(Side::Attacker, 0, 0));
+            v.push(frontline(Side::Attacker, 1, 2));
+        }
+        let f = battle(v);
+        let (mut own, mut all) = (0, 0);
+        for seed in 0..2000 {
+            for e in run(&f, seed).events.iter().filter(|e| e.actor == 0 && !e.hits.is_empty() && matches!(e.kind, K::Strike)) {
+                all += 1;
+                if e.note == Some(Note::Wild) {
+                    own += 1;
+                    assert_ne!(e.hits[0].target, 1, "at its own side");
+                }
+            }
+        }
+        (own, all)
+    };
+    let (own, all) = wild(20, true);
+    assert!((17..=23).contains(&(own * 100 / all)), "{own} of {all}");
+    assert_eq!(wild(0, true).0, 0);
+    assert_eq!(wild(100, false).0, 0, "alone on its side");
+}

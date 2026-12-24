@@ -210,6 +210,7 @@ impl Game {
     /// One quiet battle of `setup` for the defender's choice: the attacker's HP lost less the
     /// defender's, each unit's loss in permille of its HP.
     fn engage_pick_score(&self, setup: &Setup, rng: &mut Rng) -> i64 {
+        let setup = &*setup.for_battle(rng);
         let n = setup.units.len();
         let hp: Vec<i32> = (0..n).map(|i| super::engage::hp_from_damage(self.units[setup.units[i]].damage, setup.fighters[i].max_hp)).collect();
         let sat_out = setup.initial_sat_out();

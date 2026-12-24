@@ -341,7 +341,7 @@ defense and an air range of 4 that sees invisible units and may explore rival te
 an air unit it is no battle summon: it is still cast on the map.
 
 **Playing it well.** Cheap reconnaissance: look into an enemy city or behind a hill before a
-strike, and find the invisible units (Shadows, assassins, Mistforms, Hidden units) that threaten
+strike, and find the invisible units (Mistforms, Hidden units) that threaten
 your stacks. It cannot fight.
 
 **AI: Unused.** `magic::understood` (a summon), but every term of its value needs an attack: the
@@ -581,7 +581,7 @@ target). `spell_worth` 0.
 
 **What it does.** Within three tiles it dispels like Dispel Magic (enemies lose their blessings,
 everyone else their curses) and, in Python (`spellRevelation`), every unit of another team loses
-Hidden, Hidden Nationality and Invisible, and illusions of other teams die. An enemy revealed on a
+Hidden and Invisible, and illusions of other teams die. An enemy revealed on a
 tile with a visible unit of yours is moved to an adjacent one, or destroyed if it can enter none. It can be cast only
 when such a hidden, invisible or illusory unit is in range.
 
@@ -963,7 +963,7 @@ caster of a leader with the Summoner trait). It has no turn of its own: each att
 spent ordering every surviving creature to attack once, and the caster attacks itself again only
 after the last has fallen. After the battle it leaves, and one that falls is gone until its owner's
 next turn. On its caster's command it stabs any enemy. The summon (`UNIT_MISTFORM`; units.md has its
-whole sheet): HP 60, attack 60, defense 60; invisible and of hidden nationality, +10 per Shadow
+whole sheet): HP 60, attack 60, defense 60; invisible, +10 per Shadow
 mana.
 
 **Playing it well.** A Mistform is a second body in every battle its caster fights, at full health
@@ -1901,7 +1901,7 @@ idle settler).
 ### For the Horde (`SPELL_FOR_THE_HORDE`)
 *World spell, Clan of Embers · with each completion of Ritual: For the Horde (cost 100) · any Clan unit · requires peace with the barbarians and at least one barbarian unit · AI weight 300*
 
-**What it does.** Each barbarian orc in the world (race Orc, not a hero) becomes the Clan's where it stands, with a 50% chance each. It keeps its type and experience (`convert`). Hidden-nationality units sharing its plot are moved to a clear plot first. The Clan cannot cast it while at war with the barbarians.
+**What it does.** Each barbarian orc in the world (race Orc, not a hero) becomes the Clan's where it stands, with a 50% chance each. It keeps its type and experience (`convert`). The Clan cannot cast it while at war with the barbarians.
 
 **Playing it well.** The Clan's Barbarian trait keeps them at peace with the barbarians, so orc lairs and barbarian cities fill the map with warbands that harass the Clan's rivals for free. Let the horde grow, and cast when it stands in or next to the enemy you are about to fight: the converts arrive inside the war, already in position. Cast early, it yields a handful of orcs you pay support for, and it ends the barbarians' pressure on your rivals.
 
@@ -2098,19 +2098,11 @@ otherwise the cast waits (docs/AI.md).
 ### Veil of Night (`SPELL_VEIL_OF_NIGHT`)
 *World spell, Svartalfar · with each completion of Ritual: Veil of Night (cost 100) · any Svartalfar unit · AI weight 300*
 
-**What it does.** Every Svartalfar unit that can fight (attack or defense above 0, `unit_can_fight`) gets Hidden Nationality. Such a unit looks barbarian to everyone else, enters any territory, and is always hostile: it can attack, and be attacked, without a declaration of war. It never captures cities or units. Summons it makes share the promotion. Declare Nationality ends it. A unit with hidden nationality cannot join a group, and no unit can join one led by such a unit (`unit_can_join_group`), so the stacks break up into single units.
+**What it does.** For `VEIL_OF_NIGHT_TURNS` (3) turns, this one included, every Svartalfar unit has Ambush (docs/ENGAGEMENTS.md, "Ambush"): when a squad attacks outside a city, two enemy units swap places.
 
-**Playing it well.** Use it for deniable war: raid, pillage and kill a rival's units and settlers without a declaration, its war weariness or diplomatic penalties, and choose when to declare. Because the units cannot stack, it suits raids and harassment more than sieges. Cast it when the army exists, since later units do not get it, and plan to declare nationality before a real conquest.
+**Playing it well.** Finish the ritual as the enemy's army comes within reach: three turns of attacks in the field against squads with units out of place. It does nothing against a city.
 
-**AI: Partial.** The ritual is started once FfH's condition holds: 25 units and at peace with every
-civilization (`world_spells::ready`). Never casting it measured worse, 20% -> 10%
-(`civs/svartalfar.rs`, docs/AI_LOG.md). But the end-of-turn choice then throws the veil away.
-Declare Nationality is an ability worth its `ai_weight` of 50 less the Hidden Nationality
-promotion's value of 1 (`casting::ffh_value`, `units::promotion_value`), and the rules' AI-only gate
-lets ordinary units cast it. So every veiled unit with nothing better to cast declares at the end of
-the turn. Alazkan, veiled from birth, keeps his while he can cast Mirror (50 beats 49). Nothing uses
-the deniable attacks in between, and the AI's stacks (`military::army` merges groups) cannot form
-while the veil lasts.
+**AI: Partial.** The ritual is started at war with a civilization or preparing one (`world_spells::expert_moment`), and the spell comes with its completion, whether or not a strike is ready.
 
 ### Warcry (`SPELL_WARCRY`)
 *World spell, Hippus · with each completion of Ritual: Warcry (cost 100) · any Hippus unit · AI weight 300*
@@ -2438,15 +2430,6 @@ feast in a small city or in your best producer.
 
 **AI: Directed.** Having no `allow_ai` keeps it from the generic casting (`casting::castable_spells`); `civs/svartalfar.rs::kidnap` sends a lone recon unit with attack 40 or more (within 10 turns) into a city with settled great people and casts it there. The city belongs to the team we prepare war against, once the war is near (two thirds of the army the declaration waits for, or 25 turns of preparation), or, with no war on or prepared, to the weakest team no stronger than us (`kidnap_target`). `kidnapper` trains the strongest such recon unit when we have none, in the most productive of our cities that can train one (Hunters, Rangers, and Assassins need a Hunting Lodge).
 
-### Mask (`SPELL_MASK`)
-*Recon spell · a recon unit of the Council of Esus · Deception · alone in its group, not cargo and carrying none · not for the AI (no `allow_ai`)*
-
-**What it does.** The caster gains Hidden Nationality: it looks barbarian to others, enters any territory, can attack or be attacked by anyone without a declaration of war, and never captures cities or units. Declare Nationality removes it.
-
-**Playing it well.** The Esus agent's disguise: pillage, kill settlers and workers, or snipe wounded units of a rival you are at peace with, without the diplomatic cost. A masked unit cannot stack with others, so it works alone.
-
-**AI: Unused.** No `allow_ai`: ffh-ai never casts it (since 2026-10-27 the rules no longer refuse it to AI players; `casting::castable_spells` keeps such spells out, docs/PORTING.md, "A spell's `bAllowAI` is the AIs' to apply").
-
 ### Mesmerize Animal (`SPELL_MEZMERIZE_ANIMAL`)
 *Recon spell · Satyr (Fellowship of Leaves, from a Fawn at level 4) · range 1 · resistable · AI weight 50*
 
@@ -2463,7 +2446,7 @@ feast in a small city or in your best producer.
 
 **Playing it well.** A free duplicate fighter every turn: let the copy make the risky attack (losing it costs nothing), or keep it on the plot as an extra defender through the enemies' turn. With Alazkan's poison and first strike, his copy hurts.
 
-**AI: Partial.** Its Python effect is not modelled, so it keeps FfH's flat weight of 50, and Alazkan casts it at the end of nearly every turn. Created then, the copy never acts: it only stands as an extra defender on his plot until our next turn. Nothing uses it to attack. The weight also keeps Alazkan's Hidden Nationality, since Declare Nationality is worth one point less (49).
+**AI: Partial.** Its Python effect is not modelled, so it keeps FfH's flat weight of 50, and Alazkan casts it at the end of nearly every turn. Created then, the copy never acts: it only stands as an extra defender on his plot until our next turn. Nothing uses it to attack.
 
 ### Morale (`SPELL_MORALE`)
 *Unit spell · Flagbearer (Bannor, Fanaticism, under Crusade) · range 1 · our living units*
@@ -2594,7 +2577,7 @@ summons take no cast. Spending it on a quiet turn wastes it.
 
 **Playing it well.** An Esus thief's tool for the world's artifacts: Orthus's Axe, the Godslayer,
 the Crown of Akharien, the Dragon's Hoard or Sylivan's Perfect Lyre kept in a city. Get onto the
-plot (Hidden Nationality helps) and steal. Every item is a one-in-five chance of war, so do it only
+plot and steal. Every item is a one-in-five chance of war, so do it only
 to rivals you would fight.
 
 **AI: Incidental.** Its Python effect is not modelled, so it keeps FfH's flat weight of 50. An Esus recon unit casts it at the end of a turn on which it happens to share a plot with a foreign unit carrying equipment, or stand in a foreign city holding an equipment building; since 2026-12-23 only if we are at war with the victim or plan it (`casting::unplanned_war`), since a theft may start one. Nothing sends recon units to do so.
@@ -2804,15 +2787,6 @@ still roams like a barbarian's.
 **Playing it well.** The reset between jobs: a transport back from an invasion drops Skeleton Crew to fight at full strength again, a warship leaving patrol drops Buccaneers to regain its move. Crews change only in a city, so plan the swap at the last port.
 
 **AI: Unused.** No `allow_ai` (`unit_can_cast`); the requirement's AI clause even refuses it to every AI (docs/AI_ONLY_RULES.md A2, dead code).
-
-### Declare Nationality (`SPELL_DECLARE_NATIONALITY`)
-*Ability · caster: a unit with Hidden Nationality · removes it for good · AI weight 50*
-
-**What it does.** The unit loses Hidden Nationality and becomes an ordinary unit of its owner. While hidden, a unit looks barbarian to others outside its owner's cities, enters any territory, is always hostile (it may attack, and be attacked by, anyone without a war), and never captures cities or units (`unit/movement.rs`, `unit/lifecycle.rs`, `unit/promotions.rs::unit_is_no_capture`). Hidden from birth: Nightwatch and Shadowrider (Council of Esus), Alazkan, the Black Wind, Mistform, Pirates and Privateers; the Mercenary of Magnadine's hire gets it, and the Mask spell gives it.
-
-**Playing it well.** Hidden nationality is the point of these units: raid, pillage and kill a rival's workers and settlers while at peace, without diplomatic cost. Declare only when the unit must take a city or capture, or when a garrison should stop drawing attacks from every passer-by. There is no way back.
-
-**AI: Partial.** FfH's terms: the promotion removed at its minimum value (1) and the weight 50, so 49 (`casting::ffh_value`), and the rules' AI-only gate keeps it from Pirates and Privateers (`UNITAI_PIRATE_SEA`), animals, hidden or invisible units and the barbarians (`reqDeclareNationality`, docs/AI_ONLY_RULES.md A2). Every other AI unit with Hidden Nationality casts it at the end of its first turn when nothing else is worth more: Nightwatch, Shadowriders, Alazkan and the Black Wind become ordinary units at once. Nothing in ffh-ai uses hidden nationality for raids at peace.
 
 ### Drop Crown of Akharien (`SPELL_DROP_CROWN_OF_AKHARIEN`)
 *Ability · caster: a unit carrying the Crown of Akharien · in a city of its own without it · rebuilds the wonder there*
@@ -3050,9 +3024,9 @@ Hammer at 0 for units in our own cities, so the garrisons left the hammers to be
 ### Hire Units (`SPELL_HIRE_UNITS`)
 *Ability · caster: Magnadine (Hippus hero) · in a city of its own · offers one unit for gold · no `allow_ai`*
 
-**What it does.** Opens the Magnadine event (`spellHireUnits`, `EVENTTRIGGER_MAGNADINE_HIRE_UNITS`): pick one unit for gold, each needing its tech, among an Axeman (40 gold, with bronze weapons), a Champion (100, iron weapons), an Archer, a Longbowman, a Horseman, a Horse Archer, a Catapult and a Mercenary (80, with Hidden Nationality; the Hippus get the Mounted Mercenary), or none. A unit keeps only the best weapons, its city's or the event's.
+**What it does.** Opens the Magnadine event (`spellHireUnits`, `EVENTTRIGGER_MAGNADINE_HIRE_UNITS`): pick one unit for gold, each needing its tech, among an Axeman (40 gold, with bronze weapons), a Champion (100, iron weapons), an Archer, a Longbowman, a Horseman, a Horse Archer, a Catapult and a Mercenary (80; the Hippus get the Mounted Mercenary), or none. A unit keeps only the best weapons, its city's or the event's.
 
-**Playing it well.** Gold into soldiers in the city that needs them, with weapons already on: buy Champions or Mercenaries the turn a war starts. The Mercenary's hidden nationality lets it raid at peace.
+**Playing it well.** Gold into soldiers in the city that needs them, with weapons already on: buy Champions or Mercenaries the turn a war starts.
 
 **AI: Unused.** No `allow_ai` (`unit_can_cast`), although the Hippus AI often has Magnadine: research heads for his techs (Iron Working and Horseback Riding) as the Hippus' own content (`civs::own::own_tech`; docs/AI.md, "Own content").
 
@@ -3224,18 +3198,6 @@ another unit onto the tile and cast it with that one.
 counts -1 and the end-of-turn choice never casts it. Moot: the AI never explores lairs (its units
 destroy them, docs/AI_ONLY_RULES.md A4), so its units are never caged.
 
-### Reveal (`SPELL_REVEAL`)
-*Ability · any unit in its owner's territory, when the owner has Nox Noctis · permanent for the unit ·
-no `allow_ai`*
-
-**What it does.** Nox Noctis (the Council of Esus shrine) hides its owner's units in their own
-territory outside cities. Reveal exempts the caster for good (`ignore_hide`, `spellReveal`).
-
-**Playing it well.** Rarely worth a cast, since being unseen is the point of Nox Noctis; it is for a
-unit you want others to see, such as a border garrison meant to discourage an attack.
-
-**AI: Unused.** No `allow_ai`.
-
 ### Roar (`SPELL_ROAR`)
 *Dragon ability · Abashi, Eurabatres and Drifa (not Acheron, who is Held) · range 1, resistable ·
 `allow_ai`, `ai_weight` 30*
@@ -3345,22 +3307,21 @@ it off a unit about to fight at bad odds: the promotion dies with its carrier.
 AI-castable, gated to casters of a rating above 50, docs/AI_ONLY_RULES.md A2).
 
 ### Spreads the Council of Esus (`SPELL_SPREAD_THE_COUNCIL_OF_ESUS`)
-*Religion ability · any unit of the Council of Esus, in a city without it · 25 gold · `allow_ai`,
+*Religion ability · any unit of the Council of Esus, in a city without it · 25 gold, in a foreign city 25 more for each other foreign city that has it · `allow_ai`,
 `ai_weight` 50*
 
 **What it does.** Spreads the Council of Esus to the city. It is the only way to spread Esus by hand:
 no unit has an Esus religion spread (there is no Esus missionary). Units get the religion by being
 Esus units or by adopting it when trained in an Esus city.
 
-**Playing it well.** Use the Shadows, Nightwatch and other Esus units on their way through your
-cities: each Esus city adds to the shrine's income (Nox Noctis) and opens the religion's buildings.
-At 25 gold a city it is cheap for what it gives.
+**Playing it well.** With the Council as your state religion, send its units to a rival's cities under open borders: you see
+around each city that has it, and after 10 turns half its guards desert when you attack it (docs/SIEGES.md,
+"Deserters"). Each further foreign city costs more, so choose the ones you mean to take. At home each Esus
+city adds to the shrine's income (Nox Noctis) and opens the religion's buildings.
 
-**AI: Incidental.** An AI whose state religion is Esus (the rules' AI-only gate, docs/AI_ONLY_RULES.md
-A2) casts it with any Esus unit that ends its turn in a city of ours without the religion: 200 for
-the spread and the weight of 50, less 4 a gold (`casting::ffh_value`). Abroad only as a missionary would
-go: with the shrine ours, at peace, with open borders. Nothing sends a unit to a city for it, and
-production's missionary step (`production::best_missionary`) finds no unit for Esus.
+**AI: Directed.** An AI whose state religion is Esus casts it in a city of its own with any Esus unit that
+ends its turn there (`casting::ffh_value`), and sends agents, one at a time, to foreign cities open to it
+(`esus.rs`).
 
 ### Sprint (`SPELL_SPRINT`)
 *Centaur ability · the Kuriotates' Centaur, Centaur Archer, Charger and Lancer, and Herne · not while

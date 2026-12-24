@@ -243,10 +243,13 @@ impl Game {
         // Goblins that beat a wolf: the Wolf Rider takes the Goblin's place, its attack's cost with it.
         let mut rides = vec![false; n];
         let mut last_kill = vec![usize::MAX; n];
-        for (ki, k) in r.kills.iter().enumerate() {
+        // A kill on the killer's own side (madness, Crazed) wins nothing and counts for no war.
+        let own = |k: &super::engage::Kill| e.setup.sides[k.victim] == e.setup.sides[k.killer];
+        let kills: Vec<(usize, super::engage::Kill)> = r.kills.iter().enumerate().filter(|(_, k)| !own(k)).map(|(ki, k)| (ki, *k)).collect();
+        for &(ki, k) in &kills {
             last_kill[k.killer] = ki;
         }
-        for (ki, k) in r.kills.iter().enumerate() {
+        for &(ki, k) in &kills {
             let vi = k.victim;
             let vu = e.units[vi];
             let kf = k.killer;

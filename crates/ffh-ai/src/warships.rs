@@ -153,9 +153,8 @@ fn our_ship(g: &Game, u: UnitId) -> bool {
     g.unit_get_domain_type(u) == DomainType::DOMAIN_SEA && !g.unit_is_cargo(u) && armed(g, u) && g.unit_get_cargo_units(u).is_empty()
 }
 
-/// An enemy sea unit team `team` sees: at war with it, or a ship of hidden nationality (a pirate:
-/// everyone's enemy by the rules' `unit_is_enemy`, which the guard's own test reads; with the
-/// war test alone a guard sailed out to a pirate and never attacked it), not hidden from it.
+/// An enemy sea unit team `team` sees and may attack (the rules' `unit_is_enemy`, which
+/// the guard's own test reads).
 fn enemy_ship(g: &Game, team: TeamId, e: UnitId) -> bool {
     let et = g.unit_get_team(e);
     et != team && g.unit_is_enemy(e, Some(team), None) && g.unit_get_domain_type(e) == DomainType::DOMAIN_SEA && !g.unit_is_cargo(e) && !g.unit_is_invisible(e, team, false)
@@ -215,9 +214,8 @@ fn targets(g: &Game, v: &mut View, u: UnitId) -> Vec<(PlotIdx, UnitId, i32)> {
         for dir in 0..DirectionType::NUM {
             let Some(q) = g.plot_direction(x, y, DirectionType::from_usize(dir)) else { continue };
             // Not out of our range: the winner may advance onto it.
-            // (An enemy caravan at sea is a target too, and for a ship of hidden nationality the
-            // caravans of every team it is not friends with: caravans.rs.)
-            let caravan = g.plot_is_water(q) && crate::caravans::caravan_on(g, p, q, g.unit_is_hidden_nationality(u)).is_some();
+            // (An enemy caravan at sea is a target too: caravans.rs.)
+            let caravan = g.plot_is_water(q) && crate::caravans::caravan_on(g, p, q).is_some();
             if out.iter().any(|t| t.0 == q) || !(enemy_ships_on(g, team, q) || caravan) || !g.plot_in_sea_range(team, q) || !g.unit_can_move_into(u, q, true, false, false) {
                 continue;
             }
@@ -264,7 +262,7 @@ fn attack(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, q: PlotIdx, odds:
     }
     crate::trace!(g, p, "warship {:?} at {:?} attacks {:?} at odds {} ({})", u, g.map.xy(g.unit_plot(u)), g.map.xy(q), odds, src);
     crate::predict::sea_attack(g, p, u, q, odds, pz, src);
-    crate::caravans::note_attack(g, p, q, g.unit_is_hidden_nationality(u));
+    crate::caravans::note_attack(g, p, q);
     g.tel_decision(p, "warship", src, "attack", odds as i64, String::new);
     move_to(g, grp, q, MOVE_DIRECT_ATTACK);
     true
@@ -1577,29 +1575,6 @@ mod tests {
             assert!(play(&Ai::new(), &mut g, &mut v, grp, ship, false));
             assert!(goes_to(&g, ship, if cut { west } else { east }), "cut off: {cut}, at {:?}", g.map.xy(g.unit_plot(ship)));
         }
-    }
-
-    /// A ship of hidden nationality is a target at peace (the rules' `unit_is_enemy`: a pirate is
-    /// everyone's enemy); a ship of a team at peace is not, nor a hidden ship of our own.
-    #[test]
-    fn a_ship_of_hidden_nationality_is_an_enemy_ship() {
-        let mut g = two_landmass_game(5);
-        let (us, them) = (PlayerId(0), PlayerId(1));
-        let team = g.players[us].team;
-        assert!(!g.at_war(team, g.players[them].team));
-        let water: Vec<PlotIdx> = g.map.plot_ids().filter(|&q| g.plot_is_water(q)).take(2).collect();
-        assert_eq!(water.len(), 2, "two water plots");
-        let galley = g.d.t::<UnitType>("UNIT_GALLEY");
-        let (x, y) = g.map.xy(water[0]);
-        let theirs = g.player_init_unit(them, galley, x, y, None, None);
-        let (x, y) = g.map.xy(water[1]);
-        let ours = g.player_init_unit(us, galley, x, y, None, None);
-        assert!(!enemy_ship(&g, team, theirs), "a ship of a team at peace");
-        g.units[theirs].hidden_nationality = 1;
-        g.units[ours].hidden_nationality = 1;
-        assert!(g.unit_is_hidden_nationality(theirs));
-        assert!(enemy_ship(&g, team, theirs), "a pirate is everyone's enemy");
-        assert!(!enemy_ship(&g, team, ours), "our own hidden ship is not");
     }
 
     /// The military's hammers count land fighters (rated by their stat sheet) as well as ships:

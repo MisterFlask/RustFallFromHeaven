@@ -44,9 +44,9 @@ fn promotions_add_and_remove_cleanly() {
     let mut failed = Vec::new();
     for promotion in d.promotions.keys() {
         let info = &d.promotions[promotion];
-        // Permanent by design: a unit taken over by the AI or hiding its nationality leaves its
+        // Permanent by design: a unit taken over by the AI leaves its
         // group, a mutation changes the unit for good, and more sight reveals plots.
-        let permanent = info.ai_control || info.hidden_nationality || info.visibility_change > 0 || promotion.idx() as i32 == d.defines.mutated_promotion;
+        let permanent = info.ai_control || info.visibility_change > 0 || promotion.idx() as i32 == d.defines.mutated_promotion;
         if g.units[u].has_promotion[promotion] || permanent {
             continue;
         }

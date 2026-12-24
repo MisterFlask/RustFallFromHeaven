@@ -171,6 +171,8 @@ pub(crate) struct Setup {
     /// `n * n` (`n` the fighters), `[h * n + t]`: the hitter's A against the target and the
     /// target's Dv against it (cross-side entries only).
     pub pairs: Vec<Pair>,
+    /// The attack is an ambush: in each battle two defenders swap places (`ambush.rs`).
+    pub ambush: bool,
     /// Per committed unit: called into the battle (summons.rs), beyond its side's slots.
     pub called: Vec<bool>,
     /// The ships that fire into the battle before round 1 (docs/NAVAL.md, 4.7; `shore.rs`).
@@ -462,7 +464,7 @@ pub(crate) struct Eng {
     /// The defended plot as it was.
     pub place: PlotSnap,
     /// Per side: its player, the player the other side saw, every real owner in the battle.
-    pub players: [(PlayerId, PlayerId, Vec<PlayerId>); 2],
+    pub players: [(PlayerId, Vec<PlayerId>); 2],
     /// Each committed unit's type and owner at the start.
     pub types: Vec<UnitType>,
     pub owners: Vec<PlayerId>,
@@ -668,7 +670,8 @@ impl Game {
             let (att_teams, def_teams) = self.engage_side_teams(ctx.to, &units, n_att);
             self.engage_shore_ships(ctx.to, &att_teams, &def_teams)
         };
-        let mut setup = Setup { ctx, slots, lanes, ground, params, in_city, candidates, units, sides, places, n_att, fighters, pairs, called, shore, squads: [None, None] };
+        let ambush = !ctx.cover && self.engage_is_ambush(&units[..n_att], ctx.to);
+        let mut setup = Setup { ctx, slots, lanes, ground, params, in_city, candidates, units, sides, places, n_att, fighters, pairs, ambush, called, shore, squads: [None, None] };
         // The great-person cards' battle effects (docs/CARDS.md; `arms.rs`).
         self.engage_arms_setup(&mut setup);
         Ok(setup)
@@ -807,6 +810,10 @@ impl Game {
         if candidates.is_empty() {
             return Err("there is nobody to fight there");
         }
+        // The guards that desert leave before the battle (council.rs; not among the candidates).
+        if let Some(c) = self.map.plots[to].plot_city.filter(|&c| self.cities.contains(c)) {
+            self.city_betray(c, p);
+        }
         let slots = self.engage_squad_slots_of(p);
         self.tel_autopsy_battle(p, from, to, &force);
         // The plan as a human attacker saw it (preview.rs), before the summons are made: a
@@ -821,6 +828,8 @@ impl Game {
         let setup = match self.engage_setup_plan(ctx, plan, att, candidates, &summons) {
             Ok(mut s) => {
                 s.squads[Side::Attacker.index()] = att_squad;
+                // An ambush: two of the defenders swap places (ambush.rs).
+                s.ambush_swap(&mut self.soren_rand);
                 s
             }
             Err(e) => {
@@ -848,8 +857,8 @@ impl Game {
                 place
             },
             players: [
-                self.engage_side_players(Side::Attacker, p, to, &att_units, &pool, &def_units),
-                self.engage_side_players(Side::Defender, p, to, &def_units, &setup.candidates, &att_units),
+                self.engage_side_players(Side::Attacker, p, to, &att_units, &pool),
+                self.engage_side_players(Side::Defender, p, to, &def_units, &setup.candidates),
             ],
             types: setup.units.iter().map(|&u| self.units[u].unit_type).collect(),
             owners: setup.units.iter().map(|&u| self.units[u].owner).collect(),
@@ -991,19 +1000,12 @@ impl Game {
     }
 
     /// Side `side`'s player (the attacker: `p`; the defender: the city's owner, else its first
-    /// committed unit's), the player the other side saw (hidden nationality, G5) and every real
-    /// owner of its units in the battle (committed or not; the city's owner for the defender).
-    fn engage_side_players(&self, side: Side, p: PlayerId, to: PlotIdx, committed: &[UnitId], all: &[UnitId], other: &[UnitId]) -> (PlayerId, PlayerId, Vec<PlayerId>) {
+    /// committed unit's) and every owner of its units in the battle (committed or not; the city's owner for the defender).
+    fn engage_side_players(&self, side: Side, p: PlayerId, to: PlotIdx, committed: &[UnitId], all: &[UnitId]) -> (PlayerId, Vec<PlayerId>) {
         let city_owner = self.map.plots[to].plot_city.filter(|&c| self.cities.contains(c)).map(|c| self.cities[c].owner);
-        let other_team = other.first().map(|&u| self.unit_get_team(u));
         let player = match side {
             Side::Attacker => p,
             Side::Defender => city_owner.unwrap_or_else(|| self.units[committed[0]].owner),
-        };
-        let shown = match (side, committed.first()) {
-            (Side::Defender, _) if city_owner == Some(player) => player,
-            (_, Some(&u)) => self.unit_get_visual_owner(u, other_team),
-            (_, None) => player,
         };
         let mut players: Vec<PlayerId> = all.iter().chain(committed).map(|&u| self.units[u].owner).collect();
         players.push(player);
@@ -1012,13 +1014,13 @@ impl Game {
         }
         players.sort();
         players.dedup();
-        (player, shown, players)
+        (player, players)
     }
 
     /// The report of engagement `e` (spec 1.7, 2).
     fn engage_report(&self, e: &Eng, f: &Fought, post: &Post, log: Option<BattleLog>) -> BattleReport {
         let sides = [Side::Attacker, Side::Defender].map(|s| {
-            let (player, shown_player, players) = e.players[s.index()].clone();
+            let (player, players) = e.players[s.index()].clone();
             let mut lost: Vec<(UnitType, i32)> = Vec::new();
             let (mut sat_out, mut fallen, mut escaped, mut standing) = (0, 0, 0, 0);
             // A unit a kill could have created that none did was never in the battle.
@@ -1040,7 +1042,6 @@ impl Game {
             lost.sort();
             ReportSide {
                 player,
-                shown_player,
                 players,
                 slots: e.setup.slots.max(s),
                 lanes: e.setup.lanes[s.index()] as i32,
@@ -1079,8 +1080,7 @@ impl Game {
         }
     }
 
-    /// The game log's message of report `id` to each player of each side, naming the other side
-    /// as that side saw it (hidden nationality).
+    /// The game log's message of report `id` to each player of each side, naming the other side.
     fn engage_messages(&mut self, id: u32) {
         let Some(r) = self.battle_report(id) else { return };
         let turn = self.game_turn();
@@ -1132,7 +1132,7 @@ impl Game {
                 EngageResult::Repulsed => "were repulsed".to_string(),
                 EngageResult::Held => "could not break their line".to_string(),
             };
-            let them = self.player_get_civilization_adjective(def.shown_player);
+            let them = self.player_get_civilization_adjective(def.player);
             msgs.push((
                 p,
                 mark(Side::Attacker),
@@ -1148,7 +1148,7 @@ impl Game {
                 EngageResult::Repulsed => "drove them off",
                 EngageResult::Held => "held",
             };
-            let them = self.player_get_civilization_adjective(att.shown_player);
+            let them = self.player_get_civilization_adjective(att.player);
             msgs.push((
                 p,
                 mark(Side::Defender),
@@ -1369,7 +1369,7 @@ impl Game {
     }
 
     /// A kill's bookkeeping outside `combatWon` (plan 6.7 step 3, today's two branches): the
-    /// barbarian win counter, war weariness and war success (none for hidden nationality,
+    /// barbarian win counter, war weariness and war success (none for
     /// summons or `bNoWarWeariness`). `victim_attacked`: the victim was on the attacking side.
     pub(crate) fn engage_kill_bookkeeping(&mut self, killer: UnitId, victim: UnitId, victim_attacked: bool, plot: PlotIdx) {
         let d = self.d;
@@ -1378,9 +1378,7 @@ impl Game {
             self.players[ko].wins_vs_barbs += 1;
         }
         let vty = self.units[victim].unit_type;
-        if !self.unit_is_hidden_nationality(killer)
-            && !self.unit_is_hidden_nationality(victim)
-            && self.units[victim].duration == 0
+        if self.units[victim].duration == 0
             && !d.units[vty].no_war_weariness
         {
             let (vt, kt) = (self.unit_get_team(victim), self.unit_get_team(killer));

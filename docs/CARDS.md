@@ -418,7 +418,7 @@ a medic's heal after a battle (`engage_medic_heal`: none under a Blizzard).
 `team_has_truce` holds there is no war between the two teams: `team_can_declare_war` refuses it
 (and a war on a vassal of the other), `team_declare_war` does nothing (so the declarations other
 wars drag in, defensive pacts and vassals, skip the pair; `team_wars_after_declaring` previews the
-same), False Colours do not reach them (nor a civ under a peace treaty: `team_false_colours_may_strike`), and their always-hostile (hidden nationality) units are no
+same), False Colours do not reach them (nor a civ under a peace treaty: `team_false_colours_may_strike`), and their units are no
 enemies of each other (`unit_is_enemy`, `unit_get_combat_owner`, `unit_is_enemy_of_with`,
 `unit_is_potential_enemy_of`). The AI's war planning sees it through `team_can_declare_war`.
 

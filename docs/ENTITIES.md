@@ -127,9 +127,6 @@ spells keep `casting::ffh_value`, which often reduces to the spell's `ai_weight`
   1: Release from Cage and the Potion of Restoration are worth -1 and never cast (so was Rebuild
   Barnaxus until `civs/luchuirp.rs` valued it, 2026-12-23),
   and every allowed Take X (unit) pick-up is always cast;
-- Declare Nationality is worth 49, so units with hidden nationality give it up at their first end of
-  turn: Veil of Night is undone within a turn, and the Nightwatch, Shadowriders, Alazkan (who keeps
-  it only while Mirror is worth more) and the Black Wind lose theirs;
 - before an attack, the caster's reserve is its best end-of-turn value (`magic::cast_phases`); when
   that is FfH's value it is on a larger scale than the hit points strike values are in, so
   Wonder, Domination and Resurrection casters sit strikes out. City spells, terraforming, and permanent summons are worth 0 before a strike.
@@ -178,8 +175,7 @@ The AI gaps that remain of those the writers ranked highest, in a rough order of
 (each entry named has the details; none of these was measured here, and docs/AI_LOG.md lists related
 attempts):
 
-1. **Hidden nationality**: value Declare Nationality at 0 unless a reason holds (Veil of Night,
-   Nightwatch, Shadowrider, the Black Wind), then use the deniable raids.
+1. **Hidden nationality**: removed from the game (2026-12-23).
 2. **Owned animals**: put them on an army AI type.
 3. **Free promotions** in the building value (Ride of the Nine Kings, Tower of
    Eyes, the Wayfarer's Cairn), and the casters a free Mage Guild allows (Catacomb Libralus).

@@ -176,7 +176,6 @@ pub struct PromotionInfo {
     pub fear: bool,
     pub flying: bool,
     pub held: bool,
-    pub hidden_nationality: bool,
     pub ignore_building_defense: bool,
     pub immortal: bool,
     pub immune_to_capture: bool,
@@ -201,6 +200,9 @@ pub struct PromotionInfo {
     /// is at peace with, without a declaration; the war follows at the battle, whose defenders
     /// get no defensive strikes and no fortification.
     pub false_colours: bool,
+    /// This game's (docs/ENGAGEMENTS.md, "Ambush"): when its unit's squad attacks
+    /// outside a city, two enemy units swap places.
+    pub ambush: bool,
     pub ai_weight: i32,
     pub betrayal_chance: i32,
     pub better_defender_than_percent: i32,
@@ -266,7 +268,6 @@ pub struct PromotionInfo {
     pub promotion_immune1: Option<PromotionType>,
     pub promotion_immune2: Option<PromotionType>,
     pub promotion_immune3: Option<PromotionType>,
-    pub promotion_random_apply: Option<PromotionType>,
     pub promotion_summon_perk: Option<PromotionType>,
     pub bonus_prereq: Option<BonusType>,
     /// C++ `getPromotionPrereqOr3()` (`<PromotionPrereqOr3>`, C++ `readPass2`).
@@ -386,7 +387,6 @@ pub fn read_promotion(rd: &Rd) -> PromotionInfo {
         fear: rd.bool("fear"),
         flying: rd.bool("flying"),
         held: rd.bool("held"),
-        hidden_nationality: rd.bool("hidden_nationality"),
         ignore_building_defense: rd.bool("ignore_building_defense"),
         immortal: rd.bool("immortal"),
         immune_to_capture: rd.bool("immune_to_capture"),
@@ -408,6 +408,7 @@ pub fn read_promotion(rd: &Rd) -> PromotionInfo {
         validate: rd.bool("validate"),
         water_walking: rd.bool("water_walking"),
         false_colours: rd.bool("false_colours"),
+        ambush: rd.bool("ambush"),
         ai_weight: rd.int("ai_weight"),
         betrayal_chance: rd.int("betrayal_chance"),
         better_defender_than_percent: rd.int("better_defender_than_percent"),
@@ -459,7 +460,6 @@ pub fn read_promotion(rd: &Rd) -> PromotionInfo {
         promotion_immune1: rd.rf::<PromotionType>("promotion_immune1"),
         promotion_immune2: rd.rf::<PromotionType>("promotion_immune2"),
         promotion_immune3: rd.rf::<PromotionType>("promotion_immune3"),
-        promotion_random_apply: rd.rf::<PromotionType>("promotion_random_apply"),
         promotion_summon_perk: rd.rf::<PromotionType>("promotion_summon_perk"),
         promotion_prereq_or3: rd.rf::<PromotionType>("promotion_prereq_or3"),
         promotion_prereq_or4: rd.rf::<PromotionType>("promotion_prereq_or4"),
@@ -638,7 +638,6 @@ pub struct UnitInfo {
     pub mech_unit: bool,
     pub suicide: bool,
     pub line_of_sight: bool,
-    pub hidden_nationality: bool,
     pub always_hostile: bool,
     pub no_reveal_map: bool,
     /// C++ `getUpgradeUnitClass(i)` (`<UnitClassUpgrades>`).
@@ -814,6 +813,10 @@ pub struct UnitInfo {
     pub enslavement_chance: i32,
     pub free_promotion_pick: i32,
     pub gold_from_combat: i32,
+    /// On Patrol, it doubles the gold its team gets from raiding outposts' lanes in the sea.
+    pub double_lane_raids: bool,
+    /// Ships on Patrol do not intercept it.
+    pub never_intercepted: bool,
     pub min_level: i32,
     pub miscast_chance: i32,
     pub modify_global_counter: i32,
@@ -1006,7 +1009,6 @@ pub fn read_unit(rd: &Rd) -> UnitInfo {
         mech_unit: rd.bool("mechanized"),
         suicide: rd.bool("suicide"),
         line_of_sight: rd.bool("line_of_sight"),
-        hidden_nationality: rd.bool("hidden_nationality"),
         always_hostile: rd.bool("always_hostile"),
         no_reveal_map: rd.bool("no_reveal_map"),
         upgrade_unit_class: rd.pairs_bool::<UnitClassType>("unit_class_upgrades"),
@@ -1124,6 +1126,8 @@ pub fn read_unit(rd: &Rd) -> UnitInfo {
         enslavement_chance: rd.int("enslavement_chance"),
         free_promotion_pick: rd.int("free_promotion_pick"),
         gold_from_combat: rd.int("gold_from_combat"),
+        double_lane_raids: rd.bool("double_lane_raids"),
+        never_intercepted: rd.bool("never_intercepted"),
         min_level: rd.int("min_level"),
         miscast_chance: rd.int("miscast_chance"),
         modify_global_counter: rd.int("modify_global_counter"),

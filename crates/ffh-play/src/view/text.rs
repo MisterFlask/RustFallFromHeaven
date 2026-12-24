@@ -327,7 +327,7 @@ pub fn ascii(v: &Viewer, x: i32, y: i32, w: i32, h: i32, layer: Layer) -> Result
                     let units: Vec<UnitId> = if visible { pl.units.iter().copied().filter(|&u| v.unit_visible(u)).collect() } else { Vec::new() };
                     match units.first() {
                         None => ('.', ' '),
-                        Some(&u) => (player_code(v.unit_owner(u)), digit(units.len() as i32)),
+                        Some(&u) => (player_code(g.units[u].owner), digit(units.len() as i32)),
                     }
                 }
             };

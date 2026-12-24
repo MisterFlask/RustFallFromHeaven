@@ -10,6 +10,7 @@ import { uname, ROWS, actionAt, actionText, reachText, specials, oneRound, slotS
 import { loadArt, unitXY, figBox, idlePic, faceFlip, headChip, uiIcon, btn, add, groundLine, roleBadge, sidePanel, FRAME_W, FRAME_H } from "./battle_stage.js";
 import { roman } from "./squads.js";
 import { battleChoices } from "./engagements.js";
+import { keywordChips } from "./keywords.js";
 
 export const NAME = "plan";
 
@@ -158,6 +159,18 @@ function squadLines(ctx, byForce = false) {
 function assaultEl(pv) {
   const a = assaultLine(pv.assault);
   return a ? h("div.small.bt-assault", { title: a.title }, a.text) : null;
+}
+
+/** One line: the keyword Ambush when the plan is one (the places shown for the enemy are not those
+ *  it fights in), and "2 guards will desert" (the Council of Esus). Null for neither. */
+function ambushEl(pv) {
+  const n = pv.deserters ?? 0;
+  if (!pv.ambush && !n) return null;
+  return h(
+    "div.bt-row.small.bt-ambush",
+    n ? h("span.bt-deserters", `${n} guard${n === 1 ? "" : "s"} will desert`) : null,
+    pv.ambush ? keywordChips(pv.ambush) : null,
+  );
 }
 
 /** "Fighting: Squad N" (the defending squad that answers the attack, as the real fight picks it). */
@@ -388,6 +401,7 @@ function render(ctx) {
       { color: ctx.stage.cols[1 - me][0] },
       h("div.bt-meta-row.small", def.force ? [h("b.bt-force", def.force), h("span.dim", "·")] : null, h("span.dim", `${slotsUsed(P.def, F)} of ${pv.slots[1 - me].total} slots · ${pv.lanes[1 - me]} lanes`)),
       defSquadLine(),
+      ambushEl(P.pv),
     ),
   );
   if (byForce) {

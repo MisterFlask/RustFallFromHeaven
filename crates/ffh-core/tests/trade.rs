@@ -729,34 +729,6 @@ fn a_caravan_intercepted_at_sea() {
     w.consistent();
 }
 
-#[test]
-fn a_hidden_nationality_attacker_needs_no_war() {
-    let mut w = world();
-    let a = w.g.player_init_city(w.p0, 2, 3, true, true);
-    let b = w.g.player_init_city(w.p0, 11, 3, true, true);
-    let r = w.establish(a, b);
-    w.g.player_move_caravans(w.p0);
-    let u = w.g.routes[r].slots[0].unit.unwrap();
-    let here = w.g.unit_plot(u);
-    let (x, y) = w.g.map.xy(here);
-    let t2 = w.team(w.p2);
-    assert!(!w.g.teams[w.team(w.p0)].at_war[t2]);
-    let champ = w.unit(w.p2, "UNIT_CHAMPION", x, y + 1);
-    let normal = w.g.unit_can_move_into(champ, here, true, false, false);
-    assert!(!normal, "no attack without war");
-    let hn = w.g.d.t::<PromotionType>("PROMOTION_HIDDEN_NATIONALITY");
-    w.g.unit_set_has_promotion(champ, hn, true);
-    assert!(w.g.unit_is_hidden_nationality(champ));
-    assert!(w.g.unit_can_move_into(champ, here, true, false, false), "a hidden-nationality unit may attack it");
-    w.g.unit_set_damage(u, 99, None);
-    let grp = w.g.units[champ].group.unwrap();
-    let (attacked, _) = w.g.group_attack(grp, x, y, MOVE_DIRECT_ATTACK);
-    assert!(attacked);
-    assert!(w.g.routes[r].slots[0].unit.is_none());
-    assert!(!w.g.teams[w.team(w.p0)].at_war[t2], "still no war");
-    w.consistent();
-}
-
 // ---- Closing, seizure, ending (3.4) ----
 
 #[test]

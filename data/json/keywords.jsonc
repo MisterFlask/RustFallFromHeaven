@@ -230,5 +230,11 @@
     "type": "KEYWORD_STRONGHOLD",
     "description": "TXT_KEY_KEYWORD_STRONGHOLD",
     "reminder": "TXT_KEY_KEYWORD_STRONGHOLD_REMINDER"
+  },
+  // Ambush (docs/ENGAGEMENTS.md, "Ambush"): the promotion of that name, and what gives it.
+  {
+    "type": "KEYWORD_AMBUSH",
+    "description": "TXT_KEY_KEYWORD_AMBUSH",
+    "reminder": "TXT_KEY_KEYWORD_AMBUSH_REMINDER"
   }
 ]

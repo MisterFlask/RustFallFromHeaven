@@ -8,7 +8,7 @@
 //!   (`revealed_improvement_type`, `revealed_route_type`, `revealed_owner`);
 //! * units: own units always; others only on visible plots and when not invisible to the team
 //!   (`unit_is_invisible(u, team, true)`: C++'s default `bCheckCargo`, so a foreign transport's
-//!   cargo is hidden), with their owner as `unit_get_visual_owner` shows it (hidden nationality);
+//!   cargo is hidden);
 //! * cities: own cities; foreign cities the team has revealed (`city_is_revealed`); their size
 //!   and defence only while the city's plot is visible;
 //! * players: the team's own players and the players of teams it has met.
@@ -83,16 +83,6 @@ impl Viewer<'_> {
         }
         let Some(p) = g.map.plot_xy(unit.x, unit.y) else { return false };
         self.plot_visible(p) && !g.unit_is_invisible(u, self.team, true)
-    }
-
-    /// The owner of `u` as the human sees it: hidden nationality shows foreign units as
-    /// barbarians (`getVisualOwner`).
-    pub fn unit_owner(&self, u: UnitId) -> PlayerId {
-        let g = self.g;
-        if self.reveal || g.units[u].owner == self.h {
-            return g.units[u].owner;
-        }
-        g.unit_get_visual_owner(u, Some(self.team))
     }
 
     /// The city is on the human's map.

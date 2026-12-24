@@ -146,6 +146,8 @@
     "hidden": true,
     "sneak_attack": true,
     "update_sight": true,
+    "deniable_raids": true,
+    "betrayal": true,
     "alignment": "ALIGNMENT_EVIL",
     "alignment_best": "ALIGNMENT_NEUTRAL",
     "alignment_worst": "ALIGNMENT_EVIL",

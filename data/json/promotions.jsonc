@@ -779,7 +779,7 @@
     "description": "TXT_KEY_PROMOTION_CRAZED",
     "button": "Art/Interface/Buttons/Promotions/Crazed.dds",
     "min_level": -1,
-    "promotion_random_apply": "PROMOTION_ENRAGED"
+    "battle_wild_percent": 20
   },
   {
     "type": "PROMOTION_CROWN_OF_AKHARIEN",
@@ -1816,25 +1816,11 @@
     "min_level": -1
   },
   {
-    "type": "PROMOTION_HIDDEN_NATIONALITY",
-    "description": "TXT_KEY_PROMOTION_HIDDEN_NATIONALITY",
-    "tech_prereq": "TECH_NEVER",
-    "unit_combats": {
-      "UNITCOMBAT_ADEPT": true,
-      "UNITCOMBAT_ANIMAL": true,
-      "UNITCOMBAT_ARCHER": true,
-      "UNITCOMBAT_BEAST": true,
-      "UNITCOMBAT_DISCIPLE": true,
-      "UNITCOMBAT_MELEE": true,
-      "UNITCOMBAT_MOUNTED": true,
-      "UNITCOMBAT_NAVAL": true,
-      "UNITCOMBAT_RECON": true,
-      "UNITCOMBAT_SIEGE": true
-    },
+    "type": "PROMOTION_AMBUSH",
+    "description": "TXT_KEY_KEYWORD_AMBUSH",
     "button": "Art/Interface/Buttons/Promotions/HiddenNationality.dds",
-    "hidden_nationality": true,
     "min_level": -1,
-    "promotion_summon_perk": "PROMOTION_HIDDEN_NATIONALITY"
+    "ambush": true
   },
   {
     "type": "PROMOTION_HOMELAND",

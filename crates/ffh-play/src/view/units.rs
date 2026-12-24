@@ -374,6 +374,10 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
         if info.cost != 0 && info.convert_unit_type.is_some() {
             extra.set("price", g.player_spell_gold_cost(v.h, s));
         }
+        // The Council of Esus costs more in a foreign city for each other one that has it.
+        if let Some(&u) = units.first().filter(|_| info.spread_religion.is_some_and(|r| d.religions[r].betrayal)) {
+            extra.set("price", g.unit_spell_gold_cost(u, s));
+        }
         // The selected units for which the spell is relevant here ([`spell_relevant_here`]): the
         // spell is listed only for a selection with one, and its reason is one of theirs.
         let relevant: Vec<UnitId> = units.iter().copied().filter(|&u| spell_relevant_here(g, u, s)).collect();
@@ -1364,7 +1368,7 @@ fn duel_combat(v: &Viewer, units: &[UnitId], x: i32, y: i32) -> Result<Json, Que
         "valid" => true,
         "attacker" => att,
         "defender" => def,
-        "defender_owner" => v.unit_owner(def),
+        "defender_owner" => g.units[def].owner,
         "defender_type" => Json::idx(g.units[def].unit_type),
         "odds" => odds,
         "withdraw" => withdraw,

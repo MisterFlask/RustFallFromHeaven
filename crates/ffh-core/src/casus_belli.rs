@@ -28,6 +28,8 @@
 //!   pacts, which it loses without one. A war no longer ends the target's pacts; no declaration
 //!   of the cascade brings in anyone's partners or cancels anyone's pacts; raid wars follow the
 //!   same rule (all of these details: default).
+//! - **Deniable raids** (council.rs): a raid war declared without a casus belli by a follower of the
+//!   Council of Esus gives the target's side none, brings in no partner and cancels no pact.
 
 use crate::game::Game;
 use crate::ids::*;
@@ -193,6 +195,9 @@ impl Game {
             // holds it while the raid war lasts (its cause kept); the target's side gains none and
             // keeps what it holds.
             (WarKind::Raid, Some(cb)) => WarCtx { ours_cb: Some(CasusBelli { cause: cb.cause, until: None }), keep_theirs_cb: true, ..none },
+            // A deniable raid (council.rs): the target's side gains none and keeps what it holds, no
+            // pact partner of its answers, and the declarer keeps its own pacts.
+            (WarKind::Raid, None) if self.team_raid_is_deniable(t, other) => WarCtx { keep_theirs_cb: true, pacts: false, ..WarCtx::UNATTRIBUTED },
             // Without one: the target's side holds `Raided`; the declarer's side holds none (one
             // it held is dropped, default).
             (WarKind::Raid, None) => WarCtx { theirs_cb: Some(CasusBelli { cause: CasusBelliCause::Raided, until: None }), ..none },
@@ -223,6 +228,12 @@ impl Game {
     /// raid war too, and the cost of `t`'s own pacts with it: default).
     pub fn team_pacts_answer(&self, t: TeamId, other: TeamId) -> bool {
         self.team_casus_belli(t, other).is_none()
+    }
+
+    /// [`Game::team_pacts_answer`] for a declaration of `kind`: a deniable raid (council.rs) brings
+    /// in nobody.
+    pub fn team_pacts_answer_kind(&self, t: TeamId, other: TeamId, kind: WarKind) -> bool {
+        self.team_pacts_answer(t, other) && !(kind == WarKind::Raid && self.team_raid_is_deniable(t, other))
     }
 
     /// Team `target`'s defensive power (`team_get_defensive_power`) as team `declarer` would meet

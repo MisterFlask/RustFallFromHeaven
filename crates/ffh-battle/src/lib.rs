@@ -1072,6 +1072,8 @@ pub enum Note {
     Exposed,
     /// An Abductor's pull: the enemy skips its next action.
     Seized,
+    /// Crazed: the attack went at the nearest unit of its own side.
+    Wild,
 }
 
 /// Card: a fighter that enters the field with an event (an illusion summoned, a fighter revived):
@@ -1775,14 +1777,20 @@ impl<'a> Run<'a> {
             }
             return;
         }
-        let list = self.attack_targets(h, kind, false);
-        let Some(c) = f.choose_cast(&self.s, h, kind, round, self.pass as i32, &list, false, innate.and(self.spell_now)) else {
-            ev.note = Some(Note::NoTarget);
-            self.push(ev);
-            return;
+        // Crazed: the attack may go at the nearest unit of its own side (more_cards.rs).
+        let c = if let Some(t) = self.wild_target(h, rng) {
+            ev.note = Some(Note::Wild);
+            t
+        } else {
+            let list = self.attack_targets(h, kind, false);
+            let Some(c) = f.choose_cast(&self.s, h, kind, round, self.pass as i32, &list, false, innate.and(self.spell_now)) else {
+                ev.note = Some(Note::NoTarget);
+                self.push(ev);
+                return;
+            };
+            // Card: a familiar takes the first spell or shot aimed at its caster.
+            self.magic_intercept(h, c, kind)
         };
-        // Card: a familiar takes the first spell or shot aimed at its caster.
-        let c = self.magic_intercept(h, c, kind);
         ev.target = Some(c as FighterIdx);
         if self.first_dodge(h, c, kind, rng) || kind.physical() && rng.rand(100, "Engagement miss") < self.miss_chance(kind, h, c) {
             ev.hits.push(Hit { target: c as FighterIdx, dmg: 0, expected: 0, r: 0, crit: false, miss: true, killed: false, withdrew: false, splash: false });

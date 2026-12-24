@@ -759,10 +759,7 @@ impl Game {
                     self.players[defender_owner].wins_vs_barbs += 1;
                 }
 
-                // FfH Hidden Nationality: Modified by Kael 08/27/2007
-                if !self.unit_is_hidden_nationality(u)
-                    && !self.unit_is_hidden_nationality(defender)
-                    && self.units[u].duration == 0
+                if self.units[u].duration == 0
                     && !d.units[unit_type].no_war_weariness
                 {
                     self.team_change_war_weariness_at_plot(team, defender_team, plot, d.defines.ww_unit_killed_attacking);
@@ -788,10 +785,7 @@ impl Game {
                     self.players[owner].wins_vs_barbs += 1;
                 }
 
-                // FfH Hidden Nationality: Modified by Kael 08/27/2007
-                if !self.unit_is_hidden_nationality(u)
-                    && !self.unit_is_hidden_nationality(defender)
-                    && self.units[defender].duration == 0
+                if self.units[defender].duration == 0
                     && !d.units[defender_type].no_war_weariness
                 {
                     self.team_change_war_weariness_at_plot(defender_team, team, plot, d.defines.ww_unit_killed_defending);
@@ -1192,8 +1186,7 @@ impl Game {
     /// (Some(p), None) = defends `p` against an unknown attacker; (Some(p), Some(u)) with the
     /// unit itself as attacker = approximate attack strength against an unknown defender on `p`.
     /// FfH: (None, Some(d)) = attack strength against defender `d`.
-    /// `details` is filled when given (C++ `CombatDetails*`); its `visual_owner` uses
-    /// `getVisualOwner()` with the interface team in C++.
+    /// `details` is filled when given (C++ `CombatDetails*`).
     ///
     /// The terms are [`Game::unit_combat_terms`] in [`StrMode::Duel`]; this applies them.
     pub fn unit_max_combat_str(
@@ -2289,12 +2282,6 @@ impl Game {
                 let new_unit = self.player_init_unit(owner, create_unit_type, x, y, None, None);
                 effect(WonEffect::Create(create_unit_type));
                 self.units[new_unit].duration = self.units[u].duration;
-                if self.unit_is_hidden_nationality(u) {
-                    // (C++ casts the define unchecked; it always names a promotion)
-                    if let Some(hidden) = opt_from_i32::<PromotionType>(d.defines.hidden_nationality_promotion) {
-                        self.unit_set_has_promotion(new_unit, hidden, true);
-                    }
-                }
                 new_unit_type = None;
             }
         }

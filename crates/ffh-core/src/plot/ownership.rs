@@ -1275,8 +1275,6 @@ impl Game {
     pub fn plot_change_blockaded_count(&mut self, p: PlotIdx, team: TeamId, change: i32) {
         if change != 0 {
             self.map.plots[p].blockaded_count[team] += change;
-            // (In C++ it could go negative: `CvUnit::changeHiddenNationality` updated the counts
-            // for a ship that was not blockading; `unit_change_hidden_nationality` does not.)
             debug_assert!(self.map.plots[p].blockaded_count[team] == 0 || self.plot_is_water(p));
 
             if let Some(working_city) = live_city(self, self.map.plots[p].working_city) {

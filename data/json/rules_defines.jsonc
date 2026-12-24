@@ -70,6 +70,12 @@
   "LANE_RAID_GOLD": 8,
   // turns an outpost's lane may be cut (or missing) before the outpost starves
   "LANE_STARVE_TURNS": 5,
+  // ==== Ambush (docs/ENGAGEMENTS.md, "Ambush") ====
+  // turns Veil of Night makes all of its caster's units ambush, the turn it is cast included
+  "VEIL_OF_NIGHT_TURNS": 3,
+  // ==== Rituals ====
+  // experience each of the Pact of the Nilhorn's Hill Giants starts with
+  "NILHORN_GIANT_EXPERIENCE": 10,
   // ==== Governors (docs/GOVERNORS.md) ====
   // the empire priorities a player may set
   "GOVERNOR_MAX_PRIORITIES": 2,
@@ -299,5 +305,12 @@
   "COMMISSION_SQUADS": 4,
   // MUSTER_POOL_PERCENT: percent of its production every city gives while a commissioned army
   //      musters
-  "MUSTER_POOL_PERCENT": 30
+  "MUSTER_POOL_PERCENT": 30,
+  // ==== The Council of Esus (crates/ffh-core/src/council.rs) ====
+  // BETRAYAL_TURNS: the turns a religion of betrayal must have been in a city before its guards
+  //      desert, and the turns before they desert again (default)
+  "BETRAYAL_TURNS": 10,
+  // BETRAYAL_SPREAD_COST: the gold spreading it to a foreign city costs more for each other
+  //      foreign city that has it (default)
+  "BETRAYAL_SPREAD_COST": 25
 }

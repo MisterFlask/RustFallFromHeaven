@@ -54,9 +54,9 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **What it does.** Carries a trade route (docs/TRADE.md). Trained in any city, it is given one order, Establish route: from the city of ours it stands in to a destination its owner chooses (and, on a foreign route, each caravan's cargo: one copy of a resource of the owner). It then travels by itself and takes no orders; the route starts to pay when it arrives, and a second caravan forms in the origin, so every route has two, each paying while it lives. A caravan cannot attack, gains no experience, has no upkeep and is no army unit; killing one is an act of war (unless the killer's nationality is hidden), and its killer takes what it paid its owner last turn. A killed caravan re-forms in the origin; war between the two ends' owners seizes or closes the route.
 
-**Playing it well.** Each route is worth its pay for as long as its caravans live, so send them along safe roads to partners you will not fight, and carry spare luxuries to the cities that pay a premium for them. Escort or reroute the ones that pass where raiders and hidden-nationality units roam.
+**Playing it well.** Each route is worth its pay for as long as its caravans live, so send them along safe roads to partners you will not fight, and carry spare luxuries to the cities that pay a premium for them. Escort or reroute the ones that pass where raiders roam.
 
-**AI: Directed.** `caravans.rs` (docs/AI.md, "Caravans"): on plan turns, with a route slot free and a plan that repays the Caravan within `REPAY_TURNS` (one hammer for one commerce), it puts a Caravan first in the origin's queue (or a safe stand-in city), then establishes the best offer by what the route pays us (`caravans::worth`, cargo by premium: `choose_cargo`), replacing its least-paying route when a new one pays `REPLACE_FACTOR` times as much. Caravans in a route are left alone by every AI loop; enemy caravans are hunt and warship targets, and units of hidden nationality raid them (`caravans::raid`).
+**AI: Directed.** `caravans.rs` (docs/AI.md, "Caravans"): on plan turns, with a route slot free and a plan that repays the Caravan within `REPAY_TURNS` (one hammer for one commerce), it puts a Caravan first in the origin's queue (or a safe stand-in city), then establishes the best offer by what the route pays us (`caravans::worth`, cargo by premium: `choose_cargo`), replacing its least-paying route when a new one pays `REPLACE_FACTOR` times as much. Caravans in a route are left alone by every AI loop; enemy caravans are hunt and warship targets.
 
 ### Clockwork Golem (`UNIT_CLOCKWORK_GOLEM`)
 *Construct, tier 4 · 360 hammers · HP 90, attack 150, defense 90, 1 move, collateral 40 (up to 4 units, to 20%) · Engineering, Bowyers and a Sculptor's Studio · Luchuirp only, replaces the Berserker · national unit, 4 at the normal cost, then 500% each*
@@ -81,7 +81,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **What it does.** A flying scout carried by Rangers, Hunters and Druids: it reveals up to three plots away and sees invisible land units, but cannot fight or pillage and gives no military happiness.
 
-**Playing it well.** Cheap insurance against invisible units: a Hawk flown from a Hunter reveals Shadows, Assassins and hidden units before they strike a stack or a worker, and scouts a city's garrison before the siege commits.
+**Playing it well.** Cheap insurance against invisible units: a Hawk flown from a Hunter reveals hidden units before they strike a stack or a worker, and scouts a city's garrison before the siege commits.
 
 **AI: Unused.** No production role accepts it: its `UnitAIs` list holds only `UNITAI_UNKNOWN` (the Explore role needs `EXPLORE` there), and its `ai_weight` of -999 would sink its score anyway (`production::best_unit`). No AI ever has one, and nothing in `ffh-ai` flies air recon.
 
@@ -315,11 +315,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Lunatic (`UNIT_LUNATIC`)
 *Melee, tier 3 · 90 hammers · HP 60, attack 70, defense 40, 1 move, collateral 20 (4 units, to 10%) · Mind Stapling and an Asylum (Octopus Overlords) · every civilization · upgrades to the Berserker*
 
-**What it does.** A cheap, fragile attacker: attack 70, defense 40, no fortifying, a little collateral damage (its hits splash the target's neighbours for half a hit, never below 90% of their HP), and Crazed, which now and then makes it Enraged (+1 move, +20% attack, -20% defense, out of its owner's control until it fights). Slaves upgrade into Lunatics.
+**What it does.** A cheap, fragile attacker: attack 70, defense 40, no fortifying, a little collateral damage (its hits splash the target's neighbours for half a hit, never below 90% of their HP), and Crazed: each of its attack actions in a battle has a 20% chance to hit the nearest unit of its own squad instead (docs/ENGAGEMENTS.md, "Crazed units"). Slaves upgrade into Lunatics.
 
-**Playing it well.** Lunatics are expendable siege attackers at 90 hammers: put them in the first squads against a city or stack, let the splash wear the defenders down, and keep them out of the line of counterattack, where their defense of 40 with no fortification bonus dies. An Overlords civilization with slaves can upgrade them into Lunatics, then into Berserkers.
+**Playing it well.** Expendable siege attackers at 90 hammers: a squad of Lunatics hits hardest, and its stray blows fall on other Lunatics; keep one away from a unit you want back. An Overlords civilization with slaves can upgrade them into Lunatics, then into Berserkers.
 
-**AI: Valued.** Defense and Attack roles (`production::role_ok`), scored with its collateral (`best_unit`); the Asylum comes from its own value or `production::enabler_building` (attack 70 against an Axeman's 40 clears the third). `type_city_defense` does not know it cannot fortify, so it can be picked as a garrison where nothing better is trainable. Enraged needs no handling for an AI player.
+**AI: Valued.** Defense and Attack roles (`production::role_ok`), scored with its collateral (`best_unit`); the Asylum comes from its own value or `production::enabler_building` (attack 70 against an Axeman's 40 clears the third). `type_city_defense` does not know it cannot fortify, so it can be picked as a garrison where nothing better is trainable. The battle forecasts count the attacks that go wild.
 
 ### Militia (`UNIT_MILITIA`)
 *Melee, tier 1 · not trainable · HP 60, attack 20, defense 20, 1 move · this game's, not FFH2's · two in every civilization's starting squad · upgrades to the Warrior*
@@ -580,18 +580,18 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **What it does.** A veteran sniper: attack 110 (defense 66), a first strike, defensive strikes (40% for 20%), Can See Stealth, and the Marksman promotion (+10 accuracy, +20 crit); in a battle it shoots the enemy's arcane and disciple units first, wherever they stand. It cannot be built, only upgraded from a level-6 Assassin-class unit or Longbowman-class archer.
 
-**Playing it well.** Keep your best Longbowmen and Assassins alive to level 6 for this upgrade: a Marksman kills the mages, priests and wounded units an enemy hides in its stacks, and it sees the invisible assassins and shadows hunting your own casters. Escort it; it is one unit of four with nothing to replace it.
+**Playing it well.** Keep your best Longbowmen and Assassins alive to level 6 for this upgrade: a Marksman kills the mages, priests and wounded units an enemy hides in its stacks, and it sees invisible units. Escort it; it is one unit of four with nothing to replace it.
 
 **AI: Incidental.** It cannot be trained (`min_level` 6; no production role passes, `role_ok` sees only `UNITAI_RESERVE`). It comes by `units::upkeep`: a level-6 garrison upgrades to it when the gold does not reach a Crossbowman, dearer once four are alive (its city defense power 1210 beats the Arquebus's 1000), a level-6 Assassin when the Marksman's attack power beats the Shadow's. It fights by its AI type (Garrison or Army); its targeting is the battle's own, which the battle forecasts play.
 
 ### Nightwatch (`UNIT_NIGHTWATCH`)
-*Archery, tier 3 · 120 hammers · HP 40, attack 30 +20 poison, defense 18, 1 move, 1 first strike · Bowyers, Council of Esus in the city and as state religion · every civilization*
+*Archery, tier 3 · 120 hammers · HP 40, attack 30 +20 poison, defense 18, 1 move, 1 first strike · Ambush free · Bowyers, Council of Esus in the city and as state religion · every civilization*
 
-**What it does.** The Council of Esus's archer: attack 30 plus 20 poison (defense 18), the archer rows, a first strike, defensive strikes (30% for 15%), and Hidden Nationality, so it can attack anyone without a declaration of war and is attacked as a barbarian; Declare Nationality removes the promotion. It never goes obsolete and upgrades to the Assassin or the Shadowrider.
+**What it does.** The Council of Esus's archer: attack 30 plus 20 poison (defense 18), the archer rows, a first strike and defensive strikes (30% for 15%). Ambush (docs/ENGAGEMENTS.md, "Ambush": when its squad attacks outside a city, two enemy units swap places). It needs no building, never goes obsolete and upgrades to the Assassin or the Shadowrider.
 
-**Playing it well.** A tool for deniable raids: walk it into a rival's land, kill a lone worker or settler escort, and keep the peace treaty. As a garrison it is weaker than an Archer for twice the hammers. Its real value is the upgrade path to the Shadowrider, the strongest hidden-nationality unit; keep a few and level them.
+**Playing it well.** One in each attacking squad's back rows, for its Ambush; between wars it spreads the Council to the cities you mean to attack. As a garrison it is weaker than an Archer for twice the hammers. It upgrades to the Shadowrider: keep a few and level them.
 
-**AI: Incidental.** It passes only the Defense role (`role_ok`: `CITY_DEFENSE`, `CITY_COUNTER`), where its power (693 for 120 hammers) loses to the Archer (687 for 60) and the Longbowman; it is trained only in a productive Esus city without an Archery Range. Research values it only as a specialist, by what it adds over the defenders we have, in a city that could train it (`research::unlocks`). Hidden Nationality is thrown away: at the end of a turn the FfH spell choice casts Declare Nationality (`casting::ffh_value`: the ability's AI weight 50 less 1 for the promotion; the rules' AI gate only bars units with the pirate-ship or animal AI, hidden or invisible units and barbarians), and the AI has no logic for deniable attacks.
+**AI: Incidental.** It passes only the Defense role (`role_ok`: `CITY_DEFENSE`, `CITY_COUNTER`), where its power (693 for 120 hammers) loses to the Archer (687 for 60) and the Longbowman; it is trained only in a productive Esus city without an Archery Range. Research values it only as a specialist, by what it adds over the defenders we have, in a city that could train it (`research::unlocks`).
 
 ### Slinger (`UNIT_SLINGER`)
 *Archery, tier 1 · 25 hammers · HP 40, attack 25, defense 20, 1 move · no tech or building · this game's, not FFH2's · every civilization but the Mercurians (the barbarians too) · upgrades to the Archer (the Khazad's and the Luchuirp's Dwarven Slinger)*
@@ -744,7 +744,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **What it does.** The Empyrean war chariot: Chariot numbers (attack 55, defense 24, 3 moves, 25% withdrawal, the full weapon range) without the Siege Workshop, plus Can See Stealth, +50% against recon units and Sun II (Blinding Light is cast by no unit since 2026-12-08; with no magic it has no spell rows, so it casts Sun II's Sunburst once as its innate spell as the battle opens (docs/ENGAGEMENTS.md, "Battle spells": since 2026-12-10 a unit with no spell rows casts its innate spell once as the battle opens, its damage at 15% of its attack as magic)).
 
-**Playing it well.** An Empyrean player's answer to invisible assassins and shadows: it sees them and hits recon units at +50%; in a battle it charges like any chariot. It upgrades to the Knight.
+**Playing it well.** It sees invisible units and hits recon units (assassins and shadows among them) at +50%; in a battle it charges like any chariot. It upgrades to the Knight.
 
 **AI: Partial.** Production trains it only where it wins on attack: its Attack power (928 for 180 hammers) loses to the Horseman and Horse Archer wherever a Stable stands, so it is trained in Empyrean cities without one. Research values it only as a specialist (`research::unlocks`). Blinding Light, Wonder-only, is worth 0. Its sight of hidden units helps the stack it rides with, but nothing sends it hunting assassins.
 
@@ -760,11 +760,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Shadowrider (`UNIT_SHADOWRIDER`)
 *Mounted, tier 4 · 240 hammers · HP 50, attack 99 +20 poison, defense 72, 3 moves, 35% withdrawal, immune to defensive strikes · Warhorses, the Council of Esus in the city and as state religion, Horse or Nightmare · national unit (4) · every civilization · leaves if Esus is dropped*
 
-**What it does.** The strongest hidden-nationality land unit: attack 99 plus 20 poison, defense 72, 3 moves, 35% withdrawal, immunity to defensive strikes, the full weapon range, and +10 attack and defense for each Shadow mana its owner has (affinity). With Hidden Nationality it can attack anyone without war; Declare Nationality ends that. Nightwatch upgrade into it.
+**What it does.** The Council of Esus's knight: attack 99 plus 20 poison, defense 72, 3 moves, 35% withdrawal, immunity to defensive strikes, the full weapon range, Ambush (docs/ENGAGEMENTS.md, "Ambush": when its squad attacks outside a city, two enemy units swap places), and +10 attack and defense for each Shadow mana its owner has (affinity). Nightwatch upgrade into it.
 
-**Playing it well.** Use the four for deniable war: kill a rival's settlers, workers and stray units while at peace, or bleed an enemy's ally without a declaration. Stack Shadow mana for its affinity. Keep it hidden; once declared it is just a strong knight.
+**Playing it well.** Put one in each attacking squad: one ambusher is enough, and the swap may put an archer or a mage in front. Best against a careful formation in the open. Stack Shadow mana for its affinity.
 
-**AI: Partial.** Production sees a knight: Attack power 2097 for 240 hammers (`best_unit`), trained in Esus cities with horses as an army unit, outside the Knight's count of four. Research values it only as a specialist, in cities with Esus and horses (`research::unlocks`). Hidden Nationality is discarded: at the end of a turn the FfH spell choice casts Declare Nationality (`casting::ffh_value`, the ability's weight 50 less 1), and the AI has no use for deniable attacks; its affinity counts only in the attack the rules give it. The civic and religion logic does not count the units that would leave.
+**AI: Partial.** Production sees a knight: Attack power 2097 for 240 hammers (`best_unit`), trained in Esus cities with horses as an army unit, outside the Knight's count of four. Research values it only as a specialist, in cities with Esus and horses (`research::unlocks`). Auto-sort spreads the ambushers over the squads, and the battle forecasts count the swap; its affinity counts only in the attack the rules give it. The civic and religion logic does not count the units that would leave.
 
 ### War Elephant (`UNIT_WAR_ELEPHANT`)
 *Mounted, tier 3 · 100 hammers · HP 75, attack 77, defense 56, 2 moves, 25% withdrawal, +50% against mounted units · Horseback Riding · only by upgrade from an Elephant of level 1+ · every civilization*
@@ -843,11 +843,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Courtesan (`UNIT_COURTESAN`)
 *Recon, tier 4 · 240 hammers · HP 30, attack 96 +20 poison, defense 42, 2 moves, 1 first strike, immune to first strikes and defensive strikes, -25% city attack and defense · Guilds and the Council of Esus in the city · national unit (4, the Shadow class) · Balseraphs (replaces the Shadow)*
 
-**What it does.** The Balseraph shadow: invisible to most units, attack 96 plus 20 poison with the assassins' stabs at speed 7, Marksman (+10 accuracy, +20 crit), explores rival territory, and 25% of its victories over non-animals produce a slave. As a Council of Esus unit it can Steal equipment where it stands while Esus is its owner's state religion (each item a 21% chance of war).
+**What it does.** The Balseraph shadow: Ambush (docs/ENGAGEMENTS.md, "Ambush": when its squad attacks outside a city, two enemy units swap places), attack 96 plus 20 poison with one stab from any row at speed 7, explores rival territory, and 25% of its victories over non-animals produce a slave. As a Council of Esus unit it can Steal equipment where it stands while Esus is its owner's state religion (each item a 21% chance of war).
 
-**Playing it well.** The counter to a stack led by High Priests or Archmages: walk in unseen and stab the casters in the back rows, and take a slave. Its invisibility makes it a scout of enemy cities and armies as well. Keep them alive: with four alive, each further one costs 500%.
+**Playing it well.** The counter to a stack led by High Priests or Archmages: stab the casters from any row, and take a slave. Keep them alive: with four alive, each further one costs 500%.
 
-**AI: Partial.** Attack steps only (`role_ok`; power 1595), which it wins against most units but the Knight class and the Beastmaster, in Esus cities; research does not see it unless Esus is the state religion (`civs::unique_unit_tech_value` counts it only then, and `research::unlocks` prices it as a specialist only for a city that could train it). It is an army unit; invisibility and Marksman work through the rules, not by choice, and the slaves it takes join the workers (their default AI). Steal (AI weight 50) is cast whenever its rare condition holds, but only if we are at war with the victim or plan it (`casting::unplanned_war`).
+**AI: Partial.** Attack steps only (`role_ok`; power 1595), which it wins against most units but the Knight class and the Beastmaster, in Esus cities; research does not see it unless Esus is the state religion (`civs::unique_unit_tech_value` counts it only then, and `research::unlocks` prices it as a specialist only for a city that could train it). It is an army unit; Ambush works through the rules, not by choice, and the slaves it takes join the workers (their default AI). Steal (AI weight 50) is cast whenever its rare condition holds, but only if we are at war with the victim or plan it (`casting::unplanned_war`).
 
 ### Devout (`UNIT_DEVOUT`)
 *Recon, tier 3 · 120 hammers · HP 60, attack 50, defense 50, 2 moves, immune to defensive strikes, -50% city attack and defense · Poisons and a Hunting Lodge · Elohim (replaces the Assassin)*
@@ -870,11 +870,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Dwarven Shadow (`UNIT_DWARVEN_SHADOW`)
 *Recon, tier 4 · 240 hammers · HP 30, attack 96 +20 poison, defense 42, 2 moves, 1 first strike, immune to first strikes and defensive strikes, collateral damage 40 (to 50%), -25% city attack and defense · Guilds and the Council of Esus in the city · national unit (4, the Shadow class) · Luchuirp and Khazad (replaces the Shadow)*
 
-**What it does.** The dwarven shadow adds collateral damage to the Shadow: invisible, Marksman, explores rival territory, and its stabs splash the target's neighbours in the enemy squad for half a hit (never below 50% of their HP), with the Dwarven race. Under an Esus state religion it can Steal equipment (21% chance of war per item).
+**What it does.** The dwarven shadow adds collateral damage to the Shadow: Ambush, explores rival territory, and its stab (one, from any row) splashes the target's neighbours in the enemy squad for half a hit (never below 50% of their HP), with the Dwarven race. Under an Esus state religion it can Steal equipment (21% chance of war per item).
 
-**Playing it well.** An invisible softener: its stabs reach the casters in the back rows and splash their neighbours, so put it in the first squad against a big stack. Like every shadow, keep it alive and away from units that see invisible.
+**Playing it well.** A softener: its stabs reach any row and splash the target's neighbours, so put it in the first squad against a big stack.
 
-**AI: Partial.** Attack steps only (`role_ok`), power 1635 (the Shadow's plus its collateral), with collateral counted again in the siege operation's force estimate (`combat_sim::simulate`). It needs the Council of Esus in the city: in the measurement of docs/AI.md ("Unique units") no dwarven game had one (20% before), the religion being the reason given there. Invisibility and Marksman work only through the rules; Steal (AI weight 50) is cast whenever its rare condition holds, but only if we are at war with the victim or plan it (`casting::unplanned_war`).
+**AI: Partial.** Attack steps only (`role_ok`), power 1635 (the Shadow's plus its collateral), with collateral counted again in the siege operation's force estimate (`combat_sim::simulate`). It needs the Council of Esus in the city: in the measurement of docs/AI.md ("Unique units") no dwarven game had one (20% before), the religion being the reason given there. Ambush works only through the rules; Steal (AI weight 50) is cast whenever its rare condition holds, but only if we are at war with the victim or plan it (`casting::unplanned_war`).
 
 ### Fawn (`UNIT_FAWN`)
 *Recon, tier 2 · 90 hammers · HP 60, attack 40, defense 40, 2 moves, Woodsman I · Way of the Forests, the Fellowship of Leaves in the city and as state religion · every civilization*
@@ -987,11 +987,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Shadow (`UNIT_SHADOW`)
 *Recon, tier 4 · 240 hammers · HP 30, attack 96 +20 poison, defense 42, 2 moves, 1 first strike, immune to first strikes and defensive strikes, -25% city attack and defense · Guilds and the Council of Esus in the city · national unit (4) · every civilization but the Luchuirp, Khazad and Balseraphs (who have their own)*
 
-**What it does.** The top assassin: invisible to most units, attack 96 plus 20 poison with the assassins' stabs (any enemy, at speed 7), Marksman (+10 accuracy, +20 crit), explores rival territory, and under an Esus state religion can Steal equipment (21% chance of war per item). Assassins and the other assassin-class units upgrade into it.
+**What it does.** The top assassin: Ambush (docs/ENGAGEMENTS.md, "Ambush": when its squad attacks outside a city, two enemy units swap places), attack 96 plus 20 poison with one stab from any row (any enemy, at speed 7), explores rival territory, and under an Esus state religion can Steal equipment (21% chance of war per item). Assassins and the other assassin-class units upgrade into it.
 
-**Playing it well.** Hunt enemy summoners, archmages and high priests: invisible, it walks next to their stack and stabs them in their back rows. It also scouts enemy armies and cities unseen. Counter it with units that see invisible (Marksmen, Rathas).
+**Playing it well.** One in each attacking squad: it stabs the summoners, archmages and high priests from any row, and its Ambush may put one of them in front for the others. A second Shadow in the same squad is worth less than an archer. FFH2's Shadow was invisible; this one is seen.
 
-**AI: Partial.** Attack steps only (`role_ok`; power 1595), in Esus cities, where it loses to the Knight class and the Beastmaster but beats most else; research values it only as a specialist, by what it adds over the troops we have where a city could field it (`research::unlocks`). It fights as an army unit; its invisibility and reach to the back rows work only through the rules (and the battle forecasts), never as a hunt for casters. Steal (AI weight 50) is cast whenever its rare condition holds, but only if we are at war with the victim or plan it (`casting::unplanned_war`).
+**AI: Partial.** Attack steps only (`role_ok`; power 1595), in Esus cities, where it loses to the Knight class and the Beastmaster but beats most else; research values it only as a specialist, by what it adds over the troops we have where a city could field it (`research::unlocks`). It fights as an army unit; its Ambush and reach to the back rows work only through the rules (and the battle forecasts), never as a hunt for casters. Steal (AI weight 50) is cast whenever its rare condition holds, but only if we are at war with the victim or plan it (`casting::unplanned_war`).
 
 ### Taskmaster (`UNIT_TASKMASTER`)
 *Recon, tier 3 · 120 hammers · HP 30, attack 60 +10 poison, defense 18, 2 moves, immune to defensive strikes, -50% city attack and defense · Poisons and a Hunting Lodge · Balseraphs (replaces the Assassin)*
@@ -1264,7 +1264,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Luridus (`UNIT_HIGH_PRIEST_OF_THE_EMPYREAN`)
 *Disciple, tier 4 · 240 hammers · HP 35, attack 60 +10 fire +10 holy, defense 30, 1 holy, 1 move · Theology, Incense, the Empyrean as state religion, level 6 (upgrade only) · every civilization · national unit, 4 at most · Channeling II-III, Divine, Medic I-III free*
 
-**What it does.** The Empyrean high priest: Crown of Brilliance (since 2026-11-06 a battle spell, holy power 100 with a splash, never cast on the map; with no SPELL rows, it casts it once as its innate spell as the battle opens, at 15% of its attack as magic: docs/ENGAGEMENTS.md, "Battle spells"), Revelation (range 3: strips other teams' units of hidden, invisible and hidden-nationality status, destroys their illusions and dispels enemies' blessings; only when such a unit is within 3), Cure Disease and Heal.
+**What it does.** The Empyrean high priest: Crown of Brilliance (since 2026-11-06 a battle spell, holy power 100 with a splash, never cast on the map; with no SPELL rows, it casts it once as its innate spell as the battle opens, at 15% of its attack as magic: docs/ENGAGEMENTS.md, "Battle spells"), Revelation (range 3: strips other teams' units of hidden and invisible status, destroys their illusions and dispels enemies' blessings; only when such a unit is within 3), Cure Disease and Heal.
 
 **Playing it well.** A healer in the squad's back rows. Revelation is the counter to Svartalfar illusions, hidden assassins and pirates.
 
@@ -1381,9 +1381,9 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Vicar (`UNIT_PRIEST_OF_THE_EMPYREAN`)
 *Disciple, tier 3 · 120 hammers · HP 35, attack 40 +10 holy, defense 20, 1 move · Priesthood, a Temple of the Empyrean, the Empyrean as state religion · every civilization · Channeling II, Divine, Medic I-II free; upgrades to the Luridus, Paladin, Druid or Eidolon*
 
-**What it does.** The Empyrean's priest: Revelation (range 3: strips other teams' units of hidden, invisible and hidden-nationality status, destroys their illusions and dispels enemies' blessings; castable only when such a unit is within 3), Cure Disease and Found Temple of the Empyrean (`allow_ai` off). It gains experience on its own up to 30.
+**What it does.** The Empyrean's priest: Revelation (range 3: strips other teams' units of hidden and invisible status, destroys their illusions and dispels enemies' blessings; castable only when such a unit is within 3), Cure Disease and Found Temple of the Empyrean (`allow_ai` off). It gains experience on its own up to 30.
 
-**Playing it well.** The detector: keep one with each army and in border cities against Svartalfar illusions, Sidar ghosts and hidden-nationality raiders.
+**Playing it well.** The detector: keep one with each army and in border cities against Svartalfar illusions, and Sidar ghosts.
 
 **AI: Partial.** Trained only through the Defense role, then a garrison: `production::priest` leaves it out, since Revelation is of use only beside hidden units and illusions. Revelation is valued by `magic.rs` as a dispel of enemy blessings in range (`magic::reached_value`), so a garrison Vicar casts it when such units come within 3 of its city; it is not sent with the armies. Cure Disease when needed, never Found Temple.
 
@@ -1464,20 +1464,20 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Pirate (`UNIT_PIRATE`)
 *Naval, tier 3 · 100 hammers · 8/8, 4 moves, 20% withdrawal, carries 1 · Optics and Copper, Iron or Mithril · Lanun (replaces the Privateer)*
 
-**What it does.** The Lanun privateer: Hidden Nationality (it can attack any ship and blockade any city without war, and can carry only hidden-nationality units), 20% withdrawal, and +3 gold for every victory. Declare Nationality ends the disguise.
+**What it does.** The Lanun privateer: 20% withdrawal, +3 gold for every victory, and twice the gold when it raids an outpost's lane (`double_lane_raids`).
 
-**Playing it well.** Raid at peace: a hidden ship on Patrol counts as at war with every other team (docs/NAVAL.md, 4.3), so it can close a rival's sea (no trade of theirs crosses it, their ports on it can be blockaded) and sink their work boats and transports, pocketing 3 gold a kill. Keep a few hidden for the whole game; declare only to carry ordinary units.
+**Playing it well.** Go to war, or raid (docs/RAIDS.md, section 13), against a civilization that lives by its outposts and sea trade: patrol its seas, raid its lanes for double gold, and pocket 3 gold a kill. A Patrol off its ports keeps a raid war going.
 
-**AI: Partial.** Production trains it only as a transport (`role_ok` Transport, 260 for 100 hammers, tied per hammer with the Trireme and Caravel; its pirate AI type is no other role). Trained `UNITAI_SETTLER_SEA` or `UNITAI_ASSAULT_SEA`, it is not covered by the rules' AI gate on Declare Nationality (only the pirate-ship AI is), so the end-of-turn choice casts it (`casting::ffh_value`, the ability's weight 50 less 1), after which it can carry the settler or soldier a hidden ship could not. Its hidden-nationality raiding is never used: idle, the declared ship plays as an ordinary warship (`warships::free_transport`; `warships::play`: it attacks enemy ships it beats, escorts invasions, patrols to guard our seas or blockade an enemy's, docs/NAVAL.md section 8).
+**AI: Partial.** Production trains it only as a transport (`role_ok` Transport, 260 for 100 hammers, tied per hammer with the Trireme and Caravel; its pirate AI type is no other role). Idle, it plays as an ordinary warship (`warships::free_transport`; `warships::play`: it attacks enemy ships it beats, escorts invasions, patrols to guard our seas or blockade an enemy's, docs/NAVAL.md section 8). The double gold is not weighed.
 
 ### Privateer (`UNIT_PRIVATEER`)
 *Naval, tier 3 · 100 hammers · 8/8, 4 moves, 20% withdrawal, carries 1 · Optics and Copper, Iron or Mithril · every civilization but the Lanun (Pirate)*
 
-**What it does.** A ship with Hidden Nationality: it attacks any ship and blockades any city without a declaration of war, but carries only hidden-nationality units until it casts Declare Nationality. 20% withdrawal. Galleys and Triremes upgrade into it.
+**What it does.** A raiding ship: 20% withdrawal, and twice the gold when it raids an outpost's lane (`double_lane_raids`). Galleys and Triremes upgrade into it.
 
-**Playing it well.** The peacetime raider: close a rival's sea with a Patrol (a hidden ship counts as at war with everyone there), sink its work boats and settler ships, all without war. Its cargo slot is for Council of Esus units (also hidden); for ordinary units use a Caravel.
+**Playing it well.** In a war or a raid war, raid the lanes of an enemy's outposts for double gold and close its seas with a Patrol.
 
-**AI: Partial.** As the Pirate: trained only as a cheap transport (Transport score 260 for 100 hammers, tied with the Trireme and Caravel per hammer), and Declare Nationality is cast at the end of a turn (the rules' AI gate spares a ship with a transport AI type), which makes it an ordinary one-slot ship; idle, it plays as a warship (`warships::free_transport`). Its hidden-nationality raiding is never used.
+**AI: Partial.** As the Pirate: trained only as a cheap transport (Transport score 260 for 100 hammers, tied with the Trireme and Caravel per hammer); idle, it plays as a warship (`warships::free_transport`).
 
 ### Queen of the Line (`UNIT_QUEEN_OF_THE_LINE`)
 *Naval, tier 4 · 225 hammers · 9/9, 3 moves, carries 6 · Astronomy, Engineering, a Shipyard and Iron or Mithril · every civilization but the Kuriotates (Airship)*
@@ -1547,13 +1547,13 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Not an AI choice.** The Grigori get it from great people points and lairs. With its default `UNITAI_ATTACK` it is an army unit (`units::role_of`) that cannot attack, so it rides in stacks until `units::upkeep` upgrades it, which happens as soon as gold allows (the right timing): but the AI looks only at its direct upgrades (Adept, Warrior, Scout) and takes the strongest by attack power, then upgrades the result one class a turn, rather than jumping to the best unit of the chain the rules would allow (the Adept and the Warrior tie at 300; the first class wins).
 
 ### Alazkan the Assassin (`UNIT_ALAZKAN`)
-*Hero (recon), tier 3 · 120 hammers · HP 30, attack 72 +20 poison, defense 24, 2 moves, 1 first strike, -50% city attack and defense · Poisons · Svartalfar · world unit · Black Mirror, Elven, Hero, Hidden Nationality, Marksman free*
+*Hero (recon), tier 3 · 120 hammers · HP 30, attack 72 +20 poison, defense 24, 2 moves, 1 first strike, -50% city attack and defense · Poisons · Svartalfar · world unit · Black Mirror, Elven, Hero, Ambush, Marksman free*
 
-**What it does.** The Svartalfar assassin: a fast, poisonous recon hero that is immune to first strikes (which does nothing in a formation battle) and to defensive strikes, has Marksman (+10 accuracy, +20 crit in a battle) and carries no nationality (Hidden Nationality: he can attack anyone without a war and anyone can attack him). Declare Nationality ends the disguise. His Black Mirror lets him cast Mirror (not while an enemy is on his plot and not if he is immune to magic): an illusory copy of himself, with his promotions (not the mirror) and damage, that lasts one turn and, as an illusion, cannot kill when attacking. As a Svartalfar recon unit he could also Kidnap great people (`allow_ai` off).
+**What it does.** The Svartalfar assassin: a fast, poisonous recon hero that is immune to first strikes (which does nothing in a formation battle) and to defensive strikes, has Marksman (+10 accuracy, +20 crit in a battle) and Ambush (docs/ENGAGEMENTS.md, "Ambush": when his squad attacks outside a city, two enemy units swap places). His Black Mirror lets him cast Mirror (not while an enemy is on his plot and not if he is immune to magic): an illusory copy of himself, with his promotions (not the mirror) and damage, that lasts one turn and, as an illusion, cannot kill when attacking. As a Svartalfar recon unit he could also Kidnap great people (`allow_ai` off).
 
-**Playing it well.** An assassin of rival stacks' casters and of lone workers and settlers, at war or, disguised, at peace. Before attacking a stack, cast Mirror: the copy attacks first and wounds the defender, then Alazkan finishes it. Keep him out of cities, where his -50% is crippling.
+**Playing it well.** An assassin of rival stacks' casters and of lone workers and settlers. Before attacking a stack, cast Mirror: the copy attacks first and wounds the defender, then Alazkan finishes it. Keep him out of cities, where his -50% is crippling.
 
-**AI: Partial.** The hero step trains him (`production::best_unit`, role Hero) and research gets 1500 for Poisons (`civs::unique_unit_tech_value`); he then fights as an army unit. As the head of a group he may attack other civilizations' units next to him even at peace (the rules count every other team as hostile to a hidden-nationality unit, and `military::best_adjacent` asks them), but nothing plans such raids. At the end of every turn he casts Mirror by FfH's weight of 50 when he can (`casting::ffh_value`: `magic.rs` sees no effect in it), so a copy stands in his stack through the enemies' turn and vanishes before it could attack; it is never cast before an attack, where it would help (`magic::cast_phases` values it at 0). On a turn Mirror cannot be cast he declares his nationality (FfH's weight of 50 less the small value of the lost promotion).
+**AI: Partial.** The hero step trains him (`production::best_unit`, role Hero) and research gets 1500 for Poisons (`civs::unique_unit_tech_value`); he then fights as an army unit. At the end of every turn he casts Mirror by FfH's weight of 50 when he can (`casting::ffh_value`: `magic.rs` sees no effect in it), so a copy stands in his stack through the enemies' turn and vanishes before it could attack; it is never cast before an attack, where it would help (`magic::cast_phases` values it at 0).
 
 ### Arthendain (`UNIT_ARTHENDAIN`)
 *Hero (archery), tier 4 · 180 hammers · HP 40, attack 90, defense 54, 1 move, 1 first strike · Medicine, the Runes of Kilmorph as state religion · every civilization · world unit; leaves a civilization without the religion · Divine, Dwarven, Hero, Immune to Disease, Life II, Medic I-II free*
@@ -1889,13 +1889,13 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Valued.** The hero step trains him and research heads for his techs as the Malakim's own content (`civs::own::own_tech`); he fights as an army unit and in the operations' strikes. His power score is his attack rating with his moves (`production::best_unit`); the battle forecast his strikes are decided on plays his rows.
 
 ### The Black Wind (`UNIT_BLACK_WIND`)
-*Hero (ship), tier 3 · 300 hammers · 10/10, 4 moves, 20% withdrawal, carries 2 land units · Optics · Lanun · world unit · Hero, Hidden Nationality free*
+*Hero (ship), tier 3 · 300 hammers · 10/10, 4 moves, 20% withdrawal, carries 2 land units · Optics · Lanun · world unit · Hero free*
 
-**What it does.** The Lanun hero ship: a 10-strength pirate vessel with no nationality (it can attack anyone without a war, and anyone can attack it), +3 gold for each fight it wins, and room for two land units. Declare Nationality ends the disguise.
+**What it does.** The Lanun hero ship: a 10-strength pirate vessel that no enemy patrol intercepts (`never_intercepted`), +3 gold for each fight it wins, and room for two land units.
 
-**Playing it well.** Raid rival shipping and coasts at peace, ferry a hero and an escort for landings, and collect gold from every victory.
+**Playing it well.** Run a closed sea: ferry a hero and an escort past the patrols for a landing, and collect gold from every victory.
 
-**AI: Partial.** A coastal city trains it in the hero-ship step (`production::decide`, `Role::SeaHero`), on its default `UNITAI_ASSAULT_SEA`; docs/AI.md: Black Wind trained in 0% -> 69% of Lanun games after the rule. With cargo space it is a transport (`units::role_of`, `naval::transport`): settlers overseas and amphibious assaults. Idle as a transport it plays as a warship (`warships::free_transport`, `warships::play`), and at the end of its first turn it declares its nationality (FfH's weight of 50, `casting::ffh_value`), so the pirate disguise is thrown away unused.
+**AI: Partial.** A coastal city trains it in the hero-ship step (`production::decide`, `Role::SeaHero`), on its default `UNITAI_ASSAULT_SEA`; docs/AI.md: Black Wind trained in 0% -> 69% of Lanun games after the rule. With cargo space it is a transport (`units::role_of`, `naval::transport`): settlers overseas and amphibious assaults. Idle as a transport it plays as a warship (`warships::free_transport`, `warships::play`).
 
 ### The Mithril Golem (`UNIT_MITHRIL_GOLEM`)
 *Hero (golem), tier 4 · 1200 hammers · HP 90, attack 250, defense 250, 1 move, +60% city attack · Mithril Working, Mithril, the Runes of Kilmorph as state religion, Kilmorph's holy city, an Armageddon counter of 70 · every civilization · world unit; leaves a civilization without the religion · Channeling III, Divine, Golem, Sentry free*
@@ -2142,7 +2142,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Mistform (`UNIT_MISTFORM`)
 *Summon, tier 4 · HP 60, attack 60, defense 60, 2 moves · Summon Mistform (Shadow III) (a bound battle summon) · Shadow affinity +10 per mana*
 
-**What it does.** An invisible elemental with Hidden Nationality and attack and defense 60; as a battle summon it fights only in its caster's battles, so the disguise does nothing.
+**What it does.** An invisible elemental with attack and defense 60; as a battle summon it fights only in its caster's battles.
 
 **Playing it well.** A solid tier-4 summon for a Shadow III caster.
 
@@ -2515,11 +2515,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Hill Giant (`UNIT_HILL_GIANT`)
 *Beast (animal) · not trainable · HP 90, attack 70, defense 70, 1 move, bombards 15% a turn, Sentry · native to desert · from the Pact of the Nilhorn*
 
-**What it does.** A beast that counts as an animal (it spawns with the animals in deserts and, as a barbarian, cannot enter owned land), strong for its time and able to bombard a city's guards (15% of their HP a turn, less the walls' bombard defense) and soldiers (half that). Only Subdue Beasts captures it, not Subdue Animal, and since 2026-12-20 nothing gives that promotion: a wild one cannot be captured. The Pact of the Nilhorn project (Cartography, 500 hammers) gives its builder three, Larry, Curly and Moe, with hidden nationality.
+**What it does.** A beast that counts as an animal (it spawns with the animals in deserts and, as a barbarian, cannot enter owned land), strong for its time and able to bombard a city's guards (15% of their HP a turn, less the walls' bombard defense) and soldiers (half that). Only Subdue Beasts captures it, not Subdue Animal, and since 2026-12-20 nothing gives that promotion: a wild one cannot be captured. The Pact of the Nilhorn project (Cartography, 500 hammers) gives its builder three, Larry, Curly and Moe, with 10 experience each.
 
-**Playing it well.** Three hidden-nationality giants are raiders that can hit anyone without a war declaration, and they also bombard.
+**Playing it well.** Three strong early fighters that also bombard.
 
-**AI: Not an AI choice.** Barbarian giants are played by `units::barbarian`. A giant the AI owns (Pact of the Nilhorn, which `production::best_project` takes only when no building has value) keeps `UNITAI_ANIMAL` and is played by `units::barbarian` like an animal; the hidden nationality is not used to raid.
+**AI: Not an AI choice.** Barbarian giants are played by `units::barbarian`. A giant the AI owns (Pact of the Nilhorn, which `production::best_project` takes only when no building has value) keeps `UNITAI_ANIMAL` and is played by `units::barbarian` like an animal.
 
 ### Lion (`UNIT_LION`)
 *Animal · not trainable · HP 60, attack 30, defense 30, 1 move, -25% city attack · native to grassland, plains and desert · 10% chance to grow into a Lion Pride on a win · spawned by Lion Dens*
@@ -2850,7 +2850,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Mercenary (`UNIT_MERCENARY`)
 *Melee, tier 3 · not trainable · HP 60, attack 50, defense 50, 1 move, 10% withdrawal · death causes no war weariness · Recruit Mercenary (Guild of the Nine) and Hire Units (Magnadine)*
 
-**What it does.** A hired soldier. The owner of the Guild of the Nine can Recruit Mercenary in any of its cities for 180 gold (`spells_b.rs::spell_recruit_mercenary`; the Hippus get the Mounted Mercenary); Magnadine's Hire Units also sells one (80 gold, with Hidden Nationality), and the Condottieri's Free Companies start with six. The random events that sold them (the Mercenary event, the Guild of the Nine's offers, the City Feud) are gone (docs/PORTING.md, "No random events"). Its deaths cause no war weariness.
+**What it does.** A hired soldier. The owner of the Guild of the Nine can Recruit Mercenary in any of its cities for 180 gold (`spells_b.rs::spell_recruit_mercenary`; the Hippus get the Mounted Mercenary); Magnadine's Hire Units also sells one (80 gold), and the Condottieri's Free Companies start with six. The random events that sold them (the Mercenary event, the Guild of the Nine's offers, the City Feud) are gone (docs/PORTING.md, "No random events"). Its deaths cause no war weariness.
 
 **Playing it well.** Gold into soldiers on the spot, where a city is threatened or a war needs bodies; mercenaries are the units to spend in costly attacks, since losing them does not tire your people.
 
@@ -2951,7 +2951,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **What it does.** A Planar Gate creature (see Chaos Marauder) called in a city with a Gambling House: a fast scout that sees invisible units around it.
 
-**Playing it well.** Use it to find invisible enemies (assassins, shadows, Hidden units) near your cities and armies.
+**Playing it well.** Use it to find invisible enemies (Mistforms, Hidden units) near your cities and armies.
 
 **AI: Incidental.** It comes when the AI has built a Planar Gate (see Chaos Marauder).
 

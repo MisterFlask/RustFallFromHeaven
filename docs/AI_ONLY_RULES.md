@@ -33,7 +33,6 @@ moving them needs the same conditions in the AI (as for the world spells), which
 |---|---|
 | Commander Join | caster rating above 50 (was base strength above 5; docs/UNIT_STATS.md, section 10) |
 | Crew Buccaneers / Longshoremen / Skeleton Crew / Normal Crew | certain ship types only, Normal Crew never -- dead code: all four are `bAllowAI` 0 |
-| Declare Nationality | not for pirate-sea or animal units, Hidden or Invisible units, barbarians |
 | Destroy Undead | only undead of a team at war with us (a human: any undead in range) |
 | Domination (requirement and effect) | resist chance cap 20% for the AI, 95% for a human; the effect also picks the target under that cap, so it needs a rules decision (one cap for all, or an AI-chosen target) |
 | Earthquake | every owned plot in range belongs to a team at war with us |

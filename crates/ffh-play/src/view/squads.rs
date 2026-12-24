@@ -192,16 +192,16 @@ pub fn plot_squads(v: &Viewer, plot: PlotIdx, body: Option<SquadBody>) -> Json {
 /// board of another player's stack): `[{player, squads}]`, the owners in the order of their first
 /// unit on the plot, each `squads` as [`plot_squads`] lists them. A unit the human cannot see
 /// leaves its cells empty (null) and its places uncounted; a squad of none the human sees is left
-/// out, and so are units whose owner the human does not know (hidden nationality: `v.unit_owner`).
+/// out.
 pub fn owner_squads(v: &Viewer, plot: PlotIdx) -> Json {
     let g = v.g;
     let mut owners: Vec<PlayerId> = Vec::new();
     for &u in &g.map.plots[plot].units {
-        if g.units.contains(u) && v.unit_visible(u) && v.unit_owner(u) == g.units[u].owner && !owners.contains(&g.units[u].owner) {
+        if g.units.contains(u) && v.unit_visible(u) && !owners.contains(&g.units[u].owner) {
             owners.push(g.units[u].owner);
         }
     }
-    let seen = |u: UnitId| g.units.contains(u) && v.unit_visible(u) && v.unit_owner(u) == g.units[u].owner;
+    let seen = |u: UnitId| g.units.contains(u) && v.unit_visible(u);
     let out = owners.into_iter().filter_map(|p| {
         let layouts = g.squad_layouts_at(p, plot);
         let nums = Game::squad_numbers(&layouts);

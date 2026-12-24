@@ -2014,7 +2014,7 @@ fn observe(s: &Scene, focus: (&str, &str)) -> Obs {
             unit_air_combat_limit, unit_can_air_attack, unit_get_attack_plot, unit_can_range_strike,
             unit_range_strike_refusal, unit_wounds_calc, unit_summon_count, unit_is_alive, unit_is_ai_control,
             unit_is_boarding, unit_is_double_fortify_bonus, unit_is_fear, unit_is_flying, unit_is_held,
-            unit_is_hidden_nationality, unit_is_immortal, unit_is_immune_to_capture,
+            unit_is_wild_animal, unit_is_immortal, unit_is_immune_to_capture,
             unit_is_immune_to_defensive_strike, unit_is_immune_to_fear, unit_is_immune_to_magic,
             unit_is_invisible_from_promotion, unit_is_see_invisible, unit_is_target_weakest_unit,
             unit_is_target_weakest_unit_counter, unit_is_twincast, unit_is_water_walking,

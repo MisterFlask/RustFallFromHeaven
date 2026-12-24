@@ -278,7 +278,7 @@ pub(crate) fn pool_attack(g: &Game, p: PlayerId, from: PlotIdx, q: PlotIdx) -> c
 /// | new_attack | new_decline>` (`site` `None`: not recorded).
 pub(crate) fn field_call(g: &Game, v: &View, p: PlayerId, attacks: &crate::forecast::Attacks, q: PlotIdx, rule: Rule, site: Option<&'static str>, old: impl FnOnce() -> Option<(bool, crate::combat_sim::Sim)>) -> Call {
     let team = g.players[p].team;
-    // The defenders the attack meets as the rules pick them (hidden nationality included, never
+    // The defenders the attack meets as the rules pick them (never
     // an invisible unit), where the AI knows the units (`view::sees_units`; else none, and the
     // stack walks in as before).
     let force: Vec<UnitId> = attacks.iter().flat_map(|a| a.0.iter().copied()).collect();
@@ -957,7 +957,7 @@ fn capture(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
 fn attack_adjacent(g: &mut Game, v: &mut View, grp: GroupId, here: PlotIdx, hurt: bool) -> bool {
     let op_target = v.campaign.ops.first().map(|o| o.plot);
     if let Some(q) = best_adjacent(g, v, grp, here, hurt, op_target) {
-        crate::caravans::note_attack(g, v.p, q, false);
+        crate::caravans::note_attack(g, v.p, q);
         assault(g, v, grp, q);
         finish(g, grp);
         return true;
@@ -1531,7 +1531,7 @@ fn hunt(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
         v.target_claims.push((t.plot, grp));
         crate::trace!(g, v.p, "stack {:?} ({} units) hunts {:?} (value {}, units {}, lair {}, city {})", grp, g.groups[grp].units.len(), g.map.xy(t.plot), t.value, t.units, t.lair, t.city);
         if adjacent {
-            crate::caravans::note_attack(g, v.p, t.plot, false);
+            crate::caravans::note_attack(g, v.p, t.plot);
             assault(g, v, grp, t.plot);
         } else if t.units == 0 {
             if t.city {

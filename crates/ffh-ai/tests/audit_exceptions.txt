@@ -122,6 +122,8 @@ flag | CivilizationInfo | civilization_disable_techs best_defender1 best_defende
 # --- Religions -----------------------------------------------------------------------------------
 flag | ReligionInfo | hidden | rivals do not see the religion (Council of Esus) | unclear | UNTRIAGED: the AI reads a rival's state religion with player_get_state_religion, never player_can_see_religion, so it knows what a human could not
 flag | ReligionInfo | sneak_attack | its units may enter borders without a treaty (Council of Esus) | unclear | UNTRIAGED: moves are legal through unit_can_enter_territory, but nothing in the AI plans to use it
+flag | ReligionInfo | deniable_raids | raid wars its followers declare give no casus belli and meet no pact (Council of Esus) | handled | esus.rs: a follower declares raid wars whatever its leader (raid_wars)
+flag | ReligionInfo | betrayal | half the guards of a foreign city with it desert to its followers (Council of Esus) | handled | esus.rs sends agents to spread it to rival cities (turn); combat_sim::visible_defenders leaves the deserters out
 flag | ReligionInfo | update_sight | its followers' cities are seen (Council of Esus) | safe | sight comes from the rules (plot_update_sight)
 flag | ReligionInfo | tech_prereq free_unit_class num_free_units spread_factor global_religion_commerce holy_city_commerce state_religion_commerce global_counter_found global_counter_spread alignment alignment_best alignment_worst religion_hero1 religion_hero2 adjective_key | plain facts of a religion | plain | the same for everyone who follows it
 flag | ReligionInfo | religion_tech1 religion_tech2 | - | unread | the C++ AI's research hints: no rule reads them
@@ -131,7 +133,9 @@ flag | BuildingInfo | no_unhappiness | happiness: the city knows no unhappiness 
 flag | BuildingInfo | no_unhealthy_population | health: citizens cause no sickness (Demonic Citizens) | safe | the rules count no unhealthy citizens (city_bad_health); the building is given to Infernal cities, never chosen
 flag | BuildingInfo | no_civic_anger | happiness: no anger from rivals' civics (Pillar of Chains) | handled | production.rs generic_building_value, over our cities (valuation.rs civic_anger)
 flag | BuildingInfo | unhappy_production | happiness: each unhappiness, offset or not, adds a hammer (Governor's Manor, Pillar of Chains) | handled | production.rs generic_building_value; civs/calabim.rs builds the first manor for the Vampires it trains. (valuation.rs happiness_points still prices an angry citizen as idle: the hammer stays when he is made content, as each unhappiness counts, offset or not)
-flag | BuildingInfo | hide_units | units in its owner's borders unseen (Nox Noctis) | unclear | UNTRIAGED: sight is the rules', but no value of the building reads the field
+flag | BuildingInfo | ambush_in_own_lands | its owner's attacks in its own land swap two enemy units (Nox Noctis) | safe | battles are forecast by the rules themselves (forecast.rs), which ask `engage_is_ambush`
+flag | PromotionInfo | ambush | its squad's attacks outside cities swap two enemy units | safe | battles are forecast by the rules themselves (forecast.rs), which ask `engage_is_ambush`
+flag | UnitInfo | double_lane_raids never_intercepted | gold from raided lanes, interception | safe | the rules pay the gold and pick the interceptors (`lane_raid_gold`, `sea_interceptors_for`)
 flag | BuildingInfo | see_invisible | hidden units seen in its owner's borders (Dies Diei) | unclear | UNTRIAGED: sight is the rules', but no value of the building reads the field
 flag | BuildingInfo | reveals_sites | unique sites revealed | handled | cards_world_spells_2.rs building_value
 flag | BuildingInfo | border_stops_enemies blocks_enemy_ships conquest_keeps_all | movement and conquest rules of its owner | handled | cards_map_rules.rs building_value
@@ -158,7 +162,7 @@ flag | SpecialBuildingInfo | production_traits | hammers for temples by trait (S
 # --- Promotions ----------------------------------------------------------------------------------
 flag | PromotionInfo | always_heal | healing while moving | safe | a unit heals by the rules whatever its orders; the AI rests it only where group_can_start_mission allows
 flag | PromotionInfo | not_alive prereq_alive | living units only: feasts, plagues, courage, experience from the dead | safe | asked as unit_is_alive, or by the rules that refuse the promotion
-flag | PromotionInfo | hidden_nationality false_colours boarding | attacks without war | handled | caravans.rs raid, raid_wars.rs and warships.rs ask unit_is_hidden_nationality; capture at sea is the rules'
+flag | PromotionInfo | false_colours boarding | - | handled | capture at sea is the rules'
 flag | PromotionInfo | immortal immune_to_capture immune_to_defensive_strike immune_to_fear immune_to_first_strikes immune_to_magic fear flying target_weakest_unit target_weakest_unit_counter anti_flank double_fortify_bonus blitz river amphib ignore_building_defense | one unit's battles | safe | battles are forecast by the rules themselves (forecast.rs), which read the unit
 flag | PromotionInfo | invisible see_invisible | who sees the unit | safe | asked as unit_is_invisible
 flag | PromotionInfo | enemy_route hills_double_move water_walking | one unit's movement | safe | paths and moves come from the rules
@@ -174,7 +178,7 @@ flag | PromotionInfo | training promotion_next_level | - | plain | what the prom
 flag | PromotionInfo | terrain_double_move feature_double_move | one unit's movement | safe | paths and moves come from the rules
 flag | PromotionInfo | promotion_immune1 promotion_immune2 | a promotion the unit cannot get (disease) | safe | the rules refuse it, and take it off
 flag | PromotionInfo | promotion_combat_type first_melee_pattern attack_damage_type | one unit's battles | safe | battles are forecast by the rules themselves (forecast.rs), which read the unit
-flag | PromotionInfo | capture_unit_combat promotion_combat_apply promotion_random_apply promotion_summon_perk | - | plain | what a won battle, a turn or a cast adds, given by the rules to every unit with the promotion
+flag | PromotionInfo | capture_unit_combat promotion_combat_apply promotion_summon_perk | - | plain | what a won battle, a turn or a cast adds, given by the rules to every unit with the promotion
 flag | PromotionInfo | promotion_immune3 promotion_prereq_or4 | - | dormant | no promotion sets one
 flag | BattleKit | charge_anywhere immune_spells immune_charms immune_hexes | one unit's battles (the Gryphon Rider; the Automaton, the Runeguard, the Witch Hunter) | safe | battles are forecast by the rules themselves (forecast.rs), which read the unit
 flag | BattleMagic | damage_only spell_pattern front_caster hex_ward end_charms presence dispel spell strike_spell opening_cast death_recall | what a caster casts in battle, and casts no more | handled | cards_battle_magic.rs promotion_value; the battle itself is forecast by the rules
@@ -196,7 +200,7 @@ flag | UnitInfo | found worker pillage golden_age no_bad_goodies never_obsolete 
 flag | UnitInfo | prereq_civ prereq_civic state_religion prereq_religion holy_city religion_type upgrade_civ production_traits religion_spreads | who may train it, for how much | safe | every choice asks city_can_train and the rules' production cost
 flag | UnitInfo | ai_block_explore ai_block_patrol ai_block_perm_defense quick_combat explode_in_combat | - | unread | hints for the C++ AI and the old combat's animation: no rule reads them
 flag | UnitInfo | unobtainable | - | unread | a mark for the client's lists on the units nothing in the game gives: no rule reads it
-flag | UnitInfo | always_hostile counter_spy destroy found_outpost hidden_nationality invisible is_prereq_religion line_of_sight no_reveal_map nuke_immune pursuit sabotage spy steal_plans | - | dormant | no unit sets one
+flag | UnitInfo | always_hostile counter_spy destroy found_outpost invisible is_prereq_religion line_of_sight no_reveal_map nuke_immune pursuit sabotage spy steal_plans | - | dormant | no unit sets one
 flag | UnitInfo | heal_building_class | healing: only in a city with a building of the class (the Automaton) | handled | military.rs heal asks unit_heal_rate, which knows it, both where the stack stands and where it would go to heal
 flag | UnitInfo | unit_class_type special_unit_type unit_combat_type domain_type default_unit_ai_type unit_ai_type not_unit_ai_type unit_capture_class_type equipment_promotion | - | plain | what the unit is, what it is for, and what it becomes when captured
 flag | UnitInfo | prereq_building prereq_building_class prereq_and_tech prereq_and_techs prereq_and_bonus prereq_or_bonuses prereq_alignment | who may train it | safe | every choice asks city_can_train; enabler_building looks for the missing building

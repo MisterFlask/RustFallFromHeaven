@@ -48,8 +48,6 @@ pub fn spell_unmet_text(g: &Game, u: UnitId, _spell: SpellType, r: SpellUnmet) -
         SpellUnmet::CannotFight => format!("{name} cannot fight."),
         SpellUnmet::OnlyDefensive => format!("{name} can only defend."),
         SpellUnmet::HasAttacked => format!("{name} has attacked this turn."),
-        SpellUnmet::Revealed => format!("{name} is no longer hidden by Nox Noctis."),
-        SpellUnmet::HiddenNationality => format!("{name} has hidden nationality already."),
         SpellUnmet::HasCargo => format!("{name} carries units."),
         SpellUnmet::IsCargo => format!("{name} is carried by another unit."),
         SpellUnmet::InGroup => format!("{name} must be alone in its group."),
@@ -223,12 +221,6 @@ fn no_effect_part(g: &Game, u: UnitId, spell: SpellType, e: NoEffect) -> String 
         }
         NoEffect::RemovePromotion(_) => {
             let promotions = [info.remove_promotion_type1, info.remove_promotion_type2, info.remove_promotion_type3];
-            let hidden = d.defines.hidden_nationality_promotion;
-            if g.unit_plot_opt(u).is_some_and(|q| g.plot_is_visible_enemy_unit(q, g.units[u].owner))
-                && promotions.iter().any(|p| p.map_or(-1, |p| p.idx() as i32) == hidden)
-            {
-                return "an enemy unit is in view on the plot".to_string();
-            }
             let names: Vec<Cow<'_, str>> = promotions.into_iter().flatten().map(|p| display(d, p)).collect();
             if info.buff_caster_only {
                 format!("{name} has no {}", or_list(&names))
@@ -334,7 +326,7 @@ mod tests {
             Sought::ReligionToRemove,
             Sought::SettledGreatPerson,
             Sought::EnemyOfCombat(melee, 1),
-            Sought::HiddenUnit(3, [hidden, undead, hidden, undead]),
+            Sought::HiddenUnit(3, [hidden, undead, hidden]),
             Sought::FearableEnemy(1),
             Sought::Sanctify(ruins, graveyard, Some([snow, desert, snow, desert])),
             Sought::Sanctify(ruins, graveyard, None),
@@ -382,8 +374,6 @@ mod tests {
             SpellUnmet::CannotFight,
             SpellUnmet::OnlyDefensive,
             SpellUnmet::HasAttacked,
-            SpellUnmet::Revealed,
-            SpellUnmet::HiddenNationality,
             SpellUnmet::HasCargo,
             SpellUnmet::IsCargo,
             SpellUnmet::InGroup,
@@ -482,8 +472,6 @@ mod tests {
             | SpellUnmet::CannotFight
             | SpellUnmet::OnlyDefensive
             | SpellUnmet::HasAttacked
-            | SpellUnmet::Revealed
-            | SpellUnmet::HiddenNationality
             | SpellUnmet::HasCargo
             | SpellUnmet::IsCargo
             | SpellUnmet::InGroup
@@ -653,10 +641,6 @@ mod tests {
             let t = sought_text(&g, s);
             assert!(t.contains("the largest unowned"), "{t}");
         }
-        // Reveal ends the caster's own invisibility; it shows no hidden unit.
-        let u = g.players.iter().flat_map(|p| p.units.iter().copied()).next().expect("a unit");
-        let reveal = spell_unmet_text(&g, u, d.t::<SpellType>("SPELL_REVEAL"), SpellUnmet::Revealed);
-        assert!(reveal.ends_with(" is no longer hidden by Nox Noctis."), "{reveal}");
         let bind = sought_text(&g, Sought::FamiliarCaster);
         assert!(bind.contains("this Familiar's own caster not on the plot"), "{bind}");
     }

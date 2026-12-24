@@ -478,7 +478,7 @@ At EOF of stdin: answer open decisions with the advisor and either quit (default
 
 **Fog rules:**
 * Own units are always shown.
-* Foreign units are shown only on plots with `plot_is_visible(p, team)` and `!unit_is_invisible(u, team, true)` (C++'s default `bCheckCargo`: the cargo of a foreign transport is hidden; P3 as built); their owner is the `visual_owner`, which respects hidden nationality (a foreign unit's reply has no separate true owner, no group, moves or experience).
+* Foreign units are shown only on plots with `plot_is_visible(p, team)` and `!unit_is_invisible(u, team, true)` (C++'s default `bCheckCargo`: the cargo of a foreign transport is hidden; P3 as built); their owner is the `visual_owner` (a foreign unit's reply has no separate true owner, no group, moves or experience).
 * Every unit shown, own or foreign, carries `force`: `Game::unit_force` (docs/UNIT_STATS.md section 10), x10, shown /10; the map's stack tags show the sum of a stack's.
 * For foreign cities, name and owner are shown when `city_is_revealed`; size, defence and walls (a Walls or Palisade building, which the city art draws) only when the plot is visible.
 * Unmet players are omitted.

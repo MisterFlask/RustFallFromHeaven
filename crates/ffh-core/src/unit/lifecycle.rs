@@ -287,8 +287,6 @@ impl Game {
         self.units[u].summon_released = self.units[from].summon_released;
         self.units[u].summon_lost = self.units[from].summon_lost;
         let info = &d.units[self.units[u].unit_type];
-        // C++ `CvPlot* pPlot = plot();` (only dereferenced for the hidden nationality check).
-        let plot = self.unit_plot_opt(u);
 
         // FfH: Modified by Kael 08/21/2008 (replaces the plain copy of every promotion)
         if let Some(race) = self.units[u].race {
@@ -299,27 +297,13 @@ impl Game {
             }
         }
         // This game's: what `from` had used up or given up of its type's own promotions, for a unit
-        // made again as the same type (below). Read before `from` loses its Hidden Nationality on a
-        // tile it shares, as at every change of owner: `u` keeps its own then.
+        // made again as the same type (below).
         let same_type = self.units[u].unit_type == self.units[from].unit_type;
         let used_up: Vec<PromotionType> = d
             .promotions
             .keys()
             .filter(|&p| same_type && info.free_promotions[p] && !self.units[from].has_promotion[p] && crate::unit::fallen::spent_when_used(d, p))
             .collect();
-        if let Some(hidden_nationality) = opt_from_i32::<PromotionType>(d.defines.hidden_nationality_promotion) {
-            if self.units[from].has_promotion[hidden_nationality] {
-                let plot = plot.expect("CvUnit::convert: unit is not on the map");
-                for loop_unit in self.map.plots[plot].units.clone() {
-                    if !self.units.contains(loop_unit) {
-                        continue;
-                    }
-                    if self.unit_get_team(loop_unit) != self.unit_get_team(u) {
-                        self.unit_set_has_promotion(from, hidden_nationality, false);
-                    }
-                }
-            }
-        }
         // This game's: a unit made again as the same type (a change of owner) is the same unit. It
         // brings no second copy of an item its type starts with and `from` has lost, no such
         // promotion `from` has used up (`used_up`), no new mutations (a type born mutated,
@@ -480,7 +464,7 @@ impl Game {
         // unit that only flies by one boards a transport when it is created on water -- `from`
         // itself when a Frigate upgrades into the Kuriotates Airship (land domain, room for land
         // units). The cargo loop below then makes the new unit its own transport, and the next
-        // `isHiddenNationality` (which asks a cargo unit's transport) recurses until the stack
+        // a question passed on to a cargo unit's transport recurses until the stack
         // overflows. Here the new unit leaves `from` first, as it replaces it (docs/PORTING.md,
         // "Changes from FFH2").
         if self.unit_transport(u) == Some(from) {
@@ -833,11 +817,6 @@ impl Game {
                 if promotion_info.free_xp_per_turn != 0 && self.units[u].experience < d.defines.free_xp_max {
                     self.unit_change_experience(u, promotion_info.free_xp_per_turn, -1, false, false, false);
                 }
-                if let Some(random_apply) = promotion_info.promotion_random_apply {
-                    if !self.units[u].has_promotion[random_apply] && self.soren_rand_num(100, "Promotion Random Apply") <= 3 {
-                        self.unit_set_has_promotion(u, random_apply, true);
-                    }
-                }
                 if promotion_info.betrayal_chance != 0 {
                     if !self.unit_is_immune_to_capture(u)
                         && !self.unit_is_barbarian(u)
@@ -990,11 +969,12 @@ impl Game {
             if self.unit_is_ai_control(u) {
                 return false;
             }
-            if self.unit_is_hidden_nationality(u) {
+            // A wild animal keeps to itself.
+            if self.unit_is_wild_animal(u) {
                 return false;
             }
             if let Some(head) = self.group_get_head_unit(group) {
-                if self.unit_is_hidden_nationality(head) {
+                if self.unit_is_wild_animal(head) {
                     return false;
                 }
                 if self.unit_is_ai_control(head) {
@@ -1170,17 +1150,14 @@ impl Game {
                                 self.unit_withdrawl_to_nearest_valid_plot(loop_unit, true); // can kill unit
                             }
                         } else {
-                            // FfH Hidden Nationality: Modified by Kael 08/27/2007
-                            if !self.unit_is_hidden_nationality(u) && !self.unit_is_hidden_nationality(loop_unit) {
-                                self.team_change_war_weariness_at_plot(loop_team, team, np, d.defines.ww_unit_captured);
-                                self.team_change_war_weariness_at_plot(team, loop_team, np, d.defines.ww_captured_unit);
-                                // `AI_changeWarSuccess`
-                                self.teams[team].ai_war_success[loop_team] += d.defines.war_success_unit_capturing;
-                            }
+                            self.team_change_war_weariness_at_plot(loop_team, team, np, d.defines.ww_unit_captured);
+                            self.team_change_war_weariness_at_plot(team, loop_team, np, d.defines.ww_captured_unit);
+                            // `AI_changeWarSuccess`
+                            self.teams[team].ai_war_success[loop_team] += d.defines.war_success_unit_capturing;
 
                             // FfH: Modified by Kael 12/30/2207 (equipment is always captured)
                             // This game's (docs/NAVAL.md, 3.2): a unit in boats is not captured.
-                            if (!self.unit_is_no_capture(u) || loop_info.equipment_promotion.is_some()) && !self.unit_is_hidden_nationality(loop_unit) && !self.unit_is_in_boats(loop_unit) {
+                            if (!self.unit_is_no_capture(u) || loop_info.equipment_promotion.is_some()) && !self.unit_is_wild_animal(loop_unit) && !self.unit_is_in_boats(loop_unit) {
                                 self.unit_set_capturing_player(loop_unit, Some(owner));
                             }
 
@@ -1612,21 +1589,6 @@ impl Game {
         false
     }
 
-    /// C++ `CvUnit::getVisualOwner` (CvUnit.cpp:12736-12760).
-    /// C++ `NO_TEAM` means "the active (interface) team"; rules call sites pass a team. There is no
-    /// active team here, so `None` sees the unit as a team other than its own would.
-    pub fn unit_get_visual_owner(&self, u: UnitId, for_team: Option<TeamId>) -> PlayerId {
-        let team = self.unit_get_team(u);
-        if for_team != Some(team) && for_team != Some(self.barbarian_team()) {
-            // FfH Hidden Nationality: Modified by Kael 08/27/2007
-            if self.unit_is_hidden_nationality(u) && !self.plot_is_city(self.unit_plot(u), true, Some(team)) {
-                return self.barbarian_player();
-            }
-        }
-
-        self.units[u].owner
-    }
-
     /// C++ `CvUnit::getCombatOwner` (CvUnit.cpp:12763-12774).
     pub fn unit_get_combat_owner(&self, u: UnitId, for_team: Option<TeamId>, plot: Option<PlotIdx>) -> PlayerId {
         if let Some(for_team) = for_team {
@@ -2040,16 +2002,10 @@ mod tests {
         assert_eq!(g.unit_get_team(u), g.players[p].team);
         let team = g.unit_get_team(u);
         let barbarian_team = g.barbarian_team();
-        let other_team = g.players[PlayerId(0)].team;
-        assert_eq!(g.unit_get_visual_owner(u, Some(other_team)), p);
         assert_eq!(g.unit_get_combat_owner(u, None, None), p);
         assert_eq!(g.unit_get_combat_owner(u, Some(team), None), p);
         assert_eq!(g.unit_get_combat_owner(u, Some(barbarian_team), None), p);
 
-        // Hidden nationality only hides the owner from other (non-barbarian) teams.
-        g.units[u].hidden_nationality = 1;
-        assert_eq!(g.unit_get_visual_owner(u, Some(team)), p);
-        assert_eq!(g.unit_get_visual_owner(u, Some(barbarian_team)), p);
     }
 
     #[test]
@@ -2183,8 +2139,8 @@ mod tests {
 
     /// A Frigate at sea upgrading into the Kuriotates Airship (`upgrade` = `initUnit` + `convert`):
     /// the Airship, a land unit placed before its free Flying promotion, boards the Frigate as it
-    /// is created. `convert` must not then make it its own transport, as the C++ does (the next
-    /// `isHiddenNationality` recursed until the stack overflowed: seed 3, Khazad forced, turn 384).
+    /// is created. `convert` must not then make it its own transport, as the C++ does (asking
+    /// its transport then recursed until the stack overflowed: seed 3, Khazad forced, turn 384).
     #[test]
     fn convert_does_not_make_the_new_unit_its_own_transport() {
         let d = ffh_data::global();
@@ -2208,7 +2164,6 @@ mod tests {
         assert_eq!(g.units[airship].transport_unit, None, "the Airship takes the Frigate's place");
         assert_eq!(g.units[warrior].transport_unit, Some(airship), "and its cargo");
         assert_eq!((g.units[airship].cargo, g.units[frigate].cargo), (1, 0));
-        assert!(!g.unit_is_hidden_nationality(warrior));
         assert!(g.units[frigate].death_delay);
         assert!(g.unit_do_delayed_death(frigate));
         assert!(g.units.contains(airship) && g.units.contains(warrior));

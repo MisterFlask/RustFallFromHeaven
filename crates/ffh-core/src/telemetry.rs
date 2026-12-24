@@ -1173,7 +1173,7 @@ impl Game {
                 if let Some(unit) = self.units.get(v) {
                     let _ = write!(out, "{:?}", (unit.owner, unit.unit_type, unit.damage, unit.held, unit.immobile_timer, &unit.has_promotion));
                     let moves = if v == u { 0 } else { unit.moves };
-                    let _ = write!(out, "{:?}", (unit.fortify_turns, unit.summoner, unit.ignore_hide, moves, unit.experience, unit.level, unit.duration));
+                    let _ = write!(out, "{:?}", (unit.fortify_turns, unit.summoner, moves, unit.experience, unit.level, unit.duration));
                 }
             }
             if let Some(city) = pl.plot_city.and_then(|c| self.cities.get(c)) {

@@ -111,6 +111,7 @@ const CONTENT_TURN: &[Turn] = &[
     |_, g, v| crate::cards_new_civs_2::turn(g, v), // batch B8: the new civilizations, second batch
     |_, g, v| crate::cards_battle_more::turn(g, v), // batch B6: the battle cards, second batch
     |_, g, v| crate::world_rituals::turn(g, v), // the civilization's world ritual
+    |_, g, v| crate::esus::turn(g, v), // the Council of Esus' agents
     |_, g, v| crate::lanun_khazad::turn(g, v), // the Lanun's storm, the Khazad's tunnels
 ];
 
@@ -430,7 +431,7 @@ pub fn war(g: &mut Game, p: PlayerId) -> bool {
 }
 
 /// Who declares raid wars (`diplomacy::declare_raid`; standard: nobody).
-const RAID_WARS: &[fn(&Game, PlayerId) -> Option<Override<bool>>] = &[crate::traits::raid_wars];
+const RAID_WARS: &[fn(&Game, PlayerId) -> Option<Override<bool>>] = &[crate::traits::raid_wars, crate::esus::raid_wars];
 
 /// The reason player `p` declares raid wars ([`RAID_WARS`]), or `None`: it does not (standard:
 /// no; an entry answering `false` is recorded and keeps the standard).

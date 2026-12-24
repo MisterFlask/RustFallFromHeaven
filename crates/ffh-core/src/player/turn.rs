@@ -1197,15 +1197,6 @@ impl Game {
                 }
             }
 
-            // FfH: Added by Kael 01/16/2009 (to prevent CtD's when colony free units are dropped
-            // on top of hidden nationality units)
-            for u in self.map.plots[plot].units.clone() {
-                if self.units.contains(u) && self.unit_is_hidden_nationality(u) {
-                    self.unit_jump_to_nearest_valid_plot(u);
-                }
-            }
-            // FfH: End Add
-
             if let Some(city) = city {
                 for _ in 0..self.d.defines.colony_num_free_defenders {
                     self.city_init_conscripted_unit(city);

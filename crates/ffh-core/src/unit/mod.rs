@@ -101,7 +101,6 @@ impl<'a> TermLog<'a> {
         if let Some(det) = self.details.as_deref_mut() {
             *det = CombatDetails {
                 owner: Some(g.units[u].owner),
-                visual_owner: Some(g.unit_get_visual_owner(u, None)),
                 unit_name: g.unit_get_name(u),
                 ..CombatDetails::default()
             };
@@ -184,8 +183,6 @@ pub struct CombatDetails {
     pub curr_combat_str: i32,
     /// C++ `eOwner`.
     pub owner: Option<PlayerId>,
-    /// C++ `eVisualOwner`.
-    pub visual_owner: Option<PlayerId>,
     /// C++ `sUnitName`.
     pub unit_name: String,
 }
@@ -214,8 +211,6 @@ pub struct UnitResetInfo {
     pub defensive_strike_chance: i32,
     /// `getDefensiveStrikeDamage()` -> `m_iDefensiveStrikeDamage`.
     pub defensive_strike_damage: i32,
-    /// `isHiddenNationality()` -> `m_iHiddenNationality` (0/1).
-    pub hidden_nationality: bool,
     /// `isIgnoreBuildingDefense()` -> `m_iIgnoreBuildingDefense` (0/1).
     pub ignore_building_defense: bool,
     /// `isImmortal()` -> `m_iImmortal` (0/1).
@@ -241,7 +236,6 @@ impl UnitResetInfo {
             cargo_space: info.cargo_space,
             defensive_strike_chance: info.defensive_strike_chance,
             defensive_strike_damage: info.defensive_strike_damage,
-            hidden_nationality: info.hidden_nationality,
             ignore_building_defense: info.ignore_building_defense,
             immortal: info.immortal,
             immune_to_defensive_strike: info.immune_to_defensive_strike,
@@ -388,8 +382,6 @@ pub struct Unit {
     pub flee_withdrawl: bool,
     /// C++ `m_bHasCasted` (`isHasCasted`, `setHasCasted`).
     pub has_casted: bool,
-    /// C++ `m_bIgnoreHide` (`isIgnoreHide`, `setIgnoreHide`).
-    pub ignore_hide: bool,
     /// C++ `m_bTerraformer` (`isTerraformer`; set by `unit_update_terraformer`).
     pub terraformer: bool,
     /// C++ `m_iAlive`: number of "not alive" sources; `isAlive()` is `alive == 0`.
@@ -411,8 +403,6 @@ pub struct Unit {
     pub flying: i32,
     /// C++ `m_iHeld` (`isHeld`).
     pub held: i32,
-    /// C++ `m_iHiddenNationality` (`isHiddenNationality` also looks at the transport).
-    pub hidden_nationality: i32,
     /// C++ `m_iIgnoreBuildingDefense` (`ignoreBuildingDefense` also checks the unit info).
     pub ignore_building_defense: i32,
     /// C++ `m_iImmortal` (`isImmortal`).
@@ -727,7 +717,6 @@ impl Unit {
             air_combat: false,
             flee_withdrawl: false,
             has_casted: false,
-            ignore_hide: false,
             terraformer: false,
             alive: 0,
             ai_control: 0,
@@ -738,7 +727,6 @@ impl Unit {
             fear: 0,
             flying: 0,
             held: 0,
-            hidden_nationality: info.hidden_nationality as i32,
             ignore_building_defense: info.ignore_building_defense as i32,
             immortal: info.immortal as i32,
             immune_to_capture: 0,
@@ -897,7 +885,7 @@ mod tests {
         assert_eq!(archer.combat_limit, 100);
         assert_eq!((archer.defensive_strike_chance, archer.defensive_strike_damage), (20, 10));
         assert_eq!(archer.invisible_type, None);
-        assert!(!archer.immortal && !archer.hidden_nationality);
+        assert!(!archer.immortal);
         assert_eq!(archer.damage_type_attack[DamageType::DAMAGE_POISON], 10);
         assert_eq!(archer.damage_type_attack.iter().sum::<i32>(), 10);
 

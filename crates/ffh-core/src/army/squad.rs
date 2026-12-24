@@ -1058,7 +1058,8 @@ impl Game {
             let mut keyed: Vec<((bool, i32), i64, UnitId)> = pool.iter().map(|&u| (self.squad_kind_class(u), -(self.engage_a_alone(u, Side::Defender, &ctx) as i64), u)).collect();
             keyed.sort();
             let order: Vec<UnitId> = keyed.iter().map(|&(_, _, u)| u).collect();
-            let bins = self.squad_snake_bins(&order, k, cap);
+            let mut bins = self.squad_snake_bins(&order, k, cap);
+            self.squad_spread_ambushers(&mut bins);
             for (j, bin) in bins.into_iter().enumerate() {
                 let id = match ids.get(j) {
                     Some(&s) => s,
@@ -1078,6 +1079,26 @@ impl Game {
         }
         self.player_squad_sync(p);
         Ok(())
+    }
+
+    /// One ambusher makes a whole squad's attack an ambush (engagement/ambush.rs): a squad with
+    /// none takes one from a squad with several, for a unit of the same kind and places.
+    fn squad_spread_ambushers(&self, bins: &mut [Vec<UnitId>]) {
+        let count = |bin: &[UnitId]| bin.iter().filter(|&&u| self.unit_is_ambusher(u)).count();
+        let alike = |a: UnitId, b: UnitId| self.squad_kind_class(a) == self.squad_kind_class(b) && self.unit_squad_place_cost(a) == self.unit_squad_place_cost(b);
+        for to in 0..bins.len() {
+            if bins[to].is_empty() || count(&bins[to]) > 0 {
+                continue;
+            }
+            let swap = (0..bins.len()).filter(|&from| count(&bins[from]) > 1).find_map(|from| {
+                (0..bins[from].len()).filter(|&i| self.unit_is_ambusher(bins[from][i])).find_map(|i| (0..bins[to].len()).find(|&j| alike(bins[from][i], bins[to][j])).map(|j| (from, i, j)))
+            });
+            if let Some((from, i, j)) = swap {
+                let (a, b) = (bins[from][i], bins[to][j]);
+                bins[from][i] = b;
+                bins[to][j] = a;
+            }
+        }
     }
 
     /// The bodies (each with its plot) of player `p` whose squads could be fewer: more squads than

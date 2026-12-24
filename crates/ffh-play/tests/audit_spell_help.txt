@@ -31,7 +31,6 @@ SPELL_CREW_LONGSHOREMEN	reqCrewLongshoremen(pCaster)	the help states the numbers
 SPELL_CREW_NORMAL_CREW	reqCrewNormalCrew(pCaster)	it only removes the crews its fields name
 SPELL_CREW_SKELETON_CREW	reqCrewSkeletonCrew(pCaster)	the help states the numbers
 SPELL_CRUSH	reqCrush(pCaster); spellCrush(pCaster)	the help states the damage, its limit, and the tile it picks
-SPELL_DECLARE_NATIONALITY	reqDeclareNationality(pCaster)	its requirement holds for AI players only
 SPELL_DESTROY_UNDEAD	reqDestroyUndead(pCaster); spellDestroyUndead(pCaster)	the help states the damage and that yours are hit
 SPELL_DISPEL_MAGIC	reqDispelMagic(pCaster)	the generated lines state whose promotions go
 SPELL_DISRUPT	reqDisrupt(pCaster); spellDisrupt(pCaster)	the help states the anger, the culture, when the city converts, and the attitude it costs
@@ -77,7 +76,6 @@ SPELL_KIDNAP	reqKidnap(pCaster); spellKidnap(pCaster)	the help states the chance
 SPELL_LEGENDS	reqLegends(pCaster); spellLegends(pCaster); global	the help states the culture
 SPELL_LICHDOM	reqLichdom(pCaster)	the help states who cannot use it and the limit
 SPELL_MARCH_OF_THE_TREES	reqMarchOfTheTrees(pCaster); spellMarchOfTheTrees(pCaster); global	the help states the tiles and the turns
-SPELL_MASK	reqMask(pCaster)	the help states the group and cargo conditions
 SPELL_MEZMERIZE_ANIMAL	reqMezmerizeAnimal(pCaster); spellMezmerizeAnimal(pCaster)	the help states the animals it takes
 SPELL_MIRROR	reqMirror(pCaster); spellMirror(pCaster)	the help states who cannot use it, and what the copy lacks and how long it lasts
 SPELL_OPEN_CHEST	spellOpenChest(pCaster)	the help states the finds and the trap's odds
@@ -98,7 +96,6 @@ SPELL_RELIGIOUS_FERVOR	reqReligiousFervor(pCaster); spellReligiousFervor(pCaster
 SPELL_REPAIR	reqRepair(pCaster); spellRepair(pCaster,20)	the help states the amount and the units
 SPELL_RESSURECTION	spellRessurection(pCaster); targetsRessurection(pCaster); delay 7	the help states who can return; the delay line states the held caster
 SPELL_RESSURECTION_GRAVEYARD	spellRessurectionGraveyard(pCaster)	the help states the unit, its experience, and the lost Graveyard
-SPELL_REVEAL	reqReveal(pCaster); spellReveal(pCaster)	the help states the borders and that it is permanent
 SPELL_REVELATION	reqRevelation(pCaster); spellRevelation(pCaster)	the help states the unit it needs and what it removes
 SPELL_REVELRY	reqRevelry(pCaster); spellRevelry(pCaster); global	the help states the length and the Golden Age that bars it
 SPELL_RING_OF_FLAMES	spellRingofFlames(pCaster)	its fields state the damage, and the help the fires' odds

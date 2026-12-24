@@ -155,6 +155,11 @@ pub struct EngagePreview {
     /// On a city: which battle of the attacking squad's assault this attack would be, and the
     /// most an assault fights (`ENGAGEMENT_ASSAULT_BATTLES`; assault.rs); `None` elsewhere.
     pub assault: Option<(i32, i32)>,
+    /// The attack is an ambush (ambush.rs): two of the defenders swap places in each battle of
+    /// the forecast, `def_formation` being where they stand before it.
+    pub ambush: bool,
+    /// The city's guards that desert as the attack begins (council.rs), in no other list here.
+    pub deserters: i32,
 }
 
 /// What the attacker knows of the defense: the defender's candidates, the units on the plot its
@@ -350,6 +355,8 @@ impl Game {
             declare_war,
             starving: g.engage_dealt_mods(s),
             shore: s.shore.clone(),
+            ambush: plan.setup.ambush,
+            deserters: self.engage_deserters(inp.to, inp.player, inp.war).len() as i32,
             assault: self.engage_assault_battle(&plan.formation.iter().map(|q| q.unit).collect::<Vec<_>>(), inp.to).map(|n| (n, self.engage_assault_battles())),
         })
     }
@@ -360,7 +367,8 @@ impl Game {
     pub(crate) fn engage_def_view(&self, p: PlayerId, to: PlotIdx, force: &[UnitId], war: WarTest) -> DefView {
         let team = self.players[p].team;
         let candidates = self.engage_defenders(to, p, force, war);
-        let on_plot = self.map.plots[to].units.iter().copied().filter(|&u| !self.unit_is_invisible(u, team, true)).collect();
+        let deserters = self.engage_deserters(to, p, war);
+        let on_plot = self.map.plots[to].units.iter().copied().filter(|u| !deserters.contains(u)).filter(|&u| !self.unit_is_invisible(u, team, true)).collect();
         DefView { candidates, on_plot, declared: self.engage_declaration(team, war) }
     }
 
@@ -484,6 +492,8 @@ impl Game {
     /// in this forecast ([`Game::engage_forecast_assault`]), so the city's buildings do not strike
     /// (assault.rs), as for one that did in the game.
     fn engage_sample_battle(&self, setup: &Setup, view: &DefView, pre: &[BattleEffect], ov: &mut UnitOverlay, rng: &mut Rng, pressed: bool) -> SampledBattle {
+        // An ambush: this battle's swap of two defenders (ambush.rs).
+        let setup = &*setup.for_battle(rng);
         let n = setup.units.len();
         let n_att = setup.n_att;
         let mut sat = setup.initial_sat_out();
