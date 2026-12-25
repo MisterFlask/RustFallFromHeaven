@@ -72,7 +72,7 @@ target's civilization type but none of its powers (docs/PORTING.md, "Changes fro
 falling linearly to `far_obligation_percent` (40% of that) at the map's farthest distance from its
 capital to the target. Each called civ answers through `Controller::crusade_pledge` (asked every
 turn until it answers). **Council war resolutions** (`VOTE_FORCE_WAR`) now call the voting members
-that could fight (at war with the target already or able to declare it) instead of declaring war
+outside the target's bloc instead of declaring war
 for them: "dedicate or defy".
 
 **Standing** (interpretation): at the deadline each call is settled on what was *delivered*. A
@@ -86,12 +86,16 @@ standing as such are a separate spec; this reuses what the council already has.
 **Lending.** `crusade_lend(id, lender, units)`: each unit becomes the Host's where it stands
 (`initUnit` + `convert`, experience kept exactly) and carries a `LentRecord` (lender, strength at
 handover, turn). Lendable: combat land units, not temporary (no summons), not a city's guard, not aboard or
-carrying anything. A civ's first transfer declares war on the target through the normal path; a civ that
-could not legally declare that war cannot lend (`LendError::CannotDeclareWar`). Lending is allowed
+carrying anything. **Lending declares no war** (the owner, 2026-12-24; until then a civ's first transfer
+declared it, and one that could not was refused): each team the lent units fight (a battle, a shot, a
+bombardment, a pillage, a city taken, defended or not), and its master, holds a `LentUnits` casus belli
+against the lender until `CASUS_BELLI_LENT_TURNS` (20, default) turns after the last fight
+(docs/RAIDS.md, section 14). **Sight**: the lender's team sees what its lent units see, beside the Host
+(`plot_change_adjacent_sight`). Lending is allowed
 until dissolution, by called civs and **volunteers** alike (open question 5: yes). Units cannot be
 recalled; one that needs a civic or a state religion (`abandon`) leaves only when its **lender** drops it,
-whatever the Host's (2026-12-23); and a lender whose units serve against the target cannot trade a peace treaty with it
-(open question 6, **separate peace: no**). Upkeep: none (Host units cost no one anything). The
+whatever the Host's (2026-12-23). A lender at war with the target on its own account may make peace with
+it while its units serve (open question 6; barred until 2026-12-24, when lending meant war). Upkeep: none (Host units cost no one anything). The
 lender's armies are settled at once (the army sync, docs/ARMIES.md: a loan is agreed in the
 borrower's turn): an army that gave every unit is gone and its muster ended.
 
@@ -111,7 +115,7 @@ return to it the moment the Host takes them and never enter the pool.
 term is over, or the Host has no unit left (after it had some, or past the deadline). In order:
 (1) the Host makes peace; (2) the draft; (3) the wealth payout; (4-5) every surviving unit goes
 home to its lender's nearest city with its promotions and experience (units of a dead or cityless
-lender, and units the Host got otherwise, die); (6) war end; (7) the slot is freed. The report
+lender, and units the Host got otherwise, die); (6) the slot is freed. The report
 (`Game::crusade_reports`) keeps the outcome.
 
 **The draft.** Pool value V = the cities' values + the Host's gold. Budgets = credit shares of V by
@@ -123,17 +127,14 @@ Lenders with no credit get nothing.
 
 Open questions, as decided here:
 
-1. **War end:** at dissolution a lender whose war with the target *began with its lending* makes
-   peace with a standard peace treaty (`forcePeace`), unless its units still serve another Host
-   against the same target. A war a lender was already fighting is its own and goes on. (The
-   spec recommends "yes, every lender"; this keeps the intent, "crusade wars don't linger",
-   without ending wars the crusade did not start.)
+1. **War end:** nothing to end: lending starts no war (since 2026-12-24), and a war a lender was
+   already fighting is its own and goes on.
 2. **Unclaimed cities** go to the victim if there is one, else free as independent (barbarian)
    cities.
 3. **Non-unit pledges:** not allowed (gold can't kill or die).
 4. **City value:** `city_pop_gold` (30) per population plus `city_building_percent` (100%) of the
    buildings' production cost at the game's speed, in gold.
-5. **Volunteers:** yes. 6. **Separate peace:** no. 7. **Host healing:** lenders' and the victim's
+5. **Volunteers:** yes. 6. **Separate peace:** yes (since 2026-12-24). 7. **Host healing:** lenders' and the victim's
    territory heal as friendly.
 
 **Allied loans** (`crusade/loan.rs`). `LoanProposal { terms: LoanTerms { lender, borrower, target,
@@ -151,7 +152,7 @@ no fixed upkeep (an earlier version charged the borrower 1 gold per lent unit pe
 call, 2026-11-01, to price loans freely). An ongoing item (gold per turn, a resource, open borders)
 runs as long as the loan: its deal is recorded on the lender (`Lender::deals`), ended with the loan,
 and a payment cancelled (by either side, or by the rules when it can no longer be paid) ends the
-loan. **Return at expiry**: straight home; **lender's war after expiry**: as War end above. Ends
+loan. **Return at expiry**: straight home. Ends
 early when the borrower makes peace with the target, the target is gone, lender and borrower go to
 war, or the payment is cancelled.
 
@@ -173,7 +174,8 @@ war, or the payment is cancelled.
   The terms are rough gold equivalents: spoils = the target's cities the force can expect to take
   times S's share; goal = at war with the target already (+150), the target is the rival for our
   victory (+300) or disliked (+100); losses = half of S at production cost; risk grows with the
-  target's strength relative to ours and its closeness, three times smaller when already at war.
+  target's strength relative to ours and its closeness, three times smaller when already at war,
+  half (`PEACE_RISK_PERCENT`) at peace, where lending gives the target only a casus belli.
 - **Delivery** (`deliver`, on the lender's turn before its units move): spare units only (one
   defender per city, two in the capital, city defenders and casters stay, and a home-defence floor
   of 35% of its strength), army units strongest first, the last one the weakest that covers what
@@ -194,7 +196,7 @@ war, or the payment is cancelled.
 ## Human play
 
 `ffh-play` (docs/HUMAN.md, "Crusades"): the commands `crusade_answer` (pledge or refuse a call),
-`crusade_lend` (lend units; at peace with the target it asks to declare the war first) and
+`crusade_lend` (lend units) and
 `propose_loan` (borrow or lend, with paired trade items; the AI accepts, refuses or counters);
 calls wait in `pending.crusade_calls` and count in the end-turn gate; the `crusades` query; the
 draft pick and loan offers are blocking decisions. The browser's crusade UI is made for the

@@ -214,7 +214,7 @@ impl Fuzz {
             "set_option" => &["option", "value"],
             "choose_specialty" => &["city", "option"],
             "crusade_answer" => &["crusade", "strength"],
-            "crusade_lend" => &["crusade", "units", "declare_war"],
+            "crusade_lend" => &["crusade", "units"],
             "propose_loan" => &["to", "lend", "target", "mission", "strength", "duration", "give", "get", "units"],
             "cast_at" => &["unit", "spell", "target", "confirmed"],
             _ => &[],

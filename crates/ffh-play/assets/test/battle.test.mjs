@@ -11,6 +11,7 @@ import * as L from "../app/battle_log.js";
 import { setData } from "../app/state.js";
 
 import { FIXTURES } from "../app/battle_fixture.js";
+import { AMBUSH, crossing } from "../app/battle_ambush.js";
 
 setData({
   kinds: ["UnitType", "SpellType", "FeatureType", "LeaderHeadType", "CivilizationType"],
@@ -393,6 +394,34 @@ test("a formation's cells: a large unit's two, the slots", () => {
   const ep = place.get(elephant.b);
   assert.equal(grid[ep.row][ep.lane], elephant.b);
   assert.equal(grid[ep.row][ep.lane + 1], elephant.b);
+});
+
+test("an ambush: the two swap places, and its line says whose it is", () => {
+  const att = field.fighters.find((f) => f.side === 0);
+  const [x, y] = field.fighters.filter((f) => f.side === 1 && L.inLine(f) && !f.large);
+  const ev = (by) => ({ round: 0, pass: 0, kind: "Ambush", actor: null, spell: null, building: null, units: [x.b, y.b], ...by });
+  const log = { ...field, events: [ev({ actor: att.b })] };
+  const [before, after] = [L.initialState(log), L.stateAfter(log, 1)];
+  assert.deepEqual(before.pos[x.b], { lane: x.lane, row: x.row }, "as the plan showed them until then");
+  assert.deepEqual([after.pos[x.b], after.pos[y.b]], [before.pos[y.b], before.pos[x.b]]);
+  for (const f of field.fighters) if (f !== x && f !== y) assert.deepEqual(after.pos[f.b], before.pos[f.b]);
+  assert.deepEqual([after.hp, after.status], [before.hp, before.status]);
+  const text = (log) => L.logLines(log).find((l) => !l.head).parts.map((p) => p.text).join("");
+  const typed = (b) => L.uname(log, b, { type: true });
+  const swap = ` ambushes: ${typed(x.b)} and ${typed(y.b)} swap places.`;
+  assert.equal(text(log), typed(att.b) + swap);
+  assert.ok(L.logLines(log).find((l) => !l.head).parts.every((p) => typeof p.text === "string"));
+  for (const by of [{ spell: 1 }, { building: 1 }]) assert.equal(text({ ...log, events: [ev(by)] }), L.ambushBy(log, ev(by)) + swap);
+  assert.deepEqual(L.leaderReactions(ev({ actor: att.b }), field.fighters), ["smug", "dismay"]);
+});
+
+test("an ambush's two cross without meeting, each ending where the other stood", () => {
+  const [a, b] = [[100, 200], [180, 240]];
+  assert.deepEqual(crossing(a, b, 0, 1), a);
+  assert.deepEqual(crossing(a, b, AMBUSH.cross, 1).map(Math.round), b);
+  const [p, q] = [crossing(a, b, AMBUSH.cross / 2, 1), crossing(b, a, AMBUSH.cross / 2, 1)];
+  assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) > 40, "they pass each other");
+  assert.ok(AMBUSH.mark < AMBUSH.swap && AMBUSH.swap + AMBUSH.cross < AMBUSH.end);
 });
 
 test("a starving side's line", () => {

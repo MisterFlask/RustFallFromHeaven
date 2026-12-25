@@ -178,13 +178,6 @@ async function answerConfirm(c, confirm) {
     }
     case "end_turn":
       return (await askGate(confirm)) ? { ...c, force: true } : null;
-    case "lend_war": {
-      const v = await ask("Declare war?", `Lending to this crusade means war with ${teamName(confirm.team)}.`, [
-        { label: "Lend and declare war", value: true, primary: true, danger: true },
-        { label: "Cancel", value: null },
-      ]);
-      return v ? { ...c, declare_war: true } : null;
-    }
     case "loan_counter": {
       // The other side's terms, as a `propose_loan` to resend (docs/CRUSADE.md).
       const k = confirm.cmd;

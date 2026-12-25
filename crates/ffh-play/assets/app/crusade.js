@@ -23,12 +23,18 @@ import { playerPortrait, PORTRAIT } from "./portraits.js";
 import { isoSkin, unitFigure } from "./isoui.js";
 import { playerColor } from "./tiles.js";
 import { forceLabel } from "./stacks.js";
+import { chippedLine } from "./keywords.js";
 
 function lendUnit(u, box) {
   const unit = S.units.get(u.unit) ?? u;
   const figure = isoSkin() ? unitFigure(unit.type, unit.owner, 32, 32, unit.look) : null;
   return h("label.check", { "data-unit": u.unit }, box, figure,
     ` ${unitLabel(unit)} · force ${forceLabel(u.strength)} · at (${u.x}, ${u.y})`);
+}
+
+/** What lending means (`{lines, reminders}`, view/casus_belli.rs), under the units to lend. */
+function lendingNotes(lending) {
+  return (lending?.lines ?? []).map((l, i) => h("p.lending-note", i === 0 ? chippedLine(l, lending.reminders) : l));
 }
 
 /** The map hooks (main.js `init`): `centerOn(x, y)` brings the camera to a plot. */
@@ -82,7 +88,7 @@ addHelp({
     h("h4", "The call"),
     h(
       "ul",
-      li("Each member able to fight the war is called, with an obligation: a share of its army, smaller the farther it is from the target."),
+      li("Each member is called, with an obligation: a share of its army, smaller the farther it is from the target."),
       li("You answer with a pledge or a refusal. A pledge is a promise: only the units you lend count, and you have until the deadline to lend them (the Crusades advisor, or the lend dialog after you pledge)."),
       li("No answer by the deadline counts as a refusal."),
     ),
@@ -103,7 +109,8 @@ addHelp({
   body: () => [
     h(
       "ul",
-      li("Lending means war with the crusade's target (you are asked to confirm the declaration)."),
+      li("Lending declares no war. Each civilization your lent units fight, and its master, gains a casus belli against you, for a number of turns after the last fight."),
+      li("You see what your lent units see."),
       li("Lent units join the Host where they stand. They cannot be recalled; when the crusade ends the survivors come home with their experience and promotions. A lent hero who falls escapes home instead of dying."),
       li("Only combat land units can be lent: not summoned units, not units aboard a ship or carrying others."),
       li("While lent, a unit's upkeep is the Host's, not yours."),
@@ -147,7 +154,7 @@ addHelp({
     h(
       "ul",
       li("The units serve a general dedicated to the borrower's war, which neither side controls, until the loan ends. They cannot be recalled, and come home then."),
-      li("Lending means war with the enemy the loan is against."),
+      li("Lending declares no war. Each civilization the lent units fight, and its master, gains a casus belli against the lender. The lender sees what they see."),
       li("The price is the rest of the deal: gold, gold per turn, technologies, resources. Anything paid every turn runs as long as the loan; cancelling it ends the loan."),
       li("A loan also ends early when the borrower makes peace with the enemy, the enemy is gone, or lender and borrower go to war."),
       li("The general's captures go to the borrower. When an AI asks you to lend, your advisor picks the units."),
@@ -242,7 +249,7 @@ export async function openLend(id) {
       onclick: async () => {
         const chosen = boxes.filter((b) => b.checked).map((b) => Number(b.value));
         if (!chosen.length) return toast("Choose the units to lend", "error");
-        const reply = await run({ c: "crusade_lend", crusade: id, units: chosen, declare_war: false });
+        const reply = await run({ c: "crusade_lend", crusade: id, units: chosen });
         if (reply) {
           toast(`${chosen.length} unit${chosen.length === 1 ? "" : "s"} lent`, "info");
           m.close("lent");
@@ -261,6 +268,7 @@ export async function openLend(id) {
         )
       : h("p.dim", "None of your units can be lent now."),
     total,
+    lendingNotes(q.rules?.lending),
     units.length ? lend : null,
   );
   return m.done;
@@ -397,6 +405,7 @@ export async function openTroops({ lend, other, way, maxTurns, current = null })
           : h("p.dim", "None of your units can be lent now.")
         : null,
       lend ? total : null,
+      lend ? lendingNotes(way.lending) : null,
       err,
     ],
     buttons: [

@@ -182,7 +182,7 @@ pub enum Command {
     /// Not in C++: lend `units` to crusade `crusade` (each becomes its Host's where it stands).
     /// Lending is war: when not at war with the target yet, `declare_war` must be set (else a
     /// confirmation comes back).
-    CrusadeLend { crusade: u32, units: Vec<UnitId>, declare_war: bool },
+    CrusadeLend { crusade: u32, units: Vec<UnitId> },
     /// Not in C++: propose an allied loan to `to`: the human lends (`lend`) or borrows
     /// `strength` against team `target` for `duration` turns, to attack it or (`defend`) to
     /// defend the borrower; `give` / `get` are trade items the human gives / asks with it;
@@ -357,9 +357,6 @@ pub enum Confirm {
     LoadUnit { transports: Vec<UnitId> },
     /// The end-turn gate (§2.3): resend with `force: true`.
     EndTurn { events: usize, votes: usize, elections: usize, research: bool, ready_units: usize, crusade_calls: usize },
-    /// Not in C++: lending to a crusade declares war on its target `team`: resend
-    /// `crusade_lend` with `declare_war: true`.
-    LendWar { team: TeamId },
     /// Not in C++: the other side's counter-offer to a `propose_loan`: resend the `propose_loan`
     /// with these terms ([`Confirm::to_json`] gives the command as `cmd`) to accept it.
     LoanCounter { to: PlayerId, lend: bool, target: TeamId, defend: bool, strength: i32, duration: i32, give: Vec<TradeData>, get: Vec<TradeData>, units: Vec<UnitId> },
@@ -397,7 +394,6 @@ impl Confirm {
                 "kind" => "end_turn", "events" => *events, "votes" => *votes, "elections" => *elections, "research" => *research, "ready_units" => *ready_units,
                 "crusade_calls" => *crusade_calls,
             },
-            Confirm::LendWar { team } => crate::jobj! { "kind" => "lend_war", "team" => *team },
             Confirm::LoanCounter { to, lend, target, defend, strength, duration, give, get, units } => {
                 let cmd = Command::ProposeLoan {
                     to: *to,
@@ -639,7 +635,7 @@ pub const COMMAND_FIELDS: &[(&str, &[&str])] = &[
     ("set_armageddon", &["value"]),
     ("choose_specialty", &["city", "option"]),
     ("crusade_answer", &["crusade", "strength"]),
-    ("crusade_lend", &["crusade", "units", "declare_war"]),
+    ("crusade_lend", &["crusade", "units"]),
     ("propose_loan", &["to", "lend", "target", "mission", "strength", "duration", "give", "get", "units"]),
     ("cast_at", &["unit", "spell", "target", "confirmed"]),
     ("place", &["spell", "target"]),
@@ -1031,7 +1027,7 @@ impl Command {
                 // Present: a strength, or null to refuse (a missing answer is not a refusal).
                 strength: if j.req_value("strength")?.is_null() { None } else { Some(j.req("strength")?) },
             },
-            "crusade_lend" => Command::CrusadeLend { crusade: j.req("crusade")?, units: j.req("units")?, declare_war: flag("declare_war")? },
+            "crusade_lend" => Command::CrusadeLend { crusade: j.req("crusade")?, units: j.req("units")? },
             "propose_loan" => {
                 let defend = match j.opt_str("mission")? {
                     None | Some("attack") => false,
@@ -1157,7 +1153,7 @@ impl Command {
             Command::SetArmageddon { value } => j.with("value", *value),
             Command::ChooseSpecialty { city, option } => j.with("city", *city).with("option", *option),
             Command::CrusadeAnswer { crusade, strength } => j.with("crusade", *crusade).with("strength", *strength),
-            Command::CrusadeLend { crusade, units, declare_war } => j.with("crusade", *crusade).with("units", ids(units)).with("declare_war", *declare_war),
+            Command::CrusadeLend { crusade, units } => j.with("crusade", *crusade).with("units", ids(units)),
             Command::ProposeLoan { to, lend, target, defend, strength, duration, give, get, units } => {
                 let items = |v: &[TradeData]| Json::Arr(v.iter().map(crate::view::diplo::trade_item_json).collect());
                 j.with("to", *to)
@@ -1214,8 +1210,8 @@ impl Command {
                 Some(s) => format!("crusade {crusade}: pledge strength {s}"),
                 None => format!("crusade {crusade}: refuse the call"),
             },
-            Command::CrusadeLend { crusade, units, declare_war } => {
-                format!("crusade {crusade}: lend {units:?}{}", if *declare_war { " declaring war" } else { "" })
+            Command::CrusadeLend { crusade, units } => {
+                format!("crusade {crusade}: lend {units:?}")
             }
             Command::ProposeLoan { to, lend, target, defend, strength, duration, give, get, units } => {
                 let items = |v: &[TradeData]| v.iter().map(|t| format!("{} {}", names::name(d, t.item_type), t.data)).collect::<Vec<_>>().join(", ");
@@ -2612,14 +2608,13 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
             Plan::Apply(Action::CrusadeAnswer { crusade: id, pledge })
         }
 
-        Command::CrusadeLend { crusade, units, declare_war } => {
+        Command::CrusadeLend { crusade, units } => {
             let id = CrusadeId(*crusade);
-            let Some(c) = g.crusade(id) else { return Err(CmdErr::Gone) };
+            if g.crusade(id).is_none() {
+                return Err(CmdErr::Gone);
+            }
             lendable_units(g, h, units)?;
             g.crusade_can_lend(id, h).map_err(|e| cannot(lend_error(e)))?;
-            if !g.at_war(team, c.target) && !declare_war {
-                return Ok(Plan::Confirm(Confirm::LendWar { team: c.target }));
-            }
             Plan::Apply(Action::CrusadeLend { crusade: id, units: units.clone() })
         }
 
@@ -2749,7 +2744,6 @@ fn lend_error(e: LendError) -> String {
         LendError::NoSuchCrusade => "no such crusade".into(),
         LendError::Dissolving => "the crusade is ending".into(),
         LendError::NotAllowed => "you cannot lend to this crusade (you are its target, its target's vassal or master, or a Host)".into(),
-        LendError::CannotDeclareWar => "you could not declare war on its target (a peace treaty, or no contact)".into(),
         LendError::NotALoanLender => "a loan's general takes units only through an agreed loan".into(),
         LendError::NotLendable(_) => "a unit cannot be lent".into(),
         LendError::NoUnits => "no unit".into(),
@@ -3291,7 +3285,7 @@ mod tests {
             Command::ChooseSpecialty { city: CityId(3), option: 1 },
             Command::CrusadeAnswer { crusade: 2, strength: Some(800) },
             Command::CrusadeAnswer { crusade: 2, strength: None },
-            Command::CrusadeLend { crusade: 0, units: vec![UnitId(4), UnitId(7)], declare_war: true },
+            Command::CrusadeLend { crusade: 0, units: vec![UnitId(4), UnitId(7)] },
             Command::ProposeLoan {
                 to: PlayerId(1),
                 lend: false,

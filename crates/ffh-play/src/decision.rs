@@ -470,6 +470,7 @@ pub fn loan(g: &Game, p: PlayerId, proposal: &ffh_core::crusade::loan::LoanPropo
         ffh_core::crusade::loan::LoanMission::Defend => format!("defend the borrower against {enemy}"),
     };
     let (give, get) = if lends { (&proposal.lender_gives, &proposal.borrower_gives) } else { (&proposal.borrower_gives, &proposal.lender_gives) };
+    let keywords = if lends { g.d.ty::<KeywordType>(crate::view::casus_belli::KEYWORD).into_iter().collect() } else { Vec::new() };
     let mut accept = DecisionOption::new("accept", "Accept");
     accept.tip = "Anything paid each turn runs as long as the loan.".into();
     Decision {
@@ -484,12 +485,12 @@ pub fn loan(g: &Game, p: PlayerId, proposal: &ffh_core::crusade::loan::LoanPropo
             t.duration,
             items(give),
             items(get),
-            if lends { " Your advisor picks the units you send." } else { "" }
+            if lends { format!(" Your advisor picks the units you send. {}", crate::view::casus_belli::lending_lines(g).join(" ")) } else { String::new() }
         ),
         options: vec![accept, DecisionOption::new("refuse", "Refuse")],
         advisor: Some(if advisor_accepts { 0 } else { 1 }),
         context: DecisionContext { other_player: Some(proposal.from), ..Default::default() },
-        keywords: Vec::new(),
+        keywords,
     }
 }
 

@@ -253,6 +253,9 @@
   // CASUS_BELLI_RAID_TURNS: the turns a raided team's casus belli holds after its raid war ends
   //      without becoming a war (default)
   "CASUS_BELLI_RAID_TURNS": 20,
+  // CASUS_BELLI_LENT_TURNS: the turns a team's casus belli against a lender of units holds after
+  //      the lent units last fought it (default)
+  "CASUS_BELLI_LENT_TURNS": 20,
   // ==== Trade (docs/TRADE.md) ====
   // CARAVAN_MOVE: the path cost a caravan travels at the end of each of its owner's turns
   "CARAVAN_MOVE": 12,

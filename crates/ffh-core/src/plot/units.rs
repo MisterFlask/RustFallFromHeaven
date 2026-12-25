@@ -915,8 +915,17 @@ impl Game {
     }
 
     /// C++ `CvPlot::changeAdjacentSight`: adds/removes `team`'s sight of radius `range`
-    /// around this plot (line of sight; `unit` supplies facing and see-invisible types).
+    /// around this plot (line of sight; `unit` supplies facing and see-invisible types). What a lent
+    /// unit sees, its lender's team sees too (docs/CRUSADE.md, "Lending").
     pub fn plot_change_adjacent_sight(&mut self, p: PlotIdx, team: TeamId, range: i32, increment: bool, unit: Option<UnitId>, update_plot_groups: bool) {
+        self.plot_change_team_sight(p, team, range, increment, unit, update_plot_groups);
+        if let Some(lender) = unit.and_then(|u| self.unit_lender_team(u)) {
+            self.plot_change_team_sight(p, lender, range, increment, unit, update_plot_groups);
+        }
+    }
+
+    /// [`Game::plot_change_adjacent_sight`] for `team` alone.
+    pub(crate) fn plot_change_team_sight(&mut self, p: PlotIdx, team: TeamId, range: i32, increment: bool, unit: Option<UnitId>, update_plot_groups: bool) {
         let aerial = unit.is_some_and(|u| self.unit_get_domain_type(u) == DomainType::DOMAIN_AIR);
 
         // C++ `pUnit->getFacingDirection(true)` for non-aerial units: the unit's facing only
