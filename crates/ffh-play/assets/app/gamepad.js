@@ -302,7 +302,7 @@ function enterScope(sc) {
     els.find((el) => el.matches(CHOICE)) ||
     (act && els.includes(act) && !dismissal(act) && act) ||
     els.find((el) => el.matches(".primary")) ||
-    els.find((el) => !dismissal(el) && !el.closest(".tap-mode")) ||
+    els.find((el) => !dismissal(el)) ||
     els[0] ||
     null;
   setFocus(first);
@@ -562,7 +562,7 @@ function setFocus(el) {
   // Scrolled only when part of it is hidden in a list, and then to the list's middle, so the
   // buttons around it show too. Before the focus: the focus places its tooltip by where it is.
   const r = rectOf(el);
-  if (!scrollers(el, null).every((n) => within(r, clipOf(n)))) el.scrollIntoView?.({ block: "center", inline: "center" });
+  if (!scrollers(el, null).every((n) => within(r, clipOf(n, el)))) el.scrollIntoView?.({ block: "center", inline: "center" });
   // (A text field takes the focus only on A: on a phone the focus brings the keyboard up.)
   const text = (el instanceof HTMLInputElement && !["button", "submit", "checkbox", "radio", "range", "color", "file"].includes(el.type)) || el instanceof HTMLTextAreaElement;
   if (!text) el.focus({ preventScroll: true });
@@ -578,12 +578,19 @@ function within(r, c) {
   return r.left >= c.left - 0.5 && r.top >= c.top - 0.5 && r.right <= c.right + 0.5 && r.bottom <= c.bottom + 0.5;
 }
 
-/** A scroll container's visible box (inside its borders: the panels' frames are wide). */
-function clipOf(n) {
+/** A scroll container's visible box (inside its borders: the panels' frames are wide), without the
+ *  strip at its top that a sticky head keeps from its descendant `el`, when given. */
+function clipOf(n, el = null) {
   const r = n.getBoundingClientRect();
   const left = r.left + n.clientLeft;
   const top = r.top + n.clientTop;
-  return { left, top, right: left + n.clientWidth, bottom: top + n.clientHeight };
+  return { left, top: top + (el ? headRoom(el) : 0), right: left + n.clientWidth, bottom: top + n.clientHeight };
+}
+
+/** The height a sticky head over `el`'s list covers (its `scroll-margin-top`: advisors.css
+ *  `.queue-head`), 0 without one or in the head itself. */
+function headRoom(el) {
+  return parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
 }
 
 /** A direction moves the focus inside the list the focused element is in first: the nearest
@@ -614,7 +621,10 @@ function moveFocus(sc, dir) {
       cands.push(el);
       rects.push(r);
     }
-    const i = focusStep(from, dir, rects);
+    // Below a list's sticky head: what the head covers comes before the head's own buttons.
+    let i = -1;
+    if (box && headRoom(P.focus)) i = focusStep(from, dir, rects.map((r, k) => (headRoom(cands[k]) ? r : from)));
+    if (i < 0) i = focusStep(from, dir, rects);
     if (i >= 0) return setFocus(cands[i]);
     // Nothing that way in this list: it scrolls on, if it can (the focused element's tooltip,
     // placed by where it was, goes).

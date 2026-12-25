@@ -368,6 +368,9 @@ html.iso .iso-gallery button.unit-chip.portrait:hover:not([disabled]) { border-c
 html.iso button.unit-chip.cargo { border-style: dashed; }
 /* The strip's selected unit (one selected: the strip holds every unit of the plot). */
 html.iso button.unit-chip.selected { border-color: var(--iso-gold-lt); box-shadow: 0 0 0 1px #0c0703, 0 0 6px rgba(255, 229, 140, 0.75); }
+/* The units a click on the chip pointed at selects (units.js `showWouldPick`); with Ctrl it is that
+   unit alone. */
+html.iso body:not(.ctrl-held) .iso-strip button.unit-chip.would-pick { border-color: #0c1322; outline: 2px dashed var(--iso-gold-lt); outline-offset: -2px; }
 html.iso .unit-chip .figure { margin-bottom: 6px; image-rendering: auto; }
 html.iso .unit-chip .chip-abbr { margin: auto; color: #fff8e4; }
 html.iso .unit-chip .chip-hp { position: absolute; left: 3px; right: 3px; bottom: 2px; height: 4px; background: #0c0703; }
@@ -498,7 +501,7 @@ html.iso #mapwrap .tooltip { z-index: 8; }
    #main's stacking context, #mapwrap forming none. */
 html.iso #mapwrap .tooltip.docked { box-sizing: border-box; max-width: none; overflow: hidden; }
 #mapwrap .tip-side.no-room { display: none; }
-html.iso #mapwrap .tooltip.docked.cut { -webkit-mask-image: linear-gradient(#000 calc(100% - 34px), transparent); mask-image: linear-gradient(#000 calc(100% - 34px), transparent); }
+html.iso #mapwrap .tooltip.cut { overflow: hidden; -webkit-mask-image: linear-gradient(#000 calc(100% - 34px), transparent); mask-image: linear-gradient(#000 calc(100% - 34px), transparent); }
 html.iso .tip-title { color: #fff8e4; }
 html.iso .tip-city { color: var(--iso-gold); }
 /* A unique improvement's block (what it does), between gilt rules; Herald stays at 20px (its
@@ -613,6 +616,7 @@ html.iso .tree-lane-name { font: 400 10px/14px var(--iso-font); color: var(--iso
 /* The techs keep their measured boxes: Herald at 1x, the grid's smallest size. */
 html.iso button.tech { border-width: 2px; border-style: solid; border-image: none; border-color: #8a6420; background: #0c2058; font: 400 10px/12px var(--iso-font); }
 html.iso button.tech .tech-sub { font-size: 10px; }
+html.iso #modals .tech-acts .tech-act { font-size: 10px; }
 html.iso button.tech.has { background: #24461c; border-color: var(--iso-good); }
 html.iso button.tech.researching { background: #1f4ea6; border-color: var(--iso-gold-lt); }
 html.iso button.tech.can { border-color: var(--iso-gold); }
@@ -1188,7 +1192,7 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
      plot; the implementer's choice for the small screen): a squad, or the strip, with no other
      unit to show goes with them. */
   html.iso .iso-card-mid.has-gallery .iso-strip .unit-chip.selected,
-  html.iso .iso-card-mid.has-gallery .iso-strip .promotion-tile:has(.unit-chip.selected),
+  html.iso .iso-card-mid.has-gallery .iso-strip .unit-tile:has(.unit-chip.selected),
   html.iso .iso-card-mid.has-gallery .iso-strip .strip-squad:not(:has(.unit-chip:not(.selected))),
   html.iso .iso-card-mid.has-gallery .iso-strip:not(.command-strip):not(:has(.unit-chip:not(.selected))) { display: none; }
   html.iso .iso-card-right { flex: 1 1 100%; min-width: 0; max-width: none; gap: 6px; }

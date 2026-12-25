@@ -2,23 +2,24 @@
 // or stop working it), the specialists with their +/- buttons, food, production, commerce,
 // happiness and health with their parts, culture, great people, buildings, religions, the
 // garrison; hurry, draft, emphasis, automated citizens and production; the production queue
-// and the chooser (units, buildings, projects (FfH rituals) and processes with cost and turns):
-// click replaces the current production, Shift-click appends, Ctrl-click inserts at the front
-// (C++ `CvNetPushOrder`'s flags), ✕ removes an order while the queue holds several.
+// and the chooser (units, buildings, projects (FfH rituals) and processes with cost and turns): a
+// build's body builds it now, its + (or a Shift-click) appends it, a Ctrl-click puts it first (C++
+// `CvNetPushOrder`'s flags), and the queue shows where it would go while one is pointed at
+// (`queueGhost`); ↑ puts a queued order first, ✕ removes one while the queue holds several.
 //
-// Every button sends what the Civ4 city screen sends (`do_task`, `push_order`, `pop_order`), and
-// the server says which are possible (the `city` query: `plus`/`minus` per specialist,
+// Every button sends what the Civ4 city screen sends (`do_task`, `push_order`, `pop_order`; the ↑
+// `order_first`), and the server says which are possible (the `city` query: `plus`/`minus` per specialist,
 // `can_work` per plot, `enabled` per hurry and buildable item).
 
 import * as api from "./api.js";
 import { S, dname, unitLabel, tname, orderName, info, turns, me, emit, tidx, ORDER_KINDS } from "./state.js";
-import { h, signed, setText, tapModes, compactScreen, padMode, errorText, toast } from "./dom.js";
+import { h, signed, setText, coarse, compactScreen, padMode, errorText, toast } from "./dom.js";
 import { openModal, ask } from "./modals.js";
 import { run } from "./commands.js";
 import { YIELD_COLORS } from "./tiles.js";
 import { look, uiIcon, typeIcon, barEl, pix } from "./look.js";
 import { focusOn, isoSkin, hd2dSkin, isoIcon, queueIcon, refreshCityPanel } from "./isoui.js";
-import { plotState, raiseOutpostLine, removeWords, specialistOutput, withArticle } from "./citywork.js";
+import { canPutFirst, orderPlace, plotState, raiseOutpostLine, removeWords, specialistOutput, withArticle } from "./citywork.js";
 import { infoTip, moodTip, roomText } from "./infotips.js";
 import { garrisonView, waypointView } from "./armies.js";
 import { governanceView } from "./governors.js";
@@ -121,15 +122,12 @@ export async function openCity(id, { popup = false } = {}) {
     await run({ c: "do_task", city: cityId, task: tidx("TaskType", t), data1, data2, option, alt: false, shift: false, ctrl: false });
     load();
   };
-  /** What a tap on a build does on a touch screen, for want of Shift and Ctrl: "now" (a click),
-   *  "queue" (Shift: append) or "first" (Ctrl: insert first). Kept while the screen is open. */
-  let tapMode = "now";
-  const setTapMode = (v) => {
-    tapMode = v;
-    load();
-  };
   /** The city as last read (its `ritual_head`: a world ritual in progress at the head). */
   let current = null;
+  /** The number of the last read begun, and of the one on screen (`load`). Between the two the
+   *  queue's rows may show another order at an index than the city has: ↑ and ✕ wait. */
+  let loading = 0;
+  let shown = 0;
   /** A ritual (any project) in progress at the head of the queue (docs/CARDS.md) loses its
    *  production when an action takes it off the head: asked first, Cancel focused. */
   const abandonOk = async () => {
@@ -140,9 +138,10 @@ export async function openCity(id, { popup = false } = {}) {
       { label: "Cancel", value: null },
     ], { tag: "abandon-ritual" }));
   };
-  const choose = async (order, type, ev) => {
-    const shift = !!ev.shiftKey || tapMode === "queue";
-    const ctrl = !!(ev.ctrlKey || ev.metaKey) || tapMode === "first";
+  /** Orders a build: `how` as `orderPlace` has it ("now", "queue" or "first"). */
+  const choose = async (order, type, how) => {
+    const shift = how === "queue";
+    const ctrl = how === "first";
     const head = current?.ritual_head;
     const same = head && order === tidx("OrderType", "ORDER_CREATE") && type === head.project;
     if (!shift && !same && !(await abandonOk())) return;
@@ -154,8 +153,19 @@ export async function openCity(id, { popup = false } = {}) {
     } else load();
   };
   const remove = async (index) => {
+    if (shown !== loading) return;
     if (index === 0 && !(await abandonOk())) return;
     if (await run({ c: "pop_order", city: cityId, index })) load();
+  };
+  /** Puts the queue's order `index` first, whether or not the city could order it now. The
+   *  production in it is the city's, not the order's, so none is lost; a ritual at the head loses
+   *  its own. The server refuses if another order is at `index`; the queue is read again then too. */
+  const putFirst = async (index) => {
+    if (shown !== loading) return;
+    const { order, type } = current.queue[index];
+    if (!(await abandonOk())) return;
+    await run({ c: "order_first", city: cityId, index, order, data: type });
+    load();
   };
   const go = (step) => {
     const list = ownCities();
@@ -167,7 +177,9 @@ export async function openCity(id, { popup = false } = {}) {
     emit("center", S.cities.get(cityId).x, S.cities.get(cityId).y);
     load();
   };
-  let loading = 0;
+  /** The queue's head stays over the builds where the screen has room (advisors.css `.queue-head`):
+   *  its height, which scrolling a build into view leaves free. */
+  const headRoom = new ResizeObserver(([e]) => m.el.style.setProperty("--queue-head", `${Math.ceil(e.borderBoxSize[0].blockSize)}px`));
   const load = async () => {
     const n = ++loading;
     let c;
@@ -178,14 +190,25 @@ export async function openCity(id, { popup = false } = {}) {
       return;
     }
     if (m.closed || n !== loading) return;
+    // The same city again: its panels stay scrolled where they were, and a key's focus on the build
+    // it was on (its + pressed again adds another).
+    const again = current?.id === c.id;
+    const scrolled = again ? [...m.el.querySelectorAll(".city-col")].map((e) => e.scrollTop) : [];
+    const focus = again && m.el.contains(document.activeElement) && document.activeElement.matches(".build-item > :focus-visible") ? document.activeElement : null;
     current = c;
+    shown = n;
     m.el.dataset.city = String(cityId);
     m.el.dataset.realm = tname("CivilizationType", c.owner === me()?.player ? me()?.civ : S.players.get(c.owner)?.civ) ?? "";
-    m.setBody(popup ? promptView(c, { choose, remove, tap: [tapMode, setTapMode], reload: load }) : screen(c, { task, choose, remove, go, overlay, tap: [tapMode, setTapMode], reload: load, close: () => m.close(null) }));
+    m.setBody(popup ? promptView(c, { choose, remove, putFirst, reload: load }) : screen(c, { task, choose, remove, putFirst, overlay, reload: load, close: () => m.close(null) }));
     if (hd2dSkin()) {
       filterBuilds(m.el);
       if (!overlay && !popup) cityJumps(m.el);
     }
+    headRoom.disconnect();
+    const head = m.el.querySelector(".queue-head");
+    if (head) headRoom.observe(head);
+    m.el.querySelectorAll(".city-col").forEach((e, i) => (e.scrollTop = scrolled[i] ?? 0));
+    if (focus) m.el.querySelector(`.build-item > .${focus.classList[0]}[data-order="${focus.dataset.order}"][data-type="${focus.dataset.type}"]`)?.focus({ preventScroll: true });
     if (overlay) {
       const mine = me()?.player;
       // A click works the plot of the city these plots are of (Previous / Next may have moved on).
@@ -248,6 +271,7 @@ export async function openCity(id, { popup = false } = {}) {
   load();
   if (!popup) screenGo = go;
   const v = await m.done;
+  headRoom.disconnect();
   compact?.removeEventListener("change", reflow);
   if (overlay) emit("city-overlay", null);
   refreshCityPanel();
@@ -916,71 +940,111 @@ function manageView(c, task) {
   );
 }
 
-/** The production queue (`ol.queue`). `compact` (the build prompt): an empty queue is the one
- *  line. */
-function queueView(c, remove, { compact = false } = {}) {
+/** The production queue (`ol.queue`), with a row kept for the ghost (`queueGhost`). `compact` (the
+ *  build prompt): an empty queue is the one line. */
+function queueView(c, { remove, putFirst }, { compact = false } = {}) {
   // This game's governors: a governed city's production is its governor's; the player places
   // empire orders there (units, wonders, palaces, rituals), which can be taken off.
   const locked = !!c.governance?.governed;
   return h(
-    `ol.queue${compact ? ".compact" : ""}`,
+    `ol.queue${compact ? ".compact" : ""}${c.queue.length ? "" : ".empty"}`,
     c.queue.length
       ? c.queue.map((o, i) =>
           h(
             "li",
-            hd2dSkin() ? queueIcon(o) : null,
-            h("span.order-name", orderName(o.order, o.type)),
-            h("span.dim.order-turns", o.turns !== null ? ` ${turns(o.turns)}` : ""),
+            orderCells(o),
             // A muster pick (docs/MUSTER.md): a lead order, labelled with its army.
-            o.muster ? h("span.muster-tag", { title: "Joins the group when trained. A lead order: it stays ahead of the city's own orders." }, `${hd2dSkin() ? "" : " · "}Muster: ${o.muster}`) : o.empire ? h("span.dim.empire-tag", hd2dSkin() ? "Empire order" : " · empire order") : null,
+            o.muster ? h("span.muster-tag", { title: "Joins the group when trained. A lead order: it stays ahead of the city's own orders." }, `${hd2dSkin() ? "" : " · "}Muster: ${o.muster}`) : o.empire ? empireTag() : null,
+            canPutFirst(c, i) ? h("button.small.put-first", { title: "Put first", "aria-label": `Put ${orderName(o.order, o.type)} first`, onclick: () => putFirst(i) }, "↑") : null,
             // The exe pops an order only while the queue holds more than one (CvGameInterface
             // `getOrderQueueLength() > 1`); the only order is replaced by choosing another.
             // In a governed city only an empire order comes off (the governor resumes after it).
             // A muster pick always comes off (the last one ends the muster).
             o.muster || (locked ? o.empire : c.queue.length > 1)
-              ? h("button.small", { title: o.muster ? "Take the muster order off" : locked ? "Take the empire order off" : "Remove from the queue", "aria-label": "Remove", "data-index": i, onclick: () => remove(i) }, "✕")
+              ? h("button.small.remove", { title: o.muster ? "Take the muster order off" : locked ? "Take the empire order off" : "Remove from the queue", "aria-label": `Remove ${orderName(o.order, o.type)}`, "data-index": i, onclick: () => remove(i) }, "✕")
               : null,
           ),
         )
       : h("li.dim", locked ? "Nothing yet: the governor chooses when your turn ends." : compact ? "Nothing is being built." : "Nothing: choose below."),
+    h("li.queue-ghost", { "aria-hidden": "true" }),
   );
 }
 
-/** What clicking a build does besides building it now: add to queue (Shift) or put first (Ctrl).
- *  Touch screens always show the row (style.css); `always` shows it to a mouse too (the build
- *  prompt), as "Click:". */
-function chooseModes([tapMode, setTapMode], always = false, lead = false) {
-  const touch = !always || (globalThis.matchMedia?.("(pointer: coarse)").matches ?? false);
-  const labelText = padMode() ? "A:" : touch ? "Tap:" : "Click:";
-  // Lead orders (muster picks, docs/MUSTER.md) stay ahead: a new order goes behind them.
-  const el = tapModes(
-    tapMode,
-    [
-      ["now", "Build now", lead ? "Replace current production (behind the muster orders)" : "Replace current production"],
-      ["queue", "Add to queue", "Add to the end of the queue (Shift-click)"],
-      ["first", "Put first", lead ? "Place first, behind the muster orders (Ctrl-click)" : "Place at the front of the queue (Ctrl-click)"],
-    ],
-    setTapMode,
-  );
-  if (always) {
-    el.classList.add("always");
-    const label = el.querySelector("span.dim");
-    if (label) label.textContent = labelText;
-  }
-  return el;
+/** An order's icon, name and turns in the queue (`o`: { order, type, turns }). */
+function orderCells(o) {
+  return [hd2dSkin() ? queueIcon(o) : null, h("span.order-name", orderName(o.order, o.type)), h("span.dim.order-turns", o.turns !== null ? ` ${turns(o.turns)}` : "")];
+}
+
+function empireTag() {
+  return h("span.dim.empire-tag", hd2dSkin() ? "Empire order" : " · empire order");
+}
+
+/** How a click or a key with these modifiers orders a build (`orderPlace`). */
+function howOf(ev) {
+  return ev.shiftKey ? "queue" : ev.ctrlKey || ev.metaKey ? "first" : "now";
+}
+
+/** The queue's preview: while the pointer or the focus is on a build's body or on its +, a ghost
+ *  row stands in queue `list` where the order would go (`orderPlace`), the order it would replace
+ *  struck through; Shift and Ctrl held move it. Returns `watch(el, item, b, how)`: `el` (in the
+ *  list entry `item`) orders buildable `b`, always as `how` when given. A finger points at nothing
+ *  before it taps, so a touch screen has no ghost (style.css drops its row). */
+function queueGhost(c, list) {
+  const rows = [...list.children];
+  const ghost = rows.pop();
+  let aim = null;
+  let held = "now";
+  const draw = () => {
+    const how = aim && (aim.how ?? held);
+    const place = aim && orderPlace(c, aim.b.order, aim.b.type, how);
+    ghost.classList.toggle("on", !!aim);
+    rows.forEach((row, i) => row.classList.toggle("replaced", !!place && i === place.replaces));
+    list.insertBefore(ghost, (place && c.queue.length ? rows[place.at] : null) ?? null);
+    if (!aim) return ghost.replaceChildren();
+    ghost.replaceChildren(...[...orderCells(aim.b), c.governance?.governed ? empireTag() : null].filter(Boolean));
+    aim.item.classList.toggle("adding", how === "queue" && !c.governance?.governed);
+    // A queue longer than its box scrolls to the ghost.
+    if (list.scrollHeight > list.clientHeight) list.scrollTop = ghost.offsetTop - list.offsetTop - (list.clientHeight - ghost.offsetHeight) / 2;
+  };
+  const set = (next) => {
+    aim?.item.classList.remove("adding");
+    aim = next;
+    for (const type of ["keydown", "keyup"]) window[aim ? "addEventListener" : "removeEventListener"](type, onKey, true);
+    draw();
+  };
+  const onKey = (ev) => {
+    if (!list.isConnected) return set(null);
+    held = howOf(ev);
+    draw();
+  };
+  return (el, item, b, how = null) => {
+    const on = (ev) => {
+      if (coarse() && !padMode()) return;
+      if (ev.type === "pointerenter") held = howOf(ev);
+      set({ el, item, b, how });
+    };
+    const off = () => aim?.el === el && set(null);
+    el.addEventListener("pointerenter", on);
+    el.addEventListener("focus", on);
+    el.addEventListener("pointerleave", off);
+    el.addEventListener("blur", off);
+  };
 }
 
 /** What the city can build, by group (units, buildings, projects and rituals, processes): a
- *  button each with its tooltip, turns and cost; `choose(order, type, ev)` on a click. */
-function buildLists(c, choose) {
-  // A governed city lists what may be an empire order (the server's list); a click places one.
+ *  button each with its tooltip, turns and cost, and a + that adds it to the end of the queue;
+ *  `choose(order, type, how)` on a click, previewed in queue `list`. */
+function buildLists(c, choose, list) {
+  const watch = queueGhost(c, list);
+  // A governed city lists what may be an empire order (the server's list); a click places one,
+  // always ahead of the governor's choice, so there is no +.
   const locked = !!c.governance?.governed;
   const lists = GROUPS.map(([order, label]) => {
     const items = c.buildable.filter((b) => b.order === order);
     if (!items.length) return null;
     return h(
       "div.section.builds",
-      { "data-category": order },
+      { "data-category": order, "data-tip-clear": "" },
       h("h4", label),
       h(
         "div.build-grid",
@@ -992,25 +1056,31 @@ function buildLists(c, choose) {
           const ritual = b.ritual ?? null;
           // Why a disabled entry cannot be started: the rules' own refusal (the server's `why`).
           const why = !b.enabled ? (ritual?.why ?? b.why ?? null) : null;
-          // What a click does (none on a disabled entry).
-          const click = !b.enabled ? null : locked ? "Click: empire order, ahead of the governor's choice." : "Click: build now. Shift: add to the queue. Ctrl: put first.";
-          return h(
+          const name = dname(kind, b.type);
+          let onAdd = false;
+          const body = h(
             `button.build${ritual ? ".ritual-build" : ""}`,
             {
               disabled: !b.enabled,
               "data-order": order,
               "data-type": b.type,
-              tip: infoTip(kind, b.type, { hint: [nationalHint(b), b.training_source ? `Training from ${b.training_source}.` : null, why ?? click].filter(Boolean).join(" ") }),
-              onclick: (ev) => choose(order, b.type, ev),
+              tip: infoTip(kind, b.type, { hint: [nationalHint(b), b.training_source ? `Training from ${b.training_source}.` : null, why].filter(Boolean).join(" ") }),
+              onclick: (ev) => choose(order, b.type, howOf(ev)),
             },
             isoSkin() ? buildIcon(order, b.type) : null,
-            h("span", dname(kind, b.type)),
+            h("span", name),
             h("span.dim", b.turns !== null ? [`${turns(b.turns)} · `, h("span.cost", { tip: "Production cost" }, ic("production"), String(b.cost))] : ""),
             ritual?.rules ? h("span.ritual-rules", markup(ritual.rules)) : null,
             ritual ? keywordChips(ritual.reminders) : null,
             ritual?.note ? h("span.ritual-note", ritual.note) : null,
             ritual && why ? h("span.ritual-why.warn", why) : null,
           );
+          const add = b.enabled && !locked ? h("button.build-add", { "aria-label": `Add ${name} to the queue`, "data-order": order, "data-type": b.type, onclick: (ev) => choose(order, b.type, ev.detail && !onAdd ? howOf(ev) : "queue") }, "+") : null;
+          // A tap that began on the build, before the + showed under the finger, is the build's.
+          const item = h(`div.build-item${ritual ? ".ritual-item" : ""}`, { onpointerdown: (ev) => (onAdd = !!add?.contains(ev.target)) }, body, add);
+          if (b.enabled) watch(body, item, b);
+          if (add) watch(add, item, b, "queue");
+          return item;
         }),
       ),
     );
@@ -1044,7 +1114,10 @@ function filterBuilds(dialog) {
   for (const [id, name] of [["all", "All"], ...groups]) {
     nav.append(h("button.small", { type: "button", "data-category": id, onclick: () => show(String(id)) }, name));
   }
-  sections[0].before(nav);
+  // Over the builds, with the queue where that stays in view (advisors.css `.queue-head`).
+  const head = dialog.matches(".city-overlay, .build-prompt") && !compactScreen() ? dialog.querySelector(".queue-head") : null;
+  if (head) head.append(nav);
+  else sections[0].before(nav);
   show(groups.some(([id]) => String(id) === dialog.dataset.category) ? dialog.dataset.category : "all");
 }
 
@@ -1059,16 +1132,17 @@ function cityJumps(dialog) {
   if (jumps.childElementCount > 1) dialog.querySelector(".modal-head").after(jumps);
 }
 
-/** The full screen's production: the current build's progress, the queue, what a tap does, then
- *  the build lists (in a governed city, what may be an empire order). */
-function productionView(c, choose, remove, tap) {
+/** The full screen's production: the current build's progress, the queue, then the build lists (in
+ *  a governed city, what may be an empire order). */
+function productionView(c, { choose, remove, putFirst }) {
   const prod = c.production;
   // This game's governors: a governed city's production is its governor's; the player places
   // empire orders there.
   const locked = !!c.governance?.governed;
+  const queue = queueView(c, { remove, putFirst });
   return [
     h(
-      "div.section.production-queue",
+      "div.section.production-queue.queue-head",
       h("h4", "Production"),
       h(
         "div.prod-line",
@@ -1078,27 +1152,26 @@ function productionView(c, choose, remove, tap) {
       ),
       // The muster pool (docs/MUSTER.md, section 6): what the city gives it now.
       prod.muster_pool > 0 ? h("div.dim.muster-pool-line", `Muster pool: -${prod.muster_pool} per turn.`) : null,
-      queueView(c, remove),
+      queue,
       locked ? h("p.dim.governed-note", "Empire orders: units, wonders, palaces and rituals. The governor builds the rest: see Governance below.") : null,
-      locked ? null : chooseModes(tap, true, c.queue.some((o) => o.muster)),
     ),
-    ...buildLists(c, choose),
+    ...buildLists(c, choose, queue),
   ];
 }
 
 /** The build prompt (`openCity` with `popup`): the city's size, food and production in one row,
- *  the queue, what a click does, and the build lists. */
-function promptView(c, { choose, remove, tap, reload }) {
+ *  the queue and the build lists. */
+function promptView(c, { choose, remove, putFirst, reload }) {
   const locked = !!c.governance?.governed;
+  const queue = queueView(c, { remove, putFirst }, { compact: true });
   return [
     h("div.city-summary.prompt-summary", summaryRow(c, { prompt: true }), wonderView(c), specialtyView(c, reload)),
-    queueView(c, remove, { compact: true }),
-    locked ? h("p.dim.governed-note", "Empire orders: units, wonders, palaces and rituals. The governor builds the rest.") : chooseModes(tap, true, c.queue.some((o) => o.muster)),
-    h("div.prompt-builds", buildLists(c, choose)),
+    h("div.queue-head", queue, locked ? h("p.dim.governed-note", "Empire orders: units, wonders, palaces and rituals. The governor builds the rest.") : null),
+    h("div.prompt-builds", buildLists(c, choose, queue)),
   ];
 }
 
-function screen(c, { task, choose, remove, overlay, tap, reload, close }) {
+function screen(c, { task, choose, remove, putFirst, overlay, reload, close }) {
   // On the map (the isometric interface) the plots are worked there: citywork.js draws the
   // citizens on them; the dialog shows them as a grid.
   const plots = overlay ? null : plotGrid(c, task);
@@ -1110,7 +1183,7 @@ function screen(c, { task, choose, remove, overlay, tap, reload, close }) {
   const garrison = garrisonView(c);
   const waypoint = waypointView(c, reload, close);
   // The sally posture beside the garrison (docs/RAIDS.md, section 4).
-  const right = h("div.city-col", productionView(c, choose, remove, tap), manageView(c, task), garrison || waypoint ? h("div.section.garrison-section", garrison, waypoint) : null, sallyView(c, reload), endingView(c, close), governanceView(c, reload));
+  const right = h("div.city-col", productionView(c, { choose, remove, putFirst }), manageView(c, task), garrison || waypoint ? h("div.section.garrison-section", garrison, waypoint) : null, sallyView(c, reload), endingView(c, close), governanceView(c, reload));
   return [summaryView(c, reload, overlay), h("div.city-cols", left, right)];
 }
 

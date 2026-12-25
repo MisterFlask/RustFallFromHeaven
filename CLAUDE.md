@@ -139,9 +139,14 @@ Full AI design principles, the 7-step measurement loop, and probe rules live in 
   fleet). Groups are **only a UI convenience** (owner, 2026-12-22): the player should never have to
   reason about them, so an order never merges or ends one, and an army ends only by *Dissolve army*. See `docs/MUSTER.md` sections 2 and 7.
 - **Bare, idiomatic mechanical text:** labels, numbers, and the rule itself — no lore fluff or
-  mood, written in clear strategy-game UI English (`tile`, not `plot`; `Click:` / `On completion:`;
+  mood, written in clear strategy-game UI English (`tile`, not `plot`; `On completion:`;
   `per turn`; scannable `\n`-separated bullets for 3+ rules; active voice; Oxford comma). Full
   style guide in `docs/PLAY_DESIGN.md` §4.10.
+- **Affordances, not instructions** (the owner, 2026-12-24; `docs/PLAY_DESIGN.md` §4.11): no
+  `Click:`, `Tap:`, `Drag`, `Hover`, `Right-click` or `Esc cancels` in player-facing text unless
+  the control cannot show it. Change the control (a visible button, a lit target, a ghost of the
+  result, a key cap), and show each fact where and when it is used. The Keys help is the one place
+  that lists gestures.
 - **Separate rules text from reminder text** (`docs/PLAY_DESIGN.md` §4.8): reusable concepts are
   keywords (`data/json/keywords.jsonc`) rendered in their own reminder box — never restate a
   keyword's rule inside an entity's text (`crates/ffh-play/tests/keywords.rs` enforces this).

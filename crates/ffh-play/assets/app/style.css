@@ -68,6 +68,12 @@ body {
 #mapwrap canvas { -webkit-touch-callout: none; }
 body.busy { cursor: progress; }
 body.picking #mapwrap canvas.map { cursor: crosshair; }
+/* What a right-click does with the selection on the tile pointed at (map.js `setAim`: look.js's
+   pointers), and the battle plan's disc there, which a click opens. */
+body:not(.picking, .busy) #mapwrap canvas.map[data-aim="move"] { cursor: var(--cursor-move, default); }
+body:not(.picking, .busy) #mapwrap canvas.map[data-aim="attack"] { cursor: var(--cursor-attack, default); }
+body:not(.picking, .busy) #mapwrap canvas.map[data-aim="invalid"] { cursor: var(--cursor-invalid, not-allowed); }
+body:not(.picking, .busy) #mapwrap canvas.map.on-plan { cursor: pointer; }
 ::selection { background: var(--c-dusk); color: var(--c-vellum); }
 
 /* Scrollbars: thin and dark, so a scrolling panel (the tech tree, a city, the messages) keeps the
@@ -217,7 +223,8 @@ body[data-phase="running"] #phase { animation: breathe 2.8s ease-in-out infinite
 .ritual-entry.pending .ritual-entry-where { color: var(--c-ritual); }
 .ritual-entry .swatch { margin-right: 6px; }
 /* The production list's world ritual: a whole row, with its rules line and why it cannot start. */
-button.build.ritual-build { grid-column: 1 / -1; flex-wrap: wrap; row-gap: 2px; }
+.build-item.ritual-item { grid-column: 1 / -1; }
+button.build.ritual-build { flex-wrap: wrap; row-gap: 2px; }
 .build .ritual-rules { display: block; flex: 1 1 100%; font-size: 12px; color: var(--dim); white-space: normal; text-align: left; }
 .build .ritual-why { display: block; flex: 1 1 100%; font-size: 12px; white-space: normal; text-align: left; }
 .build .ritual-note { display: block; flex: 1 1 100%; font-size: 12px; white-space: normal; text-align: left; }
@@ -264,6 +271,10 @@ html.art #top .sep { display: block; }
 .tip-city { color: var(--c-sand); }
 .tip-ritual { color: #c9a0ff; }
 .tip-path { color: var(--c-bone); margin-top: 3px; }
+/* The mouse button that sends the selection there (units.js `rightButton`). */
+.mouse-right { width: 11px; height: 15px; margin-left: 7px; vertical-align: -2px; }
+.mouse-right .lit { fill: #f0cc66; }
+.mouse-right .body { fill: none; stroke: currentColor; stroke-width: 1.2; }
 .tip-unique { margin: 4px 0; padding: 4px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .tip-unique-name { color: var(--c-sand); }
 .tip-effects { font-size: 12px; line-height: 1.4; }
@@ -576,14 +587,29 @@ button.build > .unlocks { flex: 1 1 100%; min-width: 0; overflow: hidden; text-o
 ol.queue { margin: 2px 0; padding-left: 22px; }
 ol.queue li { margin: 2px 0; }
 ol.queue button { margin-left: 8px; }
+/* The queue's preview (city.js `queueGhost`): the row kept for the ghost, the ghost where a build
+   pointed at would go, and the order it would replace. An empty queue's one line gives way to it. */
+ol.queue .queue-ghost { visibility: hidden; min-height: 1.4em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+ol.queue .queue-ghost.on { visibility: visible; color: var(--accent); outline: 1px dashed currentColor; outline-offset: -1px; }
+ol.queue.empty:not(:has(.queue-ghost.on)) .queue-ghost, ol.queue.empty:has(.queue-ghost.on) > li.dim { display: none; }
+ol.queue li.replaced { opacity: 0.55; list-style-type: none; counter-increment: list-item 0; }
+ol.queue li.replaced .order-name { text-decoration: line-through; }
+/* A build and its +, at its right edge: shown with the pointer or the focus on the build; beside it
+   (a target of its own) for a finger and a controller. */
+.build-item { position: relative; display: flex; min-width: 0; }
+.build-item > button.build { flex: 1 1 0; min-width: 0; }
+.build-item:has(> .build-add) > button.build { padding-right: 34px; }
+.build-add { position: absolute; right: 4px; top: 4px; bottom: 4px; width: 26px; padding: 0; opacity: 0; pointer-events: none; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.build-item:hover > .build-add, .build-item:focus-within > .build-add { opacity: 1; pointer-events: auto; }
+body.pad-mode .build-item:has(> .build-add) > button.build { padding-right: 8px; }
+body.pad-mode .build-add { position: static; opacity: 1; pointer-events: auto; flex: 0 0 40px; }
 /* The build prompt (city.js `promptView`): the city's numbers in a row, the queue, the builds in a
-   grid as wide as the dialog; its click modes for a mouse too (`.tap-mode.always`). */
+   grid as wide as the dialog. */
 .modal.city-screen.build-prompt { width: min(880px, 100%); }
 .build-prompt .prompt-summary .cs-row { flex-wrap: wrap; row-gap: 4px; }
 .build-prompt .build-grid { grid-template-columns: repeat(auto-fill, minmax(min(170px, calc(50% - 2px)), 1fr)); }
 .build-prompt .section.builds h4 { margin: 6px 0 2px; }
-.build-prompt ol.queue:has(> li.dim:only-child) { list-style: none; padding-left: 0; }
-.tap-mode.always { display: flex; }
+.build-prompt ol.queue.empty { list-style: none; padding-left: 0; }
 button.build .cost { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
 .swatch { display: inline-block; width: 9px; height: 9px; margin-right: 4px; border: 1px solid var(--c-void); vertical-align: 0; }
 /* This game's armies (armies.js): the unit row's army badge, the Military screen's cards, the city
@@ -1006,7 +1032,6 @@ button.tree-search-hit {
 }
 button.tree-search-hit:hover { background: var(--panel-2); border-color: var(--c-gold); }
 .tree-search-empty { padding: 6px 8px; font-size: 12px; }
-.tap-mode.tree-modes { display: flex; margin: 0; }
 .tree-zoom { display: flex; align-items: center; gap: 3px; margin: 0; }
 .tree-zoom button { min-width: 26px; padding: 2px 6px; font-size: 12px; }
 .tree-zoom-now { min-width: 38px; text-align: center; font-size: 12px; color: var(--dim); }
@@ -1091,7 +1116,34 @@ button.tech.later .tech-name { color: var(--c-stone); }
 .tree.focus button.tech.lit.next { box-shadow: 0 0 0 1px var(--c-frost); }
 .tree.focus button.tech.selected, button.tech.selected { opacity: 1; box-shadow: 0 0 0 2px var(--c-gold), 0 0 14px rgba(240, 180, 67, 0.35); }
 .tree button.tech.search-match { opacity: 1; box-shadow: 0 0 0 2px var(--c-gold), 0 0 12px rgba(240, 180, 67, 0.45); }
-.tree.focus button.tech:hover { opacity: 1; box-shadow: 0 0 0 2px var(--c-gold); }
+.tree.focus .tech-card:hover > button.tech { opacity: 1; box-shadow: 0 0 0 2px var(--c-gold); }
+/* A tech's card: its button and, over the button's bottom edge, Research (with what it takes) and
+   "+N" (queue it at place N), while the card is pointed at, focused or selected (empire.js
+   `techActs`). They take the place of its turns and cost. Shift held lights the pointed "+N".
+   (Unseen by opacity, not visibility: Tab steps from the card onto them.) */
+.tech-card { position: absolute; }
+.tech-card > button.tech { inset: 0; width: 100%; height: 100%; }
+.tech-acts { position: absolute; left: 1px; right: 1px; bottom: 1px; height: 20px; display: flex; opacity: 0; pointer-events: none; }
+.tech-card:is(:hover, :has(:focus-visible, .pad-focus)) > .tech-acts, button.tech.selected + .tech-acts { opacity: 1; pointer-events: auto; }
+.tech-card:is(:hover, :has(:focus-visible, .pad-focus, > button.tech.selected)):has(> .tech-acts) :is(.tech-sub, .tech-bar, .tech-pct) { visibility: hidden; }
+.tree.no-acts .tech-acts { display: none; }
+.tree.no-acts .tech-card.tech-card > button.tech :is(.tech-sub, .tech-bar, .tech-pct) { visibility: visible; }
+#modals .tech-acts .tech-act {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 0; padding: 0 6px;
+  border: 0 solid var(--c-gold); border-top-width: 1px; border-image: none; border-radius: 0; box-shadow: none; text-shadow: none;
+  background: #33270c; color: var(--c-vellum); font-size: 12px; font-weight: 600; font-variant-numeric: lining-nums; line-height: 1; white-space: nowrap;
+}
+#modals .tech-acts .tech-now { flex: 1; }
+#modals .tech-acts :is(.tech-add, .tech-in-queue) { flex: none; min-width: 44px; border-left-width: 1px; }
+#modals .tech-acts .tech-in-queue { color: var(--dim); font-weight: 400; }
+#modals .tech-acts button.tech-act:hover, #modals .shift-held .tech-card:hover button.tech-add { background: var(--c-gold); color: var(--c-void); }
+#modals .shift-held .tech-card:hover button.tech-now:not(:focus-visible) { background: #33270c; color: var(--c-vellum); }
+#modals .tech-acts button.tech-act:focus-visible { outline: 2px solid var(--c-vellum); outline-offset: -2px; }
+/* A finger's height, over what the tech unlocks (the details list it). */
+@media (pointer: coarse) {
+  #modals .tech-acts { height: 36px; }
+  #modals .tech-acts .tech-add { min-width: 56px; }
+}
 
 /* Bottom legend bar under the tree canvas. */
 .tree-legend {
@@ -1160,7 +1212,6 @@ button.ti-mobile-close { display: none; }
 .ti-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px 18px; display: flex; flex-direction: column; gap: 6px; }
 .ti-empty { padding: 18px 14px; color: var(--dim); font-size: 13px; }
 .ti-empty-note { padding: 8px 0; font-size: 12px; }
-.ti-inspect-hint { font-size: 11px; color: var(--c-gold); opacity: 0.85; margin-bottom: 2px; }
 .ti-sec-head {
   margin: 10px 0 3px; font-size: 11px; letter-spacing: 0.09em; text-transform: uppercase;
   color: var(--dim); border-bottom: 1px solid rgba(255, 255, 255, 0.07); padding-bottom: 3px;
@@ -1437,7 +1488,7 @@ html:not(.iso) #opt-music-volume { accent-color: var(--c-gold); }
 .unit-row.cargo { margin-left: 14px; }
 button.promote { border-color: var(--c-ochre); color: var(--c-vellum); }
 /* The gold arrow is a separate target from the figure underneath it. */
-.promotion-tile { display: inline-flex; position: relative; min-width: 0; flex: none; }
+.promotion-tile, .unit-tile { display: inline-flex; position: relative; min-width: 0; flex: none; }
 .promotion-face { align-self: center; }
 html body button.promotion-badge:not([disabled]) {
   display: inline-grid; place-items: center; flex: none; vertical-align: middle;
@@ -1450,10 +1501,25 @@ html body button.promotion-badge:not([disabled]) {
 html body button.promotion-badge:is(:hover,:focus-visible):not([disabled]) {
   outline: 2px solid #fff6c6; outline-offset: 1px; background: #fff2a5; color: #15101a;
 }
-.promotion-tile > .promotion-badge { position: absolute; top: 0; right: 0; z-index: 2; }
+:is(.promotion-tile, .unit-tile) > .promotion-badge { position: absolute; top: 0; right: 0; z-index: 2; }
+/* What a Ctrl-click on a unit's or force's tile does (units.js `pickToggle`), over its lower left
+   corner, above the health bar: seen while the tile is pointed at or has the keyboard's focus, and
+   on every tile while Ctrl is held. */
+html body button.pick-toggle:not([disabled]) {
+  position: absolute; left: 2px; bottom: 7px; z-index: 2; opacity: 0; pointer-events: none;
+  display: grid; place-items: center; width: 17px; height: 17px; min-width: 0; min-height: 0; padding: 0; margin: 0;
+  border: 1px solid #d9b25c; border-image: none; border-radius: 0; background: #101a30; color: #f5df9c;
+  box-shadow: 0 0 0 1px #070a12; font: 700 15px/1 "Segoe UI", system-ui, sans-serif; text-shadow: none; cursor: pointer;
+}
+html body :is(.unit-tile, .roster-member, .unit-row):is(:hover, :has(:focus-visible)) > button.pick-toggle:not([disabled]),
+html body.ctrl-held button.pick-toggle:not([disabled]) { opacity: 1; pointer-events: auto; }
+html body button.pick-toggle:is(:hover, :focus-visible):not([disabled]) { background: #d9b25c; color: #101a30; outline: none; }
+/* The force's tile: above its name. In the roster over the figure, in the flat map's list in the row. */
+html body .command-group + button.pick-toggle:not([disabled]) { left: 3px; bottom: 20px; }
+html body .roster-member > button.pick-toggle:not([disabled]) { left: 4px; bottom: 5px; }
+html body .unit-row > button.pick-toggle:not([disabled]) { position: static; flex: none; }
 .promotion-face > .promotion-badge { left: 0; right: auto; }
 .sq-grid > .promotion-badge { z-index: 2; justify-self: end; align-self: start; }
-.sq-unit.can-promote .sq-off { top: auto; bottom: 1px; }
 .promotion-heading, .promotion-title, button.option.promotion-member {
   display: flex; align-items: center; flex-direction: row; gap: 10px;
 }
@@ -1573,13 +1639,6 @@ button.action canvas.ui-px { margin-right: 2px; }
 .page-text { display: flow-root; font-size: 15px; }
 .page-text canvas.initial { float: left; margin: 2px calc(var(--u) * 4) 2px 0; }
 
-/* What a tap does where a mouse would hold Shift or Ctrl (dom.js `tapModes`): touch screens only. */
-.tap-mode { display: none; align-items: center; gap: 4px; flex-wrap: wrap; margin: 4px 0 6px; }
-.tap-mode button.on { border-color: var(--c-bone); color: var(--c-vellum); background: var(--c-navy); }
-html.art .tap-mode button.on:not(.link):not(.close):not(.cplot):not(.tech):not(.stat) {
-  border-image: var(--nine-frame-card-selected); border-width: var(--nine-frame-card-selected-w); background: var(--c-navy); color: var(--c-vellum);
-}
-
 /* The menu button and the side panel's fold: small screens only (below). */
 #btn-menu, #side-toggle { display: none; }
 
@@ -1655,7 +1714,7 @@ html.art .tap-mode button.on:not(.link):not(.close):not(.cplot):not(.tech):not(.
 }
 
 /* Fingers: targets big enough to hit (about 40 CSS px), text fields that a phone does not zoom
-   into (16 px), and the tap-mode rows. */
+   into (16 px), and each build's + beside it. */
 @media (pointer: coarse) {
   button:not(.link):not(.close):not(.cplot):not(.tech):not(.stat):not(.info),
   html.art button:not(.link):not(.close):not(.cplot):not(.tech):not(.stat):not(.info) { min-height: 40px; }
@@ -1672,7 +1731,9 @@ html.art .tap-mode button.on:not(.link):not(.close):not(.cplot):not(.tech):not(.
   label.toggle, label.check { min-height: 32px; }
   input, select, textarea { font-size: 16px; }
   tr.clickable td { padding-top: 9px; padding-bottom: 9px; }
-  .tap-mode { display: flex; }
+  .build-item:has(> .build-add) > button.build { padding-right: 8px; }
+  .build-add { position: static; opacity: 1; pointer-events: auto; flex: 0 0 40px; }
+  body:not(.pad-mode) ol.queue .queue-ghost { display: none !important; }
   /* The buttons' key labels are for keyboards; on a phone they only cost width. */
   button kbd { display: none; }
 }
@@ -1976,8 +2037,10 @@ td > .casus-belli-line, td > .war-standing { font-size: 0.92em; margin-top: 2px;
 
 /* Squads (squads.js; docs/ENGAGEMENTS.md, "Squads"): the squad board, one card per squad with its
    3 by 3 grid (front row at the top, toward the enemy), a unit's figure in its cell (a large unit
-   over two), a red ! on a unit outside its best row; the New squad drop zone; the ghost under the
-   pointer while a unit is dragged. */
+   over two), a red arrow on a unit outside its best row, toward that row; the New squad drop zone;
+   the ghost under the pointer while a unit is dragged. While a unit is picked up (`.picking`) what
+   it may go to is gold (`.target`), with its actions in that row as pips, and the rest dims;
+   `.aim` is the target under the pointer. */
 .sq-board { display: flex; flex-direction: column; gap: 8px; }
 .sq-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .sq-list { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
@@ -1995,11 +2058,42 @@ td > .casus-belli-line, td > .war-standing { font-size: 0.92em; margin-top: 2px;
 .sq-rlab { align-self: center; font-size: 11px; color: var(--dim); }
 .sq-cell { border: 1px dashed var(--line); background: rgba(255, 255, 255, 0.03); }
 .sq-cell.front { background: rgba(255, 255, 255, 0.07); }
-.sq-cell.target { border-style: solid; border-color: var(--accent); }
-.sq-cell.drop, .sq-unit.drop { outline: 2px solid var(--c-glint); outline-offset: -2px; background: rgba(63, 140, 210, 0.3); }
+.sq-cell { position: relative; }
+.sq-board.picking :is(.sq-cell, .sq-unit, .sq-summon, .sq-new, .sq-card.guard):not(.target, .picked) { opacity: 0.35; }
+.sq-board.picking .sq-grid > .promotion-badge { visibility: hidden; }
+.sq-board.picking .target { cursor: pointer; background: rgba(233, 191, 85, 0.2); box-shadow: inset 0 0 10px rgba(233, 191, 85, 0.32); }
+.sq-board.picking div.target { border: 1px solid var(--sq-lit); }
+.sq-board.picking button.target { outline: 1px solid var(--sq-lit); background: var(--hd-fill-gold, rgba(233, 191, 85, 0.3)); }
+.sq-board.picking .target.aim { background: rgba(233, 191, 85, 0.44); box-shadow: inset 0 0 0 1px var(--sq-lit), 0 0 10px rgba(245, 223, 156, 0.45); }
+.sq-board { --sq-lit: var(--hd-gold-lt, #f2c74b); }
+/* The picked unit's actions in a cell's row: a pip each, a dash for none. */
+.sq-pips {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 13px; display: flex; align-items: center; justify-content: center; gap: 3px;
+  font: 700 13px/11px var(--mono); color: var(--sq-lit); pointer-events: none;
+}
+.sq-pips i { width: 6px; height: 6px; border-radius: 50%; background: var(--sq-lit); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
+.sq-unit .sq-pips { background: rgba(8, 12, 22, 0.78); }
+.sq-swap {
+  position: absolute; inset: 0 0 13px; display: none; place-items: center; pointer-events: none;
+  background: rgba(8, 12, 22, 0.4); color: var(--sq-lit); font: 700 24px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; text-shadow: 0 0 3px #000, 0 0 3px #000;
+}
+.sq-unit.aim .sq-swap { display: grid; }
 .sq-unit {
   position: relative; z-index: 1; display: flex; align-items: flex-end; justify-content: center; overflow: hidden;
   border: 1px solid var(--line); background: rgba(10, 18, 34, 0.86); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+  transition: transform 90ms ease-out, box-shadow 90ms ease-out;
+}
+/* The grip: six dots, under the pointer or the keys' focus; always on a touch screen. */
+.sq-unit:not(.ro)::after {
+  content: ""; position: absolute; right: 3px; bottom: 3px; width: 7px; height: 11px; opacity: 0; pointer-events: none;
+  background: radial-gradient(circle, var(--sq-lit) 0 1.1px, transparent 1.5px) 0 0 / 4px 4px;
+}
+.sq-board:not(.picking) .sq-unit:not(.ro):is(:hover, :focus-visible) { transform: translateY(-2px); border-color: var(--sq-lit); box-shadow: 0 4px 7px rgba(0, 0, 0, 0.55); }
+.sq-board:not(.picking) .sq-unit:not(.ro):is(:hover, :focus-visible)::after { opacity: 1; }
+@media (hover: none) { .sq-board:not(.picking) .sq-unit:not(.ro)::after { opacity: 0.8; } }
+@media (prefers-reduced-motion: reduce) {
+  .sq-unit { transition: none; }
+  .sq-board:not(.picking) .sq-unit:not(.ro):is(:hover, :focus-visible) { transform: none; }
 }
 .sq-unit:focus-visible { outline: 2px solid var(--c-glint); outline-offset: 1px; }
 .sq-unit.ro { cursor: default; touch-action: auto; }
@@ -2007,8 +2101,8 @@ td > .casus-belli-line, td > .war-standing { font-size: 0.92em; margin-top: 2px;
 .sq-owner:first-child { margin-top: 0; }
 .tip-squads-hint { margin-top: 2px; }
 .plot-squads { margin-left: 8px; vertical-align: middle; }
-.sq-unit.picked { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.sq-unit.dragging { opacity: 0.4; }
+.sq-board .sq-unit.picked { border-color: #fff6d8; background: linear-gradient(#2f5f9c, #173763); box-shadow: inset 0 0 0 1px #fff6d8; }
+.sq-unit.dragging { opacity: 0.4; cursor: grabbing; }
 .sq-unit .figure { pointer-events: none; margin-bottom: 2px; }
 /* A caster's bound summon (squads.js summonTokens): marked, not dragged; drops pass to its cell. */
 .sq-summon {
@@ -2019,14 +2113,18 @@ td > .casus-belli-line, td > .war-standing { font-size: 0.92em; margin-top: 2px;
 .sq-summon .sq-lv { color: var(--c-lilac); }
 .sq-abbr { margin: auto; color: var(--fg); }
 .sq-lv { position: absolute; left: 2px; top: 0; font: 10px var(--mono); color: var(--fg); text-shadow: 0 1px 0 #000; }
-.sq-off { position: absolute; right: 3px; top: 0; color: var(--c-scarlet); font-weight: 800; font-size: 14px; line-height: 16px; text-shadow: 0 1px 0 #000; }
+/* Toward the row where the unit has more actions. */
+.sq-off { position: absolute; left: calc(50% - 6px); width: 12px; height: 7px; background: var(--c-scarlet); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.sq-off.up { top: 2px; }
+.sq-off.down { bottom: 2px; transform: scaleY(-1); }
+.sq-board.picking .sq-off { display: none; }
 .sq-foot { display: flex; justify-content: flex-end; margin-top: 4px; }
 .sq-new {
   width: 120px; min-height: 120px; display: grid; place-items: center; padding: 6px; text-align: center;
   border: 1px dashed var(--accent); color: var(--accent);
 }
-.sq-new.target { border-style: solid; }
-.sq-new.drop { background: rgba(63, 140, 210, 0.3); }
+/* For screen readers: the unit picked up. */
+.sq-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .sq-ghost { position: fixed; z-index: 1000; pointer-events: none; transform: translate(-50%, -60%); opacity: 0.9; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.6)); }
 .badge.squad { color: var(--accent); border-color: var(--c-khaki); }
 .army-squads > summary { cursor: pointer; }
@@ -2182,24 +2280,16 @@ td > .casus-belli-line, td > .war-standing { font-size: 0.92em; margin-top: 2px;
 
 /* A hero's fixed places and the soldiers available on the same tile. */
 .sq-board.hero-board { gap: 12px; }
-.hero-board .sq-instructions { margin: 0; min-height: 21px; }
 .hero-workspace { display: flex; align-items: flex-start; gap: 20px; flex-wrap: wrap; }
 .hero-workspace .sq-list { flex: 1 0 236px; display: grid; grid-template-columns: repeat(auto-fit, minmax(216px, 1fr)); }
-.hero-workspace .sq-card { width: 100%; min-width: 0; padding: 9px; border: 1px solid #977a42; border-radius: 6px; background: linear-gradient(#212838, #0e1421); }
+.hero-workspace .sq-card { width: 100%; min-width: 0; padding: 9px; border: 1px solid #977a42; background: linear-gradient(#212838, #0e1421); }
 .hero-workspace .sq-name { color: var(--iso-gold-lt, #f2d78b); font-weight: 600; font-size: 16px; overflow-wrap: anywhere; }
 .hero-workspace .sq-head { margin-bottom: 9px; }
 .hero-workspace .sq-count { margin-left: auto; font-size: 13px; }
 .hero-workspace .sq-grid { grid-template-columns: 42px repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, 52px); }
 .hero-workspace .sq-rlab { font-size: 12px; }
-.hero-workspace .sq-cell, .hero-workspace .sq-unit { border-radius: 4px; }
 .hero-workspace .sq-unit { border-color: #a88444; background: linear-gradient(#394056, #161d2c); }
-.hero-workspace .sq-unit.picked { border-color: #ffecae; background: linear-gradient(#795629, #432f17); }
-.hero-workspace .sq-unit.drop, .hero-workspace .sq-cell.drop { box-shadow: inset 0 0 0 2px #fff1bb; background: #3d526d; }
-.hero-workspace .sq-cell.target { cursor: pointer; border-color: #e5c483; background-color: #e9bf5512; }
-.hero-workspace .sq-cell.target:is(:hover,:focus-visible) { outline: 2px solid #ffe298; outline-offset: -1px; }
 .hero-workspace .sq-return { grid-column: 1 / -1; min-height: 37px; }
-.hero-workspace .sq-return[aria-disabled="true"] { opacity: .65; cursor: default; }
-.hero-workspace .sq-return.drop { outline: 2px solid #e3bc72; }
 .hero-workspace .sq-attach { margin-top: 8px; width: 100%; }
 .hero-workspace .sq-soldiers { flex: 2 1 290px; min-width: 0; }
 .hero-workspace .sq-soldiers h4 { margin-top: 0; }
@@ -2212,7 +2302,7 @@ td > .casus-belli-line, td > .war-standing { font-size: 0.92em; margin-top: 2px;
 .command-roster { display: grid; gap: 12px; }
 .roster-group .roster-title { font-size: 15px; padding: 0 0 3px; }
 .roster-members { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 5px; }
-.roster-member { display: flex; align-items: center; border-radius: 5px; background: #101928; border: 1px solid #62604f; padding-right: 4px; }
+.roster-member { position: relative; display: flex; align-items: center; border-radius: 5px; background: #101928; border: 1px solid #62604f; padding-right: 4px; }
 .roster-member.selected { border-color: #f5d283; background: #422f18; }
 .command-roster button.roster-pick {
   flex: 1; display: grid; grid-template-columns: 36px minmax(0, 1fr); justify-items: center; align-items: center;

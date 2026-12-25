@@ -217,7 +217,7 @@ export function unitsAt(x, y) {
 function turnedOverlay(o) {
   const out = { ...o };
   // (Changed in place by the MapView: turned at each reading, their contents once.)
-  for (const k of ["hover", "sel"]) if (o[k]) out[k] = { ...o[k], ...at(o[k]) };
+  for (const k of ["hover", "sel", "plan"]) if (o[k]) out[k] = { ...o[k], ...at(o[k]) };
   if (Array.isArray(o.targets)) out.targets = pairs(o.targets);
   if (Array.isArray(o.waypoints)) out.waypoints = pairs(o.waypoints);
   if (o.reach) out.reach = once(o.reach, (r) => ({ ...r, ...at(r), plots: pairs(r.plots), attacks: pairs(r.attacks) }));

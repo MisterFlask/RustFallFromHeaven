@@ -199,6 +199,7 @@ impl Fuzz {
             "auto_mission" => &["unit"],
             "push_order" => &["city", "order", "data", "alt", "shift", "ctrl"],
             "pop_order" => &["city", "index"],
+            "order_first" => &["city", "index", "order", "data"],
             "do_task" => &["city", "task", "data1", "data2", "option", "alt", "shift", "ctrl"],
             "research" => &["tech", "shift"],
             "update_civics" => &["civics"],

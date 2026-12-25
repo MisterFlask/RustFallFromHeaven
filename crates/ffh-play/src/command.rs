@@ -43,6 +43,9 @@ pub enum Command {
     AutoMission { unit: UnitId },
     PushOrder { city: CityId, order: OrderType, data: i32, alt: bool, shift: bool, ctrl: bool },
     PopOrder { city: CityId, index: i32 },
+    /// Puts the queue's order `index` first of the city's own orders (`Game::city_order_first`).
+    /// `order` and `data` name the order the player saw there: refused when another one is.
+    OrderFirst { city: CityId, index: i32, order: OrderType, data: i32 },
     DoTask { city: CityId, task: TaskType, data1: i32, data2: i32, option: bool, alt: bool, shift: bool, ctrl: bool },
     /// This game's armies (docs/ARMIES.md): form a new army of the units (on one plot).
     ArmyForm { units: Vec<UnitId> },
@@ -505,6 +508,7 @@ pub const COMMAND_NAMES: &[&str] = &[
     "auto_mission",
     "push_order",
     "pop_order",
+    "order_first",
     "do_task",
     "army_form",
     "army_split",
@@ -576,6 +580,7 @@ pub const COMMAND_FIELDS: &[(&str, &[&str])] = &[
     ("auto_mission", &["unit"]),
     ("push_order", &["city", "order", "data", "alt", "shift", "ctrl"]),
     ("pop_order", &["city", "index"]),
+    ("order_first", &["city", "index", "order", "data"]),
     ("do_task", &["city", "task", "data1", "data2", "option", "alt", "shift", "ctrl"]),
     ("army_form", &["units"]),
     ("army_split", &["units"]),
@@ -817,6 +822,7 @@ impl Command {
             Command::AutoMission { .. } => "auto_mission",
             Command::PushOrder { .. } => "push_order",
             Command::PopOrder { .. } => "pop_order",
+            Command::OrderFirst { .. } => "order_first",
             Command::DoTask { .. } => "do_task",
             Command::ArmyForm { .. } => "army_form",
             Command::ArmySplit { .. } => "army_split",
@@ -927,6 +933,10 @@ impl Command {
                 Command::PushOrder { city: j.req("city")?, order, data: order_data(d, j, order)?, alt: flag("alt")?, shift: flag("shift")?, ctrl: flag("ctrl")? }
             }
             "pop_order" => Command::PopOrder { city: j.req("city")?, index: j.req("index")? },
+            "order_first" => {
+                let order = names::field::<OrderType>(d, j, "order")?;
+                Command::OrderFirst { city: j.req("city")?, index: j.req("index")?, order, data: order_data(d, j, order)? }
+            }
             "do_task" => {
                 let task = names::field::<TaskType>(d, j, "task")?;
                 Command::DoTask {
@@ -1078,6 +1088,7 @@ impl Command {
                 j.with("city", *city).with("order", Json::idx(*order)).with("data", *data).with("alt", *alt).with("shift", *shift).with("ctrl", *ctrl)
             }
             Command::PopOrder { city, index } => j.with("city", *city).with("index", *index),
+            Command::OrderFirst { city, index, order, data } => j.with("city", *city).with("index", *index).with("order", Json::idx(*order)).with("data", *data),
             Command::DoTask { city, task, data1, data2, option, alt, shift, ctrl } => j
                 .with("city", *city)
                 .with("task", Json::idx(*task))
@@ -1282,6 +1293,8 @@ pub enum Action {
     /// `pushOrder` with the flags `cityPushOrder` + `CvNetPushOrder` give.
     PushOrder { city: CityId, order: OrderType, data: i32, save: bool, pop: bool, append: bool },
     PopOrder { city: CityId, index: i32 },
+    /// `Game::city_order_first`.
+    OrderFirst { city: CityId, index: usize },
     DoTask { city: CityId, task: TaskType, data1: i32, data2: i32, option: bool, alt: bool, shift: bool, ctrl: bool },
     /// An army or governor command, checked by the rules call itself (they change nothing when
     /// they refuse).
@@ -1841,6 +1854,24 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
                 return Err(cannot("the only order cannot be removed: push its replacement instead"));
             }
             Plan::Apply(Action::PopOrder { city: *city, index: *index })
+        }
+
+        Command::OrderFirst { city, index, order, data } => {
+            city_of(g, h, *city)?;
+            if g.city_is_governed(*city) {
+                return Err(cannot("A governed city's order of production is its governor's."));
+            }
+            let at = usize::try_from(*index).ok().and_then(|i| Some((i, g.cities[*city].order_queue.get(i)?)));
+            let Some((index, o)) = at.filter(|(_, o)| o.order_type == *order && o.data1 == *data) else {
+                return Err(cannot("The queue has changed."));
+            };
+            if o.empire {
+                return Err(cannot("A lead order keeps its place."));
+            }
+            if index <= g.city_lead_orders(*city) {
+                return Err(cannot("The order is already first."));
+            }
+            Plan::Apply(Action::OrderFirst { city: *city, index })
         }
 
         Command::ArmyForm { units } | Command::ArmySplit { units } | Command::ArmyGarrison { units } => {
@@ -3036,6 +3067,9 @@ pub fn apply(g: &mut Game, h: PlayerId, action: &Action) {
             g.city_push_order(*city, *order, *data, -1, *save, *pop, *append, false);
         }
         Action::PopOrder { city, index } => g.city_pop_order(*city, *index, false, false),
+        Action::OrderFirst { city, index } => {
+            g.city_order_first(*city, *index);
+        }
         // Validated just before (`validate`); a refusal in the rules would change nothing.
         Action::Army(c) => {
             let _ = apply_army(g, h, c);
@@ -3167,6 +3201,7 @@ mod tests {
             Command::AutoMission { unit: UnitId(2) },
             Command::PushOrder { city: CityId(1), order: OrderType::ORDER_TRAIN, data: 4, alt: false, shift: true, ctrl: false },
             Command::PopOrder { city: CityId(1), index: 0 },
+            Command::OrderFirst { city: CityId(1), index: 2, order: OrderType::ORDER_CONSTRUCT, data: 7 },
             Command::DoTask { city: CityId(1), task: TaskType::TASK_HURRY, data1: 0, data2: -1, option: false, alt: false, shift: false, ctrl: false },
             Command::ArmyForm { units: vec![UnitId(3), UnitId(4)] },
             Command::ArmySplit { units: vec![UnitId(3)] },

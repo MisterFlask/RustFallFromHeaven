@@ -39,7 +39,7 @@ import { run } from "./commands.js";
 import { addHelp } from "./help.js";
 import { hd2dSkin, unitFigure } from "./isoui.js";
 import { infoTip } from "./infotips.js";
-import { squadBoard } from "./squads.js";
+import { putDown, squadBoard } from "./squads.js";
 import { promotionBadge } from "./promotions.js";
 import { caravanStationValue, caravanStation } from "./trade_view.js";
 import { guardsEntry } from "./guard_view.js";
@@ -617,7 +617,7 @@ export function escortControl(a, set) {
 /** The Military screen (F5): every group and army (name, units, place), every fleet (its standing order and
  *  wear) and every garrison. */
 export async function openArmies({ select, centerOn } = {}) {
-  const m = openModal({ title: "Military", body: [h("p.dim", "…")], tag: "armies", wide: true, buttons: [{ label: "Close", value: null }], help: "armies" });
+  const m = openModal({ title: "Military", body: [h("p.dim", "…")], tag: "armies", wide: true, buttons: [{ label: "Close", value: null }], help: "armies", onEscape: () => putDown(m.el) });
   const load = async () => {
     let r;
     try {
