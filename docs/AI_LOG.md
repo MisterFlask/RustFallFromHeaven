@@ -21,6 +21,47 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## A Caravan for every free route (2026-12-25)
+
+- **What for:** half of the route slots stood empty while the best route on offer repaid its Caravan in 2
+  to 6 turns. Counted in 4 games of 260 turns, the empty slots by cause: before turn 100 no Cartography
+  (68%); turns 100 to 150 one Caravan trained at a time and planned every 5 turns (80%); after turn 200
+  civilizations with one city, which asked for none (56%).
+- **What:** one Caravan for each free route at once, each for the next best plan; one from an only city
+  too (a foreign route); both must repay within 15 turns. A Caravan establishes as soon as it stands in
+  an origin. Cartography is worth in research what the first routes would pay. docs/AI.md, "Caravans".
+- **Games** (24 paired seeds, 300 turns, against 9f09f26f, together with the entry below; a
+  civilization's mean, the difference with its standard error):
+
+| | turn 100 | turn 150 | turn 200 |
+|---|---|---|---|
+| open routes | 0.61 -> 1.36 (+0.75 +-0.08) | 2.30 -> 2.59 (+0.29 +-0.16) | 2.16 -> 2.76 (+0.60 +-0.21) |
+| civilizations with none | 59% -> 28% | 15% -> 12% | 28% -> 19% |
+| commerce | 72 -> 84 (+11 +-3) | 231 -> 213 (-18 +-18) | 313 -> 335 (+22 +-38) |
+| research | 59 -> 71 (+12 +-3) | 195 -> 180 (-15 +-15) | 253 -> 252 (-2 +-35) |
+
+- **Kept.** The gain is clear until turn 100; later it is lost in the noise of the wars. It costs a tenth of a
+  city at turn 100 (4.58 -> 4.44 +-0.07). Not looked at: why only 2.6 of 3.8 slots are filled at turn 150.
+
+## No spike on a rival's victim (2026-12-25)
+
+- **What for:** 42 of 237 spikes in 24 games ended with the victim another's vassal: a beaten
+  civilization capitulates to the enemy that did it the most damage.
+- **The estimator:** a rival at war with the victim, at twice its power, that we do not outdo by half. When
+  the spike began it held for 25 spikes: 14 victims became the rival's vassal, 4 died, 1 became ours. When
+  the war was declared it held for 15, and said nothing (3 theirs, 3 won). So it is asked only when the
+  victim is chosen. Being ahead in the fighting, asked as well, found 6 where this found 13 (17 games).
+- **What:** `grand_plan::beaten_by`, for the plan's own spikes and those of the territory rule. A victim that
+  becomes our vassal is recorded as won (what we do next is the same), and one lost before our war began
+  costs no rest.
+- **Games** (the same 24): victims lost to another's vassalage 3.5 -> 3.8 a game, dead 3.4 -> 4.5, spikes at their
+  goal 0.7 -> 1.25, given up for power 3.5 -> 2.5; captures 22.3 -> 23.9 (+1.7 +-2.0). The spikes it stops
+  are few, and most victims lost are attacked by the rival after we chose them (28 of the 42 did not
+  have the flag), so the count did not fall.
+- **Kept on judgment** (the spikes it stops were nearly all lost). A next step would have to foresee
+  the rival's war, or give up a preparation once the rival is winning; the second was not tried, because
+  the flag is worth nothing by then.
+
 ## The Council of Esus's agents (2026-12-23)
 
 With the Council's new rules (docs/ENGAGEMENTS.md "Ambush", docs/SIEGES.md "Deserters", docs/RAIDS.md
