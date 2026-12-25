@@ -462,13 +462,14 @@ pub fn civ_help(d: &GameData, c: CivilizationType) -> String {
         b.push_str(&format!("{NEWLINE}[ICON_BULLET]{n:+} squad {}", if n.abs() == 1 { "place" } else { "places" }));
     }
     if let Some(p) = info.fighter_promotion {
+        // What the promotion does, on the line that names it.
+        let effects = super::promotion::effects(d, p).replace("[ICON_BULLET]", "");
+        let effects: Vec<&str> = effects.split(NEWLINE).map(str::trim).filter(|l| !l.is_empty()).collect();
         b.push_str(&format!(
-            "{NEWLINE}[ICON_BULLET]Its land combat units start with the [LINK=literal]{}[\\LINK] promotion (of heroes, only its own)",
-            display(d, p)
+            "{NEWLINE}[ICON_BULLET]Its land combat units (of heroes, only its own) start with the [LINK=literal]{}[\\LINK] promotion: {}",
+            display(d, p),
+            effects.join(", ")
         ));
-        for line in super::promotion::effects(d, p).split(NEWLINE).filter(|l| !l.is_empty()) {
-            b.push_str(&format!("{NEWLINE}[SPACE][SPACE]{line}"));
-        }
     }
     if info.fighter_cost_percent != 0 {
         b.push_str(&format!("{NEWLINE}[ICON_BULLET]{:+}%[ICON_PRODUCTION] cost for those units", info.fighter_cost_percent));
@@ -888,7 +889,7 @@ mod tests {
     fn the_doviello_say_they_are_few_and_hardy() {
         let d = ffh_data::global();
         let page = civ_help(d, d.t::<CivilizationType>("CIVILIZATION_DOVIELLO"));
-        for part in ["[ICON_BULLET]-1 squad place", "[LINK=literal]Pack-Hardened[\\LINK] promotion (of heroes, only its own)", "+25%[ICON_PRODUCTION] cost for those units", "+40% HP"] {
+        for part in ["[ICON_BULLET]-1 squad place", "[LINK=literal]Pack-Hardened[\\LINK] promotion: +40% HP, +25% Attack, ", "+25%[ICON_PRODUCTION] cost for those units"] {
             assert!(page.contains(part), "{part}: {page}");
         }
     }
