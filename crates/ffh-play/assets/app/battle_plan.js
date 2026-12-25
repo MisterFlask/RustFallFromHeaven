@@ -5,7 +5,6 @@
 // is the engine's (its preview), none is worked out by the client.
 
 import { h, toast, padMode } from "./dom.js";
-import { S, me as player } from "./state.js";
 import { uname, ROWS, actionAt, actionText, reachText, specials, oneRound, slotSum, placeOf, slotsUsed, stat, hpOf, tyLabel, assaultLine, sideIdentity } from "./battle_log.js";
 import { loadArt, unitXY, figBox, idlePic, faceFlip, headChip, uiIcon, btn, add, groundLine, roleBadge, sidePanel, FRAME_W, FRAME_H } from "./battle_stage.js";
 import { roman } from "./squads.js";
@@ -135,18 +134,19 @@ const editable = (ctx) => {
   return s?.squad != null && s.hero == null && !s.dealt && !ctx.source.fixture && !padMode();
 };
 
-/** The squad board over the plan (units.js `openSquads`: the attackers' tile). When it closes, the
- *  plan is read again, with the same squad while it can still attack. */
+/** The squad board over the plan (units.js `openSquads`), of the attackers' tile: the selection may
+ *  have moved on to another since (after a battle, before Press on). When it closes, the plan is
+ *  read again, with the same squad while it can still attack. */
 async function editFormation(ctx) {
   if (P.busy || !P.pv || !editable(ctx)) return;
   const visit = P.visit;
   hideTip();
   // (Loaded here: units.js opens the plan.)
-  const { openSquads, select } = await import("./units.js");
+  const { openSquads } = await import("./units.js");
   if (visit !== P.visit) return;
-  if (!S.sel) select(P.F.filter((f) => f.side === me).map((f) => f.unit));
   P.squad = planSquad().squad;
-  const board = await openSquads();
+  const { x, y } = P.pv.from;
+  const board = await openSquads({ units: P.F.filter((f) => f.side === me).map((f) => f.unit), x, y });
   await board?.done;
   if (visit === P.visit) await plan(ctx, { edited: true });
 }

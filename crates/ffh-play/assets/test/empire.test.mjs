@@ -229,6 +229,11 @@ test("prereqChain orders missing AND/OR prerequisites as the rules queue them", 
   byId.set(6, { tech: 6, has: false, cost: 60, and: [5], or: [] });
   byId.set(7, { tech: 7, has: false, cost: 10, and: [], or: [6, 1] });
   assert.deepEqual(prereqChain(byId, 7), [1, 7]);
+  // One no order takes is passed over, while another is open.
+  byId.get(1).barred = true;
+  assert.deepEqual(prereqChain(byId, 7), [5, 6, 7]);
+  byId.get(6).barred = true;
+  assert.deepEqual(prereqChain(byId, 7), [1, 7]);
 });
 
 test("a tech card's buttons: how many techs, how long, and the place in the queue", () => {
@@ -241,7 +246,7 @@ test("a tech card's buttons: how many techs, how long, and the place in the queu
     entry(4, 60, [1, 3]),
     entry(5, 60, [0], { can_research: true, turns: 6 }),
   ].map((x) => [x.tech, x]));
-  const order = (id, opts = {}) => researchOrder(byId, id, { rate: 10, queueLength: 1, info: () => null, ...opts });
+  const order = (id, opts = {}) => researchOrder(byId, id, { rate: 10, queueLength: 1, ...opts });
   // Known, or being researched: nothing to order.
   assert.equal(order(0), null);
   assert.equal(order(1), null);
@@ -259,10 +264,14 @@ test("a tech card's buttons: how many techs, how long, and the place in the queu
   assert.equal(order(3, { rate: 0 }).turns, null);
   byId.get(2).can_research = false;
   assert.deepEqual(order(3), { techs: 2, turns: null, place: 2 });
-  // A religion's tech, for a player of another one.
-  const info = (t) => (t === 5 ? { prereq_religion: 3 } : {});
-  assert.equal(order(5, { info }), null);
-  assert.equal(order(5, { info, religion: 3 }).techs, 1);
+  // One the rules bar (another state religion's; a religion's, for the agnostic), or needing one.
+  byId.get(5).barred = true;
+  assert.equal(order(5), null);
+  byId.set(6, entry(6, 80, [5]));
+  assert.equal(order(6), null);
+  // Of two alternative prerequisites the other one is taken.
+  byId.set(7, { ...entry(7, 80, []), or: [5, 2] });
+  assert.equal(order(7).techs, 2);
 });
 
 test("the research a turn without the current tech's multipliers", () => {

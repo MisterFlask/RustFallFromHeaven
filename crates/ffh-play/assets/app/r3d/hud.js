@@ -757,10 +757,16 @@ export function pathDiscs(path) {
 }
 
 /** The radii (CSS px) of the path's discs at `ts` px a plot: a turn's end, the path's end, the
- *  battle plan's beside it (0 where a plot is too small to hold the two). A finger's are larger. */
-export function discSizes(ts, touch = false) {
+ *  battle plan's left of it; a finger's are larger. `shift`: how far right of the plot's middle the
+ *  path's end stands with the plan's disc beside it, so that this one stays on the plot, `w` px
+ *  wide where it is drawn. Where the path's end would leave the plot (all of it for a finger, which
+ *  taps it; its centre for a mouse) the plan has no disc (0). */
+export function discSizes(ts, touch = false, w = ts) {
   const end = Math.max(touch ? 14 : 10, Math.min(17, ts * 0.13));
-  return { turn: Math.max(8, Math.min(12, ts * 0.095)), end, plan: ts < 40 ? 0 : Math.max(touch ? 13 : 8, end * 0.78) };
+  const plan = Math.max(touch ? 13 : 8, end * 0.78);
+  const shift = Math.max(0, end + 2 * plan + 8 - w * 0.46);
+  const fits = shift + (touch ? end + 1.5 : 1) <= w / 2;
+  return { turn: Math.max(8, Math.min(12, ts * 0.095)), end, plan: fits ? plan : 0, shift: fits ? shift : 0 };
 }
 
 const DISC_STYLE = { move: ["#f5df9c", "#1a1408"], attack: ["#c8321f", INK], war: ["#e08a22", "#1a1408"] };
@@ -774,15 +780,20 @@ const DISC_STYLE = { move: ["#f5df9c", "#1a1408"], attack: ["#c8321f", INK], war
 function drawPathDiscs(r3d, cam, g, inView) {
   const v = r3d.view;
   const o = v.overlay;
-  const R = discSizes(r3d.ts, v.touch);
-  const offer = R.plan ? v.planOffer() : null;
-  // Zoomed out, the pair moves right so that the plan's disc stays on its plot.
-  const right = offer ? Math.max(0, R.end + 2 * R.plan + 8 - r3d.ts * 0.46) : 0;
-  const at = (x, y) => {
+  // Plot (x, y)'s place for a disc, `dx` plots from its middle.
+  const place = (x, y, dx = 0) => {
     const south = v.map.city[y * v.map.w + x] >= 0 || unitsAt(x, y).length ? 0.27 : 0;
     const my = y + 0.5 - south;
-    const p = r3d.project(cam, [r3d.nearX(x + 0.5), Math.max(SEA, r3d.world.heightAt(x + 0.5, my)) + 0.02, -my]);
-    return p && offer?.x === x && offer.y === y ? { ...p, x: p.x + right } : p;
+    return r3d.project(cam, [r3d.nearX(x + 0.5) + dx, Math.max(SEA, r3d.world.heightAt(x + 0.5, my)) + 0.02, -my]);
+  };
+  // (Plots away from the camera are drawn smaller than `r3d.ts`.)
+  const plan = v.planOffer();
+  const west = plan && place(plan.x, plan.y, -0.5), east = plan && place(plan.x, plan.y, 0.5);
+  const R = discSizes(r3d.ts, v.touch, west && east ? east.x - west.x : undefined);
+  const offer = R.plan ? plan : null;
+  const at = (x, y) => {
+    const p = place(x, y);
+    return p && offer?.x === x && offer.y === y ? { ...p, x: p.x + R.shift } : p;
   };
   g.save();
   g.textAlign = "center";
@@ -829,10 +840,10 @@ function drawPathDiscs(r3d, cam, g, inView) {
     const e = R.end + 3;
     r3d.pathEnd = { plan: null, box: [p.x - e, p.y - e, p.x + e, p.y + e] };
     if (offer && inView(p)) {
-      const plan = { x: p.x - R.end - R.plan - 5, y: p.y, r: R.plan };
-      r3d.pathEnd.plan = plan;
-      r3d.pathEnd.box[0] = plan.x - plan.r - 3;
-      drawPlanDisc(g, plan, disc, v.planHot);
+      const d = { x: p.x - R.end - R.plan - 5, y: p.y, r: R.plan };
+      r3d.pathEnd.plan = d;
+      r3d.pathEnd.box[0] = d.x - d.r - 3;
+      drawPlanDisc(g, d, disc, v.planHot);
     }
   }
   g.restore();

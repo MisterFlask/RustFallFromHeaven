@@ -995,3 +995,33 @@ fn seafaring_is_off_the_tree_outside_the_lanun() {
         }
     }
 }
+
+/// A tech no research order takes is marked `barred` (the rules' own refusal): a religion's for the
+/// agnostic, another state religion's; never one already known.
+#[test]
+fn techs_no_order_takes_are_barred() {
+    let d = ffh_data::global();
+    let mut ng = common::steady_duel(5);
+    ng.civ = Some(d.t::<CivilizationType>("CIVILIZATION_GRIGORI"));
+    let mut s = Session::new_game(&ng, Arc::new(AdvisorAnswerer), SessionOptions::default()).unwrap();
+    assert_eq!(s.advance(&mut |_| {}), Stop::Human);
+    let h = s.human;
+    let barred = |s: &Session| -> Vec<bool> {
+        let techs = s.query(&Query::Techs).unwrap();
+        techs.get("techs").and_then(Json::as_arr).unwrap().iter().map(|t| t.get("barred").and_then(Json::as_bool).unwrap()).collect()
+    };
+    let earth = d.t::<TechType>("TECH_WAY_OF_THE_EARTHMOTHER");
+    let b = barred(&s);
+    assert!(b[earth.idx()] && !b[d.t::<TechType>("TECH_MINING").idx()]);
+    // Exactly the techs whose order the rules refuse.
+    let team = s.g.players[h].team;
+    for t in d.techs.keys().filter(|&t| !s.g.teams[team].has_tech[t]) {
+        assert_eq!(b[t.idx()], !s.g.player_can_ever_research(h, t), "{}", d.type_name(t));
+    }
+    // The same tech for a player who is not agnostic.
+    s.g.players[h].traits[d.t::<TraitType>("TRAIT_AGNOSTIC")] = false;
+    assert!(!barred(&s)[earth.idx()]);
+    s.g.players[h].traits[d.t::<TraitType>("TRAIT_AGNOSTIC")] = true;
+    s.g.team_set_has_tech(team, earth, true, Some(h), false, false);
+    assert!(!barred(&s)[earth.idx()], "a known tech is not barred");
+}

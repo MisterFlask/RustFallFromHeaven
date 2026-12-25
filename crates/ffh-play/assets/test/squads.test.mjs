@@ -82,8 +82,9 @@ test("a picked unit's cells: its own squad, another, a full one", () => {
   const t = moveTargets(squads, 1, unitOf);
   assert.equal(lit(t, 10), ".so ooo ooo", "not its own cell; the other unit trades places");
   assert.equal(lit(t, 11), ".ss sss ...", "full: only trades");
-  assert.equal(t.fresh, true);
-  assert.equal(moveTargets([squad(10, { 0: 1 })], 1, unitOf).fresh, false, "a squad of its own already");
+  assert.deepEqual(t.fresh, { cell: null });
+  assert.equal(t.release, false);
+  assert.equal(moveTargets([squad(10, { 0: 1 })], 1, unitOf).fresh, null, "a squad of its own already");
 });
 
 test("a large unit fills two cells: the pointer on either, never past the grid or over one small unit", () => {
@@ -114,17 +115,34 @@ test("an army's soldier joins only a hero, and trades places with nobody there",
     const t = moveTargets(squads, id, unitOf, army);
     assert.deepEqual([...t.cells.keys()], [12], "in the army's line or waiting outside it");
     assert.equal(lit(t, 12), "ooo o.o ooo");
-    assert.equal(t.fresh, false);
+    assert.equal(t.fresh, null);
+    assert.equal(t.release, false);
   }
-  // Serving with the hero: any cell and any trade in that grid, or back to the army.
+  // Serving with the hero: any cell and any trade in that grid, or back to the army; no squad of
+  // its own.
   const served = [{ ...hero, cells: [1, null, null, null, 3, null, null, null, null], places: 2 }, squads[1]];
   const t = moveTargets(served, 1, unitOf, army);
   assert.equal(lit(t, 12), ".oo oso ooo");
   assert.equal(t.cells.has(11), false);
-  assert.equal(t.fresh, true);
+  assert.equal(t.fresh, null);
+  assert.equal(t.release, true);
   // A group's unit may join the hero too; the hero, of no group, any ordinary squad.
   assert.equal(lit(moveTargets(squads, 2, unitOf, army), 12), "ooo o.o ooo");
   assert.equal(lit(moveTargets(squads, 3, unitOf, army), 11), ".oo ooo ooo");
+});
+
+test("a companion starts a squad of its own by naming a cell, or is released", () => {
+  const unitOf = soldiers({ ...archer, id: 1, army: 2 }, { id: 2, army: 2, engage_large: true }, { id: 3, army: null, army_unit: false, hero: true }, { id: 4, army: null, army_unit: false, hero: true });
+  const army = () => false;
+  const led = (cells) => [squad(12, cells, { kind: "loose", army: null, hero: 3 })];
+  const t = (cells, id) => moveTargets(led(cells), id, unitOf, army);
+  assert.deepEqual(t({ 4: 3, 0: 1 }, 1).fresh, { cell: 4 }, "the middle of its best row");
+  assert.equal(t({ 4: 3, 0: 1 }, 1).release, true);
+  assert.deepEqual(t({ 4: 3, 0: 2, 1: 2 }, 2).fresh, { cell: 0 }, "a large one from the first lane");
+  assert.deepEqual(t({ 4: 3, 0: 1 }, 3).fresh, { cell: null }, "the hero");
+  assert.equal(t({ 4: 3, 0: 1 }, 3).release, false, "no other hero leads it");
+  assert.equal(t({ 4: 3, 0: 4 }, 4).release, true);
+  assert.equal(t({ 4: 3 }, 3).fresh, null);
 });
 
 test("guards hold their own squad", () => {

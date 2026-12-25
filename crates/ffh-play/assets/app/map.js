@@ -450,8 +450,8 @@ export class MapView {
     this.overlay.city = o;
     if (fresh) {
       if (!this.cityCamera) this.cityCamera = { ...this.cam };
-      this.overlay.hover = null;
-      this.hideTip();
+      // The selection's preview (its path, the pointer's shape) ends with the hover.
+      this.clearHover();
       this.frameCity(o);
     } else {
       // The plot pointed at says what a click does now (a click just changed it).
@@ -2053,7 +2053,8 @@ export class MapView {
       const W = stacked ? Math.max(tw, sw) : tw + gap + sw;
       let H = stacked ? th + gap + sh : Math.max(th, sh);
       // Above or below the discs of the path there too, which a finger taps: with no room for all
-      // of it, without its reminder boxes, and cut at the bottom.
+      // of it, without its reminder boxes, and cut at the bottom (its button is near its top:
+      // units.js `showTip`).
       const room = off && this.touch ? Math.max(off[1] - 6 - topLo, r.height - 4 - (off[3] + 6)) : Infinity;
       if (H > room && tw) {
         this.tipSide.classList.add("no-room");

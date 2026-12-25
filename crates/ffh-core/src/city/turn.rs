@@ -779,6 +779,32 @@ impl Game {
         Some(index)
     }
 
+    /// Puts order `index` of city `c`'s queue at the front of the city's own orders: behind the lead
+    /// orders (docs/GOVERNORS.md, docs/MUSTER.md), as [`Game::city_push_order`] to the front. The
+    /// order itself moves: it was accepted when it was queued, so nothing asks whether the city could
+    /// order it now (a unit whose upgrades are all available stays queued until the turn's check
+    /// upgrades it, `city_do_check_production`), and the production in it is the city's. A ritual it
+    /// goes in front of loses its production. False, and nothing changes, for a lead order, for the
+    /// first of the city's own orders and past the queue's end.
+    pub fn city_order_first(&mut self, c: CityId, index: usize) -> bool {
+        let lead = self.city_lead_orders(c);
+        if index <= lead || !self.cities[c].order_queue.get(index).is_some_and(|o| !o.empire) {
+            return false;
+        }
+        let front = lead == 0;
+        if front {
+            self.city_stop_head_order(c);
+        }
+        let order = self.cities[c].order_queue.remove(index);
+        self.cities[c].order_queue.insert(lead, order);
+        if front {
+            self.city_start_head_order(c);
+            self.city_check_rituals(c);
+        }
+        self.city_sync_ritual_sight(c);
+        true
+    }
+
     /// C++ `CvCity::popOrder` (CvCity.cpp:11258-11639): removes queue entry `num` (-1 = the
     /// last), completing it if `finish` (creates the unit / building / project). With `choose`
     /// and an empty queue the owner picks new production (`AI_chooseProduction` /

@@ -67,7 +67,8 @@ export function upgradeFor(tables, impId, civId) {
 /** The techs an order for tech `id` puts in the queue, in the order they are researched, as the
  *  rules choose them (`player_push_research`): every missing AND prerequisite, of the OR ones the
  *  cheapest path unless one is known, then `id`. By default the order replaces the queue; `queued`:
- *  it joins the queue, and what is in it is left out. Empty when `id` is known or missing.
+ *  it joins the queue, and what is in it is left out. An OR prerequisite no order takes (`barred`)
+ *  is passed over while there is another. Empty when `id` is known or missing.
  *  Pure (tested). */
 export function prereqChain(byId, id, { queued = false } = {}) {
   const chain = [];
@@ -88,7 +89,10 @@ export function prereqChain(byId, id, { queued = false } = {}) {
     if (!x || done(x)) return;
     for (const p of x.and ?? []) push(p);
     const ors = (x.or ?? []).filter((p) => byId.has(p));
-    if (ors.length && !ors.some((p) => byId.get(p).has)) push(ors.reduce((a, b) => (pathCost(b) < pathCost(a) ? b : a)));
+    if (ors.length && !ors.some((p) => byId.get(p).has)) {
+      const open = ors.filter((p) => !byId.get(p).barred);
+      push((open.length ? open : ors).reduce((a, b) => (pathCost(b) < pathCost(a) ? b : a)));
+    }
     chain.push(tid);
   };
   push(id);
@@ -105,13 +109,13 @@ export function baseResearch(rate, current) {
  *  in the queue (it replaces the queue); `turns`, how long they take at `rate` a turn before their
  *  multipliers (`baseResearch`; the server's own number for one tech; null where the first cannot be researched yet); `place`, the
  *  queue position adding it to a queue of `queueLength` techs gives it (null: it is in the queue).
- *  Null for a tech known or being researched, or one the player's `religion` bars. Pure (tested). */
-export function researchOrder(byId, id, { rate = 0, queueLength = 0, religion = null, info: infoOf = (t) => info("TechType", t) } = {}) {
+ *  Null for a tech known or being researched, or one the rules bar, itself or on the way to it (the
+ *  `techs` query's `barred`). Pure (tested). */
+export function researchOrder(byId, id, { rate = 0, queueLength = 0 } = {}) {
   const x = byId.get(id);
   if (!x || x.has || x.researching) return null;
   const chain = prereqChain(byId, id);
-  const barred = (t) => has(infoOf(t)?.prereq_religion) && infoOf(t).prereq_religion !== religion;
-  if (chain.some(barred)) return null;
+  if (chain.some((t) => byId.get(t).barred)) return null;
   let time = null;
   if (byId.get(chain[0]).can_research) {
     if (chain.length === 1) time = x.turns ?? null;

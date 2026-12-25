@@ -599,10 +599,10 @@ ol.queue li.replaced .order-name { text-decoration: line-through; }
 .build-item { position: relative; display: flex; min-width: 0; }
 .build-item > button.build { flex: 1 1 0; min-width: 0; }
 .build-item:has(> .build-add) > button.build { padding-right: 34px; }
-.build-add { position: absolute; right: 4px; top: 4px; bottom: 4px; width: 26px; padding: 0; opacity: 0; font-weight: 700; display: flex; align-items: center; justify-content: center; }
-.build-item:hover > .build-add, .build-item:focus-within > .build-add { opacity: 1; }
+.build-add { position: absolute; right: 4px; top: 4px; bottom: 4px; width: 26px; padding: 0; opacity: 0; pointer-events: none; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.build-item:hover > .build-add, .build-item:focus-within > .build-add { opacity: 1; pointer-events: auto; }
 body.pad-mode .build-item:has(> .build-add) > button.build { padding-right: 8px; }
-body.pad-mode .build-add { position: static; opacity: 1; flex: 0 0 40px; }
+body.pad-mode .build-add { position: static; opacity: 1; pointer-events: auto; flex: 0 0 40px; }
 /* The build prompt (city.js `promptView`): the city's numbers in a row, the queue, the builds in a
    grid as wide as the dialog. */
 .modal.city-screen.build-prompt { width: min(880px, 100%); }
@@ -1732,7 +1732,7 @@ button.action canvas.ui-px { margin-right: 2px; }
   input, select, textarea { font-size: 16px; }
   tr.clickable td { padding-top: 9px; padding-bottom: 9px; }
   .build-item:has(> .build-add) > button.build { padding-right: 8px; }
-  .build-add { position: static; opacity: 1; flex: 0 0 40px; }
+  .build-add { position: static; opacity: 1; pointer-events: auto; flex: 0 0 40px; }
   body:not(.pad-mode) ol.queue .queue-ghost { display: none !important; }
   /* The buttons' key labels are for keyboards; on a phone they only cost width. */
   button kbd { display: none; }

@@ -164,8 +164,8 @@ by ` · ` (`Settler · Warrior ×6 · Slinger ×2`), with `(level L)` only above
 health)` only when wounded, the owner named only when the plot's units are not all yours, and a
 unit with a line of its own (Wounds, a card, a caravan) on its own row; their stats and promotions
 are on the unit cards of the squad board), then the stack's force, the total only (`Force: 280.`;
-docs/HD2D.md §9b) and, for an enemy stack with something of yours within 3 plots, `Your strongest
-force within 3 plots: 30.` and `Threat: 3 of 3 (144 ÷ 30 = 4.8).`, with the Force and Threat
+docs/HD2D.md §9b) and, for an enemy stack with something of yours within 3 tiles, `Your strongest
+force within 3 tiles: 30.` and `Threat: 3 of 3 (144 ÷ 30 = 4.8).`, with the Force and Threat
 keywords' reminders in the boxes beside the tooltip; on another player's stack, `Click: Squads… in
 the tile panel`: the plot panel's **Squads…** opens every stack's squads there read-only
 (`openPlotSquads`, the plot query with `squads`), each owner's under its name, each unit's card as
@@ -177,10 +177,11 @@ at each turn's end, the part beyond this turn's moves dimmer, ochre for a route 
 HD-2D map (`r3d/hud.js` `drawPathDiscs`) the last roundel is the largest, crossed swords on red
 where the path attacks and on orange where it declares war, the turn of arrival on a small roundel
 at its corner when that is not this turn. The mouse's pointer takes the shape of what a
-right-click there does (`MapView.setAim`: move, attack, no path). The tooltip's first line is the
-move, `Move: 2 turns`, with a small mouse drawn after it, its right button lit (none on a touch
-screen, where a second tap goes to the roundel at the path's end, nor with a controller), or why
-there is no path (`Move: …` holds its place until the path answers); an attack ends in crimson
+right-click there does (`MapView.setAim`: move, attack, no path). None of this is shown while a plot
+is picked for something that is not a move (a spell's target). The tooltip's first line is the
+move, `Move: 2 turns`, with a small mouse drawn after it, its right button lit (none while a plot
+is picked, which that button cancels, on a touch screen, where a second tap goes to the roundel at
+the path's end, nor with a controller), or why there is no path (`Move: …` holds its place until the path answers); an attack ends in crimson
 brackets with the odds of winning on a chip, and the tooltip gives the odds of winning and retreating with both strengths
 and their modifiers. (Supply lines, their readout in the path tooltip and their lines on the map
 were removed on 2026-11-29 with the rule, docs/SUPPLY.md.) The layers (buttons bottom left,
@@ -349,7 +350,7 @@ replaces the mouse:
 | | |
 |---|---|
 | tap | as a left click: select your units, open your city, show a plot (with the plot's tooltip, above the finger). On the selection's own plot: its next group there and, after the last, your city there (a finger has no double click to open a city that holds units by; with several groups the tap after the city is the first group again) |
-| tap a plot, tap it again | with units selected, on any plot but theirs: the first tap shows the way there (the path, its turns, the attack odds: the right click's preview, which a finger cannot hover), a second tap on the same plot moves or attacks. Panning, or a tap anywhere else, drops the preview and the move it offered. On your turn a plot holding other units of yours is such a plot too (a stack is joined, a city that holds units entered): its preview ends with the button **Select these units**, which selects them instead, as the tap does with nothing selected. A move that cannot be is not offered: where the preview finds no path (`No path`, or why an army is held) to units or a city of yours, the second tap is the tap on them (it selects them, or opens the city); and a selection that cannot move at all (a city guard among it, or no unit with any movement: `state.js` `immobileUnits`) gets no preview, each of its taps being the tap with nothing selected |
+| tap a plot, tap it again | with units selected, on any plot but theirs: the first tap shows the way there (the path, its turns, the attack odds: the right click's preview, which a finger cannot hover), a second tap on the same plot moves or attacks. Panning, or a tap anywhere else, drops the preview and the move it offered. On your turn a plot holding other units of yours is such a plot too (a stack is joined, a city that holds units entered): its preview has, under the move's lines, the button **Select these units**, which selects them instead, as the tap does with nothing selected. A move that cannot be is not offered: where the preview finds no path (`No path`, or why an army is held) to units or a city of yours, the second tap is the tap on them (it selects them, or opens the city); and a selection that cannot move at all (a city guard among it, or no unit with any movement: `state.js` `immobileUnits`) gets no preview, each of its taps being the tap with nothing selected |
 | drag, pinch | pan; zoom through the renderer's steps about the fingers (two fingers also pan) |
 | ×, Cancel | deselect (the panel's head); leave a plot pick (its hint) |
 | +, ↑ | in the build prompt and the city screen: the + beside a build adds it to the end of the queue (Shift-click with a mouse), the ↑ on a queued order puts it first (Ctrl-click on the build) |
@@ -789,9 +790,10 @@ the queue; a Ctrl-click puts it first. While the pointer or the focus is on a bu
 row in the queue shows where it would go, and moves as Shift or Ctrl is held (`city.js`
 `queueGhost`, `citywork.js` `orderPlace`): a click takes the current build off (struck through) only
 while no production is stored in it, else that build waits behind the new one; the unit being
-trained, clicked again, goes to the end. ↑ on a later order puts it first: it is taken off and
-pushed to the front, which loses no production (the city keeps what is stored in each build), except
-a ritual's at the head, asked about first. The queue stays in view over the lists. The right column
+trained, clicked again, goes to the end. ↑ on a later order puts it first (`order_first`), also
+one the city could no longer order: the order itself moves, behind the lead orders, and no
+production is lost (the city keeps what is stored in each build), except a ritual's at the head,
+asked about first. The queue stays in view over the lists. The right column
 has the production first (its progress, the queue, the build lists),
 then the orders, the city's waypoint and the governance.
 "‹ Previous city" and "Next city ›" go through your cities. After the orders,
@@ -849,7 +851,8 @@ and Wonders when present. **Details** opens the selected technology.
   what that takes (`6 turns`, or `3 techs · 14 turns`, at the present research; the count alone when
   the first tech cannot be researched yet); `+N` queues it, N its place in the queue. A queued
   tech says `Queued` there. *Double-click* and *Shift-click* on the card do the same, and Shift held
-  lights the pointed card's `+N`. A tech known, being researched or of another state religion has no
+  lights the pointed card's `+N`. A tech known, being researched or that no order takes (`barred`:
+  another state religion's, a religion's for the agnostic) has no
   buttons, and under 65% zoom none are drawn: the sidebar has both. With a finger the first tap
   inspects and a second tap on the same tech researches; a controller's A does the same.
 - *Finding a tech*: the search box looks through names and unlocks; the lane buttons above the tree
@@ -1163,8 +1166,8 @@ lanes. In the browser:
   selected, the strongest formation attacks. Shift+right-click with an army
   or stack, or a click on the gold disc with a 3 x 3 grid beside the crossed swords on the HD-2D map
   (a tap on a phone; `MapView.planAt`; there only when the battle can be fought now, and not when
-  zoomed out so far that a plot cannot hold it), opens **the battle plan**, where you can choose the attacking force
-  and inspect the forecast. **Edit formation** (`F`) opens the squad board over the plan for a group's
+  zoomed out so far that a plot cannot hold both, on a phone below 72 px a plot), opens **the battle plan**, where you can choose the attacking force
+  and inspect the forecast. **Edit formation** (`F`) opens the squad board of the attackers' tile over the plan for a group's
   or a garrison's squad, and the forecast is made again when it closes (not shown to a controller,
   whose focus stays on the plan). Attack (or `Enter`) sends `engage` (an attack that declares war says
   so on the button), Cancel (`Esc`) leaves the map as it was (not once the attack is on its way:
@@ -1510,9 +1513,10 @@ for each attacking choice. A hero visible in the defending line also has an id.
 Where a hero stands with an army the heroes' grids come first, beside the army's soldiers. A unit
 picked up, by a drag or by a click, a tap or `Enter`, lights every place it may go (`moveTargets` in
 `app/squads.js`, the rules of `squad_move`): each cell with a dot for each action it has in that row
-(a dash for none), a member it would trade places with (⇄ under the pointer), **New squad**,
+(a dash for none), a member it would trade places with (⇄ under the pointer), **New squad**
+(not for a hero's companion from an army: the game forms its army's squads),
 **Assign here**, and **Release companion** or, for a hero in another hero's grid, **Separate heroes**.
-The rest dims. `Esc` or a second click puts it down. A red arrow on a unit points to its better row. The squads of groups and
+The rest dims. `Esc` (a controller's B) or a second click puts it down; the dialog stays open. A red arrow on a unit points to its better row. The squads of groups and
 garrisons follow, arranged as under any civic. Heroes and their chosen companions retain their cells under every civic.
 The unit panel offers no
 promotion to a unit whose promotions are automatic. The finance screen's gold lines have
@@ -1908,6 +1912,7 @@ the battle tactics and their commands were removed on 2026-11-21 (docs/TACTICS.m
 | Command | |
 |---|---|
 | `push_order {city, order, data, alt, shift, ctrl}`, `pop_order {city, index}` | the production queue. In a governed city `push_order` places an empire order and `pop_order` takes one off |
+| `order_first {city, index, order, data}` | puts the queue's order at `index` first of the city's own orders, behind empire orders and muster picks; nothing asks whether the city could order it now. `order` and `data` name the order there: "The queue has changed." when another one is. "The order is already first.", "A lead order keeps its place.", "A governed city's order of production is its governor's." A ritual it passes loses its production |
 | `do_task {city, task, data1, data2, option, alt, shift, ctrl}` | the city screen's other clicks: specialists by +1 or -1 where the screen shows the button, plots, hurry, emphasis, `TASK_LIBERATE` with `data1` 0 |
 | `choose_specialty {city, option}` | a city perk from the city's offers (docs/SPECIALTIES.md); the turn does not end while one is open |
 | `city_waypoint {city, to}` | the waypoint of the units the city trains from then on (docs/ARMIES.md): null, `{"army": id}` or `{"plot": [x, y]}`. "that plot is not revealed", "no such group", "that group is disbanding", "a fleet is a waypoint only for a coastal city" |
@@ -2103,7 +2108,7 @@ Errors: `invalid`, `not_owner`, `gone`, `busy`.
 | `armies` | the Military screen: the `armies` (as the view's), each city's garrison (`units`, `governed`); the Fleets section (docs/NAVAL.md, section 7): `fleets` (as `armies`, with `domain` `sea`, `station` (`kind` `none`, `patrol` with `sea`, or `escort` with `army` or `group`; `text`, the order in bare words), `wear` (its ships' highest, in percent) and `wear_text`, `sea` (the name of the sea it is in)); each army and fleet not yet disbanding also has `disband_city` (the name of the city *Disband* sends it to) or `disband_refusal` (why it cannot be disbanded); `seas` (the seas a fleet may patrol: `{id, name}`), `escort_targets` (your armies and fleets: `{army, name, fleet}`); `commissions` (Military State, docs/MUSTER.md section 10: null without the civic, else `{used, cap, text: "Armies: 1 / 3", calc}`) and `soldiers` (the upkeep curve, section 4: `{soldiers, counted, allowance, over, cost, text: "Soldiers: 41 counted. Allowance: 35. Upkeep: +21 gold per turn.", calc}`, the gold before the handicap's percents), `pool` (as the view's `muster_pool`); an Army's `squads` hold the one squad dealt now (`dealt`: its next battle's) |
 | `vassals`, `form_vassal {cities}` | your vassal bloc; the picker for forming a vassal of your own cities (see Deals) |
 | `muster {army}` | the Muster dialog of a land army of yours (docs/MUSTER.md, section 10): `army`, `name`, the army's `muster` fields (as the view's: `can`, `refusal`, `city`, `city_name`, `active`, `paid_by`, `picks`), `station` (its muster line while it musters, else null), `by_type` (its units by type, `[{type, count}]`, in the order its units have) and `options`: every soldier the city it stands in lists (the city screen's unit list, army units only), `[{type, turns, unit_turns, cost, places, class, class_room, training_source, refusal}]`, `turns` as the city screen's build list counts them, `refusal` null when it may be picked now; empty in no city of yours. Another's army: `not_owner`; gone: `gone`. |
-| `techs`, `civics`, `religions`, `players` | the tech tree (prerequisites, depth, turns; each tech's `help`, `research_mods` (its tech-specific research multipliers in percent: `others`, known by civilizations met, and `prereqs`, alternative prerequisites known, added to 100; `feature`, a held unique feature, and `inspired`, Inspiration, each multiplying; `total`; the research chooser and the tech tree show them) and `unlocks`: the units, buildings, projects, builds, civics, religions and mana of its help as type indices, known techs too, which the research chooser shows as icons and the tech inspector lists (what your cities can never make is left out: `help::tech::Never`); `inspired` (in the chain of an Inspired tech) and `inspired_target` (drawn); `inspiration`: the Inspired techs with the research left on each chain, its techs and turns, the percent, the turn of the next draw and the keyword's reminders (docs/PORTING.md, "Inspiration"); `lanes`: the tree's bands, each with its techs and capstones, layout only; `now`: by kind and index, the inspector's numbers in this game, where `data` has those of the Normal speed: the costs of units, buildings and projects to you, the turns of a build and of an improvement's growth, a civic's anarchy), civics (availability, upkeep, anarchy; `civics {with: [civic, ..]}` adds `proposed`: the set a revolution to those civics makes, whether `update_civics` would be applied, its anarchy and upkeep, and `rule_change`: `governed` when the change hands every city to governors, `stay` when it leaves such a civic (every city keeps its governor until you take it back), else null; `commission_change`: `3 armies will be formed.` when the set adopts Military State, `3 armies will be dissolved.` when it leaves it, else null, docs/MUSTER.md section 5), religions, the players you met with your deals. Each player's `war_against` and `war_join` (the parties the war brings in for certain by the vassal rules, as labels: its vassals, at war with you as well, and yours, joining; empty when you cannot declare it; defensive pacts left out), and `war_memory` (the war question's memory line, null when it moves nothing). `leader_now` is its leader as it is now (`traits`, their names; `help`, the tooltip's text; `reminders`), since Adaptive, Insane, cards and events change traits; `my_leader` is yours (Foreign affairs' line `Your traits: ..`). |
+| `techs`, `civics`, `religions`, `players` | the tech tree (prerequisites, depth, turns; each tech's `help`, `research_mods` (its tech-specific research multipliers in percent: `others`, known by civilizations met, and `prereqs`, alternative prerequisites known, added to 100; `feature`, a held unique feature, and `inspired`, Inspiration, each multiplying; `total`; the research chooser and the tech tree show them) and `unlocks`: the units, buildings, projects, builds, civics, religions and mana of its help as type indices, known techs too, which the research chooser shows as icons and the tech inspector lists (what your cities can never make is left out: `help::tech::Never`); `barred`: no research order takes it (the rules' `player_ever_research_refusal`: another state religion's, a religion's for the agnostic), so its card has no buttons; `inspired` (in the chain of an Inspired tech) and `inspired_target` (drawn); `inspiration`: the Inspired techs with the research left on each chain, its techs and turns, the percent, the turn of the next draw and the keyword's reminders (docs/PORTING.md, "Inspiration"); `lanes`: the tree's bands, each with its techs and capstones, layout only; `now`: by kind and index, the inspector's numbers in this game, where `data` has those of the Normal speed: the costs of units, buildings and projects to you, the turns of a build and of an improvement's growth, a civic's anarchy), civics (availability, upkeep, anarchy; `civics {with: [civic, ..]}` adds `proposed`: the set a revolution to those civics makes, whether `update_civics` would be applied, its anarchy and upkeep, and `rule_change`: `governed` when the change hands every city to governors, `stay` when it leaves such a civic (every city keeps its governor until you take it back), else null; `commission_change`: `3 armies will be formed.` when the set adopts Military State, `3 armies will be dissolved.` when it leaves it, else null, docs/MUSTER.md section 5), religions, the players you met with your deals. Each player's `war_against` and `war_join` (the parties the war brings in for certain by the vassal rules, as labels: its vassals, at war with you as well, and yours, joining; empty when you cannot declare it; defensive pacts left out), and `war_memory` (the war question's memory line, null when it moves nothing). `leader_now` is its leader as it is now (`traits`, their names; `help`, the tooltip's text; `reminders`), since Adaptive, Insane, cards and events change traits; `my_leader` is yours (Foreign affairs' line `Your traits: ..`). |
 | `trade {with}` | the trade tables both ways, with the AI's values (see Deals); `troops` (an allied loan of units each way, `lend` and `borrow`: docs/CRUSADE.md, "Allied loans"; null without contact); `tribute` (see Deals). |
 | `trade_answer {with, give, get}` | what `propose_deal` with these items would get now (see Deals) |
 | `speech {with,comment?,salt?}` | what the AI leader of `with` says to you: `{with, comment, text}`; `comment` an `AI_DIPLOCOMMENT_*` (`DiploCommentType`), or none for what it says when you contact it (its greeting, Civ4's `AI_getGreeting`, or `AI_DIPLOCOMMENT_REFUSE_TO_TALK`); `salt` picks among its lines (Civ4 uses the interface's random numbers); `text` null when it has no line |

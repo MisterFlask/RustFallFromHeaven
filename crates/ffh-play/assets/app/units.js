@@ -30,7 +30,7 @@ import { raidTone } from "./raids.js";
 import { guardTipText } from "./guard_view.js";
 import { openEstablish, openRefit } from "./trade.js";
 import { caravanTipLines } from "./trade_view.js";
-import { squadBoard, readOnlyGrid, squadName, roman, stripGroups, setSquadUnitTip, commandGroups, selectedCommand, commandSelection, groupSelection, boardUnits, escortCandidates } from "./squads.js";
+import { squadBoard, readOnlyGrid, squadName, roman, stripGroups, setSquadUnitTip, commandGroups, selectedCommand, commandSelection, groupSelection, boardUnits, escortCandidates, putDown } from "./squads.js";
 import { openMuster, confirmDropPoolMuster, heroService } from "./armies.js";
 
 // ---- The sea's rules, in the help display (docs/NAVAL.md, sections 3 and 10) ------------------
@@ -152,6 +152,8 @@ let cityStep = null;
 /** Hover previews: the plot, and the replies. */
 let hover = null;
 let hoverTimer = null;
+/** The count of hovers, so that a reply to an older one is known (`loadPreview`). */
+let hovers = 0;
 let preview = { path: null, combat: null, plot: null };
 
 /** A selection's units as a key. */
@@ -273,7 +275,7 @@ export function select(ids, { center = false } = {}) {
   armed = null;
   // Another selection's panel starts at its top (a phone's card scrolls).
   panel?.parentElement?.scrollTo?.({ top: 0 });
-  clearPreview();
+  S.sel ? clearPreview() : rehover();
   syncOverlay();
   refreshGroup();
   emit("selection");
@@ -444,7 +446,10 @@ export function click(x, y, ev) {
   }
   // An observed game has no units of yours: a click shows the plot (its stack, its events).
   if (observing()) {
-    S.sel = null;
+    if (S.sel) {
+      S.sel = null;
+      rehover();
+    }
     syncOverlay();
     emit("selection");
     renderPlotInfo(x, y);
@@ -483,7 +488,10 @@ export function click(x, y, ev) {
   }
   // (The units selected until this click: the plot panel's lair or goody hut odds are theirs.)
   const before = S.sel?.units ?? null;
-  S.sel = null;
+  if (S.sel) {
+    S.sel = null;
+    rehover();
+  }
   syncOverlay();
   emit("selection");
   renderPlotInfo(x, y, before);
@@ -721,6 +729,7 @@ export function currentActions() {
 /** Enters an interface mode, `{kind: "target", action}` (pick a plot for the action); null
  *  leaves it. */
 export function setMode(m) {
+  const was = mode;
   mode = m;
   // A placement's prompt stays up while its plot pick lasts.
   placeToast?.remove();
@@ -730,6 +739,8 @@ export function setMode(m) {
   // The route-to mode's path preview is drawn in ochre (docs/ART.md 11.7).
   mapView?.setOverlay({ targets: targets ?? (m ? [] : null), routeTo: m?.kind === "target" && m.action.mode === "INTERFACEMODE_ROUTE_TO" });
   document.body.classList.toggle("picking", !!m);
+  // What a click on the plot pointed at does has changed.
+  if (was !== mode) rehover();
   emit("mode", m);
 }
 
@@ -740,6 +751,14 @@ export function currentMode() {
 /** Whether action `a` is the go-to interface mode (INTERFACEMODE_GO_TO: a `move`). */
 export function isGoTo(a) {
   return a?.kind === "target" && a.mode === "INTERFACEMODE_GO_TO" && a.cmd?.c === "move";
+}
+
+/** Whether a click in interface mode `m` moves the selection to the plot clicked (go-to, route-to,
+ *  an air strike or rebase: a move there), so that the way there is shown; not a spell's target, a
+ *  bombardment's, or another screen's pick. */
+function modeMoves(m) {
+  const a = m.action;
+  return !m.pick && !m.cast && (isGoTo(a) || ["INTERFACEMODE_ROUTE_TO", "INTERFACEMODE_AIRSTRIKE", "INTERFACEMODE_REBASE"].includes(a?.mode));
 }
 
 /** A plot picked in an interface mode. Go-to with Shift held adds a waypoint: C++ sends a
@@ -966,13 +985,21 @@ function clearPreview() {
   mapView?.setAim(null);
 }
 
-/** The mouse is over (x, y) (null: left the map). */
+/** The preview of the plot pointed at made again, the pointer resting there: the selection was
+ *  dropped, or the interface mode changed. */
+function rehover() {
+  if (hover && mapView?.overlay.hover) hoverAt(hover.x, hover.y);
+  else clearPreview();
+}
+
 /** The plot under the mouse, or null. */
 export function hoveredPlot() {
   return hover;
 }
 
+/** The mouse is over (x, y) (null: left the map). */
 export function hoverAt(x, y) {
+  hovers++;
   hover = x === null ? null : { x, y };
   // The preview is gone (the finger panned, tapped elsewhere): so is the move it offered.
   if (x === null) armed = null;
@@ -988,9 +1015,13 @@ export function hoverAt(x, y) {
 }
 
 async function loadPreview(x, y) {
-  const key = `${x},${y}`;
-  const still = () => hover && `${hover.x},${hover.y}` === key;
+  const n = hovers;
+  const still = () => hovers === n;
   const sel = S.sel;
+  // The path and the odds are the selection's: a reply that comes after it changed is dropped.
+  const whose = () => (S.sel ? `${unitsKey(S.sel.units)}@${S.sel.x},${S.sel.y}` : "");
+  const from = whose();
+  const mine = () => still() && whose() === from && pathExpected(x, y);
   const jobs = [];
   if (S.status?.phase === "human" || S.status?.phase === "decision") {
     jobs.push(
@@ -1001,7 +1032,7 @@ async function loadPreview(x, y) {
   if (pathExpected(x, y)) {
     jobs.push(
       api.query("path", { units: sel.units, x, y }).then((r) => {
-        if (!still()) return;
+        if (!mine()) return;
         preview.path = r;
         mapView.setOverlay({ path: r });
         mapView.setAim(!r?.ok ? "invalid" : r.attack || r.declare_war_team !== null ? "attack" : "move");
@@ -1011,7 +1042,7 @@ async function loadPreview(x, y) {
     if (foreign) {
       jobs.push(
         api.query("combat", { units: sel.units, x, y }).then((r) => {
-          if (!still()) return;
+          if (!mine()) return;
           preview.combat = r;
           // The odds chip at the end of an attack path (permille; air strikes have none), and the
           // battle plan's disc beside it where there is a plan to open.
@@ -1028,9 +1059,10 @@ async function loadPreview(x, y) {
 }
 
 /** A path preview is asked for (x, y): units selected that can move (`immobile`), the human's
- *  phase, another plot (the condition under which loadPreview queries the path and the odds). */
+ *  phase, another plot, no plot being picked for something else than a move (the condition under
+ *  which loadPreview queries the path and the odds). */
 function pathExpected(x, y) {
-  return Boolean(S.sel && S.status?.phase === "human" && !(S.sel.x === x && S.sel.y === y) && !immobile());
+  return Boolean(S.sel && S.status?.phase === "human" && !(S.sel.x === x && S.sel.y === y) && !(mode && !modeMoves(mode)) && !immobile());
 }
 
 /** The force lines of the plot tooltip (stacks.js; the HD-2D stack tag's number and triangles):
@@ -1049,7 +1081,7 @@ function forceLines(rows, x, y) {
   if (enemy > 0) {
     const t = forces.threat(x, y, enemy);
     if (t.against !== null) {
-      out.push(h("div.tip-threat", `Your strongest force within ${THREAT_RANGE} plots: ${forceLabel(t.against)}.`));
+      out.push(h("div.tip-threat", `Your strongest force within ${THREAT_RANGE} tiles: ${forceLabel(t.against)}.`));
       const ratio = t.against > 0 ? `${forceLabel(enemy)} ÷ ${forceLabel(t.against)} = ${(enemy / t.against).toFixed(1)}` : `${forceLabel(enemy)} against 0`;
       out.push(h(`div.tip-threat${t.level >= 2 ? ".warn" : ""}`, `Threat: ${t.level} of 3 (${ratio}).`));
       keys.push("KEYWORD_THREAT");
@@ -1072,6 +1104,12 @@ function showTip() {
   if (i < 0) return mapView.hideTip();
   const m = S.map;
   const lines = actionLines(x, y);
+  // A finger's move preview onto units of ours (`click`): the tap that would have selected them is
+  // the move's first tap, so a button selects them. Under the move's own lines: a tooltip cut to its
+  // room (map.js `placeTip`) loses its end.
+  if (mapView?.touch && !mapView.pad && pathExpected(x, y) && ownUnitsAt(x, y).length) {
+    lines.push(h("button.small.tip-select", { type: "button", onclick: () => selectAt(x, y) }, "Select these units"));
+  }
   if (m.vis[i] === 0) {
     lines.push(h("div.tip-title", `(${x}, ${y}) unexplored`));
     return mapView.showTip(lines);
@@ -1212,11 +1250,6 @@ function showTip() {
     // the tap and A are their move there (`click`).
     const one = !!(mapView?.pad || mapView?.touch);
     if (units.some((u) => u.owner !== me()?.player) && !ownUnitsAt(x, y).length && !(one && S.sel && !immobile())) lines.push(h("div.dim.tip-squads-hint", `${mapView?.pad ? "A" : mapView?.touch ? "Tap" : "Click"}: Squads… in the tile panel`));
-    // A finger's move preview onto units of ours (`click`): the tap that would have selected them
-    // is the move's first tap, so a button selects them.
-    if (mapView?.touch && !mapView.pad && pathExpected(x, y) && ownUnitsAt(x, y).length) {
-      lines.push(h("button.small.tip-select", { type: "button", onclick: () => selectAt(x, y) }, "Select these units"));
-    }
   }
   // The located messages of the latest turn here (combats, cities taken): what happened on
   // this plot while the AIs moved.
@@ -1257,9 +1290,9 @@ function actionLines(x, y) {
       if (path.attack) bits.push("attack");
       if (path.declare_war_team !== null) bits.push("declares war");
       if (path.approximate) bits.push("approximate");
-      // (A mouse's button for it, drawn. With a controller the legend says what A does; a finger
-      // taps the disc at the path's end.)
-      out.push(h("div.tip-path", `Move: ${bits.join(", ")}`, mapView.pad || mapView.touch ? null : rightButton()));
+      // (A mouse's button for it, drawn: not while a plot is picked, which that button cancels. With
+      // a controller the legend says what A does; a finger taps the disc at the path's end.)
+      out.push(h("div.tip-path", `Move: ${bits.join(", ")}`, mode || mapView.pad || mapView.touch ? null : rightButton()));
     }
   }
   const c = preview.combat;
@@ -1949,14 +1982,14 @@ function squadBadge(u) {
   return h("span.badge.squad", { title: `${squadName(u.squad)}: ${u.squad.auto ? "Auto" : "Hand-set"}` }, roman(u.squad.num));
 }
 
-/** Squads: the squad board of the selection's plot in a dialog (the `group` query's `squads`),
- *  re-read after each change. */
-export async function openSquads() {
-  if (!S.sel) return;
-  let units = [...S.sel.units];
-  const { x, y } = S.sel;
+/** Squads: the squad board of a plot in a dialog (the `group` query's `squads`), re-read after each
+ *  change. `of`: units on it, `{units, x, y}` (the selection's). */
+export async function openSquads(of = S.sel) {
+  if (!of) return;
+  let units = [...of.units];
+  const { x, y } = of;
   const active = !!me()?.military_state && selectedCommand(commandGroups(ownUnitsAt(x, y)), units);
-  const m = openModal({ title: "Squads", tag: "squads", wide: true, body: [h("p.dim", "…")], buttons: [{ label: "Close", value: null }], help: "squads" });
+  const m = openModal({ title: "Squads", tag: "squads", wide: true, body: [h("p.dim", "…")], buttons: [{ label: "Close", value: null }], help: "squads", onEscape: () => putDown(m.el) });
   const load = async () => {
     let r;
     try {

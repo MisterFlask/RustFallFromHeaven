@@ -465,6 +465,9 @@ export async function openTechTree({ popup = false } = {}) {
   let searchQuery = "";
   /** The pointer of the press that leads to a click ("touch", "mouse", "pen"; "key" without one). */
   let pointer = "key";
+  // The tech whose card a reload gave the focus back to: the player has not come to it as the
+  // selected card, so the next key on it is not the press that researches it.
+  let refocused = null;
   const onResize = () => {
     if (!m.closed && inspectorStack.length > 0) renderInspectorNow();
   };
@@ -639,7 +642,7 @@ export async function openTechTree({ popup = false } = {}) {
      *  focused or selected (style.css `.tech-acts`): Research, captioned with what it takes, and
      *  "+N", which queues the tech at place N. Null for a tech no order takes. */
     const techActs = (x) => {
-      const o = researchOrder(byId, x.tech, { rate: base, queueLength: t.queue.length, religion: me()?.state_religion ?? null });
+      const o = researchOrder(byId, x.tech, { rate: base, queueLength: t.queue.length });
       if (!o) return null;
       const name = dname("TechType", x.tech);
       const time = o.turns === null ? null : turns(o.turns);
@@ -717,12 +720,14 @@ export async function openTechTree({ popup = false } = {}) {
               await doResearch(x.tech, false);
               return;
             }
-            if (by === "key" && selectedTech === x.tech && !x.has) {
+            if (by === "key" && selectedTech === x.tech && !x.has && refocused !== x.tech) {
               await doResearch(x.tech, false);
               return;
             }
+            refocused = null;
             selectTech(x.tech, { openMobile: false });
           },
+          onblur: () => (refocused = null),
           ondblclick: async (ev) => {
             ev.stopPropagation();
             if (x.has) return;
@@ -747,6 +752,8 @@ export async function openTechTree({ popup = false } = {}) {
       return h(
         "div.tech-card",
         {
+          // A key held down gives one order.
+          onkeydown: (ev) => ev.repeat && ev.key === "Enter" && ev.preventDefault(),
           onmouseenter: () => {
             hoveredTech = x.tech;
             updateSelectionAndFocus();
@@ -1084,7 +1091,10 @@ export async function openTechTree({ popup = false } = {}) {
     // The focus stays on the card an order was given from (without the tooltip it would show).
     const back = focused ? boxes.find((b) => b.dataset.tech === focused) : null;
     back?.focus({ preventScroll: true });
-    if (back) hideTip(back);
+    if (back) {
+      hideTip(back);
+      refocused = Number(focused);
+    }
 
     if (keep) {
       scroll.scrollLeft = keep.left;

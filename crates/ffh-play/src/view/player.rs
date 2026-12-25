@@ -89,6 +89,9 @@ pub fn techs(v: &Viewer) -> Json {
             // Off the tree: disabled in the data, or a tech the human lacks and its civilization
             // can never research (Seafaring for all but the Lanun).
             "disabled" => info.disable || (!has && never_for_civ(g, h, t, seafaring)),
+            // No research order takes it, whatever is known (the rules' refusal: another state
+            // religion's, a religion's tech for the agnostic or with that religion off, ...).
+            "barred" => !has && g.player_ever_research_refusal(h, t).is_some(),
             // What it brings the human (C++ `setTechHelp`), for the research screens' tooltips.
             "help" => help,
             "unlocks" => crate::jobj! {

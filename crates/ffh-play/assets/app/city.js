@@ -7,8 +7,8 @@
 // `CvNetPushOrder`'s flags), and the queue shows where it would go while one is pointed at
 // (`queueGhost`); ↑ puts a queued order first, ✕ removes one while the queue holds several.
 //
-// Every button sends what the Civ4 city screen sends (`do_task`, `push_order`, `pop_order`), and
-// the server says which are possible (the `city` query: `plus`/`minus` per specialist,
+// Every button sends what the Civ4 city screen sends (`do_task`, `push_order`, `pop_order`; the ↑
+// `order_first`), and the server says which are possible (the `city` query: `plus`/`minus` per specialist,
 // `can_work` per plot, `enabled` per hurry and buildable item).
 
 import * as api from "./api.js";
@@ -124,6 +124,10 @@ export async function openCity(id, { popup = false } = {}) {
   };
   /** The city as last read (its `ritual_head`: a world ritual in progress at the head). */
   let current = null;
+  /** The number of the last read begun, and of the one on screen (`load`). Between the two the
+   *  queue's rows may show another order at an index than the city has: ↑ and ✕ wait. */
+  let loading = 0;
+  let shown = 0;
   /** A ritual (any project) in progress at the head of the queue (docs/CARDS.md) loses its
    *  production when an action takes it off the head: asked first, Cancel focused. */
   const abandonOk = async () => {
@@ -149,16 +153,18 @@ export async function openCity(id, { popup = false } = {}) {
     } else load();
   };
   const remove = async (index) => {
+    if (shown !== loading) return;
     if (index === 0 && !(await abandonOk())) return;
     if (await run({ c: "pop_order", city: cityId, index })) load();
   };
-  /** Puts the queue's order `index` first: taken off, then pushed to the front. The production in
-   *  it is the city's, not the order's, so none is lost; a ritual at the head loses its own. */
+  /** Puts the queue's order `index` first, whether or not the city could order it now. The
+   *  production in it is the city's, not the order's, so none is lost; a ritual at the head loses
+   *  its own. The server refuses if another order is at `index`; the queue is read again then too. */
   const putFirst = async (index) => {
+    if (shown !== loading) return;
     const { order, type } = current.queue[index];
     if (!(await abandonOk())) return;
-    if (!(await run({ c: "pop_order", city: cityId, index }))) return;
-    await run({ c: "push_order", city: cityId, order, data: type, alt: false, shift: false, ctrl: true });
+    await run({ c: "order_first", city: cityId, index, order, data: type });
     load();
   };
   const go = (step) => {
@@ -171,7 +177,9 @@ export async function openCity(id, { popup = false } = {}) {
     emit("center", S.cities.get(cityId).x, S.cities.get(cityId).y);
     load();
   };
-  let loading = 0;
+  /** The queue's head stays over the builds where the screen has room (advisors.css `.queue-head`):
+   *  its height, which scrolling a build into view leaves free. */
+  const headRoom = new ResizeObserver(([e]) => m.el.style.setProperty("--queue-head", `${Math.ceil(e.borderBoxSize[0].blockSize)}px`));
   const load = async () => {
     const n = ++loading;
     let c;
@@ -188,6 +196,7 @@ export async function openCity(id, { popup = false } = {}) {
     const scrolled = again ? [...m.el.querySelectorAll(".city-col")].map((e) => e.scrollTop) : [];
     const focus = again && m.el.contains(document.activeElement) && document.activeElement.matches(".build-item > :focus-visible") ? document.activeElement : null;
     current = c;
+    shown = n;
     m.el.dataset.city = String(cityId);
     m.el.dataset.realm = tname("CivilizationType", c.owner === me()?.player ? me()?.civ : S.players.get(c.owner)?.civ) ?? "";
     m.setBody(popup ? promptView(c, { choose, remove, putFirst, reload: load }) : screen(c, { task, choose, remove, putFirst, overlay, reload: load, close: () => m.close(null) }));
@@ -195,6 +204,9 @@ export async function openCity(id, { popup = false } = {}) {
       filterBuilds(m.el);
       if (!overlay && !popup) cityJumps(m.el);
     }
+    headRoom.disconnect();
+    const head = m.el.querySelector(".queue-head");
+    if (head) headRoom.observe(head);
     m.el.querySelectorAll(".city-col").forEach((e, i) => (e.scrollTop = scrolled[i] ?? 0));
     if (focus) m.el.querySelector(`.build-item > .${focus.classList[0]}[data-order="${focus.dataset.order}"][data-type="${focus.dataset.type}"]`)?.focus({ preventScroll: true });
     if (overlay) {
@@ -259,6 +271,7 @@ export async function openCity(id, { popup = false } = {}) {
   load();
   if (!popup) screenGo = go;
   const v = await m.done;
+  headRoom.disconnect();
   compact?.removeEventListener("change", reflow);
   if (overlay) emit("city-overlay", null);
   refreshCityPanel();
@@ -1044,6 +1057,7 @@ function buildLists(c, choose, list) {
           // Why a disabled entry cannot be started: the rules' own refusal (the server's `why`).
           const why = !b.enabled ? (ritual?.why ?? b.why ?? null) : null;
           const name = dname(kind, b.type);
+          let onAdd = false;
           const body = h(
             `button.build${ritual ? ".ritual-build" : ""}`,
             {
@@ -1061,8 +1075,9 @@ function buildLists(c, choose, list) {
             ritual?.note ? h("span.ritual-note", ritual.note) : null,
             ritual && why ? h("span.ritual-why.warn", why) : null,
           );
-          const add = b.enabled && !locked ? h("button.build-add", { "aria-label": `Add ${name} to the queue`, "data-order": order, "data-type": b.type, onclick: () => choose(order, b.type, "queue") }, "+") : null;
-          const item = h(`div.build-item${ritual ? ".ritual-item" : ""}`, body, add);
+          const add = b.enabled && !locked ? h("button.build-add", { "aria-label": `Add ${name} to the queue`, "data-order": order, "data-type": b.type, onclick: (ev) => choose(order, b.type, ev.detail && !onAdd ? howOf(ev) : "queue") }, "+") : null;
+          // A tap that began on the build, before the + showed under the finger, is the build's.
+          const item = h(`div.build-item${ritual ? ".ritual-item" : ""}`, { onpointerdown: (ev) => (onAdd = !!add?.contains(ev.target)) }, body, add);
           if (b.enabled) watch(body, item, b);
           if (add) watch(add, item, b, "queue");
           return item;
