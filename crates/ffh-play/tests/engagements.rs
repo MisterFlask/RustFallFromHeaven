@@ -85,6 +85,7 @@ const EVENTS: &[(&str, &[&str])] = &[
     ("DefStrike", &["round", "pass", "kind", "actor", "target", "hits", "chance", "roll", "pct"]),
     ("Cast", &["round", "pass", "kind", "actor", "spell", "fx", "targets", "effect", "hits"]),
     ("Starvation", &["round", "pass", "kind", "units", "dealt_pct"]),
+    ("Ambush", &["round", "pass", "kind", "actor", "spell", "building", "units"]),
 ];
 const ACTION: &[&str] = &["round", "pass", "actor", "kind", "spell", "target", "hits", "heal", "knocked", "note", "entered", "fx", "charm", "charmed"];
 /// Each kind of `after` with its members.

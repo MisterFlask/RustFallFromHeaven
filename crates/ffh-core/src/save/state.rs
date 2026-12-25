@@ -398,7 +398,7 @@ impl Persist for Dissolution {
 
 persist_struct!(Call { player, obligation, answer, settled });
 persist_struct!(Lender {
-    player, delivered, units, credit, first_credit_turn, first_lend_turn, [before 104: bool] term_end, credits, deals,
+    player, delivered, units, credit, first_credit_turn, first_lend_turn, [before 105: bool] term_end, credits, deals,
 });
 persist_struct!(HostAi { state, since, rally, goal });
 persist_struct!(Crusade {

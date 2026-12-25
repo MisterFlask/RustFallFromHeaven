@@ -4,12 +4,13 @@
 //! with another. Only the attacker ambushes; a missile's strike never does.
 //!
 //! The swap is part of each battle, not of the set-up: the real fight draws it from the game's
-//! RNG before the battle log is begun (so the log shows the places the units fought in), and every
+//! RNG before the battle log is begun, whose first event it is (`LogEvent::Ambush`), and every
 //! sampled battle of a forecast draws its own, so the odds are over all the swaps, and tell nobody
 //! which it will be.
 
 use super::engage::Setup;
-use super::formation::{BattleRng, Side};
+use super::formation::{BattleRng, FighterIdx, Side};
+use super::report::AmbushBy;
 use crate::game::Game;
 use crate::ids::*;
 
@@ -28,6 +29,21 @@ impl Game {
                 let owner = self.units[u].owner;
                 self.unit_is_ambusher(u) || self.game_turn() < self.players[owner].ambush_until.0 || self.players[owner].ambush_in_own_lands && self.map.plots[to].owner == Some(owner)
             })
+    }
+
+    /// What the ambush `s` is by: the first ambusher in formation order (the front row first), else the
+    /// spell under which all the player's units ambush, else the building of its lands.
+    pub(crate) fn engage_ambush_by(&self, s: &Setup) -> AmbushBy {
+        let att = || s.of(Side::Attacker);
+        if let Some(i) = att().filter(|&i| self.unit_is_ambusher(s.units[i])).min_by_key(|&i| (s.places[i].1, s.places[i].0)) {
+            return AmbushBy::Unit(i as FighterIdx);
+        }
+        let veiled = att().any(|i| self.game_turn() < self.players[self.units[s.units[i]].owner].ambush_until.0);
+        let building = self.d.buildings.iter_enumerated().find(|(_, b)| b.ambush_in_own_lands).map(|(b, _)| b);
+        match building {
+            Some(b) if !veiled => AmbushBy::Building(b),
+            _ => AmbushBy::Spell(self.d.t("SPELL_VEIL_OF_NIGHT")),
+        }
     }
 }
 
@@ -51,6 +67,7 @@ impl Setup {
         }
         let (a, b) = pairs[rng.rand(pairs.len() as i32, "Ambush") as usize];
         self.places.swap(a, b);
+        self.swapped = Some([a, b]);
         for i in [a, b] {
             (self.fighters[i].lane, self.fighters[i].row) = self.places[i];
         }
@@ -208,6 +225,47 @@ mod tests {
         }
         s.ambush_swap(&mut None_);
         assert_eq!(s.places, before);
+    }
+
+    /// The log opens with the ambush: the ambusher and the two that swapped, the fighters where they
+    /// stood before it; without an ambusher, what else made it one.
+    #[test]
+    fn the_log_opens_with_the_ambush() {
+        use crate::engagement::report::LogEvent;
+        let d = ffh_data::global();
+        for by in 0..3 {
+            let (mut g, from, to) = world(&SQUAD, &SQUAD);
+            match by {
+                0 => give_ambush(&mut g, PlayerId(0)),
+                1 => g.players[PlayerId(0)].ambush_until = crate::player::AmbushUntil(g.game_turn() + 3),
+                _ => {
+                    g.players[PlayerId(0)].ambush_in_own_lands = true;
+                    g.map.plots[to].owner = Some(PlayerId(0));
+                }
+            }
+            let ambusher = *g.players[PlayerId(0)].units.last().unwrap();
+            let s = setup(&g, from, to);
+            assert!(s.ambush);
+            let order = crate::engagement::engage::EngageOrder { p: PlayerId(0), from, to, launcher: None, squad: None, forced: None, log: Some(true), surprise: false };
+            let r = g.engage(order).expect("a battle");
+            let log = g.battle_report(r.report).expect("a report").log.clone().expect("a log");
+            let LogEvent::Ambush { by: source, units: [a, b] } = log.events[0] else { panic!("{:?}", log.events[0]) };
+            assert_eq!(log.events.iter().filter(|e| matches!(e, LogEvent::Ambush { .. })).count(), 1);
+            match by {
+                0 => {
+                    let AmbushBy::Unit(i) = source else { panic!("{source:?}") };
+                    assert_eq!(log.fighters[i as usize].unit, ambusher);
+                }
+                1 => assert_eq!(source, AmbushBy::Spell(d.t("SPELL_VEIL_OF_NIGHT"))),
+                _ => assert_eq!(source, AmbushBy::Building(d.t("BUILDING_NOX_NOCTIS"))),
+            }
+            assert!(a != b && [a, b].iter().all(|&i| log.fighters[i as usize].side == Side::Defender));
+            // (Where the attack plan showed them.)
+            for (i, &u) in s.units.iter().enumerate() {
+                let f = log.fighters.iter().find(|f| f.unit == u).expect("in the log");
+                assert_eq!(f.place, Some(s.places[i]));
+            }
+        }
     }
 
     /// The defenders' squad keeps its cells after the battle it was ambushed in.

@@ -79,6 +79,9 @@
 //        actor (ships are not fighters)
 //       {round: 0, pass: 0, kind: "Starvation", units: [b], dealt_pct}: the units starving in an invested city deal dealt_pct
 //        damage (docs/SIEGES.md); no actor
+//       {round: 0, pass: 0, kind: "Ambush", actor (the ambusher), spell (SpellType), building (BuildingType): what the
+//        ambush is by, the other two null; units: [b, b]}: the two defenders that swap places (docs/ENGAGEMENTS.md,
+//        "Ambush"); the fighters' lane and row are those before it. The first event of its battle
 //     then the actions, one unit at a time (round 1.., pass 1..):
 //       {round, pass, actor, kind (ActionKind), spell? (SpellType; null: the magic bolt), target (null: none),
 //        hits: [{target, dmg, crit?, miss?, killed?, withdrew?}] (the first on `target`, the rest its splash; `dmg`
@@ -677,7 +680,7 @@ export function leaderReactions(e, fighters) {
   if (hurt) return setbackFor(side(hurt.target));
   if (hits.length && hits.every((h) => h.miss)) return setbackFor(1 - side(hits[0].target));
   if (e.kind === "Afraid") return setbackFor(side(e.target));
-  if (e.kind === "Starvation") return setbackFor(side(e.units?.[0]));
+  if (e.kind === "Starvation" || e.kind === "Ambush") return setbackFor(side(e.units?.[0]));
   if (e.note === "Held" || e.note === "Skipped") return setbackFor(side(e.actor));
   if (e.charm?.enemy && e.charmed?.length) return setbackFor(side(e.charmed[0]));
 
@@ -716,6 +719,11 @@ export function cloneState(st) {
 export function applyEvent(st, e, F) {
   if (e.kind === "Afraid") {
     if (st.status[e.target] === "on") st.status[e.target] = "afraid";
+    return st;
+  }
+  if (e.kind === "Ambush") {
+    const [a, b] = e.units;
+    [st.pos[a], st.pos[b]] = [st.pos[b], st.pos[a]];
     return st;
   }
   for (const h of e.hits ?? []) {
@@ -925,6 +933,12 @@ export function headOf(e, params = null) {
   return e.pass ? `Round ${e.round} · pass ${e.pass}` : `Round ${e.round} · end`;
 }
 
+/** What the ambush `e` is by: the ambusher's name and type, the spell's or the building's. */
+export function ambushBy(log, e) {
+  if (e.actor !== null && e.actor !== undefined) return uname(log, e.actor, { type: true });
+  return e.building !== null && e.building !== undefined ? tyLabel("BuildingType", e.building) : spellName(e.spell);
+}
+
 /** Each event's line, with a head line before an event that starts a new round or pass:
  *  `[{i (the event's index), head: true, text} | {i, parts: [{text, cls?, b?}], speed}]`. A part
  *  with `b` names fighter `b` (its `cls` "you" or "them", the viewer's side or not). */
@@ -969,6 +983,14 @@ export function logLines(log) {
       if (!e.hits?.length) parts.push(t(": no target.", "dim"));
       else (e.hits ?? []).forEach((h, k) => parts.push(t(k ? ", " : ": "), who(h.target), t(" "), t(dmgText(h.dmg), "bt-n")));
       parts.push(t(e.hits?.length ? "." : ""));
+      out.push({ i, parts, speed: null });
+      return;
+    }
+    if (e.kind === "Ambush") {
+      const [a, b] = e.units;
+      // (With their types: which unit is an ambusher, and what now stands where.)
+      const typed = (b) => ({ ...who(b), text: uname(log, b, { type: true }) });
+      parts.push(e.actor !== null && e.actor !== undefined ? typed(e.actor) : t(ambushBy(log, e)), t(" ambushes: "), typed(a), t(" and "), typed(b), t(" swap places."));
       out.push({ i, parts, speed: null });
       return;
     }

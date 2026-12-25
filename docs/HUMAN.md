@@ -1393,7 +1393,7 @@ modules: `battle.js` (the overlay, the keys, the sources; the viewer's preferenc
 `engagements.js`),
 `battle_plan.js`, `battle_watch.js` (the replay's clock and timeline), `battle_snap.js` (the
 snap: each action's timing plan, roles, poses and drawing over the stage), `battle_spellfx.js` (the
-spells' looks, windups, flights, impacts and charm marks), `battle_report.js`,
+spells' looks, windups, flights, impacts and charm marks), `battle_ambush.js` (an ambush played out before round 1), `battle_report.js`,
 `battle_stage.js` (the battlefield, the figures and the effects; the anim-sprint strips in
 `app/anim/`), and the pure `battle_log.js` (the protocol's shapes in its header, a formation's
 cells, the log folded into states and lines, the words of the rules by their codes);

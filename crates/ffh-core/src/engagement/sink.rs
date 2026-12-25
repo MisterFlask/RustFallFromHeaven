@@ -7,7 +7,7 @@
 
 use super::engage::{hp_from_damage, Eng, Fought};
 use super::formation::{Event, FighterIdx, Formation, Outcome, Side};
-use super::report::{BattleLog, FrozenForecast, Immunities, LogEvent, LogFighter, LogPair, SatOutWhy, Stage, Term};
+use super::report::{AmbushBy, BattleLog, FrozenForecast, Immunities, LogEvent, LogFighter, LogPair, SatOutWhy, Stage, Term};
 use crate::game::Game;
 use crate::ids::*;
 use crate::unit::DefStrikeRoll;
@@ -184,6 +184,15 @@ impl Sink {
 
     pub fn event(&mut self, ev: LogEvent) {
         self.log.events.push(ev);
+    }
+
+    /// The ambush `units` (set-up indices: log indices) swapped in: the event, and their places back
+    /// to those they had before it.
+    pub fn ambush(&mut self, by: AmbushBy, units: [usize; 2]) {
+        let [a, b] = units;
+        let (pa, pb) = (self.log.fighters[a].place, self.log.fighters[b].place);
+        (self.log.fighters[a].place, self.log.fighters[b].place) = (pb, pa);
+        self.event(LogEvent::Ambush { by, units: units.map(|i| i as FighterIdx) });
     }
 
     pub fn stage(&mut self, stage: Stage) {

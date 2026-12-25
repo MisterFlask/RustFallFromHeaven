@@ -647,6 +647,11 @@ squad; since 2026-12-24 two units swap instead of the whole squad, and not in ci
   lands with Nox Noctis (`ambush_in_own_lands`).
 - Auto-sort gives a squad without an ambusher one from a squad with several, for a unit of the same
   kind and places.
+- The battle log opens with it (`LogEvent::Ambush`): the two that swap, and what the ambush is by: the
+  squad's first ambusher in formation order (the front row first), else Veil of Night, else Nox Noctis
+  **(default)**. A fighter's `place` in the log is the one before the swap, where the plan showed it.
+- The replay plays it before round 1 (`battle_ambush.js`): the ambusher is lit under a banner that
+  names it, the two are marked, and they cross to each other's places.
 - The preview's `ambush` holds the keyword's reminders when the plan is an ambush, else null.
 
 **Measured** (`ffh battles`, 600 battles a line, 2026-12-24): wins in the open, in percent, averaged
@@ -669,6 +674,20 @@ to 56 moved its squad by 2 points, the second stab by 7. A swap always across tw
 strong as the scramble (96). The Nightwatch has Ambush since 2026-12-24: with it a
 squad with one attacks better than with a second Longbowman (54 against 43) and worse than with an
 Assassin (63), all for 120 hammers, and defends worse than with either.
+
+The two may be alike (two Champions of the front row), and then the swap changes nothing: in a squad of
+three Champions and two others, 3 to 4 pairs of 10. Ruling those out was measured on the same lines
+and not done **(default)**:
+
+| Attacker | Any two | Of two types |
+|---|---|---|
+| 1 Shadow | 81 | 91 |
+| 2 Shadows | 73 | 85 |
+| 1 Shadowrider | 50 | 64 |
+| 1 Nightwatch | 54 | 62 |
+
+"In two rows" gives the same within 2 points. With it, one Shadow's attack from 96 down to 56 still
+leaves 89.
 
 ## Crazed units
 
