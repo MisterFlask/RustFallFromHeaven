@@ -986,6 +986,21 @@ fn transport_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx, path: &[TechTy
     if *ctx.overseas.get_or_init(|| crate::naval::anything_overseas(g, p)) { worth } else { 0 }
 }
 
+/// What the technology that opens Caravans is worth for the routes it lets us have at once
+/// (`caravans::first_routes`): their commerce at the weight of a worked tile's (`builds_value`).
+/// Nothing for a technology that opens none, or while the routes would not repay their Caravans
+/// (`caravans::repays`).
+fn caravan_value(g: &Game, p: PlayerId, t: TechType) -> i32 {
+    if g.caravan_unit_type().is_none_or(|u| g.d.units[u].prereq_and_tech != Some(t)) || g.team_is_has_tech(g.players[p].team, Some(t)) {
+        return 0;
+    }
+    let Some((pay_x100, hammers)) = crate::caravans::first_routes(g, p) else { return 0 };
+    if !crate::caravans::repays(g, pay_x100, hammers, crate::caravans::REPAY_TURNS) {
+        return 0;
+    }
+    pay_x100 * 9 * LAND_WEIGHT / 100
+}
+
 /// What tech `t` is worth to player `p` now, before cost.
 fn tech_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx, path: &[TechType]) -> i32 {
     let d = g.d;
@@ -1005,6 +1020,8 @@ fn tech_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx, path: &[TechType]) 
         value += 60 * met.min(5);
     }
     log.at("open_borders", value);
+    value += caravan_value(g, p, t);
+    log.at("trade_routes", value);
 
     value += unlocks::civics(ctx, t, path);
     log.at("civics", value);

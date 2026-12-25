@@ -286,15 +286,16 @@ A rules change is not gated on the AI (CLAUDE.md): it does something reasonable 
 ### As built (2026-11-22, the AI: `crates/ffh-ai/src/caravans.rs`; docs/AI.md, "Caravans")
 
 - **Establishing**: a Caravan is asked for once a turn by the AI's own step (`caravans::turn`), on
-  a plan turn: every 5 turns with a route free, every 10 with none, staggered by player id. The
-  player must hold 2 cities, have none in training, and have a route free that no route-less
-  Caravan claims. The plan is the best offer among the cities that can be an origin now. It must
-  repay the Caravan's hammers within 30 turns (a hammer for a commerce). An offer's worth is its
+  a plan turn: every 5 turns with a route free, every 10 with none, staggered by player id. One
+  for each route free that no Caravan without a route or in training claims, each for the next best
+  offer among the cities that can be an origin now (since 2026-12-25; before, one at a time and only
+  with 2 cities). It must repay the Caravan's hammers within 30 turns (a hammer for a commerce), or
+  15 beside another in training or out of an only city. An offer's worth is its
   owner's pay, plus the destination's share when the destination is ours, plus the premium of the
   cargo it would carry.
 - **Where it is trained**: the Caravan is put first in the origin's queue (an empire order in a
-  governed city). When the origin cannot train it, is unsafe or holds a ritual in progress, the
-  nearest city of its landmass within 5 plots that can trains it. It walks (over land, its own
+  governed city). When the origin cannot train it, trains one already, is unsafe or holds a
+  ritual in progress, the nearest city of its landmass within 5 plots that can trains it. It walks (over land, its own
   landmass, only to an origin it has a unit path to) and establishes there.
 - **Not as section 8 says**: the destinations are those the rules' path allows (`route_offers`),
   and an offer whose path crosses a sea where an enemy patrols, as the AI sees it, is skipped.

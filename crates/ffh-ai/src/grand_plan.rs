@@ -61,6 +61,11 @@ const SPIKE_EDGE_PCT: i64 = 90;
 const MASS_SHARE_PCT: i64 = 75;
 /// Our power against the victim's below which a spike's war is over.
 const EDGE_GONE_PCT: i64 = 80;
+/// A rival at war with a victim beats it with this much of its power, in percent ([`beaten_by`]; the
+/// power at which the victim would capitulate: `vassals::POWER_CRUSHED`) ...
+const RIVAL_BEATS_PCT: i64 = 200;
+/// ... and takes it before us unless our power is this much of the rival's, in percent.
+const OUTDO_RIVAL_PCT: i64 = 150;
 /// The army peaks from this many turns before the counter reaches 100.
 const PEAK_TURNS: i32 = 40;
 
@@ -384,6 +389,29 @@ fn massed(g: &Game, p: PlayerId, unit: UnitType) -> i32 {
     g.players[p].units.iter().filter(|&&u| strong(g.units[u].unit_type) && crate::military::is_army_unit(g, u)).count() as i32
 }
 
+/// The rival that will have `target`, if `p`'s side with power `ours` cannot outdo it: at war with it
+/// and stronger than it by [`RIVAL_BEATS_PCT`]. A beaten civilization capitulates to the enemy that
+/// did it the most damage (`vassals::seek`), or loses its cities to it, so whoever starts later
+/// prepares for nothing (docs/AI_LOG.md, "No spike on a rival's victim"). Asked when a victim is
+/// chosen; it says nothing any more once our own army stands. Our master and our vassals are no
+/// rivals.
+fn beaten_by(g: &Game, p: PlayerId, target: TeamId, ours: i64) -> Option<TeamId> {
+    let team = g.players[p].team;
+    let theirs = g.team_get_power(target, true).max(1) as i64;
+    g.civ_team_ids().find(|&e| {
+        e != team
+            && e != target
+            && g.team_is_alive(e)
+            && !g.teams[e].vassal[team]
+            && !g.teams[team].vassal[e]
+            && g.team_at_full_war(e, target)
+            && {
+                let power = g.team_get_power(e, true).max(1) as i64;
+                power * 100 >= theirs * RIVAL_BEATS_PCT && ours * 100 < power * OUTDO_RIVAL_PCT
+            }
+    })
+}
+
 /// A spike `p` could start.
 struct Spike {
     target: TeamId,
@@ -449,7 +477,7 @@ fn choose_spike(g: &Game, p: PlayerId) -> Option<Spike> {
             // Both powers on the day: ours with the new army, theirs grown by a percent a turn.
             let ours = power + missing * g.d.units[arm.unit].power_value.max(0) as i64;
             let ratio = ours * 100 / (theirs * (100 + turns) / 100).max(1);
-            if ratio < bar.need_ratio {
+            if ratio < bar.need_ratio || beaten_by(g, p, target, ours).is_some() {
                 continue;
             }
             let cities = g.teams[target].num_cities;
@@ -480,7 +508,8 @@ fn power_ratio(g: &Game, team: TeamId, target: TeamId) -> i64 {
     g.team_get_power(team, true) as i64 * 100 / crate::diplomacy::defensive_power(g, target).max(1)
 }
 
-/// The spike under way: `None` to go on, or why it is over.
+/// The spike under way: `None` to go on, or why it is over. It is won with its cities taken (`goal`)
+/// or the victim our vassal, cities or none.
 fn review_spike(g: &Game, p: PlayerId, plan: &mut GrandPlan) -> Option<&'static str> {
     let team = g.players[p].team;
     let turn = g.game_turn();
@@ -588,7 +617,10 @@ pub fn review(ai: &Ai, g: &mut Game, p: PlayerId) {
         if let Some(why) = review_spike(g, p, &mut plan) {
             over = true;
             let target = plan.target;
-            let cities = target.map_or(0, |t| taken(g, p, t, plan.since));
+            // Somebody else had the victim before our war: the army stands, and has done nothing.
+            let fresh = !plan.at_war && matches!(why, "their_vassal" | "target_dead");
+            // (A victim that capitulates to us is all we came for.)
+            let cities = if why == "our_vassal" { plan.goal } else { target.map_or(0, |t| taken(g, p, t, plan.since)) };
             crate::trace!(g, p, "spike on {:?} over: {} ({} cities of {})", target, why, if plan.at_war { cities } else { 0 }, plan.goal);
             g.tel_decision(p, "plan", "spike_over", why, if plan.at_war { cities as i64 } else { -1 }, String::new);
             // A war plan the spike made goes with it.
@@ -606,7 +638,7 @@ pub fn review(ai: &Ai, g: &mut Game, p: PlayerId) {
             } else {
                 plan.at_war = false;
                 plan.unit = None;
-                plan.rest_until = turn + if plan.route == Route::Domination { 0 } else { scaled(g, REST_TURNS) };
+                plan.rest_until = turn + if plan.route == Route::Domination || fresh { 0 } else { scaled(g, REST_TURNS) };
                 set_step(g, p, &mut plan, Step::BuildUp, why);
             }
         }
@@ -666,12 +698,12 @@ pub fn strike_target(g: &Game, p: PlayerId) -> Option<TeamId> {
 }
 
 /// May `p` prepare a war of expansion on `target`: not with a lifeboat to hold, nor on another
-/// while its spike waits for its attacker.
+/// while its spike waits for its attacker, nor a new one on a rival's victim ([`beaten_by`]).
 pub fn may_expand_by_war(g: &Game, p: PlayerId, target: TeamId) -> bool {
     match step(g, p) {
         Step::Secure | Step::Survive => false,
         Step::Spike => g.players[p].grand_plan.target == Some(target),
-        _ => true,
+        _ => !plans(g, p) || beaten_by(g, p, target, g.team_get_power(g.players[p].team, true) as i64).is_none(),
     }
 }
 
@@ -777,6 +809,28 @@ pub fn step_name(s: Step) -> &'static str {
 mod tests {
     use super::*;
     use crate::testkit::one_landmass_game;
+
+    /// A victim a stronger rival is beating is left to it, unless we outdo the rival.
+    #[test]
+    fn a_rivals_victim_is_left_to_it() {
+        let mut g = crate::testkit::one_landmass_game_of(3, 3);
+        let (p, victim, rival) = (PlayerId(0), PlayerId(1), PlayerId(2));
+        for (q, x) in [(p, 3), (victim, 9), (rival, 16)] {
+            g.player_init_city(q, x, 5, true, true);
+        }
+        crate::testkit::remove_guards(&mut g);
+        let (vt, rt) = (g.players[victim].team, g.players[rival].team);
+        let axe = g.d.t::<UnitType>("UNIT_AXEMAN");
+        for _ in 0..6 {
+            g.player_init_unit(rival, axe, 16, 5, None, None);
+        }
+        let ours = g.team_get_power(g.players[p].team, true) as i64;
+        assert_eq!(beaten_by(&g, p, vt, ours), None, "no war yet");
+        g.team_declare_war(rt, vt, false, None);
+        assert_eq!(beaten_by(&g, p, vt, ours), Some(rt));
+        assert!(!may_expand_by_war(&g, p, vt));
+        assert_eq!(beaten_by(&g, p, vt, g.team_get_power(rt, true) as i64 * 2), None, "we would take it first");
+    }
 
     /// Only a player with a city has a plan.
     fn settle(g: &mut Game, p: PlayerId) {

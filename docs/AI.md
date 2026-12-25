@@ -2850,19 +2850,31 @@ vassal or master, or to a team at war with a civilization we are at war with (th
 count). It never refits. The cargo is chosen again when the Caravan establishes; a refused cargo
 establishes the route with none.
 
-**Asking for a Caravan** (`caravans::turn`, once a turn in `play_turn`, beside the outposts): on a
+**The plans** (`plans`): with routes free, the best offer among the cities `city_origin_refusal`
+accepts, then the best once that one is established, and so on, one for each free route (a city is
+an origin as often as its limit allows, a pair of cities is linked once, ties to the lower id).
+
+**Asking for Caravans** (`caravans::turn`, once a turn in `play_turn`, beside the outposts): on a
 plan turn (`plan_turn`: every 5 turns with a route free, every 10 with none, staggered by player
-id), with at least 2 cities, none in training, a route free that no route-less Caravan claims (or,
-with none free and none route-less, a replacement), and the best plan (`plan_all`: the best offer
-among the cities `city_origin_refusal` accepts, ties to the lower id) repaying the Caravan within
-30 turns (worth x 30 >= its hammers x 100; the 30 scaled by the game speed's training percent, so a slower game's dearer Caravan still repays), the Caravan is put first in the origin's queue (an empire
-order in a governed city). The build it interrupts keeps its production. When the origin cannot
-train it, is unsafe (no defender, or the threat near it above half its garrison's defence: a
-governed city without a defender drops the empire order for its garrison) or holds a ritual in
-progress, the nearest city of its landmass within 5 plots that can trains it, and it walks there.
+id), a Caravan for each route free that none alive without a route or in training claims (or, with
+none free and none of those, a replacement), each for the next plan that repays it within 30 turns
+(worth x 30 >= its hammers x 100; the 30 scaled by the game speed's training percent, so a slower
+game's dearer Caravan still repays). One beside another in training, or out of the only city a
+civilization has (a foreign route: it has no other), must repay within 15. A Caravan is put first in
+the origin's queue (an empire order in a governed city). The build it interrupts keeps its
+production. When the origin cannot train it, trains one already, is unsafe (no defender, or the
+threat near it above half its garrison's defence: a governed city without a defender drops the empire
+order for its garrison) or holds a ritual in progress, the nearest city of its landmass within 5
+plots that can trains it, and it walks there. (Until 2026-12-25 one was trained at a time, and none
+with a single city: docs/AI_LOG.md, "A Caravan for every free route".)
 (Before 2026-11-22 this was a step of `production::decide`, behind its `safe` test. A city
 decides only when its queue empties, and the AI places empire orders only in its empire cities, so
 the best origin often never asked: in 12 games the first route came at a median of turn 72, now 61.)
+
+**The technology** (`research::caravan_value`): while Caravans are closed to us, the technology that
+opens them (Cartography) is worth what the first routes would pay (`first_routes`: the best pairs of
+our cities on a landmass, up to the route limit, by plot distance), at the weight of a worked tile's
+commerce; nothing while they would not repay their Caravans. Foreign routes are not counted.
 **Replacing**: with no route free, the plan is the best offer from a city that could be the origin
 once our least-paying route is dissolved, when it is worth at least twice what that route pays. A
 route pays its stored pay. A closed one counts what it paid open (its growth, the plot distance as
@@ -2870,9 +2882,10 @@ its length) until 10 turns after it closed (`Route::closed_since`), 0 from then,
 it closed for war with the destination's owner. One whose first caravan has not arrived counts what
 it will pay at its length.
 
-**The Caravan with no route** (`units::play`): on plan turns, in the plan's
-origin it establishes the route with its cargo (dissolving the one it replaces in the same decision,
-after checking the destination still passes). Elsewhere it walks there: an ordinary land move, only
+**The Caravan with no route** (`units::play`): on any turn it stands where it can establish a route,
+else on plan turns. With a plan from the city it stands in, it establishes that route with its cargo
+(dissolving the one it replaces in the same decision, after checking the destination still passes).
+Else it walks to the origin of the best plan where no other Caravan waits: an ordinary land move, only
 to origins on its own landmass that it has a unit path to, kept between plan turns. With no plan it
 waits in the nearest city of ours. **Caravans in a route** take no orders: `units::play` skips their
 groups before anything touches them (and their promotions and upgrades), and `production::garrison`
@@ -4812,7 +4825,15 @@ and both powers on that day. It then goes through three phases: research of the 
 (`techs`), the preparation of any war (`strike_target`; `diplomacy::manage` declares it, once half
 the army is of the attacker's class: `mustered`), and the war. It ends with its cities taken (on to
 the rest at twice their strength), the victim gone, our power under 80% of theirs, no city in 30
-turns (each taken adds 15), or 15 turns late; then peace and 12 turns of rest. A war of expansion
+turns (each taken adds 15), or 15 turns late; then peace and 12 turns of rest. A victim that capitulates to us
+counts as won (`our_vassal`, its goal met), and one that somebody else has before our war starts
+(`their_vassal`, `target_dead`) costs no rest: the army has not fought.
+
+**No spike on a rival's victim** (`beaten_by`): a beaten civilization goes to the enemy that did it
+the most damage. So neither `choose_spike` nor the territory rule starts on one that a rival is at war
+with at twice its power, unless our power (for a spike, on the day its army stands) is half again the
+rival's. It is asked only when the victim is chosen: by the time our own army stands it says nothing
+about who gets the victim (docs/AI_LOG.md, "No spike on a rival's victim"). A war of expansion
 that the territory rule starts becomes a spike with the best attacker we have (`adopt`), so every
 such war has an end. Traces: `route:`, `step:`, `spike`; telemetry: the `plan` decisions and the
 `route` and `step` intents.
