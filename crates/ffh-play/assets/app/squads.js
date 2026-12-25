@@ -147,9 +147,9 @@ export function moveTargets(squads, id, unitOf, army = inArmy) {
   const others = from ? from.cells.filter((x) => x != null && x !== id) : [];
   const led = from?.hero != null;
   // Without a cell the rules release a companion to its army, garrison or old squads; with one it
-  // starts a squad of its own, but never an army's soldier.
+  // starts a squad of its own (in the row the rules prefer for it), but never an army's soldier.
   if (others.length && (!dealt || (led && u.hero))) {
-    out.fresh = { cell: led && !u.hero ? (bestRow(u) ?? 0) * LANES + (size > 1 ? 0 : 1) : null };
+    out.fresh = { cell: led && !u.hero ? (u.engage_row_order?.[0] ?? bestRow(u) ?? 0) * LANES + (size > 1 ? 0 : 1) : null };
   }
   out.release = led && others.some((x) => unitOf(x)?.hero);
   return out;

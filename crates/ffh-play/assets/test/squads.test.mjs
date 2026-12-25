@@ -143,6 +143,9 @@ test("a companion starts a squad of its own by naming a cell, or is released", (
   assert.equal(t({ 4: 3, 0: 1 }, 3).release, false, "no other hero leads it");
   assert.equal(t({ 4: 3, 0: 4 }, 4).release, true);
   assert.equal(t({ 4: 3 }, 3).fresh, null);
+  // The rules' preferred row comes before the one with the most actions.
+  const prefers = soldiers({ ...archer, id: 1, army: 2, engage_row_order: [2, 1, 0] }, { id: 3, army: null, army_unit: false, hero: true });
+  assert.deepEqual(moveTargets(led({ 4: 3, 0: 1 }), 1, prefers, army).fresh, { cell: 7 });
 });
 
 test("guards hold their own squad", () => {

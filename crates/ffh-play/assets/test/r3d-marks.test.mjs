@@ -55,6 +55,8 @@ test("the path's discs: a number where each turn ends, swords where it attacks",
   assert.ok(discSizes(56).plan > 0 && discSizes(56).plan < discSizes(56).end);
   assert.ok(discSizes(96, true).plan > discSizes(96).plan);
   for (const ts of [28, 40, 56]) assert.equal(discSizes(ts, true).plan, 0);
+  // At 72 px a finger's fits up the screen too, where plots are drawn narrower.
+  assert.ok(discSizes(72, true, 64).plan > 0);
   // Drawn smaller than the zoom's size (away from the camera), it can hold less.
   assert.equal(discSizes(40, false, 34).plan, 0);
 });
@@ -75,6 +77,28 @@ test("the path's end stays on its plot beside the plan's disc", async () => {
       }
     }
   }
+});
+
+test("a resting pointer's plot is the one under it once the camera has moved", async () => {
+  const { MapView } = await import("../app/map.js");
+  const view = (over = {}) =>
+    Object.assign(Object.create(MapView.prototype), {
+      overlay: { hover: { x: 1, y: 1 } },
+      tipAt: { x: 50, y: 60 },
+      wrap: { getBoundingClientRect: () => ({ left: 10, top: 20 }) },
+      plotAt: (ev) => (ev.clientX === 60 && ev.clientY === 80 ? { x: 3, y: 2 } : null),
+      request() {},
+      ...over,
+    });
+  const v = view();
+  assert.deepEqual(v.restingPlot(), { x: 3, y: 2 });
+  assert.deepEqual(v.overlay.hover, { x: 3, y: 2 });
+  const off = view({ plotAt: () => null });
+  assert.equal(off.restingPlot(), null);
+  assert.equal(off.overlay.hover, null);
+  assert.deepEqual(view({ touch: true }).restingPlot(), { x: 1, y: 1 }, "a tap keeps its plot");
+  assert.equal(view({ seaHover: 4 }).restingPlot(), null, "a sea's mark");
+  assert.equal(view({ overlay: { hover: null } }).restingPlot(), null);
 });
 
 test("the battle plan's disc is hit on its own plot only, and not while something else is picked", async () => {

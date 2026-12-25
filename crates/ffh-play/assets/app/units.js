@@ -988,7 +988,8 @@ function clearPreview() {
 /** The preview of the plot pointed at made again, the pointer resting there: the selection was
  *  dropped, or the interface mode changed. */
 function rehover() {
-  if (hover && mapView?.overlay.hover) hoverAt(hover.x, hover.y);
+  const at = hover && mapView?.restingPlot();
+  if (at) hoverAt(at.x, at.y);
   else clearPreview();
 }
 

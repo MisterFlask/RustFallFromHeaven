@@ -764,7 +764,7 @@ export function pathDiscs(path) {
 export function discSizes(ts, touch = false, w = ts) {
   const end = Math.max(touch ? 14 : 10, Math.min(17, ts * 0.13));
   const plan = Math.max(touch ? 13 : 8, end * 0.78);
-  const shift = Math.max(0, end + 2 * plan + 8 - w * 0.46);
+  const shift = Math.max(0, end + 2 * plan + (touch ? 4 : 8) - w * 0.46);
   const fits = shift + (touch ? end + 1.5 : 1) <= w / 2;
   return { turn: Math.max(8, Math.min(12, ts * 0.095)), end, plan: fits ? plan : 0, shift: fits ? shift : 0 };
 }

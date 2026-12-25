@@ -1166,7 +1166,7 @@ lanes. In the browser:
   selected, the strongest formation attacks. Shift+right-click with an army
   or stack, or a click on the gold disc with a 3 x 3 grid beside the crossed swords on the HD-2D map
   (a tap on a phone; `MapView.planAt`; there only when the battle can be fought now, and not when
-  zoomed out so far that a plot cannot hold both, on a phone below 72 px a plot), opens **the battle plan**, where you can choose the attacking force
+  zoomed out so far that a plot cannot hold both, on a phone wherever a plot is drawn less than about 62 px wide), opens **the battle plan**, where you can choose the attacking force
   and inspect the forecast. **Edit formation** (`F`) opens the squad board of the attackers' tile over the plan for a group's
   or a garrison's squad, and the forecast is made again when it closes (not shown to a controller,
   whose focus stays on the plan). Attack (or `Enter`) sends `engage` (an attack that declares war says

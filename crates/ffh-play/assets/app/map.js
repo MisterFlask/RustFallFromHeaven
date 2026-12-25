@@ -368,6 +368,21 @@ export class MapView {
     this.request();
   }
 
+  /** The plot the resting pointer is on, hovered: the camera may have moved under a mouse since its
+   *  last move (a finger's tap and a controller's cursor keep their plot). Null for none, and on a
+   *  sea's mark, whose tooltip stays. */
+  restingPlot() {
+    const old = this.overlay.hover;
+    if (!old || (this.seaHover ?? null) !== null) return null;
+    if (this.touch || this.pad || !this.tipAt) return old;
+    const r = this.wrap.getBoundingClientRect();
+    const p = this.plotAt({ clientX: this.tipAt.x + r.left, clientY: this.tipAt.y + r.top });
+    if (p?.x === old.x && p?.y === old.y) return old;
+    this.overlay.hover = p ? { x: p.x, y: p.y } : null;
+    this.request();
+    return this.overlay.hover;
+  }
+
   hoverAt(ev) {
     const city = this.overlay.city;
     const p = this.plotAt(ev, { ground: !!city });

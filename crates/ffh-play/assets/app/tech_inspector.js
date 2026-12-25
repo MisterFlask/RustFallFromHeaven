@@ -105,6 +105,9 @@ export function baseResearch(rate, current) {
   return Math.max(0, Math.ceil((100 * (rate || 0)) / (current?.research_mods?.total || 100) - 1e-9));
 }
 
+/** Whether the rules bar tech `id`, itself or on the way to it: no research order takes it. */
+const orderBarred = (byId, id) => prereqChain(byId, id).some((t) => byId.get(t)?.barred);
+
 /** What ordering tech `id` does, for its card's two buttons: `techs`, how many techs Research puts
  *  in the queue (it replaces the queue); `turns`, how long they take at `rate` a turn before their
  *  multipliers (`baseResearch`; the server's own number for one tech; null where the first cannot be researched yet); `place`, the
@@ -717,7 +720,7 @@ export function renderTechSidebar(
   let actions = null;
   if (!x.has) {
     // (A tech the rules bar, itself or on the way to it, takes no order.)
-    const barred = chain.some((t) => byId.get(t)?.barred);
+    const barred = orderBarred(byId, x.tech);
     const resLabel = x.researching ? "Currently researching" : barred ? "Cannot be researched" : missingPrereqs > 0 ? `Research path (${chain.length})` : "Research now";
     const inQueue = has(x.queued) || x.researching;
     actions = h(
@@ -921,7 +924,7 @@ export function renderInspectorTray(
         ? h(
             "div.ti-actions",
             h("button.primary", { type: "button", onclick: () => onSelectTreeTech(ref.id) }, "Select in tech tree"),
-            !byId.get(ref.id).has
+            !byId.get(ref.id).has && !orderBarred(byId, ref.id)
               ? h("button", { type: "button", onclick: () => onQueueTreeTech(ref.id) }, has(byId.get(ref.id).queued) ? "Queued" : "Queue")
               : null,
           )
