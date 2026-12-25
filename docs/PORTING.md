@@ -2187,8 +2187,10 @@ the owner's decision made them part of every game, the AI-only ones too)**
 - Not FFH2: crusade Hosts (temporary AI players that own lent units and fight one war) take a
   player slot of their own (a freed Host slot, else a new one: `Game::add_player_slot`), a passed
   `VOTE_FORCE_WAR` calls the voting members to pledge forces instead of declaring war for them
-  ("dedicate or defy": refusing defies the resolution at the deadline), lending declares war on the
-  target, lent units earn their lender contribution when they kill or die, and dissolution drafts
+  ("dedicate or defy": refusing defies the resolution at the deadline), lending declares no war (it
+  did until 2026-12-24: the owner's decision) but gives each team the lent units fight a casus belli
+  against the lender for `CASUS_BELLI_LENT_TURNS` (20) turns after the last fight, the lender sees what
+  its lent units see (save format 104), lent units earn their lender contribution when they kill or die, and dissolution drafts
   the Host's cities and gold by contribution. Allied loans are small, agreed, time-limited crusades,
   priced freely by the rest of the deal (an ongoing payment runs as long as the loan). A Host that a
   vassal lent to (or attacks) gets passage through the lands of its master and of every other vassal

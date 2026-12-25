@@ -17,6 +17,7 @@
 import { h } from "./dom.js";
 import { showTip } from "./tips.js";
 import { chipsOf, remindersFor } from "./keyword_view.js";
+import { splitKeyword } from "./casus_belli_view.js";
 
 /** Formats reminder text: a single line as plain text, or multiple `\n`-separated lines as a
  *  compact scannable bullet list. */
@@ -65,4 +66,13 @@ export function keywordChips(reminders) {
       return el;
     }),
   );
+}
+
+/** A line that names its keyword (the first of `reminders`), the name drawn as the keyword's chip
+ *  (the line as it is, the chip after it, when the name is not in it). */
+export function chippedLine(text, reminders) {
+  const chips = keywordChips(reminders);
+  if (!chips) return text;
+  const parts = splitKeyword(text, reminders[0].name);
+  return parts ? [parts[0], chips, parts[2]] : [text, " ", chips];
 }

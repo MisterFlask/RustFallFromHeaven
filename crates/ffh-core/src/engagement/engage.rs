@@ -1319,6 +1319,8 @@ impl Game {
             let t = map[h.target as usize];
             let tu = setup.units[t];
             let left = hp[t] - h.dmg;
+            let target_team = self.unit_get_team(tu);
+            self.crusade_on_fought(m, target_team);
             let (mty, tty) = (self.units[m].unit_type, self.units[tu].unit_type);
             if left <= 0 {
                 self.unit_set_damage(tu, d.defines.max_hit_points, Some(p));

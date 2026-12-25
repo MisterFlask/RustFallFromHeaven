@@ -1902,7 +1902,7 @@ the battle tactics and their commands were removed on 2026-11-21 (docs/TACTICS.m
 | `declare_war {team}`, `declare_raid {team}` | war; a raid war (docs/RAIDS.md, 13.14) |
 | `propose_deal {to, give, get}`, `cancel_deal {deal}` | see Deals |
 | `form_vassal {cities}`, `vassal_mandate {vassal, mandate}`, `vassal_offense {vassal, war, raid}`, `vassal_waypoint {vassal, kind, target}`, `vassal_transfer_city {vassal, city}` | docs/VASSALS.md, sections 4 and 6. `vassal` null: all of them. `mandate` 0 Economy, 1 Steady, 2 Mobilize; `kind` `none`, `assault`, `defend` and `raid` (a city as `target`) or `support` (an army) |
-| `crusade_answer {crusade, strength}`, `crusade_lend {crusade, units, declare_war}`, `propose_loan {to, lend, target, mission, strength, duration, give, get, units}` | see Crusades |
+| `crusade_answer {crusade, strength}`, `crusade_lend {crusade, units}`, `propose_loan {to, lend, target, mission, strength, duration, give, get, units}` | see Crusades |
 | `event {triggered, event}`, `vote {vote, choice}`, `election {selection, option}` | the event popups, diplomatic votes and the secretary general's pick among a selection's resolutions (`option` null for none) |
 
 **The turn**
@@ -1918,7 +1918,7 @@ A command that needs a confirmation answers `{"confirm": {"kind": .., ..}}` and 
 is resent with the member that answers it. The kinds: `declare_war`, `raid_city`, `raid_pillage`,
 `raid_cap`, `end_siege`, `command` (delete and its like), `cast_global`, `cast_war`
 (`teams` it declares war on, `may`: those a roll decides about), `load_unit` (which
-transport), `end_turn` (what is still open), `lend_war` and `loan_counter` (Crusades).
+transport), `end_turn` (what is still open), `loan_counter` (Crusades).
 
 The `group` query lists the actions of a selection with the command that performs each, ready to
 send, except a `target` action's plot: its command carries the first of its `targets`, or your units'
@@ -2006,8 +2006,9 @@ is 400), as the `crusades` query counts them.
   (nothing: you defy the council; less: part of the defiance anger).
 * `crusade_lend {"crusade": 0, "units": [12, 15]}` hands units to the Host where they stand (any
   of your combat land units, not summoned, not aboard or carrying units; called or not). Lending
-  is war: while you are at peace with the target it answers `confirm lend_war {team}`; resend
-  with `"declare_war": true`. Lent units cannot be recalled; they come home when the crusade ends.
+  declares no war: each civilization the lent units fight gains a casus belli against you, and you
+  see what they see (`rules.lending` of the `crusades` query and `troops.lend.lending` of
+  `trade`: `{lines, reminders}`, the lines the lend dialogs show). Lent units cannot be recalled; they come home when the crusade ends.
   The view's units of a Host carry `lent_by`, their lender.
 * `propose_loan {"to": 2, "lend": false, "target": 1, "mission": "attack", "strength": 600,
   "duration": 10, "give": [{"item": "TRADE_GOLD", "data": 50}], "get": [], "units": []}` offers an

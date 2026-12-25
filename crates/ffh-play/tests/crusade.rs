@@ -99,22 +99,22 @@ fn a_call_waits_in_pending_and_the_human_answers_and_lends() {
     assert!(s.pending().crusade_calls.is_empty());
     assert!(matches!(s.execute(&Command::CrusadeAnswer { crusade: id.0, strength: None }), Err(CmdErr::Cannot(_))), "answered once");
     let lendable_before = s.query(&Query::Crusades).unwrap().req_arr("lendable").unwrap().len();
-    // Lend: lending is war, so the first try asks.
-    common::allow_war(&mut s.g);
+    // Lend: no war, and the screen says what it does instead.
     let target = s.g.players[TARGET].team;
-    let lend = |declare_war| Command::CrusadeLend { crusade: id.0, units: mine[..2].to_vec(), declare_war };
-    match s.execute(&lend(false)) {
-        Ok(CmdOk::NeedsConfirm(Confirm::LendWar { team })) => assert_eq!(team, target),
-        other => panic!("{other:?}"),
-    }
-    assert!(!s.g.at_war(s.g.players[h].team, target), "nothing changed before the confirmation");
-    applied(&mut s, lend(true));
-    assert!(s.g.at_war(s.g.players[h].team, target), "lending declared war");
+    let q = s.query(&Query::Crusades).unwrap();
+    let lending = q.req_value("rules").unwrap().req_value("lending").unwrap();
+    assert_eq!(
+        lending.req::<Vec<String>>("lines").unwrap(),
+        ["Each civilization your lent units fight gains a casus belli against you for 20 turns.", "You see what your lent units see."]
+    );
+    assert_eq!(lending.req_arr("reminders").unwrap()[0].req_str("key"), Ok("KEYWORD_CASUS_BELLI"));
+    applied(&mut s, Command::CrusadeLend { crusade: id.0, units: mine[..2].to_vec() });
+    assert!(!s.g.at_war(s.g.players[h].team, target), "lending declares no war");
     let host = s.g.crusade(id).unwrap().host;
     assert_eq!(s.g.crusade_lent_units(s.g.crusade_index(id).unwrap(), Some(h)).len(), 2);
     assert!(s.g.players[host].units.len() >= 2);
     // A unit that is not ours, or gone, is refused.
-    assert!(matches!(s.execute(&Command::CrusadeLend { crusade: id.0, units: mine[..1].to_vec(), declare_war: true }), Err(CmdErr::Gone | CmdErr::NotOwner)));
+    assert!(matches!(s.execute(&Command::CrusadeLend { crusade: id.0, units: mine[..1].to_vec() }), Err(CmdErr::Gone | CmdErr::NotOwner)));
     // The query shows the human's part.
     let q = s.query(&Query::Crusades).unwrap();
     let cr = &q.req_arr("crusades").unwrap()[0];

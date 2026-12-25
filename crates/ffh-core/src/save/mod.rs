@@ -282,10 +282,13 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   its table, and the spells Mask, Declare Nationality and Reveal leave theirs.
 ///   `Player::ambush_until`, `City::betrayal_turn`. Every follower of the Council of Esus sees its
 ///   cities.
+/// - 104: lending declares no war (docs/CRUSADE.md): `Lender::war_from_lending` is gone, and a war
+///   an older loan began is its lender's own. `CasusBelliCause::LentUnits`. A lender sees what its
+///   lent units see.
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 103;
+pub const FORMAT_VERSION: u32 = 104;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -480,6 +483,11 @@ impl Game {
         if version < 103 {
             g.end_hidden_nationality();
             g.share_religious_sight();
+        }
+        if version < 104 {
+            for u in g.units.ids() {
+                g.crusade_lender_sight(u, true);
+            }
         }
         g.retire_feasting();
         Ok(g)
@@ -1695,6 +1703,27 @@ mod tests {
             assert_eq!(h.save(), Game::load(g.d, &bytes).unwrap().save());
             assert_eq!(h.save(), Game::load(g.d, &h.save()).unwrap().save());
         }
+    }
+
+    /// Before 104 a lender did not see what its lent units see, and its entry had one more flag.
+    #[test]
+    fn older_saves_give_a_lender_its_lent_units_sight() {
+        use crate::crusade::{CrusadeKind, Objective};
+        let mut g = small_game(5);
+        let (p, target) = (PlayerId(0), g.players[PlayerId(1)].team);
+        let team = g.players[p].team;
+        let (x, y) = (g.units[g.players[p].units[0]].x, g.units[g.players[p].units[0]].y);
+        let u = g.player_init_unit(p, g.d.t::<UnitType>("UNIT_WARRIOR"), x, y, None, None);
+        let id = g.crusade_call(CrusadeKind::Direct, target, None, Objective::Term, 30, 5, &[p]).expect("a crusade");
+        g.crusade_lend(id, p, &[u]).expect("lent");
+        let counts = |g: &Game| g.map.plot_ids().map(|q| g.map.plots[q].visibility_count[team]).collect::<Vec<_>>();
+        let with = counts(&g);
+        let lent = g.players[g.crusade(id).unwrap().host].units[0];
+        g.crusade_lender_sight(lent, false);
+        assert_ne!(counts(&g), with);
+        let h = Game::load(g.d, &legacy_save(&g, 103)).expect("loads");
+        assert_eq!(counts(&h), with);
+        assert_eq!(h.crusades, g.crusades);
     }
 
     #[test]

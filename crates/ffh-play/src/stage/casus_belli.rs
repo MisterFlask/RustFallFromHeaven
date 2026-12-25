@@ -11,6 +11,8 @@
 //! - `casus-belli-war`: the human's war of conquest on the rival, unprovoked.
 //! - `casus-belli-defending`: the rival's war of conquest on the human, unprovoked (its leader's
 //!   declaration a moment).
+//! - `casus-belli-lent`: a warrior the human lent to a crusade against the rival stands out of the
+//!   human's own sight (`at`), and the rival holds `LentUnits` against the human, at peace.
 
 use std::path::Path;
 
@@ -44,6 +46,7 @@ pub fn casus_belli(dir: &Path, kind: &str) -> Result<Json, String> {
         }
     }
     let (ht, rt) = (teams[0], teams[1]);
+    let mut at = Json::Null;
     match kind {
         "casus-belli-raided" => {
             pact(g, h, ally);
@@ -63,6 +66,29 @@ pub fn casus_belli(dir: &Path, kind: &str) -> Result<Json, String> {
         }
         "casus-belli-war" => g.team_declare_war(ht, rt, false, None),
         "casus-belli-defending" => g.team_declare_war(rt, ht, true, None),
+        "casus-belli-lent" => {
+            let home = *g.players[h].cities.first().ok_or("no city")?;
+            let (hx, hy) = (g.cities[home].x, g.cities[home].y);
+            let id = g.crusade_call(ffh_core::crusade::CrusadeKind::Direct, rt, None, ffh_core::crusade::Objective::Term, 30, 5, &[]).ok_or("no Host slot")?;
+            let u = g.player_init_unit(h, g.d.t::<UnitType>("UNIT_WARRIOR"), hx, hy, Some(UnitAIType::UNITAI_ATTACK), None);
+            g.crusade_lend(id, h, &[u]).map_err(|e| format!("lend: {e:?}"))?;
+            let host = g.crusade(id).ok_or("no crusade")?.host;
+            let unit = g.players[host].units[0];
+            let far = g
+                .map
+                .plot_ids()
+                .filter(|&p| !g.plot_is_water(p) && !g.plot_is_impassable(p) && g.map.plots[p].units.is_empty() && g.map.plots[p].plot_city.is_none() && !g.plot_is_visible(p, ht))
+                .min_by_key(|&p| {
+                    let (x, y) = g.map.xy(p);
+                    ((g.plot_distance(hx, hy, x, y) - 7).abs(), p)
+                })
+                .ok_or("no land out of sight")?;
+            let (x, y) = g.map.xy(far);
+            g.unit_set_xy(unit, x, y, false);
+            at = crate::jarr![x, y];
+            let until = Some(g.game_turn() + g.d.defines.casus_belli_lent_turns);
+            g.teams[rt].casus_belli[ht] = Some(ffh_core::casus_belli::CasusBelli { cause: ffh_core::casus_belli::CasusBelliCause::LentUnits, until });
+        }
         other => return Err(format!("unknown stage {other}")),
     }
     // The rival talks (a leader at war refuses to for some turns).
@@ -82,7 +108,7 @@ pub fn casus_belli(dir: &Path, kind: &str) -> Result<Json, String> {
     let turn = s.g.game_turn();
     let paths = s.save(kind).map_err(|e| format!("save: {e:?}"))?;
     Ok(crate::jobj! {
-        "stage" => kind, "save" => paths.save.display().to_string(), "turn" => turn,
+        "stage" => kind, "at" => at, "save" => paths.save.display().to_string(), "turn" => turn,
         "rival" => rival, "rival_team" => rt, "ally" => ally, "ally_team" => teams[2], "partner" => partner, "partner_team" => teams[3],
     })
 }

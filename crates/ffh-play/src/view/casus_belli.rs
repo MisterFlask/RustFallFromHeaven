@@ -65,6 +65,20 @@ pub fn relation(g: &Game, us: TeamId, them: TeamId) -> Json {
     crate::jobj! { "ours" => held_json(ours, true), "theirs" => held_json(theirs, false), "reminders" => reminders(g) }
 }
 
+/// What lending units means, for every screen that lends (docs/CRUSADE.md, "Lending"): `{lines,
+/// reminders}`.
+pub fn lending(g: &Game) -> Json {
+    crate::jobj! { "lines" => Json::Arr(lending_lines(g).into_iter().map(Json::from).collect()), "reminders" => reminders(g) }
+}
+
+/// [`lending`]'s lines.
+pub fn lending_lines(g: &Game) -> [String; 2] {
+    [
+        format!("Each civilization your lent units fight gains a casus belli against you for {} turns.", g.d.defines.casus_belli_lent_turns),
+        "You see what your lent units see.".to_string(),
+    ]
+}
+
 /// The text of a standing: `Unprovoked: war weariness 100%`, `Casus belli (raided): war weariness
 /// 50%`, `Defending: war weariness 50%`; None for `WarStanding::None`.
 pub fn standing_text(st: WarStanding, percent: i32) -> Option<String> {

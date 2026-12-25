@@ -159,6 +159,7 @@ pub fn crusades(v: &Viewer) -> Json {
         "rules" => crate::jobj! {
             "loan_max_turns" => ffh_core::crusade::speed_turns(g, rules.loan_max_turns),
             "obligation_percent" => rules.obligation_percent,
+            "lending" => crate::view::casus_belli::lending(g),
         },
         "military_strength" => g.crusade_military_strength(h),
         "lendable" => Json::Arr(lendable),

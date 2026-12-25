@@ -335,7 +335,7 @@ pub fn trade_answer(v: &Viewer, with: PlayerId, give: &[TradeData], get: &[Trade
 /// Troops (docs/CRUSADE.md, "Allied loans"), the crusades' item of the deal: a loan of
 /// units, sent as `propose_loan` with the rest of the deal as its `give` / `get`. Each way --
 /// `lend` (the human lends to `with`) and `borrow` (`with` lends to the human) -- the teams the
-/// loan could be against (the borrower's enemies the lender may fight), or `why_not` when there
+/// loan could be against (the borrower's enemies outside the lender's bloc), or `why_not` when there
 /// are none; `lend` lists the human's units that can be lent. How much `with` can spare is its
 /// own business: its answer says.
 fn troops(v: &Viewer, with: PlayerId) -> Json {
@@ -355,7 +355,7 @@ fn troops(v: &Viewer, with: PlayerId) -> Json {
         let why_not = if !targets.is_empty() {
             None
         } else {
-            Some(why.map_or_else(|| "the borrower is at war with no one the lender may fight".to_string(), crate::command::loan_error))
+            Some(why.map_or_else(|| "the borrower is at war with no one the lender may lend against".to_string(), crate::command::loan_error))
         };
         crate::jobj! { "targets" => targets, "why_not" => why_not }
     };
@@ -368,6 +368,7 @@ fn troops(v: &Viewer, with: PlayerId) -> Json {
         .map(|u| crate::jobj! { "unit" => u, "type" => Json::idx(g.units[u].unit_type), "strength" => g.crusade_unit_force(u), "x" => g.units[u].x, "y" => g.units[u].y })
         .collect();
     lend.set("units", Json::Arr(units));
+    lend.set("lending", crate::view::casus_belli::lending(g));
     crate::jobj! {
         "lend" => lend,
         "borrow" => way(with, v.h),
