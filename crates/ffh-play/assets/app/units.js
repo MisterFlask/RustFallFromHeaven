@@ -168,7 +168,12 @@ export function initUnits(view, panelEl) {
   mapView = view;
   panel = panelEl;
   // The squad board's units show the unit card as their tooltip.
-  setSquadUnitTip((u, hint) => cardOf({ ...(reply()?.units?.find((d) => d.id === u.id) ?? {}), ...u }, hint));
+  setSquadUnitTip((u) => cardOf({ ...(reply()?.units?.find((d) => d.id === u.id) ?? {}), ...u }));
+  // While Ctrl (Cmd) is down every chip shows what a Ctrl-click on it does (`pickToggle`). Read from
+  // the pointer's events too: the page can miss the key's release.
+  const ctrl = (on) => document.body.classList.toggle("ctrl-held", on);
+  for (const t of ["keydown", "keyup", "pointermove"]) document.addEventListener(t, (ev) => ctrl(ev.ctrlKey || ev.metaKey), { capture: true, passive: true });
+  window.addEventListener("blur", () => ctrl(false));
   on("applied", (c, reply) => {
     // A promotion isn't an order to move on, even for a squad out of moves.
     if (c?.c === "do_command" && tname("CommandType", c.command) === "COMMAND_PROMOTION") advance = null;
@@ -274,13 +279,18 @@ export function select(ids, { center = false } = {}) {
   emit("selection");
 }
 
-/** Selects group `g` (all its units). */
-export function selectGroup(g, opts) {
+/** The ids of the units that selecting group `g` selects ([] for a group that is gone). */
+function groupUnits(g) {
   const grp = S.groups.get(g);
-  if (!grp) return;
+  if (!grp) return [];
   const first = S.units.get(grp.units[0]);
   const tile = first ? ownUnitsAt(first.x, first.y) : [];
-  select(groupSelection(grp.units, tile, me()?.military_state), opts);
+  return groupSelection(grp.units, tile, me()?.military_state);
+}
+
+/** Selects group `g` (all its units). */
+export function selectGroup(g, opts) {
+  if (S.groups.has(g)) select(groupUnits(g), opts);
 }
 
 export function clearSelection() {
@@ -952,7 +962,8 @@ export async function splitAll() {
 // `loaded`: the queries for the hovered plot have settled (answered or failed).
 function clearPreview() {
   preview = { path: null, combat: null, plot: null, loaded: false };
-  mapView?.setOverlay({ path: null, odds: null });
+  mapView?.setOverlay({ path: null, odds: null, plan: null, aiming: false });
+  mapView?.setAim(null);
 }
 
 /** The mouse is over (x, y) (null: left the map). */
@@ -967,7 +978,10 @@ export function hoverAt(x, y) {
   if (x === null) armed = null;
   clearTimeout(hoverTimer);
   preview = { path: null, combat: null, plot: null, loaded: false };
-  mapView.setOverlay({ path: null, odds: null });
+  // (The pointer keeps its shape until the path answers: no blink from plot to plot.)
+  const aiming = !!hover && pathExpected(x, y);
+  mapView.setOverlay({ path: null, odds: null, plan: null, aiming });
+  if (!aiming) mapView.setAim(null);
   if (!hover) return;
   showTip();
   hoverTimer = setTimeout(() => loadPreview(x, y), 90);
@@ -990,6 +1004,7 @@ async function loadPreview(x, y) {
         if (!still()) return;
         preview.path = r;
         mapView.setOverlay({ path: r });
+        mapView.setAim(!r?.ok ? "invalid" : r.attack || r.declare_war_team !== null ? "attack" : "move");
       }).catch(() => {}),
     );
     const foreign = unitsAt(x, y).some((u) => u.owner !== me()?.player);
@@ -998,8 +1013,10 @@ async function loadPreview(x, y) {
         api.query("combat", { units: sel.units, x, y }).then((r) => {
           if (!still()) return;
           preview.combat = r;
-          // The odds chip at the end of an attack path (permille; air strikes have none).
-          mapView.setOverlay({ odds: r?.valid && r.odds !== null && r.odds !== undefined ? r.odds : null });
+          // The odds chip at the end of an attack path (permille; air strikes have none), and the
+          // battle plan's disc beside it where there is a plan to open.
+          const plan = attackPlot(x, y) && fightsNow(r) && planForce(sel, r) ? { x, y, open: () => planAttack(x, y).catch((e) => console.warn("battle plan:", e)) } : null;
+          mapView.setOverlay({ odds: r?.valid && r.odds !== null && r.odds !== undefined ? r.odds : null, plan });
         }).catch(() => {}),
       );
     }
@@ -1208,6 +1225,23 @@ function showTip() {
   mapView.showTip(lines);
 }
 
+/** A small mouse with its right button lit: the button that sends the selection. */
+function rightButton() {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  for (const [k, v] of Object.entries({ class: "mouse-right", viewBox: "0 0 12 16", role: "img", "aria-label": "Right-click" })) svg.setAttribute(k, v);
+  for (const [cls, d] of [
+    ["lit", "M6 1h.5A4.5 4.5 0 0 1 11 5.5V7H6z"],
+    ["body", "M5.5 1h1A4.5 4.5 0 0 1 11 5.5v5A4.5 4.5 0 0 1 6.5 15h-1A4.5 4.5 0 0 1 1 10.5v-5A4.5 4.5 0 0 1 5.5 1zM6 1v6M1 7h10"],
+  ]) {
+    const p = document.createElementNS(ns, "path");
+    p.setAttribute("class", cls);
+    p.setAttribute("d", d);
+    svg.append(p);
+  }
+  return svg;
+}
+
 /** The first lines of the plot tooltip with units selected: what happens if they go to (x, y).
  *  The path (or why there is none), the attack odds, the sieges it ends and the sea legs. Until the path query answers, a placeholder line holds the place, so the box does not
  *  jump when it arrives. */
@@ -1223,8 +1257,9 @@ function actionLines(x, y) {
       if (path.attack) bits.push("attack");
       if (path.declare_war_team !== null) bits.push("declares war");
       if (path.approximate) bits.push("approximate");
-      // (With a controller the legend says what A does: the line is the move alone.)
-      out.push(h("div.tip-path", `Move: ${bits.join(", ")}${mapView.pad ? "" : ` · ${mapView.touch ? "tap again" : "right-click"} to go`}`));
+      // (A mouse's button for it, drawn. With a controller the legend says what A does; a finger
+      // taps the disc at the path's end.)
+      out.push(h("div.tip-path", `Move: ${bits.join(", ")}`, mapView.pad || mapView.touch ? null : rightButton()));
     }
   }
   const c = preview.combat;
@@ -1302,10 +1337,8 @@ export function combatLines(c, at = null) {
     if (c.on_arrival) {
       const next = !!(at && S.sel && S.map) && plotDistance(S.map, S.sel.x, S.sel.y, at.x, at.y) === 1;
       box.append(h("div.battle", `Battle ${next ? "once they can attack" : "on arrival"}: ${c.pool} of yours could fight, against ${foes}`));
-      box.append(h("div.dim.small", `${mapView?.pad ? "A" : mapView?.touch ? "Tap again" : "Right-click"}: ${next ? "attack when they can" : "go there and attack"}, in the rules' formation`));
     } else {
       box.append(h("div.battle", `Battle: ${c.pool} of yours can fight, against ${foes}`));
-      box.append(h("div.dim.small", mapView?.pad ? "A: attack" : mapView?.touch ? "Tap again: attack" : "Right-click: attack · Shift+right-click: the battle plan"));
     }
     if (c.odds === undefined || c.odds === null) {
       for (const t of c.plunder ?? []) box.append(h("div.tip-plunder", t));
@@ -1784,16 +1817,16 @@ function commandButton(group, selected) {
   const count = `${n} ${n === 1 ? "unit" : "units"}`;
   const force = stackForce(units);
   const summary = [count, force ? `Force ${forceLabel(force)}` : "", hurt ? `${hurt} wounded` : ""].filter(Boolean).join(" · ");
-  return h(
+  const pick = (ev) => select(commandSelection(S.sel.units, units, ev.ctrlKey || ev.metaKey));
+  const button = h(
     "button.command-group",
     {
       "data-command": group.key,
       class: [group.kind, marked ? (marked === n ? "selected" : "partial") : ""].join(" "),
       "aria-pressed": marked === n ? "true" : marked ? "mixed" : "false",
       "aria-label": `${title}, ${summary}`,
-      tip: () => [title, h("div", summary), marked && marked < n ? h("div", `${marked} selected`) : null,
-        h("div.tip-hint", touchy() ? "Tap to select. Tap a unit on the card to inspect it." : "Click to select. Ctrl-click to add or remove it.")],
-      onclick: (ev) => select(commandSelection(S.sel.units, units, ev.ctrlKey || ev.metaKey)),
+      tip: () => [title, h("div", summary), marked && marked < n ? h("div", `${marked} selected`) : null],
+      onclick: pick,
     },
     h("span.command-art",
       unitFigure(lead.type, lead.owner, 36, 42, lead.look) ?? unitIcon(lead.type, ownerLook(lead.owner)),
@@ -1802,6 +1835,45 @@ function commandButton(group, selected) {
     ),
     h("span.command-name", group.kind === "hero" && label.length > 10 ? label.split(" ")[0] : label),
   );
+  return unitTile(button, pickToggle(title, marked === n, pick));
+}
+
+/** Tile `el` with its corner buttons over it (a waiting promotion's, `pickToggle`'s); `el` itself
+ *  without any. */
+function unitTile(el, ...corners) {
+  return corners.some(Boolean) ? h("span.unit-tile", el, corners) : el;
+}
+
+/** What a Ctrl-click on a tile does, as a button in its corner: "+" adds `name` to the selection,
+ *  "−" (`selected`) takes it out. `pick(ev)` is the tile's own click handler, called with Ctrl.
+ *  It shows while the tile is hovered or has the keyboard's focus, and on every tile while Ctrl is
+ *  held (style.css `.pick-toggle`). None on a touch screen. */
+function pickToggle(name, selected, pick) {
+  if (touchy()) return null;
+  return h(
+    "button.pick-toggle",
+    {
+      "data-pick": selected ? "remove" : "add",
+      "aria-label": selected ? `Take ${name} out of the selection` : `Add ${name} to the selection`,
+      title: selected ? "Take out of the selection" : "Add to the selection",
+      onclick: (ev) => {
+        ev.stopPropagation();
+        pick({ ctrlKey: true });
+      },
+      // The map binds these keys (as on the force's members, `commandSummary`).
+      onkeydown: (ev) => {
+        if (ev.key === "Enter" || ev.key === " " || ev.key === "Tab") ev.stopPropagation();
+      },
+    },
+    selected ? "−" : "+",
+  );
+}
+
+/** Marks (or clears, `on` false) the chips of `chip`'s strip that a click on it selects: unit `u`'s
+ *  group. */
+function showWouldPick(chip, u, on) {
+  const ids = new Set(on ? groupUnits(u.group) : []);
+  for (const el of chip.closest(".iso-strip")?.querySelectorAll(".unit-chip[data-unit]") ?? []) el.classList.toggle("would-pick", ids.has(Number(el.dataset.unit)));
 }
 
 /** Show every member of the selection, including soldiers outside the current
@@ -1850,12 +1922,13 @@ function openRoster(units) {
           return h("div.roster-member", { class: selected.has(u.id) ? "selected" : "", "data-unit": u.id },
             h("button.roster-pick", {
               "aria-pressed": String(selected.has(u.id)),
-              tip: () => shortTip(u, "Select this unit. Ctrl-click to add or remove it."),
+              tip: () => shortTip(u),
               onclick: (ev) => choose([u], ev),
             },
               unitFigure(u.type, u.owner, 34, 34, u.look) ?? unitIcon(u.type, ownerLook(u.owner)),
               h("span", h("b", name), h("small", `Level ${u.level ?? 1} · ${u.hp}/${u.max_hp} HP`)),
             ),
+            pickToggle(name, selected.has(u.id), (ev) => choose([u], ev)),
             promotionBadge(u, redraw),
             h("button.roster-info", { "aria-label": `Inspect ${name}`, title: "Unit card", onclick: () => openUnitCard(u.id, redraw) }, "i"),
           );
@@ -2034,12 +2107,10 @@ function stateChips(u) {
   ].filter(Boolean);
 }
 
-/** Unit `u`'s card (unit_card.js) as a tooltip: its state's chips, `hint` its click's. */
-function cardOf(u, hint = null) {
-  return unitCard(u, { chips: stateChips(u), hint, figure: unitFigure(u.type, u.owner, 56, 56, u.look) ?? unitIcon(u.type, ownerLook(u.owner)) });
+/** Unit `u`'s card (unit_card.js) as a tooltip, with its state's chips. */
+function cardOf(u) {
+  return unitCard(u, { chips: stateChips(u), figure: unitFigure(u.type, u.owner, 56, 56, u.look) ?? unitIcon(u.type, ownerLook(u.owner)) });
 }
-
-const CLICK_HINT = "Click: select its group. Ctrl-click: add or remove this unit.";
 
 /** The selection's army in one line: its size, its standing order, whether it is held; the Military
  *  screen [F5] has the rest. Null unless every selected unit is in one army. */
@@ -2140,7 +2211,17 @@ async function battleNow(x, y) {
   } catch {
     return null;
   }
-  return c?.engagement && c.valid && !c.on_arrival ? c : null;
+  return fightsNow(c) ? c : null;
+}
+
+/** Whether `combat` reply `c` is a battle the selection can fight now (`battleNow`). */
+const fightsNow = (c) => !!c?.engagement && c.valid && !c.on_arrival;
+
+/** The force a battle plan opens with for selection `sel`'s attack that `combat` reply `c` is for: its
+ *  army, or its units when several can attack there; null when there is nothing to plan. */
+function planForce(sel, c) {
+  const army = selectionArmy(sel, { attack: true });
+  return army !== null ? { army } : (c.pool ?? 0) >= 2 ? { units: sel.units } : null;
 }
 
 /** Engagement combat (docs/ENGAGEMENTS.md): when moving the selection onto (x, y) attacks it with
@@ -2148,14 +2229,13 @@ async function battleNow(x, y) {
  *  the battle plan with the rules' auto formation (Attack sends `engage` with the formation) and returns true;
  *  else false (the move goes as it is: a lone unit's attack, a duel, no defender). */
 async function planAttack(x, y) {
-  if (S.status?.phase !== "human") return false;
+  if (S.status?.phase !== "human" || !S.sel) return false;
   const sel = { units: [...S.sel.units] };
   const c = await battleNow(x, y);
-  if (!c) return false;
-  const army = selectionArmy(sel, { attack: true });
-  if (army === null && (c.pool ?? 0) < 2) return false;
+  const force = c && planForce(sel, c);
+  if (!force) return false;
   mapView?.clearHover?.();
-  await openPlan(army !== null ? { army } : { units: sel.units }, { x, y });
+  await openPlan(force, { x, y });
   return true;
 }
 
@@ -2191,16 +2271,14 @@ function automated(u) {
  *  corner mark (a promotion waiting, else automated or what it is doing); a unit aboard a
  *  transport dashed. `portrait`: a tile of the card's gallery (the selected units: the figure on
  *  the painted meadow; a click opens its card, Ctrl-click removes it unless `inspectOnly`), else a
- *  chip of the strip (the plot's units, `selected` lit: a click selects its group, Ctrl-click adds
- *  it to the selection or takes a lit one out). Its tooltip is short (`shortTip`); the whole card
- *  is the gallery's dialog. */
+ *  chip of the strip (the plot's units, `selected` lit: a click selects its group, whose chips a
+ *  hover outlines (`showWouldPick`); Ctrl-click adds it to the selection or takes a lit one out).
+ *  What Ctrl-click does is also a button in its corner (`pickToggle`). Its tooltip is short
+ *  (`shortTip`); the whole card is the gallery's dialog. */
 function unitChip(u, { portrait = false, px = portrait ? 48 : 34, selected = false, inspectOnly = false } = {}) {
   const name = unitLabel(u);
-  const hint = () => {
-    if (inspectOnly) return "Open unit card";
-    if (portrait) return touchy() ? "Tap: its card." : TILE_HINT;
-    return touchy() ? "Tap: select its group." : selected ? LIT_CHIP_HINT : CHIP_HINT;
-  };
+  const pick = portrait ? (ev) => pickTile(u, ev, inspectOnly) : (ev) => pickUnit(u, ev);
+  const would = portrait ? undefined : (on) => (ev) => showWouldPick(ev.currentTarget, u, on);
   const act = activityOf(u);
   const badge = promotionBadge(u);
   const mark = badge ? null : automated(u)
@@ -2219,8 +2297,12 @@ function unitChip(u, { portrait = false, px = portrait ? 48 : 34, selected = fal
       class: [u.transport !== null && u.transport !== undefined ? "cargo" : "", selected ? "selected" : ""].filter(Boolean).join(" ") || undefined,
       "aria-label": badge ? `${label}, promotion ready` : label,
       "aria-pressed": portrait ? undefined : selected ? "true" : "false",
-      tip: () => shortTip(u, hint()),
-      onclick: portrait ? (ev) => pickTile(u, ev, inspectOnly) : (ev) => pickUnit(u, ev),
+      tip: () => shortTip(u),
+      onclick: pick,
+      onmouseenter: would?.(true),
+      onmouseleave: would?.(false),
+      onfocus: would?.(true),
+      onblur: would?.(false),
     },
     unitFigure(u.type, u.owner, px, px, u.look) ?? h("span.chip-abbr", name.slice(0, 2)),
     mv ? h(`span.chip-moves.${mv}`) : null,
@@ -2228,7 +2310,7 @@ function unitChip(u, { portrait = false, px = portrait ? 48 : 34, selected = fal
     u.cargo?.length ? h("span.chip-count", { title: "Units on board" }, String(u.cargo.length)) : null,
     h("span.chip-hp", h(`span${frac * 4 < 1 ? ".low" : frac < 1 ? ".hurt" : ""}`, { style: { width: `${Math.round(100 * Math.max(0, Math.min(1, frac)))}%` } })),
   );
-  return badge ? h("span.promotion-tile", chip, badge) : chip;
+  return unitTile(chip, badge, inspectOnly ? null : pickToggle(name, portrait || selected, pick));
 }
 
 /** A unit's fighting numbers in short (the view's `attack`, `defense`, `strength`;
@@ -2241,20 +2323,14 @@ export function ratingShort(u) {
   return "";
 }
 
-/** What a click on a chip of the strip does (the plot's units; a lit one is selected), and on a
- *  tile of the gallery (the selected ones). */
-const CHIP_HINT = "Click: select its group. Ctrl-click: add it to the selection.";
-const LIT_CHIP_HINT = "Click: select its group. Ctrl-click: take it out of the selection.";
-const TILE_HINT = "Click: its card. Ctrl-click: take it out of the selection.";
-
 /** The short tooltip of a unit on the selection's card (a tile, a chip, the portrait): its name;
- *  its level, its moves and, when it is hurt, its health; `hint` what a click does. The whole card
- *  is the dialog a tile or the portrait opens (`openUnitCard`). */
-function shortTip(u, hint) {
+ *  its level, its moves and, when it is hurt, its health. The whole card is the dialog a tile or
+ *  the portrait opens (`openUnitCard`). */
+function shortTip(u) {
   const hurt = u.max_hp && u.hp < u.max_hp ? `${Math.round((100 * u.hp) / u.max_hp)}% health` : null;
   const line = [u.level !== undefined ? `Level ${u.level}` : null, u.moves !== undefined ? `${moves(u.moves)}/${moves(u.max_moves)} moves` : null, hurt].filter(Boolean).join(" · ");
   return [h("div.tip-title", h("b", unitLabel(u))), line ? h("div.dim.tip-unit-line", line) : null,
-    readyToPromote(u) ? h("div.promotion-ready", "Promotion ready") : null, h("div.tip-hint", hint)];
+    readyToPromote(u) ? h("div.promotion-ready", "Promotion ready") : null];
 }
 
 /** Ctrl/Cmd can remove a unit from a regular gallery. Inspecting a force's
@@ -2307,7 +2383,7 @@ function unitRow(u, selected) {
     {
       "data-unit": u.id,
       class: [selected ? "selected" : "", u.transport !== null && u.transport !== undefined ? "cargo" : ""].filter(Boolean).join(" "),
-      tip: () => cardOf(u, touchy() ? "Tap: select its group." : CLICK_HINT),
+      tip: () => cardOf(u),
       onclick: (ev) => pickUnit(u, ev),
     },
     h(
@@ -2344,6 +2420,7 @@ function unitRow(u, selected) {
           u.level !== undefined ? `L${u.level}` : "",
           busy ? h("span.dim", ` ${humanize(tname("ActivityType", u.activity))}`) : null,
         ),
+    pickToggle(unitLabel(u), selected, (ev) => pickUnit(u, ev)),
   );
   return row;
 }
@@ -2629,7 +2706,7 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
     ? h("button.link.small.command-shortcut", { onclick: () => openSquads(), "aria-label": "Arrange hero squads" }, "Arrange…")
     : military && ordered.length > 1
       ? h("button.link.small.command-shortcut", { onclick: () => openRoster(ordered) }, "Roster…") : null;
-  const face = d ? portrait(d.type, d.owner, { look: d.look, tip: () => shortTip(d, touchy() ? "Tap: its card." : "Click: its card."), onOpen: open }) : null;
+  const face = d ? portrait(d.type, d.owner, { look: d.look, tip: () => shortTip(d), onOpen: open }) : null;
   const badge = d && promotionBadge(d);
   fill(
     panel,

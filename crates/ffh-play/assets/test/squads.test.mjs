@@ -1,9 +1,9 @@
 // node --test: squads in words (app/squads.js; docs/ENGAGEMENTS.md, "Squads"): the numerals, a
-// unit's best row and the board's ! for a unit outside it, the strip's groups; and the ground's new
+// unit's best row and the board's words for a unit outside it, where a picked unit may go, the strip's groups; and the ground's new
 // rules in the battle screens' words (app/battle_log.js).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { roman, squadName, bestRow, offRowText, stripGroups, commandGroups, commandSelection, groupSelection, selectedCommand, boardUnits, escortCandidates } from "../app/squads.js";
+import { roman, squadName, bestRow, offRowText, stripGroups, commandGroups, commandSelection, groupSelection, selectedCommand, boardUnits, escortCandidates, moveTargets } from "../app/squads.js";
 import * as L from "../app/battle_log.js";
 
 const archer = { id: 7, engage_actions: [{ kind: "Shoot", n: 1 }, { kind: "Shoot", n: 2 }, { kind: "Shoot", n: 2 }] };
@@ -54,7 +54,7 @@ test("squad numerals", () => {
   assert.equal(squadName({ num: 2 }), "Squad II");
 });
 
-test("a unit's best row and the ! for a unit outside it", () => {
+test("a unit's best row and the words for a unit outside it", () => {
   assert.equal(bestRow(archer), 1, "ties: the first");
   assert.equal(bestRow(warrior), 0);
   assert.equal(bestRow({}), null);
@@ -62,6 +62,76 @@ test("a unit's best row and the ! for a unit outside it", () => {
   assert.equal(offRowText(archer, 0), "Front: 1 shot. Best: Middle, 2 shots.");
   assert.equal(offRowText(warrior, 2), "Rear: 1 strike. Best: Front, 2 strikes.");
   assert.equal(offRowText({ engage_actions: [{ kind: "None", n: 0 }, { kind: "Bombard", n: 1 }, { kind: "Bombard", n: 2 }] }, 0), "Front: no action. Best: Rear, 2 bombards.");
+});
+
+/** Squad `id` of `cells` (`{cell: unit}`), its places the filled cells. */
+const squad = (id, cells, more = {}) => {
+  const c = Array.from({ length: 9 }, (_, i) => cells[i] ?? null);
+  return { id, kind: "army", army: 1, city: null, hero: null, dealt: false, places: c.filter((x) => x !== null).length, max_places: 5, cells: c, ...more };
+};
+const soldiers = (...list) => {
+  const m = new Map(list.map((u) => [u.id, { army: 1, garrison: null, army_unit: true, ...u }]));
+  return (id) => m.get(id) ?? null;
+};
+/** A squad's cells as the board lights them: "." shut, "o" open, "s" a trade. */
+const lit = (t, id) => (t.cells.get(id) ?? []).map((x) => (!x ? "." : x.swap === null ? "o" : "s")).join("").replace(/(...)(?=.)/g, "$1 ");
+
+test("a picked unit's cells: its own squad, another, a full one", () => {
+  const unitOf = soldiers({ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }, { id: 5 }, { id: 6 }, { id: 7 });
+  const squads = [squad(10, { 0: 1, 1: 2 }), squad(11, { 1: 3, 2: 4, 3: 5, 4: 6, 5: 7 })];
+  const t = moveTargets(squads, 1, unitOf);
+  assert.equal(lit(t, 10), ".so ooo ooo", "not its own cell; the other unit trades places");
+  assert.equal(lit(t, 11), ".ss sss ...", "full: only trades");
+  assert.equal(t.fresh, true);
+  assert.equal(moveTargets([squad(10, { 0: 1 })], 1, unitOf).fresh, false, "a squad of its own already");
+});
+
+test("a large unit fills two cells: the pointer on either, never past the grid or over one small unit", () => {
+  const unitOf = soldiers({ id: 1 }, { id: 2 }, { id: 3 });
+  const squads = [squad(10, { 0: 1, 1: 1, 4: 2 }), squad(11, { 0: 3, 1: 3 })];
+  const t = moveTargets(squads, 1, unitOf);
+  assert.equal(lit(t, 10), "..o ... ooo");
+  assert.deepEqual(t.cells.get(10)[2], { cell: 1, size: 2, swap: null }, "the last lane: the cell before it is sent");
+  assert.deepEqual(t.cells.get(11)[1], { cell: 0, size: 2, swap: 3 });
+  assert.equal(lit(moveTargets(squads, 2, unitOf), 10), "..o o.o ooo", "a small unit does not trade with a large one");
+});
+
+test("a caster's bound summons take places", () => {
+  const unitOf = soldiers({ id: 1, summon: { spell: 0, type: 0, n: 2 } }, { id: 2 }, { id: 3 }, { id: 4 }, { id: 5 });
+  const squads = [squad(10, { 0: 1 }, { places: 3 }), squad(11, { 0: 2, 1: 3, 2: 4 })];
+  assert.equal(lit(moveTargets(squads, 1, unitOf), 11), "sss ... ...", "3 of 5 taken: no room for 3 more, room for a trade");
+  assert.equal(lit(moveTargets(squads, 2, unitOf), 10), "soo ooo ooo");
+  squads[1] = squad(11, { 0: 2, 1: 3, 2: 4, 3: 5 });
+  assert.equal(lit(moveTargets(squads, 2, unitOf), 10), ".oo ooo ooo", "the caster's 3 places do not fit in place of 1");
+});
+
+test("an army's soldier joins only a hero, and trades places with nobody there", () => {
+  const unitOf = soldiers({ id: 1 }, { id: 2, army: 2 }, { id: 3, army: null, army_unit: false, hero: true }, { id: 4 });
+  const army = (u) => u.army === 1;
+  const hero = squad(12, { 4: 3 }, { kind: "loose", army: null, hero: 3 });
+  const squads = [squad(10, { 0: 1 }, { dealt: true }), squad(11, { 0: 2 }, { army: 2 }), hero];
+  for (const id of [1, 4]) {
+    const t = moveTargets(squads, id, unitOf, army);
+    assert.deepEqual([...t.cells.keys()], [12], "in the army's line or waiting outside it");
+    assert.equal(lit(t, 12), "ooo o.o ooo");
+    assert.equal(t.fresh, false);
+  }
+  // Serving with the hero: any cell and any trade in that grid, or back to the army.
+  const served = [{ ...hero, cells: [1, null, null, null, 3, null, null, null, null], places: 2 }, squads[1]];
+  const t = moveTargets(served, 1, unitOf, army);
+  assert.equal(lit(t, 12), ".oo oso ooo");
+  assert.equal(t.cells.has(11), false);
+  assert.equal(t.fresh, true);
+  // A group's unit may join the hero too; the hero, of no group, any ordinary squad.
+  assert.equal(lit(moveTargets(squads, 2, unitOf, army), 12), "ooo o.o ooo");
+  assert.equal(lit(moveTargets(squads, 3, unitOf, army), 11), ".oo ooo ooo");
+});
+
+test("guards hold their own squad", () => {
+  const unitOf = soldiers({ id: 1, guard: true }, { id: 2 });
+  const squads = [squad(10, { 0: 1 }, { kind: "guard", city: 4, army: null }), squad(11, { 0: 2 })];
+  assert.equal(moveTargets(squads, 1, unitOf).cells.size, 0);
+  assert.deepEqual([...moveTargets(squads, 2, unitOf).cells.keys()], [11]);
 });
 
 test("the strip's groups follow the squads, the units in none last", () => {

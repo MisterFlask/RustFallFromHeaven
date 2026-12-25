@@ -1,11 +1,11 @@
 // The battle plan (the formation-battle prototype's set-up, phase 6 revision 4): before an attack,
-// both lines on the battlefield as the rules' auto formation arranges them (the grid of one battle
-// is never edited by hand), the ground's scenery and its rules in words, a tooltip of what each
-// unit is, the pool's other units, the forecast, and Attack. Every number here is the engine's (its
-// preview), none is worked out by the client.
+// both lines on the battlefield as the rules' auto formation arranges them (Edit formation opens
+// the squad board: a squad keeps what is set there), the ground's scenery and its rules in words, a
+// tooltip of what each unit is, the pool's other units, the forecast, and Attack. Every number here
+// is the engine's (its preview), none is worked out by the client.
 
-import { h, toast } from "./dom.js";
-import { me as player } from "./state.js";
+import { h, toast, padMode } from "./dom.js";
+import { S, me as player } from "./state.js";
 import { uname, ROWS, actionAt, actionText, reachText, specials, oneRound, slotSum, placeOf, slotsUsed, stat, hpOf, tyLabel, assaultLine, sideIdentity } from "./battle_log.js";
 import { loadArt, unitXY, figBox, idlePic, faceFlip, headChip, uiIcon, btn, add, groundLine, roleBadge, sidePanel, FRAME_W, FRAME_H } from "./battle_stage.js";
 import { roman } from "./squads.js";
@@ -29,16 +29,22 @@ export async function enter(ctx, { squad = null } = {}) {
   return plan(ctx);
 }
 
-/** Reads the plan (with the squad picked, `P.squad`) and draws it. */
-async function plan(ctx) {
+/** Reads the plan (with the squad picked, `P.squad`) and draws it. `edited`: the squads may have
+ *  changed; when that one is gone or cannot attack, the engine's choice. */
+async function plan(ctx, { edited = false } = {}) {
   const visit = ++P.visit;
   P.ctx = ctx;
   P.hover = null;
   P.busy = false;
   P.pv = null;
   render(ctx);
-  const pv = await ctx.source.preview(P.squad);
+  let pv = await ctx.source.preview(P.squad);
   if (visit !== P.visit) return;
+  if (edited && P.squad !== null && !pv?.squads?.some((s) => s.squad === P.squad)) {
+    P.squad = null;
+    pv = await ctx.source.preview(null);
+    if (visit !== P.visit) return;
+  }
   // No plan (the engine answers a plot the player does not see, or one not next to the attackers,
   // with its errors alone): say why and close.
   if (!pv?.fighters) {
@@ -120,6 +126,38 @@ function pickSquad(ctx, s) {
   if (P.busy || s.squad === null || s.squad === undefined || s.squad === planSquad()?.squad) return;
   P.squad = s.squad;
   plan(ctx);
+}
+
+/** Whether the player arranges the attacking squad: not a hero's or an army's, nor a dev fixture's
+ *  (battle_fixture.js); nor with a controller, whose focus stays on the plan under a dialog. */
+const editable = (ctx) => {
+  const s = planSquad();
+  return s?.squad != null && s.hero == null && !s.dealt && !ctx.source.fixture && !padMode();
+};
+
+/** The squad board over the plan (units.js `openSquads`: the attackers' tile). When it closes, the
+ *  plan is read again, with the same squad while it can still attack. */
+async function editFormation(ctx) {
+  if (P.busy || !P.pv || !editable(ctx)) return;
+  const visit = P.visit;
+  hideTip();
+  // (Loaded here: units.js opens the plan.)
+  const { openSquads, select } = await import("./units.js");
+  if (visit !== P.visit) return;
+  if (!S.sel) select(P.F.filter((f) => f.side === me).map((f) => f.unit));
+  P.squad = planSquad().squad;
+  const board = await openSquads();
+  await board?.done;
+  if (visit === P.visit) await plan(ctx, { edited: true });
+}
+
+/** What may be done about the attacking squad's formation. */
+function formationNote(ctx) {
+  const s = planSquad();
+  if (s?.hero != null) return h("div.small.dim.bt-squad-note", "Your hero squad keeps its formation.");
+  if (s?.dealt) return h("div.small.dim.bt-squad-note", "The game chooses which of the army's soldiers fight.");
+  if (!editable(ctx)) return null;
+  return h("div.bt-row.bt-squad-note", btn("Edit formation", { cls: "sm", key: "formation", title: "Edit formation [F]", disabled: P.busy, onclick: () => editFormation(ctx) }));
 }
 
 /** With an army among the attackers (`byForce`) its choice needs a name and a face: the choices
@@ -249,6 +287,10 @@ function onMove(ev) {
 }
 
 export function key(ctx, ev) {
+  if (ev.key.toLowerCase() === "f" && !ev.ctrlKey && !ev.metaKey && !ev.altKey && editable(ctx)) {
+    editFormation(ctx);
+    return true;
+  }
   if (ev.key === "Enter") {
     attack(ctx);
     return true;
@@ -409,9 +451,7 @@ function render(ctx) {
       "bl",
       h("div.bt-row", h("span.bt-h4", "Attack with"), h("span.dim.small", `${mineIn.length} of ${mineIn.length + mineOut.length} fighting`)),
       squadLines(ctx, true),
-      h("div.small.dim.bt-squad-note", planSquad()?.hero != null
-        ? "Your hero squad keeps its formation."
-        : planSquad()?.dealt ? "The game chooses which of the army's soldiers fight." : "Arrange the formation in Squads… or Military [F5]."),
+      formationNote(ctx),
     ));
     // The selected force can be on a later row when several armies join a siege.
     // Scroll only the list, never the battlefield or the phone's stacked panels.
@@ -427,9 +467,7 @@ function render(ctx) {
       "bl",
       h("div.bt-row", h("span.bt-h4", "Sitting out"), h("span.dim.small", `${mineIn.length} of ${mineIn.length + mineOut.length} fighting this battle`)),
       sittingOut.length ? h("div.bt-benchlist", sittingOut) : h("div.dim.small", "Everyone is fighting."),
-      h("div.small.dim.bt-squad-note", planSquad()?.hero != null
-        ? "Your hero squad keeps its formation."
-        : "Arrange the formation in Squads… or Military [F5]."),
+      formationNote(ctx),
     ));
   }
   // ---- bottom right: the forecast, Attack

@@ -149,7 +149,7 @@ async function typeProbe(page, i) {
     el.id = "uc-probe";
     el.style.cssText = "position:fixed;left:4px;top:4px;width:8px;height:8px;z-index:1";
     document.body.appendChild(el);
-    tip(el, infoTip("UnitType", i, { hint: "Click: build now. Shift: add to the queue. Ctrl: put first." }));
+    tip(el, infoTip("UnitType", i));
   }, i);
   return "#uc-probe";
 }

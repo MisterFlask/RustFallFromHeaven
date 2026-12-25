@@ -64,29 +64,65 @@ export function upgradeFor(tables, impId, civId) {
   return has(up) && (!has(civ) || civ === civId) ? up : null;
 }
 
-/** The minimal ordered list of unresearched tech IDs needed to research `id` (every unresearched
- *  AND prerequisite and one OR prerequisite — preferring one already queued, else cheapest —
- *  ending with `id`). Empty when `id` is already known or missing. Pure (tested). */
-export function prereqChain(byId, id) {
+/** The techs an order for tech `id` puts in the queue, in the order they are researched, as the
+ *  rules choose them (`player_push_research`): every missing AND prerequisite, of the OR ones the
+ *  cheapest path unless one is known, then `id`. By default the order replaces the queue; `queued`:
+ *  it joins the queue, and what is in it is left out. Empty when `id` is known or missing.
+ *  Pure (tested). */
+export function prereqChain(byId, id, { queued = false } = {}) {
   const chain = [];
-  const seen = new Set();
-  const walk = (tid) => {
-    if (seen.has(tid)) return;
+  const done = (x) => x.has || (queued && has(x.queued)) || chain.includes(x.tech);
+  // The research cost of a path, as the rules compare the OR prerequisites (`player_find_path_length`).
+  const pathCost = (tid, seen = new Map()) => {
     const x = byId.get(tid);
-    if (!x || x.has) return;
-    seen.add(tid);
-    for (const a of x.and ?? []) walk(a);
-    const ors = x.or ?? [];
-    if (ors.length && !ors.some((p) => byId.get(p)?.has)) {
-      const pick =
-        ors.find((p) => has(byId.get(p)?.queued) || byId.get(p)?.researching) ??
-        [...ors].sort((a, b) => (byId.get(a)?.cost ?? Infinity) - (byId.get(b)?.cost ?? Infinity))[0];
-      if (has(pick)) walk(pick);
+    if (!x) return Infinity;
+    if (done(x)) return 0;
+    if (!seen.has(tid)) {
+      const ors = (x.or ?? []).map((p) => pathCost(p, seen));
+      seen.set(tid, (x.and ?? []).reduce((n, p) => n + pathCost(p, seen), x.cost ?? 0) + (ors.length ? Math.min(...ors) : 0));
     }
+    return seen.get(tid);
+  };
+  const push = (tid) => {
+    const x = byId.get(tid);
+    if (!x || done(x)) return;
+    for (const p of x.and ?? []) push(p);
+    const ors = (x.or ?? []).filter((p) => byId.has(p));
+    if (ors.length && !ors.some((p) => byId.get(p).has)) push(ors.reduce((a, b) => (pathCost(b) < pathCost(a) ? b : a)));
     chain.push(tid);
   };
-  walk(id);
+  push(id);
   return chain;
+}
+
+/** The research a turn before any tech's own multipliers: the `techs` query's `rate` is the one on
+ *  the `current` tech (its entry, or null), its multipliers in it. Pure (tested). */
+export function baseResearch(rate, current) {
+  return Math.max(0, Math.ceil((100 * (rate || 0)) / (current?.research_mods?.total || 100) - 1e-9));
+}
+
+/** What ordering tech `id` does, for its card's two buttons: `techs`, how many techs Research puts
+ *  in the queue (it replaces the queue); `turns`, how long they take at `rate` a turn before their
+ *  multipliers (`baseResearch`; the server's own number for one tech; null where the first cannot be researched yet); `place`, the
+ *  queue position adding it to a queue of `queueLength` techs gives it (null: it is in the queue).
+ *  Null for a tech known or being researched, or one the player's `religion` bars. Pure (tested). */
+export function researchOrder(byId, id, { rate = 0, queueLength = 0, religion = null, info: infoOf = (t) => info("TechType", t) } = {}) {
+  const x = byId.get(id);
+  if (!x || x.has || x.researching) return null;
+  const chain = prereqChain(byId, id);
+  const barred = (t) => has(infoOf(t)?.prereq_religion) && infoOf(t).prereq_religion !== religion;
+  if (chain.some(barred)) return null;
+  let time = null;
+  if (byId.get(chain[0]).can_research) {
+    if (chain.length === 1) time = x.turns ?? null;
+    else if (rate > 0) {
+      const each = chain.map((t) => byId.get(t)).map((t) => (100 * Math.max(0, t.cost - (t.progress ?? 0))) / (rate * (t.research_mods?.total ?? 100)));
+      // The server's turns for the first count the research left over from the last tech.
+      each[0] = Math.min(each[0], byId.get(chain[0]).turns ?? Infinity);
+      time = Math.max(1, Math.ceil(each.reduce((a, b) => a + b, 0) - 1e-9));
+    }
+  }
+  return { techs: chain.length, turns: time, place: has(x.queued) ? null : queueLength + prereqChain(byId, id, { queued: true }).length };
 }
 
 /** How many inspector panes stay expanded side-by-side at `viewportWidth` (`>= 1380px`: 2, else 1)
@@ -578,19 +614,18 @@ export function loreBlock(e) {
 const sameRef = (a, b) => a && b && a.kind === b.kind && a.id === b.id;
 
 /** Renders the right-hand Selected Tech Details sidebar into `el`. `onInspired`: the text of the
- *  tech's Inspired mark (empire.js `inspiredMarkText`), or null. */
+ *  tech's Inspired mark (empire.js `inspiredMarkText`), or null; `base`: `baseResearch`. */
 export function renderTechSidebar(
   el,
   {
     tech: x,
     byId,
     live,
-    rate,
+    base,
     laneName,
     onInspired,
     mods,
     activeRootRef,
-    popup,
     onResearch,
     onQueue,
     onJumpTech,
@@ -600,7 +635,7 @@ export function renderTechSidebar(
 ) {
   el.classList.toggle("compact", !!activeRootRef);
   if (!x) {
-    el.replaceChildren(h("div.ti-empty", "Select any technology in the tree to inspect its details."));
+    el.replaceChildren(h("div.ti-empty", "No technology selected."));
     return;
   }
   const tables = S.data?.tables;
@@ -613,11 +648,9 @@ export function renderTechSidebar(
     const it = byId.get(id);
     return acc + Math.max(0, (it?.cost ?? 0) - (it?.progress ?? 0));
   }, 0);
-  const estTurns = (cost, multPct) => {
-    const eff = Math.max(1, (rate || 1) * ((multPct || 100) / 100));
-    return Math.max(1, Math.ceil(cost / eff));
-  };
-  const displayTurns = x.can_research && has(x.turns) ? x.turns : !x.has && x.cost > 0 ? estTurns(Math.max(0, x.cost - (x.progress || 0)), x.research_mods?.total) : null;
+  // The research a turn on this tech, its multipliers in it.
+  const rate = Math.floor((base * (x.research_mods?.total || 100)) / 100);
+  const displayTurns = x.can_research && has(x.turns) ? x.turns : !x.has && x.cost > 0 ? Math.max(1, Math.ceil((x.cost - (x.progress || 0)) / Math.max(1, rate))) : null;
 
   // Status pill
   const statusKind = x.has ? "has" : x.researching ? "researching" : has(x.queued) ? "queued" : x.can_research ? "can" : "later";
@@ -688,13 +721,11 @@ export function renderTechSidebar(
         { type: "button", disabled: x.researching, "data-tech-action": "research", onclick: () => onResearch(x.tech) },
         resLabel,
       ),
-      !popup
-        ? h(
-            "button",
-            { type: "button", disabled: x.researching, "data-tech-action": "queue", onclick: () => onQueue(x.tech) },
-            inQueue ? "Queued" : "Add to queue",
-          )
-        : null,
+      h(
+        "button",
+        { type: "button", disabled: x.researching, "data-tech-action": "queue", onclick: () => onQueue(x.tech) },
+        inQueue ? "Queued" : "Add to queue",
+      ),
     );
   }
 
@@ -808,12 +839,7 @@ export function renderTechSidebar(
     actions,
   );
 
-  const hint =
-    un.religions.length + un.units.length + un.buildings.length + un.builds.length + un.civics.length + extraChips.length > 0
-      ? h("div.ti-inspect-hint", "Click any unit, building, civic or ability to inspect it ›")
-      : null;
-
-  el.replaceChildren(head, h("div.ti-scroll", hint, ...sections));
+  el.replaceChildren(head, h("div.ti-scroll", ...sections));
 }
 
 /** Renders the recursive multi-pane entity inspector tray into `el`. */

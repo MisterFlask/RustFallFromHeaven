@@ -302,7 +302,7 @@ function enterScope(sc) {
     els.find((el) => el.matches(CHOICE)) ||
     (act && els.includes(act) && !dismissal(act) && act) ||
     els.find((el) => el.matches(".primary")) ||
-    els.find((el) => !dismissal(el) && !el.closest(".tap-mode")) ||
+    els.find((el) => !dismissal(el)) ||
     els[0] ||
     null;
   setFocus(first);

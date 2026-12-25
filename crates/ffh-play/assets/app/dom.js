@@ -98,18 +98,6 @@ export function padMode() {
   return globalThis.document?.body?.classList.contains("pad-mode") ?? false;
 }
 
-/** A row of toggle buttons choosing what a tap (A, with a controller) does, for touch screens
- *  (shown only there, by style.css: `.tap-mode`): `options` are `[value, label, title]`;
- *  `set(value)` is called with the one picked. */
-export function tapModes(current, options, set) {
-  return h(
-    "div.tap-mode",
-    { role: "group", "aria-label": "Click or tap action" },
-    h("span.dim", padMode() ? "A:" : "Tap:"),
-    options.map(([v, label, title]) => h("button.small", { class: v === current ? "on" : "", "aria-pressed": String(v === current), "data-tap": v, title, onclick: () => set(v) }, label)),
-  );
-}
-
 /** Replaces an element's children. */
 export function fill(el, ...children) {
   el.replaceChildren();

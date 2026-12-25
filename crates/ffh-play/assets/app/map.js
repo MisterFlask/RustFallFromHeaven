@@ -115,8 +115,9 @@ export class MapView {
     /** Overlays: `path` (path query reply), `targets` ([[x, y]] or "any"), `hover` ({x, y}),
      *  `sel` ({x, y}), `units` (selected unit ids), `waypoints` ([[x, y]] held while Shift is
      *  down), `reach` ({ plots, attacks }: where the selection goes this turn, the `reach` query;
-     *  drawn by the HD-2D map only). */
-    this.overlay = { path: null, targets: null, hover: null, sel: null, units: [], waypoints: null, reach: null, city: null, events: [], flags: [] };
+     *  drawn by the HD-2D map only), `aiming` (a path to `hover` is asked for or shown), `plan` ({ x, y,
+     *  open }: the battle on that plot, `hover`'s, has a plan to open; the HD-2D map's disc). */
+    this.overlay = { path: null, plan: null, aiming: false, targets: null, hover: null, sel: null, units: [], waypoints: null, reach: null, city: null, events: [], flags: [] };
     /** The camera before a city screen framed its city (`cityOverlay`), to come back to. */
     this.cityCamera = null;
     /** CSS px of the view that floating panels cover at each side (the isometric interface sets
@@ -276,6 +277,9 @@ export class MapView {
       // While a plot is being picked (an interface mode: units.js `setMode` sets the overlay's
       // targets), the click is the pick, whatever marker or sea name is drawn there.
       const picking = this.overlay.targets !== null;
+      // The battle plan's disc opens the plan (the plot itself is the attack's).
+      const plan = this.planAt(ev);
+      if (plan) return plan.open();
       // A battle's marker (engagement combat) opens the battle, not the plot.
       const b = picking ? null : this.battleAt(ev);
       if (b && this.h.battleClick) return this.h.battleClick(b);
@@ -358,6 +362,7 @@ export class MapView {
     this.overlay.hover = null;
     this.seaHover = null;
     this.plateHover = null;
+    this.planHover(false);
     this.hideTip();
     this.h.hover?.(null, null, null);
     this.request();
@@ -381,6 +386,8 @@ export class MapView {
       else this.hideTip();
       return;
     }
+    // The battle plan's disc: its plot stays the one pointed at.
+    if (this.planHover(!!this.planAt(ev))) return this.placeTip();
     // A mark on a city's plate (a capital's star): its tooltip.
     if (this.plateHoverAt(this.plateAt(ev))) return;
     // A sea's name or buoy on the HD-2D map's Sea layer: its tooltip and its outline.
@@ -1025,7 +1032,15 @@ export class MapView {
 
   setOverlay(o) {
     Object.assign(this.overlay, o);
+    if (o.plan === null) this.planHover(false);
     this.request();
+  }
+
+  /** The mouse pointer's shape over the map: `aim` "move", "attack" or "invalid" (what a right-click
+   *  there does with the selection), null for the plain one (style.css). */
+  setAim(aim) {
+    if (aim) this.canvas.dataset.aim = aim;
+    else delete this.canvas.dataset.aim;
   }
 
   /** Switches the map's layer (the terrain cache is kept per layer). */
@@ -1057,6 +1072,12 @@ export class MapView {
       }
       this.drawMarkers();
       this.drawMini();
+      // The discs on the plot pointed at came or moved: the tooltip stays off them (`placeTip`).
+      const box = this.r3d.pathEnd?.box.map(Math.round).join(",") ?? null;
+      if (box !== this.pathBox) {
+        this.pathBox = box;
+        if (box) this.placeTip();
+      }
       return;
     }
     if (this.iso) {
@@ -1728,6 +1749,38 @@ export class MapView {
     return null;
   }
 
+  /** The battle plan the HD-2D map offers (`overlay.plan`), or null: not while a plot is picked or
+   *  waypoints are laid (a right-click with Shift then adds one), nor with a controller (its A is
+   *  the plot's). */
+  planOffer() {
+    const o = this.overlay;
+    return o.plan && o.targets === null && !o.waypoints && !o.city && !this.pad ? o.plan : null;
+  }
+
+  /** The battle plan whose disc is under pointer event `ev` (hud.js `drawPathDiscs`; a margin round
+   *  it, wider for a finger), or null: as `battleAt`, only on the plan's own plot. */
+  planAt(ev) {
+    const m = this.r3d?.pathEnd?.plan;
+    const plan = m ? this.planOffer() : null;
+    if (!plan) return null;
+    const rc = this.canvas.getBoundingClientRect();
+    const r = m.r + (ev.pointerType === "touch" ? 6 : 2);
+    if ((ev.clientX - rc.left - m.x) ** 2 + (ev.clientY - rc.top - m.y) ** 2 > r * r) return null;
+    const ground = this.plotAt(ev, { ground: true });
+    return ground && ground.x === plan.x && ground.y === plan.y ? plan : null;
+  }
+
+  /** The battle plan's disc is pointed at, or not (`on`): it lights, and the pointer is a hand's.
+   *  Returns `on`. */
+  planHover(on) {
+    if (on !== !!this.planHot) {
+      this.planHot = on;
+      this.canvas.classList.toggle("on-plan", on);
+      this.request();
+    }
+    return on;
+  }
+
   /** The battle whose marker is on plot (x, y) (`overlay.battles`, one a plot), or null: what a
    *  controller's stick click opens there (gamepad.js), drawn or not at this zoom. */
   battleOnPlot(x, y) {
@@ -1994,13 +2047,25 @@ export class MapView {
     const lo = this.cityFrame?.side ?? 4;
     const hi = vw - lo;
     const topLo = Math.max(4, (this.insets?.top ?? 0) + 4);
+    const off = this.r3d?.pathEnd?.box ?? null;
     if (this.touch || this.pad) {
       const gap = tw && sw ? 6 : 0;
       const W = stacked ? Math.max(tw, sw) : tw + gap + sw;
-      const H = stacked ? th + gap + sh : Math.max(th, sh);
+      let H = stacked ? th + gap + sh : Math.max(th, sh);
+      // Above or below the discs of the path there too, which a finger taps: with no room for all
+      // of it, without its reminder boxes, and cut at the bottom.
+      const room = off && this.touch ? Math.max(off[1] - 6 - topLo, r.height - 4 - (off[3] + 6)) : Infinity;
+      if (H > room && tw) {
+        this.tipSide.classList.add("no-room");
+        H = Math.min(th, room);
+        if (th > room) {
+          this.tip.classList.add("cut");
+          this.tip.style.maxHeight = `${room}px`;
+        }
+      }
       let x = Math.min(this.tipAt.x - W / 2, hi - W);
-      let y = this.tipAt.y - H - 28;
-      if (y < topLo) y = Math.min(this.tipAt.y + 36, Math.max(topLo, r.height - H - 4));
+      let y = Math.min(this.tipAt.y - 28, off ? off[1] - 6 : Infinity) - H;
+      if (y < topLo) y = Math.min(Math.max(this.tipAt.y + 36, off ? off[3] + 6 : 0), Math.max(topLo, r.height - H - 4));
       x = Math.max(lo, x);
       y = Math.max(topLo, y);
       // The controller's cursor stays in view: a tooltip over its plot (when there was no room
@@ -2019,15 +2084,20 @@ export class MapView {
       }
       return;
     }
-    const at = tipLayout({
-      x: this.tipAt.x - lo,
-      y: this.tipAt.y - topLo,
-      vw: hi - lo + 4,
-      vh: Math.max(120, r.height - topLo),
-      main: { w: tw, h: th },
-      side: s ? { w: sw, h: sh } : null,
-      pad: 16,
-    });
+    const layout = (x) =>
+      tipLayout({
+        x: x - lo,
+        y: this.tipAt.y - topLo,
+        vw: hi - lo + 4,
+        vh: Math.max(120, r.height - topLo),
+        main: { w: tw, h: th },
+        side: s ? { w: sw, h: sh } : null,
+        pad: 16,
+      });
+    let at = layout(this.tipAt.x);
+    // The discs at the path's end, on the plot pointed at, stay clear: the tooltip starts to the
+    // right of them, or ends to their left where it opens leftwards.
+    if (off) at = layout(at.main.left + lo > this.tipAt.x ? Math.max(this.tipAt.x, off[2] - 10) : Math.min(this.tipAt.x, off[0] + 10));
     this.tip.style.left = `${Math.max(lo, at.main.left + lo)}px`;
     this.tip.style.top = `${Math.max(topLo, at.main.top + topLo)}px`;
     if (s && at.side) {

@@ -173,10 +173,15 @@ its tooltip; with the art, the yields, defence and move cost by their icons; ove
 improvement such as Yggdrasil or the Maelstrom, what it does: its yields, defence, happiness and
 healing, the resource and spells it offers, what happens to units that enter or come near), and
 with units selected the path: dots from plot to plot that march, a roundel with the turn of arrival
-at each turn's end, the part beyond this turn's moves dimmer, ochre for a route to build; the
-tooltip's first line is the move, `Move: 2 turns · right-click to go` (or why there is no path;
-`Move: …` holds its place until the path answers); an attack ends in crimson brackets with the odds
-of winning on a chip, and the tooltip gives the odds of winning and retreating with both strengths
+at each turn's end, the part beyond this turn's moves dimmer, ochre for a route to build. On the
+HD-2D map (`r3d/hud.js` `drawPathDiscs`) the last roundel is the largest, crossed swords on red
+where the path attacks and on orange where it declares war, the turn of arrival on a small roundel
+at its corner when that is not this turn. The mouse's pointer takes the shape of what a
+right-click there does (`MapView.setAim`: move, attack, no path). The tooltip's first line is the
+move, `Move: 2 turns`, with a small mouse drawn after it, its right button lit (none on a touch
+screen, where a second tap goes to the roundel at the path's end, nor with a controller), or why
+there is no path (`Move: …` holds its place until the path answers); an attack ends in crimson
+brackets with the odds of winning on a chip, and the tooltip gives the odds of winning and retreating with both strengths
 and their modifiers. (Supply lines, their readout in the path tooltip and their lines on the map
 were removed on 2026-11-29 with the rule, docs/SUPPLY.md.) The layers (buttons bottom left,
 `Ctrl+1` to `Ctrl+5`): **Terrain**; **Political** (each owner's land washed with its colour);
@@ -347,8 +352,8 @@ replaces the mouse:
 | tap a plot, tap it again | with units selected, on any plot but theirs: the first tap shows the way there (the path, its turns, the attack odds: the right click's preview, which a finger cannot hover), a second tap on the same plot moves or attacks. Panning, or a tap anywhere else, drops the preview and the move it offered. On your turn a plot holding other units of yours is such a plot too (a stack is joined, a city that holds units entered): its preview ends with the button **Select these units**, which selects them instead, as the tap does with nothing selected. A move that cannot be is not offered: where the preview finds no path (`No path`, or why an army is held) to units or a city of yours, the second tap is the tap on them (it selects them, or opens the city); and a selection that cannot move at all (a city guard among it, or no unit with any movement: `state.js` `immobileUnits`) gets no preview, each of its taps being the tap with nothing selected |
 | drag, pinch | pan; zoom through the renderer's steps about the fingers (two fingers also pan) |
 | ×, Cancel | deselect (the panel's head); leave a plot pick (its hint) |
-| "Tap:" | in the build prompt, the city screen and the tech tree: what a tap on a build or a tech does (build now, add to the queue, put first; research now, add to the queue): Shift- and Ctrl-click with a mouse (the build prompt and the city screen offer it to a mouse too as "Click:", the tech tree as "Mode:") |
-| tap a tech, tap it again | in the tech tree: the first tap lights the tech's path and the techs it leads to, a second tap on it researches it (or queues it, by the "Tap:" row) |
+| +, ↑ | in the build prompt and the city screen: the + beside a build adds it to the end of the queue (Shift-click with a mouse), the ↑ on a queued order puts it first (Ctrl-click on the build) |
+| tap a tech, tap it again | in the tech tree: the first tap lights the tech's path and the techs it leads to and shows its two buttons (research it, queue it), a second tap on it researches it |
 
 A long press and a double tap do nothing on the map. What touch does not have: Shift waypoints
 (use Go to for one destination), Ctrl-click on a unit row (Split, then a row), and the keys
@@ -397,8 +402,7 @@ repeating while held. The step is picked by the plots' places without what leans
 columns lean with the perspective away from the view's middle, and a step must not leave its row
 or column for either. The hover is redone when the selection changes, since what the tooltip
 says and what A does there depend on it. The legend at the bottom of the map says what A does, so
-the move's line in the tooltip is the move alone, `Move: 2 turns` (a mouse gets
-`· right-click to go`, a finger `· tap again to go`), and another player's stack offers
+the move's line in the tooltip is the move alone, `Move: 2 turns`, and another player's stack offers
 `A: Squads… in the tile panel` (a finger: `Tap: Squads…`; neither while units that can move are
 selected, when A and the tap are the selection's move there).
 
@@ -488,18 +492,17 @@ researched now; in the build prompt and the city screen the first build; else wh
 focused itself, unless that is its close button, then its primary button (a screen marks its
 starting element with `data-pad-first`). A dialog whose choices are drawn after it opens (the
 tech tree waits for its query) gives the focus to the first of them, unless the player has moved
-it meanwhile. A re-render keeps the focus at the same place. Where a
-screen says what a tap does (the "Tap:" rows of the tech tree, the build prompt and the city
-screen; the tech tree's hint), in the mode it says what A does ("A:"). In the tech tree the focus
-on a tech lights its path, as the mouse's hover does, so A researches it at once (or queues it, by
-the "A:" row). An order or a unit pressed on the selection's card gives the focus back to the map,
+it meanwhile. A re-render keeps the focus at the same place. In the build prompt and the city screen
+the + is beside each build, a step to the right, and the queue's ghost row follows the focus. In the
+tech tree the focus on a tech lights its path, as the mouse's hover does, so A researches it at
+once. An order or a unit pressed on the selection's card gives the focus back to the map,
 for the next unit or the plot pick; a portrait pressed opens its unit's card in a dialog (the focus
 on its Close), and closing it gives the focus back to the selection's card. What the
 controller does not reach: the battle plan's board (it only shows the lines; its buttons are
-reached), Shift waypoints, and Ctrl-click on a unit row.
+reached), Shift waypoints, and the add and remove buttons on a unit's row or chip (Ctrl-click).
 
 **Units.** The selection panel lists your units on the plot (click a row: its group;
-Ctrl-click: add or remove that unit; on the isometric and HD-2D maps see below), "All", "Group"
+Ctrl-click, or the row's `+` / `−`: add or remove that unit; on the isometric and HD-2D maps see below), "All", "Group"
 (one group), "Split" (each unit its own
 group), "Next", the group's orders, and the actions the server says the selection can take now
 (greyed when not now): orders such as skip, sleep, fortify, sentry, heal, pillage, found, join,
@@ -567,8 +570,13 @@ takes the unit out of the selection, and dragging it onto another squad's group 
 The plot's units of yours are a strip of icons standing over the card, as Civ4's unit buttons
 (click: its group; Ctrl-click: add it, or take a lit one out; drag onto another squad). The strip
 holds all of them whatever is selected, grouped by squad with the units in no squad after the
-squads, the selected ones lit (the owner's decision, 2026-12-19: "the strip should always show the
-whole tile"; until then a selected squad left the strip for the card's gallery while a selected
+squads, the selected ones lit. What Ctrl-click does is also a button in the corner of the chip or
+tile (`pickToggle`), `+` where it adds and `−` where it takes out: shown on the one pointed at or
+holding the keyboard's focus, and on every one while Ctrl is held; the force tiles of the Military
+State's strip and the roster's units have it too, a touch screen has none, and neither do tiles
+where Ctrl-click does nothing. Pointing at a chip of the strip outlines in dashed gold the units a
+click on it selects (`showWouldPick`). (The strip whole: the owner's decision, 2026-12-19: "the
+strip should always show the whole tile"; until then a selected squad left the strip for the card's gallery while a selected
 settler stayed in it, lit, which dated from the owner's report of 2026-12-07: with an escorted
 settler selected, the strip showed its squad and not the settler). No strip when the plot holds
 one unit of yours. On a phone the strip is inside the card under the gallery, labelled, and does
@@ -576,10 +584,8 @@ not repeat the gallery's units (the implementer's choice, for the room): `Here` 
 selected (all of them, it lit), `Not selected` with several (the others; no strip when every unit
 is selected).
 A portrait's or a chip's tooltip is short: the unit's name, `Level L · m/M moves` (with
-`· H% health` when it is hurt), and what a click does (`Click: its card. Ctrl-click: take it out
-of the selection.`, `Click: select its group. Ctrl-click: add it to the selection.`, on a lit
-chip `Click: select its group. Ctrl-click: take it out of the selection.`; `Tap: ...`
-on a touch screen). The full card is never a hover on the selection's card.
+`· H% health` when it is hurt) and `Promotion ready`. The full card is
+never a hover on the selection's card.
 With the art, the panel's head shows the lead unit's figure in its owner's colours, each row its
 combat class, strength, health bar, moves and level, the lead unit's promotions are seals under
 the list. **Groups and armies** (docs/ARMIES.md, docs/MUSTER.md section 2): units that move together
@@ -617,8 +623,8 @@ elections, crusade calls, the technologies just discovered, research (the tech t
 then each city with nothing to build, in the build prompt: the city's size, food (surplus and
 turns to grow) and production a turn in one row, its queue, and what it can build by group
 (units, buildings, projects and rituals, processes) in a grid, each with its tooltip, turns and
-production cost (click: build it now; Shift-click: add to the queue; Ctrl-click: put it first; the
-"Click:" row does the same with a plain click). With the isometric and HD-2D maps on a desktop
+production cost (a click builds it now, its + or a Shift-click adds it to the queue, a Ctrl-click
+puts it first; the queue shows where it would go, as in the city screen below). With the isometric and HD-2D maps on a desktop
 the prompt stands at the right and the map centres on the city. "Open city" opens the city screen
 (the prompt is set aside for this turn); "Later" sets it aside for this turn; End turn reminds you
 of it. End turn (the button, or `Enter` once no group waits) asks first when an event, a vote, an
@@ -777,8 +783,15 @@ culture, great people, maintenance, buildings, religions and the garrison;
 hurry (gold or population, with the price), draft, the emphasis flags and "Automate
 production"; the queue (✕ removes an entry while there are several; the only one is replaced by
 choosing another) and everything it can build with turns and production cost, each with its tooltip (a
-unit's strength, moves and class, what it does; click: build it; Shift: append; Ctrl: put it
-first; the "Click:" row above the lists makes a plain click append or put first). The right column
+unit's strength, moves and class, what it does). A click on a build builds it now; the + at its right edge (shown with the pointer or
+the focus on the build, always for a finger or a controller) or a Shift-click adds it to the end of
+the queue; a Ctrl-click puts it first. While the pointer or the focus is on a build, a dashed ghost
+row in the queue shows where it would go, and moves as Shift or Ctrl is held (`city.js`
+`queueGhost`, `citywork.js` `orderPlace`): a click takes the current build off (struck through) only
+while no production is stored in it, else that build waits behind the new one; the unit being
+trained, clicked again, goes to the end. ↑ on a later order puts it first: it is taken off and
+pushed to the front, which loses no production (the city keeps what is stored in each build), except
+a ritual's at the head, asked about first. The queue stays in view over the lists. The right column
 has the production first (its progress, the queue, the build lists),
 then the orders, the city's waypoint and the governance.
 "‹ Previous city" and "Next city ›" go through your cities. After the orders,
@@ -792,8 +805,9 @@ hand. Government: Despotism." for a city run by hand; otherwise "Governed. Role:
 governor" or "Run by hand" (`govern_city`). A governed city's build lists offer only what may be an
 empire order (units,
 wonders, palaces, rituals; "Empire orders: units, wonders, palaces and rituals. The governor
-builds the rest: see Governance below."): a click places it ahead of the governor's choice, an
-empire order in the queue has a ✕ and the tag "empire order", the governor's orders have none. The
+builds the rest: see Governance below."): a click places it ahead of the governor's choice (the ghost row
+has the tag "Empire order"; there is no +, since an empire order never goes to the end), an empire
+order in the queue has a ✕ and the tag "empire order", the governor's orders have none. The
 build prompt of a governed city has the same lists under the same note.
 
 In HD-2D, filter the production list by Units, Buildings, Rituals or Processes. **All** restores
@@ -830,9 +844,14 @@ and Wonders when present. **Details** opens the selected technology.
   verse and unlocks, with the research and queue buttons. A click on a unit, building, civic,
   resource, promotion, spell or ritual there opens its own pane beside the sidebar, and a link in
   that pane the next one; a trail at the top goes back.
-- *Double-click* researches the tech, with what it needs first; *Shift-click* queues it, and
-  "Mode: Add to queue" makes a plain click do so. With a finger the first tap inspects and a second
-  tap on the same tech researches; a controller's A does the same.
+- *Two buttons along a card's bottom edge* (`techActs` in empire.js), shown while the card is
+  pointed at, focused or selected: the flask researches the tech, with what it needs first, and says
+  what that takes (`6 turns`, or `3 techs · 14 turns`, at the present research; the count alone when
+  the first tech cannot be researched yet); `+N` queues it, N its place in the queue. A queued
+  tech says `Queued` there. *Double-click* and *Shift-click* on the card do the same, and Shift held
+  lights the pointed card's `+N`. A tech known, being researched or of another state religion has no
+  buttons, and under 65% zoom none are drawn: the sidebar has both. With a finger the first tap
+  inspects and a second tap on the same tech researches; a controller's A does the same.
 - *Finding a tech*: the search box looks through names and unlocks; the lane buttons above the tree
   scroll to a lane; a drag on empty space pans; − , + , Fit and Ctrl+wheel zoom (40% to 100%; the
   level is remembered). The tree opens scrolled to the current research, else to the first tech you
@@ -1142,8 +1161,12 @@ lanes. In the browser:
   start automatically). Under Military State a direct attack uses the selected
   army, group, garrison or hero squad when it can fight. With several eligible forces
   selected, the strongest formation attacks. Shift+right-click with an army
-  or stack opens **the battle plan**, where you can choose the attacking force
-  and inspect the forecast. Attack (or `Enter`) sends `engage` (an attack that declares war says
+  or stack, or a click on the gold disc with a 3 x 3 grid beside the crossed swords on the HD-2D map
+  (a tap on a phone; `MapView.planAt`; there only when the battle can be fought now, and not when
+  zoomed out so far that a plot cannot hold it), opens **the battle plan**, where you can choose the attacking force
+  and inspect the forecast. **Edit formation** (`F`) opens the squad board over the plan for a group's
+  or a garrison's squad, and the forecast is made again when it closes (not shown to a controller,
+  whose focus stays on the plan). Attack (or `Enter`) sends `engage` (an attack that declares war says
   so on the button), Cancel (`Esc`) leaves the map as it was (not once the attack is on its way:
   the battle's screens take over from the plan). Shift+right-click on any other plot lays a
   waypoint as before. Over a plot further away, or next to units that have used their moves or their attack,
@@ -1484,10 +1507,12 @@ leader, army, `dealt` and the engine's strength ranking (`power`)
 for each attacking choice. A hero visible in the defending line also has an id.
 
 **Squads…** opens the board of the tile, under every civic. An army's squads are not on it.
-Where a hero stands with an army the heroes' grids come first, beside the army's soldiers. Choose
-a soldier, then an empty cell or **Assign here**. Dragging works too. Select a companion in
-the grid to move them, swap two equal-sized members or **Release companion**.
-A hero with another hero in the same grid can **Separate heroes**. The squads of groups and
+Where a hero stands with an army the heroes' grids come first, beside the army's soldiers. A unit
+picked up, by a drag or by a click, a tap or `Enter`, lights every place it may go (`moveTargets` in
+`app/squads.js`, the rules of `squad_move`): each cell with a dot for each action it has in that row
+(a dash for none), a member it would trade places with (⇄ under the pointer), **New squad**,
+**Assign here**, and **Release companion** or, for a hero in another hero's grid, **Separate heroes**.
+The rest dims. `Esc` or a second click puts it down. A red arrow on a unit points to its better row. The squads of groups and
 garrisons follow, arranged as under any civic. Heroes and their chosen companions retain their cells under every civic.
 The unit panel offers no
 promotion to a unit whose promotions are automatic. The finance screen's gold lines have

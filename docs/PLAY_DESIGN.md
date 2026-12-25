@@ -643,8 +643,7 @@ leaders' speech) and to the names and descriptions of the game's data.
 
 "Bare and without flavor" means *no lore fluff*, not stilted or overly literal phrasing. Write
 in clear, idiomatic strategy-game UI English (Civ IV/V, Slay the Spire, Into the Breach):
-- **Standard UI labels and triggers:** Use `Click:` / `Tap:` (never `A click:` / `A tap:`),
-  `On completion:` / `When completed:` (never `At completion:` or `Acts at completion`),
+- **Standard UI labels and triggers:** Use `On completion:` / `When completed:` (never `At completion:` or `Acts at completion`),
   `All players are notified...` (never `Every player is told...`), `most injured` (never
   `most hurt`), `Wasted if...` (never `the action is spent`), `Cost doubles after each completion`
   (never `doubles its next cost`), and `per turn` for rates rather than `a turn`.
@@ -656,6 +655,25 @@ in clear, idiomatic strategy-game UI English (Civ IV/V, Slay the Spire, Into the
 - **Consistent voice and parallel phrasing:** Prefer active voice, keep verb forms parallel in
   lists (`started, canceled, or completed`, not `begins, is abandoned or completes`), and use the
   Oxford comma.
+
+### 4.11 Affordances, not instructions
+
+The interface shows what a control does; it does not say it (the owner's rule, 2026-12-24). A
+sentence such as `Click: build now. Shift: add to the queue.` means the control is missing
+something. Before writing one, give the control what it lacks:
+
+| The sentence would say | Show instead |
+|---|---|
+| a second action behind a modifier key | a small button for it on the control, on hover and focus (always on touch); held modifiers light it |
+| what a click will do | a ghost of the result where it will land (a queue row, a path's end, a number) |
+| where something can be dropped, or which tiles can be picked | the legal places lit, the others dim |
+| that a number has reasons, or a stat opens a screen | the `calc` underline; a key cap |
+| what a number or column means | a heading or an icon on it |
+
+Facts follow the same rule: put each where and when it is used, not in a standing caption or a
+help page about another screen. What stays text: rules with no visible form (`The city keeps its
+perk when captured.`), reasons on refused controls, screen-reader names, and the Keys help, which
+is a reference. Older screens still hold such sentences; replace them when you work on one.
 
 ---
 
@@ -798,7 +816,8 @@ The interface has changed most since the phases. What was decided, with where it
 * **HD-2D is the primary renderer** and the isometric map is on its way out: the owner's decision,
   2026-11-29 (docs/ISO.md, docs/HD2D.md).
 * **The tech tree is a full-screen workspace** (2026-11-30): a click inspects a technology in the
-  sidebar, a double click researches it.
+  sidebar, a double click researches it. Since 2026-12-24 the card itself carries the two orders, as
+  buttons captioned with their result, in place of the legend's list of clicks (docs/HUMAN.md).
 * **A spell is listed only where it is relevant** (the owner's request, 2026-12-17): one the place
   refuses is left out, one refused only for the moment is greyed.
 * **The strip on the unit card always shows the whole tile**, the selected units lit (the owner's

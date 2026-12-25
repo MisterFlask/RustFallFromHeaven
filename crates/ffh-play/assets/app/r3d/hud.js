@@ -1,7 +1,7 @@
 // The 3D map's interface marks (docs/R3D.md "Readability"), drawn on the map's 2D canvas over the
 // WebGL frame, outside every painterly filter: city name plates (size, capital star, an enemy's
 // swords), unit stack tags (owner, friend or enemy, force, threat, state, health), the resource
-// markers, the Yields layer's plates and the combat flashes. Each is
+// markers, the Yields layer's plates, the discs of the selection's path and the combat flashes. Each is
 // anchored to a world point and projected with the frame's camera, so it tracks the 3D scene.
 // The Sea layer itself is in the world (sealayer.js); here only its cut lanes' labels, the wear
 // pips, the harbour marks on the plates, and the boxes a hover or a click finds a sea by.
@@ -233,6 +233,7 @@ function drawHudParts(r3d, cam) {
   const g = v.ctx;
   g.setTransform(v.dpr, 0, 0, v.dpr, 0, 0);
   g.clearRect(0, 0, v.vw, v.vh);
+  r3d.pathEnd = null;
   if (!v.map || !r3d.world) return;
   const ts = r3d.ts;
   const mine = me()?.player;
@@ -721,6 +722,8 @@ function drawHudParts(r3d, cam) {
   // The boxes of the seas' names and buoys on the Sea layer, for a hover or a click (MapView.seaAt).
   r3d.seaHits = seaOn ? seaHitBoxes(r3d, cam) : [];
 
+  drawPathDiscs(r3d, cam, g, inView);
+
   // Combat flashes.
   const now = performance.now();
   for (const fl of v.flashes ?? []) {
@@ -737,6 +740,122 @@ function drawHudParts(r3d, cam) {
     g.arc(p.x, p.y, rr, 0, Math.PI * 2);
     g.fill();
   }
+}
+
+/** The discs of path preview `path` (the `path` query): one where each turn ends (tiles.js
+ *  `pathTurnMarks`), `{x, y, last, kind, text, turn}`: the last one's `kind` is "attack" or "war" (the
+ *  move declares it), drawn as crossed swords (`text` null) with `turn` beside them when it is
+ *  more than one turn away; else "move", its number in `text`. */
+export function pathDiscs(path) {
+  if (!path?.ok || !(path.nodes?.length > 1)) return [];
+  const end = path.attack ? "attack" : path.declare_war_team !== null && path.declare_war_team !== undefined ? "war" : "move";
+  return T.pathTurnMarks(path.nodes).map((m) => {
+    const { x, y } = path.nodes[m.i];
+    const kind = m.last ? end : "move";
+    return { x, y, last: m.last, kind, text: kind === "move" ? String(m.turn) : null, turn: kind !== "move" && m.turn > 1 ? String(m.turn) : null };
+  });
+}
+
+/** The radii (CSS px) of the path's discs at `ts` px a plot: a turn's end, the path's end, the
+ *  battle plan's beside it (0 where a plot is too small to hold the two). A finger's are larger. */
+export function discSizes(ts, touch = false) {
+  const end = Math.max(touch ? 14 : 10, Math.min(17, ts * 0.13));
+  return { turn: Math.max(8, Math.min(12, ts * 0.095)), end, plan: ts < 40 ? 0 : Math.max(touch ? 13 : 8, end * 0.78) };
+}
+
+const DISC_STYLE = { move: ["#f5df9c", "#1a1408"], attack: ["#c8321f", INK], war: ["#e08a22", "#1a1408"] };
+
+/** The selection's path over the ground's dots (scene.js draws those): its discs (`pathDiscs`),
+ *  and on the plot the pointer is on, left of the path's end, the battle plan's (`overlay.plan`: a
+ *  3 x 3 grid, the plan's board), which a click opens (MapView.planAt). On a plot that holds a city
+ *  or units they stand at its front, clear of the figures. `r3d.pathEnd`: `{plan: {x, y, r} |
+ *  null, box}`, the box they take on that plot, from the moment the path is asked for
+ *  (`overlay.aiming`): the tooltip stays off it (MapView.placeTip). */
+function drawPathDiscs(r3d, cam, g, inView) {
+  const v = r3d.view;
+  const o = v.overlay;
+  const R = discSizes(r3d.ts, v.touch);
+  const offer = R.plan ? v.planOffer() : null;
+  // Zoomed out, the pair moves right so that the plan's disc stays on its plot.
+  const right = offer ? Math.max(0, R.end + 2 * R.plan + 8 - r3d.ts * 0.46) : 0;
+  const at = (x, y) => {
+    const south = v.map.city[y * v.map.w + x] >= 0 || unitsAt(x, y).length ? 0.27 : 0;
+    const my = y + 0.5 - south;
+    const p = r3d.project(cam, [r3d.nearX(x + 0.5), Math.max(SEA, r3d.world.heightAt(x + 0.5, my)) + 0.02, -my]);
+    return p && offer?.x === x && offer.y === y ? { ...p, x: p.x + right } : p;
+  };
+  g.save();
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  const disc = (x, y, r, fill, rim) => {
+    g.beginPath();
+    g.arc(x, y, r + 1.5, 0, Math.PI * 2);
+    g.fillStyle = "rgba(7,10,18,0.85)";
+    g.fill();
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fillStyle = fill;
+    g.fill();
+    g.lineWidth = 1.5;
+    g.strokeStyle = rim;
+    g.stroke();
+  };
+  const number = (text, x, y, r, ink) => {
+    g.font = `700 ${Math.round(r * (text.length > 1 ? 1.05 : 1.3))}px ${FONT}`;
+    g.fillStyle = ink;
+    g.fillText(text, x, y + 0.5);
+  };
+  for (const d of pathDiscs(o.path)) {
+    const p = at(d.x, d.y);
+    if (!inView(p)) continue;
+    if (!d.last) {
+      disc(p.x, p.y, R.turn, "#141c2e", "#d9b25c");
+      number(d.text, p.x, p.y, R.turn, "#f5df9c");
+      continue;
+    }
+    const [fill, ink] = DISC_STYLE[d.kind];
+    disc(p.x, p.y, R.end, fill, d.kind === "move" ? "#fff6d6" : "#f5df9c");
+    if (d.text) number(d.text, p.x, p.y, R.end, ink);
+    else crossedSwords(g, p.x - R.end * 0.5, p.y - R.end * 0.5, R.end, ink);
+    if (d.turn) {
+      const r = R.turn * 0.85, x = p.x + R.end * 0.85, y = p.y - R.end * 0.85;
+      disc(x, y, r, "#141c2e", "#d9b25c");
+      number(d.turn, x, y, r, "#f5df9c");
+    }
+  }
+  const h = o.hover;
+  const p = h && (o.aiming || o.plan) ? at(h.x, h.y) : null;
+  if (p) {
+    const e = R.end + 3;
+    r3d.pathEnd = { plan: null, box: [p.x - e, p.y - e, p.x + e, p.y + e] };
+    if (offer && inView(p)) {
+      const plan = { x: p.x - R.end - R.plan - 5, y: p.y, r: R.plan };
+      r3d.pathEnd.plan = plan;
+      r3d.pathEnd.box[0] = plan.x - plan.r - 3;
+      drawPlanDisc(g, plan, disc, v.planHot);
+    }
+  }
+  g.restore();
+}
+
+/** The battle plan's disc `d`: the plan's grid of three rows by three lanes; pointed at (`hot`) it
+ *  lights and its name stands over it. */
+function drawPlanDisc(g, d, disc, hot) {
+  disc(d.x, d.y, d.r, hot ? "#f5df9c" : "#d9b25c", "#fff6d6");
+  const cell = Math.max(2, Math.round(d.r * 0.36)), gap = Math.max(1, Math.round(d.r * 0.12));
+  const side = cell * 3 + gap * 2;
+  g.fillStyle = "#1a1408";
+  for (let i = 0; i < 9; i++) g.fillRect(Math.round(d.x - side / 2) + (i % 3) * (cell + gap), Math.round(d.y - side / 2) + Math.floor(i / 3) * (cell + gap), cell, cell);
+  if (!hot) return;
+  g.font = `600 14px ${NAME_FONT}`;
+  const w = Math.ceil(g.measureText("Battle plan").width) + 14, y = d.y + d.r + 6;
+  g.fillStyle = "rgba(14,20,34,0.94)";
+  g.fillRect(d.x - w / 2, y, w, 21);
+  g.lineWidth = 1;
+  g.strokeStyle = "#d9b25c";
+  g.strokeRect(d.x - w / 2 + 0.5, y + 0.5, w - 1, 20);
+  g.fillStyle = INK;
+  g.fillText("Battle plan", d.x, y + 11);
 }
 
 /** The Yields layer: the in-sight plots' food, production and commerce, on a dark plate at the
