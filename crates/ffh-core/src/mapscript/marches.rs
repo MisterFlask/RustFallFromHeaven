@@ -1097,6 +1097,13 @@ impl MapScript for MarchesMapScript {
     fn generate_seas(&self, g: &mut Game) -> bool {
         let Some(plan) = self.plan_for(g) else { return false };
         let groups: Vec<(Vec<PlotIdx>, bool)> = plan.world.seas.iter().map(|s| (s.plots.iter().map(|&i| PlotIdx(i)).collect(), s.lake)).collect();
+        // The Shelf, before the seas are cut (its plots are on none) and before the starts, which
+        // then judge the coast as it is.
+        let ice: Vec<PlotIdx> = layout::shelf(&plan.world, g.d.defines.min_water_size_for_ocean).into_iter().map(PlotIdx).collect();
+        for &q in &ice {
+            g.plot_set_bonus_type(q, None);
+        }
+        g.plot_freeze_sea_ice(&ice);
         g.map_cut_seas_named(&groups);
         true
     }

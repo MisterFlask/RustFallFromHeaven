@@ -87,10 +87,11 @@ export function visibleRange(cam, map, vw, vh) {
   return { x0: map.wrap_x ? x0 : Math.max(0, x0), x1: map.wrap_x ? x1 : Math.min(map.w - 1, x1), y0, y1 };
 }
 
-/** The camera kept on the map: the centre's column wraps (or is clamped), its row is clamped. */
-export function clampCamera(cam, map) {
+/** The camera kept on the map: the centre's column wraps (or is clamped), its row is clamped, and
+ *  stays at least `south` rows from the south edge (at most half the map: a small map centred). */
+export function clampCamera(cam, map, south = 0) {
   const cx = map.wrap_x ? ((cam.cx % map.w) + map.w) % map.w : Math.min(Math.max(cam.cx, 0), map.w);
-  const cy = Math.min(Math.max(cam.cy, 0), map.h);
+  const cy = Math.min(Math.max(cam.cy, Math.min(south, map.h / 2)), map.h);
   return { ...cam, cx, cy };
 }
 

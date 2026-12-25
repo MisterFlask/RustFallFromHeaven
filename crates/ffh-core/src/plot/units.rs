@@ -440,6 +440,10 @@ impl Game {
             return self.unit_max_moves(unit);
         }
 
+        // This game's (docs/NAVAL.md, 3.6): a ship pays half a step east along the Rim.
+        let rim = self.unit_get_domain_type(unit) == DomainType::DOMAIN_SEA && self.plot_is_rim_step(from_plot, p);
+        let specialty_speed = if rim { specialty_speed * 2 } else { specialty_speed };
+
         if self.unit_flat_movement_cost(unit) || self.unit_get_domain_type(unit) == DomainType::DOMAIN_AIR {
             return (move_denominator / specialty_speed).max(1);
         }
@@ -457,7 +461,7 @@ impl Game {
         }
 
         // This game's: land units cross Sea Ice at a cost of 1.
-        if self.map.plots[p].sea_ice {
+        if rim || self.map.plots[p].sea_ice {
             return (move_denominator / specialty_speed).max(1);
         }
 

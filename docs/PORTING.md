@@ -112,6 +112,19 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
+- **The top and the bottom of the world** (2026-12-25; the owner took the proposal as made). The map
+  stays flat: it wraps east-west and ends in the north and the south. "Armies go around the top,
+  fleets go around the bottom."
+  - *The Shelf* (The Marches; docs/MAPGEN.md, "The Shelf"): the top row is Sea Ice from end to end,
+    with up to two bridges of ice down to the main continent, so land units can walk round the top
+    of the world. The rules of Sea Ice are unchanged (a ship can break it). The continent's top four
+    rows are tundra and snow, except in homelands. The ice is land nobody owns, so wild animals and
+    barbarians may appear on it.
+  - *The Rim* (every map that wraps east-west and not north-south; docs/NAVAL.md, 3.6): in the bottom
+    row a ship's step east costs half and counts half against its range. A step west costs the usual.
+  - *Domination* counts land without Sea Ice, on both sides of the share
+    (`Game::domination_land`): nobody can settle it. This holds for the Illians' ice too.
+  - The AI's ships break ice only while at war (docs/AI_LOG.md).
 - **Hidden Nationality is gone** (2026-12-23, the owner's decision). The promotion, Mask, Declare
   Nationality and every rule that read them are removed: a unit always shows its owner, and
   attacks only those its team is at war with. What its holders have instead: **Ambush** (next entry)

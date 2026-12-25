@@ -11844,6 +11844,7 @@ TXT_KEY_SPELL_FROZEN_PASSAGE	Frozen Passage
 TXT_KEY_SPELL_FROZEN_PASSAGE_HELP	Target: a water tile you have seen, within 5 tiles of your borders or of Sea Ice. Water tiles within 2 tiles of it become Sea Ice until a ship breaks it.
 TXT_KEY_ORDER_BREAK_ICE	Break ice
 TXT_KEY_ORDER_BREAK_ICE_HELP	Target: an adjacent Sea Ice tile, or the ship's own, with no other unit on it. After 2 turns the tile becomes water. The ship cannot move meanwhile.
+TXT_KEY_RIM_CURRENT_HELP	Current: ships moving east along the bottom row use half the movement and half the range.
 TXT_KEY_SEA_ICE	Sea Ice
 TXT_KEY_SEA_ICE_HELP	Land units cross it. Ships cannot enter it, but an adjacent ship can break it. Yields 0. No city or improvement.
 TXT_KEY_SPELL_STATE_RELIGION_PREREQ	[ICON_BULLET]Player must have the [LINK=literal]%s1_religion[\LINK] state religion

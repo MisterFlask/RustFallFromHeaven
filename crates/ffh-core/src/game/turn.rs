@@ -1290,7 +1290,7 @@ impl Game {
 
         if valid {
             if self.adjusted_land_percent(victory) > 0
-                && 100 * self.team_get_total_land(team, true) < self.map.land_plots * self.adjusted_land_percent(victory)
+                && 100 * self.team_domination_land(team) < self.domination_land() * self.adjusted_land_percent(victory)
             {
                 valid = false;
             }
@@ -1479,6 +1479,18 @@ impl Game {
         }
 
         std::cmp::min(100, ((next_best_population * 100) / self.total_population) + lead)
+    }
+
+    /// The land a Domination share is a share of: this game's, without the Sea Ice (nobody can settle
+    /// it, and the Marches' north edge is a row of it).
+    pub fn domination_land(&self) -> i32 {
+        self.map.land_plots - self.map.plots.iter().filter(|p| p.sea_ice).count() as i32
+    }
+
+    /// `team`'s part of [`Game::domination_land`], half its vassals' land included.
+    pub fn team_domination_land(&self, team: TeamId) -> i32 {
+        let ice = self.map.plots.iter().filter(|p| p.sea_ice && p.owner.is_some_and(|o| self.players[o].team == team)).count();
+        self.team_get_total_land(team, true) - ice as i32
     }
 
     /// C++ `CvGame::getAdjustedLandPercent(eVictory)`.

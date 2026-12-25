@@ -302,7 +302,7 @@ export class MapHd2d extends Map3D {
    *  TERRAIN_STANDIN; docs/HD2D.md §5b): in play it reads as the full one, and it is half the
    *  program. */
   terrainDefines() {
-    return { NO_DABS: 1, ...TERRAIN_LEAN, ...TERRAIN_STANDIN, CLIFF_FACE: 1, PIXEL_GROUND: 1, PAINTED_CLOUDS: 1 };
+    return { NO_DABS: 1, ...TERRAIN_LEAN, ...TERRAIN_STANDIN, CLIFF_FACE: 1, PIXEL_GROUND: 1, PAINTED_CLOUDS: 1, WORLD_EDGE: 1 };
   }
 
   /** The scene packed into one target (pipeline.js `packed`): on Direct3D 11 the scene's programs
@@ -642,6 +642,8 @@ export class MapHd2d extends Map3D {
     fr.uniforms.uQuietReach = atCamp && !planning ? 0.79 : 0;
     fr.waterLight = this.waterLight();
     fr.doom = this.doom().land;
+    // The fire under the world's edge (shaders.js WORLD_EDGE).
+    fr.uniforms.uEdgeGlow = this.doom().light;
   }
 }
 

@@ -21,6 +21,18 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## Ships break ice only at war (2026-12-25)
+
+- **What for:** the Marches now have a row of Sea Ice along the north edge and bridges from it to the
+  continent (docs/MAPGEN.md, "The Shelf"). The AI's Break ice order (`sea_ice.rs`) had any idle ship
+  within 4 plots of its cities break the ice beside it, and broken ice never comes back, so
+  peacetime ships would wear the road away.
+- **What:** the order is given only while at war with another civilization, when the ice is a way for
+  its armies. The Illians still break none.
+- **Games:** none measured (a rules change the AI answers); three Marches games of 150 turns ran
+  without a fault. The AI does not plan for the ice road or the Rim's current: its paths use them when
+  they are the quicker way.
+
 ## A Caravan for every free route (2026-12-25)
 
 - **What for:** half of the route slots stood empty while the best route on offer repaid its Caravan in 2

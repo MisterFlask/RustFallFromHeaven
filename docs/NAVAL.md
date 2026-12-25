@@ -178,6 +178,21 @@ Choices made where this spec was silent (each open to change):
   it reaches in boats. An AI army also steps aboard a transport of ours at sea beside it (the rules
   now allow it). The war-target and settler crossings are not built.
 
+### 3.6 The Rim: the current along the south edge (2026-12-25)
+
+On a map that wraps east-west and not north-south, the water of the bottom row runs east
+(`Game::plot_is_rim`, `Game::plot_is_rim_step`; derived from the map, not saved).
+
+- A ship's step from one plot of the row to the next one east costs half a move. Every other step
+  (west, or on or off the row) costs the usual, and so does every step of units in boats.
+- The same step counts half in the range field of 3.1, the sum rounded up, so a port's range reaches
+  about twice as far east along the row. The field is kept in half steps (`Game::sea_flood`); lanes
+  (section 5) and an outpost's own range (9.3) follow it.
+- Sea Ice or land in the row interrupts it.
+- The path finder reads the cost, so the AI's ships use the current where it is the quicker way.
+- The player sees it as streaks of foam running east on the HD-2D map, and as a line in the tile's
+  tooltip (the plot query's `rim`).
+
 ## 4. Phase 2: named seas and who holds them -- status: built in the rules and the client (docs/HUMAN.md; 4.4 point 5 is phase 4's)
 
 The owner's decision (2026-11-10): named seas. They replace this spec's first draft of zones

@@ -578,12 +578,12 @@ fn rivals(g: &Game, team: TeamId) -> Vec<(TeamId, i32, i64)> {
 /// [`TURNS_PER_CITY`] each (0 when both shares are met).
 pub fn domination_eta(g: &Game, p: PlayerId) -> Option<i32> {
     let v = statics(g.d).domination?;
-    if !g.is_victory_valid(v) || g.map.land_plots <= 0 {
+    if !g.is_victory_valid(v) || g.domination_land() <= 0 {
         return None;
     }
     let team = g.players[p].team;
-    let land = g.team_get_total_land(team, true) as i64;
-    let need_land = g.map.land_plots as i64 * g.adjusted_land_percent(v) as i64 / 100;
+    let land = g.team_domination_land(team) as i64;
+    let need_land = g.domination_land() as i64 * g.adjusted_land_percent(v) as i64 / 100;
     let pop = g.team_get_total_population(team, true) as i64;
     let need_pop = g.total_population as i64 * g.adjusted_population_percent(v) as i64 / 100;
     if land >= need_land && pop >= need_pop {

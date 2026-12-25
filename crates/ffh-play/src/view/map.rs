@@ -382,6 +382,10 @@ pub fn plot(v: &Viewer, x: i32, y: i32, units: &[UnitId], squads: bool) -> Resul
     if pl.sea_ice {
         j.set("sea_ice", crate::jobj! { "name" => d.text.name("TXT_KEY_SEA_ICE").to_string(), "help" => d.text.name("TXT_KEY_SEA_ICE_HELP").to_string() });
     }
+    // The Rim's current (docs/NAVAL.md, 3.6): its rule.
+    if g.plot_is_rim(p) {
+        j.set("rim", d.text.name("TXT_KEY_RIM_CURRENT_HELP").to_string());
+    }
     // This game's far shores (docs/NAVAL.md, 10): a resource none of the human's landmasses holds.
     if let Some(note) = v.plot_bonus(p).and_then(|b| crate::view::outposts::bonus_line(v, b)) {
         j.set("bonus_note", note);

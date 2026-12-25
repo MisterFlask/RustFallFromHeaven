@@ -462,7 +462,10 @@ void main() {
   if ((uMoodAmount <= 0.0 && uLand <= 0.0 && uDoom <= 0.0 && uDusk <= 0.0) || nd.w <= 0.0) { o = src; return; }
   vec3 vp = vec3((vUv * 2.0 - 1.0) * uTan * nd.w, -nd.w);
   vec3 wp = (uInvView * vec4(vp, 1.0)).xyz;
-  vec2 m = vec2(wp.x, -wp.z);
+  vec2 m;
+  // The edges of the world (TERRAIN_FS worldEdge) are left as drawn.
+  if (pastEdge(wp, uInvView[3].xyz, m)) { o = src; return; }
+  m = vec2(wp.x, -wp.z);
   if (uWrapX > 0.5) m.x = mod(m.x, uMapSize.x);
   // The unexplored's cloud (COMMON cloudCoverAt: the field the scene drew it by) is left as drawn:
   // no mood, land grade, hell crack or end of the world over it.
