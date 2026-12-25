@@ -101,7 +101,7 @@ test("a resting pointer's plot is the one under it once the camera has moved", a
   assert.equal(view({ overlay: { hover: null } }).restingPlot(), null);
 });
 
-test("the battle plan's disc is hit on its own plot only, and not while something else is picked", async () => {
+test("the battle plan's disc is hit whatever ground it covers, the margin round it on its own plot only, and not while something else is picked", async () => {
   const { MapView } = await import("../app/map.js");
   const plan = { x: 4, y: 5, open() {} };
   const view = (over = {}, ground = { x: 4, y: 5 }) =>
@@ -115,7 +115,8 @@ test("the battle plan's disc is hit on its own plot only, and not while somethin
   assert.equal(view().planAt(at(100, 80)), plan);
   assert.equal(view().planAt(at(114, 80)), null);
   assert.equal(view().planAt(at(114, 80, "touch")), plan);
-  assert.equal(view({}, { x: 5, y: 5 }).planAt(at(100, 80)), null);
+  assert.equal(view({}, { x: 5, y: 5 }).planAt(at(100, 80)), plan, "a hill before it");
+  assert.equal(view({}, { x: 5, y: 5 }).planAt(at(114, 80, "touch")), null);
   assert.equal(view({ targets: [] }).planAt(at(100, 80)), null);
   assert.equal(view({ waypoints: [[1, 1]] }).planAt(at(100, 80)), null);
   assert.equal(view({ plan: null }).planAt(at(100, 80)), null);

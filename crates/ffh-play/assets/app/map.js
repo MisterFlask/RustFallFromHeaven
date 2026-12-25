@@ -277,14 +277,14 @@ export class MapView {
       down = null;
       if (d.dragged || ev.button !== 0) return;
       if (this.overlay.city) return this.cityClick(this.plotAt(ev, { ground: true }));
+      // The battle plan's disc opens the plan (the plot itself is the attack's).
+      const plan = this.planAt(ev);
+      if (plan) return plan.open();
       const p = this.plotAt(ev);
       if (!p) return;
       // While a plot is being picked (an interface mode: units.js `setMode` sets the overlay's
       // targets), the click is the pick, whatever marker or sea name is drawn there.
       const picking = this.overlay.targets !== null;
-      // The battle plan's disc opens the plan (the plot itself is the attack's).
-      const plan = this.planAt(ev);
-      if (plan) return plan.open();
       // A battle's marker (engagement combat) opens the battle, not the plot.
       const b = picking ? null : this.battleAt(ev);
       if (b && this.h.battleClick) return this.h.battleClick(b);
@@ -304,12 +304,13 @@ export class MapView {
     c.addEventListener("contextmenu", (ev) => {
       ev.preventDefault();
       if (this.overlay.city || this.touch) return;
-      const p = this.plotAt(ev);
+      // (On the battle plan's disc, its plot: the one the preview shows the order for.)
+      const p = this.planAt(ev) ?? this.plotAt(ev);
       if (p) this.h.rightClick?.(p.x, p.y, ev);
     });
     c.addEventListener("dblclick", (ev) => {
       if (this.overlay.city || this.touch) return;
-      const p = this.plotAt(ev);
+      const p = this.planAt(ev) ?? this.plotAt(ev);
       if (p) this.h.dblclick?.(p.x, p.y, ev);
     });
     // Safari's own pinch (its gesture events) would zoom the page instead of the map.
@@ -671,7 +672,9 @@ export class MapView {
     const dir = ((heading % 4) + 4) % 4;
     if (!this.r3d || !this.map || dir === this.heading) return;
     this.cancelGlide();
-    this.hideTip();
+    // (Another plot comes under a resting mouse: the preview of the one before ends.)
+    if (this.touch || this.pad) this.hideTip();
+    else this.clearHover();
     this.r3d.face(dir);
     this.cam = this.clamped(this.cam);
     this.keepZoom();
