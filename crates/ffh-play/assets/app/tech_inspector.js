@@ -716,18 +716,20 @@ export function renderTechSidebar(
   // Primary action buttons
   let actions = null;
   if (!x.has) {
-    const resLabel = x.researching ? "Currently researching" : missingPrereqs > 0 ? `Research path (${chain.length})` : "Research now";
+    // (A tech the rules bar, itself or on the way to it, takes no order.)
+    const barred = chain.some((t) => byId.get(t)?.barred);
+    const resLabel = x.researching ? "Currently researching" : barred ? "Cannot be researched" : missingPrereqs > 0 ? `Research path (${chain.length})` : "Research now";
     const inQueue = has(x.queued) || x.researching;
     actions = h(
       "div.ti-actions",
       h(
         "button.primary",
-        { type: "button", disabled: x.researching, "data-tech-action": "research", onclick: () => onResearch(x.tech) },
+        { type: "button", disabled: x.researching || barred, "data-tech-action": "research", onclick: () => onResearch(x.tech) },
         resLabel,
       ),
       h(
         "button",
-        { type: "button", disabled: x.researching, "data-tech-action": "queue", onclick: () => onQueue(x.tech) },
+        { type: "button", disabled: x.researching || barred, "data-tech-action": "queue", onclick: () => onQueue(x.tech) },
         inQueue ? "Queued" : "Add to queue",
       ),
     );
