@@ -6,7 +6,8 @@
 // The Sea layer itself is in the world (sealayer.js); here only its cut lanes' labels, the wear
 // pips, the harbour marks on the plates, and the boxes a hover or a click finds a sea by.
 
-import { S, me, dname, tname, ownerLines, unitsAt } from "../state.js";
+import { me, dname, tname, ownerLines } from "../state.js";
+import { TS as S, unitsAt, turnedLines } from "./turn.js";
 import * as T from "../tiles.js";
 import { manaSchool, manaColour, manaInk, MANA_SPHERES } from "../mana-art.js";
 import { CATALOG } from "./assets/catalog.js";
@@ -613,7 +614,7 @@ function drawHudParts(r3d, cam) {
   // Trade routes (docs/TRADE.md, section 9): on the Trade layer, and the Establish preview.
   drawTrade(r3d, cam, g, inView);
   // Area effects and tunnels (marks.js): not on the city screen.
-  drawMarksR3d(r3d, cam, g, inView, FONT, taken);
+  drawMarksR3d(r3d, cam, g, inView, FONT, taken, S.view);
   if (pins.length) drawOwnerLabels(g, pins, Math.round(10 + k), taken);
 
   // Stack badges: over the figure's head.
@@ -1113,7 +1114,7 @@ function drawTrade(r3d, cam, g, inView) {
   const offset = flowOffset(performance.now(), Math.max(6, ts * 0.12), still);
   const width = Math.max(2, Math.min(4, ts * 0.035));
   for (const L of tradeLines()) {
-    for (const seg of L.segments) {
+    for (const seg of turnedLines(L.segments)) {
       const pts = [];
       for (const [ux, y] of unwrapSegment(seg, r3d.nearX(seg[0][0]), v.map)) {
         const x = T.wrapCoord(ux, v.map.w, v.map.wrap_x) ?? ux;

@@ -390,7 +390,7 @@ fn a_players_towers_and_altar_stage_are_counted_from_its_buildings() {
 fn the_demonic_side_wins_when_no_mortal_holds_a_lifeboat_at_the_end() {
     let mut g = game(&[BANNOR, ELVES, SHEAIM], 2);
     begin(&mut g);
-    // Hyborem came at 75, summoned by nobody: the Infernals are the demonic side with the Sheaim.
+    // Hyborem came at 25: the Infernals are the demonic side with the Sheaim.
     let hyborem = infernals(&g);
     let mut demons = vec![team(&g, 2), g.players[hyborem].team];
     demons.sort();
@@ -440,7 +440,7 @@ fn with_no_infernals_alive_at_100_new_ones_are_given_carcosa() {
     let mut g = game(&[BANNOR, ELVES], 2);
     let infernal = g.d.t::<CivilizationType>("CIVILIZATION_INFERNAL");
     let count = |g: &Game| g.player_ids().filter(|&p| g.players[p].alive && g.player_get_civilization_type(p) == Some(infernal)).count();
-    // Hyborem's summoning at 75 already passed (as if the Infernals came and were destroyed).
+    // Hyborem's arrival at 25 already passed (as if the Infernals came and were destroyed).
     g.armageddon.hyborem_done = true;
     assert_eq!(count(&g), 0);
     begin(&mut g);
@@ -488,17 +488,21 @@ fn hyborems_contract_is_the_demonic_side_only_and_razes_its_own_cities() {
 }
 
 #[test]
-fn hyborem_is_summoned_at_75_if_nobody_summoned_him() {
+fn hyborem_arrives_at_25_and_only_then() {
     let mut g = game(&[BANNOR, ELVES], 2);
     let d = g.d;
     let infernal = d.t::<CivilizationType>("CIVILIZATION_INFERNAL");
     let infernals = |g: &Game| g.player_ids().filter(|&p| g.players[p].alive && g.player_get_civilization_type(p) == Some(infernal)).count();
-    g.global_counter = g.global_counter_limit * 74 / 100;
-    assert!(g.get_global_counter() < 75);
+    g.global_counter = g.global_counter_limit * 24 / 100;
+    assert!(g.get_global_counter() < 25);
     g.armageddon_do_turn();
     assert_eq!(infernals(&g), 0);
-    g.global_counter = (g.global_counter_limit * 75 + 99) / 100;
-    assert_eq!(g.get_global_counter(), 75);
+    // The first to learn the Infernal Pact does not bring them.
+    let first = team(&g, 0);
+    g.team_set_has_tech(first, d.t::<TechType>("TECH_INFERNAL_PACT"), true, Some(PlayerId(0)), true, false);
+    assert_eq!(infernals(&g), 0);
+    g.global_counter = (g.global_counter_limit * 25 + 99) / 100;
+    assert_eq!(g.get_global_counter(), 25);
     g.armageddon_do_turn();
     assert_eq!(infernals(&g), 1);
     let h = g.player_ids().find(|&p| g.player_get_civilization_type(p) == Some(infernal)).unwrap();
@@ -510,50 +514,13 @@ fn hyborem_is_summoned_at_75_if_nobody_summoned_him() {
     g.armageddon_do_turn();
     assert_eq!(infernals(&g), 1);
     assert!(!g.armageddon_began());
-    // The first to learn the Infernal Pact brings no second Infernals.
-    let first = team(&g, 0);
-    g.team_set_has_tech(first, d.t::<TechType>("TECH_INFERNAL_PACT"), true, Some(PlayerId(0)), true, false);
-    assert_eq!(infernals(&g), 1);
 }
 
-/// The Infernal Pact brings the Infernals to the first team that learns it, unless they have ever
-/// been in the game: the Armageddon counter's at 75, or an earlier Pact's.
-#[test]
-fn the_infernal_pact_brings_no_second_infernals() {
-    let d = ffh_data::global();
-    let infernal = d.t::<CivilizationType>("CIVILIZATION_INFERNAL");
-    let ever = |g: &Game| g.player_ids().filter(|&p| g.players[p].ever_alive && g.player_get_civilization_type(p) == Some(infernal)).count();
-    let pact = |g: &mut Game, p: PlayerId| {
-        let team = g.players[p].team;
-        g.team_set_has_tech(team, d.t::<TechType>("TECH_INFERNAL_PACT"), true, Some(p), true, false);
-    };
-    let g = game(&[BANNOR, ELVES], 2);
-
-    let mut first = fork(&g);
-    pact(&mut first, PlayerId(0));
-    assert_eq!(ever(&first), 1, "the first to learn it calls them");
-    pact(&mut first, PlayerId(1));
-    let hyborem = infernals(&first);
-    pact(&mut first, hyborem);
-    assert_eq!(ever(&first), 1);
-
-    let mut late = fork(&g);
-    late.global_counter = (late.global_counter_limit * 75 + 99) / 100;
-    late.armageddon_do_turn();
-    assert_eq!(ever(&late), 1, "summoned by nobody");
-    pact(&mut late, PlayerId(0));
-    assert_eq!(ever(&late), 1, "the first to learn it finds them here already");
-}
-
-/// The Pact's Infernals arrive where a city can stand, so their Settlers can found one; with no
+/// The Infernals arrive where a city can stand, so their Settlers can found one; with no
 /// such plot left they still arrive.
 #[test]
-fn the_infernal_pact_puts_the_infernals_where_they_can_found_a_city() {
+fn the_infernals_arrive_where_they_can_found_a_city() {
     let d = ffh_data::global();
-    let pact = |g: &mut Game| {
-        let team = g.players[PlayerId(0)].team;
-        g.team_set_has_tech(team, d.t::<TechType>("TECH_INFERNAL_PACT"), true, Some(PlayerId(0)), true, false);
-    };
     // A permanent improvement: no city there, but the plot is open.
     let block = |g: &mut Game, keep: Option<PlotIdx>| {
         for q in g.map.plot_ids().collect::<Vec<_>>() {
@@ -567,7 +534,7 @@ fn the_infernal_pact_puts_the_infernals_where_they_can_found_a_city() {
     let mut one = fork(&g);
     let site = one.map.plot_ids().find(|&q| world::free_site(&one, q, None)).expect("a free site");
     block(&mut one, Some(site));
-    pact(&mut one);
+    one.armageddon_summon_hyborem();
     let hyborem = infernals(&one);
     let settler = d.t::<UnitType>("UNIT_SETTLER");
     let settlers: Vec<UnitId> = one.players[hyborem].units.iter().copied().filter(|&u| one.units[u].unit_type == settler).collect();
@@ -579,7 +546,7 @@ fn the_infernal_pact_puts_the_infernals_where_they_can_found_a_city() {
 
     let mut none = fork(&g);
     block(&mut none, None);
-    pact(&mut none);
+    none.armageddon_summon_hyborem();
     assert!(!none.players[infernals(&none)].units.is_empty(), "they come all the same");
 }
 
@@ -937,6 +904,13 @@ fn rituals_that_need_the_counter_are_refused_without_it() {
     let p = PlayerId(0);
     g.player_set_last_state_religion(p, Some(d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL")));
     let c = g.players[p].cities[0];
+    // The Contract needs the Infernal Pact.
+    let contract = d.t::<ProjectType>("PROJECT_HYBOREMS_CONTRACT");
+    let pact = d.t::<TechType>("TECH_INFERNAL_PACT");
+    assert_eq!(d.projects[contract].tech_prereq, Some(pact));
+    assert!(!g.city_can_create(c, contract, false, false));
+    let t = team(&g, 0);
+    g.team_set_has_tech(t, pact, true, Some(p), false, false);
     let option = GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER;
     for name in ["PROJECT_HYBOREMS_CONTRACT", "PROJECT_RITUAL_WORLDBREAK"] {
         let project = d.t::<ProjectType>(name);

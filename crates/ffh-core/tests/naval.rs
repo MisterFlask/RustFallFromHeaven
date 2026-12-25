@@ -631,3 +631,45 @@ fn a_harpoon_ship_captures_no_beast_in_boats() {
     w.g.unit_combat_won(ship, kraken, true);
     assert_eq!(held(&w.g, w.p1, "UNIT_KRAKEN"), 1);
 }
+
+// ---- The Rim (3.6) ----
+
+/// A step east along the bottom row costs a ship half; west, and a row up, all of it.
+#[test]
+fn the_rim_carries_ships_east() {
+    let mut w = world();
+    assert!(!w.g.plot_is_rim(w.at(20, 0)), "none on a map with no seam");
+    w.g.map.wrap_x = true;
+    let den = w.g.d.defines.move_denominator;
+    let ship = w.unit(w.p0, "UNIT_GALLEY", 8, 0);
+    let cost = |w: &World, a: (i32, i32), b: (i32, i32)| w.g.plot_movement_cost(w.at(b.0, b.1), ship, w.at(a.0, a.1));
+    assert_eq!(cost(&w, (8, 0), (9, 0)), den / 2, "east");
+    assert_eq!(cost(&w, (9, 0), (8, 0)), den, "west");
+    assert_eq!(cost(&w, (8, 0), (9, 1)), den, "off the Rim");
+    assert_eq!(cost(&w, (8, 1), (9, 1)), den, "a row up");
+    assert_eq!(cost(&w, (39, 0), (0, 0)), den / 2, "across the seam");
+    // Boats gain nothing.
+    let u = w.unit(w.p0, "UNIT_WARRIOR", 10, 2);
+    assert_eq!(w.g.plot_movement_cost(w.at(11, 0), u, w.at(10, 0)), w.g.unit_embarked_step_cost(u));
+    // Ice on the row stops it.
+    let ice = w.at(9, 0);
+    w.g.plot_freeze_sea_ice(&[ice]);
+    assert!(!w.g.plot_is_rim(ice));
+}
+
+/// A step east along the Rim counts half in the range field; the lane home follows it back.
+#[test]
+fn the_rim_carries_range_east() {
+    let mut w = world();
+    w.g.map.wrap_x = true;
+    w.g.sea_range_invalidate();
+    // The port at (5, 2) borders y 1 only: (6, 1) is 1, (7, 0) is 2, then half a step each.
+    assert_eq!((w.range(6, 1), w.range(7, 0), w.range(8, 0), w.range(9, 0), w.range(10, 0)), (Some(1), Some(2), Some(3), Some(3), Some(4)));
+    assert_eq!((w.range(19, 0), w.range(20, 0)), (Some(8), Some(9)));
+    // Westward: a step a plot ((4, 1) is 1).
+    assert_eq!((w.range(3, 0), w.range(0, 0)), (Some(2), Some(5)));
+    let lane = w.g.sea_lane(w.t0(), w.at(19, 0)).expect("a lane");
+    assert_eq!((lane.path.first(), lane.port), (Some(&w.at(19, 0)), w.port));
+    assert!(lane.path.windows(2).all(|p| w.g.plot_is_rim_step(p[1], p[0]) || w.g.map.xy(p[1]).1 == 1), "{:?}", lane.path);
+    assert!(w.g.sea_range_cache_stale().is_empty());
+}

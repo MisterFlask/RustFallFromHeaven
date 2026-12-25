@@ -208,6 +208,27 @@ A consequence in the rules: the circumnavigation bonus (`circumnavigation_availa
 `game/turn.rs`: the first team to see all the way round gets a free sea move) needs a wrapping map
 with at most two thirds land, so it can be won on this map type.
 
+### The Shelf
+
+The north edge (`layout::shelf`, placed by `generate_seas` with `Game::plot_freeze_sea_ice` before the
+seas are named). It takes no random number: the same layout always gets the same ice.
+
+- The whole top row is Sea Ice, across the seam too: a road for land units.
+- Up to two **landfalls** join it to the main continent, each a bridge of ice 3 plots wide. Of the
+  pairs at least a sixth of the map's width apart, it takes one far apart and short. The search
+  starts with coasts within 8 rows of the edge and off the rivers' mouths, then allows the mouths,
+  then coasts within a quarter and a third of the map's height; failing a pair it takes one, or none.
+- A landfall touches no island and no peak, and stays more than 2 plots from a planned city site and
+  4 from a capital. A set of landfalls is taken only if no planned port loses the ocean and no far
+  shore is cut off from it (`fits`).
+- Over 40 layouts (four sizes, 10 seeds): 27 with two landfalls, 12 with one, 1 with none
+  (test `the_shelf_rings_the_north_and_shuts_nobody_in`).
+- In the continent's top 4 rows (`NORTH_ROWS`) ground outside the homelands is Tundra, partly Snow in
+  the last two, without jungle.
+
+The south edge has no generation of its own: row 0 is always water here, and so all of it is the Rim
+(docs/NAVAL.md, 3.6).
+
 ### Map sizes
 
 `layout::dims`, in plots (wrapping east–west), against the other map types at medium sea level:
@@ -240,7 +261,7 @@ script by name with no plan; every hook then falls back to the engine's default.
 | `add_bonuses`, `can_place_bonus_at` | The resource pass (below). `is_bonus_ignore_latitude`: true. |
 | `after_generation` | No lair, goody hut or unique feature on a planned site, no lair or hut next to a capital. |
 | `can_place_goody_at` | No goody hut on a planned site or within 3 steps of a planned capital. |
-| `generate_seas` | The planned seas, cut and named with `Game::map_cut_seas_named(&[(plots, lake)])` as the default cut names them (docs/NAVAL.md, 4.1). |
+| `generate_seas` | The Shelf's ice (above), then the planned seas, cut and named with `Game::map_cut_seas_named(&[(plots, lake)])` as the default cut names them (docs/NAVAL.md, 4.1). |
 | `assign_starting_plots` | Each civilization on the best city site near its planned capital (below). |
 | `after_starting_resources` | Stray far-shore resources replaced, mana spheres fixed, the starts evened out (below). |
 | `normalize_starting_plot_locations`, `normalize_add_river`, `normalize_remove_peaks`, `normalize_add_lakes`, `normalize_remove_bad_terrain` | Skipped: starts are matched on purpose, peaks are ridges, a harsh homeland is meant. The feature, food, terrain and extras normalizers still run. |

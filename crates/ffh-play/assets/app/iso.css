@@ -483,6 +483,8 @@ html.iso #iso-corner #end-turn.end-turn-message:not([disabled]) { background: li
 @keyframes iso-glow { 50% { filter: brightness(1.18); } }
 html.iso #iso-corner .layers { grid-area: layers; position: static; display: flex; gap: 4px; }
 html.iso #iso-corner .zoom { grid-area: zoom; position: static; display: flex; flex-direction: row; gap: 4px; justify-self: end; }
+/* The compass and the turns (the HD-2D map only: no other map turns). */
+#mapwrap .turn { display: none; }
 html.iso #iso-corner canvas.minimap {
   grid-area: mini; position: static; width: 312px; height: 196px; box-sizing: border-box;
   border: var(--iso-panel-w, 10px) solid transparent; border-image: var(--iso-panel); background: #06122e; background-clip: padding-box; box-shadow: none;

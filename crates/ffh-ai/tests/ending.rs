@@ -65,7 +65,7 @@ fn give_carcosa(g: &mut Game, p: PlayerId) -> CityId {
     carcosa(g)
 }
 
-/// The Infernals, summoned when the counter passed 75: Carcosa is theirs when it rises.
+/// The Infernals, who came when the counter passed 25: Carcosa is theirs when it rises.
 fn infernals(g: &Game) -> PlayerId {
     g.infernal_player().expect("Hyborem came")
 }

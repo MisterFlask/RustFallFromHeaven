@@ -57,6 +57,10 @@ uniform sampler2D uLight;
 uniform vec2 uMapSize;
 uniform float uWrapX;
 uniform float uCopyX;
+// The map's heading (turn.js): the quarter turns, and what finds the game's column along the map's
+// north and south edges: its sign and offset, the game's width, and whether the game's map wraps.
+uniform float uFace;
+uniform vec4 uAlong;
 
 const float PI = 3.14159265;
 
@@ -261,6 +265,17 @@ float vnoise3(vec3 p) {
 
 vec2 mapOf(vec3 w) { return vec2(w.x - uCopyX, -w.z); }
 vec2 mapUV(vec2 m) { return m / uMapSize; }
+// Whether the game's north and south lie to the view's sides (facing east or west).
+bool sideways() { return mod(uFace, 2.0) > 0.5; }
+// The game's row at map point m (from the south edge, 0, to the north edge, gameRows), and its
+// column.
+float gameRow(vec2 m) {
+  if (uFace < 0.5) return m.y;
+  if (uFace < 1.5) return uMapSize.x - m.x;
+  return uFace < 2.5 ? uMapSize.y - m.y : m.x;
+}
+float gameRows() { return sideways() ? uMapSize.x : uMapSize.y; }
+float gameCol(vec2 m) { return (sideways() ? m.y : m.x) * uAlong.x + uAlong.y; }
 
 // The cloud's value noise at about f cells a plot, drifting by d (cells), periodic over a wrapping
 // map's width. The arithmetic noise in every program (not the hash texture some have), so the mood
@@ -577,9 +592,27 @@ float cloudKnown(vec2 m, bool smoothed) {
   // Off the map (the sampler clamps there, or repeats east-west): unknown.
   vec2 rows = step(0.0, vec2(c.y, c.y + 1.0)) * step(vec2(c.y, c.y + 1.0), vec2(uMapSize.y - 1.0));
   vec2 cols = uWrapX > 0.5 ? vec2(1.0) : step(0.0, vec2(c.x, c.x + 1.0)) * step(vec2(c.x, c.x + 1.0), vec2(uMapSize.x - 1.0));
+#ifdef HD2D_LIGHT
+  // (Past the north and south edges the HD-2D map draws the world's own edge, WORLD_EDGE, where the
+  // edge row is known: the cloud goes by that row there. Facing east or west they are the sides.)
+  if (sideways()) cols = vec2(1.0); else rows = vec2(1.0);
+#endif
   e *= vec4(cols.x * rows.x, cols.y * rows.x, cols.x * rows.y, cols.y * rows.y);
   return mix(mix(e.x, e.y, f.x), mix(e.z, e.w, f.x), f.y);
 }
+
+#ifdef HD2D_LIGHT
+// Whether the ground drawn at wp lies past the map's north or south edge as seen from the eye: by
+// where the sight line meets the sea (ground under the water seen in under the sea's own edge is
+// past it). m: that map point.
+bool pastEdge(vec3 wp, vec3 eye, out vec2 m) {
+  vec3 ray = wp - eye;
+  vec3 q = wp.y < 0.0 ? wp + ray * (wp.y / max(-ray.y, 0.01)) : wp;
+  m = vec2(q.x, -q.z);
+  float row = gameRow(m);
+  return row < 0.0 || row > gameRows();
+}
+#endif
 
 // The cloud's drift (cells of its broadest noise): slow, still when the map does not animate (uTime
 // stands then).
@@ -1554,6 +1587,193 @@ void paintFeature(int f, float wk, vec3 alb, vec2 m, inout vec3 fa, inout vec3 e
   emit += e * wk;
 }
 
+#ifdef WORLD_EDGE
+// --- The edges of the world (docs/R3D.md §9; the HD-2D map). The world is flat: past its south
+// edge, which the camera looks at from outside, the sea pours down the face of the world; past its
+// north edge, the horizon, a rim of pack ice runs to a wall of ice under a night sky. Both stand on
+// upright planes found along the sight line, so they keep the view's perspective. Colours are the
+// display's (main turns them into the scene's light).
+// Turned (docs/HD2D.md, "Turning the view"), the edges keep their places on the map: the south's
+// brink is then looked over from inside (worldBrink), and the north's ice from its side or from
+// beyond (worldIce), where the wall would stand before the map.
+// uEdgeGlow: the Armageddon counter, 0..1 (the fire under the world).
+uniform float uEdgeGlow;
+
+// Noise at about fx cells a plot along the edge (x: the game's column; periodic over a wrapping
+// map) by v.
+float edgeNoise(float x, float fx, float v) {
+  float P = uAlong.w > 0.5 ? max(1.0, floor(uAlong.z * fx + 0.5)) : 4096.0;
+  return pnoiseA(vec2(x * (uAlong.w > 0.5 ? P / uAlong.z : fx), v), vec2(P, 4096.0));
+}
+
+// The south face, d plots below the sea at x.
+vec3 worldFace(float x, float d) {
+  float t = uTime;
+  // How much sea there is to fall: none under a plot of land on the edge row.
+  float xw = x - 0.5;
+  float w0 = plotAt(vec2(floor(xw), 0.0)).r >= G_SHALLOWS ? 1.0 : 0.0;
+  float w1 = plotAt(vec2(floor(xw) + 1.0, 0.0)).r >= G_SHALLOWS ? 1.0 : 0.0;
+  float sea = mix(w0, w1, smoothstep(0.35, 0.65, fract(xw)));
+  // The rock: beds that dip and swell, a dark joint under each, ledges catching the light.
+  float bend = (edgeNoise(x, 0.21, 3.0) - 0.5) * 1.6 + (edgeNoise(x, 0.9, 7.0) - 0.5) * 0.35;
+  float bed = d * 1.05 + bend + (edgeNoise(x, 0.5, d * 0.8 + 13.0) - 0.5) * 0.9;
+  float k = floor(bed), f = fract(bed);
+  float tone = hash12(vec2(k, 17.0));
+  float grit = edgeNoise(x, 5.0, d * 7.0);
+  float cleft = smoothstep(0.55, 0.8, edgeNoise(x, 2.3, d * 0.6 + 11.0));
+  vec3 rock = mix(vec3(0.33, 0.25, 0.27), vec3(0.55, 0.42, 0.34), tone);
+  rock *= 0.72 + 0.4 * grit;
+  rock *= mix(0.68, 1.0, smoothstep(0.0, 0.05 + 0.4 * grit, f)) * (1.0 + 0.3 * smoothstep(0.7, 1.0, f) * grit);
+  rock *= 1.0 - 0.45 * cleft;
+  // The falls: broad sheets with gaps between them that widen as they drop, in threads that run
+  // faster and whiter the further they have fallen.
+  float gap = edgeNoise(x, 0.55, 23.0) * 0.6 + edgeNoise(x, 1.7, 29.0) * 0.4;
+  float sheet = smoothstep(0.24 + 0.04 * d, 0.36 + 0.04 * d, gap + (1.0 - smoothstep(0.0, 0.5, d)) * 0.4) * sea;
+  float run = sqrt(d + 0.15) * 2.6 - t * 1.5;
+  float thread = edgeNoise(x, 7.0, run * 0.55) * 0.55 + edgeNoise(x, 15.0, run * 1.1 + 5.0) * 0.45;
+  vec3 water = mix(vec3(0.10, 0.36, 0.56), vec3(0.30, 0.66, 0.78), smoothstep(0.28, 0.58, thread));
+  water = mix(water, vec3(0.90, 0.97, 0.99), smoothstep(0.56, 0.74, thread + 0.03 * d));
+  // (Its lip: the clear sea bending over, then a line of white where it breaks.)
+  float lip = edgeNoise(x, 3.0, t * 0.6) * 0.14;
+  water = mix(vec3(0.13, 0.47, 0.64), water, smoothstep(0.02, 0.2 + lip, d));
+  water = mix(water, vec3(0.95, 0.99, 1.0), 0.75 * smoothstep(0.05, 0.1 + lip, d) * (1.0 - smoothstep(0.12 + lip, 0.42 + lip, d)));
+  vec3 c = mix(rock, water, sheet * 0.95);
+  // Down into the dark: the light goes, spray drifts up, and the deep glows red.
+  float deep = smoothstep(0.6, 6.5, d);
+  c = mix(c, vec3(0.09, 0.07, 0.15), deep * 0.93);
+  float spray = edgeNoise(x, 0.7, d * 0.55 + t * 0.10) * 0.6 + edgeNoise(x, 1.6, d * 1.2 + t * 0.17) * 0.4;
+  float bank = smoothstep(1.6, 4.2, d) * (1.0 - smoothstep(5.0, 9.0, d));
+  c = mix(c, vec3(0.50, 0.50, 0.64), bank * smoothstep(0.36, 0.72, spray) * 0.62);
+  float ember = smoothstep(0.32, 0.8, edgeNoise(x, 0.33, d * 0.28 - t * 0.05) * 0.65 + spray * 0.35);
+  c += vec3(0.80, 0.20, 0.06) * smoothstep(3.0, 7.0, d) * (1.0 - 0.6 * smoothstep(8.0, 16.0, d)) * (0.08 + 0.42 * uEdgeGlow) * (0.12 + ember);
+  return c;
+}
+
+// The north: r the sight line from the eye through a point whose sea-level map point is m.
+vec3 worldRim(vec2 m, vec3 ray, vec3 eye) {
+  float t = uTime;
+  const float WALL = 1.25;
+  float past = m.y - uMapSize.y;
+  // Where the sight line passes the wall's plane (it falls behind the wall's foot: above the foot).
+  float s = (uMapSize.y + WALL + eye.z) / max(-ray.z, 1e-3);
+  float x = eye.x - uCopyX + ray.x * s, y = eye.y + ray.y * s;
+  float crag = edgeNoise(x, 0.45, 41.0) * 0.9 + edgeNoise(x, 1.4, 43.0) * 0.45 + edgeNoise(x, 4.2, 47.0) * 0.14;
+  float top = 0.55 + crag;
+  if (past < WALL) {
+    // The pack: floes with dark leads between them, closing up toward the wall.
+    vec2 p = vec2(m.x, past);
+    float a = edgeNoise(p.x, 1.1, p.y * 1.9 + 51.0) * 0.6 + edgeNoise(p.x, 2.9, p.y * 4.6 + 57.0) * 0.4;
+    float lead = 1.0 - smoothstep(0.015, 0.05, abs(a - 0.5) * (0.4 + past));
+    float floe = smoothstep(0.40, 0.46, a + past * 0.35);
+    vec3 ice = mix(vec3(0.70, 0.83, 0.92), vec3(0.95, 0.98, 1.0), smoothstep(0.35, 0.7, edgeNoise(p.x, 5.0, p.y * 8.0)));
+    vec3 sea = vec3(0.10, 0.26, 0.42);
+    vec3 c = mix(sea, ice, floe * (1.0 - 0.45 * lead));
+    return c * mix(1.0, 0.72, smoothstep(WALL - 0.45, WALL, past));
+  }
+  if (y < top) {
+    // The wall: fluted blue ice under a snow cap, darker and bluer toward its foot.
+    float h = y / top;
+    float flute = edgeNoise(x, 2.2, y * 0.5 + 61.0) * 0.55 + edgeNoise(x, 6.0, y * 0.9 + 67.0) * 0.45;
+    vec3 c = mix(vec3(0.22, 0.42, 0.66), vec3(0.62, 0.82, 0.93), smoothstep(0.3, 0.68, flute + (h - 0.5) * 0.35));
+    float band = abs(fract(y * 3.1 + edgeNoise(x, 0.6, 71.0) * 1.5) - 0.5);
+    c *= 0.95 + 0.05 * smoothstep(0.02, 0.2, band);
+    float cap = smoothstep(top - 0.17 - 0.12 * edgeNoise(x, 5.0, 73.0), top - 0.08, y);
+    c = mix(c, vec3(0.96, 0.98, 1.0), cap);
+    return mix(c, vec3(0.80, 0.90, 0.96), (1.0 - smoothstep(0.0, 0.22, y)) * 0.7);
+  }
+  // The sky: a cold glow behind the wall into night, stars, and the aurora's curtains.
+  float up = y - top * 0.6;
+  vec3 c = mix(vec3(0.30, 0.52, 0.64), vec3(0.10, 0.15, 0.33), smoothstep(0.0, 2.6, up));
+  c = mix(c, vec3(0.045, 0.05, 0.15), smoothstep(2.0, 8.0, up));
+  // (Far ranges of ice, two silhouettes.)
+  float r1 = top + 0.25 + edgeNoise(x, 0.31, 83.0) * 1.1 + edgeNoise(x, 1.1, 89.0) * 0.3;
+  c = mix(c, vec3(0.27, 0.42, 0.58), (1.0 - smoothstep(r1 - 0.03, r1 + 0.03, y)) * 0.8);
+  vec2 sc = vec2(x, y) * 3.0;
+  float star = hash12(floor(sc));
+  vec2 so = fract(sc) - 0.5 - (vec2(hash12(floor(sc) + 7.0), hash12(floor(sc) + 19.0)) - 0.5) * 0.7;
+  c += vec3(0.8, 0.88, 1.0) * step(0.86, star) * (1.0 - smoothstep(0.03, 0.09, length(so))) * smoothstep(1.4, 4.0, up) * step(r1, y);
+  for (int i = 0; i < 2; i++) {
+    float fi = float(i);
+    float foot = 2.1 + 1.7 * fi + (edgeNoise(x, 0.17, t * 0.03 + 91.0 + 9.0 * fi) - 0.5) * 2.8 + (edgeNoise(x, 0.7, t * 0.06 + 97.0) - 0.5) * 0.6;
+    float a = y - foot;
+    float rays = 0.45 + 0.75 * edgeNoise(x, 3.4, t * 0.12 + 5.0 * fi + a * 0.12);
+    float lit = smoothstep(-0.12, 0.16, a) * exp(-max(a, 0.0) * 0.75) * rays;
+    lit *= smoothstep(0.3, 0.6, edgeNoise(x, 0.13, t * 0.02 + 101.0 + 7.0 * fi));
+    c += mix(vec3(0.16, 0.85, 0.55), vec3(0.48, 0.28, 0.80), smoothstep(0.2, 2.2, a)) * lit * 0.75;
+  }
+  return c;
+}
+
+// The south from inside: over the brink into the deep, d plots past the edge at column x. The face
+// itself is out of sight below. b: the same on the mist's level, far under the sea.
+vec3 worldBrink(float x, float d, vec2 b) {
+  float t = uTime;
+  float fray = edgeNoise(x, 3.0, t * 0.6) * 0.6 + edgeNoise(x, 9.0, t * 0.9 + 5.0) * 0.4;
+  float spray = edgeNoise(b.x, 0.35, b.y * 0.35 + t * 0.05) * 0.6 + edgeNoise(b.x, 1.1, b.y * 1.1 - t * 0.08) * 0.4;
+  vec3 c = mix(vec3(0.07, 0.06, 0.13), vec3(0.30, 0.29, 0.42), smoothstep(0.3, 0.85, spray) * 0.6);
+  float ember = smoothstep(0.4, 0.95, edgeNoise(b.x, 0.25, b.y * 0.25 - t * 0.03) * 0.65 + spray * 0.35);
+  c += vec3(0.80, 0.20, 0.06) * (0.06 + 0.26 * uEdgeGlow) * (0.05 + ember);
+  // The spray that stands over the falls, then the sea's lip: clear water bending over, breaking.
+  c = mix(c, vec3(0.62, 0.72, 0.82), (1.0 - smoothstep(0.1, 1.3 + fray, d)) * (0.35 + 0.45 * fray));
+  c = mix(vec3(0.95, 0.99, 1.0), c, smoothstep(0.16 + 0.12 * fray, 0.24 + 0.4 * fray, d));
+  return mix(vec3(0.13, 0.47, 0.64), c, smoothstep(0.04, 0.13, d));
+}
+
+// The north's ice from its side or from beyond, d plots past the edge at column x: the pack closing
+// up into a sheet, then night and the aurora's light in the mist.
+vec3 worldIce(float x, float d) {
+  float t = uTime;
+  float a = edgeNoise(x, 1.1, d * 1.9 + 51.0) * 0.6 + edgeNoise(x, 2.9, d * 4.6 + 57.0) * 0.4;
+  float lead = 1.0 - smoothstep(0.015, 0.05, abs(a - 0.5) * (0.4 + d));
+  float floe = smoothstep(0.40, 0.46, a + d * 0.35);
+  vec3 c = mix(vec3(0.70, 0.83, 0.92), vec3(0.95, 0.98, 1.0), smoothstep(0.35, 0.7, edgeNoise(x, 5.0, d * 8.0)));
+  c = mix(vec3(0.10, 0.26, 0.42), c, floe * (1.0 - 0.45 * lead));
+  float ragged = edgeNoise(x, 0.45, 41.0) * 0.9 + edgeNoise(x, 1.4, d * 0.8 + 43.0) * 0.6;
+  // (The sheet's broken rim, and its blue shade.)
+  c = mix(c, vec3(0.30, 0.52, 0.72), smoothstep(1.1 + ragged, 1.5 + ragged, d));
+  float drift = edgeNoise(x, 0.3, d * 0.3 + t * 0.03 + 7.0) * 0.6 + edgeNoise(x, 0.9, d * 0.9 - t * 0.05) * 0.4;
+  vec3 night = mix(vec3(0.07, 0.09, 0.22), vec3(0.28, 0.40, 0.56), smoothstep(0.4, 0.75, drift) * 0.6);
+  float lit = smoothstep(0.5, 0.75, edgeNoise(x, 0.17, d * 0.22 + t * 0.03 + 91.0));
+  night += mix(vec3(0.16, 0.85, 0.55), vec3(0.48, 0.28, 0.80), smoothstep(4.0, 9.0, d)) * lit * 0.28;
+  return mix(c, night, smoothstep(1.4 + ragged, 2.6 + ragged, d));
+}
+
+// The world's edge at the ground point wp (m: pastEdge's) in the scene's light, the unexplored's
+// cloud over it by what is known of the edge row there.
+vec3 worldEdge(vec3 wp, vec2 m) {
+  vec3 ray = wp - uEye;
+  vec3 c;
+  m.x -= uCopyX;
+  bool south = gameRow(m) < 0.0;
+  float d = south ? -gameRow(m) : gameRow(m) - gameRows();
+  if (uFace < 0.5 && south) {
+    float s = -uEye.z / min(ray.z, -1e-3);
+    m.x = uEye.x - uCopyX + ray.x * s;
+    c = worldFace(m.x, clamp(-(uEye.y + ray.y * s), 0.0, 40.0));
+  } else if (uFace < 0.5) {
+    c = worldRim(m, ray, uEye);
+  } else if (south) {
+    // (Where the sight line meets the mist, 7 plots under the sea.)
+    vec3 q = wp + ray * ((wp.y + 7.0) / max(-ray.y, 0.01));
+    vec2 b = vec2(q.x - uCopyX, -q.z);
+    c = worldBrink(gameCol(m), d, vec2(gameCol(b), -gameRow(b)));
+  } else {
+    c = worldIce(gameCol(m), d);
+  }
+  c = invFilmic(srgb(clamp(c, 0.0, 1.0))) / uExposure;
+  // The edge row's point beside m, and the way along the edge.
+  vec2 row = sideways() ? vec2(clamp(m.x, 0.5, uMapSize.x - 0.5), m.y) : vec2(m.x, clamp(m.y, 0.5, uMapSize.y - 0.5));
+  vec2 along = sideways() ? vec2(0.0, 1.0) : vec2(1.0, 0.0);
+  // (All known within reach of the bank's lobes: no cloud.)
+  if (min(cloudKnown(row, true), min(cloudKnown(row - along * 0.6, true), cloudKnown(row + along * 0.6, true))) >= 0.97) return c;
+  vec4 bw = cloudBillow(cloudMap(wp));
+  // The bank's outline wanders more the further it is from the map, where it would run straight.
+  row += along * (bw.z - 0.5) * 1.6 * smoothstep(0.0, 1.5, d);
+  float k = cloudKnown(row, true);
+  return cloudLay(c, cloudMap(wp), bw, cloudCover(row, bw, k, 0.0));
+}
+#endif
+
 void main() {
   oLink = vec4(0.0);
   vec3 n = normalize(vNormal);
@@ -1609,11 +1829,25 @@ void main() {
   // parchment below must show.
   // Deep in the unexplored, the cloud sea alone (COMMON cloudOver): nothing of the ground under it
   // is worked out (most of the screen early in a game).
+#ifdef WORLD_EDGE
+  vec2 mE;
+  bool past = pastEdge(vWorld, uEye, mE);
+#else
+  const bool past = false;
+#endif
   float k0 = cloudKnown(m, true);
   float v0 = h < -0.3 ? visAt(vWorld) : 0.0;
   // Where that return splits a quad, the pixels left have lost the neighbours their bumps'
   // derivatives need: they go unbumped (a line of pixels under 0.3 of water).
-  float split = fwidth(v0 >= 0.05 || k0 <= 0.03 ? 1.0 : 0.0);
+  float split = fwidth(past || v0 >= 0.05 || k0 <= 0.03 ? 1.0 : 0.0);
+#ifdef WORLD_EDGE
+  if (past) {
+    oColor = vec4(worldEdge(vWorld, mE), 0.0);
+    oND = vec4(normalize((uView * vec4(0.0, 1.0, 0.0, 0.0)).xyz), -(uView * vec4(vWorld, 1.0)).z);
+    oEmit = vec4(0.0);
+    return;
+  }
+#endif
   if (k0 <= 0.03) {
     oColor = vec4(cloudColour(cloudMap(vWorld), cloudBillow(m)), 0.0);
     oND = vec4(normalize((uView * vec4(n, 0.0)).xyz), -(uView * vec4(vWorld, 1.0)).z);
@@ -3301,6 +3535,20 @@ void main() {
   float breaker = 1.0 - smoothstep(0.015, 0.09, depth);
   float spray = smoothstep(0.44, 0.69, 0.43 * wave.g + brk * 0.57);
   foam = min(1.0, foam * (0.55 + 0.36 * fleck + spray * 0.61) + knownC * breaker * (spray * 0.42 + lace * 0.052));
+  // The Rim's current (docs/NAVAL.md, 3.6): along the bottom row the sea runs east in long streaks
+  // of foam. Only where the map wraps, as in the rules.
+  float southRow = gameRow(m);
+  if (uAlong.w > 0.5 && southRow < 1.1) {
+    float run = 1.0 - smoothstep(0.7, 1.05, southRow + 0.3 * (swell.x + swell.y));
+    vec2 per = vec2(max(1.0, floor(uAlong.z * 1.1 + 0.5)), 4096.0);
+    float ax = gameCol(m) * per.x / uAlong.z - t * 0.6;
+    float bend = southRow + 0.16 * swell.x + 0.05 * swell.y;
+    float s1 = pnoiseA(vec2(ax, bend * 13.0), per);
+    float s2 = pnoiseA(vec2(ax * 3.0 - t * 0.5, bend * 27.0 + 5.0), vec2(per.x * 3.0, 4096.0));
+    float streak = smoothstep(0.5, 0.78, s1 * 0.6 + s2 * 0.4) * run * knownC;
+    own = mix(own, srgb(vec3(0.42, 0.78, 0.9)) * (lum(Lb) * 0.4 + 0.05), streak * 0.6);
+    foam = min(1.0, foam + streak * smoothstep(0.45, 0.7, s2) * 0.32);
+  }
   glit += smoothstep(0.69, 0.96, wave.g) * live * sun * 0.23 * broken;
   glit *= 0.15 + 1.52 * smoothstep(0.15, 0.56, swell.y + (bm - 1.0) * 3.0);
   // A few small, sharp glints amid the soft reflections. Their positions

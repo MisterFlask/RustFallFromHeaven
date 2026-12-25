@@ -28,6 +28,11 @@ import { plateTag } from "./raids.js";
 const ZOOMS = [12, 16, 24, 32, 48, 64];
 /** The smallest tile (CSS px) the battle markers are drawn and clicked at (`battleMarkerAt`). */
 const BATTLE_MARKER_MIN_TS = 32;
+/** A turn of the view (`turnBy`): how far its pictures swing, and for how long: the old one off (it
+ *  slows as it goes: the new one may take a while), the new one in. */
+const SWING_DEG = 13;
+const SWING_OUT_MS = 520;
+const SWING_IN_MS = 320;
 /** Keyboard scrolling (W A S D, `scrollHold`): the speed is SCROLL_VIEWS of the view's short side a
  *  second, within [SCROLL_MIN, SCROLL_MAX] CSS px; the velocity eases with this time constant (s)
  *  and the view is at rest below SCROLL_REST px a second. A press scrolls as a hold of at least
@@ -88,7 +93,7 @@ export function ownerColor(p) {
 export class MapView {
   /** `wrap`: the element holding `canvas.map`, `canvas.minimap` and `.tooltip`; `handlers`:
    *  `click(x, y, ev)`, `rightClick(x, y, ev)`, `hereStep(x, y)`, `goes(x, y)`, `hover(x, y, ev)` (x null when off the map),
-   *  `dblclick(x, y, ev)`, `battleClick(battle)`, `seaClick(sea)`. */
+   *  `dblclick(x, y, ev)`, `heading(dir)` (the view turned), `battleClick(battle)`, `seaClick(sea)`. */
   constructor(wrap, handlers) {
     this.wrap = wrap;
     this.canvas = wrap.querySelector("canvas.map");
@@ -228,7 +233,7 @@ export class MapView {
         if (fingers.size < 2) return;
         const f = two();
         const m = mid(f);
-        this.cam = T.clampCamera({ ...this.cam, ...this.panDelta(this.cam.cx, this.cam.cy, m.x - pinch.x, m.y - pinch.y) }, this.map ?? { w: 1, h: 1 });
+        this.cam = this.clamped({ ...this.cam, ...this.panDelta(this.cam.cx, this.cam.cy, m.x - pinch.x, m.y - pinch.y) });
         pinch.x = m.x;
         pinch.y = m.y;
         const ts = T.pinchStep(this.zooms(), pinch.ts0, span(f) / pinch.d0, this.cam.ts);
@@ -249,7 +254,7 @@ export class MapView {
         }
         if (down.dragged) {
           this.cancelGlide();
-          this.cam = T.clampCamera({ ...this.cam, ...this.panDelta(down.cx, down.cy, dx, dy) }, this.map ?? { w: 1, h: 1 });
+          this.cam = this.clamped({ ...this.cam, ...this.panDelta(down.cx, down.cy, dx, dy) });
           this.hideTip();
           this.request();
           return;
@@ -332,7 +337,7 @@ export class MapView {
       const hh = this.mini.clientHeight || r.height;
       const x = ((ev.clientX - r.left - this.mini.clientLeft) / w) * this.map.w;
       const y = this.map.h - ((ev.clientY - r.top - this.mini.clientTop) / hh) * this.map.h;
-      this.cam = T.clampCamera({ ...this.cam, cx: x, cy: y }, this.map);
+      this.cam = this.clamped({ ...this.cam, cx: x, cy: y });
       this.request();
     };
     let miniDown = false;
@@ -506,7 +511,8 @@ export class MapView {
     for (const p of o.plots) {
       let dx = p.x - o.x;
       if (this.map.wrap_x) dx = ((((dx + this.map.w / 2) % this.map.w) + this.map.w) % this.map.w) - this.map.w / 2;
-      const dy = p.y - o.y;
+      let dy = p.y - o.y;
+      if (this.r3d) [dx, dy] = this.r3d.stepTo(dx, dy);
       const sx = this.iso ? (dx + dy) / 2 : dx;
       const sy = this.iso ? (dx - dy) / 4 : -dy;
       ext.x0 = Math.min(ext.x0, sx);
@@ -529,11 +535,12 @@ export class MapView {
     // the room's offset from the screen's middle (the panels above take more than those below).
     const u = (ext.x0 + ext.x1) / 2;
     const v = (ext.y0 + ext.y1) / 2 - (top - bottom) / 2 / ts;
-    const cx = o.x + 0.5 + (this.iso ? u + 2 * v : u);
-    const cy = o.y + 0.5 + (this.iso ? u - 2 * v : -v);
+    const [ox, oy] = this.iso ? [u + 2 * v, u - 2 * v] : this.r3d ? this.r3d.stepFrom(u, -v) : [u, -v];
+    const cx = o.x + 0.5 + ox;
+    const cy = o.y + 0.5 + oy;
     if (ts !== this.cam.ts) {
       this.cancelGlide();
-      this.cam = T.clampCamera({ ...this.cam, ts, cx, cy }, this.map);
+      this.cam = this.clamped({ ...this.cam, ts, cx, cy });
       this.request();
     } else this.glideTo(cx, cy);
   }
@@ -550,6 +557,7 @@ export class MapView {
     this.canvas.height = Math.round(this.vh * this.dpr);
     this.canvas.style.width = `${this.vw}px`;
     this.canvas.style.height = `${this.vh}px`;
+    this.keepZoom();
     if (this.overlay.city?.frame) this.frameCity(this.overlay.city);
     this.fitMini();
     // The bitmap fills the canvas's content box (a frame may surround it).
@@ -589,18 +597,95 @@ export class MapView {
     this.opening = null; // a manual zoom owns the camera from here
     this.cancelGlide();
     if (this.r3d) {
-      this.cam = { ...this.cam, ts };
+      this.cam = this.clamped({ ...this.cam, ts });
     } else if (this.iso) {
       // The isometric projection is linear about the centre: the point's offset from it, in map
       // units (minus the pan that drags the point to the centre), shrinks by the zoom's ratio.
       const off = this.iso.panDelta(0, 0, sx - this.vw / 2, sy - this.vh / 2);
       const k = 1 - this.cam.ts / ts;
-      this.cam = T.clampCamera({ ...this.cam, cx: this.cam.cx - off.cx * k, cy: this.cam.cy - off.cy * k, ts }, this.map ?? { w: 1, h: 1 });
+      this.cam = this.clamped({ ...this.cam, cx: this.cam.cx - off.cx * k, cy: this.cam.cy - off.cy * k, ts });
     } else {
-      this.cam = T.clampCamera(T.zoomAt(this.cam, this.vw, this.vh, ts, sx, sy), this.map ?? { w: 1, h: 1 });
+      this.cam = this.clamped(T.zoomAt(this.cam, this.vw, this.vh, ts, sx, sy));
     }
     this.hideTip();
     this.request();
+  }
+
+  /** Which way the view looks, in quarter turns clockwise from north (the HD-2D map only). */
+  get heading() {
+    return this.r3d?.heading ?? 0;
+  }
+
+  /** Turns the view by `quarters` clockwise, swinging: the picture so far swings off and fades over
+   *  the new one swinging in. The map is dressed anew for the side it is seen from, which holds the
+   *  page up a while: the pictures' swings are the compositor's, and run on meanwhile. */
+  turnBy(quarters) {
+    if (!this.r3d || !this.map) return;
+    // (Pressed again before the turn was drawn: one turn, further.)
+    const from = this.swing?.to ?? this.heading;
+    const to = (((from + quarters) % 4) + 4) % 4;
+    if (this.swing) {
+      this.swing.to = to;
+      return;
+    }
+    if (to === this.heading) return;
+    if (this.reduceMotion() || document.hidden || !this.r3d.frames) return this.face(to);
+    this.cancelGlide();
+    this.hideTip();
+    this.ghost?.remove();
+    const old = this.r3d.canvas, ghost = document.createElement("canvas");
+    ghost.width = old.width;
+    ghost.height = old.height;
+    ghost.className = "turn-ghost";
+    const g = ghost.getContext("2d");
+    g.drawImage(old, 0, 0);
+    g.drawImage(this.canvas, 0, 0, ghost.width, ghost.height);
+    this.canvas.after(ghost);
+    this.ghost = ghost;
+    // Turning right, the land goes left round the view: the picture turns the other way. (Scaled to
+    // cover the screen's corners while it stands askew.)
+    const side = quarters > 0 ? -1 : 1, rad = (SWING_DEG * Math.PI) / 180;
+    const wide = Math.max(this.vw / this.vh, this.vh / this.vw);
+    const askew = (s) => `rotate(${s * SWING_DEG}deg) scale(${Math.cos(rad) + Math.sin(rad) * wide})`;
+    const level = "rotate(0deg) scale(1)";
+    ghost.animate([{ transform: level }, { transform: askew(side) }], { duration: SWING_OUT_MS, easing: "cubic-bezier(0.3, 0, 0.3, 1)", fill: "forwards" });
+    this.swing = { to };
+    // Two frames on, the compositor has the swing.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const { to } = this.swing;
+      this.swing = null;
+      this.face(to);
+      this.draw();
+      this.r3d.drawNow();
+      old.animate([{ transform: askew(-side) }, { transform: level }], { duration: SWING_IN_MS, easing: "cubic-bezier(0.1, 0.6, 0.3, 1)" });
+      this.canvas.animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }], { duration: SWING_IN_MS });
+      ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SWING_IN_MS * 0.55, easing: "ease-out", fill: "forwards" }).finished.then(() => {
+        ghost.remove();
+        if (this.ghost === ghost) this.ghost = null;
+      }, () => {});
+    }));
+  }
+
+  /** Turns the view to `heading` (any integer) about its centre, at once. */
+  face(heading) {
+    const dir = ((heading % 4) + 4) % 4;
+    if (!this.r3d || !this.map || dir === this.heading) return;
+    this.cancelGlide();
+    this.hideTip();
+    this.r3d.face(dir);
+    this.cam = this.clamped(this.cam);
+    this.keepZoom();
+    this.h.heading?.(dir);
+    if (this.overlay.city) this.frameCity(this.overlay.city);
+    this.request();
+  }
+
+  /** `cam` kept on the map (tiles.js clampCamera). In the 3D renderer the edge nearest the
+   *  viewer (the south edge, or the north facing south) stays in the view's lower part, so what lies
+   *  past it never fills the screen -- but not over a city screen, whose panels take that part. */
+  clamped(cam, map = this.map) {
+    const near = this.overlay.city ? 0 : this.r3d?.nearLimit?.(cam.ts) ?? 0;
+    return T.clampCamera(cam, map ?? { w: 1, h: 1 }, this.heading === 0 ? near : 0, this.heading === 2 ? near : 0);
   }
 
   /** The camera centre after a drag of (dx, dy) screen pixels from (cx, cy), in the renderer's
@@ -610,10 +695,12 @@ export class MapView {
     return alt ? alt.panDelta(cx, cy, dx, dy) : { cx: cx - dx / this.cam.ts, cy: cy + dy / this.cam.ts };
   }
 
+  /** Pans by (dx, dy) plots to the right and up on the screen. */
   pan(dx, dy) {
     if (!this.map) return;
+    if (this.r3d) [dx, dy] = this.r3d.stepFrom(dx, dy);
     this.cancelGlide();
-    this.cam = T.clampCamera({ ...this.cam, cx: this.cam.cx + dx, cy: this.cam.cy + dy }, this.map);
+    this.cam = this.clamped({ ...this.cam, cx: this.cam.cx + dx, cy: this.cam.cy + dy });
     this.request();
   }
 
@@ -689,7 +776,7 @@ export class MapView {
     if (!this.map) return;
     const alt = this.iso ?? this.r3d;
     const pan = alt ? alt.panDelta(this.cam.cx, this.cam.cy, -dx, -dy) : { cx: this.cam.cx + dx / this.cam.ts, cy: this.cam.cy - dy / this.cam.ts };
-    this.cam = T.clampCamera({ ...this.cam, ...pan }, this.map);
+    this.cam = this.clamped({ ...this.cam, ...pan });
     this.hideTip();
     this.draw();
   }
@@ -709,7 +796,7 @@ export class MapView {
    *  the short way round a wrapping map. A tiny move, no map, or prefers-reduced-motion jumps. */
   glideTo(cx, cy) {
     if (!this.map) return;
-    const end = T.clampCamera({ ...this.cam, cx, cy }, this.map);
+    const end = this.clamped({ ...this.cam, cx, cy });
     let dx = end.cx - this.cam.cx;
     if (this.map.wrap_x) {
       dx = ((dx % this.map.w) + this.map.w) % this.map.w;
@@ -728,6 +815,8 @@ export class MapView {
     // The camera stays unwrapped through the glide (the renderer handles any centre); it is
     // normalised at the end. Longer hops take a little longer, capped so a cross-map jump is a
     // quick sweep, not a slog.
+    // (A map cut open for its heading is cut anew before the glide rather than in the middle of it.)
+    if (this.r3d?.syncCut(dx)) this.r3d.sync();
     this.anim = { sx: this.cam.cx, sy: this.cam.cy, dx, dy, t0: performance.now(), dur: Math.min(460, 170 + dist * 7) };
     if (!this.animRaf) this.stepGlide();
   }
@@ -742,7 +831,7 @@ export class MapView {
       this.cam = { ...this.cam, cx: a.sx + a.dx * e, cy: a.sy + a.dy * e };
       if (t >= 1) {
         this.anim = null;
-        this.cam = T.clampCamera(this.cam, this.map);
+        this.cam = this.clamped(this.cam);
       }
       this.draw();
       if (this.anim) this.stepGlide();
@@ -799,7 +888,7 @@ export class MapView {
     const at = this.aimAt(x + 0.5, y + 0.5);
     if (animate) return this.glideTo(at.cx, at.cy);
     this.cancelGlide();
-    this.cam = T.clampCamera({ ...this.cam, ...at }, this.map);
+    this.cam = this.clamped({ ...this.cam, ...at });
     this.request();
   }
 
@@ -983,6 +1072,7 @@ export class MapView {
    *  order. Set both zooms before aiming so the HUD offset uses the right scale. */
   frameOpening(unit) {
     this.opening = { x: unit.x, y: unit.y, group: unit.group };
+    this.face(0);
     if (this.r3d?.mode === "hd2d") {
       const size = this.vw >= 1320 && this.vh >= 780 ? 220 : this.vw >= 1050 && this.vh >= 680 ? 168 : this.vw >= 900 && this.vh >= 600 ? 128 : this.gameZoom;
       this.snapZoom(size);
@@ -1000,6 +1090,14 @@ export class MapView {
     if (this.cityCamera) this.cityCamera.ts = this.gameZoom;
     else this.snapZoom(this.gameZoom);
     this.request();
+  }
+
+  /** The zoom moved to one of the renderer's steps when it is none (facing east or west the widest
+   *  may not be). */
+  keepZoom() {
+    if (!this.r3d || !this.map || this.zooms().includes(this.cam.ts)) return;
+    this.snapZoom();
+    this.r3d.ts = this.cam.ts;
   }
 
   /** The zoom moved to the renderer's nearest step (or `ts` when given). */
@@ -1035,8 +1133,9 @@ export class MapView {
     }
     this.miniImage = null;
     if (first) {
+      this.face(0);
       this.flashes = [];
-      this.cam = T.clampCamera(this.cam, map);
+      this.cam = this.clamped(this.cam, map);
       this.resize();
       // (The backdrop's wait runs from here: the map has come.)
       if (this.backdrop) this.holdBackdrop(true);
@@ -1228,7 +1327,8 @@ export class MapView {
   seaAtPlot(x, y) {
     if (this.layer !== "sea" || this.overlay.city || !this.r3d?.sea || !this.map) return null;
     for (const b of this.r3d.sea.banners ?? []) {
-      if (T.wrapCoord(Math.floor(b.x), this.map.w, this.map.wrap_x) === x && Math.floor(b.y) === y) return b.id;
+      const [bx, by] = this.r3d.plotFrom(Math.floor(b.x), Math.floor(b.y));
+      if (T.wrapCoord(bx, this.map.w, this.map.wrap_x) === x && by === y) return b.id;
     }
     return null;
   }
@@ -2003,10 +2103,12 @@ export class MapView {
       for (const f of this.overlay.flags ?? []) g.fillRect((f.x + 0.5) * sx - 1, (map.h - 1 - f.y) * sy - 2, 2, Math.max(4, sy * 1.5));
     }
     const ts = this.cam.ts;
-    const w = (this.vw / ts) * sx;
-    const hh = (this.vh / ts) * sy;
-    const x = (this.cam.cx - this.vw / 2 / ts) * sx;
-    const y = (map.h - this.cam.cy - this.vh / 2 / ts) * sy;
+    // (The minimap stays north up: a view turned a quarter is as wide as it is high there.)
+    const [across, down] = this.heading % 2 ? [this.vh, this.vw] : [this.vw, this.vh];
+    const w = (across / ts) * sx;
+    const hh = (down / ts) * sy;
+    const x = (this.cam.cx - across / 2 / ts) * sx;
+    const y = (map.h - this.cam.cy - down / 2 / ts) * sy;
     g.strokeStyle = "#fff";
     g.lineWidth = Math.max(1, this.dpr);
     for (const off of map.wrap_x ? [-c.width, 0, c.width] : [0]) g.strokeRect(x + off, y, w, hh);

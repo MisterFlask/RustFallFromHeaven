@@ -25,7 +25,8 @@ import { plotMoods, moodEmitters } from "./mood.js";
 import { staticEnv } from "../dress.js";
 import { MAT, bakeLayer } from "../materials.js";
 import { GROUNDS } from "./art/index.js";
-import { me, tname, unitsAt } from "../../state.js";
+import { me, tname } from "../../state.js";
+import { unitsAt } from "../turn.js";
 
 /** The mode's compile-time savings in the props' and the water's programs (shaders.js).
  *  Props: NO_LEAVES -- no crown of leaf clusters stands in the mode (its trees, bushes and saplings
@@ -302,7 +303,7 @@ export class MapHd2d extends Map3D {
    *  TERRAIN_STANDIN; docs/HD2D.md §5b): in play it reads as the full one, and it is half the
    *  program. */
   terrainDefines() {
-    return { NO_DABS: 1, ...TERRAIN_LEAN, ...TERRAIN_STANDIN, CLIFF_FACE: 1, PIXEL_GROUND: 1, PAINTED_CLOUDS: 1 };
+    return { NO_DABS: 1, ...TERRAIN_LEAN, ...TERRAIN_STANDIN, CLIFF_FACE: 1, PIXEL_GROUND: 1, PAINTED_CLOUDS: 1, WORLD_EDGE: 1 };
   }
 
   /** The scene packed into one target (pipeline.js `packed`): on Direct3D 11 the scene's programs
@@ -602,7 +603,7 @@ export class MapHd2d extends Map3D {
     let want = 0.5;
     if (p) {
       // Only a mark in view moves the band (a selection scrolled away leaves it in the middle).
-      const s = this.screenOf(p.x, p.y);
+      const s = this.screenAt(p.x, p.y);
       if (s.y >= 0 && s.y <= v.vh && s.x >= 0 && s.x <= v.vw) want = clamp(1 - s.y / Math.max(1, v.vh), 0.25, 0.75);
     }
     // (A scripted film sets `focusClock`, its frame's time: tools/r3d-lab.mjs --capture.)
@@ -642,6 +643,8 @@ export class MapHd2d extends Map3D {
     fr.uniforms.uQuietReach = atCamp && !planning ? 0.79 : 0;
     fr.waterLight = this.waterLight();
     fr.doom = this.doom().land;
+    // The fire under the world's edge (shaders.js WORLD_EDGE).
+    fr.uniforms.uEdgeGlow = this.doom().light;
   }
 }
 

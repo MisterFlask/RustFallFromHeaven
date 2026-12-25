@@ -210,7 +210,8 @@ plots).` / `Lane: cut in Sirens' Water, turn 2 of 5.` / `No lane to a home port 
 5.` / `Starved: -1 population a turn, not a port.` and the button `Raise to city (150 gold)`
 (command `raise_outpost {city}`). Its banner reads `Name (outpost)`; the Cities list marks it
 `outpost` with the lane's state in place of production; a resource none of your landmasses holds
-says `Not on your landmasses.` in its tooltip (the plot query's `bonus_note`). **The sea** in the
+says `Not on your landmasses.` in its tooltip (the plot query's `bonus_note`). A tile of the Rim's current (docs/NAVAL.md, 3.6) says its
+rule (the plot query's `rim`: the text, absent elsewhere). **The sea** in the
 previews and panels: before Sailing, hovering over known water with a land unit that needs boats
 shows `Research Sailing to cross water in boats.` With Sailing, a path over water adds `In boats
 from plot 3: strength 1, 1 plot a turn. 2 turns.` (the plot's index along the path, the

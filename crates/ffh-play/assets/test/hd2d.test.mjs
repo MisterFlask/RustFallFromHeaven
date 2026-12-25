@@ -1676,7 +1676,7 @@ test("the opening light stays with the camp, and order previews restore the exac
   const view = { opening: camp, layer: "terrain", overlay: {}, reduceMotion: () => true };
   const r = Object.assign(Object.create(MapHd2d.prototype), {
     view, cfg: {}, ts: 220, top: 0, focusClock: 0, pipeline: { ext: {} }, scene: { tex: {} },
-    sprites: { refresh() {} }, screenOf: () => ({ x: 0, y: 0 }), world: { w: 8, h: 7 },
+    sprites: { refresh() {} }, screenAt: () => ({ x: 0, y: 0 }), world: { w: 8, h: 7 },
     qualityCfg: () => ({}), doom: () => ({ land: 0, light: 0 }), waterLight: () => ({}),
   });
   const frame = (overlay = {}) => {

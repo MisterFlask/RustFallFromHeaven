@@ -5,14 +5,18 @@
 // map the camera sees (a wrapping map repeats east and west).
 
 import { ATTR, Mesh, texture, upload, INSTANCE_FLOATS, PROP_LAYOUT } from "./gl.js";
-import { TerrainMeshes, MapTextures, CHUNK, RES, LOW_RES } from "./terrain.js";
+import { TerrainMeshes, TERRAIN_LAYOUT, MapTextures, CHUNK, RES, LOW_RES } from "./terrain.js";
 import { materialTexture, bakeMaterials } from "./materials.js";
 import { buildAsset, buildAssetLOD } from "./assets/registry.js";
 import { rasterDecals, rasterLight } from "./decals.js";
 import { SEA, RIVER_BANK } from "./world.js";
+import { heading, turn } from "./turn.js";
 import { riverLevel, riverMesh } from "./rivers.js";
 import { clamp, hexLinear } from "./math.js";
 import { rng, noiseHashTexture, noiseLattice, dabHashTexture } from "./noise.js";
+
+/** How far the ground past a turned map's sides runs, in plots. */
+const SIDE = 64;
 
 const RIVER_LAYOUT = { aPos: 3, aExtra: 4 };
 /** The sea and the rivers (rivers.js riverMesh): aExtra (across the river, down it, which part of it,
@@ -457,6 +461,7 @@ export class Scene {
     return {
       uMapSize: [w.w, w.h],
       uWrapX: w.wrapX ? 1 : 0,
+      ...heading(),
       uNoiseHash: this.noiseHash,
       uDabHash: this.dabHash,
       ...noiseLattice(w),
@@ -499,6 +504,21 @@ export class Scene {
         }
       }
     }
+    if (!shadow && turn.dir % 2) this.sideGround().draw();
+  }
+
+  /** The ground past the turned map's sides facing east or west, where the world's north and south
+   *  edges are drawn (shaders.js worldEdge): two sheets, lower than any sea floor. */
+  sideGround() {
+    const { w, h } = this.world, key = `${w},${h}`;
+    if (this.sides?.key === key) return this.sides.mesh;
+    this.sides?.mesh.dispose();
+    const v = [];
+    for (const [x0, x1] of [[-SIDE, 0.5], [w - 0.5, w + SIDE]]) {
+      for (const [x, y] of [[x0, -SIDE], [x1, -SIDE], [x1, h + SIDE], [x0, -SIDE], [x1, h + SIDE], [x0, h + SIDE]]) v.push(x, -2, -y, 0, 1, 0);
+    }
+    this.sides = { key, mesh: new Mesh(this.gl, new Float32Array(v), TERRAIN_LAYOUT) };
+    return this.sides.mesh;
   }
 
   /** `riverProg`: the rivers' own program (Pipeline `riverSplit`; then the sea of every copy is
@@ -644,7 +664,7 @@ export class Scene {
       a.lod?.dispose();
     }
     this.assets.clear();
-    for (const m of [this.water, this.rivers, this.markers, this.ringMesh, this.particles]) m?.dispose();
+    for (const m of [this.water, this.rivers, this.markers, this.ringMesh, this.particles, this.sides?.mesh]) m?.dispose();
     for (const t of [this.decal, this.light, this.marks, this.materials.tex]) if (t) gl.deleteTexture(t);
   }
 }

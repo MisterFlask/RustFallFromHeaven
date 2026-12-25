@@ -1149,6 +1149,8 @@ function showTip() {
   const reminders = [...(imp?.reminders ?? []), ...(bonusHelp ? info("BonusType", m.bonus[i])?.reminders ?? [] : [])];
   if (reminders.length) lines.push(remindersNode(reminders));
   if (iced && pq0?.sea_ice?.help) lines.push(h("div.tip-effects.tip-sea-ice", pq0.sea_ice.help));
+  // The Rim's current (docs/NAVAL.md, 3.6).
+  if (pq0?.rim) lines.push(h("div.tip-effects.tip-rim", pq0.rim));
   // A resource none of your landmasses holds (docs/NAVAL.md, 10; the plot query's `bonus_note`).
   const pq = preview.plot;
   if (pq && pq.x === x && pq.y === y && pq.bonus_note) lines.push(h("div.dim", pq.bonus_note));

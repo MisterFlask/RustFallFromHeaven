@@ -354,10 +354,7 @@ fn late_techs(d: &GameData, c: CivilizationType) -> Vec<String> {
     } else if is("CIVILIZATION_INFERNAL") {
         // `infernals_new_player`.
         vec![
-            format!(
-                "The technologies (except cards) of the team that researched {}, or without one, those at least half of the teams know",
-                display(d, d.t::<TechType>("TECH_INFERNAL_PACT"))
-            ),
+            "The technologies (except cards) that at least half of the teams know".to_string(),
             display(d, d.t::<TechType>("TECH_GUILDS")).into_owned(),
         ]
     } else if is("CIVILIZATION_MERCURIANS") {
@@ -886,7 +883,7 @@ mod tests {
         let infernal = civ_help(d, d.t::<CivilizationType>("CIVILIZATION_INFERNAL"));
         let host = civ_help(d, d.t::<CivilizationType>("CIVILIZATION_SCORCHED_HOST"));
         assert!(host.contains("[ICON_BULLET]Iron Working and the technologies leading to it"), "{host}");
-        assert!(infernal.contains("researched Infernal Pact") && infernal.contains("[SPACE][SPACE][ICON_BULLET]Guilds[NEWLINE]"), "{infernal}");
+        assert!(infernal.contains("that at least half of the teams know") && infernal.contains("[SPACE][SPACE][ICON_BULLET]Guilds[NEWLINE]"), "{infernal}");
     }
 
     /// A civilization without a world ritual has no World Spell heading (the entity audit, F1367).

@@ -558,7 +558,7 @@ impl History {
 }
 
 /// `unique-civ`: the Infernals and the Mercurians arrive once a game, whatever brings them (the
-/// Infernal Pact, the Armageddon Counter, the Mercurian Gate); reported when the second comes.
+/// Armageddon Counter, the Mercurian Gate); reported when the second comes.
 /// `unique-leader`: a player added during the game never takes a leader some player has or had.
 ///
 /// One second arrival is a rule: Carcosa rises for the Infernals, "created if none" live
@@ -1465,9 +1465,9 @@ mod tests {
     fn the_infernals_arrive_once() {
         let mut g = game();
         let mut h = History::new(&g);
-        g.infernals_new_player(None, false);
+        g.infernals_new_player();
         assert!(!kinds(&h.observe(&g, &[])).contains(&"unique-civ"));
-        g.infernals_new_player(Some(PlayerId(0)), true);
+        g.infernals_new_player();
         assert!(kinds(&h.observe(&g, &[])).contains(&"unique-civ"));
     }
 
@@ -1476,10 +1476,10 @@ mod tests {
     fn carcosa_brings_the_infernals_back() {
         for first_alive in [false, true] {
             let mut g = game();
-            let first = g.infernals_new_player(None, false);
+            let first = g.infernals_new_player();
             g.players[first].alive = first_alive;
             let mut h = History::new(&g);
-            g.infernals_new_player(None, false);
+            g.infernals_new_player();
             g.armageddon.began = Some(g.game_turn());
             assert_eq!(kinds(&h.observe(&g, &[])).contains(&"unique-civ"), first_alive);
         }

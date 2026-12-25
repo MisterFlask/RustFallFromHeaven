@@ -169,7 +169,7 @@ pub trait Controller: Send + Sync {
     }
 
     /// FfH's "take control" popup (Python `CvEventManager` with the `reassignPlayer` callback of
-    /// `CvScreensInterface`): human `p` founded the Infernals (first to the Infernal Pact) or
+    /// `CvScreensInterface`): human `p`
     /// built the Mercurian Gate, and the new civilization `new` appeared; true = play it from
     /// now on (`reassignPlayerAdvanced(p, new, -1)`, button 0), false = keep playing `p`. Only
     /// humans are asked. Default: false.

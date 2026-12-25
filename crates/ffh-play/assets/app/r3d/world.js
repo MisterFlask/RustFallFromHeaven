@@ -177,6 +177,7 @@ export class World {
     this.wrapX = !!map.wrap_x;
     this.wrapY = !!map.wrap_y;
     this.map = map;
+    this.setFrame(map);
     const n = map.w * map.h;
     this.kind = new Uint8Array(n);
     this.ground = new Uint8Array(n);
@@ -197,16 +198,72 @@ export class World {
     for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) this.centerH[y * this.w + x] = this.heightAt(x + 0.5, y + 0.5);
   }
 
+  /** The game's map under a turned one (turn.js): the land's noise and everything rolled for a plot
+   *  are the game's plots', so the land is the same land from every side. A map point (mx, my) is
+   *  the game's (gxx * mx + gxy * my + gx0, gyx * mx + gyy * my + gy0). */
+  setFrame(map) {
+    const { game = map, from = null, dir = 0, cut = 0 } = map.turned ?? {};
+    this.game = game;
+    this.from = from;
+    this.dir = dir;
+    const { w, h } = game;
+    [this.gxx, this.gxy, this.gx0, this.gyx, this.gyy, this.gy0] = [
+      [1, 0, 0, 0, 1, 0],
+      [0, 1, cut, -1, 0, h],
+      [-1, 0, w, 0, -1, h],
+      [0, -1, w - cut, 1, 0, 0],
+    ][dir];
+    /** The width the noise repeats over: the game map's when it wraps, else 0. */
+    this.noiseW = game.wrap_x ? w : 0;
+  }
+
+  /** Plot i's index on the game's map: what is rolled for a plot is rolled by it. */
+  id(i) {
+    return this.from ? this.from[i] : i;
+  }
+
+  /** The plots in the game's order (what is laid first where two things want one spot). */
+  ordered() {
+    const out = new Int32Array(this.w * this.h);
+    for (let i = 0; i < out.length; i++) out[this.id(i)] = i;
+    return out;
+  }
+
+  /** Roll `k` (0..1) of the thing standing at map point (mx, my): by its place in the game's world,
+   *  so that nothing left out beside it changes it. */
+  rollAt(mx, my, k) {
+    const [x, y] = this.gamePoint(mx, my), w = this.noiseW;
+    return hashf(Math.round((w ? ((x % w) + w) % w : x) * 1000), Math.round(y * 1000), k);
+  }
+
+  /** Map point (mx, my) on the game's map (not wrapped). */
+  gamePoint(mx, my) {
+    return [this.gxx * mx + this.gxy * my + this.gx0, this.gyx * mx + this.gyy * my + this.gy0];
+  }
+
+  /** The step here for the game's step (dx east, dy north). */
+  spin(dx, dy) {
+    return this.dir ? [this.gxx * dx + this.gyx * dy, this.gxy * dx + this.gyy * dy] : [dx, dy];
+  }
+
+  /** The same for a plot-local offset (lx east, lz south). */
+  spinLocal(lx, lz) {
+    if (!this.dir) return [lx, lz];
+    const [dx, dy] = this.spin(lx, -lz);
+    return [dx, -dy];
+  }
+
   classify() {
     const m = this.map;
     const ptype = (i) => tname("PlotType", m.plot_type[i]);
     for (let i = 0; i < this.w * this.h; i++) {
       this.vis[i] = m.vis[i];
-      this.peakJitter[i * 2] = (hashf(i, 7) - 0.5) * 0.18;
-      this.peakJitter[i * 2 + 1] = (hashf(i, 8) - 0.5) * 0.18;
-      const facing = (hashf(i, 81) - 0.5) * 1.8;
-      this.hillShape.set([Math.sin(facing), -Math.cos(facing), 0.58 + hashf(i, 82) * 0.12, hashf(i, 83) * 6.2832], i * 4);
-      this.hillTop.set([(hashf(i, 84) - 0.5) * 0.18, (hashf(i, 85) - 0.5) * 0.18, TOP_LOW + (TOP_HIGH - TOP_LOW) * hashf(i, 86)], i * 3);
+      const id = this.id(i);
+      this.peakJitter.set(this.spin((hashf(id, 7) - 0.5) * 0.18, (hashf(id, 8) - 0.5) * 0.18), i * 2);
+      // (A scarp faces the camera from every side: the one part of a hill that turns with the view.)
+      const facing = (hashf(id, 81) - 0.5) * 1.8;
+      this.hillShape.set([Math.sin(facing), -Math.cos(facing), 0.58 + hashf(id, 82) * 0.12, hashf(id, 83) * 6.2832], i * 4);
+      this.hillTop.set([...this.spin((hashf(id, 84) - 0.5) * 0.18, (hashf(id, 85) - 0.5) * 0.18), TOP_LOW + (TOP_HIGH - TOP_LOW) * hashf(id, 86)], i * 3);
       if (m.vis[i] === 0) {
         this.kind[i] = KIND.VOID;
         this.ground[i] = GROUND.VOID;
@@ -340,10 +397,10 @@ export class World {
     // Two octaves: broad bays and headlands, then a ragged edge (plot centres stay inside their
     // plot: the warp never reaches half a plot).
     const N = (f, ox, oy) => this.n2(mx, my, f, ox, oy);
-    const wx = mx + 0.34 * N(0.7, 3.1, -1.7) + 0.1 * N(2.6, -4.4, 9.1);
-    const wy = my + 0.34 * N(0.7, -7.3, 5.5) + 0.1 * N(2.6, 6.2, -2.3);
-    const u = wx - 0.5;
-    const v = wy - 0.5;
+    const wx = 0.34 * N(0.7, 3.1, -1.7) + 0.1 * N(2.6, -4.4, 9.1);
+    const wy = 0.34 * N(0.7, -7.3, 5.5) + 0.1 * N(2.6, 6.2, -2.3);
+    const u = mx + (this.gxx * wx + this.gyx * wy) - 0.5;
+    const v = my + (this.gxy * wx + this.gyy * wy) - 0.5;
     const x0 = Math.floor(u);
     const y0 = Math.floor(v);
     const fx = smoother(u - x0);
@@ -351,10 +408,10 @@ export class World {
     let h = 0, hill = 0, peak = 0, water = 0, ice = 0, voidW = 0, voidLo = 0, sand = 0, lakeW = 0;
     for (let j = 0; j < 2; j++) {
       for (let i = 0; i < 2; i++) {
-        const k = this.kindAt(x0 + i, y0 + j);
+        const gi = this.index(x0 + i, y0 + j);
+        const k = gi < 0 ? KIND.VOID : this.kind[gi];
         const wgt = (i ? fx : 1 - fx) * (j ? fy : 1 - fy);
         h += wgt * BASE[k];
-        const gi = this.index(x0 + i, y0 + j);
         if (gi >= 0 && (this.ground[gi] === GROUND.DESERT || this.ground[gi] === GROUND.BURNING_SANDS) && k === KIND.LAND) sand += wgt;
         if (gi >= 0 && this.lake[gi]) lakeW += wgt;
         if (k === KIND.HILLS) hill += wgt;
@@ -379,7 +436,7 @@ export class World {
     if (lakeW > 0.4) h -= 0.2 * smoothstep(0.42, 0.95, lakeW) * Math.min(1, this.lakeBowl(mx, my) * 1.4);
     if (sand > 0.05) {
       // Dunes: wind-combed ridges, sharp crest and long back slope, wandering with the noise.
-      const ph = 2 * Math.PI * (mx * this.freq(1.25) + my * 0.55) + 2.6 * this.n2(mx, my, 0.6, 12.5, -4.1);
+      const ph = 2 * Math.PI * ((this.gxx * mx + this.gxy * my + this.gx0) * this.freq(1.25) + (this.gyx * mx + this.gyy * my + this.gy0) * 0.55) + 2.6 * this.n2(mx, my, 0.6, 12.5, -4.1);
       const crest = Math.pow(0.5 + 0.5 * Math.sin(ph), 3);
       h += smoothstep(0.05, 0.8, sand) * 0.045 * crest * (0.6 + 0.4 * this.n2(mx, my, 1.4, -2.2, 7.7));
     }
@@ -474,23 +531,23 @@ export class World {
   // (so the ground meets itself at the seam, and every copy of the map is the same ground).
 
   period(f) {
-    return this.wrapX ? Math.max(1, Math.round(this.w * f)) : 1 << 20;
+    return this.noiseW ? Math.max(1, Math.round(this.noiseW * f)) : 1 << 20;
   }
 
   freq(f) {
-    return this.wrapX ? this.period(f) / this.w : f;
+    return this.noiseW ? this.period(f) / this.noiseW : f;
   }
 
   n2(mx, my, f, ox, oy) {
-    return noise2p(mx * this.freq(f) + ox, my * f + oy, this.period(f));
+    return noise2p((this.gxx * mx + this.gxy * my + this.gx0) * this.freq(f) + ox, (this.gyx * mx + this.gyy * my + this.gy0) * f + oy, this.period(f));
   }
 
   fbm(mx, my, f, ox, oy, oct) {
-    return fbm2p(mx * this.freq(f) + ox, my * f + oy, this.period(f), oct);
+    return fbm2p((this.gxx * mx + this.gxy * my + this.gx0) * this.freq(f) + ox, (this.gyx * mx + this.gyy * my + this.gy0) * f + oy, this.period(f), oct);
   }
 
   ridged(mx, my, f, ox, oy, oct) {
-    return ridged2p(mx * this.freq(f) + ox, my * f + oy, this.period(f), oct);
+    return ridged2p((this.gxx * mx + this.gxy * my + this.gx0) * this.freq(f) + ox, (this.gyx * mx + this.gyy * my + this.gy0) * f + oy, this.period(f), oct);
   }
 
   /** Hills merge at their feet into a continuous surface. Rounded crowns have an irregular
@@ -618,13 +675,13 @@ export class World {
         if (d > 0.9) continue;
         // Not a cone: the reach of the summit's flanks varies around it (two low harmonics, their
         // phases per plot), so spurs run out from the top with gullies between them.
-        const a = Math.atan2(my - py, mx - px);
-        const p1 = hashf(i, 71) * 6.2832, p2 = hashf(i, 72) * 6.2832;
+        const a = Math.atan2(my - py, mx - px) - (this.dir * Math.PI) / 2;
+        const p1 = hashf(this.id(i), 71) * 6.2832, p2 = hashf(this.id(i), 72) * 6.2832;
         const reach = 0.62 * (1 + 0.3 * Math.sin(3 * a + p1) + 0.14 * Math.sin(5 * a + p2));
         const t = clamp(1 - d / reach, 0, 1);
         s = Math.max(s, 0.55 * Math.pow(t, 1.25));
         // A lower second summit on one shoulder: a lone mountain is a lopsided massif.
-        const b = hashf(i, 73) * 6.2832;
+        const b = hashf(this.id(i), 73) * 6.2832;
         const d2 = Math.hypot(mx - (px + Math.cos(b) * 0.3), my - (py + Math.sin(b) * 0.3));
         const t2 = clamp(1 - d2 / 0.36, 0, 1);
         s = Math.max(s, 0.36 * Math.pow(t2, 1.1));
@@ -654,15 +711,15 @@ export class World {
 
   /** River polylines in map coordinates, from the plot-edge river bits: chained through shared
    *  corners, their turns rounded, given a slight meander and carried on to the shore. `riverCells` indexes their segments by
-   *  integer cell for distance queries. */
+   *  integer cell for distance queries (`riverCell`). Traced on the game's map, then turned. */
   buildRivers() {
     this.riverCells = new Map();
     this.mouths = [];
     this.mouthCells = new Map();
-    const m = this.map;
-    const w = this.w;
+    const m = this.game;
+    const w = m.w, wraps = !!m.wrap_x;
     const segs = [];
-    for (let y = 0; y < this.h; y++) {
+    for (let y = 0; y < m.h; y++) {
       for (let x = 0; x < w; x++) {
         const i = y * w + x;
         if (m.vis[i] === 0) continue;
@@ -673,7 +730,7 @@ export class World {
       }
     }
     // Chain the segments through shared corners.
-    const key = ([x, y]) => `${this.wrapX ? ((x % w) + w) % w : x},${y}`;
+    const key = ([x, y]) => `${wraps ? ((x % w) + w) % w : x},${y}`;
     const at = new Map();
     segs.forEach((s, k) => {
       for (const p of s) {
@@ -689,7 +746,7 @@ export class World {
       const s = segs[k];
       const o = key(s[0]) === key(p) ? s[1] : s[0];
       let dx = o[0] - p[0];
-      if (this.wrapX) dx -= Math.round(dx / w) * w;
+      if (wraps) dx -= Math.round(dx / w) * w;
       return [dx, o[1] - p[1]];
     };
     // Walks from corner `from` along segment `start`, through corners shared by two segments and
@@ -707,7 +764,7 @@ export class World {
         // Keep the line continuous across the wrap seam.
         const last = line[line.length - 1];
         let qx = other[0];
-        if (this.wrapX) qx += Math.round((last[0] - qx) / w) * w;
+        if (wraps) qx += Math.round((last[0] - qx) / w) * w;
         line.push([qx, other[1]]);
         p = other;
         const all = at.get(key(p)) ?? [];
@@ -739,8 +796,7 @@ export class World {
     // edges leave room for: a broad river's ribbon would fold over itself in a tighter one), then
     // subdivided so even a one-edge reach (2 points, a straight bar otherwise) has interior points
     // to meander (F18). An end no other river shares runs on to the water beside it.
-    this.rivers = lines.map((l) => {
-      const line = meander(subdivide(rounded(l), 0.1));
+    this.rivers = lines.flatMap((l) => this.turnedLine(meander(subdivide(rounded(l), 0.1))).map((line) => {
       const open = (p) => at.get(key(p)).length === 1;
       if (open(l[l.length - 1])) this.toShore(line);
       if (open(l[0])) {
@@ -749,7 +805,7 @@ export class World {
         line.reverse();
       }
       return line;
-    });
+    }));
     // Segment index by cell.
     this.riverSegs = [];
     for (const line of this.rivers) {
@@ -761,7 +817,8 @@ export class World {
         const y0 = Math.floor(Math.min(a[1], b[1]) - RIVER_NEAR), y1 = Math.floor(Math.max(a[1], b[1]) + RIVER_NEAR);
         for (let y = y0; y <= y1; y++) {
           for (let x = x0; x <= x1; x++) {
-            const ck = `${this.wrapX ? ((x % w) + w) % w : x},${y}`;
+            const ck = this.riverCell(x, y);
+            if (ck < 0) continue;
             if (!this.riverCells.has(ck)) this.riverCells.set(ck, []);
             this.riverCells.get(ck).push(k);
           }
@@ -834,6 +891,28 @@ export class World {
     }
   }
 
+  /** The key of cell (x, y) in `riverCells` (a few cells past the map's edges too), or -1. */
+  riverCell(x, y) {
+    const w = this.w;
+    if (this.wrapX) x = ((x % w) + w) % w;
+    if (x < -8 || x >= w + 8 || y < -8 || y >= this.h + 8) return -1;
+    return (y + 8) * (w + 16) + x + 8;
+  }
+
+  /** A river's line on the game's map, turned: a list of lines, for a map cut open (turn.js) shows a
+   *  river that crosses the cut at both its ends. */
+  turnedLine(line) {
+    if (!this.dir) return [line];
+    const at = line.map(([x, y]) => this.spin(x - this.gx0, y - this.gy0));
+    if (!this.map.cut_y) return [at];
+    const h = this.h;
+    let lo = Infinity, hi = -Infinity;
+    for (const [, y] of at) [lo, hi] = [Math.min(lo, y), Math.max(hi, y)];
+    const out = [];
+    for (let k = Math.ceil(-hi / h); lo + k * h < h; k++) out.push(at.map(([x, y]) => [x, y + k * h]));
+    return out;
+  }
+
   /** Distance from map point (mx, my) to the nearest river's mouth (exact within MOUTH_COVES; beyond
    *  it larger, or Infinity when none is near). */
   mouthDist(mx, my) {
@@ -853,9 +932,7 @@ export class World {
    *  larger, or Infinity when none is near). */
   riverDist(mx, my) {
     const w = this.w;
-    const cx = Math.floor(mx);
-    const ck = `${this.wrapX ? ((cx % w) + w) % w : cx},${Math.floor(my)}`;
-    const list = this.riverCells.get(ck);
+    const list = this.riverCells.get(this.riverCell(Math.floor(mx), Math.floor(my)));
     if (!list) return Infinity;
     let best = Infinity;
     for (const k of list) {
@@ -877,8 +954,7 @@ export class World {
    *  (scene.js riverLevel). */
   riverPoint(mx, my) {
     const w = this.w;
-    const cx = Math.floor(mx);
-    const list = this.riverCells.get(`${this.wrapX ? ((cx % w) + w) % w : cx},${Math.floor(my)}`);
+    const list = this.riverCells.get(this.riverCell(Math.floor(mx), Math.floor(my)));
     if (!list) return null;
     let best = null;
     for (const k of list) {

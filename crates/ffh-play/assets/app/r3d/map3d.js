@@ -9,7 +9,7 @@
 // the input and the interface marks that must stay crisp (city names, stack badges, yields).
 // Nothing here changes the game: it only reads the state.
 
-import { S, me, tname } from "../state.js";
+import { me, tname } from "../state.js";
 import * as T from "../tiles.js";
 import { mul, perspective, lookAt, invert, xform4, ortho, vnorm, clamp, lerp, smoothstep } from "./math.js";
 import { World, SEA } from "./world.js";
@@ -21,10 +21,13 @@ import { loadConfig, saveConfig, withPreset, LIGHTING, PANEL } from "./config.js
 import { drawHud } from "./hud.js";
 import { SeaLayer } from "./sealayer.js";
 import { RitualLayer, ritualCities, ritualEmitters } from "./ritual.js";
+import { TS as S, turn, setTurn, plotTo, plotFrom, stepTo, stepFrom, turnedView } from "./turn.js";
 import "./assets/index.js";
 
 const ZOOMS = [28, 40, 56, 72, 96, 128, 168, 220];
 export const DEFAULT_ZOOM = 96;
+/** The plots kept between the view and the edge a turned map is cut at (Map3D.syncCut). */
+const CUT_MARGIN = 1.5;
 /** How many `sync:*` User Timing measures a renderer leaves (`syncMeasure`): the start-up's (its
  *  timeline reads them: two or three syncs of up to six stages), not a whole session's -- the
  *  frames' stop too (render). */
@@ -74,6 +77,9 @@ export function sceneLight(rgb, exposure) {
   });
 }
 
+/** Where the map's edge nearest the viewer lies at the camera's limit there: this far down the view. */
+export const NEAR_EDGE_AT = 0.7;
+
 /** The cloud's colours as uniforms (COMMON uCloud*, uVeil), for a frame's exposure. */
 let cloudAt = null;
 export function cloudUniforms(exposure) {
@@ -110,7 +116,11 @@ export class Map3D {
     /** "3d", or the mode built on this renderer that draws (the HD-2D mode sets "hd2d"). */
     this.mode = "3d";
     performance.mark("r3d:ctor");
-    this.view = view;
+    /** The MapView, its places turned to the heading (turn.js): nothing in the renderer reads the
+     *  game's own coordinates. */
+    this.view = turnedView(view);
+    /** The MapView itself. */
+    this.mapView = view;
     this.cfg = this.loadCfg();
     this.canvas = document.createElement("canvas");
     this.canvas.className = "map3d";
@@ -320,7 +330,15 @@ export class Map3D {
   }
 
   zooms() {
-    return ZOOMS;
+    // (Facing east or west the world's width lies away from the camera, and is drawn once: no zoom
+    // that would show past it.)
+    const map = this.view.map;
+    if (!map?.cut_y) return ZOOMS;
+    const fit = ZOOMS.filter((ts) => {
+      const [before, beyond] = this.reach(ts);
+      return before + beyond <= map.h;
+    });
+    return fit.length ? fit : ZOOMS.slice(-1);
   }
 
   // --- what a mode built on this renderer changes (the HD-2D mode, hd2d/index.js) -------------
@@ -471,6 +489,76 @@ export class Map3D {
     return true;
   }
 
+  // --- the heading ------------------------------------------------------------------------------
+
+  /** Which way the view looks, in quarter turns clockwise from north (turn.js). */
+  get heading() {
+    return turn.dir;
+  }
+
+  /** Turns the view to heading `dir` (0-3): the next frame builds and dresses the map turned. */
+  face(dir) {
+    const map = this.mapView.map;
+    if (map && setTurn(dir, this.farCut(dir), map)) this.turned();
+  }
+
+  /** How far the view reaches before and beyond the camera's plot at zoom `ts`, in plots. */
+  reach(ts = this.ts) {
+    const r = this.visibleRect(this.camera(ts)), { cy } = this.view.cam;
+    return [cy - r.y0 + CUT_MARGIN, r.y1 - cy + CUT_MARGIN];
+  }
+
+  /** Where a wrapping map is cut open for heading `dir`: on the far side of the world, so that a
+   *  view about the camera has as much of the map before it as beyond it. `dx`: and about the
+   *  camera moved by dx of the game's columns. */
+  farCut(dir, dx = 0) {
+    const { cam, map } = this.mapView;
+    const [before, beyond] = this.reach(this.mapView.cam.ts);
+    const at = dir === 3 ? map.w - cam.cx : cam.cx, to = at + (dir === 3 ? -dx : dx);
+    const lo = Math.min(at, to) - before, hi = Math.max(at, to) + beyond;
+    return lo - (map.w - (hi - lo)) / 2;
+  }
+
+  /** Cuts a wrapping map elsewhere when the view, or the view after the camera moves by `dx` of the
+   *  game's columns, would reach the edge it was cut at: true when it did. The land is the same
+   *  land wherever it is cut (world.js setFrame), so nothing on screen changes. (`zooms` keeps a
+   *  view from being wider than the world.) */
+  syncCut(dx = 0) {
+    const map = this.view.map;
+    if (!map?.cut_y) return false;
+    const [before, beyond] = this.reach();
+    const cy = this.view.cam.cy, to = cy + (turn.dir === 3 ? -dx : dx);
+    if (Math.min(cy, to) - before >= 0 && Math.max(cy, to) + beyond <= map.h) return false;
+    if (!setTurn(turn.dir, this.farCut(turn.dir, dx), this.mapView.map)) return false;
+    this.turned();
+    return true;
+  }
+
+  /** The heading or the cut changed: everything built stands somewhere else now. */
+  turned() {
+    this.mapSeen = this.viewSeen = this.selSeen = this.dressSeen = this.paintSeen = this.byPlot = null;
+    this.overlaySeen = "";
+    this.sea.key = this.sea.laneKey = "";
+    for (const m of [this.tweens, this.facing, this.lastPos]) m?.clear();
+    this.dirty = true;
+    this.rebuilt = true;
+  }
+
+  /** The game's step for one of (dx, dy) plots to the right and up on the screen. */
+  stepFrom(dx, dy) {
+    return stepFrom(dx, dy);
+  }
+
+  /** The step on the screen, in plots to the right and up, for the game's step (dx, dy). */
+  stepTo(dx, dy) {
+    return stepTo(dx, dy);
+  }
+
+  /** The game's plot at plot (x, y) of the turned map. */
+  plotFrom(x, y) {
+    return plotFrom(x, y);
+  }
+
   // --- camera -----------------------------------------------------------------------------------
 
   /** The camera for the current view: eye, matrices, pitch, the plot rect seen. */
@@ -491,6 +579,15 @@ export class Map3D {
     const proj = perspective(fov, vw / vh, Math.max(0.05, dist * 0.25), dist * 2.5 + 12);
     const viewProj = mul(proj, viewM);
     return { eye, target, view: viewM, proj, viewProj, inv: invert(viewProj), invView: invert(viewM), dist, pitch, fov, vw, vh, tan: [Math.tan(fov / 2) * (vw / vh), Math.tan(fov / 2)] };
+  }
+
+  /** How many rows from the map's edge nearest the viewer (the south edge, or the north facing
+   *  south) the camera's centre stays at zoom `ts`: as many as put the edge NEAR_EDGE_AT down the view. */
+  nearLimit(ts) {
+    const { pitch, fov, dist } = this.camera(ts);
+    const down = pitch + Math.atan((2 * NEAR_EDGE_AT - 1) * Math.tan(fov / 2));
+    // (The eye's distance over the ground to the centre, less that to the row seen there.)
+    return Math.max(0, dist * Math.cos(pitch) - (dist * Math.sin(pitch)) / Math.tan(down));
   }
 
   /** The ray (origin, direction) through CSS pixel (sx, sy). */
@@ -551,7 +648,9 @@ export class Map3D {
     if (!g) return null;
     const x = T.wrapCoord(Math.floor(g[0]), map.w, map.wrap_x);
     const y = T.wrapCoord(Math.floor(g[1]), map.h, map.wrap_y);
-    return x === null || y === null ? null : { x, y };
+    if (x === null || y === null) return null;
+    const [gx, gy] = plotFrom(x, y);
+    return { x: gx, y: gy };
   }
 
   /** The CSS-pixel position of world point p under camera cam (null behind the eye). */
@@ -573,16 +672,23 @@ export class Map3D {
     return mx + Math.round((this.view.cam.cx - mx) / map.w) * map.w;
   }
 
-  /** The place of plot (x, y) for a step by screen direction (MapView `stepOf`): the ground seen
-   *  from straight above, in screen axes (the camera has no yaw: east is right, north is up).
+  /** The place of the game's plot (x, y) for a step by screen direction (MapView `stepOf`): the ground seen
+   *  from straight above, in screen axes (the turned map's).
    *  Where a plot is drawn (`screenOf`) has its terrain's height and the perspective in it: a hill
    *  stands higher, and away from the view's middle the columns lean, so a neighbour in the same
    *  row or column is not straight along the screen's axes. */
   stepOf(x, y) {
-    return { x: this.nearX(x + 0.5), y: -(y + 0.5) };
+    const [tx, ty] = plotTo(x, y);
+    return { x: this.nearX(tx + 0.5), y: -(ty + 0.5) };
   }
 
+  /** Where the game's plot (x, y) is on the screen. */
   screenOf(x, y) {
+    return this.screenAt(...plotTo(x, y));
+  }
+
+  /** Where plot (x, y) of the turned map is on the screen. */
+  screenAt(x, y) {
     const cam = this.camera();
     const h = this.world ? this.world.plotHeight(x, y) : 0;
     const p = this.project(cam, [this.nearX(x + 0.5), h, -(y + 0.5)]);
@@ -593,7 +699,8 @@ export class Map3D {
    *  under the pointer follows it. */
   panDelta(startCx, startCy, dx, dy) {
     const cam = this.camera();
-    return { cx: startCx - dx / this.ts, cy: startCy + dy / (this.ts * Math.sin(cam.pitch)) };
+    const [gx, gy] = stepFrom(-dx / this.ts, dy / (this.ts * Math.sin(cam.pitch)));
+    return { cx: startCx + gx, cy: startCy + gy };
   }
 
   minimap() {
@@ -604,6 +711,7 @@ export class Map3D {
 
   /** Brings the scene up to date with the game state (cheap when nothing changed). */
   sync() {
+    this.syncCut();
     const map = this.view.map;
     if (!map) return false;
     let mapChanged = false;
@@ -855,6 +963,16 @@ export class Map3D {
     this.dirty = true;
   }
 
+  /** Draws at once, not at the next frame (a turn of the view: map.js turnBy). */
+  drawNow() {
+    if (this.lost || !this.compiled) return;
+    this.lastFrame = performance.now();
+    this.dirty = false;
+    this.render(this.cfg.animate && !this.view.reduceMotion() ? (this.lastFrame - this.t0) / 1000 : this.time);
+    this.renderedAt = null;
+    this.rebuilt = false;
+  }
+
   loop() {
     if (!this.running) return;
     this.raf = requestAnimationFrame(() => this.loop());
@@ -900,7 +1018,9 @@ export class Map3D {
     this.dirty = false;
     try {
       this.render(animate ? (now - this.t0) / 1000 : this.time);
-      this.renderedAt = now;
+      // (A frame that built the whole map says nothing of what a frame costs.)
+      this.renderedAt = this.rebuilt ? null : now;
+      this.rebuilt = false;
     } catch (e) {
       console.error("r3d frame:", e);
     }
@@ -1029,6 +1149,8 @@ export class Map3D {
       for (let k = Math.floor((rect.x0 - 2) / map.w); k <= Math.floor((rect.x1 + 2) / map.w); k++) copies.push(k * map.w);
     } else copies.push(0);
     this.scene.setView(rect, copies, this.ts < 48, this.ts, cam.viewProj);
+    // (Turned or cut anew: every chunk of ground in view now, not a few a frame with holes between.)
+    if (this.rebuilt) this.scene.budget.n = Infinity;
     // The Sea layer's frame: on or off, the zoom, the sea outlined (hovered, or its panel open).
     this.sea.frame = { layer: v.layer === "sea" && !v.overlay.city, ts: this.ts, focus: v.seaHover ?? v.seaPanel ?? null, pitch: cam.pitch, rect };
     Object.assign(this.scene.overlayOpts, this.gridOpts());
@@ -1195,15 +1317,17 @@ function changedPlots(a, b) {
   return out;
 }
 
-/** A path across a wrapping map's seam, kept continuous (each node next to the one before). */
+/** A path across a wrapping map's seam (or a cut map's edge), kept continuous (each node next to the one before). */
 function unwrapPath(path, world) {
-  if (!path || !world?.wrapX) return path;
+  const cut = world?.map?.cut_y;
+  if (!path || (!world?.wrapX && !cut)) return path;
   const out = [path[0]];
   for (let k = 1; k < path.length; k++) {
     const prev = out[k - 1];
-    let x = path[k][0];
-    x += Math.round((prev[0] - x) / world.w) * world.w;
-    out.push([x, path[k][1]]);
+    let [x, y] = path[k];
+    if (world.wrapX) x += Math.round((prev[0] - x) / world.w) * world.w;
+    if (cut) y += Math.round((prev[1] - y) / world.h) * world.h;
+    out.push([x, y]);
   }
   return out;
 }
