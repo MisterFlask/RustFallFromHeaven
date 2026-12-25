@@ -177,15 +177,16 @@ fn the_human_borrows_and_lends_through_propose_loan() {
     let general = s.g.loan_general(h, target).expect("a general serves the human's war");
     let host = s.g.crusade(general).unwrap().host;
     assert!(!s.g.players[host].units.is_empty(), "the ally's units serve");
-    assert!(s.g.at_war(ally, target), "lending put the ally at war");
+    assert!(!s.g.at_war(ally, target), "lending left the ally at peace");
     assert!(s.g.players[h].gold < 2000, "the human paid");
 
     // A loan that cannot be made is refused with the reason.
     let bad = Command::ProposeLoan { to: ALLY, lend: false, target: ally, defend: false, strength: one, duration: 6, give: vec![], get: vec![], units: vec![] };
     assert!(matches!(s.execute(&bad), Err(CmdErr::Cannot(_))));
 
-    // Lend: the human names its units; the borrower (the ally, now at war with the target, which
+    // Lend: the human names its units; the borrower (the ally, once at war with the target, which
     // we make stronger) takes them for nothing.
+    s.g.team_declare_war(ally, target, false, None);
     warriors(&mut s, TARGET, 12);
     let mine = warriors(&mut s, h, 2);
     let lend = Command::ProposeLoan { to: ALLY, lend: true, target, defend: true, strength: one, duration: 4, give: vec![], get: vec![], units: vec![mine[0]] };
