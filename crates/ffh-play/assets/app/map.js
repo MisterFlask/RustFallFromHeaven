@@ -1872,15 +1872,17 @@ export class MapView {
     return o.plan && o.targets === null && !o.waypoints && !o.city && !this.pad ? o.plan : null;
   }
 
-  /** The battle plan whose disc is under pointer event `ev` (hud.js `drawPathDiscs`; a margin round
-   *  it, wider for a finger), or null: as `battleAt`, only on the plan's own plot. */
+  /** The battle plan whose disc is under pointer event `ev` (hud.js `drawPathDiscs`), or null: all of
+   *  the disc, which is drawn over a hill before it, and a margin round it (wider for a finger) on
+   *  the plan's own plot. */
   planAt(ev) {
     const m = this.r3d?.pathEnd?.plan;
     const plan = m ? this.planOffer() : null;
     if (!plan) return null;
     const rc = this.canvas.getBoundingClientRect();
-    const r = m.r + (ev.pointerType === "touch" ? 6 : 2);
-    if ((ev.clientX - rc.left - m.x) ** 2 + (ev.clientY - rc.top - m.y) ** 2 > r * r) return null;
+    const d = Math.hypot(ev.clientX - rc.left - m.x, ev.clientY - rc.top - m.y);
+    if (d <= m.r) return plan;
+    if (d > m.r + (ev.pointerType === "touch" ? 6 : 2)) return null;
     const ground = this.plotAt(ev, { ground: true });
     return ground && ground.x === plan.x && ground.y === plan.y ? plan : null;
   }
@@ -2214,8 +2216,24 @@ export class MapView {
       });
     let at = layout(this.tipAt.x);
     // The discs at the path's end, on the plot pointed at, stay clear: the tooltip starts to the
-    // right of them, or ends to their left where it opens leftwards.
-    if (off) at = layout(at.main.left + lo > this.tipAt.x ? Math.max(this.tipAt.x, off[2] - 10) : Math.min(this.tipAt.x, off[0] + 10));
+    // right of them, or ends to their left, or with room for neither goes below or above them.
+    if (off) {
+      const right = layout(Math.max(this.tipAt.x, off[2] - 10));
+      if (right.main.left + lo > this.tipAt.x) at = right;
+      else {
+        // (Moved, not laid out anew from there: it could then find room rightwards, over the discs.)
+        const W = Math.max(at.main.left + tw, at.side ? at.side.left + sw : 0) - at.main.left;
+        const H = Math.max(at.main.top + th, at.side ? at.side.top + sh : 0) - at.main.top;
+        let left = off[0] - 6 - W, top = at.main.top + topLo;
+        if (left < lo) {
+          left = Math.max(lo, Math.min(this.tipAt.x + 16, hi - W));
+          if (off[3] + 6 + H <= r.height - 4) top = Math.max(top, off[3] + 6);
+          else if (off[1] - 6 - H >= topLo) top = off[1] - 6 - H;
+        }
+        const dx = left - lo - at.main.left, dy = top - topLo - at.main.top;
+        for (const b of [at.main, at.side]) if (b) (b.left += dx), (b.top += dy);
+      }
+    }
     this.tip.style.left = `${Math.max(lo, at.main.left + lo)}px`;
     this.tip.style.top = `${Math.max(topLo, at.main.top + topLo)}px`;
     if (s && at.side) {
