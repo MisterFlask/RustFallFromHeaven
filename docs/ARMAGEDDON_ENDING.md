@@ -47,12 +47,13 @@ each player needs, in place of everyone attacking whoever is ahead.
   this brief's first rule, a rise of 1 every fourth turn with nothing forcing 100. The mechanics
   already in the game that raise or lower the counter stay. The Elohim may lower it as far as
   they are able, until it reaches 100.
-- **Hyborem** is summoned when the counter reaches 75, if the Infernals have never been in the
-  game by then (`infernals_ever`), whatever else is happening (the owner's ruling, 2026-12-06; it
-  was 50). The Infernal Pact learned after that brings no second Infernals (2026-12-23). There is no game option without Hyborem and Basium (the owner's ruling, 2026-12-08: it
+- **Hyborem** and the Infernals arrive when the counter reaches 25, whatever else is happening, and
+  nothing else brings them before 100 (the owner's ruling, 2026-12-24). He is the ending's spoiler,
+  so the time he has to grow must not hang on when somebody researches a technology. Until then the
+  first to learn the Infernal Pact brought him, or the counter at 75 (before 2026-12-06, at 50).
+  There is no game option without Hyborem and Basium (the owner's ruling, 2026-12-08: it
   added nothing).
-  **(default)** With no summoner he arrives as he does when summoned, on unowned land as far as
-  possible from every capital; on owned land if there is none.
+  He arrives on unowned land as far as possible from every capital; on owned land if there is none.
 - **Conquest at any time** (the owner's ruling, 2026-12-06): a civilization wins the moment
   every other civilization is eliminated or its vassal, before 100 or during the timer,
   whatever else is happening.
@@ -131,7 +132,7 @@ Defaults, by the owner's leave (2026-12-06), open to change when they play badly
 - **Hyborem's Contract** (the owner's ruling, 2026-12-06) is a ritual, not a wonder: it
   belongs to the civilization that completed it, cannot be captured, and cannot be undone. That
   civilization wins the demonic victory only, never the mortal one, when the timer runs out
-  (Conquest stays open to it), and can raze its own cities. As built: one in the world, 800 production, requires the Ashen Veil as state religion
+  (Conquest stays open to it), and can raze its own cities. As built: one in the world, 800 production, requires the Infernal Pact (since 2026-12-24), the Ashen Veil as state religion
   and the Infernals in the game, not for the Infernals themselves.
 - **Conquest** (every other civilization eliminated or a vassal) wins at any time, during the
   timer too. Domination is off once the counter reaches 100.
@@ -305,7 +306,7 @@ The owner's ruling, 2026-12-06, after vassals became permanent and subordinate
 - **A vassal's lifeboat counts for its master**, unless the vassal wins only the demonic way. A
   lifeboat held by the barbarians counts for nobody. When the timer runs out with no mortal
   holder, the demonic side wins; with no demonic civilization alive either, nobody.
-- **Hyborem at 75** arrives on unowned land far from the capitals, at war with nobody. With
+- **Hyborem at 25** arrives on unowned land far from the capitals, at war with nobody. With
   the counter switched off
   by its option there is no Armageddon, and the turn limit decides.
 - **The turn limit** without Armageddon: the Elohim win if they are in the game and not a

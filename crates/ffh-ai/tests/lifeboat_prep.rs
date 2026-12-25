@@ -321,7 +321,7 @@ fn the_demonic_side_prepares_no_lifeboat() {
     for p in [BANNOR, ELVES, SHEAIM] {
         assert!(victory::can_prepare(&g, p), "{p:?} can win by holding a lifeboat");
     }
-    // Hyborem comes when the counter passes 75.
+    // Hyborem comes when the counter passes 25.
     g.global_counter = g.global_counter_limit;
     g.armageddon_do_turn();
     let infernals = g.infernal_player().expect("Hyborem came");

@@ -29,7 +29,7 @@ pub enum DecisionKind {
     /// C++ BUTTONPOPUP_DISBANDCITY (a city that came by culture, a spell or an event): option 0
     /// keeps it, 1 disbands it.
     DisbandCity { city: CityId },
-    /// FfH's "take control" popup after the Infernal Pact or the Mercurian Gate: option 0 plays
+    /// FfH's "take control" popup after the Mercurian Gate: option 0 plays
     /// `player` from now on, 1 keeps the human's civilization.
     TakeControl { player: PlayerId },
     /// A deal offered to the human (C++ diplomacy screen): option 0 accepts, 1 refuses.
@@ -383,7 +383,7 @@ pub fn disband_city(g: &Game, p: PlayerId, c: CityId, advisor_disbands: bool) ->
     }
 }
 
-/// FfH's take-control popup (TXT_KEY_POPUP_CONTROL_INFERNAL / _MERCURIANS): yes (button 0) or
+/// FfH's take-control popup (TXT_KEY_POPUP_CONTROL_MERCURIANS): yes (button 0) or
 /// no (button 1).
 pub fn take_control(g: &Game, p: PlayerId, new: PlayerId, advisor_takes: bool) -> Decision {
     let name = crate::view::player_name(g, new);
@@ -392,7 +392,6 @@ pub fn take_control(g: &Game, p: PlayerId, new: PlayerId, advisor_takes: bool) -
     // The popup's text by the civilization that appeared (CvEventManager.py).
     let civ = g.player_get_civilization_type(new).map(|c| g.d.type_name(c));
     let text = match civ {
-        Some("CIVILIZATION_INFERNAL") => names::text(g.d, "TXT_KEY_POPUP_CONTROL_INFERNAL").to_string(),
         Some("CIVILIZATION_MERCURIANS") => names::text(g.d, "TXT_KEY_POPUP_CONTROL_MERCURIANS").to_string(),
         _ => format!("{name} have entered the world. Would you like to abandon your civilization and play as them instead?"),
     };
@@ -470,6 +469,7 @@ pub fn loan(g: &Game, p: PlayerId, proposal: &ffh_core::crusade::loan::LoanPropo
         ffh_core::crusade::loan::LoanMission::Defend => format!("defend the borrower against {enemy}"),
     };
     let (give, get) = if lends { (&proposal.lender_gives, &proposal.borrower_gives) } else { (&proposal.borrower_gives, &proposal.lender_gives) };
+    let keywords = if lends { g.d.ty::<KeywordType>(crate::view::casus_belli::KEYWORD).into_iter().collect() } else { Vec::new() };
     let mut accept = DecisionOption::new("accept", "Accept");
     accept.tip = "Anything paid each turn runs as long as the loan.".into();
     Decision {
@@ -484,12 +484,12 @@ pub fn loan(g: &Game, p: PlayerId, proposal: &ffh_core::crusade::loan::LoanPropo
             t.duration,
             items(give),
             items(get),
-            if lends { " Your advisor picks the units you send." } else { "" }
+            if lends { format!(" Your advisor picks the units you send. {}", crate::view::casus_belli::lending_lines(g).join(" ")) } else { String::new() }
         ),
         options: vec![accept, DecisionOption::new("refuse", "Refuse")],
         advisor: Some(if advisor_accepts { 0 } else { 1 }),
         context: DecisionContext { other_player: Some(proposal.from), ..Default::default() },
-        keywords: Vec::new(),
+        keywords,
     }
 }
 

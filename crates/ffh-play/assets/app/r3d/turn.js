@@ -78,6 +78,16 @@ export function stepFrom(dx, dy, dir = turn.dir) {
 /** The step on the turned map for the game's step (dx, dy). */
 export const stepTo = (dx, dy, dir = turn.dir) => stepFrom(dx, dy, (4 - dir) % 4);
 
+/** The heading as the shaders' uniforms (shaders.js uFace, uAlong): the game's column at a turned
+ *  point is its place along the game's rows by a sign and an offset. */
+export function heading() {
+  const { dir, cut } = turn;
+  // (The map's own width: `turn` has none before the first turn.)
+  const w = S.map?.w ?? turn.w;
+  const off = [0, cut, w, w - cut][dir];
+  return { uFace: dir, uAlong: [dir > 1 ? -1 : 1, off, w, S.map?.wrap_x ? 1 : 0] };
+}
+
 /** `f(o)`, once for each object `o` while the heading holds. */
 function once(o, f) {
   if (!o || typeof o !== "object") return o;

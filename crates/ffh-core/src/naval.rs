@@ -4,7 +4,8 @@
 //! **Range.** A team's ports are the cities next to water of its own players, of its vassals and
 //! its master, and of the teams it has open borders with (none at war with it). The range field
 //! ([`Game::plot_sea_range`]) is, for each water plot, the fewest steps over passable water
-//! (8 directions) from a water plot next to one of those ports (a plot next to a port is at 1);
+//! (8 directions) from a water plot next to one of those ports (a plot next to a port is at 1; a
+//! step east along the Rim counts half, [`Game::plot_is_rim_step`], the sum rounded up);
 //! the plot is in range when that is at most the team's range ([`Game::team_sea_range`]:
 //! `SEA_RANGE` plus each known tech's `sea_range_change`). At the start of its owner's turn a
 //! sea unit or a unit in boats on a water plot out of range loses `SEA_ATTRITION_PERCENT` of its
@@ -40,6 +41,11 @@ use ffh_data::*;
 use crate::game::Game;
 use crate::ids::*;
 
+/// Whole steps of `half` half steps, rounded up (`NONE16` stays).
+fn steps(half: u16) -> u16 {
+    if half == NONE16 { NONE16 } else { half.div_ceil(2) }
+}
+
 /// No distance / no port in a [`SeaField`].
 const NONE16: u16 = u16::MAX;
 const NONE32: u32 = u32::MAX;
@@ -51,8 +57,9 @@ struct SeaField {
     port_teams: Vec<bool>,
     /// Per player: its team.
     player_teams: Vec<TeamId>,
-    /// Per plot: the steps from the nearest port (`NONE16`: land, or unreachable).
-    dist: Vec<u16>,
+    /// Per plot: the half steps from the nearest port (`NONE16`: land, or unreachable;
+    /// [`Game::sea_flood`]).
+    half: Vec<u16>,
     /// Per plot: the nearest port's city id (ties to the lower id; `NONE32`: none).
     port: Vec<u32>,
 }
@@ -130,23 +137,18 @@ impl Game {
 
     /// Whether `f` was computed from what the game holds now for `team`.
     fn sea_field_fresh(&self, team: TeamId, f: &SeaField) -> bool {
-        f.dist.len() == self.map.num_plots()
+        f.half.len() == self.map.num_plots()
             && f.port_teams.len() == self.teams.len()
             && f.player_teams.len() == self.players.len()
             && self.team_ids().all(|t| f.port_teams[t.idx()] == self.team_is_port_team(team, t))
             && self.player_ids().all(|q| f.player_teams[q.idx()] == self.players[q].team)
     }
 
-    /// Computes `team`'s range field (module comment): a breadth-first search over passable water
-    /// from the water plots next to its ports, layer by layer, each plot keeping the lowest city
-    /// id among the nearest ports.
+    /// Computes `team`'s range field (module comment) from the water plots next to its ports.
     fn sea_field_compute(&self, team: TeamId) -> SeaField {
-        let n = self.map.num_plots();
         let port_teams: Vec<bool> = self.team_ids().map(|t| self.team_is_port_team(team, t)).collect();
         let player_teams: Vec<TeamId> = self.player_ids().map(|q| self.players[q].team).collect();
-        let mut dist = vec![NONE16; n];
-        let mut port = vec![NONE32; n];
-        let mut layer: Vec<PlotIdx> = Vec::new();
+        let mut starts: Vec<(PlotIdx, u32)> = Vec::new();
         for q in self.player_ids() {
             if !port_teams[self.players[q].team.idx()] {
                 continue;
@@ -157,26 +159,53 @@ impl Game {
                     continue;
                 }
                 let (x, y) = (self.cities[c].x, self.cities[c].y);
-                for i in 0..DirectionType::NUM {
-                    let Some(w) = self.plot_direction(x, y, DirectionType::from_usize(i)) else { continue };
-                    if !self.sea_passable(w) {
-                        continue;
-                    }
-                    if dist[w.idx()] == NONE16 {
-                        dist[w.idx()] = 1;
-                        port[w.idx()] = c.0;
-                        layer.push(w);
-                    } else if c.0 < port[w.idx()] {
-                        port[w.idx()] = c.0;
-                    }
-                }
+                starts.extend((0..DirectionType::NUM).filter_map(|i| self.plot_direction(x, y, DirectionType::from_usize(i))).filter(|&w| self.sea_passable(w)).map(|w| (w, c.0)));
             }
         }
-        layer.sort();
-        let mut d: u16 = 1;
-        while !layer.is_empty() {
-            let mut next: Vec<PlotIdx> = Vec::new();
-            for &q in &layer {
+        let (half, port) = self.sea_flood(&starts, NONE16);
+        SeaField { port_teams, player_teams, half, port }
+    }
+
+    /// Whether plot `q` lies on the Rim (docs/NAVAL.md, 3.6): water in the bottom row of a map that
+    /// wraps east-west and not north-south, where the sea runs east along the world's edge.
+    pub fn plot_is_rim(&self, q: PlotIdx) -> bool {
+        self.map.wrap_x && !self.map.wrap_y && self.map.xy(q).1 == 0 && self.plot_is_water(q)
+    }
+
+    /// Whether the step from `from` to `to` runs with the Rim's current: one plot east along it.
+    pub fn plot_is_rim_step(&self, from: PlotIdx, to: PlotIdx) -> bool {
+        self.plot_is_rim(from) && self.plot_is_rim(to) && (self.map.xy(from).0 + 1) % self.map.grid_width == self.map.xy(to).0
+    }
+
+    /// The half steps a ship's step from water plot `from` to its neighbour `to` counts: 1 with the
+    /// Rim's current, else 2.
+    fn sea_half_steps(&self, from: PlotIdx, to: PlotIdx) -> u16 {
+        if self.plot_is_rim_step(from, to) { 1 } else { 2 }
+    }
+
+    /// Floods passable water outward from `starts` (plots at 1 step, each with a city id), up to
+    /// `max` half steps: per plot, the fewest half steps (`NONE16`: not reached) and the lowest
+    /// city id among the nearest starts (`NONE32`: none). Level by level: every step is 1 or 2.
+    pub(crate) fn sea_flood(&self, starts: &[(PlotIdx, u32)], max: u16) -> (Vec<u16>, Vec<u32>) {
+        let n = self.map.num_plots();
+        let mut half = vec![NONE16; n];
+        let mut port = vec![NONE32; n];
+        // The plots of this level and the next two.
+        let mut levels: [Vec<PlotIdx>; 3] = Default::default();
+        for &(w, c) in starts {
+            if half[w.idx()] == NONE16 {
+                half[w.idx()] = 2;
+                levels[0].push(w);
+            }
+            port[w.idx()] = port[w.idx()].min(c);
+        }
+        let mut h: u16 = 2;
+        while levels.iter().any(|l| !l.is_empty()) {
+            for q in std::mem::take(&mut levels[0]) {
+                // Reached in fewer since.
+                if half[q.idx()] != h {
+                    continue;
+                }
                 let (x, y) = self.map.xy(q);
                 let from = port[q.idx()];
                 for i in 0..DirectionType::NUM {
@@ -184,20 +213,24 @@ impl Game {
                     if !self.sea_passable(w) {
                         continue;
                     }
-                    if dist[w.idx()] == NONE16 {
-                        dist[w.idx()] = d.saturating_add(1);
+                    let step = self.sea_half_steps(q, w);
+                    let to = h.saturating_add(step);
+                    if to > max || to == NONE16 {
+                        continue;
+                    }
+                    if to < half[w.idx()] {
+                        half[w.idx()] = to;
                         port[w.idx()] = from;
-                        next.push(w);
-                    } else if dist[w.idx()] == d.saturating_add(1) && from < port[w.idx()] {
-                        port[w.idx()] = from;
+                        levels[step as usize].push(w);
+                    } else if to == half[w.idx()] {
+                        port[w.idx()] = port[w.idx()].min(from);
                     }
                 }
             }
-            next.sort();
-            layer = next;
-            d = d.saturating_add(1);
+            levels.rotate_left(1);
+            h = h.saturating_add(1);
         }
-        SeaField { port_teams, player_teams, dist, port }
+        (half, port)
     }
 
     /// Runs `f` on `team`'s range field, from the cache when it is fresh.
@@ -231,7 +264,7 @@ impl Game {
                 continue;
             }
             let fresh = self.sea_field_compute(team);
-            if fresh.dist != f.dist || fresh.port != f.port {
+            if fresh.half != f.half || fresh.port != f.port {
                 out.push(team);
             }
         }
@@ -246,7 +279,7 @@ impl Game {
             return None;
         }
         self.with_sea_field(team, |f| {
-            let d = f.dist[plot.idx()];
+            let d = steps(f.half[plot.idx()]);
             (d != NONE16).then_some(d as i32)
         })
     }
@@ -254,7 +287,7 @@ impl Game {
     /// `team`'s whole range field (a copy): per plot, the steps from the nearest port, `u16::MAX`
     /// on land or where no port's water reaches.
     pub(crate) fn sea_range_dists(&self, team: TeamId) -> Vec<u16> {
-        self.with_sea_field(team, |f| f.dist.clone())
+        self.with_sea_field(team, |f| f.half.iter().map(|&h| steps(h)).collect())
     }
 
     /// The nearest port of `team` to water plot `plot` by the range field (ties: the lower city
@@ -575,37 +608,35 @@ impl Game {
             v.sort();
             v
         };
-        let mut best: Option<Vec<PlotIdx>> = None;
+        let half = self.with_sea_field(team, |f| f.half.clone());
+        let mut best: Option<(u16, Vec<PlotIdx>)> = None;
         for s in starts {
-            let Some(d0) = self.plot_sea_range(team, s) else { continue };
-            if d0 > range {
+            let h0 = half[s.idx()];
+            if h0 == NONE16 || steps(h0) as i32 > range {
                 continue;
             }
+            // Back along the field: each plot before is a step nearer the port.
             let mut path = vec![s];
-            let (mut cur, mut d) = (s, d0);
-            while d > 1 {
+            let (mut cur, mut h) = (s, h0);
+            while h > 2 {
                 let (x, y) = self.map.xy(cur);
                 let next = (0..DirectionType::NUM)
                     .filter_map(|i| self.plot_direction(x, y, DirectionType::from_usize(i)))
-                    .filter(|&w| self.plot_sea_range(team, w) == Some(d - 1))
+                    .filter(|&w| half[w.idx()] != NONE16 && half[w.idx()] + self.sea_half_steps(w, cur) == h)
                     .min();
                 let Some(n) = next else { break };
                 path.push(n);
                 cur = n;
-                d -= 1;
+                h = half[n.idx()];
             }
-            if d != 1 {
+            if h != 2 {
                 continue;
             }
-            let better = match &best {
-                None => true,
-                Some(b) => (path.len(), &path) < (b.len(), b),
-            };
-            if better {
-                best = Some(path);
+            if best.as_ref().is_none_or(|b| (h0, &path) < (b.0, &b.1)) {
+                best = Some((h0, path));
             }
         }
-        let path = best?;
+        let (_, path) = best?;
         let port = self.plot_sea_port(team, *path.last()?)?;
         Some((path, port))
     }

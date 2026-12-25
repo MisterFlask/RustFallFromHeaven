@@ -38,6 +38,9 @@ use crate::view::View;
 pub const FAR_CITY: i32 = 10;
 /// Expected share of lent strength lost in a crusade.
 const LOSS_PERCENT: i64 = 50;
+/// Homeland risk of lending at peace with the target, as a percent of a war's with it: lending
+/// declares none, but gives it a casus belli.
+const PEACE_RISK_PERCENT: i64 = 50;
 /// Share of our strength always kept home (more when the target borders us).
 const HOME_FLOOR_PERCENT: i64 = 35;
 
@@ -163,7 +166,7 @@ fn outlook(g: &Game, p: PlayerId, idx: usize) -> Outlook {
     let max = g.map.max_plot_distance().max(1) as i64;
     let near = (100 - dist * 100 / max).max(0);
     let ratio = (target_strength * 100 / our_strength.max(1)).min(300);
-    let risk_per_strength = gps * near * ratio / 100 / 100 / if g.at_war(team, target) { 3 } else { 1 };
+    let risk_per_strength = gps * near * ratio / 100 / 100 / if g.at_war(team, target) { 3 } else { 100 / PEACE_RISK_PERCENT };
     Outlook {
         others,
         pool,
@@ -397,7 +400,7 @@ fn loan_cost(g: &Game, lender: PlayerId, t: &LoanTerms) -> i64 {
     let near = (100 - dist * 100 / max).max(0);
     let ours = g.crusade_military_strength(lender).max(1) as i64;
     let ratio = (team_strength(g, t.target) * 100 / ours).min(300);
-    let risk = if g.at_war(team, t.target) { 0 } else { gps * near * ratio / 100 / 100 * ours / 1000 + s * gps * near / 100 / 200 };
+    let risk = if g.at_war(team, t.target) { 0 } else { (gps * near * ratio / 100 / 100 * ours / 1000 + s * gps * near / 100 / 200) * PEACE_RISK_PERCENT / 100 };
     let mut help = 0;
     if crate::diplomacy::relation(g, lender, t.borrower) > 0 {
         help += 80;

@@ -1556,6 +1556,13 @@ cut open out of view, and cut again (a full redress, with nothing on screen chan
 reaches the cut, or before a glide that would (`Map3D.syncCut`). `Map3D.zooms` leaves out the steps
 that would show more than the world.
 
+**The world's edges** (docs/R3D.md, "Map edges") keep their places on the map: `gameRow` and `gameCol`
+in shaders.js give the game's row and column at a turned point (`uFace`, `uAlong`). The falls and the
+ice wall are drawn as seen facing north. Otherwise the south is a brink looked over from inside
+(`worldBrink`) and the north a sheet of ice ending in night (`worldIce`). Facing east or west they lie
+at the sides, on `Scene.sideGround`. The camera's limit is at the edge nearest the viewer
+(`Map3D.nearLimit`).
+
 **A turn swings** (`MapView.turnBy`; `face` turns at once). It rebuilds and redresses the whole map,
 which holds the page for about half a second (84 by 52 plots, software rendering). The picture
 before it swings off meanwhile and the new one swings in, both as compositor animations, which run

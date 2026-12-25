@@ -481,6 +481,147 @@ pub fn generate(p: &Params, rng: &mut Rng) -> World {
     wd
 }
 
+// ------------------------------------------------------------------------------------------------
+// The Shelf (docs/MAPGEN.md, "The Shelf"): the ice of the north edge
+// ------------------------------------------------------------------------------------------------
+
+/// The main continent's northernmost rows that are tundra and snow outside the homelands.
+const NORTH_ROWS: i32 = 4;
+/// How far south of the edge row a landfall reaches: `LANDFALL_REACH` rows; where that gives no two,
+/// the first of these shares of the map's height (1 / this) that does.
+const LANDFALL_REACH: i32 = 8;
+const LANDFALL_FAR: [i32; 2] = [4, 3];
+/// The closest a landfall comes to a planned city site, and to a planned capital (whose start may
+/// move two steps), in plots.
+const LANDFALL_SITE: i32 = 2;
+const LANDFALL_CAPITAL: i32 = 4;
+
+/// The plots of the Shelf, ascending: the whole north edge row, and at most two **landfalls**, each a
+/// bridge of ice three plots wide from that row to the main continent, so that the edge row is a
+/// road between them. A pair far apart (measured across the seam) and short is taken that shuts
+/// nobody in: every planned city on the open sea stays on it, one on another ocean keeps an ocean, and
+/// far shores keep the open sea all round. With no such pair, one landfall; with none, the row alone.
+/// Draws nothing from the RNG.
+pub fn shelf(wd: &World, ocean_min: i32) -> Vec<u32> {
+    let (w, h) = (wd.w, wd.h);
+    let row: Vec<usize> = (0..w).map(|x| wd.idx(x, h - 1)).filter(|&i| wd.land[i].is_water()).collect();
+    let kind = |i: usize| (wd.region[i] != NO_REGION).then(|| wd.regions[wd.region[i] as usize].kind);
+    let at = |i: usize| (i as i32 % w, i as i32 / w);
+    let step = |a: usize, b: usize| chebw(w, at(a), at(b));
+    let near = |i: usize| {
+        let (x, y) = (i as i32 % w, i as i32 / w);
+        (-1..=1).flat_map(move |dy| (-1..=1).map(move |dx| (dx, dy))).filter_map(move |(dx, dy)| {
+            let (nx, ny) = ((x + dx).rem_euclid(w), y + dy);
+            ((dx, dy) != (0, 0) && ny >= 0 && ny < h).then(|| (ny * w + nx) as usize)
+        })
+    };
+    let capitals: Vec<usize> = wd.regions.iter().filter_map(|r| r.capital).map(|c| c as usize).collect();
+    let sites: Vec<usize> = wd.regions.iter().flat_map(|r| r.sites.iter()).map(|&s| s as usize).collect();
+    // The northernmost land of a column within `reach` rows of the edge row.
+    let coast = |x: i32, reach: i32| (h - reach..h - 1).rev().find(|&y| !wd.land[wd.idx(x, y)].is_water());
+    // The landfall round column x: its ice. `mouths`: it may lie over a river's mouth.
+    let landfall = |x: i32, reach: i32, mouths: bool| -> Option<Vec<usize>> {
+        let foot = coast(x, reach)?;
+        let shore = wd.idx(x, foot);
+        if wd.land[shore] == Land::Peak || !kind(shore).is_some_and(|k| k.is_main()) {
+            return None;
+        }
+        let mut ice = Vec::new();
+        for cx in x - 1..=x + 1 {
+            let y0 = coast(cx, reach).unwrap_or(foot).max(foot);
+            ice.extend((y0 + 1..h - 1).map(|y| wd.idx(cx, y)));
+        }
+        let clear = ice.iter().all(|&i| {
+            sites.iter().all(|&s| step(i, s) > LANDFALL_SITE)
+                && capitals.iter().all(|&c| step(i, c) > LANDFALL_CAPITAL)
+                // Not onto an island.
+                && near(i).all(|j| {
+                    wd.land[j].is_water() || (kind(j).is_some_and(|k| k.is_main()) && (mouths || wd.river_east[j] == 0 && wd.river_south[j] == 0))
+                })
+        });
+        clear.then_some(ice)
+    };
+    // The bodies of water with `ice` on them: per plot its body (0 none), and each body's size.
+    let bodies = |ice: &[usize]| {
+        let mut body = vec![0usize; wd.land.len()];
+        let mut size = vec![0i32];
+        let mut frozen = vec![false; wd.land.len()];
+        for &i in ice {
+            frozen[i] = true;
+        }
+        for s in 0..wd.land.len() {
+            if body[s] != 0 || frozen[s] || !wd.land[s].is_water() {
+                continue;
+            }
+            let b = size.len();
+            size.push(0);
+            body[s] = b;
+            let mut stack = vec![s];
+            while let Some(i) = stack.pop() {
+                size[b] += 1;
+                for j in near(i) {
+                    if body[j] == 0 && !frozen[j] && wd.land[j].is_water() {
+                        body[j] = b;
+                        stack.push(j);
+                    }
+                }
+            }
+        }
+        (body, size)
+    };
+    // What a city site touches: the open sea (the south edge's), another ocean, or neither.
+    let ports = |ice: &[usize]| -> (Vec<u8>, bool) {
+        let (body, size) = bodies(ice);
+        let open = body[0];
+        let of = |s: usize| {
+            near(s).filter(|&j| body[j] != 0).map(|j| if body[j] == open { 2 } else { (size[body[j]] >= ocean_min) as u8 }).max().unwrap_or(0)
+        };
+        let shores = (0..wd.land.len())
+            .filter(|&i| !wd.land[i].is_water() && matches!(kind(i), Some(Kind::FarShore | Kind::Islet)))
+            .all(|i| near(i).all(|j| body[j] == 0 || body[j] == open));
+        (sites.iter().map(|&s| of(s)).collect(), shores)
+    };
+    let before = ports(&row);
+    let fits = |falls: &[&Vec<usize>]| {
+        let mut ice = row.clone();
+        falls.iter().for_each(|f| ice.extend_from_slice(f));
+        let after = ports(&ice);
+        let ok = after.1 >= before.1 && sites.iter().zip(before.0.iter().zip(&after.0)).all(|(s, (b, a))| a >= b || (*a == 1 && !capitals.contains(s)));
+        ok.then_some(ice)
+    };
+    let apart = |a: i32, b: i32| (b - a).min(w - (b - a));
+    // Near the edge and off the rivers' mouths if two can be, else over them, else further south;
+    // else one.
+    let falls: Vec<Vec<(i32, Vec<usize>)>> =
+        [LANDFALL_REACH, h / LANDFALL_FAR[0], h / LANDFALL_FAR[1]]
+            .iter()
+            .flat_map(|&reach| [(reach, false), (reach, true)])
+            .map(|(reach, m)| (3..w - 3).filter_map(|x| landfall(x, reach, m).map(|i| (x, i))).collect())
+            .collect();
+    let two = |f: &Vec<(i32, Vec<usize>)>| {
+        let mut pairs: Vec<(usize, usize)> = (0..f.len()).flat_map(|a| (a + 1..f.len()).map(move |b| (a, b))).collect();
+        pairs.retain(|&(a, b)| apart(f[a].0, f[b].0) >= w / 6);
+        // Far apart, and short: two columns nearer for a row less of ice.
+        let rows = |k: usize| f[k].1.len() as i32 / 3;
+        pairs.sort_by_key(|&(a, b)| (Reverse(apart(f[a].0, f[b].0) - 2 * (rows(a) + rows(b))), a, b));
+        pairs.iter().find_map(|&(a, b)| fits(&[&f[a].1, &f[b].1]))
+    };
+    let mut ice = falls
+        .iter()
+        .find_map(two)
+        .or_else(|| {
+            falls.iter().find_map(|f| {
+                let mut f: Vec<&Vec<usize>> = f.iter().map(|x| &x.1).collect();
+                f.sort_by_key(|i| i.len());
+                f.into_iter().find_map(|i| fits(&[i]))
+            })
+        })
+        .unwrap_or_else(|| row.clone());
+    ice.sort();
+    ice.dedup();
+    ice.into_iter().map(|i| i as u32).collect()
+}
+
 fn attempt(p: &Params, rng: &mut Rng) -> World {
     let mut g = Gen::new(p);
     g.sizes();
@@ -3686,6 +3827,24 @@ impl<'a> Gen<'a> {
                 }
             }
         }
+        // The north coast is cold whatever its region's biome: outside the homelands the northernmost
+        // rows of the main continent are tundra, with snow on part of the two last ones.
+        let top = (0..self.np)
+            .filter(|&i| self.land_region(i).map_or(false, |r| self.regions[r as usize].kind.is_main()))
+            .map(|i| self.xy(i).1)
+            .max()
+            .unwrap_or(-1);
+        for i in 0..self.np {
+            let Some(r) = self.land_region(i) else { continue };
+            let y = self.xy(i).1;
+            if y <= top - NORTH_ROWS || self.regions[r as usize].kind == Kind::Homeland {
+                continue;
+            }
+            if self.cover[i] == Cover::Jungle {
+                self.cover[i] = Cover::None;
+            }
+            self.ground[i] = if self.ground[i] == Ground::Snow || (y > top - 2 && moist[i] % 2 == 0) { Ground::Snow } else { Ground::Tundra };
+        }
         // Desert ground: flood plains, scrub, oases.
         let mut rest: Vec<usize> = Vec::new();
         for i in 0..self.np {
@@ -4537,6 +4696,41 @@ mod tests {
 
     fn gen(p: &Params, seed: u32) -> World {
         generate(p, &mut Rng::new(seed))
+    }
+
+    /// The Shelf: the whole edge row; ice only on water, off every site and island; the open sea
+    /// still one body round the south; and most worlds with a road (two landfalls).
+    #[test]
+    fn the_shelf_rings_the_north_and_shuts_nobody_in() {
+        let (mut two, mut none) = (0, 0);
+        for (size, n) in [(0, 2), (1, 3), (2, 5), (3, 7)] {
+            for seed in 1..=10 {
+                let p = params(size, n);
+                let wd = gen(&p, seed);
+                let ice = shelf(&wd, p.ocean_min);
+                let (w, h) = (wd.w as usize, wd.h as usize);
+                let is = |x: usize, y: usize| ice.binary_search(&((y * w + x) as u32)).is_ok();
+                assert!((0..w).all(|x| is(x, h - 1)), "size {size} seed {seed}: the edge row is not whole");
+                for &i in &ice {
+                    assert!(wd.land[i as usize].is_water());
+                    for j in nb(wd.w, wd.h, i as usize, &D8) {
+                        let shore = wd.region[j] != NO_REGION && matches!(wd.regions[wd.region[j] as usize].kind, Kind::FarShore | Kind::Islet);
+                        assert!(wd.land[j].is_water() || !shore, "size {size} seed {seed}: ice on an island");
+                    }
+                    for r in &wd.regions {
+                        for &s in &r.sites {
+                            let d = chebw(wd.w, (i as i32 % wd.w, i as i32 / wd.w), (s as i32 % wd.w, s as i32 / wd.w));
+                            assert!(d > LANDFALL_SITE || i as usize / w == h - 1);
+                        }
+                    }
+                }
+                let falls = (0..w).filter(|&x| is(x, h - 2) && !is((x + w - 1) % w, h - 2)).count();
+                two += (falls == 2) as i32;
+                none += (falls == 0) as i32;
+            }
+        }
+        println!("of 40 worlds: {two} with two landfalls, {none} with none");
+        assert!(two >= 24, "a road on {two} of 40 worlds");
     }
 
     /// Structural invariants that hold for any world, floors or not.

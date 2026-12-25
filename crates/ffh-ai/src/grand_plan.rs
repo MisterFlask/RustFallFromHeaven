@@ -219,14 +219,15 @@ pub fn faith_bias(g: &Game, p: PlayerId, r: ReligionType) -> i32 {
     }
 }
 
-/// The techs the way to Doom needs: the one that founds the Ashen Veil while nobody has, then,
-/// while it still brings the Infernals (the first to learn it, and none have ever been in the
-/// game), the Infernal Pact: without them there is no Contract. Each within [`SPIKE_TECH_TURNS`].
+/// The techs the way to Doom needs: the one that founds the Ashen Veil while nobody has, then, for
+/// a civilization that is not on the demonic side yet, the one Hyborem's Contract needs (the
+/// Infernal Pact) while nobody has completed it. Each within [`SPIKE_TECH_TURNS`].
 fn faith_techs(g: &Game, p: PlayerId) -> Vec<TechType> {
     let Some(r) = veil(g).filter(|_| route(g, p) == Route::Doom) else { return Vec::new() };
     let info = &g.d.religions[r];
     let goal = if g.player_get_state_religion(p) == Some(r) {
-        info.religion_tech2.filter(|&t| !g.infernals_ever() && g.count_known_tech_num_teams(t) == 0)
+        let contract = g.contract_project().filter(|&c| !g.player_sides(p).demonic && !g.is_project_maxed_out(c, 0));
+        contract.and_then(|c| g.d.projects[c].tech_prereq)
     } else if g.religion_game_turn_founded[r] == -1 {
         info.tech_prereq
     } else {
@@ -850,10 +851,10 @@ mod tests {
         assert!(faith_bias(&g, p, veil) < 0);
     }
 
-    /// The Infernal Pact is rushed to call the Infernals, so not once they have been in the game.
+    /// The Infernal Pact is rushed for Hyborem's Contract, so not once somebody has completed it.
     #[test]
-    fn the_infernal_pact_is_a_goal_only_while_it_brings_the_infernals() {
-        let mut g = crate::testkit::one_landmass_game_with(3, &["CIVILIZATION_SHEAIM", "CIVILIZATION_BANNOR"]);
+    fn the_infernal_pact_is_a_goal_only_while_the_contract_is_untaken() {
+        let mut g = crate::testkit::one_landmass_game_with(3, &["CIVILIZATION_CALABIM", "CIVILIZATION_BANNOR"]);
         let (p, d) = (PlayerId(0), g.d);
         settle(&mut g, p);
         let team = g.players[p].team;
@@ -864,11 +865,13 @@ mod tests {
         g.players[p].grand_plan.route = Route::Doom;
         let nearly = g.team_get_research_cost(team, pact) - 1;
         g.team_set_research_progress(team, pact, nearly, p);
-        assert!(!g.infernals_ever());
         assert_eq!(faith_techs(&g, p), vec![pact]);
-        g.infernals_new_player(None, false);
-        assert!(g.infernals_ever() && !g.team_is_has_tech(team, Some(pact)));
-        assert!(faith_techs(&g, p).is_empty(), "the Pact brings no second Infernals");
+        g.infernals_new_player();
+        assert_eq!(faith_techs(&g, p), vec![pact], "the Contract needs it whether or not the Infernals have come");
+        let (contract, rival) = (g.contract_project().unwrap(), g.players[PlayerId(1)].team);
+        g.team_change_project_count(rival, contract, 1);
+        g.project_created_count[contract] = 1;
+        assert!(faith_techs(&g, p).is_empty(), "the Contract is taken");
     }
 
     /// At the start the clock alone brings Armageddon before the turn limit; near the limit with

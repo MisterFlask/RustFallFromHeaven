@@ -204,7 +204,8 @@ plots).` / `Lane: cut in Sirens' Water, turn 2 of 5.` / `No lane to a home port 
 5.` / `Starved: -1 population a turn, not a port.` and the button `Raise to city (150 gold)`
 (command `raise_outpost {city}`). Its banner reads `Name (outpost)`; the Cities list marks it
 `outpost` with the lane's state in place of production; a resource none of your landmasses holds
-says `Not on your landmasses.` in its tooltip (the plot query's `bonus_note`). **The sea** in the
+says `Not on your landmasses.` in its tooltip (the plot query's `bonus_note`). A tile of the Rim's current (docs/NAVAL.md, 3.6) says its
+rule (the plot query's `rim`: the text, absent elsewhere). **The sea** in the
 previews and panels: before Sailing, hovering over known water with a land unit that needs boats
 shows `Research Sailing to cross water in boats.` With Sailing, a path over water adds `In boats
 from plot 3: strength 1, 1 plot a turn. 2 turns.` (the plot's index along the path, the
@@ -1591,7 +1592,7 @@ belli` in place of `unprovoked` as the case may be. The casus belli held read `C
 lasts)`.
 
 Staged saves: `casus-belli-raided`, `casus-belli-raider`, `casus-belli-war`,
-`casus-belli-defending`.
+`casus-belli-defending`, `casus-belli-lent`.
 
 Workers (docs/WORKS.md; `src/view/units.rs`, `app/units.js`; shots in `docs/shots/workers/`,
 `tools/workers-shots.mjs`): a selected Worker, Mud Golem, Pioneer, Slave or Work Boat lists its
@@ -1752,7 +1753,7 @@ cargo build --release
   - `siege-hunger`, `siege-starvation`, `siege-relief`, `siege-attacker`; `raid-order`,
     `raid-overrun`, `raid-contested`; `raid-war`, `raid-war-on`, `raid-war-over`,
     `raid-war-raided`, `raid-war-quiet`; `casus-belli-raided`, `casus-belli-raider`,
-    `casus-belli-war`, `casus-belli-defending`;
+    `casus-belli-war`, `casus-belli-defending`, `casus-belli-lent`;
   - other civilizations: `trade` (a civilization met at peace, Currency known and 100 gold each, so
     the trade tables hold gold), `diplomacy` (an AI leader's first contact and war declaration,
     shown as leader moments on load), `breakaway`, `vassals`, `vassals-control`, `capture-vassal`,
@@ -1902,7 +1903,7 @@ the battle tactics and their commands were removed on 2026-11-21 (docs/TACTICS.m
 | `declare_war {team}`, `declare_raid {team}` | war; a raid war (docs/RAIDS.md, 13.14) |
 | `propose_deal {to, give, get}`, `cancel_deal {deal}` | see Deals |
 | `form_vassal {cities}`, `vassal_mandate {vassal, mandate}`, `vassal_offense {vassal, war, raid}`, `vassal_waypoint {vassal, kind, target}`, `vassal_transfer_city {vassal, city}` | docs/VASSALS.md, sections 4 and 6. `vassal` null: all of them. `mandate` 0 Economy, 1 Steady, 2 Mobilize; `kind` `none`, `assault`, `defend` and `raid` (a city as `target`) or `support` (an army) |
-| `crusade_answer {crusade, strength}`, `crusade_lend {crusade, units, declare_war}`, `propose_loan {to, lend, target, mission, strength, duration, give, get, units}` | see Crusades |
+| `crusade_answer {crusade, strength}`, `crusade_lend {crusade, units}`, `propose_loan {to, lend, target, mission, strength, duration, give, get, units}` | see Crusades |
 | `event {triggered, event}`, `vote {vote, choice}`, `election {selection, option}` | the event popups, diplomatic votes and the secretary general's pick among a selection's resolutions (`option` null for none) |
 
 **The turn**
@@ -1918,7 +1919,7 @@ A command that needs a confirmation answers `{"confirm": {"kind": .., ..}}` and 
 is resent with the member that answers it. The kinds: `declare_war`, `raid_city`, `raid_pillage`,
 `raid_cap`, `end_siege`, `command` (delete and its like), `cast_global`, `cast_war`
 (`teams` it declares war on, `may`: those a roll decides about), `load_unit` (which
-transport), `end_turn` (what is still open), `lend_war` and `loan_counter` (Crusades).
+transport), `end_turn` (what is still open), `loan_counter` (Crusades).
 
 The `group` query lists the actions of a selection with the command that performs each, ready to
 send, except a `target` action's plot: its command carries the first of its `targets`, or your units'
@@ -2006,8 +2007,9 @@ is 400), as the `crusades` query counts them.
   (nothing: you defy the council; less: part of the defiance anger).
 * `crusade_lend {"crusade": 0, "units": [12, 15]}` hands units to the Host where they stand (any
   of your combat land units, not summoned, not aboard or carrying units; called or not). Lending
-  is war: while you are at peace with the target it answers `confirm lend_war {team}`; resend
-  with `"declare_war": true`. Lent units cannot be recalled; they come home when the crusade ends.
+  declares no war: each civilization the lent units fight gains a casus belli against you, and you
+  see what they see (`rules.lending` of the `crusades` query and `troops.lend.lending` of
+  `trade`: `{lines, reminders}`, the lines the lend dialogs show). Lent units cannot be recalled; they come home when the crusade ends.
   The view's units of a Host carry `lent_by`, their lender.
 * `propose_loan {"to": 2, "lend": false, "target": 1, "mission": "attack", "strength": 600,
   "duration": 10, "give": [{"item": "TRADE_GOLD", "data": 50}], "get": [], "units": []}` offers an

@@ -77,6 +77,9 @@ export function sceneLight(rgb, exposure) {
   });
 }
 
+/** Where the map's edge nearest the viewer lies at the camera's limit there: this far down the view. */
+export const NEAR_EDGE_AT = 0.7;
+
 /** The cloud's colours as uniforms (COMMON uCloud*, uVeil), for a frame's exposure. */
 let cloudAt = null;
 export function cloudUniforms(exposure) {
@@ -576,6 +579,15 @@ export class Map3D {
     const proj = perspective(fov, vw / vh, Math.max(0.05, dist * 0.25), dist * 2.5 + 12);
     const viewProj = mul(proj, viewM);
     return { eye, target, view: viewM, proj, viewProj, inv: invert(viewProj), invView: invert(viewM), dist, pitch, fov, vw, vh, tan: [Math.tan(fov / 2) * (vw / vh), Math.tan(fov / 2)] };
+  }
+
+  /** How many rows from the map's edge nearest the viewer (the south edge, or the north facing
+   *  south) the camera's centre stays at zoom `ts`: as many as put the edge NEAR_EDGE_AT down the view. */
+  nearLimit(ts) {
+    const { pitch, fov, dist } = this.camera(ts);
+    const down = pitch + Math.atan((2 * NEAR_EDGE_AT - 1) * Math.tan(fov / 2));
+    // (The eye's distance over the ground to the centre, less that to the row seen there.)
+    return Math.max(0, dist * Math.cos(pitch) - (dist * Math.sin(pitch)) / Math.tan(down));
   }
 
   /** The ray (origin, direction) through CSS pixel (sx, sy). */

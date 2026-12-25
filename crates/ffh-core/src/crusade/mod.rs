@@ -132,9 +132,6 @@ pub struct Lender {
     pub first_credit_turn: i32,
     /// Turn of the first transfer.
     pub first_lend_turn: i32,
-    /// The lender was not at war with the target before its first transfer (its war ends at
-    /// dissolution).
-    pub war_from_lending: bool,
     /// Loans: last turn of this lender's term (-1 for crusades).
     pub term_end: i32,
     /// Credits as (turn the unit was lent, strength): the bandwagon measure.
@@ -381,13 +378,6 @@ impl Game {
             .copied()
             .filter(|&u| self.units.contains(u) && self.units[u].lent.as_ref().is_some_and(|l| p.is_none_or(|p| l.lender == p)))
             .collect()
-    }
-
-    /// Does `p` have units serving a Host at war with team `t` (no separate peace with `t`)?
-    pub fn crusade_serving_against(&self, p: PlayerId, t: TeamId) -> bool {
-        (0..self.crusades.len()).any(|i| {
-            !self.crusades[i].dissolving && self.crusade_is_enemy_team(i, t) && !self.crusade_lent_units(i, Some(p)).is_empty()
-        })
     }
 
     /// Value of city `c` in a draft (docs/CRUSADE.md, "City value"): population plus buildings,

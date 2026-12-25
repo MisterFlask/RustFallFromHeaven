@@ -557,7 +557,7 @@ mod tests {
         assert!(peace(false, 10).is_some(), "alone on our land, toward a weaker civilization");
     }
 
-    /// The Illians keep their Sea Ice; the Bannor in the same place break theirs.
+    /// The Illians keep their Sea Ice; the Bannor in the same place break theirs, at war only.
     #[test]
     fn the_illians_break_no_ice() {
         let mut g = game(Some((9, 11)));
@@ -569,6 +569,13 @@ mod tests {
         let theirs = g.player_init_unit(THEM, galley, 11, 4, None, None);
         for p in [US, THEM] {
             g.players[p].turn_active = true;
+            crate::sea_ice::end_turn(&mut g, p);
+        }
+        assert_eq!(g.units[theirs].breaking_ice, None, "at peace the ice stays");
+        let (us, them) = (g.players[US].team, g.players[THEM].team);
+        g.team_meet(us, them, false);
+        g.team_declare_war(us, them, false, None);
+        for p in [US, THEM] {
             crate::sea_ice::end_turn(&mut g, p);
         }
         assert_eq!(g.units[theirs].breaking_ice, Some(plot(&g, 11, 5)), "the Bannor break it");

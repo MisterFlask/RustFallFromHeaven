@@ -389,34 +389,16 @@ impl Game {
         Some((path, home))
     }
 
-    /// The water within `range` steps (passable water, 8 directions) of the water next to outpost
-    /// `c`, per plot.
+    /// The water within `range` steps (passable water, 8 directions, as the range field counts them)
+    /// of the water next to outpost `c`, per plot.
     fn outpost_own_range(&self, c: CityId, range: i32) -> Vec<bool> {
-        let mut seen = vec![false; self.map.num_plots()];
         let (x, y) = (self.cities[c].x, self.cities[c].y);
-        let passable = |q: PlotIdx| self.plot_is_water(q) && !self.plot_is_impassable(q);
-        let mut layer: Vec<PlotIdx> = (0..DirectionType::NUM).filter_map(|i| self.plot_direction(x, y, DirectionType::from_usize(i))).filter(|&w| passable(w)).collect();
-        for &w in &layer {
-            seen[w.idx()] = true;
-        }
-        let mut d = 1;
-        while !layer.is_empty() && d < range {
-            let mut next = Vec::new();
-            for &q in &layer {
-                let (qx, qy) = self.map.xy(q);
-                for i in 0..DirectionType::NUM {
-                    if let Some(w) = self.plot_direction(qx, qy, DirectionType::from_usize(i)) {
-                        if !seen[w.idx()] && passable(w) {
-                            seen[w.idx()] = true;
-                            next.push(w);
-                        }
-                    }
-                }
-            }
-            layer = next;
-            d += 1;
-        }
-        seen
+        let starts: Vec<(PlotIdx, u32)> = (0..DirectionType::NUM)
+            .filter_map(|i| self.plot_direction(x, y, DirectionType::from_usize(i)))
+            .filter(|&w| self.plot_is_water(w) && !self.plot_is_impassable(w))
+            .map(|w| (w, c.0))
+            .collect();
+        self.sea_flood(&starts, (2 * range.max(1)) as u16).0.into_iter().map(|h| h != u16::MAX).collect()
     }
 
     /// Outpost `c`'s lane (docs/NAVAL.md, 9.3), `None` when it has none or is no outpost: cut in

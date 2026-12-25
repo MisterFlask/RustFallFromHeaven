@@ -99,22 +99,22 @@ fn a_call_waits_in_pending_and_the_human_answers_and_lends() {
     assert!(s.pending().crusade_calls.is_empty());
     assert!(matches!(s.execute(&Command::CrusadeAnswer { crusade: id.0, strength: None }), Err(CmdErr::Cannot(_))), "answered once");
     let lendable_before = s.query(&Query::Crusades).unwrap().req_arr("lendable").unwrap().len();
-    // Lend: lending is war, so the first try asks.
-    common::allow_war(&mut s.g);
+    // Lend: no war, and the screen says what it does instead.
     let target = s.g.players[TARGET].team;
-    let lend = |declare_war| Command::CrusadeLend { crusade: id.0, units: mine[..2].to_vec(), declare_war };
-    match s.execute(&lend(false)) {
-        Ok(CmdOk::NeedsConfirm(Confirm::LendWar { team })) => assert_eq!(team, target),
-        other => panic!("{other:?}"),
-    }
-    assert!(!s.g.at_war(s.g.players[h].team, target), "nothing changed before the confirmation");
-    applied(&mut s, lend(true));
-    assert!(s.g.at_war(s.g.players[h].team, target), "lending declared war");
+    let q = s.query(&Query::Crusades).unwrap();
+    let lending = q.req_value("rules").unwrap().req_value("lending").unwrap();
+    assert_eq!(
+        lending.req::<Vec<String>>("lines").unwrap(),
+        ["Each civilization your lent units fight gains a casus belli against you for 20 turns.", "You see what your lent units see."]
+    );
+    assert_eq!(lending.req_arr("reminders").unwrap()[0].req_str("key"), Ok("KEYWORD_CASUS_BELLI"));
+    applied(&mut s, Command::CrusadeLend { crusade: id.0, units: mine[..2].to_vec() });
+    assert!(!s.g.at_war(s.g.players[h].team, target), "lending declares no war");
     let host = s.g.crusade(id).unwrap().host;
     assert_eq!(s.g.crusade_lent_units(s.g.crusade_index(id).unwrap(), Some(h)).len(), 2);
     assert!(s.g.players[host].units.len() >= 2);
     // A unit that is not ours, or gone, is refused.
-    assert!(matches!(s.execute(&Command::CrusadeLend { crusade: id.0, units: mine[..1].to_vec(), declare_war: true }), Err(CmdErr::Gone | CmdErr::NotOwner)));
+    assert!(matches!(s.execute(&Command::CrusadeLend { crusade: id.0, units: mine[..1].to_vec() }), Err(CmdErr::Gone | CmdErr::NotOwner)));
     // The query shows the human's part.
     let q = s.query(&Query::Crusades).unwrap();
     let cr = &q.req_arr("crusades").unwrap()[0];
@@ -177,15 +177,16 @@ fn the_human_borrows_and_lends_through_propose_loan() {
     let general = s.g.loan_general(h, target).expect("a general serves the human's war");
     let host = s.g.crusade(general).unwrap().host;
     assert!(!s.g.players[host].units.is_empty(), "the ally's units serve");
-    assert!(s.g.at_war(ally, target), "lending put the ally at war");
+    assert!(!s.g.at_war(ally, target), "lending left the ally at peace");
     assert!(s.g.players[h].gold < 2000, "the human paid");
 
     // A loan that cannot be made is refused with the reason.
     let bad = Command::ProposeLoan { to: ALLY, lend: false, target: ally, defend: false, strength: one, duration: 6, give: vec![], get: vec![], units: vec![] };
     assert!(matches!(s.execute(&bad), Err(CmdErr::Cannot(_))));
 
-    // Lend: the human names its units; the borrower (the ally, now at war with the target, which
+    // Lend: the human names its units; the borrower (the ally, once at war with the target, which
     // we make stronger) takes them for nothing.
+    s.g.team_declare_war(ally, target, false, None);
     warriors(&mut s, TARGET, 12);
     let mine = warriors(&mut s, h, 2);
     let lend = Command::ProposeLoan { to: ALLY, lend: true, target, defend: true, strength: one, duration: 4, give: vec![], get: vec![], units: vec![mine[0]] };

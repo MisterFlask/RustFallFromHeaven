@@ -6,10 +6,10 @@
 use std::sync::{Arc, Mutex};
 
 use ffh_core::army::Station;
+use ffh_core::casus_belli::{CasusBelli, CasusBelliCause};
 use ffh_core::controller::Controller;
 use ffh_core::crusade::loan::{LoanAnswer, LoanMission, LoanProposal, LoanTerms};
 use ffh_core::crusade::{CrusadeId, CrusadeKind, Dissolution, Objective, Pledge};
-use ffh_core::crusade::lend::LendError;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::map::{Map, MapInitData};
@@ -134,7 +134,7 @@ fn lender_credit(g: &Game, id: CrusadeId, p: PlayerId) -> i32 {
 }
 
 #[test]
-fn lending_transfers_ownership_records_the_lender_removes_upkeep_and_declares_war() {
+fn lending_transfers_ownership_records_the_lender_removes_upkeep_and_declares_no_war() {
     let mut g = game(Arc::new(Script::default()));
     let id = call(&mut g, &[A, B]);
     let host = host_of(&g, id);
@@ -159,10 +159,127 @@ fn lending_transfers_ownership_records_the_lender_removes_upkeep_and_declares_wa
     }
     assert_eq!(served.iter().map(|&u| g.units[u].lent.as_ref().unwrap().strength).sum::<i32>(), strength, "handover strength recorded");
     assert_eq!(g.player_calculate_inflated_costs(host), 0, "Host units cost no one anything");
-    assert!(g.at_war(ta, tt), "lending declared war on the target");
-    // Lent units cannot be recalled: there is no API for it, and the lender cannot make peace.
+    assert!(!g.at_war(ta, tt), "lending declares no war");
+    assert_eq!(g.team_casus_belli(tt, ta), None, "nor gives a casus belli before the units fight");
+    // The lender's own war is its own to end.
     let peace = ffh_core::utils::set_trade_item(TradeableItem::TRADE_PEACE_TREATY, 0);
-    assert!(!g.player_can_trade_item(A, T, &peace, false), "no separate peace while units serve");
+    assert!(g.player_can_trade_item(A, T, &peace, false));
+}
+
+fn lent_cb(g: &Game) -> Option<CasusBelli> {
+    Some(CasusBelli { cause: CasusBelliCause::LentUnits, until: Some(g.game_turn() + g.d.defines.casus_belli_lent_turns) })
+}
+
+/// Whoever the lent units fight holds a casus belli against their lender alone, renewed by each
+/// fight; the lender stays at peace.
+#[test]
+fn a_team_the_lent_units_fight_gains_a_casus_belli_against_the_lender() {
+    let mut g = game(Arc::new(Script::default()));
+    let id = call(&mut g, &[A, B]);
+    let u = unit(&mut g, A, "UNIT_CHAMPION", 10, 4);
+    let idle = unit(&mut g, B, "UNIT_WARRIOR", 3, 10);
+    g.crusade_lend(id, A, &[u]).unwrap();
+    g.crusade_lend(id, B, &[idle]).unwrap();
+    let host = host_of(&g, id);
+    let hu = *g.players[host].units.iter().find(|&&x| g.units[x].lent.as_ref().unwrap().lender == A).unwrap();
+    let [ta, tb, tt] = [A, B, T].map(|p| g.players[p].team);
+    for (i, x) in [11, 12].into_iter().enumerate() {
+        g.set_game_turn(g.game_turn() + 3 * i as i32);
+        let e = unit(&mut g, T, "UNIT_WARRIOR", x, 4);
+        g.units[e].damage = 95;
+        let plot = g.map.plot_idx(x, 4).unwrap();
+        g.units[hu].moves = 0;
+        g.units[hu].made_attack = false;
+        g.unit_attack(hu, plot);
+        assert_eq!(g.team_casus_belli(tt, ta), lent_cb(&g), "fight {i}");
+    }
+    assert!(!g.at_war(ta, tt));
+    assert_eq!(g.team_casus_belli(ta, tt), None, "the lender holds none");
+    assert_eq!(g.team_casus_belli(tt, tb), None, "B's units fought nobody");
+    let until = g.team_casus_belli(tt, ta).unwrap().until.unwrap();
+    g.crusade_dissolve(id, Dissolution::Term);
+    assert!(g.team_casus_belli(tt, ta).is_some(), "it outlasts the crusade");
+    g.set_game_turn(until + 1);
+    assert_eq!(g.team_casus_belli(tt, ta), None);
+}
+
+/// A vassal declares no war of its own: its master holds the casus belli as well.
+#[test]
+fn the_master_of_a_vassal_the_lent_units_fight_holds_the_casus_belli_too() {
+    let mut g = game(Arc::new(Script::default()));
+    let [ta, tc, tt] = [A, C, T].map(|p| g.players[p].team);
+    g.team_set_vassal(tc, tt, true, false);
+    let id = call(&mut g, &[A]);
+    let u = unit(&mut g, A, "UNIT_CHAMPION", 10, 4);
+    g.crusade_lend(id, A, &[u]).unwrap();
+    let hu = g.players[host_of(&g, id)].units[0];
+    let e = unit(&mut g, C, "UNIT_WARRIOR", 11, 4);
+    g.units[e].damage = 95;
+    let plot = g.map.plot_idx(11, 4).unwrap();
+    g.unit_attack(hu, plot);
+    assert_eq!(g.team_casus_belli(tc, ta), lent_cb(&g));
+    assert_eq!(g.team_casus_belli(tt, ta), lent_cb(&g));
+}
+
+/// Taking a city is fighting its owner, though nobody stood in it.
+#[test]
+fn an_undefended_city_taken_by_lent_units_gives_its_owner_a_casus_belli() {
+    let mut g = game(Arc::new(Script::default()));
+    let id = call(&mut g, &[A]);
+    let u = unit(&mut g, A, "UNIT_WARRIOR", 23, 4);
+    g.crusade_lend(id, A, &[u]).unwrap();
+    let hu = g.players[host_of(&g, id)].units[0];
+    let plot = g.map.plot_idx(24, 4).unwrap();
+    for d in g.map.plots[plot].units.clone() {
+        g.unit_kill(d, false, None);
+    }
+    g.unit_set_xy(hu, 24, 4, false);
+    assert_ne!(g.cities[g.map.plots[plot].plot_city.unwrap()].owner, T);
+    assert_eq!(g.team_casus_belli(g.players[T].team, g.players[A].team), lent_cb(&g));
+}
+
+/// The lender sees what its lent units see, as their Host does, and no more once they are back.
+#[test]
+fn the_lender_sees_what_its_lent_units_see() {
+    let mut g = game(Arc::new(Script::default()));
+    let id = call(&mut g, &[A]);
+    let u = unit(&mut g, A, "UNIT_WARRIOR", 3, 4);
+    let (ta, tb) = (g.players[A].team, g.players[B].team);
+    let counts = |g: &Game, t: TeamId| g.map.plot_ids().map(|p| g.map.plots[p].visibility_count[t]).collect::<Vec<_>>();
+    let (before, others) = (counts(&g, ta), counts(&g, tb));
+    g.crusade_lend(id, A, &[u]).unwrap();
+    assert_eq!(counts(&g, ta), before, "the same sight from the same plot");
+    let host = host_of(&g, id);
+    let (th, hu) = (g.players[host].team, g.players[host].units[0]);
+    let there = g.map.plot_idx(18, 4).unwrap();
+    assert!(!g.plot_is_visible(there, ta));
+    g.unit_set_xy(hu, 18, 4, false);
+    for p in g.map.plot_ids() {
+        if g.map.plots[p].visibility_count[th] > 0 {
+            assert!(g.plot_is_visible(p, ta), "the lender sees plot {p:?}");
+        }
+    }
+    assert!(g.plot_is_visible(there, ta));
+    assert_eq!(counts(&g, tb), others, "nobody else does");
+    // Farther sight, gained while it serves, is the lender's too.
+    g.unit_change_extra_visibility_range(hu, 1);
+    assert!(g.plot_is_visible(g.map.plot_idx(20, 4).unwrap(), ta));
+    g.unit_change_extra_visibility_range(hu, -1);
+    let bytes = g.save();
+    assert_eq!(counts(&Game::load(g.d, &bytes).unwrap(), ta), counts(&g, ta));
+    g.crusade_dissolve(id, Dissolution::Term);
+    assert_eq!(counts(&g, ta), before, "home again, the sight it had");
+
+    // One killed in service takes its sight with it.
+    let id = call(&mut g, &[A]);
+    let u = g.players[A].units[0];
+    g.crusade_lend(id, A, &[u]).unwrap();
+    let hu = g.players[host_of(&g, id)].units[0];
+    g.unit_set_xy(hu, 18, 4, false);
+    assert!(g.plot_is_visible(there, ta));
+    g.unit_kill(hu, false, Some(T));
+    assert!(!g.plot_is_visible(there, ta));
+    assert!(counts(&g, ta).iter().all(|&n| n >= 0));
 }
 
 /// A Host makes no peace: a war with it alone is none the Peace spell ends.
@@ -232,14 +349,14 @@ fn a_vassals_passage_for_the_host_is_its_masters_too() {
 }
 
 #[test]
-fn lending_is_refused_when_the_lender_could_not_declare_war() {
+fn a_civ_under_a_peace_treaty_with_the_target_can_lend() {
     let mut g = game(Arc::new(Script::default()));
     let id = call(&mut g, &[A]);
     let (ta, tt) = (g.players[A].team, g.players[T].team);
     g.teams[ta].force_peace[tt] = true; // a peace treaty in force
     let u = unit(&mut g, A, "UNIT_WARRIOR", 3, 4);
-    assert_eq!(g.crusade_lend(id, A, &[u]), Err(LendError::CannotDeclareWar));
-    assert_eq!(g.units[u].owner, A);
+    g.crusade_lend(id, A, &[u]).expect("lending declares no war");
+    assert!(g.players[A].units.is_empty());
     assert!(!g.at_war(ta, tt));
 }
 
@@ -683,7 +800,7 @@ fn propose(g: &mut Game, lender: PlayerId, strength: i32, duration: i32) -> Crus
 }
 
 #[test]
-fn an_accepted_loan_moves_units_to_a_general_at_war_with_the_target_and_the_lender_to_war() {
+fn an_accepted_loan_moves_units_to_a_general_at_war_with_the_target_and_leaves_the_lender_at_peace() {
     let (mut g, _) = loan_game();
     for _ in 0..3 {
         unit(&mut g, A, "UNIT_WARRIOR", 3, 4);
@@ -693,7 +810,7 @@ fn an_accepted_loan_moves_units_to_a_general_at_war_with_the_target_and_the_lend
     let host = host_of(&g, id);
     let (ta, tt) = (g.players[A].team, g.players[T].team);
     assert!(g.at_war(g.players[host].team, tt), "the general fights the target");
-    assert!(g.at_war(ta, tt), "the lender is at war with the target");
+    assert!(!g.at_war(ta, tt), "the lender is not");
     assert_eq!(g.players[host].units.len(), 2, "the agreed strength was lent");
     assert_eq!(g.players[A].units.len(), 1);
 }
@@ -716,8 +833,6 @@ fn loan_survivors_return_home_with_promotions_when_the_term_ends() {
     assert!(g.crusade(id).is_none(), "the general dissolved when its only loan ended");
     let back = g.players[A].units[0];
     assert!(g.units[back].has_promotion[promo]);
-    let (ta, tt) = (g.players[A].team, g.players[T].team);
-    assert!(!g.at_war(ta, tt), "the lender's loan war ended");
 }
 
 #[test]
@@ -867,9 +982,6 @@ fn a_loans_ongoing_payment_runs_as_long_as_the_loan() {
         g.team_set_has_tech(t, tech, true, None, false, false);
     }
     let target = g.players[T].team;
-    // (At war already: a loan war ends in a peace treaty, which would bar the second loan.)
-    let ta = g.players[A].team;
-    g.team_declare_war(ta, target, false, None);
     let gpt = ffh_core::structs::TradeData { item_type: TradeableItem::TRADE_GOLD_PER_TURN, data: 2, offering: false, hidden: false };
     let loan = |g: &mut Game| {
         unit(g, A, "UNIT_WARRIOR", 3, 4);

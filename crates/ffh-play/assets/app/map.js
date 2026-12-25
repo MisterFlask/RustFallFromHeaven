@@ -232,7 +232,7 @@ export class MapView {
         if (fingers.size < 2) return;
         const f = two();
         const m = mid(f);
-        this.cam = T.clampCamera({ ...this.cam, ...this.panDelta(this.cam.cx, this.cam.cy, m.x - pinch.x, m.y - pinch.y) }, this.map ?? { w: 1, h: 1 });
+        this.cam = this.clamped({ ...this.cam, ...this.panDelta(this.cam.cx, this.cam.cy, m.x - pinch.x, m.y - pinch.y) });
         pinch.x = m.x;
         pinch.y = m.y;
         const ts = T.pinchStep(this.zooms(), pinch.ts0, span(f) / pinch.d0, this.cam.ts);
@@ -253,7 +253,7 @@ export class MapView {
         }
         if (down.dragged) {
           this.cancelGlide();
-          this.cam = T.clampCamera({ ...this.cam, ...this.panDelta(down.cx, down.cy, dx, dy) }, this.map ?? { w: 1, h: 1 });
+          this.cam = this.clamped({ ...this.cam, ...this.panDelta(down.cx, down.cy, dx, dy) });
           this.hideTip();
           this.request();
           return;
@@ -333,7 +333,7 @@ export class MapView {
       const hh = this.mini.clientHeight || r.height;
       const x = ((ev.clientX - r.left - this.mini.clientLeft) / w) * this.map.w;
       const y = this.map.h - ((ev.clientY - r.top - this.mini.clientTop) / hh) * this.map.h;
-      this.cam = T.clampCamera({ ...this.cam, cx: x, cy: y }, this.map);
+      this.cam = this.clamped({ ...this.cam, cx: x, cy: y });
       this.request();
     };
     let miniDown = false;
@@ -518,7 +518,7 @@ export class MapView {
     const cy = o.y + 0.5 + oy;
     if (ts !== this.cam.ts) {
       this.cancelGlide();
-      this.cam = T.clampCamera({ ...this.cam, ts, cx, cy }, this.map);
+      this.cam = this.clamped({ ...this.cam, ts, cx, cy });
       this.request();
     } else this.glideTo(cx, cy);
   }
@@ -575,15 +575,15 @@ export class MapView {
     this.opening = null; // a manual zoom owns the camera from here
     this.cancelGlide();
     if (this.r3d) {
-      this.cam = { ...this.cam, ts };
+      this.cam = this.clamped({ ...this.cam, ts });
     } else if (this.iso) {
       // The isometric projection is linear about the centre: the point's offset from it, in map
       // units (minus the pan that drags the point to the centre), shrinks by the zoom's ratio.
       const off = this.iso.panDelta(0, 0, sx - this.vw / 2, sy - this.vh / 2);
       const k = 1 - this.cam.ts / ts;
-      this.cam = T.clampCamera({ ...this.cam, cx: this.cam.cx - off.cx * k, cy: this.cam.cy - off.cy * k, ts }, this.map ?? { w: 1, h: 1 });
+      this.cam = this.clamped({ ...this.cam, cx: this.cam.cx - off.cx * k, cy: this.cam.cy - off.cy * k, ts });
     } else {
-      this.cam = T.clampCamera(T.zoomAt(this.cam, this.vw, this.vh, ts, sx, sy), this.map ?? { w: 1, h: 1 });
+      this.cam = this.clamped(T.zoomAt(this.cam, this.vw, this.vh, ts, sx, sy));
     }
     this.hideTip();
     this.request();
@@ -651,10 +651,19 @@ export class MapView {
     this.cancelGlide();
     this.hideTip();
     this.r3d.face(dir);
+    this.cam = this.clamped(this.cam);
     this.keepZoom();
     this.h.heading?.(dir);
     if (this.overlay.city) this.frameCity(this.overlay.city);
     this.request();
+  }
+
+  /** `cam` kept on the map (tiles.js clampCamera). In the 3D renderer the edge nearest the
+   *  viewer (the south edge, or the north facing south) stays in the view's lower part, so what lies
+   *  past it never fills the screen -- but not over a city screen, whose panels take that part. */
+  clamped(cam, map = this.map) {
+    const near = this.overlay.city ? 0 : this.r3d?.nearLimit?.(cam.ts) ?? 0;
+    return T.clampCamera(cam, map ?? { w: 1, h: 1 }, this.heading === 0 ? near : 0, this.heading === 2 ? near : 0);
   }
 
   /** The camera centre after a drag of (dx, dy) screen pixels from (cx, cy), in the renderer's
@@ -669,7 +678,7 @@ export class MapView {
     if (!this.map) return;
     if (this.r3d) [dx, dy] = this.r3d.stepFrom(dx, dy);
     this.cancelGlide();
-    this.cam = T.clampCamera({ ...this.cam, cx: this.cam.cx + dx, cy: this.cam.cy + dy }, this.map);
+    this.cam = this.clamped({ ...this.cam, cx: this.cam.cx + dx, cy: this.cam.cy + dy });
     this.request();
   }
 
@@ -745,7 +754,7 @@ export class MapView {
     if (!this.map) return;
     const alt = this.iso ?? this.r3d;
     const pan = alt ? alt.panDelta(this.cam.cx, this.cam.cy, -dx, -dy) : { cx: this.cam.cx + dx / this.cam.ts, cy: this.cam.cy - dy / this.cam.ts };
-    this.cam = T.clampCamera({ ...this.cam, ...pan }, this.map);
+    this.cam = this.clamped({ ...this.cam, ...pan });
     this.hideTip();
     this.draw();
   }
@@ -765,7 +774,7 @@ export class MapView {
    *  the short way round a wrapping map. A tiny move, no map, or prefers-reduced-motion jumps. */
   glideTo(cx, cy) {
     if (!this.map) return;
-    const end = T.clampCamera({ ...this.cam, cx, cy }, this.map);
+    const end = this.clamped({ ...this.cam, cx, cy });
     let dx = end.cx - this.cam.cx;
     if (this.map.wrap_x) {
       dx = ((dx % this.map.w) + this.map.w) % this.map.w;
@@ -800,7 +809,7 @@ export class MapView {
       this.cam = { ...this.cam, cx: a.sx + a.dx * e, cy: a.sy + a.dy * e };
       if (t >= 1) {
         this.anim = null;
-        this.cam = T.clampCamera(this.cam, this.map);
+        this.cam = this.clamped(this.cam);
       }
       this.draw();
       if (this.anim) this.stepGlide();
@@ -857,7 +866,7 @@ export class MapView {
     const at = this.aimAt(x + 0.5, y + 0.5);
     if (animate) return this.glideTo(at.cx, at.cy);
     this.cancelGlide();
-    this.cam = T.clampCamera({ ...this.cam, ...at }, this.map);
+    this.cam = this.clamped({ ...this.cam, ...at });
     this.request();
   }
 
@@ -1104,7 +1113,7 @@ export class MapView {
     if (first) {
       this.face(0);
       this.flashes = [];
-      this.cam = T.clampCamera(this.cam, map);
+      this.cam = this.clamped(this.cam, map);
       this.resize();
       // (The backdrop's wait runs from here: the map has come.)
       if (this.backdrop) this.holdBackdrop(true);

@@ -2467,7 +2467,7 @@ turns), which runs only when the city has no building with a positive value left
 whenever a productive city runs out of buildings, not when the army is large.
 
 ### Hyborem's Contract (`PROJECT_HYBOREMS_CONTRACT`)
-*Ritual, one in the world · 800 hammers · the Ashen Veil as state religion, the Infernals alive · not for the Infernals*
+*Ritual, one in the world · 800 hammers · Infernal Pact, the Ashen Veil as state religion, the Infernals alive · not for the Infernals*
 
 **What it does.** Its builder takes the demonic side of the Armageddon ending for good (2026-12-06, docs/ARMAGEDDON_ENDING.md): when the timer runs out it can win only the demonic victory, never the mortal one (Conquest stays open to it), and it can raze its own cities. It cannot be captured or undone. It is refused in a game without the Armageddon counter, where that ending never comes.
 

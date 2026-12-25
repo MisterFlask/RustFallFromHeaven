@@ -3,10 +3,13 @@
 //!
 //! - **Lending** hands units over where they stand: each becomes the Host's (`initUnit` +
 //!   `convert`, keeping its name, experience, level and promotions) and remembers its lender and
-//!   its strength at handover ([`LentRecord`] on the unit); the Host learns the lender's map. A
-//!   civ's first transfer declares war on
-//!   the target through the normal declaration path; a civ that could not legally declare that
-//!   war cannot lend. Lent units cannot be recalled.
+//!   its strength at handover ([`LentRecord`] on the unit); the Host learns the lender's map. Lent
+//!   units cannot be recalled.
+//! - **No war by lending** (the owner, 2026-12-24): the lender stays at peace with the target.
+//!   Each team its units fight (a battle, a shot, a bombardment, a pillage, a city taken) holds a
+//!   casus belli against it (`Game::team_lent_units_fought`, casus_belli.rs).
+//! - **Sight**: what a lent unit sees, its lender's team sees too, beside its Host
+//!   (`Game::plot_change_adjacent_sight`; the record is set through `Game::crusade_set_lent`).
 //! - **Credit**: a lent unit adds its handover strength to its lender's contribution on its first
 //!   kill of an enemy of the crusade or its death, whichever comes first, once.
 //! - **Captured cities**: a defended victim's own cities return to it as soon as the Host takes
@@ -23,8 +26,6 @@ pub enum LendError {
     Dissolving,
     /// The lender is dead, is a Host, or is on the target's team (or is its vassal).
     NotAllowed,
-    /// Not at war with the target and could not legally declare that war.
-    CannotDeclareWar,
     /// A loan general takes units only from its lenders, within their agreed terms.
     NotALoanLender,
     /// The unit is not the lender's or cannot be lent.
@@ -53,9 +54,6 @@ impl Game {
                 return Err(LendError::NotALoanLender);
             }
         }
-        if !self.at_war(team, c.target) && !self.team_can_declare_war(team, c.target) {
-            return Err(LendError::CannotDeclareWar);
-        }
         Ok(())
     }
 
@@ -73,18 +71,6 @@ impl Game {
         let idx = self.crusade_index(id).expect("checked");
         let turn = self.game_turn();
         let team = self.players[p].team;
-        let target = self.crusades[idx].target;
-
-        // Lending is war: the first transfer declares it through the normal path.
-        let war_from_lending = !self.at_war(team, target);
-        if war_from_lending {
-            self.team_declare_war(team, target, false, Some(WarPlanType::WARPLAN_TOTAL));
-            if !self.at_war(team, target) {
-                return Err(LendError::CannotDeclareWar);
-            }
-        }
-        // (the declaration may have changed what the crusade's enemies are)
-        let idx = self.crusade_index(id).expect("crusade still running");
         self.crusade_grant_passage(idx, team);
 
         // The Host knows what its lenders know (the map they have revealed).
@@ -104,7 +90,6 @@ impl Game {
                 credit: 0,
                 first_credit_turn: -1,
                 first_lend_turn: turn,
-                war_from_lending,
                 term_end: -1,
                 credits: Vec::new(),
                 deals: Vec::new(),
@@ -137,8 +122,37 @@ impl Game {
         let host = self.crusades[idx].host;
         let id = self.crusades[idx].id;
         let new = self.crusade_change_owner(u, host, None);
-        self.units[new].lent = Some(LentRecord { crusade: id, lender, strength, turn: self.game_turn(), credited: false, engaged: false });
+        let turn = self.game_turn();
+        self.crusade_set_lent(new, Some(LentRecord { crusade: id, lender, strength, turn, credited: false, engaged: false }));
         new
+    }
+
+    /// Set or clear unit `u`'s loan record, with its lender's sight around it.
+    pub(crate) fn crusade_set_lent(&mut self, u: UnitId, lent: Option<LentRecord>) {
+        self.crusade_lender_sight(u, false);
+        self.units[u].lent = lent;
+        self.crusade_lender_sight(u, true);
+    }
+
+    /// Put on or take off what the lender of `u` (if it is lent, and on the map) sees through it.
+    pub(crate) fn crusade_lender_sight(&mut self, u: UnitId, increment: bool) {
+        let Some(team) = self.unit_lender_team(u) else { return };
+        let Some(plot) = self.unit_plot_opt(u).filter(|&p| self.map.plots[p].units.contains(&u)) else { return };
+        let range = self.unit_visibility_range(u);
+        self.plot_change_team_sight(plot, team, range, increment, Some(u), true);
+    }
+
+    /// The team that lent `u`, when it is not its owner's: it sees what `u` sees.
+    pub(crate) fn unit_lender_team(&self, u: UnitId) -> Option<TeamId> {
+        let lender = self.units[u].lent.as_ref()?.lender;
+        Some(self.players[lender].team).filter(|&t| t != self.unit_get_team(u))
+    }
+
+    /// Unit `u` fought team `t`: if it is lent, `t` holds a casus belli against its lender.
+    pub(crate) fn crusade_on_fought(&mut self, u: UnitId, t: TeamId) {
+        if let Some(lender) = self.units[u].lent.as_ref().map(|r| r.lender) {
+            self.team_lent_units_fought(t, lender);
+        }
     }
 
     /// Unit `u` changes owner to `to` where it stands, or at `at` (`initUnit` + `convert`, the
@@ -149,7 +163,7 @@ impl Game {
         let experience = self.units[u].experience;
         // The record moves explicitly (see `crusade_on_convert`); the old unit must not be
         // credited for "dying" here.
-        self.units[u].lent = None;
+        self.crusade_set_lent(u, None);
         let new = self.player_init_unit(to, unit_type, x, y, ai, None);
         self.unit_convert(new, u);
         self.unit_set_experience(new, experience, -1);
@@ -163,7 +177,9 @@ impl Game {
     /// FfH transformation) keeps its record.
     pub(crate) fn crusade_on_convert(&mut self, new: UnitId, from: UnitId) {
         if self.units[from].lent.is_some() && self.units[new].owner == self.units[from].owner {
-            self.units[new].lent = self.units[from].lent.take();
+            let lent = self.units[from].lent.clone();
+            self.crusade_set_lent(from, None);
+            self.crusade_set_lent(new, lent);
         }
     }
 
@@ -217,8 +233,12 @@ impl Game {
             }
             let Some(rec) = self.units[u].lent.clone() else { continue };
             self.crusade_mark_engaged(u);
-            if other_dead && self.units.contains(other) {
-                let other_team = self.unit_get_team(other);
+            if !self.units.contains(other) {
+                continue;
+            }
+            let other_team = self.unit_get_team(other);
+            self.crusade_on_fought(u, other_team);
+            if other_dead {
                 if let Some(idx) = self.crusade_index(rec.crusade) {
                     if self.crusade_is_enemy_team(idx, other_team) {
                         self.crusade_credit(u);
@@ -229,15 +249,23 @@ impl Game {
     }
 
     /// Engagement hook (docs/ENGAGEMENTS.md): the lent units among `fought` (the committed units of
-    /// a formation battle that did not sit out) fought, as both units of a duel do
-    /// ([`Game::crusade_on_combat`]); its kills go through `crusade_on_combat` one by one.
-    pub(crate) fn crusade_on_engagement(&mut self, fought: &[UnitId]) {
+    /// a formation battle that did not sit out, and whether each attacks) fought the other side's
+    /// teams, as both units of a duel do ([`Game::crusade_on_combat`]); its kills go through
+    /// `crusade_on_combat` one by one.
+    pub(crate) fn crusade_on_engagement(&mut self, fought: &[(UnitId, bool)]) {
         if self.crusades.is_empty() {
             return;
         }
-        for &u in fought {
-            if self.units.contains(u) && self.units[u].lent.is_some() {
-                self.crusade_mark_engaged(u);
+        for &(u, attacks) in fought {
+            if !self.units.contains(u) || self.units[u].lent.is_none() {
+                continue;
+            }
+            self.crusade_mark_engaged(u);
+            let mut teams: Vec<TeamId> = fought.iter().filter(|&&(o, a)| a != attacks && self.units.contains(o)).map(|&(o, _)| self.unit_get_team(o)).collect();
+            teams.sort();
+            teams.dedup();
+            for t in teams {
+                self.crusade_on_fought(u, t);
             }
         }
     }
@@ -286,6 +314,16 @@ impl Game {
         let Some(idx) = self.crusade_of_host(new_owner) else { return };
         if self.crusades[idx].dissolving || !conquest {
             return;
+        }
+        // Taking a city is fighting its owner, defended or not: the lent units at it did.
+        let old_team = self.players[old_owner].team;
+        for u in self.crusade_lent_units(idx, None) {
+            if self.unit_plot_opt(u).is_some_and(|q| {
+                let ((x, y), (cx, cy)) = (self.map.xy(q), self.map.xy(plot));
+                self.plot_distance(x, y, cx, cy) <= 1
+            }) {
+                self.crusade_on_fought(u, old_team);
+            }
         }
         let Some(c) = self.map.plots[plot].plot_city.filter(|&c| self.cities.contains(c) && self.cities[c].owner == new_owner) else { return };
         let Some(victim) = self.crusades[idx].victim.filter(|&v| self.players[v].alive) else { return };
