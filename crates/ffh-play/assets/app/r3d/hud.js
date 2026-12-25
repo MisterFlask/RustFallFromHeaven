@@ -788,7 +788,8 @@ function drawPathDiscs(r3d, cam, g, inView) {
     return r3d.project(cam, [r3d.nearX(x + 0.5) + dx, Math.max(SEA, r3d.world.heightAt(x + 0.5, my)) + 0.02, -my]);
   };
   // (Plots away from the camera are drawn smaller than `r3d.ts`.)
-  const plan = v.planOffer();
+  // (`planOffer` answers in the game's plots; the overlay here is turned with the view: turn.js.)
+  const plan = v.planOffer() && o.plan;
   const west = plan && place(plan.x, plan.y, -0.5), east = plan && place(plan.x, plan.y, 0.5);
   const R = discSizes(r3d.ts, v.touch, west && east ? east.x - west.x : undefined);
   const offer = R.plan ? plan : null;

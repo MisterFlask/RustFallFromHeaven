@@ -73,8 +73,8 @@ test("the view and the units turn; facing north they are the game's own", () => 
   const m = map();
   setMap(m);
   setView({ units: [{ id: 7, x: 1, y: 2 }], groups: [], cities: [{ id: 3, x: 0, y: 0 }], players: [] });
-  const calls = [];
-  const view = { map: m, cam: { cx: 1.5, cy: 2.5, ts: 96 }, overlay: { hover: { x: 1, y: 2 }, targets: [[1, 2]] }, note(v) { this.last = v; calls.push(this === view); } };
+  const calls = [], open = () => {};
+  const view = { map: m, cam: { cx: 1.5, cy: 2.5, ts: 96 }, overlay: { hover: { x: 1, y: 2 }, plan: { x: 1, y: 2, open }, targets: [[1, 2]] }, note(v) { this.last = v; calls.push(this === view); } };
   const v = turnedView(view);
   setTurn(0, 0, m);
   assert.equal(TS.view, S.view);
@@ -85,6 +85,7 @@ test("the view and the units turn; facing north they are the game's own", () => 
   assert.equal(unitsAt(1, 1)[0].id, 7);
   assert.equal(TS.view.units[0], TS.units.get(7));
   assert.deepEqual(v.overlay.hover, { x: 1, y: 1 });
+  assert.deepEqual(v.overlay.plan, { x: 1, y: 1, open });
   assert.deepEqual(v.overlay.targets, [[1, 1]]);
   assert.deepEqual(v.cam, { cx: 1.5, cy: 1.5, ts: 96 });
   v.note(5);
