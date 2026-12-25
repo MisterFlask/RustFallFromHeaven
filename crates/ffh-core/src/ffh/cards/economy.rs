@@ -187,8 +187,20 @@ impl Game {
 
     /// The production cost of `unit` for `p` before the game's modifiers: the unit's own cost;
     /// for a unit only a building trains (`production_cost` -1), that building's price
-    /// (`train_units`); the Mithril Golem at half for Golems of the Earthmother.
+    /// (`train_units`); the Mithril Golem at half for Golems of the Earthmother. A civilization's
+    /// fighters cost its `fighter_cost_percent` more (the Doviello).
     pub fn player_unit_base_cost(&self, p: PlayerId, unit: UnitType) -> i32 {
+        let cost = self.player_unit_list_cost(p, unit);
+        match self.player_get_civilization_type(p) {
+            Some(c) if cost > 0 && self.d.civilizations[c].fighter_cost_percent != 0 && self.d.civ_fighter(c, unit) => {
+                (cost * (100 + self.d.civilizations[c].fighter_cost_percent) / 100).max(1)
+            }
+            _ => cost,
+        }
+    }
+
+    /// [`Self::player_unit_base_cost`] before the civilization's percentage.
+    fn player_unit_list_cost(&self, p: PlayerId, unit: UnitType) -> i32 {
         let d = self.d;
         let info = &d.units[unit];
         if info.production_cost == -1 {

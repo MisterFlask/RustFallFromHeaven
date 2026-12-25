@@ -476,7 +476,7 @@ fn choose_spike(g: &Game, p: PlayerId) -> Option<Spike> {
                 continue;
             }
             // Both powers on the day: ours with the new army, theirs grown by a percent a turn.
-            let ours = power + missing * g.d.units[arm.unit].power_value.max(0) as i64;
+            let ours = power + missing * g.player_unit_power(p, arm.unit).max(0) as i64;
             let ratio = ours * 100 / (theirs * (100 + turns) / 100).max(1);
             if ratio < bar.need_ratio || beaten_by(g, p, target, ours).is_some() {
                 continue;

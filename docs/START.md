@@ -28,7 +28,7 @@ squad from its founding (docs/SIEGES.md), so the capital's guards take the home 
   now.
 - **The field squad** (`start_squads` in data/json/civilizations.jsonc: a list of squads, one a
   civilization now): a list of unit classes filling the base squad size
-  (`ENGAGEMENT_SQUAD_PLACES_BASE`, 3). A class is the civilization's own unit (`civ_unit`: the
+  (`ENGAGEMENT_SQUAD_PLACES_BASE`, 3; the Doviello 2 Militia, their squads hold one fewer). A class is the civilization's own unit (`civ_unit`: the
   Clan of Embers' Goblin, the Malakim's Lightbringer); a class the civilization lacks is skipped.
 - **The handicap's units** as before: the starting defense, worker and explore units of the
   handicap and, for an AI, its AI extras (`ai_starting_defense_units` and the like). The Deity AI
@@ -73,7 +73,8 @@ Costs are at Normal speed. None of this has been measured in games.
 
 | Civilization | Field squad | Why |
 |---|---|---|
-| Default (Luchuirp, Kuriotates, Sidar, Lanun, Balseraphs, Calabim, Illians, Ljosalfar, Grigori, Khazad, Doviello) | 2 Militia, Slinger | the standard kit |
+| Default (Luchuirp, Kuriotates, Sidar, Lanun, Balseraphs, Calabim, Illians, Ljosalfar, Grigori, Khazad) | 2 Militia, Slinger | the standard kit |
+| Doviello | 2 Militia | squads that hold one fewer (docs/PORTING.md) |
 | Bannor, Elohim, Malakim | 2 Militia, Mender (Lightbringer for Malakim) | disciples and healers |
 | Amurites, Sheaim | 2 Militia, Mystic | mages |
 | Hippus, Clan of Embers, Svartalfar | 2 Militia, Scout (Goblin for Clan of Embers) | riders, raiders, and recon |

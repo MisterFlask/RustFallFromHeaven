@@ -456,6 +456,23 @@ pub fn civ_help(d: &GameData, c: CivilizationType) -> String {
     if let Some(p) = info.unit_promotion {
         b.push_str(&format!("{NEWLINE}[ICON_BULLET]Its land units start with the [LINK=literal]{}[\\LINK] promotion", display(d, p)));
     }
+    // This game's (docs/PORTING.md, "The Doviello are few and hardy").
+    if info.squad_places_change != 0 {
+        let n = info.squad_places_change;
+        b.push_str(&format!("{NEWLINE}[ICON_BULLET]{n:+} squad {}", if n.abs() == 1 { "place" } else { "places" }));
+    }
+    if let Some(p) = info.fighter_promotion {
+        b.push_str(&format!(
+            "{NEWLINE}[ICON_BULLET]Its land combat units start with the [LINK=literal]{}[\\LINK] promotion (of heroes, only its own)",
+            display(d, p)
+        ));
+        for line in super::promotion::effects(d, p).split(NEWLINE).filter(|l| !l.is_empty()) {
+            b.push_str(&format!("{NEWLINE}[SPACE][SPACE]{line}"));
+        }
+    }
+    if info.fighter_cost_percent != 0 {
+        b.push_str(&format!("{NEWLINE}[ICON_BULLET]{:+}%[ICON_PRODUCTION] cost for those units", info.fighter_cost_percent));
+    }
     // This game's (docs/CARDS.md, Wake the Hill Clans).
     for y in 0..YieldType::NUM {
         let n = info.hills_yield_change[y];
@@ -864,6 +881,16 @@ mod tests {
             assert_eq!(civ_help(d, c).contains("for its land units in boats"), d.civilizations[c].embarked_moves_change != 0, "{}", crate::names::name(d, c));
         }
         assert!(page("CIVILIZATION_LANUN").contains("[ICON_BULLET]+1 water tile per turn for its land units in boats"));
+    }
+
+    /// The Doviello's page says their squads are smaller and their fighters hardier and dearer.
+    #[test]
+    fn the_doviello_say_they_are_few_and_hardy() {
+        let d = ffh_data::global();
+        let page = civ_help(d, d.t::<CivilizationType>("CIVILIZATION_DOVIELLO"));
+        for part in ["[ICON_BULLET]-1 squad place", "[LINK=literal]Pack-Hardened[\\LINK] promotion (of heroes, only its own)", "+25%[ICON_PRODUCTION] cost for those units", "+40% HP"] {
+            assert!(page.contains(part), "{part}: {page}");
+        }
     }
 
     /// A civilization that only enters during a game says whose technologies it knows, not that it

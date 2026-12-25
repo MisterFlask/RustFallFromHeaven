@@ -112,6 +112,32 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
+- **The Doviello are few and hardy** (2026-12-25, the owner's design: the opposite of the Clan of
+  Embers' hordes). Three fields of their entry in `civilizations.jsonc`:
+  - `squad_places_change` -1: their squads hold 2, 3 with Warfare and 4 with Military Strategy
+    (`Game::player_squad_places`), and so do their cities' guards, their commissions and the free
+    garrison of each city.
+  - `fighter_promotion` Pack-Hardened: +40% HP, +25% attack, defence, magic and magic defence, on every land
+    unit of theirs with an attack or a defence: casters, siege, priests, summons and city guards
+    too. Of the heroes only their own, the War Machine and Lucian (`GameData::civ_fighter`).
+  - `fighter_cost_percent` 25: the same units cost that much more production
+    (`Game::player_unit_base_cost`). Their upgrade spells cost 25 / 50 / 100 gold (20 / 40 / 80).
+  - They start with 2 Militia (no Slinger). A fighter counts for more in its owner's power
+    (`Game::player_unit_power`).
+  - *Why these numbers* (`ffh battles`, 800 battles a line, half attacking; one unit fewer than the
+    other side, open ground; share won, then units lost a battle, theirs / the other's):
+
+    | Squads | +25% HP | +40% HP (kept) | +50% HP |
+    |---|---|---|---|
+    | 2 Sons of Asena, Javelin Thrower v 3 Axemen, Archer | 64% | 79%, 0.35 / 1.15 | 86% |
+    | 4 Battlemasters v 5 Champions | 33% | 42%, 0.67 / 0.92 | 51% |
+    | 3 Battlemasters, Javelin Thrower v 3 Champions, 2 Archers | 30% | 39%, 1.18 / 1.30 | 45% |
+    | 3 Battlemasters, Shaman v 3 Champions, Adept, Archer | 22% | 35%, 1.35 / 1.19 | 47% |
+    | 3 Battlemasters, Catapult v 4 Champions, Catapult | 42% | 53%, 0.60 / 0.76 | 56% |
+    | Lucian, Militia v 2 Militia, Slinger (the opening) | | 31%, 0.81 / 0.86 | |
+
+    (The +25% and +50% columns are 300 battles a line.) They win fewer battles but trade well:
+    fewer units lost than killed in all but the casters' line.
 - **The top and the bottom of the world** (2026-12-25; the owner took the proposal as made). The map
   stays flat: it wraps east-west and ends in the north and the south. "Armies go around the top,
   fleets go around the bottom."

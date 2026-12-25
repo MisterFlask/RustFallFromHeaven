@@ -515,8 +515,8 @@ mid-move is wrong.
 
 `Game::team_raid_squads_abroad(t, other)` is the number of squads of `t`'s players that stand on
 land plots owned by a player of `other`. It does not follow the armies' bookkeeping: on each such
-plot, each player's units that stand in squads count the team's squad places
-(`team_squad_places`: 3 at the start, 4 with Warfare, 5 with Military Strategy; docs/ENGAGEMENTS.md,
+plot, each player's units that stand in squads count that player's squad places
+(`player_squad_places`, one fewer for the Doviello: 3 at the start, 4 with Warfare, 5 with Military Strategy; docs/ENGAGEMENTS.md,
 "Squads") to a squad, `ceil(n / places)`, whatever army, garrison or group they are in, and the
 counts are summed over the plots and the team's players **(default)**. (It counted
 `ENGAGEMENT_SQUAD_PLACES`, 5, until squads grew with techs on 2026-12-01.) A unit of a commissioned army counts its places (a
