@@ -26,6 +26,8 @@ import "./assets/index.js";
 
 const ZOOMS = [28, 40, 56, 72, 96, 128, 168, 220];
 export const DEFAULT_ZOOM = 96;
+/** The plots kept between the view and the edge a turned map is cut at (Map3D.syncCut). */
+const CUT_MARGIN = 1.5;
 /** How many `sync:*` User Timing measures a renderer leaves (`syncMeasure`): the start-up's (its
  *  timeline reads them: two or three syncs of up to six stages), not a whole session's -- the
  *  frames' stop too (render). */
@@ -325,7 +327,15 @@ export class Map3D {
   }
 
   zooms() {
-    return ZOOMS;
+    // (Facing east or west the world's width lies away from the camera, and is drawn once: no zoom
+    // that would show past it.)
+    const map = this.view.map;
+    if (!map?.cut_y) return ZOOMS;
+    const fit = ZOOMS.filter((ts) => {
+      const [before, beyond] = this.reach(ts);
+      return before + beyond <= map.h;
+    });
+    return fit.length ? fit : ZOOMS.slice(-1);
   }
 
   // --- what a mode built on this renderer changes (the HD-2D mode, hd2d/index.js) -------------
@@ -489,20 +499,36 @@ export class Map3D {
     if (map && setTurn(dir, this.farCut(dir), map)) this.turned();
   }
 
-  /** Where a wrapping map is cut open for heading `dir`: on the far side of the world from the
-   *  camera. */
-  farCut(dir) {
-    const { cam, map } = this.mapView;
-    return (dir === 3 ? map.w - cam.cx : cam.cx) - map.w / 2;
+  /** How far the view reaches before and beyond the camera's plot at zoom `ts`, in plots. */
+  reach(ts = this.ts) {
+    const r = this.visibleRect(this.camera(ts)), { cy } = this.view.cam;
+    return [cy - r.y0 + CUT_MARGIN, r.y1 - cy + CUT_MARGIN];
   }
 
-  /** Cuts a wrapping map elsewhere when the view nears the edge it was cut at. (Not when the camera
-   *  is already about the middle: a view that wide shows the edge wherever it is.) */
-  syncCut() {
+  /** Where a wrapping map is cut open for heading `dir`: on the far side of the world, so that a
+   *  view about the camera has as much of the map before it as beyond it. `dx`: and about the
+   *  camera moved by dx of the game's columns. */
+  farCut(dir, dx = 0) {
+    const { cam, map } = this.mapView;
+    const [before, beyond] = this.reach(this.mapView.cam.ts);
+    const at = dir === 3 ? map.w - cam.cx : cam.cx, to = at + (dir === 3 ? -dx : dx);
+    const lo = Math.min(at, to) - before, hi = Math.max(at, to) + beyond;
+    return lo - (map.w - (hi - lo)) / 2;
+  }
+
+  /** Cuts a wrapping map elsewhere when the view, or the view after the camera moves by `dx` of the
+   *  game's columns, would reach the edge it was cut at: true when it did. The land is the same
+   *  land wherever it is cut (world.js setFrame), so nothing on screen changes. (`zooms` keeps a
+   *  view from being wider than the world.) */
+  syncCut(dx = 0) {
     const map = this.view.map;
-    if (!map?.cut_y || Math.abs(this.view.cam.cy - map.h / 2) < map.h / 8) return;
-    const r = this.visibleRect(this.camera());
-    if (r.y0 < 2 || r.y1 > map.h - 2) this.face(turn.dir);
+    if (!map?.cut_y) return false;
+    const [before, beyond] = this.reach();
+    const cy = this.view.cam.cy, to = cy + (turn.dir === 3 ? -dx : dx);
+    if (Math.min(cy, to) - before >= 0 && Math.max(cy, to) + beyond <= map.h) return false;
+    if (!setTurn(turn.dir, this.farCut(turn.dir, dx), this.mapView.map)) return false;
+    this.turned();
+    return true;
   }
 
   /** The heading or the cut changed: everything built stands somewhere else now. */
@@ -512,6 +538,7 @@ export class Map3D {
     this.sea.key = this.sea.laneKey = "";
     for (const m of [this.tweens, this.facing, this.lastPos]) m?.clear();
     this.dirty = true;
+    this.rebuilt = true;
   }
 
   /** The game's step for one of (dx, dy) plots to the right and up on the screen. */
@@ -924,6 +951,16 @@ export class Map3D {
     this.dirty = true;
   }
 
+  /** Draws at once, not at the next frame (a turn of the view: map.js turnBy). */
+  drawNow() {
+    if (this.lost || !this.compiled) return;
+    this.lastFrame = performance.now();
+    this.dirty = false;
+    this.render(this.cfg.animate && !this.view.reduceMotion() ? (this.lastFrame - this.t0) / 1000 : this.time);
+    this.renderedAt = null;
+    this.rebuilt = false;
+  }
+
   loop() {
     if (!this.running) return;
     this.raf = requestAnimationFrame(() => this.loop());
@@ -969,7 +1006,9 @@ export class Map3D {
     this.dirty = false;
     try {
       this.render(animate ? (now - this.t0) / 1000 : this.time);
-      this.renderedAt = now;
+      // (A frame that built the whole map says nothing of what a frame costs.)
+      this.renderedAt = this.rebuilt ? null : now;
+      this.rebuilt = false;
     } catch (e) {
       console.error("r3d frame:", e);
     }
@@ -1098,6 +1137,8 @@ export class Map3D {
       for (let k = Math.floor((rect.x0 - 2) / map.w); k <= Math.floor((rect.x1 + 2) / map.w); k++) copies.push(k * map.w);
     } else copies.push(0);
     this.scene.setView(rect, copies, this.ts < 48, this.ts, cam.viewProj);
+    // (Turned or cut anew: every chunk of ground in view now, not a few a frame with holes between.)
+    if (this.rebuilt) this.scene.budget.n = Infinity;
     // The Sea layer's frame: on or off, the zoom, the sea outlined (hovered, or its panel open).
     this.sea.frame = { layer: v.layer === "sea" && !v.overlay.city, ts: this.ts, focus: v.seaHover ?? v.seaPanel ?? null, pitch: cam.pitch, rect };
     Object.assign(this.scene.overlayOpts, this.gridOpts());

@@ -12,8 +12,11 @@
 // - Map3D turns what it is asked (`plotTo`, `pointTo`) and what it answers (`plotFrom`, `stepFrom`).
 //
 // A map that wraps east-west would wrap north-south once turned a quarter, which the renderer does
-// not draw. Facing east or west it is cut open instead, along a column far from the camera (`cut`),
-// and cut again when the camera comes near the edge (Map3D.syncCut).
+// not draw. Facing east or west it is cut open instead, along a column out of view (`cut`), and cut
+// again before the view reaches it (Map3D.syncCut); no zoom shows more than the world (Map3D.zooms).
+//
+// The land is the game's, whichever side it is seen from and wherever it is cut: its noise, its
+// rivers' courses and what is rolled for a plot go by the game's plots (`turned`, world.js setFrame).
 
 import { S } from "../state.js";
 
@@ -94,7 +97,9 @@ const pairs = (list) => (Array.isArray(list) ? list.map(([x, y]) => plotTo(x, y)
 export const turnedLines = (lines) => (turn.dir && lines ? lines.map(pairs) : lines);
 
 /** The `map` reply turned: its layers a value a plot, its rivers on the turned plots' own south
- *  (bit 1) and east (bit 2) edges. `cut_y`: the map goes on over its north edge (it was cut). */
+ *  (bit 1) and east (bit 2) edges. `cut_y`: the map goes on over its north edge (it was cut).
+ *  `turned`: the game's map, each plot's index on it, the heading and the cut, for the world's
+ *  shape and its rolls, which belong to the game's plots (world.js). */
 export function turnedMap(map) {
   if (!turn.dir || !map) return map;
   return once(map, () => {
@@ -108,7 +113,7 @@ export function turnedMap(map) {
         from[y * tw + x] = gy * w + gx;
       }
     }
-    const out = { ...map, w: tw, h: th };
+    const out = { ...map, w: tw, h: th, turned: { game: map, from, dir: turn.dir, cut: turn.cut } };
     if (turn.dir % 2) Object.assign(out, { wrap_x: !!map.wrap_y, wrap_y: false, cut_y: !!map.wrap_x });
     for (const [k, v] of Object.entries(map)) {
       if ((!Array.isArray(v) && !ArrayBuffer.isView(v)) || v.length !== n) continue;

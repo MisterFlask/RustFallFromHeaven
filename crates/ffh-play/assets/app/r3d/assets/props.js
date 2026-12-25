@@ -1083,9 +1083,9 @@ function ridgesOf(ctx, param) {
     const vx = bx - ax, vz = bz - az, dist = Math.hypot(vx, vz);
     const len = diag ? Math.SQRT2 : 1, scale = dist / len;
     const k = RIDGE_LINKS.findIndex(([ex, ey]) => ex === dx && ey === dy);
-    const variant = (diag ? RIDGE_VARIANTS : 0) + Math.floor(hashf(i, 91 + k) * RIDGE_VARIANTS) % RIDGE_VARIANTS;
+    const variant = (diag ? RIDGE_VARIANTS : 0) + Math.floor(hashf(ctx.id ?? i, 91 + k) * RIDGE_VARIANTS) % RIDGE_VARIANTS;
     // Either way along the link (the model is not symmetric).
-    const yaw = Math.atan2(-vz, vx) + (hashf(i, 95 + k) < 0.5 ? Math.PI : 0);
+    const yaw = Math.atan2(-vz, vx) + (hashf(ctx.id ?? i, 95 + k) < 0.5 ? Math.PI : 0);
     out.push({ asset: "feat.ridge", param, variant, dx: (ax + bx) / 2, dz: (az + bz) / 2, scale, foundation: 0.5 * len * scale, yaw, always: true });
   }
   return out;
@@ -5100,7 +5100,7 @@ function onRoadOf(ctx) {
 
 /** The plot's field layout (fields.js), drawn back from the rivers round it (dress.js gives the
  *  context its riversAround; the lab's grid has none). */
-const layoutOf = (ctx) => fieldLayout(ctx.i, ctx.improvement, ctx.bonus, ctx.rivers ?? 0);
+const layoutOf = (ctx) => fieldLayout(ctx.id ?? ctx.i, ctx.improvement, ctx.bonus, ctx.rivers ?? 0);
 
 /** A farm on its fields (fields.js): the farmstead (a barn or a granary) in its yard with its
  *  haystacks and, on some farms, a cart or its tools; fence runs along the field edges, stooks on
@@ -5124,7 +5124,7 @@ function farmOf(ctx, part, yj) {
   if (kit < 0.6) {
     const ok = (x, z) =>
       Math.abs(x) < 0.42 && Math.abs(z) < 0.42 && Math.hypot(x - yard.x, z - yard.z) > 0.17 && Math.hypot(x - (yard.x - s * 0.2), z - hz) > 0.12 &&
-      !inField(ctx.i, ctx.improvement, ctx.bonus, ctx.rivers ?? 0, x, z, 0.03) && !road([[x, z]], 0.04) && (!ctx.unit || Math.hypot(x, z) > 0.22) &&
+      !inField(ctx.id ?? ctx.i, ctx.improvement, ctx.bonus, ctx.rivers ?? 0, x, z, 0.03) && !road([[x, z]], 0.04) && (!ctx.unit || Math.hypot(x, z) > 0.22) &&
       (!ctx.world || ctx.world.riverDist(ctx.x + 0.5 + x, ctx.y + 0.5 - z) > RIVER_HALF + RIVER_WANDER + 0.06);
     for (let k = 0; k < 10; k++) {
       const a = ka + k * 2.4, d = 0.19 + 0.02 * (k % 3);
@@ -5416,7 +5416,7 @@ extendCatalog({
   // so mostly arches where the road runs east-west (its side toward the camera), mostly flat slab
   // bridges where it runs north-south.
   bridge: (ctx) => {
-    const h = hashf(ctx.i, ctx.crossing ?? 0, 0x5b1d), v = hashf(ctx.i, ctx.crossing ?? 0, 0x5b1e);
+    const h = hashf(ctx.id ?? ctx.i, ctx.crossing ?? 0, 0x5b1d), v = hashf(ctx.id ?? ctx.i, ctx.crossing ?? 0, 0x5b1e);
     return { asset: (ctx.alongX ? h < 0.75 : h < 0.25) ? "bridge.arch" : "bridge.slab", variant: v < 0.65 ? 0 : 1 };
   },
 });

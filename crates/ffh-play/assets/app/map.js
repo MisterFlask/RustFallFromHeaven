@@ -28,6 +28,11 @@ import { plateTag } from "./raids.js";
 const ZOOMS = [12, 16, 24, 32, 48, 64];
 /** The smallest tile (CSS px) the battle markers are drawn and clicked at (`battleMarkerAt`). */
 const BATTLE_MARKER_MIN_TS = 32;
+/** A turn of the view (`turnBy`): how far its pictures swing, and for how long: the old one off (it
+ *  slows as it goes: the new one may take a while), the new one in. */
+const SWING_DEG = 13;
+const SWING_OUT_MS = 520;
+const SWING_IN_MS = 320;
 /** Keyboard scrolling (W A S D, `scrollHold`): the speed is SCROLL_VIEWS of the view's short side a
  *  second, within [SCROLL_MIN, SCROLL_MAX] CSS px; the velocity eases with this time constant (s)
  *  and the view is at rest below SCROLL_REST px a second. A press scrolls as a hold of at least
@@ -530,6 +535,7 @@ export class MapView {
     this.canvas.height = Math.round(this.vh * this.dpr);
     this.canvas.style.width = `${this.vw}px`;
     this.canvas.style.height = `${this.vh}px`;
+    this.keepZoom();
     if (this.overlay.city?.frame) this.frameCity(this.overlay.city);
     this.fitMini();
     // The bitmap fills the canvas's content box (a frame may surround it).
@@ -588,13 +594,64 @@ export class MapView {
     return this.r3d?.heading ?? 0;
   }
 
-  /** Turns the view to `heading` (any integer), about its centre. */
+  /** Turns the view by `quarters` clockwise, swinging: the picture so far swings off and fades over
+   *  the new one swinging in. The map is dressed anew for the side it is seen from, which holds the
+   *  page up a while: the pictures' swings are the compositor's, and run on meanwhile. */
+  turnBy(quarters) {
+    if (!this.r3d || !this.map) return;
+    // (Pressed again before the turn was drawn: one turn, further.)
+    const from = this.swing?.to ?? this.heading;
+    const to = (((from + quarters) % 4) + 4) % 4;
+    if (this.swing) {
+      this.swing.to = to;
+      return;
+    }
+    if (to === this.heading) return;
+    if (this.reduceMotion() || document.hidden || !this.r3d.frames) return this.face(to);
+    this.cancelGlide();
+    this.hideTip();
+    this.ghost?.remove();
+    const old = this.r3d.canvas, ghost = document.createElement("canvas");
+    ghost.width = old.width;
+    ghost.height = old.height;
+    ghost.className = "turn-ghost";
+    const g = ghost.getContext("2d");
+    g.drawImage(old, 0, 0);
+    g.drawImage(this.canvas, 0, 0, ghost.width, ghost.height);
+    this.canvas.after(ghost);
+    this.ghost = ghost;
+    // Turning right, the land goes left round the view: the picture turns the other way. (Scaled to
+    // cover the screen's corners while it stands askew.)
+    const side = quarters > 0 ? -1 : 1, rad = (SWING_DEG * Math.PI) / 180;
+    const wide = Math.max(this.vw / this.vh, this.vh / this.vw);
+    const askew = (s) => `rotate(${s * SWING_DEG}deg) scale(${Math.cos(rad) + Math.sin(rad) * wide})`;
+    const level = "rotate(0deg) scale(1)";
+    ghost.animate([{ transform: level }, { transform: askew(side) }], { duration: SWING_OUT_MS, easing: "cubic-bezier(0.3, 0, 0.3, 1)", fill: "forwards" });
+    this.swing = { to };
+    // Two frames on, the compositor has the swing.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const { to } = this.swing;
+      this.swing = null;
+      this.face(to);
+      this.draw();
+      this.r3d.drawNow();
+      old.animate([{ transform: askew(-side) }, { transform: level }], { duration: SWING_IN_MS, easing: "cubic-bezier(0.1, 0.6, 0.3, 1)" });
+      this.canvas.animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }], { duration: SWING_IN_MS });
+      ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SWING_IN_MS * 0.55, easing: "ease-out", fill: "forwards" }).finished.then(() => {
+        ghost.remove();
+        if (this.ghost === ghost) this.ghost = null;
+      }, () => {});
+    }));
+  }
+
+  /** Turns the view to `heading` (any integer) about its centre, at once. */
   face(heading) {
     const dir = ((heading % 4) + 4) % 4;
     if (!this.r3d || !this.map || dir === this.heading) return;
     this.cancelGlide();
     this.hideTip();
     this.r3d.face(dir);
+    this.keepZoom();
     this.h.heading?.(dir);
     if (this.overlay.city) this.frameCity(this.overlay.city);
     this.request();
@@ -727,6 +784,8 @@ export class MapView {
     // The camera stays unwrapped through the glide (the renderer handles any centre); it is
     // normalised at the end. Longer hops take a little longer, capped so a cross-map jump is a
     // quick sweep, not a slog.
+    // (A map cut open for its heading is cut anew before the glide rather than in the middle of it.)
+    if (this.r3d?.syncCut(dx)) this.r3d.sync();
     this.anim = { sx: this.cam.cx, sy: this.cam.cy, dx, dy, t0: performance.now(), dur: Math.min(460, 170 + dist * 7) };
     if (!this.animRaf) this.stepGlide();
   }
@@ -1000,6 +1059,14 @@ export class MapView {
     if (this.cityCamera) this.cityCamera.ts = this.gameZoom;
     else this.snapZoom(this.gameZoom);
     this.request();
+  }
+
+  /** The zoom moved to one of the renderer's steps when it is none (facing east or west the widest
+   *  may not be). */
+  keepZoom() {
+    if (!this.r3d || !this.map || this.zooms().includes(this.cam.ts)) return;
+    this.snapZoom();
+    this.r3d.ts = this.cam.ts;
   }
 
   /** The zoom moved to the renderer's nearest step (or `ts` when given). */

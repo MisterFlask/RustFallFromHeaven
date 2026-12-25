@@ -75,12 +75,34 @@ try {
       if (mv.map.wrap_x) {
         mv.cam = { ...cam, cx: 0.5 };
         draw();
-        const rect = r3d.visibleRect(r3d.camera());
-        seam = { ...miss(0, at[1]), edge: heading % 2 === 1 && (rect.y0 < 0 || rect.y1 > mv.map.w) };
+        const edge = () => {
+          const { y0, y1 } = r3d.visibleRect(r3d.camera());
+          return heading % 2 === 1 && (y0 < 0 || y1 > mv.map.w);
+        };
+        seam = { ...miss(0, at[1]), edge: edge() };
+        // At no zoom, wherever the camera stands, does the edge the map is cut at show.
+        for (const z of mv.zooms()) for (let cx = 0.5; cx < mv.map.w; cx += 7) {
+          mv.cam = { ...cam, cx, ts: z };
+          r3d.ts = z;
+          r3d.syncCut();
+          if (edge()) seam.edge = true;
+        }
+        seam.zooms = mv.zooms().length;
+        r3d.ts = ts;
         mv.cam = cam;
         draw();
       }
-      return { ms, pick, drag, seam, size: [mv.map.w, mv.map.h], sprites: r3d.spriteStatic.list.length };
+      // The woods, plants and stones that stand where they do facing north. (Not all: what stood
+      // before a town, a force or a site makes way, and another plot stands before it now.)
+      const spots = new Set();
+      for (const it of r3d.spriteStatic.list) {
+        if (!it.landscape) continue;
+        const [gx, gy] = r3d.world.gamePoint(it.x, -it.z), w = mv.map.w;
+        spots.add(`${it.key} ${Math.round((((gx % w) + w) % w) * 50)} ${Math.round(gy * 50)}`);
+      }
+      window.spots0 ??= spots;
+      const same = Math.round((100 * [...spots].filter((k) => window.spots0.has(k)).length) / spots.size);
+      return { ms, same, pick, drag, seam, size: [mv.map.w, mv.map.h], sprites: r3d.spriteStatic.list.length };
     }, { heading, at, ts: Number(args.ts ?? 96) });
     // (Up to a dip in the ground's height at the middle: 3 px of the drag.)
     const ok = r.pick.wrong <= r.pick.n * 0.1 && Math.abs(r.drag[0] - 60) <= 3 && Math.abs(r.drag[1] - 40) <= 6 && !(r.seam?.edge || r.seam?.wrong > r.seam?.n * 0.1);

@@ -245,32 +245,38 @@ export class SeaLayer {
       x += L.boxW;
     }
     const H = y + rowH;
-    const [cA, gA] = canvas2d(ATLAS_W, H);
-    const [, gB] = canvas2d(ATLAS_W, H);
-    gA.font = font;
-    gA.textBaseline = "middle";
-    gA.fillStyle = "#ffffff";
-    for (const L of laid) {
-      let tx = L.ax + pad;
-      const ty = L.ay + rowH / 2;
-      L.chars.forEach((ch, k) => {
-        gA.fillText(ch, tx, ty);
-        tx += L.widths[k] + spacing;
-      });
+    // (The same names in the same places: the lettering stands -- a turn of the view moves only
+    // the quads.)
+    const lettered = JSON.stringify([H, laid.map((L) => [L.sea.name, L.ax, L.ay])]);
+    if (!this.namesTex || lettered !== this.lettered) {
+      this.lettered = lettered;
+      const [cA, gA] = canvas2d(ATLAS_W, H);
+      const [, gB] = canvas2d(ATLAS_W, H);
+      gA.font = font;
+      gA.textBaseline = "middle";
+      gA.fillStyle = "#ffffff";
+      for (const L of laid) {
+        let tx = L.ax + pad;
+        const ty = L.ay + rowH / 2;
+        L.chars.forEach((ch, k) => {
+          gA.fillText(ch, tx, ty);
+          tx += L.widths[k] + spacing;
+        });
+      }
+      // The halo: the lettering blurred in one pass. (A filter on the context blurs the whole
+      // canvas at every fillText: minutes for the names of a large map revealed.)
+      gB.filter = `blur(${Math.round(NAME_PX * 0.12)}px)`;
+      gB.drawImage(cA, 0, 0);
+      const a = gA.getImageData(0, 0, ATLAS_W, H).data;
+      const b = gB.getImageData(0, 0, ATLAS_W, H).data;
+      const px = new Uint8Array(ATLAS_W * H * 4);
+      for (let i = 0; i < ATLAS_W * H; i++) {
+        px[i * 4] = Math.min(255, b[i * 4 + 3] * 1.6);
+        px[i * 4 + 3] = a[i * 4 + 3];
+      }
+      if (this.namesTex) gl.deleteTexture(this.namesTex);
+      this.namesTex = texture(gl, ATLAS_W, H, { data: px, mips: true });
     }
-    // The halo: the lettering blurred in one pass. (A filter on the context blurs the whole
-    // canvas at every fillText: minutes for the names of a large map revealed.)
-    gB.filter = `blur(${Math.round(NAME_PX * 0.12)}px)`;
-    gB.drawImage(cA, 0, 0);
-    const a = gA.getImageData(0, 0, ATLAS_W, H).data;
-    const b = gB.getImageData(0, 0, ATLAS_W, H).data;
-    const px = new Uint8Array(ATLAS_W * H * 4);
-    for (let i = 0; i < ATLAS_W * H; i++) {
-      px[i * 4] = Math.min(255, b[i * 4 + 3] * 1.6);
-      px[i * 4 + 3] = a[i * 4 + 3];
-    }
-    if (this.namesTex) gl.deleteTexture(this.namesTex);
-    this.namesTex = texture(gl, ATLAS_W, H, { data: px, mips: true });
     const verts = [];
     // The letters' height in plots (sized to the sea, fitted to its length), then moved or made
     // smaller where two names would cover each other.

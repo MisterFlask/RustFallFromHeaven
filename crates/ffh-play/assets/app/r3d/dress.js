@@ -176,14 +176,14 @@ export function dressStatic(world, map, plots = null, env = staticEnv(world)) {
       // A deposit whose mana counts (the `mana_on` layer) is its sphere's shrine.
       const imp = drawnImprovement(map.improvement[i] >= 0 ? tname("ImprovementType", map.improvement[i]) : null, bonus, map.mana_on?.[i] === 1);
       const held = !!city || unitAt.has(i) || !!imp;
-      const r = rng(i * 31 + 7);
+      const r = rng(world.id(i) * 31 + 7);
       // The plot owner's civilization and architectural family (a cottage in elven land is elven).
       const ownerId = map.owner[i] >= 0 ? map.owner[i] : -1;
       const ownerP = ownerId >= 0 ? S.players.get(ownerId) : null;
       const civ = ownerP ? tname("CivilizationType", ownerP.civ) : null;
       const family = civ ? CATALOG.family?.(civ, null) ?? "human" : "human";
       const team = ownerId >= 0 ? hexRgb(teamColour(ownerId)) : [0.62, 0.58, 0.5];
-      const ctx = { r, x, y, i, kind, feat, ground, world, hills: kind === KIND.HILLS, peak: kind === KIND.PEAK, held, city: !!city, owner: ownerId, civ, family, unit: unitAt.has(i), bonus, improvement: imp, coast: shoreOf(world, x, y), river: map.river[i] > 0 };
+      const ctx = { r, x, y, i, id: world.id(i), kind, feat, ground, world, hills: kind === KIND.HILLS, peak: kind === KIND.PEAK, held, city: !!city, owner: ownerId, civ, family, unit: unitAt.has(i), bonus, improvement: imp, coast: shoreOf(world, x, y), river: map.river[i] > 0 };
       // Whether something stands on plot j (a city, a unit, an improvement): a range's ridge does
       // not run to a peak whose mountain stands aside for it (props.js ridgesOf).
       ctx.heldAt = (j) => j >= 0 && (cityAt.has(j) || unitAt.has(j) || map.improvement[j] >= 0);
@@ -258,7 +258,7 @@ export function dressStatic(world, map, plots = null, env = staticEnv(world)) {
           }
           if (held && Math.hypot(lx, lz) < 0.32) continue;
           if (ctx.roadDist(lx, lz) < 0.12 || nearRiver(lx, lz) || ctx.inTown(lx, lz)) continue;
-          if (imp && inField(i, imp, bonus, ctx.rivers, lx, lz, 0.03)) continue; // not in the crops
+          if (imp && inField(ctx.id, imp, bonus, ctx.rivers, lx, lz, 0.03)) continue; // not in the crops
           place(pick(rk.asset, "basic.rock"), lx, lz, { variant: rk.variant ?? r.int(0, 7), param: rk.param, scale: (rk.scale ?? 1) * r.range(0.75, 1.3), yaw: r.range(0, 6.28), lift: -0.01, tint: rk.tint });
         }
       }
@@ -275,16 +275,17 @@ export function dressStatic(world, map, plots = null, env = staticEnv(world)) {
       if (imp && !city) {
         // Settlement-like improvements (cottages to towns, forts, towers) belong to the
         // architecture; the rest (farms, mines, lairs, mana nodes, ...) to the props.
-        const got = CATALOG.settlement?.(imp, ctx) ?? CATALOG.improvement?.(imp, ctx) ?? null;
+        // (One the mode claims is a painted card: nothing to plan.)
+        const claimed = !!claims?.improvement.has(i);
+        const got = claimed ? null : CATALOG.settlement?.(imp, ctx) ?? CATALOG.improvement?.(imp, ctx) ?? null;
         const parts = Array.isArray(got) ? got : got ? [got] : [];
         const spot = unitAt.has(i) ? STRUCTURE_SPOT : [0, -0.02];
         const iid = idOf(`imp${i}`);
-        const claimed = !!claims?.improvement.has(i);
         for (const im of parts) {
           const px = im.dx ?? spot[0], pz = im.dz ?? spot[1];
           const yaw = im.yaw ?? r.range(-0.4, 0.4), sc = im.scale ?? 1;
-          if (!claimed) place(im.asset, px, pz, { variant: im.variant ?? r.int(0, 7), param: im.param ?? family, scale: sc, sx: im.sx, sy: im.sy, sz: im.sz, yaw, float: im.float, draft: im.draft, id: im.id ?? iid, team, tint: im.tint });
-          if (!claimed) for (const e of im.emit ?? []) emitters.push(partEmitter(e, x, y, px, pz, yaw, sc, im.float, H));
+          place(im.asset, px, pz, { variant: im.variant ?? r.int(0, 7), param: im.param ?? family, scale: sc, sx: im.sx, sy: im.sy, sz: im.sz, yaw, float: im.float, draft: im.draft, id: im.id ?? iid, team, tint: im.tint });
+          for (const e of im.emit ?? []) emitters.push(partEmitter(e, x, y, px, pz, yaw, sc, im.float, H));
         }
       }
       // The resource's marker.
@@ -315,7 +316,7 @@ export function dressStatic(world, map, plots = null, env = staticEnv(world)) {
             if (d < best) [best, cx, cy] = [d, px, py];
           }
           const bank = Math.max(H(cx + ux * RIVER_BANK, cy + uy * RIVER_BANK), H(cx - ux * RIVER_BANK, cy - uy * RIVER_BANK), SEA + 0.01);
-          const b = CATALOG.bridge?.({ ...ctx, crossing: j, alongX: yaw !== 0 }) ?? null;
+          const b = CATALOG.bridge?.({ ...ctx, crossing: world.id(j), alongX: yaw !== 0 }) ?? null;
           const asset = typeof b === "string" ? b : b?.asset;
           out.push(inst(pick(asset, "basic.bridge"), cx, bank - 0.006, -cy, { yaw, variant: b?.variant ?? r.int(0, 1), plot: i, id: idOf(`bridge${i}:${yaw}`) }));
         };
@@ -375,7 +376,7 @@ function townGround(world, map, cityAt, x, y) {
       else if (map.improvement[j] >= 0) {
         keep.push({ x: dx, z: -dy, r: 0.47 });
         // The neighbour's fields as dress.js and decals.js lay them (squeezed off its rivers).
-        const lay = fieldLayout(j, tname("ImprovementType", map.improvement[j]), map.bonus[j] >= 0 ? tname("BonusType", map.bonus[j]) : null, riversAround(world, map, x + dx, y + dy));
+        const lay = fieldLayout(world.id(j), tname("ImprovementType", map.improvement[j]), map.bonus[j] >= 0 ? tname("BonusType", map.bonus[j]) : null, riversAround(world, map, x + dx, y + dy));
         if (!lay) continue;
         // The fields' bounds, with their fences.
         let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
@@ -459,7 +460,7 @@ function placeBank(world, map, ctx, place) {
   if (edge(x, y + 1, 1, x, y)) cross.push([x + 0.5, y + 1]);
   if (edge(x, y, 2, x + 1, y)) cross.push([x + 1, y + 0.5]);
   if (edge(x - 1, y, 2, x, y)) cross.push([x, y + 0.5]);
-  const r = rng(i * 131 + 17);
+  const r = rng(world.id(i) * 131 + 17);
   const G = 8;
   for (let gy = 0; gy < G; gy++) {
     for (let gx = 0; gx < G; gx++) {
@@ -472,7 +473,7 @@ function placeBank(world, map, ctx, place) {
       if (cross.some(([cx, cy]) => Math.hypot(mx - cx, my - cy) < 0.5)) continue;
       if (ctx.held && Math.hypot(lx, lz) < 0.27) continue;
       if (ctx.inTown(lx, lz)) continue;
-      if (ctx.improvement && inField(i, ctx.improvement, ctx.bonus, ctx.rivers, lx, lz, 0.03)) continue;
+      if (ctx.improvement && inField(ctx.id, ctx.improvement, ctx.bonus, ctx.rivers, lx, lz, 0.03)) continue;
       if (world.heightAt(mx, my, false) < SEA) continue;
       // Clusters: rocks where the broad noise is high, reeds where it is low.
       const clump = clamp(0.5 + world.n2(mx, my, 1.3, 3.1, 7.7) * 1.2, 0, 1);
@@ -495,7 +496,7 @@ function placeBank(world, map, ctx, place) {
   // number of draws per slot, so the rocks and reeds above keep their places. Not in the hells or
   // on snow, sparse and straw-dry in the desert.
   if (!hasRecipe("feat.overhang") || isHellGround(ctx.ground) || ctx.ground === GROUND.SNOW) return;
-  const ro = rng(i * 173 + 41);
+  const ro = rng(world.id(i) * 173 + 41);
   const desert = ctx.ground === GROUND.DESERT;
   const GO = 8;
   for (let gy = 0; gy < GO; gy++) {
@@ -518,7 +519,7 @@ function placeBank(world, map, ctx, place) {
       if (cross.some(([cx, cy]) => Math.hypot(mx - cx, my - cy) < 0.52)) continue;
       if (ctx.held && Math.hypot(lx, lz) < 0.27) continue;
       if (ctx.inTown(lx, lz)) continue;
-      if (ctx.improvement && inField(i, ctx.improvement, ctx.bonus, ctx.rivers, lx, lz, 0.03)) continue;
+      if (ctx.improvement && inField(ctx.id, ctx.improvement, ctx.bonus, ctx.rivers, lx, lz, 0.03)) continue;
       if (world.heightAt(mx, my, false) < SEA) continue;
       const clump = clamp(0.5 + world.n2(mx, my, 1.3, 3.1, 7.7) * 1.2, 0, 1);
       if (roll > (desert ? 0.3 : 0.92) - 0.55 * clump * clump) continue;
@@ -554,7 +555,8 @@ function roadsOf(world, map, x, y, i) {
     const j = world.index(x + dx, y + dy);
     // As decals.js: straight over a river, onto its bridge.
     const bridged = (dy < 0 && !dx && riv(i, 1)) || (dy > 0 && !dx && riv(j, 1)) || (dx > 0 && !dy && riv(i, 2)) || (dx < 0 && !dy && riv(j, 2));
-    const bow = bridged ? 0 : (hashf(Math.min(i, j), Math.max(i, j)) - 0.5) * 0.16 * (i < j ? 1 : -1);
+    const ia = world.id(i), ja = world.id(j);
+    const bow = bridged ? 0 : (hashf(Math.min(ia, ja), Math.max(ia, ja)) - 0.5) * 0.16 * (ia < ja ? 1 : -1);
     const l = Math.hypot(dx, dy);
     const kx = dx * 0.25 - (dy / l) * bow, ky = dy * 0.25 + (dx / l) * bow;
     const line = [];
@@ -605,7 +607,7 @@ function layoutsAround(world, map, x, y) {
       if (j < 0 || map.vis[j] === 0 || map.improvement[j] < 0) continue;
       const imp = tname("ImprovementType", map.improvement[j]);
       const bonus = map.bonus[j] >= 0 ? tname("BonusType", map.bonus[j]) : null;
-      const lay = fieldLayout(j, imp, bonus, riversAround(world, map, x + dx, y + dy));
+      const lay = fieldLayout(world.id(j), imp, bonus, riversAround(world, map, x + dx, y + dy));
       if (lay && (lay.fields.length || lay.paddock)) out.push([dx, -dy, lay]);
     }
   }
@@ -652,7 +654,7 @@ function edgeOf(world, ctx, lays, woods, lx, lz) {
 function scatterFlora(world, map, ctx, place, flora) {
   const { x, y } = ctx;
   // A stream of its own, so how the plants fall never shifts the rest of the plot's dressing.
-  const r = rng(hash32(ctx.i * 977 + 0x51f1));
+  const r = rng(hash32(ctx.id * 977 + 0x51f1));
   const field = (lx, lz, f, o) => world.n2(x + 0.5 + lx, y + 0.5 - lz, f, o, o * 0.7);
   const meadow = (lx, lz) => smoothstep(-0.55, 0.45, field(lx, lz, 0.75, 3.1) + 0.5 * field(lx, lz, 2.1, 7.7));
   const grove = (lx, lz) => smoothstep(-0.3, 0.4, field(lx, lz, 0.4, 11.3) + 0.3 * field(lx, lz, 1.3, 5.9));
@@ -668,7 +670,7 @@ function scatterFlora(world, map, ctx, place, flora) {
     const foot = FOOT[size];
     if (ctx.unit && Math.hypot(lx - UNIT_SPOT[0], lz - UNIT_SPOT[1]) < UNIT_CLEAR[size]) return false;
     if (ctx.improvement && Math.max(Math.abs(lx), Math.abs(lz)) < 0.38) return false;
-    if (ctx.improvement && inField(ctx.i, ctx.improvement, ctx.bonus, ctx.rivers, lx, lz, foot)) return false;
+    if (ctx.improvement && inField(ctx.id, ctx.improvement, ctx.bonus, ctx.rivers, lx, lz, foot)) return false;
     if (ctx.bonus && Math.hypot(lx - BONUS_SPOT[0], lz - BONUS_SPOT[1]) < 0.09 + foot) return false;
     if (ctx.roadDist(lx, lz) < 0.08 + foot) return false;
     if (ctx.inTown(lx, lz)) return false;

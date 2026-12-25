@@ -602,7 +602,7 @@ function onKey(ev) {
   // Ctrl+Left / Ctrl+Right turn the view a quarter, as in Civ4.
   const quarter = ctrl && !ev.altKey && !ev.shiftKey ? { ArrowLeft: -1, ArrowRight: 1 }[k] : undefined;
   if (quarter) {
-    if (!ev.repeat) mapView.face(mapView.heading + quarter);
+    if (!ev.repeat) mapView.turnBy(quarter);
     return handled();
   }
   if (ctrl && !ev.altKey) {
@@ -775,9 +775,9 @@ function wire() {
   click("btn-title", () => title.showTitle({ game: gameRunning() }));
   click("zoom-in", () => mapView.zoom(1));
   click("zoom-out", () => mapView.zoom(-1));
-  click("turn-left", () => mapView.face(mapView.heading - 1));
-  click("turn-right", () => mapView.face(mapView.heading + 1));
-  click("turn-north", () => mapView.face(0));
+  click("turn-left", () => mapView.turnBy(-1));
+  click("turn-right", () => mapView.turnBy(1));
+  click("turn-north", () => mapView.turnBy([0, -1, 2, 1][mapView.heading]));
   for (const b of document.querySelectorAll("#mapwrap .layers button")) b.addEventListener("click", () => setLayer(b.dataset.layer));
   for (const b of document.querySelectorAll("#bottom-tabs button[data-tab]")) {
     b.addEventListener("click", () => {
