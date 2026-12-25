@@ -1591,7 +1591,7 @@ belli` in place of `unprovoked` as the case may be. The casus belli held read `C
 lasts)`.
 
 Staged saves: `casus-belli-raided`, `casus-belli-raider`, `casus-belli-war`,
-`casus-belli-defending`.
+`casus-belli-defending`, `casus-belli-lent`.
 
 Workers (docs/WORKS.md; `src/view/units.rs`, `app/units.js`; shots in `docs/shots/workers/`,
 `tools/workers-shots.mjs`): a selected Worker, Mud Golem, Pioneer, Slave or Work Boat lists its
@@ -1752,7 +1752,7 @@ cargo build --release
   - `siege-hunger`, `siege-starvation`, `siege-relief`, `siege-attacker`; `raid-order`,
     `raid-overrun`, `raid-contested`; `raid-war`, `raid-war-on`, `raid-war-over`,
     `raid-war-raided`, `raid-war-quiet`; `casus-belli-raided`, `casus-belli-raider`,
-    `casus-belli-war`, `casus-belli-defending`;
+    `casus-belli-war`, `casus-belli-defending`, `casus-belli-lent`;
   - other civilizations: `trade` (a civilization met at peace, Currency known and 100 gold each, so
     the trade tables hold gold), `diplomacy` (an AI leader's first contact and war declaration,
     shown as leader moments on load), `breakaway`, `vassals`, `vassals-control`, `capture-vassal`,

@@ -14,6 +14,9 @@
 //   ask-unprovoked.png  casus-belli-raider: the war question without one, a pact held
 //   war-row.png         casus-belli-war: a war of conquest's row with its standing
 //   declared-on-you.png casus-belli-defending: the leader's declaration with its line
+//   row-lent.png        casus-belli-lent: the row of a civilization the human's lent units fought
+//   lent-sight.png      casus-belli-lent: the map around the lent unit, seen by its lender
+//   lend.png            crusade: the lend dialog, with what lending means
 
 import fs from "node:fs";
 import path from "node:path";
@@ -222,6 +225,33 @@ async function shotsDefending(browser, bin, saves) {
   );
 }
 
+async function shotsLent(browser, bin, saves) {
+  await onStage(browser, bin, saves, "casus-belli-lent", async (page, st) => {
+    if (want("lent-sight")) {
+      await page.evaluate(([x, y]) => window.ffh.mapView.centerOn(x, y, { animate: false }), st.at);
+      await sleep(args.gpu ? 2500 : 20000);
+      await page.screenshot({ path: path.join(OUT, "lent-sight.png"), clip: { x: VIEW.width / 2 - 310, y: VIEW.height / 2 - 230, width: 620, height: 460 }, timeout: 300000 });
+    }
+    if (want("row-lent")) {
+      await affairsRow(page, st.rival, "lent");
+      await crop(page, [HEAD, "#shot-row"], "row-lent.png", { maxW: 1100 });
+    }
+  });
+}
+
+async function shotsLend(browser, bin, saves) {
+  await onStage(browser, bin, saves, "crusade", async (page, st) => {
+    await page.evaluate(() => document.querySelector("#btn-crusades").click());
+    const lend = `#modals button[data-lend="${st.crusade}"]`;
+    await until(() => page.evaluate((q) => !!document.querySelector(q), lend), "the crusade's Lend button", 30000);
+    await page.evaluate((q) => document.querySelector(q).click(), lend);
+    await until(() => page.evaluate(() => !!document.querySelector("#modals .lending-note .kw-chip")), "the lend dialog", 30000);
+    await page.evaluate(() => (document.querySelector("#modals .lending-note").closest(".modal").id = "shot-modal"));
+    await sleep(600);
+    await crop(page, ["#shot-modal"], "lend.png", { maxW: 900 });
+  });
+}
+
 async function main() {
   const bin = findBin(args.bin);
   const pw = await loadPlaywright();
@@ -234,6 +264,8 @@ async function main() {
     if (want("row-raider") || want("ask-unprovoked")) await shotsRaider(browser, bin, saves);
     if (want("war-row")) await shotsWar(browser, bin, saves);
     if (want("declared-on-you")) await shotsDefending(browser, bin, saves);
+    if (want("row-lent") || want("lent-sight")) await shotsLent(browser, bin, saves);
+    if (want("lend")) await shotsLend(browser, bin, saves);
   } finally {
     await browser.close();
     fs.rmSync(saves, { recursive: true, force: true });
