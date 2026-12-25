@@ -786,8 +786,8 @@ Not drafted and fit as fuel by count (4 copies on a Standard map): Dye, Cotton.
 3. **Widen waves 1 and 2** with the entries of 4.5: Gold (wave 1), Sugar and Whale (wave 2),
    and Wine (wave 1) once it has a direction.
 4. **The hell entries** (Nightmare, Sheut Stone, Razorweed, Gulagarm) with the Armageddon ending
-   (`docs/ARMAGEDDON_ENDING.md`). Status 2026-12-10: built (2026-12-06), Hyborem's rise comes at 75,
-   not 50: if nobody has summoned him, the Infernals arrive on unowned land with the Pact's host,
+   (`docs/ARMAGEDDON_ENDING.md`). Status 2026-12-10: built (2026-12-06), Hyborem's rise comes at 25
+   (since 2026-12-24; 75 before): the Infernals arrive on unowned land with his host,
    two Settlers among it (`armageddon_summon_hyborem`, `crates/ffh-core/src/armageddon.rs`), and
    Infernal-owned land turns hellish (`cf_do_hell_terrain`). Until Infernal land is on the map,
    the hell fuels do not exist (section 8.4).
@@ -920,8 +920,8 @@ docs/PORTING.md, "No random events"). No Infernal player was in any game:
 the Infernals come only to the founder of the Infernal Pact (`Game::infernals_arrive`), and the
 deck's Infernal Gate card founds the Court of Mammon, a civilization of its own whose land does
 not turn. (Status 2026-12-10, after these games: the Scorched Host card replaced the Infernal Gate
-on 2026-12-08, and since 2026-12-06 the Infernals arrive in every game at AC 75 if nobody summoned
-them before; section 7, item 4. Not measured here.)
+on 2026-12-08, and since 2026-12-06 the Infernals arrive in every game (at AC 25
+since 2026-12-24); section 7, item 4. Not measured here.)
 
 The spread also keeps hell off Good land at any counter (it reaches Ashen Veil land always, Evil
 land from 50, Neutral land from 75, unowned land above 25), and a hell plot in the hands of an
@@ -1005,7 +1005,7 @@ In the order the review would ask them. Each has the review's recommendation; no
 3. **Wave 3's draft fuels cannot be used today.** Four are hell forms that existed in no game to
    turn 300; Mithril and Gunpowder need techs no civilization had. *Recommended:* wave 3 deals
    Incense and Reagents now; the hell entries join it when a rule puts Infernal land in every
-   game, as Hyborem's rise would if he arrives with land (section 7: built since, at 75);
+   game, as Hyborem's rise would if he arrives with land (section 7: built since, at 25);
    Mithril and Gunpowder are cut.
 4. **Is a windfall acceptable?** For some fuels one civilization already owns the plots for
    tier 2 when the tech comes, in a third of games or more (Wine at AC 25: 38%; Ivory at AC 50:

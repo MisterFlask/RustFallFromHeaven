@@ -2,8 +2,8 @@
 //!
 //! - **Before the counter reaches 100:** conquest and domination win as before. The
 //!   Tower of Mastery and the final Altar of the Luonnotar win nothing: completing one adds
-//!   [`LIFEBOAT_COUNTER`] to the counter and makes its city a lifeboat site. Hyborem is summoned
-//!   at [`HYBOREM_COUNTER`] if nobody has summoned him.
+//!   [`LIFEBOAT_COUNTER`] to the counter and makes its city a lifeboat site. Hyborem and
+//!   the Infernals arrive at [`HYBOREM_COUNTER`], and nothing else brings them before 100.
 //! - **At 100** ([`Game::armageddon_begin`]): the ending is irreversible (the counter no longer
 //!   moves), a timer starts, the most cultured city is locked as a lifeboat, and Carcosa rises.
 //!   Only conquest stays of the other victories. Carcosa rises for the Infernals (created if none
@@ -23,8 +23,8 @@ use ffh_data::*;
 
 /// The counter (a percentage) at which the ending begins.
 pub const ARMAGEDDON_COUNTER: i32 = 100;
-/// The counter at which Hyborem is summoned if nobody has summoned him.
-pub const HYBOREM_COUNTER: i32 = 75;
+/// The counter at which Hyborem and the Infernals arrive.
+pub const HYBOREM_COUNTER: i32 = 25;
 /// The counter points completing a lifeboat wonder adds.
 pub const LIFEBOAT_COUNTER: i32 = 20;
 /// The culture level a city needs to be the culture lifeboat (FFH2's Legendary is ten times
@@ -78,7 +78,7 @@ pub struct Armageddon {
     pub timer: i32,
     /// The land bridges raised to Carcosa (land plots ships may enter), in plot order.
     pub bridges: Vec<PlotIdx>,
-    /// The counter has passed [`HYBOREM_COUNTER`] and Hyborem was summoned if he was owed.
+    /// The counter has passed [`HYBOREM_COUNTER`] and Hyborem has arrived.
     pub hyborem_done: bool,
 }
 
@@ -416,10 +416,10 @@ impl Game {
         candidates.map(|q| (self.nearest_distance(q, &capitals), std::cmp::Reverse(q))).max().map(|(_, q)| q.0)
     }
 
-    /// Hyborem is summoned with no summoner, if the Infernals were never in the game: they arrive
+    /// Hyborem and the Infernals arrive, if they were never in the game:
     /// on unowned land as far as possible from every capital, or on owned land if there is none,
     /// knowing the world's techs.
-    fn armageddon_summon_hyborem(&mut self) {
+    pub fn armageddon_summon_hyborem(&mut self) {
         if self.infernals_ever() {
             return;
         }
@@ -429,10 +429,10 @@ impl Game {
         let free = self.farthest_from_capitals(self.map.plot_ids().filter(|&q| world::free_site(self, q, None)));
         let open = |g: &Game, q: PlotIdx| !g.plot_is_water(q) && !g.plot_is_impassable(q) && g.map.plots[q].plot_city.is_none() && g.map.plots[q].units.is_empty();
         let Some(site) = free.or_else(|| self.farthest_from_capitals(self.map.plot_ids().filter(|&q| open(self, q)))) else { return };
-        self.infernals_arrive(None, site, false);
+        self.infernals_arrive(site);
         let turn = self.game_turn();
         let (x, y) = self.map.xy(site);
-        self.log.msg_to_at(turn, Audience::Everyone, (x, y), LogMark::Event, || format!("Armageddon {HYBOREM_COUNTER}: nobody summoned Hyborem, and he has come. The Infernals arrive."));
+        self.log.msg_to_at(turn, Audience::Everyone, (x, y), LogMark::Event, || format!("Armageddon {HYBOREM_COUNTER}: Hyborem and the Infernals enter the game."));
     }
 
     /// The counter has reached 100: the timer starts, the most cultured city is locked, and
@@ -618,7 +618,7 @@ impl Game {
         }
 
         // The city, the Infernals': their garrison holds it until somebody takes it.
-        let Some(holder) = self.infernal_player().or_else(|| civ(self.d, "CIVILIZATION_INFERNAL").map(|_| self.infernals_new_player(None, false))) else { return };
+        let Some(holder) = self.infernal_player().or_else(|| civ(self.d, "CIVILIZATION_INFERNAL").map(|_| self.infernals_new_player())) else { return };
         let c = self.player_init_city(holder, sx, sy, true, true);
         if !self.cities.contains(c) {
             return;

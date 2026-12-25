@@ -532,7 +532,7 @@ impl Controller for HumanController {
         self.advisor.attitude(g, p, towards)
     }
 
-    /// FfH's take-control popup (Infernal Pact, Mercurian Gate): blocking yes (0) / no (1).
+    /// FfH's take-control popup (Mercurian Gate): blocking yes (0) / no (1).
     fn take_control(&self, g: &Game, p: PlayerId, new: PlayerId) -> bool {
         if !g.players[p].human {
             return self.advisor.take_control(g, p, new);

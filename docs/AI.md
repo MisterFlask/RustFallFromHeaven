@@ -4810,8 +4810,8 @@ partners in doom, `counter_at_limit` is the counter as it stands, and no religio
 **Religion.** What a religion gives its followers, and the leader's liking for it, are counted by
 "The state religion"; the route adds its part (`faith_bias`, 100 points, a leader's strongest
 liking). `Doom` is only had through the Ashen Veil, so it wants the Veil, researches the tech that
-founds it, then the Infernal Pact while it still calls the Infernals the Contract needs (nobody
-knows it, and none have ever been in the game). `HoldBack` and
+founds it, then, if it is not on the demonic side yet, the Infernal Pact while Hyborem's Contract, which
+needs it, is untaken. `HoldBack` and
 `Outlast` shun a religion that raises the counter. No plan goes to war for a holy city.
 
 **Steps**: `Survive` while a war is being lost (peace first), `Secure` with a lifeboat to hold (no

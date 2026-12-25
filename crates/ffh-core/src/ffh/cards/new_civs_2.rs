@@ -698,7 +698,7 @@ fn living_scorched_hosts(g: &Game) -> Vec<PlayerId> {
 }
 
 /// Card: The Falling of the Wings. After `p` arrives (the Scorched Host by the card, the Infernals
-/// by the Infernal Pact, or the Mercurians by the Mercurian Gate): sets the mutual attitude
+/// by the Armageddon counter, or the Mercurians by the Mercurian Gate): sets the mutual attitude
 /// modifiers between the Scorched Host and the Infernals (-6), the Mercurians (-6), and the Clan
 /// of Embers (+2). No war is forced.
 pub fn scorched_diplomacy(g: &mut Game, p: PlayerId) {

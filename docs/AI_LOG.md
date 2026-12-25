@@ -21,6 +21,26 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## Hyborem at counter 25, and the Infernal Pact for the Contract (2026-12-25; a rules change the AI answers)
+
+- **What for:** the time Hyborem had to grow hung on when somebody learned the Infernal Pact (or on the
+  counter at 75). He now comes at 25 and only then, and Hyborem's Contract needs the Pact (docs/PORTING.md).
+- **The AI:** `grand_plan::faith_techs` rushed the Pact to call the Infernals. It now rushes it for the
+  Contract, for a civilization on the way to Doom that is not on the demonic side yet, while the Contract is
+  untaken. The Sheaim, demonic already, no longer rush it.
+- **Games** (16 seeds, six civilizations, Quick, looked at every 5 turns; no base was run):
+
+| | median | range |
+|---|---|---|
+| Hyborem arrives, turn | 95 | 90-95 |
+| from then until the counter reaches 100, turns | 130 | 95-155 |
+| his share of the world just before 100 | 7.8% | 3.3-28.9% |
+| his cities just before 100 | 2 | 1-6 |
+
+- He was alive at 100 in all 16. The Contract was completed in 1 of 16, and all 16 ended in a mortal victory.
+- **Open: he has the time and does not use it.** In 10 of the 16 he had as many cities (1 or 2) 100 turns after
+  he came as 25 turns after. Not looked at: why, with two Settlers in his host, he held only one city at each of those looks in six games.
+
 ## Ships break ice only at war (2026-12-25)
 
 - **What for:** the Marches now have a row of Sea Ice along the north edge and bridges from it to the

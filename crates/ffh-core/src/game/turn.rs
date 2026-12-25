@@ -113,7 +113,7 @@ impl Game {
         // Not in C++: the Armageddon deck (docs/DECKS.md): its cards are revealed and fired.
         self.doom_do_turn();
 
-        // Not in C++: the Armageddon ending (docs/ARMAGEDDON_ENDING.md): Hyborem at 75, and at
+        // Not in C++: the Armageddon ending (docs/ARMAGEDDON_ENDING.md): Hyborem at 25, and at
         // 100 the timer, the lifeboats and Carcosa.
         self.armageddon_do_turn();
 

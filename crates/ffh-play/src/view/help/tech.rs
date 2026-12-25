@@ -581,11 +581,6 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
         b.push_str(NEWLINE);
         b.push_str(&format!("[ICON_BULLET]On learning: receive a free {} in one of your cities", color("COLOR_UNIT_TEXT", &names::display(d, u))));
     }
-    // `ev_tech_acquired`: the Pact brings the Infernals once (never after the counter has).
-    if d.ty::<TechType>("TECH_INFERNAL_PACT") == Some(t) && !known && show_first && !g.infernals_ever() {
-        b.push_str(NEWLINE);
-        b.push_str("[ICON_BULLET]First to learn it: Hyborem and the Infernals enter the game, with your technologies and at war with your enemies. You may choose to play as them");
-    }
     let mut incorporates: Vec<String> = Vec::new();
     for c in d.corporations.keys() {
         if (!known && g.is_corporation_founded(c)) || d.corporations[c].tech_prereq != Some(t) || !show_first {
@@ -817,18 +812,6 @@ mod tests {
         assert!(unlocks(&g, p, forests).buildings.contains(&temple));
         g.players[p].traits[agnostic] = true;
         assert!(!unlocks(&g, p, forests).buildings.contains(&temple));
-    }
-
-    /// Infernal Pact says that its first learner brings the Infernals, until they have come (the
-    /// entity audit, F1589).
-    #[test]
-    fn infernal_pact_says_it_brings_the_infernals() {
-        let (mut g, _) = elohim();
-        let (d, p) = (g.d, PlayerId(0));
-        let line = |g: &Game, t: &str| tech_help(g, p, d.t::<TechType>(t)).contains("Hyborem and the Infernals enter the game");
-        assert!(line(&g, "TECH_INFERNAL_PACT") && !line(&g, "TECH_PHILOSOPHY"));
-        g.infernals_new_player(None, false);
-        assert!(!line(&g, "TECH_INFERNAL_PACT"), "they came already");
     }
 
     /// Knowledge of the Ether says that Fire and Death mana wait for it (the entity audit, F1588).
