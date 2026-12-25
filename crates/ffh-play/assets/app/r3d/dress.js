@@ -8,7 +8,8 @@
 // nothing, and units come from the view (only those in sight).
 
 import { drawnImprovement, improvementContainsMana } from "../mana-art.js";
-import { S, tname, me, isBarbarian } from "../state.js";
+import { tname, me, isBarbarian } from "../state.js";
+import { TS as S } from "./turn.js";
 import * as T from "../tiles.js";
 import { stackState, unitRating } from "../stacks.js";
 import { rng, hash32, hashf } from "./noise.js";

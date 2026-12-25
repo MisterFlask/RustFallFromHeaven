@@ -688,6 +688,7 @@ function keysTable() {
     ["Drag, wheel, arrows, + −", "pan and zoom the map; the minimap centres"],
     ["W A S D (held)", "scroll the map"],
     ["Q / E", "zoom out / in"],
+    ["Ctrl+← / Ctrl+→", "turn the map view a quarter turn left / right"],
     ["Turn and selection", ""],
     ["Enter", "the next unit waiting for orders; when none waits (the End turn button glows), end the turn"],
     ["Shift+Enter", "end the turn whatever waits, without the checks"],

@@ -16,7 +16,8 @@
 // figure: casts into the sun's map, has a contact shadow), team [r, g, b], bias (depth toward the
 // eye), id (object id), glow, phase, uid (walking: hd2d/index.js) }.
 
-import { S, tname, info } from "../../state.js";
+import { tname, info } from "../../state.js";
+import { TS as S } from "../turn.js";
 import * as T from "../../tiles.js";
 import { stackState, stackFigures } from "../../stacks.js";
 import { isBarbarian } from "../../state.js";

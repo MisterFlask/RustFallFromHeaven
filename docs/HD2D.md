@@ -1530,6 +1530,32 @@ and on resize. The HUD now draws only working plots over this map. Long yield ro
 numbers at lower zoom steps. The compact layout switches to the dialog's clickable plot grid
 at 1000 px wide or 600 px high. The isometric fallback keeps its view: its art is drawn for that angle.
 
+### Turning the view (prototype, 2026-12-25)
+
+The view turns in quarter turns: Ctrl+Left and Ctrl+Right (Civ4's keys; Q and E zoom), or the
+buttons at each side of the compass by the minimap. The compass's red point shows where north is;
+a click on it faces north. A game opens facing north. The minimap stays north up.
+
+**The camera does not turn: the map does** (`r3d/turn.js`). Everything in this mode is made for one
+side: the towns' paintings, the garrisons at the gate, the woods opened in front of what stands
+behind them, the hills' rock and the sun. So the renderer is given the map turned the other way and
+dresses it for that side. `turn.js` is the whole boundary: inside `r3d/` the state is `TS` and the
+MapView `turnedView(view)`, both with their places turned; `Map3D.screenToMap`, `screenOf`, `stepOf`
+and `panDelta` speak the game's coordinates. Facing north both hand over the game's own objects.
+In `r3d/`, never import `S` or `unitsAt` from `state.js`: a place read there is not turned.
+
+What follows from it:
+
+* A town shows the same painting from every side.
+* What is rolled per plot (a tree's spot, a hill's shape) is rolled by the turned plot's index, so
+  the small dressing differs between headings.
+* Facing east or west, a map that wraps east-west would wrap north-south, which the shaders do not
+  draw. It is cut open on the far side of the world, and cut again (a full redress) when the view
+  nears the edge (`Map3D.syncCut`). A view wider than the world shows the edge.
+* A turn rebuilds and redresses the whole map, and is not animated.
+
+`tools/turn-shots.mjs` takes a screenshot at each heading and checks picking, dragging and the seam.
+
 ## 9b. The board under the picture (2026-11-28)
 
 The owner asked how easily a screen of the map tells what is going on. Measured on a turn-170 game

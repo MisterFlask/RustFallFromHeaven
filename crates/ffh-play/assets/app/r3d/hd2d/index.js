@@ -25,7 +25,8 @@ import { plotMoods, moodEmitters } from "./mood.js";
 import { staticEnv } from "../dress.js";
 import { MAT, bakeLayer } from "../materials.js";
 import { GROUNDS } from "./art/index.js";
-import { me, tname, unitsAt } from "../../state.js";
+import { me, tname } from "../../state.js";
+import { unitsAt } from "../turn.js";
 
 /** The mode's compile-time savings in the props' and the water's programs (shaders.js).
  *  Props: NO_LEAVES -- no crown of leaf clusters stands in the mode (its trees, bushes and saplings
@@ -602,7 +603,7 @@ export class MapHd2d extends Map3D {
     let want = 0.5;
     if (p) {
       // Only a mark in view moves the band (a selection scrolled away leaves it in the middle).
-      const s = this.screenOf(p.x, p.y);
+      const s = this.screenAt(p.x, p.y);
       if (s.y >= 0 && s.y <= v.vh && s.x >= 0 && s.x <= v.vw) want = clamp(1 - s.y / Math.max(1, v.vh), 0.25, 0.75);
     }
     // (A scripted film sets `focusClock`, its frame's time: tools/r3d-lab.mjs --capture.)

@@ -14,19 +14,25 @@ export const OWN_COLOR = "#f5e6b8";
 export function unwrapSegment(seg, x0, map) {
   const out = [];
   let ux = x0;
-  let px = seg[0][0];
+  let [px, py] = seg[0];
+  let uy = py;
   for (let k = 0; k < seg.length; k++) {
     const [x, y] = seg[k];
     if (k) {
       let dx = x - px;
+      let dy = y - py;
       if (map?.wrap_x) {
         if (dx > map.w / 2) dx -= map.w;
         if (dx < -map.w / 2) dx += map.w;
       }
+      // (A map cut open, r3d/turn.js: on over its edge.)
+      if (map?.cut_y) dy -= Math.round(dy / map.h) * map.h;
       ux += dx;
+      uy += dy;
     }
     px = x;
-    out.push([ux, y]);
+    py = y;
+    out.push([ux, uy]);
   }
   return out;
 }

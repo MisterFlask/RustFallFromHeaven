@@ -599,6 +599,12 @@ function onKey(ev) {
     return handled();
   }
   const human = S.status?.phase === "human";
+  // Ctrl+Left / Ctrl+Right turn the view a quarter, as in Civ4.
+  const quarter = ctrl && !ev.altKey && !ev.shiftKey ? { ArrowLeft: -1, ArrowRight: 1 }[k] : undefined;
+  if (quarter) {
+    if (!ev.repeat) mapView.face(mapView.heading + quarter);
+    return handled();
+  }
   if (ctrl && !ev.altKey) {
     const lower = k.toLowerCase();
     if (lower === "s" && !ev.shiftKey) return handled(), S.view && screens.saveDialog();
@@ -726,6 +732,14 @@ function setBottomOpen(open) {
 // ---------------------------------------------------------------------------------------------
 // Boot
 
+/** The compass by the minimap: its needle points north, its tooltip says which way the view looks. */
+function showHeading(dir) {
+  const b = $("#turn-north");
+  if (!b) return;
+  b.style.setProperty("--north", `${-90 * dir}deg`);
+  b.title = `Facing ${["north", "east", "south", "west"][dir]}. Click: face north`;
+}
+
 function wire() {
   const click = (id, f) => document.getElementById(id)?.addEventListener("click", f);
   click("end-turn", (ev) => endTurn(ev.shiftKey));
@@ -761,6 +775,9 @@ function wire() {
   click("btn-title", () => title.showTitle({ game: gameRunning() }));
   click("zoom-in", () => mapView.zoom(1));
   click("zoom-out", () => mapView.zoom(-1));
+  click("turn-left", () => mapView.face(mapView.heading - 1));
+  click("turn-right", () => mapView.face(mapView.heading + 1));
+  click("turn-north", () => mapView.face(0));
   for (const b of document.querySelectorAll("#mapwrap .layers button")) b.addEventListener("click", () => setLayer(b.dataset.layer));
   for (const b of document.querySelectorAll("#bottom-tabs button[data-tab]")) {
     b.addEventListener("click", () => {
@@ -912,6 +929,7 @@ async function boot() {
     // A sea's name or badge on the Sea layer (docs/NAVAL.md 10): its panel.
     seaClick: (id) => seas.openSeaPanel(id),
     hover: (x, y) => units.hoverAt(x, y),
+    heading: showHeading,
     dblclick: (x, y) => {
       const c = [...S.cities.values()].find((q) => q.x === x && q.y === y && q.owner === me()?.player);
       if (c) openCity(c.id);

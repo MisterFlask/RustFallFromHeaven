@@ -88,7 +88,7 @@ export function ownerColor(p) {
 export class MapView {
   /** `wrap`: the element holding `canvas.map`, `canvas.minimap` and `.tooltip`; `handlers`:
    *  `click(x, y, ev)`, `rightClick(x, y, ev)`, `hereStep(x, y)`, `goes(x, y)`, `hover(x, y, ev)` (x null when off the map),
-   *  `dblclick(x, y, ev)`, `battleClick(battle)`, `seaClick(sea)`. */
+   *  `dblclick(x, y, ev)`, `heading(dir)` (the view turned), `battleClick(battle)`, `seaClick(sea)`. */
   constructor(wrap, handlers) {
     this.wrap = wrap;
     this.canvas = wrap.querySelector("canvas.map");
@@ -484,7 +484,8 @@ export class MapView {
     for (const p of o.plots) {
       let dx = p.x - o.x;
       if (this.map.wrap_x) dx = ((((dx + this.map.w / 2) % this.map.w) + this.map.w) % this.map.w) - this.map.w / 2;
-      const dy = p.y - o.y;
+      let dy = p.y - o.y;
+      if (this.r3d) [dx, dy] = this.r3d.stepTo(dx, dy);
       const sx = this.iso ? (dx + dy) / 2 : dx;
       const sy = this.iso ? (dx - dy) / 4 : -dy;
       ext.x0 = Math.min(ext.x0, sx);
@@ -507,8 +508,9 @@ export class MapView {
     // the room's offset from the screen's middle (the panels above take more than those below).
     const u = (ext.x0 + ext.x1) / 2;
     const v = (ext.y0 + ext.y1) / 2 - (top - bottom) / 2 / ts;
-    const cx = o.x + 0.5 + (this.iso ? u + 2 * v : u);
-    const cy = o.y + 0.5 + (this.iso ? u - 2 * v : -v);
+    const [ox, oy] = this.iso ? [u + 2 * v, u - 2 * v] : this.r3d ? this.r3d.stepFrom(u, -v) : [u, -v];
+    const cx = o.x + 0.5 + ox;
+    const cy = o.y + 0.5 + oy;
     if (ts !== this.cam.ts) {
       this.cancelGlide();
       this.cam = T.clampCamera({ ...this.cam, ts, cx, cy }, this.map);
@@ -581,6 +583,23 @@ export class MapView {
     this.request();
   }
 
+  /** Which way the view looks, in quarter turns clockwise from north (the HD-2D map only). */
+  get heading() {
+    return this.r3d?.heading ?? 0;
+  }
+
+  /** Turns the view to `heading` (any integer), about its centre. */
+  face(heading) {
+    const dir = ((heading % 4) + 4) % 4;
+    if (!this.r3d || !this.map || dir === this.heading) return;
+    this.cancelGlide();
+    this.hideTip();
+    this.r3d.face(dir);
+    this.h.heading?.(dir);
+    if (this.overlay.city) this.frameCity(this.overlay.city);
+    this.request();
+  }
+
   /** The camera centre after a drag of (dx, dy) screen pixels from (cx, cy), in the renderer's
    *  projection. */
   panDelta(cx, cy, dx, dy) {
@@ -588,8 +607,10 @@ export class MapView {
     return alt ? alt.panDelta(cx, cy, dx, dy) : { cx: cx - dx / this.cam.ts, cy: cy + dy / this.cam.ts };
   }
 
+  /** Pans by (dx, dy) plots to the right and up on the screen. */
   pan(dx, dy) {
     if (!this.map) return;
+    if (this.r3d) [dx, dy] = this.r3d.stepFrom(dx, dy);
     this.cancelGlide();
     this.cam = T.clampCamera({ ...this.cam, cx: this.cam.cx + dx, cy: this.cam.cy + dy }, this.map);
     this.request();
@@ -961,6 +982,7 @@ export class MapView {
    *  order. Set both zooms before aiming so the HUD offset uses the right scale. */
   frameOpening(unit) {
     this.opening = { x: unit.x, y: unit.y, group: unit.group };
+    this.face(0);
     if (this.r3d?.mode === "hd2d") {
       const size = this.vw >= 1320 && this.vh >= 780 ? 220 : this.vw >= 1050 && this.vh >= 680 ? 168 : this.vw >= 900 && this.vh >= 600 ? 128 : this.gameZoom;
       this.snapZoom(size);
@@ -1013,6 +1035,7 @@ export class MapView {
     }
     this.miniImage = null;
     if (first) {
+      this.face(0);
       this.flashes = [];
       this.cam = T.clampCamera(this.cam, map);
       this.resize();
@@ -1192,7 +1215,8 @@ export class MapView {
   seaAtPlot(x, y) {
     if (this.layer !== "sea" || this.overlay.city || !this.r3d?.sea || !this.map) return null;
     for (const b of this.r3d.sea.banners ?? []) {
-      if (T.wrapCoord(Math.floor(b.x), this.map.w, this.map.wrap_x) === x && Math.floor(b.y) === y) return b.id;
+      const [bx, by] = this.r3d.plotFrom(Math.floor(b.x), Math.floor(b.y));
+      if (T.wrapCoord(bx, this.map.w, this.map.wrap_x) === x && by === y) return b.id;
     }
     return null;
   }
@@ -1935,10 +1959,12 @@ export class MapView {
       for (const f of this.overlay.flags ?? []) g.fillRect((f.x + 0.5) * sx - 1, (map.h - 1 - f.y) * sy - 2, 2, Math.max(4, sy * 1.5));
     }
     const ts = this.cam.ts;
-    const w = (this.vw / ts) * sx;
-    const hh = (this.vh / ts) * sy;
-    const x = (this.cam.cx - this.vw / 2 / ts) * sx;
-    const y = (map.h - this.cam.cy - this.vh / 2 / ts) * sy;
+    // (The minimap stays north up: a view turned a quarter is as wide as it is high there.)
+    const [across, down] = this.heading % 2 ? [this.vh, this.vw] : [this.vw, this.vh];
+    const w = (across / ts) * sx;
+    const hh = (down / ts) * sy;
+    const x = (this.cam.cx - across / 2 / ts) * sx;
+    const y = (map.h - this.cam.cy - down / 2 / ts) * sy;
     g.strokeStyle = "#fff";
     g.lineWidth = Math.max(1, this.dpr);
     for (const off of map.wrap_x ? [-c.width, 0, c.width] : [0]) g.strokeRect(x + off, y, w, hh);
