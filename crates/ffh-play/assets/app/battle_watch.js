@@ -18,10 +18,11 @@
 
 import { h } from "./dom.js";
 import { withCalc } from "./calc.js";
-import { initialState, applyEvent, leaderReactions, verdictReactions, logLines, viewerSide, resultWords, fates, headOf, uname, sideIdentity, PRESS_ON } from "./battle_log.js";
+import { initialState, applyEvent, leaderReactions, verdictReactions, logLines, viewerSide, resultWords, fates, headOf, uname, ambushBy, sideIdentity, PRESS_ON } from "./battle_log.js";
 import { loadArt, loadLeaderFaces, unitXY, cellXY, pic, idlePic, deadPic, faceFlip, animated, keyPoses, unitCard, unitShot, figOf, pixGlyph, GLYPH, btn, add, partsEl, sidePanel, CHUNK, CAM_1X, WATCH_ZOOM, WATCH_BAND, watchCam, camLerp } from "./battle_stage.js";
 import { Snap, breath, LEAD, zoomLimits } from "./battle_snap.js";
 import { darken } from "./banner.js";
+import { AMBUSH, LIT, MARKED, ambushAt, crossing, lunge, drawAmbush } from "./battle_ambush.js";
 
 export const NAME = "watch";
 /** The zoom the screen is watched at (battle.js `fit` supersamples the canvas for it). */
@@ -175,10 +176,13 @@ const DISSOLVE = { flash: 90, end: 700 };
 function beginEvent(now) {
   const e = W.log.events[W.i];
   if (!e) return finish(W.wall, true);
-  const P = W.snap.begin(e, now, W.i);
+  const ambush = e.kind === "Ambush";
+  const P = ambush ? { snap: false, impact: AMBUSH.swap, end: AMBUSH.end } : W.snap.begin(e, now, W.i);
   // Return to neutral as the pair breaks contact. Keep a killing blow through the fall.
   const release = now + (P.snap && !P.kill ? P.impact + P.hold : P.end);
   W.cur = { e, release, impact: now + P.impact, fates: now + (P.snap ? P.fates : P.impact), end: now + P.end, applied: false };
+  // the two of an ambush, where they stood before it
+  if (ambush) W.cur.ambush = { t0: now, pair: e.units.map(feet), by: ambushBy(W.log, e) };
 }
 
 /** A word floating up from fighter `b` (an action with no blow: afraid, no target). */
@@ -194,6 +198,8 @@ function applyImpact(now) {
   const knockFrom = e.knocked && W.st.pos[e.knocked.unit] ? { ...W.st.pos[e.knocked.unit] } : null;
   const swap = e.knocked?.swap;
   const swapFrom = swap != null && W.st.pos[swap] ? { ...W.st.pos[swap] } : null;
+  // An ambush's two cross to each other's places.
+  if (e.kind === "Ambush" && !W.ctx.reduced()) for (const [b, from] of e.units.map((b, k) => [b, W.cur.ambush.pair[k]])) W.vis[b].cross = { from, at: W.cur.impact };
   applyEvent(W.st, e, W.F);
   W.cur.applied = true;
   W.i++;
@@ -221,7 +227,7 @@ function applyImpact(now) {
   else if (e.charm && !e.hits?.length && !e.heal) {
     // a charm that landed on no one (a warded side)
     if (!e.charmed?.length) float(e.actor, "no effect", "miss", now);
-  } else if (e.kind !== "Afraid" && e.kind !== "Cast" && e.kind !== "ShoreFire" && !e.hits?.length && !e.heal) float(e.actor, e.note === "Held" ? "held back" : e.note === "NoOneHurt" || e.kind === "Heal" ? "no one to heal" : "no target", "miss", now);
+  } else if (e.kind !== "Afraid" && e.kind !== "Ambush" && e.kind !== "Cast" && e.kind !== "ShoreFire" && !e.hits?.length && !e.heal) float(e.actor, e.note === "Held" ? "held back" : e.note === "NoOneHurt" || e.kind === "Heal" ? "no one to heal" : "no target", "miss", now);
   settle(now);
   syncLog();
   syncTop();
@@ -314,6 +320,8 @@ function draw(ctx, now, wall) {
   ctx.stage.setCam(camAt(now));
   const reduced = ctx.reduced();
   const figs = [];
+  const amb = W.cur?.ambush;
+  const lit = amb && ambushAt(now - amb.t0);
   for (const f of W.F) {
     const pos = W.st.pos[f.b];
     if (!pos) continue;
@@ -329,6 +337,7 @@ function draw(ctx, now, wall) {
         y = y0 + (y - y0) * k;
       }
     }
+    if (v.cross && now - v.cross.at < AMBUSH.cross) [x, y] = crossing(v.cross.from, [x, y], now - v.cross.at, 1);
     const fig = { b: f.b, x, y, side: f.side, large: f.large, flip: faceFlip(f, sides), alpha: 1, bar: null };
     if (status === "gone") {
       const t = Math.min(1, shown(now - (v.goneAt ?? -1e9)) / 600);
@@ -371,12 +380,26 @@ function draw(ctx, now, wall) {
       if (!reduced && !fig.pic?.anim) fig.sy = breath(f.b, f.side, wall);
       fig.bar = barOf(f.b, now);
     }
+    if (amb) {
+      const t = now - amb.t0;
+      const by = f.b === W.cur.e.actor;
+      if (by || W.cur.e.units.includes(f.b)) {
+        const on = by || lit.marks > 0;
+        if (on && lit.dim > 0.5) Object.assign(fig, { sel: by ? LIT : MARKED, glow: by ? LIT : MARKED });
+        // the ambusher's blow, from its cell
+        if (by && !reduced && t >= AMBUSH.strike && t < AMBUSH.swap) {
+          fig.pic = pic(f, sides, "strike", t - AMBUSH.strike, false) ?? fig.pic;
+          fig.dx = (f.side === 0 ? 1 : -1) * lunge(t);
+        }
+      } else fig.alpha = 1 - 0.6 * lit.dim;
+    }
     figs.push(fig);
   }
   W.fx = W.fx.filter((e) => shown(now - e.at) < e.dur + 60);
   const fx = W.fx.map((e) => ({ ...e, t: shown(now - e.at) / e.dur }));
   ctx.stage.draw({ figs, fx, shake: W.snap.shake(now) });
   W.snap.drawOver(ctx.stage, now, wall);
+  if (amb) drawAmbush(ctx.stage, lit, amb.pair, amb.by);
   syncHead();
 }
 

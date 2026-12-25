@@ -121,7 +121,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   does the Guild of the Nine's Assassin **(default)**. Wild animals are still everyone's enemy, by
   being wild animals. Saves of format 95 on still load: the promotion's holders lose it.
 - **Ambush** (2026-12-23; docs/ENGAGEMENTS.md, "Ambush"). When a squad with an ambusher attacks
-  outside a city, two random enemy units swap places. The Shadow, the Courtesan and the Dwarven Shadow have it in place of their invisibility, with the
+  outside a city, two random enemy units swap places; the battle's log and replay open with it. The Shadow, the Courtesan and the Dwarven Shadow have it in place of their invisibility, with the
   Nightwatch, the Shadowrider and Alazkan. Veil of Night gives it to all its caster's units for 3 turns (it gave them
   Hidden Nationality), Nox Noctis to its owner's units in their own lands (it hid them). The three Shadows
   lose their free Marksman and stab once from any row (twice from the middle before).

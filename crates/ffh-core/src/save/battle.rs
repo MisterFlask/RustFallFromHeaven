@@ -127,6 +127,7 @@ persist_enum!(LogEvent {
     30 => BuildingStrike { building, hits },
     31 => Starvation { units, dealt_pct },
     32 => ShoreFire { ship, owner, side, hits },
+    33 => Ambush { by, units },
 });
 persist_struct!(Event { round, pass, actor, kind, spell, target, hits, heal, knocked, note, entered, charmed });
 persist_struct!(Entry { unit, lane, row, hp });
@@ -135,6 +136,7 @@ persist_struct!(Heal { target, amount, r });
 persist_struct!(Knock { unit, swap, from, to });
 persist_enum!(Note { 0 => NoTarget, 1 => NoOneHurt, 2 => Skipped, 3 => Ignition, 4 => Bramblehide, 5 => Mutation, 6 => Recovery, 7 => Frostbite, 10 => Held, 11 => Harassed, 12 => Exposed, 13 => Seized, 14 => Wild });
 persist_enum!(CastEffect { 0 => Mod { a_pct, dv_pct }, 1 => Damage(hits), 2 => Summon(b) });
+persist_enum!(AmbushBy { 0 => Unit(b), 1 => Spell(s), 2 => Building(b) });
 persist_enum!(SatOutWhy { 0 => Afraid });
 persist_enum!(HealSource { 0 => Medic { b, unit_type, adjacent }, 1 => OnKill, 2 => Spell(s) });
 persist_enum!(XpSource { 0 => Kill { victim, share_permille }, 1 => Withdrew, 2 => DefStrike });
@@ -285,6 +287,9 @@ mod tests {
             LogEvent::Cast { caster: 0, spell: SpellType(4), targets: vec![1], effect: CastEffect::Damage(vec![(1, 1200), (2, 600)]) },
             LogEvent::Cast { caster: 0, spell: SpellType(5), targets: vec![], effect: CastEffect::Summon(3) },
             LogEvent::Starvation { units: vec![0, 2], dealt_pct: -25 },
+            LogEvent::Ambush { by: AmbushBy::Unit(0), units: [1, 2] },
+            LogEvent::Ambush { by: AmbushBy::Spell(SpellType(3)), units: [1, 2] },
+            LogEvent::Ambush { by: AmbushBy::Building(BuildingType(3)), units: [2, 1] },
             LogEvent::Morale { unit: 1, source: 0, chance: 12, roll: 30, passed: true },
             LogEvent::SatOut { unit: 2, why: SatOutWhy::Afraid },
             LogEvent::DefStrike { striker: 1, target: 0, rolled: 2, chance: 20, roll: 7, pct: 10, dmg: 1000 },

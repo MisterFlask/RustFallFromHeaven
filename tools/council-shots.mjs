@@ -9,6 +9,10 @@
 // On the `council` stages (crates/ffh-play/src/stage/council.rs):
 //   city.png      council: the plan of an attack on a city two of whose guards desert
 //   plan.png      council-field: the plan of an ambush in the open
+//   ambush-1.png  council-field: that ambush watched: the ambusher named
+//   ambush-2.png  the two units it hits marked
+//   ambush-3.png  the two crossing
+//   ambush-4.png  after it, its line in the battle log
 //   keyword.png   council-field: the Ambush reminder, open from the plan
 //   religion.png  council-peace: the Council's rules in the Religion screen
 //   raid.png      council-peace: the question of a deniable raid war
@@ -186,6 +190,30 @@ async function shotsField(browser, bin, saves) {
   });
 }
 
+async function shotsAmbush(browser, bin, saves) {
+  await onStage(browser, bin, saves, "council-field", async (page, st) => {
+    await planOn(page, st, st.fx, st.fy, "#battle .bt-ambush .kw-chip");
+    await page.click('#battle [data-key="watch-watch"], #battle button[title="Attack, then watch the battle"]');
+    await page.click('#battle button[title^="Attack [Enter]"]');
+    await until(() => page.evaluate(() => !!window.ffh.battle?.watch?.state().ready), "the replay", 60000);
+    // (The snaps' own clock: nothing moves between the moments.)
+    const at = await page.evaluate(() => {
+      const w = window.ffh.battle.watch;
+      w.manual(true);
+      const i = w.find((e) => e.kind === "Ambush");
+      const e = w.log.events[i];
+      return { i, by: w.name(e.actor), units: e.units.map((b) => w.name(b)) };
+    });
+    console.log(`ambush: event ${at.i}, ${at.by}: ${at.units.join(", ")}`);
+    // (ms past the swap: battle_ambush.js `AMBUSH`.)
+    for (const [n, ms] of [[1, -750], [2, -100], [3, 260], [4, 850]]) {
+      await page.evaluate(([i, ms]) => (window.ffh.battle.watch.freeze(i, ms), window.ffh.battle.watch.advance(0)), [at.i, ms]);
+      await sleep(300);
+      await crop(page, ["#battle"], `ambush-${n}.png`, { maxW: 1100 });
+    }
+  });
+}
+
 async function shotsPeace(browser, bin, saves) {
   await onStage(browser, bin, saves, "council-peace", async (page, st) => {
     if (want("raid")) {
@@ -221,6 +249,7 @@ async function main() {
     const jobs = [];
     if (want("city")) jobs.push(shotsPlan(browser, bin, saves));
     if (want("plan") || want("keyword")) jobs.push(shotsField(browser, bin, saves));
+    if (want("ambush")) jobs.push(shotsAmbush(browser, bin, saves));
     if (want("raid") || want("religion")) jobs.push(shotsPeace(browser, bin, saves));
     await Promise.all(jobs);
   } finally {

@@ -173,6 +173,8 @@ pub(crate) struct Setup {
     pub pairs: Vec<Pair>,
     /// The attack is an ambush: in each battle two defenders swap places (`ambush.rs`).
     pub ambush: bool,
+    /// The two that swapped, in the set-up of one battle.
+    pub swapped: Option<[usize; 2]>,
     /// Per committed unit: called into the battle (summons.rs), beyond its side's slots.
     pub called: Vec<bool>,
     /// The ships that fire into the battle before round 1 (docs/NAVAL.md, 4.7; `shore.rs`).
@@ -671,7 +673,7 @@ impl Game {
             self.engage_shore_ships(ctx.to, &att_teams, &def_teams)
         };
         let ambush = !ctx.cover && self.engage_is_ambush(&units[..n_att], ctx.to);
-        let mut setup = Setup { ctx, slots, lanes, ground, params, in_city, candidates, units, sides, places, n_att, fighters, pairs, ambush, called, shore, squads: [None, None] };
+        let mut setup = Setup { ctx, slots, lanes, ground, params, in_city, candidates, units, sides, places, n_att, fighters, pairs, ambush, swapped: None, called, shore, squads: [None, None] };
         // The great-person cards' battle effects (docs/CARDS.md; `arms.rs`).
         self.engage_arms_setup(&mut setup);
         Ok(setup)
@@ -893,6 +895,9 @@ impl Game {
             let mut s = Sink::new(self, &e, &reserves, [ordered, false]);
             let forecast = frozen.as_ref().map(|f| f.frozen(|u| s.index_of(u)));
             s.set_forecast(forecast);
+            if let Some(units) = e.setup.swapped {
+                s.ambush(self.engage_ambush_by(&e.setup), units);
+            }
             Some(s)
         } else {
             None

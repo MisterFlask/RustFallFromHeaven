@@ -253,7 +253,7 @@ info table, plus the fixed array lengths; a save made with other data is refused
 leaders appended after its exact original leader-name prefix), then every
 `Game` field in declaration order (varint integers, length-prefixed strings/vectors, tagged
 options; slabs keep their ids and next id). Encoding details: `save/io.rs`. The format is version
-103 (`save::FORMAT_VERSION`, whose comment lists what each version changed); 95 to 102 load too, older
+104 (`save::FORMAT_VERSION`, whose comment lists what each version changed); 95 to 103 load too, older
 saves are refused.
 
 Appending leader definitions needs no state migration: saved leader references are scalar

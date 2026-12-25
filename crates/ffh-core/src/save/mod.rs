@@ -282,10 +282,11 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   its table, and the spells Mask, Declare Nationality and Reveal leave theirs.
 ///   `Player::ambush_until`, `City::betrayal_turn`. Every follower of the Council of Esus sees its
 ///   cities.
+/// - 104: `LogEvent::Ambush`. An older log shows its fighters already swapped, and says nothing of it.
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 103;
+pub const FORMAT_VERSION: u32 = 104;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
