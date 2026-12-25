@@ -3,6 +3,16 @@
 Reports of the four builders: what was built, decisions, screenshot steps, gaps. Their own scripts and PNGs did not travel.
 
 
+## Remaining work
+
+The owner approved these changes with: "try these and screenshot for me the results before merging to master". So do NOT merge or push to master until the owner has seen the screenshots and said yes. This overrides the standing merge permission in CLAUDE.md. Work on branch `affordances`.
+
+1. Review each of the four pieces for real bugs, one fresh reviewer per piece (only the authors have looked so far), and fix what is real. Check: the queue up button (pop_order then push_order with ctrl; the Abandon question for a ritual); Ctrl/Shift state stuck on blur or redraw; the ghost row matching what the click does; the battle plan disc hit only on its own tile; shared CSS, tips.js and keyword_view.js edits on other screens; every old mouse, keyboard, touch and controller gesture.
+2. Run the gate on the final tree: cargo build --release and cargo test --release (or tools/agents/build-tree.sh --test), ffh data with 0 warnings, tools/web-check.sh, and once tools/r3d-huge.mjs --bin <built>/ffh-play (r3d/hud.js draws more per frame). None has completed on the final tree yet.
+3. Screenshots in the real game, HD-2D map (?renderer=hd2d, &force3d=1 without a GPU), cropped, deviceScaleFactor 2: unit strip with the group outline and with Ctrl held; a path over several turns; an attack with the battle plan disc; squad board with a unit picked up; battle plan with Edit formation; build queue with the ghost while Shift is held; city build prompt; tech card hovered and with Shift held. tools/unit-card-shots.mjs shows the pattern. Look at each, fix what is wrong, send them all to the owner in chat.
+4. Delete this file, push the branch, report results and gaps, and ask whether to merge.
+
+
 ---
 # units
 
