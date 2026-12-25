@@ -248,7 +248,7 @@ async function shotsLend(browser, bin, saves) {
     await until(() => page.evaluate(() => !!document.querySelector("#modals .lending-note .kw-chip")), "the lend dialog", 30000);
     await page.evaluate(() => (document.querySelector("#modals .lending-note").closest(".modal").id = "shot-modal"));
     await sleep(600);
-    await crop(page, ["#shot-modal"], "lend.png", { maxW: 900 });
+    await crop(page, ["#shot-modal"], "lend.png", { maxW: 1100 });
   });
 }
 
