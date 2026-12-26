@@ -149,6 +149,7 @@ export class Map3D {
     }
     this.gl = gl;
     this.glName = glName;
+    this.software = software;
     this.pipeline = new Pipeline(gl, ...this.pipelineArgs());
     performance.mark("r3d:pipeline");
     /** Whether the programs have compiled (`ready`): the loop draws nothing before. */
@@ -314,6 +315,7 @@ export class Map3D {
     // programs that are done -- goes now.
     const pending = this.lost ? [] : this.programs().filter((p) => !p.done);
     try {
+      if (this.frameFence) this.gl.deleteSync(this.frameFence);
       this.sea.dispose();
       this.ritual.dispose();
       this.scene.dispose();
@@ -719,7 +721,10 @@ export class Map3D {
     const T0 = performance.now();
     if (map !== this.mapSeen) {
       const prev = this.mapSeen;
-      const dirty = prev && prev.w === map.w && prev.h === map.h ? changedPlots(prev, map) : null;
+      let dirty = prev && prev.w === map.w && prev.h === map.h ? changedPlots(prev, map) : null;
+      // For a large reveal, rebuild in plot order once. Otherwise each layer
+      // collects the 5x5 neighbourhood of nearly every plot on the map.
+      if (dirty && dirty.length > map.w * map.h / 2) dirty = null;
       mapDirty = dirty;
       if (!prev || !dirty || dirty.length) {
         const before = this.world;
@@ -984,11 +989,22 @@ export class Map3D {
       this.renderedAt = null;
       return;
     }
+    if (this.hudDirty && !this.dirty && this.cam) drawHud(this, this.cam);
+    // Software GL can still be drawing the previous frame when the browser
+    // calls back. Poll without blocking, keeping changes for the next frame.
+    if (this.frameFence) {
+      const gl = this.gl;
+      if (gl.clientWaitSync(this.frameFence, 0, 0) === gl.TIMEOUT_EXPIRED) return;
+      gl.deleteSync(this.frameFence);
+      this.frameFence = null;
+    }
     const now = performance.now();
     if (this.renderedAt !== null) {
       const gap = now - this.renderedAt;
       this.renderedAt = null;
-      // (A hidden tab's pause is not a slow frame.)
+      // Long gaps stay out of the quality ladder. On software GL several
+      // seconds per frame is normal, so still pace the wind and water.
+      if (this.software && !document.hidden && gap >= 1000) this.costMs = Math.min(10000, gap);
       if (gap < 1000) {
         this.costMs = this.frameCost(gap);
         this.tuneQuality(this.costMs);
@@ -1017,9 +1033,10 @@ export class Map3D {
     this.lastFrame = now;
     this.dirty = false;
     try {
+      const frames = this.frames;
       this.render(animate ? (now - this.t0) / 1000 : this.time);
-      // (A frame that built the whole map says nothing of what a frame costs.)
-      this.renderedAt = this.rebuilt ? null : now;
+      // A full rebuild or a wait for sprites says nothing of what a frame costs.
+      this.renderedAt = this.rebuilt || this.frames === frames ? null : now;
       this.rebuilt = false;
     } catch (e) {
       console.error("r3d frame:", e);
@@ -1129,6 +1146,10 @@ export class Map3D {
       return;
     }
     const t0 = performance.now();
+    if (this.frames && !this.rebuilt && this.waitForArt?.(t0)) {
+      this.dirty = true;
+      return;
+    }
     this.time = time;
     const cw = Math.max(1, Math.round(v.vw * v.dpr)), ch = Math.max(1, Math.round(v.vh * v.dpr));
     if (this.canvas.width !== cw || this.canvas.height !== ch) {
@@ -1157,6 +1178,10 @@ export class Map3D {
     this.beforeFrame(cam, fr);
     this.pipeline.measure = !!this.measuring;
     this.pipeline.render(fr, this.scene, qc, cw, ch);
+    if (this.software) {
+      if (this.frameFence) gl.deleteSync(this.frameFence);
+      this.frameFence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    }
     if (!this.frames) {
       this.canvas.style.opacity = "1";
       performance.mark("r3d:first-frame");

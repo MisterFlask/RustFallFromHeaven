@@ -47,6 +47,150 @@ function scene(s) {
   return new World(s.map, { cliff: CLIFF });
 }
 
+test("a large reveal replaces all static art and a farm only redraws nearby plots", async () => {
+  const { Map3D } = await import("../app/r3d/map3d.js");
+  const ground = Array(9).fill(".........");
+  const map = buildMap(data, ground);
+  const covered = { ...map, vis: map.vis.map(() => 0) };
+  scene({ map: covered, view: buildView(data, {}) });
+  const mv = Object.create(Map3D.prototype);
+  const updates = [];
+  const noop = () => {};
+  Object.assign(mv, {
+    view: { map: covered, overlay: {}, reduceMotion: () => true },
+    cfg: {}, ts: 96, syncMs: {}, syncMeasures: 0,
+    sea: { sync: noop }, ritual: { set: noop },
+    scene: {
+      setWorld: (_world, _map, changes) => updates.push(changes),
+      setOwnerColors: noop, setInstances: noop, setPaint: noop,
+      setParticles: noop, setMarks: noop, setMarkers: noop,
+    },
+  });
+  mv.sync();
+  mv.view.map = map;
+  St.setMap(map);
+  mv.sync();
+  assert.equal(mv.syncMs.redressed, 81);
+  assert.equal(updates[1], null, "rebuild in plot order instead of merging overlapping regions");
+  const farm = buildMap(data, ground, { improvements: [[4, 4, "IMPROVEMENT_FARM"]] });
+  mv.view.map = farm;
+  St.setMap(farm);
+  mv.sync();
+  assert.deepEqual(updates[2], [40]);
+  assert.equal(mv.syncMs.redressed, 25);
+});
+
+test("landscape and units expand a shared texture once, keeping every old and new image", async () => {
+  const { SpriteAtlas } = await import("../app/r3d/hd2d/sprites.js");
+  const capacities = [], uploads = [], released = [];
+  const gl = {
+    createTexture: () => ({}), getParameter: () => 8,
+    bindTexture() {}, texParameteri() {}, pixelStorei() {}, generateMipmap() {},
+    texStorage3D: (...args) => capacities.push(args.at(-1)),
+    texSubImage3D: (...args) => uploads.push([args[4], args.at(-1)]),
+    deleteTexture: (t) => released.push(t),
+  };
+  const atlas = new SpriteAtlas(gl, () => {}, 1);
+  const tex = atlas.tex;
+  const images = Array.from({ length: 4 }, (_, i) => ({ width: 30 + i, height: 17 }));
+  function add(i) {
+    atlas.put("card" + i, images[i]);
+    return atlas.get("card" + i).layer;
+  }
+  assert.equal(add(0), 0);
+  atlas.flush();
+  uploads.length = 0;
+  atlas.reserve(2);
+  assert.equal(add(1), 1);
+  atlas.reserve(4);
+  assert.equal(add(2), 2);
+  assert.equal(add(3), 3);
+  atlas.flush();
+  atlas.flush();
+  assert.deepEqual(capacities, [1, 4]);
+  assert.deepEqual(uploads, images.map((im, i) => [i, im]));
+  assert.deepEqual(released, [tex]);
+  assert.equal(atlas.stats.mips, 2);
+});
+
+test("software rendering waits for both sprite atlases and resumes if a drawing stalls", async () => {
+  const { MapHd2d } = await import("../app/r3d/hd2d/index.js");
+  const m = Object.create(MapHd2d.prototype);
+  const atlas = { pending: 8 }, cityAtlas = { pending: 2 };
+  m.sprites = { atlas, cityAtlas };
+  assert.equal(m.waitForArt(10), false, "hardware rendering continues");
+  m.software = true;
+  assert.equal(m.waitForArt(20), true);
+  atlas.pending = 0;
+  cityAtlas.pending = 1;
+  assert.equal(m.waitForArt(120), true);
+  assert.equal(m.waitForArt(5020), false, "an unresponsive image cannot freeze the map");
+  assert.equal(m.waitForArt(5100), false, "same batch does not restart the wait");
+  cityAtlas.pending = 0;
+  assert.equal(m.waitForArt(5120), false);
+  atlas.pending = 5;
+  assert.equal(m.waitForArt(5130), true);
+  atlas.pending = 0;
+  assert.equal(m.waitForArt(5140), false, "ready art appears immediately");
+});
+
+test("a requested map draws once, even if the renderer runs before the other overlays", async () => {
+  const { MapView } = await import("../app/map.js");
+  const { Map3D } = await import("../app/r3d/map3d.js");
+  const pending = [], deleted = [];
+  const raf = globalThis.requestAnimationFrame, doc = globalThis.document;
+  try {
+    globalThis.requestAnimationFrame = (f) => pending.push(f);
+    globalThis.document = { body: { classList: { contains: () => false } } };
+    const mv = Object.create(MapView.prototype), r = Object.create(Map3D.prototype);
+    let draws = 0, mini = 0, hud = 0, busy = true;
+    const fence = {};
+    Object.assign(mv, {
+      r3d: r, cam: { ts: 96 }, overlay: {}, reduceMotion: () => true,
+      ctx: { setTransform() {}, clearRect() {} },
+      drawMarkers() { hud++; }, drawMini() { mini++; },
+    });
+    Object.assign(r, {
+      running: true, compiled: true, view: mv, cfg: {}, ts: 96, top: 0, renderedAt: null,
+      frameFence: fence, render() { draws++; },
+      gl: {
+        TIMEOUT_EXPIRED: 1,
+        clientWaitSync: (s, flags, timeout) => {
+          assert.equal(s, fence);
+          assert.equal(flags, 0);
+          assert.equal(timeout, 0);
+          return busy ? 1 : 2;
+        },
+        deleteSync: (s) => deleted.push(s),
+      },
+    });
+    r.cam = {};
+    r.hudDirty = true;
+    r.loop();
+    assert.equal(hud, 1, "pins and labels can refresh while the world is drawing");
+    assert.equal(draws, 0);
+    pending.length = 0;
+    mv.request();
+    r.loop();
+    assert.equal(draws, 0);
+    assert.equal(r.dirty, true);
+    busy = false;
+    r.loop();
+    assert.equal(draws, 1);
+    assert.deepEqual(deleted, [fence]);
+    pending[0]();
+    assert.equal(mini, 1);
+    assert.equal(r.dirty, false, "the overlay callback leaves a painted map alone");
+    mv.draw();
+    assert.equal(r.dirty, true, "an immediate draw still asks for the map");
+  } finally {
+    if (raf === undefined) delete globalThis.requestAnimationFrame;
+    else globalThis.requestAnimationFrame = raf;
+    if (doc === undefined) delete globalThis.document;
+    else globalThis.document = doc;
+  }
+});
+
 test("standing hill improvements occupy the crown, with five individually grounded tribal huts", () => {
   const types = ["GOODY_HUT", "MINE", "COTTAGE", "FORT", "TOWER", "RUINS", "MANA_FIRE"];
   const improvements = types.map((type, n) => [n * 3 + 2, 4, `IMPROVEMENT_${type}`]);

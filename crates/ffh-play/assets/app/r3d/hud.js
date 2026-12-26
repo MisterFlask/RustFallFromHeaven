@@ -122,7 +122,7 @@ export function resourceArtInfo(key) {
 
 const RES_ART = new Map();
 const RES_MARK = new Map();
-/** Asks for a frame when an art has loaded (set by each HUD pass). */
+/** Asks for a HUD repaint when an image has loaded (set by each HUD pass). */
 let resRedraw = null;
 
 function resourceArt(key) {
@@ -223,6 +223,7 @@ function hexLum(hex) {
 }
 
 export function drawHud(r3d, cam) {
+  r3d.hudDirty = false;
   drawHudParts(r3d, cam);
   // The spectator mode's markers (this turn's fights, the flags) over the HUD, which clears the
   // 2D canvas (MapView.drawMarkers).
@@ -238,7 +239,10 @@ function drawHudParts(r3d, cam) {
   if (!v.map || !r3d.world) return;
   const ts = r3d.ts;
   const mine = me()?.player;
-  askNameFont(() => v.request?.());
+  // The pins and lettering live on the 2D canvas. A batch of new images
+  // can all paint together without redrawing the WebGL world underneath.
+  const repaint = () => { r3d.hudDirty = true; };
+  askNameFont(repaint);
   const inView = (p, m = 40) => p && p.x > -m && p.y > -m && p.x < v.vw + m && p.y < v.vh + m;
 
   // The city works through the ground itself. World labels, force badges and resource
@@ -316,7 +320,7 @@ function drawHudParts(r3d, cam) {
     // Blit it 1:1 on the pixel grid so a fractional camera position cannot blur it a second time.
     g.save();
     g.resetTransform();
-    resRedraw = () => v.request?.();
+    resRedraw = repaint;
     // Every resource's art starts loading at once (small images), so letters stand in briefly.
     if (!RES_ART.size) for (const bt of S.data?.tables?.BonusType ?? []) resourceArt(resourceArtKey(bt.type));
     for (let y = Math.max(0, Math.floor(rr.y0)); y <= Math.min(map.h - 1, Math.ceil(rr.y1)); y++) {

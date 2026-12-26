@@ -124,6 +124,7 @@ export class SpriteAtlas {
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     this.cap = n;
+    this.growing = false;
     this.stats && this.stats.allocs++;
     this.sources.forEach((c, layer) => c && this.upload(layer, c));
     if (old) gl.deleteTexture(old);
@@ -183,9 +184,13 @@ export class SpriteAtlas {
   reserve(n) {
     if (n <= this.cap) return;
     const max = this.gl.getParameter(this.gl.MAX_ARRAY_TEXTURE_LAYERS);
+    if (this.cap >= max) return;
     let cap = this.cap;
     while (cap < n && cap < max) cap *= 2;
-    this.alloc(Math.min(cap, max));
+    // The landscape and units share an atlas. Wait until they both have
+    // their layers before copying the live images into a larger texture.
+    this.cap = Math.min(cap, max);
+    this.growing = true;
   }
 
   /** Room for `n` more layers in an array at the GPU's limit: the sprites outside `keep` (those on
@@ -221,7 +226,7 @@ export class SpriteAtlas {
           this.full = true;
           return null;
         }
-        this.alloc(Math.min(this.cap * 2, max));
+        this.reserve(layer + layers);
       }
       if (again) this.clear(layer);
       else this.next += layers;
@@ -314,6 +319,7 @@ export class SpriteAtlas {
 
   /** Wipes a layer given up by a larger picture (a sprite covers only its own corner). */
   clear(layer) {
+    if (this.growing) return; // Fresh storage starts clear.
     const gl = this.gl;
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex);
     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, LAYER, LAYER, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(LAYER * LAYER * 4));
@@ -321,6 +327,7 @@ export class SpriteAtlas {
   }
 
   upload(layer, c) {
+    if (this.growing) return; // alloc uploads each source once at its final size.
     const gl = this.gl;
     this.stats && this.stats.uploads++;
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex);
@@ -346,6 +353,7 @@ export class SpriteAtlas {
 
   /** The mipmaps, once before drawing after an upload. */
   flush() {
+    if (this.growing) this.alloc(this.cap);
     if (!this.mipsDirty) return;
     const gl = this.gl;
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex);

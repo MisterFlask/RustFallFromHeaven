@@ -307,8 +307,16 @@ column of each sphere).
   layer at its top-left (the 2x2 city, 384 wide, at two thirds), premultiplied (so the mipmaps
   average colour and coverage together: no dark fringe) and mipmapped; the array doubles when full.
   Banners are drawn by code into the same array (the owner's colour stays a runtime choice).
+  Landscape and unit cards reserve their layers together before the next draw. The array
+  grows once to fit them all and each live image transfers once.
   Painted cities use a separate texture array with the same format. The first frame waits
   for both sets of images together, subject to the same time limit.
+  On software WebGL a batch of new images gets the same three-second allowance after
+  startup. The old frame stays visible until both arrays settle or the allowance runs out.
+  A camera turn still draws immediately. The animation loop polls a WebGL fence so it can
+  combine changes while the previous frame is rendering. Resource icons and fonts repaint
+  the 2D overlay independently. When more than half the plots change at once, the renderer
+  rebuilds in plot order to avoid gathering overlapping neighbourhoods for each layer.
 * **Idle figures**. Every unit sprite has a four-frame idle in `assets/app/anim/<name>_idle.png`.
   The key `unit_<name>` picks the same art on the HD-2D map and battle screens. Frame zero
   matches the standing sprite pixel for pixel, centred horizontally and aligned to the bottom.

@@ -268,6 +268,17 @@ export class MapHd2d extends Map3D {
     return Promise.all([this.groundReady, sprites]);
   }
 
+  /** On software GL, keep the last complete map while a batch of new drawings
+   *  loads. Rebuilding the mipmaps and rendering a partial frame for each arrival
+   *  can otherwise delay the complete one by seconds. Bound the wait as at start. */
+  waitForArt(now) {
+    if (!this.software) return false;
+    const pending = this.sprites.atlas.pending + this.sprites.cityAtlas.pending;
+    if (!pending) this.artDeadline = null;
+    else if (pending > 1) this.artDeadline ??= now + SPRITE_WAIT_MS;
+    return now < (this.artDeadline ?? 0);
+  }
+
   /** Resolves once the sprites asked for and the ground have loaded (a capture waits for it). */
   async whenReady() {
     await this.groundReady;
@@ -611,13 +622,14 @@ export class MapHd2d extends Map3D {
     const dt = this.focusT ? Math.min(0.2, (now - this.focusT) / 1000) : 1;
     this.focusT = now;
     this.focus = this.focus === null || v.reduceMotion() ? want : this.focus + (want - this.focus) * (1 - Math.exp(-dt * 6));
-    if (Math.abs(this.focus - want) > 0.002) this.dirty = true;
+    const tilt = smoothstep(48, 90, this.ts) * (1 - this.top);
+    if (tilt && Math.abs(this.focus - want) > 0.002) this.dirty = true;
     const ext = this.pipeline.ext;
     ext.frame = {
       cfg: this.qualityCfg(),
       focus: this.focus,
       // (None looking straight down: the ground is all at one depth, and the city's plots must read.)
-      tilt: smoothstep(48, 90, this.ts) * (1 - this.top),
+      tilt,
       farDepth: cam.dist * 2.2,
       mood: this.scene.tex.mood,
       mood2: this.scene.tex.mood2,

@@ -1171,19 +1171,22 @@ export class MapView {
   // Drawing
 
   request() {
+    // The 3D loop can run before this frame's overlay callback. Tell it about
+    // the change now, so the callback does not queue a second copy of the map.
+    this.r3d?.draw();
     if (this.queued) return;
     this.queued = true;
     requestAnimationFrame(() => {
       this.queued = false;
-      this.draw();
+      this.draw(true);
       if (this.map && !this.r3d) this.drewMap();
     });
   }
 
-  draw() {
+  draw(requested = false) {
     if (this.r3d) {
       try {
-        this.r3d.draw();
+        if (!requested) this.r3d.draw();
       } catch (e) {
         console.error("3d map:", e);
       }
