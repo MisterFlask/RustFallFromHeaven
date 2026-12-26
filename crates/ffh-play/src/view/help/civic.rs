@@ -465,6 +465,8 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
     }
     // `cf_do_crusade`, each turn of a player under Crusade.
     if d.ty::<CivicType>("CIVIC_CRUSADE") == Some(c) {
+        line(&mut b, "[ICON_BULLET]Bannor drafts leave at least 2 population and add no unhappiness".into());
+        line(&mut b, "[ICON_BULLET]3 base drafts per turn on Standard maps (varies by world size), plus any from Military State".into());
         line(
             &mut b,
             format!(

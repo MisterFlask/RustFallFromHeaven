@@ -96,7 +96,7 @@ fn choosing_refreshes_a_conflicting_offer_and_capture_keeps_the_effect() {
     assert!(g.cities[c].specialty_options.is_empty());
 }
 
-/// The AI never drafts, so it leaves the draft perk for any other.
+/// Even the Bannor AI prefers a permanent benefit to the extra draft.
 #[test]
 fn an_ai_city_leaves_the_draft_perk() {
     let (mut g, cs) = game(1);

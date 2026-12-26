@@ -802,6 +802,7 @@ fn sally_field(j: &Json) -> Result<ffh_core::raid::Sally, FieldError> {
 
 fn task_data1(d: &GameData, j: &Json, t: TaskType) -> Result<i32, FieldError> {
     match t {
+        TaskType::TASK_CONSCRIPT => typed_data::<UnitType>(d, j, "data1"),
         TaskType::TASK_HURRY => typed_data::<HurryType>(d, j, "data1"),
         TaskType::TASK_SET_EMPHASIZE => typed_data::<EmphasizeType>(d, j, "data1"),
         TaskType::TASK_CHANGE_SPECIALIST => typed_data::<SpecialistType>(d, j, "data1"),
@@ -2255,9 +2256,8 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
                     }
                 }
                 TaskType::TASK_CONSCRIPT => {
-                    if !g.city_can_conscript(c) {
-                        return Err(cannot(crate::view::reasons::draft_refusal(g, c).unwrap_or_else(|| format!("{} cannot draft.", crate::view::city_name(g, c)))));
-                    }
+                    let requested = if *data1 == -1 { None } else { Some(UnitType::from_usize(in_range("unit", *data1, d.units.len())?)) };
+                    g.city_draft(c).select(requested).map_err(|r| cannot(crate::view::reasons::draft_reason(g, c, r)))?;
                 }
                 TaskType::TASK_SET_EMPHASIZE => {
                     in_range("emphasize", *data1, d.emphasizes.len())?;

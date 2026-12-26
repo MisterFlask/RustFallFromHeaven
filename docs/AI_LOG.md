@@ -21,6 +21,23 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## Bannor drafting (2026-12-26)
+
+The new Bannor allowance is available before Warfare. In `civs/bannor.rs`, after Donal
+recruits, visit cities in `View::peril` by descending shortfall. Draft the strongest
+affordable defender, preferring lower population cost on a tie. Under Crusade at war,
+use spare drafts for attackers paid for entirely by angry citizens, unless military
+support is already heavy.
+
+In eight Tiny games (Sabathiel first, three civilizations, Fractal, seeds 1–8, up to 200
+turns), the first version drafted 116 soldiers. In seed 5 on turn 175, a city with
+18 units on its tile had 26 turns of draft anger and all 5 citizens angry. The AI now
+waits for that city's timer to expire before adding more anger. A draft that adds none
+is still available. In the same setup it drafted 66 soldiers, 42 before Warfare and 11
+under Crusade. All eight games saw drafts. A controller wrapper checked the turn count,
+population floor and absence of stacked anger just after the Bannor played, before the
+end-of-turn reset. These are usage checks. The effect on balance is unknown.
+
 ## Settlers cross in boats, and Hyborem knows Sailing (2026-12-25)
 
 - **What for:** Hyborem comes to a small island in 11 of 16 games and stays at one or two cities. With Sailing

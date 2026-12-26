@@ -797,6 +797,17 @@ production is lost (the city keeps what is stored in each build), except a ritua
 asked about first. The queue stays in view over the lists. The right column
 has the production first (its progress, the queue, the build lists),
 then the orders, the city's waypoint and the governance.
+
+**Draft** in Orders shows a button per unit, the population spent and left, and any added
+unhappiness and duration. An unaffordable unit shows its minimum city size. The Bannor can
+choose among all eligible units. Other civilizations get one offer. `city.draft` gives
+`limit`, `used`, `specialty` (Citizen Militia ready), `anger`, `turns`, `why` and `choices`
+(unit, population, minimum, enabled). It is null without drafting rights. `can_conscript`
+says whether at least one offer is legal. `do_task` with `TASK_CONSCRIPT` accepts a unit
+id or name in `data1`. Omitting it or sending -1 takes the first affordable offer in
+descending conscription value, ties by unit class order. An invalid or unaffordable
+explicit request fails without consuming a draft.
+
 "‹ Previous city" and "Next city ›" go through your cities. After the orders,
 the city's **waypoint** line (docs/ARMIES.md, "Waypoints") with a selector: none, one of your armies
 (a fleet for a coastal city), or a plot picked on the map (a pick-a-plot mode); it sends

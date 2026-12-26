@@ -900,6 +900,27 @@ function buildingsView(c, reload) {
   ];
 }
 
+// The server prices and checks each unit. Send its id even for a single offer so
+// an old city screen never drafts a different unit at a different price.
+function draftView(c, task) {
+  const d = c.draft;
+  if (!d) return null;
+  if (!d.choices.length) return h("div.dim.small", `Draft unavailable · ${d.why}`);
+  const quota = d.specialty ? "Citizen Militia · extra draft" : `${Math.max(0, d.limit - d.used)} of ${d.limit} drafts left this turn`;
+  const anger = d.anger ? `+${d.anger} unhappiness for ${turns(d.turns)}` : "No added unhappiness";
+  return h(
+    "div",
+    h("div.small", quota, " · ", anger),
+    h("div.row", d.choices.map((x) => {
+      const cost = x.enabled ? `${x.population} pop. (${c.size} → ${c.size - x.population})` : `needs size ${x.minimum}`;
+      return h("button.small", {
+        disabled: !x.enabled, "data-draft": x.unit, tip: infoTip("UnitType", x.unit),
+        onclick: () => task("TASK_CONSCRIPT", x.unit),
+      }, `Draft ${dname("UnitType", x.unit)} · ${cost}`);
+    })),
+  );
+}
+
 function manageView(c, task) {
   // A ritual at the head of the queue (docs/CARDS.md): its gold hurry stays, disabled, with the
   // server's reason (`Cannot be hurried with gold (Ritual).`).
@@ -927,11 +948,8 @@ function manageView(c, task) {
   return h(
     "div.section",
     h("h4", "Orders"),
-    h(
-      "div.row",
-      hurries,
-      c.can_conscript ? h("button.small", { onclick: () => task("TASK_CONSCRIPT"), title: "Draft a unit (costs population and anger)" }, "Draft") : null,
-    ),
+    hurries.length ? h("div.row", hurries) : null,
+    draftView(c, task),
     // A governed city's production is always its governor's (this game's governors).
     c.governance?.governed
       ? null
