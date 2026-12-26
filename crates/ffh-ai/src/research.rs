@@ -1483,8 +1483,7 @@ pub(crate) mod tests {
         let credit = |g: &Game| unlocks::building(g, p, grimoire, Preview { techs: &[t], ..Default::default() }, true);
         assert_eq!(credit(&g), worth * 30 / 100 / 4);
         g.team_set_has_tech(g.players[rival].team, t, true, Some(rival), false, false);
-        assert!(g.infernals_ever(), "the rival's Pact brings the Infernals, who know it too");
-        assert_eq!(credit(&g), worth * 10 / 100 / 4, "the third to know it");
+        assert_eq!(credit(&g), worth * 15 / 100 / 4, "the second to know it");
     }
 
     #[test]

@@ -234,7 +234,7 @@ impl Game {
         // Not in C++: crusade loans (docs/CRUSADE.md): the lent units that fought are engaged, and
         // each kill below credits a lent killer of the crusade's enemy, as after a duel.
         if !self.crusades.is_empty() {
-            let fought: Vec<UnitId> = e.units.iter().enumerate().filter(|&(i, _)| !e.sat_out[i]).map(|(_, &u)| u).collect();
+            let fought: Vec<(UnitId, bool)> = e.units.iter().enumerate().filter(|&(i, _)| !e.sat_out[i]).map(|(i, &u)| (u, e.side(i) == Side::Attacker)).collect();
             self.crusade_on_engagement(&fought);
         }
 

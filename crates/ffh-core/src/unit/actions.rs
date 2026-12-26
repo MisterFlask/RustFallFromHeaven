@@ -1514,6 +1514,9 @@ impl Game {
             return false;
         }
 
+        let city_team = self.city_team(bombard_city);
+        self.crusade_on_fought(u, city_team);
+
         let mut bombard_modifier = 0;
         if !self.unit_ignore_building_defense(u) {
             bombard_modifier -= self.cities[bombard_city].building_bombard_defense;
@@ -1703,6 +1706,10 @@ impl Game {
 
                 return false;
             }
+        }
+
+        if let Some(t) = self.plot_get_team(plot) {
+            self.crusade_on_fought(u, t);
         }
 
         // (Fields are not pillaged: on their plot the road goes. docs/RAIDS.md, section 7.)

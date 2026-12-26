@@ -3457,6 +3457,15 @@
     "min_level": -1
   },
   {
+    // The Doviello's fighters (`fighter_promotion` in civilizations.jsonc).
+    "type": "PROMOTION_PACK_HARDENED",
+    "stat_changes": {"hp": {"percent": 40}, "attack": {"percent": 25}, "defense": {"percent": 25}, "magic": {"percent": 25}, "magic_defense": {"percent": 25}},
+    "description": "TXT_KEY_PROMOTION_PACK_HARDENED",
+    "tech_prereq": "TECH_NEVER",
+    "min_level": -1,
+    "button": "Art/Interface/Buttons/Promotions/Winterborn.dds"
+  },
+  {
     "type": "PROMOTION_WINTERBORN",
     "description": "TXT_KEY_PROMOTION_WINTERBORN",
     "help": "TXT_KEY_PROMOTION_WINTERBORN_HELP",

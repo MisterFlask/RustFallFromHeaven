@@ -271,6 +271,17 @@ fn the_raid_declaration_says_a_reprisal_and_the_pacts() {
     assert_eq!(raid.get("pacts").and_then(Json::as_str), Some("Their defensive pact partners may join them, as raid wars."));
 }
 
+/// A lender at peace: the row names the cause, and the lent unit's plot is in its owner's sight.
+#[test]
+fn the_row_shows_the_casus_belli_lending_gave_and_the_map_what_the_lent_unit_sees() {
+    let (s, st) = staged("casus-belli-lent");
+    let cb = row(&s, st.req("rival").unwrap()).get("casus_belli").cloned().unwrap();
+    let until = s.g.game_turn() + s.g.d.defines.casus_belli_lent_turns;
+    assert_eq!(text_at(&cb, &["theirs", "text"]), format!("Their casus belli: lent units (until turn {until})"));
+    let [x, y] = st.req::<Vec<i32>>("at").unwrap()[..] else { panic!("no plot") };
+    assert!(s.g.plot_is_visible(s.g.map.plot_xy(x, y).unwrap(), s.g.players[s.human].team));
+}
+
 #[test]
 fn the_text_view_shows_the_standing_and_the_casus_belli() {
     let text = |s: &Session| s.query(&Query::Text).unwrap().get("text").and_then(Json::as_str).unwrap().to_string();

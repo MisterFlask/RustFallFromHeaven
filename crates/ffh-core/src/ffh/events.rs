@@ -1257,7 +1257,8 @@ impl Game {
 
     /// `techAcquired` -> `onTechAcquired` (`p` may be None): conquest mode (Better AI) for
     /// civilizations and leaders reaching their key tech, religion disciples for religion
-    /// techs, and Hyborem's arrival with the first Infernal Pact.
+    /// techs. Not FFH2's: the first Infernal Pact does not bring Hyborem, the Armageddon counter does
+    /// (`armageddon_do_turn`).
     pub fn ev_tech_acquired(&mut self, tech: TechType, _team: TeamId, p: Option<PlayerId>, _announce: bool) {
         let d = self.d;
         // UI: tech splash screen for the active player.
@@ -1275,23 +1276,6 @@ impl Game {
                 // (Python's `giftUnit` gave one to every player of the learner's civilization.)
                 if self.is_religion_founded(religion) && self.players[player].alive && self.players[player].num_cities() > 0 {
                     self.gift_unit_in_a_city(player, unit, 0);
-                }
-            }
-        }
-
-        let infernal_pact = d.t::<TechType>("TECH_INFERNAL_PACT");
-        if tech == infernal_pact {
-            if let Some(player) = p {
-                let mut count = 0;
-                for loop_team in self.team_ids() {
-                    if self.team_is_has_tech(loop_team, Some(infernal_pact)) {
-                        count += 1;
-                    }
-                }
-                // This game's rule: Hyborem comes once. If the Infernals have ever been in the
-                // game (the Armageddon counter's at 75, a card's), the Pact brings no second.
-                if count == 1 && !self.infernals_ever() {
-                    self.ev_infernal_pact(player);
                 }
             }
         }
@@ -1505,55 +1489,13 @@ impl Game {
         }
     }
 
-    /// onTechAcquired, first Infernal Pact: Hyborem's Infernals appear on the best empty land
-    /// plot (random 0..500, plus area size, unowned area tiles, unowned plot and the founder's
-    /// territory), of those where a city can stand (`world::free_site`, as the arrival at 75; of
-    /// all only when there is none), share the founder's techs and wars, make peace with the barbarians.
-    fn ev_infernal_pact(&mut self, p: PlayerId) {
-        let mut plots: Vec<PlotIdx> = self.map.plot_ids().filter(|&q| crate::ffh::cards::world::free_site(self, q, None)).collect();
-        if plots.is_empty() {
-            let open = |q: PlotIdx| {
-                !self.plot_is_water(q) && self.map.plots[q].units.is_empty() && self.map.plots[q].plot_city.is_none() && !self.plot_is_impassable(q)
-            };
-            plots = self.map.plot_ids().filter(|&q| open(q)).collect();
-        }
-        let mut best_plot = None;
-        let mut best_value = -1;
-        for plot in plots {
-            let mut value = self.soren_rand_num(500, "Place Hyborem");
-            value += self.ev_plot_area_num_tiles(plot) * 2;
-            value += self.ev_plot_area_num_unowned_tiles(plot) * 10;
-            if !self.plot_is_owned(plot) {
-                value += 500;
-            }
-            if self.map.plots[plot].owner == Some(p) {
-                value += 200;
-            }
-            if value > best_value {
-                best_value = value;
-                best_plot = Some(plot);
-            }
-        }
-
-        let Some(best_plot) = best_plot else { return };
-        self.infernals_arrive(Some(p), best_plot, true);
-    }
-
-    /// The Infernals arrive at `plot`, beside `patron` (the Infernal Pact's founder), as a new player (`add_player_advanced`), which
-    /// this returns: Hyborem's civilization, which knows the patron's techs (not its cards:
-    /// docs/CARDS.md), makes peace with the barbarians, joins the patron's wars and has +4
-    /// attitude toward it, with Hyborem and his host. By the Pact (`pact`) they are played by the
-    /// patron's controller and a human patron is offered control of them; otherwise by the new
-    /// slot's own (the AI's).
-    ///
-    /// With no patron (docs/ARMAGEDDON_ENDING.md: Hyborem summoned by the counter) they know the
-    /// world's techs (`world_techs`), join no war and are the AI's.
-    pub fn infernals_arrive(&mut self, patron: Option<PlayerId>, plot: PlotIdx, pact: bool) -> PlayerId {
+    /// The Infernals arrive at `plot` (`armageddon_summon_hyborem`) as a new player, which this
+    /// returns ([`Self::infernals_new_player`]), with Hyborem and his host.
+    pub fn infernals_arrive(&mut self, plot: PlotIdx) -> PlayerId {
         let d = self.d;
-        let best_plot = plot;
-        let infernal_player = self.infernals_new_player(patron, pact);
+        let infernal_player = self.infernals_new_player();
 
-        let (x, y) = self.map.xy(best_plot);
+        let (x, y) = self.map.xy(plot);
         let north = Some(DirectionType::DIRECTION_NORTH);
         let promotion = |name: &str| d.t::<PromotionType>(name);
         let units: [(&str, &[&str]); 12] = [
@@ -1580,65 +1522,37 @@ impl Game {
                 self.units[new_unit].has_casted = true;
             }
         }
-        // `if gc.getPlayer(iPlayer).isHuman()`: the TXT_KEY_POPUP_CONTROL_INFERNAL popup, whose
-        // `reassignPlayer` callback moves the human to the Infernals on "yes" (button 0).
-        if let (true, Some(p)) = (pact, patron) {
-            self.ev_offer_control(p, infernal_player);
-        }
         infernal_player
     }
 
     /// The Infernals' new player, as they arrive ([`Self::infernals_arrive`]; also Carcosa's
-    /// holder when no Infernals live, docs/ARMAGEDDON_ENDING.md): it knows its patron's techs, or
-    /// the world's with no patron; makes peace with the barbarians; joins its patron's wars.
-    pub fn infernals_new_player(&mut self, patron: Option<PlayerId>, pact: bool) -> PlayerId {
+    /// holder when no Infernals live, docs/ARMAGEDDON_ENDING.md): played by the AI, it knows the
+    /// world's techs (`world_techs`), makes peace with the barbarians and joins no war.
+    pub fn infernals_new_player(&mut self) -> PlayerId {
         let d = self.d;
-        let world_techs = if patron.is_none() { crate::ffh::cards::world::world_techs(self) } else { Vec::new() };
+        let world_techs = crate::ffh::cards::world::world_techs(self);
         let hyborem = d.t::<LeaderHeadType>("LEADER_HYBOREM");
         let infernal = d.t::<CivilizationType>("CIVILIZATION_INFERNAL");
         let infernal_player = self.add_player_advanced(None, hyborem, infernal);
-        if let (true, Some(p)) = (pact, patron) {
-            // The new civilization is played by its creator's controller (one AI per side in head-to-head games; the same controller otherwise).
-            self.controllers[infernal_player] = self.controllers[p].clone();
-        }
-        let founder_team = patron.map(|p| self.players[p].team);
         let infernal_team = self.players[infernal_player].team;
-        for tech in d.techs.keys() {
-            // Not in FFH2: a card stays its discoverer's (docs/CARDS.md).
-            let known = match founder_team {
-                Some(ft) => self.team_is_has_tech(ft, Some(tech)) && d.techs[tech].card.is_none(),
-                None => world_techs.contains(&tech),
-            };
-            if known {
-                self.team_set_has_tech(infernal_team, tech, true, Some(infernal_player), true, false);
-            }
+        for tech in world_techs {
+            self.team_set_has_tech(infernal_team, tech, true, Some(infernal_player), true, false);
         }
-        // Not in FFH2: whoever brings them, they know Guilds, whose unlimited specialists suit a
+        // Not in FFH2: they know Guilds, whose unlimited specialists suit a
         // civilization that needs no food.
         self.team_set_has_tech(infernal_team, d.t::<TechType>("TECH_GUILDS"), true, Some(infernal_player), true, false);
-        // Python quirk: `eFounderTeam.signOpenBorders(iFounderTeam)` and
-        // `eInfernalTeam.signOpenBorders(iInfernalTeam)` sign with their own team, which
-        // `CvTeam::signOpenBorders` ignores (`getID() != eTeam` test), so nothing is signed.
+        // And Sailing: they often come to a small island, which their Settlers leave in boats
+        // (docs/NAVAL.md, 3.2).
+        self.team_set_has_tech(infernal_team, d.t::<TechType>("TECH_SAILING"), true, Some(infernal_player), true, false);
         let barbarian_team = self.players[self.barbarian_player()].team;
         self.team_make_peace(infernal_team, barbarian_team, true);
-        for loop_team in self.team_ids() {
-            if loop_team != barbarian_team
-                && self.team_is_alive(loop_team)
-                && founder_team.is_some_and(|ft| self.teams[ft].at_war[loop_team])
-            {
-                self.team_declare_war(infernal_team, loop_team, false, Some(WarPlanType::WARPLAN_LIMITED));
-            }
-        }
-        if let Some(p) = patron {
-            self.players[infernal_player].ai_attitude_extra[p] += 4;
-        }
         // Card: The Falling of the Wings (docs/CARDS.md): -6 attitude between the Infernals and
         // the Scorched Host, when it is in play.
         new_civs_2::scorched_diplomacy(self, infernal_player);
         infernal_player
     }
 
-    /// The human-only "take control" popup of the Infernal Pact and the Mercurian Gate
+    /// The human-only "take control" popup of the Mercurian Gate
     /// (BUTTONPOPUP_PYTHON with `CvScreensInterface.reassignPlayer`): on "yes" (the controller's
     /// `take_control`), `reassignPlayerAdvanced(player, new, -1)`. C++ moves the human when the
     /// popup is answered; here at once, at the end of the event.
@@ -2146,22 +2060,6 @@ impl Game {
     /// `PyPlayer(iPlayer).getCityList()` (BtS PyHelpers): the player's cities in order.
     fn ev_city_list(&self, p: PlayerId) -> Vec<CityId> {
         self.players[p].cities.clone()
-    }
-
-    /// `pPlot.area().getNumTiles()`: the Python NULL area answers -1 (`CyArea`).
-    fn ev_plot_area_num_tiles(&self, plot: PlotIdx) -> i32 {
-        match self.map.plots[plot].area {
-            Some(area) => self.map.areas[area].num_tiles,
-            None => -1,
-        }
-    }
-
-    /// `pPlot.area().getNumUnownedTiles()`: the Python NULL area answers -1 (`CyArea`).
-    fn ev_plot_area_num_unowned_tiles(&self, plot: PlotIdx) -> i32 {
-        match self.map.plots[plot].area {
-            Some(area) => self.area_get_num_unowned_tiles(area),
-            None => -1,
-        }
     }
 
     /// `cf.showUniqueImprovements(iPlayer)` (CustomFunctions.py; not in custom.rs): reveals

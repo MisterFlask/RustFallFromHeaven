@@ -224,8 +224,12 @@ impl Game {
                 }
             }
         }
-        let places = self.team_squad_places(t).max(1);
-        on.values().map(|&n| (n + places - 1) / places).sum()
+        on.iter()
+            .map(|(&(p, _), &n)| {
+                let places = self.player_squad_places(p).max(1);
+                (n + places - 1) / places
+            })
+            .sum()
     }
 
     /// Squads of team `t`'s whole diplomatic bloc (its bloc leader and all living vassals)

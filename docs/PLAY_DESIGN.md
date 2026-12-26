@@ -193,7 +193,7 @@ answers at the next control point), **Blocking** (a `Decision` for the Answerer,
 | `choose_free_tech` | CHOOSETECH with `iDiscover > 0` | **Blocking** (`FreeTech`). |
 | `conquered_city_choice` (`raze_conquered_city` for a caller without the question) | RAZECITY | **Blocking** (`KeepCity`): Keep, Raze, Return, Form a vassal, Give to a vassal. |
 | `disband_acquired_city` | DISBANDCITY | **Blocking** (`DisbandCity`): Keep, Disband. |
-| `take_control` | the founder's popup after the Infernal Pact and the Mercurian Gate | **Blocking** (`TakeControl`). |
+| `take_control` | the founder's popup after the Mercurian Gate | **Blocking** (`TakeControl`). |
 | `choose_event` | EVENT popup queued (C++ `trigger`) | **Deferred.** Returns `None` (F7); ffh-core then queues an `EventPopup` in `Player::event_popups`. |
 | `diplo_vote`, `choose_election` | DIPLOVOTE, CHOOSEELECTION | **Deferred.** The vote is `NO_PLAYER_VOTE`; ffh-core keeps a human secretary's selection. |
 | `consider_offer` | diplomacy screen | **Blocking** (`Offer`). |
@@ -517,6 +517,7 @@ battles, governors, trade routes, raids, crusades, vassals, city perks).
 | `auto_mission {unit}` | `CvNetAutoMission` | `group_auto_mission(g)` |
 | `push_order {city,order,data,alt,shift,ctrl}` | `CvGame::cityPushOrder` flag rewrite, then `CvNetPushOrder` | `city_push_order(c, o, d, -1, alt, !(shift‖ctrl), shift, false)` using the rewritten flags. Checked with `city_can_train`, `construct`, `create` or `maintain` (`test_visible = false`). |
 | `pop_order {city,index}` | `CvNetPopOrder` | `city_pop_order(c, i, false, false)` |
+| `order_first {city,index,order,data}` | none (this game's) | `city_order_first(c, i)`: refused in a governed city, for a lead order, and when the order at `index` is not `order`, `data` |
 | `do_task {city,task,..}` | `CvNetDoTask` | `city_do_task(..)` for HURRY, CHANGE_SPECIALIST, CHANGE_WORKING_PLOT, EMPHASIZE, SET_AUTOMATED_*, CONSCRIPT, CLEAR_ORDERS, LIBERATE. RAZE, DISBAND and GIFT are refused (popup only). CHANGE_SPECIALIST takes `data2` = 1 or -1 only, under the city screen's +/- button conditions (`updateCitizenButtons`); LIBERATE takes `data1` = 0 only (the button and the FREE_COLONY popup; 1 is the conquest path). |
 | `research {tech?,shift}` | `CvNetResearch` (`iDiscover == 0`) | `None`: `player_clear_research_queue`. Otherwise, if `player_can_ever_research`: if (has the tech or already researching it) and `!shift`, clear the queue; then `player_push_research(h, t, !shift)`. |
 | `update_civics {civics}` | `CvNetUpdateCivics` | Merge into `IdxVec<CivicOptionType, Option<CivicType>>`; check `player_can_revolution(h, Some(&v))`; then `player_revolution(h, &v, false)`. |
@@ -643,8 +644,7 @@ leaders' speech) and to the names and descriptions of the game's data.
 
 "Bare and without flavor" means *no lore fluff*, not stilted or overly literal phrasing. Write
 in clear, idiomatic strategy-game UI English (Civ IV/V, Slay the Spire, Into the Breach):
-- **Standard UI labels and triggers:** Use `Click:` / `Tap:` (never `A click:` / `A tap:`),
-  `On completion:` / `When completed:` (never `At completion:` or `Acts at completion`),
+- **Standard UI labels and triggers:** Use `On completion:` / `When completed:` (never `At completion:` or `Acts at completion`),
   `All players are notified...` (never `Every player is told...`), `most injured` (never
   `most hurt`), `Wasted if...` (never `the action is spent`), `Cost doubles after each completion`
   (never `doubles its next cost`), and `per turn` for rates rather than `a turn`.
@@ -656,6 +656,25 @@ in clear, idiomatic strategy-game UI English (Civ IV/V, Slay the Spire, Into the
 - **Consistent voice and parallel phrasing:** Prefer active voice, keep verb forms parallel in
   lists (`started, canceled, or completed`, not `begins, is abandoned or completes`), and use the
   Oxford comma.
+
+### 4.11 Affordances, not instructions
+
+The interface shows what a control does; it does not say it (the owner's rule, 2026-12-24). A
+sentence such as `Click: build now. Shift: add to the queue.` means the control is missing
+something. Before writing one, give the control what it lacks:
+
+| The sentence would say | Show instead |
+|---|---|
+| a second action behind a modifier key | a small button for it on the control, on hover and focus (always on touch); held modifiers light it |
+| what a click will do | a ghost of the result where it will land (a queue row, a path's end, a number) |
+| where something can be dropped, or which tiles can be picked | the legal places lit, the others dim |
+| that a number has reasons, or a stat opens a screen | the `calc` underline; a key cap |
+| what a number or column means | a heading or an icon on it |
+
+Facts follow the same rule: put each where and when it is used, not in a standing caption or a
+help page about another screen. What stays text: rules with no visible form (`The city keeps its
+perk when captured.`), reasons on refused controls, screen-reader names, and the Keys help, which
+is a reference. Older screens still hold such sentences; replace them when you work on one.
 
 ---
 
@@ -798,7 +817,8 @@ The interface has changed most since the phases. What was decided, with where it
 * **HD-2D is the primary renderer** and the isometric map is on its way out: the owner's decision,
   2026-11-29 (docs/ISO.md, docs/HD2D.md).
 * **The tech tree is a full-screen workspace** (2026-11-30): a click inspects a technology in the
-  sidebar, a double click researches it.
+  sidebar, a double click researches it. Since 2026-12-24 the card itself carries the two orders, as
+  buttons captioned with their result, in place of the legend's list of clicks (docs/HUMAN.md).
 * **A spell is listed only where it is relevant** (the owner's request, 2026-12-17): one the place
   refuses is left out, one refused only for the moment is greyed.
 * **The strip on the unit card always shows the whole tile**, the selected units lit (the owner's
@@ -923,7 +943,7 @@ canvas map and its art chunks (§5.1), and queries that ignored unknown members 
     * `end_turn`, forced if the gate asks.
   * **Checks**: `check.rs` every 5 turns (`#[path]` reuse, F20); at most one active player turn; `save(load(save)) == save` and the sidecar's JSON round trip every 25 turns. A command the session offered (a `pending` choice) and then refused is a failure, as is a `Stuck` turn or a panic.
   * **Repro.** The soak keeps no journal: the AI moves units through rules calls, not commands, so a journal would not replay. Every game is deterministic, so the repro is the game's own `ffh-play soak run ...` line with its check settings when they are not the defaults (`--check-every`, `--save-check-every`: a check runs only on the turns they name; a batch passes its own to every game and puts them in its repros), plus `--resume <autosave>` when `--saves` kept the last 3 autosaves; a game resumed from an autosave ends with the same save bytes as the uninterrupted one (`tests/soak.rs`, `tests/cli.rs`). A caught panic prints its message, location and the workspace frames of the backtrace (exit 101); `STUCK` exits 4, `ERROR` (a refused command, a failed check) 5. `--panic-at T` tests the report (it is not part of the repro).
-  * **Infernals and Mercurians** are not playable at the start (`bPlayable` 0): FfH spawns them mid-game and offers a human founder control of them (`reassignPlayer`), which the port has no hook for (§5.2). Their soak plays an AI-only game with the same settings. At turn 30 (`--spawn-turn`) player 0 founds them through the FfH Python ports: the Infernal Pact tech (`onTechAcquired`), or the Mercurian Gate in its capital (`onBuildingBuilt`; the Mercurians join its team). The new player is taken over at the next turn boundary (`Session::take_over`), with the human's handicap (`--handicap`): FfH's `reassignPlayerAdvanced` gives the new slot the human founder's (P2 review: it kept the setup's default, Noble, against AIs at the game's handicap).
+  * **Infernals and Mercurians** are not playable at the start (`bPlayable` 0): FfH spawns them mid-game and offers a human founder control of them (`reassignPlayer`), which the port has no hook for (§5.2). Their soak plays an AI-only game with the same settings. At turn 30 (`--spawn-turn`) the Infernals arrive as the Armageddon counter brings them (`armageddon_summon_hyborem`), or player 0 gets the Mercurian Gate in its capital (`onBuildingBuilt`; the Mercurians join its team). The new player is taken over at the next turn boundary (`Session::take_over`), with the human's handicap (`--handicap`): FfH's `reassignPlayerAdvanced` gives the new slot the human founder's (P2 review: it kept the setup's default, Noble, against AIs at the game's handicap).
   * **Matrix change.** The design's "aggressive AI" axis is a no-op in the port. No rules or AI code reads `GAMEOPTION_AGGRESSIVE_AI`: C++ uses it only in CvPlayerAI/CvTeamAI/CvCityAI/CvUnitAI and in the Python `cf.warScript` / `dogpile`, which the new AI replaces. All 36 of its games had the checksum of the matching default game. It is replaced by two sets of game options that only act on human players, and so never ran in ffh-stress's AI-only games:
     * `occ`: one-city challenge (and no healing for humans until that option was removed, 2026-11-10);
     * `challenges`: cut losers, high to low, increasing difficulty, flexible difficulty.
@@ -1113,7 +1133,7 @@ canvas map and its art chunks (§5.1), and queries that ignored unknown members 
   5. Election deferral (keep the selection when `None`). **Built** (votes.rs keeps a human secretary's selection; policy Deferred; command `election`).
   6. Log recipients. **Built**: each untagged entry carries its `Audience` (§4.4). **Open** (P2 review): a marker entry at `reassign_player_advanced` (old and new slot), so the session splits the log of an `update()` in which FfH moved the human exactly at the move (today it drains such an update for the new slot, F23).
   7. **Not built**, and only if testers find timing differences: engine-first's opt-in C++ popup queue (`takes_popups`, `Player::popups`, save format bump).
-  8. (P2) The founder's "take control" popup after the Infernal Pact and the Mercurian Gate (`reassignPlayer`). **Built** as `take_control(g, p, new) -> bool` (`DecisionKind::TakeControl`).
+  8. (P2) The founder's "take control" popup after the Mercurian Gate (`reassignPlayer`). **Built** as `take_control(g, p, new) -> bool` (`DecisionKind::TakeControl`).
 * **Notes for other owners** (found in the P0 review and the P2 soak; not edited here):
   * (P2) ffh-core `reassign_player_advanced` does not move the active player (F23; details and repro under P2's "As built"); the session does it after the rules call. **Fixed** (rules fixes): ffh-core moves it; the session asserts it.
   * (P2 review) ffh-core `is_building_class_maxed_out`'s `debug_assert!` panics the checked build when a human takes the Syliven's Perfect Lyre out of a city and drops it again (details, repro and a suggested fix under P2's "As built"); ffh-ai moves the Lyre back and forth on a human slot. **Fixed** (rules fixes): C++ re-counts the wonder the same way, so the assertion is a `// C++ quirk:` comment now; the ffh-ai behaviour stands.

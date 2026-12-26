@@ -145,6 +145,42 @@ test("painted farm buildings keep the field layout, vines, paddock and livestock
   }
 });
 
+test("turning the map keeps each planted yard, the ash and the quarry on their own plots", async () => {
+  const { setTurn, turnedMap, plotTo } = await import("../app/r3d/turn.js");
+  const { staticEnv, dressStatic } = await import("../app/r3d/dress.js");
+  const { fieldLayout, riversAround } = await import("../app/r3d/fields.js");
+  const game = buildMap(data, Array(7).fill(".".repeat(12)), {
+    wrap: true, rivers: [[3, 2, 2]],
+    improvements: [[3, 2, "IMPROVEMENT_FARM"], [5, 3, "IMPROVEMENT_SMOKE"], [8, 4, "IMPROVEMENT_QUARRY"]],
+  });
+  scene({ map: game, view: buildView(data, {}) });
+  let barnKey;
+  try {
+    for (const dir of [0, 1, 2, 3]) {
+      setTurn(dir, 1, game);
+      const map = turnedMap(game), world = new World(map, { cliff: CLIFF });
+      const env = staticEnv(world);
+      const cards = dressSpriteStatic(world, map, atlas, env);
+      env.claims = cards.claims;
+      const [x, y] = plotTo(3, 2);
+      const barn = cards.list.find((c) => /^yard_(barn|granary)/.test(c.key));
+      const { yard } = fieldLayout(2 * game.w + 3, "IMPROVEMENT_FARM", null, riversAround(world, map, x, y));
+      barnKey ??= barn.key;
+      assert.equal(barn.key, barnKey);
+      assert.ok(Math.abs(barn.x - (x + 0.5 + yard.x)) < 1e-6);
+      assert.ok(Math.abs(barn.z - (yard.z + 0.07 - y - 0.5)) < 1e-6);
+      const index = ([u, v]) => v * map.w + u;
+      const smoke = index(plotTo(5, 3)), quarry = index(plotTo(8, 4));
+      const { byPlot } = dressStatic(world, map, [smoke, quarry], env);
+      assert.ok(cards.claims.parts.get(smoke).has("imp.ash"));
+      assert.ok(byPlot.get(smoke).emitters.some((e) => e.smoke));
+      assert.ok(byPlot.get(quarry).list.some((p) => p.asset === "imp.quarry"));
+    }
+  } finally {
+    setTurn(0, 0, game);
+  }
+});
+
 test("card sites have distinct art and successive settlements and pirate ports grow", () => {
   const keys = ["CANAL", "CAUSEWAY", "SIEGE_LINES", "TRENCH", "WAYSIDE_SHRINE", "TRADING_POST", "CAIRN", "SPIDER_NEST"];
   for (const type of keys) {
@@ -1774,7 +1810,7 @@ test("the opening light stays with the camp, and order previews restore the exac
   const view = { opening: camp, layer: "terrain", overlay: {}, reduceMotion: () => true };
   const r = Object.assign(Object.create(MapHd2d.prototype), {
     view, cfg: {}, ts: 220, top: 0, focusClock: 0, pipeline: { ext: {} }, scene: { tex: {} },
-    sprites: { refresh() {} }, screenOf: () => ({ x: 0, y: 0 }), world: { w: 8, h: 7 },
+    sprites: { refresh() {} }, screenAt: () => ({ x: 0, y: 0 }), world: { w: 8, h: 7 },
     qualityCfg: () => ({}), doom: () => ({ land: 0, light: 0 }), waterLight: () => ({}),
   });
   const frame = (overlay = {}) => {

@@ -228,7 +228,13 @@ fn parse_line(d: &GameData, line: &str) -> Result<Option<Spec>, String> {
 /// plots, an attacker.
 fn stage(s: &Spec) -> (Game, PlotIdx, PlotIdx, UnitId) {
     let d = ffh_data::global();
-    let setup = GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 5);
+    let mut setup = GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 5);
+    // Both sides the Bannor: squads of the full size (the Doviello's hold one fewer).
+    let bannor = d.t::<CivilizationType>("CIVILIZATION_BANNOR");
+    for slot in setup.players.iter_mut().take(2) {
+        slot.civ = Some(bannor);
+        slot.leader = d.leader_heads.keys().find(|&l| d.civilizations[bannor].leaders[l]);
+    }
     let mut g = Game::new(d, setup);
     g.game_init();
     let flat = |g: &Game, p: PlotIdx| {
@@ -649,7 +655,16 @@ fn add_report(a: &mut Agg, r: &BattleReport, name: &str) {
         a.lanes[s] += r.sides[s].lanes as i64;
         a.used[s] += r.sides[s].used as i64;
     }
-    for f in &log.fighters {
+    // The row a fighter fought in: an ambush's two swapped theirs.
+    let row = |i: usize| {
+        let from = log.events.iter().find_map(|e| match e {
+            LogEvent::Ambush { units: [a, b], .. } if *a as usize == i => Some(*b as usize),
+            LogEvent::Ambush { units: [a, b], .. } if *b as usize == i => Some(*a as usize),
+            _ => None,
+        });
+        log.fighters[from.unwrap_or(i)].place.map(|p| p.1)
+    };
+    for (i, f) in log.fighters.iter().enumerate() {
         let s = f.side.index();
         if f.place.is_none() {
             a.reserve[s] += 1;
@@ -663,7 +678,7 @@ fn add_report(a: &mut Agg, r: &BattleReport, name: &str) {
         t.dealt += f.dealt as i64;
         t.taken += f.taken as i64;
         t.healed += f.healed as i64;
-        if let Some((_, row)) = f.place {
+        if let Some(row) = row(i) {
             t.rows[(row as usize).min(2)] += 1;
         }
         let side = &mut a.sides[s];

@@ -5,13 +5,16 @@
 //! casus belli get you less (the defenders version)").
 //!
 //! - A **casus belli** is a reason for war a team holds against another (`Team::casus_belli`).
-//!   One cause now: `Raided`, held by each team of the side a raid war was declared on against
+//!   `Raided` is held by each team of the side a raid war was declared on against
 //!   each team of the declaring side. It holds while the raid war lasts, and
 //!   `CASUS_BELLI_RAID_TURNS` turns after it ends without becoming a war (default). A war of
 //!   conquest starting between the two uses it up (both sides' are cleared). A raid war declared
 //!   by a team that holds a casus belli against its target is a reprisal (default): the
 //!   declaring side holds that casus belli while the raid war lasts (and the same turns after),
 //!   and the target's side gains none and keeps what it holds.
+//!   `LentUnits` (the owner, 2026-12-24) is held against a lender of units (docs/CRUSADE.md) by
+//!   each team they fight, and by its master, until `CASUS_BELLI_LENT_TURNS` turns after the last
+//!   fight ([`Game::team_lent_units_fought`]).
 //! - A war of conquest's **standing** (`Team::war_standing`) is set when it starts, for every pair
 //!   the declaration puts at war: the declarer's side takes `Unprovoked`, or `Justified(cause)`
 //!   when the declarer held a casus belli against its target; the target's side takes
@@ -40,12 +43,15 @@ use crate::raid_war::WarKind;
 pub enum CasusBelliCause {
     /// The other team declared a raid war on this team's side.
     Raided,
+    /// Units the other team lent to a crusade or an ally's war fought this team.
+    LentUnits,
 }
 
 impl CasusBelliCause {
     pub fn name(self) -> &'static str {
         match self {
             CasusBelliCause::Raided => "raided",
+            CasusBelliCause::LentUnits => "lent units",
         }
     }
 }
@@ -289,7 +295,7 @@ impl Game {
     }
 
     /// Peace between `t` and `other` (`team_make_peace_as`): both standings back to `None`; after
-    /// a raid war, each `Raided` casus belli between them holds `CASUS_BELLI_RAID_TURNS` more
+    /// a raid war, each casus belli that held while it lasted holds `CASUS_BELLI_RAID_TURNS` more
     /// turns (default).
     pub(crate) fn team_casus_belli_on_peace(&mut self, t: TeamId, other: TeamId, was_raid: bool) {
         self.teams[t].war_standing[other] = WarStanding::None;
@@ -298,9 +304,45 @@ impl Game {
             let until = self.game_turn() + self.d.defines.casus_belli_raid_turns;
             for (a, b) in [(t, other), (other, t)] {
                 if let Some(cb) = &mut self.teams[a].casus_belli[b] {
-                    if cb.cause == CasusBelliCause::Raided && cb.until.is_none() {
+                    if cb.until.is_none() {
                         cb.until = Some(until);
                     }
+                }
+            }
+        }
+    }
+
+    /// Units `lender` lent fought team `fought`: it and its master hold `LentUnits` against the
+    /// lender's team until `CASUS_BELLI_LENT_TURNS` turns from now. One that holds as long already
+    /// (a raid war's) stays; a team in a war of conquest with the lender has no use for one.
+    pub(crate) fn team_lent_units_fought(&mut self, fought: TeamId, lender: PlayerId) {
+        let us = self.players[lender].team;
+        let master = self.team_bloc_leader(fought);
+        if master == self.team_bloc_leader(us) {
+            return;
+        }
+        let until = self.game_turn() + self.d.defines.casus_belli_lent_turns;
+        for t in [Some(fought), (master != fought).then_some(master)].into_iter().flatten() {
+            if self.team_is_barbarian(t) || self.team_is_crusade_host(t) || (self.at_war(t, us) && !self.team_in_raid_war(t, us)) {
+                continue;
+            }
+            let held = self.team_casus_belli(t, us);
+            if held.is_some_and(|cb| cb.until.is_none_or(|u| u >= until)) {
+                continue;
+            }
+            // (it learns who lent them)
+            self.team_meet(t, us, false);
+            self.teams[t].casus_belli[us] = Some(CasusBelli { cause: CasusBelliCause::LentUnits, until: Some(until) });
+            if held.is_some() {
+                continue;
+            }
+            let turn = self.game_turn();
+            let (them, lenders) = (self.raid_war_team_name(t), self.raid_war_team_name(us));
+            for p in self.civ_player_ids().collect::<Vec<_>>() {
+                if self.players[p].team == t {
+                    self.log.msg(turn, Some(p), || format!("Casus belli against {lenders}: lent units (until turn {until})"));
+                } else if self.players[p].team == us {
+                    self.log.msg(turn, Some(p), || format!("{them}: casus belli against you: lent units (until turn {until})"));
                 }
             }
         }

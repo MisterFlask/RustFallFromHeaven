@@ -32,10 +32,10 @@
 //! failed check is a failure.
 //!
 //! Infernals and Mercurians are not playable at the start (`bPlayable` 0): FfH spawns them
-//! mid-game (Infernal Pact, Mercurian Gate) and offers a human founder control of them
-//! (`reassignPlayer`, which the port has no hook for). Their soak plays an AI-only game, makes
-//! player 0 found them at [`SoakGame::spawn_turn`] (the tech or the wonder is granted, which
-//! runs the FfH Python port that spawns them), and takes the new player over at the next turn
+//! mid-game (Infernal Pact, Mercurian Gate; here the Infernals come by the counter) and offers a human founder control of them
+//! (`reassignPlayer`, which the port has no hook for). Their soak plays an AI-only game, brings
+//! them at [`SoakGame::spawn_turn`] (the Infernals as the counter would, the Mercurians by granting
+//! player 0 the wonder), and takes the new player over at the next turn
 //! boundary (`Session::take_over`).
 //!
 //! Every game is deterministic, so the repro of a failure is the game's own command line
@@ -723,8 +723,8 @@ fn save_round_trip(s: &Session) -> Result<(), String> {
 }
 
 /// The AI-only part of a spawned civilization's soak: plays `game.ng`'s settings with AI on
-/// every slot (and one more civ) until `spawn_turn`, makes player 0 found `civ` (Infernal: the
-/// Infernal Pact tech, whose `onTechAcquired` port spawns Hyborem's Infernals; Mercurians: the
+/// every slot (and one more civ) until `spawn_turn`, brings `civ` (Infernal: as the
+/// Armageddon counter does, `armageddon_summon_hyborem`; Mercurians: player 0 gets the
 /// Mercurian Gate in its capital, `onBuildingBuilt`), then plays to the next turn boundary.
 /// Returns that save, the new player and the game turn.
 pub fn spawn_civ(game: &SoakGame, civ: CivilizationType) -> Result<(Vec<u8>, PlayerId, i32), String> {
@@ -787,18 +787,15 @@ pub fn spawn_civ(game: &SoakGame, civ: CivilizationType) -> Result<(Vec<u8>, Pla
     }
 }
 
-/// Player `p` founds `civ` as the FfH Python does when its trigger happens.
+/// Brings `civ` as its trigger would: the counter for the Infernals, player `p`'s Mercurian Gate.
 fn found_spawned_civ(g: &mut Game, p: PlayerId, civ: CivilizationType) -> Result<(), String> {
     let d = g.d;
     match d.type_name(civ) {
         "CIVILIZATION_INFERNAL" => {
-            let pact = d.t::<TechType>("TECH_INFERNAL_PACT");
-            let team = g.players[p].team;
-            if g.team_ids().any(|t| g.team_is_has_tech(t, Some(pact))) {
-                return Err("the Infernal Pact is already known".into());
+            if g.infernals_ever() {
+                return Err("the Infernals have already come".into());
             }
-            // CvTeam::setHasTech -> onTechAcquired: the first team with the pact spawns them.
-            g.team_set_has_tech(team, pact, true, Some(p), true, true);
+            g.armageddon_summon_hyborem();
         }
         "CIVILIZATION_MERCURIANS" => {
             let gate = d.t::<BuildingType>("BUILDING_MERCURIAN_GATE");

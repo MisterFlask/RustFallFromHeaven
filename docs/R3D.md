@@ -1368,8 +1368,13 @@ What is not there, or not good enough yet, as of this prototype:
   night or day/night cycle.
 * **Faces and hands** are blank at the closest zoom; crossbowmen and slingers use the bow and
   spear poses.
-* **Map edges.** Where the map does not wrap, north and south run into the cloud-sea border
-  (continuous, no gap); east and west simply end at the last plot.
+* **Map edges.** The HD-2D map draws the world's end past the north and south rows (`WORLD_EDGE` in
+  shaders.js: `worldEdge`, painted in the ground's pass where the sight line leaves the map,
+  `pastEdge`). South: the sea falls off a cliff of rock into mist, with a red glow that follows the
+  Armageddon counter (`uEdgeGlow`). North: pack ice, an ice wall, and a dark sky with an aurora. An
+  edge shows only where its row is explored; elsewhere the clouds run on over it. The camera stops
+  close past the edge nearest the viewer (`NEAR_EDGE_AT`, map3d.js) except on a city's screen. The other 3D look
+  keeps the cloud-sea border. Turned: docs/HD2D.md, "Turning the view". East and west, on a map that does not wrap, simply end at the last plot.
 * **Fog of war** follows the plot grid on purpose (it says which plots are in sight); the
   unexplored is cloud, not modelled.
 * **Particles** draw after the paint passes and cannot be occluded behind tall props per pixel

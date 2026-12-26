@@ -73,6 +73,11 @@ test("camera clamp, wrap and zoom about a point", () => {
   const m = map(10, 6);
   assert.deepEqual(T.clampCamera({ cx: -1, cy: 9, ts: 8 }, m), { cx: 9, cy: 6, ts: 8 });
   assert.deepEqual(T.clampCamera({ cx: 12, cy: -2, ts: 8 }, map(10, 6, false)), { cx: 10, cy: 0, ts: 8 });
+  // A limit from the south edge, at most half the map.
+  assert.equal(T.clampCamera({ cx: 1, cy: 0, ts: 8 }, m, 2).cy, 2);
+  assert.equal(T.clampCamera({ cx: 1, cy: 0, ts: 8 }, m, 9).cy, 3);
+  // And from the north edge (the view facing south).
+  assert.equal(T.clampCamera({ cx: 1, cy: 6, ts: 8 }, m, 0, 2).cy, 4);
   const cam = { cx: 5, cy: 3, ts: 20 };
   const z = T.zoomAt(cam, 200, 120, 40, 150, 30);
   // The map point under (150, 30) stays there.

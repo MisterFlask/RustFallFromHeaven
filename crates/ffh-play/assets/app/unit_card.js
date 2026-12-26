@@ -249,12 +249,17 @@ export function unitCard(u, { chips = [], hint = null, figure = null, inDialog =
 export function unitTypeCard(i, { hint = null, extra = null, title = null, effects = "" } = {}) {
   const t = info("UnitType", i);
   if (!t) return null;
-  const sheet = t.battle ? { type: i, ...t.battle } : null;
+  // The viewer's civilization's own sheet, with the promotion its fighters start with (the Doviello).
+  const civ = info("CivilizationType", me()?.civ);
+  const own = civ?.fighters?.find(([u]) => u === i)?.[1];
+  const battle = own ?? t.battle;
+  const sheet = battle ? { type: i, ...battle } : null;
+  const starts = own ? [...(t.free_promotions ?? []), civ.fighter_promotion] : t.free_promotions;
   const name = title ?? dname("UnitType", i);
   const more = [
     namedChips("abilities", "Abilities", (t.abilities ?? []).map((s) => dname("SpellType", s))),
     namedChips("upgrades_to", "Upgrades to", ownUpgrades(t).map((u) => dname("UnitType", u))),
-    promotionBlock("starts_with", "Starts with", t.free_promotions),
+    promotionBlock("starts_with", "Starts with", starts),
   ];
   // An older server: its `effects` as one block.
   const old = !t.sections && effects ? h("div.uc-sec", h("div.uc-line", markup(effects))) : null;

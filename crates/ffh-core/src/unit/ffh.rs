@@ -2257,6 +2257,13 @@ impl Game {
         (self.unit_own_rating(u, StatType::Defense) + self.units[u].total_damage_type_attack).max(0)
     }
 
+    /// The power a unit of type `unit` adds to player `p`'s: its `power_value`, more for a fighter of
+    /// a civilization that hardens them (`GameData::civ_fighter_power_percent`: the Doviello).
+    pub fn player_unit_power(&self, p: PlayerId, unit: UnitType) -> i32 {
+        let percent = self.player_get_civilization_type(p).map_or(100, |c| self.d.civ_fighter_power_percent(c, unit));
+        self.d.units[unit].power_value * percent / 100
+    }
+
     /// The unit's rating: the higher of its attack and defence ratings. The number rules compare
     /// units' might by (the strongest, the weakest first, the Fear check); never shown.
     pub fn unit_rating(&self, u: UnitId) -> i32 {

@@ -87,13 +87,14 @@ export function rasterDecals(world, map, cities) {
     if (!links.length) return [[x + 0.5, y + 0.5]];
     return links.map(([dx, dy]) => {
       const j = world.index(x + dx, y + dy);
-      const a = Math.min(i, j), b = Math.max(i, j);
+      const ia = world.id(i), ja = world.id(j);
+      const a = Math.min(ia, ja), b = Math.max(ia, ja);
       const bridged = (dy < 0 && !dx && riv(i, 1)) || (dy > 0 && !dx && riv(j, 1)) || (dx > 0 && !dy && riv(i, 2)) || (dx < 0 && !dy && riv(j, 2));
       const bow = bridged ? 0 : (hashf(a, b) - 0.5) * 0.16;
       const [cx, cy] = [x + 0.5, y + 0.5];
       const l = Math.hypot(dx, dy);
-      const kx = cx + dx * 0.25 - (dy / l) * bow * (i < j ? 1 : -1);
-      const ky = cy + dy * 0.25 + (dx / l) * bow * (i < j ? 1 : -1);
+      const kx = cx + dx * 0.25 - (dy / l) * bow * (ia < ja ? 1 : -1);
+      const ky = cy + dy * 0.25 + (dx / l) * bow * (ia < ja ? 1 : -1);
       return [cx, cy, kx, ky, cx + dx * 0.5, cy + dy * 0.5];
     });
   };
@@ -171,14 +172,14 @@ export function rasterDecals(world, map, cities) {
         if (map.vis[i] === 0 || map.improvement[i] < 0 || map.city[i] >= 0) continue;
         const t = tname("ImprovementType", map.improvement[i]) ?? "";
         const b = map.bonus[i] >= 0 ? tname("BonusType", map.bonus[i]) ?? "" : "";
-        const lay = fieldLayout(i, t, b, riversAround(world, map, x, y));
+        const lay = fieldLayout(world.id(i), t, b, riversAround(world, map, x, y));
         const turf = lay?.paddock?.turf ? lay.paddock : null;
         if (lay?.fields.length || turf || VILLAGE.test(t)) tilled.push([x, y]);
         if (lay) {
           // Leave grass at the ends of the rows. Cut inwards so even a narrow
           // riverside field keeps its bank clear and the seed fixes its outline.
           for (const [k, f] of lay.fields.entries()) {
-            const cut = (n, span) => Math.min(span * 0.24, 0.035 + hashf(i, k, n) * 0.07);
+            const cut = (n, span) => Math.min(span * 0.24, 0.035 + hashf(world.id(i), k, n) * 0.07);
             const w = f.x1 - f.x0, d = f.z1 - f.z0;
             g.fillStyle = level(f.crop);
             poly(x, y, [
@@ -193,7 +194,7 @@ export function rasterDecals(world, map, cities) {
             // ground trodden bare cut out of it: the trodden channel's bare earth shows there.
             g.fillStyle = level(CROP.TURF);
             poly(x, y, Array.from({ length: 18 }, (_, k) => {
-              const a = (k / 18) * Math.PI * 2, s = 0.93 + (hashf(i, k, 9) - 0.5) * 0.05;
+              const a = (k / 18) * Math.PI * 2, s = 0.93 + (hashf(world.id(i), k, 9) - 0.5) * 0.05;
               return [turf.x + Math.cos(a) * turf.rx * s, turf.z + Math.sin(a) * turf.rz * s];
             }));
             g.fillStyle = "#000";
@@ -212,12 +213,12 @@ export function rasterDecals(world, map, cities) {
         if (!VILLAGE.test(t)) continue;
         // A village's gardens: a few small beds and plots of dug earth around it.
         for (let k = 0; k < 3; k++) {
-          const lx = (hashf(i, k, 1) - 0.5) * 0.6;
-          const ly = (hashf(i, k, 2) - 0.5) * 0.6;
-          const sw = 0.16 * (0.7 + 0.5 * hashf(i, k, 3));
-          const sh = 0.14 * (0.7 + 0.5 * hashf(i, k, 4));
-          const rot = (hashf(i, k, 5) - 0.5) * 0.3;
-          g.fillStyle = level(hashf(i, k, 6) < 0.6 ? CROP.GREEN : CROP.SOIL);
+          const lx = (hashf(world.id(i), k, 1) - 0.5) * 0.6;
+          const ly = (hashf(world.id(i), k, 2) - 0.5) * 0.6;
+          const sw = 0.16 * (0.7 + 0.5 * hashf(world.id(i), k, 3));
+          const sh = 0.14 * (0.7 + 0.5 * hashf(world.id(i), k, 4));
+          const rot = (hashf(world.id(i), k, 5) - 0.5) * 0.3;
+          g.fillStyle = level(hashf(world.id(i), k, 6) < 0.6 ? CROP.GREEN : CROP.SOIL);
           copies((o) => {
             g.save();
             g.translate(P(x + 0.5 + lx, y + 0.5 + ly)[0] + o, P(x + 0.5 + lx, y + 0.5 + ly)[1]);
@@ -285,7 +286,7 @@ export function rasterDecals(world, map, cities) {
         const b = map.bonus[i] >= 0 ? tname("BonusType", map.bonus[i]) ?? "" : "";
         // A farmstead's yard trodden bare round the barn and the ricks, a paddock's gateway, trough
         // and the herd's standing places, the earth mushrooms spring from (fields.js).
-        const worn = fieldLayout(i, t, b, riversAround(world, map, x, y))?.worn;
+        const worn = fieldLayout(world.id(i), t, b, riversAround(world, map, x, y))?.worn;
         if (worn?.length) {
           for (const [wx, wz, rx, rz, a] of worn) {
             const v = Math.round(255 * a);

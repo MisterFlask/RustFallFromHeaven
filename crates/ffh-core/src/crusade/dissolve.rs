@@ -12,9 +12,8 @@
 //! spent, and may overdraw by paying the difference from its treasury into the pool; (3) unspent
 //! budgets are paid from the gold, pro rata when it is short (because cities went unclaimed);
 //! unclaimed cities go to the victim, or free as independent (barbarian) cities; (4-5) every
-//! surviving unit goes home to its lender's nearest city with what it earned, heroes too; (6) a
-//! lender whose war began with its lending makes peace with the target (a standard peace treaty);
-//! (7) the Host slot is freed. A loan general has no draft: its cities and gold go to the borrower.
+//! surviving unit goes home to its lender's nearest city with what it earned, heroes too; (6) the
+//! Host slot is freed. A loan general has no draft: its cities and gold go to the borrower.
 
 use crate::log::{Audience};
 use super::*;
@@ -198,16 +197,13 @@ impl Game {
             self.crusade_send_home(u);
         }
 
-        // 6. The lenders' crusade wars end (and a loan's ongoing payments with them).
+        // A loan's ongoing payments end with it.
         let lenders = self.crusades[idx].lenders.clone();
         for l in &lenders {
             self.loan_end_payments(idx, l.player);
-            if l.war_from_lending {
-                self.crusade_end_lender_war(idx, l.player);
-            }
         }
 
-        // 7. The Host is deleted.
+        // 6. The Host is deleted.
         self.crusade_free_host(host);
         let idx = self.crusade_index(id).expect("dissolving crusade");
         self.crusades.remove(idx);
@@ -215,31 +211,12 @@ impl Game {
         self.crusade_reports.push(report);
     }
 
-    /// A lender's war with the target, begun by its lending, ends with a standard peace treaty
-    /// (unless its units still serve another Host against the target).
-    pub(crate) fn crusade_end_lender_war(&mut self, idx: usize, p: PlayerId) {
-        if !self.players[p].alive {
-            return;
-        }
-        let team = self.players[p].team;
-        let target = self.crusades[idx].target;
-        if !self.at_war(team, target) || !self.team_is_alive(target) || self.team_is_a_vassal(team) {
-            return;
-        }
-        let others_serving = (0..self.crusades.len()).any(|i| i != idx && !self.crusades[i].dissolving && self.crusades[i].target == target && !self.crusade_lent_units(i, Some(p)).is_empty());
-        if others_serving {
-            return;
-        }
-        let Some(other) = self.team_get_leader_id(target) else { return };
-        self.player_force_peace(p, other);
-    }
-
     /// Host unit `u` goes home: to its lender's nearest city with its promotions, or dies (no
     /// lender, or a lender without cities; units the Host gained otherwise).
     pub(crate) fn crusade_send_home(&mut self, u: UnitId) {
         let lender = self.units[u].lent.as_ref().map(|r| r.lender);
         let Some(lender) = lender.filter(|&l| self.players[l].alive && !self.players[l].cities.is_empty()) else {
-            self.units[u].lent = None;
+            self.crusade_set_lent(u, None);
             self.unit_kill(u, false, None);
             return;
         };

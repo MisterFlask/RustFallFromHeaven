@@ -49,18 +49,31 @@ function content(c) {
   return frag;
 }
 
-/** The sizes of the box and of its reminder boxes as shown now, for the layouts of keyword_view.js. */
+/** The sizes of the box and of its reminder boxes as shown now, for the layouts of keyword_view.js.
+ *  A tip from inside a `[data-tip-clear]` box (a build of the city's list, whose queue shows where
+ *  it would go) has the room at that box's left for its window, where it fits there. */
 function measure() {
+  const edge = owner?.closest("[data-tip-clear]")?.getBoundingClientRect().left;
+  for (const below of edge ? [false, true] : []) {
+    const m = measureIn(edge, below);
+    const w = below ? m.main.w : m.main.w + (m.side ? m.side.w + 6 : 0);
+    const h = below ? m.main.h + (m.side ? m.side.h + 6 : 0) : m.main.h;
+    if (m.main.w && w + 8 <= edge && h + 8 <= m.vh) return m;
+  }
+  return measureIn(window.innerWidth);
+}
+
+/** `measure` for a window `vw` wide, the reminder boxes below the tooltip or beside it. */
+function measureIn(vw, below = stackedLayout(vw)) {
   const b = ensureBox();
   const s = side && !side.hidden ? side : null;
-  const vw = window.innerWidth;
   if (s) {
-    s.classList.toggle("stacked", stackedLayout(vw));
+    s.classList.toggle("stacked", below);
     // Below the tooltip, the boxes take its width.
-    s.style.width = stackedLayout(vw) && !b.hidden ? `${b.offsetWidth}px` : "";
+    s.style.width = below && !b.hidden ? `${b.offsetWidth}px` : "";
   }
   const main = b.hidden ? { w: 0, h: 0 } : { w: b.offsetWidth, h: b.offsetHeight };
-  return { b, s, vw, vh: window.innerHeight, main, side: s ? { w: s.offsetWidth, h: s.offsetHeight } : null };
+  return { b, s, vw, below, vh: window.innerHeight, main, side: s ? { w: s.offsetWidth, h: s.offsetHeight } : null };
 }
 
 function apply({ b, s }, at) {
@@ -75,7 +88,7 @@ function apply({ b, s }, at) {
 /** Places the box (and its reminder boxes) near (x, y) (a pointer position), inside the window. */
 function placeAt(x, y) {
   const m = measure();
-  apply(m, tipLayout({ x, y, vw: m.vw, vh: m.vh, main: m.main, side: m.side }));
+  apply(m, tipLayout({ x: Math.min(x, m.vw), y, vw: m.vw, vh: m.vh, main: m.main, side: m.side, below: m.below }));
 }
 
 /** Places the box (and its reminder boxes) beside element `el` without covering it
@@ -94,7 +107,7 @@ function placeBy(el, force) {
   }
   const m = measure();
   const r = el.getBoundingClientRect();
-  const at = anchoredLayout({ rect: r, vw: m.vw, vh: m.vh, main: m.main, side: m.side });
+  const at = anchoredLayout({ rect: r, vw: m.vw, vh: m.vh, main: m.main, side: m.side, below: m.below });
   if (!at.fits && !force && document.body.classList.contains("pad-mode")) return false;
   apply(m, at);
   return true;

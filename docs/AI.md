@@ -1699,10 +1699,19 @@ odds turn bad, and moves in.
   fleets out. It places no ship orders for a fleet and sets no waypoints.
 
 - **Overseas sites**: when no site is left on a landmass where we have cities, `sites.rs` also
-  scores the coastal plots of other landmasses within 14 plots of our coastal cities. While a site is
+  scores the coastal plots of other landmasses within 14 plots of our coastal cities (farther when our
+  range at sea is, with the step ashore). While a site is
   left at home that a settler has no way to, the settler, the ship that carries it, and the settler
   once ashore still know them (`sites::sites_by_ship`); training settlers does not.
-- **Settling by sea**: a settler with no site it can walk to, while there is one on the coast of
+- **Settling in boats** (`expansion::settler_in_boats`; docs/NAVAL.md, 3.2): a settler with no site it can
+  walk to, and no ship in port that takes it to one, crosses in boats once its team knows Sailing: to the
+  site of best value / (turns + 3) that a path over water in our range reaches in 15 turns. It takes an
+  escort from its plot as on land, and waits in its city for one (up to 10 turns), or for a second when
+  the first does not cover the danger at the site. It does not leave a city with an enemy warship in sight within 3
+  plots, nor for a site with one. At sea it decides again each turn, and goes home when no site is left
+  (`naval::in_boats`). Production trains such a settler without a transport when a site can be reached
+  so (`naval::boats_reach`).
+- **Settling by sea**: a settler with no site it can walk to and no crossing in boats, while there is one on the coast of
   another landmass (also one where we have cities), goes to the nearest coastal city it has a way to and boards a transport there (`loadUnit`, its escort too when there is room)
   that takes settlers and reaches one of the sites by a way the rules find (`ship_site`); production
   builds the transport (`UNITAI_SETTLER_SEA`; Trireme, Caravel, Galleon...) in that port unless there is
@@ -3883,7 +3892,7 @@ Lacuna are history. Their AI now:
   which needs a named rival, is then built by `world_rituals.rs`. It never names a rival it is not
   already at war with.
 - **The Cull** (Doviello, `civs/doviello.rs::cull`): with a charge, the plot with the most units
-  (4 or more) whose weaker half are all units of the lowest tier the Doviello can build or older,
+  (3 or more) whose weaker half are all units of the lowest tier the Doviello can build or older,
   leaving 2 or more in a city; otherwise it waits. The ritual is started only when there is such a
   plot (`world_rituals::civ_gate`).
 - **Upgrade** (Luchuirp, no spell): `world_rituals.rs` starts it only with 4 or more golems
@@ -4810,8 +4819,8 @@ partners in doom, `counter_at_limit` is the counter as it stands, and no religio
 **Religion.** What a religion gives its followers, and the leader's liking for it, are counted by
 "The state religion"; the route adds its part (`faith_bias`, 100 points, a leader's strongest
 liking). `Doom` is only had through the Ashen Veil, so it wants the Veil, researches the tech that
-founds it, then the Infernal Pact while it still calls the Infernals the Contract needs (nobody
-knows it, and none have ever been in the game). `HoldBack` and
+founds it, then, if it is not on the demonic side yet, the Infernal Pact while Hyborem's Contract, which
+needs it, is untaken. `HoldBack` and
 `Outlast` shun a religion that raises the counter. No plan goes to war for a holy city.
 
 **Steps**: `Survive` while a war is being lost (peace first), `Secure` with a lifeboat to hold (no

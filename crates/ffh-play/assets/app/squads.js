@@ -2,24 +2,27 @@
 // say of squads. A squad is a grid of 3 rows (front, middle, rear) by 3 lanes holding up to 5
 // places (a large unit fills two cells side by side and counts 2); one battle is one squad
 // against one squad. The board shows the squads of a plot (the `group` query's `squads`) or of an
-// army (the Military screen's): drag a unit to a cell (an empty one: it moves; a unit there: the two
-// swap), to another squad, or to "New squad" (`squad_move`); on a touch screen tap the unit, then
-// the cell. A squad is Auto (arranged by the rules) until a unit is moved in or out of it; Auto
-// gives it back to the rules (`squad_auto`), Auto-sort deals the units of the ticked squads into as
-// few squads as hold them (`squad_sort`). Every change is the server's: the board sends the
-// command and redraws from the reply it is given.
+// army (the Military screen's). A unit is picked up by a drag, a click, a tap, Enter or a
+// controller's A, all to one state (`squadBoard`'s `pick`): every cell it may go to lights, on every
+// squad, with its actions in that row as pips; the rest dims (`moveTargets`: what `squad_move`
+// accepts). It goes to an empty cell, trades places with a unit, or starts a new squad. A squad is
+// Auto (arranged by the rules) until a unit is moved in or out of it; Auto gives it back to the
+// rules (`squad_auto`), Auto-sort deals the units of the ticked squads into as few squads as hold
+// them (`squad_sort`). Every change is the server's: the board sends the command and redraws from
+// the reply it is given.
 //
 // Words: a squad is 1 to 5 soldiers who battle together; a group moves together and is made of
 // squads the player can arrange; an army (Military State) is a group whose squads the game forms
 // at each battle (`dealt`). An army's soldiers have no grid here, so where a hero stands with an
 // army its soldiers are listed beside the hero's grid, to be chosen as companions.
 
-import { h, coarse } from "./dom.js";
-import { dname, unitLabel } from "./state.js";
+import { h, setText } from "./dom.js";
+import { S, dname, info, unitLabel } from "./state.js";
 import { run } from "./commands.js";
 import { unitFigure } from "./isoui.js";
 import { promotionBadge, readyToPromote } from "./promotions.js";
 import { addHelp } from "./help.js";
+import { hide as hideTip } from "./tips.js";
 
 addHelp({
   id: "squads",
@@ -32,17 +35,16 @@ addHelp({
       h("li", "One battle is one squad against one squad. A squad is a grid of 3 rows (front, middle, rear) by 3 lanes and holds up to 5 places. A large unit fills two cells side by side and counts 2."),
       h("li", "A group moves together and is made of squads you can arrange. Moving a unit by hand fixes its position. Auto lets the game arrange that squad again."),
       h("li", "An army (Military State) is a group whose squads the game forms at each battle. You cannot arrange them."),
-      h("li", "A hero's squad is always arranged by hand. Choose a soldier on the same tile, then an empty cell in the hero’s grid. A companion from an army stays in the hero's squad until you release them."),
+      h("li", "A hero's squad is always arranged by hand. Its companions come from the same tile. A companion from an army stays in the hero's squad until you release them."),
       h("li", "A city's guards form its guard squad. The game arranges it, and no other unit joins it."),
       h("li", "Under Military State the unit strip lists whole armies, groups, garrisons and heroes. Choose one to give it orders. Use Roster to select individual units."),
       h("li", "New units join a squad of their group with space in their preferred row or form a new squad. Only you can add a companion to a hero's squad."),
       h("li", "Auto-sort packs units from the checked squads into as few squads as possible, placing the strongest front-line units first, and switches them back to Auto."),
-      h("li", "! marks a unit standing outside the row where it has the most actions."),
       h("li", "Under Military State the battle plan opens with the army, group or hero you selected when it can attack. Otherwise your strongest squad goes first."),
       h("li", "Among the squads that have fought the fewest battles this turn, the one with the best matchup against the attacker defends."),
-      h("li", "To inspect another player’s squads, choose their tile and open Squads… in the tile panel. Hover over a unit for its card."),
-      h("li", "Open the squad board from the unit panel. Drag a unit to a slot, or tap the unit and then its destination. Within a squad you can swap two units of the same size."),
-      h("li", "A gold arrow marks a promotion. Choose it to promote only that soldier. Promote on the unit card does the same. Next eligible takes you to another ready soldier."),
+      h("li", "Squads… in the tile panel shows another player’s squads."),
+      h("li", "Two units of the same size can trade places."),
+      h("li", "A promotion goes to one unit, not to its whole squad."),
     ),
   ],
 });
@@ -86,9 +88,75 @@ export function offRowText(u, row) {
   return `${ROWS[row]}: ${rowWords(acts[row])}. Best: ${ROWS[best]}, ${rowWords(acts[best])}.`;
 }
 
-/** The tooltip of a unit on the board, `(u, hint)`: units.js sets the unit card (unit_card.js),
- *  with `hint` what a drag or a tap does. */
-let unitTip = (u, hint) => [unitLabel(u), h("div.tip-hint", hint)];
+/** Whether unit `u` belongs to an army (Military State): the game forms its squads. */
+const inArmy = (u) => u.army != null && !!(S.view?.armies ?? []).find((a) => a.id === u.army)?.commissioned;
+
+/** The body a unit or a squad belongs to, as a key: its army or group, its garrison, or "loose". */
+const unitBody = (u) => (u?.army != null ? `army:${u.army}` : u?.garrison != null ? `garrison:${u.garrison}` : "loose");
+const squadBody = (s) => (s.kind === "loose" ? "loose" : `${s.kind}:${s.army ?? s.city}`);
+
+/** The places unit `u` (of `size` cells) takes in a squad of `cap`: its bound summons' too (the
+ *  rules' `unit_squad_place_cost`). */
+function placeCost(u, size, cap) {
+  const m = u?.summon;
+  const each = m ? 1 + Number(!!info("UnitType", m.type)?.battle?.engage_large) : 0;
+  return Math.min(size + each * (m?.n ?? 0), Math.max(cap, size));
+}
+
+/**
+ * Where `squad_move` lets unit `id` go (the rules' `squad_move_plan`), over `squads` (the whole
+ * listing, an army's and the guards' too): `cells`, per squad id its 9 cells, each null or
+ * `{cell, size, swap}`: the cell to send (a large unit's first: the pointer may be on its second),
+ * the cells it fills and the unit it trades places with (null: none); `fresh`, whether it may start
+ * a squad of its own: `{cell}`, the cell to send, or null where it may not; `release`, whether it may
+ * leave a hero's lead (sent with neither squad nor cell). `army(u)`: whether the game forms `u`'s
+ * squads.
+ */
+export function moveTargets(squads, id, unitOf, army = inArmy) {
+  const out = { cells: new Map(), fresh: null, release: false };
+  const u = unitOf(id);
+  if (!u || u.guard) return out;
+  const from = squads.find((s) => s.cells.includes(id)) ?? null;
+  const dealt = !!from?.dealt || army(u);
+  const sizeIn = (s, x) => s.cells.filter((y) => y === x).length;
+  const size = from ? sizeIn(from, id) : u.engage_large ? 2 : 1;
+  const accepts = (s, x) => unitBody(x) === "loose" || unitBody(x) === squadBody(s);
+  const at = (s, cell) => {
+    if ((cell % LANES) + size > LANES) return null;
+    const same = s === from;
+    const there = [...new Set(s.cells.slice(cell, cell + size))].filter((x) => x != null && x !== id);
+    const cap = s.max_places ?? 5;
+    const cost = placeCost(u, size, cap);
+    if (!there.length) return same || s.places + cost <= cap ? { cell, size, swap: null } : null;
+    const [o] = there;
+    if (there.length > 1 || sizeIn(s, o) !== size || s.cells.indexOf(o) !== cell) return null;
+    if (!same) {
+      // Another squad's unit trades places only between two ordinary squads that may each hold both.
+      if (!from || from.hero != null || s.hero != null || !accepts(s, u) || !accepts(from, unitOf(o))) return null;
+      const other = placeCost(unitOf(o), size, cap);
+      if (s.places - other + cost > cap || from.places - cost + other > cap) return null;
+    }
+    return { cell, size, swap: o };
+  };
+  for (const s of squads) {
+    if (s.id == null || s.dealt || s.kind === "guard") continue;
+    // An army's soldier joins only a hero; no unit but an army's or a garrison's changes its body.
+    if (s.hero == null && (dealt || (!accepts(s, u) && (s.kind === "loose" || !u.army_unit)))) continue;
+    out.cells.set(s.id, s.cells.map((x, c) => (x === id ? null : at(s, c) ?? (size > 1 && c % LANES ? at(s, c - 1) : null))));
+  }
+  const others = from ? from.cells.filter((x) => x != null && x !== id) : [];
+  const led = from?.hero != null;
+  // Without a cell the rules release a companion to its army, garrison or old squads; with one it
+  // starts a squad of its own (in the row the rules prefer for it), but never an army's soldier.
+  if (others.length && (!dealt || (led && u.hero))) {
+    out.fresh = { cell: led && !u.hero ? (u.engage_row_order?.[0] ?? bestRow(u) ?? 0) * LANES + (size > 1 ? 0 : 1) : null };
+  }
+  out.release = led && others.some((x) => unitOf(x)?.hero);
+  return out;
+}
+
+/** The tooltip of a unit on the board: units.js sets the unit card (unit_card.js). */
+let unitTip = (u) => unitLabel(u);
 
 export function setSquadUnitTip(f) {
   unitTip = f;
@@ -96,6 +164,18 @@ export function setSquadUnitTip(f) {
 
 /** The ticked squads (ids), kept while their board is redrawn. */
 const ticked = new Set();
+
+/** Per board, what puts its picked unit down (`wire`). */
+const downs = new WeakMap();
+
+/** Puts down the unit picked up on a board inside `el` (a dialog's `onEscape`: a controller's B, or
+ *  Escape with the focus off the board); whether there was one. */
+export function putDown(el) {
+  const board = el.querySelector(".sq-board.picking");
+  if (!board) return false;
+  downs.get(board)?.();
+  return true;
+}
 
 /** Sends a squad command, then `done()` (the caller re-reads the squads). */
 async function send(c, done) {
@@ -110,7 +190,7 @@ async function send(c, done) {
  *  `recruits` (`[{label, units}]`), listed beside the heroes' grids.
  *  `readOnly`: another player's squads (the plot panel's Squads…): the grid and the unit cards,
  *  no ticks, no Auto, no moves. */
-export function squadBoard(squads, { unitOf, changed, readOnly = false, army = false, recruits = [], picked = null }) {
+export function squadBoard(squads, { unitOf, changed, readOnly = false, army = false, recruits = [] }) {
   if (readOnly) return readOnlyBoard(squads ?? [], unitOf);
   const all_ = (squads ?? []).filter((s) => s.id != null && !s.dealt);
   const guarded = all_.filter((s) => s.kind === "guard");
@@ -122,28 +202,104 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false, army = f
   const workspace = army && heroes.length > 0;
   const bodies = new Set(list.map((s) => `${s.kind}:${s.army ?? s.city ?? ""}`));
   const root = h("div.sq-board", { "data-squads": list.length, class: workspace ? "hero-board" : "" });
-  const redraw = (next = null) => {
-    const board = squadBoard(squads, { unitOf, changed, army, recruits, picked: next });
-    const restore = root.contains(document.activeElement);
-    root.replaceWith(board);
-    if (restore && next != null) board.querySelector(`.sq-unit[data-unit="${next}"]`)?.focus({ preventScroll: true });
-  };
+  const redraw = () => root.replaceWith(squadBoard(squads, { unitOf, changed, army, recruits }));
   const done = () => changed?.();
-  const move = (unit, squad, cell) => send({ c: "squad_move", unit, squad, cell }, done);
-  // A drop on Release follows the same rules as the button. In particular a drag
-  // must never release a whole entourage by taking away its only hero.
-  const canRelease = (unit) => unit != null && heroes.some((s) => s.cells.includes(unit) &&
-    s.cells.some((id) => id != null && id !== unit && unitOf(id)?.hero));
-  const toNew = (unit) => {
-    if (!workspace || canRelease(unit) || free.some((s) => s.cells.includes(unit))) return move(unit, null, null);
-    redraw();
-  };
   const unitName = (unit) => unit ? unitLabel(unit) : "Hero";
+  // The unit picked up (an id; null: none) and where it may go (`moveTargets`). Picking changes the
+  // board in place, so a drag keeps its pointer and the keys their focus.
+  let held = null;
+  let open = null;
+  const names = new WeakMap();
+  const say = h("div.sq-say", { "aria-live": "polite" });
+  const leave = workspace ? h("button.sq-return", { disabled: true, onclick: () => go({ unit: held, squad: null, cell: null }) }) : null;
+  const nameLeave = (id) => {
+    const hero = !!unitOf(id)?.hero;
+    setText(leave, hero ? "Separate heroes" : "Release companion");
+    leave.title = hero ? "The hero leads a squad of their own." : "The companion returns to their army or garrison.";
+  };
+  if (leave) nameLeave(null);
+  const go = ({ unit, squad, cell }) => {
+    pick(null);
+    return send({ c: "squad_move", unit, squad, cell }, done);
+  };
+  const pick = (id) => {
+    if (id === held) return;
+    // (The card would cover the cells; it shows no more until the unit is put down.)
+    hideTip();
+    held = id;
+    open = id === null ? null : moveTargets(squads, id, unitOf);
+    const acts = id === null ? null : unitOf(id)?.engage_actions;
+    let lit = 0;
+    root.classList.toggle("picking", id !== null);
+    // `el` lit or not: a lit one that is no control of its own becomes one, named with `what`.
+    const light = (el, on, what = null) => {
+      el.classList.toggle("target", on);
+      if (el.tagName === "BUTTON") el.disabled = !on;
+      else if (!el.matches(".sq-unit")) {
+        if (on) el.tabIndex = 0;
+        else el.removeAttribute("tabindex");
+        if (on) el.setAttribute("role", "button");
+        else el.removeAttribute("role");
+      }
+      if (el.dataset.cell !== undefined) {
+        if (!names.has(el)) names.set(el, el.getAttribute("aria-label"));
+        el.setAttribute("aria-label", what ? `${names.get(el)}: ${what}` : names.get(el));
+      }
+    };
+    for (const el of root.querySelectorAll(".sq-grid > [data-cell]:not(.ro)")) {
+      const cell = Number(el.dataset.cell);
+      const t = open?.cells.get(Number(el.dataset.squad))?.[cell] ?? null;
+      const token = el.matches(".sq-unit");
+      // (A cell under a unit is that unit's to light.)
+      const on = !!t && token === (t.swap !== null);
+      const row = acts?.[Math.floor(cell / LANES)];
+      light(el, on, on ? `${token ? "trade places, " : ""}${rowWords(row)}` : null);
+      el.querySelectorAll(":scope > :is(.sq-pips, .sq-swap)").forEach((x) => x.remove());
+      if (!on) continue;
+      lit++;
+      if (token) el.append(h("span.sq-swap", { "aria-hidden": "true" }, "⇄"));
+      if (acts) el.append(h("span.sq-pips", { "aria-hidden": "true" }, row?.n ? Array.from({ length: row.n }, () => h("i")) : "–"));
+    }
+    for (const el of root.querySelectorAll(".sq-unit:not(.ro)")) {
+      el.classList.toggle("picked", Number(el.dataset.unit) === id);
+      el.setAttribute("aria-pressed", String(Number(el.dataset.unit) === id));
+    }
+    const release = !!open?.release;
+    const fresh = root.querySelector(".sq-new");
+    // (A hero leaves a grid only to another hero's lead, never its companions with none.)
+    if (fresh) light(fresh, !!open?.fresh && (release || !workspace || free.some((s) => s.cells.includes(id))));
+    if (leave) {
+      nameLeave(id);
+      light(leave, release);
+    }
+    for (const el of root.querySelectorAll(".sq-attach")) {
+      const s = heroes.find((x) => x.id === Number(el.dataset.attach));
+      light(el, !s.cells.includes(id) && !!open?.cells.get(s.id)?.some((t) => t && t.swap === null));
+    }
+    say.textContent = id === null ? "" : `${unitName(unitOf(id))} picked up. ${lit} ${lit === 1 ? "cell" : "cells"} open.`;
+  };
+  /** Where the picked unit goes from element `el`, or from the point (x, y) under the pointer:
+   *  `{key, els (what it lights), to (`go`'s)}`, or null where it may not. */
+  const targetAt = (el, x, y) => {
+    const under = x === undefined ? [el] : document.elementsFromPoint(x, y);
+    const find = (sel) => under.map((e) => e.closest(sel)).find((e) => e && root.contains(e));
+    const button = find(".sq-new.target, .sq-return.target, .sq-attach.target");
+    if (button) {
+      const squad = button.dataset.attach === undefined ? null : Number(button.dataset.attach);
+      return { key: button, els: [button], to: { unit: held, squad, cell: button.matches(".sq-new") ? open.fresh.cell : null } };
+    }
+    const at = find(".sq-cell[data-cell]") ?? find(".sq-unit[data-cell]:not(.ro)");
+    const t = at && open?.cells.get(Number(at.dataset.squad))?.[Number(at.dataset.cell)];
+    if (!t) return null;
+    const squad = Number(at.dataset.squad);
+    const els = [...root.querySelectorAll(`[data-squad="${squad}"][data-cell]`)].filter((e) =>
+      (e.matches(".sq-cell") ? Number(e.dataset.cell) >= t.cell && Number(e.dataset.cell) < t.cell + t.size : Number(e.dataset.unit) === t.swap));
+    return { key: `${squad}:${t.cell}`, els, to: { unit: held, squad, cell: t.cell } };
+  };
 
   const card = (s) => {
     const leader = s.hero != null ? unitOf(s.hero) : null;
     const lead = workspace && s.hero != null;
-    const attach = picked != null && !s.cells.includes(picked);
     const cells = [];
     for (let c = 0; c < 9; c++) {
       const row = Math.floor(c / LANES);
@@ -151,9 +307,7 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false, army = f
         h("div.sq-cell", {
           "data-squad": s.id,
           "data-cell": c,
-          tabIndex: picked != null && s.cells[c] == null ? 0 : undefined,
-          role: picked != null && s.cells[c] == null ? "button" : undefined,
-          class: [row === 0 ? "front" : "", picked !== null && s.cells[c] == null ? "target" : ""].filter(Boolean).join(" "),
+          class: row === 0 ? "front" : "",
           style: { gridRow: String(row + 1), gridColumn: String((c % LANES) + 2) },
           "aria-label": `${ROWS[row]}, lane ${(c % LANES) + 1}`,
         }),
@@ -181,18 +335,17 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false, army = f
             "data-cell": c,
             tabIndex: 0,
             role: "button",
-            "aria-label": `${name}, ${ROWS[row].toLowerCase()}, lane ${(c % LANES) + 1}${badge ? ", promotion ready" : ""}`,
-            class: [span > 1 ? "large" : "", off ? "off" : "", picked === id ? "picked" : "", badge ? "can-promote" : ""].filter(Boolean).join(" "),
+            "aria-pressed": "false",
+            "aria-label": `${name}, ${ROWS[row].toLowerCase()}, lane ${(c % LANES) + 1}${badge ? ", promotion ready" : ""}${off ? `. ${off}` : ""}`,
+            class: span > 1 ? "large" : "",
             style: pos,
             // The card with the board's squad and cell (the card's row plan and its line for a
             // unit outside its best row read them).
-            tip: () => unitTip({ ...u, squad: { id: s.id, num: s.num, cell: c, auto: s.auto, hero: s.hero } }, lead
-              ? (u.hero ? "Move the hero within the grid." : "Choose a cell to reposition this companion or release them from duty.")
-              : coarse() ? "Tap it, then tap a cell: it moves there (onto a unit: they swap)." : "Drag it to a cell (onto a unit: they swap), to another squad or to New squad."),
+            tip: () => held === null && unitTip({ ...u, squad: { id: s.id, num: s.num, cell: c, auto: s.auto, hero: s.hero } }),
           },
           u.type !== null ? unitFigure(u.type, u.owner, span > 1 ? 40 : 30, undefined, u.look) ?? h("span.sq-abbr", name.slice(0, 2)) : h("span.sq-abbr", "?"),
           u.level !== undefined ? h("span.sq-lv", String(u.level)) : null,
-          off ? h("span.sq-off", { "aria-hidden": "true" }, "!") : null,
+          off ? h(`span.sq-off.${bestRow(u) < row ? "up" : "down"}`, { "aria-hidden": "true" }) : null,
         ),
       );
       if (badge) {
@@ -227,8 +380,8 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false, army = f
       !leader && bodies.size > 1 ? h("div.sq-body.dim", s.body) : null,
       h("div.sq-grid", labels, cells, tokens),
       lead ? h("button.small.sq-attach", {
-        disabled: !attach || s.places >= s.max_places, onclick: () => move(picked, s.id, null),
-        title: "Assign the selected soldier to a free cell in their preferred row when possible.",
+        "data-attach": s.id, disabled: true, onclick: () => go({ unit: held, squad: s.id, cell: null }),
+        title: "To a free cell, in their preferred row when it has one.",
       }, s.places >= s.max_places ? "Squad full" : "Assign here")
         : leader || s.auto ? null : h("div.sq-foot", h("button.small.sq-auto", { "data-squad": s.id, title: "The rules arrange this squad again.", onclick: () => send({ c: "squad_auto", squad: s.id }, done) }, "Auto")),
     );
@@ -240,44 +393,34 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false, army = f
     return root;
   }
   if (workspace) {
-    const pickedUnit = picked != null ? unitOf(picked) : null;
-    const release = canRelease(picked);
-    const split = pickedUnit?.hero && release;
-    const hint = pickedUnit
-      ? `${unitName(pickedUnit)} selected. Choose a cell${release ? (split ? " or separate the heroes" : " or release this companion") : ""}.`
-      : "Choose a soldier and an empty cell, or drag them into place. Select a companion to move or release them.";
     const token = (u) => h(
       "div.sq-unit.sq-candidate",
       {
         "data-unit": u.id,
         tabIndex: 0, role: "button", "aria-label": `${unitName(u)}, level ${u.level ?? 1}`,
-        "aria-pressed": String(picked === u.id), class: picked === u.id ? "picked" : "",
-        tip: () => unitTip(u, "Choose this soldier to serve with a hero."),
+        "aria-pressed": "false",
+        tip: () => held === null && unitTip(u),
       },
       unitFigure(u.type, u.owner, 34, 34, u.look) ?? h("span.sq-abbr", unitName(u).slice(0, 2)),
       u.level != null ? h("span.sq-lv", String(u.level)) : null,
       u.max_hp ? h("span.chip-hp", h("span", { style: { width: `${Math.round(100 * u.hp / u.max_hp)}%` } })) : null,
     );
+    const none = recruits.length || free.length ? null : h("p.dim", "No other soldiers here can join a hero.");
     root.append(
-      h("p.sq-instructions", { "aria-live": "polite" }, hint),
       h("div.hero-workspace",
         h("div.sq-list", heroes.map(card),
-          h("button.sq-return", {
-            "data-new": 1, "aria-disabled": String(!release), class: release ? "target" : "",
-            onclick: () => release && toNew(picked),
-            title: "Release a companion back to ordinary duty, or drag them here.",
-          }, split ? "Separate heroes" : "Release companion"),
+          leave,
         ),
         h("div.sq-soldiers",
-          h("h4", "Army soldiers"),
-          recruits.length ? recruits.map((group) => h("section.sq-recruits",
+          recruits.length || none ? h("h4", "Army soldiers") : null,
+          none ?? recruits.map((group) => h("section.sq-recruits",
             h("div.sq-origin", group.label, h("span.dim", ` · ${group.units.length}`)),
             h("div.sq-choices", group.units.map((u) => {
               const badge = promotionBadge(u, changed);
               return badge ? h("span.promotion-tile", token(u), badge) : token(u);
             })),
-          )) : h("p.dim", free.length ? "Choose a soldier from the squads below." : "No other soldiers here can join a hero."),
-          h("p.dim.small", "Companions fight with their hero. Release them to return them to their army or garrison."),
+          )),
+          h("p.dim.small", "Companions fight with their hero."),
         ),
       ),
     );
@@ -302,12 +445,12 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false, army = f
         },
         n >= 2 ? `Auto-sort ${n} squads` : "Auto-sort",
       ),
-      h("span.dim.small.sq-hint", coarse() ? "Tap a unit, then a cell." : "Drag a unit to a cell or a squad."),
     ) : null,
     rest.length || guardCards.length ? h("div.sq-list", rest.map(card), guardCards,
-      rest.length ? h("div.sq-new", { "data-new": 1, class: picked !== null ? "target" : "" }, "New squad") : null) : null,
+      rest.length ? h("div.sq-new", "New squad") : null) : null,
   );
-  wire(root, { list, move, toNew, redraw, picked });
+  root.append(say);
+  downs.set(root, wire(root, { pick, go, targetAt, held: () => held }));
   return root;
 }
 
@@ -372,7 +515,7 @@ export function readOnlyGrid(s, unitOf, chip = null) {
           "aria-label": `${name}${u.level !== undefined ? `, level ${u.level}` : ""}, ${ROWS[row].toLowerCase()}, lane ${(c % LANES) + 1}`,
           class: span > 1 ? "large" : "",
           style: pos,
-          tip: () => unitTip({ ...u, squad: { id: s.id, num: s.num, cell: c, auto: s.auto, hero: s.hero, dealt: s.dealt } }, null),
+          tip: () => unitTip({ ...u, squad: { id: s.id, num: s.num, cell: c, auto: s.auto, hero: s.hero, dealt: s.dealt } }),
         },
         u.type !== null ? unitFigure(u.type, u.owner, span > 1 ? 40 : 30, undefined, u.look) ?? h("span.sq-abbr", name.slice(0, 2)) : h("span.sq-abbr", "?"),
         u.level !== undefined ? h("span.sq-lv", String(u.level)) : null,
@@ -424,42 +567,32 @@ function readOnlyBoard(list, unitOf) {
   );
 }
 
-/** The squad and cell a drop on `el` means: `{squad, cell}`, `{fresh: true}` (New squad), or
- *  null. A drop on a large unit's second cell aims at its first. */
-function dropOf(el, list) {
-  if (!el) return null;
-  if (el.closest(".sq-card.guard")) return null;
-  if (el.closest("[data-new]")) return { fresh: true };
-  const t = el.closest("[data-cell]");
-  if (!t) return null;
-  const squad = Number(t.dataset.squad);
-  let cell = Number(t.dataset.cell);
-  const s = list.find((x) => x.id === squad);
-  const id = s?.cells[cell];
-  if (id !== null && id !== undefined && cell % LANES > 0 && s.cells[cell - 1] === id) cell -= 1;
-  return { squad, cell };
-}
-
-/** The pointer: a press that moves more than 6 px drags the unit (a ghost under the pointer, the
- *  cell under it lit); a press that does not is a tap (pick the unit; with one picked, a tap on a
- *  cell or a unit moves it there). */
-function wire(root, { list, move, toNew, redraw, picked }) {
+/** The pointer and the keys: a press that moves more than 6 px picks its unit up and carries it (a
+ *  ghost under the pointer) to where it is let go; a click, a tap, Enter or Space picks a unit up,
+ *  and the next one puts it down. `targetAt(el, x, y)` answers where the picked unit would go.
+ *  Returns what puts the picked unit back where it was. */
+function wire(root, { pick, go, targetAt, held }) {
   let drag = null;
+  let dragged = false;
   let over = null;
-  const light = (el) => {
-    const t = el ? el.closest("[data-cell]") ?? el.closest("[data-new]") : null;
-    if (t === over) return;
-    over?.classList.remove("drop");
+  const aim = (t) => {
+    if (t?.key === over?.key) return;
+    over?.els.forEach((el) => el.classList.remove("aim"));
     over = t;
-    over?.classList.add("drop");
+    over?.els.forEach((el) => el.classList.add("aim"));
   };
-  const drop = (d, target) => {
-    const at = dropOf(target, list);
-    if (!at) return redraw();
-    if (at.fresh) return toNew(d);
-    const from = list.find((s) => s.cells.includes(d));
-    if (from && from.id === at.squad && from.cells.indexOf(d) === at.cell) return redraw();
-    return move(d, at.squad, at.cell);
+  const drop = (t) => {
+    aim(null);
+    if (t) go(t.to);
+    else pick(null);
+  };
+  /** A click, a tap or a key on `el`: the picked unit goes there, else `el`'s unit is picked. */
+  const act = (el, x, y) => {
+    const t = held() === null ? null : targetAt(el, x, y);
+    if (t) return drop(t);
+    const id = Number(el.closest(".sq-unit:not(.ro)")?.dataset.unit ?? NaN);
+    aim(null);
+    pick(Number.isNaN(id) || id === held() ? null : id);
   };
   root.addEventListener("pointerdown", (e) => {
     const tk = e.target.closest(".sq-unit");
@@ -468,66 +601,53 @@ function wire(root, { list, move, toNew, redraw, picked }) {
     tk.setPointerCapture?.(e.pointerId);
   });
   root.addEventListener("pointermove", (e) => {
-    if (!drag) return;
-    if (!drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) {
+    if (drag && !drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) {
       drag.on = true;
       const fig = drag.el.querySelector(".figure");
-      const g = h("div.sq-ghost", fig ? fig.cloneNode(true) : h("span.sq-abbr", "·"));
-      document.body.append(g);
-      drag.ghost = g;
+      drag.ghost = h("div.sq-ghost", fig ? fig.cloneNode(true) : h("span.sq-abbr", "·"));
+      document.body.append(drag.ghost);
       drag.el.classList.add("dragging");
+      pick(drag.id);
     }
-    if (drag.on) {
+    if (drag?.on) {
       drag.ghost.style.left = `${e.clientX}px`;
       drag.ghost.style.top = `${e.clientY}px`;
-      light(document.elementFromPoint(e.clientX, e.clientY));
     }
+    if (held() !== null) aim(targetAt(null, e.clientX, e.clientY));
   });
+  root.addEventListener("pointerleave", () => aim(null));
+  root.addEventListener("focusin", (e) => held() !== null && aim(targetAt(e.target)));
   const end = (e, cancel) => {
     if (!drag) return;
     const d = drag;
     drag = null;
-    over?.classList.remove("drop");
-    over = null;
-    d.ghost?.remove();
+    if (!d.on) return;
+    d.ghost.remove();
     d.el.classList.remove("dragging");
-    if (cancel) return;
-    if (d.on) {
-      picked = null;
-      drop(d.id, document.elementFromPoint(e.clientX, e.clientY));
-      return;
-    }
-    // A tap on a unit: with another one picked, the picked one goes to this one's cell (a swap).
-    if (picked !== null && picked !== d.id && d.el.hasAttribute("data-cell")) {
-      const p = picked;
-      picked = null;
-      drop(p, d.el);
-      return;
-    }
-    redraw(picked === d.id ? null : d.id);
+    // (The click that ends a drag is not one.)
+    dragged = true;
+    setTimeout(() => (dragged = false), 0);
+    drop(cancel ? null : targetAt(null, e.clientX, e.clientY));
   };
   root.addEventListener("pointerup", (e) => end(e, false));
   root.addEventListener("pointercancel", (e) => end(e, true));
   root.addEventListener("click", (e) => {
-    if (picked === null || e.target.closest(".sq-unit") || e.target.closest("button,input,label")) return;
-    const target = e.target.closest("[data-cell]") ?? e.target.closest("[data-new]");
-    const p = picked;
-    picked = null;
-    if (target) drop(p, target);
-    else redraw();
+    if (dragged || e.target.closest("button,input,label")) return;
+    // (A controller's A clicks with no pointer: `detail` 0.)
+    if (e.detail) act(e.target, e.clientX, e.clientY);
+    else act(e.target);
   });
   root.addEventListener("keydown", (e) => {
-    if (e.key !== "Enter" && e.key !== " ") return;
-    const tk = e.target.closest(".sq-unit:not(.ro)");
-    if (picked != null && e.target.closest("[data-cell]") && Number(tk?.dataset.unit) !== picked) {
-      e.preventDefault();
-      drop(picked, e.target);
-    } else if (tk) {
-      e.preventDefault();
-      const id = Number(tk.dataset.unit);
-      redraw(picked === id ? null : id);
+    if (e.key === "Escape" && held() !== null) {
+      e.stopPropagation();
+      drop(null);
+      return;
     }
+    if ((e.key !== "Enter" && e.key !== " ") || e.target.closest("button,input,label")) return;
+    e.preventDefault();
+    act(e.target);
   });
+  return () => drop(null);
 }
 
 /**

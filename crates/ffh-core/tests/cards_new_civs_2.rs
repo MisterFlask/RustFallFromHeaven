@@ -702,12 +702,11 @@ impl World {
         np
     }
 
-    /// `p`'s team learns the Infernal Pact (the first team: the Infernals arrive); their player.
-    fn pact(&mut self, p: PlayerId) -> PlayerId {
+    /// The Infernals arrive (the Armageddon counter's); their player.
+    fn infernals(&mut self) -> PlayerId {
         let np = world::next_player(&self.g);
-        let team = self.g.players[p].team;
-        self.g.team_set_has_tech(team, self.g.d.t::<TechType>("TECH_INFERNAL_PACT"), true, Some(p), true, false);
-        assert!(self.g.players[np].alive, "the Pact brings the Infernals");
+        self.g.armageddon_summon_hyborem();
+        assert!(self.g.players[np].alive, "the Infernals arrive");
         assert_eq!(self.civ(np), "CIVILIZATION_INFERNAL");
         np
     }
@@ -802,23 +801,22 @@ fn the_scorched_host_descends_beside_the_most_holy_civilization() {
 
 #[test]
 fn the_scorched_host_feuds_with_infernals_and_mercurians_without_splitting_manes() {
-    // Scorched Host first, then Infernal Pact.
+    // Scorched Host first, then the Infernals.
     let mut w = world();
     let c0 = w.city(w.p0, &[]);
     w.city(w.p1, &[w.g.city_plot(c0)]);
     let host = w.scorched();
-    let infernals = w.pact(w.p0);
+    let infernals = w.infernals();
     assert_eq!(w.g.players[host].ai_attitude_extra[infernals], nc::SCORCHED_INFERNAL_ATTITUDE);
     assert_eq!(w.g.players[infernals].ai_attitude_extra[host], nc::SCORCHED_INFERNAL_ATTITUDE);
-    assert_eq!(w.g.players[infernals].ai_attitude_extra[w.p0], 4, "the Pact's founder");
     assert!(!w.g.at_war(w.g.players[host].team, w.g.players[infernals].team), "no war is forced");
 
-    // Infernal Pact first, then Scorched Host; plus Mercurian Gate grudge and Good attitude.
+    // The Infernals first, then Scorched Host; plus Mercurian Gate grudge and Good attitude.
     let mut w = world();
     let d = w.g.d;
     let c0 = w.city(w.p0, &[]);
     w.city(w.p1, &[w.g.city_plot(c0)]);
-    let infernals = w.pact(w.p1);
+    let infernals = w.infernals();
     let host = w.scorched();
     assert_eq!(w.g.players[host].ai_attitude_extra[infernals], nc::SCORCHED_INFERNAL_ATTITUDE);
     assert_eq!(w.g.players[infernals].ai_attitude_extra[host], nc::SCORCHED_INFERNAL_ATTITUDE);

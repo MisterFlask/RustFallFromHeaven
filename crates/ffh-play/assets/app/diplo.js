@@ -27,10 +27,10 @@ import { run } from "./commands.js";
 import { openTroops, troopsLabel } from "./crusade.js";
 import { openVassals } from "./vassals.js";
 import { leaderPortrait, playerPortrait, PORTRAIT } from "./portraits.js";
-import { keywordChips, remindersNode } from "./keywords.js";
+import { keywordChips, chippedLine, remindersNode } from "./keywords.js";
 import { keywordReminders } from "./engagements.js";
 import { offersWar, offersRaid, relation as raidRelation, raidQuestion, warEscalates } from "./raid_war_view.js";
-import { KEYWORD as CB_KEYWORD, rowLines as cbRowLines, splitKeyword, questionLines as cbQuestionLines, declaredOnYou } from "./casus_belli_view.js";
+import { KEYWORD as CB_KEYWORD, rowLines as cbRowLines, questionLines as cbQuestionLines, declaredOnYou } from "./casus_belli_view.js";
 
 /** The players screen. */
 export async function openDiplomacy() {
@@ -318,15 +318,6 @@ async function declareWar(p) {
     { label: "Cancel", value: null },
   ]);
   if (v) await run({ c: "declare_war", team: p.team });
-}
-
-/** A line that names the keyword `Casus belli`, its name drawn as the keyword's chip (the line
- *  as it is, the chip after it, when the name is not in it). */
-function chippedLine(text, reminders) {
-  const chips = keywordChips(reminders);
-  if (!chips) return text;
-  const parts = splitKeyword(text, reminders?.[0]?.name ?? "Casus belli");
-  return parts ? [parts[0], chips, parts[2]] : [text, " ", chips];
 }
 
 /** The row's casus belli and standing lines (docs/RAIDS.md, section 14), under the relation. */

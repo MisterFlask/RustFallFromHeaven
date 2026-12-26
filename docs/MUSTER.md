@@ -448,8 +448,8 @@ and `muster-civic`).
   stay available when some soldiers serve with heroes.
 - **Squads.** One board under every civic. An army's squads are not on it; a tile with
   nothing else says `An army's squads are formed at each battle.` With a hero beside an army
-  the heroes' grids stand apart, the army's soldiers listed next to them: choose a soldier and
-  a cell, or drag. A member can swap places with another of the same size
+  the heroes' grids stand apart, the army's soldiers listed next to them. A soldier picked up
+  lights the cells it may take. A member can swap places with another of the same size
   within that grid. **Release companion** returns a soldier to ordinary duty.
   The squads of groups and garrisons follow, with Auto and Auto-sort.
 - **Battle plan.** The player can choose an army, a hero squad or any squad of a group or

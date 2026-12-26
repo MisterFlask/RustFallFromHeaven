@@ -398,7 +398,7 @@ impl Persist for Dissolution {
 
 persist_struct!(Call { player, obligation, answer, settled });
 persist_struct!(Lender {
-    player, delivered, units, credit, first_credit_turn, first_lend_turn, war_from_lending, term_end, credits, deals,
+    player, delivered, units, credit, first_credit_turn, first_lend_turn, [before 105: bool] term_end, credits, deals,
 });
 persist_struct!(HostAi { state, since, rally, goal });
 persist_struct!(Crusade {
@@ -600,7 +600,7 @@ impl crate::save::Persist for RaidSide {
 }
 
 use crate::casus_belli::{CasusBelli, CasusBelliCause, WarStanding};
-persist_enum!(CasusBelliCause { 0 => Raided });
+persist_enum!(CasusBelliCause { 0 => Raided, 1 => LentUnits });
 persist_struct!(CasusBelli { cause, until });
 // (Per-team, so grown with a new player slot: a fresh entry is no standing.)
 impl crate::save::Persist for WarStanding {

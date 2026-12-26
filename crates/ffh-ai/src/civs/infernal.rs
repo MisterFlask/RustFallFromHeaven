@@ -1,4 +1,4 @@
-//! Infernal (joins mid-game when the first team learns Infernal Pact). Fallow (`bIgnoreFood`):
+//! Infernal (joins mid-game when the Armageddon counter reaches 25). Fallow (`bIgnoreFood`):
 //! their cities produce no food and never grow, so population comes only from a new city's
 //! starting 3 and from Manes (`SPELL_ADD_TO_CITY`: a Manes in its own city sacrifices itself for
 //! +1 population; Demonic Citizens leave no unhappiness or unhealthiness). FfH's spell value (50

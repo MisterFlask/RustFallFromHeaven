@@ -419,7 +419,7 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
         }
         // The sea (docs/NAVAL.md, section 8): a group in boats goes on home; a ship out of range,
         // or worn and empty, makes for port (`warships::to_port`).
-        if crate::naval::in_boats(g, v, grp, head) || crate::warships::to_port(g, v, grp, head) {
+        if crate::naval::in_boats(ai, g, v, grp, head) || crate::warships::to_port(g, v, grp, head) {
             continue;
         }
         if !v.barbarian && crate::ext::group(ai, g, v, grp, head) { continue; } // civ-mechanics, the cards (docs/CARDS.md)

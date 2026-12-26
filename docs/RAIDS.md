@@ -515,8 +515,8 @@ mid-move is wrong.
 
 `Game::team_raid_squads_abroad(t, other)` is the number of squads of `t`'s players that stand on
 land plots owned by a player of `other`. It does not follow the armies' bookkeeping: on each such
-plot, each player's units that stand in squads count the team's squad places
-(`team_squad_places`: 3 at the start, 4 with Warfare, 5 with Military Strategy; docs/ENGAGEMENTS.md,
+plot, each player's units that stand in squads count that player's squad places
+(`player_squad_places`, one fewer for the Doviello: 3 at the start, 4 with Warfare, 5 with Military Strategy; docs/ENGAGEMENTS.md,
 "Squads") to a squad, `ceil(n / places)`, whatever army, garrison or group they are in, and the
 counts are summed over the plots and the team's players **(default)**. (It counted
 `ENGAGEMENT_SQUAD_PLACES`, 5, until squads grew with techs on 2026-12-01.) A unit of a commissioned army counts its places (a
@@ -817,7 +817,10 @@ On the proposal that wars no longer end defensive pacts, with one exception, the
 ### 14.1 Casus belli
 
 A casus belli is a reason for war that a team holds against another team (`Team::casus_belli`,
-`CasusBelli { cause, until }`). There is one cause so far, `Raided`:
+`CasusBelli { cause, until }`). `LentUnits` (the owner, 2026-12-24; docs/CRUSADE.md, "Lending") is held
+against a lender by each team its lent units fight, and by that team's master, until
+`CASUS_BELLI_LENT_TURNS` (20, **default**) turns after the last fight; one that holds longer already
+stays. The other cause is `Raided`:
 
 - A raid war declared without a casus belli gives each team on the side it is declared on a
   `Raided` casus belli against each team on the declaring side, the cascade's pairs included
@@ -827,8 +830,8 @@ A casus belli is a reason for war that a team holds against another team (`Team:
   **reprisal** **(default)**. The declaring side holds that casus belli for the raid war's length
   (its cause kept, every pair of the cascade from its side). The target's side gains none and
   keeps what it held.
-- When a raid war ends without becoming a war (a peace treaty, the quiet end), each `Raided` casus
-  belli between the two holds `CASUS_BELLI_RAID_TURNS` (20, **default**) more turns: `until` is
+- When a raid war ends without becoming a war (a peace treaty, the quiet end), each casus belli
+  between the two that held while it lasted holds `CASUS_BELLI_RAID_TURNS` (20, **default**) more turns: `until` is
   the last turn it holds on.
 - A war of conquest that starts between two teams, by any path, uses up both teams' casus belli
   against each other.

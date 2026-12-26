@@ -112,6 +112,45 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
+- **The Doviello are few and hardy** (2026-12-25, the owner's design: the opposite of the Clan of
+  Embers' hordes). Three fields of their entry in `civilizations.jsonc`:
+  - `squad_places_change` -1: their squads hold 2, 3 with Warfare and 4 with Military Strategy
+    (`Game::player_squad_places`), and so do their cities' guards, their commissions and the free
+    garrison of each city.
+  - `fighter_promotion` Pack-Hardened: +40% HP, +25% attack, defence, magic and magic defence, on every land
+    unit of theirs with an attack or a defence: casters, siege, priests, summons and city guards
+    too. Of the heroes only their own, the War Machine and Lucian (`GameData::civ_fighter`).
+  - `fighter_cost_percent` 25: the same units cost that much more production
+    (`Game::player_unit_base_cost`). Their upgrade spells cost 25 / 50 / 100 gold (20 / 40 / 80).
+  - They start with 2 Militia (no Slinger). A fighter counts for more in its owner's power
+    (`Game::player_unit_power`).
+  - *Why these numbers* (`ffh battles`, 800 battles a line, half attacking; one unit fewer than the
+    other side, open ground; share won, then units lost a battle, theirs / the other's):
+
+    | Squads | +25% HP | +40% HP (kept) | +50% HP |
+    |---|---|---|---|
+    | 2 Sons of Asena, Javelin Thrower v 3 Axemen, Archer | 64% | 79%, 0.35 / 1.15 | 86% |
+    | 4 Battlemasters v 5 Champions | 33% | 42%, 0.67 / 0.92 | 51% |
+    | 3 Battlemasters, Javelin Thrower v 3 Champions, 2 Archers | 30% | 39%, 1.18 / 1.30 | 45% |
+    | 3 Battlemasters, Shaman v 3 Champions, Adept, Archer | 22% | 35%, 1.35 / 1.19 | 47% |
+    | 3 Battlemasters, Catapult v 4 Champions, Catapult | 42% | 53%, 0.60 / 0.76 | 56% |
+    | Lucian, Militia v 2 Militia, Slinger (the opening) | | 31%, 0.81 / 0.86 | |
+
+    (The +25% and +50% columns are 300 battles a line.) They win fewer battles but trade well:
+    fewer units lost than killed in all but the casters' line.
+- **The top and the bottom of the world** (2026-12-25; the owner took the proposal as made). The map
+  stays flat: it wraps east-west and ends in the north and the south. "Armies go around the top,
+  fleets go around the bottom."
+  - *The Shelf* (The Marches; docs/MAPGEN.md, "The Shelf"): the top row is Sea Ice from end to end,
+    with up to two bridges of ice down to the main continent, so land units can walk round the top
+    of the world. The rules of Sea Ice are unchanged (a ship can break it). The continent's top four
+    rows are tundra and snow, except in homelands. The ice is land nobody owns, so wild animals and
+    barbarians may appear on it.
+  - *The Rim* (every map that wraps east-west and not north-south; docs/NAVAL.md, 3.6): in the bottom
+    row a ship's step east costs half and counts half against its range. A step west costs the usual.
+  - *Domination* counts land without Sea Ice, on both sides of the share
+    (`Game::domination_land`): nobody can settle it. This holds for the Illians' ice too.
+  - The AI's ships break ice only while at war (docs/AI_LOG.md).
 - **Hidden Nationality is gone** (2026-12-23, the owner's decision). The promotion, Mask, Declare
   Nationality and every rule that read them are removed: a unit always shows its owner, and
   attacks only those its team is at war with. What its holders have instead: **Ambush** (next entry)
@@ -121,7 +160,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   does the Guild of the Nine's Assassin **(default)**. Wild animals are still everyone's enemy, by
   being wild animals. Saves of format 95 on still load: the promotion's holders lose it.
 - **Ambush** (2026-12-23; docs/ENGAGEMENTS.md, "Ambush"). When a squad with an ambusher attacks
-  outside a city, two random enemy units swap places. The Shadow, the Courtesan and the Dwarven Shadow have it in place of their invisibility, with the
+  outside a city, two random enemy units swap places; the battle's log and replay open with it. The Shadow, the Courtesan and the Dwarven Shadow have it in place of their invisibility, with the
   Nightwatch, the Shadowrider and Alazkan. Veil of Night gives it to all its caster's units for 3 turns (it gave them
   Hidden Nationality), Nox Noctis to its owner's units in their own lands (it hid them). The three Shadows
   lose their free Marksman and stab once from any row (twice from the middle before).
@@ -381,8 +420,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   at 100) when the timer runs out wins, several civilizations together; if no civilization that
   can win that way holds one, the Infernals, the Scorched Host, the Sheaim and the civilization
   of Hyborem's Contract (a new ritual) win (until 2026-12-08: when the last lifeboat was razed,
-  at once); vassals never win; a game can end with no winner. Hyborem comes at 75 if the
-  Infernals were never in the game (once in it, even dead, they are not called again). The Tower
+  at once); vassals never win; a game can end with no winner. Hyborem comes at 25
+  (until 2026-12-24: at 75, if the first Infernal Pact had not brought him), once. The Tower
   and the final Altar each add 20 to the counter when built.
   The Infernals, the Sheaim and the Contract's civilization can raze their own cities. The turn
   limit is the doom clock plus the timer (700 turns at Normal, 469 Quick; FFH2: 690 and 480),
@@ -1581,7 +1620,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     One born without a founder (the Armageddon cards below) knows every technology that at least
     half the civilizations' teams know, and is played by the AI.
   - **The AI's attitude counts the rules' attitude modifiers** (`ai_attitude_extra`, at half: FFH's
-    4 is about a step, the AI's step is 2): the Infernal Pact's +4 toward its founder and the
+    4 is about a step, the AI's step is 2): the
     cards' modifiers change what the AI thinks.
   - **The Armageddon cards** (the counter's slot; each is dealt to its slot or not, docs/CARDS.md
     section 4). A card that brings barbarians is dealt again under No Barbarians. The Lairs
@@ -1655,20 +1694,23 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
       units nearest its capital, up to the seceded share of the parent's cities times the parent's
       military strength, not heroes, not a city's last unit, never leaving it stronger than its
       parent. Played only when a civilization splits.
-    - **The Infernal Pact is FFH2's again** (2026-11-08): the first team to learn it brings the
-      Infernals. Whoever brings them, they do not learn their patron's cards.
-    - **Hyborem comes once** (2026-12-23, the owner's decision): the Infernal Pact brings nobody if
-      the Infernals have ever been in the game (`infernals_ever`): the counter's at 75, a card's, or
-      an earlier Pact's. In 47 games the counter brought them first in 39 and the Pact in 6, and 23
-      of those 45 got a second Infernal civilization, in 12 because the Infernals
-      learned the Pact themselves. The one exception stands: with no Infernals alive at 100, new
-      ones are given Carcosa (docs/ARMAGEDDON_ENDING.md).
-    - **The Pact's Infernals arrive where a city can stand** (2026-12-23): on a plot free for a city
-      (`world::free_site`, as at 75), and on any other open one only when there is none. FFH2 took
-      any open land, also inside a border or beside a city, where their Settlers could not found.
-    - **The Infernals know Guilds** (2026-12-23): however they arrive, they know `TECH_GUILDS`
-      beside their patron's or the world's techs, and Hyborem's favourite civic is Guilds (it was
+    - **Hyborem comes with the Armageddon counter, not the Infernal Pact** (2026-12-24, the owner's
+      decision): the Infernals arrive when the counter reaches 25, once a game, and nothing else
+      brings them. In FFH2 the first team to learn the Infernal Pact did (here too until then, or
+      the counter at 75), so the time he had to grow hung on when somebody researched it. With that
+      go FFH2's patron (its technologies, its wars, +4 attitude) and its offer to play as the
+      Infernals. They know the technologies at least half of the teams know (no cards), are at war
+      with nobody and at peace with the barbarians, and arrive as far as possible from every capital
+      where a city can stand (`world::free_site`; any open land when there is none). The one
+      exception stands: with no Infernals alive at 100, new ones are given Carcosa
+      (docs/ARMAGEDDON_ENDING.md).
+    - **Hyborem's Contract needs the Infernal Pact** (2026-12-24): the technology's part in the
+      ending, beside Sacrifice the Weak, now that it does not bring the Infernals.
+    - **The Infernals know Guilds** (2026-12-23): they know `TECH_GUILDS`
+      beside the world's techs, and Hyborem's favourite civic is Guilds (it was
       Apprenticeship). They need no food, so every citizen can be a specialist.
+    - **The Infernals know Sailing** (2026-12-25, the owner's decision), whatever the world knows: they often come to a
+      small island, and with Sailing their Settlers can leave it in boats (docs/NAVAL.md, 3.2).
 
 **Balance** (after `classic-1`, each the owner's decision)
 
@@ -1885,8 +1927,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   `visible` false.
 - **No "No Hyborem or Basium" option** (the owner's decision, 2026-12-08: it added nothing;
   save format 89). `GAMEOPTION_NO_HYBOREM_OR_BASIUM` (FFH2's "Compact Enforced") is gone: the
-  Infernals and the Mercurians can always enter the game (the Infernal Pact or, at 75, the counter,
-  whichever is first; the Mercurian Gate), and the Armageddon ending always has Infernals to
+  Infernals and the Mercurians can always enter the game (the counter at 25; the Mercurian Gate), and the Armageddon ending always has Infernals to
   hold Carcosa.
 - **No advanced start, no espionage** (the owner's request, 2026-11-10: no switch without a
   reason to exist; save format 32). A default game plays as before.
@@ -2187,8 +2228,10 @@ the owner's decision made them part of every game, the AI-only ones too)**
 - Not FFH2: crusade Hosts (temporary AI players that own lent units and fight one war) take a
   player slot of their own (a freed Host slot, else a new one: `Game::add_player_slot`), a passed
   `VOTE_FORCE_WAR` calls the voting members to pledge forces instead of declaring war for them
-  ("dedicate or defy": refusing defies the resolution at the deadline), lending declares war on the
-  target, lent units earn their lender contribution when they kill or die, and dissolution drafts
+  ("dedicate or defy": refusing defies the resolution at the deadline), lending declares no war (it
+  did until 2026-12-24: the owner's decision) but gives each team the lent units fight a casus belli
+  against the lender for `CASUS_BELLI_LENT_TURNS` (20) turns after the last fight, the lender sees what
+  its lent units see (save format 105), lent units earn their lender contribution when they kill or die, and dissolution drafts
   the Host's cities and gold by contribution. Allied loans are small, agreed, time-limited crusades,
   priced freely by the rest of the deal (an ongoing payment runs as long as the loan). A Host that a
   vassal lent to (or attacks) gets passage through the lands of its master and of every other vassal

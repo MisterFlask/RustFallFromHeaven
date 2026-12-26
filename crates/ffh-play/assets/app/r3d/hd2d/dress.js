@@ -16,7 +16,8 @@
 // figure: casts into the sun's map, has a contact shadow), team [r, g, b], bias (depth toward the
 // eye), id (object id), glow, phase, uid (walking: hd2d/index.js) }.
 
-import { S, tname, info } from "../../state.js";
+import { tname, info } from "../../state.js";
+import { TS as S } from "../turn.js";
 import * as T from "../../tiles.js";
 import { stackState, stackFigures } from "../../stacks.js";
 import { isBarbarian } from "../../state.js";
@@ -752,7 +753,7 @@ function dressProps(world, map, atlas, env, list, sites) {
     if (kind === KIND.VOID || kind === KIND.OCEAN || kind === KIND.COAST || kind === KIND.ICE || map.city[i] >= 0) continue;
     const x = i % w, y = (i - x) / w;
     const feat = world.feat[i];
-    const r = rng(i * 7919 + 101);
+    const id = world.id(i), r = rng(id * 7919 + 101);
     const site = sites.get(i);
     // (A site with no improvement: the shrine of a deposit whose mana counts.)
     const held = env.unitAt.has(i) || map.improvement[i] >= 0 || !!site;
@@ -784,6 +785,9 @@ function dressProps(world, map, atlas, env, list, sites) {
       return !cityNear(x, y, lx, lz, m);
     };
     const unknown = (a, b) => !world.kind[world.index(x + a, y + b)];
+    // What grows stands where it does on the game's plot, whichever side the plot is seen from
+    // (`grow`: its offset the game's); what is set out for the camera is put as it is seen (`put`).
+    const grow = (kindKey, lx, lz, scale) => put(kindKey, ...world.spinLocal(lx, lz), scale);
     const put = (kindKey, lx, lz, scale) => {
       // Leave a fringe for drifting fog. Cluster grass toward the middle
       // rather than losing a plot's ground cover at the edge of the map.
@@ -796,14 +800,14 @@ function dressProps(world, map, atlas, env, list, sites) {
       }
       const vs = variants(kindKey);
       if (!vs.length || !ok(lx, lz, margin(kindKey))) return;
-      const key = vs[r.int(0, vs.length - 1)];
+      const mx = x + 0.5 + lx, my = y + 0.5 - lz;
+      const key = vs[Math.floor(world.rollAt(mx, my, 1) * vs.length)];
       const art = atlas.info(key);
       for (const [sx, sz, sw] of sitesNear) {
         if (lz > sz && Math.abs(lx - sx) < sw / 2 + 0.05 && art.h * PX.prop * scale > (lz - sz) * SITE_VIEW.sin + SITE_VIEW.slack) return;
       }
-      const mx = x + 0.5 + lx, my = y + 0.5 - lz;
       // Keep the light on the left of painted ledges and tree crowns.
-      const flip = r() < 0.5 && kindKey !== "bluff" && !kindKey.startsWith("tree_");
+      const flip = world.rollAt(mx, my, 2) < 0.5 && kindKey !== "bluff" && !kindKey.startsWith("tree_");
       const base = H(mx, my);
       // Clear the dry bank, the beach below it and the edge of the known map.
       if (world.cliff > 0 && (world.shore <= 0.004 || base <= 0.14)) return;
@@ -819,12 +823,12 @@ function dressProps(world, map, atlas, env, list, sites) {
       const total = wood.reduce((s, [, wt]) => s + wt, 0);
       // The giants of an ancient wood stand one or two to a plot, in its middle.
       if (feat === FEAT.ANCIENT && variants("tree_ancient").length) {
-        put("tree_ancient", r.range(-0.12, 0.12), r.range(-0.18, 0.0), r.range(0.95, 1.15));
+        grow("tree_ancient", r.range(-0.12, 0.12), r.range(-0.18, 0.0), r.range(0.95, 1.15));
       }
       // Let one mature tree rise over a grove. Leave the sightline to a
       // party or town clear and keep the special crowns of ancient woods.
       const tall = !held && !northHeld && (feat === FEAT.FOREST || feat === FEAT.JUNGLE);
-      const leaderX = hashf(i, 61) < 0.5 ? 1 : 2;
+      const leaderX = hashf(id, 61) < 0.5 ? 1 : 2;
       const full = feat === FEAT.FOREST || feat === FEAT.JUNGLE || feat === FEAT.ANCIENT;
       // A crowd of trees: four rows of four, every other row shifted half a step (no columns of
       // trees show), jittered, reaching a little over the plot's edge. A field of the map (not of
@@ -836,30 +840,34 @@ function dressProps(world, map, atlas, env, list, sites) {
           for (const it of wood) if ((pick -= it[1]) <= 0) { k = it; break; }
           if (k[0] === "tree_ancient") k = ["tree_oak", 1, 1];
           const s = TREE * k[2] * r.range(0.76, 1.24);
-          const lx = (gx - 1.5 + (gy % 2 ? 0.25 : -0.25)) * 0.27 + r.range(-0.07, 0.07), lz = (gy - 1.5) * 0.26 + r.range(-0.07, 0.07);
-          if (northHeld && gy === 0) continue;
+          const [lx, lz] = world.spinLocal((gx - 1.5 + (gy % 2 ? 0.25 : -0.25)) * 0.27 + r.range(-0.07, 0.07), (gy - 1.5) * 0.26 + r.range(-0.07, 0.07));
+          // (Its row from the back, as the plot is seen.)
+          const row = world.dir ? world.spinLocal(gx - 1.5, gy - 1.5)[1] + 1.5 : gy;
+          if (northHeld && row === 0) continue;
           // Leave a glade in front of a squad. Keep the back and side crowns as a backdrop.
           if (env.unitAt.has(i) && lz > -0.22 && Math.abs(lx) < 0.445) continue;
-          const grove = noise2((x + 0.5 + lx) * 2.3 + 17.0, (y + 0.5 - lz) * 2.3 + 5.0);
+          const [wx, wy] = world.gamePoint(x + 0.5 + lx, y + 0.5 - lz);
+          const grove = noise2(wx * 2.3 + 17.0, wy * 2.3 + 5.0);
           if (grove < -0.18) continue;
           const crown = tall && gx === leaderX && gy === 1;
           // Raise the rear canopy, lower the front row at a sunny edge. Woods in
           // front of a town, site or party still leave a window onto its feet.
-          const canopy = full && !held && !northHeld ? [1.45, 1.25, 1.04, 0.83][gy] : 1;
-          put(k[0], lx, lz, crown ? s * 1.98 : northHeld && gy === 1 ? s * 0.58 : s * canopy);
+          const canopy = full && !held && !northHeld ? [1.45, 1.25, 1.04, 0.83][row] : 1;
+          put(k[0], lx, lz, crown ? s * 1.98 : northHeld && row === 1 ? s * 0.58 : s * canopy);
         }
       }
-      if (r() < 0.7) put("bush", r.range(-0.42, 0.42), r.range(-0.42, 0.42), r.range(0.7, 1.0));
+      if (r() < 0.7) grow("bush", r.range(-0.42, 0.42), r.range(-0.42, 0.42), r.range(0.7, 1.0));
       // Small plants on the lit fringes give way to trunks inside the wood.
       for (let k = 0; k < 2; k++) put("grass", r.range(-0.46, 0.46), r.range(0.3, 0.48), FINE * r.range(0.85, 1.1));
       const ground = world.ground[i];
       if (full && (ground === GROUND.GRASS || ground === GROUND.PLAINS || ground === GROUND.MARSH)) {
         for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-          if (WOODED.has(world.feat[world.index(x + dx, y + dy)])) continue;
+          const [vx, vy] = world.spin(dx, dy);
+          if (WOODED.has(world.feat[world.index(x + vx, y + vy)])) continue;
           const along = r.range(-0.32, 0.32);
           const lx = 0.43 * dx + along * dy, lz = -0.44 * dy + along * dx;
-          put("bracken", lx, lz, r.range(0.50, 0.84));
-          if (r() < 0.55) put("flowers", lx + 0.11 * dy, lz + 0.11 * dx, r.range(0.43, 0.67));
+          grow("bracken", lx, lz, r.range(0.50, 0.84));
+          if (r() < 0.55) grow("flowers", lx + 0.11 * dy, lz + 0.11 * dx, r.range(0.43, 0.67));
         }
       }
     } else if (kind === KIND.LAND || kind === KIND.HILLS || kind === KIND.PEAK) {
@@ -872,17 +880,17 @@ function dressProps(world, map, atlas, env, list, sites) {
       };
       for (const [k, n, s] of groundCover(world.ground[i])) {
         let count = Math.floor(n) + (r() < n - Math.floor(n) ? 1 : 0);
-        while (count-- > 0) put(k, ...at(), s * r.range(0.8, 1.15));
+        while (count-- > 0) grow(k, ...at(), s * r.range(0.8, 1.15));
       }
       if (feat === FEAT.FLOOD && !held && !road && map.bonus[i] < 0) {
         // Match the fine silt in the ground painting with small groups of
         // rushes. These stand on the dry side of the wandering channel.
         for (const [lx, lz] of clumps) {
-          put("sedge", lx, lz, r.range(0.52, 0.77));
-          put("reeds", lx + 0.12, lz + 0.08, FINE * 0.76);
+          grow("sedge", lx, lz, r.range(0.52, 0.77));
+          grow("reeds", lx + 0.12, lz + 0.08, FINE * 0.76);
         }
       } else if (!held && !road && map.bonus[i] < 0 && world.ground[i] === GROUND.PLAINS && kind === KIND.LAND && r() < 0.54) {
-        put("sedge", ...at(), r.range(0.46, 0.7));
+        grow("sedge", ...at(), r.range(0.46, 0.7));
       }
       // Only worked land carries agricultural props; nearby bare terrain stays open.
       const imp = map.improvement[i] >= 0 ? tname("ImprovementType", map.improvement[i]) : "";
@@ -898,8 +906,8 @@ function dressProps(world, map, atlas, env, list, sites) {
       const side = r.sign();
       const lx = r.range(0.18, 0.38) * side;
       const lz = r.range(-0.32, 0.34);
-      put("bracken", lx, lz, r.range(0.49, 0.78));
-      if (r() < 0.62) put("flowers", lx - 0.16 * side, lz + 0.055, r.range(0.61, 0.86));
+      grow("bracken", lx, lz, r.range(0.49, 0.78));
+      if (r() < 0.62) grow("flowers", lx - 0.16 * side, lz + 0.055, r.range(0.61, 0.86));
     }
     // Tuck outcrops against an exposed step. Use the actual height difference so a
     // wooded plateau acquires ledges on its outside slope, never across its top.
@@ -930,43 +938,44 @@ function dressProps(world, map, atlas, env, list, sites) {
 function dressShores(world, map, atlas, env, list) {
   const w = world.w;
   const taken = new Set();
-  const columns = Math.round(w / 0.17);
+  const columns = Math.round(world.game.w / 0.17);
   const cellOf = (mx, my) => {
-    const col = Math.floor(mx * columns / w);
-    return `${world.wrapX ? (col + columns) % columns : col},${Math.floor(my / 0.17)}`;
+    const [gx, gy] = world.gamePoint(mx, my);
+    const col = Math.floor(gx * columns / world.game.w);
+    return `${world.noiseW ? ((col % columns) + columns) % columns : col},${Math.floor(gy / 0.17)}`;
   };
-  const place = (kindKey, mx, my, y, scale, r) => {
+  const place = (kindKey, mx, my, y, scale) => {
     const vs = variants(kindKey);
     const c = cellOf(mx, my);
     if (!vs.length || taken.has(c)) return;
     taken.add(c);
-    const key = vs[r.int(0, vs.length - 1)];
+    const key = vs[Math.floor(world.rollAt(mx, my, 1) * vs.length)];
     const art = atlas.info(key);
-    list.push(card(key, art, PX.prop * scale, mx, y, -my, { landscape: true, flip: kindKey !== "shore_reef" && r() < 0.5, id: 0.0002, vis: [Math.floor(mx) + 0.5, Math.floor(my) + 0.5] }));
+    list.push(card(key, art, PX.prop * scale, mx, y, -my, { landscape: true, flip: kindKey !== "shore_reef" && world.rollAt(mx, my, 2) < 0.5, id: 0.0002, vis: [Math.floor(mx) + 0.5, Math.floor(my) + 0.5] }));
   };
   const dry = (k) => k === KIND.LAND || k === KIND.HILLS || k === KIND.PEAK;
-  for (let i = 0; i < w * world.h; i++) {
+  for (const i of world.ordered()) {
     const kind = world.kind[i];
     const x = i % w, y = (i - x) / w;
     // A reef belongs to one shallow tile, with a clear passage through its centre.
     // Bias the reef toward dry land and leave shipping, deposits and river mouths free.
-    if (kind === KIND.COAST && hashf(i, 1701) < 0.52 && !world.lake[i] && !env.unitAt.has(i) && map.bonus[i] < 0 && map.improvement[i] < 0) {
-      const roll = rng(i * 1933 + 313);
+    if (kind === KIND.COAST && hashf(world.id(i), 1701) < 0.52 && !world.lake[i] && !env.unitAt.has(i) && map.bonus[i] < 0 && map.improvement[i] < 0) {
+      const roll = rng(world.id(i) * 1933 + 313);
       const first = roll.int(0, 3);
       for (let k = 0; k < 4; k++) {
-        const [dx, dy] = [[1, 0], [0, -1], [-1, 0], [0, 1]][(first + k) % 4];
+        const [dx, dy] = world.spin(...[[1, 0], [0, -1], [-1, 0], [0, 1]][(first + k) % 4]);
         const j = world.index(x + dx, y + dy);
         if (j < 0 || !dry(world.kind[j]) || map.city[j] >= 0 || HELLISH.has(world.ground[j])) continue;
         const along = roll.range(-0.29, 0.29);
         const mx = x + 0.5 + 0.28 * dx + along * dy;
         const my = y + 0.5 + 0.28 * dy + along * dx;
         if (world.shoreAt(mx, my) >= -0.012 || (world.riverCells.size && world.riverDist(mx, my) < RIVER_BANK)) continue;
-        place("shore_reef", mx, my, SEA + 0.004, roll.range(0.55, 1.0), roll);
+        place("shore_reef", mx, my, SEA + 0.004, roll.range(0.55, 1.0));
         break;
       }
     }
     if (!dry(kind) || map.city[i] >= 0) continue;
-    const r = rng(i * 104729 + 7);
+    const r = rng(world.id(i) * 104729 + 7);
     let coast = false;
     for (let dy = -1; dy <= 1 && !coast; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && world.index(x + dx, y + dy) >= 0 && world.isWater(world.index(x + dx, y + dy))) coast = true;
     const river = world.riverCells.size > 0 && world.riverDist(x + 0.5, y + 0.5) < 1.2;
@@ -975,7 +984,8 @@ function dressShores(world, map, atlas, env, list) {
     // Over the plot and a quarter plot past its edges (the warped coast wanders off the grid).
     for (let gy = 0; gy < 14; gy++) {
       for (let gx = 0; gx < 14; gx++) {
-        const mx = x - 0.25 + (gx + r.range(0.2, 0.8)) * 0.107, my = y - 0.25 + (gy + r.range(0.2, 0.8)) * 0.107;
+        const [ox, oy] = world.spin((gx + r.range(0.2, 0.8)) * 0.107 - 0.75, (gy + r.range(0.2, 0.8)) * 0.107 - 0.75);
+        const mx = x + 0.5 + ox, my = y + 0.5 + oy;
         const own = world.index(Math.floor(mx), Math.floor(my));
         // A point past the edge belongs to this plot only if it lies over water (or the next plot
         // is not land, whose own pass draws it).
@@ -989,14 +999,16 @@ function dressShores(world, map, atlas, env, list) {
           if (s < 0 && s > -0.12) {
             // (How far out: the field's value over its slope.)
             const e = 0.03;
-            const off = -s / (Math.hypot(world.shoreAt(mx + e, my) - s, world.shoreAt(mx, my + e) - s) / e || 1);
+            const [ax, ay] = world.spin(e, 0), [bx, by] = world.spin(0, e);
+            const off = -s / (Math.hypot(world.shoreAt(mx + ax, my + ay) - s, world.shoreAt(mx + bx, my + by) - s) / e || 1);
             // Keep gaps between groups of rocks so that the sand shows.
-            const cluster = noise2(mx * 3.4 + 5.0, my * 3.4 + 1.5);
+            const [wx, wy] = world.gamePoint(mx, my);
+            const cluster = noise2(wx * 3.4 + 5.0, wy * 3.4 + 1.5);
             // (None under a river's mouth, where its water falls.)
             if (off > 0.03 && off < 0.155 && !(river && world.riverDist(mx, my) < RIVER_HALF) && r() < (cluster > 0 ? 0.41 : 0.12)) {
               // (Their feet just over the water's level: a card cut by the water's plane would
               // wear its foam in a straight bar.)
-              place("shore", mx, my, SEA + 0.003, FINE * r.range(0.65, 1.08), r);
+              place("shore", mx, my, SEA + 0.003, FINE * r.range(0.65, 1.08));
               continue;
             }
           }
@@ -1007,7 +1019,7 @@ function dressShores(world, map, atlas, env, list) {
             const k = r() < 0.15 ? "reeds" : r() < 0.7 ? "shore" : "pebbles";
             const bank = world.heightAt(mx, my);
             if (bank <= SEA || world.shore <= 0) continue;
-            place(k, mx, my, bank - 0.004, FINE * (k === "shore" ? r.range(0.55, 0.8) : r.range(0.8, 1)), r);
+            place(k, mx, my, bank - 0.004, FINE * (k === "shore" ? r.range(0.55, 0.8) : r.range(0.8, 1)));
           }
         }
       }
@@ -1081,13 +1093,14 @@ function dressYard(world, map, atlas, i, imp, bonus, unit, list, claims) {
     put("imp.ash", "yard_ash", unit ? 0.19 : 0, unit ? -0.05 : 0.08);
     return;
   }
-  const lay = fieldLayout(i, imp, bonus, riversAround(world, map, x, y));
+  const id = world.id(i);
+  const lay = fieldLayout(id, imp, bonus, riversAround(world, map, x, y));
   const p = lay?.paddock, yard = lay?.yard;
   if (p?.turf) put("imp.shelter", "yard_shelter", p.x + (p.variant ? 0.08 : -0.08) * p.sx, p.z - 0.15 * p.sz);
   if (!yard) return;
   const z = yard.z + 0.07;
   if (imp === "IMPROVEMENT_FARM") {
-    put("imp.barn", BARNS[hash32(i ^ 537) % BARNS.length], yard.x, z);
+    put("imp.barn", BARNS[hash32(id ^ 537) % BARNS.length], yard.x, z);
     put("imp.haystacks", "yard_hay", yard.x - yard.side * 0.2, z + 0.03);
   } else if (imp === "IMPROVEMENT_PLANTATION") put("imp.shed", "yard_shed", yard.x, z);
   else if (imp === "IMPROVEMENT_WINERY") put("imp.press", "yard_press", yard.x, z);

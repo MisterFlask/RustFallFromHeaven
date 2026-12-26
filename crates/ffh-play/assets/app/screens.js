@@ -660,7 +660,7 @@ function keysTable() {
     ["Tap a tile, tap it again", "with units selected that can move: first tap previews the path (turns, combat odds), second tap moves; on your own units the preview's Select these units button selects them instead, as does the second tap when there is no path"],
     ["Drag, pinch", "pan and zoom the map; tap the minimap to center"],
     ["☰, ▾, ×", "screens and files; collapse the unit panel; deselect"],
-    ["Tap: …", "in the city, research, and tech screens: choose what tapping does (now, add to queue, or put first), equivalent to Shift- or Ctrl-click"],
+    ["+, ↑", "in the city screen: add a build to the end of the queue; put a queued build first"],
   ];
   // A game controller on a phone (gamepad.js): Xbox labels (on a PlayStation pad A is Cross, B
   // Circle, X Square, Y Triangle).
@@ -688,6 +688,7 @@ function keysTable() {
     ["Drag, wheel, arrows, + −", "pan and zoom the map; the minimap centres"],
     ["W A S D (held)", "scroll the map"],
     ["Q / E", "zoom out / in"],
+    ["Ctrl+← / Ctrl+→", "turn the map view a quarter turn left / right"],
     ["Turn and selection", ""],
     ["Enter", "the next unit waiting for orders; when none waits (the End turn button glows), end the turn"],
     ["Shift+Enter", "end the turn whatever waits, without the checks"],

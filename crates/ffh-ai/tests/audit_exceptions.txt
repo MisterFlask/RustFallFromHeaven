@@ -114,6 +114,7 @@ flag | CivilizationInfo | hills_yield_change | plot yields on hills (Hill Clans)
 flag | CivilizationInfo | embarked_moves_change | moves at sea (Lanun) | safe | path lengths come from the rules
 flag | CivilizationInfo | civilization_building_overrides civilization_unit_overrides | civ_table: unique units and buildings, and the classes the civilization may not have | safe | read through civ_unit, civ_building, city_can_train and city_can_construct (a class refused reads as none)
 flag | CivilizationInfo | default_race unit_promotion | the promotion its units start with | safe | on the units when they are built; code_effects.rs type_matches counts the race
+flag | CivilizationInfo | squad_places_change fighter_promotion fighter_cost_percent | smaller squads of tougher, dearer fighters (Doviello) | handled | player_squad_places, player_unit_base_cost and player_unit_power are the rules' own; view.rs scaled_power counts the promotion
 flag | CivilizationInfo | hero civilization_free_units_class civilization_free_building_class civilization_free_techs start_squads civilization_initial_civics home_biome home_coast | the start of the game | plain | given or placed once, by the rules
 flag | CivilizationInfo | playable ai_playable leaders | who may be chosen in the setup | plain | not a rule of play
 flag | CivilizationInfo | short_description_key adjective_key city_names male_names female_names | - | plain | names, shown and never judged

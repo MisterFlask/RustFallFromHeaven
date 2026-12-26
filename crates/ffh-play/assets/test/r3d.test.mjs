@@ -11,6 +11,7 @@ import * as St from "../app/state.js";
 const data = JSON.parse(fs.readFileSync(fileURLToPath(new URL("../../r3d-lab/data.json", import.meta.url)), "utf8"));
 St.setData(data);
 const { buildMap, buildView, showcase, fields, riverBits } = await import("../../r3d-lab/scenes.js");
+const { setTurn, turnedMap, pointTo } = await import("../app/r3d/turn.js");
 const { World, KIND, RIVER_HALF, RIVER_WANDER } = await import("../app/r3d/world.js");
 const R = await import("../app/r3d/assets/registry.js");
 await import("../app/r3d/assets/index.js");
@@ -25,6 +26,26 @@ test("the ground meets itself across a wrapping map's seam", () => {
   for (let y = 0; y <= ROWS.length; y += 0.17) {
     for (const x of [0, 0.31, 2.9]) assert.ok(Math.abs(w.heightAt(x, y) - w.heightAt(x + map.w, y)) < 1e-9, `seam at (${x}, ${y})`);
   }
+});
+
+test("the land is the same land from every side, and wherever a wrapping map is cut", () => {
+  const map = buildMap(data, ["..^^..~~--....", "...^^.~~-.....", ".....--.......", "..ff..,,..-...", "....dd..xx.~~."], { wrap: true, rivers: riverBits([[3, 3], [4, 3], [5, 3], [5, 2]]) });
+  const north = new World(map);
+  St.setMap(map);
+  assert.ok(north.rivers.length > 0);
+  for (const [dir, cut] of [[1, 0], [1, 5], [2, 0], [3, 0], [3, 4]]) {
+    setTurn(dir, cut, map);
+    const w = new World(turnedMap(map));
+    for (let gy = 0.6; gy < map.h - 0.5; gy += 0.37) for (let gx = 0.13; gx < map.w; gx += 0.41) {
+      const [x, y] = pointTo(gx, gy);
+      // (Next to the cut the ground ends.)
+      if (dir % 2 && (y < 2 || y > w.h - 2)) continue;
+      assert.ok(Math.abs(w.heightAt(x, y) - north.heightAt(gx, gy)) < 1e-6, `heading ${dir} cut ${cut} at (${gx}, ${gy})`);
+      const [px, py] = w.gamePoint(x, y);
+      assert.ok(Math.abs(py - gy) < 1e-9 && Math.abs((((px - gx) % map.w) + map.w * 1.5) % map.w - map.w / 2) < 1e-6);
+    }
+  }
+  setTurn(0, 0, map);
 });
 
 test("the ground is a pure function of the map", () => {

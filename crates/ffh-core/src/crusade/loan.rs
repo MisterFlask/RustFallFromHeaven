@@ -11,9 +11,8 @@
 //! - **One general per borrower and target**: loans from several allies against the same enemy
 //!   serve under one general and fight together; each lender's units leave when its own term
 //!   ends.
-//! - Like a crusade: the units are locked for the term, lending declares war on the target, and
-//!   at the end the survivors go straight home with their promotions (the lender's war, if it
-//!   began with the loan, ends with a peace treaty).
+//! - Like a crusade: the units are locked for the term, each team they fight holds a casus belli
+//!   against the lender, and at the end the survivors go straight home with their promotions.
 //! - Unlike a crusade: no draft (the general's captures go to the borrower at once, its gold at
 //!   the end). The price is whatever the two sides put in the deal, as in any trade: gold, gold
 //!   per turn, technologies, resources, ... An ongoing payment (gold per turn, a resource) runs
@@ -113,9 +112,6 @@ impl Game {
         }
         if self.teams[t.target].vassal[lt] || self.teams[lt].vassal[t.target] {
             return Err(LoanError::CannotLend(LendError::NotAllowed));
-        }
-        if !self.at_war(lt, t.target) && !self.team_can_declare_war(lt, t.target) {
-            return Err(LoanError::CannotLend(LendError::CannotDeclareWar));
         }
         if self.crusade_military_strength(t.lender) < t.strength {
             return Err(LoanError::NotEnoughUnits);
@@ -220,7 +216,6 @@ impl Game {
         let idx = self.crusade_index(id).expect("general");
         let end = turn + t.duration;
         self.crusades[idx].end_turn = self.crusades[idx].end_turn.max(end);
-        let war_from_lending = !self.at_war(self.players[t.lender].team, t.target);
         match self.crusades[idx].lenders.iter_mut().find(|l| l.player == t.lender) {
             Some(l) => l.term_end = l.term_end.max(end),
             None => self.crusades[idx].lenders.push(Lender {
@@ -230,7 +225,6 @@ impl Game {
                 credit: 0,
                 first_credit_turn: -1,
                 first_lend_turn: turn,
-                war_from_lending,
                 term_end: end,
                 credits: Vec::new(),
                 deals: Vec::new(),
@@ -300,8 +294,7 @@ impl Game {
         }
     }
 
-    /// Loan of `lender` under general `idx` ends: its units go home, its payment stops, its loan
-    /// war ends.
+    /// Loan of `lender` under general `idx` ends: its units go home, its payment stops.
     fn loan_end(&mut self, idx: usize, lender: PlayerId) {
         let turn = self.game_turn();
         for u in self.crusade_lent_units(idx, Some(lender)) {
@@ -312,11 +305,6 @@ impl Game {
         self.loan_end_payments(idx, lender);
         let l = self.crusades[idx].lenders.iter_mut().find(|l| l.player == lender).expect("lender");
         l.term_end = l.term_end.min(turn - 1);
-        let war_from_lending = l.war_from_lending;
-        l.war_from_lending = false;
-        if war_from_lending {
-            self.crusade_end_lender_war(idx, lender);
-        }
         let id = self.crusades[idx].id;
         self.log.msg(turn, Some(lender), || format!("Loan to general {} ended", id.0));
     }

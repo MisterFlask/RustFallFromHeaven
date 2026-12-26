@@ -92,7 +92,6 @@ GameOptionInfo.default
 GameOptionInfo.visible
 WorldInfo.default_players
 WorldInfo.unit_name_modifier
-CivilizationInfo.hero
 EventInfo.python_help
 ReligionInfo.adjective_key
 TraitInfo.short_description

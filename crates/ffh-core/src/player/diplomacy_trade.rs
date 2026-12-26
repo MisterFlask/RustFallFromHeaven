@@ -518,11 +518,6 @@ impl Game {
             }
 
             TradeableItem::TRADE_PEACE_TREATY => {
-                // Not in C++: no separate peace while one's units serve a Host against the other
-                // (docs/CRUSADE.md).
-                if !self.crusades.is_empty() && (self.crusade_serving_against(p, to_team) || self.crusade_serving_against(who_to, team)) {
-                    return false;
-                }
                 return true;
             }
 

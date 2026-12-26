@@ -109,7 +109,7 @@ impl Game {
 
         self.players[owner].assets += info.asset_value;
 
-        self.players[owner].power += info.power_value;
+        self.players[owner].power += self.player_unit_power(owner, self.units[u].unit_type);
 
         for promotion in d.promotions.keys() {
             if info.free_promotions[promotion] {
@@ -199,6 +199,12 @@ impl Game {
         // its land units (the Fey Court's Glamour, the Dawn Knights' Vow).
         if let Some(promotion) = d.civilizations[civilization].unit_promotion {
             if self.unit_get_domain_type(u) == DomainType::DOMAIN_LAND {
+                self.unit_set_has_promotion(u, promotion, true);
+            }
+        }
+        // The Doviello's Pack-Hardened (docs/PORTING.md, "The Doviello are few and hardy").
+        if let Some(promotion) = d.civilizations[civilization].fighter_promotion {
+            if d.civ_fighter(civilization, self.units[u].unit_type) {
                 self.unit_set_has_promotion(u, promotion, true);
             }
         }
@@ -679,7 +685,7 @@ impl Game {
 
         self.players[owner].assets -= info.asset_value;
 
-        self.players[owner].power -= info.power_value;
+        self.players[owner].power -= self.player_unit_power(owner, self.units[u].unit_type);
 
         // C++ `AI_changeNumAIUnits(AI_getUnitAIType(), -1)` (never NO_UNITAI after `init`).
         if let Some(unit_ai) = self.units[u].ai_type {
@@ -1197,7 +1203,7 @@ impl Game {
 
             let old_area = self.map.plots[op].area.expect("CvUnit::setXY: plot without an area");
             self.area_change_units_per_player(old_area, owner, -1);
-            self.map.areas[old_area].power[owner] -= info.power_value;
+            self.map.areas[old_area].power[owner] -= self.player_unit_power(owner, self.units[u].unit_type);
 
             if let Some(unit_ai) = self.units[u].ai_type {
                 self.map.areas[old_area].num_ai_units[owner][unit_ai] -= 1;
@@ -1304,7 +1310,7 @@ impl Game {
 
             let new_area = self.map.plots[np].area.expect("CvUnit::setXY: plot without an area");
             self.area_change_units_per_player(new_area, owner, 1);
-            self.map.areas[new_area].power[owner] += info.power_value;
+            self.map.areas[new_area].power[owner] += self.player_unit_power(owner, self.units[u].unit_type);
 
             if let Some(unit_ai) = self.units[u].ai_type {
                 self.map.areas[new_area].num_ai_units[owner][unit_ai] += 1;

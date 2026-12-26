@@ -1543,6 +1543,47 @@ and on resize. The HUD now draws only working plots over this map. Long yield ro
 numbers at lower zoom steps. The compact layout switches to the dialog's clickable plot grid
 at 1000 px wide or 600 px high. The isometric fallback keeps its view: its art is drawn for that angle.
 
+### Turning the view (2026-12-25)
+
+The view turns in quarter turns: Ctrl+Left and Ctrl+Right (Civ4's keys; Q and E zoom), or the
+buttons at each side of the compass by the minimap. The compass's red point shows where north is;
+a click on it faces north. A game opens facing north. The minimap stays north up.
+
+**The camera does not turn: the map does** (`r3d/turn.js`). Everything in this mode is made for one
+side: the towns' paintings, the garrisons at the gate, the woods opened in front of what stands
+behind them, the hills' rock and the sun. So the renderer is given the map turned the other way and
+dresses it for that side. `turn.js` is the whole boundary: inside `r3d/` the state is `TS` and the
+MapView `turnedView(view)`, both with their places turned; `Map3D.screenToMap`, `screenOf`, `stepOf`
+and `panDelta` speak the game's coordinates. Facing north both hand over the game's own objects.
+In `r3d/`, never import `S` or `unitsAt` from `state.js`: a place read there is not turned.
+
+**The land stays the same land.** Its noise, its rivers' courses and everything rolled for a plot go
+by the game's plots, not the turned map's (`World.setFrame`, `id`, `gamePoint`, `spin`; a card's
+picture by where it stands, `rollAt`). A new roll or noise in the dressing must do the same, or it
+changes with the heading. What is set out for the camera turns with it: a hill's scarp, the cards of
+sites and resources, a farm's fields and fences, the grass before a wood, and the clearings in front
+of towns, forces and resources. A town shows the same painting from every side.
+
+**A wrapping map facing east or west** would wrap north-south, which the shaders do not draw. It is
+cut open out of view, and cut again (a full redress, with nothing on screen changed) before the view
+reaches the cut, or before a glide that would (`Map3D.syncCut`). `Map3D.zooms` leaves out the steps
+that would show more than the world.
+
+**The world's edges** (docs/R3D.md, "Map edges") keep their places on the map: `gameRow` and `gameCol`
+in shaders.js give the game's row and column at a turned point (`uFace`, `uAlong`). The falls and the
+ice wall are drawn as seen facing north. Otherwise the south is a brink looked over from inside
+(`worldBrink`) and the north a sheet of ice ending in night (`worldIce`). Facing east or west they lie
+at the sides, on `Scene.sideGround`. The camera's limit is at the edge nearest the viewer
+(`Map3D.nearLimit`).
+
+**A turn swings** (`MapView.turnBy`; `face` turns at once). It rebuilds and redresses the whole map,
+which holds the page for about half a second (84 by 52 plots, software rendering). The picture
+before it swings off meanwhile and the new one swings in, both as compositor animations, which run
+on while the page is held. `prefers-reduced-motion` turns at once.
+
+`tools/turn-shots.mjs` takes a screenshot at each heading and checks picking, dragging, the seam and that
+no zoom shows the cut; `same` is the share of the plants and stones that stand as they do facing north.
+
 ## 9b. The board under the picture (2026-11-28)
 
 The owner asked how easily a screen of the map tells what is going on. Measured on a turn-170 game

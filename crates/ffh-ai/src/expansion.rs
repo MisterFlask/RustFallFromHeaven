@@ -97,12 +97,16 @@ pub fn settler_choice(ai: &Ai, g: &Game, c: CityId, p: PlayerId, threat: i32, de
         return No;
     }
     if area_sites == 0 {
-        // Overseas: one settler at a time, from a coastal city that has (or can build) a ship.
+        // Overseas: one settler at a time, from a coastal city that has (or can build) a ship, or
+        // from which it crosses in boats.
         let overseas = sites::overseas_sites(ai, g, p);
         if overseas.is_empty() || settlers > 0 || !crate::naval::is_coastal_city(g, c) || pop < 3 && !pl.ignore_food {
             return No;
         }
-        if crate::naval::num_transports(g, p) == 0 && best_unit(g, c, Role::Transport).is_none() {
+        if crate::naval::num_transports(g, p) == 0
+            && best_unit(g, c, Role::Transport).is_none()
+            && !crate::naval::boats_reach(g, p, g.city_plot(c), &overseas)
+        {
             return No;
         }
         if ctx.broke && crate::economy::spend_pct(g, p) < 20 {
@@ -451,6 +455,78 @@ fn drop_sites_without_a_way(g: &Game, grp: GroupId, here: PlotIdx, scored: &mut 
     }
 }
 
+/// A settler group crosses the water in boats (docs/NAVAL.md, 3.2) to the best site it reaches so in
+/// `naval::BOATS_VOYAGE` turns, or goes on when it is at sea. In boats it defends with strength 1, so
+/// it does not leave for or land beside an enemy warship it sees. Its escort crosses with it, under
+/// the rules of a settler on land: with none, or one too weak for the site, it waits in its city. True:
+/// its turn is over (it goes, or waits for an escort); false: no site in boats.
+pub(crate) fn settler_in_boats(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
+    let p = v.p;
+    let here = g.unit_plot(u);
+    if v.barbarian || g.players[p].human || !g.groups[grp].units.iter().all(|&o| g.unit_can_use_boats(o)) {
+        return false;
+    }
+    let at_sea = g.plot_is_water(here);
+    let team = g.players[p].team;
+    if !at_sea && crate::naval::enemy_warship_near(g, team, here, 3) {
+        return false;
+    }
+    let previous = if g.groups[grp].ai_mission_ai_type == Some(MissionAIType::MISSIONAI_FOUND) { g.group_ai_get_mission_ai_plot(grp) } else { None };
+    let mut scored: Vec<(PlotIdx, i64, i32)> = Vec::new();
+    for (site, value) in sites::sites_by_ship(ai, g, p) {
+        if v.is_claimed(site) || crate::naval::enemy_warship_near(g, team, site, 3) {
+            continue;
+        }
+        let Some(path) = g.group_find_path(grp, here, site, MOVE_BOATS | MOVE_IGNORE_DANGER) else { continue };
+        if path.turns > crate::naval::BOATS_VOYAGE {
+            continue;
+        }
+        let score = value as i64 * 10 / (path.turns as i64 + 3);
+        scored.push((site, if previous == Some(site) { score * 3 / 2 } else { score }, v.danger_at(site) * 2));
+    }
+    if scored.is_empty() {
+        return false;
+    }
+    let in_city = g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == p);
+    if in_city {
+        for _ in 0..2 {
+            let power = escort_power(g, grp);
+            if power > 0 && best_site(&scored, i32::MAX).is_some_and(|(_, _, risk)| risk <= power) {
+                break;
+            }
+            let Some(e) = escort_on_plot(g, p, here).filter(|&e| g.unit_can_use_boats(e)) else { break };
+            g.unit_join_group(e, Some(grp), true);
+        }
+    }
+    let power = escort_power(g, grp);
+    let waited = g.game_turn() - g.units[u].game_turn_created;
+    let site = if in_city && power == 0 && waited <= ESCORT_PATIENCE {
+        None
+    } else {
+        best_site(&scored, if at_sea || waited > ESCORT_PATIENCE { power * 2 } else { power })
+    };
+    let Some((site, ..)) = site else {
+        if !in_city {
+            return false;
+        }
+        crate::trace!(g, p, "settler {:?} waits for an escort to cross in boats (power {})", u, power);
+        g.tel_decision(p, "settler", "wait", "boats_escort", power as i64, String::new);
+        v.escort_requests.push(here);
+        g.group_push_mission(grp, MissionType::MISSION_SKIP, -1, -1, 0, false, false, Some(MissionAIType::MISSIONAI_FOUND), Some(here), None);
+        return true;
+    };
+    v.claimed.push(site);
+    crate::trace!(g, p, "settler {:?} at {:?} crosses in boats to {:?} (escort {})", u, g.map.xy(here), g.map.xy(site), power);
+    if !at_sea {
+        g.tel_decision(p, "settler", "boats", "overseas", power as i64, String::new);
+    }
+    move_to_site(g, grp, site, MOVE_BOATS | MOVE_IGNORE_DANGER);
+    if alive(g, grp) && g.group_ready_to_move(grp, false) {
+        skip(g, grp);
+    }
+    true
+}
+
 /// One decision for a settler group: pick up an escort, choose the best site whose risk the
 /// escort covers, and go (or found); wait in a city when no site is safe enough.
 pub fn settler(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
@@ -516,9 +592,13 @@ pub fn settler(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
             best = Some((here, 0));
         }
     }
-    // No site we can walk to: across the water.
-    if best.is_none() && !first_city && scored.is_empty() && crate::naval::settler_overseas(ai, g, v, grp, u) {
-        return;
+    // No site we can walk to: across the water, by the ship in port, else in boats, else it waits
+    // for a ship.
+    if best.is_none() && !first_city && scored.is_empty() {
+        let boats = crate::naval::ship_in_port(ai, g, v, u).is_none() && settler_in_boats(ai, g, v, grp, u);
+        if boats || crate::naval::settler_overseas(ai, g, v, grp, u) {
+            return;
+        }
     }
     let Some((site, site_score)) = best.or_else(|| {
         // No scored site: the first settler founds where it stands if it can.

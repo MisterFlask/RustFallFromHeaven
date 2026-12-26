@@ -295,6 +295,7 @@
     "type": "PROJECT_HYBOREMS_CONTRACT",
     "description": "TXT_KEY_PROJECT_HYBOREMS_CONTRACT",
     "help": "TXT_KEY_PROJECT_HYBOREMS_CONTRACT_HELP",
+    "tech_prereq": "TECH_INFERNAL_PACT",
     "max_global_instances": 1,
     "max_team_instances": -1,
     "cost": 800,

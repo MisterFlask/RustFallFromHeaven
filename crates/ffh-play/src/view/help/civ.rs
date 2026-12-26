@@ -354,11 +354,9 @@ fn late_techs(d: &GameData, c: CivilizationType) -> Vec<String> {
     } else if is("CIVILIZATION_INFERNAL") {
         // `infernals_new_player`.
         vec![
-            format!(
-                "The technologies (except cards) of the team that researched {}, or without one, those at least half of the teams know",
-                display(d, d.t::<TechType>("TECH_INFERNAL_PACT"))
-            ),
+            "The technologies (except cards) that at least half of the teams know".to_string(),
             display(d, d.t::<TechType>("TECH_GUILDS")).into_owned(),
+            display(d, d.t::<TechType>("TECH_SAILING")).into_owned(),
         ]
     } else if is("CIVILIZATION_MERCURIANS") {
         // `ev_mercurian_gate`.
@@ -458,6 +456,24 @@ pub fn civ_help(d: &GameData, c: CivilizationType) -> String {
     // This game's (docs/CARDS.md, "New civilizations").
     if let Some(p) = info.unit_promotion {
         b.push_str(&format!("{NEWLINE}[ICON_BULLET]Its land units start with the [LINK=literal]{}[\\LINK] promotion", display(d, p)));
+    }
+    // This game's (docs/PORTING.md, "The Doviello are few and hardy").
+    if info.squad_places_change != 0 {
+        let n = info.squad_places_change;
+        b.push_str(&format!("{NEWLINE}[ICON_BULLET]{n:+} squad {}", if n.abs() == 1 { "place" } else { "places" }));
+    }
+    if let Some(p) = info.fighter_promotion {
+        // What the promotion does, on the line that names it.
+        let effects = super::promotion::effects(d, p).replace("[ICON_BULLET]", "");
+        let effects: Vec<&str> = effects.split(NEWLINE).map(str::trim).filter(|l| !l.is_empty()).collect();
+        b.push_str(&format!(
+            "{NEWLINE}[ICON_BULLET]Its land combat units (of heroes, only its own) start with the [LINK=literal]{}[\\LINK] promotion: {}",
+            display(d, p),
+            effects.join(", ")
+        ));
+    }
+    if info.fighter_cost_percent != 0 {
+        b.push_str(&format!("{NEWLINE}[ICON_BULLET]{:+}%[ICON_PRODUCTION] cost for those units", info.fighter_cost_percent));
     }
     // This game's (docs/CARDS.md, Wake the Hill Clans).
     for y in 0..YieldType::NUM {
@@ -869,6 +885,16 @@ mod tests {
         assert!(page("CIVILIZATION_LANUN").contains("[ICON_BULLET]+1 water tile per turn for its land units in boats"));
     }
 
+    /// The Doviello's page says their squads are smaller and their fighters hardier and dearer.
+    #[test]
+    fn the_doviello_say_they_are_few_and_hardy() {
+        let d = ffh_data::global();
+        let page = civ_help(d, d.t::<CivilizationType>("CIVILIZATION_DOVIELLO"));
+        for part in ["[ICON_BULLET]-1 squad place", "[LINK=literal]Pack-Hardened[\\LINK] promotion: +40% HP, +25% Attack, ", "+25%[ICON_PRODUCTION] cost for those units"] {
+            assert!(page.contains(part), "{part}: {page}");
+        }
+    }
+
     /// A civilization that only enters during a game says whose technologies it knows, not that it
     /// starts with Crafting or with none (the entity audit, F1364).
     #[test]
@@ -886,7 +912,8 @@ mod tests {
         let infernal = civ_help(d, d.t::<CivilizationType>("CIVILIZATION_INFERNAL"));
         let host = civ_help(d, d.t::<CivilizationType>("CIVILIZATION_SCORCHED_HOST"));
         assert!(host.contains("[ICON_BULLET]Iron Working and the technologies leading to it"), "{host}");
-        assert!(infernal.contains("researched Infernal Pact") && infernal.contains("[SPACE][SPACE][ICON_BULLET]Guilds[NEWLINE]"), "{infernal}");
+        assert!(infernal.contains("that at least half of the teams know") && infernal.contains("[SPACE][SPACE][ICON_BULLET]Guilds[NEWLINE]"), "{infernal}");
+        assert!(infernal.contains("[ICON_BULLET]Sailing"), "{infernal}");
     }
 
     /// A civilization without a world ritual has no World Spell heading (the entity audit, F1367).

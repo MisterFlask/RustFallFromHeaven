@@ -299,9 +299,11 @@ impl Game {
         (self.d.defines.engagement_squad_places_base + extra).clamp(1, max)
     }
 
-    /// The places a squad of player `p` holds ([`Game::team_squad_places`]).
+    /// The places a squad of player `p` holds: its team's ([`Game::team_squad_places`]) with its
+    /// civilization's `squad_places_change` (the Doviello -1), at least 1.
     pub fn player_squad_places(&self, p: PlayerId) -> i32 {
-        self.team_squad_places(self.players[p].team)
+        let change = self.player_get_civilization_type(p).map_or(0, |c| self.d.civilizations[c].squad_places_change);
+        (self.team_squad_places(self.players[p].team) + change).clamp(1, self.squad_places().max(1))
     }
 
     /// Whether unit `u` stands in squads: a living land unit that fights, on land and not carried,

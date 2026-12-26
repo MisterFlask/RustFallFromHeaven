@@ -443,7 +443,7 @@ html.iso.hd2d .city-screen .queue {
   display: grid; gap: 3px; margin: 8px 0 5px; padding: 0; list-style: none; counter-reset: order;
 }
 html.iso.hd2d .city-screen .queue li:not(.dim) {
-  display: grid; grid-template-columns: auto 34px 1fr auto auto; gap: 0 6px; align-items: center;
+  display: grid; grid-template-columns: auto 34px 1fr auto auto auto; gap: 0 6px; align-items: center;
   border: 1px solid var(--hd-faint); border-radius: 4px; margin: 0; padding: 5px 3px 5px 8px;
   font-size: 14px; line-height: 1.18; background-color: #101a2b; counter-increment: order;
 }
@@ -454,9 +454,22 @@ html.iso.hd2d .city-screen .queue li:not(.dim):first-child {
 html.iso.hd2d .city-screen .queue li > :is(.iso-qicon,button,.order-turns),
 html.iso.hd2d .city-screen .queue li::before { grid-row: 1 / span 2; }
 html.iso.hd2d .city-screen .queue .order-name { grid-column: 3; overflow-wrap: anywhere; }
+html.iso.hd2d .city-screen .queue li:not(:has(.empire-tag,.muster-tag)) .order-name { grid-row: 1 / span 2; }
 html.iso.hd2d .city-screen .queue :is(.empire-tag,.muster-tag) { grid-area: 2 / 3; font-size: 12px; }
 html.iso.hd2d .city-screen .queue .order-turns { grid-column: 4; font-size: 13px; white-space: nowrap; }
-html.iso.hd2d .city-screen .queue button { grid-column: 5; margin: 0; padding: 0; width: 28px; height: 28px; }
+html.iso.hd2d .city-screen .queue button { grid-column: 6; margin: 0; padding: 0; width: 28px; height: 28px; }
+html.iso.hd2d .city-screen .queue button.put-first { grid-column: 5; margin-right: -4px; }
+/* The ghost of a build pointed at, a row's height whether shown or not. */
+html.iso.hd2d .city-screen .queue li.queue-ghost, html.iso.hd2d .city-screen .queue.empty li.dim { height: 44px; min-height: 0; margin: 0; padding-block: 0; }
+html.iso.hd2d .city-screen .queue.empty li.dim { display: flex; align-items: center; }
+html.iso.hd2d .city-screen .queue.empty li.queue-ghost:not(.on), html.iso.hd2d .city-screen .queue.empty:has(.queue-ghost.on) li.dim { display: none; }
+html.iso.hd2d .city-screen .queue li.queue-ghost.on {
+  border: 1px dashed var(--hd-gold-lt); outline: 0; color: var(--hd-gold-lt); background: rgba(217, 178, 92, 0.1);
+}
+html.iso.hd2d .city-screen .queue li.queue-ghost > :is(.order-name,.order-turns) { color: inherit; }
+html.iso.hd2d .city-screen .queue .queue-ghost .order-name { overflow: hidden; text-overflow: ellipsis; }
+html.iso.hd2d .city-screen .queue li.replaced { counter-increment: none; }
+html.iso.hd2d .city-screen .queue li.replaced::before { visibility: hidden; }
 html.iso.hd2d .city-screen .governed-note { font-size: 13px; line-height: 1.28; margin-block: 5px; }
 html.iso.hd2d .city-screen :is(.city-jumps,.build-kinds) {
   display: flex; gap: 4px; flex-wrap: wrap; padding: 7px 0; background: #0d1422;
@@ -473,6 +486,18 @@ html.iso.hd2d .city-screen .build-kinds button[aria-pressed="true"] {
   color: #ffe9b6; border-color: var(--hd-gold-mid); background: linear-gradient(#674e31, #382c23);
 }
 html.iso.hd2d .city-screen .builds[hidden] { display: none; }
+/* The queue stays in view over the builds, which show in it where they would go; a
+   control scrolled to stops below it (city.js `headRoom`; gamepad.js). */
+@media (min-width: 761px) and (min-height: 521px) {
+  html.iso.hd2d :is(.city-overlay,.build-prompt) .queue-head ~ * :is(button, input, select, summary, a, [tabindex]) { scroll-margin-top: var(--queue-head, 0px); }
+  html.iso.hd2d :is(.city-overlay,.build-prompt) .queue-head {
+    position: sticky; top: -8px; z-index: 2; margin-top: 0; padding-top: 8px; background: #0d1422; box-shadow: 0 5px 6px #070c18aa;
+  }
+  html.iso.hd2d .queue-head .queue { max-height: 34vh; overflow-y: auto; }
+  html.iso.hd2d .queue-head .build-kinds { position: static; box-shadow: none; }
+}
+html.iso.hd2d .build-add { border-radius: 5px; padding: 0; font: 600 18px/1 var(--iso-font); color: var(--hd-gold-lt); }
+html.iso.hd2d :is(.build-add:hover, .build-add:focus-visible, .adding > .build-add) { background: var(--hd-fill-gold); background-clip: padding-box; color: #fff9ea; }
 html.iso.hd2d .city-screen button.build {
   gap: 2px 8px; line-height: 1.15; min-height: 54px; overflow-wrap: anywhere;
 }
@@ -567,7 +592,7 @@ html.iso.hd2d .tree button.tech.has .tech-check { border-color: #96df91; }
 html.iso.hd2d .tree button.tech.has .tech-sub { color: #9ada9c; margin-top: 0; text-transform: capitalize; }
 html.iso.hd2d .tree button.tech.later:not(.inspired,.inspired-target) .tech-art { filter: saturate(.38); opacity: .66; }
 html.iso.hd2d .tree button.tech.later:not(.inspired,.inspired-target) .tech-name { color: #bdc5d1; }
-html.iso.hd2d .tree button.tech:hover .tech-art { filter: none; opacity: 1; }
+html.iso.hd2d .tree .tech-card:hover .tech-art { filter: none; opacity: 1; }
 html.iso.hd2d .tree button.tech.selected .tech-name { color: #fff5ce; }
 html.iso.hd2d .modal.techtree .ti-sidebar .ti-head {
   background: linear-gradient(0deg, #0b111e 5%, #0b111ee8 55%, #0a1121a3 80%, #060c1c99),
@@ -594,7 +619,7 @@ html.iso.hd2d .ti-sidebar .ti-head-row .ti-mobile-close {
   html.iso.hd2d .techtree .tree-notes[aria-expanded="true"]::after { content: "▴"; }
   html.iso.hd2d .techtree .tree-notes[aria-expanded="false"] ~ :is(.inspiration-line,.tree-queue-strip),
   html.iso.hd2d .techtree .research-head:has(.tree-notes[aria-expanded="false"]) > .cards-line { display: none; }
-  html.iso.hd2d .techtree .tree-current-pill > .dim, html.iso.hd2d .techtree .tree-modes > .dim,
+  html.iso.hd2d .techtree .tree-current-pill > .dim,
   html.iso.hd2d .techtree .tree-lanes-label { display: none; }
   html.iso.hd2d .techtree .tree-lanes-bar { padding: 5px 10px; }
   html.iso.hd2d .techtree .tree-controls { gap: 4px; flex: 1 1 auto; justify-content: space-between; }
@@ -608,13 +633,8 @@ html.iso.hd2d .ti-sidebar .ti-head-row .ti-mobile-close {
   html.iso.hd2d .techtree :is(.ti-sidebar.open,.ti-tray) { position: fixed; inset-block: 0; }
 }
 @media (max-width: 620px) {
-  html.iso.hd2d .techtree .tree-controls {
-    display: grid; grid-template-columns: minmax(0,1fr) auto; width: 100%; align-items: stretch; gap: 5px;
-  }
-  html.iso.hd2d .techtree .tree-modes { grid-area: 2 / 1; gap: 4px; justify-content: stretch; }
-  html.iso.hd2d .techtree .tree-zoom { grid-area: 2 / 2; justify-content: flex-end; }
-  html.iso.hd2d .techtree .ti-mobile-btn { grid-area: 1 / 2; align-items: center; justify-content: center; }
-  html.iso.hd2d .techtree .tree-modes button { font-size: 13px; line-height: 1.05; padding: 3px; flex: 1; }
+  html.iso.hd2d .techtree .tree-controls { width: 100%; }
+  html.iso.hd2d .techtree .ti-mobile-btn { align-items: center; justify-content: center; }
   html.iso.hd2d .techtree .tree-zoom button { min-width: 32px; font-size: 14px; }
   html.iso.hd2d .techtree .tree-zoom-now { min-width: 34px; }
   html.iso.hd2d .techtree .tree-current-pill { font-size: 14px; }
@@ -627,7 +647,6 @@ html.iso.hd2d .ti-sidebar .ti-head-row .ti-mobile-close {
 }
 @media (max-height: 520px) {
   html.iso.hd2d .techtree .tree-legend-swatches { flex-wrap: nowrap; overflow: auto; white-space: nowrap; }
-  html.iso.hd2d .techtree .tree-legend-hint { display: none; }
   html.iso.hd2d .techtree .tree-search-results { max-height: 42vh; }
   html.iso.hd2d .techtree .ti-sidebar .ti-head { gap: 4px; padding-block: 6px; }
 }

@@ -43,6 +43,9 @@ pub enum Command {
     AutoMission { unit: UnitId },
     PushOrder { city: CityId, order: OrderType, data: i32, alt: bool, shift: bool, ctrl: bool },
     PopOrder { city: CityId, index: i32 },
+    /// Puts the queue's order `index` first of the city's own orders (`Game::city_order_first`).
+    /// `order` and `data` name the order the player saw there: refused when another one is.
+    OrderFirst { city: CityId, index: i32, order: OrderType, data: i32 },
     DoTask { city: CityId, task: TaskType, data1: i32, data2: i32, option: bool, alt: bool, shift: bool, ctrl: bool },
     /// This game's armies (docs/ARMIES.md): form a new army of the units (on one plot).
     ArmyForm { units: Vec<UnitId> },
@@ -179,7 +182,7 @@ pub enum Command {
     /// Not in C++: lend `units` to crusade `crusade` (each becomes its Host's where it stands).
     /// Lending is war: when not at war with the target yet, `declare_war` must be set (else a
     /// confirmation comes back).
-    CrusadeLend { crusade: u32, units: Vec<UnitId>, declare_war: bool },
+    CrusadeLend { crusade: u32, units: Vec<UnitId> },
     /// Not in C++: propose an allied loan to `to`: the human lends (`lend`) or borrows
     /// `strength` against team `target` for `duration` turns, to attack it or (`defend`) to
     /// defend the borrower; `give` / `get` are trade items the human gives / asks with it;
@@ -354,9 +357,6 @@ pub enum Confirm {
     LoadUnit { transports: Vec<UnitId> },
     /// The end-turn gate (§2.3): resend with `force: true`.
     EndTurn { events: usize, votes: usize, elections: usize, research: bool, ready_units: usize, crusade_calls: usize },
-    /// Not in C++: lending to a crusade declares war on its target `team`: resend
-    /// `crusade_lend` with `declare_war: true`.
-    LendWar { team: TeamId },
     /// Not in C++: the other side's counter-offer to a `propose_loan`: resend the `propose_loan`
     /// with these terms ([`Confirm::to_json`] gives the command as `cmd`) to accept it.
     LoanCounter { to: PlayerId, lend: bool, target: TeamId, defend: bool, strength: i32, duration: i32, give: Vec<TradeData>, get: Vec<TradeData>, units: Vec<UnitId> },
@@ -394,7 +394,6 @@ impl Confirm {
                 "kind" => "end_turn", "events" => *events, "votes" => *votes, "elections" => *elections, "research" => *research, "ready_units" => *ready_units,
                 "crusade_calls" => *crusade_calls,
             },
-            Confirm::LendWar { team } => crate::jobj! { "kind" => "lend_war", "team" => *team },
             Confirm::LoanCounter { to, lend, target, defend, strength, duration, give, get, units } => {
                 let cmd = Command::ProposeLoan {
                     to: *to,
@@ -509,6 +508,7 @@ pub const COMMAND_NAMES: &[&str] = &[
     "auto_mission",
     "push_order",
     "pop_order",
+    "order_first",
     "do_task",
     "army_form",
     "army_split",
@@ -580,6 +580,7 @@ pub const COMMAND_FIELDS: &[(&str, &[&str])] = &[
     ("auto_mission", &["unit"]),
     ("push_order", &["city", "order", "data", "alt", "shift", "ctrl"]),
     ("pop_order", &["city", "index"]),
+    ("order_first", &["city", "index", "order", "data"]),
     ("do_task", &["city", "task", "data1", "data2", "option", "alt", "shift", "ctrl"]),
     ("army_form", &["units"]),
     ("army_split", &["units"]),
@@ -634,7 +635,7 @@ pub const COMMAND_FIELDS: &[(&str, &[&str])] = &[
     ("set_armageddon", &["value"]),
     ("choose_specialty", &["city", "option"]),
     ("crusade_answer", &["crusade", "strength"]),
-    ("crusade_lend", &["crusade", "units", "declare_war"]),
+    ("crusade_lend", &["crusade", "units"]),
     ("propose_loan", &["to", "lend", "target", "mission", "strength", "duration", "give", "get", "units"]),
     ("cast_at", &["unit", "spell", "target", "confirmed"]),
     ("place", &["spell", "target"]),
@@ -821,6 +822,7 @@ impl Command {
             Command::AutoMission { .. } => "auto_mission",
             Command::PushOrder { .. } => "push_order",
             Command::PopOrder { .. } => "pop_order",
+            Command::OrderFirst { .. } => "order_first",
             Command::DoTask { .. } => "do_task",
             Command::ArmyForm { .. } => "army_form",
             Command::ArmySplit { .. } => "army_split",
@@ -931,6 +933,10 @@ impl Command {
                 Command::PushOrder { city: j.req("city")?, order, data: order_data(d, j, order)?, alt: flag("alt")?, shift: flag("shift")?, ctrl: flag("ctrl")? }
             }
             "pop_order" => Command::PopOrder { city: j.req("city")?, index: j.req("index")? },
+            "order_first" => {
+                let order = names::field::<OrderType>(d, j, "order")?;
+                Command::OrderFirst { city: j.req("city")?, index: j.req("index")?, order, data: order_data(d, j, order)? }
+            }
             "do_task" => {
                 let task = names::field::<TaskType>(d, j, "task")?;
                 Command::DoTask {
@@ -1021,7 +1027,7 @@ impl Command {
                 // Present: a strength, or null to refuse (a missing answer is not a refusal).
                 strength: if j.req_value("strength")?.is_null() { None } else { Some(j.req("strength")?) },
             },
-            "crusade_lend" => Command::CrusadeLend { crusade: j.req("crusade")?, units: j.req("units")?, declare_war: flag("declare_war")? },
+            "crusade_lend" => Command::CrusadeLend { crusade: j.req("crusade")?, units: j.req("units")? },
             "propose_loan" => {
                 let defend = match j.opt_str("mission")? {
                     None | Some("attack") => false,
@@ -1082,6 +1088,7 @@ impl Command {
                 j.with("city", *city).with("order", Json::idx(*order)).with("data", *data).with("alt", *alt).with("shift", *shift).with("ctrl", *ctrl)
             }
             Command::PopOrder { city, index } => j.with("city", *city).with("index", *index),
+            Command::OrderFirst { city, index, order, data } => j.with("city", *city).with("index", *index).with("order", Json::idx(*order)).with("data", *data),
             Command::DoTask { city, task, data1, data2, option, alt, shift, ctrl } => j
                 .with("city", *city)
                 .with("task", Json::idx(*task))
@@ -1146,7 +1153,7 @@ impl Command {
             Command::SetArmageddon { value } => j.with("value", *value),
             Command::ChooseSpecialty { city, option } => j.with("city", *city).with("option", *option),
             Command::CrusadeAnswer { crusade, strength } => j.with("crusade", *crusade).with("strength", *strength),
-            Command::CrusadeLend { crusade, units, declare_war } => j.with("crusade", *crusade).with("units", ids(units)).with("declare_war", *declare_war),
+            Command::CrusadeLend { crusade, units } => j.with("crusade", *crusade).with("units", ids(units)),
             Command::ProposeLoan { to, lend, target, defend, strength, duration, give, get, units } => {
                 let items = |v: &[TradeData]| Json::Arr(v.iter().map(crate::view::diplo::trade_item_json).collect());
                 j.with("to", *to)
@@ -1203,8 +1210,8 @@ impl Command {
                 Some(s) => format!("crusade {crusade}: pledge strength {s}"),
                 None => format!("crusade {crusade}: refuse the call"),
             },
-            Command::CrusadeLend { crusade, units, declare_war } => {
-                format!("crusade {crusade}: lend {units:?}{}", if *declare_war { " declaring war" } else { "" })
+            Command::CrusadeLend { crusade, units } => {
+                format!("crusade {crusade}: lend {units:?}")
             }
             Command::ProposeLoan { to, lend, target, defend, strength, duration, give, get, units } => {
                 let items = |v: &[TradeData]| v.iter().map(|t| format!("{} {}", names::name(d, t.item_type), t.data)).collect::<Vec<_>>().join(", ");
@@ -1286,6 +1293,8 @@ pub enum Action {
     /// `pushOrder` with the flags `cityPushOrder` + `CvNetPushOrder` give.
     PushOrder { city: CityId, order: OrderType, data: i32, save: bool, pop: bool, append: bool },
     PopOrder { city: CityId, index: i32 },
+    /// `Game::city_order_first`.
+    OrderFirst { city: CityId, index: usize },
     DoTask { city: CityId, task: TaskType, data1: i32, data2: i32, option: bool, alt: bool, shift: bool, ctrl: bool },
     /// An army or governor command, checked by the rules call itself (they change nothing when
     /// they refuse).
@@ -1845,6 +1854,24 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
                 return Err(cannot("the only order cannot be removed: push its replacement instead"));
             }
             Plan::Apply(Action::PopOrder { city: *city, index: *index })
+        }
+
+        Command::OrderFirst { city, index, order, data } => {
+            city_of(g, h, *city)?;
+            if g.city_is_governed(*city) {
+                return Err(cannot("A governed city's order of production is its governor's."));
+            }
+            let at = usize::try_from(*index).ok().and_then(|i| Some((i, g.cities[*city].order_queue.get(i)?)));
+            let Some((index, o)) = at.filter(|(_, o)| o.order_type == *order && o.data1 == *data) else {
+                return Err(cannot("The queue has changed."));
+            };
+            if o.empire {
+                return Err(cannot("A lead order keeps its place."));
+            }
+            if index <= g.city_lead_orders(*city) {
+                return Err(cannot("The order is already first."));
+            }
+            Plan::Apply(Action::OrderFirst { city: *city, index })
         }
 
         Command::ArmyForm { units } | Command::ArmySplit { units } | Command::ArmyGarrison { units } => {
@@ -2581,14 +2608,13 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
             Plan::Apply(Action::CrusadeAnswer { crusade: id, pledge })
         }
 
-        Command::CrusadeLend { crusade, units, declare_war } => {
+        Command::CrusadeLend { crusade, units } => {
             let id = CrusadeId(*crusade);
-            let Some(c) = g.crusade(id) else { return Err(CmdErr::Gone) };
+            if g.crusade(id).is_none() {
+                return Err(CmdErr::Gone);
+            }
             lendable_units(g, h, units)?;
             g.crusade_can_lend(id, h).map_err(|e| cannot(lend_error(e)))?;
-            if !g.at_war(team, c.target) && !declare_war {
-                return Ok(Plan::Confirm(Confirm::LendWar { team: c.target }));
-            }
             Plan::Apply(Action::CrusadeLend { crusade: id, units: units.clone() })
         }
 
@@ -2718,7 +2744,6 @@ fn lend_error(e: LendError) -> String {
         LendError::NoSuchCrusade => "no such crusade".into(),
         LendError::Dissolving => "the crusade is ending".into(),
         LendError::NotAllowed => "you cannot lend to this crusade (you are its target, its target's vassal or master, or a Host)".into(),
-        LendError::CannotDeclareWar => "you could not declare war on its target (a peace treaty, or no contact)".into(),
         LendError::NotALoanLender => "a loan's general takes units only through an agreed loan".into(),
         LendError::NotLendable(_) => "a unit cannot be lent".into(),
         LendError::NoUnits => "no unit".into(),
@@ -3042,6 +3067,9 @@ pub fn apply(g: &mut Game, h: PlayerId, action: &Action) {
             g.city_push_order(*city, *order, *data, -1, *save, *pop, *append, false);
         }
         Action::PopOrder { city, index } => g.city_pop_order(*city, *index, false, false),
+        Action::OrderFirst { city, index } => {
+            g.city_order_first(*city, *index);
+        }
         // Validated just before (`validate`); a refusal in the rules would change nothing.
         Action::Army(c) => {
             let _ = apply_army(g, h, c);
@@ -3173,6 +3201,7 @@ mod tests {
             Command::AutoMission { unit: UnitId(2) },
             Command::PushOrder { city: CityId(1), order: OrderType::ORDER_TRAIN, data: 4, alt: false, shift: true, ctrl: false },
             Command::PopOrder { city: CityId(1), index: 0 },
+            Command::OrderFirst { city: CityId(1), index: 2, order: OrderType::ORDER_CONSTRUCT, data: 7 },
             Command::DoTask { city: CityId(1), task: TaskType::TASK_HURRY, data1: 0, data2: -1, option: false, alt: false, shift: false, ctrl: false },
             Command::ArmyForm { units: vec![UnitId(3), UnitId(4)] },
             Command::ArmySplit { units: vec![UnitId(3)] },
@@ -3256,7 +3285,7 @@ mod tests {
             Command::ChooseSpecialty { city: CityId(3), option: 1 },
             Command::CrusadeAnswer { crusade: 2, strength: Some(800) },
             Command::CrusadeAnswer { crusade: 2, strength: None },
-            Command::CrusadeLend { crusade: 0, units: vec![UnitId(4), UnitId(7)], declare_war: true },
+            Command::CrusadeLend { crusade: 0, units: vec![UnitId(4), UnitId(7)] },
             Command::ProposeLoan {
                 to: PlayerId(1),
                 lend: false,

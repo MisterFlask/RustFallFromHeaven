@@ -518,6 +518,20 @@ pub enum LogEvent {
     /// A ship's shot from the coast before the battle (docs/NAVAL.md, 4.7): its type, owner and
     /// side, and the damage each fighter took, centi-HP.
     ShoreFire { ship: UnitType, owner: PlayerId, side: Side, hits: Vec<(FighterIdx, i32)> },
+    /// An ambush (`ambush.rs`), the first event of its log: what ambushed, and the two defenders that
+    /// swap places. A fighter's `place` is the one before the swap.
+    Ambush { by: AmbushBy, units: [FighterIdx; 2] },
+}
+
+/// What makes an attack an ambush.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum AmbushBy {
+    /// An ambusher of the squad: the first in formation order (the front row first).
+    Unit(FighterIdx),
+    /// A spell that gives all its player's units Ambush (Veil of Night).
+    Spell(SpellType),
+    /// A building that gives them Ambush in their own lands (Nox Noctis).
+    Building(BuildingType),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

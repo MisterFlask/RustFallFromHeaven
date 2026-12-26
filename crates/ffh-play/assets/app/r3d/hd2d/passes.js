@@ -4,6 +4,7 @@
 // shadows, x-ray ghosts and light beams with the overlays, and the tilt-shift as the frame goes to
 // the canvas. Each is timed like the pipeline's own passes (the panel, tools/r3d-perf.mjs).
 
+import { heading } from "../turn.js";
 import { Program, texture, framebuffer, FULLSCREEN_VS } from "../gl.js";
 import { COMMON, packedScene } from "../shaders.js";
 import * as H from "./shaders.js";
@@ -162,6 +163,7 @@ export class Hd2dPasses {
         uTime: fr.uniforms.uTime,
         uMapSize: fx.mapSize,
         uWrapX: fx.wrapX,
+        ...heading(),
         uVis: fx.vis,
         uFogWar: fr.uniforms.uFogWar ?? 1,
         uFarDepth: fx.farDepth ?? 40,

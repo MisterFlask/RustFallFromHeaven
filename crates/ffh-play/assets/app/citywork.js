@@ -64,6 +64,41 @@ export function removeWords(s, automated, dflt, dfltName) {
   return `make them ${withArticle(dfltName)}`;
 }
 
+/** OrderType ORDER_TRAIN. */
+const TRAIN = 0;
+
+/** How many orders lead city view `c`'s queue: empire orders and muster picks, which every own order
+ *  goes behind (`city_lead_orders`). */
+function leadOrders(c) {
+  const i = c.queue.findIndex((o) => !o.empire);
+  return i < 0 ? c.queue.length : i;
+}
+
+/** Where a new order of (`order`, `type`) goes in city view `c`'s queue, as the rules place it
+ *  (command.rs `PushOrder`): `how` is "now" (a click), "queue" (Shift-click: the end) or "first"
+ *  (Ctrl-click: the front). Returns `{ at, replaces }`: the index it takes, and the index of the
+ *  order taken off for it, or null. A click takes the city's own first order off only while
+ *  nothing is stored in the current build; else that build waits behind the new one. A click on
+ *  the unit already being trained adds another at the end. In a governed city every order is an
+ *  empire order, behind the earlier ones. */
+export function orderPlace(c, order, type, how) {
+  const lead = leadOrders(c);
+  const front = { at: lead, replaces: null };
+  const end = { at: c.queue.length, replaces: null };
+  if (c.governance?.governed) return front;
+  if (how === "queue") return end;
+  if (how === "first" || c.production.stored > 0) return front;
+  const head = c.queue[0];
+  if (order === TRAIN && head?.order === TRAIN && head.type === type) return end;
+  return { at: lead, replaces: lead < c.queue.length ? lead : null };
+}
+
+/** Whether order `i` of city view `c`'s queue can be put first: one of the city's own, with
+ *  another of its own before it. */
+export function canPutFirst(c, i) {
+  return !c.governance?.governed && !c.queue[i].empire && i > leadOrders(c);
+}
+
 const RIM = {
   home: { fill: "rgba(255,218,120,0.14)", stroke: "#f0cc66", width: 2.5, dash: [] },
   worked: { fill: "rgba(255,218,120,0.20)", stroke: "#f0cc66", width: 2.5, dash: [] },

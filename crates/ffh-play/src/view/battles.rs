@@ -690,6 +690,17 @@ fn log_events(g: &Game, log: &[LogEvent]) -> (Vec<Json>, Vec<Json>) {
             // Sieges (docs/SIEGES.md): the side's units starving in an invested city deal `dealt_pct` damage,
             // before the battle (round 0).
             LogEvent::Starvation { units, dealt_pct } => events.push(opening_json("Starvation").with("units", idxs(units)).with("dealt_pct", *dealt_pct)),
+            // An ambush (docs/ENGAGEMENTS.md, "Ambush"): its ambusher (`actor`), or the spell or the
+            // building it is by, and the two defenders that swap places.
+            LogEvent::Ambush { by, units } => {
+                let (mut actor, mut spell, mut building) = (None, None, None);
+                match by {
+                    AmbushBy::Unit(b) => actor = Some(*b),
+                    AmbushBy::Spell(s) => spell = Some(Json::idx(*s)),
+                    AmbushBy::Building(b) => building = Some(Json::idx(*b)),
+                }
+                events.push(opening_json("Ambush").with("actor", actor).with("spell", spell).with("building", building).with("units", idxs(units)));
+            }
             // The sea (docs/NAVAL.md, 4.7): a ship's shot from the coast before the battle, at
             // round 0.
             LogEvent::ShoreFire { ship, owner, side, hits } => {
@@ -1351,6 +1362,24 @@ mod tests {
         assert_eq!(after[0].get("effect").and_then(|e| str_(e, "kind")).as_deref(), Some("Mod"));
         assert_eq!((int(&after[1], "unit"), int(&after[1], "amount")), (Some(0), Some(3)));
         assert_eq!(after[1].get("from").and_then(Json::as_arr).map(<[Json]>::len), Some(2));
+    }
+
+    /// An ambush is an event of the opening: its ambusher, or the spell or the building, and the pair.
+    #[test]
+    fn an_ambush_is_an_event_of_the_opening() {
+        let d = ffh_data::global();
+        let g = Game::new(d, ffh_core::setup::GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 5));
+        let by = [AmbushBy::Unit(1), AmbushBy::Spell(SpellType(3)), AmbushBy::Building(BuildingType(4))];
+        let log: Vec<LogEvent> = by.into_iter().map(|by| LogEvent::Ambush { by, units: [5, 7] }).collect();
+        let (events, after) = log_events(&g, &log);
+        assert!(after.is_empty());
+        let of = |e: &Json| ["round", "pass", "actor", "spell", "building"].map(|k| e.get(k).and_then(Json::as_i64));
+        assert_eq!(events.iter().map(of).collect::<Vec<_>>(), [[Some(0), Some(0), Some(1), None, None], [Some(0), Some(0), None, Some(3), None], [Some(0), Some(0), None, None, Some(4)]]);
+        for e in &events {
+            assert_eq!(e.get("kind").and_then(Json::as_str), Some("Ambush"));
+            let units: Vec<_> = e.get("units").and_then(Json::as_arr).unwrap().iter().map(Json::as_i64).collect();
+            assert_eq!(units, [Some(5), Some(7)]);
+        }
     }
 
     /// Sieges (docs/SIEGES.md): a starving side's line is an event of the opening, at round 0,

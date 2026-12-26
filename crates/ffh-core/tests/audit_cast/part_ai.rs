@@ -500,7 +500,7 @@ fn a_unit_takes_an_item_from_another() {
 fn a_doviello_worker_or_slave_becomes_a_beastman() {
     for (spell, from) in [("SPELL_UPGRADE_DOVIELLO_WARRIOR", "UNIT_WORKER"), ("SPELL_UPGRADE_DOVIELLO_WARRIOR_SLAVE", "UNIT_SLAVE")] {
         // (An Ingenuity leader, such as Mahala, pays half.)
-        for (modifier, cost) in [(0, 20), (-50, 10)] {
+        for (modifier, cost) in [(0, 25), (-50, 13)] {
             let (mut g, _) = human_world("CIVILIZATION_DOVIELLO");
             let d = g.d;
             g.players[US].upgrade_cost_modifier = modifier;

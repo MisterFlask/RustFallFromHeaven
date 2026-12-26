@@ -60,11 +60,22 @@ fn generated_maps_hold_the_plan() {
         assert_eq!(plan.civs.len(), civs, "{ctx}");
         assert!(ms.bonus_report().is_some(), "{ctx}");
         assert!(g.map.wrap_x && !g.map.wrap_y, "{ctx}: the map wraps east-west only");
-        // No land on the two seam columns: the ocean runs across the seam.
+        // No land on the two seam columns but the Shelf's ice: the ocean runs across the seam.
         for y in 0..g.map.grid_height {
             for x in [0, g.map.grid_width - 1] {
-                assert!(g.plot_is_water(g.map.plot_xy(x, y).unwrap()), "{ctx}: land at ({x}, {y}) on the seam");
+                let q = g.map.plot_xy(x, y).unwrap();
+                assert!(g.plot_is_water(q) || g.map.plots[q].sea_ice, "{ctx}: land at ({x}, {y}) on the seam");
             }
+        }
+        // The Shelf: the top row is Sea Ice from end to end, with nothing on it but beasts. The Rim:
+        // the bottom row is its current from end to end.
+        for x in 0..g.map.grid_width {
+            assert!(g.map.plots[g.map.plot_xy(x, g.map.grid_height - 1).unwrap()].sea_ice, "{ctx}: no ice at {x}");
+            assert!(g.plot_is_rim(g.map.plot_xy(x, 0).unwrap()), "{ctx}: no current at {x}");
+        }
+        for q in g.map.plot_ids().filter(|&q| g.map.plots[q].sea_ice) {
+            let pl = &g.map.plots[q];
+            assert!(pl.bonus_type.is_none() && pl.improvement_type.is_none() && pl.plot_city.is_none() && pl.feature_type.is_none(), "{ctx}: something on the ice at {:?}", g.map.xy(q));
         }
 
         // Starts: one per civ, habitable, in its homeland, not cramped.

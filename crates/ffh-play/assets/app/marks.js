@@ -141,15 +141,16 @@ export function drawMarksIso(iso, g, f, font = "sans-serif") {
   }
 }
 
-/** At strategic zoom reserve each tag in the HUD's owner label layout. */
-export function drawMarksR3d(r3d, cam, g, inView, font = "sans-serif", labels = null) {
+/** At strategic zoom reserve each tag in the HUD's owner label layout. `view`: the game's, turned
+ *  to the map's heading (r3d/turn.js). */
+export function drawMarksR3d(r3d, cam, g, inView, font = "sans-serif", labels = null, view = S.view) {
   const world = r3d.world;
   const ts = r3d.ts;
   const fs = Math.max(9, Math.min(13, ts * 0.12));
   const drawn = { effects: 0, delves: 0 };
   r3d.marksDrawn = drawn;
   const ground = (x, y, u, w) => r3d.project(cam, [r3d.nearX(x) + u, world.plotHeight(x, y) + 0.03, -(y + w)]);
-  for (const e of areaEffects()) {
+  for (const e of areaEffects(view)) {
     for (const [x, y] of e.plots) {
       const pts = [ground(x, y, 0, 0), ground(x, y, 1, 0), ground(x, y, 1, 1), ground(x, y, 0, 1)];
       if (pts.some((p) => !p) || !pts.some((p) => inView(p))) continue;
@@ -159,7 +160,7 @@ export function drawMarksR3d(r3d, cam, g, inView, font = "sans-serif", labels = 
     if (p && inView(p)) drawTag(g, tagText(e), p.x, p.y - Math.max(10, ts * 0.15), fs, font, e.color, labels);
     drawn.effects++;
   }
-  for (const d of delveEnds()) {
+  for (const d of delveEnds(view)) {
     // At the front of a painted town, clear of its roofs (its name plate is over them).
     const town = !!r3d.projectTown?.(cam, d);
     const p = ground(d.x, d.y, 0.5, town ? 0.04 : 0.5);

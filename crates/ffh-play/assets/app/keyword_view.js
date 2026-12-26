@@ -26,12 +26,12 @@ export function stackedLayout(vw) {
 /** Where a tooltip (`main`, `{w, h}`; 0 x 0 when it has nothing but reminders) and its reminder
  *  boxes (`side`, `{w, h}`, or null) go near the pointer (`x`, `y`) in a `vw` x `vh` window: beside
  *  it at the right on a wide window, below it on a narrow one (`stacked`), the whole kept inside
- *  the window. Returns `{main: {left, top}, side: {left, top} | null, stacked}`. */
-export function tipLayout({ x, y, vw, vh, main, side = null, pad = 14, gap = 6, margin = 4 }) {
+ *  the window (`below`: below it on any). Returns `{main: {left, top}, side: {left, top} | null, stacked}`. */
+export function tipLayout({ x, y, vw, vh, main, side = null, pad = 14, gap = 6, margin = 4, below = stackedLayout(vw) }) {
   const mw = main?.w ?? 0;
   const mh = main?.h ?? 0;
   const has = !!side && side.w > 0 && side.h > 0;
-  const stacked = has && stackedLayout(vw);
+  const stacked = has && below;
   const sw = has ? side.w : 0;
   const sh = has ? side.h : 0;
   const g = mw && mh && has ? gap : 0;
@@ -54,11 +54,11 @@ export function tipLayout({ x, y, vw, vh, main, side = null, pad = 14, gap = 6, 
  *  `fits`; when none fits, `fits` is false and the place is `tipLayout`'s at the element's
  *  bottom-left corner. The block is the one `tipLayout` places: the reminder boxes beside the
  *  tooltip, or under it on a narrow window. */
-export function anchoredLayout({ rect, vw, vh, main, side = null, gap = 6, margin = 4 }) {
+export function anchoredLayout({ rect, vw, vh, main, side = null, gap = 6, margin = 4, below = stackedLayout(vw) }) {
   const mw = main?.w ?? 0;
   const mh = main?.h ?? 0;
   const has = !!side && side.w > 0 && side.h > 0;
-  const stacked = has && stackedLayout(vw);
+  const stacked = has && below;
   const sw = has ? side.w : 0;
   const sh = has ? side.h : 0;
   const g = mw && mh && has ? gap : 0;
@@ -77,7 +77,7 @@ export function anchoredLayout({ rect, vw, vh, main, side = null, gap = 6, margi
     { left: rect.left - gap - W, top: clamp(rect.top, H, vh), ok: (p) => tall && p.left >= margin },
   ];
   const at = tries.find((p) => p.ok(p));
-  if (!at) return { ...tipLayout({ x: rect.left, y: rect.bottom, vw, vh, main, side, gap, margin }), fits: false };
+  if (!at) return { ...tipLayout({ x: rect.left, y: rect.bottom, vw, vh, main, side, gap, margin, below }), fits: false };
   const { left, top } = at;
   return {
     main: { left, top },

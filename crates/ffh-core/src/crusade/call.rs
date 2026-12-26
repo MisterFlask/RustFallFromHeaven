@@ -226,8 +226,7 @@ impl Game {
 
 impl Game {
     /// A passed council war resolution against `target` (docs/CRUSADE.md, "Call sources"): the
-    /// voting members that could fight it (at war with the target already, or able to declare)
-    /// are called to a Host that fights until the term ends.
+    /// voting members outside the target's bloc are called to a Host that fights until the term ends.
     pub fn crusade_call_council(&mut self, vote_source: VoteSourceType, target: TeamId) -> Option<CrusadeId> {
         let called: Vec<PlayerId> = self
             .civ_player_ids()
@@ -238,7 +237,7 @@ impl Game {
                     && self.player_is_voting_member(p, vote_source)
                     && !self.player_is_crusade_host(p)
                     && !self.teams[target].vassal[team]
-                    && (self.at_war(team, target) || self.team_can_declare_war(team, target))
+                    && !self.teams[team].vassal[target]
             })
             .collect();
         let rules = self.crusade_rules();

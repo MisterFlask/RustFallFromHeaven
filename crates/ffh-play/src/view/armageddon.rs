@@ -214,7 +214,7 @@ pub fn ending_json(v: &Viewer) -> Json {
         None => {
             lines.push(format!("At {ARMAGEDDON_COUNTER}: Armageddon begins, for {}.", turns(g.armageddon_timer_turns())));
             if !a.hyborem_done {
-                lines.push(format!("At {HYBOREM_COUNTER}: Hyborem is summoned, if nobody has summoned him."));
+                lines.push(format!("At {HYBOREM_COUNTER}: Hyborem and the Infernals enter the game."));
             }
             if g.max_turns() > 0 {
                 let limit = g.game_turn() - g.elapsed_game_turns + g.max_turns();

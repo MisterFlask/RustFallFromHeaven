@@ -8,6 +8,8 @@ import {
   civUnitOf,
   civBuildingOf,
   prereqChain,
+  baseResearch,
+  researchOrder,
   inspectorLayout,
   techUnlocksFromData,
   techMatchesSearch,
@@ -206,7 +208,7 @@ test("civUnitOf and civBuildingOf apply civ overrides including disabled (-1) cl
   assert.equal(civBuildingOf(INSPECTOR_TABLES, 1, 0), 1);
 });
 
-test("prereqChain orders missing AND/OR prerequisites and prefers queued or cheapest OR", () => {
+test("prereqChain orders missing AND/OR prerequisites as the rules queue them", () => {
   const byId = new Map([
     [0, { tech: 0, has: true, cost: 40, and: [], or: [] }],
     [1, { tech: 1, has: false, cost: 90, and: [], or: [] }],
@@ -216,10 +218,67 @@ test("prereqChain orders missing AND/OR prerequisites and prefers queued or chea
   ]);
   // Picks cheaper OR (tech 2), skips already-known tech 0.
   assert.deepEqual(prereqChain(byId, 4), [2, 3, 4]);
-  // If tech 1 is already queued, prefers tech 1 over cheaper tech 2.
+  // Joining a queue that holds tech 1, the path through it is the cheapest, and it is not queued
+  // again; an order that replaces the queue passes it over.
   byId.get(1).queued = 0;
-  assert.deepEqual(prereqChain(byId, 4), [1, 3, 4]);
+  assert.deepEqual(prereqChain(byId, 4, { queued: true }), [3, 4]);
+  assert.deepEqual(prereqChain(byId, 4), [2, 3, 4]);
   assert.deepEqual(prereqChain(byId, 0), []);
+  // The OR prerequisite is chosen by its whole path, not its own cost: 6 (60) needs 5 (100).
+  byId.set(5, { tech: 5, has: false, cost: 100, and: [], or: [] });
+  byId.set(6, { tech: 6, has: false, cost: 60, and: [5], or: [] });
+  byId.set(7, { tech: 7, has: false, cost: 10, and: [], or: [6, 1] });
+  assert.deepEqual(prereqChain(byId, 7), [1, 7]);
+  // One no order takes is passed over, while another is open.
+  byId.get(1).barred = true;
+  assert.deepEqual(prereqChain(byId, 7), [5, 6, 7]);
+  byId.get(6).barred = true;
+  assert.deepEqual(prereqChain(byId, 7), [1, 7]);
+});
+
+test("a tech card's buttons: how many techs, how long, and the place in the queue", () => {
+  const entry = (tech, cost, and, more = {}) => ({ tech, cost, and, or: [], has: false, researching: false, queued: null, can_research: false, turns: null, progress: 0, research_mods: { total: 100 }, ...more });
+  const byId = new Map([
+    entry(0, 40, [], { has: true }),
+    entry(1, 90, [0], { can_research: true, turns: 9, researching: true, queued: 0 }),
+    entry(2, 50, [0], { can_research: true, turns: 4 }),
+    entry(3, 100, [2], { research_mods: { total: 200 }, progress: 10 }),
+    entry(4, 60, [1, 3]),
+    entry(5, 60, [0], { can_research: true, turns: 6 }),
+  ].map((x) => [x.tech, x]));
+  const order = (id, opts = {}) => researchOrder(byId, id, { rate: 10, queueLength: 1, ...opts });
+  // Known, or being researched: nothing to order.
+  assert.equal(order(0), null);
+  assert.equal(order(1), null);
+  // One tech: the server's own turns.
+  assert.deepEqual(order(2), { techs: 1, turns: 4, place: 2 });
+  // Two: 4 turns for the first (research carried over in them) and 90 / 20.
+  assert.deepEqual(order(3), { techs: 2, turns: 9, place: 3 });
+  // Researching it drops the queue and starts with tech 1; queueing it counts only what is missing.
+  assert.deepEqual(order(4), { techs: 4, turns: 25, place: 4 });
+  // In the queue: no place to take.
+  byId.get(2).queued = 1;
+  assert.equal(order(2, { queueLength: 2 }).place, null);
+  assert.equal(order(3, { queueLength: 2 }).place, 3);
+  // No research, or a first tech that cannot be researched yet: the count alone.
+  assert.equal(order(3, { rate: 0 }).turns, null);
+  byId.get(2).can_research = false;
+  assert.deepEqual(order(3), { techs: 2, turns: null, place: 2 });
+  // One the rules bar (another state religion's; a religion's, for the agnostic), or needing one.
+  byId.get(5).barred = true;
+  assert.equal(order(5), null);
+  byId.set(6, entry(6, 80, [5]));
+  assert.equal(order(6), null);
+  // Of two alternative prerequisites the other one is taken.
+  byId.set(7, { ...entry(7, 80, []), or: [5, 2] });
+  assert.equal(order(7).techs, 2);
+});
+
+test("the research a turn without the current tech's multipliers", () => {
+  assert.equal(baseResearch(20, { research_mods: { total: 200 } }), 10);
+  assert.equal(baseResearch(16, { research_mods: { total: 125 } }), 13);
+  assert.equal(baseResearch(7, null), 7);
+  assert.equal(baseResearch(0, null), 0);
 });
 
 test("inspectorLayout keeps 2 panes side-by-side on wide screens and collapses older ones to spines", () => {

@@ -778,6 +778,7 @@ export function setIsoSkin(on, view) {
   moveTo(document.querySelector("#mapwrap canvas.minimap"), corner);
   moveTo(document.querySelector("#mapwrap .layers"), corner);
   moveTo(document.querySelector("#mapwrap .zoom"), corner);
+  moveTo(document.querySelector("#mapwrap .turn"), corner);
   moveTo(end, corner);
   for (const b of document.querySelectorAll("#mapwrap .layers button")) dress(b, LAYERS[b.dataset.layer] ?? "terrain", 32);
   dress(document.getElementById("zoom-in"), "zoomin", 32);

@@ -5,15 +5,16 @@
 
 import * as api from "./api.js";
 import { S, dname, tname, info, turns, me, goldBreakdown } from "./state.js";
-import { h, toast, typeIconOf, tapModes, coarse, padMode, errorText } from "./dom.js";
+import { h, toast, typeIconOf, errorText } from "./dom.js";
 import { openModal, ask } from "./modals.js";
 import { run } from "./commands.js";
 import { render as markup } from "./markup.js";
 import { isoSkin, hd2dSkin, isoIcon, isoCivicIcon, techIcon, unlockIcon } from "./isoui.js";
 import { infoTip } from "./infotips.js";
 import { remindersNode } from "./keywords.js";
+import { showTip, tipOwner, hide as hideTip } from "./tips.js";
 import { withCalc } from "./calc.js";
-import { loreBlock, renderTechSidebar, renderInspectorTray, techMatchesSearch } from "./tech_inspector.js";
+import { loreBlock, baseResearch, researchOrder, renderTechSidebar, renderInspectorTray, techMatchesSearch } from "./tech_inspector.js";
 
 /** A multiplier in percent (200) as the screens write it: "x2", "x2.7", "x1.35". */
 export function times(pct) {
@@ -42,14 +43,15 @@ export function researchModsRow(x) {
   return h("span.mods", mods.map((md) => h(`span.mod-chip.mod-${md.key}`, md.short)), h("span.mod-total", `= ${times(x.research_mods.total)}`));
 }
 
-/** The rich tooltip of entry `x` of the `techs` query: its name, what it brings the
- *  player (`help`, the server's C++ `setTechHelp`), the research multipliers on it, its strategy
- *  text, and what a click does. */
-export function techTip(x, hint) {
+/** The rich tooltip of entry `x` of the `techs` query: its name, its cost while unknown (its card's
+ *  buttons cover it there), what it brings the player (`help`, the server's C++ `setTechHelp`), the
+ *  research multipliers on it and its strategy text. */
+export function techTip(x) {
   const e = info("TechType", x.tech);
   const mods = x.has ? [] : researchMods(x);
   return () => [
     h("div.tip-title", dname("TechType", x.tech)),
+    x.has ? null : h("div.dim", `${x.cost} research`),
     x.help ? h("div.tip-effects", markup(x.help)) : h("div.dim", "Nothing new by itself."),
     mods.length
       ? h(
@@ -60,7 +62,6 @@ export function techTip(x, hint) {
         )
       : null,
     e?.strategy ? h("div.tip-strategy", markup(e.strategy)) : null,
-    hint ? h("div.tip-hint", hint) : null,
     // The reminders of the keywords its help marks (a sphere's Mana): side boxes (tips.js).
     remindersNode(x.reminders),
   ];
@@ -376,6 +377,9 @@ function treeZoomSaved() {
   return 0.8;
 }
 let treeZoom = treeZoomSaved();
+/** Below this zoom a card's two buttons are too small to read and are not drawn (the sidebar has
+ *  the same two). */
+const ACTS_ZOOM = 0.65;
 
 /** A tech's research cost for its box: the research icon and the number (the word in the flat look). */
 function costLabel(cost) {
@@ -415,8 +419,9 @@ export function openDiscovery({ tech, level }, chooseNext) {
  *  in a band per tech lane (`treeLayout`), paired with a right-hand details sidebar for the
  *  selected tech and a recursive entity inspector tray when clicking any unit, building, civic,
  *  build, religion, resource, promotion, spell or ritual. Click selects a tech into the sidebar;
- *  double-click (or the sidebar's Research button) researches it; Shift-click queues it. On touch,
- *  the first tap selects and lights its path, and a second tap researches it. With `popup`
+ *  double-click (or the Research button of its card or the sidebar) researches it; Shift-click (or
+ *  their queue buttons) queues it. On touch, the first tap selects and lights its path, and a
+ *  second tap researches it. With `popup`
  *  (research needed at a control point) it offers "Later" and closes once a tech is chosen.
  *  Resolves with "chosen", "later" or null. */
 export async function openTechTree({ popup = false } = {}) {
@@ -450,8 +455,6 @@ export async function openTechTree({ popup = false } = {}) {
   const GX = 56;
   const GY = 14;
   const BG = 28;
-  /** What a tap/action does (Shift-click queues in either mode): "now" or "queue". */
-  let tapMode = "now";
   /** The tech currently selected in the right-hand details sidebar. */
   let selectedTech = null;
   /** On touch: the tech whose path the first tap lit; a second tap on it researches it. */
@@ -462,10 +465,16 @@ export async function openTechTree({ popup = false } = {}) {
   let searchQuery = "";
   /** The pointer of the press that leads to a click ("touch", "mouse", "pen"; "key" without one). */
   let pointer = "key";
+  // The tech whose card a reload gave the focus back to: the player has not come to it as the
+  // selected card, so the next key on it is not the press that researches it.
+  let refocused = null;
   const onResize = () => {
     if (!m.closed && inspectorStack.length > 0) renderInspectorNow();
   };
   globalThis.addEventListener?.("resize", onResize);
+  // Shift held: the pointed card's queue button lights (style.css), since a click then queues.
+  const onShift = (ev) => m.el.classList.toggle("shift-held", ev.shiftKey === true);
+  for (const k of ["keydown", "keyup", "blur"]) globalThis.addEventListener?.(k, onShift);
 
   const load = async () => {
     let t;
@@ -478,6 +487,7 @@ export async function openTechTree({ popup = false } = {}) {
     // A reload (after a research or queue action) keeps the view where it was.
     const was = m.el.querySelector(".tree-scroll");
     const keep = was ? { left: was.scrollLeft, top: was.scrollTop } : null;
+    const focused = document.activeElement?.closest?.(".tech-card")?.querySelector("button.tech")?.dataset.tech;
     armed = null;
     hoveredTech = null;
     const techs = t.techs.filter((x) => !x.disabled);
@@ -496,6 +506,7 @@ export async function openTechTree({ popup = false } = {}) {
     svg.setAttribute("class", "tree-lines");
     const byId = new Map(techs.map((x) => [x.tech, x]));
     const cur = t.current !== null ? byId.get(t.current) ?? t.techs[t.current] : null;
+    const base = baseResearch(t.rate, cur);
     const canList = techs.filter((x) => x.can_research && !x.has).sort((a, b) => a.depth - b.depth || row.get(a.tech) - row.get(b.tech));
     if (selectedTech === null || !byId.has(selectedTech)) {
       selectedTech = (cur && byId.has(t.current) ? t.current : canList[0]?.tech ?? techs[0]?.tech) ?? null;
@@ -558,12 +569,6 @@ export async function openTechTree({ popup = false } = {}) {
     const laneNameFor = (tid) => laneName(lanes[lane.get(tid)]);
     const school = (ln) => ln?.lane == null ? "general" : tname("TechLaneType", ln.lane);
 
-    const hint = padMode()
-      ? "A: inspect, then press again to research (with prerequisites)."
-      : coarse()
-        ? "Tap: inspect & show path. Tap again: research it."
-        : "Click: inspect in sidebar. Double-click: research (with prerequisites). Shift-click: queue.";
-
     let scroll = null;
     let boxes = [];
 
@@ -605,12 +610,11 @@ export async function openTechTree({ popup = false } = {}) {
         tech: sel,
         byId,
         live: t.now,
-        rate: t.rate,
+        base,
         laneName: sel ? laneNameFor(sel.tech) : "",
         onInspired: sel && !sel.has ? inspiredMarkText(inspiredFor(insp, sel.tech), (k) => dname("TechType", k)) : null,
         mods: sel && !sel.has ? researchMods(sel) : [],
         activeRootRef: inspectorStack[0] ?? null,
-        popup,
         onResearch: (tid) => doResearch(tid, false),
         onQueue: (tid) => doResearch(tid, true),
         onJumpTech: (tid) => selectTech(tid, { pan: true }),
@@ -634,7 +638,42 @@ export async function openTechTree({ popup = false } = {}) {
     };
     renderInspectorNow = renderDetails;
 
-    boxes = techs.map((x) => {
+    /** The two buttons along the bottom edge of tech `x`'s card, shown while it is pointed at,
+     *  focused or selected (style.css `.tech-acts`): Research, captioned with what it takes, and
+     *  "+N", which queues the tech at place N. Null for a tech no order takes. */
+    const techActs = (x) => {
+      const o = researchOrder(byId, x.tech, { rate: base, queueLength: t.queue.length });
+      if (!o) return null;
+      const name = dname("TechType", x.tech);
+      const time = o.turns === null ? null : turns(o.turns);
+      const label = o.techs > 1 ? [`${o.techs} techs`, time].filter(Boolean).join(" · ") : time ?? "Research";
+      const flask = isoSkin() ? isoIcon("research", { px: 16, cls: "tech-cost-icon" }) : null;
+      let press = null;
+      const order = (queue) => async (ev) => {
+        const from = press;
+        press = null;
+        // (A key's or a controller's click has no detail, and no press.)
+        if (ev.detail) {
+          // A tap that began on the card, before the buttons showed under it, is the card's.
+          if (!from) armed = x.tech;
+          // A press that travelled was a drag.
+          else if (Math.hypot(ev.clientX - from.x, ev.clientY - from.y) > 6) return;
+        }
+        selectTech(x.tech);
+        if (ev.detail && !from) return;
+        await doResearch(x.tech, queue || ev.shiftKey);
+      };
+      return h(
+        "div.tech-acts",
+        { onpointerdown: (ev) => (press = { x: ev.clientX, y: ev.clientY }) },
+        h("button.tech-act.tech-now", { type: "button", "aria-label": `Research ${name}${label === "Research" ? "" : `: ${label}`}`, onclick: order(false) }, flask, h("span", label)),
+        o.place === null
+          ? h("span.tech-act.tech-in-queue", "Queued")
+          : h("button.tech-act.tech-add", { type: "button", title: `Add to queue: position ${o.place}`, "aria-label": `Add ${name} to the queue: position ${o.place}`, onclick: order(true) }, `+${o.place}`),
+      );
+    };
+
+    const cards = techs.map((x) => {
       const p = pos(x);
       const state = x.has ? "has" : x.researching ? "researching" : x.queued !== null ? "queued" : x.can_research ? "can" : "later";
       const mult = !x.has && x.research_mods && x.research_mods.total !== 100 ? times(x.research_mods.total) : null;
@@ -650,27 +689,24 @@ export async function openTechTree({ popup = false } = {}) {
       // Inspiration: every tech it speeds is lit violet (style.css); an Inspired tech also has a
       // badge. A tech whose research takes the Inspired multiplier is one of them by its mods too.
       const inspired = x.has ? "" : x.inspired_target ? "inspired-target" : x.inspired || x.research_mods?.inspired ? "inspired" : "";
+      // Its tooltip stands beside the card, off the card's two buttons, not at the pointer.
+      let tipParts = null;
+      const beside = (ev) => tipOwner() === ev.currentTarget && showTip(ev.currentTarget);
       const box = h(
         "button.tech",
         {
+          type: "button",
           class: [state, x.can_research && !x.has ? "can-now" : "", inspired, x.tech === selectedTech ? "selected" : ""].filter(Boolean).join(" "),
           "data-tech": x.tech,
           "aria-label": `${dname("TechType", x.tech)}: ${x.has ? "known" : x.researching ? `researching, ${pct}%` : x.queued !== null ? `queued ${x.queued + 1}` : x.can_research ? "can be researched" : "prerequisites missing"}${inspired === "inspired-target" ? ", Inspired" : ""}`,
-          onmouseenter: () => {
-            hoveredTech = x.tech;
-            updateSelectionAndFocus();
-          },
-          onmouseleave: () => {
-            hoveredTech = null;
-            updateSelectionAndFocus();
-          },
           onpointerdown: (ev) => (pointer = ev.pointerType || "key"),
-          style: { left: `${p.x}px`, top: `${p.y}px`, width: `${W}px`, height: `${H}px` },
-          tip: techTip(x, x.has ? null : hint),
+          tip: () => (tipParts ??= techTip(x)()),
+          onmouseenter: beside,
+          onmousemove: beside,
           onclick: async (ev) => {
             const by = pointer;
             pointer = "key";
-            if (ev.shiftKey || tapMode === "queue") {
+            if (ev.shiftKey) {
               selectTech(x.tech);
               await doResearch(x.tech, true);
               return;
@@ -684,12 +720,14 @@ export async function openTechTree({ popup = false } = {}) {
               await doResearch(x.tech, false);
               return;
             }
-            if (by === "key" && selectedTech === x.tech && !x.has) {
+            if (by === "key" && selectedTech === x.tech && !x.has && refocused !== x.tech) {
               await doResearch(x.tech, false);
               return;
             }
+            refocused = null;
             selectTech(x.tech, { openMobile: false });
           },
+          onblur: () => (refocused = null),
           ondblclick: async (ev) => {
             ev.stopPropagation();
             if (x.has) return;
@@ -711,8 +749,26 @@ export async function openTechTree({ popup = false } = {}) {
       );
       // The band of light crosses the lit techs a column after the one before, left to right.
       if (inspired) box.style.setProperty("--insp-delay", `${((x.depth * 0.35) % 3.8).toFixed(2)}s`);
-      return box;
+      return h(
+        "div.tech-card",
+        {
+          // A key held down gives one order.
+          onkeydown: (ev) => ev.repeat && ev.key === "Enter" && ev.preventDefault(),
+          onmouseenter: () => {
+            hoveredTech = x.tech;
+            updateSelectionAndFocus();
+          },
+          onmouseleave: () => {
+            hoveredTech = null;
+            updateSelectionAndFocus();
+          },
+          style: { left: `${p.x}px`, top: `${p.y}px`, width: `${W}px`, height: `${H}px` },
+        },
+        box,
+        techActs(x),
+      );
     });
+    boxes = cards.map((c) => c.firstElementChild);
 
     const bands = lanes.map((ln, i) => {
       const top = rowY(ln.top, i) - BG;
@@ -724,7 +780,9 @@ export async function openTechTree({ popup = false } = {}) {
       );
     });
 
-    const tree = h("div.tree", { style: { width: `${width}px`, height: `${height}px`, zoom: String(treeZoom) } }, bands, svg, boxes);
+    const tree = h("div.tree", { style: { width: `${width}px`, height: `${height}px`, zoom: String(treeZoom) } }, bands, svg, cards);
+    const showActs = () => tree.classList.toggle("no-acts", treeZoom < ACTS_ZOOM);
+    showActs();
 
     function updateSelectionAndFocus() {
       const isHover = hoveredTech !== null;
@@ -759,7 +817,7 @@ export async function openTechTree({ popup = false } = {}) {
     // Drag empty space on the canvas to pan smoothly.
     let drag = null;
     scroll.addEventListener("mousedown", (ev) => {
-      if (ev.button !== 0 || ev.target.closest("button.tech")) return;
+      if (ev.button !== 0 || ev.target.closest(".tech-card")) return;
       drag = { x: ev.clientX, y: ev.clientY, left: scroll.scrollLeft, top: scroll.scrollTop };
       scroll.classList.add("dragging");
     });
@@ -808,6 +866,7 @@ export async function openTechTree({ popup = false } = {}) {
         } catch {}
       }
       tree.style.zoom = String(z);
+      showActs();
       scroll.scrollLeft = Math.max(0, cx * z - scroll.clientWidth / 2);
       scroll.scrollTop = Math.max(0, cy * z - scroll.clientHeight / 2);
       zoomText.textContent = `${Math.round(z * 100)}%`;
@@ -897,17 +956,6 @@ export async function openTechTree({ popup = false } = {}) {
       searchInput.focus();
     };
     const searchBox = h("div.tree-search", searchInput, searchClear, searchResults);
-
-    // Tap mode toggle (kept for touch / queue mode)
-    const modes = tapModes(
-      tapMode,
-      coarse()
-        ? [["now", "Research now", "A tap researches it now"], ["queue", "Add to queue", "A tap adds it to the research queue (Shift-click)"]]
-        : [["now", "Inspect / research", "Click selects; double-click researches"], ["queue", "Add to queue", "Click adds to queue (as Shift-click)"]],
-      (v) => ((tapMode = v), load()),
-    );
-    modes.classList.add("tree-modes");
-    if (!coarse()) modes.querySelector(".dim").textContent = "Mode:";
 
     // Mobile details toggle button
     const mobileDetailsBtn = h(
@@ -1001,7 +1049,6 @@ export async function openTechTree({ popup = false } = {}) {
         h("span.tree-swatch-item.line-key", "— Required (AND)"),
         h("span.tree-swatch-item.line-key", "┄ Any one (OR)"),
       ),
-      h("span.dim.tree-legend-hint", coarse() ? "Tap: inspect · Tap again: research" : "Click: inspect · Double-click: research · Shift-click: queue · Drag: pan"),
     );
 
     const treeMain = h("div.tree-main", laneBar, wrap, legend);
@@ -1010,8 +1057,8 @@ export async function openTechTree({ popup = false } = {}) {
     // Long queues and the next Inspiration draw should not crowd out the tree on a phone.
     // The drawer control is only shown by the compact HD-2D layout.
     const inspired = inspirationLine(insp, (tid) => selectTech(tid, { pan: true }));
-    const cards = cardsLine(t);
-    const notes = illustrated && (queueChips || inspired || cards)
+    const wonders = cardsLine(t);
+    const notes = illustrated && (queueChips || inspired || wonders)
       ? h("button.tree-notes", {
           type: "button",
           "aria-expanded": String(showResearchNotes),
@@ -1019,7 +1066,7 @@ export async function openTechTree({ popup = false } = {}) {
             showResearchNotes = !showResearchNotes;
             ev.currentTarget.setAttribute("aria-expanded", String(showResearchNotes));
           },
-        }, [queueChips ? `Queue (${waiting.length})` : null, inspired ? `Inspired (${inspiredLeft(insp).length})` : null, cards ? "Wonders" : null].filter(Boolean).join(" · "))
+        }, [queueChips ? `Queue (${waiting.length})` : null, inspired ? `Inspired (${inspiredLeft(insp).length})` : null, wonders ? "Wonders" : null].filter(Boolean).join(" · "))
       : null;
 
     m.setBody(
@@ -1032,8 +1079,8 @@ export async function openTechTree({ popup = false } = {}) {
           queueChips,
           inspired,
         ),
-        h("div.tree-controls", searchBox, modes, zoomRow, mobileDetailsBtn),
-        cards,
+        h("div.tree-controls", searchBox, zoomRow, mobileDetailsBtn),
+        wonders,
       ),
       workspace,
     );
@@ -1041,6 +1088,13 @@ export async function openTechTree({ popup = false } = {}) {
     if (searchQuery) applySearch();
     updateSelectionAndFocus();
     renderDetails();
+    // The focus stays on the card an order was given from (without the tooltip it would show).
+    const back = focused ? boxes.find((b) => b.dataset.tech === focused) : null;
+    back?.focus({ preventScroll: true });
+    if (back) {
+      hideTip(back);
+      refocused = Number(focused);
+    }
 
     if (keep) {
       scroll.scrollLeft = keep.left;
@@ -1060,6 +1114,7 @@ export async function openTechTree({ popup = false } = {}) {
   load();
   const v = await m.done;
   globalThis.removeEventListener?.("resize", onResize);
+  for (const k of ["keydown", "keyup", "blur"]) globalThis.removeEventListener?.(k, onShift);
   return result ?? v;
 }
 

@@ -375,37 +375,6 @@ fn elections_wait_for_the_human_secretary_general() {
     assert_eq!(s.advance(&mut |_| {}), Stop::Human);
 }
 
-/// The first to the Infernal Pact is offered control of the Infernals (CvEventManager's
-/// TXT_KEY_POPUP_CONTROL_INFERNAL popup, `reassignPlayer`): "no" keeps the human where it is;
-/// "yes" moves it (`reassignPlayerAdvanced`), and the session follows it to the new slot.
-#[test]
-fn the_infernal_pact_offers_control_of_the_infernals() {
-    for take in [false, true] {
-        let (mut s, script) = session(36, 1, "WORLDSIZE_DUEL", Some("CIVILIZATION_BANNOR"));
-        to_turn(&mut s, 3);
-        let h = s.human;
-        let d = s.g.d;
-        let pact = d.t::<TechType>("TECH_INFERNAL_PACT");
-        let infernal = d.t::<CivilizationType>("CIVILIZATION_INFERNAL");
-        answer(&script, "take_control", if take { "yes" } else { "no" });
-        let team = s.g.players[h].team;
-        s.g.team_set_has_tech(team, pact, true, Some(h), true, true);
-        let asked = asked(&script);
-        assert_eq!(asked.len(), 1, "{asked:?}");
-        let DecisionKind::TakeControl { player: new } = asked[0].kind else { panic!("{:?}", asked[0].kind) };
-        assert_eq!(s.g.player_get_civilization_type(new), Some(infernal));
-        assert!(asked[0].text.contains("Hyborem"), "{}", asked[0].text);
-        assert_eq!(asked[0].advisor, Some(1), "the advisor says no");
-        assert_eq!(s.g.players[new].human, take);
-        assert_eq!(s.g.players[h].human, !take);
-        // The session follows the human; its next control point is the human's.
-        ok_or_moved(&mut s);
-        assert_eq!(s.human, if take { new } else { h });
-        assert_eq!(s.phase(), Phase::Human(s.human));
-        assert_eq!(s.stats().reassigned, take as usize);
-    }
-}
-
 /// After a rules call outside a command: run the game to the human's next control point.
 fn ok_or_moved(s: &mut Session) {
     if s.phase() != Phase::Human(s.human) {
@@ -416,24 +385,35 @@ fn ok_or_moved(s: &mut Session) {
     }
 }
 
-/// The Mercurian Gate's builder is offered control of the Mercurians the same way.
+/// The Mercurian Gate's builder is offered control of the Mercurians (CvEventManager's
+/// TXT_KEY_POPUP_CONTROL_MERCURIANS popup, `reassignPlayer`): "no" keeps the human where it is;
+/// "yes" moves it (`reassignPlayerAdvanced`), and the session follows it to the new slot.
 #[test]
 fn the_mercurian_gate_offers_control_of_the_mercurians() {
-    let (mut s, script) = session(37, 1, "WORLDSIZE_DUEL", Some("CIVILIZATION_BANNOR"));
-    to_turn(&mut s, 3);
-    let h = s.human;
-    let d = s.g.d;
-    let gate = d.t::<BuildingType>("BUILDING_MERCURIAN_GATE");
-    let city = s.g.player_get_capital_city(h).unwrap();
-    answer(&script, "take_control", "no");
-    s.g.city_set_num_real_building(city, gate, 1);
-    s.g.ev_building_built(city, gate);
-    let asked = asked(&script);
-    assert_eq!(asked.len(), 1);
-    let DecisionKind::TakeControl { player: new } = asked[0].kind else { panic!() };
-    assert_eq!(s.g.player_get_civilization_type(new), Some(d.t::<CivilizationType>("CIVILIZATION_MERCURIANS")));
-    assert!(asked[0].text.contains("Basium"), "{}", asked[0].text);
-    assert!(s.g.players[h].human && !s.g.players[new].human);
+    for take in [false, true] {
+        let (mut s, script) = session(37, 1, "WORLDSIZE_DUEL", Some("CIVILIZATION_BANNOR"));
+        to_turn(&mut s, 3);
+        let h = s.human;
+        let d = s.g.d;
+        let gate = d.t::<BuildingType>("BUILDING_MERCURIAN_GATE");
+        let city = s.g.player_get_capital_city(h).unwrap();
+        answer(&script, "take_control", if take { "yes" } else { "no" });
+        s.g.city_set_num_real_building(city, gate, 1);
+        s.g.ev_building_built(city, gate);
+        let asked = asked(&script);
+        assert_eq!(asked.len(), 1, "{asked:?}");
+        let DecisionKind::TakeControl { player: new } = asked[0].kind else { panic!("{:?}", asked[0].kind) };
+        assert_eq!(s.g.player_get_civilization_type(new), Some(d.t::<CivilizationType>("CIVILIZATION_MERCURIANS")));
+        assert!(asked[0].text.contains("Basium"), "{}", asked[0].text);
+        assert_eq!(asked[0].advisor, Some(1), "the advisor says no");
+        assert_eq!(s.g.players[new].human, take);
+        assert_eq!(s.g.players[h].human, !take);
+        // The session follows the human; its next control point is the human's.
+        ok_or_moved(&mut s);
+        assert_eq!(s.human, if take { new } else { h });
+        assert_eq!(s.phase(), Phase::Human(s.human));
+        assert_eq!(s.stats().reassigned, take as usize);
+    }
 }
 
 /// `doResearch`'s `AI_chooseResearch` call (empty research after turn 4) is the advisor's pick
