@@ -3,7 +3,7 @@
 // the event and vote popups, the keys, and a raw request box for testers.
 
 import * as api from "./api.js";
-import { S, emit, dname, tname, turns, voteChoiceLabel, teamName, me, saveNameOfPath, scoreText, observing, isCivilization } from "./state.js";
+import { S, emit, dname, tname, tidx, turns, voteChoiceLabel, teamName, me, saveNameOfPath, scoreText, observing, isCivilization } from "./state.js";
 import { h, fill, toast, coarse, errorText } from "./dom.js";
 import { tip } from "./tips.js";
 import { openModal, ask } from "./modals.js";
@@ -141,35 +141,179 @@ function select(name, list, value, { none = null } = {}) {
  *  once a game exists (also one another client started). One opened over a game is "newgame". */
 export const NEWGAME_REQUIRED = "newgame-required";
 
-/** The first paragraph of a civilization's pedia text (its trait and how it plays), or null. */
-function civSummary(pedia) {
-  if (!pedia) return null;
-  return pedia.split(/\[PARAGRAPH:\d+\]|\[H1\]/)[0].replace(/\[TAB\]/g, "").replace(/(\[NEWLINE\]){2,}/g, "[NEWLINE]");
+/** Type-name prefixes mapped to static data tables (`S.data.tables`), for `[LINK=TYPE]` tooltips. */
+const LINK_KINDS = [
+  ["UNIT_", "UnitType"],
+  ["BUILDING_", "BuildingType"],
+  ["SPELL_", "SpellType"],
+  ["PROMOTION_", "PromotionType"],
+  ["CIVIC_", "CivicType"],
+  ["PROJECT_", "ProjectType"],
+  ["IMPROVEMENT_", "ImprovementType"],
+  ["TECH_", "TechType"],
+  ["BONUS_", "BonusType"],
+  ["RELIGION_", "ReligionType"],
+  ["TRAIT_", "TraitType"],
+];
+
+/** Resolves a Civ4 `[LINK=target]` type name to `[kind, index]`, or null. */
+function resolveLink(target) {
+  if (!target || target === "literal") return null;
+  for (const [prefix, kind] of LINK_KINDS) {
+    if (target.startsWith(prefix)) {
+      const i = tidx(kind, target);
+      if (i >= 0) return [kind, i];
+    }
+  }
+  return null;
 }
 
-/** civ_help and leader_help (view/help/civ.rs) mark each group with the same color tag.
- *  Keep the markup, including its links and inline icons. The name already heads the panel.
- *  Help without these markers still renders in full. */
+/** Finds an entry index in `S.data.tables[kind]` by display name, preferring non-hidden entries. */
+function findByName(kind, name) {
+  const list = S.data?.tables?.[kind];
+  if (!list || !name) return -1;
+  let fallback = -1;
+  for (let i = 0; i < list.length; i++) {
+    if (list[i].name !== name) continue;
+    if (!list[i].hidden) return i;
+    if (fallback < 0) fallback = i;
+  }
+  return fallback;
+}
+
+/** Attaches rich `infoTip` hover/tap tooltips to every `[LINK=TYPE]` inside `root`. */
+function wireLinkTips(root) {
+  if (!root) return;
+  for (const el of root.querySelectorAll("span.link[data-target]")) {
+    const hit = resolveLink(el.dataset.target);
+    if (!hit) continue;
+    el.classList.add("has-tip");
+    el.tabIndex = 0;
+    tip(el, infoTip(hit[0], hit[1]));
+  }
+}
+
+/** Wraps a display name as an interactive tooltip span if found in `kinds`, else plain text. */
+function namedTipNode(name, kinds) {
+  for (const kind of kinds) {
+    const i = findByName(kind, name);
+    if (i >= 0) {
+      const el = h("span.link.has-tip", { tabIndex: 0 }, name);
+      tip(el, infoTip(kind, i));
+      return el;
+    }
+  }
+  return document.createTextNode(name);
+}
+
+/** Section labels whose top-level bullet items name entities from these `S.data` tables. */
+const SECTION_ENTITY_KINDS = {
+  Hero: ["UnitType"],
+  "Unique Units": ["UnitType"],
+  "Blocked Units": ["UnitType"],
+  "Unique Buildings": ["BuildingType"],
+  "Blocked Buildings": ["BuildingType"],
+  "Starting Technologies": ["TechType"],
+  "Civilization Trait": ["TraitType"],
+  "World Spell": ["SpellType", "ProjectType"],
+};
+
+/** Attaches entity tooltips to top-level list items (`Ours`, `Ours - (Default)`, `Name (...)`)
+ *  in a civilization fact card whose section names data entries. */
+function wireSectionEntityTips(card, heading) {
+  const kinds = SECTION_ENTITY_KINDS[heading];
+  if (!kinds) return;
+  for (const item of card.querySelectorAll(".mk-item:not(.mk-l1):not(.mk-l2)")) {
+    const body = item.querySelector(".mk-body");
+    if (!body || body.querySelector("span.link")) continue;
+    const text = body.textContent ?? "";
+    const rep = /^(.+?) - \((.+)\)$/.exec(text);
+    if (rep) {
+      body.replaceChildren(namedTipNode(rep[1], kinds), " - (", namedTipNode(rep[2], kinds), ")");
+      continue;
+    }
+    const paren = /^(.+?)( \(.+\))$/.exec(text);
+    if (paren) {
+      const node = namedTipNode(paren[1], kinds);
+      if (node.nodeType === 1) body.replaceChildren(node, paren[2]);
+      continue;
+    }
+    const node = namedTipNode(text, kinds);
+    if (node.nodeType === 1) body.replaceChildren(node);
+  }
+}
+
+/** Splits `civ_help` or `leader_help` (view/help/civ.rs) into its intro lines and named sections. */
+function parseHelpSections(help, name) {
+  if (!help) return { intro: [], sections: [] };
+  const [introRaw, ...rest] = help.split(/\[NEWLINE\](?=\[COLOR_ALT_HIGHLIGHT_TEXT\])/);
+  const intro = introRaw.split("[NEWLINE]");
+  if (plain(intro[0]) === name) intro.shift();
+  const sections = rest.map((s) => {
+    const [label, ...items] = s.split("[NEWLINE]");
+    return { heading: plain(label), label, body: items.join("[NEWLINE]") };
+  });
+  return { intro: intro.filter((l) => l.length > 0), sections };
+}
+
+/** Builds a `.ng-fact` card from a parsed section and wires entity tooltips inside it. */
+function factCard(sec, extraClass = "") {
+  const card = h(`div.ng-fact${extraClass}`, h("strong", markup(sec.label)), markup(sec.body));
+  wireLinkTips(card);
+  wireSectionEntityTips(card, sec.heading);
+  return card;
+}
+
+/** `leader_help` (view/help/civ.rs) rendered as intro lines plus one `.ng-fact` per trait. */
 function setupFacts(help, name) {
-  if (!help) return null;
-  const [intro, ...sections] = help.split(/\[NEWLINE\](?=\[COLOR_ALT_HIGHLIGHT_TEXT\])/);
-  const lines = intro.split("[NEWLINE]");
-  if (plain(lines[0]) === name) lines.shift();
-  return [
-    lines.length ? h("div.ng-profile", markup(lines.join("[NEWLINE]"))) : null,
-    sections.map((s) => {
-      const [label, ...items] = s.split("[NEWLINE]");
-      return h("div.ng-fact", h("strong", markup(label)), markup(items.join("[NEWLINE]")));
+  const { intro, sections } = parseHelpSections(help, name);
+  if (!intro.length && !sections.length) return null;
+  const profile = intro.length ? h("div.ng-profile", markup(intro.join("[NEWLINE]"))) : null;
+  if (profile) wireLinkTips(profile);
+  return [profile, sections.map((sec) => factCard(sec))];
+}
+
+/** Sections placed in the left profile column under the leader, in display order. */
+const CIV_PROFILE_ORDER = ["Civilization Trait", "Default Race", "Palace", "Starting Technologies", "Terrain Modifier"];
+
+/** Sections placed in the main right-hand grid, with Special Abilities and World Spell first. */
+const CIV_MAIN_ORDER = ["Special Abilities", "World Spell", "Hero", "Unique Units", "Unique Buildings", "Blocked Units", "Blocked Buildings"];
+
+/** Splits a civilization's `civ_help` into left-column profile cards and right-column gameplay
+ *  cards so distinctive mechanics (`Special Abilities`, `World Spell`) appear first. */
+function setupCivPanels(help, name) {
+  const { intro, sections } = parseHelpSections(help, name);
+  const byHeading = new Map(sections.map((s) => [s.heading, s]));
+  const used = new Set();
+  const take = (headings) =>
+    headings.flatMap((hName) => {
+      const s = byHeading.get(hName);
+      if (!s) return [];
+      used.add(hName);
+      return [s];
+    });
+  const profileSecs = take(CIV_PROFILE_ORDER);
+  const mainSecs = [...take(CIV_MAIN_ORDER), ...sections.filter((s) => !used.has(s.heading))];
+  const profile = profileSecs.map((s) => factCard(s));
+  const introEl = intro.length ? h("div.ng-profile", markup(intro.join("[NEWLINE]"))) : null;
+  if (introEl) wireLinkTips(introEl);
+  const main = [
+    introEl,
+    ...mainSecs.map((s) => {
+      const cls = s.heading === "Special Abilities" ? ".ng-fact-wide.ng-special" : s.heading === "World Spell" ? ".ng-fact-wide" : "";
+      return factCard(s, cls);
     }),
-  ];
+  ].filter(Boolean);
+  return { profile, main };
 }
 
 /** The new-game screen (design §5.1): the civilization (a list with its banners; the chosen one's
- *  summary and what it brings) and its leader (cards with their portraits; the chosen one's
- *  portrait and traits), or random; then the world: opponents, size, speed, difficulty,
- *  climate, sea level, seed and the game's name; the game options and victories. And the debug
- *  start at war (`session war_start`: these settings, an AI-only game played until a battle, the
- *  attacked civilization yours just before it). */
+ *  distinctive abilities, traits, race, palace, world spell, and unique units/buildings) and its
+ *  leader (cards with their portraits; the chosen one's portrait and traits), or random; then
+ *  the world: opponents, size, speed, difficulty, climate, sea level, seed and the game's name;
+ *  the game options and victories. And the debug start at war (`session war_start`: these
+ *  settings, an AI-only game played until a battle, the attacked civilization yours just before
+ *  it). */
 export function newGame({ dismissible = true, noGame = false } = {}) {
   const st = S.setup;
   if (!st) return null;
@@ -234,13 +378,13 @@ export function newGame({ dismissible = true, noGame = false } = {}) {
     }
     const c = st.civilizations.find((x) => x.type === type);
     leader.replaceChildren(h("option", { value: "" }, "Random"), ...(c ? c.leaders.map((l) => h("option", { value: st.leaders[l].type }, st.leaders[l].name)) : []));
-    const summary = civSummary(c?.pedia);
+    const panels = c?.help ? setupCivPanels(c.help, c.name) : { profile: [], main: [] };
     civInfo.dataset.realm = type || "random";
     // One scroll for the leader and the civilization. Keep extended history below the rules.
     fill(
       about,
-      c ? h("div.ng-bio", who, summary ? h("div.civ-summary", markup(summary)) : null) : null,
-      c?.help ? h("div.ng-facts", setupFacts(c.help, c.name)) : null,
+      c ? h("div.ng-bio", who, panels.profile.length ? h("div.ng-civ-profile", panels.profile) : null) : null,
+      panels.main.length ? h("div.ng-facts", panels.main) : null,
       c?.pedia ? h("details.ng-pedia", h("summary", "From the Civilopedia"), h("div", markup(c.pedia))) : null,
     );
     fill(

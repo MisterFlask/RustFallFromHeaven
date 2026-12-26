@@ -221,6 +221,7 @@
     ],
     "leaders": {"LEADER_VARN": true, "LEADER_DECIUS": true},
     "default_race": "PROMOTION_NOMAD",
+    "help": "TXT_KEY_CIV_MALAKIM_HELP",
     "hero": "UNIT_TEUTORIX"
   },
   {
@@ -565,6 +566,7 @@
     ],
     "leaders": {"LEADER_GARRIM": true, "LEADER_BEERI": true},
     "default_race": "PROMOTION_DWARF",
+    "help": "TXT_KEY_CIV_LUCHUIRP_HELP",
     "hero": "UNIT_BARNAXUS"
   },
   {
@@ -1156,6 +1158,7 @@
       "CIVIC_NO_MEMBERSHIP"
     ],
     "leaders": {"LEADER_FALAMAR": true, "LEADER_HANNAH": true},
+    "help": "TXT_KEY_CIV_LANUN_HELP",
     "hero": "UNIT_GUYBRUSH"
   },
   {
@@ -1282,7 +1285,8 @@
       "CIVIC_NO_MEMBERSHIP"
     ],
     "leaders": {"LEADER_CASSIEL": true},
-    "civ_trait": "TRAIT_AGNOSTIC"
+    "civ_trait": "TRAIT_AGNOSTIC",
+    "help": "TXT_KEY_CIV_GRIGORI_HELP"
   },
   {
     "type": "CIVILIZATION_HIPPUS",
@@ -1395,6 +1399,7 @@
     ],
     "leaders": {"LEADER_TASUNKE": true, "LEADER_RHOANNA": true},
     "civ_trait": "TRAIT_HORSELORD",
+    "help": "TXT_KEY_CIV_HIPPUS_HELP",
     "hero": "UNIT_MAGNADINE"
   },
   {
@@ -1505,6 +1510,7 @@
       "CIVIC_NO_MEMBERSHIP"
     ],
     "leaders": {"LEADER_VALLEDIA": true, "LEADER_DAIN": true},
+    "help": "TXT_KEY_CIV_AMURITES_HELP",
     "hero": "UNIT_GOVANNON"
   },
   {
@@ -1636,6 +1642,7 @@
     ],
     "leaders": {"LEADER_CHARADON": true, "LEADER_MAHALA": true},
     "default_race": "PROMOTION_WINTERBORN",
+    "help": "TXT_KEY_CIV_DOVIELLO_HELP",
     "hero": "UNIT_WAR_MACHINE"
   },
   {
@@ -1884,6 +1891,7 @@
     ],
     "leaders": {"LEADER_JONAS": true, "LEADER_SHEELBA": true},
     "default_race": "PROMOTION_ORC",
+    "help": "TXT_KEY_CIV_CLAN_OF_EMBERS_HELP",
     "hero": "UNIT_RANTINE"
   },
   {
@@ -2126,6 +2134,7 @@
       "CIVIC_NO_MEMBERSHIP"
     ],
     "leaders": {"LEADER_ALEXIS": true, "LEADER_FLAUROS": true, "LEADER_DECIUS": true},
+    "help": "TXT_KEY_CIV_CALABIM_HELP",
     "hero": "UNIT_LOSHA"
   },
   {
@@ -2242,6 +2251,7 @@
     ],
     "leaders": {"LEADER_TEBRYN": true, "LEADER_OS-GABELLA": true},
     "civ_trait": "TRAIT_SUNDERED",
+    "help": "TXT_KEY_CIV_SHEAIM_HELP",
     "hero": "UNIT_ABASHI"
   },
   {

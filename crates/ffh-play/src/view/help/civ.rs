@@ -423,16 +423,148 @@ fn leader_lines(
     b
 }
 
+/// The mechanical effects of promotion `p` as trimmed phrases, without bullet icons.
+fn promo_effects(d: &GameData, p: PromotionType) -> Vec<String> {
+    super::promotion::effects(d, p)
+        .replace("[ICON_BULLET]", "")
+        .split(NEWLINE)
+        .map(|l| l.trim().to_string())
+        .filter(|l| !l.is_empty())
+        .collect()
+}
+
+/// What civilization trait `t` does mechanically, as clean lines for `civ_help` (inlining any
+/// free promotion's effects so the player sees what Dexterous, Horselord, Sinister, Sundered, and
+/// Guardsman actually grant).
+fn civ_trait_effects(d: &GameData, t: TraitType, c: CivilizationType) -> Vec<String> {
+    let info = &d.traits[t];
+    let mut out = Vec::new();
+    let promos: Vec<PromotionType> = d.promotions.keys().filter(|&p| info.free_promotion[p]).collect();
+    if !promos.is_empty() {
+        let combats: Vec<String> = d.unit_combats.keys().filter(|&uc| info.free_promotion_unit_combat[uc]).map(|uc| display(d, uc).into_owned()).collect();
+        let who = if combats.is_empty() { "Units".to_string() } else { crate::names::and_list(&combats) };
+        for p in promos {
+            let fx = promo_effects(d, p);
+            let link = format!("[LINK={}]{}[\\LINK]", crate::names::name(d, p), display(d, p));
+            if fx.is_empty() {
+                out.push(format!("{who} start with {link}"));
+            } else {
+                out.push(format!("{who} start with {link} ({})", fx.join(", ")));
+            }
+        }
+    }
+    // Any other effects from `trait_lines` (Agnostic, Sprawling, Fallow, etc.), skipping the name
+    // line and the raw Free Promotions block already expanded above.
+    let raw = without_name(trait_lines(d, t, Some(c), false, false), &display(d, t));
+    let mut skip_combats = false;
+    for l in raw.split(NEWLINE) {
+        let trimmed = l.trim_start_matches("[SPACE]").trim();
+        let body = trimmed.strip_prefix("[ICON_BULLET]").unwrap_or(trimmed).trim();
+        if body.is_empty() {
+            continue;
+        }
+        if body.starts_with("Free Promotion (") || body.starts_with("Free Promotions (") {
+            skip_combats = true;
+            continue;
+        }
+        if skip_combats && l.starts_with("[SPACE][SPACE][SPACE][SPACE][ICON_BULLET]") {
+            continue;
+        }
+        skip_combats = false;
+        out.push(body.to_string());
+    }
+    out
+}
+
+/// Palace starting resources/mana and empire-wide bonuses for civilization `c`.
+fn palace_lines(d: &GameData, c: CivilizationType) -> Vec<String> {
+    let Some(palace_class) = d.ty::<BuildingClassType>("BUILDINGCLASS_PALACE") else {
+        return Vec::new();
+    };
+    let Some(palace) = civ_building(d, Some(c), palace_class) else {
+        return Vec::new();
+    };
+    let p = &d.buildings[palace];
+    let mut out = Vec::new();
+    let mut bonuses = Vec::new();
+    for b in [p.free_bonus, p.free_bonus2, p.free_bonus3].into_iter().flatten() {
+        if !bonuses.contains(&b) {
+            bonuses.push(b);
+        }
+    }
+    if !bonuses.is_empty() {
+        let names: Vec<String> = bonuses.iter().map(|&b| format!("[LINK={}]{}[\\LINK]", crate::names::name(d, b), display(d, b))).collect();
+        out.push(format!("Starting resources: {}", names.join(", ")));
+    }
+    for y in 0..YieldType::NUM {
+        let n = p.global_sea_plot_yield_change[y];
+        if n != 0 {
+            out.push(format!("{n:+}{} on all water tiles", YIELD_ICONS[y]));
+        }
+    }
+    if p.all_city_defense_modifier != 0 {
+        out.push(format!("{:+}% Defense in all cities", p.all_city_defense_modifier));
+    }
+    if p.global_health != 0 {
+        let icon = if p.global_health > 0 { "[ICON_HEALTHY]" } else { "[ICON_UNHEALTHY]" };
+        out.push(format!("{:+} {icon} in all cities", p.global_health));
+    }
+    if p.global_war_weariness_modifier != 0 {
+        out.push(format!("{:+}% War Weariness", p.global_war_weariness_modifier));
+    }
+    if p.great_people_rate_change != 0 {
+        let kind = p.great_people_unit_class.map(|uc| format!(" ({})", display(d, uc))).unwrap_or_default();
+        out.push(format!("{:+}[ICON_GREATPEOPLE]{kind} per turn in the capital", p.great_people_rate_change));
+    }
+    if p.great_people_rate_modifier != 0 {
+        out.push(format!("{:+}% [ICON_GREATPEOPLE] rate in the capital", p.great_people_rate_modifier));
+    }
+    if p.military_production_modifier != 0 {
+        out.push(format!("{:+}% military unit production in the capital", p.military_production_modifier));
+    }
+    out
+}
+
+/// Mechanical effect lines of a civilization's world ritual (from its spell's help if one spends
+/// its charge, else from the ritual's own help).
+fn world_ritual_effect_lines(d: &GameData, r: ProjectType, spell: Option<SpellType>) -> Vec<String> {
+    let raw = spell
+        .and_then(|s| {
+            let key = &d.spells[s].base.help;
+            let text = crate::names::text(d, key);
+            (!key.is_empty() && text != key).then_some(text)
+        })
+        .or_else(|| {
+            let key = &d.projects[r].base.help;
+            let text = crate::names::text(d, key);
+            (!key.is_empty() && text != key).then_some(text)
+        });
+    let Some(raw) = raw else { return Vec::new() };
+    raw.split(NEWLINE)
+        .map(|l| {
+            let l = l.trim_start_matches("[SPACE]").trim();
+            l.strip_prefix("[ICON_BULLET]").unwrap_or(l).trim().to_string()
+        })
+        .filter(|l| !l.is_empty())
+        .collect()
+}
+
 /// What a civilization brings (C++ `parseCivInfos` for the civilization picker): its starting
-/// techs, trait, hero, world spell, terrain yields, unique and blocked units and buildings, and
-/// its special abilities (its XML help).
+/// techs, trait (with effects), default race (with effects), palace starting resources and empire
+/// bonuses, hero, world spell (with effects), terrain yields, unique and blocked units and
+/// buildings, and its special abilities (auto-generated rules and XML help).
 pub fn civ_help(d: &GameData, c: CivilizationType) -> String {
     let info = &d.civilizations[c];
     let head = |b: &mut String, key: &str| {
         b.push_str(NEWLINE);
         b.push_str(&format!("[COLOR_ALT_HIGHLIGHT_TEXT]{}[COLOR_REVERT]", txt(d, key, &[])));
     };
+    let head_label = |b: &mut String, label: &str| {
+        b.push_str(NEWLINE);
+        b.push_str(&format!("[COLOR_ALT_HIGHLIGHT_TEXT]{label}[COLOR_REVERT]"));
+    };
     let item = |b: &mut String, s: &str| b.push_str(&format!("{NEWLINE}[SPACE][SPACE][ICON_BULLET]{s}"));
+    let sub_item = |b: &mut String, s: &str| b.push_str(&format!("{NEWLINE}[SPACE][SPACE][SPACE][SPACE][ICON_BULLET]{s}"));
     let none = |b: &mut String, key: &str| b.push_str(&format!("{NEWLINE}[SPACE][SPACE]{}", txt(d, key, &[])));
     let mut b = format!("[COLOR_HIGHLIGHT_TEXT]{}[COLOR_REVERT]", display(d, c));
 
@@ -448,44 +580,30 @@ pub fn civ_help(d: &GameData, c: CivilizationType) -> String {
     if let Some(t) = info.civ_trait {
         head(&mut b, "TXT_KEY_CIV_TRAIT");
         item(&mut b, &display(d, t));
+        for line in civ_trait_effects(d, t, c) {
+            sub_item(&mut b, &line);
+        }
+    }
+    if let Some(race) = info.default_race {
+        head_label(&mut b, "Default Race");
+        let fx: Vec<String> = promo_effects(d, race).into_iter().filter(|l| !l.starts_with("Race:")).collect();
+        let link = format!("[LINK={}]{}[\\LINK]", crate::names::name(d, race), display(d, race));
+        if fx.is_empty() {
+            item(&mut b, &link);
+        } else {
+            item(&mut b, &format!("{link}: {}", fx.join(", ")));
+        }
+    }
+    let palace = palace_lines(d, c);
+    if !palace.is_empty() {
+        head_label(&mut b, "Palace");
+        for line in palace {
+            item(&mut b, &line);
+        }
     }
     if let Some(hero) = info.hero {
         head(&mut b, "TXT_KEY_HERO_PEDIA");
         item(&mut b, &display(d, hero));
-    }
-    // This game's (docs/CARDS.md, "New civilizations").
-    if let Some(p) = info.unit_promotion {
-        b.push_str(&format!("{NEWLINE}[ICON_BULLET]Its land units start with the [LINK=literal]{}[\\LINK] promotion", display(d, p)));
-    }
-    // This game's (docs/PORTING.md, "The Doviello are few and hardy").
-    if info.squad_places_change != 0 {
-        let n = info.squad_places_change;
-        b.push_str(&format!("{NEWLINE}[ICON_BULLET]{n:+} squad {}", if n.abs() == 1 { "place" } else { "places" }));
-    }
-    if let Some(p) = info.fighter_promotion {
-        // What the promotion does, on the line that names it.
-        let effects = super::promotion::effects(d, p).replace("[ICON_BULLET]", "");
-        let effects: Vec<&str> = effects.split(NEWLINE).map(str::trim).filter(|l| !l.is_empty()).collect();
-        b.push_str(&format!(
-            "{NEWLINE}[ICON_BULLET]Its land combat units (of heroes, only its own) start with the [LINK=literal]{}[\\LINK] promotion: {}",
-            display(d, p),
-            effects.join(", ")
-        ));
-    }
-    if info.fighter_cost_percent != 0 {
-        b.push_str(&format!("{NEWLINE}[ICON_BULLET]{:+}%[ICON_PRODUCTION] cost for those units", info.fighter_cost_percent));
-    }
-    // This game's (docs/CARDS.md, Wake the Hill Clans).
-    for y in 0..YieldType::NUM {
-        let n = info.hills_yield_change[y];
-        if n != 0 {
-            b.push_str(&format!("{NEWLINE}[ICON_BULLET]{n:+}{} on each of its plots on hills", YIELD_ICONS[y]));
-        }
-    }
-    if info.embarked_moves_change != 0 {
-        let n = info.embarked_moves_change;
-        let tiles = if n.abs() == 1 { "tile" } else { "tiles" };
-        b.push_str(&format!("{NEWLINE}[ICON_BULLET]{n:+} water {tiles} per turn for its land units in boats"));
     }
     let rituals = world_rituals(d, c);
     if !rituals.is_empty() {
@@ -498,6 +616,9 @@ pub fn civ_help(d: &GameData, c: CivilizationType) -> String {
         match spell {
             Some(s) => item(&mut b, &format!("{} (charge: {}, base cost {cost})", display(d, s), display(d, r))),
             None => item(&mut b, &format!("{} (acts at completion, base cost {cost})", display(d, r))),
+        }
+        for line in world_ritual_effect_lines(d, r, spell) {
+            sub_item(&mut b, &line);
         }
     }
     let mut first = true;
@@ -585,13 +706,56 @@ pub fn civ_help(d: &GameData, c: CivilizationType) -> String {
     if !found {
         none(&mut b, "TXT_KEY_MISC_CIV_BLOCKED_BUILDINGS_NO");
     }
+    // Auto-generated civilization-wide rules (card civs, Doviello, Lanun, Hill Clans) belong under
+    // Special Abilities alongside the XML help rather than under Hero.
+    let mut special: Vec<String> = Vec::new();
+    // This game's (docs/CARDS.md, "New civilizations").
+    if let Some(p) = info.unit_promotion {
+        special.push(format!("Its land units start with the [LINK=literal]{}[\\LINK] promotion", display(d, p)));
+    }
+    // This game's (docs/PORTING.md, "The Doviello are few and hardy").
+    if info.squad_places_change != 0 {
+        let n = info.squad_places_change;
+        special.push(format!("{n:+} squad {}", if n.abs() == 1 { "place" } else { "places" }));
+    }
+    if let Some(p) = info.fighter_promotion {
+        let effects = promo_effects(d, p);
+        special.push(format!(
+            "Its land combat units (of heroes, only its own) start with the [LINK=literal]{}[\\LINK] promotion: {}",
+            display(d, p),
+            effects.join(", ")
+        ));
+    }
+    if info.fighter_cost_percent != 0 {
+        special.push(format!("{:+}%[ICON_PRODUCTION] cost for those units", info.fighter_cost_percent));
+    }
+    // This game's (docs/CARDS.md, Wake the Hill Clans).
+    for y in 0..YieldType::NUM {
+        let n = info.hills_yield_change[y];
+        if n != 0 {
+            special.push(format!("{n:+}{} on each of its plots on hills", YIELD_ICONS[y]));
+        }
+    }
+    if info.embarked_moves_change != 0 {
+        let n = info.embarked_moves_change;
+        let tiles = if n.abs() == 1 { "tile" } else { "tiles" };
+        special.push(format!("{n:+} water {tiles} per turn for its land units in boats"));
+    }
     let help = crate::names::text(d, &info.base.help);
     if !info.base.help.is_empty() && help != info.base.help {
-        head(&mut b, "TXT_KEY_MISC_CIV_SPECIAL_ABILITIES");
         // Some texts bring their own bullets.
         for l in help.split(NEWLINE) {
-            let l = l.trim_start_matches("[SPACE]").trim_start();
-            item(&mut b, l.strip_prefix("[ICON_BULLET]").unwrap_or(l));
+            let l = l.trim_start_matches("[SPACE]").trim();
+            let l = l.strip_prefix("[ICON_BULLET]").unwrap_or(l).trim();
+            if !l.is_empty() {
+                special.push(l.to_string());
+            }
+        }
+    }
+    if !special.is_empty() {
+        head(&mut b, "TXT_KEY_MISC_CIV_SPECIAL_ABILITIES");
+        for l in special {
+            item(&mut b, &l);
         }
     }
     b
@@ -956,6 +1120,61 @@ mod tests {
         let leader = leader_help(d, d.t::<LeaderHeadType>("LEADER_SARIEL"), Some(host));
         for part in ["Iconoclast", "Charismatic", "Evil"] {
             assert!(leader.contains(part), "{part}: {leader}");
+        }
+    }
+
+    /// Every playable civilization shows its distinctive mechanics: Special Abilities, palace
+    /// starting resources, world spell effects, trait effects when it has a civ trait, and default
+    /// race effects when it has a default race. Auto-generated civ rules sit under Special
+    /// Abilities, not under Hero.
+    #[test]
+    fn every_playable_civilization_describes_its_distinctive_mechanics() {
+        let d = ffh_data::global();
+        let mut count = 0;
+        for c in d.civilizations.keys().filter(|&c| {
+            let info = &d.civilizations[c];
+            info.playable && !info.base.graphical_only && crate::names::name(d, c) != "CIVILIZATION_RANDOM"
+        }) {
+            count += 1;
+            let page = civ_help(d, c);
+            let cname = crate::names::name(d, c);
+            assert!(page.contains("Special Abilities"), "{cname}: missing Special Abilities\n{page}");
+            assert!(page.contains("Palace") && page.contains("Starting resources:"), "{cname}: missing Palace resources\n{page}");
+            if d.civilizations[c].civ_trait.is_some() {
+                let section = page.split("[COLOR_ALT_HIGHLIGHT_TEXT]Civilization Trait[COLOR_REVERT]").nth(1).unwrap().split("[COLOR_ALT_HIGHLIGHT_TEXT]").next().unwrap();
+                assert!(section.contains("[SPACE][SPACE][SPACE][SPACE][ICON_BULLET]"), "{cname}: civ trait lacks effect lines:\n{section}");
+            }
+            if d.civilizations[c].default_race.is_some() {
+                assert!(page.contains("[COLOR_ALT_HIGHLIGHT_TEXT]Default Race[COLOR_REVERT]"), "{cname}: missing Default Race\n{page}");
+            }
+            if !world_rituals(d, c).is_empty() {
+                let section = page.split("[COLOR_ALT_HIGHLIGHT_TEXT]World Spell[COLOR_REVERT]").nth(1).unwrap().split("[COLOR_ALT_HIGHLIGHT_TEXT]").next().unwrap();
+                assert!(section.contains("[SPACE][SPACE][SPACE][SPACE][ICON_BULLET]"), "{cname}: world spell lacks effect lines:\n{section}");
+            }
+        }
+        assert_eq!(count, 19);
+        // Doviello's Pack-Hardened and Lanun's boat bonus live under Special Abilities, not Hero.
+        for (civ, needle) in [("CIVILIZATION_DOVIELLO", "Pack-Hardened"), ("CIVILIZATION_LANUN", "water tile per turn")] {
+            let page = civ_help(d, d.t::<CivilizationType>(civ));
+            let special = page.split("[COLOR_ALT_HIGHLIGHT_TEXT]Special Abilities[COLOR_REVERT]").nth(1).unwrap();
+            assert!(special.contains(needle), "{civ}: expected {needle:?} under Special Abilities\n{page}");
+        }
+        // Spot-check signature mechanics of previously undocumented civilizations.
+        for (civ, parts) in [
+            ("CIVILIZATION_AMURITES", &["Cave of Ancestors", "Spellstaff", "Govannon", "Wellspring"][..]),
+            ("CIVILIZATION_CALABIM", &["Feast", "Gift Vampirism", "Governor's Manor", "Elder Councils"][..]),
+            ("CIVILIZATION_CLAN_OF_EMBERS", &["Warrens", "Barbarians", "Orcish"][..]),
+            ("CIVILIZATION_GRIGORI", &["Adventurers", "cannot adopt a state religion", "Grigori Tavern"][..]),
+            ("CIVILIZATION_HIPPUS", &["Horses", "Horselord", "+1 Movement Range"][..]),
+            ("CIVILIZATION_KHAZAD", &["Overflowing", "+40%", "+20% Defense in all cities"][..]),
+            ("CIVILIZATION_LANUN", &["+1[ICON_FOOD] on all water tiles", "Pirate Cove", "Seafaring"][..]),
+            ("CIVILIZATION_LUCHUIRP", &["Barnaxus", "Blasting Workshop", "Mud Golem", "Ritual: Upgrade"][..]),
+            ("CIVILIZATION_SHEAIM", &["Planar Gates", "Armageddon Counter", "Pyre Zombies", "Sundered"][..]),
+        ] {
+            let page = civ_help(d, d.t::<CivilizationType>(civ));
+            for part in parts {
+                assert!(page.contains(part), "{civ}: missing {part:?}\n{page}");
+            }
         }
     }
 }

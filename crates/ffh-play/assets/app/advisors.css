@@ -63,14 +63,25 @@ html.iso.hd2d .ng-leader-name { font-size: 20px; font-weight: 600; color: var(--
 html.iso.hd2d .ng-who .ng-leader { font-size: 14px; }
 html.iso.hd2d .ng-bio { min-width: 0; }
 html.iso.hd2d .ng-bio .civ-summary { margin-top: 10px; color: #c4cede; }
+html.iso.hd2d .ng-civ-profile { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
 html.iso.hd2d .ng-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-content: start; }
 html.iso.hd2d .ng-fact { min-width: 0; overflow-wrap: anywhere; }
+html.iso.hd2d .ng-fact-wide { grid-column: 1 / -1; }
+html.iso.hd2d .ng-special {
+  padding: 8px 11px; background: var(--hd-strip); border-left: 2px solid var(--hd-gold-mid); border-radius: 0 6px 6px 0;
+}
 html.iso.hd2d .ng-leader .ng-fact { margin-top: 9px; }
 html.iso.hd2d .ng-fact strong {
   display: block; margin-bottom: 4px; padding-bottom: 2px; border-bottom: 1px solid var(--hd-faint);
   font-size: 15px; font-weight: 600;
 }
 html.iso.hd2d .ng-fact strong > span[data-tag="color"] { color: var(--hd-gold-mid) !important; }
+html.iso.hd2d .ng-about span.link.has-tip {
+  color: var(--hd-gold-lt); text-decoration: underline dotted rgba(232, 198, 120, 0.55); text-underline-offset: 2px; cursor: help;
+}
+html.iso.hd2d .ng-about span.link.has-tip:is(:hover, :focus-visible) {
+  color: #fff6dc; text-decoration-color: #fff6dc;
+}
 html.iso.hd2d .ng-about .ng-pedia { grid-column: 1 / -1; margin: 0; }
 html.iso.hd2d .ng-pedia summary { color: var(--hd-gold-lt); }
 html.iso.hd2d .ng-about .ng-pedia > div { max-width: 76ch; margin: 8px auto; line-height: 1.5; }
