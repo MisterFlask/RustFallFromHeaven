@@ -1683,6 +1683,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     - **The Infernals know Guilds** (2026-12-23): they know `TECH_GUILDS`
       beside the world's techs, and Hyborem's favourite civic is Guilds (it was
       Apprenticeship). They need no food, so every citizen can be a specialist.
+    - **The Infernals know Sailing** (2026-12-25, the owner's decision), whatever the world knows: they often come to a
+      small island, and with Sailing their Settlers can leave it in boats (docs/NAVAL.md, 3.2).
 
 **Balance** (after `classic-1`, each the owner's decision)
 

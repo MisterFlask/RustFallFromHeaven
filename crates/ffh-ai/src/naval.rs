@@ -698,6 +698,60 @@ pub(crate) fn new_ship_serves(ai: &Ai, g: &Game, p: PlayerId, ut: UnitType, from
     })
 }
 
+/// The most turns in boats, landing included, a settler crosses to a site.
+pub(crate) const BOATS_VOYAGE: i32 = 15;
+
+/// Can a settler trained in the port on `from` cross in boats (docs/NAVAL.md, 3.2) to one of `sites`, as
+/// far as its team knows: over water in its range, not closed to it, in [`BOATS_VOYAGE`] turns? An
+/// estimate for production, which has no settler yet; the settler asks the path finder.
+pub(crate) fn boats_reach(g: &Game, p: PlayerId, from: PlotIdx, sites: &[(PlotIdx, i32)]) -> bool {
+    let team = g.players[p].team;
+    if !g.team_has_sailing(team) {
+        return false;
+    }
+    let open = |q: PlotIdx| {
+        let owner = g.map.plots[q].owner.map(|o| g.players[o].team);
+        g.plot_is_water(q)
+            && !g.plot_is_impassable(q)
+            && g.map.plots[q].revealed[team]
+            && g.plot_in_sea_range(team, q)
+            && (g.team_is_friendly_territory(team, owner) || owner.is_none_or(|o| g.at_war(team, o) || g.team_is_open_borders(team, o)))
+    };
+    let mut seen = vec![false; g.map.num_plots()];
+    let mut edge = vec![from];
+    seen[from.idx()] = true;
+    // (The last turn is the landing.)
+    for _ in 1..BOATS_VOYAGE {
+        let mut next = Vec::new();
+        for at in edge {
+            let (x, y) = g.map.xy(at);
+            for i in 0..DirectionType::NUM {
+                let Some(q) = g.plot_direction(x, y, DirectionType::from_usize(i)) else { continue };
+                if !seen[q.idx()] && open(q) {
+                    seen[q.idx()] = true;
+                    if sites.iter().any(|&(site, _)| lands_beside(g, team, q, site)) {
+                        return true;
+                    }
+                    next.push(q);
+                }
+            }
+        }
+        edge = next;
+    }
+    false
+}
+
+/// The ship in port on settler `u`'s plot it can board now, one that reaches a site ([`ship_site`]).
+pub(crate) fn ship_in_port(ai: &Ai, g: &Game, v: &mut View, u: UnitId) -> Option<UnitId> {
+    let here = g.unit_plot(u);
+    if !g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == v.p) {
+        return None;
+    }
+    let ships: Vec<UnitId> =
+        g.map.plots[here].units.iter().copied().filter(|&t| g.units[t].owner == v.p && takes_settlers(g, t) && g.unit_can_load_unit(u, t, here)).collect();
+    ships.into_iter().find(|&t| ship_site(ai, g, v, t).is_some())
+}
+
 /// A settler with no site it can walk to, while a site lies on the coast of another landmass (one
 /// with cities of ours too: the ship lands it beside any site of `sites::sites_by_ship`): walk to a
 /// coastal city and board a ship there that takes settlers ([`takes_settlers`]) and reaches a site
@@ -717,10 +771,7 @@ pub fn settler_overseas(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: Un
     }
     let in_port = g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == p && is_coastal_city(g, c));
     if in_port {
-        let ships: Vec<UnitId> =
-            g.map.plots[here].units.iter().copied().filter(|&t| g.units[t].owner == p && takes_settlers(g, t) && g.unit_can_load_unit(u, t, here)).collect();
-        let ship = ships.into_iter().find(|&t| ship_site(ai, g, v, t).is_some());
-        if let Some(t) = ship {
+        if let Some(t) = ship_in_port(ai, g, v, u) {
             crate::trace!(g, p, "settler {:?} boards {:?} at {:?}", u, t, g.map.xy(here));
             let others: Vec<UnitId> = g.groups[grp].units.iter().copied().filter(|&o| o != u).collect();
             g.unit_load_unit(u, t);
@@ -2013,7 +2064,7 @@ fn boats_home(g: &Game, p: PlayerId, grp: GroupId, here: PlotIdx) -> Option<Plot
 }
 
 /// Whether team `team` sees an enemy warship within `range` plots of `here`.
-fn enemy_warship_near(g: &Game, team: TeamId, here: PlotIdx, range: i32) -> bool {
+pub(crate) fn enemy_warship_near(g: &Game, team: TeamId, here: PlotIdx, range: i32) -> bool {
     let (x, y) = g.map.xy(here);
     for dx in -range..=range {
         for dy in -range..=range {
@@ -2049,11 +2100,16 @@ pub(crate) fn walk_home_in_boats(g: &mut Game, grp: GroupId, here: PlotIdx) -> b
     true
 }
 
-/// A land group of ours in boats (section 8): it goes on to the nearest city of ours it reaches in
-/// boats (`MOVE_BOATS`), else waits. True: its turn is over.
-pub(crate) fn in_boats(g: &mut Game, v: &View, grp: GroupId, u: UnitId) -> bool {
+/// A land group of ours in boats (section 8): a settler's goes on to its site
+/// (`expansion::settler_in_boats`); any other, and one with no site left, goes on to the nearest city of
+/// ours it reaches in boats (`MOVE_BOATS`), else waits. True: its turn is over.
+pub(crate) fn in_boats(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     if v.barbarian || !g.unit_is_in_boats(u) {
         return false;
+    }
+    let settler = g.groups[grp].units.iter().copied().find(|&o| g.d.units[g.units[o].unit_type].found);
+    if settler.is_some_and(|s| crate::expansion::settler_in_boats(ai, g, v, grp, s)) {
+        return true;
     }
     let here = g.unit_plot(u);
     crate::trace!(g, v.p, "group {:?} ({} units) in boats at {:?}", grp, g.groups[grp].units.len(), g.map.xy(here));
@@ -2123,10 +2179,6 @@ mod tests {
         let p = PlayerId(0);
         let mut g = two_landmass_game_with(5, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
         plains_are_sites(&mut g, p);
-        let team = g.players[p].team;
-        for tech in ["TECH_SAILING", "TECH_OPTICS"] {
-            g.team_set_has_tech(team, g.d.t::<TechType>(tech), true, Some(p), false, false);
-        }
         g.player_init_city(p, 9, 5, true, true);
         for y in 3..=8 {
             let q = g.map.plot_xy(8, y).unwrap();
@@ -2154,6 +2206,12 @@ mod tests {
         let told = g.telemetry_json().unwrap();
         assert!(told.contains("\"settler\":{\"ship\":1}"), "and says so: {told}");
 
+        // (Only now Sailing, with which it would cross in boats.)
+        let team = g.players[p].team;
+        for tech in ["TECH_SAILING", "TECH_OPTICS"] {
+            g.team_set_has_tech(team, g.d.t::<TechType>(tech), true, Some(p), false, false);
+        }
+
         let ship = g.player_init_unit(p, g.d.t("UNIT_TRIREME"), 9, 5, Some(UnitAIType::UNITAI_SETTLER_SEA), None);
         assert!(g.unit_can_load_unit(u, ship, here));
         g.unit_load_unit(u, ship);
@@ -2168,6 +2226,67 @@ mod tests {
         let grp = g.units[ashore].group.unwrap();
         crate::expansion::settler(&ai, &mut g, &mut v, grp, ashore);
         assert!(!v.claimed.is_empty() && v.claimed.iter().all(|&q| overseas(g.map.xy(q).0)), "ashore: {:?}", v.claimed);
+    }
+
+    /// With Sailing and no ship, a settler waits in port for an escort, not for a ship; with one both
+    /// cross in boats and go on to the site, not home.
+    #[test]
+    fn a_settler_crosses_in_boats_with_its_escort() {
+        let (mut g, p) = settler_game();
+        g.player_init_city(p, 9, 5, true, true);
+        crate::testkit::remove_guards(&mut g);
+        let u = g.player_init_unit(p, g.d.t("UNIT_SETTLER"), 9, 5, Some(UnitAIType::UNITAI_SETTLE), None);
+        let (here, grp) = (g.unit_plot(u), g.units[u].group.unwrap());
+        for o in g.map.plots[here].units.clone() {
+            if o != u {
+                g.unit_kill(o, false, None);
+            }
+        }
+        let ai = Ai::new();
+        let mut v = View::new(&g, p);
+        crate::expansion::settler(&ai, &mut g, &mut v, grp, u);
+        assert_eq!(g.unit_plot(u), here, "no escort: it stays");
+        assert_eq!(settler_waiting(&g, p), None, "and calls no ship");
+        assert_eq!(g.groups[grp].ai_mission_ai_type, Some(MissionAIType::MISSIONAI_FOUND), "but an escort");
+
+        // (Ships of ours all along the strait take neither aboard.)
+        for y in 3..=8 {
+            g.player_init_unit(p, g.d.t("UNIT_CARAVEL"), 10, y, Some(UnitAIType::UNITAI_EXPLORE_SEA), None);
+        }
+        let e = g.player_init_unit(p, g.d.t("UNIT_WARRIOR"), 9, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        g.units[u].moves = 0;
+        let mut v = View::new(&g, p);
+        crate::expansion::settler(&ai, &mut g, &mut v, grp, u);
+        assert!(g.unit_is_in_boats(u) && g.unit_is_in_boats(e), "both cross");
+        assert_eq!(g.units[e].group, g.units[u].group);
+
+        for _ in 0..BOATS_VOYAGE {
+            if !g.plot_is_water(g.unit_plot(u)) {
+                break;
+            }
+            g.group_clear_mission_queue(grp);
+            for o in [u, e] {
+                g.units[o].moves = 0;
+            }
+            let mut v = View::new(&g, p);
+            assert!(in_boats(&ai, &mut g, &mut v, grp, u));
+        }
+        assert!(g.map.xy(g.unit_plot(u)).0 >= 11, "ashore on the far side: {:?}", g.map.xy(g.unit_plot(u)));
+        assert_eq!(g.unit_plot(e), g.unit_plot(u), "with its escort");
+    }
+
+    /// Production counts on boats only with Sailing.
+    #[test]
+    fn boats_reach_a_site_with_sailing_only() {
+        let (mut g, p) = settler_game();
+        let c = g.player_init_city(p, 9, 5, true, true);
+        let from = g.city_plot(c);
+        let sites = sites::overseas_sites_uncached(&g, p);
+        assert!(!sites.is_empty() && boats_reach(&g, p, from, &sites));
+        assert!(!boats_reach(&g, p, from, &[]));
+        let team = g.players[p].team;
+        g.team_set_has_tech(team, g.d.t::<TechType>("TECH_SAILING"), false, Some(p), false, false);
+        assert!(!boats_reach(&g, p, from, &sites));
     }
 
     /// A Bannor player on the western landmass that can train Caravels, sites on the eastern one.

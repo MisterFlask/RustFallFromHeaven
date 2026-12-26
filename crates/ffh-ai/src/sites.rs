@@ -16,7 +16,8 @@ const SITE_RANGE: i32 = 7;
 /// Distances from its settlers at which a player without a city looks for a site: the next one only
 /// while the one before holds none.
 const FIRST_CITY_RANGES: [i32; 3] = [3, SITE_RANGE, OVERSEAS_RANGE];
-/// Maximum distance from a coastal city of ours at which overseas sites are considered.
+/// Distance from a coastal city of ours at which overseas sites are considered, at least
+/// ([`overseas_range`]).
 const OVERSEAS_RANGE: i32 = 14;
 /// Number of sites kept.
 const MAX_SITES: usize = 6;
@@ -197,7 +198,13 @@ fn compute_above(g: &Game, p: PlayerId, standard: i32) -> Vec<(PlotIdx, i32)> {
     spaced(g, scored, min_value)
 }
 
-/// Adds to `scored` the coastal plots of landmasses without a city of ours, within OVERSEAS_RANGE of
+/// How far from a coastal city of ours an overseas site may lie: OVERSEAS_RANGE, or as far as our range
+/// at sea (`Game::team_sea_range`) and the step ashore when that is more.
+fn overseas_range(g: &Game, team: TeamId) -> i32 {
+    OVERSEAS_RANGE.max(g.team_sea_range(team) + 1)
+}
+
+/// Adds to `scored` the coastal plots of landmasses without a city of ours, within [`overseas_range`] of
 /// our coastal cities, that are not `seen` yet. None without a city. (The plots `seen` nearer to our
 /// cities need no such test: `player_ai_found_value` gives an inland plot of a landmass without a
 /// city of ours 0.)
@@ -206,13 +213,14 @@ fn score_across_water(g: &Game, p: PlayerId, seen: &mut [bool], scored: &mut Vec
     let team = pl.team;
     let home_areas: Vec<Option<AreaId>> = pl.cities.iter().map(|&c| g.map.plots[g.city_plot(c)].area).collect();
     let min_water = g.d.defines.min_water_size_for_ocean;
+    let range = overseas_range(g, team);
     for &c in &pl.cities {
         if !g.city_is_coastal(c, min_water) {
             continue;
         }
         let (cx, cy) = (g.cities[c].x, g.cities[c].y);
-        for dx in -OVERSEAS_RANGE..=OVERSEAS_RANGE {
-            for dy in -OVERSEAS_RANGE..=OVERSEAS_RANGE {
+        for dx in -range..=range {
+            for dy in -range..=range {
                 let Some(q) = g.plot_xy(cx, cy, dx, dy) else { continue };
                 if seen[q.idx()] {
                     continue;

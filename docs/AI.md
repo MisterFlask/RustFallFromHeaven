@@ -1699,10 +1699,19 @@ odds turn bad, and moves in.
   fleets out. It places no ship orders for a fleet and sets no waypoints.
 
 - **Overseas sites**: when no site is left on a landmass where we have cities, `sites.rs` also
-  scores the coastal plots of other landmasses within 14 plots of our coastal cities. While a site is
+  scores the coastal plots of other landmasses within 14 plots of our coastal cities (farther when our
+  range at sea is, with the step ashore). While a site is
   left at home that a settler has no way to, the settler, the ship that carries it, and the settler
   once ashore still know them (`sites::sites_by_ship`); training settlers does not.
-- **Settling by sea**: a settler with no site it can walk to, while there is one on the coast of
+- **Settling in boats** (`expansion::settler_in_boats`; docs/NAVAL.md, 3.2): a settler with no site it can
+  walk to, and no ship in port that takes it to one, crosses in boats once its team knows Sailing: to the
+  site of best value / (turns + 3) that a path over water in our range reaches in 15 turns. It takes an
+  escort from its plot as on land, and waits in its city for one (up to 10 turns), or for a second when
+  the first does not cover the danger at the site. It does not leave a city with an enemy warship in sight within 3
+  plots, nor for a site with one. At sea it decides again each turn, and goes home when no site is left
+  (`naval::in_boats`). Production trains such a settler without a transport when a site can be reached
+  so (`naval::boats_reach`).
+- **Settling by sea**: a settler with no site it can walk to and no crossing in boats, while there is one on the coast of
   another landmass (also one where we have cities), goes to the nearest coastal city it has a way to and boards a transport there (`loadUnit`, its escort too when there is room)
   that takes settlers and reaches one of the sites by a way the rules find (`ship_site`); production
   builds the transport (`UNITAI_SETTLER_SEA`; Trireme, Caravel, Galleon...) in that port unless there is

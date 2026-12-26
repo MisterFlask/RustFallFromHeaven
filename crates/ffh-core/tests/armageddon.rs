@@ -510,6 +510,7 @@ fn hyborem_arrives_at_25_and_only_then() {
     assert!(!sides.mortal && sides.demonic);
     assert!(!g.players[h].units.is_empty());
     assert!(g.team_is_has_tech(g.players[h].team, Some(d.t::<TechType>("TECH_GUILDS"))), "they know Guilds");
+    assert!(g.team_is_has_tech(g.players[h].team, Some(d.t::<TechType>("TECH_SAILING"))), "they know Sailing");
     // Once.
     g.armageddon_do_turn();
     assert_eq!(infernals(&g), 1);

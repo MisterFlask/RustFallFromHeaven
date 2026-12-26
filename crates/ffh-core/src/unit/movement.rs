@@ -783,7 +783,7 @@ impl Game {
             DomainType::DOMAIN_LAND => {
                 // UNOFFICIAL_PATCH 10/30/09 (Mongoose SDK): BtS tested only `isWater()`.
                 if self.plot_is_water(plot) && !self.unit_can_move_all_terrain(u) {
-                    return true;
+                    return !self.unit_founds_over_water(u);
                 }
             }
             DomainType::DOMAIN_AIR => {
@@ -807,6 +807,14 @@ impl Game {
         }
 
         false
+    }
+
+    /// Whether `u` is of an AI group on its way to found a city in boats (docs/NAVAL.md, 3.2): it does
+    /// not board a ship it passes, which has errands of its own and may have no room for its escort.
+    fn unit_founds_over_water(&self, u: UnitId) -> bool {
+        !self.players[self.units[u].owner].human
+            && self.unit_can_use_boats(u)
+            && self.units[u].group.is_some_and(|grp| self.groups[grp].ai_mission_ai_type == Some(MissionAIType::MISSIONAI_FOUND))
     }
 
     /// C++ `CvUnit::canLoad` (CvUnit.cpp:4236-4255).

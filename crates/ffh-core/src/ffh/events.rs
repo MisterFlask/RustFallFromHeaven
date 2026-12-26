@@ -1541,6 +1541,9 @@ impl Game {
         // Not in FFH2: they know Guilds, whose unlimited specialists suit a
         // civilization that needs no food.
         self.team_set_has_tech(infernal_team, d.t::<TechType>("TECH_GUILDS"), true, Some(infernal_player), true, false);
+        // And Sailing: they often come to a small island, which their Settlers leave in boats
+        // (docs/NAVAL.md, 3.2).
+        self.team_set_has_tech(infernal_team, d.t::<TechType>("TECH_SAILING"), true, Some(infernal_player), true, false);
         let barbarian_team = self.players[self.barbarian_player()].team;
         self.team_make_peace(infernal_team, barbarian_team, true);
         // Card: The Falling of the Wings (docs/CARDS.md): -6 attitude between the Infernals and

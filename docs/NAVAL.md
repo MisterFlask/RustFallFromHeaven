@@ -176,7 +176,10 @@ Choices made where this spec was silent (each open to change):
   home in boats when a path in boats over water in range reaches a city of ours and no enemy
   warship it sees is within 3 plots; a group of ours in boats goes on to the nearest city of ours
   it reaches in boats. An AI army also steps aboard a transport of ours at sea beside it (the rules
-  now allow it). The war-target and settler crossings are not built.
+  now allow it). A settler with no site it can walk to and no ship in port crosses in boats with its
+  escort (`expansion::settler_in_boats`; docs/AI.md, "Settling in boats"), and boards no ship it
+  passes on the way (`unit_founds_over_water`). The war-target crossing is
+  not built.
 
 ### 3.6 The Rim: the current along the south edge (2026-12-25)
 
@@ -406,7 +409,7 @@ Choices made where this spec was silent (each open to change):
   enemy holds or contests), blockaders (one per enemy sea reaching into our range, three at most),
   within a fifth of the military's hammers. An invasion goes only at a city with a water plot whose
   lane (as we see it) is not cut (`way_in_range`), which fixes phase 1's targets beyond range. Not
-  built: the war-target and settler crossings in boats.
+  built: the war-target crossing in boats.
 
 ## 5. Lanes -- status: built (`Game::sea_lane`; used by 9.3, the outposts' lanes)
 

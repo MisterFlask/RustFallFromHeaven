@@ -21,6 +21,35 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## Settlers cross in boats, and Hyborem knows Sailing (2026-12-25)
+
+- **What for:** Hyborem comes to a small island in 11 of 16 games and stays at one or two cities. With Sailing
+  a land unit crosses water in boats, without a ship (docs/NAVAL.md, 3.2), but the AI never took a settler across so: one
+  with no site on its landmass waited in port for a transport.
+- **What:** `expansion::settler_in_boats` (docs/AI.md, "Settling in boats"), for every civilization. The
+  Infernals know Sailing when they come (docs/PORTING.md). An AI settler on its way in boats boards no ship it
+  passes (`unit_founds_over_water`): in one game a Trireme with room for one had taken the settler and left the escort.
+- **Games** (16 seeds, six civilizations, Quick, Small map, 195 turns, one run each):
+
+| | before | with it |
+|---|---|---|
+| Hyborem's cities, median (mean) | 2 (2.4) | 2 (3.0) |
+| on the 11 small islands, median | 2 | 2 |
+| cities he founded / captured, all games | 31 / 10 | 31 / 22 |
+| his share of the world's score, median | 7.95% | 7.24% |
+| the others' cities, all games | 549 | 548 |
+
+- Settlers of all civilizations set out in boats 26 times; 18 of the trips had a city founded within 22 turns,
+  2 were too late to tell. Of the 6 others, 4 stopped on land with no site left (a rival had founded beside one); the last
+  2 were not followed to the end. All civilizations together founded 59 cities overseas, as many as with Hyborem's
+  free Sailing alone: no gain in number shows.
+- **It does little for Hyborem:** two of the 11 islands went from 1 and 2 cities to 4; the others did not grow.
+  His settlers there hold with `no_site`: by the time he comes (turn 90 to 95) the coasts he knows in range
+  are taken. Most of the extra captures are on seeds with a large landmass, by land. Kept as a conceptually
+  right change (a gap for every civilization).
+- **Tried before, not in the game:** landing him on the roomiest open landmass 8 plots or more from every
+  capital gave a median of 5.5 cities, 55 captures and a 16.7% share on the same seeds.
+
 ## Hyborem at counter 25, and the Infernal Pact for the Contract (2026-12-25; a rules change the AI answers)
 
 - **What for:** the time Hyborem had to grow hung on when somebody learned the Infernal Pact (or on the
