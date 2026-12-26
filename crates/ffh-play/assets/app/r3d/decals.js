@@ -175,11 +175,18 @@ export function rasterDecals(world, map, cities) {
         const turf = lay?.paddock?.turf ? lay.paddock : null;
         if (lay?.fields.length || turf || VILLAGE.test(t)) tilled.push([x, y]);
         if (lay) {
-          // Rectangles, their corners nudged a little off square.
+          // Leave grass at the ends of the rows. Cut inwards so even a narrow
+          // riverside field keeps its bank clear and the seed fixes its outline.
           for (const [k, f] of lay.fields.entries()) {
-            const jx = (n) => (hashf(i, k, n) - 0.5) * 0.03;
+            const cut = (n, span) => Math.min(span * 0.24, 0.035 + hashf(i, k, n) * 0.07);
+            const w = f.x1 - f.x0, d = f.z1 - f.z0;
             g.fillStyle = level(f.crop);
-            poly(x, y, [[f.x0 + jx(1), f.z0 + jx(2)], [f.x1 + jx(3), f.z0 + jx(4)], [f.x1 + jx(5), f.z1 + jx(6)], [f.x0 + jx(7), f.z1 + jx(8)]]);
+            poly(x, y, [
+              [f.x0 + cut(1, w), f.z0], [f.x1 - cut(2, w), f.z0],
+              [f.x1, f.z0 + cut(3, d)], [f.x1, f.z1 - cut(4, d)],
+              [f.x1 - cut(5, w), f.z1], [f.x0 + cut(6, w), f.z1],
+              [f.x0, f.z1 - cut(7, d)], [f.x0, f.z0 + cut(8, d)],
+            ]);
           }
           if (turf) {
             // The paddock's turf, just inside its rails (their oval, wavering a little), with the

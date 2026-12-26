@@ -279,10 +279,13 @@ export function dressStatic(world, map, plots = null, env = staticEnv(world)) {
         const spot = unitAt.has(i) ? STRUCTURE_SPOT : [0, -0.02];
         const iid = idOf(`imp${i}`);
         const claimed = !!claims?.improvement.has(i);
+        // A field may replace just its barn, or a smoking plot just the ash.
+        // Keep the rest of the models and the part's particle emitter.
+        const painted = claims?.parts?.get(i);
         for (const im of parts) {
           const px = im.dx ?? spot[0], pz = im.dz ?? spot[1];
           const yaw = im.yaw ?? r.range(-0.4, 0.4), sc = im.scale ?? 1;
-          if (!claimed) place(im.asset, px, pz, { variant: im.variant ?? r.int(0, 7), param: im.param ?? family, scale: sc, sx: im.sx, sy: im.sy, sz: im.sz, yaw, float: im.float, draft: im.draft, id: im.id ?? iid, team, tint: im.tint });
+          if (!claimed && !painted?.has(im.asset)) place(im.asset, px, pz, { variant: im.variant ?? r.int(0, 7), param: im.param ?? family, scale: sc, sx: im.sx, sy: im.sy, sz: im.sz, yaw, float: im.float, draft: im.draft, id: im.id ?? iid, team, tint: im.tint });
           if (!claimed) for (const e of im.emit ?? []) emitters.push(partEmitter(e, x, y, px, pz, yaw, sc, im.float, H));
         }
       }

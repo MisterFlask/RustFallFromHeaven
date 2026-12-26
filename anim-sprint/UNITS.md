@@ -2,12 +2,17 @@
 
 ## Idle coverage
 
-All 1,031 `unit_*` sprites in `crates/ffh-play/assets/app/iso/` have a one-second idle: 489 units by
-type and civilization, 156 recruits and 386 specialists (`unit_role_*`).
+All 1,635 `unit_*` sprites in `crates/ffh-play/assets/app/iso/` have a one-second idle.
+These include 572 type and civilization drawings, 308 recruits and 755 specialists
+(`unit_role_*`), counting the separate variations of each kit.
 The HD-2D map and the battle plan, watch and report screens use these strips. The battle
 stage still chooses action poses and death effects separately. Reduced motion holds the rest pose.
 
-Of the 489, the first 145 loops stay intact, including the Clan of Embers ogre (its file is now
+The [December art revision](../docs/ART_STYLE_AUDIT.md) uses `lib/idle.py` for its 163
+new and revised drawings. This includes the current Basium, civilians and guards.
+Earlier rig coordinates apply to the older silhouettes.
+
+In the original group of 489, the first 145 loops included the Clan of Embers ogre (its file is now
 `ogre_embers_idle.png`). Of the other 344, 173 use joint rigs from `anim-all` and 50 use
 its procedural motion for ships, siege engines, large creatures and other special bodies.
 The remaining 121 use `lib/idle.py` with the sprint's sharpened mesh warp and control points

@@ -145,7 +145,7 @@ export class SpriteAtlas {
   /** Sprite `key` dyed in civilization `civ`'s colours (civdye.js) as it loads. Returns the
    *  variant's key. */
   dyed(key, civ, style) {
-    const decorated = style && (style.tier || style.drawn || style.seal || style.metal);
+    const decorated = style && (style.tier || style.drawn || style.seal || style.metal || style.fittings);
     const id = `${key}~${decorated ? style.id : civ}`;
     if (!this.base.has(id)) this.base.set(id, decorated ? { key, style } : { key, paint: (p) => civDye(p, civ) });
     return id;

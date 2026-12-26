@@ -110,6 +110,12 @@ gates Physician.
 - A production order or tech preview uses the unit type's innate race first,
   then the civilization's default. Existing units always use their actual race.
   A captured Warrior keeps its body even when a new owner changes the dye.
+- An Angel, Angel of Death, Einherjar, Valkyrie, Cinder Angel, Ashen Seraph,
+  Chaos Marauder, Eidolon, Stygian Guard, Ira or Death Knight of its native
+  race wears its own starting kit. A martial primary still brings its specialist
+  drawing. A native Herald, Ophanim, Repentant Angel or Seraph keeps its own
+  wings and anatomy through training and wears the primary’s seal. A change
+  of race uses the shared selection rules.
 - Nineteen special units, including the War Elephant, Gryphon Riders and
   the Witch-Hunter from the Prophet card, use a single figure and show their
   martial primary with a seal. This keeps the mount or signature equipment
@@ -126,10 +132,12 @@ gates Physician.
   feet. A role seal always stays with its fighter. Combat and the isometric
   map always use individual shields.
 
-The art lives in `tools/m7/roster/units/unit_role_*.png`. Recruit filenames end
+The shared art lives in `tools/m7/roster/units/unit_role_*.png`. Recruit filenames end
 in `_untrained` and identify the body and starting equipment. Specialist filenames
 identify the body, class and primary. `assets/app/unit_art.js` selects and paints
-the figure at load time. Recruits and specialists of both sexes have
+the figure at load time. Native kits use the type’s own sprite and its matching
+counterpart where available. See the [art guide](ART_STYLE_AUDIT.md) for the
+outlines, dye regions and equipment. Recruits and specialists of both sexes have
 separate drawings in `assets/app/pose/` for their supported attacks, hits
 and dodges. A healer can mend an ally, cast a learned spell or strike in
 melee. A defensive strike uses the shooting pose. The tests resolve the

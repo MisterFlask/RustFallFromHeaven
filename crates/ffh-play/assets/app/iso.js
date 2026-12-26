@@ -269,8 +269,8 @@ export function unitSpriteKeys(type, civ, look) {
   // civilization's look of the class.
   if (t && c && t !== c) names.push(t);
   if (civ && c) names.push(`${civ}_${c}`);
-  if (item) names.push("equipment_treasure");
   for (const n of [t, c]) if (n) names.push(n, ...(UNIT_ALIASES[n] ?? []));
+  if (item) names.push("equipment_treasure");
   if (info.found) names.push("settler");
   if (info.worker) names.push("worker");
   const combat = COMBAT_SPRITES[tname("UnitCombatType", info.unit_combat)];

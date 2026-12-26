@@ -323,21 +323,25 @@ column of each sphere).
   overlays all sample the same frame. The HD-2D test checks every frame for clipping.
 * **Recruits and specialists** (`app/unit_art.js`, 2026-12-20 and 21; the rules are in
   docs/PROMOTIONS.md "Recognizing a unit"). Most troops no longer wear their unit type's own
-  sprite. Before its martial primary a unit is one of 156 recruits, chosen by its starting
-  equipment, race and unique body (`unit_role_<body>_<kit>_untrained`); after it, one of 386
-  specialists by race, class and primary (`unit_role_<body>_<class>_<primary>`), shared by every
-  tier of the class. `roleSprite` puts that key ahead of the type's (`iso.js` `unitSpriteKeys`),
+  sprite. There are 308 recruit drawings by starting equipment, race and unique body
+  (`unit_role_<body>_<kit>_untrained`) and 755 specialist drawings by race, class and primary
+  (`unit_role_<body>_<class>_<primary>`), shared by every tier of the class. These counts
+  include the variants of each kit. `roleSprite` puts the matching drawing first
+  (`iso.js` `unitSpriteKeys`),
   on the map, in the battle and in the previews alike. Heroes, world units, animals, siege engines,
-  ships and guards without experience keep the type's own figure. `paintUnit` adds the owner's dye,
+  ships and guards without experience keep the type's own figure. Some angels and demons
+  have native kits. The four angels with unique anatomy keep it through training.
+  `paintUnit` unifies plum contours and steel highlights on role art, adds the owner's dye,
   tints the exposed weapon by its metal (`pose_weapons.js`) and draws the tier shield and, on a body
   with one drawing, the primary's seal.
 * **Civilization dyes** (`civdye.js`; docs/ART.md §7.4): a figure of a civilization with a dye is
   loaded as its variant (`SpriteAtlas.dyed`: `key~civ`, or `key~` and the style's id when it also
   carries a tier, a metal or a seal; the same mechanism as an owner's `key@css`), its cloth
-  recoloured on the CPU before upload, idle strip included. Recruits and specialists take the
-  civilization's main colour on their blue cloth; the other shared figures (`DYED`) take both
-  colours. The 21 base civilizations and the barbarians have a dye; a card civilization has none,
-  and its figures keep the art's blue.
+  recoloured on the CPU before upload, idle strip included. Recruits, specialists and
+  guards take the civilization's main colour on their blue cloth. `pose_cloth.js` gives
+  local samples for poses where the folds are dark or the armour shares the cloth colour.
+  The other shared figures (`DYED`) take both colours. The 21 base civilizations and the
+  barbarians have a dye. Card civilizations keep the original colours.
 * **Bound summons** (2026-12-08): a caster's summons stand in the squad as figures of their own in
   their cells (`stacks.js` `summonFigures`, the view's `summon_figures`), lit from within
   (`SUMMON_GLOW` 0.6).
@@ -461,7 +465,11 @@ column of each sphere).
   draped over the land (`drapeGrid`, hd2d/sprites.js `buildDraped`, `SPRITE_VS` flag 64). None
   does today. Tribal villages are
   five separate smaller hut cards about a clearing; each hut samples its own ground contact.
-  Flat works (farms, pastures, plantations, wineries, quarries) stay the 3D renderer's fields.
+  Quarries keep the stepped stone model. Farms, pastures, plantations and wineries keep the
+  renderer's soil, fences, crops and livestock. `dressYard` places painted sheds and stacks
+  at the model positions from `fieldLayout`. The per-plot `parts` claim suppresses only the
+  replaced props. The Smoke improvement has a persistent ash mark and a grey plume when
+  effects are active.
   A resource is its family's prop at the plot's front-left; under a standing improvement it lies
   at the card's front-left and is drawn before it. Connected mana shrines and the six world sites
   that produce mana contain their deposit visually (`mana-art.js` `improvementContainsMana`),
@@ -755,7 +763,9 @@ The HD-2D map has dedicated art for all 17 unique landmarks, the lairs,
 ruins, special sites and settlement stages that previously shared generic forts,
 caves, ruins or mana-node sprites, and the 11 remaining standing worker and sea
 improvements (mine, cottage, fort, goblin fort, graveyard, lumbermill, windmill,
-workshop, camp, fishing boats and whaling boats): 56 improvements in total. The
+workshop, camp, fishing boats and whaling boats). Eight more come from cards. Canal,
+Causeway, Siege Lines, Trench, Trading Post, Wayside Shrine, Spider Nest and Cairn
+bring the total to 64, plus 17 mana shrines. The
 Guardian of Pristin Pass is a stone giant with gargoyles in its shoulder alcoves;
 Barrows are grass-covered burial mounds with a clear stone trilithon entrance,
 separate from bear dens, lion dens and dungeons. Another 27 resource cards
@@ -763,9 +773,12 @@ distinguish the previously shared crops, animals, trade goods and rare resources
 Mana has another 35 sphere-specific cards (§5), generated on 2026-11-15; Ice
 remains a resource of Letum Frigus rather than a buildable shrine.
 
-`tools/hd2d/landmarks.json`, `resources.json` and `mana.json` retain each sheet's exact image
-generation prompt, reading order, type mapping and art-pixel height. These sheets
-were generated with the image_gen tool on 2026-11-14. Import a sheet with
+`tools/hd2d/landmarks.json`, `resources.json` and `mana.json` record prompts, reading
+order, type mappings, art-pixel heights and scale overrides. The December sheets
+`card_sites` and `farmsteads` cover the eight sites, the whaler, yard props and ash.
+The importer skips standalone replacements such as Pirate Harbor and Pirate Port.
+Only specify `mainOnly` for a connected object such as the Death shrine.
+Import a sheet with
 `python tools/hd2d/landmarks.py SHEET.png NAME`, then run `art.py index`. The importer
 cuts nine grid cells (keeping disconnected parts such as the Seven Pines together),
 removes detached specks, and uses the existing prop pipeline's limited palette,

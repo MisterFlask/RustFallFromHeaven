@@ -327,8 +327,9 @@ export function unitFigure(type, owner, px, maxWidth = px, look = recruitLook(ty
   const key = unitKeyOf(type, owner, look);
   if (!key) return null;
   const el = spriteIcon(key, px, { cls: "figure", maxWidth });
-  const style = look && unitStyle(key, type, civShortName(owner), look);
-  if (el && style) {
+  // The watch has a uniform and carts have shaded hardware even in previews.
+  const style = unitStyle(key, type, civShortName(owner), look);
+  if (el && style && (look || style.drawn || style.fittings)) {
     // Keep the same opaque box and sizing as spriteIcon. Share the painted source
     // across the selection, promotion preview, tooltips and squad tokens.
     const id = `${key}~${style.id}`;

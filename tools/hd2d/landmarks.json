@@ -1,5 +1,5 @@
 {
-  "about": "Bespoke HD-2D map improvements. Each sheet's sprites are in reading order; imported by landmarks.py. Generated with image_gen, 2026-11-14. Existing named works keep their M7 artwork. Mana nodes share an intentional family with school-coloured runtime light.",
+  "about": "Bespoke HD-2D map improvements. Each sheet's sprites are in reading order, imported by landmarks.py. Generated with image_gen, November and December 2026. Mana nodes share an intentional family with school-coloured runtime light.",
   "sheets": [
     {
       "name": "monuments",
@@ -202,7 +202,8 @@
         {
           "type": "IMPROVEMENT_ENCLAVE",
           "key": "bld_site_enclave",
-          "height": 130
+          "height": 130,
+          "pixelScale": 1.19
         }
       ]
     },
@@ -228,12 +229,16 @@
         {
           "type": "IMPROVEMENT_PIRATE_HARBOR",
           "key": "bld_site_pirate_harbor",
-          "height": 112
+          "height": 118,
+          "standalone": true,
+          "prompt": "Timber lookout, red tile boathouse and a single moored white-sail boat on a broad oak landing. Black skull flag, chunky 16-bit pixels in the palette of Pirate Cove, no water or scenery."
         },
         {
           "type": "IMPROVEMENT_PIRATE_PORT",
           "key": "bld_site_pirate_port",
-          "height": 112
+          "height": 133,
+          "standalone": true,
+          "prompt": "Walled pirate port. A lit lighthouse with a black skull flag above the stockade, tiled warehouses, barrels and coils of rope on a wide pier. Same perspective and colours as Pirate Harbor."
         },
         {
           "type": "IMPROVEMENT_GOODY_HUT",
@@ -243,7 +248,8 @@
         {
           "type": "IMPROVEMENT_HAMLET",
           "key": "bld_site_hamlet",
-          "height": 112
+          "height": 112,
+          "pixelScale": 0.8
         },
         {
           "type": "IMPROVEMENT_VILLAGE",
@@ -253,7 +259,8 @@
         {
           "type": "IMPROVEMENT_TOWN",
           "key": "bld_site_town",
-          "height": 112
+          "height": 112,
+          "pixelScale": 1.12
         }
       ]
     },
@@ -310,19 +317,115 @@
     },
     {
       "name": "sea_works",
-      "prompt": "Standalone HD-2D sea improvement sprites (fishing boats and whaling boats) matching the exact 16-bit pixel art style, palette, dark one-pixel outline, and 35-degree front-on three-quarter view on plain white background with no water patch.",
+      "prompt": "Standalone HD-2D fishing boats in 16-bit pixel art, dark one-pixel outline, 35-degree front-on three-quarter view on plain white with no water patch.",
       "pieces": [
         {
           "type": "IMPROVEMENT_FISHING_BOATS",
           "key": "bld_site_fishing_boats",
           "height": 104,
           "standalone": true
+        }
+      ]
+    },
+    {
+      "name": "card_sites",
+      "prompt": "Make a production pixel sprite sheet of NINE different original map features in a regular 3 by 3 square grid on transparent background, one COMPLETE object at center of each equal cell with very clear empty space on all sides. Match the supplied small strategy game art, warm 16-bit colored pixel clusters, sculpted chunky forms with narrow dark outlines, deliberate stepped pixel shading, aged materials, restrained earthy olive ochre slate and grey palette. View looking down at their fronts 35 degrees. Light upper left. Each should have a strikingly clear big shape when reduced to only 40x40 pixels. NO labels, words, grid lines, frames, cast shadows, terrain squares, platforms or extraneous ground.  Top row left to right: 1) CANAL LOCK, a clear furrow of luminous blue water running bottom left to upper right between two chunky parallel stone retaining walls with open timber lock gates and little winches. Must show the open channel. 2) CAUSEWAY, solid heavy tapering low cobbled stone road embankment from bottom left to upper right on boulders. UNBROKEN SOLID raised pavement with short stone post on each side. No arches, no water, no channel. 3) SIEGE LINES, curved tightly packed pointed wooden stakes projecting outward around one peaked rust and linen striped canvas military tent, entrance gap in front. Middle row: 4) TRENCH a strong jagged Z shaped single broad black zigzag cut into the earth, light ochre heaped earth berm, timber-lined shaft open at both ends. No tile beneath. 5) WAYSIDE SHRINE a small pale carved stone arched niche with a golden lamp and a tiny mossy spring in a blue basin at its foot. 6) TRADING POST a half timber medieval merchant's storehouse with a striped cream and red awning, crates, a turquoise flag flying and a short fence of logs around the sides. Bottom row: 7) SPIDER NEST gnarled dead black tree branches thickly draped in ivory cobwebs in distinct triangular web shapes. Pale egg sacs at base. Dark central hole. 8) CAIRN a conical high stack of irregular upright ocher grey standing stones in a broken horseshoe ring, two toppling slabs at the front. Rough, archaic, no architecture. 9) WHALING BOAT a single broadside dark oak whaling vessel, crisp cream furled half sail and a long iron barbed harpoon pointed high up to the LEFT on a pivot at the prow, projecting clearly in front of the sail, coiled rope, starboard view. No water or wake.  Pay very close attention to the placement and margins. No object crosses a third boundary.",
+      "pieces": [
+        {
+          "type": "IMPROVEMENT_CANAL",
+          "key": "bld_site_canal",
+          "height": 107
+        },
+        {
+          "type": "IMPROVEMENT_CAUSEWAY",
+          "key": "bld_site_causeway",
+          "height": 104
+        },
+        {
+          "type": "IMPROVEMENT_SIEGE_LINES",
+          "key": "bld_site_siege_lines",
+          "height": 112
+        },
+        {
+          "type": "IMPROVEMENT_TRENCH",
+          "key": "bld_site_trench",
+          "height": 89
+        },
+        {
+          "type": "IMPROVEMENT_WAYSIDE_SHRINE",
+          "key": "bld_site_wayside_shrine",
+          "height": 98
+        },
+        {
+          "type": "IMPROVEMENT_TRADING_POST",
+          "key": "bld_site_trading_post",
+          "height": 117
+        },
+        {
+          "type": "IMPROVEMENT_SPIDER_NEST",
+          "key": "bld_site_spider_nest",
+          "height": 106
+        },
+        {
+          "type": "IMPROVEMENT_CAIRN",
+          "key": "bld_site_cairn",
+          "height": 112
         },
         {
           "type": "IMPROVEMENT_WHALING_BOATS",
           "key": "bld_site_whaling_boats",
-          "height": 112,
-          "standalone": true
+          "height": 112
+        }
+      ]
+    },
+    {
+      "name": "farmsteads",
+      "prompt": "Create a 3-by-3 sheet of NINE separate small original 16-bit pixel-art buildings and objects for a fantasy strategy game's farms, one in the middle of each equal grid cell, ISOLATED on transparent background. Match the warm, earthy colors and richly outlined pixel clusters of the little cottage and workshop in the references. Look down at the front of each 35 degrees. Strong readable chunky forms, limited colors, dark brown deep shadow under the eaves and at the foot, thin dark contour, light from upper left. Think 48px icons with simple pitched roofs. NO painted ground or stone base tile, no cast shadow, no scenery, no labels or borders, no outlines of the cells. Each object drawn entirely inside its own cell with plenty of transparent space on all sides, no cropping. Row 1: 1. a rustic warm wooden barn, high pointed straw gable with a dark wide arched door facing viewer and small loft window. 2. a low farm barn made of deep red timber, weathered ochre thatch roof, barn doors reinforced with pale X braces, small attached shed. 3. a small square raised granary on staddle stones with a golden thatched roof and a tiny outside ladder. Row 2: 4. a simple round granary on stone foundations, a high conical thatch roof, tiny wooden door. 5. a pair of plump low warm ochre haystacks, two small bound sheaves beside them. 6. an open little farm drying shed with a warm sunlit thatch roof held up by 4 tall dark wood posts, pale yellow leaves hanging under eaves. Row 3: 7. a winery with a dark terracotta tiled gable roof, rough stone walls and three stout barrels in front, a tiny purple grape bunch on one side. 8. a low lean-to pasture shelter with a single sloped straw awning over two low timber walls and a feeding trough outside, dark open entrance. 9. a very small, untidy patch of crumbling ash with blackened broken branches sticking out and a gently swirling narrow wisp of SILVERY GREY smoke rising with an s-shaped curl from its center; completely cold, no orange, no flames, no campfire. Render all nine individually with enough clear gutters in the regular square grid.",
+      "pieces": [
+        {
+          "type": "PROP_BARN",
+          "key": "yard_barn",
+          "height": 63
+        },
+        {
+          "type": "PROP_BARN_RED",
+          "key": "yard_barn_red",
+          "height": 57
+        },
+        {
+          "type": "PROP_GRANARY",
+          "key": "yard_granary",
+          "height": 59
+        },
+        {
+          "type": "PROP_GRANARY_ROUND",
+          "key": "yard_granary_round",
+          "height": 62
+        },
+        {
+          "type": "PROP_HAY",
+          "key": "yard_hay",
+          "height": 34
+        },
+        {
+          "type": "PROP_SHED",
+          "key": "yard_shed",
+          "height": 52
+        },
+        {
+          "type": "PROP_PRESS",
+          "key": "yard_press",
+          "height": 62
+        },
+        {
+          "type": "PROP_SHELTER",
+          "key": "yard_shelter",
+          "height": 41
+        },
+        {
+          "type": "PROP_ASH",
+          "key": "yard_ash",
+          "height": 102
         }
       ]
     }

@@ -18,9 +18,10 @@ import numpy as np
 import art
 
 
-def remove_specks(im):
+def remove_specks(im, *, main_only=False):
     """Drop detached generation specks or a neighbouring sprite's tiny overhang.
-    Keep substantial disconnected parts (seven trees, a statue's plinths).
+    Keep substantial disconnected parts (seven trees, a statue's plinths)
+    unless the sheet specifies a single piece, e.g. Death's carved ring.
     """
     rgba = np.array(im)
     mask = rgba[..., 3] >= 128
@@ -40,7 +41,8 @@ def remove_specks(im):
                     seen[ny, nx] = True
                     stack.append((ny, nx))
         parts.append(part)
-    threshold = max(32, max(map(len, parts), default=0) // 100)
+    largest = max(map(len, parts), default=0)
+    threshold = largest if main_only else max(32, largest // 100)
     for part in parts:
         if len(part) < threshold:
             ys, xs = zip(*part)
@@ -63,7 +65,7 @@ def main():
             col, row = i % 3, i // 3
             box = (round(col * im.width / 3), round(row * im.height / 3),
                    round((col + 1) * im.width / 3), round((row + 1) * im.height / 3))
-            crop = remove_specks(im.crop(box))
+            crop = remove_specks(im.crop(box), main_only=piece.get("mainOnly", False))
             # Transparent padding keeps the outline even at a sheet's outer edge.
             cell = Image.new('RGBA', (crop.width + 16, crop.height + 16))
             cell.paste(crop, (8, 8))

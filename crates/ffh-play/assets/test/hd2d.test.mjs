@@ -18,6 +18,9 @@ const { CARDS, GROUNDS, IMPROVEMENTS, RESOURCES } = await import("../app/r3d/hd2
 const { unitSpriteKeys, civShortName } = await import("../app/iso.js");
 const { stackFigures } = await import("../app/stacks.js");
 const { dyeFor } = await import("../app/r3d/hd2d/civdye.js");
+const { POSE_CLOTH } = await import("../app/pose_cloth.js");
+const { KEY_POSES } = await import("../app/key_poses.js");
+const { paintUnit } = await import("../app/unit_art.js");
 const { bannerKey, boatCard, dressSpriteStatic, dressSpriteUnits, PX, SQUAD, squadSpots, WONDER, SITE_VIEW, standingSite } = await import("../app/r3d/hd2d/dress.js");
 const { CITY_TIERS, cityKeys } = await import("../app/r3d/hd2d/cities.js");
 const { IDLE, IDLE_FRAME, idleCard, idleLayout, SpriteLayer } = await import("../app/r3d/hd2d/sprites.js");
@@ -93,6 +96,69 @@ test("standing hill improvements occupy the crown, with five individually ground
   }
   const flat = buildMap(data, Array(5).fill("....."), { improvements: [[2, 2, "IMPROVEMENT_GOODY_HUT"]] });
   assert.equal(dressSpriteStatic(scene({ map: flat, view: buildView(data, {}) }), flat, atlas).list.length, 5);
+});
+
+test("Quarry exposes the cut rock, Smoke paints the ash under its plume and Mine uses its own card", async () => {
+  const { staticEnv, dressStatic } = await import("../app/r3d/dress.js");
+  for (const [terrain, type, asset] of [["h", "QUARRY", "imp.quarry"], [".", "QUARRY", "imp.quarry"],
+    ["f", "SMOKE", null], ["j", "SMOKE", null], ["h", "MINE", null]]) {
+    const map = buildMap(data, Array(5).fill(terrain.repeat(5)), { improvements: [[2, 2, "IMPROVEMENT_" + type]] });
+    const world = scene({ map, view: buildView(data, {}) });
+    const env = staticEnv(world);
+    const cards = dressSpriteStatic(world, map, atlas, env);
+    env.claims = cards.claims;
+    const site = standingSite(world, map, atlas, 12);
+    assert.equal(site?.key ?? null, type === "MINE" ? "bld_site_mine" : null);
+    assert.equal(env.claims.improvement.has(12), type === "MINE");
+    const { list, emitters } = dressStatic(world, map, null, env).byPlot.get(12);
+    assert.deepEqual(list.filter((p) => p.asset.startsWith("imp.")).map((p) => p.asset), asset ? [asset] : []);
+    if (type === "SMOKE") {
+      assert.equal(cards.list.filter((c) => c.key === "yard_ash").length, 1);
+      assert.ok(dressStatic(world, map).byPlot.get(12).list.some((p) => p.asset === "imp.ash"));
+      assert.ok(emitters.some((e) => e.smoke && e.count && e.rise > 0), "plume above the ash");
+      assert.ok(emitters.every((e) => e.smoke), "no sparks until a fire starts");
+    }
+  }
+});
+
+test("painted farm buildings keep the field layout, vines, paddock and livestock", async () => {
+  const { staticEnv, dressStatic } = await import("../app/r3d/dress.js");
+  for (const [type, buildings, retained] of [
+    ["FARM", ["imp.barn", "imp.haystacks"], []],
+    ["PLANTATION", ["imp.shed"], ["imp.croprows"]],
+    ["WINERY", ["imp.press"], ["imp.vines"]],
+    ["PASTURE", ["imp.shelter"], ["imp.paddock", "anim.cow"]],
+  ]) {
+    const map = buildMap(data, Array(5).fill("....."), { improvements: [[2, 2, "IMPROVEMENT_" + type]] });
+    const world = scene({ map, view: buildView(data, {}) });
+    const env = staticEnv(world);
+    const cards = dressSpriteStatic(world, map, atlas, env);
+    assert.equal(cards.list.filter((c) => c.key.startsWith("yard_")).length, buildings.length, type);
+    assert.deepEqual(cards.claims.parts.get(12), new Set(buildings));
+    assert.ok(!cards.claims.improvement.has(12));
+    const models = () => dressStatic(world, map, null, env).byPlot.get(12).list.map((p) => p.asset);
+    const before = models();
+    env.claims = cards.claims;
+    const after = models();
+    for (const model of buildings) assert.ok(before.includes(model) && !after.includes(model), model);
+    for (const model of retained) assert.ok(after.includes(model), model);
+  }
+});
+
+test("card sites have distinct art and successive settlements and pirate ports grow", () => {
+  const keys = ["CANAL", "CAUSEWAY", "SIEGE_LINES", "TRENCH", "WAYSIDE_SHRINE", "TRADING_POST", "CAIRN", "SPIDER_NEST"];
+  for (const type of keys) {
+    assert.equal(IMPROVEMENTS["IMPROVEMENT_" + type], "bld_site_" + type.toLowerCase());
+  }
+  for (const line of [["COTTAGE", "HAMLET", "VILLAGE", "TOWN", "ENCLAVE"], ["PIRATE_COVE", "PIRATE_HARBOR", "PIRATE_PORT"]]) {
+    let last = 0;
+    for (const type of line) {
+      const art = CARDS[IMPROVEMENTS["IMPROVEMENT_" + type]];
+      const width = art.w * (art.pixelScale ?? 1);
+      assert.ok(width > last, type + " widens the footprint");
+      last = width;
+    }
+  }
 });
 
 test("mana-producing landmarks replace their own deposits in sprite and model dressing", async () => {
@@ -177,6 +243,38 @@ function readPng(file) {
   }
   return { w, h, px };
 }
+
+test("each local cloth sample reaches the owner's colour in its shipped drawing", () => {
+  const saved = globalThis.document;
+  try {
+    for (const [key, poses] of Object.entries(POSE_CLOTH)) {
+      const short = key.slice(5);
+      assert.ok(SPRITES[key], key);
+      for (const [name, regions] of Object.entries(poses)) {
+        const pose = name === "idle" ? null : name;
+        assert.ok(!pose || KEY_POSES[short].includes(pose), key);
+        const file = pose ? `../app/pose/${short}_${pose}.png` : `../app/iso/${key}.png`;
+        const { w, h, px } = readPng(new URL(file, import.meta.url));
+        for (const [x, y, right, bottom, rgb, radius] of regions) {
+          assert.ok(0 <= x && x < right && right <= w && 0 <= y && y < bottom && bottom <= h, file);
+          assert.ok(0 <= rgb && rgb <= 0xffffff && radius > 0, file);
+        }
+        const paint = (dye) => {
+          const data = px.slice();
+          const ctx = { drawImage() {}, getImageData: () => ({ data }), putImageData() {}, setTransform() {} };
+          globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
+          paintUnit({ width: w, height: h }, { key, drawn: true, dye }, w, h, { pose });
+          return data;
+        };
+        const red = paint("bannor"), green = paint("ljosalfar");
+        assert.ok(red.some((v, i) => v !== green[i]), file);
+      }
+    }
+  } finally {
+    if (saved === undefined) delete globalThis.document;
+    else globalThis.document = saved;
+  }
+});
 
 test("every unit type of the game stands as a sprite of the isometric renderer's", () => {
   for (let t = 0; t < data.tables.UnitType.length; t++) {

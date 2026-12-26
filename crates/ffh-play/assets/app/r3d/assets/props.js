@@ -1129,8 +1129,8 @@ function flameTongue(mb, r, x, z, h, w, lean = [0, 0], hot = 1, fc = FIRE) {
   mb.heightSway(m0, h * 0.3, h, 0.5);
 }
 
-/** A patch of burning ground: charred earth, a burnt log or two, and a knot of flame tongues. */
-function buildFlames(mb, r, variant) {
+/** Both a smoking plot and active flames leave charred ground and burnt wood. */
+function charredGround(mb, r, variant) {
   mb.color = C(T.char);
   const m0 = mb.mark();
   mb.lathe([[0.12, -0.02], [0.1, 0.004], [0.05, 0.007], [0, 0.007]], 9, { caps: false, wobble: wobbler(r, 0.18) });
@@ -1141,6 +1141,20 @@ function buildFlames(mb, r, variant) {
     mb.color = C("#2a2220");
     stick(mb, vsub(c, [Math.cos(a) * L, 0, Math.sin(a) * L]), vadd(c, [Math.cos(a) * L * 0.2, 0.006, Math.sin(a) * L * 0.2]), 0.009, 5, true);
   }
+}
+
+/** The pale ash and black branches remain visible even with particles off. */
+recipe("imp.ash", { variants: 2, build: (mb, r, { variant }) => {
+  charredGround(mb, r, variant);
+  mb.color = C("#aaa294");
+  mb.lathe([[0.085, 0.005], [0.054, 0.013], [0, 0.014]], 8, { caps: false, wobble: wobbler(r, 0.24) });
+  mb.color = C("#322b28");
+  stick(mb, [-0.072, 0.005, 0.035], [0.054, 0.028, -0.02], 0.011, 5, true);
+  stick(mb, [-0.03, 0.004, -0.05], [0.035, 0.04, 0.046], 0.008, 4, true);
+} });
+
+function buildFlames(mb, r, variant) {
+  charredGround(mb, r, variant);
   mb.mat = MAT.EMISSIVE;
   const n = r.int(4, 5);
   for (let k = 0; k < n; k++) {
@@ -1544,8 +1558,8 @@ function fenceLine(mb, pts, { h = 0.042, col = "#857358", post = 0.005, step = 0
  *  a round granary with a conical thatch (3). */
 function buildBarn(mb, r, variant, param) {
   const F = famOf(param);
-  // Weathered thatch: grey-brown, not straw-yellow (the low sun warms it enough).
-  const thatch = F.key === "human" || F.key === "tribal" ? J(variant === 1 ? "#9a8a62" : "#ac9866", r, 0.05) : J(F.roof, r, 0.05);
+  // A warm ridge, dark boards at the eaves and a shaded foot, as on the cottage card.
+  const thatch = F.key === "human" || F.key === "tribal" ? J(variant === 1 ? "#a17446" : "#b88a52", r, 0.05) : J(F.roof, r, 0.05);
   if (variant <= 1) {
     // The barn stands gable-end on to the viewer: its ridge runs north-south, so both slopes of
     // the big roof show (one sunlit, one in shade) over the great doors -- the farm's emblem.
@@ -1561,7 +1575,7 @@ function buildBarn(mb, r, variant, param) {
     for (const x of [-0.032, 0.032]) at(mb, x, 0.009, d / 2 + 0.002, 0, () => mb.box(0.006, 0.06, 0.004));
     at(mb, 0, 0.066, d / 2 + 0.002, 0, () => mb.box(0.07, 0.006, 0.004));
     plate(mb, -0.012, h + 0.018, 0.012, h + 0.042, d / 2 + 0.002, "#2a1c14");
-    at(mb, 0, h, 0, Math.PI / 2, () => roofGable(mb, d, w, rh, { col: thatch, ends: mixl(boards, "#000000", 0.12), over: 0.016, sag: 0.006 }));
+    at(mb, 0, h, 0, Math.PI / 2, () => roofGable(mb, d, w, rh, { col: thatch, edge: F.door, ends: mixl(boards, "#000000", 0.12), over: 0.016, sag: 0.006 }));
     // A low lean-to along one side.
     const s = variant ? -1 : 1;
     at(mb, s * (w / 2 + 0.028), 0, -0.01, 0, () => {
@@ -1585,7 +1599,7 @@ function buildBarn(mb, r, variant, param) {
     plate(mb, -0.012, 0.03, 0.012, 0.065, d / 2 + 0.002, "#3a281c");
     mb.color = C("#5a4430");
     stick(mb, [0, 0.0, d / 2 + 0.04], [0, 0.03, d / 2 + 0.003], 0.003, 3);
-    at(mb, 0, 0.075, 0, 0, () => roofGable(mb, w, d, 0.06, { col: thatch, ends: "#6e4c34", over: 0.016 }));
+    at(mb, 0, 0.075, 0, 0, () => roofGable(mb, w, d, 0.06, { col: thatch, edge: F.door, ends: "#6e4c34", over: 0.016, sag: 0.004 }));
   } else {
     // Round granary: a plastered drum under a tall cone of thatch.
     mb.color = J(F.stone, r, 0.04);
@@ -1598,7 +1612,7 @@ function buildBarn(mb, r, variant, param) {
     mb.lathe([[0.07, 0.062], [0.064, 0.07], [0.03, 0.115], [0.006, 0.14], [0, 0.142]], 9);
     mb.tint(m0, (x, y) => 0.75 + 0.35 * clamp((y - 0.06) / 0.08, 0, 1));
   }
-  groundAO(mb, 0, -0.02, 0.05, 0.6);
+  groundAO(mb, 0, 0, 0.045, 0.39);
 }
 
 recipe("imp.barn", { variants: 4, build: (mb, r, { variant, param }) => buildBarn(mb, r, variant, param) });
@@ -1607,7 +1621,7 @@ recipe("imp.barn", { variants: 4, build: (mb, r, { variant, param }) => buildBar
 function buildHaystacks(mb, r, variant) {
   // The brightest thing on a farm: fat, soft ricks of pale straw (they say "farm" from far away),
   // rounded like loaves as the look target's are, combed light and dark down their flanks.
-  const hay = J("#d2b264", r, 0.05);
+  const hay = J("#bd924e", r, 0.05);
   const n = 2 + (variant % 2);
   const seed = r.range(0, 50);
   for (let k = 0; k < n; k++) {
@@ -1626,12 +1640,13 @@ function buildHaystacks(mb, r, variant) {
     });
   }
   // Sheaves leaning together.
-  mb.color = C("#c4aa5c");
+  mb.color = C("#af8448");
   const a = r.range(0, TAU);
   for (let k = 0; k < 3; k++) {
     const b = a + (k / 3) * TAU;
     stick(mb, [Math.cos(a) * 0.09 + Math.cos(b) * 0.012, -0.004, Math.sin(a) * 0.09 + Math.sin(b) * 0.012], [Math.cos(a) * 0.09, 0.035, Math.sin(a) * 0.09], 0.006, 4);
   }
+  groundAO(mb, 0, 0, 0.024, 0.52);
 }
 
 recipe("imp.haystacks", { variants: 4, build: (mb, r, { variant }) => buildHaystacks(mb, r, variant) });
@@ -1868,9 +1883,8 @@ for (const k of ["cow", "ox", "horse", "sheep", "pig", "deer"]) {
   });
 }
 
-/** A pasture's paddock: a ring of post-and-rail fence (open toward the front) and a lean-to
- *  shelter with a trough at the back, left of the middle or right by variant (fields.js paddock
- *  treads the ground round it bare). */
+/** A pasture's paddock. The rails and shelter share their origin and scale so
+ *  HD-2D can replace the shelter alone, keeping the fence around the herd. */
 function buildPaddock(mb, r, variant, param) {
   const F = famOf(param);
   const pts = [];
@@ -1880,6 +1894,11 @@ function buildPaddock(mb, r, variant, param) {
     pts.push([Math.cos(a) * 0.36 * (1 + 0.04 * Math.sin(a * 3)), Math.sin(a) * 0.3 * (1 + 0.04 * Math.cos(a * 2))]);
   }
   fenceLine(mb, pts, { col: F.key === "infernal" ? "#3a2c28" : "#8a785c", step: 0.11 });
+  groundAO(mb, 0, 0, 0.03, 0.48);
+}
+
+function buildShelter(mb, r, variant, param) {
+  const F = famOf(param);
   // Lean-to shelter and trough.
   at(mb, variant % 2 ? 0.08 : -0.08, 0, -0.22, 0, () => {
     mb.color = C(F.timber);
@@ -1887,7 +1906,9 @@ function buildPaddock(mb, r, variant, param) {
       stick(mb, [x, -0.02, 0.025], [x, 0.05, 0.025], 0.003, 4);
       stick(mb, [x, -0.02, -0.025], [x, 0.065, -0.025], 0.003, 4);
     }
-    mb.color = J(F.key === "human" ? "#a08a50" : F.roof, r, 0.05);
+    mb.color = C(F.door);
+    stick(mb, [-0.05, 0.048, 0.033], [0.05, 0.048, 0.033], 0.004, 4);
+    mb.color = J(F.key === "human" ? "#ae7d49" : F.roof, r, 0.05);
     mb.card([-0.05, 0.07, -0.032], [0.05, 0.07, -0.032], [0.05, 0.05, 0.034], [-0.05, 0.05, 0.034]);
     block(mb, 0.09, 0.006, 0.0, 0.03, J("#5e4632", r));
     mb.color = C("#4a3a2a");
@@ -1895,9 +1916,11 @@ function buildPaddock(mb, r, variant, param) {
     mb.color = C("#a89048");
     at(mb, 0, 0.012, 0.05, 0, () => mb.box(0.044, 0.002, 0.009));
   });
+  groundAO(mb, 0, 0, 0.03, 0.48);
 }
 
 recipe("imp.paddock", { variants: 2, build: (mb, r, { variant, param }) => buildPaddock(mb, r, variant, param) });
+recipe("imp.shelter", { variants: 2, build: (mb, r, { variant, param }) => buildShelter(mb, r, variant, param) });
 
 // --- hunting camp ---------------------------------------------------------------------------------
 
@@ -2110,8 +2133,8 @@ recipe("imp.mine", { variants: 4, build: (mb, r, { variant, param }) => buildMin
 /** A quarry: pale stone cut back into the hillside in square terraces, cut blocks stacked on the
  *  floor and a timber crane lifting one. */
 function buildQuarry(mb, r, variant) {
-  const lime = J(variant % 2 ? "#948a76" : "#8a7e6a", r, 0.04);
-  const cutShade = (n, y) => faceShade(n[1] > 0.6 ? mixl(lime, "#b4aa94", 0.6) : mulc(lime, 0.85), n, { lit: 0.3 });
+  const lime = J(variant % 2 ? "#a28b6e" : "#987e61", r, 0.04);
+  const cutShade = (n) => faceShade(n[1] > 0.6 ? mixl(lime, "#c4ac87", 0.6) : mulc(lime, 0.83), n, { lit: 0.24 });
   const p = rockPaint("moss", r);
   const sh = rockShader(p, 4);
   // Rough rock framing the cut.
@@ -2324,14 +2347,14 @@ recipe("imp.vines", { variants: 2, build: (mb, r, { variant }) => buildVines(mb,
 /** A wine press house: a small stone house, barrels racked outside under an awning. */
 function buildPressHouse(mb, r, variant, param) {
   const F = famOf(param);
-  cottage(mb, r, { ...F, wall: F.key === "human" ? "#b0a48a" : F.wall }, 0.1, 0.08, 0.065, { roof: F.key === "human" ? "#7a4030" : F.roof, roofH: 0.065 });
-  for (let k = 0; k < 1; k++) {
-    at(mb, 0.0, 0.013, 0.075, 0, () => {
-      mb.rotateX(Math.PI / 2);
-      mb.translate(0, -0.015, 0);
-      barrel(mb, 0, 0, 0.9, "#5a3a26");
-    });
-  }
+  cottage(mb, r, { ...F, wall: F.key === "human" ? "#ad906b" : F.wall }, 0.1, 0.08, 0.065, { roof: F.key === "human" ? "#984c2c" : F.roof, roofH: 0.065 });
+  plate(mb, -0.053, 0.047, 0.053, 0.056, 0.052, F.door);
+  at(mb, 0.0, 0.013, 0.075, 0, () => {
+    mb.rotateX(Math.PI / 2);
+    mb.translate(0, -0.015, 0);
+    barrel(mb, 0, 0, 0.9, "#5a3a26");
+  });
+  groundAO(mb, 0, 0, 0.035, 0.42);
 }
 
 recipe("imp.press", { variants: 2, build: (mb, r, { variant, param }) => buildPressHouse(mb, r, variant, param) });
@@ -2392,10 +2415,11 @@ function buildShed(mb, r, variant, param) {
   const F = famOf(param);
   mb.color = C(F.timber);
   for (const [x, z] of [[-0.045, -0.035], [0.045, -0.035], [-0.045, 0.035], [0.045, 0.035]]) stick(mb, [x, -0.02, z], [x, 0.055, z], 0.0035, 4);
-  at(mb, 0, 0.055, 0, 0, () => roofGable(mb, 0.09, 0.07, 0.04, { col: J(F.key === "desert" ? "#a08a5a" : "#7a6440", r, 0.05), ends: null, over: 0.012 }));
+  at(mb, 0, 0.055, 0, 0, () => roofGable(mb, 0.09, 0.07, 0.04, { col: J(F.key === "desert" ? "#b5905b" : "#a9743f", r, 0.05), edge: F.door, ends: F.trim, over: 0.012, sag: 0.004 }));
   // Bundles hung to dry.
   mb.color = C(variant ? "#8a6a3a" : "#6a7a3a");
   for (let k = 0; k < 4; k++) stick(mb, [-0.03 + k * 0.02, 0.052, 0], [-0.03 + k * 0.02, 0.03, 0.002], 0.004, 4);
+  groundAO(mb, 0, 0, 0.04, 0.4);
 }
 
 recipe("imp.shed", { variants: 2, build: (mb, r, { variant, param }) => buildShed(mb, r, variant, param) });
@@ -5072,9 +5096,8 @@ function rocksOf(ctx) {
 // ------------------------------------------------------------------------------------------------
 // Catalog: improvements
 
-/** Settlement-like improvements belong to architecture.js (and the "worked" markers and smoke have
- *  no structure). */
-const NOT_OURS = /^(COTTAGE|HAMLET|VILLAGE|TOWN|ENCLAVE|FORT|CASTLE|CITADEL|TOWER|WARNING_POST|TRADING_POST|PIRATE_PORT|GOBLIN_FORT|LAND_WORKED|WATER_WORKED|SMOKE)$/;
+/** Settlement-like improvements belong to architecture.js. The "worked" markers have no structure. */
+const NOT_OURS = /^(COTTAGE|HAMLET|VILLAGE|TOWN|ENCLAVE|FORT|CASTLE|CITADEL|TOWER|WARNING_POST|TRADING_POST|PIRATE_PORT|GOBLIN_FORT|LAND_WORKED|WATER_WORKED)$/;
 
 /** The ore a mine digs (from the plot's resource). */
 function oreOf(bonus) {
@@ -5246,7 +5269,9 @@ function improvementOf(type, ctx) {
       const kinds = herd ? [herd, herd] : ["sheep", "cow"];
       const spots = unit ? [[-0.22, -0.1], [0.22, -0.04], [0.06, -0.22]] : [[-0.17, -0.04], [0.15, -0.12], [0.06, 0.1]];
       // Side-on (their readable profile), a few turned the other way.
-      return [part("imp.paddock", p.x, p.z, { yaw: yj(0.1), variant: p.variant, sx: p.sx, sz: p.sz }), ...kinds.map((k, i) => part(`anim.${k}`, p.x + spots[i][0] * p.sx, p.z + spots[i][1] * p.sz, { variant: i, yaw: yj(0.5), scale: 1.15 }))];
+      const pen = { yaw: yj(0.1), variant: p.variant, sx: p.sx, sz: p.sz };
+      return [part("imp.paddock", p.x, p.z, pen), part("imp.shelter", p.x, p.z, pen),
+        ...kinds.map((k, i) => part(`anim.${k}`, p.x + spots[i][0] * p.sx, p.z + spots[i][1] * p.sz, { variant: i, yaw: yj(0.5), scale: 1.15 }))];
     }
     case "CAMP":
       return [
@@ -5261,6 +5286,10 @@ function improvementOf(type, ctx) {
       return part("imp.mine", 0, unit ? -0.18 : -0.06, { param: oreOf(ctx.bonus), scale: 1.2, yaw: yj(0.3) });
     case "QUARRY":
       return part("imp.quarry", 0, unit ? -0.18 : -0.06, { scale: 1.15, yaw: yj(0.3) });
+    case "SMOKE":
+      return part("imp.ash", unit ? 0.19 : 0, unit ? -0.13 : 0, {
+        scale: 1.55, emit: [{ color: "#aea99e", size: 0.078, rise: 0.24, count: 7, spread: 0.027, dy: 0.025, smoke: true }],
+      });
     case "LUMBERMILL":
       return [part("imp.sawmill", -0.1 * flip, -0.17, { scale: 1.4 }), part("imp.logpile", 0.2 * flip, 0.04, { yaw: yj(0.3) + 0.3 * flip, scale: 1.4 })];
     case "WINDMILL":

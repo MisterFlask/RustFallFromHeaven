@@ -4,6 +4,7 @@ import fs from "node:fs";
 import { S, unitLabel } from "../app/state.js";
 import { SPRITES } from "../app/iso/sprites.js";
 import { KEY_POSES } from "../app/key_poses.js";
+import { POSE_CLOTH } from "../app/pose_cloth.js";
 import { POSE_WEAPONS } from "../app/pose_weapons.js";
 import { recruitLook, unitSpriteKeys } from "../app/iso.js";
 import { phaseOf, planOf, poseOf, rolesOf } from "../app/battle_snap.js";
@@ -23,6 +24,21 @@ const warrior = add("WARRIOR", 0, 1), axeman = add("AXEMAN", 0, 2);
 const beastman = add("BEASTMAN", 0, 1), wolf = add("WEREWOLF", 5, 3);
 const common = [warrior, add("ARCHER", 1, 2), add("HORSEMAN", 2, 2), add("SCOUT", 3, 1), add("CRUSADER", 4, 3), add("DISCIPLE_THE_ORDER", 4, 2, true)];
 S.data = { tables: { UnitType, UnitCombatType, PromotionType, CivilizationType: [{ type: "CIVILIZATION_BANNOR" }] } };
+
+test("dropped equipment uses the item's own drawing before the treasure fallback", () => {
+  const items = Object.keys(SPRITES).filter((key) => key.startsWith("unit_equipment_"));
+  assert.ok(items.includes("unit_equipment_godslayer"));
+  function first(type) {
+    const id = UnitType.push({ type }) - 1;
+    try {
+      return unitSpriteKeys(id, "bannor").find((k) => SPRITES[k]);
+    } finally {
+      UnitType.pop();
+    }
+  }
+  for (const key of items) assert.equal(first(key.slice(5).toUpperCase()), key);
+  assert.equal(first("EQUIPMENT_WITHOUT_A_DRAWING"), "unit_equipment_treasure");
+});
 
 function checkPair(type, look, key) {
   for (const sex of ["male", "female"]) {
@@ -101,6 +117,41 @@ test("recruits show their starting kit on the map and in combat before choosing 
   assert.equal(roleSprite(wolf, { primary: null }), null);
 });
 
+test("the four large angels keep their bodies in battle and wear their primary on a seal", () => {
+  const race = promo("ANGEL");
+  for (const [name, role] of [["REPENTANT_ANGEL", "BULWARK"], ["SERAPH", "MAULER"], ["HERALD", "ABDUCTOR"], ["OPHANIM", "BERSERKER"]]) {
+    const type = troop(name);
+    UnitType[type].race = race;
+    const key = UnitType[type].type.toLowerCase();
+    for (const primary of [null, promo("ARCHETYPE_" + role)]) {
+      const look = { primary, race };
+      assert.equal(unitSpriteKeys(type, "bannor", look)[0], key);
+      const fig = figOf({ side: 0, unit_type: type, look }, [{ civ: 0 }]);
+      assert.equal(fig.key, key);
+      assert.equal(fig.style.seal, primary === null ? null : role.toLowerCase());
+      assert.equal(fig.style.dye, name === "HERALD" ? "bannor" : null);
+      assert.deepEqual(fig.poses, new Set(KEY_POSES[key.slice(5)]));
+      const variant = name === "OPHANIM" ? key : "unit_female_" + name.toLowerCase();
+      assert.equal(roleSprite(type, { ...look, sex: "female" }), variant);
+    }
+  }
+});
+
+test("native recruit art follows the starting kit, conversions and specialist training follow the body", () => {
+  for (const [name, body] of [["ANGEL", "ANGEL"], ["STYGIAN_GUARD", "DEMON"]]) {
+    const type = troop(name);
+    const race = promo(body);
+    UnitType[type].race = race;
+    assert.equal(roleSprite(type, { race }), UnitType[type].type.toLowerCase());
+    assert.equal(roleSprite(type, { race, sex: "female" }), "unit_female_" + name.toLowerCase());
+    assert.equal(roleSprite(type, { race: promo("ORC") }), "unit_role_orc_melee_untrained");
+    const primary = promo("ARCHETYPE_BULWARK");
+    const key = "unit_role_" + body.toLowerCase() + "_melee_bulwark";
+    assert.equal(roleSprite(type, { race, primary }), key);
+    assert.equal(unitStyle(key, type, "bannor", { race, primary }).seal, null);
+  }
+});
+
 test("a name supplements the type, and a fixed character keeps their original label and art", () => {
   const look = { sex: "female" };
   assert.equal(unitLabel({ type: warrior, name: "Thea", look }), "Thea · Warrior");
@@ -121,7 +172,9 @@ test("civilian and guard variants use their own equipment on the map and in a ba
       const look = { sex };
       const expected = "unit_" + (sex === "female" ? "female_" : "") + key;
       assert.equal(unitSpriteKeys(type, "bannor", look).find((k) => SPRITES[k]), expected);
-      assert.equal(figOf({ side: 0, unit_type: type, look }, [{ civ: 0 }]).key, expected);
+      const fig = figOf({ side: 0, unit_type: type, look }, [{ civ: 0 }]);
+      assert.equal(fig.key, expected);
+      if (name === "TOWN_GUARD") assert.equal(fig.style.dye, "bannor");
     }
   }
 });
@@ -334,6 +387,8 @@ test("every role, recruit and hero has a distinct drawing for each of its possib
     if (combat < 0 || u.free_promotions?.PROMOTION_HERO) continue;
     const type = add(u.type.slice(5), combat, u.tier, healer);
     UnitType[type].battle = { engage_rows: rows };
+    // Match view/data.rs so the native outfits are exercised alongside conversions.
+    UnitType[type].race = races.find((r) => r != null && u.free_promotions?.[PromotionType[r].type]);
     const primaries = PromotionType.flatMap((p, i) =>
       p.type.startsWith("PROMOTION_ARCHETYPE_") && p.unit_combats[u.unit_combat] && (healer || p.training !== "PHYSICIAN") ? [i] : []);
     for (const primary of [null, ...primaries]) for (const race of races) {
@@ -342,7 +397,7 @@ test("every role, recruit and hero has a distinct drawing for each of its possib
       for (const sex of [null, "male", "female"]) {
         const fig = figOf({ side: 0, unit_type: type, look: { ...look, sex } }, [{ civ: 0 }]);
         checkAttacks(u, fig, kinds);
-        seen.add(fig.key);
+        if (fig.key.startsWith("unit_role_")) seen.add(fig.key);
       }
     }
   }
@@ -420,9 +475,16 @@ test("every recruit and archetype figure has a portrait, an idle strip and disti
   }
 });
 
-test("metal tint regions stay inside each drawing and never recolor a pixel twice", () => {
-  for (const [key, poses] of Object.entries(POSE_WEAPONS)) {
-    assert.ok(key.startsWith("unit_role_") && SPRITES[key], key);
+function checkRegions(table) {
+  for (const [key, poses] of Object.entries(table)) {
+    assert.ok(key.startsWith("unit_") && SPRITES[key], key);
+    if (!key.startsWith("unit_role_")) {
+      const name = key.replace(/^unit_(female_|male_)?/, "").toUpperCase();
+      // Guard types are generated, so they are absent from units.jsonc.
+      const style = unitStyle(key, add(name, 0, 1), "bannor", { metal: 3 });
+      UnitType.pop();
+      assert.ok(style.drawn, key);
+    }
     const short = key.slice("unit_".length);
     for (const [pose, regions] of Object.entries(poses)) {
       assert.ok(pose === "idle" || KEY_POSES[short].includes(pose), key);
@@ -433,13 +495,23 @@ test("metal tint regions stay inside each drawing and never recolor a pixel twic
         assert.ok([x, y, right, bottom].every(Number.isInteger), file);
         assert.ok(0 <= x && x < right && right <= width, file);
         assert.ok(0 <= y && y < bottom && bottom <= height, file);
+        if (table === POSE_CLOTH) {
+          // Multiple fabric swatches can overlap. The final mask is a union.
+          const [, , , , sample, radius] = regions[i];
+          assert.ok(Number.isInteger(sample) && sample >= 0 && sample <= 0xffffff, file);
+          assert.ok(Number.isFinite(radius) && radius > 0, file);
+          continue;
+        }
         for (const [l, t, r, b] of regions.slice(0, i)) {
           assert.ok(right <= l || bottom <= t || x >= r || y >= b, file);
         }
       }
     }
   }
-});
+}
+
+test("metal tint regions stay inside each drawing and never recolor a pixel twice", () => checkRegions(POSE_WEAPONS));
+test("cloth samples stay inside the standing and combat drawings that use them", () => checkRegions(POSE_CLOTH));
 
 test("map and battle agree on a role, tier and material change independently of the body", () => {
   const look = { primary: promo("ARCHETYPE_WITCH_HUNTER"), race: promo("DARK_ELF"), metal: 1 };
@@ -473,6 +545,90 @@ test("team dye on role sheets changes blue fabric and leaves skin and metal alon
   civDye(p, "bannor", true);
   assert.ok(p[0] > p[2]);
   assert.deepEqual(p.slice(4), before.slice(4));
+});
+
+test("paired figures share the ink and helmet ramp even without a civilization dye", () => {
+  const saved = globalThis.document;
+  const colours = [248, 189, 163, 255, 251, 194, 92, 255, 47, 74, 199, 255, 0, 0, 0, 0];
+  function painted(key, ink, steel) {
+    const data = Uint8ClampedArray.from([...ink, 255, ...steel, 255, ...colours]);
+    const ctx = { drawImage() {}, getImageData: () => ({ data }), putImageData() {}, setTransform() {} };
+    globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
+    paintUnit({ width: 6, height: 1 }, unitStyle(key, null, null, null));
+    return [...data];
+  }
+  try {
+    const a = painted("unit_role_human_melee_bulwark", [21, 8, 31], [200, 193, 207]);
+    const b = painted("unit_role_female_human_melee_bulwark", [0, 0, 0], [201, 194, 204]);
+    assert.deepEqual(a, b);
+    assert.deepEqual(a.slice(0, 4), [21, 7, 24, 255]);
+    assert.deepEqual(a.slice(8), colours, "skin, gold, cloth and transparency");
+  } finally {
+    if (saved === undefined) delete globalThis.document;
+    else globalThis.document = saved;
+  }
+});
+
+test("cart highlights soften only on the fittings, including during combat", () => {
+  const saved = globalThis.document;
+  try {
+    for (const key of ["unit_caravan", "unit_catapult"]) {
+      const style = unitStyle(key, null, null, null);
+      assert.ok(!style.drawn && !style.dye, "keep the original badge and uniform rules");
+      const short = key.slice(5);
+      for (const pose of [null, ...KEY_POSES[short]]) {
+        const file = pose ? `../app/pose/${short}_${pose}.png` : `../app/iso/${key}.png`;
+        const png = fs.readFileSync(new URL(file, import.meta.url));
+        const width = png.readUInt32BE(16), height = png.readUInt32BE(20);
+        const [x, y, right, bottom] = style.fittings[pose ?? "idle"];
+        assert.ok(x >= 0 && y > 0 && x + 2 < right && y < bottom && right <= width && bottom <= height, file);
+        const data = new Uint8ClampedArray(width * height * 4);
+        const pos = (y * width + x) * 4;
+        const marks = [255, 245, 196, 255, 91, 57, 12, 255, 45, 178, 247, 255];
+        data.set(marks, pos);
+        data.set(marks, pos - width * 4);
+        const ctx = { drawImage() {}, getImageData: () => ({ data }), putImageData() {}, setTransform() {} };
+        globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
+        paintUnit({ width, height }, style, width, height, { pose });
+        assert.ok(data[pos] < 255 && data[pos] > 195, "keep a muted glint");
+        assert.deepEqual([...data.slice(pos + 3, pos + 12)], marks.slice(3), "alpha, wood and blue magic");
+        assert.deepEqual([...data.slice(pos - width * 4, pos - width * 4 + 12)], marks, "above the wheels");
+      }
+    }
+  } finally {
+    if (saved === undefined) delete globalThis.document;
+    else globalThis.document = saved;
+  }
+});
+
+test("a local cloth sample tracks every idle frame, leaving the same hue beside it alone", () => {
+  const key = "unit_role_female_nyxkin_mounted_berserker";
+  const [x, y, , , rgb] = POSE_CLOTH[key].idle[0];
+  const saved = globalThis.document;
+  const { w, h } = SPRITES[key];
+  const swatch = [rgb >> 16, (rgb >> 8) & 255, rgb & 255, 255];
+  try {
+    for (const [fw, fh, cols, rows] of [[w, h, 1, 1], [128, 128, 2, 2], [160, 128, 4, 1]]) {
+      const width = fw * cols, height = fh * rows, marks = [];
+      const data = new Uint8ClampedArray(width * height * 4);
+      for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
+        const pos = 4 * ((row * fh + fh - h + y) * width + col * fw + Math.floor((fw - w) / 2) + x);
+        data.set(swatch, pos - 4);
+        data.set(swatch, pos);
+        marks.push(pos);
+      }
+      const ctx = { drawImage() {}, getImageData: () => ({ data }), putImageData() {}, setTransform() {} };
+      globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
+      paintUnit({ width, height }, { key, drawn: true, dye: "bannor" }, fw, fh);
+      for (const pos of marks) {
+        assert.ok(data[pos] > data[pos + 2], "saddle cloth takes the owner dye");
+        assert.deepEqual([...data.slice(pos - 4, pos)], swatch, "fur stays the same colour");
+      }
+    }
+  } finally {
+    if (saved === undefined) delete globalThis.document;
+    else globalThis.document = saved;
+  }
 });
 
 function checkIdleDye(key) {
@@ -518,7 +674,10 @@ test("individual HD-2D shields stay centred when a figure turns", () => {
   const key = "unit_role_human_melee_mauler";
   const savedDocument = globalThis.document;
   const rects = [];
-  const ctx = { drawImage() {}, setTransform() {}, fillRect(x, y, w, h) { rects.push([x, y, w, h]); } };
+  const ctx = {
+    drawImage() {}, getImageData: () => ({ data: [] }), putImageData() {}, setTransform() {},
+    fillRect(x, y, w, h) { rects.push([x, y, w, h]); },
+  };
   try {
     globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
     const { w, h } = SPRITES[key];

@@ -290,7 +290,14 @@ Put the one or two identity features that must survive in CAPS (TUSKS, WHITE fle
 
 The style prompt asks for chibi proportions. For giants and monsters, say "much bigger and more muscular than the chibi human units" in the description.
 
-**Worked examples:** every unit in `roster/units/` has its exact prompt in `prompts/assets/`. Good starting points:
+**Current figure references.** For workers, settlers, the watch, angels and demons, use
+the same proportions and plum edges as the primary archetypes. See the
+[art guide](../../docs/ART_STYLE_AUDIT.md) for examples, matching poses and export
+checks. The accepted PNGs in `roster/units/` are the source for those entries marked
+`Unit art revision` in `roster/manifest.json`.
+
+**Earlier examples.** The prompts in `prompts/assets/` describe the original drawings.
+Some figures have since been replaced. Useful examples of the older process include
 - `unit_lich.txt`: a caster, accepted first time in 74 s.
 - `unit_hill_giant.txt`: a giant at height 132.
 - `unit_hyborem.txt`: a revision round.

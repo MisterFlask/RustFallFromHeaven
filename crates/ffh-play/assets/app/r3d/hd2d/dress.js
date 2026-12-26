@@ -31,6 +31,7 @@ import { standHeight, hexRgb } from "../dress.js";
 import { MANA } from "../assets/palette.js";
 import { drawnImprovement, improvementContainsMana } from "../../mana-art.js";
 import { CATALOG } from "../assets/catalog.js";
+import { fieldLayout, riversAround } from "../fields.js";
 import { clamp } from "../math.js";
 import { drawFlag } from "../../flags.js";
 
@@ -292,7 +293,9 @@ function siteArt(world, map, atlas, i) {
   const type = map.improvement[i] >= 0 ? info("ImprovementType", map.improvement[i]) : null;
   // A deposit whose mana counts for its owner (the `mana_on` layer) stands as its sphere's shrine.
   const imp = drawnImprovement(type?.type ?? null, map.bonus[i] >= 0 ? tname("BonusType", map.bonus[i]) : null, map.mana_on?.[i] === 1);
-  if (!imp) return null;
+  // The quarry is a stepped stone model. Its order uses ovl_quarry, and the
+  // isometric mine fallback would claim the plot before the model can draw.
+  if (!imp || imp === "IMPROVEMENT_QUARRY") return null;
   const key = first(atlas, improvementSpriteKeys(imp).filter((k) => k.startsWith("bld_") || k.startsWith("feat_")));
   if (!key) return null;
   const art = atlas.info(key);
@@ -1059,13 +1062,44 @@ function resourceClearings(world, atlas, props, resources) {
   });
 }
 
+const BARNS = ["yard_barn", "yard_barn_red", "yard_granary", "yard_granary_round"];
+
+/** A plot can have both painted and modelled parts. Stand the small buildings in
+ *  the same river-adjusted yards as the models, leaving crops and animals alone. */
+function dressYard(world, map, atlas, i, imp, bonus, unit, list, claims) {
+  const x = i % world.w, y = (i - x) / world.w;
+  function put(model, key, lx, lz) {
+    if (!atlas.has(key)) return;
+    const mx = x + 0.5 + lx, my = y + 0.5 - lz;
+    list.push(card(key, atlas.info(key), PX.building, mx, world.heightAt(mx, my), -my,
+      { id: idOf(`i${i}`), vis: [x + 0.5, y + 0.5] }));
+    if (!claims.parts.has(i)) claims.parts.set(i, new Set());
+    claims.parts.get(i).add(model);
+  }
+  if (imp === "IMPROVEMENT_SMOKE") {
+    // The foot sits just in front of the smoke emitter. The curl remains if effects are off.
+    put("imp.ash", "yard_ash", unit ? 0.19 : 0, unit ? -0.05 : 0.08);
+    return;
+  }
+  const lay = fieldLayout(i, imp, bonus, riversAround(world, map, x, y));
+  const p = lay?.paddock, yard = lay?.yard;
+  if (p?.turf) put("imp.shelter", "yard_shelter", p.x + (p.variant ? 0.08 : -0.08) * p.sx, p.z - 0.15 * p.sz);
+  if (!yard) return;
+  const z = yard.z + 0.07;
+  if (imp === "IMPROVEMENT_FARM") {
+    put("imp.barn", BARNS[hash32(i ^ 537) % BARNS.length], yard.x, z);
+    put("imp.haystacks", "yard_hay", yard.x - yard.side * 0.2, z + 0.03);
+  } else if (imp === "IMPROVEMENT_PLANTATION") put("imp.shed", "yard_shed", yard.x, z);
+  else if (imp === "IMPROVEMENT_WINERY") put("imp.press", "yard_press", yard.x, z);
+}
+
 /** The static cards (cities, standing improvements, resources and their banners, the land's prop
  *  cards) and the light beams over mana nodes and towers; `claims` names what the 3D dressing no
  *  longer models (with prop cards: its trees, plants and rocks). */
 export function dressSpriteStatic(world, map, atlas, env = null) {
   const list = [];
   const beams = [];
-  const claims = { improvement: new Set(), bonus: new Set(), city: new Set() };
+  const claims = { improvement: new Set(), parts: new Map(), bonus: new Set(), city: new Set() };
   const sites = new Map();
   for (let i = 0; i < map.improvement.length; i++) {
     const site = (map.improvement[i] >= 0 || map.mana_on?.[i] === 1) && world.kind[i] !== KIND.VOID ? standingSite(world, map, atlas, i) : null;
@@ -1133,6 +1167,7 @@ export function dressSpriteStatic(world, map, atlas, env = null) {
       }
     }
     const bonus = map.bonus[i] >= 0 ? tname("BonusType", map.bonus[i]) : null;
+    if (imp && !site && !city) dressYard(world, map, atlas, i, imp, bonus, env?.unitAt?.has(i), list, claims);
     // A connected shrine or mana-producing landmark represents the deposit itself.
     const connectedMana = improvementContainsMana(imp, bonus);
     if (connectedMana) claims.bonus.add(i);

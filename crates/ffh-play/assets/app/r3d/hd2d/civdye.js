@@ -105,15 +105,20 @@ function hueGap(a, b) {
  *  colours, in place. The figure's main cloth hue (the 30-degree bin with the most cloth) and the
  *  hues within 40 degrees of it take the main colour, the rest of the lit, saturated cloth (isSecond)
  *  the second; each keeps
- *  its shading, shifted so that its mean lightness is the colour's. */
-export function civDye(p, civ, blueOnly = false) {
+ *  its shading, shifted so that its mean lightness is the colour's. An optional one-byte-per-pixel
+ *  cloth mask selects a single material explicitly, even if a pose only exposes its shadow. */
+export function civDye(p, civ, blueOnly = false, cloth = null) {
   const dye = CIV_DYES[civ];
   if (!dye) return;
   const hsl = [];
   const bins = new Array(12).fill(0);
   for (let i = 0; i < p.length; i += 4) {
-    if (p[i + 3] === 0) continue;
+    if (p[i + 3] === 0 || (cloth && !cloth[i / 4])) continue;
     const c = toHsl(p[i], p[i + 1], p[i + 2]);
+    if (cloth) {
+      hsl.push(i, c);
+      continue;
+    }
     if (!isCloth(...c)) continue;
     // The role sheets reserve saturated blue cloth. Leave skin, hair and race colours alone.
     if (blueOnly && (c[0] < 210 || c[0] > 242 || c[1] < 0.48)) continue;
@@ -123,12 +128,12 @@ export function civDye(p, civ, blueOnly = false) {
     if (c[2] >= SHADE) bins[Math.floor(c[0] / 30) % 12] += p[i + 3];
   }
   if (!hsl.length) return;
-  if (!Math.max(...bins)) return;
+  if (!cloth && !Math.max(...bins)) return;
   const top = bins.indexOf(Math.max(...bins)) * 30 + 15;
   const groups = [{ to: hexHsl(dye[0]), px: [], sum: 0 }, { to: hexHsl(dye[1]), px: [], sum: 0 }];
   for (let n = 0; n < hsl.length; n += 2) {
     const c = hsl[n + 1];
-    const main = hueGap(c[0], top) <= 40;
+    const main = !!cloth || hueGap(c[0], top) <= 40;
     if (!main && !isSecond(...c)) continue;
     const g = groups[main ? 0 : 1];
     g.px.push(hsl[n], c);

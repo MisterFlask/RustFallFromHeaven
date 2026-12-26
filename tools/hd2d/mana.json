@@ -126,7 +126,9 @@
         {
           "type": "IMPROVEMENT_MANA_DEATH",
           "key": "feat_mana_death",
-          "height": 112
+          "height": 95,
+          "pixelScale": 1.17,
+          "mainOnly": true
         },
         {
           "type": "IMPROVEMENT_MANA_EARTH",

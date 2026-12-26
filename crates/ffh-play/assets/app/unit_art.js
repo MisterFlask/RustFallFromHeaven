@@ -1,6 +1,7 @@
 // Recruits show their kit. Specialists show their primary. The same paint runs at sprite load
 // in the portrait, isometric, HD-2D and battle caches. No per-frame pixel reads.
 import { info, tname } from "./state.js";
+import { POSE_CLOTH } from "./pose_cloth.js";
 import { POSE_WEAPONS } from "./pose_weapons.js";
 import { SPRITES } from "./iso/sprites.js";
 import { CIV_DYES, civDye, dyeFor, fromHsl, toHsl } from "./r3d/hd2d/civdye.js";
@@ -52,6 +53,25 @@ const ORIGINAL = new Set([
   "SLITHERKING", "CHARIOT_SCORPION_CLAN", "WAR_MACHINE",
 ].map((s) => "UNIT_" + s));
 
+// These four bodies cannot wear the humanoid specialist sheets. Keep the
+// wing, mask and limb arrangement through training and put the primary on a seal.
+const ANGEL_BODIES = new Set([
+  "UNIT_HERALD", "UNIT_OPHANIM", "UNIT_REPENTANT_ANGEL", "UNIT_SERAPH",
+]);
+
+// A native recruit can use its own kit without replacing a shared race sheet.
+// Converted soldiers and trained specialists still use their actual race and gear.
+const NATIVE_KIT = new Set([
+  "UNIT_ANGEL", "UNIT_ANGEL_OF_DEATH", "UNIT_EINHERJAR", "UNIT_VALKYRIE",
+  "UNIT_CHAOS_MARAUDER", "UNIT_EIDOLON", "UNIT_STYGIAN_GUARD", "UNIT_IRA",
+  "UNIT_DEATH_KNIGHT", "UNIT_CINDER_ANGEL", "UNIT_ASHEN_SERAPH",
+]);
+
+const GUARDS = new Set(["UNIT_PALACE_GUARD", "UNIT_PALISADE_GUARD", "UNIT_TOWN_GUARD", "UNIT_WALL_GUARD"]);
+
+// The porcelain, haloes and fire on these figures have no cloth to dye.
+const FIXED_PALETTE = new Set(["UNIT_OPHANIM", "UNIT_REPENTANT_ANGEL", "UNIT_SERAPH", "UNIT_ASHEN_SERAPH"]);
+
 function roleOf(look) {
   const p = tname("PromotionType", look?.primary);
   return p?.startsWith("PROMOTION_ARCHETYPE_") ? p.slice("PROMOTION_ARCHETYPE_".length).toLowerCase() : null;
@@ -78,6 +98,9 @@ export function roleSprite(type, look) {
   const fixed = ONE_FIGURE[t.type];
   const primary = roleOf(look);
   if (!recruit && !primary) return null;
+  if (t.race != null && look.race === t.race && (ANGEL_BODIES.has(t.type) || (recruit && NATIVE_KIT.has(t.type)))) {
+    return personalSprite(t.type.toLowerCase(), look);
+  }
   const role = recruit || fixed ? "untrained" : primary;
   if (cls === "disciple") cls = t.healer ? "healer" : "paladin";
   // Keep the bow or crossbow on the map for mounted shooters. The replay switches to a
@@ -120,13 +143,18 @@ const SEALS = {
 export function unitStyle(key, type, civ, look) {
   const t = info("UnitType", type);
   const role = roleOf(look);
-  const drawn = key.startsWith("unit_role_");
+  const roleArt = key.startsWith("unit_role_");
+  const drawn = roleArt || GUARDS.has(t?.type) || ANGEL_BODIES.has(t?.type) || NATIVE_KIT.has(t?.type);
   const tier = look && t?.unit_combat != null && t.tier > 0 ? Math.min(4, t.tier) : 0;
-  const dye = drawn ? (Object.hasOwn(CIV_DYES, civ) ? civ : null) : dyeFor(key.replace(/^unit_(female|male)_/, "unit_"), civ);
-  const seal = (!drawn || key.endsWith("_untrained")) && SEALS[role] ? role : null;
+  const canDye = roleArt || !FIXED_PALETTE.has(t?.type);
+  const dye = drawn
+    ? (canDye && Object.hasOwn(CIV_DYES, civ) ? civ : null)
+    : dyeFor(key.replace(/^unit_(female|male)_/, "unit_"), civ);
+  const seal = (!roleArt || key.endsWith("_untrained")) && SEALS[role] ? role : null;
   const metal = look?.metal || 0;
-  if (!dye && !tier && !seal && !metal) return null;
-  return withTier({ key, dye, metal, seal, drawn }, tier);
+  const fittings = CART_FITTINGS[key];
+  if (!roleArt && !fittings && !dye && !tier && !seal && !metal) return null;
+  return withTier({ key, dye, metal, seal, drawn, fittings }, tier);
 }
 
 // A field standard can carry the mark for the whole squad. Keep the weapon
@@ -137,14 +165,88 @@ export function withTier(style, tier) {
 
 const METALS = [null, [27, 0.87, -0.09, "#ff9847"], [209, 0.34, 0.02, "#c5d6e8"], [179, 0.95, 0.08, "#51ffed"]];
 
+// Wheel rims and buckles, below the Caravan's canvas and the Catapult's
+// throwing arm. The idle strip shares its coordinates with the standing PNG.
+const CART_FITTINGS = {
+  unit_caravan: {
+    idle: [0, 67, 36, 112], attack: [24, 78, 62, 126], cast: [32, 81, 71, 126],
+    dodge: [31, 80, 70, 121], hit: [41, 85, 79, 126],
+  },
+  unit_catapult: {
+    idle: [1, 80, 95, 118], attack: [40, 87, 131, 126], cast: [29, 92, 96, 126],
+    dodge: [27, 87, 130, 126], hit: [36, 87, 129, 126],
+  },
+};
+
+function softenFittings(p, w, [left, top, right, bottom], frames) {
+  for (const [dx, dy] of frames) {
+    for (let y = top + dy; y < bottom + dy; y++) {
+      for (let x = left + dx; x < right + dx; x++) {
+        const i = (y * w + x) * 4;
+        // Roll off only the bright brass and silver. Leave wood shadows,
+        // outlines, and the blue spell on the Catapult at full contrast.
+        const light = Math.min(p[i], p[i + 1]);
+        if (!p[i + 3] || light <= 148) continue;
+        const shade = 1 - (light - 148) / 640;
+        for (let j = i; j < i + 3; j++) p[j] *= shade;
+      }
+    }
+  }
+}
+
+// Sampled from the Witch Hunter's boot and the Bulwark's shield rim and helmet.
+// Keep the same ink and broad steps of reflected light on both drawings of a
+// role. Apply before the owner's dye so even grey uniforms keep their shading.
+const STEEL = [
+  0x150718, 0x28172e, 0x3c3044, 0x554a60, 0x71677c, 0x867e92,
+  0x9a969a, 0xb3aabd, 0xc8c1cf, 0xe1dce6, 0xf6f4f7,
+];
+
+function roleShading(p, cloth) {
+  for (let i = 0; i < p.length; i += 4) {
+    if (!p[i + 3] || cloth?.[i / 4]) continue;
+    const r = p[i], g = p[i + 1], b = p[i + 2];
+    const high = Math.max(r, g, b);
+    const ink = high <= 32 && g <= 18;
+    // Leave skin, hair, leather, saturated cloth and enchanted blades alone.
+    if (!ink && (high - Math.min(r, g, b) > 22 || r - b > 9 || b - r > 15)) continue;
+    const rgb = STEEL[ink ? 0 : Math.floor((r + g + b) / (3 * 24))];
+    p[i] = rgb >> 16;
+    p[i + 1] = (rgb >> 8) & 255;
+    p[i + 2] = rgb & 255;
+  }
+}
+
+// Some drawings share the cloth colour with a mount or ice armour. Others
+// only expose a dark fold. Sample the specified material locally at load.
+function clothMask(p, w, regions, frames) {
+  if (!regions) return null;
+  const mask = new Uint8Array(p.length / 4);
+  for (const [dx, dy] of frames) {
+    for (const [x0, y0, x1, y1, rgb, radius] of regions) {
+      const r = rgb >> 16, g = (rgb >> 8) & 255, b = rgb & 255;
+      for (let y = y0 + dy; y < y1 + dy; y++) {
+        for (let x = x0 + dx; x < x1 + dx; x++) {
+          const i = y * w + x, k = i * 4;
+          if (!p[k + 3]) continue;
+          const dr = p[k] - r, dg = p[k + 1] - g, db = p[k + 2] - b;
+          if (dr * dr + dg * dg + db * db <= radius * radius) mask[i] = 1;
+        }
+      }
+    }
+  }
+  return mask;
+}
+
 // Idle rectangles follow each copy of the standing sprite inside a strip or
 // atlas. A held combat pose fills its own PNG and can extend past both arms.
-function weaponPixels(p, w, { key, metal }, pose, dx = 0, dy = 0) {
+function weaponPixels(p, w, { key, metal }, pose, cloth, dx = 0, dy = 0) {
   const [hue, sat, shift] = METALS[metal];
   for (const [x0, y0, x1, y1, minBlue = 81] of POSE_WEAPONS[key]?.[pose] ?? []) {
     for (let j = y0 + dy; j < y1 + dy; j++) {
       for (let i = x0 + dx; i < x1 + dx; i++) {
         const k = (j * w + i) * 4;
+        if (cloth?.[k / 4]) continue;
         const r = p[k], g = p[k + 1], b = p[k + 2];
         // Exclude warm skin and deep outline pixels alongside the weapon.
         if (!p[k + 3] || b < minBlue || b < r - 28 || r - g > 27 || Math.max(r, g, b) - Math.min(r, g, b) > 52) continue;
@@ -221,16 +323,23 @@ export function paintUnit(im, style, fw = im.width, fh = im.height, { battle = f
       frames.push([x + Math.floor((fw - w) / 2), y + fh - h]);
     }
   }
-  if (style.dye || (style.drawn && METALS[style.metal])) {
+  const roleArt = style.key.startsWith("unit_role_");
+  const fittings = style.fittings?.[pose ?? "idle"];
+  if (roleArt || fittings || style.dye || (style.drawn && METALS[style.metal])) {
     const pixels = g.getImageData(0, 0, c.width, c.height);
+    const regions = POSE_CLOTH[style.key]?.[pose ?? "idle"];
+    const origins = pose ? [[0, 0]] : frames;
+    const cloth = clothMask(pixels.data, c.width, regions, origins);
+    if (fittings) softenFittings(pixels.data, c.width, fittings, origins);
     if (style.drawn && METALS[style.metal]) {
       if (pose) {
-        weaponPixels(pixels.data, c.width, style, pose);
+        weaponPixels(pixels.data, c.width, style, pose, cloth);
       } else {
-        for (const [x, y] of frames) weaponPixels(pixels.data, c.width, style, "idle", x, y);
+        for (const [x, y] of frames) weaponPixels(pixels.data, c.width, style, "idle", cloth, x, y);
       }
     }
-    if (style.dye) civDye(pixels.data, style.dye, style.drawn);
+    if (roleArt) roleShading(pixels.data, cloth);
+    if (style.dye) civDye(pixels.data, style.dye, style.drawn, cloth);
     g.putImageData(pixels, 0, 0);
   }
   const placement = !style.drawn ? "corner" : battle ? "battle" : squad ? "squad" : "corner";
