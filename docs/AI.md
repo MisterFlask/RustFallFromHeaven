@@ -3892,7 +3892,7 @@ Lacuna are history. Their AI now:
   which needs a named rival, is then built by `world_rituals.rs`. It never names a rival it is not
   already at war with.
 - **The Cull** (Doviello, `civs/doviello.rs::cull`): with a charge, the plot with the most units
-  (4 or more) whose weaker half are all units of the lowest tier the Doviello can build or older,
+  (3 or more) whose weaker half are all units of the lowest tier the Doviello can build or older,
   leaving 2 or more in a city; otherwise it waits. The ritual is started only when there is such a
   plot (`world_rituals::civ_gate`).
 - **Upgrade** (Luchuirp, no spell): `world_rituals.rs` starts it only with 4 or more golems

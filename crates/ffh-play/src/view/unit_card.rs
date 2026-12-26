@@ -127,12 +127,22 @@ impl Sheet {
     /// that takes no part in land battles (a ship, an air unit, a type without a stat sheet or
     /// that does not fight).
     pub fn of_type(d: &GameData, t: UnitType) -> Option<Sheet> {
+        Sheet::of_type_with(d, t, None)
+    }
+
+    /// [`Sheet::of_type`] of a unit that starts with the promotion `extra` too (a civilization's
+    /// `fighter_promotion`).
+    pub fn of_type_with(d: &GameData, t: UnitType, extra: Option<PromotionType>) -> Option<Sheet> {
         let info = &d.units[t];
         info.stats?;
         if !d.type_engages_on_land(t) || !info.fights() {
             return None;
         }
-        let free = &info.free_promotions;
+        let mut free = info.free_promotions.clone();
+        if let Some(p) = extra {
+            free[p] = true;
+        }
+        let free = &free;
         let has = |p: PromotionType| free[p];
         // What a unit gains with its promotions as it is made (`unit_apply_stat_changes`,
         // `unit_change_damage_type_attack`): their points and percentages, summed.
@@ -431,7 +441,12 @@ pub fn write(d: &GameData, s: &Sheet, j: &mut Json) {
 /// The `battle` object of unit type `t`'s data entry (module comment); `None` for a type without
 /// a battle sheet.
 pub fn type_battle(d: &GameData, t: UnitType) -> Option<Json> {
-    let s = Sheet::of_type(d, t)?;
+    type_battle_with(d, t, None)
+}
+
+/// [`type_battle`] of a unit that starts with the promotion `extra` too.
+pub fn type_battle_with(d: &GameData, t: UnitType, extra: Option<PromotionType>) -> Option<Json> {
+    let s = Sheet::of_type_with(d, t, extra)?;
     let mut j = Json::obj();
     write(d, &s, &mut j);
     if s.innate.is_some_and(|x| crate::view::help::spell::commanded(d, x)) {
@@ -465,6 +480,19 @@ mod tests {
     fn hp(a: f64, dv: f64) -> i64 {
         let base = ffh_data::global().defines.engagement_base_damage as f64;
         (base * a / (a + dv)).round() as i64
+    }
+
+    /// A Doviello fighter's sheet has its Pack-Hardened: the build list shows what is built.
+    #[test]
+    fn a_civilizations_fighter_promotion_is_on_the_sheet() {
+        let d = ffh_data::global();
+        let t = d.t::<UnitType>("UNIT_BEASTMAN");
+        let p = d.t::<PromotionType>("PROMOTION_PACK_HARDENED");
+        let (plain, hard) = (battle("UNIT_BEASTMAN"), type_battle_with(d, t, Some(p)).unwrap());
+        let up = |k: &str, s: StatType| assert_eq!(int(&hard, k), int(&plain, k) * i64::from(100 + d.promotions[p].stat_changes[s.idx()].percent) / 100, "{k}");
+        up("engage_max_hp", StatType::Hp);
+        up("engage_attack", StatType::Attack);
+        up("engage_defense", StatType::Defense);
     }
 
     /// A creature that a spell binds makes its innate cast only when it is not bound.

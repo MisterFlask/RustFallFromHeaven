@@ -26,7 +26,6 @@ fn starting_civs() -> Vec<CivilizationType> {
 fn every_playable_civilization_has_one_squad_it_can_field() {
     let warrior = uct("UNITCLASS_WARRIOR");
     let militia = uct("UNITCLASS_MILITIA");
-    let places = d().defines.engagement_squad_places_base;
     let civs = starting_civs();
     assert_eq!(civs.len(), 19, "the playable civilizations");
     for c in civs {
@@ -40,6 +39,7 @@ fn every_playable_civilization_has_one_squad_it_can_field() {
                 assert_eq!(d().units[unit].tier, 1, "{name}: {} is tier 1", d().units[unit].base.type_);
                 filled += 1 + d().units[unit].large as i32;
             }
+            let places = d().defines.engagement_squad_places_base + info.squad_places_change;
             assert_eq!(filled, places, "{name}: {filled} places");
             assert!(squad.iter().filter(|&&k| k == militia).count() >= 2, "{name}: Militia for the front");
         }
@@ -51,10 +51,12 @@ fn every_playable_civilization_has_one_squad_it_can_field() {
 fn the_kits() {
     let (m, sl, ap, no, sc) = (uct("UNITCLASS_MILITIA"), uct("UNITCLASS_SLINGER"), uct("UNITCLASS_APPRENTICE"), uct("UNITCLASS_NOVICE"), uct("UNITCLASS_SCOUT"));
     let field = vec![m, m, sl];
-    for name in ["LUCHUIRP", "KURIOTATES", "SIDAR", "LANUN", "BALSERAPHS", "CALABIM", "ILLIANS", "LJOSALFAR", "GRIGORI", "KHAZAD", "DOVIELLO"] {
+    for name in ["LUCHUIRP", "KURIOTATES", "SIDAR", "LANUN", "BALSERAPHS", "CALABIM", "ILLIANS", "LJOSALFAR", "GRIGORI", "KHAZAD"] {
         assert_eq!(civ(&format!("CIVILIZATION_{name}")).start_squads, vec![field.clone()], "{name}");
     }
     let kits = [
+        // Their squads hold one fewer.
+        ("DOVIELLO", vec![m, m]),
         ("BANNOR", vec![m, m, no]),
         ("ELOHIM", vec![m, m, no]),
         ("MALAKIM", vec![m, m, no]),

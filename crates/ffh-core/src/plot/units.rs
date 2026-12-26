@@ -165,7 +165,7 @@ impl Game {
             .iter()
             .map(|&u| &self.units[u])
             .filter(|unit| owner.is_none_or(|o| unit.owner == o))
-            .map(|unit| self.d.units[unit.unit_type].power_value)
+            .map(|unit| self.player_unit_power(unit.owner, unit.unit_type))
             .sum()
     }
 

@@ -485,6 +485,19 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
                 .map(|k| Json::Arr(vec![Json::idx(k), Json::opt_idx(d.civ_unit(civ, k))]))
                 .collect();
             j.set("units", Json::Arr(own));
+            // The promotion its fighters start with (the Doviello's), and the battle sheet of each
+            // type it can have with it (`[unit, battle]`): the type card shows a player's own.
+            if let Some(p) = c.fighter_promotion {
+                let sheets: Vec<Json> = d
+                    .units
+                    .keys()
+                    .filter(|&u| d.civ_fighter(civ, u) && !d.units[u].unobtainable)
+                    .filter(|&u| d.units[u].unit_class_type.is_none_or(|k| d.civ_unit(civ, k) == Some(u)))
+                    .filter_map(|u| Some(Json::Arr(vec![Json::idx(u), crate::view::unit_card::type_battle_with(d, u, Some(p))?])))
+                    .collect();
+                j.set("fighter_promotion", Json::idx(p));
+                j.set("fighters", Json::Arr(sheets));
+            }
             // Its own building of each class where it differs from the default (`[class, building]`).
             let own_b: Vec<Json> = d
                 .building_classes

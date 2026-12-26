@@ -1030,6 +1030,39 @@ impl GameData {
         self.reg.lookup::<T>(name).unwrap_or_else(|| panic!("unknown {} type {name}", T::CLASS))
     }
 
+    /// Is `unit` one of civilization `civ`'s fighters (`fighter_promotion`,
+    /// `fighter_cost_percent`): a land unit with an attack or a defence. A world unit (a hero)
+    /// only when it is the civilization's own: its hero, or one it starts with (Lucian).
+    pub fn civ_fighter(&self, civ: CivilizationType, unit: UnitType) -> bool {
+        let info = &self.units[unit];
+        if info.domain_type != Some(DomainType::DOMAIN_LAND) && info.city_guard == 0 {
+            return false;
+        }
+        if info.attack_rating() <= 0 && info.defense_rating() <= 0 {
+            return false;
+        }
+        let c = &self.civilizations[civ];
+        match info.unit_class_type {
+            Some(k) if self.unit_classes[k].max_global_instances != -1 => c.hero == Some(unit) || c.civilization_free_units_class[k] > 0,
+            _ => true,
+        }
+    }
+
+    /// What `civ`'s fighter promotion makes `unit` worth in power, in percent (100: nothing): its
+    /// HP and attack percentages multiplied, as the AI's power is attack x health.
+    pub fn civ_fighter_power_percent(&self, civ: CivilizationType, unit: UnitType) -> i32 {
+        match self.civilizations[civ].fighter_promotion {
+            Some(pr) if self.civ_fighter(civ, unit) => self.promotion_power_percent(pr),
+            _ => 100,
+        }
+    }
+
+    /// [`Self::civ_fighter_power_percent`] of the promotion `pr`.
+    pub fn promotion_power_percent(&self, pr: PromotionType) -> i32 {
+        let pct = |s: StatType| 100 + self.promotions[pr].stat_changes[s.idx()].percent;
+        pct(StatType::Hp) * pct(StatType::Attack) / 100
+    }
+
     /// C++ `GC.getCivilizationInfo(civ).getCivilizationUnits(class)`: the civ's unit for a
     /// unit class (`None` = this civ cannot have it).
     pub fn civ_unit(&self, civ: CivilizationType, class: UnitClassType) -> Option<UnitType> {

@@ -228,7 +228,13 @@ fn parse_line(d: &GameData, line: &str) -> Result<Option<Spec>, String> {
 /// plots, an attacker.
 fn stage(s: &Spec) -> (Game, PlotIdx, PlotIdx, UnitId) {
     let d = ffh_data::global();
-    let setup = GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 5);
+    let mut setup = GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 5);
+    // Both sides the Bannor: squads of the full size (the Doviello's hold one fewer).
+    let bannor = d.t::<CivilizationType>("CIVILIZATION_BANNOR");
+    for slot in setup.players.iter_mut().take(2) {
+        slot.civ = Some(bannor);
+        slot.leader = d.leader_heads.keys().find(|&l| d.civilizations[bannor].leaders[l]);
+    }
     let mut g = Game::new(d, setup);
     g.game_init();
     let flat = |g: &Game, p: PlotIdx| {

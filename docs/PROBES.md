@@ -32,6 +32,9 @@ Rush, Horde, Turtle, Expand; build another when a question needs it.
   standard AI's against itself: the two sides differ in strategy, so the number says something about
   it.
 
+- **The Doviello since 2026-12-25** field smaller squads of tougher units (docs/PORTING.md), so a
+  Horde of theirs is not comparable with the runs before: mass a line with the Clan of Embers.
+
 ## Choosing a probe
 
 One variable per probe, read like the off-by-default switches (`switches.rs`): a comma-separated
