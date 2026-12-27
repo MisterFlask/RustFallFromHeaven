@@ -158,6 +158,7 @@
       "asset": 22,
       "power": 44,
       "free_promotions": {
+        "PROMOTION_ROLE_GRAND_MARSHAL": true,
         "PROMOTION_COURAGE": true,
         "PROMOTION_IMMUNE_DISEASE": true,
         "PROMOTION_DEMON_SLAYING": true,

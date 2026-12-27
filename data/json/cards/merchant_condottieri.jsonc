@@ -94,7 +94,7 @@
       "never_obsolete": true,
       "tier": 3,
       "weapon_tier": 3,
-      "free_promotions": {"PROMOTION_HERO": true}
+      "free_promotions": {"PROMOTION_ROLE_CONDOTTIERE": true, "PROMOTION_HERO": true}
     }
   ],
   "buildings": [

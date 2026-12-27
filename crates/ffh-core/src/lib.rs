@@ -13,6 +13,7 @@ pub mod city;
 pub mod controller;
 pub mod council;
 pub mod crusade;
+pub mod horde;
 pub mod deal;
 pub mod deck;
 pub mod defs;

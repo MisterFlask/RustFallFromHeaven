@@ -19,7 +19,7 @@ const UNIQUE = {
 // Unlisted upgrades share a class figure and keep their individual tier badges.
 const RECRUIT = {
   UNIT_MILITIA: "militia", UNIT_WARRIOR: "warrior", UNIT_AXEMAN: "axeman", UNIT_PHALANX: "phalanx",
-  UNIT_SLINGER: "slinger", UNIT_DWARVEN_SLINGER: "slinger", UNIT_CROSSBOWMAN: "crossbow",
+  UNIT_SLINGER: "slinger", UNIT_GOBLIN_SLINGER: "slinger", UNIT_DWARVEN_SLINGER: "slinger", UNIT_CROSSBOWMAN: "crossbow",
   UNIT_ARQUEBUS: "arquebus", UNIT_JAVELIN_THROWER: "javelin",
   UNIT_ASSASSIN: "assassin", UNIT_SHADOW: "assassin", UNIT_DWARVEN_SHADOW: "assassin",
   UNIT_LIZARDMAN_ASSASSIN: "assassin", UNIT_GHOST: "assassin",
@@ -31,7 +31,7 @@ const RECRUIT_BODY = {
   UNIT_GOBLIN: "goblin", UNIT_GOBLIN_SCORPION_CLAN: "goblin",
   UNIT_BLOODPET: "bloodpet",
   UNIT_LICH: "lich", UNIT_HOMUNCULUS: "homunculus", UNIT_HOST_ILLUSIONIST: "host_illusionist",
-  UNIT_MOBIUS_WITCH: "mobius_witch", UNIT_DAWNBRINGER: "dawnbringer", UNIT_WHISPERER: "whisperer",
+  UNIT_MOBIUS_WITCH: "mobius_witch",
 };
 
 // A unit type with a fixed role (docs/PROMOTIONS.md) has one drawing for good: no recruit's kit,
@@ -43,6 +43,8 @@ const ROLE_FIGURE = {
   UNIT_PYRE_ZOMBIE: "unit_role_undead_pyre_untrained", UNIT_FLAGBEARER: "unit_role_flagbearer_melee_untrained",
   UNIT_GRIGORI_MEDIC: "unit_role_grigori_medic_melee_untrained", UNIT_DISEASED_CORPSE: "unit_role_undead_zombie_untrained",
   UNIT_DROWN: "unit_role_undead_drown_untrained", UNIT_MIMIC: "unit_role_mimic_melee_untrained",
+  UNIT_IRA: "unit_ira", UNIT_DAWNBRINGER: "unit_role_dawnbringer_archer_untrained",
+  UNIT_WHISPERER: "unit_role_whisperer_healer_untrained",
   UNIT_ANGEL_OF_DEATH: "unit_angel_of_death", UNIT_HERALD_OF_AGARES: "unit_role_herald_of_agares_melee_untrained",
 };
 
@@ -60,7 +62,7 @@ const ONE_FIGURE = {
 
 // Keep a distinctive anatomy, vehicle or mount even when its combat class is humanoid.
 const ORIGINAL = new Set([
-  "SLITHERKING", "CHARIOT_SCORPION_CLAN", "WAR_MACHINE",
+  "SLITHERKING", "CHARIOT_SCORPION_CLAN", "GOBLIN_CHARIOT", "WAR_MACHINE",
 ].map((s) => "UNIT_" + s));
 
 // These bodies cannot wear the humanoid specialist sheets. Keep the
@@ -86,6 +88,14 @@ function roleOf(look) {
   const p = tname("PromotionType", look?.primary);
   return p?.startsWith("PROMOTION_ARCHETYPE_") ? p.slice("PROMOTION_ARCHETYPE_".length).toLowerCase() : null;
 }
+
+// Whole drawings a unit type borrows until it has one of its own.
+const BORROWED = {
+  UNIT_GOBLIN_BRAWLER: "unit_role_goblin_recon_untrained", UNIT_GOBLIN_ARCHER: "unit_archer_scorpion_clan",
+};
+
+// A race with few sheets of its own wears another's where it has none.
+const KIN = { goblin: "orc" };
 
 // Pick a counterpart only after resolving the exact kit. A missing drawing
 // must never substitute another weapon, race or mount. Previews have no sex.
@@ -123,12 +133,14 @@ export function roleSprite(type, look) {
   const race = tname("PromotionType", look.race)?.replace(/^PROMOTION_/, "").toLowerCase();
   // A captured or converted unit keeps its body. The current owner supplies only the dye.
   const body = fixed ?? (recruit ? RECRUIT_BODY[t.type] : null) ?? UNIQUE[t.type] ?? race ?? "human";
-  if (recruit && RECRUIT[t.type]) {
-    const kit = `unit_role_${body}_${RECRUIT[t.type]}_untrained`;
-    if (Object.hasOwn(SPRITES, kit)) return personalSprite(kit, look);
+  if (recruit && race === "goblin" && BORROWED[t.type]) return personalSprite(BORROWED[t.type], look);
+  for (const b of KIN[body] ? [body, KIN[body]] : [body]) {
+    const kits = recruit && RECRUIT[t.type] ? [RECRUIT[t.type]] : [];
+    for (const key of [...kits.map((k) => `unit_role_${b}_${k}_untrained`), `unit_role_${b}_${cls}_${role}`]) {
+      if (Object.hasOwn(SPRITES, key)) return personalSprite(key, look);
+    }
   }
-  const key = `unit_role_${body}_${cls}_${role}`;
-  return Object.hasOwn(SPRITES, key) ? personalSprite(key, look) : null;
+  return null;
 }
 
 // A class without a role sheet keeps its figure and wears a small role seal.

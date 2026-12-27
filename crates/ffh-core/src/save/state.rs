@@ -44,8 +44,8 @@ persist_newtype!(
     MissionAIType, MissionType, MonthType, OrderType, PlayerOptionType, PlotType, ProbabilityType,
     ProcessType, ReligionType, RouteType, SeaLevelType, SeasonType,
     SpecialBuildingType, SpecialUnitType, SpecialistType, TaskType, TechType,
-    TerrainType, TradeableItem, TraitType, UnitAIType, UnitArtStyleType, UnitClassType,
-    UnitCombatType, UnitType, UpkeepType, VictoryType, VoteSourceType, VoteType, WarPlanType,
+    TerrainType, TradeableItem, TraitType, UnitAIType, UnitArtStyleType,
+    UnitCombatType, UpkeepType, VictoryType, VoteSourceType, VoteType, WarPlanType,
     WorldSizeType, YieldType, CityRoleType,
 );
 
@@ -61,19 +61,22 @@ impl Persist for SpellType {
     }
 }
 
-/// Format 109 added the roles before the cards' promotions, whose older numbers move up past them.
-impl Persist for PromotionType {
-    fn write(&self, w: &mut Writer) {
-        let (at, n) = super::ROLES_ADDED_109;
-        let old = if w.before(109) && self.idx() >= at + n { self.idx() - n } else { self.idx() };
-        PromotionType::from_usize(old).0.write(w);
-    }
-    fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
-        let p = PromotionType(Persist::read(r)?);
-        let (at, n) = super::ROLES_ADDED_109;
-        Ok(if r.before(109) && p.idx() >= at { PromotionType::from_usize(p.idx() + n) } else { p })
-    }
+/// Later formats added types before the cards', whose older numbers move up past them
+/// (`io::types_added`).
+macro_rules! persist_grown_type {
+    ($($t:ident),*) => {$(
+        impl Persist for $t {
+            fn write(&self, w: &mut Writer) {
+                $t::from_usize(super::io::type_index_before::<$t>(self.idx(), |v| w.before(v))).0.write(w);
+            }
+            fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
+                let t = $t(Persist::read(r)?);
+                Ok($t::from_usize(super::io::type_index_since::<$t>(t.idx(), |v| r.before(v))))
+            }
+        }
+    )*};
 }
+persist_grown_type!(UnitType, UnitClassType, PromotionType);
 
 /// Format 107 took a ritual out of the table: older numbers move down past it.
 impl Persist for ProjectType {
@@ -480,6 +483,9 @@ persist_struct!(LenderReport { player, called, obligation, refused, delivered, c
 persist_struct!(CrusadeReport {
     id, kind, target, start_turn, end_turn, reason, pool, wealth, delivered, engaged, refusals, lenders,
 });
+use crate::horde::{Horde, HordeSquad};
+persist_struct!(HordeSquad { units, target, end_turn });
+persist_struct!(Horde { host, summoner, squads });
 persist_enum!(Audience { 0 => Tools, 1 => Everyone, 2 => Players(players) });
 persist_enum!(LogMark { 0 => Event, 1 => City, 2 => Loss, 3 => Kill, 4 => Retreat });
 persist_enum!(RitualNews { 0 => Began, 1 => Abandoned, 2 => Completed });

@@ -322,13 +322,57 @@ an archetype's (`training`), or the unit's own (`OWN`).
 | Mimic | Shape-Thief | Steals promotions | +9% HP, +14% ATK, +10% DEF, +6% MAG, +8% MDEF |
 | Angel of Death | Executioner | Reaper's | +7% HP, +13% ATK, +9% DEF, +6% MAG, +7% MDEF, +2 CRIT |
 | Herald of Agares | Dread Herald | Its Fear | +11% HP, +14% ATK, +9% DEF, +6% MAG, +9% MDEF |
-| Blooded Werewolf, Ravenous Werewolf, Greater Werewolf | Cursebearer | Reaper's | +7% HP, +13% ATK, +9% DEF, +6% MAG, +7% MDEF, +2 CRIT |
+| Blooded Werewolf, Ravenous Werewolf, Greater Werewolf, Duin | Cursebearer | Reaper's | +7% HP, +13% ATK, +9% DEF, +6% MAG, +7% MDEF, +2 CRIT |
 | Abashi the Black Dragon, Drifa the White Dragon, Eurabatres the Gold Dragon, Sylvarith | City-Burner | Breacher's | +8% HP, +16% ATK, +11% DEF, +6% MAG, +7% MDEF, +1 ACC |
 | Beast of Agares, Acheron | Colossus | Juggernaut's | +15% HP, +11% ATK, +7% DEF, +6% MAG, +8% MDEF |
 | Hill Giant, Clan Giant, Thrumm, Bear, Polar Bear, Gorilla, Elephant | Brute | Mauler's | +9% HP, +15% ATK, +9% DEF, +6% MAG, +7% MDEF, +1 CRIT |
 | Wolf, Wolf Pack, Lion, Lion Pride, Tiger | Pack Hunter | Reaper's | +7% HP, +13% ATK, +9% DEF, +6% MAG, +7% MDEF, +2 CRIT |
 | Baby Spider, Giant Spider, Scorpion, Brood Spider, Spider Queen | Venomous | Skirmisher's | +8% HP, +14% ATK, +12% DEF, +6% MAG, +8% MDEF, +1 ACC, +2 EVA |
 | Griffon | Raptor | Duelist's | +6% HP, +12% ATK, +11% DEF, +8% MAG, +8% MDEF, +1 ACC, +1 EVA |
+| Alazkan the Assassin | Nightblade | Reaper's | +7% HP, +13% ATK, +9% DEF, +6% MAG, +7% MDEF, +2 CRIT |
+| Ars Moriendi | Soul Reaper | Reaper's | +7% HP, +13% ATK, +9% DEF, +6% MAG, +7% MDEF, +2 CRIT |
+| Arthendain | Chain-Bolt | Harpoonist's | +7% HP, +9% ATK, +8% DEF, +6% MAG, +9% MDEF, +2 ACC |
+| Bambur | Runesmith | Breacher's | +8% HP, +16% ATK, +11% DEF, +6% MAG, +7% MDEF, +1 ACC |
+| Barnaxus | Living Engine | Juggernaut's | +15% HP, +11% ATK, +7% DEF, +6% MAG, +8% MDEF |
+| Basium | Avenger | Berserker's | +12% HP, +18% ATK, +7% DEF, +6% MAG, +6% MDEF, +1 CRIT |
+| Brigit | Guardian Flame | Bulwark's | +6% HP, +8% ATK, +17% DEF, +6% MAG, +9% MDEF |
+| Buboes | Warbringer | Berserker's | +12% HP, +18% ATK, +7% DEF, +6% MAG, +6% MDEF, +1 CRIT |
+| Chalid Astrakein | Sun Prophet | Physician's | +11% HP, +9% ATK, +13% DEF, +13% MAG, +13% MDEF |
+| Donal Lugh | Crusade Captain | Bulwark's | +6% HP, +8% ATK, +17% DEF, +6% MAG, +9% MDEF |
+| Gilden Silveric | Master Archer | Marksman's | +6% HP, +17% ATK, +7% DEF, +6% MAG, +8% MDEF, +2 ACC, +1 CRIT |
+| Guybrush Threepwood | Swashbuckler | Duelist's | +6% HP, +12% ATK, +11% DEF, +8% MAG, +8% MDEF, +1 ACC, +1 EVA |
+| Herne | Hunt Lord | Skirmisher's | +8% HP, +14% ATK, +12% DEF, +6% MAG, +8% MDEF, +1 ACC, +2 EVA |
+| Hyborem | Soul-Taker | Abductor's | +6% HP, +10% ATK, +8% DEF, +6% MAG, +8% MDEF, +1 ACC, +1 EVA |
+| Ira | Fury | Berserker's | +12% HP, +18% ATK, +7% DEF, +6% MAG, +6% MDEF, +1 CRIT |
+| Kithra Kyriel | Forest Lancer | Duelist's | +6% HP, +12% ATK, +11% DEF, +8% MAG, +8% MDEF, +1 ACC, +1 EVA |
+| Losha Valas | Blood Hunter | Reaper's | +7% HP, +13% ATK, +9% DEF, +6% MAG, +7% MDEF, +2 CRIT |
+| Lucian | Frostfang | Berserker's | +12% HP, +18% ATK, +7% DEF, +6% MAG, +6% MDEF, +1 CRIT |
+| Magnadine | Raider Lord | Reaper's | +7% HP, +13% ATK, +9% DEF, +6% MAG, +7% MDEF, +2 CRIT |
+| Mardero | Dark Prophet | Physician's | +11% HP, +9% ATK, +13% DEF, +13% MAG, +13% MDEF |
+| Maros | Stone Wall | Bulwark's | +6% HP, +8% ATK, +17% DEF, +6% MAG, +9% MDEF |
+| Meshabber of Dis | Archdemon | Juggernaut's | +15% HP, +11% ATK, +7% DEF, +6% MAG, +8% MDEF |
+| Orthus | Warlord | Mauler's | +9% HP, +15% ATK, +9% DEF, +6% MAG, +7% MDEF, +1 CRIT |
+| Rantine | Chieftain | Duelist's | +6% HP, +12% ATK, +11% DEF, +8% MAG, +8% MDEF, +1 ACC, +1 EVA |
+| Rathus Denmora | Ghost Blade | Witch Hunter's | +7% HP, +13% ATK, +8% DEF, +7% MAG, +17% MDEF, +3 ACC |
+| Rosier the Fallen | Oathbreaker | Breacher's | +8% HP, +16% ATK, +11% DEF, +6% MAG, +7% MDEF, +1 ACC |
+| Saverous | Wrecker | Mauler's | +9% HP, +15% ATK, +9% DEF, +6% MAG, +7% MDEF, +1 CRIT |
+| Sphener | Archangel | Physician's | +11% HP, +9% ATK, +13% DEF, +13% MAG, +13% MDEF |
+| Stephanos | Conqueror | Breacher's | +8% HP, +16% ATK, +11% DEF, +6% MAG, +7% MDEF, +1 ACC |
+| Teutorix | Siegebreaker | Breacher's | +8% HP, +16% ATK, +11% DEF, +6% MAG, +7% MDEF, +1 ACC |
+| TumTum | Boar Charger | Mauler's | +9% HP, +15% ATK, +9% DEF, +6% MAG, +7% MDEF, +1 CRIT |
+| Valin Phanuel | Knight-Champion | Duelist's | +6% HP, +12% ATK, +11% DEF, +8% MAG, +8% MDEF, +1 ACC, +1 EVA |
+| The War Machine | Siege Beast | Breacher's | +8% HP, +16% ATK, +11% DEF, +6% MAG, +7% MDEF, +1 ACC |
+| Wilboman | Avalanche | Mauler's | +9% HP, +15% ATK, +9% DEF, +6% MAG, +7% MDEF, +1 CRIT |
+| Avatar of Wrath | Wrath Unbound | Berserker's | +12% HP, +18% ATK, +7% DEF, +6% MAG, +6% MDEF, +1 CRIT |
+| Yersinia | Pestilence | Skirmisher's | +8% HP, +14% ATK, +12% DEF, +6% MAG, +8% MDEF, +1 ACC, +2 EVA |
+| Yvain | Forest Lord | Physician's | +11% HP, +9% ATK, +13% DEF, +13% MAG, +13% MDEF |
+| Captain-General | Condottiere | Reaper's | +7% HP, +13% ATK, +9% DEF, +6% MAG, +7% MDEF, +2 CRIT |
+| Sariel | Fallen Flame | Berserker's | +12% HP, +18% ATK, +7% DEF, +6% MAG, +6% MDEF, +1 CRIT |
+| Erlking | Wild Huntsman | Abductor's | +6% HP, +10% ATK, +8% DEF, +6% MAG, +8% MDEF, +1 ACC, +1 EVA |
+| Grand Master | Grand Marshal | Bulwark's | +6% HP, +8% ATK, +17% DEF, +6% MAG, +9% MDEF |
+| The Slitherking | Serpent King | Witch Hunter's | +7% HP, +13% ATK, +8% DEF, +7% MAG, +17% MDEF, +3 ACC |
+| Dawnbringer | Lantern-Bearer | Marksman's | +6% HP, +17% ATK, +7% DEF, +6% MAG, +8% MDEF, +2 ACC, +1 CRIT |
+| Whisperer | Maddener | Its Madness | +11% HP, +9% ATK, +13% DEF, +6% MAG, +13% MDEF |
 
 These units keep one figure for good, without a seal (`ROLE_FIGURE` in `assets/app/unit_art.js`).
 

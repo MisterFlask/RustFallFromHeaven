@@ -290,10 +290,11 @@ impl Game {
         self.crusades.iter().position(|c| c.host == p)
     }
 
-    /// Is `p` a crusade Host (or loan general)?
+    /// Is `p` a crusade Host (or loan general), or the host of a horde (`crate::horde`): no
+    /// civilization, only its war?
     #[inline]
     pub fn player_is_crusade_host(&self, p: PlayerId) -> bool {
-        self.crusade_of_host(p).is_some()
+        self.crusade_of_host(p).is_some() || self.horde_of_host(p).is_some()
     }
 
     /// The crusade whose Host is on team `t`.
@@ -307,7 +308,7 @@ impl Game {
 
     #[inline]
     pub fn team_is_crusade_host(&self, t: TeamId) -> bool {
-        self.crusade_of_host_team(t).is_some()
+        self.crusade_of_host_team(t).is_some() || self.horde_of_host_team(t).is_some()
     }
 
     /// Is slot `p` a Host's (added for a crusade by `crusade_host_slot`, reused by later ones)?

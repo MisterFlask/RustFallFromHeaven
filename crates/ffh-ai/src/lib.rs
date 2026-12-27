@@ -48,6 +48,7 @@ pub mod economy;
 pub mod empire;
 pub mod ending;
 pub mod esus;
+pub mod horde;
 pub mod ext;
 pub mod events;
 pub mod expansion;
@@ -174,8 +175,13 @@ impl Controller for Ai {
             return;
         }
         // A crusade Host (docs/CRUSADE.md) plays only its war.
+        // So does the host of a horde.
         if g.player_is_crusade_host(p) {
-            crusade::host_turn(g, p);
+            if g.horde_of_host(p).is_some() {
+                horde::host_turn(g, p);
+            } else {
+                crusade::host_turn(g, p);
+            }
             squads::turn(g, p);
             return;
         }

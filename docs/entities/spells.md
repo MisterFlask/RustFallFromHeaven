@@ -1899,21 +1899,13 @@ outweigh ours and the neutrals'; that is not implemented. Basium is a hero army 
 idle settler).
 
 ### For the Horde (`SPELL_FOR_THE_HORDE`)
-*World spell, Clan of Embers · with each completion of Ritual: For the Horde (cost 100) · any Clan unit · requires peace with the barbarians and at least one barbarian unit · AI weight 300*
+*World spell, Clan of Embers · with each completion of Ritual: For the Horde (cost 100) · any Clan unit · requires another civilization's city on a landmass with one of the Clan's · AI weight 300*
 
-**What it does.** Each barbarian orc in the world (race Orc, not a hero) becomes the Clan's where it stands, with a 50% chance each. It keeps its type and experience (`convert`). The Clan cannot cast it while at war with the barbarians.
+**What it does.** A squad of 3 to 5 goblins and orcs gathers in each such city, for a host of its own: each marches on a random civilization it can reach, for 30 turns, and cities it takes become barbarian (docs/CRUSADE.md, "The Horde"). The Clan sees them but does not command them. Until 2026-12-27 it turned half the world's barbarian orcs into the Clan's units.
 
-**Playing it well.** The Clan's Barbarian trait keeps them at peace with the barbarians, so orc lairs and barbarian cities fill the map with warbands that harass the Clan's rivals for free. Let the horde grow, and cast when it stands in or next to the enemy you are about to fight: the converts arrive inside the war, already in position. Cast early, it yields a handful of orcs you pay support for, and it ends the barbarians' pressure on your rivals.
+**Playing it well.** It hurts somebody, not somebody you choose. Cast it with many cities, and be ready to follow a squad that breaks a rival's garrison, or to send Rantine to a city it left to the barbarians. Every civilization it marches on likes you less.
 
-**AI: Directed.** The ritual is started once the barbarian player has 60 units of any kind, its city
-guards left out (`world_spells::ready_for_ritual`, FfH's condition), and not while at war with the
-barbarians.
-`civs/clan_of_embers.rs::spell_value` still gives the spell 0 outside a war or its preparation, but
-only the end-of-turn choice reads that, and the spell now takes effect when the ritual completes, so
-the war no longer decides the moment. While it did, the hold moved the cast from about turn 218 to
-about turn 320, and in the development leave-one-out it was worth +141 share at turn 300 (t 2.4)
-(docs/AI.md, "Kept"). An earlier gate, a dozen barbarian orcs, cost wins and was dropped
-(docs/AI_LOG.md). Where the orcs stand is not looked at.
+**AI: Directed.** The ritual is started once 4 cities would send a squad (`horde::worth_calling`), in war or peace. The host's squads are played by `ffh-ai/src/horde.rs`.
 
 ### Upgrade (`PROJECT_RITUAL_UPGRADE`, no spell)
 *World ritual, Luchuirp · cost 100 · Masonry · acts at completion*

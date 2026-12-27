@@ -262,6 +262,9 @@ pub struct PromotionInfo {
     /// C++ `getSpellCasterXP()`.
     pub spell_caster_xp: i32,
     pub work_rate_modify: i32,
+    /// This game's (docs/MUSTER.md, section 4): what a soldier with it counts for on the soldiers'
+    /// upkeep curve, in percent of a soldier (0: a whole one). The goblins' 50.
+    pub soldier_percent: i32,
     pub capture_unit_combat: Option<UnitCombatType>,
     /// C++ `getPromotionCombatApply()` (C++ `readPass2`).
     pub promotion_combat_apply: Option<PromotionType>,
@@ -444,6 +447,7 @@ pub fn read_promotion(rd: &Rd) -> PromotionInfo {
         resist_magic: rd.int("resist_magic"),
         spell_caster_xp: rd.int("spell_caster_xp"),
         work_rate_modify: rd.int("work_rate_modify"),
+        soldier_percent: rd.int("soldier_percent"),
         capture_unit_combat: rd.rf::<UnitCombatType>("capture_unit_combat"),
         bonus_prereq: rd.rf::<BonusType>("bonus_prereq"),
         py_per_turn: rd.string("py_per_turn"),

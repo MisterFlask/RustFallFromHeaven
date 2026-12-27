@@ -707,6 +707,10 @@ impl Game {
                     return;
                 }
             }
+            // (A horde's host, crate::horde: while a squad of its is sent against the other.)
+            if self.horde_of_host_team(team).is_some_and(|i| self.horde_fights(i, if team == t { other } else { t })) {
+                return;
+            }
         }
 
         if self.teams[t].at_war[other] {

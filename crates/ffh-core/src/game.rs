@@ -289,6 +289,8 @@ pub struct Game {
     pub next_crusade_id: u32,
     /// Dissolved crusades (reports for the self-play measures and the log).
     pub crusade_reports: Vec<crate::crusade::CrusadeReport>,
+    /// The hordes a world spell has called out (`crate::horde`, docs/CRUSADE.md, "The Horde").
+    pub hordes: Vec<crate::horde::Horde>,
     /// Not in C++: the Armageddon deck (docs/DECKS.md, "The Armageddon deck as built").
     pub doom: crate::deck::doom::Doom,
     /// Not in C++: the Armageddon ending and the lifeboats (docs/ARMAGEDDON_ENDING.md).
@@ -486,6 +488,7 @@ impl Game {
             crusades: Vec::new(),
             next_crusade_id: 0,
             crusade_reports: Vec::new(),
+            hordes: Vec::new(),
             doom: Default::default(),
             armageddon: Default::default(),
             area_effects: Vec::new(),

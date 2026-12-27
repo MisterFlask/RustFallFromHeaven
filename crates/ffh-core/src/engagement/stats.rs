@@ -806,7 +806,9 @@ mod tests {
                         let pair = g.engage_hit(h, t, side, &ctx);
                         let a = g.engage_stat(h, Some(t), side, true, &ctx);
                         let dv = g.engage_stat(t, Some(h), side.other(), false, &ctx);
-                        assert_eq!((a.total_x100, dv.total_x100), (pair.a, pair.dv));
+                        // An Entropy mage's rule cuts the defence it meets, after the breakdown.
+                        let met = super::super::formation::training::effective_defense(g.unit_career(h).archetype(g.d), dv.total_x100);
+                        assert_eq!((a.total_x100, met), (pair.a, pair.dv));
                         let mut det = CombatDetails::default();
                         let ta = g.unit_combat_terms(h, Some(t), StrMode::EngageAttack { ctx: &ctx, side }, Some(&mut det)).unwrap();
                         assert_eq!(det.modifier_total, ta.modifier);

@@ -426,6 +426,7 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         resist_magic,
         spell_caster_xp,
         work_rate_modify,
+        soldier_percent,
         capture_unit_combat,
         promotion_combat_apply,
         promotion_immune1,
@@ -900,6 +901,9 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
     }
     if *work_rate_modify != 0 {
         line(b, d, "TXT_KEY_PROMOTION_WORK_RATE_MODIFY", &[Arg::N(*work_rate_modify)]);
+    }
+    if *soldier_percent != 0 {
+        line(b, d, "TXT_KEY_PROMOTION_SOLDIER_PERCENT", &[Arg::N(*soldier_percent)]);
     }
     // The XML help.
     let help = names::text(d, &base.help);

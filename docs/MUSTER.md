@@ -133,6 +133,8 @@ For every player, the AI included. The barbarians pay none.
   to its commission's squads (`COMMISSION_SQUADS`, 4 squads: 12 / 16 / 20 places). Within a
   garrison or an army the units that
   fill the fewest places are left out first **(default)**, so the most units are left out.
+- **A goblin counts as half** (`soldier_percent` of its race, 2026-12-27): of the soldiers not left
+  out, the halves are summed and the sum is rounded up. In garrisons and armies it takes a whole place.
 - **The allowance** is flat: `SOLDIER_ALLOWANCE` (35). It does not grow with population.
 - **The curve**: each counted soldier past the allowance costs 1 gold more than the one before:
   the first 1, the second 2. `n` past the allowance cost `n × (n + 1) / 2` gold a turn.
@@ -141,7 +143,8 @@ For every player, the AI included. The barbarians pay none.
   The curve still uses the counted soldiers above. Difficulty scales the combined bill.
 - `Game::player_soldier_tally(p)` is the count; the finance screen and the Military screen show
   its lines (`Game::player_soldier_upkeep_calc`: `Soldiers: 58.`, `In garrisons (5 places per
-  city): 12.`, `In armies (20 places each): 5.`, `Counted: 58 − 12 − 5 = 41.`,
+  city): 12.`, `In armies (20 places each): 5.`, for goblins `Goblins (each counts
+  as half): 9 − 4 = 5.`, `Counted: 58 − 12 − 5 = 41.`,
   `Allowance: 35.`, `Past it: 6. Upkeep: 1 + 2 + … + 6 = 21 gold per turn.`).
 
 Code: `crates/ffh-core/src/army/upkeep.rs`; the curve's gold is `UnitCostBreakdown::soldier_cost`

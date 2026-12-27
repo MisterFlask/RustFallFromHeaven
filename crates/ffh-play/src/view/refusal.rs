@@ -267,6 +267,7 @@ pub fn create_refusal_text(g: &Game, c: CityId, project: ProjectType, r: CreateR
                 None => "Cast pending.".to_string(),
             },
             PyCreateRefusal::SanctuaryHolds => format!("Sanctuary holds: {}.", crate::view::rituals::turns_text(g.players[owner].sanctuary_timer)),
+            PyCreateRefusal::NoHordeTarget => "No other civilization has a city on a landmass with yours.".to_string(),
             PyCreateRefusal::InQueueElsewhere(o) => format!("In progress in {}.", city_name(g, o)),
             PyCreateRefusal::NoTitheRival => match d.ty::<SpellType>("SPELL_NAME_THE_TITHE") {
                 Some(s) => format!("No rival named: use {}.", n(g, s)),

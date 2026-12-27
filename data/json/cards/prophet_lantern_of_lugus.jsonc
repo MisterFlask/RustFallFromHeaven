@@ -55,7 +55,7 @@
       "military_production": true,
       "unit_ais": {"UNITAI_CITY_DEFENSE": true, "UNITAI_ATTACK": true},
       "prereq_tech": "TECH_CARD_LANTERN_OF_LUGUS",
-      "free_promotions": {"PROMOTION_SENTRY": true},
+      "free_promotions": {"PROMOTION_ROLE_LANTERN_BEARER": true, "PROMOTION_SENTRY": true},
       "cost": 70,
       "advanced_start_cost": -1,
       "min_area_size": -1,

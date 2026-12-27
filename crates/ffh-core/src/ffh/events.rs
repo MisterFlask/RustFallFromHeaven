@@ -40,7 +40,7 @@ use crate::ffh::game_utils::py_div;
 use crate::controller::AiHook;
 use crate::game::Game;
 use crate::ids::*;
-use crate::utils::{is_national_unit_class, is_national_wonder_class, is_world_unit_class};
+use crate::utils::{is_national_wonder_class, is_world_unit_class};
 use ffh_data::*;
 
 /// C++ `GROUPFLAG_CONQUEST` (CvDefines.h, Better AI group flags): set by
@@ -2433,17 +2433,8 @@ pub fn religion_tech_gift(d: &GameData, tech: TechType) -> Option<(ReligionType,
     RELIGION_TECHS.iter().find(|(t, _, _)| d.t::<TechType>(t) == tech).map(|&(_, unit, religion)| (d.t::<ReligionType>(religion), d.t::<UnitType>(unit)))
 }
 
-/// The Warrens copy a unit of this type: not world, national, siege or naval combat units (a Work
-/// Boat has no unit combat, so it is copied, as settlers and workers are).
-pub(crate) fn warrens_copies(d: &GameData, unit_type: UnitType) -> bool {
-    let info = &d.units[unit_type];
-    let Some(unit_class) = info.unit_class_type else { return false };
-    if is_world_unit_class(d, unit_class) || is_national_unit_class(d, unit_class) {
-        return false;
-    }
-    let combat = info.unit_combat_type;
-    if combat == d.ty::<UnitCombatType>("UNITCOMBAT_NAVAL") && combat.is_some() {
-        return false;
-    }
-    !(combat == d.ty::<UnitCombatType>("UNITCOMBAT_SIEGE") && combat.is_some())
+/// The Warrens copy a unit of this type: a goblin (FFH2's copied every unit but world, national,
+/// siege and naval combat units; docs/PORTING.md, "The Clan's goblins").
+pub fn warrens_copies(d: &GameData, unit_type: UnitType) -> bool {
+    d.units[unit_type].free_promotions[d.t::<PromotionType>("PROMOTION_GOBLIN")]
 }

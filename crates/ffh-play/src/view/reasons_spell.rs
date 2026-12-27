@@ -113,7 +113,7 @@ pub fn spell_unmet_text(g: &Game, u: UnitId, _spell: SpellType, r: SpellUnmet) -
         SpellUnmet::AtWarWithBarbarians => "Not cast while at war with the barbarians.".to_string(),
         SpellUnmet::NotAtWarWithBarbarians => "Requires war with the barbarians.".to_string(),
         SpellUnmet::NotAtWar => "Requires a war with a civilization.".to_string(),
-        SpellUnmet::NoBarbarianUnits => "The barbarians have no units.".to_string(),
+        SpellUnmet::NoHordeTarget => "No other civilization has a city on a landmass with yours.".to_string(),
         SpellUnmet::NoResearch => "No technology is being researched.".to_string(),
         SpellUnmet::NoGreatPersonYet => "Requires a great person born to your civilization.".to_string(),
         SpellUnmet::CastOnce => "Cast already: once a game.".to_string(),
@@ -434,7 +434,7 @@ mod tests {
             SpellUnmet::AtWarWithBarbarians,
             SpellUnmet::NotAtWarWithBarbarians,
             SpellUnmet::NotAtWar,
-            SpellUnmet::NoBarbarianUnits,
+            SpellUnmet::NoHordeTarget,
             SpellUnmet::NoGreatPersonYet,
             SpellUnmet::NoResearch,
             SpellUnmet::CastOnce,
@@ -532,7 +532,7 @@ mod tests {
             | SpellUnmet::AtWarWithBarbarians
             | SpellUnmet::NotAtWarWithBarbarians
             | SpellUnmet::NotAtWar
-            | SpellUnmet::NoBarbarianUnits
+            | SpellUnmet::NoHordeTarget
             | SpellUnmet::NoGreatPersonYet
             | SpellUnmet::NoResearch
             | SpellUnmet::CastOnce

@@ -34,6 +34,8 @@ Rush, Horde, Turtle, Expand; build another when a question needs it.
 
 - **The Doviello since 2026-12-25** field smaller squads of tougher units (docs/PORTING.md), so a
   Horde of theirs is not comparable with the runs before: mass a line with the Clan of Embers.
+- **The Clan of Embers since 2026-12-27** double only goblins, a weaker race (docs/PORTING.md), so a
+  Horde of theirs is not comparable with the runs before either.
 
 ## Choosing a probe
 
