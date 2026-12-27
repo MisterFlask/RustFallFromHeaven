@@ -2548,7 +2548,7 @@ Demon, and 10% it dies.
 
 **Playing it well.** The god of winter's area strike: in a single cast it shatters a city's garrison or a field army within two plots, before Auric Ascended (attack 300 +300 cold) walks in. Keep neutral units out of the blast, since damaging them can start a war.
 
-**AI: Valued.** `magic.rs` models the damage (`magic::understood`), and rules the cast out when it would damage a neutral (`magic::reached_value`; so does the fallback, `casting::ffh_value`, since 2026-12-23). Before an attack and at the end of the turn it is valued by the hit points it takes from the enemies in reach. Auric comes from the Ascension project, which the Illian AI builds after The Draw, itself built only when one city can finish both in time (`civs/illians.rs`, `ritual` and `draw_pays`).
+**AI: Valued.** `magic.rs` models the damage (`magic::understood`), and rules the cast out when it would damage a neutral (`magic::reached_value`; so does the fallback, `casting::ffh_value`, since 2026-12-23). Before an attack and at the end of the turn it is valued by the hit points it takes from the enemies in reach. Auric comes from the Ascension project, which the Illian AI builds when a city can finish it in time (`civs/illians.rs`, `ritual` and `ascension_pays`).
 
 ### Spellstaff (`SPELL_SPELLSTAFF`)
 *Equipment spell · a unit with the Spellstaff (the Amurite Wizard has it from birth) · after it has cast this turn · does not use the cast*

@@ -1104,7 +1104,7 @@ impl Game {
 
     /// `projectBuilt` -> `onProjectBuilt`: the FfH rituals (Bane Divine, Genesis, Glory
     /// Everlasting, Rites of Oghma, Nature's Revolt, Blood of the Phoenix, Purge the Unfaithful,
-    /// Birthright Regained, Samhain, The White Hand, The Deepening, Stir from Slumber, The Draw,
+    /// Birthright Regained, Samhain, The White Hand, The Deepening, Stir from Slumber,
     /// Ascension, Pact of the Nilhorn).
     pub fn ev_project_built(&mut self, c: CityId, project: ProjectType) {
         let d = self.d;
@@ -1234,10 +1234,6 @@ impl Game {
         if is("PROJECT_STIR_FROM_SLUMBER") {
             let drifa = d.t::<UnitType>("UNIT_DRIFA");
             self.player_init_unit(p, drifa, x, y, None, Some(DirectionType::DIRECTION_SOUTH));
-        }
-
-        if is("PROJECT_THE_DRAW") {
-            self.ev_the_draw(p);
         }
 
         if is("PROJECT_ASCENSION") {
@@ -1744,50 +1740,17 @@ impl Game {
         }
     }
 
-    /// onProjectBuilt, The Draw: no diplomacy with enemies, war on every other living
-    /// non-vassal team (none where the game's options forbid new wars), the player's units at
-    /// least half hurt and its cities halved.
-    fn ev_the_draw(&mut self, p: PlayerId) {
-        self.players[p].no_diplomacy_with_enemies += 1;
-        let team = self.players[p].team;
-        let barbarian_team = self.players[self.barbarian_player()].team;
-        for loop_team in self.team_ids() {
-            if self.options_bar_new_war() {
-                break;
-            }
-            if loop_team != team && loop_team != barbarian_team && self.team_is_alive(loop_team) && !self.team_is_a_vassal(loop_team) {
-                self.team_declare_war(team, loop_team, false, Some(WarPlanType::WARPLAN_LIMITED));
-            }
-        }
-        for unit in self.ev_unit_list(p) {
-            if !self.units.contains(unit) {
-                continue;
-            }
-            let mut damage = self.units[unit].damage * 2;
-            if damage > 99 {
-                damage = 99;
-            }
-            if damage < 50 {
-                damage = 50;
-            }
-            self.unit_set_damage(unit, damage, Some(p));
-        }
-        for city in self.ev_city_list(p) {
-            let mut pop = py_div(self.cities[city].population, 2);
-            if pop < 1 {
-                pop = 1;
-            }
-            self.city_set_population(city, pop);
-        }
-    }
-
-    /// onProjectBuilt, Ascension: Auric ascends; the strongest rival (random, humans first,
+    /// onProjectBuilt, Ascension: Auric ascends and the Endless Winter begins
+    /// (docs/ARMAGEDDON_ENDING.md); the strongest rival (random, humans first,
     /// better ranks first; none of the builder's bloc, whom it can never fight) receives the
     /// Godslayer (a human through the Godslayer event).
     fn ev_ascension(&mut self, p: PlayerId, x: i32, y: i32) {
         let d = self.d;
         let auric = d.t::<UnitType>("UNIT_AURIC_ASCENDED");
-        self.player_init_unit(p, auric, x, y, None, Some(DirectionType::DIRECTION_SOUTH));
+        let auric = self.player_init_unit(p, auric, x, y, None, Some(DirectionType::DIRECTION_SOUTH));
+        if let Some(plot) = self.map.plot_xy(x, y) {
+            self.armageddon_auric_ascended(auric, plot);
+        }
         if self.players[p].human {
             let trophy = "TROPHY_FEAT_ASCENSION";
             if !self.is_has_trophy(trophy) {
@@ -2517,23 +2480,6 @@ mod tests {
         complete_in_its_turn(&mut g, c, OrderType::ORDER_TRAIN, beast.i());
         assert!(g.units.iter().any(|(_, u)| u.unit_type == beast), "trained");
         assert_eq!(g.cities[c].occupation_timer, 4);
-    }
-
-    /// The Draw declares no war in a game whose options forbid new ones (the entity audit, F1861).
-    #[test]
-    fn the_draw_starts_no_war_the_options_forbid() {
-        let fixed = [GameOptionType::GAMEOPTION_NO_CHANGING_WAR_PEACE, GameOptionType::GAMEOPTION_ALWAYS_PEACE];
-        for option in [None, Some(fixed[0]), Some(fixed[1])] {
-            let (mut g, _) = game_with_cities(1);
-            if let Some(o) = option {
-                g.setup.options[o] = true;
-            }
-            let (us, them) = (g.players[PlayerId(0)].team, g.players[PlayerId(1)].team);
-            assert!(!g.teams[us].at_war[them]);
-            g.ev_the_draw(PlayerId(0));
-            assert_eq!(g.teams[us].at_war[them], option.is_none(), "{option:?}");
-            assert_eq!(g.players[PlayerId(0)].no_diplomacy_with_enemies, 1);
-        }
     }
 
     #[test]

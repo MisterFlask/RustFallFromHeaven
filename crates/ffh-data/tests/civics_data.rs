@@ -41,9 +41,9 @@ fn table_sizes_and_types() {
     assert_eq!(d.votes.len() - ffh_data::card_entry_count("votes"), 21);
     assert_eq!(d.vote_sources.len(), 2);
     assert_eq!(d.espionage_missions.len(), 1);
-    // FFH2's 17, the 21 world rituals (docs/CARDS.md) and Hyborem's Contract
+    // FFH2's 17 less The Draw, the 21 world rituals (docs/CARDS.md) and Hyborem's Contract
     // (docs/ARMAGEDDON_ENDING.md).
-    assert_eq!(d.projects.len() - ffh_data::card_entry_count("projects"), 17 + 21 + 1);
+    assert_eq!(d.projects.len() - ffh_data::card_entry_count("projects"), 16 + 21 + 1);
     assert_eq!(d.techs.len() - ffh_data::card_entry_count("techs"), 86);
     // every entry's <Type> is the registered name at its index
     for (t, info) in d.techs.iter_enumerated() {
@@ -330,11 +330,10 @@ fn projects() {
     assert_eq!((bane.victory_prereq, bane.anyone_project_prereq, bane.prereq_civilization), (None, None, None));
 
     let ascension = pj("PROJECT_ASCENSION");
-    assert_eq!(ascension.anyone_project_prereq, d().ty::<ProjectType>("PROJECT_THE_DRAW"));
-    assert!(ascension.anyone_project_prereq.is_some());
+    assert_eq!((ascension.anyone_project_prereq, ascension.production_cost), (None, 1650));
     assert_eq!(ascension.prereq_civilization, d().ty::<CivilizationType>("CIVILIZATION_ILLIANS"));
     assert!(ascension.prereq_civilization.is_some());
-    assert_eq!((ascension.production_cost, ascension.ai_weight), (1200, 1000));
+    assert_eq!((ascension.production_cost, ascension.ai_weight), (1650, 1000));
 
     let elegy = pj("PROJECT_ELEGY_OF_THE_SHEAIM");
     assert_eq!(elegy.max_global_instances, -1);

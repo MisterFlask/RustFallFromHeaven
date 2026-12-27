@@ -141,7 +141,7 @@ export const RITUAL_LOOKS = {
     spin: -1.5, arms: 4, bolts: 0.15, dens: 1.15,
     motes: [["#7ae8ff", 0.012, 0.36, 12, 0.7], ["#e0ffff", 0.008, 0.5, 6, 0.3], ["#9ab8c8", 0.026, 0.14, 5, 0.6, true]],
   },
-  // Frozen Passage, The White Hand, The Deepening, The Draw: ice and snow.
+  // Frozen Passage, The White Hand, The Deepening: ice and snow.
   ice: {
     core: "#ffffff", halo: "#8fd8ff", glow: "#b0e4ff",
     dark: "#3a4a5a", mid: "#8aa0b4", top: "#eef6ff", shade: "#0a1a2a", shadeK: 0.45,
@@ -265,7 +265,6 @@ export const RITUAL_LOOK_OF = {
   PROJECT_THE_WHITE_HAND: "ice",
   PROJECT_THE_DEEPENING: "ice",
   PROJECT_STIR_FROM_SLUMBER: "auric",
-  PROJECT_THE_DRAW: "ice",
   PROJECT_ASCENSION: "auric",
   PROJECT_PACT_OF_THE_NILHORN: "earth",
   PROJECT_RITUAL_WELLSPRING: "mana",

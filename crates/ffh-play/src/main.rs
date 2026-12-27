@@ -789,6 +789,7 @@ fn cmd_stage(args: &[String]) {
         "summons" => ffh_play::stage::summons(dir),
         "mana" => ffh_play::stage::mana(dir),
         "armageddon" => ffh_play::stage::armageddon(dir),
+        "winter" => ffh_play::stage::winter(dir),
         "inspiration" => ffh_play::stage::inspiration(dir),
         k if k.starts_with("ritual-civ:") => ffh_play::stage::ritual_civ(dir, &k["ritual-civ:".len()..]).map(|s| s.to_json()),
         k if k.starts_with("ritual-due:") => ffh_play::stage::ritual_due(dir, &k["ritual-due:".len()..]).map(|s| s.to_json()),

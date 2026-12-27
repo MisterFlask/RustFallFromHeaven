@@ -21,6 +21,8 @@ const NOT_TYPES: &[&str] = &[
     "PROMOTION_CHANNELING", // the prefix of the Channeling promotions (`starts_with`)
     // Gone since save format 103 (save/mod.rs: older saves have them).
     "PROMOTION_HIDDEN_NATIONALITY", "SPELL_DECLARE_NATIONALITY", "SPELL_MASK", "SPELL_REVEAL",
+    // Gone since save format 106.
+    "PROJECT_THE_DRAW",
 ];
 
 fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {

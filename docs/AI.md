@@ -485,7 +485,7 @@ a True Wonder trains only its garrison back to its founding staff (`production::
     the share of our units that are ships), war weariness by the citizens it leaves content, a third
     ring of plots by what the citizens would work there, ...; a world wonder outside the top third by production of our cities that can build it only if it is done
     within the wonder slot's 2 x cities + 1 turns, once switch `TOP_CITIES`); casters; missionaries;
-    projects that do not need dedicated logic (Samhain, The Draw, Stir From Slumber, Bane Divine,
+    projects that do not need dedicated logic (Samhain, the Ascension, Stir From Slumber, Bane Divine,
     Glory Everlasting and Purge the Unfaithful are left to it; the Illians' rituals, the Elegy and
     the Hallowing come after the settler step, "Own content");
 11. with nothing left to build and one more unit's upkeep affordable, an elite national unit
@@ -5107,6 +5107,19 @@ Nothing happens before the counter reaches 100. From then on each civilization h
   held by another such civilization is a target; Carcosa, which they hold when it rises and
   cannot raze, keeps 3 more defenders (`ending::guard`).
 - **None**: a vassal (it cannot win), a civilization with no city.
+
+**The Endless Winter** (2026-12-26) comes before every lifeboat (`ending::throne`). While its holder
+would win, its city is the first target of every civilization that is nobody's vassal, whatever its
+stance: worth 12000, and its owner is the plan's rival when a city of theirs is within 20 tiles of
+ours over land, ahead of a nearer lifeboat's holder. Meanwhile such a civilization wants peace with
+every other enemy (`ending::truce`, in `diplomacy::want_peace`), and nobody who would lose by the
+winter makes peace with its holder, however the war goes (`ending::no_peace`). A war prepared on somebody else
+is dropped for the holder's, which is declared after at most 12 turns of preparation (`THRONE_WAIT`; 40
+for another war). Whoever takes the city razes it,
+unless it holds a True Wonder. The holder's stance is Hold; the city keeps 5 more defenders, and in
+the last quarter of the timer Auric leaves his stack, goes home and stays (`civs::illians`). If the
+city is lost with him alive, it is his civilization's first target. Nobody hunts Auric himself,
+the Godslayer's bearer included.
 
 What a target does, through the machinery that already stops a rival near victory:
 

@@ -16,6 +16,11 @@ export function wonderHit(city, x0, y0, x1, y1) {
   return { kind: "wonder", city: city.id, x0, y0, x1, y1 };
 }
 
+/** The box of the mark of the Endless Winter's city, on its plate. */
+export function winterHit(city, x0, y0, x1, y1) {
+  return { kind: "winter", city: city.id, x0, y0, x1, y1 };
+}
+
 /** The mark under (`x`, `y`) among `hits` (the last drawn first: it is on top), `pad` px of slack
  *  round each (a finger's tap); null when none. */
 export function plateHitAt(hits, x, y, pad = 0) {
@@ -26,17 +31,21 @@ export function plateHitAt(hits, x, y, pad = 0) {
   return null;
 }
 
-/** The tooltip of plate mark `kind` (`star`, `wonder`) on `city` (the view's city), as `{title,
+/** The tooltip of plate mark `kind` (`star`, `wonder`, `winter`) on `city` (the view's city), as `{title,
  *  lines: [{text, colour?}], reminders: [{keyword} | {attitude}]}` (the keywords' and the
  *  attitudes' reminders to show with it); null when there is nothing to say. `ctx`: `civ` (the
  *  owner's civilization), `wonderName`, `wonderTier`, `wonderHelp`.
  *  - star: `Capital of the Svartalfar.`
  *  - wonder (the Wonder the city holds; docs/CARDS.md, section 1): `✦ Wonder: Elemental Foundry`
- *    and its help; a stronghold's adds `Stronghold (tier II)`, with that keyword's reminder. */
+ *    and its help; a stronghold's adds `Stronghold (tier II)`, with that keyword's reminder;
+ *  - winter (the city where Auric ascended; docs/ARMAGEDDON_ENDING.md): `❄ Endless Winter` and where
+ *    it stands (the view's `winter`), with that keyword's reminder. */
 export function plateTip(kind, city, { civ = null, wonderName = null, wonderTier = null, wonderHelp = null } = {}) {
   switch (kind) {
     case "star":
       return city && civ ? { title: `Capital of the ${civ}.`, lines: [], reminders: [] } : null;
+    case "winter":
+      return city?.winter ? { title: "❄ Endless Winter", lines: [{ text: city.winter }], reminders: [{ keyword: "KEYWORD_ENDLESS_WINTER" }] } : null;
     case "wonder": {
       if (!city || !wonderName) return null;
       const lines = [];

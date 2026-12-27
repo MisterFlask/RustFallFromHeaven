@@ -42,7 +42,7 @@ persist_newtype!(
     FeatureType, FlavorType, GameOptionType, GameSpeedType, GameStateType, GoodyType, HandicapType,
     HurryType, ImprovementType, InterfaceMessageType, InvisibleType, LeaderHeadType, MemoryType,
     MissionAIType, MissionType, MonthType, OrderType, PlayerOptionType, PlotType, ProbabilityType,
-    ProcessType, ProjectType, PromotionType, ReligionType, RouteType, SeaLevelType, SeasonType,
+    ProcessType, PromotionType, ReligionType, RouteType, SeaLevelType, SeasonType,
     SpecialBuildingType, SpecialUnitType, SpecialistType, TaskType, TechType,
     TerrainType, TradeableItem, TraitType, UnitAIType, UnitArtStyleType, UnitClassType,
     UnitCombatType, UnitType, UpkeepType, VictoryType, VoteSourceType, VoteType, WarPlanType,
@@ -58,6 +58,18 @@ impl Persist for SpellType {
     fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
         let s = SpellType(Persist::read(r)?);
         Ok(if r.before(103) { SpellType::from_usize(super::spell_index_since_103(s.i()) as usize) } else { s })
+    }
+}
+
+/// Format 106 took a ritual out of the table: older numbers move down past it.
+impl Persist for ProjectType {
+    fn write(&self, w: &mut Writer) {
+        let old = if w.before(106) { super::project_index_before_106(self.idx()) } else { self.idx() };
+        ProjectType::from_usize(old).0.write(w);
+    }
+    fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
+        let p = ProjectType(Persist::read(r)?);
+        Ok(if r.before(106) { ProjectType::from_usize(super::project_index_since_106(p.idx())) } else { p })
     }
 }
 
@@ -519,10 +531,35 @@ persist_struct!(PackedBuilding { building, count, original_owner, original_time 
 persist_struct!(PackedCity { name, origin, population, buildings });
 
 persist_struct!(Doom { dealt, slots });
-use crate::armageddon::{Armageddon, Lifeboat, LifeboatKind};
+use crate::armageddon::{Armageddon, Lifeboat, LifeboatKind, Winter};
 persist_enum!(LifeboatKind { 0 => Carcosa, 1 => Wonder, 2 => Culture });
 persist_struct!(Lifeboat { kind, building, plot, razed });
-persist_struct!(Armageddon { lifeboats, began, timer, bridges, hyborem_done });
+persist_struct!(Winter { auric, plot, over });
+
+/// Format 106 added `winter`: none in older saves.
+impl Persist for Armageddon {
+    fn write(&self, w: &mut Writer) {
+        let Armageddon { lifeboats, began, timer, bridges, hyborem_done, winter } = self;
+        lifeboats.write(w);
+        began.write(w);
+        timer.write(w);
+        bridges.write(w);
+        hyborem_done.write(w);
+        if !w.before(106) {
+            winter.write(w);
+        }
+    }
+    fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
+        Ok(Armageddon {
+            lifeboats: Persist::read(r)?,
+            began: Persist::read(r)?,
+            timer: Persist::read(r)?,
+            bridges: Persist::read(r)?,
+            hyborem_done: Persist::read(r)?,
+            winter: if r.before(106) { None } else { Persist::read(r)? },
+        })
+    }
+}
 persist_enum!(AreaEffectKind { 0 => Blizzard, 1 => Storm, 2 => Fog, 3 => PillarOfDawn, 4 => RagingSeas });
 persist_struct!(AreaEffect { kind, owner, plot, radius, until, moved });
 persist_enum!(SpellTarget { 0 => Plot(t), 1 => City(c), 2 => Unit(u), 3 => Player(p), 4 => Choice(i) });

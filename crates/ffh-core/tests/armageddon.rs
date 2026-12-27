@@ -921,3 +921,91 @@ fn rituals_that_need_the_counter_are_refused_without_it() {
         assert_eq!(g.city_create_refusal(c, project, false, false), Some(CreateRefusal::Py(PyCreateRefusal::GameOption(option))), "{name}");
     }
 }
+
+// ---------------------------------------------------------------------- the Endless Winter
+
+/// The Illians (player 0), the Elves and the Sheaim, two cities each; the Illians' capital
+/// completes the Ascension.
+fn winter_game() -> (Game, CityId, UnitId) {
+    let mut g = game(&[("CIVILIZATION_ILLIANS", "LEADER_AURIC"), ELVES, SHEAIM], 2);
+    let throne = g.player_get_capital_city(PlayerId(0)).unwrap();
+    let ascension = g.d.t::<ProjectType>("PROJECT_ASCENSION");
+    let before = g.get_global_counter();
+    g.ev_project_built(throne, ascension);
+    assert_eq!(g.get_global_counter(), before + LIFEBOAT_COUNTER);
+    let w = g.winter().expect("the winter began").clone();
+    assert_eq!(w.plot, g.city_plot(throne));
+    assert_eq!(g.units[w.auric].unit_type, g.d.t::<UnitType>("UNIT_AURIC_ASCENDED"));
+    for p in 1..3 {
+        assert!(g.map.plots[w.plot].revealed[team(&g, p)], "everyone sees where");
+    }
+    (g, throne, w.auric)
+}
+
+/// Runs the timer out; the winners and the victory.
+fn outcome(g: &mut Game) -> (Vec<TeamId>, Option<VictoryType>) {
+    run_out(g);
+    g.test_victory();
+    (g.winners.clone(), g.victory)
+}
+
+#[test]
+fn the_endless_winter_wins_alone() {
+    let (mut g, throne, _) = winter_game();
+    begin(&mut g);
+    // The Elves hold Carcosa, and lose all the same; so do the Infernals and the Sheaim.
+    let c = carcosa(&g);
+    g.player_acquire_city(PlayerId(1), c, false, true, true);
+    assert_eq!(g.mortal_winners(), vec![team(&g, 1)]);
+    assert!(!g.city_is_lifeboat(throne), "his city is no lifeboat");
+    assert_eq!(outcome(&mut g), (vec![team(&g, 0)], victory(&g, "VICTORY_WINTER")));
+}
+
+#[test]
+fn the_endless_winter_needs_the_city_at_the_end_and_can_win_it_back() {
+    let (mut g, throne, auric) = winter_game();
+    begin(&mut g);
+    let plot = g.city_plot(throne);
+    // Auric fights elsewhere: his city is taken with him alive (at size 1 it would be destroyed).
+    g.city_set_population(throne, 5);
+    let away = g.city_plot(g.players[PlayerId(0)].cities[1]);
+    let (x, y) = g.map.xy(away);
+    g.unit_set_xy(auric, x, y, false);
+    g.player_acquire_city(PlayerId(1), throne, true, false, true);
+    assert!(g.winter().is_some() && g.winter_holder().is_none());
+    let mut lost = fork(&g);
+    let ended = outcome(&mut lost);
+    assert_eq!(ended.1, victory(&lost, "VICTORY_DEMONIC"));
+    // Won back.
+    let c = g.map.plots[plot].plot_city.unwrap();
+    g.player_acquire_city(PlayerId(0), c, true, false, true);
+    assert_eq!(outcome(&mut g), (vec![team(&g, 0)], victory(&g, "VICTORY_WINTER")));
+}
+
+#[test]
+fn aurics_death_or_his_citys_destruction_ends_the_winter_for_good() {
+    let (g, throne, auric) = winter_game();
+    let mut dead = fork(&g);
+    dead.unit_kill(auric, false, None);
+    assert!(dead.winter().is_none() && dead.winter_holder().is_none());
+    // An ordinary lifeboat still wins for his civilization.
+    begin(&mut dead);
+    let c = carcosa(&dead);
+    dead.player_acquire_city(PlayerId(0), c, false, true, true);
+    assert_eq!(outcome(&mut dead), (vec![team(&dead, 0)], victory(&dead, "VICTORY_MORTAL")));
+
+    let mut razed = fork(&g);
+    razed.player_disband(PlayerId(0), throne);
+    assert!(razed.units.contains(auric) && razed.winter().is_none());
+}
+
+#[test]
+fn a_vassals_winter_does_not_win() {
+    let (mut g, _, _) = winter_game();
+    begin(&mut g);
+    let (master, vassal) = (team(&g, 1), team(&g, 0));
+    g.team_assign_vassal(master, vassal, false);
+    assert!(g.team_is_a_vassal(vassal) && g.winter().is_some());
+    assert_eq!(g.winter_holder(), None);
+    assert_eq!(outcome(&mut g).1, victory(&g, "VICTORY_DEMONIC"));
+}

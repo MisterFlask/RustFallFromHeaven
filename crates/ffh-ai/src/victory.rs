@@ -171,9 +171,12 @@ pub fn prep_turns(g: &Game) -> i32 {
 }
 
 /// Does `p`'s team have a lifeboat of its own already: a city of the team with a lifeboat
-/// wonder, or (once the counter is at 100) any lifeboat.
+/// wonder, or (once the counter is at 100) any lifeboat; or the Endless Winter, which wins alone.
 pub fn has_lifeboat(g: &Game, p: PlayerId) -> bool {
     let team = g.players[p].team;
+    if g.winter_holder() == Some(team) {
+        return true;
+    }
     g.civ_player_ids().filter(|&q| g.players[q].team == team).any(|q| g.players[q].cities.iter().any(|&c| g.city_is_lifeboat_site(c)))
 }
 
@@ -802,7 +805,7 @@ pub fn plan_ours(g: &Game, p: PlayerId) -> Plan {
         return Plan::default();
     }
     let left = turns_left(g);
-    // The ending: a lifeboat we hold is our victory, due when the timer runs out.
+    // The ending: a lifeboat (or the Endless Winter) we hold is our victory, due when the timer runs out.
     if crate::ending::stance(g, p) == crate::ending::Stance::Hold {
         return Plan { ours: Some(Race { goal: Goal::Lifeboat, eta: left }), rival: None };
     }
@@ -993,12 +996,14 @@ pub fn culture_slider(g: &Game, p: PlayerId) -> i32 {
     culture_bid(g, p).map_or(0, |b| b.slider)
 }
 
-/// Extra defenders city `c` keeps for our goal: two in a city with a lifeboat wonder before the
+/// Extra defenders city `c` keeps for our goal: two in a city with a lifeboat wonder, or where our
+/// Auric ascended, before the
 /// counter reaches 100 (after it, `ending::guard`); and, once our goal is near enough for the
 /// other civs to come for it (within [`threat_horizon`] plus 30 turns), two in the cities that
 /// carry it -- the culture lifeboat's city, those with or building a tower, the Altar's.
 pub fn guard(g: &Game, c: CityId) -> i32 {
-    if !g.armageddon_began() && g.city_is_lifeboat_site(c) {
+    let throne = |g: &Game| g.winter_city() == Some(c) && g.winter_holder() == Some(g.players[g.cities[c].owner].team);
+    if !g.armageddon_began() && (g.city_is_lifeboat_site(c) || throne(g)) {
         return 2;
     }
     let p = g.cities[c].owner;

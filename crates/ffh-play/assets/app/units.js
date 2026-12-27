@@ -1195,6 +1195,11 @@ function showTip() {
   const city = cityAt(x, y);
   if (city) {
     lines.push(h("div.tip-city", `${city.capital ? "★ " : ""}${city.name}`, h("span.dim", ` (${playerName(city.owner)}${city.size !== null && city.size !== undefined ? `, size ${city.size}` : ""}${guardTipText(city)})`), city.besieged ? h("span.bad", " besieged") : null));
+    // The Endless Winter's city (docs/ARMAGEDDON_ENDING.md): where it stands, the rule in the side box.
+    if (city.winter) {
+      lines.push(h("div.tip-winter", h("b", "❄ Endless Winter"), `: ${city.winter}`));
+      lines.push(remindersNode(keywordReminders(["KEYWORD_ENDLESS_WINTER"])));
+    }
     // The Wonder the city holds (docs/CARDS.md, section 1). A barbarian city that holds one (the
     // view's `stronghold`) names that keyword and its tier, which is the stronghold's (its
     // garrison), with the keyword's rule in the side box.

@@ -187,3 +187,70 @@ fn the_demonic_side_razes_the_lifeboats_it_holds_once_none_is_left_to_take() {
     assert!(g.cities.contains(c) && g.city_is_lifeboat(c), "Carcosa cannot be razed");
     assert_eq!(g.lifeboats_standing().len(), 1);
 }
+
+/// The Bannor's capital is where Auric ascended (the fixture: any civilization's may be).
+fn winter(g: &mut Game) -> CityId {
+    let c = g.players[BANNOR].capital_city.unwrap();
+    g.ev_project_built(c, g.d.t::<ProjectType>("PROJECT_ASCENSION"));
+    assert_eq!(g.winter_city(), Some(c));
+    c
+}
+
+#[test]
+fn the_endless_winter_is_everyones_first_target() {
+    let mut g = game();
+    let throne = winter(&mut g);
+    assert!(ending::targets(&g, ELVES).is_empty(), "nothing before Armageddon");
+    begin(&mut g);
+    let c = give_carcosa(&mut g, ELVES);
+    assert_eq!(ending::stance(&g, BANNOR), Stance::Hold);
+    assert!(ending::targets(&g, BANNOR).is_empty());
+    assert_eq!(victory::plan(&g, BANNOR).goal(), Some(Goal::Lifeboat));
+    assert!(ending::guard(&g, throne) > ending::guard(&g, c));
+    // The lifeboat's holder keeps it and wants the throne taken all the same.
+    assert_eq!(ending::stance(&g, ELVES), Stance::Hold);
+    assert_eq!(ending::targets(&g, ELVES), vec![throne]);
+    assert!(ending::musters(&g, ELVES));
+    for p in [SHEAIM, infernals(&g)] {
+        if g.players[p].cities.is_empty() {
+            continue;
+        }
+        assert_eq!(ending::targets(&g, p), vec![throne, c]);
+        assert!(ending::city_bonus(&g, p, throne) > ending::city_bonus(&g, p, c));
+    }
+    // Taken, it is razed, but by Auric's own civilization.
+    for p in [ELVES, SHEAIM, infernals(&g)] {
+        assert_eq!(ending::raze_captured(&g, p, throne), Some(true));
+    }
+    assert_eq!(ending::raze_captured(&g, BANNOR, throne), Some(false));
+    // Lost with Auric alive, it is his civilization's to win back, and nobody else's concern.
+    g.city_set_population(throne, 5);
+    g.player_acquire_city(SHEAIM, throne, true, false, true);
+    let throne = g.winter_city().unwrap();
+    assert_eq!(ending::targets(&g, BANNOR), vec![throne, c]);
+    assert!(ending::targets(&g, ELVES).is_empty());
+    // Auric dead, the usual ending.
+    let auric = g.winter().unwrap().auric;
+    g.unit_kill(auric, false, None);
+    assert_eq!(ending::targets(&g, BANNOR), vec![c]);
+}
+
+/// Enemies who can reach the Endless Winter's holder make peace to go after it.
+#[test]
+fn enemies_make_peace_to_stop_the_endless_winter() {
+    let mut g = game();
+    winter(&mut g);
+    begin(&mut g);
+    let (bannor, elves, sheaim) = (g.players[BANNOR].team, g.players[ELVES].team, g.players[SHEAIM].team);
+    let near = |g: &Game, p: PlayerId| ending::truce(g, p, if p == ELVES { sheaim } else { elves });
+    // (The fixture's map decides who reaches the Bannor over land.)
+    let reach: Vec<PlayerId> = [ELVES, SHEAIM].into_iter().filter(|&p| near(&g, p)).collect();
+    assert!(!reach.is_empty(), "the fixture: somebody reaches the holder");
+    for p in reach {
+        assert_eq!(ending::rival(&g, p), Some(BANNOR));
+        assert!(!ending::truce(&g, p, bannor), "no peace with the holder");
+    }
+    assert!(ending::no_peace(&g, ELVES, bannor) && ending::no_peace(&g, SHEAIM, bannor));
+    assert!(!ending::no_peace(&g, ELVES, sheaim) && !ending::no_peace(&g, BANNOR, elves));
+    assert!(!ending::truce(&g, BANNOR, elves), "the holder wants none for this");
+}

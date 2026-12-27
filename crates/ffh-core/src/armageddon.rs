@@ -8,8 +8,10 @@
 //!   moves), a timer starts, the most cultured city is locked as a lifeboat, and Carcosa rises.
 //!   Only conquest stays of the other victories. Carcosa rises for the Infernals (created if none
 //!   live) and can never be razed.
-//! - **The end** ([`Game::armageddon_test_victory`]): when the timer runs out, the mortal victory
-//!   to every team that holds a lifeboat; if none does, the demonic victory to the demonic side;
+//! - **The Endless Winter** ([`Winter`]): the Illians' own ending, from the ritual Ascension on.
+//! - **The end** ([`Game::armageddon_test_victory`]): when the timer runs out, the Endless Winter's
+//!   holder alone ([`Game::winter_holder`]); without one, the mortal victory to every team that
+//!   holds a lifeboat; if none does, the demonic victory to the demonic side;
 //!   at the turn limit without Armageddon, the Elohim and the highest score beside them.
 //!
 //! A lifeboat is a plot: the city standing on it is the lifeboat, whoever owns it, until a city
@@ -25,7 +27,7 @@ use ffh_data::*;
 pub const ARMAGEDDON_COUNTER: i32 = 100;
 /// The counter at which Hyborem and the Infernals arrive.
 pub const HYBOREM_COUNTER: i32 = 25;
-/// The counter points completing a lifeboat wonder adds.
+/// The counter points completing a lifeboat wonder, or the Ascension, adds.
 pub const LIFEBOAT_COUNTER: i32 = 20;
 /// The culture level a city needs to be the culture lifeboat (FFH2's Legendary is ten times
 /// as much, and no city reaches it before the counter reaches 100).
@@ -67,6 +69,20 @@ pub struct Lifeboat {
     pub razed: bool,
 }
 
+/// The Endless Winter (docs/ARMAGEDDON_ENDING.md), begun by the ritual Ascension: if Auric
+/// Ascended lives and his civilization holds the city he ascended in when the timer runs out, it
+/// alone wins. The city may change hands and be won back; Auric's death or the city's
+/// destruction ends the winter for good.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Winter {
+    /// Auric Ascended (the unit itself: no illusion of him counts).
+    pub auric: UnitId,
+    /// The city he ascended in.
+    pub plot: PlotIdx,
+    /// He died, or the city was destroyed.
+    pub over: bool,
+}
+
 /// The ending's state (`Game::armageddon`).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Armageddon {
@@ -80,6 +96,8 @@ pub struct Armageddon {
     pub bridges: Vec<PlotIdx>,
     /// The counter has passed [`HYBOREM_COUNTER`] and Hyborem has arrived.
     pub hyborem_done: bool,
+    /// The Endless Winter, once Auric has ascended.
+    pub winter: Option<Winter>,
 }
 
 /// How a civilization can win the ending.
@@ -272,12 +290,86 @@ impl Game {
                 was = true;
             }
         }
+        if self.winter().is_some_and(|w| w.plot == plot) {
+            let (x, y) = self.map.xy(plot);
+            self.winter_end((x, y), format!("{name}, where Auric ascended, is destroyed"));
+        }
         if was && self.armageddon_began() {
             let turn = self.game_turn();
             let left = self.lifeboats_standing().len();
             let (x, y) = self.map.xy(plot);
             self.log.msg_to_at(turn, Audience::Everyone, (x, y), LogMark::City, || format!("The lifeboat {name} is destroyed. Lifeboats left: {left}."));
         }
+    }
+
+    // ------------------------------------------------------------------ the Endless Winter
+
+    /// Auric has ascended in the city on `plot`: the counter rises by [`LIFEBOAT_COUNTER`], the
+    /// Endless Winter begins, and everyone learns of it and sees where the city is.
+    pub(crate) fn armageddon_auric_ascended(&mut self, auric: UnitId, plot: PlotIdx) {
+        self.armageddon.winter = Some(Winter { auric, plot, over: false });
+        let change = world::counter_change_for_points(self, LIFEBOAT_COUNTER);
+        self.change_global_counter(change);
+        for t in self.team_ids().collect::<Vec<_>>() {
+            if self.team_is_alive(t) {
+                self.plot_set_revealed(plot, t, true, false, None, true);
+            }
+        }
+        let turn = self.game_turn();
+        let city = self.map.plots[plot].plot_city.map(|c| self.cities[c].name.clone()).unwrap_or_default();
+        let who = self.player_get_name(self.units[auric].owner);
+        self.log.msg_to_at(turn, Audience::Everyone, self.map.xy(plot), LogMark::Event, || {
+            format!("Auric ascends in {city}: the Armageddon counter rises by {LIFEBOAT_COUNTER}, and the Endless Winter begins. If Auric Ascended is alive and {who} holds {city} when Armageddon's timer runs out, {who} alone wins.")
+        });
+    }
+
+    /// The Endless Winter, while it can still win.
+    pub fn winter(&self) -> Option<&Winter> {
+        self.armageddon.winter.as_ref().filter(|w| !w.over)
+    }
+
+    /// The city Auric ascended in, while the Endless Winter can still win (whoever holds it).
+    pub fn winter_city(&self) -> Option<CityId> {
+        self.map.plots[self.winter()?.plot].plot_city.filter(|&c| self.cities.contains(c))
+    }
+
+    /// The player Auric Ascended serves, while the Endless Winter can still win (lent to a
+    /// crusade, his lender).
+    pub fn winter_player(&self) -> Option<PlayerId> {
+        let u = self.winter()?.auric;
+        self.units.get(u).map(|unit| unit.lent.as_ref().map_or(unit.owner, |l| l.lender))
+    }
+
+    /// The team that would win the Endless Winter now: Auric's, if it holds the city he ascended
+    /// in and can win (no vassal, not of the demonic side alone).
+    pub fn winter_holder(&self) -> Option<TeamId> {
+        let team = self.players[self.winter_player()?].team;
+        let holds = self.players[self.cities[self.winter_city()?].owner].team == team;
+        (holds && self.team_can_win(team) && self.team_sides(team).mortal).then_some(team)
+    }
+
+    /// Unit `new` takes the place of `old` (`unit_convert`: lent to a crusade and back): it is
+    /// Auric Ascended now.
+    pub(crate) fn winter_unit_converted(&mut self, new: UnitId, old: UnitId) {
+        if let Some(w) = self.armageddon.winter.as_mut().filter(|w| w.auric == old) {
+            w.auric = new;
+        }
+    }
+
+    /// Unit `u` is gone for good: if it is Auric Ascended, so is the Endless Winter.
+    pub(crate) fn winter_unit_gone(&mut self, u: UnitId) {
+        if self.winter().is_some_and(|w| w.auric == u) {
+            let at = (self.units[u].x, self.units[u].y);
+            self.winter_end(at, "Auric Ascended is dead".to_string());
+        }
+    }
+
+    fn winter_end(&mut self, at: (i32, i32), why: String) {
+        if let Some(w) = self.armageddon.winter.as_mut() {
+            w.over = true;
+        }
+        let turn = self.game_turn();
+        self.log.msg_to_at(turn, Audience::Everyone, at, LogMark::Event, || format!("{why}. The Endless Winter is over."));
     }
 
     // ------------------------------------------------------------------ sides
@@ -702,7 +794,8 @@ impl Game {
     }
 
     /// The ending's victories, tested each game turn after the others (`test_victory`): with the
-    /// counter at 100, when the timer has run out, the mortal victory to the lifeboats' holders,
+    /// counter at 100, when the timer has run out, the Endless Winter to its holder alone; without
+    /// one, the mortal victory to the lifeboats' holders,
     /// or the demonic victory if there are none (nobody wins if no demonic civilization is left);
     /// without it, the turn limit's.
     pub fn armageddon_test_victory(&mut self) {
@@ -713,6 +806,10 @@ impl Game {
         let find = |f: fn(&VictoryInfo) -> bool| d.victories.keys().find(|&v| f(&d.victories[v]) && self.is_victory_valid(v));
         if let Some(began) = self.armageddon.began {
             if self.game_turn() >= began + self.armageddon.timer {
+                if let (Some(t), Some(v)) = (self.winter_holder(), find(|i| i.winter)) {
+                    self.set_winners(vec![t], v);
+                    return;
+                }
                 let mortal = self.mortal_winners();
                 if !mortal.is_empty() {
                     if let Some(v) = find(|i| i.mortal) {

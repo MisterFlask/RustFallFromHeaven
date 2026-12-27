@@ -2409,23 +2409,24 @@ The 21 world rituals (`PROJECT_RITUAL_<NAME>`, since 2026-11-11) are entries of
 which casts none, included).
 
 ### Ascension (`PROJECT_ASCENSION`)
-*Illian ritual, one per game · 1200 hammers · Religious Law, and someone must have completed The Draw*
+*Illian ritual, one per game · 1650 hammers · Religious Law*
 
-**What it does.** Creates Auric Ascended (300 ATK, 300 DEF, 330 MAG and 300 cold damage, 3 moves,
-flying, the Avatar promotion) in the city (`ev_ascension`). In answer, the strongest rival (a random
-roll plus rank, humans first; never the builder's vassal, master, or fellow vassal) receives the Godslayer, the one weapon made to kill him, an AI
-at its capital, a human on a random empty land tile through the Godslayer event.
+**What it does.** Auric Ascended (300 ATK, 300 DEF, 330 MAG and 300 cold damage, 3 moves, flying, the
+Avatar promotion) joins the builder in this city, the Armageddon counter rises by 20, and
+the Endless Winter begins (docs/ARMAGEDDON_ENDING.md): if Auric is alive and the builder holds this city
+when Armageddon's timer runs out, the builder alone wins. Everyone is told and sees the city. The
+strongest rival (a random roll plus rank, humans first; never the builder's vassal, master, or fellow
+vassal, nor a crusade's Host) receives the Godslayer, the one weapon made to kill him: an AI at its
+capital, a human on a random empty land tile through the Godslayer event (`ev_ascension`).
 
-**Playing it well.** The Illians' end game: Auric Ascended wins wars alone, but the road there is
-The Draw, which halves the empire and declares war on everyone. Plan it as a final conquest:
-the army ready, Religious Law in, The Draw done, and the city able to build 1200 hammers in a few
-turns; then keep Auric away from whoever holds the Godslayer.
+**Playing it well.** Build it in a city that is hard to reach and well walled, with the garrison ready
+first: once the timer runs every rival comes for it. Auric is worth more alive at the end than any
+city he takes before it.
 
-**AI: Directed.** `civs/illians.rs` (`ritual`) builds it right after The Draw, before anything else;
-The Draw itself waits until both can be finished 15 turns before the end the AI counts on, the
-Ascension at half the city's pace, since The Draw halves it (`draw_pays`). Once The Draw is done the
-Ascension is built while broke too, and in up to the turns left to that end where other rituals get 60.
-A Tolerant leader's captured Illian city never builds it.
+**AI: Directed.** `civs/illians.rs` (`ritual`) builds it before any other ritual, while broke too, when it
+can win and the city finishes it 15 turns before the end the AI counts on (`ascension_pays`). The others
+make its city their first target after 100 (`ending.rs`). A Tolerant leader's captured Illian city never
+builds it.
 
 ### Bane Divine (`PROJECT_BANE_DIVINE`)
 *Ritual, one per game · 10000 hammers (double speed with Death or Entropy mana) · Malevolent Designs, Armageddon counter 70+*
@@ -2631,20 +2632,6 @@ yourself.
 **AI: Directed.** `civs/illians.rs` (`ritual`) builds it at peace in one of the two most productive
 cities, the last of the Illian rituals; it is excluded from `production::best_project`, so neither an
 Illian AI at war nor a Tolerant leader's captured Illian city builds it.
-
-### The Draw (`PROJECT_THE_DRAW`)
-*Illian ritual, one per game · 450 hammers · Fanaticism · +10 to the Armageddon counter*
-
-**What it does.** The builder declares war on every other living, non-vassal team and can no longer
-talk with its enemies; the damage of every unit of its own doubles, to at least 50% (at most 99%), and
-every city loses half its population (`ev_the_draw`). It opens Ascension. Under Permanent War or Peace and Always Peace it declares no war.
-
-**Playing it well.** Only as the first step of Ascension, with the army healed, the cities grown and
-the 1200 hammers for Ascension ready right after; on its own it is a disaster.
-
-**AI: Directed.** `civs/illians.rs` (`ritual`) builds it at peace, once it knows Religious Law and one
-city could finish it and Ascension, at half its pace, 15 turns before the end the AI counts on
-(`draw_pays`). Not as a vassal: its declarations would bring its master to war with everyone.
 
 ### The White Hand (`PROJECT_THE_WHITE_HAND`)
 *Illian ritual, one per game · 400 hammers · Philosophy*

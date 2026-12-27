@@ -68,7 +68,7 @@ impl Game {
     // ------------------------------------------------------------------ contact and diplomacy
 
     /// Whether `p` and `other` can deal with each other as `p` sees it ([`Game::player_can_speak_to`]),
-    /// and, not in C++, neither of them, at war, has no diplomacy with enemies (The Draw, the Crusade
+    /// and, not in C++, neither of them, at war, has no diplomacy with enemies (the Crusade
     /// civic): C++ asked only `p`.
     pub fn player_can_contact(&self, p: PlayerId, other: PlayerId) -> bool {
         let (team, other_team) = (self.players[p].team, self.players[other].team);

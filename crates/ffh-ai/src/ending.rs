@@ -8,6 +8,13 @@
 //! The stance feeds the machinery that already stops a rival near victory (`victory::plan`'s
 //! rival: the wars, the refused peace, the campaign's target) and adds what that lacks: the
 //! lifeboat's guard, what to do with a captured lifeboat, and the demonic side razing its own.
+//!
+//! **The Endless Winter** ([`throne`]) beats every other way to win, so while the Illians hold the
+//! city where Auric ascended and he lives, that city is everyone's first target, a lifeboat's
+//! holder's and the demonic side's too: worth [`THRONE_VALUE`], its owner the rival to stop when it
+//! is within reach, peace wanted with everyone else meanwhile ([`truce`]), and razed when taken
+//! (which ends the winter). The Illians guard it ([`THRONE_GUARD`]) and bring Auric home for the
+//! end (`civs::illians`). Nobody hunts Auric himself.
 
 use ffh_core::game::Game;
 use ffh_core::ids::*;
@@ -17,7 +24,7 @@ use ffh_core::ids::*;
 pub enum Stance {
     /// No Armageddon yet, or nothing to win (a vassal, the barbarians, no city).
     None,
-    /// Our team (or a vassal of it) holds a lifeboat: keep it.
+    /// Our team (or a vassal of it) holds a lifeboat, or the Endless Winter: keep it.
     Hold,
     /// We can win by holding one and hold none: take one.
     Seek,
@@ -27,6 +34,13 @@ pub enum Stance {
 
 /// Campaign value of a lifeboat for a civilization that needs it: above any other city.
 const LIFEBOAT_VALUE: i32 = 6000;
+/// Campaign value of the Endless Winter's city: above any lifeboat.
+const THRONE_VALUE: i32 = 12000;
+/// Extra defenders the Endless Winter's holder keeps in its city.
+const THRONE_GUARD: i32 = 5;
+/// How far (from our cities to the owner's, over land) the winter's city may be for its owner to
+/// be the rival we go to war with (`diplomacy::victory_target`'s reach).
+const THRONE_REACH: i32 = 20;
 /// Extra defenders a held lifeboat keeps.
 const LIFEBOAT_GUARD: i32 = 3;
 /// How far from our cities a lifeboat may be and still be a campaign target.
@@ -34,6 +48,9 @@ pub const REACH: i32 = 40;
 /// Our power against a holder's defense, in percent of ours: we go to war for a lifeboat unless
 /// the holder is more than this much stronger (with nothing else to win, the bar is low).
 pub const WAR_RATIO: i64 = 400;
+/// The longest a civilization prepares its war on the Endless Winter's holder before declaring it,
+/// ready or not, in turns (40 for any other war): the timer is 67 turns at Quick.
+pub const THRONE_WAIT: i32 = 12;
 
 /// Is `p` one that wins only the demonic way?
 fn demonic_only(g: &Game, p: PlayerId) -> bool {
@@ -46,49 +63,93 @@ fn lifeboats(g: &Game) -> Vec<(CityId, Option<TeamId>)> {
     g.lifeboats_standing().iter().filter_map(|l| g.map.plots[l.plot].plot_city.filter(|&c| g.cities.contains(c)).map(|c| (c, g.lifeboat_holder(l.plot)))).collect()
 }
 
+/// The city of the Endless Winter `p` wants taken, once Armageddon has begun: another team would
+/// win by it, or it is Auric's own civilization's to win back.
+pub fn throne(g: &Game, p: PlayerId) -> Option<CityId> {
+    if !g.armageddon_began() || !wants_to_win(g, p) {
+        return None;
+    }
+    let c = g.winter_city()?;
+    let team = g.players[p].team;
+    let theirs = g.winter_holder().is_some_and(|t| t != team);
+    let lost = g.players[g.winter_player()?].team == team && g.player_sides(p).mortal;
+    ((theirs || lost) && g.players[g.cities[c].owner].team != team).then_some(c)
+}
+
+/// Alive, with a city, and nobody's vassal; not the barbarians.
+fn wants_to_win(g: &Game, p: PlayerId) -> bool {
+    let pl = &g.players[p];
+    pl.alive && !g.player_is_barbarian(p) && !pl.cities.is_empty() && !g.team_is_a_vassal(pl.team)
+}
+
 pub fn stance(g: &Game, p: PlayerId) -> Stance {
     if !g.armageddon_began() {
         return Stance::None;
     }
     let pl = &g.players[p];
-    if !pl.alive || g.player_is_barbarian(p) || pl.cities.is_empty() || g.team_is_a_vassal(pl.team) {
+    if !wants_to_win(g, p) {
         return Stance::None;
     }
     let sides = g.player_sides(p);
     if !sides.mortal {
         return if sides.demonic { Stance::Destroy } else { Stance::None };
     }
-    if lifeboats(g).iter().any(|&(_, holder)| holder == Some(pl.team)) {
+    if g.winter_holder() == Some(pl.team) || lifeboats(g).iter().any(|&(_, holder)| holder == Some(pl.team)) {
         Stance::Hold
     } else {
         Stance::Seek
     }
 }
 
-/// The lifeboats `p` wants taken: for a seeker every one it does not hold; for the demonic side
-/// those not already in the hands of a civilization that will raze its own.
+/// The cities `p` wants taken: the Endless Winter's first ([`throne`]); then, of the lifeboats, for
+/// a seeker every one it does not hold, and for the demonic side those not already in the hands of
+/// a civilization that will raze its own.
 pub fn targets(g: &Game, p: PlayerId) -> Vec<CityId> {
     let st = stance(g, p);
+    let throne = throne(g, p);
     if !matches!(st, Stance::Seek | Stance::Destroy) {
-        return Vec::new();
+        return throne.into_iter().collect();
     }
     let team = g.players[p].team;
-    lifeboats(g)
+    let boats = lifeboats(g)
         .into_iter()
         .filter(|&(c, holder)| holder != Some(team) && g.players[g.cities[c].owner].team != team)
         .filter(|&(c, _)| st != Stance::Destroy || !demonic_only(g, g.cities[c].owner))
         .map(|(c, _)| c)
-        .collect()
+        .filter(|&c| Some(c) != throne);
+    throne.into_iter().chain(boats).collect()
 }
 
-/// Is city `c` a lifeboat `p` wants taken?
+/// Is city `c` one `p` wants taken ([`targets`])?
 pub fn is_target(g: &Game, p: PlayerId, c: CityId) -> bool {
-    g.armageddon_began() && g.city_is_lifeboat(c) && targets(g, p).contains(&c)
+    g.armageddon_began() && (g.city_is_lifeboat(c) || g.winter_city() == Some(c)) && targets(g, p).contains(&c)
 }
 
-/// The civilization to go to war with for its lifeboat: the owner of the target nearest our
-/// cities (ties to the lower city id). None while the only targets are the neutral garrison's.
+/// The owner of the Endless Winter's city, when `p` wants it taken and can reach its owner.
+fn throne_rival(g: &Game, p: PlayerId) -> Option<PlayerId> {
+    let owner = g.cities[throne(g, p)?].owner;
+    let near = !g.player_is_barbarian(owner) && crate::diplomacy::reach_distance(g, g.players[p].team, g.players[owner].team).is_some_and(|d| d <= THRONE_REACH);
+    near.then_some(owner)
+}
+
+/// Does `p` want peace with team `enemy` to be free for the Endless Winter's holder?
+pub fn truce(g: &Game, p: PlayerId, enemy: TeamId) -> bool {
+    throne_rival(g, p).is_some_and(|q| g.players[q].team != enemy)
+}
+
+/// Would team `enemy` win by the Endless Winter as things stand, `p` losing? Then `p` makes no peace
+/// with it: however badly the war goes, peace loses the game.
+pub fn no_peace(g: &Game, p: PlayerId, enemy: TeamId) -> bool {
+    throne(g, p).is_some() && g.winter_holder() == Some(enemy)
+}
+
+/// The civilization to go to war with for the ending: the Endless Winter's within reach; else the
+/// owner of the target nearest our cities (ties to the lower city id). None while the only targets
+/// are the neutral garrison's.
 pub fn rival(g: &Game, p: PlayerId) -> Option<PlayerId> {
+    if let Some(q) = throne_rival(g, p) {
+        return Some(q);
+    }
     let ours: Vec<(i32, i32)> = g.players[p].cities.iter().map(|&c| (g.cities[c].x, g.cities[c].y)).collect();
     let team = g.players[p].team;
     targets(g, p)
@@ -101,17 +162,25 @@ pub fn rival(g: &Game, p: PlayerId) -> Option<PlayerId> {
 
 /// Extra campaign value of city `c` for `p`.
 pub fn city_bonus(g: &Game, p: PlayerId, c: CityId) -> i32 {
-    if is_target(g, p, c) {
+    if g.armageddon_began() && throne(g, p) == Some(c) {
+        THRONE_VALUE
+    } else if is_target(g, p, c) {
         LIFEBOAT_VALUE
     } else {
         0
     }
 }
 
-/// Extra defenders city `c` keeps: a lifeboat its owner holds on to, or Carcosa in the demonic
+/// Extra defenders city `c` keeps: the Endless Winter's in its holder's hands; a lifeboat its owner holds on to, or Carcosa in the demonic
 /// side's hands (it cannot be razed, so they win only by keeping it from the mortals).
 pub fn guard(g: &Game, c: CityId) -> i32 {
-    if !g.armageddon_began() || !g.city_is_lifeboat(c) {
+    if !g.armageddon_began() {
+        return 0;
+    }
+    if g.winter_city() == Some(c) && g.winter_holder() == Some(g.players[g.cities[c].owner].team) {
+        return THRONE_GUARD;
+    }
+    if !g.city_is_lifeboat(c) {
         return 0;
     }
     let st = stance(g, g.cities[c].owner);
@@ -123,8 +192,13 @@ pub fn guard(g: &Game, c: CityId) -> i32 {
 }
 
 /// A captured lifeboat: razed by the demonic side (but Carcosa, which nobody can raze), kept by
-/// everyone else. None for another city.
+/// everyone else. The Endless Winter's city, no lifeboat itself: razed by everyone but Auric's
+/// own civilization, unless it holds a True Wonder. None for another city.
 pub fn raze_captured(g: &Game, p: PlayerId, c: CityId) -> Option<bool> {
+    if g.winter_city() == Some(c) && !g.city_is_lifeboat_site(c) && !g.player_is_barbarian(p) {
+        let ours = g.winter_player().is_some_and(|q| g.players[q].team == g.players[p].team);
+        return Some(!ours && g.cities[c].wonder.is_none());
+    }
     if !g.armageddon_began() || !g.city_is_lifeboat(c) || g.player_is_barbarian(p) {
         return None;
     }

@@ -678,7 +678,7 @@ function sallyView(c, reload) {
 }
 
 /** The city's part of the Armageddon ending (docs/ARMAGEDDON_ENDING.md; the city query's
- *  `ending`): its lifeboat line and, for a civilization that razes its own cities, Raze city
+ *  `ending`): its lifeboat line, the Endless Winter's and, for a civilization that razes its own cities, Raze city
  *  (asked first; `raze_city`), disabled with its reason. Null when the city has neither. */
 function endingView(c, close) {
   const e = c.ending;
@@ -696,6 +696,7 @@ function endingView(c, close) {
     { "aria-label": "Armageddon" },
     h("h4", "Armageddon"),
     e.lifeboat ? h("p.ending-lifeboat", e.lifeboat) : null,
+    e.winter ? h("p.ending-lifeboat", h("b", "❄ Endless Winter"), `: ${e.winter}`) : null,
     raze ? h("button.raze-city.danger", { disabled: !raze.enabled, title: raze.why ?? "Destroy this city.", onclick: onRaze }, "Raze city") : null,
     raze && !raze.enabled && raze.why ? h("p.small.dim", raze.why) : null,
   );

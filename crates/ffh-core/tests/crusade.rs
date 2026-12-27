@@ -1040,6 +1040,26 @@ fn ascension_arms_a_rival_not_the_host() {
     assert!([A, B, T].contains(&owners[0]));
 }
 
+/// Auric Ascended lent to a crusade and back is still the Auric of the Endless Winter, and still
+/// his lender's.
+#[test]
+fn a_lent_auric_keeps_the_endless_winter() {
+    let mut g = game(Arc::new(Script::default()));
+    let id = call(&mut g, &[A]);
+    let host = host_of(&g, id);
+    let capital = g.player_get_capital_city(A).expect("A has a capital");
+    g.ev_project_built(capital, g.d.t::<ProjectType>("PROJECT_ASCENSION"));
+    let team = Some(g.players[A].team);
+    let auric = g.winter().expect("the winter began").auric;
+    assert_eq!(g.winter_holder(), team);
+    g.crusade_lend(id, A, &[auric]).unwrap();
+    let lent = g.winter().expect("he lives").auric;
+    assert_eq!((g.units[lent].owner, g.winter_player()), (host, Some(A)));
+    assert_eq!(g.winter_holder(), team);
+    g.unit_kill(lent, false, None);
+    assert!(g.winter().is_none());
+}
+
 /// Ascension's Godslayer goes to a rival who can fight Auric: never to the builder's vassal, its
 /// master or its fellow vassal, whatever their rank.
 #[test]

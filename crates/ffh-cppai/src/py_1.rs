@@ -27,7 +27,6 @@ const PROD: &[(&str, u8)] = &[
     ("PROJECT_THE_WHITE_HAND", 3),
     ("PROJECT_THE_DEEPENING", 3),
     ("PROJECT_STIR_FROM_SLUMBER", 3),
-    ("PROJECT_THE_DRAW", 3),
     ("PROJECT_ASCENSION", 3),
     ("PROJECT_PACT_OF_THE_NILHORN", 3),
     ("UNITCLASS_SETTLER", 2),
@@ -2200,7 +2199,6 @@ impl Cai {
                 add!("PROJECT_THE_DEEPENING", 17000);
             }
             set!("PROJECT_STIR_FROM_SLUMBER", 17000);
-            set!("PROJECT_THE_DRAW", 17000);
             set!("PROJECT_ASCENSION", 17000);
 
             if is_civ("CIVILIZATION_SVARTALFAR") {

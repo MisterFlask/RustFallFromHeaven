@@ -21,6 +21,42 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## The Endless Winter (2026-12-26; a rules change the AI answers)
+
+Ascension now begins a victory that shuts out every other (docs/ARMAGEDDON_ENDING.md), and The Draw
+is gone. Before it, 45 games with the Illians (Small, 4 civilizations, to the end) had The Draw twice
+and Auric once.
+
+- **The Illians** build the Ascension first of all their rituals once they know Religious Law, broke
+  or slow, if they can win by it and finish 15 turns before the end they count on
+  (`civs::illians::ascension_pays`). A vassal does not. Auric goes home for the last quarter of the
+  timer.
+- **Everyone else** takes the winter's city for the first target of the ending (docs/AI.md, "The
+  Armageddon ending").
+
+**What the games showed.** 11 games (Quick, Small, 4 civilizations, seeds 9203-9220 without those
+where the Illians were a vassal or out by turn 200), Auric given to the Illians at turn 200 and the
+counter set to 100, played to the end. With the first version the strongest rivals wanted his city
+and mostly stood by. Asked every tenth turn what held each back, the answers were:
+
+- *Peace while losing.* A rival that lost the first battles took peace, and with it lost the game:
+  nobody who would lose by the winter makes peace with its holder now (`ending::no_peace`).
+- *Preparing.* Up to 40 turns of a 67-turn timer: 12 at most now (`THRONE_WAIT`).
+- *Another war in preparation:* dropped for the holder's.
+- Left as they are: one-city civilizations, those a quarter as strong, and those with no way
+  through closed borders.
+
+After it the winter's enemies stood at war with the holder in 61 of the samples (46 before). Auric died in
+3 of the 11 games, in the field each time, and his city was never taken; the winter won the other 8. The
+games start from an Auric nobody had to pay for, so 8 of 11 is not how often the Illians win.
+
+Nothing forced: 23 games (`ffh stats --seed 9101..9124 --civ CIVILIZATION_ILLIANS --turns 690
+--until-supremacy --detail`; 9108 panics, before this change too) had the Ascension twice, and the
+winter won both. In 12 the Illians ended as a vassal and in 4 dead, which is what keeps it rare.
+
+Not done: hunting Auric, with the Godslayer or without; crossing the sea to his city; the Illians
+keeping him out of a losing battle before the last quarter.
+
 ## Settlers cross in boats, and Hyborem knows Sailing (2026-12-25)
 
 - **What for:** Hyborem comes to a small island in 11 of 16 games and stays at one or two cities. With Sailing

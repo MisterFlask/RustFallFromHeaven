@@ -1,6 +1,6 @@
 //! The Armageddon ending in the views (docs/ARMAGEDDON_ENDING.md): the counter tooltip's part
-//! ([`ending_json`]: the timer, the lifeboats and who holds them, the progress toward the
-//! lifeboats civilizations make, how the human can win) and a city's ([`city_json`]: its lifeboat
+//! ([`ending_json`]: the timer, the Endless Winter, the lifeboats and who holds them, the progress
+//! toward the lifeboats civilizations make, how the human can win) and a city's ([`city_json`]: its lifeboat
 //! line and the razing of one's own city).
 
 use ffh_core::armageddon::{LifeboatKind, RazeOwnRefusal, ARMAGEDDON_COUNTER, HYBOREM_COUNTER};
@@ -32,13 +32,66 @@ pub fn sides_text(g: &Game, p: PlayerId) -> String {
         return "You are a vassal: you cannot win.".to_string();
     }
     let s = g.player_sides(p);
-    match (s.mortal, s.demonic) {
+    let usual = match (s.mortal, s.demonic) {
         (true, true) => "You win by holding a lifeboat when the timer runs out. If nobody who wins that way holds one, you win with the demonic side.",
         (true, false) => "You win by holding a lifeboat when the timer runs out.",
         (false, true) => "You win if nobody who wins by holding a lifeboat holds one when the timer runs out. Holding one does not win.",
         (false, false) => "You cannot win.",
+    };
+    let team = g.players[p].team;
+    match (g.winter(), g.winter_player().map(|q| g.players[q].team)) {
+        (Some(_), Some(t)) if t == team && s.mortal => format!("The Endless Winter wins for you alone. Without it: {usual}"),
+        _ if g.armageddon_began() && g.winter_holder().is_some_and(|t| t != team) => format!("{usual} While the Endless Winter holds, neither wins: end it first."),
+        _ => usual.to_string(),
     }
-    .to_string()
+}
+
+/// Where the Endless Winter stands, one line: who wins alone by it, or what its civilization
+/// lacks. None once it is over (or never began).
+fn winter_text(v: &Viewer) -> Option<String> {
+    let g = v.g;
+    let c = g.winter_city()?;
+    let p = g.winter_player()?;
+    let city = crate::view::city_name(g, c);
+    let mine = p == v.h;
+    let who = if mine { "You".to_string() } else { crate::view::player_name(g, p) };
+    let team = g.players[p].team;
+    Some(if g.team_is_a_vassal(team) {
+        format!("{who} cannot win it as a vassal.")
+    } else if !g.player_sides(p).mortal {
+        format!("{who} can win only the Demonic victory.")
+    } else if g.players[g.cities[c].owner].team != team {
+        format!("{who} must retake {city} to win alone.")
+    } else if mine {
+        format!("You win alone if Auric Ascended is alive and you hold {city} when the timer runs out.")
+    } else {
+        format!("{who} wins alone if Auric Ascended is alive and {who} holds {city} when the timer runs out.")
+    })
+}
+
+/// The Endless Winter (`me.doom.ending.winter`), known to everyone since Auric ascended: `{over,
+/// city, x, y, owner, text}`; `text` where it stands ([`winter_text`]) or why it is over. Null
+/// before he ascends.
+fn winter_json(v: &Viewer) -> Json {
+    let g = v.g;
+    let Some(w) = &g.armageddon.winter else { return Json::Null };
+    let city = g.winter_city();
+    let (x, y) = g.map.xy(w.plot);
+    let text = winter_text(v).unwrap_or_else(|| if g.units.contains(w.auric) { "The city where Auric ascended was destroyed." } else { "Auric Ascended is dead." }.to_string());
+    crate::jobj! {
+        "over" => w.over,
+        "city" => city.map(|c| crate::view::city_name(g, c)),
+        "x" => x,
+        "y" => y,
+        "owner" => city.map(|c| if g.player_is_barbarian(g.cities[c].owner) { "Barbarians".to_string() } else { crate::view::player_name(g, g.cities[c].owner) }),
+        "text" => text,
+    }
+}
+
+/// The line of city `c`'s plate mark and tooltip (the view's `winter`), when it is the Endless
+/// Winter's city.
+pub fn city_winter(v: &Viewer, c: CityId) -> Option<String> {
+    (v.g.winter_city() == Some(c)).then(|| winter_text(v)).flatten()
 }
 
 /// A civilization as the human may name it: its player's name, or `Unknown civilization` for one
@@ -198,8 +251,8 @@ pub fn races_json(v: &Viewer) -> Json {
 /// The ending for the counter's tooltip (`me.doom.ending`): `began`, `turns_left` and `timer`
 /// (null before 100), `lines` (the state in order: the timer or what is to come), `lifeboats`
 /// (each `{kind, city, x, y, holder, razed, note}`: every site made so far; before 100 they are
-/// sites, not lifeboats yet), `races` ([`races_json`]), `you` (how the human wins), `reminders`
-/// (Armageddon, Lifeboat).
+/// sites, not lifeboats yet), `winter` ([`winter_json`]), `races` ([`races_json`]), `you` (how the human wins), `reminders`
+/// (Armageddon, Lifeboat, and the Endless Winter once it began).
 pub fn ending_json(v: &Viewer) -> Json {
     let g = v.g;
     let d = g.d;
@@ -248,13 +301,18 @@ pub fn ending_json(v: &Viewer) -> Json {
             "note" => note,
         }
     });
-    let reminders = crate::view::keywords::reminders(d, ["KEYWORD_ARMAGEDDON", "KEYWORD_LIFEBOAT"].map(|k| d.t::<KeywordType>(k)));
+    let mut keywords = vec!["KEYWORD_ARMAGEDDON", "KEYWORD_LIFEBOAT"];
+    if a.winter.is_some() {
+        keywords.push("KEYWORD_ENDLESS_WINTER");
+    }
+    let reminders = crate::view::keywords::reminders(d, keywords.into_iter().map(|k| d.t::<KeywordType>(k)));
     crate::jobj! {
         "began" => g.armageddon_began(),
         "turns_left" => g.armageddon_turns_left(),
         "timer" => a.began.map(|_| a.timer),
         "lines" => Json::Arr(lines.into_iter().map(Json::from).collect()),
         "lifeboats" => Json::Arr(lifeboats.collect()),
+        "winter" => winter_json(v),
         "races" => races_json(v),
         "you" => sides_text(g, v.h),
         "reminders" => reminders,
@@ -273,7 +331,7 @@ pub fn raze_own_refusal_text(r: RazeOwnRefusal) -> String {
 }
 
 /// A city's part of the ending (the city query's `ending`): `lifeboat` (its line when it is a
-/// lifeboat or a lifeboat site, else null) and, for a city of the human's whose civilization
+/// lifeboat or a lifeboat site, else null), `winter` ([`city_winter`]) and, for a city of the human's whose civilization
 /// razes its own, `raze` (`{enabled, why}`); null when it has neither.
 pub fn city_json(v: &Viewer, c: CityId) -> Json {
     let g = v.g;
@@ -293,8 +351,9 @@ pub fn city_json(v: &Viewer, c: CityId) -> Json {
         let refusal = g.player_raze_own_refusal(v.h, c);
         crate::jobj! { "enabled" => refusal.is_none(), "why" => refusal.map(raze_own_refusal_text) }
     });
-    if lifeboat.is_none() && raze.is_none() {
+    let winter = city_winter(v, c);
+    if lifeboat.is_none() && raze.is_none() && winter.is_none() {
         return Json::Null;
     }
-    crate::jobj! { "lifeboat" => lifeboat, "raze" => raze }
+    crate::jobj! { "lifeboat" => lifeboat, "winter" => winter, "raze" => raze }
 }

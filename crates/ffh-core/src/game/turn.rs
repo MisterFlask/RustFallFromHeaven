@@ -1186,10 +1186,10 @@ impl Game {
         let d = self.d;
         let info = &d.victories[victory];
 
-        // This game's (docs/ARMAGEDDON_ENDING.md): the turn limit's result and the ending's two
+        // This game's (docs/ARMAGEDDON_ENDING.md): the turn limit's result and the ending's three
         // victories are decided by `armageddon_test_victory`, and once the counter has reached
         // 100 only conquest is left of the others.
-        if info.end_score || info.mortal || info.demonic {
+        if info.end_score || info.mortal || info.demonic || info.winter {
             return (false, info.end_score);
         }
         if self.armageddon_began() && !info.conquest {
@@ -1764,11 +1764,12 @@ mod tests {
         let conquest = d.t::<VictoryType>("VICTORY_CONQUEST");
         let t0 = TeamId(0);
 
-        // The turn limit's, the mortal and the demonic victories are decided by the ending
+        // The turn limit's, the winter, the mortal and the demonic victories are decided by the ending
         // (armageddon.rs), never team by team.
         assert_eq!(g.test_victory_team(time, t0), (false, true));
         assert_eq!(g.test_victory_team(d.t::<VictoryType>("VICTORY_MORTAL"), t0), (false, false));
         assert_eq!(g.test_victory_team(d.t::<VictoryType>("VICTORY_DEMONIC"), t0), (false, false));
+        assert_eq!(g.test_victory_team(d.t::<VictoryType>("VICTORY_WINTER"), t0), (false, false));
         // conquest: needs cities, and no other alive non-vassal team with cities
         assert_eq!(g.test_victory_team(conquest, t0), (false, false));
         g.teams[t0].num_cities = 2;

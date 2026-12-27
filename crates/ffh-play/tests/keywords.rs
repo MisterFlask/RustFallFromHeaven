@@ -24,6 +24,7 @@ const FRAGMENTS: &[(&str, &[&str])] = &[
     // The Armageddon ending (docs/ARMAGEDDON_ENDING.md).
     ("KEYWORD_ARMAGEDDON", &["the counter no longer changes", "a timer of 100 turns", "held by a neutral garrison"]),
     ("KEYWORD_LIFEBOAT", &["a city that survives armageddon", "a razed lifeboat is gone for good", "counts for its master"]),
+    ("KEYWORD_ENDLESS_WINTER", &["where he ascended", "ends for good if", "wins alone"]),
     ("KEYWORD_ARMAGEDDON_CARD", &["each 10-point threshold", "within 5 of its threshold", "reaches its threshold"]),
     // Trade (docs/TRADE.md, section 9).
     // Inspiration (docs/PORTING.md, "Inspiration").

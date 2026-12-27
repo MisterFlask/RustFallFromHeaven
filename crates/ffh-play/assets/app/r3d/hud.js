@@ -20,7 +20,7 @@ import { tradeLines, tradeShown } from "../trade.js";
 import { stackWear, drawWearPip, drawHarbourMark, harbourMark } from "../sea.js";
 import { outpostTag } from "../lanes.js";
 import { drawMarksR3d } from "../marks.js";
-import { starHit, wonderHit } from "../plates.js";
+import { starHit, winterHit, wonderHit } from "../plates.js";
 import { forceShort, stackForce, viewForces } from "../stacks.js";
 import { CARDS, RESOURCES } from "./hd2d/art/index.js";
 import { ISO_TABLES } from "../iso.js";
@@ -439,8 +439,8 @@ function drawHudParts(r3d, cam) {
       feet.set(id, Math.max(feet.get(id) ?? -Infinity, stackFoot(r3d, cam, s)));
     }
   }
-  // City plates sit above counters and below stack badges. The capital star and Wonder
-  // ribbon use the same position for drawing and hit testing (MapView.plateAt).
+  // City plates sit above counters and below stack badges. The capital star and the
+  // ribbons use the same position for drawing and hit testing (MapView.plateAt).
   const plateHits = [];
   r3d.plateHits = plateHits;
   for (const c of r3d.cities ?? []) {
@@ -580,37 +580,17 @@ function drawHudParts(r3d, cam) {
     // The Wonder the city holds (docs/CARDS.md, section 1): a distinct golden ribbon above
     // the city plate so barbarian strongholds and the cities that hold one stand out immediately on
     // the HD-2D map. The tier is the stronghold's (its garrison): a civilization's city shows none.
-    if (wfs) {
+    // Above it, an ice-blue ribbon on the city where Auric ascended (docs/ARMAGEDDON_ENDING.md).
+    let ribbonY = y - above;
+    if (city.winter) {
+      const box = ribbon(g, p.x, ribbonY, wfs, ts >= 36 ? "❄ Endless Winter" : "❄", ICE_RIBBON, labels);
+      plateHits.push(winterHit(city, ...box));
+      ribbonY += wfs + 7 + RIBBON_GAP;
+    }
+    if (city.wonder != null) {
       const tier = city.stronghold && city.wonder_band ? ["I", "II", "III"][Math.min(2, Math.max(0, city.wonder_band - 1))] : "";
       const wname = ts >= 36 ? `✦ ${dname("TechType", city.wonder)}${tier ? ` · ${tier}` : ""}` : `✦${tier ? ` ${tier}` : ""}`;
-      g.font = `700 ${wfs + 1}px ${NAME_FONT}`;
-      const wtw = g.measureText(wname).width;
-      const wpad = Math.max(6, Math.round(wfs * 0.6));
-      const ww = wtw + wpad * 2;
-      const wh = wfs + 7;
-      const wx = p.x - ww / 2;
-      const wy = y - above;
-      labels.add([wx - 2, wy - 2, wx + ww + 2, wy + wh + 2]);
-      g.save();
-      g.shadowColor = "rgba(244, 198, 78, 0.72)";
-      g.shadowBlur = 9;
-      const grad = g.createLinearGradient(wx, wy, wx, wy + wh);
-      grad.addColorStop(0, "rgba(62, 42, 16, 0.94)");
-      grad.addColorStop(1, "rgba(30, 18, 10, 0.94)");
-      g.fillStyle = grad;
-      roundRect(g, wx, wy, ww, wh, wh / 2);
-      g.fill();
-      g.restore();
-      g.lineWidth = 1.6;
-      g.strokeStyle = "#f4c85a";
-      roundRect(g, wx, wy, ww, wh, wh / 2);
-      g.stroke();
-      g.font = `700 ${wfs + 1}px ${NAME_FONT}`;
-      g.fillStyle = "#ffe89e";
-      g.textAlign = "center";
-      g.textBaseline = "middle";
-      g.fillText(wname, p.x, wy + wh / 2 + 0.5);
-      plateHits.push(wonderHit(city, wx, wy, wx + ww, wy + wh));
+      plateHits.push(wonderHit(city, ...ribbon(g, p.x, ribbonY, wfs, wname, GOLD_RIBBON, labels)));
     }
     g.globalAlpha = 1;
   }
@@ -925,16 +905,52 @@ function stackFoot(r3d, cam, s) {
   return bottom;
 }
 
+/** A plate ribbon's colours: its glow, its body from top to bottom, its rim and its text. */
+const GOLD_RIBBON = { glow: "rgba(244, 198, 78, 0.72)", top: "rgba(62, 42, 16, 0.94)", foot: "rgba(30, 18, 10, 0.94)", rim: "#f4c85a", ink: "#ffe89e" };
+const ICE_RIBBON = { glow: "rgba(120, 208, 244, 0.8)", top: "rgba(24, 62, 86, 0.95)", foot: "rgba(10, 28, 46, 0.95)", rim: "#9fdcf5", ink: "#e4f7ff" };
+/** The gap between two ribbons over one plate. */
+const RIBBON_GAP = 3;
+
+/** A ribbon with `text` over a city's plate, centred on `cx`, its top at `y`; its box `[x0, y0, x1, y1]`. */
+function ribbon(g, cx, y, wfs, text, look, labels) {
+  g.font = `700 ${wfs + 1}px ${NAME_FONT}`;
+  const w = g.measureText(text).width + Math.max(6, Math.round(wfs * 0.6)) * 2;
+  const h = wfs + 7;
+  const x = cx - w / 2;
+  labels.add([x - 2, y - 2, x + w + 2, y + h + 2]);
+  g.save();
+  g.shadowColor = look.glow;
+  g.shadowBlur = 9;
+  const grad = g.createLinearGradient(x, y, x, y + h);
+  grad.addColorStop(0, look.top);
+  grad.addColorStop(1, look.foot);
+  g.fillStyle = grad;
+  roundRect(g, x, y, w, h, h / 2);
+  g.fill();
+  g.restore();
+  g.lineWidth = 1.6;
+  g.strokeStyle = look.rim;
+  roundRect(g, x, y, w, h, h / 2);
+  g.stroke();
+  g.fillStyle = look.ink;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText(text, cx, y + h / 2 + 0.5);
+  return [x, y, x + w, y + h];
+}
+
 /** The height of a city's guard pips under its plate, with their gap. */
 const PIP_ROOM = (fs) => 3 + Math.max(7, fs * 0.72) + 1;
 
-/** Height of the nameplate, its marks and the lowest safe line for the whole group.
+/** Height of the nameplate, its marks and the lowest safe line for the whole group: a ribbon each
+ *  for its Wonder and the Endless Winter.
  *  The capital star rises 0.35 em above the plate with a 0.42 em radius. With `roof` (the top of a
  *  painted town on screen) the plate stands over it. */
 export function cityPlateLayout(city, fs, desired, feet, roof) {
   const h = fs + 8;
-  const wfs = city.wonder == null ? 0 : Math.max(9, Math.min(13, Math.round(fs * 0.86)));
-  const above = wfs ? wfs + 7 + (city.capital ? Math.max(6, Math.round(fs * 0.48)) : 4) : city.capital ? fs * 0.77 : 0;
+  const ribbons = (city.wonder == null ? 0 : 1) + (city.winter ? 1 : 0);
+  const wfs = !ribbons ? 0 : Math.max(9, Math.min(13, Math.round(fs * 0.86)));
+  const above = wfs ? (wfs + 7) * ribbons + RIBBON_GAP * (ribbons - 1) + (city.capital ? Math.max(6, Math.round(fs * 0.48)) : 4) : city.capital ? fs * 0.77 : 0;
   // (Over the roofs the guard pips hang under the plate: `PIP_ROOM` is theirs.)
   const centre = roof != null ? roof - 2 - PIP_ROOM(fs) - h / 2 : feet == null ? desired : Math.max(desired, feet + 2 + above + h / 2);
   return { h, wfs, above, centre };

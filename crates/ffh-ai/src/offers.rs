@@ -68,7 +68,7 @@ pub fn to_humans(g: &mut Game, v: &View) {
 
 fn offer_peace(g: &mut Game, p: PlayerId, human: PlayerId) {
     let (team, their) = (g.players[p].team, g.players[human].team);
-    if g.teams[team].ai_at_war_counter[their] <= 10 || !contact_due(g, p, human, "CONTACT_PEACE_TREATY") {
+    if g.teams[team].ai_at_war_counter[their] <= 10 || crate::ending::no_peace(g, p, their) || !contact_due(g, p, human, "CONTACT_PEACE_TREATY") {
         return;
     }
     let plan = crate::victory::plan_ours(g, p);

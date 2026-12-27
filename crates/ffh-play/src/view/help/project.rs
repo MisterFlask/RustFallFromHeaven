@@ -182,13 +182,9 @@ mod tests {
         let genesis = project("PROJECT_GENESIS");
         assert_eq!(genesis, "[ICON_BULLET]World Project (1 Allowed)[NEWLINE][ICON_BULLET]Double Production Speed with [LINK=literal]Nature Mana[\\LINK]");
         let ascension = project("PROJECT_ASCENSION");
-        for part in ["World Project (1 Allowed)", "Requires Illians civilization", "Requires Someone to Create [LINK=literal]The Draw[\\LINK]"] {
+        for part in ["World Project (1 Allowed)", "Requires Illians civilization"] {
             assert!(ascension.contains(part), "{part}: {ascension}");
         }
-        // The Draw unlocks Ascension.
-        let draw = project("PROJECT_THE_DRAW");
-        assert!(draw.contains("Required for Anyone to Create[SPACE][COLOR_PROJECT_TEXT]Ascension[COLOR_REVERT]"), "{draw}");
-        assert!(draw.contains("[ICON_BULLET]+10 to the Armageddon Counter"), "{draw}");
         // Not a world project: no instance line.
         let elegy = project("PROJECT_ELEGY_OF_THE_SHEAIM");
         assert!(!elegy.contains("Allowed") && elegy.contains("+5 to the Armageddon Counter") && elegy.contains("Sheaim"), "{elegy}");

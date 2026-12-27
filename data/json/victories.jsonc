@@ -39,5 +39,11 @@
     "description": "TXT_KEY_VICTORY_DEMONIC",
     "civilopedia": "TXT_KEY_VICTORY_DEMONIC_PEDIA",
     "demonic": true
+  },
+  {
+    "type": "VICTORY_WINTER",
+    "description": "TXT_KEY_VICTORY_WINTER",
+    "civilopedia": "TXT_KEY_VICTORY_WINTER_PEDIA",
+    "winter": true
   }
 ]

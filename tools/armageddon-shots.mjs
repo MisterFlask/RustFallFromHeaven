@@ -27,13 +27,18 @@
 //   Tower of the Elements (its four guardians), each with its tooltip;
 // - raze.png: the Raze city question;
 // - carcosa.png: Carcosa on the map with its bridges.
+// `stage winter` (the Illians, whose capital completed the Ascension, the counter just at 100):
+// - winter-map.png, winter-tip.png: the capital's plate with the Endless Winter's ribbon, and its tooltip;
+// - winter-screen.png: the Armageddon screen with the Endless Winter;
+// - winter-city.png: the capital's Armageddon section.
+// `--only winter` shoots these alone.
 
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { ROOT, parseArgs, findBin, tempDir, startServer, stage, until, skipped, chromiumLaunch } from "./web-lib.mjs";
 
-const args = parseArgs(process.argv.slice(2), { bin: "value", out: "value", assets: "value", gpu: "flag" });
+const args = parseArgs(process.argv.slice(2), { bin: "value", out: "value", assets: "value", only: "value", gpu: "flag" });
 const OUT = path.resolve(args.out ?? path.join(ROOT, "docs", "shots", "armageddon"));
 const ASSETS = path.resolve(args.assets ?? path.join(ROOT, "crates", "ffh-play", "assets"));
 const VIEW = { width: 1100, height: 1000 };
@@ -167,12 +172,57 @@ async function openScreen(page, name) {
   console.log(await page.evaluate(() => document.querySelector(".modal.armageddon-screen").innerText));
 }
 
+/** The Endless Winter: the map's mark and its tooltip, the screen, the city's section. */
+async function winterShots(browser, bin, saves) {
+  const st = await stage(bin, "winter", path.join(saves, "winter"));
+  const { page, server } = await openGame(browser, bin, saves, st);
+  try {
+    const [x, y] = st.at;
+    for (let i = 0; i < 2; i++) {
+      await page.evaluate(([x, y]) => window.ffh.mapView.centerOn(x, y, { animate: false }), [x, y]);
+      await sleep(frame());
+    }
+    const hit = await page.evaluate(() => {
+      const mv = window.ffh.mapView;
+      const r = mv.wrap.getBoundingClientRect();
+      const b = (mv.r3d?.plateHits ?? []).find((q) => q.kind === "winter");
+      return b ? { x: r.left + (b.x0 + b.x1) / 2, y: r.top + (b.y0 + b.y1) / 2 } : null;
+    });
+    if (!hit) throw new Error("no Endless Winter ribbon on the map");
+    await shoot(page, { x: hit.x - 210, y: hit.y - 110, w: 420, h: 280 }, "winter-map.png");
+    await page.mouse.move(hit.x - 3, hit.y);
+    await page.mouse.move(hit.x, hit.y);
+    await until(() => page.evaluate(() => /Endless Winter/.test(document.querySelector(".tooltip:not([hidden]), .map-tip:not([hidden])")?.textContent ?? "")), "the ribbon's tooltip", 60000, 250);
+    await sleep(800);
+    await shoot(page, await boxOf(page, [".tooltip:not([hidden])", ".tip-side:not([hidden])"], 24), "winter-tip.png");
+    console.log(await tipText(page));
+    await page.mouse.move(2, 500);
+    await openScreen(page, "winter-screen.png");
+    await page.keyboard.press("Escape");
+    await sleep(400);
+    await page.evaluate((id) => window.ffh.emit("open-city", id), st.capital);
+    await until(() => page.evaluate(() => !!document.querySelector(".section.ending")), "the city's Armageddon section", 60000);
+    await page.evaluate(() => document.querySelector(".section.ending").scrollIntoView({ block: "center" }));
+    await sleep(1200);
+    await shoot(page, await boxOf(page, [".section.ending"], 10), "winter-city.png");
+    await page.close();
+  } finally {
+    await server.stop();
+  }
+}
+
 async function main() {
   const pw = await loadPlaywright();
   if (!pw) return skipped("playwright is not installed");
   const bin = findBin(args.bin);
   const saves = tempDir("ffh-armageddon-shots-");
   const browser = await pw.chromium.launch(chromiumLaunch(!!args.gpu));
+  await winterShots(browser, bin, saves);
+  if (args.only === "winter") {
+    await browser.close();
+    if (errors) process.exit(1);
+    return;
+  }
   // The deck mid-game: the tooltip, the screen, the screen in a small window.
   {
     const st = await stage(bin, "cards", path.join(saves, "cards"));

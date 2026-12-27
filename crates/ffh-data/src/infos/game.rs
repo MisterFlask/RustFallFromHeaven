@@ -619,6 +619,8 @@ pub struct VictoryInfo {
     pub mortal: bool,
     /// This game's: the demonic victory, won when the last lifeboat is razed.
     pub demonic: bool,
+    /// This game's: the Endless Winter, won by Auric Ascended's civilization alone.
+    pub winter: bool,
 }
 
 /// C++ `CvVictoryInfo::read` (minus `VictoryMovie`).
@@ -632,6 +634,7 @@ pub fn read_victory(rd: &Rd) -> VictoryInfo {
         permanent: rd.bool("permanent"),
         mortal: rd.bool("mortal"),
         demonic: rd.bool("demonic"),
+        winter: rd.bool("winter"),
         population_percent_lead: rd.int("population_percent_lead"),
         land_percent: rd.int("land_percent"),
         min_land_percent: rd.int("min_land_percent"),

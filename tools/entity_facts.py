@@ -926,7 +926,7 @@ def project_facts(pj):
     if other:
         lines.append("- data: " + "; ".join(other))
     aiw = num(e, "ai_weight")
-    excluded = pj in {"PROJECT_SAMHAIN", "PROJECT_THE_DRAW", "PROJECT_STIR_FROM_SLUMBER", "PROJECT_BANE_DIVINE", "PROJECT_GLORY_EVERLASTING", "PROJECT_PURGE_THE_UNFAITHFUL"}
+    excluded = pj in {"PROJECT_SAMHAIN", "PROJECT_ASCENSION", "PROJECT_STIR_FROM_SLUMBER", "PROJECT_BANE_DIVINE", "PROJECT_GLORY_EVERLASTING", "PROJECT_PURGE_THE_UNFAITHFUL"}
     s = f"- AI: iAIWeight {aiw}; "
     if excluded:
         s += "excluded from production::best_project (a ritual left to dedicated logic)"

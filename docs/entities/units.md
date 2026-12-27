@@ -1567,11 +1567,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Auric Ascended (`UNIT_AURIC_ASCENDED`)
 *Hero (avatar), tier 4 · not trainable · HP 60, attack 300 +300 cold, defense 300, 3 moves, flying · the Illians' Ascension ritual · world unit · Avatar, Flying, Sentry I-II free*
 
-**What it does.** The Illian god-king: attack 300 +300 cold, defense 300, magic 330 (Greater Snowfall is his damage spell in a formation battle, cast in place of his strikes), flying, sees invisible units, immune to spells cast on the map, auras, fear and capture, and Snowfall (range 2: 80 cold damage, to 100%, on every non-team unit, and the land around turns to snow for a while). The Ascension ritual (Religious Law, 1200 hammers, after anyone's The Draw) creates him and hands the Godslayer to the strongest rival; if he loses a fight the Illians lose their leader traits, and fighting the Godslayer's bearer kills him even when he wins.
+**What it does.** The Illian god-king: attack 300 +300 cold, defense 300, magic 330 (Greater Snowfall is his damage spell in a formation battle, cast in place of his strikes), flying, sees invisible units, immune to spells cast on the map, auras, fear and capture, and Snowfall (range 2: 80 cold damage, to 100%, on every non-team unit, and the land around turns to snow for a while). The Ascension ritual (Religious Law, 1200 hammers, after anyone's The Draw) creates him and hands the Godslayer to the strongest rival; if he loses a fight the Illians lose their leader traits, and fighting the Godslayer's bearer kills him even when he wins. While he lives and his civilization holds the city he ascended in, the Endless Winter can win (docs/ARMAGEDDON_ENDING.md).
 
 **Playing it well.** The Illians' victory weapon: Snowfall wipes stacks and the god-king takes cities alone. The one counter is the Godslayer; know where it went and kill its bearer first.
 
-**AI: Partial.** `civs/illians.rs` (`ritual`) builds The Draw and then the Ascension that makes him, when one city can finish both in time (`draw_pays`); no AI game seen so far got that far. He would be an army unit, and Snowfall is damage `magic.rs` values.
+**AI: Partial.** `civs/illians.rs` (`ritual`) builds the Ascension that makes him when a city can finish it in time (`ascension_pays`), and brings him home for the last quarter of Armageddon's timer (`auric_home`). Until then he is an army unit, and Snowfall is damage `magic.rs` values.
 
 ### Bambur (`UNIT_BAMBUR`)
 *Hero (melee), tier 3 · 180 hammers · HP 60, attack 50, defense 50, 1 move · Arete, the Runes of Kilmorph as state religion · every civilization · world unit; leaves a civilization without the religion · Channeling I, Dwarven, Enchanted Blade, Enchantment I, Hero free*

@@ -451,6 +451,8 @@ pub fn cities(v: &Viewer) -> Json {
             "wonder" => Json::opt_idx(city.wonder),
             "wonder_band" => city.wonder.map(|w| ffh_core::deck::wonder_band(g.d, w)),
             "stronghold" => is_stronghold(g, c),
+            // The Endless Winter's city (docs/ARMAGEDDON_ENDING.md): where it stands, for its mark.
+            "winter" => armageddon::city_winter(v, c),
             "visible" => visible,
             "size" => visible.then_some(city.population),
             "specialty" => visible.then(|| city.specialty.map(|s| g.specialty_text(s, city.specialty_class, city.specialty_mana))).flatten(),

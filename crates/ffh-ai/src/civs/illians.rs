@@ -5,19 +5,20 @@
 //! - **Ritual projects** (`projects.jsonc`, effects in `ffh/events.rs`): The White Hand
 //!   (Philosophy: three Priests of Winter), Samhain (20 turns of happiness, and barbarian
 //!   Frostlings loosed on the world), The Deepening (Priesthood: snow and tundra spread), Stir
-//!   from Slumber (Fanaticism: Drifa, a dragon), The Draw (Fanaticism: war with everyone, every
-//!   city halved) and the Ascension it opens (Religious Law: Auric Ascended, attack 300). The
+//!   from Slumber (Fanaticism: Drifa, a dragon) and the Ascension (Religious Law: Auric Ascended,
+//!   attack 300, and the Endless Winter, a victory of our own; docs/ARMAGEDDON_ENDING.md). The
 //!   generic AI reaches projects only when no building has any value left, and skips most of these.
 //!   Our two most productive cities build them in the order of [`RITUALS`], one each, as soon as
 //!   they can (not while broke or in danger of falling, `world_rituals::in_danger`: a lair's guards
 //!   next door, whom the garrison holds, kept both cities from every ritual for 100 turns; the
 //!   ones that serve no war, not during one). Samhain needs no tech, and as the first thing built
 //!   it cost the second city (one city at turn 50 instead of two or three): it waits for
-//!   [`SAMHAIN_CITIES`]. The Draw is worth its price only for the Ascension, so it waits until both can be finished well
-//!   before the game's end with the cities it halves ([`draw_pays`]). Once The Draw is paid, the
-//!   Ascension is built while broke too, and at a slower pace than another ritual ([`ritual`]).
+//!   [`SAMHAIN_CITIES`]. The Ascension comes first of all once its tech is known, while broke too and at
+//!   a slower pace than another ritual ([`ritual`]), where it can win ([`ascension_pays`]).
 //!   A Tolerant leader's captured Illian city builds The White Hand and Stir from Slumber for its
 //!   owner ([`captured_ritual`]).
+//! - **Auric Ascended** fights as a hero, but for the last quarter of Armageddon's timer he stays
+//!   in the city he ascended in while we hold it ([`auric_home`]).
 //! - **Frozen Passage** (world spell, replacing FFH2's Stasis: the water within 2 plots of a
 //!   target becomes Sea Ice, `ffh_core::ffh::world_ritual_spells::illians`) is cast only where
 //!   it is worth [`MIN_WORTH`] ([`frozen_passage_worth`]): a bridge from our land to an enemy's
@@ -57,6 +58,25 @@ impl CivPlay for Illians {
 
     fn turn(&self, _ai: &Ai, g: &mut Game, v: &mut View) {
         frozen_passage(g, v.p);
+        // (Out of his stack before the units get their orders: he alone goes home.)
+        if let Some((auric, _)) = auric_home(g, v.p) {
+            if g.units[auric].group.is_some_and(|grp| g.groups[grp].units.len() > 1) {
+                g.unit_join_group(auric, None, true);
+            }
+        }
+    }
+
+    fn unit(&self, _ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, head: UnitId) -> bool {
+        let Some((auric, home)) = auric_home(g, v.p).filter(|&(auric, _)| auric == head) else { return false };
+        if g.unit_plot(auric) == home {
+            crate::units::hold(g, grp);
+            return true;
+        }
+        // (With no way home he fights where he is.)
+        let Some(flags) = crate::units::route_flags(g, grp, home) else { return false };
+        crate::trace!(g, v.p, "Auric Ascended goes home for the end");
+        crate::units::move_to(g, grp, home, flags);
+        true
     }
 }
 
@@ -206,13 +226,22 @@ fn frozen_passage(g: &mut Game, p: PlayerId) {
     g.unit_cast_at(u, spell, SpellTarget::Plot(t));
 }
 
-/// The ritual projects, most wanted first, and whether we also start one at war. (The Ascension
-/// leads: The Draw has been paid for by then.)
-const RITUALS: [(&str, bool); 6] = [
+/// Auric Ascended and the plot of the city he must be alive with us holding at the end, while the
+/// Endless Winter is ours to win and Armageddon's timer is in its last quarter.
+fn auric_home(g: &Game, p: PlayerId) -> Option<(UnitId, PlotIdx)> {
+    let left = g.armageddon_turns_left()?;
+    if left * 4 > g.armageddon.timer || g.winter_holder() != Some(g.players[p].team) {
+        return None;
+    }
+    let w = g.winter()?;
+    (g.units[w.auric].owner == p).then_some((w.auric, w.plot))
+}
+
+/// The ritual projects, most wanted first, and whether we also start one at war.
+const RITUALS: [(&str, bool); 5] = [
     ("PROJECT_ASCENSION", true),
     ("PROJECT_THE_WHITE_HAND", true),
     ("PROJECT_STIR_FROM_SLUMBER", true),
-    ("PROJECT_THE_DRAW", false),
     ("PROJECT_SAMHAIN", false),
     ("PROJECT_THE_DEEPENING", false),
 ];
@@ -223,13 +252,13 @@ const RITUAL_CITIES: usize = 2;
 const RITUAL_TURNS: i32 = 60;
 /// The cities we want before Samhain.
 const SAMHAIN_CITIES: usize = 3;
-/// The Ascension must be done this many turns before the end we count on: Auric Ascended has a
-/// world to conquer.
+/// The Ascension must be done this many turns before the end we count on: an estimate may be
+/// wrong, and what comes after the end wins nothing.
 const ASCENSION_MARGIN: i32 = 15;
 
 /// The next of [`RITUALS`] that city `c`, one of our [`RITUAL_CITIES`] most productive, can build
-/// (the rules let one city at a time build each). None while broke, but for the Ascension: The Draw
-/// halved the cities for it, so neither the poverty nor the slowness that brought stops it.
+/// (the rules let one city at a time build each). None while broke, but for the Ascension: it is a victory,
+/// so neither poverty nor slowness stops it.
 fn ritual(g: &Game, c: CityId) -> Option<Choice> {
     let p = g.cities[c].owner;
     let mut cities = g.players[p].cities.clone();
@@ -242,7 +271,7 @@ fn ritual(g: &Game, c: CityId) -> Option<Choice> {
     let ascension = |name: &str| name == "PROJECT_ASCENSION";
     let most_turns = |name: &str| if ascension(name) { crate::victory::prep_turns(g).max(RITUAL_TURNS) } else { RITUAL_TURNS };
     let its_time = |name: &str| match name {
-        "PROJECT_THE_DRAW" => draw_pays(g, c),
+        "PROJECT_ASCENSION" => ascension_pays(g, c),
         "PROJECT_SAMHAIN" => cities.len() >= SAMHAIN_CITIES,
         _ => true,
     };
@@ -256,7 +285,7 @@ fn ritual(g: &Game, c: CityId) -> Option<Choice> {
 }
 
 /// The [`RITUALS`] a captured city builds for its new owner: they give units and harm nobody of
-/// ours, while the others loose barbarians, cool our land or start a war with everyone.
+/// ours, while the others loose barbarians, cool our land or set everyone on our city.
 const CAPTURED_RITUALS: [&str; 2] = ["PROJECT_THE_WHITE_HAND", "PROJECT_STIR_FROM_SLUMBER"];
 
 /// The next of [`CAPTURED_RITUALS`] for city `c`, an Illian city whose owner is of another
@@ -281,19 +310,16 @@ pub(super) fn captured_ritual(g: &Game, c: CityId) -> Option<Choice> {
     (top && !crate::world_rituals::in_danger(g, c)).then_some(Choice::Create(pr))
 }
 
-/// The Draw's use is the Ascension: we know its tech, and city `c` could finish both
-/// [`ASCENSION_MARGIN`] turns before the end we count on (`victory::prep_turns`), the Ascension at
-/// half the pace: The Draw halves every city as it completes (`ev_the_draw`). Not as a vassal: its
-/// declarations would bring its master to war with everyone (docs/VASSALS.md, 6.1).
-fn draw_pays(g: &Game, c: CityId) -> bool {
-    if g.team_is_a_vassal(g.players[g.cities[c].owner].team) {
+/// The Ascension's use is the Endless Winter: we can win it (no vassal, not of the demonic side
+/// alone), and city `c` finishes it [`ASCENSION_MARGIN`] turns before the end we count on
+/// (`victory::prep_turns`).
+fn ascension_pays(g: &Game, c: CityId) -> bool {
+    let p = g.cities[c].owner;
+    if g.team_is_a_vassal(g.players[p].team) || !g.player_sides(p).mortal {
         return false;
     }
-    let d = g.d;
-    let (Some(draw), Some(ascension)) = (d.ty::<ProjectType>("PROJECT_THE_DRAW"), d.ty::<ProjectType>("PROJECT_ASCENSION")) else { return false };
-    let known = d.projects[ascension].tech_prereq.map_or(true, |t| g.team_is_has_tech(g.players[g.cities[c].owner].team, Some(t)));
-    let turns = g.city_production_turns_left_project(c, draw, 0) + 2 * g.city_production_turns_left_project(c, ascension, 0);
-    known && turns + ASCENSION_MARGIN <= crate::victory::prep_turns(g)
+    let Some(ascension) = g.d.ty::<ProjectType>("PROJECT_ASCENSION") else { return false };
+    g.city_production_turns_left_project(c, ascension, 0) + ASCENSION_MARGIN <= crate::victory::prep_turns(g)
 }
 
 #[cfg(test)]
@@ -325,7 +351,7 @@ mod tests {
         g
     }
 
-    /// Our best city builds the rituals in turn; The Draw waits for the Ascension's tech.
+    /// Our best city builds the rituals in turn; the Ascension leads once its tech is known.
     #[test]
     fn the_best_city_builds_the_rituals_in_turn() {
         let mut g = game(None);
@@ -354,17 +380,13 @@ mod tests {
         learn(&mut g, "TECH_FANATICISM");
         assert_eq!(ritual(&g, c), Some(Choice::Create(project("PROJECT_STIR_FROM_SLUMBER"))), "no rival need be destroyed first");
         done(&mut g, "PROJECT_STIR_FROM_SLUMBER");
-        assert!(!draw_pays(&g, c), "no Religious Law");
         learn(&mut g, "TECH_RELIGIOUS_LAW");
-        assert!(draw_pays(&g, c));
-        // A vassal's Draw would put its master at war with everyone.
+        // A vassal's winter wins nothing.
         let master = g.players[THEM].team;
         g.teams[team].vassal[master] = true;
-        assert!(g.team_is_a_vassal(team) && !draw_pays(&g, c));
-        assert_ne!(ritual(&g, c), Some(Choice::Create(project("PROJECT_THE_DRAW"))), "a vassal");
+        assert!(g.team_is_a_vassal(team));
+        assert_eq!(ritual(&g, c), None, "a vassal");
         g.teams[team].vassal[master] = false;
-        assert_eq!(ritual(&g, c), Some(Choice::Create(project("PROJECT_THE_DRAW"))));
-        done(&mut g, "PROJECT_THE_DRAW");
         assert_eq!(ritual(&g, c), Some(Choice::Create(project("PROJECT_ASCENSION"))));
     }
 
@@ -415,43 +437,22 @@ mod tests {
         assert_eq!(g.city_production_turns_left_project(c, pr, 0), turns);
     }
 
-    /// The Draw is started only where the city, halved by it, still finishes the Ascension in time.
+    /// The Ascension is built at a pace no other ritual is, and while broke, but only in time.
     #[test]
-    fn the_draw_counts_the_ascension_at_half_the_pace() {
+    fn the_ascension_is_built_slow_or_broke_but_in_time() {
         let mut g = game(None);
         let d = g.d;
         g.player_found(US, 4, 5);
         let c = g.players[US].cities[0];
+        let ascension = d.t::<ProjectType>("PROJECT_ASCENSION");
         g.team_set_has_tech(g.players[US].team, d.t::<TechType>("TECH_RELIGIOUS_LAW"), true, Some(US), false, false);
-        let (draw, ascension) = (d.t::<ProjectType>("PROJECT_THE_DRAW"), d.t::<ProjectType>("PROJECT_ASCENSION"));
-        let most = crate::victory::prep_turns(&g) - 10 - ASCENSION_MARGIN;
-        assert!(most >= 4, "the fixture: time for both");
-        takes(&mut g, c, draw, 10);
-        takes(&mut g, c, ascension, most);
-        assert!(!draw_pays(&g, c), "in time only at today's pace");
-        takes(&mut g, c, ascension, most / 2);
-        assert!(draw_pays(&g, c), "in time at half the pace");
-    }
-
-    /// With The Draw paid, the Ascension is built at a pace no other ritual is, and while broke.
-    #[test]
-    fn once_the_draw_is_paid_the_ascension_is_built_slow_or_broke() {
-        let mut g = game(None);
-        let d = g.d;
-        g.player_found(US, 4, 5);
-        let c = g.players[US].cities[0];
-        let team = g.players[US].team;
-        let (draw, ascension) = (d.t::<ProjectType>("PROJECT_THE_DRAW"), d.t::<ProjectType>("PROJECT_ASCENSION"));
-        g.team_set_has_tech(team, d.t::<TechType>("TECH_RELIGIOUS_LAW"), true, Some(US), false, false);
-        g.team_change_project_count(team, draw, 1);
-        g.project_created_count[draw] = 1;
-        let most = crate::victory::prep_turns(&g);
+        let most = crate::victory::prep_turns(&g) - ASCENSION_MARGIN;
         assert!(most > RITUAL_TURNS, "the fixture: a long time to the end");
         let build = Some(Choice::Create(ascension));
         takes(&mut g, c, ascension, most);
         assert_eq!(ritual(&g, c), build, "slow");
         takes(&mut g, c, ascension, most + 1);
-        assert_eq!(ritual(&g, c), None, "too late");
+        assert_ne!(ritual(&g, c), build, "too late");
         // Broke: a second city, and research under 40%.
         g.player_init_city(US, 9, 5, true, true);
         g.players[US].commerce_percent[CommerceType::COMMERCE_RESEARCH.idx()] = 20;
@@ -459,6 +460,38 @@ mod tests {
         assert!(crate::production::financial_trouble(&g, US));
         takes(&mut g, c, ascension, 10);
         assert_eq!(ritual(&g, c), build, "broke");
+    }
+
+    /// For the last quarter of the timer Auric leaves his stack and goes home, and stays there.
+    #[test]
+    fn auric_goes_home_for_the_end() {
+        let mut g = game(None);
+        g.player_found(US, 4, 5);
+        g.player_found(THEM, 15, 5);
+        let c = g.players[US].cities[0];
+        g.ev_project_built(c, g.d.t::<ProjectType>("PROJECT_ASCENSION"));
+        let auric = g.winter().unwrap().auric;
+        g.unit_set_xy(auric, 8, 5, false);
+        let warrior = g.player_init_unit(US, g.d.t::<UnitType>("UNIT_WARRIOR"), 8, 5, None, None);
+        g.unit_join_group(warrior, g.units[auric].group, false);
+        g.global_counter = g.global_counter_limit;
+        g.armageddon_begin();
+        assert_eq!(auric_home(&g, US), None, "a long time to go");
+        g.setup.game_turn += g.armageddon.timer - g.armageddon.timer / 4;
+        g.elapsed_game_turns = g.setup.game_turn;
+        let home = g.city_plot(c);
+        assert_eq!(auric_home(&g, US), Some((auric, home)));
+        let ai = Ai::new();
+        let mut v = View::new(&g, US);
+        Illians.turn(&ai, &mut g, &mut v);
+        let grp = g.units[auric].group.unwrap();
+        assert_eq!(g.groups[grp].units, [auric]);
+        assert!(Illians.unit(&ai, &mut g, &mut v, grp, auric));
+        let (x, y) = g.map.xy(g.unit_plot(auric));
+        assert!(g.plot_distance(x, y, 4, 5) < 4, "on his way: ({x}, {y})");
+        g.unit_set_xy(auric, 4, 5, false);
+        assert!(Illians.unit(&ai, &mut g, &mut v, grp, auric));
+        assert_eq!(g.unit_plot(auric), home);
     }
 
     fn plot(g: &Game, x: i32, y: i32) -> PlotIdx {

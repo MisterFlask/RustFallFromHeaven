@@ -185,29 +185,14 @@
     "ai_weight": 300
   },
   {
-    "type": "PROJECT_THE_DRAW",
-    "description": "TXT_KEY_PROJECT_THE_DRAW",
-    "civilopedia": "TXT_KEY_PROJECT_THE_DRAW_STRATEGY",
-    "strategy": "TXT_KEY_PROJECT_THE_DRAW_STRATEGY",
-    "tech_prereq": "TECH_FANATICISM",
-    "max_global_instances": 1,
-    "max_team_instances": -1,
-    "cost": 450,
-    "button": "Art/Interface/Buttons/Projects/The Draw.dds",
-    "prereq_civilization": "CIVILIZATION_ILLIANS",
-    "ai_weight": 300,
-    "modify_global_counter": 10
-  },
-  {
     "type": "PROJECT_ASCENSION",
     "description": "TXT_KEY_PROJECT_ASCENSION",
     "civilopedia": "TXT_KEY_PROJECT_ASCENSION_STRATEGY",
     "strategy": "TXT_KEY_PROJECT_ASCENSION_STRATEGY",
     "tech_prereq": "TECH_RELIGIOUS_LAW",
-    "anyone_prereq_project": "PROJECT_THE_DRAW",
     "max_global_instances": 1,
     "max_team_instances": -1,
-    "cost": 1200,
+    "cost": 1650,
     "button": "Art/Interface/Buttons/Units/Auric Ascended.dds",
     "prereq_civilization": "CIVILIZATION_ILLIANS",
     "ai_weight": 1000

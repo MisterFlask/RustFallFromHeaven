@@ -115,7 +115,7 @@ impl Game {
 
     /// Not in C++: do the game's options forbid every new war between civilizations (Permanent War
     /// or Peace, Always Peace)? [`Self::team_declare_war_refusal`] asks each itself; a rule that
-    /// declares a war without that gate asks this (the casts, `ffh/cast_war.rs`, and The Draw).
+    /// declares a war without that gate asks this (the casts, `ffh/cast_war.rs`).
     pub fn options_bar_new_war(&self) -> bool {
         self.is_option(GameOptionType::GAMEOPTION_NO_CHANGING_WAR_PEACE) || self.is_option(GameOptionType::GAMEOPTION_ALWAYS_PEACE)
     }

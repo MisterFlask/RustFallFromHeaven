@@ -2178,6 +2178,25 @@ pub fn mana(dir: &Path) -> Result<Json, String> {
     Ok(crate::jobj! { "stage" => "mana", "save" => paths.save.display().to_string(), "air" => crate::jarr![ax, ay], "fire" => crate::jarr![fx, fy], "worker" => worker, "turn" => s.g.game_turn() })
 }
 
+/// `stage winter` (docs/ARMAGEDDON_ENDING.md): a duel (seed 11, turn 4) of the Illians' human, whose
+/// capital has completed the Ascension; the counter has just reached 100. `capital` is the human's
+/// city (at `at`), where Auric ascended.
+pub fn winter(dir: &Path) -> Result<Json, String> {
+    let d = ffh_data::global();
+    let mut s = duel_as(dir, 11, 4, Some("CIVILIZATION_ILLIANS"))?;
+    let g = &mut s.g;
+    let capital = g.players[s.human].capital_city.ok_or("no capital")?;
+    g.ev_project_built(capital, d.t::<ProjectType>("PROJECT_ASCENSION"));
+    g.global_counter = g.global_counter_limit;
+    g.armageddon_do_turn();
+    if g.winter_city() != Some(capital) || !g.armageddon_began() {
+        return Err("no Endless Winter in Armageddon".into());
+    }
+    let (x, y) = (g.cities[capital].x, g.cities[capital].y);
+    let paths = s.save("winter").map_err(|e| format!("save: {e:?}"))?;
+    Ok(crate::jobj! { "stage" => "winter", "save" => paths.save.display().to_string(), "capital" => capital, "at" => crate::jarr![x, y], "turn" => s.g.game_turn() })
+}
+
 /// `stage armageddon` (docs/ARMAGEDDON_ENDING.md): a duel (seed 11, turn 4, the Sheaim: the
 /// demonic side, so their cities show Raze city) where the human's capital has Influential culture
 /// (the culture lifeboat's floor) and a second city beside it, the rival's capital has the Tower

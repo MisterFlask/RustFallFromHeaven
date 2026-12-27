@@ -531,3 +531,41 @@ fn a_wonder_and_its_building_read_as_one_thing() {
     }
     assert!(n > 0, "no Wonder with a wonder building");
 }
+
+/// The Endless Winter in the views: the Armageddon screen's part, the city's mark and the city
+/// screen's line, for its own civilization and the others, until it is over.
+#[test]
+fn the_endless_winter_is_shown_to_everyone() {
+    let mut s = duel(35);
+    let d = s.g.d;
+    let h = s.human;
+    let rival = s.g.civ_player_ids().find(|&p| p != h && s.g.players[p].alive).unwrap();
+    let settler = s.g.players[rival].units.iter().copied().find(|&u| d.units[s.g.units[u].unit_type].found).unwrap();
+    let (x, y) = (s.g.units[settler].x, s.g.units[settler].y);
+    let throne = s.g.player_init_city(rival, x, y, true, true);
+    if !s.g.doom.dealt {
+        s.g.doom_deal();
+    }
+    let ending = |s: &Session| s.query(&Query::View).unwrap().get("me").unwrap().get("doom").unwrap().get("ending").unwrap().clone();
+    let text = |j: &Json, k: &str| j.get(k).and_then(Json::as_str).unwrap_or_default().to_string();
+    assert!(ending(&s).get("winter").is_none_or(|w| w.is_null()));
+    let project = d.t::<ProjectType>("PROJECT_ASCENSION");
+    s.g.ev_project_built(throne, project);
+    let e = ending(&s);
+    let w = e.get("winter").unwrap();
+    let who = ffh_play::view::player_name(&s.g, rival);
+    let city = ffh_play::view::city_name(&s.g, throne);
+    assert_eq!((text(w, "city"), text(w, "owner"), flag(w, "over")), (city.clone(), who.clone(), false));
+    assert_eq!(text(w, "text"), format!("{who} wins alone if Auric Ascended is alive and {who} holds {city} when the timer runs out."));
+    assert!(arr(&e, "reminders").iter().any(|r| r.to_string().contains("Endless Winter")));
+    // The city, unseen by the human until now, is marked on the map.
+    let view = s.query(&Query::View).unwrap();
+    let c = arr(&view, "cities").iter().find(|c| c.get("x").and_then(Json::as_i64) == Some(x as i64) && c.get("y").and_then(Json::as_i64) == Some(y as i64)).expect("the city is on the map").clone();
+    assert_eq!(text(&c, "winter"), text(w, "text"));
+    let auric = s.g.winter().unwrap().auric;
+    s.g.unit_kill(auric, false, None);
+    let e = ending(&s);
+    let w = e.get("winter").unwrap();
+    assert!(flag(w, "over"));
+    assert_eq!(text(w, "text"), "Auric Ascended is dead.");
+}

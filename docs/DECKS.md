@@ -1624,7 +1624,7 @@ units over buildings.
 
 **Illians**: the lost men of Letum Frigus.
 1. *Winter.* Rises per worked plot that is not snow or tundra. Falls per snow plot.
-2. *The god-king.* Falls with each step of Auric's rise (the Draw, Ascension). Rises once 30
+2. *The god-king.* Falls with each step of Auric's rise (Ascension). Rises once 30
    turns pass without one.
 3. *The world sleeps.* Rises while another civ researches faster than you. Falls while Stasis
    holds.

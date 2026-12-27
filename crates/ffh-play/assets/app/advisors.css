@@ -683,6 +683,13 @@ html.iso.hd2d .doom-summary > :is(.doom-boats,.doom-races) {
   align-self: stretch; padding: 10px 14px; border: 1px solid var(--hd-faint); border-radius: 4px;
   background: linear-gradient(120deg,#172032,#0b111d);
 }
+html.iso.hd2d .doom-summary > .doom-winter {
+  grid-column: 1 / -1; padding: 10px 14px; border: 1px solid #5f93ad; border-radius: 4px;
+  background: linear-gradient(120deg,#1b3a4c,#0d1a28);
+}
+html.iso.hd2d .doom-summary > .doom-winter.over { border-color: var(--hd-faint); background: #0f1622; }
+html.iso.hd2d .doom-winter-head { font-size: 17px; }
+html.iso.hd2d .doom-winter-city { position: relative; min-height: 36px; padding: 6px 42px 0 0; }
 html.iso.hd2d :is(.doom-boats-head,.doom-races-head,.doom-col h3) {
   color: var(--hd-gold-mid); font-size: 17px; padding-bottom: 6px; margin: 0;
 }

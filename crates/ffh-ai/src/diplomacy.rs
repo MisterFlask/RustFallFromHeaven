@@ -459,6 +459,9 @@ pub fn manage(g: &mut Game, v: &View) {
             continue;
         }
         let wanted = stance.unwrap_or_else(|| want_peace(g, team, enemy, &plan));
+        if stance.is_none() && crate::ending::no_peace(g, p, enemy) {
+            continue;
+        }
         // A war where nothing happens ends (MNAI): neither side has an army at the other's cities.
         let quiet = !wanted && quiet_war(g, team, enemy);
         if !wanted && !winner_initiated && !quiet {
@@ -567,6 +570,13 @@ pub fn manage(g: &mut Game, v: &View) {
         // Reachable by land (a shared landmass, and a way over it) or by sea (an overseas city we can
         // ship an army to).
         let ways = LandWays::default();
+        // The Endless Winter's holder comes before the war we were preparing.
+        if crate::ending::truce(g, p, target) && victory_war(g, p, &plan, &ways).is_some_and(|(t, _)| t != target) {
+            crate::trace!(g, p, "drops its war plan on team {:?} for the Endless Winter's holder", target);
+            g.team_ai_set_war_plan(team, target, None, true);
+            crate::grand_plan::dropped(g, p, target);
+            return;
+        }
         let by_land = reach_distance(g, team, target).is_some() && ways.way(g, team, target);
         let reachable = by_land
             || team_leader(g, target).is_some_and(|q| crate::naval::amphibious_city(g, p, q).is_some());
@@ -581,7 +591,9 @@ pub fn manage(g: &mut Game, v: &View) {
         // spent fighting, not marching while the enemy mobilises (and the war's first ten turns,
         // before peace can be made, are not spent on the road).
         let staged = by_land && staged_army(g, p, target) * 3 >= army_needed_for_war(g, p, target) * 2 || crate::naval::invasion_ready(g, p, target, by_land);
-        if ready && staged && waited >= 5 || waited >= 40 {
+        // (The Endless Winter's timer runs: a shorter wait against its holder.)
+        let longest = if crate::ending::no_peace(g, p, target) { crate::ending::THRONE_WAIT } else { 40 };
+        if ready && staged && waited >= 5 || waited >= longest {
             // The last chance to change our mind (MNAI `AI_doWar`): a target that no longer passes
             // the gate that chose it -- new pacts behind it, its cities no longer takeable, a
             // friendship since -- is dropped, the army kept for the next choice.
@@ -1577,6 +1589,15 @@ pub(crate) fn want_peace(g: &Game, team: TeamId, enemy: TeamId, plan: &crate::vi
     if !g.crusades.is_empty() && g.player_ids().any(|p| g.players[p].alive && g.players[p].team == team && g.loan_general(p, enemy).is_some()) {
         return false;
     }
+    // The Endless Winter's holder comes before every other enemy (`ending.rs`).
+    if let Some(p) = team_leader(g, team).filter(|_| g.armageddon_began()) {
+        if crate::ending::no_peace(g, p, enemy) {
+            return false;
+        }
+        if crate::ending::truce(g, p, enemy) {
+            return true;
+        }
+    }
     let ours = g.team_get_power(team, true).max(1) as i64;
     let theirs = g.team_get_power(enemy, true).max(1) as i64;
     let success = g.teams[team].ai_war_success[enemy] as i64;
@@ -1850,6 +1871,9 @@ pub fn judge_offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData
         }
         if let Some(why) = refused_bonus() {
             return no(why);
+        }
+        if crate::ending::no_peace(g, p, their_team) {
+            return no("no peace while the Endless Winter would win you the game");
         }
         let ours = g.team_get_power(team, true).max(1) as i64;
         let theirs = g.team_get_power(their_team, true).max(1) as i64;

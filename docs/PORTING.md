@@ -226,8 +226,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     Skuld, Ogre Warchief, Luonnotar, Eater of Dreams, Valkyrie. Three units in 17 civilizations
     were level 6 at turns 150 to 180.
   - *Illian rituals:* Stir from Slumber at Fanaticism for 600 hammers (Divine Essence, 900), and it
-    no longer needs a player eliminated by the builder; The Draw at Fanaticism for 450 (Strength of
-    Will, 900); Ascension at Religious Law (Omniscience), still 1200.
+    no longer needs a player eliminated by the builder; Ascension at Religious Law (Omniscience) for
+    1650 (1200, after The Draw's 900: "The Endless Winter", below).
   - *Hyborem's Whisper* (the ritual): Way of the Wicked (Malevolent Designs).
   - *Wane:* from level 5 (6). Not 4: with Apprenticeship, Conquest, a Command Post, the Form of the
     Titan and Theocracy a new Warrior is level 4, and would be a great person for its hammers.
@@ -2426,6 +2426,12 @@ that no player chooses):
     conquered city's early.
   - *The Godslayer* lying on the map is visible, as every other item is, so whoever reaches it takes it. FFH2
     hid it from every enemy, and nobody could win it from The Blade Returns or a fallen bearer.
+  - *The Endless Winter* (2026-12-26; docs/ARMAGEDDON_ENDING.md, "Winning"): Ascension adds 20 to the
+    Armageddon counter and begins a victory of its own. If Auric Ascended is alive and his civilization
+    holds the city he ascended in when Armageddon's timer runs out, it alone wins. In FFH2 he was only a
+    unit. *The Draw* (war with every team, every city and unit halved, no diplomacy with enemies) is
+    removed: it cost more than Auric was worth (in 45 AI games he came once), and a victory that
+    shuts out everyone else's sets them against the Illians without it.
   - *Ascension* never gives the Godslayer to a crusade's Host, nor to the builder's vassal, master, or fellow vassal.
   - *Sacrifice* on the Demons' Altar waits until a technology is being researched: it killed the unit for nothing.
   - *Add to City* is refused in an outpost at its maximum population, and a Manes given to an AI there stays a
@@ -2451,7 +2457,7 @@ that no player chooses):
   - *The Gambling Ring* takes 75% off the Gambling House's cost, as it says; FFH2 took 50%.
   - *A council member with exactly the 25 gold* a Nightwatch or a Great Sage costs gets it; FFH2 wanted 26.
   - *Voting down a Fund Dissidents* that passed earlier causes no unrest; FFH2 caused it again.
-  - *No diplomacy with enemies* (the Crusade civic, The Draw) holds both ways: FFH2 let the enemy
+  - *No diplomacy with enemies* (the Crusade civic) holds both ways: FFH2 let the enemy
     contact the Crusader and make peace. So a council cannot end a war on a Crusader, as it could not
     end a Crusader's; an AI's declaration of war is still spoken to him.
   - *An impersonated civilization that is destroyed* gives its player his own back at once; FFH2 ended
@@ -2557,8 +2563,7 @@ that no player chooses):
     the Starmetal Meteor: the refusal gave the resource away. It is refused on Sea Ice, which takes no
     node, and the meteor on Sea Ice and Craters, where no mine can connect its Mithril.
   - *No cast starts a war the game's options forbid* (Permanent War or Peace, Always Peace): Scorch,
-    Earthquake, Steal, a failed Kidnap, and damage on another's land do the rest of what they do. Nor
-    does The Draw declare its wars there (`Game::options_bar_new_war`).
+    Earthquake, Steal, a failed Kidnap, and damage on another's land do the rest of what they do (`Game::options_bar_new_war`).
   - *Buy Out* does not offer a unit whose state religion or civic the buyer lacks: it deserted at the
     start of the buyer's next turn, with the gold.
   - *Sanctuary* keeps others out for 30 turns and *Revelry's* golden age lasts twice the normal length: the

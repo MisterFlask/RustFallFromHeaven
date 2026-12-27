@@ -1,6 +1,6 @@
 // The Armageddon screen (docs/CARDS.md, docs/ARMAGEDDON_ENDING.md), opened by a click on the top
 // bar's Armageddon counter. At the top, the counter, its change a turn, what comes at 75 and 100
-// (or, once Armageddon has begun, the timer), the lifeboats, the progress toward the lifeboats
+// (or, once Armageddon has begun, the timer), the Endless Winter, the lifeboats, the progress toward the lifeboats
 // civilizations make (the most cultured city, the Tower of Mastery, the Altar of the Luonnotar)
 // and how the player wins, with the keywords as chips; below, in two columns, the Armageddon
 // deck: the cards to come that the player knows (revealed, or seen ahead) and the slots still
@@ -43,6 +43,7 @@ export function armageddonBody(me, close = () => {}) {
       calcLines(d.calc).map((l) => h("span.doom-calc", l)),
     ),
     e ? (e.lines ?? []).map((l) => h("div.doom-line", l)) : null,
+    e ? winter(e, close) : null,
     e ? lifeboats(e, close) : null,
     e ? races(e, close) : null,
     e?.you ? h("div.doom-you", e.you) : null,
@@ -118,6 +119,19 @@ function races(e, close) {
           : h("div.doom-race-row.dim", r.none),
       ),
     ),
+  );
+}
+
+/** The Endless Winter, once Auric has ascended (`ending.winter`): the city and who holds it, with a
+ *  button that shows it on the map, and where the winter stands; or that it is over, and why. */
+function winter(e, close) {
+  const w = e.winter;
+  if (!w) return null;
+  return h(
+    `div.doom-winter${w.over ? ".over" : ""}`,
+    h("div.doom-winter-head", "❄ Endless Winter", w.over ? h("span.dim", " · over") : null),
+    w.over ? null : h("div.doom-winter-city", `${w.city} · ${w.owner}`, showOnMap(w.x, w.y, close)),
+    h("div", w.text),
   );
 }
 

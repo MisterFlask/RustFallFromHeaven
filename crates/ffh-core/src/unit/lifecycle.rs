@@ -252,6 +252,7 @@ impl Game {
     /// `from` is C++ `pUnit` (the unit being replaced; it is killed with delay at the end).
     pub fn unit_convert(&mut self, u: UnitId, from: UnitId) {
         let d = self.d;
+        self.winter_unit_converted(u, from);
         // This game's armies: the new unit takes the old one's place in its army and on its way
         // to a waypoint (not when it changes hands: a dominated unit joins no army of its old
         // owner's).
@@ -619,6 +620,8 @@ impl Game {
                 return;
             }
         }
+        // The Endless Winter (docs/ARMAGEDDON_ENDING.md) ends with Auric Ascended.
+        self.winter_unit_gone(u);
         // This game's (unit/fallen.rs): a hero killed by harm returns later; another unit is
         // remembered for Resurrection. Read before its equipment drops.
         let fallen = if quiet { None } else { self.unit_fallen_record(u) };

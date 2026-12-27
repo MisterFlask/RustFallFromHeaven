@@ -488,12 +488,61 @@ fn slot_len<I: 'static>(slots: &Slots) -> Option<usize> {
     }
 }
 
+/// What format 106 did to the tables by `I`.
+enum TableChange {
+    /// The entry at this index is gone.
+    Gone(usize),
+    /// One entry more at the end.
+    Added,
+}
+
+fn changed_in_106<I: 'static>() -> Option<TableChange> {
+    use std::any::TypeId;
+    let i = TypeId::of::<I>();
+    if i == TypeId::of::<ffh_data::ProjectType>() {
+        Some(TableChange::Gone(super::PROJECT_GONE_106.0))
+    } else if i == TypeId::of::<ffh_data::VictoryType>() {
+        Some(TableChange::Added)
+    } else {
+        None
+    }
+}
+
+/// A table as a format before 106 wrote it (a migration fixture's).
+fn write_before_106<I: 'static, T: Persist>(raw: &[T], w: &mut Writer) {
+    let change = changed_in_106::<I>();
+    let n = match change {
+        Some(TableChange::Gone(_)) => raw.len() + 1,
+        Some(TableChange::Added) => raw.len() - 1,
+        None => raw.len(),
+    };
+    w.len(n);
+    for (i, v) in raw.iter().enumerate().take(n) {
+        if matches!(change, Some(TableChange::Gone(at)) if at == i) {
+            T::fresh(raw.first()).expect("a fresh entry").write(w);
+        }
+        v.write(w);
+    }
+}
+
 impl<I: Idx + 'static, T: Persist> Persist for IdxVec<I, T> {
     fn write(&self, w: &mut Writer) {
+        if w.before(106) && !self.raw.is_empty() {
+            return write_before_106::<I, T>(&self.raw, w);
+        }
         self.raw.write(w);
     }
     fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
-        Ok(IdxVec::from_vec(Vec::read(r)?))
+        let mut raw = Vec::read(r)?;
+        // Format 106 took a project out of its table and added a victory at the end of its own.
+        if r.before(106) && !raw.is_empty() {
+            match changed_in_106::<I>() {
+                Some(TableChange::Gone(i)) if i < raw.len() => drop(raw.remove(i)),
+                Some(TableChange::Added) => raw.extend(T::fresh(raw.last())),
+                _ => {}
+            }
+        }
+        Ok(IdxVec::from_vec(raw))
     }
     fn grow(&mut self, slots: &Slots) {
         for v in self.raw.iter_mut() {

@@ -10,7 +10,9 @@ what is still open.
 The rules in short: the counter reaches 100 by turn 600 at the latest unless somebody holds it
 down; Carcosa then rises, held by the Infernals, and 100 turns later the game ends. Whoever holds a
 lifeboat (Carcosa, the city of a Tower of Mastery or of a final Altar, the most cultured city) wins
-alone; if no mortal holds one, the demonic side wins together. Conquest wins at any time,
+alone; if no mortal holds one, the demonic side wins together. Over both stands the Illians'
+Endless Winter: if Auric Ascended lives and his civilization holds the city he ascended in, it
+alone wins, and no lifeboat does. Conquest wins at any time,
 domination only before 100. There is no cultural, religious or score victory.
 
 Not FFH2: it replaces most of FFH2's victory conditions. It is in every game, not behind an
@@ -68,7 +70,7 @@ each player needs, in place of everyone attacking whoever is ahead.
 - The ending is irreversible (the owner's ruling, 2026-12-06): from then on nothing lowers
   the counter or stops the timer.
 - A timer of 100 turns starts.
-- Every victory condition other than the two below and conquest (above) switches off.
+- Every victory condition other than the three below and conquest (above) switches off.
 - **Carcosa rises.** A tile of water becomes a small landmass, joined to the major landmasses
   by small land bridges. Ships can pass the bridges. Carcosa is a city, and it is the default
   lifeboat: it exists even if nobody built any other.
@@ -134,6 +136,20 @@ Defaults, by the owner's leave (2026-12-06), open to change when they play badly
   civilization wins the demonic victory only, never the mortal one, when the timer runs out
   (Conquest stays open to it), and can raze its own cities. As built: one in the world, 800 production, requires the Infernal Pact (since 2026-12-24), the Ashen Veil as state religion
   and the Infernals in the game, not for the Infernals themselves.
+- **The Endless Winter** (the owner's ruling, 2026-12-26). The ritual Ascension begins it, before
+  100 or during the timer. When the timer runs out, if Auric Ascended is alive *and* his
+  civilization holds the city he ascended in, that civilization wins alone: every lifeboat's
+  holder and the demonic side lose. It replaces the ruling that Auric's ascension "is not a
+  lifeboat itself".
+  - Only the end counts: the city may be lost and won back, and Auric may defend it or fight
+    elsewhere.
+  - Auric's death ends the winter for good, and so does the destruction of the city. His
+    civilization can still win with an ordinary lifeboat. The city is not one by itself.
+  - A vassal's winter does not win, nor that of the civilization of Hyborem's Contract.
+  - Ascension adds 20 to the counter, as the Tower of Mastery and the final Altar do, costs 1650
+    hammers, and still arms one rival with the Godslayer. Everyone is told, and sees the city.
+  - The Draw is gone (the ritual before Ascension: war with everyone, every city halved): a
+    winter that nobody else can win beside sets everyone against the Illians by itself.
 - **Conquest** (every other civilization eliminated or a vassal) wins at any time, during the
   timer too. Domination is off once the counter reaches 100.
 - **Nobody wins** if no mortal holds a lifeboat when the timer runs out and no civilization of
@@ -206,8 +222,8 @@ The owner's ruling, 2026-12-06, after vassals became permanent and subordinate
 - **The Sheaim** drive the counter up and may win either way.
 - **The Elohim** hold the counter down, win at turn 700 if they keep it from 100, and are well
   suited to holding one city if they do not.
-- **The Illians.** Auric's ascension is a military event. It helps take a lifeboat and is not
-  a lifeboat itself.
+- **The Illians** have a victory of their own that shuts out everyone else's, the Endless Winter
+  ("Winning"), so everyone comes for Auric and his city.
 - **Culture civilizations** (the Kuriotates, the Sidar and others) race for the most cultured
   city at 100 and hold it after.
 - **Naval powers.** Carcosa rises from the sea, so it is coastal.
@@ -314,5 +330,9 @@ The owner's ruling, 2026-12-06, after vassals became permanent and subordinate
   2026-12-23).
 - **Razing one's own city** (the Infernals, the Scorched Host, the Sheaim, the Contract's
   civilization): not the last city, never Carcosa, not with city razing off.
-- **Both victories are tested when the timer runs out** (at the end of the game turn): the
-  mortal one first; the demonic one only if it has no winner.
+- **The victories are tested when the timer runs out** (at the end of the game turn): the Endless
+  Winter first, then the mortal one; the demonic one only if neither has a winner.
+- **Auric is one unit.** An illusion of him does not count. Lent to a crusade he still serves his
+  lender. (`Winter::auric`, handed on by `unit_convert`.)
+- **Games saved before the Endless Winter** (format 105 and older) load without The Draw. An Auric
+  who had already ascended in one has no winter.

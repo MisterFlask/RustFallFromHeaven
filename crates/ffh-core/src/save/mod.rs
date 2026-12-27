@@ -286,10 +286,13 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 105: lending declares no war (docs/CRUSADE.md): `Lender::war_from_lending` is gone, and a war
 ///   an older loan began is its lender's own. `CasusBelliCause::LentUnits`. A lender sees what its
 ///   lent units see.
+/// - 106: the Endless Winter (docs/ARMAGEDDON_ENDING.md): `Armageddon::winter` (none in an older
+///   save, though Auric may have ascended), `VICTORY_WINTER` and `KEYWORD_ENDLESS_WINTER`; the
+///   ritual The Draw is gone, with its place in every table by project.
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 105;
+pub const FORMAT_VERSION: u32 = 106;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -380,16 +383,38 @@ pub(crate) fn spell_index_since_103(old: i32) -> i32 {
     old - SPELLS_GONE_103.iter().filter(|&&(gone, _)| old > gone).count() as i32
 }
 
-/// The fingerprint a save of a format before 103 has with this data: the names Hidden Nationality's
-/// end changed, as they were.
-fn data_fingerprint_before_103(d: &GameData) -> Vec<FingerprintEntry> {
+/// The ritual format 106 took out, and the number it had: The Draw.
+const PROJECT_GONE_106: (usize, &str) = (14, "PROJECT_THE_DRAW");
+
+/// A project's number before format 106, from its number now.
+pub(crate) fn project_index_before_106(now: usize) -> usize {
+    now + usize::from(now >= PROJECT_GONE_106.0)
+}
+
+/// A project's number now, from its number before format 106. (The Draw, which no list of projects
+/// but a city's orders holds, reads as the project after it; `Game::retire_the_draw` drops the
+/// orders.)
+pub(crate) fn project_index_since_106(old: usize) -> usize {
+    old - usize::from(old > PROJECT_GONE_106.0)
+}
+
+/// The fingerprint a save of format `version` has with this data: the names later formats changed,
+/// as they were (106: The Draw and the Endless Winter; 103: Hidden Nationality's end).
+fn data_fingerprint_at(d: &GameData, version: u32) -> Vec<FingerprintEntry> {
     let mut v = data_fingerprint(d);
-    for e in v.iter_mut() {
-        let mut names: Vec<&str> = match e.0.as_str() {
-            c if c == PromotionType::CLASS || c == SpellType::CLASS || c == KeywordType::CLASS => d.reg.names_of(&e.0).iter().map(|s| &**s).collect(),
-            _ => continue,
-        };
-        if e.0 == PromotionType::CLASS {
+    if version >= 106 {
+        return v;
+    }
+    let changed = [ProjectType::CLASS, VictoryType::CLASS, PromotionType::CLASS, SpellType::CLASS, KeywordType::CLASS];
+    for e in v.iter_mut().filter(|e| changed.contains(&e.0.as_str())) {
+        let mut names: Vec<&str> = d.reg.names_of(&e.0).iter().map(|s| &**s).collect();
+        if e.0 == ProjectType::CLASS {
+            names.insert(PROJECT_GONE_106.0, PROJECT_GONE_106.1);
+        }
+        names.retain(|n| !matches!(*n, "VICTORY_WINTER" | "KEYWORD_ENDLESS_WINTER"));
+        if version >= 103 {
+            // (Nothing older to undo.)
+        } else if e.0 == PromotionType::CLASS {
             for n in names.iter_mut().filter(|n| **n == "PROMOTION_AMBUSH") {
                 *n = "PROMOTION_HIDDEN_NATIONALITY";
             }
@@ -397,7 +422,7 @@ fn data_fingerprint_before_103(d: &GameData) -> Vec<FingerprintEntry> {
             for (i, n) in SPELLS_GONE_103 {
                 names.insert(i as usize, n);
             }
-        } else {
+        } else if e.0 == KeywordType::CLASS {
             names.retain(|n| *n != "KEYWORD_AMBUSH");
         }
         (e.1, e.2) = (names.len() as u32, fnv1a(names.iter().map(|s| s.as_bytes())));
@@ -449,7 +474,7 @@ impl Game {
             return Err(LoadError::UnsupportedVersion { found: version, supported: FORMAT_VERSION });
         }
         let saved = Vec::<FingerprintEntry>::read(&mut r)?;
-        let current = if version < 103 { data_fingerprint_before_103(d) } else { data_fingerprint(d) };
+        let current = data_fingerprint_at(d, version);
         if saved.len() != current.len() || saved.iter().zip(&current).any(|(a, b)| !fingerprint_entry_matches(d, a, b)) {
             let msg = match saved.iter().zip(&current).find(|(a, b)| !fingerprint_entry_matches(d, a, b)) {
                 Some((a, b)) => format!("{}: {} types (hash {:016x}) in the save, {} {} types (hash {:016x}) in the data", a.0, a.1, a.2, b.0, b.1, b.2),
@@ -490,8 +515,31 @@ impl Game {
                 g.crusade_lender_sight(u, true);
             }
         }
+        if version < 106 {
+            g.retire_the_draw();
+        }
         g.retire_feasting();
         Ok(g)
+    }
+
+    /// Before format 106 there was a ritual The Draw and no Endless Winter: the cities' orders take
+    /// the projects' new numbers (one for The Draw is dropped), and the new victory is on. (The
+    /// tables by project and by victory were brought up to date as they were read.)
+    fn retire_the_draw(&mut self) {
+        let gone = PROJECT_GONE_106.0 as i32;
+        for c in self.cities.ids() {
+            let orders = &mut self.cities[c].order_queue;
+            orders.retain(|o| o.order_type != OrderType::ORDER_CREATE || o.data1 != gone);
+            for o in orders.iter_mut().filter(|o| o.order_type == OrderType::ORDER_CREATE && o.data1 > gone) {
+                o.data1 -= 1;
+            }
+        }
+        if let Some(winter) = self.d.ty::<VictoryType>("VICTORY_WINTER") {
+            self.setup.victories[winter] = true;
+            for team in self.teams.iter_mut() {
+                team.victory_countdown[winter] = -1;
+            }
+        }
     }
 
     /// The rules once put every Vampire on `UNITAI_FEASTING`, a role no AI of this game plays:
@@ -1677,7 +1725,7 @@ mod tests {
         w.legacy = version;
         w.bytes(MAGIC);
         w.bytes(&version.to_le_bytes());
-        if version < 103 { data_fingerprint_before_103(g.d) } else { data_fingerprint(g.d) }.write(&mut w);
+        data_fingerprint_at(g.d, version).write(&mut w);
         write_game(g, &mut w);
         w.into_bytes()
     }
@@ -1802,6 +1850,50 @@ mod tests {
         assert!(!pl.researching_tech[old] && pl.inspired.is_empty() && pl.inspired_before.is_empty());
         let migrated = h.save();
         assert_eq!(Game::load(d, &migrated).unwrap().save(), migrated);
+    }
+
+    /// Format 106 took The Draw out of the projects and added the Endless Winter's victory.
+    #[test]
+    fn format_105_loses_the_draw_and_gains_the_endless_winter() {
+        let mut g = small_game(5);
+        let d = g.d;
+        let (stir, ascension) = (d.t::<ProjectType>("PROJECT_STIR_FROM_SLUMBER"), d.t::<ProjectType>("PROJECT_ASCENSION"));
+        let last = ProjectType::from_usize(d.projects.len() - 1);
+        assert_eq!(ascension.idx(), PROJECT_GONE_106.0, "the ritual after The Draw took its number");
+        let p = PlayerId(0);
+        let (x, y) = {
+            let u = g.players[p].units[0];
+            (g.units[u].x, g.units[u].y)
+        };
+        let c = g.player_init_city(p, x, y, true, true);
+        let t = g.players[p].team;
+        for (i, pr) in [stir, ascension, last].into_iter().enumerate() {
+            g.cities[c].project_production[pr] = 10 + i as i32;
+            g.teams[t].project_count[pr] = 1;
+            g.project_created_count[pr] = 1;
+        }
+        g.players[p].world_ritual_pending = Some(last);
+        // The Draw's order has its old number in an old save: here, the projects' orders as they were.
+        let order = |old: usize| crate::structs::OrderData { order_type: OrderType::ORDER_CREATE, data1: old as i32, data2: -1, save: false, empire: false, muster: None };
+        let now = g.cities[c].order_queue.clone();
+        g.cities[c].order_queue = [stir.idx(), PROJECT_GONE_106.0, ascension.idx() + 1, last.idx() + 1].map(order).to_vec();
+        for version in [95, 102, 103, 105] {
+            let h = Game::load(d, &legacy_save(&g, version)).unwrap();
+            assert_eq!(h.cities[c].project_production, g.cities[c].project_production, "{version}");
+            assert_eq!(h.teams[t].project_count, g.teams[t].project_count);
+            assert_eq!(h.project_created_count, g.project_created_count);
+            assert_eq!(h.players[p].world_ritual_pending, Some(last));
+            assert_eq!(h.cities[c].order_queue.iter().map(|o| o.data1).collect::<Vec<_>>(), [stir, ascension, last].map(|pr| pr.i()));
+            assert_eq!(h.setup.victories, g.setup.victories);
+            assert_eq!(h.teams[t].victory_countdown, g.teams[t].victory_countdown);
+            assert!(h.armageddon.winter.is_none());
+        }
+        // A current save keeps its winter, and its orders as they are.
+        g.cities[c].order_queue = now;
+        g.ev_project_built(c, ascension);
+        let h = Game::load(d, &g.save()).unwrap();
+        assert!(h.winter().is_some() && h.armageddon == g.armageddon);
+        assert_eq!(h.save(), g.save());
     }
 
     #[test]

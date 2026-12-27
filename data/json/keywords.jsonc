@@ -40,6 +40,11 @@
     "description": "TXT_KEY_KEYWORD_LIFEBOAT",
     "reminder": "TXT_KEY_KEYWORD_LIFEBOAT_REMINDER"
   },
+  {
+    "type": "KEYWORD_ENDLESS_WINTER",
+    "description": "TXT_KEY_KEYWORD_ENDLESS_WINTER",
+    "reminder": "TXT_KEY_KEYWORD_ENDLESS_WINTER_REMINDER"
+  },
   // Trade (docs/TRADE.md, section 9): the help lines of the route keys (techs, civics, buildings)
   //     and the Caravan's name it.
   {

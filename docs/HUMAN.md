@@ -2452,7 +2452,7 @@ with a `Decision`); AI work Civ4 also runs for humans goes to the advisor.
 
 ## The Armageddon ending
 
-docs/ARMAGEDDON_ENDING.md; `view/armageddon.rs`, staged save `armageddon`, screenshots
+docs/ARMAGEDDON_ENDING.md; `view/armageddon.rs`, staged saves `armageddon` and `winter`, screenshots
 `tools/armageddon-shots.mjs`.
 
 - **The counter** in the top bar shows the turns left once Armageddon has begun (`100 67 turns
@@ -2480,8 +2480,13 @@ docs/ARMAGEDDON_ENDING.md; `view/armageddon.rs`, staged save `armageddon`, scree
     rows name the city and its holder and have the Show button, as the lifeboats' list does.
     In any other row a civilization the human has not met is `Unknown civilization`, and the
     leading city before 100 is named and shown only when it is on the human's map.
-- **The city screen** has an Armageddon section (`ending`: `{lifeboat, raze}`, null without
-  either): the city's lifeboat line, and for a civilization that razes its own cities the
+- **The Endless Winter**, once Auric has ascended: the screen's first part (`me.doom.ending.winter`:
+  `{over, city, x, y, owner, text}`) names the city, its holder and where the winter stands (`text`: who
+  wins alone and on what, or what they lack), with the Show button; or that it is over, and why. On
+  the map the city's plate wears an ice-blue ribbon, `❄ Endless Winter` (the city's `winter`, the same
+  text), whose tooltip has the text and the keyword's rule; the tile's tooltip has them too.
+- **The city screen** has an Armageddon section (`ending`: `{lifeboat, winter, raze}`, null without
+  any): the city's lifeboat line, the Endless Winter's, and for a civilization that razes its own cities the
   button Raze city (`raze`: `{enabled, why}`), asked first, sending `raze_city`.
 - **The game over screen** names every winner (`status.over.winner_teams`; `winner_team` is the
   first) or `No winner`.
