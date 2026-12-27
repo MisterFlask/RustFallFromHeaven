@@ -21,6 +21,29 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## The Doviello's tundra (2026-12-27; a rules change the AI answers)
+
+Tundra gives the Doviello +1 production (docs/PORTING.md, "The Doviello work the tundra"). No AI
+code: plot values read the terrain's civilization yield. Paired games with the Doviello forced into
+slot 0 (`civ_ab.py --civs 7 --map Marches --seeds 70001-70064`, Standard, Normal speed, their
+Pack-Hardened units on both sides; 61 pairs, even share of wins 14.3%):
+
+| | before | after | |
+|---|---|---|---|
+| win rate | 13.1% | 29.5% | seeds won by one side only 2 / 12, p 0.013 |
+| share@100 | 984 | 1065 | t 2.21 |
+| share@200 | 819 | 1231 | t 3.63 |
+| share@300 | 777 | 1337 | t 4.19 |
+| share@end | 762 | 1338 | t 4.23 (an even seventh is 1429) |
+
+Before, they fell behind from turn 100 on; after, they hold about an even share. The wins are above
+even but rest on 18 games: watch them when the civilizations are next compared. On the maps without
+homelands (Fractal, the default of `ffh stats`) they seldom have much tundra: not measured.
+
+Three games crashed and are left out, in code this change does not touch: old build, seeds 70012 and
+70047 (`crusade_lend` -> `unit_convert` on a unit already gone); new build, seed 70051
+(`reach::Flood::visible_enemy` -> `unit_is_invisible` on a unit already gone). Not fixed.
+
 ## The Sheaim win only the demonic way (2026-12-27; a rules change the AI answers)
 
 They could win by a lifeboat too, and the AI played them as mortals (docs/ARMAGEDDON_ENDING.md,

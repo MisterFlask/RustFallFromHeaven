@@ -159,7 +159,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   Illians' snow 2 food and the Malakim's desert 1 commerce). Why: their economy only had losses (no
   Library, Mage Guild or Alchemy Lab; fighters at +25% cost) and their home terrain (docs/MAPGEN.md)
   gave them nothing. Production and not food, so that their cities stay small.
-  Its AI games are still to be recorded in docs/AI_LOG.md.
+  Measured in docs/AI_LOG.md, "The Doviello's tundra".
 - **The Doviello are few and hardy** (2026-12-25, the owner's design: the opposite of the Clan of
   Embers' hordes). Three fields of their entry in `civilizations.jsonc`:
   - `squad_places_change` -1: their squads hold 2, 3 with Warfare and 4 with Military Strategy
