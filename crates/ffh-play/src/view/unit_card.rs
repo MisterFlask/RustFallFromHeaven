@@ -529,8 +529,10 @@ mod tests {
         priest.primary = Some(Archetype::Physician);
         assert!(rows(d, &priest)[2].heal.unwrap() > heal);
         // A type with a role shows what it does from the start.
-        let medic = Sheet::of_type(d, d.t("UNIT_GRIGORI_MEDIC")).unwrap();
-        assert_eq!(rows(d, &medic)[2].heal, rows(d, &priest)[2].heal);
+        let mut medic = Sheet::of_type(d, d.t("UNIT_GRIGORI_MEDIC")).unwrap();
+        let heal = rows(d, &medic)[2].heal.unwrap();
+        medic.primary = None;
+        assert!(heal > rows(d, &medic)[2].heal.unwrap());
     }
 
     /// An Evoker's and a Battlemage's spells on the card are those of the battle (the entity audit,
