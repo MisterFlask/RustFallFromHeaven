@@ -3577,6 +3577,9 @@ world develops.
 
 **The base AI per civilization** (census: 40 full games each, seeds 1-40, base `2d95e9c`):
 
+A newer census, on The Marches (2026-12-27, 240 games): docs/AI_LOG.md, "Every civilization on The
+Marches".
+
 | civ | win rate | alive at end | share@300 | share@end | world spell cast |
 |---|---|---|---|---|---|
 | Amurites | 5% | 50% | 1281 | 884 | 0/40 |

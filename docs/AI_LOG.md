@@ -21,6 +21,65 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## Every civilization on The Marches (2026-12-27; a measurement, and the Doviello's plunder research)
+
+**The census.** 240 games of 7 civilizations drawn at random (seeds 71001-71240, The Marches, Standard,
+Normal speed, `--until-supremacy`, build of `1077ded53`); all 7 of every game count. No game crashed.
+360 were planned; the run's time limit ended it after 240. The build is from before the Clan's goblins
+and the heroes' fixed roles, so the Clan's row describes the old Clan. An even share of the wins is
+14.3%; the average share at the end of the 7 is 1075 (an even seventh would be 1429; civilizations that
+join during the game hold the rest). ± is one standard error; a win rate's is about 3.5 points at 100
+games and 5 at 50.
+
+| civ | games | win rate | alive at end | share@100 | share@200 | share@300 | share@end |
+|---|---|---|---|---|---|---|---|
+| Kuriotates | 46 | 33% | 91% | 1697 | 2060 | 1970 | 1971 ± 197 |
+| Ljosalfar | 140 | 21% | 87% | 1458 | 1528 | 1398 | 1404 ± 90 |
+| Calabim | 124 | 26% | 89% | 1139 | 1342 | 1381 | 1391 ± 105 |
+| Balseraphs | 103 | 15% | 89% | 1658 | 1500 | 1338 | 1334 ± 82 |
+| Doviello | 95 | 20% | 88% | 1076 | 1212 | 1284 | 1287 ± 117 |
+| Malakim | 86 | 17% | 90% | 1578 | 1482 | 1272 | 1272 ± 102 |
+| Elohim | 100 | 18% | 82% | 1450 | 1357 | 1185 | 1185 ± 99 |
+| Sheaim | 94 | 11% | 93% | 1395 | 1136 | 1044 | 1045 ± 86 |
+| Grigori | 51 | 10% | 88% | 1323 | 1152 | 1036 | 1041 ± 116 |
+| Luchuirp | 94 | 16% | 85% | 1323 | 1203 | 1004 | 1003 ± 92 |
+| Lanun | 100 | 11% | 86% | 1471 | 1132 | 977 | 980 ± 79 |
+| Hippus | 107 | 16% | 82% | 1282 | 1147 | 972 | 975 ± 99 |
+| Sidar | 46 | 4% | 85% | 1352 | 1117 | 990 | 951 ± 124 |
+| Khazad | 81 | 11% | 83% | 1187 | 1053 | 896 | 898 ± 91 |
+| Bannor | 118 | 7% | 84% | 1227 | 1004 | 794 | 796 ± 69 |
+| Amurites | 94 | 10% | 78% | 1297 | 979 | 755 | 740 ± 66 |
+| Clan of Embers | 101 | 5% | 88% | 863 | 751 | 695 | 694 ± 63 |
+| Illians | 51 | 8% | 80% | 1207 | 738 | 627 | 629 ± 91 |
+| Svartalfar | 49 | 4% | 76% | 1133 | 772 | 596 | 597 ± 99 |
+
+- **Weakest** by share at the end: Svartalfar, Illians, the Clan (before its goblins), Amurites, and
+  Bannor, each at least 3 standard errors under the average. Their order among themselves is not
+  settled. The Clan is far behind from turn 100; the other four are at most a little behind then
+  and lose most of the ground after it.
+- **Strongest**: Kuriotates (few games, a wide error), then Ljosalfar and Calabim.
+- **Doviello**: a little above the average (1287 ± 117), 20% of the wins. Not a weak civilization now.
+- The October census (docs/AI.md, "The base AI per civilization") was another map, build, and scoring:
+  compare places in the order, not numbers.
+
+**The Doviello's plunder research** (docs/PORTING.md). The AI's raid forecast counts the research, and a
+civilization with it raids under any leader. Paired games with the Doviello forced into slot 0
+(`civ_ab.py --civs 7 --map Marches --seeds 70001-70064`, the tundra build against this one; 63 pairs,
+the base crashed on seed 70051):
+
+| | before | after | |
+|---|---|---|---|
+| win rate | 31.7% | 27.0% | seeds won by one side only 13 / 10, p 0.68 |
+| share@100 | 1082 | 1097 | t 0.43 |
+| share@200 | 1290 | 1259 | t -0.24 |
+| share@300 | 1383 | 1283 | t -0.61 |
+| share@end | 1385 | 1287 | t -0.60 |
+
+No measurable effect. It fires, and is too small to matter: in 16 of those games replayed with telemetry
+(seeds 70001-70016) it paid in 14, about 10 times a game, 266 research a game (at most 922), about 0.5%
+of the research they made. Kept as a small bonus that fits them; the number would have to be several
+times higher to show in the games.
+
 ## The Clan's goblins and the Horde (2026-12-27; a rules change the AI answers)
 
 The rules: docs/PORTING.md, "The Clan's goblins", and docs/CRUSADE.md, "The Horde".
