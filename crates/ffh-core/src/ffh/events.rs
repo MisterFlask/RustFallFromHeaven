@@ -90,18 +90,6 @@ pub fn adept_mana_promotions(d: &GameData, bonus: BonusType) -> Option<[Promotio
     Some([d.ty::<PromotionType>(a)?, d.ty::<PromotionType>(b)?, d.ty::<PromotionType>(c)?])
 }
 
-/// onCityDoTurn, Planar Gate: the creature a Planar Gate city can summon for each building it
-/// has (building, the creature's class, the creature).
-pub const PLANAR_GATE_SUMMONS: [(&str, &str, &str); 7] = [
-    ("BUILDING_GAMBLING_HOUSE", "UNITCLASS_REVELERS", "UNIT_REVELERS"),
-    ("BUILDING_MAGE_GUILD", "UNITCLASS_MOBIUS_WITCH", "UNIT_MOBIUS_WITCH"),
-    ("BUILDING_CARNIVAL", "UNITCLASS_CHAOS_MARAUDER", "UNIT_CHAOS_MARAUDER"),
-    ("BUILDING_GROVE", "UNITCLASS_MANTICORE", "UNIT_MANTICORE"),
-    ("BUILDING_PUBLIC_BATHS", "UNITCLASS_SUCCUBUS", "UNIT_SUCCUBUS"),
-    ("BUILDING_OBSIDIAN_GATE", "UNITCLASS_MINOTAUR", "UNIT_MINOTAUR"),
-    ("BUILDING_TEMPLE_OF_THE_VEIL", "UNITCLASS_TAR_DEMON", "UNIT_TAR_DEMON"),
-];
-
 /// onBuildingBuilt, Mercurian Gate: the units the Mercurians start with.
 pub const MERCURIAN_GATE_UNITS: [&str; 10] = [
     "UNIT_BASIUM",
@@ -602,8 +590,8 @@ impl Game {
             self.ev_eyes_and_ears_network(p);
         }
 
-        if self.cities[c].num_real_building[d.t::<BuildingType>("BUILDING_PLANAR_GATE")] > 0 {
-            self.ev_planar_gate(c, p, plot);
+        if self.city_has_planar_gate(c) {
+            self.city_do_planar_gate(c);
         }
 
         let order = d.t::<ReligionType>("RELIGION_THE_ORDER");
@@ -1965,82 +1953,6 @@ impl Game {
                     if count >= 3 {
                         self.team_set_has_tech(team, tech, true, Some(p), false, true);
                         self.ev_msg(p, "TXT_KEY_MESSAGE_EYES_AND_EARS_NETWORK_FREE_TECH");
-                    }
-                }
-            }
-        }
-    }
-
-    /// Planar Gate: per creature class, how many a player may have per Planar Gate, and the
-    /// summon chance multiplier doubled; both rise with the Armageddon counter.
-    pub fn planar_gate_limits(&self) -> (i32, i32) {
-        let mut max = 1;
-        // Python `iMult` (1, 1.5, 2, 2.5) doubled, so the chance test stays exact in integers:
-        // `rand <= PLANAR_GATE_CHANCE * iMult` (an int against a float) is
-        // `2 * rand <= PLANAR_GATE_CHANCE * (2 * iMult)`.
-        let mut mult2 = 2;
-        if self.get_global_counter() >= 50 {
-            max = 2;
-            mult2 = 3;
-        }
-        if self.get_global_counter() >= 75 {
-            max = 3;
-            mult2 = 4;
-        }
-        if self.get_global_counter() == 100 {
-            max = 4;
-            mult2 = 5;
-        }
-        (max, mult2)
-    }
-
-    /// onCityDoTurn, Planar Gate: a chance (rising with the Armageddon counter) to summon a
-    /// creature matching one of the city's buildings, limited per Planar Gate.
-    fn ev_planar_gate(&mut self, c: CityId, p: PlayerId, plot: PlotIdx) {
-        let d = self.d;
-        let (max, mult2) = self.planar_gate_limits();
-        if 2 * self.soren_rand_num(10000, "Planar Gate") <= d.defines.planar_gate_chance * mult2 {
-            let mut list_units = Vec::new();
-            let gate = d.t::<BuildingType>("BUILDING_PLANAR_GATE");
-            let max = max * self.players[p].cities.iter().map(|&o| self.cities[o].num_real_building[gate]).sum::<i32>();
-            for (building, unit_class, unit) in PLANAR_GATE_SUMMONS {
-                if self.city_num_building(c, d.t::<BuildingType>(building)) > 0
-                    && self.players[p].unit_class_count[d.t::<UnitClassType>(unit_class)] < max
-                {
-                    list_units.push(d.t::<UnitType>(unit));
-                }
-            }
-            if !list_units.is_empty() {
-                let roll = self.soren_rand_num(list_units.len() as i32, "Planar Gate");
-                let unit = list_units[roll as usize];
-                let (x, y) = self.map.xy(plot);
-                let new_unit = self.player_init_unit(p, unit, x, y, None, Some(DirectionType::DIRECTION_SOUTH));
-                self.ev_msg(p, "TXT_KEY_MESSAGE_PLANAR_GATE");
-                if unit == d.t::<UnitType>("UNIT_MOBIUS_WITCH") {
-                    const PROMOTIONS: [&str; 16] = [
-                        "PROMOTION_AIR1",
-                        "PROMOTION_BODY1",
-                        "PROMOTION_CHAOS1",
-                        "PROMOTION_DEATH1",
-                        "PROMOTION_EARTH1",
-                        "PROMOTION_ENCHANTMENT1",
-                        "PROMOTION_ENTROPY1",
-                        "PROMOTION_FIRE1",
-                        "PROMOTION_LAW1",
-                        "PROMOTION_LIFE1",
-                        "PROMOTION_MIND1",
-                        "PROMOTION_NATURE1",
-                        "PROMOTION_SHADOW1",
-                        "PROMOTION_SPIRIT1",
-                        "PROMOTION_SUN1",
-                        "PROMOTION_WATER1",
-                    ];
-                    self.unit_set_level(new_unit, 4);
-                    self.unit_set_experience(new_unit, 14, -1);
-                    for promotion in PROMOTIONS {
-                        if self.soren_rand_num(10, "Bob") == 1 {
-                            self.unit_set_has_promotion(new_unit, d.t::<PromotionType>(promotion), true);
-                        }
                     }
                 }
             }

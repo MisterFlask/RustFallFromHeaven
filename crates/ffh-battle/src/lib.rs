@@ -583,6 +583,8 @@ pub struct Fighter {
     /// hitter's `pierce`.
     pub armor: i32,
     pub pierce: bool,
+    /// Fire damage (centi-HP) to every enemy in the front row when it falls (0: none).
+    pub death_burst: i32,
     /// Its hits cannot be withdrawn from.
     pub pursuit: bool,
     /// Its heal, in percent of a hit (`None`: the params').
@@ -652,6 +654,7 @@ impl Fighter {
             patterns: [AttackPattern::Single; ROWS],
             armor: 0,
             pierce: false,
+            death_burst: 0,
             pursuit: false,
             heal_pct: None,
             healing_blocked: false,
@@ -1074,6 +1077,8 @@ pub enum Note {
     Seized,
     /// Crazed: the attack went at the nearest unit of its own side.
     Wild,
+    /// A fallen fighter's explosion ([`Fighter::death_burst`]).
+    Burst,
 }
 
 /// Card: a fighter that enters the field with an event (an illusion summoned, a fighter revived):
@@ -1576,7 +1581,9 @@ impl<'a> Run<'a> {
         }
         // Card: the pre-battle hexes, the charms and hexes and the opening casts.
         self.magic_start(rng);
+        self.finish_bursts(rng);
         self.finish_burns(rng);
+        self.finish_bursts(rng);
         let mut ended = f.side_down(&self.s, Side::Attacker) || f.side_down(&self.s, Side::Defender);
         let mut round = 1;
         while round <= p.rounds && !ended {
@@ -1610,12 +1617,14 @@ impl<'a> Run<'a> {
                         continue;
                     }
                     self.act(m, rng);
+                    self.finish_bursts(rng);
                     if f.side_down(&self.s, Side::Attacker) || f.side_down(&self.s, Side::Defender) {
                         ended = true;
                         break;
                     }
                 }
                 self.finish_burns(rng);
+                self.finish_bursts(rng);
                 if ended || f.side_down(&self.s, Side::Attacker) || f.side_down(&self.s, Side::Defender) {
                     ended = true;
                     break;
@@ -1950,6 +1959,9 @@ impl<'a> Run<'a> {
                 self.fate[t] = Fate::Fell { by: h as FighterIdx, round: self.round };
                 self.kills.push(Kill { victim: t as FighterIdx, killer: h as FighterIdx, round: self.round });
                 out.killed = true;
+                if f.fighters[t].death_burst > 0 {
+                    self.effects.bursts.push(t);
+                }
                 // A unit the kill creates enters the field (spawn.rs).
                 self.spawn_on_kill(h, t, rng);
             }

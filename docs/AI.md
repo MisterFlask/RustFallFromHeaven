@@ -581,10 +581,10 @@ scale (one hammer a turn = 150):
   workshops) as 15% of what the city puts into such units. These count the share of our fighting
   units (golems too, which have no unit combat) the effect covers, concentrated in the cities that can train them (adepts come from Mage Guild
   cities);
-- the Planar Gate's creatures: each creature of the city's buildings (half for the ones it can
-  build now) worth its hammers over 50 turns, below the rules' cap per gate; with a gate, the
-  enabling buildings (Gambling House, Carnival, Public Baths, Mage Guild, ...) gain their
-  creature. A summoned unit's hammers: its strength's (squared x 10 / 3) or its tier's mean cost;
+- the Planar Gate's creatures: the best creature the city's gate can call (and half of what one it
+  can build for now would add), at the gate's charge or, past the limit, one lost per 50 turns; with
+  a gate, a building that unlocks a creature (Gambling House, Public Baths, Mage Guild, ...) gains
+  what the creature adds to the gate. A summoned unit's hammers: its strength's (squared x 10 / 3) or its tier's mean cost;
 - city defense in code (Citadel of Light's fire, Hall of Mirrors' copies, Mokka's Cauldron, Soul
   Forge): a fixed worth when threatened; in a frontier city (a met rival civilization's city
   within 8 plots: an expert builds it there before the war) half at war and a quarter at peace;

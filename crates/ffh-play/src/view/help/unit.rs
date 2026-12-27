@@ -412,8 +412,6 @@ fn build(d: &GameData, u: UnitType) -> Built {
         // FfH2's help leaves it out.
         auto_raze,
         disable_upgrade_to,
-        // Read by the rules only; FfH2's help leaves them out.
-        explode_in_combat: _,
         free_xp,
         immortal,
         immune_to_defensive_strike,
@@ -473,6 +471,8 @@ fn build(d: &GameData, u: UnitType) -> Built {
         damage_vs_large,
         damage_vs_guards,
         armor,
+        death_burst,
+        gate_charge,
         armor_piercing,
         pursuit,
         heal_percent,
@@ -548,6 +548,14 @@ fn build(d: &GameData, u: UnitType) -> Built {
     }
     mark!(battle);
     super::promotion::lever_lines(&mut b, d, damage_vs, resist_vs, *armor, *armor_piercing, *pursuit);
+    if *death_burst > 0 {
+        b.push_str(NEWLINE);
+        b.push_str(&format!("[ICON_BULLET]Killed in battle: {death_burst} fire damage to every enemy in the front row"));
+    }
+    if *gate_charge > 0 {
+        b.push_str(NEWLINE);
+        b.push_str(&format!("[ICON_BULLET]Planar Gate: {gate_charge} charge"));
+    }
     super::promotion::magic_lines(&mut b, d, magic);
     super::promotion::kit_lines(&mut b, kit);
     if let Some(dt) = attack_damage_type {

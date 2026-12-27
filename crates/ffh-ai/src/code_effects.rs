@@ -15,7 +15,8 @@
 //! Khazad's finance keeps the gold for them), the barbarians' Dragon's Horde and the Grand
 //! Menagerie (a human trophy).
 
-use ffh_core::ffh::events::{MERCURIAN_GATE_UNITS, PLANAR_GATE_SUMMONS};
+use ffh_core::ffh::events::MERCURIAN_GATE_UNITS;
+use ffh_core::ffh::planar_gate::PLANAR_GATE_SUMMONS;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_data::*;
@@ -50,7 +51,7 @@ enum Effect {
     /// Units finished in the city get a promotion with a chance in percent.
     Promotion(Units, i32),
     /// Every turn a chance to summon a creature for each of the city's buildings in
-    /// `PLANAR_GATE_SUMMONS`, up to a limit per Planar Gate (`ev_planar_gate`).
+    /// `PLANAR_GATE_SUMMONS`, up to a limit per Planar Gate (`city_do_planar_gate`).
     PlanarGate,
     /// Works on the enemies next to the city (fire on the strongest stack, a copy of an attacker,
     /// our fallen back as demons, production from the dead): worth this much while the city is
@@ -332,34 +333,59 @@ pub(crate) fn combat_share(g: &Game, c: CityId, combat: UnitCombatType) -> i32 {
     share(g, c, Units::Combat(g.d.unit_combats[combat].base.type_.as_str()))
 }
 
-/// The creatures a Planar Gate in city `c` would summon, each worth its hammers over
-/// [`UNIT_LIFE`] (the summons are capped per class, so a creature comes back only once one
-/// dies): those of the city's buildings, and at half those of the buildings it can build now;
-/// or with `extra` the one creature building `extra` would add.
+/// What a gate set to `unit` for good brings a turn: the unit's hammers as often as the gate
+/// charges it, or, past the owner's limit, as often as one of the gate's share dies ([`UNIT_LIFE`]).
+fn gate_income(g: &Game, unit: UnitType) -> i32 {
+    let info = &g.d.units[unit];
+    let worth = unit_hammers(g.d, info) * HAMMER;
+    (worth * g.planar_gate_rate() / info.gate_charge.max(1)).min(worth * g.planar_gate_limit() / UNIT_LIFE)
+}
+
+/// What a Planar Gate in city `c` brings: its best creature's [`gate_income`], and half of what a
+/// better one would add whose building the city can build now; or with `extra` what building
+/// `extra` adds to a gate by its creature.
 fn summons_value(g: &Game, c: CityId, extra: Option<BuildingType>) -> i32 {
     let d = g.d;
-    let p = g.cities[c].owner;
-    let Some(gate) = d.ty::<BuildingType>("BUILDING_PLANAR_GATE") else { return 0 };
-    let (per_gate, _) = g.planar_gate_limits();
-    let gates = g.players[p].cities.iter().map(|&o| g.cities[o].num_real_building[gate]).sum::<i32>() + i32::from(g.cities[c].num_real_building[gate] == 0);
-    let max = per_gate * gates.max(1);
-    let mut v = 0;
-    for (building, class, unit) in PLANAR_GATE_SUMMONS {
-        let (Some(bt), Some(cl), Some(ut)) = (d.ty::<BuildingType>(building), d.ty::<UnitClassType>(class), d.ty::<UnitType>(unit)) else { continue };
-        if g.players[p].unit_class_count[cl] >= max {
-            continue;
+    let (mut now, mut soon, mut with) = (0, 0, 0);
+    for (building, _, unit) in PLANAR_GATE_SUMMONS {
+        let v = gate_income(g, d.t::<UnitType>(unit));
+        match building.map(|b| d.t::<BuildingType>(b)) {
+            Some(b) if g.city_num_building(c, b) <= 0 => {
+                if extra == Some(b) {
+                    with = v;
+                } else if g.city_can_construct(c, b, false, false, false) {
+                    soon = soon.max(v);
+                }
+            }
+            _ => now = now.max(v),
         }
-        let worth = unit_hammers(d, &d.units[ut]) * HAMMER / UNIT_LIFE;
-        let has = g.city_num_building(c, bt) > 0;
-        v += match extra {
-            Some(x) => if x == bt && !has { worth } else { 0 },
-            None if has => worth,
-            None if g.city_can_construct(c, bt, false, false, false) => worth / 2,
-            None => 0,
-        };
     }
-    v
+    match extra {
+        Some(_) => (with - now).max(0),
+        None => now + (soon - now).max(0) / 2,
+    }
 }
+
+/// The creature the gate of city `c` should call: the hammers of what it would call in the next
+/// [`GATE_AHEAD`] turns within its share of the limit, less for a kind the owner already has, so
+/// that an army gets some of each. The charge survives a change.
+pub(crate) fn gate_creature(g: &Game, c: CityId) -> Option<UnitType> {
+    let d = g.d;
+    let p = g.cities[c].owner;
+    PLANAR_GATE_SUMMONS
+        .iter()
+        .map(|&(_, class, unit)| (d.t::<UnitClassType>(class), d.t::<UnitType>(unit)))
+        .filter(|&(_, u)| g.city_gate_creature_refusal(c, u).is_none())
+        .max_by_key(|&(class, u)| {
+            let info = &d.units[u];
+            let calls_x100 = (100 * (g.cities[c].planar_gate.charge + GATE_AHEAD * g.planar_gate_rate()) / info.gate_charge.max(1)).min(100 * g.planar_gate_limit());
+            (unit_hammers(d, info) * calls_x100 * 4 / (4 + g.players[p].unit_class_count[class]), std::cmp::Reverse(u))
+        })
+        .map(|(_, u)| u)
+}
+
+/// Turns ahead over which [`gate_creature`] compares the creatures.
+const GATE_AHEAD: i32 = 25;
 
 /// The distance within which a rival civilization's city makes ours a frontier city.
 const FRONTIER: i32 = 8;
@@ -492,7 +518,7 @@ mod tests {
             }
         }
         for (b, c, u) in PLANAR_GATE_SUMMONS {
-            assert!(d.ty::<BuildingType>(b).is_some() && d.ty::<UnitClassType>(c).is_some() && d.ty::<UnitType>(u).is_some(), "{b}");
+            assert!(b.is_none_or(|b| d.ty::<BuildingType>(b).is_some()) && d.ty::<UnitClassType>(c).is_some() && d.ty::<UnitType>(u).is_some(), "{u}");
         }
     }
 

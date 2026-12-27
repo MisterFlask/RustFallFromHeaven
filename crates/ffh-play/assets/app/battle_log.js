@@ -1047,7 +1047,7 @@ export function logLines(log) {
       if (e.note === "Wild") parts.push(t(" · Crazed: aims at its own squad", "dim"));
     } else if (e.hits?.length) {
       const [first, ...rest] = e.hits;
-      const effect = { Ignition: "burns", Bramblehide: "returns poison damage to", Mutation: "uses its mutation against" }[e.note];
+      const effect = { Ignition: "burns", Bramblehide: "returns poison damage to", Mutation: "uses its mutation against", Burst: "explodes, burning" }[e.note];
       const what = effect ?? (kindKey(e.kind) === "Spell" ? `casts ${spellName(e.spell)} at` : K.verb);
       parts.push(who(e.actor), t(` ${what} `), who(first.target), t(" "));
       parts.push(first.withdrew ? t("a killing blow", "dim") : t(dmgText(first.dmg), "bt-n"));

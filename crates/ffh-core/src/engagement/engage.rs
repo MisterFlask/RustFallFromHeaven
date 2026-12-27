@@ -576,6 +576,7 @@ impl Game {
         let ty = &self.d.units[self.units[u].unit_type];
         f.patterns = ty.engage_patterns;
         f.armor = self.unit_engage_armor(u).max(0) * 100;
+        f.death_burst = self.d.units[self.units[u].unit_type].death_burst.max(0) * 100;
         f.pierce = self.unit_engage_piercing(u);
         f.pursuit = self.unit_engage_pursuit(u);
         f.heal_pct = ty.heal_percent;

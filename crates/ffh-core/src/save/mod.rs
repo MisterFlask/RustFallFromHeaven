@@ -286,10 +286,11 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 105: lending declares no war (docs/CRUSADE.md): `Lender::war_from_lending` is gone, and a war
 ///   an older loan began is its lender's own. `CasusBelliCause::LentUnits`. A lender sees what its
 ///   lent units see.
+/// - 106: `City::planar_gate` (ffh/planar_gate.rs), empty in older saves. `Note::Burst`.
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 105;
+pub const FORMAT_VERSION: u32 = 106;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]

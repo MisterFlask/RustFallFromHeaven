@@ -12,7 +12,10 @@
 //! without its logic): win 0.0% -> 1.6% (1/0), share at turn 400 -144 (t -2.17), at the end -88
 //! (t -0.97). The guilds (2.0 a game) and adepts come around turn 250 and cost more than they
 //! bring.
-//! Also tried: the Planar Gate valued by the creatures its city can call (0.1 a game, no effect).
+//! Also tried: the Planar Gate valued by the creatures its city can call (0.1 a game, no effect; the
+//! gate of the time rolled for them and cost twice as much).
+//!
+//! Each gate is set every turn to the creature worth the most now (`code_effects::gate_creature`).
 //!
 //! The generic spellcasting (`magic.rs`) casts with the casters there are and trains none
 //! (docs/AI_LOG.md, "Spellcasting"); adepts for Raise Skeleton, an army unit a turn while at war,
@@ -23,6 +26,7 @@ use ffh_core::ids::*;
 
 use super::CivPlay;
 use crate::production::Choice;
+use crate::view::View;
 use crate::Ai;
 
 pub struct Sheaim;
@@ -31,6 +35,17 @@ impl CivPlay for Sheaim {
     /// FfH's `AI_chooseTech` research plan (`tech_plan::goals`).
     fn tech_goals(&self, _g: &Game, _p: PlayerId) -> super::TechGoals {
         super::TechGoals { beelines: vec!["TECH_CORRUPTION_OF_SPIRIT", "TECH_NECROMANCY", "TECH_SORCERY"], ..Default::default() }
+    }
+
+    fn turn(&self, _ai: &Ai, g: &mut Game, v: &mut View) {
+        for c in g.players[v.p].cities.clone() {
+            if g.city_has_planar_gate(c) {
+                if let Some(u) = crate::code_effects::gate_creature(g, c) {
+                    // It picks among those the gate can call.
+                    let _ = g.player_set_gate_creature(v.p, c, u);
+                }
+            }
+        }
     }
 
     fn production(&self, _ai: &Ai, g: &Game, c: CityId, _threat: i32) -> Option<Choice> {

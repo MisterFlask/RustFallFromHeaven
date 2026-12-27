@@ -112,6 +112,29 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
+- **The Sheaim's strength is the Planar Gate** (2026-12-27, the owner's design; save format 106). FFH2's
+  gate rolled each turn (6 to 15%) for a random creature among those of the city's buildings, up to
+  1 to 4 of each kind per gate, and cost 300 hammers.
+  - The gate now charges a fixed amount every turn and calls the creature its owner chose
+    (`ffh/planar_gate.rs`; the table is in docs/entities/buildings.md, "Planar Gate"). The Armageddon
+    counter speeds it by the old ratios, and the limit is 2 to 5 creatures per gate, of all kinds
+    together. The Chaos Marauder needs no Carnival. The gate costs 150 hammers.
+  - The Mobius Witch no longer rolls sixteen spheres at 10% each: it arrives at level 4 with both of
+    its spheres to pick.
+  - The Succubus has Mind I as well as Mind II, so it opens each battle with Daze. Charm Person, its
+    job in FFH2, is a Wonder's only.
+  - **A Pyre Zombie's explosion stays in its battle**: 4 fire damage to every enemy in the front row
+    (`death_burst`, docs/ENGAGEMENTS.md), the Azer's too. FFH2's dealt about 9 to every unit on the
+    eight tiles around, friend or foe, and set forests on fire. *Why 4* (`ffh battles`, 400 battles a
+    line, open ground; share won by five Pyre Zombies attacking):
+
+    | Explosion | v 5 Axemen | v 3 Axemen, 2 Archers |
+    |---|---|---|
+    | none | 59% | 40% |
+    | 3 | 68% | 44% |
+    | 4 (kept) | 69% | 46% |
+    | 5 | 72% | 49% |
+    | 8 (200 battles) | 77% | 57% |
 - **The Doviello are few and hardy** (2026-12-25, the owner's design: the opposite of the Clan of
   Embers' hordes). Three fields of their entry in `civilizations.jsonc`:
   - `squad_places_change` -1: their squads hold 2, 3 with Warfare and 4 with Military Strategy

@@ -677,6 +677,37 @@ function sallyView(c, reload) {
   );
 }
 
+/** The Planar Gate (the city query's `planar_gate`, its owner's): what it calls and when, its
+ *  charge, the owner's gate creatures, and a button for each creature it can be set to. */
+function planarGateView(c, reload) {
+  const k = c.planar_gate;
+  if (!k) return null;
+  const name = dname("UnitType", k.creature);
+  const mine = c.owner === me()?.player;
+  const set = async (unit) => {
+    if (await run({ c: "gate_creature", city: c.id, unit })) reload();
+  };
+  const option = (o) => {
+    const on = o.unit === k.creature;
+    return h(
+      `button.gate-option${on ? ".on" : ""}`,
+      { "data-unit": o.unit, "aria-pressed": String(on), disabled: !mine || !!o.why, onclick: () => on || set(o.unit) },
+      buildIcon(0, o.unit),
+      h("span.gate-name", dname("UnitType", o.unit)),
+      h("span.gate-when", o.why ?? `${o.cost} charge · ${turns(o.turns)}`),
+    );
+  };
+  return h(
+    "section.section.planar-gate",
+    { "aria-label": "Planar Gate" },
+    h("h4", "Planar Gate"),
+    h("p.gate-next", k.turns ? `${name} in ${turns(k.turns)}` : `${name} ready: arrives when you have fewer than ${k.limit} gate creatures`),
+    h("div.gate-bar", { role: "progressbar", "aria-valuenow": k.charge, "aria-valuemax": k.cost }, h("div", { style: `width:${Math.round((100 * k.charge) / k.cost)}%` })),
+    withCalc(h("p.small.gate-calc", `Charge ${k.charge}/${k.cost}, +${k.rate} per turn · Gate creatures ${k.creatures}/${k.limit}`), k.calc),
+    h("div.gate-options", k.options.map(option)),
+  );
+}
+
 /** The city's part of the Armageddon ending (docs/ARMAGEDDON_ENDING.md; the city query's
  *  `ending`): its lifeboat line and, for a civilization that razes its own cities, Raze city
  *  (asked first; `raze_city`), disabled with its reason. Null when the city has neither. */
@@ -1183,7 +1214,7 @@ function screen(c, { task, choose, remove, putFirst, overlay, reload, close }) {
   const garrison = garrisonView(c);
   const waypoint = waypointView(c, reload, close);
   // The sally posture beside the garrison (docs/RAIDS.md, section 4).
-  const right = h("div.city-col", productionView(c, { choose, remove, putFirst }), manageView(c, task), garrison || waypoint ? h("div.section.garrison-section", garrison, waypoint) : null, sallyView(c, reload), endingView(c, close), governanceView(c, reload));
+  const right = h("div.city-col", productionView(c, { choose, remove, putFirst }), manageView(c, task), planarGateView(c, reload), garrison || waypoint ? h("div.section.garrison-section", garrison, waypoint) : null, sallyView(c, reload), endingView(c, close), governanceView(c, reload));
   return [summaryView(c, reload, overlay), h("div.city-cols", left, right)];
 }
 

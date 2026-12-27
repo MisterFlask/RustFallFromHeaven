@@ -134,7 +134,7 @@ persist_struct!(Entry { unit, lane, row, hp });
 persist_struct!(Hit { target, dmg, expected, r, crit, miss, killed, withdrew, splash });
 persist_struct!(Heal { target, amount, r });
 persist_struct!(Knock { unit, swap, from, to });
-persist_enum!(Note { 0 => NoTarget, 1 => NoOneHurt, 2 => Skipped, 3 => Ignition, 4 => Bramblehide, 5 => Mutation, 6 => Recovery, 7 => Frostbite, 10 => Held, 11 => Harassed, 12 => Exposed, 13 => Seized, 14 => Wild });
+persist_enum!(Note { 0 => NoTarget, 1 => NoOneHurt, 2 => Skipped, 3 => Ignition, 4 => Bramblehide, 5 => Mutation, 6 => Recovery, 7 => Frostbite, 10 => Held, 11 => Harassed, 12 => Exposed, 13 => Seized, 14 => Wild, 15 => Burst });
 persist_enum!(CastEffect { 0 => Mod { a_pct, dv_pct }, 1 => Damage(hits), 2 => Summon(b) });
 persist_enum!(AmbushBy { 0 => Unit(b), 1 => Spell(s), 2 => Building(b) });
 persist_enum!(SatOutWhy { 0 => Afraid });

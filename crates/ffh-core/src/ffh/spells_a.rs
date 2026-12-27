@@ -177,7 +177,6 @@ pub fn find_combat_fn(name: &str) -> Option<CombatFn> {
     let f: CombatFn = match name {
         "postCombatConsumePaladin" => post_combat_consume_paladin,
         "postCombatDonal" => post_combat_donal,
-        "postCombatExplode" => post_combat_explode,
         "postCombatHeal50" => post_combat_heal50,
         "postCombatIra" => post_combat_ira,
         "postCombatMimic" => post_combat_mimic,
@@ -404,38 +403,6 @@ fn post_combat_donal(g: &mut Game, caster: UnitId, opponent: UnitId, _call: &PyC
     let opp = &g.units[opponent];
     if opp.has_promotion[d.t::<PromotionType>("PROMOTION_DEMON")] || opp.has_promotion[d.t::<PromotionType>("PROMOTION_UNDEAD")] {
         g.unit_set_has_promotion(caster, d.t::<PromotionType>("PROMOTION_RECRUITER"), true);
-    }
-}
-
-/// `postCombatExplode(pCaster, pOpponent)`.
-fn post_combat_explode(g: &mut Game, caster: UnitId, _opponent: UnitId, _call: &PyCall) {
-    let d = g.d;
-    let forest = d.t::<FeatureType>("FEATURE_FOREST");
-    let jungle = d.t::<FeatureType>("FEATURE_JUNGLE");
-    let forest_new = d.t::<FeatureType>("FEATURE_FOREST_NEW");
-    let smoke = d.t::<ImprovementType>("IMPROVEMENT_SMOKE");
-    let fire = d.t::<DamageType>("DAMAGE_FIRE");
-    let (x, y) = xy(g, caster);
-    for (xx, yy, pl) in square(g, x, y, 1) {
-        if xx == x && yy == y {
-            continue;
-        }
-        let Some(pl) = pl else { continue };
-        let feature = g.map.plots[pl].feature_type;
-        if (feature == Some(forest) || feature == Some(jungle) || feature == Some(forest_new))
-            && g.soren_rand_num(100, "Flames Spread") <= d.defines.flames_spread_chance
-        {
-            let mut valid = true;
-            if let Some(imp) = g.map.plots[pl].improvement_type {
-                if d.improvements[imp].permanent {
-                    valid = false;
-                }
-            }
-            if valid {
-                g.plot_set_improvement_type(pl, Some(smoke));
-            }
-        }
-        g.plot_do_damage(pl, 10, 100, Some(caster), Some(fire), false);
     }
 }
 

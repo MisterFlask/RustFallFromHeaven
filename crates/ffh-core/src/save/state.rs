@@ -85,6 +85,22 @@ impl Persist for crate::council::BetrayalTurn {
     }
 }
 
+/// A city's Planar Gate, added by format 106: empty and unset in older saves.
+impl Persist for crate::ffh::planar_gate::PlanarGate {
+    fn write(&self, w: &mut Writer) {
+        if !w.before(106) {
+            self.creature.write(w);
+            self.charge.write(w);
+        }
+    }
+    fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
+        if r.before(106) {
+            return Ok(Self::default());
+        }
+        Ok(Self { creature: Persist::read(r)?, charge: Persist::read(r)? })
+    }
+}
+
 persist_enum!(ActionKind { 0 => None, 1 => Strike, 2 => Charge, 3 => Stab, 4 => Shoot, 5 => Spell, 6 => Bombard, 7 => Heal });
 persist_struct!(RowActions { kind, count });
 
@@ -572,7 +588,7 @@ persist_struct!(City {
     ai_emphasize_avoid_unhealthy_citizens_count, waypoint, direct_rule, role, role_overridden,
     specialty, specialty_class, specialty_mana, specialty_options, specialty_draft_turn,
     free_bonus_choices, muster_production, ritual_charges,
-    outpost, lane_cut_turns, lane, sally, raid_percent, raid_turns, raid_stripped, wonder,
+    outpost, lane_cut_turns, lane, sally, raid_percent, raid_turns, raid_stripped, wonder, planar_gate,
 });
 use crate::raid::Sally;
 persist_enum!(Sally { 0 => Never, 1 => Favoured, 2 => Always });

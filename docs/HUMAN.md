@@ -1918,6 +1918,7 @@ the battle tactics and their commands were removed on 2026-11-21 (docs/TACTICS.m
 | `choose_specialty {city, option}` | a city perk from the city's offers (docs/SPECIALTIES.md); the turn does not end while one is open |
 | `city_waypoint {city, to}` | the waypoint of the units the city trains from then on (docs/ARMIES.md): null, `{"army": id}` or `{"plot": [x, y]}`. "that plot is not revealed", "no such group", "that group is disbanding", "a fleet is a waypoint only for a coastal city" |
 | `city_sally {city, posture}` | docs/RAIDS.md section 4: `Never`, `Favoured` or `Always`, any case |
+| `gate_creature {city, unit}` | what the city's Planar Gate calls (docs/entities/buildings.md, "Planar Gate"); `cannot` with the city query's `planar_gate.options[].why` |
 | `raise_outpost {city}` | an outpost becomes a city for its cost in gold (docs/NAVAL.md 9.2) |
 | `raze_city {city}` | the Armageddon ending (docs/ARMAGEDDON_ENDING.md): raze a city of yours; `cannot` with the reason of the city query's `ending.raze.why` |
 | `govern_city {city, governed}` | hands the city to a governor or takes it back, at once, for free (docs/GOVERNORS.md). "City States: every city is run by a governor.", "The city is run by a governor.", "The city is run by hand." |

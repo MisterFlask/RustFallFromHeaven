@@ -199,7 +199,7 @@ flag | UnitInfo | rival_territory can_move_impassable can_move_all_terrain flat_
 flag | UnitInfo | no_experience free_xp | experience: none, or some a turn | safe | unit_can_acquire_promotion_any and the experience itself are asked of the rules
 flag | UnitInfo | found worker pillage golden_age no_bad_goodies never_obsolete mech_unit prereq_bonuses | what the unit is for | plain | missions are asked of the rules (group_can_start_mission)
 flag | UnitInfo | prereq_civ prereq_civic state_religion prereq_religion holy_city religion_type upgrade_civ production_traits religion_spreads | who may train it, for how much | safe | every choice asks city_can_train and the rules' production cost
-flag | UnitInfo | ai_block_explore ai_block_patrol ai_block_perm_defense quick_combat explode_in_combat | - | unread | hints for the C++ AI and the old combat's animation: no rule reads them
+flag | UnitInfo | ai_block_explore ai_block_patrol ai_block_perm_defense quick_combat | - | unread | hints for the C++ AI and the old combat's animation: no rule reads them
 flag | UnitInfo | unobtainable | - | unread | a mark for the client's lists on the units nothing in the game gives: no rule reads it
 flag | UnitInfo | always_hostile counter_spy destroy found_outpost invisible is_prereq_religion line_of_sight no_reveal_map nuke_immune pursuit sabotage spy steal_plans | - | dormant | no unit sets one
 flag | UnitInfo | heal_building_class | healing: only in a city with a building of the class (the Automaton) | handled | military.rs heal asks unit_heal_rate, which knows it, both where the stack stands and where it would go to heal

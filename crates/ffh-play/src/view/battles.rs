@@ -622,6 +622,7 @@ fn action_json(g: &Game, e: &Event) -> Json {
             Note::Exposed => "Exposed",
             Note::Seized => "Seized",
             Note::Wild => "Wild",
+            Note::Burst => "Burst",
         }),
         // The fighters that enter the field with it (illusions cast, a fighter revived).
         "entered" => Json::Arr(e.entered.iter().map(|x| crate::jobj! { "unit" => x.unit, "lane" => x.lane, "row" => x.row, "hp" => x.hp }).collect()),

@@ -325,6 +325,8 @@ pub struct City {
     /// This game's True Wonders (docs/CARDS.md): the wonder tech housed in this city, active
     /// while a non-barbarian team holds the city and transferred on capture.
     pub wonder: Option<TechType>,
+    /// This game's own (ffh/planar_gate.rs): what its Planar Gate calls, and its charge.
+    pub planar_gate: crate::ffh::planar_gate::PlanarGate,
 }
 
 impl City {
@@ -550,6 +552,7 @@ impl City {
             raid_turns: 0,
             raid_stripped: 0,
             wonder: None,
+            planar_gate: Default::default(),
         }
     }
 

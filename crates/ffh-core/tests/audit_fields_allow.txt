@@ -103,7 +103,6 @@ because: hints for the Civ4 renderer (where a building stands in the city, wheth
 BuildingInfo.center_in_city
 EventTriggerInfo.show_plot
 FeatureInfo.visible_always
-UnitInfo.explode_in_combat
 UnitInfo.quick_combat
 
 because: a mark for the client's lists: nothing in the game gives the unit (ffh-play view/data.rs sends it as `hidden`)

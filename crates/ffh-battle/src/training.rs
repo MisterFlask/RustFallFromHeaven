@@ -122,6 +122,8 @@ pub(super) struct Once {
 pub(super) struct Effects {
     once: Vec<Once>,
     burning: Vec<(usize, usize, i32)>,
+    /// The fallen that have yet to explode, in the order they fell.
+    pub(super) bursts: Vec<usize>,
 }
 
 impl Effects {
@@ -483,6 +485,36 @@ impl Run<'_> {
         for (h, t, dmg) in std::mem::take(&mut self.effects.burning) {
             let raw = dmg * (100 - self.f.fighters[t].skills.fire_resist).max(0) / 100;
             self.effect_damage(h, t, raw, Note::Ignition, rng);
+        }
+    }
+
+    /// Each fighter that fell and explodes ([`super::Fighter::death_burst`]) burns every enemy
+    /// standing in the front row, less its fire resistance. One that falls to it and explodes too
+    /// does so next.
+    pub(super) fn finish_bursts(&mut self, rng: &mut impl BattleRng) {
+        while !self.effects.bursts.is_empty() {
+            let h = self.effects.bursts.remove(0);
+            let side = self.f.fighters[h].side;
+            let targets: Vec<usize> = (0..self.f.len()).filter(|&t| self.f.fighters[t].side != side && self.s.on_field(t) && self.s.row[t] == 0).collect();
+            let mut ev: Option<Event> = None;
+            for t in targets {
+                let raw = self.f.fighters[h].death_burst * (100 - self.f.fighters[t].skills.fire_resist).max(0) / 100;
+                if raw <= 0 {
+                    continue;
+                }
+                let splash = ev.is_some();
+                let hit = Hit { target: t as FighterIdx, dmg: raw, expected: raw, r: 100, crit: false, miss: false, killed: false, withdrew: false, splash };
+                let hit = self.apply_hit(h, t, hit, rng);
+                if ev.is_none() {
+                    ev = Some(self.event(h, t, ActionKind::Spell, Note::Burst));
+                }
+                if let Some(e) = &mut ev {
+                    e.hits.push(hit);
+                }
+            }
+            if let Some(e) = ev {
+                self.push(e);
+            }
         }
     }
 }

@@ -195,8 +195,7 @@ Calabim use the population (Feast, `civs/calabim.rs`) is not part of its value.
 
 **What it does.** +1 happy, +20% culture, a Bard slot; needed for the Balseraphs' Hall of
 Mirrors and Harlequin and for the animal cages (Gorilla Cage, Wolf Pen, Lion Cage, Tiger Cage).
-Creative leaders build it at double speed. A Sheaim Planar Gate in the city can call a Chaos
-Marauder.
+Creative leaders build it at double speed.
 
 **Playing it well.** An early happiness building that also feeds culture, and so borders. For the
 Balseraphs it is the gate to their whole Carnival line.
@@ -682,20 +681,40 @@ enemies are in the game and a Sun node feeds the golem city.
 **AI: Valued.** Since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: its promotion for the golems trained there, at 15% of their hammers. Until then its value was 0 and it was never built (docs/AI.md: unused); how often it is built now is not measured.
 
 ### Planar Gate (`BUILDING_PLANAR_GATE`)
-*Unique building, Sheaim · 300 hammers · Knowledge of the Ether · summons planar creatures*
+*Unique building, Sheaim · 150 hammers · Knowledge of the Ether · calls planar creatures*
 
-**What it does.** Each turn (`ev_planar_gate`) a 6% chance (9%, 12%, 15% at Armageddon counts of
-50, 75, 100) to call one creature, chosen among those whose building the city has: Revelers
-(Gambling House), Mobius Witch (Mage Guild, level 4 with random sphere promotions), Chaos Marauder
-(Carnival), Manticore (Grove), Succubus (Public Baths), Minotaur (Obsidian Gate), Tar Demon (Temple
-of the Veil). Each kind is limited to one per gate the player has (two, three, four as the counter
-rises).
+**What it does.** The gate gains charge every turn and calls the creature its owner set it to each
+time the charge is full (`ffh/planar_gate.rs`; no roll anywhere). The Chaos Marauder needs no other
+building; the rest need theirs in the same city.
 
-**Playing it well.** Build it in a city that already has several of the trigger buildings
-(Carnival, Gambling House, Public Baths and a Mage Guild are all ordinary city buildings), and
-push the Armageddon counter, which the Sheaim want anyway: the creatures are free units.
+| Creature | Building | Charge | Its job |
+|---|---|---|---|
+| Chaos Marauder | none | 60 | cheap line soldier |
+| Revelers | Gambling House | 120 | scout that sees invisible units, shooter |
+| Mobius Witch | Mage Guild | 120 | caster: level 4, both spheres picked by the player |
+| Succubus | Public Baths | 120 | opens each battle with Daze |
+| Tar Demon | Temple of the Veil | 120 | blocker, splits when killed |
+| Manticore | Grove | 240 | flying attacker, 3 moves |
+| Minotaur | Obsidian Gate | 240 | defender |
 
-**AI: Valued.** Since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: the creatures its city's buildings would summon (`summons_value`). An earlier try at valuing it by its creatures changed nothing, built 0.1 a game (docs/AI_LOG.md, "Sheaim Planar Gate"); how often it is built now is not measured.
+| Armageddon counter | Charge per turn | Creatures per gate |
+|---|---|---|
+| 0 | 10 | 2 |
+| 50 | 15 | 3 |
+| 75 | 20 | 4 |
+| 100 | 25 | 5 |
+
+The limit is on gate creatures of all kinds together, over all the owner's gates. At the limit a gate
+fills and holds its charge, so a loss is replaced on the next turn. A change of creature keeps the
+charge. The charge costs the city no production.
+
+**Playing it well.** Under the limit the cheap creatures come fastest; at it only quality counts, so
+unlock the dear ones and let the Marauders die first. The Armageddon counter raises both numbers.
+
+**AI: Valued.** `code_effects.rs` values a gate by the best creature its city can call
+(`summons_value`) and a building by what its creature adds; a Sheaim AI sets every gate each turn
+(`gate_creature`): hammers called within 25 turns under the limit, less for a kind it already has.
+How often it builds the gate at 150 hammers is not measured.
 
 ### Public Baths (`BUILDING_PUBLIC_BATHS`)
 *City building · 150 hammers · Sanitation · every civilization but the Infernal · +3 happy, +1 unhealthiness*

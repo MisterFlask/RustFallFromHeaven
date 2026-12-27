@@ -797,7 +797,6 @@ pub struct UnitInfo {
     pub abandon: bool,
     pub auto_raze: bool,
     pub disable_upgrade_to: bool,
-    pub explode_in_combat: bool,
     /// C++ `isFreeXP()`.
     pub free_xp: bool,
     pub immortal: bool,
@@ -884,8 +883,12 @@ pub struct UnitInfo {
     /// `damage_vs_large`: percent more damage to large units; `damage_vs_guards`: to city guards.
     pub damage_vs_large: i32,
     pub damage_vs_guards: i32,
+    /// `gate_charge`: the charge a Planar Gate needs to call it (0: no gate does).
+    pub gate_charge: i32,
     /// `armor`: HP taken off each physical hit on it (at least 1 HP gets through).
     pub armor: i32,
+    /// `death_burst`: fire damage (HP) to every enemy in the front row when it falls in battle.
+    pub death_burst: i32,
     /// `armor_piercing`: its hits ignore armor.
     pub armor_piercing: bool,
     /// `pursuit`: a hit of it cannot be withdrawn from.
@@ -1113,7 +1116,6 @@ pub fn read_unit(rd: &Rd) -> UnitInfo {
         abandon: rd.bool("abandon"),
         auto_raze: rd.bool("auto_raze"),
         disable_upgrade_to: rd.bool("disable_upgrade_to"),
-        explode_in_combat: rd.bool("explode_in_combat"),
         free_xp: rd.bool("free_xp"),
         immortal: rd.bool("immortal"),
         immune_to_defensive_strike: rd.bool("immune_to_defensive_strike"),
@@ -1163,6 +1165,8 @@ pub fn read_unit(rd: &Rd) -> UnitInfo {
         resist_vs: rd.pairs_int::<UnitCombatType>("resist_vs", 0),
         damage_vs_large: rd.int("damage_vs_large"),
         damage_vs_guards: rd.int("damage_vs_guards"),
+        death_burst: rd.int("death_burst"),
+        gate_charge: rd.int("gate_charge"),
         armor: rd.int("armor"),
         armor_piercing: rd.bool("armor_piercing"),
         pursuit: rd.bool("pursuit"),
