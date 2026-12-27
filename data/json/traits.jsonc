@@ -103,6 +103,8 @@
     "max_anarchy": -1,
     "selectable": true,
     "max_cities": -1,
+    // This game's (docs/PORTING.md): Potency does nothing before the first Adepts.
+    "commerce_changes": [0, 2, 0],
     "free_promotions": {"PROMOTION_POTENCY": true},
     "free_promotion_unit_combats": {"UNITCOMBAT_ADEPT": true}
   },

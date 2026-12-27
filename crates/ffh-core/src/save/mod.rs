@@ -299,10 +299,12 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   save become goblins. `Game::hordes` (`crate::horde`), empty in an older save.
 /// - 111: forty-four more roles after those (the heroes', the Horsemen's): a unit whose type has one
 ///   takes it, as in 109.
+/// - 112: same layout as 111. The saved research of every city (`Player::free_city_commerce`) includes
+///   the Arcane trait's: an older save's Arcane players are credited with it once.
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 111;
+pub const FORMAT_VERSION: u32 = 112;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -557,8 +559,21 @@ impl Game {
             g.renumber_card_unit_orders();
             g.make_old_goblins_goblins();
         }
+        if version < 112 {
+            g.credit_arcane_research();
+        }
         g.retire_feasting();
         Ok(g)
+    }
+
+    /// Before format 112 the Arcane trait gave no research: its players have it from here on, and
+    /// one that loses the trait later gives back what it was credited.
+    fn credit_arcane_research(&mut self) {
+        let Some(arcane) = self.d.ty::<TraitType>("TRAIT_ARCANE") else { return };
+        let research = CommerceType::COMMERCE_RESEARCH;
+        for p in self.player_ids().filter(|&p| self.players[p].traits[arcane]).collect::<Vec<_>>() {
+            self.player_change_free_city_commerce(p, research, self.d.traits[arcane].commerce_change[research.idx()]);
+        }
     }
 
     /// Before format 110 the Goblins and Wolf Riders were of the orcs' race.
@@ -2032,6 +2047,28 @@ mod tests {
         assert!(!pl.researching_tech[old] && pl.inspired.is_empty() && pl.inspired_before.is_empty());
         let migrated = h.save();
         assert_eq!(Game::load(d, &migrated).unwrap().save(), migrated);
+    }
+
+    /// Format 112: an older save's Arcane players get the trait's research, once, and lose just that
+    /// with the trait; the others get nothing.
+    #[test]
+    fn format_111_credits_the_arcane_traits_research_once() {
+        let mut g = small_game(5);
+        let d = g.d;
+        let arcane = d.t::<TraitType>("TRAIT_ARCANE");
+        let research = CommerceType::COMMERCE_RESEARCH.idx();
+        let (p, other) = (PlayerId(0), PlayerId(1));
+        g.player_set_has_trait(other, arcane, false);
+        g.player_set_has_trait(p, arcane, false);
+        let base = (g.players[p].free_city_commerce[research], g.players[other].free_city_commerce[research]);
+        // As the older game had it: the trait, without its research.
+        g.players[p].traits[arcane] = true;
+        let mut h = Game::load(d, &legacy_save(&g, 111)).unwrap();
+        assert_eq!((h.players[p].free_city_commerce[research], h.players[other].free_city_commerce[research]), (base.0 + 2, base.1));
+        let migrated = h.save();
+        assert_eq!(Game::load(d, &migrated).unwrap().save(), migrated);
+        h.player_set_has_trait(p, arcane, false);
+        assert_eq!(h.players[p].free_city_commerce[research], base.0);
     }
 
     /// Format 107 took The Draw out of the projects and added the Endless Winter's victory.

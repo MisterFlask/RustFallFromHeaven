@@ -163,6 +163,21 @@ fn magocracy_halves_the_casters_and_raises_the_rest() {
     assert_eq!(g.player_get_production_needed_unit(p, warrior), w0 * 125 / 100);
 }
 
+/// The Arcane trait: +2 research in every city of its player's (docs/PORTING.md).
+#[test]
+fn arcane_gives_each_city_two_research() {
+    let (mut g, p, c) = game();
+    let d = g.d;
+    let (arcane, research) = (d.t::<TraitType>("TRAIT_ARCANE"), CommerceType::COMMERCE_RESEARCH);
+    assert!(!g.players[p].traits[arcane]);
+    let base = |g: &Game| g.city_base_commerce_rate_times100(c, research);
+    let before = base(&g);
+    g.player_set_has_trait(p, arcane, true);
+    assert_eq!(base(&g), before + 200);
+    g.player_set_has_trait(p, arcane, false);
+    assert_eq!(base(&g), before);
+}
+
 #[test]
 fn magocracy_adds_ten_percent_research_only_for_the_adopter() {
     let (mut g, p, c) = game();

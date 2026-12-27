@@ -217,6 +217,12 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   trait, so both leaders have it. The number starts small; a city is stripped after 5 overrun turns
   and rests 15, so one neighbour cannot be farmed. Measured in docs/AI_LOG.md, "Every civilization on
   The Marches".
+- **Arcane gives research from the first city** (2026-12-27, the owner's request). `TRAIT_ARCANE` has
+  `commerce_changes` [0, 2, 0]: +2 research in every city, as Creative gives +2 culture. Why: the trait
+  was Potency for the arcane units and cheap Mage Guilds, both worth nothing before Knowledge of the
+  Ether. Flat, so that it is about a sixth of a leader's research at turns 50 and 100, and little by
+  turn 200. A game saved before it gives its Arcane players the research on load (save format 112).
+  Measured in docs/AI_LOG.md, "Every leader on The Marches".
 - **What a crusade may be lent** (2026-12-27, crash fixes; docs/CRUSADE.md, "Lending"). No Caravans, and
   no unit standing in another team's city: the Host's copy made there captured the city. An item
   dropped by a Host unit that dies as the crusade ends lies on the ground as the barbarians' (the
