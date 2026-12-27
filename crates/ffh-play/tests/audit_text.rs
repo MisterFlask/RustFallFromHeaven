@@ -1833,14 +1833,22 @@ fn a_civic_that_rushes_nothing_is_caught() {
     }
 }
 
-/// The Planar Gate rolls for its creatures (`ev_planar_gate`): no strategy promises one outright.
+/// The Planar Gate's help names every creature with its charge and the building it needs, and each
+/// creature's strategy names that building.
 #[test]
-fn planar_gate_creatures_come_by_chance() {
+fn planar_gate_texts_follow_the_rules() {
     let w = world();
-    for (_, _, unit) in ffh_core::ffh::events::PLANAR_GATE_SUMMONS {
-        let key = string(w.row(&("units", unit.to_string())), "strategy");
-        let text = &w.texts[key];
-        assert!(text.contains("chance of appearing") || text.contains("may appear"), "{unit}: {text}");
+    let d = ffh_data::global();
+    let help = &w.texts["TXT_KEY_BUILDING_PLANAR_GATE_HELP"];
+    for (building, _, unit) in ffh_core::ffh::planar_gate::PLANAR_GATE_SUMMONS {
+        let info = &d.units[d.t::<ffh_data::UnitType>(unit)];
+        assert!(help.contains(&format!("{} ({}", d.text.name(&info.base.description), info.gate_charge)), "{unit}: {help}");
+        let text = &w.texts[string(w.row(&("units", unit.to_string())), "strategy")];
+        assert!(text.contains("Called by a Planar Gate"), "{unit}: {text}");
+        if let Some(b) = building {
+            let name = d.text.name(&d.buildings[d.t::<ffh_data::BuildingType>(b)].base.description);
+            assert!(help.contains(&format!("{name}:")) && text.contains(&*name), "{unit}: {name}");
+        }
     }
 }
 

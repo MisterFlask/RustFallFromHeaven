@@ -61,15 +61,15 @@ impl Persist for SpellType {
     }
 }
 
-/// Format 106 took a ritual out of the table: older numbers move down past it.
+/// Format 107 took a ritual out of the table: older numbers move down past it.
 impl Persist for ProjectType {
     fn write(&self, w: &mut Writer) {
-        let old = if w.before(106) { super::project_index_before_106(self.idx()) } else { self.idx() };
+        let old = if w.before(107) { super::project_index_before_107(self.idx()) } else { self.idx() };
         ProjectType::from_usize(old).0.write(w);
     }
     fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
         let p = ProjectType(Persist::read(r)?);
-        Ok(if r.before(106) { ProjectType::from_usize(super::project_index_since_106(p.idx())) } else { p })
+        Ok(if r.before(107) { ProjectType::from_usize(super::project_index_since_107(p.idx())) } else { p })
     }
 }
 
@@ -94,6 +94,22 @@ impl Persist for crate::council::BetrayalTurn {
     }
     fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
         Ok(Self(if r.before(103) { 0 } else { Persist::read(r)? }))
+    }
+}
+
+/// A city's Planar Gate, added by format 106: empty and unset in older saves.
+impl Persist for crate::ffh::planar_gate::PlanarGate {
+    fn write(&self, w: &mut Writer) {
+        if !w.before(106) {
+            self.creature.write(w);
+            self.charge.write(w);
+        }
+    }
+    fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
+        if r.before(106) {
+            return Ok(Self::default());
+        }
+        Ok(Self { creature: Persist::read(r)?, charge: Persist::read(r)? })
     }
 }
 
@@ -536,7 +552,7 @@ persist_enum!(LifeboatKind { 0 => Carcosa, 1 => Wonder, 2 => Culture });
 persist_struct!(Lifeboat { kind, building, plot, razed });
 persist_struct!(Winter { auric, plot, over });
 
-/// Format 106 added `winter`: none in older saves.
+/// Format 107 added `winter`: none in older saves.
 impl Persist for Armageddon {
     fn write(&self, w: &mut Writer) {
         let Armageddon { lifeboats, began, timer, bridges, hyborem_done, winter } = self;
@@ -545,7 +561,7 @@ impl Persist for Armageddon {
         timer.write(w);
         bridges.write(w);
         hyborem_done.write(w);
-        if !w.before(106) {
+        if !w.before(107) {
             winter.write(w);
         }
     }
@@ -556,7 +572,7 @@ impl Persist for Armageddon {
             timer: Persist::read(r)?,
             bridges: Persist::read(r)?,
             hyborem_done: Persist::read(r)?,
-            winter: if r.before(106) { None } else { Persist::read(r)? },
+            winter: if r.before(107) { None } else { Persist::read(r)? },
         })
     }
 }
@@ -609,7 +625,7 @@ persist_struct!(City {
     ai_emphasize_avoid_unhealthy_citizens_count, waypoint, direct_rule, role, role_overridden,
     specialty, specialty_class, specialty_mana, specialty_options, specialty_draft_turn,
     free_bonus_choices, muster_production, ritual_charges,
-    outpost, lane_cut_turns, lane, sally, raid_percent, raid_turns, raid_stripped, wonder,
+    outpost, lane_cut_turns, lane, sally, raid_percent, raid_turns, raid_stripped, wonder, planar_gate,
 });
 use crate::raid::Sally;
 persist_enum!(Sally { 0 => Never, 1 => Favoured, 2 => Always });

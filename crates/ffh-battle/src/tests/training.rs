@@ -401,3 +401,23 @@ fn a_reaper_strikes_again_on_its_first_kill_only_and_never_with_a_second_charge(
     assert_eq!(out.events.iter().map(|e| e.kind).collect::<Vec<_>>(), [K::Charge, K::Strike]);
     assert_eq!(out.kills.len(), 2);
 }
+
+#[test]
+fn a_fallen_burster_burns_the_enemy_front_row_only_and_can_set_off_another() {
+    let bomb = |side, lane, hp| {
+        let mut x = hurt(idle(side, lane, 0), hp);
+        x.death_burst = 800;
+        x
+    };
+    let killer = strikes(frontline(Us, 0, 0), K::Strike, 1);
+    let mut proof = idle(Us, 1, 0);
+    proof.skills.fire_resist = 100;
+    // Its own side and the row behind the front are not burned.
+    let out = fight(vec![killer.clone(), proof, idle(Us, 0, 1), bomb(Them, 0, 1), idle(Them, 1, 0)]);
+    assert_eq!(out.fighters.iter().map(|x| x.taken).collect::<Vec<_>>(), [800, 0, 0, 1, 0]);
+    assert_eq!(out.events.iter().filter(|e| e.note == Some(Note::Burst)).count(), 1);
+    // One that falls to the fire explodes in its turn, and a dead front row takes nothing.
+    let out = fight(vec![killer.clone(), bomb(Us, 1, 500), bomb(Them, 0, 1), idle(Them, 1, 0)]);
+    assert_eq!(out.fighters.iter().map(|x| x.taken).collect::<Vec<_>>(), [800, 500, 1, 800]);
+    assert_eq!(out.kills.len(), 2);
+}

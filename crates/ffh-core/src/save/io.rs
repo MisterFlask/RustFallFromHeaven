@@ -488,7 +488,7 @@ fn slot_len<I: 'static>(slots: &Slots) -> Option<usize> {
     }
 }
 
-/// What format 106 did to the tables by `I`.
+/// What format 107 did to the tables by `I`.
 enum TableChange {
     /// The entry at this index is gone.
     Gone(usize),
@@ -496,11 +496,11 @@ enum TableChange {
     Added,
 }
 
-fn changed_in_106<I: 'static>() -> Option<TableChange> {
+fn changed_in_107<I: 'static>() -> Option<TableChange> {
     use std::any::TypeId;
     let i = TypeId::of::<I>();
     if i == TypeId::of::<ffh_data::ProjectType>() {
-        Some(TableChange::Gone(super::PROJECT_GONE_106.0))
+        Some(TableChange::Gone(super::PROJECT_GONE_107.0))
     } else if i == TypeId::of::<ffh_data::VictoryType>() {
         Some(TableChange::Added)
     } else {
@@ -508,9 +508,9 @@ fn changed_in_106<I: 'static>() -> Option<TableChange> {
     }
 }
 
-/// A table as a format before 106 wrote it (a migration fixture's).
-fn write_before_106<I: 'static, T: Persist>(raw: &[T], w: &mut Writer) {
-    let change = changed_in_106::<I>();
+/// A table as a format before 107 wrote it (a migration fixture's).
+fn write_before_107<I: 'static, T: Persist>(raw: &[T], w: &mut Writer) {
+    let change = changed_in_107::<I>();
     let n = match change {
         Some(TableChange::Gone(_)) => raw.len() + 1,
         Some(TableChange::Added) => raw.len() - 1,
@@ -527,16 +527,16 @@ fn write_before_106<I: 'static, T: Persist>(raw: &[T], w: &mut Writer) {
 
 impl<I: Idx + 'static, T: Persist> Persist for IdxVec<I, T> {
     fn write(&self, w: &mut Writer) {
-        if w.before(106) && !self.raw.is_empty() {
-            return write_before_106::<I, T>(&self.raw, w);
+        if w.before(107) && !self.raw.is_empty() {
+            return write_before_107::<I, T>(&self.raw, w);
         }
         self.raw.write(w);
     }
     fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
         let mut raw = Vec::read(r)?;
-        // Format 106 took a project out of its table and added a victory at the end of its own.
-        if r.before(106) && !raw.is_empty() {
-            match changed_in_106::<I>() {
+        // Format 107 took a project out of its table and added a victory at the end of its own.
+        if r.before(107) && !raw.is_empty() {
+            match changed_in_107::<I>() {
                 Some(TableChange::Gone(i)) if i < raw.len() => drop(raw.remove(i)),
                 Some(TableChange::Added) => raw.extend(T::fresh(raw.last())),
                 _ => {}

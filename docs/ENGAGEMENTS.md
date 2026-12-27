@@ -541,6 +541,12 @@ getting through, unless the hitter has `armor_piercing`.
 rolls it; on a success the hit does nothing and the unit leaves the battle alive. Never a city's
 defenders (Q3; the resolver enforces it), and never from a hit of a unit with `pursuit`.
 
+**Explosions** (`death_burst` of a unit type, HP; the Pyre Zombie and the Azer, 4). A unit with one that
+is killed in the battle deals that much fire damage to every enemy on the field in the front row, less
+its fire resistance, right after the action that killed it (`Run::finish_bursts`, `Note::Burst`). It
+never misses, and draws nothing unless it would kill a unit with a withdrawal chance. An enemy that
+falls to it and explodes too does so next. A unit that withdraws does not explode.
+
 **Careers** (2026-12-20; the tables of abilities, growth and specialties are in docs/PROMOTIONS.md).
 A veteran's primary promotion (a martial archetype, or a caster's first sphere) changes the rules
 above for that unit; `engagement/training.rs` prepares it and `ffh-battle/src/training.rs` resolves

@@ -378,11 +378,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Pyre Zombie (`UNIT_PYRE_ZOMBIE`)
 *Melee, tier 2 · 60 hammers · HP 60, attack 30 +10 fire, defense 30 +10 fire, 1 move, +10% city attack · Bronze Working, no building · Sheaim only, replaces the Axeman*
 
-**What it does.** The Sheaim Axeman (attack and defense 30 plus 10 fire to both, an Axeman's 40): undead (immune to death, poison, disease and fear), Resist Fire, and when it dies it explodes: about 10 fire damage to every unit, friend or foe, on the eight tiles around it, and a 21% chance to set each adjacent Forest, New Forest, or Jungle on fire, destroying its improvement (not a permanent one). No military happiness, and no upgrade.
+**What it does.** The Sheaim Axeman (attack and defense 30 plus 10 fire to both, an Axeman's 40): undead (immune to death, poison, disease and fear), Resist Fire. Killed in battle, it explodes: 4 fire damage (`death_burst`) to every enemy in the front row of that battle, less its fire resistance. Nothing outside the battle is hurt. No military happiness, and no upgrade.
 
-**Playing it well.** Expendable front-line troops: attack with them first and let the explosions wound the defenders and the stacks next to the city. Keep your own stacks off the plots adjacent to where they die, and do not fight next to your own forests.
+**Playing it well.** Plain front-line troops that trade a little better than Axemen against a full front row; Archers behind a thin front row suffer less.
 
-**AI: Valued.** Defense and Attack roles (`production::role_ok`, attack 30 + 10 fire in `best_unit`); with the Sheaim's Training Yard blocked it is their main attacker. The explosion is not valued: neither the damage to enemies nor the risk to our own stacks around it.
+**AI: Valued.** Defense and Attack roles (`production::role_ok`, attack 30 + 10 fire in `best_unit`); with the Sheaim's Training Yard blocked it is their main attacker. Battle forecasts count the explosion.
 
 ### Radiant Guard (`UNIT_RADIANT_GUARD`)
 *Melee, tier 2 · 90 hammers · HP 60, attack 40, defense 40, 1 move, +10% city attack · Honor, the Empyrean as state religion and in the city · every civilization · upgrades to the Champion or the Ratha*
@@ -2652,11 +2652,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Azer (`UNIT_AZER`)
 *Melee, tier 3 · not trainable · HP 60, attack 30 +30 fire, defense 30, 1 move · Elemental, Flying, Immune to Fire · explodes when killed*
 
-**What it does.** A fire spirit. When it dies it explodes (`spells_a.rs::post_combat_explode`): every unit on the eight adjacent tiles takes about 10 fire damage, and each adjacent Forest, New Forest, or Jungle has a 21% chance to catch fire, which destroys its improvement (not a permanent one). Barbarian Azers come from lair exploration (as the monster or a henchman).
+**What it does.** A fire spirit. Killed in battle, it explodes as a Pyre Zombie does: 4 fire damage to every enemy in the front row of that battle. Barbarian Azers come from lair exploration (as the monster or a henchman).
 
-**Playing it well.** Kill it with a unit that is not stacked with others, away from your forests; fire-immune units ignore half its attack (its 30 fire).
+**Playing it well.** Fire-immune units ignore half its attack (its 30 fire) and the explosion.
 
-**AI: Not an AI choice.** A barbarian unit played by `units::barbarian` (see Ars Moriendi). The AI's attackers do not account for the explosion.
+**AI: Not an AI choice.** A barbarian unit played by `units::barbarian` (see Ars Moriendi). Battle forecasts count the explosion.
 
 ### Blooded Werewolf (`UNIT_WEREWOLF`)
 *Beast, tier 3 · not trainable · HP 60, attack 80, defense 80, 2 moves · Werewolf · on a win: 30% to create a Ravenous Werewolf, 5% to become a Greater Werewolf*
@@ -2677,13 +2677,13 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Not an AI choice.** Played by `units::barbarian` (see Ars Moriendi); the barbarians cast Rage by FfH's terms, which value its promotion as if on Buboes himself (`casting::ffh_value`).
 
 ### Chaos Marauder (`UNIT_CHAOS_MARAUDER`)
-*Melee, tier 2 · not trainable · HP 60, attack 40, defense 40, 1 move · Demon · from a Sheaim Planar Gate in a city with a Carnival*
+*Melee, tier 2 · not trainable · HP 60, attack 40, defense 40, 1 move · Demon · 60 charge at a Sheaim Planar Gate, no other building*
 
-**What it does.** A demon soldier the size of an Axeman, with the Demon race (resistant to death, fire, poison and unholy, vulnerable to holy). A Planar Gate city (Sheaim, Knowledge of the Ether) has a chance each turn to summon a creature matching one of its buildings: 6% (9% from Armageddon counter 50, 12% from 75, 15% at 100), one creature of each kind per Planar Gate (more as the counter rises; `ffh/events.rs`, `ev_planar_gate`); the Carnival calls Chaos Marauders. Lair exploration can call one as a henchman.
+**What it does.** A demon soldier the size of an Axeman, with the Demon race (resistant to death, fire, poison and unholy, vulnerable to holy). The one creature every Planar Gate can call, and what a gate calls until its owner chooses (docs/entities/buildings.md, "Planar Gate"). Lair exploration can call one as a henchman.
 
-**Playing it well.** Free soldiers for the Sheaim: build Carnivals in Planar Gate cities for a steady trickle, and a higher Armageddon counter speeds them up.
+**Playing it well.** The cheap soldier of the gate: at the start of a gate, and after losses. Each one takes a place under the limit that a stronger creature could have.
 
-**AI: Incidental.** The AI builds a Planar Gate for the creatures its city's buildings call (`code_effects.rs`, since 2026-10-27; an earlier try built 0.1 a game, docs/AI_LOG.md, and how often it is built now is not measured), and values a building more in a gate city for the creature it would call. The creatures then come by the rules. Barbarian marauders are played by `units::barbarian`; one an AI held would be an ordinary army unit (`UNITAI_ATTACK`).
+**AI: Incidental.** A Sheaim AI's gates call it when it is worth the most of the creatures its city unlocks (`code_effects.rs`, `gate_creature`). Barbarian marauders are played by `units::barbarian`.
 
 ### Chariot (`UNIT_CHARIOT_SCORPION_CLAN`)
 *Mounted, tier 2 · not trainable · HP 50, attack 55 +10 poison, defense 24, 3 moves, 25% withdrawal · Orcish · the Scorpion Clan's chariot (barbarian)*
@@ -2821,13 +2821,13 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Directed.** `civs/infernal.rs` walks a lone Manes to the nearest of our cities that is not a full outpost (on from one, once its garrison can spare it) and casts Add to City with every Manes there that the city's garrison does not need (`units::garrison_quota`, which rises with danger); FfH's own value of the spell was negative, so Manes used to stay weak army units (attack 20 +10 unholy) all game (docs/AI.md, "Infernals"). Manes left over are army units and are upgraded by `units::upkeep` when gold allows.
 
 ### Manticore (`UNIT_MANTICORE`)
-*Beast, tier 4 · not trainable · HP 60, attack 120 +10 poison, defense 80, 3 moves, +25% against mounted · Cannibalize, Flying · from a Sheaim Planar Gate in a city with a Grove*
+*Beast, tier 4 · not trainable · HP 60, attack 120 +10 poison, defense 80, 3 moves, +25% against mounted · Cannibalize, Flying · 240 charge at a Sheaim Planar Gate in a city with a Grove*
 
 **What it does.** A fast, flying beast attacker. The Planar Gate (see Chaos Marauder) calls it in a city with a Grove; lair exploration in Ruins can call a barbarian one.
 
 **Playing it well.** One of the best Planar Gate creatures: a flier with attack 120 +10 poison for raids and finishing damaged stacks; weaker on defense (80).
 
-**AI: Incidental.** It comes when the AI has built a Planar Gate (see Chaos Marauder); an army unit. A barbarian Manticore is played by `units::barbarian`.
+**AI: Incidental.** A Sheaim AI's gates call it when it is worth the most of the creatures its city unlocks (`code_effects.rs`, `gate_creature`). A barbarian Manticore is played by `units::barbarian`.
 
 ### Margalard (`UNIT_MARGALARD`)
 *Beast, tier 4 · not trainable, world unit · HP 90, attack 220, defense 220, 1 move · Sentry · great beast (barbarian)*
@@ -2857,22 +2857,22 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Incidental.** Recruited for a city that the enemies in sight outweigh, with gold past the reserve (`magic::mercenary_value`); the rules' AI gate also wants an enemy within one plot (docs/AI_ONLY_RULES.md, A2). Recruited mercenaries are army units (`military::army`).
 
 ### Minotaur (`UNIT_MINOTAUR`)
-*Melee, tier 4 · not trainable · HP 60, attack 80, defense 110, 1 move, +25% city defense · from a Sheaim Planar Gate in a city with an Obsidian Gate*
+*Melee, tier 4 · not trainable · HP 60, attack 80, defense 110, 1 move, +25% city defense · 240 charge at a Sheaim Planar Gate in a city with an Obsidian Gate*
 
 **What it does.** A strong defender called by the Planar Gate (see Chaos Marauder) in a city with an Obsidian Gate.
 
 **Playing it well.** A free city garrison of defense 110 for the Sheaim.
 
-**AI: Incidental.** It comes when the AI has built a Planar Gate (see Chaos Marauder).
+**AI: Incidental.** A Sheaim AI's gates call it when it is worth the most of the creatures its city unlocks (`code_effects.rs`, `gate_creature`).
 
 ### Mobius Witch (`UNIT_MOBIUS_WITCH`)
-*Arcane, tier 3 · not trainable · HP 35, attack 40, defense 20, 1 move · Channeling I-II, level 4 with random sphere I promotions · from a Sheaim Planar Gate in a city with a Mage Guild · upgrades to the Eater of Dreams (Sheaim)*
+*Arcane, tier 3 · not trainable · HP 35, attack 40, defense 20, 1 move · Channeling I-II, arrives at level 4 · 120 charge at a Sheaim Planar Gate in a city with a Mage Guild · upgrades to the Eater of Dreams (Sheaim)*
 
-**What it does.** The Planar Gate's caster (see Chaos Marauder), called in a city with a Mage Guild: it arrives at level 4 with 14 experience, and each of the sixteen sphere I promotions with a 1-in-10 chance (`ffh/events.rs`, `ev_planar_gate`). It is an arcane unit with Channeling II, so it also chooses two spheres, which start at the second rank. It upgrades to the Eater of Dreams, the Sheaim's Archmage (for another owner, that civilization's own unit of the class).
+**What it does.** The Planar Gate's caster (see Chaos Marauder), called in a city with a Mage Guild: it arrives at level 4 with 14 experience and no sphere, so its owner picks both of its spheres at once from the mana at hand, and Channeling II starts them at the second rank. It upgrades to the Eater of Dreams, the Sheaim's Archmage (for another owner, that civilization's own unit of the class).
 
-**Playing it well.** A free mage with random spells for the Sheaim; keep the ones that rolled useful spheres (Fire, Death, Chaos) and upgrade them.
+**Playing it well.** The Sheaim palace gives Death, Chaos and Fire. One Witch in each squad; upgrade them.
 
-**AI: Incidental.** It comes when the AI has built a Planar Gate (see Chaos Marauder) in a city with a Mage Guild, and is then a caster (`UNITAI_WARWIZARD`, `casters.rs`).
+**AI: Incidental.** A Sheaim AI's gates call it when it is worth the most of the creatures its city unlocks (`code_effects.rs`, `gate_creature`). It is then a caster (`UNITAI_WARWIZARD`, `casters.rs`).
 
 ### Mokka (`UNIT_MOKKA`)
 *Arcane, tier 3 · not trainable, world unit · HP 35, attack 60 +10 cold, defense 30, 1 move · Channeling I-II, Frostling · barbarian, from Samhain*
@@ -2947,13 +2947,13 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Not an AI choice.** Barbarian ones are played by `units::barbarian`; a civilization's (from Duin) are army units (`UNITAI_ATTACK`).
 
 ### Revelers (`UNIT_REVELERS`)
-*Recon, tier 3 · not trainable · HP 60, attack 60 +10 poison, defense 60, 2 moves, 35% withdrawal · sees invisible land units · from a Sheaim Planar Gate in a city with a Gambling House*
+*Recon, tier 3 · not trainable · HP 60, attack 60 +10 poison, defense 60, 2 moves, 35% withdrawal · sees invisible land units · 120 charge at a Sheaim Planar Gate in a city with a Gambling House*
 
 **What it does.** A Planar Gate creature (see Chaos Marauder) called in a city with a Gambling House: a fast scout that sees invisible units around it.
 
 **Playing it well.** Use it to find invisible enemies (Mistforms, Hidden units) near your cities and armies.
 
-**AI: Incidental.** It comes when the AI has built a Planar Gate (see Chaos Marauder).
+**AI: Incidental.** A Sheaim AI's gates call it when it is worth the most of the creatures its city unlocks (`code_effects.rs`, `gate_creature`).
 
 ### Sailor's Dirge (`UNIT_SAILORS_DIRGE`)
 *Naval, tier 3 · not trainable, world unit · 8/8, 3 moves, +1 death, 20% withdrawal, carries 3 · Undead · barbarian ghost ship*
@@ -3010,13 +3010,13 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Not an AI choice.** Played by `units::barbarian` (see Ars Moriendi); the captures happen in the rules.
 
 ### Succubus (`UNIT_SUCCUBUS`)
-*Melee, tier 3 · not trainable · HP 60, attack 40 +20 unholy, defense 40, 2 moves · Demon, Mind II · Charm Person (Wonder only since 2026-12-08) · from a Sheaim Planar Gate in a city with Public Baths*
+*Melee, tier 3 · not trainable · HP 60, attack 40 +20 unholy, defense 40, 2 moves · Demon, Mind I-II · opens each battle with Daze · 120 charge at a Sheaim Planar Gate in a city with Public Baths*
 
-**What it does.** A demon with Mind II: since 2026-12-08 no unit casts Charm Person (Wonder only), so what is left is a 2-move demon fighter. The Planar Gate (see Chaos Marauder) calls it in a city with Public Baths. The Sallos event, which gave one named Kalra, no longer comes up (docs/PORTING.md, "No random events").
+**What it does.** A demon with Mind I and II. Mind I (since 2026-12-27) gives it an innate spell: it opens each battle with Daze, -10 accuracy to the whole enemy side. The Planar Gate (see Chaos Marauder) calls it in a city with Public Baths. The Sallos event, which gave one named Kalra, no longer comes up (docs/PORTING.md, "No random events").
 
-**Playing it well.** A 2-move demon fighter (attack 40 +20 unholy) for the front or a raid; holy damage hurts it.
+**Playing it well.** One among stronger soldiers: a Succubus in place of one of five Champions raises their wins against five Champions from 53% to 63% (`ffh battles`, 400 battles). Several Dazes add up.
 
-**AI: Incidental.** It comes when the AI has built a Planar Gate (see Chaos Marauder). Charm Person, Wonder only, is worth 0 to the AI.
+**AI: Incidental.** A Sheaim AI's gates call it when it is worth the most of the creatures its city unlocks (`code_effects.rs`, `gate_creature`).
 
 ### Supplies (`UNIT_SUPPLIES`)
 *Tier 1 · not trainable · attack 0, defense 0, 1 move · builds an Aqueduct, Archery Range, Forge, Hunting Lodge, Library, Palisade, Stable, Training Yard or a temple instantly · from lairs*
@@ -3028,13 +3028,13 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Directed.** The AI never explores lairs, so it gets one only by an event or a capture. Since 2026-12-23 `units::supplies` sends it to put up the building with the most hammers it can construct in a city of ours within 20 turns that it has a way to (the nearest on a tie); with none it holds. An event that offers Supplies is priced by that building, not as a great person (`events::free_unit_value`).
 
 ### Tar Demon (`UNIT_TAR_DEMON`)
-*Disciple, tier 3 · not trainable · HP 60, attack 20 +10 unholy, defense 70, 1 move, flat movement costs · Demon, Ashen Veil · splits in two when killed · from a Sheaim Planar Gate in a city with a Temple of the Veil*
+*Disciple, tier 3 · not trainable · HP 60, attack 20 +10 unholy, defense 70, 1 move, flat movement costs · Demon, Ashen Veil · splits in two when killed · 120 charge at a Sheaim Planar Gate in a city with a Temple of the Veil*
 
 **What it does.** A defensive demon (defense 70) that does not die easily: killed, it splits into two Tar Demons at 25% damage, Weak ones (-10 attack and defense) unless it was Strong; Weak ones do not split again (`spells_a.rs::post_combat_split`). The Planar Gate (see Chaos Marauder) calls it in a city with a Temple of the Veil.
 
 **Playing it well.** A sticky defender and blocker: enemies must kill it three times. Put it on chokepoints and in threatened cities.
 
-**AI: Incidental.** It comes when the AI has built a Planar Gate (see Chaos Marauder).
+**AI: Incidental.** A Sheaim AI's gates call it when it is worth the most of the creatures its city unlocks (`code_effects.rs`, `gate_creature`).
 
 ### Town Guard (`UNIT_TOWN_GUARD`)
 *City guard, rank 1 · never trained · HP 60, attack 20, defense 20, no moves · the guard type of a city with no Palace or wall building · this game's, not FFH2's*

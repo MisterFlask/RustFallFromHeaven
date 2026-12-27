@@ -1262,12 +1262,11 @@ impl Game {
     /// C++ `getWorldSizeMaxConscript(eCivic)` (`GC.getMapINLINE().getWorldSize()` is the
     /// init-core world size).
     pub fn get_world_size_max_conscript(&self, civic: CivicType) -> i32 {
-        let mut max_conscript = self.d.civics[civic].max_conscript;
+        self.world_size_draft_limit(self.d.civics[civic].max_conscript)
+    }
 
-        max_conscript *= 0.max(self.d.worlds[self.setup.world_size].max_conscript_modifier + 100);
-        max_conscript /= 100;
-
-        max_conscript
+    pub(crate) fn world_size_draft_limit(&self, base: i32) -> i32 {
+        base * (self.d.worlds[self.setup.world_size].max_conscript_modifier + 100).max(0) / 100
     }
 
     // ---- Unit predicates of the plot unit queries (C++ `PUF_*`) ----
@@ -1794,9 +1793,9 @@ mod tests {
         // in, the Sentinel out, docs/SIEGES.md; +213 pairs and +530 in all: Palace Guard and
         // Militia, docs/SIEGES.md, docs/START.md; -264 pairs: Ambush, which no unit combat allows, in Hidden
         // Nationality's place; +1 pair: the Nightwatch, which starts with Ambush; +334 in all and no pair: the
-        // Doviello's Pack-Hardened, which no unit combat allows, docs/PORTING.md.)
+        // Doviello's Pack-Hardened, which no unit combat allows, docs/PORTING.md; +1 pair: the Succubus, which starts with Mind I.)
         // 74 training entries add 5,750 class matches. A unit can only pick its own offers.
-        assert_eq!((n, own_promotions * own_units), (27058 + 5750, 88176 + 75 * 334));
+        assert_eq!((n, own_promotions * own_units), (27059 + 5750, 88176 + 75 * 334));
     }
 
     #[test]

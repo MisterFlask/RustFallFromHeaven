@@ -125,6 +125,8 @@ pub enum Command {
     /// Raids (docs/RAIDS.md, section 4): city `city`'s sally posture (`posture`: `Never`,
     /// `Favoured` or `Always`, `Sally::name`).
     CitySally { city: CityId, posture: ffh_core::raid::Sally },
+    /// Set the Planar Gate of city `city` to call `unit` (ffh-core's `ffh::planar_gate`).
+    GateCreature { city: CityId, unit: UnitType },
     /// Raze one's own city (docs/ARMAGEDDON_ENDING.md: the demonic side only).
     RazeCity { city: CityId },
     /// Waypoints (docs/ARMIES.md): city `city`'s waypoint, an army of the human's or a plot
@@ -536,6 +538,7 @@ pub const COMMAND_NAMES: &[&str] = &[
     "empire_order",
     "empire_order_remove",
     "city_sally",
+    "gate_creature",
     "raze_city",
     "city_waypoint",
     "bind_summon",
@@ -608,6 +611,7 @@ pub const COMMAND_FIELDS: &[(&str, &[&str])] = &[
     ("empire_order", &["city", "order", "data"]),
     ("empire_order_remove", &["city", "index"]),
     ("city_sally", &["city", "posture"]),
+    ("gate_creature", &["city", "unit"]),
     ("raze_city", &["city"]),
     ("city_waypoint", &["city", "to"]),
     ("bind_summon", &["units", "spell"]),
@@ -802,6 +806,7 @@ fn sally_field(j: &Json) -> Result<ffh_core::raid::Sally, FieldError> {
 
 fn task_data1(d: &GameData, j: &Json, t: TaskType) -> Result<i32, FieldError> {
     match t {
+        TaskType::TASK_CONSCRIPT => typed_data::<UnitType>(d, j, "data1"),
         TaskType::TASK_HURRY => typed_data::<HurryType>(d, j, "data1"),
         TaskType::TASK_SET_EMPHASIZE => typed_data::<EmphasizeType>(d, j, "data1"),
         TaskType::TASK_CHANGE_SPECIALIST => typed_data::<SpecialistType>(d, j, "data1"),
@@ -852,6 +857,7 @@ impl Command {
             Command::EmpireOrder { .. } => "empire_order",
             Command::EmpireOrderRemove { .. } => "empire_order_remove",
             Command::CitySally { .. } => "city_sally",
+            Command::GateCreature { .. } => "gate_creature",
             Command::RazeCity { .. } => "raze_city",
             Command::CityWaypoint { .. } => "city_waypoint",
             Command::Research { .. } => "research",
@@ -991,6 +997,7 @@ impl Command {
             }
             "empire_order_remove" => Command::EmpireOrderRemove { city: j.req("city")?, index: j.req("index")? },
             "city_sally" => Command::CitySally { city: j.req("city")?, posture: sally_field(j)? },
+            "gate_creature" => Command::GateCreature { city: j.req("city")?, unit: names::field(d, j, "unit")? },
             "raze_city" => Command::RazeCity { city: j.req("city")? },
             "city_waypoint" => Command::CityWaypoint { city: j.req("city")?, to: waypoint_field(j)? },
             "research" => Command::Research { tech: names::opt_field(d, j, "tech")?, shift: flag("shift")? },
@@ -1126,6 +1133,7 @@ impl Command {
             Command::EmpireOrder { city, order, data } => j.with("city", *city).with("order", Json::idx(*order)).with("data", *data),
             Command::EmpireOrderRemove { city, index } => j.with("city", *city).with("index", *index),
             Command::CitySally { city, posture } => j.with("city", *city).with("posture", posture.name()),
+            Command::GateCreature { city, unit } => j.with("city", *city).with("unit", Json::idx(*unit)),
             Command::RazeCity { city } => j.with("city", *city),
             Command::CityWaypoint { city, to } => j.with("city", *city).with("to", to.map_or(Json::Null, |t| t.to_json())),
             Command::Research { tech, shift } => j.with("tech", Json::opt_idx(*tech)).with("shift", *shift),
@@ -1497,6 +1505,7 @@ fn apply_army(g: &mut Game, h: PlayerId, c: &Command) -> Result<(), CmdErr> {
         Command::EmpireOrder { city, order, data } => g.city_push_empire_order(h, *city, *order, *data, -1),
         Command::EmpireOrderRemove { city, index } => g.city_remove_empire_order(h, *city, *index as usize),
         Command::CitySally { city, posture } => g.city_set_sally(h, *city, *posture),
+        Command::GateCreature { city, unit } => g.player_set_gate_creature(h, *city, *unit).map_err(|_| "The Planar Gate cannot call that creature."),
         Command::RazeCity { city } => {
             if g.player_raze_own(h, *city) {
                 Ok(())
@@ -2123,6 +2132,15 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
             Plan::Apply(Action::Army(cmd.clone()))
         }
 
+        Command::GateCreature { city, unit } => {
+            city_of(g, h, *city)?;
+            in_range("unit type", unit.idx() as i32, d.units.len())?;
+            if let Some(why) = g.city_gate_creature_refusal(*city, *unit) {
+                return Err(cannot(crate::view::planar_gate::refusal_text(g, why)));
+            }
+            Plan::Apply(Action::Army(cmd.clone()))
+        }
+
         Command::RazeCity { city } => {
             city_of(g, h, *city)?;
             if let Some(r) = g.player_raze_own_refusal(h, *city) {
@@ -2255,9 +2273,8 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
                     }
                 }
                 TaskType::TASK_CONSCRIPT => {
-                    if !g.city_can_conscript(c) {
-                        return Err(cannot(crate::view::reasons::draft_refusal(g, c).unwrap_or_else(|| format!("{} cannot draft.", crate::view::city_name(g, c)))));
-                    }
+                    let requested = if *data1 == -1 { None } else { Some(UnitType::from_usize(in_range("unit", *data1, d.units.len())?)) };
+                    g.city_draft(c).select(requested).map_err(|r| cannot(crate::view::reasons::draft_reason(g, c, r)))?;
                 }
                 TaskType::TASK_SET_EMPHASIZE => {
                     in_range("emphasize", *data1, d.emphasizes.len())?;
@@ -3241,6 +3258,7 @@ mod tests {
             Command::EmpireOrderRemove { city: CityId(2), index: 1 },
             Command::CitySally { city: CityId(2), posture: ffh_core::raid::Sally::Always },
             Command::CitySally { city: CityId(0), posture: ffh_core::raid::Sally::Never },
+            Command::GateCreature { city: CityId(3), unit: UnitType::from_usize(4) },
             Command::RazeCity { city: CityId(3) },
             Command::CityWaypoint { city: CityId(2), to: Some(WaypointTo::Army(ArmyId(3))) },
             Command::CityWaypoint { city: CityId(2), to: Some(WaypointTo::Plot(14, 9)) },

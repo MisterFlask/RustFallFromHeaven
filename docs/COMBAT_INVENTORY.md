@@ -1086,7 +1086,7 @@ fortify; their own terrain, feature and city defense modifiers still count.
 and Meteor (dragons' Breathe Fire; 0 + 6 fire, collateral 100/60/4, bombard 15) are one-turn summons
 that attack and die (`bSuicide`, `bNoCapture`, `bNoWarWeariness`); FfH's AI casts them in its
 "summon-suicide" mode. `bExplodeInCombat` (Pyre Zombie, Azer, Fireball, Meteor) is graphics only;
-the Pyre Zombie's and Azer's real explosion is their Python on losing (`postCombatExplode`): 10
+the Pyre Zombie's and Azer's real explosion was (until 2026-12-27; now `death_burst`, in the battle) their Python on losing (`postCombatExplode`): 10
 fire, up to 100%, to every unit on the eight plots around, and smoke on forests.
 
 **Proposal (Q11).** REMAP the two missiles: their spells are opening-phase effects that resolve the

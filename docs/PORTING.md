@@ -112,6 +112,48 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
+- **The Sheaim's strength is the Planar Gate** (2026-12-27, the owner's design; save format 106). FFH2's
+  gate rolled each turn (6 to 15%) for a random creature among those of the city's buildings, up to
+  1 to 4 of each kind per gate, and cost 300 hammers.
+  - The gate now charges a fixed amount every turn and calls the creature its owner chose
+    (`ffh/planar_gate.rs`; the table is in docs/entities/buildings.md, "Planar Gate"). The Armageddon
+    counter speeds it by the old ratios, and the limit is 2 to 5 creatures per gate, of all kinds
+    together. The Chaos Marauder needs no Carnival. The gate costs 150 hammers.
+  - The Mobius Witch no longer rolls sixteen spheres at 10% each: it arrives at level 4 with both of
+    its spheres to pick.
+  - The Succubus has Mind I as well as Mind II, so it opens each battle with Daze. Charm Person, its
+    job in FFH2, is a Wonder's only.
+  - **A Pyre Zombie's explosion stays in its battle**: 4 fire damage to every enemy in the front row
+    (`death_burst`, docs/ENGAGEMENTS.md), the Azer's too. FFH2's dealt about 9 to every unit on the
+    eight tiles around, friend or foe, and set forests on fire. *Why 4* (`ffh battles`, 400 battles a
+    line, open ground; share won by five Pyre Zombies attacking):
+
+    | Explosion | v 5 Axemen | v 3 Axemen, 2 Archers |
+    |---|---|---|
+    | none | 59% | 40% |
+    | 3 | 68% | 44% |
+    | 4 (kept) | 69% | 46% |
+    | 5 | 72% | 49% |
+    | 8 (200 battles) | 77% | 57% |
+- **Bannor drafting** (2026-12-26, `city/draft.rs`). The Bannor can draft from the start and
+  choose any unit the city can train with a positive conscription value. The usual price
+  applies (base production cost divided by 60, rounded down, at least 1 population). Other
+  civilizations still get the highest priority unit only. Free defenders still use that
+  unit regardless of city size.
+
+  | Rules | Base drafts per turn (Standard) | Population left | Unhappiness per draft |
+  |---|---:|---:|---:|
+  | Other civilizations | 0 | 5 | 3 |
+  | Bannor | 1 | 3 | 2 |
+  | Bannor under Crusade | 3 | 2 | 0 |
+
+  World size scales the innate allowance (at least one) separately from Military State,
+  which adds its usual allowance. Switching civics keeps drafts already spent that turn
+  and existing anger timers. Citizen Militia still spends its extra draft first. One draft
+  per city per turn, including that extra draft. The Bannor AI drafts for cities in peril,
+  starting with the greatest shortfall. It avoids stacking draft anger. During Crusade at war
+  it may also turn angry citizens into attackers when upkeep permits. See `docs/HUMAN.md` for unit selection.
+
 - **The Doviello are few and hardy** (2026-12-25, the owner's design: the opposite of the Clan of
   Embers' hordes). Three fields of their entry in `civilizations.jsonc`:
   - `squad_places_change` -1: their squads hold 2, 3 with Warfare and 4 with Military Strategy

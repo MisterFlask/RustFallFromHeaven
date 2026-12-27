@@ -35,6 +35,7 @@ pub mod improvement_help;
 pub mod keywords;
 pub mod map;
 pub mod marks;
+pub mod planar_gate;
 pub mod player;
 pub mod perks;
 pub mod raids;

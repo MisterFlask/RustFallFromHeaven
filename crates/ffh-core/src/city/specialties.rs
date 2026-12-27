@@ -121,7 +121,7 @@ impl Game {
     }
 
     /// The AI's choice among city `c`'s offers, a modest local one: food, specialists and existing
-    /// military production first; the draft last, as the AI never drafts.
+    /// military production first. Only the Bannor AI drafts, and it has an innate allowance.
     fn ai_choose_specialty(&mut self, c: CityId) {
         let pick = self.cities[c].specialty_options.iter().enumerate().max_by_key(|(_, (s, _, _))| match *s { FOOD => 100, GREAT_PEOPLE => 70 + self.cities[c].population, CLASS_XP => 60, DRAFT => 0, _ => 40 }).map(|(i, _)| i).unwrap_or(0);
         self.city_choose_specialty(c, pick);

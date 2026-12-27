@@ -70,7 +70,10 @@
   "MUTATION_CHANCE": 8,
   "ORDER_SPAWN_CHANCE": 75,
   "PIRATE_COVE_IMPROVEMENT": "IMPROVEMENT_PIRATE_COVE",
-  "PLANAR_GATE_CHANCE": 600,
+  // This game's own (docs/PORTING.md): the charge a Planar Gate gains a turn, and the gate creatures
+  // its owner may have per gate, before the Armageddon counter raises both.
+  "PLANAR_GATE_CHARGE": 10,
+  "PLANAR_GATE_LIMIT": 2,
   "POISONED_PROMOTION": "PROMOTION_POISONED",
   "PROMOTION_CHANNELING1": "PROMOTION_CHANNELING1",
   "PROMOTION_CHANNELING3": "PROMOTION_CHANNELING3",

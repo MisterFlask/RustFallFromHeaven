@@ -334,5 +334,5 @@ The owner's ruling, 2026-12-06, after vassals became permanent and subordinate
   Winter first, then the mortal one; the demonic one only if neither has a winner.
 - **Auric is one unit.** An illusion of him does not count. Lent to a crusade he still serves his
   lender. (`Winter::auric`, handed on by `unit_convert`.)
-- **Games saved before the Endless Winter** (format 105 and older) load without The Draw. An Auric
+- **Games saved before the Endless Winter** (format 106 and older) load without The Draw. An Auric
   who had already ascended in one has no winter.

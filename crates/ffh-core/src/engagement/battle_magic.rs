@@ -529,6 +529,7 @@ mod tests {
             ("UNIT_PRIEST_OF_WINTER", &[], Some("SPELL_CHILL")),
             ("UNIT_MARDERO", &[], Some("SPELL_CORRODE")),
             ("UNIT_LOKI", &[], Some("SPELL_DAZE")),
+            ("UNIT_SUCCUBUS", &[], Some("SPELL_DAZE")),
             ("UNIT_FIREBOW", &[], Some("SPELL_FIREBOLT")),
             ("UNIT_SERAPH", &[], Some("SPELL_FIREBOLT")),
             ("UNIT_RADIANT_GUARD", &[], Some("SPELL_SUNBURST")),

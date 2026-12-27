@@ -13,6 +13,7 @@ pub mod event_unmet;
 pub mod events;
 pub mod game_utils;
 pub mod lairs;
+pub mod planar_gate;
 pub mod pycall;
 pub mod random_events;
 pub mod random_events_a;

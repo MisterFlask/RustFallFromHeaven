@@ -567,7 +567,7 @@
     "help": "TXT_KEY_BUILDING_PLANAR_GATE_HELP",
     "prereq_tech": "TECH_KNOWLEDGE_OF_THE_ETHER",
     "never_capture": true,
-    "cost": 300,
+    "cost": 150,
     "advanced_start_cost": 100,
     "min_area_size": -1,
     "asset": 4,

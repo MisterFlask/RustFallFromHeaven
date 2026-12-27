@@ -57,6 +57,32 @@ winter won both. In 12 the Illians ended as a vassal and in 4 dead, which is wha
 Not done: hunting Auric, with the Godslayer or without; crossing the sea to his city; the Illians
 keeping him out of a losing battle before the last quarter.
 
+## Bannor drafting (2026-12-26)
+
+The new Bannor allowance is available before Warfare. In `civs/bannor.rs`, after Donal
+recruits, visit cities in `View::peril` by descending shortfall. Draft the strongest
+affordable defender, preferring lower population cost on a tie. Under Crusade at war,
+use spare drafts for attackers paid for entirely by angry citizens, unless military
+support is already heavy.
+
+In eight Tiny games (Sabathiel first, three civilizations, Fractal, seeds 1–8, up to 200
+turns), the first version drafted 116 soldiers. In seed 5 on turn 175, a city with
+18 units on its tile had 26 turns of draft anger and all 5 citizens angry. The AI now
+waits for that city's timer to expire before adding more anger. A draft that adds none
+is still available. In the same setup it drafted 66 soldiers, 42 before Warfare and 11
+under Crusade. All eight games saw drafts. A controller wrapper checked the turn count,
+population floor and absence of stacked anger just after the Bannor played, before the
+end-of-turn reset. These are usage checks. The effect on balance is unknown.
+
+## The Sheaim choose what their Planar Gates call (2026-12-27)
+
+- **What for:** a rules change (docs/PORTING.md, "The Sheaim's strength is the Planar Gate"): the gate no
+  longer rolls, its owner sets it.
+- **What:** `civs/sheaim.rs` sets each gate every turn (`code_effects::gate_creature`): the hammers it would
+  call within 25 turns under the limit, less for a kind the owner already has. `summons_value` values a gate by
+  its best creature, and a building by what its creature adds. The gate's price is halved.
+- **Not measured** (rules changes are not gated on it): how many gates the AI now builds, and what they bring.
+
 ## Settlers cross in boats, and Hyborem knows Sailing (2026-12-25)
 
 - **What for:** Hyborem comes to a small island in 11 of 16 games and stays at one or two cities. With Sailing

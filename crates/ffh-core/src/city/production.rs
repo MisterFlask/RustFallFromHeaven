@@ -1,5 +1,5 @@
 //! CvCity: build checks (`canTrain`/`canConstruct`/`canCreate`/`canMaintain`), production
-//! queries and modifiers, hurry and conscription.
+//! queries and modifiers, hurry. For conscription see `draft.rs`.
 //!
 //! The build queue itself (`pushOrder`/`popOrder`, `doProduction`, ...) is in `turn.rs`.
 
@@ -1339,151 +1339,6 @@ impl Game {
         self.ev_city_hurry(c, hurry);
     }
 
-    /// C++ `CvCity::getConscriptUnit` (CvCity.cpp:3586-3630). Python `getConscriptUnitType`
-    /// callback may override the choice.
-    pub fn city_conscript_unit(&self, c: CityId) -> Option<UnitType> {
-        let d = self.d;
-        let mut best_value = 0;
-        let mut best_unit = None;
-
-        for unit_class in d.unit_classes.keys() {
-            if let Some(loop_unit) = d.civ_unit(self.city_civilization_type(c), unit_class) {
-                if self.city_can_train(c, loop_unit, false, false, false, false) {
-                    let value = d.units[loop_unit].conscription_value;
-
-                    if value > best_value {
-                        best_value = value;
-                        best_unit = Some(loop_unit);
-                    }
-                }
-            }
-        }
-
-        // Allow the player to determine the conscripted unit type
-        let conscript_unit = py_get_conscript_unit_type(self, self.cities[c].owner);
-
-        if conscript_unit != -1 {
-            best_unit = opt_from_i32(conscript_unit);
-        }
-
-        best_unit
-    }
-
-    /// C++ `CvCity::getConscriptPopulation` (CvCity.cpp:3633-3650).
-    pub fn city_conscript_population(&self, c: CityId) -> i32 {
-        let Some(conscript_unit) = self.city_conscript_unit(c) else { return 0 };
-
-        let per_cost = self.d.defines.conscript_population_per_cost;
-        if per_cost == 0 {
-            return 0;
-        }
-
-        (self.d.units[conscript_unit].production_cost / per_cost).max(1)
-    }
-
-    /// C++ `CvCity::conscriptMinCityPopulation` (CvCity.cpp:3653-3662).
-    pub fn city_conscript_min_city_population(&self, c: CityId) -> i32 {
-        let mut population = self.d.defines.conscript_min_city_population;
-
-        population += self.city_conscript_population(c);
-
-        population
-    }
-
-    /// C++ `CvCity::flatConscriptAngerLength` (CvCity.cpp:3665-3675).
-    pub fn city_flat_conscript_anger_length(&self, _c: CityId) -> i32 {
-        let mut anger = self.d.defines.conscript_anger_divisor;
-
-        anger *= self.d.game_speeds[self.game_speed_type()].hurry_conscript_anger_percent;
-        anger /= 100;
-
-        anger.max(1)
-    }
-
-    /// C++ `CvCity::canConscript` (CvCity.cpp:3678-3723).
-    pub fn city_can_conscript(&self, c: CityId) -> bool {
-        if self.city_is_disorder(c) {
-            return false;
-        }
-
-        if self.cities[c].drafted {
-            return false;
-        }
-
-        let owner = self.cities[c].owner;
-        if !self.city_specialty_draft_ready(c) && self.players[owner].conscript_count >= self.players[owner].max_conscript {
-            return false;
-        }
-
-        if self.cities[c].population <= self.city_conscript_population(c) {
-            return false;
-        }
-
-        if self.cities[c].population < self.city_conscript_min_city_population(c) {
-            return false;
-        }
-
-        if self.plot_calculate_team_culture_percent(self.city_plot(c), self.city_team(c)) < self.d.defines.conscript_min_culture_percent {
-            return false;
-        }
-
-        if self.city_conscript_unit(c).is_none() {
-            return false;
-        }
-
-        // FfH: Added by Kael 11/08/2007
-        if self.cities[c].outpost {
-            return false;
-        }
-
-        true
-    }
-
-    /// C++ `CvCity::initConscriptedUnit` (CvCity.cpp:3725-3767). The UnitAI is picked with
-    /// `CvPlayerAI::AI_unitValue` (AI: a controller/AI-crate decision in this port).
-    pub fn city_init_conscripted_unit(&mut self, c: CityId) -> Option<UnitId> {
-        let conscript_unit = self.city_conscript_unit(c)?;
-
-        // AI: C++ picks the first of UNITAI_ATTACK, UNITAI_CITY_DEFENSE, UNITAI_CITY_COUNTER,
-        // UNITAI_CITY_SPECIAL with `AI_unitValue(eConscriptUnit, eUnitAI, area()) > 0`, else
-        // NO_UNITAI. AI valuations are not ported: NO_UNITAI, i.e. the unit's default UnitAI.
-        let unit_ai = None;
-
-        let (owner, x, y) = {
-            let city = &self.cities[c];
-            (city.owner, city.x, city.y)
-        };
-        let unit = self.player_init_unit(owner, conscript_unit, x, y, unit_ai, None);
-
-        self.city_add_production_experience(c, unit, true);
-
-        // setMoves(0)
-        self.units[unit].moves = 0;
-
-        Some(unit)
-    }
-
-    /// C++ `CvCity::conscript` (CvCity.cpp:3770-3794).
-    pub fn city_conscript(&mut self, c: CityId) {
-        if !self.city_can_conscript(c) {
-            return;
-        }
-
-        let specialty_draft = self.city_specialty_draft_ready(c);
-        let conscript_population = self.city_conscript_population(c);
-        self.city_change_population(c, -conscript_population);
-        let anger_length = if specialty_draft { 0 } else { self.city_flat_conscript_anger_length(c) };
-        self.city_change_conscript_anger_timer(c, anger_length);
-
-        self.cities[c].drafted = true;
-
-        let owner = self.cities[c].owner;
-        if specialty_draft { self.cities[c].specialty_draft_turn = self.game_turn(); } else { self.players[owner].conscript_count += 1; }
-
-        // UI: the active player selects the new unit.
-        let _unit = self.city_init_conscripted_unit(c);
-    }
-
     /// C++ `CvCity::processProcess` (CvCity.cpp:4209-4217).
     pub fn city_process_process(&mut self, c: CityId, process: ProcessType, change: i32) {
         let modifiers = self.d.processes[process].production_to_commerce_modifier;
@@ -1732,12 +1587,6 @@ fn py_can_maintain(_g: &Game, _c: CityId, _process: ProcessType, _cont: bool) ->
 /// False.
 fn py_cannot_maintain(_g: &Game, _c: CityId, _process: ProcessType, _cont: bool) -> bool {
     false
-}
-
-/// Python `CvGameUtils.getConscriptUnitType(iPlayer)` (always called by
-/// `CvCity::getConscriptUnit`): FFH2 returns -1 ("uses default system").
-fn py_get_conscript_unit_type(_g: &Game, _p: PlayerId) -> i32 {
-    -1
 }
 
 #[cfg(test)]

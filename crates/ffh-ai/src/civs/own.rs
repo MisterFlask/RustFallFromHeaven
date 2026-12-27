@@ -59,7 +59,7 @@ pub fn unique_buildings(d: &GameData, civ: CivilizationType) -> &'static [Buildi
 /// estimate `value` is lower, in a city `c` that finishes it within [`BUILD_TURNS`]; one the
 /// estimate finds harmful (a loss above a hammer a turn: a Governor's Manor in an unhappy city)
 /// keeps its value, and so does everything in a human player's cities, whose governors build for
-/// the city's good. (Without the limit, small Sheaim cities built a Planar Gate, 300 hammers, for
+/// the city's good. (Without the limit, small Sheaim cities built a Planar Gate, 300 hammers then, for
 /// 30 turns instead of a Library; with 20 turns for the first too, 6 of 15 Sheaim had a gate.)
 pub fn building_floor(g: &Game, c: CityId, b: BuildingType, value: i32) -> i32 {
     let p = g.cities[c].owner;
@@ -266,6 +266,9 @@ mod tests {
         let gate = d.t::<BuildingType>("BUILDING_PLANAR_GATE");
         let floor = d.buildings[gate].production_cost * HAMMER / PAYBACK_TURNS;
         g.players[us].human = false;
+        // A poor city: the gate takes it long.
+        let poor = 3 - g.city_yield_rate(c, YieldType::YIELD_PRODUCTION);
+        g.city_change_base_yield_rate(c, YieldType::YIELD_PRODUCTION, poor);
         let turns = g.city_production_turns_left_building(c, gate, 0);
         assert!(turns > BUILD_TURNS && turns <= 2 * BUILD_TURNS, "{turns}");
         assert_eq!(building_floor(&g, c, gate, 0), floor, "the empire's first");

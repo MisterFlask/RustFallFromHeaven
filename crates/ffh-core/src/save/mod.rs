@@ -286,13 +286,14 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 105: lending declares no war (docs/CRUSADE.md): `Lender::war_from_lending` is gone, and a war
 ///   an older loan began is its lender's own. `CasusBelliCause::LentUnits`. A lender sees what its
 ///   lent units see.
-/// - 106: the Endless Winter (docs/ARMAGEDDON_ENDING.md): `Armageddon::winter` (none in an older
+/// - 106: `City::planar_gate` (ffh/planar_gate.rs), empty in older saves. `Note::Burst`.
+/// - 107: the Endless Winter (docs/ARMAGEDDON_ENDING.md): `Armageddon::winter` (none in an older
 ///   save, though Auric may have ascended), `VICTORY_WINTER` and `KEYWORD_ENDLESS_WINTER`; the
 ///   ritual The Draw is gone, with its place in every table by project.
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 106;
+pub const FORMAT_VERSION: u32 = 107;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -383,33 +384,33 @@ pub(crate) fn spell_index_since_103(old: i32) -> i32 {
     old - SPELLS_GONE_103.iter().filter(|&&(gone, _)| old > gone).count() as i32
 }
 
-/// The ritual format 106 took out, and the number it had: The Draw.
-const PROJECT_GONE_106: (usize, &str) = (14, "PROJECT_THE_DRAW");
+/// The ritual format 107 took out, and the number it had: The Draw.
+const PROJECT_GONE_107: (usize, &str) = (14, "PROJECT_THE_DRAW");
 
-/// A project's number before format 106, from its number now.
-pub(crate) fn project_index_before_106(now: usize) -> usize {
-    now + usize::from(now >= PROJECT_GONE_106.0)
+/// A project's number before format 107, from its number now.
+pub(crate) fn project_index_before_107(now: usize) -> usize {
+    now + usize::from(now >= PROJECT_GONE_107.0)
 }
 
-/// A project's number now, from its number before format 106. (The Draw, which no list of projects
+/// A project's number now, from its number before format 107. (The Draw, which no list of projects
 /// but a city's orders holds, reads as the project after it; `Game::retire_the_draw` drops the
 /// orders.)
-pub(crate) fn project_index_since_106(old: usize) -> usize {
-    old - usize::from(old > PROJECT_GONE_106.0)
+pub(crate) fn project_index_since_107(old: usize) -> usize {
+    old - usize::from(old > PROJECT_GONE_107.0)
 }
 
 /// The fingerprint a save of format `version` has with this data: the names later formats changed,
-/// as they were (106: The Draw and the Endless Winter; 103: Hidden Nationality's end).
+/// as they were (107: The Draw and the Endless Winter; 103: Hidden Nationality's end).
 fn data_fingerprint_at(d: &GameData, version: u32) -> Vec<FingerprintEntry> {
     let mut v = data_fingerprint(d);
-    if version >= 106 {
+    if version >= 107 {
         return v;
     }
     let changed = [ProjectType::CLASS, VictoryType::CLASS, PromotionType::CLASS, SpellType::CLASS, KeywordType::CLASS];
     for e in v.iter_mut().filter(|e| changed.contains(&e.0.as_str())) {
         let mut names: Vec<&str> = d.reg.names_of(&e.0).iter().map(|s| &**s).collect();
         if e.0 == ProjectType::CLASS {
-            names.insert(PROJECT_GONE_106.0, PROJECT_GONE_106.1);
+            names.insert(PROJECT_GONE_107.0, PROJECT_GONE_107.1);
         }
         names.retain(|n| !matches!(*n, "VICTORY_WINTER" | "KEYWORD_ENDLESS_WINTER"));
         if version >= 103 {
@@ -515,18 +516,18 @@ impl Game {
                 g.crusade_lender_sight(u, true);
             }
         }
-        if version < 106 {
+        if version < 107 {
             g.retire_the_draw();
         }
         g.retire_feasting();
         Ok(g)
     }
 
-    /// Before format 106 there was a ritual The Draw and no Endless Winter: the cities' orders take
+    /// Before format 107 there was a ritual The Draw and no Endless Winter: the cities' orders take
     /// the projects' new numbers (one for The Draw is dropped), and the new victory is on. (The
     /// tables by project and by victory were brought up to date as they were read.)
     fn retire_the_draw(&mut self) {
-        let gone = PROJECT_GONE_106.0 as i32;
+        let gone = PROJECT_GONE_107.0 as i32;
         for c in self.cities.ids() {
             let orders = &mut self.cities[c].order_queue;
             orders.retain(|o| o.order_type != OrderType::ORDER_CREATE || o.data1 != gone);
@@ -1852,14 +1853,14 @@ mod tests {
         assert_eq!(Game::load(d, &migrated).unwrap().save(), migrated);
     }
 
-    /// Format 106 took The Draw out of the projects and added the Endless Winter's victory.
+    /// Format 107 took The Draw out of the projects and added the Endless Winter's victory.
     #[test]
-    fn format_105_loses_the_draw_and_gains_the_endless_winter() {
+    fn format_106_loses_the_draw_and_gains_the_endless_winter() {
         let mut g = small_game(5);
         let d = g.d;
         let (stir, ascension) = (d.t::<ProjectType>("PROJECT_STIR_FROM_SLUMBER"), d.t::<ProjectType>("PROJECT_ASCENSION"));
         let last = ProjectType::from_usize(d.projects.len() - 1);
-        assert_eq!(ascension.idx(), PROJECT_GONE_106.0, "the ritual after The Draw took its number");
+        assert_eq!(ascension.idx(), PROJECT_GONE_107.0, "the ritual after The Draw took its number");
         let p = PlayerId(0);
         let (x, y) = {
             let u = g.players[p].units[0];
@@ -1876,8 +1877,8 @@ mod tests {
         // The Draw's order has its old number in an old save: here, the projects' orders as they were.
         let order = |old: usize| crate::structs::OrderData { order_type: OrderType::ORDER_CREATE, data1: old as i32, data2: -1, save: false, empire: false, muster: None };
         let now = g.cities[c].order_queue.clone();
-        g.cities[c].order_queue = [stir.idx(), PROJECT_GONE_106.0, ascension.idx() + 1, last.idx() + 1].map(order).to_vec();
-        for version in [95, 102, 103, 105] {
+        g.cities[c].order_queue = [stir.idx(), PROJECT_GONE_107.0, ascension.idx() + 1, last.idx() + 1].map(order).to_vec();
+        for version in [95, 102, 103, 105, 106] {
             let h = Game::load(d, &legacy_save(&g, version)).unwrap();
             assert_eq!(h.cities[c].project_production, g.cities[c].project_production, "{version}");
             assert_eq!(h.teams[t].project_count, g.teams[t].project_count);
