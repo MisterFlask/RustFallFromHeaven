@@ -926,9 +926,10 @@ fn the_counter_rituals_are_refused_once_the_counter_is_fixed() {
 #[test]
 fn rituals_that_need_the_counter_are_refused_without_it() {
     use ffh_core::city::refusal::{CreateRefusal, PyCreateRefusal};
-    let mut g = game(&[SHEAIM, ("CIVILIZATION_INFERNAL", "LEADER_HYBOREM")], 2);
+    let mut g = game(&[SHEAIM, ("CIVILIZATION_INFERNAL", "LEADER_HYBOREM"), BANNOR], 2);
     let d = g.d;
-    let p = PlayerId(0);
+    // Worldbreak is the Sheaim's, and the Contract is barred to them.
+    let (sheaim, p) = (PlayerId(0), PlayerId(2));
     g.player_set_last_state_religion(p, Some(d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL")));
     let c = g.players[p].cities[0];
     // The Contract needs the Infernal Pact.
@@ -936,10 +937,10 @@ fn rituals_that_need_the_counter_are_refused_without_it() {
     let pact = d.t::<TechType>("TECH_INFERNAL_PACT");
     assert_eq!(d.projects[contract].tech_prereq, Some(pact));
     assert!(!g.city_can_create(c, contract, false, false));
-    let t = team(&g, 0);
+    let t = team(&g, 2);
     g.team_set_has_tech(t, pact, true, Some(p), false, false);
     let option = GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER;
-    for name in ["PROJECT_HYBOREMS_CONTRACT", "PROJECT_RITUAL_WORLDBREAK"] {
+    for (name, c) in [("PROJECT_HYBOREMS_CONTRACT", c), ("PROJECT_RITUAL_WORLDBREAK", g.players[sheaim].cities[0])] {
         let project = d.t::<ProjectType>(name);
         g.setup.options[option] = false;
         assert_eq!(g.city_create_refusal(c, project, false, false), None, "{name}");
