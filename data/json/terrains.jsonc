@@ -89,7 +89,10 @@
     "engagement_open": true,
     "button": "Art/Interface\\Buttons\\WorldBuilder\\Terrain_Tundra.dds",
     "normalize": true,
-    "plot_counter_up": 100
+    "plot_counter_up": 100,
+    // This game's (docs/PORTING.md, "The Doviello work the tundra").
+    "civilization_yield_type": "CIVILIZATION_DOVIELLO",
+    "civilization_yield_change": [0, 1, 0]
   },
   {
     "type": "TERRAIN_SNOW",

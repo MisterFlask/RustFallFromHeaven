@@ -154,6 +154,12 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   starting with the greatest shortfall. It avoids stacking draft anger. During Crusade at war
   it may also turn angry citizens into attackers when upkeep permits. See `docs/HUMAN.md` for unit selection.
 
+- **The Doviello work the tundra** (2026-12-27, the owner's go-ahead). Tundra tiles the Doviello own
+  yield +1 production (`civilization_yield_*` of `TERRAIN_TUNDRA`, the field that gives the
+  Illians' snow 2 food and the Malakim's desert 1 commerce). Why: their economy only had losses (no
+  Library, Mage Guild or Alchemy Lab; fighters at +25% cost) and their home terrain (docs/MAPGEN.md)
+  gave them nothing. Production and not food, so that their cities stay small.
+  Its AI games are still to be recorded in docs/AI_LOG.md.
 - **The Doviello are few and hardy** (2026-12-25, the owner's design: the opposite of the Clan of
   Embers' hordes). Three fields of their entry in `civilizations.jsonc`:
   - `squad_places_change` -1: their squads hold 2, 3 with Warfare and 4 with Military Strategy
