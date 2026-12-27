@@ -281,7 +281,7 @@ fn a_ritual_under_way_is_seen_and_named() {
     let project = s.g.d.t::<ProjectType>("PROJECT_RITES_OF_OGHMA");
     s.g.city_push_order(c, OrderType::ORDER_CREATE, project.i(), -1, false, false, false, true);
     assert!(s.g.plot_is_visible(plot, team), "the ritual's plot is visible to the human");
-    let name = ffh_play::view::rituals::ritual_name(s.g.d, project);
+    let name = ffh_play::view::rituals::ritual_name(s.g.d, ffh_core::ffh::rituals::Ritual::Project(project));
     assert_eq!(ritual(&s).as_ref().and_then(Json::as_str), Some(name.as_str()));
     check_fog(&s, s.g.game_turn());
     // Taken off the queue: no ritual.
