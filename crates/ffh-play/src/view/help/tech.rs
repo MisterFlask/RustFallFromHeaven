@@ -137,7 +137,7 @@ impl<'a> Never<'a> {
     /// or by a game option (the Elegy without the Armageddon counter).
     pub fn project(&self, project: ProjectType) -> bool {
         let info = &self.g.d.projects[project];
-        if self.own.is_some() && self.g.project_barred_civilization(project) == self.own || self.g.project_barring_option(project).is_some() {
+        if self.own.is_some_and(|c| self.g.project_barred_to(project, c)) || self.g.project_barring_option(project).is_some() {
             return true;
         }
         self.civ_row(info.prereq_civilization) && (info.world_ritual || !info.prereq_civilization.is_some_and(|c| self.founders.contains(&c)))
@@ -735,7 +735,7 @@ mod tests {
         assert!(listed(&g), "{}", tech_help(&g, p, commune));
         let illians = d.t::<CivilizationType>("CIVILIZATION_ILLIANS");
         g.setup.players[0].civ = Some(illians);
-        assert_eq!(g.project_barred_civilization(genesis), Some(illians));
+        assert!(g.project_barred_to(genesis, illians));
         assert!(g.py_cannot_create(c, genesis, false, true));
         assert!(!listed(&g), "{}", tech_help(&g, p, commune));
         // The inspector's chips are the same list, before the tech and after it (F1855).

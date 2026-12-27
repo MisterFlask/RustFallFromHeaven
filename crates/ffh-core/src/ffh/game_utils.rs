@@ -269,14 +269,18 @@ impl Game {
         self.py_create_refusal(c, project, continue_, test_visible).is_some()
     }
 
-    /// The civilization whose cities a script bars from `project` (its own `prereq_civilization`
-    /// apart): Genesis for the Illians, Hyborem's Contract for the Infernals.
-    pub fn project_barred_civilization(&self, project: ProjectType) -> Option<CivilizationType> {
+    /// Does a script bar `project` from the cities of civilization `civ` (its own
+    /// `prereq_civilization` apart)? Genesis from the Illians; Hyborem's Contract from the
+    /// Infernals and the Sheaim, who are on the demonic side already.
+    pub fn project_barred_to(&self, project: ProjectType, civ: CivilizationType) -> bool {
         let d = self.d;
-        [("PROJECT_GENESIS", "CIVILIZATION_ILLIANS"), ("PROJECT_HYBOREMS_CONTRACT", "CIVILIZATION_INFERNAL")]
-            .into_iter()
-            .find(|&(name, _)| d.ty::<ProjectType>(name) == Some(project))
-            .and_then(|(_, civ)| d.ty::<CivilizationType>(civ))
+        [
+            ("PROJECT_GENESIS", "CIVILIZATION_ILLIANS"),
+            ("PROJECT_HYBOREMS_CONTRACT", "CIVILIZATION_INFERNAL"),
+            ("PROJECT_HYBOREMS_CONTRACT", "CIVILIZATION_SHEAIM"),
+        ]
+        .into_iter()
+        .any(|(p, c)| d.ty::<ProjectType>(p) == Some(project) && d.ty::<CivilizationType>(c) == Some(civ))
     }
 
     /// The game option that bars `project` for the whole game: without the Armageddon counter, the
@@ -302,7 +306,7 @@ impl Game {
         if is("PROJECT_PURGE_THE_UNFAITHFUL") && self.player_get_state_religion(owner).is_none() {
             return Some(PyCreateRefusal::NoStateReligion);
         }
-        if let Some(barred) = self.project_barred_civilization(project).filter(|&c| self.player_get_civilization_type(owner) == Some(c)) {
+        if let Some(barred) = self.player_get_civilization_type(owner).filter(|&c| self.project_barred_to(project, c)) {
             return Some(PyCreateRefusal::Civilization(barred));
         }
         if let Some(option) = self.project_barring_option(project) {
@@ -313,7 +317,7 @@ impl Game {
             return Some(PyCreateRefusal::GameOption(GameOptionType::GAMEOPTION_ONE_CITY_CHALLENGE));
         }
         // Hyborem's Contract (docs/ARMAGEDDON_ENDING.md): the Ashen Veil as state religion, the
-        // Infernals alive (not for the Infernals themselves: `project_barred_civilization`).
+        // Infernals alive (not for the Infernals or the Sheaim: `project_barred_to`).
         if is("PROJECT_HYBOREMS_CONTRACT") {
             let infernal = d.ty::<CivilizationType>("CIVILIZATION_INFERNAL");
             if let Some(veil) = d.ty::<ReligionType>("RELIGION_THE_ASHEN_VEIL") {

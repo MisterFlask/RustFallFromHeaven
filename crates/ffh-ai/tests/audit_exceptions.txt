@@ -389,7 +389,7 @@ hard | ffh/events.rs | religion_tech_gift ev_religion_spread ev_purge_the_unfait
 hard | ffh/events.rs | adept_mana_promotions ev_tech_conquest_mode | plain | tables: a civilization's palace mana, a hero's name for the log
 hard | ffh/events.rs | ev_game_start infernals_new_player ev_mercurian_gate | safe | the start of a civilization, given by the rules
 hard | ffh/game_utils.rs | building_barring_trait | safe | the temples closed to agnostics: part of py_construct_refusal, which city_can_construct and the preview the tech values ask apply; the tech help asks it by itself
-hard | ffh/game_utils.rs | project_barred_civilization | safe | the two rituals barred to one civilization, for its refusal (city_can_create) and the tech help
+hard | ffh/game_utils.rs | project_barred_to | safe | the two rituals barred to civilizations, for its refusal (city_can_create) and the tech help
 hard | ffh/game_utils.rs | py_construct_refusal py_cannot_research py_train_refusal py_create_refusal | safe | the refusals under Crusade, for agnostics, for Seafaring and for the rituals: applied by city_can_construct, player_can_research, city_can_train and city_can_create, which every choice asks
 hard | ffh/custom.rs | cf_do_hell_terrain | safe | hell terrain spreads first on Infernal land and the Veil's; the AI reads the terrain it finds
 hard | ffh/custom.rs | cf_barnaxus_lost | safe | the Luchuirp's golems lose the Empower a dead Barnaxus gave them; the AI reads the promotions a golem has

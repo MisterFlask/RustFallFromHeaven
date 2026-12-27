@@ -96,7 +96,7 @@ fn everyone_seeks_carcosa_from_the_infernals() {
     let c = carcosa(&g);
     let h = infernals(&g);
     assert_eq!(g.cities[c].owner, h);
-    for p in [BANNOR, ELVES, SHEAIM] {
+    for p in [BANNOR, ELVES] {
         assert_eq!(ending::stance(&g, p), Stance::Seek, "{p:?}");
         assert_eq!(ending::targets(&g, p), vec![c]);
         assert!(ending::musters(&g, p), "it builds an army for the lifeboat");
@@ -104,6 +104,9 @@ fn everyone_seeks_carcosa_from_the_infernals() {
         // The Infernals are the civilization to go to war with.
         assert_eq!(ending::rival(&g, p), Some(h));
     }
+    // The Sheaim are on the Infernals' side, and leave Carcosa to them.
+    assert_eq!(ending::stance(&g, SHEAIM), Stance::Destroy);
+    assert!(ending::targets(&g, SHEAIM).is_empty());
     // The Infernals win only if no mortal holds a lifeboat: they guard Carcosa, which they cannot
     // raze, and have nothing else to take.
     assert_eq!(ending::stance(&g, h), Stance::Destroy);
@@ -157,8 +160,7 @@ fn a_captured_lifeboat_is_kept_by_mortals_and_razed_by_the_demonic_side() {
     assert!(g.city_is_lifeboat(capital));
     let h = infernals(&g);
     assert_eq!(ending::raze_captured(&g, BANNOR, capital), Some(false));
-    // The Sheaim win either way: they keep a lifeboat they take.
-    assert_eq!(ending::raze_captured(&g, SHEAIM, capital), Some(false));
+    assert_eq!(ending::raze_captured(&g, SHEAIM, capital), Some(true));
     assert_eq!(ending::raze_captured(&g, h, capital), Some(true));
     // Carcosa cannot be razed: the demonic side keeps it.
     let c = give_carcosa(&mut g, BANNOR);

@@ -2,6 +2,7 @@
 //! civilizations by hand (cities on the best free sites of a generated map, no starting units),
 //! sets the counter, and asks the rules.
 
+use ffh_core::city::refusal::PyCreateRefusal;
 use ffh_core::armageddon::{LifeboatKind, RazeOwnRefusal, LIFEBOAT_COUNTER};
 use ffh_core::ffh::cards::world;
 use ffh_core::game::Game;
@@ -248,13 +249,13 @@ fn several_holders_win_together_and_nobody_wins_with_no_holder() {
     assert!(g.city_is_lifeboat(tower_city));
     assert_eq!(g.lifeboats_standing().len(), 2);
 
-    // Nobody holds Carcosa; the Bannor hold the Tower's city. The Sheaim take Carcosa: both win.
+    // The Infernals hold Carcosa, the Bannor the Tower's city. The Elves take Carcosa: both win.
     let mut nobody = fork(&g);
     let c = carcosa(&g);
-    g.player_acquire_city(PlayerId(2), c, false, true, true);
+    g.player_acquire_city(PlayerId(1), c, false, true, true);
     run_out(&mut g);
     g.test_victory();
-    assert_eq!(g.winners, vec![team(&g, 0), team(&g, 2)]);
+    assert_eq!(g.winners, vec![team(&g, 0), team(&g, 1)]);
 
     // The Tower's city razed, Carcosa still the Infernals': no mortal holds a lifeboat, so the
     // demonic side wins (the Infernals and the Sheaim).
@@ -396,7 +397,7 @@ fn the_demonic_side_wins_when_no_mortal_holds_a_lifeboat_at_the_end() {
     demons.sort();
     assert_eq!(g.demonic_winners(), demons);
     let sides = g.player_sides(PlayerId(2));
-    assert!(sides.mortal && sides.demonic, "the Sheaim win either way");
+    assert!(!sides.mortal && sides.demonic, "the Sheaim win only the demonic way");
     let sides = g.player_sides(PlayerId(0));
     assert!(sides.mortal && !sides.demonic);
 
@@ -433,6 +434,31 @@ fn the_demonic_side_wins_when_no_mortal_holds_a_lifeboat_at_the_end() {
     none_left.test_victory();
     assert_eq!(none_left.victory, victory(&none_left, "VICTORY_DEMONIC"));
     assert!(none_left.winners.is_empty());
+}
+
+/// The Sheaim win only the demonic way: Carcosa in their hands is a mortal victory for nobody, and
+/// the demonic side wins together. Hyborem's Contract, which would give them nothing, is barred.
+#[test]
+fn the_sheaim_win_only_with_the_demonic_side() {
+    let mut g = game(&[BANNOR, SHEAIM], 2);
+    let d = g.d;
+    let p = PlayerId(1);
+    begin(&mut g);
+    let contract = g.contract_project().expect("Hyborem's Contract");
+    let home = g.players[p].cities[0];
+    let sheaim = d.t::<CivilizationType>("CIVILIZATION_SHEAIM");
+    assert_eq!(g.py_create_refusal(home, contract, false, false), Some(PyCreateRefusal::Civilization(sheaim)));
+    let bannor = g.players[PlayerId(0)].cities[0];
+    assert_ne!(g.py_create_refusal(bannor, contract, false, false), Some(PyCreateRefusal::Civilization(sheaim)));
+    let c = carcosa(&g);
+    g.player_acquire_city(p, c, false, true, true);
+    assert!(g.mortal_winners().is_empty());
+    let mut demons = vec![team(&g, 1), g.players[infernals(&g)].team];
+    demons.sort();
+    run_out(&mut g);
+    g.test_victory();
+    assert_eq!(g.victory, victory(&g, "VICTORY_DEMONIC"));
+    assert_eq!(g.winners, demons);
 }
 
 #[test]

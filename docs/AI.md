@@ -4809,7 +4809,7 @@ Quick and scale with the speed.
 | `Domination` | conquerors 38, others 10; + power over the mean; +40 when it is within reach before the counter is at 100; -40 when the counter is nearly there | its spikes want every city, and it takes no rest between them; the victory planner prefers it |
 | `BuildLifeboat` | 40 to 70 by how early `victory::prep_races` has one ready, +15 once begun | the planner starts at three quarters of its start turn and prefers it |
 | `SeizeLifeboat` | everyone, 30 to 45 by power | from 40 turns before the counter reaches 100 the army target is half again as large and research goes to the best attacker in reach |
-| `Doom` | 100 for those who win only the demonic way; an evil civilization with the Ashen Veil in reach 38, less for power, +8 with the Veil as its state religion, +8 for the Sheaim | the Ashen Veil, then Hyborem's Contract; the demonic side spares each other |
+| `Doom` | 100 for those who win only the demonic way; an evil civilization with the Ashen Veil in reach 38, less for power, +8 with the Veil as its state religion | the Ashen Veil, then Hyborem's Contract; the demonic side spares each other |
 | `HoldBack`, `Outlast` | 75: the Elohim, and the highest score beside them, when `counter_at_limit` is under 100 | no lifeboat of their own (+20 each), no religion that raises the counter, peace with each other; the Elohim repeat their Hallowing |
 
 With the counter switched off (`GAMEOPTION_NO_GLOBAL_COUNTER`) Armageddon never comes: nobody takes
@@ -5025,8 +5025,7 @@ How it got there (same 24 games each):
 - Not done: steering great people toward prophets (priests in the Altar's city); the culture
   build as an empire order in a governed city; trading for a tower's mana (since 2026-12-14 a
   tower needs two spheres, and a second sphere is what a trade would bring); settling or
-  holding the land of a deposit the Tower needs; a civilization on
-  the mortal and the demonic side both (the Sheaim prepare as mortals).
+  holding the land of a deposit the Tower needs.
 
 **Flavor drive (the owner's decision, 2026-10-21; not implemented yet).** Conquest and domination
 are a *drive* of the warlike, not a victory goal pursued once in reach: the Clan of Embers, the
@@ -5102,7 +5101,7 @@ Nothing happens before the counter reaches 100. From then on each civilization h
   (`ending::guard`, beside `victory::guard`).
 - **Seek**: it can win by holding a lifeboat and holds none. Every lifeboat it does not hold is
   a target.
-- **Destroy**: the Infernals, the Scorched Host and a civilization of Hyborem's Contract: they
+- **Destroy**: the Infernals, the Scorched Host, the Sheaim and a civilization of Hyborem's Contract: they
   win only if no mortal holds a lifeboat when the timer runs out. Every lifeboat not already
   held by another such civilization is a target; Carcosa, which they hold when it rises and
   cannot raze, keeps 3 more defenders (`ending::guard`).
@@ -5139,7 +5138,7 @@ What a target does, through the machinery that already stops a rival near victor
   prepares the war, refuses the peace and weighs the deals as for any rival near victory. The
   bar is lower: the war is declared unless the holder's defense is more than four times our
   power (`ending::WAR_RATIO`; 1.5 times for another rival).
-- **A captured lifeboat** is kept by a mortal civilization (the Sheaim included) and razed by
+- **A captured lifeboat** is kept by a mortal civilization and razed by
   the demonic side, except Carcosa, which nobody can raze (`ending::raze_captured`).
 - **Its own lifeboats** the demonic side razes once no other is left to take
   (`ending::raze_own`): they are its own cities until then. Carcosa it keeps.
@@ -5157,7 +5156,7 @@ the holder) are the first counted failures for the next round.
 
 Preparing a lifeboat before 100 and finishing one during the timer is the planner's
 ("Victory pursuit" above, 2026-12-14). Not done: Hyborem's Contract; crossing the sea to a lifeboat with no land route (Carcosa with no landmass within
-its bridges' reach); the Sheaim choosing between their two victories (they play as mortals).
+its bridges' reach).
 
 ## Looked promising on development seeds, failed on fresh ones
 
