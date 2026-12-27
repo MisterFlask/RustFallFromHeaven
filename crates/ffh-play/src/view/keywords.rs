@@ -3,7 +3,7 @@
 //!
 //! An entity's rules text is what is unique to it; a keyword's reminder text (`keywords.jsonc`)
 //! is a rule that holds for every entity with the keyword, said once and shown beside the rules
-//! text, never inside it. An entity's keywords come from its properties (every project is a
+//! text, never inside it. An entity's keywords come from its properties (every project and lifeboat building is a
 //! Ritual; a world ritual is a World Ritual) and from the marks in its texts (`[KW=KEYWORD_X]word[\KW]`). The page shows
 //! the reminders the view sends and decides none itself.
 
@@ -20,6 +20,11 @@ fn kw(d: &GameData, name: &str) -> Option<KeywordType> {
 /// Ritual) or Ritual (every project).
 pub fn of_project(d: &GameData, p: ProjectType) -> Vec<KeywordType> {
     kw(d, if d.projects[p].world_ritual { "KEYWORD_WORLD_RITUAL" } else { "KEYWORD_RITUAL" }).into_iter().collect()
+}
+
+/// The keywords of building `b` by its properties: Ritual for one that makes its city a lifeboat.
+pub fn of_building(d: &GameData, b: BuildingType) -> Vec<KeywordType> {
+    kw(d, "KEYWORD_RITUAL").filter(|_| d.buildings[b].lifeboat).into_iter().collect()
 }
 
 /// The keywords `text` marks (`[KW=KEYWORD_X]`), in the order of first mention.
@@ -78,11 +83,12 @@ pub fn reminders(d: &GameData, keys: impl IntoIterator<Item = KeywordType>) -> J
 }
 
 /// The keywords of entry `i` of data table `kind` with rules text `texts` (its effects, help and
-/// strategy): its properties' keywords (a project's Ritual; a unit type's battle sheet's actions,
+/// strategy): its properties' keywords (a project's or a lifeboat building's Ritual; a unit type's battle sheet's actions,
 /// patterns, Splash and Large: `view::unit_card::type_keywords`), then the marks of the texts.
 pub fn of_entry(d: &GameData, kind: &str, i: usize, texts: &[&str]) -> Vec<KeywordType> {
     let mut keys = match kind {
         "ProjectType" => of_project(d, ProjectType::from_usize(i)),
+        "BuildingType" => of_building(d, BuildingType::from_usize(i)),
         "UnitType" => crate::view::unit_card::type_keywords(d, UnitType::from_usize(i)),
         _ => Vec::new(),
     };

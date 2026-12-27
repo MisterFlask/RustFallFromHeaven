@@ -634,3 +634,27 @@ fn places_are_named_by_cities_not_coordinates() {
     }
     assert_eq!(near(&s, cx, cy), None, "no city: no place");
 }
+
+/// `ffh-play stage beacon`: the Tower of Mastery and the final Altar under way are the first rows,
+/// their cities marked on the map, the start in the log, the human's asked about before it is lost.
+#[test]
+fn the_lifeboat_wonders_under_way_are_shown_to_everyone() {
+    let dir = common::TempDir::new("stage-beacon");
+    let st = ffh_play::stage::beacon(&dir.0).expect("staged");
+    let s = load(std::path::Path::new(s_of(&st, "save").unwrap()));
+    let view = s.query(&Query::View).unwrap();
+    let ending: Vec<&Json> = arr(&view, "rituals").iter().take_while(|r| r.get("ending").is_some()).collect();
+    assert_eq!(ending.len(), 2);
+    let theirs = ending.iter().find(|r| r.get("mine").and_then(Json::as_bool) == Some(false)).unwrap();
+    assert_eq!((s_of(theirs, "ritual_name"), s_of(theirs, "state"), i_of(theirs, "percent")), (Some("Tower of Mastery"), Some("in_progress"), Some(64)));
+    assert_eq!(i_of(theirs, "city"), i_of(&st, "rival"));
+    let marks: Vec<&str> = arr(&view, "cities").iter().filter_map(|c| s_of(c, "ritual_type")).collect();
+    assert_eq!(marks.len(), 2, "{marks:?}");
+    let log = s.g.log.entries.iter().filter(|e| e.player == Some(s.human.0) && e.text.contains(" began ") && e.text.contains("Tower of Mastery")).count();
+    assert_eq!(log, 1);
+
+    let capital = CityId(i_of(&st, "capital").unwrap() as _);
+    let city = s.query(&Query::City { city: capital }).unwrap();
+    let confirm = city.get("ritual_head").and_then(|r| s_of(r, "confirm")).unwrap();
+    assert!(confirm.starts_with("Abandon Altar of the Luonnotar (final)? Its "), "{confirm}");
+}

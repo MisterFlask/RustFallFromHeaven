@@ -290,10 +290,11 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 107: the Endless Winter (docs/ARMAGEDDON_ENDING.md): `Armageddon::winter` (none in an older
 ///   save, though Auric may have ascended), `VICTORY_WINTER` and `KEYWORD_ENDLESS_WINTER`; the
 ///   ritual The Draw is gone, with its place in every table by project.
+/// - 108: `Armageddon::respites` (none in an older save).
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 107;
+pub const FORMAT_VERSION: u32 = 108;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]

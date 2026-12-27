@@ -54,12 +54,14 @@ pub fn buildable(v: &Viewer, c: CityId) -> Json {
         if empire(OrderType::ORDER_CONSTRUCT, b.idx()) && g.city_can_construct(c, b, false, true, false) {
             let refusal = g.city_construct_refusal(c, b, false, false, false)
                 .map(|r| crate::view::refusal::construct_refusal_text(g, c, b, r)).or_else(|| blocked.map(str::to_owned));
-            out.push(crate::jobj! {
+            let mut j = crate::jobj! {
                 "order" => Json::idx(OrderType::ORDER_CONSTRUCT), "type" => Json::idx(b),
                 "enabled" => refusal.is_none(),
                 "why" => refusal,
                 "cost" => g.city_production_needed_building(c, b), "turns" => g.city_production_turns_left_building(c, b, 0),
-            });
+            };
+            crate::view::rituals::buildable_building_fields(g, b, &mut j);
+            out.push(j);
         }
     }
     for p in d.projects.keys() {

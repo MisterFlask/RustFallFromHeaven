@@ -209,6 +209,7 @@ body[data-phase="running"] #phase { animation: breathe 2.8s ease-in-out infinite
 .ritual-row { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 0; padding: 1px 6px; font-size: 12px; line-height: 1.25; white-space: nowrap; text-align: left; flex: none; }
 .ritual-row .ritual-l1, .ritual-row .ritual-l2 { display: inline-flex; align-items: center; gap: 5px; }
 .ritual-row .ritual-name { color: var(--em); }
+.ritual-row.ending .ritual-name, .ritual-entry.ending .ritual-entry-head { color: #ff9c86; }
 .ritual-row .ritual-city { max-width: 9.5em; overflow: hidden; text-overflow: ellipsis; color: var(--dim); }
 .ritual-row .ritual-progress { display: inline-flex; align-items: center; gap: 4px; }
 .ritual-row .ritual-progress .bar { width: 28px; margin-left: 0; }

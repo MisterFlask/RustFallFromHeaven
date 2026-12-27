@@ -293,7 +293,7 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
    unit of least value (field units outside our borders first, city defenders last, never one with
    experience); idle workers beyond the need while support holds research below its target. Last,
    `empire::hurry` buys production where a civic, or the city's rushing perk, allows it: a threatened city's fighter, a settler
-   or worker, a lifeboat wonder, a tier-2+ unit of a rush at war; with gold left above three times
+   or worker, a tier-2+ unit of a rush at war; with gold left above three times
    the reserve, anything within 4 turns of done. With population (Slavery) only in a city of size 4+
    at its happy cap, one citizen at a time, once the last anger has passed.
 2. **Emergency production** (`production::emergency`): a city whose visible threat exceeds
@@ -5120,6 +5120,11 @@ unless it holds a True Wonder. The holder's stance is Hold; the city keeps 5 mor
 the last quarter of the timer Auric leaves his stack, goes home and stays (`civs::illians`). If the
 city is lost with him alive, it is his civilization's first target. Nobody hunts Auric himself,
 the Godslayer's bearer included.
+
+**Under way** (2026-12-27, `ending::under_way`): everyone sees the Ascension, the Tower of Mastery and
+the final Altar being built. The Ascension's city is every stance's target, worth 6000. A Tower's or
+an Altar's is one for Seek and Destroy, worth 3000 and after the lifeboats that stand; for a seeker the
+war begun then finds the lifeboat finished.
 
 What a target does, through the machinery that already stops a rival near victory:
 

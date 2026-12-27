@@ -1,5 +1,7 @@
 //! Rituals (the owner's decision, 2026-11-12; docs/CARDS.md, "World rituals"; docs/PORTING.md,
-//! "Changes from FFH2"): every project is a ritual, and three rules hold for every ritual:
+//! "Changes from FFH2"): every project is a ritual, and so is a building whose completion makes its
+//! city a lifeboat (the Tower of Mastery, the final Altar of the Luonnotar; the owner, 2026-12-27:
+//! everyone sees one coming). Three rules hold for every ritual ([`Ritual`]):
 //! - **seen by everyone** (2026-11-17): while it is its city's first build, the city's plot is
 //!   visible to every living team ([`Game::sync_ritual_sight`], after every change to the head of
 //!   a queue and once a game turn);
@@ -11,14 +13,84 @@
 //!   the city's first build is a ritual ([`Game::city_can_hurry`]). Hurrying with population and a
 //!   great person's hurry are allowed (in FFH2 a project took neither).
 //!
-//! The world rituals (`world_rituals.rs`) are rituals with rules of their own on top (one per
-//! player, doubling cost, charge, news to every player).
+//! The start and the abandonment of a world ritual, of Ascension and of a lifeboat building are news
+//! to every player ([`Game::ritual_is_announced`]); each says its own completion. The world rituals
+//! (`world_rituals.rs`) have rules of their own on top (one per player, doubling cost, charge).
 
 use crate::game::Game;
 use crate::ids::*;
+use crate::log::{LogMark, LogTag, RitualNews};
 use ffh_data::*;
 
+/// A ritual: what a city performs while it is its first build.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum Ritual {
+    Project(ProjectType),
+    /// A building that makes its city a lifeboat (`BuildingInfo::lifeboat`).
+    Building(BuildingType),
+}
+
 impl Game {
+    /// Is `building` a ritual? One that makes its city a lifeboat is.
+    pub fn building_is_ritual(&self, building: BuildingType) -> bool {
+        self.d.buildings[building].lifeboat
+    }
+
+    /// Is `ritual` one whose holder can win the Armageddon ending by completing it: Ascension, or a
+    /// lifeboat building?
+    pub fn ritual_decides_the_ending(&self, ritual: Ritual) -> bool {
+        match ritual {
+            Ritual::Project(p) => self.d.projects[p].base.type_ == "PROJECT_ASCENSION",
+            Ritual::Building(b) => self.building_is_ritual(b),
+        }
+    }
+
+    /// Are `ritual`'s start and abandonment news to every player?
+    pub fn ritual_is_announced(&self, ritual: Ritual) -> bool {
+        matches!(ritual, Ritual::Project(p) if self.d.projects[p].world_ritual) || self.ritual_decides_the_ending(ritual)
+    }
+
+    /// The production city `c` has put into `ritual`.
+    pub fn city_ritual_progress(&self, c: CityId, ritual: Ritual) -> i32 {
+        match ritual {
+            Ritual::Project(p) => self.cities[c].project_production[p],
+            Ritual::Building(b) => self.cities[c].building_production[b],
+        }
+    }
+
+    /// The ritual at the head of city `c`'s queue that decides the ending ([`Game::ritual_decides_the_ending`]),
+    /// once it has production in it (when everyone was told).
+    pub fn city_ending_ritual(&self, c: CityId) -> Option<Ritual> {
+        self.city_ritual_in_progress(c).filter(|&r| self.ritual_decides_the_ending(r))
+    }
+
+    /// `<Civilization> <verb> <ritual> in <city>.` to every living player, at the city's plot.
+    pub(crate) fn ritual_news(&mut self, c: CityId, ritual: Ritual, news: RitualNews) {
+        if !self.log.enabled {
+            return;
+        }
+        let d = self.d;
+        let p = self.cities[c].owner;
+        let civ = self.player_get_civilization_short_description(p);
+        let name = match ritual {
+            Ritual::Project(p) => &d.projects[p].base.description,
+            Ritual::Building(b) => &d.buildings[b].base.description,
+        };
+        let name = d.text.name(name).to_string();
+        let city = d.text.name(&self.cities[c].name).to_string();
+        let at = (self.cities[c].x, self.cities[c].y);
+        let turn = self.game_turn();
+        let verb = news.verb();
+        for o in self.player_ids().collect::<Vec<_>>() {
+            if self.players[o].alive && !self.player_is_barbarian(o) {
+                // A player who has not met the ritual's owner is not told who it is.
+                let met = self.teams[self.players[o].team].has_met[self.players[p].team];
+                let who = if met { civ.as_str() } else { "Unknown civilization" };
+                self.log.msg_marked(turn, Some(o), at, LogMark::Event, LogTag::Ritual(news), || format!("{who} {verb} {name} in {city}."));
+            }
+        }
+    }
+
     /// Is `project` a ritual? Every project is.
     pub fn project_is_ritual(&self, _project: ProjectType) -> bool {
         true
@@ -31,28 +103,33 @@ impl Game {
     }
 
     /// The ritual at the head of city `c`'s queue, whatever its progress.
-    pub fn city_head_ritual(&self, c: CityId) -> Option<ProjectType> {
-        self.city_production_project(c).filter(|&p| self.project_is_ritual(p))
+    pub fn city_head_ritual(&self, c: CityId) -> Option<Ritual> {
+        let project = self.city_production_project(c).filter(|&p| self.project_is_ritual(p)).map(Ritual::Project);
+        project.or_else(|| self.city_production_building(c).filter(|&b| self.building_is_ritual(b)).map(Ritual::Building))
     }
 
     /// The ritual city `c` is building: at the head of its queue with production put into it.
     /// Nothing goes in front of it without losing that production.
-    pub fn city_ritual_in_progress(&self, c: CityId) -> Option<ProjectType> {
-        self.city_head_ritual(c).filter(|&p| self.cities[c].project_production[p] > 0)
+    pub fn city_ritual_in_progress(&self, c: CityId) -> Option<Ritual> {
+        self.city_head_ritual(c).filter(|&r| self.city_ritual_progress(c, r) > 0)
     }
 
     /// After a change to city `c`'s queue: a ritual with production that is no longer first in it
-    /// (taken off, or put behind another order) loses that production. A world ritual's loss is
-    /// news to every player.
+    /// (taken off, or put behind another order) loses that production, and an announced
+    /// one's loss is news to every player.
     pub fn city_check_rituals(&mut self, c: CityId) {
         let d = self.d;
         let head = self.city_head_ritual(c);
-        for project in d.projects.keys() {
-            if self.project_is_ritual(project) && self.cities[c].project_production[project] > 0 && head != Some(project) {
-                self.cities[c].project_production[project] = 0;
-                if d.projects[project].world_ritual {
-                    self.world_ritual_abandoned(c, project);
-                }
+        let city = &self.cities[c];
+        let projects = d.projects.keys().filter(|&p| city.project_production[p] > 0 && self.project_is_ritual(p)).map(Ritual::Project);
+        let buildings = d.buildings.keys().filter(|&b| city.building_production[b] > 0 && self.building_is_ritual(b)).map(Ritual::Building);
+        for ritual in projects.chain(buildings).filter(|&r| head != Some(r)).collect::<Vec<_>>() {
+            match ritual {
+                Ritual::Project(p) => self.cities[c].project_production[p] = 0,
+                Ritual::Building(b) => self.cities[c].building_production[b] = 0,
+            }
+            if self.ritual_is_announced(ritual) {
+                self.ritual_news(c, ritual, RitualNews::Abandoned);
             }
         }
     }
@@ -63,19 +140,19 @@ impl Game {
     pub fn city_sync_ritual_sight(&mut self, c: CityId) {
         let plot = self.city_plot(c);
         let lit = self.ritual_sight.binary_search_by_key(&plot, |e| e.0).is_ok();
-        if lit != self.city_is_production_project(c) {
+        if lit != self.city_head_ritual(c).is_some() {
             self.sync_ritual_sight();
         }
     }
 
-    /// The ritual's sight: the plot of every city whose first build is a ritual (a project) is
+    /// The ritual's sight: the plot of every city whose first build is a ritual is
     /// visible to every living team, through the plots' visibility counts (+1 per team while it
     /// lasts; seeing it first reveals the plot and meets its owner, as any sight does).
     /// `Game::ritual_sight` lists the plots lit and, for each, the teams counted, so what is
     /// taken off always matches what was put on (teams born or dead since are put on or taken
     /// off here).
     pub fn sync_ritual_sight(&mut self) {
-        let mut plots: Vec<PlotIdx> = self.cities.iter().filter(|(_, city)| city.head_order().is_some_and(|o| o.order_type == OrderType::ORDER_CREATE)).map(|(c, _)| self.city_plot(c)).collect();
+        let mut plots: Vec<PlotIdx> = self.cities.iter().filter(|&(c, _)| self.city_head_ritual(c).is_some()).map(|(c, _)| self.city_plot(c)).collect();
         plots.sort();
         plots.dedup();
         let teams: Vec<TeamId> = self.team_ids().filter(|&t| self.team_is_alive(t)).collect();
@@ -113,6 +190,7 @@ impl Game {
 
 #[cfg(test)]
 mod tests {
+    use super::Ritual;
     use crate::game::Game;
     use crate::ids::*;
     use crate::setup::GameSetup;
@@ -146,7 +224,7 @@ mod tests {
 
     fn create(g: &mut Game, c: CityId, project: ProjectType) {
         g.city_push_order(c, OrderType::ORDER_CREATE, project.i(), -1, false, false, false, true);
-        assert_eq!(g.city_head_ritual(c), Some(project));
+        assert_eq!(g.city_head_ritual(c), Some(Ritual::Project(project)));
     }
 
     /// A ritual first in a city's queue makes the city's plot visible to every team: on while it
@@ -203,6 +281,39 @@ mod tests {
         assert_eq!(count(&g, them), theirs);
     }
 
+    /// The Tower of Mastery and the final Altar are rituals: seen by every team, their start and
+    /// abandonment told to everyone, lost off the head of the queue, not bought with gold. Another
+    /// building is none.
+    #[test]
+    fn a_lifeboat_building_is_a_ritual() {
+        let (mut g, c) = game();
+        g.log.enabled = true;
+        let d = g.d;
+        let gold = d.t::<HurryType>("HURRY_GOLD");
+        let them = g.players[PlayerId(1)].team;
+        let plot = g.city_plot(c);
+        g.map.plots[plot].visibility_count[them] = 0;
+        assert!(!g.building_is_ritual(d.t::<BuildingType>("BUILDING_MONUMENT")));
+        let news = |g: &Game, verb: &str| g.log.entries.iter().filter(|e| e.player == Some(1) && e.text.contains(verb)).count();
+        for name in ["BUILDING_TOWER_OF_MASTERY", "BUILDING_ALTAR_OF_THE_LUONNOTAR_FINAL"] {
+            let b = d.t::<BuildingType>(name);
+            let (began, abandoned) = (news(&g, " began "), news(&g, " abandoned "));
+            g.city_clear_order_queue(c);
+            g.city_push_order(c, OrderType::ORDER_CONSTRUCT, b.i(), -1, false, false, false, true);
+            assert!(g.plot_is_visible(plot, them), "{name}: seen by the other team");
+            assert!(g.city_ending_ritual(c).is_none(), "{name}: queued only");
+            assert!(g.city_can_hurry(c, gold, true) && !g.city_can_hurry(c, gold, false), "{name}: no gold hurry");
+            g.city_add_turn_production(c, 6);
+            g.city_add_turn_production(c, 6);
+            assert_eq!(g.city_ending_ritual(c), Some(Ritual::Building(b)));
+            assert_eq!(news(&g, " began "), began + 1, "{name}: announced once");
+            g.city_push_order(c, OrderType::ORDER_TRAIN, d.t::<UnitType>("UNIT_WARRIOR").i(), -1, false, false, false, false);
+            assert_eq!(g.cities[c].building_production[b], 0, "{name}: production lost");
+            assert_eq!(news(&g, " abandoned "), abandoned + 1);
+            assert!(!g.plot_is_visible(plot, them));
+        }
+    }
+
     /// For an ordinary ritual (Rites of Oghma) and a world ritual (Warcry): put behind another
     /// order, the production is lost; a gold hurry is refused (shown, disabled); a population
     /// hurry and a great person's hurry are allowed.
@@ -219,7 +330,7 @@ mod tests {
             g.city_clear_order_queue(c);
             create(&mut g, c, project);
             g.city_add_turn_production(c, 6);
-            assert_eq!(g.city_ritual_in_progress(c), Some(project), "{name}");
+            assert_eq!(g.city_ritual_in_progress(c), Some(Ritual::Project(project)), "{name}");
             // Appended behind it: kept.
             g.city_push_order(c, OrderType::ORDER_TRAIN, warrior.i(), -1, false, false, true, false);
             assert_eq!(g.cities[c].project_production[project], 6, "{name}");

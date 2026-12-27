@@ -21,6 +21,21 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## Lifeboats seen coming (2026-12-27; a rules change the AI answers)
+
+The Tower of Mastery, the final Altar and Ascension are seen by everyone while built, and one completed
+late puts Armageddon's timer back up (docs/ARMAGEDDON_ENDING.md, "Seen coming, and time to answer").
+
+- **Once Armageddon has begun** (`ending::under_way`), Ascension under way is everyone's target, a
+  lifeboat holder's too, at a lifeboat's value. A Tower or an Altar under way is one for the demonic
+  side and for a civilization without a lifeboat, at half that and after the lifeboats that stand. A
+  holder leaves it alone: both would win.
+- **Its own wonder** is never set aside (`world_rituals::locked`, as any ritual) but for a city about to
+  fall, and is hurried with citizens only: the rules refuse the gold it used.
+
+Not measured (docs/AI.md, "How AI changes are checked": a rules change). Before 100 nobody goes to war
+over one being built.
+
 ## The Endless Winter (2026-12-26; a rules change the AI answers)
 
 Ascension now begins a victory that shuts out every other (docs/ARMAGEDDON_ENDING.md), and The Draw

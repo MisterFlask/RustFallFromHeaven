@@ -2474,6 +2474,12 @@ that no player chooses):
     unit. *The Draw* (war with every team, every city and unit halved, no diplomacy with enemies) is
     removed: it cost more than Auric was worth (in 45 AI games he came once), and a victory that
     shuts out everyone else's sets them against the Illians without it.
+  - *Lifeboats are seen coming, with time to answer* (2026-12-27, the owner's decision;
+    docs/ARMAGEDDON_ENDING.md, "Seen coming, and time to answer"). The Tower of Mastery and the final Altar
+    of the Luonnotar are Rituals: seen by all while built, no gold hurry, production lost when set aside
+    (in FFH2 they were ordinary wonders). Their start and abandonment, and Ascension's, are told to everyone.
+    Completing one of the three with fewer than 30 turns left (20 at Quick) puts Armageddon's timer back up
+    to 30, once for each civilization and wonder. From a counter of 75 the most cultured city is on every map.
   - *Ascension* never gives the Godslayer to a crusade's Host, nor to the builder's vassal, master, or fellow vassal.
   - *Sacrifice* on the Demons' Altar waits until a technology is being researched: it killed the unit for nothing.
   - *Add to City* is refused in an outpost at its maximum population, and a Manes given to an AI there stays a

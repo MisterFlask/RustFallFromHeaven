@@ -354,11 +354,13 @@ immediately"); at a completion the spell becomes the owner's pending cast
   test).
 - Two limits are no longer the world rituals' own: since the owner's decision of 2026-11-12
   **every project is a Ritual** (`crates/ffh-core/src/ffh/rituals.rs`; the keyword `Ritual`,
-  docs/PLAY_DESIGN.md "Keywords and reminder text"), and for every ritual:
+  docs/PLAY_DESIGN.md "Keywords and reminder text"), since 2026-12-27 so are the buildings that make
+  their city a lifeboat (`BuildingInfo::lifeboat`: the Tower of Mastery, the final Altar;
+  docs/ARMAGEDDON_ENDING.md, "Seen coming"; `rituals::Ritual`), and for every ritual:
   - Not parked: with production in it, it stays the head of its city's queue; taken off or put
     behind another order, its production is lost (`city_check_rituals`, after every insertion and
     removal in `city_push_order_kind` / `city_pop_order`; the "abandoned" news only for a world
-    ritual). Empire orders are refused in front of one in progress
+    ritual, Ascension and a lifeboat building: `ritual_is_announced`). Empire orders are refused in front of one in progress
     (`city_push_order_kind` returns `None`).
   - Not hurried with gold: a hurry with a gold cost (`gold_per_production > 0`) is refused while
     the city's first build is a ritual (`city_can_hurry`: shown, disabled). Hurrying with
@@ -376,6 +378,8 @@ immediately"); at a completion the spell becomes the owner's pending cast
   cost after `extra` more. The Pillar of Dawn keeps the team count and its 16-step cap.
 - News to every living player (`GameLog::msg_at` per player, at the city): `<Civilization> began
   <ritual> in <city>.` when production first goes into it, `abandoned` and `completed` likewise.
+  Ascension and the lifeboat buildings have the first two too; the Armageddon ending tells of their
+  completion in its own words.
 - The Sanctuary's waits while `sanctuary_timer` is above 0; `GAMEOPTION_NO_WORLD_SPELLS` forbids
   every world ritual. A `world_ritual` project no spell names simply completes and counts.
 - The rituals and spells that replaced FFH2's world spells have their rules in

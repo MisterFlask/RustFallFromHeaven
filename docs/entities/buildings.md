@@ -1607,7 +1607,9 @@ made by Great Prophets stand; it replaces the Consecrated altar. Since 2026-12-0
 lifeboat once the counter reaches 100. Its own effects: a golden age, +3 happiness in all cities, +3
 hammers from every Priest and Great Prophet specialist, three Priest slots, +14 experience for new
 disciple units and Blessed (+10 holy attack and defense, +20% against demons, lost in combat) for units trained
-in or entering the city; +8 culture.
+in or entering the city; +8 culture. Since
+2026-12-27 it is a Ritual: everyone sees it coming, no gold hurries it, and done late it puts the
+ending's timer back up (docs/ARMAGEDDON_ENDING.md, "Seen coming, and time to answer").
 
 **Playing it well.** A good or neutral civilization's lifeboat: it needs two Great
 Prophets spent on the stages (the second after Priesthood), then Righteousness and 1200 hammers in
@@ -1956,7 +1958,9 @@ every civilization · never captured*
 **What it does.** Since 2026-12-06 it wins nothing (docs/ARMAGEDDON_ENDING.md: there is no Tower
 of Mastery victory). Its completion raises the Armageddon counter by 20, and its city is a
 lifeboat once the counter reaches 100. Since 2026-12-13 it gives its owner one of every mana
-sphere (the 17 with a node, not Ice), lost with the Tower.
+sphere (the 17 with a node, not Ice), lost with the Tower. Since
+2026-12-27 it is a Ritual: everyone sees it coming, no gold hurries it, and done late it puts the
+ending's timer back up (docs/ARMAGEDDON_ENDING.md, "Seen coming, and time to answer").
 
 **Playing it well.** A magic empire's lifeboat: any two lesser towers (two manas of a tower's
 four, three for Divination; 800 hammers each) and 1200 hammers for this one in the best city
@@ -2436,7 +2440,8 @@ the Endless Winter begins (docs/ARMAGEDDON_ENDING.md): if Auric is alive and the
 when Armageddon's timer runs out, the builder alone wins. Everyone is told and sees the city. The
 strongest rival (a random roll plus rank, humans first; never the builder's vassal, master, or fellow
 vassal, nor a crusade's Host) receives the Godslayer, the one weapon made to kill him: an AI at its
-capital, a human on a random empty land tile through the Godslayer event (`ev_ascension`).
+capital, a human on a random empty land tile through the Godslayer event (`ev_ascension`). Done late
+it puts the ending's timer back up.
 
 **Playing it well.** Build it in a city that is hard to reach and well walled, with the garrison ready
 first: once the timer runs every rival comes for it. Auric is worth more alive at the end than any

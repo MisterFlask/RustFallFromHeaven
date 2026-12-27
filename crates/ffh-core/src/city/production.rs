@@ -10,6 +10,7 @@ use super::{ai_choose_production, building_class_of, order_type_data, unit_class
 use crate::defs::MAX_INT;
 use crate::game::Game;
 use crate::ids::*;
+use crate::log::RitualNews;
 use crate::structs::*;
 use crate::utils::{is_limited_project, is_limited_unit_class, is_limited_wonder_class, is_national_wonder_class, is_team_wonder_class, is_world_unit_class, is_world_wonder_class};
 use ffh_data::*;
@@ -1042,28 +1043,24 @@ impl Game {
 
     /// C++ `CvCity::changeProduction` as the turn's production (`doProduction`) calls it: also
     /// into a world ritual, unless it is paused (the Sanctuary's while the Sanctuary holds). The
-    /// first production into a world ritual is news to every player (docs/CARDS.md).
+    /// first production into an announced ritual is news to every player (docs/CARDS.md).
     pub fn city_add_turn_production(&mut self, c: CityId, change: i32) {
-        let ritual = self.city_head_world_ritual(c);
-        if let Some(project) = ritual {
+        if let Some(project) = self.city_head_world_ritual(c) {
             if change > 0 && self.player_world_ritual_paused(self.cities[c].owner, project) {
                 return;
             }
         }
+        let fresh = self.city_head_ritual(c).filter(|&r| self.city_ritual_progress(c, r) <= 0 && self.ritual_is_announced(r));
         let city = &mut self.cities[c];
         let Some((order_type, data1)) = city.head_order().map(|o| (o.order_type, o.data1)) else { return };
         match order_type {
             OrderType::ORDER_TRAIN => city.unit_production[UnitType::from_usize(data1 as usize)] += change,
             OrderType::ORDER_CONSTRUCT => city.building_production[BuildingType::from_usize(data1 as usize)] += change,
-            OrderType::ORDER_CREATE => {
-                let project = ProjectType::from_usize(data1 as usize);
-                let before = city.project_production[project];
-                city.project_production[project] += change;
-                if ritual.is_some() && before <= 0 && city.project_production[project] > 0 {
-                    self.world_ritual_began(c, project);
-                }
-            }
+            OrderType::ORDER_CREATE => city.project_production[ProjectType::from_usize(data1 as usize)] += change,
             _ => {}
+        }
+        if let Some(r) = fresh.filter(|&r| self.city_ritual_progress(c, r) > 0) {
+            self.ritual_news(c, r, RitualNews::Began);
         }
     }
 

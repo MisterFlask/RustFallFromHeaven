@@ -2199,6 +2199,32 @@ pub fn winter(dir: &Path) -> Result<Json, String> {
     Ok(crate::jobj! { "stage" => "winter", "save" => paths.save.display().to_string(), "capital" => capital, "at" => crate::jarr![x, y], "turn" => s.g.game_turn() })
 }
 
+/// `stage beacon` (docs/ARMAGEDDON_ENDING.md, "Seen coming"): a duel (seed 11, turn 4, the human the
+/// Hippus) under way in Armageddon, with 12 turns left on the timer: the rival's capital builds the Tower
+/// of Mastery (`rival` at `at`), the human's `capital` the final Altar.
+pub fn beacon(dir: &Path) -> Result<Json, String> {
+    let d = ffh_data::global();
+    let mut s = duel_as(dir, 11, 4, Some("CIVILIZATION_HIPPUS"))?;
+    let h = s.human;
+    let g = &mut s.g;
+    let capital = g.players[h].capital_city.ok_or("no capital")?;
+    let rival = g.civ_player_ids().find(|&p| p != h && g.players[p].alive).and_then(|p| g.players[p].capital_city).ok_or("the rival has no capital")?;
+    g.global_counter = g.global_counter_limit;
+    g.armageddon_do_turn();
+    g.armageddon.timer = g.game_turn() + 12 - g.armageddon.began.ok_or("Armageddon did not begin")?;
+    for (c, name, put) in [(rival, "BUILDING_TOWER_OF_MASTERY", 780), (capital, "BUILDING_ALTAR_OF_THE_LUONNOTAR_FINAL", 90)] {
+        g.city_clear_order_queue(c);
+        g.city_push_order(c, OrderType::ORDER_CONSTRUCT, d.t::<BuildingType>(name).i(), -1, false, false, false, true);
+        g.city_add_turn_production(c, put * g.city_production_needed(c) / 1200);
+        if g.city_ending_ritual(c).is_none() {
+            return Err(format!("{name} is not under way"));
+        }
+    }
+    let at = (g.cities[rival].x, g.cities[rival].y);
+    let paths = s.save("beacon").map_err(|e| format!("save: {e:?}"))?;
+    Ok(crate::jobj! { "stage" => "beacon", "save" => paths.save.display().to_string(), "capital" => capital, "rival" => rival, "at" => crate::jarr![at.0, at.1], "turn" => s.g.game_turn() })
+}
+
 /// `stage armageddon` (docs/ARMAGEDDON_ENDING.md): a duel (seed 11, turn 4, the Sheaim: the
 /// demonic side, so their cities show Raze city) where the human's capital has Influential culture
 /// (the culture lifeboat's floor) and a second city beside it, the rival's capital has the Tower

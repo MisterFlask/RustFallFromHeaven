@@ -254,3 +254,48 @@ fn enemies_make_peace_to_stop_the_endless_winter() {
     assert!(!ending::no_peace(&g, ELVES, sheaim) && !ending::no_peace(&g, BANNOR, elves));
     assert!(!ending::truce(&g, BANNOR, elves), "the holder wants none for this");
 }
+
+/// City `c` has production in `order`, first in its queue.
+fn begin_build(g: &mut Game, c: CityId, order: OrderType, data: i32) {
+    g.city_clear_order_queue(c);
+    g.city_push_order(c, order, data, -1, false, false, false, true);
+    g.city_add_turn_production(c, 10);
+    assert!(g.city_ending_ritual(c).is_some());
+}
+
+#[test]
+fn a_lifeboat_wonder_under_way_is_a_target_after_the_standing_ones() {
+    let mut g = game();
+    let tower = g.d.t::<BuildingType>("BUILDING_TOWER_OF_MASTERY");
+    let c = g.players[ELVES].cities[0];
+    begin_build(&mut g, c, OrderType::ORDER_CONSTRUCT, tower.i());
+    assert!(ending::targets(&g, BANNOR).is_empty(), "not before 100");
+    begin(&mut g);
+    let boat = carcosa(&g);
+    let h = infernals(&g);
+    assert_eq!(ending::targets(&g, BANNOR), vec![boat, c]);
+    assert!(ending::city_bonus(&g, BANNOR, boat) > ending::city_bonus(&g, BANNOR, c) && ending::city_bonus(&g, BANNOR, c) > 0);
+    assert_eq!(ending::rival(&g, BANNOR), Some(h), "the lifeboat that stands first");
+    assert_eq!(ending::targets(&g, h), vec![c], "the demonic side stops it");
+    assert_eq!(ending::targets(&g, ELVES), vec![boat]);
+    // Whoever holds a lifeboat leaves another's alone: both win.
+    give_carcosa(&mut g, BANNOR);
+    assert!(ending::targets(&g, BANNOR).is_empty());
+}
+
+#[test]
+fn ascension_under_way_is_everyones_target() {
+    let mut g = game();
+    let ascension = g.d.t::<ProjectType>("PROJECT_ASCENSION");
+    let c = g.players[ELVES].cities[0];
+    begin_build(&mut g, c, OrderType::ORDER_CREATE, ascension.i());
+    begin(&mut g);
+    assert_eq!(ending::targets(&g, infernals(&g)), vec![c]);
+    give_carcosa(&mut g, BANNOR);
+    assert_eq!(ending::stance(&g, BANNOR), Stance::Hold);
+    for p in [BANNOR, SHEAIM] {
+        assert!(ending::targets(&g, p).contains(&c), "{p:?}");
+        assert!(ending::city_bonus(&g, p, c) > 0);
+    }
+    assert_eq!(ending::rival(&g, BANNOR), Some(ELVES));
+}

@@ -30,6 +30,8 @@ test("status words and accessible names", () => {
   assert.equal(R.listLines(row({ state: "pending" }))[0], "Cast pending.");
   assert.equal(R.listLines(row({ state: "idle", city_name: null, completed: 1, cost: 200, next_cost: 400 }))[1], "Completed: 1. Cost: 200. Next cost: 400.");
   assert.equal(R.listLines(row({ state: "idle" }))[0], "Idle.");
+  // A ritual that decides the ending is done once: no completions, no next cost.
+  assert.deepEqual(R.listLines({ ...going, ending: true, progress: 37, cost: 100 })[1], "Cost: 100.");
   assert.equal(R.chipName(going), "Warcry");
   assert.equal(R.chipName(row({ ritual_name: "Sanctuary" })), "Sanctuary");
 });

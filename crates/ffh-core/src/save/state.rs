@@ -552,10 +552,10 @@ persist_enum!(LifeboatKind { 0 => Carcosa, 1 => Wonder, 2 => Culture });
 persist_struct!(Lifeboat { kind, building, plot, razed });
 persist_struct!(Winter { auric, plot, over });
 
-/// Format 107 added `winter`: none in older saves.
+/// Format 107 added `winter`, 108 `respites`: none in older saves.
 impl Persist for Armageddon {
     fn write(&self, w: &mut Writer) {
-        let Armageddon { lifeboats, began, timer, bridges, hyborem_done, winter } = self;
+        let Armageddon { lifeboats, began, timer, bridges, hyborem_done, winter, respites } = self;
         lifeboats.write(w);
         began.write(w);
         timer.write(w);
@@ -563,6 +563,9 @@ impl Persist for Armageddon {
         hyborem_done.write(w);
         if !w.before(107) {
             winter.write(w);
+        }
+        if !w.before(108) {
+            respites.write(w);
         }
     }
     fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
@@ -573,6 +576,7 @@ impl Persist for Armageddon {
             bridges: Persist::read(r)?,
             hyborem_done: Persist::read(r)?,
             winter: if r.before(107) { None } else { Persist::read(r)? },
+            respites: if r.before(108) { Vec::new() } else { Persist::read(r)? },
         })
     }
 }

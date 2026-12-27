@@ -128,7 +128,7 @@ export async function openCity(id, { popup = false } = {}) {
    *  queue's rows may show another order at an index than the city has: ↑ and ✕ wait. */
   let loading = 0;
   let shown = 0;
-  /** A ritual (any project) in progress at the head of the queue (docs/CARDS.md) loses its
+  /** A ritual in progress at the head of the queue (docs/CARDS.md) loses its
    *  production when an action takes it off the head: asked first, Cancel focused. */
   const abandonOk = async () => {
     const head = current?.id === cityId ? current.ritual_head : null;

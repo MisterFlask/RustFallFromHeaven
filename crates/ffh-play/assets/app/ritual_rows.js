@@ -38,7 +38,7 @@ export function rowLabel(r) {
 
 /** The full list's lines of a row: where it stands (`In progress in Lycus: 37/100 (37%, 6 turns).`,
  *  `Queued in Lycus: 0/100.`, `Cast pending.`, `Idle.`) and its counts (`Completed: 1.
- *  Cost: 200. Next cost: 400.`). */
+ *  Cost: 200. Next cost: 400.`; a ritual that decides the ending, `ending`: its cost). */
 export function listLines(r) {
   const st = rowStatus(r);
   const where = {
@@ -46,6 +46,7 @@ export function listLines(r) {
     queued: `Queued in ${r.city_name}: ${r.progress}/${r.cost}.`,
     pending: "Cast pending.",
   }[r.state] ?? "Idle.";
+  if (r.ending) return [where, `Cost: ${r.cost}.`];
   return [where, `Completed: ${r.completed}. Cost: ${r.cost}. Next cost: ${r.next_cost}.`];
 }
 

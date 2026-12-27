@@ -3,7 +3,7 @@
 //! toward the lifeboats civilizations make, how the human can win) and a city's ([`city_json`]: its lifeboat
 //! line and the razing of one's own city).
 
-use ffh_core::armageddon::{LifeboatKind, RazeOwnRefusal, ARMAGEDDON_COUNTER, HYBOREM_COUNTER};
+use ffh_core::armageddon::{LifeboatKind, RazeOwnRefusal, ARMAGEDDON_COUNTER, CULTURE_SHOWN_COUNTER, HYBOREM_COUNTER};
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_data::*;
@@ -136,7 +136,7 @@ fn wonder_cities(g: &Game, b: Option<BuildingType>) -> Vec<CityId> {
 }
 
 /// The most cultured city's race: before 100 the city 100 would lock now (its name and the Show
-/// button only when it is on the human's map) or, with none, the culture a city needs to count
+/// button only when it is on the human's map, as it is from [`CULTURE_SHOWN_COUNTER`] on, its holder named to all) or, with none, the culture a city needs to count
 /// (the level `CULTURE_LIFEBOAT_LEVEL`); after, the city locked (announced to everyone), razed,
 /// or that none was.
 fn culture_race(v: &Viewer) -> Json {
@@ -162,8 +162,8 @@ fn culture_race(v: &Viewer) -> Json {
                 let culture = format!("{} culture", g.city_culture(c, owner));
                 let seen = v.city_revealed(c);
                 let text = if seen { format!("{} · {culture}", crate::view::city_name(g, c)) } else { culture };
-                rows.push(race_row(v, owner, text, seen.then_some(c), false));
-                note = format!("Locks at {ARMAGEDDON_COUNTER}.");
+                rows.push(race_row(v, owner, text, seen.then_some(c), seen && g.get_global_counter() >= CULTURE_SHOWN_COUNTER));
+                note = format!("Shown to everyone from {CULTURE_SHOWN_COUNTER}. Locks at {ARMAGEDDON_COUNTER}.");
             }
             None => {
                 none = match floor.map(|l| g.culture_threshold(l)) {

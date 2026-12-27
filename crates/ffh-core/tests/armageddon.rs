@@ -1009,3 +1009,73 @@ fn a_vassals_winter_does_not_win() {
     assert_eq!(g.winter_holder(), None);
     assert_eq!(outcome(&mut g).1, victory(&g, "VICTORY_DEMONIC"));
 }
+
+// ---------------------------------------------------------------------- the time to answer
+
+/// Armageddon under way with `left` turns to go.
+fn with_left(g: &mut Game, left: i32) {
+    g.setup.game_turn = g.armageddon.began.unwrap() + g.armageddon.timer - left;
+    g.elapsed_game_turns = g.setup.game_turn;
+    assert_eq!(g.armageddon_turns_left(), Some(left));
+}
+
+/// A lifeboat wonder or the Ascension completed late puts the timer back up to 30% of its length,
+/// once for each wonder of a player; one completed with more turns left, or by a civilization that
+/// cannot win by it, changes nothing.
+#[test]
+fn a_late_lifeboat_puts_the_timer_back_up() {
+    let mut g = game(&[("CIVILIZATION_ILLIANS", "LEADER_AURIC"), ELVES, ("CIVILIZATION_INFERNAL", "LEADER_HYBOREM")], 2);
+    let d = g.d;
+    let (tower, altar) = (d.t::<BuildingType>("BUILDING_TOWER_OF_MASTERY"), d.t::<BuildingType>("BUILDING_ALTAR_OF_THE_LUONNOTAR_FINAL"));
+    let city = |g: &Game, p: u8| g.players[PlayerId(p)].cities[0];
+    // Before 100: nothing to put back.
+    let c = city(&g, 1);
+    g.armageddon_building_built(c, altar);
+    assert!(g.armageddon.respites.is_empty());
+    begin(&mut g);
+    let floor = g.armageddon_respite_turns();
+    assert_eq!(floor, g.armageddon_timer_turns() * 30 / 100);
+
+    with_left(&mut g, floor);
+    g.armageddon_building_built(c, tower);
+    assert_eq!(g.armageddon_turns_left(), Some(floor), "enough turns left");
+    assert!(g.armageddon.respites.is_empty());
+
+    with_left(&mut g, 1);
+    let demons = city(&g, 2);
+    g.armageddon_building_built(demons, tower);
+    assert_eq!(g.armageddon_turns_left(), Some(1), "the Infernals cannot win by a lifeboat");
+    g.armageddon_building_built(c, tower);
+    assert_eq!(g.armageddon_turns_left(), Some(floor));
+    g.test_victory();
+    assert!(g.victory.is_none());
+    assert_eq!(fork(&g).armageddon, g.armageddon);
+
+    // Razed and rebuilt: not again. The other wonder and the Ascension: once each.
+    with_left(&mut g, 2);
+    g.armageddon_building_built(c, tower);
+    assert_eq!(g.armageddon_turns_left(), Some(2));
+    g.armageddon_building_built(c, altar);
+    assert_eq!(g.armageddon_turns_left(), Some(floor));
+    with_left(&mut g, 3);
+    let throne = city(&g, 0);
+    g.ev_project_built(throne, d.t::<ProjectType>("PROJECT_ASCENSION"));
+    assert_eq!(g.armageddon_turns_left(), Some(floor));
+}
+
+#[test]
+fn from_75_everyone_sees_the_most_cultured_city() {
+    let mut g = game(&[BANNOR, ELVES], 2);
+    let level = g.d.t::<CultureLevelType>(ffh_core::armageddon::CULTURE_LIFEBOAT_LEVEL);
+    let culture = g.culture_threshold(level);
+    let c = g.players[PlayerId(1)].cities[0];
+    g.city_set_culture(c, PlayerId(1), culture, true, true);
+    let (plot, us) = (g.city_plot(c), team(&g, 0));
+    g.map.plots[plot].revealed[us] = false;
+    for (counter, seen) in [(70, false), (80, true)] {
+        g.global_counter = g.global_counter_limit * counter / 100;
+        assert_eq!(g.get_global_counter() >= ffh_core::armageddon::CULTURE_SHOWN_COUNTER, seen);
+        g.armageddon_do_turn();
+        assert_eq!(g.map.plots[plot].revealed[us], seen, "at {counter}");
+    }
+}

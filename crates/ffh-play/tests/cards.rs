@@ -387,7 +387,7 @@ fn the_ending_lists_the_progress_toward_each_lifeboat() {
     s.g.city_set_culture_level(mine, Some(floor), true);
     let r = races(&s);
     assert_eq!(rows(&r[0]), [(name(&s, h), format!("{} · {need} culture", city(&s, mine)), true, true)]);
-    assert_eq!(text(&r[0], "note"), "Locks at 100.");
+    assert_eq!(text(&r[0], "note"), "Shown to everyone from 75. Locks at 100.");
     s.g.city_set_culture(theirs, rival, need + 500, true, true);
     s.g.city_set_culture_level(theirs, Some(floor), true);
     s.g.cities[theirs].revealed[ht] = false;

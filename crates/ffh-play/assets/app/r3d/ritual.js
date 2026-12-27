@@ -248,7 +248,7 @@ export const RITUAL_LOOKS = {
   },
 };
 
-/** Each ritual's look (a key of RITUAL_LOOKS) by its project's type; any other: `arcane`. */
+/** Each ritual's look (a key of RITUAL_LOOKS) by its type; any other: `arcane`. */
 export const RITUAL_LOOK_OF = {
   PROJECT_BANE_DIVINE: "bane",
   PROJECT_BLOOD_OF_THE_PHOENIX: "phoenix",
@@ -266,6 +266,8 @@ export const RITUAL_LOOK_OF = {
   PROJECT_THE_DEEPENING: "ice",
   PROJECT_STIR_FROM_SLUMBER: "auric",
   PROJECT_ASCENSION: "auric",
+  BUILDING_TOWER_OF_MASTERY: "mana",
+  BUILDING_ALTAR_OF_THE_LUONNOTAR_FINAL: "holy",
   PROJECT_PACT_OF_THE_NILHORN: "earth",
   PROJECT_RITUAL_WELLSPRING: "mana",
   PROJECT_RITUAL_ARDOR: "ardor",

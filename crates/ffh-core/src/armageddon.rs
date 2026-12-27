@@ -29,6 +29,12 @@ pub const ARMAGEDDON_COUNTER: i32 = 100;
 pub const HYBOREM_COUNTER: i32 = 25;
 /// The counter points completing a lifeboat wonder, or the Ascension, adds.
 pub const LIFEBOAT_COUNTER: i32 = 20;
+/// A completion of [`Game::ritual_decides_the_ending`]'s with less than this percent of the timer's
+/// length left puts the timer back up to it (30 turns at Normal, 20 at Quick): the others have that
+/// long to answer.
+pub const RESPITE_PERCENT: i32 = 30;
+/// From this counter on, the most cultured city is shown to everyone.
+pub const CULTURE_SHOWN_COUNTER: i32 = 75;
 /// The culture level a city needs to be the culture lifeboat (FFH2's Legendary is ten times
 /// as much, and no city reaches it before the counter reaches 100).
 pub const CULTURE_LIFEBOAT_LEVEL: &str = "CULTURELEVEL_INFLUENTIAL";
@@ -90,7 +96,8 @@ pub struct Armageddon {
     pub lifeboats: Vec<Lifeboat>,
     /// The game turn the counter reached 100.
     pub began: Option<i32>,
-    /// The timer's length in turns, fixed when it starts.
+    /// The timer's length in turns from its start; a late lifeboat lengthens it
+    /// ([`Game::armageddon_respite_turns`]).
     pub timer: i32,
     /// The land bridges raised to Carcosa (land plots ships may enter), in plot order.
     pub bridges: Vec<PlotIdx>,
@@ -98,6 +105,9 @@ pub struct Armageddon {
     pub hyborem_done: bool,
     /// The Endless Winter, once Auric has ascended.
     pub winter: Option<Winter>,
+    /// The lifeboat wonders that have put the timer back up, with who completed them: each does
+    /// so once for each player, so razing and rebuilding one never delays the end again.
+    pub respites: Vec<(PlayerId, BuildingType)>,
 }
 
 /// How a civilization can win the ending.
@@ -156,6 +166,34 @@ impl Game {
     /// The timer's length at this game's speed: the doom clock's turns over [`TIMER_DIVISOR`].
     pub fn armageddon_timer_turns(&self) -> i32 {
         (self.doom_clock_turns() / TIMER_DIVISOR).max(1)
+    }
+
+    /// The turns the timer is put back up to when a lifeboat wonder or Ascension is completed with
+    /// fewer left ([`RESPITE_PERCENT`]).
+    pub fn armageddon_respite_turns(&self) -> i32 {
+        (self.armageddon_timer_turns() * RESPITE_PERCENT / 100).max(1)
+    }
+
+    /// Player `p` has completed lifeboat wonder `wonder` (none: Ascension) in the city on `plot`:
+    /// with the timer running and too few turns left, it goes back up. Not for one who cannot win
+    /// by it (a vassal, the demonic side alone), and once for each wonder of a player.
+    fn armageddon_respite(&mut self, p: PlayerId, wonder: Option<BuildingType>, plot: PlotIdx) {
+        let turns = self.armageddon_respite_turns();
+        let team = self.players[p].team;
+        let Some(began) = self.armageddon.began.filter(|_| self.armageddon_turns_left().is_some_and(|left| left < turns)) else { return };
+        if !self.team_can_win(team) || !self.team_sides(team).mortal {
+            return;
+        }
+        if let Some(b) = wonder {
+            if self.armageddon.respites.contains(&(p, b)) {
+                return;
+            }
+            self.armageddon.respites.push((p, b));
+        }
+        let turn = self.game_turn();
+        self.armageddon.timer = turn + turns - began;
+        let at = self.map.xy(plot);
+        self.log.msg_to_at(turn, Audience::Everyone, at, LogMark::Event, || format!("Armageddon's timer is back up to {turns} turns."));
     }
 
     /// The turn limit at this game's speed: the doom clock's turns plus the timer.
@@ -279,6 +317,7 @@ impl Game {
         self.log.msg_to_at(turn, Audience::Everyone, at, LogMark::Event, || {
             format!("{wonder} is complete in {name}: the Armageddon counter rises by {LIFEBOAT_COUNTER}, and {name} is a lifeboat once it reaches 100.")
         });
+        self.armageddon_respite(self.cities[c].owner, Some(building), plot);
     }
 
     /// A city on `plot` was destroyed (not one changing hands): the plot is no lifeboat any more.
@@ -317,10 +356,12 @@ impl Game {
         }
         let turn = self.game_turn();
         let city = self.map.plots[plot].plot_city.map(|c| self.cities[c].name.clone()).unwrap_or_default();
-        let who = self.player_get_name(self.units[auric].owner);
+        let owner = self.units[auric].owner;
+        let who = self.player_get_name(owner);
         self.log.msg_to_at(turn, Audience::Everyone, self.map.xy(plot), LogMark::Event, || {
             format!("Auric ascends in {city}: the Armageddon counter rises by {LIFEBOAT_COUNTER}, and the Endless Winter begins. If Auric Ascended is alive and {who} holds {city} when Armageddon's timer runs out, {who} alone wins.")
         });
+        self.armageddon_respite(owner, None, plot);
     }
 
     /// The Endless Winter, while it can still win.
@@ -470,7 +511,29 @@ impl Game {
         }
         if !self.armageddon_began() && counter >= ARMAGEDDON_COUNTER {
             self.armageddon_begin();
+        } else if !self.armageddon_began() && counter >= CULTURE_SHOWN_COUNTER {
+            self.show_most_cultured_city();
         }
+    }
+
+    /// The city 100 would lock is on every civilization's map; those who see it for the first time
+    /// are told.
+    fn show_most_cultured_city(&mut self) {
+        let Some(c) = self.most_cultured_city() else { return };
+        let plot = self.city_plot(c);
+        let teams: Vec<TeamId> = self.team_ids().filter(|&t| self.team_is_alive(t) && !self.map.plots[plot].revealed[t]).collect();
+        if teams.is_empty() {
+            return;
+        }
+        for &t in &teams {
+            self.plot_set_revealed(plot, t, true, false, None, true);
+        }
+        let audience = self.audience_where(|p| teams.contains(&self.players[p].team));
+        let name = self.cities[c].name.clone();
+        let who = self.player_get_name(self.cities[c].owner);
+        self.log.msg_to_at(self.game_turn(), audience, self.map.xy(plot), LogMark::City, || {
+            format!("{name} ({who}) is the most cultured city: a lifeboat if it still is when the Armageddon counter reaches 100.")
+        });
     }
 
     /// The living Infernals (the first, with several; never a crusade's Host against them).

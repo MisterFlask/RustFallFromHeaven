@@ -15,7 +15,13 @@
 //! is within reach, peace wanted with everyone else meanwhile ([`truce`]), and razed when taken
 //! (which ends the winter). The Illians guard it ([`THRONE_GUARD`]) and bring Auric home for the
 //! end (`civs::illians`). Nobody hunts Auric himself.
+//!
+//! **Under way** ([`under_way`]): everyone sees Ascension, the Tower of Mastery and the final Altar being
+//! built, and the timer leaves time to answer. Ascension beats every other way to win, so its city
+//! is everyone's target at once. A wonder's is one for the demonic side and for a seeker, after the
+//! lifeboats that stand: the war begun now finds the lifeboat finished, and worth holding.
 
+use ffh_core::ffh::rituals::Ritual;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 
@@ -34,6 +40,8 @@ pub enum Stance {
 
 /// Campaign value of a lifeboat for a civilization that needs it: above any other city.
 const LIFEBOAT_VALUE: i32 = 6000;
+/// Campaign value of a city still building a lifeboat wonder: above other cities, below a lifeboat.
+const WONDER_UNDER_WAY_VALUE: i32 = 3000;
 /// Campaign value of the Endless Winter's city: above any lifeboat.
 const THRONE_VALUE: i32 = 12000;
 /// Extra defenders the Endless Winter's holder keeps in its city.
@@ -76,6 +84,32 @@ pub fn throne(g: &Game, p: PlayerId) -> Option<CityId> {
     ((theirs || lost) && g.players[g.cities[c].owner].team != team).then_some(c)
 }
 
+/// The cities building a ritual that decides the ending which `p` wants stopped or taken, Ascension's
+/// first, then in city order: another team's that can win by it.
+fn under_way(g: &Game, p: PlayerId) -> Vec<CityId> {
+    let st = stance(g, p);
+    if st == Stance::None {
+        return Vec::new();
+    }
+    let team = g.players[p].team;
+    let wonders = matches!(st, Stance::Seek | Stance::Destroy);
+    let mut out: Vec<(bool, CityId)> = Vec::new();
+    for c in g.cities.ids() {
+        let owner = g.cities[c].owner;
+        if g.players[owner].team == team || demonic_only(g, owner) {
+            continue;
+        }
+        let Some(r) = g.city_ending_ritual(c) else { continue };
+        let wonder = matches!(r, Ritual::Building(_));
+        // (A vassal's Ascension wins nothing; its lifeboat is its master's.)
+        if if wonder { wonders } else { wants_to_win(g, owner) } {
+            out.push((wonder, c));
+        }
+    }
+    out.sort();
+    out.into_iter().map(|(_, c)| c).collect()
+}
+
 /// Alive, with a city, and nobody's vassal; not the barbarians.
 fn wants_to_win(g: &Game, p: PlayerId) -> bool {
     let pl = &g.players[p];
@@ -101,14 +135,15 @@ pub fn stance(g: &Game, p: PlayerId) -> Stance {
     }
 }
 
-/// The cities `p` wants taken: the Endless Winter's first ([`throne`]); then, of the lifeboats, for
+/// The cities `p` wants taken: the Endless Winter's first ([`throne`]), those with one under way
+/// last ([`under_way`]); between them, of the lifeboats, for
 /// a seeker every one it does not hold, and for the demonic side those not already in the hands of
 /// a civilization that will raze its own.
 pub fn targets(g: &Game, p: PlayerId) -> Vec<CityId> {
     let st = stance(g, p);
     let throne = throne(g, p);
     if !matches!(st, Stance::Seek | Stance::Destroy) {
-        return throne.into_iter().collect();
+        return throne.into_iter().chain(under_way(g, p)).collect();
     }
     let team = g.players[p].team;
     let boats = lifeboats(g)
@@ -117,12 +152,18 @@ pub fn targets(g: &Game, p: PlayerId) -> Vec<CityId> {
         .filter(|&(c, _)| st != Stance::Destroy || !demonic_only(g, g.cities[c].owner))
         .map(|(c, _)| c)
         .filter(|&c| Some(c) != throne);
-    throne.into_iter().chain(boats).collect()
+    let mut out: Vec<CityId> = throne.into_iter().chain(boats).collect();
+    for c in under_way(g, p) {
+        if !out.contains(&c) {
+            out.push(c);
+        }
+    }
+    out
 }
 
 /// Is city `c` one `p` wants taken ([`targets`])?
 pub fn is_target(g: &Game, p: PlayerId, c: CityId) -> bool {
-    g.armageddon_began() && (g.city_is_lifeboat(c) || g.winter_city() == Some(c)) && targets(g, p).contains(&c)
+    g.armageddon_began() && (g.city_is_lifeboat(c) || g.winter_city() == Some(c) || g.city_ending_ritual(c).is_some()) && targets(g, p).contains(&c)
 }
 
 /// The owner of the Endless Winter's city, when `p` wants it taken and can reach its owner.
@@ -152,12 +193,18 @@ pub fn rival(g: &Game, p: PlayerId) -> Option<PlayerId> {
     }
     let ours: Vec<(i32, i32)> = g.players[p].cities.iter().map(|&c| (g.cities[c].x, g.cities[c].y)).collect();
     let team = g.players[p].team;
+    // (A lifeboat that stands, or Ascension under way, before a wonder still being built.)
     targets(g, p)
         .into_iter()
         .filter(|&c| !g.player_is_barbarian(g.cities[c].owner) && !g.teams[g.players[g.cities[c].owner].team].vassal[team])
-        .filter_map(|c| ours.iter().map(|&(x, y)| g.plot_distance(x, y, g.cities[c].x, g.cities[c].y)).min().map(|d| (d, c)))
+        .filter_map(|c| ours.iter().map(|&(x, y)| g.plot_distance(x, y, g.cities[c].x, g.cities[c].y)).min().map(|d| (wonder_only(g, c), d, c)))
         .min()
-        .map(|(_, c)| g.cities[c].owner)
+        .map(|(_, _, c)| g.cities[c].owner)
+}
+
+/// Is `c` a target only for the lifeboat wonder it is still building?
+fn wonder_only(g: &Game, c: CityId) -> bool {
+    !g.city_is_lifeboat(c) && g.winter_city() != Some(c) && matches!(g.city_ending_ritual(c), Some(Ritual::Building(_)))
 }
 
 /// Extra campaign value of city `c` for `p`.
@@ -165,7 +212,7 @@ pub fn city_bonus(g: &Game, p: PlayerId, c: CityId) -> i32 {
     if g.armageddon_began() && throne(g, p) == Some(c) {
         THRONE_VALUE
     } else if is_target(g, p, c) {
-        LIFEBOAT_VALUE
+        if wonder_only(g, c) { WONDER_UNDER_WAY_VALUE } else { LIFEBOAT_VALUE }
     } else {
         0
     }

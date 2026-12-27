@@ -32,6 +32,10 @@
 // - winter-screen.png: the Armageddon screen with the Endless Winter;
 // - winter-city.png: the capital's Armageddon section.
 // `--only winter` shoots these alone.
+// `stage beacon` (12 turns left; a rival builds the Tower of Mastery, the human the final Altar):
+// - beacon-map.png: the rival's city with its ritual's beam; beacon-row.png: the top bar's rituals;
+// - beacon-list.png: the rituals' full list.
+// `--only beacon` shoots these alone.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -211,14 +215,39 @@ async function winterShots(browser, bin, saves) {
   }
 }
 
+/** The lifeboat wonders under way: the map's beam, the top bar's row, the list. */
+async function beaconShots(browser, bin, saves) {
+  const st = await stage(bin, "beacon", path.join(saves, "beacon"));
+  const { page, server } = await openGame(browser, bin, saves, st);
+  try {
+    await shoot(page, await boxOf(page, ["#rituals"], 6), "beacon-row.png");
+    const [x, y] = st.at;
+    for (let i = 0; i < 2; i++) {
+      await page.evaluate(([x, y]) => window.ffh.mapView.centerOn(x, y, { animate: false }), [x, y]);
+      await sleep(frame());
+    }
+    await shoot(page, { x: VIEW.width / 2 - 260, y: VIEW.height / 2 - 330, w: 520, h: 480 }, "beacon-map.png");
+    await page.evaluate(() => document.getElementById("btn-rituals").click());
+    await until(() => page.evaluate(() => !!document.querySelector('.modal[data-tag="rituals"] .rituals-list')), "the rituals list", 30000);
+    await page.mouse.move(2, 2);
+    await sleep(800);
+    await shoot(page, await boxOf(page, ['.modal[data-tag="rituals"]'], 2), "beacon-list.png");
+    console.log(await page.evaluate(() => document.querySelector('.modal[data-tag="rituals"]').innerText));
+    await page.close();
+  } finally {
+    await server.stop();
+  }
+}
+
 async function main() {
   const pw = await loadPlaywright();
   if (!pw) return skipped("playwright is not installed");
   const bin = findBin(args.bin);
   const saves = tempDir("ffh-armageddon-shots-");
   const browser = await pw.chromium.launch(chromiumLaunch(!!args.gpu));
-  await winterShots(browser, bin, saves);
-  if (args.only === "winter") {
+  if (args.only !== "beacon") await winterShots(browser, bin, saves);
+  if (args.only !== "winter") await beaconShots(browser, bin, saves);
+  if (args.only === "winter" || args.only === "beacon") {
     await browser.close();
     if (errors) process.exit(1);
     return;

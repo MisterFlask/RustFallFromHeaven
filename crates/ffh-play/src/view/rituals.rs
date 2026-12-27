@@ -5,6 +5,7 @@
 //! the message log. The rules are ffh-core's (`ffh::world_rituals`); this file only reads them,
 //! and every sentence the page shows is written here.
 
+use ffh_core::ffh::rituals::Ritual;
 use ffh_core::ffh::world_rituals::WorldRitual;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
@@ -22,9 +23,76 @@ pub fn turns_text(n: i32) -> String {
     }
 }
 
-/// A ritual's name (`Ritual: Warcry`).
-pub fn ritual_name(d: &GameData, project: ProjectType) -> String {
-    crate::names::display(d, project).into_owned()
+/// A ritual's name (`Ritual: Warcry`, `Tower of Mastery`).
+pub fn ritual_name(d: &GameData, ritual: Ritual) -> String {
+    match ritual {
+        Ritual::Project(p) => crate::names::display(d, p).into_owned(),
+        Ritual::Building(b) => crate::names::display(d, b).into_owned(),
+    }
+}
+
+/// A ritual's data type (`PROJECT_ASCENSION`, `BUILDING_TOWER_OF_MASTERY`).
+pub fn ritual_type(d: &GameData, ritual: Ritual) -> &str {
+    match ritual {
+        Ritual::Project(p) => d.type_name(p),
+        Ritual::Building(b) => d.type_name(b),
+    }
+}
+
+/// Its keywords' reminder texts.
+fn ritual_reminders(d: &GameData, ritual: Ritual) -> Json {
+    crate::view::keywords::reminders(
+        d,
+        match ritual {
+            Ritual::Project(p) => crate::view::keywords::of_project(d, p),
+            Ritual::Building(b) => crate::view::keywords::of_building(d, b),
+        },
+    )
+}
+
+/// The rituals that decide the ending (Ascension, the Tower of Mastery, the final Altar) under
+/// way, first in the view's `rituals`: rows as a world ritual's with `ending` true and no
+/// `completed` or `next_cost`. Another player's shows once production goes into it.
+fn ending_rituals(v: &Viewer) -> Vec<Json> {
+    let g = v.g;
+    let d = g.d;
+    let mut out = Vec::new();
+    for c in g.cities.ids() {
+        let Some(r) = g.city_head_ritual(c).filter(|&r| g.ritual_decides_the_ending(r)) else { continue };
+        let p = g.cities[c].owner;
+        let progress = g.city_ritual_progress(c, r);
+        if progress <= 0 && p != v.h && !v.reveal {
+            continue;
+        }
+        let met = v.player_met(p);
+        let cost = g.city_production_needed(c);
+        let note = match r {
+            Ritual::Project(_) => "On completion: begins the [KW=KEYWORD_ENDLESS_WINTER]Endless Winter[\\KW].",
+            Ritual::Building(_) => "On completion: its city is a [KW=KEYWORD_LIFEBOAT]lifeboat[\\KW].",
+        };
+        out.push(crate::jobj! {
+            "player" => p,
+            "ending" => true,
+            "met" => met,
+            "mine" => p == v.h,
+            "civ" => if met { Json::opt_idx(g.player_get_civilization_type(p)) } else { Json::Null },
+            "name" => if met { civ_name(g, p) } else { "Unknown civilization".to_string() },
+            "ritual_name" => ritual_name(d, r),
+            "state" => if progress > 0 { "in_progress" } else { "queued" },
+            "city" => c,
+            "city_name" => city_name(g, c),
+            "x" => g.cities[c].x,
+            "y" => g.cities[c].y,
+            "progress" => progress,
+            "cost" => cost,
+            "percent" => percent(progress, cost),
+            "turns_left" => g.city_production_turns_left(c),
+            "pending" => false,
+            "note" => note,
+            "reminders" => crate::view::keywords::reminders(d, std::iter::once(d.t::<KeywordType>("KEYWORD_RITUAL")).chain(crate::view::keywords::in_text(d, note))),
+        });
+    }
+    out
 }
 
 /// A civilization's short name as the log writes it (`Hippus`).
@@ -81,12 +149,12 @@ fn tithe_note(g: &Game, p: PlayerId, project: ProjectType) -> Option<String> {
 /// the human may know it. A civilization the human's team has not met is `Unknown civilization`
 /// (no `civ`); the city and its plot are shown for every row, met or not: the start and the
 /// completion are announced to everyone. Another player's ritual queued with no production yet is
-/// idle (not announced). The human's own row adds its ritual's state (`note`: The Tithe's named
+/// idle (not announced). Before them, the rituals that decide the ending ([`ending_rituals`]). The human's own row adds its ritual's state (`note`: The Tithe's named
 /// rival), else null.
 pub fn rituals(v: &Viewer) -> Json {
     let g = v.g;
     let d = g.d;
-    let mut out = Vec::new();
+    let mut out = ending_rituals(v);
     for r in g.world_rituals() {
         let met = v.player_met(r.player);
         let state = row_state(v, &r);
@@ -99,7 +167,7 @@ pub fn rituals(v: &Viewer) -> Json {
             "civ" => if met { Json::opt_idx(g.player_get_civilization_type(r.player)) } else { Json::Null },
             "name" => if met { civ_name(g, r.player) } else { "Unknown civilization".to_string() },
             "ritual" => Json::idx(r.project),
-            "ritual_name" => ritual_name(d, r.project),
+            "ritual_name" => ritual_name(d, Ritual::Project(r.project)),
             "spell" => Json::opt_idx(r.spell),
             "state" => state,
             "city" => city,
@@ -115,7 +183,7 @@ pub fn rituals(v: &Viewer) -> Json {
             "next_cost" => r.next_cost,
             "note" => if r.player == v.h { tithe_note(g, r.player, r.project) } else { None },
             // Its keywords' reminder texts (World Ritual, Ritual), shown as chips.
-            "reminders" => crate::view::keywords::reminders(d, crate::view::keywords::of_project(d, r.project)),
+            "reminders" => ritual_reminders(d, Ritual::Project(r.project)),
         });
     }
     Json::Arr(out)
@@ -183,7 +251,7 @@ pub fn buildable_fields(g: &Game, c: CityId, project: ProjectType, enabled: bool
     if !g.project_is_ritual(project) {
         return;
     }
-    let reminders = crate::view::keywords::reminders(d, crate::view::keywords::of_project(d, project));
+    let reminders = ritual_reminders(d, Ritual::Project(project));
     if !g.project_is_world_ritual(project) {
         j.set("ritual", crate::jobj! { "rules" => Json::Null, "why" => Json::Null, "note" => Json::Null, "reminders" => reminders });
         return;
@@ -198,6 +266,15 @@ pub fn buildable_fields(g: &Game, c: CityId, project: ProjectType, enabled: bool
             "reminders" => reminders,
         },
     );
+}
+
+/// [`buildable_fields`] of a building that is a ritual (the Tower of Mastery, the final Altar of the
+/// Luonnotar): its reminders.
+pub fn buildable_building_fields(g: &Game, building: BuildingType, j: &mut Json) {
+    if g.building_is_ritual(building) {
+        let reminders = ritual_reminders(g.d, Ritual::Building(building));
+        j.set("ritual", crate::jobj! { "rules" => Json::Null, "why" => Json::Null, "note" => Json::Null, "reminders" => reminders });
+    }
 }
 
 /// The question asked before player `h` casts `spell` at `target`, when the cast has one: Name the
@@ -215,16 +292,15 @@ pub fn target_confirm(g: &Game, h: PlayerId, spell: SpellType, target: ffh_core:
     Some(crate::jobj! { "title" => crate::names::display(d, spell).into_owned(), "text" => text, "ok" => "Name" })
 }
 
-/// The city screen's ritual field `ritual_head`: the ritual (any project, ffh-core's
+/// The city screen's ritual field `ritual_head`: the ritual (ffh-core's
 /// `ffh::rituals`) in progress at the head of the queue, with the question asked before an action
 /// takes it off: `Abandon <ritual>? Its <N> production is lost.`
 pub fn city_fields(g: &Game, c: CityId, j: &mut Json) {
     let d = g.d;
-    let head = g.city_ritual_in_progress(c).map(|project| {
-        let name = ritual_name(d, project);
-        let progress = g.cities[c].project_production[project];
+    let head = g.city_ritual_in_progress(c).map(|ritual| {
+        let name = ritual_name(d, ritual);
+        let progress = g.city_ritual_progress(c, ritual);
         crate::jobj! {
-            "project" => Json::idx(project),
             "name" => name.as_str(),
             "progress" => progress,
             "confirm" => format!("Abandon {name}? Its {progress} production is lost."),

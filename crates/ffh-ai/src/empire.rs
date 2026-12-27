@@ -55,7 +55,7 @@ fn hurry(g: &mut Game, p: PlayerId) {
                 let cheap = info.attack_rating() > 0 && info.tier >= 2 && (at_war || mercenary) && hurries.iter().any(|&h| g.city_unit_rush_gold(c, h).is_some());
                 info.found || info.work_rate > 0 && info.attack_rating() == 0 || threatened && info.attack_rating() > 0 || cheap
             }
-            // A lifeboat wonder of our own (victory.rs) is bought as soon as the gold is there.
+            // A lifeboat wonder of our own (victory.rs): with citizens only (it is a ritual).
             None => crate::victory::builds_lifeboat(g, c), // victory-pursuit
         };
         let turns = g.city_production_turns_left(c);

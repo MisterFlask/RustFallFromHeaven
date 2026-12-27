@@ -131,7 +131,7 @@ fn a_ritual_passed_over_loses_its_production() {
     queue(&mut g, c, r.0, r.1);
     queue(&mut g, c, unit.0, unit.1);
     g.cities[c].project_production[ritual] = 30;
-    assert_eq!(g.city_ritual_in_progress(c), Some(ritual));
+    assert_eq!(g.city_ritual_in_progress(c), Some(ffh_core::ffh::rituals::Ritual::Project(ritual)));
     let plot = g.city_plot(c);
     assert!(g.ritual_sight.iter().any(|(p, _)| *p == plot));
 

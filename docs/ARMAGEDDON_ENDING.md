@@ -68,7 +68,7 @@ each player needs, in place of everyone attacking whoever is ahead.
 ## When the counter reaches 100
 
 - The ending is irreversible (the owner's ruling, 2026-12-06): from then on nothing lowers
-  the counter or stops the timer.
+  the counter or stops the timer. A lifeboat completed late puts it back up ("Time to answer").
 - A timer of 100 turns starts.
 - Every victory condition other than the three below and conquest (above) switches off.
 - **Carcosa rises.** A tile of water becomes a small landmass, joined to the major landmasses
@@ -231,6 +231,26 @@ The owner's ruling, 2026-12-06, after vassals became permanent and subordinate
 - **Wide empires.** Owning much of the map wins by domination before 100. After 100 it is only
   the means of holding one city.
 
+## Seen coming, and time to answer
+
+The owner's decisions, 2026-12-27: nobody loses to a lifeboat they had no chance to deal with. (Until
+then the Tower and the final Altar were told of only when complete, could be bought with gold on the
+last turn, and a completed Ascension beat everyone else's lifeboat on the spot.)
+
+- **Seen coming.** The Tower of Mastery and the final Altar are Rituals, as every project and so
+  Ascension already was (docs/CARDS.md, "World rituals"; the keyword's reminder): while one is its
+  city's first build everyone sees the city, switching to another build loses its production, and gold
+  does not hurry it (citizens and a Great Engineer do). The start and the abandonment of all three are
+  told to everyone, and the top bar shows each with its progress and turns left.
+- **The most cultured city** needs no building: from a counter of 75 on it is on everyone's map and
+  the Armageddon screen names its holder.
+- **Time to answer.** One of the three completed with fewer than 30 turns left puts the timer back up
+  to 30 (at Normal; 30% of the timer: 20 Quick, 45 Epic, 90 Marathon). It is a floor and not an
+  addition: one completed earlier changes nothing. It does not work for one who cannot win by it (a
+  vassal, the demonic side alone), and works once for each civilization and wonder, so razing and
+  rebuilding a Tower cannot hold off the end. A captured lifeboat gives no time: the last turn still
+  decides (below).
+
 ## Left as it is on purpose
 
 - **The last turn decides.** A lifeboat captured on the final turn of the timer counts for its
@@ -334,5 +354,7 @@ The owner's ruling, 2026-12-06, after vassals became permanent and subordinate
   Winter first, then the mortal one; the demonic one only if neither has a winner.
 - **Auric is one unit.** An illusion of him does not count. Lent to a crusade he still serves his
   lender. (`Winter::auric`, handed on by `unit_convert`.)
+- **The late lifeboat** (`Game::armageddon_respite`; `Armageddon::respites`, save format 108): the
+  timer's length grows, so what is measured from its start does too. The Ascension comes once a game.
 - **Games saved before the Endless Winter** (format 106 and older) load without The Draw. An Auric
   who had already ascended in one has no winter.

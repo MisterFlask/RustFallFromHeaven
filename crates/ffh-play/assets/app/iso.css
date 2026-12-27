@@ -213,6 +213,7 @@ html.iso .ritual-row .ritual-city { max-width: 6em; }
 html.iso .ritual-row .ritual-charge, html.iso .ritual-entry.pending .ritual-entry-where { color: #70e0b1; }
 html.iso #rituals .ritual-row.mine { box-shadow: none; }
 html.iso #rituals .ritual-row.mine .ritual-name { color: var(--iso-gold); }
+html.iso #rituals .ritual-row.ending .ritual-name { color: #ff9c86; }
 html.iso .ritual-entry { border-left-color: #3a4a74; }
 html.iso .ritual-entry.mine { border-left-color: var(--iso-gold); }
 html.iso .ritual-entry.in_progress .ritual-entry-where, html.iso .ritual-entry.queued .ritual-entry-where { color: #fff8e4; }

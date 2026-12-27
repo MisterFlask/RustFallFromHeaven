@@ -1,8 +1,9 @@
 // World rituals (docs/CARDS.md, "World rituals"; docs/HUMAN.md, "World rituals"): what the
 // player sees of every civilization's ritual.
 //
-// - The rituals element (`#rituals`, `renderRituals`): one row per ritual in progress (or queued by
-//   you) and per cast pending, anywhere: the civilization's colour, the ritual, the city, a
+// - The rituals element (`#rituals`, `renderRituals`): the rituals that decide the ending under way
+//   (Ascension, the Tower of Mastery, the final Altar: `ending`, named in red), then one
+//   row per world ritual in progress (or queued by you) and per cast pending, anywhere: the civilization's colour, the ritual, the city, a
 //   progress bar with `37%` and `6 turns`, or `Cast pending`. A click on a row centres the map on
 //   the city; "All" opens the full list. With nothing in progress and no cast pending it is not
 //   shown: an empty row takes no room. The menu's Rituals button (`#btn-rituals`) opens the full
@@ -30,7 +31,7 @@ addHelp({
   id: "rituals",
   group: "Playing",
   order: 7,
-  title: "World rituals",
+  title: "Rituals",
   // The reference page of the rituals' rules: full prose, the keywords marked (their reminder
   // texts are the same rules, said once).
   body: () => [
@@ -39,14 +40,14 @@ addHelp({
       [
         "Each civilization unlocks its world spell by completing its [KW=KEYWORD_WORLD_RITUAL]world ritual[\\KW] (a project) in a city.",
         "Untargeted world spells trigger automatically on completion. Targeted world spells must be cast before ending the turn (if no valid target exists, you can end the turn and the cast stays pending).",
-        "Every project is a [KW=KEYWORD_RITUAL]ritual[\\KW]: switching production loses all progress.",
+        "Every project is a [KW=KEYWORD_RITUAL]ritual[\\KW], and so are the Tower of Mastery and the final Altar of the Luonnotar: switching production loses all progress.",
         "Rituals cannot be hurried with gold, though hurrying with population is allowed.",
         "While a ritual is in production, its city's tile is revealed to all players (marked in violet on the minimap).",
         "Each player can have at most one world ritual in progress at a time, and cannot start another while a cast is pending.",
         "Cost doubles after each completion.",
-        "All players are notified when any world ritual is started, canceled, or completed.",
+        "All players are notified when a world ritual, Ascension, the Tower of Mastery, or the final Altar of the Luonnotar is started, canceled, or completed.",
         "Some world rituals apply their effect directly on completion without a spell.",
-        "The Rituals bar under the top bar shows while a world ritual is in progress or a cast is pending; click All on it, or the menu's Rituals button at any time, to see every civilization's ritual.",
+        "The Rituals bar under the top bar shows while one of these is in progress or a cast is pending; click All on it, or the menu's Rituals button at any time, to see every civilization's ritual.",
       ].map((t) => h("li", markup(t))),
     ),
   ],
@@ -68,7 +69,7 @@ function centre(r) {
 function rowEl(r) {
   const st = rowStatus(r);
   return h(
-    `button.ritual-row${r.mine ? ".mine" : ""}${st.pending ? ".pending" : ""}`,
+    `button.ritual-row${r.mine ? ".mine" : ""}${r.ending ? ".ending" : ""}${st.pending ? ".pending" : ""}`,
     {
       "data-player": r.player,
       "aria-label": rowLabel(r),
@@ -117,7 +118,7 @@ export function renderRituals() {
 /** The full list: every civilization's ritual, idle ones too. */
 export function openRitualsPanel() {
   const rows = S.view?.rituals ?? [];
-  const m = openModal({ title: "World rituals", tag: "rituals", className: "rituals-panel", buttons: [{ label: "Close", value: null }] });
+  const m = openModal({ title: "Rituals", tag: "rituals", className: "rituals-panel", buttons: [{ label: "Close", value: null }] });
   m.setBody(
     rows.length
       ? h(
@@ -125,7 +126,7 @@ export function openRitualsPanel() {
           rows.map((r) => {
             const [where, counts] = listLines(r);
             return h(
-              `li.ritual-entry.${r.state}${r.mine ? ".mine" : ""}`,
+              `li.ritual-entry.${r.state}${r.mine ? ".mine" : ""}${r.ending ? ".ending" : ""}`,
               // A landscape can give away an unmet rival as surely as a name.
               { "data-player": r.player, "data-realm": r.met ? tname("CivilizationType", r.civ) : null },
               h("div.ritual-entry-head", swatch(r), h("b", r.name), h("span.dim", " · "), h("span", r.ritual_name)),
@@ -134,7 +135,7 @@ export function openRitualsPanel() {
                 where,
                 r.x !== null && r.x !== undefined ? [" ", h("button.link.small", { title: `Show ${r.city_name} on the map`, "aria-label": `Show ${r.city_name} on the map`, onclick: () => (m.close(null), centre(r)) }, "⌖")] : null,
               ),
-              r.note ? h("div.ritual-entry-note", r.note) : null,
+              r.note ? h("div.ritual-entry-note", markup(r.note)) : null,
               keywordChips(r.reminders),
               h("div.ritual-entry-counts.dim", counts),
             );
