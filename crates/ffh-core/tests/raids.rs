@@ -240,6 +240,46 @@ fn overrun_takes_what_the_city_loses_and_the_modifier_goes_with_the_raiders() {
     assert_eq!((w.rate(YieldType::YIELD_PRODUCTION), w.rate(YieldType::YIELD_COMMERCE)), (prod, comm));
 }
 
+/// The Doviello's raids and captured cities give research too: half the gold taken, on the
+/// technology they research, or kept for the next one.
+#[test]
+fn the_doviello_plunder_research() {
+    let mut w = world();
+    let (p0, c, d) = (w.p0, w.city, w.g.d);
+    w.g.setup.players[0].civ = Some(d.t::<CivilizationType>("CIVILIZATION_BANNOR"));
+    let a = w.army(p0, "UNIT_WARRIOR", 12, 5);
+    w.raid(a);
+    assert_eq!(w.g.army_raid_forecast(a, c).shares[0].research, 0, "no other civilization's");
+    w.g.setup.players[0].civ = Some(d.t::<CivilizationType>("CIVILIZATION_DOVIELLO"));
+    let forecast = w.g.army_raid_forecast(a, c).shares[0].clone();
+    assert!(forecast.gold >= 4, "{forecast:?}");
+    assert_eq!(forecast.research, forecast.gold / 2);
+    let tech = d.t::<TechType>("TECH_MINING");
+    let team = w.g.players[p0].team;
+    w.g.team_set_has_tech(team, tech, false, None, false, false);
+    w.g.player_clear_research_queue(p0);
+    w.g.player_push_research(p0, tech, true);
+    assert_eq!(w.g.player_get_current_research(p0), Some(tech));
+    let before = w.g.team_get_research_progress(team, Some(tech));
+    w.g.player_do_raids(w.p1);
+    let share = w.g.city_raid_calc(c).shares[0].clone();
+    assert_eq!(share, forecast);
+    assert_eq!(w.g.team_get_research_progress(team, Some(tech)) - before, share.research);
+    let lines = w.g.raid_calc_lines(c, &w.g.city_raid_calc(c));
+    assert!(lines.last().unwrap().ends_with(&format!("50% of {} gold = {} research.", share.gold, share.research)), "{lines:?}");
+    assert!(w.logged(&format!("{} gold and {} research", share.gold, share.research)));
+
+    // A captured city, with nothing being researched: kept for the next technology.
+    w.g.player_clear_research_queue(p0);
+    w.g.city_set_population(c, 3);
+    w.g.cities[c].game_turn_acquired = -100; // (the capture gold grows with the turns it was held)
+    let (gold, kept) = (w.g.players[p0].gold, w.g.players[p0].overflow_research);
+    w.g.player_acquire_city(p0, c, true, false, true);
+    let took = w.g.players[p0].gold - gold;
+    assert!(took > 1, "{took}");
+    assert_eq!(w.g.players[p0].overflow_research - kept, took / 2);
+}
+
 #[test]
 fn two_raiders_share_the_take() {
     let mut w = world();

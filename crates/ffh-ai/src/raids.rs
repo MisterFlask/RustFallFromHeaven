@@ -75,9 +75,10 @@ fn breaks_investment(g: &Game, grp: GroupId, here: PlotIdx, c: CityId) -> bool {
     dist(g, here, cp) == 1 && g.city_siege_counts(c) && !g.city_invested_after_move(c, &g.groups[grp].units, cp)
 }
 
-/// The gold army `a`'s share of a raid on `c` would bring each turn (overrun).
-pub(crate) fn forecast_gold(g: &Game, a: ArmyId, c: CityId) -> i32 {
-    g.army_raid_forecast(a, c).shares.iter().find(|s| s.army == a).map_or(0, |s| s.gold)
+/// What army `a`'s share of a raid on `c` would bring each turn (overrun): its gold and the
+/// research that comes with it (the Doviello's).
+pub(crate) fn forecast_take(g: &Game, a: ArmyId, c: CityId) -> i32 {
+    g.army_raid_forecast(a, c).shares.iter().find(|s| s.army == a).map_or(0, |s| s.gold + s.research)
 }
 
 /// A hold point (module comment): the stack takes the Raid order on the city whose countryside it
@@ -111,7 +112,7 @@ fn take(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, a: ArmyId) -> bool 
         crate::trace!(g, p, "raid: stack {:?} keeps {} invested, does not raid it", grp, city_name(g, c));
         return false;
     }
-    let gold = forecast_gold(g, a, c);
+    let gold = forecast_take(g, a, c);
     if gold < 1 {
         crate::trace!(g, p, "raid: stack {:?}: {} would yield no gold", grp, city_name(g, c));
         return false;
@@ -195,9 +196,10 @@ mod tests {
 
     /// Player 0's city on (3, 5) and player 1's on (12, 5) of the testkit's landmass, at war, no
     /// roads; player 1 owns every plot within 2 of its city (its countryside), the rest is nobody's.
-    /// The enemy city has some production and commerce to take.
+    /// The enemy city has some production and commerce to take. Player 0 is the Bannor, who go out
+    /// of their way for no raid (the Doviello do, `traits::raid`).
     fn raid_game() -> (Game, CityId) {
-        let mut g = crate::testkit::one_landmass_game(7);
+        let mut g = crate::testkit::one_landmass_game_with(7, &["CIVILIZATION_BANNOR"]);
         let (p0, p1) = (PlayerId(0), PlayerId(1));
         g.player_init_city(p0, 3, 5, true, true);
         let theirs = g.player_init_city(p1, 12, 5, true, true);
@@ -256,7 +258,7 @@ mod tests {
         guard(&mut g, "UNIT_WARRIOR", 1);
         let (a, grp, u) = army(&mut g, "UNIT_AXEMAN", 10, 5, 3);
         assert!(g.plot_in_countryside(g.unit_plot(u), theirs));
-        assert!(forecast_gold(&g, a, theirs) >= 1);
+        assert!(forecast_take(&g, a, theirs) >= 1);
         let mut v = view(&g);
         crate::military::army(&mut g, &mut v, grp, u);
         assert_eq!(g.armies[a].station, Station::Raid(theirs), "the idle stack raids instead of walking home");
@@ -337,14 +339,23 @@ mod tests {
 
     #[test]
     fn a_raiders_stack_walks_to_a_raidable_countryside() {
+        walks_to_a_raidable_countryside(true);
+    }
+
+    #[test]
+    fn a_plundering_civilization_walks_there_without_the_trait() {
+        walks_to_a_raidable_countryside(false);
+    }
+
+    fn walks_to_a_raidable_countryside(with_trait: bool) {
         let mut g = crate::testkit::one_landmass_game_with(7, &["CIVILIZATION_DOVIELLO"]);
         let (p0, p1) = (PlayerId(0), PlayerId(1));
-        // The Raiders trait for player 0 (whatever its leader).
+        // The Doviello plunder research, so they set out without the Raiders trait too.
         let raiders = g.d.t::<TraitType>("TRAIT_RAIDERS");
-        if !g.players[p0].traits[raiders] {
-            g.player_set_has_trait(p0, raiders, true);
+        if g.players[p0].traits[raiders] != with_trait {
+            g.player_set_has_trait(p0, raiders, with_trait);
         }
-        assert!(crate::traits::has(&g, p0, crate::traits::Trait::Raiders));
+        assert_eq!(crate::traits::has(&g, p0, crate::traits::Trait::Raiders), with_trait);
         g.player_init_city(p0, 3, 5, true, true);
         let theirs = g.player_init_city(p1, 12, 5, true, true);
         for q in g.map.plot_ids() {

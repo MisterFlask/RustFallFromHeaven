@@ -705,6 +705,44 @@ fn dissolution_fires_on_objective_term_and_last_unit() {
     assert!(!g.players[host].alive);
 }
 
+/// A unit made in an enemy's city takes it, so a lent one must not stand in another team's; and a
+/// caravan has no part in a war.
+#[test]
+fn a_caravan_and_a_unit_in_another_teams_city_cannot_be_lent() {
+    let mut g = game(Arc::new(Script::default()));
+    let id = call(&mut g, &[A]);
+    let caravan = unit(&mut g, A, "UNIT_CARAVAN", 3, 4);
+    let guest = unit(&mut g, A, "UNIT_WARRIOR", 3, 10);
+    let home = unit(&mut g, A, "UNIT_WARRIOR", 3, 4);
+    assert!(g.unit_plot_opt(guest).is_some_and(|p| g.map.plots[p].plot_city.is_some_and(|c| g.cities[c].owner == B)), "a guest in B's city");
+    assert!(!g.crusade_unit_lendable(caravan));
+    assert!(!g.crusade_unit_lendable(guest));
+    assert!(g.crusade_lend(id, A, &[guest]).is_err());
+    assert!(g.crusade_unit_lendable(home), "its own city is no bar");
+    g.crusade_lend(id, A, &[home]).unwrap();
+}
+
+/// A Host unit with no lender dies when the crusade ends and drops its item, which must not stay
+/// with the Host: the next crusade reuses the slot.
+#[test]
+fn an_item_dropped_as_a_crusade_ends_lies_on_the_ground() {
+    let mut g = game(Arc::new(Script::default()));
+    let id = call(&mut g, &[A]);
+    let host = host_of(&g, id);
+    let hu = unit(&mut g, host, "UNIT_WARRIOR", 14, 6);
+    let item = g.d.t::<UnitType>("EQUIPMENT_ATHAME");
+    let held = g.d.units[item].equipment_promotion.expect("the item's promotion");
+    g.unit_set_has_promotion(hu, held, true);
+    g.crusade_dissolve(id, Dissolution::Term);
+    assert!(g.players[host].units.is_empty(), "nothing stays the Host's");
+    let plot = g.map.plot_idx(14, 6).unwrap();
+    let lying: Vec<UnitId> = g.map.plots[plot].units.clone();
+    assert_eq!(lying.len(), 1);
+    assert_eq!((g.units[lying[0]].unit_type, g.units[lying[0]].owner), (item, g.barbarian_player()));
+    call(&mut g, &[A]);
+    assert!(g.map.plot_ids().all(|p| g.map.plots[p].units.iter().all(|&u| g.units.contains(u))), "no plot lists a unit that is gone");
+}
+
 #[test]
 fn survivors_and_heroes_return_home_with_their_promotions() {
     let mut g = game(Arc::new(Script::default()));

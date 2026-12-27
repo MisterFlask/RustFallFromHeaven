@@ -171,6 +171,18 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   Library, Mage Guild or Alchemy Lab; fighters at +25% cost) and their home terrain (docs/MAPGEN.md)
   gave them nothing. Production and not food, so that their cities stay small.
   Measured in docs/AI_LOG.md, "The Doviello's tundra".
+- **The Doviello plunder research** (2026-12-27, the owner's go-ahead). `plunder_research_percent` 50
+  of their entry in `civilizations.jsonc`: a raid (docs/RAIDS.md, section 5) and a captured city,
+  kept or razed, also give them research equal to half the gold taken, rounded down
+  (`Game::plunder_research`), on the technology they research or kept for the next. Why: they build no
+  Library, and this rewards what they are for. It belongs to the civilization and not to the Raiders
+  trait, so both leaders have it. The number starts small; a city is stripped after 5 overrun turns
+  and rests 15, so one neighbour cannot be farmed. Measured in docs/AI_LOG.md, "Every civilization on
+  The Marches".
+- **What a crusade may be lent** (2026-12-27, crash fixes; docs/CRUSADE.md, "Lending"). No Caravans, and
+  no unit standing in another team's city: the Host's copy made there captured the city. An item
+  dropped by a Host unit that dies as the crusade ends lies on the ground as the barbarians' (the
+  city owner's in a city) instead of staying with a player that is gone.
 - **The Doviello are few and hardy** (2026-12-25, the owner's design: the opposite of the Clan of
   Embers' hordes). Three fields of their entry in `civilizations.jsonc`:
   - `squad_places_change` -1: their squads hold 2, 3 with Warfare and 4 with Military Strategy

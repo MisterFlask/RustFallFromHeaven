@@ -42,7 +42,11 @@ homelands (Fractal, the default of `ffh stats`) they seldom have much tundra: no
 
 Three games crashed and are left out, in code this change does not touch: old build, seeds 70012 and
 70047 (`crusade_lend` -> `unit_convert` on a unit already gone); new build, seed 70051
-(`reach::Flood::visible_enemy` -> `unit_is_invisible` on a unit already gone). Not fixed.
+(`reach::Flood::visible_enemy` -> `unit_is_invisible` on a unit already gone).
+**Since:** fixed the same day. The first two: the AI lent a crusade a Caravan standing in an enemy's
+city, and the Host's copy made there took the city. The third: a Host unit died as its crusade ended
+and dropped an item that stayed the Host's, whose slot was then reused (docs/PORTING.md, "What a crusade may
+be lent"). All three games now finish.
 
 ## The Sheaim win only the demonic way (2026-12-27; a rules change the AI answers)
 

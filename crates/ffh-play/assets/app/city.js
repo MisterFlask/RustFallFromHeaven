@@ -631,7 +631,7 @@ function raidView(c) {
     h(`p${tone ? `.${tone}` : ""}`, r.label),
     h("p", r.text),
     by.length ? h("p.raid-raiders", `Raiders: ${by.join(", ")}.`) : null,
-    r.state === "stripped" ? null : withCalc(h("p.raid-take", `Lost: ${r.lost} production and commerce per turn. Raiders' gold: ${r.gold} per turn.`), r.calc),
+    r.state === "stripped" ? null : withCalc(h("p.raid-take", `Lost: ${r.lost} production and commerce per turn. Raiders' gold: ${r.gold} per turn.${r.research ? ` Raiders' research: ${r.research} per turn.` : ""}`), r.calc),
   );
 }
 

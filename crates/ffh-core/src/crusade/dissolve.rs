@@ -196,6 +196,12 @@ impl Game {
             }
             self.crusade_send_home(u);
         }
+        // An item one of them dropped as it died is the Host's too: it lies where it fell.
+        for u in self.players[host].units.clone() {
+            if self.units.contains(u) {
+                self.crusade_leave_item(u);
+            }
+        }
 
         // A loan's ongoing payments end with it.
         let lenders = self.crusades[idx].lenders.clone();
@@ -209,6 +215,17 @@ impl Game {
         self.crusades.remove(idx);
         self.log.msg_to(turn, Audience::Tools, || format!("Crusade {} dissolved ({:?})", id.0, reason));
         self.crusade_reports.push(report);
+    }
+
+    /// Item `u` dropped by a Host unit goes to the owner of the city it lies in, else to the
+    /// barbarians, for anyone to pick up.
+    fn crusade_leave_item(&mut self, u: UnitId) {
+        let plot = self.unit_plot(u);
+        let to = match self.map.plots[plot].plot_city {
+            Some(c) => self.cities[c].owner,
+            None => self.barbarian_player(),
+        };
+        self.crusade_change_owner(u, to, None);
     }
 
     /// Host unit `u` goes home: to its lender's nearest city with its promotions, or dies (no

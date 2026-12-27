@@ -110,7 +110,9 @@ order (a stripped city counts down first, section 6; a city with no raiders take
    The raiders gain what the city loses, as gold: the production and commerce yield rates
    without the modifier less with it, split equally between the raiding armies left (the
    remainder to the first by army id), each share raised by its owner's pillage gold modifier
-   (`Player::pillaging_gold`, the Raiders trait). `Game::city_raid_calc(c)` gives the parts for
+   (`Player::pillaging_gold`, the Raiders trait). The Doviello also gain research, half of that
+   gold (`plunder_research_percent`, `Game::plunder_research`; a captured city's gold gives it
+   too). `Game::city_raid_calc(c)` gives the parts for
    the tooltips (CLAUDE.md, "a number the rules calculate shows its calculation").
 
 ## 6. Stripped
@@ -147,7 +149,8 @@ docs/HUMAN.md, "Raids"; shots in `docs/shots/raids/`, made by `tools/raids-shots
   and the take's calculation (`calc`, `Game::raid_calc_lines`: `Production: 4 at +0% less 2 at
   -50% = 2.`, `Commerce: 14 at +0% less 7 at -50% = 7.`, `Loss: 2 + 7 = 9.`, `Split: 15 ÷ 2 = 7,
   the remainder 1 to the 1st Army.` with several raiders, `2nd Army: 9 + 100% (Raiders) = 18
-  gold.`; the percents are the city's yield modifier over 100, with and without the raid). Refused
+  gold.`, and for the Doviello `Take: 18 gold and 9 research a turn` and `2nd Army: 50% of 18 gold =
+  9 research.`; the percents are the city's yield modifier over 100, with and without the raid). Refused
   (`army_raid_refusal`), it is shown disabled with the reason in red first in its tooltip (`why`).
   (The texts name the army's group: that is a "1st Group" unless it was formed into an
   army under Military State, docs/ARMIES.md.) Not shown on no enemy countryside. While the army holds the order: `Stop raiding` (`army:
@@ -188,7 +191,8 @@ docs/HUMAN.md, "Raids"; shots in `docs/shots/raids/`, made by `tools/raids-shots
   with its map position): the order taken (both sides); each sally (the battle report); the take
   each turn (both sides, with the gold); driven off; stripped; the order ended and why.
 - **Stages.** `ffh-play stage raid-order DIR` (your army of three Axemen on a cottage next to an
-  enemy city, at war, the order open), `raid-overrun DIR` (your city raided by the rival's army,
+  enemy city, at war, the order open), `raid-order-doviello DIR` (the same as the Doviello),
+  `raid-overrun DIR` (your city raided by the rival's army,
   no sally force, its raid step run: overrun), `raid-contested DIR` (the same with posture Always and a
   Warrior at 10% HP that sallies and does not drive the raiders off: contested). Tests:
   `crates/ffh-play/tests/raids.rs`.
@@ -227,7 +231,7 @@ A rules change is not gated on the AI (CLAUDE.md, "AI changes"); what it does (`
   Raiders' walk, gathering into a bigger stack, the walk home) never see a raiding stack whose raid
   holds and pays. Next to its operation's target in a Strike, StepIn or March phase, a stack
   raiding that city ends the order (`raids::stop_raiding`) and besieges it.
-- **The Raiders trait** (`traits::raid`, a stack no operation needs): on a raidable countryside
+- **The Raiders trait** and the Doviello under any leader, whose raids also give research (`traits::raid`, a stack no operation needs): on a raidable countryside
   (a civilization's city at war, not stripped) it takes the order there; else it walks to the
   countryside of the enemy city within two turns whose forecast share is largest (a plot whose
   danger is under two thirds of the stack's defense and that holds no enemy unit it sees, two

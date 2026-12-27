@@ -729,6 +729,9 @@ pub fn civ_help(d: &GameData, c: CivilizationType) -> String {
     if info.fighter_cost_percent != 0 {
         special.push(format!("{:+}%[ICON_PRODUCTION] cost for those units", info.fighter_cost_percent));
     }
+    if info.plunder_research_percent != 0 {
+        special.push(format!("Raids and captured cities also give [ICON_RESEARCH] equal to {}% of the [ICON_GOLD] taken", info.plunder_research_percent));
+    }
     // This game's (docs/CARDS.md, Wake the Hill Clans).
     for y in 0..YieldType::NUM {
         let n = info.hills_yield_change[y];

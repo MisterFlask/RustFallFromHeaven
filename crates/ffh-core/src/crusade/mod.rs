@@ -325,7 +325,8 @@ impl Game {
     }
 
     /// Can unit `u` be lent at all (a combat land unit of its own, not temporary, not aboard or
-    /// carrying anything, not already serving a Host)?
+    /// carrying anything, not already serving a Host)? Not a caravan, which only trades, nor a
+    /// unit in another team's city: the Host's unit made in its place would take the city.
     pub fn crusade_unit_lendable(&self, u: UnitId) -> bool {
         let unit = &self.units[u];
         unit.lent.is_none()
@@ -338,7 +339,8 @@ impl Game {
             && unit.cargo == 0
             && self.crusade_unit_force(u) > 0
             && !self.player_is_crusade_host(unit.owner)
-            && self.unit_plot_opt(u).is_some()
+            && !self.unit_is_caravan(u)
+            && self.unit_plot_opt(u).is_some_and(|p| self.map.plots[p].plot_city.is_none_or(|c| self.city_team(c) == self.unit_get_team(u)))
     }
 
     /// Military strength of `p`: the strength of every unit it could lend.

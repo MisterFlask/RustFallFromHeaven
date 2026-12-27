@@ -57,6 +57,20 @@ fn station(s: &Session, a: ArmyId) -> Json {
     all.as_arr().unwrap().iter().find(|j| j.get("id") == Some(&Json::from(a))).unwrap().get("station").unwrap().clone()
 }
 
+/// The Doviello's take names its research, in the action and in its calculation.
+#[test]
+fn the_doviello_raid_order_shows_its_research() {
+    let (s, st, root) = staged("raid-order-doviello");
+    let raid = army_action(&s, &st.req::<Vec<UnitId>>("units").unwrap(), "raid").expect("the Raid action");
+    let share = s.g.army_raid_forecast(st.req("army").unwrap(), st.req("city").unwrap()).shares[0].clone();
+    assert!(share.research > 0, "{share:?}");
+    let help = text(&raid, "help");
+    assert!(help.starts_with(&format!("Take: {} gold and {} research a turn at 50%.", share.gold, share.research)), "{help}");
+    let calc = arr(&raid, "calc");
+    assert!(calc.last().unwrap().as_str().unwrap().ends_with(&format!("50% of {} gold = {} research.", share.gold, share.research)), "{calc:?}");
+    let _ = std::fs::remove_dir_all(root);
+}
+
 #[test]
 fn the_raid_order_is_offered_taken_and_ended_from_the_unit_panel() {
     let (mut s, st, root) = staged("raid-order");

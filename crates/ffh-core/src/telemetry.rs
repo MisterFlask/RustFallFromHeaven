@@ -1031,6 +1031,11 @@ impl Game {
         });
     }
 
+    /// Research `p` gained from a raid's or a captured city's gold.
+    pub(crate) fn tel_plunder_research(&self, p: PlayerId, research: i32) {
+        self.telemetry.with(|t| t.count(p, "plunder", "research", research as i64));
+    }
+
     pub(crate) fn tel_improvement(&self, u: UnitId, build: BuildType) {
         let p = self.units[u].owner;
         let name = self.d.builds[build].base.type_.as_str();

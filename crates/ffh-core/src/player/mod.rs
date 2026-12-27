@@ -879,6 +879,10 @@ fn reset_player(g: &mut Game, p: PlayerId) {
         g.cities.remove(id);
     }
     for id in old.units {
+        // (Off its plot's list too, or the plot would list a unit that is gone.)
+        if let Some(plot) = g.units.contains(id).then(|| g.unit_plot_opt(id)).flatten() {
+            g.plot_remove_unit(plot, id);
+        }
         g.units.remove(id);
     }
     for id in old.groups {

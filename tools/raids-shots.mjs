@@ -4,7 +4,7 @@
 // HD-2D map (`?renderer=hd2d&force3d=1`; SwiftShader here unless --gpu).
 //
 //   node tools/raids-shots.mjs --bin <built>/ffh-play [--out docs/shots/raids]
-//                              [--assets crates/ffh-play/assets] [--gpu] [--only order,overrun,contested]
+//                              [--assets crates/ffh-play/assets] [--gpu] [--only order,doviello,overrun,contested]
 //
 // - `order` (`stage raid-order`, the human's army on a cottage of an enemy city's countryside):
 //   raid-order.png (the unit panel's `Raid <city>` with its tooltip: the take and its
@@ -12,6 +12,8 @@
 //   card's description), then the order taken: raid-army-line.png (the panel's army line,
 //   `Raiding <city>.`), raid-stop.png (Stop raiding with its tooltip) and
 //   armies-raiding.png (the Military screen's row).
+// - `doviello` (`stage raid-order-doviello`): raid-order-doviello.png (the same tooltip with the
+//   research the Doviello take).
 // - `overrun` (`stage raid-overrun`, the human's city raided, its raid step run): raid-plate.png
 //   (the HD-2D plate `<city> · Overrun` ringed in amber), city-raid.png (the city screen's Raid
 //   section with its calculation's tooltip open), city-sally.png (the Sally selector) and
@@ -153,6 +155,17 @@ async function centre(page, x, y, wait) {
 
 const frame = () => (args.gpu ? 2500 : 25000);
 
+// ---- `raid-order-doviello`: the take with its research ----
+async function shotsDoviello(browser, bin, saves) {
+  await onStage(browser, bin, saves, "raid-order-doviello", async (page, st) => {
+    await selectUnits(page, st.units);
+    const raid = '#unit-panel button.action[data-kind="army"][data-type="raid"]';
+    await until(() => page.evaluate((s) => !!document.querySelector(s), raid), "the Raid action", 20000);
+    await hover(page, raid);
+    await crop(page, [raid, ...TIP], "raid-order-doviello.png", { maxW: 700 });
+  });
+}
+
 // ---- `raid-order`: the order, the pillage refused, the order taken ----
 async function shotsOrder(browser, bin, saves) {
   await onStage(browser, bin, saves, "raid-order", async (page, st) => {
@@ -247,6 +260,7 @@ async function main() {
   const browser = await pw.chromium.launch(chromiumLaunch(!!args.gpu));
   try {
     if (want("order")) await shotsOrder(browser, bin, saves);
+    if (want("doviello")) await shotsDoviello(browser, bin, saves);
     if (want("overrun")) await shotsOverrun(browser, bin, saves);
     if (want("contested")) await shotsContested(browser, bin, saves);
   } finally {

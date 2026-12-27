@@ -2749,7 +2749,7 @@ fn lendable_units(g: &Game, h: PlayerId, units: &[UnitId]) -> Result<(), CmdErr>
             return Err(invalid(format!("field `units`: unit {} twice", u.0)));
         }
         if !g.crusade_unit_lendable(u) {
-            return Err(cannot(format!("the {} cannot be lent (only combat land units, not summoned, not aboard a ship or carrying units)", names::display(g.d, g.units[u].unit_type))));
+            return Err(cannot(format!("the {} cannot be lent (only combat land units, not summoned, not aboard a ship or carrying units, not in another civilization's city)", names::display(g.d, g.units[u].unit_type))));
         }
     }
     Ok(())

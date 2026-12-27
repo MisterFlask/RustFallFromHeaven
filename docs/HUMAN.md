@@ -1481,7 +1481,7 @@ plate ringed in dashed amber while contested or overrun (a besieged city's solid
 in the compact city panel and the plot tooltip; your city's screen has a chip, a **Raid** section
 (the rule, the raiders, what is lost and the raiders' gold a turn, its calculation as the
 tooltip) and in every city of yours a **Sally** section: the posture (Never, When favoured,
-Always; `city_sally`) with its rule. Staged saves: `raid-order`, `raid-overrun`,
+Always; `city_sally`) with its rule. Staged saves: `raid-order`, `raid-order-doviello`, `raid-overrun`,
 `raid-contested`.
 
 Muster (docs/MUSTER.md, sections 3 and 10; `src/view/armies.rs`, `app/armies.js`; shots in
@@ -1724,7 +1724,7 @@ cargo build --release
                               [--keep-saves] [--out results.tsv] [--filter TEXT] [--list] [--check-every N] [--save-check-every N]
 ./target/release/ffh-play agent [GAME] [--on-eof quit|end-turn] [--progress]
 ./target/release/ffh-play serve [GAME] [--port 8642] [--bind ADDR] [--assets DIR]
-./target/release/ffh-play stage capture|attack|automoves|load|trade|...|rituals|rituals-pending|rituals-hurry|raid-order|raid-overrun|raid-contested DIR
+./target/release/ffh-play stage capture|attack|automoves|load|trade|...|rituals|rituals-pending|rituals-hurry|raid-order|raid-order-doviello|raid-overrun|raid-contested DIR
 ./target/release/ffh-play bench [--quick] [--seed N] [--turns T] [--runs R] [--world W] [--opponents N] [--ffh PATH] [--json]
 ./target/release/ffh-play export-site OUT [--data DIR]  # the static site's client and data (docs/WEB.md)
     GAME: [--saves DIR | --no-saves] [--autosaves N] [--setup JSON] [--seed N] [--opponents N] [--world W] [--map NAME]
@@ -1792,7 +1792,7 @@ cargo build --release
   Fire I and an Axeman Enchantment I, so the battle opens with their innate Firebolt and Keen Edge:
   docs/ENGAGEMENTS.md, "Battle spells"), `auras`, `summons`, `heroes`, `guards`, `barbarian-band`,
   `lair`, `lair-epic`, `waypoints`, `sea`, `ice`;
-  - `siege-hunger`, `siege-starvation`, `siege-relief`, `siege-attacker`; `raid-order`,
+  - `siege-hunger`, `siege-starvation`, `siege-relief`, `siege-attacker`; `raid-order`, `raid-order-doviello`,
     `raid-overrun`, `raid-contested`; `raid-war`, `raid-war-on`, `raid-war-over`,
     `raid-war-raided`, `raid-war-quiet`; `casus-belli-raided`, `casus-belli-raider`,
     `casus-belli-war`, `casus-belli-defending`, `casus-belli-lent`;

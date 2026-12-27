@@ -86,7 +86,8 @@ standing as such are a separate spec; this reuses what the council already has.
 **Lending.** `crusade_lend(id, lender, units)`: each unit becomes the Host's where it stands
 (`initUnit` + `convert`, experience kept exactly) and carries a `LentRecord` (lender, strength at
 handover, turn). Lendable: combat land units, not temporary (no summons), not a city's guard, not aboard or
-carrying anything. **Lending declares no war** (the owner, 2026-12-24; until then a civ's first transfer
+carrying anything, not a Caravan, and not in another team's city (2026-12-27: the Host's unit made
+there took the city from a lender's friend; a Caravan lent that way crashed the game). **Lending declares no war** (the owner, 2026-12-24; until then a civ's first transfer
 declared it, and one that could not was refused): each team the lent units fight (a battle, a shot, a
 bombardment, a pillage, a city taken, defended or not), and its master, holds a `LentUnits` casus belli
 against the lender until `CASUS_BELLI_LENT_TURNS` (20, default) turns after the last fight

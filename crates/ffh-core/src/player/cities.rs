@@ -782,6 +782,13 @@ impl Game {
 
         if conquest {
             self.tel_autopsy_city_fell_end(new_city);
+            // (Last: it can finish a technology.)
+            let research = self.plunder_research(p, capture_gold);
+            if research > 0 {
+                let turn = self.game_turn();
+                self.log.msg(turn, Some(p), || format!("Plundered {} research from {}", research, d.text.name(&name)));
+                self.player_take_plunder_research(p, research);
+            }
         }
 
         // This game's governors: a governed city goes to its governor (a city razed at once is

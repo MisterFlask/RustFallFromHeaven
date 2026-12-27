@@ -29,8 +29,8 @@ fn turns(n: i32) -> String {
 /// `state` (`contested`, `overrun`, `stripped`), `label` (`Contested`, `Overrun`, `Stripped (12
 /// turns)`), `text` (the rule in bare words), `percent` (the production and commerce modifier
 /// in force), `raiders` (`[{army, name, owner, owner_name}]`, the armies holding the order),
-/// `lost` (production and commerce a turn) and `gold` (the raiders' gold a turn, all armies) of
-/// the take now, and `calc` (the take's calculation, [`ffh_core::game::Game::raid_calc_lines`]; empty when
+/// `lost` (production and commerce a turn) and `gold` and `research` (the raiders' a turn, all
+/// armies; research only for the Doviello) of the take now, and `calc` (the take's calculation, [`ffh_core::game::Game::raid_calc_lines`]; empty when
 /// stripped). Null with no raid, and for a city not seen.
 pub fn city(v: &Viewer, c: CityId) -> Json {
     let g = v.g;
@@ -63,6 +63,7 @@ pub fn city(v: &Viewer, c: CityId) -> Json {
         "raiders" => Json::Arr(raiders),
         "lost" => take.as_ref().map_or(0, |t| t.total),
         "gold" => take.as_ref().map_or(0, |t| t.shares.iter().map(|s| s.gold).sum::<i32>()),
+        "research" => take.as_ref().map_or(0, |t| t.shares.iter().map(|s| s.research).sum::<i32>()),
         "calc" => calc_lines(v, &calc),
     }
 }
@@ -145,8 +146,9 @@ pub fn actions(v: &Viewer, a: ArmyId, plot: PlotIdx) -> Vec<(bool, Json, Json)> 
     let name = city_name(g, c);
     let refusal = g.army_raid_refusal(a, c);
     let forecast = g.army_raid_forecast(a, c);
-    let gold = forecast.shares.iter().find(|s| s.army == a).map_or(0, |s| s.gold);
-    let help = format!("Take: {gold} gold a turn at {}%.[NEWLINE]The city's squads sally under its posture.", g.d.defines.raid_take_percent);
+    let (gold, research) = forecast.shares.iter().find(|s| s.army == a).map_or((0, 0), |s| (s.gold, s.research));
+    let research = if research > 0 { format!(" and {research} research") } else { String::new() };
+    let help = format!("Take: {gold} gold{research} a turn at {}%.[NEWLINE]The city's squads sally under its posture.", g.d.defines.raid_take_percent);
     let mut extra = crate::jobj! { "army" => "raid", "label" => format!("Raid {name}"), "help" => help, "city" => c };
     match refusal {
         Some(why) => {

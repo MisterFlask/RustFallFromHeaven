@@ -99,6 +99,8 @@ pub struct RaidShare {
     pub modifier: i32,
     /// The gold it gains: `share + share * modifier / 100`.
     pub gold: i32,
+    /// The research its owner gains with it ([`Game::plunder_research`]).
+    pub research: i32,
 }
 
 /// The parts of a raid's take (docs/RAIDS.md, section 5.3; the tooltips' calculation).
@@ -502,7 +504,8 @@ impl Game {
                 let owner = self.armies[a].owner;
                 let share = total / n + if i == 0 { total % n } else { 0 };
                 let modifier = self.players[owner].pillaging_gold;
-                RaidShare { army: a, owner, share, modifier, gold: (share + share * modifier / 100).max(0) }
+                let gold = (share + share * modifier / 100).max(0);
+                RaidShare { army: a, owner, share, modifier, gold, research: self.plunder_research(owner, gold) }
             })
             .collect();
         RaidCalc {
@@ -524,6 +527,28 @@ impl Game {
     /// shared by its raiders.
     pub fn city_raid_calc(&self, c: CityId) -> RaidCalc {
         self.raid_take_calc(c, self.cities[c].raid_percent, &self.city_raiders(c))
+    }
+
+    /// The research player `p` gains when it takes `gold` from a raid or a captured city: its
+    /// civilization's `plunder_research_percent` of it (the Doviello's 50, others none).
+    pub fn plunder_research(&self, p: PlayerId, gold: i32) -> i32 {
+        let percent = self.player_get_civilization_type(p).map_or(0, |c| self.d.civilizations[c].plunder_research_percent);
+        gold.max(0) * percent / 100
+    }
+
+    /// Player `p` gains `research` as plunder: on the technology it researches, or kept for its
+    /// next one.
+    pub(crate) fn player_take_plunder_research(&mut self, p: PlayerId, research: i32) {
+        if research <= 0 {
+            return;
+        }
+        match self.player_get_current_research(p) {
+            Some(tech) => self.team_change_research_progress(self.players[p].team, tech, research, p),
+            None => self.players[p].overflow_research += research,
+        }
+        if self.telemetry.on() {
+            self.tel_plunder_research(p, research);
+        }
     }
 
     /// What a raid on city `c` would take each turn with army `a` among its raiders, overrun
@@ -639,6 +664,7 @@ impl Game {
         let calc = self.raid_take_calc(c, pct, &raiders);
         for s in &calc.shares {
             self.players[s.owner].gold += s.gold;
+            self.player_take_plunder_research(s.owner, s.research);
         }
         let turn = self.game_turn();
         let at = self.map.xy(city_plot);
@@ -647,7 +673,8 @@ impl Game {
         for s in &calc.shares {
             let name = self.armies[s.army].name.clone();
             let gold = s.gold;
-            self.log.msg_at(turn, Some(s.owner), at, || format!("Raid on {city} ({state}): the {name} takes {gold} gold ({pct}% of production and commerce)."));
+            let research = if s.research > 0 { format!(" and {} research", s.research) } else { String::new() };
+            self.log.msg_at(turn, Some(s.owner), at, || format!("Raid on {city} ({state}): the {name} takes {gold} gold{research} ({pct}% of production and commerce)."));
         }
         let total = calc.total;
         self.log.msg_at(turn, Some(owner), at, || format!("{city} is raided ({state}): -{pct}% production and commerce, {total} lost."));
@@ -722,6 +749,10 @@ impl Game {
                     .collect();
                 let from = if traits.is_empty() { String::new() } else { format!(" ({})", traits.join(", ")) };
                 out.push(format!("{}: {} {} {}%{from} = {} gold.", name(s.army), s.share, if s.modifier < 0 { "\u{2212}" } else { "+" }, s.modifier.abs(), s.gold));
+            }
+            if s.research > 0 {
+                let civ = self.player_get_civilization_type(s.owner).expect("plunder research is a civilization's");
+                out.push(format!("{}: {}% of {} gold = {} research.", name(s.army), self.d.civilizations[civ].plunder_research_percent, s.gold, s.research));
             }
         }
         out

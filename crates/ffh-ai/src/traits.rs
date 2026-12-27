@@ -220,9 +220,11 @@ pub fn after_army(g: &mut Game, v: &View, grp: GroupId) {
 /// from the city where there is one, since garrisons are not in the danger map), and takes the
 /// order on arrival. With no such city, the enemy improvement within two turns that is worth most
 /// and that the rules let it pillage (no fields), on a plot with the same danger test and no
-/// enemy city next door. True if the stack acted.
+/// enemy city next door. True if the stack acted. A civilization that plunders research (the
+/// Doviello, `plunder_research_percent`) raids so under any leader.
 pub fn raid(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
-    if !has(g, v.p, Trait::Raiders) || v.civ_enemies.is_empty() {
+    let plunders = g.player_get_civilization_type(v.p).is_some_and(|c| g.d.civilizations[c].plunder_research_percent > 0);
+    if !(plunders || has(g, v.p, Trait::Raiders)) || v.civ_enemies.is_empty() {
         return false;
     }
     crate::campaign::plan(g, v);
@@ -249,7 +251,7 @@ fn near_enemy_city(g: &Game, v: &View, q: PlotIdx) -> bool {
 pub(crate) struct RaidSpot {
     pub city: CityId,
     pub plot: PlotIdx,
-    /// The army's forecast share a turn.
+    /// The army's forecast share a turn, gold and research.
     pub gold: i32,
     pub turns: i32,
 }
@@ -288,7 +290,7 @@ pub(crate) fn raid_spot(g: &Game, v: &mut View, grp: GroupId, u: UnitId, a: Army
     // map changes a little each turn, and a stack choosing again walked back and forth).
     if let Some(q) = raid_spot_tag(g, grp) {
         if let Some(&(c, _, t, _)) = plots.iter().find(|x| x.3 == q && comes(x.0, q)) {
-            let gold = crate::raids::forecast_gold(g, a, c);
+            let gold = crate::raids::forecast_take(g, a, c);
             if gold >= 1 {
                 return Some(RaidSpot { city: c, plot: q, gold, turns: t });
             }
@@ -300,7 +302,7 @@ pub(crate) fn raid_spot(g: &Game, v: &mut View, grp: GroupId, u: UnitId, a: Army
     for &(c, _, t, q) in &plots {
         let (gold, left) = match asked {
             Some((last, gold, left)) if last == c => (gold, left),
-            _ => (crate::raids::forecast_gold(g, a, c), 4),
+            _ => (crate::raids::forecast_take(g, a, c), 4),
         };
         asked = Some((c, gold, 0));
         if left == 0 || gold < 1 || best.is_some_and(|b| (gold, -t, std::cmp::Reverse(c)) <= (b.gold, -b.turns, std::cmp::Reverse(b.city))) {

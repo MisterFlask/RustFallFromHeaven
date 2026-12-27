@@ -1628,6 +1628,8 @@
     "squad_places_change": -1,
     "fighter_promotion": "PROMOTION_PACK_HARDENED",
     "fighter_cost_percent": 25,
+    // They build no Library: they rob them (docs/PORTING.md, "The Doviello plunder research").
+    "plunder_research_percent": 50,
     // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
       ["UNITCLASS_MILITIA", "UNITCLASS_MILITIA"]

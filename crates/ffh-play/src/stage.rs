@@ -2033,6 +2033,7 @@ pub fn vassals_control(dir: &Path) -> Result<Json, String> {
 /// is worth reading), a three-Axeman army on a cottage of its countryside next to it.
 /// - `raid-order`: the city is the rival's, the army the human's: it can take the Raid order, and
 ///   its pillage is refused on the cottage (fields).
+/// - `raid-order-doviello`: the same with the Doviello, whose raids give research too.
 /// - `raid-overrun`: the city is the human's (no guard), the army the rival's, holding the Raid
 ///   order; the human's raid step has run: the city is overrun, the take made.
 /// - `raid-contested`: as `raid-overrun`, the city's posture Always and its guard one Warrior at
@@ -2040,10 +2041,10 @@ pub fn vassals_control(dir: &Path) -> Result<Json, String> {
 pub fn raid(dir: &Path, kind: &str) -> Result<Json, String> {
     use ffh_core::army::Station;
     use ffh_core::raid::{RaidState, Sally};
-    let mut s = duel_with(dir, 11, 4, None, &[])?;
+    let mut s = duel_as(dir, 11, 4, (kind == "raid-order-doviello").then_some("CIVILIZATION_DOVIELLO"))?;
     let h = s.human;
     let rival = s.g.player_ids().find(|&p| p != h && !s.g.player_is_barbarian(p) && s.g.players[p].alive).ok_or("no rival")?;
-    let (owner, raider) = if kind == "raid-order" { (rival, h) } else { (h, rival) };
+    let (owner, raider) = if kind.starts_with("raid-order") { (rival, h) } else { (h, rival) };
     let g = &mut s.g;
     let c = *g.players[owner].cities.first().ok_or("no city")?;
     let (cx, cy) = (g.cities[c].x, g.cities[c].y);
@@ -2092,7 +2093,7 @@ pub fn raid(dir: &Path, kind: &str) -> Result<Json, String> {
     let army = g.army_form(raider, &units).map_err(|e| format!("army: {e}"))?;
     let mut guard = Vec::new();
     match kind {
-        "raid-order" => {
+        "raid-order" | "raid-order-doviello" => {
             if let Some(why) = g.army_raid_refusal(army, c) {
                 return Err(format!("the order is refused: {why}"));
             }
