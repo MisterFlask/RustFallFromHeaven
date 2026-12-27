@@ -154,7 +154,7 @@ fn routes(g: &Game, p: PlayerId) -> Vec<(Route, i64)> {
     // The weaker an evil civilization, the better it does on the demons' side.
     if !off && veil_open(g, p) {
         let held = g.player_get_state_religion(p).is_some() && g.player_get_state_religion(p) == veil(g);
-        out.push((Route::Doom, 38 - (strength / 10).min(15) + if held { 8 } else { 0 } + if sides.demonic { 8 } else { 0 }));
+        out.push((Route::Doom, 38 - (strength / 10).min(15) + if held { 8 } else { 0 }));
     }
     if g.armageddon_began() {
         return out;
@@ -184,15 +184,15 @@ fn veil(g: &Game) -> Option<ReligionType> {
     g.d.ty::<ReligionType>("RELIGION_THE_ASHEN_VEIL")
 }
 
-/// Can `p`, still mortal, come to the demonic side: evil, the Contract untaken (the Sheaim need
-/// none), and the Ashen Veil in one of its cities or its to found within [`SPIKE_TECH_TURNS`]?
+/// Can `p`, still mortal, come to the demonic side: evil, the Contract untaken, and the
+/// Ashen Veil in one of its cities or its to found within [`SPIKE_TECH_TURNS`]?
 fn veil_open(g: &Game, p: PlayerId) -> bool {
     let Some(r) = veil(g) else { return false };
     if g.players[p].alignment != Some(AlignmentType::ALIGNMENT_EVIL) || g.players[p].agnostic {
         return false;
     }
     let taken = g.contract_project().map_or(true, |c| g.team_ids().into_iter().any(|t| g.teams[t].project_count[c] > 0));
-    if taken && !g.player_sides(p).demonic {
+    if taken {
         return false;
     }
     if g.players[p].has_religion_count[r] > 0 {

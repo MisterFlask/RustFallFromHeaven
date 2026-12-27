@@ -425,20 +425,17 @@ impl Game {
         self.contract_project().is_some_and(|p| self.teams[t].project_count[p] > 0)
     }
 
-    /// How player `p`'s civilization can win the ending: the Infernals and the Scorched Host the
-    /// demonic way only, the Sheaim either way, a civilization of Hyborem's Contract the demonic
-    /// way only, everyone else the mortal way.
+    /// How player `p`'s civilization can win the ending: the Infernals, the Scorched Host, the
+    /// Sheaim and a civilization of Hyborem's Contract the demonic way only, everyone else the
+    /// mortal way only.
     pub fn player_sides(&self, p: PlayerId) -> Sides {
         let d = self.d;
         let c = self.player_get_civilization_type(p);
-        if c.is_some() && (c == civ(d, "CIVILIZATION_INFERNAL") || c == civ(d, "CIVILIZATION_SCORCHED_HOST")) {
+        if c.is_some() && ["CIVILIZATION_INFERNAL", "CIVILIZATION_SCORCHED_HOST", "CIVILIZATION_SHEAIM"].into_iter().any(|name| c == civ(d, name)) {
             return Sides { mortal: false, demonic: true };
         }
         if self.team_has_contract(self.players[p].team) {
             return Sides { mortal: false, demonic: true };
-        }
-        if c.is_some() && c == civ(d, "CIVILIZATION_SHEAIM") {
-            return Sides { mortal: true, demonic: true };
         }
         Sides { mortal: true, demonic: false }
     }

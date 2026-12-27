@@ -263,7 +263,7 @@ fn the_most_cultured_city_is_bid_for_until_the_counter_reaches_100() {
     let rival = g.player_get_capital_city(SHEAIM).unwrap();
     g.city_set_culture(rival, SHEAIM, floor * 2, true, true);
     assert!(victory::culture_bid(&g, ELVES).map_or(true, |b| b.build), "no free bid behind a rival");
-    assert_eq!(victory::culture_bid(&g, SHEAIM).map(|b| (b.city, b.build)), Some((rival, false)), "the Sheaim can win by a lifeboat too");
+    assert_eq!(victory::culture_bid(&g, SHEAIM), None, "the Sheaim cannot win by a lifeboat");
 
     // The counter at 100: the city is locked, nothing to bid for.
     g.global_counter = g.global_counter_limit;
@@ -318,9 +318,10 @@ fn a_bard_without_a_way_to_the_bids_city_is_left_to_other_uses() {
 #[test]
 fn the_demonic_side_prepares_no_lifeboat() {
     let mut g = game();
-    for p in [BANNOR, ELVES, SHEAIM] {
+    for p in [BANNOR, ELVES] {
         assert!(victory::can_prepare(&g, p), "{p:?} can win by holding a lifeboat");
     }
+    assert!(!victory::can_prepare(&g, SHEAIM), "the Sheaim win only the demonic way");
     // Hyborem comes when the counter passes 25.
     g.global_counter = g.global_counter_limit;
     g.armageddon_do_turn();

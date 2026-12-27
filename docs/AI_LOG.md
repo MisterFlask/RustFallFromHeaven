@@ -21,6 +21,14 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## The Sheaim win only the demonic way (2026-12-27; a rules change the AI answers)
+
+They could win by a lifeboat too, and the AI played them as mortals (docs/ARMAGEDDON_ENDING.md,
+"Winning"). Now their route is `Doom` from the start, they prepare no lifeboat, and in the ending
+they raze the mortals' lifeboats and leave Carcosa to the Infernals. The code already did this for
+the Infernals; what is gone is the +8 to `Doom` for a civilization on both sides, since none is. Not
+measured (a rules change).
+
 ## Lifeboats seen coming (2026-12-27; a rules change the AI answers)
 
 The Tower of Mastery, the final Altar and Ascension are seen by everyone while built, and one completed

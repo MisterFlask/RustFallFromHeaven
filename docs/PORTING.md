@@ -465,7 +465,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   lifeboat (Carcosa, the Tower of Mastery's city, the final Altar's city, the most legendary city
   at 100) when the timer runs out wins, several civilizations together; if no civilization that
   can win that way holds one, the Infernals, the Scorched Host, the Sheaim and the civilization
-  of Hyborem's Contract (a new ritual) win (until 2026-12-08: when the last lifeboat was razed,
+  of Hyborem's Contract (a new ritual, not for the Infernals or the Sheaim) win (the Sheaim could
+  win by a lifeboat too until 2026-12-27; until 2026-12-08: when the last lifeboat was razed,
   at once); vassals never win; a game can end with no winner. Hyborem comes at 25
   (until 2026-12-24: at 75, if the first Infernal Pact had not brought him), once. The Tower
   and the final Altar each add 20 to the counter when built.

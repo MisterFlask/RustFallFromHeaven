@@ -104,7 +104,7 @@ Defaults, by the owner's leave (2026-12-06), open to change when they play badly
 - **A lifeboat can be given or traded** like any other city, during the timer too. A second
   lifeboat is worth nothing to hold, so a spare is what a holder can pay an ally with.
 - **A lifeboat a vassal holds counts as its master's.** The vassal itself still loses. A
-  vassal of the demonic side only (the Infernals as someone's vassal) keeps its lifeboat for
+  vassal of the demonic side only (the Infernals or the Sheaim as someone's vassal) keeps its lifeboat for
   itself: it counts for no master's mortal victory.
 - **Carcosa cannot be traded or given** (2026-12-08), unlike the other lifeboats: otherwise the
   Infernals could hand the mortal victory to a friend.
@@ -127,15 +127,18 @@ Defaults, by the owner's leave (2026-12-06), open to change when they play badly
 |---|---|---|
 | The Infernals | no | yes |
 | The Scorched Host | no | yes |
-| The Sheaim | yes | yes |
+| The Sheaim | no | yes |
 | The civilization that completed Hyborem's Contract | no | yes |
 | Everyone else | yes | no |
 
+- **The Sheaim** win the demonic way only (the owner's ruling, 2026-12-27; until then either way).
+  Taking one lifeboat was easier than keeping every lifeboat from the mortals, so their demonic side
+  was never worth playing, and a lifeboat they held cost the Infernals the demonic victory.
 - **Hyborem's Contract** (the owner's ruling, 2026-12-06) is a ritual, not a wonder: it
   belongs to the civilization that completed it, cannot be captured, and cannot be undone. That
   civilization wins the demonic victory only, never the mortal one, when the timer runs out
   (Conquest stays open to it), and can raze its own cities. As built: one in the world, 800 production, requires the Infernal Pact (since 2026-12-24), the Ashen Veil as state religion
-  and the Infernals in the game, not for the Infernals themselves.
+  and the Infernals in the game, not for the Infernals themselves nor, since 2026-12-27, the Sheaim, whom it would give nothing.
 - **The Endless Winter** (the owner's ruling, 2026-12-26). The ritual Ascension begins it, before
   100 or during the timer. When the timer runs out, if Auric Ascended is alive *and* his
   civilization holds the city he ascended in, that civilization wins alone: every lifeboat's
@@ -219,7 +222,8 @@ The owner's ruling, 2026-12-06, after vassals became permanent and subordinate
 
 ## How the civilizations fit
 
-- **The Sheaim** drive the counter up and may win either way.
+- **The Sheaim** drive the counter up and win only with the demonic side: Carcosa is best left to the
+  Infernals, and every other lifeboat razed or taken.
 - **The Elohim** hold the counter down, win at turn 700 if they keep it from 100, and are well
   suited to holding one city if they do not.
 - **The Illians** have a victory of their own that shuts out everyone else's, the Endless Winter
