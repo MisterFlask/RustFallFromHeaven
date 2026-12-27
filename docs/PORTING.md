@@ -200,6 +200,12 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     A squad of goblins loses to an equal one and trades evenly by hammers; the Warrens make the
     trade a good one. If they are still too strong, count a goblin as two thirds of a soldier before
     touching their stats.
+- **The Doviello work the tundra** (2026-12-27, the owner's go-ahead). Tundra tiles the Doviello own
+  yield +1 production (`civilization_yield_*` of `TERRAIN_TUNDRA`, the field that gives the
+  Illians' snow 2 food and the Malakim's desert 1 commerce). Why: their economy only had losses (no
+  Library, Mage Guild or Alchemy Lab; fighters at +25% cost) and their home terrain (docs/MAPGEN.md)
+  gave them nothing. Production and not food, so that their cities stay small.
+  Measured in docs/AI_LOG.md, "The Doviello's tundra".
 - **The Doviello are few and hardy** (2026-12-25, the owner's design: the opposite of the Clan of
   Embers' hordes). Three fields of their entry in `civilizations.jsonc`:
   - `squad_places_change` -1: their squads hold 2, 3 with Warfare and 4 with Military Strategy
