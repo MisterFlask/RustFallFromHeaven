@@ -36,6 +36,7 @@
       "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
       "class": "UNITCLASS_GIANT_SPIDER",
       "unit_combat": "UNITCOMBAT_ANIMAL",
+      "free_promotions": {"PROMOTION_ROLE_VENOMOUS": true},
       "domain": "DOMAIN_LAND",
       "default_unit_ai": "UNITAI_ATTACK",
       "see_invisible": ["INVISIBLE_ANIMAL"],
@@ -104,7 +105,7 @@
       "culture_garrison": 6,
       "asset": 18,
       "power": 36,
-      "free_promotions": {"PROMOTION_HERO": true},
+      "free_promotions": {"PROMOTION_ROLE_VENOMOUS": true, "PROMOTION_HERO": true},
       "tier": 4,
       "damage_type_attacks": {"DAMAGE_POISON": 10}
     }

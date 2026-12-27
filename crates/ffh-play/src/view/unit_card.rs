@@ -175,7 +175,11 @@ impl Sheet {
         let limit = promos().map(|p| p.combat_limit).filter(|&v| v != 0).fold(info.combat_limit, i32::min);
         let rated = |rating: i32, s: StatType| CombatTerms { base: (rating + flat[s.idx()] + typed) * 10, modifier: pct[s.idx()] }.strength();
         Some(Sheet {
-            primary: None,
+            // A role that comes with the type (docs/PROMOTIONS.md, "Fixed roles").
+            primary: d.promotions.keys().filter(|&p| info.free_promotions[p]).find_map(|p| match d.promotions[p].training {
+                Some(Training::Role(a)) => Some(a),
+                _ => None,
+            }),
             row_order: d.engage_row_order(t),
             attack: rated(info.attack_rating(), StatType::Attack),
             defense: rated(info.defense_rating(), StatType::Defense),
@@ -524,6 +528,9 @@ mod tests {
         let heal = rows(d, &priest)[2].heal.unwrap();
         priest.primary = Some(Archetype::Physician);
         assert!(rows(d, &priest)[2].heal.unwrap() > heal);
+        // A type with a role shows what it does from the start.
+        let medic = Sheet::of_type(d, d.t("UNIT_GRIGORI_MEDIC")).unwrap();
+        assert_eq!(rows(d, &medic)[2].heal, rows(d, &priest)[2].heal);
     }
 
     /// An Evoker's and a Battlemage's spells on the card are those of the battle (the entity audit,

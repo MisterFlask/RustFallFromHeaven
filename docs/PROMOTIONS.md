@@ -196,7 +196,7 @@ one. Each has an enemy it is wasted on ("Balance and roles" has the measurements
 | Juggernaut | +20% maximum HP. A single hit deals at most 30 damage to it. | +15% HP, +11% ATK, +7% DEF, +6% MAG, +8% MDEF |
 | Bulwark | Reduces each physical hit by 5 HP, and by 3 HP on allies behind it in its lane. Cannot be displaced. | +6% HP, +8% ATK, +17% DEF, +6% MAG, +9% MDEF |
 | Duelist | +12 evasion against melee attacks. The first melee attack against this unit must pass two accuracy checks. | +6% HP, +12% ATK, +11% DEF, +8% MAG, +8% MDEF, +1 ACC, +1 EVA |
-| Mauler | Drives the first movable enemy hit directly to the back of its lane. Until then, its Bombards hit the front unit of a lane. | +9% HP, +15% ATK, +9% DEF, +6% MAG, +7% MDEF, +1 CRIT |
+| Mauler | Drives the first movable enemy hit directly to the back of its lane. | +9% HP, +15% ATK, +9% DEF, +6% MAG, +7% MDEF, +1 CRIT |
 | Harpoonist | Until its first pull, targets movable enemies behind the front row in its reach first. The first direct hit on one pulls it to the front of its lane, and that enemy takes +10% damage until the end of battle. | +7% HP, +9% ATK, +8% DEF, +6% MAG, +9% MDEF, +2 ACC |
 | Abductor | Seeks enemies behind the front row until a hit pulls one to the front of its lane. That hit deals 40% less damage, and the enemy skips its next action. Anti-flank units can intercept a mounted Abductor. | +6% HP, +10% ATK, +8% DEF, +6% MAG, +8% MDEF, +1 ACC, +1 EVA |
 | Witch Hunter | Can reach arcane units in any row and prioritizes them. +50% damage against them. | +7% HP, +13% ATK, +8% DEF, +7% MAG, +17% MDEF, +3 ACC |
@@ -222,7 +222,7 @@ onto the squad's weakest body.
 | Archer | Harpoonist, Witch Hunter, Marksman, Skirmisher, Fusillade |
 | Disciple that heals | Juggernaut, Bulwark, Duelist, Physician |
 | Other disciple | Juggernaut, Bulwark, Duelist, Witch Hunter, Pikeman |
-| Siege | Bulwark, Mauler, Harpoonist, Marksman, Breacher, Fusillade |
+| Siege | Harpoonist, Marksman, Fusillade |
 | Animal | Juggernaut, Duelist, Mauler, Berserker, Skirmisher, Reaper |
 | Beast | Juggernaut, Bulwark, Mauler, Berserker, Reaper |
 
@@ -302,7 +302,7 @@ where the Breacher's bonus counts; a Duelist healer is a poor pick except agains
 
 A unit type can start with a role in place of an archetype: a promotion with `"role": true`, listed in the
 type's `free_promotions`. It gives its rule from the first level and its growth for each level after, and
-the unit chooses only a specialty. No other type can have the role, so an upgrade or conversion to one of
+the unit chooses only a specialty. Only the types that start with a role can have it, so an upgrade or conversion to one of
 these types replaces the archetype, and one away from it opens the archetype choice at level 2. The rule is
 an archetype's (`training`), or the unit's own (`OWN`).
 
@@ -315,6 +315,20 @@ an archetype's (`training`), or the unit's own (`OWN`).
 | Manticore | Man-Eater | Reaper's | +7% HP, +13% ATK, +9% DEF, +6% MAG, +7% MDEF, +2 CRIT |
 | Minotaur | Gorer | Mauler's | +9% HP, +15% ATK, +9% DEF, +6% MAG, +7% MDEF, +1 CRIT |
 | Pyre Zombie | Living Pyre | Its explosion | +9% HP, +14% ATK, +8% DEF, +6% MAG, +7% MDEF |
+| Flagbearer | Standard-Bearer | Bulwark's | +6% HP, +8% ATK, +17% DEF, +6% MAG, +9% MDEF |
+| Grigori Medic | Field Surgeon | Physician's | +11% HP, +9% ATK, +13% DEF, +13% MAG, +13% MDEF |
+| Diseased Corpses | Plague-Bearer | Spreads Diseased | +12% HP, +12% ATK, +10% DEF, +6% MAG, +8% MDEF |
+| Drown | Drowner | Abductor's | +6% HP, +10% ATK, +8% DEF, +6% MAG, +8% MDEF, +1 ACC, +1 EVA |
+| Mimic | Shape-Thief | Steals promotions | +9% HP, +14% ATK, +10% DEF, +6% MAG, +8% MDEF |
+| Angel of Death | Executioner | Reaper's | +7% HP, +13% ATK, +9% DEF, +6% MAG, +7% MDEF, +2 CRIT |
+| Herald of Agares | Dread Herald | Its Fear | +11% HP, +14% ATK, +9% DEF, +6% MAG, +9% MDEF |
+| Blooded Werewolf, Ravenous Werewolf, Greater Werewolf | Cursebearer | Reaper's | +7% HP, +13% ATK, +9% DEF, +6% MAG, +7% MDEF, +2 CRIT |
+| Abashi the Black Dragon, Drifa the White Dragon, Eurabatres the Gold Dragon, Sylvarith | City-Burner | Breacher's | +8% HP, +16% ATK, +11% DEF, +6% MAG, +7% MDEF, +1 ACC |
+| Beast of Agares, Acheron | Colossus | Juggernaut's | +15% HP, +11% ATK, +7% DEF, +6% MAG, +8% MDEF |
+| Hill Giant, Clan Giant, Thrumm, Bear, Polar Bear, Gorilla, Elephant | Brute | Mauler's | +9% HP, +15% ATK, +9% DEF, +6% MAG, +7% MDEF, +1 CRIT |
+| Wolf, Wolf Pack, Lion, Lion Pride, Tiger | Pack Hunter | Reaper's | +7% HP, +13% ATK, +9% DEF, +6% MAG, +7% MDEF, +2 CRIT |
+| Baby Spider, Giant Spider, Scorpion, Brood Spider, Spider Queen | Venomous | Skirmisher's | +8% HP, +14% ATK, +12% DEF, +6% MAG, +8% MDEF, +1 ACC, +2 EVA |
+| Griffon | Raptor | Duelist's | +6% HP, +12% ATK, +11% DEF, +8% MAG, +8% MDEF, +1 ACC, +1 EVA |
 
 These units keep one figure for good, without a seal (`ROLE_FIGURE` in `assets/app/unit_art.js`).
 

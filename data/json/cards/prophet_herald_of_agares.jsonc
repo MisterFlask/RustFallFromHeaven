@@ -67,6 +67,7 @@
       "asset": 24,
       "power": 48,
       "free_promotions": {
+        "PROMOTION_ROLE_DREAD_HERALD": true,
         "PROMOTION_DEMON": true,
         "PROMOTION_FEAR": true,
         "PROMOTION_FIRE_RESISTANCE": true

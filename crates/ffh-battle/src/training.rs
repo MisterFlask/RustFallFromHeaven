@@ -537,7 +537,6 @@ impl Run<'_> {
         let pull = tentacle || pending && skill.is_some_and(pulls);
         let reach = match skill {
             Some(A::Abductor) if pending => ActionKind::Shoot,
-            Some(A::Mauler) if pending && kind == ActionKind::Bombard => ActionKind::Strike,
             _ => kind,
         };
         let mut targets = self.f.reach(&self.s, h, reach);

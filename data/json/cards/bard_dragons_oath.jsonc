@@ -68,6 +68,7 @@
       "asset": 42,
       "power": 84,
       "free_promotions": {
+        "PROMOTION_ROLE_CITY_BURNER": true,
         "PROMOTION_MAGIC_IMMUNE": true,
         "PROMOTION_SENTRY": true
       },

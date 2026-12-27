@@ -252,6 +252,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Diseased Corpses (`UNIT_DISEASED_CORPSE`)
 *Melee, tier 2 · 90 hammers · HP 60, attack 40 +20 death, defense 40, 1 move · Corruption of Spirit, Ashen Veil as state religion and in the city · every civilization*
 
+**Role.** Plague-Bearer: spreads Diseased (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** An undead melee unit (immune to death, poison and fear; holy damage hurts it 50% more) that carries the Diseased promotion and passes it on: when it kills, each living enemy left on its victims' tile has a 51% chance to catch it, and when it dies, so does its killer (-30% attack, defense and magic defense and slower healing on living units). By the data the promotion also weakens the Corpse itself by 30%. No military happiness; it upgrades to the Eidolon.
 
 **Playing it well.** A plague cart, not a fighter: put Corpses in the first squad against the stack you are about to attack so the defenders catch Diseased, then strike with real units. Undead, golem and demon armies are immune to the disease, and a Medic II unit cures it.
@@ -270,6 +272,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Drown (`UNIT_DROWN`)
 *Melee, tier 2 · 90 hammers · HP 60, attack 30 +10 unholy, defense 30 +10 unholy, 1 move · Message from the Deep, Octopus Overlords as state religion and in the city · every civilization · upgrades to the Stygian Guard*
 
+**Role.** Drowner: abductor's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** The Overlords' undead infantry: attack and defense 30 plus 10 unholy to both, an Axeman's 40 in all (magic defense 22 against his 30), Undead (immune to death, poison, disease and fear), Vulnerable to Fire, and Water Walking: it walks on coast plots (not ocean) and attacks from them. No military happiness. A Warrior, Beastman, or Bloodpet in a city with a Temple of the Overlords can become one for 60 gold.
 
 **Playing it well.** Raid along the coast without boats: Drowns cross bays and inlets to hit cities and workers from the water. They counter Diseased Corpses (immune) and are the cheapest path to Stygian Guards. Keep them away from fire.
@@ -278,6 +282,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Flagbearer (`UNIT_FLAGBEARER`)
 *Melee, tier 2 · 120 hammers · HP 60, attack 50, defense 50, 1 move · Fanaticism and the Crusade civic · Bannor only*
+
+**Role.** Standard-Bearer: bulwark's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** A Bannor standard-bearer (attack and defense 50): it starts with Morale (+10% attack, defense and magic defense, +10% city attack) and casts Morale on every living unit of ours within one plot, except animals and beasts; the promotion wears off at 10% a turn.
 
@@ -297,7 +303,9 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Grigori Medic (`UNIT_GRIGORI_MEDIC`)
 *Melee, tier 3 · 180 hammers · HP 60, attack 40, defense 40, 1 move · Medicine and an Infirmary · Grigori only · upgrades to the Luonnotar (level 4)*
 
-**What it does.** A field surgeon: Medic I-III (+10, +15, +20 healing for units on its plot, +20 for those next to it), Cure Disease (removes Diseased, Plagued, Withered) and Heal (20 hit points to every living unit on its plot, removes Poisoned). It may enter rival territory, cannot pillage, and takes weapons like any melee unit.
+**Role.** Field Surgeon: physician's rule (docs/PROMOTIONS.md, "Fixed roles").
+
+**What it does.** A field surgeon: in battle it heals from the middle or rear row (two actions a battle) and strikes only from the front. Medic I-III (+10, +15, +20 healing for units on its plot, +20 for those next to it), Cure Disease (removes Diseased, Plagued, Withered) and Heal (20 hit points to every living unit on its plot, removes Poisoned). It may enter rival territory, cannot pillage, and takes weapons like any melee unit.
 
 **Playing it well.** One Medic per siege stack lets the stack heal where it stands between assaults instead of walking home; with Medic III the plots around heal too. Cast Heal after the strike, and keep the Medic out of the fighting itself.
 
@@ -332,6 +340,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Mimic (`UNIT_MIMIC`)
 *Melee, tier 3 · 120 hammers · HP 60, attack 50, defense 50, 1 move · Iron Working and a Training Yard · Balseraphs only, replaces the Champion*
+
+**Role.** Shape-Thief: steals promotions (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** The Balseraph Champion: attack and defense 50 against 60, with the Champion's armor and resistance to mounted units but without its +25% against melee, but each time it wins it steals a random promotion the loser had and it lacks (not a career, equipment, race, weapons, Channeling III, Divine, Great Commander or Reborn).
 
@@ -1513,6 +1523,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Acheron the Red Dragon (`UNIT_ACHERON`)
 *Beast, tier 4 · HP 90, attack 190, defense 190, 3 moves, 1 first strike · barbarian only · world unit, one at most*
 
+**Role.** Colossus: juggernaut's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** The world's red dragon, built by a barbarian city: on its creation it is Held in place (it cannot move), the city gets the Dragon's Horde, and every forest and jungle around the city bursts into flames. It is a Dragon (Fear, immune to fear), Magic Immune, with Sentry I-II and Stoneskin. Held, it never casts the Dragon promotion's Breathe Fire and Roar.
 
 **Playing it well.** A guarded treasure: leave Acheron's city alone until you can field a stack built to kill it, ideally Grigori Dragon Slayers (+40% against dragons), fear-immune units (Courage, undead, golems) and siege to strip the city first, since magic does not touch it. The Dragon's Horde is the prize.
@@ -1521,6 +1533,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Beast of Agares (`UNIT_BEAST_OF_AGARES`)
 *Beast, tier 4 · 120 hammers · HP 60, attack 110 +50 unholy, defense 110, 2 moves, +25% against Paladins · Malevolent Designs, a Temple of the Veil, the Ashen Veil as state religion and in the city · every civilization · national unit, 4 at the normal cost, then 500% each*
+
+**Role.** Colossus: juggernaut's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** The Veil's demon beast: attack and defense 110 with 50 unholy attack and defense and two moves for 120 hammers, a demon (immune to death, poison, unholy and fear), healed fully after it defeats a Paladin. Only a city of at least 6 population can train it (Infernal cities too). The price is outside the hammers: the city that builds it loses 4 population (to 1 at least) and falls into 4 turns of disorder, unless it is an Infernal city, and each Beast raises the Armageddon counter by 1.
 
@@ -1532,6 +1546,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Abashi the Black Dragon (`UNIT_ABASHI`)
 *Hero (beast), tier 4 · 480 hammers · HP 90, attack 210, defense 210, 3 moves, 1 first strike · Religious Law, Fanaticism · Sheaim · world unit · Dragon, Magic Immune, Sentry free*
+
+**Role.** City-Burner: breacher's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** The Sheaim dragon: attack and defense 210, 90 HP, 3 moves that ignore terrain and impassable plots, a first strike, immune to spells cast on the map and to auras (and half resistant to cold, death, fire and lightning damage), +1 sight, but it cannot fortify. Dragon gives Fear (before a battle it fights in, enemies without fear immunity may sit it out). Two abilities: Breathe Fire summons a Meteor (60 fire attack and defense, flying, a suicide attacker with collateral damage 100 on up to 4 units, to at most 60%, and 15% bombard), and Roar is a fear attack on every enemy unit next to it (resistable; units that fail flee).
 
@@ -1659,6 +1675,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Drifa the White Dragon (`UNIT_DRIFA`)
 *Hero (beast), tier 4 · not trainable · HP 90, attack 140 +70 cold, defense 140, 3 moves, 1 first strike · the Illians' Stir from Slumber ritual · world unit · Dragon, Immune to Cold, Magic Immune, Sentry, Vulnerable to Fire free*
 
+**Role.** City-Burner: breacher's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** The Illians' dragon, woken by Stir from Slumber (Fanaticism, 600 hammers): attack 140 +70 cold, the dragons' movement, first strike, fear and magic immunity, +10% on tundra and +50% on snow, immune to cold; Vulnerable to Fire cancels the 50% fire resistance of Magic Immune, so fire does normal damage. Breathe Fire and Roar as the other dragons.
 
 **Playing it well.** An Illian spearhead in their snowy lands.
@@ -1667,6 +1685,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Eurabatres the Gold Dragon (`UNIT_EURABATRES`)
 *Hero (beast), tier 4 · 480 hammers · HP 90, attack 230, defense 230, 3 moves, 1 first strike · Religious Law, Fanaticism · Kuriotates · world unit · Dragon, Magic Immune, Sentry free*
+
+**Role.** City-Burner: breacher's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** The strongest dragon, attack and defense 230, with the dragons' movement, first strike, fear and magic immunity, Breathe Fire and Roar.
 
@@ -2454,6 +2474,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Baby Spider (`UNIT_BABY_SPIDER`)
 *Animal · not trainable · HP 60, attack 20 +10 poison, defense 20, 1 move, -25% city attack · 2% chance to grow into a Giant Spider on a win · born from Giant Spiders' victories*
 
+**Role.** Venomous: skirmisher's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** A weak poisonous spider. It is never spawned on its own: a Giant Spider that wins a fight has a 5% chance to create one beside it (`UnitCreateFromCombat`), and lair exploration can call one as a henchman (`custom.rs::cf_explore_lair_big_bad`). Each win gives it a 2% chance to become a Giant Spider. Like every animal it fights with the handicap's animal modifier, cannot fortify, and as a barbarian may not enter owned land, nor plots with a resource or improvement except to attack (`unit/movement.rs`).
 
 **Playing it well.** Free experience for scouts and warriors; kill spider nests early, before baby spiders grow into Giant Spiders in your jungles. A Satyr's Mesmerize Animal captures it.
@@ -2462,6 +2484,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Bear (`UNIT_BEAR`)
 *Animal · not trainable · HP 60, attack 50, defense 50, 1 move, -25% city attack · Create Den · native to forests · spawned by Bear Dens*
+
+**Role.** Brute: mauler's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** A strong early animal of the forests (`game/world.rs::create_animals` picks among the barbarian animals native to the plot's feature or terrain, on unowned land no civilization sees). Alone and undamaged on an unowned, unimproved flat tundra plot with no other Bear Den within 4 plots and a free land plot beside it, it can cast Create Den (`spells_a.rs::spell_create_den`): the plot becomes a Bear Den, a lair that spawns new bears now and then (`plot/terrain.rs`, at the handicap's lair spawn rate, while the area has few barbarians). A captured bear can be turned into a Dancing Bear (+1 happiness, +3 culture in a city, `MISSION_CONSTRUCT`). The Nature's Revolt ritual turns barbarian workers, warriors, scouts, hunters and axemen into bears, lions, tigers and wolves.
 
@@ -2472,6 +2496,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Elephant (`UNIT_ELEPHANT`)
 *Animal · not trainable · HP 90, attack 80, defense 80, 1 move, -25% city attack, can only defend · native to grassland and plains · upgrades to War Elephant*
 
+**Role.** Brute: mauler's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** The strongest early animal, but defensive only: it never attacks, it just blocks the way. A captured elephant upgrades to the War Elephant (HP 75, attack 77, defense 56, 2 moves), the only animal with an upgrade.
 
 **Playing it well.** Walk around it; capture one with a Satyr only if you can upgrade it, since a defender (defense 80) that cannot attack is of little use in the field (it can garrison a city).
@@ -2480,6 +2506,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Giant Spider (`UNIT_GIANT_SPIDER`)
 *Animal · not trainable · HP 60, attack 40 +10 poison, defense 40, 1 move, 1 first strike, -25% city attack, invisible · native to jungle and forests · 5% chance to spawn a Baby Spider on a win*
+
+**Role.** Venomous: skirmisher's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** An invisible ambusher of jungles and forests: most units cannot see it until it attacks. Wins can spawn Baby Spiders. A captured one can become a Spider Pen (a free Silk resource, needs Animal Handling).
 
@@ -2499,6 +2527,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Gorilla (`UNIT_GORILLA`)
 *Animal · not trainable · HP 60, attack 40, defense 40, 1 move, -25% city attack · native to jungle*
 
+**Role.** Brute: mauler's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** A jungle animal. A captured one becomes a Gorilla Cage (+1 happiness, +3 culture) in a city with a Carnival; lair exploration in Ruins can call one as a henchman.
 
 **Playing it well.** As the Bear: a danger to early scouts, experience for warriors, a cage for a Carnival city.
@@ -2507,6 +2537,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Griffon (`UNIT_GRIFFON`)
 *Animal · not trainable · HP 60, attack 40, defense 40, 1 move, Flying, +50% against mounted units · native to grassland and plains*
+
+**Role.** Raptor: duelist's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** A flying animal: the Flying promotion gives +1 move and lets it cross water and impassable terrain at a flat cost of one move a plot (`unit/movement.rs`). It has +50% against mounted units and, unlike the other animals, no city attack penalty. Lair exploration can call one as a henchman.
 
@@ -2517,6 +2549,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Hill Giant (`UNIT_HILL_GIANT`)
 *Beast (animal) · not trainable · HP 90, attack 70, defense 70, 1 move, bombards 15% a turn, Sentry · native to desert · from the Pact of the Nilhorn*
 
+**Role.** Brute: mauler's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** A beast that counts as an animal (it spawns with the animals in deserts and, as a barbarian, cannot enter owned land), strong for its time and able to bombard a city's guards (15% of their HP a turn, less the walls' bombard defense) and soldiers (half that). Only Subdue Beasts captures it, not Subdue Animal, and since 2026-12-20 nothing gives that promotion: a wild one cannot be captured. The Pact of the Nilhorn project (Cartography, 500 hammers) gives its builder three, Larry, Curly and Moe, with 10 experience each.
 
 **Playing it well.** Three strong early fighters that also bombard.
@@ -2525,6 +2559,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Lion (`UNIT_LION`)
 *Animal · not trainable · HP 60, attack 30, defense 30, 1 move, -25% city attack · native to grassland, plains and desert · 10% chance to grow into a Lion Pride on a win · spawned by Lion Dens*
+
+**Role.** Pack Hunter: reaper's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** The common animal of open land. Winning fights may turn it into a Lion Pride, which can found a Lion Den. A captured one becomes a Lion Cage (+1 happiness, +3 culture) in a city with a Carnival.
 
@@ -2535,6 +2571,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Lion Pride (`UNIT_LION_PRIDE`)
 *Animal · not trainable · HP 60, attack 40, defense 40, 1 move, -25% city attack · Create Den (Lion Den) · from Lions' wins*
 
+**Role.** Pack Hunter: reaper's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** A grown lion. Like the Bear, alone and undamaged, but on unowned, unimproved flat plains with no Lion Den within 4 plots, it can cast Create Den to make a Lion Den, a lair that spawns lions. A captured pride can also become a Lion Cage.
 
 **Playing it well.** A priority target near your borders: each pride left alone is a future lair.
@@ -2544,6 +2582,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Polar Bear (`UNIT_POLAR_BEAR`)
 *Animal · not trainable · HP 60, attack 50, defense 50, 1 move, -25% city attack, Winterborn · Create Den (Bear Den) · native to snow and forests*
 
+**Role.** Brute: mauler's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** The bear of the snow, with Winterborn (+10% attack and defense on snow and tundra, some cold resistance). It is in the Bear's class (so it can found Bear Dens, which spawn ordinary Bears, on flat tundra but not on snow) and enters play through its own class, `UNITCLASS_POLAR_BEAR`, whose default unit it is. Lair exploration on snow can call one as a henchman. It can become a Dancing Bear.
 
 **Playing it well.** As the Bear, in the north.
@@ -2552,6 +2592,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Scorpion (`UNIT_SCORPION`)
 *Animal · not trainable · HP 60, attack 40 +10 poison, defense 40, 1 move, 1 first strike, -25% city attack · native to desert*
+
+**Role.** Venomous: skirmisher's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** A desert animal with poison and a first strike, harder than its attack of 40 suggests for early units. Lair exploration can call one as the monster or a henchman.
 
@@ -2571,6 +2613,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Tiger (`UNIT_TIGER`)
 *Animal · not trainable · HP 60, attack 40, defense 40, 2 moves, -25% city attack · native to jungle · also summoned for good by Summon Tiger*
 
+**Role.** Pack Hunter: reaper's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** A fast jungle animal. Fellowship of Leaves priests with Channeling II and Divine summon tigers for good (Summon Tiger, a permanent summon). A captured one becomes a Tiger Cage in a city with a Carnival.
 
 **Playing it well.** Its two moves catch workers in the open; a summoned tiger is a cheap early attacker and lair-clearer.
@@ -2580,6 +2624,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Wolf (`UNIT_WOLF`)
 *Animal · not trainable · HP 60, attack 20, defense 20, 2 moves, -25% city attack · native to tundra, snow and forest · 10% chance to grow into a Wolf Pack on a win · Doviello: Form Wolf Pack, Add to Wolf Pack*
 
+**Role.** Pack Hunter: reaper's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** The first animal most scouts meet: weak but fast. Two Doviello wolves on one plot can Form Wolf Pack (the pair becomes a Wolf Pack with their summed experience, `spells_a.rs::spell_form_wolf_pack`), and a Doviello wolf can Add to Wolf Pack (it dies and the pack gains the next Empower promotion, +10% attack, defense and magic defense each, up to five). FFH2's Wild Hunt, which gave the Doviello a wolf for every unit, is gone: The Cull replaced it (2026-11-11), so Doviello wolves are captured or bred by packs. A captured wolf becomes a Wolf Pen (+2 culture) in a Carnival city. A Scorpion Clan Goblin that kills a wolf becomes a Wolf Rider.
 
 **Playing it well.** For the Doviello, merge the wolves you have into packs and empower them, rather than keep a crowd of weak units (attack 20).
@@ -2588,6 +2634,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Wolf Pack (`UNIT_WOLF_PACK`)
 *Animal · not trainable · HP 60, attack 30, defense 30, 2 moves, -25% city attack · 10% chance to create a Wolf on a win · from Wolves' wins and Form Wolf Pack*
+
+**Role.** Pack Hunter: reaper's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** A grown wolf, a "mobile lair": its wins may create new wolves beside it. Doviello packs take Empower promotions from Add to Wolf Pack.
 
@@ -2608,6 +2656,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Angel of Death (`UNIT_ANGEL_OF_DEATH`)
 *Recon, tier 4 · upgrade only (min level 4, Guilds), national limit 4 · HP 30, attack 96 +30 holy, defense 36, 2 moves, 1 first strike, immune to first strikes · Invisible, Marksman, Vile Touch · Mercurians*
+
+**Role.** Executioner: reaper's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** An invisible raider: other teams cannot see it, it has Marksman (+10 accuracy, +20 crit in a battle; FFH2's attack on a stack's weakest unit does not act in formation battles), withers what it fights (Vile Touch: Withered, -10% attack and defense, half experience, slower healing), and every win against a unit in a city costs that city a citizen (`spells_a.rs::post_combat_reduce_population`). It can move in rival territory without open borders.
 
@@ -2662,6 +2712,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Blooded Werewolf (`UNIT_WEREWOLF`)
 *Beast, tier 3 · not trainable · HP 60, attack 80, defense 80, 2 moves · Werewolf · on a win: 30% to create a Ravenous Werewolf, 5% to become a Greater Werewolf*
+
+**Role.** Cursebearer: reaper's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** A werewolf that spreads its curse: when it beats a living unit, it has a 30% chance to create a Ravenous Werewolf of its owner's (`UnitCreateFromCombat`), and 5% to become a Greater Werewolf. Lair exploration can call a barbarian one.
 
@@ -2745,6 +2797,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Greater Werewolf (`UNIT_GREATER_WEREWOLF`)
 *Beast, tier 3 · not trainable · HP 60, attack 110, defense 110, 3 moves · Werewolf · on a win: 45% to create a Ravenous Werewolf · from Blooded Werewolves*
+
+**Role.** Cursebearer: reaper's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** The last stage of the werewolf curse: a Blooded Werewolf that wins has a 5% chance to become one. It spreads Ravenous Werewolves faster than the Blooded one.
 
@@ -2947,6 +3001,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Ravenous Werewolf (`UNIT_RAVENOUS_WEREWOLF`)
 *Beast, tier 2 · not trainable · HP 60, attack 50, defense 50, 1 move, -25% city attack · Enraged, Werewolf · becomes a Blooded Werewolf on its first win (100%), 15% to create another*
+
+**Role.** Cursebearer: reaper's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** A newly cursed werewolf, created by the wins of Blooded and Greater Werewolves, Baron Duin Halfmorn and other Ravenous Werewolves. It starts Enraged (+1 move, +20% attack, -20% defense, it acts on its own until it fights) and becomes a Blooded Werewolf after its first win.
 
