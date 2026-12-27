@@ -184,7 +184,8 @@ fn veil(g: &Game) -> Option<ReligionType> {
     g.d.ty::<ReligionType>("RELIGION_THE_ASHEN_VEIL")
 }
 
-/// Can `p`, still mortal, come to the demonic side: evil, the Contract untaken, and the Ashen Veil in one of its cities or its to found within [`SPIKE_TECH_TURNS`]?
+/// Can `p`, still mortal, come to the demonic side: evil, the Contract untaken, and the
+/// Ashen Veil in one of its cities or its to found within [`SPIKE_TECH_TURNS`]?
 fn veil_open(g: &Game, p: PlayerId) -> bool {
     let Some(r) = veil(g) else { return false };
     if g.players[p].alignment != Some(AlignmentType::ALIGNMENT_EVIL) || g.players[p].agnostic {

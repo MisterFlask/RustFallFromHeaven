@@ -133,8 +133,9 @@ fn the_holder_keeps_its_lifeboat_and_the_others_come_for_it() {
     assert_eq!(plan.goal(), Some(Goal::Lifeboat));
     assert_eq!(plan.rival, None);
     // The others still seek it, and its holder is the rival their plans name.
-    for p in [ELVES, SHEAIM] {
-        assert_eq!(ending::stance(&g, p), Stance::Seek);
+    // (The Sheaim want it out of mortal hands, not for themselves.)
+    for (p, stance) in [(ELVES, Stance::Seek), (SHEAIM, Stance::Destroy)] {
+        assert_eq!(ending::stance(&g, p), stance);
         assert_eq!(ending::rival(&g, p), Some(BANNOR));
         let plan = victory::plan(&g, p);
         assert_eq!(plan.rival.map(|(q, r)| (q, r.goal)), Some((BANNOR, Goal::Lifeboat)));
