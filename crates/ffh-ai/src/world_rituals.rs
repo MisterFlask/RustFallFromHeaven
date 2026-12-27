@@ -90,7 +90,7 @@ pub fn turn(g: &mut Game, v: &View) {
 /// (the Doviello's) only with a plot it would be cast on now (`civs::doviello::cull_plot`). And the
 /// spells whose own requirement can fail for good, when the completed ritual would bring nothing:
 /// Hyborem's Whisper only with the third Ashen Veil city it needs, Rally only under Crusade, For
-/// the Horde only at peace with the barbarians, The Delve only with two hills to join
+/// the Horde only with another civilization on a landmass of ours, The Delve only with two hills to join
 /// ([`delve_has_hills`]), Wellspring only with a plot that can take one
 /// (`civs::amurites::wellspring_has_plot`).
 pub(crate) fn civ_gate(g: &Game, p: PlayerId, pr: ProjectType) -> bool {
@@ -103,7 +103,7 @@ pub(crate) fn civ_gate(g: &Game, p: PlayerId, pr: ProjectType) -> bool {
         "PROJECT_RITUAL_FROZEN_PASSAGE" => (g.game_turn() + p.0 as i32) % FROZEN_PASSAGE_EVERY == 0 && crate::civs::illians::frozen_passage_has_use(g, p),
         "PROJECT_RITUAL_HYBOREMS_WHISPER" => g.cf_get_ashen_veil_city(3).is_some(),
         "PROJECT_RITUAL_RALLY" => g.player_is_civic(p, d.t::<CivicType>("CIVIC_CRUSADE")),
-        "PROJECT_RITUAL_FOR_THE_HORDE" => !g.at_war(g.players[p].team, g.barbarian_team()),
+        "PROJECT_RITUAL_FOR_THE_HORDE" => g.horde_can_muster(p),
         "PROJECT_RITUAL_THE_DELVE" => delve_has_hills(g, p),
         "PROJECT_RITUAL_THE_CULL" => crate::civs::doviello::cull_plot(g, p).is_some(),
         "PROJECT_RITUAL_WELLSPRING" => crate::civs::amurites::wellspring_has_plot(g, p),
@@ -127,8 +127,8 @@ mod tests {
     use super::*;
 
     /// A ritual whose spell could not take effect is not started: Hyborem's Whisper before a third
-    /// Ashen Veil city that is no capital, Rally without Crusade, For the Horde at war with the
-    /// barbarians.
+    /// Ashen Veil city that is no capital, Rally without Crusade, For the Horde with
+    /// no other civilization on our landmass.
     #[test]
     fn a_ritual_waits_for_what_its_spell_requires() {
         let mut g = crate::testkit::one_landmass_game_with(31, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
@@ -149,12 +149,9 @@ mod tests {
         g.players[us].civics[d.t::<CivicOptionType>("CIVICOPTION_CULTURAL_VALUES")] = Some(crusade);
         assert!(gate(&g, "PROJECT_RITUAL_RALLY"));
 
-        let (team, barbarians) = (g.players[us].team, g.barbarian_team());
-        for war in [true, false] {
-            g.teams[team].at_war[barbarians] = war;
-            g.teams[barbarians].at_war[team] = war;
-            assert_eq!(gate(&g, "PROJECT_RITUAL_FOR_THE_HORDE"), !war);
-        }
+        assert!(!gate(&g, "PROJECT_RITUAL_FOR_THE_HORDE"), "no city of ours");
+        g.player_init_city(us, 3, 8, true, true);
+        assert!(gate(&g, "PROJECT_RITUAL_FOR_THE_HORDE"));
     }
 
     /// Upgrade serves golems in battle: the Mud Golem, a worker, opens no ritual.

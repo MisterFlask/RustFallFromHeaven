@@ -42,8 +42,7 @@ enum Xp {
 
 #[derive(Copy, Clone, Debug)]
 enum Effect {
-    /// Every unit finished in the city gets a free copy (Warrens: not world, national, siege or
-    /// naval combat units; settlers, workers and Work Boats too).
+    /// Every goblin finished in the city gets a free copy (Warrens: `events::warrens_copies`).
     Copy,
     /// Units finished in the city get experience, weighted in percent (a caster's levels open
     /// its spheres and its upgrade: twice a fighter's).
@@ -180,8 +179,10 @@ fn effect_value(g: &Game, c: CityId, b: BuildingType, e: Effect, threat: i32) ->
     let p = g.cities[c].owner;
     let prod = g.city_yield_rate(c, YieldType::YIELD_PRODUCTION).max(0);
     match e {
-        // The copies double what the city puts into units, about half of its production.
-        Effect::Copy => prod * HAMMER / 2,
+        // The copies double what the city puts into goblins: of the half of its production that
+        // goes into units, the goblins' share of ours, at least half (with the Warrens the AI
+        // trains more of them: `copied_here`). Ad hoc.
+        Effect::Copy => prod * HAMMER / 2 * share(g, c, Units::Promotion("PROMOTION_GOBLIN")).max(50) / 100,
         // As `production::building_value` values free experience (`xp * prod.min(15) * 4`), for
         // the share of our units the effect applies to.
         Effect::Experience(units, xp, weight) => {
@@ -278,6 +279,12 @@ fn type_matches(d: &GameData, civ: CivilizationType, info: &UnitInfo, units: Uni
 /// units (those with a unit combat, or that attack without one, as the golems do) it covers, and in
 /// a city that can train such units, that share times the cities over those that can (adepts come only from Mage Guild cities, so a guild
 /// city trains most of them).
+/// Does a unit of type `u` trained in city `c` come with a free copy (the Warrens' goblins)?
+pub(crate) fn copied_here(g: &Game, c: CityId, u: UnitType) -> bool {
+    let d = g.d;
+    ffh_core::ffh::events::warrens_copies(d, u) && d.ty::<BuildingType>("BUILDING_WARRENS").is_some_and(|b| g.cities[c].num_real_building[b] > 0)
+}
+
 fn share(g: &Game, c: CityId, units: Units) -> i32 {
     let d = g.d;
     let p = g.cities[c].owner;

@@ -803,6 +803,8 @@ impl Game {
         if !self.crusades.is_empty() {
             self.crusade_after_city_acquired(old_owner, p, city_plot, conquest);
         }
+        // Not in C++: what the Horde takes is the barbarians' (`crate::horde`).
+        self.horde_after_city_acquired(p, city_plot);
 
         // Given to an existing vassal, or forming a new one (docs/VASSALS.md, section 5): it
         // passes at once, intact.

@@ -155,8 +155,8 @@ pub enum SpellUnmet {
     NotAtWarWithBarbarians,
     /// Requires a war with a civilization (one the spell can end: not a crusade's Host).
     NotAtWar,
-    /// The barbarians have no units.
-    NoBarbarianUnits,
+    /// No city of the player shares its landmass with another civilization's.
+    NoHordeTarget,
     /// The player has had no great person.
     NoGreatPersonYet,
     /// The player researches no technology.

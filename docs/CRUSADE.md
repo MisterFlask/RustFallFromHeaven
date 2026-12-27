@@ -260,6 +260,37 @@ Raw strength (the contribution metric) leaves out fortification and city defense
 strength" is the defender's game for any attacker; the civ AI column is the yardstick. Before the
 Host used the civ AI's strike it took 11/40 at 3x (it judged each stack alone).
 
+## The Horde
+
+The Clan of Embers' world spell For the Horde (2026-12-27, the owner's design) borrows a crusade's
+Host slot for a player nobody commands. FFH2's gave the Clan half the world's barbarian orcs.
+
+- **Call.** On completion of the ritual a squad gathers in each city of the Clan's with another
+  civilization's city on its landmass. With no such city the ritual cannot be started, nor in a game
+  with Always Peace or Permanent War or Peace.
+- **Squads.** As many units as a barbarian band of that turn, 3 to 5: the Clan's best orc melee unit
+  and best goblin in turn in front, its best back-row goblin behind.
+- **Targets.** Each squad draws its own civilization among those it can reach. One whose
+  civilization is gone, or has joined the Clan's bloc, draws another.
+- **Relations.** The host is at war only with the blocs its squads were sent against, at peace with
+  the Clan whatever happens, and passes through every other land. The Clan sees what the squads see.
+  The victims get no casus belli against the Clan, but like it less
+  (`MEMORY_EVENT_BAD_TO_US`, once for each call).
+- **Spoils.** A city it takes becomes a barbarian city at once (Rantine can convert it).
+- **End.** A squad disperses after 30 turns (scaled by the game speed). With the last one gone the
+  slot is free.
+- **Play** (`ffh-ai/src/horde.rs`, for a human's horde too): each squad strikes what the forecast
+  says it can beat, pillages on its way, marches on the nearest city of its civilization, and walks
+  into an empty one.
+
+**Measured** (12 AI games, Small map, 6 civilizations, the Clan among them, 250 turns, 2026-12-27):
+the first call comes on turns 46-71 in eleven games and on 169 in one, with 4 squads; hordes took 10
+cities in all, 0 to 3 a game. A player who leaves cities nearly
+empty can lose all of them (a test's bot did). If it is too strong, shrink the squads before
+limiting the cities.
+
+Code: `ffh-core/src/horde.rs`; tests: `ffh-core/tests/clan_goblins.rs`.
+
 ## Known gaps
 
 - AI councils rarely elect a Head Councilor or pass war resolutions in self-play, so council

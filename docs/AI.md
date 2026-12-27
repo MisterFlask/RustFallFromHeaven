@@ -574,8 +574,8 @@ worth lies there was valued by its XML alone, often 0, so it was never or rarely
 AI had the same blind spot (`CvCityAI::AI_buildingValue` sees them only through `iAIWeight`, 0
 for all of them). A table now says what each such effect does, and the value adds it on the same
 scale (one hammer a turn = 150):
-- on units finished in the city: the Warrens' copies (half the city's production, as the Clan's
-  module valued them before); experience (Cave of Ancestors, one per type of mana, for adepts at
+- on units finished in the city: the Warrens' copies (half the city's production by the goblins' share
+  of the Clan's units, at least half); experience (Cave of Ancestors, one per type of mana, for adepts at
   double weight; Brewery for dwarves and Demon's Altar for demons, 2) as the XML's free
   experience is valued; promotions (Chancel of Guardians, 20% Defensive; the Luchuirp golem
   workshops) as 15% of what the city puts into such units. These count the share of our fighting
@@ -3630,7 +3630,8 @@ buildings among them whose effects are in the rules' code are valued (`code_effe
   share@300 +168 (t 2.16), share@end +267 (t 1.52), cities +1.1 at turn 300 (t 2.4). Revelry (a
   golden age at 25 population) stays with the default timing. Risk: each flip costs -4 attitude
   with a civ at peace with us.
-- **Clan of Embers**: Warrens (Masonry, 180 hammers: every unit finished in the city that is not
+- **Clan of Embers** (since 2026-12-27 the Warrens copy goblins only and For the Horde calls out squads
+  of its own, AI_LOG.md, "The Clan's goblins"; what follows is from before): Warrens (Masonry, 180 hammers: every unit finished in the city that is not
   a world, national, siege or naval unit gets a free copy; Python only, so valued 0 and never
   built) are valued as the hammers the copies add (half the city's production; since 2026-10-27
   in `code_effects.rs` with the other buildings whose effects are in code, "Cities"): 3.4 a game by
@@ -3897,7 +3898,7 @@ Lacuna are history. Their AI now:
   plot (`world_rituals::civ_gate`).
 - **Upgrade** (Luchuirp, no spell): `world_rituals.rs` starts it only with 4 or more golems
   that fight (the Mud Golem, a worker, does not count; `world_rituals::civ_gate`). The same gate holds Hyborem's Whisper until three Ashen Veil cities
-  qualify, Rally until the Bannor run Crusade, For the Horde while at war with the barbarians, The
+  qualify, Rally until the Bannor run Crusade, For the Horde without another civilization on a landmass of the Clan's, The
   Delve until the Khazad own two hills within 10 plots of each other that no tunnel uses, and
   Wellspring until the Amurites own a plot that can take one.
 - **Wellspring** (Amurites, `civs/amurites.rs::wellspring`; placed by the player with
@@ -3937,7 +3938,7 @@ units (at war or preparing one since 2026-12-23); Wild Hunt at war with 20 units
 and Divine Retribution at war with two teams (with one since 2026-12-22, `expert_moment`: two at
 once held in 2 of 22 Elohim games and 2 of 30 Ljosalfar games); Raging Seas at war with a player whose fleet is worth
 more than 10; Ardor at 5 great people; Revelry at 25 population; Religious Fervor with 5 cities of
-the state religion; For the Horde with 60 barbarian units; Mother Lode at 10 mines; Arcane Lacuna
+the state religion; For the Horde with 60 barbarian units (4 cities since 2026-12-27); Mother Lode at 10 mines; Arcane Lacuna
 with 7 typed mana bonuses on the whole map; Worldbreak at an Armageddon counter of 50 (Hyborem's
 Whisper had none). Several almost never hold, so their spell is never cast: Arcane Lacuna (0 of 40
 games), Worldbreak (about 3%, near the end), Raging Seas (5 of 40, around turn 590), March of the

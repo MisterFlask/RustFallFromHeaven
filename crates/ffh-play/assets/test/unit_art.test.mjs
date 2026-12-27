@@ -287,6 +287,15 @@ test("a Goblin starts with its own kit and takes the orc recon primary", () => {
   }
 });
 
+test("the Clan's goblins borrow a goblin's drawing, else the orc sheet", () => {
+  const look = { primary: null, race: promo("GOBLIN") };
+  assert.equal(roleSprite(troop("GOBLIN"), look), "unit_role_goblin_recon_untrained");
+  assert.equal(roleSprite(troop("GOBLIN_BRAWLER"), look), "unit_role_goblin_recon_untrained");
+  assert.equal(roleSprite(troop("GOBLIN_ARCHER"), look), "unit_archer_scorpion_clan");
+  assert.equal(roleSprite(troop("GOBLIN_SLINGER"), look), "unit_role_orc_slinger_untrained");
+  assert.equal(roleSprite(troop("GOBLIN_CHARIOT"), look), null);
+});
+
 test("cards and spells preserve distinctive mounts, clothing and caster bodies", () => {
   const witch = add("WITCH_HUNTER", 3, 3), gryphon = add("GRYPHON_RIDER", 2, 3);
   const before = { primary: null }, after = { primary: promo("ARCHETYPE_DUELIST") };

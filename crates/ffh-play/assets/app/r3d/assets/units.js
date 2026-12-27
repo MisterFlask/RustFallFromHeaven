@@ -4187,6 +4187,8 @@ const UNIT_RULES = [
   [/AIR_ELEMENTAL|LIGHTNING_ELEMENTAL|DJINN|MISTFORM/, { asset: "unit.elemental", param: "air", fly: 0.04 }],
   [/EARTH_ELEMENTAL/, { asset: "unit.elemental", param: "earth" }],
   [/ICE_ELEMENTAL|AUREALIS/, { asset: "unit.elemental", param: "ice" }],
+  [/^UNIT_GOBLIN_ARCHER$/, { asset: "unit.archer", param: "goblin", variant: 1 }],
+  [/^UNIT_GOBLIN_CHARIOT$/, { asset: "unit.cavalry", param: "goblin", variant: 1 }],
   [/^UNIT_GOBLIN/, { asset: "unit.warrior", param: "goblin", variant: 1 }],
   [/^UNIT_LIZARDMAN$/, { asset: "unit.spearman", param: "lizard", variant: 2 }],
   // Demons and the dead.

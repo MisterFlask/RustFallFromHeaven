@@ -102,7 +102,7 @@ pub fn event_war_text(g: &Game, p: PlayerId, declarer: TeamId, target: TeamId, r
     let whom = |t: TeamId| if t == us { "you".to_string() } else { team_name(g, t) };
     match r {
         WarRefusal::Own => "The other player is on your team.".to_string(),
-        WarRefusal::CrusadeHost => "A crusade's Host is at war with its crusade's enemies only.".to_string(),
+        WarRefusal::CrusadeHost => "A Host is at war with its own enemies only.".to_string(),
         WarRefusal::Dead => format!("{them} is not alive."),
         WarRefusal::AtWar => format!("At war with {them} already."),
         WarRefusal::NotMet => format!("{them} has not met you."),

@@ -311,6 +311,8 @@ pub enum PyCreateRefusal {
     CastPending,
     /// The Sanctuary's ritual while the Sanctuary holds.
     SanctuaryHolds,
+    /// For the Horde with no civilization a squad could be sent against (`crate::horde`).
+    NoHordeTarget,
     /// The world ritual is in another city's queue.
     InQueueElsewhere(CityId),
     /// The Tithe without a living named rival.

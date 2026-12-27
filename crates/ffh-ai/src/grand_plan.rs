@@ -370,7 +370,7 @@ fn defenders(g: &Game, q: PlayerId) -> Vec<(UnitType, i64, i64)> {
             continue;
         }
         // (The ratings alone, as the spike's attack: `SPIKE_EDGE_PCT` was measured with them.)
-        let strength = crate::production::city_defense_rating(info);
+        let strength = crate::production::city_defense_rating(d, info);
         if g.player_can_train(q, u, false, false, false) {
             out.push((u, strength, 0));
         } else if let Some((_, left)) = missing_techs(g, q, u).filter(|m| !m.0.is_empty()) {

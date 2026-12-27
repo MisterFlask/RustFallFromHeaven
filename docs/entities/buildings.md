@@ -1045,17 +1045,19 @@ late; the bombard defense is not read. The fortification demand (`fortify.rs`) p
 city whose forecast against the hostile stacks in sight improves enough with Wall Guards.
 
 ### Warrens (`BUILDING_WARRENS`)
-*Unique building, Clan of Embers · 180 hammers · Masonry · doubles the units trained in the city*
+*Unique building, Clan of Embers · 180 hammers · Masonry · doubles the goblins trained in the city*
 
-**What it does.** Every unit finished in the city that is not a world or national unit, siege or
-naval gets a free copy (`ev_unit_built`), with the city's production experience; settlers, workers
-and Work Boats too.
+**What it does.** Every goblin finished in the city (Goblin, Goblin Slinger, Goblin Brawler, Goblin
+Archer, Wolf Rider, Goblin Chariot) gets a free copy (`ev_unit_built`, `events::warrens_copies`), with
+the city's production experience. Until 2026-12-27 every unit but world, national, siege, and naval
+ones did.
 
-**Playing it well.** The Clan's war factory: build it early in the main military city and train
-everything there. Two Ogres for one, two settlers for one in the expansion phase. It makes the
-Clan's cheap units the best value in the game; heroes and siege get no copy.
+**Playing it well.** Build it early in the main military city and train its goblins there: two
+Brawlers for 35 hammers. Train orcs and Ogres in the other cities.
 
-**AI: Valued.** Its effect lives in the rules' code; since 2026-10-27 `code_effects.rs` values the effect the rules give it in code (`code_effects::building_value`, part of `production::building_value`): half the city's production as hammers (150 a hammer), so it is built in productive cities. Until then `ClanOfEmbers::building_value` (`civs/clan_of_embers.rs`) added the same. Measured then: 3.4 Warrens a game by turn 300, 7.6 by the end; in the leave-one-out the Warrens cost share at turn 300 but paid later (docs/AI.md, "Clan of Embers"). The AI does not pick which units go through them.
+**AI: Valued.** `code_effects.rs` values the copies: half the city's production as hammers (150 a
+hammer), by the goblins' share of the Clan's units, at least half. In a city with the Warrens
+`production::best_unit` counts a goblin twice for its price, so the AI trains more of them there.
 
 ## World wonders
 

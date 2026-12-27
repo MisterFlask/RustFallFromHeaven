@@ -2064,5 +2064,13 @@
     "max_team_instances": -1,
     "max_player_instances": -1,
     "default_unit": "UNIT_MILITIA"
+  },
+  {
+    "type": "UNITCLASS_GOBLIN_BRAWLER",
+    "description": "TXT_KEY_UNIT_GOBLIN_BRAWLER",
+    "max_global_instances": -1,
+    "max_team_instances": -1,
+    "max_player_instances": -1,
+    "default_unit": "UNIT_GOBLIN_BRAWLER"
   }
 ]

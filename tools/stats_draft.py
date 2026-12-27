@@ -75,6 +75,7 @@ PROMOTION = {
     "PROMOTION_ELF": {("accuracy", "flat"): 5, ("evasion", "flat"): 5},
     "PROMOTION_DARK_ELF": {("accuracy", "flat"): 5, ("magic", "percent"): 10},
     "PROMOTION_ORC": {("hp", "percent"): 10, ("accuracy", "flat"): -5},
+    "PROMOTION_GOBLIN": {(s, "percent"): -20 for s in ("attack", "defense", "magic", "magic_defense")},
     "PROMOTION_UNDEAD": {("hp", "percent"): 10, ("magic_defense", "percent"): -20},
     "PROMOTION_DEMON": {("magic_defense", "percent"): 20, ("crit", "flat"): 5},
     "PROMOTION_ANGEL": {("magic_defense", "percent"): 20, ("accuracy", "flat"): 5},

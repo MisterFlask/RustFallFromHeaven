@@ -101,6 +101,10 @@ pub fn create_refusal(g: &Game, c: CityId, project: ProjectType, test_visible: b
     if g.is_option(GameOptionType::GAMEOPTION_NO_WORLD_SPELLS) {
         return Some(PyCreateRefusal::GameOption(GameOptionType::GAMEOPTION_NO_WORLD_SPELLS));
     }
+    let horde = g.world_ritual_spell(project).is_some_and(|s| d.spells[s].base.type_ == "SPELL_FOR_THE_HORDE");
+    if let Some(option) = g.horde_barred_by().filter(|_| horde) {
+        return Some(PyCreateRefusal::GameOption(option));
+    }
     if test_visible {
         return None;
     }
@@ -109,6 +113,9 @@ pub fn create_refusal(g: &Game, c: CityId, project: ProjectType, test_visible: b
     }
     if g.player_world_ritual_paused(p, project) {
         return Some(PyCreateRefusal::SanctuaryHolds);
+    }
+    if horde && !g.horde_can_muster(p) {
+        return Some(PyCreateRefusal::NoHordeTarget);
     }
     g.players[p]
         .cities

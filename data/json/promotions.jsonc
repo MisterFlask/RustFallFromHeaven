@@ -3666,6 +3666,16 @@
   {"type": "PROMOTION_ROLE_PACK_HUNTER", "description": "TXT_KEY_PROMOTION_ROLE_PACK_HUNTER", "help": "TXT_KEY_PROMOTION_ROLE_PACK_HUNTER_HELP", "training": "REAPER", "role": true, "min_level": -1, "growth": {"hp": {"percent": 7}, "attack": {"percent": 13}, "defense": {"percent": 9}, "magic": {"percent": 6}, "magic_defense": {"percent": 7}, "crit": {"flat": 2}}, "button": ",Art/Interface/Buttons/Promotions/Combat3.dds,Art/Interface/Buttons/Promotions_Atlas.dds,2,6"},
   {"type": "PROMOTION_ROLE_VENOMOUS", "description": "TXT_KEY_PROMOTION_ROLE_VENOMOUS", "help": "TXT_KEY_PROMOTION_ROLE_VENOMOUS_HELP", "training": "SKIRMISHER", "role": true, "min_level": -1, "growth": {"hp": {"percent": 8}, "attack": {"percent": 14}, "defense": {"percent": 12}, "magic": {"percent": 6}, "magic_defense": {"percent": 8}, "accuracy": {"flat": 1}, "evasion": {"flat": 2}}, "button": ",Art/Interface/Buttons/Promotions/Flanking1.dds,Art/Interface/Buttons/Promotions_Atlas.dds,6,3"},
   {"type": "PROMOTION_ROLE_RAPTOR", "description": "TXT_KEY_PROMOTION_ROLE_RAPTOR", "help": "TXT_KEY_PROMOTION_ROLE_RAPTOR_HELP", "training": "DUELIST", "role": true, "min_level": -1, "growth": {"hp": {"percent": 6}, "attack": {"percent": 12}, "defense": {"percent": 11}, "magic": {"percent": 8}, "magic_defense": {"percent": 8}, "accuracy": {"flat": 1}, "evasion": {"flat": 1}}, "button": ",Art/Interface/Buttons/Promotions/Drill1.dds,Art/Interface/Buttons/Promotions_Atlas.dds,2,3"},
+  {
+    // This game's race of the Clan's and the barbarians' goblins (docs/PORTING.md, "The Clan's goblins").
+    "type": "PROMOTION_GOBLIN",
+    "stat_changes": {"attack": {"percent": -20}, "defense": {"percent": -20}, "magic": {"percent": -20}, "magic_defense": {"percent": -20}},
+    "description": "TXT_KEY_PROMOTION_GOBLIN",
+    "tech_prereq": "TECH_NEVER",
+    "button": "Art/Interface/Buttons/Promotions/Orc.dds",
+    "race": true,
+    "soldier_percent": 50
+  },
   {"type": "PROMOTION_ROLE_NIGHTBLADE", "description": "TXT_KEY_PROMOTION_ROLE_NIGHTBLADE", "help": "TXT_KEY_PROMOTION_ROLE_NIGHTBLADE_HELP", "training": "REAPER", "role": true, "min_level": -1, "growth": {"hp": {"percent": 7}, "attack": {"percent": 13}, "defense": {"percent": 9}, "magic": {"percent": 6}, "magic_defense": {"percent": 7}, "crit": {"flat": 2}}, "button": ",Art/Interface/Buttons/Promotions/Combat3.dds,Art/Interface/Buttons/Promotions_Atlas.dds,2,6"},
   {"type": "PROMOTION_ROLE_SOUL_REAPER", "description": "TXT_KEY_PROMOTION_ROLE_SOUL_REAPER", "help": "TXT_KEY_PROMOTION_ROLE_SOUL_REAPER_HELP", "training": "REAPER", "role": true, "min_level": -1, "growth": {"hp": {"percent": 7}, "attack": {"percent": 13}, "defense": {"percent": 9}, "magic": {"percent": 6}, "magic_defense": {"percent": 7}, "crit": {"flat": 2}}, "button": ",Art/Interface/Buttons/Promotions/Combat3.dds,Art/Interface/Buttons/Promotions_Atlas.dds,2,6"},
   {"type": "PROMOTION_ROLE_CHAIN_BOLT", "description": "TXT_KEY_PROMOTION_ROLE_CHAIN_BOLT", "help": "TXT_KEY_PROMOTION_ROLE_CHAIN_BOLT_HELP", "training": "HARPOONIST", "role": true, "min_level": -1, "growth": {"hp": {"percent": 7}, "attack": {"percent": 9}, "defense": {"percent": 8}, "magic": {"percent": 6}, "magic_defense": {"percent": 9}, "accuracy": {"flat": 2}}, "button": ",Art/Interface/Buttons/Promotions/Drill2.dds,Art/Interface/Buttons/Promotions_Atlas.dds,3,3"},

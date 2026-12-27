@@ -2298,6 +2298,10 @@ impl Game {
                 }
                 if Some(new_type) == opt_from_i32::<UnitType>(d.defines.slave_unit) {
                     if let Some(race) = self.units[loser].race {
+                        // (A goblin slave passes for an orc: the Freak Show's cages know only the
+                        // orcs, and a slave neither fights nor counts as a soldier.)
+                        let goblin = d.t::<PromotionType>("PROMOTION_GOBLIN");
+                        let race = if race == goblin { d.t::<PromotionType>("PROMOTION_ORC") } else { race };
                         self.unit_set_has_promotion(new_unit, race, true);
                     }
                 }

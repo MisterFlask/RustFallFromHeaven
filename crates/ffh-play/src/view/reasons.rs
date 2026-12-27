@@ -127,7 +127,7 @@ pub fn convert_refusal_text(g: &Game, r: ConvertRefusal) -> String {
 pub fn war_refusal_text(g: &Game, us: TeamId, other: TeamId, r: WarRefusal) -> String {
     match r {
         WarRefusal::Own => "That is your own team.".to_string(),
-        WarRefusal::CrusadeHost => "A crusade's Host is at war with its crusade's enemies only.".to_string(),
+        WarRefusal::CrusadeHost => "A Host is at war with its own enemies only.".to_string(),
         WarRefusal::Dead => format!("{} is not alive.", team_name(g, other)),
         WarRefusal::AtWar => format!("At war with {} already.", team_name(g, other)),
         WarRefusal::NotMet => format!("You have not met {}.", team_name(g, other)),

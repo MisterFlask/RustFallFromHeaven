@@ -144,7 +144,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   Death, the Herald of Agares, the werewolves, the dragons, the Beast of Agares, the giants and the
   animals. A creature has its role's rule from level 1, wild or not. The Grigori Medic heals in battle
   from the middle and rear rows (two actions) in place of striking.
-- **The heroes and the Horsemen have fixed roles** (2026-12-27, the owner's design; save format 110;
+- **The heroes and the Horsemen have fixed roles** (2026-12-27, the owner's design; save format 111;
   docs/PROMOTIONS.md, "Fixed roles"), as do the Avatar of Wrath, Ira, the Dawnbringer and the Whisperer.
   Arcane heroes still pick their spheres.
 - **Siege engines draft only ranged archetypes** (2026-12-27): Harpoonist, Marksman, or Fusillade. An
@@ -168,6 +168,41 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   starting with the greatest shortfall. It avoids stacking draft anger. During Crusade at war
   it may also turn angry citizens into attackers when upkeep permits. See `docs/HUMAN.md` for unit selection.
 
+- **The Clan's goblins** (2026-12-27, the owner's design: the flood stays, and is made of goblins).
+  The Clan of Embers had full-strength orcs, two of every unit from the Warrens, and half the world's
+  barbarian orcs from For the Horde.
+  - A new race, `PROMOTION_GOBLIN`: -20% attack, defense, magic, and magic defense, and none of the
+    orcs' +10% HP. (A stat's penalty divides, as everywhere: 40 at -20% is 33.) A race that weakens counts in power and in the AI's ratings
+    (`GameData::unit_race_power_percent`). Orcs, Lizardmen, and Ogres are as they were, and so are
+    squads (5 places, an Ogre takes one).
+  - Goblins: the Goblin, and the Wolf Rider, which was an orc; four new types, the Goblin Slinger
+    (25 hammers), the Goblin Brawler (tier 2, Bronze Working, 35 hammers, no building; its class is the
+    Clan's alone), the Goblin Archer (60), and the Goblin Chariot (tier 3, 120, no Horses; it upgrades
+    to nothing). The Scorpion Clan's four units are goblins too, the barbarians' included.
+  - The Warrens copy goblins only (`events::warrens_copies`). FFH2's copied every unit but world,
+    national, siege, and naval ones: two Ogres, Settlers, or Workers for one.
+  - A goblin counts as half a soldier on the soldiers' upkeep curve (`soldier_percent`,
+    docs/MUSTER.md, section 4). Each still costs its ordinary upkeep.
+  - For the Horde calls out squads that nobody commands (docs/CRUSADE.md, "The Horde").
+  - A goblin captured as a slave is an orc one.
+  - Saves from before format 110: their Goblins and Wolf Riders become goblins at loading.
+  - *Why these numbers* (`ffh battles`, 500 battles a line, the Clan attacking on open ground; share
+    won, units lost, hammers lost, ours / theirs):
+
+    | Squads | Won | Units | Hammers |
+    |---|---|---|---|
+    | 5 Goblin Brawlers v 5 Axemen | 18% | 1.6 / 0.9 | 55 / 55 |
+    | 5 Goblin Brawlers v 4 Axemen | 48% | 1.1 / 1.1 | 40 / 68 |
+    | 5 Goblin Brawlers v 3 Axemen | 78% | 0.7 / 1.3 | 25 / 79 |
+    | 3 Brawlers, 2 Goblin Archers v 3 Axemen, 2 Archers | 31% | 2.4 / 1.6 | 112 / 98 |
+    | 3 Warriors, 2 Goblin Slingers v 3 Warriors, 2 Slingers | 42% | 2.0 / 1.8 | 50 / 45 |
+    | 5 Wolf Riders v 5 Axemen | 89% | 0.8 / 2.0 | 50 / 118 |
+    | 5 Wolf Riders v 3 Phalanxes, 2 Archers | 0% | 4.2 / 0.0 | 252 / 0 |
+    | 5 Goblin Chariots v 5 Champions | 43% | 1.3 / 1.0 | 153 / 115 |
+
+    A squad of goblins loses to an equal one and trades evenly by hammers; the Warrens make the
+    trade a good one. If they are still too strong, count a goblin as two thirds of a soldier before
+    touching their stats.
 - **The Doviello work the tundra** (2026-12-27, the owner's go-ahead). Tundra tiles the Doviello own
   yield +1 production (`civilization_yield_*` of `TERRAIN_TUNDRA`, the field that gives the
   Illians' snow 2 food and the Malakim's desert 1 commerce). Why: their economy only had losses (no
@@ -2170,7 +2205,7 @@ Those the data does have no longer come up either ("No random events" above).
   Wild Hunt at war with 20, Into the Mist at 40 units, Sanctuary, March of the Trees and Divine
   Retribution at war with two teams, Raging Seas at war with a fleet worth more than 10, Ardor at
   5 great people, Revelry at 25 population, Religious Fervor with 5 cities of the state religion,
-  For the Horde with 60 barbarian units, Mother Lode at 10 mines, Arcane Lacuna with 7 typed mana
+  For the Horde with 60 barbarian units (since 2026-12-27: with 4 cities that would send a squad), Mother Lode at 10 mines, Arcane Lacuna with 7 typed mana
   bonuses on the map, Worldbreak at an Armageddon counter of 50. They are the old AI's timing for
   its once-a-game spell, not rules: the port drops them from the rules, and ffh-ai reads those that
   still have a spell as its default timing for starting the ritual

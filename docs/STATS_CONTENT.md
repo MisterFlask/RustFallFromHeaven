@@ -85,6 +85,7 @@ The current sheets: MDEF equal to DEF, ACC 90, EVA 0 (flankers 10, assassins 15)
 | Elven | +5 ACC, +5 EVA | none |
 | Dark elven | +10% MAG, +5 ACC | none |
 | Orcish | +10% HP, -5 ACC | none |
+| Goblin (2026-12-27) | -20% ATK, -20% DEF, -20% MAG, -20% MDEF | none |
 | Undead | +10% HP, -20% MDEF | none |
 | Demon | +20% MDEF, +5 CRIT | none |
 | Angel | +20% MDEF, +5 ACC | none |
@@ -252,8 +253,8 @@ promotions or a race:
 | Frostling Wolf Rider | 2 | Flanker | 100 | 33 | 24 | 0 | **21** (24) | 90 | **15** (10) | 10 | 6 | Frostling |
 | Horseman | 2 | Flanker | 100 | 44 | 32 | 0 | **28** (32) | 90 | **15** (10) | 10 | 6 |  |
 | Ratha | 2 | Flanker | 100 | 55 | 24 | 0 | **21** (24) | 90 | **15** (10) | 10 | 6 |  |
-| Wolf Rider | 2 | Flanker | 100 | 44 | 32 | 0 | **28** (32) | 90 | **15** (10) | 10 | 6 | Orc |
-| Wolf Rider | 2 | Flanker | 100 | 44 | 32 | 0 | **28** (32) | 90 | **15** (10) | 10 | 6 | Orc |
+| Wolf Rider | 2 | Flanker | 100 | 44 | 32 | 0 | **28** (32) | 90 | **15** (10) | 10 | 6 | Goblin |
+| Wolf Rider | 2 | Flanker | 100 | 44 | 32 | 0 | **28** (32) | 90 | **15** (10) | 10 | 6 | Goblin |
 | Camel Archer | 3 | Flanker | 100 | 66 | 48 | 0 | **43** (48) | 90 | **15** (10) | 10 | 6 |  |
 | Centaur Archer | 3 | Flanker | 100 | 66 | 48 | 0 | **43** (48) | 90 | **15** (10) | 10 | 6 | Centaur |
 | Fyrdwell | 3 | Flanker | 100 | 66 | 48 | 0 | **43** (48) | 90 | **15** (10) | 10 | 6 | Elf |
@@ -308,8 +309,8 @@ promotions or a race:
 | Unit | Tier | Role | HP | ATK | DEF | MAG | MDEF | ACC | EVA | CRIT | SPD | Race |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Frostling | 1 | Frontline | 120 | 20 | 20 | 0 | **18** (20) | **95** (90) | **10** (0) | 10 | 4 | Frostling |
-| Goblin | 1 | Frontline | 120 | 20 | 20 | 0 | **18** (20) | **95** (90) | **10** (0) | 10 | 4 | Orc |
-| Goblin | 1 | Frontline | 120 | 20 | 20 | 0 | **18** (20) | **95** (90) | **10** (0) | 10 | 4 | Orc |
+| Goblin | 1 | Frontline | 120 | 20 | 20 | 0 | **18** (20) | **95** (90) | **10** (0) | 10 | 4 | Goblin |
+| Goblin | 1 | Frontline | 120 | 20 | 20 | 0 | **18** (20) | **95** (90) | **10** (0) | 10 | 4 | Goblin |
 | Scout | 1 | Frontline | 120 | 20 | 20 | 0 | **18** (20) | **95** (90) | **10** (0) | 10 | 4 |  |
 | Divided Soul | 2 | Frontline | 120 | 40 | 40 | 0 | **36** (40) | **95** (90) | **10** (0) | 10 | 4 |  |
 | Fawn | 2 | Frontline | 120 | 40 | 40 | 0 | **36** (40) | **95** (90) | **10** (0) | 10 | 4 |  |

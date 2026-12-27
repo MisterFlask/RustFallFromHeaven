@@ -107,6 +107,9 @@ impl Game {
         // Not in C++: crusades and loans (docs/CRUSADE.md; nothing runs with the flag off).
         self.crusade_do_turn();
 
+        // Not in C++: the Horde (`crate::horde`).
+        self.horde_do_turn();
+
         // Not in C++: the doom clock raises the Armageddon counter (docs/CARDS.md, section 4).
         self.doom_clock_tick();
 
@@ -1466,7 +1469,7 @@ impl Game {
 
         for t in self.civ_team_ids() {
             // (Not in C++: a crusade Host is no civilization, docs/CRUSADE.md.)
-            if self.team_is_alive(t) && self.crusade_of_host_team(t).is_none() {
+            if self.team_is_alive(t) && !self.team_is_crusade_host(t) {
                 let population = self.team_get_total_population(t, true);
 
                 if population > best_population {
