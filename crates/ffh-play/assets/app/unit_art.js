@@ -24,7 +24,7 @@ const RECRUIT = {
   UNIT_ASSASSIN: "assassin", UNIT_SHADOW: "assassin", UNIT_DWARVEN_SHADOW: "assassin",
   UNIT_LIZARDMAN_ASSASSIN: "assassin", UNIT_GHOST: "assassin",
   UNIT_APPRENTICE: "mystic", UNIT_IMP: "imp",
-  UNIT_DISEASED_CORPSE: "zombie", UNIT_PYRE_ZOMBIE: "pyre", UNIT_DROWN: "drown",
+  UNIT_DISEASED_CORPSE: "zombie", UNIT_DROWN: "drown",
 };
 
 // Distinctive starting outfits, including units gained through spells and cards.
@@ -36,12 +36,21 @@ const RECRUIT_BODY = {
   UNIT_HERALD_OF_AGARES: "herald_of_agares", UNIT_RUNEGUARD: "runeguard",
 };
 
+// A unit type with a fixed role (docs/PROMOTIONS.md) has one drawing for good: no recruit's kit,
+// no specialist's sheet and no seal.
+const ROLE_FIGURE = {
+  UNIT_CHAOS_MARAUDER: "unit_chaos_marauder", UNIT_REVELERS: "unit_revelers",
+  UNIT_SUCCUBUS: "unit_role_succubus_melee_untrained", UNIT_TAR_DEMON: "unit_role_tar_demon_paladin_untrained",
+  UNIT_MANTICORE: "unit_manticore", UNIT_MINOTAUR: "unit_role_minotaur_melee_untrained",
+  UNIT_PYRE_ZOMBIE: "unit_role_undead_pyre_untrained",
+};
+
 // These bodies have one drawing. A seal continues to show their martial primary.
 const ONE_FIGURE = {
   UNIT_CHARIOT: "chariot", UNIT_RATHA: "ratha", UNIT_WAR_ELEPHANT: "war_elephant",
-  UNIT_FAWN: "fawn", UNIT_SATYR: "satyr", UNIT_MINOTAUR: "minotaur",
+  UNIT_FAWN: "fawn", UNIT_SATYR: "satyr",
   UNIT_AZER: "azer", UNIT_ICE_ELEMENTAL: "ice_elemental", UNIT_MISTFORM: "mistform",
-  UNIT_SPECTRE: "spectre", UNIT_SUCCUBUS: "succubus", UNIT_TAR_DEMON: "tar_demon",
+  UNIT_SPECTRE: "spectre",
   UNIT_FROSTLING: "frostling", UNIT_FROSTLING_ARCHER: "frostling", UNIT_FROSTLING_WOLF_RIDER: "frostling",
   UNIT_GRYPHON_RIDER: "gryphon_rider", UNIT_SPIDERKIN: "spiderkin", UNIT_DAWN_KNIGHT: "dawn_knight",
   // The card's Witch-Hunter is a unit type in its own right, even before training.
@@ -63,7 +72,7 @@ const ANGEL_BODIES = new Set([
 // Converted soldiers and trained specialists still use their actual race and gear.
 const NATIVE_KIT = new Set([
   "UNIT_ANGEL", "UNIT_ANGEL_OF_DEATH", "UNIT_EINHERJAR", "UNIT_VALKYRIE",
-  "UNIT_CHAOS_MARAUDER", "UNIT_EIDOLON", "UNIT_STYGIAN_GUARD", "UNIT_IRA",
+  "UNIT_EIDOLON", "UNIT_STYGIAN_GUARD", "UNIT_IRA",
   "UNIT_DEATH_KNIGHT", "UNIT_CINDER_ANGEL", "UNIT_ASHEN_SERAPH",
 ]);
 
@@ -89,6 +98,7 @@ export function personalSprite(key, look) {
 export function roleSprite(type, look) {
   const t = info("UnitType", type);
   // A soldier who earns Hero after recruitment keeps their individual figure.
+  if (look && ROLE_FIGURE[t?.type]) return personalSprite(ROLE_FIGURE[t.type], look);
   if (!look || !t || (look.hero && !look.sex) || ORIGINAL.has(t.type)) return null;
   let cls = tname("UnitCombatType", t.unit_combat)?.replace(/^UNITCOMBAT_/, "").toLowerCase();
   // Learning a mana sphere changes spells, leaving the caster in the same outfit.
@@ -144,7 +154,7 @@ export function unitStyle(key, type, civ, look) {
   const t = info("UnitType", type);
   const role = roleOf(look);
   const roleArt = key.startsWith("unit_role_");
-  const drawn = roleArt || GUARDS.has(t?.type) || ANGEL_BODIES.has(t?.type) || NATIVE_KIT.has(t?.type);
+  const drawn = roleArt || GUARDS.has(t?.type) || ANGEL_BODIES.has(t?.type) || NATIVE_KIT.has(t?.type) || t?.type === "UNIT_CHAOS_MARAUDER" || t?.type === "UNIT_REVELERS";
   const tier = look && t?.unit_combat != null && t.tier > 0 ? Math.min(4, t.tier) : 0;
   const canDye = roleArt || !FIXED_PALETTE.has(t?.type);
   const dye = drawn

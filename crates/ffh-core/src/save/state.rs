@@ -42,7 +42,7 @@ persist_newtype!(
     FeatureType, FlavorType, GameOptionType, GameSpeedType, GameStateType, GoodyType, HandicapType,
     HurryType, ImprovementType, InterfaceMessageType, InvisibleType, LeaderHeadType, MemoryType,
     MissionAIType, MissionType, MonthType, OrderType, PlayerOptionType, PlotType, ProbabilityType,
-    ProcessType, PromotionType, ReligionType, RouteType, SeaLevelType, SeasonType,
+    ProcessType, ReligionType, RouteType, SeaLevelType, SeasonType,
     SpecialBuildingType, SpecialUnitType, SpecialistType, TaskType, TechType,
     TerrainType, TradeableItem, TraitType, UnitAIType, UnitArtStyleType, UnitClassType,
     UnitCombatType, UnitType, UpkeepType, VictoryType, VoteSourceType, VoteType, WarPlanType,
@@ -58,6 +58,20 @@ impl Persist for SpellType {
     fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
         let s = SpellType(Persist::read(r)?);
         Ok(if r.before(103) { SpellType::from_usize(super::spell_index_since_103(s.i()) as usize) } else { s })
+    }
+}
+
+/// Format 109 added the roles before the cards' promotions, whose older numbers move up past them.
+impl Persist for PromotionType {
+    fn write(&self, w: &mut Writer) {
+        let (at, n) = super::ROLES_ADDED_109;
+        let old = if w.before(109) && self.idx() >= at + n { self.idx() - n } else { self.idx() };
+        PromotionType::from_usize(old).0.write(w);
+    }
+    fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
+        let p = PromotionType(Persist::read(r)?);
+        let (at, n) = super::ROLES_ADDED_109;
+        Ok(if r.before(109) && p.idx() >= at { PromotionType::from_usize(p.idx() + n) } else { p })
     }
 }
 

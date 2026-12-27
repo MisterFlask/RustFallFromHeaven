@@ -14917,6 +14917,20 @@ TXT_KEY_PROMOTION_ARCHETYPE_FUSILLADE	Fusillade
 TXT_KEY_PROMOTION_ARCHETYPE_FUSILLADE_HELP	One extra attack in the best row.
 TXT_KEY_PROMOTION_ARCHETYPE_PHYSICIAN	Physician
 TXT_KEY_PROMOTION_ARCHETYPE_PHYSICIAN_HELP	Heals are 50% stronger. Restores 10% of own maximum HP after each healing action.
+TXT_KEY_PROMOTION_ROLE_RAVAGER	Ravager
+TXT_KEY_PROMOTION_ROLE_RAVAGER_HELP	Each 1% of missing HP grants +2% damage, up to +100%.
+TXT_KEY_PROMOTION_ROLE_ENTICER	Enticer
+TXT_KEY_PROMOTION_ROLE_ENTICER_HELP	Seeks enemies behind the front row until a hit pulls one to the front of its lane. That hit deals 40% less damage, and the enemy skips its next action.
+TXT_KEY_PROMOTION_ROLE_TEMPTRESS	Temptress
+TXT_KEY_PROMOTION_ROLE_TEMPTRESS_HELP	Opens each battle with [LINK=SPELL_DAZE]Daze[\LINK].
+TXT_KEY_PROMOTION_ROLE_LIVING_WALL	Living Wall
+TXT_KEY_PROMOTION_ROLE_LIVING_WALL_HELP	Reduces each physical hit by 5 HP, and by 3 HP on allies behind it in its lane. Cannot be displaced.
+TXT_KEY_PROMOTION_ROLE_MAN_EATER	Man-Eater
+TXT_KEY_PROMOTION_ROLE_MAN_EATER_HELP	Attacks deal +20% damage to enemies below half HP. Its first kill in a battle gives it another attack.
+TXT_KEY_PROMOTION_ROLE_GORER	Gorer
+TXT_KEY_PROMOTION_ROLE_GORER_HELP	Drives the first movable enemy hit directly to the back of its lane.
+TXT_KEY_PROMOTION_ROLE_LIVING_PYRE	Living Pyre
+TXT_KEY_PROMOTION_ROLE_LIVING_PYRE_HELP	Explodes when killed in battle.
 TXT_KEY_PROMOTION_SPECIALTY_SWORDSMAN	Infantry Hunter
 TXT_KEY_PROMOTION_SPECIALTY_SWORDSMAN_HELP	+30% damage against melee units.
 TXT_KEY_PROMOTION_SPECIALTY_HORSE	Horse Slayer

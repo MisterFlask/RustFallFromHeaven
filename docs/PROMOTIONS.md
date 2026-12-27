@@ -111,7 +111,7 @@ gates Physician.
   then the civilization's default. Existing units always use their actual race.
   A captured Warrior keeps its body even when a new owner changes the dye.
 - An Angel, Angel of Death, Einherjar, Valkyrie, Cinder Angel, Ashen Seraph,
-  Chaos Marauder, Eidolon, Stygian Guard, Ira or Death Knight of its native
+  Eidolon, Stygian Guard, Ira or Death Knight of its native
   race wears its own starting kit. A martial primary still brings its specialist
   drawing. A native Herald, Ophanim, Repentant Angel or Seraph keeps its own
   wings and anatomy through training and wears the primary’s seal. A change
@@ -297,6 +297,26 @@ A specialist (Witch Hunter, Pikeman, Breacher) is meant to have a low average an
 beasts are the least even class (Bulwark leads; the lab has one beast, the Hill Giant); siege
 Breachers and Marksmen lead no field, though the lab cannot stage an engine's assault on city guards,
 where the Breacher's bonus counts; a Duelist healer is a poor pick except against charges.
+
+## Fixed roles
+
+A unit type can start with a role in place of an archetype: a promotion with `"role": true`, listed in the
+type's `free_promotions`. It gives its rule from the first level and its growth for each level after, and
+the unit chooses only a specialty. No other type can have the role, so an upgrade or conversion to one of
+these types replaces the archetype, and one away from it opens the archetype choice at level 2. The rule is
+an archetype's (`training`), or the unit's own (`OWN`).
+
+| Unit | Role | Rule | Each level after 1 |
+|---|---|---|---|
+| Chaos Marauder | Ravager | Berserker's | +12% HP, +18% ATK, +7% DEF, +6% MAG, +6% MDEF, +1 CRIT |
+| Revelers | Enticer | Abductor's | +6% HP, +10% ATK, +8% DEF, +6% MAG, +8% MDEF, +1 ACC, +1 EVA |
+| Succubus | Temptress | Its opening Daze | +10% HP, +12% ATK, +10% DEF, +6% MAG, +12% MDEF |
+| Tar Demon | Living Wall | Bulwark's | +6% HP, +8% ATK, +17% DEF, +6% MAG, +9% MDEF |
+| Manticore | Man-Eater | Reaper's | +7% HP, +13% ATK, +9% DEF, +6% MAG, +7% MDEF, +2 CRIT |
+| Minotaur | Gorer | Mauler's | +9% HP, +15% ATK, +9% DEF, +6% MAG, +7% MDEF, +1 CRIT |
+| Pyre Zombie | Living Pyre | Its explosion | +9% HP, +14% ATK, +8% DEF, +6% MAG, +7% MDEF |
+
+These units keep one figure for good, without a seal (`ROLE_FIGURE` in `assets/app/unit_art.js`).
 
 ## Secondary specialties
 

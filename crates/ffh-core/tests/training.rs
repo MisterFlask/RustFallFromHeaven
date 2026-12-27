@@ -229,6 +229,54 @@ fn incompatible_primary_reopens_only_that_slot_and_replaces_its_growth() {
     }
 }
 
+/// The creatures with a role of their own start with it, grow by it from the first level, and choose
+/// only a specialty; no other unit is offered a role.
+#[test]
+fn a_fixed_role_takes_the_place_of_the_archetype() {
+    use Archetype::*;
+    let mut w = world();
+    let d = w.g.d;
+    for (unit, role, rule) in [
+        ("UNIT_CHAOS_MARAUDER", "RAVAGER", Berserker),
+        ("UNIT_REVELERS", "ENTICER", Abductor),
+        ("UNIT_SUCCUBUS", "TEMPTRESS", Own),
+        ("UNIT_TAR_DEMON", "LIVING_WALL", Bulwark),
+        ("UNIT_MANTICORE", "MAN_EATER", Reaper),
+        ("UNIT_MINOTAUR", "GORER", Mauler),
+        ("UNIT_PYRE_ZOMBIE", "LIVING_PYRE", Own),
+    ] {
+        let u = w.unit(unit, 10, 6);
+        let p = d.t::<PromotionType>(&format!("PROMOTION_ROLE_{role}"));
+        assert_eq!(w.g.unit_career(u).primary, Some(p), "{unit}");
+        assert_eq!(w.g.unit_career(u).archetype(d), Some(rule));
+        let base = w.g.units[u].stat_pct;
+        level(&mut w.g, u, 2);
+        assert!(!w.g.units[u].promotion_ready, "{unit}: no archetype to choose");
+        for i in 0..base.len() {
+            assert_eq!(w.g.units[u].stat_pct[i], base[i] + d.promotions[p].growth[i].percent);
+        }
+        level(&mut w.g, u, 3);
+        let offers = w.g.unit_training_options(u);
+        assert!(offers.len() == 3 && offers.iter().all(|&o| matches!(d.promotions[o].training, Some(Training::Specialty(_)))));
+        // No other type fits the role.
+        assert_eq!(d.units.keys().filter(|&t| w.g.training_fits_type(t, p)).collect::<Vec<_>>(), [w.g.units[u].unit_type]);
+    }
+    // A trained Warrior becomes a Pyre Zombie: its archetype gives way to the role.
+    let warrior = w.unit("UNIT_WARRIOR", 10, 6);
+    level(&mut w.g, warrior, 2);
+    let mauler = w.g.unit_training_options(warrior)[0];
+    pick(&mut w.g, warrior, mauler);
+    let zombie = w.unit("UNIT_PYRE_ZOMBIE", 10, 6);
+    w.g.unit_convert(zombie, warrior);
+    assert_eq!(w.g.unit_career(zombie).primary, Some(d.t("PROMOTION_ROLE_LIVING_PYRE")));
+    assert!(!w.g.units[zombie].has_promotion[mauler] && !w.g.units[zombie].promotion_ready);
+    // And a Pyre Zombie that becomes a Champion chooses at level 2, with no pick for its role.
+    let green = w.unit("UNIT_PYRE_ZOMBIE", 10, 6);
+    let champion = w.unit("UNIT_CHAMPION", 10, 6);
+    w.g.unit_convert(champion, green);
+    assert_eq!((w.g.unit_career(champion).primary, w.g.units[champion].free_promotion_pick), (None, 0));
+}
+
 #[test]
 fn healers_draft_no_career_that_only_attacks() {
     let mut w = world();

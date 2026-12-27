@@ -26,6 +26,8 @@ choices!(Archetype {
     WitchHunter => "WITCH_HUNTER", Pikeman => "PIKEMAN", Berserker => "BERSERKER",
     Marksman => "MARKSMAN", Skirmisher => "SKIRMISHER", Breacher => "BREACHER",
     Reaper => "REAPER", Fusillade => "FUSILLADE", Physician => "PHYSICIAN",
+    // A role (`Training::Role`) whose rule is the unit's own: its spell, its explosion.
+    Own => "OWN",
 });
 
 choices!(Mutation {

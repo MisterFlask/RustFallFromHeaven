@@ -552,10 +552,6 @@ fn build(d: &GameData, u: UnitType) -> Built {
         b.push_str(NEWLINE);
         b.push_str(&format!("[ICON_BULLET]Killed in battle: {death_burst} fire damage to every enemy in the front row"));
     }
-    if *gate_charge > 0 {
-        b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]Planar Gate: {gate_charge} charge"));
-    }
     super::promotion::magic_lines(&mut b, d, magic);
     super::promotion::kit_lines(&mut b, kit);
     if let Some(dt) = attack_damage_type {
@@ -1012,9 +1008,19 @@ fn build(d: &GameData, u: UnitType) -> Built {
         add(d, &mut b, "TXT_KEY_UNIT_BOMBARD_RATE", &[Arg::N(*bombard_rate), Arg::N(d.defines.siege_bombard_floor_percent)]);
     }
     mark!(None);
-    let promotions: Vec<String> = free_promotions.iter_enumerated().filter(|(_, &x)| x).map(|(p, _)| display(d, p).into_owned()).collect();
+    mark!(battle);
+    let role = |p: PromotionType| matches!(d.promotions[p].training, Some(Training::Role(_)));
+    for (p, _) in free_promotions.iter_enumerated().filter(|&(p, &x)| x && role(p)) {
+        b.push_str(&format!("{NEWLINE}[ICON_BULLET]Role: {}. {}", display(d, p), crate::names::text(d, &d.promotions[p].base.help)));
+    }
+    mark!(None);
+    let promotions: Vec<String> = free_promotions.iter_enumerated().filter(|&(p, &x)| x && !role(p)).map(|(p, _)| display(d, p).into_owned()).collect();
     list_help(&mut b, &start("TXT_KEY_UNIT_STARTS_WITH"), &promotions);
     mark!(production);
+    if *gate_charge > 0 {
+        b.push_str(NEWLINE);
+        b.push_str(&format!("[ICON_BULLET]Planar Gate: {gate_charge} charge"));
+    }
     if *extra_cost != 0 {
         add(d, &mut b, "TXT_KEY_UNIT_EXTRA_COST", &[Arg::N(*extra_cost)]);
     }

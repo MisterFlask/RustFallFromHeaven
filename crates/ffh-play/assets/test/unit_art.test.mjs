@@ -25,6 +25,29 @@ const beastman = add("BEASTMAN", 0, 1), wolf = add("WEREWOLF", 5, 3);
 const common = [warrior, add("ARCHER", 1, 2), add("HORSEMAN", 2, 2), add("SCOUT", 3, 1), add("CRUSADER", 4, 3), add("DISCIPLE_THE_ORDER", 4, 2, true)];
 S.data = { tables: { UnitType, UnitCombatType, PromotionType, CivilizationType: [{ type: "CIVILIZATION_BANNOR" }] } };
 
+test("a unit with a fixed role keeps its own figure, whatever its race, and wears no seal", () => {
+  const figures = {
+    CHAOS_MARAUDER: [0, "unit_chaos_marauder"], REVELERS: [3, "unit_revelers"], MANTICORE: [5, "unit_manticore"],
+    SUCCUBUS: [0, "unit_role_succubus_melee_untrained"], TAR_DEMON: [4, "unit_role_tar_demon_paladin_untrained"],
+    MINOTAUR: [0, "unit_role_minotaur_melee_untrained"], PYRE_ZOMBIE: [0, "unit_role_undead_pyre_untrained"],
+  };
+  const role = promo("ROLE_ENTICER");
+  for (const [name, [combat, key]] of Object.entries(figures)) {
+    const type = add(name, combat, 3);
+    try {
+      for (const race of [null, promo("DEMON"), promo("ELF")]) {
+        for (const primary of [null, role]) {
+          const look = { primary, race };
+          assert.equal(unitSpriteKeys(type, "sheaim", look).find((k) => SPRITES[k]), key);
+          assert.equal(unitStyle(key, type, "sheaim", look)?.seal ?? null, null);
+        }
+      }
+    } finally {
+      UnitType.pop();
+    }
+  }
+});
+
 test("dropped equipment uses the item's own drawing before the treasure fallback", () => {
   const items = Object.keys(SPRITES).filter((key) => key.startsWith("unit_equipment_"));
   assert.ok(items.includes("unit_equipment_godslayer"));
@@ -421,7 +444,7 @@ test("a shared recruit draws its own ranged weapon and a trained unit fires its 
   }
   for (const [unit, card, pose] of [
     ["SCOUT", "knives", "shoot"], ["RANGER", "hawk", "hawk"], ["HUNTER", "arrows", "arrows"],
-    ["DEVOUT", "sunlance", "sunlance"], ["REVELERS", "vial", "vial"], ["DIVIDED_SOUL", "phantom", "phantom"],
+    ["DEVOUT", "sunlance", "sunlance"], ["DIVIDED_SOUL", "phantom", "phantom"],
   ]) {
     const fig = figure(unit);
     assert.equal(fig.short, "role_human_recon_untrained");

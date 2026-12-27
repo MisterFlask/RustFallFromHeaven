@@ -2002,7 +2002,7 @@
     "culture_garrison": 4,
     "asset": 3,
     "power": 6,
-    "free_promotions": {"PROMOTION_UNDEAD": true, "PROMOTION_FIRE_RESISTANCE": true},
+    "free_promotions": {"PROMOTION_ROLE_LIVING_PYRE": true, "PROMOTION_UNDEAD": true, "PROMOTION_FIRE_RESISTANCE": true},
     "ai_block_perm_defense": true,
     // FFH2: an explosion on the map around it (docs/PORTING.md).
     "death_burst": 4,
@@ -3642,7 +3642,7 @@
     "culture_garrison": 6,
     "asset": 4,
     "power": 8,
-    "free_promotions": {"PROMOTION_DEMON": true},
+    "free_promotions": {"PROMOTION_ROLE_RAVAGER": true, "PROMOTION_DEMON": true},
     "tier": 2,
     "weapon_tier": 3
   },
@@ -8457,7 +8457,7 @@
     "culture_garrison": 4,
     "asset": 24,
     "power": 48,
-    "free_promotions": {"PROMOTION_CANNIBALIZE": true, "PROMOTION_FLYING": true},
+    "free_promotions": {"PROMOTION_ROLE_MAN_EATER": true, "PROMOTION_CANNIBALIZE": true, "PROMOTION_FLYING": true},
     "tier": 4,
     "damage_type_attacks": {"DAMAGE_POISON": 10}
   },
@@ -8878,6 +8878,7 @@
     "culture_garrison": 4,
     "asset": 16,
     "power": 32,
+    "free_promotions": {"PROMOTION_ROLE_GORER": true},
     "tier": 4
   },
   {
@@ -10515,6 +10516,7 @@
     "culture_garrison": 6,
     "asset": 9,
     "power": 18,
+    "free_promotions": {"PROMOTION_ROLE_ENTICER": true},
     "tier": 3,
     "damage_type_attacks": {"DAMAGE_POISON": 10}
   },
@@ -11651,7 +11653,7 @@
     "culture_garrison": 5,
     "asset": 6,
     "power": 12,
-    "free_promotions": {"PROMOTION_DEMON": true, "PROMOTION_MIND1": true, "PROMOTION_MIND2": true},
+    "free_promotions": {"PROMOTION_ROLE_TEMPTRESS": true, "PROMOTION_DEMON": true, "PROMOTION_MIND1": true, "PROMOTION_MIND2": true},
     "tier": 3,
     "weapon_tier": 3,
     "damage_type_attacks": {"DAMAGE_UNHOLY": 20}
@@ -11733,7 +11735,7 @@
     "culture_garrison": 3,
     "asset": 3,
     "power": 6,
-    "free_promotions": {"PROMOTION_DEMON": true},
+    "free_promotions": {"PROMOTION_ROLE_LIVING_WALL": true, "PROMOTION_DEMON": true},
     "tier": 3,
     "python_post_combat_lost": "postCombatSplit(pCaster,pOpponent)",
     "damage_type_attacks": {"DAMAGE_UNHOLY": 10}

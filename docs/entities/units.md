@@ -378,6 +378,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Pyre Zombie (`UNIT_PYRE_ZOMBIE`)
 *Melee, tier 2 · 60 hammers · HP 60, attack 30 +10 fire, defense 30 +10 fire, 1 move, +10% city attack · Bronze Working, no building · Sheaim only, replaces the Axeman*
 
+**Role.** Living Pyre: explodes when killed (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** The Sheaim Axeman (attack and defense 30 plus 10 fire to both, an Axeman's 40): undead (immune to death, poison, disease and fear), Resist Fire. Killed in battle, it explodes: 4 fire damage (`death_burst`) to every enemy in the front row of that battle, less its fire resistance. Nothing outside the battle is hurt. No military happiness, and no upgrade.
 
 **Playing it well.** Plain front-line troops that trade a little better than Axemen against a full front row; Archers behind a thin front row suffer less.
@@ -2679,6 +2681,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Chaos Marauder (`UNIT_CHAOS_MARAUDER`)
 *Melee, tier 2 · not trainable · HP 60, attack 40, defense 40, 1 move · Demon · 60 charge at a Sheaim Planar Gate, no other building*
 
+**Role.** Ravager: more damage the more HP it has lost (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** A demon soldier the size of an Axeman, with the Demon race (resistant to death, fire, poison and unholy, vulnerable to holy). The one creature every Planar Gate can call, and what a gate calls until its owner chooses (docs/entities/buildings.md, "Planar Gate"). Lair exploration can call one as a henchman.
 
 **Playing it well.** The cheap soldier of the gate: at the start of a gate, and after losses. Each one takes a place under the limit that a stronger creature could have.
@@ -2823,6 +2827,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Manticore (`UNIT_MANTICORE`)
 *Beast, tier 4 · not trainable · HP 60, attack 120 +10 poison, defense 80, 3 moves, +25% against mounted · Cannibalize, Flying · 240 charge at a Sheaim Planar Gate in a city with a Grove*
 
+**Role.** Man-Eater: hits the badly wounded harder, and attacks again after its first kill (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** A fast, flying beast attacker. The Planar Gate (see Chaos Marauder) calls it in a city with a Grove; lair exploration in Ruins can call a barbarian one.
 
 **Playing it well.** One of the best Planar Gate creatures: a flier with attack 120 +10 poison for raids and finishing damaged stacks; weaker on defense (80).
@@ -2858,6 +2864,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Minotaur (`UNIT_MINOTAUR`)
 *Melee, tier 4 · not trainable · HP 60, attack 80, defense 110, 1 move, +25% city defense · 240 charge at a Sheaim Planar Gate in a city with an Obsidian Gate*
+
+**Role.** Gorer: drives the first enemy it hits to the back of its lane (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** A strong defender called by the Planar Gate (see Chaos Marauder) in a city with an Obsidian Gate.
 
@@ -2949,6 +2957,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Revelers (`UNIT_REVELERS`)
 *Recon, tier 3 · not trainable · HP 60, attack 60 +10 poison, defense 60, 2 moves, 35% withdrawal · sees invisible land units · 120 charge at a Sheaim Planar Gate in a city with a Gambling House*
 
+**Role.** Enticer: its first hit on an enemy behind the front pulls it forward and costs it an action (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** A Planar Gate creature (see Chaos Marauder) called in a city with a Gambling House: a fast scout that sees invisible units around it.
 
 **Playing it well.** Use it to find invisible enemies (Mistforms, Hidden units) near your cities and armies.
@@ -3012,6 +3022,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Succubus (`UNIT_SUCCUBUS`)
 *Melee, tier 3 · not trainable · HP 60, attack 40 +20 unholy, defense 40, 2 moves · Demon, Mind I-II · opens each battle with Daze · 120 charge at a Sheaim Planar Gate in a city with Public Baths*
 
+**Role.** Temptress: opens each battle with Daze (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** A demon with Mind I and II. Mind I (since 2026-12-27) gives it an innate spell: it opens each battle with Daze, -10 accuracy to the whole enemy side. The Planar Gate (see Chaos Marauder) calls it in a city with Public Baths. The Sallos event, which gave one named Kalra, no longer comes up (docs/PORTING.md, "No random events").
 
 **Playing it well.** One among stronger soldiers: a Succubus in place of one of five Champions raises their wins against five Champions from 53% to 63% (`ffh battles`, 400 battles). Several Dazes add up.
@@ -3029,6 +3041,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Tar Demon (`UNIT_TAR_DEMON`)
 *Disciple, tier 3 · not trainable · HP 60, attack 20 +10 unholy, defense 70, 1 move, flat movement costs · Demon, Ashen Veil · splits in two when killed · 120 charge at a Sheaim Planar Gate in a city with a Temple of the Veil*
+
+**Role.** Living Wall: takes 5 HP off each physical hit on it and 3 off those on allies behind it (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** A defensive demon (defense 70) that does not die easily: killed, it splits into two Tar Demons at 25% damage, Weak ones (-10 attack and defense) unless it was Strong; Weak ones do not split again (`spells_a.rs::post_combat_split`). The Planar Gate (see Chaos Marauder) calls it in a city with a Temple of the Veil.
 
