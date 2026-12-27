@@ -472,6 +472,22 @@ pub fn city(v: &Viewer, c: CityId) -> Result<Json, QueryErr> {
             "why" => crate::view::reasons::hurry_refusal(g, c, hu),
         })
         .collect();
+    let draft = g.city_draft(c);
+    let default = draft.select(None);
+    let draft_view = if draft.limit > 0 || draft.specialty {
+        let choices = draft.choices.iter().map(|x| crate::jobj! {
+            "unit" => Json::idx(x.unit), "population" => x.population, "minimum" => x.minimum,
+            "enabled" => draft.select(Some(x.unit)).is_ok(),
+        }).collect();
+        crate::jobj! {
+            "limit" => draft.limit, "used" => g.players[city.owner].conscript_count,
+            "specialty" => draft.specialty, "anger" => draft.anger, "turns" => draft.turns,
+            "why" => default.err().map(|r| crate::view::reasons::draft_reason(g, c, r)),
+            "choices" => Json::Arr(choices),
+        }
+    } else {
+        Json::Null
+    };
     let mut out = crate::jobj! {
         "id" => c,
         "name" => city_name(g, c),
@@ -551,7 +567,8 @@ pub fn city(v: &Viewer, c: CityId) -> Result<Json, QueryErr> {
         "garrison" => Json::Arr(garrison),
         "queue" => queue(v, c),
         "hurries" => Json::Arr(hurries),
-        "can_conscript" => g.city_can_conscript(c),
+        "can_conscript" => default.is_ok(),
+        "draft" => draft_view,
         "buildable" => buildable(v, c),
         // This game's armies (docs/ARMIES.md): the units of the city's garrison (unit ids).
         "army_garrison" => crate::view::armies::garrison(v, c),

@@ -135,6 +135,25 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     | 4 (kept) | 69% | 46% |
     | 5 | 72% | 49% |
     | 8 (200 battles) | 77% | 57% |
+- **Bannor drafting** (2026-12-26, `city/draft.rs`). The Bannor can draft from the start and
+  choose any unit the city can train with a positive conscription value. The usual price
+  applies (base production cost divided by 60, rounded down, at least 1 population). Other
+  civilizations still get the highest priority unit only. Free defenders still use that
+  unit regardless of city size.
+
+  | Rules | Base drafts per turn (Standard) | Population left | Unhappiness per draft |
+  |---|---:|---:|---:|
+  | Other civilizations | 0 | 5 | 3 |
+  | Bannor | 1 | 3 | 2 |
+  | Bannor under Crusade | 3 | 2 | 0 |
+
+  World size scales the innate allowance (at least one) separately from Military State,
+  which adds its usual allowance. Switching civics keeps drafts already spent that turn
+  and existing anger timers. Citizen Militia still spends its extra draft first. One draft
+  per city per turn, including that extra draft. The Bannor AI drafts for cities in peril,
+  starting with the greatest shortfall. It avoids stacking draft anger. During Crusade at war
+  it may also turn angry citizens into attackers when upkeep permits. See `docs/HUMAN.md` for unit selection.
+
 - **The Doviello are few and hardy** (2026-12-25, the owner's design: the opposite of the Clan of
   Embers' hordes). Three fields of their entry in `civilizations.jsonc`:
   - `squad_places_change` -1: their squads hold 2, 3 with Warfare and 4 with Military Strategy

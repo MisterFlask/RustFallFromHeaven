@@ -32,6 +32,7 @@ use ffh_data::*;
 
 pub mod buildings;
 pub mod citizens;
+pub mod draft;
 pub mod guards;
 pub mod production;
 pub mod refusal;

@@ -335,7 +335,7 @@ impl Game {
         }
 
         let defines = &self.d.defines;
-        ((((timer - 1) / self.city_flat_conscript_anger_length(c)) + 1) * defines.conscript_pop_anger * defines.percent_anger_divisor)
+        ((((timer - 1) / self.city_flat_conscript_anger_length(c)) + 1) * self.player_draft_anger(self.cities[c].owner) * defines.percent_anger_divisor)
             / (self.cities[c].population + extra).max(1)
             + 1
     }

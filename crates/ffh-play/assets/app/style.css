@@ -870,7 +870,7 @@ td.num { text-align: right; font-variant-numeric: lining-nums tabular-nums; }
 .gate-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 4px; }
 .gate-option { display: grid; grid-template-columns: 36px 1fr; column-gap: 8px; align-items: center; text-align: left; padding: 4px 6px; }
 .gate-option > :first-child { grid-row: 1 / 3; }
-html .city-screen .planar-gate button.gate-option.on { border-color: var(--c-lichen); background: var(--c-moss-dk); box-shadow: inset 0 0 0 1px var(--c-lichen); }
+html .city-screen .planar-gate button.gate-option.on { border-color: var(--c-lichen); background: rgba(120, 170, 60, 0.22); box-shadow: inset 0 0 0 1px var(--c-lichen); }
 .gate-when { font-size: 13px; opacity: 0.85; }
 .iso-plate .siege-status, .iso-plate .raid-status { grid-column: 1 / -1; flex-basis: 100%; }
 .cgrid { display: grid; gap: 2px; max-width: 360px; }

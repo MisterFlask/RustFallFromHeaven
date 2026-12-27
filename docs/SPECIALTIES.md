@@ -94,7 +94,7 @@ against them before it is added.
   (2026-11-29) it also needed supply. Movement doubles valid movement inside the friendly city's
   owned cultural radius; forced stops (such as an enemy border effect) still apply.
 - AI cities choose from the same offers, using a simple preference for food, specialists and
-  military training, the draft last (the AI never drafts). The AI hurries in a city with a rushing
+  military training, the draft last (only the Bannor AI drafts). The AI hurries in a city with a rushing
   perk without the civic, by its usual tests (`empire::hurry`). Rules are not gated on AI tuning.
 
 ### City-screen UX

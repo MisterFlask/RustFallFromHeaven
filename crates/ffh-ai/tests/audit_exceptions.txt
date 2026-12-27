@@ -97,7 +97,7 @@ flag | CivicInfo | hidden | the civic is not shown to rivals (Undercouncil) | sa
 flag | CivicInfo | hurry | what may be hurried, for gold or for citizens | unclear | UNTRIAGED: empire.rs hurry asks city_can_hurry, but derived_value says it does not price hurrying, so a labour civic is not chosen for it
 flag | CivicInfo | enslavement_chance | slaves from won battles (Slavery) | unhandled | UNTRIAGED: not priced (derived_value's comment says so)
 flag | CivicInfo | civic_percent_anger | happiness: anger in every civilization without the civic (Republic) | handled | empire.rs city_value counts the anger adopting the civic ends, or dropping it brings back; the anger itself is in city_unhappy_level
-flag | CivicInfo | max_conscript | drafting (Military State) | unhandled | UNTRIAGED: no AI code drafts, and the civic's value leaves it out
+flag | CivicInfo | max_conscript | drafting (Military State) | unhandled | UNTRIAGED: only the Bannor AI drafts (civs/bannor.rs uses city_draft), and the civic's value leaves it out
 flag | CivicInfo | free_units_population_percent | units without support cost (Crusade) | unclear | UNTRIAGED: finance.rs reads today's cost from the rules, but civic_expenses_x100 does not count what the civic would save
 flag | CivicInfo | state_religion | whether the player has a state religion | handled | empire.rs derived_value; player_get_state_religion elsewhere
 flag | CivicInfo | state_religion_free_experience state_religion_unit_production_modifier military_production_modifier free_experience worker_speed_modifier war_weariness_modifier capital_yield_modifier commerce_modifier capital_commerce_modifier distance_maintenance_modifier num_cities_maintenance_modifier upkeep anarchy_length great_people_rate_modifier state_religion_great_people_rate_modifier | plain modifiers | plain | added up by the rules for everyone; what the AI makes of each is for the checks that measure a value
@@ -275,6 +275,7 @@ reader | happiness | valuation.rs | growth_room health_points | handled | - | as
 reader | happiness | valuation.rs | no_unhappiness_points | handled | - | 0 where city_is_no_unhappiness
 reader | happiness | valuation.rs | happiness_points | handled | - | asks city_is_no_unhappiness (ignore_food: the row under food)
 reader | happiness | valuation.rs | civic_happiness ring_gain city_work | safe | - | through happiness_points, or city_angry_population, which is 0 without unhappiness
+reader | happiness | civs/bannor.rs | draft | safe | - | city_angry_population excludes cities with no unhappiness from offensive drafts
 reader | happiness | casting.rs | gold_price | handled | - | a converted guard loses no order where city_is_no_unhappiness
 reader | happiness | mana.rs | copy_value | safe | - | through valuation.rs happiness_points
 reader | happiness | mana.rs | free_bonus_value | safe | - | asks only whether the resource has any; priced by copy_value (its row)
@@ -375,6 +376,7 @@ reader | civ_table | civs/own.rs | unique_buildings | safe | - | the civilizatio
 reader | civ_table | civs/own.rs | shared_caster | safe | - | the caster of the civilization's own spell, from its own table on purpose
 
 # --- Civilizations, traits, civics, leaders and religions named in the rules' code ---------------
+hard | city/draft.rs | player_has_bannor_draft player_crusade_draft | handled | civs/bannor.rs drafts from city_draft offers for threatened cities and, under Crusade, for offense with angry citizens
 hard | deck/mod.rs | wonder_barred_by_options | plain | Wonders the game's options leave without effect, for the placing of strongholds only
 hard | armageddon.rs | player_sides infernal_player infernals_ever armageddon_summon_hyborem carcosa_rise turn_limit_winners | handled | the ending's sides and Hyborem: ending.rs and victory.rs ask these functions (whether each reader of infernals_ever is right is check 5)
 hard | ffh/events.rs | ev_city_built ev_city_acquired ev_infernal_city_buildings | handled | Infernal cities get the Veil, three citizens and the demonic buildings (an outpost: when raised): civs/infernal.rs

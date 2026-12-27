@@ -566,7 +566,13 @@ impl Game {
 
             TaskType::TASK_HURRY => self.city_hurry(c, HurryType::from_usize(data1 as usize)),
 
-            TaskType::TASK_CONSCRIPT => self.city_conscript(c),
+            TaskType::TASK_CONSCRIPT => {
+                if data1 == -1 {
+                    self.city_conscript(c);
+                } else if (0..self.d.units.len() as i32).contains(&data1) {
+                    self.city_draft_unit(c, Some(UnitType::from_usize(data1 as usize)));
+                }
+            }
 
             TaskType::TASK_CLEAR_ORDERS => self.city_clear_order_queue(c),
 

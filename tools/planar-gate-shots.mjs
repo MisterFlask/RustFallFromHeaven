@@ -111,7 +111,7 @@ async function main() {
       const show = async (name) => {
         await page.evaluate((s) => document.querySelector(s).scrollIntoView({ block: "center" }), sec);
         await sleep(600);
-        await crop(page, [sec], name);
+        await crop(page, [sec], name, { maxW: 900 });
       };
       await show("gate.png");
       await page.evaluate((s) => document.querySelector(`${s} .gate-option:not(.on):not([disabled])`).click(), sec);

@@ -1,6 +1,6 @@
 //! Why the rules refuse an order, as text for the player: one function per gate, from the
 //! refusal the rules' own check returns (ffh-core's `*Refusal` enums), or, where the gate is not
-//! one that returns its reason, from the gate's checks enumerated here in its order (hurry, draft,
+//! one that returns its reason, from the gate's checks enumerated here in its order (hurry,
 //! the unit orders). Each says the check that failed, with the numbers of the moment
 //! (`Anarchy: 2 turns left.`, `Gold: 40 of 120.`), bare (CLAUDE.md, "Rules text and tooltips").
 
@@ -361,44 +361,29 @@ pub fn hurry_refusal(g: &Game, c: CityId, hurry: HurryType) -> Option<String> {
     None
 }
 
-/// Why city `c` cannot draft now: the checks of `city_can_conscript` (ffh-core's
-/// `CvCity::canConscript`) in its order; `None` when it can.
-pub fn draft_refusal(g: &Game, c: CityId) -> Option<String> {
+/// Use the same check for the city screen, individual offers and rejected orders.
+pub fn draft_reason(g: &Game, c: CityId, reason: ffh_core::city::draft::DraftRefusal) -> String {
+    use ffh_core::city::draft::DraftRefusal::*;
     let d = g.d;
     let city = &g.cities[c];
-    let pl = &g.players[city.owner];
-    if g.city_is_disorder(c) {
-        return Some("The city is in disorder.".to_string());
-    }
-    if city.drafted {
-        return Some("The city has drafted this turn.".to_string());
-    }
-    if !g.city_specialty_draft_ready(c) && pl.conscript_count >= pl.max_conscript {
-        if pl.max_conscript <= 0 {
-            let civics: Vec<String> = d.civics.keys().filter(|&k| d.civics[k].max_conscript > 0).map(|k| display(d, k).into_owned()).collect();
-            return Some(if civics.is_empty() { "No civic allows drafting.".to_string() } else { format!("Requires {}.", or_list(&civics)) });
+    match reason {
+        Disorder => "The city is in disorder.".into(),
+        AlreadyDrafted => "The city has drafted this turn.".into(),
+        Limit => {
+            let limit = g.player_draft_limit(city.owner);
+            if limit == 0 {
+                let civics: Vec<String> = d.civics.keys().filter(|&k| d.civics[k].max_conscript > 0).map(|k| display(d, k).into_owned()).collect();
+                if civics.is_empty() { "No civic allows drafting.".into() } else { format!("Requires {}.", or_list(&civics)) }
+            } else {
+                format!("Drafts this turn: {} of {limit}.", g.players[city.owner].conscript_count)
+            }
         }
-        return Some(format!("Drafts this turn: {} of {}.", pl.conscript_count, pl.max_conscript));
+        Population(min) => format!("Requires population {min}. The city has {}.", city.population),
+        Culture(have) => format!("Your culture in the city: {have}% of the {}% the draft needs.", d.defines.conscript_min_culture_percent),
+        Outpost => "An outpost drafts nothing.".into(),
+        NoUnit => "No unit to draft.".into(),
+        InvalidUnit => "That unit cannot be drafted here.".into(),
     }
-    let cost = g.city_conscript_population(c);
-    if city.population <= cost {
-        return Some(format!("The draft costs {cost} population; the city has {}.", city.population));
-    }
-    let min = g.city_conscript_min_city_population(c);
-    if city.population < min {
-        return Some(format!("Requires population {min}; the city has {}.", city.population));
-    }
-    let culture = g.plot_calculate_team_culture_percent(g.city_plot(c), g.city_team(c));
-    if culture < d.defines.conscript_min_culture_percent {
-        return Some(format!("Your culture in the city: {culture}% of the {}% the draft needs.", d.defines.conscript_min_culture_percent));
-    }
-    if g.city_conscript_unit(c).is_none() {
-        return Some("No unit to draft.".to_string());
-    }
-    if city.outpost {
-        return Some("An outpost drafts nothing.".to_string());
-    }
-    None
 }
 
 // ---------------------------------------------------------------------------------- units
@@ -734,7 +719,7 @@ pub(crate) mod tests {
                     assert!(plain(&w), "{w}");
                 }
             }
-            let why = draft_refusal(g, c);
+            let why = g.city_draft(c).select(None).err().map(|r| draft_reason(g, c, r));
             assert_eq!(why.is_none(), g.city_can_conscript(c), "{why:?}");
             if let Some(w) = why {
                 assert!(plain(&w), "{w}");
@@ -762,7 +747,7 @@ pub(crate) mod tests {
         check(&g);
         g.cities[c].drafted = true;
         if !g.city_is_disorder(c) {
-            assert_eq!(draft_refusal(&g, c), Some("The city has drafted this turn.".to_string()));
+            assert_eq!(draft_reason(&g, c, g.city_draft(c).select(None).unwrap_err()), "The city has drafted this turn.");
         }
         check(&g);
     }
