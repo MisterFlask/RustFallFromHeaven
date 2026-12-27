@@ -144,6 +144,9 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   Death, the Herald of Agares, the werewolves, the dragons, the Beast of Agares, the giants and the
   animals. A creature has its role's rule from level 1, wild or not. The Grigori Medic heals in battle
   from the middle and rear rows (two actions) in place of striking.
+- **The heroes and the Horsemen have fixed roles** (2026-12-27, the owner's design; save format 110;
+  docs/PROMOTIONS.md, "Fixed roles"), as do the Avatar of Wrath, Ira, the Dawnbringer and the Whisperer.
+  Arcane heroes still pick their spheres.
 - **Siege engines draft only ranged archetypes** (2026-12-27): Harpoonist, Marksman, or Fusillade. An
   engine of an older save that was a Bulwark, a Mauler, or a Breacher chooses again.
 - **Bannor drafting** (2026-12-26, `city/draft.rs`). The Bannor can draft from the start and

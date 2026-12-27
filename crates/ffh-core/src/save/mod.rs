@@ -294,10 +294,11 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 109: twenty-one roles at the end of the game's own promotions (docs/PROMOTIONS.md, "Fixed roles"):
 ///   a unit whose type has one takes it in place of its archetype, and a siege engine that was a
 ///   Bulwark, a Mauler or a Breacher chooses again.
+/// - 110: 44 more roles after those (the heroes', the Horsemen's).
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 109;
+pub const FORMAT_VERSION: u32 = 110;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -403,18 +404,26 @@ pub(crate) fn project_index_since_107(old: usize) -> usize {
     old - usize::from(old > PROJECT_GONE_107.0)
 }
 
-/// The roles format 109 added to the promotions: the first one's number, and how many.
-pub(crate) const ROLES_ADDED_109: (usize, usize) = (339, 21);
+/// The roles added to the promotions: the format, the first one's number, and how many.
+const ROLES_ADDED: [(u32, usize, usize); 2] = [(109, 339, 21), (110, 360, 44)];
+
+/// The roles a save lacks, given which formats it is before: the first one's number, and how many
+/// (0 for a save that has them all). Each format's follow the last one's.
+pub(crate) fn roles_missing(before: impl Fn(u32) -> bool) -> (usize, usize) {
+    let missing = || ROLES_ADDED.iter().filter(|r| before(r.0));
+    (missing().map(|r| r.1).min().unwrap_or(0), missing().map(|r| r.2).sum())
+}
 
 /// The fingerprint a save of format `version` has with this data: the names later formats changed,
-/// as they were (109: the roles; 107: The Draw and the Endless Winter; 103: Hidden Nationality's end).
+/// as they were (110 and 109: the roles; 107: The Draw and the Endless Winter; 103: Hidden Nationality's end).
 fn data_fingerprint_at(d: &GameData, version: u32) -> Vec<FingerprintEntry> {
     let mut v = data_fingerprint(d);
-    if version >= 109 {
+    let (at, n) = roles_missing(|format| version < format);
+    if n == 0 {
         return v;
     }
     for e in v.iter_mut().filter(|e| e.0 == PromotionType::CLASS) {
-        let names: Vec<_> = d.reg.names_of(&e.0).iter().filter(|n| !n.starts_with("PROMOTION_ROLE_")).collect();
+        let names: Vec<_> = d.reg.names_of(&e.0).iter().enumerate().filter(|(i, _)| !(at..at + n).contains(i)).map(|(_, name)| name).collect();
         (e.1, e.2) = (names.len() as u32, fnv1a(names.iter().map(|s| s.as_bytes())));
     }
     if version >= 107 {
@@ -533,14 +542,14 @@ impl Game {
         if version < 107 {
             g.retire_the_draw();
         }
-        if version < 109 {
+        if version < 110 {
             g.give_fixed_roles();
         }
         g.retire_feasting();
         Ok(g)
     }
 
-    /// Before format 109 every fighter chose an archetype: one whose type has a role now takes the
+    /// Before formats 109 and 110 every fighter chose an archetype: one whose type has a role now takes the
     /// role instead, with its growth for the levels it has, and one whose archetype its type can no
     /// longer have chooses again.
     fn give_fixed_roles(&mut self) {
@@ -568,7 +577,9 @@ impl Game {
             let mut fallen = std::mem::take(&mut self.players[p].fallen);
             for rec in dead.iter_mut().chain(fallen.iter_mut()) {
                 rec.promotions.retain(|&pr| !archetype(pr) || self.training_fits_type(rec.unit_type, pr));
-                rec.promotions.extend(self.unit_type_role(rec.unit_type));
+                if let Some(role) = self.unit_type_role(rec.unit_type).filter(|r| !rec.promotions.contains(r)) {
+                    rec.promotions.push(role);
+                }
             }
             self.players[p].recovering = dead;
             self.players[p].fallen = fallen;
@@ -1949,13 +1960,14 @@ mod tests {
         assert_eq!(h.save(), g.save());
     }
 
-    /// Format 109 added the roles: an older save's promotions keep their meaning, and its units take
+    /// Formats 109 and 110 added the roles: an older save's promotions keep their meaning, and its units take
     /// their role in place of the archetype they had chosen.
     #[test]
     fn format_108_units_take_their_fixed_roles() {
         let mut g = small_game(5);
         let d = g.d;
-        let (first, n) = ROLES_ADDED_109;
+        let (first, n) = roles_missing(|_| true);
+        assert_eq!(first + n, ROLES_ADDED[1].1 + ROLES_ADDED[1].2);
         for (i, p) in d.promotions.keys().enumerate() {
             assert_eq!(d.type_name(p).starts_with("PROMOTION_ROLE_"), (first..first + n).contains(&i), "{}", d.type_name(p));
         }
@@ -1968,6 +1980,10 @@ mod tests {
         g.unit_set_level(engine, 2);
         let bulwark = d.t::<PromotionType>("PROMOTION_ARCHETYPE_BULWARK");
         g.unit_set_has_promotion(engine, bulwark, true);
+        let hero = g.player_init_unit(p, d.t("UNIT_HYBOREM"), x, y, None, None);
+        let taker = d.t::<PromotionType>("PROMOTION_ROLE_SOUL_TAKER");
+        g.unit_set_has_promotion(hero, taker, false);
+        g.unit_set_has_promotion(hero, d.t("PROMOTION_ARCHETYPE_PIKEMAN"), true);
         let now = (g.units[u].stat_pct, g.units[u].stat_flat);
         let (role, duelist) = (d.t::<PromotionType>("PROMOTION_ROLE_GORER"), d.t::<PromotionType>("PROMOTION_ARCHETYPE_DUELIST"));
         let card = PromotionType::from_usize(d.promotions.len() - 1);
@@ -1978,12 +1994,20 @@ mod tests {
         for version in [102, 106, 108] {
             let h = Game::load(d, &legacy_save(&g, version)).unwrap();
             assert_eq!(h.unit_career(u).primary, Some(role), "{version}");
+            assert_eq!(h.unit_career(hero).primary, Some(taker), "{version}");
             assert!(!h.units[u].has_promotion[duelist]);
             assert!(!h.units[engine].has_promotion[bulwark] && h.units[engine].promotion_ready, "an engine chooses again");
             assert_eq!((h.units[u].stat_pct, h.units[u].stat_flat), now);
             assert!(h.units[warrior].has_promotion[card] && h.units[warrior].aura_promotions == [card]);
             assert_eq!(Game::load(d, &h.save()).unwrap().save(), h.save());
         }
+        // A 109 save has the first roles and lacks the rest.
+        g.unit_set_has_promotion(u, duelist, false);
+        g.unit_set_has_promotion(u, role, true);
+        let h = Game::load(d, &legacy_save(&g, 109)).unwrap();
+        assert_eq!((h.unit_career(u).primary, h.unit_career(hero).primary), (Some(role), Some(taker)));
+        assert!(h.units[warrior].has_promotion[card] && h.units[warrior].aura_promotions == [card]);
+        assert_eq!((h.units[u].stat_pct, h.units[u].stat_flat), now);
     }
 
     #[test]

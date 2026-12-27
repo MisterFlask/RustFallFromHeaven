@@ -33,7 +33,8 @@ test("a unit with a fixed role keeps its own figure, whatever its race, and wear
     FLAGBEARER: [0, "unit_role_flagbearer_melee_untrained"], GRIGORI_MEDIC: [0, "unit_role_grigori_medic_melee_untrained"],
     DISEASED_CORPSE: [0, "unit_role_undead_zombie_untrained"], DROWN: [0, "unit_role_undead_drown_untrained"],
     MIMIC: [0, "unit_role_mimic_melee_untrained"], ANGEL_OF_DEATH: [3, "unit_angel_of_death"],
-    HERALD_OF_AGARES: [0, "unit_role_herald_of_agares_melee_untrained"],
+    IRA: [0, "unit_ira"], DAWNBRINGER: [1, "unit_role_dawnbringer_archer_untrained"],
+    WHISPERER: [4, "unit_role_whisperer_healer_untrained"], HERALD_OF_AGARES: [0, "unit_role_herald_of_agares_melee_untrained"],
   };
   const role = promo("ROLE_ENTICER");
   for (const [name, [combat, key]] of Object.entries(figures)) {
@@ -165,7 +166,7 @@ test("the four large angels keep their bodies in battle and wear their primary o
 });
 
 test("native recruit art follows the starting kit, conversions and specialist training follow the body", () => {
-  for (const [name, body] of [["ANGEL", "ANGEL"], ["IRA", "DEMON"]]) {
+  for (const [name, body] of [["ANGEL", "ANGEL"]]) {
     const type = troop(name);
     const race = promo(body);
     UnitType[type].race = race;

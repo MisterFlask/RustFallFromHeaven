@@ -98,6 +98,7 @@
       "asset": 3,
       "power": 6,
       "free_promotions": {
+        "PROMOTION_ROLE_MADDENER": true,
         "PROMOTION_MEDIC1": true
       },
       "free_xp": true,

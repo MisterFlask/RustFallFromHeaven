@@ -1567,6 +1567,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Alazkan the Assassin (`UNIT_ALAZKAN`)
 *Hero (recon), tier 3 · 120 hammers · HP 30, attack 72 +20 poison, defense 24, 2 moves, 1 first strike, -50% city attack and defense · Poisons · Svartalfar · world unit · Black Mirror, Elven, Hero, Ambush, Marksman free*
 
+**Role.** Nightblade: reaper's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** The Svartalfar assassin: a fast, poisonous recon hero that is immune to first strikes (which does nothing in a formation battle) and to defensive strikes, has Marksman (+10 accuracy, +20 crit in a battle) and Ambush (docs/ENGAGEMENTS.md, "Ambush": when his squad attacks outside a city, two enemy units swap places). His Black Mirror lets him cast Mirror (not while an enemy is on his plot and not if he is immune to magic): an illusory copy of himself, with his promotions (not the mirror) and damage, that lasts one turn and, as an illusion, cannot kill when attacking. As a Svartalfar recon unit he could also Kidnap great people (`allow_ai` off).
 
 **Playing it well.** An assassin of rival stacks' casters and of lone workers and settlers. Before attacking a stack, cast Mirror: the copy attacks first and wounds the defender, then Alazkan finishes it. Keep him out of cities, where his -50% is crippling.
@@ -1575,6 +1577,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Arthendain (`UNIT_ARTHENDAIN`)
 *Hero (archery), tier 4 · 180 hammers · HP 40, attack 90, defense 54, 1 move, 1 first strike · Medicine, the Runes of Kilmorph as state religion · every civilization · world unit; leaves a civilization without the religion · Divine, Dwarven, Hero, Immune to Disease, Life II, Medic I-II free*
+
+**Role.** Chain-Bolt: harpoonist's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** Kilmorph's healer-archer: attack 90, defense 54, a first strike, a 40% chance of a defensive strike (+20% damage) on units attacking his stack, immune to disease, Medic II for his plot, Life II's Healing Light in a battle (with no SPELL rows he casts it once as his innate spell as the battle opens: heal 80 on the most hurt ally and part of it on the other hurt allies in that row (docs/ENGAGEMENTS.md, "Battle spells")), and two map spells: Cure Disease (his plot) and Destroy Undead (30 holy damage on every undead unit within 1, no limit; an AI casts it only on undead of a team it is at war with).
 
@@ -1594,6 +1598,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Bambur (`UNIT_BAMBUR`)
 *Hero (melee), tier 3 · 180 hammers · HP 60, attack 50, defense 50, 1 move · Arete, the Runes of Kilmorph as state religion · every civilization · world unit; leaves a civilization without the religion · Channeling I, Dwarven, Enchanted Blade, Enchantment I, Hero free*
 
+**Role.** Runesmith: breacher's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** Kilmorph's weaponsmith: a modest fighter that already carries an Enchanted Blade (+20% attack and defense) plus Enchantment I's Keen Edge, a battle charm: with magic 0 he has no spell rows, so he casts it once as his innate charm as the battle opens (docs/ENGAGEMENTS.md, "Battle spells": since 2026-12-10 a unit with no spell rows casts its innate spell once as the battle opens, its damage at 15% of its attack as magic); since 2026-12-08 no unit casts Enchanted Blade on the map (Wonder only). He also has Repair (20 hit points back to the golems, ships and siege engines on his plot). He uses bronze, iron and mithril weapons.
 
 **Playing it well.** Put him in a melee squad as a fighter with an Enchanted Blade. Pair him with siege engines or golems and repair them between assaults.
@@ -1602,6 +1608,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Barnaxus (`UNIT_BARNAXUS`)
 *Hero (golem), tier 2 · 180 hammers · HP 90, attack 50, defense 50, 1 move · Construction · Luchuirp · world unit · Golem, Pieces of Barnaxus free*
+
+**Role.** Living Engine: juggernaut's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** The Luchuirp's golem hero: every Combat I-V promotion he holds gives every golem of his owner the matching Empower I-V (`cf_do_turn_luchuirp`). Since the careers of 2026-12-20 he can no longer pick Combat as he levels, so his golems get no Empower from his experience: Empower I at most, and only while something else has given him Combat I. They lose it when he dies. As a golem he heals slowly (less in friendly and neutral land), is fearless and immune to death and poison. When he dies his pieces drop as equipment; a unit that carries them into a Luchuirp city can cast Rebuild Barnaxus there to raise him again (at 75% damage; a non-Luchuirp rebuilder earns the Luchuirp's gratitude).
 
@@ -1612,6 +1620,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Baron Duin Halfmorn (`UNIT_DUIN`)
 *Hero (beast), tier 3 · 500 hammers · HP 60, attack 110, defense 110, 3 moves · Feral Bond · every civilization (not with the No Duin option) · world unit · Magic Resistance, Werewolf free*
 
+**Role.** Cursebearer: reaper's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** A werewolf lord: attack and defense 110, 3 moves, 20% magic resistance (and 20% against cold, death, fire and lightning), and each living unit he kills has a 75% chance to become a Ravenous Werewolf that joins him. He has no Hero promotion.
 
 **Playing it well.** Hunt with him: every living unit he kills may become a werewolf, so feed him weak, isolated units (barbarians, workers, scouts) and build a pack. He is expensive; do not trade him into a fortified city.
@@ -1621,6 +1631,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Basium (`UNIT_BASIUM`)
 *Hero (angel), tier 4 · 240 hammers · HP 90, attack 100 +40 holy, defense 100, 2 moves · Iron Working · Mercurians · world unit · Angel, Hero, Loyalty, Sentry free; +5 to the Armageddon counter*
 
+**Role.** Avenger: berserker's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** The Mercurian leader in person: an angel (immune to fear, holy damage and poison, half resistant to death) of attack 100 +40 holy, immune to capture (Loyalty), using bronze to mithril weapons. When a civilization completes the Mercurian Gate, the Mercurians appear on its team with Basium, six Angels, a Settler and two Workers in the gate city, and Basium's Convert City takes that city for the Mercurians (+300 culture). Divine Retribution (world spell) deals 50 holy damage to every demon and undead unit in the world. If he is killed in battle the Mercurians lose all their traits for good, although he returns to the capital as other heroes do; Sacrifice (on the Pyre of the Seraphic: Ring of Flames and seven Fire Elementals, and he dies for good; `allow_ai` off).
 
 **Playing it well.** As the Mercurians, take the gate city at once, then use Basium and his angels against the Infernals and the undead; complete Ritual: Divine Retribution when the enemy's demons and undead outnumber yours (it hits everyone, at the completion).
@@ -1629,6 +1641,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Brigit (`UNIT_BRIGIT`)
 *Hero (angel), tier 4 · not trainable · HP 60, attack 60 +30 holy, defense 60, 1 move · freed from the Ring of Carcer · world unit · Angel, Hero free; resurrected in the capital if killed*
+
+**Role.** Guardian Flame: bulwark's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** An angel hero held at the Ring of Carcer: whoever frees her (by taking Brigit Held there) gets her: attack 60 +30 holy, Fire affinity +10 per mana, the angels' resistances, bronze to mithril weapons, and immortality (she comes back in her owner's capital when killed). Sacrifice is `allow_ai` off.
 
@@ -1648,6 +1662,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Chalid Astrakein (`UNIT_CHALID`)
 *Hero (disciple), tier 3 · 300 hammers · HP 35, attack 70, defense 35, 2 moves · Religious Law, the Empyrean as state religion · every civilization · world unit; leaves a civilization without the religion · Channeling I-III, Divine, Hero, Law I, Sentry, Sun I free; Sun affinity +20 per mana, +1 Overcouncil vote*
 
+**Role.** Sun Prophet: physician's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** The Empyrean's prophet, with the first rank of Sun and Law: Pillar of Fire (his own: 50 fire damage, to at most 75%, on every unit of the plot within 2 whose enemies have the highest total rating, among plots with no one else), Hold the Line (Law I: his front row takes 15% less damage; with no SPELL rows, he casts it once as his innate spell as the battle opens: docs/ENGAGEMENTS.md, "Battle spells"; so he never casts Crown of Brilliance or Sun I's Flare), Revelation (unmasks other teams' hidden units and destroys their illusions within 3), Loyalty (Law I: our units in his stack cannot be captured) and Scorch (Sun I: a plains plot to desert or a snow plot to tundra; an AI only scorches others' plains and its own snow). His career is a disciple's, so he learns no further spheres: Sun and Law stay at the first rank for all his Channeling III.
 
 **Playing it well.** A siege caster that fights: pillar the strongest stack in front of the army each turn, reveal assassins and illusions. His Overcouncil vote matters in a diplomatic game.
@@ -1665,6 +1681,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Donal Lugh (`UNIT_DONAL`)
 *Hero (melee), tier 3 · 300 hammers · HP 60, attack 70, defense 70, 2 moves · Fanaticism · Bannor · world unit · Empty Bier, Guardsman, Hero, Recruiter, Spirit II free*
+
+**Role.** Crusade Captain: bulwark's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** The Bannor hero: Recruit (once, in one of our cities: population / 3 + 1 random units of the classes our techs open, from scouts to champions and longbowmen, twice as many with a Temple of the Order there); he regains it each time he defeats a demon or an undead. The Empty Bier (equipment) gives +20 defense and doubles his fortification bonus; Guardsman makes him defend his stack first; Spirit II gives Hope (a city building, +4 culture, +1 happiness and Courage for units in the city, while he stays).
 
@@ -1715,6 +1733,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Gilden Silveric (`UNIT_GILDEN`)
 *Hero (archery), tier 2 · 120 hammers · HP 40, attack 50, defense 36, 1 move, 1 first strike, +25% city defense · Archery · Ljosalfar · world unit · Dexterous, Elven, Hero free*
 
+**Role.** Master Archer: marksman's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** The Ljosalfar's early hero: an archer of attack 50 and defense 36 (Dexterous adds to it), a first strike (+2 speed in a battle), +25% in cities and on hills, a 30% chance of a defensive strike (+15% damage) on attackers of his stack, and the elves' double moves in forests and +10% attack there.
 
 **Playing it well.** One of the earliest heroes: hold the capital or a border hill fort with him against early rushes, then take him on offensives in forest country, where he moves and fights best.
@@ -1732,6 +1752,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Guybrush Threepwood (`UNIT_GUYBRUSH`)
 *Hero (melee), tier 3 · 360 hammers · HP 60, attack 70, defense 70, 1 move · Iron Working · Lanun · world unit · Boarding, Hero free*
+
+**Role.** Swashbuckler: duelist's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** The Lanun pirate hero: a swordsman of attack and defense 70 with Boarding (from a ship he can attack naval units and capture them) and bronze to mithril weapons. Sing does nothing (`allow_ai` off).
 
@@ -1751,6 +1773,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Herne (`UNIT_HERNE`)
 *Hero (mounted), tier 4 · 240 hammers · HP 50, attack 121, defense 56, 3 moves, 25% withdrawal · Iron Working, Horseback Riding · Kuriotates · world unit · Blitz, Centaur, Hero free*
 
+**Role.** Hunt Lord: skirmisher's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** The Kuriotates' centaur hero: attack 121, 3 moves, Blitz (two attacks a turn), withdrawal, no fortifying, bronze to mithril weapons. Sprint (Hasted and then Fatigued) is `allow_ai` off.
 
 **Playing it well.** A raider and finisher: attack twice a turn with Blitz, at wounded units, withdraw from bad fights, and never leave him exposed where his defense of 56 will be attacked.
@@ -1760,6 +1784,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Hyborem (`UNIT_HYBOREM`)
 *Hero (demon), tier 4 · 100 hammers · HP 90, attack 100 +20 unholy, defense 100, 2 moves · the Infernals' founding · Infernal · world unit · Demon, Gela, Hero, Loyalty, Sentry free (and Immortal at the start); +5 to the Armageddon counter*
 
+**Role.** Soul-Taker: abductor's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** The Infernal leader in person, created with the Infernals when the Armageddon counter reaches 25, on a plot where a city can stand (immortal once: he returns to the capital the first time he dies). Gela gives +20 unholy attack and defense; Loyalty makes him immune to capture. Hyborem's Whisper (world spell, Way of the Wicked; it takes effect without him): an event offers the three most valuable Ashen Veil cities of other civilizations (not capitals or strongholds), and the chosen one becomes the Infernals'. If he is killed in battle after that the Infernals lose all their traits except Fallow for good, although he returns to the capital as other heroes do.
 
 **Playing it well.** Keep him alive (traits ride on him) and build Ritual: Hyborem's Whisper once Way of the Wicked is known and three Ashen Veil cities of other civilizations qualify.
@@ -1768,6 +1794,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Kithra Kyriel (`UNIT_KITHRA`)
 *Hero (mounted), tier 3 · 180 hammers · HP 50, attack 88, defense 64, 3 moves, 1 first strike, 35% withdrawal · Feral Bond, the Fellowship of Leaves as state religion · every civilization · world unit; leaves a civilization without the religion · Elven, Hero free*
+
+**Role.** Forest Lancer: duelist's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** The Fellowship's mounted hero (melee: he charges and strikes, and does not shoot): attack 88, defense 64, 3 moves, a first strike, immune to first strikes (which does nothing in a formation battle), a 35% withdrawal chance, sees stealthy units, the elves' forest movement, no fortifying.
 
@@ -1787,6 +1815,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Losha Valas (`UNIT_LOSHA`)
 *Hero (melee), tier 3 · 300 hammers · HP 60, attack 70, defense 70, 1 move · Fanaticism · Calabim · world unit · Body I, Channeling I-II, Death I, Hero, Vampirism free*
 
+**Role.** Blood Hunter: reaper's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** The Calabim's vampire hero: Vampirism (+10% attack and defense, +5% healing everywhere) and after each living unit she defeats she gains the Immortal promotion (she returns to the capital when killed). Spells: Feast (in our city: a citizen lost, experience for her), Feed (with a Bloodpet in the stack: it is sacrificed to heal her by 20%), Gift Vampirism (the Vampire promotion for every level-6+ unit, and level-4+ Moroi, on her plot), Raise Skeleton (Death I: a permanent skeleton, attack and defense 20 with 10 death attack and defense); Body I gives the units on her tile the Haste aura (since 2026-12-08 an aura, never cast). With no SPELL rows, she casts Body I's Quicken once as her innate spell as a battle opens (docs/ENGAGEMENTS.md, "Battle spells").
 
 **Playing it well.** Keep her killing living units so she is always immortal, feast in cities above their happiness cap to level her, gift vampirism to your veterans, and raise skeletons as siege fodder.
@@ -1795,6 +1825,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Lucian (`UNIT_LUCIAN`)
 *Hero (melee), tier 2 · not trainable · HP 60, attack 40, defense 40, 1 move, +10% city attack · the Doviello start with him · world unit · Winterborn free*
+
+**Role.** Frostfang: berserker's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** A cheap early Doviello champion: an Axeman's attack and defense (40) with +10% city attack, Winterborn (+10% on snow and tundra), bronze to mithril weapons, and no Hero promotion.
 
@@ -1805,6 +1837,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Magnadine (`UNIT_MAGNADINE`)
 *Hero (mounted), tier 3 · 360 hammers · HP 50, attack 121, defense 88, 4 moves, 50% withdrawal · Iron Working, Horseback Riding, Horse or Nightmare · Hippus · world unit · Commando, Courage, Hero free*
 
+**Role.** Raider Lord: reaper's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** The Hippus warlord: attack 121, defense 88, 4 moves, a 50% withdrawal chance, Commando (uses enemy roads, a chance of a first strike), Courage, no fortifying, bronze to mithril weapons. Hire Units (in our cities: an event to hire units, `allow_ai` off).
 
 **Playing it well.** The best raider of his time: strike deep, withdraw from bad odds, and finish wounded stacks. Hire mercenaries at the front when the war needs numbers fast.
@@ -1813,6 +1847,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Mardero (`UNIT_MARDERO`)
 *Hero (disciple), tier 4 · 240 hammers · HP 35, attack 100 +40 unholy, defense 50, 2 moves · Malevolent Designs, the Ashen Veil as state religion · every civilization · world unit; leaves a civilization without the religion · Channeling I-III, Demon, Entropy I, Hero, March, Stigmata free; +3 to the Armageddon counter*
+
+**Role.** Dark Prophet: physician's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** The Veil's champion: attack 100 +40 unholy, defense 50, 2 moves, +40% against disciple units, a demon's resistances, March (heals every turn wherever he is), Stigmata (+1% attack and defense for every 2 points of the Armageddon counter) and Entropy I, whose Corrode he casts once as his innate spell as the battle opens (docs/ENGAGEMENTS.md, "Battle spells"); Rust is cast by no unit since 2026-12-08 (Wonder only).
 
@@ -1823,6 +1859,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Maros (`UNIT_MAROS`)
 *Hero (melee), tier 4 · 180 hammers · HP 60, attack 60, defense 120, 1 move, +50% city defense · Iron Working · Khazad · world unit · Dwarven, Hero free*
 
+**Role.** Stone Wall: bulwark's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** The Khazad's stone wall: defense 120 with +50% in cities, attack 60, the dwarves' hill movement, bronze to mithril weapons.
 
 **Playing it well.** Fortify him in the capital or the most threatened border city; as a Bulwark, a career the Khazad favor, he holds almost anything of his time.
@@ -1831,6 +1869,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Meshabber of Dis (`UNIT_MESHABBER`)
 *Hero (demon), tier 4 · 1200 hammers · HP 60, attack 190 +60 fire +60 unholy, defense 190, 6 unholy, 2 moves · Infernal Pact, the Ashen Veil as state religion, the Veil's holy city, an Armageddon counter of 70 · every civilization · world unit; leaves a civilization without the religion · Demon, Divine, Fire II, Immune to Fire, Sentry free; +3 to the Armageddon counter*
+
+**Role.** Archdemon: juggernaut's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** A great demon, immune to fire, with Fire II: in his battles he casts the battle spell Fireball (fire damage at the backmost unit of an enemy lane, with splash). He can only be trained in the Ashen Veil's holy city once the world is far toward Armageddon.
 
@@ -1841,6 +1881,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Orthus (`UNIT_ORTHUS`)
 *Hero (melee), tier 2 · not trainable · HP 60, attack 50, defense 50, 1 move, +25% city defense · appears for the barbarians at turn 75 (normal speed; not with the No Orthus option) · world unit · Hero, Loyalty, Orcish, Orthus's Axe free*
 
+**Role.** Warlord: mauler's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** The barbarians' first hero: an orc warlord placed on an empty plot (barbarian land preferred) at turn 75, with Orthus's Axe (equipment: Blitz and +10 fire attack and defense) and immunity to capture. When he dies, his axe drops on his tile as equipment, and an enemy that moves there captures it.
 
 **Playing it well.** An early menace for whoever is nearest: meet him with two or three axemen on defensive terrain or behind walls, and take his axe for one of your heroes.
@@ -1850,6 +1892,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Rantine (`UNIT_RANTINE`)
 *Hero (melee), tier 2 · 180 hammers · HP 60, attack 40, defense 40, 1 move · Bronze Working · Clan of Embers · world unit · Hero, Orcish free*
 
+**Role.** Chieftain: duelist's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** The Clan's orc chief: an Axeman's attack and defense (40) with +25% against melee and bronze to mithril weapons, and Convert City: in a barbarian city where no barbarian unit is stronger than him (by rating: the higher of base attack and defense with its own points), the city becomes the Clan's, without a fight. A stronghold and its Wonder can be taken this way too, but it consumes him (docs/CARDS.md).
 
 **Playing it well.** The Clan is at peace with the barbarians, so Rantine can walk into their towns and collect every barbarian city in reach whose garrison he outclasses, an early and cheap expansion.
@@ -1858,6 +1902,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Rathus Denmora (`UNIT_RATHUS`)
 *Hero (recon), tier 3 · 180 hammers · HP 30, attack 60, defense 30, 2 moves · Poisons · Sidar · world unit · Hero, Hidden, Marksman, Nether Blade, Stealth free*
+
+**Role.** Ghost Blade: witch hunter's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** The Sidar ghost-hero: invisible (Hidden: other teams cannot see him, and +1 first strike, until he fights or casts), Marksman (+10 accuracy, +20 crit in a battle), immune to defensive strikes, +50% against melee, better results from villages, and the Nether Blade (+80% against heroes, +20 death attack and defense). Hide makes him invisible again (`allow_ai` off).
 
@@ -1877,6 +1923,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Rosier the Fallen (`UNIT_ROSIER`)
 *Hero (mounted), tier 4 · 180 hammers · HP 50, attack 77 +10 unholy, defense 56, 3 moves, 25% withdrawal · Corruption of Spirit, the Ashen Veil as state religion · every civilization · world unit; leaves a civilization without the religion · Hero, Immune to Disease free; +2 to the Armageddon counter*
 
+**Role.** Oathbreaker: breacher's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** The Veil's fallen knight: attack 77 +10 unholy, defense 56, 3 moves, withdrawal, +40% against disciple units (priests, paladins, monks), immune to disease, no fortifying.
 
 **Playing it well.** A priest-hunter and raider: pick off enemy disciples and wounded units, withdraw from bad fights.
@@ -1885,6 +1933,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Saverous (`UNIT_SAVEROUS`)
 *Hero (demon), tier 2 · 180 hammers · HP 60, attack 50 +20 unholy, defense 50, 1 move · Mind Stapling, the Octopus Overlords as state religion · every civilization · world unit; leaves a civilization without the religion · Demon, Hero free*
+
+**Role.** Wrecker: mauler's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** The Overlords' champion: a demon (immune to death, poison and unholy, fearless) of attack 50 +20 unholy with +25% against melee units, bronze to mithril weapons.
 
@@ -1895,6 +1945,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Sphener (`UNIT_SPHENER`)
 *Hero (angel, disciple), tier 4 · 300 hammers · HP 53, attack 150 +40 holy, defense 90, 2 moves · Righteousness, the Order as state religion · every civilization · world unit; leaves a civilization without the religion · Angel, Channeling I-III, Demon Slaying I, Divine, Hero, Life I, Medic I-III free; -3 to the Armageddon counter*
 
+**Role.** Archangel: physician's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** The Order's archangel: attack 150 +40 holy, defense 90, 2 moves, +40% against demons, an angel's resistances, Medic III, and the Order's high-priest spells: Bless, Heal, Cure Disease, Unyielding Order (ends unrest in one of our cities while he stays), Sanctify (Life I: removes city ruins and graveyards, -1 Armageddon each, a graveyard yielding an Einherjar; with the No Plot Counter option it also restores hell terrain around), and Sacrifice (`allow_ai` off). Life stays at the first rank: his career is a disciple's. With no SPELL rows, he casts Life I's Mend (heal 68) once as his innate spell as a battle opens (docs/ENGAGEMENTS.md, "Battle spells").
 
 **Playing it well.** The Order's best unit: lead the army against demons and the Veil, bless and heal the stack each turn, and sanctify ruins to pull the Armageddon counter back.
@@ -1903,6 +1955,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Teutorix (`UNIT_TEUTORIX`)
 *Hero (archery), tier 4 · 180 hammers · HP 40, attack 120, defense 72, 2 moves · Engineering, Iron Working · Malakim · world unit · Hero, Nomad free; +1 Overcouncil vote*
+
+**Role.** Siegebreaker: breacher's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** The Malakim's siege hero: attack 120, defense 72, ignoring the defense of city buildings (`ignore_building_defense`, which now matters only to a missile's cover: in a formation battle a city's walls grow its guards and give its defenders nothing, docs/SIEGES.md), +25% attack and defense in desert, Nomad (+20% more there and double moves on desert), and a 30% chance of a defensive strike (+25% damage) on units attacking his stack.
 
@@ -1931,6 +1985,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### The War Machine (`UNIT_WAR_MACHINE`)
 *Hero (mounted), tier 4 · 240 hammers · HP 75, attack 209, defense 152, 3 moves, 25% withdrawal · Engineering, Bowyers and a Siege Workshop in the city · Doviello · world unit · Hero free*
 
+**Role.** Siege Beast: breacher's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** The Doviello's siege beast: attack 209, defense 152, 3 moves, withdrawal, +50% against mounted units, no fortifying. It has the Hero promotion but an attacker's default AI. Each tile it enters loses its feature (forest, jungle), on the Doviello's own land too, and its improvement on the land of an enemy at war (not in a raid war; never a permanent improvement).
 
 **Playing it well.** A mid-game battering ram that outclasses everything of its time: build a Siege Workshop for it as soon as its techs come and lead every Doviello offensive with it. Keep it off your own forests.
@@ -1939,6 +1995,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### TumTum (`UNIT_TUMTUM`)
 *Hero (mounted), tier 3 · 150 hammers · HP 50, attack 132, defense 80, 3 moves · Trade · the barbarians only · world unit · Hero, Orcish, Valor free*
+
+**Role.** Boar Charger: mauler's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** The barbarians' boar-riding ogre: attack 132, 3 moves, +25% against recon units, Valor (an extra experience point for each unit he kills, 10% magic resistance).
 
@@ -1949,6 +2007,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Valin Phanuel (`UNIT_VALIN`)
 *Hero (mounted), tier 4 · 180 hammers · HP 50, attack 66 +20 holy, defense 48, 3 moves, 25% withdrawal · Orders from Heaven, the Order as state religion · every civilization · world unit; leaves a civilization without the religion · Demon Slaying I, Hero, Immune to Disease free; -2 to the Armageddon counter*
 
+**Role.** Knight-Champion: duelist's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** The Order's knight: attack 66 +20 holy, defense 48, 3 moves, withdrawal, +40% against demons, immune to disease, no fortifying.
 
 **Playing it well.** An early Order hero for hunting barbarians, demons and undead.
@@ -1958,6 +2018,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Wilboman (`UNIT_WILBOMAN`)
 *Hero (melee), tier 3 · 360 hammers · HP 90, attack 70, defense 70, 1 move · Iron Working · Illians · world unit · Hero, Immune to Cold, Sentry, Vulnerable to Fire free*
 
+**Role.** Avalanche: mauler's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** The Illians' frost giant: attack and defense 70, +25% on tundra and snow, immune to cold, 50% more fire damage, +1 sight, bronze to mithril weapons; he cannot enter desert.
 
 **Playing it well.** A defender and attacker for the Illians' frozen lands; keep him away from fire casters.
@@ -1966,6 +2028,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Yvain (`UNIT_YVAIN`)
 *Hero (disciple), tier 4 · 240 hammers · HP 35, attack 90, defense 45, 2 moves · Commune with Nature, the Fellowship of Leaves as state religion · every civilization · world unit; leaves a civilization without the religion · Channeling I-III, Divine, Elemental, Hero, Life I, Medic I-III, Nature I free; Nature affinity +20 per mana*
+
+**Role.** Forest Lord: physician's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** The Fellowship's forest lord: attack 90, defense 45, +50% in forest and +100% in ancient forest, +50% against animals, moves through impassable terrain, an elemental (fearless, immune to death and poison), Medic III, and the Fellowship's spells: Summon Treant (in forest: a permanent treant, attack and defense 100), Summon Tiger, Bloom, Heal, Cure Disease, Treetop Defense (fortifies his stack in a forest) and Sanctify. With no SPELL rows, he casts Nature I's Thornlash (poison damage) once as his innate spell as a battle opens (docs/ENGAGEMENTS.md, "Battle spells").
 
@@ -2677,6 +2741,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Ars Moriendi (`UNIT_ARS`)
 *Mounted, tier 4 · not trainable, world unit · HP 50, attack 143 +110 death +50 unholy, defense 104, 3 moves · Demon, Fear, Flying, Magic Immune, Vile Touch, Staff of Souls · Call of the Grave · the fourth Horseman (barbarian, Armageddon counter 70)*
 
+**Role.** Soul Reaper: reaper's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** When the Armageddon counter reaches 70, Ars Moriendi appears for the barbarians on an empty land plot of a large area, preferably barbarian land (`random_events_a.rs::do_armageddon_ars`, `custom.rs::cf_add_unit`). Every win over a living unit raises a Wraith beside it, cities it takes are razed and each tile it enters loses its feature and, on the land of a civilization at war with the barbarians, its improvement unless permanent (all `auto_raze`), it ignores spells cast on the map (Magic Immune), causes Fear, flies over water, and carries the Staff of Souls, which it drops when killed. Call of the Grave deals 40% death damage to every enemy unit within 2 plots, heals damaged undead and turns graveyards into three Wraiths each.
 
 **Playing it well.** Death damage is wasted on undead and demons, so meet it with Undead, Demon or death-resistant units, in a city or on a hill; kill it with several strong attackers in one turn, since every win it gets adds a Wraith. Advance onto its plot to take the Staff of Souls.
@@ -2694,6 +2760,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Avatar of Wrath (`UNIT_WRATH`)
 *Melee, tier 4 · not trainable, world unit · HP 60, attack 330, defense 330, 2 moves · Demon, Water Walking · +3 to the Armageddon counter · Ira Unleashed · barbarian, Armageddon counter 90*
+
+**Role.** Wrath Unbound: berserker's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** The last and strongest of the Armageddon creatures: at counter 90 it appears for the barbarians (`random_events_a.rs::do_armageddon_wrath`), and each living land unit of every player that is not a world unit becomes Enraged with the define's chance. While it lives the counter is 3 higher. Ira Unleashed (`spells_a.rs::spell_ira_unleashed`) fills its owner's Ira up to four, beside it.
 
@@ -2723,6 +2791,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Buboes (`UNIT_BUBOES`)
 *Mounted, tier 4 · not trainable, world unit · HP 50, attack 275 +20 unholy, defense 200, 3 moves · Blitz, Demon, Fear, Flying, Magic Immune, War · Rage · the second Horseman (barbarian, Armageddon counter 50)*
+
+**Role.** Warbringer: berserker's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** The Horseman of war: appears for the barbarians at counter 50 (`random_events_a.rs::do_armageddon_buboes`), attacks twice a turn (Blitz), flies, causes Fear, ignores spells cast on the map, razes the cities it takes and strips the tiles it enters (`auto_raze`, see Ars Moriendi), and carries War (+30 unholy, +1 to the counter for each living unit it kills), which it drops when killed. Rage puts Burning Blood (+20% attack, defense and magic defense, +1 move, Blitz, but a 20% chance to betray) on the living units within one plot that fail to resist; the spell does not spare its own side.
 
@@ -2835,6 +2905,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Ira (`UNIT_IRA`)
 *Melee, tier 4 · not trainable, national limit 4 · HP 60, attack 80 +40 unholy, defense 80, 2 moves · Cannibalize, Demon, Water Walking · -30 attack and defense per living unit killed · made by the Avatar of Wrath*
+
+**Role.** Fury: berserker's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** The Avatar of Wrath's spawn (Ira Unleashed keeps its owner at four). Every win against a living unit lowers its attack and defense by 30 while its attack rating is under 320, which it always is (`spells_a.rs::post_combat_ira`; FfH's -3 strength under 32, docs/PORTING.md); Cannibalize heals it 10% on each win, and it walks on water.
 
@@ -3069,6 +3141,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Stephanos (`UNIT_STEPHANOS`)
 *Mounted, tier 4 · not trainable, world unit · HP 50, attack 209 +50 unholy, defense 152, 3 moves · Command I-III, Crown of Command, Demon, Fear, Flying, Magic Immune · the first Horseman (barbarian, Armageddon counter 40)*
 
+**Role.** Conqueror: breacher's rule (docs/PROMOTIONS.md, "Fixed roles").
+
 **What it does.** The Horseman of conquest: appears for the barbarians at counter 40 (`random_events_a.rs::do_armageddon_stephanos`), flies, causes Fear, ignores spells cast on the map, razes the cities it takes and strips the tiles it enters (`auto_raze`, see Ars Moriendi), and makes four separate capture rolls on every win (Command I 10%, Command II and III 20% each, the Crown of Command 30%), so most units it defeats join the barbarians. It drops the Crown of Command when killed.
 
 **Playing it well.** Do not feed it units one by one: every loss can become a barbarian unit. Kill it with a few strong attackers in one turn and take the Crown.
@@ -3144,6 +3218,8 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 ### Yersinia (`UNIT_YERSINIA`)
 *Mounted, tier 4 · not trainable, world unit · HP 50, attack 165 +70 poison +50 unholy, defense 120, 3 moves · Athame, Cannibalize, Demon, Fear, Flying, Magic Immune, Plague Carrier · the third Horseman (barbarian, Armageddon counter 60)*
+
+**Role.** Pestilence: skirmisher's rule (docs/PROMOTIONS.md, "Fixed roles").
 
 **What it does.** The Horseman of pestilence: appears for the barbarians at counter 60 (`random_events_a.rs::do_armageddon_yersinia`), plagues what she fights (twice over, with Plague Carrier and the Athame), heals on wins (Cannibalize), flies, causes Fear, ignores spells cast on the map, razes the cities she takes and strips the tiles she enters (`auto_raze`, see Ars Moriendi). She drops the Athame when killed.
 

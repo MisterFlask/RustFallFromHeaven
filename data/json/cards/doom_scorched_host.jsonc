@@ -47,6 +47,7 @@
       "asset": 22,
       "power": 44,
       "free_promotions": {
+        "PROMOTION_ROLE_FALLEN_FLAME": true,
         "PROMOTION_HERO": true,
         "PROMOTION_DEMON": true,
         "PROMOTION_FLYING": true,

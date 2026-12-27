@@ -61,17 +61,17 @@ impl Persist for SpellType {
     }
 }
 
-/// Format 109 added the roles before the cards' promotions, whose older numbers move up past them.
+/// Formats 109 and 110 added the roles before the cards' promotions, whose older numbers move up past them.
 impl Persist for PromotionType {
     fn write(&self, w: &mut Writer) {
-        let (at, n) = super::ROLES_ADDED_109;
-        let old = if w.before(109) && self.idx() >= at + n { self.idx() - n } else { self.idx() };
+        let (at, n) = super::roles_missing(|v| w.before(v));
+        let old = if n > 0 && self.idx() >= at + n { self.idx() - n } else { self.idx() };
         PromotionType::from_usize(old).0.write(w);
     }
     fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
         let p = PromotionType(Persist::read(r)?);
-        let (at, n) = super::ROLES_ADDED_109;
-        Ok(if r.before(109) && p.idx() >= at { PromotionType::from_usize(p.idx() + n) } else { p })
+        let (at, n) = super::roles_missing(|v| r.before(v));
+        Ok(if n > 0 && p.idx() >= at { PromotionType::from_usize(p.idx() + n) } else { p })
     }
 }
 

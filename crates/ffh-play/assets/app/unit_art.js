@@ -31,7 +31,7 @@ const RECRUIT_BODY = {
   UNIT_GOBLIN: "goblin", UNIT_GOBLIN_SCORPION_CLAN: "goblin",
   UNIT_BLOODPET: "bloodpet",
   UNIT_LICH: "lich", UNIT_HOMUNCULUS: "homunculus", UNIT_HOST_ILLUSIONIST: "host_illusionist",
-  UNIT_MOBIUS_WITCH: "mobius_witch", UNIT_DAWNBRINGER: "dawnbringer", UNIT_WHISPERER: "whisperer",
+  UNIT_MOBIUS_WITCH: "mobius_witch",
 };
 
 // A unit type with a fixed role (docs/PROMOTIONS.md) has one drawing for good: no recruit's kit,
@@ -43,6 +43,8 @@ const ROLE_FIGURE = {
   UNIT_PYRE_ZOMBIE: "unit_role_undead_pyre_untrained", UNIT_FLAGBEARER: "unit_role_flagbearer_melee_untrained",
   UNIT_GRIGORI_MEDIC: "unit_role_grigori_medic_melee_untrained", UNIT_DISEASED_CORPSE: "unit_role_undead_zombie_untrained",
   UNIT_DROWN: "unit_role_undead_drown_untrained", UNIT_MIMIC: "unit_role_mimic_melee_untrained",
+  UNIT_IRA: "unit_ira", UNIT_DAWNBRINGER: "unit_role_dawnbringer_archer_untrained",
+  UNIT_WHISPERER: "unit_role_whisperer_healer_untrained",
   UNIT_ANGEL_OF_DEATH: "unit_angel_of_death", UNIT_HERALD_OF_AGARES: "unit_role_herald_of_agares_melee_untrained",
 };
 

@@ -46,7 +46,7 @@
       "city_defense": -50,
       "asset": 14,
       "power": 28,
-      "free_promotions": {"PROMOTION_MARKSMAN": true, "PROMOTION_LIZARDMAN": true, "PROMOTION_HERO": true},
+      "free_promotions": {"PROMOTION_ROLE_SERPENT_KING": true, "PROMOTION_MARKSMAN": true, "PROMOTION_LIZARDMAN": true, "PROMOTION_HERO": true},
       "immune_to_defensive_strike": true,
       "tier": 4,
       "damage_type_attacks": {"DAMAGE_POISON": 10}

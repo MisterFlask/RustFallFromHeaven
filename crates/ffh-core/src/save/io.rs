@@ -525,15 +525,15 @@ fn write_before_107<I: 'static, T: Persist>(raw: &[T], w: &mut Writer) {
     }
 }
 
-/// Is a table by `I` one that format 109 added the roles to?
+/// Is a table by `I` one that formats 109 and 110 added the roles to?
 fn by_promotion<I: 'static>() -> bool {
     std::any::TypeId::of::<I>() == std::any::TypeId::of::<ffh_data::PromotionType>()
 }
 
 impl<I: Idx + 'static, T: Persist> Persist for IdxVec<I, T> {
     fn write(&self, w: &mut Writer) {
-        let (at, n) = super::ROLES_ADDED_109;
-        if w.before(109) && by_promotion::<I>() && !self.raw.is_empty() {
+        let (at, n) = super::roles_missing(|v| w.before(v));
+        if n > 0 && by_promotion::<I>() && !self.raw.is_empty() {
             w.len(self.raw.len() - n);
             return self.raw[..at].iter().chain(&self.raw[at + n..]).for_each(|v| v.write(w));
         }
@@ -552,8 +552,8 @@ impl<I: Idx + 'static, T: Persist> Persist for IdxVec<I, T> {
                 _ => {}
             }
         }
-        let (at, n) = super::ROLES_ADDED_109;
-        if r.before(109) && by_promotion::<I>() && raw.len() >= at {
+        let (at, n) = super::roles_missing(|v| r.before(v));
+        if n > 0 && by_promotion::<I>() && raw.len() >= at {
             let mut added = Vec::with_capacity(n);
             for _ in 0..n {
                 added.extend(T::fresh(raw.last()));
