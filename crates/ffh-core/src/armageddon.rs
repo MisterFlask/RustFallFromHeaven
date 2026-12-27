@@ -595,7 +595,7 @@ impl Game {
         self.armageddon.timer = self.armageddon_timer_turns();
         let timer = self.armageddon.timer;
         self.log.msg_to(turn, Audience::Everyone, || {
-            format!("Armageddon. The world ends in {timer} turns. Hold a lifeboat when the timer runs out to win; if nobody who can win that way holds one, the demonic side wins.")
+            format!("Armageddon. The world ends in {timer} turns. Hold a lifeboat when the timer runs out to win a Mortal victory. If nobody does, the demonic side wins.")
         });
 
         // The most cultured city, locked now.
