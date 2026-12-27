@@ -483,7 +483,7 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
             let enabled = selection::can_do_command(g, units, CommandType::COMMAND_UPGRADE, k, -1, false);
             let price: i32 = units.iter().filter(|&&u| g.unit_can_upgrade(u, Some(t), true)).map(|&u| g.unit_upgrade_price(u, t)).sum();
             let retrain = units.iter().any(|&u| {
-                g.unit_can_upgrade(u, Some(t), true) && g.unit_career(u).primary.is_some_and(|p| !g.training_fits_type(t, p))
+                g.unit_can_upgrade(u, Some(t), true) && g.unit_type_role(t).is_none() && g.unit_career(u).primary.is_some_and(|p| !g.training_fits_type(t, p))
             });
             push("upgrade", enabled, command_cmd(units, CommandType::COMMAND_UPGRADE, k, -1), crate::jobj! {
                 "unit" => Json::idx(t), "price" => price, "retrain" => retrain,
@@ -1043,6 +1043,7 @@ pub fn unit_details(v: &Viewer, u: UnitId) -> Json {
         j.set("career", crate::jobj! {
             "primary" => Json::opt_idx(career.primary), "secondary" => Json::opt_idx(career.secondary),
             "growth" => growth, "caster" => g.unit_is_training_caster(u),
+            "role" => g.unit_type_role(unit.unit_type).is_some(),
         });
     }
     j.set("first_strikes", crate::jarr![g.unit_first_strikes(u), g.unit_chance_first_strikes(u)]);

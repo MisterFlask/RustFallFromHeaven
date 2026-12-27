@@ -291,13 +291,16 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   save, though Auric may have ascended), `VICTORY_WINTER` and `KEYWORD_ENDLESS_WINTER`; the
 ///   ritual The Draw is gone, with its place in every table by project.
 /// - 108: `Armageddon::respites` (none in an older save).
-/// - 109: the Clan of Embers' goblins (docs/PORTING.md, "The Clan's goblins"): the race, four unit
-///   types and a unit class, at the end of their tables; the Goblins and Wolf Riders of an older
+/// - 109: twenty-one roles at the end of the game's own promotions (docs/PROMOTIONS.md, "Fixed roles"):
+///   a unit whose type has one takes it in place of its archetype, and a siege engine that was a
+///   Bulwark, a Mauler or a Breacher chooses again.
+/// - 110: the Clan of Embers' goblins (docs/PORTING.md, "The Clan's goblins"): the race, four unit
+///   types and a unit class, at the end of the game's own; the Goblins and Wolf Riders of an older
 ///   save become goblins. `Game::hordes` (`crate::horde`), empty in an older save.
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 109;
+pub const FORMAT_VERSION: u32 = 110;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -388,8 +391,8 @@ pub(crate) fn spell_index_since_103(old: i32) -> i32 {
     old - SPELLS_GONE_103.iter().filter(|&&(gone, _)| old > gone).count() as i32
 }
 
-/// The types format 109 added, each at the end of its table (`io.rs`, `added_in_109`).
-const TYPES_NEW_109: [&str; 6] =
+/// The types format 110 added, each at the end of the game's own in its table (`io::types_added`).
+const TYPES_NEW_110: [&str; 6] =
     ["PROMOTION_GOBLIN", "UNIT_GOBLIN_SLINGER", "UNIT_GOBLIN_ARCHER", "UNIT_GOBLIN_BRAWLER", "UNIT_GOBLIN_CHARIOT", "UNITCLASS_GOBLIN_BRAWLER"];
 
 /// The ritual format 107 took out, and the number it had: The Draw.
@@ -407,15 +410,24 @@ pub(crate) fn project_index_since_107(old: usize) -> usize {
     old - usize::from(old > PROJECT_GONE_107.0)
 }
 
+/// The roles format 109 added to the promotions: the first one's number, and how many.
+pub(crate) const ROLES_ADDED_109: (usize, usize) = (339, 21);
+
+/// Is `name` a type added after format `version`?
+fn added_since(name: &str, version: u32) -> bool {
+    version < 110 && TYPES_NEW_110.contains(&name) || version < 109 && name.starts_with("PROMOTION_ROLE_")
+}
+
 /// The fingerprint a save of format `version` has with this data: the names later formats changed,
-/// as they were (109: the goblins; 107: The Draw and the Endless Winter; 103: Hidden Nationality's end).
+/// as they were (110: the goblins; 109: the roles; 107: The Draw and the Endless Winter; 103: Hidden Nationality's end).
 fn data_fingerprint_at(d: &GameData, version: u32) -> Vec<FingerprintEntry> {
     let mut v = data_fingerprint(d);
-    if version >= 109 {
+    if version >= FORMAT_VERSION {
         return v;
     }
+    // (Only the tables that grew: the other entries are not all tables of names.)
     for e in v.iter_mut().filter(|e| [UnitType::CLASS, UnitClassType::CLASS, PromotionType::CLASS].contains(&e.0.as_str())) {
-        let names: Vec<&str> = d.reg.names_of(&e.0).iter().map(|s| &**s).filter(|n| !TYPES_NEW_109.contains(n)).collect();
+        let names: Vec<_> = d.reg.names_of(&e.0).iter().filter(|n| !added_since(n, version)).collect();
         (e.1, e.2) = (names.len() as u32, fnv1a(names.iter().map(|s| s.as_bytes())));
     }
     if version >= 107 {
@@ -427,7 +439,7 @@ fn data_fingerprint_at(d: &GameData, version: u32) -> Vec<FingerprintEntry> {
         if e.0 == ProjectType::CLASS {
             names.insert(PROJECT_GONE_107.0, PROJECT_GONE_107.1);
         }
-        names.retain(|n| !matches!(*n, "VICTORY_WINTER" | "KEYWORD_ENDLESS_WINTER") && !TYPES_NEW_109.contains(n));
+        names.retain(|n| !matches!(*n, "VICTORY_WINTER" | "KEYWORD_ENDLESS_WINTER") && !added_since(n, version));
         if version >= 103 {
             // (Nothing older to undo.)
         } else if e.0 == PromotionType::CLASS {
@@ -535,13 +547,17 @@ impl Game {
             g.retire_the_draw();
         }
         if version < 109 {
+            g.give_fixed_roles();
+        }
+        if version < 110 {
+            g.renumber_card_unit_orders();
             g.make_old_goblins_goblins();
         }
         g.retire_feasting();
         Ok(g)
     }
 
-    /// Before format 109 the Goblins and Wolf Riders were of the orcs' race.
+    /// Before format 110 the Goblins and Wolf Riders were of the orcs' race.
     fn make_old_goblins_goblins(&mut self) {
         let d = self.d;
         let (goblin, orc) = (d.t::<PromotionType>("PROMOTION_GOBLIN"), d.t::<PromotionType>("PROMOTION_ORC"));
@@ -558,6 +574,51 @@ impl Game {
                     *pr = goblin;
                 }
             }
+        }
+    }
+
+    /// Format 110 added unit types before the cards': the cities' orders to train these, whose
+    /// numbers are plain integers, move up past them.
+    fn renumber_card_unit_orders(&mut self) {
+        for c in self.cities.ids() {
+            for o in self.cities[c].order_queue.iter_mut().filter(|o| o.order_type == OrderType::ORDER_TRAIN) {
+                o.data1 = io::type_index_since::<UnitType>(o.data1 as usize, |v| v == 110) as i32;
+            }
+        }
+    }
+
+    /// Before format 109 every fighter chose an archetype: one whose type has a role now takes the
+    /// role instead, with its growth for the levels it has, and one whose archetype its type can no
+    /// longer have chooses again.
+    fn give_fixed_roles(&mut self) {
+        let d = self.d;
+        let archetype = |p: PromotionType| matches!(d.promotions[p].training, Some(ffh_data::Training::Primary(_)));
+        for u in self.units.ids() {
+            let ty = self.units[u].unit_type;
+            let role = self.unit_type_role(ty);
+            let lost: Vec<PromotionType> = d.training_promotions.iter().copied().filter(|&p| archetype(p) && self.units[u].has_promotion[p] && !self.training_fits_type(ty, p)).collect();
+            if role.is_none() && lost.is_empty() {
+                continue;
+            }
+            for p in lost {
+                self.unit_set_has_promotion(u, p, false);
+            }
+            if let Some(role) = role {
+                self.unit_set_has_promotion(u, role, true);
+            }
+            if self.unit_uses_training(u) {
+                self.refresh_training_choices(u);
+            }
+        }
+        for p in self.player_ids() {
+            let mut dead = std::mem::take(&mut self.players[p].recovering);
+            let mut fallen = std::mem::take(&mut self.players[p].fallen);
+            for rec in dead.iter_mut().chain(fallen.iter_mut()) {
+                rec.promotions.retain(|&pr| !archetype(pr) || self.training_fits_type(rec.unit_type, pr));
+                rec.promotions.extend(self.unit_type_role(rec.unit_type));
+            }
+            self.players[p].recovering = dead;
+            self.players[p].fallen = fallen;
         }
     }
 
@@ -1581,7 +1642,7 @@ fn write_game(g: &Game, w: &mut Writer) {
     crusades.write(w);
     next_crusade_id.write(w);
     crusade_reports.write(w);
-    if !w.before(109) {
+    if !w.before(110) {
         hordes.write(w);
     }
     doom.write(w);
@@ -1714,7 +1775,7 @@ fn read_game(d: &'static GameData, r: &mut Reader<'_>) -> Result<Game, LoadError
         crusades: Persist::read(r)?,
         next_crusade_id: Persist::read(r)?,
         crusade_reports: Persist::read(r)?,
-        hordes: if r.before(109) { Vec::new() } else { Persist::read(r)? },
+        hordes: if r.before(110) { Vec::new() } else { Persist::read(r)? },
         doom: Persist::read(r)?,
         armageddon: Persist::read(r)?,
         area_effects: Persist::read(r)?,
@@ -1823,7 +1884,7 @@ mod tests {
         assert_eq!(h.crusades, g.crusades);
     }
 
-    /// Before 109 the Goblins were orcs, and the Clan's other goblins and the hordes were not there.
+    /// Before 110 the Goblins were orcs, and the Clan's other goblins and the hordes were not there.
     #[test]
     fn older_saves_get_the_goblins_race() {
         let mut g = small_game(5);
@@ -1834,11 +1895,60 @@ mod tests {
         g.unit_set_has_promotion(u, goblin, false);
         g.unit_set_has_promotion(u, orc, true);
         assert_eq!(g.units[u].race, Some(orc));
-        let h = Game::load(g.d, &legacy_save(&g, 108)).expect("loads");
+        let h = Game::load(g.d, &legacy_save(&g, 109)).expect("loads");
         assert_eq!(h.units[u].race, Some(goblin));
         assert!(!h.units[u].has_promotion[orc]);
         assert!(h.hordes.is_empty());
         assert_eq!(h.players[p].unit_class_count.len(), h.d.unit_classes.len());
+    }
+
+    /// An older save's fingerprint differs from this one's only in the tables later formats changed:
+    /// the others, and the layout, are the live builds' own ([`legacy_save`] cannot tell, as it
+    /// writes what the loader expects).
+    #[test]
+    fn an_older_fingerprint_changes_only_the_tables_that_grew() {
+        let d = ffh_data::global();
+        let changed: Vec<String> =
+            data_fingerprint(d).into_iter().zip(data_fingerprint_at(d, 109)).filter(|(now, old)| now != old).map(|(now, _)| now.0).collect();
+        let mut want = [UnitType::CLASS, UnitClassType::CLASS, PromotionType::CLASS];
+        want.sort();
+        let mut changed: Vec<&str> = changed.iter().map(|s| s.as_str()).collect();
+        changed.sort();
+        assert_eq!(changed, want);
+    }
+
+    /// The types a format adds within a table move the cards' numbers up, wherever a save holds them.
+    #[test]
+    fn older_saves_keep_the_cards_units_and_promotions() {
+        let mut g = small_game(5);
+        let d = g.d;
+        for (name, at) in [("UNIT_GOBLIN_SLINGER", 334), ("UNIT_GOBLIN_CHARIOT", 337)] {
+            assert_eq!(d.t::<UnitType>(name).idx(), at);
+        }
+        assert_eq!(d.t::<UnitClassType>("UNITCLASS_GOBLIN_BRAWLER").idx(), 255);
+        assert_eq!(d.t::<PromotionType>("PROMOTION_GOBLIN").idx(), 360);
+        let p = PlayerId(0);
+        let (x, y) = (g.units[g.players[p].units[0]].x, g.units[g.players[p].units[0]].y);
+        let card_units: Vec<UnitType> = d.units.keys().filter(|&t| t.idx() > 337 && d.units[t].domain_type == Some(DomainType::DOMAIN_LAND)).take(5).collect();
+        assert_eq!(card_units.len(), 5, "units the cards add");
+        let units: Vec<_> = card_units.iter().map(|&t| g.player_init_unit(p, t, x, y, None, None)).collect();
+        let last = PromotionType::from_usize(d.promotions.len() - 1);
+        g.unit_set_has_promotion(units[0], last, true);
+        let c = g.player_init_city(p, x, y, true, true);
+        let order = |t: UnitType| crate::structs::OrderData { order_type: OrderType::ORDER_TRAIN, data1: t.i(), data2: -1, save: false, empire: false, muster: None };
+        let old = |t: UnitType| UnitType::from_usize(t.idx() - 4);
+        g.cities[c].order_queue = [order(d.t("UNIT_WARRIOR")), order(old(card_units[0]))].into_iter().collect();
+        for version in [102, 108, 109] {
+            let h = Game::load(d, &legacy_save(&g, version)).expect("loads");
+            for (&u, &t) in units.iter().zip(&card_units) {
+                assert_eq!(h.units[u].unit_type, t, "{version}");
+            }
+            assert!(h.units[units[0]].has_promotion[last]);
+            assert!(!h.units[units[0]].has_promotion[d.t::<PromotionType>("PROMOTION_GOBLIN")]);
+            assert_eq!(h.players[p].unit_class_count, g.players[p].unit_class_count, "{version}");
+            let queue: Vec<i32> = h.cities[c].order_queue.iter().map(|o| o.data1).collect();
+            assert_eq!(queue, [d.t::<UnitType>("UNIT_WARRIOR").i(), card_units[0].i()], "{version}");
+        }
     }
 
     #[test]
@@ -1960,6 +2070,43 @@ mod tests {
         let h = Game::load(d, &g.save()).unwrap();
         assert!(h.winter().is_some() && h.armageddon == g.armageddon);
         assert_eq!(h.save(), g.save());
+    }
+
+    /// Format 109 added the roles: an older save's promotions keep their meaning, and its units take
+    /// their role in place of the archetype they had chosen.
+    #[test]
+    fn format_108_units_take_their_fixed_roles() {
+        let mut g = small_game(5);
+        let d = g.d;
+        let (first, n) = ROLES_ADDED_109;
+        for (i, p) in d.promotions.keys().enumerate() {
+            assert_eq!(d.type_name(p).starts_with("PROMOTION_ROLE_"), (first..first + n).contains(&i), "{}", d.type_name(p));
+        }
+        let p = PlayerId(0);
+        let (x, y) = (g.units[g.players[p].units[0]].x, g.units[g.players[p].units[0]].y);
+        let u = g.player_init_unit(p, d.t("UNIT_MINOTAUR"), x, y, None, None);
+        let warrior = g.player_init_unit(p, d.t("UNIT_WARRIOR"), x, y, None, None);
+        g.unit_set_level(u, 4);
+        let engine = g.player_init_unit(p, d.t("UNIT_CATAPULT"), x, y, None, None);
+        g.unit_set_level(engine, 2);
+        let bulwark = d.t::<PromotionType>("PROMOTION_ARCHETYPE_BULWARK");
+        g.unit_set_has_promotion(engine, bulwark, true);
+        let now = (g.units[u].stat_pct, g.units[u].stat_flat);
+        let (role, duelist) = (d.t::<PromotionType>("PROMOTION_ROLE_GORER"), d.t::<PromotionType>("PROMOTION_ARCHETYPE_DUELIST"));
+        let card = PromotionType::from_usize(d.promotions.len() - 1);
+        g.units[warrior].has_promotion[card] = true;
+        g.units[warrior].aura_promotions = vec![card];
+        g.unit_set_has_promotion(u, role, false);
+        g.unit_set_has_promotion(u, duelist, true);
+        for version in [102, 106, 108] {
+            let h = Game::load(d, &legacy_save(&g, version)).unwrap();
+            assert_eq!(h.unit_career(u).primary, Some(role), "{version}");
+            assert!(!h.units[u].has_promotion[duelist]);
+            assert!(!h.units[engine].has_promotion[bulwark] && h.units[engine].promotion_ready, "an engine chooses again");
+            assert_eq!((h.units[u].stat_pct, h.units[u].stat_flat), now);
+            assert!(h.units[warrior].has_promotion[card] && h.units[warrior].aura_promotions == [card]);
+            assert_eq!(Game::load(d, &h.save()).unwrap().save(), h.save());
+        }
     }
 
     #[test]

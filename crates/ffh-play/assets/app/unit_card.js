@@ -225,7 +225,7 @@ export function unitCard(u, { chips = [], hint = null, figure = null, inDialog =
       u.career?.primary != null || u.career?.secondary != null
         ? h(
             "div.uc-sec",
-            h("div.uc-label", u.career.caster ? "Spheres" : "Training"),
+            h("div.uc-label", u.career.caster ? "Spheres" : u.career.role ? "Role" : "Training"),
             h("strong", u.career.primary == null ? "Choose an archetype" : dname("PromotionType", u.career.primary)),
             u.career.secondary != null ? ` · ${dname("PromotionType", u.career.secondary)}` : null,
             u.career.growth && u.level > 1 ? h("div.uc-hint", `From levels · ${u.career.growth}`) : null,

@@ -10551,22 +10551,16 @@
    120
   ],
   "anchor": "canvas bottom-centre on tile centre",
-  "round": "r1",
-  "variant": 2,
-  "mirrored": false,
+  "source": "Unit art revision, docs/ART_STYLE_AUDIT.md",
   "images": [
-   "anchors/anchor_units.png",
-   "anchors/anchor_roster_r1.png"
+   "anchors/anchor_archetype.png"
   ],
   "prompt": "prompts/assets/unit_revelers.txt",
-  "accepted": "2026-10-28 04:29",
-  "height": 86,
+  "height": 92,
   "pixel": 1,
-  "key": "#00ffff",
-  "holes": 30,
-  "gen_size": "1024x1024",
-  "quality": "medium",
-  "model": "gpt-image-2.5-sunburst"
+  "key": "#00ff00",
+  "gen_size": "2K",
+  "model": "gemini-nano-banana-3"
  },
  "unit_mobius_witch": {
   "kind": "unit",
@@ -10714,22 +10708,16 @@
    120
   ],
   "anchor": "canvas bottom-centre on tile centre",
-  "round": "r1",
-  "variant": 1,
-  "mirrored": false,
+  "source": "Unit art revision, docs/ART_STYLE_AUDIT.md",
   "images": [
-   "anchors/anchor_units.png",
-   "anchors/anchor_roster_r1.png"
+   "anchors/anchor_archetype.png"
   ],
   "prompt": "prompts/assets/unit_manticore.txt",
-  "accepted": "2026-10-28 04:29",
-  "height": 108,
+  "height": 102,
   "pixel": 1,
-  "key": "#ff00ff",
-  "holes": 30,
-  "gen_size": "1024x1024",
-  "quality": "medium",
-  "model": "gpt-image-2.5-sunburst"
+  "key": "#00ff00",
+  "gen_size": "2K",
+  "model": "gemini-nano-banana-3"
  },
  "unit_beastmaster": {
   "kind": "unit",

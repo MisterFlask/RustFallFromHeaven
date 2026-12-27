@@ -354,10 +354,12 @@ impl Game {
                 // Leave an incompatible primary open, without copying its growth. The
                 // specialty and unrelated grants survive a change of martial class.
                 if self.units[u].unit_type != self.units[from].unit_type
-                    && matches!(d.promotions[promotion].training, Some(Training::Primary(_)))
+                    && matches!(d.promotions[promotion].training, Some(Training::Primary(_) | Training::Role(_)))
                     && !self.training_fits_type(self.units[u].unit_type, promotion)
                 {
-                    if self.units[from].level < 2 && self.units[u].free_promotion_pick == 0 {
+                    // (A role came with the type, and the type may bring one: no pick was spent.)
+                    let picked = matches!(d.promotions[promotion].training, Some(Training::Primary(_)));
+                    if picked && self.unit_type_role(self.units[u].unit_type).is_none() && self.units[from].level < 2 && self.units[u].free_promotion_pick == 0 {
                         self.unit_change_free_promotion_pick(u, 1);
                     }
                     continue;

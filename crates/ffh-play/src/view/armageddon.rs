@@ -34,7 +34,7 @@ pub fn sides_text(g: &Game, p: PlayerId) -> String {
     let s = g.player_sides(p);
     let usual = match (s.mortal, s.demonic) {
         (true, _) => "You win by holding a lifeboat when the timer runs out.",
-        (false, true) => "You win if nobody who wins by holding a lifeboat holds one when the timer runs out. Holding one does not win.",
+        (false, true) => "You win if nobody wins a Mortal victory.",
         (false, false) => "You cannot win.",
     };
     let team = g.players[p].team;

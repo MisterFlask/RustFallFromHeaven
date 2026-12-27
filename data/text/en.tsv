@@ -5423,7 +5423,7 @@ TXT_KEY_CIV_SELECT_RANDOM_CIV	The Civilization and Leader will be chosen randoml
 TXT_KEY_CIV_SELECT_RANDOM_LEADER	The Leader will be chosen randomly.
 TXT_KEY_CIV_SHEAIM_ADJECTIVE	Sheaim
 TXT_KEY_CIV_SHEAIM_DESC	Sheaim
-TXT_KEY_CIV_SHEAIM_HELP	[LINK=BUILDING_PLANAR_GATE]Planar Gates[\LINK] call free demonic and exotic creatures: you choose which, and your city's buildings unlock more. They work faster and support more creatures at Armageddon Counter 50, 75, and 100.[NEWLINE]Can raze their own cities and build [LINK=PROJECT_ELEGY_OF_THE_SHEAIM]Elegy of the Sheaim[\LINK] to raise the Armageddon Counter.[NEWLINE]Cannot win by holding a [KW=KEYWORD_LIFEBOAT]lifeboat[\KW]. If no civilization that can holds one when Armageddon's timer runs out, win with the demonic side.[NEWLINE][LINK=UNIT_PYRE_ZOMBIE]Pyre Zombies[\LINK] burn the enemy front row when killed; [LINK=UNIT_EATER_OF_DREAMS]Eaters of Dreams[\LINK] consume city population to cast again; Adept summons start with Stigmata ([LINK=PROMOTION_SUNDERED]Sundered[\LINK]).[NEWLINE]Cannot build Training Yards or train Champions, Berserkers, Immortals, or Phalanxes.
+TXT_KEY_CIV_SHEAIM_HELP	[LINK=BUILDING_PLANAR_GATE]Planar Gates[\LINK] call free demonic and exotic creatures: you choose which, and your city's buildings unlock more. They work faster and support more creatures at Armageddon Counter 50, 75, and 100.[NEWLINE]Can raze their own cities and build [LINK=PROJECT_ELEGY_OF_THE_SHEAIM]Elegy of the Sheaim[\LINK] to raise the Armageddon Counter.[NEWLINE]You win if nobody wins a Mortal victory.[NEWLINE][LINK=UNIT_PYRE_ZOMBIE]Pyre Zombies[\LINK] burn the enemy front row when killed; [LINK=UNIT_EATER_OF_DREAMS]Eaters of Dreams[\LINK] consume city population to cast again; Adept summons start with Stigmata ([LINK=PROMOTION_SUNDERED]Sundered[\LINK]).[NEWLINE]Cannot build Training Yards or train Champions, Berserkers, Immortals, or Phalanxes.
 TXT_KEY_CIV_SHEAIM_PEDIA	Civilization Trait: Sundered (SUN)[NEWLINE][NEWLINE][TAB]There is no history of the Sheaim as a people before the Age of Rebirth. As the Age of Ice ended, they were a people from all civilizations gathered toward one purpose: ending creation through the fell magic of Armageddon spells. Most pursue this focus to increase their arcane knowledge, some believe they will receive an eternal reward for destroying creation, while a few just want the world to end.[PARAGRAPH:1]Tebryn was once a powerful runecaster who was cast into hell after his death. Ceridwen released him to pursue the destruction of creation. Os-Gabella was the first human to be made by the gods and the intended bride of Nemed. She was created as an immortal but rebelled against Nemed and the gods' plans for her. Now she is trapped in creation until the end of time. Both seek to escape their prisons by destroying the world.
 TXT_KEY_CIV_SHEAIM_SHORT_DESC	Sheaim
 TXT_KEY_CIV_SIDAR_ADJECTIVE	Sidar
@@ -14882,11 +14882,11 @@ TXT_KEY_VICTORY_TIME_PEDIA	The turn limit (700 turns at Normal speed) comes befo
 TXT_KEY_VICTORY_MORTAL	Mortal
 TXT_KEY_VICTORY_MORTAL_PEDIA	Hold a [KW=KEYWORD_LIFEBOAT]lifeboat[\KW] when Armageddon's timer runs out.\nEvery civilization that holds one wins. Allies do not.\nNobody wins this way if the [KW=KEYWORD_ENDLESS_WINTER]Endless Winter[\KW] wins.\nNot for the Infernals, the Scorched Host, the Sheaim, or a civilization of Hyborem's Contract.
 TXT_KEY_VICTORY_DEMONIC	Demonic
-TXT_KEY_VICTORY_DEMONIC_PEDIA	Armageddon's timer runs out and no civilization that can win the Mortal victory holds a [KW=KEYWORD_LIFEBOAT]lifeboat[\KW].\nThe Infernals, the Scorched Host, the Sheaim, and a civilization of Hyborem's Contract win together.\nWith none of them alive, nobody wins.\nNobody wins this way if the [KW=KEYWORD_ENDLESS_WINTER]Endless Winter[\KW] wins.
+TXT_KEY_VICTORY_DEMONIC_PEDIA	Armageddon's timer runs out and nobody wins a Mortal victory.\nThe Infernals, the Scorched Host, the Sheaim, and a civilization of Hyborem's Contract win together.\nWith none of them alive, nobody wins.\nNobody wins this way if the [KW=KEYWORD_ENDLESS_WINTER]Endless Winter[\KW] wins.
 TXT_KEY_VICTORY_WINTER	Endless Winter
 TXT_KEY_VICTORY_WINTER_PEDIA	Win the [KW=KEYWORD_ENDLESS_WINTER]Endless Winter[\KW] when Armageddon's timer runs out.
 TXT_KEY_KEYWORD_LIFEBOAT	Lifeboat
-TXT_KEY_KEYWORD_LIFEBOAT_REMINDER	A city that survives Armageddon.\nLifeboats: Carcosa, the Tower of Mastery's city, the final Altar of the Luonnotar's city, and the city with the most culture when the counter reaches 100, if it is Influential or higher.\nA civilization that holds a lifeboat when the timer runs out wins, unless the Endless Winter does. A vassal's lifeboat counts for its master.\nA razed lifeboat is gone for good. Carcosa cannot be razed.\nIf no civilization that can win by holding a lifeboat holds one when the timer runs out, the demonic side wins.
+TXT_KEY_KEYWORD_LIFEBOAT_REMINDER	A city that survives Armageddon.\nLifeboats: Carcosa, the Tower of Mastery's city, the final Altar of the Luonnotar's city, and the city with the most culture when the counter reaches 100, if it is Influential or higher.\nA civilization that holds a lifeboat when the timer runs out wins a Mortal victory, unless it is on the demonic side or the Endless Winter wins. A vassal's lifeboat counts for its master.\nA razed lifeboat is gone for good. Carcosa cannot be razed.\nIf nobody wins a Mortal victory, the demonic side wins.
 TXT_KEY_KEYWORD_ENDLESS_WINTER	Endless Winter
 TXT_KEY_KEYWORD_ENDLESS_WINTER_REMINDER	Begins when a civilization completes the ritual Ascension.\nIf Auric Ascended is alive and his civilization holds the city where he ascended when Armageddon's timer runs out, that civilization wins alone: no lifeboat wins, and neither does the demonic side.\nA vassal or the civilization of Hyborem's Contract cannot win this way.\nEnds for good if Auric Ascended dies or the city is destroyed. The city can be lost and retaken.
 TXT_KEY_KEYWORD_ARMAGEDDON	Armageddon
@@ -14895,7 +14895,7 @@ TXT_KEY_BUILDING_COMMERCE_LOST_IF_CAPTURED	[ICON_BULLET]No %s1_Commerce from thi
 TXT_KEY_BUILDING_FREE_MANA_SPHERES	[ICON_BULLET]Provides 1 of every mana sphere except Ice
 TXT_KEY_BUILDING_LIFEBOAT	[ICON_BULLET]On completion: +%d1 to the Armageddon Counter\n[ICON_BULLET]Its city is a [KW=KEYWORD_LIFEBOAT]lifeboat[\KW]
 TXT_KEY_PROJECT_HYBOREMS_CONTRACT	Hyborem's Contract
-TXT_KEY_PROJECT_HYBOREMS_CONTRACT_HELP	Requires the Ashen Veil as state religion and the Infernals in the game. Not for the Infernals or the Sheaim.\nOn completion, permanently:\n[ICON_BULLET]When the timer runs out, you can win only the Demonic victory, with the Infernals, the Scorched Host, and the Sheaim: nobody who can win by holding a [KW=KEYWORD_LIFEBOAT]lifeboat[\KW] holds one when the timer runs out.\n[ICON_BULLET]You cannot win by holding a lifeboat.\n[ICON_BULLET]You can raze your own cities.
+TXT_KEY_PROJECT_HYBOREMS_CONTRACT_HELP	Requires the Ashen Veil as state religion and the Infernals in the game. Not for the Infernals or the Sheaim.\nOn completion, permanently:\n[ICON_BULLET]When the timer runs out, you can win only the Demonic victory, with the Infernals, the Scorched Host, and the Sheaim. You win if nobody wins a Mortal victory.\n[ICON_BULLET]You cannot win by holding a [KW=KEYWORD_LIFEBOAT]lifeboat[\KW].\n[ICON_BULLET]You can raze your own cities.
 TXT_KEY_BUILDING_STANDING_STONES	The Standing Stones
 TXT_KEY_BUILDING_PATRIAN_KILN	The Patrian Kiln
 TXT_KEY_BUILDING_FIRST_HEARTH	The First Hearth
@@ -14907,7 +14907,7 @@ TXT_KEY_PROMOTION_ARCHETYPE_BULWARK_HELP	Reduces each physical hit by 5 HP, and 
 TXT_KEY_PROMOTION_ARCHETYPE_DUELIST	Duelist
 TXT_KEY_PROMOTION_ARCHETYPE_DUELIST_HELP	+12 evasion against melee attacks. The first melee attack against this unit must pass two accuracy checks.
 TXT_KEY_PROMOTION_ARCHETYPE_MAULER	Mauler
-TXT_KEY_PROMOTION_ARCHETYPE_MAULER_HELP	Drives the first movable enemy hit directly to the back of its lane. Until then, its Bombards hit the front unit of a lane.
+TXT_KEY_PROMOTION_ARCHETYPE_MAULER_HELP	Drives the first movable enemy hit directly to the back of its lane.
 TXT_KEY_PROMOTION_ARCHETYPE_HARPOONIST	Harpoonist
 TXT_KEY_PROMOTION_ARCHETYPE_HARPOONIST_HELP	Until its first pull, targets movable enemies behind the front row in its reach first. The first direct hit on one pulls it to the front of its lane, and that enemy takes +10% damage until the end of battle.
 TXT_KEY_PROMOTION_ARCHETYPE_ABDUCTOR	Abductor
@@ -14930,6 +14930,48 @@ TXT_KEY_PROMOTION_ARCHETYPE_FUSILLADE	Fusillade
 TXT_KEY_PROMOTION_ARCHETYPE_FUSILLADE_HELP	One extra attack in the best row.
 TXT_KEY_PROMOTION_ARCHETYPE_PHYSICIAN	Physician
 TXT_KEY_PROMOTION_ARCHETYPE_PHYSICIAN_HELP	Heals are 50% stronger. Restores 10% of own maximum HP after each healing action.
+TXT_KEY_PROMOTION_ROLE_RAVAGER	Ravager
+TXT_KEY_PROMOTION_ROLE_RAVAGER_HELP	Each 1% of missing HP grants +2% damage, up to +100%.
+TXT_KEY_PROMOTION_ROLE_ENTICER	Enticer
+TXT_KEY_PROMOTION_ROLE_ENTICER_HELP	Seeks enemies behind the front row until a hit pulls one to the front of its lane. That hit deals 40% less damage, and the enemy skips its next action.
+TXT_KEY_PROMOTION_ROLE_TEMPTRESS	Temptress
+TXT_KEY_PROMOTION_ROLE_TEMPTRESS_HELP	Opens each battle with [LINK=SPELL_DAZE]Daze[\LINK].
+TXT_KEY_PROMOTION_ROLE_LIVING_WALL	Living Wall
+TXT_KEY_PROMOTION_ROLE_LIVING_WALL_HELP	Reduces each physical hit by 5 HP, and by 3 HP on allies behind it in its lane. Cannot be displaced.
+TXT_KEY_PROMOTION_ROLE_MAN_EATER	Man-Eater
+TXT_KEY_PROMOTION_ROLE_MAN_EATER_HELP	Attacks deal +20% damage to enemies below half HP. Its first kill in a battle gives it another attack.
+TXT_KEY_PROMOTION_ROLE_GORER	Gorer
+TXT_KEY_PROMOTION_ROLE_GORER_HELP	Drives the first movable enemy hit directly to the back of its lane.
+TXT_KEY_PROMOTION_ROLE_LIVING_PYRE	Living Pyre
+TXT_KEY_PROMOTION_ROLE_LIVING_PYRE_HELP	Explodes when killed in battle.
+TXT_KEY_PROMOTION_ROLE_STANDARD_BEARER	Standard-Bearer
+TXT_KEY_PROMOTION_ROLE_STANDARD_BEARER_HELP	Reduces each physical hit by 5 HP, and by 3 HP on allies behind it in its lane. Cannot be displaced.
+TXT_KEY_PROMOTION_ROLE_FIELD_SURGEON	Field Surgeon
+TXT_KEY_PROMOTION_ROLE_FIELD_SURGEON_HELP	Heals are 50% stronger. Restores 10% of own maximum HP after each healing action.
+TXT_KEY_PROMOTION_ROLE_PLAGUE_BEARER	Plague-Bearer
+TXT_KEY_PROMOTION_ROLE_PLAGUE_BEARER_HELP	Spreads [LINK=PROMOTION_DISEASED]Diseased[\LINK] when it kills or is killed.
+TXT_KEY_PROMOTION_ROLE_DROWNER	Drowner
+TXT_KEY_PROMOTION_ROLE_DROWNER_HELP	Seeks enemies behind the front row until a hit pulls one to the front of its lane. That hit deals 40% less damage, and the enemy skips its next action.
+TXT_KEY_PROMOTION_ROLE_SHAPE_THIEF	Shape-Thief
+TXT_KEY_PROMOTION_ROLE_SHAPE_THIEF_HELP	Steals a random promotion from each unit it defeats.
+TXT_KEY_PROMOTION_ROLE_EXECUTIONER	Executioner
+TXT_KEY_PROMOTION_ROLE_EXECUTIONER_HELP	Attacks deal +20% damage to enemies below half HP. Its first kill in a battle gives it another attack.
+TXT_KEY_PROMOTION_ROLE_DREAD_HERALD	Dread Herald
+TXT_KEY_PROMOTION_ROLE_DREAD_HERALD_HELP	Spreads [LINK=PROMOTION_FEAR]Fear[\LINK].
+TXT_KEY_PROMOTION_ROLE_CURSEBEARER	Cursebearer
+TXT_KEY_PROMOTION_ROLE_CURSEBEARER_HELP	Attacks deal +20% damage to enemies below half HP. Its first kill in a battle gives it another attack.
+TXT_KEY_PROMOTION_ROLE_CITY_BURNER	City-Burner
+TXT_KEY_PROMOTION_ROLE_CITY_BURNER_HELP	Ignores physical armour. +40% damage against city guards. In a city assault its melee attacks [KW=KEYWORD_CLEAVE]Cleave[\KW], in place of their own pattern.
+TXT_KEY_PROMOTION_ROLE_COLOSSUS	Colossus
+TXT_KEY_PROMOTION_ROLE_COLOSSUS_HELP	+20% maximum HP. A single hit deals at most 30 damage to it.
+TXT_KEY_PROMOTION_ROLE_BRUTE	Brute
+TXT_KEY_PROMOTION_ROLE_BRUTE_HELP	Drives the first movable enemy hit directly to the back of its lane.
+TXT_KEY_PROMOTION_ROLE_PACK_HUNTER	Pack Hunter
+TXT_KEY_PROMOTION_ROLE_PACK_HUNTER_HELP	Attacks deal +20% damage to enemies below half HP. Its first kill in a battle gives it another attack.
+TXT_KEY_PROMOTION_ROLE_VENOMOUS	Venomous
+TXT_KEY_PROMOTION_ROLE_VENOMOUS_HELP	Each enemy it hits loses 35 accuracy until the end of battle. Does not stack.
+TXT_KEY_PROMOTION_ROLE_RAPTOR	Raptor
+TXT_KEY_PROMOTION_ROLE_RAPTOR_HELP	+12 evasion against melee attacks. The first melee attack against this unit must pass two accuracy checks.
 TXT_KEY_PROMOTION_SPECIALTY_SWORDSMAN	Infantry Hunter
 TXT_KEY_PROMOTION_SPECIALTY_SWORDSMAN_HELP	+30% damage against melee units.
 TXT_KEY_PROMOTION_SPECIALTY_HORSE	Horse Slayer

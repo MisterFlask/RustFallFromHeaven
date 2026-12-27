@@ -97,7 +97,7 @@ impl Game {
                 continue;
             }
             match self.d.promotions[p].training {
-                Some(Training::Primary(_) | Training::Sphere(..)) => result.primary = Some(p),
+                Some(Training::Primary(_) | Training::Role(_) | Training::Sphere(..)) => result.primary = Some(p),
                 Some(Training::Specialty(_) | Training::SecondSphere(..)) => result.secondary = Some(p),
                 Some(Training::Mutation(m)) => result.mutation = Some(m),
                 None => unreachable!(),
@@ -141,10 +141,24 @@ impl Game {
         self.training_options(u, self.unit_career(u))
     }
 
+    /// The role a unit type starts with in place of an archetype (docs/PROMOTIONS.md, "Fixed roles").
+    pub fn unit_type_role(&self, ty: UnitType) -> Option<PromotionType> {
+        let d = self.d;
+        d.training_promotions
+            .iter()
+            .copied()
+            .find(|&p| d.units[ty].free_promotions[p] && matches!(d.promotions[p].training, Some(Training::Role(_))))
+    }
+
     /// Permanent requirements, shared by the draft and conversion. A veteran need not
     /// roll the same offer twice, and losing a mana source doesn't revoke a sphere.
     pub fn training_fits_type(&self, ty: UnitType, p: PromotionType) -> bool {
         let info = &self.d.promotions[p];
+        match info.training {
+            Some(Training::Role(_)) => return self.d.units[ty].free_promotions[p],
+            Some(Training::Primary(_)) if self.unit_type_role(ty).is_some() => return false,
+            _ => {}
+        }
         let heals = || self.d.engage_rows(ty).iter().any(|r| r.kind == ActionKind::Heal);
         self.d.units[ty].unit_combat_type.is_some_and(|class| info.unit_combat[class])
             && match info.training {

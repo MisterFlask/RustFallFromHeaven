@@ -42,10 +42,10 @@ persist_newtype!(
     FeatureType, FlavorType, GameOptionType, GameSpeedType, GameStateType, GoodyType, HandicapType,
     HurryType, ImprovementType, InterfaceMessageType, InvisibleType, LeaderHeadType, MemoryType,
     MissionAIType, MissionType, MonthType, OrderType, PlayerOptionType, PlotType, ProbabilityType,
-    ProcessType, PromotionType, ReligionType, RouteType, SeaLevelType, SeasonType,
+    ProcessType, ReligionType, RouteType, SeaLevelType, SeasonType,
     SpecialBuildingType, SpecialUnitType, SpecialistType, TaskType, TechType,
-    TerrainType, TradeableItem, TraitType, UnitAIType, UnitArtStyleType, UnitClassType,
-    UnitCombatType, UnitType, UpkeepType, VictoryType, VoteSourceType, VoteType, WarPlanType,
+    TerrainType, TradeableItem, TraitType, UnitAIType, UnitArtStyleType,
+    UnitCombatType, UpkeepType, VictoryType, VoteSourceType, VoteType, WarPlanType,
     WorldSizeType, YieldType, CityRoleType,
 );
 
@@ -60,6 +60,23 @@ impl Persist for SpellType {
         Ok(if r.before(103) { SpellType::from_usize(super::spell_index_since_103(s.i()) as usize) } else { s })
     }
 }
+
+/// Later formats added types before the cards', whose older numbers move up past them
+/// (`io::types_added`).
+macro_rules! persist_grown_type {
+    ($($t:ident),*) => {$(
+        impl Persist for $t {
+            fn write(&self, w: &mut Writer) {
+                $t::from_usize(super::io::type_index_before::<$t>(self.idx(), |v| w.before(v))).0.write(w);
+            }
+            fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
+                let t = $t(Persist::read(r)?);
+                Ok($t::from_usize(super::io::type_index_since::<$t>(t.idx(), |v| r.before(v))))
+            }
+        }
+    )*};
+}
+persist_grown_type!(UnitType, UnitClassType, PromotionType);
 
 /// Format 107 took a ritual out of the table: older numbers move down past it.
 impl Persist for ProjectType {

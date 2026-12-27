@@ -5,6 +5,9 @@ pub use ffh_battle::training::{Archetype, Mutation};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Training {
     Primary(Archetype),
+    /// A primary of one unit type, which starts with it and never chooses. It fights by the
+    /// archetype's battle rule.
+    Role(Archetype),
     Sphere(Archetype, PromotionType),
     SecondSphere(Archetype, PromotionType),
     Specialty(Specialty),
@@ -28,7 +31,7 @@ pub enum Specialty {
 impl Training {
     pub fn primary(self) -> Option<Archetype> {
         match self {
-            Self::Primary(a) | Self::Sphere(a, _) => Some(a),
+            Self::Primary(a) | Self::Role(a) | Self::Sphere(a, _) => Some(a),
             _ => None,
         }
     }
@@ -47,6 +50,7 @@ impl Training {
             return Some(match rd.rf::<PromotionType>("sphere") {
                 Some(p) if rd.bool("secondary") => Self::SecondSphere(a, p),
                 Some(p) => Self::Sphere(a, p),
+                None if rd.bool("role") => Self::Role(a),
                 None => Self::Primary(a),
             });
         }

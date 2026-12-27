@@ -31,6 +31,12 @@ pub struct Writer {
 }
 
 impl Writer {
+    /// Whether the format this writes has no type of number `i` in the tables by `I` yet
+    /// ([`types_added`]).
+    fn legacy_lacks<I: 'static>(&self, i: usize) -> bool {
+        types_added::<I>().iter().any(|&(v, at, n)| self.before(v) && (at..at + n).contains(&i))
+    }
+
     /// Whether this writes a format older than `version` (a migration fixture's).
     #[inline]
     pub(crate) fn before(&self, _version: u32) -> bool {
@@ -488,18 +494,31 @@ fn slot_len<I: 'static>(slots: &Slots) -> Option<usize> {
     }
 }
 
-/// How many types format 109 added at the end of the tables by `I` (the Clan of Embers' goblins,
-/// `super::TYPES_NEW_109`).
-fn added_in_109<I: 'static>() -> usize {
+/// The types later formats added within the tables by `I`, by format: (format, the first one's
+/// number, how many). They come after the game's own and before the cards' (docs/CARDS.md), whose
+/// older numbers move up past them.
+pub(crate) fn types_added<I: 'static>() -> &'static [(u32, usize, usize)] {
     use std::any::TypeId;
     let i = TypeId::of::<I>();
     if i == TypeId::of::<ffh_data::UnitType>() {
-        4
-    } else if i == TypeId::of::<ffh_data::UnitClassType>() || i == TypeId::of::<ffh_data::PromotionType>() {
-        1
+        &[(110, 334, 4)]
+    } else if i == TypeId::of::<ffh_data::UnitClassType>() {
+        &[(110, 255, 1)]
+    } else if i == TypeId::of::<ffh_data::PromotionType>() {
+        &[(109, super::ROLES_ADDED_109.0, super::ROLES_ADDED_109.1), (110, 360, 1)]
     } else {
-        0
+        &[]
     }
+}
+
+/// The number now of the type that was number `old` before the formats `before` accepts.
+pub(crate) fn type_index_since<I: 'static>(old: usize, before: impl Fn(u32) -> bool) -> usize {
+    types_added::<I>().iter().filter(|a| before(a.0)).fold(old, |i, &(_, at, n)| if i >= at { i + n } else { i })
+}
+
+/// The number type `now` had before the formats `before` accepts.
+pub(crate) fn type_index_before<I: 'static>(now: usize, before: impl Fn(u32) -> bool) -> usize {
+    types_added::<I>().iter().rev().filter(|a| before(a.0)).fold(now, |i, &(_, at, n)| if i >= at + n { i - n } else { i })
 }
 
 /// What format 107 did to the tables by `I`.
@@ -523,7 +542,7 @@ fn changed_in_107<I: 'static>() -> Option<TableChange> {
 }
 
 /// A table as a format before 107 wrote it (a migration fixture's).
-fn write_before_107<I: 'static, T: Persist>(raw: &[T], w: &mut Writer) {
+fn write_before_107<I: 'static, T: Persist>(raw: &[&T], w: &mut Writer) {
     let change = changed_in_107::<I>();
     let n = match change {
         Some(TableChange::Gone(_)) => raw.len() + 1,
@@ -533,7 +552,7 @@ fn write_before_107<I: 'static, T: Persist>(raw: &[T], w: &mut Writer) {
     w.len(n);
     for (i, v) in raw.iter().enumerate().take(n) {
         if matches!(change, Some(TableChange::Gone(at)) if at == i) {
-            T::fresh(raw.first()).expect("a fresh entry").write(w);
+            T::fresh(raw.first().copied()).expect("a fresh entry").write(w);
         }
         v.write(w);
     }
@@ -541,12 +560,10 @@ fn write_before_107<I: 'static, T: Persist>(raw: &[T], w: &mut Writer) {
 
 impl<I: Idx + 'static, T: Persist> Persist for IdxVec<I, T> {
     fn write(&self, w: &mut Writer) {
-        let mut raw = &self.raw[..];
-        if w.before(109) {
-            raw = &raw[..raw.len().saturating_sub(added_in_109::<I>())];
-        }
+        // (The migration fixtures': the types later formats added are left out.)
+        let raw: Vec<&T> = self.raw.iter().enumerate().filter(|&(i, _)| !w.legacy_lacks::<I>(i)).map(|(_, v)| v).collect();
         if w.before(107) && !raw.is_empty() {
-            return write_before_107::<I, T>(raw, w);
+            return write_before_107::<I, T>(&raw, w);
         }
         w.len(raw.len());
         for v in raw {
@@ -563,9 +580,13 @@ impl<I: Idx + 'static, T: Persist> Persist for IdxVec<I, T> {
                 _ => {}
             }
         }
-        if r.before(109) && !raw.is_empty() {
-            for _ in 0..added_in_109::<I>() {
-                raw.extend(T::fresh(raw.last()));
+        for &(version, at, n) in types_added::<I>() {
+            if r.before(version) && raw.len() >= at {
+                let mut added = Vec::with_capacity(n);
+                for _ in 0..n {
+                    added.extend(T::fresh(raw.last()));
+                }
+                raw.splice(at..at, added);
             }
         }
         Ok(IdxVec::from_vec(raw))

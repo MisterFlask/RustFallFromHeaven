@@ -456,6 +456,7 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
     if let Some(choice) = training {
         let label = match choice {
             Training::Primary(_) => "Primary archetype",
+            Training::Role(_) => "Role",
             Training::Sphere(..) => "Primary sphere",
             Training::SecondSphere(..) => "Secondary sphere",
             Training::Specialty(_) => "Secondary specialty",

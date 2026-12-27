@@ -136,7 +136,8 @@ fn independent_drafts_have_no_duplicates_and_cover_each_regular_class() {
         }
         all.sort_unstable();
         all.dedup();
-        assert!(all.len() > 3, "{name} needs a real draft");
+        // (A siege engine has the three ranged archetypes, and always chooses among them.)
+        assert_eq!(all.len() > 3, name != "UNIT_CATAPULT", "{name} needs a real draft");
         let p = w.g.unit_training_options(u)[0];
         pick(&mut w.g, u, p);
         assert_eq!(w.g.unit_training_options(u).len(), 3);
@@ -227,6 +228,88 @@ fn incompatible_primary_reopens_only_that_slot_and_replaces_its_growth() {
             assert_eq!(g.units[next].stat_pct[i], base[i] + bonus(specialty) + bonus(draft[0]));
         }
     }
+}
+
+/// The creatures with a role of their own start with it, grow by it from the first level, and choose
+/// only a specialty; no other unit is offered a role.
+#[test]
+fn a_fixed_role_takes_the_place_of_the_archetype() {
+    use Archetype::*;
+    let mut w = world();
+    let d = w.g.d;
+    for (unit, role, rule) in [
+        ("UNIT_CHAOS_MARAUDER", "RAVAGER", Berserker),
+        ("UNIT_REVELERS", "ENTICER", Abductor),
+        ("UNIT_SUCCUBUS", "TEMPTRESS", Own),
+        ("UNIT_TAR_DEMON", "LIVING_WALL", Bulwark),
+        ("UNIT_MANTICORE", "MAN_EATER", Reaper),
+        ("UNIT_MINOTAUR", "GORER", Mauler),
+        ("UNIT_PYRE_ZOMBIE", "LIVING_PYRE", Own),
+        ("UNIT_FLAGBEARER", "STANDARD_BEARER", Bulwark),
+        ("UNIT_GRIGORI_MEDIC", "FIELD_SURGEON", Physician),
+        ("UNIT_DISEASED_CORPSE", "PLAGUE_BEARER", Own),
+        ("UNIT_DROWN", "DROWNER", Abductor),
+        ("UNIT_MIMIC", "SHAPE_THIEF", Own),
+        ("UNIT_ANGEL_OF_DEATH", "EXECUTIONER", Reaper),
+        ("UNIT_HERALD_OF_AGARES", "DREAD_HERALD", Own),
+        ("UNIT_WEREWOLF", "CURSEBEARER", Reaper),
+        ("UNIT_RAVENOUS_WEREWOLF", "CURSEBEARER", Reaper),
+        ("UNIT_GREATER_WEREWOLF", "CURSEBEARER", Reaper),
+        ("UNIT_ABASHI", "CITY_BURNER", Breacher),
+        ("UNIT_ACHERON", "COLOSSUS", Juggernaut),
+        ("UNIT_DRIFA", "CITY_BURNER", Breacher),
+        ("UNIT_EURABATRES", "CITY_BURNER", Breacher),
+        ("UNIT_SYLVARITH", "CITY_BURNER", Breacher),
+        ("UNIT_BEAST_OF_AGARES", "COLOSSUS", Juggernaut),
+        ("UNIT_HILL_GIANT", "BRUTE", Mauler),
+        ("UNIT_CLAN_GIANT", "BRUTE", Mauler),
+        ("UNIT_THRUMM", "BRUTE", Mauler),
+        ("UNIT_BEAR", "BRUTE", Mauler),
+        ("UNIT_POLAR_BEAR", "BRUTE", Mauler),
+        ("UNIT_GORILLA", "BRUTE", Mauler),
+        ("UNIT_ELEPHANT", "BRUTE", Mauler),
+        ("UNIT_WOLF", "PACK_HUNTER", Reaper),
+        ("UNIT_WOLF_PACK", "PACK_HUNTER", Reaper),
+        ("UNIT_LION", "PACK_HUNTER", Reaper),
+        ("UNIT_LION_PRIDE", "PACK_HUNTER", Reaper),
+        ("UNIT_TIGER", "PACK_HUNTER", Reaper),
+        ("UNIT_BABY_SPIDER", "VENOMOUS", Skirmisher),
+        ("UNIT_GIANT_SPIDER", "VENOMOUS", Skirmisher),
+        ("UNIT_SCORPION", "VENOMOUS", Skirmisher),
+        ("UNIT_BROOD_SPIDER", "VENOMOUS", Skirmisher),
+        ("UNIT_SPIDER_QUEEN", "VENOMOUS", Skirmisher),
+        ("UNIT_GRIFFON", "RAPTOR", Duelist),
+    ] {
+        let u = w.unit(unit, 10, 6);
+        let p = d.t::<PromotionType>(&format!("PROMOTION_ROLE_{role}"));
+        assert_eq!(w.g.unit_career(u).primary, Some(p), "{unit}");
+        assert_eq!(w.g.unit_career(u).archetype(d), Some(rule));
+        let base = w.g.units[u].stat_pct;
+        level(&mut w.g, u, 2);
+        assert!(!w.g.units[u].promotion_ready, "{unit}: no archetype to choose");
+        for i in 0..base.len() {
+            assert_eq!(w.g.units[u].stat_pct[i], base[i] + d.promotions[p].growth[i].percent);
+        }
+        level(&mut w.g, u, 3);
+        let offers = w.g.unit_training_options(u);
+        assert!(offers.len() == 3 && offers.iter().all(|&o| matches!(d.promotions[o].training, Some(Training::Specialty(_)))));
+        // No other type fits the role.
+        assert!(d.units.keys().filter(|&t| w.g.training_fits_type(t, p)).all(|t| d.units[t].free_promotions[p]));
+    }
+    // A trained Warrior becomes a Pyre Zombie: its archetype gives way to the role.
+    let warrior = w.unit("UNIT_WARRIOR", 10, 6);
+    level(&mut w.g, warrior, 2);
+    let mauler = w.g.unit_training_options(warrior)[0];
+    pick(&mut w.g, warrior, mauler);
+    let zombie = w.unit("UNIT_PYRE_ZOMBIE", 10, 6);
+    w.g.unit_convert(zombie, warrior);
+    assert_eq!(w.g.unit_career(zombie).primary, Some(d.t("PROMOTION_ROLE_LIVING_PYRE")));
+    assert!(!w.g.units[zombie].has_promotion[mauler] && !w.g.units[zombie].promotion_ready);
+    // And a Pyre Zombie that becomes a Champion chooses at level 2, with no pick for its role.
+    let green = w.unit("UNIT_PYRE_ZOMBIE", 10, 6);
+    let champion = w.unit("UNIT_CHAMPION", 10, 6);
+    w.g.unit_convert(champion, green);
+    assert_eq!((w.g.unit_career(champion).primary, w.g.units[champion].free_promotion_pick), (None, 0));
 }
 
 #[test]

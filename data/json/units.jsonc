@@ -583,7 +583,7 @@
     "culture_garrison": 16,
     "asset": 42,
     "power": 84,
-    "free_promotions": {"PROMOTION_MAGIC_IMMUNE": true, "PROMOTION_DRAGON": true, "PROMOTION_SENTRY": true},
+    "free_promotions": {"PROMOTION_ROLE_CITY_BURNER": true, "PROMOTION_MAGIC_IMMUNE": true, "PROMOTION_DRAGON": true, "PROMOTION_SENTRY": true},
     "tier": 4
   },
   {
@@ -618,6 +618,7 @@
     "asset": 38,
     "power": 76,
     "free_promotions": {
+      "PROMOTION_ROLE_COLOSSUS": true,
       "PROMOTION_MAGIC_IMMUNE": true,
       "PROMOTION_DRAGON": true,
       "PROMOTION_STONESKIN": true,
@@ -1002,6 +1003,7 @@
     "asset": 16,
     "power": 32,
     "free_promotions": {
+      "PROMOTION_ROLE_EXECUTIONER": true,
       "PROMOTION_MARKSMAN": true,
       "PROMOTION_ANGEL": true,
       "PROMOTION_VILE_TOUCH": true,
@@ -2002,7 +2004,7 @@
     "culture_garrison": 4,
     "asset": 3,
     "power": 6,
-    "free_promotions": {"PROMOTION_UNDEAD": true, "PROMOTION_FIRE_RESISTANCE": true},
+    "free_promotions": {"PROMOTION_ROLE_LIVING_PYRE": true, "PROMOTION_UNDEAD": true, "PROMOTION_FIRE_RESISTANCE": true},
     "ai_block_perm_defense": true,
     // FFH2: an explosion on the map around it (docs/PORTING.md).
     "death_burst": 4,
@@ -2170,6 +2172,7 @@
     "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
     "class": "UNITCLASS_BABY_SPIDER",
     "unit_combat": "UNITCOMBAT_ANIMAL",
+    "free_promotions": {"PROMOTION_ROLE_VENOMOUS": true},
     "domain": "DOMAIN_LAND",
     "default_unit_ai": "UNITAI_ANIMAL",
     "see_invisible": ["INVISIBLE_ANIMAL"],
@@ -2363,6 +2366,7 @@
     "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
     "class": "UNITCLASS_BEAR",
     "unit_combat": "UNITCOMBAT_ANIMAL",
+    "free_promotions": {"PROMOTION_ROLE_BRUTE": true},
     "domain": "DOMAIN_LAND",
     "default_unit_ai": "UNITAI_ANIMAL",
     "description": "TXT_KEY_UNIT_BEAR",
@@ -2415,7 +2419,7 @@
     "terrain_natives": {"TERRAIN_SNOW": true},
     "feature_natives": {"FEATURE_FOREST": true, "FEATURE_FOREST_ANCIENT": true},
     "graphical_only": true,
-    "free_promotions": {"PROMOTION_WINTERBORN": true}
+    "free_promotions": {"PROMOTION_ROLE_BRUTE": true, "PROMOTION_WINTERBORN": true}
   },
   {
     "type": "UNIT_BEAST_OF_AGARES",
@@ -2450,7 +2454,7 @@
     "unit_class_attack_mods": {"UNITCLASS_PALADIN": 25},
     "asset": 22,
     "power": 44,
-    "free_promotions": {"PROMOTION_DEMON": true},
+    "free_promotions": {"PROMOTION_ROLE_COLOSSUS": true, "PROMOTION_DEMON": true},
     "modify_global_counter": 1,
     "tier": 4,
     "python_post_combat_won": "postCombatConsumePaladin(pCaster,pOpponent)",
@@ -3469,6 +3473,7 @@
     "armor": 3,
     "class": "UNITCLASS_CHAMPION",
     "unit_combat": "UNITCOMBAT_MELEE",
+    "free_promotions": {"PROMOTION_ROLE_SHAPE_THIEF": true},
     "domain": "DOMAIN_LAND",
     "default_unit_ai": "UNITAI_ATTACK",
     "description": "TXT_KEY_UNIT_MIMIC",
@@ -3642,7 +3647,7 @@
     "culture_garrison": 6,
     "asset": 4,
     "power": 8,
-    "free_promotions": {"PROMOTION_DEMON": true},
+    "free_promotions": {"PROMOTION_ROLE_RAVAGER": true, "PROMOTION_DEMON": true},
     "tier": 2,
     "weapon_tier": 3
   },
@@ -4375,7 +4380,7 @@
     "culture_garrison": 6,
     "asset": 4,
     "power": 8,
-    "free_promotions": {"PROMOTION_DISEASED": true, "PROMOTION_UNDEAD": true},
+    "free_promotions": {"PROMOTION_ROLE_PLAGUE_BEARER": true, "PROMOTION_DISEASED": true, "PROMOTION_UNDEAD": true},
     "tier": 2,
     "weapon_tier": 3,
     "damage_type_attacks": {"DAMAGE_DEATH": 20}
@@ -4503,6 +4508,7 @@
     "asset": 42,
     "power": 84,
     "free_promotions": {
+      "PROMOTION_ROLE_CITY_BURNER": true,
       "PROMOTION_MAGIC_IMMUNE": true,
       "PROMOTION_DRAGON": true,
       "PROMOTION_SENTRY": true,
@@ -4547,6 +4553,7 @@
     "asset": 3,
     "power": 6,
     "free_promotions": {
+      "PROMOTION_ROLE_DROWNER": true,
       "PROMOTION_VULNERABLE_TO_FIRE": true,
       "PROMOTION_UNDEAD": true,
       "PROMOTION_WATER_WALKING": true
@@ -4937,6 +4944,7 @@
     "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
     "class": "UNITCLASS_ELEPHANT",
     "unit_combat": "UNITCOMBAT_ANIMAL",
+    "free_promotions": {"PROMOTION_ROLE_BRUTE": true},
     "large": true,
     "domain": "DOMAIN_LAND",
     "default_unit_ai": "UNITAI_ANIMAL",
@@ -5048,7 +5056,7 @@
     "culture_garrison": 16,
     "asset": 46,
     "power": 92,
-    "free_promotions": {"PROMOTION_MAGIC_IMMUNE": true, "PROMOTION_DRAGON": true, "PROMOTION_SENTRY": true},
+    "free_promotions": {"PROMOTION_ROLE_CITY_BURNER": true, "PROMOTION_MAGIC_IMMUNE": true, "PROMOTION_DRAGON": true, "PROMOTION_SENTRY": true},
     "tier": 4
   },
   {
@@ -5216,7 +5224,7 @@
     "culture_garrison": 4,
     "asset": 5,
     "power": 10,
-    "free_promotions": {"PROMOTION_MORALE": true},
+    "free_promotions": {"PROMOTION_ROLE_STANDARD_BEARER": true, "PROMOTION_MORALE": true},
     "tier": 2,
     "weapon_tier": 3,
     "prereq_civ": "CIVILIZATION_BANNOR",
@@ -5550,6 +5558,7 @@
     "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
     "class": "UNITCLASS_GIANT_SPIDER",
     "unit_combat": "UNITCOMBAT_ANIMAL",
+    "free_promotions": {"PROMOTION_ROLE_VENOMOUS": true},
     "domain": "DOMAIN_LAND",
     "default_unit_ai": "UNITAI_ANIMAL",
     "invisible_type": "INVISIBLE_ANIMAL",
@@ -5690,6 +5699,7 @@
     "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
     "class": "UNITCLASS_GORILLA",
     "unit_combat": "UNITCOMBAT_ANIMAL",
+    "free_promotions": {"PROMOTION_ROLE_BRUTE": true},
     "domain": "DOMAIN_LAND",
     "default_unit_ai": "UNITAI_ANIMAL",
     "description": "TXT_KEY_UNIT_GORILLA",
@@ -5786,7 +5796,7 @@
     "culture_garrison": 4,
     "asset": 16,
     "power": 33,
-    "free_promotions": {"PROMOTION_WEREWOLF": true},
+    "free_promotions": {"PROMOTION_ROLE_CURSEBEARER": true, "PROMOTION_WEREWOLF": true},
     "tier": 3,
     "unit_create_from_combat": "UNIT_RAVENOUS_WEREWOLF",
     "unit_create_from_combat_chance": 45
@@ -5819,14 +5829,14 @@
     "unit_combat_mods": {"UNITCOMBAT_MOUNTED": 50},
     "asset": 6,
     "power": 12,
-    "free_promotions": {"PROMOTION_FLYING": true},
+    "free_promotions": {"PROMOTION_ROLE_RAPTOR": true, "PROMOTION_FLYING": true},
     "tier": 3
   },
   {
     "type": "UNIT_GRIGORI_MEDIC",
     "stats": {"hp": 60, "attack": 40, "defense": 40, "magic": 0, "magic_defense": 30, "accuracy": 90, "evasion": 0, "crit": 10, "speed": 4},
-    "engage_rows": [{"action": "STRIKE", "count": 2}, {"action": "STRIKE", "count": 1}, {"action": "STRIKE", "count": 1}],
-    "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
+    "engage_rows": [{"action": "STRIKE", "count": 1}, {"action": "HEAL", "count": 2}, {"action": "HEAL", "count": 2}],
+    "engage_row_order": ["MIDDLE", "REAR", "FRONT"],
     "class": "UNITCLASS_GRIGORI_MEDIC",
     "unit_combat": "UNITCOMBAT_MELEE",
     "domain": "DOMAIN_LAND",
@@ -5853,7 +5863,7 @@
     "culture_garrison": 4,
     "asset": 6,
     "power": 12,
-    "free_promotions": {"PROMOTION_MEDIC1": true, "PROMOTION_MEDIC2": true, "PROMOTION_MEDIC3": true},
+    "free_promotions": {"PROMOTION_ROLE_FIELD_SURGEON": true, "PROMOTION_MEDIC1": true, "PROMOTION_MEDIC2": true, "PROMOTION_MEDIC3": true},
     "ai_block_patrol": true,
     "never_obsolete": true,
     "tier": 3,
@@ -6473,7 +6483,7 @@
     "xp_value_defense": 4,
     "terrain_natives": {"TERRAIN_DESERT": true},
     "bombard_rate": 15,
-    "free_promotions": {"PROMOTION_SENTRY": true},
+    "free_promotions": {"PROMOTION_ROLE_BRUTE": true, "PROMOTION_SENTRY": true},
     "tier": 2
   },
   {
@@ -7859,6 +7869,7 @@
     "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
     "class": "UNITCLASS_LION",
     "unit_combat": "UNITCOMBAT_ANIMAL",
+    "free_promotions": {"PROMOTION_ROLE_PACK_HUNTER": true},
     "domain": "DOMAIN_LAND",
     "default_unit_ai": "UNITAI_ANIMAL",
     "description": "TXT_KEY_UNIT_LION",
@@ -7891,6 +7902,7 @@
     "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
     "class": "UNITCLASS_LION_PRIDE",
     "unit_combat": "UNITCOMBAT_ANIMAL",
+    "free_promotions": {"PROMOTION_ROLE_PACK_HUNTER": true},
     "domain": "DOMAIN_LAND",
     "default_unit_ai": "UNITAI_ANIMAL",
     "description": "TXT_KEY_UNIT_LION_PRIDE",
@@ -8458,7 +8470,7 @@
     "culture_garrison": 4,
     "asset": 24,
     "power": 48,
-    "free_promotions": {"PROMOTION_CANNIBALIZE": true, "PROMOTION_FLYING": true},
+    "free_promotions": {"PROMOTION_ROLE_MAN_EATER": true, "PROMOTION_CANNIBALIZE": true, "PROMOTION_FLYING": true},
     "tier": 4,
     "damage_type_attacks": {"DAMAGE_POISON": 10}
   },
@@ -8879,6 +8891,7 @@
     "culture_garrison": 4,
     "asset": 16,
     "power": 32,
+    "free_promotions": {"PROMOTION_ROLE_GORER": true},
     "tier": 4
   },
   {
@@ -10439,7 +10452,7 @@
     "culture_garrison": 4,
     "asset": 5,
     "power": 10,
-    "free_promotions": {"PROMOTION_WEREWOLF": true, "PROMOTION_ENRAGED": true},
+    "free_promotions": {"PROMOTION_ROLE_CURSEBEARER": true, "PROMOTION_WEREWOLF": true, "PROMOTION_ENRAGED": true},
     "tier": 2,
     "unit_convert_from_combat": "UNIT_WEREWOLF",
     "unit_convert_from_combat_chance": 100,
@@ -10516,6 +10529,7 @@
     "culture_garrison": 6,
     "asset": 9,
     "power": 18,
+    "free_promotions": {"PROMOTION_ROLE_ENTICER": true},
     "tier": 3,
     "damage_type_attacks": {"DAMAGE_POISON": 10}
   },
@@ -10830,6 +10844,7 @@
     "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
     "class": "UNITCLASS_SCORPION",
     "unit_combat": "UNITCOMBAT_ANIMAL",
+    "free_promotions": {"PROMOTION_ROLE_VENOMOUS": true},
     "domain": "DOMAIN_LAND",
     "default_unit_ai": "UNITAI_ANIMAL",
     "description": "TXT_KEY_UNIT_SCORPION",
@@ -11652,7 +11667,7 @@
     "culture_garrison": 5,
     "asset": 6,
     "power": 12,
-    "free_promotions": {"PROMOTION_DEMON": true, "PROMOTION_MIND1": true, "PROMOTION_MIND2": true},
+    "free_promotions": {"PROMOTION_ROLE_TEMPTRESS": true, "PROMOTION_DEMON": true, "PROMOTION_MIND1": true, "PROMOTION_MIND2": true},
     "tier": 3,
     "weapon_tier": 3,
     "damage_type_attacks": {"DAMAGE_UNHOLY": 20}
@@ -11734,7 +11749,7 @@
     "culture_garrison": 3,
     "asset": 3,
     "power": 6,
-    "free_promotions": {"PROMOTION_DEMON": true},
+    "free_promotions": {"PROMOTION_ROLE_LIVING_WALL": true, "PROMOTION_DEMON": true},
     "tier": 3,
     "python_post_combat_lost": "postCombatSplit(pCaster,pOpponent)",
     "damage_type_attacks": {"DAMAGE_UNHOLY": 10}
@@ -11788,6 +11803,7 @@
     "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
     "class": "UNITCLASS_TIGER",
     "unit_combat": "UNITCOMBAT_ANIMAL",
+    "free_promotions": {"PROMOTION_ROLE_PACK_HUNTER": true},
     "domain": "DOMAIN_LAND",
     "default_unit_ai": "UNITAI_ANIMAL",
     "description": "TXT_KEY_UNIT_TIGER",
@@ -12241,7 +12257,7 @@
     "culture_garrison": 4,
     "asset": 12,
     "power": 24,
-    "free_promotions": {"PROMOTION_WEREWOLF": true},
+    "free_promotions": {"PROMOTION_ROLE_CURSEBEARER": true, "PROMOTION_WEREWOLF": true},
     "tier": 3,
     "unit_convert_from_combat": "UNIT_GREATER_WEREWOLF",
     "unit_convert_from_combat_chance": 5,
@@ -12294,6 +12310,7 @@
     "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
     "class": "UNITCLASS_WOLF",
     "unit_combat": "UNITCOMBAT_ANIMAL",
+    "free_promotions": {"PROMOTION_ROLE_PACK_HUNTER": true},
     "domain": "DOMAIN_LAND",
     "default_unit_ai": "UNITAI_ANIMAL",
     "description": "TXT_KEY_UNIT_WOLF",
@@ -12327,6 +12344,7 @@
     "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
     "class": "UNITCLASS_WOLF_PACK",
     "unit_combat": "UNITCOMBAT_ANIMAL",
+    "free_promotions": {"PROMOTION_ROLE_PACK_HUNTER": true},
     "domain": "DOMAIN_LAND",
     "default_unit_ai": "UNITAI_ANIMAL",
     "description": "TXT_KEY_UNIT_WOLF_PACK",
