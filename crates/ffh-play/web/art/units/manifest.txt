@@ -61,12 +61,12 @@ map unit UNIT_POLAR_BEAR -> unit/bear remap=uG,hD,iH,j8,rD
 map unit UNIT_BLOODPET -> unit/warrior remap=hc,uc,rI,jr,iI
 map unit UNIT_LIZARDMAN|UNIT_LIZARDMAN_RANGER|UNIT_LIZARDMAN_ASSASSIN -> unit/scout remap=ao,bm,Bw,Dz,GA
 map unit UNIT_LIZARDMAN_BEASTMASTER -> unit/beastmaster remap=ao,bm,Bw,Dz,GA
-map unit UNIT_GOBLIN_SCORPION_CLAN -> unit/goblin
+map unit UNIT_GOBLIN_SCORPION_CLAN|UNIT_GOBLIN_SLINGER|UNIT_GOBLIN_BRAWLER -> unit/goblin
 map unit UNIT_WOLF_RIDER_SCORPION_CLAN -> unit/wolf_rider
 map unit UNIT_STEPHANOS|UNIT_BUBOES|UNIT_YERSINIA|UNIT_ARS -> unit/death_knight
 map unit UNIT_CENTAUR_CHARGER -> unit/centaur
-map unit UNIT_CHARIOT_SCORPION_CLAN -> unit/chariot
-map unit UNIT_ARCHER_SCORPION_CLAN -> unit/archer remap=uz,jA,iz
+map unit UNIT_CHARIOT_SCORPION_CLAN|UNIT_GOBLIN_CHARIOT -> unit/chariot
+map unit UNIT_ARCHER_SCORPION_CLAN|UNIT_GOBLIN_ARCHER -> unit/archer remap=uz,jA,iz
 map unit UNIT_FROSTLING_ARCHER -> unit/archer remap=aF,bf,ug,ig,jf,rN
 map unit UNIT_FROSTLING -> unit/scout remap=aF,bf,ug,hN,Bg,Df,GF
 map unit UNIT_FROSTLING_WOLF_RIDER -> unit/wolf_rider remap=aF,bf,Dg,Bg,3N,4g

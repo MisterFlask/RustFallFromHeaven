@@ -1793,9 +1793,10 @@ mod tests {
         // in, the Sentinel out, docs/SIEGES.md; +213 pairs and +530 in all: Palace Guard and
         // Militia, docs/SIEGES.md, docs/START.md; -264 pairs: Ambush, which no unit combat allows, in Hidden
         // Nationality's place; +1 pair: the Nightwatch, which starts with Ambush; +334 in all and no pair: the
-        // Doviello's Pack-Hardened, which no unit combat allows, docs/PORTING.md; +1 pair: the Succubus, which starts with Mind I.)
+        // Doviello's Pack-Hardened, which no unit combat allows, docs/PORTING.md; +1 pair: the Succubus, which starts with Mind I;
+        // +512 pairs: the Goblin Slinger, Brawler, Archer, and Chariot, docs/PORTING.md, "The Clan's goblins".)
         // 74 training entries add 5,750 class matches. A unit can only pick its own offers.
-        assert_eq!((n, own_promotions * own_units), (27059 + 5750, 88176 + 75 * 334));
+        assert_eq!((n, own_promotions * own_units), (27059 + 5750 + 512, 340 * 338));
     }
 
     #[test]

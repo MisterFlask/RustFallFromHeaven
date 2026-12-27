@@ -142,9 +142,13 @@ impl Game {
         self.plot_change_team_sight(plot, team, range, increment, Some(u), true);
     }
 
-    /// The team that lent `u`, when it is not its owner's: it sees what `u` sees.
+    /// The team that lent `u`, or that called out the horde it is in, when it is not its owner's: it
+    /// sees what `u` sees.
     pub(crate) fn unit_lender_team(&self, u: UnitId) -> Option<TeamId> {
-        let lender = self.units[u].lent.as_ref()?.lender;
+        let lender = match self.units[u].lent.as_ref() {
+            Some(r) => r.lender,
+            None => self.hordes[self.horde_of_host(self.units[u].owner)?].summoner,
+        };
         Some(self.players[lender].team).filter(|&t| t != self.unit_get_team(u))
     }
 

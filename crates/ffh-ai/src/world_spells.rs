@@ -88,7 +88,8 @@ pub fn ready_for_ritual(g: &Game, p: PlayerId, spell: SpellType) -> bool {
     }
     match w {
         World::Ardor => pl.great_people_created >= 5,
-        World::ForTheHorde => units(g, g.barbarian_player()) >= 60,
+        // (This game's spell, `ffh_core::horde`: enough cities to send a squad each.)
+        World::ForTheHorde => crate::horde::worth_calling(g, p),
         World::Legends | World::Rally => pl.num_cities() >= 5,
         World::IntoTheMist => units(g, p) >= 40,
         World::ReligiousFervor => g.player_get_state_religion(p).is_some_and(|r| pl.cities.iter().filter(|&&c| g.cities[c].has_religion[r]).count() >= 5),

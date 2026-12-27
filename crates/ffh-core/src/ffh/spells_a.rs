@@ -1825,49 +1825,14 @@ fn spell_feed(g: &mut Game, caster: UnitId, _call: &PyCall) {
     }
 }
 
-/// `reqForTheHorde(caster)`. Change from FFH2: its AI-only branch (the barbarians have 60 units) is
-/// AI timing, in ffh-ai `world_spells` (docs/PORTING.md).
+/// `reqForTheHorde(caster)`. This game's (`crate::horde`): a civilization to send a squad against.
 fn req_for_the_horde(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
-    let barbarian = g.barbarian_player();
-    if caster_at_war(g, caster, g.players[barbarian].team) {
-        return Some(SpellUnmet::AtWarWithBarbarians);
-    }
-    if g.players[barbarian].num_units() == 0 {
-        return Some(SpellUnmet::NoBarbarianUnits);
-    }
-    None
+    need(g.horde_can_muster(g.units[caster].owner), SpellUnmet::NoHordeTarget)
 }
 
-/// `spellForTheHorde(caster)`.
+/// `spellForTheHorde(caster)`. This game's (`crate::horde`): it calls out the Horde.
 fn spell_for_the_horde(g: &mut Game, caster: UnitId, _call: &PyCall) {
-    let hero = g.d.t::<PromotionType>("PROMOTION_HERO");
-    let orc = g.d.t::<PromotionType>("PROMOTION_ORC");
-    let p = g.units[caster].owner;
-    let barbarian = g.barbarian_player();
-    for u in py_unit_list(g, barbarian) {
-        if !g.units.contains(u) {
-            continue;
-        }
-        if g.units[u].race == Some(orc) && !g.units[u].has_promotion[hero] && g.soren_rand_num(100, "Bob") < 50 {
-            let pl = g.unit_plot(u);
-            // range(pPlot.getNumUnits(), -1, -1): the first index is one past the end.
-            for i in (0..=num_units(g, pl)).rev() {
-                // A wild animal beside the orc would be an enemy of its new owner.
-                let Some(lu) = plot_unit(g, pl, i) else { continue };
-                if g.unit_is_wild_animal(lu) {
-                    // cf.findClearPlot(pLoopUnit, -1): the plot argument is unused with a unit.
-                    if let Some(np) = g.cf_find_clear_plot(Some(lu), pl) {
-                        let (nx, ny) = (g.map.plots[np].x, g.map.plots[np].y);
-                        g.unit_set_xy(lu, nx, ny, false);
-                    }
-                }
-            }
-            let unit_type = g.units[u].unit_type;
-            let (x, y) = xy(g, u);
-            let new_unit = init_unit(g, p, unit_type, x, y);
-            g.unit_convert(new_unit, u);
-        }
-    }
+    g.horde_call(g.units[caster].owner);
 }
 
 /// `reqFormWolfPack(caster)`.

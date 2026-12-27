@@ -53,6 +53,8 @@ macro_rules! game_data {
             pub population_commerce_buildings: Vec<BuildingType>,
             /// Derived at load: the buildings with `guard_muster_change`, in id order.
             pub guard_muster_buildings: Vec<BuildingType>,
+            /// Derived at load: the promotions that are races, in id order.
+            pub races: Vec<PromotionType>,
             /// Derived at load: the buildings with a `guard_unit`, in id order.
             pub guard_unit_buildings: Vec<BuildingType>,
             /// Derived at load (docs/SIEGES.md): the default guard type, the unit type of
@@ -131,7 +133,7 @@ macro_rules! game_data {
                 )*
                 let defines = Defines::from_map(&define_map);
                 // (derived tables are filled by `GameData::derive`)
-                GameData { reg, define_map, defines, text, barks: String::new(), warnings, $( $field, )* combat_mod_promotions: Vec::new(), unlocking_buildings: Vec::new(), population_commerce_buildings: Vec::new(), guard_muster_buildings: Vec::new(), guard_unit_buildings: Vec::new(), default_guard_unit: None, bonus_yield_buildings: Vec::new(), train_unit_buildings: Vec::new(), rebirth_buildings: Vec::new(), claim_improvements: Vec::new(), tech_research_bonuses: IdxVec::new(), own_improvements: 0, magic_promotions: Vec::new(), training_promotions: Vec::new(), card_promotions: Vec::new(), kit_promotions: Vec::new(), battle_spells: Vec::new(), aura_spells: Vec::new(), battle_summon_spells: Vec::new(), battle_promotions: Vec::new(), upgrade_classes: IdxVec::new() }
+                GameData { reg, define_map, defines, text, barks: String::new(), warnings, $( $field, )* combat_mod_promotions: Vec::new(), unlocking_buildings: Vec::new(), population_commerce_buildings: Vec::new(), guard_muster_buildings: Vec::new(), races: Vec::new(), guard_unit_buildings: Vec::new(), default_guard_unit: None, bonus_yield_buildings: Vec::new(), train_unit_buildings: Vec::new(), rebirth_buildings: Vec::new(), claim_improvements: Vec::new(), tech_research_bonuses: IdxVec::new(), own_improvements: 0, magic_promotions: Vec::new(), training_promotions: Vec::new(), card_promotions: Vec::new(), kit_promotions: Vec::new(), battle_spells: Vec::new(), aura_spells: Vec::new(), battle_summon_spells: Vec::new(), battle_promotions: Vec::new(), upgrade_classes: IdxVec::new() }
             }
 
             /// Everything loaded, one `(name, Debug text)` line per table entry, in a fixed order
@@ -601,6 +603,7 @@ impl GameData {
         self.population_commerce_buildings = list(&|b| b.population_commerce.iter().any(|&v| v != 0));
         self.guard_muster_buildings = list(&|b| b.guard_muster_change != 0);
         self.guard_unit_buildings = list(&|b| b.guard_unit.is_some());
+        self.races = self.promotions.keys().filter(|&p| self.promotions[p].race).collect();
         // City guards (docs/SIEGES.md): one default guard type (rank 1); a building's guard_unit
         // must be a guard type.
         let defaults: Vec<UnitType> = self.units.keys().filter(|&u| self.units[u].city_guard == 1).collect();
@@ -1061,6 +1064,12 @@ impl GameData {
     pub fn promotion_power_percent(&self, pr: PromotionType) -> i32 {
         let pct = |s: StatType| 100 + self.promotions[pr].stat_changes[s.idx()].percent;
         pct(StatType::Hp) * pct(StatType::Attack) / 100
+    }
+
+    /// What the race a unit type starts with takes off its power, in percent (100: nothing): the
+    /// goblins' weakness. (A stronger race is left out, as its civilization's units all have it.)
+    pub fn unit_race_power_percent(&self, unit: &UnitInfo) -> i32 {
+        self.races.iter().filter(|&&pr| unit.free_promotions[pr]).map(|&pr| self.promotion_power_percent(pr)).min().unwrap_or(100).min(100)
     }
 
     /// C++ `GC.getCivilizationInfo(civ).getCivilizationUnits(class)`: the civ's unit for a

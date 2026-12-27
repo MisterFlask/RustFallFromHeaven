@@ -231,15 +231,19 @@ impl Game {
         self.barbarian_band_of(p, &vec![unit; size.max(1) as usize])
     }
 
-    /// The barbarians' units of `types` made on `plot` in that order with `UNITAI_ATTACK`, joined
-    /// into the first one's group, which the first unit made heads; then the barbarians' squads
-    /// are synced, so they stand as one loose squad. The units made.
+    /// [`Game::band_of`] for the barbarians.
     pub fn barbarian_band_of(&mut self, plot: PlotIdx, types: &[UnitType]) -> Vec<UnitId> {
-        let barbarian = self.barbarian_player();
+        self.band_of(self.barbarian_player(), plot, types)
+    }
+
+    /// Player `p`'s units of `types` made on `plot` in that order with `UNITAI_ATTACK`, joined into
+    /// the first one's group, which the first unit made heads; then `p`'s squads are synced, so
+    /// they stand as one loose squad. The units made.
+    pub fn band_of(&mut self, p: PlayerId, plot: PlotIdx, types: &[UnitType]) -> Vec<UnitId> {
         let (x, y) = self.map.xy(plot);
         let mut units: Vec<UnitId> = Vec::new();
         for &t in types {
-            let u = self.player_init_unit(barbarian, t, x, y, Some(UnitAIType::UNITAI_ATTACK), None);
+            let u = self.player_init_unit(p, t, x, y, Some(UnitAIType::UNITAI_ATTACK), None);
             // (A creation hook could kill it.)
             if self.units.contains(u) {
                 units.push(u);
@@ -265,11 +269,11 @@ impl Game {
             }
         }
         // The squads follow (the barbarians have no armies: this is the squad sync).
-        self.player_army_sync(barbarian);
+        self.player_army_sync(p);
         // Units arrive in their best row, so a band of four or five of one front type would
         // stand in two squads: dealt into as few as hold them (one, within the squad's places).
         if units.len() > 1 {
-            let _ = self.squad_auto_sort_body(barbarian, plot, crate::army::SquadBody::Loose);
+            let _ = self.squad_auto_sort_body(p, plot, crate::army::SquadBody::Loose);
         }
         units
     }

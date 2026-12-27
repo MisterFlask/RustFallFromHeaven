@@ -619,6 +619,12 @@ test("a volley or a piercing bolt marks every target, a blast covers the group",
   }
 });
 
+// The Clan's goblins without a drawing of their own fight in another's.
+const BORROWED = {
+  goblin_slinger: "goblin_scorpion_clan", goblin_brawler: "goblin", goblin_archer: "archer_scorpion_clan",
+  goblin_chariot: "chariot_scorpion_clan",
+};
+
 test("the base and card rosters have a complete set of formation frames and projectiles", () => {
   const data = new URL("../../../../data/json/", import.meta.url);
   const read = (file) => JSON.parse(fs.readFileSync(new URL(file, data), "utf8").replace(/^\s*\/\/.*$/gm, ""));
@@ -628,7 +634,8 @@ test("the base and card rosters have a complete set of formation frames and proj
   for (const { type, engage_rows, engage_first_pass } of roster) {
     if (!engage_rows || !type.startsWith("UNIT_")) continue; // equipment, ships and non-fighters
     const f = figOf({ side: 0, unit_type: type }, null);
-    assert.equal(f.short, type.slice(5).toLowerCase(), type);
+    const name = type.slice(5).toLowerCase();
+    assert.equal(f.short, BORROWED[name] ?? name, type);
     art("iso/" + f.key);
     for (const pose of ["attack", "hit", "dodge"]) {
       if (f.anim && pose !== "dodge") {

@@ -291,10 +291,13 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   save, though Auric may have ascended), `VICTORY_WINTER` and `KEYWORD_ENDLESS_WINTER`; the
 ///   ritual The Draw is gone, with its place in every table by project.
 /// - 108: `Armageddon::respites` (none in an older save).
+/// - 109: the Clan of Embers' goblins (docs/PORTING.md, "The Clan's goblins"): the race, four unit
+///   types and a unit class, at the end of their tables; the Goblins and Wolf Riders of an older
+///   save become goblins. `Game::hordes` (`crate::horde`), empty in an older save.
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 108;
+pub const FORMAT_VERSION: u32 = 109;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -385,6 +388,10 @@ pub(crate) fn spell_index_since_103(old: i32) -> i32 {
     old - SPELLS_GONE_103.iter().filter(|&&(gone, _)| old > gone).count() as i32
 }
 
+/// The types format 109 added, each at the end of its table (`io.rs`, `added_in_109`).
+const TYPES_NEW_109: [&str; 6] =
+    ["PROMOTION_GOBLIN", "UNIT_GOBLIN_SLINGER", "UNIT_GOBLIN_ARCHER", "UNIT_GOBLIN_BRAWLER", "UNIT_GOBLIN_CHARIOT", "UNITCLASS_GOBLIN_BRAWLER"];
+
 /// The ritual format 107 took out, and the number it had: The Draw.
 const PROJECT_GONE_107: (usize, &str) = (14, "PROJECT_THE_DRAW");
 
@@ -401,9 +408,16 @@ pub(crate) fn project_index_since_107(old: usize) -> usize {
 }
 
 /// The fingerprint a save of format `version` has with this data: the names later formats changed,
-/// as they were (107: The Draw and the Endless Winter; 103: Hidden Nationality's end).
+/// as they were (109: the goblins; 107: The Draw and the Endless Winter; 103: Hidden Nationality's end).
 fn data_fingerprint_at(d: &GameData, version: u32) -> Vec<FingerprintEntry> {
     let mut v = data_fingerprint(d);
+    if version >= 109 {
+        return v;
+    }
+    for e in v.iter_mut().filter(|e| [UnitType::CLASS, UnitClassType::CLASS, PromotionType::CLASS].contains(&e.0.as_str())) {
+        let names: Vec<&str> = d.reg.names_of(&e.0).iter().map(|s| &**s).filter(|n| !TYPES_NEW_109.contains(n)).collect();
+        (e.1, e.2) = (names.len() as u32, fnv1a(names.iter().map(|s| s.as_bytes())));
+    }
     if version >= 107 {
         return v;
     }
@@ -413,7 +427,7 @@ fn data_fingerprint_at(d: &GameData, version: u32) -> Vec<FingerprintEntry> {
         if e.0 == ProjectType::CLASS {
             names.insert(PROJECT_GONE_107.0, PROJECT_GONE_107.1);
         }
-        names.retain(|n| !matches!(*n, "VICTORY_WINTER" | "KEYWORD_ENDLESS_WINTER"));
+        names.retain(|n| !matches!(*n, "VICTORY_WINTER" | "KEYWORD_ENDLESS_WINTER") && !TYPES_NEW_109.contains(n));
         if version >= 103 {
             // (Nothing older to undo.)
         } else if e.0 == PromotionType::CLASS {
@@ -520,8 +534,31 @@ impl Game {
         if version < 107 {
             g.retire_the_draw();
         }
+        if version < 109 {
+            g.make_old_goblins_goblins();
+        }
         g.retire_feasting();
         Ok(g)
+    }
+
+    /// Before format 109 the Goblins and Wolf Riders were of the orcs' race.
+    fn make_old_goblins_goblins(&mut self) {
+        let d = self.d;
+        let (goblin, orc) = (d.t::<PromotionType>("PROMOTION_GOBLIN"), d.t::<PromotionType>("PROMOTION_ORC"));
+        for u in self.units.ids() {
+            if d.units[self.units[u].unit_type].free_promotions[goblin] && self.units[u].race == Some(orc) {
+                self.unit_set_has_promotion(u, orc, false);
+                self.unit_set_has_promotion(u, goblin, true);
+            }
+        }
+        for p in self.player_ids() {
+            let player = &mut self.players[p];
+            for dead in player.recovering.iter_mut().chain(player.fallen.iter_mut()).filter(|f| d.units[f.unit_type].free_promotions[goblin]) {
+                for pr in dead.promotions.iter_mut().filter(|pr| **pr == orc) {
+                    *pr = goblin;
+                }
+            }
+        }
     }
 
     /// Before format 107 there was a ritual The Draw and no Endless Winter: the cities' orders take
@@ -899,6 +936,7 @@ impl Game {
             crusades,
             next_crusade_id,
             crusade_reports,
+            hordes,
             doom,
             armageddon,
             area_effects,
@@ -1025,6 +1063,7 @@ impl Game {
             crusades: crusades.clone(),
             next_crusade_id: next_crusade_id.clone(),
             crusade_reports: crusade_reports.clone(),
+            hordes: hordes.clone(),
             doom: doom.clone(),
             armageddon: armageddon.clone(),
             area_effects: area_effects.clone(),
@@ -1162,6 +1201,7 @@ pub(crate) fn grow_game(g: &mut Game, slots: Slots) {
         crusades,
         next_crusade_id,
         crusade_reports,
+        hordes,
         doom,
         armageddon,
         area_effects,
@@ -1286,6 +1326,7 @@ pub(crate) fn grow_game(g: &mut Game, slots: Slots) {
     crusades.grow(slots);
     next_crusade_id.grow(slots);
     crusade_reports.grow(slots);
+    hordes.grow(slots);
     doom.grow(slots);
     armageddon.grow(slots);
     area_effects.grow(slots);
@@ -1414,6 +1455,7 @@ fn write_game(g: &Game, w: &mut Writer) {
         crusades,
         next_crusade_id,
         crusade_reports,
+        hordes,
         doom,
         armageddon,
         area_effects,
@@ -1539,6 +1581,9 @@ fn write_game(g: &Game, w: &mut Writer) {
     crusades.write(w);
     next_crusade_id.write(w);
     crusade_reports.write(w);
+    if !w.before(109) {
+        hordes.write(w);
+    }
     doom.write(w);
     armageddon.write(w);
     area_effects.write(w);
@@ -1669,6 +1714,7 @@ fn read_game(d: &'static GameData, r: &mut Reader<'_>) -> Result<Game, LoadError
         crusades: Persist::read(r)?,
         next_crusade_id: Persist::read(r)?,
         crusade_reports: Persist::read(r)?,
+        hordes: if r.before(109) { Vec::new() } else { Persist::read(r)? },
         doom: Persist::read(r)?,
         armageddon: Persist::read(r)?,
         area_effects: Persist::read(r)?,
@@ -1775,6 +1821,24 @@ mod tests {
         let h = Game::load(g.d, &legacy_save(&g, 104)).expect("loads");
         assert_eq!(counts(&h), with);
         assert_eq!(h.crusades, g.crusades);
+    }
+
+    /// Before 109 the Goblins were orcs, and the Clan's other goblins and the hordes were not there.
+    #[test]
+    fn older_saves_get_the_goblins_race() {
+        let mut g = small_game(5);
+        let (goblin, orc) = (g.d.t::<PromotionType>("PROMOTION_GOBLIN"), g.d.t::<PromotionType>("PROMOTION_ORC"));
+        let p = PlayerId(0);
+        let (x, y) = (g.units[g.players[p].units[0]].x, g.units[g.players[p].units[0]].y);
+        let u = g.player_init_unit(p, g.d.t::<UnitType>("UNIT_WOLF_RIDER"), x, y, None, None);
+        g.unit_set_has_promotion(u, goblin, false);
+        g.unit_set_has_promotion(u, orc, true);
+        assert_eq!(g.units[u].race, Some(orc));
+        let h = Game::load(g.d, &legacy_save(&g, 108)).expect("loads");
+        assert_eq!(h.units[u].race, Some(goblin));
+        assert!(!h.units[u].has_promotion[orc]);
+        assert!(h.hordes.is_empty());
+        assert_eq!(h.players[p].unit_class_count.len(), h.d.unit_classes.len());
     }
 
     #[test]

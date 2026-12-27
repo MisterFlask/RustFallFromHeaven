@@ -3643,5 +3643,15 @@
   {"type": "PROMOTION_ANATOMY_SPINES", "description": "TXT_KEY_PROMOTION_ANATOMY_SPINES", "help": "TXT_KEY_PROMOTION_ANATOMY_SPINES_HELP", "training": "SPINES", "min_level": -1, "button": "Art/Interface/Buttons/Promotions/Mutated.dds"},
   {"type": "PROMOTION_ANATOMY_PROBOSCIS", "description": "TXT_KEY_PROMOTION_ANATOMY_PROBOSCIS", "help": "TXT_KEY_PROMOTION_ANATOMY_PROBOSCIS_HELP", "training": "PROBOSCIS", "min_level": -1, "button": "Art/Interface/Buttons/Promotions/Mutated.dds"},
   {"type": "PROMOTION_ANATOMY_SCYTHES", "description": "TXT_KEY_PROMOTION_ANATOMY_SCYTHES", "help": "TXT_KEY_PROMOTION_ANATOMY_SCYTHES_HELP", "training": "SCYTHES", "min_level": -1, "button": "Art/Interface/Buttons/Promotions/Mutated.dds"},
-  {"type": "PROMOTION_ANATOMY_WARP", "description": "TXT_KEY_PROMOTION_ANATOMY_WARP", "help": "TXT_KEY_PROMOTION_ANATOMY_WARP_HELP", "training": "WARP", "min_level": -1, "button": "Art/Interface/Buttons/Promotions/Mutated.dds"}
+  {"type": "PROMOTION_ANATOMY_WARP", "description": "TXT_KEY_PROMOTION_ANATOMY_WARP", "help": "TXT_KEY_PROMOTION_ANATOMY_WARP_HELP", "training": "WARP", "min_level": -1, "button": "Art/Interface/Buttons/Promotions/Mutated.dds"},
+  {
+    // This game's race of the Clan's and the barbarians' goblins (docs/PORTING.md, "The Clan's goblins").
+    "type": "PROMOTION_GOBLIN",
+    "stat_changes": {"attack": {"percent": -20}, "defense": {"percent": -20}, "magic": {"percent": -20}, "magic_defense": {"percent": -20}},
+    "description": "TXT_KEY_PROMOTION_GOBLIN",
+    "tech_prereq": "TECH_NEVER",
+    "button": "Art/Interface/Buttons/Promotions/Orc.dds",
+    "race": true,
+    "soldier_percent": 50
+  }
 ]

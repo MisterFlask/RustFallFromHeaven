@@ -52,7 +52,7 @@ SPELL_EXPLORE_LAIR_RUINS	reqExploreLair(pCaster); spellExploreLair(pCaster)	the 
 SPELL_EXPLORE_LAIR_SHIP_WRECK	reqExploreLair(pCaster); spellExploreLair(pCaster)	the help states who cannot explore, the experience, and the spent moves
 SPELL_FEAST	reqFeast(pCaster); spellFeast(pCaster); population -1	the help states the population it takes and needs, the anger, and the experience
 SPELL_FEED	reqFeed(pCaster); spellFeed(pCaster)	the help states the unit it takes and the healing
-SPELL_FOR_THE_HORDE	reqForTheHorde(pCaster); spellForTheHorde(pCaster); global	the help states the chance and the peace it needs
+SPELL_FOR_THE_HORDE	reqForTheHorde(pCaster); spellForTheHorde(pCaster); global	the help states the squads, their targets, and their end
 SPELL_FORM_WOLF_PACK	reqFormWolfPack(pCaster); spellFormWolfPack(pCaster)	the help states the two Wolves and the experience
 SPELL_GIFT_VAMPIRISM	reqGiftVampirism(pCaster); spellGiftVampirism(pCaster)	the help states both levels
 SPELL_GIVE_HAMMER_TO_CRAFTSMAN	spellGiveHammerToCraftsman(pCaster)	the help states the specialist

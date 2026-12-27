@@ -316,7 +316,7 @@ fn escort_unit(g: &Game, c: CityId) -> Option<UnitType> {
         if crate::production::national_full(g, c, u) {
             continue;
         }
-        cands.push((u, crate::production::city_defense_rating(info), g.city_production_turns_left_unit(c, u, 0)));
+        cands.push((u, crate::production::city_defense_rating(d, info), g.city_production_turns_left_unit(c, u, 0)));
     }
     let best_def = cands.iter().map(|&(_, d, _)| d).max()?;
     cands.into_iter().filter(|&(_, d, _)| d * 10 >= best_def * 7).min_by_key(|&(u, d, t)| (t, std::cmp::Reverse(d), u)).map(|(u, _, _)| u)

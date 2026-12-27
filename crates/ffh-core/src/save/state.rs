@@ -466,6 +466,9 @@ persist_struct!(LenderReport { player, called, obligation, refused, delivered, c
 persist_struct!(CrusadeReport {
     id, kind, target, start_turn, end_turn, reason, pool, wealth, delivered, engaged, refusals, lenders,
 });
+use crate::horde::{Horde, HordeSquad};
+persist_struct!(HordeSquad { units, target, end_turn });
+persist_struct!(Horde { host, summoner, squads });
 persist_enum!(Audience { 0 => Tools, 1 => Everyone, 2 => Players(players) });
 persist_enum!(LogMark { 0 => Event, 1 => City, 2 => Loss, 3 => Kill, 4 => Retreat });
 persist_enum!(RitualNews { 0 => Began, 1 => Abandoned, 2 => Completed });

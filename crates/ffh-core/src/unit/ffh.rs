@@ -2258,10 +2258,11 @@ impl Game {
     }
 
     /// The power a unit of type `unit` adds to player `p`'s: its `power_value`, more for a fighter of
-    /// a civilization that hardens them (`GameData::civ_fighter_power_percent`: the Doviello).
+    /// a civilization that hardens them (`GameData::civ_fighter_power_percent`: the Doviello), less
+    /// for a goblin (`GameData::unit_race_power_percent`).
     pub fn player_unit_power(&self, p: PlayerId, unit: UnitType) -> i32 {
         let percent = self.player_get_civilization_type(p).map_or(100, |c| self.d.civ_fighter_power_percent(c, unit));
-        self.d.units[unit].power_value * percent / 100
+        self.d.units[unit].power_value * percent / 100 * self.d.unit_race_power_percent(&self.d.units[unit]) / 100
     }
 
     /// The unit's rating: the higher of its attack and defence ratings. The number rules compare

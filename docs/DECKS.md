@@ -3190,7 +3190,7 @@ level 5+
   sits on every rival's flank.
 
 **Verdicts on batch 1:** all liked, except the Charter of the Free Peoples (out: too close to the
-Clan of Embers' world spell For the Horde, which turns barbarians to the Clan's side).
+Clan of Embers' world spell For the Horde, which sets a wild host on the Clan's neighbors).
 
 ## 13. Review batch 2 (10 cards)
 

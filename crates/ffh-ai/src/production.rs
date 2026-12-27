@@ -1881,7 +1881,7 @@ pub(crate) fn guard_upgrade(g: &Game, c: CityId) -> Option<(BuildingType, i32)> 
 pub(crate) fn type_city_defense(d: &GameData, info: &UnitInfo) -> i64 {
     static ARCHER: OnceLock<Option<UnitCombatType>> = OnceLock::new();
     let archer = *ARCHER.get_or_init(|| d.ty::<UnitCombatType>("UNITCOMBAT_ARCHER"));
-    let base = defense_base(info);
+    let base = defense_base(d, info);
     // An archery unit defends a city better than its DEF says: it shoots the attackers from the
     // back row before they reach the walls. Ad hoc x5/3, what FfH's defence strength gave an
     // Archer over a Warrior (5 to 3) when the defense goal was measured (docs/UNIT_STATS.md, 10).
@@ -1892,12 +1892,13 @@ pub(crate) fn type_city_defense(d: &GameData, info: &UnitInfo) -> i64 {
 /// The defense strength of a unit type in a city by its ratings alone, without the back row's
 /// shooting that [`type_city_defense`] adds: for a comparison with a plain attack strength
 /// (`grand_plan`'s spikes were measured with it), and for a settler's escort in the field.
-pub(crate) fn city_defense_rating(info: &UnitInfo) -> i64 {
-    in_a_city(info, defense_base(info))
+pub(crate) fn city_defense_rating(d: &GameData, info: &UnitInfo) -> i64 {
+    in_a_city(info, defense_base(d, info))
 }
 
-fn defense_base(info: &UnitInfo) -> i32 {
-    if info.defense_rating() > 0 { info.defense_rating() } else { info.attack_rating() }
+fn defense_base(d: &GameData, info: &UnitInfo) -> i32 {
+    let base = if info.defense_rating() > 0 { info.defense_rating() } else { info.attack_rating() };
+    base * d.unit_race_power_percent(info) / 100
 }
 
 /// `base`, a rating, as a strength x100 with the unit type's city defense and first strikes.
@@ -2072,9 +2073,11 @@ pub(crate) fn best_unit_where(g: &Game, c: CityId, role: Role, keep: impl Fn(Uni
         // (What the roles without named terms measure.)
         log.at("role", power - info.ai_weight as i64);
         log.at("ai_weight", power);
+        // (The Warrens give a goblin's hammers two of them.)
+        let made = if crate::code_effects::copied_here(g, c, u) { 2 } else { 1 };
         let rate = match role {
             Role::Worker | Role::Settler | Role::SeaWorker | Role::Transport | Role::SeaExplore => dlog::Rate::per(1000, turns),
-            _ => dlog::Rate::square(1000, turns + 4),
+            _ => dlog::Rate::square(1000 * made, turns + 4),
         };
         let barred = if power <= 0 {
             "no value for the role"
@@ -2090,7 +2093,7 @@ pub(crate) fn best_unit_where(g: &Game, c: CityId, role: Role, keep: impl Fn(Uni
         // Strength matters more than cost: weaker but cheaper units only win by a margin.
         let score = match role {
             Role::Worker | Role::Settler | Role::SeaWorker | Role::Transport | Role::SeaExplore => power * 1000 / turns,
-            _ => power * power / 100 * 1000 / (turns + 4),
+            _ => power * power / 100 * 1000 * made / (turns + 4),
         };
         if best.map_or(true, |(_, s)| score > s) {
             best = Some((u, score));
@@ -3532,9 +3535,9 @@ mod tests {
         assert_eq!(best_unit(&g, c, Role::Defense), Some(d.t::<UnitType>("UNIT_ARCHER")));
         // A plain attack strength is compared with the ratings alone.
         let archer = &d.units[d.t::<UnitType>("UNIT_ARCHER")];
-        assert!(city_defense_rating(archer) < type_city_defense(d, archer));
+        assert!(city_defense_rating(d, archer) < type_city_defense(d, archer));
         let warrior = &d.units[d.t::<UnitType>("UNIT_WARRIOR")];
-        assert_eq!(city_defense_rating(warrior), type_city_defense(d, warrior));
+        assert_eq!(city_defense_rating(d, warrior), type_city_defense(d, warrior));
     }
 
     /// A city that makes a hammer a turn trains the Warrior it can finish, not an Arquebus that

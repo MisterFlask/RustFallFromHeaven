@@ -26,7 +26,7 @@ use ffh_data::*;
 impl Game {
     /// A Host slot that is free now (an earlier crusade's).
     pub fn crusade_free_host_slot(&self) -> Option<PlayerId> {
-        self.civ_player_ids().find(|&p| self.player_is_host_slot(p) && !self.players[p].alive && self.crusade_of_host(p).is_none())
+        self.civ_player_ids().find(|&p| self.player_is_host_slot(p) && !self.players[p].alive && !self.player_is_crusade_host(p))
     }
 
     /// The slot for a new crusade's Host: a free Host slot, else a new one
@@ -42,9 +42,19 @@ impl Game {
 
     /// Bring slot `p` alive as the Host of a crusade against `target`, named `name`.
     pub(crate) fn crusade_activate_host(&mut self, p: PlayerId, target: TeamId, name: String) {
-        let d = self.d;
         let target_leader = self.team_get_leader_id(target).expect("crusade target without a player");
         let civ = self.player_get_civilization_type(target_leader).expect("crusade target without a civilization");
+        self.crusade_activate_host_as(p, civ, name);
+
+        // At war with the barbarians, as every civ.
+        let barbarian = self.barbarian_team();
+        self.crusade_set_host_war(self.players[p].team, barbarian);
+    }
+
+    /// Bring slot `p` alive as a host of civilization `civ` named `name`, at war with no one (a
+    /// crusade's Host, and the host of a horde, `crate::horde`).
+    pub(crate) fn crusade_activate_host_as(&mut self, p: PlayerId, civ: CivilizationType, name: String) {
+        let d = self.d;
         let leader = opt_from_i32::<LeaderHeadType>(d.defines.barbarian_leader).expect("BARBARIAN_LEADER");
         let team = TeamId(p.0);
 
@@ -72,10 +82,6 @@ impl Game {
             let value = if c == CommerceType::COMMERCE_GOLD { 100 } else { 0 };
             self.player_set_commerce_percent(p, c, value);
         }
-
-        // At war with the barbarians, as every civ.
-        let barbarian = self.barbarian_team();
-        self.crusade_set_host_war(team, barbarian);
     }
 
     /// Host team `host` goes to war with `enemy` (no declaration cascade: no defensive pacts, no
@@ -120,7 +126,11 @@ impl Game {
     /// granted with the vassal alone, the vassal's open borders disagreed with its master's. (A
     /// master the Host is at war with grants none: the vassal's own lands only.)
     pub(crate) fn crusade_grant_passage(&mut self, idx: usize, t: TeamId) {
-        let host = self.players[self.crusades[idx].host].team;
+        self.host_grant_passage(self.players[self.crusades[idx].host].team, t);
+    }
+
+    /// [`Game::crusade_grant_passage`] for the host on team `host`.
+    pub(crate) fn host_grant_passage(&mut self, host: TeamId, t: TeamId) {
         if host == t {
             return;
         }

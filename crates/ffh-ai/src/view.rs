@@ -101,7 +101,7 @@ fn scaled_power(g: &Game, u: UnitId, base: i32) -> i32 {
     let max_hp = g.d.defines.max_hit_points.max(1);
     let hp = (max_hp - unit.damage).max(0);
     // `base` is a rating (ten a strength point): x10 gives the old strength x100.
-    let power = base * 10 * hp / max_hp * (100 + 10 * unit.level.max(0)) / 100;
+    let power = base * 10 * hp / max_hp * (100 + 10 * unit.level.max(0)) / 100 * g.d.unit_race_power_percent(&g.d.units[unit.unit_type]) / 100;
     // A rating leaves percentages out: the Doviello's Pack-Hardened is on every fighter of theirs.
     match g.d.civilizations[g.unit_get_civilization_type(u)].fighter_promotion {
         Some(pr) if unit.has_promotion[pr] => power * g.d.promotion_power_percent(pr) / 100,
@@ -115,12 +115,12 @@ pub fn type_attack_power(d: &GameData, ut: UnitType) -> i32 {
     if info.only_defensive {
         return 0;
     }
-    info.attack_rating() * 10
+    info.attack_rating() * 10 * d.unit_race_power_percent(info) / 100
 }
 
 pub fn type_defense_power(d: &GameData, ut: UnitType) -> i32 {
     let info = &d.units[ut];
-    info.defense_rating() * 10
+    info.defense_rating() * 10 * d.unit_race_power_percent(info) / 100
 }
 
 impl View {

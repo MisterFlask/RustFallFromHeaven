@@ -128,7 +128,7 @@ instance limit.
   among the Malakim's starting units. Nothing in the code named the old class, only the data (the
   civilizations' and the cards' civilizations' `units` lists), so the move was clean.
 - **Scout.** Every tier-1 Scout-class unit with the Scout's rows: the Scout, the Goblin, the
-  Scorpion Clan's Goblin.
+  Scorpion Clan's Goblin. (Since 2026-12-27 the Clan's Slinger is the Goblin Slinger, docs/PORTING.md.)
 
 **Who trains them.** Every playable civilization and every civilization the cards found, with three
 exceptions: the Grigori no Mender (agnostic, as they have no Disciple: `units` sets the class to

@@ -1,8 +1,7 @@
 //! Clan of Embers.
 //!
-//! - **Warrens** (`BUILDING_WARRENS`, Masonry, 180 hammers): every unit finished in the city that
-//!   is not a world, national, siege or naval combat unit gets a free copy (`ev_unit_built`;
-//!   settlers, workers and Work Boats too). Its effect is in the rules' code, not the data, so the data's estimate is 0 and
+//! - **Warrens** (`BUILDING_WARRENS`, Masonry, 180 hammers): every goblin finished in the city
+//!   gets a free copy (`ev_unit_built`); `production::best_unit` counts both. Its effect is in the rules' code, not the data, so the data's estimate is 0 and
 //!   it was never built; `code_effects` values it (the copies are worth the share of the city's
 //!   production that goes into units). It was this module's until the table took it, so
 //!   `FFH_AI_CIV_OFF` does not turn it off.
@@ -11,9 +10,9 @@
 //!   with the barbarians (`TRAIT_BARBARIAN`), so its armies never go there; [`ClanOfEmbers::unit`]
 //!   walks Rantine to the nearest such city while no civ war needs him. Converting a True Wonder
 //!   stronghold consumes him, so he takes one only when no plain barbarian city is in reach.
-//! - **For the Horde** (world spell, barbarian player with 60+ units): half the barbarian orcs
-//!   become ours where they stand. Cast at war or while preparing one, when the units have a war
-//!   to fight ([`ClanOfEmbers::spell_value`]).
+//! - **For the Horde** (world spell, `ffh_core::horde`): a wild squad from each city against the
+//!   other civilizations of its landmass. It costs us nothing to have them out, war or peace: the
+//!   ritual is started once enough cities would send one (`crate::horde::worth_calling`).
 //! - **Shamans** (the Clan's Adept, no Mage Guild needed): the Clan keeps casters,
 //!   [`super::unique_casters`], the owner's rule that civilizations use their unique units.
 
@@ -46,19 +45,7 @@ impl CivPlay for ClanOfEmbers {
         if g.d.spells[spell].base.type_ == "SPELL_CONVERT_CITY_RANTINE" {
             return if stronghold_at(g, g.unit_plot(u)) { 0 } else { value };
         }
-        if g.d.spells[spell].base.type_ != "SPELL_FOR_THE_HORDE" {
-            return value;
-        }
-        // The converted orcs are worth most with a war to fight; at peace they cost unit support.
-        let p = g.units[u].owner;
-        let team = g.players[p].team;
-        let barb = g.barbarian_team();
-        let war = g.teams.keys().any(|t| t != team && t != barb && g.teams[t].alive_count > 0 && g.at_war(team, t));
-        if war || crate::diplomacy::preparing_target(g, team).is_some() {
-            value
-        } else {
-            0
-        }
+        value
     }
 
     fn unit(&self, _ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, head: UnitId) -> bool {

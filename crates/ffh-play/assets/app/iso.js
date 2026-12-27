@@ -171,7 +171,7 @@ function citySprites(size, civ) {
 /** A unit type or class (its name without UNIT_ / UNITCLASS_, lower case) -> the sprites that
  *  stand in for it, before its combat type's (UNIT_COMBAT) and domain's. A sprite named after the
  *  exact type, its class, or `<civilization>_<type>` (unit_ljosalfar_archer) needs no entry here. */
-const UNIT_ALIASES = {
+export const UNIT_ALIASES = {
   caravan: ["settler"], beastman: ["warrior"], bloodpet: ["warrior"], berserker: ["axeman"], immortal: ["champion"],
   dwarven_soldier_runes: ["axeman"], longbowman: ["archer"], firebow: ["archer"], arquebus: ["crossbowman", "archer"],
   marksman: ["crossbowman", "archer"], nightwatch: ["crossbowman", "archer"], crossbowman: ["archer"],
@@ -183,6 +183,8 @@ const UNIT_ALIASES = {
   sailors_dirge: ["frigate", "trireme"], frigate: ["trireme"], workboat: ["trireme"],
   ranger: ["hunter"], beastmaster: ["hunter"], fawn: ["hunter"], satyr: ["hunter"], adventurer: ["scout"],
   shadow: ["assassin"], revelers: ["assassin"], frostling: ["goblin"], goblin_scorpion_clan: ["goblin"],
+  goblin_slinger: ["goblin_scorpion_clan", "goblin"], goblin_brawler: ["goblin"], goblin_archer: ["archer_scorpion_clan", "goblin"],
+  goblin_chariot: ["chariot_scorpion_clan", "chariot"],
   lizardman_assassin: ["lizardman"], lizardman_beastmaster: ["lizardman"], lizardman_druid: ["lizardman"],
   lizardman_ranger: ["lizardman"], imp: ["manes"], archmage: ["mage"], adept: ["mage"],
   monk: ["disciple"], crusader: ["paladin"], lightbringer: ["paladin"], einherjar: ["paladin"],

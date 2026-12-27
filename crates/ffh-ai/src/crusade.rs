@@ -520,7 +520,7 @@ pub fn ask_for_loans(g: &mut Game, p: PlayerId) {
 // The Host
 // ----------------------------------------------------------------------------
 
-fn health_percent(g: &Game, u: UnitId) -> i32 {
+pub(crate) fn health_percent(g: &Game, u: UnitId) -> i32 {
     let max = g.d.defines.max_hit_points.max(1);
     (max - g.units[u].damage).max(0) * 100 / max
 }
@@ -541,7 +541,7 @@ fn enemy_city(g: &Game, idx: usize, plot: PlotIdx) -> bool {
 }
 
 /// How many goals without a way to them the Host passes over before it gives up.
-const REFUSED_GOALS: usize = 8;
+pub(crate) const REFUSED_GOALS: usize = 8;
 
 /// The objective: the enemy city the Host goes for next, nearest its stack led by `lead` of those the
 /// stack has a way to (the previous one while it stands and the way does; with a way to none, the
@@ -627,7 +627,7 @@ fn nearest_city_to(g: &Game, cities: &[CityId], to: PlotIdx, area: Option<AreaId
 
 /// The plot next to `goal` the army stands on to strike: free of enemies, with a way there for the
 /// stack led by `head`, best defense, nearest `from`.
-fn staging(g: &Game, head: UnitId, goal: PlotIdx, from: PlotIdx) -> Option<PlotIdx> {
+pub(crate) fn staging(g: &Game, head: UnitId, goal: PlotIdx, from: PlotIdx) -> Option<PlotIdx> {
     let (gx, gy) = g.map.xy(goal);
     let (fx, fy) = g.map.xy(from);
     let team = g.unit_get_team(head);
@@ -865,7 +865,7 @@ fn act(g: &mut Game, v: &View, idx: usize, grp: GroupId, head: UnitId, state: Ho
     let here = g.unit_plot(head);
     // Enemy units next to the stack: strike when the odds are worth it (never while healing).
     if state != HostState::Recover && state != HostState::Muster || v.danger_at(here) > 0 {
-        if let Some(q) = best_adjacent(g, idx, grp, here, goal) {
+        if let Some(q) = best_adjacent(g, g.crusades[idx].host, grp, here, goal) {
             if host_assault(g, v, grp, q) {
                 return;
             }
@@ -915,7 +915,7 @@ fn act(g: &mut Game, v: &View, idx: usize, grp: GroupId, head: UnitId, state: Ho
                 // around the city, else hold next to it.
                 if g.group_can_start_mission(grp, MissionType::MISSION_BOMBARD, -1, -1, None, false) {
                     push(g, grp, MissionType::MISSION_BOMBARD, -1, -1, 0, false);
-                } else if !pillage_near(g, idx, grp, head) {
+                } else if !pillage_near(g, g.crusades[idx].host, grp, head) {
                     hold(g, grp);
                 }
                 return;
@@ -943,7 +943,7 @@ fn host_attack_ok(a: &crate::military::Assessment) -> bool {
 
 /// Host assault on `q` while [`host_attack_ok`] holds (the military assault's loop with the
 /// Host's odds); true if it fought.
-fn host_assault(g: &mut Game, v: &View, grp: GroupId, q: PlotIdx) -> bool {
+pub(crate) fn host_assault(g: &mut Game, v: &View, grp: GroupId, q: PlotIdx) -> bool {
     let mut fought = false;
     for _ in 0..12 {
         if !alive(g, grp) {
@@ -977,11 +977,16 @@ fn host_assault(g: &mut Game, v: &View, grp: GroupId, q: PlotIdx) -> bool {
     fought
 }
 
+/// Is `t` one of the teams host player `host` was raised against (its enemies but the barbarians)?
+fn host_fights(g: &Game, host: PlayerId, t: TeamId) -> bool {
+    !g.team_is_barbarian(t) && g.at_war(g.players[host].team, t)
+}
+
 /// Pillage an enemy improvement here or next to the stack (sacked gold joins the spoils); true
 /// if it did or moved to do it.
-fn pillage_near(g: &mut Game, idx: usize, grp: GroupId, head: UnitId) -> bool {
+pub(crate) fn pillage_near(g: &mut Game, host: PlayerId, grp: GroupId, head: UnitId) -> bool {
     let here = g.unit_plot(head);
-    if g.map.plots[here].owner.is_some_and(|o| g.crusade_is_enemy_team(idx, g.players[o].team)) && g.group_can_start_mission(grp, MissionType::MISSION_PILLAGE, -1, -1, None, false) {
+    if g.map.plots[here].owner.is_some_and(|o| host_fights(g, host, g.players[o].team)) && g.group_can_start_mission(grp, MissionType::MISSION_PILLAGE, -1, -1, None, false) {
         push(g, grp, MissionType::MISSION_PILLAGE, -1, -1, 0, false);
         return true;
     }
@@ -989,7 +994,7 @@ fn pillage_near(g: &mut Game, idx: usize, grp: GroupId, head: UnitId) -> bool {
     for dir in 0..DirectionType::NUM {
         let Some(q) = g.plot_direction(x, y, DirectionType::from_usize(dir)) else { continue };
         let pl = &g.map.plots[q];
-        if pl.improvement_type.is_none() || pl.plot_city.is_some() || !pl.owner.is_some_and(|o| g.crusade_is_enemy_team(idx, g.players[o].team)) {
+        if pl.improvement_type.is_none() || pl.plot_city.is_some() || !pl.owner.is_some_and(|o| host_fights(g, host, g.players[o].team)) {
             continue;
         }
         if g.plot_is_visible_enemy_unit_for_unit(q, head) || !g.group_can_move_into(grp, q, false) {
@@ -1003,7 +1008,7 @@ fn pillage_near(g: &mut Game, idx: usize, grp: GroupId, head: UnitId) -> bool {
 
 /// Best adjacent plot holding enemy units of the crusade worth attacking now (the objective
 /// city included).
-fn best_adjacent(g: &Game, idx: usize, grp: GroupId, here: PlotIdx, goal: Option<PlotIdx>) -> Option<PlotIdx> {
+pub(crate) fn best_adjacent(g: &Game, host: PlayerId, grp: GroupId, here: PlotIdx, goal: Option<PlotIdx>) -> Option<PlotIdx> {
     let head = g.group_get_head_unit(grp)?;
     let (x, y) = g.map.xy(here);
     let mut best: Option<(i32, PlotIdx)> = None;
@@ -1012,7 +1017,7 @@ fn best_adjacent(g: &Game, idx: usize, grp: GroupId, here: PlotIdx, goal: Option
         if !g.plot_is_visible_enemy_unit_for_unit(q, head) {
             continue;
         }
-        let ours = g.map.plots[q].units.iter().any(|&o| g.units.contains(o) && g.crusade_is_enemy_team(idx, g.unit_get_team(o)));
+        let ours = g.map.plots[q].units.iter().any(|&o| g.units.contains(o) && host_fights(g, host, g.unit_get_team(o)));
         if !ours && Some(q) != goal {
             continue;
         }

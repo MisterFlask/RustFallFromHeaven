@@ -17,7 +17,7 @@
 
 import { h } from "./dom.js";
 import { SPRITES } from "./iso/sprites.js";
-import { unitSpriteKeys, ISO_TABLES } from "./iso.js";
+import { UNIT_ALIASES, unitSpriteKeys, ISO_TABLES } from "./iso.js";
 import { tyName, tyIdx, ROWS, groundTags, sideIdentity } from "./battle_log.js";
 import { KEY_POSES } from "./key_poses.js";
 import { FX } from "./battle_spellfx.js";
@@ -63,7 +63,7 @@ export const MUTATION_SHOT = "spines";
  *  horse archer's charge) are staged as usual; a bombard without one lands as the rubble. */
 const RANGED_CARDS = {
   ...Object.fromEntries(
-    ["ARCHER", "ARCHER_SCORPION_CLAN", "LONGBOWMAN", "CROSSBOWMAN", "FLURRY", "MARKSMAN", "ARTHENDAIN", "FROSTLING_ARCHER", "HORSE_ARCHER", "CAMEL_ARCHER", "CENTAUR_ARCHER", "FYRDWELL", "LIZARDMAN_RANGER", "GILDEN", "HUNTER", "NIGHTWATCH", "NYXKIN", "GOBLIN_SCORPION_CLAN", "WALL_GUARD"].map((u) => [`UNIT_${u}`, "arrows"]),
+    ["ARCHER", "ARCHER_SCORPION_CLAN", "GOBLIN_ARCHER", "LONGBOWMAN", "CROSSBOWMAN", "FLURRY", "MARKSMAN", "ARTHENDAIN", "FROSTLING_ARCHER", "HORSE_ARCHER", "CAMEL_ARCHER", "CENTAUR_ARCHER", "FYRDWELL", "LIZARDMAN_RANGER", "GILDEN", "HUNTER", "NIGHTWATCH", "NYXKIN", "GOBLIN_SCORPION_CLAN", "WALL_GUARD"].map((u) => [`UNIT_${u}`, "arrows"]),
   ),
   UNIT_JAVELIN_THROWER: "javelin",
   UNIT_CANNON: "cannonshot",
@@ -73,6 +73,7 @@ const RANGED_CARDS = {
   UNIT_SIEGE_BALLISTA: "bolt",
   UNIT_SLINGER: "sling",
   UNIT_DWARVEN_SLINGER: "sling",
+  UNIT_GOBLIN_SLINGER: "sling",
   UNIT_FAWN: "sling",
   UNIT_ARQUEBUS: "musket",
   UNIT_TEUTORIX: "musket",
@@ -298,7 +299,10 @@ export function figOf(f, sides) {
   const t = tyIdx("UnitType", f.unit_type);
   const keys = t >= 0 ? unitSpriteKeys(t, civ, f.look) : [];
   const own = tyName("UnitType", f.unit_type);
-  if (own && !f.look?.sex && !keys[0]?.startsWith("unit_role_")) keys.unshift(`unit_${own.replace(/^UNIT_/, "").toLowerCase()}`);
+  if (own && !f.look?.sex && !keys[0]?.startsWith("unit_role_")) {
+    const name = own.replace(/^UNIT_/, "").toLowerCase();
+    keys.unshift(...[name, ...(UNIT_ALIASES[name] ?? [])].map((n) => `unit_${n}`));
+  }
   const key = keys.find((k) => SPRITES[k]) ?? "unit_swordsman";
   const short = key.replace(/^unit_/, "");
   const poses = new Set(KEY_POSES[short] ?? []);

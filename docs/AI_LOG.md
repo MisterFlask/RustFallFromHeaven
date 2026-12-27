@@ -21,6 +21,21 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## The Clan's goblins and the Horde (2026-12-27; a rules change the AI answers)
+
+The rules: docs/PORTING.md, "The Clan's goblins", and docs/CRUSADE.md, "The Horde".
+
+- **Ratings.** A goblin's -20% counts in `view::type_attack_power`, `type_defense_power`, and
+  `production::defense_base` (`GameData::unit_race_power_percent`).
+- **Warrens.** Valued by the goblins' share (at least half); in their city `best_unit` counts a goblin's
+  output twice.
+- **The ritual** starts once 4 cities would send a squad, in war or peace (was: 60 barbarian units and
+  no war with them).
+- **The host** (`horde.rs`) plays each squad by itself with the crusade Host's attack bar.
+
+Looked at, not compared (12 games, 250 turns): the hordes marched in all 12 and took 10 cities. The Clan's
+strength against the build before was not measured (a rules change).
+
 ## The Sheaim win only the demonic way (2026-12-27; a rules change the AI answers)
 
 They could win by a lifeboat too, and the AI played them as mortals (docs/ARMAGEDDON_ENDING.md,

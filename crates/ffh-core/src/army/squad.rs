@@ -286,7 +286,8 @@ impl Game {
     /// `ENGAGEMENT_SQUAD_PLACES` (5). The barbarians hold the maximum (their bands scale by turn).
     pub fn team_squad_places(&self, team: TeamId) -> i32 {
         let max = self.d.defines.engagement_squad_places.max(1);
-        if self.team_is_barbarian(team) {
+        // (The Horde's bands are the barbarians' size, `crate::horde`.)
+        if self.team_is_barbarian(team) || self.horde_of_host_team(team).is_some() {
             return max;
         }
         let extra: i32 = self

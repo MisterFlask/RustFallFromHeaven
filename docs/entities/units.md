@@ -353,9 +353,9 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **What it does.** The Clan's Champion: attack and defense 80 for 180 hammers (Orcish race; armor 3 and 40% less damage from mounted units), with all weapon promotions, and no +25% against melee. It upgrades to the Ogre Warchief, the Berserker and the Stoneskin Ogre; nothing upgrades into it. A barbarian city founded once the barbarians know Iron Working starts with an Ogre.
 
-**Playing it well.** The Clan's heavy infantry: 20 more attack and defense than a Champion makes it the best tier-3 unit for holding a city and for breaking one. It is slow and costly, so mass it in production cities with Warrens, where each Ogre comes with a free copy.
+**Playing it well.** The Clan's heavy infantry: 20 more attack and defense than a Champion makes it the best tier-3 unit for holding a city and for breaking one. It is slow and costly, so mass it in production cities (the Warrens copy goblins only since 2026-12-27).
 
-**AI: Valued.** Defense and Attack roles (`production::role_ok`), by attack squared per turn (`best_unit`, where its 80 outweighs its price); the Training Yard through `production::enabler_building`; the Warrens that double it are valued by `code_effects.rs` (the copy effect). It fights in the army and siege operations (`campaign.rs`) and upgrades by power (`units::upkeep`: the Stoneskin Ogre, 140, first).
+**AI: Valued.** Defense and Attack roles (`production::role_ok`), by attack squared per turn (`best_unit`, where its 80 outweighs its price); the Training Yard through `production::enabler_building`. It fights in the army and siege operations (`campaign.rs`) and upgrades by power (`units::upkeep`: the Stoneskin Ogre, 140, first).
 
 ### Ogre Warchief (`UNIT_OGRE_WARCHIEF`)
 *Melee, tier 4 · 240 hammers · HP 60, attack 110, defense 110, 1 move · Religious Law, Fanaticism and a Training Yard · by upgrade only, from a level-4 unit · Clan of Embers (and the barbarians), replaces the Immortal · national unit, 4 at the normal cost, then 500% each*
@@ -787,7 +787,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Wolf Rider (`UNIT_WOLF_RIDER`)
 *Mounted, tier 2 · 60 hammers · HP 50, attack 44, defense 32, 3 moves, 10% withdrawal, +40% against archery units · Horseback Riding, no building or resource · Clan of Embers and the barbarians (replaces the Horseman)*
 
-**What it does.** The orc horseman rides a wolf: the Horseman's sheet (attack 44, defense 32) and charge, 3 moves, +40% against archers, the Orcish race (+10% attack in jungle, 25% fire resistance), but only 10% withdrawal and no first strike. It needs no Stable (the Clan has none). A Goblin that kills a Wolf or Wolf Pack turns into one. It upgrades to the Chariot.
+**What it does.** A goblin on a wolf: the Horseman's sheet (attack 44, defense 32) less the goblin race's 20%, its charge, 3 moves, +40% against archers, but only 10% withdrawal and no first strike. It needs no Stable (the Clan has none). A Goblin that kills a Wolf or Wolf Pack turns into one. It upgrades to the Chariot.
 
 **Playing it well.** The Clan's fast raiders: steal workers, pillage, and take cities left with weak defenders. Its low withdrawal makes it a poor siege softener, so use it for speed rather than attack, and turn Goblins into it by sending them against wolves early.
 
@@ -897,11 +897,20 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Goblin (`UNIT_GOBLIN`)
 *Recon, tier 1 · 15 hammers · HP 60, attack 20, defense 20, 1 move, +50% against animals · no tech or building · Clan of Embers and the barbarians (replaces the Scout)*
 
-**What it does.** The Clan's scout: attack and defense 20, only 1 move, +50% against animals, the Orcish race, better results from tribal villages, and it sees hidden animals. A Goblin that kills a Wolf or Wolf Pack becomes a Wolf Rider after the battle, its attack spent. It upgrades to the Wolf Rider (the Clan's Horseman). This game's (2026-11-29): +75% damage to adepts and disciples, which it goes for first wherever they stand in its reach (`damage_vs`, `target_preference`).
+**What it does.** The Clan's scout: attack and defense 20, only 1 move, +50% against animals, the goblin race (-20%), better results from tribal villages, and it sees hidden animals. A Goblin that kills a Wolf or Wolf Pack becomes a Wolf Rider after the battle, its attack spent. It upgrades to the Wolf Rider (the Clan's Horseman). This game's (2026-11-29): +75% damage to adepts and disciples, which it goes for first wherever they stand in its reach (`damage_vs`, `target_preference`).
 
 **Playing it well.** Cheap and slow: pop the huts near home, hunt wolves early to get Wolf Riders, and use the rest as fodder. It is a poor explorer at 1 move, so let Wolf Riders do the long trips.
 
 **AI: Directed.** The Clan's explorer: it passes only the Explore role (`role_ok`; power 160), and the capital trains one while a fifth of the home landmass is unknown (`production::decide`, explorer step). It moves by `units::explore`: one safe step a turn toward unrevealed land and goody huts, attacking an adjacent enemy at 75% odds or better, which is how a Goblin may beat a wolf and become a Wolf Rider. With nothing left to explore it joins the army as an attacker.
+
+### Goblin Slinger (`UNIT_GOBLIN_SLINGER`), Goblin Brawler (`UNIT_GOBLIN_BRAWLER`), Goblin Archer (`UNIT_GOBLIN_ARCHER`), Goblin Chariot (`UNIT_GOBLIN_CHARIOT`)
+*This game's (2026-12-27; docs/PORTING.md, "The Clan's goblins") · Clan of Embers · 25 hammers, tier 1 · 35 hammers, tier 2, Bronze Working, no building · 60 hammers, tier 2 · 120 hammers, tier 3, Siege Workshop, no Horses*
+
+**What they do.** The Slinger's, a light melee unit's, the Archer's, and the Chariot's work by goblins: -20% attack, defense, magic, and magic defense, half a soldier each for soldier upkeep, and doubled by the Warrens.
+
+**Playing them well.** Brawlers in front and Archers behind are the flood: they lose to an equal squad and win when they come in twos. Mix in orcs or an Ogre where the fight must be won, and keep the Wolf Riders away from Phalanxes. The Chariot is the last goblin.
+
+**AI: Valued.** As their counterparts (`production::best_unit`, on ratings less the race's 20%), twice for their price in a city with the Warrens; the Slinger by `attacker_unit`'s back row.
 
 ### Harlequin (`UNIT_HARLEQUIN`)
 *Recon, tier 3 · 120 hammers · HP 60, attack 60, defense 60, 2 moves, 25% withdrawal, -20% city attack, +50% against animals · Animal Handling and a Carnival · Balseraphs (replaces the Ranger)*

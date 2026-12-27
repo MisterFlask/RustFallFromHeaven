@@ -488,6 +488,20 @@ fn slot_len<I: 'static>(slots: &Slots) -> Option<usize> {
     }
 }
 
+/// How many types format 109 added at the end of the tables by `I` (the Clan of Embers' goblins,
+/// `super::TYPES_NEW_109`).
+fn added_in_109<I: 'static>() -> usize {
+    use std::any::TypeId;
+    let i = TypeId::of::<I>();
+    if i == TypeId::of::<ffh_data::UnitType>() {
+        4
+    } else if i == TypeId::of::<ffh_data::UnitClassType>() || i == TypeId::of::<ffh_data::PromotionType>() {
+        1
+    } else {
+        0
+    }
+}
+
 /// What format 107 did to the tables by `I`.
 enum TableChange {
     /// The entry at this index is gone.
@@ -527,10 +541,17 @@ fn write_before_107<I: 'static, T: Persist>(raw: &[T], w: &mut Writer) {
 
 impl<I: Idx + 'static, T: Persist> Persist for IdxVec<I, T> {
     fn write(&self, w: &mut Writer) {
-        if w.before(107) && !self.raw.is_empty() {
-            return write_before_107::<I, T>(&self.raw, w);
+        let mut raw = &self.raw[..];
+        if w.before(109) {
+            raw = &raw[..raw.len().saturating_sub(added_in_109::<I>())];
         }
-        self.raw.write(w);
+        if w.before(107) && !raw.is_empty() {
+            return write_before_107::<I, T>(raw, w);
+        }
+        w.len(raw.len());
+        for v in raw {
+            v.write(w);
+        }
     }
     fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
         let mut raw = Vec::read(r)?;
@@ -540,6 +561,11 @@ impl<I: Idx + 'static, T: Persist> Persist for IdxVec<I, T> {
                 Some(TableChange::Gone(i)) if i < raw.len() => drop(raw.remove(i)),
                 Some(TableChange::Added) => raw.extend(T::fresh(raw.last())),
                 _ => {}
+            }
+        }
+        if r.before(109) && !raw.is_empty() {
+            for _ in 0..added_in_109::<I>() {
+                raw.extend(T::fresh(raw.last()));
             }
         }
         Ok(IdxVec::from_vec(raw))
