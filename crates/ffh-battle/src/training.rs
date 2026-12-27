@@ -26,6 +26,8 @@ choices!(Archetype {
     WitchHunter => "WITCH_HUNTER", Pikeman => "PIKEMAN", Berserker => "BERSERKER",
     Marksman => "MARKSMAN", Skirmisher => "SKIRMISHER", Breacher => "BREACHER",
     Reaper => "REAPER", Fusillade => "FUSILLADE", Physician => "PHYSICIAN",
+    // A role (`Training::Role`) whose rule is the unit's own: its spell, its explosion.
+    Own => "OWN",
 });
 
 choices!(Mutation {
@@ -535,7 +537,6 @@ impl Run<'_> {
         let pull = tentacle || pending && skill.is_some_and(pulls);
         let reach = match skill {
             Some(A::Abductor) if pending => ActionKind::Shoot,
-            Some(A::Mauler) if pending && kind == ActionKind::Bombard => ActionKind::Strike,
             _ => kind,
         };
         let mut targets = self.f.reach(&self.s, h, reach);

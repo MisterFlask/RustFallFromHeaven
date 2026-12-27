@@ -453,13 +453,13 @@ fn every_land_type_has_rows() {
     let count = |want: Option<ActionKind>| d.units.keys().filter(|&u| u.idx() < own && d.units[u].engage_rows.map(|_| d.engage_kind(u)) == want).count();
     // (kind, unit types) at the time of writing; the sum is every unit type of the game's own.
     let want = [
-        (Some(ActionKind::Strike), 175), // (with the Worker, the Mud Golem and the Battering Ram; the Caravan, docs/TRADE.md; Colonist removed; the Town, Palisade and Palace Guards and the Militia in, the Sentinel out, docs/SIEGES.md, docs/START.md)
+        (Some(ActionKind::Strike), 174), // (with the Worker, the Mud Golem and the Battering Ram; the Caravan, docs/TRADE.md; Colonist removed; the Town, Palisade and Palace Guards and the Militia in, the Sentinel out, docs/SIEGES.md, docs/START.md)
         (Some(ActionKind::Charge), 38),
         (Some(ActionKind::Stab), 11),
         (Some(ActionKind::Shoot), 38), // 16, this game's Slinger, the 20 recon units that do not stab and the Wall Guard
         (Some(ActionKind::Bombard), 4),
         (Some(ActionKind::Spell), 19), // (with this game's Mystic)
-        (Some(ActionKind::Heal), 30), // (with this game's Mender)
+        (Some(ActionKind::Heal), 31), // (with this game's Mender and the Grigori Medic)
         (None, 19), // (with the Work Boat)
     ];
     for (k, n) in want {

@@ -14894,7 +14894,7 @@ TXT_KEY_PROMOTION_ARCHETYPE_BULWARK_HELP	Reduces each physical hit by 5 HP, and 
 TXT_KEY_PROMOTION_ARCHETYPE_DUELIST	Duelist
 TXT_KEY_PROMOTION_ARCHETYPE_DUELIST_HELP	+12 evasion against melee attacks. The first melee attack against this unit must pass two accuracy checks.
 TXT_KEY_PROMOTION_ARCHETYPE_MAULER	Mauler
-TXT_KEY_PROMOTION_ARCHETYPE_MAULER_HELP	Drives the first movable enemy hit directly to the back of its lane. Until then, its Bombards hit the front unit of a lane.
+TXT_KEY_PROMOTION_ARCHETYPE_MAULER_HELP	Drives the first movable enemy hit directly to the back of its lane.
 TXT_KEY_PROMOTION_ARCHETYPE_HARPOONIST	Harpoonist
 TXT_KEY_PROMOTION_ARCHETYPE_HARPOONIST_HELP	Until its first pull, targets movable enemies behind the front row in its reach first. The first direct hit on one pulls it to the front of its lane, and that enemy takes +10% damage until the end of battle.
 TXT_KEY_PROMOTION_ARCHETYPE_ABDUCTOR	Abductor
@@ -14917,6 +14917,48 @@ TXT_KEY_PROMOTION_ARCHETYPE_FUSILLADE	Fusillade
 TXT_KEY_PROMOTION_ARCHETYPE_FUSILLADE_HELP	One extra attack in the best row.
 TXT_KEY_PROMOTION_ARCHETYPE_PHYSICIAN	Physician
 TXT_KEY_PROMOTION_ARCHETYPE_PHYSICIAN_HELP	Heals are 50% stronger. Restores 10% of own maximum HP after each healing action.
+TXT_KEY_PROMOTION_ROLE_RAVAGER	Ravager
+TXT_KEY_PROMOTION_ROLE_RAVAGER_HELP	Each 1% of missing HP grants +2% damage, up to +100%.
+TXT_KEY_PROMOTION_ROLE_ENTICER	Enticer
+TXT_KEY_PROMOTION_ROLE_ENTICER_HELP	Seeks enemies behind the front row until a hit pulls one to the front of its lane. That hit deals 40% less damage, and the enemy skips its next action.
+TXT_KEY_PROMOTION_ROLE_TEMPTRESS	Temptress
+TXT_KEY_PROMOTION_ROLE_TEMPTRESS_HELP	Opens each battle with [LINK=SPELL_DAZE]Daze[\LINK].
+TXT_KEY_PROMOTION_ROLE_LIVING_WALL	Living Wall
+TXT_KEY_PROMOTION_ROLE_LIVING_WALL_HELP	Reduces each physical hit by 5 HP, and by 3 HP on allies behind it in its lane. Cannot be displaced.
+TXT_KEY_PROMOTION_ROLE_MAN_EATER	Man-Eater
+TXT_KEY_PROMOTION_ROLE_MAN_EATER_HELP	Attacks deal +20% damage to enemies below half HP. Its first kill in a battle gives it another attack.
+TXT_KEY_PROMOTION_ROLE_GORER	Gorer
+TXT_KEY_PROMOTION_ROLE_GORER_HELP	Drives the first movable enemy hit directly to the back of its lane.
+TXT_KEY_PROMOTION_ROLE_LIVING_PYRE	Living Pyre
+TXT_KEY_PROMOTION_ROLE_LIVING_PYRE_HELP	Explodes when killed in battle.
+TXT_KEY_PROMOTION_ROLE_STANDARD_BEARER	Standard-Bearer
+TXT_KEY_PROMOTION_ROLE_STANDARD_BEARER_HELP	Reduces each physical hit by 5 HP, and by 3 HP on allies behind it in its lane. Cannot be displaced.
+TXT_KEY_PROMOTION_ROLE_FIELD_SURGEON	Field Surgeon
+TXT_KEY_PROMOTION_ROLE_FIELD_SURGEON_HELP	Heals are 50% stronger. Restores 10% of own maximum HP after each healing action.
+TXT_KEY_PROMOTION_ROLE_PLAGUE_BEARER	Plague-Bearer
+TXT_KEY_PROMOTION_ROLE_PLAGUE_BEARER_HELP	Spreads [LINK=PROMOTION_DISEASED]Diseased[\LINK] when it kills or is killed.
+TXT_KEY_PROMOTION_ROLE_DROWNER	Drowner
+TXT_KEY_PROMOTION_ROLE_DROWNER_HELP	Seeks enemies behind the front row until a hit pulls one to the front of its lane. That hit deals 40% less damage, and the enemy skips its next action.
+TXT_KEY_PROMOTION_ROLE_SHAPE_THIEF	Shape-Thief
+TXT_KEY_PROMOTION_ROLE_SHAPE_THIEF_HELP	Steals a random promotion from each unit it defeats.
+TXT_KEY_PROMOTION_ROLE_EXECUTIONER	Executioner
+TXT_KEY_PROMOTION_ROLE_EXECUTIONER_HELP	Attacks deal +20% damage to enemies below half HP. Its first kill in a battle gives it another attack.
+TXT_KEY_PROMOTION_ROLE_DREAD_HERALD	Dread Herald
+TXT_KEY_PROMOTION_ROLE_DREAD_HERALD_HELP	Spreads [LINK=PROMOTION_FEAR]Fear[\LINK].
+TXT_KEY_PROMOTION_ROLE_CURSEBEARER	Cursebearer
+TXT_KEY_PROMOTION_ROLE_CURSEBEARER_HELP	Attacks deal +20% damage to enemies below half HP. Its first kill in a battle gives it another attack.
+TXT_KEY_PROMOTION_ROLE_CITY_BURNER	City-Burner
+TXT_KEY_PROMOTION_ROLE_CITY_BURNER_HELP	Ignores physical armour. +40% damage against city guards. In a city assault its melee attacks [KW=KEYWORD_CLEAVE]Cleave[\KW], in place of their own pattern.
+TXT_KEY_PROMOTION_ROLE_COLOSSUS	Colossus
+TXT_KEY_PROMOTION_ROLE_COLOSSUS_HELP	+20% maximum HP. A single hit deals at most 30 damage to it.
+TXT_KEY_PROMOTION_ROLE_BRUTE	Brute
+TXT_KEY_PROMOTION_ROLE_BRUTE_HELP	Drives the first movable enemy hit directly to the back of its lane.
+TXT_KEY_PROMOTION_ROLE_PACK_HUNTER	Pack Hunter
+TXT_KEY_PROMOTION_ROLE_PACK_HUNTER_HELP	Attacks deal +20% damage to enemies below half HP. Its first kill in a battle gives it another attack.
+TXT_KEY_PROMOTION_ROLE_VENOMOUS	Venomous
+TXT_KEY_PROMOTION_ROLE_VENOMOUS_HELP	Each enemy it hits loses 35 accuracy until the end of battle. Does not stack.
+TXT_KEY_PROMOTION_ROLE_RAPTOR	Raptor
+TXT_KEY_PROMOTION_ROLE_RAPTOR_HELP	+12 evasion against melee attacks. The first melee attack against this unit must pass two accuracy checks.
 TXT_KEY_PROMOTION_SPECIALTY_SWORDSMAN	Infantry Hunter
 TXT_KEY_PROMOTION_SPECIALTY_SWORDSMAN_HELP	+30% damage against melee units.
 TXT_KEY_PROMOTION_SPECIALTY_HORSE	Horse Slayer

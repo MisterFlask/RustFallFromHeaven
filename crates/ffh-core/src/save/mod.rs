@@ -291,10 +291,13 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   save, though Auric may have ascended), `VICTORY_WINTER` and `KEYWORD_ENDLESS_WINTER`; the
 ///   ritual The Draw is gone, with its place in every table by project.
 /// - 108: `Armageddon::respites` (none in an older save).
+/// - 109: twenty-one roles at the end of the game's own promotions (docs/PROMOTIONS.md, "Fixed roles"):
+///   a unit whose type has one takes it in place of its archetype, and a siege engine that was a
+///   Bulwark, a Mauler or a Breacher chooses again.
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 108;
+pub const FORMAT_VERSION: u32 = 109;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -400,10 +403,20 @@ pub(crate) fn project_index_since_107(old: usize) -> usize {
     old - usize::from(old > PROJECT_GONE_107.0)
 }
 
+/// The roles format 109 added to the promotions: the first one's number, and how many.
+pub(crate) const ROLES_ADDED_109: (usize, usize) = (339, 21);
+
 /// The fingerprint a save of format `version` has with this data: the names later formats changed,
-/// as they were (107: The Draw and the Endless Winter; 103: Hidden Nationality's end).
+/// as they were (109: the roles; 107: The Draw and the Endless Winter; 103: Hidden Nationality's end).
 fn data_fingerprint_at(d: &GameData, version: u32) -> Vec<FingerprintEntry> {
     let mut v = data_fingerprint(d);
+    if version >= 109 {
+        return v;
+    }
+    for e in v.iter_mut().filter(|e| e.0 == PromotionType::CLASS) {
+        let names: Vec<_> = d.reg.names_of(&e.0).iter().filter(|n| !n.starts_with("PROMOTION_ROLE_")).collect();
+        (e.1, e.2) = (names.len() as u32, fnv1a(names.iter().map(|s| s.as_bytes())));
+    }
     if version >= 107 {
         return v;
     }
@@ -413,7 +426,7 @@ fn data_fingerprint_at(d: &GameData, version: u32) -> Vec<FingerprintEntry> {
         if e.0 == ProjectType::CLASS {
             names.insert(PROJECT_GONE_107.0, PROJECT_GONE_107.1);
         }
-        names.retain(|n| !matches!(*n, "VICTORY_WINTER" | "KEYWORD_ENDLESS_WINTER"));
+        names.retain(|n| !matches!(*n, "VICTORY_WINTER" | "KEYWORD_ENDLESS_WINTER") && !n.starts_with("PROMOTION_ROLE_"));
         if version >= 103 {
             // (Nothing older to undo.)
         } else if e.0 == PromotionType::CLASS {
@@ -520,8 +533,46 @@ impl Game {
         if version < 107 {
             g.retire_the_draw();
         }
+        if version < 109 {
+            g.give_fixed_roles();
+        }
         g.retire_feasting();
         Ok(g)
+    }
+
+    /// Before format 109 every fighter chose an archetype: one whose type has a role now takes the
+    /// role instead, with its growth for the levels it has, and one whose archetype its type can no
+    /// longer have chooses again.
+    fn give_fixed_roles(&mut self) {
+        let d = self.d;
+        let archetype = |p: PromotionType| matches!(d.promotions[p].training, Some(ffh_data::Training::Primary(_)));
+        for u in self.units.ids() {
+            let ty = self.units[u].unit_type;
+            let role = self.unit_type_role(ty);
+            let lost: Vec<PromotionType> = d.training_promotions.iter().copied().filter(|&p| archetype(p) && self.units[u].has_promotion[p] && !self.training_fits_type(ty, p)).collect();
+            if role.is_none() && lost.is_empty() {
+                continue;
+            }
+            for p in lost {
+                self.unit_set_has_promotion(u, p, false);
+            }
+            if let Some(role) = role {
+                self.unit_set_has_promotion(u, role, true);
+            }
+            if self.unit_uses_training(u) {
+                self.refresh_training_choices(u);
+            }
+        }
+        for p in self.player_ids() {
+            let mut dead = std::mem::take(&mut self.players[p].recovering);
+            let mut fallen = std::mem::take(&mut self.players[p].fallen);
+            for rec in dead.iter_mut().chain(fallen.iter_mut()) {
+                rec.promotions.retain(|&pr| !archetype(pr) || self.training_fits_type(rec.unit_type, pr));
+                rec.promotions.extend(self.unit_type_role(rec.unit_type));
+            }
+            self.players[p].recovering = dead;
+            self.players[p].fallen = fallen;
+        }
     }
 
     /// Before format 107 there was a ritual The Draw and no Endless Winter: the cities' orders take
@@ -1896,6 +1947,43 @@ mod tests {
         let h = Game::load(d, &g.save()).unwrap();
         assert!(h.winter().is_some() && h.armageddon == g.armageddon);
         assert_eq!(h.save(), g.save());
+    }
+
+    /// Format 109 added the roles: an older save's promotions keep their meaning, and its units take
+    /// their role in place of the archetype they had chosen.
+    #[test]
+    fn format_108_units_take_their_fixed_roles() {
+        let mut g = small_game(5);
+        let d = g.d;
+        let (first, n) = ROLES_ADDED_109;
+        for (i, p) in d.promotions.keys().enumerate() {
+            assert_eq!(d.type_name(p).starts_with("PROMOTION_ROLE_"), (first..first + n).contains(&i), "{}", d.type_name(p));
+        }
+        let p = PlayerId(0);
+        let (x, y) = (g.units[g.players[p].units[0]].x, g.units[g.players[p].units[0]].y);
+        let u = g.player_init_unit(p, d.t("UNIT_MINOTAUR"), x, y, None, None);
+        let warrior = g.player_init_unit(p, d.t("UNIT_WARRIOR"), x, y, None, None);
+        g.unit_set_level(u, 4);
+        let engine = g.player_init_unit(p, d.t("UNIT_CATAPULT"), x, y, None, None);
+        g.unit_set_level(engine, 2);
+        let bulwark = d.t::<PromotionType>("PROMOTION_ARCHETYPE_BULWARK");
+        g.unit_set_has_promotion(engine, bulwark, true);
+        let now = (g.units[u].stat_pct, g.units[u].stat_flat);
+        let (role, duelist) = (d.t::<PromotionType>("PROMOTION_ROLE_GORER"), d.t::<PromotionType>("PROMOTION_ARCHETYPE_DUELIST"));
+        let card = PromotionType::from_usize(d.promotions.len() - 1);
+        g.units[warrior].has_promotion[card] = true;
+        g.units[warrior].aura_promotions = vec![card];
+        g.unit_set_has_promotion(u, role, false);
+        g.unit_set_has_promotion(u, duelist, true);
+        for version in [102, 106, 108] {
+            let h = Game::load(d, &legacy_save(&g, version)).unwrap();
+            assert_eq!(h.unit_career(u).primary, Some(role), "{version}");
+            assert!(!h.units[u].has_promotion[duelist]);
+            assert!(!h.units[engine].has_promotion[bulwark] && h.units[engine].promotion_ready, "an engine chooses again");
+            assert_eq!((h.units[u].stat_pct, h.units[u].stat_flat), now);
+            assert!(h.units[warrior].has_promotion[card] && h.units[warrior].aura_promotions == [card]);
+            assert_eq!(Game::load(d, &h.save()).unwrap().save(), h.save());
+        }
     }
 
     #[test]

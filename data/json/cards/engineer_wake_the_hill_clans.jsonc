@@ -63,6 +63,7 @@
       "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
       "class": "UNITCLASS_HILL_GIANT",
       "unit_combat": "UNITCOMBAT_BEAST",
+      "free_promotions": {"PROMOTION_ROLE_BRUTE": true},
       "large": true,
       "domain": "DOMAIN_LAND",
       "default_unit_ai": "UNITAI_ATTACK",
@@ -142,7 +143,7 @@
       "culture_garrison": 6,
       "asset": 20,
       "power": 40,
-      "free_promotions": {"PROMOTION_HERO": true},
+      "free_promotions": {"PROMOTION_ROLE_BRUTE": true, "PROMOTION_HERO": true},
       "tier": 4
     }
   ],

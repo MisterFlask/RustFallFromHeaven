@@ -92,7 +92,7 @@ const RANGED_CARDS = {
   UNIT_HELLHOUND: "fireball",
   UNIT_HARLEQUIN: "knives",
   UNIT_SCOUT: "knives",
-  UNIT_REVELERS: "vial",
+  UNIT_REVELERS: "knives",
 };
 // Match the projectile to the weapon drawn in the primary's kit. Natural attacks and
 // recruits have their own missiles. Keep the enchanted arrow when a bow can fire it.
@@ -119,7 +119,7 @@ function shotOf(short, own) {
 export const STRIKE_HIT = 430;
 /** M7 unit sprites that face lower-left (the rest face lower-right), from the anim-sprint roster's
  *  facings (anim-sprint/roster_classified.json on the anim-all branch). */
-const FACES_LEFT = new Set(["auric_ascended", "azer", "balseraphs_adept", "barbarian_axeman", "berserker", "bloodpet", "champion", "circle_of_urd", "clockwork_golem", "crusader", "demagog", "dwarven_soldier_runes", "flesh_golem", "harlequin", "high_priest_of_the_veil", "female_hill_giant", "hill_giant", "kraken", "lightbringer", "lucian", "monk", "myconid", "ogre_embers", "priest_of_kilmorph", "priest_of_leaves", "priest_of_the_veil", "revelers", "sheaim_mage", "workboat"]);
+const FACES_LEFT = new Set(["auric_ascended", "azer", "balseraphs_adept", "barbarian_axeman", "berserker", "bloodpet", "champion", "circle_of_urd", "clockwork_golem", "crusader", "demagog", "dwarven_soldier_runes", "flesh_golem", "harlequin", "high_priest_of_the_veil", "female_hill_giant", "hill_giant", "kraken", "lightbringer", "lucian", "monk", "myconid", "ogre_embers", "priest_of_kilmorph", "priest_of_leaves", "priest_of_the_veil", "sheaim_mage", "workboat"]);
 
 export const COLORS = {
   you: "#8fb6ff",
@@ -1680,7 +1680,7 @@ export const PORTRAIT_FRAMES = {
   javelin_thrower: [52, 62, 37], knight: [38, 32, 43], lich: [46, 54, 43], lich_prince: [61, 45, 56],
   lightbringer: [53, 61, 38], lizardman_beastmaster: [48, 49, 39], lizardman_druid: [52, 55, 38],
   lizardman_ranger: [48, 52, 45], loki: [56, 56, 37], lunatic: [50, 63, 38], lutist: [47, 61, 39],
-  mage: [40, 55, 42], manticore: [81, 71, 48], mardero: [54, 47, 59], margalard: [82, 47, 79],
+  mage: [40, 55, 42], manticore: [86, 66, 50], mardero: [54, 47, 59], margalard: [82, 47, 79],
   male_amurites_settler: [55, 55, 46],
   male_elohim_settler: [54, 55, 46],
   male_ljosalfar_settler: [55, 54, 47],
@@ -1689,6 +1689,7 @@ export const PORTRAIT_FRAMES = {
   male_svartalfar_settler: [56, 54, 47],
   male_svartalfar_worker: [45, 58, 43],
   male_wall_guard: [45, 55, 44],
+  revelers: [49, 50, 46],
   masker: [54, 55, 44], meshabber: [64, 31, 56], meteor: [51, 80, 78], militia: [50, 62, 36],
   mistform: [49, 51, 40], mithril_golem: [62, 44, 52], mobius_witch: [46, 55, 42], mokka: [50, 63, 38],
   myconid: [58, 69, 54], novice: [42, 59, 37], nullstone_golem: [52, 31, 43], ogre_warchief: [65, 28, 56],

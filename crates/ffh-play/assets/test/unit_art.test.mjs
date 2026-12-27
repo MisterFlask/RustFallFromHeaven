@@ -25,6 +25,33 @@ const beastman = add("BEASTMAN", 0, 1), wolf = add("WEREWOLF", 5, 3);
 const common = [warrior, add("ARCHER", 1, 2), add("HORSEMAN", 2, 2), add("SCOUT", 3, 1), add("CRUSADER", 4, 3), add("DISCIPLE_THE_ORDER", 4, 2, true)];
 S.data = { tables: { UnitType, UnitCombatType, PromotionType, CivilizationType: [{ type: "CIVILIZATION_BANNOR" }] } };
 
+test("a unit with a fixed role keeps its own figure, whatever its race, and wears no seal", () => {
+  const figures = {
+    CHAOS_MARAUDER: [0, "unit_chaos_marauder"], REVELERS: [3, "unit_revelers"], MANTICORE: [5, "unit_manticore"],
+    SUCCUBUS: [0, "unit_role_succubus_melee_untrained"], TAR_DEMON: [4, "unit_role_tar_demon_paladin_untrained"],
+    MINOTAUR: [0, "unit_role_minotaur_melee_untrained"], PYRE_ZOMBIE: [0, "unit_role_undead_pyre_untrained"],
+    FLAGBEARER: [0, "unit_role_flagbearer_melee_untrained"], GRIGORI_MEDIC: [0, "unit_role_grigori_medic_melee_untrained"],
+    DISEASED_CORPSE: [0, "unit_role_undead_zombie_untrained"], DROWN: [0, "unit_role_undead_drown_untrained"],
+    MIMIC: [0, "unit_role_mimic_melee_untrained"], ANGEL_OF_DEATH: [3, "unit_angel_of_death"],
+    HERALD_OF_AGARES: [0, "unit_role_herald_of_agares_melee_untrained"],
+  };
+  const role = promo("ROLE_ENTICER");
+  for (const [name, [combat, key]] of Object.entries(figures)) {
+    const type = add(name, combat, 3);
+    try {
+      for (const race of [null, promo("DEMON"), promo("ELF")]) {
+        for (const primary of [null, role]) {
+          const look = { primary, race };
+          assert.equal(unitSpriteKeys(type, "sheaim", look).find((k) => SPRITES[k]), key);
+          assert.equal(unitStyle(key, type, "sheaim", look)?.seal ?? null, null);
+        }
+      }
+    } finally {
+      UnitType.pop();
+    }
+  }
+});
+
 test("dropped equipment uses the item's own drawing before the treasure fallback", () => {
   const items = Object.keys(SPRITES).filter((key) => key.startsWith("unit_equipment_"));
   assert.ok(items.includes("unit_equipment_godslayer"));
@@ -138,7 +165,7 @@ test("the four large angels keep their bodies in battle and wear their primary o
 });
 
 test("native recruit art follows the starting kit, conversions and specialist training follow the body", () => {
-  for (const [name, body] of [["ANGEL", "ANGEL"], ["STYGIAN_GUARD", "DEMON"]]) {
+  for (const [name, body] of [["ANGEL", "ANGEL"], ["IRA", "DEMON"]]) {
     const type = troop(name);
     const race = promo(body);
     UnitType[type].race = race;
@@ -149,6 +176,17 @@ test("native recruit art follows the starting kit, conversions and specialist tr
     const key = "unit_role_" + body.toLowerCase() + "_melee_bulwark";
     assert.equal(roleSprite(type, { race, primary }), key);
     assert.equal(unitStyle(key, type, "bannor", { race, primary }).seal, null);
+  }
+});
+
+test("an elite with its own armor keeps it through training and wears its primary on a seal", () => {
+  const primary = promo("ARCHETYPE_BULWARK"), race = promo("DEMON");
+  for (const name of ["STYGIAN_GUARD", "EIDOLON", "DEATH_KNIGHT"]) {
+    const type = troop(name), key = "unit_" + name.toLowerCase();
+    UnitType[type].race = race;
+    for (const look of [{ race }, { race, primary }]) assert.equal(roleSprite(type, look), key);
+    assert.equal(unitStyle(key, type, "bannor", { race, primary }).seal, "bulwark");
+    assert.notEqual(roleSprite(type, { race: promo("ORC"), primary }), key, name);
   }
 });
 
@@ -382,8 +420,8 @@ test("every role, recruit and hero has a distinct drawing for each of its possib
     if (u.defensive_strike_chance || u.unit_combat === "UNITCOMBAT_ADEPT") kinds.add("Shoot");
     if (u.unit_combat !== "UNITCOMBAT_ANIMAL") kinds.add("Spell");
     if (u.engage_first_pass?.action === "BOMBARD") kinds.add("Bombard");
-    // Heroes without a recruit identity use their original unit art.
-    checkAttacks(u, figOf({ side: 0, unit_type: u.type, look: { hero: true } }, []), kinds);
+    // Heroes without a recruit identity use their original unit art, except where a role has its own.
+    if (!Object.keys(u.free_promotions ?? {}).some((p) => p.startsWith("PROMOTION_ROLE_"))) checkAttacks(u, figOf({ side: 0, unit_type: u.type, look: { hero: true } }, []), kinds);
     if (combat < 0 || u.free_promotions?.PROMOTION_HERO) continue;
     const type = add(u.type.slice(5), combat, u.tier, healer);
     UnitType[type].battle = { engage_rows: rows };
@@ -421,7 +459,7 @@ test("a shared recruit draws its own ranged weapon and a trained unit fires its 
   }
   for (const [unit, card, pose] of [
     ["SCOUT", "knives", "shoot"], ["RANGER", "hawk", "hawk"], ["HUNTER", "arrows", "arrows"],
-    ["DEVOUT", "sunlance", "sunlance"], ["REVELERS", "vial", "vial"], ["DIVIDED_SOUL", "phantom", "phantom"],
+    ["DEVOUT", "sunlance", "sunlance"], ["DIVIDED_SOUL", "phantom", "phantom"],
   ]) {
     const fig = figure(unit);
     assert.equal(fig.short, "role_human_recon_untrained");

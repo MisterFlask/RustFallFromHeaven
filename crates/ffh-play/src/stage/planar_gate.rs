@@ -3,8 +3,6 @@
 
 use std::path::Path;
 
-use ffh_data::*;
-
 use crate::json::Json;
 
 pub fn planar_gate(dir: &Path) -> Result<Json, String> {

@@ -135,6 +135,17 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     | 4 (kept) | 69% | 46% |
     | 5 | 72% | 49% |
     | 8 (200 battles) | 77% | 57% |
+- **The gate creatures and the Pyre Zombie have fixed roles, not archetypes** (2026-12-27, the owner's
+  design; save format 109; docs/PROMOTIONS.md, "Fixed roles"). Each starts with its role, grows by it,
+  and keeps its own figure; it still picks a specialty at level 3. An older save's units take the role in
+  place of the archetype they had. The Mobius Witch still picks her spheres.
+- **More units with one job have fixed roles** (2026-12-27, the owner's design; the same save format and
+  section): the Flagbearer, the Grigori Medic, the Diseased Corpses, the Drown, the Mimic, the Angel of
+  Death, the Herald of Agares, the werewolves, the dragons, the Beast of Agares, the giants and the
+  animals. A creature has its role's rule from level 1, wild or not. The Grigori Medic heals in battle
+  from the middle and rear rows (two actions) in place of striking.
+- **Siege engines draft only ranged archetypes** (2026-12-27): Harpoonist, Marksman, or Fusillade. An
+  engine of an older save that was a Bulwark, a Mauler, or a Breacher chooses again.
 - **Bannor drafting** (2026-12-26, `city/draft.rs`). The Bannor can draft from the start and
   choose any unit the city can train with a positive conscription value. The usual price
   applies (base production cost divided by 60, rounded down, at least 1 population). Other
