@@ -233,8 +233,9 @@ mod tests {
     #[test]
     fn the_armageddon_counter_speeds_the_gate_and_raises_its_limit() {
         let (mut g, _) = gate_city();
+        g.global_counter_limit = 100;
         for (percent, rate, limit) in [(0, 10, 2), (49, 10, 2), (50, 15, 3), (75, 20, 4), (100, 25, 5)] {
-            g.global_counter = (g.global_counter_limit * percent + 99) / 100;
+            g.global_counter = percent;
             assert_eq!(g.get_global_counter(), percent);
             assert_eq!((g.planar_gate_rate(), g.planar_gate_limit()), (rate, limit), "at {percent}");
         }

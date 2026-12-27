@@ -267,7 +267,7 @@ mod tests {
         let floor = d.buildings[gate].production_cost * HAMMER / PAYBACK_TURNS;
         g.players[us].human = false;
         // A poor city: the gate takes it long.
-        let poor = 5 - g.city_yield_rate(c, YieldType::YIELD_PRODUCTION);
+        let poor = 3 - g.city_yield_rate(c, YieldType::YIELD_PRODUCTION);
         g.city_change_base_yield_rate(c, YieldType::YIELD_PRODUCTION, poor);
         let turns = g.city_production_turns_left_building(c, gate, 0);
         assert!(turns > BUILD_TURNS && turns <= 2 * BUILD_TURNS, "{turns}");
