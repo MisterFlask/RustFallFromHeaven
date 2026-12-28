@@ -333,7 +333,8 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
    targets (`armies::prepare`), the content turn, outposts, caravans, then the operation
    (`campaign::plan`), the military jobs (`military_alloc::plan`: the relief of besieged cities, then
    the alarm; see "Field armies"), barrages (`casting::barrage`) and the sorting of squads of one
-   (`squads.rs`, again after the units have moved). `armies::reinforce` musters after the units, and
+   (`squads.rs`, again after the units have moved, and once more when the cities have trained the
+   turn's units). `armies::reinforce` musters after the units, and
    `armies::to_garrisons` then puts the stacks in our cities into their garrisons for the night
    (`armies::from_garrisons` makes them armies again first thing in the turn; "Armies").
 5. **Units** (`units.rs`): promotions and upgrades first, for every unit but the city guards, which
@@ -1417,8 +1418,10 @@ docs/AI_ARCHITECTURE.md, "Build status", 3a):
 
 1. follow through a group attack the rules queued (`ai_group_attack`);
 2. become the garrison of an undefended city of ours it stands in;
-3. merge the other stacks on its plot, each whole and only while they fit in 8, the largest first (never
-   part of one: stacks that had played were robbed by the next; not a healing stack nor an escort; only
+3. merge the other stacks on its plot, each whole while they fit in 8, the largest first; in a city of
+   ours, fill up from a stack no larger than itself (never from a larger one: stacks that had played
+   were robbed by the next; nor from the main army or a commissioned one; a healing stack, an escort and
+   a mustering army are left alone; only
    units with full moves, and none that cannot move:
    the Tower of the Elements' Held guardians serve in no army, and `units::play` takes a Held unit out
    of a group that can otherwise move);
@@ -2773,8 +2776,8 @@ marching recruits").
 - **One garrison overnight** (`armies::to_garrisons`, `from_garrisons`; 2026-12-27). Squads never
   mix armies, so five field units in five groups in a city were five squads of one, and its attackers
   met them one after another. At the end of the turn, before the squads are sorted, every land army in
-  one of our cities joins the garrison: not the main army, a commissioned one, one with a standing
-  order, disbanding, or followed by a fleet or a vassal, nor the raiding party, nor a group with a
+  one of our cities joins the garrison: not the main army, a commissioned one, one with muster
+  picks, one with a standing order, disbanding, or followed by a fleet or a vassal, nor the raiding party, nor a group with a
   hero in it. Only the army goes; the groups and their orders stay. At the start of the next turn,
   before diplomacy looks for a raiding party, each group led by a field unit is an army again, so it
   attacks in its own squads and the main army and commissions are chosen among the same armies.
