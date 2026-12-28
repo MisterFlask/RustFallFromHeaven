@@ -785,7 +785,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** If a Satyr brings you an Elephant, upgrade it: attack 77 early in the middle game beats most units of its time, and +50% against mounted units makes it the counter to Horsemen and Horse Archers. Use it as the hammer of an early stack.
 
-**AI: Incidental.** The AI cannot train it (minimum level 1; `city_can_train`). It appears only when a Satyr captures an Elephant and `units::upkeep` upgrades it when gold allows. The captured animal keeps its `UNITAI_ANIMAL` type (captures are created with the default AI, upgrades keep the AI type), so the War Elephant moves as an animal (`units::barbarian`: attacks what it beats at 50%, else hunts or wanders), never in the army.
+**AI: Incidental.** The AI cannot train it (minimum level 1; `city_can_train`). It appears only when a Satyr captures an Elephant and `units::upkeep` upgrades it when gold allows. The turn after, it joins the army (`units::beasts_off_animal_ai`; captures are created with the default AI, `UNITAI_ANIMAL`, and upgrades keep it).
 
 ### War Tortoise (`UNIT_WAR_TORTOISE`)
 *Mounted, tier 4 · 240 hammers · HP 75, attack 121, defense 152, 1 move, +50% against mounted units · Iron Working, Horseback Riding and a Siege Workshop · national unit (4, the Knight class) · Lanun (replaces the Knight)*
@@ -2575,7 +2575,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Walk around it; capture one with a Satyr only if you can upgrade it, since a defender (defense 80) that cannot attack is of little use in the field (it can garrison a city).
 
-**AI: Not an AI choice.** For the barbarians `units::barbarian` does nothing with it but wander (its attack power is 0, so it neither attacks nor hunts). An AI's captured elephant is upgraded to the War Elephant when the rules allow it and gold suffices (`units::upkeep`, the best upgrade by attack power); before that it wanders like a barbarian animal.
+**AI: Not an AI choice.** For the barbarians `units::barbarian` does nothing with it but wander (its attack power is 0, so it neither attacks nor hunts). An AI's captured elephant is upgraded to the War Elephant when the rules allow it and gold suffices (`units::upkeep`, the best upgrade by attack power); before that it waits in a city (`units::play`).
 
 ### Giant Spider (`UNIT_GIANT_SPIDER`)
 *Animal · not trainable · HP 60, attack 40 +10 poison, defense 40, 1 move, 1 first strike, -25% city attack, invisible · native to jungle and forests · 5% chance to spawn a Baby Spider on a win*
@@ -2628,7 +2628,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Three strong early fighters that also bombard.
 
-**AI: Not an AI choice.** Barbarian giants are played by `units::barbarian`. A giant the AI owns (Pact of the Nilhorn, which `production::best_project` takes only when no building has value) keeps `UNITAI_ANIMAL` and is played by `units::barbarian` like an animal.
+**AI: Not an AI choice.** Barbarian giants are played by `units::barbarian`. A giant the AI owns (Pact of the Nilhorn, which `production::best_project` takes only when no building has value) serves in the army as a siege unit (`units::beasts_off_animal_ai`).
 
 ### Lion (`UNIT_LION`)
 *Animal · not trainable · HP 60, attack 30, defense 30, 1 move, -25% city attack · native to grassland, plains and desert · 10% chance to grow into a Lion Pride on a win · spawned by Lion Dens*
@@ -2692,7 +2692,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Its two moves catch workers in the open; a summoned tiger is a cheap early attacker and lair-clearer.
 
-**AI: Not an AI choice.** Barbarian tigers are played by `units::barbarian` (see Baby Spider). A summoned tiger of a civilization is an ordinary army unit afterwards (`magic::raised`, which only the barbarians' duel-order strike reads); one captured or bought keeps `UNITAI_ANIMAL` and roams like a barbarian animal, until it stands in a city that can spare it at peace and becomes its Tiger Cage (`units::cage_beasts`).
+**AI: Not an AI choice.** Barbarian tigers are played by `units::barbarian` (see Baby Spider). A summoned tiger of a civilization is an ordinary army unit afterwards (`magic::raised`, which only the barbarians' duel-order strike reads); one captured or bought joins the army too (`units::beasts_off_animal_ai`), until it stands in a city that can spare it at peace and becomes its Tiger Cage (`units::cage_beasts`).
 
 ### Wolf (`UNIT_WOLF`)
 *Animal · not trainable · HP 60, attack 20, defense 20, 2 moves, -25% city attack · native to tundra, snow and forest · 10% chance to grow into a Wolf Pack on a win · Doviello: Form Wolf Pack, Add to Wolf Pack*
@@ -2703,7 +2703,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** For the Doviello, merge the wolves you have into packs and empower them, rather than keep a crowd of weak units (attack 20).
 
-**AI: Not an AI choice.** Barbarian wolves are played by `units::barbarian` (see Baby Spider). A Doviello's wolves keep `UNITAI_ANIMAL`, so the Doviello AI plays them the same way: each attacks, hunts or wanders alone (making Wild Hunt's wolves army units in the stacks was tried and not kept before The Cull replaced it, `civs/doviello.rs`). It merges them at the end of the turn whenever two meet (Form Wolf Pack weighs 100, `casting::ffh_value`), by chance rather than by gathering them; Add to Wolf Pack sacrifices its caster (level x 300 off its weight of 100) and is never cast. One standing in a city that can spare it at peace becomes its Wolf Pen (`units::cage_beasts`).
+**AI: Not an AI choice.** Barbarian wolves are played by `units::barbarian` (see Baby Spider). A Doviello's wolves are army units and march with the stacks (`units::beasts_off_animal_ai`; Wild Hunt's wolves made army units were tried and not kept with that spell held back, before The Cull replaced it, `civs/doviello.rs`). It merges them at the end of the turn whenever two meet (Form Wolf Pack weighs 100, `casting::ffh_value`), by chance rather than by gathering them; Add to Wolf Pack sacrifices its caster (level x 300 off its weight of 100) and is never cast. One standing in a city that can spare it at peace becomes its Wolf Pen (`units::cage_beasts`).
 
 ### Wolf Pack (`UNIT_WOLF_PACK`)
 *Animal · not trainable · HP 60, attack 30, defense 30, 2 moves, -25% city attack · 10% chance to create a Wolf on a win · from Wolves' wins and Form Wolf Pack*

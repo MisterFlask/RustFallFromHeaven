@@ -240,6 +240,21 @@ pub(crate) fn fighters_off_worker_ai(g: &mut Game, p: PlayerId) {
     }
 }
 
+/// A beast a civilization owns (a captured animal, the Hill Giants of the Pact of the Nilhorn) keeps
+/// the AI type of the wild ones, whose play is the barbarians' own: attack, hunt or wander alone. One
+/// that fights serves in the army, with the siege engines when it bombards. (One that does not, an
+/// Elephant, waits in a city: `play`.)
+pub(crate) fn beasts_off_animal_ai(g: &mut Game, p: PlayerId) {
+    for u in g.players[p].units.clone() {
+        let unit = &g.units[u];
+        let info = &g.d.units[unit.unit_type];
+        if unit.ai_type == Some(UnitAIType::UNITAI_ANIMAL) && info.domain_type == Some(DomainType::DOMAIN_LAND) && info.fights() && !info.only_defensive && info.attack_rating() > 0 {
+            let ai = if info.bombard_rate > 0 { UnitAIType::UNITAI_ATTACK_CITY } else { UnitAIType::UNITAI_ATTACK };
+            g.unit_ai_set_unit_ai_type(u, ai);
+        }
+    }
+}
+
 // ----------------------------------------------------------------------------
 // Turn driver
 // ----------------------------------------------------------------------------
@@ -279,6 +294,9 @@ fn free_from_held(g: &mut Game, p: PlayerId) {
 pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
     let p = v.p;
     fighters_off_worker_ai(g, p);
+    if !v.barbarian {
+        beasts_off_animal_ai(g, p);
+    }
     // Summons on their last turn attack before anything else moves.
     crate::casting::spend_expiring(g, v);
     // Promotions and upgrades: every unit (C++ `AI_doTurnUnitsPost` promotes every unit), not
@@ -437,7 +455,13 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
             Role::GreatPerson => great_person(g, v, grp, head),
             Role::Missionary => missionary(g, v, grp, head),
             Role::Caster => caster(g, v, grp, head),
-            Role::Animal => barbarian(g, v, grp, head),
+            Role::Animal if v.barbarian => barbarian(g, v, grp, head),
+            // (A beast of ours that does not fight: safe in a city, where it may be caged.)
+            Role::Animal => {
+                if !walk_to_a_city(g, grp, head_plot) {
+                    hold(g, grp)
+                }
+            }
             // Warships (`warships.rs`): an idle transport fights when there is something to fight,
             // a sea explorer with nothing to reveal and every warship play as warships; the
             // barbarians' ships and sea animals hunt and roam.
@@ -2082,6 +2106,25 @@ mod tests {
         assert_eq!(g.units[beastman].ai_type, d.units[g.units[beastman].unit_type].default_unit_ai_type);
         assert_eq!(g.units[worker].ai_type, Some(worker_ai));
         assert_eq!(g.players[us].ai_num_ai_units[worker_ai], 1, "production counts the one real worker");
+    }
+
+    /// A civilization's beasts that fight serve in the army, those that bombard with the siege; the
+    /// barbarians' stay wild, and a beast that cannot attack keeps out of the army.
+    #[test]
+    fn a_civilizations_beasts_fight_in_its_army() {
+        let mut g = one_landmass_game(16);
+        let d = g.d;
+        let (us, wild) = (PlayerId(0), g.barbarian_player());
+        let beast = |g: &mut Game, p: PlayerId, name: &str| g.player_init_unit(p, d.t::<UnitType>(name), 4, 5, None, None);
+        let [giant, tiger, elephant] = ["UNIT_HILL_GIANT", "UNIT_TIGER", "UNIT_ELEPHANT"].map(|name| beast(&mut g, us, name));
+        assert!([giant, tiger, elephant].iter().all(|&u| role_of(&g, u) == Role::Animal));
+        beasts_off_animal_ai(&mut g, us);
+        assert_eq!(g.units[giant].ai_type, Some(UnitAIType::UNITAI_ATTACK_CITY));
+        assert_eq!(g.units[tiger].ai_type, Some(UnitAIType::UNITAI_ATTACK));
+        assert!([giant, tiger].iter().all(|&u| role_of(&g, u) == Role::Army));
+        assert_eq!(role_of(&g, elephant), Role::Animal, "it only defends");
+        let wolf = g.player_init_unit(wild, d.t::<UnitType>("UNIT_WOLF"), 14, 5, None, None);
+        assert_eq!(role_of(&g, wolf), Role::Animal);
     }
 
     /// A barbarian band of `types` on (x, y): one group, as `create_barbarian_band` makes it.

@@ -148,9 +148,9 @@ built; the Balseraphs' Freaks do build Freak Shows (`civs/balseraphs.rs`). No tr
 (`crusade.rs`), and with barbarian ships (`warships::barbarian`).
 
 **Units the AI owns but does not command.** Units keep the AI type they were created with. Captured
-animals and the Pact of the Nilhorn's giants keep `UNITAI_ANIMAL` and roam like
-barbarian animals (but only the barbarians' own cast Create Den, which makes the caster a barbarian:
-`casting::gives_itself_away`). Production trains 15 of the 23 recon units only as attackers
+animals and the Pact of the Nilhorn's giants, created on `UNITAI_ANIMAL`, join the army at the start
+of the turn (`units::beasts_off_animal_ai`); one that cannot attack waits in a city. (Only the
+barbarians' own cast Create Den, which makes the caster a barbarian: `casting::gives_itself_away`.) Production trains 15 of the 23 recon units only as attackers
 (their default `UNITAI_EXPLORE` bars the Defense role and their AI types lack `EXPLORE`), and the
 tier-3 priests of the Overlords and the Empyrean only as garrisons (the other four are trained as
 priests at war, `production::priest`).
@@ -327,8 +327,8 @@ The role comes from the unit's AI type: production sets it to the step's (Defens
 `CITY_DEFENSE` garrison, Attack and Siege an `ATTACK`/`ATTACK_CITY` army unit, Explore an explorer,
 Mage a caster), upgrades keep it, summons are created on `UNITAI_ATTACK` (`unit_cast_create_unit`;
 at sea the Naval role plays them), and units the rules create otherwise (captures, events, rituals,
-gifts) take their default AI: a captured animal stays `UNITAI_ANIMAL` and roams like a barbarian
-one.
+gifts) take their default AI; an animal of a civilization is given an army unit's
+(`units::beasts_off_animal_ai`).
 
 Missions the AI never issues: espionage, trade missions (Great Merchants lightbulb, join or start
 golden ages instead), air missions, ranged attacks. It pillages only for a Raiders leader

@@ -2582,9 +2582,8 @@ named Larry, Curly and Moe, join the builder in the city.
 production city before anyone else does.
 
 **AI: Incidental.** Only through `production::best_project` (`ai_weight` 100), when a city has no
-building left with a positive value, which is rare early, when it matters. The giants keep their
-animal AI (`UNITAI_ANIMAL`) and play as animals do (`units::barbarian`: attack what they can beat
-nearby, else wander), not with the army.
+building left with a positive value, which is rare early, when it matters. The giants serve in the
+army as siege units (`units::beasts_off_animal_ai`).
 
 ### Purge the Unfaithful (`PROJECT_PURGE_THE_UNFAITHFUL`)
 *Ritual, one per game · 350 hammers · Priesthood, a state religion · +3 to the Armageddon counter*
