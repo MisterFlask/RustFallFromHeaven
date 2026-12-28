@@ -19,6 +19,7 @@
 use ffh_core::defs::*;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
+use ffh_core::seas::SeaControl;
 use ffh_data::*;
 
 use crate::production::{best_unit, Choice, Role};
@@ -30,6 +31,14 @@ use crate::Ai;
 /// Maximum plot distance from one of our coastal cities at which an overseas enemy city is
 /// considered a sea-assault target (the transport's own flood decides the real path).
 const SEA_RANGE: i32 = 24;
+
+/// The most turns in boats, landing included, an army crosses to attack a city: a strait, not a sea (it
+/// moves one plot a turn, at strength 1).
+const BOATS_ASSAULT: i32 = 6;
+
+/// A fleet whose staging port could still build it up waits for that while the last ship or soldier it
+/// got is at most this many turns old.
+const FLEET_PATIENCE: i32 = 15;
 
 /// Can unit type `info` carry land units (a transport)?
 pub fn is_transport_type(info: &UnitInfo) -> bool {
@@ -81,6 +90,12 @@ pub struct Amph {
     /// The invasion's plan on the forecast (switch `INVASION`, `invasion.rs`; `need` is then its
     /// force). `None` with the switch off, or for a landing in progress we can no longer plan.
     pub plan: Option<crate::invasion::Plan>,
+    /// The force crosses in boats ([`boats_assault`]): its ships do not carry it, and the port builds none.
+    pub boats: bool,
+    /// The force can come across: in boats, in our ships ([`FERRY_TRIPS`]), or once the port has built the
+    /// missing ones within `invasion::FLEET_TURNS`. (Switch `INVASION`: its plan says so.) Only a city we
+    /// are landing near already is a target without it.
+    pub carried: bool,
 }
 
 impl Amph {
@@ -92,12 +107,13 @@ impl Amph {
 
 /// Our army units (able to attack, on land) within two plots of city plot `cp`: a landing in
 /// progress against that specific city.
-fn army_near_city(g: &Game, p: PlayerId, cp: PlotIdx) -> i32 {
+fn army_near_city(g: &Game, p: PlayerId, cp: PlotIdx) -> Vec<UnitId> {
     let (cx, cy) = g.map.xy(cp);
     g.players[p]
         .units
         .iter()
-        .filter(|&&u| {
+        .copied()
+        .filter(|&u| {
             if !g.units.contains(u) || g.unit_is_cargo(u) || !crate::military::is_army_unit(g, u) {
                 return false;
             }
@@ -105,7 +121,7 @@ fn army_near_city(g: &Game, p: PlayerId, cp: PlotIdx) -> i32 {
             let (x, y) = g.map.xy(q);
             g.map.plots[q].area == g.map.plots[cp].area && g.plot_distance(x, y, cx, cy) <= 2
         })
-        .count() as i32
+        .collect()
 }
 
 /// Does group `grp` stand on `to`, or have a way there?
@@ -190,16 +206,72 @@ pub(crate) fn assault_ship(g: &Game, t: UnitId, staging: PlotIdx) -> bool {
     is_transport_type(&g.d.units[g.units[t].unit_type]) && g.units[t].ai_type == Some(UnitAIType::UNITAI_ASSAULT_SEA) && g.units[t].group.is_some_and(|gr| has_way(g, gr, staging))
 }
 
-/// Transports of ours that serve the assault from `staging` ([`assault_ship`]), alive or in training.
-fn assault_ships(g: &Game, p: PlayerId, staging: PlotIdx) -> i32 {
-    let alive = g.players[p].units.iter().filter(|&&t| assault_ship(g, t, staging)).count() as i32;
-    alive + g.players[p].ai_num_train_ai_units[UnitAIType::UNITAI_ASSAULT_SEA]
-}
-
-/// The empty ones of [`assault_ships`] that are not on `here`: more room for a fleet that waits there.
+/// The transports that serve the assault from `staging` ([`assault_ship`]), alive or in training, that are
+/// empty and not on `here`: more room for a fleet that waits there.
 fn ships_coming(g: &Game, p: PlayerId, here: PlotIdx, staging: PlotIdx) -> i32 {
     let alive = g.players[p].units.iter().filter(|&&t| is_transport_type(&g.d.units[g.units[t].unit_type]) && g.unit_plot(t) != here && g.unit_get_cargo_units(t).is_empty() && assault_ship(g, t, staging)).count() as i32;
     alive + g.players[p].ai_num_train_ai_units[UnitAIType::UNITAI_ASSAULT_SEA]
+}
+
+/// Room for soldiers in the transports of ours that serve the assault from `staging` ([`assault_ship`]),
+/// alive or in training (one of those counted at `cargo_each`).
+fn assault_capacity(g: &Game, p: PlayerId, staging: PlotIdx, cargo_each: i32) -> i32 {
+    let alive: i32 = g.players[p].units.iter().filter(|&&t| assault_ship(g, t, staging)).map(|&t| g.d.units[g.units[t].unit_type].cargo_space).sum();
+    alive + g.players[p].ai_num_train_ai_units[UnitAIType::UNITAI_ASSAULT_SEA] * cargo_each
+}
+
+/// The trips in which our ships may bring the force across when no more of them can be built.
+const FERRY_TRIPS: i32 = 2;
+
+/// Whether the ships for `need` soldiers are there or the port of `staging` builds them in time
+/// ([`Amph::carried`]).
+fn ships_in_time(g: &Game, p: PlayerId, staging: CityId, need: i32) -> bool {
+    let ship = best_unit(g, staging, Role::Transport);
+    let cargo_each = ship.map_or(1, |u| g.d.units[u].cargo_space.max(1));
+    let room = assault_capacity(g, p, g.city_plot(staging), cargo_each);
+    if room * FERRY_TRIPS >= need {
+        return true;
+    }
+    let Some(ship) = ship else { return false };
+    let missing = (need - room + cargo_each - 1) / cargo_each;
+    // (Hammers a turn, not `city_production_turns_left_unit`: what the city has begun does not count.)
+    let cost = g.city_production_needed_unit(staging, ship);
+    let rate = g.city_production_difference(staging, cost, 0, g.city_production_modifier_unit(staging, ship), false, false);
+    rate > 0 && missing as i64 * cost as i64 <= rate as i64 * crate::invasion::FLEET_TURNS as i64
+}
+
+/// Can an army cross in boats (docs/NAVAL.md, 3.2) from our port on `from` to the coast beside the city
+/// on `cp` within [`BOATS_ASSAULT`] turns, over water in our range that no enemy closes or patrols
+/// ([`boats_way`]), with no enemy warship in sight of either shore?
+/// (`open`: whose borders are open to us once at war with its owner, [`crate::diplomacy::open_teams`].)
+fn boats_assault(g: &Game, p: PlayerId, from: PlotIdx, cp: PlotIdx, open: &[bool]) -> bool {
+    let team = g.players[p].team;
+    let ground: Vec<(PlotIdx, i32)> = landing_ground(g, cp).into_iter().map(|l| (l, 0)).collect();
+    let mut safe = vec![None; g.map.seas.len()];
+    boats_way(g, team, from, &ground, BOATS_ASSAULT, |q| {
+        g.plot_get_team(q).is_none_or(|o| open[o.idx()]) && g.map.plots[q].sea.is_none_or(|s| *safe[s.idx()].get_or_insert_with(|| !matches!(g.sea_state_known(s, team).control, SeaControl::HeldBy(_) | SeaControl::Contested(_))))
+    }) && !enemy_warship_near(g, team, from, 3)
+        && !enemy_warship_near(g, team, cp, 3)
+}
+
+/// The city plot the land group `grp` crosses in boats to attack: at sea, its mission the assault on it
+/// ([`cross`]).
+fn crossing_to(g: &Game, grp: GroupId) -> Option<PlotIdx> {
+    let head = g.group_get_head_unit(grp)?;
+    if g.groups[grp].ai_mission_ai_type != Some(MissionAIType::MISSIONAI_ASSAULT) || !g.unit_is_in_boats(head) {
+        return None;
+    }
+    g.group_ai_get_mission_ai_plot(grp)
+}
+
+/// Our army units in boats on their way to the city on `cp`.
+fn army_crossing(g: &Game, p: PlayerId, cp: PlotIdx) -> Vec<UnitId> {
+    g.players[p].groups.iter().filter(|&&grp| g.groups.contains(grp) && crossing_to(g, grp) == Some(cp)).flat_map(|&grp| g.groups[grp].units.iter().copied()).filter(|&u| crate::military::is_army_unit(g, u)).collect()
+}
+
+/// Our army units ashore in the port on `staging`.
+fn army_in_port(g: &Game, p: PlayerId, staging: PlotIdx) -> Vec<UnitId> {
+    g.map.plots[staging].units.iter().copied().filter(|&u| g.units[u].owner == p && !g.unit_is_cargo(u) && crate::military::is_army_unit(g, u)).collect()
 }
 
 /// The plots beside the city on `cp` an army can land on: land, not impassable, no city.
@@ -322,9 +394,9 @@ pub fn amphibious_city_in(g: &Game, cache: Option<&crate::forecast::Cache>, p: P
     if ports.is_empty() {
         return None;
     }
-    // We must be able to carry an army across (a transport now, or one we can build): no point
+    // We must be able to carry an army across (a transport now, or one we can build, or boats): no point
     // declaring or preparing an amphibious war we have no ships for (good transports come late).
-    if num_transports(g, p) == 0 && !ports.iter().any(|&c| best_unit(g, c, Role::Transport).is_some()) {
+    if !g.team_has_sailing(team) && num_transports(g, p) == 0 && !ports.iter().any(|&c| best_unit(g, c, Role::Transport).is_some()) {
         return None;
     }
     let our_areas: Vec<Option<AreaId>> = g.players[p].cities.iter().map(|&c| g.map.plots[g.city_plot(c)].area).collect();
@@ -362,10 +434,21 @@ pub fn amphibious_city_in(g: &Game, cache: Option<&crate::forecast::Cache>, p: P
         let need = amph_need(g, p, c);
         let value = amph_value(g, c);
         let score = value * 1000 / (need as i64 * 100 + dist as i64 * 25 + 200);
-        let landed = army_near_city(g, p, cp);
-        let amph = Amph { city: c, plot: cp, owner: other, staging, staging_plot: g.city_plot(staging), need, value, dist, score, landed, under_way: false, plan: None };
+        let landed = army_near_city(g, p, cp).len() as i32;
+        let mut amph = Amph { city: c, plot: cp, owner: other, staging, staging_plot: g.city_plot(staging), need, value, dist, score, landed, under_way: false, plan: None, boats: false, carried: true };
         if invasion {
             all.push(amph);
+            continue;
+        }
+        // (Those on their way over are a landing in progress too.)
+        amph.landed += army_crossing(g, p, cp).len() as i32;
+        // In our ships when they carry the whole force; else in boats over a strait; else in ships still to
+        // build. A city no fleet is ready for in time is no target: its army would stand in port for the
+        // whole war.
+        let ready = assault_capacity(g, p, amph.staging_plot, 1) >= need;
+        amph.boats = !ready && boats_assault(g, p, amph.staging_plot, cp, &waters.open);
+        amph.carried = ready || amph.boats || ships_in_time(g, p, staging, need);
+        if !amph.carried && amph.landed == 0 {
             continue;
         }
         // A city we are already landing near outranks a higher-scoring one we have not reached:
@@ -706,28 +789,42 @@ pub(crate) const BOATS_VOYAGE: i32 = 15;
 /// estimate for production, which has no settler yet; the settler asks the path finder.
 pub(crate) fn boats_reach(g: &Game, p: PlayerId, from: PlotIdx, sites: &[(PlotIdx, i32)]) -> bool {
     let team = g.players[p].team;
+    boats_way(g, team, from, sites, BOATS_VOYAGE, |q| not_closed(g, team, q))
+}
+
+/// Is `q` water a team in boats may cross: known to it, in its range, and not impassable?
+fn boat_water(g: &Game, team: TeamId, q: PlotIdx) -> bool {
+    g.plot_is_water(q) && !g.plot_is_impassable(q) && g.map.plots[q].revealed[team] && g.plot_in_sea_range(team, q)
+}
+
+/// Is `q` in no borders closed to `team` now?
+fn not_closed(g: &Game, team: TeamId, q: PlotIdx) -> bool {
+    let owner = g.plot_get_team(q);
+    g.team_is_friendly_territory(team, owner) || owner.is_none_or(|o| g.at_war(team, o) || g.team_is_open_borders(team, o))
+}
+
+/// Is `q` water `team` knows, in its range, and not closed to it?
+pub(crate) fn open_water(g: &Game, team: TeamId, q: PlotIdx) -> bool {
+    boat_water(g, team, q) && not_closed(g, team, q)
+}
+
+/// Do boats of `team` come from its port on `from` ashore on one of `sites` in `turns` turns, over water
+/// ([`boat_water`]) that `open` accepts?
+fn boats_way(g: &Game, team: TeamId, from: PlotIdx, sites: &[(PlotIdx, i32)], turns: i32, mut open: impl FnMut(PlotIdx) -> bool) -> bool {
     if !g.team_has_sailing(team) {
         return false;
     }
-    let open = |q: PlotIdx| {
-        let owner = g.map.plots[q].owner.map(|o| g.players[o].team);
-        g.plot_is_water(q)
-            && !g.plot_is_impassable(q)
-            && g.map.plots[q].revealed[team]
-            && g.plot_in_sea_range(team, q)
-            && (g.team_is_friendly_territory(team, owner) || owner.is_none_or(|o| g.at_war(team, o) || g.team_is_open_borders(team, o)))
-    };
     let mut seen = vec![false; g.map.num_plots()];
     let mut edge = vec![from];
     seen[from.idx()] = true;
     // (The last turn is the landing.)
-    for _ in 1..BOATS_VOYAGE {
+    for _ in 1..turns {
         let mut next = Vec::new();
         for at in edge {
             let (x, y) = g.map.xy(at);
             for i in 0..DirectionType::NUM {
                 let Some(q) = g.plot_direction(x, y, DirectionType::from_usize(i)) else { continue };
-                if !seen[q.idx()] && open(q) {
+                if !seen[q.idx()] && boat_water(g, team, q) && open(q) {
                     seen[q.idx()] = true;
                     if sites.iter().any(|&(site, _)| lands_beside(g, team, q, site)) {
                         return true;
@@ -836,7 +933,7 @@ pub fn settler_overseas(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: Un
 // Armies stranded overseas (the army's side: `stranded.rs`)
 // ----------------------------------------------------------------------------
 
-/// The plots where armies of ours wait in a port for a ship (their group's mission AI
+/// The plots where armies of ours wait in a port, or on an open coast, for a ship (their group's mission AI
 /// `MISSIONAI_PICKUP` on the plot they stand on, while they are overseas).
 pub(crate) fn armies_waiting(g: &Game, p: PlayerId) -> Vec<PlotIdx> {
     let mut out: Vec<PlotIdx> = Vec::new();
@@ -855,6 +952,16 @@ pub(crate) fn armies_waiting(g: &Game, p: PlayerId) -> Vec<PlotIdx> {
         out.push(here);
     }
     out
+}
+
+/// Where a ship takes the army on `q` aboard: in the port there, else on the water beside it (the army
+/// steps aboard from the shore, `stranded::board`).
+fn takes_aboard_at(g: &Game, ship: PlotIdx, q: PlotIdx) -> bool {
+    if g.map.plots[q].plot_city.is_some() {
+        return ship == q;
+    }
+    let ((x, y), (qx, qy)) = (g.map.xy(ship), g.map.xy(q));
+    g.plot_is_water(ship) && g.plot_distance(x, y, qx, qy) == 1
 }
 
 /// A transport of ours on its way to (or waiting beside) an army on `q`, other than `except`.
@@ -907,14 +1014,12 @@ pub(crate) fn new_ship_for_army(g: &Game, p: PlayerId, ut: UnitType, from: PlotI
     }
     let mut flood = crate::reach::Flood::default();
     for t in ships {
-        let mut left = open.len();
+        let mut left = open.clone();
         let reach = flood.run_until(g, t, PICKUP_VOYAGE, false, |r| {
-            if open.contains(&r.plot) {
-                left -= 1;
-            }
-            left == 0
+            left.retain(|&q| !takes_aboard_at(g, r.plot, q));
+            left.is_empty()
         });
-        open.retain(|&q| !(reach.iter().any(|r| r.plot == q) && g.units[t].group.is_some_and(|gr| has_way(g, gr, q))));
+        open.retain(|&q| !(reach.iter().any(|r| takes_aboard_at(g, r.plot, q) && g.units[t].group.is_some_and(|gr| has_way(g, gr, r.plot)))));
         if open.is_empty() {
             return false;
         }
@@ -923,7 +1028,7 @@ pub(crate) fn new_ship_for_army(g: &Game, p: PlayerId, ut: UnitType, from: PlotI
 }
 
 /// An empty transport and our stranded armies (`stranded.rs`): it waits where an army of ours waits
-/// for a ship (in a port of another team that both may enter), or beside an army of ours that has
+/// for a ship (in a port of another team that both may enter; on an open coast, on the water beside it), or beside an army of ours that has
 /// nothing left to fight on its landmass and may step aboard from the shore (`stranded::stranded_at`;
 /// `stranded::board` orders that step with `MOVE_BOATS`); else it sails to the waiting army
 /// it reaches soonest that no other transport of ours is on its way to. True if it took one of
@@ -950,12 +1055,14 @@ pub(crate) fn pickup(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, here: 
         return false;
     }
     let reach = v.flood.run(g, u, PICKUP_VOYAGE, false);
-    let Some(r) = reach.iter().filter(|r| open.contains(&r.plot) && has_way(g, grp, r.plot)).min_by_key(|r| (r.turns, r.plot)).copied() else { return false };
-    crate::trace!(g, p, "transport {:?} sails from {:?} for the army waiting at {:?}", u, g.map.xy(here), g.map.xy(r.plot));
-    g.tel_decision(p, "stranded", "pickup_sail", "overseas", 1, String::new);
-    push_pickup(g, grp, MissionType::MISSION_MOVE_TO, r.plot, r.plot);
+    let mut goals: Vec<(i32, PlotIdx, PlotIdx)> = reach.iter().filter_map(|r| open.iter().copied().find(|&q| takes_aboard_at(g, r.plot, q)).map(|q| (r.turns, r.plot, q))).collect();
+    goals.sort();
+    let Some((to, army)) = first_with_a_sea_way(g, grp, goals.into_iter().map(|(_, to, q)| (to, q)).collect()) else { return false };
+    crate::trace!(g, p, "transport {:?} sails from {:?} for the army waiting at {:?}", u, g.map.xy(here), g.map.xy(army));
+    g.tel_decision(p, "stranded", "pickup_sail", if g.map.plots[army].plot_city.is_some() { "overseas" } else { "coast" }, 1, String::new);
+    push_pickup(g, grp, MissionType::MISSION_MOVE_TO, to, army);
     if alive(g, grp) && g.group_ready_to_move(grp, false) {
-        push_pickup(g, grp, MissionType::MISSION_SKIP, r.plot, r.plot);
+        push_pickup(g, grp, MissionType::MISSION_SKIP, to, army);
     }
     true
 }
@@ -1049,8 +1156,9 @@ fn army_aboard(g: &Game, t: UnitId) -> i32 {
 /// carry, with what has already landed next to the target, falls short of the force the target
 /// needs (at most four against a garrison we have not seen) and more can still come (committed
 /// units that have a way to the staging port with room for them, or that port training for the
-/// assault: production builds the transports and the attackers, `assault_production`); with nothing
-/// more able to board, it ferries what it carries. The army and the empty ships gather in the staging
+/// assault, or still to: production builds the transports and the attackers one by one,
+/// `assault_production`, [`fleet_grows`]); with nothing more able to board, it ferries what it carries
+/// when that is a good part of the force ([`FERRY_TRIPS`]), and else puts it ashore. The army and the empty ships gather in the staging
 /// port: loaded in another one (the target, and with it the staging port, has changed), the transport
 /// goes there to wait, or sails with what it has if it cannot reach it. A fleet for a war still being
 /// prepared waits there, loaded, for the declaration ([`invasion_ready`] is its call for it). Then the
@@ -1070,6 +1178,11 @@ fn fleet_waits(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, amph: &Amph)
     // What has landed next to the target already counts: the trips after the first reinforce it.
     let required = force_required(g, v.team, amph);
     let have = aboard + amph.landed;
+    if amph.boats {
+        // The whole force crosses the strait in boats, together (`amphibious`): these with it.
+        stand_down(g, p, grp, here, "boats");
+        return true;
+    }
     if have < required {
         // More can still come: committed units (in the staging port or with a way to it), with room for them here or in transports with a way there or in
         // training; or the staging port training for the assault (a unit of an army role: no other boards).
@@ -1078,7 +1191,11 @@ fn fleet_waits(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, amph: &Amph)
         let ships_coming = ships_coming(g, p, here, staging);
         let walking: i32 = committed_groups(g, p, amph).iter().map(|&gr| g.groups[gr].units.iter().filter(|&&o| !g.unit_is_cargo(o)).count() as i32).sum();
         let training = g.map.plots[staging].plot_city.is_some_and(|c| g.city_production_unit(c).is_some_and(|ut| g.d.units[ut].attack_rating() > 0 && g.d.units[ut].domain_type == Some(DomainType::DOMAIN_LAND)) && g.city_production_unit_ai(c).is_some_and(crate::military::is_army_ai));
-        let mut more = (walking > 0 || training) && (room > 0 || ships_coming > 0);
+        // The staging port trains one ship and one soldier at a time, between other things: what it is
+        // still to train of them (`assault_production`) comes too, unless the fleet has long stopped growing.
+        let city = g.map.plots[staging].plot_city;
+        let (more_ships, more_army) = if fleet_grows(g, p, &ships, amph) { (city.is_some_and(|c| ship_wanted(g, p, c, amph).is_some()), staging_army(g, p, amph) < amph.need && city.and_then(|c| attacker(g, c)).is_some()) } else { (false, false) };
+        let mut more = (walking > 0 || training || more_army) && (room > 0 || ships_coming > 0 || more_ships);
         if more && here != staging {
             // None of them comes here: to the staging port.
             if to_staging(g, v, grp, u, staging, aboard) {
@@ -1088,8 +1205,8 @@ fn fleet_waits(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, amph: &Amph)
         }
         // Nothing more can board (no room, no ship coming): waiting cannot grow the load, so the
         // transports ferry what they carry and the landings pile up beside the target
-        // (`transport_assault`). (Waiting there for half the force deadlocked a port whose only
-        // transport carries one unit.)
+        // (`transport_assault`), if a few trips make the force ([`FERRY_TRIPS`]); else the army goes
+        // ashore again (below): landed, it would stand beside a city it cannot take until it dies.
         if more {
             crate::trace!(g, p, "assault fleet at {:?} waits: {} aboard and {} landed of {} needed (room {}, {} ships, {} units walking, training {})", g.map.xy(here), aboard, amph.landed, required, room, ships_coming, walking, training);
             // What holds it: units walking or in training, and room here or a ship still to come.
@@ -1107,9 +1224,15 @@ fn fleet_waits(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, amph: &Amph)
                     .i("ships_coming", ships_coming as i64)
                     .i("walking", walking as i64)
                     .b("training", training)
+                    .b("more_ships", more_ships)
+                    .b("more_army", more_army)
                     .end()
             });
             skip(g, grp);
+            return true;
+        }
+        if have * FERRY_TRIPS < required {
+            stand_down(g, p, grp, here, "too_few");
             return true;
         }
     }
@@ -1132,6 +1255,16 @@ fn fleet_waits(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, amph: &Amph)
         g.tel_decision(p, "military", "fleet_escorted", "fleet", escorts as i64, String::new);
     }
     false
+}
+
+/// Is the fleet in port (`ships`) still growing: a ship of the assault, or a soldier in the staging port
+/// or aboard, is at most [`FLEET_PATIENCE`] turns old? (A port that has built nothing for the assault for
+/// so long, though it could, builds other things.)
+fn fleet_grows(g: &Game, p: PlayerId, ships: &[UnitId], amph: &Amph) -> bool {
+    let young = |u: UnitId| g.game_turn() - g.units[u].game_turn_created <= FLEET_PATIENCE;
+    g.players[p].units.iter().any(|&t| young(t) && assault_ship(g, t, amph.staging_plot))
+        || g.map.plots[amph.staging_plot].units.iter().any(|&u| g.units[u].owner == p && young(u) && crate::military::is_army_unit(g, u))
+        || ships.iter().any(|&t| g.unit_get_cargo_units(t).into_iter().any(young))
 }
 
 /// The force the assault on `amph` sails with, of the `need` its city wants: an unseen garrison is a
@@ -1349,11 +1482,12 @@ fn board(g: &mut Game, p: PlayerId, grp: GroupId, u: UnitId, here: PlotIdx) {
     }
 }
 
-/// Is a second wave on its way to the landed stack: an army aboard a transport of ours, or the
-/// invasion prepared with units of its force still on the staging side?
+/// Is a second wave on its way to the landed stack: an army aboard a transport of ours or in boats, or the
+/// invasion prepared (switch `INVASION` off: with a way across, [`Amph::carried`]) with units of its force
+/// still on the staging side?
 fn second_wave(g: &Game, p: PlayerId, amph: &Amph) -> bool {
     let at_sea = g.players[p].units.iter().any(|&t| g.units.contains(t) && is_transport_type(&g.d.units[g.units[t].unit_type]) && army_aboard(g, t) > 0);
-    at_sea || amph.prepared(g, p) && !committed_groups(g, p, amph).is_empty()
+    at_sea || !army_crossing(g, p, amph.plot).is_empty() || amph.prepared(g, p) && amph.carried && !committed_groups(g, p, amph).is_empty()
 }
 
 /// A stack landed on the target's landmass takes the city. Successive trips land only the
@@ -1390,12 +1524,14 @@ fn assault_landed(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, amph: &Am
     if dist <= 1 {
         // Beside the city: strike if this (merged) stack can take it, else gather on the rally
         // plot for the next landings (a lone unit beside a strong city must not be thrown away).
+        let mut hopeless = false;
         let can_strike = if crate::military::forecast_on(g, v.p) {
             let rule = crate::military::Rule::Field { city: true, capture: true, fought: false, hurt: false };
             let attacks = crate::military::pool_attack(g, v.p, here, tp);
             !attacks.is_empty() && {
                 let call = crate::military::field_call(g, v, v.p, &attacks, tp, rule, Some("landing"), || crate::military::field_sim(g, grp, tp).map(|s| (crate::military::field_go(&s, true, true, false, false), s)));
                 crate::trace!(g, v.p, "landed stack {:?} on {:?}: {:?}", grp, g.map.xy(tp), call);
+                hopeless = call.est.map_or(call.why == "hopeless", |e| e.p_take == 0);
                 call.go
             }
         } else {
@@ -1415,6 +1551,16 @@ fn assault_landed(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, amph: &Am
             // re-embark, though the rules let it step from the shore onto a ship with `MOVE_BOATS`.)
             crate::trace!(g, v.p, "landed stack {:?} digs in next to {:?}: no second wave", grp, g.map.xy(tp));
             g.tel_decision(v.p, "invasion", "landed", "dig_in", 1, String::new);
+            hold(g, grp);
+        } else if !crate::invasion::on(g, v.p) && !second_wave(g, v.p, amph) && !g.city_siege_counts(amph.city) {
+            // Nobody comes to help, and the siege does not wear the garrison down: a stack that cannot take
+            // the city goes home, aboard a ship beside it or in boats; one that may yet, or has no way home,
+            // digs in and heals.
+            if hopeless && crate::stranded::withdraw(g, grp, u, here) {
+                return true;
+            }
+            crate::trace!(g, v.p, "landed stack {:?} digs in next to {:?}: no second wave", grp, g.map.xy(tp));
+            g.tel_decision(v.p, "military", "landed", "dig_in", 1, String::new);
             hold(g, grp);
         } else {
             if crate::invasion::on(g, v.p) {
@@ -1440,7 +1586,7 @@ fn assault_landed(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, amph: &Am
 }
 
 /// Is the invasion of team `target` ready to sail: the force the fleet sails with (`fleet_waits`,
-/// [`force_required`]) aboard the transports in the staging port or landed? Not for a team we can reach by
+/// [`force_required`]) aboard the transports in the staging port (in it, when it crosses in boats) or landed? Not for a team we can reach by
 /// land (`by_land`; against it the army stages on land, `diplomacy::staged_army`). With switch
 /// `INVASION`: its plan affordable and the plan's force aboard. For a war across the water this is the
 /// army at the border (`diplomacy::manage`, WAR_STAGING): the war is declared and the fleet sails.
@@ -1452,8 +1598,12 @@ pub fn invasion_ready(g: &Game, p: PlayerId, target: TeamId, by_land: bool) -> b
     }
     let Some(other) = crate::diplomacy::team_leader(g, target) else { return false };
     let Some(amph) = amphibious_city(g, p, other) else { return false };
-    let aboard: i32 = invasion_ships(g, p, amph.staging_plot).iter().map(|&t| army_aboard(g, t)).sum();
+    let mut aboard: i32 = invasion_ships(g, p, amph.staging_plot).iter().map(|&t| army_aboard(g, t)).sum();
     if !invasion {
+        if amph.boats {
+            // (Those who cross in boats wait ashore.)
+            aboard += army_in_port(g, p, amph.staging_plot).len() as i32;
+        }
         return aboard + amph.landed >= force_required(g, team, &amph);
     }
     let Some(plan) = amph.plan.as_ref().filter(|pl| pl.affordable) else { return false };
@@ -1470,6 +1620,77 @@ pub fn landed_beside(g: &Game, v: &View, u: UnitId) -> bool {
     let here = g.unit_plot(u);
     let ((x, y), (tx, ty)) = (g.map.xy(here), g.map.xy(amph.plot));
     g.map.plots[here].area == g.map.plots[amph.plot].area && g.plot_distance(x, y, tx, ty) <= 1
+}
+
+/// A committed stack in the staging port of an assault in boats ([`Amph::boats`]): it leaves once the
+/// force the target needs is in port, on its way or landed, so all of it crosses together, or once those
+/// here take the city by the forecast (`invasion::BAR`): the need counts twice the garrison we see, however
+/// weak it is. Until then, and while the war is still being prepared, it waits.
+fn boats_board(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx, amph: &Amph) {
+    let p = v.p;
+    // (Counted now: the stacks before this one have left this turn.)
+    let mut force = army_in_port(g, p, here);
+    force.extend(army_crossing(g, p, amph.plot));
+    force.extend(army_near_city(g, p, amph.plot));
+    force.sort();
+    let have = force.len() as i32;
+    let enough = |g: &Game| {
+        crate::view::sees_units(g, v.team, amph.plot)
+            && crate::invasion::landing_plot(g, p, amph.plot, here).is_some_and(|landing| {
+                let extras = crate::invasion::enemy_support(g, p, amph.plot);
+                let war = crate::invasion::war_test(g, p, amph.owner);
+                crate::invasion::take(g, Some(&v.forecasts), &force, landing, amph.plot, &extras, war).is_some_and(|e| e.p_take >= crate::invasion::BAR)
+            })
+    };
+    let required = force_required(g, v.team, amph);
+    if g.at_war(v.team, g.players[amph.owner].team) && (have >= required || enough(g)) && cross(g, grp, here, amph.plot, BOATS_ASSAULT) {
+        crate::trace!(g, p, "assault stack {:?} leaves {:?} in boats for {:?}: {} of {} needed", grp, g.map.xy(here), g.map.xy(amph.plot), have, required);
+        g.tel_decision(p, "military", "boats_assault", "leave", have as i64, String::new);
+        return;
+    }
+    crate::trace!(g, p, "assault stack {:?} waits at {:?} to cross in boats: {} of {} needed", grp, g.map.xy(here), have, required);
+    g.tel_decision(p, "military", "boats_assault", "wait", have as i64, String::new);
+    skip(g, grp);
+}
+
+/// Land group `grp` goes in boats to the coast beside the city on `cp`, if a way of at most `turns` turns
+/// leads there: to the plot where most of our army is or goes, then the nearest, then the best ground. Its
+/// mission is the assault on the city, which it keeps at sea ([`crossing_to`]). True if its turn is over.
+fn cross(g: &mut Game, grp: GroupId, here: PlotIdx, cp: PlotIdx, turns: i32) -> bool {
+    let Some(head) = g.group_get_head_unit(grp) else { return false };
+    if !g.groups[grp].units.iter().all(|&o| g.unit_can_use_boats(o)) {
+        return false;
+    }
+    let (p, team) = (g.units[head].owner, g.unit_get_team(head));
+    let bound = |l: PlotIdx| {
+        let to = g.map.xy(l);
+        let ashore = g.map.plots[l].units.iter().filter(|&&o| g.units[o].owner == p && crate::military::is_army_unit(g, o)).count();
+        let coming: usize = g.players[p]
+            .groups
+            .iter()
+            .filter(|&&gr| gr != grp && g.groups.contains(gr) && crossing_to(g, gr) == Some(cp) && g.groups[gr].mission_queue.iter().any(|m| m.mission_type == MissionType::MISSION_MOVE_TO && (m.data1, m.data2) == to))
+            .map(|&gr| g.groups[gr].units.len())
+            .sum();
+        ashore + coming
+    };
+    let best = landing_ground(g, cp)
+        .into_iter()
+        .filter_map(|l| {
+            let path = g.group_find_path(grp, here, l, MOVE_BOATS | MOVE_IGNORE_DANGER).filter(|path| path.turns <= turns)?;
+            Some(((bound(l), std::cmp::Reverse(path.turns), g.plot_defense_modifier(l, Some(team), true), std::cmp::Reverse(l)), l))
+        })
+        .max();
+    let Some((_, site)) = best else { return false };
+    let (x, y) = g.map.xy(site);
+    let assault = Some(MissionAIType::MISSIONAI_ASSAULT);
+    g.group_push_mission(grp, MissionType::MISSION_MOVE_TO, x, y, MOVE_BOATS | MOVE_IGNORE_DANGER, false, false, assault, Some(cp), None);
+    if alive(g, grp) && g.group_ready_to_move(grp, true) {
+        if g.group_plot(grp) == Some(here) && !g.plot_is_water(here) {
+            return false; // (It did not leave.)
+        }
+        g.group_push_mission(grp, MissionType::MISSION_SKIP, -1, -1, 0, false, false, assault, Some(cp), None);
+    }
+    true
 }
 
 /// One decision for an army stack when an amphibious invasion is on. True if it was handled
@@ -1493,6 +1714,8 @@ pub fn amphibious(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     if here == amph.staging_plot {
         if crate::invasion::on(g, p) {
             invasion_boards(g, p, grp, u, here, &amph);
+        } else if amph.boats {
+            boats_board(g, v, grp, here, &amph);
         } else {
             board(g, p, grp, u, here);
         }
@@ -1536,8 +1759,7 @@ fn staging_army(g: &Game, p: PlayerId, amph: &Amph) -> i32 {
 }
 
 /// Production hook for the staging port: with no army there at all ([`staging_army`]) an attacker
-/// first; then the transports to carry the force the assault needs in one wave (one in training
-/// counts), then attackers up to that force (capped, so the port does not build endlessly).
+/// first; then the transports to carry the force the assault needs in one wave ([`ship_wanted`]), then attackers up to that force (capped, so the port does not build endlessly).
 pub fn assault_production(g: &Game, c: CityId) -> Option<Choice> {
     let p = g.cities[c].owner;
     if g.player_is_barbarian(p) {
@@ -1564,32 +1786,43 @@ pub fn assault_production(g: &Game, c: CityId) -> Option<Choice> {
         }
         return None;
     }
-    let attacker = || best_unit(g, c, Role::CityAttack).or_else(|| best_unit(g, c, Role::Attack)).map(|u| Choice::Train(u, UnitAIType::UNITAI_ATTACK));
     // No fleet for an army that is not there (it may stand on another landmass, from which it
     // never boards here).
     let army = staging_army(g, p, &amph);
     if army == 0 {
-        if let Some(choice) = attacker() {
+        if let Some(choice) = attacker(g, c) {
             return Some(choice);
         }
     }
-    // Transports dedicated to the assault (settlers' transports are often busy ferrying settlers
-    // and never free to carry the army, so the assault wants its own). Build enough to carry the
-    // whole assault force in one wave -- a single transport only trickles a few units per trip,
-    // which rarely masses enough on the beach to take a defended city; a fleet lands the force
-    // fast enough to strike. Capped by what one assault needs (ceil(need / cargo per ship)).
-    if let Some(u) = best_unit(g, c, Role::Transport) {
-        let cargo_each = g.d.units[u].cargo_space.max(1);
-        let want = (amph.need + cargo_each - 1) / cargo_each;
-        if assault_ships(g, p, amph.staging_plot) < want {
-            return Some(Choice::Train(u, UnitAIType::UNITAI_ASSAULT_SEA));
-        }
+    if let Some(u) = ship_wanted(g, p, c, &amph) {
+        return Some(Choice::Train(u, UnitAIType::UNITAI_ASSAULT_SEA));
     }
     // Enough attackers for one assault (defenders x2, from `need`), of those that can board here.
     if army < amph.need {
-        return attacker();
+        return attacker(g, c);
     }
     None
+}
+
+/// The soldier the staging port `c` trains for the assault.
+fn attacker(g: &Game, c: CityId) -> Option<Choice> {
+    best_unit(g, c, Role::CityAttack).or_else(|| best_unit(g, c, Role::Attack)).map(|u| Choice::Train(u, UnitAIType::UNITAI_ATTACK))
+}
+
+/// The transport the staging port `c` should train now for the assault on `amph`, if one is missing (one in
+/// training counts).
+/// Transports dedicated to the assault (settlers' transports are often busy ferrying settlers
+/// and never free to carry the army, so the assault wants its own). Enough to carry the
+/// whole assault force in one wave -- a single transport only trickles a few units per trip,
+/// which rarely masses enough on the beach to take a defended city; a fleet lands the force
+/// fast enough to strike. None for a force that crosses in boats, and none for one that can never be carried
+/// ([`Amph::carried`]).
+fn ship_wanted(g: &Game, p: PlayerId, c: CityId, amph: &Amph) -> Option<UnitType> {
+    if amph.boats || !amph.carried {
+        return None;
+    }
+    let u = best_unit(g, c, Role::Transport)?;
+    (assault_capacity(g, p, amph.staging_plot, g.d.units[u].cargo_space.max(1)) < amph.need).then_some(u)
 }
 
 /// One decision for a transport led by `u`.
@@ -2101,7 +2334,7 @@ pub(crate) fn walk_home_in_boats(g: &mut Game, grp: GroupId, here: PlotIdx) -> b
 }
 
 /// A land group of ours in boats (section 8): a settler's goes on to its site
-/// (`expansion::settler_in_boats`); any other, and one with no site left, goes on to the nearest city of
+/// (`expansion::settler_in_boats`), an army on its way to attack a city ([`cross`]) to its coast; any other, and one with no site left, goes on to the nearest city of
 /// ours it reaches in boats (`MOVE_BOATS`), else waits. True: its turn is over.
 pub(crate) fn in_boats(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     if v.barbarian || !g.unit_is_in_boats(u) {
@@ -2112,6 +2345,12 @@ pub(crate) fn in_boats(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: Uni
         return true;
     }
     let here = g.unit_plot(u);
+    if let Some(cp) = crossing_to(g, grp) {
+        let enemy = g.map.plots[cp].plot_city.is_some_and(|c| g.team_at_full_war(v.team, g.city_team(c)));
+        if enemy && cross(g, grp, here, cp, BOATS_ASSAULT) {
+            return true;
+        }
+    }
     crate::trace!(g, v.p, "group {:?} ({} units) in boats at {:?}", grp, g.groups[grp].units.len(), g.map.xy(here));
     match boats_home(g, v.p, grp, here) {
         Some(home) => {
@@ -2306,7 +2545,18 @@ mod tests {
     /// The invasion of (14, 5) from the city `staging`, wanting `need` attackers.
     fn invasion_from(g: &Game, staging: CityId, need: i32) -> Amph {
         let plot = g.map.plot_xy(14, 5).unwrap();
-        Amph { city: staging, plot, owner: PlayerId(1), staging, staging_plot: g.city_plot(staging), need, value: 0, dist: 0, score: 0, landed: 0, under_way: false, plan: None }
+        Amph { city: staging, plot, owner: PlayerId(1), staging, staging_plot: g.city_plot(staging), need, value: 0, dist: 0, score: 0, landed: 0, under_way: false, plan: None, boats: false, carried: true }
+    }
+
+    /// City `c` makes hammers enough for a fleet in time ([`ships_in_time`]).
+    fn industrious(g: &mut Game, c: CityId) {
+        g.city_change_base_yield_rate(c, YieldType::YIELD_PRODUCTION, 100);
+    }
+
+    /// Nothing for the assault has come for long: the port's next ship or soldier is not waited for
+    /// ([`fleet_grows`]).
+    fn long_since(g: &mut Game) {
+        g.set_game_turn(g.game_turn() + FLEET_PATIENCE + 1);
     }
 
     /// The two players are at war (else a loaded fleet waits for the war).
@@ -2431,12 +2681,162 @@ mod tests {
             let aboard = g.player_init_unit(p, axe, 9, 5, Some(UnitAIType::UNITAI_ATTACK), None);
             g.unit_load_unit(aboard, ship);
             g.player_init_unit(p, axe, 4, 5, Some(UnitAIType::UNITAI_ATTACK), None);
-            let amph = invasion_from(&g, staging, 4);
+            long_since(&mut g);
+            let mut amph = invasion_from(&g, staging, 4);
+            amph.landed = 1; // (With the one aboard half of the force: it sails if it does not wait.)
             assert_eq!(committed_groups(&g, p, &amph).len(), usize::from(!shut_in));
             let mut v = View::new(&g, p);
             let fleet = g.units[ship].group.unwrap();
             assert_eq!(fleet_waits(&mut g, &mut v, fleet, ship, &amph), waits, "shut in: {shut_in}");
         }
+    }
+
+    /// With nothing in its queue, a port that can still train the missing ships and soldiers holds the fleet:
+    /// they come one by one. Long after the last one came, a fraction of the force goes ashore again.
+    #[test]
+    fn a_fleet_waits_for_ships_still_to_train() {
+        let (mut g, p) = settler_game();
+        let staging = g.player_init_city(p, 9, 5, true, true);
+        declare(&mut g);
+        assert!(g.cities[staging].order_queue.is_empty() && best_unit(&g, staging, Role::Transport).is_some());
+        let axe = g.d.t::<UnitType>("UNIT_AXEMAN");
+        let ship = g.player_init_unit(p, g.d.t("UNIT_TRIREME"), 9, 5, Some(UnitAIType::UNITAI_ASSAULT_SEA), None);
+        let aboard = g.player_init_unit(p, axe, 9, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        g.unit_load_unit(aboard, ship);
+        for _ in 0..4 {
+            g.player_init_unit(p, axe, 9, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        }
+        let mut amph = invasion_from(&g, staging, 5);
+        amph.landed = 1; // (Whatever we see of the garrison, the force required is at least 4.)
+        let fleet = g.units[ship].group.unwrap();
+        let mut v = View::new(&g, p);
+        assert!(fleet_waits(&mut g, &mut v, fleet, ship, &amph));
+        assert!(g.unit_is_cargo(aboard), "it waits, loaded");
+        amph.landed = 0;
+        long_since(&mut g);
+        assert!(fleet_waits(&mut g, &mut v, fleet, ship, &amph), "one of at least four does not sail");
+        assert!(!g.unit_is_cargo(aboard), "it goes ashore");
+    }
+
+    /// A city whose garrison wants more than our ships carry, and more ships than the port builds in time,
+    /// is no target; with the ships it is one.
+    #[test]
+    fn a_city_no_fleet_can_be_ready_for_is_no_target() {
+        let (p, enemy) = (PlayerId(0), PlayerId(1));
+        let mut g = two_landmass_game_with(5, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+        g.player_init_city(p, 9, 3, true, true);
+        let target = g.player_init_city(enemy, 12, 3, true, true);
+        crate::testkit::remove_guards(&mut g);
+        for _ in 0..12 {
+            g.player_init_unit(enemy, g.d.t("UNIT_SCOUT"), 12, 3, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        }
+        let (ours, d) = (g.players[p].team, g.d);
+        for tech in d.techs.keys().filter(|&t| d.techs[t].card.is_none()) {
+            g.team_set_has_tech(ours, tech, true, Some(p), false, false);
+        }
+        // (No Sailing: the force needs ships.)
+        g.team_set_has_tech(ours, d.t::<TechType>("TECH_SAILING"), false, Some(p), false, false);
+        assert_eq!(amphibious_city(&g, p, enemy).map(|a| a.city), None, "a village builds no such fleet");
+        let need = amph_need(&g, p, target);
+        let each = d.units[d.t::<UnitType>("UNIT_GALLEON")].cargo_space;
+        for _ in 0..(need + each - 1) / each {
+            g.player_init_unit(p, d.t("UNIT_GALLEON"), 9, 3, Some(UnitAIType::UNITAI_ASSAULT_SEA), None);
+        }
+        assert_eq!(amphibious_city(&g, p, enemy).map(|a| a.city), Some(target));
+    }
+
+    /// Over a strait the whole force crosses in boats, once it is in port: no ships are built for it, and at
+    /// sea it goes on to the enemy coast. With an enemy warship in sight it stays.
+    #[test]
+    fn an_army_crosses_a_strait_in_boats() {
+        for warship in [false, true] {
+            let (p, enemy) = (PlayerId(0), PlayerId(1));
+            let mut g = two_landmass_game_with(5, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+            let port = g.player_init_city(p, 9, 3, true, true);
+            let target = g.player_init_city(enemy, 12, 3, true, true);
+            crate::testkit::remove_guards(&mut g);
+            for _ in 0..3 {
+                g.player_init_unit(enemy, g.d.t("UNIT_AXEMAN"), 12, 3, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+            }
+            let (ours, d) = (g.players[p].team, g.d);
+            for tech in d.techs.keys().filter(|&t| d.techs[t].card.is_none()) {
+                g.team_set_has_tech(ours, tech, true, Some(p), false, false);
+            }
+            declare(&mut g);
+            g.players[p].turn_active = true;
+            if warship {
+                g.player_init_unit(enemy, d.t("UNIT_GALLEY"), 10, 2, None, None);
+            }
+            industrious(&mut g, port);
+            let amph = amphibious_target(&g, p).expect("a target across the water");
+            assert_eq!((amph.city, amph.boats), (target, !warship));
+            if warship {
+                continue; // (It takes ships.)
+            }
+            let from = g.city_plot(port);
+            let axe = d.t::<UnitType>("UNIT_AXEMAN");
+            let mut army = vec![g.player_init_unit(p, axe, 9, 3, Some(UnitAIType::UNITAI_ATTACK), None)];
+            let ai = Ai::new();
+            let order = |g: &mut Game, u: UnitId| {
+                let mut v = View::new(g, p);
+                let grp = g.units[u].group.unwrap();
+                if !in_boats(&ai, g, &mut v, grp, u) {
+                    assert!(amphibious(g, &mut v, grp, u));
+                }
+            };
+            assert!(amph.need > 1);
+            order(&mut g, army[0]);
+            assert_eq!(g.unit_plot(army[0]), from, "it waits for the rest");
+            assert!(!matches!(assault_production(&g, port), Some(Choice::Train(_, UnitAIType::UNITAI_ASSAULT_SEA))), "no ships");
+            while (army.len() as i32) < amph.need {
+                army.push(g.player_init_unit(p, axe, 9, 3, Some(UnitAIType::UNITAI_ATTACK), None));
+            }
+            for _ in 0..BOATS_ASSAULT {
+                for &u in &army {
+                    g.units[u].moves = 0;
+                    let grp = g.units[u].group.unwrap();
+                    g.group_clear_mission_queue(grp);
+                    if g.unit_plot(u) == from || g.unit_is_in_boats(u) {
+                        order(&mut g, u);
+                    }
+                }
+            }
+            let beside = |g: &Game, u: UnitId| landing_ground(g, amph.plot).contains(&g.unit_plot(u));
+            assert!(army.iter().all(|&u| beside(&g, u)), "{:?}", army.iter().map(|&u| g.map.xy(g.unit_plot(u))).collect::<Vec<_>>());
+        }
+    }
+
+    /// A ship sails for an army that waits on an open coast, to the water beside it.
+    #[test]
+    fn a_ship_fetches_an_army_from_an_open_coast() {
+        let (mut g, p) = settler_game();
+        g.player_init_city(p, 9, 5, true, true);
+        let u = g.player_init_unit(p, g.d.t("UNIT_AXEMAN"), 14, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        g.army_form(p, &[u]).unwrap();
+        for q in g.map.plot_ids().collect::<Vec<_>>() {
+            g.plot_set_revealed(q, g.players[p].team, true, false, None, false);
+        }
+        // (No Sailing: no way home in boats.)
+        g.team_set_has_tech(g.players[p].team, g.d.t::<TechType>("TECH_SAILING"), false, Some(p), false, false);
+        for _ in 0..6 {
+            let mut v = View::new(&g, p);
+            let grp = g.units[u].group.unwrap();
+            g.units[u].moves = 0;
+            g.group_clear_mission_queue(grp);
+            assert!(crate::stranded::go_home(&mut g, &mut v, grp, u));
+            if !armies_waiting(&g, p).is_empty() {
+                break;
+            }
+        }
+        let at = g.unit_plot(u);
+        assert_eq!(armies_waiting(&g, p), vec![at], "it waits on the coast");
+        assert!(new_ship_for_army(&g, p, g.d.t("UNIT_CARAVEL"), g.map.plot_xy(9, 5).unwrap()), "no ship yet");
+        let ship = g.player_init_unit(p, g.d.t("UNIT_CARAVEL"), 9, 5, Some(UnitAIType::UNITAI_SETTLER_SEA), None);
+        let (grp, from) = (g.units[ship].group.unwrap(), g.unit_plot(ship));
+        let mut v = View::new(&g, p);
+        assert!(pickup(&mut g, &mut v, grp, ship, from));
+        let water: Vec<PlotIdx> = (0..g.map.num_plots()).map(PlotIdx::from_usize).filter(|&q| takes_aboard_at(&g, q, at)).collect();
+        assert!(water.iter().any(|&q| bound_for(&g, ship, q)), "it sails to the water beside the army");
     }
 
     /// A fleet for a war still being prepared stays in the staging port, loaded, until the war; at sea in
@@ -2480,7 +2880,8 @@ mod tests {
     fn a_loaded_fleet_is_ready_for_its_war() {
         let (p, enemy) = (PlayerId(0), PlayerId(1));
         let mut g = two_landmass_game_with(5, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
-        g.player_init_city(p, 9, 3, true, true);
+        let port = g.player_init_city(p, 9, 3, true, true);
+        industrious(&mut g, port);
         g.player_init_city(enemy, 12, 3, true, true);
         crate::testkit::remove_guards(&mut g);
         g.player_init_unit(enemy, g.d.t("UNIT_SCOUT"), 12, 3, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
@@ -2489,6 +2890,8 @@ mod tests {
         for tech in d.techs.keys().filter(|&t| d.techs[t].card.is_none()) {
             g.team_set_has_tech(ours, tech, true, Some(p), false, false);
         }
+        // (No Sailing: the force needs ships.)
+        g.team_set_has_tech(ours, d.t::<TechType>("TECH_SAILING"), false, Some(p), false, false);
         g.team_meet(ours, theirs, false);
         assert!(!g.at_war(ours, theirs));
         let amph = amphibious_city(&g, p, enemy).expect("a target across the water");
@@ -2521,6 +2924,7 @@ mod tests {
         g.map_recalculate_areas();
         g.update_plot_groups();
         let near = g.player_init_city(p, 9, 3, true, true);
+        industrious(&mut g, near);
         let target = g.player_init_city(enemy, 12, 3, true, true);
         crate::testkit::remove_guards(&mut g);
         g.player_init_unit(enemy, g.d.t("UNIT_SCOUT"), 12, 3, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
@@ -2534,6 +2938,7 @@ mod tests {
         cut_sea(&mut g, true);
         assert_eq!(staging(&g), None, "no port on the target's sea");
         let far = g.player_init_city(p, 18, 10, true, true);
+        industrious(&mut g, far);
         assert!(is_coastal_city(&g, near) && is_coastal_city(&g, far));
         assert_eq!(staging(&g), Some((target, far)), "the nearer port is cut off");
         cut_sea(&mut g, false);
@@ -2557,8 +2962,10 @@ mod tests {
             g.unit_load_unit(aboard, ship);
             g.player_init_unit(p, axe, 9, 5, Some(UnitAIType::UNITAI_ATTACK), None);
             g.player_init_unit(p, trireme, 5, 1, Some(UnitAIType::UNITAI_ASSAULT_SEA), None);
-            assert_eq!(assault_ships(&g, p, there), if cut { 1 } else { 2 });
-            let amph = invasion_from(&g, staging, 4);
+            assert_eq!(assault_capacity(&g, p, there, 1), if cut { 1 } else { 2 });
+            long_since(&mut g);
+            let mut amph = invasion_from(&g, staging, 4);
+            amph.landed = 1; // (With the one aboard half of the force: it sails if it does not wait.)
             assert_eq!(committed_groups(&g, p, &amph).len(), 1, "one more ashore");
             let fleet = g.units[ship].group.unwrap();
             let mut v = View::new(&g, p);
@@ -2579,7 +2986,9 @@ mod tests {
             g.unit_load_unit(aboard, ship);
             g.city_push_order(staging, OrderType::ORDER_TRAIN, axe.i(), role.i(), false, false, true, true);
             assert_eq!(g.city_production_unit_ai(staging), Some(role));
-            let amph = invasion_from(&g, staging, 4);
+            long_since(&mut g);
+            let mut amph = invasion_from(&g, staging, 4);
+            amph.landed = 1; // (With the one aboard half of the force: it sails if it does not wait.)
             let fleet = g.units[ship].group.unwrap();
             let mut v = View::new(&g, p);
             assert_eq!(fleet_waits(&mut g, &mut v, fleet, ship, &amph), waits, "training for {role:?}");
@@ -2625,7 +3034,8 @@ mod tests {
             }
             g.map_recalculate_areas();
             g.update_plot_groups();
-            g.player_init_city(p, 9, 3, true, true);
+            let port = g.player_init_city(p, 9, 3, true, true);
+            industrious(&mut g, port);
             let target = g.player_init_city(enemy, 12, 3, true, true);
             crate::testkit::remove_guards(&mut g);
             g.player_init_unit(enemy, g.d.t("UNIT_SCOUT"), 12, 3, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
@@ -2655,6 +3065,7 @@ mod tests {
         g.update_plot_groups();
         g.player_init_city(p, 3, 5, true, true);
         let colony = g.player_init_city(p, 12, 3, true, true);
+        industrious(&mut g, colony);
         let target = g.player_init_city(enemy, 16, 3, true, true);
         crate::testkit::remove_guards(&mut g);
         g.player_init_unit(enemy, g.d.t("UNIT_SCOUT"), 16, 3, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
@@ -2663,6 +3074,8 @@ mod tests {
         for tech in d.techs.keys().filter(|&t| d.techs[t].card.is_none()) {
             g.team_set_has_tech(ours, tech, true, Some(p), false, false);
         }
+        // (No Sailing: the force needs ships.)
+        g.team_set_has_tech(ours, d.t::<TechType>("TECH_SAILING"), false, Some(p), false, false);
         g.team_meet(ours, theirs, false);
         g.team_declare_war(ours, theirs, false, None);
         let amph = amphibious_target(&g, p).expect("a target across the water");

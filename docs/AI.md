@@ -1809,11 +1809,23 @@ odds turn bad, and moves in.
     turns, pct the forecast's chance at sailing (docs/CALIBRATION.md).
 
   Switch off (the default; the game as before, checksums equal on seeds 1-3): the force
-  is `need` = defenders x2 + 1, the staging port builds `ceil(need / cargo)` transports and
+  is `need` = defenders x2 + 1. A city is a target only when that force can be carried (`Amph::carried`):
+  our assault transports have the room, or half of it (two trips), or the port builds the missing ones
+  within `FLEET_TURNS`, or it crosses in boats (next item); one we are landing near stays the target
+  regardless. The staging port builds transports with room for `need` and
   attackers until `need` are on its landmass with a way to it, aboard or landed (`staging_army`; the first attacker before
   the ships when there is none), the nearest stacks that have a way to it (`committed_groups`; open borders too) walk to the port and board as they come, and every trip lands on the
   plot beside the city already holding the most of our army, so a trickle of landings piles up there
-  and strikes when the field rule allows.
+  and strikes when the field rule allows. A landed stack that cannot take the city, with no other force on
+  its way or able to come, and no siege of it that counts, goes home (aboard a ship beside it, or in boats) when the forecast gives it no
+  chance at all, else digs in (`assault_landed`).
+
+  *In boats* (`Amph::boats`, 2026-12-27): when our ships cannot carry the whole force and its way over water
+  to the target's coast takes at most `BOATS_ASSAULT` (6) turns, in our range, over no sea an enemy
+  closes or contests, with no enemy warship in sight within 3 plots of either shore, the army crosses without ships
+  (Sailing): it gathers in the staging port and leaves once the required force is there, or those in port take the
+  city by the forecast (`invasion::BAR`), all of it the same turn (`boats_board`), and lands on one plot. At sea each group keeps its target (its mission, the
+  assault on that plot: `crossing_to`). The port builds no transports for it.
 
   *Measured* (`autopsy.py --sections naval`, 6 civs, standard map; switch off -> on; one binary):
 
@@ -1850,7 +1862,11 @@ odds turn bad, and moves in.
   escorted): a transport with an army aboard waits in port while what the transports there carry,
   with what has already landed next to the target, falls short of the force the target needs;
   it waits for committed units that have a way to the staging port, and there: loaded in another port,
-  it goes to the staging port first, or sails with what it has if it cannot reach it. Ships count as
+  it goes to the staging port first, or sails with what it has if it cannot reach it. A ship or an attacker
+  the staging port still has to train counts as coming too, while the last one came at most
+  `FLEET_PATIENCE` (15) turns ago (`fleet_grows`): it trains them one at a time, and in the gaps the fleet
+  used to sail with a fraction of the force. With nothing more to come it sails with at least half the force,
+  and puts less ashore again (`stand_down`). Ships count as
   coming only with a way there, and units in training there only in an army role. For a war still being
   prepared the fleet waits in the staging port for the declaration, which its loaded force brings
   (`invasion_ready`, below: "stands within 3 plots"); at sea without a war it goes back there. A city with
@@ -2820,16 +2836,16 @@ amphibious assault's target), goes home:
   is within 3 plots (`naval::walk_home_in_boats`, docs/NAVAL.md, section 8);
 - else it walks to the port nearest our nearest city that it and our ships may enter (a coastal
   city of another team, on a sea one of our ports is on: open borders or a vassal, not a barbarian
-  city, which no ship of ours may enter; not a coast plot)
+  city, which no ship of ours may enter), or, with no such port in reach (10 turns of the flood), to the
+  nearest open coast of such a sea, in our range and not closed to us (`open_coast`),
   and waits there for a ship (the group's mission AI `MISSIONAI_PICKUP` on its plot, as a settler
-  waiting in port asks for one); with no such port in reach (10 turns of the flood) it asks for
-  nothing.
+  waiting in port asks for one); with neither it asks for nothing.
 
 The transport's side is `naval::pickup`: the empty transport that reaches the waiting army soonest
 (one per army; before a waiting settler and the assault's staging port) sails for it, waits in
-that port while the army boards (`stranded::may_wait_overseas` keeps the request alive), then
+that port, or on the water beside that coast, while the army boards (`stranded::may_wait_overseas` keeps the request alive), then
 carries it home; a ship beside an army of ours stranded on a land plot (`stranded::stranded_at`)
-takes it aboard; a port of ours builds a transport when none of ours can come to that port (one on another sea is
+takes it aboard; a port of ours builds a transport when none of ours can come there (one on another sea is
 none) and the new one could (`production::decide`, `army_ship`; `naval::new_ship_for_army`, since 2026-12-23). An explorer overseas is no army waiting to go home.
 
 **Investment** (`stranded::may_leave_investment`, docs/SIEGES.md): a force investing an enemy city

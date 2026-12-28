@@ -1520,6 +1520,8 @@ mod tests {
                 landed: 0,
                 under_way: false,
                 plan: None,
+                boats: false,
+                carried: true,
             });
             let trireme = g.d.t::<UnitType>("UNIT_TRIREME");
             g.player_init_unit(us, trireme, 12, 1, Some(UnitAIType::UNITAI_ASSAULT_SEA), None);
