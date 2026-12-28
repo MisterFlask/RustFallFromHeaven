@@ -30,8 +30,9 @@ pub fn value(g: &Game, c: CityId, s: u8, class: Option<UnitCombatType>, mana: Op
     let front = crate::defense::rival_defenders(g, c) > 0;
     match s {
         FOOD => food(5),
-        // The food it would take to grow the second citizen, while there is room for one.
-        DOUBLE_GROWTH if g.city_happy_level(c) - g.city_unhappy_level(c, 0) >= 2 => food(g.city_food_difference(c, true).max(0)),
+        // The food it would take to grow the second citizen, while there is room for one
+        // (`Game::city_population_growth`'s test).
+        DOUBLE_GROWTH if g.city_unhappy_level(c, 2) <= g.city_happy_level(c) => food(g.city_food_difference(c, true).max(0)),
         // Half again on the wonders, in the cities that build them (`production::top_production_city`),
         // for about a third of their turns.
         WONDERS if prod::top_production_city(g, c, |_| true) => hammers * hammer / 6,
