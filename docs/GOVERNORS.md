@@ -207,8 +207,9 @@ history of docs/HOUSES.md and docs/CULTURE.md).
   civic values turn 200 population -13% (t -2.9), research -23%, buildings -15% (t -2.0), then
   turn 300 population +6%, commerce +28% (t 3.2); on civic values that kept civs in Despotism
   and God King, turn 200 population -14% and techs -19% (t -2.0), turn 300 population -25% (t
-  -2.6). The AI's hand-run cities do better early than the governors, and the AI's government
-  civics keep their XML weight, which keeps it governed once City States or Aristocracy is known.
+  -2.6). The AI's hand-run cities do better early than the governors. Its government civics kept
+  an XML weight that kept it governed once City States or Aristocracy was known; since 2026-12-28
+  they have none, and their rules alone decide (docs/AI_LOG.md, "A vassal is one plan among several").
 
 ## Open points for the owner
 

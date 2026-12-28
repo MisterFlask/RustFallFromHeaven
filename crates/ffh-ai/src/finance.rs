@@ -21,7 +21,7 @@
 //!   target ([`disband_workers`]);
 //! - **research** (`empire::research`): the cheapest tech that unlocks a cost-cutting civic or
 //!   a Courthouse-like building, while research is down to 30% or the deficit is structural
-//!   ([`escape_tech`]);
+//!   and its savings repay its beakers before the game ends ([`escape_tech`]);
 //! - **citizens** (ffh-core `governor_weights`): commerce is weighted by the same measured
 //!   shortfall, computed there from the rules;
 //! - **expansion**: [`city_affordable`] for the settler logic (not wired in).

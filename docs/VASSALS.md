@@ -76,7 +76,7 @@ costs", "three cities be the minimum".
   3. `Needs at least 3 cities.` (`VASSAL_MIN_CITIES` = 3, `rules_defines.jsonc`)
   4. `Needs a capital.` (as built: a colony needed its owner's capital) **(default: the text)**
   5. `The capital cannot be given.`
-  6. `Carcosa changes hands only by conquest.` (2026-12-28; docs/ARMAGEDDON_ENDING.md)
+  6. `Carcosa cannot be given away.` (2026-12-28; docs/ARMAGEDDON_ENDING.md)
   7. `No leader is free to rule it.` (`player_get_split_empire_leaders` is empty)
 
   A city that is gone, not the player's, or listed twice makes the command invalid, not refused.
@@ -181,7 +181,7 @@ when offered.
   (`CrusadeHost`); a recapture: the conqueror's team has the most culture in the city
   (`Recapture`); the conqueror's team has a living vassal of that civilization (`HasVassal`:
   Give is the option, fewer and larger vassals) **(default)**.
-- Shown, refused: `Carcosa changes hands only by conquest.` (2026-12-28; checked before the living
+- Shown, refused: `Carcosa cannot be given away.` (2026-12-28; checked before the living
   vassal of that civilization, and Carcosa is not offered to one either, 5.3); `A vassal cannot form a vassal.` (the conqueror's team is a vassal); `No leader
   of the Bannor is free to rule it.` (no leader would be free for a new civilization of the old
   owner's civilization, by the Sundering's order: `sundering::faction_leader`, a preferred minor
@@ -366,7 +366,7 @@ All controls live on `Team` (`vassal_mandate`, `vassal_war_offense`, `vassal_rai
   city). Stale waypoints auto-clear when the target city falls, changes bloc, or the supported army
   is disbanded or destroyed (`vassals_clean_waypoints`). An AI vassal's stack follows `Defend` and
   `Support` only with a way there; without one it has its other work (`military::vassal_waypoint`).
-- **Give city** (`player_transfer_city_to_vassal`): transfers any non-capital city of the master
+- **Give city** (`player_transfer_city_to_vassal`): transfers any city of the master but the capital and Carcosa
   intact to a living vassal (`city_pass_intact`; master's units stay the master's).
 - **Military readiness & economic weight** (`player_vassal_military_status`): reports `Unready`
   (below 75% of mandate target and at least 2 soldiers short), `Ready` (on target within sustainable

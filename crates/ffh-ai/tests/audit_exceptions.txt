@@ -92,7 +92,7 @@ flag | CivicInfo | no_war_weariness | war weariness | handled | cards_economy.rs
 flag | CivicInfo | unit_rush_gold | gold hurry of units | handled | cards_economy.rs civic_value, empire.rs hurry
 flag | CivicInfo | unit_cost_modifier unit_combat_cost_modifiers | the price of casters and of other units (Magocracy) | handled | empire.rs city_value, on the hammers of the unit in training; production asks player_get_production_needed_unit
 flag | CivicInfo | soldier_support_per_city | soldiers without support cost (Aristocracy) | handled | finance.rs civic_expenses_x100
-flag | CivicInfo | shared_training | a training building serves every city (Aristocracy) | safe | production.rs enabler_building asks city_training_source, city_can_train the rest; its worth in the civic is under the data's weight (derived_value, governments)
+flag | CivicInfo | shared_training | a training building serves every city (Aristocracy) | safe | production.rs enabler_building asks city_training_source, city_can_train the rest; its worth in the civic is not priced (derived_value, no weight for a government since 2026-12-28)
 flag | CivicInfo | no_foreign_trade trade_routes coastal_trade_routes | trade routes | handled | caravans.rs civic_route_commerce_x100
 flag | CivicInfo | no_non_state_religion_spread | missionaries of other religions refused | safe | units.rs abroad_city asks player_is_no_non_state_religion_spread
 flag | CivicInfo | no_diplomacy_with_enemies | talks with enemies (Crusade) | safe | diplomacy.rs asks player_can_contact both ways

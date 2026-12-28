@@ -594,6 +594,9 @@ impl Game {
         if self.player_get_capital_city(master) == Some(city) {
             return Some("The capital cannot be given.");
         }
+        if self.city_raze_protected(city) {
+            return Some("Carcosa cannot be given away.");
+        }
         None
     }
 

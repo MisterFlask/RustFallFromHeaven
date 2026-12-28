@@ -10,16 +10,13 @@
 //! - **Crushed in a war** -- the enemy far stronger, the war going its way city after city, and
 //!   no peace on offer -- capitulate to the one doing the damage, whatever we think of it.
 //!
-//! - **A vassal of its own cities** (docs/VASSALS.md, section 4; a rule, not yet measured): a
-//!   civilization not under a governed civic, in financial trouble (`production::financial_trouble`),
-//!   that would keep at least [`FORM_KEEP`] cities forms a vassal of the `VASSAL_MIN_CITIES` cities
-//!   that cost it the most maintenance, the capital left out ([`form_own`]).
-//! - **A conquered city and the vassals of its civilization** (docs/VASSALS.md, section 5; a rule,
-//!   not yet measured): a conqueror not under a governed civic, in financial trouble or holding at
-//!   least as many cities as [`form_own`] needs to fire, gives the city to its vassal of the old
-//!   owner's civilization (the one with the most cities: fewer, larger vassals), else forms a new
-//!   one of it when Form a vassal is offered ([`capture_choice`]). The human's advisor suggests
-//!   the same.
+//! - **A vassal of its own cities** (docs/VASSALS.md, section 4): of the cities, at least
+//!   `VASSAL_MIN_CITIES`, that the best plan for the empire hands over (`city_plans::hand_over`;
+//!   [`form_own`]).
+//! - **A conquered city** (docs/VASSALS.md, section 5): kept unless the best plan does without it
+//!   (`city_plans::keeps`); then given to the vassal of the old owner's civilization with the most
+//!   cities, else a new one is formed of it when Form a vassal is offered ([`capture_choice`]). The
+//!   human's advisor suggests the same.
 //!
 //! The same judgement answers a request (a human, or another AI, asking us to become its
 //! vassal). As the master: a vassal is taken unless its wars would drag us into one we would lose

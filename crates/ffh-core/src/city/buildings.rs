@@ -667,7 +667,6 @@ impl Game {
             return 0;
         }
 
-        let d = self.d;
         let owner = self.cities[c].owner;
         let area = self.city_area(c);
 
@@ -680,11 +679,18 @@ impl Game {
         }
         // FfH: End Modify
 
-        let handicap = &d.handicaps[self.city_handicap_type(c)];
+        self.player_colony_maintenance_times100(owner, self.cities[c].population, self.map.areas[area].cities_per_player[owner], self.city_calculate_distance_maintenance_times100_with(c, center))
+    }
+
+    /// The colony maintenance (x100) a city of `population` and `distance` maintenance pays while
+    /// `owner` has `n` cities on its landmass and no government center there.
+    pub fn player_colony_maintenance_times100(&self, owner: PlayerId, population: i32, n: i32, distance: i32) -> i32 {
+        let d = self.d;
+        let handicap = &d.handicaps[self.player_get_handicap_type(owner).expect("city owner without a handicap")];
 
         let mut num_cities_percent = 100;
 
-        num_cities_percent *= self.cities[c].population + 17;
+        num_cities_percent *= population + 17;
         num_cities_percent /= 18;
 
         num_cities_percent *= d.worlds[self.setup.world_size].colony_maintenance_percent;
@@ -693,12 +699,9 @@ impl Game {
         num_cities_percent *= handicap.colony_maintenance_percent;
         num_cities_percent /= 100;
 
-        let num_cities = (self.map.areas[area].cities_per_player[owner] - 1) * num_cities_percent;
+        let num_cities = (n - 1) * num_cities_percent;
 
-        let mut maintenance = (num_cities * num_cities) / 100;
-        maintenance = std::cmp::min(maintenance, (handicap.max_colony_maintenance * self.city_calculate_distance_maintenance_times100_with(c, center)) / 100);
-
-        maintenance
+        std::cmp::min((num_cities * num_cities) / 100, (handicap.max_colony_maintenance * distance) / 100)
     }
 
     /// C++ `CvCity::calculateCorporationMaintenanceTimes100()` (CvCity.cpp:5967-5982).

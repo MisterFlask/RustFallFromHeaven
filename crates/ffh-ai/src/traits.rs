@@ -10,8 +10,8 @@
 //!   pillages the pillageable enemy improvement it stands on (one unit, with moves to spare or
 //!   while the stack holds: [`before_army`], [`after_army`]). The generic AI pillages nothing,
 //!   and raids from its hold points (`raids.rs`).
-//! - **Spiritual** (no anarchy): civics are reconsidered every 2 turns at a gain of 40 instead of
-//!   every 10 at 100, and a change of state religion carries no anarchy weight ([`civic_cadence`],
+//! - **Spiritual** (no anarchy): civics are reconsidered every 2 turns at two fifths of the gain others need, who do
+//!   every 10, and a change of state religion carries no anarchy weight ([`civic_cadence`],
 //!   [`religion_stickiness`]).
 //! - **Arcane** (adepts gain experience 20% faster) and **Summoner** (its casters summon twice as
 //!   many units, `Game::unit_summon_count`): a corps of casters, (cities + 2) / 3 (a Summoner's (cities + 2) / 2),
@@ -409,9 +409,9 @@ fn pillage_walk(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, here: PlotI
 
 /// How often player `p` reconsiders its civics (turns) and the summed civic value a change must
 /// gain (`ext::civic_cadence`; the standard: every 10 turns at `empire::switch_gain`, at most 100,
-/// as a revolution costs anarchy): a Spiritual leader every 2 at 40.
+/// as a revolution costs anarchy): a Spiritual leader every 2 at two fifths of that.
 pub fn civic_cadence(g: &Game, p: PlayerId) -> Option<Override<(i32, i32)>> {
-    has(g, p, Trait::Spiritual).then_some(Override::new((2, 40), "spiritual"))
+    has(g, p, Trait::Spiritual).then(|| Override::new((2, crate::empire::switch_gain(g, p) * 2 / 5), "spiritual"))
 }
 
 /// The weight of keeping the current state religion (`ext::religion_stickiness`; the standard's

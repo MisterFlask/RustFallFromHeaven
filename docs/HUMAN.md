@@ -957,12 +957,12 @@ switches (set every vassal's mandate or waypoint at once), and a card per vassal
 with calculation tooltip, 1-line status, current research, Mandate (`Economy` 10%, `Steady` 10%,
 `Mobilize` 0%), Orders (`Conquest: Fight / Hold home`, `Raids: Active / Hold home`), Waypoint
 (`Home defense`, `Assault`, `Defend`, `Support`, `Raid` with `Show`/`Clear`), commerce tribute,
-flowing resources/mana chips, and `Give city…` (passes a non-capital city intact). When you have
+flowing resources/mana chips, and `Give city…` (passes a city intact, any but the capital and Carcosa). When you have
 vassals, selecting any city tile on the map also shows `Vassals waypoint` quick-pin buttons
 (`Defend`, `Assault`, `Raid`). Finances (`F2`) breaks out `from vassal tribute` in the income
 table, and Foreign Affairs (`F4`) marks rival vassals as `vassal of <Master>` / `via <Master>`.
 Both the Cities list (`F1`) and Vassals (`F8`) have `Form a vassal…`, which opens a picker of
-your cities, a checkbox each (the capital disabled: `The capital cannot be given.`), with
+your cities, a checkbox each (the capital disabled: `The capital cannot be given.`; Carcosa: `Carcosa cannot be given away.`), with
 `Cities chosen: 2. Needs at least 3.` (or `Cities chosen: 3.`), the ruler the new civilization
 would have (`Ruler: <leader>, <civilization>.`), the effect, and `Form vassal`, disabled with the
 rule's first failing reason in red above it (the `form_vassal` query, asked again at each tick).
@@ -972,8 +972,8 @@ Screenshots: `docs/shots/vassals/`.
 anything is lost: `Keep` (its losses under it: `Lost: 1 population. May be lost: Library (kept
 25%). Occupation: 5 turns.`), `Raze` (`The city is destroyed.`), `Return it to <player>`, `Form a
 Bannor vassal` (`Nothing is lost. Passes now to a new Bannor vassal of yours.`; disabled, its
-reason first in red, when refused: `No leader of the Bannor is free to rule it.` or `A vassal
-cannot form a vassal.`) or, with a vassal of yours of that civilization already, `Give to <leader>
+reason first in red, when refused: `No leader of the Bannor is free to rule it.`, `A vassal
+cannot form a vassal.`, or `Carcosa cannot be given away.`) or, with a vassal of yours of that civilization already, `Give to <leader>
 of the <civilization>` (`Nothing is lost. Passes to this vassal now.`). Formed, the city is the new
 vassal's at once: `Vallus passes to Sabathiel of the Bannor, your new vassal.` in the messages,
 with its jump to the city. A civilization's capitulation to you, when you have a vassal of its

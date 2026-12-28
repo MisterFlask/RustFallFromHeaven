@@ -45,7 +45,7 @@
 //!   rules' call the AI uses. For civics and religion the AI's own review is then skipped for that
 //!   turn by the timer a deal sets (`Player::ai_civic_timer`, `ai_religion_timer`: 1, which the
 //!   review counts down to 0), and what the review wanted in the other civic categories is adopted
-//!   with the option, by the review's own rule (values from the decision log, `CIVIC_SWITCH_GAIN`).
+//!   with the option, by the review's own rule (values from the decision log, `empire::switch_gain`).
 //! - The copies never touch the game or its RNG. They print their own `FFH_AI_TRACE` lines.
 //!
 //! Every time an option replaced a pick counts as an intervention; up to the first one the branch
@@ -384,6 +384,8 @@ fn look_ahead(g: &Game, p: PlayerId) -> Seen {
         let lines = Lines::default();
         h.telemetry = Telemetry::new(Some(Box::new(lines.clone())));
         let ai: ControllerRef = h.controllers[p].clone();
+        // (Before the turn: after it the copy may be in anarchy, its output near 0.)
+        let min_gain = ffh_ai::ext::civic_cadence(&h, p, (10, ffh_ai::empire::switch_gain(&h, p))).1 as i64;
         ai.play_turn(&mut h, p);
         h.telemetry.flush();
         let log = decision_log::json().unwrap_or_default();
@@ -395,7 +397,7 @@ fn look_ahead(g: &Game, p: PlayerId) -> Seen {
         Seen {
             civics: h.players[p].civics.clone(),
             review,
-            min_gain: ffh_ai::ext::civic_cadence(&h, p, (10, ffh_ai::valuation::CIVIC_SWITCH_GAIN)).1 as i64,
+            min_gain,
             religion: h.player_get_state_religion(p),
             units,
             casts: casts(&lines.take(), p),

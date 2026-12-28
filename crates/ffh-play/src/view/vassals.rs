@@ -23,7 +23,7 @@ pub fn refusal_text(g: &Game, r: FormVassalRefusal) -> String {
         FormVassalRefusal::TooFew => format!("Needs at least {} cities.", g.d.defines.vassal_min_cities),
         FormVassalRefusal::NoCapital => "Needs a capital.".to_string(),
         FormVassalRefusal::Capital => "The capital cannot be given.".to_string(),
-        FormVassalRefusal::Carcosa => "Carcosa changes hands only by conquest.".to_string(),
+        FormVassalRefusal::Carcosa => "Carcosa cannot be given away.".to_string(),
         FormVassalRefusal::NoLeader => "No leader is free to rule it.".to_string(),
     }
 }
@@ -253,7 +253,7 @@ pub fn vassals(v: &Viewer) -> Json {
         .cities
         .iter()
         .copied()
-        .filter(|&c| Some(c) != capital && g.cities.contains(c))
+        .filter(|&c| Some(c) != capital && g.cities.contains(c) && !g.city_raze_protected(c))
         .map(|c| {
             crate::jobj! {
                 "id" => c,
@@ -372,7 +372,7 @@ mod tests {
                 "Needs at least 3 cities.",
                 "Needs a capital.",
                 "The capital cannot be given.",
-                "Carcosa changes hands only by conquest.",
+                "Carcosa cannot be given away.",
                 "No leader is free to rule it.",
             ]
         );

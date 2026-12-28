@@ -527,7 +527,7 @@ rules' own conversion (R6). As built:
   as the reserve's turns fall within `H`. Read by the buildings, the deals (`gold_deal_percent`) and
   the derived civics; the civics not derived keep 15 or 40 (`civic_gold_value`).
 - **Civics** (`empire::derived_value`): Labor, Economy, Cultural Values and Government, term by term
-  from the rules. Government keeps its XML weight beside them (it decides who runs the cities);
+  from the rules. Government has no weight beside them since 2026-12-28 (hand-run and governed cities measured level);
   Nationhood, Crusade and Membership keep the old value (`old_value`). Not priced: hurrying, the
   great people rate, enslavement.
 
@@ -563,8 +563,9 @@ Each is named in `valuation.rs` (whose module doc has the detail) unless said ot
 - `H_BASE`: the horizon in turns at Normal (30), scaled by the speed (20 at Quick). Read by the
   derived values only; the flat weights have no horizon.
 - The research rate: 9 against production's 15 in building points (a beaker 0.6 of a hammer).
-- `CIVIC_SWITCH_GAIN`: the gain required to switch civics, 100 civic points (40 for a Spiritual
-  leader), after the anarchy's cost.
+- `empire::switch_gain`: the gain required to switch civics, a twentieth of the empire's output, at
+  most `CIVIC_SWITCH_GAIN` (100 civic points; two fifths of it for a Spiritual leader), after the
+  anarchy's cost.
 - The reserve turns below which gold's value starts to rise: the horizon.
 - `trade::GOLD_LAST_COIN_X` (4): the price of the last gold an AI gives in a deal before its
   floor, in multiples of its spare gold's price (`trade::gold_give_cost`; docs/AI.md, "Resources

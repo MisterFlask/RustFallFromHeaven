@@ -246,7 +246,7 @@ impl Controller for Ai {
             // Crusades and loans (docs/CRUSADE.md): pledged units leave before ours move.
             crusade::deliver(g, p);
             crusade::ask_for_loans(g, p);
-            // A vassal of our own costliest cities when we cannot pay for them (docs/VASSALS.md).
+            // A vassal of our own cities when our best plan does without them (city_plans.rs).
             vassals::form_own(g, p);
             // War declarations (and cities given to a vassal) change the picture.
             // (`View::new`, the forecast cache carried over.)

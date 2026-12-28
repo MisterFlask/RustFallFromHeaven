@@ -15,7 +15,8 @@
 //! elsewhere at first (docs/AI_LOG.md, 2026-12-28; [`Books::grown`]).
 //!
 //! Not priced: the soldiers a vassal sends to our wars, and the civic upkeep and free units that go
-//! with a city's citizens.
+//! with a city's citizens. A conquered city's courthouse counts once its technology is known, not
+//! while it is under research.
 
 use ffh_core::controller::ConqueredCityQuestion;
 use ffh_core::game::Game;
@@ -34,6 +35,8 @@ struct Holding {
     worth: i64,
     tribute: i64,
     distance: i64,
+    /// Its landmass, when no government center of ours is there (colony maintenance).
+    colony: Option<AreaId>,
     /// The city's own maintenance modifier (its buildings).
     modifier: i32,
     /// The best building it can add against its maintenance: the modifier, the hammers left.
@@ -44,9 +47,19 @@ struct Holding {
 /// A government a plan may run: what adopting it brings a turn apart from city maintenance, and
 /// its maintenance modifiers in percent.
 struct Government {
+    /// The empire's part, and each city's (in the order of `Books::cities`; none for no change).
     gain: i64,
+    by_city: Vec<i64>,
     distance: i64,
     count: i64,
+}
+
+impl Government {
+    /// What it changes in a city new to us: as in our mean city but the capital.
+    fn of_a_new_city(&self, books: &Books) -> i64 {
+        let of: Vec<i64> = books.cities.iter().zip(&self.by_city).filter(|(h, _)| !h.capital).map(|(_, &v)| v).collect();
+        if of.is_empty() { 0 } else { of.iter().sum::<i64>() / of.len() as i64 }
+    }
 }
 
 /// What every plan of player `p` reads.
@@ -98,6 +111,24 @@ fn courthouse(g: &Game, p: PlayerId, c: CityId) -> Option<(i32, i32)> {
         .min()
 }
 
+/// [`courthouse`] of a city `p` takes, still its old owner's: what `p` may build anywhere.
+fn conquered_courthouse(g: &Game, p: PlayerId) -> Option<(i32, i32)> {
+    let civ = g.player_get_civilization_type(p)?;
+    g.d.buildings.iter_enumerated()
+        .filter(|(_, info)| info.maintenance_modifier < 0)
+        .filter(|&(b, info)| info.building_class_type.is_some_and(|k| g.d.civ_building(civ, k) == Some(b) && g.d.building_classes[k].max_global_instances <= 0 && g.d.building_classes[k].max_player_instances <= 0))
+        .filter(|&(b, _)| g.player_can_construct(p, b, false, false, false))
+        .map(|(b, info)| (info.maintenance_modifier, g.player_get_production_needed_building(p, b)))
+        .min()
+}
+
+/// The landmass of city `c`, when `p` has no government center there.
+fn colony(g: &Game, p: PlayerId, c: CityId) -> Option<AreaId> {
+    let area = g.city_area(c);
+    let center = g.players[p].cities.iter().any(|&o| g.city_is_government_center(o) && g.city_area(o) == area);
+    (!center && !g.is_option(GameOptionType::GAMEOPTION_NO_VASSAL_STATES)).then_some(area)
+}
+
 impl Books {
     /// `None` while every city is in disorder (anarchy): nothing shows what they make.
     fn new(g: &Game, p: PlayerId) -> Option<Self> {
@@ -128,6 +159,7 @@ impl Books {
                 worth: books.grown(now, age(c)),
                 tribute: commerce(g, c, gold_w) * VASSAL_TRIBUTE_PERCENT as i64 / 100,
                 distance: g.city_calculate_distance_maintenance_times100(c) as i64 * 100 / dm,
+                colony: colony(g, p, c),
                 modifier: city.maintenance_modifier,
                 courthouse: courthouse(g, p, c),
                 capital: Some(c) == capital,
@@ -168,8 +200,9 @@ impl Books {
             worth: self.grown((self.each * population as i64 / HUNDRED / 2).min(self.typical), 0) * calm / self.turns,
             tribute: commerce(g, c, self.gold_w) * VASSAL_TRIBUTE_PERCENT as i64 / 100,
             distance: g.player_distance_maintenance_times100(self.p, city.x, city.y, population, None) as i64 * 100 / dm,
+            colony: colony(g, self.p, c),
             modifier: 0,
-            courthouse: None,
+            courthouse: conquered_courthouse(g, self.p),
             capital: false,
         }
     }
@@ -180,7 +213,12 @@ impl Books {
         let nm = (100 + g.players[self.p].num_cities_maintenance_modifier).max(1) as i64;
         kept.iter().map(|h| {
             let count = g.player_num_cities_maintenance_times100(self.p, h.population, kept.len() as i32) as i64 * 100 / nm;
-            let base = (h.distance * gov.distance + count * gov.count) / 100;
+            let distance = h.distance * gov.distance / 100;
+            let colony = h.colony.map_or(0, |a| {
+                let n = kept.iter().filter(|o| o.colony == Some(a)).count() as i32;
+                g.player_colony_maintenance_times100(self.p, h.population, n, distance as i32) as i64
+            });
+            let base = distance + count * gov.count / 100 + colony;
             let pays = |modifier: i32| base * (100 + modifier).max(0) as i64 * self.inflated / 10_000 * self.gold_w / 100;
             let now = pays(h.modifier);
             let hammer = val::BUILDING_YIELD_WEIGHTS[YieldType::YIELD_PRODUCTION.idx()] as i64;
@@ -190,7 +228,11 @@ impl Books {
 
     /// What the empire makes a turn under `gov`, keeping `kept` and handing over `gone`.
     fn score(&self, g: &Game, gov: &Government, kept: &[&Holding], gone: &[&Holding]) -> i64 {
-        gov.gain + kept.iter().map(|h| h.worth).sum::<i64>() + gone.iter().map(|h| h.tribute).sum::<i64>() - self.maintenance(g, gov, kept)
+        let share = |h: &Holding| match self.cities.iter().position(|o| o.city == h.city) {
+            Some(i) => gov.by_city.get(i).copied().unwrap_or(0),
+            None => gov.of_a_new_city(self),
+        };
+        gov.gain + kept.iter().map(|&h| share(h)).sum::<i64>() + kept.iter().map(|h| h.worth).sum::<i64>() + gone.iter().map(|h| h.tribute).sum::<i64>() - self.maintenance(g, gov, kept)
     }
 
     /// The government we have, and each other one we may adopt now, or once the technology under
@@ -203,16 +245,23 @@ impl Books {
         let current = option.and_then(|o| pl.civics[o]);
         let modifiers = |c: Option<CivicType>| c.map_or((0, 0), |c| (d.civics[c].distance_maintenance_modifier, d.civics[c].num_cities_maintenance_modifier));
         let (cd, cn) = modifiers(current);
-        let at = |civic, gain| {
+        let at = |civic, gain, by_city| {
             let (di, nu) = modifiers(civic);
-            Government { gain, distance: (100 + pl.distance_maintenance_modifier - cd + di).max(0) as i64, count: (100 + pl.num_cities_maintenance_modifier - cn + nu).max(0) as i64 }
+            Government { gain, by_city, distance: (100 + pl.distance_maintenance_modifier - cd + di).max(0) as i64, count: (100 + pl.num_cities_maintenance_modifier - cn + nu).max(0) as i64 }
         };
-        let mut out = vec![at(current, 0)];
+        let mut out = vec![at(current, 0, Vec::new())];
         let (Some(option), Some(now)) = (option, current) else { return out };
         let value = |c| crate::empire::civic_value(g, p, c) as i64;
         // (The maintenance a civic's value counts is taken out: the plan counts its own.)
-        let saved = |c| crate::finance::civic_maintenance_x100(g, p, c) as i64 * self.gold_w / 100;
+        let saved = |c| crate::finance::civic_maintenance_x100(g, p, c) as i64 * crate::empire::value_gold_weight(g, p, c) as i64 / 100;
+        // (What a government changes in a city goes with the city.)
+        let in_cities = |c| -> Vec<i64> {
+            let of = crate::empire::civic_city_values(g, p, c);
+            pl.cities.iter().zip(of).filter(|(&o, _)| !g.cities[o].outpost).map(|(_, v)| v as i64).collect()
+        };
+        let least = crate::traits::civic_cadence(g, p).map_or_else(|| crate::empire::switch_gain(g, p), |o| o.value.1) as i64;
         let had = value(now);
+        let had_in_cities = in_cities(now);
         let next = g.player_get_current_research(p);
         for (c, info) in d.civics.iter_enumerated() {
             if c == now || info.civic_option_type != Some(option) || !crate::empire::civic_open(g, p, c, next) {
@@ -222,8 +271,10 @@ impl Books {
             new[option] = Some(c);
             let anarchy = crate::empire::anarchy_cost(g, p, &new) as i64;
             let gain = value(c) - had;
-            if gain - anarchy > crate::empire::switch_gain(g, p) as i64 {
-                out.push(at(Some(c), gain + saved(c) - saved(now) - anarchy * (val::horizon(g) * crate::empire::CIVIC_HELD) as i64 / self.turns));
+            if gain - anarchy > least {
+                let by_city: Vec<i64> = in_cities(c).iter().zip(&had_in_cities).map(|(new, old)| new - old).collect();
+                let whole = gain - by_city.iter().sum::<i64>() + saved(c) - saved(now) - anarchy * crate::empire::civic_held(g) as i64 / self.turns;
+                out.push(at(Some(c), whole, by_city));
             }
         }
         out
@@ -240,7 +291,7 @@ pub fn hand_over(g: &Game, p: PlayerId, least: usize) -> Option<Vec<CityId>> {
         return None;
     }
     // What a city is worth to us at our own government, with every city counted.
-    let stay = Government { gain: 0, distance: (100 + g.players[p].distance_maintenance_modifier).max(0) as i64, count: (100 + g.players[p].num_cities_maintenance_modifier).max(0) as i64 };
+    let stay = Government { gain: 0, by_city: Vec::new(), distance: (100 + g.players[p].distance_maintenance_modifier).max(0) as i64, count: (100 + g.players[p].num_cities_maintenance_modifier).max(0) as i64 };
     let whole = books.maintenance(g, &stay, &all);
     out.sort_by_cached_key(|h| {
         let rest: Vec<&Holding> = all.iter().copied().filter(|o| o.city != h.city).collect();
@@ -274,7 +325,7 @@ pub fn keeps(g: &Game, p: PlayerId, c: CityId, q: &ConqueredCityQuestion, demoni
     let with: Vec<&Holding> = without.iter().copied().chain([&new]).collect();
     let best = |kept: &[&Holding], gone: &[&Holding], governments: &[Government]| governments.iter().map(|gov| books.score(g, gov, kept, gone)).max().unwrap_or(i64::MIN);
     let pl = &g.players[p];
-    let stay = [Government { gain: 0, distance: (100 + pl.distance_maintenance_modifier).max(0) as i64, count: (100 + pl.num_cities_maintenance_modifier).max(0) as i64 }];
+    let stay = [Government { gain: 0, by_city: Vec::new(), distance: (100 + pl.distance_maintenance_modifier).max(0) as i64, count: (100 + pl.num_cities_maintenance_modifier).max(0) as i64 }];
     if best(&with, &[], &stay) >= best(&without, &[&new], &stay) {
         return true;
     }

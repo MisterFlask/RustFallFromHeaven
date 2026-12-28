@@ -385,6 +385,31 @@ fn old_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     v
 }
 
+/// What `civic` changes in each city of `p` ([`city_value`]), in civic points, in the order of
+/// `Player::cities`: the part of [`civic_value`] that goes with a city.
+pub(crate) fn civic_city_values(g: &Game, p: PlayerId, civic: CivicType) -> Vec<i32> {
+    let info = &g.d.civics[civic];
+    let held = g.players[p].civics.iter().any(|&c| c == Some(civic));
+    let mut cw = crate::valuation::BUILDING_COMMERCE_WEIGHTS;
+    cw[CommerceType::COMMERCE_GOLD.idx()] = value_gold_weight(g, p, civic);
+    let state = civic_state_religion(g, p, info);
+    g.players[p].cities.iter().map(|&c| city_value(g, c, civic, state, held, &cw)).collect()
+}
+
+/// The civic points of a gold a turn in [`civic_value`] of `civic`.
+pub(crate) fn value_gold_weight(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
+    civic_gold_weight(g, p, is_derived(g.d, civic))
+}
+
+/// The state religion a civic's religion terms apply to: ours, or the one we would adopt of those we
+/// may (an agnostic leader none, no leader one he dislikes).
+fn civic_state_religion(g: &Game, p: PlayerId, info: &CivicInfo) -> Option<ReligionType> {
+    let pl = &g.players[p];
+    g.player_get_state_religion(p).or_else(|| {
+        (info.state_religion || pl.state_religion_count > 0).then(|| g.d.religions.keys().filter(|&r| pl.has_religion_count[r] > 0 && g.player_can_do_religion(p, r)).max_by_key(|&r| (religion_hold(g, p, r), std::cmp::Reverse(r)))).flatten()
+    })
+}
+
 /// The value derived from the rules (docs/AI_ARCHITECTURE.md, section 5.3; Phase 4b, civics), in
 /// civic points (a point a turn on the building scale over `valuation::CIVIC_POINT`): what the
 /// civic changes in each city ([`city_value`]), its gold (upkeep, city maintenance), its trade
@@ -407,11 +432,7 @@ fn derived_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     let wp = val::BUILDING_YIELD_WEIGHTS[YieldType::YIELD_PRODUCTION.idx()];
     let mut cw = val::BUILDING_COMMERCE_WEIGHTS;
     cw[CommerceType::COMMERCE_GOLD.idx()] = gold_w;
-    // The state religion the civic's religion terms apply to: ours, or the one we would adopt
-    // of those we may (an agnostic leader none, no leader one he dislikes).
-    let state = g.player_get_state_religion(p).or_else(|| {
-        (info.state_religion || pl.state_religion_count > 0).then(|| d.religions.keys().filter(|&r| pl.has_religion_count[r] > 0 && g.player_can_do_religion(p, r)).max_by_key(|&r| (religion_hold(g, p, r), std::cmp::Reverse(r)))).flatten()
-    });
+    let state = civic_state_religion(g, p, info);
     let weight = if council { info.ai_weight } else { 0 };
     let mut v = weight * n.max(1);
     let mut log = dlog::Steps::new("civic", 0);
@@ -690,19 +711,24 @@ fn turn_output(g: &Game, p: PlayerId) -> i32 {
 
 /// How long a civic is held, in horizons (`valuation::horizon`): 60 turns at Quick, about what
 /// governments were (docs/AI_LOG.md, 2026-12-28). The anarchy of a change is paid over them.
-pub(crate) const CIVIC_HELD: i32 = 3;
+const CIVIC_HELD: i32 = 3;
 
-/// What the anarchy of a change to the civics `new` costs `p` a turn it is held ([`CIVIC_HELD`]), in civic points:
+/// The turns a civic adopted now is held ([`CIVIC_HELD`]), at most those left in the game.
+pub(crate) fn civic_held(g: &Game) -> i32 {
+    (crate::valuation::horizon(g) * CIVIC_HELD).min(crate::city_plans::turns_left(g) as i32).max(1)
+}
+
+/// What the anarchy of a change to the civics `new` costs `p` a turn it is held ([`civic_held`]), in civic points:
 /// nothing in a golden age or for a Spiritual leader (`player_get_civic_anarchy_length`).
 pub(crate) fn anarchy_cost(g: &Game, p: PlayerId, new: &IdxVec<CivicOptionType, Option<CivicType>>) -> i32 {
     let turns = g.player_get_civic_anarchy_length(p, new);
-    if turns == 0 { 0 } else { turn_output(g, p) * turns / (crate::valuation::horizon(g) * CIVIC_HELD) }
+    if turns == 0 { 0 } else { turn_output(g, p) * turns / civic_held(g) }
 }
 
 /// The summed gain a review asks before it changes civics, in civic points: a twentieth of what the
 /// empire makes ([`turn_output`]), at most [`crate::valuation::CIVIC_SWITCH_GAIN`]. (A young empire
 /// makes a few hundred points: the whole hundred kept it in Despotism.)
-pub(crate) fn switch_gain(g: &Game, p: PlayerId) -> i32 {
+pub fn switch_gain(g: &Game, p: PlayerId) -> i32 {
     (turn_output(g, p) / 20).min(crate::valuation::CIVIC_SWITCH_GAIN)
 }
 

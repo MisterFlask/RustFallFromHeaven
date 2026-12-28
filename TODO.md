@@ -75,8 +75,7 @@ line when it is merged.
 - **Captured cities and puppets: the defaults await the owner's word** (section 9;
   docs/VASSALS.md, section 5). A captured city forms a vassal at once and a capitulation passes
   to the puppet: built. On defaults: one puppet per civilization, a human may capitulate into
-  one, and the AI forms a vassal only in financial trouble or with many cities and does not
-  weigh the puppet when it capitulates.
+  one, and the AI does not weigh the puppet when it capitulates.
 
 ## Casus belli: more causes, the reduced rate
 

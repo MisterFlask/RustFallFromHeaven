@@ -140,7 +140,7 @@ fn carcosa_is_kept_and_form_says_why() {
     assert_eq!(keys, ["keep", "form"]);
     let form = &d.options[1];
     assert!(!form.enabled);
-    assert_eq!(form.reason, "Carcosa changes hands only by conquest.");
+    assert_eq!(form.reason, "Carcosa cannot be given away.");
     let plot = s.g.map.plot_xy(int(&st, "x") as i32, int(&st, "y") as i32).unwrap();
     let c = s.g.map.plots[plot].plot_city.unwrap();
     assert_eq!(s.g.cities[c].owner, s.human);

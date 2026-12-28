@@ -91,8 +91,8 @@
 //!   civic points (`empire::switch_gain`), of summed gain over the current civics' values before a revolution (`empire::civics`, through
 //!   `ext::civic_cadence`), and per option for a structural deficit's early review
 //!   (`finance::civics_due`). The anarchy comes off the gain first: its turns at the
-//!   empire's output, spread over three horizons (`empire::anarchy_cost`). A Spiritual leader (no anarchy)
-//!   switches at 40 (`ext::civic_cadence`, a trait's override).
+//!   empire's output, spread over the turns a civic is held (`empire::anarchy_cost`). A Spiritual leader (no anarchy)
+//!   switches at two fifths of it (`ext::civic_cadence`, a trait's override).
 //! - **The reserve turns of the gold function** ([`gold_points`]): a gold rises from the research
 //!   it frees by the share of the [`horizon`] the treasury's reserve at the target research share
 //!   falls short of, up to twice; on the building and deal scales. The civic scale still switches
@@ -785,7 +785,7 @@ pub fn civic_culture(g: &Game, c: CityId, added: i32) -> i32 {
     }
 }
 
-/// The civic hysteresis: the summed gain in civic points over the current civics' values a
+/// The most civic hysteresis, the upper limit of `empire::switch_gain`: the summed gain in civic points over the current civics' values a
 /// revolution must exceed (`ext::civic_cadence` for `empire::civics`; a Spiritual leader's is
 /// the trait's), and the gain one cheaper civic must exceed over the current one for a structural
 /// deficit to review civics early (`finance::civics_due`), in both on top of the anarchy's cost

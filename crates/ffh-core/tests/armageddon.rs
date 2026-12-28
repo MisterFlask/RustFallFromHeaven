@@ -333,6 +333,8 @@ fn no_vassal_is_formed_of_carcosa_or_given_it() {
     let mut cities: Vec<CityId> = g.players[p].cities.iter().copied().filter(|&o| o != c && Some(o) != capital).take(2).collect();
     cities.push(c);
     assert_eq!(g.player_form_vassal_refusal(p, &cities), Some(FormVassalRefusal::Carcosa));
+    assert_eq!(g.player_transfer_city_to_vassal_refusal(p, v, c), Some("Carcosa cannot be given away."));
+    assert_eq!(g.player_transfer_city_to_vassal_refusal(p, v, cities[0]), None);
 }
 
 #[test]

@@ -371,7 +371,7 @@ impl CaptureVassalRefusal {
             CaptureVassalRefusal::CrusadeHost => "A crusade Host forms no vassal.".to_string(),
             CaptureVassalRefusal::Recapture => "The city is retaken: nothing is lost.".to_string(),
             CaptureVassalRefusal::HasVassal => "A vassal of that civilization can be given the city.".to_string(),
-            CaptureVassalRefusal::Carcosa => "Carcosa changes hands only by conquest.".to_string(),
+            CaptureVassalRefusal::Carcosa => "Carcosa cannot be given away.".to_string(),
             CaptureVassalRefusal::AVassal => "A vassal cannot form a vassal.".to_string(),
             CaptureVassalRefusal::NoLeader(civ) => format!("No leader of the {} is free to rule it.", d.text.name(&d.civilizations[civ].short_description_key)),
         }

@@ -286,7 +286,7 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
    nothing, as Despotism and God King), once the anarchy's turns at the empire's output are paid over
    three horizons, about as long as a civic is held (`empire::anarchy_cost`; a civic whose own gain does not pay for the turns it adds is
    left out); sooner under a
-   structural deficit (a Spiritual leader every 2 turns at 40, see "Leader traits"; one adopted in
+   structural deficit (a Spiritual leader every 2 turns at two fifths of it, see "Leader traits"; one adopted in
    a deal is kept while the deal's timer runs, `ai_civic_timer`, as is a religion);
    state religion (`empire::religion`, "The state religion"), the first at once, then every 5 turns; the culture slider while we bid for the most cultured city
    (`victory::culture_slider`, 20 or 40%, see Victory pursuit), then the highest research slider
@@ -775,8 +775,8 @@ single hook tagged `bankruptcy-guard`:
   structural, the tech (prerequisites included) with the most gold saved per beaker: one that
   unlocks a civic we would adopt (`empire::CivicChoices`, "What this discovery changes" below)
   that costs 3+ gold a turn less than ours and than the best alternative already open, or a building
-  that cuts maintenance by as much (Courthouse, counted at half) in the cities that could build it.
-  The current research keeps its beakers. This is the decisive response: without it the others leave
+  that cuts maintenance by as much (Courthouse, counted at half) in the cities that could build it;
+  only one whose savings over the turns left, once known, repay its beakers. The current research keeps its beakers. This is the decisive response: without it the others leave
   twice as many civs at 20% research or less. It overrides the research plan (`tech_plan.rs`; see
   Research for the combinations measured).
 - **Civics** (`empire::civic_value`, `empire::civics`): upkeep and maintenance are valued at the
@@ -2227,7 +2227,7 @@ ported; the judgement is here. Only what a human could see is read.
   priced as strained only in a deficit that outlasts the units (`Finance::structural`). A city new
   to us grows into a typical one of ours over 50 Quick turns; one our bid for a cultural or Altar
   lifeboat is under way in is worth the empire's whole output too, as is a lifeboat a demonic
-  vassal would take out of our count. Not priced: a vassal's soldiers, civic upkeep and free units.
+  vassal would take out of our count. Not priced: a vassal's soldiers, civic upkeep and free units, a courthouse still under research in a city just conquered.
   - *Its own cities* (`form_own`, docs/VASSALS.md section 4): a vassal is formed of the cities the
     best plan hands over, at least 3, never the capital or Carcosa; almost never, as nearly every
     city makes several times its maintenance.
@@ -4322,7 +4322,7 @@ and Tolerant's kept conquests are decision overrides there):
 | trait | leaders | play |
 |---|---|---|
 | Raiders (pillaged gold +100%, Commando; since 2026-12-28 3 gold a kill and 4 squads in a raid war, for which it sends several raiding parties, `raid_wars::parties`) | Decius, Basium, Amelanchier, Hannah, Tasunke, Mahala, Weevil, Faeryl, Sallos | a stack no operation needs raids (docs/RAIDS.md, section 9): on a raidable enemy countryside it takes the Raid order (`raids::at_hold`); else it walks to the countryside within two turns of the enemy city (at war, not stripped) whose forecast take is largest, on a plot whose danger is under two thirds of its defense, two plots or more from the city where there is one, and takes the order on arrival; with no such city, to the best enemy improvement within two turns the rules let it pillage (fields are raided, not pillaged: docs/RAIDS.md, section 7), under the same danger test and not next to an enemy city. An army stack at war pillages the pillageable enemy improvement it stands on with one unit (taken out of the stack and back), before its orders when that costs no march (no operation needs the stack and no city of ours is in peril, or every unit has a move to spare) and after them while it holds; the land within two plots of the city our war operation is taking is spared (it is ours once the city falls). The generic AI pillages nothing; every AI army raids from its hold points (`raids.rs`). |
-| Spiritual (no anarchy) | Capria, Varn, Arendel, Jonas, Hyborem, Lethe | civics every 2 turns at a summed gain of 40 (others every 10 at 100); keeping the state religion weighs 5 instead of 15 |
+| Spiritual (no anarchy) | Capria, Varn, Arendel, Jonas, Hyborem, Lethe | civics every 2 turns at two fifths of `empire::switch_gain` (others every 10 at all of it); keeping the state religion weighs 5 instead of 15 |
 | Arcane (+2 research in every city since 2026-12-27; +4 commerce on worked tiles with mana since 2026-12-28, which its city sites count; adepts +20% experience) | Thessa, Valledia, Dain, Tya, Perpentach, Faeryl, Tebryn | a caster corps of (cities + 2) / 3, or with Sorcery one for every four field units if more (once switch `MAGE_ARMY`), trained in the most productive city whose garrison holds, its Mage Guild first (`civs::casters_up_to`, the civilizations' unique casters' helper); research toward Sorcery once the economy's tier 2 is in (once switch `ARCANE_PATH`; "Spellcasting", "Magic civilizations") |
 | Summoner (since 2026-12-08 twice the summons, counted by `Game::unit_summon_count`; before, FFH2's summons +1 turn and Combat I, and from 2026-11-05 Summoner's Bond: +50% HP, attack, defence, magic and magic defence) | Keelyn, Tebryn, Os-Gabella, Malchavic, Hyborem | a bigger caster corps, (cities + 2) / 2, or with Sorcery one for every four field units if more, and the Arcane leaders' research path ("Magic civilizations"); research toward its Adepts (the techs the Adept and its Mage Guild need, Knowledge of the Ether: +1500 once researchable, +500 on the way); its casters value a summoning sphere (a mana sphere opening a summon any civilization may cast: Death I-III, Fire II-III, Air/Earth/Water III, ...) at 1.5x + 60, a temporary summon at 1.5x (it lasted a turn longer; 2026-11-05 to 2026-12-08 for its Bond; since, twice by its count), and raise lasting summons (Raise Skeleton) at peace too while the army is short of its peacetime target and a unit is affordable (others only at war); without a mana whose Mage-level spell summons a creature (Death: Spectre, Entropy: Pit Beast, Law: Einherjar, Ice: Ice Elemental; Keelyn's Balseraphs start with Mind, Chaos and Air), it goes for one first (once switch `SUMMON_MANA`, 2026-10-28): its node on our raw mana is worth 3000 more (`mana::node_value`, `traits::SUMMON_NODE`; nodes run 1000-3000), so research takes the node's tech first (and, until nodes stopped being built on 2026-11-29, the first node went to it); it is worth 20 more in a trade (two happy resources on `AI_bonusVal`'s scale: the AI pays its own valuation in gold); and its casters value the sphere's first promotion (Entropy I before Entropy II) like a summoning one |
 | Philosophical (great people +100%) | Einion, Cardith, Cassiel, Koun, Dain, Alexis, Judecca, Gosea | the great-people emphasis (`EMPHASIZE_GREAT_PEOPLE`) on its best directly ruled great-people cities (a governed city's emphasis is its governor's), 1 + cities / 8, size 4+, only cities that can employ a specialist making great people; a city is replaced only by one half as good again |
