@@ -2456,7 +2456,7 @@ feast in a small city or in your best producer.
 
 **Playing it well.** An emergency exit from a war you are losing on several fronts, and a way to push back Armageddon. It costs a 300-hammer hero, so use it when the war would cost more. A lost war ended this way still leaves the enemy free to declare again later.
 
-**AI: Unused.** It keeps FfH's terms: the caster's sacrifice is worth minus its level times its power, and Corlindale's power is his AI weight of 200, so the value is always negative and it is never cast. The AI's wars end through diplomacy instead.
+**AI: Directed.** `casting::corlindales_peace`: cast at the end of the turn when the AI is losing a war (`diplomacy::losing_war`: the enemy hits harder and is stronger) to a civilization with a way to its cities by land, and wants peace in every war the cast would end (`diplomacy::want_peace`). A war that only drags on is left to diplomacy. The Armageddon counter is not weighed.
 
 ### Peace (`SPELL_PEACE_SEVEN_PINES`)
 *Improvement spell · any unit on the Seven Pines, in our borders · while at war with a civilization · once · AI weight 0*

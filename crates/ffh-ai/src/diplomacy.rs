@@ -1579,6 +1579,12 @@ pub(crate) fn phony_overseas(g: &Game, team: TeamId, enemy: TeamId) -> bool {
     crate::naval::amphibious_city(g, us, them).is_none() && crate::naval::amphibious_city(g, them, us).is_none()
 }
 
+/// Is `team` losing its war with `enemy`: they hit harder and are not weaker?
+pub(crate) fn losing_war(g: &Game, team: TeamId, enemy: TeamId) -> bool {
+    let (ours, theirs) = (g.team_get_power(team, true).max(1) as i64, g.team_get_power(enemy, true).max(1) as i64);
+    g.teams[enemy].ai_war_success[team] > g.teams[team].ai_war_success[enemy] + 10 && ours * 10 < theirs * 12
+}
+
 /// Should `team` seek peace with `enemy`?
 pub(crate) fn want_peace(g: &Game, team: TeamId, enemy: TeamId, plan: &crate::victory::Plan) -> bool {
     let counter = g.teams[team].ai_at_war_counter[enemy];
@@ -1602,8 +1608,7 @@ pub(crate) fn want_peace(g: &Game, team: TeamId, enemy: TeamId, plan: &crate::vi
     let theirs = g.team_get_power(enemy, true).max(1) as i64;
     let success = g.teams[team].ai_war_success[enemy] as i64;
     let their_success = g.teams[enemy].ai_war_success[team] as i64;
-    // Losing: they hit harder and are not weaker.
-    if their_success > success + 10 && ours * 10 < theirs * 12 {
+    if losing_war(g, team, enemy) {
         return true;
     }
     // The grand plan: a spike's war goes on until it is over, then ends.

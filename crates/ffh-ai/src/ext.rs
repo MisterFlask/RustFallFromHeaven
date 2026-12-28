@@ -130,6 +130,7 @@ const END_TURN: &[(fn(&mut Game, PlayerId), bool)] = &[
     (crate::casting::sironas_touch, false), // the Shrine of Sirona's free heal
     (crate::casting::seven_pines_peace, false), // the Seven Pines' free peace
 ];
+    (crate::casting::corlindales_peace, false), // Corlindale's, at the price of his life
 
 /// [`END_TURN`]'s entries for player `p` (`barbarian`: the barbarians' own entries only).
 pub fn end_turn(g: &mut Game, p: PlayerId, barbarian: bool) {
