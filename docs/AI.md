@@ -1286,7 +1286,8 @@ two hammers a turn, and the barbarians took such cities within a few turns of fo
 - **No site at all** (since 2026-12-27): the settler walks to the nearest city and waits there. At 20 turns
   old, having stood still 5, with no site on its landmass and no way overseas, it is disbanded
   (`no_use_left`) and its escort goes back to service: idle settlers cost support for 100 turns and more,
-  and one alive keeps us from training another for a site overseas. Before, only the Mercurians did.
+  and one alive keeps us from training another for a site overseas. The last one, in a city, stays while
+  sites across the water are left that no ship of ours reaches: its city would train the next at once. Before, only the Mercurians did.
 - **First city**: when the "clearly better" site the first settler (or the last settler of a civ
   without cities) heads for turns out unreachable -- the rules give an AI group that cannot fight
   no path into or through danger (`path_dest_valid`, `pathValid`), a wider danger than this AI's

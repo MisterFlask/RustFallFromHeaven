@@ -1010,6 +1010,22 @@ mod tests {
         laid.dedup();
         assert_eq!(laid.len(), 5, "one road of the fewest plots");
         assert!(laid.iter().any(|&q| g.map.plots[q].owner.is_none()), "over nobody's land");
+
+        // A worker builds the road there, and nothing else.
+        let q = laid.iter().copied().find(|&q| g.map.plots[q].owner.is_none()).unwrap();
+        g.plot_set_route_type(q, None, true);
+        let (x, y) = g.map.xy(q);
+        let w = g.player_init_unit(P0, d.t::<UnitType>("UNIT_WORKER"), x, y, Some(UnitAIType::UNITAI_WORKER), None);
+        let mut v = crate::view::View::new(&g, P0);
+        let reach = [crate::reach::Reached { plot: q, turns: 0 }];
+        let builds: Vec<BuildType> = d.builds.keys().collect();
+        let bans = BuildBans::new(&g, P0);
+        let picked = |g: &Game, v: &crate::view::View| best_build(g, v, w, false, &reach, &builds, &bans, &mut ValueCx::new(g, P0), &|_, _, _| true, &[]);
+        v.roads = vec![(q, 100)];
+        let found = picked(&g, &v);
+        assert!(found.is_some_and(|(at, b, _)| at == q && d.builds[b].route.is_some() && d.builds[b].improvement.is_none()), "{found:?}");
+        v.roads.clear();
+        assert!(picked(&g, &v).is_none());
     }
 
     /// A Work Boat does not choose a resource the rules find no way to (closed borders behind the

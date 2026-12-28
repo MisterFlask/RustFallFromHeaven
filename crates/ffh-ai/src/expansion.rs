@@ -661,7 +661,10 @@ pub fn settler(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
         } else {
             "out_of_reach"
         };
-        if scored.is_empty() && !candidates.iter().any(|&(q, _)| g.map.plots[q].area == area) && no_use_left(g, v, u) {
+        // (The last settler in a port no ship serves stays while there are sites across the water: its
+        // city would train the next one for them at once, `settler_choice`, and that one fares no better.)
+        let replaced = || in_city && count_ai(g, p, UnitAIType::UNITAI_SETTLE) <= 1 && !sites::overseas_sites(ai, g, p).is_empty();
+        if scored.is_empty() && !candidates.iter().any(|&(q, _)| g.map.plots[q].area == area) && no_use_left(g, v, u) && !replaced() {
             crate::trace!(g, p, "disbands settler {:?} at {:?}: no site for it", u, g.map.xy(here));
             g.tel_decision(p, "settler", "disband", why, 0, String::new);
             // (Its escort stays as a group of its own, as after a city is founded.)
