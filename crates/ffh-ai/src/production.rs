@@ -500,6 +500,13 @@ pub fn count_ai(g: &Game, p: PlayerId, unit_ai: UnitAIType) -> i32 {
     pl.ai_num_ai_units[unit_ai] + pl.ai_num_train_ai_units[unit_ai]
 }
 
+/// Our mages, alive and in training: not the priests that march with a stack, which have a war
+/// wizard's AI while they do (`magic::join_stack`).
+pub fn count_mages(g: &Game, p: PlayerId) -> i32 {
+    let priests = g.players[p].units.iter().filter(|&&u| g.units[u].ai_type == Some(UnitAIType::UNITAI_WARWIZARD) && crate::magic::healer(g, u)).count() as i32;
+    count_ai(g, p, UnitAIType::UNITAI_MAGE) + count_ai(g, p, UnitAIType::UNITAI_WARWIZARD) - priests
+}
+
 /// Our missionaries of religion `r`, alive and in training. A disciple spreads its own religion
 /// only: one of another religion, which [`crate::units::missionary`] holds in place once our
 /// cities have that religion, is none to wait for (docs/AI_LOG.md, "Priests for the armies").
@@ -1388,7 +1395,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     }
 
     // 10. Casters and missionaries.
-    let mages = count_ai(g, p, UnitAIType::UNITAI_MAGE) + count_ai(g, p, UnitAIType::UNITAI_WARWIZARD);
+    let mages = count_mages(g, p);
     let mage_target = (ctx.n_cities + 2) / 4 + leader.map_or(0, |l| i32::from(l.ai_value_mage > 100));
     if mages < mage_target && ctx.afford {
         if let Some(u) = best_unit(g, c, Role::Mage) {

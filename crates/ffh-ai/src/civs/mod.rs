@@ -370,7 +370,7 @@ pub(crate) fn casters_up_to(g: &Game, c: CityId, threat: i32, target: i32) -> Op
     if best != c {
         return None;
     }
-    let casters = crate::production::count_ai(g, p, UnitAIType::UNITAI_MAGE) + crate::production::count_ai(g, p, UnitAIType::UNITAI_WARWIZARD);
+    let casters = crate::production::count_mages(g, p);
     if casters >= target {
         return None;
     }

@@ -594,7 +594,8 @@ fn can_summon(g: &Game, u: UnitId) -> bool {
 pub fn promotion_value(g: &Game, u: UnitId, promo: PromotionType) -> i32 {
     let info = &g.d.promotions[promo];
     let unit = &g.units[u];
-    let caster = matches!(unit.ai_type, Some(UnitAIType::UNITAI_MAGE) | Some(UnitAIType::UNITAI_WARWIZARD));
+    // (Not a priest that marches with a stack: it has a war wizard's AI, but heals without magic.)
+    let caster = matches!(unit.ai_type, Some(UnitAIType::UNITAI_MAGE) | Some(UnitAIType::UNITAI_WARWIZARD)) && !crate::magic::healer(g, u);
     let defender = matches!(unit.ai_type, Some(UnitAIType::UNITAI_CITY_DEFENSE) | Some(UnitAIType::UNITAI_CITY_COUNTER));
     if let Some(training) = info.training {
         // Rank only offered specializations. Avoid giving every unit in a stack the same

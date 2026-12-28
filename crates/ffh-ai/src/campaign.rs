@@ -2243,6 +2243,7 @@ mod tests {
         assert!(crate::magic::join_stack(&mut g, from, grp));
         assert!(crate::magic::spared_caster(&g, near) && !fights(&g, near));
         assert_eq!(stack_units(&g, grp), 4);
+        assert_eq!(crate::production::count_mages(&g, us), 0, "a war wizard by its AI, but no mage");
         assert_eq!(crate::magic::strike_target(&g, &v, far), None, "the squad is full");
         v.campaign.ops.clear();
         assert_eq!(crate::magic::leave_stack(&mut g, &v, grp).len(), 1);

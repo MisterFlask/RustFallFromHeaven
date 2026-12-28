@@ -179,7 +179,7 @@ pub fn watch_city(g: &Game, v: &mut View, grp: GroupId, u: UnitId) -> Option<Cit
     for &c in &g.players[p].cities {
         let cp = g.city_plot(c);
         let Some(turns) = reach.iter().find(|r| r.plot == cp).map(|r| r.turns) else { continue };
-        let coming = v.watch.iter().filter(|&&(_, q)| q == cp).count();
+        let coming = v.watch.iter().filter(|&&(o, q)| o != u && q == cp).count();
         let there = g.map.plots[cp].units.iter().filter(|&&o| o != u && g.units[o].owner == p && crate::magic::spared_caster(g, o) && !v.watch.iter().any(|w| w.0 == o)).count();
         let share = 1 + (coming + there) as i64;
         let stays = if cp == here && share == 1 { 2 } else { 1 };
@@ -187,6 +187,7 @@ pub fn watch_city(g: &Game, v: &mut View, grp: GroupId, u: UnitId) -> Option<Cit
     }
     found.sort_by_key(|&(score, q)| (std::cmp::Reverse(score), q));
     let (q, _, _) = first_with_a_way(g, grp, found.into_iter().map(|(_, q)| (q, ())).collect())?;
+    v.watch.retain(|&(o, _)| o != u);
     v.watch.push((u, q));
     g.map.plots[q].plot_city
 }
