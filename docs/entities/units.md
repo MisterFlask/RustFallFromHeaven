@@ -2109,7 +2109,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** The first Sage usually builds an Academy in the capital or the best research city: it pays every turn for the whole game, where a lightbulb pays once. Later Sages lightbulb key techs or settle.
 
-**AI: Directed.** `units::great_person` builds Stigmata on the Unborn in a Veil holy city of ours (`units::great_person_build`), and otherwise lightbulbs in the capital (`MISSION_DISCOVER`); the Academy is never built, because `great_person_build` builds only shrines, so the AI trades a lasting +50% for a one-time tech.
+**AI: Directed.** `units::great_person` builds Stigmata on the Unborn in a Veil holy city of ours (`units::great_person_build`), founds an Academy where its research over the turns left beats his lightbulb (`units::academy`), and otherwise lightbulbs in the capital (`MISSION_DISCOVER`).
 
 ## Summons
 

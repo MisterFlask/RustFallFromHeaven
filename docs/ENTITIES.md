@@ -139,10 +139,10 @@ almost no items or lair rewards), the Found Temple spells, the Scorpion Clan hir
 Sing, Taunt, Sprint, Hide, Split Commander, Promote Settlement, Open Chest, the Take X (building)
 spells, the crews, Flesh Golem growth, and the Khazad's Battering Ram.
 
-**Missions the AI never issues.** Its construct orders are a great person's shrine, the first
-two stages of the Altar of the Luonnotar, a building of Supplies, and an idle animal's cage
-(`units::great_person`, `victory::altar_work`, `units::supplies`, `units::cage_beasts`): the Academy
-(Great Sage), the Command Post, and the Spider Pen are never
+**Missions the AI never issues.** Its construct orders are a great person's shrine, a Great Sage's
+Academy, the first two stages of the Altar of the Luonnotar, a building of Supplies, and an idle
+animal's cage (`units::great_person`, `units::academy`, `victory::altar_work`, `units::supplies`,
+`units::cage_beasts`): the Command Post (by a Great Commander) and the Spider Pen are never
 built; the Balseraphs' Freaks do build Freak Shows (`civs/balseraphs.rs`). No trade missions. A Great Bard gives a Great Work only for a culture lifeboat
 (`victory::great_work`). It pillages only under a Raiders leader (`traits.rs`), in a crusade
 (`crusade.rs`), and with barbarian ships (`warships::barbarian`).
@@ -186,7 +186,7 @@ attempts):
 6. **Lairs**: an explore decision (Explore Lair has `allow_ai` off, which is the AI's to apply).
 7. **Equipment**: give items to the unit they suit and fetch them (the Pieces of Barnaxus too).
 8. **Rituals** valued by their effect (Samhain, The Deepening).
-9. **Great people**: the Academy, trade missions, lightbulbing where they stand.
+9. **Great people**: the Command Post, trade missions, lightbulbing where they stand.
 
 Built since the list was made: sea experience and sea production in the building value (the
 Shipyard, 2026-12-23), the culture of a new city's buildings (`valuation::border_points`),

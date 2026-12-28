@@ -5678,13 +5678,15 @@ decision); measurements older than that had none.
     Nature's Revolt and Birthright Regained have no weight and are never built. The Illians' own,
     the Elegy of the Sheaim and the Hallowing of the Elohim: "Own content".
   - *Great people* (`units.rs`): a technology is discovered whenever one can be; a golden age and
-    joining a city come only when none can; no trade mission, no Academy or other building but a
-    shrine and, for a civilization that can prepare a lifeboat, the first two stages of the Altar
-    ("Victory pursuit"). A Great Commander goes to the capital and stays.
+    joining a city come only when none can; no trade mission, no building but a shrine, an Academy
+    (a Great Sage, where the research it adds over the turns left, 100 at most at Normal speed, is
+    more than his lightbulb gives: `units::academy`) and, for a civilization that can prepare a
+    lifeboat, the first two stages of the Altar ("Victory pursuit"). A Great Commander goes to the
+    capital and recruits there; he builds no Command Post.
   - *Never asked for*: the draft; the great person for the first to discover a technology; lair
     exploration (an AI unit destroys a lair it enters: docs/AI_ONLY_RULES.md, A4, waits on the
-    owner); the buildings units construct other than shrines, the Freak Show and the animal cages
-    (the Academy, the Command Post, the Spider Pen); the
+    owner); the buildings units construct other than shrines, the Academy, the Freak Show and the
+    animal cages (the Command Post, the Spider Pen); the
     spells without `allow_ai` except the four in `unflagged.rs` (Taunt, Burning Blood, Hire Units,
     Tsunami, Promote Settlement...: docs/AI_ONLY_RULES.md, D, waits on the owner).
   - *Promotions* (`units::promotion_value`): a promotion's bonus against a unit combat, on a

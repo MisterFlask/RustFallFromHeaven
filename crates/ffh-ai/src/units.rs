@@ -1488,6 +1488,9 @@ fn great_person(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     if great_person_build(g, v, grp, u) {
         return;
     }
+    if academy(g, v, grp, u) {
+        return;
+    }
     let here = g.unit_plot(u);
     let capital = g.player_get_capital_city(p).map(|c| g.city_plot(c)).filter(|&cp| cp != here);
     if let Some(cp) = capital.filter(|&cp| g.group_find_path(grp, here, cp, MOVE_SAFE_TERRITORY).is_some()) {
@@ -1561,6 +1564,50 @@ fn great_person_build(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bo
     let Some((_, (c, mission, data), flags)) = first_with_a_way(g, grp, found.into_iter().map(|(_, cp, job)| (cp, job)).collect()) else { return false };
     crate::trace!(g, p, "great person {} goes to {} for {:?}", info.base.type_, g.cities[c].name, mission);
     great_person_goes(g, grp, u, c, flags, mission, data)
+}
+
+/// The most turns an Academy's research counts for at Normal speed (as a lightbulb's, more on a
+/// slower one): research later is worth less, and a city may be lost.
+const ACADEMY_TURNS: i32 = 100;
+
+/// A building with a research percentage that only a great person puts up (the Great Sage's Academy,
+/// `force_buildings`), in the city of ours where it pays most: when the research it adds there at
+/// today's rate, over the turns left ([`ACADEMY_TURNS`] at most), is more than his lightbulb gives. Not
+/// in a city in peril.
+fn academy(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
+    let d = g.d;
+    let p = v.p;
+    let info = &d.units[g.units[u].unit_type];
+    let research = CommerceType::COMMERCE_RESEARCH;
+    let percent = |b: BuildingType| d.buildings[b].commerce_modifier[research.idx()];
+    let schools: Vec<BuildingType> = d.buildings.keys().filter(|&b| info.force_buildings[b] && percent(b) > 0).collect();
+    if schools.is_empty() {
+        return false;
+    }
+    let left = if g.max_turns() > 0 { g.max_turns() - g.elapsed_game_turns } else { i32::MAX };
+    let turns = left.min(ACADEMY_TURNS * d.game_speeds[g.game_speed_type()].unit_discover_percent / 100);
+    let lightbulb = g.unit_get_discover_research(u, g.unit_get_discovery_tech(u));
+    let here = g.unit_plot(u);
+    let reach = v.flood.run(g, u, 20, false);
+    let mut found: Vec<((i32, std::cmp::Reverse<CityId>), PlotIdx, (CityId, BuildingType))> = Vec::new();
+    for &c in &g.players[p].cities {
+        let cp = g.city_plot(c);
+        if v.peril.iter().any(|&(q, _)| q == cp) {
+            continue;
+        }
+        let Some(walk) = (if cp == here { Some(0) } else { reach.iter().find(|r| r.plot == cp).map(|r| r.turns) }) else { continue };
+        for &b in &schools {
+            let gain = i64::from(g.city_base_commerce_rate_times100(c, research)) * i64::from(percent(b)) * i64::from((turns - walk).max(0)) / 10_000;
+            if gain > i64::from(lightbulb) && g.unit_can_construct(u, cp, Some(b), false) {
+                found.push(((gain.min(i64::from(i32::MAX)) as i32, std::cmp::Reverse(c)), cp, (c, b)));
+            }
+        }
+    }
+    found.sort_by(|a, b| b.0.cmp(&a.0));
+    let gain = found.first().map_or(0, |f| f.0 .0);
+    let Some((_, (c, b), flags)) = first_with_a_way(g, grp, found.into_iter().map(|(_, cp, job)| (cp, job)).collect()) else { return false };
+    crate::trace!(g, p, "great person {} goes to {} for {} ({} research, a lightbulb {})", info.base.type_, g.cities[c].name, d.buildings[b].base.type_, gain, lightbulb);
+    great_person_goes(g, grp, u, c, flags, MissionType::MISSION_CONSTRUCT, b.i())
 }
 
 /// Whether a unit type is a wagon of materials (Supplies): it does nothing but put up one of its
@@ -2269,6 +2316,32 @@ mod tests {
         assert_eq!(role_of(&g, elephant), Role::Animal, "it only defends");
         let wolf = g.player_init_unit(wild, d.t::<UnitType>("UNIT_WOLF"), 14, 5, None, None);
         assert_eq!(role_of(&g, wolf), Role::Animal);
+    }
+
+    /// A Great Sage founds an Academy in a city whose research repays it, and lightbulbs where it
+    /// does not.
+    #[test]
+    fn a_sage_founds_an_academy_where_it_pays() {
+        let d = ffh_data::global();
+        let us = PlayerId(0);
+        let school = d.t::<BuildingType>("BUILDING_ACADEMY");
+        let sage = |research: i32, turns_left: i32| {
+            let mut g = one_landmass_game(45);
+            let c = g.player_init_city(us, 4, 5, true, true);
+            g.city_set_population(c, 3);
+            g.setup.max_turns = g.elapsed_game_turns + turns_left;
+            g.city_change_building_commerce_change(c, d.buildings[d.t::<BuildingType>("BUILDING_MONUMENT")].building_class_type.unwrap(), CommerceType::COMMERCE_RESEARCH, research);
+            g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_MONUMENT"), 1);
+            let u = g.player_init_unit(us, d.t::<UnitType>("UNIT_SCIENTIST"), 4, 5, None, None);
+            let mut v = View::new(&g, us);
+            v.peril.clear();
+            let grp = g.units[u].group.unwrap();
+            let went = academy(&mut g, &mut v, grp, u);
+            assert_eq!(went, g.cities[c].num_real_building[school] == 1);
+            went
+        };
+        assert!(sage(60, 300));
+        assert!(!sage(60, 2), "the game ends before it pays");
     }
 
     /// Two landmass-sharing players at war, `them` with `types`; the promotion values of our unit.
