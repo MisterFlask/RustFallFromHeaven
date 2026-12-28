@@ -103,7 +103,7 @@ pub fn castable_spells(g: &Game, u: UnitId) -> Vec<SpellType> {
         })
         .filter(|&(sp, _)| !crate::ext::own_spell(d, sp))
         .map(|(s, _)| s)
-        .filter(|&s| g.unit_can_cast(u, s, false) && !leaves_lying(g, u, s) && !gives_itself_away(g, u, s))
+        .filter(|&s| g.unit_can_cast(u, s, false) && !leaves_lying(g, u, s) && crate::items::may_take(g, u, s) && !gives_itself_away(g, u, s))
         .collect()
 }
 
@@ -466,6 +466,24 @@ pub fn seven_pines_peace(g: &mut Game, p: PlayerId) {
     }
 }
 
+/// Corlindale's Peace ends all our wars with civilizations at once, at the price of the hero (300
+/// hammers). Cast when we are losing a war to
+/// a neighbour with a way to our cities by land, and want peace in every other: a war that merely
+/// drags on is left to diplomacy, which asks no hero for it.
+pub fn corlindales_peace(g: &mut Game, p: PlayerId) {
+    let Some(spell) = g.d.ty::<SpellType>("SPELL_PEACE") else { return };
+    let caster = g.players[p].units.iter().copied().find(|&u| !g.units[u].death_delay && g.unit_can_cast(u, spell, false));
+    let Some(u) = caster else { return };
+    let team = g.players[p].team;
+    let enemies = g.team_wars_peace_ends(team);
+    let plan = crate::victory::plan_ours(g, p);
+    let lost = |enemy: TeamId| crate::diplomacy::losing_war(g, team, enemy) && crate::diplomacy::reach_distance(g, team, enemy).is_some();
+    if enemies.iter().any(|&enemy| lost(enemy)) && enemies.iter().all(|&enemy| crate::diplomacy::want_peace(g, team, enemy, &plan)) {
+        crate::trace!(g, p, "Corlindale ends {} wars", enemies.len());
+        crate::magic::cast(g, u, spell, "corlindales_peace", enemies.len() as i32);
+    }
+}
+
 /// `chooseSpell`'s value of one castable spell (before the civilization's say).
 pub fn ffh_value(g: &Game, u: UnitId, spell: SpellType) -> i32 {
     if treetop_wasted(g, u, spell) {
@@ -583,6 +601,10 @@ pub fn ffh_value(g: &Game, u: UnitId, spell: SpellType) -> i32 {
     log.at("resistable", value);
     value += repair_value(g, u, spell);
     log.at("repair", value);
+    if crate::magic::is_call_of_the_grave(d, spell) {
+        value += crate::magic::call_of_the_grave_value(g, u, None);
+    }
+    log.at("call_of_the_grave", value);
     dlog::term("spell", "ai_weight", info.ai_weight);
     value + info.ai_weight
 }
@@ -698,7 +720,7 @@ pub fn ffh_misc_value(g: &Game, u: UnitId, spell: SpellType) -> i32 {
 
 /// C++ `CvUnitAI::isBuffer`: can cast a spell adding a beneficial promotion.
 fn is_buffer(g: &Game, u: UnitId) -> bool {
-    g.d.spells.keys().any(|s| is_buff_spell(g.d, s) && g.unit_can_cast(u, s, false) && !leaves_lying(g, u, s))
+    g.d.spells.keys().any(|s| is_buff_spell(g.d, s) && g.unit_can_cast(u, s, false) && !leaves_lying(g, u, s) && crate::items::may_take(g, u, s))
 }
 
 /// A spell adding a beneficial promotion (see [`is_buffer`]).
@@ -1054,6 +1076,34 @@ mod tests {
         [choose_spell(g, u) == Some(spell), crate::magic::choose_turn_spell(g, &v, u).is_some_and(|(s, _)| s == spell)]
     }
 
+    /// Ars Moriendi casts Call of the Grave on enemies within two, for the barbarians as for a
+    /// civilization, more with a Graveyard to empty; not for a Graveyard no unit stands on.
+    #[test]
+    fn call_of_the_grave_is_cast_on_enemies_in_reach() {
+        let d = ffh_data::global();
+        let spell = d.t::<SpellType>("SPELL_CALL_OF_THE_GRAVE");
+        for barbarian in [true, false] {
+            let mut g = one_landmass_game_with(23, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+            let (us, them) = (PlayerId(0), PlayerId(1));
+            let p = if barbarian { g.barbarian_player() } else { us };
+            if !barbarian {
+                g.team_declare_war(g.players[us].team, g.players[them].team, true, None);
+            }
+            let ars = g.player_init_unit(p, d.t::<UnitType>("UNIT_ARS"), 8, 5, None, None);
+            let grave = g.map.plot_xy(9, 5).unwrap();
+            g.plot_set_improvement_type(grave, Some(d.t::<ImprovementType>("IMPROVEMENT_GRAVEYARD")));
+            let alone = crate::magic::call_of_the_grave_value(&g, ars, None);
+            assert_eq!(alone, 0, "nobody there");
+            g.player_init_unit(them, d.t::<UnitType>("UNIT_CHAMPION"), 10, 5, None, None);
+            assert!(g.unit_can_cast(ars, spell, false));
+            let hurt = crate::magic::call_of_the_grave_value(&g, ars, None);
+            assert!(hurt > 0);
+            assert!(would_cast(&g, ars, spell)[if barbarian { 0 } else { 1 }], "barbarian: {barbarian}");
+            g.player_init_unit(them, d.t::<UnitType>("UNIT_WARRIOR"), 9, 5, None, None);
+            assert!(crate::magic::call_of_the_grave_value(&g, ars, None) > 100 + hurt, "and three Wraiths");
+        }
+    }
+
     /// The Shrine of Sirona's heal goes to our best hurt fighter and leaves it its own cast.
     #[test]
     fn sironas_touch_heals_the_best_hurt_fighter() {
@@ -1093,6 +1143,29 @@ mod tests {
             assert!(g.unit_can_cast(caster, d.t::<SpellType>("SPELL_PEACE_SEVEN_PINES"), false));
             crate::ext::end_turn(&mut g, us, false);
             assert_eq!(!g.at_war(a, b), ended, "after {turns} turns of war");
+        }
+    }
+
+    /// Corlindale gives his life for peace in a war we lose, not in one that merely lasts.
+    #[test]
+    fn corlindale_ends_a_war_we_lose() {
+        for (their_success, ended) in [(0, false), (60, true)] {
+            let mut g = one_landmass_game_with(23, &["CIVILIZATION_ELOHIM", "CIVILIZATION_BANNOR"]);
+            let d = g.d;
+            let (us, them) = (PlayerId(0), PlayerId(1));
+            g.player_init_city(us, 4, 5, true, true);
+            g.player_init_city(them, 14, 5, true, true);
+            let hero = g.player_init_unit(us, d.t::<UnitType>("UNIT_CORLINDALE"), 4, 5, None, None);
+            for _ in 0..5 {
+                g.player_init_unit(them, d.t::<UnitType>("UNIT_CHAMPION"), 14, 5, None, None);
+            }
+            let (a, b) = (g.players[us].team, g.players[them].team);
+            g.team_declare_war(a, b, false, None);
+            g.teams[a].ai_at_war_counter[b] = 50;
+            g.teams[b].ai_war_success[a] = their_success;
+            assert!(g.unit_can_cast(hero, d.t::<SpellType>("SPELL_PEACE"), false));
+            crate::ext::end_turn(&mut g, us, false);
+            assert_eq!(!g.at_war(a, b), ended, "their war success {their_success}");
         }
     }
 

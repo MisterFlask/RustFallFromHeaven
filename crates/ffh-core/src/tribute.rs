@@ -8,8 +8,8 @@
 //! [`DEMAND_PAUSE_TURNS`] turns. The relations are the AI's (ffh-ai's `relation_parts`); whether an
 //! AI pays a demand is its judgement (`Controller::judge_offer`).
 //!
-//! Only deals proposed through [`Game::implement_proposal`] (the human's diplomacy screen) record
-//! anything: the AI's own one-sided deals (help to an ally, a vassal's offer) and those of events
+//! Only deals proposed through [`Game::implement_proposal`] (the human's diplomacy screen, and an
+//! AI's demand of gold) record anything: the AI's other one-sided deals (help to an ally, a vassal's offer) and those of events
 //! and loans do not.
 
 use crate::game::Game;

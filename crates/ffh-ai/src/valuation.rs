@@ -90,7 +90,8 @@
 //! - **The civic hysteresis**: [`CIVIC_SWITCH_GAIN`], 100 civic points of summed gain over the
 //!   current civics' values before a revolution (`empire::civics`, through
 //!   `ext::civic_cadence`), and per option for a structural deficit's early review
-//!   (`finance::civics_due`). The anarchy's length is not weighed. A Spiritual leader (no anarchy)
+//!   (`finance::civics_due`). The anarchy comes off the gain first: its turns at the
+//!   empire's output, spread over the horizon (`empire::anarchy_cost`). A Spiritual leader (no anarchy)
 //!   switches at 40 (`ext::civic_cadence`, a trait's override).
 //! - **The reserve turns of the gold function** ([`gold_points`]): a gold rises from the research
 //!   it frees by the share of the [`horizon`] the treasury's reserve at the target research share
@@ -280,6 +281,34 @@ fn growth_points(g: &Game, c: CityId, surplus: i32, kept: i32) -> i32 {
     let (spec, eats) = (specialist_points(g, c), citizen_food_points(g, c));
     let times = growth_times(g, c, room.min(h), surplus, kept);
     times.iter().take_while(|&&t| t < h).enumerate().map(|(k, &t)| (plots.get(k).copied().unwrap_or(0).max(spec) - eats).max(0) * horizon_share(g, Some(t)) / 100).sum()
+}
+
+/// What `n` citizens added to city `c` at once are worth, in building points (the First Hearth's
+/// `global_population_change`): they are its next growths come now, and every later growth comes
+/// `n` growths sooner, each citizen priced as in [`growth_points`] over the share of the [`horizon`]
+/// it gains, while the caps leave room ([`growth_room`]). In a city that does not grow, the
+/// citizens over the whole horizon; nothing in a starving one, which loses them again, nor in an
+/// outpost.
+pub fn new_citizens_points(g: &Game, c: CityId, n: i32) -> i32 {
+    let surplus = g.city_food_difference(c, true);
+    let h = horizon(g);
+    let room = growth_room(g, c).min(h);
+    if n <= 0 || room <= 0 || surplus < 0 || g.cities[c].outpost {
+        return 0;
+    }
+    let plots = plot_points(g, c, false);
+    // (Citizens of `ignore_food` eat nothing.)
+    let eats = if g.players[g.cities[c].owner].ignore_food { 0 } else { citizen_food_points(g, c) };
+    let spec = specialist_points(g, c);
+    let times = if surplus > 0 { growth_times(g, c, room, surplus, g.cities[c].max_food_kept_percent) } else { Vec::new() };
+    let n = n as usize;
+    (0..room as usize)
+        .map(|k| {
+            let sooner = if k < n { Some(0) } else { times.get(k - n).copied() };
+            let share = horizon_share(g, sooner) - horizon_share(g, times.get(k).copied());
+            (plots.get(k).copied().unwrap_or(0).max(spec) - eats).max(0) * share / 100
+        })
+        .sum()
 }
 
 /// The food a turn a building adds to city `c` now: its flat food, its food modifier on the city's
@@ -709,6 +738,10 @@ pub const CIVIC_YIELD_MODIFIER_WEIGHTS: [i32; YieldType::NUM] = [3, 3, 2];
 /// ten times (a hammer a turn is 15 civic points, 150 building points).
 pub const CIVIC_POINT: i32 = 10;
 
+/// Building points for a Great Person point a turn, as a building's (`production::building_value`),
+/// read by a civic's great people modifier (`empire::derived_value`).
+pub const GREAT_PERSON_POINT: i32 = 40;
+
 /// What a civic's `n` happiness in city `c` is worth in civic points ([`happiness_points`]):
 /// for a civic `held`, what losing it would cost; for any other, what gaining it would bring.
 pub fn civic_happiness(g: &Game, c: CityId, n: i32, held: bool) -> i32 {
@@ -750,7 +783,8 @@ pub fn civic_culture(g: &Game, c: CityId, added: i32) -> i32 {
 /// The civic hysteresis: the summed gain in civic points over the current civics' values a
 /// revolution must exceed (`ext::civic_cadence` for `empire::civics`; a Spiritual leader's is
 /// the trait's), and the gain one cheaper civic must exceed over the current one for a structural
-/// deficit to review civics early (`finance::civics_due`). The anarchy's length is not weighed.
+/// deficit to review civics early (`finance::civics_due`), in both on top of the anarchy's cost
+/// (`empire::anarchy_cost`).
 pub const CIVIC_SWITCH_GAIN: i32 = 100;
 
 /// What the military civic (`commissions`: Military State) gains on top of its value while the
@@ -1011,6 +1045,21 @@ pub(crate) mod tests {
         assert!(no_unhappiness_points(&g, c) > 0, "at its cap it grows on");
         let (g, c) = growing_city(30, 9);
         assert_eq!(no_unhappiness_points(&g, c), 0, "a cap it never reaches");
+    }
+
+    /// A citizen given at once is worth his work until the city would have grown him itself, and every
+    /// later growth comes a growth sooner; nothing at a cap.
+    #[test]
+    fn a_citizen_given_at_once_is_worth_the_growth_he_saves() {
+        let (g, c) = city_with_room(0, 9);
+        assert_eq!(new_citizens_points(&g, c, 1), 0, "at the happiness cap");
+        let (g, c) = growing_city(1, 9);
+        let one = new_citizens_points(&g, c, 1);
+        let next = growth_turns(&g, c, 1, g.city_food_difference(c, true));
+        assert!(one > 0);
+        assert_eq!(one, citizen_points(&g, c, true) * (100 - horizon_share(&g, next)) / 100, "room for one");
+        let (g, c) = growing_city(9, 9);
+        assert!(new_citizens_points(&g, c, 1) > one, "the growths after him come sooner too");
     }
 
     /// A health point is worth the food an unhealthy citizen eats, from the turn it binds; never

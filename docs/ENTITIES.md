@@ -41,10 +41,12 @@ among the building values; nor the caster corps. Read those entries' AI from the
 
 | File | Entries | Directed | Valued | Partial | Incidental | Unused | Not an AI choice |
 |---|---|---|---|---|---|---|---|
-| [units](entities/units.md) | 334 | 32 | 108 | 51 | 51 | 9 | 83 |
-| [buildings and projects](entities/buildings.md) | 188 | 43 | 86 | 21 | 8 | 7 | 23 |
-| [spells](entities/spells.md) | 320 | 37 | 94 | 54 | 38 | 66 | 31 |
-| all | 842 | 112 | 288 | 126 | 97 | 82 | 137 |
+| [units](entities/units.md) | 335 | 33 | 111 | 49 | 51 | 8 | 83 |
+| [buildings and projects](entities/buildings.md) | 187 | 44 | 90 | 20 | 4 | 6 | 23 |
+| [spells](entities/spells.md) | 317 | 41 | 95 | 52 | 37 | 61 | 31 |
+| all | 839 | 118 | 296 | 121 | 92 | 75 | 137 |
+
+(Counted 2026-12-27 from the files' `**AI:` lines; an entry covering several things counts once.)
 
 Each file opens with the same table by section. Read the grades as how much of an entity the code
 can use, not as how often it shows up in games: a Valued unit behind a tech the AI rarely
@@ -55,8 +57,8 @@ uses them.
 ## Coverage (R7)
 
 This inventory is the coverage report of docs/AI_ARCHITECTURE.md's R7: a report of the entities the
-AI's classifiers do not reach, not a failing test. Read from the summary above: 82 entities are
-Unused and 97 Incidental (179 of 842), and 126 Partial; the 112 Directed ones have
+AI's classifiers do not reach, not a failing test. Read from the summary above: 75 entities are
+Unused and 92 Incidental (167 of 839), and 121 Partial; the 118 Directed ones have
 logic that names them or their kind.
 
 Since Phase 8 (2026-12-07; docs/AI_ARCHITECTURE.md, section 8) the content modules' logic enters the
@@ -126,34 +128,33 @@ spells keep `casting::ffh_value`, which often reduces to the spell's `ai_weight`
 - `units::promotion_value` never returns less than 1, so a removed promotion always costs at least
   1: Release from Cage and the Potion of Restoration are worth -1 and never cast (so was Rebuild
   Barnaxus until `civs/luchuirp.rs` valued it, 2026-12-23),
-  and every allowed Take X (unit) pick-up is always cast;
+  and every allowed Take X (unit) pick-up is always cast, by the unit `items::may_take` lets take it;
 - before an attack, the caster's reserve is its best end-of-turn value (`magic::cast_phases`); when
   that is FfH's value it is on a larger scale than the hit points strike values are in, so
   Wonder, Domination and Resurrection casters sit strikes out. City spells, terraforming, and permanent summons are worth 0 before a strike.
 
 **Spells kept from the AI.** 62 of the 319 spells have `allow_ai` off and stay out of the generic
 casting (`casting::castable_spells`; until 2026-10-27 the rules refused them to AI players). Named
-logic casts four: Arena Battle, the Altar's Sacrifice, Wane, and Kidnap. The AI never casts the
+logic casts five: Arena Battle, the Altar's Sacrifice, Wane, Kidnap, and Open Chest. The AI never casts the
 others: every Explore Lair (its units destroy the lairs they can and never explore one, so it gets
 almost no items or lair rewards), the Found Temple spells, the Scorpion Clan hires, Buy a Slave,
-Sing, Taunt, Sprint, Hide, Split Commander, Promote Settlement, Open Chest, the Take X (building)
+Sing, Taunt, Sprint, Hide, Split Commander, Promote Settlement, the Take X (building)
 spells, the crews, Flesh Golem growth, and the Khazad's Battering Ram.
 
-**Missions the AI never issues.** Its construct orders are a great person's shrine, the first
-two stages of the Altar of the Luonnotar, a building of Supplies, and an idle animal's cage
-(`units::great_person`, `victory::altar_work`, `units::supplies`, `units::cage_beasts`): the Academy
-(Great Sage), the Command Post, and the Spider Pen are never
+**Missions the AI never issues.** Its construct orders are a great person's shrine, a Great Sage's
+Academy, the first two stages of the Altar of the Luonnotar, a building of Supplies, and an idle
+animal's cage (`units::great_person`, `units::academy`, `victory::altar_work`, `units::supplies`,
+`units::cage_beasts`): the Command Post (by a Great Commander) and the Spider Pen are never
 built; the Balseraphs' Freaks do build Freak Shows (`civs/balseraphs.rs`). No trade missions. A Great Bard gives a Great Work only for a culture lifeboat
 (`victory::great_work`). It pillages only under a Raiders leader (`traits.rs`), in a crusade
 (`crusade.rs`), and with barbarian ships (`warships::barbarian`).
 
 **Units the AI owns but does not command.** Units keep the AI type they were created with. Captured
-animals and the Pact of the Nilhorn's giants keep `UNITAI_ANIMAL` and roam like
-barbarian animals (but only the barbarians' own cast Create Den, which makes the caster a barbarian:
-`casting::gives_itself_away`). Production trains 15 of the 23 recon units only as attackers
-(their default `UNITAI_EXPLORE` bars the Defense role and their AI types lack `EXPLORE`), and the
-tier-3 priests of the Overlords and the Empyrean only as garrisons (the other four are trained as
-priests at war, `production::priest`).
+animals and the Pact of the Nilhorn's giants, created on `UNITAI_ANIMAL`, join the army at the start
+of the turn (`units::beasts_off_animal_ai`); one that cannot attack waits in a city. (Only the
+barbarians' own cast Create Den, which makes the caster a barbarian: `casting::gives_itself_away`.) Production trains 15 of the 23 recon units only as attackers
+(their default `UNITAI_EXPLORE` bars the Defense role and their AI types lack `EXPLORE`). The
+tier-3 priests are trained at war to heal in the armies' squads (`production::priest`).
 
 **The lifeboat wonders.** The Tower of Mastery and the Altar of the Luonnotar are the goal of a
 civilization that prepares a lifeboat of its own (docs/AI.md, "Victory pursuit"; the owner's
@@ -184,9 +185,11 @@ attempts):
 5. **The third rank of a sphere** in the choice of one (`magic::promotion_value`): the strongest
    summons are not seen.
 6. **Lairs**: an explore decision (Explore Lair has `allow_ai` off, which is the AI's to apply).
-7. **Equipment**: give items to the unit they suit and fetch them (the Pieces of Barnaxus too).
+7. **Equipment**: an item goes to the best fighter on its plot and an idle one fetches it
+   (`items.rs`, 2026-12-27); still open: the unit a particular item suits (a caster for a mana staff,
+   the Pieces of Barnaxus).
 8. **Rituals** valued by their effect (Samhain, The Deepening).
-9. **Great people**: the Academy, trade missions, lightbulbing where they stand.
+9. **Great people**: the Command Post, trade missions, lightbulbing where they stand.
 
 Built since the list was made: sea experience and sea production in the building value (the
 Shipyard, 2026-12-23), the culture of a new city's buildings (`valuation::border_points`),
@@ -327,8 +330,8 @@ The role comes from the unit's AI type: production sets it to the step's (Defens
 `CITY_DEFENSE` garrison, Attack and Siege an `ATTACK`/`ATTACK_CITY` army unit, Explore an explorer,
 Mage a caster), upgrades keep it, summons are created on `UNITAI_ATTACK` (`unit_cast_create_unit`;
 at sea the Naval role plays them), and units the rules create otherwise (captures, events, rituals,
-gifts) take their default AI: a captured animal stays `UNITAI_ANIMAL` and roams like a barbarian
-one.
+gifts) take their default AI; an animal of a civilization is given an army unit's
+(`units::beasts_off_animal_ai`).
 
 Missions the AI never issues: espionage, trade missions (Great Merchants lightbulb, join or start
 golden ages instead), air missions, ranged attacks. It pillages only for a Raiders leader
@@ -456,9 +459,8 @@ Arena Battle; `civs/sidar.rs`: Wane; `civs/svartalfar.rs`: Kidnap; docs/PORTING.
   FfH's value, on a larger scale than hit points, so such a caster rarely casts before an attack.
 - **World spells** (`global`): since 2026-11-11 each comes with a completion of its
   civilization's repeatable world ritual (docs/CARDS.md, "World rituals"), and since 2026-11-12
-  takes effect at the completion; `world_spells::ready` and `world_spells::expert_moment` decide
-  when the AI starts the ritual (FfH's AI-only timing, moved out of the rules; Into the Mist for a
-  war or at 60 units).
+  takes effect at the completion; `world_spells::ready_for_ritual` decides
+  when the AI starts the ritual (docs/AI.md, "World spells: AI timing").
 - **Civilization hooks** (`civs::spell_value`, `civs::turn`, `civs::unit`): Calabim Feast and Gift
   Vampirism, Clan of Embers For the Horde and Rantine's Convert City, Doviello slave upgrades,
   Luchuirp Golden Hammers, Bannor Recruit, Balseraphs Loki's Disrupt and Arena Battle, Infernal
@@ -473,10 +475,11 @@ Arena Battle; `civs/sidar.rs`: Wane; `civs/svartalfar.rs`: Kidnap; docs/PORTING.
 
 ### Projects
 
-`production::best_project` takes a project with `ai_weight` > 0, within 40 turns, at
+`production::best_project` takes a project with a weight > 0 (`project_weight`: Genesis, Blood of the Phoenix and
+Birthright Regained by their effect, the others their `ai_weight`), within 40 turns, at
 `weight x 100 / (turns + 5)`, only when no building is worth building; it skips seven rituals left to
 dedicated logic (Samhain, The Deepening, the Ascension, Stir from Slumber, Bane Divine, Glory Everlasting, Purge the
 Unfaithful). The Illians build their rituals, from Samhain to Ascension, in their two most
 productive cities (`civs/illians.rs`), a Tolerant leader The White Hand and Stir from Slumber in a
 captured Illian city (`captured_ritual` there), and the Sheaim and Elohim their Elegy and Hallowing once a
-game (`civs::own::first_ritual`).
+game (`civs::own::first_ritual`). The Pact of the Nilhorn is ordered as army units at peace (`nilhorn_pact`).

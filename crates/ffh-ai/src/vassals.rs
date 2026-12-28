@@ -157,10 +157,11 @@ pub fn crushed_by(g: &Game, team: TeamId, enemy: TeamId) -> Option<&'static str>
 
 /// Asks to become a vassal (once per turn from `diplomacy::manage`, after peace was sought): a
 /// capitulation to the enemy crushing us, else, every 5 turns, vassalage to the strongest
-/// neighbour we are hopelessly behind. True when we became a vassal.
+/// neighbour we are hopelessly behind. Neither once Armageddon has begun, while we can still win
+/// ([`crate::ending::stays_free`]). True when we became a vassal.
 pub fn seek(g: &mut Game, p: PlayerId) -> bool {
     let team = g.players[p].team;
-    if g.players[p].human || g.team_is_human(team) || g.player_is_barbarian(p) || !is_team_leader(g, p) || !free_civ(g, team) {
+    if g.players[p].human || g.team_is_human(team) || g.player_is_barbarian(p) || !is_team_leader(g, p) || !free_civ(g, team) || crate::ending::stays_free(g, p) {
         return false;
     }
     // Capitulation: to the enemy that has done us the most damage.
@@ -218,7 +219,9 @@ pub fn agree(g: &Game, p: PlayerId, from: PlayerId, we_give: &[TradeData], tel: 
         return Some(false);
     }
     let master = g.players[from].team;
-    let yes = if item.item_type == TradeableItem::TRADE_SURRENDER {
+    let yes = if crate::ending::stays_free(g, p) {
+        false
+    } else if item.item_type == TradeableItem::TRADE_SURRENDER {
         crushed_by(g, g.players[p].team, master).is_some()
     } else {
         hopeless_vassal(g, p, master).is_some()
@@ -332,7 +335,9 @@ pub fn form_own(g: &mut Game, p: PlayerId) -> bool {
 
 /// AI master direction of its vassals (docs/VASSALS.md, section 6): mobilizes vassals when
 /// preparing or fighting a war of conquest, sets Assault on the master's war target, and returns
-/// them to Steady (or Economy when the master is in financial trouble) at peace.
+/// them to Steady (or Economy when the master is in financial trouble) at peace. Economy lasts until
+/// the master keeps the research share it wants again, not until the slider first leaves the trouble:
+/// a mandate that turns every few turns has the vassal train soldiers and scrap them.
 pub fn direct_vassals(g: &mut Game, p: PlayerId, war_target: Option<CityId>) {
     if g.players[p].human || g.player_is_barbarian(p) {
         return;
@@ -347,9 +352,10 @@ pub fn direct_vassals(g: &mut Game, p: PlayerId, war_target: Option<CityId>) {
     let preparing = crate::diplomacy::preparing_target(g, team).is_some();
     let broke = crate::production::financial_trouble(g, p);
 
-    let mandate = if at_full_war || preparing {
+    let recovered = crate::economy::spend_pct(g, p) >= crate::finance::target_research(false);
+    let mandate = |g: &Game, v: PlayerId| if at_full_war || preparing {
         ffh_core::vassals::VassalMandate::Mobilize
-    } else if broke {
+    } else if broke || !recovered && crate::finance::economy_vassal(g, v) {
         ffh_core::vassals::VassalMandate::Economy
     } else {
         ffh_core::vassals::VassalMandate::Steady
@@ -361,6 +367,7 @@ pub fn direct_vassals(g: &mut Game, p: PlayerId, war_target: Option<CityId>) {
         _ => ffh_core::vassals::VassalWaypoint::None,
     };
     for v in vassals {
+        let mandate = mandate(g, v);
         let _ = g.player_set_vassal_mandate(p, v, mandate);
         let _ = g.player_set_vassal_war_offense(p, v, at_full_war || preparing);
         let _ = g.player_set_vassal_raid_offense(p, v, false);
@@ -456,6 +463,24 @@ mod tests {
         assert!(crate::diplomacy::consider_offer(&g, strong, weak, &surrender, &[]));
         assert!(offer(&mut g, weak, ts, true, "crushed"));
         assert!(g.teams[tw].vassal[ts] && g.teams[tw].capitulated && !g.at_war(ts, tw));
+    }
+
+    /// Once Armageddon has begun nobody that can still win becomes a vassal: a vassal has lost.
+    #[test]
+    fn nobody_becomes_a_vassal_during_the_ending() {
+        let (mut g, strong, weak) = hopeless_pair();
+        let ts = g.players[strong].team;
+        let ask = [vassal_item(false)];
+        assert!(crate::diplomacy::consider_offer(&g, weak, strong, &[], &ask));
+        // (`began` alone: the lifeboats and the Infernals are not what is asked.)
+        g.armageddon.began = Some(g.game_turn());
+        assert!(crate::ending::stays_free(&g, weak));
+        assert_eq!(hopeless_vassal(&g, weak, ts), Some("hopeless"));
+        assert!(!crate::diplomacy::consider_offer(&g, weak, strong, &[], &ask));
+        for turn in 0..5 {
+            g.setup.game_turn = turn;
+            assert!(!seek(&mut g, weak));
+        }
     }
 
     /// Player 0 with seven cities, broke (research at 10%): it forms a vassal of its three

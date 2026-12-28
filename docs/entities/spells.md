@@ -6,9 +6,9 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 |---|---|---|---|---|---|---|---|
 | [Sphere spells (arcane)](#sphere-spells-arcane) | 72 | 1 | 36 | 15 | 6 | 3 | 11 |
 | [Battle spells](#battle-spells) | 50 |  | 30 |  |  |  | 20 |
-| [World spells](#world-spells) | 23 | 21 |  | 2 |  |  |  |
-| [Unit, hero, religion and civilization spells](#unit-hero-religion-and-civilization-spells) | 48 | 7 | 15 | 6 | 6 | 14 |  |
-| [Abilities](#abilities) | 127 | 8 | 13 | 31 | 26 | 49 |  |
+| [World spells](#world-spells) | 23 | 22 |  | 1 |  |  |  |
+| [Unit, hero, religion and civilization spells](#unit-hero-religion-and-civilization-spells) | 47 | 8 | 16 | 6 | 6 | 11 |  |
+| [Abilities](#abilities) | 125 | 10 | 13 | 30 | 25 | 47 |  |
 
 **Currency (2026-12-21, `06751890`).** The list of entries (319 spells and the Luchuirp's Upgrade
 ritual, which has no spell) and every header were checked against `data/json/spells.jsonc` and
@@ -1852,8 +1852,9 @@ Delve, Raging Seas, Frozen Passage, The Cull) is the owner's pending cast: a hum
 turn while it has a valid target, and the ritual is not started again while it is pending. So to
 "cast" an untargeted one, in the entries below, is to complete its ritual.
 
-For the AI, `world_rituals::turn` starts the ritual in the city with the most production, when it
-has at least two cities, none in peril, and that city completes it within 20 turns (`MAX_TURNS`); an
+For the AI, `world_rituals::turn` starts the ritual in the city with the most production, when no city is
+in peril, a small empire has no settler to found with, and that city completes it within 20 turns
+(`MAX_TURNS`; 8 for a spell of the moment), a repeat within 8 turns of the whole empire's production; an
 untargeted one only once its moment holds (`world_spells::ready_for_ritual`, given in each entry).
 The unit counts in those moments leave out city guards. The counts of games in the entries were
 measured before the rituals, when each spell was one cast by a unit at its moment.
@@ -1891,12 +1892,9 @@ log's conclusion is that if anything an expert waits longer. No civilization ove
 
 **Playing it well.** This is the Mercurians' answer to the Infernals, Armageddon's horsemen and the undead armies of the Sheaim, Calabim and Ashen Veil. Cast it when those units are massed, ideally the turn your angels counterattack the wounded survivors. It does not distinguish friend from foe: an ally's skeleton army or your own vassal's demons suffer too. Cast at an ordinary war against living enemies, it does nothing.
 
-**AI: Directed.** The ritual is started at war with a civilization (`world_spells::expert_moment`; FfH
-waited for two such wars at once). The AI does not count the demons and undead it would hit, or whose
-they are. docs/AI.md's group-D diagnosis suggests casting it only when the enemy's demons and undead
-outweigh ours and the neutrals'; that is not implemented. Basium is a hero army unit
-(`production::role_ok`, Hero role). No civilization override (`civs/mercurians.rs` only disbands an
-idle settler).
+**AI: Directed.** The ritual is started at war with 10 or more fighting demons and undead whose attack is
+twice that of our own, our master's and our vassals' (`world_spells::retribution_pays`; the barbarians'
+are not counted), and by a player of one city too, which most Mercurians are.
 
 ### For the Horde (`SPELL_FOR_THE_HORDE`)
 *World spell, Clan of Embers · with each completion of Ritual: For the Horde (cost 100) · any Clan unit · requires another civilization's city on a landmass with one of the Clan's · AI weight 300*
@@ -1914,7 +1912,7 @@ idle settler).
 
 **Playing it well.** Build the golems first: the ritual is worth the number of golems you own at its completion, and it doubles in cost each time.
 
-**AI: Directed.** The generic ritual building (`world_rituals.rs`) builds it, only while the Luchuirp own 4 or more golems that fight (the Mud Golem, a worker, does not count; `world_rituals::civ_gate`).
+**AI: Directed.** The generic ritual building (`world_rituals.rs`) builds it, only while the Luchuirp own a golem that fights for every 25 hammers of its cost, 4 for the first, 8 for the second (the Mud Golem, a worker, does not count; `world_rituals::civ_gate`).
 
 ### Hyborem's Whisper (`SPELL_HYBOREMS_WHISPER`)
 *World spell, Infernals · with each completion of Ritual: Hyborem's Whisper (cost 150) · any Infernal unit · Way of the Wicked · needs three non-capital Ashen Veil cities owned by others · AI weight 300*
@@ -1941,7 +1939,7 @@ cities: missionaries spread the state religion only in our own.
 
 **Playing it well.** Cast it when the army for a war is built, the turn before you declare or the turn you do. Your stacks then march unseen: the enemy can neither attack them nor count them. Each unit opens its first fight with an extra first strike, and hidden workers and settlers are safe from barbarians meanwhile. Cast too early, the army spends its invisibility on barbarians before the war.
 
-**AI: Directed.** FfH's condition is 40 units (`world_spells::ready`). Since world spells take effect at their ritual's completion (2026-11-12), `world_spells::expert_moment` starts the ritual when the Sidar are at war with a civilization or preparing a war, or at 60 units with no war, so the army marches unseen when the war comes. Fresh seeds, when `civs/sidar.rs` held the cast itself: the hold changed the cast in 15 of 64 games, share at the end +126 (t 1.81) (docs/AI.md, "Kept"). Once the units are hidden, the AI plays them as usual. Nothing keeps them out of fights to stay hidden, or picks targets that gain from the first strike.
+**AI: Directed.** FfH's condition is 40 units. The ritual is started with 20 or more fighting units that are not Hidden, at war with a civilization or preparing a war, or with 60 and no war (`world_spells::ready_for_ritual`), so the army marches unseen when the war comes. Fresh seeds, when `civs/sidar.rs` held the cast itself: the hold changed the cast in 15 of 64 games, share at the end +126 (t 1.81) (docs/AI.md, "Kept"). Once the units are hidden, the AI plays them as usual. Nothing keeps them out of fights to stay hidden, or picks targets that gain from the first strike.
 
 ### Legends (`SPELL_LEGENDS`)
 *World spell, Kuriotates · with each completion of Ritual: Legends (cost 100) · any Kuriotates unit · AI weight 300*
@@ -1965,8 +1963,9 @@ handles settlements).
 
 **Playing it well.** A last stand. Dozens of defenders of defense 100 in forest at once will break an invasion of your heartland. The price is permanent: Ancient Forests do not regrow, and the elves' forest economy suffers. Cast it only when cities would otherwise fall, never as part of an offensive: Treants move one plot a turn and vanish after five.
 
-**AI: Directed.** The ritual is started at war with a civilization (`world_spells::expert_moment`; FfH
-waited for two such wars at once, which held in 2 of 30 games). A moment of
+**AI: Directed.** The ritual is started with 4 or more enemy fighting units on our land or next to it, and 10 or
+more forests to rise, when the city completes it within 8 turns, a city in peril or not
+(`world_spells::ready_for_ritual`, `defends_now`; FfH waited for two wars at once, which held in 2 of 30 games). A moment of
 its own, while units still cast it, (a city in peril with 6 or more of our forests near) fired
 during the elves' own offensives and lost: wins 37.5% -> 28.1% fresh (docs/AI_LOG.md, "World spells
 at moments of their own"). The Treants are army units (default AI `UNITAI_ATTACK`,
@@ -1979,7 +1978,7 @@ at moments of their own"). The Treants are army units (default AI `UNITAI_ATTACK
 
 **Playing it well.** Join a hill city on the frontier to one in the heartland: a garrison moves across the empire in one turn. A tunnel is open to anyone who may stand on its far end, enemies included once they hold the near end, so dig away from an exposed border or keep the ends garrisoned.
 
-**AI: Directed.** With its cast pending, cast by a unit of ours already standing on a valid hill (a hill city's garrison), to the valid hill nearest our city farthest from that unit; of the units that can, the one with the longest tunnel (`lanun_khazad::the_delve`). The ritual is started only while the Khazad own two free hills in range of each other (`world_rituals::civ_gate`).
+**AI: Directed.** With its cast pending, cast by a unit of ours already standing on a valid hill (a hill city's garrison), where the tunnel saves the most plots between two of our cities, the tunnels already dug counted (`lanun_khazad::the_delve`, `delve_saves`). The ritual is started only while a tunnel between two free hills would save 4 plots or more, 8 for the second (`delve_worth_digging`).
 
 ### Enter the Delve (`SPELL_ENTER_THE_DELVE`)
 *Any player's land unit on a tunnel end · not an AI weight*
@@ -2032,11 +2031,12 @@ weighed. The Demagogs (default AI `UNITAI_ATTACK`) join the army.
 
 **Playing it well.** Spread the religion first, since every city holding it adds a point of experience to every priest. Then cast before a war: a priest per city, with healing, Bless and the religion's spells, gives every stack a medic and caster. A large Malakim empire of one faith gets a corps of veteran priests that can later become High Priests.
 
-**AI: Directed.** The moment the ritual starts is an expert one (`world_spells::expert_moment`): the
+**AI: Directed.** The moment the ritual starts is an expert one (`world_spells::ready_for_ritual`): the
 state religion in five of our cities, or in three that are two thirds of ours. A small Malakim
 empire never reached FfH's five. Fresh seeds: casts in 13 -> 17 games, share at the end +47 (t <
 0.3) (docs/AI.md). Holding the spell for a war lost, 30% -> 22.5% (`civs/malakim.rs`,
-docs/AI_LOG.md). The priests are casters (default AI `UNITAI_MEDIC`, `magic::caster_target`). They
+docs/AI_LOG.md). The priests are casters (default AI `UNITAI_MEDIC`, `magic::caster_target`): those the
+stacks' squads have places for march with the armies, the others spread over the cities. They
 are not sent to spread the religion first.
 
 ### Revelry (`SPELL_REVELRY`)
@@ -2066,11 +2066,11 @@ timing. No civilization override (`civs/balseraphs.rs` is Loki's).
 
 **Playing it well.** A lockout against an invasion: cast it when an enemy stack is about to take your cities. It throws them out, and you get 30 turns to rebuild or to fight on their soil. It also clears out missionaries, explorers and pillagers. The enemy can still bombard and attack from outside your borders, and a war you are winning anyway gains nothing from it.
 
-**AI: Directed.** The ritual is started at war with a civilization (`world_spells::expert_moment`; FfH
-waited for two such wars at once, which held in 2 of 22 games). Both a hold for an invasion
+**AI: Directed.** The ritual is started at war with a civilization or a crusade's or horde's Host
+(`world_spells::ready_for_ritual`; FfH waited for two wars at once, which held in 2 of 22 games), and with
+4 or more enemy units on our land although a city is in peril. Both a hold for an invasion
 (`civs/elohim.rs`) and a moment of its own (a city in peril in a civilization war) were tried, and
-the measured effect was within noise (docs/AI_LOG.md). The condition does not look at whether anyone
-is actually invading.
+the measured effect was within noise (docs/AI_LOG.md). Whether anyone is actually invading decides only that.
 
 ### Frozen Passage (`SPELL_FROZEN_PASSAGE`)
 *World spell, Illians · with each completion of its ritual (Ritual: Frozen Passage, 150, doubling) · any Illian unit · target: a plot*
@@ -2094,7 +2094,7 @@ otherwise the cast waits (docs/AI.md).
 
 **Playing it well.** Finish the ritual as the enemy's army comes within reach: three turns of attacks in the field against squads with units out of place. It does nothing against a city.
 
-**AI: Partial.** The ritual is started at war with a civilization or preparing one (`world_spells::expert_moment`), and the spell comes with its completion, whether or not a strike is ready.
+**AI: Directed.** The ritual is started when the city completes it within 8 turns and an army of 4 or more stands in or within two plots of the land of a civilization we are at war with (no raid war), or 4 or more enemy units on or next to ours (`world_spells::ready_for_ritual`).
 
 ### Warcry (`SPELL_WARCRY`)
 *World spell, Hippus · with each completion of Ritual: Warcry (cost 100) · any Hippus unit · AI weight 300*
@@ -2103,9 +2103,9 @@ otherwise the cast waits (docs/AI.md).
 
 **Playing it well.** Cast it on the turn the big offensive starts. Horsemen and horse archers with an extra move and Blitz can each win two fights a turn and reach cities before defenders arrive. Cast it at peace, or for a war with no army ready, and it wears off for nothing.
 
-**AI: Directed.** The ritual is started once FfH's condition holds: 25 units and at war with a
-civilization (`world_spells::ready`). So the horsemen get it when the ritual completes, up to 20
-turns into the war. Holding it for the strike did not help on fresh seeds (`civs/hippus.rs`,
+**AI: Directed.** The ritual is started with 15 or more fighting units without the promotion, in the fighting
+that Veil of Night waits for (`world_spells::ready_for_ritual`), when the city completes it within 8 turns.
+Holding it for the strike did not help on fresh seeds (`civs/hippus.rs`,
 docs/AI_LOG.md, "Warcry held for the strike"). Blitz is not used: `campaign::strike` drops a unit
 once it has attacked, and letting Blitz units attack again was flat.
 
@@ -2116,7 +2116,7 @@ once it has attacked, and letting Blitz units attack again was flat.
 
 **Playing it well.** Gather the obsolete warriors that cost upkeep and will never win a fight with the units that are to lead the next war: the old units' experience, and more, goes into the veterans.
 
-**AI: Directed.** `civs/doviello.rs::cull`: with its cast pending, the plot with the most units (4 or more) where the half that dies are all units of the lowest tier the Doviello can build or older, never leaving fewer than 2 units in a city; otherwise it waits. The ritual is started only while there is such a plot (`world_rituals::civ_gate`).
+**AI: Directed.** `civs/doviello.rs::cull`: with its cast pending, the plot with the most units (6 or more) where the half that dies are all units of the lowest tier the Doviello can build or older, never leaving fewer than 2 units in a city; otherwise it waits. The ritual is started only while there is such a plot (`world_rituals::civ_gate`).
 
 ### Worldbreak (`SPELL_WORLDBREAK`)
 *World spell, Sheaim · with each completion of Ritual: Worldbreak (cost 150; not without the Armageddon counter) · any Sheaim unit · needs an Armageddon counter above 0 · AI weight 300*
@@ -2128,7 +2128,7 @@ rituals appear, which the Sheaim can push. Cast it at a high counter, on the tur
 strike. At a counter of 50 every enemy garrison starts at half health. At 10-20 it is barely worth
 the ritual. It hits every civilization, so everyone sees the Sheaim as the enemy afterwards.
 
-**AI: Directed.** The moment the ritual starts is an expert one (`world_spells::expert_moment`): at
+**AI: Directed.** The moment the ritual starts is an expert one (`world_spells::ready_for_ritual`): at
 war with a civilization once the counter is 20. FfH waited for 50, which was never reached. Fresh
 seeds: casts in 0 -> 10 games, share at the end +24 (|t| < 0.3) (docs/AI.md). The effect falls when
 the ritual completes, not on the turn of a strike. A strike moment was tried and did not help,
@@ -2194,7 +2194,7 @@ with the unit's type, a trait, a building or a lasting blessing.
 
 **Playing it well.** For whoever holds the Ars Moriendi, the barbarians, it is a mass attack, a heal and a summon at once. For the civilizations it means keeping living stacks out of its two-plot reach, and fighting it with units immune to death damage.
 
-**AI: Unused.** The barbarians cast by FfH's terms (`magic::enabled` is false for them). The spell lives in Python, no term applies and its `ai_weight` is 0, so its value is 0 and `casting::choose_spell` never casts it. The barbarians' Ars Moriendi only fights.
+**AI: Valued.** By `magic::call_of_the_grave_value`: the damage it should do to the units at war with the caster within two plots, half the damage it heals on its own side's undead, and three Wraiths for each Graveyard there with a unit on it. The barbarians, who cast by FfH's terms (`magic::enabled` is false for them), count the same (`casting::ffh_value`).
 
 ### Consume Soul (`SPELL_CONSUME_SOUL`)
 *Archmage spell · Eater of Dreams (the Sheaim Archmage) · in our city · costs one population · not for the AI (no `allow_ai`)*
@@ -2318,7 +2318,7 @@ stay (changes from FFH2). Loki may enter any territory.
 
 **Playing it well.** Ends a city's unhappiness for two turns in a pinch, or milks gold from rivals' big cities while Loki waits for a Disrupt target.
 
-**AI: Incidental.** It lives in Python and keeps FfH's flat weight of 50, so the end-of-turn choice (`casting::end_turn`, FfH's `casting::choose_spell` when nothing `magic.rs` models is worth more) casts it whenever Loki ends a turn in a city where it is allowed, whether or not the city needs happiness. Until 2026-12-08 Create Puppet's 1000 always won that choice, so it was never cast; a bound summon is never cast. His turn hook casts only Disrupt (`civs/balseraphs.rs`).
+**AI: Incidental.** It lives in Python and keeps FfH's flat weight of 50, so the end-of-turn choice (`casting::end_turn`, FfH's `casting::choose_spell` when nothing `magic.rs` models is worth more) casts it whenever Loki ends a turn in a city of ours, whether or not the city needs happiness. In rivals' cities it is Directed: at peace, with nothing to Disrupt, Loki plays the one that pays most (`balseraphs::entertain`). Until 2026-12-08 Create Puppet's 1000 always won that choice, so it was never cast; a bound summon is never cast.
 
 ### Escape (`SPELL_ESCAPE`)
 *Unit spell · Chanter (the Amurite Assassin) · not for the barbarians · AI weight 0*
@@ -2456,7 +2456,7 @@ feast in a small city or in your best producer.
 
 **Playing it well.** An emergency exit from a war you are losing on several fronts, and a way to push back Armageddon. It costs a 300-hammer hero, so use it when the war would cost more. A lost war ended this way still leaves the enemy free to declare again later.
 
-**AI: Unused.** It keeps FfH's terms: the caster's sacrifice is worth minus its level times its power, and Corlindale's power is his AI weight of 200, so the value is always negative and it is never cast. The AI's wars end through diplomacy instead.
+**AI: Directed.** `casting::corlindales_peace`: cast at the end of the turn when the AI is losing a war (`diplomacy::losing_war`: the enemy hits harder and is stronger) to a civilization with a way to its cities by land, and wants peace in every war the cast would end (`diplomacy::want_peace`). A war that only drags on is left to diplomacy. The Armageddon counter is not weighed.
 
 ### Peace (`SPELL_PEACE_SEVEN_PINES`)
 *Improvement spell · any unit on the Seven Pines, in our borders · while at war with a civilization · once · AI weight 0*
@@ -3088,8 +3088,9 @@ the plot, for Take X (unit)), or a free tech (`spellOpenChest`, `ffh/spells_b.rs
 for three turns far from home. Bring the unit that should carry an item along, so it can take what
 comes out the same turn. One result in seven is a tech, which makes an early chest worth a detour.
 
-**AI: Unused.** No `allow_ai`: ffh-ai never casts it (`casting::castable_spells`; the rules no longer refuse it to AI players), and nothing
-in `ffh-ai` walks a unit to a chest, so an AI's chests stay where the rules put them.
+**AI: Directed.** `items.rs`: the nearest idle unit within 10 turns (no hero, little hurt, no enemy near it or
+the chest; of two as near, the cheaper) goes to a chest of ours by land and opens it. A chest on
+another landmass stays where the rules put it.
 
 ### Pirate Cove (`SPELL_PIRATE_COVE`)
 *Lanun ability · a Work Boat, used up · an empty coast plot of theirs: no improvement, no resource, no
@@ -3688,8 +3689,10 @@ which can attack twice a turn.
 unit clears barbarians fast.
 
 **AI: Partial.** Value 90 (10 fire points x 4, the spell's 50); blitz, the axe's real worth, is not
-counted. An AI attacker that kills Orthus and moves onto his plot captures the axe and, if it is
-not a siege engine, takes it at the end of the turn.
+counted. An AI attacker that kills Orthus and moves onto his plot captures the axe. The best fighter
+there takes it at the end of the turn, never a Worker, Settler, Caravan or passing summon
+(`items::may_take`, for every item); one that lies where nobody can take it is fetched by an idle
+fighter within 10 turns (`items::turn`).
 
 ### Take Pieces of Barnaxus (`SPELL_TAKE_PIECES_OF_BARNAXUS_PROMOTION`)
 *Equipment ability (from a unit) · not from Barnaxus himself · `allow_ai`, `ai_weight` 50*

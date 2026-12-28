@@ -143,6 +143,584 @@ error.
   Thessa (1501) and Perpentach (1375) were strong before it. No paired run was made of the trait alone,
   and the build also differs from the census below by the Clan's goblins and the heroes' roles, so the
   two tables' numbers are not a before and after.
+## A defect hunt over the whole AI: the eleven entries below played together (2026-12-27)
+
+- **What for:** the owner asked for every AI bug and missing piece of logic that could be found in an evening.
+  Finders read 16 games of the autopsy (seeds 1-16, 6 civilizations, Standard, 300 turns) and 15 of
+  `ffh usage` and named about 95 defects; eleven lanes fixed most of them, refuted a few, and left the rest
+  noted in their entries; a second reader checked nine lanes to the end. The
+  entries below, from "Stacks in a city" to "Items to fighters", are one lane each.
+- **Together**, the same 16 seeds before / after (vital signs; the games part early, so this only rules out
+  something massive): cities 4.27 / 4.74 a civilization, population 29.2 / 33.3, research 347 / 507;
+  cities lost to barbarians 41 / 34, of them undefended 39 / 24; cities taken by civilizations 226 / 262;
+  muster picks delivered 31% / 52%; raid parties that arrived 30% / 50%, of 80 / 38 raid wars; revolutions
+  3.40 / 3.07; deals 9.1 / 13.7 a civilization.
+- **Watch: landings from ships 204 / 13.** Fleets no longer sail with less than the force their target needs, and
+  few ports can ship that much; overseas wars now go in boats over short straits: 10 operations, 8 followed by a
+  conquest of their owner's within 20 turns (not checked to be the same city), against 14 cities taken after 55 landings. Arcane units trained
+  644 / 460 and archmages 0.42 / 0.23 a civilization (mages level); not traced.
+- **Fresh seeds 21-28** (the final code): cities lost to barbarians 25 / 40, by single games (16 and 14 of the
+  40); over all 24 seeds 74 / 82. Cities taken by civilizations 25.6 / 32.6 a game, founded 58.0 / 64.9.
+- **Turn time:** 123 / 155 ms of CPU a turn (seeds 3, 9, 12, 16, 24, 26, 240 turns) with 6% more units. Two turns
+  from one save at turn 200 cost no more than before (7.51 / 7.44 and 5.78 / 4.85 thousand million instructions,
+  seeds 3 and 16): the games are bigger, not the code slower.
+- **After those games** four small changes went in, not played together with the rest: the rituals wait for a
+  settler in training, the enemy's city guards count in a career (they are `DOMAIN_IMMOBILE`, so `Outlook`
+  had left them out), and the First Hearth's citizens eat nothing under `ignore_food`; the fourth, the
+  Infirmary's site, avoids a city with a ritual under way.
+- **A crash fixed on the way:** an escort fleet sunk while it followed its charge asked for a path from no
+  plot (`Game::army_station_step`; `ffh usage --seed 1012`).
+
+## Stacks in a city: no robbing, one garrison overnight (2026-12-27; kept)
+
+**What for.** In 16 autopsy games (seeds 1-16, 6 civilizations, Standard, 300 turns) barbarians attacking
+a civilization's city with 5 or more soldiers in it met one defender in 722 of 1,306 battles.
+
+**1. Merging robbed the stacks that had played.** `military::merge_here` took every fresh army unit on the
+tile into the playing stack until it had 8, whatever stack the unit was in. A stack that gathers or holds
+keeps its moves, so each stack that played took units out of the one before: 19 units ended as 8 and
+eleven armies of one. Squads never mix armies, so those fought alone. Now stacks join whole while they
+fit in 8, the largest first; healing stacks and a settler's escort are left alone.
+
+**2. One garrison overnight.** Field stacks in our cities join the garrison at the end of the turn
+(`armies::to_garrisons`) and are armies again at the start of the next (`from_garrisons`), so squads form
+across them for the battles they defend and attacks go on in their own squads. Not the main army, a
+commissioned army, one with an order, or the raiding party.
+
+**3. Musters for an army about to march.** No muster for an army whose operation marches or strikes; a pool
+muster orders what the pool pays within 20 turns, and the cities get orders for the rest.
+
+**The games** (seeds 1, 2, 4, 5, 9, 12, 13, 16, before / after 1-3; no win rates):
+
+| | before | after |
+|---|---|---|
+| barbarian attacks on cities with 5+ soldiers, one defender | 442 of 690 (64%) | 486 of 986 (49%) |
+| the same with 1-4 soldiers | 429 of 699 (61%) | 368 of 735 (50%) |
+| civilizations' attacks on cities with 5+ soldiers, one defender | 47 of 114 (41%) | 36 of 142 (25%) |
+| defenders lost per battle, 5+ soldiers, barbarians attacking | 0.58 | 0.62 |
+| attackers lost for each defender lost there | 0.07 | 0.06 |
+| commissions taken back as unworthy, of those given | 359 of 634 | 106 of 283 |
+| pool and city muster picks dropped, of those ordered | 402 of 658 | 110 of 277 |
+| cities taken by civilizations | 263 | 250 |
+| cities taken by barbarians | 34 | 35 |
+| battles won attacking civilizations' cities | 625 of 738 (85%) | 674 of 805 (84%) |
+| battles won attacking barbarian cities | 338 of 446 (76%) | 286 of 421 (68%) |
+| battles won attacking in the field | 1,937 of 2,438 (79%) | 1,812 of 2,418 (75%) |
+
+- The lone defender is rarer, as meant, but the city is not lost less often and a defender's battle goes no
+  better on this count: the attackers simply outmatch the squad they meet as well. Kept because it is right.
+- **Attacks in the field got worse** (691 -> 767 attackers lost, 2,011 -> 1,847 killed), mostly at home against
+  groups of two or more. The robbing had given every stack that played 8 units; whole joins leave
+  stacks of 4 or 5 side by side, which take fights at lower odds (the forecast's chance to take the
+  plot 0.80 -> 0.76 on the field attacks made; read from 5 of the games).
+- CPU: 150 turns of seeds 1 and 13 side by side with the base, 12.7 -> 13.9 s and 14.4 -> 15.2 s (6-9%). The
+  morning's `army_form` syncs the armies once a group; one sync for all would take most of it back (not profiled).
+- **What is left** of the lone defenders (one save, seed 2, turn 170, and that city's battles): a soldier
+  trained after the AI has played, whose row is full in every squad, stands in a squad of its own until the
+  next turn; and Caravans, heroes and the main army are bodies of their own.
+- (The morning's sync a group is now one sync for all, `Game::army_form_unsynced`.)
+
+**4. What the review added.** In a city of ours a stack also fills up to 8 from the smallest stack no larger
+than itself: units only go from a smaller stack to a larger one, never from the main army or a commissioned
+one, and a mustering army is not taken in. An army with muster picks stays an army overnight (its picks would have been
+dropped), and a lone field soldier at home may again be a Council of Esus agent (`esus::agent` wanted a unit
+in no army, and the morning made each an army of one).
+
+Seeds 2, 4, 5, 9, 12, 16, before / after 1-3 / after 4 (no win rates; the games diverge early, so small
+differences are noise):
+
+| | before | after 1-3 | after 4 |
+|---|---|---|---|
+| barbarian attacks on cities with 5+ soldiers, one defender | 277 of 472 (59%) | 274 of 693 (40%) | 175 of 579 (30%) |
+| the same with 1-4 soldiers | 315 of 528 (60%) | 248 of 520 (48%) | 273 of 587 (47%) |
+| battles won attacking in the field | 1,438 of 1,794 (80%) | 1,361 of 1,796 (76%) | 1,395 of 1,798 (78%) |
+| our soldiers lost for each killed there | 0.34 | 0.40 | 0.35 |
+| battles won attacking barbarian cities | 225 of 318 (71%) | 184 of 293 (63%) | 187 of 310 (60%) |
+| cities lost to barbarians | 21 | 16 | 25 |
+
+- The field is most of the way back. Attacks on barbarian cities are not, and the cause was not found.
+- The cities lost to barbarians that were looked at (10, seeds 2, 9 and 12) mostly fell with one to three
+  defenders against a far stronger barbarian realm.
+- **Tried and taken out: sorting the squads again once the cities have trained** (`AiHook::PlayerTurnPost`),
+  which "after 4" still had. In 8 games with it and the filling of stacks, cities lost to barbarians went from
+  34 to 56 (29 on master), in five of the eight seeds more; and over 24 games a lone defender loses about half
+  as many soldiers a battle as a squad at the same odds (0.47 against 0.90), and the rules choose it for that.
+
+## The army's war: which war, which army, and the stacks left over (2026-12-27)
+
+- **What for:** three traced games of the autopsy (seeds 3-5 of 16; 6 civilizations, Standard, 300 turns).
+  Full stacks stood idle through whole wars, for four reasons: the enemy's city was not revealed, though its
+  borders were four plots away; the war was on another landmass where we held a city (the naval assault leaves
+  such a landmass out, and the land operation takes only stacks standing on it); a third team's closed borders
+  shut the army in; a city of ours under siege lay beyond the allocator's five turns. And a raid war sized and
+  ordered a conquest army (51 of 1,041 `main_army` orders).
+- **What changed:**
+  - `armies::war_team` leaves raid wars out; of several wars, the army is for the one the campaign's stacks were
+    last sent against, else the nearest by land (it was the lowest team number).
+  - `armies::main_army` prefers an army with a way by land to a city of the enemy.
+  - `reserves.rs`, three jobs before `Gather`: relief of a far siege (12 turns, by land or in boats, when the
+    reserves around it match the besiegers), reinforcement in boats to a city of ours on the target's landmass
+    (10 turns, up to twice the need), and one stack of four or more that goes to the edge of the enemy's known
+    land when no city of theirs is known. One turn of the way at a time; at sea the goal is kept unless a
+    warship comes in sight.
+  - Open borders have a third reason, `army`: most of our field units on an enemy city's landmass have a way to
+    it only over that neighbour's land (`campaign::passage_wanted`).
+  - `military_alloc::go` saved the group's goal and then gave an order that clears it (when some unit had moves
+    left): the goal is saved last.
+- **Review the same day** changed, by reading the code: open borders made for the army with a human partner were
+  cancelled at the next review (the reason was gone once they were open); reinforcement went also to cities more than
+  24 plots from the target, whose stacks counted nowhere, so it never ended; a stack left a besieged city for
+  another siege; ships and stacks sent elsewhere counted toward a relief; the scouting stack could go to and fro
+  between two plots as near. A test for the besieged city.
+- **Where it fired** (10 games, seeds 1-10, 300 turns, on a build before the last fix: stacks still walked many
+  turns at a time and could lose their goal): 105 orders of far relief, 9 of them in boats, for 62 sieges; 12 of
+  those cities (19%) fell within 15 turns. 23 orders of reinforcement, all in boats, in 7 of the 10 games, mostly
+  single new units; the operation at the far end grew (seed 7, player 16: 1 unit at turn 227, 3 at turn 235, 11 on
+  the march at turn 242). Scouting 3 times, in 2 games. The open-borders reason never. Not replayed on the final build.
+- **Not shown:** fewer idle turns. The games part early, so the wars of the traced cases did not come again.
+  The idle share of the unit-turns at war in seeds 1, 3, 4 and 5 was 32, 51, 62, and 39% before, and 34, 51,
+  34, and 11% after: four games, not a measurement. Much of what is still idle stands at peace.
+- **Kept** as an expert's use of an army with nothing to do.
+- **Left:** a stack more than 10 turns by boat from the war stays home; nothing lands on a shore where we hold no
+  city but by ship (`naval.rs`); an army shut in by two neighbours at once asks neither for open borders.
+- **What checks it:** `the_army_is_for_the_war_of_conquest_at_hand`, `the_main_army_has_a_way_to_the_enemy`
+  (armies.rs); `an_army_crosses_to_our_city_on_the_landmass_of_the_war`, `a_stack_looks_for_an_unseen_enemy_city`,
+  `a_far_city_under_siege_draws_an_idle_stack`, `a_stack_in_a_besieged_city_stays` (reserves.rs).
+
+## The sea: fleets that sail complete, boats over a strait, and trade routes nobody took (2026-12-27)
+
+- **What for.** Counted in 8 games of master (seeds 1-8, 6 civilizations, Standard, 300 turns): 58 assault
+  fleets sailed, most with 1 to 8 soldiers of the 11 to 37 their target wanted, and landed to stand beside
+  the city until they died; forces waited 936 fleet-turns for a ship. 24 of 94 route replacements dissolved a
+  paying route and then found no route free. 6,030 route offers were dropped for "an enemy patrol", mostly
+  the patrol of a neighbour at peace.
+- **What, overseas assaults** (`naval.rs`; switch `INVASION` stays off):
+  - A ship or attacker the staging port still has to train counts as coming (`fleet_grows`, 15 turns): it
+    trains them one at a time, and the fleet sailed in every gap between two orders. Under half the force it
+    goes ashore again instead of ferrying.
+  - A city is a target only when its force can be carried in time (`Amph::carried`).
+  - Over a strait (6 turns, no enemy patrol or warship in sight) the army crosses in boats without ships, all
+    of it at once, with the required force or when the forecast takes the city (`boats_board`).
+  - A landed stack with no chance and no help coming goes home; else it digs in.
+  - A stranded army with no port waits on an open coast, and a ship comes to the water beside it.
+- **What, Caravans** (`caravans.rs`):
+  - No replacement above the route limit.
+  - Only a sea an enemy closes, or contests at our strength or more, drops an offer (`threatened`; before,
+    `theirs > 0`, which a team at peace with us also sets).
+  - Cartography counts foreign pairs behind open borders.
+  - A quick Caravan is refused only under the threat that would take its order off again, and one that gave
+    way to the garrison is asked for again at once.
+  - With no route free a Caravan may refit a foreign route (`best_refit`).
+- **The games** (seeds 4, 5, 7, 8, master -> this, 300 turns). The build played was the one before the last
+  fixes marked *.
+  - Fleets sailed 53 -> 1; `units_need_ship` waits 319 -> 54. 17 stacks crossed in boats on 4 occasions, and
+    3 of those took the city (seed 4 turn 192: a barbarian city with 11 defenders; seed 8 turns 131 and 185).
+    The fourth (seed 8, turn 154) did not.
+  - Stacks of one force left on up to 4 turns in a row, because those that had just left were no longer
+    counted; the count is now made as each stack boards.* In seed 4 the army waited dozens of turns for the 23rd soldier while 8 were enough, hence the
+    forecast.*
+  - `replace_failed` 11 -> 0; offers dropped 2,041 -> 0; routes established 309 -> 306; 7 refits.
+  - `no_port` 172 -> 157, no real change: in the build played an army only waited on a coast it already stood
+    on, since every coast it had to walk to was refused (`open_coast` asked for a way with no flags, which
+    `first_with_a_way` never gives). The unit test found it; fixed after the games.*
+- **Kept**: each rule is right where it fired. Routes established did not rise. Ships now carry almost no
+  assault on these maps: a one-soldier Trireme cannot carry 20 (as `INVASION` found). An unseen garrison is still
+  a guess of at least 4.
+- **Not judged in games**: the fixes marked *. The walk to an open coast has a unit test; the count and the
+  forecast in `boats_board` have none of their own (the crossing test needs the full force).
+- **Review** (seeds 1, 4, 6, 8 of the branch, 300 turns: 27 stacks left in boats, no fleet sailed). Seed 4 turn 191
+  (11 defenders) and seed 1 turn 245 (8) fell to the first wave. Found and fixed:
+  - The whole army went, not the force: 36 across for a need of 17 (seed 1), 40 for 19 (seed 8, in the author's
+    game). Those landed and on their way now count toward the need.
+  - The fourth crossing (seed 8, turn 154) that hunted in the field: the city was no longer a target, although the
+    stacks stood beside it with several times its garrison's strength. At war, those landed now keep it, whether
+    or not anyone could follow; which of the tests had dropped it was not traced.
+  - No landing without a chance (`landing_hopeless`), else a withdrawn stack was landed again; and a landed attack
+    was called hopeless only with telemetry off when the forecast still gave it some chance.
+- The fixed build was played only to turn ~145 (seeds 1 and 8): see the crossing of seed 8 turn 128, two stacks (15 soldiers
+  for a need of 11) and no more, where the branch sent 25.
+- **Open**: a force that stops short of its need in port waits without end (seed 8: 26 of 29 from turn 220 to past 256;
+  seed 4: 23 needed, from turn 154 to 187). Boats have no patience as fleets have (`FLEET_PATIENCE`).
+
+## Wars judged by one bar, the ending's wars first, and demands among the AI (2026-12-27)
+
+**What for.** The autopsy of 11 games (seeds 1-11, 6 civilizations, Standard, 300 turns) counted:
+17 prepared dogpile wars, 10 of them given up as `edge_gone`, 6 within 3 turns of the declaration; 14 wars
+prepared on another civilization's vassal, each cancelled the next turn (one player chose the same vassal
+ten times in 45 turns); about 8 civilizations in 5 games that became vassals after Armageddon began,
+when a vassal can no longer win; one full game with 83 player-turns in which another war stood in the way of
+the war for a lifeboat; and no demand for gold by any AI, though the rules and the paying side existed.
+
+**What.**
+- `grand_plan::edge_gone`, `diplomacy::war_edge`: a spike's war is reviewed as the gate that began it
+  measured it (the victim's other enemies counted, pact partners that stayed out not) and given up under
+  two thirds of the leader's bar, 80% at most.
+- `territory_check` refuses a vassal; its master is weighed on its own.
+- A casus belli: the bar at 90%, 30 on the score, and a ready army declares on its last turn.
+- A war prepared for 40 turns with less than half its army is dropped (`no_army`): two were declared
+  with armies of 0 and 3 before this rule; in seed 1 it then dropped the one with 0.
+- `ending::stays_free`: no capitulation and no vassalage while the ending can still be won.
+- `ending::truce` for a lifeboat's holder as for the Endless Winter's; `victory_target` and the winter's
+  rival by sea (`naval::amphibious_city`).
+- `demand_gold`: AI leaders demand gold of weaker AI neighbours they do not like; never of a human.
+
+**Games** (seeds 1, 3-7 of the autopsy, before -> after; the build before the casus belli's last turn was
+traced, `no_army`, and the exemption of a coming vassal from demands): spikes ended by `edge_gone` 25 -> 6,
+within 3 turns of the declaration 11 -> 0; won by the victim's capitulation 8 -> 12; `their_vassal` 18 -> 3
+(not looked at one by one); wars 200 -> 177; civilization cities taken 146 -> 140;
+147 demands paid, 66 gold each on average. A war for a lifeboat blocked by another, seed 1: 24
+player-turns -> 0 for the seekers and the demonic side; seed 6: 94 -> 90, not improved, and not traced further.
+
+**In review**: a civilization that wanted peace for the ending's war still refused it when offered, while it
+was winning the other war (the conquest and press-conquest rules), so two such enemies fought on; it now
+accepts (`judge_offer`). The master of a lifeboat's holder counted as another enemy, and peace with it would
+have ended the war for the lifeboat; no longer. Both by unit test, neither seen in a game: seeds 3 and 6 play
+as before. Seed 6's blocked turns are mostly one war between two seekers whose rival neither could attack yet, so
+`truce` rightly stays off. Final build, seeds 1, 3 and 6, against the baseline: `edge_gone` 17 -> 4 (within 3 turns
+9 -> 0), 95 demands paid, one `no_army` drop, 3 preparations dropped for the ending's rival; wars 127 -> 86,
+civilization cities taken 86 -> 65 (the six games above: 146 -> 140).
+
+**Kept**: each fixes a mismatch between two rules of the AI. The casus belli's part was not seen to
+fire; kept as right.
+
+**Not done.** Most of a seeker's turns during the ending are still at peace with its rival
+(`ending::rival` takes the nearest target, reachable or not): it should prefer an owner it could fight.
+A spike's army is still filled with units that do not count toward it: in the first 221 turns of seed 1, of 95
+turns on which a prepared war with army enough waited, 85 failed `mustered` (57 of them with the army already
+staged). Production does not read the spike's unit; the trace line `not declared yet` shows it. (Hunting Auric Ascended
+was proposed and turned down by the owner: his city is the target.)
+
+## Idle settlers, drafts, and prices the city AI left out (2026-12-27; the defect hunt, cities)
+
+**What for.** 16 baseline games (seeds 1-16, 6 civilizations, Standard, 300 turns): 677 turns a game on
+which a settler held with `no_site`; single settlers stood 100 turns and more, 40% of them (one traced game) in the
+open field. The code said "wait in a city" and slept where it stood. Costs and war plans raise the
+lowest value of a site (600) up to eightfold, for training settlers and for those already trained
+alike. The other defects were read in the code: no civilization but the Bannor drafted, though Military State
+allows three drafts a turn; the First Hearth's citizen in every city was not in its value; the
+price of one more soldier left out the upkeep curve; Work Boats were counted over the whole empire;
+missionaries for our own cities waited until no building was left; a road between two cities was
+planned over nobody's land, where no worker built it, and gave up behind a mountain.
+
+**What changed.**
+- *Settlers* (`expansion::settler`, `sites::lasting_sites`): one with no site at the raised value takes one
+  worth 600; else it walks to a city, and at 20 turns old, 5 of them standing still, with no site on its
+  landmass and no way overseas, it is disbanded and its escort freed (the Mercurians' own rule, now
+  everyone's; `civs/mercurians.rs` is gone). Not the last one in a city while sites across the water are left
+  that no ship reaches: the review saw such a city train the next at once (seed 3: disbanded at turn 181, a new
+  order at 182, disbanded at 205, a new order at 218).
+- *Drafts* (`draft.rs`, from `civs/bannor.rs`): every civilization drafts a defender for a city in peril; at the
+  full anger only for one besieged or with its garrison overwhelmed.
+- *Upkeep curve* (`economy::field_soldier_cost_x100`): the next field soldier costs what the curve adds;
+  a garrison's defender does not.
+- *First Hearth* (`valuation::new_citizens_points`), *missionaries* (`production::missionary_home`, by what the
+  religion opens in the city), *Work Boats* (`production::work_boat_wanted`, by water), *population hurries*
+  (`empire::citizens_to_spend`: all the angry citizens, up to 3 for a city about to fall), *roads*
+  (`workers::missing_road`: the way with the fewest new plots, nobody's land included).
+
+**Games** (seeds 1-6 and 9, before and after, every change together; the games part early, so only the
+firings are read). `no_site` holds 720 -> 84 a game; 6 settlers a game disbanded (after 6 of the 42
+disbandings the owner trained another within 30 turns), 6.4 walks home; settlers left at the end 35 -> 13; cities founded 396 -> 397.
+Drafts 0 -> 104, 48 of them the Bannor's (42 in one game) and 56 by 12 other civilizations; after 27 of
+those 56 the owner still lost a city within 10 turns, so whether a draft saves the city is not shown.
+29 missionaries for our own cities were ordered in 7 games, against 10 before by the old last step (now 1). The cities that
+fell: 170 -> 178, to barbarians 6 -> 10 (the 16 baseline games range from 0 to 18; not explained). Civilizations more than the allowance of 35 soldiers at the end: 13 of 90 -> 9
+of 93, the excess together 119 -> 145: a rich civilization at war still buys past it (Infernals: 75 counted, 909
+of 2247 commerce), and the Balseraphs of seed 3 stood at 61 with research at 0%, which the price alone does not stop.
+
+**Kept why.** Conceptually right, seen to fire, no win rate read. **Open:** a settler whose sites are on its
+landmass but out of its reach (17 turns a game) still holds, since it is what tells its city to train
+no other; no settler founds an outpost instead of being disbanded.
+**Not checked:** a home missionary's score in the unit test was 2908, against 349 for the Temple he opens, the
+rest put down to the state religion's happiness by reading, not by measurement.
+
+## Governors, workers, money, and civics: eight counted failures (2026-12-27; kept)
+
+Found by reading the code against 16 traced games of master (seeds 1-16, 6 civilizations, Standard, 300
+turns). Compared at the firings on 8 of the seeds (1, 2, 3, 5, 9, 12, 13, 14), base against the change.
+
+- **Two workers for one job** (`workers::jobs`, `View::jobs`). A tile was claimed only for the turn in
+  which its worker chose it; a worker that walks for four turns is not asked again, so the next one
+  asked took the same tile and arrived with nothing left. The tiles of our units' queued builds
+  are now left to them. Choices of a tile another worker had chosen the same build for within 8 turns:
+  40% of 2,782 (one base game) to 4-9% in the 8 games; workers with nothing to do no more often (about
+  3,700 choices a game against 4,800).
+- **A lifeboat's and a victory city's extra defenders** (`victory::guard`, `ending::guard`) were asked for
+  only in cities run by hand, and placement counted them as spare. They are in the governor's quota, so
+  in the ladder's too (the ladder still never waits on a defender no governor trains), and in
+  `units::garrison_quota`, above its cap. By a test, not counted in games.
+- **A bankrupt empire training a soldier in every city every turn** (`production::fallback`). With no
+  building left and no process known, a city trained its strongest unit whatever the treasury: the
+  Lanun of seed 12 trained about 135 Warriors, learned one technology between turns 93 and 129, and
+  scrapped 21 Warriors the turn its war ended. An AI's city there now builds nothing until it can pay for
+  a soldier (its garrison has its quota by then; a human's governed city still gets its order), and
+  `finance::escape_tech` counts such cities' hammers for the first process that makes gold or research.
+  Fallback units 149 to 8 (8 seeds; workers among them); the same Lanun learned 10 technologies between turns 93 and 129. This is
+  neither of the variants dropped before (a worker in place of the unit; disbanding from 50%).
+- **A vassal under the Economy mandate trained field soldiers and scrapped them**, and its trim killed ships
+  that do not count. Its production stops at the two field soldiers the trim leaves
+  (`finance::ECONOMY_FIELD_SOLDIERS`), for the barbarian force, casters, cards' units, and elites; the
+  trim takes only soldiers that count; and a master keeps the mandate until its research is back at
+  60%. Trims 184 to 41 (8 seeds), ships among them 16 to 0, of a type trained within the 10 turns before
+  102 to 13 (what is left is the first trim after the mandate begins).
+- **Civics changed without counting the anarchy** (`empire::anarchy_cost`): the turns of anarchy at the
+  empire's output, over the horizon, come off the gain, as for a religion, and a civic whose own gain
+  does not pay for the turns it adds is left out; `finance::civics_due` asks the same. Revolutions 586
+  to 518, turns of anarchy 395 to 325, a civic adopted again within 80 turns 181 to 125 (8 seeds).
+  What is left flips because the values move with the wars and the happiness caps (Aristocracy and
+  Republic, mostly): a keep time, as a religion has, is the next thing to try, with the military civic
+  and a structural deficit exempt.
+- **Great Person points in a civic's value** (`valuation::GREAT_PERSON_POINT`, a building's 40 building
+  points): Pacifism was priced by its costs alone. Republic's 25%, Arete's 20%, and Sacrifice the Weak's
+  -20% count too.
+- **The city perk** (`specialty.rs`, through `Controller::choose_specialty`): 12 of the 16 perks scored the
+  same 40, so the order of the draw chose. Each offer is now worth what it does for that city, in building
+  points; the choice is in telemetry (`specialty`). **Not seen in a game yet:** the CLI's controller
+  wrappers did not pass the new hook on, so the 8 games below still took the core's default perk (two of
+  them, replayed with the module built in, were the same games). The wrappers pass it on now
+  (`wrappers_forward_every_controller_method`), and only the unit test shows the choice; count the
+  `specialty` decisions in the next games.
+- **Not done:** Muster in a governed city (`ext::process_terms`): its card is exiled (docs/EXILED_CARDS.md),
+  so no game can reach it.
+
+Over the 8 games (one of each seed, so this only rules out something massive) nothing large moved: cities 495 and 497, population 3,224 and 3,433, technologies 5,101
+and 5,002 (summed over the civilizations alive at the end, 123 and 107 of them). Kept for the firings above.
+
+## What the AI pays for, maps, and explorers in front of a barbarian city (2026-12-27)
+
+**What for:** counts from 16 master games (seeds 1-16, 6 civilizations, Standard, 300 turns).
+- Resources: 1576 purchase tries, 46 bought for gold. The one most valued resource was asked for,
+  also one the seller refuses or that the buyer could not pay for (1378 tries); nothing cheaper was
+  tried, and the offer came back every 5 turns. Gold per turn was never offered.
+- Peace: all 17 peaces the losing side paid for were paid in part (10 to 380 gold against 45 to
+  5,415 asked), to winners whose answer does not read a part payment.
+- War bribes were counted at the briber's own value of gold: 769 cut short, 18 wars bought.
+- No map was ever traded.
+- Scouts stood 20 to 72 turns in front of barbarian cities: the best goal lay behind their units, and
+  the nearest safe plot to it was the scout's own.
+
+**What:** `trade::gold_for_price` pays an AI's price at the *receiver's* value of gold, whole or not at
+all (resources, a peace the winner refuses for nothing, war bribes, maps). `buy_resource_offer` goes
+down the resources we lack and the seller sells to the first we can pay for, by swap, gold, or gold a
+turn out of a surplus at the target research share. `keeps_paying` ends such a payment after 20 turns
+when it costs over 1.5 times the resource's worth. The payment must leave a surplus of a tenth of the
+commerce at the peacetime research share: without that room a civ of seed 2 bought seven resources in
+35 turns and stood at 20% research with 45 gold when it could end them. `hire_war_ally` tries the next enemy when one is
+too dear. `map_offer`: map for map with gold for the difference, from 30 points (about 60 unseen land
+plots). `units::safe_goal`: the best goal within 8 turns, else 24, that can be walked to over plots no
+enemy in sight reaches, each turn ending nearer it on such a way. How far a goal is counts in steps of
+that way (weighed by the turns of the straight way, two goals could win in turn), and from a plot we
+know only the dark plots it sees count: without that the Scouts of seed 1008 stepped to and fro
+between two plots, each with dark land two steps off that neither sees, instead of standing still.
+
+**Games** (seeds 1-6, old against new):
+
+| | old | new |
+|---|---|---|
+| resources bought for gold | 19 | 23 |
+| for gold a turn | 0 | 103 |
+| resources swapped | 44 | 44 |
+| purchase tries without a payment | 653 | 349 |
+| peaces paid by the loser | 10 | 0 |
+| peaces paid to the winner on its demand | 14 | 16 |
+| bare peaces | 25 | 17 |
+| wars bought | 0 | 1 |
+| map trades | 0 | 84 |
+
+One game's trace showed gold-a-turn deals ended at turn 20 on a small change of price and the resource
+bought again later; the 1.5 margin of `keeps_paying` answers that and was added after these games.
+Most map tries (982 of 1083) end without the gold for the difference, a median of about 100 gold.
+
+**Kept** because each fires where the failure was counted. Not measured: the explorers in full games
+(the change is checked by a unit test only, not by a replay of seed 1008), and strength.
+
+**Left:** the ships' own explorer step may have the same fault. An offer to a human is dropped by the
+AI's own check whenever the payment is worth a point more than the resource, which rounding up makes
+usual, so humans are seldom offered resource deals. No map is offered to a human.
+
+## Priests march with the armies; idle casters, Loki's tours, Call of the Grave (2026-12-27; the audit's casters)
+
+**What for.** Read in the code and counted in the audit's games (six civilizations, Standard, 300 turns):
+- **Priests at home.** `magic::combat_caster` asks for a spell for a fight, so a Priest of the Empyrean,
+  the Overlords or Leaves was no combat caster, though all heal in battle: in seed 12 about 29 Priests of
+  the Empyrean (the Malakim's ritual) spent 811 caster turns on the way to a threatened city and none
+  with an army. No priest could join a stack (`stack_to_join` took arcane casters only), so the others
+  walked behind it alone. Production left out the Overlords' and the Empyrean's priests for want of a map
+  spell ("Priests for the armies" below): none built in 11 games with 57 conversions to those religions.
+- **Idle casters** all went to the one most threatened city, chosen afresh each turn, and turned round
+  when it changed.
+- **Loki** with nothing to Disrupt cast Entertain at home: 389 of 389 casts, no gold.
+- **Call of the Grave** (Ars Moriendi) was worth 0 and never cast; all its effect is in code.
+- **The Trench** card's worth asked for a war with anyone, and the barbarians are always at war.
+
+**What changed.**
+- A priest that heals its squad (`magic::healer`) goes to an operation and joins a stack, spared as its
+  mages are. One a squad, only in places the squads leave empty (`magic::healer_room`), the nearest
+  priests first (`magic::called`). *Why only empty places* (`ffh battles`, 300 battles a line, Priests of
+  the Empyrean):
+
+  | attackers against defenders | units lost by the attacker / defender |
+  |---|---|
+  | 4 Champions / 4 and a priest, on 5 Axemen in the open | 0.34 / 1.68 -> 0.07 / 1.80 |
+  | 4 Axemen / 4 and a priest, on a city's guards | 0.49 / 1.73 -> 0.12 / 1.87 |
+  | 8 Champions / 8 and 2, two waves on 8 Archers in a city | 2.70 / 4.18 -> 3.07 / 5.15 |
+  | 5 Champions / 5 and a priest (squads of 3 and 3), on 5 Champions in the open | 1.11 / 1.05 -> 2.19 / 0.92 |
+  | 10 Champions / 10 and 2, two waves on 8 Archers in a city | 2.38 / 5.58 -> 2.94 / 4.10 |
+
+  This is not the tier-1 back row without healers (2026-12-05), where a healer took a fighter's place.
+- `Role::Priest` takes every priest that heals in battle, so all six religions' are trained at war.
+- `casters::watch_city`: a caster or healer with no work watches a city scored as a city mage's, less for
+  the square of the casters there or on their way, twice for a city where it is alone.
+- `balseraphs::entertain`: at peace, no war prepared and nothing to Disrupt, Loki plays the rival city that
+  pays most over 30 turns, by sheltered steps.
+- `magic::call_of_the_grave_value`, also in FfH's terms (`casting::ffh_value`), by which the barbarians cast.
+- The Trench asks `production::civ_enemies_at_war`.
+
+**What the games showed** (seeds 3, 4, 7, 9, 12, 13, before the "twice where it is alone" of `watch_city`):
+- Seed 12: priests joined a stack 25 times and went to a strike or a rally on 90 caster turns; turns on the
+  way to a city to watch 831 -> 155, over several cities at a time. Some still went to and fro between two
+  cities three tiles apart: hence the "twice". With it (one more game of the seed): 61
+  turns, 12 joins, 59 turns to a strike or a rally; a little to and fro is left.
+- Joins in seeds 4, 7, 9, 13: 8, 5, 4, 8. Overlords' priests trained: 4 in two games, where the baseline had
+  none.
+- Loki: 46 tour casts for 270 gold in three games (7, 9, 13). In seed 3 he had an island to himself, in seed 4
+  Disrupt targets or wars. He left when a war was prepared.
+- Call of the Grave: 99 casts in 127 turns in seed 12 (70 in the final game), the first for 862 damage on 27 enemies in reach.
+
+**Checked by** `a_priest_takes_the_free_place_of_a_stack` (campaign.rs), `idle_priests_spread_over_the_cities`
+(casters.rs), `healing_priests_are_trained_as_priests` (production.rs), `loki_entertains_a_rival_s_city`
+(balseraphs.rs), `call_of_the_grave_is_cast_on_enemies_in_reach` (casting.rs) and
+`a_trench_goes_where_our_units_hold` (cards_battle_arms.rs).
+
+**Kept** as conceptually right; no win rate was measured.
+
+**Left.** The Ars Moriendi now hurts every army within two tiles each turn it lives; if that is too much, it is
+a rules question. A Priest of Winter and a priest upgraded from a disciple are reserve units and march as
+fighters. The call for healers does not ask whether another operation has called the nearest already.
+
+
+**Review.** A marching priest has a war wizard's unit AI, and two counts of mages took it for one, so a caster fewer was
+asked for each; its promotions were valued as a mage's. Fixed (`production::count_mages`, `units::promotion_value`).
+
+## World rituals that did nothing (2026-12-27; the autopsy)
+
+- **What for:** the autopsy games (seeds 1-16 of master, 6 civs, Standard, 300 turns). Each completion of a world
+  ritual doubles the next price, and the only limit was 20 turns of the best city: 11 of 60 starting players spent
+  15 or more of their first 100 turns on them (Khazad, Doviello, Sidar, Svartalfar, Luchuirp), with settlers still
+  to train. And the untargeted spells came when they had nothing to act on: Veil of Night (3 turns of ambushes) for a
+  war 25 turns off, Into the Mist for 7 to 15 units, March of the Trees with nobody on our land (0 battles after
+  5 of 5), Warcry again on units that still had it. Divine Retribution never came: it asked for two cities, and
+  Mercurians mostly hold one. The four ordering cities of the empire kept asking one that was building a ritual, where
+  nothing can be put in front of it. The Pact of the Nilhorn waited until a city had no building left.
+- **What changed:**
+  - `world_rituals.rs`: an empire of under 4 cities with a settler to found with trains that first (`expanding`); a repeat costs
+    at most 8 turns of all our cities' production; one city with nowhere to found is enough; a spell of the moment
+    must come within 8 turns; one that defends our land from enemies on it does not wait for the peril to end.
+  - `world_spells::ready_for_ritual` asks for what the spell acts on: an army at the enemy's border or enemies on our land
+    (Veil, Warcry), units without the promotion (Warcry 15, Mist 20), 10 forests and enemies on our land (March), 10
+    enemy demons and undead with twice our side's attack (Divine Retribution). A Host alone is no war with a civilization for
+    Raging Seas and Worldbreak; it still is for Sanctuary, which it fights on our land.
+  - `civ_gate`: twice the price wants twice the use (Upgrade 4, 8, 16 golems; The Delve 4, 8 plots saved between two of
+    our cities, those of the tunnels dug counted; the tunnel dug is the one that saves most). The Cull wants 6 units on a plot (was 3).
+  - `governor::empire_cities` leaves out a city with a ritual under way, and the next city takes its place.
+  - `production::nilhorn_pact`: the Pact as an army order at peace. `project_weight`: Birthright Regained, Genesis and
+    Blood of the Phoenix weighed by their effect. No city starts a ritual the world holds one of when another
+    completes it first (`beaten_to`; it does not foresee one started later, as the Infernals did at turn 102 of seed 3, eight turns before the Sidar lost theirs).
+- **What the games showed** (seeds 2, 3, 4, 5, 6, 8 against the same seeds of master; seed 7 agrees). The 10 starting players of the
+  Khazad, Doviello, Sidar, Svartalfar and Luchuirp had founded 3.3 / 4.6 / 5.5 cities by turn 60 / 80 / 100 (were
+  2.8 / 3.7 / 4.4), with 90 of their and the other starters' turns by 100 in a ritual (were 264). World rituals
+  completed: 105 -> 84. March of the Trees 5 -> 1, with 52 battles against civilizations in the next 5 turns (the five: 22, 0, 0, 0,
+  0); Veil of Night 4 -> 2, with 4 and 7 (were 3, 0, 1, 24). Into the Mist's last of 3 was still followed by no battle in 15 turns. The Cull 8 -> 2.
+  Orders to a city that could not take them: 314 -> 0. Genesis was built once. The Pact came
+  at turn 101 to 127 in all six (were 114 to 176). Warcry (then at 25 units)
+  and Divine Retribution (then within 8 turns) never fired. With 15 units and 20 turns (seeds 5 and 6 again) Warcry came three times,
+  with 6, 0, and 0 battles against civilizations in the next 5 turns, and Divine Retribution twice, the first ever; the Khazad of seed 5
+  dug 2 tunnels, not 4. So Warcry can still come as the fighting ends.
+- **Left:** Rites of Oghma has no weight (its mana nodes fall anywhere, a rival's land too). The bribe's
+  dogpile cap (`diplomacy.rs`, `team_get_at_war_count`) still counts Hosts. The tunnels are seldom entered: a unit takes one
+  only when its turn starts on an end, and no path is planned through one.
+- **What checks it:** `the_ritual_waits_for_the_settlers`, `the_delve_waits_for_a_way_to_shorten`,
+  `mud_golems_do_not_start_the_upgrade`, `the_veil_waits_for_an_army_in_the_field`,
+  `a_blanket_promotion_counts_the_units_without_it`, `the_trees_march_on_enemies_on_our_land`,
+  `retribution_waits_for_demons_at_war_with_us`, `the_culls_ritual_waits_for_a_crowd_to_cull`,
+  `the_capital_and_the_most_productive_cities_place_empire_orders`, `a_ritual_is_weighed_by_what_it_brings`,
+  `the_pact_of_the_nilhorn_is_an_army_order`. No win rate was measured. All bars are ad hoc.
+
+## Careers chosen for the enemy, Academies, beasts in the army, no upgrade downwards (2026-12-27)
+
+From the defect hunt over 16 games of master (seeds 1-16, 6 civilizations, Standard, 300 turns).
+
+- **Archetypes and specialties by what they do** (`units::Outlook`, `units::promotion_value`). The career
+  choice read an archetype's growth and nothing at all of a specialty, so a birthmark roll of 0-23
+  decided: 41 to 52 picks of each specialty in 4 games, Desert Fighter the same as Infantry Hunter. It
+  now reads the fighting units of the civilizations we are at war with or prepare war against (else of
+  all met, else the barbarians), the ground (our cities for a defender, else our land and those
+  enemies'), and the share of the unit's blows that fall in assaults; the roll only breaks ties. Seeds
+  3, 4, 7, old and new: Infantry Hunter 33 -> 60, City Assault 33 -> 57, Highlander 39 -> 63, Bully 29 ->
+  95, Desert Fighter 43 -> 15, Winter Fighter 36 -> 17, Hero Slayer 22 -> 4, Mage Slayer 23 -> 9; Witch
+  Hunter 184 -> 101. Bully leads because it applies most: a unit picks at level 3 or more, and most enemy
+  units are below that. The worth of the archetypes' battle rules is a judgement, set so that those of a
+  class stand about level against anyone (docs/PROMOTIONS.md, "Balance and roles").
+- **City guards do not decide a career** (review; `Outlook::foes`). The counts above are from before this
+  correction. The enemies' units were counted by the head, and five of them stand guard in each city, at
+  level 1 and mostly infantry, which favoured Bully and Infantry Hunter, for a city's defender too, who
+  never meets them. Guards now count only by the share of the unit's blows that fall in assaults. Not yet
+  counted in games.
+- **Magic for every unit that fights or heals by it** (`units::fights_by_magic`). Magic growth counted
+  for two AI types only: not for the corps' Terraformer, Hemah, nor a priest. Physician taken 12 times of 16 offers -> 26 of 26.
+- **The Great Sage's Academy** (`units::academy`). Nothing read `force_buildings`: 0 Academies in 13
+  games. He founds one where its research over the turns left (100 at most at Normal speed) is more than
+  his lightbulb gives. Seeds 3, 4, 7: 63 orders in 55 cities (seed 3 of the final code: 24 orders, 21 Academies built), the median worth 1500 research against a
+  lightbulb's 560 (his flavors pick a cheap technology, and what is over its cost is lost).
+- **Beasts of a civilization in its army** (`units::beasts_off_animal_ai`). Captured animals and the Pact
+  of the Nilhorn's giants wandered by the barbarians' routine. Seed 6: the giants' owner attacked with
+  them from its field stacks 5 times; in the old game twice, a giant alone against a neighbour plot.
+  (Seed 11's Pact came at turn 224; its giants met nobody.)
+- **No upgrade to a weaker unit** (`units::upkeep`): Manes and Adventurers became Scouts (24 in 16 games).
+  A weaker target is refused; an equal one waits while a stronger one lacks only the gold.
+- **Dropped: Freaks upgraded before their Freak Show.** The Freaks seen upgraded the turn after a show's
+  Freak was trained were other Freaks: in seeds 3, 4, 7 all 19 of 19 orders ended in a show in that city
+  within 15 turns.
+
+Kept because each is right where it fired; wins were not compared.
+
+## Items to fighters, the cards' units at peace, Expanded Hull, Corlindale's Peace (2026-12-27)
+
+From the defect hunt over 16 games of master (seeds 1-16, 6 civilizations, Standard, 300 turns).
+Checked on seeds 1, 4, 8, 10, 12, 14 and 16 (the build before a last fix: a scout also leaves an item
+a fighter is already walking to), each game against master's of the same seed (the games part early,
+so the counts are of behaviour, not a paired comparison).
+
+- **An item goes to the best fighter on its plot** (`items::may_take`). The first unit by id that could
+  cast the pickup took it: in 16 games 18 of 178 went to Workers, Caravans, Settlers, Scouts and summons
+  that expire or are spent. Now the unit with the best rating of those that last and can fight or cast;
+  a scout only where no fighter can come. In the 7 games: 12 such pickups by civilizations before, 0 now
+  (the barbarians still take what they stand on).
+- **Items and Treasure Chests are fetched** (`items::turn`). An item that lies where none of ours can take
+  it draws an idle fighter within 10 turns by land; a chest draws the nearest idle unit, which opens it.
+  Seed 10: a Staff of Souls and the Empty Bier walked to and taken in 3 or 4 turns. No chest was
+  opened in the seven: only events give the AI one, so that half is shown by its test alone.
+- **The cards' units wait for a war with a civilization** (`production::war_footing`). Any war plan
+  counted, and everyone has one against the barbarians from turn 0. Seeds 1 and 8 had 6 orders with no
+  war or plan against a civilization; the 6 such orders in the new games are all by civilizations
+  mustering for a lifeboat in the ending, which the shared test counts on purpose.
+- **A War Drummer for any war** once four field units march with it (its side is faster in every battle's
+  first pass), a second against Fear. Four seats had held the Wonder and trained none; seed 8 now
+  trained 2. What the speed is worth in a battle was not measured.
+- **Expanded Hull** (`units::cargo_value`): worth 150 by the share of room it adds, to transports only.
+  0 of 159 seats had ever taken it; units took it in 4 of the 7 games. The invasion and fleet planners read
+  the ship's own capacity.
+- **Corlindale's Peace** (`casting::corlindales_peace`): cast when we are losing a war to a neighbour by
+  land and want peace in all. He played in 3 of the 7 games; it did not fire,
+  and only its test shows it. Kept as conceptually right. The Armageddon counter it halves is not weighed.
+- **Review of the fetching.** An engine was sent for an item the rules let no engine take, and after it the
+  next one; a second unit was sent for the second item of a plot; badly hurt units and units beside our
+  transport were sent; a way closed by a raid war held the unit every turn. All are refused now
+  (the engine, the second item and the wound have unit tests; the transport and the raid war have none). Seeds 1, 8, 10 and 12 played
+  the same games to the byte with and without this, so none of it had come up there.
+
+**Left.** Which unit a given item suits (a mana staff, the Pieces of Barnaxus); a chest or item on another
+landmass.
 
 ## Every civilization on The Marches (2026-12-27; a measurement, and the Doviello's plunder research)
 
@@ -301,8 +879,7 @@ Nothing forced: 23 games (`ffh stats --seed 9101..9124 --civ CIVILIZATION_ILLIAN
 --until-supremacy --detail`; 9108 panics, before this change too) had the Ascension twice, and the
 winter won both. In 12 the Illians ended as a vassal and in 4 dead, which is what keeps it rare.
 
-Not done: hunting Auric, with the Godslayer or without; crossing the sea to his city; the Illians
-keeping him out of a losing battle before the last quarter.
+Not done: crossing the sea to his city; the Illians keeping him out of a losing battle before the last quarter.
 
 ## Bannor drafting (2026-12-26)
 

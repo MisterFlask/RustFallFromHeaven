@@ -23,11 +23,16 @@ pub(crate) fn raid_wars(g: &Game, p: PlayerId) -> Option<Override<bool>> {
 }
 
 /// Whether unit `u` can be spared as an agent: a unit of religion `r` that is no hero, leader's
-/// or civilian unit, holds no city and stands in no army.
+/// or civilian unit, holds no city and stands in no army but one of its own in a city of ours (a
+/// lone field unit there is an army of one while we play, `armies::from_garrisons`).
 fn agent(g: &Game, u: UnitId, r: ReligionType) -> bool {
     let unit = &g.units[u];
     unit.religion == Some(r)
-        && unit.army.is_none()
+        && unit.army.is_none_or(|a| {
+            g.armies.get(a).is_some_and(|x| !x.commissioned && x.target_size == 0 && x.disband_to.is_none())
+                && g.army_units(a).len() == 1
+                && g.map.plots[g.unit_plot(u)].plot_city.is_some_and(|c| g.cities[c].owner == unit.owner)
+        })
         && g.unit_can_fight(u)
         && !crate::units::city_guard(g, u)
         && unit.ai_type != Some(UnitAIType::UNITAI_HERO)
@@ -115,6 +120,29 @@ mod tests {
             turn(&mut g, &mut v);
             assert_eq!(g.cities[theirs].has_religion[esus], spreads, "{gold} gold");
         }
+    }
+
+    /// A lone soldier in our city is an army of one while we play and still goes as an agent; two
+    /// that march together do not, nor does an army in the field.
+    #[test]
+    fn a_lone_soldier_at_home_is_a_spare_agent() {
+        let mut g = one_landmass_game_with(23, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+        let d = g.d;
+        let us = PlayerId(0);
+        let esus = d.t::<ReligionType>("RELIGION_COUNCIL_OF_ESUS");
+        g.player_init_city(us, 5, 5, true, true);
+        let mut soldier = |x: i32| {
+            let u = g.player_init_unit(us, d.t::<UnitType>("UNIT_WARRIOR"), x, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+            g.units[u].religion = Some(esus);
+            g.units[u].moves = 0;
+            u
+        };
+        let (home, afield) = (soldier(5), soldier(7));
+        g.player_army_sync(us);
+        crate::armies::from_garrisons(&mut g, us);
+        assert!(g.units[home].army.is_some() && g.units[afield].army.is_some());
+        assert!(agent(&g, home, esus));
+        assert!(!agent(&g, afield, esus));
     }
 
     /// A follower declares raid wars whatever its leader's traits.

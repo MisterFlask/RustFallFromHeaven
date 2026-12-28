@@ -240,6 +240,21 @@ pub(crate) fn fighters_off_worker_ai(g: &mut Game, p: PlayerId) {
     }
 }
 
+/// A beast a civilization owns (a captured animal, the Hill Giants of the Pact of the Nilhorn) keeps
+/// the AI type of the wild ones, whose play is the barbarians' own: attack, hunt or wander alone. One
+/// that fights serves in the army, with the siege engines when it bombards. (One that does not, an
+/// Elephant, waits in a city: `play`.)
+pub(crate) fn beasts_off_animal_ai(g: &mut Game, p: PlayerId) {
+    for u in g.players[p].units.clone() {
+        let unit = &g.units[u];
+        let info = &g.d.units[unit.unit_type];
+        if unit.ai_type == Some(UnitAIType::UNITAI_ANIMAL) && info.domain_type == Some(DomainType::DOMAIN_LAND) && info.fights() && !info.only_defensive && info.attack_rating() > 0 {
+            let ai = if info.bombard_rate > 0 { UnitAIType::UNITAI_ATTACK_CITY } else { UnitAIType::UNITAI_ATTACK };
+            g.unit_ai_set_unit_ai_type(u, ai);
+        }
+    }
+}
+
 // ----------------------------------------------------------------------------
 // Turn driver
 // ----------------------------------------------------------------------------
@@ -279,6 +294,9 @@ fn free_from_held(g: &mut Game, p: PlayerId) {
 pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
     let p = v.p;
     fighters_off_worker_ai(g, p);
+    if !v.barbarian {
+        beasts_off_animal_ai(g, p);
+    }
     // Summons on their last turn attack before anything else moves.
     crate::casting::spend_expiring(g, v);
     // Promotions and upgrades: every unit (C++ `AI_doTurnUnitsPost` promotes every unit), not
@@ -417,6 +435,10 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
         if crate::caravans::caravan(ai, g, v, grp, head) {
             continue;
         }
+        // A stack crossing to a city that needs it (reserves.rs) goes on to it.
+        if role == Role::Army && crate::reserves::at_sea(g, v, grp, head) {
+            continue;
+        }
         // The sea (docs/NAVAL.md, section 8): a group in boats goes on home; a ship out of range,
         // or worn and empty, makes for port (`warships::to_port`).
         if crate::naval::in_boats(ai, g, v, grp, head) || crate::warships::to_port(g, v, grp, head) {
@@ -437,7 +459,13 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
             Role::GreatPerson => great_person(g, v, grp, head),
             Role::Missionary => missionary(g, v, grp, head),
             Role::Caster => caster(g, v, grp, head),
-            Role::Animal => barbarian(g, v, grp, head),
+            Role::Animal if v.barbarian => barbarian(g, v, grp, head),
+            // (A beast of ours that does not fight: safe in a city, where it may be caged.)
+            Role::Animal => {
+                if !walk_to_a_city(g, grp, head_plot) {
+                    hold(g, grp)
+                }
+            }
             // Warships (`warships.rs`): an idle transport fights when there is something to fight,
             // a sea explorer with nothing to reveal and every warship play as warships; the
             // barbarians' ships and sea animals hunt and roam.
@@ -528,29 +556,42 @@ fn upkeep(g: &mut Game, u: UnitId) {
     // whoever owns it: `unit_get_upgrade_city_for`.)
     let civ = g.d.units[ut].upgrade_civ.or_else(|| g.player_get_civilization_type(p));
     let defender = city_guard(g, u);
+    let power_of = |t: UnitType| if defender { crate::production::type_city_defense(g.d, &g.d.units[t]) as i32 } else { crate::view::type_attack_power(g.d, t) };
+    let present = power_of(ut);
     let mut best: Option<(UnitType, i32, i32)> = None;
+    // The stronger targets that our gold does not reach yet.
+    let mut dear: Vec<UnitType> = Vec::new();
     for (class, &ok) in g.d.units[ut].upgrade_unit_class.iter_enumerated() {
         if !ok {
             continue;
         }
         let Some(target) = civ.and_then(|c| g.d.civ_unit(c, class)) else { continue };
-        if !g.unit_can_upgrade(u, Some(target), false) {
-            continue;
-        }
         // (A Kuriotate Frigate would become an Airship, a land unit that no AI code loads or flies.)
         if g.unit_get_domain_type(u) == DomainType::DOMAIN_SEA && g.d.units[target].domain_type != Some(DomainType::DOMAIN_SEA) {
             continue;
         }
         let price = g.unit_upgrade_price(u, target);
-        if !can_pay_upgrade(g, u, price) {
+        let power = power_of(target);
+        // Never to a weaker unit (Manes, 20 attack and 10 unholy, to a Scout, 20).
+        if power < present {
             continue;
         }
-        let power = if defender { crate::production::type_city_defense(g.d, &g.d.units[target]) as i32 } else { crate::view::type_attack_power(g.d, target) };
+        if !can_pay_upgrade(g, u, price) {
+            if power > present {
+                dear.push(target);
+            }
+            continue;
+        }
+        if !g.unit_can_upgrade(u, Some(target), false) {
+            continue;
+        }
         if best.map_or(true, |(_, b, _)| power > b) {
             best = Some((target, power, price));
         }
     }
-    if let Some((target, _, price)) = best {
+    // No sidestep to a unit no stronger while a stronger one only waits for its gold: it would leave
+    // the line for good (an Adventurer to a Scout, past the Adept).
+    if let Some((target, _, price)) = best.filter(|&(_, power, _)| power > present || !dear.iter().any(|&t| g.unit_can_upgrade(u, Some(t), true))) {
         crate::trace!(g, p, "upgrade {} -> {} ({} gold)", g.d.units[ut].base.type_, g.d.units[target].base.type_, price);
         // (The new unit keeps the old one's AI.)
         if let Some(ai) = crate::production::soldier_from_healer(g.d, g.units[u].ai_type, target) {
@@ -590,29 +631,188 @@ fn can_summon(g: &Game, u: UnitId) -> bool {
     })
 }
 
+/// Does unit `u` fight by its magic: a caster of the corps, whatever job it has now (a Terraformer), a
+/// hero or summon with more magic than attack (Hemah)? Not a priest that heals: a heal is a share of
+/// the battle's base damage, whatever the healer's magic, and one marching with a stack has a war
+/// wizard's AI.
+pub(crate) fn fights_by_magic(g: &Game, u: UnitId) -> bool {
+    !crate::magic::healer(g, u)
+        && (matches!(g.units[u].ai_type, Some(UnitAIType::UNITAI_MAGE) | Some(UnitAIType::UNITAI_WARWIZARD))
+            || g.unit_is_training_caster(u)
+            || g.unit_get_domain_type(u) == DomainType::DOMAIN_LAND && g.unit_stat(u, StatType::Magic) > g.unit_stat(u, StatType::Attack))
+}
+
+/// The enemies and the ground a unit's career should be made for ([`Outlook::of`]).
+struct Outlook {
+    /// The enemies that take the field.
+    foes: Vec<UnitId>,
+    /// Their cities' guards (docs/SIEGES.md), five to a city: met only in our attacks on a city.
+    guards: Vec<UnitId>,
+    ground: Vec<PlotIdx>,
+    /// Percent of its blows that fall in our attacks on a city (a judgement by its job).
+    cities: i32,
+}
+
+impl Outlook {
+    /// The fighting units we know of the civilizations we are at war with or prepare war against;
+    /// else of all we have met; else the barbarians. The ground: a city's defender fights in our
+    /// cities, the others on our land and on those enemies'.
+    fn of(g: &Game, u: UnitId, defender: bool) -> Outlook {
+        let p = g.units[u].owner;
+        let team = g.players[p].team;
+        let next = crate::diplomacy::preparing_target(g, team);
+        let civs: Vec<PlayerId> = g.players.keys().filter(|&o| g.players[o].alive && g.players[o].team != team && !g.player_is_barbarian(o)).collect();
+        let foes_of = |of: &[PlayerId]| -> Vec<UnitId> {
+            let units = of.iter().flat_map(|&o| g.players[o].units.iter().copied());
+            units
+                .filter(|&e| {
+                    let info = &g.d.units[g.units[e].unit_type];
+                    info.fights() && (g.unit_get_domain_type(e) == DomainType::DOMAIN_LAND || g.unit_is_city_guard(e)) && crate::view::known_threat(g, p, e) && g.unit_plot_opt(e).is_some_and(|q| crate::view::sees_units(g, team, q))
+                })
+                .collect()
+        };
+        let enemies: Vec<PlayerId> = civs.iter().copied().filter(|&o| g.at_war(team, g.players[o].team) || next == Some(g.players[o].team)).collect();
+        let mut known = foes_of(&enemies);
+        if known.is_empty() {
+            let met: Vec<PlayerId> = civs.into_iter().filter(|&o| g.teams[team].has_met[g.players[o].team]).collect();
+            known = foes_of(&met);
+        }
+        if known.is_empty() {
+            known = foes_of(&[g.barbarian_player()]);
+        }
+        let (guards, foes) = known.into_iter().partition(|&e| g.unit_is_city_guard(e));
+        let ground = if defender {
+            g.players[p].cities.iter().map(|&c| g.city_plot(c)).collect()
+        } else {
+            let ours = |q: PlotIdx| g.map.plots[q].owner.is_some_and(|o| o == p || enemies.contains(&o));
+            g.map.plot_ids().filter(|&q| ours(q) && g.map.plots[q].revealed[team] && !g.plot_is_water(q) && !g.plot_is_peak(q)).collect()
+        };
+        let cities = match g.units[u].ai_type {
+            _ if defender => 0,
+            Some(UnitAIType::UNITAI_EXPLORE) => 0,
+            Some(UnitAIType::UNITAI_ATTACK_CITY) => 60,
+            _ => 35,
+        };
+        Outlook { foes, guards, ground, cities }
+    }
+
+    /// Percent of the unit's blows that fall on an enemy `is` holds for: the guards by the share of
+    /// its blows in assaults, whatever their number (they outnumber the soldiers), the others by the rest.
+    fn foes(&self, is: impl Fn(UnitId) -> bool) -> i32 {
+        let share = |of: &[UnitId]| (of.iter().filter(|&&e| is(e)).count() * 100 / of.len().max(1)) as i32;
+        let cities = if self.guards.is_empty() {
+            0
+        } else if self.foes.is_empty() && self.cities > 0 {
+            100
+        } else {
+            self.cities
+        };
+        (share(&self.guards) * cities + share(&self.foes) * (100 - cities)) / 100
+    }
+
+    /// Percent of the enemies that are of unit combat `name`.
+    fn class(&self, g: &Game, name: &str) -> i32 {
+        let k = g.d.ty::<UnitCombatType>(name);
+        self.foes(|e| k.is_some() && g.unit_get_unit_combat_type(e) == k)
+    }
+
+    /// Percent of the ground that `is` holds for.
+    fn ground(&self, is: impl Fn(PlotIdx) -> bool) -> i32 {
+        (self.ground.iter().filter(|&&q| is(q)).count() * 100 / self.ground.len().max(1)) as i32
+    }
+
+    /// Percent more damage that the bonuses `vs` against unit combats give over all its blows, x100.
+    fn damage_vs(&self, g: &Game, vs: &IdxVec<UnitCombatType, i32>) -> i32 {
+        vs.iter_enumerated().filter(|(_, &pct)| pct != 0).map(|(k, &pct)| pct * self.foes(|e| g.unit_get_unit_combat_type(e) == Some(k))).sum()
+    }
+
+    /// What specialty `skill` of promotion `promo` adds to unit `u`'s damage over all its blows,
+    /// percent x100: its bonus (`Game::specialty_bonus`) by how often it applies.
+    fn specialty(&self, g: &Game, u: UnitId, promo: PromotionType, skill: Specialty) -> i32 {
+        let level = g.units[u].level;
+        let terrain = |q: PlotIdx, names: [&str; 2]| g.map.plots[q].terrain_type.is_some_and(|t| names.contains(&g.d.terrains[t].base.type_.as_str()));
+        let unnatural = || ["PROMOTION_DEMON", "PROMOTION_UNDEAD", "PROMOTION_ANGEL", "PROMOTION_ELEMENTAL"].map(|name| g.d.t::<PromotionType>(name));
+        match skill {
+            Specialty::Class => self.damage_vs(g, &g.d.promotions[promo].damage_vs),
+            Specialty::CityAssault => 25 * self.cities,
+            Specialty::Woods => 30 * self.ground(|q| g.map.plots[q].feature_type.is_some_and(|f| g.d.features[f].engagement_forest)),
+            Specialty::Hills => 30 * self.ground(|q| g.plot_is_hills(q)),
+            Specialty::Desert => 35 * self.ground(|q| terrain(q, ["TERRAIN_DESERT", "TERRAIN_BURNING_SANDS"])),
+            Specialty::Winter => 35 * self.ground(|q| terrain(q, ["TERRAIN_TUNDRA", "TERRAIN_SNOW"])),
+            Specialty::VeteranHunter => 30 * self.foes(|e| g.units[e].level > level),
+            Specialty::Bully => 20 * self.foes(|e| g.units[e].level < level),
+            Specialty::HeroSlayer => 45 * self.foes(|e| g.unit_is_hero(e)),
+            Specialty::Banishment => {
+                let kinds = unnatural();
+                35 * self.foes(|e| g.units[e].duration > 0 || kinds.iter().any(|&k| g.units[e].has_promotion[k]))
+            }
+        }
+    }
+
+    /// What archetype `a`'s rule in battle is worth beside its growth (docs/PROMOTIONS.md, "Martial
+    /// archetypes"), in percent of a unit's worth. The rules that work against anyone are judged so
+    /// that the archetypes of a class stand about level, as the battle lab measured them; the rest
+    /// follows the enemies (Duelist, Witch Hunter, Pikeman) and the unit's job (Breacher).
+    fn archetype(&self, g: &Game, a: Archetype, promo: PromotionType) -> i32 {
+        let info = &g.d.promotions[promo];
+        // (A unit that seeks a class out finds it twice as often as its share.)
+        let hunted = self.damage_vs(g, &info.damage_vs) * 2 / 100;
+        hunted
+            + match a {
+                Archetype::Juggernaut => 18,
+                Archetype::Bulwark => 20,
+                Archetype::Duelist => 30 * self.class(g, "UNITCOMBAT_MELEE") / 100,
+                Archetype::Mauler => 14,
+                Archetype::Harpoonist => 24,
+                Archetype::Abductor => 26,
+                Archetype::WitchHunter => 4,
+                // (It takes the flankers' charges for the squad, too.)
+                Archetype::Pikeman => 4 + 40 * self.class(g, "UNITCOMBAT_MOUNTED") / 100,
+                Archetype::Berserker => 12,
+                Archetype::Marksman => 18,
+                Archetype::Skirmisher => 10,
+                // (About half the blows in an assault fall on the city's guards.)
+                Archetype::Breacher => 6 + info.damage_vs_guards * self.cities / 200 + self.cities / 10,
+                Archetype::Reaper => 20,
+                Archetype::Fusillade => 24,
+                // Its heals are its work: half as strong again.
+                Archetype::Physician => 50,
+                _ => 0,
+            }
+    }
+}
+
 /// Value of a promotion for this unit (AI heuristic; C++ `AI_promotionValue` is not ported).
 pub fn promotion_value(g: &Game, u: UnitId, promo: PromotionType) -> i32 {
     let info = &g.d.promotions[promo];
     let unit = &g.units[u];
-    let caster = matches!(unit.ai_type, Some(UnitAIType::UNITAI_MAGE) | Some(UnitAIType::UNITAI_WARWIZARD));
+    let caster = fights_by_magic(g, u);
     let defender = matches!(unit.ai_type, Some(UnitAIType::UNITAI_CITY_DEFENSE) | Some(UnitAIType::UNITAI_CITY_COUNTER));
     if let Some(training) = info.training {
         // Rank only offered specializations. Avoid giving every unit in a stack the same
         // primary. Value the spells a domain actually teaches, including on upgrade.
-        let diversity = g.unit_plot_opt(u).map_or(0, |plot| {
-            let repeats = g.map.plots[plot].units.iter().filter(|&&v| g.units[v].owner == unit.owner && g.units[v].has_promotion[promo]).count();
-            (3 - repeats.min(3) as i32) * 12
+        let repeats = g.unit_plot_opt(u).map_or(3, |plot| {
+            let same = g.map.plots[plot].units.iter().filter(|&&v| g.units[v].owner == unit.owner && g.units[v].has_promotion[promo]).count();
+            same.min(3) as i32
         });
-        let fit = stat_changes_value(g, u, &info.growth, caster, defender);
+        let growth = stat_changes_value(g, u, &info.growth, caster, defender);
+        // A specialty is its unit's own bonus, as good beside another like it: a stack's variety only
+        // hedges against other enemies. An archetype grows for two more levels as a rule, beside its
+        // battle rule. A sphere is judged by its spells, and a caster's taste varies the corps.
+        let (diversity, fit, use_, taste) = match training {
+            Training::Specialty(skill) => ((3 - repeats) * 2, growth, Outlook::of(g, u, defender).specialty(g, u, promo, skill) / 50, 4),
+            Training::Primary(a) | Training::Role(a) => ((3 - repeats) * 12, growth * 2, Outlook::of(g, u, defender).archetype(g, a, promo), 6),
+            _ => ((3 - repeats) * 12, growth, 0, 24),
+        };
         let spell = training.sphere().map_or(0, |rank| crate::magic::promotion_value(g, u, rank).min(150) / 3);
-        let variety = ffh_core::rng::Rng::new((unit.ai_birthmark as u32).wrapping_mul(997) ^ (promo.idx() as u32).wrapping_mul(911)).get_i(24, "Training preference");
+        let variety = ffh_core::rng::Rng::new((unit.ai_birthmark as u32).wrapping_mul(997) ^ (promo.idx() as u32).wrapping_mul(911)).get_i(taste, "Training preference");
         // City Assault works only for the attacker of a city: a defender takes any other specialty
-        // first (the other terms of two specialties differ by 59 at most).
+        // first.
         let idle = if defender && matches!(training, Training::Specialty(Specialty::CityAssault)) { -60 } else { 0 };
-        for (name, value) in [("base", 50), ("diversity", diversity), ("unit_stats", fit), ("spells", spell), ("training_preference", variety), ("idle_in_defense", idle)] {
+        for (name, value) in [("base", 50), ("diversity", diversity), ("unit_stats", fit), ("battle_use", use_), ("spells", spell), ("training_preference", variety), ("idle_in_defense", idle)] {
             dlog::term("promotion", name, value);
         }
-        return 50 + diversity + fit + spell + variety + idle;
+        return 50 + diversity + fit + use_ + spell + variety + idle;
     }
     if serves_summons_only(g.d, promo) && !can_summon(g, u) {
         dlog::term("promotion", "no_summons", 1);
@@ -633,6 +833,8 @@ pub fn promotion_value(g: &Game, u: UnitId, promo: PromotionType) -> i32 {
     log.at("first_strikes", v);
     v += info.moves_change * if defender { 5 } else { 60 };
     log.at("moves", v);
+    v += cargo_value(g, u, info.cargo_change);
+    log.at("cargo", v);
     v += info.withdrawal_change * 2;
     log.at("withdrawal", v);
     v += info.combat_heal_percent / 2 + info.same_tile_heal_change + info.adjacent_tile_heal_change;
@@ -657,10 +859,22 @@ pub fn promotion_value(g: &Game, u: UnitId, promo: PromotionType) -> i32 {
     v.max(1)
 }
 
+/// What `change` more cargo space is worth to ship `u`: by the share it adds to the ship's own (a
+/// Trireme of 1 carries twice as much, a Galleon of 3 a third more), and only to a transport, which
+/// carries our army or settlers: more than a level of Combat to all but the largest.
+fn cargo_value(g: &Game, u: UnitId, change: i32) -> i32 {
+    let unit = &g.units[u];
+    let ferries = matches!(unit.ai_type, Some(UnitAIType::UNITAI_ASSAULT_SEA) | Some(UnitAIType::UNITAI_SETTLER_SEA)) && crate::naval::is_transport_type(&g.d.units[unit.unit_type]);
+    if change == 0 || !ferries {
+        return 0;
+    }
+    change * 150 / unit.cargo_capacity.max(1)
+}
+
 /// What a promotion's battle stat changes are worth to unit `u` (docs/UNIT_STATS.md): each change
 /// as a percentage of the unit's own stat (points count against what it has), weighted by what the
 /// unit does with the stat. Its attack and defence as before stats (a defender the defence, the
-/// others both), magic for a caster alone, magic defence at a quarter (a third on the front
+/// others both), magic for a unit that fights by it alone ([`fights_by_magic`]), magic defence at a quarter (a third on the front
 /// line), each point of accuracy or evasion about a percent of damage dealt or taken, a crit point
 /// half that, HP as its percentage, a point of speed 5. A ship counts only what the naval duel reads.
 fn stat_changes_value(g: &Game, u: UnitId, changes: &[StatChange; StatType::NUM], caster: bool, defender: bool) -> i32 {
@@ -749,10 +963,13 @@ pub(crate) fn garrison_quota(g: &Game, v: &View, c: CityId) -> i32 {
     // A probe's garrison (probes.rs): the Turtle keeps a multiple of it in every city (above the
     // cap), the Rush and the Expand one.
     let probe_q = crate::ext::garrison_quota(g, v.p, q, false);
+    // The extra defenders of the cities that decide the game (a lifeboat, a victory city) stay
+    // there, above the cap: production trains them for that city.
+    let guards = v.guards.get(&c).copied().unwrap_or(0);
     if probe_q > q {
-        return probe_q;
+        return probe_q + guards;
     }
-    probe_q.min(5)
+    probe_q.min(5) + guards
 }
 
 fn garrison_unit(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
@@ -973,13 +1190,17 @@ fn explore(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     if !alive(g, grp) || !g.units.contains(u) {
         return;
     }
-    match explore_target(g, v, u) {
-        Some(plot) => {
+    // One turn at a time, ending where no enemy we see can reach: a multi-turn move gets no orders
+    // until it ends, and explorers walked on into the animals the first steps revealed (nearly
+    // every scout died, most a few turns out). A goal with a safe way to it comes before a better
+    // one without, a far one too; with none, as near the best goal as is safe.
+    let bound = safe_goal(g, v, u).or_else(|| {
+        let plot = explore_target(g, v, u)?;
+        Some((plot, safe_step(g, v, grp, u, plot)))
+    });
+    match bound {
+        Some((plot, step)) => {
             v.claimed.push(plot);
-            // One turn at a time, ending where no enemy we see can reach: a multi-turn move gets
-            // no orders until it ends, and explorers walked on into the animals the first steps
-            // revealed (nearly every scout died, most a few turns out).
-            let step = safe_step(g, v, grp, u, plot);
             move_to(g, grp, step, 0);
             if alive(g, grp) && !g.groups[grp].mission_queue.is_empty() && !g.group_ready_to_move(grp, false) {
                 g.group_clear_mission_queue(grp);
@@ -1067,10 +1288,84 @@ const REFUSED_NEAR: i32 = 3;
 /// plots or a goody hut, per turn of travel, away from danger and other explorers' goals, and to
 /// which the rules find a way (the flood also crosses unrevealed land behind closed borders).
 pub(crate) fn explore_target(g: &Game, v: &mut View, u: UnitId) -> Option<PlotIdx> {
-    let team = v.team;
-    let reach = v.flood.run(g, u, 8, false);
-    let mut goals: Vec<(i32, Reached)> = Vec::new();
+    let reach = v.flood.run(g, u, EXPLORE_TURNS, false);
+    explore_goal(g, v, u, &reach, |r, worth| Some(worth * 10 / (r.turns + 1)))
+}
+
+/// How far off, in turns, an explorer looks for its next goal; and how far for one it has a safe way
+/// to when none of those is near ([`safe_goal`]).
+const EXPLORE_TURNS: i32 = 8;
+const EXPLORE_FAR_TURNS: i32 = 24;
+
+/// The goal ([`explore_goal`]) that explorer `u` can walk to over plots no enemy can reach, and where
+/// it ends this turn on such a way: where the rules' way there ends today when that is a step along
+/// a safe way, else the plot it reaches today that is fewest steps from the goal on one. A goal at
+/// most [`EXPLORE_TURNS`] turns off comes first, then one up to [`EXPLORE_FAR_TURNS`]. How far a goal
+/// is counts in steps of the safe way, not in turns of the straight one: every turn brings the
+/// explorer nearer its goal by that count, so the goal only gains on the others. (Weighed by the
+/// straight way, a goal behind a barbarian city lost to another at the first step of the way round
+/// and won again after the first step back: the explorer went to and fro.)
+fn safe_goal(g: &Game, v: &mut View, u: UnitId) -> Option<(PlotIdx, PlotIdx)> {
+    let here = g.unit_plot(u);
+    let reach = v.flood.run(g, u, EXPLORE_FAR_TURNS, false);
+    // The plots a safe way may pass: no danger, and no foreign city.
+    let mut safe = vec![false; g.map.num_plots()];
     for r in &reach {
+        safe[r.plot.idx()] = v.danger_at(r.plot) == 0 && !g.map.plots[r.plot].plot_city.is_some_and(|c| g.cities[c].owner != v.p);
+    }
+    safe[here.idx()] = true;
+    let from_here = steps_over(g, &safe, here);
+    let moves = g.unit_base_moves(u).max(1);
+    let within = |turns: i32| {
+        explore_goal(g, v, u, &reach, |r, worth| {
+            let steps = from_here[r.plot.idx()];
+            (steps <= turns.saturating_mul(moves)).then(|| worth * 100 * moves / (steps + moves))
+        })
+    };
+    let goal = within(EXPLORE_TURNS).or_else(|| within(EXPLORE_FAR_TURNS))?;
+    let today = v.flood.run(g, u, 0, false);
+    if today.iter().any(|r| r.plot == goal) {
+        return Some((goal, goal));
+    }
+    // (The goal itself may be in danger the explorer can stand.)
+    let steps = steps_over(g, &safe, goal);
+    let left = steps[here.idx()];
+    let nearer = |q: PlotIdx| safe[q.idx()] && steps[q.idx()] < left;
+    let on_the_way = g.units[u].group.and_then(|grp| g.group_find_path(grp, here, goal, MOVE_IGNORE_DANGER)).and_then(|path| path.end_turn_plot);
+    let step = on_the_way.filter(|&e| nearer(e)).or_else(|| today.iter().map(|r| r.plot).filter(|&q| nearer(q)).min_by_key(|&q| (steps[q.idx()], q)))?;
+    Some((goal, step))
+}
+
+/// The steps from `from` to every plot over the plots of `safe` (the last one may be any plot
+/// beside one of them): `i32::MAX` where no such way leads.
+fn steps_over(g: &Game, safe: &[bool], from: PlotIdx) -> Vec<i32> {
+    let mut steps = vec![i32::MAX; safe.len()];
+    steps[from.idx()] = 0;
+    let mut queue = std::collections::VecDeque::from([from]);
+    while let Some(q) = queue.pop_front() {
+        if q != from && !safe[q.idx()] {
+            continue;
+        }
+        let (x, y) = g.map.xy(q);
+        for dx in -1..=1 {
+            for dy in -1..=1 {
+                if let Some(n) = g.plot_xy(x, y, dx, dy).filter(|n| steps[n.idx()] == i32::MAX) {
+                    steps[n.idx()] = steps[q.idx()] + 1;
+                    queue.push_back(n);
+                }
+            }
+        }
+    }
+    steps
+}
+
+/// The best goal of [`explore_target`]'s kind among the plots of `reach`: the highest `score` of a
+/// plot and its worth (10 a plot it would reveal, 600 a goody hut), `None` for a plot not to consider.
+fn explore_goal(g: &Game, v: &View, u: UnitId, reach: &[Reached], score: impl Fn(&Reached, i32) -> Option<i32>) -> Option<PlotIdx> {
+    let team = v.team;
+    let sight = g.d.defines.unit_visibility_range + g.units[u].extra_visibility_range;
+    let mut goals: Vec<(i32, Reached)> = Vec::new();
+    for r in reach {
         if r.turns == 0 && r.plot == g.unit_plot(u) {
             continue;
         }
@@ -1078,11 +1373,14 @@ pub(crate) fn explore_target(g: &Game, v: &mut View, u: UnitId) -> Option<PlotId
             continue;
         }
         let (x, y) = g.map.xy(r.plot);
+        // From a plot we know, only what it sees counts: two plots with the same dark plot out of
+        // sight two steps off were each other's goal for ever.
+        let known = g.map.plots[r.plot].revealed[team];
         let mut unrevealed = 0;
         for dx in -2..=2 {
             for dy in -2..=2 {
                 if let Some(q) = g.plot_xy(x, y, dx, dy) {
-                    if !g.map.plots[q].revealed[team] {
+                    if !g.map.plots[q].revealed[team] && (!known || g.plot_can_see_plot(r.plot, q, team, sight, None)) {
                         unrevealed += 1;
                     }
                 }
@@ -1092,7 +1390,9 @@ pub(crate) fn explore_target(g: &Game, v: &mut View, u: UnitId) -> Option<PlotId
         if unrevealed == 0 && goody == 0 {
             continue;
         }
-        goals.push(((unrevealed * 10 + goody * 10) * 10 / (r.turns + 1), *r));
+        if let Some(s) = score(r, unrevealed * 10 + goody * 10) {
+            goals.push((s, *r));
+        }
     }
     // Best score first; ties: the reach order (stable sort).
     goals.sort_by_key(|&(score, _)| std::cmp::Reverse(score));
@@ -1320,6 +1620,9 @@ fn great_person(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     if great_person_build(g, v, grp, u) {
         return;
     }
+    if academy(g, v, grp, u) {
+        return;
+    }
     let here = g.unit_plot(u);
     let capital = g.player_get_capital_city(p).map(|c| g.city_plot(c)).filter(|&cp| cp != here);
     if let Some(cp) = capital.filter(|&cp| g.group_find_path(grp, here, cp, MOVE_SAFE_TERRITORY).is_some()) {
@@ -1393,6 +1696,50 @@ fn great_person_build(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bo
     let Some((_, (c, mission, data), flags)) = first_with_a_way(g, grp, found.into_iter().map(|(_, cp, job)| (cp, job)).collect()) else { return false };
     crate::trace!(g, p, "great person {} goes to {} for {:?}", info.base.type_, g.cities[c].name, mission);
     great_person_goes(g, grp, u, c, flags, mission, data)
+}
+
+/// The most turns an Academy's research counts for at Normal speed (as a lightbulb's, more on a
+/// slower one): research later is worth less, and a city may be lost.
+const ACADEMY_TURNS: i32 = 100;
+
+/// A building with a research percentage that only a great person puts up (the Great Sage's Academy,
+/// `force_buildings`), in the city of ours where it pays most: when the research it adds there at
+/// today's rate, over the turns left ([`ACADEMY_TURNS`] at most), is more than his lightbulb gives. Not
+/// in a city in peril.
+fn academy(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
+    let d = g.d;
+    let p = v.p;
+    let info = &d.units[g.units[u].unit_type];
+    let research = CommerceType::COMMERCE_RESEARCH;
+    let percent = |b: BuildingType| d.buildings[b].commerce_modifier[research.idx()];
+    let schools: Vec<BuildingType> = d.buildings.keys().filter(|&b| info.force_buildings[b] && percent(b) > 0).collect();
+    if schools.is_empty() {
+        return false;
+    }
+    let left = if g.max_turns() > 0 { g.max_turns() - g.elapsed_game_turns } else { i32::MAX };
+    let turns = left.min(ACADEMY_TURNS * d.game_speeds[g.game_speed_type()].unit_discover_percent / 100);
+    let lightbulb = g.unit_get_discover_research(u, g.unit_get_discovery_tech(u));
+    let here = g.unit_plot(u);
+    let reach = v.flood.run(g, u, 20, false);
+    let mut found: Vec<((i32, std::cmp::Reverse<CityId>), PlotIdx, (CityId, BuildingType))> = Vec::new();
+    for &c in &g.players[p].cities {
+        let cp = g.city_plot(c);
+        if v.peril.iter().any(|&(q, _)| q == cp) {
+            continue;
+        }
+        let Some(walk) = (if cp == here { Some(0) } else { reach.iter().find(|r| r.plot == cp).map(|r| r.turns) }) else { continue };
+        for &b in &schools {
+            let gain = i64::from(g.city_base_commerce_rate_times100(c, research)) * i64::from(percent(b)) * i64::from((turns - walk).max(0)) / 10_000;
+            if gain > i64::from(lightbulb) && g.unit_can_construct(u, cp, Some(b), false) {
+                found.push(((gain.min(i64::from(i32::MAX)) as i32, std::cmp::Reverse(c)), cp, (c, b)));
+            }
+        }
+    }
+    found.sort_by(|a, b| b.0.cmp(&a.0));
+    let gain = found.first().map_or(0, |f| f.0 .0);
+    let Some((_, (c, b), flags)) = first_with_a_way(g, grp, found.into_iter().map(|(_, cp, job)| (cp, job)).collect()) else { return false };
+    crate::trace!(g, p, "great person {} goes to {} for {} ({} research, a lightbulb {})", info.base.type_, g.cities[c].name, d.buildings[b].base.type_, gain, lightbulb);
+    great_person_goes(g, grp, u, c, flags, MissionType::MISSION_CONSTRUCT, b.i())
 }
 
 /// Whether a unit type is a wagon of materials (Supplies): it does nothing but put up one of its
@@ -1663,16 +2010,20 @@ fn caster(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
             return;
         }
     }
-    // The most threatened city it has a way to (danger aside).
-    let mut cities = g.players[p].cities.clone();
-    cities.sort_by_key(|&c| (std::cmp::Reverse(v.danger_at(g.city_plot(c))), c));
-    let worst = cities.into_iter().take(REFUSED_GOALS).find(|&c| {
-        let q = g.city_plot(c);
-        q == here || g.group_find_path(grp, here, q, MOVE_IGNORE_DANGER).is_some()
+    // The city to watch (`casters::watch_city`), else (the barbarians, and with none of ours in
+    // reach) the most threatened city it has a way to, danger aside.
+    let watch = if v.barbarian { None } else { crate::casters::watch_city(g, v, grp, u) };
+    let worst = watch.or_else(|| {
+        let mut cities = g.players[p].cities.clone();
+        cities.sort_by_key(|&c| (std::cmp::Reverse(v.danger_at(g.city_plot(c))), c));
+        cities.into_iter().take(REFUSED_GOALS).find(|&c| {
+            let q = g.city_plot(c);
+            q == here || g.group_find_path(grp, here, q, MOVE_IGNORE_DANGER).is_some()
+        })
     });
     match worst {
         Some(c) if g.city_plot(c) != here => {
-            crate::trace!(g, p, "caster {} at {:?} -> {:?} (most threatened city)", g.d.units[g.units[u].unit_type].base.type_, g.map.xy(here), g.map.xy(g.city_plot(c)));
+            crate::trace!(g, p, "caster {} at {:?} -> {:?} (watch a city)", g.d.units[g.units[u].unit_type].base.type_, g.map.xy(here), g.map.xy(g.city_plot(c)));
             // A school caster gets there from one sheltered plot to the next (a Mage an operation
             // left at the front walked home across open ground).
             let step = if crate::magic::enabled(g, p) { crate::magic::safe_step(g, v, u, g.city_plot(c)) } else { None };
@@ -1817,6 +2168,108 @@ mod tests {
                 }
             }
             assert!(enemy || g.units[scout].y >= 7 || g.units[scout].x >= 10, "still at ({}, {})", g.units[scout].x, g.units[scout].y);
+        }
+    }
+
+    /// Enemies that do not leave (as a barbarian city's) close the way to the best goal: the Scout goes
+    /// to the one it has a safe way to, turn after turn, and neither stands still nor turns back.
+    #[test]
+    fn an_explorer_kept_from_one_goal_goes_to_another() {
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        let (mut g, scout) = scout_game(9, 15);
+        let team = g.players[us].team;
+        for q in g.map.plot_ids().collect::<Vec<_>>() {
+            if g.map.xy(q).0 <= 2 && !g.plot_is_water(q) {
+                g.plot_set_revealed(q, team, false, false, None, false);
+            }
+        }
+        g.team_declare_war(team, g.players[them].team, true, None);
+        for y in [4, 7] {
+            g.player_init_unit(them, g.d.t::<UnitType>("UNIT_AXEMAN"), 12, y, Some(UnitAIType::UNITAI_ATTACK), None);
+        }
+        // (Seen by a Warrior of ours.)
+        g.player_init_unit(us, g.d.t::<UnitType>("UNIT_WARRIOR"), 11, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        let v = View::new(&g, us);
+        assert!((3..=8).all(|y| v.danger_at(g.map.plot_xy(12, y).unwrap()) > 0), "no way past them");
+        let best = explore_target(&g, &mut View::new(&g, us), scout).unwrap();
+        assert!(g.map.xy(best).0 > 12, "the best goal lies behind them");
+        let mut last = g.units[scout].x;
+        for turn in 0..3 {
+            let grp = g.units[scout].group.unwrap();
+            g.group_clear_mission_queue(grp);
+            g.group_set_activity_type(grp, ActivityType::ACTIVITY_AWAKE);
+            g.units[scout].moves = 0;
+            let mut v = View::new(&g, us);
+            explore(&mut g, &mut v, grp, scout);
+            let x = g.units[scout].x;
+            assert!(x < last || x <= 4, "turn {turn}: from {last} to {x}");
+            assert_eq!(v.danger_at(g.unit_plot(scout)), 0, "turn {turn}");
+            last = x;
+        }
+    }
+
+    /// Unknown land that an explorer would not see from any plot it can safely stand on is no goal: it
+    /// stepped to and fro between two plots two steps away from it.
+    #[test]
+    fn land_out_of_sight_is_no_goal() {
+        let us = PlayerId(0);
+        let (mut g, scout) = scout_game(9, i32::MAX);
+        let team = g.players[us].team;
+        for q in g.map.plot_ids().collect::<Vec<_>>() {
+            g.plot_set_revealed(q, team, true, false, None, false);
+        }
+        assert_eq!(explore_target(&g, &mut View::new(&g, us), scout), None, "all known");
+        let dark = g.map.plot_xy(12, 5).unwrap();
+        g.plot_set_revealed(dark, team, false, false, None, false);
+        assert!(explore_target(&g, &mut View::new(&g, us), scout).is_some(), "the dark plot");
+        // Peaks round it, which nobody sees over: no goal is left on this side of them.
+        for (x, y) in (11..=13).flat_map(|x| (4..=6).map(move |y| (x, y))) {
+            let q = g.map.plot_xy(x, y).unwrap();
+            if q != dark {
+                g.plot_set_plot_type(q, PlotType::PLOT_PEAK, false);
+            }
+        }
+        assert_eq!(explore_target(&g, &mut View::new(&g, us), scout), None);
+    }
+
+    /// Two corridors joined at both ends, unknown land at both, an enemy in the southern one: the way the
+    /// Scout can take to the land behind it first leads away from it. It does not go to and fro
+    /// between the two.
+    #[test]
+    fn an_explorer_does_not_go_to_and_fro() {
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        for x in 6..=9 {
+            let (mut g, scout) = scout_game(x, 15);
+            let team = g.players[us].team;
+            g.unit_set_xy(scout, x, 7, true);
+            for q in g.map.plot_ids().collect::<Vec<_>>() {
+                if g.map.xy(q).0 <= 2 && !g.plot_is_water(q) {
+                    g.plot_set_revealed(q, team, false, false, None, false);
+                }
+            }
+            for col in 5..=13 {
+                g.plot_set_plot_type(g.map.plot_xy(col, 5).unwrap(), PlotType::PLOT_PEAK, false);
+            }
+            g.team_declare_war(team, g.players[them].team, true, None);
+            g.player_init_unit(them, g.d.t::<UnitType>("UNIT_AXEMAN"), 12, 8, Some(UnitAIType::UNITAI_ATTACK), None);
+            let mut at = vec![g.unit_plot(scout)];
+            for turn in 0..10 {
+                let grp = g.units[scout].group.unwrap();
+                g.group_clear_mission_queue(grp);
+                g.group_set_activity_type(grp, ActivityType::ACTIVITY_AWAKE);
+                g.units[scout].moves = 0;
+                let mut v = View::new(&g, us);
+                if safe_goal(&g, &mut v, scout).is_none() {
+                    break;
+                }
+                explore(&mut g, &mut v, grp, scout);
+                at.push(g.unit_plot(scout));
+                assert_eq!(v.danger_at(g.unit_plot(scout)), 0, "turn {turn}");
+                let n = at.len();
+                assert_ne!(at[n - 1], at[n - 2], "turn {turn}: stands still");
+                assert!(n < 5 || at[n - 1] != at[n - 3] || at[n - 1] != at[n - 5], "turn {turn}: to and fro {:?}", at.iter().map(|&q| g.map.xy(q)).collect::<Vec<_>>());
+            }
+            assert!(at.len() > 2, "it had somewhere to go");
         }
     }
 
@@ -2082,6 +2535,165 @@ mod tests {
         assert_eq!(g.units[beastman].ai_type, d.units[g.units[beastman].unit_type].default_unit_ai_type);
         assert_eq!(g.units[worker].ai_type, Some(worker_ai));
         assert_eq!(g.players[us].ai_num_ai_units[worker_ai], 1, "production counts the one real worker");
+    }
+
+    /// A civilization's beasts that fight serve in the army, those that bombard with the siege; the
+    /// barbarians' stay wild, and a beast that cannot attack keeps out of the army.
+    #[test]
+    fn a_civilizations_beasts_fight_in_its_army() {
+        let mut g = one_landmass_game(16);
+        let d = g.d;
+        let (us, wild) = (PlayerId(0), g.barbarian_player());
+        let beast = |g: &mut Game, p: PlayerId, name: &str| g.player_init_unit(p, d.t::<UnitType>(name), 4, 5, None, None);
+        let [giant, tiger, elephant] = ["UNIT_HILL_GIANT", "UNIT_TIGER", "UNIT_ELEPHANT"].map(|name| beast(&mut g, us, name));
+        assert!([giant, tiger, elephant].iter().all(|&u| role_of(&g, u) == Role::Animal));
+        beasts_off_animal_ai(&mut g, us);
+        assert_eq!(g.units[giant].ai_type, Some(UnitAIType::UNITAI_ATTACK_CITY));
+        assert_eq!(g.units[tiger].ai_type, Some(UnitAIType::UNITAI_ATTACK));
+        assert!([giant, tiger].iter().all(|&u| role_of(&g, u) == Role::Army));
+        assert_eq!(role_of(&g, elephant), Role::Animal, "it only defends");
+        let wolf = g.player_init_unit(wild, d.t::<UnitType>("UNIT_WOLF"), 14, 5, None, None);
+        assert_eq!(role_of(&g, wolf), Role::Animal);
+    }
+
+    /// A Great Sage founds an Academy in a city whose research repays it, and lightbulbs where it
+    /// does not.
+    #[test]
+    fn a_sage_founds_an_academy_where_it_pays() {
+        let d = ffh_data::global();
+        let us = PlayerId(0);
+        let school = d.t::<BuildingType>("BUILDING_ACADEMY");
+        let sage = |research: i32, turns_left: i32| {
+            let mut g = one_landmass_game(45);
+            let c = g.player_init_city(us, 4, 5, true, true);
+            g.city_set_population(c, 3);
+            g.setup.max_turns = g.elapsed_game_turns + turns_left;
+            g.city_change_building_commerce_change(c, d.buildings[d.t::<BuildingType>("BUILDING_MONUMENT")].building_class_type.unwrap(), CommerceType::COMMERCE_RESEARCH, research);
+            g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_MONUMENT"), 1);
+            let u = g.player_init_unit(us, d.t::<UnitType>("UNIT_SCIENTIST"), 4, 5, None, None);
+            let mut v = View::new(&g, us);
+            v.peril.clear();
+            let grp = g.units[u].group.unwrap();
+            let went = academy(&mut g, &mut v, grp, u);
+            assert_eq!(went, g.cities[c].num_real_building[school] == 1);
+            went
+        };
+        assert!(sage(60, 300));
+        assert!(!sage(0, 1), "the game ends before it pays");
+    }
+
+    /// Two landmass-sharing players at war, `them` with `types`; the promotion values of our unit.
+    fn against(types: &[&str]) -> Game {
+        let mut g = one_landmass_game(23);
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        g.player_init_city(us, 4, 5, true, true);
+        g.team_declare_war(g.players[us].team, g.players[them].team, false, None);
+        for u in g.players[them].units.clone() {
+            g.unit_kill(u, false, None);
+        }
+        let team = g.players[us].team;
+        for (i, t) in types.iter().enumerate() {
+            let q = g.map.plot_xy(12 + i as i32 % 4, 6).unwrap();
+            g.plot_set_revealed(q, team, true, false, None, false);
+            let (x, y) = g.map.xy(q);
+            g.player_init_unit(them, g.d.t::<UnitType>(t), x, y, Some(UnitAIType::UNITAI_ATTACK), None);
+        }
+        g
+    }
+
+    /// A specialty is chosen for the enemies there are and the ground there is: against infantry the
+    /// Infantry Hunter, against cavalry the Horse Slayer, on grassland neither the Winter Fighter.
+    #[test]
+    fn a_specialty_answers_the_enemy() {
+        for (types, best) in [(["UNIT_WARRIOR"; 4], "PROMOTION_SPECIALTY_SWORDSMAN"), (["UNIT_HORSEMAN"; 4], "PROMOTION_SPECIALTY_HORSE")] {
+            let mut g = against(&types);
+            let d = g.d;
+            let u = g.player_init_unit(PlayerId(0), d.t::<UnitType>("UNIT_AXEMAN"), 4, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+            for mark in 0..20 {
+                g.units[u].ai_birthmark = mark;
+                let v = |name: &str| promotion_value(&g, u, d.t::<PromotionType>(name));
+                for other in ["SWORDSMAN", "HORSE", "WINTER", "DESERT", "MAGE", "HERO_SLAYER"] {
+                    let other = format!("PROMOTION_SPECIALTY_{other}");
+                    assert!(other == best || v(best) > v(&other), "{best} and {other}, birthmark {mark}");
+                }
+            }
+        }
+    }
+
+    /// The guards of the enemy's cities, more than its soldiers, do not make a career by themselves:
+    /// a city's defender never meets them.
+    #[test]
+    fn a_specialty_counts_soldiers_before_city_guards() {
+        let mut g = against(&["UNIT_HORSEMAN"; 2]);
+        let d = g.d;
+        let c = g.player_init_city(PlayerId(1), 14, 8, true, true);
+        assert!(g.city_guard_units(c).len() > 2);
+        g.plot_set_revealed(g.city_plot(c), g.players[PlayerId(0)].team, true, false, None, false);
+        for ai in [UnitAIType::UNITAI_CITY_DEFENSE, UnitAIType::UNITAI_ATTACK] {
+            let u = g.player_init_unit(PlayerId(0), d.t::<UnitType>("UNIT_AXEMAN"), 4, 5, Some(ai), None);
+            let defender = ai == UnitAIType::UNITAI_CITY_DEFENSE;
+            let outlook = Outlook::of(&g, u, defender);
+            assert!(outlook.guards.len() > outlook.foes.len());
+            assert_eq!(outlook.class(&g, "UNITCOMBAT_MOUNTED"), if defender { 100 } else { 65 });
+            assert_eq!(outlook.class(&g, "UNITCOMBAT_MELEE"), if defender { 0 } else { 35 });
+        }
+    }
+
+    /// A priest that heals becomes a Physician, even beside another.
+    #[test]
+    fn a_healer_becomes_a_physician() {
+        let mut g = against(&["UNIT_WARRIOR"]);
+        let d = g.d;
+        let ty = d.t::<UnitType>("UNIT_PRIEST_OF_THE_ORDER");
+        let promo = |name: &str| d.t::<PromotionType>(name);
+        let physician = promo("PROMOTION_ARCHETYPE_PHYSICIAN");
+        assert!(g.training_fits_type(ty, physician));
+        let [u, other] = [0, 1].map(|_| g.player_init_unit(PlayerId(0), ty, 4, 5, Some(UnitAIType::UNITAI_MEDIC), None));
+        g.unit_set_has_promotion(other, physician, true);
+        for mark in 0..20 {
+            g.units[u].ai_birthmark = mark;
+            for rival in ["PROMOTION_ARCHETYPE_JUGGERNAUT", "PROMOTION_ARCHETYPE_DUELIST", "PROMOTION_ARCHETYPE_BULWARK"] {
+                assert!(promotion_value(&g, u, physician) > promotion_value(&g, u, promo(rival)), "{rival}, birthmark {mark}");
+            }
+        }
+    }
+
+    /// Magic counts for whoever fights by it, whatever its AI type.
+    #[test]
+    fn magic_counts_for_every_caster() {
+        let mut g = one_landmass_game(23);
+        let d = g.d;
+        let mut fights = |name: &str, ai: UnitAIType| {
+            let u = g.player_init_unit(PlayerId(0), d.t::<UnitType>(name), 4, 5, Some(ai), None);
+            fights_by_magic(&g, u)
+        };
+        assert!(fights("UNIT_ADEPT", UnitAIType::UNITAI_TERRAFORMER));
+        assert!(fights("UNIT_HEMAH", UnitAIType::UNITAI_HERO));
+        assert!(!fights("UNIT_AXEMAN", UnitAIType::UNITAI_ATTACK));
+    }
+
+    /// Manes are no Scouts: weaker. An Adventurer waits for the gold of an Adept instead of becoming
+    /// a Scout, no stronger than he is.
+    #[test]
+    fn an_upgrade_is_no_step_down() {
+        let d = ffh_data::global();
+        let scout = d.t::<UnitType>("UNIT_SCOUT");
+        for name in ["UNIT_MANES", "UNIT_ADVENTURER"] {
+            let mut g = one_landmass_game(35);
+            let us = PlayerId(0);
+            g.player_init_city(us, 4, 5, true, true);
+            let u = g.player_init_unit(us, d.t::<UnitType>(name), 4, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+            assert!(g.unit_can_upgrade(u, Some(scout), true) && g.unit_can_upgrade(u, Some(d.t::<UnitType>("UNIT_WARRIOR")), true), "{name}");
+            // (A coin short of the Warrior.)
+            let price = g.unit_upgrade_price(u, d.t::<UnitType>("UNIT_WARRIOR"));
+            let reserve = 2 * crate::ext::upgrade_reserve(&g, us, 23) + crate::ext::gold_floor(&g, us);
+            g.players[us].gold = reserve + price - 1;
+            upkeep(&mut g, u);
+            assert!(g.units.contains(u) && g.units[u].unit_type == d.t::<UnitType>(name), "{name}");
+            g.players[us].gold = reserve + 1000;
+            upkeep(&mut g, u);
+            assert!(!g.players[us].units.iter().any(|&o| g.units[o].unit_type == scout), "{name}");
+        }
     }
 
     /// A barbarian band of `types` on (x, y): one group, as `create_barbarian_band` makes it.
@@ -2479,6 +3091,29 @@ mod tests {
         assert_eq!((g.unit_attack_rating(hero), g.unit_defense_rating(hero)), (100, 100));
         assert_eq!(promotion_value(&g, hero, promo("PROMOTION_HEROIC_STRENGTH")), 30);
         assert_eq!(promotion_value(&g, hero, promo("PROMOTION_HEROIC_DEFENSE")), 30);
+    }
+
+    /// A transport takes Expanded Hull for the room it adds, which the invasion's plan then counts; a
+    /// warship of the same type has no use for it.
+    #[test]
+    fn a_transport_expands_its_hull() {
+        let d = ffh_data::global();
+        let mut g = crate::testkit::one_landmass_game(36);
+        let us = PlayerId(0);
+        let hull = d.t::<PromotionType>("PROMOTION_EXPANDED_HULL");
+        let mut ship = |ai| {
+            let u = g.player_init_unit(us, d.t::<UnitType>("UNIT_GALLEON"), 1, 5, Some(ai), None);
+            g.unit_set_experience(u, 10, -1);
+            g.unit_test_promotion_ready(u);
+            (u, best_promotion(&g, u) == Some(hull), promotion_value(&g, u, hull))
+        };
+        assert_eq!(ship(UnitAIType::UNITAI_ATTACK_SEA).1, false);
+        let (transport, takes, value) = ship(UnitAIType::UNITAI_ASSAULT_SEA);
+        assert!(takes && value == 50, "{value}");
+        let room = g.units[transport].cargo_capacity;
+        g.unit_set_has_promotion(transport, hull, true);
+        assert_eq!(g.units[transport].cargo_capacity, room + 1);
+        assert!(promotion_value(&g, transport, d.t::<PromotionType>("PROMOTION_COMBAT1")) < 50);
     }
 
     /// A Goblin of the Clan's line upgrades to the Clan's Wolf Rider in anyone's hands, not to its

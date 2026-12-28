@@ -53,7 +53,7 @@ tokens | civ_table | civ_building civ_unit | city_civilization_type, city_can_tr
 
 # --- Traits --------------------------------------------------------------------------------------
 flag | TraitInfo | ignore_food | food, happiness, health, specialists, core_value: the cities eat nothing, starve and grow never, their plots give no food (`plot_calculate_yield`, `city_do_turn`, the governor's `FoodContext`, `city_food_difference`); `player_specialist_yield` does not know it | handled | valuation.rs (growth_times, health_points, eaten_weights), empire.rs, events.rs, research.rs, expansion.rs settler_choice, workers.rs; sites and resources in ffh-core's found_value.rs
-flag | TraitInfo | sprawling max_cities | settlements: full cities up to the cap with a radius of 3, settlements of radius 1 past it | handled | civs/kuriotates.rs (sites, settlers of full cities and of settlements), expansion.rs settler_choice and world_rituals.rs turn (the cap); found_value.rs sizes the site by both
+flag | TraitInfo | sprawling max_cities | settlements: full cities up to the cap with a radius of 3, settlements of radius 1 past it | handled | civs/kuriotates.rs (sites, settlers of full cities and of settlements), expansion.rs settler_choice (the cap; world_rituals.rs expanding asks it); found_value.rs sizes the site by both
 flag | TraitInfo | agnostic | state religion, the religion techs and temples refused | handled | research.rs tech_value_static and tech_plan.rs goals leave the religions out; elsewhere through player_can_change_religion, player_can_research and city_can_construct
 flag | TraitInfo | assimilation | civ_table: captured cities build and train as their founder's civilization | handled | research, facilities, siege and casters ask `player_offers_unit` and the city's own civilization (docs/AI_LOG.md, "A Tolerant leader plans for its captured cities"); traits.rs never razes a conquest; projects: civs/illians.rs captured_ritual
 flag | TraitInfo | barbarian_ally | war with the barbarians: at peace from the start | safe | every test of war goes through at_war or unit_is_enemy; production.rs barbarians_near counts allied barbarians on purpose (its comment)
@@ -239,10 +239,12 @@ reader | food | empire.rs | civic_food_value | handled | - | 0 under ignore_food
 reader | food | empire.rs | old_value | handled | - | valuation.rs eaten_weights gives food no weight
 reader | food | empire.rs | derived_value plot_change | safe | - | hammers and commerce, or a yield by index for city_value
 reader | food | empire.rs | conversion_cost | safe | - | sums hammers and commerce only
+reader | food | empire.rs | turn_output | safe | - | sums hammers and commerce only
 reader | food | valuation.rs | health_points | handled | - | 0 under ignore_food
 reader | food | valuation.rs | happiness_points | handled | - | a citizen to come is worth nothing under ignore_food (growth_times); an angry citizen made content works
 reader | food | valuation.rs | no_unhappiness_points | handled | - | the growths past the cap come by growth_times, none under ignore_food; an angry citizen made content works
 reader | food | valuation.rs | citizen_food_points | safe | - | reached only through growth, which ignore_food has none of (growth_times)
+reader | food | valuation.rs | new_citizens_points | handled | - | under ignore_food the citizens work for nothing: no growths are brought forward and they eat nothing
 reader | food | valuation.rs | food_points | handled | - | 0 under ignore_food (growth_times)
 reader | food | valuation.rs | civic_food | handled | - | food_points on the civic scale (its row)
 reader | food | valuation.rs | growth_points growth_room citizen_points | handled | - | no growth under ignore_food (growth_times)
@@ -255,6 +257,7 @@ reader | food | valuation.rs | horizon yield_points weighted_yield_points specia
 reader | food | valuation.rs | golden_age_points | safe | - | a golden age adds hammers and commerce, no food (yields.jsonc)
 reader | food | values.rs | building_value building_food_value | handled | - | static, without a player: research/unlocks.rs takes building_food_value off under ignore_food
 reader | food | research.rs | builds_value | handled | - | valuation.rs eaten_weights gives food no weight, and a farm is left out under ignore_food
+reader | food | specialty.rs | value | handled | - | through empire.rs civic_food_value, 0 under ignore_food, whose cities are not offered the food perks either (city_specialty_eligible)
 reader | food | code_effects.rs | terrain_value | handled | - | valuation.rs eaten_weights gives food no weight
 reader | food | magic.rs | terraform_value | handled | - | valuation.rs eaten_weights gives food no weight
 reader | food | events.rs | value | handled | - | valuation.rs eaten_weights gives food no weight, and stored food counts 0; a population change is real and counts
@@ -269,6 +272,7 @@ reader | food | production.rs | financial_trouble decide | safe | - | the field 
 reader | food | production.rs | specialist_bonus | handled | - | valuation.rs eaten_weights gives food no weight
 reader | food | production.rs | harm_turns | safe | - | what a Beast of Agares costs the city that trains it; an Infernal city loses nothing, and without food the citizens come back slower, not sooner
 reader | food | production.rs | is_unimproved_sea_resource | handled | - | whether a resource of no use to the player still pays its improvement: food counts for nothing under ignore_food
+reader | food | production.rs | genesis_gain | handled | - | the food a warmer terrain gives counts for nothing under ignore_food
 reader | food | prices.rs | city_parts per_turn note | safe | - | a surplus below 0 counts 0
 reader | food | cards_world_spells_2.rs | tidecall_plots | safe | - | plot_calculate_yield applies ignore_food
 reader | food | probes.rs | military_effect | safe | - | it reads the hammers only
@@ -279,22 +283,24 @@ reader | happiness | valuation.rs | growth_room health_points | handled | - | as
 reader | happiness | valuation.rs | no_unhappiness_points | handled | - | 0 where city_is_no_unhappiness
 reader | happiness | valuation.rs | happiness_points | handled | - | asks city_is_no_unhappiness (ignore_food: the row under food)
 reader | happiness | valuation.rs | civic_happiness ring_gain city_work | safe | - | through happiness_points, or city_angry_population, which is 0 without unhappiness
-reader | happiness | civs/bannor.rs | draft | safe | - | city_angry_population excludes cities with no unhappiness from offensive drafts
+reader | happiness | draft.rs | turn | safe | - | city_angry_population excludes cities with no unhappiness from a Crusade's drafts for the field
 reader | happiness | casting.rs | gold_price | handled | - | a converted guard loses no order where city_is_no_unhappiness
 reader | happiness | mana.rs | copy_value | safe | - | through valuation.rs happiness_points
 reader | happiness | mana.rs | free_bonus_value | safe | - | asks only whether the resource has any; priced by copy_value (its row)
 reader | happiness | production.rs | generic_building_value | handled | - | through valuation.rs happiness_points and no_unhappiness_points, here and in each other city; the hammers from unhappiness ask city_is_no_unhappiness
+reader | happiness | production.rs | missionary_home | safe | - | through valuation.rs happiness_points
 reader | happiness | production.rs | decide | safe | - | the field is only traced
 reader | happiness | empire.rs | city_value | safe | - | through valuation.rs civic_happiness
 reader | happiness | empire.rs | government_weight | safe | - | asks only whether the civic's terms need a state religion; its happiness is priced by city_value (its row)
 reader | happiness | empire.rs | civic_building_changes | safe | - | counts the points of the buildings the city has, priced by valuation.rs civic_happiness in its callers
 reader | happiness | empire.rs | old_value | unhandled | no_unhappiness | UNTRIAGED: flat points a happiness; of the civics still valued here only Crusade gives any so (its state religion's), for the Bannor alone; Nationhood's, from its buildings, goes through valuation.rs civic_happiness
-reader | happiness | empire.rs | hurry | safe | - | a citizen is spent only from size 4 in a city at its cap, where he may be angry and idle: a fair trade also where he does not grow back
+reader | happiness | empire.rs | citizens_to_spend | safe | - | a citizen is spent only from size 4 in a city at its cap, where he may be angry and idle: a fair trade also where he does not grow back
 reader | happiness | units.rs | cage_beasts | safe | - | picks the animal buildings worth an idle animal: each with happiness gives culture too, which a city without unhappiness has as well
 reader | happiness | events.rs | happy_w | handled | - | 0 in a city without unhappiness
 reader | happiness | events.rs | trait_value | safe | - | through happy_w (its row)
 reader | happiness | research.rs | tech_value_static | handled | - | a tech's happiness counts the cities that know unhappiness
 reader | happiness | research/unlocks.rs | building | handled | - | takes values.rs happiness_value off where the city, or every city, knows no unhappiness; its bonus asks for a city at its cap
+reader | happiness | specialty.rs | value | safe | - | the room for a second citizen, asked as the rule does (city_population_growth): city_unhappy_level is 0 without unhappiness
 reader | happiness | values.rs | happiness_value | handled | - | static, without a player: research/unlocks.rs takes happiness_value off where no unhappiness is known
 reader | happiness | expansion.rs | facts | safe | - | the margin settler_choice asks to be 0 or less; without unhappiness the city grows on, as it should
 reader | happiness | workers.rs | food_weight clearing_value | safe | - | without unhappiness the margin stays above 0: food keeps its growth weight, rightly; clearing_value asks for a civic's happy forests
@@ -331,12 +337,12 @@ reader | specialists | production.rs | new_slots | handled | - | asks player_is_
 reader | specialists | production.rs | economy_value generic_building_value | safe | - | slots through new_slots (the row above); a free specialist needs none
 reader | specialists | valuation.rs | specialist_points_at | safe | - | the default specialist, which every city has
 reader | specialists | traits.rs | gp_city_score | handled | - | asks player_is_specialist_valid for slots without limit
+reader | specialists | specialty.rs | value | safe | - | counts the specialists the city has
 reader | specialists | civs/svartalfar.rs | settled_great_people | safe | - | counts the great people settled in a rival's city
 
 # --- Readers of the city cap ---------------------------------------------------------------------
 reader | settlements | expansion.rs | settler_choice | handled | - | no settler past max_cities; the settlements' settlers are civs/kuriotates.rs's
 reader | settlements | grand_plan.rs | expands | safe | - | at its cap a player founds no more full cities; the settlements' settlers are civs/kuriotates.rs's, whatever the plan
-reader | settlements | world_rituals.rs | turn | handled | - | one city is enough for a player that may have one
 reader | settlements | civs/kuriotates.rs | site_value full_city_settler settlement_settler | handled | - | the Kuriotates' own module
 reader | settlements | valuation.rs | radius_points | handled | - | the plots past the present radius: the third ring at 2, the second too in a settlement (1), none in a full city of a sprawling player (3) or an outpost
 reader | settlements | production.rs | generic_building_value | safe | - | the field of the building, priced by valuation.rs radius_points (its row)
@@ -372,7 +378,7 @@ reader | civ_table | units.rs | upkeep | handled | - | the unit's own line (`upg
 reader | civ_table | traits.rs | adept_techs mages_open | safe | - | the adept's line of the owner, which every civilization has
 reader | civ_table | prices.rs | city_parts | safe | - | the price of a settler
 reader | civ_table | probes.rs | attacker_strength | safe | - | a probe's own measure (docs/PROBES.md)
-reader | civ_table | victory.rs | tower_state altar_city altar_eta next_altar_stage goal_techs production guard | safe | - | the towers and the Altar are the same building for every civilization
+reader | civ_table | victory.rs | tower_state altar_city altar_eta next_altar_stage goal_techs production guard_for | safe | - | the towers and the Altar are the same building for every civilization
 reader | civ_table | warships.rs | seafaring | safe | - | whether the civilization has a warship of its own
 reader | civ_table | cards_battle_more.rs | legion_units | safe | - | compares two civilizations' tables on purpose; the buildings by the city's city_civilization_type
 reader | civ_table | civs/mod.rs | unique_units | safe | - | the civilization's own units on purpose
@@ -380,7 +386,7 @@ reader | civ_table | civs/own.rs | unique_buildings | safe | - | the civilizatio
 reader | civ_table | civs/own.rs | shared_caster | safe | - | the caster of the civilization's own spell, from its own table on purpose
 
 # --- Civilizations, traits, civics, leaders and religions named in the rules' code ---------------
-hard | city/draft.rs | player_has_bannor_draft player_crusade_draft | handled | civs/bannor.rs drafts from city_draft offers for threatened cities and, under Crusade, for offense with angry citizens
+hard | city/draft.rs | player_has_bannor_draft player_crusade_draft | handled | draft.rs drafts from city_draft offers for threatened cities and, under Crusade, for offense with angry citizens
 hard | deck/mod.rs | wonder_barred_by_options | plain | Wonders the game's options leave without effect, for the placing of strongholds only
 hard | armageddon.rs | player_sides infernal_player infernals_ever armageddon_summon_hyborem carcosa_rise turn_limit_winners | handled | the ending's sides and Hyborem: ending.rs and victory.rs ask these functions (whether each reader of infernals_ever is right is check 5)
 hard | ffh/events.rs | ev_city_built ev_city_acquired ev_infernal_city_buildings | handled | Infernal cities get the Veil, three citizens and the demonic buildings (an outpost: when raised): civs/infernal.rs

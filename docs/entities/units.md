@@ -8,10 +8,10 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 | [Melee](#melee) | 39 | 1 | 26 | 5 | 6 |  | 1 |
 | [Archery](#archery) | 11 |  | 7 | 1 | 3 |  |  |
 | [Mounted](#mounted) | 21 |  | 11 | 7 | 3 |  |  |
-| [Recon](#recon) | 23 | 2 | 2 | 18 | 1 |  |  |
+| [Recon](#recon) | 24 | 2 | 3 | 18 | 1 |  |  |
 | [Siege](#siege) | 4 | 4 |  |  |  |  |  |
 | [Arcane](#arcane) | 9 | 5 | 2 |  | 2 |  |  |
-| [Disciples](#disciples) | 30 |  | 18 | 2 | 10 |  |  |
+| [Disciples](#disciples) | 30 |  | 20 |  | 10 |  |  |
 | [Naval](#naval) | 12 | 4 | 3 | 2 | 1 | 2 |  |
 | [Beasts](#beasts) | 2 |  | 1 |  |  |  | 1 |
 | [Heroes](#heroes) | 47 | 5 | 21 | 11 | 1 |  | 9 |
@@ -19,7 +19,7 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 | [Summons](#summons) | 24 |  | 9 | 2 | 8 | 3 | 2 |
 | [Equipment](#equipment) | 23 | 1 |  |  | 1 | 2 | 19 |
 | [Animals](#animals) | 16 |  |  |  |  |  | 16 |
-| [Barbarian, event and special units](#barbarian-event-and-special-units) | 54 | 3 | 1 | 1 | 14 | 1 | 34 |
+| [Barbarian, event and special units](#barbarian-event-and-special-units) | 54 | 4 | 1 | 1 | 14 |  | 34 |
 
 **Currency (2026-12-21, `06751890`).** Every header (hammers, sheet, moves, technology, building,
 free promotions) was checked against `data/json/units.jsonc`, and the prose and AI text of
@@ -785,7 +785,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** If a Satyr brings you an Elephant, upgrade it: attack 77 early in the middle game beats most units of its time, and +50% against mounted units makes it the counter to Horsemen and Horse Archers. Use it as the hammer of an early stack.
 
-**AI: Incidental.** The AI cannot train it (minimum level 1; `city_can_train`). It appears only when a Satyr captures an Elephant and `units::upkeep` upgrades it when gold allows. The captured animal keeps its `UNITAI_ANIMAL` type (captures are created with the default AI, upgrades keep the AI type), so the War Elephant moves as an animal (`units::barbarian`: attacks what it beats at 50%, else hunts or wanders), never in the army.
+**AI: Incidental.** The AI cannot train it (minimum level 1; `city_can_train`). It appears only when a Satyr captures an Elephant and `units::upkeep` upgrades it when gold allows. The turn after, it joins the army (`units::beasts_off_animal_ai`; captures are created with the default AI, `UNITAI_ANIMAL`, and upgrades keep it).
 
 ### War Tortoise (`UNIT_WAR_TORTOISE`)
 *Mounted, tier 4 · 240 hammers · HP 75, attack 121, defense 152, 1 move, +50% against mounted units · Iron Working, Horseback Riding and a Siege Workshop · national unit (4, the Knight class) · Lanun (replaces the Knight)*
@@ -1190,7 +1190,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Use its water walking to strike coastal cities and stacks from the sea, and Tsunami against units on coast plots before a landing. It levels by itself toward the Speaker.
 
-**AI: Partial.** Trained only through the Defense role, at a city defense of 258 (defense 25, +8 `ai_weight`) for 120 hammers, below the ordinary defenders', so seldom; then a garrison (`units::garrison_unit`): `production::priest` leaves it out, since the AI casts no spell of its religion. It never uses the water walking. Of its spells only Cure Disease is cast (by `magic.rs` when a unit on its plot is diseased); Tsunami and Found Temple are `allow_ai` off. Upgrades by city defense (`units::upkeep`).
+**AI: Valued.** At war a safe city trains it as a priest once the first army and the workers are there (`production::priest`: one, a second from ten attackers, while a unit is affordable); it marches with a stack whose squads have a free place, to heal (`magic::healer`, `magic::healer_room`), else watches one of our cities (`casters::watch_city`). It never uses the water walking. Of its spells only Cure Disease is cast (by `magic.rs` when a unit on its plot is diseased); Tsunami and Found Temple are `allow_ai` off.
 
 ### Disciple of Leaves (`UNIT_DISCIPLE_FELLOWSHIP_OF_LEAVES`)
 *Disciple, tier 2 · 60 hammers · HP 35, attack 30, defense 15, 1 move · Way of the Forests, a Temple of Leaves in a city with the Fellowship · every civilization · Medic I free; upgrades to the Priest of Leaves or the Ranger*
@@ -1325,7 +1325,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Plant forests where they help (Fellowship buildings and elves love them), keep one Tiger per caster in the field and summon another when one is lost, heal the army.
 
-**AI: Valued.** At war a safe city trains it as a priest once the first army and the workers are there (`production::priest`: one, a second from ten attackers, while a unit is affordable), and it plays as a caster (`units::caster`), which for want of a combat spell (`magic::combat_caster` leaves out lasting summons) stands in a threatened city. Upgraded to a Paladin, Eidolon or Druid it fights in the army (`production::soldier_from_healer`). From its city it casts Summon Tiger at war or with enemies about (`magic::summon_value`, attack rating / 10, x 10 for a lasting summon), and the tigers join the army as attackers; Cure Disease when needed; Bloom by FfH's +10 when nothing else is worth casting. Never Found Temple.
+**AI: Valued.** At war a safe city trains it as a priest once the first army and the workers are there (`production::priest`: one, a second from ten attackers, while a unit is affordable), and it plays as a caster (`units::caster`), which has no combat spell (`magic::combat_caster` leaves out lasting summons): it marches with a stack whose squads have a free place, to heal (`magic::healer`, `magic::healer_room`), else watches one of our cities (`casters::watch_city`). Upgraded to a Paladin, Eidolon or Druid it fights in the army (`production::soldier_from_healer`). It casts Summon Tiger at war or with enemies about (`magic::summon_value`, attack rating / 10, x 10 for a lasting summon), and the tigers join the army as attackers; Cure Disease when needed; Bloom by FfH's +10 when nothing else is worth casting. Never Found Temple.
 
 ### Prior (`UNIT_HIGH_PRIEST_OF_THE_ORDER`)
 *Disciple, tier 4 · 240 hammers · HP 35, attack 60 +20 holy, defense 30, 1 move · Theology, Incense, the Order as state religion, level 6 (upgrade only) · every civilization · national unit, 4 at most · Channeling II-III, Divine, Medic I-III free*
@@ -1406,7 +1406,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** The detector: keep one with each army and in border cities against Svartalfar illusions, and Sidar ghosts.
 
-**AI: Partial.** Trained only through the Defense role, then a garrison: `production::priest` leaves it out, since Revelation is of use only beside hidden units and illusions. Revelation is valued by `magic.rs` as a dispel of enemy blessings in range (`magic::reached_value`), so a garrison Vicar casts it when such units come within 3 of its city; it is not sent with the armies. Cure Disease when needed, never Found Temple.
+**AI: Valued.** At war a safe city trains it as a priest once the first army and the workers are there (`production::priest`: one, a second from ten attackers, while a unit is affordable); it marches with a stack whose squads have a free place, to heal (`magic::healer`, `magic::healer_room`), else watches one of our cities (`casters::watch_city`). Revelation is valued by `magic.rs` as a dispel of enemy blessings in range (`magic::reached_value`), so a Vicar casts it when such units come within 3 of it. Cure Disease when needed, never Found Temple.
 
 ### Zealot (`UNIT_DISCIPLE_OCTOPUS_OVERLORDS`)
 *Disciple, tier 2 · 60 hammers · HP 35, attack 30, defense 15, 1 move · Message from the Deep, a Temple of the Overlords in a city with the Overlords · every civilization · Medic I free; upgrades to the Cultist or the Stygian Guard*
@@ -1426,7 +1426,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** It frees the Kuriotates from coasts: an inland city builds the fleet, and six units fly over mountains or straits to land next to an enemy city with no navy able to intercept. Escort it or keep it out of reach; at attack 30 it is no warship.
 
-**AI: Unused.** No production role takes it: `best_unit` asks transports from the sea domain only, and `naval::is_transport_type` requires a sea unit, so no boarding, settler ferry or assault ever uses it. A Kuriotate Frigate does not upgrade to it either: `units::upkeep` leaves out a ship's upgrades to a type that is no ship, and waits for the Man O'War. Research gives its techs no value for it (`civs::unused_carrier`, since 2026-12-23). Its class counts in the enemy-fleet test for Raging Seas (`world_spells.rs`).
+**AI: Unused.** No production role takes it: `best_unit` asks transports from the sea domain only, and `naval::is_transport_type` requires a sea unit, so no boarding, settler ferry or assault ever uses it. A Kuriotate Frigate does not upgrade to it either: `units::upkeep` leaves out a ship's upgrades to a type that is no ship, and waits for the Man O'War. Research gives its techs no value for it (`civs::unused_carrier`, since 2026-12-23). 
 
 ### Arcane Barge (`UNIT_ARCANE_BARGE`)
 *Naval, tier 3 · 250 hammers · 8/8, 3 moves, carries 1 · Astronomy and Sorcery · every civilization*
@@ -1646,7 +1646,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** As the Mercurians, take the gate city at once, then use Basium and his angels against the Infernals and the undead; complete Ritual: Divine Retribution when the enemy's demons and undead outnumber yours (it hits everyone, at the completion).
 
-**AI: Not an AI choice.** The rules create him (`ffh/events.rs`, the Mercurian Gate). Convert City has an `ai_weight` of 1000 and FfH's terms cast it at the end of a turn he spends in the gate city (`casting::ffh_value`; docs/AI.md: Basium converts the gate city); nothing else in the AI names him. Ritual: Divine Retribution is started at war with a civilization (`world_spells::expert_moment`), and the spell takes effect at its completion, without him. He fights as an army unit.
+**AI: Not an AI choice.** The rules create him (`ffh/events.rs`, the Mercurian Gate). Convert City has an `ai_weight` of 1000 and FfH's terms cast it at the end of a turn he spends in the gate city (`casting::ffh_value`; docs/AI.md: Basium converts the gate city); nothing else in the AI names him. Ritual: Divine Retribution is started at war with enough demons and undead (`world_spells::retribution_pays`), and the spell takes effect at its completion, without him. He fights as an army unit.
 
 ### Brigit (`UNIT_BRIGIT`)
 *Hero (angel), tier 4 · not trainable · HP 60, attack 60 +30 holy, defense 60, 1 move · freed from the Ring of Carcer · world unit · Angel, Hero free; resurrected in the capital if killed*
@@ -1819,7 +1819,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Walk him into a neighbour's new or low-culture border city at peace and Disrupt every turn until it flips: cities for free, without a war. Entertain in rivals' big cities for gold. Keep him out of encirclement.
 
-**AI: Directed.** The hero step trains him; `civs/balseraphs.rs` walks him at peace to the nearest reachable city of a civilization we are not at war with whose owner culture is below 20 and does not grow, and casts Disrupt there every turn (not under No City Flipping From Culture, where it takes no city); otherwise he moves as a caster (`units::role_of`: a hero that cannot attack) with the stacks; his puppet, a bound summon since 2026-12-08, is never cast on the map, so the end-of-turn cast that its `ai_weight` of 1000 once won every turn is gone. Docs/AI.md measured it (before then): 1-10 cities a game (about 3), the Balseraphs' fresh-seed win rate 9.4% -> 23.4%, and Lokis killed 78% -> 61% of the time once he moved as a caster. With the puppet out of the end-of-turn choice, Entertain (weight 50) and Inspiration now compete there when he does not Disrupt (not measured since); Entertain's gold is not valued.
+**AI: Directed.** The hero step trains him; `civs/balseraphs.rs` walks him at peace to the nearest reachable city of a civilization we are not at war with whose owner culture is below 20 and does not grow, and casts Disrupt there every turn (not under No City Flipping From Culture, where it takes no city); with no such city and no war prepared he goes by sheltered steps to the rival city that pays most over 30 turns and casts Entertain there every turn (`balseraphs::entertain`); otherwise he moves as a caster (`units::role_of`: a hero that cannot attack) with the stacks; his puppet, a bound summon since 2026-12-08, is never cast on the map, so the end-of-turn cast that its `ai_weight` of 1000 once won every turn is gone. Docs/AI.md measured it (before then): 1-10 cities a game (about 3), the Balseraphs' fresh-seed win rate 9.4% -> 23.4%, and Lokis killed 78% -> 61% of the time once he moved as a caster. With the puppet out of the end-of-turn choice, Entertain (weight 50) and Inspiration now compete there when he is at home.
 
 ### Losha Valas (`UNIT_LOSHA`)
 *Hero (melee), tier 3 · 300 hammers · HP 60, attack 70, defense 70, 1 move · Fanaticism · Calabim · world unit · Body I, Channeling I-II, Death I, Hero, Vampirism free*
@@ -2109,7 +2109,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** The first Sage usually builds an Academy in the capital or the best research city: it pays every turn for the whole game, where a lightbulb pays once. Later Sages lightbulb key techs or settle.
 
-**AI: Directed.** `units::great_person` builds Stigmata on the Unborn in a Veil holy city of ours (`units::great_person_build`), and otherwise lightbulbs in the capital (`MISSION_DISCOVER`); the Academy is never built, because `great_person_build` builds only shrines, so the AI trades a lasting +50% for a one-time tech.
+**AI: Directed.** `units::great_person` builds Stigmata on the Unborn in a Veil holy city of ours (`units::great_person_build`), founds an Academy where its research over the turns left beats his lightbulb (`units::academy`), and otherwise lightbulbs in the capital (`MISSION_DISCOVER`).
 
 ## Summons
 
@@ -2575,7 +2575,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Walk around it; capture one with a Satyr only if you can upgrade it, since a defender (defense 80) that cannot attack is of little use in the field (it can garrison a city).
 
-**AI: Not an AI choice.** For the barbarians `units::barbarian` does nothing with it but wander (its attack power is 0, so it neither attacks nor hunts). An AI's captured elephant is upgraded to the War Elephant when the rules allow it and gold suffices (`units::upkeep`, the best upgrade by attack power); before that it wanders like a barbarian animal.
+**AI: Not an AI choice.** For the barbarians `units::barbarian` does nothing with it but wander (its attack power is 0, so it neither attacks nor hunts). An AI's captured elephant is upgraded to the War Elephant when the rules allow it and gold suffices (`units::upkeep`, the best upgrade by attack power); before that it waits in a city (`units::play`).
 
 ### Giant Spider (`UNIT_GIANT_SPIDER`)
 *Animal · not trainable · HP 60, attack 40 +10 poison, defense 40, 1 move, 1 first strike, -25% city attack, invisible · native to jungle and forests · 5% chance to spawn a Baby Spider on a win*
@@ -2628,7 +2628,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Three strong early fighters that also bombard.
 
-**AI: Not an AI choice.** Barbarian giants are played by `units::barbarian`. A giant the AI owns (Pact of the Nilhorn, which `production::best_project` takes only when no building has value) keeps `UNITAI_ANIMAL` and is played by `units::barbarian` like an animal.
+**AI: Not an AI choice.** Barbarian giants are played by `units::barbarian`. A giant the AI owns (Pact of the Nilhorn, which `production::nilhorn_pact` orders as part of an army short of units) serves in the army as a siege unit (`units::beasts_off_animal_ai`).
 
 ### Lion (`UNIT_LION`)
 *Animal · not trainable · HP 60, attack 30, defense 30, 1 move, -25% city attack · native to grassland, plains and desert · 10% chance to grow into a Lion Pride on a win · spawned by Lion Dens*
@@ -2692,7 +2692,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Its two moves catch workers in the open; a summoned tiger is a cheap early attacker and lair-clearer.
 
-**AI: Not an AI choice.** Barbarian tigers are played by `units::barbarian` (see Baby Spider). A summoned tiger of a civilization is an ordinary army unit afterwards (`magic::raised`, which only the barbarians' duel-order strike reads); one captured or bought keeps `UNITAI_ANIMAL` and roams like a barbarian animal, until it stands in a city that can spare it at peace and becomes its Tiger Cage (`units::cage_beasts`).
+**AI: Not an AI choice.** Barbarian tigers are played by `units::barbarian` (see Baby Spider). A summoned tiger of a civilization is an ordinary army unit afterwards (`magic::raised`, which only the barbarians' duel-order strike reads); one captured or bought joins the army too (`units::beasts_off_animal_ai`), until it stands in a city that can spare it at peace and becomes its Tiger Cage (`units::cage_beasts`).
 
 ### Wolf (`UNIT_WOLF`)
 *Animal · not trainable · HP 60, attack 20, defense 20, 2 moves, -25% city attack · native to tundra, snow and forest · 10% chance to grow into a Wolf Pack on a win · Doviello: Form Wolf Pack, Add to Wolf Pack*
@@ -2703,7 +2703,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** For the Doviello, merge the wolves you have into packs and empower them, rather than keep a crowd of weak units (attack 20).
 
-**AI: Not an AI choice.** Barbarian wolves are played by `units::barbarian` (see Baby Spider). A Doviello's wolves keep `UNITAI_ANIMAL`, so the Doviello AI plays them the same way: each attacks, hunts or wanders alone (making Wild Hunt's wolves army units in the stacks was tried and not kept before The Cull replaced it, `civs/doviello.rs`). It merges them at the end of the turn whenever two meet (Form Wolf Pack weighs 100, `casting::ffh_value`), by chance rather than by gathering them; Add to Wolf Pack sacrifices its caster (level x 300 off its weight of 100) and is never cast. One standing in a city that can spare it at peace becomes its Wolf Pen (`units::cage_beasts`).
+**AI: Not an AI choice.** Barbarian wolves are played by `units::barbarian` (see Baby Spider). A Doviello's wolves are army units and march with the stacks (`units::beasts_off_animal_ai`; Wild Hunt's wolves made army units were tried and not kept with that spell held back, before The Cull replaced it, `civs/doviello.rs`). It merges them at the end of the turn whenever two meet (Form Wolf Pack weighs 100, `casting::ffh_value`), by chance rather than by gathering them; Add to Wolf Pack sacrifices its caster (level x 300 off its weight of 100) and is never cast. One standing in a city that can spare it at peace becomes its Wolf Pen (`units::cage_beasts`).
 
 ### Wolf Pack (`UNIT_WOLF_PACK`)
 *Animal · not trainable · HP 60, attack 30, defense 30, 2 moves, -25% city attack · 10% chance to create a Wolf on a win · from Wolves' wins and Form Wolf Pack*
@@ -2756,7 +2756,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Death damage is wasted on undead and demons, so meet it with Undead, Demon or death-resistant units, in a city or on a hill; kill it with several strong attackers in one turn, since every win it gets adds a Wraith. Advance onto its plot to take the Staff of Souls.
 
-**AI: Not an AI choice.** A barbarian unit played by `units::barbarian` (attack an adjacent target at 50% odds or better, cities included; else hunt a visible unit it outpowers within 4 turns; else wander). It never casts Call of the Grave: barbarians cast by FfH's terms, none of which applies to it (`casting::ffh_value`, value 0). Civilizations fight it as any enemy; nothing in the AI prepares for the Horsemen.
+**AI: Not an AI choice.** A barbarian unit played by `units::barbarian` (attack an adjacent target at 50% odds or better, cities included; else hunt a visible unit it outpowers within 4 turns; else wander). It casts Call of the Grave at the end of its turn for the enemies in its reach, the undead it heals, and the Wraiths of Graveyards (`magic::call_of_the_grave_value`). Civilizations fight it as any enemy; nothing in the AI prepares for the Horsemen.
 
 ### Auric Ulvin (`UNIT_AURIC`)
 *Melee, tier 2 · not trainable, world unit · HP 60, attack 40, defense 40, 1 move*
@@ -3205,7 +3205,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Send a fast, healthy, expendable unit (a scout, a fast hero) for it; one in seven chests is a tech, and the items are worth a detour.
 
-**AI: Unused.** Open Chest is `allow_ai` off, so no AI opens one. It gets no chests anyway, since it never explores lairs.
+**AI: Directed.** The nearest idle unit within 10 turns by land goes and opens it (`items.rs`). The AI's chests come from events (it never explores lairs).
 
 ### Wall Guard (`UNIT_WALL_GUARD`)
 *City guard, rank 4 · never trained · HP 60, attack 30, defense 30, no moves · the guard type of a city with Walls or a Wall of Stone (the Free City Charter's building too) · this game's, not FFH2's*

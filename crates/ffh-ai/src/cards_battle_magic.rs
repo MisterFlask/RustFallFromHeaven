@@ -56,12 +56,6 @@ pub fn turn(g: &mut Game, v: &crate::view::View) {
     train(g, p);
 }
 
-/// Whether `p` is at war with a civilization or plans a war.
-fn war_footing(g: &Game, p: PlayerId) -> bool {
-    let team = g.players[p].team;
-    crate::production::civ_enemies_at_war(g, p) || g.team_ids().any(|t| t != team && g.teams[team].ai_war_plan[t].is_some())
-}
-
 /// `p`'s casters (units with magic, not familiars), which a familiar may bind to.
 fn casters(g: &Game, p: PlayerId) -> usize {
     g.players[p].units.iter().filter(|&&u| !g.unit_is_familiar(u) && g.unit_stat(u, StatType::Magic) > 0 && g.unit_engages_on_land(u)).count()
@@ -89,7 +83,7 @@ fn wanted(g: &Game, p: PlayerId, t: UnitType, war: bool) -> i32 {
 fn train(g: &mut Game, p: PlayerId) {
     let d = g.d;
     let tt = types(d);
-    let war = war_footing(g, p);
+    let war = crate::production::war_footing(g, p);
     let mut wish: Vec<UnitType> = tt.army_units.clone();
     wish.extend(tt.familiar);
     wish.extend(tt.homunculus);

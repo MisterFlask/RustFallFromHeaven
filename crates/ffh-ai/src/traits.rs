@@ -502,7 +502,7 @@ pub fn production(g: &Game, c: CityId, threat: i32) -> Option<Choice> {
 /// as much, plus 60.
 pub fn promotion_value(g: &Game, u: UnitId, promo: PromotionType, value: i32) -> i32 {
     let unit = &g.units[u];
-    if !matches!(unit.ai_type, Some(UnitAIType::UNITAI_MAGE) | Some(UnitAIType::UNITAI_WARWIZARD)) || !has(g, unit.owner, Trait::Summoner) {
+    if !crate::units::fights_by_magic(g, u) || !has(g, unit.owner, Trait::Summoner) {
         return value;
     }
     let d = g.d;

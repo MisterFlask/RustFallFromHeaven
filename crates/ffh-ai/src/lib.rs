@@ -44,6 +44,7 @@ pub mod decision_log;
 pub mod defense;
 pub mod crusade;
 pub mod diplomacy;
+pub mod draft;
 pub mod economy;
 pub mod empire;
 pub mod ending;
@@ -56,6 +57,7 @@ pub mod finance;
 pub mod forecast;
 pub mod fortify;
 pub mod invasion;
+pub mod items;
 pub mod lanun_khazad;
 pub mod magic;
 pub mod mana;
@@ -75,8 +77,10 @@ pub mod raids;
 pub mod raid_wars;
 pub mod reach;
 pub mod research;
+pub mod reserves;
 pub mod sea_ice;
 pub mod sites;
+pub mod specialty;
 pub mod squads;
 pub mod stranded;
 pub mod switches;
@@ -193,6 +197,7 @@ impl Controller for Ai {
         let seen = self.played.lock().unwrap().insert(p, turn) == Some(turn);
         let first_call = !seen && !g.players[p].units.iter().any(|&u| g.units.contains(u) && g.unit_has_moved(u));
         if first_call {
+            armies::from_garrisons(g, p); // the field stacks in our cities are armies again
             ext::start_turn(g, p); // units take the Khazad's tunnels before they play
         }
         // The first call's empire decisions read only the view's header (diplomacy, offers, the
@@ -264,7 +269,8 @@ impl Controller for Ai {
         squads::turn(g, p); // squads of one sorted before the turn's attacks (docs/ENGAGEMENTS.md)
         units::play(self, g, &mut v);
         if !v.barbarian {
-            armies::reinforce(g, p); // muster stationary main army and place remaining empire orders
+            armies::reinforce(g, p, &v.campaign.marching()); // muster stationary main army and place remaining empire orders
+            armies::to_garrisons(g, p); // the stacks in our cities defend them in shared squads until the next turn
         }
         squads::turn(g, p); // and for the battles it defends
         if !v.barbarian {
@@ -421,6 +427,11 @@ impl Controller for Ai {
     /// the promotion the AI would pick for it.
     fn choose_promotion(&self, g: &Game, u: UnitId) -> Option<PromotionType> {
         units::best_promotion(g, u)
+    }
+
+    /// A city's permanent perk (docs/SPECIALTIES.md).
+    fn choose_specialty(&self, g: &Game, c: CityId) -> Option<usize> {
+        specialty::choose(g, c)
     }
 
     fn choose_free_bonus(&self, g: &Game, p: PlayerId, _c: CityId, _b: BuildingType, options: &[BonusType]) -> Option<BonusType> {

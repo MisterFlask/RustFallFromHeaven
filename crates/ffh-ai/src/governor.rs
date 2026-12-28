@@ -132,7 +132,9 @@ pub fn decide(g: &Game, c: CityId) -> Option<(Choice, &'static str)> {
 /// garrison does not hold is in sight, the rival civilizations' (`defense::rival_defenders`), the
 /// role's defenders, one more near a barbarian lair or near barbarians the garrison does not hold;
 /// at most one when the empire cannot afford another unit and nothing threatens the city (unless a
-/// probe keeps its garrison); then a probe's garrison (`ext::garrison_quota`). The AI's ladder
+/// probe keeps its garrison); then a probe's garrison (`ext::garrison_quota`), and whatever it is,
+/// for an AI the extra defenders of a lifeboat, the Endless Winter's city and a victory city
+/// (`victory::guard`, `ending::guard`), as in a city run by hand. The AI's ladder
 /// uses this quota for its governed cities, so that it asks for a defender only when the governor
 /// trains one.
 pub(crate) fn garrison_need(g: &Game, c: CityId, threat: i32, held: bool) -> i32 {
@@ -143,11 +145,15 @@ pub(crate) fn garrison_need(g: &Game, c: CityId, threat: i32, held: bool) -> i32
     if prod::barbarian_lair_near(g, p, plot, 3) || !held && prod::barbarians_near(g, p, plot, 3) {
         needed += 1;
     }
-    if !crate::economy::can_afford_unit(g, p, true, prod::civ_enemies_at_war(g, p)) && threat == 0 && !crate::ext::keeps_garrison(g, p) {
+    if !crate::economy::can_afford_defender(g, p, prod::civ_enemies_at_war(g, p)) && threat == 0 && !crate::ext::keeps_garrison(g, p) {
         needed = needed.min(1);
     }
     // A probe's garrison (probes.rs).
-    crate::ext::garrison_quota(g, p, needed, true)
+    let needed = crate::ext::garrison_quota(g, p, needed, true);
+    if g.players[p].human {
+        return needed;
+    }
+    needed + crate::victory::guard(g, c) + crate::ending::guard(g, c)
 }
 
 /// The building governed city `c` builds ahead of its ranked buildings because it opens units
@@ -308,9 +314,10 @@ pub fn choose_governance(g: &mut Game, p: PlayerId) {
 }
 
 /// The cities `p` places empire orders in: its capital (if governed) and its most productive other
-/// governed cities, [`EMPIRE_CITIES`] in all (ties: the older city).
+/// governed cities, [`EMPIRE_CITIES`] in all (ties: the older city). Not a city with a ritual under way:
+/// nothing goes in front of that, so the next city takes its place.
 pub(crate) fn empire_cities(g: &Game, p: PlayerId) -> Vec<CityId> {
-    let ok = |c: CityId| g.cities.contains(c) && g.cities[c].owner == p && g.city_is_governed(c);
+    let ok = |c: CityId| g.cities.contains(c) && g.cities[c].owner == p && g.city_is_governed(c) && g.city_ritual_in_progress(c).is_none();
     let capital = g.players[p].capital_city.filter(|&c| ok(c));
     let mut rest: Vec<CityId> = g.players[p].cities.iter().copied().filter(|&c| ok(c) && Some(c) != capital).collect();
     rest.sort_by_key(|&c| (std::cmp::Reverse(g.city_yield_rate(c, YieldType::YIELD_PRODUCTION)), c));
@@ -352,7 +359,6 @@ fn place_empire_orders(ai: &Ai, g: &mut Game, p: PlayerId) {
     }
     // Any safe governed coastal city (not only the top 4 production cities) can train Work Boats
     // for unimproved sea resources reachable on its water body.
-    let n_cities = g.players[p].cities.len() as i32;
     for c in g.players[p].cities.clone() {
         if !g.cities.contains(c) || !g.city_is_governed(c) || g.cities[c].order_queue.iter().any(|o| o.empire) || g.city_ritual_in_progress(c).is_some() {
             continue;
@@ -362,8 +368,7 @@ fn place_empire_orders(ai: &Ai, g: &mut Game, p: PlayerId) {
         if prod::local_threat(g, p, plot, 3) * 2 > defense || defender_first(g, c) {
             continue;
         }
-        let need = prod::sea_resources_unimproved_reachable(g, c);
-        if need > 0 && prod::count_ai(g, p, UnitAIType::UNITAI_WORKER_SEA) < need.min(n_cities.max(2)) {
+        if prod::work_boat_wanted(g, c) {
             dlog::production_starts();
             if let Some(u) = prod::best_unit(g, c, Role::SeaWorker) {
                 place(g, c, Choice::Train(u, UnitAIType::UNITAI_WORKER_SEA), "work_boat", Writer::Governor);
@@ -750,6 +755,38 @@ mod tests {
         }
     }
 
+    /// A governed city holding a lifeboat keeps the lifeboat's extra defenders: its governor trains
+    /// them, and they stay in it.
+    #[test]
+    fn a_governed_lifeboat_keeps_its_extra_defenders() {
+        // (A mortal civilization: the demonic ones hold no lifeboats.)
+        let (mut g, cities) = governed_with(&["CIVILIZATION_BANNOR"], &[(4, 5), (12, 5)]);
+        let (capital, c) = (cities[0], cities[1]);
+        g.player_init_city(P1, 16, 7, true, true);
+        crate::testkit::remove_guards(&mut g);
+        // (Beside what deters the rivals, who want a lifeboat more than another city.)
+        let quotas = |g: &Game, c| {
+            let rivals = crate::defense::rival_defenders(g, c);
+            (garrison_need(g, c, 0, true) - rivals, crate::units::garrison_quota(g, &crate::view::View::new(g, P0), c) - rivals)
+        };
+        let guards = |g: &Game| crate::victory::guard(g, c) + crate::ending::guard(g, c);
+        let legendary = g.culture_threshold(g.d.t::<CultureLevelType>("CULTURELEVEL_LEGENDARY"));
+        g.city_set_culture(c, P0, legendary, true, true);
+        let (before, had) = ([quotas(&g, capital), quotas(&g, c)], guards(&g));
+        g.global_counter = g.global_counter_limit;
+        g.armageddon_do_turn();
+        assert!(g.armageddon_began() && g.city_is_lifeboat(c));
+        let more = guards(&g) - had;
+        assert!(more > 0);
+        assert_eq!(quotas(&g, c), (before[1].0 + more, before[1].1 + more));
+        assert_eq!(quotas(&g, capital), before[0], "only the lifeboat");
+        let need = garrison_need(&g, c, 0, true) as usize;
+        defenders(&mut g, c, need - 1);
+        assert_eq!(decide(&g, c).map(|(_, why)| why), Some("governor_garrison"));
+        defenders(&mut g, c, 1);
+        assert_ne!(decide(&g, c).map(|(_, why)| why), Some("governor_garrison"));
+    }
+
     /// At war with 4 attackers, the governor of the best city outside the four that place empire orders
     /// (whose attackers would go ahead of it) builds the Infirmary the Grigori train their Medics in,
     /// and the Medic is ordered there. A city too small for it gives way to the next, and with none
@@ -859,6 +896,13 @@ mod tests {
                 assert!(set[1..].iter().all(|&s| rate(s) >= rate(c)), "a less productive city left out");
             }
         }
+        // A ritual under way in one of them: the next city takes its place.
+        let ritual = g.d.projects.keys().find(|&pr| g.city_can_create(set[1], pr, false, false)).expect("a ritual");
+        g.city_push_order(set[1], OrderType::ORDER_CREATE, ritual.i(), -1, false, false, false, true);
+        g.cities[set[1]].project_production[ritual] = 1;
+        let others = empire_cities(&g, P0);
+        assert_eq!(others.len(), EMPIRE_CITIES);
+        assert!(!others.contains(&set[1]));
         let despotism = g.d.t::<CivicType>("CIVIC_DESPOTISM");
         let option = g.d.civics[despotism].civic_option_type.unwrap();
         g.player_set_civics(P0, option, Some(despotism));

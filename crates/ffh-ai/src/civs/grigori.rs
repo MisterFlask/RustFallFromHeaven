@@ -67,7 +67,7 @@ fn medic(g: &Game, c: CityId) -> Option<Choice> {
 
 /// The Infirmary city `c` builds for a wanted Medic: none if a city of ours has it or is to build it;
 /// else (only cities that train the Medic count, not a Tolerant leader's captured ones, which train
-/// their founder's units) the most productive that can finish it within [`INFIRMARY_TURNS`] (ties:
+/// their founder's units) the most productive with no ritual under way that can finish it within [`INFIRMARY_TURNS`] (ties:
 /// the older city). In an AI's governed empire a city outside `governor::empire_cities` comes first:
 /// in those the war's attackers go ahead of the governor's building, turn after turn, and it would
 /// never be finished.
@@ -84,7 +84,7 @@ pub(super) fn infirmary(g: &Game, c: CityId) -> Option<BuildingType> {
     let site = |cities: Vec<CityId>| {
         cities
             .into_iter()
-            .filter(|&o| g.city_offers_unit(o, unit) && g.cities[o].population >= 2 && g.city_can_construct(o, inf, false, false, false) && g.city_production_turns_left_building(o, inf, 0) <= INFIRMARY_TURNS)
+            .filter(|&o| g.city_offers_unit(o, unit) && g.city_ritual_in_progress(o).is_none() && g.cities[o].population >= 2 && g.city_can_construct(o, inf, false, false, false) && g.city_production_turns_left_building(o, inf, 0) <= INFIRMARY_TURNS)
             .max_by_key(|&o| (g.city_yield_rate(o, YieldType::YIELD_PRODUCTION), std::cmp::Reverse(o)))
     };
     let best = if !pl.human && pl.cities.iter().any(|&o| g.city_is_governed(o)) {

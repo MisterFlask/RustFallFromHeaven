@@ -79,6 +79,8 @@ pub const POLICIES: &[(&str, Policy)] = &[
     // (the cards, docs/CARDS.md: the Spire of the Archmagi's sphere, Agares's Well's mana)
     ("choose_free_promotion", Policy::Blocking),
     ("choose_free_bonus", Policy::Blocking),
+    // (asked only for a seat the AI plays; a human picks in the city screen, docs/SPECIALTIES.md)
+    ("choose_specialty", Policy::Advisor),
     // (a commissioned army's soldiers are promoted by the rules: the advisor's pick, docs/MUSTER.md)
     ("choose_promotion", Policy::Advisor),
     ("choose_lair_outcome", Policy::Blocking),
@@ -515,6 +517,11 @@ impl Controller for HumanController {
         }
         let i = self.block(g, decision::free_promotion(g, p, u, options, advice));
         options.get(i).copied()
+    }
+
+    /// A city's perk (asked only for a seat the AI plays: a human chooses in the city screen).
+    fn choose_specialty(&self, g: &Game, c: CityId) -> Option<usize> {
+        self.advisor.choose_specialty(g, c)
     }
 
     /// The cards: the resource of Agares's Well, blocking.

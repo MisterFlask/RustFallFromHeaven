@@ -22,6 +22,11 @@ pub struct View {
     pub danger: Vec<i32>,
     /// Plots our units already target this turn (city sites, builds), to spread them out.
     pub claimed: Vec<PlotIdx>,
+    /// The city each caster with no other work goes to or stays in this turn (`casters::watch_city`).
+    pub watch: Vec<(UnitId, PlotIdx)>,
+    /// The plots our workers build on or walk to under orders of an earlier turn, with the group
+    /// that has the order (`workers::jobs`): `claimed` starts empty every turn.
+    pub jobs: Vec<(GroupId, PlotIdx)>,
     /// Field army targets near our lands (see `military::find_targets`).
     pub targets: Vec<crate::military::Target>,
     /// Targets already taken by a stack this turn.
@@ -47,6 +52,9 @@ pub struct View {
     /// Extra defenders our cities want for the rival civilizations near them (`defense.rs`;
     /// cities that want none are absent).
     pub rival_def: BTreeMap<CityId, i32>,
+    /// Extra defenders the cities that decide the game keep (`victory::guard` + `ending::guard`;
+    /// cities that keep none are absent).
+    pub guards: BTreeMap<CityId, i32>,
     /// Reusable flood buffers.
     pub flood: Flood,
     /// This turn's battle forecasts (`forecast::Cache`, lent by the controller).
@@ -149,6 +157,8 @@ impl View {
             civ_enemies,
             danger: Vec::new(),
             claimed: Vec::new(),
+            watch: Vec::new(),
+            jobs: Vec::new(),
             escort_requests: Vec::new(),
             roads: Vec::new(),
             peril: Vec::new(),
@@ -160,6 +170,7 @@ impl View {
             garrison: BTreeMap::new(),
             garrison_incoming: BTreeMap::new(),
             rival_def: BTreeMap::new(),
+            guards: BTreeMap::new(),
             flood: Flood::default(),
             forecasts: Default::default(),
             raid_sally: Vec::new(),
@@ -177,6 +188,8 @@ impl View {
             v.targets = crate::military::find_targets(g, &*v);
             v.amphibious = crate::naval::amphibious_target_in(g, Some(&v.forecasts), p);
             v.roads = crate::workers::road_plan(g, p);
+            v.jobs = crate::workers::jobs(g, p);
+            v.guards = crate::victory::guards(g, p);
             v.rival_def = crate::defense::all_rival_defenders(g, p);
             // The cities in peril (`oracle::peril`, which also records it in the ledger).
             let civ_war = !v.civ_enemies.is_empty();

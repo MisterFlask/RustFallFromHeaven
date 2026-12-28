@@ -12,7 +12,7 @@
 //! **The Endless Winter** ([`throne`]) beats every other way to win, so while the Illians hold the
 //! city where Auric ascended and he lives, that city is everyone's first target, a lifeboat's
 //! holder's and the demonic side's too: worth [`THRONE_VALUE`], its owner the rival to stop when it
-//! is within reach, peace wanted with everyone else meanwhile ([`truce`]), and razed when taken
+//! is within reach, peace wanted with everyone else meanwhile ([`truce`]; a lifeboat's holder likewise), and razed when taken
 //! (which ends the winter). The Illians guard it ([`THRONE_GUARD`]) and bring Auric home for the
 //! end (`civs::illians`). Nobody hunts Auric himself.
 //!
@@ -47,7 +47,7 @@ const THRONE_VALUE: i32 = 12000;
 /// Extra defenders the Endless Winter's holder keeps in its city.
 const THRONE_GUARD: i32 = 5;
 /// How far (from our cities to the owner's, over land) the winter's city may be for its owner to
-/// be the rival we go to war with (`diplomacy::victory_target`'s reach).
+/// be the rival we go to war with (`diplomacy::victory_target`'s reach); or an army can be shipped to it.
 const THRONE_REACH: i32 = 20;
 /// Extra defenders a held lifeboat keeps.
 const LIFEBOAT_GUARD: i32 = 3;
@@ -169,13 +169,29 @@ pub fn is_target(g: &Game, p: PlayerId, c: CityId) -> bool {
 /// The owner of the Endless Winter's city, when `p` wants it taken and can reach its owner.
 fn throne_rival(g: &Game, p: PlayerId) -> Option<PlayerId> {
     let owner = g.cities[throne(g, p)?].owner;
-    let near = !g.player_is_barbarian(owner) && crate::diplomacy::reach_distance(g, g.players[p].team, g.players[owner].team).is_some_and(|d| d <= THRONE_REACH);
-    near.then_some(owner)
+    let near = || crate::diplomacy::reach_distance(g, g.players[p].team, g.players[owner].team).is_some_and(|d| d <= THRONE_REACH) || crate::naval::amphibious_city(g, p, owner).is_some();
+    (!g.player_is_barbarian(owner) && near()).then_some(owner)
 }
 
-/// Does `p` want peace with team `enemy` to be free for the Endless Winter's holder?
+/// Does `p` want peace with team `enemy` to be free for the war the ending calls for: on the Endless
+/// Winter's holder, else on the [`rival`] whose lifeboat it needs, when it fights that war or could
+/// begin it now? An enemy that owns a target itself is no distraction, nor is the master of one that
+/// does (peace with it ends the war with its vassals too).
 pub fn truce(g: &Game, p: PlayerId, enemy: TeamId) -> bool {
-    throne_rival(g, p).is_some_and(|q| g.players[q].team != enemy)
+    let theirs = |q: PlayerId| {
+        let t = g.players[q].team;
+        t == enemy || g.teams[t].vassal[enemy] || g.teams[enemy].vassal[t]
+    };
+    if let Some(q) = throne_rival(g, p) {
+        return !theirs(q);
+    }
+    rival(g, p).is_some_and(|q| !theirs(q) && !targets(g, p).into_iter().any(|c| theirs(g.cities[c].owner)) && crate::diplomacy::ending_war(g, p, q))
+}
+
+/// Can `p` still win the ending, as a vassal could not? Then it becomes nobody's vassal, however badly
+/// its war goes: a vassal loses as surely as the dead do, and its lifeboat counts for its master.
+pub fn stays_free(g: &Game, p: PlayerId) -> bool {
+    stance(g, p) != Stance::None
 }
 
 /// Would team `enemy` win by the Endless Winter as things stand, `p` losing? Then `p` makes no peace

@@ -51,7 +51,6 @@ mod lanun;
 mod ljosalfar;
 mod luchuirp;
 mod malakim;
-mod mercurians;
 pub(crate) mod own;
 mod sheaim;
 mod sidar;
@@ -77,14 +76,13 @@ pub enum Civ {
     Ljosalfar,
     Luchuirp,
     Malakim,
-    Mercurians,
     Sheaim,
     Sidar,
     Svartalfar,
     Other,
 }
 
-const NAMES: [(&str, Civ); 21] = [
+const NAMES: [(&str, Civ); 20] = [
     ("AMURITES", Civ::Amurites),
     ("BALSERAPHS", Civ::Balseraphs),
     ("BANNOR", Civ::Bannor),
@@ -102,7 +100,6 @@ const NAMES: [(&str, Civ); 21] = [
     ("LJOSALFAR", Civ::Ljosalfar),
     ("LUCHUIRP", Civ::Luchuirp),
     ("MALAKIM", Civ::Malakim),
-    ("MERCURIANS", Civ::Mercurians),
     ("SHEAIM", Civ::Sheaim),
     ("SIDAR", Civ::Sidar),
     ("SVARTALFAR", Civ::Svartalfar),
@@ -237,7 +234,6 @@ fn play(c: Civ) -> &'static dyn CivPlay {
         Civ::Ljosalfar => &ljosalfar::Ljosalfar,
         Civ::Luchuirp => &luchuirp::Luchuirp,
         Civ::Malakim => &malakim::Malakim,
-        Civ::Mercurians => &mercurians::Mercurians,
         Civ::Sheaim => &sheaim::Sheaim,
         Civ::Sidar => &sidar::Sidar,
         Civ::Svartalfar => &svartalfar::Svartalfar,
@@ -370,7 +366,7 @@ pub(crate) fn casters_up_to(g: &Game, c: CityId, threat: i32, target: i32) -> Op
     if best != c {
         return None;
     }
-    let casters = crate::production::count_ai(g, p, UnitAIType::UNITAI_MAGE) + crate::production::count_ai(g, p, UnitAIType::UNITAI_WARWIZARD);
+    let casters = crate::production::count_mages(g, p);
     if casters >= target {
         return None;
     }

@@ -298,7 +298,8 @@ A rules change is not gated on the AI (CLAUDE.md): it does something reasonable 
   ritual in progress, the nearest city of its landmass within 5 plots that can trains it. It walks (over land, its own
   landmass, only to an origin it has a unit path to) and establishes there.
 - **Not as section 8 says**: the destinations are those the rules' path allows (`route_offers`),
-  and an offer whose path crosses a sea where an enemy patrols, as the AI sees it, is skipped.
+  and an offer whose path crosses a sea an enemy closes to it, or contests with at least its strength, as
+  the AI sees it, is skipped.
 - **Replacing** (not in section 8): with no route free, an offer worth twice our least-paying route
   gets a Caravan; standing in its origin it dissolves that route and establishes the new one in the
   same decision. A closed route counts what it paid open until 10 turns after it closed
@@ -306,8 +307,8 @@ A rules change is not gated on the AI (CLAUDE.md): it does something reasonable 
   destination's owner.
 - **Cargo**: as section 8. Luxuries with a spare copy (never `only_copy`), the highest
   `premium_percent` first, the two caravans different; a strategic or mana resource only to a
-  vassal, a master or a team at war with a civilization we are at war with, and only a spare. No
-  refit.
+  vassal, a master or a team at war with a civilization we are at war with, and only a spare. With no
+  route free, a refit of a foreign route when it gains more than the best replacement (since 2026-12-27).
 - **Raiding**: as section 8 (an enemy caravan is a hunt and warship target, its plunder in its
   value).
 - **Guarding**: the seas of our open routes' paths are a guard need of `warships::guard` (there is no

@@ -7,7 +7,8 @@
 //!   the way over water is in our range and no enemy warship we see is within 3 plots
 //!   (`naval::walk_home_in_boats`, docs/NAVAL.md, section 8); else it walks to the port nearest
 //!   our nearest city that it and our ships may enter (a coastal city of another team on a sea one
-//!   of our ports is on: open borders or a vassal, no barbarian city) and waits there for a ship (the group's mission
+//!   of our ports is on: open borders or a vassal, no barbarian city), else to the nearest open coast of such
+//!   a sea ([`open_coast`]), and waits there for a ship (the group's mission
 //!   AI `MISSIONAI_PICKUP` on its plot: the request, as a settler waiting in port asks for one).
 //!   The transport's side is `naval::pickup`; a port of ours builds one when none of
 //!   ours can come (`production::decide`, `army_ship`; `naval::new_ship_for_army`).
@@ -100,7 +101,8 @@ pub(crate) fn go_home(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bo
     let mut ranked: Vec<(i32, i32, PlotIdx)> = reach.iter().filter(|r| ports.contains(&r.plot)).map(|r| (dist(g, r.plot, home), r.turns, r.plot)).collect();
     ranked.sort();
     // (The flood crosses unknown land the rules may refuse: a port without a way is none.)
-    let Some(dest) = ranked.into_iter().map(|(_, _, q)| q).find(|&q| crate::naval::has_way(g, grp, q)) else {
+    let port = ranked.into_iter().map(|(_, _, q)| q).find(|&q| crate::naval::has_way(g, grp, q));
+    let Some(dest) = port.or_else(|| open_coast(g, v, grp, u, &seas)) else {
         crate::trace!(g, p, "army {:?} stranded overseas at {:?}: no port it may enter in reach", grp, g.map.xy(here));
         g.tel_decision(p, "stranded", "no_port", "", 1, String::new);
         return false;
@@ -122,6 +124,38 @@ pub(crate) fn go_home(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bo
         skip(g, grp);
     }
     true
+}
+
+/// Where an army with no port to wait in waits for a ship: the land plot it comes to soonest (within 10
+/// turns; its own first) beside water of one of the seas our ports are on (`seas`), in our ships' range
+/// and not closed to them, away from danger; a ship stops beside it and it steps aboard ([`board`]).
+fn open_coast(g: &Game, v: &mut View, grp: GroupId, u: UnitId, seas: &[AreaId]) -> Option<PlotIdx> {
+    if seas.is_empty() {
+        return None;
+    }
+    let here = g.unit_plot(u);
+    let team = v.team;
+    let coast = |q: PlotIdx| {
+        let (x, y) = g.map.xy(q);
+        !g.plot_is_water(q)
+            && g.map.plots[q].plot_city.is_none()
+            && (0..DirectionType::NUM).filter_map(|d| g.plot_direction(x, y, DirectionType::from_usize(d))).any(|w| {
+                g.map.plots[w].area.is_some_and(|ar| seas.contains(&ar)) && crate::naval::open_water(g, team, w)
+            })
+    };
+    if coast(here) {
+        return Some(here);
+    }
+    let mut goals: Vec<(i32, PlotIdx)> = v.flood.run(g, u, 10, false).iter().filter(|r| coast(r.plot)).map(|r| (r.turns, r.plot)).collect();
+    goals.retain(|&(_, q)| v.danger_at(q) == 0);
+    goals.sort();
+    goals.into_iter().take(8).map(|(_, q)| q).find(|&q| crate::naval::has_way(g, grp, q))
+}
+
+/// A stack that landed to attack and cannot: aboard a ship of ours on its plot or beside it, else home in
+/// boats (`naval::walk_home_in_boats`). True if its turn is over.
+pub(crate) fn withdraw(g: &mut Game, grp: GroupId, u: UnitId, here: PlotIdx) -> bool {
+    board(g, grp, u, here, "withdraw") || crate::naval::walk_home_in_boats(g, grp, here)
 }
 
 /// Does `p` have a city on `area`, or a settler there (which will found one)?
@@ -196,8 +230,7 @@ fn board(g: &mut Game, grp: GroupId, u: UnitId, here: PlotIdx, why: &'static str
 /// of the seas our ports are on (`seas`), that the army may enter and so may our ships: the rules let
 /// a ship into a friendly city only (`plot_is_friendly_city`: open borders or a vassal), while a land
 /// unit at peace with the barbarians walks into their cities.
-/// (Not an open coast: no transport is sent to fetch an army there, though one with a ship of ours
-/// beside it steps aboard from the shore, `board`.)
+/// (Without one it waits on an open coast, [`open_coast`].)
 fn pickup_point(g: &Game, u: UnitId, q: PlotIdx, seas: &[AreaId]) -> bool {
     let Some(c) = g.map.plots[q].plot_city.filter(|&c| g.cities.contains(c)) else { return false };
     let (cx, cy) = (g.cities[c].x, g.cities[c].y);

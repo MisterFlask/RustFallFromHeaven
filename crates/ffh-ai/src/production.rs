@@ -2,7 +2,7 @@
 //! Python): a priority list -- garrison, emergency defense, the first worker, settlers while
 //! good sites remain, minimal army, more workers, buildings by marginal value per turn of
 //! production, army to its target, casters, missionaries -- then a process. Whatever happens,
-//! a city is never left without an order (`fallback`). Barbarian cities train from FfH's fixed
+//! a city is left without an order only when all it could make is a soldier the treasury cannot carry (`fallback`). Barbarian cities train from FfH's fixed
 //! list instead; a barbarian True Wonder stronghold trains only what refills its garrison, and
 //! may be left without an order ([`stronghold`], docs/CARDS.md section 1).
 
@@ -81,12 +81,15 @@ pub(crate) fn choose_by(ai: &Ai, g: &mut Game, c: CityId, w: Writer) {
         push(g, c, choice, w);
     }
     if g.cities[c].order_queue.is_empty() {
-        // Never leave a city idle: anything it can make.
+        // Anything it can make, short of a soldier the treasury cannot carry.
         if let Some(choice) = fallback(g, c) {
             crate::trace!(g, p, "{} size {} falls back to {}", g.cities[c].name, g.cities[c].population, choice_name(g, choice));
             g.tel_decision(p, "production", type_name(g, choice), "fallback", 0, String::new);
             dlog::production(g, p, c, choice, "fallback");
             push(g, c, choice, w);
+        } else {
+            crate::trace!(g, p, "{} size {} builds nothing: no soldier we could pay for", g.cities[c].name, g.cities[c].population);
+            g.tel_decision(p, "production", "nothing", "unaffordable", 0, String::new);
         }
     }
 }
@@ -292,17 +295,27 @@ fn switch_gets_defence(ai: &Ai, g: &Game, c: CityId) -> bool {
     }
 }
 
-/// Last resort when the priority list found nothing: the cheapest useful building, else the
-/// strongest land unit per hammer, else any process.
+/// May city `c` build `b` when asked for anything at all ([`fallback`])? A governed city's wonders
+/// and palaces are the player's empire orders (docs/GOVERNORS.md).
+fn may_build(g: &Game, c: CityId, b: BuildingType) -> bool {
+    building_allowed(g, c, b) && g.city_can_construct(c, b, false, false, false) && !(g.city_is_governed(c) && g.order_may_be_empire(OrderType::ORDER_CONSTRUCT, b.i()))
+}
+
+/// Has city `c` no building left to build ([`may_build`])? Only units and processes are left to it.
+pub(crate) fn nothing_to_build(g: &Game, c: CityId) -> bool {
+    !g.d.buildings.keys().any(|b| may_build(g, c, b))
+}
+
+/// Last resort when the priority list found nothing: the cheapest useful building, else a worker,
+/// else a land unit the treasury can carry, else any process. An AI's city with none of these builds
+/// nothing this turn (the rules ask again every turn): its garrison has its quota, or the list would
+/// have asked for it, and one more soldier an empire cannot pay for takes the gold of the research
+/// that would open a building or a process, for as long as the city stays without one.
 fn fallback(g: &Game, c: CityId) -> Option<Choice> {
     let d = g.d;
     let mut best: Option<(BuildingType, i32)> = None;
     for b in d.buildings.keys() {
-        if !building_allowed(g, c, b) || !g.city_can_construct(c, b, false, false, false) {
-            continue;
-        }
-        // A governed city's wonders and palaces are the player's empire orders (docs/GOVERNORS.md).
-        if g.city_is_governed(c) && g.order_may_be_empire(OrderType::ORDER_CONSTRUCT, b.i()) {
+        if !may_build(g, c, b) {
             continue;
         }
         let turns = g.city_production_turns_left_building(c, b, 0);
@@ -321,16 +334,19 @@ fn fallback(g: &Game, c: CityId) -> Option<Choice> {
             return Some(Choice::Train(u, UnitAIType::UNITAI_WORKER));
         }
     }
-    // Field units (they hunt and campaign) rather than garrisons the treasury cannot carry.
-    // When the treasury cannot carry more, the strongest one (support costs the same for any
-    // unit, and the weakest are the ones disbanded): the hammers buy quality, not numbers.
-    let at_war = civ_enemies_at_war(g, p);
-    let unit = if crate::economy::can_afford_unit(g, p, true, at_war) { best_unit(g, c, Role::Attack) } else { strongest_unit(g, c, Role::Attack) };
-    if let Some(u) = unit {
-        return Some(Choice::Train(u, UnitAIType::UNITAI_ATTACK));
-    }
-    if let Some(u) = best_unit(g, c, Role::Defense) {
-        return Some(Choice::Train(u, UnitAIType::UNITAI_CITY_DEFENSE));
+    // Field units (they hunt and campaign) rather than garrisons. When the treasury cannot carry
+    // more, a human's governed city, which must have an order, trains the strongest one (support
+    // costs the same for any unit); so does a barbarian city its list gave nothing, whose units cost
+    // it nothing.
+    let afford = crate::economy::can_afford_unit(g, p, true, civ_enemies_at_war(g, p)) && !crate::finance::economy_army_full(g, p);
+    if afford || g.players[p].human || g.player_is_barbarian(p) {
+        let unit = if afford { best_unit(g, c, Role::Attack) } else { strongest_unit(g, c, Role::Attack) };
+        if let Some(u) = unit {
+            return Some(Choice::Train(u, UnitAIType::UNITAI_ATTACK));
+        }
+        if let Some(u) = best_unit(g, c, Role::Defense) {
+            return Some(Choice::Train(u, UnitAIType::UNITAI_CITY_DEFENSE));
+        }
     }
     d.processes.keys().find(|&pr| g.city_can_maintain(c, pr, false)).map(Choice::Maintain)
 }
@@ -500,6 +516,13 @@ pub fn count_ai(g: &Game, p: PlayerId, unit_ai: UnitAIType) -> i32 {
     pl.ai_num_ai_units[unit_ai] + pl.ai_num_train_ai_units[unit_ai]
 }
 
+/// Our mages, alive and in training: not the priests that march with a stack, which have a war
+/// wizard's AI while they do (`magic::join_stack`).
+pub fn count_mages(g: &Game, p: PlayerId) -> i32 {
+    let priests = g.players[p].units.iter().filter(|&&u| g.units[u].ai_type == Some(UnitAIType::UNITAI_WARWIZARD) && crate::magic::healer(g, u)).count() as i32;
+    count_ai(g, p, UnitAIType::UNITAI_MAGE) + count_ai(g, p, UnitAIType::UNITAI_WARWIZARD) - priests
+}
+
 /// Our missionaries of religion `r`, alive and in training. A disciple spreads its own religion
 /// only: one of another religion, which [`crate::units::missionary`] holds in place once our
 /// cities have that religion, is none to wait for (docs/AI_LOG.md, "Priests for the armies").
@@ -534,11 +557,11 @@ fn priest(g: &Game, c: CityId, attackers: i32) -> Option<Choice> {
 
 /// The unit AI of a healer (`UNITAI_MEDIC`: a priest) upgraded to `to`, where it changes: a Paladin,
 /// an Eidolon or a Druid fights in the army. An upgrade keeps the old unit's AI
-/// (`Game::unit_upgrade`), and as a healer it would stay behind as a caster. A high priest, still a
-/// divine caster, keeps it.
+/// (`Game::unit_upgrade`), and as a healer it would stay behind as a caster. (Marching with a stack it
+/// has a war wizard's, `magic::join_stack`.) A high priest, still a divine caster, keeps it.
 pub(crate) fn soldier_from_healer(d: &GameData, from: Option<UnitAIType>, to: UnitType) -> Option<UnitAIType> {
     let info = &d.units[to];
-    (from == Some(UnitAIType::UNITAI_MEDIC) && !divine(d, info) && role_ok(d, info, Role::Attack)).then_some(UnitAIType::UNITAI_ATTACK)
+    (matches!(from, Some(UnitAIType::UNITAI_MEDIC) | Some(UnitAIType::UNITAI_WARWIZARD)) && !divine(d, info) && role_ok(d, info, Role::Attack)).then_some(UnitAIType::UNITAI_ATTACK)
 }
 
 /// Land our workers walk without a ship: one landmass, with those a Causeway or (for a team with
@@ -778,6 +801,32 @@ pub fn sea_resources_unimproved_reachable(g: &Game, c: CityId) -> i32 {
     }
     let waters = work_boat_waters(g, c);
     resources.iter().filter(|q| waters[q.idx()]).count() as i32
+}
+
+/// Does the owner of city `c` need one more Work Boat on the waters it sails from there: fewer
+/// boats of ours float on them ([`work_boat_waters`]) or are in training in ports on them than there
+/// are resources to improve, at most one a city of ours (two with one city)? A boat on another sea
+/// or a lake does nothing for this one.
+pub(crate) fn work_boat_wanted(g: &Game, c: CityId) -> bool {
+    let p = g.cities[c].owner;
+    let pl = &g.players[p];
+    let need = sea_resources_unimproved_reachable(g, c).min((pl.cities.len() as i32).max(2));
+    // (Enough boats nowhere: no need to ask where they are.)
+    let boat = UnitAIType::UNITAI_WORKER_SEA;
+    if need <= 0 || count_ai(g, p, boat) < need {
+        return need > 0;
+    }
+    let waters = work_boat_waters(g, c);
+    let here = |q: PlotIdx| waters[q.idx()] || q == g.city_plot(c);
+    let alive = pl.units.iter().filter(|&&u| g.units[u].ai_type == Some(boat) && g.unit_plot_opt(u).is_some_and(here)).count();
+    let training = pl
+        .cities
+        .iter()
+        .filter(|&&o| here(g.city_plot(o)))
+        .flat_map(|&o| g.cities[o].order_queue.iter())
+        .filter(|o| o.order_type == OrderType::ORDER_TRAIN && o.data2 == boat.i())
+        .count();
+    ((alive + training) as i32) < need
 }
 
 /// Plots of `land` worked by our cities that have no improvement or lie in ruins (a measure of worker demand). Plots no
@@ -1114,8 +1163,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     }
     // Work boats for sea resources nobody improves yet (including ring-3+ and shared-sea resources).
     if safe {
-        let need = sea_resources_unimproved_reachable(g, c);
-        if need > 0 && count_ai(g, p, UnitAIType::UNITAI_WORKER_SEA) < need.min(ctx.n_cities.max(2)) {
+        if work_boat_wanted(g, c) {
             if let Some(u) = best_unit(g, c, Role::SeaWorker) {
                 return Some((Choice::Train(u, UnitAIType::UNITAI_WORKER_SEA), "work_boat"));
             }
@@ -1140,7 +1188,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
         if ctx.broke && ctx.threat == 0 && !keeps_garrison {
             needed = needed.min(1 + i32::from(ctx.capital));
         }
-        if !ctx.afford && ctx.threat == 0 && !keeps_garrison {
+        if ctx.threat == 0 && !keeps_garrison && !crate::economy::can_afford_defender(g, p, ctx.at_war) {
             needed = needed.min(1 + i32::from(ctx.capital));
         }
         needed += crate::victory::guard(g, c); // victory-pursuit
@@ -1172,7 +1220,11 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     let attackers = field_army(g, p);
     let squad = g.player_squad_places(p).max(1);
     let min_army = if ctx.broke { (squad - 1).max(1) + ctx.n_cities / 4 } else { squad + ctx.n_cities / 2 };
-    if attackers < min_army && (ctx.production >= 3 || settler == SettlerPlan::Soon) && (ctx.afford || attackers == 0) {
+    // A vassal under the Economy mandate keeps the few field soldiers the finances leave it
+    // (`finance::disband_military`): any more would be scrapped as they are trained.
+    let army_full = crate::finance::economy_army_full(g, p);
+    let min_army = if crate::finance::economy_vassal(g, p) { crate::finance::ECONOMY_FIELD_SOLDIERS } else { min_army };
+    if attackers < min_army && !army_full && (ctx.production >= 3 || settler == SettlerPlan::Soon) && (ctx.afford || attackers == 0) {
         if let Some(u) = attacker_unit(g, c, Role::Attack, attackers) {
             return Some((Choice::Train(u, UnitAIType::UNITAI_ATTACK), "barbarian_force"));
         }
@@ -1202,7 +1254,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     }
 
     // The caster corps (casters.rs).
-    if safe && ctx.afford && !ctx.broke {
+    if safe && ctx.afford && !ctx.broke && !army_full {
         if let Some(choice) = crate::casters::production(g, c, ctx.at_war, attackers).filter(|ch| !governor_builds(ch)) {
             return Some((choice, "caster_corps"));
         }
@@ -1278,7 +1330,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
         } // siege-campaigns
     }
     // The great-person cards' units (docs/CARDS.md).
-    if afford_army {
+    if afford_army && !army_full {
         if let Some(choice) = crate::ext::army_demand(ai, g, &ask, |ch| !governor_builds(ch)) {
             return Some(choice);
         }
@@ -1356,10 +1408,23 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
         }
     }
 
+    // The Pact of the Nilhorn is army units, in one order.
+    if army_short && !ctx.at_war {
+        if let Some(pr) = attacker_unit(g, c, Role::Attack, attackers).and_then(|u| nilhorn_pact(g, c, u)) {
+            return Some((Choice::Create(pr), "nilhorn_pact"));
+        }
+    }
+
     // Interleave army and buildings in peacetime (deterministic: no RNG draw from the AI).
     if army_short && (ctx.at_war || (g.game_turn() + c.0 as i32) % 3 == 0) {
         if let Some(u) = attacker_unit(g, c, if ctx.at_war { Role::CityAttack } else { Role::Attack }, attackers) {
             return Some((Choice::Train(u, UnitAIType::UNITAI_ATTACK), "army_interleave"));
+        }
+    }
+    // A missionary for a city of ours without the state religion, by what the religion opens there.
+    if let Some((u, score)) = missionary_home(g, c) {
+        if best_building.map_or(true, |(_, s)| score > s) && (score >= ECON_BUILD_BAR || !army_short) {
+            return Some((Choice::Train(u, UnitAIType::UNITAI_MISSIONARY), "missionary_home"));
         }
     }
     // A missionary for a foreign city while our shrine pays a gold a turn for every city with the
@@ -1380,7 +1445,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
             return Some((Choice::Construct(b), "building_interleave"));
         }
     }
-    if settler == SettlerPlan::Soon && ctx.afford {
+    if settler == SettlerPlan::Soon && ctx.afford && !army_full {
         // Cheap units while the city grows: they explore, escort and hunt.
         if let Some(u) = best_unit(g, c, Role::Attack) {
             return Some((Choice::Train(u, UnitAIType::UNITAI_ATTACK), "army"));
@@ -1388,9 +1453,9 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     }
 
     // 10. Casters and missionaries.
-    let mages = count_ai(g, p, UnitAIType::UNITAI_MAGE) + count_ai(g, p, UnitAIType::UNITAI_WARWIZARD);
+    let mages = count_mages(g, p);
     let mage_target = (ctx.n_cities + 2) / 4 + leader.map_or(0, |l| i32::from(l.ai_value_mage > 100));
-    if mages < mage_target && ctx.afford {
+    if mages < mage_target && ctx.afford && !army_full {
         if let Some(u) = best_unit(g, c, Role::Mage) {
             return Some((Choice::Train(u, UnitAIType::UNITAI_MAGE), "caster"));
         }
@@ -1420,7 +1485,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     // (this game's rule, docs/PORTING.md "Changes from FFH2"), the sink for spare production; only
     // while one more unit's upkeep is affordable, and in a city that finishes it within
     // ELITE_MAX_TURNS.
-    if ctx.afford {
+    if ctx.afford && !army_full {
         let national = |u: UnitType| d.units[u].unit_class_type.is_some_and(|k| ffh_core::utils::is_soft_limited_unit_class(d, k));
         if let Some(u) = best_unit_where(g, c, Role::Attack, national).filter(|&u| g.city_production_turns_left_unit(c, u, 0) <= ELITE_MAX_TURNS) {
             return Some((Choice::Train(u, UnitAIType::UNITAI_ATTACK), "elite"));
@@ -1597,7 +1662,105 @@ fn is_finance_building(g: &Game, c: CityId, b: BuildingType, threat: i32) -> boo
     ev > 0 && ev * 2 >= building_value(g, c, b, threat).max(1)
 }
 
-/// Projects worth building by default (positive AI weight, not a world-ending or self-harming
+/// What a ritual is worth to the owner of city `c` on the scale of `ai_weight`, by its effect where that
+/// depends on what the owner has: 0 when it does not repay its hammers.
+fn project_weight(g: &Game, c: CityId, pr: ProjectType) -> i32 {
+    let d = g.d;
+    let p = g.cities[c].owner;
+    let info = &d.projects[pr];
+    match info.base.type_.as_str() {
+        // It takes one doubling off the price of our world ritual: worth it when the next one, if we
+        // still want one, comes cheaper by more than this costs.
+        "PROJECT_BIRTHRIGHT_REGAINED" => {
+            let saved = g.player_world_ritual(p).filter(|&r| g.player_world_ritual_net_completions(p) > 0 && crate::world_rituals::civ_gate(g, p, r)).map_or(0, |r| {
+                g.player_project_production_needed_at(p, r, 0) - g.player_project_production_needed_at(p, r, -1)
+            });
+            if saved > g.city_production_needed_project(c, pr) { 100 } else { 0 }
+        }
+        // It warms our land by a step: the yields gained on the land our cities can work.
+        "PROJECT_GENESIS" => {
+            let gain = genesis_gain(g, p);
+            if gain >= GENESIS_MIN_GAIN { gain } else { 0 }
+        }
+        // It gives each of our living units a second life: half their cost, against its own.
+        "PROJECT_BLOOD_OF_THE_PHOENIX" => {
+            let immortal = d.t::<PromotionType>("PROMOTION_IMMORTAL");
+            let army: i32 = g.players[p]
+                .units
+                .iter()
+                .filter(|&&u| g.unit_is_alive(u) && !g.unit_is_city_guard(u) && g.unit_attack_rating(u) > 0 && !g.units[u].has_promotion[immortal])
+                .map(|&u| d.units[g.units[u].unit_type].production_cost.max(0))
+                .sum();
+            if army / 2 >= info.production_cost { info.ai_weight } else { 0 }
+        }
+        _ => info.ai_weight,
+    }
+}
+
+/// The least [`genesis_gain`] for which Genesis is built: with half of the plots worked, about 100
+/// turns to repay its 1250 hammers. Ad hoc.
+const GENESIS_MIN_GAIN: i32 = 50;
+
+/// What a step of warming (`cf_genesis`) adds to the yields of `p`'s land that its cities can work, a
+/// food counted 3 (nothing for a player that ignores food), a hammer 2, and a commerce 1.
+fn genesis_gain(g: &Game, p: PlayerId) -> i32 {
+    let d = g.d;
+    let food = if g.players[p].ignore_food { 0 } else { 3 };
+    let steps = [
+        ("TERRAIN_SNOW", "TERRAIN_TUNDRA"),
+        ("TERRAIN_TUNDRA", "TERRAIN_PLAINS"),
+        ("TERRAIN_DESERT", "TERRAIN_PLAINS"),
+        ("TERRAIN_BURNING_SANDS", "TERRAIN_PLAINS"),
+        ("TERRAIN_PLAINS", "TERRAIN_GRASS"),
+        ("TERRAIN_FIELDS_OF_PERDITION", "TERRAIN_GRASS"),
+        ("TERRAIN_BROKEN_LANDS", "TERRAIN_GRASS"),
+    ];
+    let worth = |t: TerrainType| {
+        let y = &d.terrains[t].yield_;
+        food * y[YieldType::YIELD_FOOD.idx()] + 2 * y[YieldType::YIELD_PRODUCTION.idx()] + y[YieldType::YIELD_COMMERCE.idx()]
+    };
+    let gains: Vec<(TerrainType, i32)> = steps.iter().map(|&(from, to)| (d.t::<TerrainType>(from), worth(d.t::<TerrainType>(to)) - worth(d.t::<TerrainType>(from)))).collect();
+    g.map
+        .plot_ids()
+        .filter(|&q| g.map.plots[q].owner == Some(p) && !g.plot_is_peak(q))
+        .filter_map(|q| gains.iter().find(|&&(t, _)| g.map.plots[q].terrain_type == Some(t)).map(|&(_, gain)| (q, gain)))
+        .filter(|&(q, _)| {
+            let (x, y) = g.map.xy(q);
+            g.players[p].cities.iter().any(|&c| g.plot_distance(x, y, g.cities[c].x, g.cities[c].y) <= 2)
+        })
+        .map(|(_, gain)| gain)
+        .sum()
+}
+
+/// Is another team's city about to complete `pr`, of which the world holds one, before city `c` would?
+/// (Everyone is told of a ritual under way and sees its city: ffh-core's `ffh::rituals`.)
+fn beaten_to(g: &Game, c: CityId, pr: ProjectType) -> bool {
+    let turns = g.city_production_turns_left_project(c, pr, 0);
+    let team = g.city_team(c);
+    g.d.projects[pr].max_global_instances == 1
+        && g.cities.iter().any(|(o, _)| g.city_team(o) != team && g.city_ritual_in_progress(o) == Some(ffh_core::ffh::rituals::Ritual::Project(pr)) && g.city_production_turns_left_project(o, pr, 0) <= turns)
+}
+
+/// The most turns for the Pact of the Nilhorn as part of the army ([`nilhorn_pact`]). Ad hoc.
+const PACT_MAX_TURNS: i32 = 20;
+
+/// The Pact of the Nilhorn in city `c`, for an army short of units at peace: its three Hill Giants, with
+/// their experience, are at least as much strength for the hammers as the `attacker` the city would train. One
+/// a game: the first to complete it has them. Not at war: they all come at the end.
+fn nilhorn_pact(g: &Game, c: CityId, attacker: UnitType) -> Option<ProjectType> {
+    let d = g.d;
+    let pact = d.ty::<ProjectType>("PROJECT_PACT_OF_THE_NILHORN")?;
+    if !g.city_can_create(c, pact, false, false) || g.city_production_turns_left_project(c, pact, 0) > PACT_MAX_TURNS || beaten_to(g, c, pact) {
+        return None;
+    }
+    let strength = |u: UnitType| crate::code_effects::strength_hammers(d.units[u].attack_rating()) as i64;
+    let giants = 3 * strength(d.t::<UnitType>("UNIT_HILL_GIANT")) * (100 + 2 * d.defines.nilhorn_giant_experience as i64) / 100;
+    // (Both costs before the game speed's percentages.)
+    let (pact_cost, unit_cost) = (d.projects[pact].production_cost as i64, d.units[attacker].production_cost.max(1) as i64);
+    (giants * unit_cost >= strength(attacker) * pact_cost).then_some(pact)
+}
+
+/// Projects worth building by default (positive [`project_weight`], not a world-ending or self-harming
 /// ritual the generic logic cannot judge).
 fn best_project(g: &Game, c: CityId) -> Option<ProjectType> {
     let d = g.d;
@@ -1605,7 +1768,11 @@ fn best_project(g: &Game, c: CityId) -> Option<ProjectType> {
     dlog::begin(g, g.cities[c].owner, "project", "");
     for pr in d.projects.keys() {
         let info = &d.projects[pr];
-        if info.ai_weight <= 0 || !g.city_can_create(c, pr, false, false) {
+        if !g.city_can_create(c, pr, false, false) {
+            continue;
+        }
+        let weight = project_weight(g, c, pr);
+        if weight <= 0 {
             continue;
         }
         let name = info.base.type_.as_str();
@@ -1619,14 +1786,18 @@ fn best_project(g: &Game, c: CityId) -> Option<ProjectType> {
             dlog::refused("project", "", name, "on the skip list");
             continue;
         }
+        if beaten_to(g, c, pr) {
+            dlog::refused("project", "", name, "another city completes it first");
+            continue;
+        }
         let turns = g.city_production_turns_left_project(c, pr, 0);
         dlog::open("project");
-        dlog::term("project", "ai_weight", info.ai_weight);
-        dlog::option("project", "", name, info.ai_weight, dlog::Rate::per(100, turns + 5), if turns > 40 { "takes too long" } else { "" });
+        dlog::term("project", "weight", weight);
+        dlog::option("project", "", name, weight, dlog::Rate::per(100, turns + 5), if turns > 40 { "takes too long" } else { "" });
         if turns > 40 {
             continue;
         }
-        let v = info.ai_weight * 100 / (turns + 5);
+        let v = weight * 100 / (turns + 5);
         if best.map_or(true, |(_, b)| v > b) {
             best = Some((pr, v));
         }
@@ -1642,7 +1813,7 @@ pub enum Role {
     Settler,
     Hero,
     Mage,
-    /// A priest whose divine spells the AI casts on the map ([`divine_spell`]).
+    /// A priest: it heals the squad it fights in ([`heals_in_battle`]).
     Priest,
     Explore,
     Siege,
@@ -1710,23 +1881,9 @@ fn divine(d: &GameData, info: &UnitInfo) -> bool {
     divine.is_some_and(|p| info.free_promotions[p])
 }
 
-/// Does a unit of this type know, from birth, a spell of its religion that the AI casts and that
-/// hurts, summons or blesses: Ring of Flames, Summon Tiger, Bless, Shield of Faith? Not the
-/// Overlords' Tsunami (`allow_ai` off) nor the Empyrean's Revelation (only of use beside hidden
-/// units).
-fn divine_spell(d: &GameData, info: &UnitInfo) -> bool {
-    info.religion_type.is_some()
-        && d.spells.keys().any(|s| {
-            let i = &d.spells[s];
-            i.allow_ai
-                && !(i.global || i.ability || i.battle_only)
-                && i.religion_prereq == info.religion_type
-                && i.promotion_prereq1.is_some()
-                && i.unit_prereq.is_none()
-                && i.unit_class_prereq.is_none()
-                && (i.damage > 0 || i.create_unit_type.is_some() || i.add_promotion_type1.is_some())
-                && [i.promotion_prereq1, i.promotion_prereq2].into_iter().flatten().all(|q| info.free_promotions[q])
-        })
+/// Does a unit of this type heal the squad it fights in, from one of its rows at least?
+pub(crate) fn heals_in_battle(info: &UnitInfo) -> bool {
+    info.engage_rows.is_some_and(|rows| rows.iter().any(|r| r.kind == ActionKind::Heal))
 }
 
 /// A siege engine (catapults, trebuchets, cannons: default AI city attack or collateral, with
@@ -1757,7 +1914,7 @@ fn role_ok(d: &GameData, info: &UnitInfo, role: Role) -> bool {
         Role::SeaHero => is_hero(d, info) && info.attack_rating() > 0,
         Role::Mage => info.default_unit_ai_type == Some(UnitAIType::UNITAI_MAGE) || has(UnitAIType::UNITAI_WARWIZARD),
         // (By level 0: a high priest comes only by upgrade.)
-        Role::Priest => info.default_unit_ai_type == Some(UnitAIType::UNITAI_MEDIC) && info.min_level == 0 && info.attack_rating() > 0 && divine(d, info) && divine_spell(d, info),
+        Role::Priest => info.default_unit_ai_type == Some(UnitAIType::UNITAI_MEDIC) && info.min_level == 0 && info.attack_rating() > 0 && divine(d, info) && heals_in_battle(info),
         Role::Explore => has(UnitAIType::UNITAI_EXPLORE),
         Role::SeaWorker => has(UnitAIType::UNITAI_WORKER_SEA) && !info.fights(),
         Role::Transport => info.cargo_space > 0 && info.domain_cargo == Some(DomainType::DOMAIN_LAND) && info.special_cargo.is_none(),
@@ -2191,6 +2348,57 @@ fn abroad_targets(g: &Game, p: PlayerId, c: CityId, r: ReligionType) -> bool {
     })
 }
 
+/// The missionary city `c` trains for the city of ours without the state religion that gains most by
+/// it, on its landmass within 15 plots, and his score as a building's (value per turn of
+/// production, step 9 of `decide`). `None` while one of ours lives or is in training. The city
+/// gains the happiness the state religion gives there, the gold a shrine of ours makes of it, and
+/// the best building the religion opens there, which its own hammers build after him: so a
+/// missionary for a Temple scores as the Temple would with his turns added. At the odds of the
+/// spread, about four in five as abroad.
+fn missionary_home(g: &Game, c: CityId) -> Option<(UnitType, i32)> {
+    let d = g.d;
+    let p = g.cities[c].owner;
+    let r = g.player_get_state_religion(p)?;
+    let area = g.map.plots[g.city_plot(c)].area;
+    let (x, y) = (g.cities[c].x, g.cities[c].y);
+    let without: Vec<CityId> = g.players[p]
+        .cities
+        .iter()
+        .copied()
+        .filter(|&o| {
+            let city = &g.cities[o];
+            !city.has_religion[r] && !city.outpost && g.map.plots[g.city_plot(o)].area == area && g.plot_distance(x, y, city.x, city.y) <= 15
+        })
+        .collect();
+    if without.is_empty() || missionaries_of(g, p, r) > 0 {
+        return None;
+    }
+    let u = best_missionary(g, c, r)?;
+    let turns = g.city_production_turns_left_unit(c, u, 0).max(1) + 3;
+    let opens: Vec<BuildingType> = d
+        .buildings
+        .keys()
+        .filter(|&b| {
+            let info = &d.buildings[b];
+            (info.prereq_religion == Some(r) || info.is_state_religion) && !g.order_may_be_empire(OrderType::ORDER_CONSTRUCT, b.i()) && g.player_can_construct(p, b, false, false, false)
+        })
+        .collect();
+    let shrine = if crate::units::abroad_religion(g, p) == Some(r) { SHRINE_CITY_VALUE } else { 0 };
+    let best = without
+        .into_iter()
+        .map(|o| {
+            let at_once = shrine + crate::valuation::happiness_points(g, o, g.players[p].state_religion_happiness.max(0));
+            let building = opens.iter().filter(|&&b| g.city_num_building(o, b) == 0).map(|&b| {
+                let value = building_value(g, o, b, 0).max(0);
+                (at_once + value) * 100 / (turns + g.city_production_turns_left_building(o, b, 0).max(1))
+            });
+            building.max().unwrap_or(0).max(at_once * 100 / turns)
+        })
+        .max()?;
+    let score = best * 4 / 5;
+    (score > 0).then_some((u, score))
+}
+
 pub(crate) fn best_missionary(g: &Game, c: CityId, r: ReligionType) -> Option<UnitType> {
     g.d.units.keys().filter(|&u| {
         let info = &g.d.units[u];
@@ -2207,8 +2415,12 @@ const ECON_BUILD_BAR: i32 = 40;
 /// Most turns a city spends on an elite national unit with spare production (step 11 of `decide`).
 const ELITE_MAX_TURNS: i32 = 20;
 
+/// The gold a turn a shrine of ours makes of one more city with its religion, in [`building_value`]
+/// points.
+const SHRINE_CITY_VALUE: i32 = 80;
+
 /// What a missionary sent abroad is worth in [`building_value`] points: the shrine's gold a turn
-/// for the city it converts (80), at the odds of reaching it and spreading (a city without a
+/// for the city it converts ([`SHRINE_CITY_VALUE`]), at the odds of reaching it and spreading (a city without a
 /// religion takes it almost surely; one with another religion about four times in five).
 const MISSIONARY_ABROAD_VALUE: i32 = 60;
 
@@ -2473,6 +2685,11 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
     log.at("health", v);
     v += health_elsewhere;
     log.at("health_elsewhere", v);
+    // A citizen more in every city of ours when it is built (the First Hearth).
+    if info.global_population_change != 0 {
+        v += g.players[p].cities.iter().map(|&o| crate::valuation::new_citizens_points(g, o, info.global_population_change)).sum::<i32>();
+    }
+    log.at("new_citizens", v);
     v += free_buildings_value(g, p, info);
     log.at("free_buildings", v);
     // Specialists slots in a big city.
@@ -2616,8 +2833,113 @@ pub(crate) fn compare_projects(g: &Game, c: CityId) {
 mod tests {
     use super::*;
 
+    /// A city with nothing left to build and no process known trains a soldier only while the
+    /// treasury can carry one; else it builds nothing, and the way out of the deficit leads to the
+    /// technology of a process.
+    #[test]
+    fn a_broke_city_with_nothing_to_build_trains_no_soldier() {
+        let mut g = crate::testkit::one_landmass_game(4);
+        let (d, p) = (g.d, PlayerId(0));
+        let c = g.player_init_city(p, 5, 5, true, true);
+        let (warrior, worker) = (d.t::<UnitType>("UNIT_WARRIOR"), d.t::<UnitType>("UNIT_WORKER"));
+        for _ in 0..25 {
+            g.player_init_unit(p, warrior, 5, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        }
+        for _ in 0..2 {
+            g.player_init_unit(p, worker, 5, 5, Some(UnitAIType::UNITAI_WORKER), None);
+        }
+        while let Some(b) = d.buildings.keys().find(|&b| may_build(&g, c, b)) {
+            g.city_set_num_real_building(c, b, 1);
+        }
+        assert!(nothing_to_build(&g, c) && !d.processes.keys().any(|pr| g.city_can_maintain(c, pr, false)));
+        g.players[p].gold_per_turn = 500;
+        assert!(matches!(fallback(&g, c), Some(Choice::Train(_, UnitAIType::UNITAI_ATTACK))), "{:?}", fallback(&g, c));
+        g.players[p].gold_per_turn = -500;
+        assert_eq!(fallback(&g, c), None);
+
+        g.city_set_base_yield_rate(c, YieldType::YIELD_PRODUCTION, 20);
+        let out = crate::finance::escape_tech(&g, p).expect("a way out of the deficit");
+        assert!(d.processes.iter().any(|pr| pr.tech_prereq == Some(out)), "{}", d.techs[out].base.type_);
+        // (A human's governed city must have an order.)
+        g.players[p].human = true;
+        assert!(fallback(&g, c).is_some());
+    }
+
+    /// A vassal under the Economy mandate trains no barbarian force beyond the field soldiers its
+    /// finances keep, and what they shed is soldiers, not ships.
+    #[test]
+    fn an_economy_vassal_keeps_two_field_soldiers_and_its_ships() {
+        let mut g = crate::testkit::one_landmass_game(4);
+        let (d, p) = (g.d, PlayerId(0));
+        let c = g.player_init_city(p, 5, 5, true, true);
+        g.player_init_city(PlayerId(1), 15, 5, true, true);
+        crate::testkit::remove_guards(&mut g);
+        let (t, master) = (g.players[p].team, g.players[PlayerId(1)].team);
+        g.team_meet(t, master, false);
+        g.team_set_vassal(t, master, true, false);
+        assert!(g.team_is_a_vassal(t));
+        g.teams[t].vassal_mandate = ffh_core::vassals::VassalMandate::Economy;
+        g.players[p].gold_per_turn = 500;
+        let (warrior, galley) = (d.t::<UnitType>("UNIT_WARRIOR"), d.t::<UnitType>("UNIT_GALLEY"));
+        for x in [6, 7, 8, 9] {
+            g.player_init_unit(p, warrior, x, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        }
+        // (The three soldiers of a city's free garrison are not field soldiers.)
+        for _ in 0..3 {
+            g.player_init_unit(p, warrior, 5, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        }
+        for _ in 0..2 {
+            g.player_init_unit(p, galley, 1, 5, Some(UnitAIType::UNITAI_ASSAULT_SEA), None);
+        }
+        assert_eq!(g.player_vassal_field_soldiers(p), 4);
+        crate::finance::disband_military(&mut g, p);
+        let field = |g: &Game| g.players[p].units.iter().filter(|&&u| g.units[u].unit_type == warrior && g.map.plots[g.unit_plot(u)].plot_city.is_none()).count();
+        let ships = g.players[p].units.iter().filter(|&&u| g.units[u].unit_type == galley).count();
+        assert_eq!((field(&g), ships, garrison(&g, p, g.city_plot(c)).0), (2, 2, 3));
+        let asks = |g: &Game| decide(&crate::Ai::new(), g, c).map(|(_, why)| why);
+        assert_ne!(asks(&g), Some("barbarian_force"));
+        g.teams[t].vassal_mandate = ffh_core::vassals::VassalMandate::Steady;
+        g.city_set_base_yield_rate(c, YieldType::YIELD_PRODUCTION, 10);
+        for _ in 0..3 {
+            g.player_init_unit(p, d.t::<UnitType>("UNIT_WORKER"), 5, 5, Some(UnitAIType::UNITAI_WORKER), None);
+        }
+        assert_eq!(asks(&g), Some("barbarian_force"), "under another mandate it does");
+    }
+
     fn trains_garrison(g: &Game, c: CityId) -> bool {
         matches!(decide(&crate::Ai::new(), g, c), Some((Choice::Train(_, UnitAIType::UNITAI_CITY_DEFENSE), _)))
+    }
+
+    /// A missionary for a city of ours without the state religion is worth the Temple it opens there,
+    /// with the turns he takes; none once every city has it or one is on his way.
+    #[test]
+    fn a_missionary_for_our_own_city_is_worth_what_the_religion_opens() {
+        let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_SHEAIM"]);
+        let (d, p) = (g.d, PlayerId(0));
+        let c = g.player_init_city(p, 4, 5, true, true);
+        let other = g.player_init_city(p, 12, 5, true, true);
+        let (veil, temple) = (d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL"), d.t::<BuildingType>("BUILDING_TEMPLE_OF_THE_VEIL"));
+        let team = g.players[p].team;
+        for t in ["TECH_CORRUPTION_OF_SPIRIT", "TECH_PRIESTHOOD"] {
+            g.team_set_has_tech(team, d.t::<TechType>(t), true, Some(p), false, false);
+        }
+        g.city_set_has_religion(c, veil, true, false, false);
+        g.city_set_has_religion(other, veil, false, false, false);
+        g.player_set_last_state_religion(p, Some(veil));
+        g.city_set_num_real_building(c, temple, 1);
+        g.city_set_population(other, 6);
+        // (The Temple alone: no happiness from the religion itself.)
+        g.players[p].state_religion_happiness = 0;
+        let (u, score) = missionary_home(&g, c).expect("a missionary");
+        assert!(d.units[u].religion_spreads[veil] > 0);
+        g.city_set_has_religion(other, veil, true, false, false);
+        assert!(g.city_can_construct(other, temple, false, false, false));
+        let built = building_value(&g, other, temple, 0) * 100 / (g.city_production_turns_left_building(other, temple, 0).max(1) + 3);
+        assert!(score > 0 && score < built, "{score} of the Temple's {built}");
+        assert_eq!(missionary_home(&g, c), None, "every city has it");
+        g.city_set_has_religion(other, veil, false, false, false);
+        g.player_init_unit(p, u, 4, 5, Some(UnitAIType::UNITAI_MISSIONARY), None);
+        assert_eq!(missionary_home(&g, c), None, "one is on his way");
     }
 
     /// A building is worth the golden age it starts, the resources it gives (happiness, mana, metal)
@@ -2834,19 +3156,20 @@ mod tests {
     /// The priests whose spells the AI casts on the map are trained as priests, and one upgraded to a
     /// soldier fights in the army, while a high priest stays a caster.
     #[test]
-    fn priests_with_a_spell_to_cast_are_trained_as_priests() {
+    fn healing_priests_are_trained_as_priests() {
         let d = ffh_data::global();
         let unit = |name: &str| d.t::<UnitType>(name);
-        for name in ["UNIT_PRIEST_OF_LEAVES", "UNIT_PRIEST_OF_THE_VEIL", "UNIT_PRIEST_OF_KILMORPH", "UNIT_PRIEST_OF_THE_ORDER"] {
+        for name in ["UNIT_PRIEST_OF_LEAVES", "UNIT_PRIEST_OF_THE_VEIL", "UNIT_PRIEST_OF_KILMORPH", "UNIT_PRIEST_OF_THE_ORDER", "UNIT_PRIEST_OF_THE_OVERLORDS", "UNIT_PRIEST_OF_THE_EMPYREAN"] {
             assert!(role_ok(d, &d.units[unit(name)], Role::Priest), "{name}");
         }
-        for name in ["UNIT_PRIEST_OF_THE_OVERLORDS", "UNIT_PRIEST_OF_THE_EMPYREAN", "UNIT_HIGH_PRIEST_OF_LEAVES", "UNIT_GRIGORI_MEDIC", "UNIT_DISCIPLE_FELLOWSHIP_OF_LEAVES", "UNIT_ADEPT"] {
+        for name in ["UNIT_HIGH_PRIEST_OF_LEAVES", "UNIT_GRIGORI_MEDIC", "UNIT_DISCIPLE_FELLOWSHIP_OF_LEAVES", "UNIT_ADEPT"] {
             assert!(!role_ok(d, &d.units[unit(name)], Role::Priest), "{name}");
         }
         let (medic, attack) = (Some(UnitAIType::UNITAI_MEDIC), Some(UnitAIType::UNITAI_ATTACK));
         for name in ["UNIT_PALADIN", "UNIT_EIDOLON", "UNIT_DRUID"] {
             assert_eq!(soldier_from_healer(d, medic, unit(name)), attack, "{name}");
         }
+        assert_eq!(soldier_from_healer(d, Some(UnitAIType::UNITAI_WARWIZARD), unit("UNIT_PALADIN")), attack, "marching with a stack");
         assert_eq!(soldier_from_healer(d, medic, unit("UNIT_HIGH_PRIEST_OF_LEAVES")), None);
         assert_eq!(soldier_from_healer(d, Some(UnitAIType::UNITAI_CITY_DEFENSE), unit("UNIT_PALADIN")), None);
     }
@@ -3609,6 +3932,68 @@ mod tests {
             assert!(g.city_can_create(c, ascension, false, false));
             assert_ne!(best_project(&g, c), Some(ascension), "our own city: {ours}");
         }
+    }
+
+    /// Birthright Regained is worth its hammers only when it takes more than those off a world ritual we
+    /// still want; Genesis only on poor land; Blood of the Phoenix only for an army worth twice its cost.
+    #[test]
+    fn a_ritual_is_weighed_by_what_it_brings() {
+        let mut g = crate::testkit::one_landmass_game_with(38, &["CIVILIZATION_HIPPUS"]);
+        let d = g.d;
+        let p = PlayerId(0);
+        let c = g.player_init_city(p, 5, 5, true, true);
+        let weight = |g: &Game, name: &str| project_weight(g, c, d.t::<ProjectType>(name));
+        let birthright = "PROJECT_BIRTHRIGHT_REGAINED";
+        assert_eq!(weight(&g, birthright), 0, "no ritual completed");
+        g.players[p].world_ritual_completions = 2;
+        assert_eq!(weight(&g, birthright), 0, "200 hammers off");
+        g.players[p].world_ritual_completions = 5;
+        assert!(weight(&g, birthright) > 0, "1600 hammers off");
+
+        let genesis = "PROJECT_GENESIS";
+        for q in g.map.plot_ids().collect::<Vec<_>>() {
+            let (x, y) = g.map.xy(q);
+            if (3..=7).contains(&x) && (3..=7).contains(&y) {
+                g.plot_set_owner(q, Some(p), false, false);
+            }
+        }
+        assert_eq!(weight(&g, genesis), 0, "grassland");
+        for q in g.map.plot_ids().collect::<Vec<_>>() {
+            if !g.plot_is_water(q) {
+                g.plot_set_terrain_type(q, d.t("TERRAIN_DESERT"), false);
+            }
+        }
+        let desert = weight(&g, genesis);
+        assert!(desert > 0, "desert");
+        g.players[p].ignore_food = true;
+        assert!(weight(&g, genesis) < desert, "food is nothing to us");
+
+        let phoenix = "PROJECT_BLOOD_OF_THE_PHOENIX";
+        let warrior = d.t::<UnitType>("UNIT_WARRIOR");
+        g.player_init_unit(p, warrior, 5, 5, None, None);
+        assert_eq!(weight(&g, phoenix), 0);
+        for _ in 0..2 * d.projects[d.t::<ProjectType>(phoenix)].production_cost / d.units[warrior].production_cost {
+            g.player_init_unit(p, warrior, 5, 5, None, None);
+        }
+        assert!(weight(&g, phoenix) > 0);
+    }
+
+    /// The Pact's three giants for the price of an army's units, where the city completes it soon.
+    #[test]
+    fn the_pact_of_the_nilhorn_is_an_army_order() {
+        let (mut g, c) = training_city(&["TECH_CARTOGRAPHY"], &[]);
+        let axeman = g.d.t::<UnitType>("UNIT_AXEMAN");
+        let pact = g.d.t::<ProjectType>("PROJECT_PACT_OF_THE_NILHORN");
+        assert_eq!(nilhorn_pact(&g, c, axeman), None, "a slow city");
+        g.cities[c].project_production[pact] = g.city_production_needed_project(c, pact) - 1;
+        assert_eq!(nilhorn_pact(&g, c, axeman), Some(pact));
+        // A rival city as near to done completes it first.
+        let rival = g.player_init_city(PlayerId(1), 14, 5, true, true);
+        g.team_set_has_tech(g.players[PlayerId(1)].team, g.d.t::<TechType>("TECH_CARTOGRAPHY"), true, Some(PlayerId(1)), false, false);
+        g.city_clear_order_queue(rival);
+        g.city_push_order(rival, OrderType::ORDER_CREATE, pact.i(), -1, false, false, false, true);
+        g.cities[rival].project_production[pact] = g.city_production_needed_project(rival, pact) - 1;
+        assert_eq!(nilhorn_pact(&g, c, axeman), None);
     }
 
     /// A more productive inland city, which can never build the Great Lighthouse, does not keep it

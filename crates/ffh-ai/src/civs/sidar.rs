@@ -1,12 +1,12 @@
-//! Sidar. Into the Mist (`SPELL_INTO_THE_MIST`, world spell; for the AI only with 40+ units) gives
+//! Sidar. Into the Mist (`SPELL_INTO_THE_MIST`, world spell) gives
 //! every unit `PROMOTION_HIDDEN`: invisible to other teams (except in our own cities) and +1 first
 //! strike, until the unit fights or casts. Units trained later do not get it. The end-of-turn
 //! spell choice cast it the first turn the gate opened, usually at peace, and the army lost it
 //! against barbarians before any war. The AI holds it for a war: since the world spell takes
 //! effect at its ritual's completion (2026-11-12), it starts the ritual when it is at war with a
-//! civilization or preparing one (`world_spells::expert_moment`), so the army marches unseen (the
-//! enemy cannot attack or count it) and opens with an extra first strike; with no war by then,
-//! once it has half again the gate's 40 units, for the protection of workers and settlers.
+//! civilization or preparing one and has enough fighting units that are not Hidden
+//! (`world_spells::ready_for_ritual`), so the army marches unseen (the enemy cannot attack or count it)
+//! and opens with an extra first strike; or, with no war, once it has a great many of them.
 //!
 //! **Wane** (FfH kept it from its AI, `bAllowAI` 0, `unflagged.rs`): a living unit of level 5 or
 //! more becomes a Shade (at most 4), a great person (artist, engineer, merchant, scientist) that

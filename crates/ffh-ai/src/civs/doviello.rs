@@ -15,8 +15,7 @@
 //!
 //! The Cull (their world spell, docs/CARDS.md): with its cast pending, cast on the plot with the most of
 //! our units where the weaker half that dies are all of the lowest tier we can build or older,
-//! leaving 2 or more units in a city; it waits for such a plot of 3 or more units ([`cull`]; their squads
-//! hold one fewer than other civilizations', docs/PORTING.md).
+//! leaving 2 or more units in a city; it waits for such a plot of 6 or more units ([`cull`]).
 //!
 //! Tried and not kept (docs/AI_LOG.md): holding Wild Hunt (FFH2's world spell, a wolf for every
 //! unit of ours) for the strike, a city in peril or 20 turns of war, with the wolves made army
@@ -65,8 +64,9 @@ impl CivPlay for Doviello {
     }
 }
 
-/// The fewest units on a plot for The Cull.
-const CULL_MIN_UNITS: usize = 3;
+/// The fewest units on a plot for The Cull: three die for the experience of the other three. With three or
+/// four the ritual cost more than the squad.
+const CULL_MIN_UNITS: usize = 6;
 
 /// The lowest tier among the land combat units player `p` can train now (`None`: none).
 fn lowest_buildable_tier(g: &Game, p: PlayerId) -> Option<i32> {
@@ -82,7 +82,7 @@ fn lowest_buildable_tier(g: &Game, p: PlayerId) -> Option<i32> {
 }
 
 /// Where we would cast The Cull now: the plot with the most of our units (ties: the lower plot)
-/// where the weaker half are all of the lowest tier we can build or older, 3 or more units, and 2
+/// where the weaker half are all of the lowest tier we can build or older, 6 or more units, and 2
 /// or more left in a city. Its ritual waits for one too (`world_rituals::civ_gate`).
 pub(crate) fn cull_plot(g: &Game, p: PlayerId) -> Option<PlotIdx> {
     let d = g.d;
@@ -142,8 +142,8 @@ mod tests {
         assert_eq!(Doviello.spell_value(&g, overseas, spell, 100), 0);
     }
 
-    /// The Cull's ritual waits for a plot its spell would be cast on: four Beastmen together, not
-    /// three, nor four units of a higher tier.
+    /// The Cull's ritual waits for a plot its spell would be cast on: six Beastmen together, not
+    /// five, nor six units of a higher tier.
     #[test]
     fn the_culls_ritual_waits_for_a_crowd_to_cull() {
         let mut g = crate::testkit::one_landmass_game_with(34, &["CIVILIZATION_DOVIELLO", "CIVILIZATION_BANNOR"]);
@@ -154,14 +154,14 @@ mod tests {
         let ritual = d.t::<ProjectType>("PROJECT_RITUAL_THE_CULL");
         let gate = |g: &Game| crate::world_rituals::civ_gate(g, us, ritual);
         let put = |g: &mut Game, name: &str, x: i32| g.player_init_unit(us, d.t::<UnitType>(name), x, 5, None, None);
-        for _ in 0..4 {
+        for _ in 0..6 {
             put(&mut g, "UNIT_BATTLEMASTER", 8);
         }
         assert!(!gate(&g), "none to spare");
-        for _ in 0..2 {
+        for _ in 0..5 {
             put(&mut g, "UNIT_BEASTMAN", 12);
         }
-        assert!(!gate(&g), "two");
+        assert!(!gate(&g), "five");
         put(&mut g, "UNIT_BEASTMAN", 12);
         assert!(gate(&g));
         assert_eq!(cull_plot(&g, us), g.map.plot_xy(12, 5));

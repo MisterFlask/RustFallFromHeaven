@@ -240,23 +240,43 @@ fn team_guard_power(g: &Game, t: TeamId) -> i64 {
 }
 
 /// The guard power of the teams whose power `team_get_defensive_power(t)` counts (`t`, its vassals
-/// and, with `pacts`, its defensive-pact partners).
-fn defensive_guard_power(g: &Game, t: TeamId, pacts: bool) -> i64 {
+/// and those of its defensive-pact partners that `answers` says count).
+fn defensive_guard_power(g: &Game, t: TeamId, answers: impl Fn(TeamId) -> bool) -> i64 {
     g.team_ids()
         .into_iter()
-        .filter(|&o| !g.team_is_barbarian(o) && g.team_is_alive(o) && !g.team_is_a_vassal(o) && (t == o || g.teams[t].vassal[o] || pacts && g.teams[t].defensive_pact[o]))
+        .filter(|&o| !g.team_is_barbarian(o) && g.team_is_alive(o) && !g.team_is_a_vassal(o) && (t == o || g.teams[t].vassal[o] || g.teams[t].defensive_pact[o] && answers(o)))
         .map(|o| team_guard_power(g, o))
         .sum()
 }
 
 /// `Game::team_get_defensive_power` with the city guards' power ([`guard_equivalent_power`]).
 pub(crate) fn defensive_power(g: &Game, t: TeamId) -> i64 {
-    g.team_get_defensive_power(t) as i64 + defensive_guard_power(g, t, true)
+    g.team_get_defensive_power(t) as i64 + defensive_guard_power(g, t, |_| true)
 }
 
 /// `Game::team_defensive_power_against` with the city guards' power.
 pub(crate) fn defensive_power_against(g: &Game, target: TeamId, declarer: TeamId) -> i64 {
-    g.team_defensive_power_against(target, declarer) as i64 + defensive_guard_power(g, target, g.team_pacts_answer(declarer, target))
+    g.team_defensive_power_against(target, declarer) as i64 + defensive_guard_power(g, target, |_| g.team_pacts_answer(declarer, target))
+}
+
+/// The defensive power `team` faces in the war it is fighting with `target`, with the city guards'
+/// power: of `target`'s pact partners, those that joined the war (at war with us too). A partner that
+/// stayed out when the war was declared stays out.
+fn defensive_power_in_war(g: &Game, target: TeamId, team: TeamId) -> i64 {
+    let joined = |o: TeamId| g.at_war(team, o);
+    let soldiers: i64 = g
+        .civ_team_ids()
+        .filter(|&o| g.team_is_alive(o) && !g.team_is_a_vassal(o) && (o == target || g.teams[target].vassal[o] || g.teams[target].defensive_pact[o] && joined(o)))
+        .map(|o| g.team_get_power(o, true) as i64)
+        .sum();
+    soldiers + defensive_guard_power(g, target, joined)
+}
+
+/// The edge of `team` in its war with `target`, in percent, measured as the gate that chose the war
+/// measures it ([`territory_check`]): our power with that of the target's other enemies
+/// ([`dogpile_power`]), against what defends the target ([`defensive_power_in_war`]).
+pub(crate) fn war_edge(g: &Game, team: TeamId, target: TeamId) -> i64 {
+    (g.team_get_power(team, true) as i64 + dogpile_power(g, team, target)) * 100 / defensive_power_in_war(g, target, team).max(1)
 }
 
 /// Our attack units (army roles), alive or in training.
@@ -506,11 +526,17 @@ pub fn manage(g: &mut Game, v: &View) {
                 }
             }
             theirs_list.extend(tribute);
-        } else if our_want > their_want {
-            // Losing: sweeten the peace with tribute of our own so the winner will accept.
-            ours_list.extend(crate::trade::peace_tribute(g, other, p, our_want - their_want));
         }
-        let accept = g.controller(other).consider_offer(g, other, p, &ours_list, &theirs_list);
+        let mut accept = g.controller(other).consider_offer(g, other, p, &ours_list, &theirs_list);
+        // Losing, and the winner refuses the bare peace: sweeten it with a tribute of our own that
+        // makes the peace worth it to them. (They may well take the bare one, and one short of
+        // that is refused as the bare one is.)
+        if !accept && our_want > their_want {
+            if let Some(tribute) = crate::trade::closing_tribute(g, other, p, our_want - their_want) {
+                ours_list.push(tribute);
+                accept = g.controller(other).consider_offer(g, other, p, &ours_list, &theirs_list);
+            }
+        }
         if accept {
             crate::trace!(g, p, "peace with team {:?} after {} turns (we take {}, we give {})", enemy, g.teams[team].ai_at_war_counter[enemy], theirs_list.len() - 1, ours_list.len() - 1);
             g.tel_decision(p, "peace", &format!("team {}", enemy.0), if winner_initiated { "cash_out" } else if quiet { "quiet_war" } else { "want_peace" }, (their_want - our_want) as i64, String::new);
@@ -570,9 +596,9 @@ pub fn manage(g: &mut Game, v: &View) {
         // Reachable by land (a shared landmass, and a way over it) or by sea (an overseas city we can
         // ship an army to).
         let ways = LandWays::default();
-        // The Endless Winter's holder comes before the war we were preparing.
+        // Once Armageddon has begun, the war the ending calls for comes before the one we were preparing.
         if crate::ending::truce(g, p, target) && victory_war(g, p, &plan, &ways).is_some_and(|(t, _)| t != target) {
-            crate::trace!(g, p, "drops its war plan on team {:?} for the Endless Winter's holder", target);
+            crate::trace!(g, p, "drops its war plan on team {:?} for the ending's rival", target);
             g.team_ai_set_war_plan(team, target, None, true);
             crate::grand_plan::dropped(g, p, target);
             return;
@@ -585,19 +611,30 @@ pub fn manage(g: &mut Game, v: &View) {
             crate::grand_plan::dropped(g, p, target);
             return;
         }
-        let ready = army_size(g, p) >= army_needed_for_war(g, p, target) && crate::grand_plan::mustered(g, p, target);
+        let army = army_size(g, p);
+        let needed = army_needed_for_war(g, p, target);
+        let ready = army >= needed && crate::grand_plan::mustered(g, p, target);
         let waited = g.teams[team].ai_war_plan_state_counter[target];
         // An expert declares with the army already at the border: the war's first turns are
         // spent fighting, not marching while the enemy mobilises (and the war's first ten turns,
         // before peace can be made, are not spent on the road).
         let staged = by_land && staged_army(g, p, target) * 3 >= army_needed_for_war(g, p, target) * 2 || crate::naval::invasion_ready(g, p, target, by_land);
+        if waited >= 5 && !(ready && staged) {
+            crate::trace!(g, p, "war on team {:?} not declared yet: army {} of {}, spike's attackers together {}, staged {} (prepared {} turns)", target, army, needed, crate::grand_plan::mustered(g, p, target), staged, waited);
+        }
         // (The Endless Winter's timer runs: a shorter wait against its holder.)
         let longest = if crate::ending::no_peace(g, p, target) { crate::ending::THRONE_WAIT } else { 40 };
-        if ready && staged && waited >= 5 || waited >= longest {
+        // On the last turn of our casus belli a ready army does not wait to be staged: from the next
+        // turn on the war would cost the full war weariness and bring in the target's pact partners.
+        let last_turn = by_land && g.team_casus_belli(team, target).is_some_and(|c| c.until.is_some_and(|u| u <= turn));
+        if ready && (staged && waited >= 5 || last_turn) || waited >= longest {
             // The last chance to change our mind (MNAI `AI_doWar`): a target that no longer passes
             // the gate that chose it -- new pacts behind it, its cities no longer takeable, a
             // friendship since -- is dropped, the army kept for the next choice.
-            if let Err(why) = still_a_target(g, p, target, &plan, ways) {
+            // So is one the long wait has not found half an army for: the wait ends a march to the
+            // border, not a war nobody was trained for (but on the Endless Winter's holder).
+            let gate = if army * 2 < needed && !crate::ending::no_peace(g, p, target) { Err("no_army") } else { still_a_target(g, p, target, &plan, ways) };
+            if let Err(why) = gate {
                 crate::trace!(g, p, "drops its war plan on team {:?}: it no longer passes the gate ({}, prepared {} turns)", target, why, waited);
                 g.tel_decision(p, "war_drop", why, "recheck_dropped", waited as i64, String::new);
                 predict_war(g, p, target, false, waited);
@@ -607,15 +644,16 @@ pub fn manage(g: &mut Game, v: &View) {
             }
             crate::trace!(g, p, "declares war on team {:?} (army {}, prepared {} turns)", target, army_size(g, p), waited);
             predict_war(g, p, target, true, waited);
-            g.tel_war_reason(team, target, || format!("{} after {} turns: army {} of {}", if ready && staged && waited >= 5 { "army ready" } else { "waited long" }, waited, army_size(g, p), army_needed_for_war(g, p, target)));
+            g.tel_war_reason(team, target, || format!("{} after {} turns: army {} of {}", if ready && staged && waited >= 5 { "army ready" } else if ready && last_turn { "last turn of the casus belli" } else { "waited long" }, waited, army_size(g, p), army_needed_for_war(g, p, target)));
             let plan = if g.teams[team].ai_war_plan[target] == Some(WarPlanType::WARPLAN_PREPARING_LIMITED) { WarPlanType::WARPLAN_LIMITED } else { WarPlanType::WARPLAN_TOTAL };
             g.team_declare_war(team, target, true, Some(plan));
         }
         return;
     }
 
-    // The plan's spike has its attacker: the army is massed as for any war.
-    if let Some(target) = crate::grand_plan::strike_target(g, p) {
+    // The plan's spike has its attacker: the army is massed as for any war. (Not once Armageddon has
+    // begun and the ending calls for another war: `victory_war`, below.)
+    if let Some(target) = crate::grand_plan::strike_target(g, p).filter(|&t| !crate::ending::truce(g, p, t)) {
         crate::trace!(g, p, "prepares war on team {:?} for its spike", target);
         g.tel_war_reason(team, target, || "spike".to_string());
         g.tel_decision(p, "war_prep", &format!("team {}", target.0), "spike", 0, String::new);
@@ -772,7 +810,7 @@ fn escalate_raid(g: &mut Game, p: PlayerId) -> bool {
     let mut best: Option<(TeamId, Target)> = None;
     for other in g.player_ids() {
         let ot = g.players[other].team;
-        if !g.team_in_raid_war(team, ot) || g.team_is_a_vassal(ot) {
+        if !g.team_in_raid_war(team, ot) {
             continue;
         }
         let Some(t) = territory_target(g, p, &bar, other, false) else { continue };
@@ -827,13 +865,19 @@ pub(crate) struct Target {
     pub allies: i64,
 }
 
+/// The power bar against a team we hold a casus belli against, in percent of the leader's bar.
+const CASUS_BELLI_BAR_PCT: i64 = 90;
+/// What a casus belli adds to a target's score: as much as the opposed alignment.
+const CASUS_BELLI_SCORE: i64 = 30;
+
 /// The power of `target`'s current enemies other than `team` (MNAI `AI_doWar`'s dogpile power):
 /// a civ at war is a weaker target than its defensive power says, its army busy on another front.
 /// An enemy that does not share a landmass with it counts half (its war is fought over water).
 pub(crate) fn dogpile_power(g: &Game, team: TeamId, target: TeamId) -> i64 {
     let mut sum = 0;
     for t in g.team_ids() {
-        if t == team || t == target || !g.team_is_alive(t) || g.team_is_barbarian(t) || !g.at_war(t, target) {
+        // (Our vassals' power is in ours.)
+        if t == team || t == target || g.teams[t].vassal[team] || !g.team_is_alive(t) || g.team_is_barbarian(t) || !g.at_war(t, target) {
             continue;
         }
         let power = g.team_get_power(t, false) as i64;
@@ -859,6 +903,11 @@ fn territory_check(g: &Game, p: PlayerId, bar: &WarBar, other: PlayerId, recheck
         return Err("gone");
     }
     let ot = op.team;
+    // A vassal's cities are its master's to defend, and the war is with the master: the master is
+    // weighed as a target of its own (`grand_plan::review_spike` ends a war plan on a vassal too).
+    if g.team_is_a_vassal(ot) {
+        return Err("vassal");
+    }
     if !g.teams[team].has_met[ot] || !g.team_can_declare_war(team, ot) {
         return Err("cannot_declare");
     }
@@ -877,7 +926,10 @@ fn territory_check(g: &Game, p: PlayerId, bar: &WarBar, other: PlayerId, recheck
     let theirs = defensive_power_against(g, ot, team).max(1);
     let allies = dogpile_power(g, team, ot);
     let ratio = (bar.ours + allies) * 100 / theirs;
-    let need = bar.need_ratio;
+    // A casus belli halves the war's weariness, and it runs out (its pact partners stay out too,
+    // which the power above has counted).
+    let casus_belli = g.team_casus_belli(team, ot).is_some();
+    let need = bar.need_ratio * if casus_belli { CASUS_BELLI_BAR_PCT } else { 100 } / 100;
     if ratio < if recheck { need * 9 / 10 } else { need } {
         return Err("power");
     }
@@ -910,7 +962,7 @@ fn territory_check(g: &Game, p: PlayerId, bar: &WarBar, other: PlayerId, recheck
     };
     // Greedy gain: a bigger edge, more and closer cities; minus how much we like them; a
     // flavor nudge toward alignment-opposites.
-    let score = ratio - dist as i64 * 6 - rel as i64 * 15 + op.cities.len() as i64 * 10 + flavor;
+    let score = ratio - dist as i64 * 6 - rel as i64 * 15 + op.cities.len() as i64 * 10 + flavor + if casus_belli { CASUS_BELLI_SCORE } else { 0 };
     Ok(Target { score, ratio, allies })
 }
 
@@ -935,8 +987,9 @@ fn still_a_target(g: &Game, p: PlayerId, target: TeamId, plan: &crate::victory::
 
 /// C++ `AI_doDiplo` war-bribe (CvPlayerAI.cpp:13986): while at war, pay a third AI (`bribee`, at
 /// peace with us) gold to declare war on one of our enemies (C++ pays a tech first: technology is in
-/// no deal here). Deterministic (ffh-ai draws no RNG): the target is the enemy the bribee is most
-/// hostile to (`AI_getAttitudeWeight`), the payment gold; the C++ random target/tech picks and the
+/// no deal here). Deterministic (ffh-ai draws no RNG): the targets are tried from the enemy the bribee
+/// is most hostile to (`AI_getAttitudeWeight`) down, the payment is gold worth the whole price to the
+/// bribee (`trade::gold_for_price`); the C++ random target/tech picks and the
 /// 1/`DeclareWarTradeRand` roll are replaced by value-ranked picks and a deterministic staggered
 /// cadence. The bribee's `consider_offer` is the final judge (its `AI_declareWarTrade` gates + value
 /// test), so an underpriced or refused offer does nothing. We never pay our victory rival (project
@@ -954,9 +1007,9 @@ fn hire_war_ally(g: &mut Game, p: PlayerId, bribee: PlayerId, plan: &crate::vict
         return;
     }
     // Target: an enemy of ours the bribee is not at war with, not already dogpiled, that the bribee
-    // can be bribed to attack. Pick the one the bribee is most hostile to (C++ picks by weight x rand).
+    // can be bribed to attack. The one the bribee is most hostile to first (C++ picks by weight x rand).
     let cap = 2.max(g.team_ids().filter(|&t| g.team_is_alive(t) && !g.team_is_barbarian(t)).count() as i32 / 2);
-    let mut best: Option<(TeamId, i64)> = None;
+    let mut targets: Vec<(i64, TeamId)> = Vec::new();
     for target in g.team_ids() {
         if !g.team_is_alive(target) || !g.at_war(team, target) || g.at_war(bribee_team, target) || g.team_get_at_war_count(target, true) >= cap {
             continue;
@@ -965,33 +1018,24 @@ fn hire_war_ally(g: &mut Game, p: PlayerId, bribee: PlayerId, plan: &crate::vict
         if !g.player_can_trade_item(bribee, p, &item, true) {
             continue;
         }
-        let w = 101 + attitude_weight(team_attitude(g, target, team));
-        if best.map_or(true, |(_, bw)| w > bw) {
-            best = Some((target, w));
+        targets.push((101 + attitude_weight(team_attitude(g, target, team)), target));
+    }
+    targets.sort_by_key(|&(w, target)| (std::cmp::Reverse(w), target));
+    for (_, target) in targets {
+        // The whole price in gold the bribee values at its own percentage, or no offer.
+        let price = declare_war_trade_val(g, team, target, bribee_team);
+        let (gold, paid) = crate::trade::gold_for_price(g, p, bribee, price);
+        crate::trade::tel_gold_give(g, p, "war_bribe", gold, paid);
+        if paid <= 0 {
+            continue;
         }
-    }
-    let Some((target, _)) = best else { return };
-    let our_val = declare_war_trade_val(g, team, target, bribee_team) as i64;
-    // Payment: gold worth our price to the bribee, at most the gold that costs us that price
-    // (`trade::gold_affordable`).
-    let pct = crate::trade::gold_trade_value_percent(g, p).max(1) as i64;
-    let mut ours: Vec<TradeData> = Vec::new();
-    let mut their_val: i64 = 0;
-    let wanted = (our_val * 100 / pct) as i32;
-    let gold = wanted.min(crate::trade::gold_affordable(g, p, our_val));
-    crate::trade::tel_gold_give(g, p, "war_bribe", wanted, gold);
-    if gold > 0 {
-        their_val += gold as i64 * pct / 100;
-        ours.push(crate::trade::gold_item(gold));
-    }
-    // Offer only if the payment is worth more than three quarters of our war-valuation (C++ 14177).
-    if their_val <= our_val * 3 / 4 || ours.is_empty() {
-        return;
-    }
-    let theirs = vec![TradeData { item_type: TradeableItem::TRADE_WAR, data: target.0 as i32, offering: false, hidden: false }];
-    crate::trace!(g, p, "bribes {:?} to war team {:?} (pay {} items, price {})", bribee, target, ours.len(), our_val);
-    if g.controller(bribee).consider_offer(g, bribee, p, &ours, &theirs) {
-        g.implement_deal(p, bribee, &ours, &theirs, false);
+        let ours = vec![crate::trade::gold_item(paid)];
+        let theirs = vec![TradeData { item_type: TradeableItem::TRADE_WAR, data: target.0 as i32, offering: false, hidden: false }];
+        crate::trace!(g, p, "bribes {:?} to war team {:?} (pay {} gold, price {})", bribee, target, paid, price);
+        if g.controller(bribee).consider_offer(g, bribee, p, &ours, &theirs) {
+            g.implement_deal(p, bribee, &ours, &theirs, false);
+            return;
+        }
     }
 }
 
@@ -1042,14 +1086,14 @@ pub(crate) fn offer_open_borders(g: &mut Game, p: PlayerId, other: PlayerId) -> 
         return false;
     }
     if let Some(w) = why {
-        g.tel_decision(p, "caravan", "open_borders", if w == "own" { "route_reason_offer_own" } else { "route_reason_offer_inbound" }, 1, String::new);
+        g.tel_decision(p, "caravan", "open_borders", match w { "own" => "route_reason_offer_own", "army" => "army_reason_offer", _ => "route_reason_offer_inbound" }, 1, String::new);
     }
     let ours = vec![item.clone()];
     let theirs = vec![item];
     if g.controller(other).consider_offer(g, other, p, &ours, &theirs) {
         crate::trace!(g, p, "open borders with {:?}", other);
         if why.is_some() {
-            g.tel_decision(p, "caravan", "open_borders", "route_reason_signed", 1, String::new);
+            g.tel_decision(p, "caravan", "open_borders", if why == Some("army") { "army_reason_signed" } else { "route_reason_signed" }, 1, String::new);
         }
         g.implement_deal(p, other, &ours, &theirs, false);
         return true;
@@ -1057,7 +1101,7 @@ pub(crate) fn offer_open_borders(g: &mut Game, p: PlayerId, other: PlayerId) -> 
     false
 }
 
-/// Open borders and resource trades with the AI leaders of teams we know and like well enough.
+/// Open borders, resource and map trades with the AI leaders of teams we know and like well enough.
 fn trade(g: &mut Game, p: PlayerId) {
     let team = g.players[p].team;
     for other in g.player_ids() {
@@ -1072,11 +1116,64 @@ fn trade(g: &mut Game, p: PlayerId) {
         let rel = relation(g, p, other);
         // Open borders (trade routes, passage).
         offer_open_borders(g, p, other);
+        if rel <= 0 {
+            demand_gold(g, p, other);
+        }
         if rel < 0 {
             continue;
         }
         // A resource of theirs we want, paid for with a surplus of ours or with gold.
         resource_trade(g, p, other);
+        map_trade(g, p, other);
+    }
+}
+
+/// Offer `other` a trade of world maps ([`trade::map_offer`][crate::trade::map_offer]), unless we
+/// prepare a war on it; it judges the deal through its own `consider_offer`.
+fn map_trade(g: &mut Game, p: PlayerId, other: PlayerId) {
+    if preparing_target(g, g.players[p].team) == Some(g.players[other].team) {
+        return;
+    }
+    let Some((ours, theirs)) = crate::trade::map_offer(g, p, other) else { return };
+    if g.controller(other).consider_offer(g, other, p, &ours, &theirs) {
+        crate::trace!(g, p, "trades maps with {:?}", other);
+        g.implement_deal(p, other, &ours, &theirs, false);
+    }
+}
+
+/// The least gold worth a demand: the payer thinks less of us for it (-1 for 30 turns).
+const DEMAND_MIN_GOLD: i32 = 25;
+
+/// Demand gold of the AI leader `other`, whom `p` does not like: what a much stronger neighbour can
+/// extort ([`max_extorted`]), at most the gold `other` parts with for that ([`crate::trade::gold_affordable`]).
+/// `other` judges it through its own `consider_offer`, and pays no second one within the rules' pause.
+/// Never of a human, a vassal or a master of ours, nor of a team we prepare a war on.
+fn demand_gold(g: &mut Game, p: PlayerId, other: PlayerId) {
+    let (team, ot) = (g.players[p].team, g.players[other].team);
+    if g.players[other].human || g.teams[ot].vassal[team] || g.teams[team].vassal[ot] || preparing_target(g, team) == Some(ot) || g.demand_pause(other, p) > 0 {
+        return;
+    }
+    // One about to offer itself as our vassal is worth more than its gold.
+    if crate::vassals::hopeless_vassal(g, other, team).is_some() {
+        return;
+    }
+    let Ok(most) = max_extorted(g, other, p) else { return };
+    // (The payer counts the gold at its worth to us when that is more than its own cost.)
+    let worth = most as i64 * 100 / crate::trade::gold_trade_value_percent(g, p).max(1) as i64;
+    let gold = crate::trade::gold_affordable(g, other, most as i64).min(worth as i32);
+    if gold < DEMAND_MIN_GOLD {
+        return;
+    }
+    let theirs = vec![crate::trade::gold_item(gold)];
+    if !g.player_can_trade_item(other, p, &theirs[0], true) {
+        return;
+    }
+    let paid = g.controller(other).consider_offer(g, other, p, &[], &theirs);
+    crate::trace!(g, p, "demands {} gold of {:?}: {}", gold, other, if paid { "paid" } else { "refused" });
+    g.tel_decision(p, "demand", &format!("player {}", other.0), if paid { "paid" } else { "refused" }, gold as i64, String::new);
+    if paid {
+        // (As the diplomacy screen does: the payer remembers the demand.)
+        g.implement_proposal(p, other, &[], &theirs);
     }
 }
 
@@ -1240,7 +1337,9 @@ fn magic_soften_pct(g: &Game, p: PlayerId) -> i32 {
 /// can reach over land within 20 plots whose weakest city we can take, whose defensive power
 /// is below ours (the rival's: below 1.5x ours). Returns the team and why.
 /// The victory plan's war gate against `other` (see [`victory_war`]): its defensive power at most
-/// `ratio_pct`% of our power, reachable over land within 20 plots with a way there ([`land_way`]), a city we can take. The score.
+/// `ratio_pct`% of our power, and a city we can take: over land within 20 plots with a way there
+/// ([`land_way`]), or, failing that, an overseas one we can ship an army to
+/// (`naval::amphibious_city`), as in [`territory_check`]. The score.
 fn victory_target(g: &Game, p: PlayerId, other: PlayerId, ratio_pct: i64, ways: &LandWays) -> Option<i64> {
     let team = g.players[p].team;
     let ours = g.team_get_power(team, true).max(1) as i64;
@@ -1258,10 +1357,8 @@ fn victory_target(g: &Game, p: PlayerId, other: PlayerId, ratio_pct: i64, ways: 
     if theirs * 100 > ours * ratio_pct {
         return None;
     }
-    let dist = reach_distance(g, team, ot)?;
-    if dist > 20 || !can_take_cities(g, p, other) || !ways.way(g, team, ot) {
-        return None;
-    }
+    let land = reach_distance(g, team, ot).filter(|&d| d <= 20 && can_take_cities(g, p, other) && ways.way(g, team, ot));
+    let dist = land.or_else(|| crate::naval::amphibious_city(g, p, other).map(|a| a.dist))?;
     Some(ours * 100 / theirs - dist as i64 * 6)
 }
 
@@ -1273,6 +1370,11 @@ fn rival_ratio(race: crate::victory::Race) -> i64 {
     } else {
         150
     }
+}
+
+/// Does `p` fight `rival` for the ending already, or could it begin that war now ([`victory_war`]'s gate)?
+pub(crate) fn ending_war(g: &Game, p: PlayerId, rival: PlayerId) -> bool {
+    g.at_war(g.players[p].team, g.players[rival].team) || victory_target(g, p, rival, crate::ending::WAR_RATIO, &LandWays::default()).is_some()
 }
 
 fn victory_war(g: &Game, p: PlayerId, plan: &crate::victory::Plan, ways: &LandWays) -> Option<(TeamId, &'static str)> {
@@ -1579,6 +1681,12 @@ pub(crate) fn phony_overseas(g: &Game, team: TeamId, enemy: TeamId) -> bool {
     crate::naval::amphibious_city(g, us, them).is_none() && crate::naval::amphibious_city(g, them, us).is_none()
 }
 
+/// Is `team` losing its war with `enemy`: they hit harder and are not weaker?
+pub(crate) fn losing_war(g: &Game, team: TeamId, enemy: TeamId) -> bool {
+    let (ours, theirs) = (g.team_get_power(team, true).max(1) as i64, g.team_get_power(enemy, true).max(1) as i64);
+    g.teams[enemy].ai_war_success[team] > g.teams[team].ai_war_success[enemy] + 10 && ours * 10 < theirs * 12
+}
+
 /// Should `team` seek peace with `enemy`?
 pub(crate) fn want_peace(g: &Game, team: TeamId, enemy: TeamId, plan: &crate::victory::Plan) -> bool {
     let counter = g.teams[team].ai_at_war_counter[enemy];
@@ -1589,7 +1697,7 @@ pub(crate) fn want_peace(g: &Game, team: TeamId, enemy: TeamId, plan: &crate::vi
     if !g.crusades.is_empty() && g.player_ids().any(|p| g.players[p].alive && g.players[p].team == team && g.loan_general(p, enemy).is_some()) {
         return false;
     }
-    // The Endless Winter's holder comes before every other enemy (`ending.rs`).
+    // The Endless Winter's holder, then a lifeboat's, comes before every other enemy (`ending.rs`).
     if let Some(p) = team_leader(g, team).filter(|_| g.armageddon_began()) {
         if crate::ending::no_peace(g, p, enemy) {
             return false;
@@ -1602,8 +1710,7 @@ pub(crate) fn want_peace(g: &Game, team: TeamId, enemy: TeamId, plan: &crate::vi
     let theirs = g.team_get_power(enemy, true).max(1) as i64;
     let success = g.teams[team].ai_war_success[enemy] as i64;
     let their_success = g.teams[enemy].ai_war_success[team] as i64;
-    // Losing: they hit harder and are not weaker.
-    if their_success > success + 10 && ours * 10 < theirs * 12 {
+    if losing_war(g, team, enemy) {
         return true;
     }
     // The grand plan: a spike's war goes on until it is over, then ends.
@@ -1802,7 +1909,7 @@ pub fn judge_offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData
         let why = if rel < 1 { crate::caravans::open_borders_why(g, p, from) } else { None };
         let step = if why.is_some() { crate::caravans::OPEN_BORDERS_STEP } else { 0 };
         if tel && rel < 1 && rel + step >= 1 && !g.at_war(team, their_team) {
-            g.tel_decision(p, "caravan", "open_borders", if why == Some("own") { "route_reason_accept_own" } else { "route_reason_accept_inbound" }, 1, String::new);
+            g.tel_decision(p, "caravan", "open_borders", match why { Some("own") => "route_reason_accept_own", Some("army") => "army_reason_accept", _ => "route_reason_accept_inbound" }, 1, String::new);
         }
         !g.at_war(team, their_team) && rel + step >= 1
     };
@@ -1883,8 +1990,11 @@ pub fn judge_offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData
         // rival about to win, or a total war we are winning (press_conquest), is not sold for tribute
         // -- it ends only when it is lost (or after 80 turns). Without the press_conquest arm a winning
         // conqueror would simply re-buy peace from the loser's sweetened side of the deal.
+        // (Not once the ending calls for another war: two such enemies would each ask for the peace the
+        // other refuses.)
+        let truce = crate::ending::truce(g, p, their_team);
         let plan = crate::victory::plan(g, p);
-        if crate::victory::wants_conquest(&plan) || crate::victory::rival_team(g, &plan) == Some(their_team) || press_conquest(g, team, their_team) {
+        if !truce && (crate::victory::wants_conquest(&plan) || crate::victory::rival_team(g, &plan) == Some(their_team) || press_conquest(g, team, their_team)) {
             let losing = their_success > success + 10 && ours * 10 < theirs * 12;
             let why = match (losing, counter >= 80) {
                 (true, _) => "losing the war",
@@ -1934,6 +2044,9 @@ pub fn judge_offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData
         // the city is close.
         let losing = their_success > success + 10 && ours * 10 < theirs * 12;
         let at_gates = !losing && forces_pct(g, team, their_team) <= 66;
+        if truce {
+            return OfferVerdict { accept: true, margin: None, why: None };
+        }
         let accept = !winning && !at_gates || counter >= 60;
         if accept && marches_on(g, p, team, their_team, &plan, tel) {
             // No tribute buys this peace (the paid branch above refuses it at any margin), so the
@@ -2104,7 +2217,8 @@ pub fn keep_deal(g: &Game, p: PlayerId, other: PlayerId, ours: &[TradeData], the
 /// `PEACE_TREATY_LENGTH` turns, `deal_is_cancelable`) and has run twice that long is cancelled
 /// when `p` would no longer make it -- with a human, when [`keep_deal`] says so (the human is
 /// told why); with another AI, when a trade denial now applies to one of `p`'s items (ffh-core
-/// ports only the rules' denials, so in practice never) -- if the two can talk. A loan's payment runs
+/// ports only the rules' denials, so in practice never), or when `p` pays gold a turn for a resource
+/// no longer worth it to `p` ([`crate::trade::keeps_paying`]) -- if the two can talk. A loan's payment runs
 /// with its loan (`deal_is_loan`).
 pub fn reconsider_deals(g: &mut Game, p: PlayerId) {
     let turn = g.game_turn();
@@ -2129,6 +2243,8 @@ pub fn reconsider_deals(g: &mut Game, p: PlayerId) {
         let human = g.players[other].human;
         let why = if human {
             keep_deal(g, p, other, &ours, &theirs).err()
+        } else if !crate::trade::keeps_paying(g, p, other, &ours, &theirs) {
+            Some("the resource is no longer worth its gold".to_string())
         } else {
             ours.iter().any(|t| g.player_get_trade_denial(p, other, t).is_some()).then(|| "trade denied".to_string())
         };
@@ -2231,6 +2347,36 @@ mod tests {
         }
     }
 
+    /// Another civilization's vassal is no target of the war of expansion: its master is.
+    #[test]
+    fn a_vassal_is_no_target_of_expansion() {
+        let (mut g, us, enemy, third) = crate::testkit::neighbour_behind_a_strip(true);
+        let (target, master) = (g.players[enemy].team, g.players[third].team);
+        let bar = WarBar { need_ratio: 0, spare_friends: false, ways: LandWays::default(), ours: 1000 };
+        assert!(territory_check(&g, us, &bar, enemy, false).is_ok());
+        g.teams[target].vassal[master] = true;
+        assert_eq!(territory_check(&g, us, &bar, enemy, false).err(), Some("vassal"));
+        assert_eq!(territory_check(&g, us, &bar, enemy, true).err(), Some("vassal"), "nor at the re-check");
+    }
+
+    /// A live casus belli lowers the power bar a little and makes its target the better one.
+    #[test]
+    fn a_casus_belli_lowers_the_bar() {
+        use ffh_core::casus_belli::{CasusBelli, CasusBelliCause};
+        let (mut g, us, enemy, _) = crate::testkit::neighbour_behind_a_strip(true);
+        let (team, target) = (g.players[us].team, g.players[enemy].team);
+        let bar = |need_ratio: i64| WarBar { need_ratio, spare_friends: false, ways: LandWays::default(), ours: 1000 };
+        let plain = territory_check(&g, us, &bar(0), enemy, false).ok().expect("a target");
+        let need = plain.ratio * 105 / 100 + 1;
+        assert_eq!(territory_check(&g, us, &bar(need), enemy, false).err(), Some("power"));
+        let turn = g.game_turn();
+        g.teams[team].casus_belli[target] = Some(CasusBelli { cause: CasusBelliCause::Raided, until: Some(turn) });
+        let with = territory_check(&g, us, &bar(need), enemy, false).ok().expect("a target with a casus belli");
+        assert_eq!(with.score, plain.score + CASUS_BELLI_SCORE);
+        g.setup.game_turn = turn + 1;
+        assert_eq!(territory_check(&g, us, &bar(need), enemy, false).err(), Some("power"), "it ran out");
+    }
+
     /// A mountain range from coast to coast is no way either.
     #[test]
     fn a_neighbour_behind_mountains_is_no_target_by_land() {
@@ -2243,6 +2389,34 @@ mod tests {
             g.plot_set_revealed(q, team, true, false, None, false);
         }
         assert!(reach_distance(&g, team, target).is_some() && !land_way(&g, team, target));
+    }
+
+    /// The war on a rival about to win crosses the sea when an army can be shipped to it, as the
+    /// war of expansion does.
+    #[test]
+    fn a_victory_war_crosses_the_sea() {
+        let mut g = crate::testkit::two_landmass_game(4);
+        let (us, rival) = (PlayerId(0), PlayerId(1));
+        g.player_init_city(us, 2, 5, true, true);
+        g.player_init_city(rival, 14, 3, true, true);
+        crate::testkit::remove_guards(&mut g);
+        let (team, target) = (g.players[us].team, g.players[rival].team);
+        g.team_meet(team, target, false);
+        let d = g.d;
+        for tech in d.techs.keys().filter(|&t| d.techs[t].card.is_none()) {
+            g.team_set_has_tech(team, tech, true, Some(us), false, false);
+        }
+        g.player_init_unit(rival, d.t("UNIT_SCOUT"), 14, 3, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        assert_eq!(reach_distance(&g, team, target), None);
+        let gate = |g: &Game| victory_target(g, us, rival, 1_000_000, &LandWays::default()).is_some();
+        // (A village builds no fleet in time: the ships are there.)
+        for _ in 0..12 {
+            g.player_init_unit(us, d.t("UNIT_GALLEON"), 2, 5, Some(UnitAIType::UNITAI_ASSAULT_SEA), None);
+        }
+        assert!(crate::naval::amphibious_city(&g, us, rival).is_some(), "the fixture: a city to ship an army to");
+        assert!(gate(&g));
+        crate::testkit::cut_sea(&mut g, true);
+        assert_eq!(gate(&g), crate::naval::amphibious_city(&g, us, rival).is_some(), "no other way than the naval one");
     }
 
     #[test]
@@ -2336,6 +2510,28 @@ mod tests {
         g.players[us].gold = 500;
         g.players[them].gold = 500;
         (g, us, them)
+    }
+
+    /// A much stronger AI demands gold of a neighbour it does not like, once in the rules' pause;
+    /// never of a human, nor when it is not the stronger by enough.
+    #[test]
+    fn the_strong_demand_gold_of_ai_neighbours_only() {
+        let (mut g, weak, strong) = neighbours(29);
+        g.players[weak].power = 100;
+        g.players[strong].power = 120;
+        demand_gold(&mut g, strong, weak);
+        assert_eq!(g.players[weak].gold, 500, "not strong enough");
+        g.players[strong].power = 300;
+        g.players[weak].human = true;
+        demand_gold(&mut g, strong, weak);
+        assert_eq!(g.players[weak].gold, 500, "a human is not asked");
+        g.players[weak].human = false;
+        demand_gold(&mut g, strong, weak);
+        let paid = 500 - g.players[weak].gold;
+        assert!(paid >= DEMAND_MIN_GOLD && g.players[strong].gold == 500 + paid, "paid {paid}");
+        assert!(g.demand_pause(weak, strong) > 0);
+        demand_gold(&mut g, strong, weak);
+        assert_eq!(g.players[weak].gold, 500 - paid, "no second one within the pause");
     }
 
     /// A demand (ffh-core `tribute`) is refused by a civilization not much weaker than the
@@ -2487,6 +2683,178 @@ mod tests {
         let bonus = g.d.t::<BonusType>("BONUS_WINE").i();
         let v = judge_offer(&g, us, them, &gold(400), &[td(TradeableItem::TRADE_RESOURCES, bonus)], false);
         assert!(v.accept, "{v:?}");
+    }
+
+    /// [`neighbours`] who like each other, their capitals joined by a road under open borders, with
+    /// `spare` copies of each of `goods` in `them`'s hands.
+    fn traders(goods: &[&str], spare: i32) -> (Game, PlayerId, PlayerId) {
+        let (mut g, us, them) = neighbours(43);
+        g.players[them].alignment = g.players[us].alignment;
+        for (a, b) in [(us, them), (them, us)] {
+            let (ta, tb) = (g.players[a].team, g.players[b].team);
+            g.teams[ta].open_borders[tb] = true;
+            g.players[a].feat_accomplished[FeatType::FEAT_TRUST] = true;
+        }
+        for x in 4..=12 {
+            let q = g.map.plot_xy(x, 5).unwrap();
+            g.plot_set_route_type(q, Some(g.d.t::<RouteType>("ROUTE_ROAD")), true);
+        }
+        g.update_plot_groups();
+        assert!(g.player_can_trade_network_with(them, us));
+        let pg = g.plot_get_owner_plot_group(g.city_plot(g.player_get_capital_city(them).unwrap())).unwrap();
+        for name in goods {
+            g.plot_group_change_num_bonuses(pg, g.d.t::<BonusType>(name), spare);
+        }
+        (g, us, them)
+    }
+
+    /// Of a neighbour's spare resources the AI buys the most wanted one the neighbour sells and the
+    /// treasury pays for: not one it has, nor one kept from it, and a dear one does not stop the
+    /// purchase of a cheaper one.
+    #[test]
+    fn the_ai_buys_the_best_resource_it_can_have() {
+        let goods = ["BONUS_WINE", "BONUS_IRON", "BONUS_MITHRIL"];
+        let (mut g, us, them) = traders(&goods, 3);
+        let iron = g.d.t::<BonusType>("BONUS_IRON");
+        let price = |g: &Game, b: BonusType| crate::trade::bonus_trade_val(g, us, b, them, 1);
+        let mut ids: Vec<BonusType> = goods.iter().map(|&n| g.d.t::<BonusType>(n)).filter(|&b| crate::trade::bonus_trade_denial(&g, them, b, us).is_none()).collect();
+        ids.sort_by_key(|&b| (std::cmp::Reverse(price(&g, b)), b));
+        assert!(ids.len() >= 2 && price(&g, ids[0]) > price(&g, ids[1]), "two on sale at two prices");
+        let offer = |g: &Game| {
+            let (ours, theirs) = crate::trade::buy_resource_offer(g, us, them)?;
+            assert!(judge_offer(g, them, us, &ours, &theirs, false).accept, "the seller takes it: {ours:?}");
+            Some((ours[0].item_type, BonusType::from_usize(theirs[0].data as usize)))
+        };
+        // No gold a turn to spare, and no deficit: only the treasury pays.
+        g.players[us].gold_per_turn = -crate::finance::state(&g, us).gold_at_target;
+        g.players[us].gold = 1_000_000;
+        assert_eq!(offer(&g), Some((TradeableItem::TRADE_GOLD, ids[0])));
+        let need = |g: &mut Game| {
+            (1..5000).find(|&n| {
+                g.players[us].gold = n * 10;
+                offer(g).is_some()
+            })
+        };
+        let least = need(&mut g).expect("enough gold buys something");
+        g.players[us].gold = least * 10;
+        assert!(price(&g, offer(&g).unwrap().1) < price(&g, ids[0]), "the first it can pay for is a cheaper one");
+        // One it has is no purchase.
+        g.players[us].gold = 1_000_000;
+        let ours = g.plot_get_owner_plot_group(g.city_plot(g.player_get_capital_city(us).unwrap())).unwrap();
+        g.plot_group_change_num_bonuses(ours, ids[0], 1);
+        assert_eq!(offer(&g).map(|o| o.1), Some(ids[1]));
+        // A leader that dislikes us keeps its strategic resource from us: no offer names it.
+        if let Some(l) = g.players[them].personality_type {
+            g.players[them].ai_attitude_extra[us] = -100;
+            assert!(opt_to_i32(g.d.leader_heads[l].strategic_bonus_refuse_attitude_threshold) < 0 || crate::trade::bonus_trade_denial(&g, them, iron, us).is_some());
+            assert!(crate::trade::buy_resource_offer(&g, us, them).map_or(true, |(_, t)| crate::trade::bonus_trade_denial(&g, them, BonusType::from_usize(t[0].data as usize), us).is_none()));
+        }
+    }
+
+    /// With an empty treasury and an income above its costs, the AI pays for a resource in gold per
+    /// turn; it ends the deal when its gold has grown dearer than the resource.
+    #[test]
+    fn a_resource_is_paid_for_out_of_a_surplus() {
+        let (mut g, us, them) = traders(&["BONUS_WINE"], 3);
+        let wine = g.d.t::<BonusType>("BONUS_WINE");
+        g.players[us].gold = 0;
+        g.players[us].gold_per_turn = -1000;
+        assert!(crate::trade::buy_resource_offer(&g, us, them).is_none(), "a deficit pays for nothing");
+        g.players[us].gold_per_turn = 1000;
+        let (ours, theirs) = crate::trade::buy_resource_offer(&g, us, them).expect("a surplus pays");
+        assert_eq!(ours[0].item_type, TradeableItem::TRADE_GOLD_PER_TURN);
+        assert!(consider_offer(&g, them, us, &ours, &theirs));
+        resource_trade(&mut g, us, them);
+        assert_eq!(g.players[us].gold_per_turn, 1000 - ours[0].data);
+        assert_eq!(g.player_get_num_available_bonuses(us, wine), 1);
+        g.setup.game_turn += 2 * g.d.defines.peace_treaty_length;
+        reconsider_deals(&mut g, us);
+        assert_eq!(g.player_get_num_available_bonuses(us, wine), 1, "still worth its gold");
+        // A second source of its own: this copy is worth little now.
+        let pg = g.plot_get_owner_plot_group(g.city_plot(g.player_get_capital_city(us).unwrap())).unwrap();
+        g.plot_group_change_num_bonuses(pg, wine, 1);
+        reconsider_deals(&mut g, us);
+        assert_eq!((g.player_get_num_available_bonuses(us, wine), g.players[us].gold_per_turn), (1, 1000));
+    }
+
+    /// Maps are traded one for the other, with gold from the side whose map shows less; the other
+    /// side does not ask.
+    #[test]
+    fn maps_are_traded_for_maps_and_gold() {
+        let (mut g, us, them) = neighbours(43);
+        g.players[them].alignment = g.players[us].alignment;
+        for p in [us, them] {
+            g.players[p].feat_accomplished[FeatType::FEAT_TRUST] = true;
+        }
+        let (tu, tt) = (g.players[us].team, g.players[them].team);
+        for q in g.map.plot_ids().collect::<Vec<_>>() {
+            // We know the west, they everything but the farthest west.
+            g.map.plots[q].revealed[tu] = g.map.xy(q).0 <= 6;
+            g.map.plots[q].revealed[tt] = g.map.xy(q).0 >= 4;
+        }
+        assert!(crate::trade::map_offer(&g, us, them).is_none(), "no map trading yet");
+        g.teams[tu].map_trading_count += 1;
+        assert!(crate::trade::map_offer(&g, them, us).is_none(), "ours shows them less");
+        let (ours, theirs) = crate::trade::map_offer(&g, us, them).expect("a trade of maps");
+        assert!(ours.len() == 2 && theirs.len() == 1, "map and gold for map: {ours:?} {theirs:?}");
+        map_trade(&mut g, us, them);
+        assert!(g.map.plot_ids().all(|q| g.map.plots[q].revealed[tu] && g.map.plots[q].revealed[tt]));
+        assert_eq!(g.players[us].gold, 500 - ours[1].data);
+        assert!(crate::trade::map_offer(&g, us, them).is_none(), "nothing left to show");
+    }
+
+    /// The losing side asks for the bare peace first and pays only a winner that refuses it, then all it
+    /// takes: the tribute makes the peace worth it to the winner, or there is none.
+    #[test]
+    fn a_tribute_for_peace_is_paid_in_full_or_not_at_all() {
+        for (success, treasury) in [(0, 100_000), (50, 100_000), (50, 60)] {
+            let (mut g, us, them) = neighbours(43);
+            let (tu, tt) = (g.players[us].team, g.players[them].team);
+            g.team_declare_war(tu, tt, true, Some(WarPlanType::WARPLAN_LIMITED));
+            for (a, b) in [(tu, tt), (tt, tu)] {
+                g.teams[a].ai_at_war_counter[b] = 30;
+            }
+            // Winning: more than 1.5 times our power, and war success.
+            g.players[us].power = 100;
+            g.players[them].power = 170;
+            g.teams[tt].ai_war_success[tu] = success;
+            g.players[us].gold = treasury;
+            let (our_want, their_want) = (end_war_val_seen(&g, tu, tt), end_war_val_seen(&g, tt, tu));
+            assert!(our_want > their_want);
+            let treaty = vec![td(TradeableItem::TRADE_PEACE_TREATY, 0)];
+            assert_eq!(consider_offer(&g, them, us, &treaty, &treaty), success == 0);
+            let tribute = crate::trade::closing_tribute(&g, them, us, our_want - their_want);
+            assert_eq!(tribute.is_some(), treasury > 1000);
+            if let Some(t) = &tribute {
+                assert!(consider_offer(&g, them, us, &[treaty[0].clone(), t.clone()], &treaty), "all they ask");
+            }
+            let v = View::new(&g, us);
+            manage(&mut g, &v);
+            let bought = success > 0 && tribute.is_some();
+            assert_eq!(g.at_war(tu, tt), success > 0 && !bought);
+            assert_eq!(g.players[us].gold, treasury - if bought { tribute.unwrap().data } else { 0 });
+        }
+    }
+
+    /// A payment is worth the price at the receiver's own value of gold, not the payer's; one the
+    /// payer cannot make whole is not made.
+    #[test]
+    fn a_price_is_paid_in_the_receivers_gold() {
+        let (mut g, us, them) = neighbours(43);
+        g.players[us].gold = 100_000;
+        // A receiver with a deficit and nothing in reserve: gold is worth more to it.
+        g.players[them].gold = 0;
+        g.players[them].gold_per_turn = -1000;
+        let (pct_us, pct_them) = (crate::trade::gold_trade_value_percent(&g, us), crate::trade::gold_trade_value_percent(&g, them));
+        assert_ne!(pct_us, pct_them);
+        for want in [95, 640, 3000] {
+            let (amount, paid) = crate::trade::gold_for_price(&g, us, them, want);
+            assert_eq!(amount, paid);
+            assert!(crate::trade::deal_val(&g, them, us, &gold(paid), false, 1) >= want);
+            assert!(crate::trade::deal_val(&g, them, us, &gold(paid - 10), false, 1) < want, "and no more than that");
+        }
+        g.players[us].gold = 20;
+        assert_eq!(crate::trade::gold_for_price(&g, us, them, 3000).1, 0);
     }
 
     /// The gold the AI gives costs it what it needs it for (`trade::give_val`): asked for all its
