@@ -332,7 +332,9 @@ pub fn form_own(g: &mut Game, p: PlayerId) -> bool {
 
 /// AI master direction of its vassals (docs/VASSALS.md, section 6): mobilizes vassals when
 /// preparing or fighting a war of conquest, sets Assault on the master's war target, and returns
-/// them to Steady (or Economy when the master is in financial trouble) at peace.
+/// them to Steady (or Economy when the master is in financial trouble) at peace. Economy lasts until
+/// the master keeps the research share it wants again, not until the slider first leaves the trouble:
+/// a mandate that turns every few turns has the vassal train soldiers and scrap them.
 pub fn direct_vassals(g: &mut Game, p: PlayerId, war_target: Option<CityId>) {
     if g.players[p].human || g.player_is_barbarian(p) {
         return;
@@ -347,9 +349,10 @@ pub fn direct_vassals(g: &mut Game, p: PlayerId, war_target: Option<CityId>) {
     let preparing = crate::diplomacy::preparing_target(g, team).is_some();
     let broke = crate::production::financial_trouble(g, p);
 
-    let mandate = if at_full_war || preparing {
+    let recovered = crate::economy::spend_pct(g, p) >= crate::finance::target_research(false);
+    let mandate = |g: &Game, v: PlayerId| if at_full_war || preparing {
         ffh_core::vassals::VassalMandate::Mobilize
-    } else if broke {
+    } else if broke || !recovered && crate::finance::economy_vassal(g, v) {
         ffh_core::vassals::VassalMandate::Economy
     } else {
         ffh_core::vassals::VassalMandate::Steady
@@ -361,6 +364,7 @@ pub fn direct_vassals(g: &mut Game, p: PlayerId, war_target: Option<CityId>) {
         _ => ffh_core::vassals::VassalWaypoint::None,
     };
     for v in vassals {
+        let mandate = mandate(g, v);
         let _ = g.player_set_vassal_mandate(p, v, mandate);
         let _ = g.player_set_vassal_war_offense(p, v, at_full_war || preparing);
         let _ = g.player_set_vassal_raid_offense(p, v, false);

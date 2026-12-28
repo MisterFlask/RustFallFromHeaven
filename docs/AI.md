@@ -785,7 +785,9 @@ single hook tagged `bankruptcy-guard`:
   defending a city, city defenders six times and field units twice an untyped unit; never a
   city's last two units that keep it content, a hero, a unit that would defect, a summon. A
   vassal under the Mobilize mandate disbands none; one under Economy also sheds field soldiers
-  beyond two (docs/VASSALS.md).
+  beyond two (`finance::ECONOMY_FIELD_SOLDIERS`; docs/VASSALS.md): only the soldiers that count, not
+  its ships or a garrison in its city's free squad, and its production trains no barbarian force,
+  caster or other field soldier beyond the same two (`finance::economy_army_full`).
   Nothing reads the threats in sight: what was trained is kept and research pays for it. Idle
   workers beyond twice the need go while support keeps research below its target
   (`finance::disband_workers`). Kept alone it cost research around turn 200 (more units paid
@@ -832,7 +834,9 @@ maintenance and commerce buildings (Courthouse, Market, Library, Harbor) by the 
 commerce lost to costs in `production::decide`; a fallback for cities with nothing left to
 build that prefers a worker with work waiting or a garrison upgrade over the strongest unit
 (the fallback is only reached by cities that know no process: `decide` picks a process
-whenever one is available); capping optional units at 12% of the commerce.
+whenever one is available; since 2026-12-27 an AI's city there trains no soldier the treasury cannot
+carry and builds nothing that turn, and `finance::escape_tech` counts the hammers of such cities for the
+first process that makes gold or research); capping optional units at 12% of the commerce.
 
 **Conquest gets no XML weight (superseded 2026-12-07).** `civic_value` started from the civic's
 `iAIWeight` per city. Conquest's is 700, more than any economy civic's other terms, so at turn 300
@@ -2157,7 +2161,8 @@ ported; the judgement is here. Only what a human could see is read.
   would pass to (5.4). A rules change's first AI: not measured as a behaviour.
 - **Directing its vassals** (`direct_vassals`, every turn; docs/VASSALS.md section 6.4): an AI
   master sets each vassal's mandate to Mobilize while at full war or preparing one, Economy in
-  financial trouble, Steady otherwise; its conquest wars on while at war or preparing, its raid
+  financial trouble (until its research is back at 60%, so the mandate does not turn every few
+  turns), Steady otherwise; its conquest wars on while at war or preparing, its raid
   wars off; and, at full war, Assault on the master's war target (`military::war_target`). A
   vassal follows its mandate in production (step 8 of `production::decide`: Economy fields no
   army, Mobilize the wartime target at peace), finance (Mobilize keeps its field army, Economy
