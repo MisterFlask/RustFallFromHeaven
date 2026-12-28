@@ -22,6 +22,9 @@ pub struct View {
     pub danger: Vec<i32>,
     /// Plots our units already target this turn (city sites, builds), to spread them out.
     pub claimed: Vec<PlotIdx>,
+    /// The plots our workers build on or walk to under orders of an earlier turn, with the group
+    /// that has the order (`workers::jobs`): `claimed` starts empty every turn.
+    pub jobs: Vec<(GroupId, PlotIdx)>,
     /// Field army targets near our lands (see `military::find_targets`).
     pub targets: Vec<crate::military::Target>,
     /// Targets already taken by a stack this turn.
@@ -152,6 +155,7 @@ impl View {
             escort_requests: Vec::new(),
             roads: Vec::new(),
             peril: Vec::new(),
+            jobs: Vec::new(),
             targets: Vec::new(),
             target_claims: Vec::new(),
             campaign: Default::default(),
@@ -181,6 +185,8 @@ impl View {
             // The cities in peril (`oracle::peril`, which also records it in the ledger).
             let civ_war = !v.civ_enemies.is_empty();
             for &c in &g.players[p].cities {
+            v.jobs = crate::workers::jobs(g, p);
+            v.guards = crate::victory::guards(g, p);
                 v.peril.extend(crate::oracle::peril(g, Some(&v.forecasts), &mut v.flood, p, c, civ_war));
             }
             // Layer 1's estimate (`oracle::city_threat`), recorded beside `peril` once per

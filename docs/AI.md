@@ -1325,7 +1325,8 @@ before the crews, restored:
   `empire_order`); a work boat comes from any safe governed coastal city, and the first worker of a landmass with none
   of those four cities from its most productive safe one of size 2 or more. Slaves work as workers
   (half a Worker's rate) and are not trained.
-- **Moving** (`workers::worker`, below), for the AI's workers and Slaves; work boats improve
+- **Moving** (`workers::worker`, below), for the AI's workers and Slaves, none to a tile another worker
+  has orders to build on, chosen this turn or on an earlier one (`workers::jobs`); work boats improve
   their resources and are used up; the Lanun's boats cast the Pirate Cove (`civs/lanun.rs`); the
   Doviello turn into Beastmen only the workers beyond the `worker_target` of the land they are on (`civs/doviello.rs`); a
   Trading Post is a worker's job while we own the Frontier Charter (`cards_economy.rs`; for the land
