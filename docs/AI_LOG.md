@@ -21,6 +21,27 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## Why God King early, and the slower technology it was blamed for (2026-12-28; a small fix kept)
+
+- **What for.** The entry below left technology behind until turn 125, and God King was held where City
+  States had been. Was God King the mistake?
+- **No.** With God King refused in every review (16 seeds, 125 turns) turn 100 techs moved -0.3%, production
+  -10% (t -2.8), buildings -11% (t -7.0). City States saves upkeep, and the slider turns it into research;
+  God King makes the capital's hammers. The two are worth about the same (90 and 82 civic points where
+  both are open), so the choice stands.
+- **Where the technology went.** The old government bonus was also read by research, which ran for the
+  technologies of a governed government at the 2,000 cap. Put back in research alone (64 seeds): techs
+  +3.2% at turn 100 (t 3.0) and +4.4% at 125 (t 3.0), buildings -2% to -4%, score level. A trade of
+  hammers for beakers, not a gain, so the bonus stays out.
+- **The fix.** Research counted a better civic at a quarter, the weight of a building, which still has its
+  hammers to pay. A civic costs none: it counts in full now (`research/unlocks.rs`, `civics`). The first 32
+  seeds showed research +18% at turn 100 (t 4.2), 32 fresh ones +0.6%; all 64: techs +0.9% at turn 100
+  (t 1.5), +1.8% at 125 (t 2.2), nothing worse. Kept as right, not as a measured gain.
+- **Tried and dropped.** Pricing the civics at the cities we will have a horizon on (the city-count
+  maintenance of a young empire grows about fourfold in 30 turns, its output twofold): nothing on top of
+  the fix (32 seeds). The older, laxer `escape_tech`: no difference (16 seeds).
+- **What checks it:** `a_civics_gain_counts_in_full` (research.rs).
+
 ## A vassal is one plan among several; governments without a bonus (2026-12-28; the owner's design; kept)
 
 - **What for.** The owner, on the Carcosa an AI handed to an Infernal vassal: vassalizing a city is
@@ -57,12 +78,17 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 - **Judged at the decisions** (about 700 conquered cities that could be handed over): 2 were, where
   the old rule would have given away 143; no vassal of its own cities was formed. At 50 turns none of
   the kept cities made less than its maintenance.
-- **The whole change against the build before it** (32 seeds, 6 civs, Marches, 175 turns at Quick):
-  cities handed to vassals 140 -> 6 (captures 281 -> 274). Turn 100: techs -6.6% (t -3.6), research -17% (t -3.0),
-  production +5% (t 2.0), city maintenance +68%, as God King is held where City States was. Turn 150:
-  level (techs -3.4%, t -1.6). Turn 175: cities +7% (t 2.4), population +7% (t 1.9), techs +0.2%.
-  Kept as the right design; the slower technology before turn 125 is its known cost, and why God King
-  is chosen early although City States researches faster is the next thing to look at.
+- **The whole change against the commit before it** (`01a1ddace`; 64 seeds, 6 civs, Marches, 175 turns
+  at Quick; corrected 2026-12-28: the first figures here were taken against an older build that lacked
+  other rules changes): cities handed to vassals 314 -> 17, captures 627 -> 548, wars declared 664 -> 483.
+
+  | turn | techs | production | buildings | cities | score |
+  |---|---|---|---|---|---|
+  | 100 | -4.5% (t -4.2) | +7.5% (t 4.3) | +16% (t 6.8) | +2% | +1% |
+  | 150 | -1% | +6% (t 2.2) | +12% (t 4.7) | +3% (t 2.3) | +3% (t 4.5) |
+  | 175 | +1% | +9% (t 2.6) | +15% (t 5.4) | +8% (t 4.6) | +7% (t 6.6) |
+
+  Slower technology before turn 125 for more production is its known price (next entry).
 - **A review of the first version found**, all fixed before the comparison above: colony maintenance and
   a conquered city's courthouse left out, a civic's maintenance taken out at another gold weight than
   it was put in at, a government's gain not split by city, a Spiritual leader's bar higher than the
