@@ -143,7 +143,7 @@ pub(crate) fn garrison_need(g: &Game, c: CityId, threat: i32, held: bool) -> i32
     if prod::barbarian_lair_near(g, p, plot, 3) || !held && prod::barbarians_near(g, p, plot, 3) {
         needed += 1;
     }
-    if !crate::economy::can_afford_unit(g, p, true, prod::civ_enemies_at_war(g, p)) && threat == 0 && !crate::ext::keeps_garrison(g, p) {
+    if !crate::economy::can_afford_defender(g, p, prod::civ_enemies_at_war(g, p)) && threat == 0 && !crate::ext::keeps_garrison(g, p) {
         needed = needed.min(1);
     }
     // A probe's garrison (probes.rs).

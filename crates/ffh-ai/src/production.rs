@@ -1140,7 +1140,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
         if ctx.broke && ctx.threat == 0 && !keeps_garrison {
             needed = needed.min(1 + i32::from(ctx.capital));
         }
-        if !ctx.afford && ctx.threat == 0 && !keeps_garrison {
+        if ctx.threat == 0 && !keeps_garrison && !crate::economy::can_afford_defender(g, p, ctx.at_war) {
             needed = needed.min(1 + i32::from(ctx.capital));
         }
         needed += crate::victory::guard(g, c); // victory-pursuit

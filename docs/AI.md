@@ -713,6 +713,10 @@ takes the marginal unit cost (handicap and AI percentages and inflation as they 
 against the gold the empire would make at that slider. A soldier an unused civic allowance would
 cover (Aristocracy's two free soldiers a city) costs nothing (`economy::marginal_unit_cost_x100`).
 Without it, AIs that had run out of buildings trained units until research was at zero and nothing
+A soldier for the field also costs what the soldiers' upkeep curve adds for him
+(`economy::field_soldier_cost_x100`, since 2026-12-27: with 10 soldiers past the allowance the next costs 11
+gold before the difficulty's percentages), unless a commissioned army has a place for him; a city
+defender does not (`can_afford_defender`), for the curve leaves a squad in each city out.
 but units was left to build.
 
 **Citizens** (`governor.rs`, in ffh-core; replaces `AI_assignWorkingPlots` and is used by the
