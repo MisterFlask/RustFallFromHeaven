@@ -79,6 +79,7 @@ pub mod research;
 pub mod reserves;
 pub mod sea_ice;
 pub mod sites;
+pub mod specialty;
 pub mod squads;
 pub mod stranded;
 pub mod switches;
@@ -433,6 +434,11 @@ impl Controller for Ai {
     /// the promotion the AI would pick for it.
     fn choose_promotion(&self, g: &Game, u: UnitId) -> Option<PromotionType> {
         units::best_promotion(g, u)
+    }
+
+    /// A city's permanent perk (docs/SPECIALTIES.md).
+    fn choose_specialty(&self, g: &Game, c: CityId) -> Option<usize> {
+        specialty::choose(g, c)
     }
 
     fn choose_free_bonus(&self, g: &Game, p: PlayerId, _c: CityId, _b: BuildingType, options: &[BonusType]) -> Option<BonusType> {

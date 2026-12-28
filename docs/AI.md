@@ -283,8 +283,10 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
    researches its way out, see Finance; the victory goal's techs beeline, see Victory pursuit);
    civics every 10 turns when the summed gain in civic value exceeds a flat 100
    (`valuation::CIVIC_SWITCH_GAIN`; the full difference, also between two civics worth less than
-   nothing, as Despotism and God King; the anarchy's length is not weighed; sooner under a
-   structural deficit; a Spiritual leader every 2 turns at 40, see "Leader traits"; one adopted in
+   nothing, as Despotism and God King), once the anarchy's turns at the empire's output are paid over
+   the horizon (`empire::anarchy_cost`; a civic whose own gain does not pay for the turns it adds is
+   left out); sooner under a
+   structural deficit (a Spiritual leader every 2 turns at 40, see "Leader traits"; one adopted in
    a deal is kept while the deal's timer runs, `ai_civic_timer`, as is a religion);
    state religion (`empire::religion`, "The state religion"), the first at once, then every 5 turns; the culture slider while we bid for the most cultured city
    (`victory::culture_slider`, 20 or 40%, see Victory pursuit), then the highest research slider
@@ -419,7 +421,8 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
 ## Cities
 
 **Production** (`production.rs`): `production::decide` is a priority list, evaluated when a
-city's queue empties (a process at the head is re-decided every turn, so a city is never idle).
+city's queue empties (a process at the head is re-decided every turn, so a city is idle only where no
+building is left, no process is known, and the treasury cannot carry another soldier: `fallback`).
 It runs as written in a city we rule by hand: every city under Despotism or God King. Under any
 other government a governor picks the city's own builds and this ladder gives only the empire
 orders ("Governors" below). A barbarian city uses FfH's own list, except that a stronghold holding
@@ -792,7 +795,9 @@ single hook tagged `bankruptcy-guard`:
   defending a city, city defenders six times and field units twice an untyped unit; never a
   city's last two units that keep it content, a hero, a unit that would defect, a summon. A
   vassal under the Mobilize mandate disbands none; one under Economy also sheds field soldiers
-  beyond two (docs/VASSALS.md).
+  beyond two (`finance::ECONOMY_FIELD_SOLDIERS`; docs/VASSALS.md): only the soldiers that count, not
+  its ships or a garrison in its city's free squad, and its production trains no barbarian force,
+  caster or other field soldier beyond the same two (`finance::economy_army_full`).
   Nothing reads the threats in sight: what was trained is kept and research pays for it. Idle
   workers beyond twice the need go while support keeps research below its target
   (`finance::disband_workers`). Kept alone it cost research around turn 200 (more units paid
@@ -839,7 +844,9 @@ maintenance and commerce buildings (Courthouse, Market, Library, Harbor) by the 
 commerce lost to costs in `production::decide`; a fallback for cities with nothing left to
 build that prefers a worker with work waiting or a garrison upgrade over the strongest unit
 (the fallback is only reached by cities that know no process: `decide` picks a process
-whenever one is available); capping optional units at 12% of the commerce.
+whenever one is available; since 2026-12-27 an AI's city there trains no soldier the treasury cannot
+carry and builds nothing that turn, and `finance::escape_tech` counts the hammers of such cities for the
+first process that makes gold or research); capping optional units at 12% of the commerce.
 
 **Conquest gets no XML weight (superseded 2026-12-07).** `civic_value` started from the civic's
 `iAIWeight` per city. Conquest's is 700, more than any economy civic's other terms, so at turn 300
@@ -917,8 +924,9 @@ the routes fill their limit, less the foreign routes it closes, ours and those i
 stays where the rules cannot price the civic: the government (it decides who runs the cities;
 governing every city measured worse, docs/GOVERNORS.md: since 2026-12-23 every government run
 through governors has the option's highest weight, Theocracy only with a state religion, and
-Despotism and God King, run by hand, keep their negative ones: `government_weight`) and a council's membership (Membership, not derived). Hurrying, the
-great-people rate and enslavement are not priced; Slavery and Arete lost their XML weight too.
+Despotism and God King, run by hand, keep their negative ones: `government_weight`) and a council's membership (Membership, not derived). A civic's
+Great Person points are priced as a building's (`valuation::GREAT_PERSON_POINT`, since 2026-12-27).
+Hurrying and enslavement are not priced; Slavery and Arete lost their XML weight too.
 A civic's free experience and war weariness keep their old constants; the leader's favourite adds
 `valuation::CIVIC_SWITCH_GAIN`, the gain a review asks before a change (until 2026-12-23 300 + 50 a
 city, which kept favourites the rules price as a loss).
@@ -1343,7 +1351,8 @@ before the crews, restored:
   `empire_order`); a work boat comes from any safe governed coastal city, and the first worker of a landmass with none
   of those four cities from its most productive safe one of size 2 or more. Slaves work as workers
   (half a Worker's rate) and are not trained.
-- **Moving** (`workers::worker`, below), for the AI's workers and Slaves; work boats improve
+- **Moving** (`workers::worker`, below), for the AI's workers and Slaves, none to a tile another worker
+  has orders to build on, chosen this turn or on an earlier one (`workers::jobs`); work boats improve
   their resources and are used up; the Lanun's boats cast the Pirate Cove (`civs/lanun.rs`); the
   Doviello turn into Beastmen only the workers beyond the `worker_target` of the land they are on (`civs/doviello.rs`); a
   Trading Post is a worker's job while we own the Frontier Charter (`cards_economy.rs`; for the land
@@ -2219,7 +2228,8 @@ ported; the judgement is here. Only what a human could see is read.
   would pass to (5.4). A rules change's first AI: not measured as a behaviour.
 - **Directing its vassals** (`direct_vassals`, every turn; docs/VASSALS.md section 6.4): an AI
   master sets each vassal's mandate to Mobilize while at full war or preparing one, Economy in
-  financial trouble, Steady otherwise; its conquest wars on while at war or preparing, its raid
+  financial trouble (until its research is back at 60%, so the mandate does not turn every few
+  turns), Steady otherwise; its conquest wars on while at war or preparing, its raid
   wars off; and, at full war, Assault on the master's war target (`military::war_target`). A
   vassal follows its mandate in production (step 8 of `production::decide`: Economy fields no
   army, Mobilize the wartime target at peace), finance (Mobilize keeps its field army, Economy
@@ -3084,7 +3094,8 @@ priorities, and the AI's empire orders.
 
 - **The governor's production** (`decide`, called by `production::choose` for a governed city): the
   garrison the city's danger asks for (`garrison_need`: one defender, the threat's, the rival
-  civilizations', the role's), or before its soldier the guards' upgrade where the forecasts say it
+  civilizations', the role's, and for an AI a lifeboat's or a victory city's extra ones,
+  `victory::guard` and `ending::guard`), or before its soldier the guards' upgrade where the forecasts say it
   holds better, and after it the upgrade asked alone (the fortification demand, "Cities"; why
   `governor_fortify`, which in a city whose garrison is endangered also drops its empire orders, `defender_first`); a building that opens units, by the ladder's own rules
   (`unit_building`: `production::enabler_building` in a safe city of size 2, else
@@ -3136,7 +3147,7 @@ priorities, and the AI's empire orders.
   answer is taken, so an answer the governor owns and will not act on stops every step below it for
   as long as it is given. In a governed city the ladder therefore stops at such a step only where
   the governor does the same (`production::decide`, `governed`): its garrison quota is the
-  governor's (`garrison_need`, not the hand-run quota with its capital defender and victory guard),
+  governor's (`garrison_need`, not the hand-run quota with its capital defender),
   its `unit_enabler` step is skipped, and a hook that asks for one particular ordinary building or a
   process (the caster corps' Mage Guild, the campaign's Siege Workshop, a civilization's or a
   trait's building, the culture process of a victory) is passed over. Its general building steps
@@ -5272,7 +5283,8 @@ Nothing happens before the counter reaches 100. From then on each civilization h
 
 - **Hold**: its team, or a vassal of it, holds a lifeboat. Holding it until the timer runs out
   is its victory plan (`Goal::Lifeboat`); the lifeboat keeps 3 more defenders
-  (`ending::guard`, beside `victory::guard`).
+  (`ending::guard`, beside `victory::guard`), above the garrison quota of production, a governor's too
+  (`governor::garrison_need`), and of placement (`units::garrison_quota`, through `View::guards`).
 - **Seek**: it can win by holding a lifeboat and holds none. Every lifeboat it does not hold is
   a target.
 - **Destroy**: the Infernals, the Scorched Host, the Sheaim and a civilization of Hyborem's Contract: they

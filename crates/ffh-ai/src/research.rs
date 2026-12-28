@@ -233,7 +233,7 @@ fn make_ctx(g: &Game, p: PlayerId) -> Ctx {
     }
     ctx.civics = crate::empire::CivicChoices::new(g, p);
     ctx.home_full = crate::naval::home_is_full(g, p) || crate::naval::settler_waits_for_ship(g, p);
-    ctx.idle_cities = pl.cities.iter().filter(|&&c| !g.d.buildings.keys().any(|b| g.city_can_construct(c, b, false, false, false))).count() as i32;
+    ctx.idle_cities = pl.cities.iter().filter(|&&c| crate::production::nothing_to_build(g, c)).count() as i32;
     ctx.has_process = g.d.processes.iter().any(|pr| pr.tech_prereq.map_or(true, |t| g.team_is_has_tech(ctx.team, Some(t))));
     // A transport one of our ports can train (the rules' check, as production's): the
     // Trireme also needs Bronze Working and copper, so Sailing alone left copper-less civs

@@ -601,7 +601,9 @@ fn cross_check(g: &Game, report: &dyn Fn(&'static str, String)) {
 
     kind.set("governors");
     // This game's governors (docs/GOVERNORS.md): a governed city always has production and a
-    // role; under a governed civic every city is governed.
+    // role; under a governed civic every city is governed. (An AI's city that knows no process may
+    // build nothing where all it could make is a soldier the treasury cannot carry: docs/AI.md,
+    // "Cities".)
     for p in g.player_ids() {
         let civics_govern = g.player_civics_govern(p);
         for &c in &g.players[p].cities {
@@ -609,7 +611,8 @@ fn cross_check(g: &Game, report: &dyn Fn(&'static str, String)) {
             if civics_govern && !g.cities[c].outpost && !g.city_is_governed(c) {
                 fail(format!("city {} of player {} is run by hand under a governed civic", g.cities[c].name, p.0));
             }
-            if g.city_is_governed(c) && g.cities[c].order_queue.is_empty() {
+            let may_idle = !g.players[p].human && !g.d.processes.keys().any(|pr| g.city_can_maintain(c, pr, false));
+            if g.city_is_governed(c) && g.cities[c].order_queue.is_empty() && !may_idle {
                 fail(format!("governed city {} of player {} has no production", g.cities[c].name, p.0));
             }
             if g.city_is_governed(c) && g.cities[c].role.is_none() {

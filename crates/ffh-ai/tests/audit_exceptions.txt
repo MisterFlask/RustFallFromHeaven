@@ -236,6 +236,7 @@ reader | food | empire.rs | civic_food_value | handled | - | 0 under ignore_food
 reader | food | empire.rs | old_value | handled | - | valuation.rs eaten_weights gives food no weight
 reader | food | empire.rs | derived_value plot_change | safe | - | hammers and commerce, or a yield by index for city_value
 reader | food | empire.rs | conversion_cost | safe | - | sums hammers and commerce only
+reader | food | empire.rs | turn_output | safe | - | sums hammers and commerce only
 reader | food | valuation.rs | health_points | handled | - | 0 under ignore_food
 reader | food | valuation.rs | happiness_points | handled | - | a citizen to come is worth nothing under ignore_food (growth_times); an angry citizen made content works
 reader | food | valuation.rs | no_unhappiness_points | handled | - | the growths past the cap come by growth_times, none under ignore_food; an angry citizen made content works
@@ -252,6 +253,7 @@ reader | food | valuation.rs | horizon yield_points weighted_yield_points specia
 reader | food | valuation.rs | golden_age_points | safe | - | a golden age adds hammers and commerce, no food (yields.jsonc)
 reader | food | values.rs | building_value building_food_value | handled | - | static, without a player: research/unlocks.rs takes building_food_value off under ignore_food
 reader | food | research.rs | builds_value | handled | - | valuation.rs eaten_weights gives food no weight, and a farm is left out under ignore_food
+reader | food | specialty.rs | value | handled | - | through empire.rs civic_food_value, 0 under ignore_food, whose cities are not offered the food perks either (city_specialty_eligible)
 reader | food | code_effects.rs | terrain_value | handled | - | valuation.rs eaten_weights gives food no weight
 reader | food | magic.rs | terraform_value | handled | - | valuation.rs eaten_weights gives food no weight
 reader | food | events.rs | value | handled | - | valuation.rs eaten_weights gives food no weight, and stored food counts 0; a population change is real and counts
@@ -293,6 +295,7 @@ reader | happiness | events.rs | happy_w | handled | - | 0 in a city without unh
 reader | happiness | events.rs | trait_value | safe | - | through happy_w (its row)
 reader | happiness | research.rs | tech_value_static | handled | - | a tech's happiness counts the cities that know unhappiness
 reader | happiness | research/unlocks.rs | building | handled | - | takes values.rs happiness_value off where the city, or every city, knows no unhappiness; its bonus asks for a city at its cap
+reader | happiness | specialty.rs | value | safe | - | the room for a second citizen, asked as the rule does (city_population_growth): city_unhappy_level is 0 without unhappiness
 reader | happiness | values.rs | happiness_value | handled | - | static, without a player: research/unlocks.rs takes happiness_value off where no unhappiness is known
 reader | happiness | expansion.rs | facts | safe | - | the margin settler_choice asks to be 0 or less; without unhappiness the city grows on, as it should
 reader | happiness | workers.rs | food_weight clearing_value | safe | - | without unhappiness the margin stays above 0: food keeps its growth weight, rightly; clearing_value asks for a civic's happy forests
@@ -329,6 +332,7 @@ reader | specialists | production.rs | new_slots | handled | - | asks player_is_
 reader | specialists | production.rs | economy_value generic_building_value | safe | - | slots through new_slots (the row above); a free specialist needs none
 reader | specialists | valuation.rs | specialist_points_at | safe | - | the default specialist, which every city has
 reader | specialists | traits.rs | gp_city_score | handled | - | asks player_is_specialist_valid for slots without limit
+reader | specialists | specialty.rs | value | safe | - | counts the specialists the city has
 reader | specialists | civs/svartalfar.rs | settled_great_people | safe | - | counts the great people settled in a rival's city
 
 # --- Readers of the city cap ---------------------------------------------------------------------
@@ -369,7 +373,7 @@ reader | civ_table | units.rs | upkeep | handled | - | the unit's own line (`upg
 reader | civ_table | traits.rs | adept_techs mages_open | safe | - | the adept's line of the owner, which every civilization has
 reader | civ_table | prices.rs | city_parts | safe | - | the price of a settler
 reader | civ_table | probes.rs | attacker_strength | safe | - | a probe's own measure (docs/PROBES.md)
-reader | civ_table | victory.rs | tower_state altar_city altar_eta next_altar_stage goal_techs production guard | safe | - | the towers and the Altar are the same building for every civilization
+reader | civ_table | victory.rs | tower_state altar_city altar_eta next_altar_stage goal_techs production guard_for | safe | - | the towers and the Altar are the same building for every civilization
 reader | civ_table | warships.rs | seafaring | safe | - | whether the civilization has a warship of its own
 reader | civ_table | cards_battle_more.rs | legion_units | safe | - | compares two civilizations' tables on purpose; the buildings by the city's city_civilization_type
 reader | civ_table | civs/mod.rs | unique_units | safe | - | the civilization's own units on purpose

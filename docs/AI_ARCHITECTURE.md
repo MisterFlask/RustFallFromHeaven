@@ -552,7 +552,7 @@ term for effects that do not move the turn's yields (experience, war weariness, 
 bans), and weigh the sum against the anarchy.
 
 Phase 4b derived the civics term by term instead (5.3), so a new kind of civic effect still needs a
-term in `derived_value`, and the anarchy is not weighed. `COMMISSION_OUTRIGHT` stayed: on the
+term in `derived_value`. The review weighs the sum against the anarchy (`empire::anarchy_cost`). `COMMISSION_OUTRIGHT` stayed: on the
 derived values too, its removal cost gold and research, since the saving is a floor of the civic's
 worth. The counterfactual remains the way to R1 for civics if they are taken up again (open question
 4).
@@ -564,7 +564,7 @@ Each is named in `valuation.rs` (whose module doc has the detail) unless said ot
   derived values only; the flat weights have no horizon.
 - The research rate: 9 against production's 15 in building points (a beaker 0.6 of a hammer).
 - `CIVIC_SWITCH_GAIN`: the gain required to switch civics, 100 civic points (40 for a Spiritual
-  leader).
+  leader), after the anarchy's cost.
 - The reserve turns below which gold's value starts to rise: the horizon.
 - `trade::GOLD_LAST_COIN_X` (4): the price of the last gold an AI gives in a deal before its
   floor, in multiples of its spare gold's price (`trade::gold_give_cost`; docs/AI.md, "Resources

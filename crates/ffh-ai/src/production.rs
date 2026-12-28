@@ -2,7 +2,7 @@
 //! Python): a priority list -- garrison, emergency defense, the first worker, settlers while
 //! good sites remain, minimal army, more workers, buildings by marginal value per turn of
 //! production, army to its target, casters, missionaries -- then a process. Whatever happens,
-//! a city is never left without an order (`fallback`). Barbarian cities train from FfH's fixed
+//! a city is left without an order only when all it could make is a soldier the treasury cannot carry (`fallback`). Barbarian cities train from FfH's fixed
 //! list instead; a barbarian True Wonder stronghold trains only what refills its garrison, and
 //! may be left without an order ([`stronghold`], docs/CARDS.md section 1).
 
@@ -81,12 +81,15 @@ pub(crate) fn choose_by(ai: &Ai, g: &mut Game, c: CityId, w: Writer) {
         push(g, c, choice, w);
     }
     if g.cities[c].order_queue.is_empty() {
-        // Never leave a city idle: anything it can make.
+        // Anything it can make, short of a soldier the treasury cannot carry.
         if let Some(choice) = fallback(g, c) {
             crate::trace!(g, p, "{} size {} falls back to {}", g.cities[c].name, g.cities[c].population, choice_name(g, choice));
             g.tel_decision(p, "production", type_name(g, choice), "fallback", 0, String::new);
             dlog::production(g, p, c, choice, "fallback");
             push(g, c, choice, w);
+        } else {
+            crate::trace!(g, p, "{} size {} builds nothing: no soldier we could pay for", g.cities[c].name, g.cities[c].population);
+            g.tel_decision(p, "production", "nothing", "unaffordable", 0, String::new);
         }
     }
 }
@@ -292,17 +295,27 @@ fn switch_gets_defence(ai: &Ai, g: &Game, c: CityId) -> bool {
     }
 }
 
-/// Last resort when the priority list found nothing: the cheapest useful building, else the
-/// strongest land unit per hammer, else any process.
+/// May city `c` build `b` when asked for anything at all ([`fallback`])? A governed city's wonders
+/// and palaces are the player's empire orders (docs/GOVERNORS.md).
+fn may_build(g: &Game, c: CityId, b: BuildingType) -> bool {
+    building_allowed(g, c, b) && g.city_can_construct(c, b, false, false, false) && !(g.city_is_governed(c) && g.order_may_be_empire(OrderType::ORDER_CONSTRUCT, b.i()))
+}
+
+/// Has city `c` no building left to build ([`may_build`])? Only units and processes are left to it.
+pub(crate) fn nothing_to_build(g: &Game, c: CityId) -> bool {
+    !g.d.buildings.keys().any(|b| may_build(g, c, b))
+}
+
+/// Last resort when the priority list found nothing: the cheapest useful building, else a worker,
+/// else a land unit the treasury can carry, else any process. An AI's city with none of these builds
+/// nothing this turn (the rules ask again every turn): its garrison has its quota, or the list would
+/// have asked for it, and one more soldier an empire cannot pay for takes the gold of the research
+/// that would open a building or a process, for as long as the city stays without one.
 fn fallback(g: &Game, c: CityId) -> Option<Choice> {
     let d = g.d;
     let mut best: Option<(BuildingType, i32)> = None;
     for b in d.buildings.keys() {
-        if !building_allowed(g, c, b) || !g.city_can_construct(c, b, false, false, false) {
-            continue;
-        }
-        // A governed city's wonders and palaces are the player's empire orders (docs/GOVERNORS.md).
-        if g.city_is_governed(c) && g.order_may_be_empire(OrderType::ORDER_CONSTRUCT, b.i()) {
+        if !may_build(g, c, b) {
             continue;
         }
         let turns = g.city_production_turns_left_building(c, b, 0);
@@ -321,16 +334,19 @@ fn fallback(g: &Game, c: CityId) -> Option<Choice> {
             return Some(Choice::Train(u, UnitAIType::UNITAI_WORKER));
         }
     }
-    // Field units (they hunt and campaign) rather than garrisons the treasury cannot carry.
-    // When the treasury cannot carry more, the strongest one (support costs the same for any
-    // unit, and the weakest are the ones disbanded): the hammers buy quality, not numbers.
-    let at_war = civ_enemies_at_war(g, p);
-    let unit = if crate::economy::can_afford_unit(g, p, true, at_war) { best_unit(g, c, Role::Attack) } else { strongest_unit(g, c, Role::Attack) };
-    if let Some(u) = unit {
-        return Some(Choice::Train(u, UnitAIType::UNITAI_ATTACK));
-    }
-    if let Some(u) = best_unit(g, c, Role::Defense) {
-        return Some(Choice::Train(u, UnitAIType::UNITAI_CITY_DEFENSE));
+    // Field units (they hunt and campaign) rather than garrisons. When the treasury cannot carry
+    // more, a human's governed city, which must have an order, trains the strongest one (support
+    // costs the same for any unit); so does a barbarian city its list gave nothing, whose units cost
+    // it nothing.
+    let afford = crate::economy::can_afford_unit(g, p, true, civ_enemies_at_war(g, p)) && !crate::finance::economy_army_full(g, p);
+    if afford || g.players[p].human || g.player_is_barbarian(p) {
+        let unit = if afford { best_unit(g, c, Role::Attack) } else { strongest_unit(g, c, Role::Attack) };
+        if let Some(u) = unit {
+            return Some(Choice::Train(u, UnitAIType::UNITAI_ATTACK));
+        }
+        if let Some(u) = best_unit(g, c, Role::Defense) {
+            return Some(Choice::Train(u, UnitAIType::UNITAI_CITY_DEFENSE));
+        }
     }
     d.processes.keys().find(|&pr| g.city_can_maintain(c, pr, false)).map(Choice::Maintain)
 }
@@ -1204,7 +1220,11 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     let attackers = field_army(g, p);
     let squad = g.player_squad_places(p).max(1);
     let min_army = if ctx.broke { (squad - 1).max(1) + ctx.n_cities / 4 } else { squad + ctx.n_cities / 2 };
-    if attackers < min_army && (ctx.production >= 3 || settler == SettlerPlan::Soon) && (ctx.afford || attackers == 0) {
+    // A vassal under the Economy mandate keeps the few field soldiers the finances leave it
+    // (`finance::disband_military`): any more would be scrapped as they are trained.
+    let army_full = crate::finance::economy_army_full(g, p);
+    let min_army = if crate::finance::economy_vassal(g, p) { crate::finance::ECONOMY_FIELD_SOLDIERS } else { min_army };
+    if attackers < min_army && !army_full && (ctx.production >= 3 || settler == SettlerPlan::Soon) && (ctx.afford || attackers == 0) {
         if let Some(u) = attacker_unit(g, c, Role::Attack, attackers) {
             return Some((Choice::Train(u, UnitAIType::UNITAI_ATTACK), "barbarian_force"));
         }
@@ -1234,7 +1254,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     }
 
     // The caster corps (casters.rs).
-    if safe && ctx.afford && !ctx.broke {
+    if safe && ctx.afford && !ctx.broke && !army_full {
         if let Some(choice) = crate::casters::production(g, c, ctx.at_war, attackers).filter(|ch| !governor_builds(ch)) {
             return Some((choice, "caster_corps"));
         }
@@ -1310,7 +1330,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
         } // siege-campaigns
     }
     // The great-person cards' units (docs/CARDS.md).
-    if afford_army {
+    if afford_army && !army_full {
         if let Some(choice) = crate::ext::army_demand(ai, g, &ask, |ch| !governor_builds(ch)) {
             return Some(choice);
         }
@@ -1425,7 +1445,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
             return Some((Choice::Construct(b), "building_interleave"));
         }
     }
-    if settler == SettlerPlan::Soon && ctx.afford {
+    if settler == SettlerPlan::Soon && ctx.afford && !army_full {
         // Cheap units while the city grows: they explore, escort and hunt.
         if let Some(u) = best_unit(g, c, Role::Attack) {
             return Some((Choice::Train(u, UnitAIType::UNITAI_ATTACK), "army"));
@@ -1435,7 +1455,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     // 10. Casters and missionaries.
     let mages = count_mages(g, p);
     let mage_target = (ctx.n_cities + 2) / 4 + leader.map_or(0, |l| i32::from(l.ai_value_mage > 100));
-    if mages < mage_target && ctx.afford {
+    if mages < mage_target && ctx.afford && !army_full {
         if let Some(u) = best_unit(g, c, Role::Mage) {
             return Some((Choice::Train(u, UnitAIType::UNITAI_MAGE), "caster"));
         }
@@ -1465,7 +1485,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     // (this game's rule, docs/PORTING.md "Changes from FFH2"), the sink for spare production; only
     // while one more unit's upkeep is affordable, and in a city that finishes it within
     // ELITE_MAX_TURNS.
-    if ctx.afford {
+    if ctx.afford && !army_full {
         let national = |u: UnitType| d.units[u].unit_class_type.is_some_and(|k| ffh_core::utils::is_soft_limited_unit_class(d, k));
         if let Some(u) = best_unit_where(g, c, Role::Attack, national).filter(|&u| g.city_production_turns_left_unit(c, u, 0) <= ELITE_MAX_TURNS) {
             return Some((Choice::Train(u, UnitAIType::UNITAI_ATTACK), "elite"));
@@ -2812,6 +2832,79 @@ pub(crate) fn compare_projects(g: &Game, c: CityId) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A city with nothing left to build and no process known trains a soldier only while the
+    /// treasury can carry one; else it builds nothing, and the way out of the deficit leads to the
+    /// technology of a process.
+    #[test]
+    fn a_broke_city_with_nothing_to_build_trains_no_soldier() {
+        let mut g = crate::testkit::one_landmass_game(4);
+        let (d, p) = (g.d, PlayerId(0));
+        let c = g.player_init_city(p, 5, 5, true, true);
+        let (warrior, worker) = (d.t::<UnitType>("UNIT_WARRIOR"), d.t::<UnitType>("UNIT_WORKER"));
+        for _ in 0..25 {
+            g.player_init_unit(p, warrior, 5, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        }
+        for _ in 0..2 {
+            g.player_init_unit(p, worker, 5, 5, Some(UnitAIType::UNITAI_WORKER), None);
+        }
+        while let Some(b) = d.buildings.keys().find(|&b| may_build(&g, c, b)) {
+            g.city_set_num_real_building(c, b, 1);
+        }
+        assert!(nothing_to_build(&g, c) && !d.processes.keys().any(|pr| g.city_can_maintain(c, pr, false)));
+        g.players[p].gold_per_turn = 500;
+        assert!(matches!(fallback(&g, c), Some(Choice::Train(_, UnitAIType::UNITAI_ATTACK))), "{:?}", fallback(&g, c));
+        g.players[p].gold_per_turn = -500;
+        assert_eq!(fallback(&g, c), None);
+
+        g.city_set_base_yield_rate(c, YieldType::YIELD_PRODUCTION, 20);
+        let out = crate::finance::escape_tech(&g, p).expect("a way out of the deficit");
+        assert!(d.processes.iter().any(|pr| pr.tech_prereq == Some(out)), "{}", d.techs[out].base.type_);
+        // (A human's governed city must have an order.)
+        g.players[p].human = true;
+        assert!(fallback(&g, c).is_some());
+    }
+
+    /// A vassal under the Economy mandate trains no barbarian force beyond the field soldiers its
+    /// finances keep, and what they shed is soldiers, not ships.
+    #[test]
+    fn an_economy_vassal_keeps_two_field_soldiers_and_its_ships() {
+        let mut g = crate::testkit::one_landmass_game(4);
+        let (d, p) = (g.d, PlayerId(0));
+        let c = g.player_init_city(p, 5, 5, true, true);
+        g.player_init_city(PlayerId(1), 15, 5, true, true);
+        crate::testkit::remove_guards(&mut g);
+        let (t, master) = (g.players[p].team, g.players[PlayerId(1)].team);
+        g.team_meet(t, master, false);
+        g.team_set_vassal(t, master, true, false);
+        assert!(g.team_is_a_vassal(t));
+        g.teams[t].vassal_mandate = ffh_core::vassals::VassalMandate::Economy;
+        g.players[p].gold_per_turn = 500;
+        let (warrior, galley) = (d.t::<UnitType>("UNIT_WARRIOR"), d.t::<UnitType>("UNIT_GALLEY"));
+        for x in [6, 7, 8, 9] {
+            g.player_init_unit(p, warrior, x, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        }
+        // (The three soldiers of a city's free garrison are not field soldiers.)
+        for _ in 0..3 {
+            g.player_init_unit(p, warrior, 5, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        }
+        for _ in 0..2 {
+            g.player_init_unit(p, galley, 1, 5, Some(UnitAIType::UNITAI_ASSAULT_SEA), None);
+        }
+        assert_eq!(g.player_vassal_field_soldiers(p), 4);
+        crate::finance::disband_military(&mut g, p);
+        let field = |g: &Game| g.players[p].units.iter().filter(|&&u| g.units[u].unit_type == warrior && g.map.plots[g.unit_plot(u)].plot_city.is_none()).count();
+        let ships = g.players[p].units.iter().filter(|&&u| g.units[u].unit_type == galley).count();
+        assert_eq!((field(&g), ships, garrison(&g, p, g.city_plot(c)).0), (2, 2, 3));
+        let asks = |g: &Game| decide(&crate::Ai::new(), g, c).map(|(_, why)| why);
+        assert_ne!(asks(&g), Some("barbarian_force"));
+        g.teams[t].vassal_mandate = ffh_core::vassals::VassalMandate::Steady;
+        g.city_set_base_yield_rate(c, YieldType::YIELD_PRODUCTION, 10);
+        for _ in 0..3 {
+            g.player_init_unit(p, d.t::<UnitType>("UNIT_WORKER"), 5, 5, Some(UnitAIType::UNITAI_WORKER), None);
+        }
+        assert_eq!(asks(&g), Some("barbarian_force"), "under another mandate it does");
+    }
 
     fn trains_garrison(g: &Game, c: CityId) -> bool {
         matches!(decide(&crate::Ai::new(), g, c), Some((Choice::Train(_, UnitAIType::UNITAI_CITY_DEFENSE), _)))

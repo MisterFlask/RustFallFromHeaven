@@ -517,6 +517,11 @@ impl Controller for HumanController {
         options.get(i).copied()
     }
 
+    /// A city's perk (asked only for a seat the AI plays: a human chooses in the city screen).
+    fn choose_specialty(&self, g: &Game, c: CityId) -> Option<usize> {
+        self.advisor.choose_specialty(g, c)
+    }
+
     /// The cards: the resource of Agares's Well, blocking.
     fn choose_free_bonus(&self, g: &Game, p: PlayerId, c: CityId, b: BuildingType, options: &[BonusType]) -> Option<BonusType> {
         let advice = self.suggest(g, |g| self.advisor.choose_free_bonus(g, p, c, b, options));

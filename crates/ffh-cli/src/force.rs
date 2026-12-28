@@ -1327,6 +1327,9 @@ impl Controller for Forced {
     fn choose_free_bonus(&self, g: &Game, p: PlayerId, c: CityId, b: BuildingType, options: &[BonusType]) -> Option<BonusType> {
         self.inner.choose_free_bonus(g, p, c, b, options)
     }
+    fn choose_specialty(&self, g: &Game, c: CityId) -> Option<usize> {
+        self.inner.choose_specialty(g, c)
+    }
     fn hook(&self, g: &mut Game, h: AiHook) {
         self.inner.hook(g, h)
     }

@@ -1002,12 +1002,24 @@ pub fn culture_slider(g: &Game, p: PlayerId) -> i32 {
 /// other civs to come for it (within [`threat_horizon`] plus 30 turns), two in the cities that
 /// carry it -- the culture lifeboat's city, those with or building a tower, the Altar's.
 pub fn guard(g: &Game, c: CityId) -> i32 {
+    guard_for(g, c, || plan_ours(g, g.cities[c].owner).ours)
+}
+
+/// The extra defenders of each of `p`'s cities that keeps some: [`guard`] and `ending::guard`.
+pub fn guards(g: &Game, p: PlayerId) -> std::collections::BTreeMap<CityId, i32> {
+    let ours = std::cell::OnceCell::new(); // (one plan for all the cities)
+    let of = |c: CityId| guard_for(g, c, || *ours.get_or_init(|| plan_ours(g, p).ours)) + crate::ending::guard(g, c);
+    g.players[p].cities.iter().map(|&c| (c, of(c))).filter(|&(_, n)| n > 0).collect()
+}
+
+/// [`guard`], with our goal as `ours` works it out.
+fn guard_for(g: &Game, c: CityId, ours: impl Fn() -> Option<Race>) -> i32 {
     let throne = |g: &Game| g.winter_city() == Some(c) && g.winter_holder() == Some(g.players[g.cities[c].owner].team);
     if !g.armageddon_began() && (g.city_is_lifeboat_site(c) || throne(g)) {
         return 2;
     }
     let p = g.cities[c].owner;
-    let Some(race) = plan_ours(g, p).ours else { return 0 };
+    let Some(race) = ours() else { return 0 };
     if race.eta > threat_horizon(g) + 30 {
         return 0;
     }

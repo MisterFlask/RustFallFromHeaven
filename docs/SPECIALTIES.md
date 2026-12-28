@@ -93,8 +93,10 @@ against them before it is added.
   invested city's Hunger (docs/SIEGES.md) and a Blizzard, as any healing is; until supply lines were removed
   (2026-11-29) it also needed supply. Movement doubles valid movement inside the friendly city's
   owned cultural radius; forced stops (such as an enemy border effect) still apply.
-- AI cities choose from the same offers, using a simple preference for food, specialists and
-  military training, the draft last (only the Bannor AI drafts). The AI hurries in a city with a rushing
+- AI cities choose from the same offers, by what each is worth to the city as it is, in the AI's
+  building points (`ffh-ai/src/specialty.rs`: food and growth by the city's room, wonders in the most
+  productive cities, Sages by its specialists, unit experience by the share of its units it reaches,
+  healing near a rival), the draft last (only the Bannor AI drafts). The AI hurries in a city with a rushing
   perk without the civic, by its usual tests (`empire::hurry`). Rules are not gated on AI tuning.
 
 ### City-screen UX

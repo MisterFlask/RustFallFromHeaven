@@ -243,6 +243,12 @@ pub trait Controller: Send + Sync {
         None
     }
 
+    /// Not in C++ (docs/SPECIALTIES.md): which of city `c`'s offers (`specialty_options`, never
+    /// empty) an AI city takes as its permanent perk. Default: `None`, the rules' simple preference.
+    fn choose_specialty(&self, _g: &Game, _c: CityId) -> Option<usize> {
+        None
+    }
+
     /// The C++ AI entry points inside the rules' own turn processing (`// AI:` notes at each
     /// site), for a controller that plays them where the C++ does (the C++ AI port, ffh-cppai).
     /// Called on the controller of the player concerned (for a team, its leader). Default:

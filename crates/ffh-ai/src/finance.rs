@@ -225,7 +225,9 @@ pub fn civics_due(g: &Game, p: PlayerId) -> bool {
                 continue;
             }
             let cur_v = *cur_value.get_or_insert_with(|| crate::empire::civic_value(g, p, cur));
-            if crate::empire::civic_value(g, p, c) > cur_v + crate::valuation::CIVIC_SWITCH_GAIN {
+            let mut new = current.clone();
+            new[opt] = Some(c);
+            if crate::empire::civic_value(g, p, c) > cur_v + crate::valuation::CIVIC_SWITCH_GAIN + crate::empire::anarchy_cost(g, p, &new) {
                 crate::trace!(g, p, "finance: structural deficit {} (commerce {}, costs {}%), {} is cheaper than {}", f.deficit(), f.commerce, f.cost_share(), d.civics[c].base.type_, d.civics[cur].base.type_);
                 return true;
             }
@@ -294,12 +296,29 @@ pub fn funded_percent(g: &Game, p: PlayerId) -> i32 {
     100 * (net_commerce - net_expenses) / net_commerce.max(1)
 }
 
+/// The field soldiers a vassal under the Economy mandate keeps (soldiers beyond its garrisons' free
+/// squads, `Game::player_vassal_field_soldiers`): [`disband_military`] scraps those beyond them, and
+/// production trains none beyond them ([`economy_army_full`]).
+pub const ECONOMY_FIELD_SOLDIERS: i32 = 2;
+
+/// Is player `p` a vassal under the Economy mandate?
+pub fn economy_vassal(g: &Game, p: PlayerId) -> bool {
+    let team = g.players[p].team;
+    g.team_is_a_vassal(team) && g.teams[team].vassal_mandate == ffh_core::vassals::VassalMandate::Economy
+}
+
+/// Has `p`, a vassal under the Economy mandate, all the field soldiers it keeps?
+pub fn economy_army_full(g: &Game, p: PlayerId) -> bool {
+    economy_vassal(g, p) && g.player_vassal_field_soldiers(p) >= ECONOMY_FIELD_SOLDIERS
+}
+
 /// More Naval AI's disbanding (C++
 /// `CvPlayerAI::AI_doMilitary`): at peace, while costs take more than 60% of the commerce
 /// (`AI_isFinancialTrouble`: funded below 40%) and units cost gold, disband the military unit of
 /// least value ([`least_valued`]). Nothing else disbands military units for their upkeep, and
 /// nothing here reads the threats in sight: what was trained is kept and research pays for it;
-/// the build side keeps the army from growing past the need (docs/AI.md, "Finance").
+/// the build side keeps the army from growing past the need (docs/AI.md, "Finance"). A vassal under
+/// the Economy mandate also sheds its field soldiers beyond [`ECONOMY_FIELD_SOLDIERS`].
 pub fn disband_military(g: &mut Game, p: PlayerId) {
     if g.player_is_barbarian(p) || at_war(g, p) || crate::ext::keeps_army(g, p) {
         return;
@@ -310,14 +329,15 @@ pub fn disband_military(g: &mut Game, p: PlayerId) {
     if mandate == Some(ffh_core::vassals::VassalMandate::Mobilize) {
         return;
     }
-    let trim_economy = mandate == Some(ffh_core::vassals::VassalMandate::Economy);
+    let trim_economy = economy_vassal(g, p);
     for _ in 0..g.players[p].units.len() {
         let budget_tight = funded_percent(g, p) < 40 && g.player_calculate_unit_cost(p) > 0;
-        let economy_excess = trim_economy && g.player_vassal_field_soldiers(p) > 2;
+        let economy_excess = trim_economy && g.player_vassal_field_soldiers(p) > ECONOMY_FIELD_SOLDIERS;
         if !budget_tight && !economy_excess {
             break;
         }
-        let Some(u) = least_valued(g, p) else { break };
+        // (The mandate's trim alone: of the soldiers it counts, not a ship or a garrison's free squad.)
+        let Some(u) = least_valued(g, p, |u| budget_tight || is_field_soldier(g, u)) else { break };
         let why = if budget_tight { "funded" } else { "vassal_economy" };
         crate::trace!(g, p, "finance: funded {}%, disbanding {} (xp {}, {})", funded_percent(g, p), g.d.units[g.units[u].unit_type].base.type_, g.units[u].experience, why);
         g.tel_decision(p, "disband", &g.d.units[g.units[u].unit_type].base.type_, why, funded_percent(g, p) as i64, String::new);
@@ -334,14 +354,25 @@ pub fn disband_military(g: &mut Game, p: PlayerId) {
     }
 }
 
+/// Is `u` a soldier `Game::player_vassal_field_soldiers` counts: an army unit, and not of a garrison
+/// that fits in its city's free squad?
+fn is_field_soldier(g: &Game, u: UnitId) -> bool {
+    g.unit_is_army_unit(u)
+        && g.unit_garrison_city(u).is_none_or(|c| {
+            let places: i32 = g.city_garrison_units(c).iter().map(|&o| g.unit_squad_places(o)).sum();
+            places > g.player_squad_places(g.units[u].owner)
+        })
+}
+
 /// C++ `CvPlayerAI::AI_disbandUnit(1, false)`: among the military-support units that can fight
 /// with at most 1 experience (not great people, not carrying cargo, not free), the one of least
 /// value: dearer, more experienced and higher-level units are worth more, units in our
 /// territory three times as much (six when defending a city), city defenders six times and
 /// field units twice as much as an untyped unit; extra upkeep makes a unit go first. The random
 /// term of the C++ is dropped (ties: the first unit in our list). Kept from our own rule: never
-/// a hero, a unit that would defect, a summon or one the rules will not scrap.
-fn least_valued(g: &Game, p: PlayerId) -> Option<UnitId> {
+/// a hero, a unit that would defect, a summon or one the rules will not scrap. Only units `among`
+/// accepts.
+fn least_valued(g: &Game, p: PlayerId, among: impl Fn(UnitId) -> bool) -> Option<UnitId> {
     let team = g.players[p].team;
     let turn = g.game_turn();
     let mut best: Option<(i64, UnitId)> = None;
@@ -351,7 +382,7 @@ fn least_valued(g: &Game, p: PlayerId) -> Option<UnitId> {
         if g.unit_has_cargo(u) || !info.military_support || g.unit_is_golden_age(u) || info.production_cost <= 0 {
             continue;
         }
-        if !g.unit_can_fight(u) || unit.experience > 1 {
+        if !g.unit_can_fight(u) || unit.experience > 1 || !among(u) {
             continue;
         }
         let plot = g.unit_plot(u);
@@ -432,7 +463,9 @@ fn least_valued(g: &Game, p: PlayerId) -> Option<UnitId> {
 /// would adopt (by `empire::civic_value`) and that saves at least 3 gold per turn over
 /// our current civic and our best alternative, or a building that cuts our
 /// cities' maintenance by that much (Courthouse; counted at half, it is built one city at a
-/// time), the one with the most gold saved per beaker on the way (prerequisites included).
+/// time), or the first process that turns hammers into gold or research, for the hammers of the
+/// cities with nothing left to build while we know none, the one with the most gold saved per beaker
+/// on the way (prerequisites included).
 /// `None` unless there is a deficit at the target share and research is down to 30% or the
 /// deficit is structural.
 pub fn escape_tech(g: &Game, p: PlayerId) -> Option<TechType> {
@@ -492,6 +525,20 @@ pub fn escape_tech(g: &Game, p: PlayerId) -> Option<TechType> {
     for (t, _, saved) in by_class {
         if saved / 2 >= 300 {
             add(t, saved / 2);
+        }
+    }
+    // A gold or a beaker is the same here: the slider turns one into the other.
+    let pays = |pr: ProcessType| {
+        let m = &d.processes[pr].production_to_commerce_modifier;
+        m[CommerceType::COMMERCE_GOLD.idx()] + m[CommerceType::COMMERCE_RESEARCH.idx()]
+    };
+    if !d.processes.keys().any(|pr| pays(pr) > 0 && d.processes[pr].tech_prereq.is_none_or(|t| g.team_is_has_tech(team, Some(t)))) {
+        let idle: i32 = g.players[p].cities.iter().filter(|&&c| crate::production::nothing_to_build(g, c)).map(|&c| g.city_yield_rate(c, YieldType::YIELD_PRODUCTION)).sum();
+        for pr in d.processes.keys() {
+            let Some(t) = d.processes[pr].tech_prereq.filter(|&t| g.player_can_ever_research(p, t)) else { continue };
+            if idle * pays(pr) >= 300 {
+                gains.push((t, idle * pays(pr)));
+            }
         }
     }
     let mut best: Option<(TechType, i64)> = None;

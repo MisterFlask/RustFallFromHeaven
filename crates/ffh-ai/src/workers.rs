@@ -160,6 +160,31 @@ fn missing_road(g: &Game, p: PlayerId, from: PlotIdx, to: PlotIdx) -> Option<(Pl
     None
 }
 
+/// The jobs player `p`'s units have orders for: each group with a build in its mission queue, and the
+/// plot it builds on (where the moves before the build end). A worker on its way for some turns is
+/// not asked again until it is done, so without these a second one would walk to the same job and
+/// find it finished.
+pub(crate) fn jobs(g: &Game, p: PlayerId) -> Vec<(GroupId, PlotIdx)> {
+    let mut out = Vec::new();
+    for grp in g.players[p].units.iter().filter_map(|&u| g.units[u].group) {
+        if g.groups[grp].mission_queue.is_empty() || out.iter().any(|&(o, _)| o == grp) {
+            continue;
+        }
+        let Some(mut at) = g.group_plot(grp) else { continue };
+        for m in g.groups[grp].mission_queue.iter() {
+            match m.mission_type {
+                MissionType::MISSION_MOVE_TO | MissionType::MISSION_ROUTE_TO => at = g.map.plot_xy(m.data1, m.data2).unwrap_or(at),
+                MissionType::MISSION_BUILD => {
+                    out.push((grp, at));
+                    break;
+                }
+                _ => {}
+            }
+        }
+    }
+    out
+}
+
 /// Roads worth building this turn: (plot, value).
 pub fn road_plan(g: &Game, p: PlayerId) -> Vec<(PlotIdx, i32)> {
     let d = g.d;
@@ -591,6 +616,10 @@ fn best_build(
         if !ours && (pl.owner.is_some() || !v.roads.iter().any(|&(rq, _)| rq == q)) || v.danger_at(q) > 0 || v.is_claimed(q) || refused.contains(&q) {
             continue;
         }
+        // Another worker's job, chosen on an earlier turn.
+        if v.jobs.iter().any(|&(o, j)| j == q && g.units[u].group != Some(o)) {
+            continue;
+        }
         if sea != g.plot_is_water(q) {
             continue;
         }
@@ -762,6 +791,7 @@ pub(crate) fn build_worth(g: &Game, v: &View, p: PlayerId, plot: PlotIdx, build:
 mod tests {
     use super::*;
     use crate::production::{self as prod, Choice};
+    use ffh_core::structs::MissionData;
 
     const P0: PlayerId = PlayerId(0);
 
@@ -1057,6 +1087,36 @@ mod tests {
         g.teams[them].open_borders[us] = true;
         assert_eq!(prod::sea_resources_unimproved_reachable(&g, c), 1, "through open borders");
         assert_eq!(boat_goes(&mut g, boat, fish), (true, true), "through open borders");
+    }
+
+    /// A second worker does not walk to the job another one is on its way to since an earlier turn; the
+    /// one on its way does not lose its own.
+    #[test]
+    fn a_worker_leaves_another_workers_job_to_it() {
+        let (mut g, _) = game();
+        let worker_type = g.d.t::<UnitType>("UNIT_WORKER");
+        let far = g.player_init_unit(P0, worker_type, 9, 8, Some(UnitAIType::UNITAI_WORKER), None);
+        let near = g.player_init_unit(P0, worker_type, 5, 5, Some(UnitAIType::UNITAI_WORKER), None);
+        let asked = |g: &mut Game, u: UnitId| {
+            let mut v = View::new(g, P0);
+            let grp = g.units[u].group.unwrap();
+            let builds: Vec<BuildType> = g.d.builds.keys().filter(|&b| g.d.units[worker_type].builds[b]).collect();
+            let (bans, mut cx) = (BuildBans::new(g, P0), ValueCx::new(g, P0));
+            let reach = v.flood.run(g, u, 25, false);
+            let best = best_build(g, &v, u, false, &reach, &builds, &bans, &mut cx, &|_, _, _| true, &[]);
+            (grp, best.expect("a job").0)
+        };
+        let (_, plot) = asked(&mut g, near);
+        // The other worker has the same job, some turns away.
+        let grp = g.units[far].group.unwrap();
+        let (x, y) = g.map.xy(plot);
+        let order = |m: MissionType, data1: i32, data2: i32| MissionData { mission_type: m, data1, data2, flags: 0, push_turn: 0 };
+        g.groups[grp].mission_queue.push(order(MissionType::MISSION_MOVE_TO, x, y));
+        g.groups[grp].mission_queue.push(order(MissionType::MISSION_BUILD, g.d.t::<BuildType>("BUILD_FARM").i(), -1));
+        assert_eq!(jobs(&g, P0), vec![(grp, plot)]);
+        assert_ne!(asked(&mut g, near).1, plot);
+        let v = View::new(&g, P0);
+        assert!(v.jobs.iter().all(|&(o, _)| o == grp), "its own order does not bar it");
     }
 
     /// A Plantation on Incense brings the resource only with Philosophy, its trade technology.
