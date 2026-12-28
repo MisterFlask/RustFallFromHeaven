@@ -21,6 +21,27 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## What Defender and Raiders are worth (2026-12-28; a measurement, nothing changed)
+
+**The test:** the same leaders with and without the trait, 24 paired seeds (77001-77024), The Marches, Standard,
+7 civilizations, 200 turns. Defender: Garrim and Sandalphon in turn. Raiders: Decius of the Bannor and Hannah.
+Share, a dead player 0; *t* is paired. No game crashed.
+
+| Change | share@100 | share@150 | share@200 |
+|---|---|---|---|
+| Defender, over no trait | +55 (t 0.7) | +236 (t 1.7) | +242 (t 1.4) |
+| Homeland +25% in its borders, over its +10% | 0 (t 0.0) | -101 (t -0.9) | -92 (t -0.5) |
+| Raiders, over no trait | +112 (t 1.6) | +119 (t 1.0) | -125 (t -0.8) |
+| Raiders with 5 gold for each non-animal kill, over Raiders | +35 (t 1.7) | +87 (t 1.1) | +178 (t 1.6) |
+
+- **Defender is not a weak trait.** The census below read it as the worst (-234, two leader pairs); there the
+  leaders' other traits were mixed in. By turn 150 its leaders had lost 0.3 cities to civilizations, 0.8 without it
+  (t -2.3), and had a stronger army (t 2.0). A stronger Homeland added nothing.
+- **Raiders** starts ahead and loses it: its leaders were in 1.0 wars at turn 150, 0.2 without it (t 3.9).
+  None of its share differences is certain.
+- In the battle lab Commando raised an even squad's wins from about 50% to 63%; Homeland a city's defenders' by 2 to
+  17 points.
+
 ## Why the Amurites and the Illians are weak (2026-12-28; a measurement, nothing changed)
 
 **The question** (the owner's): why these two are at the bottom of the census below. **The test:** the civilization
