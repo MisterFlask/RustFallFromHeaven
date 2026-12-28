@@ -4,12 +4,13 @@
 //! - **What an offer is worth** ([`worth`], [`best_of`]): what the route would pay us a turn, in
 //!   hundredths: its owner's pay, plus the destination's share when the destination is ours, plus
 //!   on a foreign route its cargo's premium ([`cargo_worth`]: each loaded caravan's half x its
-//!   premium / 100). Offers whose path crosses a sea where an enemy patrols, as we see it
-//!   (`sea_state_known(..).theirs > 0`, as the outposts' lanes read it), are skipped ([`offers`]).
+//!   premium / 100). Offers whose path crosses a sea an enemy closes to us or patrols at least as
+//!   strongly as we do, as we see it, are skipped ([`threatened`]): a closed route keeps its slot.
 //! - **Cargo** ([`choose_cargo`]): on a foreign route each caravan takes a luxury of which we have
 //!   a spare copy (never an only copy), the highest premium first, the two different; a strategic
 //!   or mana resource the same way only to our vassal or master or a team at war with a
-//!   civilization we are at war with. Never a refit.
+//!   civilization we are at war with. A Caravan can also set the cargo of a route that runs already
+//!   ([`best_refit`]).
 //! - **Asking for Caravans** ([`ask`], [`turn`]): on a plan turn ([`plan_turn`]: every
 //!   [`FREE_EVERY`] turns with a route free, every [`REPLACE_EVERY`] with none, staggered by player
 //!   id), one for each route free that no Caravan alive or in training claims, each for the next of
@@ -26,7 +27,8 @@
 //!   city that could be the origin once our least-paying route is dissolved, when it is worth at
 //!   least [`REPLACE_FACTOR`] times what that route pays ([`route_pays`]: a closed route counts what
 //!   it paid until [`CLOSED_TURNS`] turns after closing, 0 from then or at once when closed by war
-//!   with the destination's owner).
+//!   with the destination's owner). Or, when that gains more: a refit of a foreign route, for the premium
+//!   it adds. Above the limit only a refit is left ([`origin_after_dissolving`]).
 //! - **The Caravan with no route** ([`caravan`]): where it can establish a route on any turn, else
 //!   on plan turns: with a plan from the city it stands in it establishes it with its cargo,
 //!   dissolving the route it replaces in the same decision; else it walks to the origin of the best
@@ -51,7 +53,8 @@ use std::collections::BTreeMap;
 
 use ffh_core::game::Game;
 use ffh_core::ids::*;
-use ffh_core::trade::{CargoClass, RouteOffer, RouteRefusal, CARAVAN_SLOTS};
+use ffh_core::seas::SeaControl;
+use ffh_core::trade::{CargoClass, CargoOption, RouteOffer, RouteRefusal, CARAVAN_SLOTS};
 use ffh_data::*;
 
 use crate::production::Choice;
@@ -64,6 +67,9 @@ pub const REPAY_TURNS: i32 = 30;
 /// ... and one beside another in training, or out of our only city, within this many: it holds up a
 /// second city's builds, or all we build.
 pub const QUICK_REPAY_TURNS: i32 = 15;
+/// A Caravan that repays quickly and is trained within this many turns is trained under a threat too
+/// ([`safe`]).
+pub const QUICK_TRAIN_TURNS: i32 = 3;
 /// A route is replaced by an offer worth at least this many times what it pays.
 pub const REPLACE_FACTOR: i32 = 2;
 /// The worth of one route (hundredths of commerce a turn) when we have none open to read it from.
@@ -120,13 +126,22 @@ fn key(g: &Game, p: PlayerId) -> Key {
     }
 }
 
-/// Whether `offer`'s path crosses a sea where an enemy patrols that `team` knows of.
-fn patrolled(g: &Game, team: TeamId, offer: &RouteOffer) -> bool {
-    offer.seas.iter().any(|&s| g.sea_state_known(s, team).theirs > 0)
+/// Whether `offer`'s path crosses a sea that an enemy closes to `team`, or may soon: one it patrols
+/// at least as strongly as `team` does, as far as `team` knows. (A sea closes at twice our strength.
+/// The patrol of a team at peace with us closes nothing.)
+fn threatened(g: &Game, team: TeamId, offer: &RouteOffer) -> bool {
+    offer.seas.iter().any(|&s| {
+        let st = g.sea_state_known(s, team);
+        match st.control {
+            SeaControl::HeldBy(_) => true,
+            SeaControl::Contested(_) => st.theirs >= st.ours,
+            _ => false,
+        }
+    })
 }
 
-/// The offers of a route from city `c` (`Game::route_offers`), those through a patrolled sea
-/// left out (module comment).
+/// The offers of a route from city `c` (`Game::route_offers`), those through a sea an enemy
+/// threatens left out (module comment).
 pub fn offers(ai: &Ai, g: &Game, c: CityId) -> Vec<RouteOffer> {
     let p = g.cities[c].owner;
     let k = key(g, p);
@@ -142,11 +157,11 @@ pub fn offers(ai: &Ai, g: &Game, c: CityId) -> Vec<RouteOffer> {
     }
     let team = g.players[p].team;
     let all = g.route_offers(c);
-    let skipped = all.iter().filter(|o| patrolled(g, team, o)).count();
+    let skipped = all.iter().filter(|o| threatened(g, team, o)).count();
     if skipped > 0 {
         g.tel_decision(p, "caravan", "offer_skipped", "patrolled_sea", skipped as i64, String::new);
     }
-    let kept: Vec<RouteOffer> = all.into_iter().filter(|o| !patrolled(g, team, o)).collect();
+    let kept: Vec<RouteOffer> = all.into_iter().filter(|o| !threatened(g, team, o)).collect();
     let mut memo = ai.caravans.lock().unwrap();
     let entry = memo.by_player.entry(p).or_insert_with(|| (k.clone(), BTreeMap::new()));
     if entry.0 != k {
@@ -230,14 +245,19 @@ fn strategic_ok(g: &Game, p: PlayerId, rec: PlayerId) -> bool {
 /// resource), the two caravans different; a strategic or mana resource the same way only to a
 /// recipient [`strategic_ok`] accepts. None on a domestic route.
 pub fn choose_cargo(g: &Game, p: PlayerId, origin: CityId, dest: CityId) -> [Option<Cargo>; CARAVAN_SLOTS] {
-    let mut out = [None; CARAVAN_SLOTS];
     if !g.cities.contains(dest) || g.cities[dest].owner == p {
-        return out;
+        return [None; CARAVAN_SLOTS];
     }
     let rec = g.cities[dest].owner;
     let strategic = strategic_ok(g, p, rec);
-    let mut opts: Vec<Cargo> = g
-        .route_cargo_options(p, origin, dest, None)
+    let opts = g.route_cargo_options(p, origin, dest, None);
+    pick_cargo(opts, strategic)
+}
+
+/// The cargos of [`choose_cargo`] among `opts`.
+fn pick_cargo(opts: Vec<CargoOption>, strategic: bool) -> [Option<Cargo>; CARAVAN_SLOTS] {
+    let mut out = [None; CARAVAN_SLOTS];
+    let mut opts: Vec<Cargo> = opts
         .into_iter()
         .filter(|o| !o.only_copy && o.free_copies > 0 && (o.class == CargoClass::Luxury || strategic))
         .map(|o| (o.bonus, o.class, o.premium_percent))
@@ -254,6 +274,30 @@ pub fn choose_cargo(g: &Game, p: PlayerId, origin: CityId, dest: CityId) -> [Opt
 pub fn cargo_worth(owner_pay_x100: i32, cargo: &[Option<Cargo>; CARAVAN_SLOTS]) -> i32 {
     let halves = [owner_pay_x100 - owner_pay_x100 / 2, owner_pay_x100 / 2];
     (0..CARAVAN_SLOTS).map(|i| cargo[i].map_or(0, |c| halves[i] * c.2 / 100)).sum()
+}
+
+/// The open foreign route of `p`, from an origin `keep` accepts, that gains most a turn (hundredths) by a
+/// refit (docs/TRADE.md, 5), and its new cargo: the premiums of what [`choose_cargo`] would load now over
+/// those of what it carries. `None` when none gains.
+pub fn best_refit(g: &Game, p: PlayerId, keep: &dyn Fn(CityId) -> bool) -> Option<(RouteId, i32, [Option<Cargo>; CARAVAN_SLOTS])> {
+    let mut best: Option<(RouteId, i32, [Option<Cargo>; CARAVAN_SLOTS])> = None;
+    for r in g.player_routes(p) {
+        let route = &g.routes[r];
+        if !route.is_open() || !g.cities.contains(route.origin) || !g.cities.contains(route.destination) || g.cities[route.destination].owner == p || g.cities[route.origin].owner != p {
+            continue;
+        }
+        let opts = g.route_cargo_options(p, route.origin, route.destination, Some(r));
+        // (What it carries and may not be loaded again now earns nothing.)
+        let carried = route.slots.each_ref().map(|s| s.cargo.and_then(|b| opts.iter().find(|o| o.bonus == b)).map(|o| (o.bonus, o.class, o.premium_percent)));
+        let cargo = pick_cargo(opts, strategic_ok(g, p, g.cities[route.destination].owner));
+        let water = route.path.iter().any(|&q| g.plot_is_water(q));
+        let pay = g.route_pay_total_x100(p, route.origin, route.destination, route.length, water, route.growth);
+        let gain = cargo_worth(pay, &cargo) - cargo_worth(pay, &carried);
+        if gain > best.as_ref().map_or(0, |b| b.1) && keep(route.origin) {
+            best = Some((r, gain, cargo));
+        }
+    }
+    best
 }
 
 /// The largest premium a cargo earns (percent): the bound [`best_of`] prunes with.
@@ -293,7 +337,8 @@ fn best_of(ai: &Ai, g: &Game, c: CityId, taken: &[Plan]) -> Option<(RouteOffer, 
     best
 }
 
-/// A plan for a Caravan: establish `offer` from `origin`, dissolving `replaces` first.
+/// A plan for a Caravan: establish `offer` from `origin`, dissolving `replaces` first; or, with `refits`,
+/// load `cargo` on that route of ours, `offer` being the route as it runs.
 #[derive(Clone, Debug)]
 pub struct Plan {
     pub origin: CityId,
@@ -302,13 +347,16 @@ pub struct Plan {
     pub worth: i32,
     pub cargo: [Option<Cargo>; CARAVAN_SLOTS],
     pub replaces: Option<RouteId>,
+    pub refits: Option<RouteId>,
 }
 
 /// Whether city `c` could be the origin of one more route of its owner once route `r` is
-/// dissolved (`Game::city_origin_refusal` with `r` left out).
+/// dissolved (`Game::city_origin_refusal` with `r` left out). Never while its owner has more routes
+/// than its limit (a civic or building that gave one is gone; the routes stay): one less leaves no
+/// route free, and the paying route would be dissolved for nothing.
 fn origin_after_dissolving(g: &Game, c: CityId, r: RouteId) -> bool {
     let p = g.cities[c].owner;
-    if g.cities[c].outpost {
+    if g.cities[c].outpost || g.player_routes_used(p) > g.player_route_limit(p) + g.player_coastal_route_extra(p) {
         return false;
     }
     let old = g.routes[r].origin;
@@ -333,7 +381,8 @@ fn linked(plans: &[Plan], a: CityId, b: CityId) -> bool {
 
 /// The plans of `p` now (module comment), among origins `keep` accepts, best first: with routes
 /// free, one for each (as many as there are origins and pairs of cities for), as if each were
-/// established before the next is chosen; with none, the replacement worth making, if any. The
+/// established before the next is chosen; with none, the replacement worth making or the refit ([`best_refit`]), whichever gains
+/// more, if any. The
 /// worth test against the Caravan's cost is the caller's.
 pub fn plans(ai: &Ai, g: &Game, p: PlayerId, keep: &dyn Fn(CityId) -> bool) -> Vec<Plan> {
     // (`keep` may search a path: it is asked after the cheap tests.)
@@ -355,7 +404,7 @@ pub fn plans(ai: &Ai, g: &Game, p: PlayerId, keep: &dyn Fn(CityId) -> bool) -> V
                 }
                 let Some((o, w, cargo)) = best_of(ai, g, c, &out) else { continue };
                 if best.as_ref().is_none_or(|b| w > b.worth) {
-                    best = Some(Plan { origin: c, offer: o, worth: w, cargo, replaces: None });
+                    best = Some(Plan { origin: c, offer: o, worth: w, cargo, replaces: None, refits: None });
                 }
             }
             let Some(best) = best else { break };
@@ -365,6 +414,7 @@ pub fn plans(ai: &Ai, g: &Game, p: PlayerId, keep: &dyn Fn(CityId) -> bool) -> V
     }
     let Some((least, pays)) = least_route(g, p) else { return out };
     let mut best: Option<Plan> = None;
+    let refit = best_refit(g, p, keep);
     for &c in &cities {
         if !origin_after_dissolving(g, c, least) || !keep(c) {
             continue;
@@ -374,8 +424,13 @@ pub fn plans(ai: &Ai, g: &Game, p: PlayerId, keep: &dyn Fn(CityId) -> bool) -> V
             continue;
         }
         if best.as_ref().is_none_or(|b| w > b.worth) {
-            best = Some(Plan { origin: c, offer: o, worth: w, cargo, replaces: Some(least) });
+            best = Some(Plan { origin: c, offer: o, worth: w, cargo, replaces: Some(least), refits: None });
         }
+    }
+    if let Some((r, gain, cargo)) = refit.filter(|x| best.as_ref().is_none_or(|b| x.1 > b.worth - pays)) {
+        let route = &g.routes[r];
+        let offer = RouteOffer { destination: route.destination, length: route.length, path: route.path.clone(), owner_pay_x100: route.owner_pay_x100(), dest_pay_x100: route.dest_pay_x100, foreign: true, seas: Vec::new() };
+        best = Some(Plan { origin: route.origin, offer, worth: gain, cargo, replaces: None, refits: Some(r) });
     }
     out.extend(best);
     out
@@ -415,15 +470,30 @@ pub fn idle_caravans(g: &Game, p: PlayerId) -> (Vec<UnitId>, i32) {
 
 /// Whether city `c` of `p` is safe enough to train a Caravan: a defender in it (a governed city
 /// without one drops the empire order for its garrison) and the threat near it at most half its
-/// garrison's defence (`production::decide`'s `safe`).
-fn safe(g: &Game, p: PlayerId, c: CityId) -> bool {
+/// garrison's defence (`production::decide`'s `safe`). A Caravan done within [`QUICK_TRAIN_TURNS`]
+/// turns, whose route repays quickly (`quick`), is trained under any threat that does not take the
+/// order off again (`oracle::garrison_endangered`).
+fn safe(g: &Game, p: PlayerId, c: CityId, t: UnitType, quick: bool) -> bool {
     let plot = g.city_plot(c);
-    let (n, defense, _) = crate::production::garrison(g, p, plot);
-    n > 0 && crate::production::local_threat(g, p, plot, 3) * 2 <= defense
+    let (n, defense, soldiers) = crate::production::garrison(g, p, plot);
+    let threat = crate::production::local_threat(g, p, plot, 3);
+    n > 0 && (threat * 2 <= defense || quick && !crate::oracle::garrison_endangered(n, defense, soldiers, threat) && g.city_production_turns_left_unit(c, t, 0) <= QUICK_TRAIN_TURNS)
+}
+
+/// Was a Caravan begun in a city of `p` that trains none now: the order was taken off for the garrison
+/// (`governor::yield_to_defense`), and what was put into it stays in the city?
+fn caravan_interrupted(g: &Game, p: PlayerId, t: UnitType) -> bool {
+    g.players[p].cities.iter().any(|&c| g.cities.contains(c) && g.cities[c].unit_production[t] > 0 && !trains_caravan(g, c, t))
+}
+
+/// Has city `c` a Caravan (type `t`) in its queue?
+fn trains_caravan(g: &Game, c: CityId, t: UnitType) -> bool {
+    g.cities[c].order_queue.iter().any(|o| o.order_type == OrderType::ORDER_TRAIN && o.data1 == t.i() as i32)
 }
 
 /// Where `p` trains Caravans now, and for what plans (module comment): on a plan turn
-/// ([`plan_turn`]), one for each route free that no Caravan alive or in training claims (those take
+/// ([`plan_turn`]), or on any turn while a Caravan begun waits half trained in a city that gave way to
+/// its garrison ([`caravan_interrupted`]), one for each route free that no Caravan alive or in training claims (those take
 /// the best plans), with a plan that repays it; with none free, none alive and none in training, a
 /// replacement's. The first in training is asked for within [`REPAY_TURNS`], one beside it or from an
 /// only city within [`QUICK_REPAY_TURNS`]. Each in the plan's origin, else (it cannot train one, is
@@ -431,10 +501,12 @@ fn safe(g: &Game, p: PlayerId, c: CityId) -> bool {
 /// within [`STAND_IN_DIST`] plots that can: a city trains one at a time.
 pub fn ask(ai: &Ai, g: &Game, p: PlayerId) -> Vec<(CityId, Plan)> {
     let mut out: Vec<(CityId, Plan)> = Vec::new();
-    if g.player_is_barbarian(p) || !plan_turn(g, p) {
+    let Some(t) = g.caravan_unit_type() else { return out };
+    // (Nothing to plan before its technology: a plan costs path searches.)
+    let known = g.team_is_has_tech(g.players[p].team, g.d.units[t].prereq_and_tech);
+    if g.player_is_barbarian(p) || !known || !plan_turn(g, p) && !caravan_interrupted(g, p, t) {
         return out;
     }
-    let Some(t) = g.caravan_unit_type() else { return out };
     let (alive, training) = idle_caravans(g, p);
     let claimed = alive.len() + training as usize;
     let limit = g.player_route_limit(p) + g.player_coastal_route_extra(p);
@@ -443,18 +515,32 @@ pub fn ask(ai: &Ai, g: &Game, p: PlayerId) -> Vec<(CityId, Plan)> {
         return out;
     }
     let cost = g.player_get_production_needed_unit(p, t);
-    let in_training = |c: CityId| g.cities[c].order_queue.iter().any(|o| o.order_type == OrderType::ORDER_TRAIN && o.data1 == t.i() as i32);
+    // Why city `c` does not train one now.
     // (A ritual in progress would lose its production behind the Caravan, or refuse the empire order.)
-    let fits = |c: CityId| !in_training(c) && g.city_can_train(c, t, false, false, false, false) && g.city_ritual_in_progress(c).is_none() && safe(g, p, c);
+    let refusal = |c: CityId, quick: bool| {
+        if trains_caravan(g, c, t) {
+            Some("training")
+        } else if !g.city_can_train(c, t, false, false, false, false) {
+            Some("cannot_train")
+        } else if g.city_ritual_in_progress(c).is_some() {
+            Some("ritual")
+        } else if !safe(g, p, c, t, quick) {
+            Some("unsafe")
+        } else {
+            None
+        }
+    };
     let only_city = g.player_num_real_cities(p) < 2;
     for plan in plan_all(ai, g, p).into_iter().skip(claimed) {
         crate::trace!(g, p, "caravans: origin {} to {} worth {} (cost {}, replaces {:?}, cargo {:?})", g.cities[plan.origin].name, g.cities[plan.offer.destination].name, plan.worth, cost, plan.replaces, plan.cargo);
-        let within = if only_city || training > 0 || !out.is_empty() { QUICK_REPAY_TURNS } else { REPAY_TURNS };
+        // (A refit is no route more: it must be quick.)
+        let within = if only_city || training > 0 || !out.is_empty() || plan.refits.is_some() { QUICK_REPAY_TURNS } else { REPAY_TURNS };
         // (The plans come best first.)
         if !repays(g, plan.worth, cost, within) {
             break;
         }
-        let fits = |c: CityId| !out.iter().any(|x| x.0 == c) && fits(c);
+        let quick = repays(g, plan.worth, cost, QUICK_REPAY_TURNS);
+        let fits = |c: CityId| !out.iter().any(|x| x.0 == c) && refusal(c, quick).is_none();
         let at = if fits(plan.origin) {
             Some(plan.origin)
         } else {
@@ -470,8 +556,14 @@ pub fn ask(ai: &Ai, g: &Game, p: PlayerId) -> Vec<(CityId, Plan)> {
             near.sort();
             near.into_iter().map(|(_, c)| c).find(|&c| fits(c))
         };
-        if let Some(c) = at {
-            out.push((c, plan));
+        match at {
+            Some(c) => out.push((c, plan)),
+            None => {
+                // (Nor could a city near it.)
+                let why = refusal(plan.origin, quick).unwrap_or("training");
+                crate::trace!(g, p, "caravans: no city trains it; {} refuses: {}", g.cities[plan.origin].name, why);
+                g.tel_decision(p, "caravan", "no_city", why, 0, String::new);
+            }
         }
     }
     out
@@ -491,7 +583,7 @@ pub fn turn(ai: &Ai, g: &mut Game, p: PlayerId) {
         };
         crate::trace!(g, p, "caravans: {} at {:?} trains a Caravan ({})", g.cities[c].name, (g.cities[c].x, g.cities[c].y), if placed { "placed" } else { "refused" });
         if placed {
-            g.tel_decision(p, "caravan", if plan.replaces.is_some() { "ask_replace" } else { "ask" }, if plan.offer.foreign { "foreign" } else { "domestic" }, plan.worth as i64, String::new);
+            g.tel_decision(p, "caravan", if plan.replaces.is_some() { "ask_replace" } else if plan.refits.is_some() { "ask_refit" } else { "ask" }, if plan.offer.foreign { "foreign" } else { "domestic" }, plan.worth as i64, String::new);
         } else {
             g.tel_decision(p, "caravan", "ask_refused", if g.city_is_governed(c) { "governed" } else { "own" }, 0, String::new);
         }
@@ -499,32 +591,45 @@ pub fn turn(ai: &Ai, g: &mut Game, p: PlayerId) {
 }
 
 /// What the first routes of `p` would pay it a turn (hundredths) and the hammers of their
-/// Caravans, before it can train any: the best pairs of its own cities on a landmass, as
-/// many as its limit, each city an origin once and each pair linked once. Estimated by plot distance
-/// (`Game::route_pay_total_x100`: no path search); foreign routes are left out (open borders come
-/// later). `None` without a pair.
+/// Caravans, before it can train any: the best pairs of its own cities on a landmass, or of one of
+/// them and a foreign city there that it knows, of a civilization it may trade with now (open borders), as many as its
+/// limit, each city an origin once and each pair linked once. Estimated by plot distance
+/// (`Game::route_pay_total_x100`: no path search); a foreign route's cargo and the destination's share,
+/// which is not ours, are left out. `None` without a pair.
 pub fn first_routes(g: &Game, p: PlayerId) -> Option<(i32, i32)> {
     let t = g.caravan_unit_type()?;
-    let mut cities: Vec<CityId> = g.players[p].cities.iter().copied().filter(|&c| g.cities.contains(c) && !g.cities[c].outpost).collect();
-    cities.sort();
+    let team = g.players[p].team;
+    let known = |q: PlayerId| -> Vec<CityId> {
+        let mut cities: Vec<CityId> = g.players[q].cities.iter().copied().filter(|&c| g.cities.contains(c) && !g.cities[c].outpost && (q == p || g.city_is_revealed(c, team, false))).collect();
+        cities.sort();
+        cities
+    };
+    let cities = known(p);
+    let foreign: Vec<CityId> = g.player_ids().filter(|&q| q != p && g.players[q].alive && !g.player_is_barbarian(q) && g.player_can_have_trade_routes_with(p, q) && g.player_can_have_trade_routes_with(q, p)).flat_map(|q| known(q)).collect();
     let area = |c: CityId| g.map.plots[g.city_plot(c)].area;
-    let mut pairs: Vec<(i32, CityId, CityId)> = Vec::new();
+    let total_pay = |a: CityId, b: CityId| {
+        let length = g.plot_distance(g.cities[a].x, g.cities[a].y, g.cities[b].x, g.cities[b].y);
+        g.route_pay_total_x100(p, a, b, length, false, 0)
+    };
+    // Each pair with the cities of it that may be its origin (either end of two of ours).
+    let mut pairs: Vec<(i32, CityId, CityId, Option<CityId>)> = Vec::new();
     for (i, &a) in cities.iter().enumerate() {
         for &b in cities[i + 1..].iter().filter(|&&b| area(b) == area(a)) {
-            let length = g.plot_distance(g.cities[a].x, g.cities[a].y, g.cities[b].x, g.cities[b].y);
-            let pay = g.route_pay_total_x100(p, a, b, length, false, 0);
-            pairs.push((pay + pay * g.d.defines.trade_dest_percent / 100, a, b));
+            let pay = total_pay(a, b);
+            pairs.push((pay + pay * g.d.defines.trade_dest_percent / 100, a, b, Some(b)));
+        }
+        for &b in foreign.iter().filter(|&&b| area(b) == area(a)) {
+            pairs.push((total_pay(a, b), a, b, None));
         }
     }
-    pairs.sort_by_key(|&(pay, a, b)| (std::cmp::Reverse(pay), a, b));
-    // (Either end of a pair may be its origin.)
+    pairs.sort_by_key(|&(pay, a, b, _)| (std::cmp::Reverse(pay), a, b));
     let mut origins: Vec<CityId> = Vec::new();
     let mut total = 0;
-    for (pay, a, b) in pairs {
+    for (pay, a, _, b) in pairs {
         if origins.len() as i32 >= g.player_route_limit(p) {
             break;
         }
-        if let Some(o) = [a, b].into_iter().find(|c| !origins.contains(c)) {
+        if let Some(o) = [Some(a), b].into_iter().flatten().find(|c| !origins.contains(c)) {
             origins.push(o);
             total += pay;
         }
@@ -601,10 +706,30 @@ pub fn caravan(ai: &Ai, g: &mut Game, v: &View, grp: GroupId, u: UnitId) -> bool
         }
         return true;
     }
+    if let Some(r) = plan.refits {
+        let bonuses = plan.cargo.map(|c| c.map(|c| c.0));
+        match g.unit_refit_route(u, r, bonuses) {
+            Ok(()) => {
+                crate::trace!(g, p, "caravan {:?} refits {} to {} (gains {}, cargo {:?})", u, g.cities[plan.origin].name, g.cities[plan.offer.destination].name, plan.worth, bonuses);
+                g.tel_decision(p, "caravan", "refit", "foreign", plan.worth as i64, String::new);
+                for c in plan.cargo.iter().flatten() {
+                    g.tel_decision(p, "caravan", "cargo", cargo_key(g, c), c.2 as i64, String::new);
+                }
+            }
+            Err(why) => {
+                g.tel_decision(p, "caravan", "refit_failed", why.key(), 0, String::new);
+                if alive(g, grp) && g.group_ready_to_move(grp, true) {
+                    skip(g, grp);
+                }
+            }
+        }
+        return true;
+    }
     let foreign = plan.offer.foreign;
     if let Some(r) = plan.replaces {
-        // The destination must still pass with the route gone (the path, the borders).
-        if g.route_destination_refusal(p, plan.origin, plan.offer.destination).is_some() {
+        // The origin and the destination must still pass with the route gone (the limits, the path, the
+        // borders).
+        if !origin_after_dissolving(g, plan.origin, r) || g.route_destination_refusal(p, plan.origin, plan.offer.destination).is_some() {
             skip(g, grp);
             return true;
         }
@@ -1069,6 +1194,38 @@ mod tests {
         assert_eq!(first_routes(&g, p), None);
     }
 
+    /// With open borders signed, the pairs with a foreign city we know count before Cartography too: for
+    /// a player of one city they are all it has.
+    #[test]
+    fn the_first_routes_count_foreign_cities_behind_open_borders() {
+        let (mut g, p0, p1, [_, _, f]) = foreign_world();
+        assert!(first_routes(&g, p1).is_some(), "one city, and the neighbour's");
+        let open = first_routes(&g, p0).unwrap();
+        let (t0, t1) = (g.players[p0].team, g.players[p1].team);
+        g.cities[f].revealed[t0] = false;
+        assert!(first_routes(&g, p0).unwrap().0 < open.0, "a city we do not know counts for nothing");
+        g.cities[f].revealed[t0] = true;
+        g.team_set_open_borders(t0, t1, false);
+        g.team_set_open_borders(t1, t0, false);
+        assert_eq!(first_routes(&g, p1), None);
+        assert!(first_routes(&g, p0).unwrap().0 < open.0);
+    }
+
+    /// A Caravan whose order gave way to the garrison is asked for again on the next turn, not on the
+    /// next plan turn.
+    #[test]
+    fn an_interrupted_caravan_is_asked_for_again_at_once() {
+        let ai = Ai::new();
+        let (mut g, p, _) = three_cities();
+        let t = g.caravan_unit_type().unwrap();
+        let c = ask(&ai, &g, p).first().expect("a plan turn").0;
+        g.set_game_turn(g.game_turn() + 1);
+        assert!(!plan_turn(&g, p));
+        assert!(ask(&ai, &g, p).is_empty());
+        g.cities[c].unit_production[t] = 5;
+        assert_eq!(ask(&ai, &g, p).first().map(|x| x.0), Some(c));
+    }
+
     /// A Caravan trained in a city that has a plan of its own stays for it, though another city's is
     /// better: the best city's Caravan takes that one.
     #[test]
@@ -1137,6 +1294,14 @@ mod tests {
         let nr = g.units[u].route.expect("the new route");
         assert_eq!((g.routes[nr].origin, g.routes[nr].destination), (pl.origin, pl.offer.destination));
         assert_eq!(g.player_routes_used(p), limit);
+        // One route more than the limit (what gave it is gone): dissolving one would free none.
+        g.routes[nr].length = 0;
+        g.players[p].trade_routes -= 1;
+        assert_eq!(g.player_routes_used(p), g.player_route_limit(p) + 1);
+        assert!(plans(&ai, &g, p, &|_| true).is_empty(), "no replacement above the limit");
+        let ai = Ai::new();
+        assert!(g.cities.ids().into_iter().all(|c| !origin_after_dissolving(&g, c, nr)));
+        g.players[p].trade_routes += 1;
         // With a route free there is no replacement plan.
         g.route_dissolve(nr);
         assert!(plans(&ai, &g, p, &|_| true).iter().all(|pl| pl.replaces.is_none()));
@@ -1173,6 +1338,7 @@ mod tests {
             g.city_set_population(c, 6);
         }
         let (t0, t1) = (g.players[p0].team, g.players[p1].team);
+        g.team_meet(t0, t1, false);
         g.team_set_open_borders(t0, t1, true);
         g.team_set_open_borders(t1, t0, true);
         for &c in &[a, b, f] {
@@ -1235,6 +1401,36 @@ mod tests {
         }
         assert!(with.1 >= bare.1);
         let _ = p0;
+    }
+
+    /// With no route free, a Caravan loads a foreign route that runs without cargo, once we have a spare
+    /// luxury for it, when that gains more than a replacement.
+    #[test]
+    fn a_route_without_cargo_is_refitted() {
+        let ai = Ai::new();
+        let (mut g, p0, _, [a, _, f]) = foreign_world();
+        g.players[p0].trade_routes = 1 - g.trade_routes;
+        let (cartography, team) = (g.d.t::<TechType>("TECH_CARTOGRAPHY"), g.players[p0].team);
+        g.team_set_has_tech(team, cartography, true, Some(p0), false, false);
+        let u = caravan_at(&mut g, p0, a);
+        let r = g.unit_establish_route(u, f, [None, None]).unwrap();
+        assert_eq!(best_refit(&g, p0, &|_| true), None, "nothing to load");
+        let gems = g.d.t::<BonusType>("BONUS_GEMS");
+        g.city_change_free_bonus(a, gems, 2);
+        let (at, gain, cargo) = best_refit(&g, p0, &|_| true).expect("gems to load");
+        assert_eq!((at, cargo[0].map(|c| c.0)), (r, Some(gems)));
+        assert!(gain > 0);
+        let plan = plans(&ai, &g, p0, &|_| true).remove(0);
+        assert_eq!((plan.refits, plan.origin), (Some(r), a));
+        while !plan_turn(&g, p0) {
+            g.set_game_turn(g.game_turn() + 1);
+        }
+        let u = caravan_at(&mut g, p0, a);
+        let grp = g.units[u].group.unwrap();
+        let v = View::new(&g, p0);
+        assert!(caravan(&ai, &mut g, &v, grp, u));
+        assert_eq!(g.routes[r].slots[0].cargo, Some(gems));
+        assert_eq!(best_refit(&g, p0, &|_| true), None, "loaded");
     }
 
     #[test]

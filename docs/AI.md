@@ -2851,12 +2851,13 @@ The AI's side of docs/TRADE.md (section 8), a rules change's AI: ad hoc, not gat
 **An offer's worth** is what the route would pay us a turn in hundredths: its owner's pay
 (`RouteOffer::owner_pay_x100`), plus the destination's share when the destination is ours, plus on
 a foreign route its cargo's premium (each loaded caravan's half x its premium / 100). An offer
-whose path crosses a sea where an enemy patrols, as we see it (`sea_state_known(..).theirs > 0`, the
-outposts' reading), is skipped. **Cargo** (`choose_cargo`): each caravan of a foreign route takes a
+whose path crosses a sea an enemy closes to us, or contests with at least our strength, as we see it
+(`threatened`), is skipped: a route closed later keeps its slot. (Until 2026-12-27 any patrol there
+dropped the offer, that of a team at peace with us too.) **Cargo** (`choose_cargo`): each caravan of a foreign route takes a
 luxury of which we have a spare copy (`route_cargo_options`, never `only_copy`), the highest
 `premium_percent` first, the two different; a strategic or mana resource the same way only to our
 vassal or master, or to a team at war with a civilization we are at war with (the barbarians do not
-count). It never refits. The cargo is chosen again when the Caravan establishes; a refused cargo
+count). The cargo is chosen again when the Caravan establishes; a refused cargo
 establishes the route with none.
 
 **The plans** (`plans`): with routes free, the best offer among the cities `city_origin_refusal`
@@ -2873,8 +2874,11 @@ civilization has (a foreign route: it has no other), must repay within 15. A Car
 the origin's queue (an empire order in a governed city). The build it interrupts keeps its
 production. When the origin cannot train it, trains one already, is unsafe (no defender, or the
 threat near it above half its garrison's defence: a governed city without a defender drops the empire
-order for its garrison) or holds a ritual in progress, the nearest city of its landmass within 5
-plots that can trains it, and it walks there. (Until 2026-12-25 one was trained at a time, and none
+order for its garrison; a Caravan that repays within 15 turns and is trained in 3 at most is refused only
+under the threat that would take the order off again, `oracle::garrison_endangered`) or holds a ritual in progress, the nearest city of its landmass within 5
+plots that can trains it, and it walks there; the decision `no_city` says why none does. A Caravan
+whose order gave way to the garrison half trained is asked for again every turn, not on the next plan
+turn (`caravan_interrupted`). (Until 2026-12-25 one was trained at a time, and none
 with a single city: docs/AI_LOG.md, "A Caravan for every free route".)
 (Before 2026-11-22 this was a step of `production::decide`, behind its `safe` test. A city
 decides only when its queue empties, and the AI places empire orders only in its empire cities, so
@@ -2882,14 +2886,21 @@ the best origin often never asked: in 12 games the first route came at a median 
 
 **The technology** (`research::caravan_value`): while Caravans are closed to us, the technology that
 opens them (Cartography) is worth what the first routes would pay (`first_routes`: the best pairs of
-our cities on a landmass, up to the route limit, by plot distance), at the weight of a worked tile's
-commerce; nothing while they would not repay their Caravans. Foreign routes are not counted.
+our cities on a landmass, and of ours with a foreign city there that we know behind open borders already
+signed, up to the route limit, by plot distance), at the weight of a worked tile's
+commerce; nothing while they would not repay their Caravans.
+
 **Replacing**: with no route free, the plan is the best offer from a city that could be the origin
 once our least-paying route is dissolved, when it is worth at least twice what that route pays. A
 route pays its stored pay. A closed one counts what it paid open (its growth, the plot distance as
 its length) until 10 turns after it closed (`Route::closed_since`), 0 from then, and 0 at once when
 it closed for war with the destination's owner. One whose first caravan has not arrived counts what
-it will pay at its length.
+it will pay at its length. With more routes than the limit (what gave one is gone) nothing is replaced:
+dissolving one frees none.
+
+**Refitting** (`best_refit`): with no route free, a Caravan may instead load cargo on a foreign route
+that runs without (or with less), at what the premiums `choose_cargo` would earn there now add, when that
+gains more than the best replacement and repays within 15 turns.
 
 **The Caravan with no route** (`units::play`): on any turn it stands where it can establish a route,
 else on plan turns. With a plan from the city it stands in, it establishes that route with its cargo
@@ -2944,7 +2955,7 @@ borders grow nearly every turn, so it never hit.
 Telemetry (`decisions.caravan`): `ask` / `ask_replace` (a Caravan put in production; why `domestic`
 / `foreign`), `ask_refused`, `establish`, `replace`, `establish_failed` / `replace_failed` (the
 refusal's key), `cargo` (why `luxury_new`, `luxury_cargo`, `strategic_*`, `mana_*`: the class and
-the premium level; value the premium), `offer_skipped` (`patrolled_sea`), `attack` (`war` /
+the premium level; value the premium), `offer_skipped` (`patrolled_sea`), `ask_refit` / `refit` / `refit_failed`, `no_city` (`unsafe`, `ritual`, `cannot_train`, `training`), `attack` (`war` /
 `hidden`, plunder as value), `open_borders` (`route_reason_offer_own` / `_inbound`,
 `route_reason_accept_own` / `_inbound`, `route_reason_signed`, `no_tech`, `item_refused`).
 Measures: docs/TRADE.md, section 10.
