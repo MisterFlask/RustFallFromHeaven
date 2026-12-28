@@ -367,8 +367,12 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
      our strength there is 175% of the enemy's within two plots;
    - **field armies** (`military.rs`), see below;
    - **explorers** reveal the nearest unknown area and goody huts they have a way to, one turn at a
-     time along that way to a plot no enemy they see can reach, else to such a plot nearest the goal (a multi-turn move gets no orders until it ends, and explorers
-     walked on into the animals their first steps revealed); with nothing safe in reach while a
+     time, first those with a way over plots no enemy they see can reach (`units::safe_goal`: the best
+     within 8 turns, else within 24, counted along that way, each turn ending nearer it; from a
+     plot we know only land in sight of it counts as unknown), else as near
+     the best goal as is safe (a multi-turn move gets no orders until it ends, and explorers
+     walked on into the animals their first steps revealed; and until 2026-12-27 a goal behind a
+     barbarian city's units kept them standing in front of it for dozens of turns); with nothing safe in reach while a
      fifth of the home landmass is unknown (before turn 150) they wait in a city, then join the
      army (joining at once had production train another explorer);
    - **great people**: a Great Prophet first builds the next stage of the Altar of the Luonnotar when
@@ -2325,12 +2329,13 @@ rising linearly from that percentage at the band's top to `GOLD_LAST_COIN_X` (4)
 floor (`trade::gold_give_cost`, integer: for coins from depth a to b of a band of n,
 `pct x ((b - a) + 3 x (b^2 - a^2) / 2n) / 100`). Gold below the floor is not for sale ("gold they
 keep"). Gold it receives is still priced at its own percentage (`deal_val`): the giver's needs are
-not the receiver's to price. Its own deals pay what that price affords (`trade::gold_affordable`,
-the most gold costing at most the budget, in multiples of `DIPLOMACY_VALUE_REMAINDER`): a peace
-tribute pays the gold worth the gap to the winner or the gold that costs the loser the gap (a
-human loser is asked for the gap, at most the gold it has: it answers for itself), a war
-bribe likewise for the bribee's price, and a resource is bought with gold only when the gold costs
-the buyer no more than the resource is worth to it (plus the rounding). This replaced the C++ cap
+not the receiver's to price. What it pays an AI for (a resource, a war, a peace the winner refuses for
+nothing, the difference between two maps) it pays whole or not at all (`trade::gold_for_price`): the
+gold worth the price at the *receiver's* percentage, rounded up to a multiple of
+`DIPLOMACY_VALUE_REMAINDER`, when it costs the payer no more than that price (plus the rounding).
+A tribute it demands, or offers a human, is the gold worth the gap to the winner or the most that
+costs the loser the gap (`trade::gold_affordable`; a human loser is asked for the gap, at most the
+gold it has: it answers for itself). This replaced the C++ cap
 `AI_maxGoldTrade` on 2026-12-10 (docs/AI_LOG.md, "The price of the gold an AI gives"); the
 trade screen offers the whole treasury of either side, and the AI's answer prices it. Gold per
 turn is unchanged: a flow, priced by `gold_deal_percent`, which already rises with the deficit.
@@ -2353,8 +2358,14 @@ open borders or a defensive pact inside a larger deal keeps its own rule (the pu
 then the rest of the deal is judged on its own. Before (until 2026-11-23) a demand for a city was
 paid whenever a demand was (and, worth 0, recorded no tribute, so it could be repeated), and 1
 gold bought a city at peace. `trade()` (AI<->AI) and `offers.rs` (AI->human) buy the resource we
-most want and a neighbour can spare, paying with a surplus of ours or with gold, only at peace with
-civs we like. No corporations exist in FfH 0.41, so that value is 0 and its branches are dead;
+most want of those we have none of, a neighbour can spare and sells us (`bonus_trade_denial`), and we
+can pay for (`trade::buy_resource_offer`): with a surplus of ours, with gold, or, to an AI, with gold
+a turn while that leaves us, at the peacetime research share, a surplus of a tenth of our commerce
+(`gold_per_turn_for_price`); only at peace with civs we like. A resource paid by the turn is given up after 20 turns when the gold
+costs over 1.5 times what losing it would (`keeps_paying`, in `reconsider_deals`). `trade()` also offers its
+map for theirs when theirs is worth at least 30 points to us (`trade::map_offer`:
+about 60 unseen land plots) and no less than ours is to them, with gold for the difference; the side
+that gains less waits to be asked. No map is offered to a human. No corporations exist in FfH 0.41, so that value is 0 and its branches are dead;
 `AI_getAttitude` and `AI_isFinancialTrouble` reuse this AI's
 `attitude`/`production::financial_trouble` proxies (docs/PORTING.md). It adds no saved state -- deal
 memory rides ported `Game` fields updated by `implement_deal` -- and draws no RNG (deterministic,
@@ -2376,8 +2387,9 @@ DAGGER/financial/warRand warmonger sub-factors are omitted as unported). The gap
 sides' `end_war_val` funds reparations: when clearly winning, an AI now *initiates* peace and demands
 tribute (gold; the costliest tech the loser could give came first before technology left deals)
 instead of a valueless white peace, and a
-losing AI *sweetens* its peace offer with tribute of its own so the winner will accept -- converting
-military success into economy. A civ pursuing conquest/domination against that enemy presses on
+losing AI whose bare peace the winner refuses *sweetens* it with tribute of its own, the whole gap or
+nothing (`trade::closing_tribute`; until 2026-12-27 it paid part of the gap to winners that would
+have taken the bare peace) -- converting military success into economy. A civ pursuing conquest/domination against that enemy presses on
 rather than cashing out (victory-pursuit override in both the offer and `consider_offer`), and so does
 a civ *overwhelmingly* winning any war (`press_conquest`: our power >= 200% of the enemy's defensive
 power) -- it takes cities instead of selling the war for a token tribute. The latter guard keys on the
@@ -2433,9 +2445,10 @@ wins 1 -> 2). The audit refuted the two risks: the winning team is unchanged in 
 most-bribed civ never snowballs (bribe + tribute income is too small to move outcomes -- leader
 world-share barely moves, 42.8% -> 43.7%), and bribers cannot bankrupt themselves (then the cap
 `max_gold_trade` kept the gold under the treasury less a deficit buffer; since 2026-12-10 the
-briber pays only the gold whose price to it, rising through the gold it needs and closed below its
-floor, is within the bribe's price, `trade::gold_affordable`; payment was tech-first, and an offer is made only
-when the payment is worth over three quarters of the price) -- in practice the bribers are the
+briber pays only gold whose price to it, rising through the gold it needs and closed below its
+floor, is within the bribe's price; payment was tech-first; since 2026-12-27 the gold is counted at
+the bribee's percentage and covers the whole price, `trade::gold_for_price`, and when one enemy is
+too dear or refused the next is tried) -- in practice the bribers are the
 *winners*, converting gold into a decisive second front (seed 5: the dogpile cuts the target from 13
 cities to 2 and the briber-side winner closes out by domination 64 turns early). No new saved state;
 no RNG.

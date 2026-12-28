@@ -34,6 +34,11 @@ pub fn gold_item(amount: i32) -> TradeData {
     TradeData { item_type: TradeableItem::TRADE_GOLD, data: amount, offering: false, hidden: false }
 }
 
+/// A trade item of `amount` gold a turn.
+pub fn gold_per_turn_item(amount: i32) -> TradeData {
+    TradeData { item_type: TradeableItem::TRADE_GOLD_PER_TURN, data: amount, offering: false, hidden: false }
+}
+
 /// C++ `AI_goldTradeValuePercent` (200, or 300 when broke): `valuation::gold_deal_percent`, 200%
 /// for a gold worth a beaker, from the finance state (Phase 4b, gold's function).
 pub fn gold_trade_value_percent(g: &Game, p: PlayerId) -> i32 {
@@ -307,8 +312,8 @@ pub fn gold_affordable_of(gold: i32, floor: i32, need: i32, pct: i32, budget: i6
 }
 
 /// The most one-off gold `p` gives for `budget` deal points ([`gold_give_cost`] at most
-/// `budget`), rounded down to a multiple of `diplomacy_value_remainder`: what its own deals pay in
-/// gold (a peace tribute, a war bribe).
+/// `budget`), rounded down to a multiple of `diplomacy_value_remainder`: what it is asked for, or
+/// offers a human, as a peace tribute.
 pub fn gold_affordable(g: &Game, p: PlayerId, budget: i64) -> i32 {
     gold_affordable_of(g.players[p].gold, crate::ext::gold_floor(g, p), gold_need(g, p), gold_trade_value_percent(g, p), budget, g.d.defines.diplomacy_value_remainder)
 }
@@ -373,6 +378,16 @@ pub(crate) fn tel_gold_give(g: &Game, p: PlayerId, kind: &str, wanted: i32, paid
     g.tel_decision(p, "gold_give", &format!("{kind}_{how}"), "", paid as i64, || format!("{{\"wanted\":{wanted}}}"));
 }
 
+/// The gold with which `loser` closes a gap of `want` points between what peace is worth to it and to
+/// the AI `winner`, all of it, or `None` when it costs the loser more than the gap
+/// ([`gold_for_price`]). A winner that refuses the bare peace judges the paid one by its value
+/// alone, so a tribute short of the gap buys nothing.
+pub fn closing_tribute(g: &Game, winner: PlayerId, loser: PlayerId, want: i32) -> Option<TradeData> {
+    let (gold, paid) = gold_for_price(g, loser, winner, want);
+    tel_gold_give(g, loser, "peace_tribute", gold, paid);
+    (paid > 0).then(|| gold_item(paid))
+}
+
 /// Build the loser's tribute (what they hand the winner) to close an end-war-value gap of `want`
 /// value units, drawn from `loser`'s inventory: the gold worth the gap to the winner, or the most
 /// an AI loser gives for the gap ([`gold_affordable`]: what the gold costs the loser) when that is
@@ -418,61 +433,150 @@ pub fn peace_tribute(g: &Game, winner: PlayerId, loser: PlayerId, want: i32) -> 
     items
 }
 
-/// Build a deal for `p` to acquire a resource from `other`: the resource of theirs `p` most wants
-/// and they can spare, paid for with the cheapest surplus resource of ours they would take for it
-/// (a balanced swap), or -- failing that -- with gold, at the least price that clears their
-/// valuation, offered only when that gold costs `p` ([`gold_give_cost`]) no more than the resource
-/// is worth to it. Returns `(we_give, they_give)`, or `None` when there is
-/// nothing worth acquiring (or no affordable payment). Deterministic: best wanted resource by value
-/// then index, cheapest acceptable give likewise. The caller gates (peace, liking, contact cadence)
-/// and runs `consider_offer` / `implement_deal`; `other`'s own `consider_offer` is the fairness
-/// judge, so a thin or refused offer simply does nothing. We give only a genuine surplus
-/// (`num_tradeable > 1`, keeping a copy) and never a resource [`bonus_trade_denial`] blocks.
-pub fn buy_resource_offer(g: &Game, p: PlayerId, other: PlayerId) -> Option<(Vec<TradeData>, Vec<TradeData>)> {
-    let get = g
+/// The gold with which `payer` meets a price of `want` deal points of `payee`: `(amount, paid)`. The
+/// amount is worth at least the price at the payee's own percentage ([`gold_trade_value_percent`]:
+/// its judgment is the one that counts), rounded up to a multiple of `diplomacy_value_remainder`.
+/// `paid` is that amount, or 0 when it costs the payer ([`gold_give_cost`]) more than `want` (and
+/// the rounding up) or the rules let no gold pass. A price in part paid is a refused deal, so
+/// there is no payment in between.
+pub(crate) fn gold_for_price(g: &Game, payer: PlayerId, payee: PlayerId, want: i32) -> (i32, i32) {
+    let rem = g.d.defines.diplomacy_value_remainder.max(1) as i64;
+    let pct = gold_trade_value_percent(g, payee).max(1) as i64;
+    let amount = (want.max(0) as i64 * 100 + pct - 1) / pct;
+    let amount = ((amount + rem - 1) / rem * rem).min(i32::MAX as i64) as i32;
+    let slack = rem * gold_trade_value_percent(g, payer) as i64 / 100;
+    let pays = amount > 0 && gold_give_cost(g, payer, amount).is_some_and(|c| c <= want as i64 + slack) && g.player_can_trade_item(payer, payee, &gold_item(amount), true);
+    (amount, if pays { amount } else { 0 })
+}
+
+/// The gold a turn with which `payer` meets a price of `want` deal points of `payee`
+/// ([`gold_per_turn_trade_val`] at the payee's percentage, rounded up), when the payment costs it
+/// no more than `want` (and the rounding up) and leaves it, at its *peacetime* share of research
+/// (what the treasury does this turn is the slider's doing), a surplus of a tenth of its commerce:
+/// the deal binds it for 20 turns, a war it pays for with a lower share ends sooner, and its costs
+/// grow. (Without that room a civ bought resource after resource until nothing was left, and a few
+/// turns later paid for them with its research.)
+fn gold_per_turn_for_price(g: &Game, payer: PlayerId, payee: PlayerId, want: i32) -> Option<i32> {
+    let one = |q: PlayerId| g.d.defines.peace_treaty_length.max(1) as i64 * gold_trade_value_percent(g, q).max(1) as i64;
+    let gpt = (want.max(0) as i64 * 100 + one(payee) - 1) / one(payee);
+    let gpt = i32::try_from(gpt).ok().filter(|&n| n > 0)?;
+    let ours = (gpt as i64 - 1) * one(payer) / 100;
+    let item = gold_per_turn_item(gpt);
+    let room = crate::economy::gold_at_research(g, payer, crate::finance::target_research(false)) - crate::finance::state(g, payer).commerce / 10;
+    (gpt <= room && ours <= want as i64 && g.player_can_trade_item(payer, payee, &item, true)).then_some(gpt)
+}
+
+/// The resources of `other`'s that `p` would buy, with their worth to `p`, the most wanted first
+/// (ties: the lower index): spare ones that `p` has none of and that `other` does not keep from it
+/// ([`bonus_trade_denial`]; the rules' own test of a trade reads no such refusal).
+fn wanted_resources(g: &Game, p: PlayerId, other: PlayerId) -> Vec<(BonusType, i32)> {
+    let mut wanted: Vec<(BonusType, i32)> = g
         .d
         .bonuses
         .keys()
         .filter(|&b| {
             g.player_get_num_tradeable_bonuses(other, b) > 1
-                && bonus_trade_val(g, p, b, other, 1) > 0
+                && g.player_get_num_available_bonuses(p, b) <= 0
+                && bonus_trade_denial(g, other, b, p).is_none()
                 && g.player_can_trade_item(other, p, &bonus_item(b), true)
         })
-        .max_by_key(|&b| (bonus_trade_val(g, p, b, other, 1), std::cmp::Reverse(b)))?;
-    let want = bonus_trade_val(g, p, get, other, 1);
-    let give = g
+        .map(|b| (b, bonus_trade_val(g, p, b, other, 1)))
+        .filter(|&(_, want)| want > 0)
+        .collect();
+    wanted.sort_by_key(|&(b, want)| (std::cmp::Reverse(want), b));
+    wanted
+}
+
+/// Build a deal for `p` to acquire a resource from `other`: of those `p` wants and `other` would
+/// sell ([`wanted_resources`]), the most wanted one that `p` can pay for. The payment is the
+/// cheapest surplus resource of ours they would take for it (a balanced swap), or -- failing that --
+/// gold at the least price that clears their valuation, when it costs `p` no more than the
+/// resource is worth to it ([`gold_for_price`]), or gold per turn out of a surplus
+/// ([`gold_per_turn_for_price`]; not to a human, who is asked only for deals settled at once).
+/// Returns `(we_give, they_give)`, or `None` when there is nothing worth acquiring (or no
+/// affordable payment). Deterministic. The caller gates (peace, liking, contact cadence)
+/// and runs `consider_offer` / `implement_deal`; `other`'s own `consider_offer` is the fairness
+/// judge, so a thin or refused offer simply does nothing. We give only a genuine surplus
+/// (`num_tradeable > 1`, keeping a copy) and never a resource [`bonus_trade_denial`] blocks.
+pub fn buy_resource_offer(g: &Game, p: PlayerId, other: PlayerId) -> Option<(Vec<TradeData>, Vec<TradeData>)> {
+    let wanted = wanted_resources(g, p, other);
+    if wanted.is_empty() {
+        return None;
+    }
+    // Our surplus they would take, the cheapest (to them) first.
+    let mut spare: Vec<(i32, BonusType)> = g
         .d
         .bonuses
         .keys()
-        .filter(|&b| {
-            b != get
-                && g.player_get_num_tradeable_bonuses(p, b) > 1
-                && bonus_trade_denial(g, p, b, other).is_none()
-                && g.player_can_trade_item(p, other, &bonus_item(b), true)
-                && bonus_trade_val(g, other, b, p, 1) >= want
-        })
-        .min_by_key(|&b| (bonus_trade_val(g, other, b, p, 1), b));
-    let ours = if let Some(give) = give {
-        vec![bonus_item(give)]
-    } else {
-        let pct = gold_trade_value_percent(g, other).max(1);
-        let mut gold = (want * 100 + pct - 1) / pct;
-        let rem = g.d.defines.diplomacy_value_remainder.max(1);
-        if gold % rem != 0 {
-            gold += rem - gold % rem;
+        .filter(|&b| g.player_get_num_tradeable_bonuses(p, b) > 1 && bonus_trade_denial(g, p, b, other).is_none() && g.player_can_trade_item(p, other, &bonus_item(b), true))
+        .map(|b| (bonus_trade_val(g, other, b, p, 1), b))
+        .collect();
+    spare.sort();
+    let mut dearest = 0;
+    for &(get, want) in &wanted {
+        let theirs = vec![bonus_item(get)];
+        if let Some(&(_, give)) = spare.iter().find(|&&(v, b)| b != get && v >= want) {
+            return Some((vec![bonus_item(give)], theirs));
         }
-        // Offered only when the gold costs us no more than the resource is worth to us (and the
-        // rounding up to a clean multiple).
-        let pct_p = gold_trade_value_percent(g, p) as i64;
-        let paid = if gold_give_cost(g, p, gold).is_some_and(|c| c <= want as i64 + rem as i64 * pct_p / 100) { gold } else { 0 };
-        tel_gold_give(g, p, "resource_buy", gold, paid);
-        let item = gold_item(paid);
-        if paid <= 0 || !g.player_can_trade_item(p, other, &item, true) {
+        let (gold, paid) = gold_for_price(g, p, other, want);
+        if paid > 0 {
+            tel_gold_give(g, p, "resource_buy", gold, paid);
+            return Some((vec![gold_item(paid)], theirs));
+        }
+        if !g.players[other].human {
+            if let Some(gpt) = gold_per_turn_for_price(g, p, other, want) {
+                tel_gold_give(g, p, "resource_buy_per_turn", gpt, gpt);
+                return Some((vec![gold_per_turn_item(gpt)], theirs));
+            }
+        }
+        dearest = dearest.max(gold);
+    }
+    tel_gold_give(g, p, "resource_buy", dearest, 0);
+    None
+}
+
+/// Does `p` still want the resource it pays `other` gold a turn for? Its gold may have grown
+/// dearer (a deficit) and the resource worth less (a source of its own) since: false when what `p`
+/// pays costs it more than half as much again as what it would lose (the price was the resource's
+/// whole worth, so at the bare balance every small change ended the deal, to be bought again a few
+/// turns later). True of a deal without such a payment.
+pub fn keeps_paying(g: &Game, p: PlayerId, other: PlayerId, ours: &[TradeData], theirs: &[TradeData]) -> bool {
+    if !ours.iter().any(|t| t.item_type == TradeableItem::TRADE_GOLD_PER_TURN) || !theirs.iter().any(|t| t.item_type == TradeableItem::TRADE_RESOURCES) {
+        return true;
+    }
+    let cost: i64 = ours.iter().filter(|t| t.item_type == TradeableItem::TRADE_GOLD_PER_TURN).map(|t| gold_per_turn_trade_val(g, p, (t.data - 1).max(0)) as i64).sum();
+    cost * 2 <= deal_val(g, p, other, theirs, false, -1) as i64 * 3
+}
+
+/// The least worth to us ([`crate::prices::map_value`]) of the land another player's map shows for
+/// which we offer a trade of maps: about 60 land plots we have not seen. After a trade the two maps
+/// are alike, so this is also what keeps it from being offered again at once.
+const MAP_WANTED: i32 = 30;
+
+/// Build a trade of world maps between `p` and `other`: map for map, with gold from `p` for what
+/// theirs shows more ([`gold_for_price`]). `None` when theirs shows us less than [`MAP_WANTED`],
+/// when ours is worth more to them (they are the one to ask), when `p` cannot pay the
+/// difference, or when the rules allow no map in a deal yet.
+pub fn map_offer(g: &Game, p: PlayerId, other: PlayerId) -> Option<(Vec<TradeData>, Vec<TradeData>)> {
+    let map = TradeData { item_type: TradeableItem::TRADE_MAPS, data: 0, offering: false, hidden: false };
+    if !g.player_can_trade_item(p, other, &map, true) || !g.player_can_trade_item(other, p, &map, true) {
+        return None;
+    }
+    let (team, ot) = (g.players[p].team, g.players[other].team);
+    let (get, give) = (crate::prices::map_value(g, ot, team), crate::prices::map_value(g, team, ot));
+    if get < MAP_WANTED || give > get {
+        return None;
+    }
+    let mut ours = vec![map.clone()];
+    if get > give {
+        let (gold, paid) = gold_for_price(g, p, other, get - give);
+        tel_gold_give(g, p, "map_trade", gold, paid);
+        if paid <= 0 {
             return None;
         }
-        vec![item]
-    };
-    Some((ours, vec![bonus_item(get)]))
+        ours.push(gold_item(paid));
+    }
+    Some((ours, vec![map]))
 }
 
 #[cfg(test)]

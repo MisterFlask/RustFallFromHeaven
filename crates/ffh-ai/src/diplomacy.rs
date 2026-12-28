@@ -526,11 +526,17 @@ pub fn manage(g: &mut Game, v: &View) {
                 }
             }
             theirs_list.extend(tribute);
-        } else if our_want > their_want {
-            // Losing: sweeten the peace with tribute of our own so the winner will accept.
-            ours_list.extend(crate::trade::peace_tribute(g, other, p, our_want - their_want));
         }
-        let accept = g.controller(other).consider_offer(g, other, p, &ours_list, &theirs_list);
+        let mut accept = g.controller(other).consider_offer(g, other, p, &ours_list, &theirs_list);
+        // Losing, and the winner refuses the bare peace: sweeten it with a tribute of our own that
+        // makes the peace worth it to them. (They may well take the bare one, and one short of
+        // that is refused as the bare one is.)
+        if !accept && our_want > their_want {
+            if let Some(tribute) = crate::trade::closing_tribute(g, other, p, our_want - their_want) {
+                ours_list.push(tribute);
+                accept = g.controller(other).consider_offer(g, other, p, &ours_list, &theirs_list);
+            }
+        }
         if accept {
             crate::trace!(g, p, "peace with team {:?} after {} turns (we take {}, we give {})", enemy, g.teams[team].ai_at_war_counter[enemy], theirs_list.len() - 1, ours_list.len() - 1);
             g.tel_decision(p, "peace", &format!("team {}", enemy.0), if winner_initiated { "cash_out" } else if quiet { "quiet_war" } else { "want_peace" }, (their_want - our_want) as i64, String::new);
@@ -981,8 +987,9 @@ fn still_a_target(g: &Game, p: PlayerId, target: TeamId, plan: &crate::victory::
 
 /// C++ `AI_doDiplo` war-bribe (CvPlayerAI.cpp:13986): while at war, pay a third AI (`bribee`, at
 /// peace with us) gold to declare war on one of our enemies (C++ pays a tech first: technology is in
-/// no deal here). Deterministic (ffh-ai draws no RNG): the target is the enemy the bribee is most
-/// hostile to (`AI_getAttitudeWeight`), the payment gold; the C++ random target/tech picks and the
+/// no deal here). Deterministic (ffh-ai draws no RNG): the targets are tried from the enemy the bribee
+/// is most hostile to (`AI_getAttitudeWeight`) down, the payment is gold worth the whole price to the
+/// bribee (`trade::gold_for_price`); the C++ random target/tech picks and the
 /// 1/`DeclareWarTradeRand` roll are replaced by value-ranked picks and a deterministic staggered
 /// cadence. The bribee's `consider_offer` is the final judge (its `AI_declareWarTrade` gates + value
 /// test), so an underpriced or refused offer does nothing. We never pay our victory rival (project
@@ -1000,9 +1007,9 @@ fn hire_war_ally(g: &mut Game, p: PlayerId, bribee: PlayerId, plan: &crate::vict
         return;
     }
     // Target: an enemy of ours the bribee is not at war with, not already dogpiled, that the bribee
-    // can be bribed to attack. Pick the one the bribee is most hostile to (C++ picks by weight x rand).
+    // can be bribed to attack. The one the bribee is most hostile to first (C++ picks by weight x rand).
     let cap = 2.max(g.team_ids().filter(|&t| g.team_is_alive(t) && !g.team_is_barbarian(t)).count() as i32 / 2);
-    let mut best: Option<(TeamId, i64)> = None;
+    let mut targets: Vec<(i64, TeamId)> = Vec::new();
     for target in g.team_ids() {
         if !g.team_is_alive(target) || !g.at_war(team, target) || g.at_war(bribee_team, target) || g.team_get_at_war_count(target, true) >= cap {
             continue;
@@ -1011,33 +1018,24 @@ fn hire_war_ally(g: &mut Game, p: PlayerId, bribee: PlayerId, plan: &crate::vict
         if !g.player_can_trade_item(bribee, p, &item, true) {
             continue;
         }
-        let w = 101 + attitude_weight(team_attitude(g, target, team));
-        if best.map_or(true, |(_, bw)| w > bw) {
-            best = Some((target, w));
+        targets.push((101 + attitude_weight(team_attitude(g, target, team)), target));
+    }
+    targets.sort_by_key(|&(w, target)| (std::cmp::Reverse(w), target));
+    for (_, target) in targets {
+        // The whole price in gold the bribee values at its own percentage, or no offer.
+        let price = declare_war_trade_val(g, team, target, bribee_team);
+        let (gold, paid) = crate::trade::gold_for_price(g, p, bribee, price);
+        crate::trade::tel_gold_give(g, p, "war_bribe", gold, paid);
+        if paid <= 0 {
+            continue;
         }
-    }
-    let Some((target, _)) = best else { return };
-    let our_val = declare_war_trade_val(g, team, target, bribee_team) as i64;
-    // Payment: gold worth our price to the bribee, at most the gold that costs us that price
-    // (`trade::gold_affordable`).
-    let pct = crate::trade::gold_trade_value_percent(g, p).max(1) as i64;
-    let mut ours: Vec<TradeData> = Vec::new();
-    let mut their_val: i64 = 0;
-    let wanted = (our_val * 100 / pct) as i32;
-    let gold = wanted.min(crate::trade::gold_affordable(g, p, our_val));
-    crate::trade::tel_gold_give(g, p, "war_bribe", wanted, gold);
-    if gold > 0 {
-        their_val += gold as i64 * pct / 100;
-        ours.push(crate::trade::gold_item(gold));
-    }
-    // Offer only if the payment is worth more than three quarters of our war-valuation (C++ 14177).
-    if their_val <= our_val * 3 / 4 || ours.is_empty() {
-        return;
-    }
-    let theirs = vec![TradeData { item_type: TradeableItem::TRADE_WAR, data: target.0 as i32, offering: false, hidden: false }];
-    crate::trace!(g, p, "bribes {:?} to war team {:?} (pay {} items, price {})", bribee, target, ours.len(), our_val);
-    if g.controller(bribee).consider_offer(g, bribee, p, &ours, &theirs) {
-        g.implement_deal(p, bribee, &ours, &theirs, false);
+        let ours = vec![crate::trade::gold_item(paid)];
+        let theirs = vec![TradeData { item_type: TradeableItem::TRADE_WAR, data: target.0 as i32, offering: false, hidden: false }];
+        crate::trace!(g, p, "bribes {:?} to war team {:?} (pay {} gold, price {})", bribee, target, paid, price);
+        if g.controller(bribee).consider_offer(g, bribee, p, &ours, &theirs) {
+            g.implement_deal(p, bribee, &ours, &theirs, false);
+            return;
+        }
     }
 }
 
@@ -1103,7 +1101,7 @@ pub(crate) fn offer_open_borders(g: &mut Game, p: PlayerId, other: PlayerId) -> 
     false
 }
 
-/// Open borders and resource trades with the AI leaders of teams we know and like well enough.
+/// Open borders, resource and map trades with the AI leaders of teams we know and like well enough.
 fn trade(g: &mut Game, p: PlayerId) {
     let team = g.players[p].team;
     for other in g.player_ids() {
@@ -1126,6 +1124,20 @@ fn trade(g: &mut Game, p: PlayerId) {
         }
         // A resource of theirs we want, paid for with a surplus of ours or with gold.
         resource_trade(g, p, other);
+        map_trade(g, p, other);
+    }
+}
+
+/// Offer `other` a trade of world maps ([`trade::map_offer`][crate::trade::map_offer]), unless we
+/// prepare a war on it; it judges the deal through its own `consider_offer`.
+fn map_trade(g: &mut Game, p: PlayerId, other: PlayerId) {
+    if preparing_target(g, g.players[p].team) == Some(g.players[other].team) {
+        return;
+    }
+    let Some((ours, theirs)) = crate::trade::map_offer(g, p, other) else { return };
+    if g.controller(other).consider_offer(g, other, p, &ours, &theirs) {
+        crate::trace!(g, p, "trades maps with {:?}", other);
+        g.implement_deal(p, other, &ours, &theirs, false);
     }
 }
 
@@ -2200,7 +2212,8 @@ pub fn keep_deal(g: &Game, p: PlayerId, other: PlayerId, ours: &[TradeData], the
 /// `PEACE_TREATY_LENGTH` turns, `deal_is_cancelable`) and has run twice that long is cancelled
 /// when `p` would no longer make it -- with a human, when [`keep_deal`] says so (the human is
 /// told why); with another AI, when a trade denial now applies to one of `p`'s items (ffh-core
-/// ports only the rules' denials, so in practice never) -- if the two can talk. A loan's payment runs
+/// ports only the rules' denials, so in practice never), or when `p` pays gold a turn for a resource
+/// no longer worth it to `p` ([`crate::trade::keeps_paying`]) -- if the two can talk. A loan's payment runs
 /// with its loan (`deal_is_loan`).
 pub fn reconsider_deals(g: &mut Game, p: PlayerId) {
     let turn = g.game_turn();
@@ -2225,6 +2238,8 @@ pub fn reconsider_deals(g: &mut Game, p: PlayerId) {
         let human = g.players[other].human;
         let why = if human {
             keep_deal(g, p, other, &ours, &theirs).err()
+        } else if !crate::trade::keeps_paying(g, p, other, &ours, &theirs) {
+            Some("the resource is no longer worth its gold".to_string())
         } else {
             ours.iter().any(|t| g.player_get_trade_denial(p, other, t).is_some()).then(|| "trade denied".to_string())
         };
@@ -2659,6 +2674,178 @@ mod tests {
         let bonus = g.d.t::<BonusType>("BONUS_WINE").i();
         let v = judge_offer(&g, us, them, &gold(400), &[td(TradeableItem::TRADE_RESOURCES, bonus)], false);
         assert!(v.accept, "{v:?}");
+    }
+
+    /// [`neighbours`] who like each other, their capitals joined by a road under open borders, with
+    /// `spare` copies of each of `goods` in `them`'s hands.
+    fn traders(goods: &[&str], spare: i32) -> (Game, PlayerId, PlayerId) {
+        let (mut g, us, them) = neighbours(43);
+        g.players[them].alignment = g.players[us].alignment;
+        for (a, b) in [(us, them), (them, us)] {
+            let (ta, tb) = (g.players[a].team, g.players[b].team);
+            g.teams[ta].open_borders[tb] = true;
+            g.players[a].feat_accomplished[FeatType::FEAT_TRUST] = true;
+        }
+        for x in 4..=12 {
+            let q = g.map.plot_xy(x, 5).unwrap();
+            g.plot_set_route_type(q, Some(g.d.t::<RouteType>("ROUTE_ROAD")), true);
+        }
+        g.update_plot_groups();
+        assert!(g.player_can_trade_network_with(them, us));
+        let pg = g.plot_get_owner_plot_group(g.city_plot(g.player_get_capital_city(them).unwrap())).unwrap();
+        for name in goods {
+            g.plot_group_change_num_bonuses(pg, g.d.t::<BonusType>(name), spare);
+        }
+        (g, us, them)
+    }
+
+    /// Of a neighbour's spare resources the AI buys the most wanted one the neighbour sells and the
+    /// treasury pays for: not one it has, nor one kept from it, and a dear one does not stop the
+    /// purchase of a cheaper one.
+    #[test]
+    fn the_ai_buys_the_best_resource_it_can_have() {
+        let goods = ["BONUS_WINE", "BONUS_IRON", "BONUS_MITHRIL"];
+        let (mut g, us, them) = traders(&goods, 3);
+        let iron = g.d.t::<BonusType>("BONUS_IRON");
+        let price = |g: &Game, b: BonusType| crate::trade::bonus_trade_val(g, us, b, them, 1);
+        let mut ids: Vec<BonusType> = goods.iter().map(|&n| g.d.t::<BonusType>(n)).filter(|&b| crate::trade::bonus_trade_denial(&g, them, b, us).is_none()).collect();
+        ids.sort_by_key(|&b| (std::cmp::Reverse(price(&g, b)), b));
+        assert!(ids.len() >= 2 && price(&g, ids[0]) > price(&g, ids[1]), "two on sale at two prices");
+        let offer = |g: &Game| {
+            let (ours, theirs) = crate::trade::buy_resource_offer(g, us, them)?;
+            assert!(judge_offer(g, them, us, &ours, &theirs, false).accept, "the seller takes it: {ours:?}");
+            Some((ours[0].item_type, BonusType::from_usize(theirs[0].data as usize)))
+        };
+        // No gold a turn to spare, and no deficit: only the treasury pays.
+        g.players[us].gold_per_turn = -crate::finance::state(&g, us).gold_at_target;
+        g.players[us].gold = 1_000_000;
+        assert_eq!(offer(&g), Some((TradeableItem::TRADE_GOLD, ids[0])));
+        let need = |g: &mut Game| {
+            (1..5000).find(|&n| {
+                g.players[us].gold = n * 10;
+                offer(g).is_some()
+            })
+        };
+        let least = need(&mut g).expect("enough gold buys something");
+        g.players[us].gold = least * 10;
+        assert!(price(&g, offer(&g).unwrap().1) < price(&g, ids[0]), "the first it can pay for is a cheaper one");
+        // One it has is no purchase.
+        g.players[us].gold = 1_000_000;
+        let ours = g.plot_get_owner_plot_group(g.city_plot(g.player_get_capital_city(us).unwrap())).unwrap();
+        g.plot_group_change_num_bonuses(ours, ids[0], 1);
+        assert_eq!(offer(&g).map(|o| o.1), Some(ids[1]));
+        // A leader that dislikes us keeps its strategic resource from us: no offer names it.
+        if let Some(l) = g.players[them].personality_type {
+            g.players[them].ai_attitude_extra[us] = -100;
+            assert!(opt_to_i32(g.d.leader_heads[l].strategic_bonus_refuse_attitude_threshold) < 0 || crate::trade::bonus_trade_denial(&g, them, iron, us).is_some());
+            assert!(crate::trade::buy_resource_offer(&g, us, them).map_or(true, |(_, t)| crate::trade::bonus_trade_denial(&g, them, BonusType::from_usize(t[0].data as usize), us).is_none()));
+        }
+    }
+
+    /// With an empty treasury and an income above its costs, the AI pays for a resource in gold per
+    /// turn; it ends the deal when its gold has grown dearer than the resource.
+    #[test]
+    fn a_resource_is_paid_for_out_of_a_surplus() {
+        let (mut g, us, them) = traders(&["BONUS_WINE"], 3);
+        let wine = g.d.t::<BonusType>("BONUS_WINE");
+        g.players[us].gold = 0;
+        g.players[us].gold_per_turn = -1000;
+        assert!(crate::trade::buy_resource_offer(&g, us, them).is_none(), "a deficit pays for nothing");
+        g.players[us].gold_per_turn = 1000;
+        let (ours, theirs) = crate::trade::buy_resource_offer(&g, us, them).expect("a surplus pays");
+        assert_eq!(ours[0].item_type, TradeableItem::TRADE_GOLD_PER_TURN);
+        assert!(consider_offer(&g, them, us, &ours, &theirs));
+        resource_trade(&mut g, us, them);
+        assert_eq!(g.players[us].gold_per_turn, 1000 - ours[0].data);
+        assert_eq!(g.player_get_num_available_bonuses(us, wine), 1);
+        g.setup.game_turn += 2 * g.d.defines.peace_treaty_length;
+        reconsider_deals(&mut g, us);
+        assert_eq!(g.player_get_num_available_bonuses(us, wine), 1, "still worth its gold");
+        // A second source of its own: this copy is worth little now.
+        let pg = g.plot_get_owner_plot_group(g.city_plot(g.player_get_capital_city(us).unwrap())).unwrap();
+        g.plot_group_change_num_bonuses(pg, wine, 1);
+        reconsider_deals(&mut g, us);
+        assert_eq!((g.player_get_num_available_bonuses(us, wine), g.players[us].gold_per_turn), (1, 1000));
+    }
+
+    /// Maps are traded one for the other, with gold from the side whose map shows less; the other
+    /// side does not ask.
+    #[test]
+    fn maps_are_traded_for_maps_and_gold() {
+        let (mut g, us, them) = neighbours(43);
+        g.players[them].alignment = g.players[us].alignment;
+        for p in [us, them] {
+            g.players[p].feat_accomplished[FeatType::FEAT_TRUST] = true;
+        }
+        let (tu, tt) = (g.players[us].team, g.players[them].team);
+        for q in g.map.plot_ids().collect::<Vec<_>>() {
+            // We know the west, they everything but the farthest west.
+            g.map.plots[q].revealed[tu] = g.map.xy(q).0 <= 6;
+            g.map.plots[q].revealed[tt] = g.map.xy(q).0 >= 4;
+        }
+        assert!(crate::trade::map_offer(&g, us, them).is_none(), "no map trading yet");
+        g.teams[tu].map_trading_count += 1;
+        assert!(crate::trade::map_offer(&g, them, us).is_none(), "ours shows them less");
+        let (ours, theirs) = crate::trade::map_offer(&g, us, them).expect("a trade of maps");
+        assert!(ours.len() == 2 && theirs.len() == 1, "map and gold for map: {ours:?} {theirs:?}");
+        map_trade(&mut g, us, them);
+        assert!(g.map.plot_ids().all(|q| g.map.plots[q].revealed[tu] && g.map.plots[q].revealed[tt]));
+        assert_eq!(g.players[us].gold, 500 - ours[1].data);
+        assert!(crate::trade::map_offer(&g, us, them).is_none(), "nothing left to show");
+    }
+
+    /// The losing side asks for the bare peace first and pays only a winner that refuses it, then all it
+    /// takes: the tribute makes the peace worth it to the winner, or there is none.
+    #[test]
+    fn a_tribute_for_peace_is_paid_in_full_or_not_at_all() {
+        for (success, treasury) in [(0, 100_000), (50, 100_000), (50, 60)] {
+            let (mut g, us, them) = neighbours(43);
+            let (tu, tt) = (g.players[us].team, g.players[them].team);
+            g.team_declare_war(tu, tt, true, Some(WarPlanType::WARPLAN_LIMITED));
+            for (a, b) in [(tu, tt), (tt, tu)] {
+                g.teams[a].ai_at_war_counter[b] = 30;
+            }
+            // Winning: more than 1.5 times our power, and war success.
+            g.players[us].power = 100;
+            g.players[them].power = 170;
+            g.teams[tt].ai_war_success[tu] = success;
+            g.players[us].gold = treasury;
+            let (our_want, their_want) = (end_war_val_seen(&g, tu, tt), end_war_val_seen(&g, tt, tu));
+            assert!(our_want > their_want);
+            let treaty = vec![td(TradeableItem::TRADE_PEACE_TREATY, 0)];
+            assert_eq!(consider_offer(&g, them, us, &treaty, &treaty), success == 0);
+            let tribute = crate::trade::closing_tribute(&g, them, us, our_want - their_want);
+            assert_eq!(tribute.is_some(), treasury > 1000);
+            if let Some(t) = &tribute {
+                assert!(consider_offer(&g, them, us, &[treaty[0].clone(), t.clone()], &treaty), "all they ask");
+            }
+            let v = View::new(&g, us);
+            manage(&mut g, &v);
+            let bought = success > 0 && tribute.is_some();
+            assert_eq!(g.at_war(tu, tt), success > 0 && !bought);
+            assert_eq!(g.players[us].gold, treasury - if bought { tribute.unwrap().data } else { 0 });
+        }
+    }
+
+    /// A payment is worth the price at the receiver's own value of gold, not the payer's; one the
+    /// payer cannot make whole is not made.
+    #[test]
+    fn a_price_is_paid_in_the_receivers_gold() {
+        let (mut g, us, them) = neighbours(43);
+        g.players[us].gold = 100_000;
+        // A receiver with a deficit and nothing in reserve: gold is worth more to it.
+        g.players[them].gold = 0;
+        g.players[them].gold_per_turn = -1000;
+        let (pct_us, pct_them) = (crate::trade::gold_trade_value_percent(&g, us), crate::trade::gold_trade_value_percent(&g, them));
+        assert_ne!(pct_us, pct_them);
+        for want in [95, 640, 3000] {
+            let (amount, paid) = crate::trade::gold_for_price(&g, us, them, want);
+            assert_eq!(amount, paid);
+            assert!(crate::trade::deal_val(&g, them, us, &gold(paid), false, 1) >= want);
+            assert!(crate::trade::deal_val(&g, them, us, &gold(paid - 10), false, 1) < want, "and no more than that");
+        }
+        g.players[us].gold = 20;
+        assert_eq!(crate::trade::gold_for_price(&g, us, them, 3000).1, 0);
     }
 
     /// The gold the AI gives costs it what it needs it for (`trade::give_val`): asked for all its
