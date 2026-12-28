@@ -155,10 +155,10 @@ impl View {
             civ_enemies,
             danger: Vec::new(),
             claimed: Vec::new(),
+            jobs: Vec::new(),
             escort_requests: Vec::new(),
             roads: Vec::new(),
             peril: Vec::new(),
-            jobs: Vec::new(),
             targets: Vec::new(),
             target_claims: Vec::new(),
             campaign: Default::default(),
@@ -185,12 +185,12 @@ impl View {
             v.targets = crate::military::find_targets(g, &*v);
             v.amphibious = crate::naval::amphibious_target_in(g, Some(&v.forecasts), p);
             v.roads = crate::workers::road_plan(g, p);
+            v.jobs = crate::workers::jobs(g, p);
+            v.guards = crate::victory::guards(g, p);
             v.rival_def = crate::defense::all_rival_defenders(g, p);
             // The cities in peril (`oracle::peril`, which also records it in the ledger).
             let civ_war = !v.civ_enemies.is_empty();
             for &c in &g.players[p].cities {
-            v.jobs = crate::workers::jobs(g, p);
-            v.guards = crate::victory::guards(g, p);
                 v.peril.extend(crate::oracle::peril(g, Some(&v.forecasts), &mut v.flood, p, c, civ_war));
             }
             // Layer 1's estimate (`oracle::city_threat`), recorded beside `peril` once per
