@@ -75,6 +75,7 @@ pub mod raids;
 pub mod raid_wars;
 pub mod reach;
 pub mod research;
+pub mod reserves;
 pub mod sea_ice;
 pub mod sites;
 pub mod squads;

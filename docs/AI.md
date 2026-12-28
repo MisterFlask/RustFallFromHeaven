@@ -1460,10 +1460,31 @@ docs/AI_ARCHITECTURE.md, "Build status", 3a):
 10. keep its Raid order, if its army holds one, while the guard would stay in ("Raids" below);
 11. hunt the best barbarian/animal/lair target within 6 turns it can take (entering an empty
    lair destroys it; an empty enemy city at war within 2 turns is walked into, once switch `CAPTURE`);
-12. join a bigger stack within 3 turns, else at war the main army ("Armies" below), else raid the
+12. as a reserve (`reserves.rs`, "Reserves" below): relieve a besieged city of ours beyond the
+    allocator's 5 turns, else cross to where the war is, else look for the enemy's cities;
+13. join a bigger stack within 3 turns, else at war the main army ("Armies" below), else raid the
     enemy city whose countryside it stands on ("Raids" below), else hold in the nearest city it has a
     way to, by land or in boats (`units::walk_to_a_city`, also for spare garrison units, waiting explorers, and idle
     workers and settlers; since 2026-12-23), or where it stands when there is none.
+
+**Reserves** (`reserves.rs`, since 2026-12-27; decision `reserves`). At war, a stack that neither the
+operation nor anything near it wants:
+
+- *Far relief* (`relieve_far`): goes to the nearest besieged city of ours within 12 turns, by land or in
+  boats, that lacks twice the besiegers' force, when the units there, those on their way, and the
+  reserves within 20 plots together have at least the besiegers' force (the allocator's two bars).
+- *Reinforcement* (`reinforce`): the campaign has a target (`campaign::Wanted`) and the stack has no way
+  to it by land: it stands on another landmass, or a third team's closed borders shut it in. It goes in
+  boats to a city of ours within 10 turns that has a way to the target, while the operation and the
+  stacks on their way hold fewer than twice the units needed, plus 2. The target counts also while no
+  stack of ours can reach it yet. Not with an enemy warship in sight within 3 plots.
+- *Scouting in force* (`look`): at war, no city of an enemy known in the campaign's reach: one stack of 4
+  fighters or more goes to the nearest plot known as the enemy's land beside unseen land, within 20 plots
+  of a city of ours, until a city shows and the campaign takes over. It reads only what the player
+  has seen.
+
+At sea such a stack keeps its goal (its group's saved mission; `at_sea`), unless a warship comes in sight:
+then it makes for the nearest city of ours (`naval::in_boats`).
 
 **Deciding an attack** (round 7g). Every attack in steps 1, 4, 5 and 10 and a landing's
 assault (`naval.rs`) is decided on the simulation of the group attack
@@ -5770,6 +5791,8 @@ decision); measurements older than that had none.
     the war gate and quiet-war peace without a shared cache outside the view: +14% a turn.
   - Wars between teams sharing no landmass still come from defensive pacts and vassalage (the
     `WARPLAN_DOGPILE` wars of the autopsy); the gates here only stop those we choose or are paid for.
+  (Since 2026-12-27, where we hold a city on the target's landmass the home army goes there in boats: "Reserves".
+  What follows is left where we hold none, or none within 10 turns.)
   The remaining hard case is a civ whose *main army is on a different landmass from the staging
   port* -- an isolated civ (e.g. Doviello, seed 5) whose only target sits beyond its home coast's
   sea-range, reachable only from a small forward colony that cannot build transports and holds

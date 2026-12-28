@@ -771,6 +771,15 @@ pub enum JobKind {
     /// A Raiders leader's spare stack walks to raid or pillage (`traits::raid`). Not in 6.1: a
     /// leader trait's use of spare stacks, for section 8's extension points.
     TraitRaid,
+    /// 6.1's `RelieveSiege` beyond the allocator's reach, for a stack with nothing nearer to do: a
+    /// besieged city of ours up to 12 turns away (`reserves::relieve_far`).
+    RelieveFar,
+    /// A stack without a way by land to the war's target crosses in boats to a city of ours that has
+    /// one (`reserves::reinforce`). Not in 6.1: it brings the stack to where the operation is.
+    Reinforce,
+    /// At war with no known enemy city, one stack goes to the edge of the enemy's known land
+    /// (`reserves::look`). Not in 6.1: it finds the city a `Besiege` job needs.
+    Look,
     /// Join a bigger stack within 3 turns ([`gather`]). Not in 6.1: concentration of spare
     /// groups, which 6.2's assignment does by filling jobs.
     Gather,
@@ -866,6 +875,15 @@ pub fn army(g: &mut Game, v: &mut View, mut grp: GroupId, mut u: UnitId) {
         // A barbarian operation's stack still gathering, with nothing left to hunt.
         if crate::campaign::act(g, v, grp, u, false) {
             break 'chain JobKind::Besiege;
+        }
+        if crate::reserves::relieve_far(g, v, grp, here) {
+            break 'chain JobKind::RelieveFar;
+        }
+        if crate::reserves::reinforce(g, v, grp, here) {
+            break 'chain JobKind::Reinforce;
+        }
+        if crate::reserves::look(g, v, grp, here) {
+            break 'chain JobKind::Look;
         }
         if gather(g, v, grp, u, here) {
             break 'chain JobKind::Gather;

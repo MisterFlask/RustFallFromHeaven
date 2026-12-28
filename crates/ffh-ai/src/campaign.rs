@@ -101,6 +101,22 @@ pub struct Op {
 pub struct Plan {
     pub built: bool,
     pub ops: Vec<Op>,
+    /// The war's target and how to reach it, for the stacks that have no way there (`reserves.rs`).
+    pub(crate) wanted: Option<Wanted>,
+    /// The teams we are at war with, when we know of no city of theirs to attack (`reserves::look`).
+    pub(crate) blind: Vec<TeamId>,
+}
+
+/// The city of a civilization at war with us that the campaign goes for, whether or not a stack can
+/// reach it yet.
+pub(crate) struct Wanted {
+    pub need: i32,
+    /// The units of the stacks near it with a way to it.
+    pub have: i32,
+    /// Our cities on its landmass with a way to it.
+    pub landings: Vec<PlotIdx>,
+    /// Our field stacks with a way to it by land.
+    pub with_a_way: Vec<GroupId>,
 }
 
 impl Plan {
@@ -575,12 +591,19 @@ pub fn plan(g: &Game, v: &mut View) {
     }
     let p = v.p;
     let mut ways = Ways::default();
-    let Some((cand, need, feasible)) = choose_target(g, p, &mut ways) else { return };
+    let target = choose_target(g, p, &mut ways);
+    if !target.is_some_and(|(c, ..)| c.civ) {
+        v.campaign.blind = war_enemies(g, p);
+    }
+    let Some((cand, need, feasible)) = target else { return };
     g.tel_intent(p, "campaign", || {
         let c = &g.cities[cand.city];
         format!("{} (player {}){}", c.name, c.owner.0, if feasible { "" } else { ", building up" })
     });
     let groups = op_groups(g, p, &cand, &mut ways);
+    if cand.civ && g.team_at_full_war(v.team, g.players[g.cities[cand.city].owner].team) {
+        v.campaign.wanted = Some(wanted(g, p, &cand, need, &groups, &mut ways));
+    }
     if groups.is_empty() {
         return;
     }
@@ -600,6 +623,15 @@ pub fn plan(g: &Game, v: &mut View) {
     if let Some(op) = build_op(g, v, cand, need, groups) {
         v.campaign.ops.push(op);
     }
+}
+
+/// What the stacks without a way to target `cand` need to know to come to it ([`Wanted`]).
+fn wanted(g: &Game, p: PlayerId, cand: &Cand, need: i32, groups: &[(i32, GroupId)], ways: &mut Ways) -> Wanted {
+    let team = g.players[p].team;
+    let area = g.map.plots[cand.plot].area;
+    let landings = g.players[p].cities.iter().map(|&c| g.city_plot(c)).filter(|&q| g.map.plots[q].area == area && ways.lead(g, team, &[], q, cand.city)).collect();
+    let with_a_way = g.players[p].groups.iter().copied().filter(|&grp| army_group_on(g, grp, area) && ways.group(g, grp, cand.city)).collect();
+    Wanted { need, have: units_in(g, groups), landings, with_a_way }
 }
 
 /// The team the campaign's stacks were last sent against, of the teams in `foes`: the owner of the
