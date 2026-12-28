@@ -2029,9 +2029,9 @@ itself to found one there (it is one of the Sage's forced buildings).
 a permanent +50% research; early in the game it is often worth more than the one technology a
 lightbulb gives. Pair it with the Library, the Crown of Akharien and Sage specialists.
 
-**AI: Incidental.** The AI's Great Sages never found one: `units::great_person_build` constructs
-only shrines and rushes wonders, and a Sage otherwise lightbulbs, joins a city or starts a golden
-age. The AI gets an Academy only by conquest, which an Academy always survives.
+**AI: Directed.** `units::academy`: a Great Sage founds one in the city of ours where it adds the most
+research (one in peril aside), when that over the turns left (100 at most at Normal speed, at today's
+rate) is more than his lightbulb gives; otherwise he lightbulbs. An Academy always survives conquest.
 
 ### Altar of the Luonnotar (`BUILDING_ALTAR_OF_THE_LUONNOTAR`)
 *Altar stage 1 of 3 · made by a Great Prophet · good and neutral civilizations · one per player ·
@@ -2582,9 +2582,8 @@ named Larry, Curly and Moe, join the builder in the city.
 production city before anyone else does.
 
 **AI: Incidental.** Only through `production::best_project` (`ai_weight` 100), when a city has no
-building left with a positive value, which is rare early, when it matters. The giants keep their
-animal AI (`UNITAI_ANIMAL`) and play as animals do (`units::barbarian`: attack what they can beat
-nearby, else wander), not with the army.
+building left with a positive value, which is rare early, when it matters. The giants serve in the
+army as siege units (`units::beasts_off_animal_ai`).
 
 ### Purge the Unfaithful (`PROJECT_PURGE_THE_UNFAITHFUL`)
 *Ritual, one per game · 350 hammers · Priesthood, a state religion · +3 to the Armageddon counter*

@@ -28,8 +28,9 @@ in the squad. Units trained automatically have no manual promotion button.
   unit's saved birthmark. Opening the menu, inspecting a forecast and reloading the game
   never reroll it. The pool depends on unit combat, and a civilization’s two favored primaries
   have triple weight in it (both under "Martial archetypes"). Every specialty is in every
-  martial pool at equal weight. The AI considers the same offers and favors roles its nearby
-  army lacks; a city's defender takes City Assault last.
+  martial pool at equal weight. The AI considers the same offers: it favors archetypes its nearby
+  army lacks, and picks a specialty by the enemies and the ground it expects (docs/AI.md, "Promotions");
+  a city's defender takes City Assault last.
 - An upgrade keeps any primary the new unit can learn, even if it falls outside
   that unit’s three offers. If a martial primary becomes illegal, the unit keeps
   its specialty and level and chooses a new primary. An Acolyte who becomes a

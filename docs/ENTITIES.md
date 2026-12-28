@@ -139,18 +139,18 @@ almost no items or lair rewards), the Found Temple spells, the Scorpion Clan hir
 Sing, Taunt, Sprint, Hide, Split Commander, Promote Settlement, Open Chest, the Take X (building)
 spells, the crews, Flesh Golem growth, and the Khazad's Battering Ram.
 
-**Missions the AI never issues.** Its construct orders are a great person's shrine, the first
-two stages of the Altar of the Luonnotar, a building of Supplies, and an idle animal's cage
-(`units::great_person`, `victory::altar_work`, `units::supplies`, `units::cage_beasts`): the Academy
-(Great Sage), the Command Post, and the Spider Pen are never
+**Missions the AI never issues.** Its construct orders are a great person's shrine, a Great Sage's
+Academy, the first two stages of the Altar of the Luonnotar, a building of Supplies, and an idle
+animal's cage (`units::great_person`, `units::academy`, `victory::altar_work`, `units::supplies`,
+`units::cage_beasts`): the Command Post (by a Great Commander) and the Spider Pen are never
 built; the Balseraphs' Freaks do build Freak Shows (`civs/balseraphs.rs`). No trade missions. A Great Bard gives a Great Work only for a culture lifeboat
 (`victory::great_work`). It pillages only under a Raiders leader (`traits.rs`), in a crusade
 (`crusade.rs`), and with barbarian ships (`warships::barbarian`).
 
 **Units the AI owns but does not command.** Units keep the AI type they were created with. Captured
-animals and the Pact of the Nilhorn's giants keep `UNITAI_ANIMAL` and roam like
-barbarian animals (but only the barbarians' own cast Create Den, which makes the caster a barbarian:
-`casting::gives_itself_away`). Production trains 15 of the 23 recon units only as attackers
+animals and the Pact of the Nilhorn's giants, created on `UNITAI_ANIMAL`, join the army at the start
+of the turn (`units::beasts_off_animal_ai`); one that cannot attack waits in a city. (Only the
+barbarians' own cast Create Den, which makes the caster a barbarian: `casting::gives_itself_away`.) Production trains 15 of the 23 recon units only as attackers
 (their default `UNITAI_EXPLORE` bars the Defense role and their AI types lack `EXPLORE`), and the
 tier-3 priests of the Overlords and the Empyrean only as garrisons (the other four are trained as
 priests at war, `production::priest`).
@@ -186,7 +186,7 @@ attempts):
 6. **Lairs**: an explore decision (Explore Lair has `allow_ai` off, which is the AI's to apply).
 7. **Equipment**: give items to the unit they suit and fetch them (the Pieces of Barnaxus too).
 8. **Rituals** valued by their effect (Samhain, The Deepening).
-9. **Great people**: the Academy, trade missions, lightbulbing where they stand.
+9. **Great people**: the Command Post, trade missions, lightbulbing where they stand.
 
 Built since the list was made: sea experience and sea production in the building value (the
 Shipyard, 2026-12-23), the culture of a new city's buildings (`valuation::border_points`),
@@ -327,8 +327,8 @@ The role comes from the unit's AI type: production sets it to the step's (Defens
 `CITY_DEFENSE` garrison, Attack and Siege an `ATTACK`/`ATTACK_CITY` army unit, Explore an explorer,
 Mage a caster), upgrades keep it, summons are created on `UNITAI_ATTACK` (`unit_cast_create_unit`;
 at sea the Naval role plays them), and units the rules create otherwise (captures, events, rituals,
-gifts) take their default AI: a captured animal stays `UNITAI_ANIMAL` and roams like a barbarian
-one.
+gifts) take their default AI; an animal of a civilization is given an army unit's
+(`units::beasts_off_animal_ai`).
 
 Missions the AI never issues: espionage, trade missions (Great Merchants lightbulb, join or start
 golden ages instead), air missions, ranged attacks. It pillages only for a Raiders leader
