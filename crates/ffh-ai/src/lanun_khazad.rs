@@ -10,8 +10,9 @@
 //! - **Steer the Storm:** each turn, to the reachable centre covering the most enemy strength, when
 //!   it covers more than where the storm stands (barbarians count here: the storm is paid for).
 //! - **The Delve:** with its cast pending, by a unit of ours already on a valid hill (a hill city's
-//!   garrison), to the valid hill nearest our city farthest from that unit; of the units that can,
-//!   the one whose tunnel is longest.
+//!   garrison), where the tunnel saves the most plots between two of our cities ([`delve_saves`]; ties: the
+//!   longest). While a pair of our hills would save [`DELVE_SHORTCUT`] or more
+//!   ([`delve_worth_digging`], which the ritual waits for too), it waits for a unit to stand on one.
 //! - **Enter the Delve** (every AI, the barbarians included): a land unit on a tunnel's end at the
 //!   start of its player's turn, with all its moves, whose group's move order leads at least
 //!   [`DELVE_SHORTCUT`] plots closer from the other end, travels.
@@ -152,6 +153,36 @@ fn steer(g: &mut Game, p: PlayerId) {
     g.unit_cast_at(u, spell, SpellTarget::Plot(q));
 }
 
+/// The plots between two of the `cities` as a unit walks with a tunnel from `a` to `b`: to the nearer
+/// end and on from the other.
+fn through(g: &Game, x: PlotIdx, y: PlotIdx, a: PlotIdx, b: PlotIdx) -> i32 {
+    (distance(g, x, a) + distance(g, b, y)).min(distance(g, x, b) + distance(g, a, y))
+}
+
+/// The most plots a tunnel between `a` and `b` would take off the way between two of the `cities`, the
+/// tunnels already dug counted.
+fn delve_saves(g: &Game, cities: &[PlotIdx], a: PlotIdx, b: PlotIdx) -> i32 {
+    let mut most = 0;
+    for (i, &x) in cities.iter().enumerate() {
+        for &y in &cities[i + 1..] {
+            let now = g.delves.iter().map(|&(c, d)| through(g, x, y, c, d)).min().unwrap_or(i32::MAX).min(distance(g, x, y));
+            most = most.max(now - through(g, x, y, a, b));
+        }
+    }
+    most
+}
+
+/// Would a tunnel between two free hills of `p` within range of each other save [`DELVE_SHORTCUT`] plots
+/// or more between two of its cities?
+pub(crate) fn delve_worth_digging(g: &Game, p: PlayerId) -> bool {
+    let cities: Vec<PlotIdx> = g.players[p].cities.iter().filter(|&&c| g.cities.contains(c)).map(|&c| g.city_plot(c)).collect();
+    if cities.len() < 2 {
+        return false;
+    }
+    let hills: Vec<PlotIdx> = g.map.plot_ids().filter(|&t| lk::delve_hill_ok(g, p, t)).collect();
+    hills.iter().enumerate().any(|(i, &a)| hills[i + 1..].iter().any(|&b| distance(g, a, b) <= lk::DELVE_RANGE && delve_saves(g, &cities, a, b) >= DELVE_SHORTCUT))
+}
+
 fn the_delve(g: &mut Game, p: PlayerId) {
     let Some(spell) = g.d.ty::<SpellType>("SPELL_THE_DELVE") else { return };
     if !crate::world_spells::ready(g, p, spell) {
@@ -160,26 +191,25 @@ fn the_delve(g: &mut Game, p: PlayerId) {
     let cities: Vec<PlotIdx> = g.players[p].cities.iter().filter(|&&c| g.cities.contains(c)).map(|&c| g.city_plot(c)).collect();
     let mut units = g.players[p].units.clone();
     units.sort();
-    // (length, unit, target): the longest tunnel.
-    let mut best: Option<(i32, UnitId, PlotIdx)> = None;
+    // (plots saved, length, unit, target)
+    let mut best: Option<(i32, i32, UnitId, PlotIdx)> = None;
     for u in units {
         if !g.units.contains(u) || !g.unit_can_cast_untargeted(u, spell, false) {
             continue;
         }
         let at = g.unit_plot(u);
-        let Some(far) = cities.iter().copied().max_by_key(|&c| (distance(g, at, c), std::cmp::Reverse(c))) else { continue };
-        let target = g
-            .unit_spell_targets(u, spell)
-            .into_iter()
-            .filter_map(|t| if let SpellTarget::Plot(q) = t { Some(q) } else { None })
-            .min_by_key(|&q| (distance(g, q, far), q));
-        let Some(q) = target else { continue };
-        let len = distance(g, at, q);
-        if best.is_none_or(|(l, _, _)| len > l) {
-            best = Some((len, u, q));
+        for t in g.unit_spell_targets(u, spell) {
+            let SpellTarget::Plot(q) = t else { continue };
+            let (saves, len) = (delve_saves(g, &cities, at, q), distance(g, at, q));
+            if best.is_none_or(|(s, l, _, _)| (saves, len) > (s, l)) {
+                best = Some((saves, len, u, q));
+            }
         }
     }
-    let Some((_, u, q)) = best else { return };
+    let Some((saves, _, u, q)) = best else { return };
+    if saves < DELVE_SHORTCUT && delve_worth_digging(g, p) {
+        return;
+    }
     let (x, y) = g.map.xy(q);
     crate::trace!(g, p, "world spell SPELL_THE_DELVE to ({}, {})", x, y);
     g.tel_cast_reason(u, "world_spell", 0);
