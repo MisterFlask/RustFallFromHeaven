@@ -21,6 +21,30 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## Arcane mana tiles and the Illian rituals (2026-12-28; rules, kept)
+
+**The change** (docs/PORTING.md): Arcane leaders get +4 commerce on each worked tile with mana; Samhain starts a
+golden age; The White Hand costs 250, not 400, and lets its owner train Priests of Winter, 3 at a time. The AI counts
+the commerce at its city sites and replaces the Priests it lost or upgraded (`civs::illians::winter_priest`).
+
+**The test:** the build before against the build after, 24 paired seeds (77001-77024), The Marches, Standard, 7
+civilizations, 200 turns. Arcane: Dain (Amurites), Thessa (Ljosalfar) and Faeryl (Svartalfar) in turn. Illians: Auric.
+Share, a dead player 0; *t* is paired. No game crashed. The rivals play the new rules too.
+
+| Player | share@50 | share@100 | share@150 | share@200 |
+|---|---|---|---|---|
+| Arcane leaders | -1 (t 0.0) | -15 (t -0.3) | +1 (t 0.0) | +60 (t 0.3) |
+| Illians | -3 (t -0.4) | +28 (t 0.6) | +239 (t 3.0) | +131 (t 1.0) |
+
+- **Arcane: an early research gain and nothing after.** Research +8.7 of 34.8 at turn 50 (t 2.5), production -1.7 of
+  21.5 (t -1.8): cities work the mana tile in place of a better-fed or more productive one. Later nothing shows.
+- **Illians: a real gain by turn 150,** from a share of 512 to 750. Production +5.8 of 34.2 at turn 100 (t 2.0). The
+  White Hand was done by turn 150 in 14 of 24 games, not 5; all 24 were alive then, not 21. By turn 200 they had
+  1.0 High Priest of Winter alive on average, not 0.4. They are still under an average civilization (1000), and
+  the gain at turn 200 is not certain.
+- **An earlier trial of the Arcane bonus measured something else.** It counted node improvements only, which here
+  come from the Amurites' Wellspring alone; no unit builds a node. The rule counts every tile with mana.
+
 ## Raiders' gold and raid limit, Organized's early perk (2026-12-28; rules, kept)
 
 **The change** (docs/PORTING.md): Raiders gain 3 gold for each non-animal kill and may have 4 squads abroad in a
