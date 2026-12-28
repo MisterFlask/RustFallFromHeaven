@@ -809,7 +809,7 @@ mod tests {
             assert_eq!(main_army(&g, us, tt), Some(if open { big } else { small }), "open borders: {open}");
             g.armies[big].target_size = 10;
             assert_eq!(main_army(&g, us, tt), Some(if open { big } else { small }), "nor does the one so far stay it");
-            assert_eq!(crate::campaign::passage_wanted(&g, us, stranger), !open);
+            assert!(crate::campaign::passage_wanted(&g, us, stranger), "a reason to ask for open borders, and to keep them");
         }
     }
 

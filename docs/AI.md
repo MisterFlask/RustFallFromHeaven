@@ -2943,7 +2943,8 @@ keeping a deal). The reason holds when any of:
   destination's share: commerce for nothing); or
 - most of our field units on the landmass of an enemy's city (one of the three nearest ours) have no way
   to it, and most would have one over their land (`campaign::passage_wanted`, since 2026-12-27: not a
-  trade reason, but our army does nothing for the whole war without it).
+  trade reason, but our army does nothing for the whole war without it). Under open borders the question is
+  whether they would lose that way with them, so the deal is kept.
 
 The first two are estimated with the plot distance as the length (`route_pay_total_x100`, over land, growth
 0): no path search. Never with the team we prepare a war on or our worst enemy. With the reason, a

@@ -665,11 +665,12 @@ pub(crate) fn first_with_a_way_to(g: &Game, p: PlayerId, foe: TeamId, ranked: im
 
 /// Would the land of `other`'s team, open to us, give most of our field units a way to a city of an enemy
 /// they are shut off from now: most of those on its landmass have no way to it, and most would have one?
-/// (An army behind a neighbour's closed borders does nothing for the whole war.)
+/// (An army behind a neighbour's closed borders does nothing for the whole war.) Under open borders: would
+/// they lose it with them? The answer is the same, so the deal it made is kept (`diplomacy::keep_deal`).
 pub(crate) fn passage_wanted(g: &Game, p: PlayerId, other: PlayerId) -> bool {
     let (team, ot) = (g.players[p].team, g.players[other].team);
     let foes = war_enemies(g, p);
-    if foes.is_empty() || foes.contains(&ot) || g.team_is_open_borders(team, ot) {
+    if foes.is_empty() || foes.contains(&ot) || g.team_is_friendly_territory(team, Some(ot)) {
         return false;
     }
     let mut cities: Vec<(i32, CityId)> = Vec::new();
@@ -688,14 +689,19 @@ pub(crate) fn passage_wanted(g: &Game, p: PlayerId, other: PlayerId) -> bool {
         let area = g.map.plots[to].area;
         let mut war = ways.war(g, team, g.players[g.cities[c].owner].team);
         war[ot.idx()] = true;
-        let opened = Walk::of(g, team, &[], &war).ground(g, team, to);
+        let mut walk = Walk::of(g, team, &[], &war);
+        let opened = walk.ground(g, team, to);
+        walk.land[ot.idx()] = false;
+        let shut = walk.ground(g, team, to);
+        let on = |ground: &[bool], q: PlotIdx| ground[q.idx()] || neighbours(g, q).any(|r| ground[r.idx()]);
         let (mut all, mut now, mut then) = (0, 0, 0);
         for &grp in g.players[p].groups.iter().filter(|&&grp| army_group_on(g, grp, area)) {
             let n = stack_units(g, grp);
+            let Some(q) = g.group_plot(grp) else { continue };
             all += n;
-            if ways.group(g, grp, c) {
+            if on(&shut, q) {
                 now += n;
-            } else if g.group_plot(grp).is_some_and(|q| opened[q.idx()]) {
+            } else if on(&opened, q) {
                 then += n;
             }
         }
