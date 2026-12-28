@@ -37,6 +37,11 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
   few ports can ship that much; overseas wars now go in boats over short straits: 10 operations, 8 followed by a
   conquest of their owner's within 20 turns (not checked to be the same city), against 14 cities taken after 55 landings. Arcane units trained
   644 / 460 and archmages 0.42 / 0.23 a civilization (mages level); not traced.
+- **Fresh seeds 21-28** (the final code): cities lost to barbarians 25 / 40, by single games (16 and 14 of the
+  40); over all 24 seeds 74 / 82. Cities taken by civilizations 25.6 / 32.6 a game, founded 58.0 / 64.9.
+- **Turn time:** 123 / 155 ms of CPU a turn (seeds 3, 9, 12, 16, 24, 26, 240 turns) with 6% more units. Two turns
+  from one save at turn 200 cost no more than before (7.51 / 7.44 and 5.78 / 4.85 thousand million instructions,
+  seeds 3 and 16): the games are bigger, not the code slower.
 - **After those games** four small changes went in, not played together with the rest: the rituals wait for a
   settler in training, the enemy's city guards count in a career (they are `DOMAIN_IMMOBILE`, so `Outlook`
   had left them out), and the First Hearth's citizens eat nothing under `ignore_food`; the fourth, the
