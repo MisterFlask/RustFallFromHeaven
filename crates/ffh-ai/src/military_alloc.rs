@@ -626,10 +626,11 @@ fn go(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx, cp: PlotIdx, what: &'
         move_to(g, grp, cp, 0);
     }
     if alive(g, grp) {
-        g.group_ai_set_mission_ai(grp, Some(MissionAIType::MISSIONAI_GUARD_CITY), Some(cp), None);
+        // (The tag last: an order clears it.)
         if g.group_ready_to_move(grp, true) {
             crate::units::skip(g, grp);
         }
+        g.group_ai_set_mission_ai(grp, Some(MissionAIType::MISSIONAI_GUARD_CITY), Some(cp), None);
     }
 }
 

@@ -56,14 +56,31 @@ fn dist(g: &Game, a: PlotIdx, b: PlotIdx) -> i32 {
     g.plot_distance(ax, ay, bx, by)
 }
 
-/// The turns to `to` and the flags of the way: by land, else in boats, the first plots of it out of
-/// sight of an enemy warship.
-fn way(g: &Game, grp: GroupId, here: PlotIdx, to: PlotIdx) -> Option<(i32, i32)> {
+/// The turns to `to` and the flags of the way: by land, else in boats (with the technology, and no enemy
+/// warship in sight near). A search that finds none goes over all the ground the stack can reach, and
+/// idle stacks stand together: each is made once a turn for the stacks of one plot and speed ([`Asked`]).
+fn way(g: &Game, v: &View, grp: GroupId, here: PlotIdx, to: PlotIdx) -> Option<(i32, i32)> {
+    let moves = g.groups[grp].units.iter().map(|&u| g.unit_moves_left(u)).min().unwrap_or(0);
+    let key = (here, to, moves);
+    if let Some(&known) = v.campaign.asked.0.borrow().get(&key) {
+        return known;
+    }
+    let found = search(g, grp, here, to);
+    v.campaign.asked.0.borrow_mut().insert(key, found);
+    found
+}
+
+/// The answers of [`way`] this turn, by the stack's plot, the goal and the stack's moves left.
+#[derive(Default)]
+pub(crate) struct Asked(std::cell::RefCell<std::collections::BTreeMap<(PlotIdx, PlotIdx, i32), Option<(i32, i32)>>>);
+
+/// [`way`]'s searches.
+fn search(g: &Game, grp: GroupId, here: PlotIdx, to: PlotIdx) -> Option<(i32, i32)> {
     let by = |flags: i32| g.group_find_path(grp, here, to, flags).map(|path| (path.turns, flags));
-    by(MOVE_IGNORE_DANGER).or_else(|| {
+    let by_land = if g.map.plots[here].area == g.map.plots[to].area { by(MOVE_IGNORE_DANGER) } else { None };
+    by_land.or_else(|| {
         let team = g.players[g.groups[grp].owner].team;
-        // (Without the technology no path over water is found; asked first, it is cheap.)
-        if crate::naval::enemy_warship_near(g, team, here, WARSHIP_PLOTS) {
+        if !g.groups[grp].units.iter().all(|&u| g.unit_can_use_boats(u)) || crate::naval::enemy_warship_near(g, team, here, WARSHIP_PLOTS) {
             return None;
         }
         by(MOVE_BOATS | MOVE_IGNORE_DANGER)
@@ -72,10 +89,10 @@ fn way(g: &Game, grp: GroupId, here: PlotIdx, to: PlotIdx) -> Option<(i32, i32)>
 
 /// The nearest of our city plots `goals` (by turns, of the [`GOALS_ASKED`] nearest by distance) within
 /// `max_turns` of the group: its plot and the way's flags.
-fn nearest(g: &Game, grp: GroupId, here: PlotIdx, goals: &[PlotIdx], max_turns: i32) -> Option<(PlotIdx, i32, i32)> {
+fn nearest(g: &Game, v: &View, grp: GroupId, here: PlotIdx, goals: &[PlotIdx], max_turns: i32) -> Option<(PlotIdx, i32, i32)> {
     let mut near: Vec<(i32, PlotIdx)> = goals.iter().map(|&q| (dist(g, here, q), q)).collect();
     near.sort();
-    near.into_iter().take(GOALS_ASKED).filter_map(|(_, q)| way(g, grp, here, q).filter(|w| w.0 <= max_turns).map(|(turns, flags)| (turns, q, flags))).min().map(|(turns, q, flags)| (q, turns, flags))
+    near.into_iter().take(GOALS_ASKED).filter_map(|(_, q)| way(g, v, grp, here, q).filter(|w| w.0 <= max_turns).map(|(turns, flags)| (turns, q, flags))).min().map(|(turns, q, flags)| (q, turns, flags))
 }
 
 /// Walk (or cross) to `to`, the goal saved with the group. False when the stack did not leave its
@@ -88,11 +105,21 @@ fn go(g: &mut Game, grp: GroupId, here: PlotIdx, to: PlotIdx, flags: i32, kind: 
     if g.group_plot(grp) == Some(here) && g.group_ready_to_move(grp, false) {
         return false;
     }
-    g.group_ai_set_mission_ai(grp, Some(kind), Some(to), None);
+    end_turn(g, grp, to, kind);
+    true
+}
+
+/// Ends the stack's turn on its way to `to`: one turn of the move at a time, as the campaign's march (a
+/// group on a move of many turns is asked nothing until it ends, whatever comes in sight), and the goal
+/// saved last (an order clears it).
+fn end_turn(g: &mut Game, grp: GroupId, to: PlotIdx, kind: MissionAIType) {
+    if !g.groups[grp].mission_queue.is_empty() && !g.group_ready_to_move(grp, false) {
+        g.group_clear_mission_queue(grp);
+    }
     if g.group_ready_to_move(grp, true) {
         skip(g, grp);
     }
-    true
+    g.group_ai_set_mission_ai(grp, Some(kind), Some(to), None);
 }
 
 /// The rules' force of the units of `grp`.
@@ -140,7 +167,7 @@ pub(crate) fn relieve_far(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx) -
     if goals.is_empty() {
         return false;
     }
-    let Some((to, turns, flags)) = nearest(g, grp, here, &goals, FAR_RELIEF_TURNS) else { return false };
+    let Some((to, turns, flags)) = nearest(g, v, grp, here, &goals, FAR_RELIEF_TURNS) else { return false };
     let n = g.groups[grp].units.len() as i64;
     if !go(g, grp, here, to, flags, MissionAIType::MISSIONAI_GUARD_CITY) {
         return false;
@@ -169,7 +196,7 @@ pub(crate) fn reinforce(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx) -> 
     if w.have + sent >= w.need * 2 + 2 {
         return false;
     }
-    let Some((to, turns, flags)) = nearest(g, grp, here, &w.landings, CROSSING_TURNS) else {
+    let Some((to, turns, flags)) = nearest(g, v, grp, here, &w.landings, CROSSING_TURNS) else {
         crate::trace!(g, p, "reserves: {:?} ({} units) at {:?} has no way to the war's {} landings within {} turns", grp, g.groups[grp].units.len(), g.map.xy(here), w.landings.len(), CROSSING_TURNS);
         return false;
     };
@@ -253,10 +280,7 @@ pub(crate) fn at_sea(g: &mut Game, v: &View, grp: GroupId, u: UnitId) -> bool {
     crate::trace!(g, v.p, "reserves: {:?} in boats at {:?} goes on to {:?}", grp, g.map.xy(here), g.map.xy(to));
     move_to(g, grp, to, flags);
     if alive(g, grp) {
-        g.group_ai_set_mission_ai(grp, Some(MissionAIType::MISSIONAI_GUARD_CITY), Some(to), None);
-        if g.group_ready_to_move(grp, true) {
-            skip(g, grp);
-        }
+        end_turn(g, grp, to, MissionAIType::MISSIONAI_GUARD_CITY);
     }
     true
 }
@@ -316,7 +340,7 @@ mod tests {
                 if !g.unit_is_in_boats(units[0]) {
                     break;
                 }
-                g.group_clear_mission_queue(grp);
+                assert!(g.groups[grp].mission_queue.is_empty(), "one turn of the way at a time");
                 for &u in &units {
                     g.units[u].moves = 0;
                 }
@@ -337,7 +361,9 @@ mod tests {
         g.player_init_city(US, 4, 5, true, true);
         let theirs = g.player_init_city(THEM, 15, 5, true, true);
         let (small, _) = stack(&mut g, US, 3, 6, 3);
-        let (grp, _) = stack(&mut g, US, 4, 8, 5);
+        let (grp, units) = stack(&mut g, US, 4, 8, 5);
+        // (One of them has moves left after the step: the stack's turn is ended for it, its goal kept.)
+        g.units[units[0]].extra_moves = 2;
         let (second, _) = stack(&mut g, US, 4, 8, 7);
         war(&mut g);
         let team = g.players[US].team;

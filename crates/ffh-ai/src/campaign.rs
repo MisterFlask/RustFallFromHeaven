@@ -105,6 +105,7 @@ pub struct Plan {
     pub(crate) wanted: Option<Wanted>,
     /// The teams we are at war with, when we know of no city of theirs to attack (`reserves::look`).
     pub(crate) blind: Vec<TeamId>,
+    pub(crate) asked: crate::reserves::Asked,
 }
 
 /// The city of a civilization at war with us that the campaign goes for, whether or not a stack can
