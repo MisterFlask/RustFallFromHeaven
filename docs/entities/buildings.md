@@ -5,7 +5,7 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 | Section | Entries | Directed | Valued | Partial | Incidental | Unused | Not an AI choice |
 |---|---|---|---|---|---|---|---|
 | [City buildings](#city-buildings) | 68 | 4 | 59 | 4 | 1 |  |  |
-| [World wonders](#world-wonders) | 34 |  | 21 | 10 | 3 |  |  |
+| [World wonders](#world-wonders) | 34 |  | 22 | 9 | 3 |  |  |
 | [National wonders and limited buildings](#national-wonders-and-limited-buildings) | 34 | 6 | 5 | 2 |  |  | 21 |
 | [Buildings no city can build (palaces, granted and spell-made)](#buildings-no-city-can-build-palaces-granted-and-spell-made) | 34 | 24 | 1 | 5 | 1 | 1 | 2 |
 | [Projects and rituals](#projects-and-rituals) | 18 | 10 | 1 | 2 |  | 5 |  |
@@ -1474,8 +1474,9 @@ in its city, +1 health in all cities, and a Great Merchant point.
 cities, but so does the risk of losing the race; the 2 food in the capital is worth having either
 way. With Wheat or Cow connected it costs half.
 
-**AI: Partial.** The generic value reads the food, the health, the culture and the GPP; the free
-population (`global_population_change`) is not read.
+**AI: Valued.** The generic value reads the food, the health, the culture, the GPP and, since
+2026-12-27, the free population: in each city of ours with room under its caps, the growth it saves
+(`valuation::new_citizens_points`).
 
 ### The Great Library (`BUILDING_GREAT_LIBRARY`)
 *World wonder · 350 hammers (double speed with Marble) · Writing, 3 Libraries and one in the city ·

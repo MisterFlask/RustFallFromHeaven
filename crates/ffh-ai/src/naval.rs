@@ -2345,6 +2345,14 @@ mod tests {
         assert!(!g.unit_is_cargo(u), "it does not board");
         assert_eq!(settler_waiting(&g, p), None, "nor wait for another like it");
 
+        // Old and idle it stays all the same: its city would train another one in its place.
+        assert!(!sites::overseas_sites(&Ai::new(), &g, p).is_empty());
+        g.units[u].game_turn_created -= 30;
+        g.units[u].fortify_turns = g.d.defines.max_fortify_turns;
+        let mut v = View::new(&g, p);
+        crate::expansion::settler(&Ai::new(), &mut g, &mut v, grp, u);
+        assert!(g.units.contains(u) && !g.units[u].death_delay, "not disbanded");
+
         // Aboard all the same (its site was lost since): put ashore in port.
         g.unit_load_unit(u, ship);
         assert!(g.unit_is_cargo(u));

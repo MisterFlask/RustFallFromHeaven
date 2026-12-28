@@ -143,7 +143,7 @@ pub(crate) fn garrison_need(g: &Game, c: CityId, threat: i32, held: bool) -> i32
     if prod::barbarian_lair_near(g, p, plot, 3) || !held && prod::barbarians_near(g, p, plot, 3) {
         needed += 1;
     }
-    if !crate::economy::can_afford_unit(g, p, true, prod::civ_enemies_at_war(g, p)) && threat == 0 && !crate::ext::keeps_garrison(g, p) {
+    if !crate::economy::can_afford_defender(g, p, prod::civ_enemies_at_war(g, p)) && threat == 0 && !crate::ext::keeps_garrison(g, p) {
         needed = needed.min(1);
     }
     // A probe's garrison (probes.rs).
@@ -353,7 +353,6 @@ fn place_empire_orders(ai: &Ai, g: &mut Game, p: PlayerId) {
     }
     // Any safe governed coastal city (not only the top 4 production cities) can train Work Boats
     // for unimproved sea resources reachable on its water body.
-    let n_cities = g.players[p].cities.len() as i32;
     for c in g.players[p].cities.clone() {
         if !g.cities.contains(c) || !g.city_is_governed(c) || g.cities[c].order_queue.iter().any(|o| o.empire) || g.city_ritual_in_progress(c).is_some() {
             continue;
@@ -363,8 +362,7 @@ fn place_empire_orders(ai: &Ai, g: &mut Game, p: PlayerId) {
         if prod::local_threat(g, p, plot, 3) * 2 > defense || defender_first(g, c) {
             continue;
         }
-        let need = prod::sea_resources_unimproved_reachable(g, c);
-        if need > 0 && prod::count_ai(g, p, UnitAIType::UNITAI_WORKER_SEA) < need.min(n_cities.max(2)) {
+        if prod::work_boat_wanted(g, c) {
             dlog::production_starts();
             if let Some(u) = prod::best_unit(g, c, Role::SeaWorker) {
                 place(g, c, Choice::Train(u, UnitAIType::UNITAI_WORKER_SEA), "work_boat", Writer::Governor);

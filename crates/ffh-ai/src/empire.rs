@@ -20,8 +20,8 @@ pub fn manage(g: &mut Game, p: PlayerId) {
 /// Caste System, Guilds, Military State; population under Slavery; either in a city whose perk
 /// grants it, docs/SPECIALTIES.md): a defender for a city
 /// under threat, a settler or worker, a lifeboat wonder; with gold well above the reserve, anything nearly done
-/// buys its last turns. Population only from a city at its happy cap, one citizen at a time,
-/// once the anger from the last one has passed.
+/// buys its last turns. Population only as [`citizens_to_spend`] says, once the anger from the last
+/// time has passed.
 fn hurry(g: &mut Game, p: PlayerId) {
     let d = g.d;
     // Cards: the Condottieri Free State, Gold Standard (docs/CARDS.md): a player that buys units at
@@ -76,15 +76,35 @@ fn hurry(g: &mut Game, p: PlayerId) {
                     break;
                 }
             } else if d.hurries[h].production_per_population > 0 {
-                let capped = g.city_happy_level(c) - g.city_unhappy_level(c, 0) <= 0;
-                if urgent && capped && g.cities[c].population >= 4 && g.city_hurry_population(c, h) == 1 && g.cities[c].hurry_anger_timer == 0 {
-                    crate::trace!(g, p, "hurries {} with a citizen", g.cities[c].name);
+                let spent = g.city_hurry_population(c, h);
+                if urgent && g.cities[c].hurry_anger_timer == 0 && spent <= citizens_to_spend(g, c) {
+                    crate::trace!(g, p, "hurries {} with {} citizens", g.cities[c].name, spent);
                     g.city_hurry(c, h);
                     break;
                 }
             }
         }
     }
+}
+
+/// The citizens city `c` may spend at once to finish something urgent (`hurry`), at least 3 left in
+/// it: at its happy cap one, or all its angry ones, who eat and do not work; and up to 3 for a
+/// defender when the threat overwhelms the garrison (`oracle::garrison_endangered`), whatever its
+/// happiness: they are lost with the city.
+fn citizens_to_spend(g: &Game, c: CityId) -> i32 {
+    let p = g.cities[c].owner;
+    let plot = g.city_plot(c);
+    let mut n = 0;
+    if g.city_happy_level(c) - g.city_unhappy_level(c, 0) <= 0 {
+        n = g.city_angry_population(c, 0).max(1);
+    }
+    if g.city_production_unit(c).is_some_and(|u| g.d.units[u].attack_rating() > 0) {
+        let (defenders, defense, soldiers) = crate::production::garrison(g, p, plot);
+        if crate::oracle::garrison_endangered(defenders, defense, soldiers, crate::production::local_threat(g, p, plot, 2)) {
+            n = n.max(3);
+        }
+    }
+    n.min(g.cities[c].population - 3)
 }
 
 /// Units the empire cannot pay for: idle workers while support keeps research below its target

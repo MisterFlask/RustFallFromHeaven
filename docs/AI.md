@@ -294,8 +294,9 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
    experience); idle workers beyond the need while support holds research below its target. Last,
    `empire::hurry` buys production where a civic, or the city's rushing perk, allows it: a threatened city's fighter, a settler
    or worker, a tier-2+ unit of a rush at war; with gold left above three times
-   the reserve, anything within 4 turns of done. With population (Slavery) only in a city of size 4+
-   at its happy cap, one citizen at a time, once the last anger has passed.
+   the reserve, anything within 4 turns of done. With population (Slavery) once the last anger has
+   passed, at least 3 citizens left (`empire::citizens_to_spend`): at the happy cap one, or as many as
+   are angry; up to 3 for a defender where the threat overwhelms the garrison.
 2. **Emergency production** (`production::emergency`): a city whose visible threat exceeds
    its garrison (`oracle::garrison_endangered`) switches to a defender (the rules keep the
    hammers); a capital or a city near barbarians that has only one defender after turn 30 puts a
@@ -713,6 +714,10 @@ unit is affordable with research at 60% (30% at war or while preparing one): the
 takes the marginal unit cost (handicap and AI percentages and inflation as they apply now)
 against the gold the empire would make at that slider. A soldier an unused civic allowance would
 cover (Aristocracy's two free soldiers a city) costs nothing (`economy::marginal_unit_cost_x100`).
+A soldier for the field also costs what the soldiers' upkeep curve adds for him
+(`economy::field_soldier_cost_x100`, since 2026-12-27: with 10 soldiers past the allowance the next costs 11
+gold before the difficulty's percentages), unless a commissioned army has a place for him; a city
+defender does not (`can_afford_defender`), for the curve leaves a squad in each city out.
 Without it, AIs that had run out of buildings trained units until research was at zero and nothing
 but units was left to build.
 
@@ -1275,6 +1280,15 @@ two hammers a turn, and the barbarians took such cities within a few turns of fo
   way by the rules' path finder, danger aside (`drop_sites_without_a_way`): the flood walks over
   unrevealed land, where a mountain or a closed border may lie. A site without one is passed over for the next; with
   none left the settler goes overseas or holds.
+- **A poorer site** (since 2026-12-27): costs and war plans raise the lowest value of a site (600, up to
+  eight times that) for *training* settlers. One already trained takes any site worth 600 once its landmass has none
+  above the raised value, or across the water (`sites::lasting_sites`, `sites_by_ship`), under the
+  same rules of escort and risk.
+- **No site at all** (since 2026-12-27): the settler walks to the nearest city and waits there. At 20 turns
+  old, having stood still 5, with no site on its landmass and no way overseas, it is disbanded
+  (`no_use_left`) and its escort goes back to service: idle settlers cost support for 100 turns and more,
+  and one alive keeps us from training another for a site overseas. The last one, in a city, stays while
+  sites across the water are left that no ship of ours reaches: its city would train the next at once. Before, only the Mercurians did.
 - **First city**: when the "clearly better" site the first settler (or the last settler of a civ
   without cities) heads for turns out unreachable -- the rules give an AI group that cannot fight
   no path into or through danger (`path_dest_valid`, `pathValid`), a wider danger than this AI's
@@ -1372,8 +1386,9 @@ connected resource adds its value; existing improvements are replaced only for a
 and never one that connects a resource (City Ruins count as a bare tile, `workers::improved`). A chop (a feature removed for its hammers) still
 weighs the feature's lost yields by the old needs weights (`valuation::worker_food_weight`,
 `worker_commerce_weight`). Roads come from a per-turn plan:
-the next missing plot between two of our cities on the same landmass, and links from improved
-resources. Score / (travel + build time). Workers flee when enemies can reach them and skip
+the first and last missing plots of the way between two of our cities on the same landmass that needs the
+fewest new ones, over our land or nobody's, around mountains and foreign land (`workers::missing_road`), and
+links from improved resources. On nobody's land a worker builds only such a road. Score / (travel + build time). Workers flee when enemies can reach them and skip
 plots under danger. The remaining AI-only build bans (`CvGameUtils.canBuild`) exclude forts,
 farms for Fallow civs, workshops before Guilds unless Fallow, and windmills under Arete.
 Workers can build cottages under Aristocracy.
@@ -2486,6 +2501,16 @@ the odds of failing on the way) against the best building, while such a city lie
 on the landmass. It almost never fires: the shrine comes late (after turn 300, a Great Prophet's
 work), open borders are rare by then, and a building nearly always outscores a gold a turn.
 
+**Missionaries for our own cities (`production::missionary_home`, since 2026-12-27).** Weighed against
+the best building too: what the state religion opens in the city of ours without it that gains most
+(its happiness, the shrine's gold, the best building of the religion, over his turns and the
+building's), at the odds of the spread. Before, one was asked for only when no building was left.
+
+**Drafts (`draft.rs`).** A city in peril (`View::peril`) turns citizens into a defender at once wherever
+the rules let it: under Military State, for the Bannor, by a city's perk. The full anger is paid only by a
+city that is besieged or whose garrison the threat overwhelms (`oracle::garrison_endangered`), and
+none while the last draft's anger lasts. In a Crusade the Bannor also draft idle citizens for the field.
+
 ## The Council of Esus (`esus.rs`)
 
 What the AI does with a state religion of deniable raids and betrayal (docs/PORTING.md, "Changes
@@ -2986,7 +3011,8 @@ priorities, and the AI's empire orders.
   siege and field attackers come from those cities as they did from the directly ruled ones; a
   field unit stands in its city when trained and the campaign's movement takes it to the main
   army ("Armies"). A Work Boat is ordered in any governed coastal city that is not in danger, for
-  the unimproved resources a boat can sail to from it (`production::sea_resources_unimproved_reachable`).
+  the unimproved resources a boat can sail to from it (`production::sea_resources_unimproved_reachable`),
+  while fewer boats than that float on those waters or are in training there (`work_boat_wanted`).
   A landmass with none of the four, no worker, and unimproved worked plots orders its first worker in its most
   productive safe governed city of size 2 or more (since 2026-12-23).
   The cards' national units are empire orders too, in the most productive city that can train them
@@ -5716,7 +5742,7 @@ decision); measurements older than that had none.
     more than his lightbulb gives: `units::academy`) and, for a civilization that can prepare a
     lifeboat, the first two stages of the Altar ("Victory pursuit"). A Great Commander goes to the
     capital and recruits there; he builds no Command Post.
-  - *Never asked for*: the draft; the great person for the first to discover a technology; lair
+  - *Never asked for*: the great person for the first to discover a technology; lair
     exploration (an AI unit destroys a lair it enters: docs/AI_ONLY_RULES.md, A4, waits on the
     owner); the buildings units construct other than shrines, the Academy, the Freak Show and the
     animal cages (the Command Post, the Spider Pen); the

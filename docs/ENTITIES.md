@@ -56,7 +56,7 @@ uses them.
 
 This inventory is the coverage report of docs/AI_ARCHITECTURE.md's R7: a report of the entities the
 AI's classifiers do not reach, not a failing test. Read from the summary above: 82 entities are
-Unused and 97 Incidental (179 of 842), and 126 Partial; the 112 Directed ones have
+Unused and 97 Incidental (179 of 842), and 125 Partial; the 112 Directed ones have
 logic that names them or their kind.
 
 Since Phase 8 (2026-12-07; docs/AI_ARCHITECTURE.md, section 8) the content modules' logic enters the
