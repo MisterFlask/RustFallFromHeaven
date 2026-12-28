@@ -1426,7 +1426,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** It frees the Kuriotates from coasts: an inland city builds the fleet, and six units fly over mountains or straits to land next to an enemy city with no navy able to intercept. Escort it or keep it out of reach; at attack 30 it is no warship.
 
-**AI: Unused.** No production role takes it: `best_unit` asks transports from the sea domain only, and `naval::is_transport_type` requires a sea unit, so no boarding, settler ferry or assault ever uses it. A Kuriotate Frigate does not upgrade to it either: `units::upkeep` leaves out a ship's upgrades to a type that is no ship, and waits for the Man O'War. Research gives its techs no value for it (`civs::unused_carrier`, since 2026-12-23). Its class counts in the enemy-fleet test for Raging Seas (`world_spells.rs`).
+**AI: Unused.** No production role takes it: `best_unit` asks transports from the sea domain only, and `naval::is_transport_type` requires a sea unit, so no boarding, settler ferry or assault ever uses it. A Kuriotate Frigate does not upgrade to it either: `units::upkeep` leaves out a ship's upgrades to a type that is no ship, and waits for the Man O'War. Research gives its techs no value for it (`civs::unused_carrier`, since 2026-12-23). 
 
 ### Arcane Barge (`UNIT_ARCANE_BARGE`)
 *Naval, tier 3 · 250 hammers · 8/8, 3 moves, carries 1 · Astronomy and Sorcery · every civilization*
@@ -1646,7 +1646,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** As the Mercurians, take the gate city at once, then use Basium and his angels against the Infernals and the undead; complete Ritual: Divine Retribution when the enemy's demons and undead outnumber yours (it hits everyone, at the completion).
 
-**AI: Not an AI choice.** The rules create him (`ffh/events.rs`, the Mercurian Gate). Convert City has an `ai_weight` of 1000 and FfH's terms cast it at the end of a turn he spends in the gate city (`casting::ffh_value`; docs/AI.md: Basium converts the gate city); nothing else in the AI names him. Ritual: Divine Retribution is started at war with a civilization (`world_spells::expert_moment`), and the spell takes effect at its completion, without him. He fights as an army unit.
+**AI: Not an AI choice.** The rules create him (`ffh/events.rs`, the Mercurian Gate). Convert City has an `ai_weight` of 1000 and FfH's terms cast it at the end of a turn he spends in the gate city (`casting::ffh_value`; docs/AI.md: Basium converts the gate city); nothing else in the AI names him. Ritual: Divine Retribution is started at war with enough demons and undead (`world_spells::retribution_pays`), and the spell takes effect at its completion, without him. He fights as an army unit.
 
 ### Brigit (`UNIT_BRIGIT`)
 *Hero (angel), tier 4 · not trainable · HP 60, attack 60 +30 holy, defense 60, 1 move · freed from the Ring of Carcer · world unit · Angel, Hero free; resurrected in the capital if killed*
@@ -2628,7 +2628,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Three strong early fighters that also bombard.
 
-**AI: Not an AI choice.** Barbarian giants are played by `units::barbarian`. A giant the AI owns (Pact of the Nilhorn, which `production::best_project` takes only when no building has value) keeps `UNITAI_ANIMAL` and is played by `units::barbarian` like an animal.
+**AI: Not an AI choice.** Barbarian giants are played by `units::barbarian`. A giant the AI owns (Pact of the Nilhorn, which `production::nilhorn_pact` orders as part of an army short of units) keeps `UNITAI_ANIMAL` and is played by `units::barbarian` like an animal.
 
 ### Lion (`UNIT_LION`)
 *Animal · not trainable · HP 60, attack 30, defense 30, 1 move, -25% city attack · native to grassland, plains and desert · 10% chance to grow into a Lion Pride on a win · spawned by Lion Dens*

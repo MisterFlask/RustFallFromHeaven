@@ -2498,8 +2498,8 @@ from FFH2"; a rules change, so not gated):
 - **Deserters**: every estimate of an attack counts the guards left after the desertion
   (`combat_sim::visible_defenders`, `Game::engage_defenders`).
 - **Ambush**: auto-sort gives each squad without an ambusher one from a squad with several
-  (`squad_spread_ambushers`, the rules' code, for a human too). Veil of Night is started at war or
-  preparing one (`world_spells::expert_moment`).
+  (`squad_spread_ambushers`, the rules' code, for a human too). Veil of Night is started
+  for a fight under way (`world_spells::ready_for_ritual`).
 
 ## Raid wars (`raid_wars.rs`)
 
@@ -3876,9 +3876,15 @@ ritual, and since 2026-11-12 no charge is held: an untargeted spell takes effect
 `world_spells::ready_for_ritual`: the timing below), and a targeted one is cast when the AI's
 targeting finds a target (`ready` is true while a cast is pending; Frozen Passage waits for a
 target worth casting at, and Raging Seas for a war, below). `world_rituals.rs` builds the ritual: with no cast pending and no
-ritual under way, at least two cities (one if it may hold no more), no city in peril, and the
+ritual under way, no city in peril, and the
 civilization's own condition (`world_rituals::civ_gate`), it starts the ritual in its city with the
-most production when that city completes it within 20 turns. Nothing the AI queues goes in front
+most production when that city completes it within 20 turns (`MAX_TURNS`). Since 2026-12-27 the price counts too: a
+player of fewer than 4 cities with a settler to found with (`expanding`: `expansion::settler_choice`, or one alive or in
+training with a site left) trains that first, a repeat costs at most 8 turns of all its cities' production
+(`REPEAT_EMPIRE_TURNS`; the 20 turns alone let two-city empires spend most of turns 30 to 85 on
+rituals of 200 and 400 hammers), and a spell whose effect is gone in a few turns (Veil of Night, Warcry, March of the Trees) must come within 8 (`MOMENT_TURNS`). One city is enough when it has nowhere to found. A spell that
+defends our land from enemies on it (`world_spells::defends_now`: March of the Trees, Sanctuary) waits for neither the
+settlers nor the end of the peril. Nothing the AI queues goes in front
 of a ritual under way (`world_rituals::locked`; since 2026-11-12 any project with production at the
 head of its queue: every project is a ritual and loses its production off the head, docs/CARDS.md),
 unless an enemy force in reach has a 25% chance or more to take the city with the reinforcements that
@@ -3886,7 +3892,20 @@ can arrive (`GIVE_UP_PERMILLE`, `oracle::city_holds`): then a defender goes firs
 lost. It never tries a gold hurry on a ritual (the rules refuse it); its
 population hurries are for urgent units only (`empire::hurry`), as for any other build. The timing
 below decides when an untargeted spell's ritual starts. (The held casts of `civs/world_spell.rs` are
-gone: the Sidar's Into the Mist moment, a war or 60 units, is `expert_moment`'s.)
+gone.)
+
+**The moments since 2026-12-27** (`world_spells::ready_for_ritual`; docs/AI_LOG.md, "World rituals that did nothing"),
+each asking for what its spell acts on. "Fighting" is 4 or more of our army units on a plot in or within two
+plots of the land of a civilization we are at war with (not in a raid war), or 4 or more enemy fighting units (a Host's too)
+on or next to ours. All bars ad hoc:
+- **Veil of Night** (ambushes for 3 turns): fighting. A war being prepared does not count: it came 25 turns too early.
+- **Warcry**: fighting, and 15 of our fighting units without the promotion.
+- **Into the Mist**: 20 fighting units not Hidden and a war with a civilization or its preparation; or 60.
+- **March of the Trees**: enemies on our land as above, and 10 Forests or Ancient Forests to rise.
+- **Divine Retribution**: at war with 10 or more demons and undead, with twice the attack of our own team's,
+  our master's and our vassals'.
+- **Raging Seas, Worldbreak** (at a counter of 20): war with a civilization; a crusade's or horde's Host alone is none.
+  **Sanctuary**: any war, a Host's too.
 
 Four world spells were replaced on 2026-11-11 (the owner's design; docs/PORTING.md, "Changes from
 FFH2"), and the FfH timings below for River of Blood, Wild Hunt, Gifts of Nantosuelta and Arcane
@@ -3896,13 +3915,14 @@ Lacuna are history. Their AI now:
   which needs a named rival, is then built by `world_rituals.rs`. It never names a rival it is not
   already at war with.
 - **The Cull** (Doviello, `civs/doviello.rs::cull`): with a charge, the plot with the most units
-  (3 or more) whose weaker half are all units of the lowest tier the Doviello can build or older,
+  (6 or more) whose weaker half are all units of the lowest tier the Doviello can build or older,
   leaving 2 or more in a city; otherwise it waits. The ritual is started only when there is such a
   plot (`world_rituals::civ_gate`).
-- **Upgrade** (Luchuirp, no spell): `world_rituals.rs` starts it only with 4 or more golems
-  that fight (the Mud Golem, a worker, does not count; `world_rituals::civ_gate`). The same gate holds Hyborem's Whisper until three Ashen Veil cities
+- **Upgrade** (Luchuirp, no spell): `world_rituals.rs` starts it only with a golem that
+  fights for every 25 hammers of its cost: 4, then 8, then 16 (the Mud Golem, a worker, does not count; `world_rituals::civ_gate`). The same gate holds Hyborem's Whisper until three Ashen Veil cities
   qualify, Rally until the Bannor run Crusade, For the Horde without another civilization on a landmass of the Clan's, The
-  Delve until the Khazad own two hills within 10 plots of each other that no tunnel uses, and
+  Delve until a tunnel between two free hills of the Khazad would save 4 plots or more between two of their cities (8 for the
+  second, 16 for the third: twice the use at twice the price, as for Upgrade), and
   Wellspring until the Amurites own a plot that can take one.
 - **Wellspring** (Amurites, `civs/amurites.rs::wellspring`; placed by the player with
   `Game::player_place`, no unit needed): with a charge, the valid plot nearest
@@ -3937,8 +3957,8 @@ civilization forced, two fresh seeds each, full games: the same checksums before
 FfH's conditions, the AI's default timing: Legends, Rally, River of Blood and Gifts of
 Nantosuelta at 5 cities (Stasis, at 5 cities too, was replaced on 2026-11-11 by Frozen Passage, a
 targeted spell whose AI is above); Warcry at war with 25 units; Veil of Night at peace with 25
-units (at war or preparing one since 2026-12-23); Wild Hunt at war with 20 units; Into the Mist at 40 units; Sanctuary, March of the Trees
-and Divine Retribution at war with two teams (with one since 2026-12-22, `expert_moment`: two at
+units (changed since: above); Wild Hunt at war with 20 units; Into the Mist at 40 units; Sanctuary, March of the Trees
+and Divine Retribution at war with two teams (with one since 2026-12-22: two at
 once held in 2 of 22 Elohim games and 2 of 30 Ljosalfar games); Raging Seas at war with a player whose fleet is worth
 more than 10; Ardor at 5 great people; Revelry at 25 population; Religious Fervor with 5 cities of
 the state religion; For the Horde with 60 barbarian units (4 cities since 2026-12-27); Mother Lode at 10 mines; Arcane Lacuna
@@ -3955,12 +3975,12 @@ pending cast waits for a war with a civilization; then it goes to the water plot
 the most enemy strength in sight, the barbarians aside (ties: nearest an enemy coastal city), else next to the enemy
 coastal city nearest a Lanun city; Steer the Storm each turn to the reachable centre covering the
 most enemy strength, when that beats where it stands. The Delve: with a charge, by a unit already
-on a valid hill, to the valid hill nearest our city farthest from it (the longest such tunnel).
+on a valid hill, where the tunnel saves the most plots between two of our cities, those already dug counted.
 Enter the Delve (every AI, the barbarians included): a land unit on a tunnel end at the start of
 its turn, whose group's move order ends at least 4 plots closer from the other end, takes it.
 Ad hoc, unmeasured beyond the forced-civilization games that showed no panic.
 
-**Expert moments** (`world_spells::expert_moment`, 2026-10-21; the owner's rule that
+**Expert moments** (2026-10-21; Into the Mist's changed since, above; the owner's rule that
 civilizations use their own mechanics). Four spells have one now: Worldbreak and Religious Fervor as
 below, Raging Seas (at war with a civilization) and Into the Mist (at war, preparing one, or with 60
 units). As first measured, three spells FfH's condition almost never let the AI
@@ -3986,7 +4006,8 @@ spell went on the first raid of a stronger neighbour, which the city held anyway
 141; the invasion that took nine cities came seventy turns later, where FfH's condition had cast
 it), or after cities had already fallen (seed 7). FfH's condition stayed until 2026-12-22
 (docs/AI_LOG.md, "Sanctuary and March of the Trees at a losing war"); the spell is no longer
-one-shot, so any war with a civilization now starts its ritual.
+one-shot, so from then any war with a civilization started its ritual, and since 2026-12-27 enemies on our land do for
+March of the Trees.
 
 **Moments of their own** (an experiment, not merged: `world_spells::turn`, once a turn before units
 move, commit `0e4945b`, reachable from the `fanout/ws-*` job branches; measured with the
@@ -5664,8 +5685,10 @@ decision); measurements older than that had none.
   the work list once its situation is counted: "How AI changes are checked", steps 1 and 2). What the
   audit found wrong and fixed is in docs/AI_LOG.md ("FFH2 rules the AI used wrongly").
   - *Rituals.* `production::best_project` builds a ritual with an `ai_weight` only when a city has
-    no building left, and skips Purge the Unfaithful, which nothing else builds. Rites of Oghma,
-    Nature's Revolt and Birthright Regained have no weight and are never built. The Illians' own,
+    no building left, and skips Purge the Unfaithful, which nothing else builds. Rites of Oghma and
+    Nature's Revolt have no weight and are never built. Since 2026-12-27 Genesis, Blood of the Phoenix and Birthright
+    Regained are weighed by their effect (`project_weight`), and the Pact of the Nilhorn is an army order
+    (`nilhorn_pact`: at peace, the army short, done within 20 turns, and as much strength for its hammers as the attacker). The Illians' own,
     the Elegy of the Sheaim and the Hallowing of the Elohim: "Own content".
   - *Great people* (`units.rs`): a technology is discovered whenever one can be; a golden age and
     joining a city come only when none can; no trade mission, no Academy or other building but a
@@ -5930,8 +5953,8 @@ decision); measurements older than that had none.
   of Blades Wonder-only, "Spellcasting"), and the barrage fires about 8 times a game: the casts
   that matter come at the end of the turn and in strikes. A
   lasting summon is an army unit with no plan of its own; world spells keep their own timing
-  (`world_spells.rs`), and the defensive ones (Sanctuary, March of the Trees) start at any war with
-  a civilization: a losing war was the wrong moment without an estimate of the invasion coming
+  (`world_spells.rs`), and of the defensive ones Sanctuary starts at any war, March of the Trees with
+  enemies on our land: a losing war was the wrong moment without an estimate of the invasion coming
   (docs/AI_LOG.md). Civilization mechanics handled and tried: "Civilization-specific"
   and docs/AI_LOG.md (Infernal and Mercurian projects and Armageddon rituals have
   no logic; the Khazad vaults have since, `civs/khazad.rs`; the Sheaim's Planar Gates are valued by their creatures, "Cities", effects in the

@@ -42,9 +42,9 @@ among the building values; nor the caster corps. Read those entries' AI from the
 | File | Entries | Directed | Valued | Partial | Incidental | Unused | Not an AI choice |
 |---|---|---|---|---|---|---|---|
 | [units](entities/units.md) | 334 | 32 | 108 | 51 | 51 | 9 | 83 |
-| [buildings and projects](entities/buildings.md) | 188 | 43 | 86 | 21 | 8 | 7 | 23 |
-| [spells](entities/spells.md) | 320 | 37 | 94 | 54 | 38 | 66 | 31 |
-| all | 842 | 112 | 288 | 126 | 97 | 82 | 137 |
+| [buildings and projects](entities/buildings.md) | 188 | 44 | 87 | 23 | 5 | 6 | 23 |
+| [spells](entities/spells.md) | 320 | 38 | 94 | 53 | 38 | 66 | 31 |
+| all | 842 | 114 | 289 | 127 | 94 | 81 | 137 |
 
 Each file opens with the same table by section. Read the grades as how much of an entity the code
 can use, not as how often it shows up in games: a Valued unit behind a tech the AI rarely
@@ -456,9 +456,8 @@ Arena Battle; `civs/sidar.rs`: Wane; `civs/svartalfar.rs`: Kidnap; docs/PORTING.
   FfH's value, on a larger scale than hit points, so such a caster rarely casts before an attack.
 - **World spells** (`global`): since 2026-11-11 each comes with a completion of its
   civilization's repeatable world ritual (docs/CARDS.md, "World rituals"), and since 2026-11-12
-  takes effect at the completion; `world_spells::ready` and `world_spells::expert_moment` decide
-  when the AI starts the ritual (FfH's AI-only timing, moved out of the rules; Into the Mist for a
-  war or at 60 units).
+  takes effect at the completion; `world_spells::ready_for_ritual` decides
+  when the AI starts the ritual (docs/AI.md, "World spells: AI timing").
 - **Civilization hooks** (`civs::spell_value`, `civs::turn`, `civs::unit`): Calabim Feast and Gift
   Vampirism, Clan of Embers For the Horde and Rantine's Convert City, Doviello slave upgrades,
   Luchuirp Golden Hammers, Bannor Recruit, Balseraphs Loki's Disrupt and Arena Battle, Infernal
@@ -473,10 +472,11 @@ Arena Battle; `civs/sidar.rs`: Wane; `civs/svartalfar.rs`: Kidnap; docs/PORTING.
 
 ### Projects
 
-`production::best_project` takes a project with `ai_weight` > 0, within 40 turns, at
+`production::best_project` takes a project with a weight > 0 (`project_weight`: Genesis, Blood of the Phoenix and
+Birthright Regained by their effect, the others their `ai_weight`), within 40 turns, at
 `weight x 100 / (turns + 5)`, only when no building is worth building; it skips seven rituals left to
 dedicated logic (Samhain, The Deepening, the Ascension, Stir from Slumber, Bane Divine, Glory Everlasting, Purge the
 Unfaithful). The Illians build their rituals, from Samhain to Ascension, in their two most
 productive cities (`civs/illians.rs`), a Tolerant leader The White Hand and Stir from Slumber in a
 captured Illian city (`captured_ritual` there), and the Sheaim and Elohim their Elegy and Hallowing once a
-game (`civs::own::first_ritual`).
+game (`civs::own::first_ritual`). The Pact of the Nilhorn is ordered as army units at peace (`nilhorn_pact`).

@@ -1356,6 +1356,13 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
         }
     }
 
+    // The Pact of the Nilhorn is army units, in one order.
+    if army_short && !ctx.at_war {
+        if let Some(pr) = attacker_unit(g, c, Role::Attack, attackers).and_then(|u| nilhorn_pact(g, c, u)) {
+            return Some((Choice::Create(pr), "nilhorn_pact"));
+        }
+    }
+
     // Interleave army and buildings in peacetime (deterministic: no RNG draw from the AI).
     if army_short && (ctx.at_war || (g.game_turn() + c.0 as i32) % 3 == 0) {
         if let Some(u) = attacker_unit(g, c, if ctx.at_war { Role::CityAttack } else { Role::Attack }, attackers) {
@@ -1597,7 +1604,104 @@ fn is_finance_building(g: &Game, c: CityId, b: BuildingType, threat: i32) -> boo
     ev > 0 && ev * 2 >= building_value(g, c, b, threat).max(1)
 }
 
-/// Projects worth building by default (positive AI weight, not a world-ending or self-harming
+/// What a ritual is worth to the owner of city `c` on the scale of `ai_weight`, by its effect where that
+/// depends on what the owner has: 0 when it does not repay its hammers.
+fn project_weight(g: &Game, c: CityId, pr: ProjectType) -> i32 {
+    let d = g.d;
+    let p = g.cities[c].owner;
+    let info = &d.projects[pr];
+    match info.base.type_.as_str() {
+        // It takes one doubling off the price of our world ritual: worth it when the next one, if we
+        // still want one, comes cheaper by more than this costs.
+        "PROJECT_BIRTHRIGHT_REGAINED" => {
+            let saved = g.player_world_ritual(p).filter(|&r| g.player_world_ritual_net_completions(p) > 0 && crate::world_rituals::civ_gate(g, p, r)).map_or(0, |r| {
+                g.player_project_production_needed_at(p, r, 0) - g.player_project_production_needed_at(p, r, -1)
+            });
+            if saved > g.city_production_needed_project(c, pr) { 100 } else { 0 }
+        }
+        // It warms our land by a step: the yields gained on the land our cities can work.
+        "PROJECT_GENESIS" => {
+            let gain = genesis_gain(g, p);
+            if gain >= GENESIS_MIN_GAIN { gain } else { 0 }
+        }
+        // It gives each of our living units a second life: half their cost, against its own.
+        "PROJECT_BLOOD_OF_THE_PHOENIX" => {
+            let immortal = d.t::<PromotionType>("PROMOTION_IMMORTAL");
+            let army: i32 = g.players[p]
+                .units
+                .iter()
+                .filter(|&&u| g.unit_is_alive(u) && !g.unit_is_city_guard(u) && g.unit_attack_rating(u) > 0 && !g.units[u].has_promotion[immortal])
+                .map(|&u| d.units[g.units[u].unit_type].production_cost.max(0))
+                .sum();
+            if army / 2 >= info.production_cost { info.ai_weight } else { 0 }
+        }
+        _ => info.ai_weight,
+    }
+}
+
+/// The least [`genesis_gain`] for which Genesis is built: with half of the plots worked, about 100
+/// turns to repay its 1250 hammers. Ad hoc.
+const GENESIS_MIN_GAIN: i32 = 50;
+
+/// What a step of warming (`cf_genesis`) adds to the yields of `p`'s land that its cities can work, a
+/// food counted 3, a hammer 2, and a commerce 1.
+fn genesis_gain(g: &Game, p: PlayerId) -> i32 {
+    let d = g.d;
+    let steps = [
+        ("TERRAIN_SNOW", "TERRAIN_TUNDRA"),
+        ("TERRAIN_TUNDRA", "TERRAIN_PLAINS"),
+        ("TERRAIN_DESERT", "TERRAIN_PLAINS"),
+        ("TERRAIN_BURNING_SANDS", "TERRAIN_PLAINS"),
+        ("TERRAIN_PLAINS", "TERRAIN_GRASS"),
+        ("TERRAIN_FIELDS_OF_PERDITION", "TERRAIN_GRASS"),
+        ("TERRAIN_BROKEN_LANDS", "TERRAIN_GRASS"),
+    ];
+    let worth = |t: TerrainType| {
+        let y = &d.terrains[t].yield_;
+        3 * y[YieldType::YIELD_FOOD.idx()] + 2 * y[YieldType::YIELD_PRODUCTION.idx()] + y[YieldType::YIELD_COMMERCE.idx()]
+    };
+    let gains: Vec<(TerrainType, i32)> = steps.iter().map(|&(from, to)| (d.t::<TerrainType>(from), worth(d.t::<TerrainType>(to)) - worth(d.t::<TerrainType>(from)))).collect();
+    g.map
+        .plot_ids()
+        .filter(|&q| g.map.plots[q].owner == Some(p) && !g.plot_is_peak(q))
+        .filter_map(|q| gains.iter().find(|&&(t, _)| g.map.plots[q].terrain_type == Some(t)).map(|&(_, gain)| (q, gain)))
+        .filter(|&(q, _)| {
+            let (x, y) = g.map.xy(q);
+            g.players[p].cities.iter().any(|&c| g.plot_distance(x, y, g.cities[c].x, g.cities[c].y) <= 2)
+        })
+        .map(|(_, gain)| gain)
+        .sum()
+}
+
+/// Is another team's city about to complete `pr`, of which the world holds one, before city `c` would?
+/// (Everyone is told of a ritual under way and sees its city: ffh-core's `ffh::rituals`.)
+fn beaten_to(g: &Game, c: CityId, pr: ProjectType) -> bool {
+    let turns = g.city_production_turns_left_project(c, pr, 0);
+    let team = g.city_team(c);
+    g.d.projects[pr].max_global_instances == 1
+        && g.cities.iter().any(|(o, _)| g.city_team(o) != team && g.city_ritual_in_progress(o) == Some(ffh_core::ffh::rituals::Ritual::Project(pr)) && g.city_production_turns_left_project(o, pr, 0) <= turns)
+}
+
+/// The most turns for the Pact of the Nilhorn as part of the army ([`nilhorn_pact`]). Ad hoc.
+const PACT_MAX_TURNS: i32 = 20;
+
+/// The Pact of the Nilhorn in city `c`, for an army short of units at peace: its three Hill Giants, with
+/// their experience, are at least as much strength for the hammers as the `attacker` the city would train. One
+/// a game: the first to complete it has them. Not at war: they all come at the end.
+fn nilhorn_pact(g: &Game, c: CityId, attacker: UnitType) -> Option<ProjectType> {
+    let d = g.d;
+    let pact = d.ty::<ProjectType>("PROJECT_PACT_OF_THE_NILHORN")?;
+    if !g.city_can_create(c, pact, false, false) || g.city_production_turns_left_project(c, pact, 0) > PACT_MAX_TURNS || beaten_to(g, c, pact) {
+        return None;
+    }
+    let strength = |u: UnitType| crate::code_effects::strength_hammers(d.units[u].attack_rating()) as i64;
+    let giants = 3 * strength(d.t::<UnitType>("UNIT_HILL_GIANT")) * (100 + 2 * d.defines.nilhorn_giant_experience as i64) / 100;
+    // (Both costs before the game speed's percentages.)
+    let (pact_cost, unit_cost) = (d.projects[pact].production_cost as i64, d.units[attacker].production_cost.max(1) as i64);
+    (giants * unit_cost >= strength(attacker) * pact_cost).then_some(pact)
+}
+
+/// Projects worth building by default (positive [`project_weight`], not a world-ending or self-harming
 /// ritual the generic logic cannot judge).
 fn best_project(g: &Game, c: CityId) -> Option<ProjectType> {
     let d = g.d;
@@ -1605,7 +1709,11 @@ fn best_project(g: &Game, c: CityId) -> Option<ProjectType> {
     dlog::begin(g, g.cities[c].owner, "project", "");
     for pr in d.projects.keys() {
         let info = &d.projects[pr];
-        if info.ai_weight <= 0 || !g.city_can_create(c, pr, false, false) {
+        if !g.city_can_create(c, pr, false, false) {
+            continue;
+        }
+        let weight = project_weight(g, c, pr);
+        if weight <= 0 {
             continue;
         }
         let name = info.base.type_.as_str();
@@ -1619,14 +1727,18 @@ fn best_project(g: &Game, c: CityId) -> Option<ProjectType> {
             dlog::refused("project", "", name, "on the skip list");
             continue;
         }
+        if beaten_to(g, c, pr) {
+            dlog::refused("project", "", name, "another city completes it first");
+            continue;
+        }
         let turns = g.city_production_turns_left_project(c, pr, 0);
         dlog::open("project");
-        dlog::term("project", "ai_weight", info.ai_weight);
-        dlog::option("project", "", name, info.ai_weight, dlog::Rate::per(100, turns + 5), if turns > 40 { "takes too long" } else { "" });
+        dlog::term("project", "weight", weight);
+        dlog::option("project", "", name, weight, dlog::Rate::per(100, turns + 5), if turns > 40 { "takes too long" } else { "" });
         if turns > 40 {
             continue;
         }
-        let v = info.ai_weight * 100 / (turns + 5);
+        let v = weight * 100 / (turns + 5);
         if best.map_or(true, |(_, b)| v > b) {
             best = Some((pr, v));
         }
@@ -3609,6 +3721,65 @@ mod tests {
             assert!(g.city_can_create(c, ascension, false, false));
             assert_ne!(best_project(&g, c), Some(ascension), "our own city: {ours}");
         }
+    }
+
+    /// Birthright Regained is worth its hammers only when it takes more than those off a world ritual we
+    /// still want; Genesis only on poor land; Blood of the Phoenix only for an army worth twice its cost.
+    #[test]
+    fn a_ritual_is_weighed_by_what_it_brings() {
+        let mut g = crate::testkit::one_landmass_game_with(38, &["CIVILIZATION_HIPPUS"]);
+        let d = g.d;
+        let p = PlayerId(0);
+        let c = g.player_init_city(p, 5, 5, true, true);
+        let weight = |g: &Game, name: &str| project_weight(g, c, d.t::<ProjectType>(name));
+        let birthright = "PROJECT_BIRTHRIGHT_REGAINED";
+        assert_eq!(weight(&g, birthright), 0, "no ritual completed");
+        g.players[p].world_ritual_completions = 2;
+        assert_eq!(weight(&g, birthright), 0, "200 hammers off");
+        g.players[p].world_ritual_completions = 5;
+        assert!(weight(&g, birthright) > 0, "1600 hammers off");
+
+        let genesis = "PROJECT_GENESIS";
+        for q in g.map.plot_ids().collect::<Vec<_>>() {
+            let (x, y) = g.map.xy(q);
+            if (3..=7).contains(&x) && (3..=7).contains(&y) {
+                g.plot_set_owner(q, Some(p), false, false);
+            }
+        }
+        assert_eq!(weight(&g, genesis), 0, "grassland");
+        for q in g.map.plot_ids().collect::<Vec<_>>() {
+            if !g.plot_is_water(q) {
+                g.plot_set_terrain_type(q, d.t("TERRAIN_DESERT"), false);
+            }
+        }
+        assert!(weight(&g, genesis) > 0, "desert");
+
+        let phoenix = "PROJECT_BLOOD_OF_THE_PHOENIX";
+        let warrior = d.t::<UnitType>("UNIT_WARRIOR");
+        g.player_init_unit(p, warrior, 5, 5, None, None);
+        assert_eq!(weight(&g, phoenix), 0);
+        for _ in 0..2 * d.projects[d.t::<ProjectType>(phoenix)].production_cost / d.units[warrior].production_cost {
+            g.player_init_unit(p, warrior, 5, 5, None, None);
+        }
+        assert!(weight(&g, phoenix) > 0);
+    }
+
+    /// The Pact's three giants for the price of an army's units, where the city completes it soon.
+    #[test]
+    fn the_pact_of_the_nilhorn_is_an_army_order() {
+        let (mut g, c) = training_city(&["TECH_CARTOGRAPHY"], &[]);
+        let axeman = g.d.t::<UnitType>("UNIT_AXEMAN");
+        let pact = g.d.t::<ProjectType>("PROJECT_PACT_OF_THE_NILHORN");
+        assert_eq!(nilhorn_pact(&g, c, axeman), None, "a slow city");
+        g.cities[c].project_production[pact] = g.city_production_needed_project(c, pact) - 1;
+        assert_eq!(nilhorn_pact(&g, c, axeman), Some(pact));
+        // A rival city as near to done completes it first.
+        let rival = g.player_init_city(PlayerId(1), 14, 5, true, true);
+        g.team_set_has_tech(g.players[PlayerId(1)].team, g.d.t::<TechType>("TECH_CARTOGRAPHY"), true, Some(PlayerId(1)), false, false);
+        g.city_clear_order_queue(rival);
+        g.city_push_order(rival, OrderType::ORDER_CREATE, pact.i(), -1, false, false, false, true);
+        g.cities[rival].project_production[pact] = g.city_production_needed_project(rival, pact) - 1;
+        assert_eq!(nilhorn_pact(&g, c, axeman), None);
     }
 
     /// A more productive inland city, which can never build the Great Lighthouse, does not keep it
