@@ -1072,11 +1072,50 @@ fn trade(g: &mut Game, p: PlayerId) {
         let rel = relation(g, p, other);
         // Open borders (trade routes, passage).
         offer_open_borders(g, p, other);
+        if rel <= 0 {
+            demand_gold(g, p, other);
+        }
         if rel < 0 {
             continue;
         }
         // A resource of theirs we want, paid for with a surplus of ours or with gold.
         resource_trade(g, p, other);
+    }
+}
+
+/// The least gold worth a demand: the payer thinks less of us for it (-1 for 30 turns).
+const DEMAND_MIN_GOLD: i32 = 25;
+
+/// Demand gold of the AI leader `other`, whom `p` does not like: what a much stronger neighbour can
+/// extort ([`max_extorted`]), at most the gold `other` parts with for that ([`crate::trade::gold_affordable`]).
+/// `other` judges it through its own `consider_offer`, and pays no second one within the rules' pause.
+/// Never of a human, a vassal or a master of ours, nor of a team we prepare a war on.
+fn demand_gold(g: &mut Game, p: PlayerId, other: PlayerId) {
+    let (team, ot) = (g.players[p].team, g.players[other].team);
+    if g.players[other].human || g.teams[ot].vassal[team] || g.teams[team].vassal[ot] || preparing_target(g, team) == Some(ot) || g.demand_pause(other, p) > 0 {
+        return;
+    }
+    // One about to offer itself as our vassal is worth more than its gold.
+    if crate::vassals::hopeless_vassal(g, other, team).is_some() {
+        return;
+    }
+    let Ok(most) = max_extorted(g, other, p) else { return };
+    // (The payer counts the gold at its worth to us when that is more than its own cost.)
+    let worth = most as i64 * 100 / crate::trade::gold_trade_value_percent(g, p).max(1) as i64;
+    let gold = crate::trade::gold_affordable(g, other, most as i64).min(worth as i32);
+    if gold < DEMAND_MIN_GOLD {
+        return;
+    }
+    let theirs = vec![crate::trade::gold_item(gold)];
+    if !g.player_can_trade_item(other, p, &theirs[0], true) {
+        return;
+    }
+    let paid = g.controller(other).consider_offer(g, other, p, &[], &theirs);
+    crate::trace!(g, p, "demands {} gold of {:?}: {}", gold, other, if paid { "paid" } else { "refused" });
+    g.tel_decision(p, "demand", &format!("player {}", other.0), if paid { "paid" } else { "refused" }, gold as i64, String::new);
+    if paid {
+        // (As the diplomacy screen does: the payer remembers the demand.)
+        g.implement_proposal(p, other, &[], &theirs);
     }
 }
 
@@ -2336,6 +2375,28 @@ mod tests {
         g.players[us].gold = 500;
         g.players[them].gold = 500;
         (g, us, them)
+    }
+
+    /// A much stronger AI demands gold of a neighbour it does not like, once in the rules' pause;
+    /// never of a human, nor when it is not the stronger by enough.
+    #[test]
+    fn the_strong_demand_gold_of_ai_neighbours_only() {
+        let (mut g, weak, strong) = neighbours(29);
+        g.players[weak].power = 100;
+        g.players[strong].power = 120;
+        demand_gold(&mut g, strong, weak);
+        assert_eq!(g.players[weak].gold, 500, "not strong enough");
+        g.players[strong].power = 300;
+        g.players[weak].human = true;
+        demand_gold(&mut g, strong, weak);
+        assert_eq!(g.players[weak].gold, 500, "a human is not asked");
+        g.players[weak].human = false;
+        demand_gold(&mut g, strong, weak);
+        let paid = 500 - g.players[weak].gold;
+        assert!(paid >= DEMAND_MIN_GOLD && g.players[strong].gold == 500 + paid, "paid {paid}");
+        assert!(g.demand_pause(weak, strong) > 0);
+        demand_gold(&mut g, strong, weak);
+        assert_eq!(g.players[weak].gold, 500 - paid, "no second one within the pause");
     }
 
     /// A demand (ffh-core `tribute`) is refused by a civilization not much weaker than the

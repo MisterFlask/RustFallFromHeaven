@@ -2444,7 +2444,8 @@ did.
   `update()`); it is the session's largest cost (its other work is about 0.2%).
 * AI players offer you only peace (at war for more than 10 turns, when they want it), a resource
   trade (ffh-ai `offers.rs`, each on its leader's contact cadence), becoming your vassal or
-  capitulating (`vassals.rs`) and allied loans (crusades); they make no demands or other
+  capitulating (`vassals.rs`) and allied loans (crusades); they make no demands of you (they do of
+  each other: docs/AI.md) or other
   requests (Civ4's other `AI_doDiplo` contacts). The trade screen shows
   an AI's whole gold and gold rate as what it can give (Civ4's AI caps it; that AI code is not
   ported), and Civ4's AI refusals ("we don't want to trade that") are mostly not ported either.
