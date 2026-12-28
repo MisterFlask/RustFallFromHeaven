@@ -155,8 +155,7 @@ fn city_mage(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
             continue;
         }
         let Some(turns) = reach.iter().find(|r| r.plot == cp).map(|r| r.turns) else { continue };
-        let threat = v.danger_at(cp).min(5000) as i64 / 100 + v.peril.iter().filter(|&&(q, _)| q == cp).count() as i64 * 20;
-        let score = (10 + threat) * (g.cities[c].population as i64 + 5) * if g.city_is_capital(c) { 2 } else { 1 } * 10 / (turns as i64 + 2);
+        let score = city_worth(g, v, c) * 10 / (turns as i64 + 2);
         found.push((score, cp));
     }
     found.sort_by_key(|&(score, q)| (std::cmp::Reverse(score), q));
@@ -164,6 +163,40 @@ fn city_mage(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     v.claimed.push(q);
     go(g, grp, u, q, flags, "city mage");
     true
+}
+
+/// The city a caster or healer of ours with no other work watches: scored as a city mage's
+/// ([`city_mage`]), but a city may have several, each worth less for the square of those there or on
+/// their way (`View::watch`), so that they spread. The turns of the way, and twice the score for a
+/// city where it is the only one, hold it there until another city wants it clearly more. (Each went
+/// to the one most threatened city: a dozen priests walked to and fro between two cities as the danger
+/// moved.)
+pub fn watch_city(g: &Game, v: &mut View, grp: GroupId, u: UnitId) -> Option<CityId> {
+    let p = v.p;
+    let here = g.unit_plot(u);
+    let reach = v.flood.run(g, u, 15, false);
+    let mut found: Vec<(i64, PlotIdx)> = Vec::new();
+    for &c in &g.players[p].cities {
+        let cp = g.city_plot(c);
+        let Some(turns) = reach.iter().find(|r| r.plot == cp).map(|r| r.turns) else { continue };
+        let coming = v.watch.iter().filter(|&&(_, q)| q == cp).count();
+        let there = g.map.plots[cp].units.iter().filter(|&&o| o != u && g.units[o].owner == p && crate::magic::spared_caster(g, o) && !v.watch.iter().any(|w| w.0 == o)).count();
+        let share = 1 + (coming + there) as i64;
+        let stays = if cp == here && share == 1 { 2 } else { 1 };
+        found.push((city_worth(g, v, c) * stays * 100 / (turns as i64 + 2) / (share * share), cp));
+    }
+    found.sort_by_key(|&(score, q)| (std::cmp::Reverse(score), q));
+    let (q, _, _) = first_with_a_way(g, grp, found.into_iter().map(|(_, q)| (q, ())).collect())?;
+    v.watch.push((u, q));
+    g.map.plots[q].plot_city
+}
+
+/// What a caster in our city `c` is worth there: by the threat to it and its size, twice for the
+/// capital.
+fn city_worth(g: &Game, v: &View, c: CityId) -> i64 {
+    let cp = g.city_plot(c);
+    let threat = v.danger_at(cp).min(5000) as i64 / 100 + v.peril.iter().filter(|&&(q, _)| q == cp).count() as i64 * 20;
+    (10 + threat) * (g.cities[c].population as i64 + 5) * if g.city_is_capital(c) { 2 } else { 1 }
 }
 
 /// A fresh caster is worth training for our mana: a sphere we have opens a spell worth at least
@@ -318,6 +351,35 @@ pub fn govannon(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Two idle priests watch a city each, and a small change of the danger moves neither.
+    #[test]
+    fn idle_priests_spread_over_the_cities() {
+        let us = PlayerId(0);
+        let mut g = crate::testkit::one_landmass_game_with(41, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+        // (Not the capital, which counts twice: it is out of the priests' way in the corner.)
+        g.player_init_city(us, 16, 7, true, true);
+        let [a, b] = [4, 8].map(|x| g.player_init_city(us, x, 4, true, true));
+        for c in [a, b] {
+            g.city_set_population(c, 5);
+        }
+        let (pa, pb) = (g.city_plot(a), g.city_plot(b));
+        let priest = g.d.t::<UnitType>("UNIT_PRIEST_OF_THE_EMPYREAN");
+        let units = [4, 4].map(|x| g.player_init_unit(us, priest, x, 4, Some(UnitAIType::UNITAI_MEDIC), None));
+        let mut v = View::new(&g, us);
+        v.danger = vec![0; g.map.num_plots()];
+        let goals = |g: &Game, v: &mut View, danger: [i32; 2]| {
+            v.watch.clear();
+            (v.danger[pa.idx()], v.danger[pb.idx()]) = (danger[0], danger[1]);
+            units.map(|u| watch_city(g, v, g.units[u].group.unwrap(), u).unwrap())
+        };
+        let first = goals(&g, &mut v, [1000, 1000]);
+        assert!(first == [a, b] || first == [b, a], "one each");
+        g.unit_set_xy(units[1], 8, 4, false);
+        assert_eq!(goals(&g, &mut v, [1000, 1000]), [a, b]);
+        assert_eq!(goals(&g, &mut v, [900, 1100]), [a, b]);
+        assert_eq!(goals(&g, &mut v, [1100, 900]), [a, b]);
+    }
 
     /// A city mage crosses a neighbour's land under open borders to the city that wants one; with no
     /// way there it claims no city and has the generic caster's orders.
