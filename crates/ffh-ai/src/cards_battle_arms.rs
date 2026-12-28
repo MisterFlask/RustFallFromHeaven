@@ -118,8 +118,8 @@ pub fn build_value(g: &Game, p: PlayerId, plot: PlotIdx, build: BuildType) -> Op
     if pl.owner != Some(p) || crate::workers::improved(g, plot) || pl.bonus_type.is_some() || pl.plot_city.is_some() {
         return Some(0);
     }
-    let team = g.players[p].team;
-    let at_war = g.player_ids().any(|o| o != p && g.players[o].alive && g.at_war(team, g.players[o].team));
+    // (With a civilization: the barbarians are everybody's enemy all game.)
+    let at_war = crate::production::civ_enemies_at_war(g, p);
     let held = pl.units.iter().any(|&u| g.units.contains(u) && g.units[u].owner == p && g.unit_can_fight(u) && g.unit_get_domain_type(u) == DomainType::DOMAIN_LAND);
     Some(if at_war && held { 60 } else { 0 })
 }
@@ -199,6 +199,10 @@ mod tests {
         assert_eq!(build_value(&g, p0, plot, build), Some(60));
         let farm = g.d.t::<BuildType>("BUILD_FARM");
         assert_eq!(build_value(&g, p0, plot, farm), None, "not a trench");
+        let (t0, t1) = (g.players[p0].team, g.players[PlayerId(1)].team);
+        g.team_make_peace(t0, t1, true);
+        assert!(!g.at_war(t0, t1) && g.at_war(t0, g.barbarian_team()));
+        assert_eq!(build_value(&g, p0, plot, build), Some(0), "at peace with every civilization");
     }
 
     /// The Siege Colossus bombards an enemy city two plots away once the units have moved.

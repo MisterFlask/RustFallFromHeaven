@@ -5,7 +5,9 @@
 //!   owner's attitude drops by 4). The generic AI never took him into a foreign city.
 //!   [`Balseraphs::unit`] sends him, at peace, to the nearest reachable city of a civ we are not at
 //!   war with whose owner culture is low and grows by nothing (Disrupt drains one a turn on
-//!   average, so a city producing culture never falls), and Disrupt is cast there. Otherwise he
+//!   average, so a city producing culture never falls), and Disrupt is cast there. With no such
+//!   city, and no war on or in preparation, he plays the largest city of a rival he comes to safely,
+//!   where **Entertain** takes gold from its owner for us every turn ([`entertain`]). Otherwise he
 //!   moves as a caster (`units::role_of`: he defends only): as an army unit he walked alone, and
 //!   30 of 42 Lokis were killed.
 //! - **Arena Battle** (the Arena, their Training Yard; FfH kept it from its AI, `bAllowAI` 0,
@@ -67,7 +69,59 @@ fn disrupt_target(g: &Game, team: TeamId, c: CityId) -> bool {
         && g.city_commerce_rate(c, CommerceType::COMMERCE_CULTURE) == 0
 }
 
-/// Loki: Disrupt in a target city; else to the nearest target at peace (see the module doc).
+/// The gold a turn that Entertain takes from the owner of city `c` for team `team` (`spell_entertain`):
+/// 0 in a city of our own team, a vassal of ours, an enemy, or the barbarians.
+fn takings(g: &Game, team: TeamId, c: CityId) -> i32 {
+    let owner = g.cities[c].owner;
+    let t = g.players[owner].team;
+    if t == team || g.teams[t].vassal[team] || g.player_is_barbarian(owner) || g.at_war(team, t) {
+        return 0;
+    }
+    g.cities[c].population / 2 + 1
+}
+
+/// The turns over which a walk to another city to play in must pay.
+const TOUR_TURNS: i32 = 30;
+
+/// Loki, with nothing to Disrupt at peace, plays the rival city that pays most over the next
+/// [`TOUR_TURNS`] turns, the walk (12 turns at most) taken off: Entertain there each turn. He goes by
+/// sheltered steps (`magic::safe_step`), and only to a city no enemy we see can reach. False when there
+/// is none.
+fn entertain(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
+    let p = v.p;
+    let Some(spell) = g.d.ty::<SpellType>("SPELL_ENTERTAIN") else { return false };
+    let here = g.unit_plot(u);
+    let mut found: Vec<(i32, PlotIdx)> = Vec::new();
+    for r in v.flood.run(g, u, 12, false) {
+        let plot = &g.map.plots[r.plot];
+        let Some(c) = plot.plot_city.filter(|_| plot.revealed[v.team] && v.danger_at(r.plot) == 0) else { continue };
+        let gold = takings(g, v.team, c);
+        if gold > 0 {
+            found.push((gold * (TOUR_TURNS - r.turns), r.plot));
+        }
+    }
+    found.sort_by_key(|&(score, q)| (std::cmp::Reverse(score), q));
+    let Some((goal, _, _)) = crate::units::first_with_a_way(g, grp, found.into_iter().map(|(_, q)| (q, ())).collect()) else { return false };
+    if goal != here {
+        let Some(step) = crate::magic::safe_step(g, v, u, goal) else { return false };
+        crate::trace!(g, p, "loki at {:?}: to play in {:?}", g.map.xy(here), g.map.xy(goal));
+        if step != here {
+            move_to(g, grp, step, 0);
+        }
+    }
+    if alive(g, grp) && g.units.contains(u) && g.unit_plot(u) == goal && g.unit_can_cast(u, spell, false) {
+        let gold = g.map.plots[goal].plot_city.map_or(0, |c| takings(g, v.team, c));
+        crate::trace!(g, p, "loki: entertains at {:?} for {} gold", g.map.xy(goal), gold);
+        crate::magic::cast(g, u, spell, "loki_entertain", gold);
+    }
+    if alive(g, grp) && g.group_ready_to_move(grp, true) {
+        hold(g, grp);
+    }
+    true
+}
+
+/// Loki: Disrupt in a target city; else to the nearest target at peace, else on tour (see the module
+/// doc).
 fn loki(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     let p = v.p;
     let Some(spell) = g.d.ty::<SpellType>("SPELL_DISRUPT") else { return false };
@@ -90,7 +144,9 @@ fn loki(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     }
     let reach = v.flood.run(g, u, 12, false);
     let target = reach.iter().find(|r| g.map.plots[r.plot].plot_city.is_some_and(|c| g.map.plots[r.plot].revealed[v.team] && disrupt_target(g, v.team, c)) && crate::naval::has_way(g, grp, r.plot));
-    let Some(r) = target.copied() else { return false };
+    let Some(r) = target.copied() else {
+        return !super::world_spell::war_or_preparing(g, p) && entertain(g, v, grp, u);
+    };
     crate::trace!(g, p, "loki at {:?}: to {:?} ({} turns)", g.map.xy(here), g.map.xy(r.plot), r.turns);
     move_to(g, grp, r.plot, 0);
     if alive(g, grp) && g.units.contains(u) && g.unit_plot(u) == r.plot && g.unit_can_cast(u, spell, false) {
@@ -235,6 +291,40 @@ mod tests {
         assert!(disrupt_target(&g, team, c));
         g.setup.options[GameOptionType::GAMEOPTION_NO_CITY_FLIPPING] = true;
         assert!(!disrupt_target(&g, team, c), "Disrupt never takes it");
+    }
+
+    /// At peace, with no city to Disrupt, Loki plays in a rival's city for its owner's gold, and goes on
+    /// playing there; he stays home while a war is prepared.
+    #[test]
+    fn loki_entertains_a_rival_s_city() {
+        let mut g = one_landmass_game_with(9, &["CIVILIZATION_BALSERAPHS", "CIVILIZATION_BANNOR"]);
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        g.player_found(us, 4, 5);
+        g.player_found(them, 15, 5);
+        let c = g.players[them].cities[0];
+        g.city_set_population(c, 6);
+        g.city_set_culture(c, them, 500, false, false);
+        let (ours, theirs) = (g.players[us].team, g.players[them].team);
+        g.team_meet(ours, theirs, false);
+        let loki_type = g.d.t::<UnitType>("UNIT_LOKI");
+        let u = g.player_init_unit(us, loki_type, 14, 5, Some(UnitAIType::UNITAI_HERO), None);
+        let grp = g.units[u].group.unwrap();
+        g.players[them].gold = 100;
+        let gold = g.players[us].gold;
+        for turn in 1..=2 {
+            g.units[u].moves = 0;
+            g.units[u].has_casted = false;
+            let mut v = View::new(&g, us);
+            v.danger = vec![0; g.map.num_plots()];
+            assert!(loki(&mut g, &mut v, grp, u), "turn {turn}");
+            assert_eq!(g.unit_plot(u), g.city_plot(c), "turn {turn}");
+            assert_eq!((g.players[us].gold - gold, g.players[them].gold), (4 * turn, 100 - 4 * turn), "turn {turn}");
+        }
+        g.teams[ours].ai_war_plan[theirs] = Some(WarPlanType::WARPLAN_PREPARING_LIMITED);
+        g.units[u].has_casted = false;
+        let mut v = View::new(&g, us);
+        v.danger = vec![0; g.map.num_plots()];
+        assert!(!loki(&mut g, &mut v, grp, u), "a war is prepared");
     }
 
     /// An Arena city with an unhappy citizen sends its spare Warrior into the arena (the city

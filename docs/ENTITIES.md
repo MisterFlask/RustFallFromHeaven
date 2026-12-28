@@ -151,9 +151,8 @@ built; the Balseraphs' Freaks do build Freak Shows (`civs/balseraphs.rs`). No tr
 animals and the Pact of the Nilhorn's giants, created on `UNITAI_ANIMAL`, join the army at the start
 of the turn (`units::beasts_off_animal_ai`); one that cannot attack waits in a city. (Only the
 barbarians' own cast Create Den, which makes the caster a barbarian: `casting::gives_itself_away`.) Production trains 15 of the 23 recon units only as attackers
-(their default `UNITAI_EXPLORE` bars the Defense role and their AI types lack `EXPLORE`), and the
-tier-3 priests of the Overlords and the Empyrean only as garrisons (the other four are trained as
-priests at war, `production::priest`).
+(their default `UNITAI_EXPLORE` bars the Defense role and their AI types lack `EXPLORE`). The
+tier-3 priests are trained at war to heal in the armies' squads (`production::priest`).
 
 **The lifeboat wonders.** The Tower of Mastery and the Altar of the Luonnotar are the goal of a
 civilization that prepares a lifeboat of its own (docs/AI.md, "Victory pursuit"; the owner's

@@ -22,6 +22,8 @@ pub struct View {
     pub danger: Vec<i32>,
     /// Plots our units already target this turn (city sites, builds), to spread them out.
     pub claimed: Vec<PlotIdx>,
+    /// The city each caster with no other work goes to or stays in this turn (`casters::watch_city`).
+    pub watch: Vec<(UnitId, PlotIdx)>,
     /// Field army targets near our lands (see `military::find_targets`).
     pub targets: Vec<crate::military::Target>,
     /// Targets already taken by a stack this turn.
@@ -149,6 +151,7 @@ impl View {
             civ_enemies,
             danger: Vec::new(),
             claimed: Vec::new(),
+            watch: Vec::new(),
             escort_requests: Vec::new(),
             roads: Vec::new(),
             peril: Vec::new(),

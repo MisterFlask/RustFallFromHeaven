@@ -386,8 +386,9 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
      religion first; see Diplomacy, "Missionaries abroad"), the best they have a way to
      (`units::first_with_a_way`); **casters** go with the
      stack nearest an operation's target, to the units their blessings are for, the cities
-     their city spells are for or the land they terraform (`magic::caster_target`), else to
-     the most threatened city; barbarians and animals attack what they can beat,
+     their city spells are for or the land they terraform (`magic::caster_target`), else each to
+     a city to watch, by its threat and size, less for the casters already there or on their way
+     (`casters::watch_city`); barbarians and animals attack what they can beat,
      else roam (a barbarian band, two or more barbarian land fighters in one group, judges its
      attacks and its hunt targets on the rules' battle forecast of its squad, not on its head's
      duel odds, and attacks a city once a turn while the forecast's trade favours it; barbarian raiders on one plot muster into one band while they fit in a squad,
@@ -3183,8 +3184,8 @@ turn, to move casters and to promote them:
   caster** moves toward its target along the way there, only onto plots where it is sheltered (`magic::safe_step`: our
   city, a plot no enemy we see can reach outside an enemy's land, or beside a unit of ours at least
   as strong, not another caster), waiting at the last one when the next step is not, and goes to
-  study when it can reach none (the same steps take a caster with nothing to do to the most
-  threatened city); a player with an apprentice a level short of its upgrade
+  study when it can reach none (the same steps take a caster with nothing to do to the city
+  it watches, `casters::watch_city`); a player with an apprentice a level short of its upgrade
   researches the upgrade's tech (+300 for each such apprentice, up to five, and +100 on the techs
   on the way: `magic::school_tech_value`) and pays for the upgrade with a defender's gold reserve
   (`units::upkeep`, `magic::apprentice`).
@@ -3206,6 +3207,12 @@ turn, to move casters and to promote them:
   caster heads splits at the start of the turn. Inside a stack it never heads, it gets
   its promotions at the start of the turn (`units::play`). A stack
   moves at its slowest unit's pace: a caster slows a mounted stack.
+- **Priests in the stacks** (2026-12-27): a priest that heals the squad it fights in
+  (`magic::healer`) marches with the stacks as those casters do, whatever spells it knows, spared as
+  they are. A stack takes one a squad, and only in places its squads leave empty
+  (`magic::healer_room`): in the battle lab a priest beside four Champions cuts their losses, but a
+  sixth unit beside five splits their squad in two and loses more. Of our priests with no operation the
+  nearest are called, as many as there is room for (`magic::called`); the others watch the cities.
 - **Promotions** (`units::promotion_value`): a sphere is worth the spells it opens, plus half of
   those the next promotion of the sphere opens (a quarter for an adept, which gets Channeling II only
   as a mage): Fire I for Fireball, Enchantment I for Enchanted Blade. Twincast and Summoner are worth 1
@@ -3227,7 +3234,7 @@ turn, to move casters and to promote them:
   `units::stat_changes_value`) count as percentages of the unit's own stats, weighted by what the
   unit does with each: attack and defence as before (a defender the defence), magic for a unit
   that fights by it only (`units::fights_by_magic`: a caster whatever its job, a hero with more magic
-  than attack, a priest that heals), magic defence at a quarter (a third on the front line), HP by its percentage, accuracy and
+  than attack; not a priest, whose heals do not use it), magic defence at a quarter (a third on the front line), HP by its percentage, accuracy and
   evasion a point each, crit half that, speed 5 a point. A ship counts only what the naval duel
   reads: the attack percentage, twice (it is strength on both sides), and attack and defence points
   as a percentage of its rating.
@@ -3639,7 +3646,9 @@ buildings among them whose effects are in the rules' code are valued (`code_effe
   fighter. At peace he goes to the nearest reachable (12 turns) revealed city of a civ we are not
   at war with whose owner culture is below 20 and whose culture rate is 0 (none under No City
   Flipping From Culture, where the city never changes hands; one Disrupt a turn
-  drains one point on average, so a city producing culture never falls) and casts every turn:
+  drains one point on average, so a city producing culture never falls) and casts every turn
+  (with no such city and no war prepared he goes on tour since 2026-12-27: Entertain in the rival city
+  that pays most over 30 turns, by sheltered steps, `balseraphs::entertain`):
   1-10 cities a game in traced games (about 3). Development: win 17.5% -> 20.0% (5 / 4),
   share@300 +168 (t 2.16), share@end +267 (t 1.52), cities +1.1 at turn 300 (t 2.4). Revelry (a
   golden age at 25 population) stays with the default timing. Risk: each flip costs -4 attitude
@@ -5709,9 +5718,7 @@ decision); measurements older than that had none.
     included, `empire::derived_value` (Finance, "Civics derived one option at a time"); the
     other options keep the old scales.)
   - *Magic*: every battle-only spell is worth the same when a caster picks a sphere
-    (`BATTLE_SPELL_WORTH`; choosing by role was tried, docs/AI_LOG.md); the Overlords' and the
-    Empyrean's priests are trained only as garrison candidates (the other four at war since
-    2026-12-23, `production::priest`); `ai_weight_war` on eight spells is read by nothing.
+    (`BATTLE_SPELL_WORTH`; choosing by role was tried, docs/AI_LOG.md); `ai_weight_war` on eight spells is read by nothing.
   - *Peace and war*: war weariness is in no peace decision; culture revolt in no garrison; a
     rival near a victory is stopped by war only; standing deals between AIs are never cancelled.
   - *Civilizations* (from the readers, not re-read): Lanun Pirates and boarding, the Kuriotates

@@ -2036,7 +2036,8 @@ weighed. The Demagogs (default AI `UNITAI_ATTACK`) join the army.
 state religion in five of our cities, or in three that are two thirds of ours. A small Malakim
 empire never reached FfH's five. Fresh seeds: casts in 13 -> 17 games, share at the end +47 (t <
 0.3) (docs/AI.md). Holding the spell for a war lost, 30% -> 22.5% (`civs/malakim.rs`,
-docs/AI_LOG.md). The priests are casters (default AI `UNITAI_MEDIC`, `magic::caster_target`). They
+docs/AI_LOG.md). The priests are casters (default AI `UNITAI_MEDIC`, `magic::caster_target`): those the
+stacks' squads have places for march with the armies, the others spread over the cities. They
 are not sent to spread the religion first.
 
 ### Revelry (`SPELL_REVELRY`)
@@ -2194,7 +2195,7 @@ with the unit's type, a trait, a building or a lasting blessing.
 
 **Playing it well.** For whoever holds the Ars Moriendi, the barbarians, it is a mass attack, a heal and a summon at once. For the civilizations it means keeping living stacks out of its two-plot reach, and fighting it with units immune to death damage.
 
-**AI: Unused.** The barbarians cast by FfH's terms (`magic::enabled` is false for them). The spell lives in Python, no term applies and its `ai_weight` is 0, so its value is 0 and `casting::choose_spell` never casts it. The barbarians' Ars Moriendi only fights.
+**AI: Valued.** By `magic::call_of_the_grave_value`: the damage it should do to the units at war with the caster within two plots, half the damage it heals on its own side's undead, and three Wraiths for each Graveyard there with a unit on it. The barbarians, who cast by FfH's terms (`magic::enabled` is false for them), count the same (`casting::ffh_value`).
 
 ### Consume Soul (`SPELL_CONSUME_SOUL`)
 *Archmage spell · Eater of Dreams (the Sheaim Archmage) · in our city · costs one population · not for the AI (no `allow_ai`)*
@@ -2318,7 +2319,7 @@ stay (changes from FFH2). Loki may enter any territory.
 
 **Playing it well.** Ends a city's unhappiness for two turns in a pinch, or milks gold from rivals' big cities while Loki waits for a Disrupt target.
 
-**AI: Incidental.** It lives in Python and keeps FfH's flat weight of 50, so the end-of-turn choice (`casting::end_turn`, FfH's `casting::choose_spell` when nothing `magic.rs` models is worth more) casts it whenever Loki ends a turn in a city where it is allowed, whether or not the city needs happiness. Until 2026-12-08 Create Puppet's 1000 always won that choice, so it was never cast; a bound summon is never cast. His turn hook casts only Disrupt (`civs/balseraphs.rs`).
+**AI: Incidental.** It lives in Python and keeps FfH's flat weight of 50, so the end-of-turn choice (`casting::end_turn`, FfH's `casting::choose_spell` when nothing `magic.rs` models is worth more) casts it whenever Loki ends a turn in a city of ours, whether or not the city needs happiness. In rivals' cities it is Directed: at peace, with nothing to Disrupt, Loki plays the one that pays most (`balseraphs::entertain`). Until 2026-12-08 Create Puppet's 1000 always won that choice, so it was never cast; a bound summon is never cast.
 
 ### Escape (`SPELL_ESCAPE`)
 *Unit spell · Chanter (the Amurite Assassin) · not for the barbarians · AI weight 0*

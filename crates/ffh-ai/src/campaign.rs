@@ -2200,6 +2200,62 @@ mod tests {
         assert!(g.units.contains(mage2) && !g.units[mage2].made_attack, "the Mage was not sent at the Warrior");
     }
 
+    /// A Priest of the Empyrean, which knows no spell for a fight, goes to a stack of four Champions
+    /// that leaves a place in its squad and joins it, as no attacker the AI counts; a second finds no
+    /// place, and a stack that fills its squad has none. Out of the operation it is a healer again.
+    #[test]
+    fn a_priest_takes_the_free_place_of_a_stack() {
+        let d = ffh_data::global();
+        let mut g = crate::testkit::one_landmass_game_with(22, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        if !crate::magic::enabled(&g, us) {
+            return;
+        }
+        g.player_found(us, 4, 5);
+        g.player_found(them, 14, 5);
+        let (ut, tt) = (g.players[us].team, g.players[them].team);
+        g.team_declare_war(ut, tt, true, None);
+        let city = g.players[them].capital_city.expect("the enemy founded a city");
+        let tp = g.city_plot(city);
+        // (Squads of five.)
+        for t in d.techs.keys().filter(|&t| d.techs[t].squad_places_change > 0) {
+            g.team_set_has_tech(ut, t, true, Some(us), false, false);
+        }
+        let champion = d.t::<UnitType>("UNIT_CHAMPION");
+        let first = g.player_init_unit(us, champion, 9, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        let grp = g.units[first].group.expect("a group");
+        while (g.groups[grp].units.len() as i32) < g.player_squad_places(us) - 1 {
+            let u = g.player_init_unit(us, champion, 9, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+            g.unit_join_group(u, Some(grp), false);
+        }
+        let places = g.groups[grp].units.len();
+        assert_eq!(places, 4, "the fixture: a squad of five");
+        let priest = d.t::<UnitType>("UNIT_PRIEST_OF_THE_EMPYREAN");
+        let [near, far] = [9, 6].map(|x| g.player_init_unit(us, priest, x, 5, Some(UnitAIType::UNITAI_MEDIC), None));
+        let mut v = View::new(&g, us);
+        v.campaign.ops = vec![Op { city, plot: tp, civ: true, phase: Phase::Strike, groups: vec![grp], rally: None, assembly: None, staging: None, struck: false, at_war: true, need: 1, have: 4, probe: false }];
+        let at = g.unit_plot(near);
+        assert!(!crate::magic::combat_caster(&g, near));
+        assert_eq!(crate::magic::strike_target(&g, &v, near), Some((at, "strike")));
+        assert_eq!(crate::magic::strike_target(&g, &v, far), None, "one place, the nearer one's");
+        assert_eq!(crate::magic::stack_to_join(&g, &v, near), Some(grp));
+        let from = g.units[near].group.expect("a group");
+        assert!(crate::magic::join_stack(&mut g, from, grp));
+        assert!(crate::magic::spared_caster(&g, near) && !fights(&g, near));
+        assert_eq!(stack_units(&g, grp), 4);
+        assert_eq!(crate::production::count_mages(&g, us), 0, "a war wizard by its AI, but no mage");
+        assert_eq!(crate::magic::strike_target(&g, &v, far), None, "the squad is full");
+        v.campaign.ops.clear();
+        assert_eq!(crate::magic::leave_stack(&mut g, &v, grp).len(), 1);
+        assert_eq!(g.units[near].ai_type, Some(UnitAIType::UNITAI_MEDIC));
+        // A fifth Champion fills the squad: a priest would split it.
+        let u = g.player_init_unit(us, champion, 9, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        g.unit_join_group(u, Some(grp), false);
+        v.campaign.ops = vec![Op { city, plot: tp, civ: true, phase: Phase::Strike, groups: vec![grp], rally: None, assembly: None, staging: None, struck: false, at_war: true, need: 1, have: 5, probe: false }];
+        assert_eq!(crate::magic::strike_target(&g, &v, near), None);
+        assert_eq!(crate::magic::stack_to_join(&g, &v, near), None);
+    }
+
     /// The strike's siege engines wait exactly when the rules would turn their attack into a
     /// bombard: never against a city without guards, however much culture defence it has.
     #[test]

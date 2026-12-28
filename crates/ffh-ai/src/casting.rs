@@ -583,6 +583,10 @@ pub fn ffh_value(g: &Game, u: UnitId, spell: SpellType) -> i32 {
     log.at("resistable", value);
     value += repair_value(g, u, spell);
     log.at("repair", value);
+    if crate::magic::is_call_of_the_grave(d, spell) {
+        value += crate::magic::call_of_the_grave_value(g, u, None);
+    }
+    log.at("call_of_the_grave", value);
     dlog::term("spell", "ai_weight", info.ai_weight);
     value + info.ai_weight
 }
@@ -1052,6 +1056,34 @@ mod tests {
     fn would_cast(g: &Game, u: UnitId, spell: SpellType) -> [bool; 2] {
         let v = View::new(g, g.units[u].owner);
         [choose_spell(g, u) == Some(spell), crate::magic::choose_turn_spell(g, &v, u).is_some_and(|(s, _)| s == spell)]
+    }
+
+    /// Ars Moriendi casts Call of the Grave on enemies within two, for the barbarians as for a
+    /// civilization, more with a Graveyard to empty; not for a Graveyard no unit stands on.
+    #[test]
+    fn call_of_the_grave_is_cast_on_enemies_in_reach() {
+        let d = ffh_data::global();
+        let spell = d.t::<SpellType>("SPELL_CALL_OF_THE_GRAVE");
+        for barbarian in [true, false] {
+            let mut g = one_landmass_game_with(23, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+            let (us, them) = (PlayerId(0), PlayerId(1));
+            let p = if barbarian { g.barbarian_player() } else { us };
+            if !barbarian {
+                g.team_declare_war(g.players[us].team, g.players[them].team, true, None);
+            }
+            let ars = g.player_init_unit(p, d.t::<UnitType>("UNIT_ARS"), 8, 5, None, None);
+            let grave = g.map.plot_xy(9, 5).unwrap();
+            g.plot_set_improvement_type(grave, Some(d.t::<ImprovementType>("IMPROVEMENT_GRAVEYARD")));
+            let alone = crate::magic::call_of_the_grave_value(&g, ars, None);
+            assert_eq!(alone, 0, "nobody there");
+            g.player_init_unit(them, d.t::<UnitType>("UNIT_CHAMPION"), 10, 5, None, None);
+            assert!(g.unit_can_cast(ars, spell, false));
+            let hurt = crate::magic::call_of_the_grave_value(&g, ars, None);
+            assert!(hurt > 0);
+            assert!(would_cast(&g, ars, spell)[if barbarian { 0 } else { 1 }], "barbarian: {barbarian}");
+            g.player_init_unit(them, d.t::<UnitType>("UNIT_WARRIOR"), 9, 5, None, None);
+            assert!(crate::magic::call_of_the_grave_value(&g, ars, None) > 100 + hurt, "and three Wraiths");
+        }
     }
 
     /// The Shrine of Sirona's heal goes to our best hurt fighter and leaves it its own cast.

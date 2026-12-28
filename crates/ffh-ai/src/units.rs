@@ -627,13 +627,15 @@ fn can_summon(g: &Game, u: UnitId) -> bool {
     })
 }
 
-/// Does unit `u` fight, or heal in battle, by its magic: a caster of the corps, whatever job it has
-/// now (a Terraformer), a hero or summon with more magic than attack (Hemah), a priest that heals?
+/// Does unit `u` fight by its magic: a caster of the corps, whatever job it has now (a Terraformer), a
+/// hero or summon with more magic than attack (Hemah)? Not a priest that heals: a heal is a share of
+/// the battle's base damage, whatever the healer's magic, and one marching with a stack has a war
+/// wizard's AI.
 pub(crate) fn fights_by_magic(g: &Game, u: UnitId) -> bool {
-    matches!(g.units[u].ai_type, Some(UnitAIType::UNITAI_MAGE) | Some(UnitAIType::UNITAI_WARWIZARD))
-        || g.unit_is_training_caster(u)
-        || g.unit_get_domain_type(u) == DomainType::DOMAIN_LAND
-            && (g.unit_stat(u, StatType::Magic) > g.unit_stat(u, StatType::Attack) || g.unit_engage_actions(u).iter().any(|r| r.kind == ActionKind::Heal))
+    !crate::magic::healer(g, u)
+        && (matches!(g.units[u].ai_type, Some(UnitAIType::UNITAI_MAGE) | Some(UnitAIType::UNITAI_WARWIZARD))
+            || g.unit_is_training_caster(u)
+            || g.unit_get_domain_type(u) == DomainType::DOMAIN_LAND && g.unit_stat(u, StatType::Magic) > g.unit_stat(u, StatType::Attack))
 }
 
 /// The enemies and the ground a unit's career should be made for ([`Outlook::of`]).
@@ -1904,16 +1906,20 @@ fn caster(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
             return;
         }
     }
-    // The most threatened city it has a way to (danger aside).
-    let mut cities = g.players[p].cities.clone();
-    cities.sort_by_key(|&c| (std::cmp::Reverse(v.danger_at(g.city_plot(c))), c));
-    let worst = cities.into_iter().take(REFUSED_GOALS).find(|&c| {
-        let q = g.city_plot(c);
-        q == here || g.group_find_path(grp, here, q, MOVE_IGNORE_DANGER).is_some()
+    // The city to watch (`casters::watch_city`), else (the barbarians, and with none of ours in
+    // reach) the most threatened city it has a way to, danger aside.
+    let watch = if v.barbarian { None } else { crate::casters::watch_city(g, v, grp, u) };
+    let worst = watch.or_else(|| {
+        let mut cities = g.players[p].cities.clone();
+        cities.sort_by_key(|&c| (std::cmp::Reverse(v.danger_at(g.city_plot(c))), c));
+        cities.into_iter().take(REFUSED_GOALS).find(|&c| {
+            let q = g.city_plot(c);
+            q == here || g.group_find_path(grp, here, q, MOVE_IGNORE_DANGER).is_some()
+        })
     });
     match worst {
         Some(c) if g.city_plot(c) != here => {
-            crate::trace!(g, p, "caster {} at {:?} -> {:?} (most threatened city)", g.d.units[g.units[u].unit_type].base.type_, g.map.xy(here), g.map.xy(g.city_plot(c)));
+            crate::trace!(g, p, "caster {} at {:?} -> {:?} (watch a city)", g.d.units[g.units[u].unit_type].base.type_, g.map.xy(here), g.map.xy(g.city_plot(c)));
             // A school caster gets there from one sheltered plot to the next (a Mage an operation
             // left at the front walked home across open ground).
             let step = if crate::magic::enabled(g, p) { crate::magic::safe_step(g, v, u, g.city_plot(c)) } else { None };
