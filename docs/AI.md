@@ -2997,7 +2997,8 @@ priorities, and the AI's empire orders.
   siege and field attackers come from those cities as they did from the directly ruled ones; a
   field unit stands in its city when trained and the campaign's movement takes it to the main
   army ("Armies"). A Work Boat is ordered in any governed coastal city that is not in danger, for
-  the unimproved resources a boat can sail to from it (`production::sea_resources_unimproved_reachable`).
+  the unimproved resources a boat can sail to from it (`production::sea_resources_unimproved_reachable`),
+  while fewer boats than that float on those waters or are in training there (`work_boat_wanted`).
   A landmass with none of the four, no worker, and unimproved worked plots orders its first worker in its most
   productive safe governed city of size 2 or more (since 2026-12-23).
   The cards' national units are empire orders too, in the most productive city that can train them

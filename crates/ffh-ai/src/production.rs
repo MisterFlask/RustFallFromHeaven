@@ -780,6 +780,32 @@ pub fn sea_resources_unimproved_reachable(g: &Game, c: CityId) -> i32 {
     resources.iter().filter(|q| waters[q.idx()]).count() as i32
 }
 
+/// Does the owner of city `c` need one more Work Boat on the waters it sails from there: fewer
+/// boats of ours float on them ([`work_boat_waters`]) or are in training in ports on them than there
+/// are resources to improve, at most one a city of ours (two with one city)? A boat on another sea
+/// or a lake does nothing for this one.
+pub(crate) fn work_boat_wanted(g: &Game, c: CityId) -> bool {
+    let p = g.cities[c].owner;
+    let pl = &g.players[p];
+    let need = sea_resources_unimproved_reachable(g, c).min((pl.cities.len() as i32).max(2));
+    // (Enough boats nowhere: no need to ask where they are.)
+    let boat = UnitAIType::UNITAI_WORKER_SEA;
+    if need <= 0 || count_ai(g, p, boat) < need {
+        return need > 0;
+    }
+    let waters = work_boat_waters(g, c);
+    let here = |q: PlotIdx| waters[q.idx()] || q == g.city_plot(c);
+    let alive = pl.units.iter().filter(|&&u| g.units[u].ai_type == Some(boat) && g.unit_plot_opt(u).is_some_and(here)).count();
+    let training = pl
+        .cities
+        .iter()
+        .filter(|&&o| here(g.city_plot(o)))
+        .flat_map(|&o| g.cities[o].order_queue.iter())
+        .filter(|o| o.order_type == OrderType::ORDER_TRAIN && o.data2 == boat.i())
+        .count();
+    ((alive + training) as i32) < need
+}
+
 /// Plots of `land` worked by our cities that have no improvement or lie in ruins (a measure of worker demand). Plots no
 /// known build improves yet count too: the worker that waits for the tech is the one ready the
 /// turn it comes (docs/AI_LOG.md, "Worker demand only where a build is possible now").
@@ -1114,8 +1140,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     }
     // Work boats for sea resources nobody improves yet (including ring-3+ and shared-sea resources).
     if safe {
-        let need = sea_resources_unimproved_reachable(g, c);
-        if need > 0 && count_ai(g, p, UnitAIType::UNITAI_WORKER_SEA) < need.min(ctx.n_cities.max(2)) {
+        if work_boat_wanted(g, c) {
             if let Some(u) = best_unit(g, c, Role::SeaWorker) {
                 return Some((Choice::Train(u, UnitAIType::UNITAI_WORKER_SEA), "work_boat"));
             }
