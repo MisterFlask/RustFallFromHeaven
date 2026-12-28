@@ -2094,11 +2094,14 @@ mod tests {
         let c = g.players[p].cities[0];
         let q = (1..9).filter_map(|i| g.city_index_plot(c, i)).find(|&q| g.map.plots[q].owner == Some(p) && !g.plot_is_water(q) && !g.plot_is_peak(q)).expect("a land tile");
         g.plot_set_bonus_type(q, Some(d.t::<BonusType>("BONUS_MANA_AIR")));
-        let before = g.map.plots[q].yields[commerce];
         // As the older game had it: the trait, without its commerce.
         g.players[p].traits[arcane] = true;
         let h = Game::load(d, &legacy_save(&g, 112)).unwrap();
-        assert_eq!(h.map.plots[q].yields[commerce], before + 4);
+        let before = g.map.plots[q].yields[commerce];
+        g.players[p].traits[arcane] = false;
+        g.player_set_has_trait(p, arcane, true);
+        assert!(g.map.plots[q].yields[commerce] >= before + 4);
+        assert_eq!(h.map.plots[q].yields[commerce], g.map.plots[q].yields[commerce]);
         let migrated = h.save();
         assert_eq!(Game::load(d, &migrated).unwrap().save(), migrated);
     }

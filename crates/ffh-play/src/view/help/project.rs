@@ -87,7 +87,7 @@ pub fn effects(d: &GameData, p: ProjectType) -> String {
     list_help(&mut b, &format!("{NEWLINE}{}", txt(d, "TXT_KEY_PROJECT_REQUIRED_TO_CREATE", &[])), &unlocks);
     // This game's: the units it lets its owner train.
     for u in d.units.keys().filter(|&u| d.units[u].prereq_project == Some(p)) {
-        line(&mut b, format!("[ICON_BULLET]Allows training {}", color("COLOR_UNIT_TEXT", &display(d, u))));
+        line(&mut b, format!("[ICON_BULLET]Allows training {}", display(d, u)));
     }
     // This game's (docs/CARDS.md): a ritual whose completions charge spells, a ritual whose cost
     // grows with each completion. Every project is a Ritual, a world ritual a World Ritual: those

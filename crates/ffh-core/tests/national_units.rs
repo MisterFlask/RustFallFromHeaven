@@ -103,7 +103,7 @@ fn every_hard_limited_class_is_a_casters_national_class() {
             assert!(info.free_promotions[channeling] || info.free_promotions[channeling2], "{}: a hard-limited class's unit casts", info.base.type_);
         }
     }
-    assert_eq!(hard, 9, "the Archmage, the Druid and the seven High Priests");
+    assert_eq!(hard, 10, "the Archmage, the Druid, the seven High Priests and the Priest of Winter");
 }
 
 #[test]
