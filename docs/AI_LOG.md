@@ -21,6 +21,29 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## Arcane starts with an Adept in place of Potency (2026-12-28; rules, kept)
+
+**The change** (docs/PORTING.md): an Arcane leader starts with one Adept, and its casters no longer get
+Potency (experience twice as fast for a new caster, and -10% resistance to their map spells).
+
+**The test:** the build before (c4365626f) against the build after, 24 paired seeds (77001-77024), The
+Marches, Standard, 7 civilizations, 200 turns, for two players: Dain (Amurites), Thessa (Ljosalfar), and
+Faeryl (Svartalfar) in turn; and Tebryn (Sheaim), whose Palace gives Death mana, so his Adept can raise a
+Skeleton from the first turns. Share, a dead player 0; *t* is paired. No game crashed.
+
+| Player | share@50 | share@100 | share@150 | share@200 |
+|---|---|---|---|---|
+| Dain, Thessa, Faeryl | +5 (t 0.2) | +39 (t 1.0) | +112 (t 1.1) | +172 (t 1.4) |
+| Tebryn | +7 (t 0.3) | +26 (t 0.6) | +42 (t 0.5) | +219 (t 1.9) |
+
+- **A caster from the first turn:** at turn 50, 22 of 24 of the three had one, not 6; Tebryn 23, not 17,
+  with 1.8 Skeletons, not 0.
+- **No runaway start.** No player took a city by turn 75, Tebryn included. Every share gain is within
+  the noise.
+- **Without Potency, Mages come a little later:** the three had 0.9 at turn 150, not 1.3.
+- **With Potency kept as well** (a trial on the build before the vassal plans, the same seeds, the three
+  leaders): share +138 (t 2.3) at turn 100 and 1.4 Mages at turn 150, not 0.4.
+
 ## A vassal is one plan among several; governments without a bonus (2026-12-28; the owner's design; kept)
 
 - **What for.** The owner, on the Carcosa an AI handed to an Infernal vassal: vassalizing a city is
