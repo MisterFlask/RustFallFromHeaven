@@ -468,6 +468,7 @@ fn choose_spike(g: &Game, p: PlayerId) -> Option<Spike> {
         let garrison = defenders(g, other);
         let theirs = crate::diplomacy::defensive_power_against(g, target, team).max(1);
         let needed = crate::diplomacy::army_needed_for_war(g, p, target);
+        let need_ratio = bar.need_against(g, p, target);
         for arm in &arms {
             let missing = (needed - massed(g, p, arm.unit)).max(0) as i64;
             let mass = missing * g.player_get_production_needed_unit(p, arm.unit).max(1) as i64 / hammers.max(1);
@@ -482,7 +483,7 @@ fn choose_spike(g: &Game, p: PlayerId) -> Option<Spike> {
             // Both powers on the day: ours with the new army, theirs grown by a percent a turn.
             let ours = power + missing * g.player_unit_power(p, arm.unit).max(0) as i64;
             let ratio = ours * 100 / (theirs * (100 + turns) / 100).max(1);
-            if ratio < bar.need_ratio || beaten_by(g, p, target, ours).is_some() {
+            if ratio < need_ratio || beaten_by(g, p, target, ours).is_some() {
                 continue;
             }
             let cities = g.teams[target].num_cities;

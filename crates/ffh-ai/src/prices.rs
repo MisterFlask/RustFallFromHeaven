@@ -387,26 +387,7 @@ pub fn embargo_parts(g: &Game, p: PlayerId, x_team: TeamId) -> EmbargoParts {
         let gets_back = crate::trade::deal_val(g, p, o, p_gives, false, 1) as i64;
         net += (loses - gets_back).max(0);
     }
-    let mut routes_x100 = 0i64;
-    if open_borders {
-        let dest_team = |c: CityId| g.cities.contains(c).then(|| g.players[g.cities[c].owner].team);
-        for r in g.player_routes(p) {
-            if g.routes[r].is_open() && dest_team(g.routes[r].destination) == Some(x_team) {
-                routes_x100 += crate::caravans::route_pays(g, r) as i64;
-            }
-        }
-        for q in g.player_ids() {
-            if g.players[q].team != x_team {
-                continue;
-            }
-            for r in g.player_routes(q) {
-                let route = &g.routes[r];
-                if route.is_open() && g.cities.contains(route.destination) && g.cities[route.destination].owner == p {
-                    routes_x100 += route.dest_pay_x100 as i64;
-                }
-            }
-        }
-    }
+    let routes_x100 = if open_borders { crate::caravans::trade_with_x100(g, p, x_team) } else { 0 };
     EmbargoParts { pact, friendly, deals, net, open_borders, routes_x100 }
 }
 

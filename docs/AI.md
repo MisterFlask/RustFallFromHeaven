@@ -2109,7 +2109,9 @@ borders` +1; `fellow council member` +3 while both are in the Overcouncil and +1
 Undercouncil (`shared_civic_part`: the civic's `attitude_share_mod`, halved; since 2026-12-23); `the Trust spell` +2; `attitude modifier` (the rules' `ai_attitude_extra`, halved);
 `alignment leaning`; `gifts` and `demands paid`; and in the attitude, `at war` -2 while the war
 lasts. FFH2's other memories are recorded by the rules but
-not read. `memory_part` and `memory_added` are what the screens use to say what an act will
+not read. `trade between us` is +1, +2 or +3 when the open trade routes between the two (its own, and its
+cities' share of theirs) bring it 10%, 30% or 50% of its commerce (`trade_part`,
+`caravans::trade_share_pct`; since 2026-12-28). `memory_part` and `memory_added` are what the screens use to say what an act will
 cost (the war question). One war at a
 time; war is **greedy expansion**, not a dice roll: when free to start one (checked every 5
 turns from turn 50, with 2+ cities), a civ prepares war on the met, land-reachable (within 16
@@ -2119,7 +2121,9 @@ power. The territory is the point -- domination and conquest are this rule run t
 conclusion -- so there is no grudge requirement and no roll. Flavour biases the bar, not the
 drive: the leader's `iMaxWarRand` (low = war-eager) sets the required power edge, from near
 parity (an eager warmonger accepts a slight underdog as acceptable risk) up to clear
-superiority for a cautious leader, who also spares civs it likes; the greediest leaders strike
+superiority for a cautious leader, who also spares civs it likes; the edge rises by the percent of
+our commerce that trade with the target brings, which the war ends (`WarBar::need_against`, for a
+spike too; for the choice only: the routes close with the open borders once the war is prepared); the greediest leaders strike
 any profitable, reachable target. A broke empire wants a bigger edge; a bankrupt one does not
 start wars. (This replaces the earlier port of `AI_doWar`'s three odds-gated kinds, which left
 strong civs idle for want of a grudge or a lucky roll.) Reachable means by land (a shared

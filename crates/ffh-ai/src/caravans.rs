@@ -208,6 +208,35 @@ pub fn route_pays(g: &Game, r: RouteId) -> i32 {
     share(g.route_pay_total_x100(route.owner, route.origin, route.destination, route.length, water, route.growth))
 }
 
+/// What the open routes between `p` and team `other` pay `p` a turn, in hundredths: its own to their
+/// cities ([`route_pays`]), and its cities' share of theirs. War, or the end of open borders, closes them.
+pub fn trade_with_x100(g: &Game, p: PlayerId, other: TeamId) -> i64 {
+    g.routes
+        .iter()
+        .filter(|(_, r)| r.is_open() && g.cities.contains(r.destination))
+        .map(|(id, r)| {
+            let dest = g.cities[r.destination].owner;
+            if r.owner == p && g.players[dest].team == other {
+                route_pays(g, id) as i64
+            } else if dest == p && g.players[r.owner].team == other {
+                r.dest_pay_x100 as i64
+            } else {
+                0
+            }
+        })
+        .sum()
+}
+
+/// [`trade_with_x100`] as a percent of `p`'s commerce, 0 to 100.
+pub fn trade_share_pct(g: &Game, p: PlayerId, other: TeamId) -> i64 {
+    let trade = trade_with_x100(g, p, other);
+    if trade == 0 {
+        return 0;
+    }
+    let commerce: i64 = g.players[p].cities.iter().map(|&c| g.city_yield_rate(c, YieldType::YIELD_COMMERCE) as i64).sum();
+    (trade / commerce.max(1)).min(100)
+}
+
 /// Our least-paying route (ties: the lower id) and what it pays.
 pub fn least_route(g: &Game, p: PlayerId) -> Option<(RouteId, i32)> {
     g.player_routes(p).into_iter().map(|r| (r, route_pays(g, r))).min_by_key(|&(r, pay)| (pay, r))
@@ -1491,6 +1520,33 @@ mod tests {
         g.routes[r].closed_since = -1;
         g.teams[t1].vassal[t0] = true;
         assert_eq!(civic_route_commerce_x100(&g, p0, info, false), none);
+    }
+
+    /// Trade with a civilization is a reason to like it, and raises the edge a war on it needs, by its share
+    /// of our commerce; a closed route counts for nothing.
+    #[test]
+    fn a_trading_partner_is_liked_and_a_worse_victim() {
+        let (mut g, p0, p1, [a, _b, f]) = foreign_world();
+        let (t0, t1) = (g.players[p0].team, g.players[p1].team);
+        g.teams[t0].has_met[t1] = true;
+        g.teams[t1].has_met[t0] = true;
+        let part = |g: &Game| crate::diplomacy::relation_parts(g, p0, p1).iter().find(|t| t.0 == "trade between us").map(|t| t.1);
+        let bar = crate::diplomacy::war_bar(&g, p0);
+        assert_eq!((trade_share_pct(&g, p0, t1), part(&g), bar.need_against(&g, p0, t1)), (0, None, bar.need_ratio));
+        let u = caravan_at(&mut g, p1, f);
+        let r = g.unit_establish_route(u, a, [None, None]).unwrap();
+        g.routes[r].arrived = true;
+        let commerce: i32 = g.players[p0].cities.iter().map(|&c| g.city_yield_rate(c, YieldType::YIELD_COMMERCE)).sum();
+        assert!(commerce > 0);
+        for (share, liked) in [(5, None), (10, Some(1)), (30, Some(2)), (50, Some(3)), (100, Some(3))] {
+            // The share of their route that our city gets (a percent of commerce is a hundredth of it a point).
+            g.routes[r].dest_pay_x100 = commerce * share;
+            assert_eq!(trade_share_pct(&g, p0, t1), share as i64);
+            assert_eq!(part(&g), liked, "{share}%");
+            assert_eq!(bar.need_against(&g, p0, t1), bar.need_ratio * (100 + share as i64) / 100);
+        }
+        g.routes[r].closed = Some(RouteRefusal::NoOpenBorders(p1));
+        assert_eq!((trade_share_pct(&g, p0, t1), part(&g)), (0, None));
     }
 
     /// The Harbor's percent of a route's pay is priced as any commerce of a building.

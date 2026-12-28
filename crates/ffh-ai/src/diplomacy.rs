@@ -74,6 +74,10 @@ pub fn relation_parts(g: &Game, p: PlayerId, other: PlayerId) -> Vec<(&'static s
     if g.team_is_open_borders(ta, tb) {
         out.push(("open borders", 1));
     }
+    let trade = trade_part(crate::caravans::trade_share_pct(g, p, tb));
+    if trade != 0 {
+        out.push(("trade between us", trade));
+    }
     // Members of one council (C++ `AI_getCivicShareAttitude`; the Overcouncil +6, the
     // Undercouncil +2 on FfH's scale, halved like the modifiers below).
     let share: i32 = a.civics.iter().flatten().filter(|&&c| b.civics.iter().any(|&x| x == Some(c))).map(|&c| shared_civic_part(g.d, c)).sum();
@@ -115,6 +119,16 @@ pub fn relation_parts(g: &Game, p: PlayerId, other: PlayerId) -> Vec<(&'static s
 /// What two players that both hold `civic` add to their relation for it ([`relation_parts`]).
 pub fn shared_civic_part(d: &GameData, civic: CivicType) -> i32 {
     d.civics[civic].attitude_share_mod / 2
+}
+
+/// The term of [`relation_parts`] for trade routes that bring `share` percent of a player's commerce.
+fn trade_part(share: i64) -> i32 {
+    match share {
+        i64::MIN..=9 => 0,
+        10..=29 => 1,
+        30..=49 => 2,
+        _ => 3,
+    }
 }
 
 /// The memories [`relation_parts`] weighs, with their labels: the wrongs of the owner's decision
@@ -713,7 +727,7 @@ pub fn manage(g: &mut Game, v: &View) {
         let why = if t.allies > 0 { "dogpile" } else { "territory" };
         crate::trace!(g, p, "prepares war on team {:?} to take territory ({:?}, power ratio {}, its enemies' power {})", target, plan, t.ratio, t.allies);
         if g.telemetry.on() {
-            let (ratio, allies, need_ratio) = (t.ratio, t.allies, bar.need_ratio);
+            let (ratio, allies, need_ratio) = (t.ratio, t.allies, bar.need_against(g, p, target));
             g.tel_war_reason(team, target, || {
                 if allies > 0 {
                     format!("dogpile (power ratio {ratio} with its enemies' {allies}, needed {need_ratio})")
@@ -848,6 +862,15 @@ pub(crate) struct WarBar {
     ours: i64,
 }
 
+impl WarBar {
+    /// The edge `p` needs to choose a war on team `target`: more by the percent of its commerce that comes
+    /// from trade with it, which the war ends. For the choice only: preparing the war ends the open
+    /// borders, and the routes close with them.
+    pub(crate) fn need_against(&self, g: &Game, p: PlayerId, target: TeamId) -> i64 {
+        self.need_ratio * (100 + crate::caravans::trade_share_pct(g, p, target)) / 100
+    }
+}
+
 pub(crate) fn war_bar(g: &Game, p: PlayerId) -> WarBar {
     let leader = g.players[p].personality_type.map(|l| &g.d.leader_heads[l]);
     let broke = crate::production::financial_trouble(g, p);
@@ -894,7 +917,8 @@ pub(crate) fn dogpile_power(g: &Game, team: TeamId, target: TeamId) -> i64 {
 
 /// The war-of-expansion gate against `other`'s team (see `manage`): met, can be declared on, at
 /// peace for a while, not a friend a cautious leader spares, our power edge (with the power of its
-/// current enemies) over its defensive power at the leader's bar, and a city we can
+/// current enemies) over its defensive power at the leader's bar (higher against a trading partner,
+/// [`WarBar::need_against`]), and a city we can
 /// reach and take. `recheck`: the same test just before the declaration, with 10% slack on the bar
 /// (a prepared army is not given up for a small swing).
 pub(crate) fn territory_target(g: &Game, p: PlayerId, bar: &WarBar, other: PlayerId, recheck: bool) -> Option<Target> {
@@ -935,7 +959,7 @@ fn territory_check(g: &Game, p: PlayerId, bar: &WarBar, other: PlayerId, recheck
     // A casus belli halves the war's weariness, and it runs out (its pact partners stay out too,
     // which the power above has counted).
     let casus_belli = g.team_casus_belli(team, ot).is_some();
-    let need = bar.need_ratio * if casus_belli { CASUS_BELLI_BAR_PCT } else { 100 } / 100;
+    let need = bar.need_against(g, p, ot) * if casus_belli { CASUS_BELLI_BAR_PCT } else { 100 } / 100;
     if ratio < if recheck { need * 9 / 10 } else { need } {
         return Err("power");
     }
