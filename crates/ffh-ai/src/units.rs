@@ -435,6 +435,10 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
         if crate::caravans::caravan(ai, g, v, grp, head) {
             continue;
         }
+        // A stack crossing to a city that needs it (reserves.rs) goes on to it.
+        if role == Role::Army && crate::reserves::at_sea(g, v, grp, head) {
+            continue;
+        }
         // The sea (docs/NAVAL.md, section 8): a group in boats goes on home; a ship out of range,
         // or worn and empty, makes for port (`warships::to_port`).
         if crate::naval::in_boats(ai, g, v, grp, head) || crate::warships::to_port(g, v, grp, head) {

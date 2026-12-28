@@ -599,7 +599,7 @@ As built there are two lists:
   `military::army`: QueuedAttack, GarrisonFill, Merge, Stranded, Amphibious (landed beside its
   target), Raid, Capture, AttackAdjacent, Heal, DefendCity, Escort, Amphibious, Besiege,
   VassalWaypoint, MusterHold, KeepRaid, Intercept, TraitRaid, Besiege (a barbarian operation still
-  gathering), Gather, JoinMainArmy, RaidAtHold, Idle. `FFH_AI_TRACE` names the job each turn ends
+  gathering), RelieveFar, Reinforce, Look, Gather, JoinMainArmy, RaidAtHold, Idle. `FFH_AI_TRACE` names the job each turn ends
   in.
 - **`military_alloc::Job`**, the jobs the plan assigns groups to: `DefendCity` and `RelieveSiege`.
   The executors then carry the assignment out.

@@ -1042,14 +1042,14 @@ pub(crate) fn offer_open_borders(g: &mut Game, p: PlayerId, other: PlayerId) -> 
         return false;
     }
     if let Some(w) = why {
-        g.tel_decision(p, "caravan", "open_borders", if w == "own" { "route_reason_offer_own" } else { "route_reason_offer_inbound" }, 1, String::new);
+        g.tel_decision(p, "caravan", "open_borders", match w { "own" => "route_reason_offer_own", "army" => "army_reason_offer", _ => "route_reason_offer_inbound" }, 1, String::new);
     }
     let ours = vec![item.clone()];
     let theirs = vec![item];
     if g.controller(other).consider_offer(g, other, p, &ours, &theirs) {
         crate::trace!(g, p, "open borders with {:?}", other);
         if why.is_some() {
-            g.tel_decision(p, "caravan", "open_borders", "route_reason_signed", 1, String::new);
+            g.tel_decision(p, "caravan", "open_borders", if why == Some("army") { "army_reason_signed" } else { "route_reason_signed" }, 1, String::new);
         }
         g.implement_deal(p, other, &ours, &theirs, false);
         return true;
@@ -1802,7 +1802,7 @@ pub fn judge_offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData
         let why = if rel < 1 { crate::caravans::open_borders_why(g, p, from) } else { None };
         let step = if why.is_some() { crate::caravans::OPEN_BORDERS_STEP } else { 0 };
         if tel && rel < 1 && rel + step >= 1 && !g.at_war(team, their_team) {
-            g.tel_decision(p, "caravan", "open_borders", if why == Some("own") { "route_reason_accept_own" } else { "route_reason_accept_inbound" }, 1, String::new);
+            g.tel_decision(p, "caravan", "open_borders", match why { Some("own") => "route_reason_accept_own", Some("army") => "army_reason_accept", _ => "route_reason_accept_inbound" }, 1, String::new);
         }
         !g.at_war(team, their_team) && rel + step >= 1
     };

@@ -1476,10 +1476,33 @@ docs/AI_ARCHITECTURE.md, "Build status", 3a):
 10. keep its Raid order, if its army holds one, while the guard would stay in ("Raids" below);
 11. hunt the best barbarian/animal/lair target within 6 turns it can take (entering an empty
    lair destroys it; an empty enemy city at war within 2 turns is walked into, once switch `CAPTURE`);
-12. join a bigger stack within 3 turns, else at war the main army ("Armies" below), else raid the
+12. as a reserve (`reserves.rs`, "Reserves" below): relieve a besieged city of ours beyond the
+    allocator's 5 turns, else cross to where the war is, else look for the enemy's cities;
+13. join a bigger stack within 3 turns, else at war the main army ("Armies" below), else raid the
     enemy city whose countryside it stands on ("Raids" below), else hold in the nearest city it has a
     way to, by land or in boats (`units::walk_to_a_city`, also for spare garrison units, waiting explorers, and idle
     workers and settlers; since 2026-12-23), or where it stands when there is none.
+
+**Reserves** (`reserves.rs`, since 2026-12-27; decision `reserves`). At war, a stack that neither the
+operation nor anything near it wants:
+
+- *Far relief* (`relieve_far`): goes to the nearest besieged city of ours within 12 turns, by land or in
+  boats, that lacks twice the besiegers' force, when the units there, those on their way, and the
+  reserves within 20 plots together have at least the besiegers' force (the allocator's two bars). A stack
+  in a besieged city of ours stays in it: it is no reserve, for this job or the next two.
+- *Reinforcement* (`reinforce`): the campaign has a target (`campaign::Wanted`) and the stack has no way
+  to it by land: it stands on another landmass, or a third team's closed borders shut it in. It goes in
+  boats to a city of ours within 10 turns that has a way to the target and stands within the campaign's 24
+  plots of it, while the operation and the
+  stacks on their way hold fewer than twice the units needed, plus 2. The target counts also while no
+  stack of ours can reach it yet. Not with an enemy warship in sight within 3 plots.
+- *Scouting in force* (`look`): at war, no city of an enemy known in the campaign's reach: one stack of 4
+  fighters or more goes to the nearest plot known as the enemy's land beside unseen land, within 20 plots
+  of a city of ours, until a city shows and the campaign takes over. It reads only what the player
+  has seen.
+
+At sea such a stack keeps its goal (its group's saved mission; `at_sea`), unless a warship comes in sight:
+then it makes for the nearest city of ours (`naval::in_boats`).
 
 **Deciding an attack** (round 7g). Every attack in steps 1, 4, 5 and 10 and a landing's
 assault (`naval.rs`) is decided on the simulation of the group attack
@@ -2542,7 +2565,9 @@ city to attack counts wars of conquest only (`team_at_full_war`):
   (`stranded::war_target_on`), since 2026-12-23;
 - the cities overseas that make a sea-range technology worth more (`research::sea_targets`), since
   2026-12-23;
-- the Raiders' raidable cities (`raids::raidable`).
+- the Raiders' raidable cities (`raids::raidable`);
+- the main army's war (`armies::war_team`), since 2026-12-27: until then a raid war sized a conquest army and
+  placed orders for it.
 
 **No stack crosses the cap by accident.** A raid enemy's land is closed to every group of ours
 that stands in squads, except the raiding party (`raid_wars::off_limits`). Civilians may
@@ -2707,7 +2732,10 @@ marching recruits").
 
 - **The main army and its target size.** At war, or preparing one, the main field army is the
   largest army of at least two units not disbanding (the nearest to the enemy's
-  cities on ties); its target size (`Army::target_size`, the AI's bookkeeping: the rules do not
+  cities on ties), an army with a way by land to a city of theirs before one without (shut in by a third
+  team's closed borders, or on another landmass). The enemy is the team the war is prepared against, else
+  one at war with us, raid wars left out: of several, the one the campaign's stacks were last sent
+  against, else the nearest by land (`armies::war_team`). Its target size (`Army::target_size`, the AI's bookkeeping: the rules do not
   read it) is the army the war needs (`diplomacy::army_needed_for_war`), and no other army has one
   (at peace, none). The main army so far stays the main one while it is at least two thirds the
   size of the largest. (Until supply lines were removed, 2026-11-29, an army out of supply was no
@@ -2936,13 +2964,17 @@ lanes (`warships::guard`).
 
 **Open borders** (`open_borders_why`): a trade-route reason is one attitude step (2 on
 `diplomacy::relation`'s scale) toward open borders, for the side deciding (offering, answering, or
-keeping a deal). The reason holds when either:
+keeping a deal). The reason holds when any of:
 - a route of ours to their cities would pay us more than our best domestic pair (with a route
   free) or our least-paying route (with none); or
 - a route of theirs into our cities would pay our city at least 100 hundredths a turn (the
-  destination's share: commerce for nothing).
+  destination's share: commerce for nothing); or
+- most of our field units on the landmass of an enemy's city (one of the three nearest ours) have no way
+  to it, and most would have one over their land (`campaign::passage_wanted`, since 2026-12-27: not a
+  trade reason, but our army does nothing for the whole war without it). Under open borders the question is
+  whether they would lose that way with them, so the deal is kept.
 
-Both are estimated with the plot distance as the length (`route_pay_total_x100`, over land, growth
+The first two are estimated with the plot distance as the length (`route_pay_total_x100`, over land, growth
 0): no path search. Never with the team we prepare a war on or our worst enemy. With the reason, a
 deal is kept whatever the attitude (`keep_deal`, for a human partner: between AIs only a rules
 denial cancels), and right after a peace the AI offers open borders again when the reason holds.
@@ -2972,7 +3004,8 @@ Telemetry (`decisions.caravan`): `ask` / `ask_replace` (a Caravan put in product
 refusal's key), `cargo` (why `luxury_new`, `luxury_cargo`, `strategic_*`, `mana_*`: the class and
 the premium level; value the premium), `offer_skipped` (`patrolled_sea`), `attack` (`war` /
 `hidden`, plunder as value), `open_borders` (`route_reason_offer_own` / `_inbound`,
-`route_reason_accept_own` / `_inbound`, `route_reason_signed`, `no_tech`, `item_refused`).
+`route_reason_accept_own` / `_inbound`, `route_reason_signed`,
+`army_reason_offer`, `army_reason_accept`, `army_reason_signed`, `no_tech`, `item_refused`).
 Measures: docs/TRADE.md, section 10.
 
 ## Governors (`governor.rs`)
@@ -5830,6 +5863,8 @@ decision); measurements older than that had none.
     the war gate and quiet-war peace without a shared cache outside the view: +14% a turn.
   - Wars between teams sharing no landmass still come from defensive pacts and vassalage (the
     `WARPLAN_DOGPILE` wars of the autopsy); the gates here only stop those we choose or are paid for.
+  (Since 2026-12-27, where we hold a city on the target's landmass the home army goes there in boats: "Reserves".
+  What follows is left where we hold none, or none within 10 turns.)
   The remaining hard case is a civ whose *main army is on a different landmass from the staging
   port* -- an isolated civ (e.g. Doviello, seed 5) whose only target sits beyond its home coast's
   sea-range, reachable only from a small forward colony that cannot build transports and holds

@@ -65,10 +65,19 @@ pub(crate) fn is_army_order(g: &Game, o: &OrderData) -> bool {
     o.empire && is_field_order(g, o)
 }
 
-/// The team `p` is at war with or prepares a war against (the preparation first), if any.
+/// The team `p`'s army is for: the one it prepares a war against, else one it is at war with, raid wars
+/// left out (they take no city, and send a raiding party, not the army). Of several, the one the
+/// campaign's stacks were last sent against, else the one whose cities are nearest ours by land.
 pub(crate) fn war_team(g: &Game, p: PlayerId) -> Option<TeamId> {
     let team = g.players[p].team;
-    crate::diplomacy::preparing_target(g, team).or_else(|| g.team_ids().find(|&t| t != team && g.team_is_alive(t) && !g.team_is_barbarian(t) && g.at_war(team, t)))
+    if let Some(t) = crate::diplomacy::preparing_target(g, team) {
+        return Some(t);
+    }
+    let foes: Vec<TeamId> = g.team_ids().filter(|&t| t != team && g.team_is_alive(t) && !g.team_is_barbarian(t) && g.team_at_full_war(team, t)).collect();
+    if foes.len() < 2 {
+        return foes.first().copied();
+    }
+    crate::campaign::last_enemy(g, p, &foes).or_else(|| foes.into_iter().min_by_key(|&t| (crate::diplomacy::reach_distance(g, team, t).unwrap_or(i32::MAX), t)))
 }
 
 pub fn turn(g: &mut Game, p: PlayerId) {
@@ -508,10 +517,13 @@ pub(crate) fn join_main_army(g: &Game, p: PlayerId, grp: GroupId) -> Option<Plot
 /// thirds the size of the largest. An expert keeps reinforcing the stack he fights with:
 /// switching whenever another stack was a unit larger for a turn (the AI's stacks split for
 /// strikes and merge again) withdrew a third of the requisition orders placed in the first games
-/// (the rules' requisition, removed 2026-11).
+/// (the rules' requisition, removed 2026-11). An army with a way by land to a city of `target`'s that
+/// we have found comes before one without: a stack shut in by a third team's closed borders, or on
+/// another landmass, fights nothing, however large.
 pub(crate) fn main_army(g: &Game, p: PlayerId, target: TeamId) -> Option<ArmyId> {
-    let mut best: Option<(i32, i32, ArmyId)> = None;
-    let mut current: Option<(i32, ArmyId)> = None;
+    let their_cities: Vec<(i32, i32)> = g.player_ids().filter(|&q| g.players[q].alive && g.players[q].team == target).flat_map(|q| g.players[q].cities.iter().map(|&c| (g.cities[c].x, g.cities[c].y)).collect::<Vec<_>>()).collect();
+    let mut armies: Vec<(i32, i32, ArmyId)> = Vec::new();
+    let mut current: Option<ArmyId> = None;
     for &a in &g.players[p].armies {
         if !g.armies.contains(a) || g.armies[a].disband_to.is_some() || g.army_is_fleet(a) {
             continue;
@@ -521,25 +533,26 @@ pub(crate) fn main_army(g: &Game, p: PlayerId, target: TeamId) -> Option<ArmyId>
             continue;
         }
         if g.armies[a].target_size > 0 && current.is_none() {
-            current = Some((size, a));
+            current = Some(a);
         }
         let Some(plot) = g.army_plot(a) else { continue };
         let (x, y) = g.map.xy(plot);
-        let dist = g
-            .player_ids()
-            .filter(|&q| g.players[q].alive && g.players[q].team == target)
-            .flat_map(|q| g.players[q].cities.iter().map(|&c| g.plot_distance(x, y, g.cities[c].x, g.cities[c].y)).collect::<Vec<_>>())
-            .min()
-            .unwrap_or(i32::MAX / 2);
-        let key = (size, -dist, a);
-        if best.map_or(true, |(s, d, b)| key > (s, d, b)) {
-            best = Some(key);
-        }
+        let dist = their_cities.iter().map(|&(cx, cy)| g.plot_distance(x, y, cx, cy)).min().unwrap_or(i32::MAX / 2);
+        armies.push((size, -dist, a));
     }
-    let best = best.map(|(s, _, a)| (s, a));
-    match (current, best) {
-        (Some((n, c)), Some((size, _))) if n * 3 >= size * 2 => Some(c),
-        (_, best) => best.map(|(_, a)| a),
+    armies.sort_by(|a, b| b.cmp(a));
+    // The first of `ranked` with a way.
+    let leads = |ranked: &mut dyn Iterator<Item = ArmyId>| {
+        let ranked: Vec<(GroupId, ArmyId)> = ranked.filter_map(|a| Some((g.armies[a].group.filter(|&grp| g.groups.contains(grp))?, a))).collect();
+        let grp = crate::campaign::first_with_a_way_to(g, p, target, ranked.iter().map(|r| r.0))?;
+        ranked.iter().find(|r| r.0 == grp).map(|r| r.1)
+    };
+    let with_way = leads(&mut armies.iter().map(|x| x.2));
+    let best = with_way.or(armies.first().map(|x| x.2))?;
+    let size = |a: ArmyId| armies.iter().find(|x| x.2 == a).map_or(0, |x| x.0);
+    match current.filter(|&c| c != best && size(c) * 3 >= size(best) * 2) {
+        Some(c) if with_way.is_none() || leads(&mut std::iter::once(c)).is_some() => Some(c),
+        _ => Some(best),
     }
 }
 
@@ -744,6 +757,60 @@ mod tests {
         g.team_make_peace(t0, t1, false);
         turn(&mut g, p0);
         assert_eq!(g.armies[a].target_size, 0);
+    }
+
+    /// A raid war is no reason for a main army; of two wars, the army is for the one the campaign's
+    /// stacks go against, else the nearer enemy, whatever the teams' numbers.
+    #[test]
+    fn the_army_is_for_the_war_of_conquest_at_hand() {
+        let mut g = crate::testkit::one_landmass_game_of(4, 3);
+        let (us, far, near) = (PlayerId(0), PlayerId(1), PlayerId(2));
+        g.player_init_city(us, 4, 5, true, true);
+        let their_city = g.player_init_city(far, 16, 5, true, true);
+        g.player_init_city(near, 10, 5, true, true);
+        let team = |p: PlayerId| g.players[p].team;
+        let (t, tf, tn) = (team(us), team(far), team(near));
+        for o in [tf, tn] {
+            g.team_meet(t, o, false);
+        }
+        g.team_declare_war(t, tf, false, None);
+        g.teams[t].raid_war[tf] = ffh_core::raid_war::RaidSide::Raider;
+        g.teams[tf].raid_war[t] = ffh_core::raid_war::RaidSide::Raided;
+        assert_eq!(war_team(&g, us), None, "a raid war");
+        g.teams[t].raid_war[tf] = ffh_core::raid_war::RaidSide::None;
+        g.teams[tf].raid_war[t] = ffh_core::raid_war::RaidSide::None;
+        assert_eq!(war_team(&g, us), Some(tf));
+        g.team_declare_war(t, tn, false, None);
+        assert_eq!(war_team(&g, us), Some(tn), "the nearer enemy");
+        let u = g.player_init_unit(us, g.d.t::<UnitType>("UNIT_AXEMAN"), 7, 3, Some(UnitAIType::UNITAI_ATTACK), None);
+        let (grp, to) = (g.units[u].group.unwrap(), g.city_plot(their_city));
+        g.group_ai_set_mission_ai(grp, Some(MissionAIType::MISSIONAI_ASSAULT), Some(to), None);
+        assert_eq!(war_team(&g, us), Some(tf), "the campaign's enemy");
+    }
+
+    /// The larger army behind a stranger's closed borders is not the main army while a smaller one has a
+    /// way to the enemy; with open borders it is. The closed borders are a reason to ask for open ones.
+    #[test]
+    fn the_main_army_has_a_way_to_the_enemy() {
+        let (us, them, stranger) = (PlayerId(0), PlayerId(1), PlayerId(2));
+        for open in [true, false] {
+            let mut g = crate::testkit::one_landmass_game_of(41, 3);
+            g.player_init_city(us, 4, 5, true, true);
+            g.player_init_city(them, 16, 5, true, true);
+            crate::testkit::foreign_strip(&mut g, us, stranger, 10, open);
+            let mut army = |n: usize, x: i32| {
+                let units: Vec<UnitId> = (0..n).map(|_| g.player_init_unit(us, g.d.t::<UnitType>("UNIT_AXEMAN"), x, 5, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
+                g.army_form(us, &units).unwrap()
+            };
+            let (big, small) = (army(5, 7), army(2, 13));
+            let (t, tt) = (g.players[us].team, g.players[them].team);
+            g.team_meet(t, tt, false);
+            g.team_declare_war(t, tt, false, None);
+            assert_eq!(main_army(&g, us, tt), Some(if open { big } else { small }), "open borders: {open}");
+            g.armies[big].target_size = 10;
+            assert_eq!(main_army(&g, us, tt), Some(if open { big } else { small }), "nor does the one so far stay it");
+            assert!(crate::campaign::passage_wanted(&g, us, stranger), "a reason to ask for open borders, and to keep them");
+        }
     }
 
     /// The AI's unit for the main army: siege while it is short of a third, then attackers; only
