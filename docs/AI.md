@@ -336,8 +336,7 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
    targets (`armies::prepare`), the content turn, outposts, caravans, then the operation
    (`campaign::plan`), the military jobs (`military_alloc::plan`: the relief of besieged cities, then
    the alarm; see "Field armies"), barrages (`casting::barrage`) and the sorting of squads of one
-   (`squads.rs`, again after the units have moved, and once more when the cities have trained the
-   turn's units). `armies::reinforce` musters after the units, and
+   (`squads.rs`, again after the units have moved). `armies::reinforce` musters after the units, and
    `armies::to_garrisons` then puts the stacks in our cities into their garrisons for the night
    (`armies::from_garrisons` makes them armies again first thing in the turn; "Armies").
 5. **Units** (`units.rs`): promotions and upgrades first, for every unit but the city guards, which
