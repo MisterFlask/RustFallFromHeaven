@@ -525,7 +525,14 @@ impl Game {
                     }
                     return;
                 }
-                if !self.fleet_follow(grp, to) && self.groups.contains(grp) && self.groups[grp].mission_queue.is_empty() {
+                let followed = self.fleet_follow(grp, to);
+                // Lost on the way (a hazard, an ambush): a group without units stays listed until
+                // its delayed death. Else it may have sailed a part of the way.
+                if !self.groups.contains(grp) {
+                    return;
+                }
+                let Some(here) = self.group_plot(grp) else { return };
+                if !followed && self.groups[grp].mission_queue.is_empty() {
                     // Out of reach this turn: it sails toward the target.
                     let (x, y) = self.map.xy(to);
                     if self.group_find_path(grp, here, to, MOVE_SEA_RANGE).is_some() {

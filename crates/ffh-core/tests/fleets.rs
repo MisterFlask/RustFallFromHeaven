@@ -359,6 +359,28 @@ fn escort_follows_a_group_in_boats_and_waits_when_it_lands() {
     assert_eq!(w.g.unit_plot(ship), w.at(16, 1), "waits beside it");
 }
 
+/// An escort lost on its way to its target (here in a Maelstrom the target stands in) ends the step:
+/// its emptied group, listed until its delayed death, asks for no path (it crashed the game).
+#[test]
+fn an_escort_sunk_on_its_way_ends_the_step() {
+    let mut sunk = 0;
+    // (A Maelstrom sinks a ship on about one roll in four.)
+    for seed in 1..=24 {
+        let mut w = world();
+        let escort = w.unit("UNIT_TRIREME", 14, 0);
+        let target = w.unit("UNIT_TRIREME", 16, 0);
+        w.sync();
+        let (f, t) = (w.army(escort).unwrap(), w.army(target).unwrap());
+        let maelstrom = w.g.d.t::<ImprovementType>("IMPROVEMENT_MAELSTROM");
+        let hazard = w.at(16, 0);
+        w.g.plot_set_improvement_type(hazard, Some(maelstrom));
+        w.g.soren_rand.reseed(seed);
+        w.g.army_set_station(w.p0, f, Station::Escort(EscortTarget::Army(t))).unwrap();
+        sunk += i32::from(!w.g.units.contains(escort) || w.g.units[escort].group.is_none() || w.g.units[escort].death_delay);
+    }
+    assert!(sunk > 0, "no roll sank the escort: the test shows nothing");
+}
+
 #[test]
 fn two_fleets_escorting_each_other_do_not_loop() {
     let mut w = world();
