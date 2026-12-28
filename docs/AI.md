@@ -3162,8 +3162,9 @@ turn, to move casters and to promote them:
   goes to the best fighter on the plot that can take it (`may_take`), never to a Worker, a Settler, a
   Caravan or a summon that expires or is made to be spent; a scout takes one only where no fighter can
   come. Before our units move, an idle unit within 10 turns by land goes for each item left lying (a
-  fighter) and each Treasure Chest (any but a hero, the cheapest of the nearest), and takes or opens it
-  on arrival.
+  fighter the rules let take it: no engine) and each Treasure Chest (any but a hero, the cheapest of
+  the nearest), and takes or opens it on arrival. A badly hurt unit heals first, one beside a transport
+  boards, and none is sent while a unit on the plot can take the item next turn.
 - **Corlindale's Peace** (`casting::corlindales_peace`): he gives his life to end all our wars when we
   are losing one to a neighbour by land and want peace in all of them.
 - **Movement** (`units::caster`): a caster that knows a spell for a fight marches with the stack of

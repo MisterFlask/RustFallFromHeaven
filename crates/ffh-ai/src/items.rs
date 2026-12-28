@@ -25,8 +25,9 @@ const FETCH_TURNS: i32 = 10;
 /// How many idle units, nearest first, are asked for their way to one.
 const FETCH_ASKED: usize = 6;
 
-/// A unit hurt more than this opens no chest (fire takes 50 hit points, poison 25).
-const CHEST_MAX_DAMAGE: i32 = 20;
+/// A unit hurt more than this heals first: it is sent nowhere, and opens no chest (fire takes 50 hit
+/// points, poison 25).
+const MAX_DAMAGE: i32 = 20;
 
 /// The item spell `s` picks up, from the ground or from another unit.
 fn item_of(d: &GameData, s: SpellType) -> Option<PromotionType> {
@@ -43,6 +44,21 @@ fn carries(g: &Game, u: UnitId) -> bool {
     fighter && !info.found && unit.duration == 0 && !unit.death_delay && !crate::magic::raised(g.d, unit.unit_type) && !g.unit_is_city_guard(u)
 }
 
+/// Would the rules let `u` take item `pr` once it stands there (`take_equipment_checks`: no engine,
+/// no illusion, and nobody a second of the same)? One they refuse walks there for nothing, and
+/// after it the next.
+fn can_hold(g: &Game, u: UnitId, pr: PromotionType) -> bool {
+    let d = g.d;
+    let siege = d.ty::<UnitCombatType>("UNITCOMBAT_SIEGE");
+    let spell = d.ty::<SpecialUnitType>("SPECIALUNIT_SPELL");
+    let illusion = d.ty::<PromotionType>("PROMOTION_ILLUSION");
+    let has = &g.units[u].has_promotion;
+    !(has[pr]
+        || siege.is_some() && g.unit_get_unit_combat_type(u) == siege
+        || spell.is_some() && g.unit_get_special_unit_type(u) == spell
+        || illusion.is_some_and(|i| has[i]))
+}
+
 fn scouts(g: &Game, u: UnitId) -> bool {
     g.units[u].ai_type == Some(UnitAIType::UNITAI_EXPLORE)
 }
@@ -51,16 +67,14 @@ fn scouts(g: &Game, u: UnitId) -> bool {
 /// spell that picks up no item. The barbarians take what they stand on.
 pub fn may_take(g: &Game, u: UnitId, s: SpellType) -> bool {
     let p = g.units[u].owner;
-    if item_of(g.d, s).is_none() || g.player_is_barbarian(p) {
-        return true;
-    }
+    let Some(item) = item_of(g.d, s).filter(|_| !g.player_is_barbarian(p)) else { return true };
     if !carries(g, u) {
         return false;
     }
     let here = g.unit_plot(u);
     let key = |o: UnitId| (!scouts(g, o), g.unit_rating(o), std::cmp::Reverse(o));
     let better = g.map.plots[here].units.iter().any(|&o| o != u && g.units[o].owner == p && carries(g, o) && key(o) > key(u) && g.unit_can_cast(o, s, false));
-    !better && !(scouts(g, u) && (on_the_way(g, p, here) || fetcher(g, p, here, false, &[]).is_some()))
+    !better && !(scouts(g, u) && (on_the_way(g, p, here) || fetcher(g, p, here, Some(item), &[]).is_some()))
 }
 
 /// Each item and chest of ours on the ground: a unit there takes or opens it, or one is sent for it.
@@ -84,10 +98,10 @@ pub fn turn(g: &mut Game, p: PlayerId) {
         let is_chest = chest == Some(t);
         let spell = if is_chest { open } else { d.spells.keys().find(|&s| d.spells[s].unit_in_stack_prereq == Some(t) && d.spells[s].allow_ai) };
         let Some(spell) = spell else { continue };
-        if pick_up(g, p, q, spell, is_chest) || on_the_way(g, p, q) {
+        if pick_up(g, p, q, spell, is_chest) || on_the_way(g, p, q) || next_turn(g, p, q, spell, is_chest) {
             continue;
         }
-        let Some((u, flags)) = fetcher(g, p, q, is_chest, &sent) else { continue };
+        let Some((u, flags)) = fetcher(g, p, q, d.units[t].equipment_promotion, &sent) else { continue };
         let Some(grp) = g.units[u].group else { continue };
         crate::trace!(g, p, "{} goes for {} at {:?}", d.type_name(g.units[u].unit_type), d.type_name(t), g.map.xy(q));
         g.tel_decision(p, "item", d.type_name(t), if is_chest { "open" } else { "fetch" }, 1, String::new);
@@ -112,10 +126,18 @@ fn pick_up(g: &mut Game, p: PlayerId, q: PlotIdx, spell: SpellType, chest: bool)
     true
 }
 
+/// Does a unit of ours on `q` that has cast this turn take or open what lies there on its next (the
+/// second item of a fallen hero)?
+fn next_turn(g: &Game, p: PlayerId, q: PlotIdx, spell: SpellType, chest: bool) -> bool {
+    g.map.plots[q].units.iter().any(|&u| {
+        g.units[u].owner == p && (if chest { opens(g, u) } else { carries(g, u) && !scouts(g, u) }) && g.unit_cast_refusal_fresh(u, spell).is_none()
+    })
+}
+
 /// May `u` open a chest: a fighter in good health, no hero?
 fn opens(g: &Game, u: UnitId) -> bool {
     let unit = &g.units[u];
-    g.unit_can_fight(u) && !g.unit_is_hero(u) && unit.damage <= CHEST_MAX_DAMAGE && !unit.death_delay && !g.unit_is_city_guard(u)
+    g.unit_can_fight(u) && !g.unit_is_hero(u) && unit.damage <= MAX_DAMAGE && !unit.death_delay && !g.unit_is_city_guard(u)
 }
 
 /// Is a unit of ours walking to `q` under an order?
@@ -124,7 +146,8 @@ fn on_the_way(g: &Game, p: PlayerId, q: PlotIdx) -> bool {
 }
 
 /// Has `u` nothing better to do: alone in its group, whole enough to walk, with no order, no
-/// commission, no enemy near, and no city it must hold? A field unit, or a scout.
+/// commission, no ship of ours beside it to board, no enemy near, and no city it must hold? A field
+/// unit, or a scout.
 fn idle(g: &Game, p: PlayerId, u: UnitId) -> bool {
     let unit = &g.units[u];
     let Some(grp) = unit.group else { return false };
@@ -138,6 +161,9 @@ fn idle(g: &Game, p: PlayerId, u: UnitId) -> bool {
         return false;
     }
     let here = g.unit_plot(u);
+    if unit.damage > MAX_DAMAGE || g.map.plots[here].units.iter().any(|&o| g.units[o].owner == p && crate::naval::is_transport_type(&g.d.units[g.units[o].unit_type])) {
+        return false;
+    }
     if let Some(c) = g.map.plots[here].plot_city.filter(|&c| g.cities[c].owner == p) {
         let others = g.map.plots[here].units.iter().filter(|&&o| o != u && g.units[o].owner == p && g.unit_can_fight(o) && g.units[o].duration == 0 && !g.unit_is_city_guard(o)).count();
         if others < 1 + usize::from(g.city_is_capital(c)) {
@@ -147,30 +173,32 @@ fn idle(g: &Game, p: PlayerId, u: UnitId) -> bool {
     crate::production::local_threat(g, p, here, 3) == 0
 }
 
-/// The idle unit that goes for the item (or `chest`) on `q`, and the flags of its way there: none
-/// while an enemy we know of is near it. The one there first; of two, for an item the better
-/// fighter, for a chest the one worth less.
-fn fetcher(g: &Game, p: PlayerId, q: PlotIdx, chest: bool, sent: &[UnitId]) -> Option<(UnitId, i32)> {
+/// The idle unit that goes for `item` (`None`: a chest) on `q`, and the flags of its way there: none
+/// while an enemy we know of is near it, or while a raid war closes the way. The one there first; of
+/// two, for an item the better fighter, for a chest the one worth less.
+fn fetcher(g: &Game, p: PlayerId, q: PlotIdx, item: Option<PromotionType>, sent: &[UnitId]) -> Option<(UnitId, i32)> {
     if g.plot_is_water(q) || crate::production::local_threat(g, p, q, 3) > 0 {
         return None;
     }
     let (x, y) = g.map.xy(q);
+    let chest = item.is_none();
     let mut near: Vec<(i32, UnitId)> = g.players[p]
         .units
         .iter()
         .copied()
         .filter(|&u| {
-            let suits = if chest { opens(g, u) } else { carries(g, u) && !scouts(g, u) };
+            let suits = item.map_or_else(|| opens(g, u), |pr| carries(g, u) && !scouts(g, u) && can_hold(g, u, pr));
             suits && !sent.contains(&u) && g.unit_get_domain_type(u) == DomainType::DOMAIN_LAND && g.unit_plot_opt(u).is_some_and(|h| h != q && g.map.plots[h].area == g.map.plots[q].area)
         })
         .map(|u| (g.plot_distance(x, y, g.units[u].x, g.units[u].y), u))
-        .filter(|&(dist, u)| dist <= FETCH_TURNS * 3 && idle(g, p, u))
+        .filter(|&(dist, _)| dist <= FETCH_TURNS * 3)
         .collect();
     near.sort();
-    near.truncate(FETCH_ASKED);
     let mut flood = Flood::default();
     let mut ranked: Vec<(i32, i32, UnitId)> = near
         .into_iter()
+        .filter(|&(_, u)| idle(g, p, u))
+        .take(FETCH_ASKED)
         .filter_map(|(_, u)| {
             let turns = flood.arrival(g, u, FETCH_TURNS, q)?;
             let rating = g.unit_rating(u);
@@ -181,7 +209,10 @@ fn fetcher(g: &Game, p: PlayerId, q: PlotIdx, chest: bool, sent: &[UnitId]) -> O
     ranked.into_iter().find_map(|(_, _, u)| {
         let grp = g.units[u].group?;
         let here = g.unit_plot(u);
-        [MOVE_SAFE_TERRITORY, MOVE_NO_ENEMY_TERRITORY].into_iter().find(|&flags| g.group_find_path(grp, here, q, flags).is_some()).map(|flags| (u, flags))
+        [MOVE_SAFE_TERRITORY, MOVE_NO_ENEMY_TERRITORY]
+            .into_iter()
+            .find(|&flags| g.group_find_path(grp, here, q, flags).is_some() && !matches!(crate::raid_wars::step(g, p, grp, q, flags), crate::raid_wars::Step::Closed))
+            .map(|flags| (u, flags))
     })
 }
 
@@ -248,6 +279,43 @@ mod tests {
         turn(&mut g, US);
         assert!(g.units[near].has_promotion[axe]);
         assert_eq!(g.units[far].x, 13, "one is enough");
+    }
+
+    /// A Catapult, which the rules let take no item, is not sent for one; a Swordsman near it is, but
+    /// not while he is badly hurt.
+    #[test]
+    fn no_engine_and_no_wounded_unit_is_sent_for_an_item() {
+        let mut g = one_landmass_game_of(23, 2);
+        let item = g.d.t::<UnitType>("EQUIPMENT_ORTHUSS_AXE");
+        g.player_init_unit(US, item, 8, 5, None, None);
+        let engine = unit(&mut g, "UNIT_CATAPULT", 9, UnitAIType::UNITAI_ATTACK_CITY);
+        let hurt = unit(&mut g, "UNIT_SWORDSMAN", 11, UnitAIType::UNITAI_ATTACK);
+        g.units[hurt].damage = 60;
+        turn(&mut g, US);
+        assert_eq!((g.units[engine].x, g.units[hurt].x), (9, 11));
+        g.units[hurt].damage = 0;
+        turn(&mut g, US);
+        assert_eq!(g.units[engine].x, 9);
+        assert!(g.units[hurt].x < 11, "the Swordsman goes");
+    }
+
+    /// Two items on one plot (a hero fell there): the unit that takes the first takes the second on
+    /// its next turn, and nobody else walks there for it.
+    #[test]
+    fn a_second_item_waits_for_the_unit_beside_it() {
+        let mut g = one_landmass_game_of(23, 2);
+        for name in ["EQUIPMENT_ORTHUSS_AXE", "EQUIPMENT_JADE_TORC"] {
+            let t = g.d.t::<UnitType>(name);
+            g.player_init_unit(US, t, 8, 5, None, None);
+        }
+        let there = unit(&mut g, "UNIT_CHAMPION", 8, UnitAIType::UNITAI_ATTACK);
+        let other = unit(&mut g, "UNIT_SWORDSMAN", 11, UnitAIType::UNITAI_ATTACK);
+        let held = |g: &Game| ["PROMOTION_ORTHUSS_AXE", "PROMOTION_JADE_TORC"].iter().filter(|n| g.units[there].has_promotion[g.d.t::<PromotionType>(n)]).count();
+        turn(&mut g, US);
+        assert_eq!((held(&g), g.units[other].x), (1, 11));
+        g.units[there].has_casted = false;
+        turn(&mut g, US);
+        assert_eq!((held(&g), g.units[other].x), (2, 11));
     }
 
     /// A chest of ours is opened: by the Warrior sent to it, not by the hero nearer to it.
