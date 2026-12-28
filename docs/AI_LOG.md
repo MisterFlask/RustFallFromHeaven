@@ -43,6 +43,7 @@ Skeleton from the first turns. Share, a dead player 0; *t* is paired. No game cr
 - **Without Potency, Mages come a little later:** the three had 0.9 at turn 150, not 1.3.
 - **With Potency kept as well** (a trial on the build before the vassal plans, the same seeds, the three
   leaders): share +138 (t 2.3) at turn 100 and 1.4 Mages at turn 150, not 0.4.
+
 ## Why God King early, and the slower technology it was blamed for (2026-12-28; a small fix kept)
 
 - **What for.** The entry below left technology behind until turn 125, and God King was held where City
