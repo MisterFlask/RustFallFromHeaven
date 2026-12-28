@@ -103,7 +103,7 @@ pub fn castable_spells(g: &Game, u: UnitId) -> Vec<SpellType> {
         })
         .filter(|&(sp, _)| !crate::ext::own_spell(d, sp))
         .map(|(s, _)| s)
-        .filter(|&s| g.unit_can_cast(u, s, false) && !leaves_lying(g, u, s) && !gives_itself_away(g, u, s))
+        .filter(|&s| g.unit_can_cast(u, s, false) && !leaves_lying(g, u, s) && crate::items::may_take(g, u, s) && !gives_itself_away(g, u, s))
         .collect()
 }
 
@@ -716,7 +716,7 @@ pub fn ffh_misc_value(g: &Game, u: UnitId, spell: SpellType) -> i32 {
 
 /// C++ `CvUnitAI::isBuffer`: can cast a spell adding a beneficial promotion.
 fn is_buffer(g: &Game, u: UnitId) -> bool {
-    g.d.spells.keys().any(|s| is_buff_spell(g.d, s) && g.unit_can_cast(u, s, false) && !leaves_lying(g, u, s))
+    g.d.spells.keys().any(|s| is_buff_spell(g.d, s) && g.unit_can_cast(u, s, false) && !leaves_lying(g, u, s) && crate::items::may_take(g, u, s))
 }
 
 /// A spell adding a beneficial promotion (see [`is_buffer`]).
