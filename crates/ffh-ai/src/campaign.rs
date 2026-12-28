@@ -114,7 +114,7 @@ pub(crate) struct Wanted {
     pub need: i32,
     /// The units of the stacks near it with a way to it.
     pub have: i32,
-    /// Our cities on its landmass with a way to it.
+    /// Our cities on its landmass with a way to it, near enough for the campaign to take the stacks there.
     pub landings: Vec<PlotIdx>,
     /// Our field stacks with a way to it by land.
     pub with_a_way: Vec<GroupId>,
@@ -630,7 +630,12 @@ pub fn plan(g: &Game, v: &mut View) {
 fn wanted(g: &Game, p: PlayerId, cand: &Cand, need: i32, groups: &[(i32, GroupId)], ways: &mut Ways) -> Wanted {
     let team = g.players[p].team;
     let area = g.map.plots[cand.plot].area;
-    let landings = g.players[p].cities.iter().map(|&c| g.city_plot(c)).filter(|&q| g.map.plots[q].area == area && ways.lead(g, team, &[], q, cand.city)).collect();
+    let (tx, ty) = g.map.xy(cand.plot);
+    let dist = |q: PlotIdx| {
+        let (x, y) = g.map.xy(q);
+        g.plot_distance(x, y, tx, ty)
+    };
+    let landings = g.players[p].cities.iter().map(|&c| g.city_plot(c)).filter(|&q| g.map.plots[q].area == area && dist(q) <= WAR_REACH && ways.lead(g, team, &[], q, cand.city)).collect();
     let with_a_way = g.players[p].groups.iter().copied().filter(|&grp| army_group_on(g, grp, area) && ways.group(g, grp, cand.city)).collect();
     Wanted { need, have: units_in(g, groups), landings, with_a_way }
 }
@@ -709,6 +714,9 @@ pub(crate) fn passage_wanted(g: &Game, p: PlayerId, other: PlayerId) -> bool {
     })
 }
 
+/// The plot distance within which a stack is in the operation against a civilization's city.
+const WAR_REACH: i32 = 24;
+
 /// Our stacks on the landmass of target `cand` within reach of it and with a way to it, nearest
 /// first (plot distance, group).
 fn op_groups(g: &Game, p: PlayerId, cand: &Cand, ways: &mut Ways) -> Vec<(i32, GroupId)> {
@@ -727,7 +735,7 @@ fn op_groups(g: &Game, p: PlayerId, cand: &Cand, ways: &mut Ways) -> Vec<(i32, G
         }
         let (x, y) = g.map.xy(hp);
         let d = g.plot_distance(x, y, tx, ty);
-        let reach = if cand.civ { 24 } else { 16.max(cand.dist + 6) };
+        let reach = if cand.civ { WAR_REACH } else { 16.max(cand.dist + 6) };
         if d > reach || !ways.group(g, grp, cand.city) {
             continue;
         }

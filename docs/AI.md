@@ -1472,10 +1472,12 @@ operation nor anything near it wants:
 
 - *Far relief* (`relieve_far`): goes to the nearest besieged city of ours within 12 turns, by land or in
   boats, that lacks twice the besiegers' force, when the units there, those on their way, and the
-  reserves within 20 plots together have at least the besiegers' force (the allocator's two bars).
+  reserves within 20 plots together have at least the besiegers' force (the allocator's two bars). A stack
+  in a besieged city of ours stays in it: it is no reserve, for this job or the next two.
 - *Reinforcement* (`reinforce`): the campaign has a target (`campaign::Wanted`) and the stack has no way
   to it by land: it stands on another landmass, or a third team's closed borders shut it in. It goes in
-  boats to a city of ours within 10 turns that has a way to the target, while the operation and the
+  boats to a city of ours within 10 turns that has a way to the target and stands within the campaign's 24
+  plots of it, while the operation and the
   stacks on their way hold fewer than twice the units needed, plus 2. The target counts also while no
   stack of ours can reach it yet. Not with an enemy warship in sight within 3 plots.
 - *Scouting in force* (`look`): at war, no city of an enemy known in the campaign's reach: one stack of 4

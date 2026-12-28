@@ -61,7 +61,7 @@ fn dist(g: &Game, a: PlotIdx, b: PlotIdx) -> i32 {
 /// idle stacks stand together: each is made once a turn for the stacks of one plot and speed ([`Asked`]).
 fn way(g: &Game, v: &View, grp: GroupId, here: PlotIdx, to: PlotIdx) -> Option<(i32, i32)> {
     let moves = g.groups[grp].units.iter().map(|&u| g.unit_moves_left(u)).min().unwrap_or(0);
-    let key = (here, to, moves);
+    let key = (here, to, moves, g.groups[grp].units.iter().all(|&u| g.unit_can_use_boats(u)));
     if let Some(&known) = v.campaign.asked.0.borrow().get(&key) {
         return known;
     }
@@ -70,9 +70,9 @@ fn way(g: &Game, v: &View, grp: GroupId, here: PlotIdx, to: PlotIdx) -> Option<(
     found
 }
 
-/// The answers of [`way`] this turn, by the stack's plot, the goal and the stack's moves left.
+/// The answers of [`way`] this turn, by the stack's plot, the goal, the stack's moves left, and whether it can take to boats.
 #[derive(Default)]
-pub(crate) struct Asked(std::cell::RefCell<std::collections::BTreeMap<(PlotIdx, PlotIdx, i32), Option<(i32, i32)>>>);
+pub(crate) struct Asked(std::cell::RefCell<std::collections::BTreeMap<(PlotIdx, PlotIdx, i32, bool), Option<(i32, i32)>>>);
 
 /// [`way`]'s searches.
 fn search(g: &Game, grp: GroupId, here: PlotIdx, to: PlotIdx) -> Option<(i32, i32)> {
@@ -102,8 +102,12 @@ fn go(g: &mut Game, grp: GroupId, here: PlotIdx, to: PlotIdx, flags: i32, kind: 
     if !alive(g, grp) {
         return true;
     }
-    if g.group_plot(grp) == Some(here) && g.group_ready_to_move(grp, false) {
-        return false;
+    if g.group_plot(grp) == Some(here) {
+        // (Not on its way: the goal is not saved, so nothing counts it as coming.)
+        if !g.groups[grp].mission_queue.is_empty() {
+            g.group_clear_mission_queue(grp);
+        }
+        return !g.group_ready_to_move(grp, false);
     }
     end_turn(g, grp, to, kind);
     true
@@ -127,9 +131,14 @@ fn force(g: &Game, units: &[UnitId]) -> i32 {
     units.iter().map(|&u| g.crusade_unit_force(u)).sum()
 }
 
-/// A field stack of ours in no operation.
+/// A field stack of ours in no operation, sent to no city by the allocator, and not in a besieged one.
 fn reserve(g: &Game, v: &View, grp: GroupId) -> bool {
-    crate::campaign::army_group(g, grp) && v.campaign.op_of(grp).is_none()
+    crate::campaign::army_group(g, grp) && v.campaign.op_of(grp).is_none() && v.alloc.job_of(g, grp).is_none() && !g.group_plot(grp).is_some_and(|q| besieged(g, q))
+}
+
+/// Does an enemy besiege the city on `q`? (The stack in it does not leave it for another.)
+fn besieged(g: &Game, q: PlotIdx) -> bool {
+    g.map.plots[q].plot_city.is_some_and(|c| !g.city_besiegers(c).is_empty())
 }
 
 /// [`crate::military::JobKind::RelieveFar`]: the nearest besieged city of ours that still lacks twice
@@ -138,6 +147,9 @@ fn reserve(g: &Game, v: &View, grp: GroupId) -> bool {
 /// allocator).
 pub(crate) fn relieve_far(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx) -> bool {
     let p = v.p;
+    if besieged(g, here) {
+        return false;
+    }
     let area = |q: PlotIdx| g.map.plots[q].area;
     let mut goals: Vec<PlotIdx> = Vec::new();
     for &c in &g.players[p].cities {
@@ -153,6 +165,10 @@ pub(crate) fn relieve_far(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx) -
         let (mut have, mut around) = (force(g, &inside), 0);
         for &o in &g.players[p].groups {
             let Some(at) = g.group_plot(o).filter(|&at| at != cp) else { continue };
+            // (Not a ship with orders to guard the port.)
+            if !g.group_get_head_unit(o).is_some_and(|h| g.unit_get_domain_type(h) == DomainType::DOMAIN_LAND) {
+                continue;
+            }
             let sent = goal(g, o, MissionAIType::MISSIONAI_GUARD_CITY) == Some(cp);
             if o != grp && sent {
                 have += force(g, &g.groups[o].units);
@@ -184,13 +200,13 @@ pub(crate) fn relieve_far(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx) -
 pub(crate) fn reinforce(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx) -> bool {
     let p = v.p;
     let Some(w) = v.campaign.wanted.as_ref() else { return false };
-    if v.campaign.op_of(grp).is_some() || w.landings.contains(&here) || w.with_a_way.contains(&grp) {
+    if v.campaign.op_of(grp).is_some() || w.landings.contains(&here) || w.with_a_way.contains(&grp) || besieged(g, here) {
         return false;
     }
     let sent: i32 = g.players[p]
         .groups
         .iter()
-        .filter(|&&o| o != grp && !w.with_a_way.contains(&o) && goal(g, o, MissionAIType::MISSIONAI_GUARD_CITY).is_some_and(|q| w.landings.contains(&q)))
+        .filter(|&&o| o != grp && crate::campaign::army_group(g, o) && !w.with_a_way.contains(&o) && goal(g, o, MissionAIType::MISSIONAI_GUARD_CITY).is_some_and(|q| w.landings.contains(&q)))
         .map(|&o| g.groups[o].units.len() as i32)
         .sum();
     if w.have + sent >= w.need * 2 + 2 {
@@ -216,22 +232,29 @@ pub(crate) fn reinforce(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx) -> 
 /// it, so the edge moves on until a city shows.
 pub(crate) fn look(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx) -> bool {
     let p = v.p;
-    if v.campaign.blind.is_empty() {
+    if v.campaign.blind.is_empty() || besieged(g, here) {
         return false;
     }
     let fighters = |g: &Game, o: GroupId| g.groups[o].units.iter().filter(|&&u| crate::campaign::fights(g, u)).count();
     if fighters(g, grp) < LOOK_FIGHTERS {
         return false;
     }
-    let edge = edge(g, p, &v.campaign.blind, g.map.plots[here].area);
     // (One stack looks: the one already on its way.)
     let looks = |o: GroupId| goal(g, o, MissionAIType::MISSIONAI_EXPLORE).is_some() && crate::campaign::army_group(g, o) && fighters(g, o) >= LOOK_FIGHTERS;
     if !looks(grp) && g.players[p].groups.iter().any(|&o| o != grp && looks(o)) {
         return false;
     }
-    let mut ranked: Vec<(i32, PlotIdx)> = edge.into_iter().map(|q| (dist(g, here, q), q)).collect();
+    // The plot it is on its way to first, while it is still on the edge (else two as near, on either side
+    // of a mountain, draw it to and fro); of the others, only those over open ground are searched a path to.
+    let edge = edge(g, p, &v.campaign.blind, g.map.plots[here].area);
+    if edge.is_empty() {
+        return false;
+    }
+    let ground = crate::campaign::open_ground(g, p, here);
+    let to_now = goal(g, grp, MissionAIType::MISSIONAI_EXPLORE);
+    let mut ranked: Vec<(bool, i32, PlotIdx)> = edge.into_iter().filter(|&q| q != here && ground[q.idx()]).map(|q| (Some(q) != to_now, dist(g, here, q), q)).collect();
     ranked.sort();
-    let Some((_, to)) = ranked.into_iter().take(8).find(|&(_, q)| q != here && crate::naval::has_way(g, grp, q)) else { return false };
+    let Some((_, _, to)) = ranked.into_iter().take(8).find(|&(_, _, q)| crate::naval::has_way(g, grp, q)) else { return false };
     let n = g.groups[grp].units.len() as i64;
     if !go(g, grp, here, to, 0, MissionAIType::MISSIONAI_EXPLORE) {
         return false;
@@ -412,5 +435,25 @@ mod tests {
             assert_eq!(relieve_far(&mut g, &v, grp, here), goes, "{n} units");
             assert_eq!(g.group_plot(grp) != Some(here), goes);
         }
+    }
+
+    /// With two cities under siege, the stack in one of them does not leave it for the other. An enemy
+    /// stack at both, and ours a match for either.
+    #[test]
+    fn a_stack_in_a_besieged_city_stays() {
+        let mut g = one_landmass_game_of(41, 2);
+        let near = g.player_init_city(US, 3, 3, true, true);
+        let far = g.player_init_city(US, 13, 5, true, true);
+        g.player_init_city(THEM, 17, 8, true, true);
+        remove_guards(&mut g);
+        let (grp, _) = stack(&mut g, US, 4, 3, 3);
+        stack(&mut g, THEM, 2, 4, 3);
+        stack(&mut g, THEM, 2, 14, 5);
+        war(&mut g);
+        let here = g.group_plot(grp).unwrap();
+        assert!(!g.city_besiegers(near).is_empty() && !g.city_besiegers(far).is_empty());
+        let v = View::new(&g, US);
+        assert!(!relieve_far(&mut g, &v, grp, here));
+        assert_eq!(g.group_plot(grp), Some(here));
     }
 }
