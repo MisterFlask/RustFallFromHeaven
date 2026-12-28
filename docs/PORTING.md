@@ -563,7 +563,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   (until the counter reaches 100), the turn limit's, and the ending's two. At 100 the counter
   stops, a timer starts (100 turns at Normal), and Carcosa rises, held by the Infernals (a new
   Infernal civilization if none is alive; since 2026-12-08, the owner's ruling: until then a
-  neutral garrison held it). Carcosa can never be razed, traded or given away. Whoever holds a
+  neutral garrison held it). Carcosa can never be razed, traded or given away, nor
+  passed to a vassal formed at its capture or later (2026-12-28). Whoever holds a
   lifeboat (Carcosa, the Tower of Mastery's city, the final Altar's city, the most legendary city
   at 100) when the timer runs out wins, several civilizations together; if no civilization that
   can win that way holds one, the Infernals, the Scorched Host, the Sheaim and the civilization

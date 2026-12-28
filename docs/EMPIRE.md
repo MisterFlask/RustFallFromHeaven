@@ -521,8 +521,9 @@ section 5:
   it lacks, and that civilization's land units standing in its cities; its other units are lost.
 - **A human may capitulate into a puppet** and is told first: `Capitulation: your cities pass to
   Sabathiel of the Bannor. Your game ends.`
-- **The AI** forms a vassal or gives when it is in financial trouble or has many cities, and is
-  not under a governed civic. It does not weigh the puppet when it capitulates or accepts.
+- **The AI** forms a vassal or gives when the empire makes more without the city, whatever
+  government it runs (since 2026-12-28; before, in financial trouble or with many cities, and not
+  under a governed civic). It does not weigh the puppet when it capitulates or accepts.
 
 Its games (64 seeds, 300 turns): 53 games play out exactly as before any of this was built, and
 the 11 that differ are the ones where a rule fired. The AI formed 11 vassals at a capture (6 for

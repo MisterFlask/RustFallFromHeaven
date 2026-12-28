@@ -33,6 +33,8 @@ pub enum FormVassalRefusal {
     NoCapital,
     /// The capital is among the cities chosen.
     Capital,
+    /// Carcosa, which changes hands only by conquest, is among the cities chosen.
+    Carcosa,
     /// No leader is free (`player_get_split_empire_leaders` is empty).
     NoLeader,
 }
@@ -1007,6 +1009,9 @@ impl Game {
         let Some(capital) = self.player_get_capital_city(p) else { return Some(FormVassalRefusal::NoCapital) };
         if cities.contains(&capital) {
             return Some(FormVassalRefusal::Capital);
+        }
+        if cities.iter().any(|&c| self.city_raze_protected(c)) {
+            return Some(FormVassalRefusal::Carcosa);
         }
         if self.player_get_split_empire_leaders(p).is_empty() {
             return Some(FormVassalRefusal::NoLeader);

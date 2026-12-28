@@ -37,6 +37,7 @@ pub mod cards_world_spells;
 pub mod cards_world_spells_2;
 pub mod casting;
 pub mod combat_sim;
+pub mod city_plans;
 pub mod civs;
 pub mod code_effects;
 pub mod council;

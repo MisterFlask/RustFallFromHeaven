@@ -12,6 +12,7 @@
 //   formed.png            the same: the message, with its jump to the city
 //   question-give.png     capture-vassal-give: Give to a vassal of that civilization
 //   question-refused.png  capture-vassal-noleader: Form disabled with its reason
+//   question-carcosa.png  capture-vassal-carcosa: Form refused, no Raze and no Give
 //   capitulate.png        capitulate-puppet: the capitulation item with its text, before agreeing
 //   absorbed.png          the same, agreed: the message
 //   absorbed-affairs.png  the same: Foreign affairs with the puppet and without the old civilization
@@ -210,6 +211,7 @@ async function main() {
     if (want("formed")) await shotsFormed(browser, bin, saves);
     if (want("give")) await onStage(browser, bin, saves, "capture-vassal-give", (page, st) => question(page, st, "question-give.png"));
     if (want("refused")) await onStage(browser, bin, saves, "capture-vassal-noleader", (page, st) => question(page, st, "question-refused.png"));
+    if (want("carcosa")) await onStage(browser, bin, saves, "capture-vassal-carcosa", (page, st) => question(page, st, "question-carcosa.png"));
     if (want("capitulate")) await shotsCapitulate(browser, bin, saves);
   } finally {
     await browser.close();

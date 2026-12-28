@@ -408,7 +408,7 @@ fn pillage_walk(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, here: PlotI
 // ----------------------------------------------------------------------------
 
 /// How often player `p` reconsiders its civics (turns) and the summed civic value a change must
-/// gain (`ext::civic_cadence`; the standard: every 10 turns at `valuation::CIVIC_SWITCH_GAIN`, 100,
+/// gain (`ext::civic_cadence`; the standard: every 10 turns at `empire::switch_gain`, at most 100,
 /// as a revolution costs anarchy): a Spiritual leader every 2 at 40.
 pub fn civic_cadence(g: &Game, p: PlayerId) -> Option<Override<(i32, i32)>> {
     has(g, p, Trait::Spiritual).then_some(Override::new((2, 40), "spiritual"))

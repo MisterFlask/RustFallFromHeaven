@@ -107,7 +107,8 @@ Defaults, by the owner's leave (2026-12-06), open to change when they play badly
   vassal of the demonic side only (the Infernals or the Sheaim as someone's vassal) keeps its lifeboat for
   itself: it counts for no master's mortal victory.
 - **Carcosa cannot be traded or given** (2026-12-08), unlike the other lifeboats: otherwise the
-  Infernals could hand the mortal victory to a friend.
+  Infernals could hand the mortal victory to a friend. Nor can a vassal be formed of it or given
+  it, at its capture or later (2026-12-28): it changes hands only by conquest, or a culture flip.
 - **Game speed.** The turn limit and the timer scale with the doom clock: at Normal the clock
   is 600 turns, the limit 700 and the timer 100; the others in proportion.
 

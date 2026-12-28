@@ -76,7 +76,8 @@ costs", "three cities be the minimum".
   3. `Needs at least 3 cities.` (`VASSAL_MIN_CITIES` = 3, `rules_defines.jsonc`)
   4. `Needs a capital.` (as built: a colony needed its owner's capital) **(default: the text)**
   5. `The capital cannot be given.`
-  6. `No leader is free to rule it.` (`player_get_split_empire_leaders` is empty)
+  6. `Carcosa changes hands only by conquest.` (2026-12-28; docs/ARMAGEDDON_ENDING.md)
+  7. `No leader is free to rule it.` (`player_get_split_empire_leaders` is empty)
 
   A city that is gone, not the player's, or listed twice makes the command invalid, not refused.
   A colony's cities had no other condition (outposts, disorder, occupation: none), so none is
@@ -115,14 +116,13 @@ costs", "three cities be the minimum".
   Screenshots: `docs/shots/vassals/` (`tools/vassals-shots.mjs`, `ffh-play stage vassals`): the
   picker short of cities and with enough, the confirmation, and Foreign affairs' row of the vassal
   formed with its permanent deal.
-- **The AI** (`ffh-ai/src/vassals.rs`, `form_own`; a rule, not yet measured as a behaviour): a
-  civilization not under a governed civic (`player_civics_govern`), in financial trouble
-  (`production::financial_trouble`: its research slider pushed under 40% to pay its costs) and
-  that would keep at least 4 cities forms a vassal of its 3 cities of the highest maintenance
-  (`City::maintenance`, ties to the lower id), the capital left out; once a turn, after its
-  diplomacy. Never a human's cities. Trace line: `forms vassal ... of 3 cities (maintenance N
+- **The AI** (`ffh-ai/src/vassals.rs`, `form_own`): forms a vassal of the cities, at least 3, that
+  its best plan for the empire hands over, weighed against another government, courthouses, and
+  keeping them all (`city_plans.rs`, docs/AI.md "Vassal states"; until 2026-12-28 its 3 costliest
+  cities whenever it was in financial trouble), once a turn, after its diplomacy. Never a human's
+  cities. Trace line: `forms vassal ... of N cities (maintenance M
   gold a turn), keeps K`; telemetry counts it as `vassal` `formed`. It is also counted on the new player as `vassal`
-  `formed_at` (value: the turn). Count (seeds 1-64, 300 turns, on master `0fa12935`): 53 vassals
+  `formed_at` (value: the turn). Count under the first rule (seeds 1-64, 300 turns, on master `0fa12935`): 53 vassals
   formed (159 cities); all 53 alive at turn 300 and still vassals, with 217 cities (25 lost: 17 to
   civilizations, 8 to barbarians; 41 founded, 42 taken); median age 60 turns. Not yet judged as a
   behaviour (docs/AI.md, "The improvement scheme"). The stats counted each city handed over as
@@ -181,7 +181,8 @@ when offered.
   (`CrusadeHost`); a recapture: the conqueror's team has the most culture in the city
   (`Recapture`); the conqueror's team has a living vassal of that civilization (`HasVassal`:
   Give is the option, fewer and larger vassals) **(default)**.
-- Shown, refused: `A vassal cannot form a vassal.` (the conqueror's team is a vassal); `No leader
+- Shown, refused: `Carcosa changes hands only by conquest.` (2026-12-28; checked before the living
+  vassal of that civilization, and Carcosa is not offered to one either, 5.3); `A vassal cannot form a vassal.` (the conqueror's team is a vassal); `No leader
   of the Bannor is free to rule it.` (no leader would be free for a new civilization of the old
   owner's civilization, by the Sundering's order: `sundering::faction_leader`, a preferred minor
   leader, then a major, then a legacy minor, none ever in play).
@@ -217,7 +218,7 @@ Telemetry: `vassal` `formed_capture` (value: the cities) and `formed_at` on the 
 
 For each living vassal of the conqueror's team whose civilization is the old owner's (the old
 owner itself, at war, is not one), in player order: an option (`player_conquered_city_vassals`;
-none for a crusade Host or a barbarian old owner). Offered whatever Form's answer, a recapture
+none for a crusade Host, a barbarian old owner, or Carcosa). Offered whatever Form's answer, a recapture
 included **(default)**. The city passes at once and intact (`city_pass_intact`: as a trade passes
 a city, no citizen lost, no building rolled, no occupation turns; its guard squad passes on as it
 stood), with the old owner's culture in it as in 5.2. Message: `Vallus passes to Sabathiel of the Bannor, your vassal.` Telemetry:
@@ -275,7 +276,7 @@ The texts as the game prints them (`crates/ffh-play/src/decision.rs` `keep_city`
 `src/view/vassals.rs` `capitulation_text`, `src/view/diplo.rs`; the page: `assets/app/modals.js`,
 `decision_view.js`, `state.js` `tradeItemLabel`). Bannor, Vallus and Sabathiel stand for the
 names of the game. Screenshots: `docs/shots/capture-vassal/` (`tools/capture-vassal-shots.mjs`;
-stages `capture-vassal`, `capture-vassal-give`, `capture-vassal-noleader`, `capitulate-puppet`).
+stages `capture-vassal`, `capture-vassal-give`, `capture-vassal-noleader`, `capture-vassal-carcosa`, `capitulate-puppet`).
 
 - **The question**, title `Captured city`; the text `You have captured Vallus (size 5).` with its
   buildings; each option's effect under its label:

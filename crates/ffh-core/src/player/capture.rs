@@ -82,7 +82,7 @@ impl Game {
 
     /// Why player `p`, conquering city `c` (still its old owner's), may not form a new vassal of
     /// the old owner's civilization of it: the first check that fails, in this order; `None` when
-    /// Form a vassal is offered. The first five hide the option ([`CaptureVassalRefusal::shown`]).
+    /// Form a vassal is offered. The first four and `HasVassal` hide the option ([`CaptureVassalRefusal::shown`]).
     pub fn player_capture_vassal_refusal(&self, p: PlayerId, c: CityId) -> Option<CaptureVassalRefusal> {
         let o = self.cities[c].owner;
         if self.is_option(GameOptionType::GAMEOPTION_NO_VASSAL_STATES) {
@@ -96,6 +96,10 @@ impl Game {
         let team = self.players[p].team;
         if self.city_find_highest_culture(c).is_some_and(|h| self.players[h].team == team) {
             return Some(CaptureVassalRefusal::Recapture);
+        }
+        // Neither formed nor given (`player_conquered_city_vassals`): docs/ARMAGEDDON_ENDING.md.
+        if self.city_raze_protected(c) {
+            return Some(CaptureVassalRefusal::Carcosa);
         }
         // (default: with a vassal of that civilization, Give is the option: fewer, larger vassals.)
         if !self.team_vassals_of_civ(team, civ, Some(o)).is_empty() {
@@ -120,11 +124,11 @@ impl Game {
     }
 
     /// The vassals `p` may give city `c` to at its conquest: each living vassal of `p`'s team of
-    /// the old owner's civilization, in player order (none for a crusade Host, or when the old
-    /// owner is the barbarians or has no civilization).
+    /// the old owner's civilization, in player order (none for a crusade Host, for Carcosa, or
+    /// when the old owner is the barbarians or has no civilization).
     pub fn player_conquered_city_vassals(&self, p: PlayerId, c: CityId) -> Vec<PlayerId> {
         let o = self.cities[c].owner;
-        if self.player_is_crusade_host(p) || self.player_is_barbarian(o) {
+        if self.player_is_crusade_host(p) || self.player_is_barbarian(o) || self.city_raze_protected(c) {
             return Vec::new();
         }
         let Some(civ) = self.player_get_civilization_type(o) else { return Vec::new() };

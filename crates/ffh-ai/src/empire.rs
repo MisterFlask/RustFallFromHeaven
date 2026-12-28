@@ -167,7 +167,7 @@ pub fn civic_value(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
     let v = if derived { derived_value(g, p, civic, gold_w) } else { old_value(g, p, civic, gold_w) };
     // The leader's favourite wins what is close: the gain a review asks before it changes a civic.
     let favourite = g.players[p].personality_type.is_some_and(|l| d.leader_heads[l].favorite_civic == Some(civic));
-    let taste = if favourite { crate::valuation::CIVIC_SWITCH_GAIN } else { 0 };
+    let taste = if favourite { switch_gain(g, p) } else { 0 };
     if favourite {
         dlog::term("civic", "favourite_civic", taste);
     }
@@ -284,6 +284,20 @@ fn civic_gold_weight(g: &Game, p: PlayerId, derived: bool) -> i32 {
     }
 }
 
+/// [`civic_gold_weight`] of the derived civics for a change that lasts: strained only by a deficit
+/// that outlives every paid unit (`finance::Finance::structural`), not by one that passes.
+pub(crate) fn lasting_gold_weight(g: &Game, p: PlayerId) -> i32 {
+    use crate::valuation as val;
+    let f = crate::finance::state(g, p);
+    val::gold_points_at(g, p, if f.structural() { f.deficit() } else { 0 }) / val::CIVIC_POINT
+}
+
+/// May `p` adopt `civic` now, or once `next` is known?
+pub(crate) fn civic_open(g: &Game, p: PlayerId, civic: CivicType, next: Option<TechType>) -> bool {
+    use ffh_core::player::civics_religion::CivicRefusal;
+    g.player_civic_refusals(p, civic).iter().all(|r| matches!(r, CivicRefusal::Tech(t) if Some(*t) == next))
+}
+
 /// The value of the options not derived: the XML weight and hand constants. No trade routes: every
 /// civic with some is derived.
 fn old_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
@@ -331,7 +345,7 @@ fn old_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     log.at("experience_and_free_specialist", v);
     v += info.worker_speed_modifier / 2 + info.military_production_modifier / 2;
     log.at("worker_speed_and_military_production", v);
-    v -= info.war_weariness_modifier / 4;
+    v += war_weariness_value(g, p, info, held);
     log.at("war_weariness", v);
     v -= g.player_get_single_civic_upkeep(p, Some(civic), true) * gold_w;
     log.at("upkeep", v);
@@ -374,10 +388,10 @@ fn old_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
 /// The value derived from the rules (docs/AI_ARCHITECTURE.md, section 5.3; Phase 4b, civics), in
 /// civic points (a point a turn on the building scale over `valuation::CIVIC_POINT`): what the
 /// civic changes in each city ([`city_value`]), its gold (upkeep, city maintenance), its trade
-/// routes, the Great Person points it adds or takes, its worker speed. Kept from the old value: the XML weight where the rules cannot price
-/// the civic (a council's membership is diplomacy; a government decides who runs the cities,
-/// docs/GOVERNORS.md: [`government_weight`]) and the military's own judgments (experience, war
-/// weariness: section 5.3 leaves military power out). Not priced: hurrying (gold under Arete,
+/// routes, the Great Person points it adds or takes, its worker speed. Kept from the old value: the XML weight of a council's
+/// membership, which is diplomacy, and the military's own judgment of free experience (section 5.3
+/// leaves military power out). A government has no weight for who runs its cities: hand-run and
+/// governed cities make as much (docs/AI_LOG.md, 2026-12-28). Not priced: hurrying (gold under Arete,
 /// Caste System, Guilds and Military State, population under Slavery; against Tribalism and
 /// Apprenticeship only), enslavement.
 /// For a civic held, what dropping it would cost; for any other, what adopting it would bring.
@@ -389,7 +403,6 @@ fn derived_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     let n = pl.cities.len() as i32;
     let held = pl.civics.iter().any(|&c| c == Some(civic));
     let council = d.vote_sources.iter().any(|vs| vs.civic == Some(civic));
-    let government = d.civics.iter().any(|o| o.governed && o.civic_option_type == info.civic_option_type);
     let wc = val::BUILDING_YIELD_WEIGHTS[YieldType::YIELD_COMMERCE.idx()];
     let wp = val::BUILDING_YIELD_WEIGHTS[YieldType::YIELD_PRODUCTION.idx()];
     let mut cw = val::BUILDING_COMMERCE_WEIGHTS;
@@ -399,7 +412,7 @@ fn derived_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     let state = g.player_get_state_religion(p).or_else(|| {
         (info.state_religion || pl.state_religion_count > 0).then(|| d.religions.keys().filter(|&r| pl.has_religion_count[r] > 0 && g.player_can_do_religion(p, r)).max_by_key(|&r| (religion_hold(g, p, r), std::cmp::Reverse(r)))).flatten()
     });
-    let weight = if government { government_weight(d, civic, state) } else if council { info.ai_weight } else { 0 };
+    let weight = if council { info.ai_weight } else { 0 };
     let mut v = weight * n.max(1);
     let mut log = dlog::Steps::new("civic", 0);
     log.at("ai_weight", v);
@@ -431,21 +444,20 @@ fn derived_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     v += great * val::GREAT_PERSON_POINT / val::CIVIC_POINT / 100;
     log.at("great_people", v);
     dlog::term("civic", "free_experience", info.free_experience * 15);
-    dlog::term("civic", "war_weariness", -(info.war_weariness_modifier / 4));
-    v + info.free_experience * 15 - info.war_weariness_modifier / 4
+    let calm = war_weariness_value(g, p, info, held);
+    dlog::term("civic", "war_weariness", calm);
+    v + info.free_experience * 15 + calm
 }
 
-/// The weight a city of government `civic`: the governments whose cities the AI hands to governors
-/// all start equal, at the highest XML weight of the option, and their rules decide between them;
-/// one the AI runs by hand keeps its own (negative) weight, and so does one whose terms need a
-/// state religion (Theocracy) while the player has none to adopt (`state`).
-fn government_weight(d: &GameData, civic: CivicType, state: Option<ReligionType>) -> i32 {
-    let info = &d.civics[civic];
-    let needs_religion = info.state_religion_happiness != 0 || info.state_religion_free_experience != 0;
-    if crate::governor::hand_run(d, civic) || needs_religion && state.is_none() {
-        return info.ai_weight;
-    }
-    d.civics.iter().filter(|o| o.civic_option_type == info.civic_option_type).map(|o| o.ai_weight).max().unwrap_or(0)
+/// What a civic's change to war weariness is worth, in civic points: the citizens it calms or
+/// angers in each city at today's weariness, none at peace.
+fn war_weariness_value(g: &Game, p: PlayerId, info: &CivicInfo, held: bool) -> i32 {
+    use crate::valuation as val;
+    let m = info.war_weariness_modifier;
+    g.players[p].cities.iter().map(|&c| {
+        let calmed = if held { -val::war_weariness_ended(g, c, -m) } else { val::war_weariness_ended(g, c, m) };
+        val::civic_happiness(g, c, calmed, held)
+    }).sum()
 }
 
 /// The decision log's names of a civic's commerce, by commerce type.
@@ -676,11 +688,22 @@ fn turn_output(g: &Game, p: PlayerId) -> i32 {
         .map(|&c| g.city_yield_rate(c, YieldType::YIELD_PRODUCTION) * wp + g.city_yield_rate(c, YieldType::YIELD_COMMERCE) * wc).sum()
 }
 
-/// What the anarchy of a change to the civics `new` costs `p` a turn of the horizon, in civic points:
+/// How long a civic is held, in horizons (`valuation::horizon`): 60 turns at Quick, about what
+/// governments were (docs/AI_LOG.md, 2026-12-28). The anarchy of a change is paid over them.
+pub(crate) const CIVIC_HELD: i32 = 3;
+
+/// What the anarchy of a change to the civics `new` costs `p` a turn it is held ([`CIVIC_HELD`]), in civic points:
 /// nothing in a golden age or for a Spiritual leader (`player_get_civic_anarchy_length`).
 pub(crate) fn anarchy_cost(g: &Game, p: PlayerId, new: &IdxVec<CivicOptionType, Option<CivicType>>) -> i32 {
     let turns = g.player_get_civic_anarchy_length(p, new);
-    if turns == 0 { 0 } else { turn_output(g, p) * turns / crate::valuation::horizon(g) }
+    if turns == 0 { 0 } else { turn_output(g, p) * turns / (crate::valuation::horizon(g) * CIVIC_HELD) }
+}
+
+/// The summed gain a review asks before it changes civics, in civic points: a twentieth of what the
+/// empire makes ([`turn_output`]), at most [`crate::valuation::CIVIC_SWITCH_GAIN`]. (A young empire
+/// makes a few hundred points: the whole hundred kept it in Despotism.)
+pub(crate) fn switch_gain(g: &Game, p: PlayerId) -> i32 {
+    (turn_output(g, p) / 20).min(crate::valuation::CIVIC_SWITCH_GAIN)
 }
 
 /// Once per player turn (`manage`). A civic adopted in a deal (the rules set `ai_civic_timer` to
@@ -694,7 +717,7 @@ fn civics(g: &mut Game, p: PlayerId) {
         return;
     }
     // Re-evaluate at most every 10 turns per player (staggered), as revolutions cost anarchy.
-    let (period, min_gain) = crate::ext::civic_cadence(g, p, (10, crate::valuation::CIVIC_SWITCH_GAIN)); // trait-play
+    let (period, min_gain) = crate::ext::civic_cadence(g, p, (10, switch_gain(g, p))); // trait-play
     if (g.game_turn() + p.0 as i32) % period != 0 && !crate::finance::civics_due(g, p) { // bankruptcy-guard
         return;
     }
@@ -957,25 +980,17 @@ mod tests {
         assert_eq!(gains(&[now, next]), [20], "a better prerequisite civic removes the benefit");
     }
 
-    /// The governments run through governors start equal (Theocracy with a state religion only), the
-    /// hand-run ones keep their negative weights, and a favourite adds what a switch asks, no more.
+    /// A favourite civic adds what a switch asks, no more.
     #[test]
-    fn governed_governments_start_equal_and_a_favourite_only_tips_the_scale() {
+    fn a_favourite_only_tips_the_scale() {
         let mut g = crate::research::tests::cities_of([("CIVILIZATION_BANNOR", "LEADER_SABATHIEL"), ("CIVILIZATION_ELOHIM", "LEADER_EINION")]);
         let d = g.d;
-        let faith = d.t::<ReligionType>("RELIGION_THE_ORDER");
-        let civic = |n: &str| d.t::<CivicType>(n);
-        for n in ["CIVIC_CITY_STATES", "CIVIC_ARISTOCRACY", "CIVIC_REPUBLIC"] {
-            assert_eq!(government_weight(d, civic(n), None), 300, "{n}");
-        }
-        assert_eq!([None, Some(faith)].map(|s| government_weight(d, civic("CIVIC_THEOCRACY"), s)), [0, 300]);
-        assert_eq!(["CIVIC_DESPOTISM", "CIVIC_GOD_KING"].map(|n| government_weight(d, civic(n), Some(faith))), [-1000, -300]);
         // (The same leader's favourite and not: another leader's personality on the same empire.)
         let p = PlayerId(0);
         let favourite = d.leader_heads[g.players[p].personality_type.unwrap()].favorite_civic.unwrap();
         let liked = civic_value(&g, p, favourite);
         g.players[p].personality_type = None;
-        assert_eq!(liked - civic_value(&g, p, favourite), crate::valuation::CIVIC_SWITCH_GAIN);
+        assert_eq!(liked - civic_value(&g, p, favourite), switch_gain(&g, p));
     }
 
     /// The choice of a state religion counts what each religion alone allows (the Ashen Veil's
@@ -1053,14 +1068,14 @@ mod tests {
         assert_eq!(civic_food_value(&g, c, 0, false), 0);
     }
 
-    /// A civic review counts the whole difference between two civics worth less than nothing: with
-    /// Mysticism known and no better government, God King replaces Despotism.
+    /// With Mysticism known and a capital that makes something, God King replaces Despotism.
     #[test]
-    fn a_less_bad_government_replaces_a_worse_one() {
+    fn a_better_government_replaces_a_bad_one() {
         let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_BANNOR"]);
         let d = g.d;
         let p = PlayerId(0);
-        g.player_init_city(p, 6, 5, true, true);
+        let c = g.player_init_city(p, 6, 5, true, true);
+        g.city_set_base_yield_rate(c, YieldType::YIELD_PRODUCTION, 30);
         let (despotism, god_king) = (d.t::<CivicType>("CIVIC_DESPOTISM"), d.t::<CivicType>("CIVIC_GOD_KING"));
         let option = d.civics[despotism].civic_option_type.unwrap();
         g.player_set_civics(p, option, Some(despotism));
@@ -1068,13 +1083,32 @@ mod tests {
         let allowed: Vec<CivicType> = d.civics.keys().filter(|&c| d.civics[c].civic_option_type == Some(option) && g.player_can_do_civics(p, Some(c))).collect();
         assert!(allowed.len() == 2 && allowed.contains(&despotism) && allowed.contains(&god_king), "{allowed:?}");
         let (old, new) = (civic_value(&g, p, despotism), civic_value(&g, p, god_king));
-        assert!(new < 0 && new > old + crate::valuation::CIVIC_SWITCH_GAIN, "{old} {new}");
+        assert!(new > old + switch_gain(&g, p), "{old} {new}");
         g.players[p].ai_civic_timer = 0;
         g.players[p].revolution_timer = 0;
         assert!(!g.player_is_anarchy(p));
         g.set_game_turn(20); // a review turn for player 0 at every cadence
         civics(&mut g, p);
         assert_eq!(g.players[p].civics[option], Some(god_king));
+    }
+
+    /// War weariness is priced by the citizens it angers: nothing at peace, and at war the same
+    /// whether the civic is run or not.
+    #[test]
+    fn a_civics_war_weariness_costs_nothing_at_peace() {
+        let (mut g, c) = crate::valuation::tests::city_with_room(0, 12);
+        let p = PlayerId(0);
+        g.city_set_population(c, 12);
+        g.city_change_extra_happiness(c, -3 - g.city_happy_level(c) + g.city_unhappy_level(c, 0));
+        let info = &g.d.civics[g.d.t::<CivicType>("CIVIC_CITY_STATES")];
+        assert!(info.war_weariness_modifier > 0);
+        g.players[p].war_weariness_percent_anger = 0;
+        assert_eq!(war_weariness_value(&g, p, info, false), 0);
+        g.players[p].war_weariness_percent_anger = 500;
+        assert!(crate::valuation::war_weariness_ended(&g, c, info.war_weariness_modifier) < 0);
+        assert!(war_weariness_value(&g, p, info, false) < 0);
+        g.players[p].war_weariness_modifier += info.war_weariness_modifier;
+        assert!(war_weariness_value(&g, p, info, true) < 0);
     }
 
     /// Great Person points are worth something to a civic that multiplies them: Pacifism where the
@@ -1111,12 +1145,13 @@ mod tests {
         g.players[p].ai_civic_timer = 0;
         g.players[p].revolution_timer = 0;
         g.set_game_turn(20); // a review turn for player 0
+        g.city_set_base_yield_rate(g.player_get_capital_city(p).unwrap(), YieldType::YIELD_PRODUCTION, 60);
         // (Outside the capital, where God King adds nothing to it.)
         g.city_set_base_yield_rate(c, YieldType::YIELD_PRODUCTION, 20000);
         let mut new = g.players[p].civics.clone();
         new[option] = Some(god_king);
         let gain = civic_value(&g, p, god_king) - civic_value(&g, p, despotism);
-        assert!(anarchy_cost(&g, p, &new) + crate::valuation::CIVIC_SWITCH_GAIN > gain, "{gain}");
+        assert!(anarchy_cost(&g, p, &new) + switch_gain(&g, p) > gain, "{gain}");
         civics(&mut g, p);
         assert_eq!(g.players[p].civics[option], Some(despotism));
         g.players[p].golden_age_turns = 5;

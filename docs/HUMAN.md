@@ -982,7 +982,7 @@ Sabathiel of the Bannor, your vassal.`; asked of you: `Capitulation: your cities
 of the Bannor. Your game ends.`); agreed, its cities pass to that vassal and it is gone (`The Bannor
 capitulate: their cities pass to Sabathiel of the Bannor, your vassal.`). Screenshots:
 `docs/shots/capture-vassal/` (`tools/capture-vassal-shots.mjs`; stages `capture-vassal`,
-`capture-vassal-give`, `capture-vassal-noleader`, `capitulate-puppet`).
+`capture-vassal-give`, `capture-vassal-noleader`, `capture-vassal-carcosa`, `capitulate-puppet`).
 **Finances** (`F2`, or click the
 commerce split in the top bar): each commerce's share with `−`/`+` by Civ4's step (only the ones
 you may change; gold takes the rest), and the gold per turn by its parts, as in the gold's tooltip.
@@ -1799,7 +1799,7 @@ cargo build --release
   - other civilizations: `trade` (a civilization met at peace, Currency known and 100 gold each, so
     the trade tables hold gold), `diplomacy` (an AI leader's first contact and war declaration,
     shown as leader moments on load), `breakaway`, `vassals`, `vassals-control`, `capture-vassal`,
-    `capture-vassal-give`, `capture-vassal-noleader`, `capitulate-puppet`, `election`, `crusade`;
+    `capture-vassal-give`, `capture-vassal-noleader`, `capture-vassal-carcosa`, `capitulate-puppet`, `election`, `crusade`;
   - the empire: `automate`, `workers`, `governors`, `governors-mixed`, `muster`, `muster-civic`,
     `outpost`, `specialties`, `specialties-details`, `stronghold`, `stronghold-building`,
     `corrupt`, `tithe`, `mana`, `inspiration`, `trade-ready`, `trade-routes`, `trade-closed`,

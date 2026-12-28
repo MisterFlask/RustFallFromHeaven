@@ -21,6 +21,50 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## A vassal is one plan among several; governments without a bonus (2026-12-28; the owner's design; kept)
+
+- **What for.** The owner, on the Carcosa an AI handed to an Infernal vassal: vassalizing a city is
+  one option for the finances alongside City States, Aristocracy, and courthouses, and each has the
+  others as its cost. The AI had two fixed triggers instead (financial trouble; seven cities), and a
+  government was chosen by a fixed bonus a city (+300 governed, -300 God King, -1,000 Despotism).
+- **The baseline, counted** (23 games on Marches, 6 civs, 225 turns at Quick, the old rule judged by
+  the new prices): of 71 vassals an AI formed of its own cities, 66 lost to a plan without a vassal. The
+  cities given made a median 841 points a turn and cost 202; a courthouse was open in 67 cases. Of
+  65 conquered cities handed over, 61 were worth keeping.
+- **What a new city is worth, measured.** Cities conquered and kept, by size at capture: at 10 turns
+  about half of what their citizens would make elsewhere, at 50 turns 263 to 317 points a turn
+  whatever their size had been (8 to 17 cities a size). `city_plans` grows a new city to a typical one of ours over 50
+  turns. Under it: predicted 277, made 281 at 50 turns (38 cities).
+- **What governors are worth, measured.** Seats 1, 3, 5 of a game by hand and 2, 4, 6 governed, then
+  swapped (24 seeds, 48 games): by hand ahead at turn 100 (commerce +12%, t 2.8; score +6%, t 2.5),
+  level at 150, a little behind at 200 (production -12%, t -1.6; score +1%, t 0.2). About 20 points a
+  city either way, against a bonus of 300 to 1,000. The AI runs its cities by hand under Despotism
+  and God King, which it holds early, so who runs them stays as it was.
+- **What the bonus really did.** Taken away alone it cost 14% of the population at turn 150 (16 seeds,
+  t -3.2). Not for the governments' worth: seats made to run God King and seats made to run City
+  States came out level (16 seeds, turn 150: score +0.4%, t 0.1), as the derived prices say. The
+  bonus hid three wrong costs: the flat 100 points a change had to gain (a young empire makes a few hundred), a
+  turn of anarchy charged to 20 turns though a government is held for 60 or more, and the old vassal
+  rule, which fired under God King (47 of 51 firings). With the three put right, seats without the
+  bonus and seats with it were level (10 seeds: turn 150 score -1.7%, t -0.3; turn 175 -2.4%, t -0.2).
+- **What changed.**
+  - `city_plans.rs`: plans compared whole; `vassals::form_own_pick` and `capture_choice` ask it. The
+    two triggers and `FORM_KEEP` are gone.
+  - `empire.rs`: no weight for a government (`government_weight` is gone); `switch_gain`, a twentieth
+    of the output, at most 100; `anarchy_cost` over `CIVIC_HELD` (3) horizons; war weariness by the
+    citizens it angers or calms, in place of a flat quarter of its percent.
+  - `finance::escape_tech`: only a technology whose savings repay its beakers before the game ends.
+- **Judged at the decisions** (about 700 conquered cities that could be handed over): 2 were, where
+  the old rule would have given away 143; no vassal of its own cities was formed. At 50 turns none of
+  the kept cities made less than its maintenance.
+- **To expect.** AI conquerors keep what they take, so there are fewer vassals and larger empires.
+- **Not measured:** war weariness and the escape technology on their own; a vassal's soldiers, which
+  no plan counts.
+- **What checks it:** `a_vassal_is_formed_only_of_cities_that_cost_more_than_they_make`,
+  `city_states_within_reach_keeps_the_cities_a_vassal_would_get`,
+  `a_conquered_city_is_handed_over_only_when_it_costs_more_than_it_makes` (vassals.rs),
+  `a_civics_war_weariness_costs_nothing_at_peace`, `a_change_of_civics_pays_for_its_anarchy` (empire.rs).
+
 ## Every leader played to a real victory: how each wins, and with which lifeboat (2026-12-28; a measurement, nothing changed)
 
 **The census.** 504 games of 7 civilizations (seeds 82001-82504, The Marches, Standard, Quick speed, the default of

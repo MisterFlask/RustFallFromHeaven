@@ -130,6 +130,22 @@ fn form_refused_is_disabled_with_its_reason() {
     assert_eq!(s.g.cities[c].owner, s.human, "not taken: option 0, kept");
 }
 
+/// Carcosa is kept: it is not razed, not given to the vassal of its old owner's civilization, and no
+/// vassal is formed of it, for the reason shown.
+#[test]
+fn carcosa_is_kept_and_form_says_why() {
+    let (mut s, st, asked, _dir) = load("capture-vassal-carcosa", "form");
+    let d = capture(&mut s, &st, &asked);
+    let keys: Vec<&str> = d.options.iter().map(|o| o.key.as_str()).collect();
+    assert_eq!(keys, ["keep", "form"]);
+    let form = &d.options[1];
+    assert!(!form.enabled);
+    assert_eq!(form.reason, "Carcosa changes hands only by conquest.");
+    let plot = s.g.map.plot_xy(int(&st, "x") as i32, int(&st, "y") as i32).unwrap();
+    let c = s.g.map.plots[plot].plot_city.unwrap();
+    assert_eq!(s.g.cities[c].owner, s.human);
+}
+
 /// The capitulation item says where the cities go before the deal; the deal passes the
 /// capitulator whole to the puppet and the human hears it.
 #[test]

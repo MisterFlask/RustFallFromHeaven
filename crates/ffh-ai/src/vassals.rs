@@ -268,58 +268,43 @@ pub fn accept_master(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeDa
     Some(yes)
 }
 
-/// A vassal of its own cities leaves `p` with at least this many cities.
-pub const FORM_KEEP: usize = 4;
-
-/// The cities `p` would form a vassal of ([`form_own`]): `VASSAL_MIN_CITIES` of them, those of the
-/// highest maintenance (`City::maintenance`, ties to the lower id), the capital never; `None` when
-/// the rule does not fire for `p` (a human, a governed civic, no financial trouble, too few cities
-/// to keep [`FORM_KEEP`]) or the rules refuse.
+/// The cities `p` would form a vassal of ([`form_own`]): those its best plan for the empire hands
+/// over (`city_plans::hand_over`); `None` when it keeps them all, for a human, or when the rules
+/// refuse.
 pub fn form_own_pick(g: &Game, p: PlayerId) -> Option<Vec<CityId>> {
-    if g.players[p].human || g.player_is_barbarian(p) || g.player_civics_govern(p) || !crate::production::financial_trouble(g, p) {
+    let least = g.d.defines.vassal_min_cities.max(1) as usize;
+    if g.players[p].human || g.player_is_barbarian(p) || g.players[p].cities.len() <= least || g.team_is_a_vassal(g.players[p].team) {
         return None;
     }
-    let n = g.d.defines.vassal_min_cities.max(1) as usize;
-    if g.players[p].cities.len() < n + FORM_KEEP {
-        return None;
-    }
-    let capital = g.player_get_capital_city(p);
-    let mut by_cost: Vec<CityId> = g.players[p].cities.iter().copied().filter(|&c| Some(c) != capital).collect();
-    by_cost.sort_by_key(|&c| (std::cmp::Reverse(g.cities[c].maintenance), c));
-    by_cost.truncate(n);
-    (by_cost.len() == n && g.player_form_vassal_refusal(p, &by_cost).is_none()).then_some(by_cost)
+    crate::city_plans::hand_over(g, p, least).filter(|cities| g.player_form_vassal_refusal(p, cities).is_none())
 }
 
-/// What conqueror `p` does with city `c` it is taking (docs/VASSALS.md, section 5), when the rule
-/// fires: not the barbarians, not under a governed civic, in financial trouble or with at least
-/// `VASSAL_MIN_CITIES` + [`FORM_KEEP`] cities (where [`form_own`] would fire): give the city to the
-/// vassal of `q.give_to` with the most cities (ties to the lower id), else form a new vassal of it
-/// when Form a vassal is offered. `None`: the rule does not fire, and `p` decides as before.
+/// What conqueror `p` does with city `c` it is taking (docs/VASSALS.md, section 5) when its best
+/// plan for the empire does without it (`city_plans::keeps`): give the city to the vassal of
+/// `q.give_to` with the most cities (ties to the lower id), else form a new vassal of it when Form
+/// a vassal is offered. `None`: keep it, or decide as before.
 /// `tel`: count the choice as a `tel_decision` `capture_vassal`.
 pub fn capture_choice(g: &Game, p: PlayerId, c: CityId, q: &ConqueredCityQuestion, tel: bool) -> Option<ConqueredCityChoice> {
-    if g.player_is_barbarian(p) || g.player_civics_govern(p) {
+    if g.player_is_barbarian(p) {
         return None;
     }
-    let threshold = g.d.defines.vassal_min_cities.max(1) as usize + FORM_KEEP;
-    let trouble = crate::production::financial_trouble(g, p);
-    let many = g.players[p].cities.len() >= threshold;
-    if !trouble && !many {
-        return None;
-    }
-    let why = if trouble { "financial_trouble" } else { "many_cities" };
     let give = q.give_to.iter().copied().max_by_key(|&v| (g.players[v].cities.len(), std::cmp::Reverse(v)));
     let choice = match give {
         Some(v) => ConqueredCityChoice::GiveTo(v),
         None if q.form_vassal == CaptureVassalOffer::Offered => ConqueredCityChoice::FormVassal,
         None => return None,
     };
+    // (A vassal formed of it is of its old owner's civilization.)
+    if crate::city_plans::keeps(g, p, c, q, !g.player_sides(give.unwrap_or(g.cities[c].owner)).mortal) {
+        return None;
+    }
     if tel {
         let (how, value) = match choice {
             ConqueredCityChoice::GiveTo(v) => ("give", v.0 as i64),
             _ => ("form", g.cities[c].population as i64),
         };
-        crate::trace!(g, p, "{} conquered city {:?} ({}, size {}; {} cities, {})", how, c, g.d.text.name(&g.cities[c].name), g.cities[c].population, g.players[p].cities.len(), why);
-        g.tel_decision(p, "capture_vassal", how, why, value, String::new);
+        crate::trace!(g, p, "{} conquered city {:?} ({}, size {}; {} cities)", how, c, g.d.text.name(&g.cities[c].name), g.cities[c].population, g.players[p].cities.len());
+        g.tel_decision(p, "capture_vassal", how, "costs_more_than_it_makes", value, String::new);
     }
     Some(choice)
 }
@@ -483,64 +468,86 @@ mod tests {
         }
     }
 
-    /// Player 0 with seven cities, broke (research at 10%): it forms a vassal of its three
-    /// costliest cities, the capital left out; with six cities, or with money, it does not.
-    #[test]
-    fn a_broke_civ_forms_a_vassal_of_its_three_costliest_cities() {
-        let mut g = one_landmass_game(31);
+    /// Seven cities of player 0 (the first its capital), each making 15 hammers, on one landmass,
+    /// with three players.
+    fn seven_cities() -> (Game, PlayerId, Vec<CityId>) {
+        let mut g = crate::testkit::one_landmass_game_of(31, 3);
         let p = PlayerId(0);
-        let spots = [(3, 4), (6, 4), (9, 4), (12, 4), (15, 4), (4, 7), (8, 7)];
-        let cities: Vec<CityId> = spots.iter().map(|&(x, y)| g.player_init_city(p, x, y, true, true)).collect();
-        let capital = g.player_get_capital_city(p).unwrap();
-        // Maintenance by hand (hundredths): the capital the costliest, then cities 4, 2, 6.
-        for (i, &c) in cities.iter().enumerate() {
-            g.cities[c].maintenance = [900, 100, 500, 100, 700, 100, 300][i];
+        let cities: Vec<CityId> = [(3, 4), (6, 4), (9, 4), (12, 4), (15, 4), (4, 7), (8, 7)].iter().map(|&(x, y)| g.player_init_city(p, x, y, true, true)).collect();
+        for &c in &cities {
+            g.city_set_base_yield_rate(c, YieldType::YIELD_PRODUCTION, 15);
         }
+        (g, p, cities)
+    }
+
+    /// The distance maintenance of `p` up by `percent`.
+    fn dearer(g: &mut Game, p: PlayerId, percent: i32) {
+        g.players[p].distance_maintenance_modifier = percent;
+        for c in g.players[p].cities.clone() {
+            g.city_update_maintenance(c);
+        }
+    }
+
+    /// Cities that make more than they cost stay, however short of gold their owner is; those that
+    /// cost far more than they make go to a vassal, never the capital and never a human's.
+    #[test]
+    fn a_vassal_is_formed_only_of_cities_that_cost_more_than_they_make() {
+        let (mut g, p, cities) = seven_cities();
         g.players[p].commerce_percent[CommerceType::COMMERCE_RESEARCH.idx()] = 10;
         g.players[p].commerce_percent[CommerceType::COMMERCE_CULTURE.idx()] = 0;
         assert!(crate::production::financial_trouble(&g, p));
-        assert_eq!(capital, cities[0]);
-        assert_eq!(form_own_pick(&g, p), Some(vec![cities[4], cities[2], cities[6]]));
+        assert_eq!(form_own_pick(&g, p), None, "short of gold, but the cities pay for themselves");
 
-        g.players[p].commerce_percent[CommerceType::COMMERCE_RESEARCH.idx()] = 60;
-        assert_eq!(form_own_pick(&g, p), None, "not in financial trouble");
-        g.players[p].commerce_percent[CommerceType::COMMERCE_RESEARCH.idx()] = 10;
+        dearer(&mut g, p, 20_000);
+        let pick = form_own_pick(&g, p).expect("cities no plan can pay for");
+        assert!(pick.len() >= 3 && !pick.contains(&cities[0]), "{pick:?}");
         g.players[p].human = true;
         assert_eq!(form_own_pick(&g, p), None, "never a human's cities");
         g.players[p].human = false;
 
         assert!(form_own(&mut g, p));
-        assert_eq!(g.players[p].cities.len(), 4);
+        assert_eq!(g.players[p].cities.len(), 7 - pick.len());
         let v = g.player_ids().find(|&q| g.players[q].parent == Some(p)).expect("the new civilization");
         assert!(g.teams[g.players[v].team].vassal[g.players[p].team]);
-        // Four cities left: no second vassal.
-        assert_eq!(form_own_pick(&g, p), None);
     }
 
-    /// The capture rule (docs/VASSALS.md, section 5): with 7 cities a conqueror forms a vassal when Form
-    /// is offered, gives to the vassal of the old owner's civilization with the most cities when
-    /// there is one, and with fewer cities and no financial trouble decides as before.
+    /// A cheaper way out comes before a vassal: at a price of distance at which the cities would
+    /// go, they stay once City States may be adopted.
     #[test]
-    fn capture_choice_gives_to_the_largest_vassal_else_forms_one() {
+    fn city_states_within_reach_keeps_the_cities_a_vassal_would_get() {
+        let (mut g, p, _) = seven_cities();
+        let city_states = g.d.t::<CivicType>("CIVIC_CITY_STATES");
+        let tech = g.d.civics[city_states].tech_prereq.expect("a technology");
+        let team = g.players[p].team;
+        g.players[p].revolution_timer = 0;
+        let hands_over = |g: &mut Game, known: bool, percent: i32| {
+            g.teams[team].has_tech[tech] = known;
+            dearer(g, p, percent);
+            form_own_pick(g, p).is_some()
+        };
+        let kept: Vec<i32> = (0..200).map(|k| k * 10).filter(|&k| hands_over(&mut g, false, k) && !hands_over(&mut g, true, k)).collect();
+        assert!(!kept.is_empty(), "City States never made the difference");
+        assert!((0..200).all(|k| !hands_over(&mut g, true, k * 10) || hands_over(&mut g, false, k * 10)), "a further option never costs a city");
+    }
+
+    /// The capture rule (docs/VASSALS.md, section 5): a city worth its maintenance is kept, with
+    /// seven cities as with one; one that is not goes to the vassal of the old owner's
+    /// civilization with the most cities, else a vassal is formed of it when Form is offered.
+    #[test]
+    fn a_conquered_city_is_handed_over_only_when_it_costs_more_than_it_makes() {
         use ffh_core::controller::KeepLosses;
-        let mut g = crate::testkit::one_landmass_game_of(31, 3);
-        let p = PlayerId(0);
-        let first = g.player_init_city(p, 3, 4, true, true);
-        let mut q = ConqueredCityQuestion { can_raze: false, gift_to: None, form_vassal: CaptureVassalOffer::Offered, give_to: Vec::new(), keep_losses: KeepLosses::default() };
-        g.players[p].commerce_percent[CommerceType::COMMERCE_RESEARCH.idx()] = 60;
-        assert!(!crate::production::financial_trouble(&g, p));
-        assert_eq!(capture_choice(&g, p, first, &q, false), None, "one city, no trouble: as before");
-        for &(x, y) in &[(6, 4), (9, 4), (12, 4), (15, 4), (4, 7), (8, 7)] {
-            g.player_init_city(p, x, y, true, true);
-        }
-        assert_eq!(capture_choice(&g, p, first, &q, false), Some(ConqueredCityChoice::FormVassal));
+        let (mut g, p, _) = seven_cities();
         let (a, b) = (PlayerId(1), PlayerId(2));
-        g.player_init_city(b, 12, 7, true, true);
+        let c = g.player_init_city(b, 17, 8, true, true);
+        let mut q = ConqueredCityQuestion { can_raze: false, gift_to: None, form_vassal: CaptureVassalOffer::Offered, give_to: Vec::new(), keep_losses: KeepLosses::default() };
+        assert_eq!(capture_choice(&g, p, c, &q, false), None, "it pays for itself");
+        dearer(&mut g, p, 20_000);
+        assert_eq!(capture_choice(&g, p, c, &q, false), Some(ConqueredCityChoice::FormVassal));
         q.give_to = vec![a, b];
         let want = if g.players[a].cities.len() >= g.players[b].cities.len() { a } else { b };
-        assert_eq!(capture_choice(&g, p, first, &q, false), Some(ConqueredCityChoice::GiveTo(want)));
+        assert_eq!(capture_choice(&g, p, c, &q, false), Some(ConqueredCityChoice::GiveTo(want)));
         q.give_to.clear();
         q.form_vassal = CaptureVassalOffer::Hidden;
-        assert_eq!(capture_choice(&g, p, first, &q, false), None, "nothing to form: as before");
+        assert_eq!(capture_choice(&g, p, c, &q, false), None, "nothing to form: as before");
     }
 }

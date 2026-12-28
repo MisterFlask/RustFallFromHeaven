@@ -349,6 +349,8 @@ pub enum CaptureVassalRefusal {
     /// The conqueror's team has a living vassal of that civilization: Give is the option
     /// (hidden).
     HasVassal,
+    /// The city is Carcosa, which changes hands only by conquest (shown, refused).
+    Carcosa,
     /// The conqueror's team is a vassal (shown, refused).
     AVassal,
     /// No leader would be free for a new civilization of this civilization (shown, refused).
@@ -358,7 +360,7 @@ pub enum CaptureVassalRefusal {
 impl CaptureVassalRefusal {
     /// Is the option shown (refused, with [`CaptureVassalRefusal::text`])? The others hide it.
     pub fn shown(&self) -> bool {
-        matches!(self, CaptureVassalRefusal::AVassal | CaptureVassalRefusal::NoLeader(_))
+        matches!(self, CaptureVassalRefusal::Carcosa | CaptureVassalRefusal::AVassal | CaptureVassalRefusal::NoLeader(_))
     }
 
     /// The refusal as the game prints it (the hidden ones are not printed by the game).
@@ -369,6 +371,7 @@ impl CaptureVassalRefusal {
             CaptureVassalRefusal::CrusadeHost => "A crusade Host forms no vassal.".to_string(),
             CaptureVassalRefusal::Recapture => "The city is retaken: nothing is lost.".to_string(),
             CaptureVassalRefusal::HasVassal => "A vassal of that civilization can be given the city.".to_string(),
+            CaptureVassalRefusal::Carcosa => "Carcosa changes hands only by conquest.".to_string(),
             CaptureVassalRefusal::AVassal => "A vassal cannot form a vassal.".to_string(),
             CaptureVassalRefusal::NoLeader(civ) => format!("No leader of the {} is free to rule it.", d.text.name(&d.civilizations[civ].short_description_key)),
         }

@@ -9,12 +9,15 @@
 //! - `capture-vassal`: the capture is next (the question offers Keep, Raze, Form a vassal).
 //! - `capture-vassal-give`: also a vassal of the human of the AI's civilization (Give shown).
 //! - `capture-vassal-noleader`: every leader of the AI's civilization in play (Form refused).
+//! - `capture-vassal-carcosa`: the target is Carcosa, and the human has a vassal of the AI's
+//!   civilization (Raze and Give are not offered, Form refused).
 //! - `capitulate-puppet`: the human knows Code of Laws and has a vassal of the AI's civilization
 //!   (the puppet); the AI is crushed (ten turns of war, a tenth of the human's power, the war's
 //!   success the human's), so it capitulates when asked: its cities then pass to the puppet.
 
 use std::path::Path;
 
+use ffh_core::armageddon::{Lifeboat, LifeboatKind};
 use ffh_core::ffh::cards::{sundering, world};
 use ffh_core::game::Game;
 use ffh_core::ids::*;
@@ -104,6 +107,11 @@ pub fn capture_vassal(dir: &Path, kind: &str) -> Result<Json, String> {
     match kind {
         "capture-vassal" => {}
         "capture-vassal-give" => vassal = Some(make_vassal(g)?),
+        "capture-vassal-carcosa" => {
+            vassal = Some(make_vassal(g)?);
+            g.armageddon.lifeboats.push(Lifeboat { kind: LifeboatKind::Carcosa, building: None, plot: city_plot, razed: false });
+            g.cities[c].name = "Carcosa".into();
+        }
         "capture-vassal-noleader" => {
             let mut n = 0;
             while let Some(l) = sundering::faction_leader(g, civ, &[]) {

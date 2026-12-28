@@ -281,10 +281,10 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
 
 1. **Empire** (`empire.rs`): research when the queue is empty (a broke empire first
    researches its way out, see Finance; the victory goal's techs beeline, see Victory pursuit);
-   civics every 10 turns when the summed gain in civic value exceeds a flat 100
-   (`valuation::CIVIC_SWITCH_GAIN`; the full difference, also between two civics worth less than
+   civics every 10 turns when the summed gain in civic value exceeds a twentieth of the
+   empire's output, at most 100 (`empire::switch_gain`; the full difference, also between two civics worth less than
    nothing, as Despotism and God King), once the anarchy's turns at the empire's output are paid over
-   the horizon (`empire::anarchy_cost`; a civic whose own gain does not pay for the turns it adds is
+   three horizons, about as long as a civic is held (`empire::anarchy_cost`; a civic whose own gain does not pay for the turns it adds is
    left out); sooner under a
    structural deficit (a Spiritual leader every 2 turns at 40, see "Leader traits"; one adopted in
    a deal is kept while the deal's timer runs, `ai_civic_timer`, as is a religion);
@@ -924,14 +924,14 @@ the citizens trade the food for other yields). For the empire: upkeep and mainte
 building scale's gold (strained as the finance state says), the trade routes a civic adds while
 the routes fill their limit, less the foreign routes it closes, ours and those into our cities
 (`caravans::civic_route_commerce_x100`), worker speed. The XML weight
-stays where the rules cannot price the civic: the government (it decides who runs the cities;
-governing every city measured worse, docs/GOVERNORS.md: since 2026-12-23 every government run
-through governors has the option's highest weight, Theocracy only with a state religion, and
-Despotism and God King, run by hand, keep their negative ones: `government_weight`) and a council's membership (Membership, not derived). A civic's
+stays only for a council's membership (Membership, not derived). A government has none since
+2026-12-28: cities run by hand and by governors were measured to make as much (docs/AI_LOG.md, "A
+vassal is one plan among several"), so its rules alone decide. A civic's
 Great Person points are priced as a building's (`valuation::GREAT_PERSON_POINT`, since 2026-12-27).
 Hurrying and enslavement are not priced; Slavery and Arete lost their XML weight too.
-A civic's free experience and war weariness keep their old constants; the leader's favourite adds
-`valuation::CIVIC_SWITCH_GAIN`, the gain a review asks before a change (until 2026-12-23 300 + 50 a
+A civic's free experience keeps its old constant; its war weariness is priced by the citizens it
+angers or calms today, none at peace (`war_weariness_value`); the leader's favourite adds
+`empire::switch_gain`, the gain a review asks before a change (until 2026-12-23 300 + 50 a
 city, which kept favourites the rules price as a loss).
 Ordinary soldier support counts as gold (Aristocracy's two free soldiers a city,
 `finance::civic_expenses_x100`). Nationhood and Crusade keep the old value (their point is military
@@ -2216,19 +2216,27 @@ ported; the judgement is here. Only what a human could see is read.
   civ, a friend or a treaty partner. A capitulation is taken unless the loser has two cities or
   fewer and we can press the conquest; then we take the cities instead.
 - **Humans:** asked on the leader's contact cadence. A human can't be an AI's vassal (rules).
-- **A vassal of its own cities** (`form_own`, 2026-11-28; docs/VASSALS.md section 4): not under a
-  governed civic, in financial trouble (`production::financial_trouble`) and keeping at least 4
-  cities, it forms a vassal of its 3 costliest cities in maintenance, the capital left out. A
-  rules change's first AI ("How AI changes are checked" above): not measured as a behaviour.
-- **A conquered city and the vassals of its civilization** (`capture_choice`, 2026-11-28;
-  docs/VASSALS.md section 5): a conqueror not under a governed civic, in financial trouble or with
-  at least 7 cities (`VASSAL_MIN_CITIES` + `FORM_KEEP`, where `form_own` fires) gives the city to
-  its vassal of the old owner's civilization with the most cities (fewer, larger vassals), else
-  forms a new vassal of it when Form a vassal is offered; otherwise it decides as before. The
-  human's advisor suggests the same. Trace `give|form conquered city ...`, telemetry decision
-  `capture_vassal` (`give` / `form`, why `financial_trouble` / `many_cities`). Its choice to
-  capitulate and a master's to accept are unchanged: they do not look at the puppet a capitulation
-  would pass to (5.4). A rules change's first AI: not measured as a behaviour.
+- **Keep a city, or part with it for good?** (`city_plans.rs`, since 2026-12-28; the owner: a
+  vassal is one way among several to pay for an empire, and each way costs what the others would
+  have brought.) A plan is a government, a courthouse in each city where one pays for itself, and
+  the cities handed to a vassal. Each is worth what the whole empire makes under it a turn, over
+  the turns left in the game: the output of the cities kept (production, gold, research, culture),
+  less their maintenance as that plan leaves it, the change of government with its anarchy, the
+  courthouses' hammers, and the tribute of the cities handed over. So savings do not add up twice,
+  governments and courthouses open now or under research count as gold on its way, and gold is
+  priced as strained only in a deficit that outlasts the units (`Finance::structural`). A city new
+  to us grows into a typical one of ours over 50 Quick turns; one our bid for a cultural or Altar
+  lifeboat is under way in is worth the empire's whole output too, as is a lifeboat a demonic
+  vassal would take out of our count. Not priced: a vassal's soldiers, civic upkeep and free units.
+  - *Its own cities* (`form_own`, docs/VASSALS.md section 4): a vassal is formed of the cities the
+    best plan hands over, at least 3, never the capital or Carcosa; almost never, as nearly every
+    city makes several times its maintenance.
+  - *A conquered city* (`capture_choice`, docs/VASSALS.md section 5): kept unless the best plan
+    does without it; then it goes to the vassal of the old owner's civilization with the most
+    cities, else a new vassal is formed of it. The human's advisor suggests the same. Telemetry
+    decision `capture_vassal` (`give` / `form`, why `costs_more_than_it_makes`).
+  - Until 2026-12-28 two fixed triggers decided: financial trouble, and seven cities or more, both
+    under no governed civic (docs/AI_LOG.md, "A vassal is one plan among several").
 - **Directing its vassals** (`direct_vassals`, every turn; docs/VASSALS.md section 6.4): an AI
   master sets each vassal's mandate to Mobilize while at full war or preparing one, Economy in
   financial trouble (until its research is back at 60%, so the mandate does not turn every few

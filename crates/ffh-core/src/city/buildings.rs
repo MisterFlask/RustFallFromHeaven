@@ -570,20 +570,29 @@ impl Game {
     /// [`Self::city_calculate_distance_maintenance_times100`] as if city `center` were a government
     /// center too.
     pub fn city_calculate_distance_maintenance_times100_with(&self, c: CityId, center: Option<CityId>) -> i32 {
-        let d = self.d;
         let city = &self.cities[c];
-        let owner = city.owner;
+        // FfH: Added by Kael 11/18/2008 (settlements paid none either: they pay now)
+        if city.outpost {
+            return 0;
+        }
+        self.player_distance_maintenance_times100(city.owner, city.x, city.y, city.population, center)
+    }
+
+    /// The distance maintenance (x100) of a city of `population` at (`x`, `y`) as a city of
+    /// `owner`, which may not own it (yet).
+    pub fn player_distance_maintenance_times100(&self, owner: PlayerId, x: i32, y: i32, population: i32, center: Option<CityId>) -> i32 {
+        let d = self.d;
         let world = &d.worlds[self.setup.world_size];
-        let handicap = &d.handicaps[self.city_handicap_type(c)];
+        let handicap = &d.handicaps[self.player_get_handicap_type(owner).expect("city owner without a handicap")];
 
         let mut worst_city_maintenance = 0;
         let mut best_capital_maintenance = MAX_INT;
 
         for &loop_city in &self.players[owner].cities {
             let (loop_x, loop_y) = (self.cities[loop_city].x, self.cities[loop_city].y);
-            let mut temp_maintenance = 100 * (d.defines.max_distance_city_maintenance * self.plot_distance(city.x, city.y, loop_x, loop_y));
+            let mut temp_maintenance = 100 * (d.defines.max_distance_city_maintenance * self.plot_distance(x, y, loop_x, loop_y));
 
-            temp_maintenance *= city.population + 7;
+            temp_maintenance *= population + 7;
             temp_maintenance /= 10;
 
             temp_maintenance *= std::cmp::max(0, self.players[owner].distance_maintenance_modifier + 100);
@@ -604,26 +613,32 @@ impl Game {
             }
         }
 
-        let mut temp_maintenance = std::cmp::min(worst_city_maintenance, best_capital_maintenance);
-
-        // FfH: Added by Kael 11/18/2008 (settlements paid none either: they pay now)
-        if city.outpost {
-            temp_maintenance = 0;
-        }
-        // FfH: End Add
-
-        temp_maintenance
+        std::cmp::min(worst_city_maintenance, best_capital_maintenance)
     }
 
     /// C++ `CvCity::calculateNumCitiesMaintenanceTimes100` (CvCity.cpp:5862-5905).
     pub fn city_calculate_num_cities_maintenance_times100(&self, c: CityId) -> i32 {
+        let city = &self.cities[c];
+        // FfH: Added by Kael 11/18/2008 (settlements paid none either: they pay now)
+        if city.outpost {
+            return 0;
+        }
+        // FfH: Modified by Kael 03/29/2009 (settlements did not count; they count now, outposts do not)
+        // This game: a master's vassal cities are not counted (BTS added them, split among the
+        // master team's members); vassals cost their master nothing.
+        let n = self.players[city.owner].num_cities() - self.player_get_num_outposts(city.owner);
+        self.player_num_cities_maintenance_times100(city.owner, city.population, n)
+    }
+
+    /// The city-count maintenance (x100) a city of `population` pays while `owner` has `n` cities
+    /// (outposts not counted).
+    pub fn player_num_cities_maintenance_times100(&self, owner: PlayerId, population: i32, n: i32) -> i32 {
         let d = self.d;
-        let owner = self.cities[c].owner;
-        let handicap = &d.handicaps[self.city_handicap_type(c)];
+        let handicap = &d.handicaps[self.player_get_handicap_type(owner).expect("city owner without a handicap")];
 
         let mut num_cities_percent = 100;
 
-        num_cities_percent *= self.cities[c].population + 17;
+        num_cities_percent *= population + 17;
         num_cities_percent /= 18;
 
         num_cities_percent *= d.worlds[self.setup.world_size].num_cities_maintenance_percent;
@@ -632,22 +647,9 @@ impl Game {
         num_cities_percent *= handicap.num_cities_maintenance_percent;
         num_cities_percent /= 100;
 
-        // FfH: Modified by Kael 03/29/2009 (settlements did not count; they count now, outposts do not)
-        // This game: a master's vassal cities are not counted (BTS added them, split among the
-        // master team's members); vassals cost their master nothing.
-        let mut num_cities_maintenance =
-            (self.players[owner].num_cities() - self.player_get_num_outposts(owner)) * num_cities_percent;
-        // FfH: End Modify
-
-        num_cities_maintenance = std::cmp::min(num_cities_maintenance, handicap.max_num_cities_maintenance * 100);
+        let mut num_cities_maintenance = std::cmp::min(n * num_cities_percent, handicap.max_num_cities_maintenance * 100);
         num_cities_maintenance *= std::cmp::max(0, self.players[owner].num_cities_maintenance_modifier + 100);
         num_cities_maintenance /= 100;
-
-        // FfH: Added by Kael 11/18/2008 (settlements paid none either: they pay now)
-        if self.cities[c].outpost {
-            num_cities_maintenance = 0;
-        }
-        // FfH: End Add
 
         num_cities_maintenance
     }

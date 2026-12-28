@@ -23,6 +23,7 @@ pub fn refusal_text(g: &Game, r: FormVassalRefusal) -> String {
         FormVassalRefusal::TooFew => format!("Needs at least {} cities.", g.d.defines.vassal_min_cities),
         FormVassalRefusal::NoCapital => "Needs a capital.".to_string(),
         FormVassalRefusal::Capital => "The capital cannot be given.".to_string(),
+        FormVassalRefusal::Carcosa => "Carcosa changes hands only by conquest.".to_string(),
         FormVassalRefusal::NoLeader => "No leader is free to rule it.".to_string(),
     }
 }
@@ -68,7 +69,7 @@ pub fn confirm_text(n: usize) -> String {
 
 /// `form_vassal {cities}`: the picker for the human, with `cities` chosen. `cities`: each of the
 /// human's cities (`id`, `name`, `capital`, `chosen`, and `disabled`: why it cannot be chosen, the
-/// capital's); `chosen_line` (`Cities chosen: 2. Needs at least 3.`, or `Cities chosen: 3.`);
+/// capital's and Carcosa's); `chosen_line` (`Cities chosen: 2. Needs at least 3.`, or `Cities chosen: 3.`);
 /// `ruler` (`Ruler: Sabathiel, Bannor.`, null without a free leader); `effect`; `refusal` (the
 /// rule's first failing reason, null when it would form); `confirm` (the question asked before
 /// it is done); `title` and `button`.
@@ -77,18 +78,18 @@ pub fn form_vassal(v: &Viewer, chosen: &[CityId]) -> Result<Json, crate::query::
     let d = g.d;
     check_cities(g, v.h, chosen).map_err(crate::query::invalid)?;
     let capital = g.player_get_capital_city(v.h);
-    let capital_why = refusal_text(g, FormVassalRefusal::Capital);
     let cities: Vec<Json> = g.players[v.h]
         .cities
         .iter()
         .map(|&c| {
             let is_capital = Some(c) == capital;
+            let barred = if is_capital { Some(FormVassalRefusal::Capital) } else { g.city_raze_protected(c).then_some(FormVassalRefusal::Carcosa) };
             crate::jobj! {
                 "id" => c,
                 "name" => city_name(g, c),
                 "capital" => is_capital,
                 "chosen" => chosen.contains(&c),
-                "disabled" => is_capital.then(|| capital_why.clone()),
+                "disabled" => barred.map(|r| refusal_text(g, r)),
             }
         })
         .collect();
@@ -357,6 +358,7 @@ mod tests {
             FormVassalRefusal::TooFew,
             FormVassalRefusal::NoCapital,
             FormVassalRefusal::Capital,
+            FormVassalRefusal::Carcosa,
             FormVassalRefusal::NoLeader,
         ]
         .into_iter()
@@ -370,6 +372,7 @@ mod tests {
                 "Needs at least 3 cities.",
                 "Needs a capital.",
                 "The capital cannot be given.",
+                "Carcosa changes hands only by conquest.",
                 "No leader is free to rule it.",
             ]
         );

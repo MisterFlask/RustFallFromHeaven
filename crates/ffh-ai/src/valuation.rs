@@ -87,11 +87,11 @@
 //!   other scales weigh commerce, not beakers, against production: 9 : 15 in civic points, 11 : 18
 //!   in worker points for a chop (at a research share of 50% or more; an improvement reads a
 //!   commerce through the slider, [`commerce_points`]), 12 : 25 in static points.
-//! - **The civic hysteresis**: [`CIVIC_SWITCH_GAIN`], 100 civic points of summed gain over the
-//!   current civics' values before a revolution (`empire::civics`, through
+//! - **The civic hysteresis**: a twentieth of the empire's output, at most [`CIVIC_SWITCH_GAIN`], 100
+//!   civic points (`empire::switch_gain`), of summed gain over the current civics' values before a revolution (`empire::civics`, through
 //!   `ext::civic_cadence`), and per option for a structural deficit's early review
 //!   (`finance::civics_due`). The anarchy comes off the gain first: its turns at the
-//!   empire's output, spread over the horizon (`empire::anarchy_cost`). A Spiritual leader (no anarchy)
+//!   empire's output, spread over three horizons (`empire::anarchy_cost`). A Spiritual leader (no anarchy)
 //!   switches at 40 (`ext::civic_cadence`, a trait's override).
 //! - **The reserve turns of the gold function** ([`gold_points`]): a gold rises from the research
 //!   it frees by the share of the [`horizon`] the treasury's reserve at the target research share
@@ -663,6 +663,11 @@ pub fn golden_age_points(g: &Game, p: PlayerId) -> i32 {
 /// (`production::generic_building_value`, `production::is_finance_building`,
 /// `mana::node_value`) and, on the deal scale, by [`gold_deal_percent`].
 pub fn gold_points(g: &Game, p: PlayerId) -> i32 {
+    gold_points_at(g, p, crate::finance::state(g, p).deficit())
+}
+
+/// [`gold_points`] with a deficit of `deficit` gold a turn at the target research share.
+pub fn gold_points_at(g: &Game, p: PlayerId, deficit: i32) -> i32 {
     let f = crate::finance::state(g, p);
     let pl = &g.players[p];
     let culture = pl.commerce_percent[CommerceType::COMMERCE_CULTURE.idx()];
@@ -675,7 +680,7 @@ pub fn gold_points(g: &Game, p: PlayerId) -> i32 {
             gm += y * g.city_total_commerce_rate_modifier(c, CommerceType::COMMERCE_GOLD) as i64;
         }
     }
-    gold_points_of(f.flexible && research + culture < 100, r, gm, f.deficit(), f.gold, horizon(g))
+    gold_points_of(f.flexible && research + culture < 100, r, gm, deficit, f.gold, horizon(g))
 }
 
 /// [`gold_points`] from what it reads: whether the slider can move research up (`movable`), the

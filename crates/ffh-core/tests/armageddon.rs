@@ -299,6 +299,42 @@ fn the_infernals_lifeboat_never_counts_for_a_master() {
     assert!(g.mortal_winners().is_empty());
 }
 
+/// Carcosa changes hands only by conquest: its conqueror can neither form a vassal of it nor give it
+/// to one, and nobody forms a vassal of it later. An Infernal vassal's lifeboat counts for no master.
+#[test]
+fn no_vassal_is_formed_of_carcosa_or_given_it() {
+    use ffh_core::controller::{CaptureVassalOffer, CaptureVassalRefusal};
+    use ffh_core::player::turn::FormVassalRefusal;
+    let mut g = game(&[BANNOR, ELVES], 4);
+    begin(&mut g);
+    let p = PlayerId(0);
+    let c = carcosa(&g);
+    let plot = g.city_plot(c);
+    let h = infernals(&g);
+    assert_eq!(g.player_capture_vassal_refusal(p, c), Some(CaptureVassalRefusal::Carcosa));
+    let q = g.player_conquered_city_question(p, c);
+    assert_eq!(q.form_vassal, CaptureVassalOffer::Refused(CaptureVassalRefusal::Carcosa));
+    assert!(q.give_to.is_empty());
+    // With an Infernal vassal to give it to, no more so.
+    let infernal = g.player_get_civilization_type(h).unwrap();
+    let leader = ffh_core::ffh::cards::sundering::faction_leader(&g, infernal, &[]).expect("a free leader");
+    let v = g.add_player(leader, infernal);
+    let (x, y) = g.map.plot_ids().map(|q| g.map.xy(q)).find(|&(x, y)| g.player_can_found(p, x, y, false)).expect("a site");
+    g.player_init_city(v, x, y, true, true);
+    let (master, vassal) = (team(&g, 0), g.players[v].team);
+    g.team_assign_vassal(master, vassal, false);
+    assert_eq!(g.team_vassals_of_civ(master, infernal, Some(h)), [v]);
+    assert!(g.player_conquered_city_vassals(p, c).is_empty());
+    // Taken, it stays its conqueror's, who cannot part with it either.
+    g.player_acquire_city(p, c, true, false, true);
+    let c = g.map.plots[plot].plot_city.unwrap();
+    assert_eq!((g.cities[c].owner, g.lifeboat_holder(plot)), (p, Some(master)));
+    let capital = g.player_get_capital_city(p);
+    let mut cities: Vec<CityId> = g.players[p].cities.iter().copied().filter(|&o| o != c && Some(o) != capital).take(2).collect();
+    cities.push(c);
+    assert_eq!(g.player_form_vassal_refusal(p, &cities), Some(FormVassalRefusal::Carcosa));
+}
+
 #[test]
 fn the_most_cultured_city_is_locked_at_100() {
     let mut g = game(&[BANNOR, ELVES], 2);

@@ -86,7 +86,7 @@ flag | CivicInfo | free_specialist | specialists: free ones in every city, above
 flag | CivicInfo | specialist_valid | specialists: slots without limit (Guilds, Scholarship, Liberty, Theocracy) | handled | empire.rs specialist_value; a food shortage stops no job under ignore_food
 flag | CivicInfo | specialist_extra_commerce | specialists | handled | empire.rs city_value and specialist_value
 flag | CivicInfo | improvement_yield_changes | food: yields of an improvement (Agrarianism's farms) | handled | empire.rs city_value and old_value; a farm's food is worth 0 under ignore_food
-flag | CivicInfo | governed | the governor builds in the cities (docs/GOVERNORS.md) | handled | empire.rs derived_value keeps the data's weight for a government; governor.rs plays governed cities
+flag | CivicInfo | governed | the governor builds in the cities (docs/GOVERNORS.md) | handled | empire.rs values it at nothing: governed and hand-run cities were measured level (docs/AI_LOG.md, 2026-12-28); governor.rs plays governed cities
 flag | CivicInfo | commissions | armies are commissioned (Military State) | handled | empire.rs civic_value; armies.rs asks the rules
 flag | CivicInfo | no_war_weariness | war weariness | handled | cards_economy.rs civic_value
 flag | CivicInfo | unit_rush_gold | gold hurry of units | handled | cards_economy.rs civic_value, empire.rs hurry
@@ -240,6 +240,7 @@ reader | food | empire.rs | civic_food_value | handled | - | 0 under ignore_food
 reader | food | empire.rs | old_value | handled | - | valuation.rs eaten_weights gives food no weight
 reader | food | empire.rs | derived_value plot_change | safe | - | hammers and commerce, or a yield by index for city_value
 reader | food | empire.rs | conversion_cost | safe | - | sums hammers and commerce only
+reader | food | city_plans.rs | output maintenance | safe | - | hammers and commerce only: a city's food is not in its worth
 reader | food | empire.rs | turn_output | safe | - | sums hammers and commerce only
 reader | food | valuation.rs | health_points | handled | - | 0 under ignore_food
 reader | food | valuation.rs | happiness_points | handled | - | a citizen to come is worth nothing under ignore_food (growth_times); an angry citizen made content works
@@ -292,7 +293,7 @@ reader | happiness | production.rs | generic_building_value | handled | - | thro
 reader | happiness | production.rs | missionary_home | safe | - | through valuation.rs happiness_points
 reader | happiness | production.rs | decide | safe | - | the field is only traced
 reader | happiness | empire.rs | city_value | safe | - | through valuation.rs civic_happiness
-reader | happiness | empire.rs | government_weight | safe | - | asks only whether the civic's terms need a state religion; its happiness is priced by city_value (its row)
+reader | happiness | empire.rs | war_weariness_value | safe | - | through valuation.rs civic_happiness
 reader | happiness | empire.rs | civic_building_changes | safe | - | counts the points of the buildings the city has, priced by valuation.rs civic_happiness in its callers
 reader | happiness | empire.rs | old_value | unhandled | no_unhappiness | UNTRIAGED: flat points a happiness; of the civics still valued here only Crusade gives any so (its state religion's), for the Bannor alone; Nationhood's, from its buildings, goes through valuation.rs civic_happiness
 reader | happiness | empire.rs | citizens_to_spend | safe | - | a citizen is spent only from size 4 in a city at its cap, where he may be angry and idle: a fair trade also where he does not grow back

@@ -227,7 +227,7 @@ pub fn civics_due(g: &Game, p: PlayerId) -> bool {
             let cur_v = *cur_value.get_or_insert_with(|| crate::empire::civic_value(g, p, cur));
             let mut new = current.clone();
             new[opt] = Some(c);
-            if crate::empire::civic_value(g, p, c) > cur_v + crate::valuation::CIVIC_SWITCH_GAIN + crate::empire::anarchy_cost(g, p, &new) {
+            if crate::empire::civic_value(g, p, c) > cur_v + crate::empire::switch_gain(g, p) + crate::empire::anarchy_cost(g, p, &new) {
                 crate::trace!(g, p, "finance: structural deficit {} (commerce {}, costs {}%), {} is cheaper than {}", f.deficit(), f.commerce, f.cost_share(), d.civics[c].base.type_, d.civics[cur].base.type_);
                 return true;
             }
@@ -466,6 +466,8 @@ fn least_valued(g: &Game, p: PlayerId, among: impl Fn(UnitId) -> bool) -> Option
 /// time), or the first process that turns hammers into gold or research, for the hammers of the
 /// cities with nothing left to build while we know none, the one with the most gold saved per beaker
 /// on the way (prerequisites included).
+/// Only a tech whose savings, over the turns left in the game once it is known, repay the beakers
+/// spent on the way, which other techs go without.
 /// `None` unless there is a deficit at the target share and research is down to 30% or the
 /// deficit is structural.
 pub fn escape_tech(g: &Game, p: PlayerId) -> Option<TechType> {
@@ -542,8 +544,13 @@ pub fn escape_tech(g: &Game, p: PlayerId) -> Option<TechType> {
         }
     }
     let mut best: Option<(TechType, i64)> = None;
+    let left = crate::city_plans::turns_left(g);
+    let beakers = g.player_get_commerce_rate(p, CommerceType::COMMERCE_RESEARCH).max(1) as i64;
     for (t, saved) in gains {
         let cost = g.player_find_path_length(p, t, true).max(1) as i64;
+        if saved as i64 * (left - cost / beakers).max(0) / 100 < cost {
+            continue;
+        }
         let score = saved as i64 * 10000 / cost;
         if best.map_or(true, |(_, s)| score > s) {
             best = Some((t, score));

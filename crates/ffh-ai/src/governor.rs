@@ -291,8 +291,8 @@ pub fn hand_run(d: &GameData, civic: CivicType) -> bool {
 
 /// Whether AI player `p` wants its cities governed: unless its government civic is Despotism or
 /// God King. This is what the rules made every player do until 2026-11-21 (the civics' old
-/// `direct_rule`), so the AI governs exactly where it did; whether it should govern from the first
-/// turn (or run some cities by hand) is not measured.
+/// `direct_rule`), so the AI governs exactly where it did. Measured 2026-12-28 (docs/AI_LOG.md, "A
+/// vassal is one plan among several"): by hand is ahead at turn 100 at Quick, level at 150.
 pub fn wants_governors(g: &Game, p: PlayerId) -> bool {
     let d = g.d;
     !g.player_is_barbarian(p) && !g.players[p].civics.iter().flatten().any(|&c| hand_run(d, c))
