@@ -125,14 +125,15 @@ pub fn turn(ai: &Ai, g: &mut Game, v: &View) {
 
 /// A civilization's own condition to start its ritual `pr`: Upgrade (the Luchuirp's: a stack of
 /// Reinforced on each golem) only with a golem that fights (the Mud Golem, a worker, does
-/// not count) for every [`HAMMERS_PER_GOLEM`] of its cost: 4, then 8, 16...; Frozen Passage (the Illians') only when
+/// not count) for each unit of its price: [`UPGRADE_GOLEMS`], then twice as many ([`doubled`]); Frozen Passage (the Illians') only when
 /// it has a target worth casting at now (`civs::illians::frozen_passage_has_use`), looked for
 /// every [`FROZEN_PASSAGE_EVERY`] turns (staggered by player; on the other turns, no); The Cull
 /// (the Doviello's) only with a plot it would be cast on now (`civs::doviello::cull_plot`). And the
 /// spells whose own requirement can fail for good, when the completed ritual would bring nothing:
 /// Hyborem's Whisper only with the third Ashen Veil city it needs, Rally only under Crusade, For
 /// the Horde only with another civilization on a landmass of ours, The Delve only with two hills whose
-/// tunnel would shorten the way between two of our cities (`lanun_khazad::delve_worth_digging`), Wellspring only with a plot that can take one
+/// tunnel would shorten the way between two of our cities (`lanun_khazad::delve_worth_digging`), by twice as
+/// much at twice the price, Wellspring only with a plot that can take one
 /// (`civs::amurites::wellspring_has_plot`).
 pub(crate) fn civ_gate(g: &Game, p: PlayerId, pr: ProjectType) -> bool {
     let d = g.d;
@@ -140,24 +141,27 @@ pub(crate) fn civ_gate(g: &Game, p: PlayerId, pr: ProjectType) -> bool {
         "PROJECT_RITUAL_UPGRADE" => {
             let golem = d.t::<PromotionType>("PROMOTION_GOLEM");
             let golems = g.players[p].units.iter().filter(|&&u| g.units.contains(u) && g.units[u].has_promotion[golem] && d.units[g.units[u].unit_type].attack_rating() > 0).count();
-            // (The cost before the game speed's percentage, which the golems' cost has too.)
-            let info = &d.projects[pr];
-            let cost = ffh_core::ffh::world_rituals::grow_cost(info.production_cost, info.repeat_cost_percent, g.player_world_ritual_net_completions(p));
-            golems as i32 * HAMMERS_PER_GOLEM >= cost
+            golems as i32 >= doubled(g, p, pr, UPGRADE_GOLEMS)
         }
         "PROJECT_RITUAL_FROZEN_PASSAGE" => (g.game_turn() + p.0 as i32) % FROZEN_PASSAGE_EVERY == 0 && crate::civs::illians::frozen_passage_has_use(g, p),
         "PROJECT_RITUAL_HYBOREMS_WHISPER" => g.cf_get_ashen_veil_city(3).is_some(),
         "PROJECT_RITUAL_RALLY" => g.player_is_civic(p, d.t::<CivicType>("CIVIC_CRUSADE")),
         "PROJECT_RITUAL_FOR_THE_HORDE" => g.horde_can_muster(p),
-        "PROJECT_RITUAL_THE_DELVE" => crate::lanun_khazad::delve_worth_digging(g, p),
+        "PROJECT_RITUAL_THE_DELVE" => crate::lanun_khazad::delve_worth_digging(g, p, doubled(g, p, pr, crate::lanun_khazad::DELVE_SHORTCUT)),
         "PROJECT_RITUAL_THE_CULL" => crate::civs::doviello::cull_plot(g, p).is_some(),
         "PROJECT_RITUAL_WELLSPRING" => crate::civs::amurites::wellspring_has_plot(g, p),
         _ => true,
     }
 }
 
-/// What a stack of Reinforced on one golem is worth, in hammers ([`civ_gate`]). Ad hoc.
-const HAMMERS_PER_GOLEM: i32 = 25;
+/// The golems that make the Upgrade worth its first price (a stack of Reinforced on each). Ad hoc.
+const UPGRADE_GOLEMS: i32 = 4;
+
+/// The use `first` that makes ritual `pr` worth its first price, grown as its price has grown by `p`'s
+/// completions: at twice the price, twice the use.
+fn doubled(g: &Game, p: PlayerId, pr: ProjectType, first: i32) -> i32 {
+    ffh_core::ffh::world_rituals::grow_cost(first, g.d.projects[pr].repeat_cost_percent, g.player_world_ritual_net_completions(p))
+}
 
 /// How often (turns) the AI looks for a use of Frozen Passage before starting its ritual
 /// ([`civ_gate`]): the search scores every water plot in range of our borders. Ad hoc.
@@ -243,6 +247,9 @@ mod tests {
         hill(&mut g, 12, 6);
         g.delves.push((west, east));
         assert!(!civ_gate(&g, us, delve), "the way has a tunnel");
+        g.delves.clear();
+        g.players[us].world_ritual_completions = 2;
+        assert!(!civ_gate(&g, us, delve), "four times the price");
     }
 
     /// A small empire with a site to found on trains its settler, not the ritual; with nowhere to

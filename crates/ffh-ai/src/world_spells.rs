@@ -139,7 +139,7 @@ fn fighting(g: &Game, p: PlayerId) -> bool {
 /// The spells whose effect is gone within a few turns, for a fight under way: their ritual is
 /// started only when it completes soon (`world_rituals::MOMENT_TURNS`).
 pub(crate) fn for_the_moment(g: &Game, spell: SpellType) -> bool {
-    matches!(table(g.d)[spell.idx()], Some(World::VeilOfNight | World::MarchOfTheTrees | World::Warcry | World::DivineRetribution))
+    matches!(table(g.d)[spell.idx()], Some(World::VeilOfNight | World::MarchOfTheTrees | World::Warcry))
 }
 
 /// Does `spell` defend `p`'s land from enemies that are on it now (March of the Trees, Sanctuary)? Its
@@ -194,9 +194,9 @@ const MARCH_TREANTS: i32 = 10;
 /// The fewest fighting units not yet Hidden for Into the Mist, and with no war in sight. Ad hoc.
 const MIST_UNITS: i32 = 20;
 const MIST_UNITS_AT_PEACE: i32 = 60;
-/// The fewest fighting units without the promotion for Warcry (FfH's 25 units). It wears off a unit
+/// The fewest fighting units without the promotion for Warcry (FfH counted 25 units, workers and all). It wears off a unit
 /// at a time.
-const WARCRY_UNITS: i32 = 25;
+const WARCRY_UNITS: i32 = 15;
 
 /// True once player `p`'s world spell `spell` has its moment by the AI's timing: when the AI
 /// starts the world ritual that brings it.
@@ -307,14 +307,16 @@ mod tests {
     fn a_blanket_promotion_counts_the_units_without_it() {
         let mut g = neighbours("CIVILIZATION_SIDAR", "CIVILIZATION_BANNOR");
         war(&mut g);
-        let units = put(&mut g, US, "UNIT_WARRIOR", WARCRY_UNITS, 13, 5);
+        let units = put(&mut g, US, "UNIT_WARRIOR", MIST_UNITS, 13, 5);
         assert!(ready(&g, "SPELL_INTO_THE_MIST") && ready(&g, "SPELL_WARCRY"));
         let (hidden, warcry) = (g.d.t::<PromotionType>("PROMOTION_HIDDEN"), g.d.t::<PromotionType>("PROMOTION_WARCRY"));
         for &u in &units[..6] {
             g.unit_set_has_promotion(u, hidden, true);
         }
         assert!(!ready(&g, "SPELL_INTO_THE_MIST") && ready(&g, "SPELL_WARCRY"));
-        g.unit_set_has_promotion(units[0], warcry, true);
+        for &u in &units[..6] {
+            g.unit_set_has_promotion(u, warcry, true);
+        }
         assert!(!ready(&g, "SPELL_WARCRY"));
     }
 

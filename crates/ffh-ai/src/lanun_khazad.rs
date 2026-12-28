@@ -12,7 +12,7 @@
 //! - **The Delve:** with its cast pending, by a unit of ours already on a valid hill (a hill city's
 //!   garrison), where the tunnel saves the most plots between two of our cities ([`delve_saves`]; ties: the
 //!   longest). While a pair of our hills would save [`DELVE_SHORTCUT`] or more
-//!   ([`delve_worth_digging`], which the ritual waits for too), it waits for a unit to stand on one.
+//!   ([`delve_worth_digging`], which the ritual, at a higher bar for each repeat, waits for too), it waits for a unit to stand on one.
 //! - **Enter the Delve** (every AI, the barbarians included): a land unit on a tunnel's end at the
 //!   start of its player's turn, with all its moves, whose group's move order leads at least
 //!   [`DELVE_SHORTCUT`] plots closer from the other end, travels.
@@ -172,15 +172,15 @@ fn delve_saves(g: &Game, cities: &[PlotIdx], a: PlotIdx, b: PlotIdx) -> i32 {
     most
 }
 
-/// Would a tunnel between two free hills of `p` within range of each other save [`DELVE_SHORTCUT`] plots
-/// or more between two of its cities?
-pub(crate) fn delve_worth_digging(g: &Game, p: PlayerId) -> bool {
+/// Would a tunnel between two free hills of `p` within range of each other save `least` plots or more
+/// between two of its cities?
+pub(crate) fn delve_worth_digging(g: &Game, p: PlayerId, least: i32) -> bool {
     let cities: Vec<PlotIdx> = g.players[p].cities.iter().filter(|&&c| g.cities.contains(c)).map(|&c| g.city_plot(c)).collect();
     if cities.len() < 2 {
         return false;
     }
     let hills: Vec<PlotIdx> = g.map.plot_ids().filter(|&t| lk::delve_hill_ok(g, p, t)).collect();
-    hills.iter().enumerate().any(|(i, &a)| hills[i + 1..].iter().any(|&b| distance(g, a, b) <= lk::DELVE_RANGE && delve_saves(g, &cities, a, b) >= DELVE_SHORTCUT))
+    hills.iter().enumerate().any(|(i, &a)| hills[i + 1..].iter().any(|&b| distance(g, a, b) <= lk::DELVE_RANGE && delve_saves(g, &cities, a, b) >= least))
 }
 
 fn the_delve(g: &mut Game, p: PlayerId) {
@@ -207,7 +207,7 @@ fn the_delve(g: &mut Game, p: PlayerId) {
         }
     }
     let Some((saves, _, u, q)) = best else { return };
-    if saves < DELVE_SHORTCUT && delve_worth_digging(g, p) {
+    if saves < DELVE_SHORTCUT && delve_worth_digging(g, p, DELVE_SHORTCUT) {
         return;
     }
     let (x, y) = g.map.xy(q);
