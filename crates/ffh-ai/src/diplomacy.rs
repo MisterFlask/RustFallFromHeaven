@@ -1055,7 +1055,7 @@ pub(crate) fn offer_open_borders(g: &mut Game, p: PlayerId, other: PlayerId) -> 
     false
 }
 
-/// Open borders, and resource trades with the AI leaders of teams we know and like well enough.
+/// Open borders, resource and map trades with the AI leaders of teams we know and like well enough.
 fn trade(g: &mut Game, p: PlayerId) {
     let team = g.players[p].team;
     for other in g.player_ids() {
@@ -1075,6 +1075,20 @@ fn trade(g: &mut Game, p: PlayerId) {
         }
         // A resource of theirs we want, paid for with a surplus of ours or with gold.
         resource_trade(g, p, other);
+        map_trade(g, p, other);
+    }
+}
+
+/// Offer `other` a trade of world maps ([`trade::map_offer`][crate::trade::map_offer]), unless we
+/// prepare a war on it; it judges the deal through its own `consider_offer`.
+fn map_trade(g: &mut Game, p: PlayerId, other: PlayerId) {
+    if preparing_target(g, g.players[p].team) == Some(g.players[other].team) {
+        return;
+    }
+    let Some((ours, theirs)) = crate::trade::map_offer(g, p, other) else { return };
+    if g.controller(other).consider_offer(g, other, p, &ours, &theirs) {
+        crate::trace!(g, p, "trades maps with {:?}", other);
+        g.implement_deal(p, other, &ours, &theirs, false);
     }
 }
 
@@ -2580,6 +2594,32 @@ mod tests {
         g.plot_group_change_num_bonuses(pg, wine, 1);
         reconsider_deals(&mut g, us);
         assert_eq!((g.player_get_num_available_bonuses(us, wine), g.players[us].gold_per_turn), (1, 1000));
+    }
+
+    /// Maps are traded one for the other, with gold from the side whose map shows less; the other
+    /// side does not ask.
+    #[test]
+    fn maps_are_traded_for_maps_and_gold() {
+        let (mut g, us, them) = neighbours(43);
+        g.players[them].alignment = g.players[us].alignment;
+        for p in [us, them] {
+            g.players[p].feat_accomplished[FeatType::FEAT_TRUST] = true;
+        }
+        let (tu, tt) = (g.players[us].team, g.players[them].team);
+        for q in g.map.plot_ids().collect::<Vec<_>>() {
+            // We know the west, they everything but the farthest west.
+            g.map.plots[q].revealed[tu] = g.map.xy(q).0 <= 6;
+            g.map.plots[q].revealed[tt] = g.map.xy(q).0 >= 4;
+        }
+        assert!(crate::trade::map_offer(&g, us, them).is_none(), "no map trading yet");
+        g.teams[tu].map_trading_count += 1;
+        assert!(crate::trade::map_offer(&g, them, us).is_none(), "ours shows them less");
+        let (ours, theirs) = crate::trade::map_offer(&g, us, them).expect("a trade of maps");
+        assert!(ours.len() == 2 && theirs.len() == 1, "map and gold for map: {ours:?} {theirs:?}");
+        map_trade(&mut g, us, them);
+        assert!(g.map.plot_ids().all(|q| g.map.plots[q].revealed[tu] && g.map.plots[q].revealed[tt]));
+        assert_eq!(g.players[us].gold, 500 - ours[1].data);
+        assert!(crate::trade::map_offer(&g, us, them).is_none(), "nothing left to show");
     }
 
     /// The losing side asks for the bare peace first and pays only a winner that refuses it, then all it

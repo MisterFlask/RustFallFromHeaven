@@ -2285,7 +2285,10 @@ most want of those we have none of, a neighbour can spare and sells us (`bonus_t
 can pay for (`trade::buy_resource_offer`): with a surplus of ours, with gold, or, to an AI, with gold
 a turn while we would still make gold at the target research share (`gold_per_turn_for_price`); only
 at peace with civs we like. A resource paid by the turn is given up after 20 turns when the gold
-costs over 1.5 times what losing it would (`keeps_paying`, in `reconsider_deals`). No corporations exist in FfH 0.41, so that value is 0 and its branches are dead;
+costs over 1.5 times what losing it would (`keeps_paying`, in `reconsider_deals`). `trade()` also offers its
+map for theirs when theirs is worth at least 30 points to us (`trade::map_offer`:
+about 60 unseen land plots) and no less than ours is to them, with gold for the difference; the side
+that gains less waits to be asked. No map is offered to a human. No corporations exist in FfH 0.41, so that value is 0 and its branches are dead;
 `AI_getAttitude` and `AI_isFinancialTrouble` reuse this AI's
 `attitude`/`production::financial_trouble` proxies (docs/PORTING.md). It adds no saved state -- deal
 memory rides ported `Game` fields updated by `implement_deal` -- and draws no RNG (deterministic,

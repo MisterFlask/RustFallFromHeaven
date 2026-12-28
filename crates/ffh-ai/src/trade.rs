@@ -545,6 +545,37 @@ pub fn keeps_paying(g: &Game, p: PlayerId, other: PlayerId, ours: &[TradeData], 
     cost * 2 <= deal_val(g, p, other, theirs, false, -1) as i64 * 3
 }
 
+/// The least worth to us ([`crate::prices::map_value`]) of the land another player's map shows for
+/// which we offer a trade of maps: about 60 land plots we have not seen. After a trade the two maps
+/// are alike, so this is also what keeps it from being offered again at once.
+const MAP_WANTED: i32 = 30;
+
+/// Build a trade of world maps between `p` and `other`: map for map, with gold from `p` for what
+/// theirs shows more ([`gold_for_price`]). `None` when theirs shows us less than [`MAP_WANTED`],
+/// when ours is worth more to them (they are the one to ask), when `p` cannot pay the
+/// difference, or when the rules allow no map in a deal yet.
+pub fn map_offer(g: &Game, p: PlayerId, other: PlayerId) -> Option<(Vec<TradeData>, Vec<TradeData>)> {
+    let map = TradeData { item_type: TradeableItem::TRADE_MAPS, data: 0, offering: false, hidden: false };
+    if !g.player_can_trade_item(p, other, &map, true) || !g.player_can_trade_item(other, p, &map, true) {
+        return None;
+    }
+    let (team, ot) = (g.players[p].team, g.players[other].team);
+    let (get, give) = (crate::prices::map_value(g, ot, team), crate::prices::map_value(g, team, ot));
+    if get < MAP_WANTED || give > get {
+        return None;
+    }
+    let mut ours = vec![map.clone()];
+    if get > give {
+        let (gold, paid) = gold_for_price(g, p, other, get - give);
+        tel_gold_give(g, p, "map_trade", gold, paid);
+        if paid <= 0 {
+            return None;
+        }
+        ours.push(gold_item(paid));
+    }
+    Some((ours, vec![map]))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
