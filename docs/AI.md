@@ -294,8 +294,9 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
    experience); idle workers beyond the need while support holds research below its target. Last,
    `empire::hurry` buys production where a civic, or the city's rushing perk, allows it: a threatened city's fighter, a settler
    or worker, a tier-2+ unit of a rush at war; with gold left above three times
-   the reserve, anything within 4 turns of done. With population (Slavery) only in a city of size 4+
-   at its happy cap, one citizen at a time, once the last anger has passed.
+   the reserve, anything within 4 turns of done. With population (Slavery) once the last anger has
+   passed, at least 3 citizens left (`empire::citizens_to_spend`): at the happy cap one, or as many as
+   are angry; up to 3 for a defender where the threat overwhelms the garrison.
 2. **Emergency production** (`production::emergency`): a city whose visible threat exceeds
    its garrison (`oracle::garrison_endangered`) switches to a defender (the rules keep the
    hammers); a capital or a city near barbarians that has only one defender after turn 30 puts a
