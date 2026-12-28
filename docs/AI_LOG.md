@@ -21,6 +21,67 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## Every leader on The Marches (2026-12-27; a measurement, after Arcane's +2 research)
+
+**The census.** 504 games of 7 civilizations (seeds 73001-73504, The Marches, Standard, Normal speed,
+`--turns 480 --until-supremacy`, build of `67c42a6ac`): each of the 36 playable leader and civilization
+pairs in slot 0 for 14 games, the other six drawn at random, and all 7 of every game counted. No game
+crashed. An even share of the wins is 14.2%; the average share at the end is 1069. ± is one standard
+error.
+
+| leader | civ | games | win rate | alive at end | share@50 | share@100 | share@200 | share@end |
+|---|---|---|---|---|---|---|---|---|
+| Arendel | Ljosalfar | 94 | 34% ± 5 | 94% | 1551 | 1480 ± 29 | 1696 | 1661 ± 104 |
+| Cardith | Kuriotates | 107 | 32% ± 5 | 91% | 1607 | 1681 ± 39 | 1756 | 1614 ± 106 |
+| Thessa | Ljosalfar | 87 | 23% ± 5 | 87% | 1611 | 1556 ± 35 | 1742 | 1501 ± 121 |
+| Flauros | Calabim | 104 | 26% ± 4 | 92% | 1342 | 1209 ± 29 | 1314 | 1458 ± 101 |
+| Alexis | Calabim | 90 | 22% ± 4 | 96% | 1313 | 1165 ± 24 | 1236 | 1405 ± 119 |
+| Perpentach | Balseraphs | 100 | 17% ± 4 | 85% | 1513 | 1585 ± 47 | 1487 | 1375 ± 117 |
+| Varn | Malakim | 102 | 17% ± 4 | 88% | 1652 | 1582 ± 33 | 1444 | 1335 ± 102 |
+| Ethne | Elohim | 126 | 17% ± 3 | 89% | 1515 | 1468 ± 29 | 1484 | 1297 ± 87 |
+| Kandros | Khazad | 101 | 19% ± 4 | 90% | 1455 | 1206 ± 29 | 1380 | 1285 ± 106 |
+| Decius | Calabim | 77 | 26% ± 5 | 91% | 1310 | 1106 ± 31 | 1204 | 1282 ± 120 |
+| Jonas | Clan of Embers | 93 | 19% ± 4 | 91% | 1480 | 1406 ± 27 | 1241 | 1212 ± 101 |
+| Keelyn | Balseraphs | 98 | 16% ± 4 | 89% | 1480 | 1570 ± 41 | 1423 | 1202 ± 95 |
+| Amelanchier | Ljosalfar | 95 | 17% ± 4 | 86% | 1377 | 1233 ± 25 | 1253 | 1146 ± 92 |
+| Arturus | Khazad | 99 | 13% ± 3 | 95% | 1521 | 1197 ± 22 | 1137 | 1140 ± 83 |
+| Rhoanna | Hippus | 107 | 16% ± 4 | 79% | 1444 | 1375 ± 32 | 1278 | 1101 ± 106 |
+| Charadon | Doviello | 99 | 17% ± 4 | 83% | 1280 | 1054 ± 22 | 1051 | 1091 ± 105 |
+| Mahala | Doviello | 99 | 17% ± 4 | 85% | 1338 | 1095 ± 29 | 1158 | 1081 ± 109 |
+| Beeri | Luchuirp | 102 | 20% ± 4 | 81% | 1456 | 1367 ± 27 | 1211 | 1023 ± 92 |
+| Decius | Malakim | 69 | 14% ± 4 | 75% | 1466 | 1336 ± 36 | 1096 | 1017 ± 124 |
+| Tebryn | Sheaim | 108 | 3% ± 2 | 88% | 1388 | 1352 ± 27 | 1052 | 1003 ± 78 |
+| Tasunke | Hippus | 100 | 15% ± 4 | 76% | 1287 | 1149 ± 30 | 1164 | 992 ± 110 |
+| Garrim | Luchuirp | 108 | 8% ± 3 | 86% | 1451 | 1341 ± 26 | 1160 | 990 ± 78 |
+| Falamar | Lanun | 92 | 10% ± 3 | 86% | 1453 | 1398 ± 35 | 1121 | 945 ± 77 |
+| Faeryl | Svartalfar | 107 | 7% ± 3 | 85% | 1414 | 1221 ± 28 | 1092 | 915 ± 82 |
+| Einion | Elohim | 78 | 9% ± 3 | 86% | 1418 | 1329 ± 28 | 973 | 911 ± 93 |
+| Sabathiel | Bannor | 94 | 11% ± 3 | 81% | 1363 | 1206 ± 28 | 1054 | 909 ± 95 |
+| Sheelba | Clan of Embers | 98 | 8% ± 3 | 86% | 1299 | 1156 ± 24 | 964 | 879 ± 94 |
+| Cassiel | Grigori | 106 | 7% ± 2 | 81% | 1414 | 1312 ± 32 | 1029 | 872 ± 75 |
+| Os-Gabella | Sheaim | 93 | 4% ± 2 | 85% | 1453 | 1331 ± 32 | 1012 | 871 ± 66 |
+| Capria | Bannor | 76 | 8% ± 3 | 86% | 1379 | 1269 ± 31 | 967 | 799 ± 85 |
+| Hannah | Lanun | 105 | 10% ± 3 | 84% | 1337 | 1339 ± 29 | 1026 | 797 ± 64 |
+| Sandalphon | Sidar | 113 | 4% ± 2 | 81% | 1466 | 1339 ± 26 | 986 | 793 ± 60 |
+| Decius | Bannor | 79 | 5% ± 2 | 85% | 1297 | 1182 ± 26 | 970 | 747 ± 72 |
+| Valledia | Amurites | 102 | 9% ± 3 | 75% | 1407 | 1314 ± 32 | 896 | 697 ± 70 |
+| Dain | Amurites | 114 | 7% ± 2 | 82% | 1468 | 1351 ± 27 | 812 | 646 ± 48 |
+| Auric | Illians | 106 | 6% ± 2 | 74% | 1350 | 1098 ± 29 | 713 | 508 ± 55 |
+
+- **Strongest**: Arendel and Cardith, a third of their games won. **Weakest**: Auric, then both Amurites.
+- **Leader against leader, same civilization** (share at the end): Arendel over Amelanchier (+515, t 3.7),
+  Ethne over Einion (+385, t 3.0), Jonas over Sheelba (+332, t 2.4), Varn over Decius of the Malakim (+317,
+  t 2.0). The first two are settled; with 14 civilizations compared, the last two may be chance. In the
+  other ten the leaders are within 1.5 standard errors.
+- **Arendel, Ethne and Varn are Creative and beat a leader who is not**; Cardith's civilization has a trait of its own
+  (Sprawling). An observation, not a test of the trait.
+- **Decius** goes by his civilization: Calabim 1282, Malakim 1017, Bannor 747.
+- **Arcane's +2 research** did not rescue the Amurites: Valledia (697) and Dain (646) are second and third from
+  the bottom. Faeryl (915) is 24th of 36, where she was last but one of 34 leaders before.
+  Thessa (1501) and Perpentach (1375) were strong before it. No paired run was made of the trait alone,
+  and the build also differs from the census below by the Clan's goblins and the heroes' roles, so the
+  two tables' numbers are not a before and after.
+
 ## Every civilization on The Marches (2026-12-27; a measurement, and the Doviello's plunder research)
 
 **The census.** 240 games of 7 civilizations drawn at random (seeds 71001-71240, The Marches, Standard,
