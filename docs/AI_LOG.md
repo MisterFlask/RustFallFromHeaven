@@ -21,6 +21,47 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## Why the Amurites and the Illians are weak (2026-12-28; a measurement, nothing changed)
+
+**The question** (the owner's): why these two are at the bottom of the census below. **The test:** the civilization
+forced into slot 0, The Marches, Standard, 7 civilizations, 200 turns, one thing changed at a time in a
+throwaway build, the same seeds for every version (Amurites 76001-76024, Valledia and Dain in turn;
+Illians 76001-76048). No game crashed. *t* is paired against the unchanged game; share, a dead player 0.
+
+| Amurites (24 seeds) | share@100 | share@200 | production@200 |
+|---|---|---|---|
+| unchanged | 1250 | 811 | 61 |
+| Creative and Spiritual for the leaders' traits | 1501 (t 3.3) | 1385 (t 4.1) | 102 |
+| Arcane and Creative | 1509 (t 3.5) | 975 (t 1.0) | 76 |
+| no traits | 1244 (t -0.1) | 636 (t -1.3) | 64 |
+| no magic plan (Sorcery beelines, caster corps) | 1241 (t -0.9) | 917 (t 1.1) | 86 |
+| a Slinger for the starting Mystic | 1379 (t 1.6) | 811 (t 0.0) | 77 |
+| no Bowyers and Sorcery beeline of their own | 1250 | 850 (t 1.0) | 68 |
+| no casters of their own rule | 1251 (t 1.0) | 764 (t -0.6) | 60 |
+
+| Illians (48 seeds; * 24 seeds, 1126 and 815 unchanged) | share@100 | share@200 | production@200 |
+|---|---|---|---|
+| unchanged | 1107 | 892 | 54 |
+| snow yields +1 production, river commerce and Workshops | 1144 (t 1.3) | 1076 (t 1.7) | 106 (t 5.2) |
+| snow with river commerce and Workshops only | 1136 (t 1.4) | 809 (t -0.9) | 60 |
+| no home biome | 1256 (t 3.4) | 1022 (t 0.9) | 63 |
+| Creative and Spiritual for Auric's traits | 1364 (t 4.5) | 864 (t -0.2) | 60 |
+| no rituals | 1148 (t 2.7) | 871 (t -0.2) | 62 |
+| not Agnostic * | 1179 (t 2.2) | 579 (t -1.5) | 46 |
+| no beeline to the rituals' techs * | 1126 (t 0.0) | 627 (t -1.8) | 48 |
+
+- **Amurites:** their traits are worth about nothing by turn 100 (no traits: the same share), and nothing else
+  they have makes up for it. They lead in techs and trail in cities, production and buildings. How the AI plays its
+  casters is not the cause.
+- **Illians:** short of production all game. The snowy homeland costs them about 150 of share at turn 100, and
+  +1 production on snow brings their production level with everyone's (about 102 in the census) and their army
+  up by almost half; its gain in share is likely, not certain. The missing river commerce and Workshops
+  do not matter by themselves.
+- **Not the cause:** the religious techs. Without that beeline the Illians did no better, perhaps worse. The rituals cost
+  them buildings, not share by turn 200.
+- Creative alone is worth a lot early (t 3.0 at turn 200 over no traits, with Arcane beside it); Spiritual for Arcane
+  is +410 more (t 2.2).
+
 ## Every leader on The Marches (2026-12-27; a measurement, after Arcane's +2 research)
 
 **The census.** 504 games of 7 civilizations (seeds 73001-73504, The Marches, Standard, Normal speed,
