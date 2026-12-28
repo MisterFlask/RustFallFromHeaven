@@ -21,6 +21,45 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## A prepared war looks for its army where the campaign gathers it (2026-12-28; kept)
+
+- **What for.** Planned wars were followed from their start in 12 games (seeds 1-6 with the Hippus and the
+  Ljosalfar in slot 0, 6 civilizations, The Marches, Standard, 300 turns): 157 spikes, 81 declared, 54 took a
+  city. They stood blocked for 2,108 turns after their fifth of preparation: 49% with the army ready and not
+  staged, 24% with it too small, 18% short of the planned attacker alone, 10% short of it and not staged.
+- **The cause.** All 1,025 turns ready and not staged were of wars by land, with a median army of 32 for a need of
+  14. On 48% of them the army stood gathered: the campaign gathers at our city nearest *its target* that the
+  stacks can walk to, and `diplomacy::staged_army` looked at our city nearest *any* city of the victim, found or
+  not. On 28% both meant the same city and enough stood at another of ours (not traced).
+- **The change.** `staged_army` asks `campaign::gathering_plot`; our nearest city only while the campaign has no
+  operation against the target. The Horde probe reads the same function.
+- **The games** (seeds 1-24 before / after, same settings, a game's mean):
+
+  | | before | after | t |
+  |---|---|---|---|
+  | turns ready and not staged | 73.6 | 33.2 | -5.3 |
+  | median turns of preparation at the declaration | 8 | 6 | |
+  | wars declared by the gate | 9.9 | 10.6 | 2.0 |
+  | of them, a city taken within 40 turns | 65% | 62% | |
+  | civilizations' cities taken | 17.4 | 21.2 | 2.2 |
+  | eliminations | 1.3 | 2.0 | 2.7 |
+  | cities lost to barbarians | 1.3 | 1.5 | 1.1 |
+  | techs of a living civilization at turn 200 | 43.4 | 41.8 | -4.0 |
+  | CPU a turn, median of the seeds' ratios | | +4.7% | |
+
+- **The price, traced.** Commerce at turn 200 fell by a fifth. 85% of the fall is trade routes closed by the wars
+  (their income 1,092 -> 763 a game); population, land, and buildings hardly moved. It is what more turns at war
+  cost (civilizations' turns at war by turn 200: 416 -> 497), not a fault of the check.
+- **Also counted, not changed.** Of 1,047 field soldiers ordered for a spike being prepared, 27% were weaker than its
+  attacker because their city lacked the building that trains it, and 5% though it could train it. So "production does
+  not read the spike's unit" (2026-12-27, below) is mostly a want of training buildings.
+- **The probes** (12 games each, before the change; cities taken from civilizations by turn 150): standard 1.2,
+  Rush 3.8, Horde 1.9, Turtle 0.1, Expand 0.4. In 41 of the 45 falls to the Rush the owner had under 60% of its power.
+- **Open:** neither the war gate nor a spike's score counts the trade routes a war closes; armies that stand at another
+  city of ours while the campaign gathers; training buildings for a spike's attacker; `probe_check.py` reads a unit's old
+  `combat` field, so its `att_pct`, `mil_pct`, and `defs_city` are always 0.
+- **What checks it:** `the_army_is_staged_where_the_campaign_gathers_it` (diplomacy.rs).
+
 ## Arcane starts with an Adept in place of Potency (2026-12-28; rules, kept)
 
 **The change** (docs/PORTING.md): an Arcane leader starts with one Adept, and its casters no longer get
