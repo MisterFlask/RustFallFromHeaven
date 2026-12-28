@@ -59,8 +59,12 @@ const SPIKE_STEP_PCT: i64 = 120;
 const SPIKE_EDGE_PCT: i64 = 90;
 /// The share of the empire's hammers that goes into a spike's army.
 const MASS_SHARE_PCT: i64 = 75;
-/// Our power against the victim's below which a spike's war is over.
+/// Our edge over the victim (`diplomacy::war_edge`, in percent) below which a spike's war is over: at
+/// most this ...
 const EDGE_GONE_PCT: i64 = 80;
+/// ... and at most this much of the leader's bar for beginning a war, in percent. An eager leader
+/// begins one at 85: with nothing between the two bars, the first losses ended it.
+const EDGE_GONE_OF_BAR_PCT: i64 = 67;
 /// A rival at war with a victim beats it with this much of its power, in percent ([`beaten_by`]; the
 /// power at which the victim would capitulate: `vassals::POWER_CRUSHED`) ...
 const RIVAL_BEATS_PCT: i64 = 200;
@@ -504,9 +508,12 @@ fn taken(g: &Game, p: PlayerId, target: TeamId, since: i32) -> i32 {
     g.players[p].cities.iter().filter(|&&c| g.cities[c].game_turn_acquired >= since && g.cities[c].previous_owner.is_some_and(|q| g.players[q].team == target)).count() as i32
 }
 
-/// Our power in percent of `target`'s defensive power.
-fn power_ratio(g: &Game, team: TeamId, target: TeamId) -> i64 {
-    g.team_get_power(team, true) as i64 * 100 / crate::diplomacy::defensive_power(g, target).max(1)
+/// Is `p`'s edge in its spike's war on `target` gone: measured as the gate that began the war measured
+/// it (the victim's other enemies counted, its pact partners that stayed out not), and clearly under
+/// that gate's bar?
+fn edge_gone(g: &Game, p: PlayerId, target: TeamId) -> bool {
+    let bar = crate::diplomacy::war_bar(g, p).need_ratio * EDGE_GONE_OF_BAR_PCT / 100;
+    crate::diplomacy::war_edge(g, g.players[p].team, target) < bar.min(EDGE_GONE_PCT)
 }
 
 /// The spike under way: `None` to go on, or why it is over. It is won with its cities taken (`goal`)
@@ -536,7 +543,7 @@ fn review_spike(g: &Game, p: PlayerId, plan: &mut GrandPlan) -> Option<&'static 
         if cities >= plan.goal {
             return Some("goal");
         }
-        if power_ratio(g, team, target) < EDGE_GONE_PCT {
+        if edge_gone(g, p, target) {
             return Some("edge_gone");
         }
         // Each city taken buys the war more time.
@@ -632,7 +639,7 @@ pub fn review(ai: &Ai, g: &mut Game, p: PlayerId) {
                 plan.target = None;
             }
             // The cities taken and twice their strength left: on to the rest of them.
-            let more = target.filter(|&t| why == "goal" && g.team_is_alive(t) && g.teams[t].num_cities > 0 && (plan.route == Route::Domination || power_ratio(g, team, t) >= crate::diplomacy::PRESS_CONQUEST_RATIO));
+            let more = target.filter(|&t| why == "goal" && g.team_is_alive(t) && g.teams[t].num_cities > 0 && (plan.route == Route::Domination || crate::diplomacy::press_conquest(g, team, t)));
             if let Some(t) = more {
                 plan.goal += g.teams[t].num_cities;
                 over = false;
@@ -831,6 +838,40 @@ mod tests {
         assert_eq!(beaten_by(&g, p, vt, ours), Some(rt));
         assert!(!may_expand_by_war(&g, p, vt));
         assert_eq!(beaten_by(&g, p, vt, g.team_get_power(rt, true) as i64 * 2), None, "we would take it first");
+    }
+
+    /// A spike's edge is measured as the gate that began its war measures it: the victim's other
+    /// enemies count, and its pact partners only when they joined.
+    #[test]
+    fn a_spikes_edge_counts_the_victims_other_enemies() {
+        let mut g = crate::testkit::one_landmass_game_of(3, 3);
+        let (p, victim, third) = (PlayerId(0), PlayerId(1), PlayerId(2));
+        for (q, x) in [(p, 3), (victim, 9), (third, 16)] {
+            g.player_init_city(q, x, 5, true, true);
+        }
+        crate::testkit::remove_guards(&mut g);
+        let (pt, vt, tt) = (g.players[p].team, g.players[victim].team, g.players[third].team);
+        g.team_declare_war(pt, vt, false, None);
+        for (q, power) in [(p, 500), (victim, 1000), (third, 600)] {
+            g.players[q].power = power;
+        }
+        assert!(edge_gone(&g, p, vt), "half its power, alone");
+        g.teams[vt].defensive_pact[tt] = true;
+        g.teams[tt].defensive_pact[vt] = true;
+        g.players[p].power = 1000;
+        assert!(!edge_gone(&g, p, vt), "a partner that stayed out does not count");
+        g.teams[pt].at_war[tt] = true;
+        g.teams[tt].at_war[pt] = true;
+        assert!(edge_gone(&g, p, vt), "one that joined does");
+        for (a, b) in [(pt, tt), (tt, pt)] {
+            g.teams[a].at_war[b] = false;
+        }
+        for (a, b) in [(vt, tt), (tt, vt)] {
+            g.teams[a].defensive_pact[b] = false;
+            g.teams[a].at_war[b] = true;
+        }
+        g.players[p].power = 500;
+        assert!(!edge_gone(&g, p, vt), "its army is busy with the third");
     }
 
     /// Only a player with a city has a plan.

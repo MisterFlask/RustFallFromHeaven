@@ -240,23 +240,43 @@ fn team_guard_power(g: &Game, t: TeamId) -> i64 {
 }
 
 /// The guard power of the teams whose power `team_get_defensive_power(t)` counts (`t`, its vassals
-/// and, with `pacts`, its defensive-pact partners).
-fn defensive_guard_power(g: &Game, t: TeamId, pacts: bool) -> i64 {
+/// and those of its defensive-pact partners that `answers` says count).
+fn defensive_guard_power(g: &Game, t: TeamId, answers: impl Fn(TeamId) -> bool) -> i64 {
     g.team_ids()
         .into_iter()
-        .filter(|&o| !g.team_is_barbarian(o) && g.team_is_alive(o) && !g.team_is_a_vassal(o) && (t == o || g.teams[t].vassal[o] || pacts && g.teams[t].defensive_pact[o]))
+        .filter(|&o| !g.team_is_barbarian(o) && g.team_is_alive(o) && !g.team_is_a_vassal(o) && (t == o || g.teams[t].vassal[o] || g.teams[t].defensive_pact[o] && answers(o)))
         .map(|o| team_guard_power(g, o))
         .sum()
 }
 
 /// `Game::team_get_defensive_power` with the city guards' power ([`guard_equivalent_power`]).
 pub(crate) fn defensive_power(g: &Game, t: TeamId) -> i64 {
-    g.team_get_defensive_power(t) as i64 + defensive_guard_power(g, t, true)
+    g.team_get_defensive_power(t) as i64 + defensive_guard_power(g, t, |_| true)
 }
 
 /// `Game::team_defensive_power_against` with the city guards' power.
 pub(crate) fn defensive_power_against(g: &Game, target: TeamId, declarer: TeamId) -> i64 {
-    g.team_defensive_power_against(target, declarer) as i64 + defensive_guard_power(g, target, g.team_pacts_answer(declarer, target))
+    g.team_defensive_power_against(target, declarer) as i64 + defensive_guard_power(g, target, |_| g.team_pacts_answer(declarer, target))
+}
+
+/// The defensive power `team` faces in the war it is fighting with `target`, with the city guards'
+/// power: of `target`'s pact partners, those that joined the war (at war with us too). A partner that
+/// stayed out when the war was declared stays out.
+fn defensive_power_in_war(g: &Game, target: TeamId, team: TeamId) -> i64 {
+    let joined = |o: TeamId| g.at_war(team, o);
+    let soldiers: i64 = g
+        .civ_team_ids()
+        .filter(|&o| g.team_is_alive(o) && !g.team_is_a_vassal(o) && (o == target || g.teams[target].vassal[o] || g.teams[target].defensive_pact[o] && joined(o)))
+        .map(|o| g.team_get_power(o, true) as i64)
+        .sum();
+    soldiers + defensive_guard_power(g, target, joined)
+}
+
+/// The edge of `team` in its war with `target`, in percent, measured as the gate that chose the war
+/// measures it ([`territory_check`]): our power with that of the target's other enemies
+/// ([`dogpile_power`]), against what defends the target ([`defensive_power_in_war`]).
+pub(crate) fn war_edge(g: &Game, team: TeamId, target: TeamId) -> i64 {
+    (g.team_get_power(team, true) as i64 + dogpile_power(g, team, target)) * 100 / defensive_power_in_war(g, target, team).max(1)
 }
 
 /// Our attack units (army roles), alive or in training.
@@ -585,19 +605,30 @@ pub fn manage(g: &mut Game, v: &View) {
             crate::grand_plan::dropped(g, p, target);
             return;
         }
-        let ready = army_size(g, p) >= army_needed_for_war(g, p, target) && crate::grand_plan::mustered(g, p, target);
+        let army = army_size(g, p);
+        let needed = army_needed_for_war(g, p, target);
+        let ready = army >= needed && crate::grand_plan::mustered(g, p, target);
         let waited = g.teams[team].ai_war_plan_state_counter[target];
         // An expert declares with the army already at the border: the war's first turns are
         // spent fighting, not marching while the enemy mobilises (and the war's first ten turns,
         // before peace can be made, are not spent on the road).
         let staged = by_land && staged_army(g, p, target) * 3 >= army_needed_for_war(g, p, target) * 2 || crate::naval::invasion_ready(g, p, target, by_land);
+        if waited >= 5 && !(ready && staged) {
+            crate::trace!(g, p, "war on team {:?} not declared yet: army {} of {}, spike's attackers together {}, staged {} (prepared {} turns)", target, army, needed, crate::grand_plan::mustered(g, p, target), staged, waited);
+        }
         // (The Endless Winter's timer runs: a shorter wait against its holder.)
         let longest = if crate::ending::no_peace(g, p, target) { crate::ending::THRONE_WAIT } else { 40 };
-        if ready && staged && waited >= 5 || waited >= longest {
+        // On the last turn of our casus belli a ready army does not wait to be staged: from the next
+        // turn on the war would cost the full war weariness and bring in the target's pact partners.
+        let last_turn = by_land && g.team_casus_belli(team, target).is_some_and(|c| c.until.is_some_and(|u| u <= turn));
+        if ready && (staged && waited >= 5 || last_turn) || waited >= longest {
             // The last chance to change our mind (MNAI `AI_doWar`): a target that no longer passes
             // the gate that chose it -- new pacts behind it, its cities no longer takeable, a
             // friendship since -- is dropped, the army kept for the next choice.
-            if let Err(why) = still_a_target(g, p, target, &plan, ways) {
+            // So is one the long wait has not found half an army for: the wait ends a march to the
+            // border, not a war nobody was trained for (but on the Endless Winter's holder).
+            let gate = if army * 2 < needed && !crate::ending::no_peace(g, p, target) { Err("no_army") } else { still_a_target(g, p, target, &plan, ways) };
+            if let Err(why) = gate {
                 crate::trace!(g, p, "drops its war plan on team {:?}: it no longer passes the gate ({}, prepared {} turns)", target, why, waited);
                 g.tel_decision(p, "war_drop", why, "recheck_dropped", waited as i64, String::new);
                 predict_war(g, p, target, false, waited);
@@ -607,7 +638,7 @@ pub fn manage(g: &mut Game, v: &View) {
             }
             crate::trace!(g, p, "declares war on team {:?} (army {}, prepared {} turns)", target, army_size(g, p), waited);
             predict_war(g, p, target, true, waited);
-            g.tel_war_reason(team, target, || format!("{} after {} turns: army {} of {}", if ready && staged && waited >= 5 { "army ready" } else { "waited long" }, waited, army_size(g, p), army_needed_for_war(g, p, target)));
+            g.tel_war_reason(team, target, || format!("{} after {} turns: army {} of {}", if ready && staged && waited >= 5 { "army ready" } else if ready && last_turn { "last turn of the casus belli" } else { "waited long" }, waited, army_size(g, p), army_needed_for_war(g, p, target)));
             let plan = if g.teams[team].ai_war_plan[target] == Some(WarPlanType::WARPLAN_PREPARING_LIMITED) { WarPlanType::WARPLAN_LIMITED } else { WarPlanType::WARPLAN_TOTAL };
             g.team_declare_war(team, target, true, Some(plan));
         }
@@ -772,7 +803,7 @@ fn escalate_raid(g: &mut Game, p: PlayerId) -> bool {
     let mut best: Option<(TeamId, Target)> = None;
     for other in g.player_ids() {
         let ot = g.players[other].team;
-        if !g.team_in_raid_war(team, ot) || g.team_is_a_vassal(ot) {
+        if !g.team_in_raid_war(team, ot) {
             continue;
         }
         let Some(t) = territory_target(g, p, &bar, other, false) else { continue };
@@ -827,13 +858,19 @@ pub(crate) struct Target {
     pub allies: i64,
 }
 
+/// The power bar against a team we hold a casus belli against, in percent of the leader's bar.
+const CASUS_BELLI_BAR_PCT: i64 = 90;
+/// What a casus belli adds to a target's score: as much as the opposed alignment.
+const CASUS_BELLI_SCORE: i64 = 30;
+
 /// The power of `target`'s current enemies other than `team` (MNAI `AI_doWar`'s dogpile power):
 /// a civ at war is a weaker target than its defensive power says, its army busy on another front.
 /// An enemy that does not share a landmass with it counts half (its war is fought over water).
 pub(crate) fn dogpile_power(g: &Game, team: TeamId, target: TeamId) -> i64 {
     let mut sum = 0;
     for t in g.team_ids() {
-        if t == team || t == target || !g.team_is_alive(t) || g.team_is_barbarian(t) || !g.at_war(t, target) {
+        // (Our vassals' power is in ours.)
+        if t == team || t == target || g.teams[t].vassal[team] || !g.team_is_alive(t) || g.team_is_barbarian(t) || !g.at_war(t, target) {
             continue;
         }
         let power = g.team_get_power(t, false) as i64;
@@ -859,6 +896,11 @@ fn territory_check(g: &Game, p: PlayerId, bar: &WarBar, other: PlayerId, recheck
         return Err("gone");
     }
     let ot = op.team;
+    // A vassal's cities are its master's to defend, and the war is with the master: the master is
+    // weighed as a target of its own (`grand_plan::review_spike` ends a war plan on a vassal too).
+    if g.team_is_a_vassal(ot) {
+        return Err("vassal");
+    }
     if !g.teams[team].has_met[ot] || !g.team_can_declare_war(team, ot) {
         return Err("cannot_declare");
     }
@@ -877,7 +919,10 @@ fn territory_check(g: &Game, p: PlayerId, bar: &WarBar, other: PlayerId, recheck
     let theirs = defensive_power_against(g, ot, team).max(1);
     let allies = dogpile_power(g, team, ot);
     let ratio = (bar.ours + allies) * 100 / theirs;
-    let need = bar.need_ratio;
+    // A casus belli halves the war's weariness, and it runs out (its pact partners stay out too,
+    // which the power above has counted).
+    let casus_belli = g.team_casus_belli(team, ot).is_some();
+    let need = bar.need_ratio * if casus_belli { CASUS_BELLI_BAR_PCT } else { 100 } / 100;
     if ratio < if recheck { need * 9 / 10 } else { need } {
         return Err("power");
     }
@@ -910,7 +955,7 @@ fn territory_check(g: &Game, p: PlayerId, bar: &WarBar, other: PlayerId, recheck
     };
     // Greedy gain: a bigger edge, more and closer cities; minus how much we like them; a
     // flavor nudge toward alignment-opposites.
-    let score = ratio - dist as i64 * 6 - rel as i64 * 15 + op.cities.len() as i64 * 10 + flavor;
+    let score = ratio - dist as i64 * 6 - rel as i64 * 15 + op.cities.len() as i64 * 10 + flavor + if casus_belli { CASUS_BELLI_SCORE } else { 0 };
     Ok(Target { score, ratio, allies })
 }
 
@@ -2268,6 +2313,36 @@ mod tests {
             g.teams[t2].at_war[team] = true;
             assert!(land_way(&g, team, target), "at war with the team between");
         }
+    }
+
+    /// Another civilization's vassal is no target of the war of expansion: its master is.
+    #[test]
+    fn a_vassal_is_no_target_of_expansion() {
+        let (mut g, us, enemy, third) = crate::testkit::neighbour_behind_a_strip(true);
+        let (target, master) = (g.players[enemy].team, g.players[third].team);
+        let bar = WarBar { need_ratio: 0, spare_friends: false, ways: LandWays::default(), ours: 1000 };
+        assert!(territory_check(&g, us, &bar, enemy, false).is_ok());
+        g.teams[target].vassal[master] = true;
+        assert_eq!(territory_check(&g, us, &bar, enemy, false).err(), Some("vassal"));
+        assert_eq!(territory_check(&g, us, &bar, enemy, true).err(), Some("vassal"), "nor at the re-check");
+    }
+
+    /// A live casus belli lowers the power bar a little and makes its target the better one.
+    #[test]
+    fn a_casus_belli_lowers_the_bar() {
+        use ffh_core::casus_belli::{CasusBelli, CasusBelliCause};
+        let (mut g, us, enemy, _) = crate::testkit::neighbour_behind_a_strip(true);
+        let (team, target) = (g.players[us].team, g.players[enemy].team);
+        let bar = |need_ratio: i64| WarBar { need_ratio, spare_friends: false, ways: LandWays::default(), ours: 1000 };
+        let plain = territory_check(&g, us, &bar(0), enemy, false).ok().expect("a target");
+        let need = plain.ratio * 105 / 100 + 1;
+        assert_eq!(territory_check(&g, us, &bar(need), enemy, false).err(), Some("power"));
+        let turn = g.game_turn();
+        g.teams[team].casus_belli[target] = Some(CasusBelli { cause: CasusBelliCause::Raided, until: Some(turn) });
+        let with = territory_check(&g, us, &bar(need), enemy, false).ok().expect("a target with a casus belli");
+        assert_eq!(with.score, plain.score + CASUS_BELLI_SCORE);
+        g.setup.game_turn = turn + 1;
+        assert_eq!(territory_check(&g, us, &bar(need), enemy, false).err(), Some("power"), "it ran out");
     }
 
     /// A mountain range from coast to coast is no way either.
