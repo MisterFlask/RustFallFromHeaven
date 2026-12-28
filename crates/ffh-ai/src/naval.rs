@@ -211,7 +211,7 @@ fn landing_ground(g: &Game, cp: PlotIdx) -> Vec<PlotIdx> {
         .collect()
 }
 
-/// What taking city `c` is worth (population, wonders -- no victory-plan coupling here).
+/// What taking city `c` is worth (population, wonders; the caller adds what the ending makes of it).
 fn amph_value(g: &Game, c: CityId) -> i64 {
     let city = &g.cities[c];
     400 + city.population as i64 * 100 + city.num_world_wonders as i64 * 300
@@ -360,7 +360,7 @@ pub fn amphibious_city_in(g: &Game, cache: Option<&crate::forecast::Cache>, p: P
         // The nearest port may lie on a lake, or on another sea (last: it floods the water).
         let Some((dist, staging)) = near.into_iter().find(|&(_, o)| waters.joins(g.city_plot(o), cp)) else { continue };
         let need = amph_need(g, p, c);
-        let value = amph_value(g, c);
+        let value = amph_value(g, c) + crate::ending::city_bonus(g, p, c) as i64;
         let score = value * 1000 / (need as i64 * 100 + dist as i64 * 25 + 200);
         let landed = army_near_city(g, p, cp);
         let amph = Amph { city: c, plot: cp, owner: other, staging, staging_plot: g.city_plot(staging), need, value, dist, score, landed, under_way: false, plan: None };

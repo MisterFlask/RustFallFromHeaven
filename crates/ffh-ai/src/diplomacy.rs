@@ -590,9 +590,9 @@ pub fn manage(g: &mut Game, v: &View) {
         // Reachable by land (a shared landmass, and a way over it) or by sea (an overseas city we can
         // ship an army to).
         let ways = LandWays::default();
-        // The Endless Winter's holder comes before the war we were preparing.
+        // Once Armageddon has begun, the war the ending calls for comes before the one we were preparing.
         if crate::ending::truce(g, p, target) && victory_war(g, p, &plan, &ways).is_some_and(|(t, _)| t != target) {
-            crate::trace!(g, p, "drops its war plan on team {:?} for the Endless Winter's holder", target);
+            crate::trace!(g, p, "drops its war plan on team {:?} for the ending's rival", target);
             g.team_ai_set_war_plan(team, target, None, true);
             crate::grand_plan::dropped(g, p, target);
             return;
@@ -645,8 +645,9 @@ pub fn manage(g: &mut Game, v: &View) {
         return;
     }
 
-    // The plan's spike has its attacker: the army is massed as for any war.
-    if let Some(target) = crate::grand_plan::strike_target(g, p) {
+    // The plan's spike has its attacker: the army is massed as for any war. (Not once Armageddon has
+    // begun and the ending calls for another war: `victory_war`, below.)
+    if let Some(target) = crate::grand_plan::strike_target(g, p).filter(|&t| !crate::ending::truce(g, p, t)) {
         crate::trace!(g, p, "prepares war on team {:?} for its spike", target);
         g.tel_war_reason(team, target, || "spike".to_string());
         g.tel_decision(p, "war_prep", &format!("team {}", target.0), "spike", 0, String::new);
@@ -1324,7 +1325,9 @@ fn magic_soften_pct(g: &Game, p: PlayerId) -> i32 {
 /// can reach over land within 20 plots whose weakest city we can take, whose defensive power
 /// is below ours (the rival's: below 1.5x ours). Returns the team and why.
 /// The victory plan's war gate against `other` (see [`victory_war`]): its defensive power at most
-/// `ratio_pct`% of our power, reachable over land within 20 plots with a way there ([`land_way`]), a city we can take. The score.
+/// `ratio_pct`% of our power, and a city we can take: over land within 20 plots with a way there
+/// ([`land_way`]), or, failing that, an overseas one we can ship an army to
+/// (`naval::amphibious_city`), as in [`territory_check`]. The score.
 fn victory_target(g: &Game, p: PlayerId, other: PlayerId, ratio_pct: i64, ways: &LandWays) -> Option<i64> {
     let team = g.players[p].team;
     let ours = g.team_get_power(team, true).max(1) as i64;
@@ -1342,10 +1345,8 @@ fn victory_target(g: &Game, p: PlayerId, other: PlayerId, ratio_pct: i64, ways: 
     if theirs * 100 > ours * ratio_pct {
         return None;
     }
-    let dist = reach_distance(g, team, ot)?;
-    if dist > 20 || !can_take_cities(g, p, other) || !ways.way(g, team, ot) {
-        return None;
-    }
+    let land = reach_distance(g, team, ot).filter(|&d| d <= 20 && can_take_cities(g, p, other) && ways.way(g, team, ot));
+    let dist = land.or_else(|| crate::naval::amphibious_city(g, p, other).map(|a| a.dist))?;
     Some(ours * 100 / theirs - dist as i64 * 6)
 }
 
@@ -1357,6 +1358,11 @@ fn rival_ratio(race: crate::victory::Race) -> i64 {
     } else {
         150
     }
+}
+
+/// Does `p` fight `rival` for the ending already, or could it begin that war now ([`victory_war`]'s gate)?
+pub(crate) fn ending_war(g: &Game, p: PlayerId, rival: PlayerId) -> bool {
+    g.at_war(g.players[p].team, g.players[rival].team) || victory_target(g, p, rival, crate::ending::WAR_RATIO, &LandWays::default()).is_some()
 }
 
 fn victory_war(g: &Game, p: PlayerId, plan: &crate::victory::Plan, ways: &LandWays) -> Option<(TeamId, &'static str)> {
@@ -1673,7 +1679,7 @@ pub(crate) fn want_peace(g: &Game, team: TeamId, enemy: TeamId, plan: &crate::vi
     if !g.crusades.is_empty() && g.player_ids().any(|p| g.players[p].alive && g.players[p].team == team && g.loan_general(p, enemy).is_some()) {
         return false;
     }
-    // The Endless Winter's holder comes before every other enemy (`ending.rs`).
+    // The Endless Winter's holder, then a lifeboat's, comes before every other enemy (`ending.rs`).
     if let Some(p) = team_leader(g, team).filter(|_| g.armageddon_began()) {
         if crate::ending::no_peace(g, p, enemy) {
             return false;
@@ -2357,6 +2363,35 @@ mod tests {
             g.plot_set_revealed(q, team, true, false, None, false);
         }
         assert!(reach_distance(&g, team, target).is_some() && !land_way(&g, team, target));
+    }
+
+    /// The war on a rival about to win crosses the sea when an army can be shipped to it, as the
+    /// war of expansion does.
+    #[test]
+    fn a_victory_war_crosses_the_sea() {
+        let mut g = crate::testkit::two_landmass_game(4);
+        let (us, rival) = (PlayerId(0), PlayerId(1));
+        g.player_init_city(us, 2, 5, true, true);
+        g.player_init_city(rival, 14, 3, true, true);
+        crate::testkit::remove_guards(&mut g);
+        let (team, target) = (g.players[us].team, g.players[rival].team);
+        g.team_meet(team, target, false);
+        let d = g.d;
+        for tech in d.techs.keys().filter(|&t| d.techs[t].card.is_none()) {
+            g.team_set_has_tech(team, tech, true, Some(us), false, false);
+        }
+        g.player_init_unit(rival, d.t("UNIT_SCOUT"), 14, 3, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        assert_eq!(reach_distance(&g, team, target), None);
+        let gate = |g: &Game| victory_target(g, us, rival, 1_000_000, &LandWays::default()).is_some();
+        assert!(!gate(&g), "no army to ship");
+        for _ in 0..4 {
+            g.player_init_unit(us, d.t("UNIT_AXEMAN"), 2, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        }
+        for _ in 0..2 {
+            g.player_init_unit(us, d.t("UNIT_GALLEON"), 1, 5, Some(UnitAIType::UNITAI_ASSAULT_SEA), None);
+        }
+        assert!(crate::naval::amphibious_city(&g, us, rival).is_some(), "the fixture: an army to ship");
+        assert!(gate(&g));
     }
 
     #[test]

@@ -2134,6 +2134,7 @@ ported; the judgement is here. Only what a human could see is read.
   Then we capitulate to the enemy doing the most damage, whatever we think of it. This comes
   after the peace offer that turn failed.
 - **Asked** to become someone's vassal (by a human or an AI): we agree when the same tests hold.
+- **During the ending** none of these: "The Armageddon ending" below.
 - **As the master:** a vassal is taken unless its wars would drag us into one against a stronger
   civ, a friend or a treaty partner. A capitulation is taken unless the loser has two cities or
   fewer and we can press the conquest; then we take the cities instead.
@@ -5132,10 +5133,13 @@ Nothing happens before the counter reaches 100. From then on each civilization h
   cannot raze, keeps 3 more defenders (`ending::guard`).
 - **None**: a vassal (it cannot win), a civilization with no city.
 
+A civilization with one of the other three stances neither offers nor agrees to become a vassal, nor
+capitulates (`ending::stays_free`): a vassal loses as surely as the dead do.
+
 **The Endless Winter** (2026-12-26) comes before every lifeboat (`ending::throne`). While its holder
 would win, its city is the first target of every civilization that is nobody's vassal, whatever its
 stance: worth 12000, and its owner is the plan's rival when a city of theirs is within 20 tiles of
-ours over land, ahead of a nearer lifeboat's holder. Meanwhile such a civilization wants peace with
+ours over land or an army can be shipped to it, ahead of a nearer lifeboat's holder. Meanwhile such a civilization wants peace with
 every other enemy (`ending::truce`, in `diplomacy::want_peace`), and nobody who would lose by the
 winter makes peace with its holder, however the war goes (`ending::no_peace`). A war prepared on somebody else
 is dropped for the holder's, which is declared after at most 12 turns of preparation (`THRONE_WAIT`; 40
@@ -5162,7 +5166,11 @@ What a target does, through the machinery that already stops a rival near victor
 - **War**: the owner of the nearest target is the plan's rival (`victory::plan`), which
   prepares the war, refuses the peace and weighs the deals as for any rival near victory. The
   bar is lower: the war is declared unless the holder's defense is more than four times our
-  power (`ending::WAR_RATIO`; 1.5 times for another rival).
+  power (`ending::WAR_RATIO`; 1.5 times for another rival). It crosses the sea when an army can be
+  shipped to a city of the rival (`victory_target`, by `naval::amphibious_city`, which prefers the
+  target's city). While that war is fought or could begin, the civilization wants peace with
+  every enemy that has no target of its own, and drops a war or a spike prepared on one
+  (`ending::truce`, as for the Endless Winter).
 - **A captured lifeboat** is kept by a mortal civilization and razed by
   the demonic side, except Carcosa, which nobody can raze (`ending::raze_captured`).
 - **Its own lifeboats** the demonic side razes once no other is left to take
@@ -5180,8 +5188,7 @@ ten or more turns after the capture. Those two (reaching a far Carcosa, and the 
 the holder) are the first counted failures for the next round.
 
 Preparing a lifeboat before 100 and finishing one during the timer is the planner's
-("Victory pursuit" above, 2026-12-14). Not done: Hyborem's Contract; crossing the sea to a lifeboat with no land route (Carcosa with no landmass within
-its bridges' reach).
+("Victory pursuit" above, 2026-12-14). Not done: Hyborem's Contract.
 
 ## Looked promising on development seeds, failed on fresh ones
 

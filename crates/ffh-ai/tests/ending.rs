@@ -258,6 +258,34 @@ fn enemies_make_peace_to_stop_the_endless_winter() {
     assert!(!ending::truce(&g, BANNOR, elves), "the holder wants none for this");
 }
 
+/// So do the enemies of a lifeboat's holder, when one of them fights it; the holder does not.
+#[test]
+fn enemies_make_peace_to_take_a_lifeboat() {
+    let mut g = game();
+    begin(&mut g);
+    give_carcosa(&mut g, BANNOR);
+    let (bannor, elves, sheaim) = (g.players[BANNOR].team, g.players[ELVES].team, g.players[SHEAIM].team);
+    g.team_declare_war(elves, bannor, false, None);
+    assert_eq!(ending::rival(&g, ELVES), Some(BANNOR));
+    assert!(ending::truce(&g, ELVES, sheaim), "a war beside the one for the lifeboat");
+    assert!(!ending::truce(&g, ELVES, bannor), "no peace with the holder for this");
+    assert!(!ending::truce(&g, BANNOR, sheaim), "the holder has nothing to take");
+}
+
+/// An enemy that holds a lifeboat too is no distraction from the nearer holder.
+#[test]
+fn two_holders_are_two_targets() {
+    let mut g = game();
+    legendary_capital(&mut g);
+    begin(&mut g);
+    give_carcosa(&mut g, SHEAIM);
+    let (bannor, elves, sheaim) = (g.players[BANNOR].team, g.players[ELVES].team, g.players[SHEAIM].team);
+    assert_eq!(ending::targets(&g, BANNOR).len(), 2);
+    g.team_declare_war(bannor, elves, false, None);
+    g.team_declare_war(bannor, sheaim, false, None);
+    assert!(!ending::truce(&g, BANNOR, elves) && !ending::truce(&g, BANNOR, sheaim));
+}
+
 /// City `c` has production in `order`, first in its queue.
 fn begin_build(g: &mut Game, c: CityId, order: OrderType, data: i32) {
     g.city_clear_order_queue(c);
