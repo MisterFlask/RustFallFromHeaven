@@ -1644,9 +1644,10 @@ fn project_weight(g: &Game, c: CityId, pr: ProjectType) -> i32 {
 const GENESIS_MIN_GAIN: i32 = 50;
 
 /// What a step of warming (`cf_genesis`) adds to the yields of `p`'s land that its cities can work, a
-/// food counted 3, a hammer 2, and a commerce 1.
+/// food counted 3 (nothing for a player that ignores food), a hammer 2, and a commerce 1.
 fn genesis_gain(g: &Game, p: PlayerId) -> i32 {
     let d = g.d;
+    let food = if g.players[p].ignore_food { 0 } else { 3 };
     let steps = [
         ("TERRAIN_SNOW", "TERRAIN_TUNDRA"),
         ("TERRAIN_TUNDRA", "TERRAIN_PLAINS"),
@@ -1658,7 +1659,7 @@ fn genesis_gain(g: &Game, p: PlayerId) -> i32 {
     ];
     let worth = |t: TerrainType| {
         let y = &d.terrains[t].yield_;
-        3 * y[YieldType::YIELD_FOOD.idx()] + 2 * y[YieldType::YIELD_PRODUCTION.idx()] + y[YieldType::YIELD_COMMERCE.idx()]
+        food * y[YieldType::YIELD_FOOD.idx()] + 2 * y[YieldType::YIELD_PRODUCTION.idx()] + y[YieldType::YIELD_COMMERCE.idx()]
     };
     let gains: Vec<(TerrainType, i32)> = steps.iter().map(|&(from, to)| (d.t::<TerrainType>(from), worth(d.t::<TerrainType>(to)) - worth(d.t::<TerrainType>(from)))).collect();
     g.map
@@ -3752,7 +3753,10 @@ mod tests {
                 g.plot_set_terrain_type(q, d.t("TERRAIN_DESERT"), false);
             }
         }
-        assert!(weight(&g, genesis) > 0, "desert");
+        let desert = weight(&g, genesis);
+        assert!(desert > 0, "desert");
+        g.players[p].ignore_food = true;
+        assert!(weight(&g, genesis) < desert, "food is nothing to us");
 
         let phoenix = "PROJECT_BLOOD_OF_THE_PHOENIX";
         let warrior = d.t::<UnitType>("UNIT_WARRIOR");
