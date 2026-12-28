@@ -289,9 +289,8 @@ pub fn army_size(g: &Game, p: PlayerId) -> i32 {
     n
 }
 
-/// Army units within 3 plots of our city nearest to `target`'s cities (on a shared landmass):
-/// the force staged for a war against it.
-pub(crate) fn staged_army(g: &Game, p: PlayerId, target: TeamId) -> i32 {
+/// Our city nearest to a city of `target` on its landmass.
+fn border_city(g: &Game, p: PlayerId, target: TeamId) -> Option<PlotIdx> {
     let mut best: Option<(i32, CityId)> = None;
     for &c in &g.players[p].cities {
         let area = g.map.plots[g.city_plot(c)].area;
@@ -304,14 +303,21 @@ pub(crate) fn staged_army(g: &Game, p: PlayerId, target: TeamId) -> i32 {
                     continue;
                 }
                 let d = g.plot_distance(g.cities[c].x, g.cities[c].y, g.cities[o].x, g.cities[o].y);
-                if best.map_or(true, |(b, bc)| (d, c) < (b, bc)) {
+                if best.map_or(true, |b| (d, c) < b) {
                     best = Some((d, c));
                 }
             }
         }
     }
-    let Some((_, rally)) = best else { return 0 };
-    let (rx, ry) = (g.cities[rally].x, g.cities[rally].y);
+    best.map(|(_, c)| g.city_plot(c))
+}
+
+/// Army units within 3 plots of the city where the campaign gathers them for a war against `target`
+/// (`campaign::gathering_plot`): the force staged for it. While the campaign has no operation against it,
+/// of our city nearest to a city of theirs (on a shared landmass).
+pub(crate) fn staged_army(g: &Game, p: PlayerId, target: TeamId) -> i32 {
+    let Some(rally) = crate::campaign::gathering_plot(g, p, target).or_else(|| border_city(g, p, target)) else { return 0 };
+    let (rx, ry) = g.map.xy(rally);
     let army = [UnitAIType::UNITAI_ATTACK, UnitAIType::UNITAI_ATTACK_CITY, UnitAIType::UNITAI_COLLATERAL, UnitAIType::UNITAI_COUNTER];
     g.players[p]
         .units
@@ -2298,6 +2304,35 @@ mod tests {
             assert!(!raze_conquered_city(&g, p, far), "player {} keeps it (without the wonder: raze = {plain})", p.0);
             g.cities[far].wonder = None;
         }
+    }
+
+    /// The army is staged for a war where the campaign gathers it: not at our city nearest to a city of
+    /// theirs that nobody has found, while the operation is against another.
+    #[test]
+    fn the_army_is_staged_where_the_campaign_gathers_it() {
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        let mut g = one_landmass_game(41);
+        let (ours, theirs) = (g.players[us].team, g.players[them].team);
+        let west = g.player_init_city(us, 3, 5, true, true);
+        let east = g.player_init_city(us, 13, 5, true, true);
+        let known = g.player_init_city(them, 7, 5, true, true);
+        let hidden = g.player_init_city(them, 16, 5, true, true);
+        let (kp, hp) = (g.city_plot(known), g.city_plot(hidden));
+        g.map.plots[kp].revealed[ours] = true;
+        g.map.plots[hp].revealed[ours] = false;
+        g.team_meet(ours, theirs, false);
+        g.teams[ours].ai_war_plan[theirs] = Some(WarPlanType::WARPLAN_PREPARING_LIMITED);
+        assert_eq!(border_city(&g, us, theirs), Some(g.city_plot(east)));
+        assert_eq!(staged_army(&g, us, theirs), 0, "no army");
+        for _ in 0..3 {
+            g.player_init_unit(us, g.d.t::<UnitType>("UNIT_AXEMAN"), 3, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        }
+        assert_eq!(crate::campaign::gathering_plot(&g, us, theirs), Some(g.city_plot(west)));
+        assert_eq!(staged_army(&g, us, theirs), 3);
+        // With no city of theirs found there is no operation: our city nearest to them.
+        g.map.plots[kp].revealed[ours] = false;
+        assert_eq!(crate::campaign::gathering_plot(&g, us, theirs), None);
+        assert_eq!(staged_army(&g, us, theirs), 0);
     }
 
     /// Two members of one council like each other for it: +3 in the Overcouncil, +1 in the

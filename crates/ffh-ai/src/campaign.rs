@@ -1129,6 +1129,15 @@ fn rally_city(g: &Game, p: PlayerId, tp: PlotIdx, reference: Option<UnitId>) -> 
         .find(|&q| stack.map_or(true, |(grp, here)| q == here || g.group_find_path(grp, here, q, MOVE_IGNORE_DANGER).is_some()))
 }
 
+/// Where the campaign gathers the army of `p` for the war it prepares on team `target`: the rally city of
+/// the operation [`plan`] would build now. None without one (no city of theirs revealed, say).
+pub(crate) fn gathering_plot(g: &Game, p: PlayerId, target: TeamId) -> Option<PlotIdx> {
+    let mut ways = Ways::default();
+    let (cand, ..) = choose_target(g, p, &mut ways).filter(|(c, ..)| c.civ && g.players[g.cities[c.city].owner].team == target)?;
+    let reference = op_groups(g, p, &cand, &mut ways).into_iter().find_map(|(_, grp)| g.group_get_head_unit(grp))?;
+    rally_city(g, p, cand.plot, Some(reference))
+}
+
 /// The plot two plots from the target where the stacks gather: land we can enter, no enemy
 /// unit on it; one from which the city can be seen (high ground: the stacks there see its
 /// garrison and decide without stepping next to it), then the best defense, nearest our rally

@@ -2135,7 +2135,8 @@ reachable (inert where they are across the water), with captures and economy sli
 traded -- a secondary bias that does not cost the primary. The
 war plan starts as `WARPLAN_PREPARING_*` (production builds the army,
 stacks gather on the rally city) and is declared when the army is ready and two thirds of it
-stands within 3 plots of our city nearest to the target (or after 40 turns; against a team we cannot
+stands within 3 plots of the city where the campaign gathers it (`campaign::gathering_plot`; our city
+nearest to theirs while there is no operation), or after 40 turns (against a team we cannot
 reach by land, when the force the fleet sails with is aboard in the staging port or landed,
 `naval::invasion_ready`): an expert declares
 with the army at the border, so the war's first turns (and the ten before peace is possible) are
@@ -2510,7 +2511,7 @@ army never reached or never attacked a city (21 before). The hold on the enemy's
 on the rebased lineage at its 6 firings: the winner's cities +0.04, the enemy's -0.54 (t -2.0).
 Still open:
 - wars declared with the army far from its target. A war is declared once the army is staged at
-  our city nearest theirs, up to 16 plots from the target; a war declared from 10 or more plots
+  the campaign's rally city, up to 16 plots from the target; a war declared from 10 or more plots
   took a city 4 times in 20;
 - a master's peace while the army marches on its vassal's city: the peace ends that war too,
   but the rule reads only the enemy's own cities (2 of the 42 accepted cash-outs that ended
