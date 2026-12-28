@@ -362,8 +362,8 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
    - **field armies** (`military.rs`), see below;
    - **explorers** reveal the nearest unknown area and goody huts they have a way to, one turn at a
      time, first those with a way over plots no enemy they see can reach (`units::safe_goal`: the best
-     within 8 turns, else within 24, each turn ending nearer it on such a way), else as near the best
-     goal as is safe (a multi-turn move gets no orders until it ends, and explorers
+     within 8 turns, else within 24, counted along that way, each turn ending nearer it), else as near
+     the best goal as is safe (a multi-turn move gets no orders until it ends, and explorers
      walked on into the animals their first steps revealed; and until 2026-12-27 a goal behind a
      barbarian city's units kept them standing in front of it for dozens of turns); with nothing safe in reach while a
      fifth of the home landmass is unknown (before turn 150) they wait in a city, then join the
@@ -2283,8 +2283,8 @@ paid whenever a demand was (and, worth 0, recorded no tribute, so it could be re
 gold bought a city at peace. `trade()` (AI<->AI) and `offers.rs` (AI->human) buy the resource we
 most want of those we have none of, a neighbour can spare and sells us (`bonus_trade_denial`), and we
 can pay for (`trade::buy_resource_offer`): with a surplus of ours, with gold, or, to an AI, with gold
-a turn while we would still make gold at the target research share (`gold_per_turn_for_price`); only
-at peace with civs we like. A resource paid by the turn is given up after 20 turns when the gold
+a turn while that leaves us, at the peacetime research share, a surplus of a tenth of our commerce
+(`gold_per_turn_for_price`); only at peace with civs we like. A resource paid by the turn is given up after 20 turns when the gold
 costs over 1.5 times what losing it would (`keeps_paying`, in `reconsider_deals`). `trade()` also offers its
 map for theirs when theirs is worth at least 30 points to us (`trade::map_offer`:
 about 60 unseen land plots) and no less than ours is to them, with gold for the difference; the side

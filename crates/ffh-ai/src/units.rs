@@ -977,7 +977,7 @@ fn explore(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     // until it ends, and explorers walked on into the animals the first steps revealed (nearly
     // every scout died, most a few turns out). A goal with a safe way to it comes before a better
     // one without, a far one too; with none, as near the best goal as is safe.
-    let bound = EXPLORE_TURNS.into_iter().find_map(|turns| safe_goal(g, v, u, turns)).or_else(|| {
+    let bound = safe_goal(g, v, u).or_else(|| {
         let plot = explore_target(g, v, u)?;
         Some((plot, safe_step(g, v, grp, u, plot)))
     });
@@ -1071,23 +1071,26 @@ const REFUSED_NEAR: i32 = 3;
 /// plots or a goody hut, per turn of travel, away from danger and other explorers' goals, and to
 /// which the rules find a way (the flood also crosses unrevealed land behind closed borders).
 pub(crate) fn explore_target(g: &Game, v: &mut View, u: UnitId) -> Option<PlotIdx> {
-    let reach = v.flood.run(g, u, EXPLORE_TURNS[0], false);
-    explore_goal(g, v, u, &reach, |_| true)
+    let reach = v.flood.run(g, u, EXPLORE_TURNS, false);
+    explore_goal(g, v, u, &reach, |r, worth| Some(worth * 10 / (r.turns + 1)))
 }
 
-/// How far off, in turns, an explorer looks for its next goal; and how far when it has no safe way to
-/// any of those ([`safe_goal`]).
-const EXPLORE_TURNS: [i32; 2] = [8, 24];
+/// How far off, in turns, an explorer looks for its next goal; and how far for one it has a safe way
+/// to when none of those is near ([`safe_goal`]).
+const EXPLORE_TURNS: i32 = 8;
+const EXPLORE_FAR_TURNS: i32 = 24;
 
-/// The goal within `turns` turns ([`explore_goal`]) that explorer `u` can walk to over plots no
-/// enemy we see can reach, and where it ends this turn on such a way: where the rules' way there
-/// ends today when that is a step along a safe way, else the plot it reaches today that is fewest
-/// steps from the goal on one. Every turn ends nearer the goal, so an explorer kept from one goal
-/// by enemies that do not leave (a barbarian city's) goes round them or to another goal instead of
-/// standing in front of them, and does not turn back to the first the turn after.
-fn safe_goal(g: &Game, v: &mut View, u: UnitId, turns: i32) -> Option<(PlotIdx, PlotIdx)> {
+/// The goal ([`explore_goal`]) that explorer `u` can walk to over plots no enemy can reach, and where
+/// it ends this turn on such a way: where the rules' way there ends today when that is a step along
+/// a safe way, else the plot it reaches today that is fewest steps from the goal on one. A goal at
+/// most [`EXPLORE_TURNS`] turns off comes first, then one up to [`EXPLORE_FAR_TURNS`]. How far a goal
+/// is counts in steps of the safe way, not in turns of the straight one: every turn brings the
+/// explorer nearer its goal by that count, so the goal only gains on the others. (Weighed by the
+/// straight way, a goal behind a barbarian city lost to another at the first step of the way round
+/// and won again after the first step back: the explorer went to and fro.)
+fn safe_goal(g: &Game, v: &mut View, u: UnitId) -> Option<(PlotIdx, PlotIdx)> {
     let here = g.unit_plot(u);
-    let reach = v.flood.run(g, u, turns, false);
+    let reach = v.flood.run(g, u, EXPLORE_FAR_TURNS, false);
     // The plots a safe way may pass: no danger, and no foreign city.
     let mut safe = vec![false; g.map.num_plots()];
     for r in &reach {
@@ -1095,7 +1098,14 @@ fn safe_goal(g: &Game, v: &mut View, u: UnitId, turns: i32) -> Option<(PlotIdx, 
     }
     safe[here.idx()] = true;
     let from_here = steps_over(g, &safe, here);
-    let goal = explore_goal(g, v, u, &reach, |q| from_here[q.idx()] != i32::MAX)?;
+    let moves = g.unit_base_moves(u).max(1);
+    let within = |turns: i32| {
+        explore_goal(g, v, u, &reach, |r, worth| {
+            let steps = from_here[r.plot.idx()];
+            (steps <= turns.saturating_mul(moves)).then(|| worth * 100 * moves / (steps + moves))
+        })
+    };
+    let goal = within(EXPLORE_TURNS).or_else(|| within(EXPLORE_FAR_TURNS))?;
     let today = v.flood.run(g, u, 0, false);
     if today.iter().any(|r| r.plot == goal) {
         return Some((goal, goal));
@@ -1132,15 +1142,16 @@ fn steps_over(g: &Game, safe: &[bool], from: PlotIdx) -> Vec<i32> {
     steps
 }
 
-/// [`explore_target`]'s choice among the plots of `reach` that `open` accepts.
-fn explore_goal(g: &Game, v: &View, u: UnitId, reach: &[Reached], open: impl Fn(PlotIdx) -> bool) -> Option<PlotIdx> {
+/// The best goal of [`explore_target`]'s kind among the plots of `reach`: the highest `score` of a
+/// plot and its worth (10 a plot it would reveal, 600 a goody hut), `None` for a plot not to consider.
+fn explore_goal(g: &Game, v: &View, u: UnitId, reach: &[Reached], score: impl Fn(&Reached, i32) -> Option<i32>) -> Option<PlotIdx> {
     let team = v.team;
     let mut goals: Vec<(i32, Reached)> = Vec::new();
     for r in reach {
         if r.turns == 0 && r.plot == g.unit_plot(u) {
             continue;
         }
-        if v.danger_at(r.plot) > attack_power(g, u) || v.is_claimed(r.plot) || !open(r.plot) {
+        if v.danger_at(r.plot) > attack_power(g, u) || v.is_claimed(r.plot) {
             continue;
         }
         let (x, y) = g.map.xy(r.plot);
@@ -1158,7 +1169,9 @@ fn explore_goal(g: &Game, v: &View, u: UnitId, reach: &[Reached], open: impl Fn(
         if unrevealed == 0 && goody == 0 {
             continue;
         }
-        goals.push(((unrevealed * 10 + goody * 10) * 10 / (r.turns + 1), *r));
+        if let Some(s) = score(r, unrevealed * 10 + goody * 10) {
+            goals.push((s, *r));
+        }
     }
     // Best score first; ties: the reach order (stable sort).
     goals.sort_by_key(|&(score, _)| std::cmp::Reverse(score));
@@ -1920,6 +1933,47 @@ mod tests {
             assert!(x < last || x <= 4, "turn {turn}: from {last} to {x}");
             assert_eq!(v.danger_at(g.unit_plot(scout)), 0, "turn {turn}");
             last = x;
+        }
+    }
+
+    /// Two corridors joined at both ends, unknown land at both, an enemy in the southern one: the way the
+    /// Scout can take to the land behind it first leads away from it. It does not go to and fro
+    /// between the two.
+    #[test]
+    fn an_explorer_does_not_go_to_and_fro() {
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        for x in 6..=9 {
+            let (mut g, scout) = scout_game(x, 15);
+            let team = g.players[us].team;
+            g.unit_set_xy(scout, x, 7, true);
+            for q in g.map.plot_ids().collect::<Vec<_>>() {
+                if g.map.xy(q).0 <= 2 && !g.plot_is_water(q) {
+                    g.plot_set_revealed(q, team, false, false, None, false);
+                }
+            }
+            for col in 5..=13 {
+                g.plot_set_plot_type(g.map.plot_xy(col, 5).unwrap(), PlotType::PLOT_PEAK, false);
+            }
+            g.team_declare_war(team, g.players[them].team, true, None);
+            g.player_init_unit(them, g.d.t::<UnitType>("UNIT_AXEMAN"), 12, 8, Some(UnitAIType::UNITAI_ATTACK), None);
+            let mut at = vec![g.unit_plot(scout)];
+            for turn in 0..10 {
+                let grp = g.units[scout].group.unwrap();
+                g.group_clear_mission_queue(grp);
+                g.group_set_activity_type(grp, ActivityType::ACTIVITY_AWAKE);
+                g.units[scout].moves = 0;
+                let mut v = View::new(&g, us);
+                if safe_goal(&g, &mut v, scout).is_none() {
+                    break;
+                }
+                explore(&mut g, &mut v, grp, scout);
+                at.push(g.unit_plot(scout));
+                assert_eq!(v.danger_at(g.unit_plot(scout)), 0, "turn {turn}");
+                let n = at.len();
+                assert_ne!(at[n - 1], at[n - 2], "turn {turn}: stands still");
+                assert!(n < 5 || at[n - 1] != at[n - 3] || at[n - 1] != at[n - 5], "turn {turn}: to and fro {:?}", at.iter().map(|&q| g.map.xy(q)).collect::<Vec<_>>());
+            }
+            assert!(at.len() > 2, "it had somewhere to go");
         }
     }
 
