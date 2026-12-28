@@ -891,7 +891,8 @@ mod tests {
             let ai = Ai::new();
             let mut v = View::new(&g, p);
             settler(&ai, &mut g, &mut v, grp, u);
-            assert_eq!(!g.units.contains(u), gone, "age {age}, stood {stood}, site {site}");
+            // (A scrapped unit is dead at once and leaves the list later.)
+            assert_eq!(!g.units.contains(u) || g.units[u].death_delay, gone, "age {age}, stood {stood}, site {site}");
             assert!(g.units.contains(e));
         }
         // In the field it walks home.

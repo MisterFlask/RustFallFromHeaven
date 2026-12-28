@@ -2729,6 +2729,8 @@ mod tests {
         g.player_set_last_state_religion(p, Some(veil));
         g.city_set_num_real_building(c, temple, 1);
         g.city_set_population(other, 6);
+        // (The Temple alone: no happiness from the religion itself.)
+        g.players[p].state_religion_happiness = 0;
         let (u, score) = missionary_home(&g, c).expect("a missionary");
         assert!(d.units[u].religion_spreads[veil] > 0);
         g.city_set_has_religion(other, veil, true, false, false);
