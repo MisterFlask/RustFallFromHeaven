@@ -2516,7 +2516,9 @@ city to attack counts wars of conquest only (`team_at_full_war`):
   (`stranded::war_target_on`), since 2026-12-23;
 - the cities overseas that make a sea-range technology worth more (`research::sea_targets`), since
   2026-12-23;
-- the Raiders' raidable cities (`raids::raidable`).
+- the Raiders' raidable cities (`raids::raidable`);
+- the main army's war (`armies::war_team`), since 2026-12-27: until then a raid war sized a conquest army and
+  placed orders for it.
 
 **No stack crosses the cap by accident.** A raid enemy's land is closed to every group of ours
 that stands in squads, except the raiding party (`raid_wars::off_limits`). Civilians may
@@ -2681,7 +2683,10 @@ marching recruits").
 
 - **The main army and its target size.** At war, or preparing one, the main field army is the
   largest army of at least two units not disbanding (the nearest to the enemy's
-  cities on ties); its target size (`Army::target_size`, the AI's bookkeeping: the rules do not
+  cities on ties), an army with a way by land to a city of theirs before one without (shut in by a third
+  team's closed borders, or on another landmass). The enemy is the team the war is prepared against, else
+  one at war with us, raid wars left out: of several, the one the campaign's stacks were last sent
+  against, else the nearest by land (`armies::war_team`). Its target size (`Army::target_size`, the AI's bookkeeping: the rules do not
   read it) is the army the war needs (`diplomacy::army_needed_for_war`), and no other army has one
   (at peace, none). The main army so far stays the main one while it is at least two thirds the
   size of the largest. (Until supply lines were removed, 2026-11-29, an army out of supply was no
@@ -2910,13 +2915,16 @@ lanes (`warships::guard`).
 
 **Open borders** (`open_borders_why`): a trade-route reason is one attitude step (2 on
 `diplomacy::relation`'s scale) toward open borders, for the side deciding (offering, answering, or
-keeping a deal). The reason holds when either:
+keeping a deal). The reason holds when any of:
 - a route of ours to their cities would pay us more than our best domestic pair (with a route
   free) or our least-paying route (with none); or
 - a route of theirs into our cities would pay our city at least 100 hundredths a turn (the
-  destination's share: commerce for nothing).
+  destination's share: commerce for nothing); or
+- most of our field units on the landmass of an enemy's city (one of the three nearest ours) have no way
+  to it, and most would have one over their land (`campaign::passage_wanted`, since 2026-12-27: not a
+  trade reason, but our army does nothing for the whole war without it).
 
-Both are estimated with the plot distance as the length (`route_pay_total_x100`, over land, growth
+The first two are estimated with the plot distance as the length (`route_pay_total_x100`, over land, growth
 0): no path search. Never with the team we prepare a war on or our worst enemy. With the reason, a
 deal is kept whatever the attitude (`keep_deal`, for a human partner: between AIs only a rules
 denial cancels), and right after a peace the AI offers open borders again when the reason holds.
@@ -2946,7 +2954,8 @@ Telemetry (`decisions.caravan`): `ask` / `ask_replace` (a Caravan put in product
 refusal's key), `cargo` (why `luxury_new`, `luxury_cargo`, `strategic_*`, `mana_*`: the class and
 the premium level; value the premium), `offer_skipped` (`patrolled_sea`), `attack` (`war` /
 `hidden`, plunder as value), `open_borders` (`route_reason_offer_own` / `_inbound`,
-`route_reason_accept_own` / `_inbound`, `route_reason_signed`, `no_tech`, `item_refused`).
+`route_reason_accept_own` / `_inbound`, `route_reason_signed`,
+`army_reason_offer`, `army_reason_accept`, `army_reason_signed`, `no_tech`, `item_refused`).
 Measures: docs/TRADE.md, section 10.
 
 ## Governors (`governor.rs`)

@@ -342,6 +342,23 @@ fn city_value(g: &Game, p: PlayerId, c: CityId, dist: i32, plan: &crate::victory
     v
 }
 
+/// The teams `p` attacks the cities of: those it is at war with, raid wars left out (no city of a raid
+/// war's enemy is attacked, docs/RAIDS.md, section 13), and none for a vassal whose master does not let
+/// it attack.
+fn war_enemies(g: &Game, p: PlayerId) -> Vec<TeamId> {
+    let team = g.players[p].team;
+    if !may_attack(g, team) {
+        return Vec::new();
+    }
+    let barb = g.barbarian_team();
+    g.teams.keys().filter(|&t| t != team && t != barb && g.teams[t].alive_count > 0 && g.team_at_full_war(team, t)).collect()
+}
+
+/// A free team, or a vassal its master lets attack.
+fn may_attack(g: &Game, team: TeamId) -> bool {
+    !g.team_is_a_vassal(team) || g.teams[team].vassal_war_offense && g.teams[team].vassal_mandate != ffh_core::vassals::VassalMandate::Economy
+}
+
 /// Cities our army may campaign against: enemy civ cities at war (or the civ we prepare a war
 /// against), else barbarian cities near our lands -- revealed, on a landmass where we have a
 /// city, and with a way to them from a city or a stack of ours ([`Ways::any`]). Returns the
@@ -349,14 +366,9 @@ fn city_value(g: &Game, p: PlayerId, c: CityId, dist: i32, plan: &crate::victory
 fn candidates(g: &Game, p: PlayerId, ways: &mut Ways) -> (Vec<Cand>, bool) {
     let team = g.players[p].team;
     let barb = g.barbarian_team();
-    // (A raid war's enemy is no target: no city of it is attacked, docs/RAIDS.md, section 13.)
     let vassal = g.team_is_a_vassal(team);
-    let vassal_can_offend = !vassal || (g.teams[team].vassal_war_offense && g.teams[team].vassal_mandate != ffh_core::vassals::VassalMandate::Economy);
-    let war: Vec<TeamId> = if vassal_can_offend {
-        g.teams.keys().filter(|&t| t != team && t != barb && g.teams[t].alive_count > 0 && g.team_at_full_war(team, t)).collect()
-    } else {
-        Vec::new()
-    };
+    let vassal_can_offend = may_attack(g, team);
+    let war = war_enemies(g, p);
     let preparing = if war.is_empty() && vassal_can_offend { crate::diplomacy::preparing_target(g, team) } else { None };
     let assault_wp = if vassal && vassal_can_offend {
         match g.teams[team].vassal_waypoint {
@@ -443,7 +455,7 @@ fn force_for(g: &Game, p: PlayerId, cand: &Cand, ways: &mut Ways) -> Vec<UnitId>
 }
 
 /// A field army group (what `military::army` commands), on land, not aboard a ship.
-fn army_group(g: &Game, grp: GroupId) -> bool {
+pub(crate) fn army_group(g: &Game, grp: GroupId) -> bool {
     let Some(head) = g.group_get_head_unit(grp) else { return false };
     if g.unit_is_cargo(head) || g.unit_get_domain_type(head) != DomainType::DOMAIN_LAND {
         return false;
@@ -588,6 +600,74 @@ pub fn plan(g: &Game, v: &mut View) {
     if let Some(op) = build_op(g, v, cand, need, groups) {
         v.campaign.ops.push(op);
     }
+}
+
+/// The team the campaign's stacks were last sent against, of the teams in `foes`: the owner of the
+/// city the most of our units have as the target of their last campaign order.
+pub(crate) fn last_enemy(g: &Game, p: PlayerId, foes: &[TeamId]) -> Option<TeamId> {
+    let mut units = vec![0; foes.len()];
+    for &grp in &g.players[p].groups {
+        let Some(c) = tagged(g, grp).and_then(|q| g.map.plots[q].plot_city) else { continue };
+        let owner = g.players[g.cities[c].owner].team;
+        if let Some(i) = foes.iter().position(|&t| t == owner) {
+            units[i] += g.groups[grp].units.len();
+        }
+    }
+    (0..foes.len()).filter(|&i| units[i] > 0).max_by_key(|&i| (units[i], std::cmp::Reverse(foes[i]))).map(|i| foes[i])
+}
+
+/// The first of our groups `ranked` with a way by land to a city of team `foe` that we have found.
+pub(crate) fn first_with_a_way_to(g: &Game, p: PlayerId, foe: TeamId, ranked: impl IntoIterator<Item = GroupId>) -> Option<GroupId> {
+    let team = g.players[p].team;
+    let cities: Vec<CityId> = g.cities.iter().filter(|(c, city)| g.players[city.owner].team == foe && g.map.plots[g.city_plot(*c)].revealed[team]).map(|(c, _)| c).collect();
+    if cities.is_empty() {
+        return None;
+    }
+    let mut ways = Ways::default();
+    ranked.into_iter().find(|&grp| {
+        let area = g.group_plot(grp).and_then(|q| g.map.plots[q].area);
+        cities.iter().any(|&c| g.map.plots[g.city_plot(c)].area == area && ways.group(g, grp, c))
+    })
+}
+
+/// Would the land of `other`'s team, open to us, give most of our field units a way to a city of an enemy
+/// they are shut off from now: most of those on its landmass have no way to it, and most would have one?
+/// (An army behind a neighbour's closed borders does nothing for the whole war.)
+pub(crate) fn passage_wanted(g: &Game, p: PlayerId, other: PlayerId) -> bool {
+    let (team, ot) = (g.players[p].team, g.players[other].team);
+    let foes = war_enemies(g, p);
+    if foes.is_empty() || foes.contains(&ot) || g.team_is_open_borders(team, ot) {
+        return false;
+    }
+    let mut cities: Vec<(i32, CityId)> = Vec::new();
+    for (c, city) in g.cities.iter() {
+        let cp = g.city_plot(c);
+        if !foes.contains(&g.players[city.owner].team) || !g.map.plots[cp].revealed[team] {
+            continue;
+        }
+        let near = g.players[p].cities.iter().filter(|&&o| g.map.plots[g.city_plot(o)].area == g.map.plots[cp].area).map(|&o| g.plot_distance(g.cities[o].x, g.cities[o].y, city.x, city.y)).min();
+        cities.extend(near.filter(|&d| d <= 20).map(|d| (d, c)));
+    }
+    cities.sort();
+    let mut ways = Ways::default();
+    cities.into_iter().take(3).any(|(_, c)| {
+        let to = g.city_plot(c);
+        let area = g.map.plots[to].area;
+        let mut war = ways.war(g, team, g.players[g.cities[c].owner].team);
+        war[ot.idx()] = true;
+        let opened = Walk::of(g, team, &[], &war).ground(g, team, to);
+        let (mut all, mut now, mut then) = (0, 0, 0);
+        for &grp in g.players[p].groups.iter().filter(|&&grp| army_group_on(g, grp, area)) {
+            let n = stack_units(g, grp);
+            all += n;
+            if ways.group(g, grp, c) {
+                now += n;
+            } else if g.group_plot(grp).is_some_and(|q| opened[q.idx()]) {
+                then += n;
+            }
+        }
+        now * 2 < all && (now + then) * 2 > all
+    })
 }
 
 /// Our stacks on the landmass of target `cand` within reach of it and with a way to it, nearest

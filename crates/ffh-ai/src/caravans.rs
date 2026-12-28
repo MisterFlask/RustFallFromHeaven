@@ -38,7 +38,8 @@
 //!   `military::find_targets`) and a warship's target at sea (`warships::targets`).
 //! - **Open borders** ([`open_borders_why`]): one attitude step ([`OPEN_BORDERS_STEP`]) toward open
 //!   borders when a route of ours to their cities would beat our alternative, or a route of theirs
-//!   into our cities would pay our city at least [`INBOUND_X100`] a turn; the deal is then kept
+//!   into our cities would pay our city at least [`INBOUND_X100`] a turn, or our armies reach the war's
+//!   enemy only over their land (`campaign::passage_wanted`); the deal is then kept
 //!   whatever the attitude (`diplomacy::keep_deal`) and offered again right after a peace.
 //! - **Value** ([`route_worth_x100`]): the data keys `trade_routes`, `coastal_trade_routes` and
 //!   `trade_route_modifier` are valued at what one of our routes pays now.
@@ -699,6 +700,8 @@ pub fn note_attack(g: &Game, p: PlayerId, q: PlotIdx) {
 /// none); `"inbound"`, a route of theirs into one of our cities would pay our city at least
 /// [`INBOUND_X100`] a turn (the destination's share: commerce for nothing). Estimated by plot
 /// distance as the length, over land, at growth 0 (`Game::route_pay_total_x100`; no path search).
+/// `"army"`, no route but a way: our field armies reach the war's enemy only through their land
+/// (`campaign::passage_wanted`).
 /// Never with the team we prepare a war on or our worst enemy.
 pub fn open_borders_why(g: &Game, p: PlayerId, other: PlayerId) -> Option<&'static str> {
     let (team, ot) = (g.players[p].team, g.players[other].team);
@@ -720,7 +723,7 @@ pub fn open_borders_why(g: &Game, p: PlayerId, other: PlayerId) -> Option<&'stat
             return Some("inbound");
         }
     }
-    None
+    crate::campaign::passage_wanted(g, p, other).then_some("army")
 }
 
 /// The "own" side of [`open_borders_why`].
