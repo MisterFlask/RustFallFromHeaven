@@ -283,8 +283,10 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
    researches its way out, see Finance; the victory goal's techs beeline, see Victory pursuit);
    civics every 10 turns when the summed gain in civic value exceeds a flat 100
    (`valuation::CIVIC_SWITCH_GAIN`; the full difference, also between two civics worth less than
-   nothing, as Despotism and God King; the anarchy's length is not weighed; sooner under a
-   structural deficit; a Spiritual leader every 2 turns at 40, see "Leader traits"; one adopted in
+   nothing, as Despotism and God King), once the anarchy's turns at the empire's output are paid over
+   the horizon (`empire::anarchy_cost`; a civic whose own gain does not pay for the turns it adds is
+   left out); sooner under a
+   structural deficit (a Spiritual leader every 2 turns at 40, see "Leader traits"; one adopted in
    a deal is kept while the deal's timer runs, `ai_civic_timer`, as is a religion);
    state religion (`empire::religion`, "The state religion"), the first at once, then every 5 turns; the culture slider while we bid for the most cultured city
    (`victory::culture_slider`, 20 or 40%, see Victory pursuit), then the highest research slider
@@ -908,8 +910,9 @@ the routes fill their limit, less the foreign routes it closes, ours and those i
 stays where the rules cannot price the civic: the government (it decides who runs the cities;
 governing every city measured worse, docs/GOVERNORS.md: since 2026-12-23 every government run
 through governors has the option's highest weight, Theocracy only with a state religion, and
-Despotism and God King, run by hand, keep their negative ones: `government_weight`) and a council's membership (Membership, not derived). Hurrying, the
-great-people rate and enslavement are not priced; Slavery and Arete lost their XML weight too.
+Despotism and God King, run by hand, keep their negative ones: `government_weight`) and a council's membership (Membership, not derived). A civic's
+Great Person points are priced as a building's (`valuation::GREAT_PERSON_POINT`, since 2026-12-27).
+Hurrying and enslavement are not priced; Slavery and Arete lost their XML weight too.
 A civic's free experience and war weariness keep their old constants; the leader's favourite adds
 `valuation::CIVIC_SWITCH_GAIN`, the gain a review asks before a change (until 2026-12-23 300 + 50 a
 city, which kept favourites the rules price as a loss).

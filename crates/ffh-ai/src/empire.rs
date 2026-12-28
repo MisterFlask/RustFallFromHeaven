@@ -354,12 +354,12 @@ fn old_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
 /// The value derived from the rules (docs/AI_ARCHITECTURE.md, section 5.3; Phase 4b, civics), in
 /// civic points (a point a turn on the building scale over `valuation::CIVIC_POINT`): what the
 /// civic changes in each city ([`city_value`]), its gold (upkeep, city maintenance), its trade
-/// routes, its worker speed. Kept from the old value: the XML weight where the rules cannot price
+/// routes, the Great Person points it adds or takes, its worker speed. Kept from the old value: the XML weight where the rules cannot price
 /// the civic (a council's membership is diplomacy; a government decides who runs the cities,
 /// docs/GOVERNORS.md: [`government_weight`]) and the military's own judgments (experience, war
 /// weariness: section 5.3 leaves military power out). Not priced: hurrying (gold under Arete,
 /// Caste System, Guilds and Military State, population under Slavery; against Tribalism and
-/// Apprenticeship only), the great people rate, enslavement.
+/// Apprenticeship only), enslavement.
 /// For a civic held, what dropping it would cost; for any other, what adopting it would bring.
 fn derived_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     use crate::valuation as val;
@@ -401,6 +401,15 @@ fn derived_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
         v += info.worker_speed_modifier * hammers * wp / 100 / val::horizon(g);
     }
     log.at("worker_speed", v);
+    // Great Person points: the modifier acts on each city's base points, twice with the Great People
+    // perk (`city_total_great_people_rate_modifier`), so a held civic loses what another would gain.
+    let great: i32 = pl.cities.iter().map(|&c| {
+        let m = info.great_people_rate_modifier + if state.is_some_and(|r| g.cities[c].has_religion[r]) { info.state_religion_great_people_rate_modifier } else { 0 };
+        let twice = if g.city_has_specialty(c, ffh_core::city::specialties::GREAT_PEOPLE) { 2 } else { 1 };
+        g.cities[c].base_great_people_rate * m * twice
+    }).sum();
+    v += great * val::GREAT_PERSON_POINT / val::CIVIC_POINT / 100;
+    log.at("great_people", v);
     dlog::term("civic", "free_experience", info.free_experience * 15);
     dlog::term("civic", "war_weariness", -(info.war_weariness_modifier / 4));
     v + info.free_experience * 15 - info.war_weariness_modifier / 4
@@ -569,7 +578,7 @@ fn plot_change(g: &Game, q: PlotIdx, i: YieldType, ch: i32, held: bool, team: Te
 /// At a happy or health cap the growth is nothing, but the citizens trade a food for about a hammer
 /// there (the citizen governor works a tile with a food less and more of the rest), and a civic is
 /// held for longer than the cap binds. Nothing to a player that ignores food.
-fn civic_food_value(g: &Game, c: CityId, n: i32, held: bool) -> i32 {
+pub(crate) fn civic_food_value(g: &Game, c: CityId, n: i32, held: bool) -> i32 {
     if n == 0 || g.players[g.cities[c].owner].ignore_food {
         return 0;
     }
@@ -639,6 +648,21 @@ fn specialist_value(g: &Game, c: CityId, info: &CivicInfo, held: bool) -> i32 {
     v
 }
 
+/// What an empire's production and commerce of a turn are worth, in civic points: what a turn of
+/// anarchy costs.
+fn turn_output(g: &Game, p: PlayerId) -> i32 {
+    let [_, wp, wc] = crate::valuation::BUILDING_YIELD_WEIGHTS;
+    g.players[p].cities.iter()
+        .map(|&c| g.city_yield_rate(c, YieldType::YIELD_PRODUCTION) * wp + g.city_yield_rate(c, YieldType::YIELD_COMMERCE) * wc).sum()
+}
+
+/// What the anarchy of a change to the civics `new` costs `p` a turn of the horizon, in civic points:
+/// nothing in a golden age or for a Spiritual leader (`player_get_civic_anarchy_length`).
+pub(crate) fn anarchy_cost(g: &Game, p: PlayerId, new: &IdxVec<CivicOptionType, Option<CivicType>>) -> i32 {
+    let turns = g.player_get_civic_anarchy_length(p, new);
+    if turns == 0 { 0 } else { turn_output(g, p) * turns / crate::valuation::horizon(g) }
+}
+
 /// Once per player turn (`manage`). A civic adopted in a deal (the rules set `ai_civic_timer` to
 /// `peace_treaty_length`) is kept while the timer runs; the timer counts down here.
 fn civics(g: &mut Game, p: PlayerId) {
@@ -657,7 +681,7 @@ fn civics(g: &mut Game, p: PlayerId) {
     let d = g.d;
     let current = g.players[p].civics.clone();
     let mut new = current.clone();
-    let mut gain = 0;
+    let mut gains: Vec<(i32, CivicOptionType)> = Vec::new();
     for opt in d.civic_options.keys() {
         let slot = d.civic_options[opt].base.type_.as_str();
         dlog::begin(g, p, "civic", slot);
@@ -682,10 +706,21 @@ fn civics(g: &mut Game, p: PlayerId) {
         if let Some((c, v)) = best {
             if Some(c) != current[opt] {
                 new[opt] = Some(c);
-                gain += v - cur_value;
+                gains.push((v - cur_value, opt));
             }
         }
     }
+    // The anarchy grows with each civic changed: one whose own gain does not pay for the turns it
+    // adds waits for another review, the smallest gain first.
+    gains.sort_unstable();
+    for &(v, opt) in &gains {
+        let mut without = new.clone();
+        without[opt] = current[opt];
+        if v <= anarchy_cost(g, p, &new) - anarchy_cost(g, p, &without) {
+            new = without;
+        }
+    }
+    let gain = gains.iter().filter(|&&(_, opt)| new[opt] != current[opt]).map(|&(v, _)| v).sum::<i32>() - anarchy_cost(g, p, &new);
     if new != current && gain > min_gain && g.player_can_revolution(p, Some(&new)) {
         if crate::trace_on(p) {
             let names = |cs: &IdxVec<CivicOptionType, Option<CivicType>>| cs.iter().zip(current.iter()).filter(|(n, o)| n != o).map(|(n, _)| n.map_or("-", |c| d.civics[c].base.type_.as_str())).collect::<Vec<_>>().join(",");
@@ -758,11 +793,9 @@ pub(crate) fn religion_value(g: &Game, p: PlayerId, r: ReligionType) -> i32 {
 /// commerce) and the units that leave (their hammers).
 fn conversion_cost(g: &Game, p: PlayerId, current: ReligionType, stick: i32) -> i32 {
     use crate::valuation as val;
-    let [_, wp, wc] = val::BUILDING_YIELD_WEIGHTS;
-    let turn: i32 = g.players[p].cities.iter()
-        .map(|&c| g.city_yield_rate(c, YieldType::YIELD_PRODUCTION) * wp + g.city_yield_rate(c, YieldType::YIELD_COMMERCE) * wc).sum();
+    let wp = val::BUILDING_YIELD_WEIGHTS[YieldType::YIELD_PRODUCTION.idx()];
     let gone = crate::prices::deserters(g, p, |u| u.state_religion == Some(current)) as i32 * wp;
-    stick + (turn * g.player_get_religion_anarchy_length(p) + gone) / val::horizon(g)
+    stick + (turn_output(g, p) * g.player_get_religion_anarchy_length(p) + gone) / val::horizon(g)
 }
 
 /// Turns between reviews of the state religion (staggered by player). A civilization without one
@@ -1020,6 +1053,53 @@ mod tests {
         g.players[p].revolution_timer = 0;
         assert!(!g.player_is_anarchy(p));
         g.set_game_turn(20); // a review turn for player 0 at every cadence
+        civics(&mut g, p);
+        assert_eq!(g.players[p].civics[option], Some(god_king));
+    }
+
+    /// Great Person points are worth something to a civic that multiplies them: Pacifism where the
+    /// city makes some, more than where it makes none; the same whether it is run or not.
+    #[test]
+    fn pacifism_is_worth_the_great_person_points_it_adds() {
+        let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_BANNOR"]);
+        let p = PlayerId(0);
+        let c = g.player_init_city(p, 6, 5, true, true);
+        let pacifism = g.d.t::<CivicType>("CIVIC_PACIFISM");
+        let worth = |g: &mut Game, points: i32| {
+            g.cities[c].base_great_people_rate = points;
+            derived_value(g, p, pacifism, 8)
+        };
+        let added = |g: &mut Game| worth(g, 20) - worth(g, 0);
+        assert_eq!(added(&mut g), 10 * crate::valuation::GREAT_PERSON_POINT / crate::valuation::CIVIC_POINT);
+        g.player_set_civics(p, g.d.civics[pacifism].civic_option_type.unwrap(), Some(pacifism));
+        assert_eq!(added(&mut g), 10 * crate::valuation::GREAT_PERSON_POINT / crate::valuation::CIVIC_POINT);
+    }
+
+    /// A review weighs the anarchy of a change: the better government waits while the empire's output
+    /// of the turns of anarchy is worth more than it, and comes at once in a golden age.
+    #[test]
+    fn a_change_of_civics_pays_for_its_anarchy() {
+        let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_BANNOR"]);
+        let d = g.d;
+        let p = PlayerId(0);
+        let c = g.player_init_city(p, 6, 5, true, true);
+        let (despotism, god_king) = (d.t::<CivicType>("CIVIC_DESPOTISM"), d.t::<CivicType>("CIVIC_GOD_KING"));
+        let option = d.civics[despotism].civic_option_type.unwrap();
+        g.player_set_civics(p, option, Some(despotism));
+        g.team_set_has_tech(g.players[p].team, d.t::<TechType>("TECH_MYSTICISM"), true, Some(p), false, false);
+        g.players[p].ai_civic_timer = 0;
+        g.players[p].revolution_timer = 0;
+        g.set_game_turn(20); // a review turn for player 0
+        // (Commerce is worth the same under both.)
+        g.city_set_base_yield_rate(c, YieldType::YIELD_PRODUCTION, 2000);
+        let mut new = g.players[p].civics.clone();
+        new[option] = Some(god_king);
+        let gain = civic_value(&g, p, god_king) - civic_value(&g, p, despotism);
+        assert!(anarchy_cost(&g, p, &new) + crate::valuation::CIVIC_SWITCH_GAIN > gain, "{gain}");
+        civics(&mut g, p);
+        assert_eq!(g.players[p].civics[option], Some(despotism));
+        g.players[p].golden_age_turns = 5;
+        assert_eq!(anarchy_cost(&g, p, &new), 0);
         civics(&mut g, p);
         assert_eq!(g.players[p].civics[option], Some(god_king));
     }

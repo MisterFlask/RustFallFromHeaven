@@ -90,7 +90,8 @@
 //! - **The civic hysteresis**: [`CIVIC_SWITCH_GAIN`], 100 civic points of summed gain over the
 //!   current civics' values before a revolution (`empire::civics`, through
 //!   `ext::civic_cadence`), and per option for a structural deficit's early review
-//!   (`finance::civics_due`). The anarchy's length is not weighed. A Spiritual leader (no anarchy)
+//!   (`finance::civics_due`). The anarchy comes off the gain first: its turns at the
+//!   empire's output, spread over the horizon (`empire::anarchy_cost`). A Spiritual leader (no anarchy)
 //!   switches at 40 (`ext::civic_cadence`, a trait's override).
 //! - **The reserve turns of the gold function** ([`gold_points`]): a gold rises from the research
 //!   it frees by the share of the [`horizon`] the treasury's reserve at the target research share
@@ -709,6 +710,10 @@ pub const CIVIC_YIELD_MODIFIER_WEIGHTS: [i32; YieldType::NUM] = [3, 3, 2];
 /// ten times (a hammer a turn is 15 civic points, 150 building points).
 pub const CIVIC_POINT: i32 = 10;
 
+/// Building points for a Great Person point a turn, as a building's (`production::building_value`),
+/// read by a civic's great people modifier (`empire::derived_value`).
+pub const GREAT_PERSON_POINT: i32 = 40;
+
 /// What a civic's `n` happiness in city `c` is worth in civic points ([`happiness_points`]):
 /// for a civic `held`, what losing it would cost; for any other, what gaining it would bring.
 pub fn civic_happiness(g: &Game, c: CityId, n: i32, held: bool) -> i32 {
@@ -750,7 +755,8 @@ pub fn civic_culture(g: &Game, c: CityId, added: i32) -> i32 {
 /// The civic hysteresis: the summed gain in civic points over the current civics' values a
 /// revolution must exceed (`ext::civic_cadence` for `empire::civics`; a Spiritual leader's is
 /// the trait's), and the gain one cheaper civic must exceed over the current one for a structural
-/// deficit to review civics early (`finance::civics_due`). The anarchy's length is not weighed.
+/// deficit to review civics early (`finance::civics_due`), in both on top of the anarchy's cost
+/// (`empire::anarchy_cost`).
 pub const CIVIC_SWITCH_GAIN: i32 = 100;
 
 /// What the military civic (`commissions`: Military State) gains on top of its value while the
