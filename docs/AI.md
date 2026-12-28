@@ -3306,6 +3306,15 @@ turn, to move casters and to promote them:
   (Haste on a quiet turn), and the same game as FfH's where the values see no difference -- a cast
   is never quite a no-op (it rolls for a miscast and ends promotions casting removes), and skipping
   them split games for nothing (docs/AI_LOG.md, "Spellcasting").
+- **Items and chests** (`items.rs`): an item on the ground, or one another of our units may give up,
+  goes to the best fighter on the plot that can take it (`may_take`), never to a Worker, a Settler, a
+  Caravan or a summon that expires or is made to be spent; a scout takes one only where no fighter can
+  come. Before our units move, an idle unit within 10 turns by land goes for each item left lying (a
+  fighter the rules let take it: no engine) and each Treasure Chest (any but a hero, the cheapest of
+  the nearest), and takes or opens it on arrival. A badly hurt unit heals first, one beside a transport
+  boards, and none is sent while a unit on the plot can take the item next turn.
+- **Corlindale's Peace** (`casting::corlindales_peace`): he gives his life to end all our wars when we
+  are losing one to a neighbour by land and want peace in all of them.
 - **Movement** (`units::caster`): a caster that knows a spell for a fight marches with the stack of
   our operation nearest its target (in the rally city while the force for a war gathers), so it
   stands next to the city when the strike comes; the others go where their lasting blessings, city
@@ -5906,7 +5915,7 @@ decision); measurements older than that had none.
   - *Peace and war*: war weariness is in no peace decision; culture revolt in no garrison; a
     rival near a victory is stopped by war only; standing deals between AIs are never cancelled.
   - *Civilizations* (from the readers, not re-read): Lanun Pirates and boarding, the Kuriotates
-    Airship, Corlindale's Peace.
+    Airship.
 
 - Leader traits (`traits.rs`): Charismatic, Creative, Defender, Organized and Magic Resistant have
   no play of their own (their effects reach every decision that reads the game). Candidates if

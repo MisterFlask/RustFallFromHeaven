@@ -112,6 +112,7 @@ const CONTENT_TURN: &[Turn] = &[
     |_, g, v| crate::cards_new_civs_2::turn(g, v), // batch B8: the new civilizations, second batch
     |_, g, v| crate::cards_battle_more::turn(g, v), // batch B6: the battle cards, second batch
     |ai, g, v| crate::world_rituals::turn(ai, g, v), // the civilization's world ritual
+    |_, g, v| crate::items::turn(g, v.p), // items and chests on the ground
     |_, g, v| crate::esus::turn(g, v), // the Council of Esus' agents
     |_, g, v| crate::lanun_khazad::turn(g, v), // the Lanun's storm, the Khazad's tunnels
 ];
@@ -130,6 +131,7 @@ const END_TURN: &[(fn(&mut Game, PlayerId), bool)] = &[
     (crate::sea_ice::end_turn, true), // Break ice near our cities
     (crate::casting::sironas_touch, false), // the Shrine of Sirona's free heal
     (crate::casting::seven_pines_peace, false), // the Seven Pines' free peace
+    (crate::casting::corlindales_peace, false), // Corlindale's, at the price of his life
 ];
 
 /// [`END_TURN`]'s entries for player `p` (`barbarian`: the barbarians' own entries only).

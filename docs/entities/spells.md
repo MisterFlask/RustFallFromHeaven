@@ -7,8 +7,8 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 | [Sphere spells (arcane)](#sphere-spells-arcane) | 72 | 1 | 36 | 15 | 6 | 3 | 11 |
 | [Battle spells](#battle-spells) | 50 |  | 30 |  |  |  | 20 |
 | [World spells](#world-spells) | 23 | 22 |  | 1 |  |  |  |
-| [Unit, hero, religion and civilization spells](#unit-hero-religion-and-civilization-spells) | 48 | 7 | 15 | 6 | 6 | 14 |  |
-| [Abilities](#abilities) | 127 | 8 | 13 | 31 | 26 | 49 |  |
+| [Unit, hero, religion and civilization spells](#unit-hero-religion-and-civilization-spells) | 47 | 8 | 16 | 6 | 6 | 11 |  |
+| [Abilities](#abilities) | 125 | 10 | 13 | 30 | 25 | 47 |  |
 
 **Currency (2026-12-21, `06751890`).** The list of entries (319 spells and the Luchuirp's Upgrade
 ritual, which has no spell) and every header were checked against `data/json/spells.jsonc` and
@@ -2456,7 +2456,7 @@ feast in a small city or in your best producer.
 
 **Playing it well.** An emergency exit from a war you are losing on several fronts, and a way to push back Armageddon. It costs a 300-hammer hero, so use it when the war would cost more. A lost war ended this way still leaves the enemy free to declare again later.
 
-**AI: Unused.** It keeps FfH's terms: the caster's sacrifice is worth minus its level times its power, and Corlindale's power is his AI weight of 200, so the value is always negative and it is never cast. The AI's wars end through diplomacy instead.
+**AI: Directed.** `casting::corlindales_peace`: cast at the end of the turn when the AI is losing a war (`diplomacy::losing_war`: the enemy hits harder and is stronger) to a civilization with a way to its cities by land, and wants peace in every war the cast would end (`diplomacy::want_peace`). A war that only drags on is left to diplomacy. The Armageddon counter is not weighed.
 
 ### Peace (`SPELL_PEACE_SEVEN_PINES`)
 *Improvement spell · any unit on the Seven Pines, in our borders · while at war with a civilization · once · AI weight 0*
@@ -3088,8 +3088,9 @@ the plot, for Take X (unit)), or a free tech (`spellOpenChest`, `ffh/spells_b.rs
 for three turns far from home. Bring the unit that should carry an item along, so it can take what
 comes out the same turn. One result in seven is a tech, which makes an early chest worth a detour.
 
-**AI: Unused.** No `allow_ai`: ffh-ai never casts it (`casting::castable_spells`; the rules no longer refuse it to AI players), and nothing
-in `ffh-ai` walks a unit to a chest, so an AI's chests stay where the rules put them.
+**AI: Directed.** `items.rs`: the nearest idle unit within 10 turns (no hero, little hurt, no enemy near it or
+the chest; of two as near, the cheaper) goes to a chest of ours by land and opens it. A chest on
+another landmass stays where the rules put it.
 
 ### Pirate Cove (`SPELL_PIRATE_COVE`)
 *Lanun ability · a Work Boat, used up · an empty coast plot of theirs: no improvement, no resource, no
@@ -3688,8 +3689,10 @@ which can attack twice a turn.
 unit clears barbarians fast.
 
 **AI: Partial.** Value 90 (10 fire points x 4, the spell's 50); blitz, the axe's real worth, is not
-counted. An AI attacker that kills Orthus and moves onto his plot captures the axe and, if it is
-not a siege engine, takes it at the end of the turn.
+counted. An AI attacker that kills Orthus and moves onto his plot captures the axe. The best fighter
+there takes it at the end of the turn, never a Worker, Settler, Caravan or passing summon
+(`items::may_take`, for every item); one that lies where nobody can take it is fetched by an idle
+fighter within 10 turns (`items::turn`).
 
 ### Take Pieces of Barnaxus (`SPELL_TAKE_PIECES_OF_BARNAXUS_PROMOTION`)
 *Equipment ability (from a unit) · not from Barnaxus himself · `allow_ai`, `ai_weight` 50*

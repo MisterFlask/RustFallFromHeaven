@@ -8,10 +8,10 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 | [Melee](#melee) | 39 | 1 | 26 | 5 | 6 |  | 1 |
 | [Archery](#archery) | 11 |  | 7 | 1 | 3 |  |  |
 | [Mounted](#mounted) | 21 |  | 11 | 7 | 3 |  |  |
-| [Recon](#recon) | 23 | 2 | 2 | 18 | 1 |  |  |
+| [Recon](#recon) | 24 | 2 | 3 | 18 | 1 |  |  |
 | [Siege](#siege) | 4 | 4 |  |  |  |  |  |
 | [Arcane](#arcane) | 9 | 5 | 2 |  | 2 |  |  |
-| [Disciples](#disciples) | 30 |  | 18 | 2 | 10 |  |  |
+| [Disciples](#disciples) | 30 |  | 20 |  | 10 |  |  |
 | [Naval](#naval) | 12 | 4 | 3 | 2 | 1 | 2 |  |
 | [Beasts](#beasts) | 2 |  | 1 |  |  |  | 1 |
 | [Heroes](#heroes) | 47 | 5 | 21 | 11 | 1 |  | 9 |
@@ -19,7 +19,7 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 | [Summons](#summons) | 24 |  | 9 | 2 | 8 | 3 | 2 |
 | [Equipment](#equipment) | 23 | 1 |  |  | 1 | 2 | 19 |
 | [Animals](#animals) | 16 |  |  |  |  |  | 16 |
-| [Barbarian, event and special units](#barbarian-event-and-special-units) | 54 | 3 | 1 | 1 | 14 | 1 | 34 |
+| [Barbarian, event and special units](#barbarian-event-and-special-units) | 54 | 4 | 1 | 1 | 14 |  | 34 |
 
 **Currency (2026-12-21, `06751890`).** Every header (hammers, sheet, moves, technology, building,
 free promotions) was checked against `data/json/units.jsonc`, and the prose and AI text of
@@ -3205,7 +3205,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Send a fast, healthy, expendable unit (a scout, a fast hero) for it; one in seven chests is a tech, and the items are worth a detour.
 
-**AI: Unused.** Open Chest is `allow_ai` off, so no AI opens one. It gets no chests anyway, since it never explores lairs.
+**AI: Directed.** The nearest idle unit within 10 turns by land goes and opens it (`items.rs`). The AI's chests come from events (it never explores lairs).
 
 ### Wall Guard (`UNIT_WALL_GUARD`)
 *City guard, rank 4 · never trained · HP 60, attack 30, defense 30, no moves · the guard type of a city with Walls or a Wall of Stone (the Free City Charter's building too) · this game's, not FFH2's*

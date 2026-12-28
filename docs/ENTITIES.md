@@ -41,10 +41,12 @@ among the building values; nor the caster corps. Read those entries' AI from the
 
 | File | Entries | Directed | Valued | Partial | Incidental | Unused | Not an AI choice |
 |---|---|---|---|---|---|---|---|
-| [units](entities/units.md) | 334 | 32 | 108 | 51 | 51 | 9 | 83 |
-| [buildings and projects](entities/buildings.md) | 188 | 44 | 87 | 23 | 5 | 6 | 23 |
-| [spells](entities/spells.md) | 320 | 38 | 94 | 53 | 38 | 66 | 31 |
-| all | 842 | 114 | 289 | 127 | 94 | 81 | 137 |
+| [units](entities/units.md) | 335 | 33 | 111 | 49 | 51 | 8 | 83 |
+| [buildings and projects](entities/buildings.md) | 187 | 44 | 90 | 20 | 4 | 6 | 23 |
+| [spells](entities/spells.md) | 317 | 41 | 95 | 52 | 37 | 61 | 31 |
+| all | 839 | 118 | 296 | 121 | 92 | 75 | 137 |
+
+(Counted 2026-12-27 from the files' `**AI:` lines; an entry covering several things counts once.)
 
 Each file opens with the same table by section. Read the grades as how much of an entity the code
 can use, not as how often it shows up in games: a Valued unit behind a tech the AI rarely
@@ -55,8 +57,8 @@ uses them.
 ## Coverage (R7)
 
 This inventory is the coverage report of docs/AI_ARCHITECTURE.md's R7: a report of the entities the
-AI's classifiers do not reach, not a failing test. Read from the summary above: 82 entities are
-Unused and 97 Incidental (179 of 842), and 125 Partial; the 112 Directed ones have
+AI's classifiers do not reach, not a failing test. Read from the summary above: 75 entities are
+Unused and 92 Incidental (167 of 839), and 121 Partial; the 118 Directed ones have
 logic that names them or their kind.
 
 Since Phase 8 (2026-12-07; docs/AI_ARCHITECTURE.md, section 8) the content modules' logic enters the
@@ -126,17 +128,17 @@ spells keep `casting::ffh_value`, which often reduces to the spell's `ai_weight`
 - `units::promotion_value` never returns less than 1, so a removed promotion always costs at least
   1: Release from Cage and the Potion of Restoration are worth -1 and never cast (so was Rebuild
   Barnaxus until `civs/luchuirp.rs` valued it, 2026-12-23),
-  and every allowed Take X (unit) pick-up is always cast;
+  and every allowed Take X (unit) pick-up is always cast, by the unit `items::may_take` lets take it;
 - before an attack, the caster's reserve is its best end-of-turn value (`magic::cast_phases`); when
   that is FfH's value it is on a larger scale than the hit points strike values are in, so
   Wonder, Domination and Resurrection casters sit strikes out. City spells, terraforming, and permanent summons are worth 0 before a strike.
 
 **Spells kept from the AI.** 62 of the 319 spells have `allow_ai` off and stay out of the generic
 casting (`casting::castable_spells`; until 2026-10-27 the rules refused them to AI players). Named
-logic casts four: Arena Battle, the Altar's Sacrifice, Wane, and Kidnap. The AI never casts the
+logic casts five: Arena Battle, the Altar's Sacrifice, Wane, Kidnap, and Open Chest. The AI never casts the
 others: every Explore Lair (its units destroy the lairs they can and never explore one, so it gets
 almost no items or lair rewards), the Found Temple spells, the Scorpion Clan hires, Buy a Slave,
-Sing, Taunt, Sprint, Hide, Split Commander, Promote Settlement, Open Chest, the Take X (building)
+Sing, Taunt, Sprint, Hide, Split Commander, Promote Settlement, the Take X (building)
 spells, the crews, Flesh Golem growth, and the Khazad's Battering Ram.
 
 **Missions the AI never issues.** Its construct orders are a great person's shrine, a Great Sage's
@@ -183,7 +185,9 @@ attempts):
 5. **The third rank of a sphere** in the choice of one (`magic::promotion_value`): the strongest
    summons are not seen.
 6. **Lairs**: an explore decision (Explore Lair has `allow_ai` off, which is the AI's to apply).
-7. **Equipment**: give items to the unit they suit and fetch them (the Pieces of Barnaxus too).
+7. **Equipment**: an item goes to the best fighter on its plot and an idle one fetches it
+   (`items.rs`, 2026-12-27); still open: the unit a particular item suits (a caster for a mana staff,
+   the Pieces of Barnaxus).
 8. **Rituals** valued by their effect (Samhain, The Deepening).
 9. **Great people**: the Command Post, trade missions, lightbulbing where they stand.
 

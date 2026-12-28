@@ -129,8 +129,8 @@ Heroic Gesture 2, Great Mediator 2 (`ffh/random_events_b.rs`: `do_heroic_gesture
   Wane. These are capabilities the old AI could not value: opening one needs AI logic for it (the
   lairs go with A4). **Moved** (2026-10-27): the rules no longer check `bAllowAI` (docs/PORTING.md,
   "Changes from FFH2"); ffh-ai keeps them out of its generic casting (`casting::castable_spells`)
-  and casts Arena Battle, Sacrifice Altar, Wane and Kidnap by logic of their own (`unflagged.rs`,
-  `civs/`); the C++ AI port keeps the check. Opening another one is now an ffh-ai change alone. This
+  and casts Arena Battle, Sacrifice Altar, Wane, Kidnap and Open Chest by logic of their own
+  (`unflagged.rs`, `civs/`, `items.rs`); the C++ AI port keeps the check. Opening another one is now an ffh-ai change alone. This
   game's spells added five more without `allow_ai` (62 of 319 now): Wellspring, Name the Tithe, The
   Cull, Steer the Storm and Enter the Delve, each cast by ffh-ai logic of its own (`civs/`,
   `lanun_khazad.rs`).

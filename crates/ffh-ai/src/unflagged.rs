@@ -7,7 +7,8 @@
 //! - Wane (the Sidar: a level 6+ unit becomes a Shade, a great person that joins a city):
 //!   `civs/sidar.rs`;
 //! - Kidnap (the Svartalfar: a recon unit in a rival city takes a settled great person; failing,
-//!   war comes): `civs/svartalfar.rs`.
+//!   war comes): `civs/svartalfar.rs`;
+//! - Open Chest (an idle unit is sent to a Treasure Chest of ours): `items.rs`.
 
 use ffh_core::game::Game;
 use ffh_core::ids::*;

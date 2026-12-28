@@ -4,7 +4,7 @@
 //! too) and takes its promotions by their `ai_weight`. Here:
 //!
 //! - **Training** ([`turn`]): at war or planning one, one order a turn (`cards_battle_magic::order_unit`) for the unit that answers
-//!   the enemy: War Drummers against an enemy with Fear units, Witch-Hunters and Runeguards against
+//!   the enemy: a War Drummer for an army that fills a squad, two against an enemy with Fear units, Witch-Hunters and Runeguards against
 //!   an enemy with casters, Dawnbringers against demons, the undead or invisible units, the Bastion
 //!   for the main army, two Gryphon Riders against an enemy with a back line (casters, archers,
 //!   engines); and a Cairn Golem while a frontier hill waits for a Cairn on the landmass of the city
@@ -71,6 +71,9 @@ fn types(d: &GameData) -> &'static Types {
 /// A foreign city within this many plots makes a hill a frontier hill.
 const CAIRN_FRONTIER: i32 = 5;
 
+/// The field units a War Drummer marches with: a squad of five with it.
+const DRUMMER_ARMY: i32 = 4;
+
 /// Once a turn (`ext::content_turn`): the Gilded Legion's choice, the Cairn Golems, the Bastion, then
 /// one training order.
 pub fn turn(g: &mut Game, v: &View) {
@@ -120,12 +123,6 @@ fn caster(g: &Game, u: UnitId) -> bool {
     (uc.is_some() && (uc == t.adept || uc == t.disciple)) || g.unit_stat(u, StatType::Magic) > 0
 }
 
-/// Whether `p` is at war with a civilization or plans a war.
-fn war_footing(g: &Game, p: PlayerId) -> bool {
-    let team = g.players[p].team;
-    crate::production::civ_enemies_at_war(g, p) || g.team_ids().any(|t| t != team && g.teams[team].ai_war_plan[t].is_some())
-}
-
 /// How many more units of type `t` `p` wants now: `want`, at most the class's national limit, less
 /// those it has or makes.
 fn wanted(g: &Game, p: PlayerId, t: UnitType, want: i32) -> i32 {
@@ -142,15 +139,18 @@ fn wanted(g: &Game, p: PlayerId, t: UnitType, want: i32) -> i32 {
 fn train(g: &mut Game, p: PlayerId) {
     let d = g.d;
     let tt = types(d);
-    let war = war_footing(g, p);
+    let war = crate::production::war_footing(g, p);
     let mut wish: Vec<(UnitType, i32)> = Vec::new();
     if war {
         let fear = foe_units(g, p, |u| g.unit_is_fear(u));
         let casters = foe_units(g, p, |u| caster(g, u));
         let unholy = foe_units(g, p, |u| unholy(g, u));
         let hidden = foe_units(g, p, |u| g.unit_get_invisible_type(u).is_some());
-        if let (Some(t), true) = (tt.drummer, fear > 0) {
-            wish.push((t, 2));
+        // The Drums speed every battle's first pass: one for an army that fills a squad with it.
+        // Against Fear, which they stop, both.
+        let drummers = if fear > 0 { 2 } else { i32::from(crate::production::field_army(g, p) >= DRUMMER_ARMY) };
+        if let (Some(t), true) = (tt.drummer, drummers > 0) {
+            wish.push((t, drummers));
         }
         if casters >= 2 {
             wish.extend(tt.witch_hunter.map(|t| (t, 2)));
@@ -479,6 +479,63 @@ mod tests {
         turn(&mut g, &v);
         let ordered = |g: &Game, c: CityId| g.cities[c].order_queue.iter().any(|o| o.order_type == OrderType::ORDER_TRAIN && o.data1 == bastion.i());
         assert!(ordered(&g, best) && !ordered(&g, slow));
+    }
+
+    /// The war plan every civilization has against the barbarians from the first turn is no war: at
+    /// peace no Bastion or Lutist is ordered; once we prepare a war, both are.
+    #[test]
+    fn the_barbarians_are_no_war_for_the_cards_units() {
+        let mut g = crate::testkit::one_landmass_game(4);
+        let p0 = PlayerId(0);
+        let d = g.d;
+        let c = g.player_init_city(p0, 8, 5, true, true);
+        let theirs = g.player_init_city(PlayerId(1), 12, 5, true, true);
+        let (t0, t1, wild) = (g.players[p0].team, g.players[PlayerId(1)].team, g.barbarian_team());
+        g.team_meet(t0, t1, false);
+        for card in ["TECH_CARD_BASTION", "TECH_CARD_LULLABY_OF_CERIDWEN"] {
+            g.team_set_has_tech(t0, d.t::<TechType>(card), true, None, false, false);
+        }
+        g.teams[t0].ai_war_plan[wild] = Some(WarPlanType::WARPLAN_ATTACKED);
+        let ordered = |g: &mut Game, name: &str| {
+            g.city_clear_order_queue(c);
+            let v = View::new(g, p0);
+            if name == "UNIT_BASTION" { turn(g, &v) } else { crate::cards_battle_magic::turn(g, &v) }
+            let unit = d.t::<UnitType>(name);
+            g.cities[c].order_queue.iter().any(|o| o.order_type == OrderType::ORDER_TRAIN && o.data1 == unit.i())
+        };
+        for name in ["UNIT_BASTION", "UNIT_LUTIST"] {
+            assert!(!ordered(&mut g, name), "{name} at peace");
+        }
+        g.teams[t0].ai_war_plan[t1] = Some(WarPlanType::WARPLAN_PREPARING_LIMITED);
+        for name in ["UNIT_BASTION", "UNIT_LUTIST"] {
+            assert!(ordered(&mut g, name), "{name} before a war");
+        }
+        assert!(g.cities.contains(theirs));
+    }
+
+    /// The first War Drummer is for any war, once the army fills a squad with it; without an enemy
+    /// that spreads Fear there is no second.
+    #[test]
+    fn an_army_has_its_war_drummer_without_fear() {
+        let (mut g, c, _) = front();
+        let p0 = PlayerId(0);
+        let d = g.d;
+        g.team_set_has_tech(g.players[p0].team, d.t::<TechType>("TECH_CARD_WAR_DRUMS"), true, None, false, false);
+        let drummer = d.t::<UnitType>("UNIT_WAR_DRUMMER");
+        let ordered = |g: &mut Game| {
+            g.city_clear_order_queue(c);
+            let v = View::new(g, p0);
+            turn(g, &v);
+            g.cities[c].order_queue.iter().any(|o| o.order_type == OrderType::ORDER_TRAIN && o.data1 == drummer.i())
+        };
+        assert!(!ordered(&mut g), "no army");
+        for _ in 0..DRUMMER_ARMY {
+            g.player_init_unit(p0, d.t::<UnitType>("UNIT_WARRIOR"), 8, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        }
+        assert!(ordered(&mut g));
+        g.city_clear_order_queue(c);
+        g.player_init_unit(p0, drummer, 8, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        assert!(!ordered(&mut g), "one is enough");
     }
 
     /// In a governed city a card's unit is an empire order, ahead of the empire orders placed later: the

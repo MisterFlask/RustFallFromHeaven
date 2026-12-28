@@ -57,6 +57,7 @@ pub mod finance;
 pub mod forecast;
 pub mod fortify;
 pub mod invasion;
+pub mod items;
 pub mod lanun_khazad;
 pub mod magic;
 pub mod mana;

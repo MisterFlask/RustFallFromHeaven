@@ -5,10 +5,10 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 | Section | Entries | Directed | Valued | Partial | Incidental | Unused | Not an AI choice |
 |---|---|---|---|---|---|---|---|
 | [City buildings](#city-buildings) | 68 | 4 | 59 | 4 | 1 |  |  |
-| [World wonders](#world-wonders) | 34 |  | 22 | 9 | 3 |  |  |
-| [National wonders and limited buildings](#national-wonders-and-limited-buildings) | 34 | 6 | 5 | 2 |  |  | 21 |
-| [Buildings no city can build (palaces, granted and spell-made)](#buildings-no-city-can-build-palaces-granted-and-spell-made) | 34 | 24 | 1 | 5 | 1 | 1 | 2 |
-| [Projects and rituals](#projects-and-rituals) | 18 | 10 | 1 | 2 |  | 5 |  |
+| [World wonders](#world-wonders) | 34 |  | 23 | 8 | 3 |  |  |
+| [National wonders and limited buildings](#national-wonders-and-limited-buildings) | 34 | 6 | 6 | 1 |  |  | 21 |
+| [Buildings no city can build (palaces, granted and spell-made)](#buildings-no-city-can-build-palaces-granted-and-spell-made) | 34 | 25 | 1 | 5 |  | 1 | 2 |
+| [Projects and rituals](#projects-and-rituals) | 17 | 9 | 1 | 2 |  | 5 |  |
 
 **Currency (2026-12-21, `06751890`).** The list of entries and every header (cost, technology) were
 checked against `data/json/buildings.jsonc` and `projects.jsonc`; the effects, the unit figures
