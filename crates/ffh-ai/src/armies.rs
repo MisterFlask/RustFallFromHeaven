@@ -96,7 +96,7 @@ fn garrisonable(g: &Game, p: PlayerId, grp: GroupId) -> bool {
 /// that stand in its cities join their garrisons, so that the squads sorted next hold every soldier
 /// there and a city is not defended by one army of one unit after another. Not the main army (its
 /// target size and musters are its own), a commissioned army (its squads are dealt at each battle),
-/// one with a standing order or one a fleet or a vassal follows, one disbanding or the raiding party.
+/// one with muster picks under way (they would go with the army), one with a standing order or one a fleet or a vassal follows, one disbanding or the raiding party.
 pub fn to_garrisons(g: &mut Game, p: PlayerId) {
     if g.player_is_barbarian(p) {
         return;
@@ -111,7 +111,7 @@ pub fn to_garrisons(g: &mut Game, p: PlayerId) {
     for a in g.players[p].armies.clone() {
         let army = &g.armies[a];
         let Some(grp) = army.group else { continue };
-        if Some(a) == main || Some(a) == party || army.target_size > 0 || army.commissioned || army.disband_to.is_some() || army.station != Station::None || g.army_is_fleet(a) || !garrisonable(g, p, grp) || followed(g, a) {
+        if Some(a) == main || Some(a) == party || army.target_size > 0 || army.commissioned || !army.muster_picks.is_empty() || army.disband_to.is_some() || army.station != Station::None || g.army_is_fleet(a) || !garrisonable(g, p, grp) || followed(g, a) {
             continue;
         }
         let units = g.army_units(a);
@@ -136,11 +136,15 @@ pub fn from_garrisons(g: &mut Game, p: PlayerId) {
     if g.player_is_barbarian(p) {
         return;
     }
+    let mut formed = false;
     for grp in g.players[p].groups.clone() {
         if garrisonable(g, p, grp) && g.group_get_head_unit(grp).is_some_and(|h| crate::military::is_army_unit(g, h)) && g.groups[grp].units.iter().all(|&u| g.units[u].army.is_none()) {
             let units = g.groups[grp].units.clone();
-            let _ = g.army_form(p, &units);
+            formed |= g.army_form_unsynced(p, &units).is_ok();
         }
+    }
+    if formed {
+        g.player_army_sync(p); // (once for all of them)
     }
 }
 
@@ -211,7 +215,7 @@ fn active_main_army(g: &Game, p: PlayerId, target: Option<TeamId>) -> Option<Arm
 /// Post-movement reinforcements: muster into a main army that stayed in one of our cities this
 /// turn (preventing same-turn muster-and-move withdrawals), then place empire orders in nearby
 /// governed cities for any remaining shortfall. `leaving`: the groups the war's operations march
-/// (`campaign::Campaign::marching`): the army among them gets no muster, which its march would end
+/// (`campaign::Plan::marching`): the army among them gets no muster, which its march would end
 /// and with it the production of the pool's first pick; the cities get the orders.
 pub fn reinforce(g: &mut Game, p: PlayerId, leaving: &[GroupId]) {
     if g.player_is_barbarian(p) {
