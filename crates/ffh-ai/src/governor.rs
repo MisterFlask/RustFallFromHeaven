@@ -308,9 +308,10 @@ pub fn choose_governance(g: &mut Game, p: PlayerId) {
 }
 
 /// The cities `p` places empire orders in: its capital (if governed) and its most productive other
-/// governed cities, [`EMPIRE_CITIES`] in all (ties: the older city).
+/// governed cities, [`EMPIRE_CITIES`] in all (ties: the older city). Not a city with a ritual under way:
+/// nothing goes in front of that, so the next city takes its place.
 pub(crate) fn empire_cities(g: &Game, p: PlayerId) -> Vec<CityId> {
-    let ok = |c: CityId| g.cities.contains(c) && g.cities[c].owner == p && g.city_is_governed(c);
+    let ok = |c: CityId| g.cities.contains(c) && g.cities[c].owner == p && g.city_is_governed(c) && g.city_ritual_in_progress(c).is_none();
     let capital = g.players[p].capital_city.filter(|&c| ok(c));
     let mut rest: Vec<CityId> = g.players[p].cities.iter().copied().filter(|&c| ok(c) && Some(c) != capital).collect();
     rest.sort_by_key(|&c| (std::cmp::Reverse(g.city_yield_rate(c, YieldType::YIELD_PRODUCTION)), c));
@@ -859,6 +860,13 @@ mod tests {
                 assert!(set[1..].iter().all(|&s| rate(s) >= rate(c)), "a less productive city left out");
             }
         }
+        // A ritual under way in one of them: the next city takes its place.
+        let ritual = g.d.projects.keys().find(|&pr| g.city_can_create(set[1], pr, false, false)).expect("a ritual");
+        g.city_push_order(set[1], OrderType::ORDER_CREATE, ritual.i(), -1, false, false, false, true);
+        g.cities[set[1]].project_production[ritual] = 1;
+        let others = empire_cities(&g, P0);
+        assert_eq!(others.len(), EMPIRE_CITIES);
+        assert!(!others.contains(&set[1]));
         let despotism = g.d.t::<CivicType>("CIVIC_DESPOTISM");
         let option = g.d.civics[despotism].civic_option_type.unwrap();
         g.player_set_civics(P0, option, Some(despotism));
