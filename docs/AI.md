@@ -979,7 +979,8 @@ with `FFH_AI_TRACE` lists every candidate's value and score, and the goals below
 technology on its own can make a civic a research benefit. For each category it compares the
 best new civic against the best available alternative, including those unlocked earlier on the
 path. A tie or a worse choice adds zero. Positive differences convert from civic points to
-building points, then receive the building weight of one quarter, capped at 2000 per category.
+building points in full, capped at 2000 per category (until 2026-12-28 at a building's quarter,
+which stands for the hammers still to pay; a civic costs none).
 The deficit escape uses the same comparison and also requires actual savings. Reconsidering
 the choices at each decision lets the Bannor value Crusade once they are at war.
 

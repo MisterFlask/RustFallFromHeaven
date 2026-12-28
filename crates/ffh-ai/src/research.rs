@@ -1236,6 +1236,19 @@ pub(crate) mod tests {
         assert!(land(&g, philosophy) >= bare + 60 * LAND_WEIGHT, "and so with the Plantation standing");
     }
 
+    /// A technology is worth the whole of what its civic adds to ours: a civic costs no hammers.
+    #[test]
+    fn a_civics_gain_counts_in_full() {
+        let g = two_cities();
+        let p = PlayerId(0);
+        let mysticism = g.d.t("TECH_MYSTICISM");
+        let ctx = make_ctx(&g, p);
+        let mut gain = 0;
+        ctx.civics.improvements(mysticism, &[], |_, _, v| gain += (v * crate::valuation::CIVIC_POINT).min(unlocks::CIVIC_CAP));
+        assert!(gain > 0, "God King over Despotism");
+        assert_eq!(unlocks::civics(&ctx, mysticism, &[]), gain);
+    }
+
     #[test]
     fn crusade_only_helps_the_bannor_at_war() {
         let mut g = two_cities();
