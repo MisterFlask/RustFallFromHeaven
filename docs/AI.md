@@ -5679,7 +5679,7 @@ decision); measurements older than that had none.
     joining a city come only when none can; no trade mission, no Academy or other building but a
     shrine and, for a civilization that can prepare a lifeboat, the first two stages of the Altar
     ("Victory pursuit"). A Great Commander goes to the capital and stays.
-  - *Never asked for*: the draft; the great person for the first to discover a technology; lair
+  - *Never asked for*: the great person for the first to discover a technology; lair
     exploration (an AI unit destroys a lair it enters: docs/AI_ONLY_RULES.md, A4, waits on the
     owner); the buildings units construct other than shrines, the Freak Show and the animal cages
     (the Academy, the Command Post, the Spider Pen); the

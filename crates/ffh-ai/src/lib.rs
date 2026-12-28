@@ -44,6 +44,7 @@ pub mod decision_log;
 pub mod defense;
 pub mod crusade;
 pub mod diplomacy;
+pub mod draft;
 pub mod economy;
 pub mod empire;
 pub mod ending;

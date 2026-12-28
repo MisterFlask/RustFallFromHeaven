@@ -87,6 +87,7 @@ pub fn start_turn(g: &mut Game, p: PlayerId) {
 const EMPIRE_TURN: &[Turn] = &[
     crate::civs::turn, // civ-mechanics
     |_, g, v| crate::traits::turn(g, v), // trait-play
+    |_, g, v| crate::draft::turn(g, v), // after the Bannor's Donal recruits: a draft leaves him fewer citizens
 ];
 
 /// [`EMPIRE_TURN`]'s entries for the view's player.
