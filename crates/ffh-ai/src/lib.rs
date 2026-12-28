@@ -279,14 +279,6 @@ impl Controller for Ai {
         self.return_forecasts(g, &mut v);
     }
 
-    /// The end of the player's turn processing: its cities have trained since it played, and a new
-    /// soldier may stand in a squad of one until its next turn.
-    fn hook(&self, g: &mut Game, h: ffh_core::controller::AiHook) {
-        if let ffh_core::controller::AiHook::PlayerTurnPost(p) = h {
-            squads::after_training(g, p);
-        }
-    }
-
     fn choose_production(&self, g: &mut Game, c: CityId) {
         // A crusade Host has no economy: its cities build nothing.
         if g.player_is_crusade_host(g.cities[c].owner) {
