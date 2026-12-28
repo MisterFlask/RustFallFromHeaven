@@ -633,6 +633,8 @@ pub fn promotion_value(g: &Game, u: UnitId, promo: PromotionType) -> i32 {
     log.at("first_strikes", v);
     v += info.moves_change * if defender { 5 } else { 60 };
     log.at("moves", v);
+    v += cargo_value(g, u, info.cargo_change);
+    log.at("cargo", v);
     v += info.withdrawal_change * 2;
     log.at("withdrawal", v);
     v += info.combat_heal_percent / 2 + info.same_tile_heal_change + info.adjacent_tile_heal_change;
@@ -655,6 +657,18 @@ pub fn promotion_value(g: &Game, u: UnitId, promo: PromotionType) -> i32 {
     }
     log.at("spells", v);
     v.max(1)
+}
+
+/// What `change` more cargo space is worth to ship `u`: by the share it adds to the ship's own (a
+/// Trireme of 1 carries twice as much, a Galleon of 3 a third more), and only to a transport, which
+/// carries our army or settlers: more than a level of Combat to all but the largest.
+fn cargo_value(g: &Game, u: UnitId, change: i32) -> i32 {
+    let unit = &g.units[u];
+    let ferries = matches!(unit.ai_type, Some(UnitAIType::UNITAI_ASSAULT_SEA) | Some(UnitAIType::UNITAI_SETTLER_SEA)) && crate::naval::is_transport_type(&g.d.units[unit.unit_type]);
+    if change == 0 || !ferries {
+        return 0;
+    }
+    change * 150 / unit.cargo_capacity.max(1)
 }
 
 /// What a promotion's battle stat changes are worth to unit `u` (docs/UNIT_STATS.md): each change
@@ -2479,6 +2493,29 @@ mod tests {
         assert_eq!((g.unit_attack_rating(hero), g.unit_defense_rating(hero)), (100, 100));
         assert_eq!(promotion_value(&g, hero, promo("PROMOTION_HEROIC_STRENGTH")), 30);
         assert_eq!(promotion_value(&g, hero, promo("PROMOTION_HEROIC_DEFENSE")), 30);
+    }
+
+    /// A transport takes Expanded Hull for the room it adds, which the invasion's plan then counts; a
+    /// warship of the same type has no use for it.
+    #[test]
+    fn a_transport_expands_its_hull() {
+        let d = ffh_data::global();
+        let mut g = crate::testkit::one_landmass_game(36);
+        let us = PlayerId(0);
+        let hull = d.t::<PromotionType>("PROMOTION_EXPANDED_HULL");
+        let mut ship = |ai| {
+            let u = g.player_init_unit(us, d.t::<UnitType>("UNIT_GALLEON"), 1, 5, Some(ai), None);
+            g.unit_set_experience(u, 10, -1);
+            g.unit_test_promotion_ready(u);
+            (u, best_promotion(&g, u) == Some(hull), promotion_value(&g, u, hull))
+        };
+        assert_eq!(ship(UnitAIType::UNITAI_ATTACK_SEA).1, false);
+        let (transport, takes, value) = ship(UnitAIType::UNITAI_ASSAULT_SEA);
+        assert!(takes && value == 50, "{value}");
+        let room = g.units[transport].cargo_capacity;
+        g.unit_set_has_promotion(transport, hull, true);
+        assert_eq!(g.units[transport].cargo_capacity, room + 1);
+        assert!(promotion_value(&g, transport, d.t::<PromotionType>("PROMOTION_COMBAT1")) < 50);
     }
 
     /// A Goblin of the Clan's line upgrades to the Clan's Wolf Rider in anyone's hands, not to its

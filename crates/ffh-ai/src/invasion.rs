@@ -256,7 +256,7 @@ fn assault_capacity(g: &Game, p: PlayerId, cargo_each: i32) -> i32 {
         .units
         .iter()
         .filter(|&&u| g.units.contains(u) && crate::naval::is_transport_type(&g.d.units[g.units[u].unit_type]) && g.units[u].ai_type == Some(UnitAIType::UNITAI_ASSAULT_SEA))
-        .map(|&u| g.d.units[g.units[u].unit_type].cargo_space)
+        .map(|&u| g.units[u].cargo_capacity)
         .sum();
     alive + g.players[p].ai_num_train_ai_units[UnitAIType::UNITAI_ASSAULT_SEA] * cargo_each
 }

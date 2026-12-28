@@ -36,6 +36,11 @@ pub fn is_transport_type(info: &UnitInfo) -> bool {
     info.domain_type == Some(DomainType::DOMAIN_SEA) && info.cargo_space > 0 && info.domain_cargo == Some(DomainType::DOMAIN_LAND) && info.special_cargo.is_none()
 }
 
+/// The units ship `t` has room for: its own capacity (Expanded Hull adds to its type's) less those aboard.
+fn free_room(g: &Game, t: UnitId) -> i32 {
+    (g.units[t].cargo_capacity - g.unit_get_cargo_units(t).len() as i32).max(0)
+}
+
 /// Our transports (alive), and transports being trained.
 pub fn num_transports(g: &Game, p: PlayerId) -> i32 {
     let alive = g.players[p].units.iter().filter(|&&u| is_transport_type(&g.d.units[g.units[u].unit_type]) && g.units[u].ai_type != Some(UnitAIType::UNITAI_EXPLORE_SEA)).count() as i32;
@@ -1074,7 +1079,7 @@ fn fleet_waits(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, amph: &Amph)
         // More can still come: committed units (in the staging port or with a way to it), with room for them here or in transports with a way there or in
         // training; or the staging port training for the assault (a unit of an army role: no other boards).
         let staging = amph.staging_plot;
-        let room: i32 = ships.iter().map(|&t| (g.d.units[g.units[t].unit_type].cargo_space - g.unit_get_cargo_units(t).len() as i32).max(0)).sum();
+        let room: i32 = ships.iter().map(|&t| free_room(g, t)).sum();
         let ships_coming = ships_coming(g, p, here, staging);
         let walking: i32 = committed_groups(g, p, amph).iter().map(|&gr| g.groups[gr].units.iter().filter(|&&o| !g.unit_is_cargo(o)).count() as i32).sum();
         let training = g.map.plots[staging].plot_city.is_some_and(|c| g.city_production_unit(c).is_some_and(|ut| g.d.units[ut].attack_rating() > 0 && g.d.units[ut].domain_type == Some(DomainType::DOMAIN_LAND)) && g.city_production_unit_ai(c).is_some_and(crate::military::is_army_ai));
@@ -1251,7 +1256,7 @@ fn invasion_fleet_waits(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx, amp
         return false;
     }
     // Still coming aboard: the plan's units walking to the port or in it, with room for them.
-    let room: i32 = ships.iter().map(|&t| (g.d.units[g.units[t].unit_type].cargo_space - g.unit_get_cargo_units(t).len() as i32).max(0)).sum();
+    let room: i32 = ships.iter().map(|&t| free_room(g, t)).sum();
     let coming: i32 = plan.committed.iter().filter(|&&o| g.units.contains(o) && !g.unit_is_cargo(o)).count() as i32;
     let ships_coming = ships_coming(g, p, here, amph.staging_plot);
     if coming > 0 && (room > 0 || ships_coming > 0) {
@@ -1299,7 +1304,7 @@ fn invasion_boards(g: &mut Game, p: PlayerId, grp: GroupId, u: UnitId, here: Plo
     let Some(plan) = amph.plan.as_ref() else { return skip(g, grp) };
     let in_port = plan.committed.iter().filter(|&&o| g.units.contains(o) && g.unit_plot(o) == here).count() as i32;
     let to_board = plan.committed.iter().filter(|&&o| g.units.contains(o) && g.unit_plot(o) == here && !g.unit_is_cargo(o)).count() as i32;
-    let room: i32 = invasion_ships(g, p, here).iter().map(|&t| (g.d.units[g.units[t].unit_type].cargo_space - g.unit_get_cargo_units(t).len() as i32).max(0)).sum();
+    let room: i32 = invasion_ships(g, p, here).iter().map(|&t| free_room(g, t)).sum();
     if in_port >= plan.force && room >= to_board {
         // The plan's units, all of them at once (not the rest of their stacks: the forecast is of
         // these units).
