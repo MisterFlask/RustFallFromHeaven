@@ -265,7 +265,8 @@ fire; kept as right.
 (`ending::rival` takes the nearest target, reachable or not): it should prefer an owner it could fight.
 A spike's army is still filled with units that do not count toward it: in the first 221 turns of seed 1, of 95
 turns on which a prepared war with army enough waited, 85 failed `mustered` (57 of them with the army already
-staged). Production does not read the spike's unit; the trace line `not declared yet` shows it. Nobody hunts Auric Ascended.
+staged). Production does not read the spike's unit; the trace line `not declared yet` shows it. (Hunting Auric Ascended
+was proposed and turned down by the owner: his city is the target.)
 
 ## Idle settlers, drafts, and prices the city AI left out (2026-12-27; the defect hunt, cities)
 
@@ -756,8 +757,7 @@ Nothing forced: 23 games (`ffh stats --seed 9101..9124 --civ CIVILIZATION_ILLIAN
 --until-supremacy --detail`; 9108 panics, before this change too) had the Ascension twice, and the
 winter won both. In 12 the Illians ended as a vassal and in 4 dead, which is what keeps it rare.
 
-Not done: hunting Auric, with the Godslayer or without; crossing the sea to his city; the Illians
-keeping him out of a losing battle before the last quarter.
+Not done: crossing the sea to his city; the Illians keeping him out of a losing battle before the last quarter.
 
 ## Bannor drafting (2026-12-26)
 

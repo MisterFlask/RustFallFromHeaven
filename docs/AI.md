@@ -5328,8 +5328,9 @@ is dropped for the holder's, which is declared after at most 12 turns of prepara
 for another war). Whoever takes the city razes it,
 unless it holds a True Wonder. The holder's stance is Hold; the city keeps 5 more defenders, and in
 the last quarter of the timer Auric leaves his stack, goes home and stays (`civs::illians`). If the
-city is lost with him alive, it is his civilization's first target. Nobody hunts Auric himself,
-the Godslayer's bearer included.
+city is lost with him alive, it is his civilization's first target. Nobody hunts Auric himself, the
+Godslayer's bearer included, by design (owner, 2026-12-27): the winter needs both him and the city, so
+the city, which stays where it is, is the thing to go for.
 
 **Under way** (2026-12-27, `ending::under_way`): everyone sees the Ascension, the Tower of Mastery and
 the final Altar being built. The Ascension's city is every stance's target, worth 6000. A Tower's or
