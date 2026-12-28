@@ -614,29 +614,173 @@ fn can_summon(g: &Game, u: UnitId) -> bool {
     })
 }
 
+/// Does unit `u` fight, or heal in battle, by its magic: a caster of the corps, whatever job it has
+/// now (a Terraformer), a hero or summon with more magic than attack (Hemah), a priest that heals?
+pub(crate) fn fights_by_magic(g: &Game, u: UnitId) -> bool {
+    matches!(g.units[u].ai_type, Some(UnitAIType::UNITAI_MAGE) | Some(UnitAIType::UNITAI_WARWIZARD))
+        || g.unit_is_training_caster(u)
+        || g.unit_get_domain_type(u) == DomainType::DOMAIN_LAND
+            && (g.unit_stat(u, StatType::Magic) > g.unit_stat(u, StatType::Attack) || g.unit_engage_actions(u).iter().any(|r| r.kind == ActionKind::Heal))
+}
+
+/// The enemies and the ground a unit's career should be made for ([`Outlook::of`]).
+struct Outlook {
+    foes: Vec<UnitId>,
+    ground: Vec<PlotIdx>,
+    /// Percent of its blows that fall in our attacks on a city (a judgement by its job).
+    cities: i32,
+}
+
+impl Outlook {
+    /// The fighting units we know of the civilizations we are at war with or prepare war against;
+    /// else of all we have met; else the barbarians. The ground: a city's defender fights in our
+    /// cities, the others on our land and on those enemies'.
+    fn of(g: &Game, u: UnitId, defender: bool) -> Outlook {
+        let p = g.units[u].owner;
+        let team = g.players[p].team;
+        let next = crate::diplomacy::preparing_target(g, team);
+        let civs: Vec<PlayerId> = g.players.keys().filter(|&o| g.players[o].alive && g.players[o].team != team && !g.player_is_barbarian(o)).collect();
+        let foes_of = |of: &[PlayerId]| -> Vec<UnitId> {
+            let units = of.iter().flat_map(|&o| g.players[o].units.iter().copied());
+            units
+                .filter(|&e| {
+                    let info = &g.d.units[g.units[e].unit_type];
+                    info.fights() && g.unit_get_domain_type(e) == DomainType::DOMAIN_LAND && crate::view::known_threat(g, p, e) && g.unit_plot_opt(e).is_some_and(|q| crate::view::sees_units(g, team, q))
+                })
+                .collect()
+        };
+        let enemies: Vec<PlayerId> = civs.iter().copied().filter(|&o| g.at_war(team, g.players[o].team) || next == Some(g.players[o].team)).collect();
+        let mut foes = foes_of(&enemies);
+        if foes.is_empty() {
+            let met: Vec<PlayerId> = civs.into_iter().filter(|&o| g.teams[team].has_met[g.players[o].team]).collect();
+            foes = foes_of(&met);
+        }
+        if foes.is_empty() {
+            foes = foes_of(&[g.barbarian_player()]);
+        }
+        let ground = if defender {
+            g.players[p].cities.iter().map(|&c| g.city_plot(c)).collect()
+        } else {
+            let ours = |q: PlotIdx| g.map.plots[q].owner.is_some_and(|o| o == p || enemies.contains(&o));
+            g.map.plot_ids().filter(|&q| ours(q) && g.map.plots[q].revealed[team] && !g.plot_is_water(q) && !g.plot_is_peak(q)).collect()
+        };
+        let cities = match g.units[u].ai_type {
+            _ if defender => 0,
+            Some(UnitAIType::UNITAI_EXPLORE) => 0,
+            Some(UnitAIType::UNITAI_ATTACK_CITY) => 60,
+            _ => 35,
+        };
+        Outlook { foes, ground, cities }
+    }
+
+    /// Percent of the enemies that `is` holds for.
+    fn foes(&self, is: impl Fn(UnitId) -> bool) -> i32 {
+        (self.foes.iter().filter(|&&e| is(e)).count() * 100 / self.foes.len().max(1)) as i32
+    }
+
+    /// Percent of the enemies that are of unit combat `name`.
+    fn class(&self, g: &Game, name: &str) -> i32 {
+        let k = g.d.ty::<UnitCombatType>(name);
+        self.foes(|e| k.is_some() && g.unit_get_unit_combat_type(e) == k)
+    }
+
+    /// Percent of the ground that `is` holds for.
+    fn ground(&self, is: impl Fn(PlotIdx) -> bool) -> i32 {
+        (self.ground.iter().filter(|&&q| is(q)).count() * 100 / self.ground.len().max(1)) as i32
+    }
+
+    /// Percent more damage that the bonuses `vs` against unit combats give over all its blows, x100.
+    fn damage_vs(&self, g: &Game, vs: &IdxVec<UnitCombatType, i32>) -> i32 {
+        vs.iter_enumerated().filter(|(_, &pct)| pct != 0).map(|(k, &pct)| pct * self.foes(|e| g.unit_get_unit_combat_type(e) == Some(k))).sum()
+    }
+
+    /// What specialty `skill` of promotion `promo` adds to unit `u`'s damage over all its blows,
+    /// percent x100: its bonus (`Game::specialty_bonus`) by how often it applies.
+    fn specialty(&self, g: &Game, u: UnitId, promo: PromotionType, skill: Specialty) -> i32 {
+        let level = g.units[u].level;
+        let terrain = |q: PlotIdx, names: [&str; 2]| g.map.plots[q].terrain_type.is_some_and(|t| names.contains(&g.d.terrains[t].base.type_.as_str()));
+        let unnatural = || ["PROMOTION_DEMON", "PROMOTION_UNDEAD", "PROMOTION_ANGEL", "PROMOTION_ELEMENTAL"].map(|name| g.d.t::<PromotionType>(name));
+        match skill {
+            Specialty::Class => self.damage_vs(g, &g.d.promotions[promo].damage_vs),
+            Specialty::CityAssault => 25 * self.cities,
+            Specialty::Woods => 30 * self.ground(|q| g.map.plots[q].feature_type.is_some_and(|f| g.d.features[f].engagement_forest)),
+            Specialty::Hills => 30 * self.ground(|q| g.plot_is_hills(q)),
+            Specialty::Desert => 35 * self.ground(|q| terrain(q, ["TERRAIN_DESERT", "TERRAIN_BURNING_SANDS"])),
+            Specialty::Winter => 35 * self.ground(|q| terrain(q, ["TERRAIN_TUNDRA", "TERRAIN_SNOW"])),
+            Specialty::VeteranHunter => 30 * self.foes(|e| g.units[e].level > level),
+            Specialty::Bully => 20 * self.foes(|e| g.units[e].level < level),
+            Specialty::HeroSlayer => 45 * self.foes(|e| g.unit_is_hero(e)),
+            Specialty::Banishment => {
+                let kinds = unnatural();
+                35 * self.foes(|e| g.units[e].duration > 0 || kinds.iter().any(|&k| g.units[e].has_promotion[k]))
+            }
+        }
+    }
+
+    /// What archetype `a`'s rule in battle is worth beside its growth (docs/PROMOTIONS.md, "Martial
+    /// archetypes"), in percent of a unit's worth. The rules that work against anyone are judged so
+    /// that the archetypes of a class stand about level, as the battle lab measured them; the rest
+    /// follows the enemies (Duelist, Witch Hunter, Pikeman) and the unit's job (Breacher).
+    fn archetype(&self, g: &Game, a: Archetype, promo: PromotionType) -> i32 {
+        let info = &g.d.promotions[promo];
+        // (A unit that seeks a class out finds it twice as often as its share.)
+        let hunted = self.damage_vs(g, &info.damage_vs) * 2 / 100;
+        hunted
+            + match a {
+                Archetype::Juggernaut => 18,
+                Archetype::Bulwark => 20,
+                Archetype::Duelist => 30 * self.class(g, "UNITCOMBAT_MELEE") / 100,
+                Archetype::Mauler => 14,
+                Archetype::Harpoonist => 24,
+                Archetype::Abductor => 26,
+                Archetype::WitchHunter => 4,
+                // (It takes the flankers' charges for the squad, too.)
+                Archetype::Pikeman => 4 + 40 * self.class(g, "UNITCOMBAT_MOUNTED") / 100,
+                Archetype::Berserker => 12,
+                Archetype::Marksman => 18,
+                Archetype::Skirmisher => 10,
+                // (About half the blows in an assault fall on the city's guards.)
+                Archetype::Breacher => 6 + info.damage_vs_guards * self.cities / 200 + self.cities / 10,
+                Archetype::Reaper => 20,
+                Archetype::Fusillade => 24,
+                // Its heals are its work: half as strong again.
+                Archetype::Physician => 50,
+                _ => 0,
+            }
+    }
+}
+
 /// Value of a promotion for this unit (AI heuristic; C++ `AI_promotionValue` is not ported).
 pub fn promotion_value(g: &Game, u: UnitId, promo: PromotionType) -> i32 {
     let info = &g.d.promotions[promo];
     let unit = &g.units[u];
-    let caster = matches!(unit.ai_type, Some(UnitAIType::UNITAI_MAGE) | Some(UnitAIType::UNITAI_WARWIZARD));
+    let caster = fights_by_magic(g, u);
     let defender = matches!(unit.ai_type, Some(UnitAIType::UNITAI_CITY_DEFENSE) | Some(UnitAIType::UNITAI_CITY_COUNTER));
     if let Some(training) = info.training {
         // Rank only offered specializations. Avoid giving every unit in a stack the same
         // primary. Value the spells a domain actually teaches, including on upgrade.
-        let diversity = g.unit_plot_opt(u).map_or(0, |plot| {
-            let repeats = g.map.plots[plot].units.iter().filter(|&&v| g.units[v].owner == unit.owner && g.units[v].has_promotion[promo]).count();
-            (3 - repeats.min(3) as i32) * 12
+        let repeats = g.unit_plot_opt(u).map_or(3, |plot| {
+            let same = g.map.plots[plot].units.iter().filter(|&&v| g.units[v].owner == unit.owner && g.units[v].has_promotion[promo]).count();
+            same.min(3) as i32
         });
-        let fit = stat_changes_value(g, u, &info.growth, caster, defender);
+        let growth = stat_changes_value(g, u, &info.growth, caster, defender);
+        // A specialty is its unit's own bonus, as good beside another like it: a stack's variety only
+        // hedges against other enemies. An archetype grows for two more levels as a rule, beside its
+        // battle rule. A sphere is judged by its spells, and a caster's taste varies the corps.
+        let (diversity, fit, use_, taste) = match training {
+            Training::Specialty(skill) => ((3 - repeats) * 2, growth, Outlook::of(g, u, defender).specialty(g, u, promo, skill) / 50, 4),
+            Training::Primary(a) | Training::Role(a) => ((3 - repeats) * 12, growth * 2, Outlook::of(g, u, defender).archetype(g, a, promo), 6),
+            _ => ((3 - repeats) * 12, growth, 0, 24),
+        };
         let spell = training.sphere().map_or(0, |rank| crate::magic::promotion_value(g, u, rank).min(150) / 3);
-        let variety = ffh_core::rng::Rng::new((unit.ai_birthmark as u32).wrapping_mul(997) ^ (promo.idx() as u32).wrapping_mul(911)).get_i(24, "Training preference");
+        let variety = ffh_core::rng::Rng::new((unit.ai_birthmark as u32).wrapping_mul(997) ^ (promo.idx() as u32).wrapping_mul(911)).get_i(taste, "Training preference");
         // City Assault works only for the attacker of a city: a defender takes any other specialty
-        // first (the other terms of two specialties differ by 59 at most).
+        // first.
         let idle = if defender && matches!(training, Training::Specialty(Specialty::CityAssault)) { -60 } else { 0 };
-        for (name, value) in [("base", 50), ("diversity", diversity), ("unit_stats", fit), ("spells", spell), ("training_preference", variety), ("idle_in_defense", idle)] {
+        for (name, value) in [("base", 50), ("diversity", diversity), ("unit_stats", fit), ("battle_use", use_), ("spells", spell), ("training_preference", variety), ("idle_in_defense", idle)] {
             dlog::term("promotion", name, value);
         }
-        return 50 + diversity + fit + spell + variety + idle;
+        return 50 + diversity + fit + use_ + spell + variety + idle;
     }
     if serves_summons_only(g.d, promo) && !can_summon(g, u) {
         dlog::term("promotion", "no_summons", 1);
@@ -684,7 +828,7 @@ pub fn promotion_value(g: &Game, u: UnitId, promo: PromotionType) -> i32 {
 /// What a promotion's battle stat changes are worth to unit `u` (docs/UNIT_STATS.md): each change
 /// as a percentage of the unit's own stat (points count against what it has), weighted by what the
 /// unit does with the stat. Its attack and defence as before stats (a defender the defence, the
-/// others both), magic for a caster alone, magic defence at a quarter (a third on the front
+/// others both), magic for a unit that fights by it alone ([`fights_by_magic`]), magic defence at a quarter (a third on the front
 /// line), each point of accuracy or evasion about a percent of damage dealt or taken, a crit point
 /// half that, HP as its percentage, a point of speed 5. A ship counts only what the naval duel reads.
 fn stat_changes_value(g: &Game, u: UnitId, changes: &[StatChange; StatType::NUM], caster: bool, defender: bool) -> i32 {
@@ -2125,6 +2269,77 @@ mod tests {
         assert_eq!(role_of(&g, elephant), Role::Animal, "it only defends");
         let wolf = g.player_init_unit(wild, d.t::<UnitType>("UNIT_WOLF"), 14, 5, None, None);
         assert_eq!(role_of(&g, wolf), Role::Animal);
+    }
+
+    /// Two landmass-sharing players at war, `them` with `types`; the promotion values of our unit.
+    fn against(types: &[&str]) -> Game {
+        let mut g = one_landmass_game(23);
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        g.player_init_city(us, 4, 5, true, true);
+        g.team_declare_war(g.players[us].team, g.players[them].team, false, None);
+        for u in g.players[them].units.clone() {
+            g.unit_kill(u, false, None);
+        }
+        let team = g.players[us].team;
+        for (i, t) in types.iter().enumerate() {
+            let q = g.map.plot_xy(12 + i as i32 % 4, 6).unwrap();
+            g.plot_set_revealed(q, team, true, false, None, false);
+            let (x, y) = g.map.xy(q);
+            g.player_init_unit(them, g.d.t::<UnitType>(t), x, y, Some(UnitAIType::UNITAI_ATTACK), None);
+        }
+        g
+    }
+
+    /// A specialty is chosen for the enemies there are and the ground there is: against infantry the
+    /// Infantry Hunter, against cavalry the Horse Slayer, on grassland neither the Winter Fighter.
+    #[test]
+    fn a_specialty_answers_the_enemy() {
+        for (types, best) in [(["UNIT_WARRIOR"; 4], "PROMOTION_SPECIALTY_SWORDSMAN"), (["UNIT_HORSEMAN"; 4], "PROMOTION_SPECIALTY_HORSE")] {
+            let mut g = against(&types);
+            let d = g.d;
+            let u = g.player_init_unit(PlayerId(0), d.t::<UnitType>("UNIT_AXEMAN"), 4, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+            for mark in 0..20 {
+                g.units[u].ai_birthmark = mark;
+                let v = |name: &str| promotion_value(&g, u, d.t::<PromotionType>(name));
+                for other in ["SWORDSMAN", "HORSE", "WINTER", "DESERT", "MAGE", "HERO_SLAYER"] {
+                    let other = format!("PROMOTION_SPECIALTY_{other}");
+                    assert!(other == best || v(best) > v(&other), "{best} and {other}, birthmark {mark}");
+                }
+            }
+        }
+    }
+
+    /// A priest that heals becomes a Physician, even beside another.
+    #[test]
+    fn a_healer_becomes_a_physician() {
+        let mut g = against(&["UNIT_WARRIOR"]);
+        let d = g.d;
+        let ty = d.t::<UnitType>("UNIT_PRIEST_OF_THE_ORDER");
+        let promo = |name: &str| d.t::<PromotionType>(name);
+        let physician = promo("PROMOTION_ARCHETYPE_PHYSICIAN");
+        assert!(g.training_fits_type(ty, physician));
+        let [u, other] = [0, 1].map(|_| g.player_init_unit(PlayerId(0), ty, 4, 5, Some(UnitAIType::UNITAI_MEDIC), None));
+        g.unit_set_has_promotion(other, physician, true);
+        for mark in 0..20 {
+            g.units[u].ai_birthmark = mark;
+            for rival in ["PROMOTION_ARCHETYPE_JUGGERNAUT", "PROMOTION_ARCHETYPE_DUELIST", "PROMOTION_ARCHETYPE_BULWARK"] {
+                assert!(promotion_value(&g, u, physician) > promotion_value(&g, u, promo(rival)), "{rival}, birthmark {mark}");
+            }
+        }
+    }
+
+    /// Magic counts for whoever fights by it, whatever its AI type.
+    #[test]
+    fn magic_counts_for_every_caster() {
+        let mut g = one_landmass_game(23);
+        let d = g.d;
+        let mut fights = |name: &str, ai: UnitAIType| {
+            let u = g.player_init_unit(PlayerId(0), d.t::<UnitType>(name), 4, 5, Some(ai), None);
+            fights_by_magic(&g, u)
+        };
+        assert!(fights("UNIT_ADEPT", UnitAIType::UNITAI_TERRAFORMER));
+        assert!(fights("UNIT_HEMAH", UnitAIType::UNITAI_HERO));
+        assert!(!fights("UNIT_AXEMAN", UnitAIType::UNITAI_ATTACK));
     }
 
     /// A barbarian band of `types` on (x, y): one group, as `create_barbarian_band` makes it.

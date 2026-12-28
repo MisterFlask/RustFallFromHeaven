@@ -3213,10 +3213,20 @@ turn, to move casters and to promote them:
   specialty to a city's defender.
   Since 2026-12-20 a land fighter picks two career promotions, each from the options offered
   (docs/PROMOTIONS.md): a caster's sphere there counts a third of this worth, 50 at most, beside its
-  stat growth and what the stack lacks. A promotion's battle stat changes (docs/UNIT_STATS.md;
+  stat growth and what the stack lacks. Since 2026-12-27 an archetype and a specialty are judged by
+  what they do (`units::Outlook`): the share of the fighting units we know, of the civilizations we
+  are at war with or prepare war against (else of all we have met, else the barbarians), that a bonus
+  works against; the share of the ground (our cities for a city's defender, else our land and those
+  enemies') that a terrain bonus works on; and the share of its blows that fall in assaults on
+  cities (60% for a siege unit, 35% for another attacker, none for a defender). A specialty scores
+  2 points for each percent of damage it adds over all its blows; an archetype twice its growth and
+  its battle rule (`Outlook::archetype`: a judgement per rule, set so that the archetypes of a class
+  stand about level against anyone, as the battle lab measured them), a Physician's 50. The unit's
+  birthmark breaks ties only (a caster's sphere keeps its wider taste). A promotion's battle stat changes (docs/UNIT_STATS.md;
   `units::stat_changes_value`) count as percentages of the unit's own stats, weighted by what the
-  unit does with each: attack and defence as before (a defender the defence), magic for a caster
-  only, magic defence at a quarter (a third on the front line), HP by its percentage, accuracy and
+  unit does with each: attack and defence as before (a defender the defence), magic for a unit
+  that fights by it only (`units::fights_by_magic`: a caster whatever its job, a hero with more magic
+  than attack, a priest that heals), magic defence at a quarter (a third on the front line), HP by its percentage, accuracy and
   evasion a point each, crit half that, speed 5 a point. A ship counts only what the naval duel
   reads: the attack percentage, twice (it is strength on both sides), and attack and defence points
   as a percentage of its rating.
@@ -5682,7 +5692,7 @@ decision); measurements older than that had none.
     are not read, so Shock and its like, Woodsman, Guerilla, Barrage and March score 1, and
     Mobility I outscores Combat I for a unit that is not a defender. (Since 2026-12-20 land
     fighters pick career promotions instead, docs/PROMOTIONS.md, scored by their stat growth, the
-    spells taught and what the stack lacks; the gap is left for the units on the old menu, ships and
+    spells taught, their use against the enemies we know and what the stack lacks; the gap is left for the units on the old menu, ships and
     flyers.)
   - *Civics and religion* (`empire.rs`): `civic_value` does not read a civic's great people
     rate, building and feature happiness, free unit upkeep, hurry types, specialist limits,
