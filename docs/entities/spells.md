@@ -2194,7 +2194,7 @@ with the unit's type, a trait, a building or a lasting blessing.
 
 **Playing it well.** For whoever holds the Ars Moriendi, the barbarians, it is a mass attack, a heal and a summon at once. For the civilizations it means keeping living stacks out of its two-plot reach, and fighting it with units immune to death damage.
 
-**AI: Unused.** The barbarians cast by FfH's terms (`magic::enabled` is false for them). The spell lives in Python, no term applies and its `ai_weight` is 0, so its value is 0 and `casting::choose_spell` never casts it. The barbarians' Ars Moriendi only fights.
+**AI: Valued.** By `magic::call_of_the_grave_value`: the damage it should do to the units at war with the caster within two plots, half the damage it heals on its own side's undead, and three Wraiths for each Graveyard there with a unit on it. The barbarians, who cast by FfH's terms (`magic::enabled` is false for them), count the same (`casting::ffh_value`).
 
 ### Consume Soul (`SPELL_CONSUME_SOUL`)
 *Archmage spell · Eater of Dreams (the Sheaim Archmage) · in our city · costs one population · not for the AI (no `allow_ai`)*

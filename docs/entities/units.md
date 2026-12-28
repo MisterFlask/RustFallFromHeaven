@@ -2756,7 +2756,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Death damage is wasted on undead and demons, so meet it with Undead, Demon or death-resistant units, in a city or on a hill; kill it with several strong attackers in one turn, since every win it gets adds a Wraith. Advance onto its plot to take the Staff of Souls.
 
-**AI: Not an AI choice.** A barbarian unit played by `units::barbarian` (attack an adjacent target at 50% odds or better, cities included; else hunt a visible unit it outpowers within 4 turns; else wander). It never casts Call of the Grave: barbarians cast by FfH's terms, none of which applies to it (`casting::ffh_value`, value 0). Civilizations fight it as any enemy; nothing in the AI prepares for the Horsemen.
+**AI: Not an AI choice.** A barbarian unit played by `units::barbarian` (attack an adjacent target at 50% odds or better, cities included; else hunt a visible unit it outpowers within 4 turns; else wander). It casts Call of the Grave at the end of its turn for the enemies in its reach, the undead it heals, and the Wraiths of Graveyards (`magic::call_of_the_grave_value`). Civilizations fight it as any enemy; nothing in the AI prepares for the Horsemen.
 
 ### Auric Ulvin (`UNIT_AURIC`)
 *Melee, tier 2 · not trainable, world unit · HP 60, attack 40, defense 40, 1 move*

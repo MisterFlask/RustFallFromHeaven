@@ -165,6 +165,10 @@ enum Py {
     /// `spellHastursRazor`: every unit within one, of every owner, gets a random one of the damages
     /// of all of them ([`hasturs_razor_value`]).
     HastursRazor,
+    /// `spellCallOfTheGrave` (Ars Moriendi): 40 death damage (no limit) to every unit at war with
+    /// the caster within two, hurt undead healed, three Wraiths from each Graveyard there with a
+    /// unit on it ([`call_of_the_grave_value`]).
+    CallOfTheGrave,
 }
 
 fn py_kind(d: &GameData, s: SpellType) -> Py {
@@ -186,6 +190,7 @@ fn py_kind(d: &GameData, s: SpellType) -> Py {
                 "SPELL_RECRUIT_MERCENARY" => Py::RecruitMercenary,
                 "SPELL_SANCTIFY" => Py::Sanctify,
                 "SPELL_HASTURS_RAZOR" => Py::HastursRazor,
+                "SPELL_CALL_OF_THE_GRAVE" => Py::CallOfTheGrave,
                 _ => Py::None,
             })
             .collect()
@@ -626,6 +631,7 @@ fn py_value(g: &Game, caster: UnitId, spell: SpellType, ctx: Ctx) -> Option<i32>
             None => sanctify_value(g, caster),
         }),
         Py::HastursRazor => hasturs_razor_value(g, caster),
+        Py::CallOfTheGrave => Some(call_of_the_grave_value(g, caster, target)),
         Py::Earthquake => match target {
             // Walls and fortification of the city we strike, when the caster stands next to it.
             Some(tp) if g.map.plots[tp].plot_city.is_some() && g.plot_distance(x, y, g.map.plots[tp].x, g.map.plots[tp].y) <= 1 => {
@@ -738,6 +744,48 @@ fn sanctify_value(g: &Game, caster: UnitId) -> i32 {
         })
         .count() as i32;
     value + 5 * hell
+}
+
+/// `spellCallOfTheGrave` cast by `caster` at the end of its turn, or before a strike on `target`: the
+/// death damage it should do to the units at war with it within two plots, weighed as
+/// [`reached_value`] weighs an area spell's (nobody else is hurt), half the damage it heals on its
+/// own side's undead, and at the end of the turn the Wraiths of each Graveyard there that holds a
+/// unit, as any lasting summon ([`summon_value`]).
+pub(crate) fn call_of_the_grave_value(g: &Game, caster: UnitId, target: Option<PlotIdx>) -> i32 {
+    let d = g.d;
+    let team = g.unit_get_team(caster);
+    let undead = d.t::<PromotionType>("PROMOTION_UNDEAD");
+    let graveyard = d.t::<ImprovementType>("IMPROVEMENT_GRAVEYARD");
+    let death = d.ty::<DamageType>("DAMAGE_DEATH");
+    let wraiths = 3 * d.units[d.t::<UnitType>("UNIT_WRAITH")].attack_rating();
+    let (x, y) = g.map.xy(g.unit_plot(caster));
+    let mut value = 0;
+    for q in square(g, x, y, 2) {
+        let plot = &g.map.plots[q];
+        for &t in &plot.units {
+            let of = g.unit_get_team(t);
+            if g.at_war(team, of) {
+                let weight = match target {
+                    Some(tp) if q == tp => 100,
+                    Some(_) => 40,
+                    None if attack_power(g, t) > 0 => 60,
+                    None => 20,
+                };
+                value += expected_damage(g, caster, t, 40, 100, death) * weight / 100;
+            } else if of == team && g.units[t].race == Some(undead) {
+                value += g.units[t].damage / 2;
+            }
+        }
+        if target.is_none() && plot.improvement_type == Some(graveyard) && !plot.units.is_empty() {
+            value += wraiths;
+        }
+    }
+    value
+}
+
+/// Is `s` Call of the Grave? (For FfH's terms, by which the barbarians cast: `casting::ffh_value`.)
+pub(crate) fn is_call_of_the_grave(d: &GameData, s: SpellType) -> bool {
+    py_kind(d, s) == Py::CallOfTheGrave
 }
 
 /// `spellHastursRazor`: every unit within one draws one of the damages of all of them, so on
@@ -1862,7 +1910,7 @@ pub fn spell_worth(d: &GameData, s: SpellType) -> i32 {
         Py::Earthquake | Py::Vitalize => 40,
         Py::Spring | Py::Scorch => 20,
         // (What these are worth depends on where the caster stands, not on the caster.)
-        Py::None | Py::Recruit | Py::RecruitMercenary | Py::Sanctify | Py::HastursRazor => 0,
+        Py::None | Py::Recruit | Py::RecruitMercenary | Py::Sanctify | Py::HastursRazor | Py::CallOfTheGrave => 0,
     };
     if let Some(ut) = info.create_unit_type {
         let u = &d.units[ut];
