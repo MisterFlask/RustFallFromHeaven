@@ -2962,7 +2962,8 @@ priorities, and the AI's empire orders.
 
 - **The governor's production** (`decide`, called by `production::choose` for a governed city): the
   garrison the city's danger asks for (`garrison_need`: one defender, the threat's, the rival
-  civilizations', the role's), or before its soldier the guards' upgrade where the forecasts say it
+  civilizations', the role's, and for an AI a lifeboat's or a victory city's extra ones,
+  `victory::guard` and `ending::guard`), or before its soldier the guards' upgrade where the forecasts say it
   holds better, and after it the upgrade asked alone (the fortification demand, "Cities"; why
   `governor_fortify`, which in a city whose garrison is endangered also drops its empire orders, `defender_first`); a building that opens units, by the ladder's own rules
   (`unit_building`: `production::enabler_building` in a safe city of size 2, else
@@ -3013,7 +3014,7 @@ priorities, and the AI's empire orders.
   answer is taken, so an answer the governor owns and will not act on stops every step below it for
   as long as it is given. In a governed city the ladder therefore stops at such a step only where
   the governor does the same (`production::decide`, `governed`): its garrison quota is the
-  governor's (`garrison_need`, not the hand-run quota with its capital defender and victory guard),
+  governor's (`garrison_need`, not the hand-run quota with its capital defender),
   its `unit_enabler` step is skipped, and a hook that asks for one particular ordinary building or a
   process (the caster corps' Mage Guild, the campaign's Siege Workshop, a civilization's or a
   trait's building, the culture process of a victory) is passed over. Its general building steps
@@ -5103,7 +5104,8 @@ Nothing happens before the counter reaches 100. From then on each civilization h
 
 - **Hold**: its team, or a vassal of it, holds a lifeboat. Holding it until the timer runs out
   is its victory plan (`Goal::Lifeboat`); the lifeboat keeps 3 more defenders
-  (`ending::guard`, beside `victory::guard`).
+  (`ending::guard`, beside `victory::guard`), above the garrison quota of production, a governor's too
+  (`governor::garrison_need`), and of placement (`units::garrison_quota`, through `View::guards`).
 - **Seek**: it can win by holding a lifeboat and holds none. Every lifeboat it does not hold is
   a target.
 - **Destroy**: the Infernals, the Scorched Host, the Sheaim and a civilization of Hyborem's Contract: they

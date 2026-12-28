@@ -132,7 +132,9 @@ pub fn decide(g: &Game, c: CityId) -> Option<(Choice, &'static str)> {
 /// garrison does not hold is in sight, the rival civilizations' (`defense::rival_defenders`), the
 /// role's defenders, one more near a barbarian lair or near barbarians the garrison does not hold;
 /// at most one when the empire cannot afford another unit and nothing threatens the city (unless a
-/// probe keeps its garrison); then a probe's garrison (`ext::garrison_quota`). The AI's ladder
+/// probe keeps its garrison); then a probe's garrison (`ext::garrison_quota`), and whatever it is,
+/// for an AI the extra defenders of a lifeboat, the Endless Winter's city and a victory city
+/// (`victory::guard`, `ending::guard`), as in a city run by hand. The AI's ladder
 /// uses this quota for its governed cities, so that it asks for a defender only when the governor
 /// trains one.
 pub(crate) fn garrison_need(g: &Game, c: CityId, threat: i32, held: bool) -> i32 {
@@ -147,7 +149,11 @@ pub(crate) fn garrison_need(g: &Game, c: CityId, threat: i32, held: bool) -> i32
         needed = needed.min(1);
     }
     // A probe's garrison (probes.rs).
-    crate::ext::garrison_quota(g, p, needed, true)
+    let needed = crate::ext::garrison_quota(g, p, needed, true);
+    if g.players[p].human {
+        return needed;
+    }
+    needed + crate::victory::guard(g, c) + crate::ending::guard(g, c)
 }
 
 /// The building governed city `c` builds ahead of its ranked buildings because it opens units
@@ -748,6 +754,32 @@ mod tests {
         for _ in 0..n {
             g.player_init_unit(P0, w, g.cities[c].x, g.cities[c].y, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
         }
+    }
+
+    /// A governed city holding a lifeboat keeps the lifeboat's extra defenders: its governor trains
+    /// them, and they stay in it.
+    #[test]
+    fn a_governed_lifeboat_keeps_its_extra_defenders() {
+        let (mut g, cities) = governed(&[(4, 5), (12, 5)]);
+        let (capital, c) = (cities[0], cities[1]);
+        g.player_init_city(P1, 16, 7, true, true);
+        crate::testkit::remove_guards(&mut g);
+        let quotas = |g: &Game, c| (garrison_need(g, c, 0, true), crate::units::garrison_quota(g, &crate::view::View::new(g, P0), c));
+        let before = [quotas(&g, capital), quotas(&g, c)];
+        let legendary = g.culture_threshold(g.d.t::<CultureLevelType>("CULTURELEVEL_LEGENDARY"));
+        g.city_set_culture(c, P0, legendary, true, true);
+        g.global_counter = g.global_counter_limit;
+        g.armageddon_do_turn();
+        assert!(g.armageddon_began() && g.city_is_lifeboat(c));
+        let more = crate::ending::guard(&g, c);
+        assert!(more > 0);
+        assert_eq!(quotas(&g, c), (before[1].0 + more, before[1].1 + more));
+        assert_eq!(quotas(&g, capital), before[0], "only the lifeboat");
+        let need = garrison_need(&g, c, 0, true) as usize;
+        defenders(&mut g, c, need - 1);
+        assert_eq!(decide(&g, c).map(|(_, why)| why), Some("governor_garrison"));
+        defenders(&mut g, c, 1);
+        assert_ne!(decide(&g, c).map(|(_, why)| why), Some("governor_garrison"));
     }
 
     /// At war with 4 attackers, the governor of the best city outside the four that place empire orders

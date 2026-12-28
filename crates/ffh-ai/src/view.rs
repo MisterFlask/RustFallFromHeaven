@@ -50,6 +50,9 @@ pub struct View {
     /// Extra defenders our cities want for the rival civilizations near them (`defense.rs`;
     /// cities that want none are absent).
     pub rival_def: BTreeMap<CityId, i32>,
+    /// Extra defenders the cities that decide the game keep (`victory::guard` + `ending::guard`;
+    /// cities that keep none are absent).
+    pub guards: BTreeMap<CityId, i32>,
     /// Reusable flood buffers.
     pub flood: Flood,
     /// This turn's battle forecasts (`forecast::Cache`, lent by the controller).
@@ -164,6 +167,7 @@ impl View {
             garrison: BTreeMap::new(),
             garrison_incoming: BTreeMap::new(),
             rival_def: BTreeMap::new(),
+            guards: BTreeMap::new(),
             flood: Flood::default(),
             forecasts: Default::default(),
             raid_sally: Vec::new(),

@@ -749,10 +749,13 @@ pub(crate) fn garrison_quota(g: &Game, v: &View, c: CityId) -> i32 {
     // A probe's garrison (probes.rs): the Turtle keeps a multiple of it in every city (above the
     // cap), the Rush and the Expand one.
     let probe_q = crate::ext::garrison_quota(g, v.p, q, false);
+    // The extra defenders of the cities that decide the game (a lifeboat, a victory city) stay
+    // there, above the cap: production trains them for that city.
+    let guards = v.guards.get(&c).copied().unwrap_or(0);
     if probe_q > q {
-        return probe_q;
+        return probe_q + guards;
     }
-    probe_q.min(5)
+    probe_q.min(5) + guards
 }
 
 fn garrison_unit(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
