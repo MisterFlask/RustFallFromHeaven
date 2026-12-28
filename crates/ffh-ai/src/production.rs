@@ -534,11 +534,11 @@ fn priest(g: &Game, c: CityId, attackers: i32) -> Option<Choice> {
 
 /// The unit AI of a healer (`UNITAI_MEDIC`: a priest) upgraded to `to`, where it changes: a Paladin,
 /// an Eidolon or a Druid fights in the army. An upgrade keeps the old unit's AI
-/// (`Game::unit_upgrade`), and as a healer it would stay behind as a caster. A high priest, still a
-/// divine caster, keeps it.
+/// (`Game::unit_upgrade`), and as a healer it would stay behind as a caster. (Marching with a stack it
+/// has a war wizard's, `magic::join_stack`.) A high priest, still a divine caster, keeps it.
 pub(crate) fn soldier_from_healer(d: &GameData, from: Option<UnitAIType>, to: UnitType) -> Option<UnitAIType> {
     let info = &d.units[to];
-    (from == Some(UnitAIType::UNITAI_MEDIC) && !divine(d, info) && role_ok(d, info, Role::Attack)).then_some(UnitAIType::UNITAI_ATTACK)
+    (matches!(from, Some(UnitAIType::UNITAI_MEDIC) | Some(UnitAIType::UNITAI_WARWIZARD)) && !divine(d, info) && role_ok(d, info, Role::Attack)).then_some(UnitAIType::UNITAI_ATTACK)
 }
 
 /// Land our workers walk without a ship: one landmass, with those a Causeway or (for a team with
@@ -1642,7 +1642,7 @@ pub enum Role {
     Settler,
     Hero,
     Mage,
-    /// A priest whose divine spells the AI casts on the map ([`divine_spell`]).
+    /// A priest: it heals the squad it fights in ([`heals_in_battle`]).
     Priest,
     Explore,
     Siege,
@@ -1710,23 +1710,9 @@ fn divine(d: &GameData, info: &UnitInfo) -> bool {
     divine.is_some_and(|p| info.free_promotions[p])
 }
 
-/// Does a unit of this type know, from birth, a spell of its religion that the AI casts and that
-/// hurts, summons or blesses: Ring of Flames, Summon Tiger, Bless, Shield of Faith? Not the
-/// Overlords' Tsunami (`allow_ai` off) nor the Empyrean's Revelation (only of use beside hidden
-/// units).
-fn divine_spell(d: &GameData, info: &UnitInfo) -> bool {
-    info.religion_type.is_some()
-        && d.spells.keys().any(|s| {
-            let i = &d.spells[s];
-            i.allow_ai
-                && !(i.global || i.ability || i.battle_only)
-                && i.religion_prereq == info.religion_type
-                && i.promotion_prereq1.is_some()
-                && i.unit_prereq.is_none()
-                && i.unit_class_prereq.is_none()
-                && (i.damage > 0 || i.create_unit_type.is_some() || i.add_promotion_type1.is_some())
-                && [i.promotion_prereq1, i.promotion_prereq2].into_iter().flatten().all(|q| info.free_promotions[q])
-        })
+/// Does a unit of this type heal the squad it fights in, from one of its rows at least?
+pub(crate) fn heals_in_battle(info: &UnitInfo) -> bool {
+    info.engage_rows.is_some_and(|rows| rows.iter().any(|r| r.kind == ActionKind::Heal))
 }
 
 /// A siege engine (catapults, trebuchets, cannons: default AI city attack or collateral, with
@@ -1757,7 +1743,7 @@ fn role_ok(d: &GameData, info: &UnitInfo, role: Role) -> bool {
         Role::SeaHero => is_hero(d, info) && info.attack_rating() > 0,
         Role::Mage => info.default_unit_ai_type == Some(UnitAIType::UNITAI_MAGE) || has(UnitAIType::UNITAI_WARWIZARD),
         // (By level 0: a high priest comes only by upgrade.)
-        Role::Priest => info.default_unit_ai_type == Some(UnitAIType::UNITAI_MEDIC) && info.min_level == 0 && info.attack_rating() > 0 && divine(d, info) && divine_spell(d, info),
+        Role::Priest => info.default_unit_ai_type == Some(UnitAIType::UNITAI_MEDIC) && info.min_level == 0 && info.attack_rating() > 0 && divine(d, info) && heals_in_battle(info),
         Role::Explore => has(UnitAIType::UNITAI_EXPLORE),
         Role::SeaWorker => has(UnitAIType::UNITAI_WORKER_SEA) && !info.fights(),
         Role::Transport => info.cargo_space > 0 && info.domain_cargo == Some(DomainType::DOMAIN_LAND) && info.special_cargo.is_none(),
@@ -2834,19 +2820,20 @@ mod tests {
     /// The priests whose spells the AI casts on the map are trained as priests, and one upgraded to a
     /// soldier fights in the army, while a high priest stays a caster.
     #[test]
-    fn priests_with_a_spell_to_cast_are_trained_as_priests() {
+    fn healing_priests_are_trained_as_priests() {
         let d = ffh_data::global();
         let unit = |name: &str| d.t::<UnitType>(name);
-        for name in ["UNIT_PRIEST_OF_LEAVES", "UNIT_PRIEST_OF_THE_VEIL", "UNIT_PRIEST_OF_KILMORPH", "UNIT_PRIEST_OF_THE_ORDER"] {
+        for name in ["UNIT_PRIEST_OF_LEAVES", "UNIT_PRIEST_OF_THE_VEIL", "UNIT_PRIEST_OF_KILMORPH", "UNIT_PRIEST_OF_THE_ORDER", "UNIT_PRIEST_OF_THE_OVERLORDS", "UNIT_PRIEST_OF_THE_EMPYREAN"] {
             assert!(role_ok(d, &d.units[unit(name)], Role::Priest), "{name}");
         }
-        for name in ["UNIT_PRIEST_OF_THE_OVERLORDS", "UNIT_PRIEST_OF_THE_EMPYREAN", "UNIT_HIGH_PRIEST_OF_LEAVES", "UNIT_GRIGORI_MEDIC", "UNIT_DISCIPLE_FELLOWSHIP_OF_LEAVES", "UNIT_ADEPT"] {
+        for name in ["UNIT_HIGH_PRIEST_OF_LEAVES", "UNIT_GRIGORI_MEDIC", "UNIT_DISCIPLE_FELLOWSHIP_OF_LEAVES", "UNIT_ADEPT"] {
             assert!(!role_ok(d, &d.units[unit(name)], Role::Priest), "{name}");
         }
         let (medic, attack) = (Some(UnitAIType::UNITAI_MEDIC), Some(UnitAIType::UNITAI_ATTACK));
         for name in ["UNIT_PALADIN", "UNIT_EIDOLON", "UNIT_DRUID"] {
             assert_eq!(soldier_from_healer(d, medic, unit(name)), attack, "{name}");
         }
+        assert_eq!(soldier_from_healer(d, Some(UnitAIType::UNITAI_WARWIZARD), unit("UNIT_PALADIN")), attack, "marching with a stack");
         assert_eq!(soldier_from_healer(d, medic, unit("UNIT_HIGH_PRIEST_OF_LEAVES")), None);
         assert_eq!(soldier_from_healer(d, Some(UnitAIType::UNITAI_CITY_DEFENSE), unit("UNIT_PALADIN")), None);
     }

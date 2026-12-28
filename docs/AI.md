@@ -3207,6 +3207,12 @@ turn, to move casters and to promote them:
   its promotions at the start of the turn (`units::play`). A stack
   moves at its slowest unit's pace: a caster slows a mounted stack.
 - **Promotions** (`units::promotion_value`): a sphere is worth the spells it opens, plus half of
+- **Priests in the stacks** (2026-12-27): a priest that heals the squad it fights in
+  (`magic::healer`) marches with the stacks as those casters do, whatever spells it knows, spared as
+  they are. A stack takes one a squad, and only in places its squads leave empty
+  (`magic::healer_room`): in the battle lab a priest beside four Champions cuts their losses, but a
+  sixth unit beside five splits their squad in two and loses more. Of our priests with no operation the
+  nearest are called, as many as there is room for (`magic::called`); the others watch the cities.
   those the next promotion of the sphere opens (a quarter for an adept, which gets Channeling II only
   as a mage): Fire I for Fireball, Enchantment I for Enchanted Blade. Twincast and Summoner are worth 1
   to a unit that knows no summoning spell (the Lich-Prince), and City Assault less than any other
@@ -5698,9 +5704,7 @@ decision); measurements older than that had none.
     included, `empire::derived_value` (Finance, "Civics derived one option at a time"); the
     other options keep the old scales.)
   - *Magic*: every battle-only spell is worth the same when a caster picks a sphere
-    (`BATTLE_SPELL_WORTH`; choosing by role was tried, docs/AI_LOG.md); the Overlords' and the
-    Empyrean's priests are trained only as garrison candidates (the other four at war since
-    2026-12-23, `production::priest`); `ai_weight_war` on eight spells is read by nothing.
+    (`BATTLE_SPELL_WORTH`; choosing by role was tried, docs/AI_LOG.md); `ai_weight_war` on eight spells is read by nothing.
   - *Peace and war*: war weariness is in no peace decision; culture revolt in no garrison; a
     rival near a victory is stopped by war only; standing deals between AIs are never cancelled.
   - *Civilizations* (from the readers, not re-read): Lanun Pirates and boarding, the Kuriotates

@@ -1190,7 +1190,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Use its water walking to strike coastal cities and stacks from the sea, and Tsunami against units on coast plots before a landing. It levels by itself toward the Speaker.
 
-**AI: Partial.** Trained only through the Defense role, at a city defense of 258 (defense 25, +8 `ai_weight`) for 120 hammers, below the ordinary defenders', so seldom; then a garrison (`units::garrison_unit`): `production::priest` leaves it out, since the AI casts no spell of its religion. It never uses the water walking. Of its spells only Cure Disease is cast (by `magic.rs` when a unit on its plot is diseased); Tsunami and Found Temple are `allow_ai` off. Upgrades by city defense (`units::upkeep`).
+**AI: Valued.** At war a safe city trains it as a priest once the first army and the workers are there (`production::priest`: one, a second from ten attackers, while a unit is affordable); it marches with a stack whose squads have a free place, to heal (`magic::healer`, `magic::healer_room`), else watches one of our cities (`casters::watch_city`). It never uses the water walking. Of its spells only Cure Disease is cast (by `magic.rs` when a unit on its plot is diseased); Tsunami and Found Temple are `allow_ai` off.
 
 ### Disciple of Leaves (`UNIT_DISCIPLE_FELLOWSHIP_OF_LEAVES`)
 *Disciple, tier 2 · 60 hammers · HP 35, attack 30, defense 15, 1 move · Way of the Forests, a Temple of Leaves in a city with the Fellowship · every civilization · Medic I free; upgrades to the Priest of Leaves or the Ranger*
@@ -1325,7 +1325,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Plant forests where they help (Fellowship buildings and elves love them), keep one Tiger per caster in the field and summon another when one is lost, heal the army.
 
-**AI: Valued.** At war a safe city trains it as a priest once the first army and the workers are there (`production::priest`: one, a second from ten attackers, while a unit is affordable), and it plays as a caster (`units::caster`), which for want of a combat spell (`magic::combat_caster` leaves out lasting summons) stands in a threatened city. Upgraded to a Paladin, Eidolon or Druid it fights in the army (`production::soldier_from_healer`). From its city it casts Summon Tiger at war or with enemies about (`magic::summon_value`, attack rating / 10, x 10 for a lasting summon), and the tigers join the army as attackers; Cure Disease when needed; Bloom by FfH's +10 when nothing else is worth casting. Never Found Temple.
+**AI: Valued.** At war a safe city trains it as a priest once the first army and the workers are there (`production::priest`: one, a second from ten attackers, while a unit is affordable), and it plays as a caster (`units::caster`), which has no combat spell (`magic::combat_caster` leaves out lasting summons): it marches with a stack whose squads have a free place, to heal (`magic::healer`, `magic::healer_room`), else watches one of our cities (`casters::watch_city`). Upgraded to a Paladin, Eidolon or Druid it fights in the army (`production::soldier_from_healer`). It casts Summon Tiger at war or with enemies about (`magic::summon_value`, attack rating / 10, x 10 for a lasting summon), and the tigers join the army as attackers; Cure Disease when needed; Bloom by FfH's +10 when nothing else is worth casting. Never Found Temple.
 
 ### Prior (`UNIT_HIGH_PRIEST_OF_THE_ORDER`)
 *Disciple, tier 4 · 240 hammers · HP 35, attack 60 +20 holy, defense 30, 1 move · Theology, Incense, the Order as state religion, level 6 (upgrade only) · every civilization · national unit, 4 at most · Channeling II-III, Divine, Medic I-III free*
@@ -1406,7 +1406,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** The detector: keep one with each army and in border cities against Svartalfar illusions, and Sidar ghosts.
 
-**AI: Partial.** Trained only through the Defense role, then a garrison: `production::priest` leaves it out, since Revelation is of use only beside hidden units and illusions. Revelation is valued by `magic.rs` as a dispel of enemy blessings in range (`magic::reached_value`), so a garrison Vicar casts it when such units come within 3 of its city; it is not sent with the armies. Cure Disease when needed, never Found Temple.
+**AI: Valued.** At war a safe city trains it as a priest once the first army and the workers are there (`production::priest`: one, a second from ten attackers, while a unit is affordable); it marches with a stack whose squads have a free place, to heal (`magic::healer`, `magic::healer_room`), else watches one of our cities (`casters::watch_city`). Revelation is valued by `magic.rs` as a dispel of enemy blessings in range (`magic::reached_value`), so a Vicar casts it when such units come within 3 of it. Cure Disease when needed, never Found Temple.
 
 ### Zealot (`UNIT_DISCIPLE_OCTOPUS_OVERLORDS`)
 *Disciple, tier 2 · 60 hammers · HP 35, attack 30, defense 15, 1 move · Message from the Deep, a Temple of the Overlords in a city with the Overlords · every civilization · Medic I free; upgrades to the Cultist or the Stygian Guard*

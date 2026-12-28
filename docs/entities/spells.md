@@ -2036,7 +2036,8 @@ weighed. The Demagogs (default AI `UNITAI_ATTACK`) join the army.
 state religion in five of our cities, or in three that are two thirds of ours. A small Malakim
 empire never reached FfH's five. Fresh seeds: casts in 13 -> 17 games, share at the end +47 (t <
 0.3) (docs/AI.md). Holding the spell for a war lost, 30% -> 22.5% (`civs/malakim.rs`,
-docs/AI_LOG.md). The priests are casters (default AI `UNITAI_MEDIC`, `magic::caster_target`). They
+docs/AI_LOG.md). The priests are casters (default AI `UNITAI_MEDIC`, `magic::caster_target`): those the
+stacks' squads have places for march with the armies, the others spread over the cities. They
 are not sent to spread the religion first.
 
 ### Revelry (`SPELL_REVELRY`)

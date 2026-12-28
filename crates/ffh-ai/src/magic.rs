@@ -1412,35 +1412,42 @@ fn has_way(g: &Game, u: UnitId, q: PlotIdx) -> bool {
 }
 
 /// The strike part of [`caster_target`]: with the stack of our operation nearest its target (in
-/// the rally city while the force for a war gathers), for a caster that knows a spell for a fight.
+/// the rally city while the force for a war gathers), for a caster that knows a spell for a fight,
+/// and for a [`healer`] while the operation's stacks have a place for it ([`called`]).
 pub fn strike_target(g: &Game, v: &View, u: UnitId) -> Option<(PlotIdx, &'static str)> {
     let p = v.p;
+    let heals = healer(g, u);
+    let casts = combat_caster(g, u);
     // An apprentice stays away from the front ([`apprentice`]).
-    if combat_caster(g, u) && !apprentice(g, u) {
+    if (casts || heals) && !apprentice(g, u) {
         for op in &v.campaign.ops {
             if !g.cities.contains(op.city) || g.cities[op.city].owner == p {
                 continue;
             }
             if op.phase == crate::campaign::Phase::Gather {
                 if op.civ {
-                    if let Some(r) = op.rally {
+                    if let Some(r) = op.rally.filter(|&r| casts || called(g, v, u, &op.groups, r)) {
                         return Some((r, "rally"));
                     }
                 }
                 continue;
             }
             let (tx, ty) = g.map.xy(op.plot);
-            let front = op
-                .groups
-                .iter()
-                .copied()
-                .filter(|&grp| crate::units::alive(g, grp))
-                .filter_map(|grp| g.group_get_head_unit(grp).map(|h| (grp, g.unit_plot(h))))
-                .min_by_key(|&(grp, q)| {
-                    let (x, y) = g.map.xy(q);
-                    (g.plot_distance(x, y, tx, ty), std::cmp::Reverse(g.groups[grp].units.len()), grp)
-                });
-            if let Some((_, q)) = front {
+            let front = |fits: &dyn Fn(GroupId, PlotIdx) -> bool| {
+                op.groups
+                    .iter()
+                    .copied()
+                    .filter(|&grp| crate::units::alive(g, grp))
+                    .filter_map(|grp| g.group_get_head_unit(grp).map(|h| (grp, g.unit_plot(h))))
+                    .filter(|&(grp, q)| fits(grp, q))
+                    .min_by_key(|&(grp, q)| {
+                        let (x, y) = g.map.xy(q);
+                        (g.plot_distance(x, y, tx, ty), std::cmp::Reverse(g.groups[grp].units.len()), grp)
+                    })
+            };
+            // A healer goes to a stack with a place for it; one that also casts goes along without.
+            let place = if heals { front(&|grp, q| called(g, v, u, &[grp], q)) } else { None };
+            if let Some((_, q)) = place.or_else(|| if casts { front(&|_, _| true) } else { None }) {
                 return Some((q, "strike"));
             }
         }
@@ -1656,10 +1663,54 @@ pub const SPARED_CASTER_ODDS: i32 = 950;
 /// whose spellcasting is this AI's ([`enabled`]). Its worth is its spells and the levels it took to learn them; an
 /// attack at strength 4 or 5 risks them for little. Below [`SPARED_CASTER_ODDS`] the strike leaves
 /// it out, a stack's assault holds rather than send it, and the campaign's estimates of the force
-/// do not count it.
+/// do not count it. A priest that marches as a [`healer`] likewise: it is there to heal.
 pub fn spared_caster(g: &Game, u: UnitId) -> bool {
     let p = g.units[u].owner;
-    arcane(g, u) && enabled(g, p)
+    (arcane(g, u) || healer(g, u)) && enabled(g, p)
+}
+
+/// A healer of the armies: a priest (its unit AI is a healer's, or a war wizard's while it marches
+/// with a stack, [`join_stack`]) that heals the squad it fights in. One that fights as a reserve
+/// unit or a garrison is none.
+pub(crate) fn healer(g: &Game, u: UnitId) -> bool {
+    let unit = &g.units[u];
+    matches!(unit.ai_type, Some(UnitAIType::UNITAI_MEDIC) | Some(UnitAIType::UNITAI_WARWIZARD))
+        && unit.duration == 0
+        && !arcane(g, u)
+        && crate::production::heals_in_battle(&g.d.units[unit.unit_type])
+}
+
+/// Healers that `groups`, taken as one stack, still have a place for: one a squad, and only in
+/// places its squads leave empty. Four Champions with a Priest lose fewer units than four alone; but
+/// a sixth unit splits a full squad of five into two of three, which fight worse than the five
+/// (`ffh battles`, docs/AI_LOG.md, "Priests march with the armies").
+fn healer_room(g: &Game, p: PlayerId, groups: &[GroupId]) -> i32 {
+    let (mut fighters, mut healers, mut places) = (0, 0, 0);
+    for &grp in groups.iter().filter(|&&grp| crate::units::alive(g, grp)) {
+        fighters += stack_fighters(g, grp);
+        for &o in &g.groups[grp].units {
+            healers += i32::from(healer(g, o));
+            places += g.unit_squad_place_cost(o);
+        }
+    }
+    if fighters < STACK_JOIN {
+        return 0;
+    }
+    let cap = g.player_squad_places(p).max(1);
+    let squads = (places + cap - 1) / cap;
+    (squads * cap - places).min(squads - healers).max(0)
+}
+
+/// Is healer `u` of player `v.p` one of those that should go to the stack of `groups` at `to`: of our
+/// healers with no operation yet on that landmass, among the nearest to it, as many as it has room
+/// for ([`healer_room`])? The others stay where they are of use.
+fn called(g: &Game, v: &View, u: UnitId, groups: &[GroupId], to: PlotIdx) -> bool {
+    let room = healer_room(g, v.p, groups);
+    let area = g.map.plots[to].area;
+    let (tx, ty) = g.map.xy(to);
+    let key = |o: UnitId| (g.plot_distance(g.units[o].x, g.units[o].y, tx, ty), o);
+    let free = |o: UnitId| healer(g, o) && g.map.plots[g.unit_plot(o)].area == area && g.units[o].group.is_some_and(|grp| v.campaign.op_of(grp).is_none());
+    room > 0 && free(u) && (g.players[v.p].units.iter().filter(|&&o| key(o) < key(u) && free(o)).count() as i32) < room
 }
 
 /// Fighters a stack needs for a caster to join it ([`stack_to_join`]); below [`STACK_KEEP`] the
@@ -1691,7 +1742,7 @@ pub fn stack_to_join(g: &Game, v: &View, u: UnitId) -> Option<GroupId> {
         .flat_map(|op| op.groups.iter().copied())
         .filter(|&grp| crate::units::alive(g, grp) && g.units[u].group != Some(grp))
         .filter(|&grp| g.group_get_head_unit(grp).is_some_and(|h| g.unit_plot(h) == here && !spared_caster(g, h) && attack_power(g, h) > 0))
-        .filter(|&grp| stack_fighters(g, grp) >= STACK_JOIN)
+        .filter(|&grp| stack_fighters(g, grp) >= STACK_JOIN && (!healer(g, u) || healer_room(g, v.p, &[grp]) > 0))
         .max_by_key(|&grp| (stack_fighters(g, grp), std::cmp::Reverse(grp)))
 }
 
@@ -1702,7 +1753,7 @@ pub fn join_stack(g: &mut Game, from: GroupId, grp: GroupId) -> bool {
     let at = g.unit_plot(head);
     let mut joined = false;
     for u in g.groups[from].units.clone() {
-        if !spared_caster(g, u) || g.unit_plot(u) != at {
+        if !spared_caster(g, u) || g.unit_plot(u) != at || healer(g, u) && healer_room(g, g.units[u].owner, &[grp]) == 0 {
             continue;
         }
         if g.units[u].ai_type != Some(UnitAIType::UNITAI_WARWIZARD) {
@@ -1738,6 +1789,10 @@ pub fn leave_stack(g: &mut Game, v: &View, grp: GroupId) -> Vec<(UnitId, GroupId
     let mut out = Vec::new();
     for u in casters {
         trace_stack(g, u, "leave");
+        // (A priest is a healer again: production counts it, and it upgrades, as one.)
+        if healer(g, u) {
+            g.unit_ai_set_unit_ai_type(u, UnitAIType::UNITAI_MEDIC);
+        }
         if g.groups[grp].units.len() > 1 {
             g.unit_join_group(u, None, true);
         }
