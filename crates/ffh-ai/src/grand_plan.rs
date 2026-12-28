@@ -852,7 +852,7 @@ mod tests {
         crate::testkit::remove_guards(&mut g);
         let (pt, vt, tt) = (g.players[p].team, g.players[victim].team, g.players[third].team);
         g.team_declare_war(pt, vt, false, None);
-        for (q, power) in [(p, 500), (victim, 1000), (third, 600)] {
+        for (q, power) in [(p, 500), (victim, 1000), (third, 1600)] {
             g.players[q].power = power;
         }
         assert!(edge_gone(&g, p, vt), "half its power, alone");

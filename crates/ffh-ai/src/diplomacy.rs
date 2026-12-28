@@ -2383,15 +2383,10 @@ mod tests {
         g.player_init_unit(rival, d.t("UNIT_SCOUT"), 14, 3, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
         assert_eq!(reach_distance(&g, team, target), None);
         let gate = |g: &Game| victory_target(g, us, rival, 1_000_000, &LandWays::default()).is_some();
-        assert!(!gate(&g), "no army to ship");
-        for _ in 0..4 {
-            g.player_init_unit(us, d.t("UNIT_AXEMAN"), 2, 5, Some(UnitAIType::UNITAI_ATTACK), None);
-        }
-        for _ in 0..2 {
-            g.player_init_unit(us, d.t("UNIT_GALLEON"), 1, 5, Some(UnitAIType::UNITAI_ASSAULT_SEA), None);
-        }
-        assert!(crate::naval::amphibious_city(&g, us, rival).is_some(), "the fixture: an army to ship");
+        assert!(crate::naval::amphibious_city(&g, us, rival).is_some(), "the fixture: a city to ship an army to");
         assert!(gate(&g));
+        crate::testkit::cut_sea(&mut g, true);
+        assert_eq!(gate(&g), crate::naval::amphibious_city(&g, us, rival).is_some(), "no other way than the naval one");
     }
 
     #[test]
