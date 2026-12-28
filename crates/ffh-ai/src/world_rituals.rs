@@ -3,22 +3,38 @@
 //! started when its moment holds: `world_spells::ready_for_ritual`; a targeted one as soon as the
 //! rest holds, unless the civilization's own condition, [`civ_gate`], waits for a use). Once a
 //! turn, after the empire decisions, a player with no cast pending and
-//! no ritual under way starts it in its city with the most production, when it has at least two cities (one if it may hold no more),
-//! no city in peril, and that city completes it within [`MAX_TURNS`] turns. The AI never sets a
+//! no ritual under way starts it in its city with the most production, when it has no settler to
+//! found with ([`expanding`]), no city in peril, and the price is right: that city completes it within
+//! [`MAX_TURNS`] turns ([`MOMENT_TURNS`] when the spell is for the fighting now), and a repeat, whose
+//! cost has doubled, takes at most [`REPEAT_EMPIRE_TURNS`] turns of the whole empire's production. A
+//! spell that defends our land from the enemies on it now (`world_spells::defends_now`) waits for neither
+//! the settlers nor the end of the peril. The AI never sets a
 //! ritual under way aside (any project: every project is a ritual, ffh-core's `ffh::rituals`):
 //! nothing it queues goes in front of one ([`locked`]), so only losing the city ends it. It never
 //! tries a gold hurry on one (the rules refuse it); its population hurries are for urgent units
 //! only (`empire::hurry`), as for any other build. A civilization's own condition ([`civ_gate`]) can hold a ritual back.
 
-use ffh_core::ffh::world_ritual_spells::lanun_khazad as lk;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_data::*;
 
 use crate::view::View;
+use crate::Ai;
 
 /// The most turns of its best city's production a world ritual may take for the AI to start it.
 pub const MAX_TURNS: i32 = 20;
+
+/// The most turns for a ritual whose spell is for the fighting now (`world_spells::for_the_moment`):
+/// an army at a border or enemies on our land are seldom there much longer. Ad hoc.
+pub const MOMENT_TURNS: i32 = 8;
+
+/// The most turns of all our cities' production together that a repeated ritual may cost. Each
+/// completion doubles the price for the same effect, and [`MAX_TURNS`] alone let an empire of two
+/// cities put most of its first hundred turns into them. Ad hoc.
+pub const REPEAT_EMPIRE_TURNS: i32 = 8;
+
+/// With this many cities a world ritual no longer waits for settlers ([`expanding`]). Ad hoc.
+const EXPANDED_CITIES: usize = 4;
 
 /// The chance (per mille) that city `c` falls, with the reinforcements that can arrive in time,
 /// at which the AI gives up a ritual's progress for a defender. `oracle::city_holds`
@@ -48,8 +64,28 @@ pub fn in_danger(g: &Game, c: CityId) -> bool {
     hold.threat && hold.p_fall_reinforced >= GIVE_UP_PERMILLE
 }
 
+/// Has `p` few cities and a settler to found with: one alive or in training with a site left, or one
+/// that its city `c` would train now or once it has grown (`expansion::settler_choice`)? The ritual
+/// would hold the city that builds the settlers.
+fn expanding(ai: &Ai, g: &Game, p: PlayerId, c: CityId) -> bool {
+    if g.players[p].num_cities() >= EXPANDED_CITIES as i32 {
+        return false;
+    }
+    crate::production::count_ai(g, p, UnitAIType::UNITAI_SETTLE) > 0 && !crate::sites::sites(ai, g, p).is_empty()
+        || crate::expansion::settler_choice(ai, g, c, p, 0, 0) != crate::expansion::SettlerPlan::No
+}
+
+/// Is the price of ritual `pr` in city `c` of `p` right (module doc)?
+fn affordable(g: &Game, p: PlayerId, c: CityId, pr: ProjectType, max_turns: i32) -> bool {
+    if g.city_production_turns_left_project(c, pr, 0) > max_turns {
+        return false;
+    }
+    let empire: i32 = g.players[p].cities.iter().map(|&o| g.city_current_production_difference(o, false, false).max(0)).sum();
+    g.player_world_ritual_net_completions(p) == 0 || g.city_production_needed_project(c, pr) <= REPEAT_EMPIRE_TURNS * empire
+}
+
 /// Once a turn: start the world ritual where and when it is worth it (module doc).
-pub fn turn(g: &mut Game, v: &View) {
+pub fn turn(ai: &Ai, g: &mut Game, v: &View) {
     let p = v.p;
     let Some(pr) = g.player_world_ritual(p) else { return };
     if g.player_world_ritual_pending(p, pr) || g.player_world_ritual_city(p, pr).is_some() {
@@ -60,16 +96,21 @@ pub fn turn(g: &mut Game, v: &View) {
     }
     // An untargeted world spell takes effect at the ritual's completion (docs/CARDS.md): the
     // ritual starts when the spell's moment holds (`world_spells::ready`), not the cast.
-    if g.world_ritual_spell(pr).is_some_and(|s| !g.world_spell_targeted(s) && !crate::world_spells::ready_for_ritual(g, p, s)) {
+    let spell = g.world_ritual_spell(pr).filter(|&s| !g.world_spell_targeted(s));
+    if spell.is_some_and(|s| !crate::world_spells::ready_for_ritual(g, p, s)) {
         return;
     }
-    let n = g.players[p].num_cities();
-    let needed = if g.players[p].max_cities == 1 { 1 } else { 2 };
-    if n < needed || !v.peril.is_empty() {
+    let defends = spell.is_some_and(|s| crate::world_spells::defends_now(g, p, s));
+    if !defends && !v.peril.is_empty() {
         return;
     }
     let Some(c) = g.players[p].cities.iter().copied().max_by_key(|&c| (g.city_current_production_difference(c, false, false), std::cmp::Reverse(c))) else { return };
-    if !g.city_can_create(c, pr, false, false) || g.city_production_turns_left_project(c, pr, 0) > MAX_TURNS {
+    let max_turns = if spell.is_some_and(|s| crate::world_spells::for_the_moment(g, s)) { MOMENT_TURNS } else { MAX_TURNS };
+    if !g.city_can_create(c, pr, false, false) || !affordable(g, p, c, pr, max_turns) {
+        return;
+    }
+    // (A city about to fall builds a defender, not the ritual that would save the others.)
+    if if defends { in_danger(g, c) } else { expanding(ai, g, p, c) } {
         return;
     }
     // (An empire order stays at the head of the queue.)
@@ -83,39 +124,43 @@ pub fn turn(g: &mut Game, v: &View) {
 }
 
 /// A civilization's own condition to start its ritual `pr`: Upgrade (the Luchuirp's: a stack of
-/// Reinforced on each golem) only with 4 or more golems that fight (the Mud Golem, a worker, does
-/// not count); Frozen Passage (the Illians') only when
+/// Reinforced on each golem) only with a golem that fights (the Mud Golem, a worker, does
+/// not count) for each unit of its price: [`UPGRADE_GOLEMS`], then twice as many ([`doubled`]); Frozen Passage (the Illians') only when
 /// it has a target worth casting at now (`civs::illians::frozen_passage_has_use`), looked for
 /// every [`FROZEN_PASSAGE_EVERY`] turns (staggered by player; on the other turns, no); The Cull
 /// (the Doviello's) only with a plot it would be cast on now (`civs::doviello::cull_plot`). And the
 /// spells whose own requirement can fail for good, when the completed ritual would bring nothing:
 /// Hyborem's Whisper only with the third Ashen Veil city it needs, Rally only under Crusade, For
-/// the Horde only with another civilization on a landmass of ours, The Delve only with two hills to join
-/// ([`delve_has_hills`]), Wellspring only with a plot that can take one
+/// the Horde only with another civilization on a landmass of ours, The Delve only with two hills whose
+/// tunnel would shorten the way between two of our cities (`lanun_khazad::delve_worth_digging`), by twice as
+/// much at twice the price, Wellspring only with a plot that can take one
 /// (`civs::amurites::wellspring_has_plot`).
 pub(crate) fn civ_gate(g: &Game, p: PlayerId, pr: ProjectType) -> bool {
     let d = g.d;
     match d.projects[pr].base.type_.as_str() {
         "PROJECT_RITUAL_UPGRADE" => {
             let golem = d.t::<PromotionType>("PROMOTION_GOLEM");
-            g.players[p].units.iter().filter(|&&u| g.units.contains(u) && g.units[u].has_promotion[golem] && d.units[g.units[u].unit_type].attack_rating() > 0).count() >= 4
+            let golems = g.players[p].units.iter().filter(|&&u| g.units.contains(u) && g.units[u].has_promotion[golem] && d.units[g.units[u].unit_type].attack_rating() > 0).count();
+            golems as i32 >= doubled(g, p, pr, UPGRADE_GOLEMS)
         }
         "PROJECT_RITUAL_FROZEN_PASSAGE" => (g.game_turn() + p.0 as i32) % FROZEN_PASSAGE_EVERY == 0 && crate::civs::illians::frozen_passage_has_use(g, p),
         "PROJECT_RITUAL_HYBOREMS_WHISPER" => g.cf_get_ashen_veil_city(3).is_some(),
         "PROJECT_RITUAL_RALLY" => g.player_is_civic(p, d.t::<CivicType>("CIVIC_CRUSADE")),
         "PROJECT_RITUAL_FOR_THE_HORDE" => g.horde_can_muster(p),
-        "PROJECT_RITUAL_THE_DELVE" => delve_has_hills(g, p),
+        "PROJECT_RITUAL_THE_DELVE" => crate::lanun_khazad::delve_worth_digging(g, p, doubled(g, p, pr, crate::lanun_khazad::DELVE_SHORTCUT)),
         "PROJECT_RITUAL_THE_CULL" => crate::civs::doviello::cull_plot(g, p).is_some(),
         "PROJECT_RITUAL_WELLSPRING" => crate::civs::amurites::wellspring_has_plot(g, p),
         _ => true,
     }
 }
 
-/// Has `p` two hills a tunnel can join: its own, no tunnel's end yet, within
-/// `lanun_khazad::DELVE_RANGE` of each other? (Each tunnel takes two for good.)
-fn delve_has_hills(g: &Game, p: PlayerId) -> bool {
-    let hills: Vec<(i32, i32)> = g.map.plot_ids().filter(|&t| lk::delve_hill_ok(g, p, t)).map(|t| g.map.xy(t)).collect();
-    hills.iter().enumerate().any(|(i, &(ax, ay))| hills[i + 1..].iter().any(|&(bx, by)| g.plot_distance(ax, ay, bx, by) <= lk::DELVE_RANGE))
+/// The golems that make the Upgrade worth its first price (a stack of Reinforced on each). Ad hoc.
+const UPGRADE_GOLEMS: i32 = 4;
+
+/// The use `first` that makes ritual `pr` worth its first price, grown as its price has grown by `p`'s
+/// completions: at twice the price, twice the use.
+fn doubled(g: &Game, p: PlayerId, pr: ProjectType, first: i32) -> i32 {
+    ffh_core::ffh::world_rituals::grow_cost(first, g.d.projects[pr].repeat_cost_percent, g.player_world_ritual_net_completions(p))
 }
 
 /// How often (turns) the AI looks for a use of Frozen Passage before starting its ritual
@@ -169,14 +214,24 @@ mod tests {
             }
             assert_eq!(civ_gate(&g, us, upgrade), opens, "4 {name}");
         }
+        // The second costs twice as much: for twice the golems.
+        g.players[us].world_ritual_completions = 1;
+        assert!(!civ_gate(&g, us, upgrade));
+        for _ in 0..4 {
+            g.player_init_unit(us, d.t::<UnitType>("UNIT_WOOD_GOLEM"), 4, 5, None, None);
+        }
+        assert!(civ_gate(&g, us, upgrade));
     }
 
-    /// The Delve joins two free hills of ours within its range: without them no ritual.
+    /// The Delve is dug for a way between two of our cities that a tunnel shortens: not for two hills
+    /// beside one city, nor for a way that a tunnel shortens already.
     #[test]
-    fn the_delve_waits_for_two_free_hills_in_range() {
+    fn the_delve_waits_for_a_way_to_shorten() {
         let mut g = crate::testkit::one_landmass_game_with(33, &["CIVILIZATION_KHAZAD", "CIVILIZATION_BANNOR"]);
         let us = PlayerId(0);
         let delve = g.d.t::<ProjectType>("PROJECT_RITUAL_THE_DELVE");
+        g.player_init_city(us, 4, 5, true, true);
+        g.player_init_city(us, 13, 5, true, true);
         let hill = |g: &mut Game, x: i32, y: i32| {
             let t = g.map.plot_xy(x, y).unwrap();
             g.plot_set_plot_type(t, PlotType::PLOT_HILLS, false);
@@ -184,12 +239,49 @@ mod tests {
             t
         };
         assert!(!civ_gate(&g, us, delve), "flat land");
-        let west = hill(&mut g, 3, 5);
-        hill(&mut g, 16, 5);
-        assert!(!civ_gate(&g, us, delve), "13 plots apart");
-        let near = hill(&mut g, 5, 5);
+        let west = hill(&mut g, 4, 6);
+        hill(&mut g, 5, 6);
+        assert!(!civ_gate(&g, us, delve), "both beside one city");
+        let east = hill(&mut g, 13, 6);
         assert!(civ_gate(&g, us, delve));
-        g.delves.push((west, near));
-        assert!(!civ_gate(&g, us, delve), "a tunnel's ends are taken");
+        hill(&mut g, 12, 6);
+        g.delves.push((west, east));
+        assert!(!civ_gate(&g, us, delve), "the way has a tunnel");
+        g.delves.clear();
+        g.players[us].world_ritual_completions = 2;
+        assert!(!civ_gate(&g, us, delve), "four times the price");
+    }
+
+    /// A small empire with a site to found on trains its settler, not the ritual; with nowhere to
+    /// found, one city is enough; and a repeat at twice the price waits for the production.
+    #[test]
+    fn the_ritual_waits_for_the_settlers() {
+        let mut g = crate::testkit::one_landmass_game_with(35, &["CIVILIZATION_LUCHUIRP", "CIVILIZATION_BANNOR"]);
+        let d = g.d;
+        let us = PlayerId(0);
+        let upgrade = d.t::<ProjectType>("PROJECT_RITUAL_UPGRADE");
+        crate::testkit::plains_are_sites(&mut g, us);
+        let c = g.player_init_city(us, 4, 5, true, true);
+        g.city_set_population(c, 5);
+        if let Some(t) = d.projects[upgrade].tech_prereq {
+            let team = g.players[us].team;
+            g.team_set_has_tech(team, t, true, Some(us), false, false);
+        }
+        for _ in 0..8 {
+            g.player_init_unit(us, d.t::<UnitType>("UNIT_WOOD_GOLEM"), 4, 5, None, None);
+        }
+        let started = |g: &mut Game| {
+            g.city_clear_order_queue(c);
+            let left = g.city_production_needed_project(c, upgrade) - 1;
+            g.cities[c].project_production[upgrade] = left;
+            let v = View::new(g, us);
+            turn(&Ai::new(), g, &v);
+            g.player_world_ritual_city(us, upgrade).is_some()
+        };
+        assert!(!started(&mut g), "land to found on");
+        crate::testkit::cities_only_where(&mut g, |_, _| false);
+        assert!(started(&mut g), "one city, and no more to come");
+        g.players[us].world_ritual_completions = 1;
+        assert!(!started(&mut g), "twice the price for one city");
     }
 }

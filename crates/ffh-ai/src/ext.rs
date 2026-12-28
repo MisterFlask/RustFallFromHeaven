@@ -110,7 +110,7 @@ const CONTENT_TURN: &[Turn] = &[
     |_, g, v| crate::cards_world_spells_2::turn(g, v), // batch B7: the second card world spells and the rituals
     |_, g, v| crate::cards_new_civs_2::turn(g, v), // batch B8: the new civilizations, second batch
     |_, g, v| crate::cards_battle_more::turn(g, v), // batch B6: the battle cards, second batch
-    |_, g, v| crate::world_rituals::turn(g, v), // the civilization's world ritual
+    |ai, g, v| crate::world_rituals::turn(ai, g, v), // the civilization's world ritual
     |_, g, v| crate::esus::turn(g, v), // the Council of Esus' agents
     |_, g, v| crate::lanun_khazad::turn(g, v), // the Lanun's storm, the Khazad's tunnels
 ];

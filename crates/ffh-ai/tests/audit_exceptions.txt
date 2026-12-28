@@ -53,7 +53,7 @@ tokens | civ_table | civ_building civ_unit | city_civilization_type, city_can_tr
 
 # --- Traits --------------------------------------------------------------------------------------
 flag | TraitInfo | ignore_food | food, happiness, health, specialists, core_value: the cities eat nothing, starve and grow never, their plots give no food (`plot_calculate_yield`, `city_do_turn`, the governor's `FoodContext`, `city_food_difference`); `player_specialist_yield` does not know it | handled | valuation.rs (growth_times, health_points, eaten_weights), empire.rs, events.rs, research.rs, expansion.rs settler_choice, workers.rs; sites and resources in ffh-core's found_value.rs
-flag | TraitInfo | sprawling max_cities | settlements: full cities up to the cap with a radius of 3, settlements of radius 1 past it | handled | civs/kuriotates.rs (sites, settlers of full cities and of settlements), expansion.rs settler_choice and world_rituals.rs turn (the cap); found_value.rs sizes the site by both
+flag | TraitInfo | sprawling max_cities | settlements: full cities up to the cap with a radius of 3, settlements of radius 1 past it | handled | civs/kuriotates.rs (sites, settlers of full cities and of settlements), expansion.rs settler_choice (the cap; world_rituals.rs expanding asks it); found_value.rs sizes the site by both
 flag | TraitInfo | agnostic | state religion, the religion techs and temples refused | handled | research.rs tech_value_static and tech_plan.rs goals leave the religions out; elsewhere through player_can_change_religion, player_can_research and city_can_construct
 flag | TraitInfo | assimilation | civ_table: captured cities build and train as their founder's civilization | handled | research, facilities, siege and casters ask `player_offers_unit` and the city's own civilization (docs/AI_LOG.md, "A Tolerant leader plans for its captured cities"); traits.rs never razes a conquest; projects: civs/illians.rs captured_ritual
 flag | TraitInfo | barbarian_ally | war with the barbarians: at peace from the start | safe | every test of war goes through at_war or unit_is_enemy; production.rs barbarians_near counts allied barbarians on purpose (its comment)
@@ -266,6 +266,7 @@ reader | food | production.rs | financial_trouble decide | safe | - | the field 
 reader | food | production.rs | specialist_bonus | handled | - | valuation.rs eaten_weights gives food no weight
 reader | food | production.rs | harm_turns | safe | - | what a Beast of Agares costs the city that trains it; an Infernal city loses nothing, and without food the citizens come back slower, not sooner
 reader | food | production.rs | is_unimproved_sea_resource | handled | - | whether a resource of no use to the player still pays its improvement: food counts for nothing under ignore_food
+reader | food | production.rs | genesis_gain | handled | - | the food a warmer terrain gives counts for nothing under ignore_food
 reader | food | prices.rs | city_parts per_turn note | safe | - | a surplus below 0 counts 0
 reader | food | cards_world_spells_2.rs | tidecall_plots | safe | - | plot_calculate_yield applies ignore_food
 reader | food | probes.rs | military_effect | safe | - | it reads the hammers only
@@ -333,7 +334,6 @@ reader | specialists | civs/svartalfar.rs | settled_great_people | safe | - | co
 # --- Readers of the city cap ---------------------------------------------------------------------
 reader | settlements | expansion.rs | settler_choice | handled | - | no settler past max_cities; the settlements' settlers are civs/kuriotates.rs's
 reader | settlements | grand_plan.rs | expands | safe | - | at its cap a player founds no more full cities; the settlements' settlers are civs/kuriotates.rs's, whatever the plan
-reader | settlements | world_rituals.rs | turn | handled | - | one city is enough for a player that may have one
 reader | settlements | civs/kuriotates.rs | site_value full_city_settler settlement_settler | handled | - | the Kuriotates' own module
 reader | settlements | valuation.rs | radius_points | handled | - | the plots past the present radius: the third ring at 2, the second too in a settlement (1), none in a full city of a sprawling player (3) or an outpost
 reader | settlements | production.rs | generic_building_value | safe | - | the field of the building, priced by valuation.rs radius_points (its row)

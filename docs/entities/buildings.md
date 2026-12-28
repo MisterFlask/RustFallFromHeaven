@@ -8,7 +8,7 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 | [World wonders](#world-wonders) | 34 |  | 21 | 10 | 3 |  |  |
 | [National wonders and limited buildings](#national-wonders-and-limited-buildings) | 34 | 6 | 5 | 2 |  |  | 21 |
 | [Buildings no city can build (palaces, granted and spell-made)](#buildings-no-city-can-build-palaces-granted-and-spell-made) | 34 | 24 | 1 | 5 | 1 | 1 | 2 |
-| [Projects and rituals](#projects-and-rituals) | 18 | 9 |  |  | 3 | 6 |  |
+| [Projects and rituals](#projects-and-rituals) | 18 | 10 | 1 | 2 |  | 5 |  |
 
 **Currency (2026-12-21, `06751890`).** The list of entries and every header (cost, technology) were
 checked against `data/json/buildings.jsonc` and `projects.jsonc`; the effects, the unit figures
@@ -2476,8 +2476,9 @@ dedicated logic"), and no dedicated logic exists, so it is never built.
 
 **Playing it well.** Worth it for a civilization that repeats its world ritual (Frozen Passage, The Cull, Rally, Raging Seas, Warcry, Into the Mist): after several completions one doubling is hundreds of hammers.
 
-**AI: Unused.** Its `ai_weight` is 0, so `production::best_project` never takes it, and nothing else
-does.
+**AI: Partial.** `production::best_project` takes it, in a city with no building left to build, when it
+takes more hammers off the next world ritual than it costs (from the fourth completion of a ritual of 100)
+and the ritual still has a use (`world_rituals::civ_gate`). Later completions it makes cheaper are not counted.
 
 ### Blood of the Phoenix (`PROJECT_BLOOD_OF_THE_PHOENIX`)
 *Ritual, one per game · 1000 hammers (double speed with Life mana) · Divine Essence*
@@ -2489,9 +2490,9 @@ disbanded, lost to an event's choice, or deserts).
 **Playing it well.** Build it with the largest army you will have, right before the decisive war:
 every unit gets a second life. Units trained after it get nothing.
 
-**AI: Incidental.** Built only through `production::best_project` (`ai_weight` 300, within 40
-turns), which runs only when the city has no building with a positive value left, so it comes
-whenever a productive city runs out of buildings, not when the army is large.
+**AI: Partial.** Built only through `production::best_project`, in a city with no building left to
+build, within 40 turns, and when the living units without the promotion cost twice its hammers or more. It
+does not wait for a war.
 
 ### Hyborem's Contract (`PROJECT_HYBOREMS_CONTRACT`)
 *Ritual, one in the world · 800 hammers · Infernal Pact, the Ashen Veil as state religion, the Infernals alive · not for the Infernals or the Sheaim*
@@ -2531,8 +2532,8 @@ recedes).
 every desert and tundra tile becomes farmable. Build it once the land is claimed, with Nature mana;
 note that it plants forest on unimproved grassland.
 
-**AI: Incidental.** Only `production::best_project` (`ai_weight` 100), when a city has nothing
-better to build; its terrain effect is not valued.
+**AI: Valued.** By the yields the warming adds to the land our cities can work
+(`production::genesis_gain`), when a city has no building left to build. The forests are not valued.
 
 ### Glory Everlasting (`PROJECT_GLORY_EVERLASTING`)
 *Ritual, one per game · 10000 hammers (double speed with Law or Life mana) · Righteousness, Armageddon counter 70+*
@@ -2581,9 +2582,11 @@ named Larry, Curly and Moe, join the builder in the city.
 **Playing it well.** Cheap and early: three units of 70 ATK at Cartography are an early war party. Build it in a good
 production city before anyone else does.
 
-**AI: Incidental.** Only through `production::best_project` (`ai_weight` 100), when a city has no
-building left with a positive value, which is rare early, when it matters. The giants serve in the
-army as siege units (`units::beasts_off_animal_ai`).
+**AI: Directed.** At peace with the army short of units, a city that completes it within 20 turns
+builds it as army units, when the giants are at least as much strength for the hammers as the attacker it
+would train (`production::nilhorn_pact`); also through `production::best_project`, when a city has no
+building left with a positive value. The giants serve in the army as siege units
+(`units::beasts_off_animal_ai`).
 
 ### Purge the Unfaithful (`PROJECT_PURGE_THE_UNFAITHFUL`)
 *Ritual, one per game · 350 hammers · Priesthood, a state religion · +3 to the Armageddon counter*
