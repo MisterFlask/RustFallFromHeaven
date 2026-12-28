@@ -21,6 +21,27 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## Raiders' gold and raid limit, Organized's early perk (2026-12-28; rules, kept)
+
+**The change** (docs/PORTING.md): Raiders gain 3 gold for each non-animal kill and may have 4 squads abroad in a
+raid war; Organized cities choose their perk at culture level 2, not 3. The AI fills the higher raid limit with
+several parties (`raid_wars::parties`).
+
+**The test:** the new trait fields against the same build with them at 0, 24 paired seeds (77001-77024), The Marches,
+Standard, 7 civilizations, 200 turns. Raiders: Decius of the Bannor and Hannah in turn. Organized: Valledia of the
+Amurites and Sabathiel of the Bannor. Share, a dead player 0; *t* is paired. No game crashed. (Played before the
+branch met the defect hunt below on master.)
+
+| Change | share@50 | share@100 | share@150 | share@200 |
+|---|---|---|---|---|
+| Raiders: 3 gold a kill, 4 squads abroad | 0 (t 1.0) | -5 (t -0.3) | -65 (t -1.0) | +68 (t 0.6) |
+| Organized: the perk at level 2 | +55 (t 1.5) | +118 (t 2.2) | +128 (t 1.4) | +144 (t 1.2) |
+
+- **Raiders: no effect that shows.** 5 more gold in hand at turn 100 (t 0.7). The limit is rarely used: 5 of 24
+  games had a raid war on at turn 100 (3 without it), 2 at turn 150, 1 at turn 200.
+- **Organized: a real gain early.** Production +2.7 of 13.5 at turn 50 (t 2.5) and +6.5 of 35.7 at turn 100 (t 2.0);
+  research +30 of 60 at turn 100 (t 1.9). Later differences are the same size and less certain.
+
 ## What Defender and Raiders are worth (2026-12-28; a measurement, nothing changed)
 
 **The test:** the same leaders with and without the trait, 24 paired seeds (77001-77024), The Marches, Standard,
