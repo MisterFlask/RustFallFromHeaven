@@ -17,11 +17,15 @@ pub(super) fn prospected(g: &Game, p: PlayerId, u: UnitType, techs: &[TechType])
     (hidden && !g.players[p].cities.iter().any(|&c| g.city_has_bonus(c, bonus))).then_some(bonus)
 }
 
+/// The most a better civic of one category adds to a technology, in building points.
+pub(super) const CIVIC_CAP: i32 = 2000;
+
 pub(super) fn civics(ctx: &Ctx, t: TechType, prior: &[TechType]) -> i32 {
     let mut value = 0;
-    // Bring civic points to the same scale as buildings. Keep the per-option cap
-    // for categorical priorities such as commissions during an upkeep crisis.
-    ctx.civics.improvements(t, prior, |_, _, gain| value += (gain * crate::valuation::CIVIC_POINT / 4).min(2000));
+    // Civic points on the scale of building points, in full: a building's worth is quartered as its
+    // hammers are still to be paid, and a civic costs none. Keep the per-option cap for categorical
+    // priorities such as commissions during an upkeep crisis.
+    ctx.civics.improvements(t, prior, |_, _, gain| value += (gain * crate::valuation::CIVIC_POINT).min(CIVIC_CAP));
     value
 }
 
