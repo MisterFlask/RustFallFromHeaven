@@ -1848,11 +1848,26 @@ odds turn bad, and moves in.
     turns, pct the forecast's chance at sailing (docs/CALIBRATION.md).
 
   Switch off (the default; the game as before, checksums equal on seeds 1-3): the force
-  is `need` = defenders x2 + 1, the staging port builds `ceil(need / cargo)` transports and
+  is `need` = defenders x2 + 1. A city is a target only when that force can be carried (`Amph::carried`):
+  our assault transports have the room, or half of it (two trips), or the port builds the missing ones
+  within `FLEET_TURNS`, or it crosses in boats (next item); one we are landing near, at war, stays the target
+  regardless, also when its sea is closed behind the army. The staging port builds transports with room for `need` and
   attackers until `need` are on its landmass with a way to it, aboard or landed (`staging_army`; the first attacker before
   the ships when there is none), the nearest stacks that have a way to it (`committed_groups`; open borders too) walk to the port and board as they come, and every trip lands on the
   plot beside the city already holding the most of our army, so a trickle of landings piles up there
-  and strikes when the field rule allows.
+  and strikes when the field rule allows. A landed stack that cannot take the city, with no other force on
+  its way or able to come, and no siege of it that counts, goes home (aboard a ship beside it, or in boats) when the forecast gives it no
+  chance at all, else digs in (`assault_landed`). By the same rule a fleet neither sails nor lands an army
+  that has no chance and nobody to follow it (`landing_hopeless`): it unloads, or turns back to port.
+
+  *In boats* (`Amph::boats`, 2026-12-27): when our ships cannot carry the whole force and its way over water
+  to the target's coast takes at most `BOATS_ASSAULT` (6) turns, in our range, over no sea an enemy
+  closes or contests, with no enemy warship in sight within 3 plots of either shore, the army crosses without ships
+  (Sailing): it gathers in the staging port and leaves once the required force is there, or those in port take the
+  city by the forecast (`invasion::BAR`), all of it the same turn (`boats_board`), and lands on one plot;
+  a force the forecast gives no chance waits. No more than the target needs crosses: those landed and on
+  their way count toward `need` (`committed_groups`), and the other stacks stay for the land war. At sea each group keeps its target (its mission, the
+  assault on that plot: `crossing_to`). The port builds no transports for it.
 
   *Measured* (`autopsy.py --sections naval`, 6 civs, standard map; switch off -> on; one binary):
 
@@ -1889,7 +1904,11 @@ odds turn bad, and moves in.
   escorted): a transport with an army aboard waits in port while what the transports there carry,
   with what has already landed next to the target, falls short of the force the target needs;
   it waits for committed units that have a way to the staging port, and there: loaded in another port,
-  it goes to the staging port first, or sails with what it has if it cannot reach it. Ships count as
+  it goes to the staging port first, or sails with what it has if it cannot reach it. A ship or an attacker
+  the staging port still has to train counts as coming too, while the last one came at most
+  `FLEET_PATIENCE` (15) turns ago (`fleet_grows`): it trains them one at a time, and in the gaps the fleet
+  used to sail with a fraction of the force. With nothing more to come it sails with at least half the force,
+  and puts less ashore again (`stand_down`). Ships count as
   coming only with a way there, and units in training there only in an army role. For a war still being
   prepared the fleet waits in the staging port for the declaration, which its loaded force brings
   (`invasion_ready`, below: "stands within 3 plots"); at sea without a war it goes back there. A city with
@@ -2874,16 +2893,16 @@ amphibious assault's target), goes home:
   is within 3 plots (`naval::walk_home_in_boats`, docs/NAVAL.md, section 8);
 - else it walks to the port nearest our nearest city that it and our ships may enter (a coastal
   city of another team, on a sea one of our ports is on: open borders or a vassal, not a barbarian
-  city, which no ship of ours may enter; not a coast plot)
+  city, which no ship of ours may enter), or, with no such port in reach (10 turns of the flood), to the
+  nearest open coast of such a sea, in our range and not closed to us (`open_coast`),
   and waits there for a ship (the group's mission AI `MISSIONAI_PICKUP` on its plot, as a settler
-  waiting in port asks for one); with no such port in reach (10 turns of the flood) it asks for
-  nothing.
+  waiting in port asks for one); with neither it asks for nothing.
 
 The transport's side is `naval::pickup`: the empty transport that reaches the waiting army soonest
 (one per army; before a waiting settler and the assault's staging port) sails for it, waits in
-that port while the army boards (`stranded::may_wait_overseas` keeps the request alive), then
+that port, or on the water beside that coast, while the army boards (`stranded::may_wait_overseas` keeps the request alive), then
 carries it home; a ship beside an army of ours stranded on a land plot (`stranded::stranded_at`)
-takes it aboard; a port of ours builds a transport when none of ours can come to that port (one on another sea is
+takes it aboard; a port of ours builds a transport when none of ours can come there (one on another sea is
 none) and the new one could (`production::decide`, `army_ship`; `naval::new_ship_for_army`, since 2026-12-23). An explorer overseas is no army waiting to go home.
 
 **Investment** (`stranded::may_leave_investment`, docs/SIEGES.md): a force investing an enemy city
@@ -2905,12 +2924,13 @@ The AI's side of docs/TRADE.md (section 8), a rules change's AI: ad hoc, not gat
 **An offer's worth** is what the route would pay us a turn in hundredths: its owner's pay
 (`RouteOffer::owner_pay_x100`), plus the destination's share when the destination is ours, plus on
 a foreign route its cargo's premium (each loaded caravan's half x its premium / 100). An offer
-whose path crosses a sea where an enemy patrols, as we see it (`sea_state_known(..).theirs > 0`, the
-outposts' reading), is skipped. **Cargo** (`choose_cargo`): each caravan of a foreign route takes a
+whose path crosses a sea an enemy closes to us, or contests with at least our strength, as we see it
+(`threatened`), is skipped: a route closed later keeps its slot. (Until 2026-12-27 any patrol there
+dropped the offer, that of a team at peace with us too.) **Cargo** (`choose_cargo`): each caravan of a foreign route takes a
 luxury of which we have a spare copy (`route_cargo_options`, never `only_copy`), the highest
 `premium_percent` first, the two different; a strategic or mana resource the same way only to our
 vassal or master, or to a team at war with a civilization we are at war with (the barbarians do not
-count). It never refits. The cargo is chosen again when the Caravan establishes; a refused cargo
+count). The cargo is chosen again when the Caravan establishes; a refused cargo
 establishes the route with none.
 
 **The plans** (`plans`): with routes free, the best offer among the cities `city_origin_refusal`
@@ -2927,8 +2947,11 @@ civilization has (a foreign route: it has no other), must repay within 15. A Car
 the origin's queue (an empire order in a governed city). The build it interrupts keeps its
 production. When the origin cannot train it, trains one already, is unsafe (no defender, or the
 threat near it above half its garrison's defence: a governed city without a defender drops the empire
-order for its garrison) or holds a ritual in progress, the nearest city of its landmass within 5
-plots that can trains it, and it walks there. (Until 2026-12-25 one was trained at a time, and none
+order for its garrison; a Caravan that repays within 15 turns and is trained in 3 at most is refused only
+under the threat that would take the order off again, `oracle::garrison_endangered`) or holds a ritual in progress, the nearest city of its landmass within 5
+plots that can trains it, and it walks there; the decision `no_city` says why none does. A Caravan
+whose order gave way to the garrison half trained is asked for again every turn, not on the next plan
+turn (`caravan_interrupted`). (Until 2026-12-25 one was trained at a time, and none
 with a single city: docs/AI_LOG.md, "A Caravan for every free route".)
 (Before 2026-11-22 this was a step of `production::decide`, behind its `safe` test. A city
 decides only when its queue empties, and the AI places empire orders only in its empire cities, so
@@ -2936,14 +2959,21 @@ the best origin often never asked: in 12 games the first route came at a median 
 
 **The technology** (`research::caravan_value`): while Caravans are closed to us, the technology that
 opens them (Cartography) is worth what the first routes would pay (`first_routes`: the best pairs of
-our cities on a landmass, up to the route limit, by plot distance), at the weight of a worked tile's
-commerce; nothing while they would not repay their Caravans. Foreign routes are not counted.
+our cities on a landmass, and of ours with a foreign city there that we know behind open borders already
+signed, up to the route limit, by plot distance), at the weight of a worked tile's
+commerce; nothing while they would not repay their Caravans.
+
 **Replacing**: with no route free, the plan is the best offer from a city that could be the origin
 once our least-paying route is dissolved, when it is worth at least twice what that route pays. A
 route pays its stored pay. A closed one counts what it paid open (its growth, the plot distance as
 its length) until 10 turns after it closed (`Route::closed_since`), 0 from then, and 0 at once when
 it closed for war with the destination's owner. One whose first caravan has not arrived counts what
-it will pay at its length.
+it will pay at its length. With more routes than the limit (what gave one is gone) nothing is replaced:
+dissolving one frees none.
+
+**Refitting** (`best_refit`): with no route free, a Caravan may instead load cargo on a foreign route
+that runs without (or with less), at what the premiums `choose_cargo` would earn there now add, when that
+gains more than the best replacement and repays within 15 turns.
 
 **The Caravan with no route** (`units::play`): on any turn it stands where it can establish a route,
 else on plan turns. With a plan from the city it stands in, it establishes that route with its cargo
@@ -3002,7 +3032,7 @@ borders grow nearly every turn, so it never hit.
 Telemetry (`decisions.caravan`): `ask` / `ask_replace` (a Caravan put in production; why `domestic`
 / `foreign`), `ask_refused`, `establish`, `replace`, `establish_failed` / `replace_failed` (the
 refusal's key), `cargo` (why `luxury_new`, `luxury_cargo`, `strategic_*`, `mana_*`: the class and
-the premium level; value the premium), `offer_skipped` (`patrolled_sea`), `attack` (`war` /
+the premium level; value the premium), `offer_skipped` (`patrolled_sea`), `ask_refit` / `refit` / `refit_failed`, `no_city` (`unsafe`, `ritual`, `cannot_train`, `training`), `attack` (`war` /
 `hidden`, plunder as value), `open_borders` (`route_reason_offer_own` / `_inbound`,
 `route_reason_accept_own` / `_inbound`, `route_reason_signed`,
 `army_reason_offer`, `army_reason_accept`, `army_reason_signed`, `no_tech`, `item_refused`).

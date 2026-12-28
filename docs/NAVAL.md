@@ -180,7 +180,7 @@ Choices made where this spec was silent (each open to change):
   escort (`expansion::settler_in_boats`; docs/AI.md, "Settling in boats"), and boards no ship it
   passes on the way (`unit_founds_over_water`). A field stack with no way by land to the war's target
   crosses to a city of ours on the target's landmass (`ffh-ai` `reserves::reinforce`; docs/AI.md,
-  "Reserves"), and to a besieged city of ours across water (`reserves::relieve_far`).
+  "Reserves"), and to a besieged city of ours across water (`reserves::relieve_far`). For a hostile shore see section 8.
 
 ### 3.6 The Rim: the current along the south edge (2026-12-25)
 
@@ -410,7 +410,8 @@ Choices made where this spec was silent (each open to change):
   enemy holds or contests), blockaders (one per enemy sea reaching into our range, three at most),
   within a fifth of the military's hammers. An invasion goes only at a city with a water plot whose
   lane (as we see it) is not cut (`way_in_range`), which fixes phase 1's targets beyond range. The
-  war-target crossing in boats (`reserves.rs`, 2026-12-27) goes only to our own cities, never to a hostile shore.
+  reserves' crossing in boats (`reserves.rs`, 2026-12-27) goes only to our own cities; the assault in
+  boats is `naval::boats_assault` (section 8).
 
 ## 5. Lanes -- status: built (`Game::sea_lane`; used by 9.3, the outposts' lanes)
 
@@ -559,8 +560,10 @@ A rules change is not gated on the AI (CLAUDE.md): it does something reasonable 
   (built, phase 1).
 - A land army does not use boats on its own initiative, except: to come home when stranded
   overseas (built, phase 1); to reach a war target it has no land path to, when the way is in
-  range, to a city of ours on the target's landmass, with no enemy warship in sight within 3 plots (built,
-  `reserves.rs`); a settler bound for a site across water (built, `expansion::settler_in_boats`).
+  range and crosses no sea closed to it or patrolled by an enemy it sees: to a city of ours on the
+  target's landmass (built, `reserves.rs`), or over a strait of at most 6 turns, the whole force
+  together, to a hostile shore (built 2026-12-27: `naval::boats_assault`, docs/AI.md, "Amphibious
+  invasion"); a settler bound for a site across water (built: `expansion::settler_in_boats`).
 - Patrol (built, phase 2, in `warships.rs`): warships not carrying an invasion patrol, in this
   order of need: the sea of a coastal city one of its armies besieges; a sea one of its own ports
   stands on where an enemy patrols or has ships; a sea its outposts' lanes pass through (phase 4);
