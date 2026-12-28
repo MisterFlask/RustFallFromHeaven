@@ -21,6 +21,35 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## Trade routes count when a war is chosen (2026-12-28; kept)
+
+- **What for.** The entry below: more turns at war cost a fifth of the commerce at turn 200, nearly all of it trade
+  routes, and nothing in the choice of a victim counted them.
+- **Counted** (24 games, 6 civilizations, The Marches, Standard, 300 turns). Of 462 wars prepared, 82 were on a trading
+  partner, whose trade brought a median 33% of the attacker's commerce. All but one of the 82 attackers were leaders
+  who never spare a friend (`spare_friends` off), so liking the partner only ranks it among other targets. Preparing the war
+  already ends the open borders and closes the routes, so the choice is where to count them, not the declaration.
+- **The change.** (1) A reason of the attitude, `trade between us`: +1, +2, or +3 at 10%, 30%, or 50% of its commerce
+  (owner's idea). (2) The power edge a war of expansion or a spike needs rises by that percent
+  (`WarBar::need_against`). (3) The embargo's price reads the same sum (`caravans::trade_with_x100`).
+- **The games** (seeds 1-24, the same; a game's mean; t against before; turn 200 over the 23 games that reach it in all three):
+
+  | | before | attitude alone | both (kept) |
+  |---|---|---|---|
+  | wars prepared on a partner of 10% or more / 30% or more (24 games) | 68 / 44 | 61 / 40 | 48 / 23 |
+  | wars declared by the gate | 10.6 | 10.2 | 9.5 (t -2.0) |
+  | of them, a city taken within 40 turns | 62% | 68% | 65% |
+  | civilizations' cities taken | 21.2 | 22.4 | 21.4 (t 0.1) |
+  | open routes, turn 200 | 16.8 | 17.5 | 19.5 (t 2.5) |
+  | techs, all six, turn 150 | 180.2 | 180.5 | 183.7 (t 2.3) |
+  | techs, all six, turn 200 | 243.9 | 245.6 | 249.5 (t 2.0) |
+  | soldiers, turn 200 | 229 | 211 | 212 (t -1.8) |
+
+  Commerce itself at turn 200 is too noisy to tell (+4%, t 0.6).
+- **Open:** wars of the victory plan and wars hired or joined do not count routes; `defense::deterrence` still expects a
+  partner to attack at the plain bar. Seed 20 ends by conquest at turn 194 with either version (274 before): not traced.
+- **What checks it:** `a_trading_partner_is_liked_and_a_worse_victim` (caravans.rs).
+
 ## A prepared war looks for its army where the campaign gathers it (2026-12-28; kept)
 
 - **What for.** Planned wars were followed from their start in 12 games (seeds 1-6 with the Hippus and the
@@ -55,7 +84,7 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
   not read the spike's unit" (2026-12-27, below) is mostly a want of training buildings.
 - **The probes** (12 games each, before the change; cities taken from civilizations by turn 150): standard 1.2,
   Rush 3.8, Horde 1.9, Turtle 0.1, Expand 0.4. In 41 of the 45 falls to the Rush the owner had under 60% of its power.
-- **Open:** neither the war gate nor a spike's score counts the trade routes a war closes; armies that stand at another
+- **Open:** the trade routes a war closes (done, above); armies that stand at another
   city of ours while the campaign gathers; training buildings for a spike's attacker; `probe_check.py` reads a unit's old
   `combat` field, so its `att_pct`, `mil_pct`, and `defs_city` are always 0.
 - **What checks it:** `the_army_is_staged_where_the_campaign_gathers_it` (diplomacy.rs).

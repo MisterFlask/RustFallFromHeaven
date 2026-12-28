@@ -283,6 +283,9 @@ A rules change is not gated on the AI (CLAUDE.md): it does something reasonable 
 - **Open borders.** The resources it receives from the other's caravans count in what open
   borders are worth to it.
 
+- **Trading partners** (since 2026-12-28). Routes with a civilization are a reason to like it (`trade between us`),
+  and raise the power edge a war of expansion on it needs, by the share of the AI's commerce they bring.
+
 ### As built (2026-11-22, the AI: `crates/ffh-ai/src/caravans.rs`; docs/AI.md, "Caravans")
 
 - **Establishing**: a Caravan is asked for once a turn by the AI's own step (`caravans::turn`), on
