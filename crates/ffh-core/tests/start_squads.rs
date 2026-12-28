@@ -166,12 +166,12 @@ fn an_arcane_leader_starts_with_an_adept() {
     let d = ffh_data::global();
     for handicap in ["HANDICAP_NOBLE", "HANDICAP_DEITY"] {
         let mut setup = GameSetup::from_options(d, &SetupOptions::new(d, 3, "WORLDSIZE_SMALL", 6));
-        setup.handicap = d.t::<HandicapType>(handicap);
         for (slot, civ, leader) in [(0, "CIVILIZATION_AMURITES", "LEADER_DAIN"), (1, "CIVILIZATION_BANNOR", "LEADER_CAPRIA")] {
             setup.players[slot].civ = Some(d.t::<CivilizationType>(civ));
             setup.players[slot].leader = Some(d.t::<LeaderHeadType>(leader));
         }
         let mut g = Game::new(d, setup);
+        g.handicap = d.t::<HandicapType>(handicap);
         g.game_init();
         let adept = d.t::<UnitType>("UNIT_ADEPT");
         let adepts = |p: PlayerId| g.players[p].units.iter().copied().filter(|&u| g.units[u].unit_type == adept).collect::<Vec<_>>();
