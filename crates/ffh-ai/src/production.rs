@@ -2559,6 +2559,11 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
     v += free_promotion_points(g, c, info, prod);
     log.at("unlocked_units", v);
     for bonus in d.bonuses.keys() {
+    // A citizen more in every city of ours when it is built (the First Hearth).
+    if info.global_population_change != 0 {
+        v += g.players[p].cities.iter().map(|&o| crate::valuation::new_citizens_points(g, o, info.global_population_change)).sum::<i32>();
+    }
+    log.at("new_citizens", v);
         let (flat, percent) = (info.bonus_yield_change[bonus], info.bonus_yield_modifier[bonus]);
         if (flat != [0; YieldType::NUM] || percent != [0; YieldType::NUM]) && g.city_has_bonus(c, bonus) {
             for i in 0..YieldType::NUM {

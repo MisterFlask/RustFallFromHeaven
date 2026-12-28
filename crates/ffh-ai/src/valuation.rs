@@ -282,6 +282,32 @@ fn growth_points(g: &Game, c: CityId, surplus: i32, kept: i32) -> i32 {
     times.iter().take_while(|&&t| t < h).enumerate().map(|(k, &t)| (plots.get(k).copied().unwrap_or(0).max(spec) - eats).max(0) * horizon_share(g, Some(t)) / 100).sum()
 }
 
+/// What `n` citizens added to city `c` at once are worth, in building points (the First Hearth's
+/// `global_population_change`): they are its next growths come now, and every later growth comes
+/// `n` growths sooner, each citizen priced as in [`growth_points`] over the share of the [`horizon`]
+/// it gains, while the caps leave room ([`growth_room`]). In a city that does not grow, the
+/// citizens over the whole horizon; nothing in a starving one, which loses them again, nor in an
+/// outpost.
+pub fn new_citizens_points(g: &Game, c: CityId, n: i32) -> i32 {
+    let surplus = g.city_food_difference(c, true);
+    let h = horizon(g);
+    let room = growth_room(g, c).min(h);
+    if n <= 0 || room <= 0 || surplus < 0 || g.cities[c].outpost {
+        return 0;
+    }
+    let plots = plot_points(g, c, false);
+    let (spec, eats) = (specialist_points(g, c), citizen_food_points(g, c));
+    let times = if surplus > 0 { growth_times(g, c, room, surplus, g.cities[c].max_food_kept_percent) } else { Vec::new() };
+    let n = n as usize;
+    (0..room as usize)
+        .map(|k| {
+            let sooner = if k < n { Some(0) } else { times.get(k - n).copied() };
+            let share = horizon_share(g, sooner) - horizon_share(g, times.get(k).copied());
+            (plots.get(k).copied().unwrap_or(0).max(spec) - eats).max(0) * share / 100
+        })
+        .sum()
+}
+
 /// The food a turn a building adds to city `c` now: its flat food, its food modifier on the city's
 /// food, its food from the resources the city has (`bonus_yield_change`), and its food on the water
 /// plots the city's citizens work (`sea_plot_yield_change`, a Lighthouse's). Read by
@@ -1011,6 +1037,21 @@ pub(crate) mod tests {
         assert!(no_unhappiness_points(&g, c) > 0, "at its cap it grows on");
         let (g, c) = growing_city(30, 9);
         assert_eq!(no_unhappiness_points(&g, c), 0, "a cap it never reaches");
+    }
+
+    /// A citizen given at once is worth his work until the city would have grown him itself, and every
+    /// later growth comes a growth sooner; nothing at a cap.
+    #[test]
+    fn a_citizen_given_at_once_is_worth_the_growth_he_saves() {
+        let (g, c) = city_with_room(0, 9);
+        assert_eq!(new_citizens_points(&g, c, 1), 0, "at the happiness cap");
+        let (g, c) = growing_city(1, 9);
+        let one = new_citizens_points(&g, c, 1);
+        let next = growth_turns(&g, c, 1, g.city_food_difference(c, true));
+        assert!(one > 0);
+        assert_eq!(one, citizen_points(&g, c, true) * (100 - horizon_share(&g, next)) / 100, "room for one");
+        let (g, c) = growing_city(9, 9);
+        assert!(new_citizens_points(&g, c, 1) > one, "the growths after him come sooner too");
     }
 
     /// A health point is worth the food an unhealthy citizen eats, from the turn it binds; never
