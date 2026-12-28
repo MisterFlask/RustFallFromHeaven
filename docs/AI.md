@@ -416,7 +416,8 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
 ## Cities
 
 **Production** (`production.rs`): `production::decide` is a priority list, evaluated when a
-city's queue empties (a process at the head is re-decided every turn, so a city is never idle).
+city's queue empties (a process at the head is re-decided every turn, so a city is idle only where no
+building is left, no process is known, and the treasury cannot carry another soldier: `fallback`).
 It runs as written in a city we rule by hand: every city under Despotism or God King. Under any
 other government a governor picks the city's own builds and this ladder gives only the empire
 orders ("Governors" below). A barbarian city uses FfH's own list, except that a stronghold holding

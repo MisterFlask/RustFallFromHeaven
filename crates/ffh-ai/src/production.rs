@@ -336,9 +336,10 @@ fn fallback(g: &Game, c: CityId) -> Option<Choice> {
     }
     // Field units (they hunt and campaign) rather than garrisons. When the treasury cannot carry
     // more, a human's governed city, which must have an order, trains the strongest one (support
-    // costs the same for any unit).
+    // costs the same for any unit); so does a barbarian city its list gave nothing, whose units cost
+    // it nothing.
     let afford = crate::economy::can_afford_unit(g, p, true, civ_enemies_at_war(g, p)) && !crate::finance::economy_army_full(g, p);
-    if afford || g.players[p].human {
+    if afford || g.players[p].human || g.player_is_barbarian(p) {
         let unit = if afford { best_unit(g, c, Role::Attack) } else { strongest_unit(g, c, Role::Attack) };
         if let Some(u) = unit {
             return Some(Choice::Train(u, UnitAIType::UNITAI_ATTACK));
