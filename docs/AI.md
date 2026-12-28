@@ -1811,20 +1811,23 @@ odds turn bad, and moves in.
   Switch off (the default; the game as before, checksums equal on seeds 1-3): the force
   is `need` = defenders x2 + 1. A city is a target only when that force can be carried (`Amph::carried`):
   our assault transports have the room, or half of it (two trips), or the port builds the missing ones
-  within `FLEET_TURNS`, or it crosses in boats (next item); one we are landing near stays the target
-  regardless. The staging port builds transports with room for `need` and
+  within `FLEET_TURNS`, or it crosses in boats (next item); one we are landing near, at war, stays the target
+  regardless, also when its sea is closed behind the army. The staging port builds transports with room for `need` and
   attackers until `need` are on its landmass with a way to it, aboard or landed (`staging_army`; the first attacker before
   the ships when there is none), the nearest stacks that have a way to it (`committed_groups`; open borders too) walk to the port and board as they come, and every trip lands on the
   plot beside the city already holding the most of our army, so a trickle of landings piles up there
   and strikes when the field rule allows. A landed stack that cannot take the city, with no other force on
   its way or able to come, and no siege of it that counts, goes home (aboard a ship beside it, or in boats) when the forecast gives it no
-  chance at all, else digs in (`assault_landed`).
+  chance at all, else digs in (`assault_landed`). By the same rule a fleet neither sails nor lands an army
+  that has no chance and nobody to follow it (`landing_hopeless`): it unloads, or turns back to port.
 
   *In boats* (`Amph::boats`, 2026-12-27): when our ships cannot carry the whole force and its way over water
   to the target's coast takes at most `BOATS_ASSAULT` (6) turns, in our range, over no sea an enemy
   closes or contests, with no enemy warship in sight within 3 plots of either shore, the army crosses without ships
   (Sailing): it gathers in the staging port and leaves once the required force is there, or those in port take the
-  city by the forecast (`invasion::BAR`), all of it the same turn (`boats_board`), and lands on one plot. At sea each group keeps its target (its mission, the
+  city by the forecast (`invasion::BAR`), all of it the same turn (`boats_board`), and lands on one plot;
+  a force the forecast gives no chance waits. No more than the target needs crosses: those landed and on
+  their way count toward `need` (`committed_groups`), and the other stacks stay for the land war. At sea each group keeps its target (its mission, the
   assault on that plot: `crossing_to`). The port builds no transports for it.
 
   *Measured* (`autopsy.py --sections naval`, 6 civs, standard map; switch off -> on; one binary):
