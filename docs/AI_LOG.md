@@ -25,7 +25,8 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
 - **What for:** the owner asked for every AI bug and missing piece of logic that could be found in an evening.
   Finders read 16 games of the autopsy (seeds 1-16, 6 civilizations, Standard, 300 turns) and 15 of
-  `ffh usage` and proved about 95 defects; eleven lanes fixed them, most checked by a second reader. The
+  `ffh usage` and named about 95 defects; eleven lanes fixed most of them, refuted a few, and left the rest
+  noted in their entries; a second reader checked nine lanes to the end. The
   entries below, from "Stacks in a city" to "Items to fighters", are one lane each.
 - **Together**, the same 16 seeds before / after (vital signs; the games part early, so this only rules out
   something massive): cities 4.27 / 4.74 a civilization, population 29.2 / 33.3, research 347 / 507;
