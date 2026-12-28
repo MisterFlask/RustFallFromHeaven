@@ -69,6 +69,7 @@ flag | TraitInfo | upgrade_cost_modifier | the price of an upgrade | safe | unit
 flag | TraitInfo | gold_from_kill | gold for each enemy unit killed (Raiders) | safe | the rules pay it at the kill; events.rs trait_value prices it for an adaptive leader
 flag | TraitInfo | raid_war_squads | squads a side of a raid war may have on the other's land (Raiders: 4) | handled | raid_wars.rs parties and small_armies ask team_raid_war_squads, and send several parties under the higher limit
 flag | TraitInfo | city_perk_level_change | the culture level at which a city chooses its perk (Organized: 2) | safe | the rules offer the perk and choose it for an AI city (city/specialties.rs); events.rs trait_value prices it for an adaptive leader
+flag | TraitInfo | mana_tile_commerce | commerce on tiles with mana (Arcane: 4) | safe | the rules put it in the tile's yields and in player_ai_found_value; events.rs trait_value prices it for an adaptive leader
 flag | TraitInfo | level_experience_modifier | experience a level takes | safe | asked of the rules as experience needed
 flag | TraitInfo | free_promotion free_promotion_unit_combat | promotions units start with | safe | units have them when they are built; traits.rs plays each trait's own strengths
 flag | TraitInfo | health happiness commerce_change commerce_modifier great_people_rate_modifier starting_gold max_global_building_production_modifier max_team_building_production_modifier max_player_building_production_modifier | plain modifiers | plain | added up by the rules' totals for everyone who has them
@@ -202,7 +203,7 @@ flag | UnitInfo | disable_upgrade_to | no upgrade leads to the unit | handled | 
 flag | UnitInfo | rival_territory can_move_impassable can_move_all_terrain flat_movement_cost ignore_terrain_cost no_rest_on_water | one unit's movement | safe | paths and moves come from the rules
 flag | UnitInfo | no_experience free_xp | experience: none, or some a turn | safe | unit_can_acquire_promotion_any and the experience itself are asked of the rules
 flag | UnitInfo | found worker pillage golden_age no_bad_goodies never_obsolete mech_unit prereq_bonuses | what the unit is for | plain | missions are asked of the rules (group_can_start_mission)
-flag | UnitInfo | prereq_civ prereq_civic state_religion prereq_religion holy_city religion_type upgrade_civ production_traits religion_spreads | who may train it, for how much | safe | every choice asks city_can_train and the rules' production cost
+flag | UnitInfo | prereq_civ prereq_civic prereq_project state_religion prereq_religion holy_city religion_type upgrade_civ production_traits religion_spreads | who may train it, for how much | safe | every choice asks city_can_train and the rules' production cost
 flag | UnitInfo | ai_block_explore ai_block_patrol ai_block_perm_defense quick_combat | - | unread | hints for the C++ AI and the old combat's animation: no rule reads them
 flag | UnitInfo | unobtainable | - | unread | a mark for the client's lists on the units nothing in the game gives: no rule reads it
 flag | UnitInfo | always_hostile counter_spy destroy found_outpost invisible is_prereq_religion line_of_sight no_reveal_map nuke_immune pursuit sabotage spy steal_plans | - | dormant | no unit sets one

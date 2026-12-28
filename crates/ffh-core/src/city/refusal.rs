@@ -61,6 +61,8 @@ pub enum PlayerTrainRefusal {
     GlobalCounter { have: i32, need: i32 },
     /// The player's alignment is not this one.
     Alignment(AlignmentType),
+    /// The team has not completed the ritual.
+    Project(ProjectType),
 }
 
 /// Why the city's plot refuses a unit: [`crate::game::Game::plot_train_refusal`]

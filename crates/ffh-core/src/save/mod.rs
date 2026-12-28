@@ -301,10 +301,12 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   takes it, as in 109.
 /// - 112: same layout as 111. The saved research of every city (`Player::free_city_commerce`) includes
 ///   the Arcane trait's: an older save's Arcane players are credited with it once.
+/// - 113: same layout as 112. The saved yields of tiles with mana include the Arcane trait's commerce:
+///   an older save's are calculated again.
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 112;
+pub const FORMAT_VERSION: u32 = 113;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -561,6 +563,11 @@ impl Game {
         }
         if version < 112 {
             g.credit_arcane_research();
+        }
+        if version < 113 {
+            for p in g.player_ids().filter(|&p| g.player_mana_tile_commerce(p) != 0).collect::<Vec<_>>() {
+                g.player_update_yield(p);
+            }
         }
         g.retire_feasting();
         Ok(g)
@@ -2069,6 +2076,31 @@ mod tests {
         assert_eq!(Game::load(d, &migrated).unwrap().save(), migrated);
         h.player_set_has_trait(p, arcane, false);
         assert_eq!(h.players[p].free_city_commerce[research], base.0);
+    }
+
+    /// Format 113: the saved yields of an older save's tiles with mana get the Arcane trait's commerce.
+    #[test]
+    fn format_112_adds_the_arcane_commerce_of_mana_tiles() {
+        let mut g = small_game(5);
+        let (d, p) = (g.d, PlayerId(0));
+        let arcane = d.t::<TraitType>("TRAIT_ARCANE");
+        let commerce = YieldType::YIELD_COMMERCE.idx();
+        g.player_set_has_trait(p, arcane, false);
+        if g.players[p].cities.is_empty() {
+            let u = g.players[p].units[0];
+            let (x, y) = (g.units[u].x, g.units[u].y);
+            g.player_init_city(p, x, y, true, true);
+        }
+        let c = g.players[p].cities[0];
+        let q = (1..9).filter_map(|i| g.city_index_plot(c, i)).find(|&q| g.map.plots[q].owner == Some(p) && !g.plot_is_water(q) && !g.plot_is_peak(q)).expect("a land tile");
+        g.plot_set_bonus_type(q, Some(d.t::<BonusType>("BONUS_MANA_AIR")));
+        let before = g.map.plots[q].yields[commerce];
+        // As the older game had it: the trait, without its commerce.
+        g.players[p].traits[arcane] = true;
+        let h = Game::load(d, &legacy_save(&g, 112)).unwrap();
+        assert_eq!(h.map.plots[q].yields[commerce], before + 4);
+        let migrated = h.save();
+        assert_eq!(Game::load(d, &migrated).unwrap().save(), migrated);
     }
 
     /// Format 107 took The Draw out of the projects and added the Endless Winter's victory.

@@ -1192,6 +1192,9 @@ impl Game {
         }
 
         if is("PROJECT_SAMHAIN") {
+            // (One turn more, as a building's golden age: the turn that completes it uses one.)
+            let turns = self.player_get_golden_age_length(p) + 1;
+            self.player_change_golden_age_turns(p, turns);
             for city in self.ev_city_list(p) {
                 // (The completing city's turn, whose growth and production are done, uses one.)
                 self.city_change_happiness_timer(city, if city == c { 21 } else { 20 });
@@ -2371,6 +2374,47 @@ mod tests {
         assert!(g.city_can_create(cities[0], samhain, false, false));
         complete_in_its_turn(&mut g, cities[0], OrderType::ORDER_CREATE, samhain.i());
         assert_eq!([g.cities[cities[0]].happiness_timer, g.cities[cities[1]].happiness_timer], [20, 20]);
+    }
+
+    /// Samhain starts a golden age, of the normal length after the turn that completes it, for its
+    /// builder alone.
+    #[test]
+    fn samhain_starts_a_golden_age() {
+        let (mut g, cities) = game_with_cities(1);
+        let (p, samhain) = (PlayerId(0), g.d.t::<ProjectType>("PROJECT_SAMHAIN"));
+        g.setup.players[0].civ = Some(g.d.t::<CivilizationType>("CIVILIZATION_ILLIANS"));
+        complete_in_its_turn(&mut g, cities[0], OrderType::ORDER_CREATE, samhain.i());
+        assert!(g.player_is_golden_age(p));
+        // (Its owner's turn counts one off after its cities.)
+        assert_eq!(g.players[p].golden_age_turns - 1, g.player_get_golden_age_length(p));
+        assert!(!g.player_is_golden_age(PlayerId(1)));
+    }
+
+    /// Priests of Winter are trained by the team that completed The White Hand, three at a time, the
+    /// ritual's own included; one that dies leaves its place. Before, they are listed only while the
+    /// ritual can be created.
+    #[test]
+    fn the_white_hand_lets_priests_of_winter_be_trained() {
+        use crate::city::refusal::{Limit, LimitScope, PlayerTrainRefusal};
+        let (mut g, cities) = game_with_cities(1);
+        let (d, p, c) = (g.d, PlayerId(0), cities[0]);
+        g.setup.players[0].civ = Some(d.t::<CivilizationType>("CIVILIZATION_ILLIANS"));
+        let (hand, priest) = (d.t::<ProjectType>("PROJECT_THE_WHITE_HAND"), d.t::<UnitType>("UNIT_PRIEST_OF_WINTER"));
+        let refusal = |g: &Game, visible: bool| g.player_train_refusal(p, priest, false, visible, false);
+        assert_eq!([refusal(&g, true), refusal(&g, false)], [Some(PlayerTrainRefusal::Project(hand)); 2], "its technology is unknown");
+        let team = g.players[p].team;
+        g.team_set_has_tech(team, d.projects[hand].tech_prereq.expect("a tech"), true, Some(p), false, false);
+        assert_eq!([refusal(&g, true), refusal(&g, false)], [None, Some(PlayerTrainRefusal::Project(hand))], "listed, not trained");
+        complete_in_its_turn(&mut g, c, OrderType::ORDER_CREATE, hand.i());
+        let priests: Vec<UnitId> = g.players[p].units.iter().copied().filter(|&u| g.units[u].unit_type == priest).collect();
+        assert_eq!(priests.len(), 3);
+        assert_eq!(refusal(&g, false), Some(PlayerTrainRefusal::Limit(Limit { scope: LimitScope::Player, in_production: false, count: 3, max: 3 })));
+        g.unit_kill(priests[0], false, None);
+        assert_eq!(refusal(&g, false), None);
+        assert!(g.city_can_train(c, priest, false, false, false, false));
+        // Taken by someone else: nothing to list.
+        let other = PlayerId(1);
+        assert_eq!(g.player_train_refusal(other, priest, false, true, false), Some(PlayerTrainRefusal::Project(hand)));
     }
 
     /// A city that trains a Beast of Agares is in revolt for the 4 turns that follow (the entity

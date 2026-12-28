@@ -1293,6 +1293,11 @@ impl Game {
         yield_ += self.plot_extra_yield(pl.x, pl.y, yield_type);
 
         if let Some(player) = player {
+            // This game's (docs/PORTING.md): the Arcane trait's commerce on tiles with mana.
+            if yield_type == YieldType::YIELD_COMMERCE && self.plot_get_bonus_type(p, Some(self.players[player].team)).is_some_and(|b| crate::mana::is_mana(self.d, b)) {
+                yield_ += self.player_mana_tile_commerce(player);
+            }
+
             let threshold = self.players[player].extra_yield_threshold[y];
             if threshold > 0 && yield_ >= threshold {
                 yield_ += self.d.defines.extra_yield;

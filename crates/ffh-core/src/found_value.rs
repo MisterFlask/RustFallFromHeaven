@@ -480,6 +480,10 @@ impl Game {
                         value = value.wrapping_add(temp_value.wrapping_add(10));
 
                         if i != CITY_HOME_PLOT {
+                            // This game's: the Arcane trait's commerce on tiles with mana.
+                            if crate::mana::is_mana(d, b) {
+                                special_commerce += self.player_mana_tile_commerce(p);
+                            }
                             if let Some(bi) = bonus_improvement {
                                 let bonus_yield = &d.improvements[bi].improvement_bonus[b].yield_change;
                                 if eats {

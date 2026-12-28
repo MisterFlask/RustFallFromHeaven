@@ -557,6 +557,17 @@ impl Game {
         }
         // FfH: End Add
 
+        // This game's: a unit behind a ritual. Listed, but not trained, while the ritual can still be
+        // created: its technology is known and nobody has taken it.
+        if let Some(project) = info.prereq_project {
+            if self.teams[team].project_count[project] == 0 {
+                let open = !self.is_project_maxed_out(project, 0) && self.team_is_has_tech(team, d.projects[project].tech_prereq);
+                if !test_visible || !open {
+                    return Some(PlayerTrainRefusal::Project(project));
+                }
+            }
+        }
+
         None
     }
 

@@ -85,6 +85,10 @@ pub fn effects(d: &GameData, p: ProjectType) -> String {
     list_help(&mut b, &format!("{NEWLINE}{}", txt(d, "TXT_KEY_PROJECT_REQUIRED_TO_CREATE_ANYONE", &[])), &unlocks);
     let unlocks: Vec<String> = d.projects.keys().filter(|&o| d.projects[o].projects_needed[p] > 0).map(|o| color("COLOR_PROJECT_TEXT", &display(d, o))).collect();
     list_help(&mut b, &format!("{NEWLINE}{}", txt(d, "TXT_KEY_PROJECT_REQUIRED_TO_CREATE", &[])), &unlocks);
+    // This game's: the units it lets its owner train.
+    for u in d.units.keys().filter(|&u| d.units[u].prereq_project == Some(p)) {
+        line(&mut b, format!("[ICON_BULLET]Allows training {}", color("COLOR_UNIT_TEXT", &display(d, u))));
+    }
     // This game's (docs/CARDS.md): a ritual whose completions charge spells, a ritual whose cost
     // grows with each completion. Every project is a Ritual, a world ritual a World Ritual: those
     // rules are the keywords' reminder texts (`view::keywords`),
@@ -188,6 +192,8 @@ mod tests {
         // Not a world project: no instance line.
         let elegy = project("PROJECT_ELEGY_OF_THE_SHEAIM");
         assert!(!elegy.contains("Allowed") && elegy.contains("+5 to the Armageddon Counter") && elegy.contains("Sheaim"), "{elegy}");
+        let hand = project("PROJECT_THE_WHITE_HAND");
+        assert!(hand.contains("[ICON_BULLET]Allows training ") && hand.contains("Priest of Winter"), "{hand}");
         let bane = project("PROJECT_BANE_DIVINE");
         assert!(bane.contains("Requires an Armageddon Count of 70 or higher") && bane.contains("Death Mana") && bane.contains("Entropy Mana"), "{bane}");
     }

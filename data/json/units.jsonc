@@ -9854,7 +9854,7 @@
     "pillage": true,
     "unit_class_upgrades": {"UNITCLASS_HIGH_PRIEST_OF_WINTER": true},
     "unit_ais": {"UNITAI_ATTACK": true},
-    "cost": -1,
+    "cost": 120,
     "advanced_start_cost": 100,
     "min_area_size": -1,
     "moves": 1,
@@ -9878,6 +9878,7 @@
     "free_xp": true,
     "tier": 3,
     "prereq_civ": "CIVILIZATION_ILLIANS",
+    "prereq_project": "PROJECT_THE_WHITE_HAND",
     "damage_type_attacks": {"DAMAGE_COLD": 20}
   },
   {

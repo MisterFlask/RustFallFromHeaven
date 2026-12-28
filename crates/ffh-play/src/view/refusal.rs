@@ -118,6 +118,7 @@ fn player_train_text(g: &Game, c: CityId, r: PlayerTrainRefusal) -> String {
             let current = g.players[g.cities[c].owner].alignment.map_or_else(|| "none".to_string(), |x| n(g, x));
             format!("Requires alignment {}; current: {current}.", n(g, a))
         }
+        PlayerTrainRefusal::Project(pr) => format!("Requires {}.", n(g, pr)),
     }
 }
 

@@ -472,6 +472,11 @@ pub fn trait_value(g: &Game, p: PlayerId, tr: TraitType) -> i64 {
         let soldiers = (pl.units.len() as i64 - g.player_num_city_guards(p) as i64).max(0);
         v += soldiers * info.gold_from_kill as i64 / 10;
     }
+    if info.mana_tile_commerce != 0 {
+        let mana = |q: PlotIdx| g.map.plots[q].bonus_type.is_some_and(|b| crate::mana::is_mana(g.d, b));
+        let worked = cities.iter().flat_map(|&c| (0..NUM_CITY_PLOTS).filter_map(move |k| g.city_index_plot(c, k).filter(|&q| g.city_is_working_plot(c, q)))).filter(|&q| mana(q)).count();
+        v += worked as i64 * info.mana_tile_commerce as i64 * YIELD_W[YieldType::YIELD_COMMERCE.idx()];
+    }
     if info.city_perk_level_change < 0 {
         // Each city yet without its perk gets it sooner.
         v += 2 * pl.cities.iter().filter(|&&c| g.cities[c].specialty.is_none()).count() as i64;

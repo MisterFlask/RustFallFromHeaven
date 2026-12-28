@@ -153,7 +153,7 @@
     "tech_prereq": "TECH_PHILOSOPHY",
     "max_global_instances": 1,
     "max_team_instances": -1,
-    "cost": 400,
+    "cost": 250,
     "button": "Art/Interface/Buttons/Units/Priest of Winter.dds",
     "prereq_civilization": "CIVILIZATION_ILLIANS",
     "ai_weight": 300

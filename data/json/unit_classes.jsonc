@@ -153,7 +153,8 @@
     "description": "TXT_KEY_UNIT_PRIEST_OF_WINTER",
     "max_global_instances": -1,
     "max_team_instances": -1,
-    "max_player_instances": -1,
+    "max_player_instances": 3,
+    "hard_limit": true,
     "default_unit": "UNIT_PRIEST_OF_WINTER"
   },
   {

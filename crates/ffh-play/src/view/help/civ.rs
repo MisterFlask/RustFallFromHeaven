@@ -87,6 +87,7 @@ fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, perman
         gold_from_kill,
         raid_war_squads,
         city_perk_level_change,
+        mana_tile_commerce,
         // The perk traits' keys (docs/ROLLED_PERKS.md): nothing applies a perk, and a perk is no
         // leader's trait and never selectable, so no help shows them.
         house_perk_tier: _,
@@ -266,6 +267,9 @@ fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, perman
     if *city_perk_level_change != 0 {
         let base = ffh_core::city::specialties::PERK_CULTURE_LEVEL;
         b.push_str(&format!("{NEWLINE}[ICON_BULLET]Cities choose their city perk at culture level {} instead of {base}", (base + city_perk_level_change).max(1)));
+    }
+    if *mana_tile_commerce != 0 {
+        b.push_str(&format!("{NEWLINE}[ICON_BULLET]{mana_tile_commerce:+} [ICON_COMMERCE] on tiles with mana"));
     }
     finish(b)
 }
@@ -1021,6 +1025,7 @@ mod tests {
         for line in ["+3 gold for each enemy unit killed, except animals", "Raid wars allow 4 squads on enemy land instead of 2"] {
             assert!(help("TRAIT_RAIDERS").contains(line), "{}", help("TRAIT_RAIDERS"));
         }
+        assert!(help("TRAIT_ARCANE").contains("[ICON_BULLET]+4 [ICON_COMMERCE] on tiles with mana"), "{}", help("TRAIT_ARCANE"));
         let techs = "Cannot research the technologies that found religions";
         assert!(help("TRAIT_AGNOSTIC").contains(techs), "{}", help("TRAIT_AGNOSTIC"));
         assert!(!help("TRAIT_ICONOCLAST").contains(techs), "{}", help("TRAIT_ICONOCLAST"));

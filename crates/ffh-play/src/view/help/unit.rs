@@ -438,6 +438,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
         prereq_building_class,
         prereq_civ,
         prereq_civic,
+        prereq_project,
         prereq_global_counter,
         promotion_from_combat,
         // Read by the rules (the unit's place in its line, for conversions: Python
@@ -1280,6 +1281,9 @@ fn build(d: &GameData, u: UnitType) -> Built {
     if let Some(c) = prereq_civic {
         requires(d, &mut b, &display(d, *c));
     }
+    if let Some(p) = prereq_project {
+        requires(d, &mut b, &display(d, *p));
+    }
     if *prereq_global_counter != 0 {
         add_req(
             d,
@@ -1547,7 +1551,8 @@ mod tests {
         let illians = display(d, d.t::<CivilizationType>("CIVILIZATION_ILLIANS"));
         assert_eq!(winter.matches("Unique Unit for").count(), 1, "{winter}");
         has(&winter, &[&format!("Unique Unit for [LINK=literal]{illians}[\\LINK]")]);
-        has(&help("UNIT_PRIEST_OF_WINTER"), &[&format!("Unique Unit for [LINK=literal]{illians}[\\LINK]")]);
+        let hand = display(d, d.t::<ProjectType>("PROJECT_THE_WHITE_HAND"));
+        has(&help("UNIT_PRIEST_OF_WINTER"), &[&format!("Unique Unit for [LINK=literal]{illians}[\\LINK]"), &format!("Requires {hand}"), "(3 Allowed)"]);
     }
 
     /// A unit's help lists nothing the rules refuse it: a wonder for an item to construct, a

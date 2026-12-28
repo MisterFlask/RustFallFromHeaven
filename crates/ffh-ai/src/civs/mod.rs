@@ -256,7 +256,7 @@ pub fn production(ai: &Ai, g: &Game, c: CityId, threat: i32) -> Option<Choice> {
     let p = g.cities[c].owner;
     of(g, p)
         .production(ai, g, c, threat)
-        .or_else(|| illians::captured_ritual(g, c))
+        .or_else(|| illians::captured_ritual(g, c, threat))
         .or_else(|| if enabled(g, p) { own::own_caster(g, c, threat) } else { None })
 }
 

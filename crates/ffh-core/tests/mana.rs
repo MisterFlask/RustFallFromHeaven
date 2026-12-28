@@ -113,6 +113,33 @@ fn generated_mana_is_typed_and_unimproved() {
     assert!(a.map.plot_ids().all(|q| a.map.plots[q].bonus_type == b.map.plots[q].bonus_type));
 }
 
+/// The Arcane trait's commerce: on every tile of its player with mana, with no technology and no
+/// node; nobody else's, and on no other resource's.
+#[test]
+fn arcane_mana_tiles_give_commerce() {
+    let mut g = bare_world();
+    let (d, p) = (g.d, PlayerId(0));
+    let arcane = d.t::<TraitType>("TRAIT_ARCANE");
+    g.player_set_has_trait(p, arcane, false);
+    let (mana, plain) = (owned_plot(&g, 6, 5), owned_plot(&g, 4, 5));
+    let gold = d.t::<BonusType>("BONUS_GOLD");
+    g.plot_set_bonus_type(mana, Some(d.t::<BonusType>("BONUS_MANA_AIR")));
+    g.plot_set_bonus_type(plain, Some(gold));
+    let commerce = |g: &Game| [mana, plain].map(|q| g.map.plots[q].yields[YieldType::YIELD_COMMERCE.idx()]);
+    let before = commerce(&g);
+    g.player_set_has_trait(p, arcane, true);
+    assert_eq!(commerce(&g), [before[0] + 4, before[1]]);
+    // Its mana still waits for its technology.
+    assert_eq!(g.plot_land_mana(mana), None);
+    // Mana found later, and mana lost.
+    g.plot_set_bonus_type(mana, None);
+    assert_eq!(commerce(&g)[0], before[0]);
+    g.plot_set_bonus_type(mana, Some(d.t::<BonusType>("BONUS_MANA_LIFE")));
+    assert_eq!(commerce(&g)[0], before[0] + 4);
+    g.player_set_has_trait(p, arcane, false);
+    assert_eq!(commerce(&g), before);
+}
+
 #[test]
 fn every_sphere_has_its_technology() {
     let d = ffh_data::global();

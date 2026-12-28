@@ -2620,14 +2620,15 @@ borders hold it once its owner knows the sphere's technology, with nothing to bu
 ### Samhain (`PROJECT_SAMHAIN`)
 *Illian ritual, one per game · 200 hammers · no tech*
 
-**What it does.** Every Illian city gets 20 turns of +1 happiness, and barbarian frostlings appear
+**What it does.** Its builder starts a golden age of the normal length (since 2026-12-28), every one of
+its cities gets 20 turns of +1 happiness, and barbarian frostlings appear
 around the world: (civilizations alive + difficulty index - 5) groups of two Frostlings, a
 Frostling Archer and a Frostling Wolf Rider (four groups with six civilizations at Noble), plus the
 frostling hero Mokka (`ev_project_built`, `cf_add_unit`).
 
-**Playing it well.** The Illians' first ritual and a cheap one: the frostlings harass everyone, the
-Illians included, so build it when your cities are defended and your rivals' are not, early enough
-that the barbarians slow their expansion.
+**Playing it well.** The Illians' first ritual and a cheap one: its golden age pays most with many
+worked tiles, and the frostlings harass everyone, the Illians included, so build it when your cities
+are grown and defended and your rivals' are not.
 
 **AI: Directed.** `civs/illians.rs` (`ritual`) builds it at peace in one of the two most productive
 cities, once there are three, after The White Hand and Stir from Slumber when those can be built; it is excluded from
@@ -2663,12 +2664,13 @@ cities, the last of the Illian rituals; it is excluded from `production::best_pr
 Illian AI at war nor a Tolerant leader's captured Illian city builds it.
 
 ### The White Hand (`PROJECT_THE_WHITE_HAND`)
-*Illian ritual, one per game · 400 hammers · Philosophy*
+*Illian ritual, one per game · 250 hammers · Philosophy*
 
 **What it does.** Three Priests of Winter (50 ATK, 25 DEF, 20 cold damage, Channeling I and II, Ice
 I, Medic I and II, Divine), named Dumannios, Riuros and Anagantios, join the builder in the city.
+From then on its owner trains Priests of Winter (120 hammers), three at a time, these included.
 
-**Playing it well.** Three medics for 400 hammers, each opening its battles with Chill: they heal
+**Playing it well.** Three medics for 250 hammers, each opening its battles with Chill: they heal
 the stacks and move Blizzards. Build it as soon as Philosophy comes, and march them with the army.
 
 **AI: Directed.** `civs/illians.rs` (`ritual`) builds it in one of the two most productive cities as

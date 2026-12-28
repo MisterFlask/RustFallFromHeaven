@@ -71,6 +71,9 @@ pub struct TraitInfo {
     /// This game's: added to the culture level its player's cities choose their city perk at (the
     /// Organized trait's -1; `Game::player_perk_culture_level`).
     pub city_perk_level_change: i32,
+    /// This game's: commerce its player's tiles with mana give on top of their own (the Arcane
+    /// trait's 4; `Game::player_mana_tile_commerce`).
+    pub mana_tile_commerce: i32,
     // ---- The perk traits (docs/ROLLED_PERKS.md): kept in the data, applied by nothing since
     // Houses were removed (2026-11-28); read only for a perk ----
     /// 1 to 3 for a perk trait (`TRAIT_PERK_<FAMILY>_<tier>`), 0 for an ordinary trait. A perk
@@ -153,6 +156,7 @@ pub fn read_trait(rd: &Rd) -> TraitInfo {
         gold_from_kill: rd.int("gold_from_kill"),
         raid_war_squads: rd.int("raid_war_squads"),
         city_perk_level_change: rd.int("city_perk_level_change"),
+        mana_tile_commerce: rd.int("mana_tile_commerce"),
         house_perk_tier: rd.int("house_perk_tier"),
         house_perk_family: rd.string("house_perk_family"),
         house_requires_coastal: rd.bool("house_requires_coastal"),

@@ -752,6 +752,7 @@ fn player_train_reason(d: &'static GameData, r: PlayerTrainRefusal) -> String {
         P::Tech(t) => named(d, "tech", t),
         P::StateReligion(r) => named(d, "state_religion", r),
         P::Civic(c) => named(d, "civic", c),
+        P::Project(pr) => named(d, "project", pr),
         P::GlobalCounter { need, .. } => format!("counter:{need}"),
         P::Limit(l) => limit(l),
         other => word(other),

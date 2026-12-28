@@ -236,6 +236,26 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   Why: the trait's gold came only from raids and pillaging, and its leaders are in few raids before turn
   100. 5 gold a kill measured a little better than none (docs/AI_LOG.md, "What Defender and Raiders are
   worth"); the owner chose 3 to start with.
+- **Arcane gives commerce on tiles with mana** (2026-12-28, the owner's request). `TRAIT_ARCANE` has
+  `mana_tile_commerce` 4: a tile with a mana resource gives its leader's cities +4 commerce when
+  worked (`Game::player_mana_tile_commerce`, added in `plot_calculate_yield`). It needs neither the
+  sphere's technology nor a node, since no unit builds nodes ("Mana needs no node"), and a mana tile
+  takes no other improvement. Why: it rewards settling by mana, and pays before the first Adepts. A
+  city site counts it (`player_ai_found_value`). A game saved before it has the yields of its Arcane
+  players' tiles calculated again on load (save format 113).
+- **Samhain starts a golden age** (2026-12-28, the owner's request): of the normal length, for its
+  builder, beside the happiness and the Frostlings. One turn is added for the turn that completes the
+  ritual, as for a building's golden age. Why: the Illians' religious techs and rituals gave them units
+  and no economy.
+- **Priests of Winter are trained once The White Hand is done** (2026-12-28, the owner's request). In
+  FFH2 the ritual's three were all there were. `UNIT_PRIEST_OF_WINTER` costs 120, as other priests do,
+  and has `prereq_project`, a new field: the owner's team must have completed that ritual
+  (`PlayerTrainRefusal::Project`; listed greyed while the ritual can still be created). Its class
+  allows 3 a player (`hard_limit`), the ritual's three included, so one is trained when another dies or
+  becomes a High Priest of Winter (4 of those). As the Priest now has a cost, that upgrade is priced on
+  the difference, 120 hammers, instead of the High Priest's whole 240.
+- **The White Hand costs 250, not 400** (2026-12-28, the owner's request): the AI finished it in 12 of
+  44 games by turn 150.
 - **What a crusade may be lent** (2026-12-27, crash fixes; docs/CRUSADE.md, "Lending"). No Caravans, and
   no unit standing in another team's city: the Host's copy made there captured the city. An item
   dropped by a Host unit that dies as the crusade ends lies on the ground as the barbarians' (the

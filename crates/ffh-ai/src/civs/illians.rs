@@ -3,8 +3,8 @@
 //! AI) is trained as a hero (`production::role_ok`); as an attacker he never won on cost.
 //!
 //! - **Ritual projects** (`projects.jsonc`, effects in `ffh/events.rs`): The White Hand
-//!   (Philosophy: three Priests of Winter), Samhain (20 turns of happiness, and barbarian
-//!   Frostlings loosed on the world), The Deepening (Priesthood: snow and tundra spread), Stir
+//!   (Philosophy: three Priests of Winter), Samhain (a golden age, 20 turns of happiness, and
+//!   barbarian Frostlings loosed on the world), The Deepening (Priesthood: snow and tundra spread), Stir
 //!   from Slumber (Fanaticism: Drifa, a dragon) and the Ascension (Religious Law: Auric Ascended,
 //!   attack 300, and the Endless Winter, a victory of our own; docs/ARMAGEDDON_ENDING.md). The
 //!   generic AI reaches projects only when no building has any value left, and skips most of these.
@@ -17,6 +17,8 @@
 //!   a slower pace than another ritual ([`ritual`]), where it can win ([`ascension_pays`]).
 //!   A Tolerant leader's captured Illian city builds The White Hand and Stir from Slumber for its
 //!   owner ([`captured_ritual`]).
+//! - **Priests of Winter** once The White Hand is done: those that die or become High Priests are
+//!   replaced, up to the three we may have, in the cities that build rituals ([`winter_priest`]).
 //! - **Auric Ascended** fights as a hero, but for the last quarter of Armageddon's timer he stays
 //!   in the city he ascended in while we hold it ([`auric_home`]).
 //! - **Frozen Passage** (world spell, replacing FFH2's Stasis: the water within 2 plots of a
@@ -52,8 +54,8 @@ impl CivPlay for Illians {
         super::TechGoals { beelines: vec!["TECH_PHILOSOPHY", "TECH_PRIESTHOOD", "TECH_FANATICISM", "TECH_RELIGIOUS_LAW", "TECH_IRON_WORKING"], ..Default::default() }
     }
 
-    fn production(&self, _ai: &Ai, g: &Game, c: CityId, _threat: i32) -> Option<Choice> {
-        ritual(g, c)
+    fn production(&self, _ai: &Ai, g: &Game, c: CityId, threat: i32) -> Option<Choice> {
+        ritual(g, c).or_else(|| if ritual_city(g, c) { winter_priest(g, c, threat) } else { None })
     }
 
     fn turn(&self, _ai: &Ai, g: &mut Game, v: &mut View) {
@@ -256,23 +258,42 @@ const SAMHAIN_CITIES: usize = 3;
 /// wrong, and what comes after the end wins nothing.
 const ASCENSION_MARGIN: i32 = 15;
 
+/// Is `c` one of its owner's [`RITUAL_CITIES`] most productive cities?
+fn ritual_city(g: &Game, c: CityId) -> bool {
+    let mut cities = g.players[g.cities[c].owner].cities.clone();
+    cities.sort_by_key(|&o| (std::cmp::Reverse(g.city_yield_rate(o, YieldType::YIELD_PRODUCTION)), o));
+    cities.iter().take(RITUAL_CITIES).any(|&o| o == c)
+}
+
+/// A city that would take longer than this many turns over a Priest of Winter trains none. Ad hoc.
+const PRIEST_TURNS: i32 = 15;
+
+/// A Priest of Winter for an owner that has fewer than it may (the rules count those in training),
+/// from a city that can train one, not threatened, its owner not broke. It gets the AI the ritual's
+/// three have.
+fn winter_priest(g: &Game, c: CityId, threat: i32) -> Option<Choice> {
+    let d = g.d;
+    let priest = d.ty::<UnitType>("UNIT_PRIEST_OF_WINTER")?;
+    let ai = d.units[priest].default_unit_ai_type?;
+    let ready = threat == 0 && g.city_can_train(c, priest, false, false, false, false) && g.city_production_turns_left_unit(c, priest, 0) <= PRIEST_TURNS;
+    (ready && !crate::production::financial_trouble(g, g.cities[c].owner)).then_some(Choice::Train(priest, ai))
+}
+
 /// The next of [`RITUALS`] that city `c`, one of our [`RITUAL_CITIES`] most productive, can build
 /// (the rules let one city at a time build each). None while broke, but for the Ascension: it is a victory,
 /// so neither poverty nor slowness stops it.
 fn ritual(g: &Game, c: CityId) -> Option<Choice> {
-    let p = g.cities[c].owner;
-    let mut cities = g.players[p].cities.clone();
-    cities.sort_by_key(|&o| (std::cmp::Reverse(g.city_yield_rate(o, YieldType::YIELD_PRODUCTION)), o));
-    if !cities.iter().take(RITUAL_CITIES).any(|&o| o == c) {
+    if !ritual_city(g, c) {
         return None;
     }
+    let p = g.cities[c].owner;
     let broke = crate::production::financial_trouble(g, p);
     let war = super::world_spell::war_or_preparing(g, p);
     let ascension = |name: &str| name == "PROJECT_ASCENSION";
     let most_turns = |name: &str| if ascension(name) { crate::victory::prep_turns(g).max(RITUAL_TURNS) } else { RITUAL_TURNS };
     let its_time = |name: &str| match name {
         "PROJECT_ASCENSION" => ascension_pays(g, c),
-        "PROJECT_SAMHAIN" => cities.len() >= SAMHAIN_CITIES,
+        "PROJECT_SAMHAIN" => g.players[p].cities.len() >= SAMHAIN_CITIES,
         _ => true,
     };
     let (_, pr) = RITUALS
@@ -291,8 +312,8 @@ const CAPTURED_RITUALS: [&str; 2] = ["PROJECT_THE_WHITE_HAND", "PROJECT_STIR_FRO
 /// The next of [`CAPTURED_RITUALS`] for city `c`, an Illian city whose owner is of another
 /// civilization (a Tolerant leader's, `Game::city_civilization_type`): in the most productive third
 /// of the owner's cities that can build it (one at least), within [`RITUAL_TURNS`], not while broke
-/// or in danger of falling. The owner's own module never asks for it.
-pub(super) fn captured_ritual(g: &Game, c: CityId) -> Option<Choice> {
+/// or in danger of falling; else a [`winter_priest`]. The owner's own module never asks for it.
+pub(super) fn captured_ritual(g: &Game, c: CityId, threat: i32) -> Option<Choice> {
     let p = g.cities[c].owner;
     let illians = g.d.ty::<CivilizationType>("CIVILIZATION_ILLIANS")?;
     if g.city_civilization_type(c) != illians || g.player_get_civilization_type(p) == Some(illians) || !super::enabled(g, p) {
@@ -301,10 +322,11 @@ pub(super) fn captured_ritual(g: &Game, c: CityId) -> Option<Choice> {
     if crate::production::financial_trouble(g, p) {
         return None;
     }
-    let pr = CAPTURED_RITUALS
+    let next = CAPTURED_RITUALS
         .iter()
         .filter_map(|&name| g.d.ty::<ProjectType>(name))
-        .find(|&pr| g.city_can_create(c, pr, false, false) && g.city_production_turns_left_project(c, pr, 0) <= RITUAL_TURNS)?;
+        .find(|&pr| g.city_can_create(c, pr, false, false) && g.city_production_turns_left_project(c, pr, 0) <= RITUAL_TURNS);
+    let Some(pr) = next else { return winter_priest(g, c, threat) };
     let top = crate::production::top_production_city(g, c, |o| g.city_can_create(o, pr, false, false));
     // (Last: the forecast is the dearest test.)
     (top && !crate::world_rituals::in_danger(g, c)).then_some(Choice::Create(pr))
@@ -388,6 +410,32 @@ mod tests {
         assert_eq!(ritual(&g, c), None, "a vassal");
         g.teams[team].vassal[master] = false;
         assert_eq!(ritual(&g, c), Some(Choice::Create(project("PROJECT_ASCENSION"))));
+    }
+
+    /// Once The White Hand is done, a Priest of Winter that is gone is replaced: not a fourth, not
+    /// under a threat, and not before the ritual.
+    #[test]
+    fn a_lost_priest_of_winter_is_replaced() {
+        let mut g = game(None);
+        let d = g.d;
+        g.player_found(US, 4, 5);
+        let c = g.players[US].cities[0];
+        let team = g.players[US].team;
+        g.city_set_population(c, 12);
+        g.players[US].gold = 1000;
+        let (hand, priest) = (d.t::<ProjectType>("PROJECT_THE_WHITE_HAND"), d.t::<UnitType>("UNIT_PRIEST_OF_WINTER"));
+        g.city_change_base_yield_rate(c, YieldType::YIELD_PRODUCTION, 50);
+        assert_eq!(winter_priest(&g, c, 0), None, "before the ritual");
+        g.team_change_project_count(team, hand, 1);
+        g.project_created_count[hand] = 1;
+        let train = Some(Choice::Train(priest, UnitAIType::UNITAI_RESERVE));
+        assert_eq!(winter_priest(&g, c, 0), train);
+        assert_eq!(Illians.production(&Ai::new(), &g, c, 0), train);
+        assert_eq!(winter_priest(&g, c, 5), None, "threatened");
+        let units: Vec<UnitId> = (0..3).map(|_| g.player_init_unit(US, priest, 4, 5, None, None)).collect();
+        assert_eq!(winter_priest(&g, c, 0), None, "three already");
+        g.unit_kill(units[0], false, None);
+        assert_eq!(winter_priest(&g, c, 0), train);
     }
 
     /// A Tolerant leader's captured Illian city builds the two rituals that give units, though its

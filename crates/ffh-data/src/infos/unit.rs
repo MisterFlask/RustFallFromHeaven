@@ -831,6 +831,9 @@ pub struct UnitInfo {
     /// C++ `getPrereqCiv()` (`<PrereqCiv>`, resolved by C++ `readPass3`).
     pub prereq_civ: Option<CivilizationType>,
     pub prereq_civic: Option<CivicType>,
+    /// This game's: the ritual its owner's team must have completed (the Priest of Winter's The White
+    /// Hand).
+    pub prereq_project: Option<ProjectType>,
     pub prereq_global_counter: i32,
     pub promotion_from_combat: Option<PromotionType>,
     pub tier: i32,
@@ -1143,6 +1146,7 @@ pub fn read_unit(rd: &Rd) -> UnitInfo {
         prereq_building_class: rd.rf::<BuildingClassType>("prereq_building_class"),
         prereq_civ: rd.rf::<CivilizationType>("prereq_civ"),
         prereq_civic: rd.rf::<CivicType>("prereq_civic"),
+        prereq_project: rd.rf::<ProjectType>("prereq_project"),
         promotion_from_combat: rd.rf::<PromotionType>("promotion_from_combat"),
         prereq_global_counter: rd.int("prereq_global_counter"),
         tier: rd.int("tier"),

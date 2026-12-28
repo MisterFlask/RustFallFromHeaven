@@ -1845,6 +1845,9 @@ impl Game {
         for y in 0..YieldType::NUM {
             self.player_update_extra_yield_threshold(p, YieldType::from_usize(y));
         }
+        if info.mana_tile_commerce != 0 {
+            self.player_update_yield(p);
+        }
 
         self.player_update_max_anarchy_turns(p);
     }

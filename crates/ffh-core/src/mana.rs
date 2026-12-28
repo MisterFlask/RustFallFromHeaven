@@ -47,6 +47,12 @@ pub fn is_mana(d: &GameData, bonus: BonusType) -> bool {
 }
 
 impl Game {
+    /// Commerce each tile with mana gives player `p` on top of its own, once worked: the traits'
+    /// (Arcane: 4). It needs neither the sphere's technology nor a node.
+    pub fn player_mana_tile_commerce(&self, p: PlayerId) -> i32 {
+        self.d.traits.keys().filter(|&t| self.players[p].traits[t]).map(|t| self.d.traits[t].mana_tile_commerce).sum()
+    }
+
     /// Random standard sphere for a node discovered during play (lairs, Rites of Oghma).
     pub fn random_mana_bonus(&mut self) -> BonusType {
         let nodes = mana_nodes(self.d);
