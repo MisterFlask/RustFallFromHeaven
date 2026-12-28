@@ -713,11 +713,11 @@ unit is affordable with research at 60% (30% at war or while preparing one): the
 takes the marginal unit cost (handicap and AI percentages and inflation as they apply now)
 against the gold the empire would make at that slider. A soldier an unused civic allowance would
 cover (Aristocracy's two free soldiers a city) costs nothing (`economy::marginal_unit_cost_x100`).
-Without it, AIs that had run out of buildings trained units until research was at zero and nothing
 A soldier for the field also costs what the soldiers' upkeep curve adds for him
 (`economy::field_soldier_cost_x100`, since 2026-12-27: with 10 soldiers past the allowance the next costs 11
 gold before the difficulty's percentages), unless a commissioned army has a place for him; a city
 defender does not (`can_afford_defender`), for the curve leaves a squad in each city out.
+Without it, AIs that had run out of buildings trained units until research was at zero and nothing
 but units was left to build.
 
 **Citizens** (`governor.rs`, in ffh-core; replaces `AI_assignWorkingPlots` and is used by the
@@ -1279,11 +1279,6 @@ two hammers a turn, and the barbarians took such cities within a few turns of fo
   way by the rules' path finder, danger aside (`drop_sites_without_a_way`): the flood walks over
   unrevealed land, where a mountain or a closed border may lie. A site without one is passed over for the next; with
   none left the settler goes overseas or holds.
-- **First city**: when the "clearly better" site the first settler (or the last settler of a civ
-  without cities) heads for turns out unreachable -- the rules give an AI group that cannot fight
-  no path into or through danger (`path_dest_valid`, `pathValid`), a wider danger than this AI's
-  map -- it founds where it stands. Before, it retried every turn and the civ never had a city:
-  5 of 6 such civs in seeds 1-100 were eliminated by turn 300. On seeds 801-944 the fix changed
 - **A poorer site** (since 2026-12-27): costs and war plans raise the lowest value of a site (600, up to
   eight times that) for *training* settlers. One already trained takes any site worth 600 once its landmass has none
   above the raised value, or across the water (`sites::lasting_sites`, `sites_by_ship`), under the
@@ -1292,6 +1287,11 @@ two hammers a turn, and the barbarians took such cities within a few turns of fo
   old, having stood still 5, with no site on its landmass and no way overseas, it is disbanded
   (`no_use_left`) and its escort goes back to service: idle settlers cost support for 100 turns and more,
   and one alive keeps us from training another for a site overseas. Before, only the Mercurians did.
+- **First city**: when the "clearly better" site the first settler (or the last settler of a civ
+  without cities) heads for turns out unreachable -- the rules give an AI group that cannot fight
+  no path into or through danger (`path_dest_valid`, `pathValid`), a wider danger than this AI's
+  map -- it founds where it stands. Before, it retried every turn and the civ never had a city:
+  5 of 6 such civs in seeds 1-100 were eliminated by turn 300. On seeds 801-944 the fix changed
   8 of 144 games; 5 civs that died without a city now stand at turn 300 with 1-9 cities and 14-29
   techs (all games: legacy +0.6% at turn 300, eliminations -8%).
   A civ without a city looks for sites within 3 plots of its settlers, then 7, then 14, on the
@@ -1384,8 +1384,9 @@ connected resource adds its value; existing improvements are replaced only for a
 and never one that connects a resource (City Ruins count as a bare tile, `workers::improved`). A chop (a feature removed for its hammers) still
 weighs the feature's lost yields by the old needs weights (`valuation::worker_food_weight`,
 `worker_commerce_weight`). Roads come from a per-turn plan:
-the next missing plot between two of our cities on the same landmass, and links from improved
-resources. Score / (travel + build time). Workers flee when enemies can reach them and skip
+the first and last missing plots of the way between two of our cities on the same landmass that needs the
+fewest new ones, over our land or nobody's, around mountains and foreign land (`workers::missing_road`), and
+links from improved resources. On nobody's land a worker builds only such a road. Score / (travel + build time). Workers flee when enemies can reach them and skip
 plots under danger. The remaining AI-only build bans (`CvGameUtils.canBuild`) exclude forts,
 farms for Fallow civs, workshops before Guilds unless Fallow, and windmills under Arete.
 Workers can build cottages under Aristocracy.
@@ -2498,8 +2499,6 @@ the odds of failing on the way) against the best building, while such a city lie
 on the landmass. It almost never fires: the shrine comes late (after turn 300, a Great Prophet's
 work), open borders are rare by then, and a building nearly always outscores a gold a turn.
 
-## The Council of Esus (`esus.rs`)
-
 **Missionaries for our own cities (`production::missionary_home`, since 2026-12-27).** Weighed against
 the best building too: what the state religion opens in the city of ours without it that gains most
 (its happiness, the shrine's gold, the best building of the religion, over his turns and the
@@ -2509,6 +2508,8 @@ building's), at the odds of the spread. Before, one was asked for only when no b
 the rules let it: under Military State, for the Bannor, by a city's perk. The full anger is paid only by a
 city that is besieged or whose garrison the threat overwhelms (`oracle::garrison_endangered`), and
 none while the last draft's anger lasts. In a Crusade the Bannor also draft idle citizens for the field.
+
+## The Council of Esus (`esus.rs`)
 
 What the AI does with a state religion of deniable raids and betrayal (docs/PORTING.md, "Changes
 from FFH2"; a rules change, so not gated):

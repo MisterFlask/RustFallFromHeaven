@@ -23,6 +23,8 @@
 //! feature are valued as before, without counting the clearing. A worker with nothing to do
 //! within 8 turns looks up to 25 turns away (newer cities) before it waits.
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use ffh_core::defs::*;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
@@ -116,6 +118,48 @@ impl BuildBans {
     }
 }
 
+/// The longest way of [`missing_road`], in plots without a route.
+const ROAD_GAPS: i32 = 12;
+
+/// The first and the last plot without a route on the way from `from` to `to` that needs the fewest
+/// new ones, over land that is ours or nobody's, around mountains, water and foreign land (ties: the
+/// shorter way, then the lower plot): a road grows from both its ends. `None` when none is missing
+/// or there is no such way within [`ROAD_GAPS`].
+fn missing_road(g: &Game, p: PlayerId, from: PlotIdx, to: PlotIdx) -> Option<(PlotIdx, PlotIdx)> {
+    // A route already there costs a step, a new one far more.
+    const NEW: i32 = 100;
+    let mut best: BTreeMap<PlotIdx, (i32, Option<(PlotIdx, PlotIdx)>)> = BTreeMap::new();
+    let mut open: BTreeSet<(i32, PlotIdx)> = BTreeSet::new();
+    best.insert(from, (0, None));
+    open.insert((0, from));
+    while let Some((cost, q)) = open.pop_first() {
+        // (The missing plots of the way here.)
+        let gaps = best[&q].1;
+        if q == to {
+            return gaps;
+        }
+        let (x, y) = g.map.xy(q);
+        for dir in 0..DirectionType::NUM {
+            let Some(r) = g.plot_direction(x, y, DirectionType::from_usize(dir)) else { continue };
+            let plot = &g.map.plots[r];
+            if !plot.revealed[g.players[p].team] || g.plot_is_water(r) || g.plot_is_impassable(r) || plot.owner.is_some_and(|o| o != p) {
+                continue;
+            }
+            // (A city counts as a route.)
+            let there = plot.route_type.is_some() || plot.plot_city.is_some();
+            let c = cost + 1 + if there { 0 } else { NEW };
+            if c > ROAD_GAPS * (NEW + 1) || best.get(&r).is_some_and(|&(old, _)| old <= c) {
+                continue;
+            }
+            if let Some((old, _)) = best.insert(r, (c, if there { gaps } else { Some((gaps.map_or(r, |(first, _)| first), r)) })) {
+                open.remove(&(old, r));
+            }
+            open.insert((c, r));
+        }
+    }
+    None
+}
+
 /// Roads worth building this turn: (plot, value).
 pub fn road_plan(g: &Game, p: PlayerId) -> Vec<(PlotIdx, i32)> {
     let d = g.d;
@@ -133,40 +177,6 @@ pub fn road_plan(g: &Game, p: PlayerId) -> Vec<(PlotIdx, i32)> {
             out.push((q, v));
         }
     };
-    // Greedy step from `from` toward `to` along land we may build on: the first plot without a
-    // route.
-    let next_road = |from: PlotIdx, to: PlotIdx| -> Option<PlotIdx> {
-        let (tx, ty) = g.map.xy(to);
-        let mut cur = from;
-        for _ in 0..12 {
-            let (x, y) = g.map.xy(cur);
-            let mut best: Option<(PlotIdx, i32)> = None;
-            for dir in 0..DirectionType::NUM {
-                let Some(q) = g.plot_direction(x, y, DirectionType::from_usize(dir)) else { continue };
-                if g.plot_is_water(q) || g.plot_is_impassable(q) {
-                    continue;
-                }
-                let owner = g.map.plots[q].owner;
-                if owner.is_some_and(|o| o != p) {
-                    continue;
-                }
-                let (qx, qy) = g.map.xy(q);
-                let dist = g.plot_distance(qx, qy, tx, ty) * 10 - i32::from(g.map.plots[q].route_type.is_some()) * 3;
-                if best.map_or(true, |(bq, bd)| dist < bd || dist == bd && q < bq) {
-                    best = Some((q, dist));
-                }
-            }
-            let (q, _) = best?;
-            if q == to {
-                return None;
-            }
-            if g.map.plots[q].route_type.is_none() {
-                return Some(q);
-            }
-            cur = q;
-        }
-        None
-    };
     for (i, &a) in cities.iter().enumerate() {
         let pa = g.city_plot(a);
         for &b in cities.iter().skip(i + 1) {
@@ -180,11 +190,9 @@ pub fn road_plan(g: &Game, p: PlayerId) -> Vec<(PlotIdx, i32)> {
                 continue;
             }
             let v = 60 + 8 * (g.cities[a].population + g.cities[b].population).min(20);
-            if let Some(q) = next_road(pa, pb) {
-                add(&mut out, q, v);
-            }
-            if let Some(q) = next_road(pb, pa) {
-                add(&mut out, q, v);
+            if let Some((first, last)) = missing_road(g, p, pa, pb) {
+                add(&mut out, first, v);
+                add(&mut out, last, v);
             }
         }
     }
@@ -221,7 +229,7 @@ pub fn road_plan(g: &Game, p: PlayerId) -> Vec<(PlotIdx, i32)> {
             let pc = g.city_plot(c);
             if plot.route_type.is_none() {
                 add(&mut out, q, 95);
-            } else if let Some(r) = next_road(q, pc) {
+            } else if let Some((r, _)) = missing_road(g, p, q, pc) {
                 add(&mut out, r, 95);
             }
         }
@@ -578,7 +586,9 @@ fn best_build(
     for r in reach {
         let q = r.plot;
         let pl = &g.map.plots[q];
-        if pl.owner != Some(p) || v.danger_at(q) > 0 || v.is_claimed(q) || refused.contains(&q) {
+        // (Nobody's land takes a road of the plan between two cities of ours, nothing else.)
+        let ours = pl.owner == Some(p);
+        if !ours && (pl.owner.is_some() || !v.roads.iter().any(|&(rq, _)| rq == q)) || v.danger_at(q) > 0 || v.is_claimed(q) || refused.contains(&q) {
             continue;
         }
         if sea != g.plot_is_water(q) {
@@ -598,6 +608,9 @@ fn best_build(
             // cities' plots or where there is nothing to clear; outside a city's cross, only an
             // improvement that connects the plot's resource.
             let info = &g.d.builds[b];
+            if !ours && (info.improvement.is_some() || info.route.is_none()) {
+                continue;
+            }
             match (info.improvement, info.route) {
                 (Some(imp), _) => {
                     if pl.improvement_type == Some(imp) {
@@ -949,6 +962,54 @@ mod tests {
         let mut v = crate::view::View::new(g, P0);
         worker(g, &mut v, grp, boat, true);
         (v.is_claimed(fish), (g.units[boat].x, g.units[boat].y) != (1, 5))
+    }
+
+    /// A Work Boat on another water counts for no resource it cannot sail to.
+    #[test]
+    fn a_work_boat_on_another_water_does_not_count() {
+        for corners in [false, true] {
+            let (mut g, west, _, fish) = boat_and_fish(corners);
+            // A port on the north coast, on the fish's side of the corners, with one more fish.
+            let north = g.player_init_city(P0, 9, 8, true, true);
+            let q = g.map.plot_xy(9, 9).unwrap();
+            g.map.plots[q].owner = Some(P0);
+            g.map.plots[q].bonus_type = Some(g.d.t::<BonusType>("BONUS_FISH"));
+            g.map.plots[fish].bonus_type = None;
+            assert_eq!(prod::sea_resources_unimproved_reachable(&g, north), 1);
+            assert_eq!(prod::work_boat_wanted(&g, north), corners, "the boat in the west comes, or not");
+            assert!(!prod::work_boat_wanted(&g, west));
+        }
+    }
+
+    /// The road between two cities goes around a mountain range and over nobody's land, and is built
+    /// from both its ends.
+    #[test]
+    fn a_road_goes_around_the_mountains() {
+        let mut g = crate::testkit::one_landmass_game(4);
+        let d = g.d;
+        g.player_init_city(P0, 5, 5, true, true);
+        g.player_init_city(P0, 11, 5, true, true);
+        for y in 3..=8 {
+            let q = g.map.plot_xy(8, y).unwrap();
+            if y != 8 {
+                g.plot_set_plot_type(q, PlotType::PLOT_PEAK, false);
+            }
+        }
+        let (a, b) = (g.map.plot_xy(5, 5).unwrap(), g.map.plot_xy(11, 5).unwrap());
+        let mut laid = Vec::new();
+        while let Some((first, last)) = missing_road(&g, P0, a, b) {
+            for q in [first, last] {
+                assert!(!g.plot_is_impassable(q) && !g.plot_is_water(q));
+                g.plot_set_route_type(q, Some(d.t::<RouteType>("ROUTE_ROAD")), true);
+                laid.push(q);
+            }
+            assert!(laid.len() < 20);
+        }
+        assert!(laid.contains(&g.map.plot_xy(8, 8).unwrap()), "through the gap");
+        laid.sort();
+        laid.dedup();
+        assert_eq!(laid.len(), 5, "one road of the fewest plots");
+        assert!(laid.iter().any(|&q| g.map.plots[q].owner.is_none()), "over nobody's land");
     }
 
     /// A Work Boat does not choose a resource the rules find no way to (closed borders behind the
