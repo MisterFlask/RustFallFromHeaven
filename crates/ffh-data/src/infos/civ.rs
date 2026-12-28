@@ -62,6 +62,15 @@ pub struct TraitInfo {
     /// units at this many gold per hammer left, whatever its civics (`unit_rush_gold`, also a
     /// civic's: Gold Standard; 0: no).
     pub unit_rush_gold: i32,
+    /// This game's: its player gains this much gold for each enemy unit that is no animal its units
+    /// kill (the Raiders trait's 3; `Game::player_gold_from_kill`).
+    pub gold_from_kill: i32,
+    /// This game's: this many more squads of its team may stand on the enemy's land in a raid war
+    /// (the Raiders trait's 2, over `RAID_WAR_SQUADS`; `Game::team_raid_war_squads`).
+    pub raid_war_squads: i32,
+    /// This game's: added to the culture level its player's cities choose their city perk at (the
+    /// Organized trait's -1; `Game::player_perk_culture_level`).
+    pub city_perk_level_change: i32,
     // ---- The perk traits (docs/ROLLED_PERKS.md): kept in the data, applied by nothing since
     // Houses were removed (2026-11-28); read only for a perk ----
     /// 1 to 3 for a perk trait (`TRAIT_PERK_<FAMILY>_<tier>`), 0 for an ordinary trait. A perk
@@ -141,6 +150,9 @@ pub fn read_trait(rd: &Rd) -> TraitInfo {
         free_promotion_unit_combat: rd.pairs_bool("free_promotion_unit_combats"),
         summon_multiplier: rd.int("summon_multiplier"),
         unit_rush_gold: rd.int("unit_rush_gold"),
+        gold_from_kill: rd.int("gold_from_kill"),
+        raid_war_squads: rd.int("raid_war_squads"),
+        city_perk_level_change: rd.int("city_perk_level_change"),
         house_perk_tier: rd.int("house_perk_tier"),
         house_perk_family: rd.string("house_perk_family"),
         house_requires_coastal: rd.bool("house_requires_coastal"),

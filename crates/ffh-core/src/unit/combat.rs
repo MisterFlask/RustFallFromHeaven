@@ -2100,6 +2100,12 @@ impl Game {
         }
     }
 
+    /// The gold player `p`'s traits give for each enemy unit that is no animal its units kill (the
+    /// Raiders trait).
+    pub fn player_gold_from_kill(&self, p: PlayerId) -> i32 {
+        self.d.traits.keys().filter(|&t| self.players[p].traits[t]).map(|t| self.d.traits[t].gold_from_kill).sum()
+    }
+
     /// C++ `CvUnit::combatWon` (CvUnit.cpp:16306-16560).
     /// FfH post-combat effects (XP, combat-apply promotions, capture/enslave, gold, poison,
     /// create/convert units, `PyPostCombatWon`/`PyPostCombatLost` callbacks in `crate::ffh`).
@@ -2246,8 +2252,8 @@ impl Game {
                 effect(WonEffect::Promotion(promotion));
             }
         }
-        if self.units[u].gold_from_combat != 0 && !self.unit_is_animal(loser) {
-            let gold = self.units[u].gold_from_combat;
+        let gold = self.units[u].gold_from_combat + self.player_gold_from_kill(owner);
+        if gold != 0 && !self.unit_is_animal(loser) {
             self.players[owner].gold += gold;
             effect(WonEffect::Gold(gold));
             let turn = self.game_turn();
@@ -3126,6 +3132,27 @@ mod tests {
         g.unit_update_combat(u);
         assert_eq!(g.units[u].combat_timer, 0);
         assert_eq!(g.unit_get_attack_plot(u), None);
+    }
+
+    /// A Raiders leader gains 3 gold for each enemy unit killed, and none for an animal.
+    #[test]
+    fn a_raiders_leader_gains_gold_for_each_kill_but_an_animal() {
+        let mut g = test_game();
+        let (p, foe) = (PlayerId(0), PlayerId(1));
+        declare_war(&mut g, p, foe);
+        let raiders = g.d.t::<TraitType>("TRAIT_RAIDERS");
+        let won = |g: &mut Game, prey: &str| {
+            let winner = add_unit(g, p, "UNIT_WARRIOR", 1, 1);
+            let loser = add_unit(g, foe, prey, 2, 1);
+            let before = g.players[p].gold;
+            g.unit_combat_won(winner, loser, true);
+            g.players[p].gold - before
+        };
+        g.players[p].traits[raiders] = false;
+        assert_eq!(won(&mut g, "UNIT_WARRIOR"), 0);
+        g.players[p].traits[raiders] = true;
+        assert_eq!(won(&mut g, "UNIT_WARRIOR"), 3);
+        assert_eq!(won(&mut g, "UNIT_WOLF"), 0);
     }
 
     #[test]

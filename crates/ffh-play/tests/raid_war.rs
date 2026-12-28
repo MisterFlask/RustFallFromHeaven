@@ -157,6 +157,24 @@ fn the_row_counts_the_squads_and_the_trade_screen_names_the_peace() {
     assert!(s.pending().raid_cap.is_empty());
 }
 
+/// A Raiders leader's side may have more squads abroad; the other side's limit stays.
+#[test]
+fn a_raiders_leader_sees_its_own_limit_and_the_rivals() {
+    let (mut s, st) = staged("raid-war-over");
+    let (us, _, rival) = teams(&s, &st);
+    let raiders = s.g.d.t::<TraitType>("TRAIT_RAIDERS");
+    assert!(!s.pending().raid_cap.is_empty());
+    let h = s.human;
+    s.g.player_set_has_trait(h, raiders, true);
+    let cap = s.g.team_raid_war_squads(us);
+    assert_eq!(cap, s.g.d.defines.raid_war_squads + s.g.d.traits[raiders].raid_war_squads);
+    let rel = row(&s, rival).get("raid_war").unwrap().clone();
+    let state = format!("squads on their land 3 of {cap} · theirs on yours 0 of {} ·", s.g.d.defines.raid_war_squads);
+    assert!(text(&rel, "state").starts_with(&state), "{rel}");
+    assert_eq!(rel.get("over").and_then(Json::as_bool), Some(false));
+    assert!(s.pending().raid_cap.is_empty(), "three squads are in the limit");
+}
+
 #[test]
 fn ending_the_turn_over_the_cap_asks_first_on_every_path() {
     let (mut s, st) = staged("raid-war-over");

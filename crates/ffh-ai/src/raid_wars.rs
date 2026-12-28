@@ -44,9 +44,10 @@ fn army_squads(g: &Game, a: ArmyId) -> i32 {
     g.squad_layouts_at(owner, plot).iter().filter(|l| l.body == ffh_core::army::SquadBody::Army(a) && !l.units().is_empty()).count() as i32
 }
 
-/// The land armies of player `p` with units, of at most `RAID_WAR_SQUADS` squads, in id order.
+/// The land armies of player `p` with units, of at most as many squads as a raid war allows its
+/// team ([`Game::team_raid_war_squads`]), in id order.
 fn small_armies(g: &Game, p: PlayerId) -> Vec<ArmyId> {
-    let cap = g.d.defines.raid_war_squads;
+    let cap = g.team_raid_war_squads(g.players[p].team);
     let mut out: Vec<ArmyId> = g.players[p]
         .armies
         .iter()
@@ -111,22 +112,32 @@ fn out_raiding(g: &Game, team: TeamId, a: ArmyId) -> bool {
 
 /// Player `p`'s raiding party: only for the leader of a team that declared a raid war (the
 /// raider), its first small army on a raid enemy's land or on its way there, else its first
-/// small army at home free to set out ([`ready_at_home`]). Recomputed each time from the state
-/// (deterministic, nothing stored); one at a time: the army on its way stays the party until it
-/// is home again.
+/// small army at home free to set out ([`ready_at_home`]). A Raiders leader sends more
+/// ([`parties`]). Recomputed each time from the state (deterministic, nothing stored): the army on
+/// its way stays the party until it is home again.
+#[cfg(test)]
 pub(crate) fn party(g: &Game, p: PlayerId) -> Option<ArmyId> {
+    parties(g, p).first().copied()
+}
+
+/// Player `p`'s raiding parties, chosen as [`party`] says: one, and where its team may have more
+/// squads abroad than `RAID_WAR_SQUADS` (the Raiders trait) the next small armies too, those abroad
+/// first, while all their squads together stay in the limit.
+pub(crate) fn parties(g: &Game, p: PlayerId) -> Vec<ArmyId> {
     let team = g.players[p].team;
     if !crate::diplomacy::is_team_leader(g, p) || !g.team_ids().any(|o| g.team_raid_side(team, o) == RaidSide::Raider) {
-        return None;
+        return Vec::new();
     }
+    let mut left = g.team_raid_war_squads(team);
+    let several = left > g.d.defines.raid_war_squads;
     let mut small = small_armies(g, p);
     if g.team_is_a_vassal(team) {
         if !g.teams[team].vassal_raid_offense {
-            return None;
+            return Vec::new();
         }
         // Respect the diplomatic bloc's combined raid squad cap so a vassal never escalates its
         // master's raid war into a war of conquest.
-        let cap = g.d.defines.raid_war_squads;
+        let cap = left;
         let mut room = cap;
         for o in g.team_ids() {
             if g.team_raid_side(team, o) == RaidSide::Raider && g.team_is_alive(o) && !g.team_is_a_vassal(o) {
@@ -135,16 +146,30 @@ pub(crate) fn party(g: &Game, p: PlayerId) -> Option<ArmyId> {
             }
         }
         if room <= 0 {
-            return None;
+            return Vec::new();
         }
         small.retain(|&a| army_squads(g, a) <= room);
+        left = room;
     }
-    small.iter().copied().find(|&a| out_raiding(g, team, a)).or_else(|| small.into_iter().find(|&a| ready_at_home(g, p, a)))
+    let (mut out, home): (Vec<ArmyId>, Vec<ArmyId>) = small.into_iter().partition(|&a| out_raiding(g, team, a));
+    out.extend(home.into_iter().filter(|&a| ready_at_home(g, p, a)));
+    if !several {
+        out.truncate(1);
+    }
+    out.retain(|&a| {
+        let n = army_squads(g, a);
+        let goes = n <= left;
+        if goes {
+            left -= n;
+        }
+        goes
+    });
+    out
 }
 
-/// Whether group `grp` is player `p`'s raiding party.
+/// Whether group `grp` is one of player `p`'s raiding parties.
 pub(crate) fn is_party(g: &Game, p: PlayerId, grp: GroupId) -> bool {
-    party(g, p).is_some_and(|a| g.armies[a].group == Some(grp))
+    parties(g, p).into_iter().any(|a| g.armies[a].group == Some(grp))
 }
 
 /// Whether plot `q` is closed to group `grp` of player `p`: a raid enemy's land, and the group

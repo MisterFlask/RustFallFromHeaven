@@ -23,6 +23,10 @@ pub const SPECIALTIES: [u8; 16] = [CLASS_XP, WONDERS, SETTLERS, GREAT_PEOPLE, SA
     CULTURE, RELIGIONS, NAVAL, HEALING, MOVEMENT, FOOD, POP_RUSH, DRAFT, GOLD_RUSH,
     MANA, DOUBLE_GROWTH];
 
+/// The culture level (its index: Developing) at which a city chooses its perk, before its owner's
+/// traits ([`Game::player_perk_culture_level`]).
+pub const PERK_CULTURE_LEVEL: i32 = 3;
+
 impl Game {
     pub fn city_has_specialty(&self, c: CityId, s: u8) -> bool { self.cities[c].specialty == Some(s) }
 
@@ -80,12 +84,19 @@ impl Game {
         }
     }
 
+    /// The culture level (its index) at which player `p`'s cities choose their perk:
+    /// [`PERK_CULTURE_LEVEL`], changed by its traits (Organized: one level earlier), at least 1.
+    pub fn player_perk_culture_level(&self, p: PlayerId) -> usize {
+        let change: i32 = self.d.traits.keys().filter(|&t| self.players[p].traits[t]).map(|t| self.d.traits[t].city_perk_level_change).sum();
+        (PERK_CULTURE_LEVEL + change).max(1) as usize
+    }
+
     /// Only chosen specialties reserve an entry. Exhaustion permits repeats so every city gets
     /// three choices; choices themselves are always distinct. Unchosen offers reserve nothing.
     pub fn city_offer_specialty(&mut self, c: CityId) {
         if self.cities[c].outpost || self.cities[c].specialty.is_some() { return; }
-        if self.cities[c].culture_level.is_none_or(|l| l.idx() < 3) { return; }
         let owner = self.cities[c].owner;
+        if self.cities[c].culture_level.is_none_or(|l| l.idx() < self.player_perk_culture_level(owner)) { return; }
         let used: Vec<u8> = self.players[owner].cities.iter().filter(|&&o| o != c).filter_map(|&o| self.cities[o].specialty).collect();
         let eligible: Vec<u8> = SPECIALTIES.into_iter().filter(|&s| self.city_specialty_eligible(c, s)).collect();
         let mut pool: Vec<u8> = eligible.iter().copied().filter(|s| !used.contains(s)).collect();

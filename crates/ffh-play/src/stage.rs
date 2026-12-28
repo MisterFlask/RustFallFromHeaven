@@ -121,10 +121,20 @@ fn game_with(dir: &Path, seed: u32, turn: i32, opponents: usize, world: &str, ci
     let settler = s.g.players[h].units.iter().copied().find(|&u| d.units[s.g.units[u].unit_type].found).ok_or("no settler")?;
     ok(&mut s, Command::Mission { units: vec![settler], mission: MissionType::MISSION_FOUND, data1: -1, data2: -1, flags: 0, append: false, declare_war: None, confirm_end_siege: false })?;
     while s.g.game_turn() < turn {
+        choose_perks(&mut s);
         ok(&mut s, Command::EndTurn { force: true, declare_war: false })?;
         advance(&mut s)?;
     }
+    choose_perks(&mut s);
     Ok(s)
+}
+
+/// Chooses the first perk of each of the human's cities that was offered one: the choice blocks the
+/// end of the turn (an Organized leader's cities have it from culture level 2, about turn 5).
+fn choose_perks(s: &mut Session) {
+    for c in s.g.players[s.human].cities.clone() {
+        s.g.city_choose_specialty(c, 0);
+    }
 }
 
 /// Writes a [`StagedCapture`] into `dir` (a game directory).
@@ -1459,6 +1469,7 @@ pub fn ice(dir: &Path) -> Result<StagedIce, String> {
 pub fn specialties(dir: &Path) -> Result<Json, String> {
     let mut s = duel_with(dir, 11, 4, None, &[])?;
     let c = *s.g.players[s.human].cities.first().ok_or("no capital")?;
+    s.g.cities[c].specialty = None;
     s.g.city_set_culture(c, s.human, 100, true, true);
     s.g.city_offer_specialty(c);
     let paths = s.save("specialties").map_err(|e| format!("save: {e:?}"))?;
@@ -1470,6 +1481,7 @@ pub fn specialties_details(dir: &Path) -> Result<Json, String> {
     use ffh_core::city::specialties::{MANA, DOUBLE_GROWTH, WONDERS};
     let mut s = duel_with(dir, 11, 4, None, &[])?;
     let c = *s.g.players[s.human].cities.first().ok_or("no capital")?;
+    s.g.cities[c].specialty = None;
     s.g.city_set_culture(c, s.human, 100, true, true);
     let manas = s.g.city_specialty_manas();
     let mana = manas[s.g.soren_rand_num(manas.len() as i32, "City perk review mana") as usize];

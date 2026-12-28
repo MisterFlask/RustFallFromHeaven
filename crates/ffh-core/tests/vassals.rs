@@ -306,6 +306,11 @@ fn diplomatic_blob_blocks_third_party_contact_cascades_open_borders_and_shares_r
     let (mut g, p, t, [_c0, _c1, c2]) = three_civs();
     let (master, vassal, third) = (p[0], p[1], p[2]);
     let (tm, tv, tt) = (t[0], t[1], t[2]);
+    // (The Raiders trait's bigger raids: tests/raid_war.rs.)
+    let raiders = g.d.t::<ffh_data::TraitType>("TRAIT_RAIDERS");
+    if g.players[master].traits[raiders] {
+        g.player_set_has_trait(master, raiders, false);
+    }
 
     // Give master and third open borders before vassalage.
     g.team_set_open_borders(tm, tt, true);

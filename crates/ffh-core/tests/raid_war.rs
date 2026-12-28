@@ -32,6 +32,13 @@ fn world() -> World {
     setup.options[GameOptionType::GAMEOPTION_NO_BARBARIANS] = true;
     let mut g = Game::new(d, setup);
     g.game_init();
+    // (The Raiders trait's bigger raids have their own test.)
+    let raiders = d.t::<ffh_data::TraitType>("TRAIT_RAIDERS");
+    for p in g.player_ids() {
+        if g.players[p].traits[raiders] {
+            g.player_set_has_trait(p, raiders, false);
+        }
+    }
     g.log.enabled = true;
     for u in g.players.iter().flat_map(|pl| pl.units.clone()).collect::<Vec<_>>() {
         if g.units.contains(u) {
@@ -682,4 +689,25 @@ fn the_messages_name_the_civilizations() {
     w.g.team_declare_raid(w.t[0], w.t[1], false);
     w.g.team_make_peace(w.t[0], w.t[1], false);
     assert!(w.logged(&format!("The {} and the {} ended their raid war.", names[0], names[1])));
+}
+
+/// A Raiders leader's raid war allows 2 more squads; the other side keeps its own limit.
+#[test]
+fn a_raiders_leader_may_have_four_squads_abroad() {
+    let mut w = world();
+    w.raid();
+    let raiders = w.g.d.t::<ffh_data::TraitType>("TRAIT_RAIDERS");
+    assert_eq!((w.g.team_raid_war_squads(w.t[0]), w.g.team_raid_war_squads(w.t[1])), (2, 2));
+    w.g.player_set_has_trait(w.p[0], raiders, true);
+    assert_eq!((w.g.team_raid_war_squads(w.t[0]), w.g.team_raid_war_squads(w.t[1])), (4, 2));
+    for y in [3, 4, 6, 7] {
+        w.army(w.p[0], "UNIT_WARRIOR", 1, 14, y);
+    }
+    assert_eq!(w.abroad(), 4);
+    assert!(w.g.player_raid_wars_over_cap(w.p[0]).is_empty());
+    w.g.player_raid_war_cap(w.p[0]);
+    assert_eq!(w.kind(0, 1), WarKind::Raid);
+    w.army(w.p[0], "UNIT_WARRIOR", 1, 14, 5);
+    w.g.player_raid_war_cap(w.p[0]);
+    assert_eq!(w.kind(0, 1), WarKind::War);
 }

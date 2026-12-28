@@ -84,6 +84,9 @@ fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, perman
         free_promotion_unit_combat,
         summon_multiplier,
         unit_rush_gold,
+        gold_from_kill,
+        raid_war_squads,
+        city_perk_level_change,
         // The perk traits' keys (docs/ROLLED_PERKS.md): nothing applies a perk, and a perk is no
         // leader's trait and never selectable, so no help shows them.
         house_perk_tier: _,
@@ -252,6 +255,17 @@ fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, perman
     // This game's (docs/CARDS.md, the Condottieri Free State).
     if *unit_rush_gold > 0 {
         b.push_str(&format!("{NEWLINE}[ICON_BULLET]Buys units at {unit_rush_gold} gold per hammer left, under any civic"));
+    }
+    if *gold_from_kill > 0 {
+        b.push_str(&format!("{NEWLINE}[ICON_BULLET]+{gold_from_kill} gold for each enemy unit killed, except animals"));
+    }
+    if *raid_war_squads > 0 {
+        let base = d.defines.raid_war_squads;
+        b.push_str(&format!("{NEWLINE}[ICON_BULLET]Raid wars allow {} squads on enemy land instead of {base}", base + raid_war_squads));
+    }
+    if *city_perk_level_change != 0 {
+        let base = ffh_core::city::specialties::PERK_CULTURE_LEVEL;
+        b.push_str(&format!("{NEWLINE}[ICON_BULLET]Cities choose their city perk at culture level {} instead of {base}", (base + city_perk_level_change).max(1)));
     }
     finish(b)
 }
@@ -1003,6 +1017,10 @@ mod tests {
         let help = |t: &str| trait_help(d, d.t::<TraitType>(t), None);
         assert!(help("TRAIT_ORGANIZED").contains("[ICON_BULLET]Can build[SPACE]Command Post"), "{}", help("TRAIT_ORGANIZED"));
         assert!(!help("TRAIT_FINANCIAL").contains("Can build"));
+        assert!(help("TRAIT_ORGANIZED").contains("Cities choose their city perk at culture level 2 instead of 3"), "{}", help("TRAIT_ORGANIZED"));
+        for line in ["+3 gold for each enemy unit killed, except animals", "Raid wars allow 4 squads on enemy land instead of 2"] {
+            assert!(help("TRAIT_RAIDERS").contains(line), "{}", help("TRAIT_RAIDERS"));
+        }
         let techs = "Cannot research the technologies that found religions";
         assert!(help("TRAIT_AGNOSTIC").contains(techs), "{}", help("TRAIT_AGNOSTIC"));
         assert!(!help("TRAIT_ICONOCLAST").contains(techs), "{}", help("TRAIT_ICONOCLAST"));

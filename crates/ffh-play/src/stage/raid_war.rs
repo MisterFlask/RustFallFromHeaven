@@ -44,6 +44,13 @@ pub fn raid_war(dir: &Path, kind: &str) -> Result<Json, String> {
     let g = &mut s.g;
     let (ht, rt) = (g.players[h].team, g.players[rival].team);
     g.team_meet(ht, rt, false);
+    // Neither leader's trait changes the limit.
+    let raiders = g.d.t::<TraitType>("TRAIT_RAIDERS");
+    for p in [h, rival] {
+        if g.players[p].traits[raiders] {
+            g.player_set_has_trait(p, raiders, false);
+        }
+    }
     let c = *g.players[rival].cities.first().ok_or("no rival city")?;
     let (cx, cy) = (g.cities[c].x, g.cities[c].y);
     // The rival's countryside: cleared, its first ring owned, improved and worked.

@@ -223,6 +223,19 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   Ether. Flat, so that it is about a sixth of a leader's research at turns 50 and 100, and little by
   turn 200. A game saved before it gives its Arcane players the research on load (save format 112).
   Measured in docs/AI_LOG.md, "Every leader on The Marches".
+- **Organized cities choose their perk a level earlier** (2026-12-28, the owner's request).
+  `TRAIT_ORGANIZED` has `city_perk_level_change` -1: its leader's cities choose their city perk at
+  culture level 2 (Fledgling: 5 culture at Quick) in place of 3 (Developing: 50). Why: the trait saved
+  about 4 gold a turn at turn 100, and its leaders already held more gold than most; this pays from the
+  first city and is a choice each time (docs/SPECIALTIES.md, section 2). A game saved before it offers the
+  perks on its next turn.
+- **Raiders gain gold for kills and raid with more squads** (2026-12-28, the owner's request).
+  `TRAIT_RAIDERS` has `gold_from_kill` 3: 3 gold for each enemy unit its units kill, except animals, on
+  top of a unit's own `gold_from_combat`; and `raid_war_squads` 2: its side of a raid war may have 4
+  squads on the other's land at the end of a turn, not 2, before it becomes a war (docs/RAIDS.md, 13.5).
+  Why: the trait's gold came only from raids and pillaging, and its leaders are in few raids before turn
+  100. 5 gold a kill measured a little better than none (docs/AI_LOG.md, "What Defender and Raiders are
+  worth"); the owner chose 3 to start with.
 - **What a crusade may be lent** (2026-12-27, crash fixes; docs/CRUSADE.md, "Lending"). No Caravans, and
   no unit standing in another team's city: the Host's copy made there captured the city. An item
   dropped by a Host unit that dies as the crusade ends lies on the ground as the barbarians' (the

@@ -66,7 +66,8 @@ against them before it is added.
 
 - At Developing (culture level index 3: 100 culture at Normal speed, 50 at Quick, the default), a
   city offers three distinct, uniformly drawn eligible entries. The capital participates. Outposts
-  do not.
+  do not. An Organized leader's cities choose one level earlier, at Fledgling (level 2: 10 culture at
+  Normal, 5 at Quick; `Game::player_perk_culture_level`, the trait's `city_perk_level_change`).
 - The player picks one permanent effect. The turn cannot end until all perk choices are
   answered, even with a forced end turn. “Later” sets the dialog aside without discarding it.
 - Offers, their rolled unit classes and the selection are saved; loading or querying cannot
@@ -103,7 +104,7 @@ against them before it is added.
   overlay, leaving the map's worked plots unobstructed. On phones and ordinary dialogs, it sits
   beneath population/food/production and above commerce, including the compact build prompt.
   No scrolling through buildings is needed.
-- Before unlocking, it states the Developing (level 3) trigger. Once unlocked, **Choose perk**
+- Before unlocking, it states the trigger (Developing, level 3; Fledgling, level 2, for an Organized leader). Once unlocked, **Choose perk**
   opens this city's saved offer directly. After selection, it shows the exact rule and numbers.
 - Each perk has a short title and an existing interface icon above its full rule. The chooser,
   city screen and cities list use the same title, icon and rule. The mana icon and title show

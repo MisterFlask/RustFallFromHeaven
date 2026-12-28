@@ -467,6 +467,15 @@ pub fn trait_value(g: &Game, p: PlayerId, tr: TraitType) -> i64 {
         let soldiers = (pl.units.len() as i64 - g.player_num_city_guards(p) as i64).max(0);
         v += soldiers * info.pillaging_gold as i64 / 400;
     }
+    if info.gold_from_kill != 0 {
+        // A kill for every ten soldiers a turn.
+        let soldiers = (pl.units.len() as i64 - g.player_num_city_guards(p) as i64).max(0);
+        v += soldiers * info.gold_from_kill as i64 / 10;
+    }
+    if info.city_perk_level_change < 0 {
+        // Each city yet without its perk gets it sooner.
+        v += 2 * pl.cities.iter().filter(|&&c| g.cities[c].specialty.is_none()).count() as i64;
+    }
     v
 }
 
@@ -614,7 +623,8 @@ mod tests {
         assert_eq!(trait_value(&g, p, tr), 0);
     }
 
-    /// Raiders gives the same promotions' worth as Aggressive, and pillage gold in a war.
+    /// Raiders gives the same promotions' worth as Aggressive, gold for kills, and pillage gold in
+    /// a war.
     #[test]
     fn raiders_is_worth_its_pillage_gold_at_war() {
         let (mut g, p) = traitless();
@@ -624,11 +634,13 @@ mod tests {
         }
         let (raiders, aggressive) = (d.t::<TraitType>("TRAIT_RAIDERS"), d.t::<TraitType>("TRAIT_AGGRESSIVE"));
         assert!(!crate::mana::at_civ_war(&g, p));
-        assert_eq!(trait_value(&g, p, raiders), trait_value(&g, p, aggressive));
+        let kills = 8 * d.traits[raiders].gold_from_kill as i64 / 10;
+        assert!(kills > 0);
+        assert_eq!(trait_value(&g, p, raiders), trait_value(&g, p, aggressive) + kills);
         let (us, them) = (g.players[p].team, g.players[PlayerId(1)].team);
         g.teams[us].at_war[them] = true;
         g.teams[them].at_war[us] = true;
-        assert_eq!(trait_value(&g, p, raiders), trait_value(&g, p, aggressive) + 2, "eight soldiers, a quarter of a gold each");
+        assert_eq!(trait_value(&g, p, raiders), trait_value(&g, p, aggressive) + kills + 2, "eight soldiers, a quarter of a gold each");
     }
 
     #[test]

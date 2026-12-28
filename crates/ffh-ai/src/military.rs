@@ -572,7 +572,7 @@ pub fn assault(g: &mut Game, v: &View, grp: GroupId, q: PlotIdx) -> bool {
 }
 
 /// Merge other army units on this plot into `grp` (up to [`MAX_STACK`]), never the raiding party's
-/// (`raid_wars::party`, while a raid war is on): taken into another army's group, the party was
+/// (`raid_wars::parties`, while a raid war is on): taken into another army's group, the party was
 /// dissolved on its way and its raid war ended quiet (docs/AI_LOG.md, "The raiding party's walk,
 /// continued").
 fn merge_here(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx) {
@@ -581,9 +581,8 @@ fn merge_here(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx) {
     }
     let mut others: Vec<UnitId> = g.map.plots[here].units.iter().copied().filter(|&o| g.units[o].owner == v.p && g.units[o].group != Some(grp) && is_army_unit(g, o)).collect();
     if !others.is_empty() {
-        if let Some(party) = crate::raid_wars::party(g, v.p).and_then(|a| g.armies[a].group) {
-            others.retain(|&o| g.units[o].group != Some(party));
-        }
+        let parties: Vec<GroupId> = crate::raid_wars::parties(g, v.p).into_iter().filter_map(|a| g.armies[a].group).collect();
+        others.retain(|&o| g.units[o].group.is_none_or(|x| !parties.contains(&x)));
     }
     for o in others {
         if g.groups[grp].units.len() >= MAX_STACK {

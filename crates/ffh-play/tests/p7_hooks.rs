@@ -343,6 +343,9 @@ fn elections_wait_for_the_human_secretary_general() {
         // No resolution can be proposed in this game state: nothing to test.
         panic!("no election options in this setup");
     };
+    while let Some(city) = s.pending().specialties.first().map(|p| p.city) {
+        ok(&mut s, Command::ChooseSpecialty { city, option: 0 });
+    }
     // Deferred: kept, pending, nothing triggered yet.
     let p = s.pending();
     let e = p.elections.iter().find(|e| e.selection == sel).expect("pending election");

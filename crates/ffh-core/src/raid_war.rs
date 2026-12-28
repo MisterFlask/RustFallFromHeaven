@@ -251,8 +251,18 @@ impl Game {
         total
     }
 
+    /// The squads team `t`'s bloc may have on a raid enemy's land at the end of a turn before the
+    /// raid war becomes a war: `RAID_WAR_SQUADS`, and the most a trait of a player of the bloc's
+    /// leading team adds (Raiders: 2).
+    pub fn team_raid_war_squads(&self, t: TeamId) -> i32 {
+        let t = self.team_bloc_leader(t);
+        let more = |p: PlayerId| self.d.traits.keys().filter(|&x| self.players[p].traits[x]).map(|x| self.d.traits[x].raid_war_squads).sum::<i32>();
+        let players = self.player_ids().filter(|&p| self.players[p].alive && self.players[p].team == t);
+        self.d.defines.raid_war_squads + players.map(more).max().unwrap_or(0)
+    }
+
     /// The teams whose raid war with player `p`'s team ending `p`'s turn now would turn into a
-    /// war: more than `RAID_WAR_SQUADS` of its bloc's squads stand on the enemy bloc's land (for
+    /// war: more than [`Game::team_raid_war_squads`] of its bloc's squads stand on the enemy bloc's land (for
     /// an end-turn question). Vassals never escalate raid wars on their own; only the bloc leader
     /// checks and escalates against non-vassal rival bloc leaders. Each with that count.
     pub fn player_raid_wars_over_cap(&self, p: PlayerId) -> Vec<(TeamId, i32)> {
@@ -260,7 +270,7 @@ impl Game {
         if self.team_is_a_vassal(t) {
             return Vec::new();
         }
-        let cap = self.d.defines.raid_war_squads;
+        let cap = self.team_raid_war_squads(t);
         let mut out = Vec::new();
         for o in self.team_ids() {
             if self.team_in_raid_war(t, o) && self.team_is_alive(o) && !self.team_is_a_vassal(o) {
@@ -293,7 +303,7 @@ impl Game {
     }
 
     /// The cap, at the end of player `p`'s turn (in `player_do_turn`): each raid war of its team
-    /// with more than `RAID_WAR_SQUADS` of the team's squads on the other side's land becomes a
+    /// with more of the team's squads than [`Game::team_raid_war_squads`] on the other side's land becomes a
     /// war declared by the team (`team_declare_war`), with a message to both.
     pub fn player_raid_war_cap(&mut self, p: PlayerId) {
         let t = self.players[p].team;
@@ -301,7 +311,7 @@ impl Game {
             if !self.team_in_raid_war(t, o) {
                 continue; // escalated meanwhile by the cascade of another
             }
-            let cap = self.d.defines.raid_war_squads;
+            let cap = self.team_raid_war_squads(t);
             let (us, them) = (self.raid_war_team_name(t), self.raid_war_team_name(o));
             let turn = self.game_turn();
             let to = self.raid_war_audience(t, o);

@@ -490,11 +490,14 @@ pub fn city(v: &Viewer, c: CityId) -> Result<Json, QueryErr> {
     } else {
         Json::Null
     };
+    let perk_level = g.player_perk_culture_level(city.owner);
     let mut out = crate::jobj! {
         "id" => c,
         "name" => city_name(g, c),
         "specialty" => city.specialty.map(|s| g.specialty_text(s, city.specialty_class, city.specialty_mana)),
         "perk" => crate::view::perks::city(g, c).map(|p| p.to_json()).unwrap_or(Json::Null),
+        "perk_level" => perk_level,
+        "perk_level_name" => d.text.name(&d.culture_levels[ffh_data::CultureLevelType::from_usize(perk_level)].base.description),
         "specialty_pending" => !city.specialty_options.is_empty(),
         "owner" => city.owner,
         "x" => city.x,

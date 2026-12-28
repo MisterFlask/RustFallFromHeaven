@@ -58,6 +58,10 @@ fn to_turn(s: &mut Session, turn: i32) {
         found_capital(s);
     }
     while s.g.game_turn() < turn {
+        // (A city perk, chosen as early as turn 5 under an Organized leader, blocks the end of turn.)
+        while let Some(city) = s.pending().specialties.first().map(|p| p.city) {
+            ok(s, Command::ChooseSpecialty { city, option: 0 });
+        }
         ok(s, Command::EndTurn { force: true, declare_war: false });
         assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     }
@@ -177,6 +181,10 @@ fn research_next_after_a_completed_tech_is_deferred() {
     let cost = s.g.team_get_research_cost(team, tech);
     s.g.teams[team].research_progress[tech] = cost - 1;
     let picks = s.stats().research_ai_picks;
+    // (The capital's city perk, chosen early under an Organized leader, is another prompt.)
+    while let Some(city) = s.pending().specialties.first().map(|p| p.city) {
+        ok(&mut s, Command::ChooseSpecialty { city, option: 0 });
+    }
     ok(&mut s, Command::EndTurn { force: true, declare_war: false });
     assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     assert!(s.g.team_is_has_tech(team, Some(tech)));

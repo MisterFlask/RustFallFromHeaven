@@ -31,6 +31,13 @@ fn world_n(n: usize) -> World {
     setup.options[GameOptionType::GAMEOPTION_NO_BARBARIANS] = true;
     let mut g = Game::new(d, setup);
     g.game_init();
+    // (The Raiders trait's bigger raids have their own test.)
+    let raiders = d.t::<ffh_data::TraitType>("TRAIT_RAIDERS");
+    for p in g.player_ids() {
+        if g.players[p].traits[raiders] {
+            g.player_set_has_trait(p, raiders, false);
+        }
+    }
     for u in g.players.iter().flat_map(|pl| pl.units.clone()).collect::<Vec<_>>() {
         if g.units.contains(u) {
             g.unit_kill(u, false, None);

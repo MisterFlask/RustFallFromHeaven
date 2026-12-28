@@ -219,6 +219,9 @@ fn end_turn(s: &mut Session) {
     if s.phase() != Phase::Human(s.human) {
         assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     }
+    while let Some(city) = s.pending().specialties.first().map(|p| p.city) {
+        ok(s, Command::ChooseSpecialty { city, option: 0 });
+    }
     ok(s, Command::EndTurn { force: true, declare_war: false });
     assert_eq!(s.advance(&mut |_| {}), Stop::Human, "turn {}", s.g.game_turn());
 }

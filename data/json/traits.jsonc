@@ -83,6 +83,7 @@
     "short_description": "TXT_KEY_TRAIT_ORGANIZED_SHORT",
     "max_anarchy": -1,
     "upkeep_modifier": -50,
+    "city_perk_level_change": -1,
     "selectable": true,
     "max_cities": -1
   },
@@ -148,6 +149,8 @@
     "selectable": true,
     "max_cities": -1,
     "pillaging_gold": 100,
+    "gold_from_kill": 3,
+    "raid_war_squads": 2,
     "free_promotions": {"PROMOTION_COMMANDO": true},
     "free_promotion_unit_combats": {
       "UNITCOMBAT_ADEPT": true,

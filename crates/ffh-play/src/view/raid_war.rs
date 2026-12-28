@@ -36,10 +36,10 @@ pub fn the(g: &Game, t: TeamId) -> String {
 pub fn state_line(g: &Game, us: TeamId, them: TeamId) -> Option<String> {
     let left = g.team_raid_quiet_turns_left(us, them)?;
     let d = &g.d.defines;
-    let (cap, quiet) = (d.raid_war_squads, d.raid_war_quiet_turns);
+    let (cap, their_cap, quiet) = (g.team_raid_war_squads(us), g.team_raid_war_squads(them), d.raid_war_quiet_turns);
     let ours = g.team_raid_squads_abroad(us, them);
     let theirs = g.team_raid_squads_abroad(them, us);
-    Some(format!("squads on their land {ours} of {cap} · theirs on yours {theirs} of {cap} · quiet turns {} of {quiet}", quiet - left))
+    Some(format!("squads on their land {ours} of {cap} · theirs on yours {theirs} of {their_cap} · quiet turns {} of {quiet}", quiet - left))
 }
 
 /// The relation for Foreign affairs' row (null when there is no raid war): `{side: "raider" |
@@ -62,10 +62,10 @@ pub fn relation(g: &Game, us: TeamId, them: TeamId) -> Json {
         "text" => format!("{label} · {state}"),
         "ours" => ours,
         "theirs" => g.team_raid_squads_abroad(them, us),
-        "cap" => d.raid_war_squads,
+        "cap" => g.team_raid_war_squads(us),
         "quiet" => d.raid_war_quiet_turns - g.team_raid_quiet_turns_left(us, them).unwrap_or(0),
         "quiet_turns" => d.raid_war_quiet_turns,
-        "over" => ours > d.raid_war_squads,
+        "over" => ours > g.team_raid_war_squads(us),
         "reminders" => reminders(g),
     }
 }
@@ -74,7 +74,7 @@ pub fn relation(g: &Game, us: TeamId, them: TeamId) -> Json {
 /// into a war: `Ending the turn declares war on the Bannor: 3 squads on their land (a raid
 /// allows 2).` Empty when none.
 pub fn over_cap_lines(g: &Game, h: PlayerId) -> Vec<String> {
-    let cap = g.d.defines.raid_war_squads;
+    let cap = g.team_raid_war_squads(g.players[h].team);
     g.player_raid_wars_over_cap(h).into_iter().map(|(t, n)| format!("Ending the turn declares war on {}: {n} squads on their land (a raid allows {cap}).", the(g, t))).collect()
 }
 

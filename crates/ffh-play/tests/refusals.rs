@@ -69,6 +69,9 @@ fn every_disabled_entry_says_why() {
         }
         seen += check_reasons(&s);
         for _ in 0..8 {
+            while let Some(city) = s.pending().specialties.first().map(|p| p.city) {
+                assert!(s.execute(&Command::ChooseSpecialty { city, option: 0 }).is_ok());
+            }
             let r = s.execute(&Command::EndTurn { force: true, declare_war: false });
             assert!(matches!(r, Ok(CmdOk::Applied { .. })), "{r:?}");
             assert_eq!(s.advance(&mut |_| {}), Stop::Human);

@@ -51,6 +51,8 @@ fn offer(g: &mut Game, c: CityId, specialty: u8) {
 #[test]
 fn three_choices_at_developing_are_saved_and_chosen_only_once() {
     let (mut g, cs) = game(2);
+    // (An Organized leader chooses earlier: its own test below.)
+    g.player_set_has_trait(PlayerId(0), g.d.t::<ffh_data::TraitType>("TRAIT_ORGANIZED"), false);
     let (a, b) = (cs[0], cs[1]);
     let developing = CultureLevelType::from_usize(3);
     g.city_set_culture_level(a, Some(CultureLevelType::from_usize(2)), true);
@@ -260,4 +262,27 @@ fn double_growth_adds_two_one_or_zero_without_crossing_the_happiness_cap() {
         assert_eq!(g.cities[c].population, 5 + room);
         assert!(g.city_happy_level(c) >= g.city_unhappy_level(c, 0));
     }
+}
+
+/// Organized cities choose their perk one culture level earlier (Fledgling, not Developing).
+#[test]
+fn an_organized_leader_chooses_the_perk_a_level_earlier() {
+    let (mut g, cs) = game(1);
+    let (p, c) = (PlayerId(0), cs[0]);
+    let organized = g.d.t::<TraitType>("TRAIT_ORGANIZED");
+    let level = |i: usize| Some(CultureLevelType::from_usize(i));
+    if g.players[p].traits[organized] {
+        g.player_set_has_trait(p, organized, false);
+    }
+    assert_eq!(g.player_perk_culture_level(p), 3);
+    g.city_set_culture_level(c, level(2), true);
+    g.city_offer_specialty(c);
+    assert!(g.cities[c].specialty_options.is_empty());
+    g.player_set_has_trait(p, organized, true);
+    assert_eq!(g.player_perk_culture_level(p), 2);
+    g.city_set_culture_level(c, level(1), true);
+    g.city_offer_specialty(c);
+    assert!(g.cities[c].specialty_options.is_empty());
+    g.city_set_culture_level(c, level(2), true);
+    assert_eq!(g.cities[c].specialty_options.len(), 3);
 }

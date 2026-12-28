@@ -459,7 +459,7 @@ land, entering land, hostile units, the sea and spells against units all stay as
 | | war | raid war |
 |---|---|---|
 | Cities | attacked and taken | no city of the other side is attacked, engaged, bombarded, struck from range, besieged or entered; a player's attack, move or bombard onto one asks to declare war (13.14) |
-| Squads | any number | at most `RAID_WAR_SQUADS` (2) of each side on the other side's land at the end of its turn; more makes it a war |
+| Squads | any number | at most `RAID_WAR_SQUADS` (2; 4 for a Raiders leader) of each side on the other side's land at the end of its turn; more makes it a war |
 | Pillage | as built | refused on the other side's land; a player's Pillage there asks to declare war (13.14) |
 | War weariness | accrues, by the war's standing (section 14.3) | none accrues |
 | Ends | peace | peace, or by itself after `RAID_WAR_QUIET_TURNS` (8) quiet turns, followed by a truce of `RAID_WAR_TRUCE_TURNS` (10) |
@@ -543,13 +543,16 @@ It leaves out:
   is left out too;
 - ships and their cargo, since only land plots count; cargo counts once it lands.
 
+The cap is `Game::team_raid_war_squads`: `RAID_WAR_SQUADS` (2), and 2 more for a bloc whose leading team
+has a Raiders leader (`raid_war_squads` in `traits.jsonc`; 2026-12-28). The other side keeps its own.
+
 The cap is counted per diplomatic bloc (docs/VASSALS.md, 6.1; 2026-12-01):
 `team_bloc_raid_squads_abroad(t, other)` sums `team_raid_squads_abroad` over every pair of `t`'s
 bloc (its master, or itself, and that one's living vassals) and `other`'s, and
 `player_raid_wars_over_cap(p)` checks it for a team that is no vassal against a team that is no
-vassal; a vassal never escalates a raid war on its own. If the count is above `RAID_WAR_SQUADS` at
+vassal; a vassal never escalates a raid war on its own. If the count is above the cap at
 the end of a turn of one of `t`'s players, the raid war becomes a war declared by `t` (13.4). The
-cap is the same for both sides, and the raided side's squads on the raider's land count against it
+cap holds for both sides, and the raided side's squads on the raider's land count against it
 too. (Until 2026-12-01 each pair was counted on its own: a master and its vassal could each have 2
 squads on a third team's land.) The message to both teams
 is `The Doviello have 3 squads on the land of the Bannor (a raid allows 2). The raid war is now a

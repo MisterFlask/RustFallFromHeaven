@@ -600,7 +600,7 @@ function specialtyView(c, reload) {
   }, "Choose perk") : null;
   return h("section.section.specialty", { "aria-label": "City perk" },
     h("h4", "City perk"),
-    c.perk ? perkView(c.perk) : h("p", c.specialty ?? (pending ? "Choose 1 of 3 permanent city perks before ending this turn." : "Unlocks at Culture level 3 (Developing): choose 1 of 3 permanent city perks.")),
+    c.perk ? perkView(c.perk) : h("p", c.specialty ?? (pending ? "Choose 1 of 3 permanent city perks before ending this turn." : `Unlocks at Culture level ${c.perk_level} (${c.perk_level_name}): choose 1 of 3 permanent city perks.`)),
     choose,
   );
 }
