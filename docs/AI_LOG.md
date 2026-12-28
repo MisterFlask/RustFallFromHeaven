@@ -51,12 +51,22 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
   - `city_plans.rs`: plans compared whole; `vassals::form_own_pick` and `capture_choice` ask it. The
     two triggers and `FORM_KEEP` are gone.
   - `empire.rs`: no weight for a government (`government_weight` is gone); `switch_gain`, a twentieth
-    of the output, at most 100; `anarchy_cost` over `CIVIC_HELD` (3) horizons; war weariness by the
+    of the output, at most 100; `anarchy_cost` over `CIVIC_HELD` (3) horizons, or the turns left; war weariness by the
     citizens it angers or calms, in place of a flat quarter of its percent.
   - `finance::escape_tech`: only a technology whose savings repay its beakers before the game ends.
 - **Judged at the decisions** (about 700 conquered cities that could be handed over): 2 were, where
   the old rule would have given away 143; no vassal of its own cities was formed. At 50 turns none of
   the kept cities made less than its maintenance.
+- **The whole change against the build before it** (32 seeds, 6 civs, Marches, 175 turns at Quick):
+  cities handed to vassals 140 -> 6 (captures 281 -> 274). Turn 100: techs -6.6% (t -3.6), research -17% (t -3.0),
+  production +5% (t 2.0), city maintenance +68%, as God King is held where City States was. Turn 150:
+  level (techs -3.4%, t -1.6). Turn 175: cities +7% (t 2.4), population +7% (t 1.9), techs +0.2%.
+  Kept as the right design; the slower technology before turn 125 is its known cost, and why God King
+  is chosen early although City States researches faster is the next thing to look at.
+- **A review of the first version found**, all fixed before the comparison above: colony maintenance and
+  a conquered city's courthouse left out, a civic's maintenance taken out at another gold weight than
+  it was put in at, a government's gain not split by city, a Spiritual leader's bar higher than the
+  others' in a small empire, and anarchy paid over turns the game no longer has.
 - **To expect.** AI conquerors keep what they take, so there are fewer vassals and larger empires.
 - **Not measured:** war weariness and the escape technology on their own; a vassal's soldiers, which
   no plan counts.
