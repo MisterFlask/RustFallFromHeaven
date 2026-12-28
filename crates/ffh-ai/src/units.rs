@@ -552,29 +552,42 @@ fn upkeep(g: &mut Game, u: UnitId) {
     // whoever owns it: `unit_get_upgrade_city_for`.)
     let civ = g.d.units[ut].upgrade_civ.or_else(|| g.player_get_civilization_type(p));
     let defender = city_guard(g, u);
+    let power_of = |t: UnitType| if defender { crate::production::type_city_defense(g.d, &g.d.units[t]) as i32 } else { crate::view::type_attack_power(g.d, t) };
+    let present = power_of(ut);
     let mut best: Option<(UnitType, i32, i32)> = None;
+    // The stronger targets that our gold does not reach yet.
+    let mut dear: Vec<UnitType> = Vec::new();
     for (class, &ok) in g.d.units[ut].upgrade_unit_class.iter_enumerated() {
         if !ok {
             continue;
         }
         let Some(target) = civ.and_then(|c| g.d.civ_unit(c, class)) else { continue };
-        if !g.unit_can_upgrade(u, Some(target), false) {
-            continue;
-        }
         // (A Kuriotate Frigate would become an Airship, a land unit that no AI code loads or flies.)
         if g.unit_get_domain_type(u) == DomainType::DOMAIN_SEA && g.d.units[target].domain_type != Some(DomainType::DOMAIN_SEA) {
             continue;
         }
         let price = g.unit_upgrade_price(u, target);
-        if !can_pay_upgrade(g, u, price) {
+        let power = power_of(target);
+        // Never to a weaker unit (Manes, 20 attack and 10 unholy, to a Scout, 20).
+        if power < present {
             continue;
         }
-        let power = if defender { crate::production::type_city_defense(g.d, &g.d.units[target]) as i32 } else { crate::view::type_attack_power(g.d, target) };
+        if !can_pay_upgrade(g, u, price) {
+            if power > present {
+                dear.push(target);
+            }
+            continue;
+        }
+        if !g.unit_can_upgrade(u, Some(target), false) {
+            continue;
+        }
         if best.map_or(true, |(_, b, _)| power > b) {
             best = Some((target, power, price));
         }
     }
-    if let Some((target, _, price)) = best {
+    // No sidestep to a unit no stronger while a stronger one only waits for its gold: it would leave
+    // the line for good (an Adventurer to a Scout, past the Adept).
+    if let Some((target, _, price)) = best.filter(|&(_, power, _)| power > present || !dear.iter().any(|&t| g.unit_can_upgrade(u, Some(t), true))) {
         crate::trace!(g, p, "upgrade {} -> {} ({} gold)", g.d.units[ut].base.type_, g.d.units[target].base.type_, price);
         // (The new unit keeps the old one's AI.)
         if let Some(ai) = crate::production::soldier_from_healer(g.d, g.units[u].ai_type, target) {
@@ -2341,7 +2354,7 @@ mod tests {
             went
         };
         assert!(sage(60, 300));
-        assert!(!sage(60, 2), "the game ends before it pays");
+        assert!(!sage(0, 1), "the game ends before it pays");
     }
 
     /// Two landmass-sharing players at war, `them` with `types`; the promotion values of our unit.
@@ -2413,6 +2426,30 @@ mod tests {
         assert!(fights("UNIT_ADEPT", UnitAIType::UNITAI_TERRAFORMER));
         assert!(fights("UNIT_HEMAH", UnitAIType::UNITAI_HERO));
         assert!(!fights("UNIT_AXEMAN", UnitAIType::UNITAI_ATTACK));
+    }
+
+    /// Manes are no Scouts: weaker. An Adventurer waits for the gold of an Adept instead of becoming
+    /// a Scout, no stronger than he is.
+    #[test]
+    fn an_upgrade_is_no_step_down() {
+        let d = ffh_data::global();
+        let scout = d.t::<UnitType>("UNIT_SCOUT");
+        for name in ["UNIT_MANES", "UNIT_ADVENTURER"] {
+            let mut g = one_landmass_game(35);
+            let us = PlayerId(0);
+            g.player_init_city(us, 4, 5, true, true);
+            let u = g.player_init_unit(us, d.t::<UnitType>(name), 4, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+            assert!(g.unit_can_upgrade(u, Some(scout), true) && g.unit_can_upgrade(u, Some(d.t::<UnitType>("UNIT_WARRIOR")), true), "{name}");
+            // (A coin short of the Warrior.)
+            let price = g.unit_upgrade_price(u, d.t::<UnitType>("UNIT_WARRIOR"));
+            let reserve = 2 * crate::ext::upgrade_reserve(&g, us, 23) + crate::ext::gold_floor(&g, us);
+            g.players[us].gold = reserve + price - 1;
+            upkeep(&mut g, u);
+            assert!(g.units.contains(u) && g.units[u].unit_type == d.t::<UnitType>(name), "{name}");
+            g.players[us].gold = reserve + 1000;
+            upkeep(&mut g, u);
+            assert!(!g.players[us].units.iter().any(|&o| g.units[o].unit_type == scout), "{name}");
+        }
     }
 
     /// A barbarian band of `types` on (x, y): one group, as `create_barbarian_band` makes it.
