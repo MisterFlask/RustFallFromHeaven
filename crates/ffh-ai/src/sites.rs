@@ -31,6 +31,8 @@ pub struct SiteCache {
     pub sites: Vec<(PlotIdx, i32)>,
     /// [`sites_by_sea`], worked out when first asked for.
     pub by_sea: Option<Vec<(PlotIdx, i32)>>,
+    /// [`lasting_sites`], worked out when first asked for.
+    pub lasting: Option<Vec<(PlotIdx, i32)>>,
 }
 
 pub type SiteCaches = BTreeMap<PlayerId, SiteCache>;
@@ -43,12 +45,13 @@ pub fn sites(ai: &Ai, g: &Game, p: PlayerId) -> Vec<(PlotIdx, i32)> {
         }
     }
     let s = compute(g, p);
-    ai.sites.lock().unwrap().insert(p, SiteCache { slice, sites: s.clone(), by_sea: None });
+    ai.sites.lock().unwrap().insert(p, SiteCache { slice, sites: s.clone(), by_sea: None, lasting: None });
     s
 }
 
 /// The sites on the coasts of landmasses without a city of ours, whether or not one is left on ours:
-/// [`sites`] holds them only while none is. For a Settler that has no way to the ones left at home.
+/// [`sites`] holds them only while none is. For a Settler that has no way to the ones left at home:
+/// it is there already, so they count from [`LASTING_VALUE`] up, as [`lasting_sites`] do.
 fn sites_by_sea(ai: &Ai, g: &Game, p: PlayerId) -> Vec<(PlotIdx, i32)> {
     sites(ai, g, p); // (the cache of this slice)
     let cached = ai.sites.lock().unwrap().get(&p).and_then(|c| c.by_sea.clone());
@@ -58,7 +61,7 @@ fn sites_by_sea(ai: &Ai, g: &Game, p: PlayerId) -> Vec<(PlotIdx, i32)> {
     let mut seen = vec![false; g.map.num_plots()];
     let mut scored = Vec::new();
     score_across_water(g, p, &mut seen, &mut scored);
-    let s = spaced(g, scored, crate::ext::site_min_value(g, p, g.player_ai_min_found_value(p)));
+    let s = spaced(g, scored, crate::ext::site_min_value(g, p, LASTING_VALUE.min(g.player_ai_min_found_value(p))));
     if let Some(c) = ai.sites.lock().unwrap().get_mut(&p) {
         c.by_sea = Some(s.clone());
     }
@@ -129,10 +132,21 @@ fn research_feature_bonus(g: &Game, p: PlayerId, q: PlotIdx, value: i32) -> i32 
 /// raise it.
 const LASTING_VALUE: i32 = 600;
 
-/// The sites there are whatever our costs and war plans say of them now, worked out anew: whether a
-/// Settler already in production still has one to go to (`expansion::drop_settlers_without_a_site`).
-pub(crate) fn lasting_sites(g: &Game, p: PlayerId) -> Vec<(PlotIdx, i32)> {
-    compute_above(g, p, LASTING_VALUE)
+/// The sites there are whatever our costs and war plans say of them now: whether a Settler already in
+/// production still has one to go to (`expansion::drop_settlers_without_a_site`), and where a finished
+/// one goes when [`sites`] has none for it (`expansion::settler`). The raised value is for training
+/// more Settlers; one that stands ready has nothing better to wait for.
+pub(crate) fn lasting_sites(ai: &Ai, g: &Game, p: PlayerId) -> Vec<(PlotIdx, i32)> {
+    sites(ai, g, p); // (the cache of this slice)
+    let cached = ai.sites.lock().unwrap().get(&p).and_then(|c| c.lasting.clone());
+    if let Some(s) = cached {
+        return s;
+    }
+    let s = compute_above(g, p, LASTING_VALUE.min(g.player_ai_min_found_value(p)));
+    if let Some(c) = ai.sites.lock().unwrap().get_mut(&p) {
+        c.lasting = Some(s.clone());
+    }
+    s
 }
 
 fn compute(g: &Game, p: PlayerId) -> Vec<(PlotIdx, i32)> {

@@ -220,7 +220,7 @@ pub fn drop_settlers_without_a_site(ai: &Ai, g: &mut Game, p: PlayerId) {
         }
     }
     let left = settlers - shut.len() as i32;
-    let over = if ordered.is_empty() || left <= sites_now { 0 } else { left - sites_now.max(sites::lasting_sites(g, p).len() as i32) };
+    let over = if ordered.is_empty() || left <= sites_now { 0 } else { left - sites_now.max(sites::lasting_sites(ai, g, p).len() as i32) };
     ordered.sort_by(|a, b| b.cmp(a));
     let w = crate::production_alloc::Writer::Expansion;
     let gone = shut.into_iter().map(|(turns, c)| (turns, c, "out_of_reach"));
@@ -254,7 +254,7 @@ const ESCORT_PATIENCE: i32 = 10;
 /// that has one escort gets a second when it waits because the first does not cover the risk
 /// ([`settler`] marks its group so); one with two waits for no third.
 pub fn prepare_escorts(ai: &Ai, g: &mut Game, p: PlayerId) {
-    if sites::sites(ai, g, p).is_empty() {
+    if sites::sites(ai, g, p).is_empty() && (count_ai(g, p, UnitAIType::UNITAI_SETTLE) == 0 || sites::lasting_sites(ai, g, p).is_empty()) {
         return;
     }
     for c in g.players[p].cities.clone() {
@@ -527,6 +527,24 @@ pub(crate) fn settler_in_boats(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId
     true
 }
 
+/// Turns after which a settler with no site on its landmass is disbanded ([`no_use_left`]).
+const DISBAND_AGE: i32 = 20;
+
+/// May settler `u`, for which the caller found no site on its landmass and no way overseas, go for
+/// good: an AI civilization's with a city, [`DISBAND_AGE`] turns old, that has stood still since it
+/// last had somewhere to go for as many turns as the rules count (`MAX_FORTIFY_TURNS`)? It costs
+/// support every turn, and while it lives its owner trains no other settler for a site overseas.
+fn no_use_left(g: &Game, v: &View, u: UnitId) -> bool {
+    let unit = &g.units[u];
+    !v.barbarian
+        && !g.players[v.p].human
+        && !g.players[v.p].cities.is_empty()
+        && g.game_turn() - unit.game_turn_created >= DISBAND_AGE
+        && unit.fortify_turns >= g.d.defines.max_fortify_turns
+        && !g.unit_is_cargo(u)
+        && g.unit_can_scrap(u)
+}
+
 /// One decision for a settler group: pick up an escort, choose the best site whose risk the
 /// escort covers, and go (or found); wait in a city when no site is safe enough.
 pub fn settler(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
@@ -536,7 +554,17 @@ pub fn settler(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     // On a landmass without a city of ours (a ship brought it), the sites the ship chose from.
     let area = g.map.plots[here].area;
     let ashore = !first_city && g.players[p].cities.iter().all(|&c| g.map.plots[g.city_plot(c)].area != area);
-    let candidates = if ashore { sites::sites_by_ship(ai, g, p) } else { sites::sites(ai, g, p) };
+    let mut candidates = if ashore { sites::sites_by_ship(ai, g, p) } else { sites::sites(ai, g, p) };
+    // None left for it here at the value our costs and war plans ask for now: any that is worth a
+    // city at all (`sites::lasting_sites`). The Settler is paid for, and a poorer city beats none.
+    let left_here = |all: &[(PlotIdx, i32)], v: &View| all.iter().any(|&(q, _)| g.map.plots[q].area == area && !v.is_claimed(q));
+    if !first_city && !left_here(&candidates, v) {
+        for s in sites::lasting_sites(ai, g, p) {
+            if g.map.plots[s.0].area == area && candidates.iter().all(|&(q, _)| q != s.0) {
+                candidates.push(s);
+            }
+        }
+    }
     // (A first city that can stand here waits for no site farther than 3 turns.)
     let mut reach = v.flood.run(g, u, if first_city && g.unit_can_found(u, here, false) { 3 } else { 10 }, false);
     let in_city = g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == p);
@@ -624,7 +652,6 @@ pub fn settler(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
                 return;
             }
         }
-        // Nowhere to go: wait in a city.
         let why = if !scored.is_empty() {
             "no_safe_site"
         } else if candidates.is_empty() {
@@ -634,6 +661,24 @@ pub fn settler(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
         } else {
             "out_of_reach"
         };
+        if scored.is_empty() && !candidates.iter().any(|&(q, _)| g.map.plots[q].area == area) && no_use_left(g, v, u) {
+            crate::trace!(g, p, "disbands settler {:?} at {:?}: no site for it", u, g.map.xy(here));
+            g.tel_decision(p, "settler", "disband", why, 0, String::new);
+            // (Its escort stays as a group of its own, as after a city is founded.)
+            g.unit_scrap(u);
+            if alive(g, grp) && g.group_ready_to_move(grp, false) {
+                skip(g, grp);
+            }
+            return;
+        }
+        // Nowhere to go: wait in a city.
+        if !in_city && crate::units::walk_to_a_city(g, grp, here) {
+            g.tel_decision(p, "settler", "go_home", why, 0, String::new);
+            if alive(g, grp) && g.group_ready_to_move(grp, false) {
+                skip(g, grp);
+            }
+            return;
+        }
         g.tel_decision(p, "settler", "hold", why, 0, String::new);
         hold(g, grp);
         return;
@@ -827,6 +872,67 @@ mod tests {
             assert_eq!(settler_order(&g, c).is_some(), sites_left);
             assert!(!g.cities[c].order_queue.is_empty(), "the city builds something");
         }
+    }
+
+    /// A settler with no site on its landmass goes to a city, waits there, and is disbanded when it is
+    /// 20 turns old and has stood still a while; its escort stays. While a site is left it stays.
+    #[test]
+    fn a_settler_with_no_site_goes_home_and_is_disbanded() {
+        let p = PlayerId(0);
+        for (age, stood, site, gone) in [(30, 5, false, true), (30, 0, false, false), (10, 5, false, false), (30, 5, true, false)] {
+            let (mut g, u, _) = settler_game(6, 5, Some((6, 5)));
+            crate::testkit::cities_only_where(&mut g, |x, _| site && x >= 11);
+            let e = g.player_init_unit(p, g.d.t::<UnitType>("UNIT_WARRIOR"), 6, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+            let grp = g.units[u].group.unwrap();
+            g.unit_join_group(e, Some(grp), true);
+            g.units[u].game_turn_created = g.game_turn() - age;
+            g.units[u].fortify_turns = stood;
+            g.players[p].turn_active = true;
+            let ai = Ai::new();
+            let mut v = View::new(&g, p);
+            settler(&ai, &mut g, &mut v, grp, u);
+            assert_eq!(!g.units.contains(u), gone, "age {age}, stood {stood}, site {site}");
+            assert!(g.units.contains(e));
+        }
+        // In the field it walks home.
+        let (mut g, u, _) = settler_game(6, 5, Some((6, 5)));
+        crate::testkit::cities_only_where(&mut g, |_, _| false);
+        g.player_init_city(p, 12, 5, true, true);
+        g.unit_kill(u, false, None);
+        let u = g.player_init_unit(p, g.d.t("UNIT_SETTLER"), 9, 5, Some(UnitAIType::UNITAI_SETTLE), None);
+        g.players[p].turn_active = true;
+        let grp = g.units[u].group.unwrap();
+        let mut v = View::new(&g, p);
+        settler(&Ai::new(), &mut g, &mut v, grp, u);
+        assert_ne!(g.units[u].x, 9, "it leaves the field");
+    }
+
+    /// A war plan doubles the value the AI asks of a site: it trains no settler for a poorer one, but
+    /// the settler it has goes there.
+    #[test]
+    fn a_settler_takes_a_site_below_the_value_a_war_plan_asks() {
+        let p = PlayerId(0);
+        let (mut g, u, _) = settler_game(6, 5, Some((6, 5)));
+        g.player_init_unit(p, g.d.t::<UnitType>("UNIT_WARRIOR"), 6, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        // Sites worth a city, none of them twice as much.
+        let floor = g.player_ai_min_found_value(p);
+        let worth = |g: &Game, q: PlotIdx| {
+            let (x, y) = g.map.xy(q);
+            g.player_ai_found_value(p, x, y, -1, false, &[])
+        };
+        let poor: Vec<(i32, i32)> = g.map.plot_ids().filter(|&q| (floor..floor * 2).contains(&worth(&g, q))).map(|q| g.map.xy(q)).collect();
+        assert!(!poor.is_empty());
+        crate::testkit::cities_only_where(&mut g, |x, y| poor.contains(&(x, y)));
+        let (us, them) = (g.players[p].team, g.players[PlayerId(1)].team);
+        g.team_ai_set_war_plan(us, them, Some(WarPlanType::WARPLAN_PREPARING_TOTAL), false);
+        let ai = Ai::new();
+        assert!(sites::sites(&ai, &g, p).is_empty(), "none at the raised value");
+        assert!(!sites::lasting_sites(&ai, &g, p).is_empty());
+        g.players[p].turn_active = true;
+        let grp = g.units[u].group.unwrap();
+        let mut v = View::new(&g, p);
+        settler(&ai, &mut g, &mut v, grp, u);
+        assert_ne!(g.units[u].x, 6, "on its way");
     }
 
     /// A settler of a player with cities sets out for a site more than 10 turns away when none is

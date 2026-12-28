@@ -1279,6 +1279,14 @@ two hammers a turn, and the barbarians took such cities within a few turns of fo
   no path into or through danger (`path_dest_valid`, `pathValid`), a wider danger than this AI's
   map -- it founds where it stands. Before, it retried every turn and the civ never had a city:
   5 of 6 such civs in seeds 1-100 were eliminated by turn 300. On seeds 801-944 the fix changed
+- **A poorer site** (since 2026-12-27): costs and war plans raise the lowest value of a site (600, up to
+  eight times that) for *training* settlers. One already trained takes any site worth 600 once its landmass has none
+  above the raised value, or across the water (`sites::lasting_sites`, `sites_by_ship`), under the
+  same rules of escort and risk.
+- **No site at all** (since 2026-12-27): the settler walks to the nearest city and waits there. At 20 turns
+  old, having stood still 5, with no site on its landmass and no way overseas, it is disbanded
+  (`no_use_left`) and its escort goes back to service: idle settlers cost support for 100 turns and more,
+  and one alive keeps us from training another for a site overseas. Before, only the Mercurians did.
   8 of 144 games; 5 civs that died without a city now stand at turn 300 with 1-9 cities and 14-29
   techs (all games: legacy +0.6% at turn 300, eliminations -8%).
   A civ without a city looks for sites within 3 plots of its settlers, then 7, then 14, on the
