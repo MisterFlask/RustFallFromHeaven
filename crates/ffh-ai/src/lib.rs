@@ -195,6 +195,7 @@ impl Controller for Ai {
         let seen = self.played.lock().unwrap().insert(p, turn) == Some(turn);
         let first_call = !seen && !g.players[p].units.iter().any(|&u| g.units.contains(u) && g.unit_has_moved(u));
         if first_call {
+            armies::from_garrisons(g, p); // the field stacks in our cities are armies again
             ext::start_turn(g, p); // units take the Khazad's tunnels before they play
         }
         // The first call's empire decisions read only the view's header (diplomacy, offers, the
@@ -266,7 +267,8 @@ impl Controller for Ai {
         squads::turn(g, p); // squads of one sorted before the turn's attacks (docs/ENGAGEMENTS.md)
         units::play(self, g, &mut v);
         if !v.barbarian {
-            armies::reinforce(g, p); // muster stationary main army and place remaining empire orders
+            armies::reinforce(g, p, &v.campaign.marching()); // muster stationary main army and place remaining empire orders
+            armies::to_garrisons(g, p); // the stacks in our cities defend them in shared squads until the next turn
         }
         squads::turn(g, p); // and for the battles it defends
         if !v.barbarian {
@@ -277,6 +279,14 @@ impl Controller for Ai {
         // Spells may have summoned units or used moves: make sure nothing is left ready.
         units::finalize(g, p);
         self.return_forecasts(g, &mut v);
+    }
+
+    /// The end of the player's turn processing: its cities have trained since it played, and a new
+    /// soldier may stand in a squad of one until its next turn.
+    fn hook(&self, g: &mut Game, h: ffh_core::controller::AiHook) {
+        if let ffh_core::controller::AiHook::PlayerTurnPost(p) = h {
+            squads::after_training(g, p);
+        }
     }
 
     fn choose_production(&self, g: &mut Game, c: CityId) {

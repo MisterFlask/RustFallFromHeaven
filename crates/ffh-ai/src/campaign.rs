@@ -125,6 +125,11 @@ impl Plan {
         self.ops.iter().position(|o| o.groups.contains(&grp))
     }
 
+    /// The groups of the operations past their gathering: they march or strike.
+    pub(crate) fn marching(&self) -> Vec<GroupId> {
+        self.ops.iter().filter(|o| o.phase != Phase::Gather).flat_map(|o| o.groups.iter().copied()).collect()
+    }
+
     /// The city our war operation targets.
     pub fn war_target(&self) -> Option<CityId> {
         self.ops.iter().find(|o| o.civ).map(|o| o.city)

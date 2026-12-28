@@ -483,8 +483,8 @@ impl Game {
 
     /// [`Game::army_form`] without the army sync that follows it (the caller syncs): the starting
     /// squads form their armies before the other starting units get theirs, so they are the 1st
-    /// and 2nd Army.
-    pub(crate) fn army_form_unsynced(&mut self, p: PlayerId, units: &[UnitId]) -> Result<ArmyId, &'static str> {
+    /// and 2nd Army; the AI forms many at once (`armies::from_garrisons`).
+    pub fn army_form_unsynced(&mut self, p: PlayerId, units: &[UnitId]) -> Result<ArmyId, &'static str> {
         self.army_units_plot(p, units)?;
         self.player_drop_unitless_armies(p);
         // An order: the units' waypoints end (waypoint.rs).

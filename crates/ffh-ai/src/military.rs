@@ -571,7 +571,32 @@ pub fn assault(g: &mut Game, v: &View, grp: GroupId, q: PlotIdx) -> bool {
     fought
 }
 
-/// Merge other army units on this plot into `grp` (up to [`MAX_STACK`]), never the raiding party's
+/// Whether the group `o` may join another stack where it stands ([`merge_here`]): led by an army
+/// unit, all of it soldiers, heroes and casters that march with them (not a settler and its
+/// escort), and not healing (the wounded split off to rest, [`heal`]: taken in, they were split off
+/// again) nor mustering (its army would be gone and its picks with it; when it plays it takes the
+/// others in).
+fn may_be_taken_in(g: &Game, o: GroupId) -> bool {
+    alive(g, o)
+        && g.groups[o].activity_type != ActivityType::ACTIVITY_HEAL
+        && g.group_get_head_unit(o).is_some_and(|h| is_army_unit(g, h))
+        && g.groups[o].units.iter().all(|&u| is_army_unit(g, u) || g.unit_is_hero(u) || crate::magic::arcane(g, u))
+        && !group_army(g, o).is_some_and(|a| !g.armies[a].muster_picks.is_empty())
+}
+
+/// The army of group `o` (its head's), if any.
+fn group_army(g: &Game, o: GroupId) -> Option<ArmyId> {
+    g.group_get_head_unit(o).and_then(|h| g.units[h].army).filter(|&a| g.armies.contains(a))
+}
+
+/// Merge the other stacks on this plot into `grp`, up to [`MAX_STACK`]: first those that fit whole,
+/// the largest first; then, in a city of ours, the room left is filled from the smallest that is no
+/// larger than `grp` (the few it leaves behind defend in the city's garrison,
+/// `armies::to_garrisons`; in the field they would stand alone), but never from the main army or a
+/// commissioned one (the rules would give its commission to the stack that took its units). Units only ever go from a smaller
+/// stack to a larger one: a stack that has played still has its moves, so taking units out of any
+/// let every stack on the tile rob the one before it, and 19 units ended as one stack of 8 and
+/// eleven armies of one, which then met a city's attackers one at a time. Never the raiding party
 /// (`raid_wars::party`, while a raid war is on): taken into another army's group, the party was
 /// dissolved on its way and its raid war ended quiet (docs/AI_LOG.md, "The raiding party's walk,
 /// continued").
@@ -579,21 +604,45 @@ fn merge_here(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx) {
     if g.groups[grp].units.len() >= MAX_STACK {
         return;
     }
-    let mut others: Vec<UnitId> = g.map.plots[here].units.iter().copied().filter(|&o| g.units[o].owner == v.p && g.units[o].group != Some(grp) && is_army_unit(g, o)).collect();
-    if !others.is_empty() {
-        if let Some(party) = crate::raid_wars::party(g, v.p).and_then(|a| g.armies[a].group) {
-            others.retain(|&o| g.units[o].group != Some(party));
+    let mut others: Vec<GroupId> = g.map.plots[here].units.iter().filter(|&&o| g.units[o].owner == v.p).filter_map(|&o| g.units[o].group).filter(|&o| o != grp).collect();
+    others.sort();
+    others.dedup();
+    others.retain(|&o| may_be_taken_in(g, o));
+    if others.is_empty() {
+        return;
+    }
+    let party = crate::raid_wars::party(g, v.p).and_then(|a| g.armies[a].group);
+    // Only fresh units join (a group whose members have different moves left would keep
+    // the turn from ending), and none that cannot move (its moves stay full: it would keep the
+    // whole stack where it is).
+    others.retain(|&o| {
+        Some(o) != party && g.groups[o].units.iter().all(|&u| g.unit_moves_left(u) == g.unit_max_moves(u) && g.unit_get_immobile_timer(u) == 0 && g.unit_can_join_group(u, here, grp))
+    });
+    others.sort_by_key(|&o| (std::cmp::Reverse(g.groups[o].units.len()), o));
+    let mut left: Vec<GroupId> = Vec::new();
+    for o in others {
+        let units = g.groups[o].units.clone();
+        if g.groups[grp].units.len() + units.len() > MAX_STACK {
+            left.push(o);
+            continue;
+        }
+        for u in units {
+            g.unit_join_group(u, Some(grp), true);
         }
     }
-    for o in others {
-        if g.groups[grp].units.len() >= MAX_STACK {
-            break;
-        }
-        // Only fresh units join (a group whose members have different moves left would keep
-        // the turn from ending), and none that cannot move (its moves stay full: it would keep the
-        // whole stack where it is).
-        if g.unit_plot(o) == here && g.unit_moves_left(o) == g.unit_max_moves(o) && g.unit_get_immobile_timer(o) == 0 && g.unit_can_join_group(o, here, grp) {
-            g.unit_join_group(o, Some(grp), true);
+    let room = MAX_STACK - g.groups[grp].units.len().min(MAX_STACK);
+    if room == 0 || !g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == v.p) {
+        return;
+    }
+    let kept = |o: GroupId| group_army(g, o).is_some_and(|a| g.armies[a].commissioned || g.armies[a].target_size > 0);
+    let from = left.into_iter().rev().find(|&o| g.groups[o].units.len() <= g.groups[grp].units.len() && !kept(o));
+    if let Some(o) = from {
+        // (Not its head: a head leaving its group marks the group for separation, and it would take
+        // no more units.)
+        let head = g.group_get_head_unit(o);
+        let take: Vec<UnitId> = g.groups[o].units.iter().copied().filter(|&u| Some(u) != head && is_army_unit(g, u)).take(room).collect();
+        for u in take {
+            g.unit_join_group(u, Some(grp), true);
         }
     }
 }
@@ -938,7 +987,7 @@ fn garrison_fill(g: &mut Game, v: &mut View, u: UnitId, here: PlotIdx) -> bool {
     true
 }
 
-/// [`JobKind::Merge`]: the army units on the plot join the group ([`merge_here`]), and a Raiders
+/// [`JobKind::Merge`]: the other stacks on the plot that fit join the group ([`merge_here`]), and a Raiders
 /// stack pillages before its orders (`traits::before_army`). True only when the group is gone.
 fn merge(g: &mut Game, v: &mut View, grp: GroupId, here: PlotIdx) -> bool {
     merge_here(g, v, grp, here);
@@ -1716,6 +1765,123 @@ mod tests {
         assert_ne!(g.units[entangled].group, Some(grp), "nor the entangled Axeman");
         assert!(g.group_can_all_move(grp));
         assert!(!is_army_unit(&g, elemental) && is_army_unit(&g, entangled), "a Held unit serves in no army, an entangled one does");
+    }
+
+    /// Nineteen fresh Axemen in one city become stacks of 8, 8 and 3 as each group plays the merge in
+    /// turn, and playing it again changes nothing: no stack takes units out of one that has played.
+    #[test]
+    fn stacks_on_one_tile_do_not_rob_each_other() {
+        let mut g = crate::testkit::one_landmass_game(21);
+        let p = PlayerId(0);
+        let city = g.player_init_city(p, 4, 5, true, true);
+        let here = g.city_plot(city);
+        let axe = g.d.t::<UnitType>("UNIT_AXEMAN");
+        for _ in 0..19 {
+            let u = g.player_init_unit(p, axe, 4, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+            g.units[u].moves = 0;
+        }
+        let v = View::new(&g, p);
+        let play = |g: &mut Game| {
+            for grp in g.players[p].groups.clone() {
+                if alive(g, grp) && g.group_get_head_unit(grp).is_some_and(|h| is_army_unit(g, h)) {
+                    merge_here(g, &v, grp, here);
+                }
+            }
+            let mut stacks: Vec<(GroupId, usize)> = g.players[p].groups.iter().map(|&o| (o, g.groups[o].units.iter().filter(|&&u| is_army_unit(g, u)).count())).filter(|s| s.1 > 0).collect();
+            stacks.sort_by_key(|s| (std::cmp::Reverse(s.1), s.0));
+            stacks
+        };
+        let first = play(&mut g);
+        assert_eq!(first.iter().map(|s| s.1).collect::<Vec<_>>(), [8, 8, 3]);
+        assert_eq!(play(&mut g), first, "a second pass changes nothing");
+    }
+
+    /// In our city a stack of 5 fills up from one of 4, whichever plays first, and keeps what it took;
+    /// in the field, where the one left behind would stand alone, both stay as they are.
+    #[test]
+    fn a_stack_fills_up_only_from_a_smaller_one() {
+        for (x, want) in [(4, [8, 1]), (7, [5, 4])] {
+            for five_first in [true, false] {
+                let mut g = crate::testkit::one_landmass_game(21);
+                let p = PlayerId(0);
+                g.player_init_city(p, 4, 5, true, true);
+                let here = g.map.plot_xy(x, 5).unwrap();
+                let axe = g.d.t::<UnitType>("UNIT_AXEMAN");
+                let mut stack = |n: usize| {
+                    let units: Vec<UnitId> = (0..n).map(|_| g.player_init_unit(p, axe, x, 5, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
+                    let grp = g.units[units[0]].group.unwrap();
+                    for &u in &units {
+                        g.units[u].moves = 0;
+                        g.unit_join_group(u, Some(grp), true);
+                    }
+                    grp
+                };
+                let (five, four) = (stack(5), stack(4));
+                let v = View::new(&g, p);
+                let order = if five_first { [five, four] } else { [four, five] };
+                for grp in order.into_iter().chain(order) {
+                    merge_here(&mut g, &v, grp, here);
+                }
+                assert_eq!([g.groups[five].units.len(), g.groups[four].units.len()], want, "x {x}, five first {five_first}");
+            }
+        }
+    }
+
+    /// A stack does not take units out of the main army or a commissioned one, though it fits its
+    /// size, and leaves a mustering army whole.
+    #[test]
+    fn a_stack_does_not_break_up_the_main_army() {
+        for mustering in [false, true] {
+            let mut g = crate::testkit::one_landmass_game(21);
+            let p = PlayerId(0);
+            let city = g.player_init_city(p, 4, 5, true, true);
+            let here = g.city_plot(city);
+            let axe = g.d.t::<UnitType>("UNIT_AXEMAN");
+            let mut stack = |n: usize| {
+                let units: Vec<UnitId> = (0..n).map(|_| g.player_init_unit(p, axe, 4, 5, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
+                for &u in &units {
+                    g.units[u].moves = 0;
+                }
+                let a = g.army_form(p, &units).unwrap();
+                (g.armies[a].group.unwrap(), a)
+            };
+            let ((ours, _), (main, a)) = (stack(if mustering { 2 } else { 5 }), stack(4));
+            if mustering {
+                g.armies[a].muster_picks.push((axe, 0));
+            } else {
+                g.armies[a].target_size = 12;
+            }
+            let v = View::new(&g, p);
+            merge_here(&mut g, &v, ours, here);
+            assert_eq!(g.groups[main].units.len(), 4, "mustering {mustering}");
+        }
+    }
+
+    /// A stack leaves alone the wounded that heal and a settler's escort.
+    #[test]
+    fn a_stack_leaves_healing_units_and_escorts_alone() {
+        let mut g = crate::testkit::one_landmass_game(21);
+        let p = PlayerId(0);
+        let city = g.player_init_city(p, 4, 5, true, true);
+        let here = g.city_plot(city);
+        let axe = g.d.t::<UnitType>("UNIT_AXEMAN");
+        let u: Vec<UnitId> = (0..4).map(|_| g.player_init_unit(p, axe, 4, 5, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
+        let settler = g.player_init_unit(p, g.d.t::<UnitType>("UNIT_SETTLER"), 4, 5, Some(UnitAIType::UNITAI_SETTLE), None);
+        for &o in u.iter().chain([&settler]) {
+            g.units[o].moves = 0;
+        }
+        let of = |g: &Game, o: UnitId| g.units[o].group.unwrap();
+        let escort = of(&g, u[2]);
+        g.unit_join_group(settler, Some(escort), true);
+        g.units[u[3]].damage = 50;
+        let resting = of(&g, u[3]);
+        g.group_set_activity_type(resting, ActivityType::ACTIVITY_HEAL);
+        let v = View::new(&g, p);
+        let grp = of(&g, u[0]);
+        merge_here(&mut g, &v, grp, here);
+        assert_eq!(of(&g, u[1]), grp, "the fresh Axeman joins");
+        assert_eq!((of(&g, u[2]), of(&g, settler)), (escort, escort), "the settler keeps its escort");
+        assert_eq!(of(&g, u[3]), resting, "the wounded one rests");
     }
 
     /// An idle stack passes over a nearer city of ours behind closed borders and walks to the one it

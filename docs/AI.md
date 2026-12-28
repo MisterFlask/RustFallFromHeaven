@@ -334,7 +334,10 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
    targets (`armies::prepare`), the content turn, outposts, caravans, then the operation
    (`campaign::plan`), the military jobs (`military_alloc::plan`: the relief of besieged cities, then
    the alarm; see "Field armies"), barrages (`casting::barrage`) and the sorting of squads of one
-   (`squads.rs`, again after the units have moved). `armies::reinforce` musters after the units.
+   (`squads.rs`, again after the units have moved, and once more when the cities have trained the
+   turn's units). `armies::reinforce` musters after the units, and
+   `armies::to_garrisons` then puts the stacks in our cities into their garrisons for the night
+   (`armies::from_garrisons` makes them armies again first thing in the turn; "Armies").
 5. **Units** (`units.rs`): promotions and upgrades first, for every unit but the city guards, which
    the rules keep up to date. A land fighter picks its two career promotions (docs/PROMOTIONS.md),
    each the best of the options offered: its match to the unit's stats, few copies already
@@ -1431,7 +1434,11 @@ docs/AI_ARCHITECTURE.md, "Build status", 3a):
 
 1. follow through a group attack the rules queued (`ai_group_attack`);
 2. become the garrison of an undefended city of ours it stands in;
-3. merge the army units on its plot (up to 8; only units with full moves, and none that cannot move:
+3. merge the other stacks on its plot, each whole while they fit in 8, the largest first; in a city of
+   ours, fill up from a stack no larger than itself (never from a larger one: stacks that had played
+   were robbed by the next; nor from the main army or a commissioned one; a healing stack, an escort and
+   a mustering army are left alone; only
+   units with full moves, and none that cannot move:
    the Tower of the Elements' Held guardians serve in no army, and `units::play` takes a Held unit out
    of a group that can otherwise move);
 4. take an enemy city at war, plan or not, that it reaches this turn and finds empty, or that is
@@ -2804,6 +2811,8 @@ marching recruits").
   (`armies::drop_muster_picks`, from `production::emergency`), as a governed one drops its empire
   orders. `coming` counts a directly ruled city's own field order as the first one behind its lead
   orders (a pick may lead its queue).
+  An army the war's operations march or strike with (`campaign::marching`) places no muster: its next
+  step would end it, and the pool's first pick would lose its production. The cities get the orders.
 - **The military civic** (docs/MUSTER.md, section 9; 2026-12-01, a rules change, not measured).
   `empire::civic_value`: while the soldiers' upkeep curve costs gold the commissions would lift
   (`armies::commission_saving`: the curve's cost less its cost with the largest land armies of two
@@ -2831,7 +2840,8 @@ marching recruits").
   up when the cap is full; then the largest other armies of two or more units by places, then the
   older. A commissioned main army in one of our cities musters from the pool (`pool_muster`):
   every unit it lacks, each as `reinforcement_unit` would choose with the earlier picks counted,
-  up to the commission's places (four of the player's squads, 20 at full squad size), in one command
+  up to the commission's places (four of the player's squads, 20 at full squad size) and as many as
+  the pool pays within `ORDER_HORIZON` (20) turns, the rest left to the cities, in one command
   per role (no `can_spare`, no "one at a time": every city pays); the picks count in `shortfall` and
   the siege share, so no empire order is placed for them. In `military::army`, after the war's
   operations (`campaign::act`) and before the hunt and the gathering, `armies::commissioned_move`: a
@@ -2852,6 +2862,14 @@ marching recruits").
   at the front (`production::clear_own_orders`); the one case that drops them is a governed city
   in danger (`governor::yield_to_defense`, above); a unit of an empire order is the army's, not the
   city's own fighter for the emergency switch.
+- **One garrison overnight** (`armies::to_garrisons`, `from_garrisons`; 2026-12-27). Squads never
+  mix armies, so five field units in five groups in a city were five squads of one, and its attackers
+  met them one after another. At the end of the turn, before the squads are sorted, every land army in
+  one of our cities joins the garrison: not the main army, a commissioned one, one with muster
+  picks, one with a standing order, disbanding, or followed by a fleet or a vassal, nor the raiding party, nor a group with a
+  hero in it. Only the army goes; the groups and their orders stay. At the start of the next turn,
+  before diplomacy looks for a raiding party, each group led by a field unit is an army again, so it
+  attacks in its own squads and the main army and commissions are chosen among the same armies.
 - **Defenders in the garrison.** A city defender that walked to another of its cities was an army
   of one there (the rules keep an army that enters a city an army); it joins that city's garrison,
   so the garrison shows what holds the city and the Military screen only the field armies (a taken-over
