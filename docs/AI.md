@@ -3628,7 +3628,9 @@ buildings among them whose effects are in the rules' code are valued (`code_effe
   fighter. At peace he goes to the nearest reachable (12 turns) revealed city of a civ we are not
   at war with whose owner culture is below 20 and whose culture rate is 0 (none under No City
   Flipping From Culture, where the city never changes hands; one Disrupt a turn
-  drains one point on average, so a city producing culture never falls) and casts every turn:
+  drains one point on average, so a city producing culture never falls) and casts every turn
+  (with no such city and no war prepared he goes on tour since 2026-12-27: Entertain in the rival city
+  that pays most over 30 turns, by sheltered steps, `balseraphs::entertain`):
   1-10 cities a game in traced games (about 3). Development: win 17.5% -> 20.0% (5 / 4),
   share@300 +168 (t 2.16), share@end +267 (t 1.52), cities +1.1 at turn 300 (t 2.4). Revelry (a
   golden age at 25 population) stays with the default timing. Risk: each flip costs -4 attitude

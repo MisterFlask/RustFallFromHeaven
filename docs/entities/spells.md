@@ -2318,7 +2318,7 @@ stay (changes from FFH2). Loki may enter any territory.
 
 **Playing it well.** Ends a city's unhappiness for two turns in a pinch, or milks gold from rivals' big cities while Loki waits for a Disrupt target.
 
-**AI: Incidental.** It lives in Python and keeps FfH's flat weight of 50, so the end-of-turn choice (`casting::end_turn`, FfH's `casting::choose_spell` when nothing `magic.rs` models is worth more) casts it whenever Loki ends a turn in a city where it is allowed, whether or not the city needs happiness. Until 2026-12-08 Create Puppet's 1000 always won that choice, so it was never cast; a bound summon is never cast. His turn hook casts only Disrupt (`civs/balseraphs.rs`).
+**AI: Incidental.** It lives in Python and keeps FfH's flat weight of 50, so the end-of-turn choice (`casting::end_turn`, FfH's `casting::choose_spell` when nothing `magic.rs` models is worth more) casts it whenever Loki ends a turn in a city of ours, whether or not the city needs happiness. In rivals' cities it is Directed: at peace, with nothing to Disrupt, Loki plays the one that pays most (`balseraphs::entertain`). Until 2026-12-08 Create Puppet's 1000 always won that choice, so it was never cast; a bound summon is never cast.
 
 ### Escape (`SPELL_ESCAPE`)
 *Unit spell · Chanter (the Amurite Assassin) · not for the barbarians · AI weight 0*
