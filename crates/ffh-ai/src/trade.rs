@@ -450,17 +450,20 @@ pub(crate) fn gold_for_price(g: &Game, payer: PlayerId, payee: PlayerId, want: i
 }
 
 /// The gold a turn with which `payer` meets a price of `want` deal points of `payee`
-/// ([`gold_per_turn_trade_val`] at the payee's percentage, rounded up), when the payer still keeps
-/// its target share of research without losing gold (`finance::Finance::gold_at_target`: what the
-/// treasury does this turn is the slider's doing) and the payment costs it no more than `want` (and
-/// the rounding up).
+/// ([`gold_per_turn_trade_val`] at the payee's percentage, rounded up), when the payment costs it
+/// no more than `want` (and the rounding up) and leaves it, at its *peacetime* share of research
+/// (what the treasury does this turn is the slider's doing), a surplus of a tenth of its commerce:
+/// the deal binds it for 20 turns, a war it pays for with a lower share ends sooner, and its costs
+/// grow. (Without that room a civ bought resource after resource until nothing was left, and a few
+/// turns later paid for them with its research.)
 fn gold_per_turn_for_price(g: &Game, payer: PlayerId, payee: PlayerId, want: i32) -> Option<i32> {
     let one = |q: PlayerId| g.d.defines.peace_treaty_length.max(1) as i64 * gold_trade_value_percent(g, q).max(1) as i64;
     let gpt = (want.max(0) as i64 * 100 + one(payee) - 1) / one(payee);
     let gpt = i32::try_from(gpt).ok().filter(|&n| n > 0)?;
     let ours = (gpt as i64 - 1) * one(payer) / 100;
     let item = gold_per_turn_item(gpt);
-    (gpt <= crate::finance::state(g, payer).gold_at_target && ours <= want as i64 && g.player_can_trade_item(payer, payee, &item, true)).then_some(gpt)
+    let room = crate::economy::gold_at_research(g, payer, crate::finance::target_research(false)) - crate::finance::state(g, payer).commerce / 10;
+    (gpt <= room && ours <= want as i64 && g.player_can_trade_item(payer, payee, &item, true)).then_some(gpt)
 }
 
 /// The resources of `other`'s that `p` would buy, with their worth to `p`, the most wanted first
