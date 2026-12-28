@@ -180,7 +180,9 @@ pub(crate) fn delve_worth_digging(g: &Game, p: PlayerId, least: i32) -> bool {
         return false;
     }
     let hills: Vec<PlotIdx> = g.map.plot_ids().filter(|&t| lk::delve_hill_ok(g, p, t)).collect();
-    hills.iter().enumerate().any(|(i, &a)| hills[i + 1..].iter().any(|&b| distance(g, a, b) <= lk::DELVE_RANGE && delve_saves(g, &cities, a, b) >= least))
+    // (A tunnel saves no more than its own length, and a plot of rounding: the others are not measured.)
+    let long = |a, b| (least - 1..=lk::DELVE_RANGE).contains(&distance(g, a, b));
+    hills.iter().enumerate().any(|(i, &a)| hills[i + 1..].iter().any(|&b| long(a, b) && delve_saves(g, &cities, a, b) >= least))
 }
 
 fn the_delve(g: &mut Game, p: PlayerId) {

@@ -4,7 +4,7 @@
 //! rest holds, unless the civilization's own condition, [`civ_gate`], waits for a use). Once a
 //! turn, after the empire decisions, a player with no cast pending and
 //! no ritual under way starts it in its city with the most production, when it has no settler to
-//! found with ([`expanding`]), no city in peril, and the price is right: that city completes it within
+//! found with ([`expanding`]) nor one in training in that city, no city in peril, and the price is right: that city completes it within
 //! [`MAX_TURNS`] turns ([`MOMENT_TURNS`] when the spell is for the fighting now), and a repeat, whose
 //! cost has doubled, takes at most [`REPEAT_EMPIRE_TURNS`] turns of the whole empire's production. A
 //! spell that defends our land from the enemies on it now (`world_spells::defends_now`) waits for neither
@@ -75,6 +75,11 @@ fn expanding(ai: &Ai, g: &Game, p: PlayerId, c: CityId) -> bool {
         || crate::expansion::settler_choice(ai, g, c, p, 0, 0) != crate::expansion::SettlerPlan::No
 }
 
+/// Is a settler the first build of city `c`? The ritual, put in front of it, would hold it back.
+fn trains_settler(g: &Game, c: CityId) -> bool {
+    g.cities[c].order_queue.first().is_some_and(|o| o.order_type == OrderType::ORDER_TRAIN && o.data2 == UnitAIType::UNITAI_SETTLE.i())
+}
+
 /// Is the price of ritual `pr` in city `c` of `p` right (module doc)?
 fn affordable(g: &Game, p: PlayerId, c: CityId, pr: ProjectType, max_turns: i32) -> bool {
     if g.city_production_turns_left_project(c, pr, 0) > max_turns {
@@ -110,7 +115,7 @@ pub fn turn(ai: &Ai, g: &mut Game, v: &View) {
         return;
     }
     // (A city about to fall builds a defender, not the ritual that would save the others.)
-    if if defends { in_danger(g, c) } else { expanding(ai, g, p, c) } {
+    if if defends { in_danger(g, c) } else { expanding(ai, g, p, c) || trains_settler(g, c) } {
         return;
     }
     // (An empire order stays at the head of the queue.)
@@ -281,6 +286,11 @@ mod tests {
         assert!(!started(&mut g), "land to found on");
         crate::testkit::cities_only_where(&mut g, |_, _| false);
         assert!(started(&mut g), "one city, and no more to come");
+        // A settler half trained is finished first, however many cities we have.
+        g.city_clear_order_queue(c);
+        assert!(!trains_settler(&g, c));
+        g.city_push_order(c, OrderType::ORDER_TRAIN, d.t::<UnitType>("UNIT_SETTLER").i(), UnitAIType::UNITAI_SETTLE.i(), false, false, false, true);
+        assert!(trains_settler(&g, c));
         g.players[us].world_ritual_completions = 1;
         assert!(!started(&mut g), "twice the price for one city");
     }
