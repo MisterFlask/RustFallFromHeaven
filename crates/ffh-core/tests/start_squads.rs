@@ -158,3 +158,28 @@ fn a_deity_ai_starts_with_one_lucian() {
     assert_eq!(count("UNIT_LUCIAN"), 1);
     assert!(count("UNIT_SETTLER") >= 2, "the other free units are multiplied");
 }
+
+/// An Arcane leader starts with one Adept on its starting plot, outside the field squad, an AI of any
+/// difficulty too; no other leader does.
+#[test]
+fn an_arcane_leader_starts_with_an_adept() {
+    let d = ffh_data::global();
+    for handicap in ["HANDICAP_NOBLE", "HANDICAP_DEITY"] {
+        let mut setup = GameSetup::from_options(d, &SetupOptions::new(d, 3, "WORLDSIZE_SMALL", 6));
+        setup.handicap = d.t::<HandicapType>(handicap);
+        for (slot, civ, leader) in [(0, "CIVILIZATION_AMURITES", "LEADER_DAIN"), (1, "CIVILIZATION_BANNOR", "LEADER_CAPRIA")] {
+            setup.players[slot].civ = Some(d.t::<CivilizationType>(civ));
+            setup.players[slot].leader = Some(d.t::<LeaderHeadType>(leader));
+        }
+        let mut g = Game::new(d, setup);
+        g.game_init();
+        let adept = d.t::<UnitType>("UNIT_ADEPT");
+        let adepts = |p: PlayerId| g.players[p].units.iter().copied().filter(|&u| g.units[u].unit_type == adept).collect::<Vec<_>>();
+        let dain = adepts(PlayerId(0));
+        assert_eq!(dain.len(), 1, "{handicap}");
+        assert_eq!(Some(g.unit_plot(dain[0])), g.player_get_starting_plot(PlayerId(0)));
+        assert!(!g.units[dain[0]].has_promotion[d.t::<PromotionType>("PROMOTION_POTENCY")], "Arcane gives no Potency");
+        check_start(&g, PlayerId(0));
+        assert!(adepts(PlayerId(1)).is_empty(), "{handicap}: Capria is not Arcane");
+    }
+}

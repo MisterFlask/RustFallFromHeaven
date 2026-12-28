@@ -88,6 +88,7 @@ fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, perman
         raid_war_squads,
         city_perk_level_change,
         mana_tile_commerce,
+        starting_unit_class,
         // The perk traits' keys (docs/ROLLED_PERKS.md): nothing applies a perk, and a perk is no
         // leader's trait and never selectable, so no help shows them.
         house_perk_tier: _,
@@ -267,6 +268,9 @@ fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, perman
     if *city_perk_level_change != 0 {
         let base = ffh_core::city::specialties::PERK_CULTURE_LEVEL;
         b.push_str(&format!("{NEWLINE}[ICON_BULLET]Cities choose their city perk at culture level {} instead of {base}", (base + city_perk_level_change).max(1)));
+    }
+    if let Some(unit) = starting_unit_class.filter(|_| !joins_late).and_then(|c| civ_unit(d, civ, c)) {
+        b.push_str(&format!("{NEWLINE}[ICON_BULLET]Starts the game with 1 {}", display(d, unit)));
     }
     if *mana_tile_commerce != 0 {
         b.push_str(&format!("{NEWLINE}[ICON_BULLET]{mana_tile_commerce:+} [ICON_COMMERCE] on tiles with mana"));
@@ -1026,6 +1030,11 @@ mod tests {
             assert!(help("TRAIT_RAIDERS").contains(line), "{}", help("TRAIT_RAIDERS"));
         }
         assert!(help("TRAIT_ARCANE").contains("[ICON_BULLET]+4 [ICON_COMMERCE] on tiles with mana"), "{}", help("TRAIT_ARCANE"));
+        assert!(help("TRAIT_ARCANE").contains("[ICON_BULLET]Starts the game with 1 Adept"), "{}", help("TRAIT_ARCANE"));
+        assert!(!help("TRAIT_ARCANE").contains("Potency"), "{}", help("TRAIT_ARCANE"));
+        let clan = trait_help(d, d.t::<TraitType>("TRAIT_ARCANE"), Some(d.t::<CivilizationType>("CIVILIZATION_CLAN_OF_EMBERS")));
+        assert!(clan.contains("Starts the game with 1 Shaman"), "{clan}");
+        assert!(!leader_help(d, d.t::<LeaderHeadType>("LEADER_ORRICK_SOUNDER"), None).contains("Starts the game with"), "a leader who only joins later");
         let techs = "Cannot research the technologies that found religions";
         assert!(help("TRAIT_AGNOSTIC").contains(techs), "{}", help("TRAIT_AGNOSTIC"));
         assert!(!help("TRAIT_ICONOCLAST").contains(techs), "{}", help("TRAIT_ICONOCLAST"));

@@ -74,6 +74,9 @@ pub struct TraitInfo {
     /// This game's: commerce its player's tiles with mana give on top of their own (the Arcane
     /// trait's 4; `Game::player_mana_tile_commerce`).
     pub mana_tile_commerce: i32,
+    /// This game's: a unit its player starts the game with, on the starting plot (the Arcane trait's
+    /// Adept; `Game::player_init_trait_units`).
+    pub starting_unit_class: Option<UnitClassType>,
     // ---- The perk traits (docs/ROLLED_PERKS.md): kept in the data, applied by nothing since
     // Houses were removed (2026-11-28); read only for a perk ----
     /// 1 to 3 for a perk trait (`TRAIT_PERK_<FAMILY>_<tier>`), 0 for an ordinary trait. A perk
@@ -157,6 +160,7 @@ pub fn read_trait(rd: &Rd) -> TraitInfo {
         raid_war_squads: rd.int("raid_war_squads"),
         city_perk_level_change: rd.int("city_perk_level_change"),
         mana_tile_commerce: rd.int("mana_tile_commerce"),
+        starting_unit_class: rd.rf("starting_unit_class"),
         house_perk_tier: rd.int("house_perk_tier"),
         house_perk_family: rd.string("house_perk_family"),
         house_requires_coastal: rd.bool("house_requires_coastal"),

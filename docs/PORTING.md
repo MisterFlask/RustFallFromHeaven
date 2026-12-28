@@ -243,6 +243,13 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   takes no other improvement. Why: it rewards settling by mana, and pays before the first Adepts. A
   city site counts it (`player_ai_found_value`). A game saved before it has the yields of its Arcane
   players' tiles calculated again on load (save format 113).
+- **Arcane starts with an Adept, and gives no Potency** (2026-12-28, the owner's request).
+  `TRAIT_ARCANE` has `starting_unit_class` UNITCLASS_ADEPT: its leader starts the game with one Adept
+  (the Clan of Embers' and the Doviello's Shaman) on the starting plot, beside the field squad
+  (`Game::player_init_trait_units`). FFH2's free Potency for arcane units is gone from the trait:
+  casters gain experience as every other leader's do. Why: Potency gave nothing before the first caster
+  was trained, about turn 100 for an AI. Spiritual still gives its disciples Potency. Casters of a game
+  saved before it keep the Potency they have, and no Adept is added to it.
 - **Samhain starts a golden age** (2026-12-28, the owner's request): of the normal length, for its
   builder, beside the happiness and the Frostlings. One turn is added for the turn that completes the
   ritual, as for a building's golden age. Why: the Illians' religious techs and rituals gave them units

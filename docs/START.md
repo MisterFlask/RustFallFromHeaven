@@ -30,6 +30,9 @@ squad from its founding (docs/SIEGES.md), so the capital's guards take the home 
   civilization now): a list of unit classes filling the base squad size
   (`ENGAGEMENT_SQUAD_PLACES_BASE`, 3; the Doviello 2 Militia, their squads hold one fewer). A class is the civilization's own unit (`civ_unit`: the
   Clan of Embers' Goblin, the Malakim's Lightbringer); a class the civilization lacks is skipped.
+- **The Arcane trait's Adept** (since 2026-12-28; `starting_unit_class` in data/json/traits.jsonc,
+  `player_init_trait_units`): one, on the starting plot, in a group of its own, never multiplied. It
+  chooses its first sphere once the capital's Palace gives mana.
 - **The handicap's units** as before: the starting defense, worker and explore units of the
   handicap and, for an AI, its AI extras (`ai_starting_defense_units` and the like). The Deity AI
   multiplier (`ai_starting_unit_multiplier`) multiplies the civilization's free units, not the

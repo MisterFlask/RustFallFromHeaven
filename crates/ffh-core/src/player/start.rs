@@ -84,6 +84,7 @@ impl Game {
 
         // This game's starting squads (docs/START.md): after the civilization's free units.
         self.player_init_start_squads(p);
+        self.player_init_trait_units(p);
 
         let mut free_count = d.handicaps[handicap].starting_defense_units;
 
@@ -163,6 +164,23 @@ impl Game {
         for a in formed {
             if self.armies.contains(a) {
                 let _ = self.squad_auto_sort_body(p, plot, crate::army::SquadBody::Army(a));
+            }
+        }
+    }
+
+    /// The units the leader's traits start with (`starting_unit_class`; not in FFH2: the Arcane
+    /// trait's Adept, or its civilization's own in its place), beside the starting squad and on the
+    /// same plot. Not multiplied by the handicap's AI unit multiplier.
+    fn player_init_trait_units(&mut self, p: PlayerId) {
+        let d = self.d;
+        let civ = civ_of(self, p);
+        let Some(plot) = self.player_get_starting_plot(p) else {
+            return;
+        };
+        let (x, y) = self.map.xy(plot);
+        for t in d.traits.keys().filter(|&t| self.players[p].traits[t]).collect::<Vec<_>>() {
+            if let Some(unit) = d.traits[t].starting_unit_class.and_then(|class| d.civ_unit(civ, class)) {
+                self.player_init_unit(p, unit, x, y, None, None);
             }
         }
     }
