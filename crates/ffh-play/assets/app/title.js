@@ -1,7 +1,7 @@
 // The title screen: the game's front page. It shows at boot while the client connects, stays when
 // there is no game (Continue, New game, Load game, How to play, Options), fades out when a game is
 // running, and comes back from the game menu's "Main menu" (then with Resume). The valley and
-// the time-lapse of the world falling to Hell over it (title_doom.js) share one drifting frame.
+// the burn between paintings (title_doom.js) share one drifting frame.
 // The front page needs no game and works without WebGL.
 
 import * as api from "./api.js";
@@ -11,17 +11,16 @@ import { look, UI } from "./look.js";
 import { saveTurn, whenText } from "./screens.js";
 import { titleDoom } from "./title_doom.js";
 
-/** The backdrop's picture. */
-const BACKDROP = new URL("./title/hd2d.webp", import.meta.url).href;
+const SCENES = ["hd2d", "winter", "twilight"].map(
+  name => new URL(`./title/${name}.webp`, import.meta.url).href,
+);
 
-/** The backdrop: the picture, its drift (style.css `title-drift`) and the time-lapse of the world
- *  falling to Hell over it (title_doom.js, where WebGL runs in hardware and motion is welcome),
- *  paused while the screen is hidden. */
+/** Keep the painting, drift and burn together while the menu is visible. */
 class Backdrop {
   constructor(el) {
     this.el = el;
     try {
-      this.doom = titleDoom(el.querySelector(".title-scene"));
+      this.doom = titleDoom(el.querySelector(".title-scene"), SCENES);
     } catch {
       this.doom = null;
     }
@@ -57,7 +56,7 @@ export function initTitle(handlers) {
   actions = handlers;
   el = document.getElementById("title-screen");
   if (!el) return;
-  const scene = h("img.title-scene", { src: BACKDROP, alt: "", decoding: "async", draggable: "false" });
+  const scene = h("img.title-scene", { src: SCENES[Math.floor(Math.random() * SCENES.length)], alt: "", decoding: "async", draggable: "false" });
   const backdrop = h("div.title-backdrop", { "aria-hidden": "true" }, h("div.title-picture", scene));
   el.replaceChildren(
     backdrop,
