@@ -112,8 +112,9 @@ fn courthouse(g: &Game, p: PlayerId, c: CityId) -> Option<(i32, i32)> {
 }
 
 /// [`courthouse`] of a city `p` takes, still its old owner's: what `p` may build anywhere.
-fn conquered_courthouse(g: &Game, p: PlayerId) -> Option<(i32, i32)> {
-    let civ = g.player_get_civilization_type(p)?;
+fn conquered_courthouse(g: &Game, p: PlayerId, c: CityId) -> Option<(i32, i32)> {
+    // (As `city_civilization_type` will have it once the city is `p`'s.)
+    let civ = g.cities[c].civ.filter(|_| g.players[p].assimilation).or(g.player_get_civilization_type(p))?;
     g.d.buildings.iter_enumerated()
         .filter(|(_, info)| info.maintenance_modifier < 0)
         .filter(|&(b, info)| info.building_class_type.is_some_and(|k| g.d.civ_building(civ, k) == Some(b) && g.d.building_classes[k].max_global_instances <= 0 && g.d.building_classes[k].max_player_instances <= 0))
@@ -202,7 +203,7 @@ impl Books {
             distance: g.player_distance_maintenance_times100(self.p, city.x, city.y, population, None) as i64 * 100 / dm,
             colony: colony(g, self.p, c),
             modifier: 0,
-            courthouse: conquered_courthouse(g, self.p),
+            courthouse: conquered_courthouse(g, self.p, c),
             capital: false,
         }
     }

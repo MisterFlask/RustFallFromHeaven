@@ -363,6 +363,7 @@ reader | core_value | cards_economy.rs | post_site_value trading_posts | handled
 reader | core_value | cards_world_spells.rs | transmutation_charter | handled | - | the resource to turn another into by player_ai_bonus_val (the row above)
 
 # --- Readers of a civilization's own units and buildings -----------------------------------------
+reader | civ_table | city_plans.rs | conquered_courthouse | handled | - | the city is still its old owner's: the founder's version for an assimilating conqueror, as city_civilization_type
 reader | civ_table | research/unlocks.rs | building | handled | - | asks city_civilization_type
 reader | civ_table | research/unlocks.rs | veterans | safe | - | a unit's own civilization, as the rules' upgrades ask
 reader | civ_table | research.rs | siege_step_tech | handled | - | player_offers_unit; the owner's table only puts its own engine first
