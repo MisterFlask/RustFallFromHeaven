@@ -4055,7 +4055,7 @@ ritual under way, no city in peril, and the
 civilization's own condition (`world_rituals::civ_gate`), it starts the ritual in its city with the
 most production when that city completes it within 20 turns (`MAX_TURNS`). Since 2026-12-27 the price counts too: a
 player of fewer than 4 cities with a settler to found with (`expanding`: `expansion::settler_choice`, or one alive or in
-training with a site left) trains that first, a repeat costs at most 8 turns of all its cities' production
+training with a site left) trains that first, a city of any empire finishes the settler it is training (`trains_settler`), a repeat costs at most 8 turns of all its cities' production
 (`REPEAT_EMPIRE_TURNS`; the 20 turns alone let two-city empires spend most of turns 30 to 85 on
 rituals of 200 and 400 hammers), and a spell whose effect is gone in a few turns (Veil of Night, Warcry, March of the Trees) must come within 8 (`MOMENT_TURNS`). One city is enough when it has nowhere to found. A spell that
 defends our land from enemies on it (`world_spells::defends_now`: March of the Trees, Sanctuary) waits for neither the
@@ -4097,7 +4097,8 @@ Lacuna are history. Their AI now:
   fights for every 25 hammers of its cost: 4, then 8, then 16 (the Mud Golem, a worker, does not count; `world_rituals::civ_gate`). The same gate holds Hyborem's Whisper until three Ashen Veil cities
   qualify, Rally until the Bannor run Crusade, For the Horde without another civilization on a landmass of the Clan's, The
   Delve until a tunnel between two free hills of the Khazad would save 4 plots or more between two of their cities (8 for the
-  second, 16 for the third: twice the use at twice the price, as for Upgrade), and
+  second: twice the use at twice the price, as for Upgrade; the third would need 16, more than a tunnel of at most
+  10 plots can save, so there are two unless Birthright Regained takes a doubling back), and
   Wellspring until the Amurites own a plot that can take one.
 - **Wellspring** (Amurites, `civs/amurites.rs::wellspring`; placed by the player with
   `Game::player_place`, no unit needed): with a charge, the valid plot nearest
