@@ -2678,7 +2678,7 @@ mod tests {
         crate::testkit::remove_guards(&mut g);
         let (t, master) = (g.players[p].team, g.players[PlayerId(1)].team);
         g.team_meet(t, master, false);
-        g.team_assign_vassal(t, master, false);
+        g.team_set_vassal(t, master, true, false);
         assert!(g.team_is_a_vassal(t));
         g.teams[t].vassal_mandate = ffh_core::vassals::VassalMandate::Economy;
         g.players[p].gold_per_turn = 500;
@@ -2686,7 +2686,8 @@ mod tests {
         for x in [6, 7, 8, 9] {
             g.player_init_unit(p, warrior, x, 5, Some(UnitAIType::UNITAI_ATTACK), None);
         }
-        for _ in 0..4 {
+        // (The three soldiers of a city's free garrison are not field soldiers.)
+        for _ in 0..3 {
             g.player_init_unit(p, warrior, 5, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
         }
         for _ in 0..2 {
@@ -2696,7 +2697,7 @@ mod tests {
         crate::finance::disband_military(&mut g, p);
         let field = |g: &Game| g.players[p].units.iter().filter(|&&u| g.units[u].unit_type == warrior && g.map.plots[g.unit_plot(u)].plot_city.is_none()).count();
         let ships = g.players[p].units.iter().filter(|&&u| g.units[u].unit_type == galley).count();
-        assert_eq!((field(&g), ships, garrison(&g, p, g.city_plot(c)).0), (2, 2, 4));
+        assert_eq!((field(&g), ships, garrison(&g, p, g.city_plot(c)).0), (2, 2, 3));
         let asks = |g: &Game| decide(&crate::Ai::new(), g, c).map(|(_, why)| why);
         assert_ne!(asks(&g), Some("barbarian_force"));
         g.teams[t].vassal_mandate = ffh_core::vassals::VassalMandate::Steady;

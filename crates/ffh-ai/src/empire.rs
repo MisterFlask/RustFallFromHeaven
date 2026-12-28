@@ -1082,7 +1082,8 @@ mod tests {
         let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_BANNOR"]);
         let d = g.d;
         let p = PlayerId(0);
-        let c = g.player_init_city(p, 6, 5, true, true);
+        g.player_init_city(p, 6, 5, true, true);
+        let c = g.player_init_city(p, 12, 5, true, true);
         let (despotism, god_king) = (d.t::<CivicType>("CIVIC_DESPOTISM"), d.t::<CivicType>("CIVIC_GOD_KING"));
         let option = d.civics[despotism].civic_option_type.unwrap();
         g.player_set_civics(p, option, Some(despotism));
@@ -1090,8 +1091,8 @@ mod tests {
         g.players[p].ai_civic_timer = 0;
         g.players[p].revolution_timer = 0;
         g.set_game_turn(20); // a review turn for player 0
-        // (Commerce is worth the same under both.)
-        g.city_set_base_yield_rate(c, YieldType::YIELD_PRODUCTION, 2000);
+        // (Outside the capital, where God King adds nothing to it.)
+        g.city_set_base_yield_rate(c, YieldType::YIELD_PRODUCTION, 20000);
         let mut new = g.players[p].civics.clone();
         new[option] = Some(god_king);
         let gain = civic_value(&g, p, god_king) - civic_value(&g, p, despotism);

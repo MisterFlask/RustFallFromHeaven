@@ -760,18 +760,24 @@ mod tests {
     /// them, and they stay in it.
     #[test]
     fn a_governed_lifeboat_keeps_its_extra_defenders() {
-        let (mut g, cities) = governed(&[(4, 5), (12, 5)]);
+        // (A mortal civilization: the demonic ones hold no lifeboats.)
+        let (mut g, cities) = governed_with(&["CIVILIZATION_BANNOR"], &[(4, 5), (12, 5)]);
         let (capital, c) = (cities[0], cities[1]);
         g.player_init_city(P1, 16, 7, true, true);
         crate::testkit::remove_guards(&mut g);
-        let quotas = |g: &Game, c| (garrison_need(g, c, 0, true), crate::units::garrison_quota(g, &crate::view::View::new(g, P0), c));
-        let before = [quotas(&g, capital), quotas(&g, c)];
+        // (Beside what deters the rivals, who want a lifeboat more than another city.)
+        let quotas = |g: &Game, c| {
+            let rivals = crate::defense::rival_defenders(g, c);
+            (garrison_need(g, c, 0, true) - rivals, crate::units::garrison_quota(g, &crate::view::View::new(g, P0), c) - rivals)
+        };
+        let guards = |g: &Game| crate::victory::guard(g, c) + crate::ending::guard(g, c);
         let legendary = g.culture_threshold(g.d.t::<CultureLevelType>("CULTURELEVEL_LEGENDARY"));
         g.city_set_culture(c, P0, legendary, true, true);
+        let (before, had) = ([quotas(&g, capital), quotas(&g, c)], guards(&g));
         g.global_counter = g.global_counter_limit;
         g.armageddon_do_turn();
         assert!(g.armageddon_began() && g.city_is_lifeboat(c));
-        let more = crate::ending::guard(&g, c);
+        let more = guards(&g) - had;
         assert!(more > 0);
         assert_eq!(quotas(&g, c), (before[1].0 + more, before[1].1 + more));
         assert_eq!(quotas(&g, capital), before[0], "only the lifeboat");
