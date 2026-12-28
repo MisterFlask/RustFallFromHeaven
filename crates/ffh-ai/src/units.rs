@@ -638,7 +638,10 @@ pub(crate) fn fights_by_magic(g: &Game, u: UnitId) -> bool {
 
 /// The enemies and the ground a unit's career should be made for ([`Outlook::of`]).
 struct Outlook {
+    /// The enemies that take the field.
     foes: Vec<UnitId>,
+    /// Their cities' guards (docs/SIEGES.md), five to a city: met only in our attacks on a city.
+    guards: Vec<UnitId>,
     ground: Vec<PlotIdx>,
     /// Percent of its blows that fall in our attacks on a city (a judgement by its job).
     cities: i32,
@@ -663,14 +666,15 @@ impl Outlook {
                 .collect()
         };
         let enemies: Vec<PlayerId> = civs.iter().copied().filter(|&o| g.at_war(team, g.players[o].team) || next == Some(g.players[o].team)).collect();
-        let mut foes = foes_of(&enemies);
-        if foes.is_empty() {
+        let mut known = foes_of(&enemies);
+        if known.is_empty() {
             let met: Vec<PlayerId> = civs.into_iter().filter(|&o| g.teams[team].has_met[g.players[o].team]).collect();
-            foes = foes_of(&met);
+            known = foes_of(&met);
         }
-        if foes.is_empty() {
-            foes = foes_of(&[g.barbarian_player()]);
+        if known.is_empty() {
+            known = foes_of(&[g.barbarian_player()]);
         }
+        let (guards, foes) = known.into_iter().partition(|&e| g.unit_is_city_guard(e));
         let ground = if defender {
             g.players[p].cities.iter().map(|&c| g.city_plot(c)).collect()
         } else {
@@ -683,12 +687,21 @@ impl Outlook {
             Some(UnitAIType::UNITAI_ATTACK_CITY) => 60,
             _ => 35,
         };
-        Outlook { foes, ground, cities }
+        Outlook { foes, guards, ground, cities }
     }
 
-    /// Percent of the enemies that `is` holds for.
+    /// Percent of the unit's blows that fall on an enemy `is` holds for: the guards by the share of
+    /// its blows in assaults, whatever their number (they outnumber the soldiers), the others by the rest.
     fn foes(&self, is: impl Fn(UnitId) -> bool) -> i32 {
-        (self.foes.iter().filter(|&&e| is(e)).count() * 100 / self.foes.len().max(1)) as i32
+        let share = |of: &[UnitId]| (of.iter().filter(|&&e| is(e)).count() * 100 / of.len().max(1)) as i32;
+        let cities = if self.guards.is_empty() {
+            0
+        } else if self.foes.is_empty() && self.cities > 0 {
+            100
+        } else {
+            self.cities
+        };
+        (share(&self.guards) * cities + share(&self.foes) * (100 - cities)) / 100
     }
 
     /// Percent of the enemies that are of unit combat `name`.
@@ -2392,6 +2405,25 @@ mod tests {
                     assert!(other == best || v(best) > v(&other), "{best} and {other}, birthmark {mark}");
                 }
             }
+        }
+    }
+
+    /// The guards of the enemy's cities, more than its soldiers, do not make a career by themselves:
+    /// a city's defender never meets them.
+    #[test]
+    fn a_specialty_counts_soldiers_before_city_guards() {
+        let mut g = against(&["UNIT_HORSEMAN"; 2]);
+        let d = g.d;
+        let c = g.player_init_city(PlayerId(1), 14, 8, true, true);
+        assert!(g.city_guard_units(c).len() > 2);
+        g.plot_set_revealed(g.city_plot(c), g.players[PlayerId(0)].team, true, false, None, false);
+        for ai in [UnitAIType::UNITAI_CITY_DEFENSE, UnitAIType::UNITAI_ATTACK] {
+            let u = g.player_init_unit(PlayerId(0), d.t::<UnitType>("UNIT_AXEMAN"), 4, 5, Some(ai), None);
+            let defender = ai == UnitAIType::UNITAI_CITY_DEFENSE;
+            let outlook = Outlook::of(&g, u, defender);
+            assert!(outlook.guards.len() > outlook.foes.len());
+            assert_eq!(outlook.class(&g, "UNITCOMBAT_MOUNTED"), if defender { 100 } else { 65 });
+            assert_eq!(outlook.class(&g, "UNITCOMBAT_MELEE"), if defender { 0 } else { 35 });
         }
     }
 

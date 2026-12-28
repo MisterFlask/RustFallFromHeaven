@@ -3216,7 +3216,8 @@ turn, to move casters and to promote them:
   stat growth and what the stack lacks. Since 2026-12-27 an archetype and a specialty are judged by
   what they do (`units::Outlook`): the share of the fighting units we know, of the civilizations we
   are at war with or prepare war against (else of all we have met, else the barbarians), that a bonus
-  works against; the share of the ground (our cities for a city's defender, else our land and those
+  works against (their city guards, five to a city, only by the share of its blows that fall in
+  assaults: none for a defender); the share of the ground (our cities for a city's defender, else our land and those
   enemies') that a terrain bonus works on; and the share of its blows that fall in assaults on
   cities (60% for a siege unit, 35% for another attacker, none for a defender). A specialty scores
   2 points for each percent of damage it adds over all its blows; an archetype twice its growth and
