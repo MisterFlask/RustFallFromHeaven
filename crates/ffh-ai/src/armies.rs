@@ -37,12 +37,18 @@
 //!   `empire::civic_value`).
 //! - **Defenders in the garrison.** A city defender that walked to another of our cities (an
 //!   army of its own on the way) joins that city's garrison when it arrives.
+//! - **One garrison overnight** ([`to_garrisons`], [`from_garrisons`]). Squads never mix armies, so
+//!   field stacks standing in one of our cities would meet its attackers each by itself, a lone unit
+//!   first. At the end of the turn they serve in the city's garrison (all but the main army, a
+//!   commissioned one, one with an order of its own and the raiding party), and squads form across
+//!   them; at the start of the next each is an army again. Their groups and orders stay as they are.
 //! - **Casters and scouts in armies** (the rules made mages and recon units army units,
 //!   2026-11-29): an arcane caster that marches with a stack is in its army, but the AI's sizes
 //!   count the army's fighters only ([`army_fighters`]: the casters do not fill the war's target
 //!   size, as before, when they stood beside the army); a lone explorer or caster is a one-unit
 //!   army, never the main army (two units at least) and never sent to it ([`join_main_army`]).
 
+use ffh_core::army::{EscortTarget, Station};
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::structs::OrderData;
@@ -73,7 +79,69 @@ pub(crate) fn war_team(g: &Game, p: PlayerId) -> Option<TeamId> {
 
 pub fn turn(g: &mut Game, p: PlayerId) {
     prepare(g, p);
-    reinforce(g, p);
+    reinforce(g, p, &[]);
+}
+
+/// Whether group `grp` of `p` is made only of units that serve in land armies (no hero, settler
+/// or summon with them) and stands ashore in a city of ours: it can pass between an army and the
+/// city's garrison as it is.
+fn garrisonable(g: &Game, p: PlayerId, grp: GroupId) -> bool {
+    g.groups.contains(grp)
+        && !g.groups[grp].units.is_empty()
+        && g.group_plot(grp).and_then(|q| g.map.plots[q].plot_city).is_some_and(|c| g.cities.contains(c) && g.cities[c].owner == p)
+        && g.groups[grp].units.iter().all(|&u| g.unit_is_army_unit(u) && !g.unit_is_cargo(u) && g.units[u].waypoint.is_none())
+}
+
+/// The end of the turn, after the units have moved and the main army's muster: the armies of `p`
+/// that stand in its cities join their garrisons, so that the squads sorted next hold every soldier
+/// there and a city is not defended by one army of one unit after another. Not the main army (its
+/// target size and musters are its own), a commissioned army (its squads are dealt at each battle),
+/// one with a standing order or one a fleet or a vassal follows, one disbanding or the raiding party.
+pub fn to_garrisons(g: &mut Game, p: PlayerId) {
+    if g.player_is_barbarian(p) {
+        return;
+    }
+    let main = active_main_army(g, p, war_team(g, p));
+    let party = crate::raid_wars::party(g, p);
+    let followed = |g: &Game, a: ArmyId| {
+        g.players[p].armies.iter().any(|&f| g.armies[f].station == Station::Escort(EscortTarget::Army(a)))
+            || g.team_ids().any(|t| g.teams[t].vassal_waypoint == ffh_core::vassals::VassalWaypoint::Support(a))
+    };
+    let mut joined = false;
+    for a in g.players[p].armies.clone() {
+        let army = &g.armies[a];
+        let Some(grp) = army.group else { continue };
+        if Some(a) == main || Some(a) == party || army.target_size > 0 || army.commissioned || army.disband_to.is_some() || army.station != Station::None || g.army_is_fleet(a) || !garrisonable(g, p, grp) || followed(g, a) {
+            continue;
+        }
+        let units = g.army_units(a);
+        if units.iter().any(|&u| g.units[u].group != Some(grp)) {
+            continue;
+        }
+        crate::trace!(g, p, "{} ({} units) serves in the garrison of its city overnight", g.armies[a].name, units.len());
+        for u in units {
+            g.units[u].army = None;
+        }
+        joined = true;
+    }
+    if joined {
+        g.player_army_sync(p);
+    }
+}
+
+/// The start of the turn, before anything reads the armies (a raid war's party, the main army, the
+/// commissions): each field stack in a city's garrison is an army again and attacks in squads of its
+/// own.
+pub fn from_garrisons(g: &mut Game, p: PlayerId) {
+    if g.player_is_barbarian(p) {
+        return;
+    }
+    for grp in g.players[p].groups.clone() {
+        if garrisonable(g, p, grp) && g.group_get_head_unit(grp).is_some_and(|h| crate::military::is_army_unit(g, h)) && g.groups[grp].units.iter().all(|&u| g.units[u].army.is_none()) {
+            let units = g.groups[grp].units.clone();
+            let _ = g.army_form(p, &units);
+        }
+    }
 }
 
 /// Pre-movement army setup: garrisons, main army target size, and commissions.
@@ -142,8 +210,10 @@ fn active_main_army(g: &Game, p: PlayerId, target: Option<TeamId>) -> Option<Arm
 
 /// Post-movement reinforcements: muster into a main army that stayed in one of our cities this
 /// turn (preventing same-turn muster-and-move withdrawals), then place empire orders in nearby
-/// governed cities for any remaining shortfall.
-pub fn reinforce(g: &mut Game, p: PlayerId) {
+/// governed cities for any remaining shortfall. `leaving`: the groups the war's operations march
+/// (`campaign::Campaign::marching`): the army among them gets no muster, which its march would end
+/// and with it the production of the pool's first pick; the cities get the orders.
+pub fn reinforce(g: &mut Game, p: PlayerId, leaving: &[GroupId]) {
     if g.player_is_barbarian(p) {
         return;
     }
@@ -166,7 +236,8 @@ pub fn reinforce(g: &mut Game, p: PlayerId) {
     }
     // The army in one of our cities: the unit it would order there is a muster pick, trained into
     // the army (docs/MUSTER.md, section 9); a commissioned army's picks are paid by the pool.
-    let short = short - muster(g, p, a, short);
+    let marches = g.armies[a].group.is_some_and(|grp| leaving.contains(&grp));
+    let short = if marches { short } else { short - muster(g, p, a, short) };
     if short <= 0 {
         return;
     }
@@ -224,11 +295,13 @@ fn muster(g: &mut Game, p: PlayerId, a: ArmyId, short: i32) -> i32 {
 /// Commissioned main army `a` of `p` in its city `c` (group `grp`), `short` units short: the
 /// picks the pool pays, each as [`reinforcement_unit`] would choose it with the earlier picks
 /// counted, until the shortfall or the commission's places (its units and picks together) run
-/// out; in one command per AI role. How many were placed.
+/// out, or the pool would pay the next one only past [`ORDER_HORIZON`] turns (the first pick apart:
+/// the army holds for it); in one command per AI role. How many were placed.
 fn pool_muster(g: &mut Game, p: PlayerId, a: ArmyId, c: CityId, grp: GroupId, short: i32) -> i32 {
     let mut left = g.player_commission_places(p) - g.army_muster_places(a);
     let (mut siege, mut total) = siege_count(g, p, a);
     let mut picks: Vec<(UnitType, UnitAIType)> = Vec::new();
+    let mut cost = g.army_muster_pool_ahead_cost(a) + g.army_muster_need(a);
     for _ in 0..short.max(0) {
         let Some((unit, role)) = unit_for(g, c, siege * 3 < total) else { break };
         let places = 1 + g.d.units[unit].large as i32;
@@ -237,6 +310,11 @@ fn pool_muster(g: &mut Game, p: PlayerId, a: ArmyId, c: CityId, grp: GroupId, sh
         }
         if let Some(why) = g.army_muster_pick_refusal(a, unit) {
             crate::trace!(g, p, "armies: no muster of {} in {}: {why}", g.d.units[unit].base.type_, g.d.text.name(&g.cities[c].name));
+            break;
+        }
+        cost += g.city_production_needed_unit(c, unit);
+        let turns = g.muster_pool_turns(p, cost);
+        if !(1..=ORDER_HORIZON).contains(&turns) && !(picks.is_empty() && pool_picks(g, a).is_empty()) {
             break;
         }
         left -= places;
@@ -1020,6 +1098,54 @@ mod tests {
         assert!(g.cities[c].order_queue.first().is_some_and(|o| !o.empire), "the city's own order next");
     }
 
+    /// Five Axemen in five groups in our city, one of them hurt, end the turn in its garrison, in one
+    /// squad with no army left; the next turn each group is an army again, its orders kept. The main
+    /// army of the war, in the same city, stays itself throughout.
+    #[test]
+    fn stacks_in_a_city_share_its_garrison_overnight() {
+        let (mut g, c, main) = muster_game(true);
+        let p0 = PlayerId(0);
+        prepare(&mut g, p0);
+        assert!(g.armies[main].target_size > 0);
+        let axe = g.d.t::<UnitType>("UNIT_AXEMAN");
+        let units: Vec<UnitId> = (0..5).map(|_| g.player_init_unit(p0, axe, 5, 5, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
+        for &u in &units {
+            g.army_form(p0, &[u]).unwrap();
+        }
+        let groups: Vec<Option<GroupId>> = units.iter().map(|&u| g.units[u].group).collect();
+        g.group_set_activity_type(groups[4].unwrap(), ActivityType::ACTIVITY_HEAL);
+        to_garrisons(&mut g, p0);
+        crate::squads::turn(&mut g, p0);
+        assert!(units.iter().all(|&u| g.units[u].army.is_none() && g.unit_garrison_city(u) == Some(c)));
+        assert_eq!(units.iter().map(|&u| g.units[u].group).collect::<Vec<_>>(), groups, "the groups stay as they are");
+        assert_eq!(g.groups[groups[4].unwrap()].activity_type, ActivityType::ACTIVITY_HEAL, "and their orders");
+        let alone = g.squad_layouts_at(p0, g.city_plot(c)).iter().filter(|l| l.units().len() == 1 && units.contains(&l.units()[0].0)).count();
+        assert_eq!(alone, 0, "none stands alone");
+        assert_eq!(g.army_units(main).len(), 2, "the main army stays an army");
+        from_garrisons(&mut g, p0);
+        let armies: std::collections::BTreeSet<ArmyId> = units.iter().map(|&u| g.units[u].army.expect("an army again")).collect();
+        assert_eq!(armies.len(), 5);
+        assert_eq!(units.iter().map(|&u| g.units[u].group).collect::<Vec<_>>(), groups);
+    }
+
+    /// An army the war's operations march places no muster in the city it is leaving: the cities get
+    /// its orders instead.
+    #[test]
+    fn a_marching_army_does_not_muster() {
+        let (mut g, _, a) = muster_game(true);
+        let p0 = PlayerId(0);
+        adopt_military_state(&mut g, p0);
+        prepare(&mut g, p0);
+        let grp = g.armies[a].group.unwrap();
+        reinforce(&mut g, p0, &[grp]);
+        assert_eq!(g.army_muster_city(a), None);
+        assert!(g.armies[a].muster_picks.is_empty());
+        reinforce(&mut g, p0, &[]);
+        assert!(!g.armies[a].muster_picks.is_empty(), "gathering, it musters");
+        // No more than the poor pool pays within the horizon; the first pick in any case.
+        assert!(g.armies[a].muster_picks.len() == 1 || g.muster_pool_turns(p0, g.army_muster_need(a)) <= ORDER_HORIZON);
+    }
+
     /// Military State (the civic with `commissions`).
     fn military_state(g: &Game) -> CivicType {
         g.d.civics.keys().find(|&c| g.d.civics[c].commissions).expect("a civic with commissions")
@@ -1147,6 +1273,8 @@ mod tests {
             let p0 = PlayerId(0);
             adopt_military_state(&mut g, p0);
             assert!(g.armies[a].commissioned, "adopting commissioned it");
+            // (A pool that pays for them all within the horizon.)
+            g.city_change_base_yield_rate(c, YieldType::YIELD_PRODUCTION, 100);
             let queue = g.cities[c].order_queue.len();
             turn(&mut g, p0);
             let need = g.armies[a].target_size - 2;
@@ -1240,6 +1368,7 @@ mod tests {
         let p0 = PlayerId(0);
         adopt_military_state(&mut g, p0);
         assert!(g.armies[a].commissioned);
+        g.city_change_base_yield_rate(c, YieldType::YIELD_PRODUCTION, 100);
         let w = g.d.t::<UnitType>("UNIT_WARRIOR");
         let add = (g.player_commission_places(p0) - g.army_muster_places(a) - 2).max(0);
         let more: Vec<UnitId> = (0..add).map(|_| g.player_init_unit(p0, w, 5, 5, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
@@ -1281,7 +1410,7 @@ mod tests {
         let dest = g.map.plot_xy(6, 5).unwrap();
         g.group_push_mission(grp, MissionType::MISSION_MOVE_TO, 6, 5, 0, false, false, None, None, None);
         assert_eq!(g.army_plot(a), Some(dest));
-        reinforce(&mut g, p0);
+        reinforce(&mut g, p0, &[]);
         assert_eq!(picks(&g, c, a), 0, "leaving army places no muster pick");
         assert_eq!(g.army_muster_city(a), None);
 
@@ -1298,7 +1427,7 @@ mod tests {
         crate::campaign::plan(&g, &mut v);
         let grp = g.armies[a].group.unwrap();
         assert_eq!(commissioned_move(&g, &v, grp), Some(CommissionedMove::Hold));
-        reinforce(&mut g, p0);
+        reinforce(&mut g, p0, &[]);
         assert_eq!(g.army_muster_city(a), Some(c));
         assert!(!g.armies[a].muster_picks.is_empty(), "pool muster placed after movement");
     }

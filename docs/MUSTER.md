@@ -392,8 +392,9 @@ A rules change, so not judged on results (docs/AI.md, "How AI changes are checke
   down to one unit, a disbanding army or an army of city defenders goes back. Never a lone unit.
 - Part b, the pool (`armies::pool_muster`): a commissioned main army short of its target size,
   standing in one of its cities that may muster, musters every unit it lacks there in one go, up
-  to the commission's places (`player_commission_places`); the picks count as coming, so no empire orders are placed for
-  the same need. Standing elsewhere, idle (its war's operations do not commit it) with no enemy
+  to the commission's places (`player_commission_places`) and to what the pool pays within 20 turns;
+  the picks count as coming, so no empire orders are placed for the same need. An army its war's
+  operation marches or strikes with musters nothing: the cities get its orders. Standing elsewhere, idle (its war's operations do not commit it) with no enemy
   attacker within 3 tiles, it walks to its nearest city on its landmass that can train the
   reinforcement unit, within 6 turns (`armies::commissioned_move`), and it stays while its muster
   has picks left. Its war can still move it: the hold comes after the war's operations, and a
