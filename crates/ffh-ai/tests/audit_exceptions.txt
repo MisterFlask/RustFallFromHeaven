@@ -241,6 +241,7 @@ reader | food | valuation.rs | health_points | handled | - | 0 under ignore_food
 reader | food | valuation.rs | happiness_points | handled | - | a citizen to come is worth nothing under ignore_food (growth_times); an angry citizen made content works
 reader | food | valuation.rs | no_unhappiness_points | handled | - | the growths past the cap come by growth_times, none under ignore_food; an angry citizen made content works
 reader | food | valuation.rs | citizen_food_points | safe | - | reached only through growth, which ignore_food has none of (growth_times)
+reader | food | valuation.rs | new_citizens_points | handled | - | under ignore_food the citizens work for nothing: no growths are brought forward and they eat nothing
 reader | food | valuation.rs | food_points | handled | - | 0 under ignore_food (growth_times)
 reader | food | valuation.rs | civic_food | handled | - | food_points on the civic scale (its row)
 reader | food | valuation.rs | growth_points growth_room citizen_points | handled | - | no growth under ignore_food (growth_times)
@@ -279,17 +280,18 @@ reader | happiness | valuation.rs | growth_room health_points | handled | - | as
 reader | happiness | valuation.rs | no_unhappiness_points | handled | - | 0 where city_is_no_unhappiness
 reader | happiness | valuation.rs | happiness_points | handled | - | asks city_is_no_unhappiness (ignore_food: the row under food)
 reader | happiness | valuation.rs | civic_happiness ring_gain city_work | safe | - | through happiness_points, or city_angry_population, which is 0 without unhappiness
-reader | happiness | civs/bannor.rs | draft | safe | - | city_angry_population excludes cities with no unhappiness from offensive drafts
+reader | happiness | draft.rs | turn | safe | - | city_angry_population excludes cities with no unhappiness from a Crusade's drafts for the field
 reader | happiness | casting.rs | gold_price | handled | - | a converted guard loses no order where city_is_no_unhappiness
 reader | happiness | mana.rs | copy_value | safe | - | through valuation.rs happiness_points
 reader | happiness | mana.rs | free_bonus_value | safe | - | asks only whether the resource has any; priced by copy_value (its row)
 reader | happiness | production.rs | generic_building_value | handled | - | through valuation.rs happiness_points and no_unhappiness_points, here and in each other city; the hammers from unhappiness ask city_is_no_unhappiness
+reader | happiness | production.rs | missionary_home | safe | - | through valuation.rs happiness_points
 reader | happiness | production.rs | decide | safe | - | the field is only traced
 reader | happiness | empire.rs | city_value | safe | - | through valuation.rs civic_happiness
 reader | happiness | empire.rs | government_weight | safe | - | asks only whether the civic's terms need a state religion; its happiness is priced by city_value (its row)
 reader | happiness | empire.rs | civic_building_changes | safe | - | counts the points of the buildings the city has, priced by valuation.rs civic_happiness in its callers
 reader | happiness | empire.rs | old_value | unhandled | no_unhappiness | UNTRIAGED: flat points a happiness; of the civics still valued here only Crusade gives any so (its state religion's), for the Bannor alone; Nationhood's, from its buildings, goes through valuation.rs civic_happiness
-reader | happiness | empire.rs | hurry | safe | - | a citizen is spent only from size 4 in a city at its cap, where he may be angry and idle: a fair trade also where he does not grow back
+reader | happiness | empire.rs | citizens_to_spend | safe | - | a citizen is spent only from size 4 in a city at its cap, where he may be angry and idle: a fair trade also where he does not grow back
 reader | happiness | units.rs | cage_beasts | safe | - | picks the animal buildings worth an idle animal: each with happiness gives culture too, which a city without unhappiness has as well
 reader | happiness | events.rs | happy_w | handled | - | 0 in a city without unhappiness
 reader | happiness | events.rs | trait_value | safe | - | through happy_w (its row)
@@ -381,7 +383,7 @@ reader | civ_table | civs/own.rs | unique_buildings | safe | - | the civilizatio
 reader | civ_table | civs/own.rs | shared_caster | safe | - | the caster of the civilization's own spell, from its own table on purpose
 
 # --- Civilizations, traits, civics, leaders and religions named in the rules' code ---------------
-hard | city/draft.rs | player_has_bannor_draft player_crusade_draft | handled | civs/bannor.rs drafts from city_draft offers for threatened cities and, under Crusade, for offense with angry citizens
+hard | city/draft.rs | player_has_bannor_draft player_crusade_draft | handled | draft.rs drafts from city_draft offers for threatened cities and, under Crusade, for offense with angry citizens
 hard | deck/mod.rs | wonder_barred_by_options | plain | Wonders the game's options leave without effect, for the placing of strongholds only
 hard | armageddon.rs | player_sides infernal_player infernals_ever armageddon_summon_hyborem carcosa_rise turn_limit_winners | handled | the ending's sides and Hyborem: ending.rs and victory.rs ask these functions (whether each reader of infernals_ever is right is check 5)
 hard | ffh/events.rs | ev_city_built ev_city_acquired ev_infernal_city_buildings | handled | Infernal cities get the Veil, three citizens and the demonic buildings (an outpost: when raised): civs/infernal.rs

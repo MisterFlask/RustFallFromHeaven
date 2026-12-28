@@ -667,7 +667,7 @@ impl Outlook {
             units
                 .filter(|&e| {
                     let info = &g.d.units[g.units[e].unit_type];
-                    info.fights() && g.unit_get_domain_type(e) == DomainType::DOMAIN_LAND && crate::view::known_threat(g, p, e) && g.unit_plot_opt(e).is_some_and(|q| crate::view::sees_units(g, team, q))
+                    info.fights() && (g.unit_get_domain_type(e) == DomainType::DOMAIN_LAND || g.unit_is_city_guard(e)) && crate::view::known_threat(g, p, e) && g.unit_plot_opt(e).is_some_and(|q| crate::view::sees_units(g, team, q))
                 })
                 .collect()
         };

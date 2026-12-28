@@ -53,7 +53,7 @@ pub fn value(g: &Game, c: CityId, s: u8, class: Option<UnitCombatType>, mana: Op
         MANA => mana.map_or(0, |b| crate::mana::free_bonus_value(g, p, b, 1)),
         HEALING if front => 3 * NOW_AND_THEN,
         HEALING | MOVEMENT | POP_RUSH | GOLD_RUSH => NOW_AND_THEN,
-        // (Only the Bannor AI drafts, and it has an innate allowance.)
+        // (The Bannor AI has an innate allowance; the others draft only to save a city.)
         _ => 0,
     }
 }

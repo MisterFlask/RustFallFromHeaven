@@ -297,7 +297,9 @@ pub fn new_citizens_points(g: &Game, c: CityId, n: i32) -> i32 {
         return 0;
     }
     let plots = plot_points(g, c, false);
-    let (spec, eats) = (specialist_points(g, c), citizen_food_points(g, c));
+    // (Citizens of `ignore_food` eat nothing.)
+    let eats = if g.players[g.cities[c].owner].ignore_food { 0 } else { citizen_food_points(g, c) };
+    let spec = specialist_points(g, c);
     let times = if surplus > 0 { growth_times(g, c, room, surplus, g.cities[c].max_food_kept_percent) } else { Vec::new() };
     let n = n as usize;
     (0..room as usize)

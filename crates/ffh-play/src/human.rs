@@ -79,6 +79,8 @@ pub const POLICIES: &[(&str, Policy)] = &[
     // (the cards, docs/CARDS.md: the Spire of the Archmagi's sphere, Agares's Well's mana)
     ("choose_free_promotion", Policy::Blocking),
     ("choose_free_bonus", Policy::Blocking),
+    // (asked only for a seat the AI plays; a human picks in the city screen, docs/SPECIALTIES.md)
+    ("choose_specialty", Policy::Advisor),
     // (a commissioned army's soldiers are promoted by the rules: the advisor's pick, docs/MUSTER.md)
     ("choose_promotion", Policy::Advisor),
     ("choose_lair_outcome", Policy::Blocking),
