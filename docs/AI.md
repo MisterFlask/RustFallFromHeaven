@@ -2499,6 +2499,16 @@ work), open borders are rare by then, and a building nearly always outscores a g
 
 ## The Council of Esus (`esus.rs`)
 
+**Missionaries for our own cities (`production::missionary_home`, since 2026-12-27).** Weighed against
+the best building too: what the state religion opens in the city of ours without it that gains most
+(its happiness, the shrine's gold, the best building of the religion, over his turns and the
+building's), at the odds of the spread. Before, one was asked for only when no building was left.
+
+**Drafts (`draft.rs`).** A city in peril (`View::peril`) turns citizens into a defender at once wherever
+the rules let it: under Military State, for the Bannor, by a city's perk. The full anger is paid only by a
+city that is besieged or whose garrison the threat overwhelms (`oracle::garrison_endangered`), and
+none while the last draft's anger lasts. In a Crusade the Bannor also draft idle citizens for the field.
+
 What the AI does with a state religion of deniable raids and betrayal (docs/PORTING.md, "Changes
 from FFH2"; a rules change, so not gated):
 

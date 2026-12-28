@@ -1387,6 +1387,12 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
             return Some((Choice::Train(u, UnitAIType::UNITAI_ATTACK), "army_interleave"));
         }
     }
+    // A missionary for a city of ours without the state religion, by what the religion opens there.
+    if let Some((u, score)) = missionary_home(g, c) {
+        if best_building.map_or(true, |(_, s)| score > s) && (score >= ECON_BUILD_BAR || !army_short) {
+            return Some((Choice::Train(u, UnitAIType::UNITAI_MISSIONARY), "missionary_home"));
+        }
+    }
     // A missionary for a foreign city while our shrine pays a gold a turn for every city with the
     // religion: weighed like a building worth that gold (`building_value`'s
     // 80 a gold, less the odds of failing on the way), against the best building.
@@ -2216,6 +2222,57 @@ fn abroad_targets(g: &Game, p: PlayerId, c: CityId, r: ReligionType) -> bool {
     })
 }
 
+/// The missionary city `c` trains for the city of ours without the state religion that gains most by
+/// it, on its landmass within 15 plots, and his score as a building's (value per turn of
+/// production, step 9 of `decide`). `None` while one of ours lives or is in training. The city
+/// gains the happiness the state religion gives there, the gold a shrine of ours makes of it, and
+/// the best building the religion opens there, which its own hammers build after him: so a
+/// missionary for a Temple scores as the Temple would with his turns added. At the odds of the
+/// spread, about four in five as abroad.
+fn missionary_home(g: &Game, c: CityId) -> Option<(UnitType, i32)> {
+    let d = g.d;
+    let p = g.cities[c].owner;
+    let r = g.player_get_state_religion(p)?;
+    let area = g.map.plots[g.city_plot(c)].area;
+    let (x, y) = (g.cities[c].x, g.cities[c].y);
+    let without: Vec<CityId> = g.players[p]
+        .cities
+        .iter()
+        .copied()
+        .filter(|&o| {
+            let city = &g.cities[o];
+            !city.has_religion[r] && !city.outpost && g.map.plots[g.city_plot(o)].area == area && g.plot_distance(x, y, city.x, city.y) <= 15
+        })
+        .collect();
+    if without.is_empty() || missionaries_of(g, p, r) > 0 {
+        return None;
+    }
+    let u = best_missionary(g, c, r)?;
+    let turns = g.city_production_turns_left_unit(c, u, 0).max(1) + 3;
+    let opens: Vec<BuildingType> = d
+        .buildings
+        .keys()
+        .filter(|&b| {
+            let info = &d.buildings[b];
+            (info.prereq_religion == Some(r) || info.is_state_religion) && !g.order_may_be_empire(OrderType::ORDER_CONSTRUCT, b.i()) && g.player_can_construct(p, b, false, false, false)
+        })
+        .collect();
+    let shrine = if crate::units::abroad_religion(g, p) == Some(r) { SHRINE_CITY_VALUE } else { 0 };
+    let best = without
+        .into_iter()
+        .map(|o| {
+            let at_once = shrine + crate::valuation::happiness_points(g, o, g.players[p].state_religion_happiness.max(0));
+            let building = opens.iter().filter(|&&b| g.city_num_building(o, b) == 0).map(|&b| {
+                let value = building_value(g, o, b, 0).max(0);
+                (at_once + value) * 100 / (turns + g.city_production_turns_left_building(o, b, 0).max(1))
+            });
+            building.max().unwrap_or(0).max(at_once * 100 / turns)
+        })
+        .max()?;
+    let score = best * 4 / 5;
+    (score > 0).then_some((u, score))
+}
+
 pub(crate) fn best_missionary(g: &Game, c: CityId, r: ReligionType) -> Option<UnitType> {
     g.d.units.keys().filter(|&u| {
         let info = &g.d.units[u];
@@ -2232,8 +2289,12 @@ const ECON_BUILD_BAR: i32 = 40;
 /// Most turns a city spends on an elite national unit with spare production (step 11 of `decide`).
 const ELITE_MAX_TURNS: i32 = 20;
 
+/// The gold a turn a shrine of ours makes of one more city with its religion, in [`building_value`]
+/// points.
+const SHRINE_CITY_VALUE: i32 = 80;
+
 /// What a missionary sent abroad is worth in [`building_value`] points: the shrine's gold a turn
-/// for the city it converts (80), at the odds of reaching it and spreading (a city without a
+/// for the city it converts ([`SHRINE_CITY_VALUE`]), at the odds of reaching it and spreading (a city without a
 /// religion takes it almost surely; one with another religion about four times in five).
 const MISSIONARY_ABROAD_VALUE: i32 = 60;
 
@@ -2498,6 +2559,11 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
     log.at("health", v);
     v += health_elsewhere;
     log.at("health_elsewhere", v);
+    // A citizen more in every city of ours when it is built (the First Hearth).
+    if info.global_population_change != 0 {
+        v += g.players[p].cities.iter().map(|&o| crate::valuation::new_citizens_points(g, o, info.global_population_change)).sum::<i32>();
+    }
+    log.at("new_citizens", v);
     v += free_buildings_value(g, p, info);
     log.at("free_buildings", v);
     // Specialists slots in a big city.
@@ -2559,11 +2625,6 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
     v += free_promotion_points(g, c, info, prod);
     log.at("unlocked_units", v);
     for bonus in d.bonuses.keys() {
-    // A citizen more in every city of ours when it is built (the First Hearth).
-    if info.global_population_change != 0 {
-        v += g.players[p].cities.iter().map(|&o| crate::valuation::new_citizens_points(g, o, info.global_population_change)).sum::<i32>();
-    }
-    log.at("new_citizens", v);
         let (flat, percent) = (info.bonus_yield_change[bonus], info.bonus_yield_modifier[bonus]);
         if (flat != [0; YieldType::NUM] || percent != [0; YieldType::NUM]) && g.city_has_bonus(c, bonus) {
             for i in 0..YieldType::NUM {
@@ -2648,6 +2709,36 @@ mod tests {
 
     fn trains_garrison(g: &Game, c: CityId) -> bool {
         matches!(decide(&crate::Ai::new(), g, c), Some((Choice::Train(_, UnitAIType::UNITAI_CITY_DEFENSE), _)))
+    }
+
+    /// A missionary for a city of ours without the state religion is worth the Temple it opens there,
+    /// with the turns he takes; none once every city has it or one is on his way.
+    #[test]
+    fn a_missionary_for_our_own_city_is_worth_what_the_religion_opens() {
+        let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_SHEAIM"]);
+        let (d, p) = (g.d, PlayerId(0));
+        let c = g.player_init_city(p, 4, 5, true, true);
+        let other = g.player_init_city(p, 12, 5, true, true);
+        let (veil, temple) = (d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL"), d.t::<BuildingType>("BUILDING_TEMPLE_OF_THE_VEIL"));
+        let team = g.players[p].team;
+        for t in ["TECH_CORRUPTION_OF_SPIRIT", "TECH_PRIESTHOOD"] {
+            g.team_set_has_tech(team, d.t::<TechType>(t), true, Some(p), false, false);
+        }
+        g.city_set_has_religion(c, veil, true, false, false);
+        g.city_set_has_religion(other, veil, false, false, false);
+        g.player_set_last_state_religion(p, Some(veil));
+        g.city_set_num_real_building(c, temple, 1);
+        g.city_set_population(other, 6);
+        let (u, score) = missionary_home(&g, c).expect("a missionary");
+        assert!(d.units[u].religion_spreads[veil] > 0);
+        g.city_set_has_religion(other, veil, true, false, false);
+        assert!(g.city_can_construct(other, temple, false, false, false));
+        let built = building_value(&g, other, temple, 0) * 100 / (g.city_production_turns_left_building(other, temple, 0).max(1) + 3);
+        assert!(score > 0 && score < built, "{score} of the Temple's {built}");
+        assert_eq!(missionary_home(&g, c), None, "every city has it");
+        g.city_set_has_religion(other, veil, false, false, false);
+        g.player_init_unit(p, u, 4, 5, Some(UnitAIType::UNITAI_MISSIONARY), None);
+        assert_eq!(missionary_home(&g, c), None, "one is on his way");
     }
 
     /// A building is worth the golden age it starts, the resources it gives (happiness, mana, metal)
