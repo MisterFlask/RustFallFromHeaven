@@ -21,6 +21,89 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## Every leader played to a real victory: how each wins, and with which lifeboat (2026-12-28; a measurement, nothing changed)
+
+**The census.** 504 games of 7 civilizations (seeds 82001-82504, The Marches, Standard, Quick speed, the default of
+`ffh stats`), build of `b411f27c4`: after the defect hunt and the Sheaim's demonic-only ending, before the Raiders,
+Organized, Arcane mana, and Illian ritual changes below. Each of the 36 leader and civilization pairs sat in 97 to
+99 games, seats shuffled. **No supremacy stop**: every game ran to a victory (279 turns on average). A throwaway build
+logged every winner and each lifeboat's origin; `ffh stats` names only the first winner of a shared victory. No game crashed.
+
+- **Win rates here are not those of the censuses below.** A Mortal victory is shared: 1 winner in 140 games, 2 in 235, 3
+  in 109, 4 in 20. The average win rate is 28%, not 14%. ± is about 4.5 points for each pair.
+- **Victories:** Mortal 482, Demonic 9, Winter 8, Conquest 3, Domination 2.
+- **Lifeboats** ("own" culture city: its owner held it when it became the lifeboat; "via vassal": a vassal held it for the
+  winner). A winner can hold several. Of 966 Mortal wins, 816 (84%) had a Tower or Altar the winner built itself or its
+  own culture city; 70 (7%) held a conquered lifeboat, and 43 (4%) had nothing else; 91 (9%) won only via a vassal.
+  4 of the 383 own culture cities had been captured before they became the lifeboat.
+
+| leader / civ | games | win | share@end | victories | lifeboats in its Mortal wins (three commonest) | conquered one |
+|---|---|---|---|---|---|---|
+| Arendel / Ljosalfar | 98 | 56% | 1525 ± 115 | Mortal 54, Domination 1 | Tower built 41, Culture own 19, Culture via vassal 4 | 2 |
+| Cardith / Kuriotates | 99 | 49% | 1712 ± 142 | Mortal 48, Domination 1 | Tower built 33, Culture own 17, Culture via vassal 11 | 1 |
+| Thessa / Ljosalfar | 98 | 46% | 1273 ± 92 | Mortal 45 | Tower built 34, Culture own 12, Culture via vassal 4 | 2 |
+| Ethne / Elohim | 98 | 45% | 1150 ± 103 | Mortal 44 | Culture own 22, Tower built 16, Altar built 10 | 8 |
+| Arturus / Khazad | 98 | 43% | 1457 ± 121 | Mortal 42 | Culture own 27, Tower built 20, Tower via vassal 5 | 1 |
+| Varn / Malakim | 97 | 38% | 1267 ± 105 | Mortal 37 | Culture own 16, Altar built 15, Tower built 10 | 0 |
+| Mahala / Doviello | 98 | 37% | 1348 ± 125 | Mortal 35, Conquest 1 | Tower built 26, Culture via vassal 6, Tower via vassal 3 | 3 |
+| Perpentach / Balseraphs | 98 | 37% | 1551 ± 113 | Mortal 35, Demonic 1 | Tower built 21, Culture own 16, Culture via vassal 2 | 1 |
+| Beeri / Luchuirp | 98 | 36% | 997 ± 87 | Mortal 34, Demonic 1 | Tower built 27, Culture own 5, Culture via vassal 4 | 1 |
+| Amelanchier / Ljosalfar | 98 | 36% | 1154 ± 92 | Mortal 35 | Tower built 22, Culture own 10, Culture via vassal 6 | 1 |
+| Charadon / Doviello | 98 | 35% | 1231 ± 120 | Mortal 34 | Tower built 19, Culture via vassal 10, Tower via vassal 7 | 3 |
+| Flauros / Calabim | 98 | 34% | 1131 ± 111 | Mortal 33 | Tower built 14, Culture own 7, Culture via vassal 6 | 4 |
+| Decius / Calabim | 98 | 31% | 1329 ± 110 | Mortal 30 | Tower built 15, Culture own 8, Altar built 5 | 2 |
+| Falamar / Lanun | 98 | 30% | 1163 ± 97 | Mortal 29 | Tower built 21, Culture own 5, Culture via vassal 2 | 1 |
+| Sheelba / Clan Of Embers | 98 | 30% | 938 ± 94 | Mortal 29 | Tower built 20, Culture via vassal 8, Culture own 2 | 2 |
+| Garrim / Luchuirp | 98 | 29% | 893 ± 91 | Mortal 28 | Tower built 20, Culture via vassal 4, Culture own 4 | 1 |
+| Jonas / Clan Of Embers | 98 | 29% | 1367 ± 119 | Mortal 28 | Tower built 23, Culture via vassal 5, Tower via vassal 3 | 1 |
+| Kandros / Khazad | 98 | 29% | 1259 ± 112 | Mortal 28 | Culture own 12, Tower built 10, Culture via vassal 8 | 0 |
+| Einion / Elohim | 98 | 27% | 867 ± 69 | Mortal 26 | Culture own 14, Tower built 7, Altar built 5 | 1 |
+| Alexis / Calabim | 98 | 27% | 1077 ± 94 | Mortal 26 | Culture own 10, Tower built 9, Altar built 3 | 4 |
+| Tasunke / Hippus | 98 | 26% | 1080 ± 107 | Mortal 24, Conquest 1 | Tower built 15, Culture own 5, Tower via vassal 2 | 3 |
+| Sandalphon / Sidar | 98 | 23% | 845 ± 82 | Mortal 23 | Culture own 16, Tower built 14, Culture via vassal 2 | 1 |
+| Hannah / Lanun | 98 | 22% | 811 ± 74 | Mortal 21, Demonic 1 | Tower built 15, Culture own 4, Culture via vassal 2 | 1 |
+| Cassiel / Grigori | 98 | 22% | 979 ± 113 | Mortal 22 | Culture own 12, Tower built 11, Culture via vassal 4 | 1 |
+| Valledia / Amurites | 98 | 22% | 713 ± 75 | Mortal 22 | Tower built 11, Culture own 8, Tower via vassal 3 | 1 |
+| Decius / Malakim | 98 | 22% | 945 ± 99 | Mortal 21, Conquest 1 | Tower built 11, Culture via vassal 4, Carcosa conquered 3 | 6 |
+| Capria / Bannor | 98 | 22% | 608 ± 66 | Mortal 22 | Culture own 8, Altar built 7, Tower built 6 | 5 |
+| Sabathiel / Bannor | 98 | 21% | 725 ± 81 | Mortal 21 | Altar built 6, Culture via vassal 5, Tower built 5 | 3 |
+| Faeryl / Svartalfar | 98 | 20% | 980 ± 88 | Mortal 20 | Tower built 15, Culture own 5, Carcosa conquered 4 | 6 |
+| Rhoanna / Hippus | 98 | 19% | 910 ± 109 | Mortal 19 | Tower built 12, Culture own 4, Culture via vassal 4 | 0 |
+| Keelyn / Balseraphs | 98 | 17% | 947 ± 92 | Mortal 17 | Tower built 10, Culture own 7, Culture via vassal 1 | 0 |
+| Decius / Bannor | 98 | 16% | 552 ± 56 | Mortal 15, Demonic 1 | Tower built 8, Culture via vassal 2, Culture conquered 2 | 3 |
+| Dain / Amurites | 98 | 15% | 614 ± 57 | Mortal 15 | Tower built 12, Culture own 3, Tower retaken 1 | 0 |
+| Auric / Illians | 98 | 12% | 463 ± 61 | Winter 8, Mortal 4 | Culture own 2, Culture handed over 1, Culture conquered 1 | 1 |
+| Os-Gabella / Sheaim | 98 | 5% | 1072 ± 90 | Demonic 5 | - | 0 |
+| Tebryn / Sheaim | 98 | 1% | 835 ± 77 | Demonic 1 | - | 0 |
+
+**Against the 504-game census below** (another build and `--until-supremacy`): the order by share at the end agrees
+(rank correlation 0.82). Arendel, Cardith and Thessa are near the top in both; Auric, Dain and the Bannor's Decius near the bottom.
+
+**What stands behind the ends of the table** (each claim recomputed by a second reader; correlations in played games,
+not paired tests):
+
+- **The Tower of Mastery decides most games:** the leader who builds it wins 83% of the time, others 14%. The palaces of
+  the Ljosalfar, Luchuirp, Clan and Lanun complete one mana tower by themselves; at equal research such civilizations build
+  the Tower more often, but not all of them are strong.
+- **Arendel over Amelanchier** (20 ± 7 points): the leader, not the civilization. More land and culture by turn 50, 165%
+  against 116% of the average research at turn 200, 49 Towers against 29. Creative is the likeliest cause.
+- **Cardith:** 139% of the average population at turn 50, 156% of the research at turn 100, 175% at turn 200. The third ring,
+  Expansive and Philosophical all fit; which one does it is not separated. Most of the spare happiness goes unused.
+- **Bannor:** slightly behind by turn 100; between turns 150 and 200 they lose 0.6 more cities than their position
+  predicts, under all three leaders (Decius does not under the Calabim or Malakim), and research falls to about 63% of the
+  other six's. 62% are at war at turn 200, 48% of others. They field few Champions and build few Towers (23 in 294 games). Why they lose the cities is not known.
+- **Amurites, Hannah, Einion:** 15 to 66% ahead in research at turn 100, and behind by turn 200 for want of people and
+  cities: they research about normally for their population then. A lead in research at turn 50 does not raise the
+  win rate (28% in each third).
+- **Illians:** the lowest production of all from turn 100 (47% of the average at turn 200), no Tower in 98 games, and 8 of 12
+  wins by the Endless Winter. The entry below tests why.
+- **Sheaim:** ordinary in strength (other civilizations with their score won 28 to 31%), 6 wins in 196. A mortal held a lifeboat
+  at the end of 482 of the 491 games the timer decided. In 70% of their games two or more lifeboats would have had to fall.
+  Their AI took 16 of 421; it is no more passive than the others, which is too little for that ending.
+- **Balseraphs:** 435 cities by turn 100 without a war (about 2 a game; every other civilization together about 5 in all):
+  Loki's Disrupt, which the AI sends at cities with little culture and none growing. Not decisive alone: Keelyn takes about as
+  many as Perpentach (6.9 and 7.9 a game) and wins 17% against 37%.
+
 ## Arcane mana tiles and the Illian rituals (2026-12-28; rules, kept)
 
 **The change** (docs/PORTING.md): Arcane leaders get +4 commerce on each worked tile with mana; Samhain starts a
@@ -193,7 +276,7 @@ error.
 - **What for:** the owner asked for every AI bug and missing piece of logic that could be found in an evening.
   Finders read 16 games of the autopsy (seeds 1-16, 6 civilizations, Standard, 300 turns) and 15 of
   `ffh usage` and named about 95 defects; eleven lanes fixed most of them, refuted a few, and left the rest
-  noted in their entries; a second reader checked nine lanes to the end. The
+  noted in their entries; a second reader checked seven lanes to the end. The
   entries below, from "Stacks in a city" to "Items to fighters", are one lane each.
 - **Together**, the same 16 seeds before / after (vital signs; the games part early, so this only rules out
   something massive): cities 4.27 / 4.74 a civilization, population 29.2 / 33.3, research 347 / 507;
