@@ -9,6 +9,7 @@ use ffh_core::ffh::cards::world;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::setup::GameSetup;
+use ffh_core::structs::TradeData;
 use ffh_data::*;
 
 const CIVS: [(&str, &str); 3] = [("CIVILIZATION_BANNOR", "LEADER_SABATHIEL"), ("CIVILIZATION_LJOSALFAR", "LEADER_ARENDEL"), ("CIVILIZATION_SHEAIM", "LEADER_TEBRYN")];
@@ -256,6 +257,69 @@ fn enemies_make_peace_to_stop_the_endless_winter() {
     assert!(ending::no_peace(&g, ELVES, bannor) && ending::no_peace(&g, SHEAIM, bannor));
     assert!(!ending::no_peace(&g, ELVES, sheaim) && !ending::no_peace(&g, BANNOR, elves));
     assert!(!ending::truce(&g, BANNOR, elves), "the holder wants none for this");
+}
+
+/// So do the enemies of a lifeboat's holder, when one of them fights it; the holder does not.
+#[test]
+fn enemies_make_peace_to_take_a_lifeboat() {
+    let mut g = game();
+    begin(&mut g);
+    give_carcosa(&mut g, BANNOR);
+    let (bannor, elves, sheaim) = (g.players[BANNOR].team, g.players[ELVES].team, g.players[SHEAIM].team);
+    g.team_declare_war(elves, bannor, false, None);
+    assert_eq!(ending::rival(&g, ELVES), Some(BANNOR));
+    assert!(ending::truce(&g, ELVES, sheaim), "a war beside the one for the lifeboat");
+    assert!(!ending::truce(&g, ELVES, bannor), "no peace with the holder for this");
+    assert!(!ending::truce(&g, BANNOR, sheaim), "the holder has nothing to take");
+}
+
+/// Peace takes two: a civilization that wants it for the lifeboat's sake also accepts it when offered,
+/// though it is winning the other war.
+#[test]
+fn a_winner_accepts_peace_to_take_a_lifeboat() {
+    let mut g = game();
+    begin(&mut g);
+    give_carcosa(&mut g, BANNOR);
+    let (bannor, elves, sheaim) = (g.players[BANNOR].team, g.players[ELVES].team, g.players[SHEAIM].team);
+    g.team_declare_war(elves, sheaim, false, None);
+    g.teams[elves].ai_at_war_counter[sheaim] = 20;
+    g.players[ELVES].power = 100_000;
+    let treaty = [TradeData { item_type: TradeableItem::TRADE_PEACE_TREATY, data: 0, offering: false, hidden: false }];
+    let accepts = |g: &Game| ffh_ai::diplomacy::consider_offer(g, ELVES, SHEAIM, &treaty, &treaty);
+    let began = g.armageddon.began.take();
+    assert!(!accepts(&g), "winning, and no ending yet");
+    g.armageddon.began = began;
+    g.team_declare_war(elves, bannor, false, None);
+    assert!(ending::truce(&g, ELVES, sheaim));
+    assert!(accepts(&g));
+}
+
+/// The master of a lifeboat's holder is no other enemy: peace with it would end the war for the lifeboat.
+#[test]
+fn no_truce_with_the_holders_master() {
+    let mut g = game();
+    begin(&mut g);
+    give_carcosa(&mut g, BANNOR);
+    let (bannor, elves, sheaim) = (g.players[BANNOR].team, g.players[ELVES].team, g.players[SHEAIM].team);
+    g.team_declare_war(elves, bannor, false, None);
+    assert!(ending::truce(&g, ELVES, sheaim));
+    g.teams[bannor].vassal[sheaim] = true;
+    assert_eq!(ending::rival(&g, ELVES), Some(BANNOR));
+    assert!(!ending::truce(&g, ELVES, sheaim));
+}
+
+/// An enemy that holds a lifeboat too is no distraction from the nearer holder.
+#[test]
+fn two_holders_are_two_targets() {
+    let mut g = game();
+    legendary_capital(&mut g);
+    begin(&mut g);
+    give_carcosa(&mut g, SHEAIM);
+    let (bannor, elves, sheaim) = (g.players[BANNOR].team, g.players[ELVES].team, g.players[SHEAIM].team);
+    assert_eq!(ending::targets(&g, BANNOR).len(), 2);
+    g.team_declare_war(bannor, elves, false, None);
+    g.team_declare_war(bannor, sheaim, false, None);
+    assert!(!ending::truce(&g, BANNOR, elves) && !ending::truce(&g, BANNOR, sheaim));
 }
 
 /// City `c` has production in `order`, first in its queue.

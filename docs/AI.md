@@ -2192,6 +2192,7 @@ ported; the judgement is here. Only what a human could see is read.
   Then we capitulate to the enemy doing the most damage, whatever we think of it. This comes
   after the peace offer that turn failed.
 - **Asked** to become someone's vassal (by a human or an AI): we agree when the same tests hold.
+- **During the ending** none of these: "The Armageddon ending" below.
 - **As the master:** a vassal is taken unless its wars would drag us into one against a stronger
   civ, a friend or a treaty partner. A capitulation is taken unless the loser has two cities or
   fewer and we can press the conquest; then we take the cities instead.
@@ -2494,6 +2495,20 @@ defensive power says, and the runaway leader, at war with a neighbour, becomes r
 civs around it. The rest of the gate (reachable, takeable, the leader's bar) is unchanged, and the
 declaration's re-check (below) drops the war if the other front has closed since.
 
+**No war of expansion on another's vassal** (2026-12-27): `territory_check` answers `vassal`; the master
+is weighed as a target of its own. (The plan ended every such war the turn after it was chosen, and the
+rule chose it again five turns later.)
+
+**A casus belli** (docs/RAIDS.md, section 14) lowers the leader's bar against its target to 90% and adds
+30 to its score, as much as the opposed alignment: the war costs half the weariness, and the casus belli
+runs out. On its last turn a ready army declares without waiting to be staged.
+
+**Demands** (`demand_gold`, 2026-12-27): on the trade cadence a team leader demands gold of each AI leader
+it does not like (relation 0 or less) that would pay (`max_extorted`: 1.5 times its power, a city within
+16 plots by land), as much as that one parts with, 25 gold or more, once in the rules' pause of 10
+turns. Never of a human, of its own bloc, or of a team it prepares a war on. The payer's relations fall by 1 for 30
+turns. Telemetry: the `demand` decisions.
+
 **Re-check before declaring (`still_a_target`; once switch `WAR_RECHECK`).** More Naval AI's "last
 chance to change our mind" (`AI_doWar`): when a prepared war is about to be declared (the army
 staged, or the 40-turn fallback), the target must still pass a gate that would choose it now --
@@ -2501,7 +2516,8 @@ the victory plan's, or the war of expansion's with 10% slack on the power bar an
 for takeability (the army is massed at the border; the 120% margin selects wars, it does not
 re-judge them). A target with new pacts behind it, a friend since, or cities our best attacker no
 longer matches is dropped, the army kept for the next choice (`war_drop` decisions: power,
-not_takeable, unreachable).
+not_takeable, unreachable). The fallback drops the war too when not half its army stands (`no_army`),
+but on the Endless Winter's holder. A trace line says each turn what a prepared war still waits for.
 
 **Tech-trade discipline (`tech_denial`, `TechCtx`; once switch `TECH_DISCIPLINE`): removed
 2026-11-28.** More Naval AI's `CvTeamAI::AI_techTrade` in an expert's form (no technology to the
@@ -4967,7 +4983,8 @@ the hammers (45 at most), the best city defender the victim can have *by then* a
 and both powers on that day. It then goes through three phases: research of the attacker
 (`techs`), the preparation of any war (`strike_target`; `diplomacy::manage` declares it, once half
 the army is of the attacker's class: `mustered`), and the war. It ends with its cities taken (on to
-the rest at twice their strength), the victim gone, our power under 80% of theirs, no city in 30
+the rest at twice their strength), the victim gone, our edge gone (`edge_gone`: under 80%, and under two
+thirds of the leader's bar for beginning a war), no city in 30
 turns (each taken adds 15), or 15 turns late; then peace and 12 turns of rest. A victim that capitulates to us
 counts as won (`our_vassal`, its goal met), and one that somebody else has before our war starts
 (`their_vassal`, `target_dead`) costs no rest: the army has not fought.
@@ -4980,6 +4997,11 @@ about who gets the victim (docs/AI_LOG.md, "No spike on a rival's victim"). A wa
 that the territory rule starts becomes a spike with the best attacker we have (`adopt`), so every
 such war has an end. Traces: `route:`, `step:`, `spike`; telemetry: the `plan` decisions and the
 `route` and `step` intents.
+
+The edge of a war under way is measured as the gate that began it measured it (`diplomacy::war_edge`,
+2026-12-27): our power with that of the victim's other enemies, against the victim, its bloc, and the
+pact partners that joined. Before, a dogpile was judged by our power alone, and an eager leader's war,
+begun at 85, ended at 80: 12 of 25 such endings came within 3 turns of the declaration.
 
 ## Victory pursuit (`victory.rs`)
 
@@ -5241,10 +5263,13 @@ Nothing happens before the counter reaches 100. From then on each civilization h
   cannot raze, keeps 3 more defenders (`ending::guard`).
 - **None**: a vassal (it cannot win), a civilization with no city.
 
+A civilization with one of the other three stances neither offers nor agrees to become a vassal, nor
+capitulates (`ending::stays_free`): a vassal loses as surely as the dead do.
+
 **The Endless Winter** (2026-12-26) comes before every lifeboat (`ending::throne`). While its holder
 would win, its city is the first target of every civilization that is nobody's vassal, whatever its
 stance: worth 12000, and its owner is the plan's rival when a city of theirs is within 20 tiles of
-ours over land, ahead of a nearer lifeboat's holder. Meanwhile such a civilization wants peace with
+ours over land or an army can be shipped to it, ahead of a nearer lifeboat's holder. Meanwhile such a civilization wants peace with
 every other enemy (`ending::truce`, in `diplomacy::want_peace`), and nobody who would lose by the
 winter makes peace with its holder, however the war goes (`ending::no_peace`). A war prepared on somebody else
 is dropped for the holder's, which is declared after at most 12 turns of preparation (`THRONE_WAIT`; 40
@@ -5271,7 +5296,12 @@ What a target does, through the machinery that already stops a rival near victor
 - **War**: the owner of the nearest target is the plan's rival (`victory::plan`), which
   prepares the war, refuses the peace and weighs the deals as for any rival near victory. The
   bar is lower: the war is declared unless the holder's defense is more than four times our
-  power (`ending::WAR_RATIO`; 1.5 times for another rival).
+  power (`ending::WAR_RATIO`; 1.5 times for another rival). It crosses the sea when an army can be
+  shipped to a city of the rival (`victory_target`, by `naval::amphibious_city`, which prefers the
+  target's city). While that war is fought or could begin, the civilization wants peace with
+  every enemy that has no target of its own (nor is the master or a vassal of one that has), takes it
+  when offered even while winning, and drops a war or a spike prepared on one (`ending::truce`, as
+  for the Endless Winter).
 - **A captured lifeboat** is kept by a mortal civilization and razed by
   the demonic side, except Carcosa, which nobody can raze (`ending::raze_captured`).
 - **Its own lifeboats** the demonic side razes once no other is left to take
@@ -5289,8 +5319,7 @@ ten or more turns after the capture. Those two (reaching a far Carcosa, and the 
 the holder) are the first counted failures for the next round.
 
 Preparing a lifeboat before 100 and finishing one during the timer is the planner's
-("Victory pursuit" above, 2026-12-14). Not done: Hyborem's Contract; crossing the sea to a lifeboat with no land route (Carcosa with no landmass within
-its bridges' reach).
+("Victory pursuit" above, 2026-12-14). Not done: Hyborem's Contract.
 
 ## Looked promising on development seeds, failed on fresh ones
 
