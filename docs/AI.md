@@ -5169,8 +5169,9 @@ What a target does, through the machinery that already stops a rival near victor
   power (`ending::WAR_RATIO`; 1.5 times for another rival). It crosses the sea when an army can be
   shipped to a city of the rival (`victory_target`, by `naval::amphibious_city`, which prefers the
   target's city). While that war is fought or could begin, the civilization wants peace with
-  every enemy that has no target of its own, and drops a war or a spike prepared on one
-  (`ending::truce`, as for the Endless Winter).
+  every enemy that has no target of its own (nor is the master or a vassal of one that has), takes it
+  when offered even while winning, and drops a war or a spike prepared on one (`ending::truce`, as
+  for the Endless Winter).
 - **A captured lifeboat** is kept by a mortal civilization and razed by
   the demonic side, except Carcosa, which nobody can raze (`ending::raze_captured`).
 - **Its own lifeboats** the demonic side razes once no other is left to take

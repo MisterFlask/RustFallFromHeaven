@@ -1973,8 +1973,11 @@ pub fn judge_offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData
         // rival about to win, or a total war we are winning (press_conquest), is not sold for tribute
         // -- it ends only when it is lost (or after 80 turns). Without the press_conquest arm a winning
         // conqueror would simply re-buy peace from the loser's sweetened side of the deal.
+        // (Not once the ending calls for another war: two such enemies would each ask for the peace the
+        // other refuses.)
+        let truce = crate::ending::truce(g, p, their_team);
         let plan = crate::victory::plan(g, p);
-        if crate::victory::wants_conquest(&plan) || crate::victory::rival_team(g, &plan) == Some(their_team) || press_conquest(g, team, their_team) {
+        if !truce && (crate::victory::wants_conquest(&plan) || crate::victory::rival_team(g, &plan) == Some(their_team) || press_conquest(g, team, their_team)) {
             let losing = their_success > success + 10 && ours * 10 < theirs * 12;
             let why = match (losing, counter >= 80) {
                 (true, _) => "losing the war",
@@ -2024,6 +2027,9 @@ pub fn judge_offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData
         // the city is close.
         let losing = their_success > success + 10 && ours * 10 < theirs * 12;
         let at_gates = !losing && forces_pct(g, team, their_team) <= 66;
+        if truce {
+            return OfferVerdict { accept: true, margin: None, why: None };
+        }
         let accept = !winning && !at_gates || counter >= 60;
         if accept && marches_on(g, p, team, their_team, &plan, tel) {
             // No tribute buys this peace (the paid branch above refuses it at any margin), so the

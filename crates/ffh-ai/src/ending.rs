@@ -175,13 +175,17 @@ fn throne_rival(g: &Game, p: PlayerId) -> Option<PlayerId> {
 
 /// Does `p` want peace with team `enemy` to be free for the war the ending calls for: on the Endless
 /// Winter's holder, else on the [`rival`] whose lifeboat it needs, when it fights that war or could
-/// begin it now? An enemy that owns a target itself is no distraction.
+/// begin it now? An enemy that owns a target itself is no distraction, nor is the master of one that
+/// does (peace with it ends the war with its vassals too).
 pub fn truce(g: &Game, p: PlayerId, enemy: TeamId) -> bool {
+    let theirs = |q: PlayerId| {
+        let t = g.players[q].team;
+        t == enemy || g.teams[t].vassal[enemy] || g.teams[enemy].vassal[t]
+    };
     if let Some(q) = throne_rival(g, p) {
-        return g.players[q].team != enemy;
+        return !theirs(q);
     }
-    let owner_team = |c: CityId| g.players[g.cities[c].owner].team;
-    rival(g, p).is_some_and(|q| g.players[q].team != enemy && !targets(g, p).into_iter().any(|c| owner_team(c) == enemy) && crate::diplomacy::ending_war(g, p, q))
+    rival(g, p).is_some_and(|q| !theirs(q) && !targets(g, p).into_iter().any(|c| theirs(g.cities[c].owner)) && crate::diplomacy::ending_war(g, p, q))
 }
 
 /// Can `p` still win the ending, as a vassal could not? Then it becomes nobody's vassal, however badly
