@@ -362,7 +362,8 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
    - **field armies** (`military.rs`), see below;
    - **explorers** reveal the nearest unknown area and goody huts they have a way to, one turn at a
      time, first those with a way over plots no enemy they see can reach (`units::safe_goal`: the best
-     within 8 turns, else within 24, counted along that way, each turn ending nearer it), else as near
+     within 8 turns, else within 24, counted along that way, each turn ending nearer it; from a
+     plot we know only land in sight of it counts as unknown), else as near
      the best goal as is safe (a multi-turn move gets no orders until it ends, and explorers
      walked on into the animals their first steps revealed; and until 2026-12-27 a goal behind a
      barbarian city's units kept them standing in front of it for dozens of turns); with nothing safe in reach while a

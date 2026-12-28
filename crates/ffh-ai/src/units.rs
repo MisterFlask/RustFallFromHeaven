@@ -1146,6 +1146,7 @@ fn steps_over(g: &Game, safe: &[bool], from: PlotIdx) -> Vec<i32> {
 /// plot and its worth (10 a plot it would reveal, 600 a goody hut), `None` for a plot not to consider.
 fn explore_goal(g: &Game, v: &View, u: UnitId, reach: &[Reached], score: impl Fn(&Reached, i32) -> Option<i32>) -> Option<PlotIdx> {
     let team = v.team;
+    let sight = g.d.defines.unit_visibility_range + g.units[u].extra_visibility_range;
     let mut goals: Vec<(i32, Reached)> = Vec::new();
     for r in reach {
         if r.turns == 0 && r.plot == g.unit_plot(u) {
@@ -1155,11 +1156,14 @@ fn explore_goal(g: &Game, v: &View, u: UnitId, reach: &[Reached], score: impl Fn
             continue;
         }
         let (x, y) = g.map.xy(r.plot);
+        // From a plot we know, only what it sees counts: two plots with the same dark plot out of
+        // sight two steps off were each other's goal for ever.
+        let known = g.map.plots[r.plot].revealed[team];
         let mut unrevealed = 0;
         for dx in -2..=2 {
             for dy in -2..=2 {
                 if let Some(q) = g.plot_xy(x, y, dx, dy) {
-                    if !g.map.plots[q].revealed[team] {
+                    if !g.map.plots[q].revealed[team] && (!known || g.plot_can_see_plot(r.plot, q, team, sight, None)) {
                         unrevealed += 1;
                     }
                 }
@@ -1934,6 +1938,30 @@ mod tests {
             assert_eq!(v.danger_at(g.unit_plot(scout)), 0, "turn {turn}");
             last = x;
         }
+    }
+
+    /// Unknown land that an explorer would not see from any plot it can safely stand on is no goal: it
+    /// stepped to and fro between two plots two steps away from it.
+    #[test]
+    fn land_out_of_sight_is_no_goal() {
+        let us = PlayerId(0);
+        let (mut g, scout) = scout_game(9, i32::MAX);
+        let team = g.players[us].team;
+        for q in g.map.plot_ids().collect::<Vec<_>>() {
+            g.plot_set_revealed(q, team, true, false, None, false);
+        }
+        assert_eq!(explore_target(&g, &mut View::new(&g, us), scout), None, "all known");
+        let dark = g.map.plot_xy(12, 5).unwrap();
+        g.plot_set_revealed(dark, team, false, false, None, false);
+        assert!(explore_target(&g, &mut View::new(&g, us), scout).is_some(), "the dark plot");
+        // Peaks round it, which nobody sees over: no goal is left on this side of them.
+        for (x, y) in (11..=13).flat_map(|x| (4..=6).map(move |y| (x, y))) {
+            let q = g.map.plot_xy(x, y).unwrap();
+            if q != dark {
+                g.plot_set_plot_type(q, PlotType::PLOT_PEAK, false);
+            }
+        }
+        assert_eq!(explore_target(&g, &mut View::new(&g, us), scout), None);
     }
 
     /// Two corridors joined at both ends, unknown land at both, an enemy in the southern one: the way the
