@@ -194,6 +194,7 @@ fn check_queries(s: &Session) -> usize {
         }
     }
     n += check(g, h, &[], "report", &wire(s, &Query::Report));
+    n += check(g, h, &[], "plan", &wire(s, &Query::Plan));
     n += check(g, h, &[], "vassals", &wire(s, &Query::Vassals));
     n
 }

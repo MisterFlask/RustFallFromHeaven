@@ -303,10 +303,11 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   the Arcane trait's: an older save's Arcane players are credited with it once.
 /// - 113: same layout as 112. The saved yields of tiles with mana include the Arcane trait's commerce:
 ///   an older save's are calculated again.
+/// - 114: `GrandPlan::order` and `order_ended` (a plan ordered from outside), empty in an older save.
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 113;
+pub const FORMAT_VERSION: u32 = 114;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]

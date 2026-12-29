@@ -93,6 +93,9 @@ pub enum Query {
     /// an info entry (a kind name such as `UnitType`, or a table name such as `units`).
     /// `oid` is the object's id (or the info entry's index); `id` is the envelope's request id.
     Inspect { kind: String, oid: i64 },
+    /// The AI's grand plan for the human's civilization, the orders `set_plan` gave it, and what it
+    /// may be ordered to do (`view::plan`).
+    Plan,
     /// A compact text summary (LLM agents).
     Text,
     /// An ASCII map of `w` x `h` plots from `(x, y)`.
@@ -156,7 +159,7 @@ impl Layer {
 pub const QUERY_NAMES: &[&str] = &[
     "status", "pending", "view", "map", "plot", "group", "path", "reach", "combat", "city", "techs", "civics", "religions", "players", "armies", "governors", "empire_items", "empire_cities", "engage_preview",
     "battle_log", "battle_reports", "trade", "trade_answer", "log",
-    "speech", "moments", "report", "inspect", "text", "ascii", "data", "setup", "saves", "crusades",
+    "speech", "moments", "report", "inspect", "plan", "text", "ascii", "data", "setup", "saves", "crusades",
     "sea", "seas", "place_menu", "route_offers",
     "form_vassal", "vassals", "muster",
 ];
@@ -194,6 +197,7 @@ pub const QUERY_FIELDS: &[(&str, &[&str])] = &[
     ("moments", &["since"]),
     ("report", &[]),
     ("inspect", &["kind", "oid"]),
+    ("plan", &[]),
     ("text", &[]),
     ("ascii", &["x", "y", "w", "h", "layer"]),
     ("data", &[]),
@@ -291,6 +295,7 @@ impl Query {
             Query::Moments { .. } => "moments",
             Query::Report => "report",
             Query::Inspect { .. } => "inspect",
+            Query::Plan => "plan",
             Query::Text => "text",
             Query::Ascii { .. } => "ascii",
             Query::Data => "data",
@@ -363,6 +368,7 @@ impl Query {
             "moments" => Query::Moments { since: j.get_or("since", 0)? },
             "report" => Query::Report,
             "inspect" => Query::Inspect { kind: j.req("kind")?, oid: j.req("oid")? },
+            "plan" => Query::Plan,
             "text" => Query::Text,
             "ascii" => {
                 let layer = match j.opt_str("layer")? {
@@ -543,6 +549,7 @@ pub fn run(g: &Game, ctx: &Ctx, q: &Query) -> Result<Json, QueryErr> {
             ctx.report.map_or(Json::Null, Report::to_json)
         }
         Query::Inspect { kind, oid } => view::text::inspect(&v, kind, *oid)?,
+        Query::Plan => view::plan::plan(&v),
         Query::Text => view::text::text(&v, ctx),
         Query::Ascii { x, y, w, h, layer } => view::text::ascii(&v, *x, *y, *w, *h, *layer)?,
         Query::Data => view::data::data(g.d).clone(),
@@ -620,6 +627,7 @@ mod tests {
             Query::Moments { since: 2 },
             Query::Report,
             Query::Inspect { kind: "unit".into(), oid: 4 },
+            Query::Plan,
             Query::Text,
             Query::Ascii { x: 1, y: 2, w: 10, h: 5, layer: Layer::Units },
             Query::Data,

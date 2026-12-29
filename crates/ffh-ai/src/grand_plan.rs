@@ -29,11 +29,16 @@
 //! then prepares the war as any other (`diplomacy::manage` declares it), and ends with its cities
 //! taken, its edge gone, or its time up ([`review_spike`]): then peace, and a rest.
 //!
+//! **Orders** ([`order`], [`give`]): somebody outside (`ffh-play`'s `set_plan`) may set the route, the
+//! step, or both; the review keeps what was ordered until the order is taken back or cannot go on
+//! ([`GrandPlan::order_ended`] says why). An ordered war is not held to the AI's own bars for
+//! beginning or going on with one; a war being lost ends it all the same.
+//!
 //! Turn counts are at Quick and scale with the game speed ([`scaled`]).
 
 use ffh_core::game::Game;
 use ffh_core::ids::*;
-use ffh_core::player::grand_plan::{GrandPlan, Route, Step};
+use ffh_core::player::grand_plan::{GrandPlan, PlanOrder, Route, Step};
 use ffh_data::*;
 
 use crate::switches::GRAND_PLAN;
@@ -260,6 +265,13 @@ fn choose_route(g: &Game, p: PlayerId, plan: &mut GrandPlan) {
     let sides = g.player_sides(p);
     let off = counter_off(g);
     let able = plan.route != Route::None && if off { !matches!(plan.route, Route::Doom | Route::SeizeLifeboat) } else { sides.mortal || plan.route == Route::Doom };
+    if let Some(ordered) = plan.order.route {
+        if able && plan.route == ordered {
+            return;
+        }
+        plan.order.route = None;
+        end_order(g, p, plan, "route_closed");
+    }
     if able && g.game_turn() - plan.route_since < scaled(g, ROUTE_TURNS) {
         return;
     }
@@ -277,6 +289,12 @@ fn choose_route(g: &Game, p: PlayerId, plan: &mut GrandPlan) {
         plan.route = route;
         plan.route_since = g.game_turn();
     }
+}
+
+/// Records that an order (or a part of one, already taken off the plan) ended by itself.
+fn end_order(g: &Game, p: PlayerId, plan: &mut GrandPlan, why: &str) {
+    crate::trace!(g, p, "order over: {}", why);
+    plan.order_ended = Some((g.game_turn(), why.to_string()));
 }
 
 /// Does the army of `p` peak now: it means to take a lifeboat, and the counter is close to 100?
@@ -522,6 +540,8 @@ fn edge_gone(g: &Game, p: PlayerId, target: TeamId) -> bool {
 fn review_spike(g: &Game, p: PlayerId, plan: &mut GrandPlan) -> Option<&'static str> {
     let team = g.players[p].team;
     let turn = g.game_turn();
+    // (An ordered war is somebody else's judgment: our own doubts do not end it.)
+    let ordered = plan.order.step == Some(Step::Spike);
     let Some(target) = plan.target else { return Some("no_target") };
     if !g.team_is_alive(target) {
         return Some("target_dead");
@@ -544,7 +564,7 @@ fn review_spike(g: &Game, p: PlayerId, plan: &mut GrandPlan) -> Option<&'static 
         if cities >= plan.goal {
             return Some("goal");
         }
-        if edge_gone(g, p, target) {
+        if !ordered && edge_gone(g, p, target) {
             return Some("edge_gone");
         }
         // Each city taken buys the war more time.
@@ -558,7 +578,7 @@ fn review_spike(g: &Game, p: PlayerId, plan: &mut GrandPlan) -> Option<&'static 
     }
     // (Whether the war is still worth it, `diplomacy::manage` asks before it declares.)
     let q = crate::diplomacy::team_leader(g, target)?;
-    if partners(g, p, q) {
+    if !ordered && partners(g, p, q) {
         return Some("partner");
     }
     (!g.team_can_declare_war(team, target)).then_some("no_war")
@@ -604,9 +624,12 @@ fn set_step(g: &Game, p: PlayerId, plan: &mut GrandPlan, step: Step, why: &'stat
 /// Once a turn, before the empire's decisions: the route and the step of player `p`.
 pub fn review(ai: &Ai, g: &mut Game, p: PlayerId) {
     if !plans(g, p) {
-        if g.players[p].grand_plan != GrandPlan::default() {
-            g.players[p].grand_plan = GrandPlan::default();
+        let old = std::mem::take(&mut g.players[p].grand_plan);
+        let mut plan = GrandPlan { order_ended: old.order_ended, ..Default::default() };
+        if old.order != PlanOrder::default() {
+            end_order(g, p, &mut plan, if g.team_is_a_vassal(g.players[p].team) { "vassal" } else { "no_plan" });
         }
+        g.players[p].grand_plan = plan;
         return;
     }
     let team = g.players[p].team;
@@ -625,6 +648,10 @@ pub fn review(ai: &Ai, g: &mut Game, p: PlayerId) {
     if plan.step == Step::Spike {
         if let Some(why) = review_spike(g, p, &mut plan) {
             over = true;
+            let ordered = plan.order.step.take_if(|s| *s == Step::Spike).is_some();
+            if ordered {
+                end_order(g, p, &mut plan, why);
+            }
             let target = plan.target;
             // Somebody else had the victim before our war: the army stands, and has done nothing.
             let fresh = !plan.at_war && matches!(why, "their_vassal" | "target_dead");
@@ -640,7 +667,7 @@ pub fn review(ai: &Ai, g: &mut Game, p: PlayerId) {
                 plan.target = None;
             }
             // The cities taken and twice their strength left: on to the rest of them.
-            let more = target.filter(|&t| why == "goal" && g.team_is_alive(t) && g.teams[t].num_cities > 0 && (plan.route == Route::Domination || crate::diplomacy::press_conquest(g, team, t)));
+            let more = target.filter(|&t| !ordered && why == "goal" && g.team_is_alive(t) && g.teams[t].num_cities > 0 && (plan.route == Route::Domination || crate::diplomacy::press_conquest(g, team, t)));
             if let Some(t) = more {
                 plan.goal += g.teams[t].num_cities;
                 over = false;
@@ -659,7 +686,13 @@ pub fn review(ai: &Ai, g: &mut Game, p: PlayerId) {
             plan.unit = None;
             plan.at_war = false;
             set_step(g, p, &mut plan, Step::Survive, "losing");
+            // (An ordered war is lost with it; a peaceful order goes on once we are safe.)
+            if plan.order.step.take_if(|s| *s == Step::Spike).is_some() {
+                end_order(g, p, &mut plan, "losing");
+            }
         }
+    } else if let Some(step) = plan.order.step.filter(|&s| s != Step::Spike) {
+        set_step(g, p, &mut plan, step, "ordered");
     } else if plan.step != Step::Spike && !over && (due || plan.step == Step::Survive) {
         let target = plan.target;
         if crate::victory::has_lifeboat(g, p) {
@@ -691,6 +724,158 @@ pub fn review(ai: &Ai, g: &mut Game, p: PlayerId) {
 }
 
 // ----------------------------------------------------------------------------
+// Orders from outside
+// ----------------------------------------------------------------------------
+
+/// What `set_plan` asks: the route and the step to hold (`None`: the AI's own choice), and a spike's
+/// war.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Orders {
+    pub route: Option<Route>,
+    pub step: Option<Step>,
+    pub target: Option<TeamId>,
+    /// The attacker to mass (`None`: the best `p` can train now).
+    pub unit: Option<UnitType>,
+    /// The cities to take (`None`: one).
+    pub goal: Option<i32>,
+    /// The turns to prepare the war in (`None`: [`SPIKE_TURNS`] at this speed).
+    pub turns: Option<i32>,
+}
+
+/// The most turns an ordered war may be prepared in.
+pub const ORDER_TURNS_MAX: i32 = 200;
+
+/// The routes open to `p`, the most promising first.
+pub fn open_routes(g: &Game, p: PlayerId) -> Vec<Route> {
+    let mut open = routes(g, p);
+    open.sort_by_key(|&(_, score)| std::cmp::Reverse(score));
+    open.into_iter().map(|(r, _)| r).collect()
+}
+
+/// The attackers `p` could mass for a war, each with the turns of research to it (0: trainable now).
+pub fn attackers(g: &Game, p: PlayerId) -> Vec<(UnitType, i64)> {
+    arms(g, p).into_iter().map(|a| (a.unit, a.tech_turns)).collect()
+}
+
+/// The plan of `p` under orders `o`, or why they cannot be given. Nothing changes: [`give`] does.
+/// Asked for a human too (its orders are for the turns the AI plays for it).
+pub fn order(g: &Game, p: PlayerId, o: &Orders) -> Result<GrandPlan, String> {
+    let team = g.players[p].team;
+    let turn = g.game_turn();
+    let old = &g.players[p].grand_plan;
+    if g.players[p].cities.is_empty() {
+        return Err("no cities: nothing to plan with yet".into());
+    }
+    if g.team_is_a_vassal(team) {
+        return Err("a vassal has no plan of its own".into());
+    }
+    let mut plan = old.clone();
+    plan.order = PlanOrder { route: o.route, step: o.step };
+    plan.order_ended = None;
+    if let Some(route) = o.route {
+        let open = open_routes(g, p);
+        if !open.contains(&route) {
+            let names: Vec<&str> = open.into_iter().map(route_name).collect();
+            return Err(format!("the route {} is not open (open: {})", route_name(route), names.join(", ")));
+        }
+        if plan.route != route {
+            plan.route = route;
+            plan.route_since = turn;
+        }
+    }
+    if o.step != Some(Step::Spike) && (o.target.is_some() || o.unit.is_some() || o.goal.is_some() || o.turns.is_some()) {
+        return Err("target, unit, goal and turns belong to the step spike".into());
+    }
+    if o.step == Some(Step::Survive) {
+        return Err("survive is the AI's own step, while it is losing a war".into());
+    }
+    // A war of the old plan under way is ended, or goes on when the orders are for the same one.
+    let fought = old.target.filter(|_| old.step == Step::Spike && old.at_war);
+    if o.step == Some(Step::Spike) {
+        let target = o.target.ok_or("a spike needs a target")?;
+        if target == team || !g.team_is_alive(target) || g.team_is_barbarian(target) || !g.teams[team].has_met[target] {
+            return Err("the target is not a living civilization you have met".into());
+        }
+        if !g.at_war(team, target) && !g.team_can_declare_war(team, target) {
+            return Err("you cannot declare war on the target now".into());
+        }
+        if !g.at_war(team, target) && !crate::diplomacy::can_reach(g, p, target) {
+            return Err("your army has no way to the target now".into());
+        }
+        let unit = match o.unit {
+            Some(u) => {
+                let trainable = crate::probes::attacker_strength(g, p, u).is_some() && crate::probes::has_unit_resources(g, p, u) && missing_techs(g, p, u).is_some();
+                if !trainable {
+                    return Err(format!("{} is no attacker your cities can mass", g.d.units[u].base.type_));
+                }
+                u
+            }
+            None => arms(g, p).into_iter().find(|a| a.tech_turns == 0).map(|a| a.unit).ok_or("no attacker can be trained now: name a unit")?,
+        };
+        let goal = o.goal.unwrap_or(1);
+        let turns = o.turns.unwrap_or_else(|| scaled(g, SPIKE_TURNS as i32));
+        if goal < 1 {
+            return Err("goal: at least one city".into());
+        }
+        if !(1..=ORDER_TURNS_MAX).contains(&turns) {
+            return Err(format!("turns: 1 to {ORDER_TURNS_MAX}"));
+        }
+        plan.target = Some(target);
+        plan.unit = Some(unit);
+        plan.goal = goal;
+        if fought != Some(target) {
+            // The same order again goes on with the war: its time counts from the first.
+            if old.order.step != Some(Step::Spike) || old.target != Some(target) {
+                plan.since = turn;
+            }
+            plan.at_war = false;
+            plan.until = plan.since + turns;
+        }
+        plan.step = Step::Spike;
+    } else if let Some(step) = o.step {
+        if plan.step != step {
+            plan.step = step;
+            plan.since = turn;
+        }
+        // (With a target left, `wants_peace` ends its war.)
+        plan.target = fought;
+        plan.at_war = false;
+        plan.unit = None;
+    } else if old.order.step.is_some() {
+        // The step goes back to the AI, which chooses at its next review.
+        plan.step = Step::BuildUp;
+        plan.since = turn;
+        plan.target = fought;
+        plan.at_war = false;
+        plan.unit = None;
+    }
+    Ok(plan)
+}
+
+/// Gives `p` the plan of [`order`]: a war it prepares on anybody but the plan's target is dropped.
+pub fn give(g: &mut Game, p: PlayerId, plan: GrandPlan) {
+    let team = g.players[p].team;
+    let keep = plan.target.filter(|_| plan.step == Step::Spike);
+    if plan.order.step.is_some() {
+        if let Some(t) = crate::diplomacy::preparing_target(g, team).filter(|&t| Some(t) != keep) {
+            g.team_ai_set_war_plan(team, t, None, true);
+        }
+    }
+    g.players[p].grand_plan = plan;
+}
+
+/// Is `p` ordered into a peaceful step: it starts no war of expansion and no raid war?
+pub fn ordered_peace(g: &Game, p: PlayerId) -> bool {
+    g.players[p].grand_plan.order.step.is_some_and(|s| s != Step::Spike)
+}
+
+/// Is the war on `target` one `p` was ordered to fight?
+pub fn ordered_war(g: &Game, p: PlayerId, target: TeamId) -> bool {
+    let plan = &g.players[p].grand_plan;
+    plan.order.step == Some(Step::Spike) && plan.target == Some(target)
+}
+
+// ----------------------------------------------------------------------------
 // What the plan asks of the rest
 // ----------------------------------------------------------------------------
 
@@ -709,6 +894,9 @@ pub fn strike_target(g: &Game, p: PlayerId) -> Option<TeamId> {
 /// May `p` prepare a war of expansion on `target`: not with a lifeboat to hold, nor on another
 /// while its spike waits for its attacker, nor a new one on a rival's victim ([`beaten_by`]).
 pub fn may_expand_by_war(g: &Game, p: PlayerId, target: TeamId) -> bool {
+    if ordered_peace(g, p) {
+        return false;
+    }
     match step(g, p) {
         Step::Secure | Step::Survive => false,
         Step::Spike => g.players[p].grand_plan.target == Some(target),
@@ -727,7 +915,7 @@ pub fn mustered(g: &Game, p: PlayerId, target: TeamId) -> bool {
 /// A war of expansion `p` prepares on `target` becomes its spike, with its best attacker.
 pub fn adopt(g: &mut Game, p: PlayerId, target: TeamId, total: bool) {
     let plan = &g.players[p].grand_plan;
-    if !plans(g, p) || plan.step == Step::Spike && plan.target == Some(target) {
+    if !plans(g, p) || plan.order.step.is_some() || plan.step == Step::Spike && plan.target == Some(target) {
         return;
     }
     let Some(unit) = arms(g, p).into_iter().find(|a| a.tech_turns == 0).map(|a| a.unit) else { return };
@@ -742,8 +930,8 @@ pub fn adopt(g: &mut Game, p: PlayerId, target: TeamId, total: bool) {
     g.players[p].grand_plan = plan;
 }
 
-/// The war prepared on `target` was dropped before it was declared.
-pub fn dropped(g: &mut Game, p: PlayerId, target: TeamId) {
+/// The war prepared on `target` was dropped before it was declared, for `why`.
+pub fn dropped(g: &mut Game, p: PlayerId, target: TeamId, why: &str) {
     let turn = g.game_turn();
     let rest = scaled(g, REST_TURNS);
     let mut plan = g.players[p].grand_plan.clone();
@@ -753,6 +941,9 @@ pub fn dropped(g: &mut Game, p: PlayerId, target: TeamId) {
         plan.unit = None;
         plan.rest_until = turn + rest;
         set_step(g, p, &mut plan, Step::BuildUp, "dropped");
+        if plan.order.step.take_if(|s| *s == Step::Spike).is_some() {
+            end_order(g, p, &mut plan, why);
+        }
         g.players[p].grand_plan = plan;
     }
 }
@@ -790,6 +981,15 @@ pub fn army_target(g: &Game, p: PlayerId, standard: i32, least: i32) -> i32 {
     } else {
         standard
     }
+}
+
+/// Every route and step by the name [`route_name`] and [`step_name`] give it.
+pub fn route_named(name: &str) -> Option<Route> {
+    [Route::Domination, Route::BuildLifeboat, Route::SeizeLifeboat, Route::Doom, Route::HoldBack, Route::Outlast].into_iter().find(|&r| route_name(r) == name)
+}
+
+pub fn step_named(name: &str) -> Option<Step> {
+    [Step::BuildUp, Step::Expand, Step::Spike, Step::Secure, Step::Survive].into_iter().find(|&s| step_name(s) == name)
 }
 
 pub fn route_name(r: Route) -> &'static str {
@@ -996,5 +1196,98 @@ mod tests {
         let ai = Ai::default();
         review(&ai, &mut g, p);
         assert_eq!(g.players[p].grand_plan, GrandPlan::default());
+    }
+
+    /// Two civilizations that have met, a city each, and the orders for a war between them.
+    fn two_met() -> (Game, PlayerId, TeamId, Orders) {
+        let mut g = one_landmass_game(3);
+        let (p, other) = (PlayerId(0), PlayerId(1));
+        settle(&mut g, p);
+        g.player_init_city(other, 12, 5, true, true);
+        let (team, target) = (g.players[p].team, g.players[other].team);
+        g.team_meet(team, target, false);
+        assert!(g.team_can_declare_war(team, target));
+        let unit = Some(g.d.t::<UnitType>("UNIT_WARRIOR"));
+        (g, p, target, Orders { step: Some(Step::Spike), target: Some(target), unit, goal: Some(1), turns: Some(30), ..Default::default() })
+    }
+
+    /// The review keeps an ordered step, whatever it would choose itself.
+    #[test]
+    fn an_ordered_step_stays() {
+        let ai = Ai::default();
+        for step in [Step::BuildUp, Step::Expand, Step::Secure] {
+            let (mut g, p, target, _) = two_met();
+            let plan = order(&g, p, &Orders { step: Some(step), ..Default::default() }).unwrap();
+            give(&mut g, p, plan);
+            for turn in 60..70 {
+                g.setup.game_turn = turn;
+                review(&ai, &mut g, p);
+                assert_eq!(g.players[p].grand_plan.step, step);
+            }
+            assert!(!may_expand_by_war(&g, p, target));
+            // Taken back, the AI chooses again.
+            let plan = order(&g, p, &Orders::default()).unwrap();
+            give(&mut g, p, plan);
+            assert_eq!(g.players[p].grand_plan.order, PlanOrder::default());
+            assert!(!ordered_peace(&g, p));
+        }
+    }
+
+    /// An ordered war goes on though our edge is gone, and ends with its cities or its time, saying why.
+    #[test]
+    fn an_ordered_war_ends_with_a_reason() {
+        let ai = Ai::default();
+        let (mut g, p, target, o) = two_met();
+        let team = g.players[p].team;
+        let plan = order(&g, p, &o).unwrap();
+        give(&mut g, p, plan);
+        review(&ai, &mut g, p);
+        assert!(ordered_war(&g, p, target));
+        g.team_declare_war(team, target, false, None);
+        g.players[p].power = 100;
+        g.players[PlayerId(1)].power = 140; // stronger, and not beating us
+        review(&ai, &mut g, p);
+        review(&ai, &mut g, p);
+        assert!(g.players[p].grand_plan.at_war && ordered_war(&g, p, target), "{:?}", g.players[p].grand_plan);
+        assert_eq!(wants_peace(&g, p, target), Some(false));
+        g.setup.game_turn = g.players[p].grand_plan.until;
+        review(&ai, &mut g, p);
+        let plan = &g.players[p].grand_plan;
+        assert_eq!(plan.order.step, None);
+        assert_eq!(plan.order_ended.as_ref().map(|e| e.1.as_str()), Some("war_time_up"));
+    }
+
+    /// The same order given again does not begin its time again; one on another target does.
+    #[test]
+    fn an_order_repeated_keeps_its_time() {
+        let (mut g, p, _, o) = two_met();
+        g.setup.game_turn = 60;
+        let plan = order(&g, p, &o).unwrap();
+        assert_eq!(plan.until, 90);
+        give(&mut g, p, plan);
+        g.setup.game_turn = 70;
+        assert_eq!(order(&g, p, &o).unwrap().until, 90);
+        assert_eq!(order(&g, p, &Orders { turns: Some(50), ..o.clone() }).unwrap().until, 110);
+        g.players[p].grand_plan.order.step = None;
+        assert_eq!(order(&g, p, &o).unwrap().until, 100);
+    }
+
+    /// Orders that cannot be carried out are refused.
+    #[test]
+    fn impossible_orders_are_refused() {
+        let (g, p, _, o) = two_met();
+        let bad = [
+            Orders { target: None, ..o.clone() },
+            Orders { target: Some(g.players[p].team), ..o.clone() },
+            Orders { goal: Some(0), ..o.clone() },
+            Orders { turns: Some(ORDER_TURNS_MAX + 1), ..o.clone() },
+            Orders { unit: Some(g.d.t::<UnitType>("UNIT_SETTLER")), ..o.clone() },
+            Orders { step: Some(Step::BuildUp), ..o.clone() },
+            Orders { step: Some(Step::Survive), ..Default::default() },
+        ];
+        for b in bad {
+            assert!(order(&g, p, &b).is_err(), "{b:?}");
+        }
+        assert!(order(&g, p, &o).is_ok());
     }
 }

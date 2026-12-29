@@ -11,6 +11,7 @@
 
 use std::fmt::Write as _;
 
+use ffh_ai::grand_plan::{self, Orders};
 use ffh_core::crusade::lend::LendError;
 use ffh_core::crusade::loan::{LoanAnswer, LoanError, LoanMission, LoanProposal, LoanTerms};
 use ffh_core::crusade::{CrusadeId, Pledge};
@@ -176,6 +177,9 @@ pub enum Command {
     /// Not in C++ (a testing aid, Tools → Armageddon counter): sets the Armageddon counter to
     /// `value` percent of its limit (0..=100, as `get_global_counter` reads it).
     SetArmageddon { value: i32 },
+    /// Not in C++ (docs/AI.md, "Orders from outside"): what the AI's grand plan must hold to on the
+    /// turns it plays for the human (`autoplay`); empty orders take the last ones back.
+    SetPlan { orders: Orders },
     /// Choose one of this city's saved specialty offers (zero-based option index).
     ChooseSpecialty { city: CityId, option: usize },
     /// Not in C++ (docs/CRUSADE.md): answer crusade `crusade`'s call: pledge `strength`
@@ -564,6 +568,7 @@ pub const COMMAND_NAMES: &[&str] = &[
     "end_turn",
     "autoplay",
     "set_armageddon",
+    "set_plan",
     "choose_specialty",
     "crusade_answer",
     "crusade_lend",
@@ -637,6 +642,7 @@ pub const COMMAND_FIELDS: &[(&str, &[&str])] = &[
     ("end_turn", &["force", "declare_war"]),
     ("autoplay", &["turns"]),
     ("set_armageddon", &["value"]),
+    ("set_plan", &["route", "step", "target", "unit", "goal", "turns"]),
     ("choose_specialty", &["city", "option"]),
     ("crusade_answer", &["crusade", "strength"]),
     ("crusade_lend", &["crusade", "units"]),
@@ -881,6 +887,7 @@ impl Command {
             Command::EndTurn { .. } => "end_turn",
             Command::AutoPlay { .. } => "autoplay",
             Command::SetArmageddon { .. } => "set_armageddon",
+            Command::SetPlan { .. } => "set_plan",
             Command::ChooseSpecialty { .. } => "choose_specialty",
             Command::CrusadeAnswer { .. } => "crusade_answer",
             Command::CrusadeLend { .. } => "crusade_lend",
@@ -1027,6 +1034,16 @@ impl Command {
             "end_turn" => Command::EndTurn { force: flag("force")?, declare_war: flag("declare_war")? },
             "autoplay" => Command::AutoPlay { turns: j.req("turns")? },
             "set_armageddon" => Command::SetArmageddon { value: j.req("value")? },
+            "set_plan" => Command::SetPlan {
+                orders: Orders {
+                    route: j.opt::<String>("route")?.map(|s| grand_plan::route_named(&s).ok_or_else(|| invalid(format!("field `route`: unknown route {s:?}")))).transpose()?,
+                    step: j.opt::<String>("step")?.map(|s| grand_plan::step_named(&s).ok_or_else(|| invalid(format!("field `step`: unknown step {s:?}")))).transpose()?,
+                    target: j.opt("target")?,
+                    unit: names::opt_field(d, j, "unit")?,
+                    goal: j.opt("goal")?,
+                    turns: j.opt("turns")?,
+                },
+            },
             "propose_deal" => Command::ProposeDeal { to: j.req("to")?, give: trade_items(d, j, "give")?, get: trade_items(d, j, "get")? },
             "choose_specialty" => Command::ChooseSpecialty { city: j.req("city")?, option: j.req("option")? },
             "crusade_answer" => Command::CrusadeAnswer {
@@ -1159,6 +1176,13 @@ impl Command {
             Command::EndTurn { force, declare_war } => j.with("force", *force).with("declare_war", *declare_war),
             Command::AutoPlay { turns } => j.with("turns", *turns),
             Command::SetArmageddon { value } => j.with("value", *value),
+            Command::SetPlan { orders: o } => j
+                .with("route", o.route.map(grand_plan::route_name))
+                .with("step", o.step.map(grand_plan::step_name))
+                .with("target", o.target)
+                .with("unit", Json::opt_idx(o.unit))
+                .with("goal", o.goal)
+                .with("turns", o.turns),
             Command::ChooseSpecialty { city, option } => j.with("city", *city).with("option", *option),
             Command::CrusadeAnswer { crusade, strength } => j.with("crusade", *crusade).with("strength", *strength),
             Command::CrusadeLend { crusade, units } => j.with("crusade", *crusade).with("units", ids(units)),
@@ -1338,6 +1362,8 @@ pub enum Action {
     EndTurn { drop_events: bool, close_elections: Vec<VoteId> },
     AutoPlay { turns: i32 },
     SetArmageddon { value: i32 },
+    /// `ffh_ai::grand_plan::give`.
+    SetPlan { plan: Box<ffh_core::player::grand_plan::GrandPlan> },
     ChooseSpecialty { city: CityId, option: usize },
     /// `Game::crusade_answer`.
     CrusadeAnswer { crusade: CrusadeId, pledge: Pledge },
@@ -2604,6 +2630,13 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
             Plan::Apply(Action::SetArmageddon { value: *value })
         }
 
+        Command::SetPlan { orders } => {
+            if let Some(t) = orders.target {
+                in_range("target", t.0 as i32, g.num_teams())?;
+            }
+            Plan::Apply(Action::SetPlan { plan: Box::new(grand_plan::order(g, h, orders).map_err(cannot)?) })
+        }
+
         Command::ChooseSpecialty { city, option } => {
             if !g.cities.contains(*city) { return Err(CmdErr::Gone); }
             if g.cities[*city].owner != h { return Err(cannot("this city is not yours")); }
@@ -3170,6 +3203,7 @@ pub fn apply(g: &mut Game, h: PlayerId, action: &Action) {
             g.max_global_counter = g.max_global_counter.max(v);
             g.update_global_counter_commerce();
         }
+        Action::SetPlan { plan } => grand_plan::give(g, h, (**plan).clone()),
         Action::ChooseSpecialty { city, option } => { g.city_choose_specialty(*city, *option); }
         Action::CrusadeAnswer { crusade, pledge } => {
             g.crusade_answer(*crusade, h, *pledge);
@@ -3300,6 +3334,17 @@ mod tests {
             Command::EndTurn { force: true, declare_war: false },
             Command::AutoPlay { turns: 3 },
             Command::SetArmageddon { value: 75 },
+            Command::SetPlan { orders: Orders::default() },
+            Command::SetPlan {
+                orders: Orders {
+                    route: grand_plan::route_named("domination"),
+                    step: grand_plan::step_named("spike"),
+                    target: Some(TeamId(1)),
+                    unit: Some(UnitType(4)),
+                    goal: Some(2),
+                    turns: Some(40),
+                },
+            },
             Command::ChooseSpecialty { city: CityId(3), option: 1 },
             Command::CrusadeAnswer { crusade: 2, strength: Some(800) },
             Command::CrusadeAnswer { crusade: 2, strength: None },

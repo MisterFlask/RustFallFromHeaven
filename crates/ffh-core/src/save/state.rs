@@ -19,7 +19,7 @@ use crate::group::SelectionGroup;
 use crate::ids::*;
 use crate::log::{Audience, GameLog, LogEntry, LogMark, LogTag, RitualNews};
 use crate::map::Map;
-use crate::player::grand_plan::{GrandPlan, Route as PlanRoute, Step as PlanStep};
+use crate::player::grand_plan::{GrandPlan, PlanOrder, Route as PlanRoute, Step as PlanStep};
 use crate::player::Player;
 use crate::plot::{Plot, Plots};
 use crate::plot_group::PlotGroup;
@@ -759,13 +759,14 @@ impl Persist for VassalWaypoint {
 
 persist_enum!(PlanRoute { 0 => None, 1 => Domination, 2 => BuildLifeboat, 3 => SeizeLifeboat, 4 => Doom, 5 => HoldBack, 6 => Outlast });
 persist_enum!(PlanStep { 0 => BuildUp, 1 => Expand, 2 => Spike, 3 => Secure, 4 => Survive });
-// Written by hand: a save from before format 101 holds no plan.
+persist_struct!(PlanOrder { route, step });
+// Written by hand: a save from before format 101 holds no plan, one from before 114 no order.
 impl Persist for GrandPlan {
     fn write(&self, w: &mut Writer) {
         if w.before(101) {
             return;
         }
-        let GrandPlan { route, route_since, step, since, until, target, unit, goal, at_war, rest_until } = self;
+        let GrandPlan { route, route_since, step, since, until, target, unit, goal, at_war, rest_until, order, order_ended } = self;
         route.write(w);
         route_since.write(w);
         step.write(w);
@@ -776,6 +777,11 @@ impl Persist for GrandPlan {
         goal.write(w);
         at_war.write(w);
         rest_until.write(w);
+        if w.before(114) {
+            return;
+        }
+        order.write(w);
+        order_ended.write(w);
     }
 
     fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
@@ -793,6 +799,8 @@ impl Persist for GrandPlan {
             goal: Persist::read(r)?,
             at_war: Persist::read(r)?,
             rest_until: Persist::read(r)?,
+            order: if r.version < 114 { PlanOrder::default() } else { Persist::read(r)? },
+            order_ended: if r.version < 114 { None } else { Persist::read(r)? },
         })
     }
 }

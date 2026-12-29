@@ -90,6 +90,9 @@ over stdin/stdout (`docs/HUMAN.md`):
 printf '%s\n' '{"k":"q","q":"text"}' '{"k":"cmd","c":"end_turn","force":true}' | ./target/release/ffh-play agent --seed 3
 ```
 
+A language model can also set only the strategy and leave the turns to the AI:
+`tools/llm-plan.mjs` (docs/AI.md, "Orders from outside").
+
 ## Relation to FFH2
 
 The rules were first ported from the C++ line by line, including its quirks (marked `// C++ quirk:`,

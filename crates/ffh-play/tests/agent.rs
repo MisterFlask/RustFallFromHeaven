@@ -329,3 +329,40 @@ fn t11_a_panic_after_a_load_is_reported_with_the_loaded_save() {
     let out = Command::new(EXE).args(["replay", &journal, "--from", save]).output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
 }
+
+/// A plan given with `set_plan` is held by the AI on the turns it plays (`autoplay`), shown by the
+/// `plan` query, and taken back by empty orders.
+#[test]
+fn an_ordered_plan_is_held_while_the_ai_plays() {
+    let options = common::steady_options_json();
+    let setup = ffh_play::jobj! { "seed" => 5, "opponents" => 1, "options" => options };
+    let mut a = Agent::spawn(&["--no-saves", "--no-game"]);
+    assert_eq!(a.next().req_str("ev"), Ok("no_game"));
+    let plan = |a: &mut Agent| a.ask(ffh_play::jobj! { "k" => "q", "q" => "plan" }).get("r").unwrap().clone();
+    let autoplay = |a: &mut Agent, turns: i32| {
+        a.send(&ffh_play::jobj! { "k" => "cmd", "c" => "autoplay", "turns" => turns });
+        while a.next().get("ev").and_then(Json::as_str) != Some("control") {}
+    };
+    a.send(&ffh_play::jobj! { "k" => "session", "op" => "new", "setup" => setup });
+    while a.next().get("ev").and_then(Json::as_str) != Some("control") {}
+
+    // Nothing to plan with before the first city.
+    let r = a.ask(ffh_play::jobj! { "k" => "cmd", "c" => "set_plan", "step" => "secure" });
+    assert_eq!(r.req_str("error"), Ok("cannot"), "{r}");
+    autoplay(&mut a, 10);
+    let r = a.ask(ffh_play::jobj! { "k" => "cmd", "c" => "set_plan", "step" => "secure" });
+    assert_eq!(r.req::<bool>("ok"), Ok(true), "{r}");
+    autoplay(&mut a, 6);
+    let p = plan(&mut a);
+    assert_eq!(p.req_str("step"), Ok("secure"), "{p}");
+    assert_eq!(p.get("ordered").unwrap().req_str("step"), Ok("secure"), "{p}");
+    // Refused: a war with nobody; a route by a wrong name.
+    let r = a.ask(ffh_play::jobj! { "k" => "cmd", "c" => "set_plan", "step" => "spike" });
+    assert_eq!(r.req_str("error"), Ok("cannot"), "{r}");
+    let r = a.ask(ffh_play::jobj! { "k" => "cmd", "c" => "set_plan", "route" => "sideways" });
+    assert_eq!(r.req_str("error"), Ok("invalid"), "{r}");
+    let r = a.ask(ffh_play::jobj! { "k" => "cmd", "c" => "set_plan" });
+    assert_eq!(r.req::<bool>("ok"), Ok(true), "{r}");
+    assert_eq!(plan(&mut a).get("ordered").unwrap().get("step"), Some(&Json::Null));
+    a.finish();
+}
