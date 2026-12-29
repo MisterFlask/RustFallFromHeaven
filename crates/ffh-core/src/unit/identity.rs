@@ -52,6 +52,8 @@ impl Game {
             | "UNIT_MYCONID"
             | "UNIT_HOMUNCULUS"
             | "UNIT_OPHANIM" => false,
+            // (Golems, elementals and other fighters without a career are no persons.)
+            _ if info.no_promotions => false,
             _ => matches!(
                 info.unit_combat_type.map(|c| self.d.type_name(c)),
                 Some(

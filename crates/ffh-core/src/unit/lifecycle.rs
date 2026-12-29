@@ -121,7 +121,7 @@ impl Game {
             if self.players[owner].traits[t] {
                 for promotion in d.promotions.keys() {
                     if d.traits[t].free_promotion[promotion] {
-                        if let Some(unit_combat) = self.unit_get_unit_combat_type(u) {
+                        if let Some(unit_combat) = self.unit_promotion_combat_type(u) {
                             if d.traits[t].free_promotion_unit_combat[unit_combat] {
                                 self.unit_set_has_promotion(u, promotion, true);
                             }
@@ -131,7 +131,7 @@ impl Game {
             }
         }
 
-        if let Some(unit_combat) = self.unit_get_unit_combat_type(u) {
+        if let Some(unit_combat) = self.unit_promotion_combat_type(u) {
             for promotion in d.promotions.keys() {
                 if self.player_is_free_promotion_unit_combat(owner, unit_combat, promotion) {
                     self.unit_set_has_promotion(u, promotion, true);
@@ -224,7 +224,7 @@ impl Game {
         let class = self.unit_get_unit_class_type(u);
         d.units[self.units[u].unit_type].free_promotions[promotion]
             || self.player_is_free_promotion_unit_class(owner, class, promotion)
-            || self.unit_get_unit_combat_type(u).is_some_and(|combat| {
+            || self.unit_promotion_combat_type(u).is_some_and(|combat| {
                 self.player_is_free_promotion_unit_combat(owner, combat, promotion)
                     || d.traits.keys().any(|t| {
                         self.players[owner].traits[t] && d.traits[t].free_promotion[promotion] && d.traits[t].free_promotion_unit_combat[combat]
@@ -375,10 +375,10 @@ impl Game {
                     }
                 }
                 if d.promotions[promotion].validate {
-                    let valid_combat = match self.unit_get_unit_combat_type(u) {
+                    let valid_combat = match self.unit_promotion_combat_type(u) {
                         Some(unit_combat) => d.promotions[promotion].unit_combat[unit_combat],
                         // C++ quirk: `getUnitCombat(NO_UNITCOMBAT)` reads out of bounds; here a
-                        // unit without a unit combat never validates the promotion.
+                        // unit without a unit combat (or a career) never validates the promotion.
                         None => false,
                     };
                     if !valid_combat {
@@ -783,7 +783,9 @@ impl Game {
 
         // Card: Pillar of Dawn (docs/CARDS.md): under its owner's Pillar a unit heals fully.
         // (An Automaton only where it heals at all.)
-        if !unsupplied && self.units[u].damage > 0 && self.unit_plot_opt(u).is_some_and(|p| self.unit_heals_at(u, p)) && (self.unit_in_pillar_of_dawn(u) || self.unit_plot_opt(u).and_then(|p| self.map.plots[p].plot_city).is_some_and(|c| self.city_team(c) == self.unit_get_team(u) && self.city_has_specialty(c, HEALING))) {
+        if !unsupplied && self.units[u].damage > 0 && self.unit_plot_opt(u).is_some_and(|p| self.unit_heals_at(u, p)) && (self.unit_in_pillar_of_dawn(u) || self.unit_plot_opt(u).and_then(|p| self.map.plots[p].plot_city).is_some_and(|c| self.city_team(c) == self.unit_get_team(u) && self.city_has_specialty(c, HEALING)
+            // (Guards do not heal in a besieged city: docs/SIEGES.md.)
+            && !(self.unit_is_city_guard(u) && self.city_is_besieged(c)))) {
             let damage = self.units[u].damage;
             self.unit_change_damage(u, -damage, None);
         }

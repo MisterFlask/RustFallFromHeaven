@@ -2424,10 +2424,10 @@ const SHRINE_CITY_VALUE: i32 = 80;
 /// religion takes it almost surely; one with another religion about four times in five).
 const MISSIONARY_ABROAD_VALUE: i32 = 60;
 
-/// The specialist slots of building `info` that open a job to player `p`: not those of a kind its
-/// civics allow without limit (Guilds, Scholarship, Liberty, Theocracy).
-fn new_slots(g: &Game, p: PlayerId, info: &BuildingInfo) -> i32 {
-    info.specialist_count.iter_enumerated().filter(|&(s, &n)| n != 0 && !g.player_is_specialist_valid(p, s)).map(|(_, &n)| n).sum()
+/// The specialist slots of building `info` that open a job in city `c`: not those of a kind its
+/// owner's civics (Guilds, Scholarship, Liberty, Theocracy) or its perk allow without limit.
+fn new_slots(g: &Game, c: CityId, info: &BuildingInfo) -> i32 {
+    info.specialist_count.iter_enumerated().filter(|&(s, &n)| n != 0 && !g.city_specialist_unlimited(c, s)).map(|(_, &n)| n).sum()
 }
 
 /// What building `info` adds to every specialist its owner `p` has now, assigned and free, in all
@@ -2516,7 +2516,7 @@ fn economy_value(g: &Game, c: CityId, b: BuildingType) -> i32 {
         v += info.global_counter_commerce[i] * (g.get_global_counter() / 10 + 2) * cw[i] * 10;
     }
     // Specialists, great people, trade routes (building_value's own terms).
-    v += new_slots(g, p, info) * 15 * (pop - 4).clamp(0, 8);
+    v += new_slots(g, c, info) * 15 * (pop - 4).clamp(0, 8);
     v += info.great_people_rate_change * 40 + info.great_people_rate_modifier * pop / 4;
     v += free_specialists(info) * 120;
     v += specialist_bonus(g, p, info, true);
@@ -2693,7 +2693,7 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
     v += free_buildings_value(g, p, info);
     log.at("free_buildings", v);
     // Specialists slots in a big city.
-    v += new_slots(g, p, info) * 15 * (pop - 4).clamp(0, 8);
+    v += new_slots(g, c, info) * 15 * (pop - 4).clamp(0, 8);
     log.at("specialist_slots", v);
     v += info.great_people_rate_change * 40 + info.great_people_rate_modifier * pop / 4;
     log.at("great_people", v);
@@ -3737,10 +3737,10 @@ mod tests {
         let p = g.cities[c].owner;
         let d = g.d;
         let market = &d.buildings[d.t::<BuildingType>("BUILDING_MARKET")];
-        assert_eq!(new_slots(&g, p, market), 1);
+        assert_eq!(new_slots(&g, c, market), 1);
         let guilds = d.t::<CivicType>("CIVIC_GUILDS");
         g.player_set_civics(p, d.civics[guilds].civic_option_type.unwrap(), Some(guilds));
-        assert_eq!(new_slots(&g, p, market), 0);
+        assert_eq!(new_slots(&g, c, market), 0);
     }
 
     /// A port builds a ship for a settler that waits there for one, not for any settler in it.

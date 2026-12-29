@@ -262,12 +262,15 @@ pub(crate) fn strength_hammers(rating: i32) -> i32 {
     rating * rating / 30
 }
 
+/// (What is given by unit combat, experience and promotions, passes by the units without a career,
+/// the golems.)
+///
 /// Does unit type `info` (of civilization `civ`'s line) come with what `units` covers? A race or a
 /// kind is asked of fighting units only: the Mud Golem, a worker, makes no city a trainer of golems.
 fn type_matches(d: &GameData, civ: CivilizationType, info: &UnitInfo, units: Units) -> bool {
     match units {
         Units::All => info.unit_combat_type.is_some(),
-        Units::Combat(name) => d.ty::<UnitCombatType>(name).is_some_and(|c| info.unit_combat_type == Some(c)),
+        Units::Combat(name) => d.ty::<UnitCombatType>(name).is_some_and(|c| info.unit_combat_type == Some(c) && !info.no_promotions),
         // A race comes with the civilization (`CvUnit::init`'s default race) or the unit.
         Units::Promotion(name) => d.ty::<PromotionType>(name).is_some_and(|pr| {
             info.attack_rating() > 0 && (info.free_promotions[pr] || (d.civilizations[civ].default_race == Some(pr) && info.domain_type == Some(DomainType::DOMAIN_LAND)))
@@ -276,7 +279,7 @@ fn type_matches(d: &GameData, civ: CivilizationType, info: &UnitInfo, units: Uni
 }
 
 /// The share, in percent, of the units city `c` trains that `units` covers: the share of our
-/// units (those with a unit combat, or that attack without one, as the golems do) it covers, and in
+/// units (those with a unit combat or an attack) it covers, and in
 /// a city that can train such units, that share times the cities over those that can (adepts come only from Mage Guild cities, so a guild
 /// city trains most of them).
 /// Does a unit of type `u` trained in city `c` come with a free copy (the Warrens' goblins)?
@@ -296,7 +299,7 @@ fn share(g: &Game, c: CityId, units: Units) -> i32 {
         }
         Units::Combat(name) => {
             let Some(combat) = d.ty::<UnitCombatType>(name) else { return 0 };
-            Box::new(move |u| g.unit_get_unit_combat_type(u) == Some(combat))
+            Box::new(move |u| g.unit_promotion_combat_type(u) == Some(combat))
         }
     };
     let (mut all, mut hit) = (0, 0);
@@ -541,7 +544,7 @@ mod tests {
         assert_eq!(terrain_value(&g, c, snow, 1), 0);
     }
 
-    /// The Luchuirp's golems have no unit combat, and the golem workshops are for them: they count
+    /// The Luchuirp's golems have no career, and the golem workshops are for them: they count
     /// among the units a city trains (the Mud Golem, a worker, does not).
     #[test]
     fn a_golem_workshop_counts_the_golems() {
@@ -554,7 +557,8 @@ mod tests {
         for name in ["UNIT_WOOD_GOLEM", "UNIT_WOOD_GOLEM", "UNIT_WOOD_GOLEM", "UNIT_DWARVEN_SLINGER", "UNIT_MUD_GOLEM"] {
             unit(name);
         }
-        assert!(d.units[d.t::<UnitType>("UNIT_WOOD_GOLEM")].unit_combat_type.is_none());
+        assert!(d.units[d.t::<UnitType>("UNIT_WOOD_GOLEM")].no_promotions);
+        assert_eq!(share(&g, c, Units::Combat("UNITCOMBAT_MELEE")), 0, "nothing given to melee units is given to them");
         assert_eq!(share(&g, c, Units::Promotion("PROMOTION_GOLEM")), 75, "three of the four that fight");
         assert!(building_value(&g, c, d.t::<BuildingType>("BUILDING_BLASTING_WORKSHOP"), 0) > 0);
     }

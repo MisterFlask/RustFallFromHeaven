@@ -48,7 +48,7 @@ fn a_specialists_row_gives_its_output_in_the_city() {
     g.players[H].specialist_extra_commerce[culture.idx()] += 2;
     assert_eq!((commerce(&g, research), commerce(&g, culture)), (r + 1, k + 2), "a civic's extras");
     g.cities[c].specialty = Some(SAGES);
-    assert_eq!((commerce(&g, research), commerce(&g, culture)), (r + 2, k + 2), "the Sages perk");
+    assert_eq!((commerce(&g, research), commerce(&g, culture)), (r + 3, k + 2), "the Sages perk");
 }
 
 #[test]
@@ -66,9 +66,9 @@ fn the_commerce_parts_count_the_city_perks() {
     assert!(n >= 6 && religions >= 1);
     let (r, k, m) = (part(&g, research, "specialists"), part(&g, culture, "religions"), part(&g, gold, "religions"));
     g.cities[c].specialty = Some(SAGES);
-    assert_eq!(part(&g, research, "specialists"), r + n);
+    assert_eq!(part(&g, research, "specialists"), r + 2 * n);
     g.cities[c].specialty = Some(RELIGIONS);
-    assert_eq!((part(&g, culture, "religions"), part(&g, gold, "religions")), (k + 2 * religions, m + religions));
+    assert_eq!((part(&g, culture, "religions"), part(&g, gold, "religions")), (k + 3 * religions, m + 3 * religions));
     assert_eq!(part(&g, culture, "perk_percent"), 100);
     g.cities[c].specialty = Some(CULTURE);
     assert_eq!((part(&g, culture, "perk_percent"), part(&g, research, "perk_percent")), (150, 100));

@@ -55,6 +55,8 @@
       "no_experience": true,
       "heal_building_class": "BUILDINGCLASS_FORGE",
       "class": "UNITCLASS_AUTOMATON",
+      "unit_combat": "UNITCOMBAT_MELEE",
+      "no_promotions": true,
       "domain": "DOMAIN_LAND",
       "default_unit_ai": "UNITAI_ATTACK",
       "description": "TXT_KEY_UNIT_AUTOMATON",

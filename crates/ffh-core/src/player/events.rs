@@ -1836,7 +1836,7 @@ impl Game {
         for unit_combat in d.unit_combats.keys() {
             if let Some(promotion) = k_event.unit_combat_promotion[unit_combat] {
                 for loop_unit in self.players[p].units.clone() {
-                    if self.units.contains(loop_unit) && self.unit_get_unit_combat_type(loop_unit) == Some(unit_combat) {
+                    if self.units.contains(loop_unit) && self.unit_promotion_combat_type(loop_unit) == Some(unit_combat) {
                         self.unit_set_has_promotion(loop_unit, promotion, true);
                     }
                 }

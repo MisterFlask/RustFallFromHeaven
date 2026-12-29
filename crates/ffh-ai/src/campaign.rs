@@ -12,7 +12,8 @@
 //!   are committed to keeps its place while its force stays within reach: without that, stacks
 //!   walked back and forth between two targets. A city none of our stacks and cities on its landmass
 //!   has a way to ([`Ways`]: peaks, water, or a third team's closed land between) is no target.
-//! - **Commitment**: at war every stack on the landmass within 24 plots; against barbarians the
+//! - **Commitment**: against a civilization the stacks on the landmass worth their march
+//!   ([`worth_the_march`]: the turns they walk against the turns they would fight, and how many stand nearer); against barbarians the
 //!   nearest stacks until they hold twice the force the city needs.
 //! - **Force** ([`crate::combat_sim::simulate`]): the strike played out in expected values with the rules' combat
 //!   odds (fortification, city defense, first strikes) as it will be fought -- the attackers in
@@ -171,7 +172,14 @@ struct Walk {
     /// It crosses impassable ground, and water, anywhere (fliers).
     impassable: bool,
     water: bool,
+    /// By team: the group may use the roads on its land (not on an enemy's).
+    roads: Vec<bool>,
+    /// The moves of its slowest unit.
+    moves: i32,
 }
+
+/// No walk leads there ([`Walk::costs`]).
+const NO_WALK: i32 = i32::MAX;
 
 impl Walk {
     /// The walk of `units` of `team` (no units: of an ordinary unit it would train), with the land of
@@ -188,6 +196,8 @@ impl Walk {
             land: g.team_ids().map(|t| war.get(t.idx()).copied().unwrap_or(false) || enters(t)).collect(),
             impassable: !units.is_empty() && units.iter().all(|&u| g.unit_can_move_impassable(u)),
             water: !units.is_empty() && units.iter().all(|&u| g.unit_can_move_all_terrain(u)),
+            roads: g.team_ids().map(|t| t == team || g.team_is_friendly_territory(team, Some(t)) || g.team_is_open_borders(team, t)).collect(),
+            moves: units.iter().map(|&u| g.unit_base_moves(u)).min().unwrap_or(1).max(1),
         }
     }
 
@@ -205,6 +215,55 @@ impl Walk {
         }
         // (Cards: a Causeway, and a strait with Ferries, are walked on as land.)
         self.water || !g.plot_is_water(q) || g.plot_is_land_bridge(q) || g.team_strait_crossing(team) && g.plot_is_strait(q)
+    }
+
+    /// The movement a step from `from` to its neighbour `to` takes, of `move_denominator` a move: the
+    /// ground, at most a turn's moves, or the road between them (river crossings and what single units
+    /// have for a terrain aside).
+    fn step(&self, g: &Game, team: TeamId, from: PlotIdx, to: PlotIdx) -> i32 {
+        let (d, a, b) = (g.d, &g.map.plots[from], &g.map.plots[to]);
+        let ground = if g.plot_is_water(to) {
+            1
+        } else if g.plot_is_peak(to) {
+            ffh_core::ffh::cards::map_rules::PEAK_MOVES
+        } else {
+            let cover = b.feature_type.map(|f| d.features[f].movement_cost).or(b.terrain_type.map(|t| d.terrains[t].movement_cost));
+            cover.unwrap_or(1) + if g.plot_is_hills(to) { d.defines.hills_extra_movement } else { 0 }
+        };
+        let ground = ground.clamp(1, self.moves) * d.defines.move_denominator;
+        let open = |q: PlotIdx| g.plot_get_team(q).map_or(true, |t| self.roads[t.idx()]);
+        match (a.route_type, b.route_type) {
+            (Some(x), Some(y)) if open(from) && open(to) => {
+                let cost = |r: RouteType| (d.routes[r].movement_cost + g.teams[team].route_change[r]).min(d.routes[r].flat_movement_cost * self.moves);
+                ground.min(cost(x).max(cost(y))).max(1)
+            }
+            _ => ground,
+        }
+    }
+
+    /// The movement the walk to `to` takes from each plot ([`Walk::step`]), [`NO_WALK`] where none leads
+    /// there.
+    fn costs(&self, g: &Game, team: TeamId, to: PlotIdx) -> Vec<i32> {
+        let mut costs = vec![NO_WALK; g.map.num_plots()];
+        let mut takes: Vec<Option<bool>> = vec![None; g.map.num_plots()];
+        costs[to.idx()] = 0;
+        let mut next = std::collections::BinaryHeap::from([std::cmp::Reverse((0, to))]);
+        while let Some(std::cmp::Reverse((cost, q))) = next.pop() {
+            if cost > costs[q.idx()] {
+                continue;
+            }
+            for r in neighbours(g, q) {
+                if !*takes[r.idx()].get_or_insert_with(|| self.takes(g, team, r)) {
+                    continue;
+                }
+                let c = cost + self.step(g, team, r, q);
+                if c < costs[r.idx()] {
+                    costs[r.idx()] = c;
+                    next.push(std::cmp::Reverse((c, r)));
+                }
+            }
+        }
+        costs
     }
 
     /// The plots joined to `from` by this walk, `from` included.
@@ -242,14 +301,16 @@ pub(crate) fn open_ground(g: &Game, p: PlayerId, from: PlotIdx) -> Vec<bool> {
 }
 
 /// Which of one player's stacks and cities have a way to a target city, asked while its operation is
-/// planned: each stretch of joined ground is flooded once. The rules' path finder does not answer it
-/// before the war is declared: the target's own land, and that of whoever the declaration brings in,
+/// planned: each stretch of joined ground is flooded once. And how long the way is, for the targets it is
+/// asked of. The rules' path finder does not answer it before the war is declared: the target's own land, and that of whoever the declaration brings in,
 /// opens with it.
 #[derive(Default)]
 struct Ways {
     /// By the target's team: whose land the war opens.
     wars: Vec<(TeamId, Vec<bool>)>,
     known: Vec<(Walk, Vec<bool>)>,
+    /// The movement to a target city from each plot ([`Walk::costs`]).
+    costs: Vec<(Walk, PlotIdx, Vec<i32>)>,
 }
 
 impl Ways {
@@ -262,6 +323,30 @@ impl Ways {
         war[foe.idx()] = true;
         self.wars.push((foe, war.clone()));
         war
+    }
+
+    /// The turns `units`, standing on `from`, walk to `city` (no units: one with 1 move trained there), None
+    /// without a way.
+    fn turns(&mut self, g: &Game, team: TeamId, units: &[UnitId], from: PlotIdx, city: CityId) -> Option<i32> {
+        let to = g.city_plot(city);
+        let war = self.war(g, team, g.players[g.cities[city].owner].team);
+        let walk = Walk::of(g, team, units, &war);
+        let a_turn = walk.moves * g.d.defines.move_denominator;
+        let i = match self.costs.iter().position(|(w, t, _)| *t == to && *w == walk) {
+            Some(i) => i,
+            None => {
+                let costs = walk.costs(g, team, to);
+                self.costs.push((walk, to, costs));
+                self.costs.len() - 1
+            }
+        };
+        let costs = &self.costs[i].2;
+        // (A stack may stand where it could not walk to now: it steps off.)
+        let cost = match costs[from.idx()] {
+            NO_WALK => neighbours(g, from).map(|q| costs[q.idx()]).min().filter(|&c| c != NO_WALK)? + a_turn,
+            c => c,
+        };
+        Some((cost + a_turn - 1) / a_turn)
     }
 
     /// Have `units`, standing on `from`, a way to `city`? (None: a unit trained there.)
@@ -280,6 +365,11 @@ impl Ways {
         let ground = &self.known[i].1;
         // (A stack may stand where it could not walk to now: it steps off.)
         ground[from.idx()] || neighbours(g, from).any(|q| ground[q.idx()])
+    }
+
+    /// The turns stack `grp` of ours walks to `city`, None without a way.
+    fn march(&mut self, g: &Game, grp: GroupId, city: CityId) -> Option<i32> {
+        self.turns(g, g.players[g.groups[grp].owner].team, &g.groups[grp].units, g.group_plot(grp)?, city)
     }
 
     /// Has stack `grp` of ours a way to `city`?
@@ -606,7 +696,7 @@ pub fn plan(g: &Game, v: &mut View) {
         let c = &g.cities[cand.city];
         format!("{} (player {}){}", c.name, c.owner.0, if feasible { "" } else { ", building up" })
     });
-    let groups = op_groups(g, p, &cand, &mut ways);
+    let groups = op_groups(g, p, &cand, need, &mut ways);
     if cand.civ && g.team_at_full_war(v.team, g.players[g.cities[cand.city].owner].team) {
         v.campaign.wanted = Some(wanted(g, p, &cand, need, &groups, &mut ways));
     }
@@ -635,12 +725,8 @@ pub fn plan(g: &Game, v: &mut View) {
 fn wanted(g: &Game, p: PlayerId, cand: &Cand, need: i32, groups: &[(i32, GroupId)], ways: &mut Ways) -> Wanted {
     let team = g.players[p].team;
     let area = g.map.plots[cand.plot].area;
-    let (tx, ty) = g.map.xy(cand.plot);
-    let dist = |q: PlotIdx| {
-        let (x, y) = g.map.xy(q);
-        g.plot_distance(x, y, tx, ty)
-    };
-    let landings = g.players[p].cities.iter().map(|&c| g.city_plot(c)).filter(|&q| g.map.plots[q].area == area && dist(q) <= WAR_REACH && ways.lead(g, team, &[], q, cand.city)).collect();
+    let longest = longest_march(g, p, cand);
+    let landings = g.players[p].cities.iter().map(|&c| g.city_plot(c)).filter(|&q| g.map.plots[q].area == area && ways.turns(g, team, &[], q, cand.city).is_some_and(|t| t < longest)).collect();
     let with_a_way = g.players[p].groups.iter().copied().filter(|&grp| army_group_on(g, grp, area) && ways.group(g, grp, cand.city)).collect();
     Wanted { need, have: units_in(g, groups), landings, with_a_way }
 }
@@ -719,16 +805,30 @@ pub(crate) fn passage_wanted(g: &Game, p: PlayerId, other: PlayerId) -> bool {
     })
 }
 
-/// The plot distance within which a stack is in the operation against a civilization's city.
-const WAR_REACH: i32 = 24;
+/// The longest march, in turns, worth a soldier's while in a war against `cand`, a civilization's city, that
+/// is short of soldiers: he fights in it for longer than he walks. A war is given
+/// [`crate::grand_plan::war_turns`] to take a city; what is left of its preparation he walks for nothing.
+fn longest_march(g: &Game, p: PlayerId, cand: &Cand) -> i32 {
+    let (team, foe) = (g.players[p].team, g.players[g.cities[cand.city].owner].team);
+    let wait = if g.at_war(team, foe) { 0 } else { (crate::diplomacy::longest_wait(g, p, foe) - g.teams[team].ai_war_plan_state_counter[foe]).max(0) };
+    crate::grand_plan::war_turns(g) / 2 + wait
+}
 
-/// Our stacks on the landmass of target `cand` within reach of it and with a way to it, nearest
-/// first (plot distance, group).
-fn op_groups(g: &Game, p: PlayerId, cand: &Cand, ways: &mut Ways) -> Vec<(i32, GroupId)> {
+/// Is a stack that walks `march` turns worth sending to a war that wants `want` soldiers, with `nearer` before
+/// it? Up to what the war wants, a march shorter than `longest` ([`longest_march`]) is; past it, a soldier
+/// is worth as much less as there are too many.
+fn worth_the_march(march: i32, longest: i32, want: i32, nearer: i32) -> bool {
+    i64::from(march) * i64::from(nearer.max(want).max(1)) < i64::from(longest) * i64::from(want)
+}
+
+/// Our stacks on the landmass of target `cand` (which needs `need` units) with a way to it, nearest first
+/// (plot distance, group). Against a civilization, those worth their march ([`worth_the_march`]), taken by
+/// the turns they walk; one already on its way there is not counted as one too many.
+fn op_groups(g: &Game, p: PlayerId, cand: &Cand, need: i32, ways: &mut Ways) -> Vec<(i32, GroupId)> {
     let tp = cand.plot;
     let (tx, ty) = g.map.xy(tp);
     let area = g.map.plots[tp].area;
-    let mut groups: Vec<(i32, GroupId)> = Vec::new();
+    let mut found: Vec<(i32, i32, GroupId)> = Vec::new();
     for &grp in &g.players[p].groups {
         if !army_group(g, grp) {
             continue;
@@ -740,12 +840,30 @@ fn op_groups(g: &Game, p: PlayerId, cand: &Cand, ways: &mut Ways) -> Vec<(i32, G
         }
         let (x, y) = g.map.xy(hp);
         let d = g.plot_distance(x, y, tx, ty);
-        let reach = if cand.civ { WAR_REACH } else { 16.max(cand.dist + 6) };
-        if d > reach || !ways.group(g, grp, cand.city) {
+        if !cand.civ && d > 16.max(cand.dist + 6) {
             continue;
         }
-        groups.push((d, grp));
+        let Some(march) = ways.march(g, grp, cand.city) else { continue };
+        found.push((march, d, grp));
     }
+    if cand.civ {
+        found.sort();
+        let longest = longest_march(g, p, cand);
+        // An army for each operation the war may run: a second one ([`split`]) once it is declared and
+        // they have another city.
+        let foe = g.players[g.cities[cand.city].owner].team;
+        let operations = if g.at_war(g.players[p].team, foe) && g.teams[foe].num_cities > 1 { 2 } else { 1 };
+        let want = need.max(crate::diplomacy::army_needed_for_war(g, p, foe)) * operations;
+        let mut nearer = 0;
+        found.retain(|&(march, _, grp)| {
+            let goes = worth_the_march(march, longest, want, if tagged(g, grp) == Some(tp) { 0 } else { nearer });
+            if goes {
+                nearer += stack_units(g, grp);
+            }
+            goes
+        });
+    }
+    let mut groups: Vec<(i32, GroupId)> = found.into_iter().map(|(_, d, grp)| (d, grp)).collect();
     groups.sort();
     groups
 }
@@ -799,6 +917,7 @@ fn split(g: &Game, p: PlayerId, cand: &Cand, need: i32, groups: &[(i32, GroupId)
         return None;
     }
     let size = |grp: GroupId| g.groups[grp].units.len() as i32;
+    let far: Vec<Vec<GroupId>> = others.iter().zip(&comes).map(|(c, comes)| comes.iter().copied().filter(|&grp| ways.march(g, grp, c.city).map_or(true, |t| t >= longest_march(g, p, c))).collect()).collect();
     let cap = (2 * need).max(6);
     let tagged_to = |c: &Cand| -> i32 { groups.iter().filter(|&&(_, grp)| tagged(g, grp) == Some(c.plot)).map(|&(_, grp)| size(grp)).sum() };
     // The second operation under way (the other city the most of our stacks are ordered against).
@@ -826,7 +945,7 @@ fn split(g: &Game, p: PlayerId, cand: &Cand, need: i32, groups: &[(i32, GroupId)
         let mut second: Vec<(i32, GroupId)> = groups.iter().filter(|&&(_, grp)| tagged(g, grp) == Some(c2.plot) && goes(grp)).map(|&(_, grp)| (d2(grp), grp)).collect();
         let mut n = 0;
         for (d, grp) in order {
-            if n < cap || d2(grp) > 24 {
+            if n < cap || !goes(grp) || far[t2].contains(&grp) {
                 n += size(grp);
                 keep.push((d, grp));
             } else {
@@ -1081,7 +1200,7 @@ fn build_op(g: &Game, v: &mut View, cand: Cand, need: i32, groups: Vec<(i32, Gro
         crate::predict::city2(g, Some(&v.forecasts), "assault2", p, cand.city, &adj, ASSAULT_HORIZON, strike_now);
     }
     let reference = committed.iter().find_map(|&grp| g.group_get_head_unit(grp));
-    let rally = rally_city(g, p, tp, reference);
+    let rally = rally_city(g, p, tp, &committed);
     let assembly = reference.and_then(|r| assembly_plot(g, v, r, tp, rally));
     let staging = reference.and_then(|r| staging_plot(g, r, tp, assembly));
     crate::trace!(
@@ -1109,33 +1228,65 @@ fn build_op(g: &Game, v: &mut View, cand: Cand, need: i32, groups: Vec<(i32, Gro
     Some(Op { city: cand.city, plot: tp, civ: cand.civ, phase, groups: committed, rally, assembly, staging, struck: false, at_war, need, have: all.len() as i32, probe })
 }
 
-/// Cities without a way to them [`rally_city`] passes over before it gives up.
-const REFUSED_RALLIES: usize = 8;
+/// The cities nearest its target an operation chooses its rally city among.
+const RALLIES_ASKED: usize = 8;
 
-/// The rally city of an operation against `tp`: our city nearest it on its landmass that `reference`
-/// (the head of the first stack committed) has a way to; the nearest with no stack. None without one:
-/// a stack sent to a city beyond closed borders would stand at them.
-fn rally_city(g: &Game, p: PlayerId, tp: PlotIdx, reference: Option<UnitId>) -> Option<PlotIdx> {
+/// The rally city of an operation against `tp` with our stacks `groups`: of our cities nearest it on its
+/// landmass, the one that costs the army the fewest turns of marching. Each soldier's march to it counts
+/// once, and his march on from it to the target twice (the enemy is awake by then); one with no way to it
+/// (closed borders, before the war opens them) costs the turns of a war in place of that march. The nearest
+/// city with no stacks; None when no stack has a way to any.
+fn rally_city(g: &Game, p: PlayerId, tp: PlotIdx, groups: &[GroupId]) -> Option<PlotIdx> {
     let (tx, ty) = g.map.xy(tp);
     let area = g.map.plots[tp].area;
     let mut cities: Vec<(i32, CityId)> =
         g.players[p].cities.iter().filter(|&&c| g.map.plots[g.city_plot(c)].area == area).map(|&c| (g.plot_distance(tx, ty, g.cities[c].x, g.cities[c].y), c)).collect();
     cities.sort();
-    let stack = reference.and_then(|r| Some((g.units[r].group?, g.unit_plot(r))));
-    cities
-        .into_iter()
-        .take(REFUSED_RALLIES)
-        .map(|(_, c)| g.city_plot(c))
-        .find(|&q| stack.map_or(true, |(grp, here)| q == here || g.group_find_path(grp, here, q, MOVE_IGNORE_DANGER).is_some()))
+    if groups.is_empty() {
+        return cities.first().map(|&(_, c)| g.city_plot(c));
+    }
+    let lost = crate::grand_plan::war_turns(g);
+    let team = g.players[p].team;
+    let mut ways = Ways::default();
+    let mut best: Option<(i32, PlotIdx)> = None;
+    let target = g.map.plots[tp].plot_city;
+    for (dist, c) in cities.into_iter().take(RALLIES_ASKED) {
+        let from = g.city_plot(c);
+        // The marches on are measured by one flood from the target; the marches to the city take one of
+        // their own, so a city whose marches on cost too much already is not asked for them.
+        let mut cost: i32 = groups
+            .iter()
+            .map(|&grp| {
+                let on = target.and_then(|t| ways.turns(g, team, &g.groups[grp].units, from, t)).unwrap_or(dist);
+                stack_units(g, grp).max(1) * 2 * on
+            })
+            .sum();
+        let mut comes = false;
+        for &grp in groups {
+            if best.is_some_and(|b| cost >= b.0) {
+                break;
+            }
+            let march = ways.march(g, grp, c).filter(|&t| t < lost);
+            comes |= march.is_some();
+            cost += stack_units(g, grp).max(1) * march.unwrap_or(lost);
+        }
+        if comes && best.map_or(true, |b| cost < b.0) {
+            best = Some((cost, from));
+        }
+    }
+    best.map(|b| b.1)
 }
 
 /// Where the campaign gathers the army of `p` for the war it prepares on team `target`: the rally city of
 /// the operation [`plan`] would build now. None without one (no city of theirs revealed, say).
 pub(crate) fn gathering_plot(g: &Game, p: PlayerId, target: TeamId) -> Option<PlotIdx> {
     let mut ways = Ways::default();
-    let (cand, ..) = choose_target(g, p, &mut ways).filter(|(c, ..)| c.civ && g.players[g.cities[c.city].owner].team == target)?;
-    let reference = op_groups(g, p, &cand, &mut ways).into_iter().find_map(|(_, grp)| g.group_get_head_unit(grp))?;
-    rally_city(g, p, cand.plot, Some(reference))
+    let (cand, need, _) = choose_target(g, p, &mut ways).filter(|(c, ..)| c.civ && g.players[g.cities[c.city].owner].team == target)?;
+    let groups: Vec<GroupId> = op_groups(g, p, &cand, need, &mut ways).into_iter().map(|(_, grp)| grp).collect();
+    if groups.is_empty() {
+        return None;
+    }
+    rally_city(g, p, cand.plot, &groups)
 }
 
 /// The plot two plots from the target where the stacks gather: land we can enter, no enemy
@@ -2183,9 +2334,66 @@ mod tests {
             let u = g.player_init_unit(us, g.d.t::<UnitType>("UNIT_AXEMAN"), 7, 5, Some(UnitAIType::UNITAI_ATTACK), None);
             let tp = g.map.plot_xy(16, 5).unwrap();
             let city = if open { near } else { far };
-            assert_eq!(rally_city(&g, us, tp, Some(u)), Some(g.city_plot(city)), "open borders: {open}");
-            assert_eq!(rally_city(&g, us, tp, None), Some(g.city_plot(near)), "with no stack, the nearest");
+            assert_eq!(rally_city(&g, us, tp, &[g.units[u].group.unwrap()]), Some(g.city_plot(city)), "open borders: {open}");
+            assert_eq!(rally_city(&g, us, tp, &[]), Some(g.city_plot(near)), "with no stack, the nearest");
         }
+    }
+
+    /// The rally city is the one most of the army comes to: not one that only its nearest stack has a way to.
+    #[test]
+    fn the_rally_city_is_the_armys_not_its_nearest_stacks() {
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        let mut g = crate::testkit::one_landmass_game_with(41, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+        let far = g.player_init_city(us, 3, 5, true, true);
+        let near = g.player_init_city(us, 12, 5, true, true);
+        let tp = g.map.plot_xy(16, 5).unwrap();
+        let axe = g.d.t::<UnitType>("UNIT_AXEMAN");
+        let mut stack = |g: &mut Game, x: i32| {
+            let u = g.player_init_unit(us, axe, x, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+            g.units[u].group.unwrap()
+        };
+        let ahead = stack(&mut g, 13);
+        let army: Vec<GroupId> = (0..5).map(|_| stack(&mut g, 5)).collect();
+        let all: Vec<GroupId> = std::iter::once(ahead).chain(army).collect();
+        assert_eq!(rally_city(&g, us, tp, &all), Some(g.city_plot(near)), "open ground: the city nearest the target");
+        crate::testkit::foreign_strip(&mut g, us, them, 10, false);
+        assert_eq!(rally_city(&g, us, tp, &[ahead]), Some(g.city_plot(near)));
+        assert_eq!(rally_city(&g, us, tp, &all), Some(g.city_plot(far)), "closed land between: where the five come");
+    }
+
+    /// A stack's march is counted in the turns it walks: its moves, the roads on the way, the ground, and no
+    /// way through closed land.
+    #[test]
+    fn a_march_is_counted_in_turns() {
+        let (us, them, stranger) = (PlayerId(0), PlayerId(1), PlayerId(2));
+        let mut g = crate::testkit::one_landmass_game_of(41, 3);
+        let ours = g.players[us].team;
+        g.player_init_city(us, 3, 5, true, true);
+        let city = g.player_init_city(them, 16, 5, true, true);
+        g.team_meet(ours, g.players[them].team, false);
+        let u = g.player_init_unit(us, g.d.t::<UnitType>("UNIT_AXEMAN"), 6, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        let grp = g.units[u].group.unwrap();
+        let march = |g: &Game| Ways::default().march(g, grp, city);
+        assert_eq!((g.unit_base_moves(u), march(&g)), (1, Some(10)), "a move a turn");
+        for x in 6..=12 {
+            let q = g.map.plot_xy(x, 5).unwrap();
+            g.map.plots[q].route_type = Some(g.d.t::<RouteType>("ROUTE_ROAD"));
+        }
+        let road = march(&g).unwrap();
+        assert!(road < 10, "{road} by road");
+        g.units[u].extra_moves += 1;
+        assert!(march(&g).unwrap() < road, "a faster unit");
+        g.units[u].extra_moves -= 1;
+        crate::testkit::foreign_strip(&mut g, us, stranger, 10, false);
+        assert_eq!(march(&g), None, "closed land");
+    }
+
+    /// A war short of soldiers calls them from as far as they come in time for it; each one past what it
+    /// wants is worth a shorter march.
+    #[test]
+    fn a_stack_goes_as_far_as_it_is_worth() {
+        let longest = |nearer: i32| (0..100).take_while(|&m| worth_the_march(m, 30, 14, nearer)).last().unwrap();
+        assert_eq!([0, 13, 14, 28, 42].map(longest), [29, 29, 29, 14, 9]);
     }
 
     /// A city no way leads to (a third team's closed land, or peaks) is no target. The target's own

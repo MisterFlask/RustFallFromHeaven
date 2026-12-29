@@ -21,6 +21,69 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## City perks rebalanced: the AI values and uses the draft (2026-12-29; kept)
+
+The perks' rules changed (docs/SPECIALTIES.md, section 3.6), and `specialty.rs` prices the new
+numbers. Citizen Militia was worth 0 to the AI, which took it in 2 of 120 offers (7 Quick games) and
+drafted with it only in peril. It is now priced by the unit's hammers less its citizens' food, for a
+third of the time, and `draft::perk_drafts` uses it at war and where citizens are idle, unless unit
+support is heavy (telemetry `draft`, why `perk`). Only the unit test shows the drafts: no comparison
+was run (a rules change is not gated on AI play).
+
+## A stack goes to a war when it is worth its march (2026-12-29; kept)
+
+The owner: a cutoff at 24 plots is silly, there should be a cost. An operation against a civilization took every
+stack within 24 plots of its target and none beyond (the trace below: 28% of the soldiers a ready war waited for).
+
+- **Who goes** (`campaign::worth_the_march`): the march in turns over the ground the stack would walk (roads, terrain,
+  closed land, its moves), against the turns it would fight. Up to the army the war wants it must fight for longer than
+  it walks; past that, the march must be as much shorter as there are too many. The rule is in docs/AI.md, *Commitment*.
+- **Where they gather** (`campaign::rally_city`): the city that costs the army the fewest turns of marching. It was the
+  one nearest the target that the nearest stack had a way to, and the rest of the army could be shut out of it.
+
+Measured on 24 paired games (Marches, 6 civilizations, 300 turns), master before / three versions, each played in full:
+
+| Per game | Before | 1: march under the whole war | 2: under half of it, the army's rally | 3: twice the army for a war under way (kept) |
+|---|---|---|---|---|
+| Turns a ready army was not staged | 30.5 | 34.3 | 20.7 | 17.7 (t -2.5) |
+| Wars declared | 9.5 | 9.6 | 10.7 | 10.9 (t +1.7) |
+| Wars that took a city in 40 turns | 6.2 | 5.8 | 6.8 | 7.0 (t +1.4) |
+| Cities taken from civilizations | 21.4 | 18.2 | 18.2 (t -2.1) | 19.3 (t -1.1) |
+| Turns of a second operation per 100, after turn 200 | 52 | - | 24 (t -3.8) | 41 (t -1.2) |
+
+- Version 1 sent for more soldiers but the wait did not fall: 18% of the soldiers away had no way to the rally city
+  (8% before), hence the new rally.
+- Version 2 left out the soldiers past one army's need, and with them the second operation (`split`).
+- Cities taken stay lower than before in version 3, within what chance gives. Not shown to be a gain in conquest; kept
+  as the sounder rule, and because ready wars wait less.
+- CPU per turn rose by 19% (median), most of it the rally city's floods. Skipping the cities whose marches on already
+  cost too much gives the same games (4 of 4 identical) in 14-23% less time.
+
+Left: wars prepared with no campaign target (28% of the soldiers away in version 2, in 12 wars) are now the largest
+reason a ready army is not staged.
+
+## Why ready armies are not staged: traced (2026-12-29; nothing changed)
+
+- **What for.** After the two entries below, a prepared war still stands with its army ready and too few of it at the
+  gathering city. 24 games (seeds 1-24, 6 civilizations, The Marches, Standard, 300 turns): 732 such turns in 92 wars,
+  after the fifth turn of preparation. Every stack away from the gathering city was logged with why.
+- **Not the cause:** the gathering city moving about (10 of 726 turns).
+- **The causes**, by share of the soldiers away, and the turns on which those soldiers alone would have made two thirds:
+
+  | | share | enough alone | wars |
+  |---|---|---|---|
+  | a way to the target, but over 24 plots from it (`WAR_REACH`): left out of the operation, idle | 28% | 269 | 38 |
+  | in the operation and closer that turn: on the march | 14% | 161 | 69 |
+  | the campaign has no target | 12% | 88 | 11 |
+  | in the operation but not closer (no field job, defending, healing) | 16% | - | - |
+  | no way to the target or the gathering city | 8% | 66 | 10 |
+  | in the operation, but the gathering city, chosen for the nearest stack, has no way for this one | 8% | 61 | 8 |
+  | on another landmass | 8% | 73 | 15 |
+  | the group's head is not a field unit | 3% | 36 | 28 |
+
+- **Next:** while a war is prepared, take every stack with a way to the target, however far (`op_groups`): nothing is
+  lost by marching before the war, and the 24 plots are there for a war under way.
+
 ## Trade routes count when a war is chosen (2026-12-28; kept)
 
 - **What for.** The entry below: more turns at war cost a fifth of the commerce at turn 200, nearly all of it trade

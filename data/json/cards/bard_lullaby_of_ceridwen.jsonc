@@ -63,6 +63,9 @@
         "FRONT"
       ],
       "class": "UNITCLASS_LUTIST",
+      "unit_combat": "UNITCOMBAT_MELEE",
+      "no_experience": true,
+      "no_promotions": true,
       "domain": "DOMAIN_LAND",
       "default_unit_ai": "UNITAI_ATTACK",
       "description": "TXT_KEY_UNIT_LUTIST",

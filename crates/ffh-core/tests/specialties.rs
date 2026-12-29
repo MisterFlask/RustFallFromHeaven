@@ -120,7 +120,7 @@ fn economic_and_training_effects_apply_at_their_sources() {
     let d = g.d;
     let food = g.city_yield_rate(c, YieldType::YIELD_FOOD);
     offer(&mut g, c, FOOD);
-    assert_eq!(g.city_yield_rate(c, YieldType::YIELD_FOOD), food + 5);
+    assert_eq!(g.city_yield_rate(c, YieldType::YIELD_FOOD), food + PERK_FOOD);
     g.cities[c].base_great_people_rate = 3;
     g.cities[c].specialty = None;
     let gp = g.city_total_great_people_rate_modifier(c);
@@ -128,7 +128,15 @@ fn economic_and_training_effects_apply_at_their_sources() {
     assert_eq!(g.city_total_great_people_rate_modifier(c), gp * 2);
     let settler = d.t::<UnitType>("UNIT_SETTLER");
     offer(&mut g, c, SETTLERS);
-    assert!(!g.city_is_food_production_unit(c, settler));
+    // The Pioneers: the surplus goes into the settler and the city still grows on it.
+    g.city_set_population(c, 2);
+    g.city_set_base_yield_rate(c, YieldType::YIELD_FOOD, 20);
+    g.city_push_order(c, OrderType::ORDER_TRAIN, settler.i(), -1, false, false, false, true);
+    assert!(g.city_is_food_production(c));
+    let (made, grown) = (g.city_current_production_difference(c, false, false), g.city_food_difference(c, true));
+    assert!(grown > 0 && !g.city_ai_stop_growth(c));
+    g.cities[c].specialty = None;
+    assert_eq!((g.city_current_production_difference(c, false, false), g.city_food_difference(c, true)), (made, 0));
     offer(&mut g, c, POP_RUSH);
     let pop = d.hurries.keys().find(|&h| d.hurries[h].production_per_population > 0).unwrap();
     assert!(g.city_specialty_can_hurry(c, pop));
@@ -154,15 +162,15 @@ fn specialist_religion_wonder_and_class_bonuses_have_the_documented_amounts() {
     assert!(base_with_specialists >= base);
     offer(&mut g, c, SAGES);
     let count: i32 = d.specialists.keys().map(|s| g.cities[c].specialist_count[s] + g.cities[c].free_specialist_count[s]).sum();
-    assert_eq!(g.city_base_commerce_rate_times100(c, research), base_with_specialists + 100 * count);
+    assert_eq!(g.city_base_commerce_rate_times100(c, research), base_with_specialists + 100 * PERK_SPECIALIST_RESEARCH * count);
     let religion = d.religions.keys().next().unwrap();
     g.cities[c].has_religion[religion] = true;
     g.cities[c].specialty = None;
     let culture = g.city_base_commerce_rate_times100(c, CommerceType::COMMERCE_CULTURE);
     let gold = g.city_base_commerce_rate_times100(c, CommerceType::COMMERCE_GOLD);
     offer(&mut g, c, RELIGIONS);
-    assert_eq!(g.city_base_commerce_rate_times100(c, CommerceType::COMMERCE_CULTURE), culture + 200 * g.city_religion_count(c));
-    assert_eq!(g.city_base_commerce_rate_times100(c, CommerceType::COMMERCE_GOLD), gold + 100 * g.city_religion_count(c));
+    assert_eq!(g.city_base_commerce_rate_times100(c, CommerceType::COMMERCE_CULTURE), culture + 300 * g.city_religion_count(c));
+    assert_eq!(g.city_base_commerce_rate_times100(c, CommerceType::COMMERCE_GOLD), gold + 300 * g.city_religion_count(c));
     let wonder = d.t::<BuildingType>("BUILDING_GREAT_LIBRARY");
     let library = d.t::<BuildingType>("BUILDING_LIBRARY");
     g.cities[c].specialty = None;
@@ -176,7 +184,7 @@ fn specialist_religion_wonder_and_class_bonuses_have_the_documented_amounts() {
     let xp = g.city_production_experience(c, Some(warrior));
     g.cities[c].specialty_options = vec![(CLASS_XP, d.units[warrior].unit_combat_type, None)];
     assert!(g.city_choose_specialty(c, 0));
-    assert_eq!(g.city_production_experience(c, Some(warrior)), xp + 3);
+    assert_eq!(g.city_production_experience(c, Some(warrior)), xp + PERK_CLASS_XP);
 }
 
 /// What one more specialist adds to the city's commerce before its modifiers is what
@@ -243,8 +251,8 @@ fn typed_mana_is_disclosed_saved_and_transferred_with_the_city() {
 }
 
 #[test]
-fn double_growth_adds_two_one_or_zero_without_crossing_the_happiness_cap() {
-    for room in [2, 1, 0] {
+fn double_growth_adds_two_with_room_for_both_and_else_one() {
+    for (room, growth) in [(2, 2), (1, 1), (0, 1)] {
         let (mut g, cs) = game(1);
         let c = cs[0];
         g.city_set_population(c, 5);
@@ -256,11 +264,10 @@ fn double_growth_adds_two_one_or_zero_without_crossing_the_happiness_cap() {
         g.city_change_extra_happiness(c, change);
         assert_eq!(g.city_happy_level(c) - g.city_unhappy_level(c, 0), room);
         offer(&mut g, c, DOUBLE_GROWTH);
-        assert_eq!(g.city_population_growth(c), room);
+        assert_eq!(g.city_population_growth(c), growth);
         g.cities[c].food = g.city_growth_threshold(c) + 100;
         g.city_do_growth(c);
-        assert_eq!(g.cities[c].population, 5 + room);
-        assert!(g.city_happy_level(c) >= g.city_unhappy_level(c, 0));
+        assert_eq!(g.cities[c].population, 5 + growth);
     }
 }
 
@@ -285,4 +292,70 @@ fn an_organized_leader_chooses_the_perk_a_level_earlier() {
     assert!(g.cities[c].specialty_options.is_empty());
     g.city_set_culture_level(c, level(2), true);
     assert_eq!(g.cities[c].specialty_options.len(), 3);
+}
+
+#[test]
+fn a_scholars_guild_has_unlimited_sages_only() {
+    let (mut g, cs) = game(1);
+    let (c, d) = (cs[0], g.d);
+    let (sage, merchant) = (d.t::<SpecialistType>("SPECIALIST_SCIENTIST"), d.t::<SpecialistType>("SPECIALIST_MERCHANT"));
+    g.cities[c].specialty = None;
+    assert!(!g.city_is_specialist_valid(c, sage, 9));
+    offer(&mut g, c, SAGES);
+    assert!(g.city_is_specialist_valid(c, sage, 9));
+    assert!(!g.city_is_specialist_valid(c, merchant, 9));
+}
+
+#[test]
+fn a_perk_that_would_do_nothing_is_not_offered() {
+    let (mut g, cs) = game(1);
+    let (c, p, d) = (cs[0], PlayerId(0), g.d);
+    for r in d.religions.keys() {
+        g.cities[c].has_religion[r] = false;
+    }
+    assert!(!g.city_specialty_eligible(c, RELIGIONS));
+    g.cities[c].has_religion[d.religions.keys().next().unwrap()] = true;
+    assert!(g.city_specialty_eligible(c, RELIGIONS));
+    // Mana: only what the player has none of.
+    let mana = g.player_missing_manas(p)[0];
+    g.city_change_free_bonus(c, mana, 1);
+    assert!(!g.player_missing_manas(p).contains(&mana));
+    assert!(g.city_specialty_manas().contains(&mana));
+    // Settlers: only with a site its team has seen.
+    let team = g.players[p].team;
+    for q in g.map.plot_ids() {
+        g.plot_set_revealed(q, team, true, false, None, false);
+    }
+    assert!(g.city_specialty_eligible(c, SETTLERS));
+    for q in g.map.plot_ids() {
+        g.map.plots[q].owner = Some(PlayerId(1));
+    }
+    assert!(!g.city_specialty_eligible(c, SETTLERS));
+}
+
+#[test]
+fn a_class_academy_is_rolled_from_the_classes_its_owner_fields() {
+    let (mut g, cs) = game(1);
+    let (c, p, d) = (cs[0], PlayerId(0), g.d);
+    let class = |u: &str| d.units[d.t::<UnitType>(u)].unit_combat_type.unwrap();
+    let all = g.city_specialty_classes(c);
+    assert!(all.len() > 1 && !all.contains(&d.t("UNITCOMBAT_NAVAL")), "with no soldiers, every land class: {all:?}");
+    let (x, y) = (g.cities[c].x, g.cities[c].y);
+    g.player_init_unit(p, d.t("UNIT_ARCHER"), x, y, None, None);
+    assert_eq!(g.city_specialty_classes(c), [class("UNIT_ARCHER")]);
+    // A golem, a melee unit that gains no XP, asks for no academy.
+    g.player_init_unit(p, d.t("UNIT_WOOD_GOLEM"), x, y, None, None);
+    assert_eq!(g.city_specialty_classes(c), [class("UNIT_ARCHER")]);
+}
+
+#[test]
+fn a_fleet_academy_gives_ships_experience() {
+    let (mut g, cs) = game(1);
+    let (c, d) = (cs[0], g.d);
+    let (ship, warrior) = (d.t::<UnitType>("UNIT_GALLEY"), d.t::<UnitType>("UNIT_WARRIOR"));
+    g.cities[c].specialty = None;
+    let xp = |g: &Game| (g.city_production_experience(c, Some(ship)), g.city_production_experience(c, Some(warrior)));
+    let before = xp(&g);
+    offer(&mut g, c, NAVAL);
+    assert_eq!(xp(&g), (before.0 + PERK_NAVAL_XP, before.1));
 }

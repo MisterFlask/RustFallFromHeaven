@@ -201,6 +201,8 @@ test("a stack's force, its owner's relation and its threat", () => {
   assert.equal(St.threatOf({ x: 1, y: 5, force: 50 }, [{ x: 38, y: 5, force: 100 }], { w: 40, wrap: true }).against, 100);
   assert.equal(St.threatOf({ x: 1, y: 5, force: 50 }, [{ x: 38, y: 5, force: 100 }], { w: 40, wrap: false }).against, null);
   assert.equal(St.THREAT_RANGE, 3);
+  // The tier on a figure's shield: a fighter's; a caravan or a worker has none.
+  assert.deepEqual([{ unit_combat: 2, tier: 3 }, { unit_combat: 0, tier: 5 }, { unit_combat: null, tier: 4 }].map(St.shownTier), [3, 4, 0]);
   // Mine: my units' force summed by plot, my cities at 0.
   const m = St.mineOf([{ owner: 0, x: 1, y: 1, force: 40 }, { owner: 0, x: 1, y: 1, force: 60 }, { owner: 1, x: 1, y: 1, force: 999 }, { owner: 0, x: 2, y: 1 }], [{ owner: 0, x: 5, y: 5 }, { owner: 1, x: 6, y: 6 }], 0);
   assert.deepEqual(m, [{ x: 1, y: 1, force: 100 }, { x: 2, y: 1, force: 0 }, { x: 5, y: 5, force: 0 }]);

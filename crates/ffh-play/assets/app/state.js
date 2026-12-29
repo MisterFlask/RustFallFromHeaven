@@ -159,9 +159,9 @@ export function pricedHelp(text, price) {
 }
 
 /** Unit type `t`'s upgrade targets as the viewer's civilization's own units of those classes (the
- *  Khazad's Archer is the Dwarven Slinger), without the classes it has none of; a type with an
- *  `upgrade_civ` (the Centaur) upgrades to that civilization's units, whoever owns it. As they are
- *  when the server sends no civilization units. */
+ *  Khazad's Archer is the Dwarven Slinger), without the classes it has none of and the units nothing
+ *  upgrades to (the Luchuirp's golems); a type with an `upgrade_civ` (the Centaur) upgrades to that
+ *  civilization's units, whoever owns it. As they are when the server sends no civilization units. */
 export function ownUpgrades(t) {
   const list = t.upgrades_to ?? [];
   const units = info("CivilizationType", t.upgrade_civ ?? me()?.civ)?.units;
@@ -172,7 +172,7 @@ export function ownUpgrades(t) {
       const cls = info("UnitType", u)?.class;
       return own.has(cls) ? own.get(cls) : u;
     })
-    .filter((u) => u != null && u >= 0);
+    .filter((u) => u != null && u >= 0 && !info("UnitType", u)?.disable_upgrade_to);
 }
 
 /** An observed game (an AI-only game watched by a spectator; `status.observe`): nothing is

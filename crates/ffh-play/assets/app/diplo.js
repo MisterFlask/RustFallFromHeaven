@@ -575,7 +575,7 @@ export async function openTrade(withPlayer, name = null, { opening = null } = {}
       const on = !!deal.troops && deal.troops.lend === lend;
       const denied = !way.targets.length;
       const edit = async () => {
-        const terms = await openTroops({ lend, other: withPlayer, way, maxTurns: t.troops.max_turns, current: on ? deal.troops : null });
+        const terms = await openTroops({ lend, other: withPlayer, way, mine: t.troops.lend.units, maxTurns: t.troops.max_turns, current: on ? deal.troops : null });
         if (terms && !m.closed) {
           deal.troops = terms;
           draw();
@@ -598,7 +598,7 @@ export async function openTrade(withPlayer, name = null, { opening = null } = {}
           },
           on ? "✓" : "+",
         ),
-        h("span", on ? troopsLabel(deal.troops) : lend ? "Troops: lend your units…" : "Troops: borrow theirs…"),
+        h("span", on ? troopsLabel(deal.troops, t.troops?.lend.units) : lend ? "Troops: lend your units…" : "Troops: borrow theirs…"),
         on ? h("button.link.small", { "data-troops-edit": mapKey, onclick: edit }, "change") : null,
         denied ? h("span.dim", ` (${way.why_not})`) : null,
       );

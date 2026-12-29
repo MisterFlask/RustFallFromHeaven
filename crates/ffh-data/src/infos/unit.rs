@@ -928,6 +928,11 @@ pub struct UnitInfo {
     pub no_rest_on_water: bool,
     /// `no_experience`: it gains no experience.
     pub no_experience: bool,
+    /// `no_promotions`: this game's own (docs/UNIT_STATS.md, "Combat classes"): it has a unit combat
+    /// and no career. It chooses no promotion, and none comes to it for its unit combat for good
+    /// (from training, buildings, traits or events). Spells, auras, afflictions and bonuses against
+    /// its unit combat reach it as any other unit's.
+    pub no_promotions: bool,
     /// `city_guard`: this game's own (docs/SIEGES.md): above 0, a city guard type of that rank.
     /// Every city has a squad of guards of the highest-ranked type among the default (rank 1)
     /// and its buildings' `guard_unit`; 0: no guard type.
@@ -1189,6 +1194,7 @@ pub fn read_unit(rd: &Rd) -> UnitInfo {
         attack_damage_type: rd.rf::<DamageType>("attack_damage_type"),
         no_rest_on_water: rd.bool("no_rest_on_water"),
         no_experience: rd.bool("no_experience"),
+        no_promotions: rd.bool("no_promotions"),
         city_guard: rd.int("city_guard"),
         heal_building_class: rd.rf::<BuildingClassType>("heal_building_class"),
         unobtainable: rd.bool("unobtainable"),

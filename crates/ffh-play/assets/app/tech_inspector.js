@@ -281,22 +281,17 @@ export function entityRefs(kind, id, tables, civId, techById = null) {
     if (has(e.religion)) push("Religion", [{ kind: "ReligionType", id: e.religion }]);
     push("Free promotions", (e.free_promotions ?? []).map((i) => ({ kind: "PromotionType", id: i })));
     push("Abilities & spells", (e.abilities ?? []).map((i) => ({ kind: "SpellType", id: i })));
-    const ups = (e.upgrades_to ?? []).map((u) => {
-      const uc = tables.UnitType?.[u]?.class;
-      const own = has(uc) ? civUnitOf(tables, e.upgrade_civ ?? civId, uc) : u;
-      return { kind: "UnitType", id: own ?? u };
-    });
-    push("Upgrades to", ups);
-    const from = [];
     const allUnits = tables.UnitType ?? [];
+    // Unit `u`'s targets as `civId`'s own units, without those nothing upgrades to (the golems).
+    const upsOf = (u) => (u?.upgrades_to ?? []).map((t) => {
+      const uc = allUnits[t]?.class;
+      return has(uc) ? civUnitOf(tables, u.upgrade_civ ?? civId, uc) ?? t : t;
+    }).filter((t) => !allUnits[t]?.disable_upgrade_to);
+    push("Upgrades to", upsOf(e).map((i) => ({ kind: "UnitType", id: i })));
+    const from = [];
     for (let i = 0; i < allUnits.length; i++) {
       if (!unitsSet.has(i)) continue;
-      const u = allUnits[i];
-      const uUps = (u?.upgrades_to ?? []).map((t) => {
-        const uc = allUnits[t]?.class;
-        return has(uc) ? civUnitOf(tables, u.upgrade_civ ?? civId, uc) ?? t : t;
-      });
-      if (uUps.includes(id)) from.push({ kind: "UnitType", id: i });
+      if (upsOf(allUnits[i]).includes(id)) from.push({ kind: "UnitType", id: i });
     }
     push("Upgrades from", from.slice(0, 8));
   } else if (kind === "BuildingType") {

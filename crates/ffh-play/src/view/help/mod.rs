@@ -349,7 +349,7 @@ pub(crate) fn grouped_help(buf: &mut String, start: &dyn Fn(i32) -> String, item
 
 /// The unit combats that can have promotion `p` when a city gives it, as ` (Mounted Units only)`;
 /// empty when every one can. (A city gives its free promotion only to a unit of those, and never to
-/// one without a unit combat, as golems are: `city_add_production_experience`.)
+/// one without a unit combat or a career, as golems are: `city_add_production_experience`.)
 pub(crate) fn free_promotion_combats(d: &GameData, p: PromotionType) -> String {
     let of = &d.promotions[p].unit_combat;
     if of.iter().all(|&can| can) {

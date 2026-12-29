@@ -89,7 +89,7 @@ export function flagOf(civ, color = null) {
 
 /** Draws the flag on its pole into a 2D context, 40 px wide, the pole's foot the bottom
  *  middle of the pole (x 4-8) -- the banner sprite's layout (hd2d/dress.js bannerKey). */
-export function drawFlag(g, civ, color = null, hasTier = false) {
+export function drawFlag(g, civ, color = null) {
   const F = flagOf(civ, color);
   const px = (x, y, w, h, col) => {
     g.fillStyle = col;
@@ -106,9 +106,7 @@ export function drawFlag(g, civ, color = null, hasTier = false) {
   px(34, 11, 3, 5, "#f0c040");
   // The cloth: 26 wide from the crossbar down, its foot cut by the tail.
   const top = 15, L = 9, R = 35, W = R - L, mid = (L + R) / 2;
-  // A tier shield raises the charge. Shorten the chief with it so a light
-  // charge (like the Amurite moon) stays on the contrasting main field.
-  const chief = hasTier ? 3 : 14;
+  const chief = 14;
   const len = { square: 74, round: 78, point: 84, swallow: 78, fangs: 82, triple: 80, ragged: 76 }[F.tail] ?? 78;
   const bottom = top + len;
   const cut = (x, y) => {
@@ -156,7 +154,7 @@ export function drawFlag(g, civ, color = null, hasTier = false) {
   // The charge, in the upper field (under a chief), with a one-pixel shade under it so it reads
   // on either colour.
   const rows = CHARGES[F.charge] ?? CHARGES.star;
-  const offset = hasTier ? 3 : F.field === "chief" ? chief + 4 : 10;
+  const offset = F.field === "chief" ? chief + 4 : 10;
   const cw = 15, x0 = Math.round(mid - cw / 2), y0 = top + offset + Math.floor((16 - rows.length) / 2);
   const dark = lumOf(rgbOf(F.ink)) > 0.5 ? "rgba(20,12,8,0.55)" : "rgba(255,250,235,0.5)";
   for (let pass = 0; pass < 2; pass++)

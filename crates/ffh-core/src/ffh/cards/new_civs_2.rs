@@ -382,7 +382,7 @@ pub fn usurper_cities(g: &Game, q: PlayerId) -> Vec<CityId> {
 }
 
 /// The Usurper's unit: the best melee unit of `q`'s civilization that `q` could train (the highest
-/// tier, then strength; ties: the lower id), not a world unit; else its civilization's Warrior.
+/// tier, then strength; ties: the lower id), not a world unit nor a golem or the like (`no_promotions`); else its civilization's Warrior.
 pub fn usurper_unit(g: &Game, q: PlayerId) -> Option<UnitType> {
     let d = g.d;
     let civ = g.player_get_civilization_type(q)?;
@@ -392,7 +392,7 @@ pub fn usurper_unit(g: &Game, q: PlayerId) -> Option<UnitType> {
         .keys()
         .filter(|&class| !crate::utils::is_world_unit_class(d, class))
         .filter_map(|class| d.civ_unit(civ, class))
-        .filter(|&u| d.units[u].unit_combat_type == melee && g.player_can_train(q, u, false, true, false))
+        .filter(|&u| d.units[u].unit_combat_type == melee && !d.units[u].no_promotions && g.player_can_train(q, u, false, true, false))
         .max_by_key(|&u| (d.units[u].tier, d.units[u].rating(), Reverse(u)));
     best.or_else(|| d.ty::<UnitClassType>("UNITCLASS_WARRIOR").and_then(|class| d.civ_unit(civ, class)))
 }

@@ -522,7 +522,7 @@ impl Game {
 
     /// C++ `CvCity::getYieldRate` (CvCity.cpp:8094-8097).
     pub fn city_yield_rate(&self, c: CityId, yield_type: YieldType) -> i32 {
-        ((self.cities[c].base_yield_rate[yield_type.idx()] + if yield_type == YieldType::YIELD_FOOD && self.city_has_specialty(c, FOOD) { 5 } else { 0 }) * self.city_base_yield_rate_modifier(c, yield_type, 0)) / 100
+        ((self.cities[c].base_yield_rate[yield_type.idx()] + if yield_type == YieldType::YIELD_FOOD && self.city_has_specialty(c, FOOD) { PERK_FOOD } else { 0 }) * self.city_base_yield_rate_modifier(c, yield_type, 0)) / 100
     }
 
     /// C++ `CvCity::setBaseYieldRate` (CvCity.cpp:8100-8126).
@@ -688,11 +688,9 @@ impl Game {
         base_commerce_rate += 100 * (city.building_commerce[i] + city.specialist_commerce[i] + city.religion_commerce[i] + city.corporation_commerce[i] + player.free_city_commerce[i]);
 
         if self.city_has_specialty(c, SAGES) && commerce == CommerceType::COMMERCE_RESEARCH {
-            base_commerce_rate += 100 * self.d.specialists.keys().map(|s| city.specialist_count[s] + city.free_specialist_count[s]).sum::<i32>();
+            base_commerce_rate += 100 * PERK_SPECIALIST_RESEARCH * self.d.specialists.keys().map(|s| city.specialist_count[s] + city.free_specialist_count[s]).sum::<i32>();
         }
-        if self.city_has_specialty(c, RELIGIONS) {
-            base_commerce_rate += 100 * self.city_religion_count(c) * match commerce { CommerceType::COMMERCE_CULTURE => 2, CommerceType::COMMERCE_GOLD => 1, _ => 0 };
-        }
+        base_commerce_rate += 100 * self.city_specialty_religion_commerce(c, commerce);
         base_commerce_rate
     }
 
@@ -1272,10 +1270,10 @@ impl Game {
     }
 
     /// What one specialist of type `specialist` gives city `c` of `commerce`, before the city's
-    /// modifiers: the owner's ([`Game::player_specialist_commerce`]) and the city perk's +1
+    /// modifiers: the owner's ([`Game::player_specialist_commerce`]) and the city perk's
     /// research (as [`Game::city_base_commerce_rate_times100`] counts it).
     pub fn city_specialist_commerce(&self, c: CityId, specialist: SpecialistType, commerce: CommerceType) -> i32 {
-        self.player_specialist_commerce(self.cities[c].owner, specialist, commerce) + i32::from(commerce == CommerceType::COMMERCE_RESEARCH && self.city_has_specialty(c, SAGES))
+        self.player_specialist_commerce(self.cities[c].owner, specialist, commerce) + PERK_SPECIALIST_RESEARCH * i32::from(commerce == CommerceType::COMMERCE_RESEARCH && self.city_has_specialty(c, SAGES))
     }
 }
 

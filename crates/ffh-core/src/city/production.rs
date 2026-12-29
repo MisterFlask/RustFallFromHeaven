@@ -753,9 +753,10 @@ impl Game {
         if let Some(unit) = unit {
             if let Some(unit_combat) = d.units[unit].unit_combat_type {
                 experience += city.unit_combat_free_experience[unit_combat];
-                if city.specialty == Some(CLASS_XP) && city.specialty_class == Some(unit_combat) { experience += 3; }
+                if city.specialty == Some(CLASS_XP) && city.specialty_class == Some(unit_combat) { experience += PERK_CLASS_XP; }
             }
             experience += city.domain_free_experience[unit_domain_of(d, unit).idx()];
+            if city.specialty == Some(NAVAL) && unit_domain_of(d, unit) == DomainType::DOMAIN_SEA { experience += PERK_NAVAL_XP; }
 
             experience += city.specialist_free_experience;
 
@@ -781,7 +782,7 @@ impl Game {
 
         for promotion in self.d.promotions.keys() {
             if self.city_is_free_promotion(c, promotion) {
-                if let Some(unit_combat) = self.unit_get_unit_combat_type(unit) {
+                if let Some(unit_combat) = self.unit_promotion_combat_type(unit) {
                     if self.d.promotions[promotion].unit_combat[unit_combat] {
                         self.unit_set_has_promotion(unit, promotion, true);
                     }
@@ -792,7 +793,7 @@ impl Game {
         // buildings give the units they unlock, where the promotion's unit combats allow.
         let unit_type = self.units[unit].unit_type;
         for promotion in self.city_unlocked_unit_bonus(c, unit_type).2 {
-            if let Some(unit_combat) = self.unit_get_unit_combat_type(unit) {
+            if let Some(unit_combat) = self.unit_promotion_combat_type(unit) {
                 if self.d.promotions[promotion].unit_combat[unit_combat] {
                     self.unit_set_has_promotion(unit, promotion, true);
                 }
@@ -861,10 +862,16 @@ impl Game {
         }
     }
 
+    /// Whether what city `c` builds takes the food its citizens would grow on: food production, but
+    /// for a settler of the Pioneers perk (its food counts as production, and the city grows too).
+    pub fn city_production_stops_growth(&self, c: CityId) -> bool {
+        self.city_is_food_production(c)
+            && !(self.city_has_specialty(c, SETTLERS) && self.city_production_unit(c).is_some_and(|u| self.d.units[u].found))
+    }
+
     /// C++ `CvCity::isFoodProduction(UnitTypes)` (CvCity.cpp:2892-2908).
     pub fn city_is_food_production_unit(&self, c: CityId, unit: UnitType) -> bool {
         let info = &self.d.units[unit];
-        if info.found && self.city_has_specialty(c, SETTLERS) { return false; }
         if info.food_production {
             return true;
         }

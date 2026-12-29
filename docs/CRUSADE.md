@@ -102,7 +102,7 @@ borrower's turn): an army that gave every unit is gone and its muster ended.
 
 **Contribution.** A unit's value is its force at handover (`crusade_unit_force`; it was its
 strength until 2026-11-21, docs/UNIT_STATS.md section 10): the better of attack and
-defense ratings with its general combat bonus, x10 (an Axeman's 400, shown 40), **scaled by its health** (so lending wounded units to
+defense ratings with its general combat bonus, x10 (an Axeman's 400; players see shares only), **scaled by its health** (so lending wounded units to
 die cheaply earns what they are worth). It is credited to the lender once, on the unit's first kill
 of an enemy of the crusade (a combat won against the target bloc) or its death (any cause),
 whichever comes first. Share = credit / all credits. Draft order: descending credit, ties to the

@@ -80,7 +80,7 @@ screens those of promotions, unit classes, buildings, specialists, religions and
 Until the art has loaded (a moment after the page) the page shows a plain look, and keeps it if the
 art cannot load. The flat debug map keeps the classic interface of docs/ART.md: navy panels, gold
 rules and the Vigil bitmap lettering. **The screen.** On a large screen over the HD-2D map: the top
-bar; under it at the left your civilization's pennant (click: Civics; Shift-click: centre on the
+bar; under it at the left your civilization's flag (click: Civics; Shift-click: centre on the
 capital) and the turn report's panel; at the right the research medallion, the advisors' buttons
 under it and the round End turn button at the bottom; the minimap with the zoom and the map layers
 at the bottom left; the selection's card at the bottom in the middle. The top bar: the turn
@@ -2042,7 +2042,9 @@ Not Civ4 (docs/CRUSADE.md): part of every game. A council's war resolution calls
 units to a crusade's own AI player (its Host) instead of declaring war for them, and civs can
 lend units to an ally's war (allied loans). Strengths are force (`Game::unit_force`: the better of
 attack and defence with the general combat bonus, x10, scaled by health; an Axeman at full health
-is 400), as the `crusades` query counts them.
+is 400), as the `crusades` query counts them. The crusade and loan screens do not show that number: a call's strengths
+are shares of what it asks, a loan's of your army (what you could lend), credit a share of all credit
+(`crusade.js` `share`, `view/crusade.rs` `strength_text`).
 
 * A call waits in `pending.crusade_calls` (`crusade`, `source`: the council, `target` team,
   `obligation`, what you can lend, `deadline`, `end`), counts in the end-turn gate

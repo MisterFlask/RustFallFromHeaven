@@ -365,7 +365,7 @@ function drawHudParts(r3d, cam) {
       const base = r3d.projectStack(cam, a);
       if (!inView(base)) continue;
       // A shield in the owner's colour on a stem, carrying the stack's force (nothing when it has
-      // none: settlers, workers, caravans, empty transports).
+      // none: settlers, workers, empty transports).
       const rel = relOf(s.top.owner);
       const F = stackForce(s.units);
       const r = 7 + 4 * k;
@@ -601,7 +601,10 @@ function drawHudParts(r3d, cam) {
   drawMarksR3d(r3d, cam, g, inView, FONT, taken, S.view);
   if (pins.length) drawOwnerLabels(g, pins, Math.round(10 + k), taken);
 
-  // Stack badges: over the figure's head.
+  // Stack badges: over the figure's head. Every one is measured first, then they are placed clear of
+  // the plates and of each other (`layoutTags`), then drawn.
+  const tags = [];
+  const heads = [];
   for (const s of r3d.stacks ?? []) {
     const a = s.anchor;
     if (!a) continue;
@@ -616,15 +619,17 @@ function drawHudParts(r3d, cam) {
       g.fillRect(p.x - bw / 2 - 1, p.y - 5, bw + 2, 5);
       g.fillStyle = f > 0.6 ? "#7ad04a" : f > 0.3 ? "#e8c040" : "#e04a30";
       g.fillRect(p.x - bw / 2, p.y - 4, bw * f, 3);
+      if (ts >= 60) labels.add([p.x - bw / 2 - 1, p.y - 5, p.x + bw / 2 + 1, p.y]);
     }
     // The stack's tag (60 px a plot and up; below, the far-zoom shield): who owns it (a block of
     // the owner's colour at the left end), friend or enemy (the body and rim; an enemy's crossed
-    // swords), how big (its force; nothing for a stack without force), how big a problem
-    // (an enemy's threat, stacks.js threatOf: 0-3 triangles), and an own stack's state at the
-    // right end.
+    // swords), how big (its force), how big a problem (an enemy's threat, stacks.js threatOf: 0-3
+    // triangles), and an own stack's state at the right end. A stack at peace with you and without
+    // force has nothing to add to the banner that already flies its owner's colours: no tag.
     if (ts < 60) continue;
     const rel = relOf(top.owner);
     const F = stackForce(s.units);
+    if (!F && rel === "peace" && (s.onCity || a.banner)) continue;
     const text = F > 0 ? forceShort(F) : "";
     const level = rel === "enemy" ? threatAt(s, F) : 0;
     const fs = Math.max(11, Math.min(15, Math.round(ts * 0.14)));
@@ -635,7 +640,7 @@ function drawHudParts(r3d, cam) {
     const ow = Math.max(5, Math.round(fs * 0.5));
     const pad = 4;
     const sw = rel === "enemy" ? Math.round(fs * 0.72) : 0;
-    const tw = g.measureText(text).width;
+    const textW = g.measureText(text).width;
     const triS = Math.max(6, Math.round(fs * 0.55));
     const triW = level ? level * triS + (level - 1) * 2 : 0;
     // An own stack's state: ready (a filled green disc), spent (a hollow ring), resting (its
@@ -644,9 +649,38 @@ function drawHudParts(r3d, cam) {
     const glyph = own ? { fortify: "F", sleep: "Z", sentry: "S", heal: "H", auto: "A", promote: "↑" }[s.mark] ?? null : null;
     const pr = Math.max(4, ts * 0.045);
     const pipW = !own ? 0 : glyph ? g.measureText(glyph).width : pr * 2;
-    const bw = ow + pad + (sw ? sw + 3 : 0) + tw + (triW ? triW + 4 : 0) + (pipW ? pipW + 5 : 0) + pad;
+    // (Each part that is there, 5 px after the one before.)
+    const parts = [sw, textW, triW, pipW].filter(Boolean);
+    const bw = ow + pad * 2 + parts.reduce((a, b) => a + b, 0) + Math.max(0, parts.length - 1) * 5;
     const bx = r3d.stackBadgeX?.(cam, s, p.x, ts, bw) ?? p.x - ts * 0.16 - bw;
-    const by = labels.badgeTop(s, bx, p.y - bh - 7, bw, bh, () => stackFoot(r3d, cam, s));
+    heads.push([p.x - ts * 0.16, p.y, p.x + ts * 0.16, p.y + ts * 0.3]);
+    tags.push({
+      s, p, rel, own, F, level, text, textW, fs, ow, pad, sw, triS, triW, glyph, pr, pipW,
+      x: bx, y: p.y - bh - 7, w: bw, h: bh, foot: () => stackFoot(r3d, cam, s),
+    });
+  }
+  r3d.tagSpots = layoutTags(labels, tags, heads, ts, r3d.tagSpots);
+  // A tag moved away from its figures: a stem in the owner's colour back to them, under every tag.
+  for (const t of tags) {
+    if (!t.stem) continue;
+    g.beginPath();
+    g.moveTo(t.x + t.w / 2, t.y + t.h / 2);
+    g.lineTo(t.p.x, t.p.y);
+    g.strokeStyle = "rgba(15,10,8,0.85)";
+    g.lineWidth = 3.5;
+    g.stroke();
+    g.strokeStyle = t.s.team;
+    g.lineWidth = 1.5;
+    g.stroke();
+  }
+  // (The one picked last, over the rest.)
+  for (const t of [...tags].sort((a, b) => !!a.s.picked - !!b.s.picked)) {
+    if (t.host) continue;
+    const { s, rel, own, level, text, textW, fs, ow, pad, sw, triS, triW, glyph, pr, pipW, x: bx, y: by, w: bw, h: bh } = t;
+    const top = s.top;
+    g.font = `700 ${fs}px ${FONT}`;
+    g.textAlign = "left";
+    g.textBaseline = "middle";
     const [body, rim] = RELATION_STYLE[rel] ?? RELATION_STYLE.peace;
     roundRect(g, bx, by, bw, bh, 3);
     g.fillStyle = body;
@@ -665,16 +699,14 @@ function drawHudParts(r3d, cam) {
     let tx = bx + ow + pad;
     if (sw) {
       crossedSwords(g, tx, cy - sw / 2, sw);
-      tx += sw + 3;
+      tx += sw + 5;
     }
-    g.fillStyle = INK;
-    g.fillText(text, tx, cy + 0.5);
-    tx += tw;
-    if (triW) {
-      tx += 4;
-      threatTriangles(g, tx, cy, level, triS);
-      tx += triW;
+    if (text) {
+      g.fillStyle = INK;
+      g.fillText(text, tx, cy + 0.5);
+      tx += textW + 5;
     }
+    if (triW) threatTriangles(g, tx, cy, level, triS);
     if (own) {
       const px = bx + bw - pad - pipW / 2;
       if (glyph) {
@@ -995,6 +1027,35 @@ function drawOwnerLabels(g, pins, fs, taken) {
   }
 }
 
+/** Places the stack tags of a frame (`tags`: {s, p, rel, own, F, level, x, y, w, h, foot}) clear of
+ *  the city plates and of each other: the picked stack's first, then enemies by threat, other
+ *  foreign stacks and your own. One without a free place shares the tag of a stack of the same
+ *  owner beside it with at least its threat; never one of your own, whose tag says its state. With nowhere to go at all it stays
+ *  over its figures. Sets each tag's x and y, `stem` (it stands away from its figures) and `host`
+ *  (the tag it joined). `prev` and what is returned: each stack's spot, for the next frame. */
+export function layoutTags(labels, tags, heads, ts, prev) {
+  const spots = new Map();
+  const id = (t) => `${t.s.k}:${t.s.top.owner}`;
+  const rank = (t) => (t.s.picked ? 0 : t.rel === "enemy" ? 1 : t.rel === "own" ? 3 : 2);
+  const order = [...tags].sort((a, b) => rank(a) - rank(b) || b.level - a.level || b.F - a.F || a.s.k - b.s.k);
+  const placed = [];
+  for (const t of order) {
+    const at = labels.placeTag(t, heads, ts, prev?.get(id(t)) ?? 0);
+    if (!at) {
+      const near = (q) => q.s.top.owner === t.s.top.owner && !q.s.picked && q.level >= t.level && Math.hypot(q.p.x - t.p.x, q.p.y - t.p.y) < ts * 1.5;
+      if (!t.s.picked && !t.own && (t.host = placed.find(near))) continue;
+    } else if (at.spot) {
+      spots.set(id(t), at.spot);
+      t.stem = Math.hypot(at.x - t.x, at.y - t.y) > t.h;
+      t.x = at.x;
+      t.y = at.y;
+    }
+    labels.add([t.x, t.y, t.x + t.w, t.y + t.h]);
+    placed.push(t);
+  }
+  return spots;
+}
+
 /** Keep owner names and force badges clear of city marks and panels. Screen rectangles
  *  (`[x0, y0, x1, y1]`) are bucketed into 64 px cells for cheap overlap checks. */
 export class OwnerLabelLayout {
@@ -1005,16 +1066,42 @@ export class OwnerLabelLayout {
     this.named = new Map();
     for (const panel of view.labelObstacles ?? []) this.add(panel);
   }
-  /** A field formation directly in front of a city can put its badge over
-   *  the city's name. Try the foot of the ranks if that ground is free. */
-  badgeTop(s, x, y, w, h, foot) {
-    if (s.onCity || s.halfDepth == null || !this.hits([x, y, x + w, y + h])) return y;
-    const { map, vh } = this.view;
+  /** Whether the ground in front of a field formation is free for its tag: no troops or city on
+   *  the plot there. */
+  footFree(s) {
+    if (s.onCity || s.halfDepth == null) return false;
+    const { map } = this.view;
     const front = s.y - 1;
-    if (front < 0 || map.city[front * map.w + s.x] >= 0 || unitsAt(s.x, front).length) return y;
-    const lower = foot() + 4;
-    if (lower <= y || lower + h >= vh || this.hits([x, lower, x + w, lower + h])) return y;
-    return lower;
+    return front >= 0 && map.city[front * map.w + s.x] < 0 && !unitsAt(s.x, front).length;
+  }
+  /** Where stack tag `t` ({s, p, x, y, w, h, foot}: its own place over the figures) goes: `{spot, x,
+   *  y}`, the nearest free place, its own first, that hides the fewest heads (`heads`: boxes); null
+   *  when all are taken. `prev`: the spot it had last frame, kept over one a little better, so that
+   *  tags do not flicker between two places as the map moves. */
+  placeTag(t, heads, ts, prev = 0) {
+    const own = [t.x, t.y, t.x + t.w, t.y + t.h];
+    if (!prev && !this.hits(own)) return { spot: 0, x: t.x, y: t.y };
+    // The tag's mirror place, across the figures.
+    const over = 2 * t.p.x - t.x - t.w;
+    const step = t.h + 2;
+    const places = [[t.x, t.y], [over, t.y]];
+    for (const d of [0.5, 1, 1.5, 2]) places.push([t.x, t.y - step * d], [over, t.y - step * d], [t.x, t.y + step * d], [over, t.y + step * d]);
+    places.push([t.p.x - t.w / 2, t.y - step], [t.x + step, t.y], [t.x - step, t.y]);
+    if (this.footFree(t.s)) places.push([t.x, t.foot() + 4]);
+    let best = null, least = Infinity;
+    places.forEach(([x, y], spot) => {
+      // (On the screen, unless its own place is off it too.)
+      if (spot && (x < 2 || y < 2 || x + t.w > this.view.vw - 2 || y + t.h > this.view.vh - 2)) return;
+      if (this.hits([x, y, x + t.w, y + t.h])) return;
+      let hidden = 0;
+      for (const h of heads) {
+        const w = Math.min(x + t.w, h[2]) - Math.max(x, h[0]), d = Math.min(y + t.h, h[3]) - Math.max(y, h[1]);
+        if (w > 0 && d > 0) hidden += (w * d) / ((h[2] - h[0]) * (h[3] - h[1]));
+      }
+      const cost = Math.hypot(x - t.x, y - t.y) / ts + (spot ? hidden * 0.6 + 0.05 : 0) - (spot === prev ? 0.12 : 0);
+      if (cost < least) [best, least] = [{ spot, x, y }, cost];
+    });
+    return best;
   }
   /** Leave about two nameplates of space between repetitions. Only a successfully placed
    *  name suppresses nearby duplicates. A distant detachment still gets its own label. */
