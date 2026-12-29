@@ -988,7 +988,8 @@ the choices at each decision lets the Bannor value Crusade once they are at war.
 Resources, religion and existing orders still matter. Only the best eligible cities up to
 the remaining player, team and world limits contribute to each building. A world wonder counts
 its production value at the odds of winning its race (`unlocks::wonder_odds`: 30% for the first
-civilization to know its technology, 15% for the second, 10% for the third; counted, not guessed).
+civilization to know its technology, 15% for the second, 10% for the third; counted, not guessed), times the resources that speed it up
+(2/3 with none of them, 4/3 with all, one in the borders and not connected at half: a guess).
 A building's free technology (the Infernal Grimoire) counts the research it saves
 (`valuation::free_tech_points`). The Tower of the
 Elements needs two kinds of elemental mana and contributes once. The land score also includes

@@ -10,6 +10,7 @@ import { render as markup } from "./markup.js";
 import { effectsOf } from "./infotips.js";
 import { isoSkin, isoIcon, techIcon, unlockIcon, unitFigure, isoPromotionIcon, spellIconName } from "./isoui.js";
 import { keywordChips } from "./keywords.js";
+import { speedChips } from "./speeds.js";
 
 const has = (v) => v !== null && v !== undefined;
 
@@ -749,6 +750,7 @@ export function renderTechSidebar(
         "span.ti-unlock-text",
         h("span.ti-unlock-name", dname(kind, id), badge),
         meta ? h("span.ti-unlock-meta", meta) : null,
+        kind === "BuildingType" ? speedChips(live?.speeds?.find((s) => s.building === id)?.rows) : null,
       ),
       h("span.ti-chev", { "aria-hidden": "true" }, "›"),
     );

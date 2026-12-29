@@ -230,6 +230,14 @@ button.build.ritual-build { flex-wrap: wrap; row-gap: 2px; }
 .build .ritual-why { display: block; flex: 1 1 100%; font-size: 12px; white-space: normal; text-align: left; }
 .build .ritual-note { display: block; flex: 1 1 100%; font-size: 12px; white-space: normal; text-align: left; }
 .build .kw-chips { flex: 1 1 100%; }
+/* The resources that speed a build up (speeds.js): lit connected, dashed in the borders, dim not. */
+button.build.sped { flex-wrap: wrap; row-gap: 2px; }
+.build > .speed-chips { flex: 1 1 100%; }
+.speed-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.speed-chip { display: inline-flex; align-items: center; gap: 3px; padding: 0 5px; border: 1px solid transparent; border-radius: 4px; font-size: 12px; line-height: 18px; font-variant-numeric: tabular-nums; }
+.speed-chip.connected { border-color: #6fae5c; background: #6fae5c33; color: #c8efb8; }
+.speed-chip.borders { border: 1px dashed #d9a94a; color: #f0cf85; }
+.speed-chip.none { opacity: 0.5; }
 .hurry-note { align-self: center; }
 /* A ritual's news (rituals.js ritualAlerts): a toast with the ritual mark; a click shows the city. */
 .toast.ritual-alert { border-left: 3px solid var(--c-ritual); }

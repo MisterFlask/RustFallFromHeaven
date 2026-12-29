@@ -25,6 +25,7 @@ import { garrisonView, waypointView } from "./armies.js";
 import { governanceView } from "./governors.js";
 import { addHelp } from "./help.js";
 import { keywordChips, remindersNode } from "./keywords.js";
+import { speedChips } from "./speeds.js";
 import { perkView } from "./perks.js";
 import { render as markup } from "./markup.js";
 import { withCalc, calcTip } from "./calc.js";
@@ -1109,7 +1110,7 @@ function buildLists(c, choose, list) {
           const name = dname(kind, b.type);
           let onAdd = false;
           const body = h(
-            `button.build${ritual ? ".ritual-build" : ""}`,
+            `button.build${ritual ? ".ritual-build" : ""}${b.speeds ? ".sped" : ""}`,
             {
               disabled: !b.enabled,
               "data-order": order,
@@ -1120,6 +1121,7 @@ function buildLists(c, choose, list) {
             isoSkin() ? buildIcon(order, b.type) : null,
             h("span", name),
             h("span.dim", b.turns !== null ? [`${turns(b.turns)} · `, h("span.cost", { tip: "Production cost" }, ic("production"), String(b.cost))] : ""),
+            speedChips(b.speeds),
             ritual?.rules ? h("span.ritual-rules", markup(ritual.rules)) : null,
             ritual ? keywordChips(ritual.reminders) : null,
             ritual?.note ? h("span.ritual-note", ritual.note) : null,

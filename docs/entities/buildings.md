@@ -1267,18 +1267,17 @@ for the culture lifeboat (docs/ARMAGEDDON_ENDING.md).
 the civilization has.
 
 ### Heron Throne (`BUILDING_HERON_THRONE`)
-*World wonder · 250 hammers (double speed with Marble) · Fishing, a coastal city on 10+ water
+*World wonder · 375 hammers (+50% production with Marble, +50% with Fish) · Fishing, a coastal city on 10+ water
 tiles · every civilization*
 
 **What it does.** +1 hammer on every water tile the city works, +25% city defense and +8 culture.
 
-**Playing it well.** A cheap early wonder for a coastal capital or a city with mostly sea tiles:
+**Playing it well.** An early wonder for a coastal capital or a city with mostly sea tiles:
 the hammer on every ocean tile turns a fishing town into a production city. Build it early with
 Fishing, before the AIs' coastal cities get to it.
 
 **AI: Valued.** The generic value reads the culture, the defense and a hammer for each water tile the
-city's citizens work now. At 250 hammers with 8 culture it is often built anyway, early, as one of the
-cheaper culture buildings.
+city's citizens work now. It cost 250 hammers until 2026-12-28.
 
 ### Infernal Grimoire (`BUILDING_INFERNAL_GRIMOIRE`)
 *World wonder, equipment · 400 hammers · Infernal Pact · every civilization · favourite of
@@ -1465,14 +1464,14 @@ has. Expensive; worth it only with three or more partners who are ahead of you.
 **AI: Valued.** Nothing the generic value reads is on it, but since 2026-10-27 `code_effects.rs` values the effect the rules give it in code (the techs three of our open-borders partners know, `open_borders_techs_value`); its five favouring leaders (Perpentach, Jonas Endain, Sheelba, Alexis, Flauros) add +400. It needs 5 Inns. The AI does sign open borders (`diplomacy.rs`), so the effect then works for it.
 
 ### The First Hearth (`BUILDING_FIRST_HEARTH`)
-*World wonder · 160 hammers (double speed with Wheat, and with Cow) · Agriculture · every civilization*
+*World wonder · 240 hammers (+50% production with Wheat, +50% with Cow) · Agriculture · every civilization*
 
 **What it does.** When completed, +1 population in every city of its owner; +2 food and +2 culture
 in its city, +1 health in all cities, and a Great Merchant point.
 
 **Playing it well.** The growth opening's wonder. The free population scales with the number of
 cities, but so does the risk of losing the race; the 2 food in the capital is worth having either
-way. With Wheat or Cow connected it costs half.
+way. Go for it with Wheat or Cow in your borders; with both connected it is built at double speed.
 
 **AI: Valued.** The generic value reads the food, the health, the culture, the GPP and, since
 2026-12-27, the free population: in each city of ours with room under its caps, the growth it saves
@@ -1517,7 +1516,7 @@ it strong for a wide empire, both economically and for moving defenders.
 its trade route; the airlift is not read. With no leader favouring it, it is built only when nothing better remains.
 
 ### The Patrian Kiln (`BUILDING_PATRIAN_KILN`)
-*World wonder · 160 hammers (double speed with Gold, and with Wine) · Crafting · every civilization*
+*World wonder · 240 hammers (+50% production with Gold, +50% with Wine) · Crafting · every civilization*
 
 **What it does.** Its owner's workers build 50% faster; +2 hammers and +2 culture in its city, and a
 Great Engineer point.
@@ -1529,7 +1528,7 @@ production, and faster workers pay more the more land there is to improve.
 percent), the culture and the GPP.
 
 ### The Standing Stones (`BUILDING_STANDING_STONES`)
-*World wonder · 150 hammers (double speed with Marble, and with Incense) · Ancient Chants · every civilization*
+*World wonder · 240 hammers (+50% production with Marble, +50% with Ivory) · Ancient Chants · every civilization*
 
 **What it does.** A free Monument in every city of its owner, +4 culture in its own and a Great
 Prophet point.
@@ -1542,7 +1541,7 @@ the Altar.
 has none (as that city values a Monument).
 
 ### The Wayfarer's Cairn (`BUILDING_WAYFARERS_CAIRN`)
-*World wonder · 150 hammers (double speed with Deer, and with Fur) · Exploration · every civilization*
+*World wonder · 240 hammers (+50% production with Deer, +50% with Fur) · Exploration · every civilization*
 
 **What it does.** Units trained in its city get Mobility I (+1 move) and Sentry (+1 sight), and
 recon units there start with 3 more experience; +2 culture and a Great Merchant point.
