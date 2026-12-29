@@ -361,5 +361,7 @@ and the Spectre were. What the missing class used to imply is now said by two ke
   building, a trait or an event: `Game::unit_promotion_combat_type`), and gets no person's name.
   Spells, auras, afflictions and bonuses against its class reach it as any other unit's.
 
+A Class Academy (docs/SPECIALTIES.md) is not rolled for them.
+
 The Adventurer and the Manes have only `no_promotions`: they keep their XP for the unit they become.
 Workers (the Mud Golem too), Settlers and Caravans do not attack and have no unit combat.
