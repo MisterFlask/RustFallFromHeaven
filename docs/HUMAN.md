@@ -163,7 +163,7 @@ defence while you see it, the city and units there, listed once: one line per ow
 by ` · ` (`Settler · Warrior ×6 · Slinger ×2`), with `(level L)` only above level 1 and `(H%
 health)` only when wounded, the owner named only when the plot's units are not all yours, and a
 unit with a line of its own (Wounds, a card, a caravan) on its own row; their stats and promotions
-are on the unit cards of the squad board), then, for an enemy stack with something of yours within 3
+are on the unit cards of the squad board), then `Highest tier: 2.` and, for an enemy stack with something of yours within 3
 tiles, `Threat: 3 of 3 (4.8× your strongest stack within 3 tiles).` (docs/HD2D.md §9b), with the
 Threat keyword's reminder in the box beside the tooltip; on another player's stack, `Click: Squads… in
 the tile panel`: the plot panel's **Squads…** opens every stack's squads there read-only

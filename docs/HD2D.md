@@ -1623,7 +1623,9 @@ as owned. What was built for it:
   reads, left to right: a block of the **owner's** colour; the **relation** as the tag's body and
   rim (`relationOf`: yours pale-rimmed; at peace grey-rimmed; an ally's green -- your team, your
   vassal or master, a defensive pact; an enemy's red with crossed swords -- at war with you, or a
-  barbarian); on an
+  barbarian); the stack's **highest tier** (`stackTier`: one to four bars, as on the figures' own
+  shields; a fighter without a combat class, a golem or an elemental, has them too, a caravan or a
+  worker none: `shownTier`; the owner, 2026-12-29); on an
   enemy's, one to three triangles for its **threat** (`threatOf`: its force F (`stackForce`: the sum
   of its units' `Game::unit_force`, docs/UNIT_STATS.md section 10) against R, the
   largest force of yours within 3 plots, a city of yours with no unit counting as 0 -- three when
@@ -1632,8 +1634,8 @@ as owned. What was built for it:
   ring, resting its letter, a promotion the gold arrow). A stack at peace with you has no tag: its
   banner says the owner. **The force itself is never shown** (the owner, 2026-12-29: the number means
   something only in relative terms): the triangles and the tooltip's multiple compare it, and
-  crusades and loans count in shares (docs/HUMAN.md). Below 60 px the shield pin carries an enemy's
-  crossed swords, its outline the relation, the triangles above it, and a green dot
+  crusades and loans count in shares (docs/HUMAN.md). Below 60 px the shield pin carries the
+  tier's bars (an enemy with no fighting unit: crossed swords), its outline the relation, the triangles above it, and a green dot
   at its corner on a stack of yours that waits for orders; beside it a small plate rimmed in the
   owner's colour names the **owner**: the leader over the civilization, the barbarians'
   civilization alone (the view's `owners`, a hidden-nationality unit's owner being the
@@ -1643,7 +1645,7 @@ as owned. What was built for it:
   keeps its own shield. A name that would cover another shield or label drops out.
   Threat compares forces alone. Use the battle forecast to account for walls, terrain
   and formation. The plot tooltip
-  says how much stronger: `Threat: 3 of 3 (4.8× your strongest stack within 3 tiles).` What a
+  says `Highest tier: 2.` and how much stronger: `Threat: 3 of 3 (4.8× your strongest stack within 3 tiles).` What a
   threat is is said once, in the reminder box beside the tooltip (the keyword Threat,
   keywords.jsonc). Every unit with an ATK or a DEF has a force, so a caravan counts in its stack's.
   **Tags never cover each other or a city's plate** (2026-12-29; hud.js `layoutTags`): the plates

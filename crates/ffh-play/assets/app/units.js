@@ -24,7 +24,7 @@ import { choicesOnPlots, placePrompt } from "./ritual_rows.js";
 import { choosePlacement } from "./place.js";
 import { withCalc, calcTip } from "./calc.js";
 import { remindersNode } from "./keywords.js";
-import { threatRatio, viewForces } from "./stacks.js";
+import { stackTier, threatRatio, viewForces } from "./stacks.js";
 import { unitRows, stackGroups, tileDefense } from "./plot_tip.js";
 import { raidTone } from "./raids.js";
 import { guardTipText } from "./guard_view.js";
@@ -1243,6 +1243,8 @@ function showTip() {
       );
     }
     if (rest) lines.push(h("div.dim", `and ${rest} more`));
+    const tier = stackTier(S.data, units);
+    if (tier) lines.push(h("div", `Highest tier: ${tier}.`));
     lines.push(...threatLines(rows, x, y));
     // Another player's stack: a click (A, with a controller) opens the tile panel, whose Squads…
     // shows its squads. Not said to a finger or a controller with units selected that can move:

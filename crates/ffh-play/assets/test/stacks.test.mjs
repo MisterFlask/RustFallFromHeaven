@@ -197,6 +197,12 @@ test("a stack's force, its owner's relation and its threat", () => {
   assert.equal(St.threatOf({ x: 1, y: 5, force: 50 }, [{ x: 38, y: 5, force: 100 }], { w: 40, wrap: true }).against, 100);
   assert.equal(St.threatOf({ x: 1, y: 5, force: 50 }, [{ x: 38, y: 5, force: 100 }], { w: 40, wrap: false }).against, null);
   assert.equal(St.THREAT_RANGE, 3);
+  // The tier mark: the highest of the fighting units; a caravan or a worker has none.
+  const tiers = { tables: { UnitType: { 1: { unit_combat: 2, tier: 1 }, 2: { unit_combat: 2, tier: 3 }, 3: { unit_combat: null, tier: 4 }, 4: { unit_combat: 0, tier: 5 }, 5: { unit_combat: null, attack: 150, tier: 4 } } } };
+  assert.equal(St.stackTier(tiers, [{ type: 1 }, { type: 2 }, { type: 3 }]), 3);
+  assert.equal(St.stackTier(tiers, [{ type: 4 }]), 4);
+  assert.equal(St.stackTier(tiers, [{ type: 3 }]), 0);
+  assert.equal(St.stackTier(tiers, [{ type: 5 }]), 4, "a golem has no combat class, and fights");
   // The player reads the comparison, never the force.
   assert.equal(St.threatRatio(1440, 300), "4.8× your strongest stack within 3 tiles");
   assert.equal(St.threatRatio(10, 3000), "under 0.1× your strongest stack within 3 tiles");

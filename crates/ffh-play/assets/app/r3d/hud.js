@@ -21,7 +21,7 @@ import { stackWear, drawWearPip, drawHarbourMark, harbourMark } from "../sea.js"
 import { outpostTag } from "../lanes.js";
 import { drawMarksR3d } from "../marks.js";
 import { starHit, winterHit, wonderHit } from "../plates.js";
-import { stackForce, viewForces } from "../stacks.js";
+import { stackForce, stackTier, viewForces } from "../stacks.js";
 import { CARDS, RESOURCES } from "./hd2d/art/index.js";
 import { ISO_TABLES } from "../iso.js";
 import { SPRITES } from "../iso/sprites.js";
@@ -84,6 +84,20 @@ function crossedSwords(g, x, y, sz, colour = INK) {
     g.stroke();
   }
   g.restore();
+}
+
+/** The bar's width, and the width of the `tier` bars, of a tier mark `h` tall. */
+const tierBar = (h) => Math.max(2, Math.round(h * 0.24));
+const tierWidth = (tier, h, w = tierBar(h)) => (tier ? tier * w * 2 - w : 0);
+
+/** A stack's highest tier: one to four upright bars, as on the figures' own shields (unit_art.js
+ *  drawInsignia), from `x`, centred on `cy`. */
+function tierBars(g, x, cy, tier, h, w = tierBar(h)) {
+  const x0 = Math.round(x), y0 = Math.round(cy - h / 2);
+  for (const [grow, colour] of [[1, "rgba(15,10,8,0.85)"], [0, INK]]) {
+    g.fillStyle = colour;
+    for (let i = 0; i < tier; i++) g.fillRect(x0 + i * w * 2 - grow, y0 - grow, w + grow * 2, h + grow * 2);
+  }
 }
 
 /** `n` small filled triangles (a threat's level), the first's left at `x`, centred on `cy`, each
@@ -395,7 +409,11 @@ function drawHudParts(r3d, cam) {
         const tw = level * sz + (level - 1) * 2;
         threatTriangles(g, x - tw / 2, y - r - 3 - sz * 0.45, level, sz);
       }
-      if (rel === "enemy") crossedSwords(g, x - r * 0.6, y - r * 0.5, r * 1.2);
+      // Its highest tier; an enemy with no fighting unit, crossed swords (the rim is red on both).
+      const tier = stackTier(S.data, s.units);
+      const th = Math.round(r * 1.1);
+      if (tier) tierBars(g, x - tierWidth(tier, th, 2) / 2, y + r * 0.1, tier, th, 2); // (2 px: four fit the shield)
+      else if (rel === "enemy") crossedSwords(g, x - r * 0.6, y - r * 0.5, r * 1.2);
       // An own stack that waits for orders: a green dot at the shield's corner (the tag's ready
       // disc, at this zoom; a resting or spent stack has none).
       const resting = s.mark === "fortify" || s.mark === "sleep" || s.mark === "sentry" || s.mark === "heal";
@@ -612,7 +630,7 @@ function drawHudParts(r3d, cam) {
     }
     // The stack's tag (60 px a plot and up; below, the far-zoom shield): who owns it (a block of
     // the owner's colour at the left end), friend or enemy (the body and rim; an enemy's crossed
-    // swords), how big a problem (an enemy's threat, stacks.js threatOf: 0-3 triangles), and an
+    // swords), its highest tier (bars), how big a problem (an enemy's threat, stacks.js threatOf: 0-3 triangles), and an
     // own stack's state at the right end. A stack at peace with you has nothing to add to the
     // banner that already flies its owner's colours: no tag.
     if (ts < 60) continue;
@@ -628,6 +646,9 @@ function drawHudParts(r3d, cam) {
     const ow = Math.max(5, Math.round(fs * 0.5));
     const pad = 4;
     const sw = rel === "enemy" ? Math.round(fs * 0.72) : 0;
+    const tier = stackTier(S.data, s.units);
+    const th = Math.round(fs * 0.72);
+    const tierW = tierWidth(tier, th);
     const triS = Math.max(6, Math.round(fs * 0.55));
     const triW = level ? level * triS + (level - 1) * 2 : 0;
     // An own stack's state: ready (a filled green disc), spent (a hollow ring), resting (its
@@ -636,11 +657,13 @@ function drawHudParts(r3d, cam) {
     const glyph = own ? { fortify: "F", sleep: "Z", sentry: "S", heal: "H", auto: "A", promote: "↑" }[s.mark] ?? null : null;
     const pr = Math.max(4, ts * 0.045);
     const pipW = !own ? 0 : glyph ? g.measureText(glyph).width : pr * 2;
-    const bw = ow + pad + sw + (triW ? triW + 4 : 0) + pipW + pad;
+    // (Each part that is there, 5 px after the one before.)
+    const parts = [sw, tierW, triW, pipW].filter(Boolean);
+    const bw = ow + pad * 2 + parts.reduce((a, b) => a + b, 0) + Math.max(0, parts.length - 1) * 5;
     const bx = r3d.stackBadgeX?.(cam, s, p.x, ts, bw) ?? p.x - ts * 0.16 - bw;
     heads.push([p.x - ts * 0.16, p.y, p.x + ts * 0.16, p.y + ts * 0.3]);
     tags.push({
-      s, p, rel, own, F, level, fs, ow, pad, sw, triS, triW, glyph, pr, pipW,
+      s, p, rel, own, F, level, tier, th, tierW, fs, ow, pad, sw, triS, triW, glyph, pr, pipW,
       x: bx, y: p.y - bh - 7, w: bw, h: bh, foot: () => stackFoot(r3d, cam, s),
     });
   }
@@ -661,7 +684,7 @@ function drawHudParts(r3d, cam) {
   // (The one picked last, over the rest.)
   for (const t of [...tags].sort((a, b) => !!a.s.picked - !!b.s.picked)) {
     if (t.host) continue;
-    const { s, rel, own, level, fs, ow, pad, sw, triS, triW, glyph, pr, pipW, x: bx, y: by, w: bw, h: bh } = t;
+    const { s, rel, own, level, tier, th, tierW, fs, ow, pad, sw, triS, triW, glyph, pr, pipW, x: bx, y: by, w: bw, h: bh } = t;
     const top = s.top;
     g.font = `700 ${fs}px ${FONT}`;
     g.textAlign = "left";
@@ -684,9 +707,13 @@ function drawHudParts(r3d, cam) {
     let tx = bx + ow + pad;
     if (sw) {
       crossedSwords(g, tx, cy - sw / 2, sw);
-      tx += sw;
+      tx += sw + 5;
     }
-    if (triW) threatTriangles(g, tx + 4, cy, level, triS);
+    if (tier) {
+      tierBars(g, tx, cy, tier, th);
+      tx += tierW + 5;
+    }
+    if (triW) threatTriangles(g, tx, cy, level, triS);
     if (own) {
       const px = bx + bw - pad - pipW / 2;
       if (glyph) {

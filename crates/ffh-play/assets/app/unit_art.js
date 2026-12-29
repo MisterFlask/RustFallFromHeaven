@@ -1,5 +1,6 @@
 // Recruits show their kit. Specialists show their primary. The same paint runs at sprite load
 // in the portrait, isometric, HD-2D and battle caches. No per-frame pixel reads.
+import { shownTier } from "./stacks.js";
 import { info, tname } from "./state.js";
 import { POSE_CLOTH } from "./pose_cloth.js";
 import { POSE_WEAPONS } from "./pose_weapons.js";
@@ -168,7 +169,7 @@ export function unitStyle(key, type, civ, look) {
   const role = roleOf(look);
   const roleArt = key.startsWith("unit_role_");
   const drawn = roleArt || GUARDS.has(t?.type) || OWN_BODIES.has(t?.type) || NATIVE_KIT.has(t?.type) || t?.type === "UNIT_CHAOS_MARAUDER" || t?.type === "UNIT_REVELERS";
-  const tier = look && t?.unit_combat != null && t.tier > 0 ? Math.min(4, t.tier) : 0;
+  const tier = look ? shownTier(t) : 0;
   const canDye = roleArt || !FIXED_PALETTE.has(t?.type);
   const dye = drawn
     ? (canDye && Object.hasOwn(CIV_DYES, civ) ? civ : null)
