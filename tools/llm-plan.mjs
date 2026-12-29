@@ -42,7 +42,7 @@ const [turns, every] = [count("turns"), count("every")];
 const SYSTEM = `You set the strategy of one civilization in a turn-based fantasy 4X game derived from Civilization IV: Fall from Heaven 2. A competent AI plays every turn for you: it moves units, runs cities, researches and trades. You only give it a plan, every few turns.
 
 Answer with one JSON object and nothing else:
-{"route": string|null, "step": string|null, "target": number|null, "unit": string|null, "goal": number|null, "turns": number|null, "why": string}
+{"route": string|null, "step": string|null, "target": number|null, "unit": string|null, "goal": number|null, "turns": number|null, "garrison": [{"city": number, "units": number}], "why": string}
 
 route: how to win, one of the "routes" listed. null leaves it to the AI.
 step: what to do now. null leaves it to the AI.
@@ -51,14 +51,17 @@ step: what to do now. null leaves it to the AI.
   secure: hold what you have; start no wars.
   spike: research "unit", mass it, then declare war on "target" and take cities.
 target, unit, goal, turns: only for spike, else null. target is a "team" number from "targets" with reachable true, and can_declare or at_war true. "score" there is a rival's share of the world's people, land and knowledge, to compare with yours: it says nothing of its army. unit is one of the "attackers" (turns: research needed; null: the best you can train now). goal is how many cities to take. (survive, as the current step, is the AI's own while it is losing a war.) turns is how long the preparation may last, counted from the first order (about 45 is usual).
+garrison: soldiers to keep in a city whatever the step, besides its own guards: "city" is an "id" from "cities", units 1 to 10. The city trains them if it lacks them and they do not leave with the army, so each one slows its other work. [] leaves the garrisons to the AI. List every city you want kept each time: a city left out goes back to the AI.
 why: one sentence.
+
+The numbers to judge by are the AI's own estimates. In "targets": edge is your strength in percent of what would defend that rival against you (100: equal); prizes are its nearest cities you know, take the percent chance that your whole army, once next to the city, takes it in one turn; seen are its units in sight now; attitude is how it feels about you. In "cities", yours: lost is the percent chance to lose the city within 10 turns to those at war with you now, the barbarians among them, and eta the turns until their nearest stack can reach it; guards belong to the city, garrison are soldiers that stay, army are units that come and go. "units" is your whole army.
 
 Your plan holds until you change it. A spike ends by itself when it is won, lost or out of time: "ended" says why. Repeat the current plan to continue it. War is worth it against a weaker neighbour with a stronger unit than its defenders; a plan changed every few turns achieves nothing.`;
 
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["route", "step", "target", "unit", "goal", "turns", "why"],
+  required: ["route", "step", "target", "unit", "goal", "turns", "garrison", "why"],
   properties: {
     route: { type: ["string", "null"] },
     step: { type: ["string", "null"] },
@@ -66,6 +69,10 @@ const SCHEMA = {
     unit: { type: ["string", "null"] },
     goal: { type: ["integer", "null"] },
     turns: { type: ["integer", "null"] },
+    garrison: {
+      type: "array",
+      items: { type: "object", additionalProperties: false, required: ["city", "units"], properties: { city: { type: "integer" }, units: { type: "integer" } } },
+    },
     why: { type: "string" },
   },
 };
@@ -120,7 +127,29 @@ function parse(text) {
   }
   const orders = {};
   for (const k of ["route", "step", "target", "unit", "goal", "turns"]) orders[k] = j[k] ?? null;
+  orders.garrison = j.garrison ?? [];
   return { orders, why: String(j.why ?? "") };
+}
+
+const ATTITUDES = ["furious", "annoyed", "cautious", "pleased", "friendly"];
+
+/** What happened since the last question: the cities won and lost, and every message. */
+function report(entries, before, now) {
+  const lines = [];
+  const lost = [...before].filter(([id]) => !now.has(id)).map(([, name]) => name);
+  const won = [...now].filter(([id]) => !before.has(id)).map(([, name]) => name);
+  if (lost.length) lines.push(`Cities lost: ${lost.join(", ")}`);
+  if (won.length) lines.push(`Cities gained: ${won.join(", ")}`);
+  // (The things built on one line, the borders on none: the rest is what matters.)
+  const built = new Map();
+  const rest = [];
+  for (const { t, text } of entries) {
+    const m = /^(.+) completed in (.+)$/.exec(text);
+    if (m) built.set(m[1], (built.get(m[1]) ?? 0) + 1);
+    else if (!/^The borders of .+ have expanded$/.test(text)) rest.push(`  t${t}: ${text}`);
+  }
+  if (built.size) lines.push(`Completed: ${[...built].map(([what, n]) => (n > 1 ? `${what} x${n}` : what)).join(", ")}`);
+  return [...lines, ...rest].join("\n") || "nothing";
 }
 
 /** `ffh-play agent`: one line per request, one per reply, and events. */
@@ -151,8 +180,8 @@ class Game {
       if (r.id === "ask") return r;
     }
   }
-  async query(q) {
-    const r = await this.ask({ k: "q", q });
+  async query(q, more = {}) {
+    const r = await this.ask({ k: "q", q, ...more });
     if (!r.ok) throw new Error(`${q}: ${r.detail}`);
     return r.r;
   }
@@ -176,6 +205,8 @@ let going = await game.control();
 let refused = 0;
 const history = [];
 let last = 0;
+let cursor = 0;
+let held = new Map();
 const start = (await game.query("status")).turn;
 while (going) {
   const plan = await game.query("plan");
@@ -184,17 +215,27 @@ while (going) {
   if (left <= 0) break;
   // (Before the first city, and as a vassal, there is nothing to plan.)
   if (llm && plan.routes.length) {
-    const state = (await game.query("text")).text;
+    // (Its last messages are in the report, whole.)
+    const state = (await game.query("text")).text.replace(/\nMessages:\n[^]*$/, "\n");
     const view = await game.query("view");
-    for (const t of plan.targets) t.score = view.players.find((p) => p.id === t.player)?.score ?? null;
-    const standing = `Turn ${plan.turn} of ${start + turns}. Your score ${view.me.score}, cities ${view.cities.filter((c) => c.owner === view.me.player).length}`;
+    for (const t of plan.targets) {
+      const rival = view.players.find((p) => p.id === t.player);
+      t.score = rival?.score ?? null;
+      t.attitude = ATTITUDES[rival?.attitude] ?? null;
+    }
+    const news = await game.query("log", { since: cursor });
+    cursor = news.next;
+    const cities = new Map(view.cities.filter((c) => c.owner === view.me.player).map((c) => [c.id, c.name]));
+    const happened = report(news.entries, held, cities);
+    held = cities;
+    const standing = `Turn ${plan.turn} of ${start + turns}. Your score ${view.me.score}, cities ${cities.size}`;
     const before = history.slice(-4).join("\n") || "none";
     let note = "";
     // A plan the game refuses is asked for once more, with the reason.
     for (let attempt = 0; attempt < 2; attempt++) {
       let error, orders, why;
       try {
-        ({ orders, why } = parse(await llm(`${state}\n${standing}\nYour last plans:\n${before}\n\nPLAN AND CHOICES\n${JSON.stringify(plan)}\n${note}`)));
+        ({ orders, why } = parse(await llm(`${state}\n${standing}\nSINCE THE LAST QUESTION\n${happened}\n\nYour last plans:\n${before}\n\nPLAN AND CHOICES\n${JSON.stringify(plan)}\n${note}`)));
         const r = await game.ask({ k: "cmd", c: "set_plan", ...orders });
         if (!r.ok) error = r.detail;
       } catch (e) {

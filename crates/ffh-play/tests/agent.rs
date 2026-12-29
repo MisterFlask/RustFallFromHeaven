@@ -356,6 +356,14 @@ fn an_ordered_plan_is_held_while_the_ai_plays() {
     let p = plan(&mut a);
     assert_eq!(p.req_str("step"), Ok("secure"), "{p}");
     assert_eq!(p.get("ordered").unwrap().req_str("step"), Ok("secure"), "{p}");
+    // A garrison ordered with it is shown on its city; one for another's city is refused.
+    let city = p.get("cities").and_then(Json::as_arr).unwrap()[0].req::<i32>("id").unwrap();
+    let garrison = |c: i32| Json::Arr(vec![ffh_play::jobj! { "city" => c, "units" => 2 }]);
+    let r = a.ask(ffh_play::jobj! { "k" => "cmd", "c" => "set_plan", "garrison" => garrison(city) });
+    assert_eq!(r.req::<bool>("ok"), Ok(true), "{r}");
+    assert_eq!(plan(&mut a).get("cities").and_then(Json::as_arr).unwrap()[0].req::<i32>("ordered"), Ok(2));
+    let r = a.ask(ffh_play::jobj! { "k" => "cmd", "c" => "set_plan", "garrison" => garrison(9999) });
+    assert_eq!(r.req_str("error"), Ok("cannot"), "{r}");
     // Refused: a war with nobody; a route by a wrong name.
     let r = a.ask(ffh_play::jobj! { "k" => "cmd", "c" => "set_plan", "step" => "spike" });
     assert_eq!(r.req_str("error"), Ok("cannot"), "{r}");

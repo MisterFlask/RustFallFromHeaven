@@ -337,7 +337,7 @@ pub fn disband_military(g: &mut Game, p: PlayerId) {
             break;
         }
         // (The mandate's trim alone: of the soldiers it counts, not a ship or a garrison's free squad.)
-        let Some(u) = least_valued(g, p, |u| budget_tight || is_field_soldier(g, u)) else { break };
+        let Some(u) = least_valued(g, p, |u| (budget_tight || is_field_soldier(g, u)) && !crate::grand_plan::garrison_keeps(g, u)) else { break };
         let why = if budget_tight { "funded" } else { "vassal_economy" };
         crate::trace!(g, p, "finance: funded {}%, disbanding {} (xp {}, {})", funded_percent(g, p), g.d.units[g.units[u].unit_type].base.type_, g.units[u].experience, why);
         g.tel_decision(p, "disband", &g.d.units[g.units[u].unit_type].base.type_, why, funded_percent(g, p) as i64, String::new);

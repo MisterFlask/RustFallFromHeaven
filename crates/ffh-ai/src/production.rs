@@ -1083,6 +1083,13 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
         }
     }
 
+    // The garrison ordered from outside (grand_plan.rs).
+    if crate::grand_plan::garrison_short(g, c) {
+        if let Some(u) = best_unit(g, c, Role::Defense) {
+            return Some((Choice::Train(u, UnitAIType::UNITAI_CITY_DEFENSE), "ordered_garrison"));
+        }
+    }
+
     // A second defender before more settlers once the barbarians are about.
     if second_defender_wanted(g, p, c, plot, ctx.defenders, ctx.threat, ctx.defense) && !crate::ext::skips_second_defender(g, p) {
         if let Some(u) = best_unit(g, c, Role::Defense) {

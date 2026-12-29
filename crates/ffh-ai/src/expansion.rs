@@ -362,7 +362,7 @@ fn escort_on_plot(g: &Game, p: PlayerId, plot: PlotIdx) -> Option<UnitId> {
         let is_garrison = matches!(unit.ai_type, Some(UnitAIType::UNITAI_CITY_DEFENSE) | Some(UnitAIType::UNITAI_CITY_COUNTER) | Some(UnitAIType::UNITAI_CITY_SPECIAL));
         let ok = match unit.ai_type {
             Some(UnitAIType::UNITAI_ATTACK) | Some(UnitAIType::UNITAI_COUNTER) | Some(UnitAIType::UNITAI_RESERVE) | Some(UnitAIType::UNITAI_ATTACK_CITY) => true,
-            _ => is_garrison && garrison_n > keep && (garrison_def - def) * 3 / 2 >= threat * 2,
+            _ => is_garrison && garrison_n > keep && !crate::grand_plan::garrison_keeps(g, o) && (garrison_def - def) * 3 / 2 >= threat * 2,
         };
         if !ok {
             continue;

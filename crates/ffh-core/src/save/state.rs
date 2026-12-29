@@ -759,7 +759,21 @@ impl Persist for VassalWaypoint {
 
 persist_enum!(PlanRoute { 0 => None, 1 => Domination, 2 => BuildLifeboat, 3 => SeizeLifeboat, 4 => Doom, 5 => HoldBack, 6 => Outlast });
 persist_enum!(PlanStep { 0 => BuildUp, 1 => Expand, 2 => Spike, 3 => Secure, 4 => Survive });
-persist_struct!(PlanOrder { route, step });
+// Written by hand: a save from before format 115 holds no garrisons.
+impl Persist for PlanOrder {
+    fn write(&self, w: &mut Writer) {
+        let PlanOrder { route, step, garrison } = self;
+        route.write(w);
+        step.write(w);
+        if !w.before(115) {
+            garrison.write(w);
+        }
+    }
+
+    fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
+        Ok(PlanOrder { route: Persist::read(r)?, step: Persist::read(r)?, garrison: if r.version < 115 { Vec::new() } else { Persist::read(r)? } })
+    }
+}
 // Written by hand: a save from before format 101 holds no plan, one from before 114 no order.
 impl Persist for GrandPlan {
     fn write(&self, w: &mut Writer) {

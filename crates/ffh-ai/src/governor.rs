@@ -79,6 +79,12 @@ pub fn decide(g: &Game, c: CityId) -> Option<(Choice, &'static str)> {
             return Some((Choice::Train(u, UnitAIType::UNITAI_CITY_DEFENSE), "governor_garrison"));
         }
     }
+    // The garrison ordered from outside (grand_plan.rs).
+    if crate::grand_plan::garrison_short(g, c) {
+        if let Some(u) = prod::best_unit(g, c, Role::Defense) {
+            return Some((Choice::Train(u, UnitAIType::UNITAI_CITY_DEFENSE), "ordered_garrison"));
+        }
+    }
     // The guards' upgrade against the stacks in sight, the garrison in place (`fortify.rs`).
     if let Some(f) = crate::ext::defence_demand(g, c, None) {
         return Some((Choice::Construct(f.building), "governor_fortify"));

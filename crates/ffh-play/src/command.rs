@@ -642,7 +642,7 @@ pub const COMMAND_FIELDS: &[(&str, &[&str])] = &[
     ("end_turn", &["force", "declare_war"]),
     ("autoplay", &["turns"]),
     ("set_armageddon", &["value"]),
-    ("set_plan", &["route", "step", "target", "unit", "goal", "turns"]),
+    ("set_plan", &["route", "step", "target", "unit", "goal", "turns", "garrison"]),
     ("choose_specialty", &["city", "option"]),
     ("crusade_answer", &["crusade", "strength"]),
     ("crusade_lend", &["crusade", "units"]),
@@ -672,6 +672,14 @@ pub(crate) fn trade_items(d: &GameData, j: &Json, key: &str) -> Result<Vec<Trade
     j.opt_value(key)?.map_or(Ok(Vec::new()), |v| {
         let list = v.as_arr().ok_or_else(|| FieldError::wrong(key, "an array of trade items", v))?;
         list.iter().map(|t| crate::view::diplo::trade_item_from_json(d, t).map_err(|e| FieldError::new(key, e.to_string()))).collect()
+    })
+}
+
+/// The `garrison` of `set_plan`: `[{city, units}]`, absent or null for none.
+fn garrisons(j: &Json) -> Result<Vec<(CityId, i32)>, FieldError> {
+    j.opt_value("garrison")?.map_or(Ok(Vec::new()), |v| {
+        let list = v.as_arr().ok_or_else(|| FieldError::wrong("garrison", "an array of {city, units}", v))?;
+        list.iter().map(|x| Ok((x.req("city")?, x.req("units")?))).collect::<Result<_, FieldError>>().map_err(|e| FieldError::new("garrison", e.to_string()))
     })
 }
 
@@ -1042,6 +1050,7 @@ impl Command {
                     unit: names::opt_field(d, j, "unit")?,
                     goal: j.opt("goal")?,
                     turns: j.opt("turns")?,
+                    garrison: garrisons(j)?,
                 },
             },
             "propose_deal" => Command::ProposeDeal { to: j.req("to")?, give: trade_items(d, j, "give")?, get: trade_items(d, j, "get")? },
@@ -1182,7 +1191,8 @@ impl Command {
                 .with("target", o.target)
                 .with("unit", Json::opt_idx(o.unit))
                 .with("goal", o.goal)
-                .with("turns", o.turns),
+                .with("turns", o.turns)
+                .with("garrison", Json::Arr(o.garrison.iter().map(|&(c, n)| crate::jobj! { "city" => c, "units" => n }).collect())),
             Command::ChooseSpecialty { city, option } => j.with("city", *city).with("option", *option),
             Command::CrusadeAnswer { crusade, strength } => j.with("crusade", *crusade).with("strength", *strength),
             Command::CrusadeLend { crusade, units } => j.with("crusade", *crusade).with("units", ids(units)),
@@ -3344,6 +3354,7 @@ mod tests {
                     unit: Some(UnitType(4)),
                     goal: Some(2),
                     turns: Some(40),
+                    garrison: vec![(CityId(3), 2), (CityId(8), 4)],
                 },
             },
             Command::ChooseSpecialty { city: CityId(3), option: 1 },

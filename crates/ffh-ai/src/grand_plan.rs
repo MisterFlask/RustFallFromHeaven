@@ -640,6 +640,8 @@ pub fn review(ai: &Ai, g: &mut Game, p: PlayerId) {
     let team = g.players[p].team;
     let turn = g.game_turn();
     let mut plan = g.players[p].grand_plan.clone();
+    // (A garrison ordered for a city that is no longer ours goes with it.)
+    plan.order.garrison.retain(|&(c, _)| g.cities.contains(c) && g.cities[c].owner == p);
     let due = (turn + p.0 as i32) % REVIEW_TURNS == 0;
     if due || plan.route == Route::None {
         choose_route(g, p, &mut plan);
@@ -745,10 +747,14 @@ pub struct Orders {
     pub goal: Option<i32>,
     /// The turns to prepare the war in (`None`: [`SPIKE_TURNS`] at this speed).
     pub turns: Option<i32>,
+    /// The least garrison of these cities, whatever the step.
+    pub garrison: Vec<(CityId, i32)>,
 }
 
 /// The most turns an ordered war may be prepared in.
 pub const ORDER_TURNS_MAX: i32 = 200;
+/// The largest garrison that may be ordered for a city.
+pub const ORDER_GARRISON_MAX: i32 = 10;
 
 /// The routes open to `p`, the most promising first.
 pub fn open_routes(g: &Game, p: PlayerId) -> Vec<Route> {
@@ -779,7 +785,15 @@ pub fn order(g: &Game, p: PlayerId, o: &Orders) -> Result<GrandPlan, String> {
         return Err("a vassal has no plan of its own".into());
     }
     let mut plan = old.clone();
-    plan.order = PlanOrder { route: o.route, step: o.step };
+    for &(c, n) in &o.garrison {
+        if !g.cities.contains(c) || g.cities[c].owner != p {
+            return Err(format!("garrison: city {} is not yours", c.0));
+        }
+        if !(1..=ORDER_GARRISON_MAX).contains(&n) {
+            return Err(format!("garrison: 1 to {ORDER_GARRISON_MAX} units"));
+        }
+    }
+    plan.order = PlanOrder { route: o.route, step: o.step, garrison: o.garrison.clone() };
     plan.order_ended = None;
     if let Some(route) = o.route {
         let open = open_routes(g, p);
@@ -882,6 +896,49 @@ pub fn ordered_peace(g: &Game, p: PlayerId) -> bool {
 pub fn ordered_war(g: &Game, p: PlayerId, target: TeamId) -> bool {
     let plan = &g.players[p].grand_plan;
     plan.order.step == Some(Step::Spike) && plan.target == Some(target)
+}
+
+/// The least garrison ordered for city `c`: soldiers that stay in it ([`garrison_soldiers`]), besides
+/// its own guards, which it has unasked (0: none ordered).
+/// For the turns the AI plays: a human's own turns read none.
+pub fn ordered_garrison(g: &Game, c: CityId) -> i32 {
+    let pl = &g.players[g.cities[c].owner];
+    if pl.human {
+        return 0;
+    }
+    pl.grand_plan.order.garrison.iter().filter(|x| x.0 == c).map(|x| x.1).max().unwrap_or(0)
+}
+
+/// Is `u` a unit whose work is to stay in a city?
+fn garrison_role(g: &Game, u: UnitId) -> bool {
+    matches!(g.units[u].ai_type, Some(UnitAIType::UNITAI_CITY_DEFENSE | UnitAIType::UNITAI_CITY_COUNTER | UnitAIType::UNITAI_CITY_SPECIAL))
+}
+
+/// The soldiers that stay in city `c` to defend it: not its guards, nor an army in it, which leaves
+/// again.
+pub fn garrison_soldiers(g: &Game, c: CityId) -> i32 {
+    let (p, plot) = (g.cities[c].owner, g.city_plot(c));
+    let guards = g.city_guard_units(c);
+    g.map.plots[plot].units.iter().filter(|&&u| g.units[u].owner == p && garrison_role(g, u) && !guards.contains(&u) && g.unit_can_defend(u, Some(plot))).count() as i32
+}
+
+/// Does city `c` lack units of its ordered garrison?
+pub fn garrison_short(g: &Game, c: CityId) -> bool {
+    let n = ordered_garrison(g, c);
+    n > 0 && garrison_soldiers(g, c) < n
+}
+
+/// Would `u`'s leaving its city leave it short of its ordered garrison?
+pub fn garrison_keeps(g: &Game, u: UnitId) -> bool {
+    let p = g.units[u].owner;
+    let Some(c) = g.unit_plot_opt(u).and_then(|q| g.map.plots[q].plot_city).filter(|&c| g.cities[c].owner == p) else { return false };
+    let n = ordered_garrison(g, c);
+    n > 0 && garrison_role(g, u) && garrison_soldiers(g, c) <= n
+}
+
+/// The soldiers city `c` keeps when it lends its spare ones to another: one, or its ordered garrison.
+pub fn soldiers_kept(g: &Game, c: CityId) -> i32 {
+    ordered_garrison(g, c).max(1)
 }
 
 // ----------------------------------------------------------------------------
@@ -1264,6 +1321,45 @@ mod tests {
         let plan = &g.players[p].grand_plan;
         assert_eq!(plan.order.step, None);
         assert_eq!(plan.order_ended.as_ref().map(|e| e.1.as_str()), Some("war_time_up"));
+    }
+
+    /// An ordered garrison is kept under any step, asked for in production, not lent or disbanded,
+    /// and forgotten with its city; an army passing through is none of it.
+    #[test]
+    fn an_ordered_garrison_is_kept() {
+        let ai = Ai::default();
+        let (mut g, p, _, war) = two_met();
+        let c = g.players[p].cities[0];
+        let guards = crate::production::counted_guards(&g, c);
+        assert!(guards > 0);
+        let warrior = g.d.t::<UnitType>("UNIT_WARRIOR");
+        for role in [UnitAIType::UNITAI_ATTACK, UnitAIType::UNITAI_ATTACK] {
+            g.player_init_unit(p, warrior, 5, 5, Some(role), None);
+        }
+        let quota = |g: &Game| crate::units::garrison_quota(g, &crate::view::View::new(g, p), c);
+        assert!(!garrison_short(&g, c));
+        let plan = order(&g, p, &Orders { garrison: vec![(c, 6)], ..war }).unwrap();
+        give(&mut g, p, plan);
+        review(&ai, &mut g, p);
+        assert_eq!((ordered_garrison(&g, c), garrison_soldiers(&g, c), quota(&g)), (6, 0, 6 + guards));
+        assert!(garrison_short(&g, c));
+        for n in 1..=7 {
+            let u = g.player_init_unit(p, warrior, 5, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+            assert_eq!(garrison_short(&g, c), n < 6);
+            assert_eq!(garrison_keeps(&g, u), n <= 6, "{n}");
+        }
+        assert_eq!(soldiers_kept(&g, c), 6);
+        g.players[p].human = true;
+        assert_eq!(ordered_garrison(&g, c), 0);
+        g.players[p].human = false;
+        // Refused: another's city, none, too many.
+        let theirs = g.players[PlayerId(1)].cities[0];
+        for bad in [(theirs, 2), (c, 0), (c, ORDER_GARRISON_MAX + 1)] {
+            assert!(order(&g, p, &Orders { garrison: vec![bad], ..Default::default() }).is_err(), "{bad:?}");
+        }
+        g.players[p].grand_plan.order.garrison.push((theirs, 3));
+        review(&ai, &mut g, p);
+        assert_eq!(g.players[p].grand_plan.order.garrison, vec![(c, 6)]);
     }
 
     /// The same order given again does not begin its time again; one on another target does.

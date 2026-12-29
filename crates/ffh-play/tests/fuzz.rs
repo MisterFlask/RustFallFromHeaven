@@ -217,7 +217,7 @@ impl Fuzz {
             "crusade_lend" => &["crusade", "units"],
             "propose_loan" => &["to", "lend", "target", "mission", "strength", "duration", "give", "get", "units"],
             "cast_at" => &["unit", "spell", "target", "confirmed"],
-            "set_plan" => &["route", "step", "target", "unit", "goal", "turns"],
+            "set_plan" => &["route", "step", "target", "unit", "goal", "turns", "garrison"],
             _ => &[],
         };
         for &f in fields {
@@ -228,6 +228,8 @@ impl Fuzz {
                 "units" => self.units(s),
                 "route" => self.pick(&[Json::Null, Json::from("domination"), Json::from("doom"), Json::from("sideways")]),
                 "step" => self.pick(&[Json::from("spike"), Json::from("spike"), Json::from("expand"), Json::from("survive"), Json::Null]),
+                "garrison" if self.chance(50) => Json::Null,
+                "garrison" => Json::Arr((0..self.n(3)).map(|_| ffh_play::jobj! { "city" => self.city(s), "units" => self.n(12) as i64 }).collect()),
                 "goal" | "turns" if self.chance(70) => Json::Int(1 + self.n(50) as i64),
                 "unit" if c == "set_plan" => self.pick(&[Json::Null, Json::from("UNIT_WARRIOR"), Json::from("UNIT_AXEMAN"), Json::from("UNIT_SETTLER")]),
                 "unit" | "head" => self.unit(s),

@@ -5102,10 +5102,22 @@ they follow its own.
   another war), `losing`. Becoming a vassal ends every order (`vassal`): a
   vassal is offered no choices, and only empty orders are taken.
 
+- An ordered **garrison** (`garrison: [{city, units}]`, 1 to 10) is a floor of soldiers that stay in
+  a city besides its own guards, under any step, a war's too. The city trains them when it lacks them
+  (`ordered_garrison`; after its first worker), whether or not the upkeep suits; they are not spare for another
+  city, do not leave as a settler's escort or attack out of the city, and are the last to be disbanded. An army in the city
+  does not count. A city left out of the next orders, or lost, goes back to the AI's own quota.
+
+The `plan` query also gives whoever orders the numbers to judge by (`situation.rs`): the chance to
+lose each city within 10 turns (`oracle::city_threat`), our strength against each rival's defence
+(`diplomacy::war_edge`), and the chance that our whole army takes each of its nearest cities
+(`invasion::take`). They are the AI's own estimates with the AI's own sight, which goes through the fog
+("Fog of war"): more than the human's screen shows.
+
 No AI player gets orders by itself, so games without `set_plan` play as before.
 
 `node tools/llm-plan.mjs --bin target/release/ffh-play --seed 3 --turns 100 --model MODEL` plays the
-loop: the `text` and `plan` queries to the model, its answer to `set_plan`, five turns of `autoplay`.
+loop: the `text` and `plan` queries and everything logged since the last question to the model, its answer to `set_plan`, five turns of `autoplay`.
 `--llm-cmd` asks any other program, `--no-llm` is the control (plain ffh-ai in the same seat), and
 `--log` keeps every answer. A refused answer is asked for once more with the reason.
 

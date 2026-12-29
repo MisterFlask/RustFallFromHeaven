@@ -4,7 +4,7 @@
 
 use ffh_data::UnitType;
 
-use crate::ids::TeamId;
+use crate::ids::{CityId, TeamId};
 
 /// How a player means to win.
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
@@ -51,6 +51,8 @@ pub struct PlanOrder {
     /// Never [`Step::Survive`]. A [`Step::Spike`]'s war is the plan's own (`target`, `unit`, `goal`,
     /// `until`).
     pub step: Option<Step>,
+    /// The least garrison of these cities, whatever the step (`ffh_ai::grand_plan::ordered_garrison`).
+    pub garrison: Vec<(CityId, i32)>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
