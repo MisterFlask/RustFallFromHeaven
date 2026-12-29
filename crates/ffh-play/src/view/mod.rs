@@ -43,6 +43,7 @@ pub mod raid_war;
 pub mod sieges;
 pub mod outposts;
 pub mod place;
+pub mod plan;
 pub mod reasons;
 pub mod reasons_spell;
 pub mod reasons_event;

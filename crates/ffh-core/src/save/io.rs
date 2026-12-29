@@ -507,7 +507,7 @@ pub(crate) fn types_added<I: 'static>() -> &'static [(u32, usize, usize)] {
     } else if i == TypeId::of::<ffh_data::PromotionType>() {
         &[(109, super::ROLES_ADDED_109.0, super::ROLES_ADDED_109.1), (110, 360, 1), (111, 361, 44)]
     } else if i == TypeId::of::<ffh_data::VictoryType>() {
-        &[(114, 6, 1)]
+        &[(115, 6, 1)]
     } else {
         &[]
     }

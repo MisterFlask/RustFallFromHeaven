@@ -365,6 +365,21 @@ pub fn preparing_target(g: &Game, team: TeamId) -> Option<TeamId> {
     g.team_ids().into_iter().find(|&o| o != team && g.team_is_alive(o) && !g.teams[team].at_war[o] && g.team_ai_is_sneak_attack_preparing(team, o))
 }
 
+/// A shared landmass with `target`, and a way over it.
+fn by_land(g: &Game, team: TeamId, target: TeamId, ways: &LandWays) -> bool {
+    reach_distance(g, team, target).is_some() && ways.way(g, team, target)
+}
+
+/// An overseas city of `target` that `p` can ship an army to.
+fn by_sea(g: &Game, p: PlayerId, target: TeamId) -> bool {
+    team_leader(g, target).is_some_and(|q| crate::naval::amphibious_city(g, p, q).is_some())
+}
+
+/// Can an army of `p` get to `target` at all? A war prepared on a team it cannot is dropped.
+pub fn can_reach(g: &Game, p: PlayerId, target: TeamId) -> bool {
+    by_land(g, g.players[p].team, target, &LandWays::default()) || by_sea(g, p, target)
+}
+
 /// Distance (plots) from our nearest city to their nearest city, if both have cities in a
 /// shared land area.
 pub(crate) fn reach_distance(g: &Game, team: TeamId, other: TeamId) -> Option<i32> {
@@ -498,6 +513,10 @@ pub fn manage(g: &mut Game, v: &View) {
         let Some(other) = team_leader(g, enemy).filter(|&q| !g.players[q].human) else { continue };
         let our_want = end_war_val_seen(g, team, enemy); // iOurValue: how much WE want peace
         let their_want = end_war_val_seen(g, enemy, team); // iTheirValue: how much THEY want peace
+        // A war we were ordered to fight ends as its order says, or lost.
+        if holds_ordered_war(g, p, team, enemy) {
+            continue;
+        }
         let spike = crate::grand_plan::wants_peace(g, p, enemy) == Some(false);
         let victory_war = spike || crate::victory::wants_conquest(&plan) || crate::victory::rival_team(g, &plan) == Some(enemy);
         // Don't sell a conquest war we are winning: press on to take cities instead (see press_conquest).
@@ -608,7 +627,7 @@ pub fn manage(g: &mut Game, v: &View) {
 
     // A raid war's enemy is a war target like any other: the raid war becomes a war when the
     // enemy passes the war of expansion's bar (docs/RAIDS.md, section 13).
-    if escalate_raid(g, p) {
+    if !crate::grand_plan::ordered_peace(g, p) && escalate_raid(g, p) {
         return;
     }
 
@@ -630,15 +649,14 @@ pub fn manage(g: &mut Game, v: &View) {
         if crate::ending::truce(g, p, target) && victory_war(g, p, &plan, &ways).is_some_and(|(t, _)| t != target) {
             crate::trace!(g, p, "drops its war plan on team {:?} for the ending's rival", target);
             g.team_ai_set_war_plan(team, target, None, true);
-            crate::grand_plan::dropped(g, p, target);
+            crate::grand_plan::dropped(g, p, target, "ending");
             return;
         }
-        let by_land = reach_distance(g, team, target).is_some() && ways.way(g, team, target);
-        let reachable = by_land
-            || team_leader(g, target).is_some_and(|q| crate::naval::amphibious_city(g, p, q).is_some());
+        let by_land = by_land(g, team, target, &ways);
+        let reachable = by_land || by_sea(g, p, target);
         if !reachable || !g.team_can_declare_war(team, target) {
             g.team_ai_set_war_plan(team, target, None, true);
-            crate::grand_plan::dropped(g, p, target);
+            crate::grand_plan::dropped(g, p, target, "unreachable");
             return;
         }
         let army = army_size(g, p);
@@ -662,13 +680,13 @@ pub fn manage(g: &mut Game, v: &View) {
             // friendship since -- is dropped, the army kept for the next choice.
             // So is one the long wait has not found half an army for: the wait ends a march to the
             // border, not a war nobody was trained for (but on the Endless Winter's holder).
-            let gate = if army * 2 < needed && !crate::ending::no_peace(g, p, target) { Err("no_army") } else { still_a_target(g, p, target, &plan, ways) };
+            let gate = if army * 2 < needed && !crate::ending::no_peace(g, p, target) { Err("no_army") } else if crate::grand_plan::ordered_war(g, p, target) { Ok(()) } else { still_a_target(g, p, target, &plan, ways) };
             if let Err(why) = gate {
                 crate::trace!(g, p, "drops its war plan on team {:?}: it no longer passes the gate ({}, prepared {} turns)", target, why, waited);
                 g.tel_decision(p, "war_drop", why, "recheck_dropped", waited as i64, String::new);
                 predict_war(g, p, target, false, waited);
                 g.team_ai_set_war_plan(team, target, None, true);
-                crate::grand_plan::dropped(g, p, target);
+                crate::grand_plan::dropped(g, p, target, why);
                 return;
             }
             crate::trace!(g, p, "declares war on team {:?} (army {}, prepared {} turns)", target, army_size(g, p), waited);
@@ -749,7 +767,7 @@ pub fn manage(g: &mut Game, v: &View) {
         }
         g.team_ai_set_war_plan(team, target, Some(plan), false);
         crate::grand_plan::adopt(g, p, target, plan == WarPlanType::WARPLAN_PREPARING_TOTAL);
-    } else {
+    } else if !crate::grand_plan::ordered_peace(g, p) {
         // No war of expansion: a raider's leader raids (docs/RAIDS.md, section 13).
         declare_raid(g, p);
     }
@@ -1769,6 +1787,12 @@ pub(crate) fn want_peace(g: &Game, team: TeamId, enemy: TeamId, plan: &crate::vi
     counter >= 40 && success < their_success * 2 + 20 || counter >= 80
 }
 
+/// Is the war with `enemy` (a raid war too) one `p` was ordered to fight, and not being lost? No
+/// peace is made in it then, sought or offered (docs/AI.md, "Orders from outside").
+pub(crate) fn holds_ordered_war(g: &Game, p: PlayerId, team: TeamId, enemy: TeamId) -> bool {
+    crate::grand_plan::ordered_war(g, p, enemy) && !losing_war(g, team, enemy)
+}
+
 /// The march on, for a peace offered to us (docs/AI.md, "The march on"): the hold [`manage`]
 /// puts on a winner's own cash-out holds on the enemy's offer too, or the enemy's peace would
 /// end the war the winner keeps open. A winner (peace worth more to them than to us,
@@ -1777,6 +1801,9 @@ pub(crate) fn want_peace(g: &Game, team: TeamId, enemy: TeamId, plan: &crate::vi
 /// its operation against them is under way ([`crate::campaign::under_way`]). Read only where the
 /// peace would be taken; `tel` records the refusal.
 fn marches_on(g: &Game, p: PlayerId, team: TeamId, enemy: TeamId, plan: &crate::victory::Plan, tel: bool) -> bool {
+    if holds_ordered_war(g, p, team, enemy) {
+        return true;
+    }
     let counter = g.teams[team].ai_at_war_counter[enemy];
     if counter > MARCH_ON_TURNS || end_war_val_seen(g, enemy, team) <= end_war_val_seen(g, team, enemy) || want_peace(g, team, enemy, plan) || quiet_war(g, team, enemy) {
         return false;

@@ -43,6 +43,16 @@ pub enum Step {
     Survive,
 }
 
+/// What somebody outside the AI told it to do (`ffh-play`'s `set_plan`: a language model, a script):
+/// the AI plays the parts given here and decides the others itself.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PlanOrder {
+    pub route: Option<Route>,
+    /// Never [`Step::Survive`]. A [`Step::Spike`]'s war is the plan's own (`target`, `unit`, `goal`,
+    /// `until`).
+    pub step: Option<Step>,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct GrandPlan {
     pub route: Route,
@@ -63,4 +73,8 @@ pub struct GrandPlan {
     pub at_war: bool,
     /// No new spike before this turn.
     pub rest_until: i32,
+    /// The parts of the plan ordered from outside.
+    pub order: PlanOrder,
+    /// The turn the last order (or part of one) ended by itself, and why.
+    pub order_ended: Option<(i32, String)>,
 }

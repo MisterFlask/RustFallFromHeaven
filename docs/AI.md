@@ -5076,6 +5076,39 @@ The edge of a war under way is measured as the gate that began it measured it (`
 pact partners that joined. Before, a dogpile was judged by our power alone, and an eager leader's war,
 begun at 85, ended at 80: 12 of 25 such endings came within 3 turns of the declaration.
 
+### Orders from outside
+
+Somebody else can choose the plan and leave the turns to the AI: a script, or a language model
+(`tools/llm-plan.mjs`). `ffh-play`'s `set_plan` orders the route, the step, or both
+(`GrandPlan::order`), and `autoplay` plays by them; the `plan` query shows the plan, what is ordered,
+and what can be. The rest stays the AI's: research, production and the campaign follow the plan as
+they follow its own.
+
+- An ordered **route** is not reviewed. It must be open when it is ordered; it ends if the
+  civilization can no longer win that way (`route_closed`).
+- An ordered **`build_up`, `expand` or `secure`** stays. The civilization starts no war of expansion
+  and no raid war, and drops one it was preparing. It still defends itself, and the wars the victory
+  plan and the Armageddon ending call for are still the AI's. While it is losing a war it survives
+  first, then goes back to the order.
+- An ordered **`spike`** is a war on `target` with `unit` for `goal` cities, prepared within `turns`
+  of the first order (the same order given again does not begin its time again).
+  Our own bars for beginning a war (`still_a_target`), our doubts during it (`edge_gone`) and a
+  partner's claim do not stop it. The AI still declares only with an army together, and one war at
+  a time. It makes no peace with `target`, in a raid war either, sought or offered, unless it is
+  losing the war.
+- A spike ends by itself, and the AI plans again. `GrandPlan::order_ended` keeps the turn and why:
+  `goal`, `our_vassal`, `their_vassal`, `target_dead`, `peace`, `war_time_up`, `never_ready`,
+  `no_war` (it can no longer be declared), `no_army`, `unreachable`, `ending` (Armageddon calls for
+  another war), `losing`. Becoming a vassal ends every order (`vassal`): a
+  vassal is offered no choices, and only empty orders are taken.
+
+No AI player gets orders by itself, so games without `set_plan` play as before.
+
+`node tools/llm-plan.mjs --bin target/release/ffh-play --seed 3 --turns 100 --model MODEL` plays the
+loop: the `text` and `plan` queries to the model, its answer to `set_plan`, five turns of `autoplay`.
+`--llm-cmd` asks any other program, `--no-llm` is the control (plain ffh-ai in the same seat), and
+`--log` keeps every answer. A refused answer is asked for once more with the reason.
+
 ## Victory pursuit (`victory.rs`)
 
 **Status, 2026-12-14.** The planner prepares a lifeboat of the civilization's own (the owner's

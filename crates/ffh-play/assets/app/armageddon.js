@@ -69,7 +69,7 @@ function eventBody(s, close) {
   return [
     s.site ? h("div.doom-site", s.site, " ", showOnMap(s.x, s.y, close)) : null,
     s.help && s.state !== "cleansed" && s.state !== "failed" ? h("div.doom-help", markup(s.help)) : null,
-    s.risk ? h("div.doom-risk", s.risk) : null,
+    s.risk ? h(`div.doom-risk${s.risk.startsWith("None") ? ".none" : ""}`, s.risk) : null,
     actLines(s).map((l) => h("div.doom-act", l)),
     h("dl.doom-results", resultRows(s).map(([cls, label, text]) => [h(`dt.${cls}`, label), h("dd", markup(text))])),
   ];
@@ -99,7 +99,7 @@ export function openDoomEvent(threshold) {
     buttons: [{ label: "Show on map", onClick: () => (m.close(null), show()) }, { label: "Continue", primary: true }],
   });
   m.setBody(
-    h("div.doom-event-when", h("span", s.final ? "The final event" : `Armageddon event at ${threshold}`), " · ", h("span.doom-tag", stateText(s))),
+    h("div.doom-event-when", h("span", `Armageddon event at ${threshold}`), " · ", h("span.doom-tag", stateText(s))),
     eventBody(s, () => m.close(null)),
     h("div.doom-tally", `${tallyText(d.tally)}. ${d.tally?.line ?? ""}`),
     keywordChips(d.reminders ?? []),

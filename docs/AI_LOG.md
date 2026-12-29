@@ -30,6 +30,39 @@ near the sites they know. Only the unit tests' built situations were checked. To
 played games: how many events are cleansed, defiled, and left to fail, and whether any final event is
 reached.
 
+## The plan ordered from outside: models against the AI's own planner (2026-12-29; the orders kept)
+
+`set_plan` lets a script or a model choose the grand plan and the AI carry it out (docs/AI.md, "Orders from outside").
+The question was whether a language model steers better than `grand_plan::review`. Small map, three opponents, 150 turns, a
+plan every 10 (`tools/llm-plan.mjs`), data of d078668cc. Score/cities at the end, one game each:
+
+| seed | standard AI | Haiku | Sonnet | Opus | random steps (three games) |
+|---|---|---|---|---|---|
+| 3 | 2435/5 | 2323/4 | 2028/3 | 1896/3 | 2037/3, 2113/3, 2041/3 |
+| 4 | dead t100 | dead t100 | dead t100 | dead t100 | dead t100, t100, t90 |
+| 5 | 3500/9 | 1814/7 | 3244/10 | 2796/7 | 2529/6, 2700/8, 2912/9 |
+| 6 | 1886/7 | 282/2 | 308/2 | 309/2 | 1042/7, 1419/6, 1606/6 |
+
+- **No model did better than the AI's own plans** in any of the three seeds somebody survived, nor than random steps on
+  the average. Four seeds do not rank the models: a small data change alone took the standard AI's seed 3 from 2435 to 0.
+- **Holding a step is itself a cost.** Over seeds 3-26: standard 1839, a random step every 10 turns 1671 (-168, standard
+  error 134), always `expand` 1547 (-291, 207), `expand` to turn 60 then `secure` 1472 (-367, 211). The models nearly all
+  ordered `expand` at each of the first four questions or more, which the AI chooses by itself while there are sites.
+- **What went wrong in seed 6**: all three were attacked by a stronger neighbour (Cardith) around turn 95, lost the capital
+  and became its vassal. What they said they lacked: their own army against the neighbour's, garrisons, a war warning.
+- **Found and fixed after these games**: the AI made peace in ordered wars (a quiet war, or a raid war that was not yet
+  the ordered one), which cut short a spike of Opus's and one of Sonnet's in seed 5; a vassal's empty orders were refused.
+  The games above were not played again with the fixes.
+- **What the models could not see or say** (six of them asked afterwards: three games of Opus, two of Sonnet, one of
+  Haiku; the counts are from the 168 questions). To read, most wanted first: the army against a rival's and a city's
+  defenders, with odds (all six); what threatens which city, and the rival's attitude (five); the whole army, because
+  `text` lists only the groups waiting for orders (Opus called off a war over units that had only left that list); what
+  happened since the last question, because `text` ends with the last 8 messages (18 cities were lost, 14 of them not
+  named in the messages shown); a settler's fate and whether sites are left; gold by source. To order: a garrison floor
+  for a city that holds during any step (all six); an attack on a named city with a condition ("if the odds are good, else
+  stay home"); a settler's site and escort; peace or no peace with a rival; "until turn N, then". `score` was read as
+  military strength because the script's prompt called it that (it is people, land and knowledge: corrected since), and the lifeboat routes were understood by nobody.
+
 ## City perks rebalanced: the AI values and uses the draft (2026-12-29; kept)
 
 The perks' rules changed (docs/SPECIALTIES.md, section 3.6), and `specialty.rs` prices the new

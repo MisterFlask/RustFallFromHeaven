@@ -295,7 +295,7 @@ An event was at first only a line in the messages and a tint on the map. How the
 ## 10. As built
 
 - **Together.** Every event was converted at once: with only some, the tally could not be won fairly.
-- **Saves** (format 114): each event's site, state, units, named tiles, and end turn. An older save is
+- **Saves** (format 115): each event's site, state, units, named tiles, and end turn. An older save is
   dealt anew the events still ahead of its counter, on features placed then; the ones behind it do
   not count, so its tally is "more than half" of what is left.
 - **The game option without unique features** leaves out only those without an event.
