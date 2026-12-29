@@ -184,7 +184,16 @@ mod tests {
         g.city_set_population(c, 5);
         g.city_change_extra_happiness(c, 20);
         g.cities[c].specialty = Some(ffh_core::city::specialties::DRAFT);
-        assert!(crate::specialty::value(&g, c, ffh_core::city::specialties::DRAFT, None, None) > 0);
+        // A Warrior is worth less than the citizen it takes; a soldier of the next tier more.
+        let worth = |g: &Game| crate::specialty::value(g, c, ffh_core::city::specialties::DRAFT, None, None);
+        assert_eq!(worth(&g), 0);
+        let mut armed = Game::load(g.d, &g.save()).unwrap();
+        armed.team_set_has_tech(armed.players[p].team, g.d.t("TECH_ARCHERY"), true, Some(p), false, false);
+        armed.team_set_has_tech(armed.players[p].team, g.d.t("TECH_BRONZE_WORKING"), true, Some(p), false, false);
+        for b in ["BUILDING_TRAINING_YARD", "BUILDING_ARCHERY_RANGE"] {
+            armed.city_set_num_real_building(c, g.d.t(b), 1);
+        }
+        assert!(worth(&armed) > 0);
         let mut v = View::header(&g, p);
         turn(&mut g, &v);
         assert_eq!(g.cities[c].population, 5);

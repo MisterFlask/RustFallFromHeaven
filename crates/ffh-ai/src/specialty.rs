@@ -58,8 +58,9 @@ pub fn value(g: &Game, c: CityId, s: u8, class: Option<UnitCombatType>, mana: Op
         // The unit's hammers less the food its citizens grew on, for the third of the time the AI
         // drafts (`draft::turn`: in peril, at war, or citizens idle).
         DRAFT => g.city_conscript_unit(c).map_or(0, |u| {
-            let pop = g.city_conscript_population(c);
-            let gain = g.city_production_needed_unit(c, u) * hammer - food(pop * g.city_growth_threshold(c));
+            // (Priced a turn's food at a time: `food` is of an income, not of a store.)
+            let eaten = g.city_conscript_population(c) * g.city_growth_threshold(c);
+            let gain = g.city_production_needed_unit(c, u) * hammer - eaten * food(1);
             (gain / g.specialty_draft_turns() / 3).max(0)
         }),
         _ => 0,
