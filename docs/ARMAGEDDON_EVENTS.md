@@ -16,7 +16,10 @@ is in docs/ARMAGEDDON_ENDING.md. Every number is a first value. This replaces th
 - The Sheaim and the Infernals must never know they have lost while many turns remain.
 - Each event belongs to a unique feature of the map. The Elohim know from turn 1 which events will
   come, and where.
-- The Illians' Endless Winter is independent of the events.
+- The Illians' Endless Winter is independent of the events, with a clock of its own.
+- The bar is 5 of the 8 events, and the Four Horsemen are four of them.
+- Rejected: a draft rule that sent the counter to 100 at the turn limit and failed the events that had
+  not started (section 3).
 
 Everything else below is a proposal.
 
@@ -25,8 +28,8 @@ Everything else below is a proposal.
 - **Eight events,** one at each threshold from 20 to 90, and a **final event** at 100.
 - Each ends **cleansed** or **failed**, for good.
 - **More than half cleansed** (5 of the 8) opens the final event. Cleansing that averts Armageddon.
-- **Four failures lock Armageddon in.** Everyone is told. Later events still come, and cleansing them
-  still stops their harm.
+- **Four failures lock Armageddon in:** it can no longer be averted, and comes if the counter reaches
+  100. Everyone is told. Later events still come, and cleansing them still stops their harm.
 
 What happens when the counter reaches 100 and the eighth event has ended:
 
@@ -60,12 +63,17 @@ The leader and the Elohim are natural allies, and an overtaken leader changes si
 
 ## 3. The counter
 
-- It is the clock that brings the events, and no longer decides who wins. What raises or lowers it
-  today stays: raising it leaves less time between events, and lowering it leaves more. The Elohim's
-  Hallowing buys time to reach the next site.
-- **Holding it down does not win.** This replaces the Elohim's victory at the turn limit. At the turn
-  limit (700 Normal, 469 Quick) the counter goes to 100, and events that never started count as
-  failed.
+- It is the clock that brings the events. What raises or lowers it today stays, the Elohim's Hallowing
+  included.
+- **Armageddon comes only if the counter reaches 100.** If it has not by the turn limit (700 Normal,
+  469 Quick), the Elohim and the highest score among the others win, as now (the owner's rulings of
+  2026-12-06 and 2026-12-23), with the same exclusions as in section 2. Events that never started
+  count for nothing.
+- So the Elohim have two roads to one ending: cleanse the events, or hold the counter down. The second
+  is still open after four failures. It is the harder one: by turn 700 the clock alone adds 117 points,
+  and everything others do to raise the counter comes on top.
+- For the demonic side, raising the counter is the answer to an Elohim who holds it down.
+- A final event that is running at the turn limit is played out first.
 - Counter effects are not part of any event below.
 
 ## 4. Sites
@@ -241,14 +249,14 @@ Each event ships with a reasonable AI part; it is not tuned (CLAUDE.md).
 - **Going there:** the site is a target for one squad when the battle forecast says it wins and it
   arrives in time. The final event is a target for the main army of both sides.
 - **Elohim:** city sites near the eight features score higher from turn 1, and each event has a squad
-  on its way before it starts. `HoldBack` and `Outlast` become this plan.
+  on its way before it starts. `HoldBack` and `Outlast` stay, for the road by the counter.
 - **War over a site:** only for the final event, at first.
 
 ## 9. What the player sees
 
 - The top bar's counter gains the tally: `Cleansed 3, Failed 1`.
 - The Armageddon screen: a row for each event with its threshold, site, and result; unknown ones face
-  down; then `Averted: 5 of 8 cleansed, then the final event` or `Armageddon is locked in`.
+  down; then `Averted: 5 of 8 cleansed, then the final event` or `Can no longer be averted`.
 - On a unit at a site: `Cleanse (3 turns)` and `Defile (3 turns)`, each with its result.
 - `Cleanse`, `Defile`, and `Averted` are keywords, each with its own reminder box.
 
@@ -267,13 +275,8 @@ Known work:
   features without an event.
 - **No Barbarians** leaves out the cards that need them, so some thresholds have no event. The rule is
   "more than half" for that reason.
-- docs/ARMAGEDDON_ENDING.md: the turn limit's victory, what happens at 100, and the Endless Winter.
+- docs/ARMAGEDDON_ENDING.md: what happens at 100, and the Endless Winter.
 
 ## 11. For the owner to decide
 
-1. **The Endless Winter's own clock** (section 7): is that what "independent" means, and is 50 turns
-   right?
-2. **The Four Horsemen are four of the eight events.** Killing all four nearly averts Armageddon, and
-   losing all four locks it in. Recommended: keep it, as the most dramatic game the deck can deal. The
-   other way is to count them as one, and let the tally be out of five.
-3. **5 of 8:** a first value. It allows three failures.
+1. **The Endless Winter's length:** 50 turns from Ascension is a first value (section 7).
