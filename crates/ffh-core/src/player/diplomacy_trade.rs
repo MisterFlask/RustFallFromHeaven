@@ -788,6 +788,12 @@ impl Game {
             - self.player_palace_mana_bonuses(p, bonus)
     }
 
+    /// Whether resource `bonus`, as far as `p` has the technology to see it, lies in `p`'s borders.
+    pub fn player_has_bonus_in_borders(&self, p: PlayerId, bonus: BonusType) -> bool {
+        let team = self.players[p].team;
+        self.map.plot_ids().any(|q| self.map.plots[q].owner == Some(p) && self.plot_get_bonus_type(q, Some(team)) == Some(bonus))
+    }
+
     /// C++ `CvPlayer::hasBonus(eBonus)` (any city has it).
     pub fn player_has_bonus(&self, p: PlayerId, bonus: BonusType) -> bool {
         for &c in &self.players[p].cities {

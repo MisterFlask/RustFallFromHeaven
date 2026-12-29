@@ -1499,6 +1499,36 @@ pub(crate) mod tests {
         assert_eq!(credit(&g), worth * 15 / 100 / 4, "the second to know it");
     }
 
+    /// The First Hearth's race is likelier won with its Wheat and Cow than without them.
+    #[test]
+    fn a_world_wonder_counts_the_resources_that_speed_it_up() {
+        let mut g = two_cities();
+        let p = PlayerId(0);
+        let c = g.players[p].cities[0];
+        let d = g.d;
+        let hearth = d.t::<BuildingType>("BUILDING_FIRST_HEARTH");
+        let t = d.t::<TechType>("TECH_AGRICULTURE");
+        let (wheat, cow) = (d.t::<BonusType>("BONUS_WHEAT"), d.t::<BonusType>("BONUS_COW"));
+        for q in g.map.plot_ids() {
+            g.map.plots[q].bonus_type = None;
+        }
+        for c in g.players[p].cities.clone() {
+            g.cities[c].num_bonuses[wheat] = 0;
+            g.cities[c].num_bonuses[cow] = 0;
+        }
+        let odds = |g: &Game| unlocks::wonder_odds(g, p, hearth);
+        g.teams[g.players[p].team].has_tech[t] = false;
+        let first = odds(&g);
+        let plot = g.map.plot_ids().find(|&q| g.map.plots[q].owner == Some(p)).unwrap();
+        g.map.plots[plot].bonus_type = Some(wheat);
+        let near = odds(&g);
+        g.cities[c].num_bonuses[wheat] = 1;
+        let one = odds(&g);
+        g.cities[c].num_bonuses[cow] = 1;
+        let both = odds(&g);
+        assert!(first < near && near < one && one < both, "{first} {near} {one} {both}");
+    }
+
     #[test]
     fn knights_require_horses_and_get_more_credit_with_a_stable() {
         let mut g = two_cities();

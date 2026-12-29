@@ -61,6 +61,10 @@ pub fn buildable(v: &Viewer, c: CityId) -> Json {
                 "cost" => g.city_production_needed_building(c, b), "turns" => g.city_production_turns_left_building(c, b, 0),
             };
             crate::view::rituals::buildable_building_fields(g, b, &mut j);
+            // The resources that speed it up, and where the player stands with each.
+            if d.buildings[b].bonus_production_modifier.iter().any(|&n| n != 0) {
+                j.set("speeds", crate::view::speeds::building(v, b, Some(c)));
+            }
             out.push(j);
         }
     }

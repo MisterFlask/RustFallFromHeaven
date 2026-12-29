@@ -27,7 +27,7 @@ pub use raid_war::raid_war;
 pub use trade::trade as trade_scene;
 pub use rituals::{ritual_civ, ritual_due, ritual_notarget, ritual_notech, rituals, rituals_pending, rituals_hurry, tithe, StagedRitualCiv, StagedRituals, StagedTithe};
 
-use ffh_core::ids::{PlayerId, UnitId, VoteId};
+use ffh_core::ids::{PlayerId, PlotIdx, UnitId, VoteId};
 use ffh_core::path::{FinderKind, PathFinder};
 use ffh_core::structs::MissionData;
 use ffh_data::*;
@@ -1474,6 +1474,29 @@ pub fn specialties(dir: &Path) -> Result<Json, String> {
     s.g.city_offer_specialty(c);
     let paths = s.save("specialties").map_err(|e| format!("save: {e:?}"))?;
     Ok(crate::jobj! { "stage" => "specialties", "save" => paths.save.display().to_string(), "city" => c })
+}
+
+/// The capital able to build three early wonders, with their resources in each state: Wheat
+/// connected, Cow in the borders, the rest neither.
+pub fn wonder_resources(dir: &Path) -> Result<Json, String> {
+    let mut s = duel_with(dir, 11, 4, None, &[])?;
+    let h = s.human;
+    let g = &mut s.g;
+    let d = g.d;
+    let c = *g.players[h].cities.first().ok_or("no capital")?;
+    for t in ["TECH_AGRICULTURE", "TECH_CRAFTING", "TECH_ANCIENT_CHANTS"] {
+        g.team_set_has_tech(g.players[h].team, d.t::<TechType>(t), true, Some(h), false, false);
+    }
+    let centre = g.city_plot(c);
+    let ours: Vec<PlotIdx> = g.map.plot_ids().filter(|&q| q != centre && g.map.plots[q].owner == Some(h)).collect();
+    for &q in &ours {
+        g.plot_set_bonus_type(q, None);
+    }
+    let field = ours.iter().copied().find(|&q| !g.plot_is_water(q)).ok_or("no land")?;
+    g.plot_set_bonus_type(field, Some(d.t::<BonusType>("BONUS_COW")));
+    g.city_change_num_bonuses(c, d.t::<BonusType>("BONUS_WHEAT"), 1);
+    let paths = s.save("wonder-resources").map_err(|e| format!("save: {e:?}"))?;
+    Ok(crate::jobj! { "stage" => "wonder-resources", "save" => paths.save.display().to_string(), "city" => c })
 }
 
 /// The city-perk review fixture: typed mana, double growth and wonders, all legal offers.

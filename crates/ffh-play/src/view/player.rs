@@ -122,7 +122,7 @@ pub fn techs(v: &Viewer) -> Json {
 
 /// What the tech inspector's tiles show as this game has it (the `data` tables hold the rows, made
 /// for the Normal speed): by kind and index, the cost of a unit, a building and a project to the
-/// human now (the row's own where it is not built); a build's turns at 100 work a turn, on ground
+/// human now (the row's own where it is not built), and the resources that speed a building up; a build's turns at 100 work a turn, on ground
 /// that adds none; an improvement's turns to its next stage, worked, at the human's rate; and a
 /// civic's anarchy when switched to alone.
 fn inspector_numbers(v: &Viewer) -> Json {
@@ -151,6 +151,10 @@ fn inspector_numbers(v: &Viewer) -> Json {
         "BuildType" => list(d.builds.keys().map(|b| ((d.builds[b].time * build_percent / 100 + 99) / 100).max(1)).collect()),
         "ImprovementType" => list(d.improvements.keys().map(|i| (g.improvement_upgrade_time(i) + rate - 1) / rate).collect()),
         "CivicType" => list(d.civics.keys().map(anarchy).collect()),
+        // The buildings a resource speeds up (`view::speeds`).
+        "speeds" => Json::Arr(d.buildings.keys().filter(|&b| d.buildings[b].bonus_production_modifier.iter().any(|&n| n != 0)).map(|b| {
+            crate::jobj! { "building" => Json::idx(b), "rows" => crate::view::speeds::building(v, b, None) }
+        }).collect()),
     }
 }
 
