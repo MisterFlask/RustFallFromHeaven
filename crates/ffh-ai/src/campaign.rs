@@ -849,7 +849,11 @@ fn op_groups(g: &Game, p: PlayerId, cand: &Cand, need: i32, ways: &mut Ways) -> 
     if cand.civ {
         found.sort();
         let longest = longest_march(g, p, cand);
-        let want = need.max(crate::diplomacy::army_needed_for_war(g, p, g.players[g.cities[cand.city].owner].team));
+        // An army for each operation the war may run: a second one ([`split`]) once it is declared and
+        // they have another city.
+        let foe = g.players[g.cities[cand.city].owner].team;
+        let operations = if g.at_war(g.players[p].team, foe) && g.teams[foe].num_cities > 1 { 2 } else { 1 };
+        let want = need.max(crate::diplomacy::army_needed_for_war(g, p, foe)) * operations;
         let mut nearer = 0;
         found.retain(|&(march, _, grp)| {
             let goes = worth_the_march(march, longest, want, if tagged(g, grp) == Some(tp) { 0 } else { nearer });
