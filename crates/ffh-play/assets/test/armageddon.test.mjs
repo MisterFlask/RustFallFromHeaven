@@ -14,37 +14,37 @@ test("the events split into under way, known to come, unknown and over, each by 
   const at = (l) => l.map((s) => s.threshold);
   assert.deepEqual([at(d.running), at(d.ahead), at(d.hidden), at(d.over)], [[40], [60], [70, 80, 100], [20, 30]]);
   assert.equal(d.next.threshold, 60);
-  assert.equal(hiddenLine(d.hidden), "Unknown: 70, 80, and the final event at 100.");
-  assert.equal(hiddenLine(d.hidden.slice(1)), "Unknown: 80 and the final event at 100.");
+  assert.equal(hiddenLine(d.hidden), "Unknown: 70, 80, and the last seal at 100.");
+  assert.equal(hiddenLine(d.hidden.slice(1)), "Unknown: 80 and the last seal at 100.");
   assert.equal(hiddenLine([]), null);
   assert.equal(deckSections(undefined).next, null);
 });
 
 test("the tooltip's next event names it only when the player knows it", () => {
-  assert.equal(nextEventLine(slot(60, "seen")), "Next event at 60: Blight, at Pool of Tears.");
-  assert.equal(nextEventLine(slot(70, "hidden")), "Next event at 70: unknown.");
-  assert.equal(nextEventLine(slot(100, "hidden")), "Next: the final event at 100.");
+  assert.equal(nextEventLine(slot(60, "seen")), "Next seal fails at 60: Blight, at Pool of Tears.");
+  assert.equal(nextEventLine(slot(70, "hidden")), "Next seal fails at 70: unknown.");
+  assert.equal(nextEventLine(slot(100, "hidden")), "Next: the last seal, at 100.");
   assert.equal(nextEventLine(null), null);
 });
 
 test("where an event stands, who is at its site, and the tally", () => {
-  assert.deepEqual(SLOTS.slice(0, 3).map(stateText), ["12 turns left", "cleansed by Ethne", "failed"]);
-  assert.equal(stateText(slot(40, "failed", { by: "Os-Gabella" })), "defiled by Os-Gabella");
-  assert.deepEqual(actLines(SLOTS[0]), ["Ethne: cleansing, 2 turns."]);
-  assert.equal(tallyText({ cleansed: 3, failed: 1 }), "Cleansed 3, Failed 1");
+  assert.deepEqual(SLOTS.slice(0, 3).map(stateText), ["breaks in 12 turns", "restored by Ethne", "broken"]);
+  assert.equal(stateText(slot(40, "failed", { by: "Os-Gabella" })), "broken by Os-Gabella");
+  assert.deepEqual(actLines(SLOTS[0]), ["Ethne: restoring, 2 turns."]);
+  assert.equal(tallyText({ cleansed: 3, failed: 1 }), "Restored 3, Broken 1");
 });
 
 test("an event under way says what to do and where; one that is over, its own results", () => {
   const labels = (s) => resultRows(s).map((r) => r.label);
   const how = (s) => resultRows(s, 3).map((r) => r.how?.join("") ?? null);
-  assert.deepEqual(labels(SLOTS[0]), ["To cleanse", "If not cleansed", "To defile"]);
-  const defile = "Move a land combat unit to the Pool of Tears and order Defile. It takes 3 turns, then the event fails at once.";
-  assert.deepEqual(how(SLOTS[0]), ["Move a land combat unit to the Pool of Tears and order Cleanse. It takes 3 turns.", null, defile]);
+  assert.deepEqual(labels(SLOTS[0]), ["To restore", "If it breaks", "To break"]);
+  const defile = "Move a land combat unit to the Pool of Tears and order Break seal. It takes 3 turns, then the seal breaks at once.";
+  assert.deepEqual(how(SLOTS[0]), ["Move a land combat unit to the Pool of Tears and order Restore seal. It takes 3 turns.", null, defile]);
   // One cleansed by a kill says what to kill in its own text.
   assert.deepEqual(how(slot(40, "running", { kill: true })), [null, null, defile]);
-  assert.deepEqual(labels(SLOTS[1]), ["Cleansed"]);
-  assert.deepEqual(labels(SLOTS[2]), ["Failed"]);
-  assert.deepEqual(labels(slot(30, "failed", { by: "Os-Gabella" })), ["Failed", "Defiled"]);
+  assert.deepEqual(labels(SLOTS[1]), ["Restored"]);
+  assert.deepEqual(labels(SLOTS[2]), ["Broken"]);
+  assert.deepEqual(labels(slot(30, "failed", { by: "Os-Gabella" })), ["Broken", "Reward"]);
   assert.deepEqual(how(SLOTS[1]), [null]);
 });
 
@@ -62,6 +62,6 @@ test("an event that starts opens one dialog; its other news are alerts", () => {
 
 test("the map's notes at a site and at a tile it has named", () => {
   const view = { area_effects: [{ kind: "doom_event", label: "Volcanic Spring", owner: null, x: 1, y: 1, turns_left: 1, plots: [[1, 1]] }, { kind: "doom_target", label: "Volcanic Spring", owner: null, x: 1, y: 1, turns_left: 3, plots: [[4, 4]] }] };
-  assert.deepEqual(plotNotes(1, 1, view), ["Volcanic Spring: 1 turn left."]);
-  assert.deepEqual(plotNotes(4, 4, view), ["Volcanic Spring: strikes here if it fails, in 3 turns."]);
+  assert.deepEqual(plotNotes(1, 1, view), ["Volcanic Spring: the seal breaks in 1 turn."]);
+  assert.deepEqual(plotNotes(4, 4, view), ["Volcanic Spring: strikes here if the seal breaks, in 3 turns."]);
 });

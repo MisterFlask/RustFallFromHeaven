@@ -123,9 +123,9 @@ fn averted_line(g: &Game) -> String {
     } else if g.doom_locked() {
         "Armageddon can no longer be averted.".to_string()
     } else if cleansed >= needed {
-        "Averted if the final event is cleansed.".to_string()
+        "To avert Armageddon: restore the last seal.".to_string()
     } else {
-        format!("Averted: {needed} of {events} events cleansed, then the final event.")
+        format!("To avert Armageddon: restore {needed} of {events} seals, then the last seal.")
     }
 }
 
@@ -148,16 +148,11 @@ fn at_risk(g: &Game, p: PlayerId, i: usize) -> Option<String> {
     Some(if names.is_empty() { "None of your cities is at risk.".to_string() } else { format!("Your cities at risk: {}.", names.join(", ")) })
 }
 
-/// A site's name inside a sentence: `the Standing Stones`, `Letum Frigus`.
-fn place(site: &str, name: &str) -> String {
-    let bare = ["IMPROVEMENT_AIFON_ISLE", "IMPROVEMENT_BRADELINES_WELL", "IMPROVEMENT_LETUM_FRIGUS", "IMPROVEMENT_ODIOS_PRISON", "IMPROVEMENT_YGGDRASIL"];
-    if bare.contains(&site) { name.to_string() } else { format!("the {name}") }
-}
-
-/// What cleansing an event gives `p` itself, for `p` Elohim (nothing for the final one, which ends
-/// the game): a line of its own.
-pub fn cleanse_reward(g: &Game, p: PlayerId, threshold: i32) -> Option<String> {
-    (g.player_is_elohim(p) && threshold != ffh_core::deck::doom::FINAL).then(|| format!("Elohim: you get a golden age of {} turns.", g.doom_cleanse_golden_age(p)))
+/// The golden age `p` gets for ending an event in `end` itself (the Elohim, the Sheaim), a line of
+/// its own in the colour of a civilization's own rules; none for restoring the last seal, which ends the game.
+pub fn golden_age_line(g: &Game, p: PlayerId, threshold: i32, end: DoomState) -> Option<String> {
+    let over = end == DoomState::Cleansed && threshold == ffh_core::deck::doom::FINAL;
+    (g.doom_end_golden_age(p) == Some(end) && !over).then(|| format!("[COLOR_CIV_RULE]{}: you get a golden age of {} turns.[COLOR_REVERT]", if end == DoomState::Cleansed { "Elohim" } else { "Sheaim" }, g.doom_golden_age_turns(p)))
 }
 
 /// [`doom_json`] with `known(i)`: whether the viewer knows slot `i`'s event.
@@ -188,12 +183,14 @@ fn doom_json_for(g: &Game, viewer: Option<PlayerId>, known: impl Fn(usize) -> bo
             j.set(field, names::text(d, &format!("TXT_KEY_{}_{suffix}", c.key)).to_string());
         }
         if matches!(s.state, DoomState::Waiting | DoomState::Running) {
-            j.set("cleanse_reward", viewer.and_then(|p| cleanse_reward(g, p, s.threshold)));
+            for (field, end) in [("cleanse_reward", DoomState::Cleansed), ("defile_reward", DoomState::Failed)] {
+                j.set(field, viewer.and_then(|p| golden_age_line(g, p, s.threshold, end)));
+            }
         }
         if let Some(site) = s.site {
             let (x, y) = g.map.xy(site);
             j.set("site", g.doom_site_name(i));
-            j.set("place", place(c.site, &g.doom_site_name(i)));
+            j.set("place", g.doom_site_place(i));
             j.set("x", x);
             j.set("y", y);
         }
@@ -279,7 +276,7 @@ mod tests {
         assert_eq!(tally.get("cleansed").and_then(Json::as_i64), Some(1));
         assert_eq!(tally.get("failed").and_then(Json::as_i64), Some(1));
         let events = g.doom_events();
-        assert_eq!(tally.get("line").and_then(Json::as_str), Some(format!("Averted: {} of {events} events cleansed, then the final event.", events / 2 + 1).as_str()));
+        assert_eq!(tally.get("line").and_then(Json::as_str), Some(format!("To avert Armageddon: restore {} of {events} seals, then the last seal.", events / 2 + 1).as_str()));
         g.doom_end_quietly(DoomState::Failed);
         assert_eq!(averted_line(&g), "Armageddon can no longer be averted.");
     }

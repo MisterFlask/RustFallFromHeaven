@@ -22,7 +22,7 @@
   ],
   "text": {
     "TXT_KEY_DOOM_SKY_FALLS": "The Sky Falls",
-    "TXT_KEY_DOOM_SKY_FALLS_HELP": "The ten largest cities are marked on the map.\n3 Fire Elementals guard the Ring of Carcer. Units of any level can enter it while the event runs.",
+    "TXT_KEY_DOOM_SKY_FALLS_HELP": "The ten largest cities are marked on the map.\n3 Fire Elementals guard the Ring of Carcer. Units of any level can enter it while its seal is failing.",
     "TXT_KEY_DOOM_SKY_FALLS_CLEANSED": "The sky does not fall.",
     "TXT_KEY_DOOM_SKY_FALLS_FAILED": "Meteors strike the marked cities. Units in them take damage equal to 50% of their hit points, and each city loses 2 population.\nHalf of the land tiles of each city's work radius (rounded down; not peaks, cities, or permanent improvements) become Crater, which destroys their improvements, features, and resources. Crater yields nothing, and only routes can be built on it.",
     "TXT_KEY_DOOM_SKY_FALLS_DEFILED": "Your cities are spared. The next largest cities are struck instead.",

@@ -326,9 +326,9 @@ pub fn break_ice_refusal_text(g: &Game, u: UnitId, r: ffh_core::ffh::world_ritua
 pub fn doom_act_refusal_text(g: &Game, r: ffh_core::deck::doom::DoomActRefusal) -> String {
     use ffh_core::deck::doom::DoomActRefusal;
     match r {
-        DoomActRefusal::NoEvent => "No Armageddon event is under way on this tile.".to_string(),
+        DoomActRefusal::NoEvent => "No seal is failing on this tile.".to_string(),
         DoomActRefusal::NotCombatUnit => "Needs a land combat unit, not a summon that expires.".to_string(),
-        DoomActRefusal::KillInstead(u) => format!("Cleansed only by killing {}.", unit_label(g, u)),
+        DoomActRefusal::KillInstead(u) => format!("Restored only by killing {}.", unit_label(g, u)),
         DoomActRefusal::Blocked(p) if g.player_is_barbarian(p) => "A barbarian unit is on the tile.".to_string(),
         DoomActRefusal::Blocked(p) => format!("A combat unit of {} is on the tile.", crate::view::player_name(g, p)),
     }

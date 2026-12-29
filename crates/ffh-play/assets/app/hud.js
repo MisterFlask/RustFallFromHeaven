@@ -609,7 +609,7 @@ function placeButton(a, name, yours) {
 export function doomTip(m) {
   const d = m.doom;
   const head = h("div.tip-title", `Armageddon counter: ${m.armageddon}`);
-  if (!d?.slots?.length) return [head, h("div.dim", "No Armageddon events yet.")];
+  if (!d?.slots?.length) return [head, h("div.dim", "No seals yet.")];
   const e = d.ending;
   const { running, next } = deckSections(d.slots);
   return [
@@ -617,8 +617,8 @@ export function doomTip(m) {
     calcTip(d.calc),
     e?.began ? (e.lines ?? []).map((l) => h("div", l)) : null,
     h("div", h("b", tallyText(d.tally)), `. ${d.tally?.line ?? ""}`),
-    running.map((s) => h("div", `${s.name}, ${s.site}: ${stateText(s)}.`)),
-    h("div", nextEventLine(next) ?? "No event is to come."),
+    running.map((s) => h("div", `${s.name}, ${s.site}: seal ${stateText(s)}.`)),
+    h("div", nextEventLine(next) ?? "No other seal will fail."),
   ];
 }
 

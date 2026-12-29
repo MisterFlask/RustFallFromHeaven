@@ -7,7 +7,7 @@
     "TXT_KEY_DOOM_BLIGHT_FAILED": "The Blight lasts another [TURNS=30] turns.",
     "TXT_KEY_DOOM_BLIGHT_DEFILED": "Your cities ignore the rest of the Blight.",
     "TXT_KEY_DOOM_FOUR_HORSEMEN": "The Four Horsemen",
-    "TXT_KEY_DOOM_FOUR_HORSEMEN_HELP": "A Horseman, a barbarian unit, appears at the Broken Sepulcher: Stephanos at 40, Buboes at 50, Yersinia at 60, Ars Moriendi at 70.\nEach is an event of its own.",
+    "TXT_KEY_DOOM_FOUR_HORSEMEN_HELP": "A Horseman, a barbarian unit, appears at the Broken Sepulcher: Stephanos at 40, Buboes at 50, Yersinia at 60, Ars Moriendi at 70.\nEach has a seal of its own.",
     "TXT_KEY_DOOM_FOUR_HORSEMEN_CLEANSED": "Kill the Horseman.",
     "TXT_KEY_DOOM_FOUR_HORSEMEN_FAILED": "The Horseman stays in the world.",
     "TXT_KEY_DOOM_FOUR_HORSEMEN_DEFILED": "The Horseman never attacks you.",
@@ -26,7 +26,7 @@
     "TXT_KEY_DOOM_WRATH_FAILED": "The Avatar of Wrath stays in the world.",
     "TXT_KEY_DOOM_WRATH_DEFILED": "The Avatar of Wrath never attacks you.\nYour Enraged units recover.",
     "TXT_KEY_DOOM_APOCALYPSE": "Apocalypse",
-    "TXT_KEY_DOOM_APOCALYPSE_HELP": "The final event.\nThe Avatar of Wrath, if he is alive, and 1 demon Champion for each failed event (at least 2) guard the Seven Pines.",
+    "TXT_KEY_DOOM_APOCALYPSE_HELP": "The last seal.\nThe Avatar of Wrath, if he is alive, and 1 demon Champion for each broken seal (at least 2) guard the Seven Pines.",
     "TXT_KEY_DOOM_APOCALYPSE_CLEANSED": "[KW=KEYWORD_AVERTED]Averted[\\KW]: the game ends.",
     "TXT_KEY_DOOM_APOCALYPSE_FAILED": "Every civilization's cities, except those of Fallow leaders, lose half their population. Each civilization's living units each have a 61% chance to die.\n[KW=KEYWORD_ARMAGEDDON]Armageddon[\\KW] begins.",
     "TXT_KEY_DOOM_APOCALYPSE_DEFILED": "Your cities and units are spared."

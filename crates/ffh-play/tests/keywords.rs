@@ -25,9 +25,9 @@ const FRAGMENTS: &[(&str, &[&str])] = &[
     ("KEYWORD_ARMAGEDDON", &["the counter no longer changes", "a timer of [turns=100]", "held by a neutral garrison"]),
     ("KEYWORD_LIFEBOAT", &["a city that survives armageddon", "a razed lifeboat is gone for good", "counts for its master"]),
     ("KEYWORD_ENDLESS_WINTER", &["where he ascended", "ends for good if", "wins alone"]),
-    ("KEYWORD_ARMAGEDDON_CARD", &["up to eight in a game", "fails unless it was cleansed"]),
-    ("KEYWORD_CLEANSE", &["for 3 turns: the event ends"]),
-    ("KEYWORD_DEFILE", &["for 3 turns: the event fails"]),
+    ("KEYWORD_ARMAGEDDON_CARD", &["up to eight in a game", "unless it is restored"]),
+    ("KEYWORD_CLEANSE", &["for 3 turns: the seal holds"]),
+    ("KEYWORD_DEFILE", &["for 3 turns: the seal breaks"]),
     ("KEYWORD_AVERTED", &["more than half of the game's"]),
     // Trade (docs/TRADE.md, section 9).
     // Inspiration (docs/PORTING.md, "Inspiration").

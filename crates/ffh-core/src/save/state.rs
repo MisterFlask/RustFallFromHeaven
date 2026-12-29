@@ -571,13 +571,13 @@ persist_enum!(DoomState { 0 => Waiting, 1 => Running, 2 => Cleansed, 3 => Failed
 persist_struct!(SiteAct { unit, defile, left });
 persist_struct!(DoomTruce { units, player, until });
 
-/// Format 115 made the cards events: `truces` and `leashed` are new.
+/// Format 116 made the cards events: `truces` and `leashed` are new.
 impl Persist for Doom {
     fn write(&self, w: &mut Writer) {
         let Doom { dealt, slots, truces, leashed } = self;
         dealt.write(w);
         slots.write(w);
-        if !w.before(115) {
+        if !w.before(116) {
             truces.write(w);
             leashed.write(w);
         }
@@ -586,20 +586,20 @@ impl Persist for Doom {
         Ok(Doom {
             dealt: Persist::read(r)?,
             slots: Persist::read(r)?,
-            truces: if r.before(115) { Vec::new() } else { Persist::read(r)? },
-            leashed: if r.before(115) { Vec::new() } else { Persist::read(r)? },
+            truces: if r.before(116) { Vec::new() } else { Persist::read(r)? },
+            leashed: if r.before(116) { Vec::new() } else { Persist::read(r)? },
         })
     }
 }
 
-/// Before format 115 a slot said only whether its card was revealed and had fired: one that had
+/// Before format 116 a slot said only whether its card was revealed and had fired: one that had
 /// reads as failed (`Game::deal_the_events` puts the deck right).
 impl Persist for DoomSlot {
     fn write(&self, w: &mut Writer) {
         let DoomSlot { threshold, card, state, site, ends, by, units, guards, targets, until, holders, acts } = self;
         threshold.write(w);
         card.write(w);
-        if w.before(115) {
+        if w.before(116) {
             let fired = *state != DoomState::Waiting;
             fired.write(w);
             fired.write(w);
@@ -619,7 +619,7 @@ impl Persist for DoomSlot {
     }
     fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
         let (threshold, card) = (Persist::read(r)?, Persist::read(r)?);
-        if r.before(115) {
+        if r.before(116) {
             let _revealed = bool::read(r)?;
             let state = if bool::read(r)? { DoomState::Failed } else { DoomState::Waiting };
             return Ok(DoomSlot { threshold, card, state, targets: Persist::read(r)?, ..Default::default() });
@@ -644,23 +644,23 @@ use crate::armageddon::{Armageddon, Lifeboat, LifeboatKind, Winter};
 persist_enum!(LifeboatKind { 0 => Carcosa, 1 => Wonder, 2 => Culture });
 persist_struct!(Lifeboat { kind, building, plot, razed });
 
-/// Format 115 added `ends` (`Game::deal_the_events` sets an older winter's).
+/// Format 116 added `ends` (`Game::deal_the_events` sets an older winter's).
 impl Persist for Winter {
     fn write(&self, w: &mut Writer) {
         let Winter { auric, plot, ends, over } = self;
         auric.write(w);
         plot.write(w);
-        if !w.before(115) {
+        if !w.before(116) {
             ends.write(w);
         }
         over.write(w);
     }
     fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
-        Ok(Winter { auric: Persist::read(r)?, plot: Persist::read(r)?, ends: if r.before(115) { 0 } else { Persist::read(r)? }, over: Persist::read(r)? })
+        Ok(Winter { auric: Persist::read(r)?, plot: Persist::read(r)?, ends: if r.before(116) { 0 } else { Persist::read(r)? }, over: Persist::read(r)? })
     }
 }
 
-/// Format 107 added `winter`, 108 `respites`, 115 `reached` (`Game::deal_the_events` sets an older
+/// Format 107 added `winter`, 108 `respites`, 116 `reached` (`Game::deal_the_events` sets an older
 /// save's): none in older saves.
 impl Persist for Armageddon {
     fn write(&self, w: &mut Writer) {
@@ -676,7 +676,7 @@ impl Persist for Armageddon {
         if !w.before(108) {
             respites.write(w);
         }
-        if !w.before(115) {
+        if !w.before(116) {
             reached.write(w);
         }
     }
@@ -689,7 +689,7 @@ impl Persist for Armageddon {
             hyborem_done: Persist::read(r)?,
             winter: if r.before(107) { None } else { Persist::read(r)? },
             respites: if r.before(108) { Vec::new() } else { Persist::read(r)? },
-            reached: if r.before(115) { false } else { Persist::read(r)? },
+            reached: if r.before(116) { false } else { Persist::read(r)? },
         })
     }
 }

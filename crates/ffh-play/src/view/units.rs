@@ -598,8 +598,9 @@ fn doom_actions(v: &Viewer, units: &[UnitId]) -> Vec<(bool, Json, Json)> {
     let slot = g.unit_plot_opt(first).and_then(|q| g.doom_event_at(q));
     let Some((c, _)) = slot.and_then(|i| g.doom_slot_card(i)) else { return Vec::new() };
     let text = |suffix: &str| crate::names::text(d, &format!("TXT_KEY_{}_{suffix}", c.key)).to_string();
+    use ffh_core::deck::doom::DoomState;
     let turns = ffh_core::deck::doom::ACT_TURNS;
-    let reward = slot.and_then(|i| crate::view::cards::cleanse_reward(g, g.units[first].owner, g.doom.slots[i].threshold));
+    let golden = |end| slot.and_then(|i| crate::view::cards::golden_age_line(g, g.units[first].owner, g.doom.slots[i].threshold, end));
     [false, true]
         .into_iter()
         .map(|defile| {
@@ -610,8 +611,13 @@ fn doom_actions(v: &Viewer, units: &[UnitId]) -> Vec<(bool, Json, Json)> {
             let keyword = d.t::<KeywordType>(if defile { "KEYWORD_DEFILE" } else { "KEYWORD_CLEANSE" });
             let mut extra = crate::jobj! {
                 "doom" => if defile { "defile" } else { "cleanse" },
-                "label" => format!("{} ({turns} turns)", if defile { "Defile" } else { "Cleanse" }),
-                "help" => if defile { format!("Your reward: {}\nThe event fails: {}", text("DEFILED"), text("FAILED")) } else { [Some(text("CLEANSED")), reward.clone()].into_iter().flatten().collect::<Vec<_>>().join("\n") },
+                "label" => format!("{} ({turns} turns)", if defile { "Break seal" } else { "Restore seal" }),
+                "help" => if defile {
+                    let reward = [Some(format!("Your reward: {}", text("DEFILED"))), golden(DoomState::Failed), Some(format!("The seal breaks: {}", text("FAILED")))];
+                    reward.into_iter().flatten().collect::<Vec<_>>().join("\n")
+                } else {
+                    [Some(text("CLEANSED")), golden(DoomState::Cleansed)].into_iter().flatten().collect::<Vec<_>>().join("\n")
+                },
                 "reminders" => crate::view::keywords::reminders(d, [keyword]),
             };
             if let Some(why) = &refusal {

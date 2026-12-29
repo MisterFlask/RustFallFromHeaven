@@ -332,7 +332,7 @@ fn an_armageddon_event_starts_for_everyone_and_its_unit_orders_cleanse_or_defile
     assert_eq!((text(&event, "state"), text(&event, "name")), ("running".to_string(), "Volcanic Spring".to_string()));
     assert!(text(&event, "risk").ends_with('.'), "whose cities it would strike: {event}");
     let news = s.messages().iter().find(|m| m.tag == ffh_core::log::LogTag::Doom(ffh_core::log::DoomNews::Started)).expect("the human is told");
-    assert!(news.text.starts_with("Armageddon 40: Volcanic Spring, at "), "{}", news.text);
+    assert!(news.text.starts_with("Armageddon 40: the seal at the "), "{}", news.text);
 
     // A Champion on the site, its guards gone: both orders, each with what it does and its keyword.
     for u in s.g.doom.slots[i].guards.clone() {
@@ -345,7 +345,7 @@ fn an_armageddon_event_starts_for_everyone_and_its_unit_orders_cleanse_or_defile
         arr(&r, "actions").iter().filter(|a| a.get("kind").and_then(Json::as_str) == Some("doom")).cloned().collect()
     };
     let list = orders(&s);
-    assert_eq!(list.iter().map(|a| text(a, "label")).collect::<Vec<_>>(), ["Cleanse (3 turns)", "Defile (3 turns)"]);
+    assert_eq!(list.iter().map(|a| text(a, "label")).collect::<Vec<_>>(), ["Restore seal (3 turns)", "Break seal (3 turns)"]);
     assert!(list.iter().all(|a| flag(a, "enabled") && !text(a, "help").is_empty() && arr(a, "reminders").len() == 1));
     let r = s.execute(&Command::DoomAct { unit: u, defile: false });
     assert!(matches!(r, Ok(CmdOk::Applied { .. })), "{r:?}");

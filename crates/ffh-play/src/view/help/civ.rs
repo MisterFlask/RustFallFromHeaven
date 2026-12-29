@@ -1049,7 +1049,7 @@ mod tests {
     fn the_elohim_and_the_minor_leaders_say_their_rules() {
         let d = ffh_data::global();
         let elohim = civ_help(d, d.t::<CivilizationType>("CIVILIZATION_ELOHIM"));
-        for part in ["Under a Tolerant leader (Ethne, Einion)", "[SPACE][SPACE][ICON_BULLET]Unique Features are revealed", "[SPACE][SPACE][ICON_BULLET]Every Armageddon event of the game and its site are revealed", "[SPACE][SPACE][ICON_BULLET]Wins if Armageddon is"] {
+        for part in ["Under a Tolerant leader (Ethne, Einion)", "[SPACE][SPACE][ICON_BULLET]Unique Features are revealed", "[SPACE][SPACE][ICON_BULLET]Every [KW=KEYWORD_ARMAGEDDON_CARD]seal[\\KW] of the game and its site are revealed", "[SPACE][SPACE][ICON_BULLET]Wins if Armageddon is"] {
             assert!(elohim.contains(part), "{part}: {elohim}");
         }
         let tolerant = d.t::<TraitType>("TRAIT_TOLERANT");

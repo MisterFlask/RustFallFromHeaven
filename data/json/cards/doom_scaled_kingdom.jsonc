@@ -273,7 +273,7 @@
   ],
   "text": {
     "TXT_KEY_DOOM_SCALED_KINGDOM": "The Scaled Kingdom",
-    "TXT_KEY_DOOM_SCALED_KINGDOM_HELP": "The Scaled Kingdom, a neutral civilization, rises in the jungle or marsh nearest the Tomb of Sucellus.\n2 of its Lizardman Rangers hold the Tomb for the first half of the event.",
+    "TXT_KEY_DOOM_SCALED_KINGDOM_HELP": "The Scaled Kingdom, a neutral civilization, rises in the jungle or marsh nearest the Tomb of Sucellus.\n2 of its Lizardman Rangers hold the Tomb for the first [TURNS=15] turns.",
     "TXT_KEY_DOOM_SCALED_KINGDOM_CLEANSED": "The Scaled Kingdom stays neutral.",
     "TXT_KEY_DOOM_SCALED_KINGDOM_FAILED": "The Scaled Kingdom declares war on the civilization nearest it.",
     "TXT_KEY_DOOM_SCALED_KINGDOM_DEFILED": "The Scaled Kingdom makes peace with you and opens its borders.\n2 Lizardman Rangers join you.",

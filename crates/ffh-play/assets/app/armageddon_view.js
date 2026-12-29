@@ -3,7 +3,7 @@
 // knows are coming, the unknown ones and those that are over, and their words.
 
 /** A slot's state as the screen names it. */
-export const STATE_LABEL = { running: "under way", seen: "seen ahead", hidden: "unknown", cleansed: "cleansed", failed: "failed" };
+export const STATE_LABEL = { running: "failing", seen: "holds", hidden: "unknown", cleansed: "restored", failed: "broken" };
 
 const turns = (n) => `${n} ${n === 1 ? "turn" : "turns"}`;
 
@@ -16,9 +16,9 @@ export function deckSections(slots) {
   return { running: of("running"), ahead: of("seen"), hidden: of("hidden"), over: of("cleansed", "failed"), next: of("seen", "hidden")[0] ?? null };
 }
 
-/** The unknown events by threshold: `Unknown: 50, 60, and the final event at 100.` (null: none). */
+/** The unknown events by threshold: `Unknown: 50, 60, and the last seal at 100.` (null: none). */
 export function hiddenLine(hidden) {
-  const parts = hidden.map((s) => (s.final ? `the final event at ${s.threshold}` : String(s.threshold)));
+  const parts = hidden.map((s) => (s.final ? `the last seal at ${s.threshold}` : String(s.threshold)));
   if (!parts.length) return null;
   if (parts.length === 1) return `Unknown: ${parts[0]}.`;
   const last = parts.pop();
@@ -28,21 +28,21 @@ export function hiddenLine(hidden) {
 /** The counter tooltip's line for the next event (null when none is to come). */
 export function nextEventLine(next) {
   if (!next) return null;
-  if (next.state === "hidden") return next.final ? `Next: the final event at ${next.threshold}.` : `Next event at ${next.threshold}: unknown.`;
-  return `Next event at ${next.threshold}: ${next.name}, at ${next.site}.`;
+  if (next.state === "hidden") return next.final ? `Next: the last seal, at ${next.threshold}.` : `Next seal fails at ${next.threshold}: unknown.`;
+  return `Next seal fails at ${next.threshold}: ${next.name}, at ${next.site}.`;
 }
 
-/** The tally: `Cleansed 3, Failed 1`. */
-export const tallyText = (t) => `Cleansed ${t?.cleansed ?? 0}, Failed ${t?.failed ?? 0}`;
+/** The tally: `Restored 3, Broken 1`. */
+export const tallyText = (t) => `Restored ${t?.cleansed ?? 0}, Broken ${t?.failed ?? 0}`;
 
-/** What is being done at an event's site: `The Elohim are cleansing it: 2 turns.`, one each. */
-export const actLines = (s) => (s.acts ?? []).map((a) => `${a.who}: ${a.defile ? "defiling" : "cleansing"}, ${turns(a.left)}.`);
+/** What is being done at an event's site: `Ethne: restoring, 2 turns.`, one each. */
+export const actLines = (s) => (s.acts ?? []).map((a) => `${a.who}: ${a.defile ? "breaking" : "restoring"}, ${turns(a.left)}.`);
 
-/** An event's tag: `under way, 12 turns left`, `cleansed by Ethne`. */
+/** An event's tag: `breaks in 12 turns`, `restored by Ethne`. */
 export function stateText(s) {
-  if (s.state === "running") return `${turns(s.turns_left)} left`;
-  if (s.state === "cleansed") return s.by ? `cleansed by ${s.by}` : "cleansed";
-  if (s.state === "failed") return s.by ? `defiled by ${s.by}` : "failed";
+  if (s.state === "running") return `breaks in ${turns(s.turns_left)}`;
+  if (s.state === "cleansed") return s.by ? `restored by ${s.by}` : "restored";
+  if (s.state === "failed") return s.by ? `broken by ${s.by}` : "broken";
   return STATE_LABEL[s.state] ?? s.state;
 }
 
@@ -53,13 +53,13 @@ export function resultRows(s, actTurns = 3) {
   const row = (cls, label, text, how = null) => ({ cls, label, how, text });
   const order = (name, more = "") => (s.place ? ["Move a land combat unit to ", s.place, ` and order ${name}. It takes ${turns(actTurns)}${more}.`] : null);
   let rows;
-  if (s.state === "cleansed") rows = [row("cleanse", "Cleansed", s.cleansed)];
-  else if (s.state === "failed") rows = [row("fail", "Failed", s.failed), ...(s.by ? [row("defile", "Defiled", s.defiled)] : [])];
+  if (s.state === "cleansed") rows = [row("cleanse", "Restored", s.cleansed)];
+  else if (s.state === "failed") rows = [row("fail", "Broken", s.failed), ...(s.by ? [row("defile", "Reward", s.defiled)] : [])];
   else
     rows = [
-      row("cleanse", "To cleanse", [s.cleansed, s.cleanse_reward].filter(Boolean).join("\n"), s.kill ? null : order("Cleanse")),
-      row("fail", "If not cleansed", s.failed),
-      row("defile", "To defile", s.defiled && `Your reward: ${s.defiled}`, order("Defile", ", then the event fails at once")),
+      row("cleanse", "To restore", [s.cleansed, s.cleanse_reward].filter(Boolean).join("\n"), s.kill ? null : order("Restore seal")),
+      row("fail", "If it breaks", s.failed),
+      row("defile", "To break", s.defiled && [`Your reward: ${s.defiled}`, s.defile_reward].filter(Boolean).join("\n"), order("Break seal", ", then the seal breaks at once")),
     ];
   return rows.filter((r) => r.text);
 }

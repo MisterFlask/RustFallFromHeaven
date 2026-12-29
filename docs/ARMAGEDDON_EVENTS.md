@@ -5,7 +5,28 @@
 `crates/ffh-ai/src/doom_sites.rs`, the ending from 100 on in docs/ARMAGEDDON_ENDING.md. Every number
 is a first value, and none has been played or measured.
 
+## The words
+
+Players see **seals** (the owner's choice, 2026-12-29); this document's rules and the code keep the
+words they were built with. The point of the player's words is that a seal goes wrong unless somebody
+acts, and that the place matters because the seal is there.
+
+| Player's word | Here and in the code |
+|---|---|
+| seal; a seal is failing | Armageddon event; it is under way (`DoomState::Running`) |
+| restore; restored | cleanse; cleansed (`DoomState::Cleansed`) |
+| break; broken | defile, or fail when its turns run out (`DoomState::Failed`) |
+| the last seal | the final event |
+
+An event's own name (Volcanic Spring, Blight) is what its failing seal lets loose.
+
 ## 1. What the owner has ruled (2026-12-29)
+
+- **Most games should end in the Apocalypse.** The Elohim and the Sheaim have reasons to strive over
+  the seals, and only limited control of them. (8 AI games with both of them in play, 2026-12-29: 7 ended
+  by the lifeboats or the demons, 1 by the Endless Winter, none averted.)
+- The Elohim get half a golden age for each seal their own unit restores, the Sheaim for each their own
+  unit breaks.
 
 - Every Armageddon event can be acted on.
 - If enough events are **cleansed**, Armageddon is averted: no Carcosa and no lifeboats. The final
@@ -115,9 +136,10 @@ them. So an unfriendly owner is worth a war, and owning a site before its event 
 - From turn 1: the game's eight events, the threshold of each, and its site, on the map and on the
   Armageddon screen. This is for AI Elohim too.
 - They still see every other unique feature, as now.
-- An Elohim player whose own unit cleanses an event, at the site or by the kill, gets half a golden age
-  (the owner's request, 2026-12-29; `doom_cleanse_golden_age`), added to one that runs. Not for an event
-  that somebody else cleanses.
+- An Elohim player whose own unit cleanses an event, at the site or by the kill, gets half a golden age;
+  so does a Sheaim player whose own unit defiles one, the final one too (`doom_end_golden_age`). It is
+  added to one that runs. Nothing for an event that somebody else ends, or that fails by itself. The
+  player it is for sees it with the event, in the colour of a civilization's own rules.
 - Everyone else learns of an event when it starts. The reveal at 5 points below is gone. The
   Orrery of Ceridwen still shows the next two, now with their sites.
 - **For that knowledge to hold, an event that was dealt always happens.** A card's
@@ -289,16 +311,16 @@ An event was at first only a line in the messages and a tint on the map. How the
   marked on the map with the turns left, and the tiles it names tinted, with notes in their tooltips.
 - **Something happens:** an alert when anyone begins or stops cleansing or defiling, when an event
   ends and how, and when Armageddon can no longer be averted. Each is in Messages too.
-- **At the site:** the orders `Cleanse (3 turns)` and `Defile (3 turns)`, each with its result.
+- **At the site:** the orders `Restore seal (3 turns)` and `Break seal (3 turns)`, each with its result.
 - **The counter:** its tooltip has the tally, the events under way, and when the next one comes.
 - **The Armageddon screen:** the tally and what it still takes, then each event with its threshold,
   site, results, and end; unknown ones say only their threshold.
-- `Cleanse`, `Defile`, and `Averted` are keywords, each with its own reminder box.
+- `Seal`, `Restore`, `Break`, and `Averted` are keywords, each with its own reminder box.
 
 ## 10. As built
 
 - **Together.** Every event was converted at once: with only some, the tally could not be won fairly.
-- **Saves** (format 115): each event's site, state, units, named tiles, and end turn. An older save is
+- **Saves** (format 116): each event's site, state, units, named tiles, and end turn. An older save is
   dealt anew the events still ahead of its counter, on features placed then; the ones behind it do
   not count, so its tally is "more than half" of what is left.
 - **The game option without unique features** leaves out only those without an event.

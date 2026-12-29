@@ -149,8 +149,9 @@ export function plain(text) {
 
 /** The CSS colour of a COLOR_ tag: the palette colours docs/ART.md 11.2 gives Civ4's text
  *  colours (highlight vellum, positive lichen, negative scarlet, warning amber, links sand,
- *  Somnium frost, the rest bone). */
+ *  Somnium frost, the rest bone); `COLOR_CIV_RULE`, a rule only the player's own civilization has. */
 export function colorOf(name) {
+  if (name === "COLOR_CIV_RULE") return "#7cc7ff";
   if (/WARNING|YELLOW/.test(name)) return "#e2913c";
   if (/NEGATIVE|RED/.test(name)) return "#b33a3a";
   if (/POSITIVE|GREEN/.test(name)) return "#6c724a";

@@ -306,17 +306,14 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 113: same layout as 112. The saved yields of tiles with mana include the Arcane trait's commerce:
 ///   an older save's are calculated again.
 /// - 114: `GrandPlan::order` and `order_ended` (a plan ordered from outside), empty in an older save.
-<<<<<<< HEAD
-/// - 115: the Armageddon events (docs/ARMAGEDDON_EVENTS.md): `LogTag::Doom`, `Doom`, `DoomSlot`, `Armageddon::reached`,
+/// - 115: `PlanOrder::garrison` (the garrisons ordered with it), empty in an older save.
+/// - 116: the Armageddon events (docs/ARMAGEDDON_EVENTS.md): `LogTag::Doom`, `Doom`, `DoomSlot`, `Armageddon::reached`,
 ///   `Winter::ends`, `VICTORY_AVERTED` and three keywords. An older save's cards that have been played
 ///   are no events; the thresholds still ahead are dealt again, with their sites.
-=======
-/// - 115: `PlanOrder::garrison` (the garrisons ordered with it), empty in an older save.
->>>>>>> origin/master
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 115;
+pub const FORMAT_VERSION: u32 = 116;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -411,8 +408,8 @@ pub(crate) fn spell_index_since_103(old: i32) -> i32 {
 const TYPES_NEW_110: [&str; 6] =
     ["PROMOTION_GOBLIN", "UNIT_GOBLIN_SLINGER", "UNIT_GOBLIN_ARCHER", "UNIT_GOBLIN_BRAWLER", "UNIT_GOBLIN_CHARIOT", "UNITCLASS_GOBLIN_BRAWLER"];
 
-/// The types format 115 added: the averted victory, and the keywords of the Armageddon events.
-const TYPES_NEW_115: [&str; 4] = ["VICTORY_AVERTED", "KEYWORD_CLEANSE", "KEYWORD_DEFILE", "KEYWORD_AVERTED"];
+/// The types format 116 added: the averted victory, and the keywords of the Armageddon events.
+const TYPES_NEW_116: [&str; 4] = ["VICTORY_AVERTED", "KEYWORD_CLEANSE", "KEYWORD_DEFILE", "KEYWORD_AVERTED"];
 
 /// The ritual format 107 took out, and the number it had: The Draw.
 const PROJECT_GONE_107: (usize, &str) = (14, "PROJECT_THE_DRAW");
@@ -436,11 +433,11 @@ pub(crate) const ROLES_ADDED_109: (usize, usize) = (339, 21);
 fn added_since(d: &GameData, name: &str, version: u32) -> bool {
     // (The roles came in two formats: 111's follow the Goblin race.)
     let role = |first| name.starts_with("PROMOTION_ROLE_") && d.t::<PromotionType>(name).idx() >= first;
-    version < 115 && TYPES_NEW_115.contains(&name) || version < 111 && role(ROLES_ADDED_109.0 + ROLES_ADDED_109.1) || version < 110 && TYPES_NEW_110.contains(&name) || version < 109 && role(ROLES_ADDED_109.0)
+    version < 116 && TYPES_NEW_116.contains(&name) || version < 111 && role(ROLES_ADDED_109.0 + ROLES_ADDED_109.1) || version < 110 && TYPES_NEW_110.contains(&name) || version < 109 && role(ROLES_ADDED_109.0)
 }
 
 /// The fingerprint a save of format `version` has with this data: the names later formats changed,
-/// as they were (115: the Armageddon events; 111 and 109: the roles; 110: the goblins; 107: The Draw and the Endless Winter; 103: Hidden Nationality's end).
+/// as they were (116: the Armageddon events; 111 and 109: the roles; 110: the goblins; 107: The Draw and the Endless Winter; 103: Hidden Nationality's end).
 fn data_fingerprint_at(d: &GameData, version: u32) -> Vec<FingerprintEntry> {
     let mut v = data_fingerprint(d);
     if version >= FORMAT_VERSION {
@@ -582,14 +579,14 @@ impl Game {
                 g.player_update_yield(p);
             }
         }
-        if version < 115 {
+        if version < 116 {
             g.deal_the_events();
         }
         g.retire_feasting();
         Ok(g)
     }
 
-    /// Before format 115 the Armageddon cards were revealed and played, and nothing could be done
+    /// Before format 116 the Armageddon cards were revealed and played, and nothing could be done
     /// about them. A played one is over and counts as no event (the Long Night, which lasts, is one
     /// that failed); the slots still ahead are dealt again, with sites on the map as it is. The
     /// Endless Winter gets its clock, and the averted victory is on.
@@ -1920,10 +1917,10 @@ mod tests {
         w.into_bytes()
     }
 
-    /// Before format 115: a card played counts as no event, those ahead are dealt again with sites,
+    /// Before format 116: a card played counts as no event, those ahead are dealt again with sites,
     /// and the Endless Winter gets its clock.
     #[test]
-    fn a_114_save_deals_the_events_that_are_still_ahead() {
+    fn an_older_save_deals_the_events_that_are_still_ahead() {
         let mut g = small_game(5);
         if !g.doom.dealt {
             g.doom_deal();
@@ -1932,19 +1929,22 @@ mod tests {
         for s in g.doom.slots.iter_mut().filter(|s| s.threshold <= 40 && s.card.is_some()) {
             s.state = DoomState::Failed;
         }
-        let loaded = Game::load(g.d, &legacy_save(&g, 114)).expect("a save of format 114");
-        assert!(loaded.doom.dealt && !loaded.armageddon.reached);
-        assert_eq!(loaded.doom.slots.iter().map(|s| s.threshold).collect::<Vec<_>>(), SLOTS.to_vec());
-        for s in loaded.doom.slots.iter() {
-            assert_eq!(s.card.is_some(), s.threshold > 40, "{s:?}");
-            assert_eq!(s.site.is_some(), s.card.is_some());
+        // (115 is the garrisons', which came before the events.)
+        for version in [114, 115] {
+            let loaded = Game::load(g.d, &legacy_save(&g, version)).expect("an older save");
+            assert!(loaded.doom.dealt && !loaded.armageddon.reached);
+            assert_eq!(loaded.doom.slots.iter().map(|s| s.threshold).collect::<Vec<_>>(), SLOTS.to_vec());
+            for s in loaded.doom.slots.iter() {
+                assert_eq!(s.card.is_some(), s.threshold > 40, "{s:?}");
+                assert_eq!(s.site.is_some(), s.card.is_some());
+            }
+            assert_eq!(loaded.doom_tally(), (0, 0));
+            assert_eq!(loaded.doom_events(), 5, "50 to 90");
+            assert!(loaded.setup.victories[g.d.t::<VictoryType>("VICTORY_AVERTED")]);
+            // And it plays on, and saves in the format of today.
+            let again = Game::load(g.d, &loaded.save()).expect("reload");
+            assert_eq!(again.doom.slots, loaded.doom.slots);
         }
-        assert_eq!(loaded.doom_tally(), (0, 0));
-        assert_eq!(loaded.doom_events(), 5, "50 to 90");
-        assert!(loaded.setup.victories[g.d.t::<VictoryType>("VICTORY_AVERTED")]);
-        // And it plays on, and saves in the format of today.
-        let again = Game::load(g.d, &loaded.save()).expect("reload");
-        assert_eq!(again.doom.slots, loaded.doom.slots);
     }
 
     #[test]
@@ -1958,7 +1958,7 @@ mod tests {
         let b = g.player_init_unit(p, warrior, x, y, None, None);
         g.units[a].name.clear();
         g.unit_set_name(b, "Cairn".into());
-        // (Format 115 deals the events again, which draws.)
+        // (Format 116 deals the events again, which draws.)
         g.doom = Doom::default();
         for version in [95, 96, 97, 98] {
             let bytes = legacy_save(&g, version);

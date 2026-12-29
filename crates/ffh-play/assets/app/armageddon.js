@@ -53,14 +53,14 @@ export function armageddonBody(me, close = () => {}) {
   const unknown = hiddenLine(hidden);
   const coming = h(
     "section.doom-col.doom-ahead",
-    { "aria-label": "Events" },
-    running.length ? [h("h3", "Under way"), running.map((s) => entry(s, close))] : null,
-    ahead.length || unknown ? h("h3", "Coming up") : null,
+    { "aria-label": "Seals" },
+    running.length ? [h("h3", "Failing seals"), running.map((s) => entry(s, close))] : null,
+    ahead.length || unknown ? h("h3", "Seals yet to fail") : null,
     ahead.map((s) => entry(s, close)),
     unknown ? h("div.doom-hidden", unknown) : null,
-    !running.length && !ahead.length && !unknown ? h("p.dim", "No event is left.") : null,
+    !running.length && !ahead.length && !unknown ? h("p.dim", "No seal is left.") : null,
   );
-  const past = h("section.doom-col.doom-over", { "aria-label": "Over" }, h("h3", "Over"), over.length ? over.map((s) => entry(s, close)) : h("p.dim", "No event is over yet."));
+  const past = h("section.doom-col.doom-over", { "aria-label": "Restored or broken" }, h("h3", "Restored or broken"), over.length ? over.map((s) => entry(s, close)) : h("p.dim", "None yet."));
   return [summary, h("div.doom-cols", coming, past)];
 }
 
@@ -102,7 +102,7 @@ export function openDoomEvent(threshold) {
     buttons: [{ label: "Show on map", onClick: () => (m.close(null), show()) }, { label: "Continue", primary: true }],
   });
   m.setBody(
-    h("div.doom-event-when", h("span", `Armageddon event at ${threshold}`), " · ", h("span.doom-tag", stateText(s))),
+    h("div.doom-event-when", h("span", `The seal at ${s.place} is failing`), " · ", h("span.doom-tag", stateText(s))),
     eventBody(s, () => m.close(null)),
     h("div.doom-tally", `${tallyText(d.tally)}. ${d.tally?.line ?? ""}`),
     keywordChips(d.reminders ?? []),
@@ -119,7 +119,7 @@ export function renderDoomEvents() {
   box.classList.toggle("has-rows", running.length > 0);
   if (!running.length) return void fill(box);
   fill(box, [
-    h("div.ritual-head", h("span.ritual-title", running.length === 1 ? "Event" : "Events"), h("button.link.small.ritual-all", { "aria-label": "Every Armageddon event", onclick: () => openArmageddonScreen() }, "All")),
+    h("div.ritual-head", h("span.ritual-title", running.length === 1 ? "Seal" : "Seals"), h("button.link.small.ritual-all", { "aria-label": "Every seal", onclick: () => openArmageddonScreen() }, "All")),
     h(
       "div.ritual-rows",
       running.map((s) =>

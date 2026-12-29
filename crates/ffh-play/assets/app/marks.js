@@ -41,7 +41,7 @@ export function plotNotes(x, y, view = S.view) {
   for (const e of areaEffects(view)) {
     if (e.plots.some(([px, py]) => px === x && py === y)) {
       const left = `${e.turns_left} ${e.turns_left === 1 ? "turn" : "turns"}`;
-      out.push(e.kind === "doom_target" ? `${e.label}: strikes here if it fails, in ${left}.` : e.kind === "doom_event" ? `${e.label}: ${left} left.` : `${e.label} (${ownerName(e.owner)}): ${left} left.`);
+      out.push(e.kind === "doom_target" ? `${e.label}: strikes here if the seal breaks, in ${left}.` : e.kind === "doom_event" ? `${e.label}: the seal breaks in ${left}.` : `${e.label} (${ownerName(e.owner)}): ${left} left.`);
     }
   }
   for (const d of delveEnds(view)) {

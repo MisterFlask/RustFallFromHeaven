@@ -329,6 +329,18 @@ impl Game {
         site.map_or(String::new(), |imp| self.d.text.name(&self.d.improvements[imp].base.description).to_string())
     }
 
+    /// Slot `i`'s site inside a sentence: `the Standing Stones`, `Letum Frigus`.
+    pub fn doom_site_place(&self, i: usize) -> String {
+        let bare = ["IMPROVEMENT_AIFON_ISLE", "IMPROVEMENT_BRADELINES_WELL", "IMPROVEMENT_LETUM_FRIGUS", "IMPROVEMENT_ODIOS_PRISON", "IMPROVEMENT_YGGDRASIL"];
+        let name = self.doom_site_name(i);
+        if self.doom_slot_card(i).is_some_and(|(c, _)| bare.contains(&c.site)) { name } else { format!("the {name}") }
+    }
+
+    /// Slot `i`'s seal inside a sentence: `the seal at the Standing Stones (Volcanic Spring)`.
+    pub fn doom_seal_name(&self, i: usize) -> String {
+        format!("the seal at {} ({})", self.doom_site_place(i), self.doom_slot_name(i))
+    }
+
     /// The turns slot `i`'s event still runs, this one included.
     pub fn doom_turns_left(&self, i: usize) -> Option<i32> {
         self.doom.slots[i].ends.map(|e| (e - self.game_turn() + 1).max(0))
@@ -355,9 +367,21 @@ impl Game {
         elohim.is_some() && self.player_get_civilization_type(p) == elohim && !self.player_is_crusade_host(p)
     }
 
-    /// The turns of golden age an Elohim player gets for cleansing an event with a unit of its own
-    /// (at the site, or by the kill): half a golden age. Added to one that runs.
-    pub fn doom_cleanse_golden_age(&self, p: PlayerId) -> i32 {
+    /// The end that `p` gets a golden age for bringing about with a unit of its own (at the site, or
+    /// by the kill): the Elohim for a seal restored, the Sheaim for one broken.
+    pub fn doom_end_golden_age(&self, p: PlayerId) -> Option<DoomState> {
+        let sheaim = self.d.ty::<CivilizationType>("CIVILIZATION_SHEAIM");
+        if self.player_is_elohim(p) {
+            Some(DoomState::Cleansed)
+        } else if sheaim.is_some() && self.player_get_civilization_type(p) == sheaim && !self.player_is_crusade_host(p) {
+            Some(DoomState::Failed)
+        } else {
+            None
+        }
+    }
+
+    /// The turns of [`Self::doom_end_golden_age`]'s golden age: half of one, added to one that runs.
+    pub fn doom_golden_age_turns(&self, p: PlayerId) -> i32 {
         (self.player_get_golden_age_length(p) / 2).max(1)
     }
 
@@ -490,7 +514,7 @@ impl Game {
         let turn = self.game_turn();
         self.doom.slots[i].state = DoomState::Running;
         self.doom.slots[i].ends = Some(turn + self.doom_event_turns());
-        let (threshold, name, at) = (self.doom.slots[i].threshold, self.doom_slot_name(i), self.doom_site_name(i));
+        let (threshold, seal) = (self.doom.slots[i].threshold, self.doom_seal_name(i));
         let Some(site) = self.doom.slots[i].site else { return };
         for t in self.team_ids().collect::<Vec<_>>() {
             if self.team_is_alive(t) {
@@ -499,7 +523,7 @@ impl Game {
         }
         let turns = self.doom_event_turns();
         let xy = self.map.xy(site);
-        self.log.msg_doom(turn, Some(xy), DoomNews::Started, || format!("Armageddon {threshold}: {name}, at {at}. {turns} turns to cleanse it."));
+        self.log.msg_doom(turn, Some(xy), DoomNews::Started, || format!("Armageddon {threshold}: {seal} is failing. It breaks in {turns} turns."));
         (c.start)(self, i);
         self.doom_refresh_holders(i);
         // A card that found nothing to loose cannot be cleansed by killing it.
@@ -519,8 +543,8 @@ impl Game {
         slot.ends = None;
         slot.acts.clear();
         (c.end)(self, i, unit);
-        if let Some(p) = by.filter(|&p| state == DoomState::Cleansed && self.player_is_elohim(p)) {
-            let turns = self.doom_cleanse_golden_age(p);
+        if let Some(p) = by.filter(|&p| self.doom_end_golden_age(p) == Some(state)) {
+            let turns = self.doom_golden_age_turns(p);
             self.player_change_golden_age_turns(p, turns);
         }
         // Guards of a site nobody took are free to roam.
@@ -530,7 +554,7 @@ impl Game {
             }
         }
         let turn = self.game_turn();
-        let name = self.doom_slot_name(i);
+        let (name, seal) = (self.doom_slot_name(i), self.doom_seal_name(i));
         let xy = self.doom.slots[i].site.map_or((-1, -1), |q| self.map.xy(q));
         let who = by.map(|p| self.player_get_name(p));
         let last = self.doom.slots[i].threshold == FINAL;
@@ -538,10 +562,10 @@ impl Game {
         if started {
             self.log.msg_doom(turn, Some(xy), news, || {
                 match (state, who) {
-                    (DoomState::Cleansed, Some(who)) => format!("{who} cleansed {name}."),
-                    (DoomState::Cleansed, None) => format!("{name} is cleansed."),
-                    (_, Some(who)) => format!("{who} defiled {name}: it failed."),
-                    (_, None) => format!("{name} failed."),
+                    (DoomState::Cleansed, Some(who)) => format!("{who} restored {seal}."),
+                    (DoomState::Cleansed, None) => format!("The{} is restored.", &seal[3..]),
+                    (_, Some(who)) => format!("{who} broke {seal}."),
+                    (_, None) => format!("The{} broke.", &seal[3..]),
                 }
             });
         }
@@ -619,10 +643,10 @@ impl Game {
             self.group_clear_mission_queue(g);
             self.group_set_activity_type(g, ActivityType::ACTIVITY_SLEEP);
         }
-        let (turn, name, who) = (self.game_turn(), self.doom_slot_name(i), self.player_get_name(self.units[u].owner));
+        let (turn, seal, who) = (self.game_turn(), self.doom_seal_name(i), self.player_get_name(self.units[u].owner));
         let xy = self.map.xy(site);
-        let verb = if defile { "defile" } else { "cleanse" };
-        self.log.msg_doom(turn, Some(xy), DoomNews::Act, || format!("{who} begins to {verb} {name}: {ACT_TURNS} turns."));
+        let verb = if defile { "break" } else { "restore" };
+        self.log.msg_doom(turn, Some(xy), DoomNews::Act, || format!("{who} begins to {verb} {seal}: {ACT_TURNS} turns."));
         Ok(())
     }
 
@@ -659,11 +683,11 @@ impl Game {
     fn doom_cancel_act(&mut self, u: UnitId) {
         let Some((i, a)) = self.unit_doom_acting(u) else { return };
         self.doom.slots[i].acts.retain(|b| b.unit != u);
-        let (turn, name) = (self.game_turn(), self.doom_slot_name(i));
+        let (turn, seal) = (self.game_turn(), self.doom_seal_name(i));
         let who = self.units.get(u).map(|unit| unit.owner).map(|p| self.player_get_name(p)).unwrap_or_default();
         let xy = self.doom.slots[i].site.map_or((-1, -1), |q| self.map.xy(q));
-        let verb = if a.defile { "defile" } else { "cleanse" };
-        self.log.msg_doom(turn, Some(xy), DoomNews::Act, || format!("{who} no longer {verb}s {name}."));
+        let verb = if a.defile { "breaks" } else { "restores" };
+        self.log.msg_doom(turn, Some(xy), DoomNews::Act, || format!("{who} no longer {verb} {seal}."));
     }
 
     /// The players who hold slot `i`'s site now: with a land combat unit on it. What a card does to
@@ -911,12 +935,16 @@ mod tests {
     }
 
     #[test]
-    fn an_elohim_player_who_cleanses_starts_half_a_golden_age() {
+    fn the_elohim_who_restore_a_seal_and_the_sheaim_who_break_one_start_half_a_golden_age() {
         for (civ, state, by, golden) in [
             ("CIVILIZATION_ELOHIM", DoomState::Cleansed, 0, true),
             ("CIVILIZATION_ELOHIM", DoomState::Failed, 0, false),
             ("CIVILIZATION_ELOHIM", DoomState::Cleansed, 1, false),
+            ("CIVILIZATION_SHEAIM", DoomState::Failed, 0, true),
+            ("CIVILIZATION_SHEAIM", DoomState::Failed, 1, false),
+            ("CIVILIZATION_SHEAIM", DoomState::Cleansed, 0, false),
             ("CIVILIZATION_BANNOR", DoomState::Cleansed, 0, false),
+            ("CIVILIZATION_BANNOR", DoomState::Failed, 0, false),
         ] {
             let mut g = game();
             let (i, _) = blight(&mut g);

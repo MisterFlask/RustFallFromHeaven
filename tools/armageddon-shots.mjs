@@ -333,7 +333,7 @@ async function main() {
     const st = await stage(bin, "cards", path.join(saves, "cards"));
     const { page, server } = await openGame(browser, bin, saves, st);
     try {
-      await counterTip(page, /Next event at /, "deck-tip.png");
+      await counterTip(page, /Next seal fails at /, "deck-tip.png");
       await openScreen(page, "deck.png");
       await page.setViewportSize({ width: 700, height: 560 });
       await sleep(600);

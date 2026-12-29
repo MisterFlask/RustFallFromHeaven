@@ -282,9 +282,9 @@ pub fn ending_json(v: &Viewer) -> Json {
             if g.doom_averted() {
                 lines.push("Armageddon is averted.".to_string());
             } else if a.reached {
-                lines.push(format!("Once every event has ended: Armageddon begins, for {timer}, unless it is averted."));
+                lines.push(format!("Once no seal is still failing: Armageddon begins, for {timer}, unless it is averted."));
             } else {
-                lines.push(format!("At {ARMAGEDDON_COUNTER}, once every event has ended: Armageddon begins, for {timer}, unless it is averted."));
+                lines.push(format!("At {ARMAGEDDON_COUNTER}, once no seal is still failing: Armageddon begins, for {timer}, unless it is averted."));
             }
             if !a.hyborem_done {
                 lines.push(format!("At {HYBOREM_COUNTER}: Hyborem and the Infernals enter the game."));

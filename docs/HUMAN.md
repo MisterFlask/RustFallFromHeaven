@@ -2512,6 +2512,9 @@ docs/ARMAGEDDON_ENDING.md; `view/armageddon.rs`, staged saves `armageddon` and `
 
 ## Armageddon events
 
+Players read of **seals** that are restored or broken (docs/ARMAGEDDON_EVENTS.md, "The words"). The
+golden age an Elohim or a Sheaim player gets is shown to that player only, in `[COLOR_CIV_RULE]`.
+
 docs/ARMAGEDDON_EVENTS.md; `view/cards.rs` (`me.doom`), `app/armageddon.js` (drawing) and
 `app/armageddon_view.js` (the words, unit-tested). Staged saves: `cards` (one cleansed, one failed, one
 under way with a Champion on its site) and `doom:DOOM_X[:STAGE]` for each event, which starts it when
@@ -2519,7 +2522,7 @@ the human ends the turn. Screenshots: `tools/armageddon-shots.mjs --only cards` 
 
 - **A start** opens a dialog (`openDoomEvent`), one for each event that began since the human's last
   turn: what the event does, what to do and where to cleanse or defile it (`resultRows`: `Move a
-  land combat unit to the Standing Stones and order Cleanse.`), the results, the turns left, and the
+  land combat unit to the Standing Stones and order Restore seal.`), the results, the turns left, and the
   human's cities at risk (`risk`), with the keywords' chips and `Show`.
 - **The top bar** has a chip for each event under way (`#doom-events`): its turns left, and who
   cleanses or defiles it and in how many turns. Its tooltip has the results; it opens the site.
@@ -2527,8 +2530,8 @@ the human ends the turn. Screenshots: `tools/armageddon-shots.mjs --only cards` 
   (`LogTag::Doom`: the report's kind `doom` with its `verb`).
 - **The map** marks a known site with the event's name and turns left, and tints the tiles it has named;
   their tooltips say what will happen there.
-- **A unit on a site** has the orders `Cleanse` and `Defile` (commands `doom_act`), with the result in
+- **A unit on a site** has the orders `Restore seal` and `Break seal` (commands `doom_act`), with the result in
   their tooltips, a badge and a status line while it acts.
-- **The counter's tooltip and the Armageddon screen** have the tally (`Cleansed 3, Failed 1`), what is
+- **The counter's tooltip and the Armageddon screen** have the tally (`Restored 3, Broken 1`), what is
   still needed or that Armageddon can no longer be averted, the events under way, those known ahead,
   the thresholds of the unknown ones, and those over with their results.
