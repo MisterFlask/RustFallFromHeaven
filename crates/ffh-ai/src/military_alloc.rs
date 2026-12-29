@@ -286,7 +286,7 @@ pub fn plan(g: &Game, v: &mut View) {
         let mut offered: Vec<&Cand> = Vec::new();
         for x in cands.iter().filter(|x| x.source.offered() && !taken.contains(&x.grp)) {
             if let (Source::GarrisonSpare, Some((o, soldiers))) = (x.source, x.from) {
-                let r = room.entry(o).or_insert_with(|| soldiers - 1 - sent.get(&o).copied().unwrap_or(0));
+                let r = room.entry(o).or_insert_with(|| soldiers - crate::grand_plan::soldiers_kept(g, o) - sent.get(&o).copied().unwrap_or(0));
                 if *r < x.units.len() as i32 {
                     continue;
                 }
@@ -421,7 +421,7 @@ fn relieve(g: &Game, v: &mut View, cities: &[CityId], struck: &[CityId], taken: 
         let mut offered: Vec<&Cand> = Vec::new();
         for x in cands.iter().filter(|x| x.source.offered() && !taken.contains(&x.grp)) {
             if let (Source::GarrisonSpare, Some((o, soldiers))) = (x.source, x.from) {
-                let r = room.entry(o).or_insert_with(|| soldiers - 1 - sent.get(&o).copied().unwrap_or(0));
+                let r = room.entry(o).or_insert_with(|| soldiers - crate::grand_plan::soldiers_kept(g, o) - sent.get(&o).copied().unwrap_or(0));
                 if *r < x.units.len() as i32 {
                     continue;
                 }
@@ -561,7 +561,7 @@ fn candidates(g: &Game, p: PlayerId, ops: &crate::campaign::Plan, flood: &mut cr
                 let soldiers = crate::production::garrison(g, p, g.city_plot(o)).2;
                 from = Some((o, soldiers));
                 let d = drawn.entry(o).or_insert(0);
-                if soldiers - *d - units.len() as i32 >= 1 {
+                if soldiers - *d - units.len() as i32 >= crate::grand_plan::soldiers_kept(g, o) {
                     *d += units.len() as i32;
                     Source::GarrisonSpare
                 } else {

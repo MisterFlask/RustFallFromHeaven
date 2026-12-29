@@ -972,10 +972,13 @@ pub(crate) fn garrison_quota(g: &Game, v: &View, c: CityId) -> i32 {
     // The extra defenders of the cities that decide the game (a lifeboat, a victory city) stay
     // there, above the cap: production trains them for that city.
     let guards = v.guards.get(&c).copied().unwrap_or(0);
-    if probe_q > q {
-        return probe_q + guards;
-    }
-    probe_q.min(5) + guards
+    let quota = if probe_q > q { probe_q } else { probe_q.min(5) };
+    // (An ordered garrison is a floor, besides the city's own guards.)
+    let ordered = match crate::grand_plan::ordered_garrison(g, c) {
+        0 => 0,
+        n => n + crate::production::counted_guards(g, c),
+    };
+    (quota + guards).max(ordered)
 }
 
 fn garrison_unit(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
@@ -995,7 +998,8 @@ fn garrison_unit(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
         let have = v.garrison.get(&c).copied().unwrap_or(0) + crate::production::counted_guards(g, c);
         let invested = g.city_siege_counts(c);
         let quota = garrison_quota(g, v, c);
-        if ((have >= quota || invested) && crate::oracle::sortie_ok(g, p, here, u) && attack_adjacent(g, v, grp, u, 800, "sortie")) || have < quota || invested {
+        // (The soldiers of an ordered garrison stay in: no sortie.)
+        if ((have >= quota || invested) && !crate::grand_plan::garrison_keeps(g, u) && crate::oracle::sortie_ok(g, p, here, u) && attack_adjacent(g, v, grp, u, 800, "sortie")) || have < quota || invested {
             *v.garrison.entry(c).or_insert(0) += 1;
             if alive(g, grp) && g.group_ready_to_move(grp, false) {
                 hold(g, grp);
@@ -2100,6 +2104,34 @@ mod tests {
             let mut v = View::new(&g, p);
             garrison_unit(&mut g, &mut v, grp, u);
             assert_eq!(g.units[u].x, if wall { 7 } else { 9 }, "mountains: {wall}");
+        }
+    }
+
+    /// A spare defender attacks a weak enemy next to its city; one of an ordered garrison stays in.
+    #[test]
+    fn an_ordered_garrison_makes_no_sortie() {
+        let (p, them) = (PlayerId(0), PlayerId(1));
+        for ordered in [0, 1] {
+            let mut g = one_landmass_game(15);
+            let c = g.player_init_city(p, 5, 5, true, true);
+            g.player_init_city(them, 12, 5, true, true);
+            crate::testkit::remove_guards(&mut g);
+            let (team, other) = (g.players[p].team, g.players[them].team);
+            g.team_meet(team, other, false);
+            g.team_declare_war(team, other, false, None);
+            let u = g.player_init_unit(p, g.d.t::<UnitType>("UNIT_CHAMPION"), 5, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+            let enemy = g.player_init_unit(them, g.d.t::<UnitType>("UNIT_WARRIOR"), 6, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+            g.units[enemy].damage = 60;
+            g.players[p].turn_active = true;
+            if ordered > 0 {
+                g.players[p].grand_plan.order.garrison = vec![(c, ordered)];
+            }
+            let grp = g.units[u].group.unwrap();
+            let mut v = View::new(&g, p);
+            v.garrison.insert(c, 9); // others hold it
+            garrison_unit(&mut g, &mut v, grp, u);
+            let attacked = !g.units.contains(enemy) || g.units[enemy].damage != 60;
+            assert_eq!(attacked, ordered == 0);
         }
     }
 

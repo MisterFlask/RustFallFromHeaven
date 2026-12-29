@@ -30,6 +30,42 @@ near the sites they know. Only the unit tests' built situations were checked. To
 played games: how many events are cleansed, defiled, and left to fail, and whether any final event is
 reached.
 
+## The plan ordered from outside, with odds, a full report and garrisons (2026-12-29; kept)
+
+The three things the models of the entry below missed most, built, and the same seeds played again by new players:
+the AI's own estimates in the `plan` query (the chance to lose each city, our strength against each rival, the chance to
+take its nearest cities), everything logged since the last question, and `garrison`, soldiers that stay in a city under
+any step (docs/AI.md, "Orders from outside"). Score/cities at turn 150, one game each; the standard AI seven times a seed
+(the same AI, stopped every 7 to 13 turns, which changes its luck and nothing else):
+
+| seed | standard AI, mean (range) | Haiku | Sonnet | Opus | random steps |
+|---|---|---|---|---|---|
+| 3 | 2191 (854-4094) | 2150/6 | 2197/5 | 1656/4 | 2800/7 |
+| 4 | 789 (0-1501) | dead t110 | 1323/5 | dead t120 | dead |
+| 5 | 4228 (3896-5365) | 4593/10 | 4305/8 | 4193/9 | 4348/11 |
+| 6 | 3310 (2483-3836) | 2939/12 | 1102/7 | 3172/13 | 724/5 |
+| mean | 2630 | 2421 | 2232 | 2255 | 1968 |
+
+- **The models still do not beat the AI's own plans**, and one game a seed cannot tell them apart. They stand closer to it
+  than in the entry below, but that entry had other rules data and one standard game a seed, and seed 3 alone goes from 854
+  to 4094 by luck: whether the information helped is not shown.
+- **What they did with it**: garrisons were ordered in all 12 games, the first at turn 50 to 100, and wars picked by the
+  odds: ordered wars made three rivals vassals (one of them in two games) and took cities in the three games of seed 6.
+- **The garrisons came too late.** Of the 22 cities lost, 13 had a garrison ordered whose soldiers were not all there at the
+  last question before, 4 had it whole, 5 had none ordered. The city trains them itself, one after another, and the order
+  was mostly given with the enemy next to it. Next to try: the nearest army or spare soldiers fill an ordered garrison.
+- **A garrison everywhere does not pay**: three soldiers in every city and nothing else ordered, seeds 3-26: 1766 against
+  the standard 2053 (-287, standard error 208). Random steps on the same build: 1677 (-376, 189).
+- **The chance to lose a city (`oracle::city_threat`) reads low.** Over the 36 games (12 of the models, 24 of the garrisons),
+  cities a question later: about 23 losses expected, 41 seen; near the truth at 6-15% (131 cities, 14 lost), low under it (at
+  0%: 9 of 1111; at 1-5%: 10 of 311). It counts only those at war with us now, and a city may also go by revolt or
+  in a treaty; which of these it was is not counted here.
+- **What they lack now** (their reports). **Why an ordered war does not begin**: in five games one was still undeclared 10
+  to 30 turns after the order, one with a strength of 200-278% and 19 units waiting, and nothing says what it waits for.
+  Next: the Horde (a ritual's raiders, that no order can answer), settlers and sites, a warning before a city revolts, what
+  the routes mean. "Research needed" stood in 31 of the 163 questions, though the AI chooses the research: the script
+  leaves it out since.
+
 ## The plan ordered from outside: models against the AI's own planner (2026-12-29; the orders kept)
 
 `set_plan` lets a script or a model choose the grand plan and the AI carry it out (docs/AI.md, "Orders from outside").

@@ -20,6 +20,7 @@ use ffh_data::*;
 pub mod armies;
 pub mod governor;
 pub mod grand_plan;
+pub mod situation;
 pub mod automation;
 pub mod campaign;
 pub mod caravans;

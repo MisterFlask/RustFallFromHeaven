@@ -306,9 +306,13 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 113: same layout as 112. The saved yields of tiles with mana include the Arcane trait's commerce:
 ///   an older save's are calculated again.
 /// - 114: `GrandPlan::order` and `order_ended` (a plan ordered from outside), empty in an older save.
+<<<<<<< HEAD
 /// - 115: the Armageddon events (docs/ARMAGEDDON_EVENTS.md): `LogTag::Doom`, `Doom`, `DoomSlot`, `Armageddon::reached`,
 ///   `Winter::ends`, `VICTORY_AVERTED` and three keywords. An older save's cards that have been played
 ///   are no events; the thresholds still ahead are dealt again, with their sites.
+=======
+/// - 115: `PlanOrder::garrison` (the garrisons ordered with it), empty in an older save.
+>>>>>>> origin/master
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
