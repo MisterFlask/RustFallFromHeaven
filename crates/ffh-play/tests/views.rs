@@ -580,14 +580,6 @@ fn units_carry_their_force_and_the_plot_query_its_calculation() {
     assert_eq!(find(units, warrior).req::<i64>("force"), Ok(s.g.unit_force(warrior) as i64));
     assert!(s.g.unit_force(warrior) > 0);
     assert_eq!(find(units, settler).req::<i64>("force"), Ok(0));
-    assert!(find(units, warrior).get("force_calc").is_none(), "the calculation is the plot query's");
-
-    let plot = s.query(&Query::Plot { x, y, units: vec![], squads: false }).unwrap();
-    let units = plot.get("units").unwrap();
-    let calc: Vec<String> = find(units, warrior).get("force_calc").expect("force_calc").as_arr().unwrap().iter().map(|l| l.as_str().unwrap().to_string()).collect();
-    assert_eq!(calc, s.g.unit_force_calc(warrior));
-    assert!(calc[0].contains("× 110% combat bonus × 75% health"), "{}", calc[0]);
-    assert!(find(units, settler).get("force_calc").is_none(), "no rating: no calculation");
 }
 
 /// Prints every reply of a control point (`cargo test --release -p ffh-play --test views --

@@ -479,7 +479,7 @@ At EOF of stdin: answer open decisions with the advisor and either quit (default
 **Fog rules:**
 * Own units are always shown.
 * Foreign units are shown only on plots with `plot_is_visible(p, team)` and `!unit_is_invisible(u, team, true)` (C++'s default `bCheckCargo`: the cargo of a foreign transport is hidden; P3 as built); their owner is the `visual_owner` (a foreign unit's reply has no separate true owner, no group, moves or experience).
-* Every unit shown, own or foreign, carries `force`: `Game::unit_force` (docs/UNIT_STATS.md section 10), x10, shown /10; the map's stack tags show the sum of a stack's.
+* Every unit shown, own or foreign, carries `force`: `Game::unit_force` (docs/UNIT_STATS.md section 10), x10; the map's threat compares the sums of stacks. It is not shown.
 * For foreign cities, name and owner are shown when `city_is_revealed`; size, defence and walls (a Walls or Palisade building, which the city art draws) only when the plot is visible.
 * Unmet players are omitted.
 * Log entries tagged with a player go to that player only. An untagged entry (`player == None`) carries its audience (`LogEntry::audience`), which ffh-core computes where it logs the message, as C++ tests each player when it sends: war, peace and vassal changes to the players whose team is one of the two or has met both; a city captured, razed or liberated to those whose team has revealed it; circumnavigation to those who met the team, and "An unknown civilization has circumnavigated the globe!" to the others; vote results to voting members; event world news to those who met the event's player; vote-source religions, special buildings, nukes and the Armageddon deck to everyone; `Audience::Tools` (debug lines) to nobody but the observer. The drain passes h the entries that reach it (`LogEntry::reaches`); no text is matched.
@@ -699,7 +699,7 @@ with sprites standing on it)
 * Culture borders from `revealed_owner`.
 * Fog over what is not seen now; unrevealed plots unknown.
 * A plate for each city: name, size, production and turns, and a capital mark.
-* Unit stacks: figures, with a tag for the owner, the relation, the stack's force and an enemy's
+* Unit stacks: figures, with a tag for the owner, the relation and an enemy's
   threat (docs/HD2D.md §9b).
 * Selection highlight and hover tooltip (plot query).
 * **Layers:** terrain, political, yields, sea and trade.

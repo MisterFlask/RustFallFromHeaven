@@ -164,10 +164,6 @@ test("unitMoves: net displacement of the units that changed tile, wrap-aware", (
 });
 
 test("a stack's force, its owner's relation and its threat", () => {
-  assert.equal(St.forceLabel(400), "40");
-  assert.equal(St.forceShort(1440), "144");
-  assert.equal(St.forceShort(9994), "999");
-  assert.equal(St.forceShort(12000), "1.2k");
   assert.equal(St.stackForce([{ force: 400 }, {}, { force: 160 }]), 560);
   assert.equal(St.stackForce([]), 0);
   // Relations: own; enemy (a barbarian, or at war); ally (team, vassal, master, defensive pact); else peace.
@@ -201,6 +197,10 @@ test("a stack's force, its owner's relation and its threat", () => {
   assert.equal(St.threatOf({ x: 1, y: 5, force: 50 }, [{ x: 38, y: 5, force: 100 }], { w: 40, wrap: true }).against, 100);
   assert.equal(St.threatOf({ x: 1, y: 5, force: 50 }, [{ x: 38, y: 5, force: 100 }], { w: 40, wrap: false }).against, null);
   assert.equal(St.THREAT_RANGE, 3);
+  // The player reads the comparison, never the force.
+  assert.equal(St.threatRatio(1440, 300), "4.8× your strongest stack within 3 tiles");
+  assert.equal(St.threatRatio(10, 3000), "under 0.1× your strongest stack within 3 tiles");
+  assert.equal(St.threatRatio(10, 0), "no fighting units of yours within 3 tiles");
   // Mine: my units' force summed by plot, my cities at 0.
   const m = St.mineOf([{ owner: 0, x: 1, y: 1, force: 40 }, { owner: 0, x: 1, y: 1, force: 60 }, { owner: 1, x: 1, y: 1, force: 999 }, { owner: 0, x: 2, y: 1 }], [{ owner: 0, x: 5, y: 5 }, { owner: 1, x: 6, y: 6 }], 0);
   assert.deepEqual(m, [{ x: 1, y: 1, force: 100 }, { x: 2, y: 1, force: 0 }, { x: 5, y: 5, force: 0 }]);

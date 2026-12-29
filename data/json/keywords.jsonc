@@ -147,18 +147,12 @@
     "description": "TXT_KEY_KEYWORD_INNATE",
     "reminder": "TXT_KEY_KEYWORD_INNATE_REMINDER"
   },
-  // The map's stack tags (docs/HD2D.md, section 9b): the plot tooltip's force and threat lines
-  //     carry these (crates/ffh-play/assets/app/units.js forceLines).
-  {
-    "type": "KEYWORD_FORCE",
-    "description": "TXT_KEY_KEYWORD_FORCE",
-    "reminder": "TXT_KEY_KEYWORD_FORCE_REMINDER"
-  },
+  // The map's stack tags (docs/HD2D.md, section 9b): the plot tooltip's threat line
+  //     carries this (crates/ffh-play/assets/app/units.js threatLines).
   {
     "type": "KEYWORD_THREAT",
     "description": "TXT_KEY_KEYWORD_THREAT",
-    "reminder": "TXT_KEY_KEYWORD_THREAT_REMINDER",
-    "implies": ["KEYWORD_FORCE"]
+    "reminder": "TXT_KEY_KEYWORD_THREAT_REMINDER"
   },
   // The raid war (docs/RAIDS.md, section 13): Foreign affairs' relation and row, the trade
   //     screen, the end-turn question (crates/ffh-play/src/view/raid_war.rs); the numbers in the

@@ -80,7 +80,7 @@ screens those of promotions, unit classes, buildings, specialists, religions and
 Until the art has loaded (a moment after the page) the page shows a plain look, and keeps it if the
 art cannot load. The flat debug map keeps the classic interface of docs/ART.md: navy panels, gold
 rules and the Vigil bitmap lettering. **The screen.** On a large screen over the HD-2D map: the top
-bar; under it at the left your civilization's pennant (click: Civics; Shift-click: centre on the
+bar; under it at the left your civilization's flag (click: Civics; Shift-click: centre on the
 capital) and the turn report's panel; at the right the research medallion, the advisors' buttons
 under it and the round End turn button at the bottom; the minimap with the zoom and the map layers
 at the bottom left; the selection's card at the bottom in the middle. The top bar: the turn
@@ -163,10 +163,9 @@ defence while you see it, the city and units there, listed once: one line per ow
 by ` · ` (`Settler · Warrior ×6 · Slinger ×2`), with `(level L)` only above level 1 and `(H%
 health)` only when wounded, the owner named only when the plot's units are not all yours, and a
 unit with a line of its own (Wounds, a card, a caravan) on its own row; their stats and promotions
-are on the unit cards of the squad board), then the stack's force, the total only (`Force: 280.`;
-docs/HD2D.md §9b) and, for an enemy stack with something of yours within 3 tiles, `Your strongest
-force within 3 tiles: 30.` and `Threat: 3 of 3 (144 ÷ 30 = 4.8).`, with the Force and Threat
-keywords' reminders in the boxes beside the tooltip; on another player's stack, `Click: Squads… in
+are on the unit cards of the squad board), then, for an enemy stack with something of yours within 3
+tiles, `Threat: 3 of 3 (4.8× your strongest stack within 3 tiles).` (docs/HD2D.md §9b), with the
+Threat keyword's reminder in the box beside the tooltip; on another player's stack, `Click: Squads… in
 the tile panel`: the plot panel's **Squads…** opens every stack's squads there read-only
 (`openPlotSquads`, the plot query with `squads`), each owner's under its name, each unit's card as
 its tooltip; with the art, the yields, defence and move cost by their icons; over a unique
@@ -555,7 +554,7 @@ civics. Under an army's name, every soldier has a portrait.
 Click or tap one to inspect that soldier while the army stays selected.
 With a portrait focused, Tab moves to the next portrait and Enter or Space
 opens the unit card. On desktop, long lists scroll above the totals for
-force, remaining movement and healthy head count. Companions appear once
+remaining movement and healthy head count. Companions appear once
 with their hero in their actual formation. Open **Roster** to select
 individuals. On a phone the strip sits below the card.
 
@@ -684,7 +683,7 @@ deposits).
   progress per player. Cost doubles after each completion. All players are notified when started,
   canceled, or completed. Triggers its world spell on completion; targeted spells must be cast
   before ending the turn.`, implies Ritual). The Armageddon counter, its cards, Armageddon and
-  lifeboats, trade routes, Force and Threat, raid wars, casus belli, bands, guards, mana, armies
+  lifeboats, trade routes, Threat, raid wars, casus belli, bands, guards, mana, armies
   (`Army`), Inspired, auras, bound summons and strongholds
   have theirs. A unit's battle keywords (the Unit Card, under "Engagement combat") come from its
   battle sheet, not from a mark: the actions of its rows (Strike, Charge, Stab, Shoot, Spell,
@@ -2041,7 +2040,9 @@ Not Civ4 (docs/CRUSADE.md): part of every game. A council's war resolution calls
 units to a crusade's own AI player (its Host) instead of declaring war for them, and civs can
 lend units to an ally's war (allied loans). Strengths are force (`Game::unit_force`: the better of
 attack and defence with the general combat bonus, x10, scaled by health; an Axeman at full health
-is 400), as the `crusades` query counts them.
+is 400), as the `crusades` query counts them. The screens never show that number: a call's strengths
+are shares of what it asks, a loan's of your army (what you could lend), credit a share of all credit
+(`crusade.js` `share`, `view/crusade.rs` `strength_text`).
 
 * A call waits in `pending.crusade_calls` (`crusade`, `source`: the council, `target` team,
   `obligation`, what you can lend, `deadline`, `end`), counts in the end-turn gate

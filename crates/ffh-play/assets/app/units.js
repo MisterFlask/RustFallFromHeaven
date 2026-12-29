@@ -24,7 +24,7 @@ import { choicesOnPlots, placePrompt } from "./ritual_rows.js";
 import { choosePlacement } from "./place.js";
 import { withCalc, calcTip } from "./calc.js";
 import { remindersNode } from "./keywords.js";
-import { forceLabel, stackForce, viewForces, THREAT_RANGE } from "./stacks.js";
+import { threatRatio, viewForces } from "./stacks.js";
 import { unitRows, stackGroups, tileDefense } from "./plot_tip.js";
 import { raidTone } from "./raids.js";
 import { guardTipText } from "./guard_view.js";
@@ -1066,30 +1066,21 @@ function pathExpected(x, y) {
   return Boolean(S.sel && S.status?.phase === "human" && !(S.sel.x === x && S.sel.y === y) && !(mode && !modeMoves(mode)) && !immobile());
 }
 
-/** The force lines of the plot tooltip (stacks.js; the HD-2D stack tag's number and triangles):
- *  `Force: N.`, the total of the stack (`rows`: plot_tip.js unitRows, `{u, n, force}`), and for an
- *  enemy stack the strongest force of yours within range and the threat. What a force and a
- *  threat are is the keywords' reminder text, in the tooltip's side boxes (keywords.jsonc
- *  KEYWORD_FORCE, KEYWORD_THREAT; the Threat reminder's range and steps are stacks.js THREAT_RANGE
- *  and threatOf). [] for a stack without force. */
-function forceLines(rows, x, y) {
-  const total = rows.reduce((t, r) => t + r.force, 0);
-  if (total <= 0) return [];
-  const out = [h("div.tip-force", `Force: ${forceLabel(total)}.`)];
-  const keys = ["KEYWORD_FORCE"];
+/** The threat line of the plot tooltip (the HD-2D stack tag's triangles) for an enemy stack
+ *  (`rows`: plot_tip.js unitRows, `{u, n, force}`) with something of yours in range: its strength
+ *  as a multiple of your strongest stack's. What a threat is is the keyword's reminder text, in the
+ *  tooltip's side boxes (keywords.jsonc KEYWORD_THREAT; its range and steps are stacks.js
+ *  THREAT_RANGE and threatOf). */
+function threatLines(rows, x, y) {
   const forces = viewForces(S);
   const enemy = forces ? rows.filter((r) => forces.relation(r.u.owner) === "enemy").reduce((t, r) => t + r.force, 0) : 0;
-  if (enemy > 0) {
-    const t = forces.threat(x, y, enemy);
-    if (t.against !== null) {
-      out.push(h("div.tip-threat", `Your strongest force within ${THREAT_RANGE} tiles: ${forceLabel(t.against)}.`));
-      const ratio = t.against > 0 ? `${forceLabel(enemy)} ÷ ${forceLabel(t.against)} = ${(enemy / t.against).toFixed(1)}` : `${forceLabel(enemy)} against 0`;
-      out.push(h(`div.tip-threat${t.level >= 2 ? ".warn" : ""}`, `Threat: ${t.level} of 3 (${ratio}).`));
-      keys.push("KEYWORD_THREAT");
-    }
-  }
-  out.push(remindersNode(keywordReminders(keys)));
-  return out.filter(Boolean);
+  if (enemy <= 0) return [];
+  const t = forces.threat(x, y, enemy);
+  if (t.against === null) return [];
+  return [
+    h(`div.tip-threat${t.level >= 2 ? ".warn" : ""}`, `Threat: ${t.level} of 3 (${threatRatio(enemy, t.against)}).`),
+    remindersNode(keywordReminders(["KEYWORD_THREAT"])),
+  ].filter(Boolean);
 }
 
 /** Whether plot `p` (the plot query) has an improvement land units stand on in water (the Causeway). */
@@ -1252,7 +1243,7 @@ function showTip() {
       );
     }
     if (rest) lines.push(h("div.dim", `and ${rest} more`));
-    lines.push(...forceLines(rows, x, y));
+    lines.push(...threatLines(rows, x, y));
     // Another player's stack: a click (A, with a controller) opens the tile panel, whose Squads…
     // shows its squads. Not said to a finger or a controller with units selected that can move:
     // the tap and A are their move there (`click`).
@@ -1856,8 +1847,7 @@ function commandButton(group, selected) {
   const hurt = units.filter((u) => u.hp < u.max_hp).length;
   const movable = units.filter((u) => u.moves > 0).length;
   const count = `${n} ${n === 1 ? "unit" : "units"}`;
-  const force = stackForce(units);
-  const summary = [count, force ? `Force ${forceLabel(force)}` : "", hurt ? `${hurt} wounded` : ""].filter(Boolean).join(" · ");
+  const summary = [count, hurt ? `${hurt} wounded` : ""].filter(Boolean).join(" · ");
   const pick = (ev) => select(commandSelection(S.sel.units, units, ev.ctrlKey || ev.metaKey));
   const button = h(
     "button.command-group",
@@ -1920,7 +1910,6 @@ function showWouldPick(chip, u, on) {
 /** Show every member of the selection, including soldiers outside the current
  *  battle line. Portraits inspect individuals without changing who gets orders. */
 function commandSummary(units) {
-  const force = stackForce(units);
   const healthy = units.filter((u) => u.hp >= u.max_hp).length;
   const left = Math.min(...units.map((u) => u.moves ?? 0));
   const line = (icon, label, value) =>
@@ -1935,7 +1924,6 @@ function commandSummary(units) {
       },
     }, units.map((u) => unitChip(u, { portrait: true, inspectOnly: true, px: 35 }))),
     h("div.command-stats",
-      force ? line("strength", "Force", forceLabel(force)) : null,
       units.every((u) => u.guard) ? null : line("moves", "Moves left", moves(left)),
       line("hp", "Healthy", `${healthy}/${units.length}`),
     ),
