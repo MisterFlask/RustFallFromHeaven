@@ -37,6 +37,8 @@ import * as title from "./title.js";
 import { showDecision, modalOpen, closeTag, closeAll, onEscape, openTags, openModal } from "./modals.js";
 import { renderTop, renderBottom, setTab, currentTab } from "./hud.js";
 import { ritualAlerts, openRitualsPanel } from "./rituals.js";
+import { doomAlerts, openDoomEvent } from "./armageddon.js";
+import { startedEvents } from "./armageddon_view.js";
 import { endTurn, sending } from "./commands.js";
 import { h, $, toast, compactScreen, setErrorHook, errorText } from "./dom.js";
 import { dname, turns, me, tname, info, cityGrowthText } from "./state.js";
@@ -55,6 +57,8 @@ let viewKey = null;
 let lastTurn = null;
 let popupsRunning = false;
 const discoveries = [];
+/** The Armageddon events that started since the last view (their thresholds): a dialog each. */
+const doomStarts = [];
 let overShown = null;
 let stuckShown = null;
 let connected = true;
@@ -197,7 +201,7 @@ function clearGame() {
 
 /** The dialogs that belong to one game (closed when another game arrives); the load, options,
  *  tools and crash dialogs stay. */
-const GAME_DIALOGS = ["city", "decision", "election", "event", "vote", "promotions", "spells", "trade", "leader", "diplomacy", "cities", "civics", "finance", "religion", "discovery", "techtree", "inspect", "gate", "over", "stuck", "takeover", "save", "armies", "governors", "vassals", "form-vassal", "crusade", "crusade-lend", "crusades", "troops", "sea", "seas"];
+const GAME_DIALOGS = ["city", "decision", "election", "event", "doom-event", "vote", "promotions", "spells", "trade", "leader", "diplomacy", "cities", "civics", "finance", "religion", "discovery", "techtree", "inspect", "gate", "over", "stuck", "takeover", "save", "armies", "governors", "vassals", "form-vassal", "crusade", "crusade-lend", "crusades", "troops", "sea", "seas"];
 
 /** Fetches the view (and the map when its revision changed) when the status says it changed. */
 async function refreshView(st) {
@@ -230,8 +234,11 @@ async function refreshView(st) {
   }
   // Remember discoveries even during a blocking decision or another open dialog. Don’t
   // replay a save’s existing knowledge or announce a spectator’s AI research.
-  if (newGame || tools.spectating() || observing(st) || me()?.player !== view.me?.player || me()?.team !== view.me?.team) discoveries.length = 0;
-  else discoveries.push(...newDiscoveries(me(), view.me));
+  if (newGame || tools.spectating() || observing(st) || me()?.player !== view.me?.player || me()?.team !== view.me?.team) discoveries.length = doomStarts.length = 0;
+  else {
+    discoveries.push(...newDiscoveries(me(), view.me));
+    doomStarts.push(...startedEvents(me(), view.me));
+  }
   setView(view);
   if (newGame || st.turn !== 0 || view.cities.some((c) => c.owner === me()?.player)) mapView.endOpening();
   if (newGame || !S.map || st.map_rev !== S.map.map_rev) {
@@ -293,6 +300,7 @@ async function refreshLog() {
     // World rituals (docs/CARDS.md): their news as alerts (a game's log read the first time: this
     // turn's only).
     ritualAlerts(r.entries, { fresh });
+    doomAlerts(r.entries, { fresh });
   } catch {
     /* busy inside a decision */
   }
@@ -370,7 +378,7 @@ async function onControl(st) {
 }
 
 /** Shows the deferred popups one at a time, in C++ order (events, votes, elections, then the
- *  crusade calls, discoveries, research, idle cities); "Later" sets one aside for the turn. */
+ *  Armageddon events that started, crusade calls, discoveries, research, idle cities); "Later" sets one aside for the turn. */
 async function runPopups() {
   if (popupsRunning) return;
   popupsRunning = true;
@@ -380,7 +388,7 @@ async function runPopups() {
       // The battle screens (engagement combat) hold the popups until they close, and the battles
       // waiting to show until they have shown.
       if (S.status?.phase !== "human" || modalOpen() || sending() || tools.spectating() || document.body.classList.contains("battle-open") || battlesPending()) break;
-      const q = popupQueue(S.view?.pending, S.dismissed, S.status.turn, discoveries);
+      const q = popupQueue(S.view?.pending, S.dismissed, S.status.turn, discoveries, doomStarts);
       if (!q.length) break;
       const p = q[0];
       // Asked once per turn: answered, or set aside until the end-turn gate reopens it.
@@ -390,7 +398,10 @@ async function runPopups() {
       else if (p.kind === "vote") await screens.openVote(p.vote);
       else if (p.kind === "election") await screens.openElection(p.election);
       else if (p.kind === "crusade") await crusade.openCall(p.call);
-      else if (p.kind === "discovery") {
+      else if (p.kind === "doom") {
+        doomStarts.shift();
+        await openDoomEvent(p.threshold);
+      } else if (p.kind === "discovery") {
         discoveries.shift();
         await empire.openDiscovery(p, q[1]?.kind === "research");
       } else if (p.kind === "research") await empire.openTechTree({ popup: true });

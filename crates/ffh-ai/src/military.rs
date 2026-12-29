@@ -813,6 +813,10 @@ pub enum JobKind {
     /// order is a commitment like `MusterHold`; it should become a kind with 3b's continuity
     /// (section 6.2, step 3).
     KeepRaid,
+    /// The site of an Armageddon event: cleansed, defiled, or cleared of what holds it, at two links
+    /// (`doom_sites::act`: the final event before the operations, the others after them). Not in
+    /// 6.1: the events came after it; a place with a deadline, as its `ClearLair` could take in.
+    DoomSite,
     /// 6.1's `Intercept`: the hunt ([`hunt`]), the best target in reach the group can take: a
     /// hostile stack, a lair or a barbarian or empty enemy city (its lairs are 6.1's `ClearLair`,
     /// which 3b separates).
@@ -897,6 +901,10 @@ pub fn army(g: &mut Game, v: &mut View, mut grp: GroupId, mut u: UnitId) {
         if escort(g, v, grp, u, here) {
             break 'chain JobKind::Escort;
         }
+        // The final Armageddon event decides the game: before the war's operation.
+        if crate::doom_sites::act(g, v, grp, u, false) {
+            break 'chain JobKind::DoomSite;
+        }
         if crate::naval::amphibious(g, v, grp, u) {
             break 'chain JobKind::Amphibious;
         }
@@ -916,6 +924,10 @@ pub fn army(g: &mut Game, v: &mut View, mut grp: GroupId, mut u: UnitId) {
         // the walk home do not pull it away.
         if crate::raids::keep(g, v, grp, u) {
             break 'chain JobKind::KeepRaid;
+        }
+        // The other Armageddon events, for a stack no operation has.
+        if v.campaign.op_of(grp).is_none() && crate::doom_sites::act(g, v, grp, u, true) {
+            break 'chain JobKind::DoomSite;
         }
         if hunt(g, v, grp, u) {
             break 'chain JobKind::Intercept;
@@ -1614,11 +1626,44 @@ fn hunt(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     false
 }
 
+/// Stack `grp`, led by `u`, attacks what stands on `q` (known, at war with us) when the forecast says
+/// go, or walks next to it for that within `turns` turns. True when its turn went to it.
+pub(crate) fn go_for(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, q: PlotIdx, turns: i32) -> bool {
+    let here = g.unit_plot(u);
+    let ((qx, qy), (x, y)) = (g.map.xy(q), g.map.xy(here));
+    let adjacent = g.plot_distance(x, y, qx, qy) <= 1;
+    let from = if adjacent { Some(here) } else { staging_beside(g, v, grp, u, q, turns) };
+    let Some(from) = from else { return false };
+    let atts: Vec<UnitId> = attackers(g, grp).into_iter().filter(|&o| g.unit_can_move_or_attack_into(o, q, false)).collect();
+    if atts.is_empty() {
+        return false;
+    }
+    let attacks: crate::forecast::Attacks = if adjacent { pool_attack(g, v.p, here, q) } else { vec![(atts, from)] };
+    let city = g.map.plots[q].plot_city.is_some();
+    let rule = Rule::Field { city, capture: false, fought: false, hurt: false };
+    if !field_call(g, v, v.p, &attacks, q, rule, Some("hunt"), || old_field(g, grp, q, city, false, false, false, true)).go {
+        return false;
+    }
+    v.target_claims.push((q, grp));
+    if adjacent {
+        assault(g, v, grp, q);
+    } else {
+        move_to(g, grp, from, 0);
+    }
+    finish(g, grp);
+    true
+}
+
 /// The plot next to the hunted units on `target` that stack `grp` (led by `u`) goes to: of those it
 /// reaches within 6 turns by a way the rules find, the soonest, then the best defensive ground.
 fn hunt_staging(g: &Game, v: &mut View, grp: GroupId, u: UnitId, target: PlotIdx) -> Option<PlotIdx> {
+    staging_beside(g, v, grp, u, target, 6)
+}
+
+/// [`hunt_staging`] within `turns` turns.
+pub(crate) fn staging_beside(g: &Game, v: &mut View, grp: GroupId, u: UnitId, target: PlotIdx, turns: i32) -> Option<PlotIdx> {
     let (tx, ty) = g.map.xy(target);
-    let mut beside = v.flood.run(g, u, 6, false);
+    let mut beside = v.flood.run(g, u, turns, false);
     beside.retain(|r| {
         let (x, y) = g.map.xy(r.plot);
         g.plot_distance(x, y, tx, ty) == 1 && g.map.plots[r.plot].plot_city.map_or(true, |c| g.cities[c].owner == v.p)

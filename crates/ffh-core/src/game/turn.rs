@@ -113,11 +113,11 @@ impl Game {
         // Not in C++: the doom clock raises the Armageddon counter (docs/CARDS.md, section 4).
         self.doom_clock_tick();
 
-        // Not in C++: the Armageddon deck (docs/DECKS.md): its cards are revealed and fired.
+        // Not in C++: the Armageddon events (docs/ARMAGEDDON_EVENTS.md) start and end.
         self.doom_do_turn();
 
-        // Not in C++: the Armageddon ending (docs/ARMAGEDDON_ENDING.md): Hyborem at 25, and at
-        // 100 the timer, the lifeboats and Carcosa.
+        // Not in C++: the Armageddon ending (docs/ARMAGEDDON_ENDING.md): Hyborem at 25, and once
+        // the final event has failed the timer, the lifeboats and Carcosa.
         self.armageddon_do_turn();
 
         // Not in C++: the cards' timed area effects that end with this turn (docs/CARDS.md: the
@@ -1192,7 +1192,7 @@ impl Game {
         // This game's (docs/ARMAGEDDON_ENDING.md): the turn limit's result and the ending's three
         // victories are decided by `armageddon_test_victory`, and once the counter has reached
         // 100 only conquest is left of the others.
-        if info.end_score || info.mortal || info.demonic || info.winter {
+        if info.end_score || info.mortal || info.demonic || info.winter || info.averted {
             return (false, info.end_score);
         }
         if self.armageddon_began() && !info.conquest {
@@ -1442,8 +1442,8 @@ impl Game {
         let time_valid = self.d.victories.keys().any(|v| self.d.victories[v].end_score && self.is_victory_valid(v));
 
         // The turn limit with its victory off: the game ends with no winner (C++). The limit does
-        // not end a game whose timer is running.
-        if self.victory.is_none() && !self.armageddon_began() && self.max_turns() > 0 && self.elapsed_game_turns >= self.max_turns() && !time_valid {
+        // not end a game whose counter has reached 100.
+        if self.victory.is_none() && !self.armageddon.reached && self.max_turns() > 0 && self.elapsed_game_turns >= self.max_turns() && !time_valid {
             if self.ai_auto_play > 0 || self.autorun {
                 self.set_game_state(GameStateType::GAMESTATE_EXTENDED);
             } else {

@@ -1,5 +1,6 @@
 // Area effects and tunnels on the map (docs/CARDS.md, "Area effects"; the Lanun's Raging Seas, the
-// Weather Engine's Blizzard, Storm and Fog, the Pillar of Dawn; the Khazad's Delve): the view's
+// Weather Engine's Blizzard, Storm and Fog, the Pillar of Dawn; an Armageddon event's site and the
+// tiles it has named; the Khazad's Delve): the view's
 // `area_effects` (each with the plots of it you have revealed, sent while you see one of them) and
 // `delves` (each tunnel end you have revealed). An effect tints its plots in its kind's colour and
 // carries a tag at its centre ("Raging Seas: 12", the turns left); a tunnel end carries a "Delve"
@@ -17,6 +18,9 @@ const KIND_COLOR = {
   blizzard: "#d8ecff",
   fog: "#b8b8b0",
   pillar_of_dawn: "#f2c94c",
+  // An Armageddon event's site, and the tiles it has named.
+  doom_event: "#e0452f",
+  doom_target: "#ff8a3c",
 };
 const DELVE_COLOR = "#8a5a2b";
 
@@ -35,7 +39,10 @@ export function delveEnds(view = S.view) {
 export function plotNotes(x, y, view = S.view) {
   const out = [];
   for (const e of areaEffects(view)) {
-    if (e.plots.some(([px, py]) => px === x && py === y)) out.push(`${e.label} (${ownerName(e.owner)}): ${e.turns_left} ${e.turns_left === 1 ? "turn" : "turns"} left.`);
+    if (e.plots.some(([px, py]) => px === x && py === y)) {
+      const left = `${e.turns_left} ${e.turns_left === 1 ? "turn" : "turns"}`;
+      out.push(e.kind === "doom_target" ? `${e.label}: strikes here if it fails, in ${left}.` : e.kind === "doom_event" ? `${e.label}: ${left} left.` : `${e.label} (${ownerName(e.owner)}): ${left} left.`);
+    }
   }
   for (const d of delveEnds(view)) {
     if (d.x === x && d.y === y) out.push(`Delve: tunnel to ${d.to_place ?? "another plot"}.`);
@@ -94,6 +101,8 @@ function tint(g, pts, color, alpha) {
 }
 
 const tagText = (e) => `${e.label}: ${e.turns_left}`;
+/** Whether an effect has a tag at its centre (an event's named tiles do not: its site has it). */
+const tagged = (e) => e.kind !== "doom_target";
 
 /** map.js (the flat map). `m` the MapView. */
 export function drawMarksFlat(m, g, font = "sans-serif") {
@@ -103,7 +112,7 @@ export function drawMarksFlat(m, g, font = "sans-serif") {
   m.marksDrawn = drawn;
   for (const e of areaEffects()) {
     for (const [x, y] of e.plots) m.eachCopy(x, y, (sx, sy) => tint(g, [{ x: sx, y: sy }, { x: sx + ts, y: sy }, { x: sx + ts, y: sy + ts }, { x: sx, y: sy + ts }], e.color, 0.22));
-    m.eachCopy(e.x, e.y, (sx, sy) => drawTag(g, tagText(e), sx + ts / 2, sy + ts * 0.2, fs, font, e.color));
+    if (tagged(e)) m.eachCopy(e.x, e.y, (sx, sy) => drawTag(g, tagText(e), sx + ts / 2, sy + ts * 0.2, fs, font, e.color));
     drawn.effects++;
   }
   for (const d of delveEnds()) {
@@ -131,7 +140,7 @@ export function drawMarksIso(iso, g, f, font = "sans-serif") {
       }), e.color, 0.22);
     }
     const c = at(e.x, e.y);
-    drawTag(g, tagText(e), c.x, c.y - 18 * f.s, fs, font, e.color);
+    if (tagged(e)) drawTag(g, tagText(e), c.x, c.y - 18 * f.s, fs, font, e.color);
     drawn.effects++;
   }
   for (const d of delveEnds()) {
@@ -157,7 +166,7 @@ export function drawMarksR3d(r3d, cam, g, inView, font = "sans-serif", labels = 
       tint(g, pts, e.color, 0.22);
     }
     const p = ground(e.x, e.y, 0.5, 0.5);
-    if (p && inView(p)) drawTag(g, tagText(e), p.x, p.y - Math.max(10, ts * 0.15), fs, font, e.color, labels);
+    if (tagged(e) && p && inView(p)) drawTag(g, tagText(e), p.x, p.y - Math.max(10, ts * 0.15), fs, font, e.color, labels);
     drawn.effects++;
   }
   for (const d of delveEnds(view)) {

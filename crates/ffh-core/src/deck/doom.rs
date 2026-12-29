@@ -1,52 +1,68 @@
-//! The Armageddon deck (docs/DECKS.md, "The Armageddon deck as built"): FFH2's fixed Armageddon
-//! events become cards, dealt face down to the counter's slots at the start of the game.
+//! The Armageddon events (docs/ARMAGEDDON_EVENTS.md): eight ordinary events, one at each threshold
+//! of the counter from 20 to 90, and a final event at 100.
 //!
-//! - **Slots:** 10, 20, ... 90, and 100 for the ending: one card each, or none.
-//! - **The deal:** on the first turn, slot by slot from the lowest, one card from those whose
-//!   first threshold is the slot. A chain's later stages take the later slots they name; a chain
-//!   is dealt only where those slots are free.
-//! - **Reveal:** a card is shown to every player once the counter (`get_global_counter`) is within
-//!   5 of its slot. A card whose condition fails then (`DoomCard::valid`) is dealt again from its
-//!   slot's cards, or the slot stays empty.
-//! - **Firing:** once, when the counter first reaches the slot.
+//! - **The deal** ([`Game::doom_deal`]), while the map is made: slot by slot from the lowest, one
+//!   card from those whose first threshold is the slot. A card with several stages (the Four
+//!   Horsemen) takes the later slots it names. Each event has a **site**, a unique feature of the
+//!   map, placed with the deal: an event that was dealt always happens.
+//! - **Start:** when the counter first reaches the threshold. Everyone is told and sees the site,
+//!   and its guards appear on it.
+//! - **End:** *cleansed* or *failed*, for good. A land combat unit that stands on the site for
+//!   [`ACT_TURNS`] turns cleanses the event for everyone, or defiles it: the event fails at once,
+//!   and the defiler is rewarded. Some events are cleansed by killing what came out of the site.
+//!   An event that nobody ended in [`Game::doom_event_turns`] turns fails.
+//! - **The tally:** with more than half of the ordinary events cleansed, the final event starts
+//!   once the counter has reached 100 and the others have ended; cleansed, it averts Armageddon.
+//!   Otherwise the Apocalypse strikes and the ending begins (`armageddon.rs`).
 //!
-//! The cards are code ([`CARDS`]): a name (text `TXT_KEY_DOOM_<KEY>`, its effect
-//! `TXT_KEY_DOOM_<KEY>_HELP`), its thresholds, and what each stage does. A slot holds a card by
-//! its key, so a save does not depend on the table's order.
-//!
-//! - **Named at the reveal:** a card whose targets are fixed when it is shown (a sea, six hills)
-//!   names them then (`DoomCard::on_reveal`), into its slot (`DoomSlot::targets`), so every
-//!   player sees them before it fires; its fire reads them back (`Game::doom_targets`).
-//! - **Lasting cards:** a card whose effect lasts for the rest of the game is a rule that asks
-//!   whether its slot has fired (`Game::doom_fired`).
+//! The cards are code ([`CARDS`], `deck/doom_cards.rs`): a name (text `TXT_KEY_<key>`), what the
+//! event does (`_HELP`) and its three results (`_CLEANSED`, `_FAILED`, `_DEFILED`). A slot holds a
+//! card by its key, so a save does not depend on the table's order.
 
-use crate::log::{Audience};
+use crate::deck::doom_cards::{self, CARDS};
 use crate::game::Game;
 use crate::ids::*;
+use crate::log::DoomNews;
 use ffh_data::*;
 
-/// A card of the Armageddon deck.
+/// A card of the Armageddon deck: one event, or one for each of its stages.
 pub struct DoomCard {
-    /// `DOOM_<NAME>`: its text is `TXT_KEY_<key>` (the name) and `TXT_KEY_<key>_HELP` (what it
-    /// does, one line per stage).
+    /// `DOOM_<NAME>`.
     pub key: &'static str,
-    /// The thresholds of its stages: the first is the slot it is dealt to, the others the slots
-    /// its later stages take (a chain).
+    /// The thresholds of its events: the first is the slot it is dealt to, the others the slots
+    /// its later stages take.
     pub stages: &'static [i32],
-    /// Fires stage `i`.
-    pub fire: fn(&mut Game, usize),
-    /// Whether the card can be played (checked at the reveal; `None`: always).
+    /// The unique feature that is its site.
+    pub site: &'static str,
+    /// Cleansed by killing what came out of the site (`DoomSlot::units`), not at the site.
+    pub kill: bool,
+    /// Whether the game can have it (its options), asked at the deal; `None`: always.
     pub valid: Option<fn(&Game) -> bool>,
-    /// Names what stage `i` will strike when its slot is revealed: the slot keeps the list
-    /// (`DoomSlot::targets`; each card says what its numbers are). `None`: nothing to name.
-    pub on_reveal: Option<fn(&mut Game, usize) -> Vec<i32>>,
+    /// Whether the site can be on this plot, asked at the deal; `None`: anywhere its feature goes.
+    pub site_ok: Option<fn(&Game, PlotIdx) -> bool>,
+    /// The event of slot `i` starts. (The slot is running and its site shown.)
+    pub start: fn(&mut Game, usize),
+    /// The event of slot `i` has ended, by [`DoomSlot::state`] and [`DoomSlot::by`]; with the unit
+    /// that cleansed or defiled it at the site.
+    pub end: fn(&mut Game, usize, Option<UnitId>),
+    /// Each turn while it runs or lasts.
+    pub turn: Option<fn(&mut Game, usize)>,
 }
 
-/// The slots, in counter order.
-pub const SLOTS: [i32; 10] = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+/// The slots, in counter order. The last is the final event's.
+pub const SLOTS: [i32; 9] = [20, 30, 40, 50, 60, 70, 80, 90, 100];
 
-/// How far below its slot a card is revealed.
-pub const REVEAL_AHEAD: i32 = 5;
+/// The final event's threshold.
+pub const FINAL: i32 = 100;
+
+/// The turns a unit stands on a site to cleanse or defile its event, at every speed.
+pub const ACT_TURNS: i32 = 3;
+
+/// The turns an event runs, at Normal speed.
+pub const EVENT_TURNS: i32 = 30;
+
+/// A landmass of at least this many tiles is preferred for a site.
+const SITE_LANDMASS: i32 = 20;
 
 /// The doom clock (not in FFH2; the owner's decision, 2026-11-21): the turns, at Normal speed,
 /// in which the clock alone takes the counter from 0 to 100 (scaled by the game speed's
@@ -54,83 +70,110 @@ pub const REVEAL_AHEAD: i32 = 5;
 /// 2026-12-22, when the owner halved the clock's rate.
 pub const CLOCK_TURNS: i32 = 600;
 
-/// A slot of the dealt deck.
+/// How far an event has come.
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
+pub enum DoomState {
+    /// The counter has not reached it.
+    #[default]
+    Waiting,
+    Running,
+    Cleansed,
+    Failed,
+}
+
+/// A unit cleansing or defiling the event of the site it stands on.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub struct SiteAct {
+    pub unit: UnitId,
+    pub defile: bool,
+    /// The turns left.
+    pub left: i32,
+}
+
+/// A slot of the dealt deck: one event, or none.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct DoomSlot {
     /// Its threshold (a percentage of the counter's limit, as `get_global_counter`).
     pub threshold: i32,
-    /// The card (its key) and the stage of it this slot plays; `None`: an empty slot.
+    /// The card (its key) and the stage of it this slot plays; `None`: no event.
     pub card: Option<(String, u8)>,
-    /// Shown to every player.
-    pub revealed: bool,
-    /// Played.
-    pub fired: bool,
-    /// What its card named at the reveal (`DoomCard::on_reveal`): plot indices for the cards so
-    /// far. Empty for a card that names nothing.
+    pub state: DoomState,
+    /// The plot of its unique feature.
+    pub site: Option<PlotIdx>,
+    /// The game turn at whose end it fails, while it runs.
+    pub ends: Option<i32>,
+    /// Who cleansed it, or who defiled it (`None`, failed: its turns ran out).
+    pub by: Option<PlayerId>,
+    /// The units whose death cleanses it (`DoomCard::kill`).
+    pub units: Vec<UnitId>,
+    /// The guards of its site: they hold it while the event runs.
+    pub guards: Vec<UnitId>,
+    /// What its card named at the start: plot indices.
     pub targets: Vec<i32>,
+    /// The game turn at whose end a failed event's lasting effect is over.
+    pub until: Option<i32>,
+    /// The players with a land combat unit on the site.
+    pub holders: Vec<PlayerId>,
+    /// Who is cleansing or defiling it (one unit a team).
+    pub acts: Vec<SiteAct>,
 }
 
-/// The Armageddon deck as dealt (`Game::doom`).
+/// Units that never attack a player (a defiler's reward).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DoomTruce {
+    pub units: Vec<UnitId>,
+    pub player: PlayerId,
+    /// The game turn at whose end it is over; `None`: never.
+    pub until: Option<i32>,
+}
+
+/// The Armageddon events as dealt (`Game::doom`).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Doom {
-    /// The slots have been dealt (on the first turn).
+    /// The slots have been dealt (while the map is made).
     pub dealt: bool,
     pub slots: Vec<DoomSlot>,
+    pub truces: Vec<DoomTruce>,
+    /// Units that stay within [`doom_cards::LEASH`] tiles of a plot.
+    pub leashed: Vec<(UnitId, PlotIdx)>,
 }
 
-/// FFH2's Armageddon event `name`, for every civilization (as FFH2's triggers fired: not the
-/// barbarians, minor civs or crusade Hosts).
-fn ffh2_event_all(g: &mut Game, name: &str) {
-    for p in g.player_ids() {
-        if g.players[p].alive && !g.player_is_barbarian(p) && !g.player_is_minor_civ(p) && !g.player_is_crusade_host(p) {
-            crate::ffh::random_events_a::armageddon_effect(g, name, p);
-        }
+/// Why a unit cannot cleanse or defile an event ([`Game::unit_doom_act_refusal`]).
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum DoomActRefusal {
+    /// No event runs at the site it stands on (or it stands on none).
+    NoEvent,
+    /// Not a land combat unit of a civilization (or a summon that will vanish).
+    NotCombatUnit,
+    /// The event is cleansed by killing this unit.
+    KillInstead(UnitId),
+    /// A combat unit of another civilization stands on the site.
+    Blocked(PlayerId),
+}
+
+/// The card with this key.
+pub fn find(key: &str) -> Option<&'static DoomCard> {
+    CARDS.iter().find(|c| c.key == key)
+}
+
+impl DoomSlot {
+    /// Is it an ordinary event (not the final one, nor an empty slot)?
+    pub fn ordinary(&self) -> bool {
+        self.card.is_some() && self.threshold < FINAL
+    }
+
+    pub fn running(&self) -> bool {
+        self.state == DoomState::Running
+    }
+
+    pub fn ended(&self) -> bool {
+        matches!(self.state, DoomState::Cleansed | DoomState::Failed)
     }
 }
 
-fn fire_blight(g: &mut Game, _: usize) {
-    ffh2_event_all(g, "doArmageddonBlight");
-}
-
-fn fire_horsemen(g: &mut Game, stage: usize) {
-    let name = ["doArmageddonStephanos", "doArmageddonBuboes", "doArmageddonYersinia", "doArmageddonArs"][stage.min(3)];
-    crate::ffh::random_events_a::armageddon_effect(g, name, PlayerId(0));
-}
-
-fn fire_hellfire(g: &mut Game, _: usize) {
-    // FFH2's Hellfire runs once, for player 0.
-    crate::ffh::random_events_a::armageddon_effect(g, "doArmageddonHellfire", PlayerId(0));
-}
-
-fn fire_wrath(g: &mut Game, _: usize) {
-    ffh2_event_all(g, "doArmageddonWrath");
-}
-
-fn fire_apocalypse(g: &mut Game, _: usize) {
-    ffh2_event_all(g, "doArmageddonApocalypse");
-}
-
-/// Every card of the deck. FFH2's events first; the cards of docs/DECKS_ROUND8.md section B
-/// follow (`deck/doom_cards.rs`).
-pub const CARDS: &[DoomCard] = &[
-    DoomCard { key: "DOOM_BLIGHT", stages: &[30], fire: fire_blight, valid: None, on_reveal: None },
-    DoomCard { key: "DOOM_FOUR_HORSEMEN", stages: &[40, 50, 60, 70], fire: fire_horsemen, valid: None, on_reveal: None },
-    DoomCard { key: "DOOM_HELLFIRE", stages: &[80], fire: fire_hellfire, valid: None, on_reveal: None },
-    DoomCard { key: "DOOM_WRATH", stages: &[90], fire: fire_wrath, valid: None, on_reveal: None },
-    DoomCard { key: "DOOM_APOCALYPSE", stages: &[100], fire: fire_apocalypse, valid: None, on_reveal: None },
-];
-
-/// The cards of the deck: FFH2's and the new ones.
-pub fn all_cards() -> impl Iterator<Item = &'static DoomCard> {
-    CARDS.iter().chain(crate::deck::doom_cards::CARDS.iter())
-}
-
-/// The card with this key, among all.
-pub fn find(key: &str) -> Option<&'static DoomCard> {
-    all_cards().find(|c| c.key == key)
-}
-
 impl Game {
+    // ------------------------------------------------------------------ the clock
+
     /// The doom clock's length in turns at this game's speed: the clock alone brings the counter
     /// from 0 to 100 in this many turns ([`CLOCK_TURNS`] at Normal).
     pub fn doom_clock_turns(&self) -> i32 {
@@ -152,9 +195,9 @@ impl Game {
     }
 
     /// The clock's calculation for the counter's tooltip: its change a turn, worked out. Empty
-    /// with GAMEOPTION_NO_GLOBAL_COUNTER.
+    /// with GAMEOPTION_NO_GLOBAL_COUNTER, and once the counter has reached 100.
     pub fn doom_clock_calc(&self) -> Vec<String> {
-        if self.is_option(GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER) {
+        if self.is_option(GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER) || self.armageddon.reached {
             return Vec::new();
         }
         let double = self.is_option(GameOptionType::GAMEOPTION_DOUBLE_GLOBAL_COUNTER);
@@ -165,50 +208,101 @@ impl Game {
         vec![format!("Per turn: 100 ÷ {turns} turns{times} = +{}.{:02}.", rate / 100, rate % 100)]
     }
 
-    /// The keys of the cards dealt to some slot.
-    fn doom_dealt_keys(&self) -> Vec<&str> {
-        self.doom.slots.iter().filter_map(|s| s.card.as_ref().map(|(k, _)| k.as_str())).collect()
+    /// The turns an event runs at this game's speed ([`EVENT_TURNS`] at Normal).
+    pub fn doom_event_turns(&self) -> i32 {
+        (EVENT_TURNS * self.d.game_speeds[self.game_speed_type()].victory_delay_percent / 100).max(1)
     }
 
+    // ------------------------------------------------------------------ the deal
+
     /// The cards that may be dealt to the slot at `threshold` now: first threshold `threshold`,
-    /// not dealt elsewhere, every later stage's slot free (empty and unrevealed), valid now if
-    /// `check_valid`.
-    fn doom_slot_candidates(&self, threshold: i32, check_valid: bool) -> Vec<&'static DoomCard> {
-        let dealt = self.doom_dealt_keys();
-        all_cards()
-            .filter(|c| c.stages.first() == Some(&threshold) && !dealt.contains(&c.key))
-            .filter(|c| {
-                c.stages[1..].iter().all(|&t| self.doom.slots.iter().any(|s| s.threshold == t && s.card.is_none() && !s.fired))
-            })
-            .filter(|c| !check_valid || c.valid.map_or(true, |f| f(self)))
+    /// not dealt elsewhere, every later stage's slot free, and valid in this game.
+    fn doom_slot_candidates(&self, threshold: i32) -> Vec<&'static DoomCard> {
+        let free = |t: i32| self.doom.slots.iter().any(|s| s.threshold == t && s.card.is_none() && s.state == DoomState::Waiting);
+        CARDS
+            .iter()
+            .filter(|c| c.stages.first() == Some(&threshold) && c.stages.iter().all(|&t| free(t)))
+            .filter(|c| c.valid.map_or(true, |f| f(self)))
             .collect()
     }
 
-    /// Deals `c` to its first slot and its later stages to theirs.
-    fn doom_place(&mut self, c: &'static DoomCard) {
-        for (i, &t) in c.stages.iter().enumerate() {
-            if let Some(s) = self.doom.slots.iter_mut().find(|s| s.threshold == t) {
-                s.card = Some((c.key.to_string(), i as u8));
+    /// Deals the events and places the unique features they need (while the map is made; and for an
+    /// older save, the thresholds still ahead). The final event first, then the slots from the
+    /// lowest: a card drawn evenly from those the slot can have, whose feature finds a place.
+    /// Nothing with GAMEOPTION_NO_GLOBAL_COUNTER.
+    pub fn doom_deal(&mut self) {
+        if self.is_option(GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER) {
+            return;
+        }
+        self.doom = Doom { dealt: true, ..Default::default() };
+        self.doom.slots = SLOTS.iter().map(|&threshold| DoomSlot { threshold, ..Default::default() }).collect();
+        self.doom_deal_free_slots();
+    }
+
+    /// Deals a card to every slot that waits without one.
+    pub(crate) fn doom_deal_free_slots(&mut self) {
+        for t in std::iter::once(FINAL).chain(SLOTS.into_iter().filter(|&t| t != FINAL)) {
+            let mut cards = self.doom_slot_candidates(t);
+            while !cards.is_empty() {
+                let k = self.soren_rand_num(cards.len() as i32, "Armageddon deal") as usize;
+                let c = cards.remove(k);
+                let Some(site) = self.doom_place_site(c) else { continue };
+                for (stage, &at) in c.stages.iter().enumerate() {
+                    if let Some(s) = self.doom.slots.iter_mut().find(|s| s.threshold == at) {
+                        s.card = Some((c.key.to_string(), stage as u8));
+                        s.site = Some(site);
+                    }
+                }
+                break;
             }
         }
     }
 
-    /// Deals the deck (once, on the first turn).
-    pub fn doom_deal(&mut self) {
-        self.doom.slots = SLOTS.iter().map(|&threshold| DoomSlot { threshold, ..Default::default() }).collect();
-        self.doom.dealt = true;
-        for &t in SLOTS.iter() {
-            if self.doom.slots.iter().any(|s| s.threshold == t && s.card.is_some()) {
-                continue;
-            }
-            let cands = self.doom_slot_candidates(t, false);
-            if cands.is_empty() {
-                continue;
-            }
-            let k = self.soren_rand_num(cands.len() as i32, "Armageddon deal") as usize;
-            self.doom_place(cands[k]);
+    /// The plot of card `c`'s feature, placed if it is not on the map: on a plot the map script
+    /// prefers, else any the feature may be on, a large landmass first; with none, on any open
+    /// tile. `None` with no place at all.
+    pub(crate) fn doom_place_site(&mut self, c: &DoomCard) -> Option<PlotIdx> {
+        let d = self.d;
+        let imp = d.ty::<ImprovementType>(c.site)?;
+        let ok = |g: &Game, q: PlotIdx| c.site_ok.map_or(true, |f| f(g, q));
+        if let Some(q) = self.map.plot_ids().find(|&q| self.map.plots[q].improvement_type == Some(imp)) {
+            return ok(self, q).then_some(q);
         }
+        let water = d.improvements[imp].water;
+        let mut preferred = self.map_script.clone().unique_improvement_plots(self, imp).unwrap_or_default();
+        preferred.sort();
+        let open = |g: &Game, q: PlotIdx| {
+            let pl = &g.map.plots[q];
+            pl.improvement_type.is_none() && pl.bonus_type.is_none() && pl.plot_city.is_none() && pl.units.is_empty() && g.plot_is_water(q) == water && !g.plot_is_impassable(q)
+        };
+        // The best rank first: how fit the plot is for the feature.
+        let mut best: (i32, Vec<PlotIdx>) = (-1, Vec::new());
+        for q in self.map.plot_ids() {
+            if !open(self, q) || !ok(self, q) {
+                continue;
+            }
+            let large = water || self.map.plots[q].area.is_some_and(|a| self.map.areas[a].num_tiles >= SITE_LANDMASS);
+            let free = self.map.plots[q].owner.is_none();
+            let fits = self.unique_improvement_plot_valid(q, imp);
+            let liked = preferred.binary_search(&q).is_ok();
+            let rank = i32::from(free) * 8 + i32::from(large) * 4 + i32::from(fits) * 2 + i32::from(fits && liked);
+            if rank > best.0 {
+                best = (rank, Vec::new());
+            }
+            if rank == best.0 {
+                best.1.push(q);
+            }
+        }
+        if best.1.is_empty() {
+            return None;
+        }
+        let q = best.1[self.soren_rand_num(best.1.len() as i32, "Armageddon site") as usize];
+        self.plot_set_improvement_type(q, Some(imp));
+        self.plot_set_feature_type(q, None);
+        Some(q)
     }
+
+    // ------------------------------------------------------------------ what is known
 
     /// The card of a slot and its stage.
     pub fn doom_slot_card(&self, i: usize) -> Option<(&'static DoomCard, usize)> {
@@ -216,23 +310,126 @@ impl Game {
         Some((find(key)?, *stage as usize))
     }
 
-    /// Has a stage of the card `key` been played? A card that lasts for the rest of the game is
-    /// in force from then on.
-    pub fn doom_fired(&self, key: &str) -> bool {
-        self.doom.slots.iter().any(|s| s.fired && s.card.as_ref().is_some_and(|(k, _)| k == key))
+    /// The slot of stage `stage` of the card `key`, if it was dealt.
+    pub fn doom_slot_of(&self, key: &str, stage: usize) -> Option<&DoomSlot> {
+        self.doom.slots.iter().find(|s| s.card.as_ref().is_some_and(|(k, st)| k == key && *st as usize == stage))
     }
 
-    /// What stage `stage` of the card `key` named at its reveal (empty if nothing, or the card
-    /// is not dealt).
-    pub fn doom_targets(&self, key: &str, stage: usize) -> &[i32] {
-        self.doom
-            .slots
-            .iter()
-            .find(|s| s.card.as_ref().is_some_and(|(k, st)| k == key && *st as usize == stage))
-            .map_or(&[], |s| s.targets.as_slice())
+    /// The name of slot `i`'s event (a Horseman's own).
+    pub fn doom_slot_name(&self, i: usize) -> String {
+        let Some((c, stage)) = self.doom_slot_card(i) else { return String::new() };
+        let own = format!("TXT_KEY_{}_{}", c.key, stage + 1);
+        let key = if c.stages.len() > 1 { own } else { format!("TXT_KEY_{}", c.key) };
+        self.d.text.get(&key).to_string()
     }
 
-    /// Reveals and fires the slots the counter has reached (each game turn).
+    /// The name of slot `i`'s site.
+    pub fn doom_site_name(&self, i: usize) -> String {
+        let site = self.doom_slot_card(i).and_then(|(c, _)| self.d.ty::<ImprovementType>(c.site));
+        site.map_or(String::new(), |imp| self.d.text.name(&self.d.improvements[imp].base.description).to_string())
+    }
+
+    /// The turns slot `i`'s event still runs, this one included.
+    pub fn doom_turns_left(&self, i: usize) -> Option<i32> {
+        self.doom.slots[i].ends.map(|e| (e - self.game_turn() + 1).max(0))
+    }
+
+    /// Does `p` know slot `i`'s event and site: started, or `p` is Elohim, or it is among the next
+    /// events that the Orrery of Ceridwen shows its owner?
+    pub fn doom_slot_known(&self, p: PlayerId, i: usize) -> bool {
+        let Some(slot) = self.doom.slots.get(i) else { return false };
+        if slot.state != DoomState::Waiting || self.player_is_elohim(p) {
+            return true;
+        }
+        let extra = self.player_doom_sight(p);
+        extra > 0
+            && (0..self.doom.slots.len())
+                .filter(|&j| self.doom.slots[j].state == DoomState::Waiting && self.doom.slots[j].ordinary())
+                .take(extra)
+                .any(|j| j == i)
+    }
+
+    /// Is `p`'s civilization the Elohim (who know every event from the first turn)?
+    pub fn player_is_elohim(&self, p: PlayerId) -> bool {
+        let elohim = self.d.ty::<CivilizationType>("CIVILIZATION_ELOHIM");
+        elohim.is_some() && self.player_get_civilization_type(p) == elohim && !self.player_is_crusade_host(p)
+    }
+
+    /// How many events ahead `p` sees (0 without a building that shows more:
+    /// `BuildingInfo::doom_sight`, the Orrery of Ceridwen's 2).
+    pub fn player_doom_sight(&self, p: PlayerId) -> usize {
+        doom_cards::doom_sight(self, p)
+    }
+
+    // ------------------------------------------------------------------ the tally
+
+    /// How many ordinary events have ended cleansed, and failed.
+    pub fn doom_tally(&self) -> (usize, usize) {
+        let n = |state| self.doom.slots.iter().filter(|s| s.ordinary() && s.state == state).count();
+        (n(DoomState::Cleansed), n(DoomState::Failed))
+    }
+
+    /// The ordinary events of this game.
+    pub fn doom_events(&self) -> usize {
+        self.doom.slots.iter().filter(|s| s.ordinary()).count()
+    }
+
+    /// The ordinary events to cleanse before the final event: more than half of them.
+    pub fn doom_needed(&self) -> usize {
+        self.doom_events() / 2 + 1
+    }
+
+    /// The final event's slot.
+    pub fn doom_final(&self) -> Option<usize> {
+        self.doom.slots.iter().position(|s| s.threshold == FINAL && s.card.is_some())
+    }
+
+    /// Can Armageddon no longer be averted: the final event has failed, or too many others have?
+    pub fn doom_locked(&self) -> bool {
+        let Some(last) = self.doom_final() else { return true };
+        self.doom.slots[last].state == DoomState::Failed || self.doom_events() - self.doom_tally().1 < self.doom_needed()
+    }
+
+    /// Armageddon is averted: the final event was cleansed.
+    pub fn doom_averted(&self) -> bool {
+        self.doom_final().is_some_and(|i| self.doom.slots[i].state == DoomState::Cleansed)
+    }
+
+    /// Every event has ended (or there are none): nothing holds the ending back at 100.
+    pub fn doom_over(&self) -> bool {
+        self.doom.slots.iter().all(|s| s.card.is_none() || s.ended())
+    }
+
+    /// Every event that has not ended ends in `state` without doing anything (for tests and the
+    /// play stages: a game that starts at its ending).
+    pub fn doom_end_quietly(&mut self, state: DoomState) {
+        for s in self.doom.slots.iter_mut().filter(|s| s.card.is_some() && !s.ended()) {
+            s.state = state;
+            s.ends = None;
+            s.acts.clear();
+            s.units.clear();
+            s.guards.clear();
+        }
+    }
+
+    /// Puts stage `stage` of the card `key` in its slot, with `site` as its site (its feature is put
+    /// there): the slot (for tests and the play stages: a game that starts with a chosen event).
+    pub fn doom_put(&mut self, key: &str, stage: usize, site: PlotIdx) -> usize {
+        let c = find(key).expect("a card");
+        if self.doom.slots.is_empty() {
+            self.doom.dealt = true;
+            self.doom.slots = SLOTS.iter().map(|&threshold| DoomSlot { threshold, ..Default::default() }).collect();
+        }
+        let i = self.doom.slots.iter().position(|s| s.threshold == c.stages[stage]).expect("a slot");
+        self.doom.slots[i] = DoomSlot { threshold: c.stages[stage], card: Some((key.to_string(), stage as u8)), site: Some(site), ..Default::default() };
+        self.plot_set_improvement_type(site, self.d.ty::<ImprovementType>(c.site));
+        i
+    }
+
+    // ------------------------------------------------------------------ the turn
+
+    /// Each game turn: what is being done at the sites, the events' turns, those that start now,
+    /// and the end.
     pub fn doom_do_turn(&mut self) {
         if self.is_option(GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER) {
             return;
@@ -240,75 +437,319 @@ impl Game {
         if !self.doom.dealt {
             self.doom_deal();
         }
-        let counter = self.get_global_counter();
+        let turn = self.game_turn();
+        self.doom.truces.retain(|t| t.until.map_or(true, |u| u > turn));
         for i in 0..self.doom.slots.len() {
-            let threshold = self.doom.slots[i].threshold;
-            if !self.doom.slots[i].revealed && counter >= threshold - REVEAL_AHEAD {
-                self.doom_reveal(i);
+            self.doom_refresh_holders(i);
+            if self.doom.slots[i].running() {
+                self.doom_acts_tick(i);
             }
-            if self.doom.slots[i].revealed && !self.doom.slots[i].fired && counter >= threshold {
-                self.doom.slots[i].fired = true;
-                if let Some((c, stage)) = self.doom_slot_card(i) {
-                    let turn = self.game_turn();
-                    let name = self.d.text.get(&format!("TXT_KEY_{}", c.key)).to_string();
-                    self.log.msg_to(turn, Audience::Everyone, || format!("Armageddon {threshold}: {name}."));
-                    (c.fire)(self, stage);
+            if let Some((c, _)) = self.doom_slot_card(i).filter(|_| self.doom.slots[i].state != DoomState::Waiting) {
+                if let Some(f) = c.turn {
+                    f(self, i);
                 }
+            }
+            let slot = &self.doom.slots[i];
+            if slot.running() && slot.ends.is_some_and(|e| turn >= e) {
+                self.doom_end(i, DoomState::Failed, None, None);
+            }
+            if self.doom.slots[i].until.is_some_and(|u| turn >= u) {
+                self.doom.slots[i].until = None;
+            }
+        }
+        let counter = self.get_global_counter();
+        self.armageddon.reached |= counter >= FINAL;
+        for i in 0..self.doom.slots.len() {
+            let s = &self.doom.slots[i];
+            if s.ordinary() && s.state == DoomState::Waiting && (counter >= s.threshold || self.armageddon.reached) {
+                self.doom_start(i);
+            }
+        }
+        if !self.armageddon.reached || !self.doom.slots.iter().all(|s| !s.ordinary() || s.ended()) {
+            return;
+        }
+        if let Some(i) = self.doom_final().filter(|&i| self.doom.slots[i].state == DoomState::Waiting) {
+            if self.doom_locked() {
+                self.doom_end(i, DoomState::Failed, None, None);
+            } else {
+                self.doom_start(i);
             }
         }
     }
 
-    /// Reveals slot `i`: a first stage whose card cannot be played is dealt again from the
-    /// slot's cards; then the card names its targets, if it has any (`DoomCard::on_reveal`).
-    fn doom_reveal(&mut self, i: usize) {
-        self.doom.slots[i].revealed = true;
-        let threshold = self.doom.slots[i].threshold;
-        if let Some((c, 0)) = self.doom_slot_card(i) {
-            if !c.valid.map_or(true, |f| f(self)) {
-                // Take the card (all its stages) out, and deal another.
-                for s in self.doom.slots.iter_mut() {
-                    if s.card.as_ref().is_some_and(|(k, _)| k == c.key) {
-                        s.card = None;
-                        s.targets.clear();
-                    }
-                }
-                let cands: Vec<&'static DoomCard> =
-                    self.doom_slot_candidates(threshold, true).into_iter().filter(|x| x.key != c.key).collect();
-                if !cands.is_empty() {
-                    let k = self.soren_rand_num(cands.len() as i32, "Armageddon redeal") as usize;
-                    self.doom_place(cands[k]);
-                }
+    /// Slot `i`'s event starts: everyone is told and sees the site, the units on it move off, and
+    /// the card brings its guards and does what it does.
+    pub fn doom_start(&mut self, i: usize) {
+        let Some((c, _)) = self.doom_slot_card(i) else { return };
+        let turn = self.game_turn();
+        self.doom.slots[i].state = DoomState::Running;
+        self.doom.slots[i].ends = Some(turn + self.doom_event_turns());
+        let (threshold, name, at) = (self.doom.slots[i].threshold, self.doom_slot_name(i), self.doom_site_name(i));
+        let Some(site) = self.doom.slots[i].site else { return };
+        for t in self.team_ids().collect::<Vec<_>>() {
+            if self.team_is_alive(t) {
+                self.plot_set_revealed(site, t, true, false, None, true);
             }
         }
-        if let Some((c, stage)) = self.doom_slot_card(i) {
-            self.doom.slots[i].targets = c.on_reveal.map_or_else(Vec::new, |f| f(self, stage));
-            let turn = self.game_turn();
-            let name = self.d.text.get(&format!("TXT_KEY_{}", c.key)).to_string();
-            self.log.msg_to(turn, Audience::Everyone, || format!("Armageddon card revealed at {threshold}: {name}."));
+        let turns = self.doom_event_turns();
+        let xy = self.map.xy(site);
+        self.log.msg_doom(turn, Some(xy), DoomNews::Started, || format!("Armageddon {threshold}: {name}, at {at}. {turns} turns to cleanse it."));
+        (c.start)(self, i);
+        self.doom_refresh_holders(i);
+        // A card that found nothing to loose cannot be cleansed by killing it.
+        if c.kill && self.doom.slots[i].running() && self.doom.slots[i].units.is_empty() {
+            self.doom_end(i, DoomState::Cleansed, None, None);
         }
     }
 
-    /// Is slot `i` known to `p`: revealed to everyone, or among the next `extra` unrevealed
-    /// slots that hold a card, for a player who sees further (the Orrery of Ceridwen: the next
-    /// two cards and their thresholds).
-    pub fn doom_slot_known(&self, p: PlayerId, i: usize) -> bool {
-        let Some(slot) = self.doom.slots.get(i) else { return false };
-        if slot.revealed {
-            return true;
+    /// Slot `i`'s event ends in `state`, by `by` (with its unit at the site, if it was ended there).
+    pub(crate) fn doom_end(&mut self, i: usize, state: DoomState, by: Option<PlayerId>, unit: Option<UnitId>) {
+        let Some((c, _)) = self.doom_slot_card(i) else { return };
+        let locked = self.doom_locked();
+        let started = self.doom.slots[i].running();
+        let slot = &mut self.doom.slots[i];
+        slot.state = state;
+        slot.by = by;
+        slot.ends = None;
+        slot.acts.clear();
+        (c.end)(self, i, unit);
+        // Guards of a site nobody took are free to roam.
+        for u in std::mem::take(&mut self.doom.slots[i].guards) {
+            if self.units.contains(u) && !self.units[u].death_delay && self.units[u].ai_type == Some(UnitAIType::UNITAI_CITY_DEFENSE) {
+                self.unit_ai_set_unit_ai_type(u, UnitAIType::UNITAI_ATTACK);
+            }
         }
-        let extra = self.player_doom_sight(p);
-        if extra == 0 {
+        let turn = self.game_turn();
+        let name = self.doom_slot_name(i);
+        let xy = self.doom.slots[i].site.map_or((-1, -1), |q| self.map.xy(q));
+        let who = by.map(|p| self.player_get_name(p));
+        let last = self.doom.slots[i].threshold == FINAL;
+        let news = if state == DoomState::Cleansed { DoomNews::Cleansed } else { DoomNews::Failed };
+        if started {
+            self.log.msg_doom(turn, Some(xy), news, || {
+                match (state, who) {
+                    (DoomState::Cleansed, Some(who)) => format!("{who} cleansed {name}."),
+                    (DoomState::Cleansed, None) => format!("{name} is cleansed."),
+                    (_, Some(who)) => format!("{who} defiled {name}: it failed."),
+                    (_, None) => format!("{name} failed."),
+                }
+            });
+        }
+        if last {
+            let averted = state == DoomState::Cleansed;
+            self.log.msg_doom(turn, None, news, || if averted { "Armageddon is averted.".to_string() } else { format!("{name} strikes.") });
+        } else if !locked && self.doom_locked() {
+            self.log.msg_doom(turn, None, DoomNews::Failed, || "Armageddon can no longer be averted.".to_string());
+        }
+    }
+
+    // ------------------------------------------------------------------ the sites
+
+    /// The event that runs at `plot` (the lowest threshold of several).
+    pub fn doom_event_at(&self, plot: PlotIdx) -> Option<usize> {
+        self.doom.slots.iter().position(|s| s.running() && s.site == Some(plot))
+    }
+
+    /// Can `u` cleanse, defile or hold a site: a land combat unit of a civilization, no summon that
+    /// vanishes, no city guard, not aboard a ship?
+    pub fn unit_can_hold_site(&self, u: UnitId) -> bool {
+        let unit = &self.units[u];
+        !unit.death_delay
+            && self.unit_get_domain_type(u) == DomainType::DOMAIN_LAND
+            && self.unit_can_fight(u)
+            && unit.duration == 0
+            && !self.player_is_barbarian(unit.owner)
+            && !self.player_is_crusade_host(unit.owner)
+            && !self.unit_is_city_guard(u)
+            && !self.unit_is_cargo(u)
+    }
+
+    /// The combat unit of another team that `team` sees on `site` (it blocks what `team` does there).
+    fn doom_blocker(&self, team: TeamId, site: PlotIdx) -> Option<UnitId> {
+        self.map.plots[site].units.iter().copied().find(|&u| {
+            !self.units[u].death_delay
+                && self.unit_get_team(u) != team
+                && self.unit_can_fight(u)
+                && self.unit_get_domain_type(u) == DomainType::DOMAIN_LAND
+                && self.unit_is_visible_to(u, team)
+        })
+    }
+
+    /// Why `u` cannot start to cleanse (or `defile`) the event where it stands; `None` when it can.
+    pub fn unit_doom_act_refusal(&self, u: UnitId, defile: bool) -> Option<DoomActRefusal> {
+        let Some(site) = self.unit_plot_opt(u) else { return Some(DoomActRefusal::NoEvent) };
+        let Some(i) = self.doom_event_at(site) else { return Some(DoomActRefusal::NoEvent) };
+        if !self.unit_can_hold_site(u) {
+            return Some(DoomActRefusal::NotCombatUnit);
+        }
+        if !defile && self.doom_slot_card(i).is_some_and(|(c, _)| c.kill) {
+            return Some(self.doom.slots[i].units.first().map_or(DoomActRefusal::NoEvent, |&k| DoomActRefusal::KillInstead(k)));
+        }
+        self.doom_blocker(self.unit_get_team(u), site).map(|b| DoomActRefusal::Blocked(self.units[b].owner))
+    }
+
+    /// `u` starts to cleanse (or `defile`) the event where it stands: done after [`ACT_TURNS`]
+    /// turns there. It has no moves left this turn, and sleeps. It takes the place of another unit
+    /// of its team, and of what it was doing itself. Refused, nothing changes.
+    pub fn unit_doom_act(&mut self, u: UnitId, defile: bool) -> Result<(), DoomActRefusal> {
+        if let Some(r) = self.unit_doom_act_refusal(u, defile) {
+            return Err(r);
+        }
+        let site = self.unit_plot(u);
+        let i = self.doom_event_at(site).expect("an event the refusal found");
+        if self.doom.slots[i].acts.iter().any(|a| a.unit == u && a.defile == defile) {
+            return Ok(());
+        }
+        let team = self.unit_get_team(u);
+        let others: Vec<SiteAct> = self.doom.slots[i].acts.iter().copied().filter(|a| self.units.contains(a.unit) && self.unit_get_team(a.unit) != team).collect();
+        self.doom.slots[i].acts = others;
+        self.doom.slots[i].acts.push(SiteAct { unit: u, defile, left: ACT_TURNS });
+        self.unit_finish_moves(u);
+        if let Some(g) = self.units[u].group {
+            self.group_clear_mission_queue(g);
+            self.group_set_activity_type(g, ActivityType::ACTIVITY_SLEEP);
+        }
+        let (turn, name, who) = (self.game_turn(), self.doom_slot_name(i), self.player_get_name(self.units[u].owner));
+        let xy = self.map.xy(site);
+        let verb = if defile { "defile" } else { "cleanse" };
+        self.log.msg_doom(turn, Some(xy), DoomNews::Act, || format!("{who} begins to {verb} {name}: {ACT_TURNS} turns."));
+        Ok(())
+    }
+
+    /// What `u` is doing at a site: the slot, and the act.
+    pub fn unit_doom_acting(&self, u: UnitId) -> Option<(usize, SiteAct)> {
+        self.doom.slots.iter().enumerate().find_map(|(i, s)| s.acts.iter().find(|a| a.unit == u).map(|&a| (i, a)))
+    }
+
+    /// A turn of what is done at slot `i`'s site: one that is blocked is over; one that is done ends
+    /// the event.
+    fn doom_acts_tick(&mut self, i: usize) {
+        let Some(site) = self.doom.slots[i].site else { return };
+        for a in self.doom.slots[i].acts.clone() {
+            let stands = self.units.contains(a.unit) && self.unit_plot_opt(a.unit) == Some(site) && self.unit_can_hold_site(a.unit);
+            if !stands || self.doom_blocker(self.unit_get_team(a.unit), site).is_some() {
+                self.doom_cancel_act(a.unit);
+                continue;
+            }
+            if a.left <= 1 {
+                let state = if a.defile { DoomState::Failed } else { DoomState::Cleansed };
+                if let Some(g) = self.units[a.unit].group {
+                    self.group_set_activity_type(g, ActivityType::ACTIVITY_AWAKE);
+                }
+                self.doom_end(i, state, Some(self.units[a.unit].owner), Some(a.unit));
+                return;
+            }
+            for b in self.doom.slots[i].acts.iter_mut().filter(|b| b.unit == a.unit) {
+                b.left -= 1;
+            }
+        }
+    }
+
+    /// What `u` does at a site is over, undone.
+    fn doom_cancel_act(&mut self, u: UnitId) {
+        let Some((i, a)) = self.unit_doom_acting(u) else { return };
+        self.doom.slots[i].acts.retain(|b| b.unit != u);
+        let (turn, name) = (self.game_turn(), self.doom_slot_name(i));
+        let who = self.units.get(u).map(|unit| unit.owner).map(|p| self.player_get_name(p)).unwrap_or_default();
+        let xy = self.doom.slots[i].site.map_or((-1, -1), |q| self.map.xy(q));
+        let verb = if a.defile { "defile" } else { "cleanse" };
+        self.log.msg_doom(turn, Some(xy), DoomNews::Act, || format!("{who} no longer {verb}s {name}."));
+    }
+
+    /// The players who hold slot `i`'s site now: with a land combat unit on it. What a card does to
+    /// a holder follows (`doom_cards::holders_changed`).
+    fn doom_refresh_holders(&mut self, i: usize) {
+        let s = &self.doom.slots[i];
+        let Some(site) = s.site.filter(|_| s.state != DoomState::Waiting) else { return };
+        let mut now: Vec<PlayerId> = self.map.plots[site].units.iter().copied().filter(|&u| self.unit_can_hold_site(u)).map(|u| self.units[u].owner).collect();
+        now.sort();
+        now.dedup();
+        if now != self.doom.slots[i].holders {
+            let was = std::mem::replace(&mut self.doom.slots[i].holders, now.clone());
+            doom_cards::holders_changed(self, i, was.into_iter().chain(now).collect());
+        }
+    }
+
+    /// `u` went from `from` to `to`: what it did at a site is over, and the site's holders change.
+    pub(crate) fn doom_unit_moved(&mut self, u: UnitId, from: Option<PlotIdx>, to: Option<PlotIdx>) {
+        if from == to {
+            return;
+        }
+        for i in 0..self.doom.slots.len() {
+            let s = &self.doom.slots[i];
+            if s.site.is_some() && s.state != DoomState::Waiting && (s.site == from || s.site == to) {
+                if s.site == from && s.acts.iter().any(|a| a.unit == u) {
+                    self.doom_cancel_act(u);
+                }
+                self.doom_refresh_holders(i);
+            }
+        }
+    }
+
+    /// `u` dies, killed by `killer`: an event whose last unit it was is cleansed.
+    pub(crate) fn doom_unit_gone(&mut self, u: UnitId, killer: Option<PlayerId>) {
+        self.doom.leashed.retain(|&(l, _)| l != u);
+        for t in self.doom.truces.iter_mut() {
+            t.units.retain(|&x| x != u);
+        }
+        self.doom.truces.retain(|t| !t.units.is_empty());
+        for i in 0..self.doom.slots.len() {
+            let s = &mut self.doom.slots[i];
+            s.guards.retain(|&x| x != u);
+            let before = s.units.len();
+            s.units.retain(|&x| x != u);
+            if s.units.is_empty() && before > 0 && s.running() {
+                let by = killer.filter(|&p| !self.player_is_barbarian(p));
+                self.doom_end(i, DoomState::Cleansed, by, None);
+            }
+        }
+        if self.unit_doom_acting(u).is_some() {
+            self.doom_cancel_act(u);
+        }
+    }
+
+    /// Unit `new` takes the place of `old` with the same owner (`unit_convert`).
+    pub(crate) fn doom_unit_converted(&mut self, new: UnitId, old: UnitId) {
+        if self.units[new].owner != self.units[old].owner {
+            return;
+        }
+        let swap = |x: &mut UnitId| {
+            if *x == old {
+                *x = new;
+            }
+        };
+        self.doom.leashed.iter_mut().for_each(|(x, _)| swap(x));
+        self.doom.truces.iter_mut().flat_map(|t| t.units.iter_mut()).for_each(swap);
+        for s in self.doom.slots.iter_mut() {
+            s.units.iter_mut().chain(s.guards.iter_mut()).for_each(swap);
+            s.acts.iter_mut().for_each(|a| swap(&mut a.unit));
+        }
+    }
+
+    /// Does an event keep `u` out of `plot`: a truce with a player who has a city or a unit there,
+    /// or a leash that does not reach it?
+    pub fn doom_keeps_out(&self, u: UnitId, plot: PlotIdx) -> bool {
+        if self.doom.truces.is_empty() && self.doom.leashed.is_empty() {
             return false;
         }
-        let ahead: Vec<usize> =
-            (0..self.doom.slots.len()).filter(|&j| !self.doom.slots[j].revealed && self.doom.slots[j].card.is_some()).take(extra).collect();
-        ahead.contains(&i)
+        if let Some(&(_, at)) = self.doom.leashed.iter().find(|&&(l, _)| l == u) {
+            let ((x, y), (ax, ay)) = (self.map.xy(plot), self.map.xy(at));
+            if self.plot_distance(x, y, ax, ay) > doom_cards::LEASH {
+                return true;
+            }
+        }
+        let pl = &self.map.plots[plot];
+        self.doom.truces.iter().filter(|t| t.units.contains(&u)).any(|t| {
+            pl.plot_city.is_some_and(|c| self.cities.contains(c) && self.cities[c].owner == t.player) || pl.units.iter().any(|&o| self.units[o].owner == t.player)
+        })
     }
 
-    /// How many unrevealed cards ahead `p` sees (0 without a building that shows more:
-    /// `BuildingInfo::doom_sight`, the Orrery of Ceridwen's 2).
-    pub fn player_doom_sight(&self, p: PlayerId) -> usize {
-        crate::deck::doom_cards::doom_sight(self, p)
+    /// Does `u` guard a site: it stays there? The guards of a running event; those of a civilization
+    /// (the Scaled Kingdom's) for the first half of it.
+    pub fn doom_unit_guards(&self, u: UnitId) -> bool {
+        self.doom.slots.iter().enumerate().any(|(i, s)| {
+            s.running() && s.guards.contains(&u) && (self.player_is_barbarian(self.units[u].owner) || self.doom_turns_left(i).is_some_and(|n| n * 2 > self.doom_event_turns()))
+        })
     }
 }
 
@@ -347,118 +788,197 @@ mod tests {
     }
 
     #[test]
-    fn every_card_has_its_text_and_ascending_slots() {
+    fn every_card_has_its_text_its_site_and_ascending_slots() {
         let d = ffh_data::global();
-        for c in all_cards() {
-            assert!(SLOTS.contains(&c.stages[0]), "{}: its first threshold is a slot", c.key);
+        for c in CARDS {
             assert!(c.stages.windows(2).all(|w| w[0] < w[1]), "{}: its stages ascend", c.key);
             assert!(c.stages.iter().all(|t| SLOTS.contains(t)), "{}: every stage is a slot", c.key);
-            let name = format!("TXT_KEY_{}", c.key);
-            assert_ne!(d.text.get(&name), name, "{}: has a name", c.key);
-            let help = format!("TXT_KEY_{}_HELP", c.key);
-            assert_ne!(d.text.get(&help), help, "{}: has a help line", c.key);
+            let site = d.t::<ImprovementType>(c.site);
+            assert!(d.improvements[site].unique, "{}: its site is a unique feature", c.key);
+            let stages = (1..=c.stages.len()).filter(|_| c.stages.len() > 1).map(|n| format!("_{n}"));
+            for part in ["", "_HELP", "_CLEANSED", "_FAILED", "_DEFILED"].into_iter().map(String::from).chain(stages) {
+                let key = format!("TXT_KEY_{}{part}", c.key);
+                assert_ne!(d.text.get(&key), key);
+            }
         }
-        let mut keys: Vec<&str> = all_cards().map(|c| c.key).collect();
+        let mut keys: Vec<&str> = CARDS.iter().map(|c| c.key).collect();
         keys.sort();
         keys.dedup();
-        assert_eq!(keys.len(), all_cards().count(), "card keys are unique");
+        assert_eq!(keys.len(), CARDS.len(), "card keys are unique");
     }
 
     #[test]
-    fn the_deal_fills_slots_with_whole_chains_and_reveals_before_firing() {
-        let mut g = game();
-        g.doom_deal();
-        assert_eq!(g.doom.slots.len(), SLOTS.len());
-        // Each dealt card's stages sit in their own slots, in order.
-        for s in &g.doom.slots {
-            if let Some((key, stage)) = &s.card {
-                let c = find(key).expect("a dealt card exists");
-                assert_eq!(c.stages[*stage as usize], s.threshold);
-                for (i, &t) in c.stages.iter().enumerate() {
-                    let other = g.doom.slots.iter().find(|x| x.threshold == t).unwrap();
-                    assert_eq!(other.card.as_ref(), Some(&(key.clone(), i as u8)));
-                }
-            }
+    fn a_new_game_has_eight_events_and_the_final_one_each_with_its_feature_on_the_map() {
+        let g = game();
+        let d = g.d;
+        assert!(g.doom.dealt);
+        assert_eq!(g.doom.slots.iter().map(|s| s.threshold).collect::<Vec<_>>(), SLOTS);
+        for (i, s) in g.doom.slots.iter().enumerate() {
+            let (c, stage) = g.doom_slot_card(i).expect("every slot has an event");
+            assert_eq!(c.stages[stage], s.threshold);
+            assert_eq!(s.state, DoomState::Waiting);
+            let site = s.site.expect("a site");
+            assert_eq!(g.map.plots[site].improvement_type, d.ty::<ImprovementType>(c.site), "{}", c.key);
+            // Every stage of the card is dealt.
+            assert!((0..c.stages.len()).all(|k| g.doom_slot_of(c.key, k).is_some()));
         }
-        // Within 5 of a slot: revealed, not fired; at it: fired.
-        g.global_counter_limit = 100;
-        g.global_counter = 26;
+        assert_eq!((g.doom_events(), g.doom_needed()), (8, 5));
+        // The features once each, the events' among them.
+        for imp in d.improvements.keys().filter(|&i| d.improvements[i].unique) {
+            assert!(g.map.plot_ids().filter(|&q| g.map.plots[q].improvement_type == Some(imp)).count() <= 1, "{}", d.type_name(imp));
+        }
+    }
+
+    #[test]
+    fn without_barbarians_their_events_are_left_out_and_the_bar_falls() {
+        let d = ffh_data::global();
+        let mut setup = GameSetup::standard(d, 2, "WORLDSIZE_SMALL", 3);
+        setup.options[GameOptionType::GAMEOPTION_NO_BARBARIANS] = true;
+        setup.options[GameOptionType::GAMEOPTION_NO_UNIQUE_IMPROVEMENTS] = true;
+        let mut g = Game::new(d, setup);
+        g.game_init();
+        assert!(g.doom.slots.iter().any(|s| s.card.is_none()), "20 has the lairs alone");
+        assert!(g.doom_final().is_some());
+        assert_eq!(g.doom_needed(), g.doom_events() / 2 + 1);
+        // No feature but the events' own.
+        let sites: Vec<PlotIdx> = g.doom.slots.iter().filter_map(|s| s.site).collect();
+        let mut others = g.map.plot_ids().filter(|&q| g.map.plots[q].improvement_type.is_some_and(|i| d.improvements[i].unique) && !sites.contains(&q));
+        assert_eq!(others.next(), None);
+    }
+
+    #[test]
+    fn the_elohim_know_every_event_and_the_others_what_has_started() {
+        let mut g = game();
+        let (p0, p1) = (PlayerId(0), PlayerId(1));
+        g.setup.players[p0.idx()].civ = Some(g.d.t::<CivilizationType>("CIVILIZATION_ELOHIM"));
+        g.setup.players[p1.idx()].civ = Some(g.d.t::<CivilizationType>("CIVILIZATION_BANNOR"));
+        assert!((0..9).all(|i| g.doom_slot_known(p0, i) && !g.doom_slot_known(p1, i)));
+        g.global_counter = g.global_counter_limit * 25 / 100;
         g.doom_do_turn();
-        let s30 = g.doom.slots.iter().find(|s| s.threshold == 30).unwrap();
-        assert!(s30.revealed && !s30.fired);
-        assert!(g.doom.slots.iter().filter(|s| s.threshold < 30).all(|s| s.fired));
+        assert!(g.doom.slots[0].running() && g.doom_slot_known(p1, 0) && !g.doom_slot_known(p1, 1));
+        let team = g.players[p1].team;
+        assert!(g.map.plots[g.doom.slots[0].site.unwrap()].revealed[team]);
+    }
+
+    /// Blight, begun at a land tile with nothing around it to disturb it: the slot and the site.
+    fn blight(g: &mut Game) -> (usize, PlotIdx) {
+        let site = g.map.plot_ids().filter(|&q| !g.plot_is_water(q) && !g.plot_is_impassable(q) && g.map.plots[q].units.is_empty() && g.map.plots[q].plot_city.is_none()).last().unwrap();
+        let i = g.doom_put("DOOM_BLIGHT", 0, site);
+        g.doom_start(i);
+        for u in std::mem::take(&mut g.doom.slots[i].guards) {
+            g.unit_kill(u, false, None);
+        }
+        (i, site)
+    }
+
+    fn warrior(g: &mut Game, p: PlayerId, at: PlotIdx) -> UnitId {
+        let (x, y) = g.map.xy(at);
+        g.player_init_unit(p, g.d.t::<UnitType>("UNIT_WARRIOR"), x, y, None, None)
     }
 
     #[test]
-    fn every_card_can_be_dealt_and_every_slot_from_20_gets_one_but_70() {
-        let mut g = game();
-        // In an empty deck each card is a candidate of its first slot.
-        g.doom.slots = SLOTS.iter().map(|&threshold| DoomSlot { threshold, ..Default::default() }).collect();
-        for c in all_cards() {
-            assert!(g.doom_slot_candidates(c.stages[0], false).iter().any(|x| x.key == c.key), "{} can be dealt", c.key);
-        }
-        // Each slot's cards, which share it evenly.
-        let slot = |g: &Game, t: i32| -> Vec<&str> {
-            let mut keys: Vec<&str> = g.doom_slot_candidates(t, false).iter().map(|c| c.key).collect();
-            keys.sort();
-            keys
-        };
-        let expected: [(i32, &[&str]); 9] = [
-            (20, &["DOOM_WILD_AWAKENS"]),
-            (30, &["DOOM_BLIGHT", "DOOM_BROOD", "DOOM_SCALED_KINGDOM", "DOOM_SEA_RECEDES"]),
-            (40, &["DOOM_FOUR_HORSEMEN", "DOOM_VOLCANIC_SPRING", "DOOM_WEREWOLF_MOON"]),
-            (50, &["DOOM_BLADE_RETURNS"]),
-            (60, &["DOOM_SCORCHED_HOST"]),
-            (70, &[]),
-            (80, &["DOOM_HELLFIRE", "DOOM_SKY_FALLS"]),
-            (90, &["DOOM_SUNDERING", "DOOM_WRATH"]),
-            (100, &["DOOM_APOCALYPSE", "DOOM_LONG_NIGHT"]),
-        ];
-        for (t, keys) in expected {
-            assert_eq!(slot(&g, t), keys, "the cards of slot {t}");
-        }
-        // Whichever cards come, every slot from 20 holds one, but 70, which only the Four
-        // Horsemen's chain reaches (and 10, which none does).
-        for _ in 0..20 {
-            g.doom_deal();
-            for s in &g.doom.slots {
-                if s.threshold >= 20 && s.threshold != 70 {
-                    assert!(s.card.is_some(), "slot {} is dealt a card", s.threshold);
-                }
+    fn a_unit_that_stands_three_turns_on_the_site_cleanses_or_defiles_it() {
+        for defile in [false, true] {
+            let mut g = game();
+            g.global_counter = 0;
+            let (i, site) = blight(&mut g);
+            let p = PlayerId(0);
+            let u = warrior(&mut g, p, site);
+            assert_eq!(g.doom.slots[i].holders, [p]);
+            assert_eq!(g.unit_doom_act(u, defile), Ok(()));
+            assert!(!g.unit_can_move(u), "it stays this turn");
+            for left in (1..=ACT_TURNS).rev() {
+                assert_eq!(g.unit_doom_acting(u).map(|(j, a)| (j, a.defile, a.left)), Some((i, defile, left)));
+                g.doom_do_turn();
             }
+            let s = &g.doom.slots[i];
+            assert_eq!(s.state, if defile { DoomState::Failed } else { DoomState::Cleansed });
+            assert_eq!(s.by, Some(p));
+            assert!(s.acts.is_empty());
+            assert_eq!(g.doom_tally(), if defile { (0, 1) } else { (1, 0) });
+            assert_eq!(g.unit_doom_act(u, false), Err(DoomActRefusal::NoEvent));
         }
     }
 
     #[test]
-    fn a_card_names_its_targets_at_the_reveal_and_a_redeal_clears_them() {
-        use crate::deck::doom_cards::{dig_test_sea, SEA_RECEDES};
+    fn leaving_the_site_or_another_civilizations_unit_on_it_stops_the_act() {
         let mut g = game();
-        let sea = dig_test_sea(&mut g);
-        g.doom.dealt = true;
-        g.doom.slots = SLOTS.iter().map(|&threshold| DoomSlot { threshold, ..Default::default() }).collect();
-        let i = g.doom.slots.iter().position(|s| s.threshold == 30).unwrap();
-        g.doom.slots[i].card = Some((SEA_RECEDES.to_string(), 0));
-        g.doom_reveal(i);
-        // The sea is named: the targets are its plots, which the fire reads back.
-        let slot = &g.doom.slots[i];
-        assert!(slot.revealed);
-        assert_eq!(slot.card.as_ref().map(|(k, _)| k.as_str()), Some(SEA_RECEDES));
-        assert!(!slot.targets.is_empty() && slot.targets.iter().all(|&t| sea.contains(&PlotIdx(t as u32))));
-        assert_eq!(g.doom_targets(SEA_RECEDES, 0), slot.targets.as_slice());
-        assert!(!g.doom_fired(SEA_RECEDES));
+        g.global_counter = 0;
+        let (i, site) = blight(&mut g);
+        let (p0, p1) = (PlayerId(0), PlayerId(1));
+        let u = warrior(&mut g, p0, site);
+        let (sx, sy) = g.map.xy(site);
+        g.unit_doom_act(u, false).unwrap();
+        // It leaves.
+        let away = g.map.plot_ids().find(|&q| q != site && !g.plot_is_water(q) && !g.plot_is_impassable(q) && g.map.plots[q].units.is_empty()).unwrap();
+        let (ax, ay) = g.map.xy(away);
+        g.unit_set_xy(u, ax, ay, false);
+        assert!(g.unit_doom_acting(u).is_none() && g.doom.slots[i].holders.is_empty());
+        // Another civilization's unit blocks it.
+        g.unit_set_xy(u, sx, sy, false);
+        g.unit_doom_act(u, false).unwrap();
+        let v = warrior(&mut g, p1, site);
+        assert_eq!(g.doom.slots[i].holders, [p0, p1]);
+        assert_eq!(g.unit_doom_act_refusal(v, true), Some(DoomActRefusal::Blocked(p0)));
+        g.doom_do_turn();
+        assert!(g.unit_doom_acting(u).is_none() && g.doom.slots[i].running());
+        // A worker does nothing at a site.
+        g.unit_kill(v, false, None);
+        let worker = g.player_init_unit(p0, g.d.t::<UnitType>("UNIT_WORKER"), sx, sy, None, None);
+        assert_eq!(g.unit_doom_act_refusal(worker, false), Some(DoomActRefusal::NotCombatUnit));
+    }
 
-        // With no sea left at a reveal the card is dealt again, and the slot keeps only what the
-        // new card names.
-        for &p in &sea {
-            g.plot_set_plot_type(p, PlotType::PLOT_LAND, true);
+    #[test]
+    fn an_event_nobody_ends_fails_when_its_turns_run_out() {
+        let mut g = game();
+        g.global_counter = 0;
+        let (i, _) = blight(&mut g);
+        for left in (1..=g.doom_event_turns() + 1).rev() {
+            assert!(g.doom.slots[i].running());
+            assert_eq!(g.doom_turns_left(i), Some(left));
+            g.doom_do_turn();
+            g.elapsed_game_turns += 1;
+            g.set_game_turn(g.game_turn() + 1);
         }
-        g.doom.slots[i].revealed = false;
-        g.doom_reveal(i);
-        let slot = &g.doom.slots[i];
-        let now = slot.card.as_ref().map(|(k, _)| k.as_str());
-        assert_ne!(now, Some(SEA_RECEDES));
-        if now.and_then(find).map_or(true, |c| c.on_reveal.is_none()) {
-            assert!(slot.targets.is_empty());
+        assert_eq!((g.doom.slots[i].state, g.doom.slots[i].by), (DoomState::Failed, None));
+    }
+
+    /// Ends the ordinary events: the first `cleansed` cleansed, the others failed, nothing done.
+    fn tally(g: &mut Game, cleansed: usize) {
+        for (n, s) in g.doom.slots.iter_mut().filter(|s| s.threshold < FINAL).enumerate() {
+            s.state = if n < cleansed { DoomState::Cleansed } else { DoomState::Failed };
         }
+    }
+
+    #[test]
+    fn five_of_eight_open_the_final_event_and_four_failures_lock_armageddon_in() {
+        // Four: the Apocalypse strikes at 100, and nothing holds the ending back.
+        let mut g = game();
+        tally(&mut g, 4);
+        assert!(g.doom_locked());
+        g.global_counter = g.global_counter_limit;
+        g.doom_do_turn();
+        let last = g.doom_final().unwrap();
+        assert_eq!(g.doom.slots[last].state, DoomState::Failed);
+        assert!(g.armageddon.reached && g.doom_over() && !g.doom_averted());
+        // Five: the final event starts, at 100 and not before.
+        let mut g = game();
+        tally(&mut g, 5);
+        assert!(!g.doom_locked());
+        g.global_counter = g.global_counter_limit * 95 / 100;
+        g.doom_do_turn();
+        assert_eq!(g.doom.slots[last].state, DoomState::Waiting);
+        g.global_counter = g.global_counter_limit;
+        // It waits for an event that still runs.
+        g.doom.slots[7].state = DoomState::Running;
+        g.doom.slots[7].ends = Some(g.game_turn() + 5);
+        g.doom_do_turn();
+        assert_eq!(g.doom.slots[last].state, DoomState::Waiting);
+        g.doom.slots[7].state = DoomState::Cleansed;
+        g.doom_do_turn();
+        assert!(g.doom.slots[last].running() && !g.doom_over());
+        assert!(g.doom.slots[last].guards.len() >= 2);
+        g.doom_end(last, DoomState::Cleansed, Some(PlayerId(0)), None);
+        assert!(g.doom_averted() && g.doom_over());
     }
 }

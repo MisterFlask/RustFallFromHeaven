@@ -3,6 +3,9 @@
 {
   "text": {
     "TXT_KEY_DOOM_BLADE_RETURNS": "The Blade Returns",
-    "TXT_KEY_DOOM_BLADE_RETURNS_HELP": "If the Godslayer is not in the world, it appears at the unowned land tile farthest from every city, guarded by four barbarian Greater Werewolves. Not played without barbarians, or while the Godslayer is in the world."
+    "TXT_KEY_DOOM_BLADE_RETURNS_HELP": "The Godslayer lies at Letum Frigus, guarded by 4 Greater Werewolves.",
+    "TXT_KEY_DOOM_BLADE_RETURNS_CLEANSED": "The Godslayer is destroyed.",
+    "TXT_KEY_DOOM_BLADE_RETURNS_FAILED": "The Godslayer stays at Letum Frigus for whoever takes it.",
+    "TXT_KEY_DOOM_BLADE_RETURNS_DEFILED": "The unit that defiles takes the Godslayer."
   }
 }

@@ -702,7 +702,7 @@ pub fn spell_value(g: &Game, u: UnitId, spell: SpellType, value: i32) -> i32 {
 
 /// What a city site at `q` is worth to a player, from `AI_foundValue` (`sites::compute`; 0 or
 /// less: no site).
-const SITE_VALUE: &[fn(&Game, PlayerId, PlotIdx, i32) -> i32] = &[crate::civs::site_value];
+const SITE_VALUE: &[fn(&Game, PlayerId, PlotIdx, i32) -> i32] = &[crate::civs::site_value, crate::doom_sites::site_value];
 
 /// [`SITE_VALUE`] on `value`.
 pub fn site_value(g: &Game, p: PlayerId, q: PlotIdx, value: i32) -> i32 {

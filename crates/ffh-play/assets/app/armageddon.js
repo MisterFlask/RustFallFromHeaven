@@ -1,22 +1,22 @@
-// The Armageddon screen (docs/CARDS.md, docs/ARMAGEDDON_ENDING.md), opened by a click on the top
-// bar's Armageddon counter. At the top, the counter, its change a turn, what comes at 75 and 100
-// (or, once Armageddon has begun, the timer), the Endless Winter, the lifeboats, the progress toward the lifeboats
-// civilizations make (the most cultured city, the Tower of Mastery, the Altar of the Luonnotar)
-// and how the player wins, with the keywords as chips; below, in two columns, the Armageddon
-// deck: the cards to come that the player knows (revealed, or seen ahead) and the slots still
-// face down, and the cards played. The dialog never grows past the window: its body scrolls
-// (modals.js), and the columns fold into one on a narrow window.
+// The Armageddon events (docs/ARMAGEDDON_EVENTS.md) and ending (docs/ARMAGEDDON_ENDING.md) on screen:
+// - the dialog an event opens when it starts (`openDoomEvent`, one of main.js's deferred popups);
+// - the events under way in the top bar, each with its turns left (`renderDoomEvents`);
+// - the alerts of what is done at a site and how an event ended (`doomAlerts`);
+// - the Armageddon screen, opened by the top bar's counter (`openArmageddonScreen`): the counter and
+//   its change a turn, the tally and what averting Armageddon takes, what comes at 75 and 100 (or the
+//   timer), the Endless Winter, the lifeboats and the progress toward them, how the player wins; below,
+//   the events under way and to come in one column, those that are over in the other.
 //
 // The words come from the server (`me.doom`, view/cards.rs and view/armageddon.rs); the slots are
 // sorted by armageddon_view.js.
 
-import { S, emit } from "./state.js";
-import { h } from "./dom.js";
+import { S, emit, observing } from "./state.js";
+import { fill, h, toastNode } from "./dom.js";
 import { openModal } from "./modals.js";
 import { render as markup } from "./markup.js";
 import { keywordChips } from "./keywords.js";
 import { calcLines } from "./calc.js";
-import { deckSections, slotName, STATE_LABEL } from "./armageddon_view.js";
+import { actLines, deckSections, doomNews, hiddenLine, resultRows, stateText, tallyText } from "./armageddon_view.js";
 
 /** Opens the Armageddon screen for the player's view (nothing before the deal, or with the
  *  counter off). */
@@ -32,7 +32,7 @@ export function openArmageddonScreen() {
 export function armageddonBody(me, close = () => {}) {
   const d = me.doom;
   const e = d.ending ?? null;
-  const { played, ahead, hidden } = deckSections(d.slots);
+  const { running, ahead, hidden, over } = deckSections(d.slots);
   const counter = Math.max(0, Math.min(100, Number(me.armageddon) || 0));
   const summary = h(
     "div.doom-summary",
@@ -42,6 +42,7 @@ export function armageddonBody(me, close = () => {}) {
       h("span.doom-bar", { role: "img", "aria-label": `${counter} of 100` }, h("span.doom-bar-fill", { style: { width: `${counter}%` } })),
       calcLines(d.calc).map((l) => h("span.doom-calc", l)),
     ),
+    h("div.doom-tally", `${tallyText(d.tally)}. ${d.tally?.line ?? ""}`),
     e ? (e.lines ?? []).map((l) => h("div.doom-line", l)) : null,
     e ? winter(e, close) : null,
     e ? lifeboats(e, close) : null,
@@ -49,43 +50,101 @@ export function armageddonBody(me, close = () => {}) {
     e?.you ? h("div.doom-you", e.you) : null,
     keywordChips([...(d.reminders ?? []), ...(e?.reminders ?? [])]),
   );
+  const unknown = hiddenLine(hidden);
   const coming = h(
     "section.doom-col.doom-ahead",
-    { "aria-label": "Coming up" },
-    h("h3", "Coming up"),
-    ahead.map(entry),
-    hidden.length
-      ? h(
-          "div.doom-hidden",
-          "Face down: ",
-          hidden.map((t, i) => [i ? ", " : null, h("span", { "data-threshold": t }, String(t))]),
-          ".",
-        )
-      : null,
-    !ahead.length && !hidden.length ? h("p.dim", "Every card has been played.") : null,
+    { "aria-label": "Events" },
+    running.length ? [h("h3", "Under way"), running.map((s) => entry(s, close))] : null,
+    ahead.length || unknown ? h("h3", "Coming up") : null,
+    ahead.map((s) => entry(s, close)),
+    unknown ? h("div.doom-hidden", unknown) : null,
+    !running.length && !ahead.length && !unknown ? h("p.dim", "No event is left.") : null,
   );
-  const past = h("section.doom-col.doom-played", { "aria-label": "Played" }, h("h3", "Played"), played.length ? played.map(entry) : h("p.dim", "No card played yet."));
+  const past = h("section.doom-col.doom-over", { "aria-label": "Over" }, h("h3", "Over"), over.length ? over.map((s) => entry(s, close)) : h("p.dim", "No event is over yet."));
   return [summary, h("div.doom-cols", coming, past)];
 }
 
-/** One slot the player knows: its threshold in a column of its own; beside it, its card (with its
- *  stage) and, for a slot to come, whether it is revealed or seen ahead; below them, the card's
- *  effect. */
-function entry(s) {
+/** An event's site (a button shows it on the map), effect, what is done there now and how it can end. */
+function eventBody(s, close) {
+  return [
+    s.site ? h("div.doom-site", s.site, " ", showOnMap(s.x, s.y, close)) : null,
+    s.help && s.state !== "cleansed" && s.state !== "failed" ? h("div.doom-help", markup(s.help)) : null,
+    s.risk ? h("div.doom-risk", s.risk) : null,
+    actLines(s).map((l) => h("div.doom-act", l)),
+    h("dl.doom-results", resultRows(s).map(([cls, label, text]) => [h(`dt.${cls}`, label), h("dd", markup(text))])),
+  ];
+}
+
+/** One event the player knows: its threshold in a column of its own; beside it, its name, where it
+ *  stands and its body. */
+function entry(s, close) {
   return h(
     `div.doom-entry.${s.state}`,
     { "data-threshold": s.threshold },
     h("span.doom-at", String(s.threshold)),
-    h(
-      "div.doom-entry-body",
-      h(
-        "div.doom-entry-head",
-        h("span.doom-card", slotName(s)),
-        s.state !== "fired" ? h("span.doom-tag", STATE_LABEL[s.state] ?? s.state) : null,
-      ),
-      s.card && s.help ? h("div.doom-help", markup(s.help)) : null,
-    ),
+    h("div.doom-entry-body", h("div.doom-entry-head", h("span.doom-card", s.name), h("span.doom-tag", stateText(s))), eventBody(s, close)),
   );
+}
+
+/** The dialog of the event at `threshold`, when it starts. */
+export function openDoomEvent(threshold) {
+  const d = S.view?.me?.doom;
+  const s = d?.slots?.find((x) => x.threshold === threshold);
+  if (!s || s.state !== "running") return Promise.resolve(null);
+  const show = () => (emit("center", s.x, s.y), emit("flash", s.x, s.y));
+  const m = openModal({
+    title: s.name,
+    tag: "doom-event",
+    className: "doom-event-dialog",
+    buttons: [{ label: "Show on map", onClick: () => (m.close(null), show()) }, { label: "Continue", primary: true }],
+  });
+  m.setBody(
+    h("div.doom-event-when", h("span", s.final ? "The final event" : `Armageddon event at ${threshold}`), " · ", h("span.doom-tag", stateText(s))),
+    eventBody(s, () => m.close(null)),
+    h("div.doom-tally", `${tallyText(d.tally)}. ${d.tally?.line ?? ""}`),
+    keywordChips(d.reminders ?? []),
+  );
+  return m.done;
+}
+
+/** The events under way, in the top bar: each with its turns left and who is at its site. */
+export function renderDoomEvents() {
+  const box = document.getElementById("doom-events");
+  if (!box) return;
+  const running = observing() ? [] : deckSections(S.view?.me?.doom?.slots).running;
+  box.hidden = !running.length;
+  box.classList.toggle("has-rows", running.length > 0);
+  if (!running.length) return void fill(box);
+  fill(box, [
+    h("div.ritual-head", h("span.ritual-title", running.length === 1 ? "Event" : "Events"), h("button.link.small.ritual-all", { "aria-label": "Every Armageddon event", onclick: () => openArmageddonScreen() }, "All")),
+    h(
+      "div.ritual-rows",
+      running.map((s) =>
+        h(
+          "button.ritual-row.doom-chip",
+          {
+            "data-threshold": s.threshold,
+            "aria-label": `${s.name}, ${s.site}: ${stateText(s)}`,
+            tip: () => [h("div.tip-title", s.name), h("div.dim", stateText(s)), eventBody(s, () => {})],
+            onclick: () => (emit("center", s.x, s.y), emit("flash", s.x, s.y)),
+          },
+          h("span.ritual-l1", h("span.ritual-name", s.name)),
+          h("span.ritual-l2", h("span.ritual-turns", stateText(s)), actLines(s)[0] ? h("span.doom-chip-act", actLines(s)[0].replace(/\.$/, "")) : null),
+        ),
+      ),
+    ),
+  ]);
+}
+
+/** Shows the events' news among new log `entries` as alerts (`fresh`: as rituals.js ritualAlerts). */
+export function doomAlerts(entries, { fresh = false } = {}) {
+  if (observing()) return;
+  for (const e of doomNews(entries, { fresh, turn: S.view?.turn ?? S.status?.turn })) {
+    const at = Array.isArray(e.at) ? e.at : null;
+    const el = h(`div.toast.log.doom-alert.${e.verb}`, { role: "status" }, markup(e.text));
+    if (at) el.addEventListener("click", () => (emit("center", at[0], at[1]), emit("flash", at[0], at[1])));
+    toastNode(el, 12000);
+  }
 }
 
 /** A button that closes the screen and shows tile (x, y) on the map. */

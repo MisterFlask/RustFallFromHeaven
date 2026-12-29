@@ -418,6 +418,12 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
             hold(g, grp);
             continue;
         }
+        // The guards of an Armageddon event's site stay on it, and a unit cleansing or defiling one
+        // finishes (docs/ARMAGEDDON_EVENTS.md).
+        if g.doom_unit_guards(head) || g.groups[grp].units.iter().any(|&u| g.unit_doom_acting(u).is_some()) {
+            hold(g, grp);
+            continue;
+        }
         if crate::raid_wars::leave(g, v, grp, head) {
             continue;
         }

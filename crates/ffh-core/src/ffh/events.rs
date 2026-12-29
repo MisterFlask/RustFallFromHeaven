@@ -47,6 +47,9 @@ use ffh_data::*;
 /// `CyUnit::startConquestMode` (`AI_setGroupflag(GROUPFLAG_CONQUEST)`).
 const GROUPFLAG_CONQUEST: i32 = 10;
 
+/// The level a unit needs to enter the Ring of Carcer.
+pub(crate) const RING_MIN_LEVEL: i32 = 15;
+
 /// Mana bonus -> (tier 1, tier 2, tier 3) promotions for new adepts
 /// ([`adept_mana_promotions`]).
 const ADEPT_MANA_PROMOTIONS: [(&str, &str, &str, &str); 18] = [
@@ -192,9 +195,9 @@ impl Game {
             }
         }
 
-        let elohim = d.t::<CivilizationType>("CIVILIZATION_ELOHIM");
+        // (This game's: an AI Elohim too, docs/ARMAGEDDON_EVENTS.md.)
         for p in self.player_ids() {
-            if self.players[p].alive && self.players[p].human && self.player_get_civilization_type(p) == Some(elohim) {
+            if self.players[p].alive && self.player_is_elohim(p) {
                 self.ev_show_unique_improvements(p);
             }
         }
@@ -360,7 +363,7 @@ impl Game {
             if improvement == d.t::<ImprovementType>("IMPROVEMENT_RING_OF_CARCER") {
                 if let Some(plot) = self.map.plot_xy(x, y) {
                     // `setMinLevel`: field (docs/porting/map.md).
-                    self.map.plots[plot].min_level = 15;
+                    self.map.plots[plot].min_level = RING_MIN_LEVEL;
                     let barbarian = self.barbarian_player();
                     let (px, py) = self.map.xy(plot);
                     let brigit = d.t::<UnitType>("UNIT_BRIGIT_HELD");

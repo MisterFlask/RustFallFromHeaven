@@ -94,7 +94,7 @@ fn a_civilization_of_eight_cities_loses_its_two_farthest_to_a_faction_of_its_own
     let candidates = preferred(&g, bannor);
     let rng = g.soren_rand.clone();
     assert_eq!(sd::sundering_plan(&g), vec![(p0, candidates[0])], "only the Bannor, reserving an available preferred minor");
-    assert!(sd::valid_sundering(&g));
+    assert!(!sd::sundering_cities(&g).is_empty());
     assert_eq!(g.soren_rand, rng, "planning and card validation do not draw a leader");
     let seceding = sd::seceding_cities(&g, p0);
     assert_eq!(seceding.len(), 2, "a quarter of eight");
@@ -115,7 +115,7 @@ fn a_civilization_of_eight_cities_loses_its_two_farthest_to_a_faction_of_its_own
     g.unit_set_has_promotion(hero, d.t::<PromotionType>("PROMOTION_HERO"), true);
 
     let np = world::next_player(&g);
-    sd::fire_sundering(&mut g, 0);
+    sd::fire_sundering(&mut g);
 
     assert!(g.players[np].alive);
     assert_eq!(world::next_player(&g), PlayerId(np.0 + 1), "one faction");
@@ -206,7 +206,7 @@ fn preferred_minor_leaders_are_used_before_free_major_or_legacy_leaders() {
     assert_eq!(sd::faction_leader(&g, bannor, &taken), None, "no leader free");
 
     let np = world::next_player(&g);
-    sd::fire_sundering(&mut g, 0);
+    sd::fire_sundering(&mut g);
     assert!(g.players[np].alive);
     let chosen = g.player_get_leader_type(np).unwrap();
     assert!(candidates.contains(&chosen));
@@ -268,7 +268,7 @@ fn two_factions_of_the_same_civilization_draw_different_preferred_leaders() {
 
     let bytes = g.save();
     let np = world::next_player(&g);
-    sd::fire_sundering(&mut g, 0);
+    sd::fire_sundering(&mut g);
     let nq = PlayerId(np.0 + 1);
     let a = g.player_get_leader_type(np).unwrap();
     let b = g.player_get_leader_type(nq).unwrap();
@@ -280,7 +280,7 @@ fn two_factions_of_the_same_civilization_draw_different_preferred_leaders() {
         assert_leader_traits(&g, faction);
     }
     let mut same = Game::load(d, &bytes).expect("reload before the split");
-    sd::fire_sundering(&mut same, 0);
+    sd::fire_sundering(&mut same);
     assert_eq!(same.save(), g.save(), "the saved game RNG reproduces the faction draws and births");
 }
 
@@ -364,7 +364,7 @@ fn the_nearest_units_defect_up_to_the_seceded_share_of_the_parents_strength() {
     let s = g.crusade_unit_force(army[0]);
     assert!(s > 0 && army.iter().all(|&u| g.crusade_unit_force(u) == s));
     let np = world::next_player(&g);
-    sd::fire_sundering(&mut g, 0);
+    sd::fire_sundering(&mut g);
     let capital = g.player_get_capital_city(np).unwrap();
     assert_eq!(g.city_plot(capital), target);
     // 12 warriors after the split (no garrison went), 2 of 8 cities seceded: 3 warriors' worth.
@@ -397,7 +397,7 @@ fn a_defector_keeps_its_promotions_experience_level_and_damage_and_a_hero_stays(
     g.unit_set_experience(v, 17, -1);
     g.unit_set_damage(v, 20, None);
     let np = world::next_player(&g);
-    sd::fire_sundering(&mut g, 0);
+    sd::fire_sundering(&mut g);
     assert!(owned_by(&g, army[0], p0), "the hero stays");
     assert!(!g.units.contains(v), "the veteran defects");
     let w: Vec<UnitId> = g.players[np].units.iter().copied().filter(|&u| g.units[u].has_promotion[mobility]).collect();
@@ -421,7 +421,7 @@ fn the_last_unit_in_a_city_of_the_parent_stays() {
         let from = dist(&g, plot, target) + 1;
         let far = field_army(&mut g, target, from, 11);
         let np = world::next_player(&g);
-        sd::fire_sundering(&mut g, 0);
+        sd::fire_sundering(&mut g);
         let stayed = guards.iter().filter(|&&u| owned_by(&g, u, p0)).count();
         assert_eq!(stayed, 1, "{in_city} in the city: one stays");
         // 11 + `in_city` warriors x 2/8: 3 defect, a guard first when one may go.
@@ -445,7 +445,7 @@ fn a_faction_never_ends_stronger_than_its_parent() {
         }
         let army = field_army(&mut g, target, 1, 8);
         let np = world::next_player(&g);
-        sd::fire_sundering(&mut g, 0);
+        sd::fire_sundering(&mut g);
         assert_eq!(soldiers(&g, np).len(), garrison + expected, "garrison {garrison}");
         assert_eq!(army.iter().filter(|&&u| owned_by(&g, u, p0)).count(), 8 - expected);
         assert!(g.crusade_military_strength(np) <= g.crusade_military_strength(p0));
@@ -462,10 +462,16 @@ fn a_defector_leaves_its_army_and_the_game_saves() {
     let members: Vec<UnitId> = (0..4).map(|_| warrior(&mut g, p0, near)).collect();
     let a = g.army_form(p0, &members).expect("an army");
     assert!(members.iter().all(|&u| g.units[u].army == Some(a)));
-    let from = dist(&g, near, target) + 1;
-    field_army(&mut g, target, from, 8);
+    // (Farther from the faction's other city too, whichever is its capital.)
+    let far = *plots_by_distance(&g, target, 1).last().unwrap();
+    for q in sd::seceding_cities(&g, p0).into_iter().map(|c| g.city_plot(c)) {
+        assert!(dist(&g, far, q) > dist(&g, near, q));
+    }
+    for _ in 0..8 {
+        warrior(&mut g, p0, far);
+    }
     let np = world::next_player(&g);
-    sd::fire_sundering(&mut g, 0);
+    sd::fire_sundering(&mut g);
     // 12 warriors x 2/8: 3 defect, all from the army.
     assert_eq!(soldiers(&g, np).len(), 3);
     let left: Vec<UnitId> = members.iter().copied().filter(|&u| g.units.contains(u)).collect();
@@ -509,7 +515,7 @@ fn a_unit_the_faction_cannot_keep_does_not_defect() {
     let from = dist(&g, near, target) + 1;
     field_army(&mut g, target, from, 12);
     let np = world::next_player(&g);
-    sd::fire_sundering(&mut g, 0);
+    sd::fire_sundering(&mut g);
     assert!(!g.unit_type_stays_with(priest, np));
     let of = |p: PlayerId| g.players[p].units.iter().filter(|&&u| g.units[u].unit_type == priest).count();
     assert_eq!((of(p0), of(np)), (2, 0));

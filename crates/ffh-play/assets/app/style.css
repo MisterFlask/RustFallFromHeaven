@@ -199,13 +199,13 @@ body[data-phase="running"] #phase { animation: breathe 2.8s ease-in-out infinite
 .world-action:not(:disabled) .icon { color: var(--c-ochre); }
 /* World rituals (rituals.js): the rituals in progress and the casts pending, anywhere; a row of
    two-line chips (the ritual; its city and progress), "All" for the full list. */
-#rituals { display: flex; align-items: center; gap: calc(var(--u) * 3); flex: none; min-width: 0; }
-#rituals.has-rows { order: 10; flex: 1 1 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
-#rituals[hidden] { display: none; }
-#rituals .ritual-head { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; flex: none; }
-#rituals .ritual-title { font-size: 12px; color: var(--dim); }
-#rituals .ritual-all { font-size: 12px; padding: 0; }
-#rituals .ritual-rows { display: flex; flex-wrap: nowrap; gap: calc(var(--u) * 2); min-width: 0; }
+:is(#rituals, #doom-events) { display: flex; align-items: center; gap: calc(var(--u) * 3); flex: none; min-width: 0; }
+:is(#rituals, #doom-events).has-rows { order: 10; flex: 1 1 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
+:is(#rituals, #doom-events)[hidden] { display: none; }
+:is(#rituals, #doom-events) .ritual-head { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; flex: none; }
+:is(#rituals, #doom-events) .ritual-title { font-size: 12px; color: var(--dim); }
+:is(#rituals, #doom-events) .ritual-all { font-size: 12px; padding: 0; }
+:is(#rituals, #doom-events) .ritual-rows { display: flex; flex-wrap: nowrap; gap: calc(var(--u) * 2); min-width: 0; }
 .ritual-row { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 0; padding: 1px 6px; font-size: 12px; line-height: 1.25; white-space: nowrap; text-align: left; flex: none; }
 .ritual-row .ritual-l1, .ritual-row .ritual-l2 { display: inline-flex; align-items: center; gap: 5px; }
 .ritual-row .ritual-name { color: var(--em); }
@@ -242,6 +242,11 @@ button.build.sped { flex-wrap: wrap; row-gap: 2px; }
 /* A ritual's news (rituals.js ritualAlerts): a toast with the ritual mark; a click shows the city. */
 .toast.ritual-alert { border-left: 3px solid var(--c-ritual); }
 .toast.ritual-alert .ritual-alert-mark { color: var(--c-ritual); }
+/* An Armageddon event's news (armageddon.js doomAlerts), and the events under way in the top bar. */
+.toast.doom-alert { border-left: 3px solid var(--c-crimson); }
+.toast.doom-alert.cleansed { border-left-color: var(--good); }
+.doom-chip .ritual-name { color: #ff9c86; }
+.doom-chip .doom-chip-act { color: var(--em); }
 #phase .turn { font-weight: normal; display: inline-flex; align-items: center; gap: 7px; color: var(--c-vellum); }
 .num { color: var(--c-vellum); display: inline-flex; align-items: center; }
 .stat .warn, .stat.warn { color: var(--warn); }
@@ -665,7 +670,19 @@ button.build .cost { display: inline-flex; align-items: center; gap: 2px; white-
 .doom-entry .doom-at { font-weight: bold; color: var(--em); }
 .doom-entry .doom-card { color: var(--em); }
 .doom-entry .doom-tag { font-size: 0.88em; color: var(--dim); }
-.doom-entry.revealed .doom-tag { color: var(--warn); }
+.doom-entry.running .doom-tag, .doom-event-dialog .doom-tag, .doom-entry.failed .doom-tag { color: var(--warn); }
+.doom-entry.cleansed .doom-tag { color: var(--good); }
+.doom-site { margin-top: 2px; }
+.doom-act, .doom-risk { color: var(--warn); }
+.doom-results { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 8px; margin: 6px 0 0; font-size: 0.92em; }
+.doom-results dt { font-weight: bold; }
+.doom-results dd { margin: 0; }
+.doom-help, .doom-results dd { white-space: pre-line; }
+.doom-results .cleanse { color: var(--good); }
+.doom-results .fail { color: var(--warn); }
+.doom-tally { color: var(--em); font-weight: bold; }
+.doom-event-dialog .doom-help { margin: 6px 0; }
+.doom-event-dialog .doom-tally { margin-top: 10px; }
 .doom-entry .doom-help { margin-top: 2px; font-size: 0.92em; }
 .doom-hidden { padding-top: 5px; border-top: 1px solid var(--line); color: var(--dim); }
 @media (max-width: 720px) {
@@ -1680,8 +1697,8 @@ button.action canvas.ui-px { margin-right: 2px; }
   #empire { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
   #empire::-webkit-scrollbar { display: none; }
   /* World rituals: a row of their own, the chips scrolling sideways. */
-  #rituals { order: 6; flex-basis: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-  #rituals .ritual-rows { flex-wrap: nowrap; }
+  :is(#rituals, #doom-events) { order: 6; flex-basis: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  :is(#rituals, #doom-events) .ritual-rows { flex-wrap: nowrap; }
   /* The world spell keeps only its icon (its name is in the tooltip). */
   .world-action > .label { display: none; }
   #end-turn { flex: none; margin-left: auto; }

@@ -1,9 +1,9 @@
 # Armageddon events: averting the end
 
-**Status: draft for the owner's review. Nothing here is built.** The deck as it plays today is in
-docs/DECKS.md ("The Armageddon deck as built") and docs/CARDS.md section 4; the ending from 100 on
-is in docs/ARMAGEDDON_ENDING.md. Every number is a first value. This replaces the first draft
-(2026-12-29), in which events raised and lowered the counter.
+**Status: built (2026-12-29), and the rules below are those in the game.** The rules are in
+`crates/ffh-core/src/deck/doom.rs` and `doom_cards.rs` (docs/CARDS.md, section 4), the AI in
+`crates/ffh-ai/src/doom_sites.rs`, the ending from 100 on in docs/ARMAGEDDON_ENDING.md. Every number
+is a first value, and none has been played or measured.
 
 ## 1. What the owner has ruled (2026-12-29)
 
@@ -21,7 +21,8 @@ is in docs/ARMAGEDDON_ENDING.md. Every number is a first value. This replaces th
 - Rejected: a draft rule that sent the counter to 100 at the turn limit and failed the events that had
   not started (section 3).
 
-Everything else below is a proposal.
+Everything else below was proposed with them, and built when the owner approved the whole
+("This all seems sensible and fine. Please build all this.", 2026-12-29).
 
 ## 2. The rule
 
@@ -99,7 +100,9 @@ The leader and the Elohim are natural allies, and an overtaken leader changes si
 - **Defile:** the same, but the event fails at once, and the defiler gets the reward named below.
 - Everyone sees who has begun which, and the turns left. Leaving the tile or losing the unit cancels
   it, and so does a combat unit of another civilization on the tile: standing there blocks.
-- A few events are cleansed by killing what came out of the site instead.
+- A few events are cleansed by killing what came out of the site instead. If what came out leaves the
+  world or changes hands any other way, the event counts as cleansed.
+- The final event starts once the counter has reached 100 *and* every other event has ended.
 
 ### 4.3 Getting there
 
@@ -110,13 +113,12 @@ them. So an unfriendly owner is worth a war, and owning a site before its event 
 ## 5. What the Elohim know
 
 - From turn 1: the game's eight events, the threshold of each, and its site, on the map and on the
-  Armageddon screen. This is for AI Elohim too; today only a human is shown the features.
+  Armageddon screen. This is for AI Elohim too.
 - They still see every other unique feature, as now.
-- Everyone else learns of an event when it starts. **The reveal at 5 points below is removed.** The
+- Everyone else learns of an event when it starts. The reveal at 5 points below is gone. The
   Orrery of Ceridwen still shows the next two, now with their sites.
-- **For that knowledge to hold, an event that was dealt always happens.** Today a card whose
-  condition fails is dealt again. Conditions are checked at the deal instead (on the map, and on the
-  game options), and an event that finds less to strike than expected strikes what is there.
+- **For that knowledge to hold, an event that was dealt always happens.** A card's
+  conditions are checked at the deal (on the map, and on the game options), and an event that finds less to strike than expected strikes what is there.
 
 ## 6. The events
 
@@ -140,6 +142,25 @@ Two cards at the same threshold can share a feature, since a game never has both
 | 90 | Wrath | Odio's Prison | killing the Avatar of Wrath |
 | 90 | The Sundering | Remnants of Patria | the site |
 | 100 | **Apocalypse, the final event** | Seven Pines | the site |
+
+The guards are barbarians. Where the design named none, the build gave the site some:
+
+| Event | Guards |
+|---|---|
+| The Wild Awakens | 3 of the nearest lair's unit |
+| Blight | 3 Diseased Corpses |
+| The Sea Recedes | 3 Drowns |
+| The Scaled Kingdom | 2 Lizardman Rangers of the Kingdom, for the first half of the event |
+| The Brood | 3 Giant Spiders |
+| Volcanic Spring | 2 Fire Elementals |
+| The Blade Returns | 4 Greater Werewolves |
+| The Long Night | 3 Wraiths |
+| Hellfire | 3 demon Champions |
+| The Sky Falls | 3 Fire Elementals |
+| The Sundering | 3 Champions |
+| Apocalypse | the Avatar of Wrath if he lives, and a demon Champion for each failed event (at least 2) |
+
+"As now" below means as the card did before the events had sites.
 
 **The Wild Awakens.** Guards: three of the nearest lair's unit.
 - *Failed:* every lair spawns three units, as the card does now.
@@ -206,7 +227,7 @@ even with the Infernals in play). Each turn one more tile near it becomes hell t
 - *Defiler:* the Gate is yours: a demon Champion joins you every 10 turns while you hold it.
 
 **The Sky Falls.** *Start:* the ten largest cities are named. The Ring lets any unit in while the
-event runs; otherwise it needs level 15, as now.
+event runs, so whoever enters it first may free Brigit; otherwise it needs level 15.
 - *Failed:* the meteors strike, as now.
 - *Defiler:* your cities are spared, and the next largest are struck instead.
 
@@ -229,8 +250,8 @@ Wrath if he lives, and demon Champions, one for each event that failed and at le
 
 ## 7. The Endless Winter
 
-Today Ascension wins when Armageddon's timer runs out. If Armageddon can be averted there may be no
-timer, so to be independent the Winter needs a clock of its own:
+Ascension used to win when Armageddon's timer ran out. If Armageddon can be averted there may be no
+timer, so the Winter has a clock of its own:
 
 - **It runs for 50 turns (Normal) from Ascension.** If Auric Ascended then lives, and his civilization
   holds the city he ascended in, that civilization wins alone.
@@ -241,7 +262,8 @@ timer, so to be independent the Winter needs a clock of its own:
 
 ## 8. The AI
 
-Each event ships with a reasonable AI part; it is not tuned (CLAUDE.md).
+The AI has a reasonable part in each event (docs/AI.md, "Armageddon events"); it is not tuned or
+measured (CLAUDE.md).
 
 - **Which way:** the Elohim and the leader on score cleanse. The demonic side defiles. Everyone else
   cleanses an event that would hurt it more than most, and otherwise defiles if it can get there first.
@@ -254,29 +276,34 @@ Each event ships with a reasonable AI part; it is not tuned (CLAUDE.md).
 
 ## 9. What the player sees
 
-- The top bar's counter gains the tally: `Cleansed 3, Failed 1`.
-- The Armageddon screen: a row for each event with its threshold, site, and result; unknown ones face
-  down; then `Averted: 5 of 8 cleansed, then the final event` or `Can no longer be averted`.
-- On a unit at a site: `Cleanse (3 turns)` and `Defile (3 turns)`, each with its result.
+An event was at first only a line in the messages and a tint on the map. How the player is told now
+(docs/HUMAN.md, "Armageddon events"):
+
+- **It starts:** a dialog with what it does, who guards the site, what cleansing, failing, and
+  defiling it each bring, the turns left, and which of the player's cities it names. `Show` goes to
+  the site.
+- **While it runs:** a chip in the top bar, with the turns left and who is acting there; the site
+  marked on the map with the turns left, and the tiles it names tinted, with notes in their tooltips.
+- **Something happens:** an alert when anyone begins or stops cleansing or defiling, when an event
+  ends and how, and when Armageddon can no longer be averted. Each is in Messages too.
+- **At the site:** the orders `Cleanse (3 turns)` and `Defile (3 turns)`, each with its result.
+- **The counter:** its tooltip has the tally, the events under way, and when the next one comes.
+- **The Armageddon screen:** the tally and what it still takes, then each event with its threshold,
+  site, results, and end; unknown ones say only their threshold.
 - `Cleanse`, `Defile`, and `Averted` are keywords, each with its own reminder box.
 
-## 10. Building it
+## 10. As built
 
-1. **The tally and the final event,** with events that already have a unit to kill: the Horsemen and
-   Wrath. The deal moves into map making, and the features needed are always placed.
-2. **Sites:** cleansing, defiling, guards, and the simplest cards (Blight, Hellfire, the Sundering).
-3. **The rest of the cards,** the Elohim's knowledge, the Winter's clock, and the AI's plan.
+- **Together.** Every event was converted at once: with only some, the tally could not be won fairly.
+- **Saves** (format 114): each event's site, state, units, named tiles, and end turn. An older save is
+  dealt anew the events still ahead of its counter, on features placed then; the ones behind it do
+  not count, so its tally is "more than half" of what is left.
+- **The game option without unique features** leaves out only those without an event.
+- **No Barbarians** leaves out the cards that need them, so some thresholds may have no event. The
+  rule is "more than half" for that reason.
 
-These go to `master` together: with only some cards converted the tally cannot be won or lost fairly.
-
-Known work:
-- The save format: each event's site, state, and end turn.
-- `GAMEOPTION_NO_UNIQUE_IMPROVEMENTS` cannot stay as it is. Either it goes, or it leaves out only the
-  features without an event.
-- **No Barbarians** leaves out the cards that need them, so some thresholds have no event. The rule is
-  "more than half" for that reason.
-- docs/ARMAGEDDON_ENDING.md: what happens at 100, and the Endless Winter.
-
-## 11. For the owner to decide
+## 11. Open
 
 1. **The Endless Winter's length:** 50 turns from Ascension is a first value (section 7).
+2. **The guards' strength,** and whether 3 turns on a site is long enough to be contested.
+3. **The AI's part** has only been checked in built situations, not in played games.

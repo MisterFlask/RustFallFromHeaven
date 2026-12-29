@@ -13,12 +13,12 @@
 //! - **Oath of Fealty** (Merchant, II): an enemy a third as strong becomes the caster's vassal.
 //! - **Call the Aifon** (Merchant, II): the Aifon, the caster's vassal on an unowned coast
 //!   ([`aifon_sites`]); their land units walk on water (the civilization's `unit_promotion`).
-//! - **A04 The Scaled Kingdom** (Armageddon, 30), **A06 The Brood** (30, 50) and **A22 The Falling
-//!   of the Wings** (60): their `valid` and `fire` functions, listed in `deck::doom_cards::CARDS`.
+//! - **The Scaled Kingdom** (Armageddon, 30), **The Brood** (30) and **The Falling of the Wings**
+//!   (60): the births of their civilizations, called by their events' cards (`deck/doom_cards.rs`),
+//!   each near its event's site.
 //!   Their civilizations have no founder ([`Birth::wild`]): the AI plays them, and they know the
 //!   world's techs. The Falling of the Wings brings the Scorched Host (Bhall's fallen seraphim),
-//!   an iconoclastic evil demon faction descending beside the civilization holding the most holy
-//!   cities: normal city growth (no Manes), Cinder Angels spawned by the Pyre from razed cities
+//!   an iconoclastic evil demon faction descending beside the Pyre of the Seraphic: normal city growth (no Manes), Cinder Angels spawned by the Pyre from razed cities
 //!   and slain demons or angels, Flames ignited on scorched tiles, religions purged from its
 //!   cities, and deep grudges with the Infernals and the Mercurians.
 
@@ -60,14 +60,8 @@ pub const SCALED_CITIES: usize = 3;
 pub const SCALED_NEIGHBOUR_RANGE: i32 = 6;
 /// The Scaled Kingdom's attitude modifier toward its neighbours.
 pub const SCALED_NEIGHBOUR_ATTITUDE: i32 = -2;
-/// The Brood's nests: one in each of the largest unowned forest regions.
-pub const BROOD_NESTS: usize = 3;
-/// The fewest forest plots of a region a nest appears in.
-pub const BROOD_FOREST_PLOTS: usize = 8;
 /// The Giant Spiders the Brood starts with.
 pub const BROOD_SPIDERS: usize = 6;
-/// How far from the target civilization's borders the Scorched Host descends.
-pub const SCORCHED_RANGE: i32 = 4;
 /// The Scorched Host's starting gold.
 pub const SCORCHED_GOLD: i32 = 200;
 /// Starting population of the Scorched Host's capital.
@@ -86,9 +80,6 @@ pub const SCORCHED_MERCURIAN_ATTITUDE: i32 = -6;
 pub const SCORCHED_GOOD_ATTITUDE: i32 = -4;
 /// Mutual attitude modifier between the Scorched Host and the Clan of Embers.
 pub const SCORCHED_CLAN_ATTITUDE: i32 = 2;
-
-/// The forest features (the Brood's regions).
-const FORESTS: [&str; 3] = ["FEATURE_FOREST", "FEATURE_FOREST_ANCIENT", "FEATURE_FOREST_NEW"];
 
 /// `PyResult` functions.
 pub fn find_spell(name: &str) -> Option<SpellFn> {
@@ -531,9 +522,24 @@ fn spell_call_the_aifon(g: &mut Game, caster: UnitId, _call: &PyCall) {
 // ---------------------------------------------------------------------------------------------
 // A04 The Scaled Kingdom (Armageddon, 30).
 
-/// The Scaled Kingdom's sites: up to [`SCALED_CITIES`] free sites of the largest unowned region of
-/// jungle and marsh (the hell marsh, Shallows, included).
-pub fn scaled_sites(g: &Game) -> Vec<PlotIdx> {
+/// Up to `n` free sites near `at`, the nearest first (ties: the lower plot index), none within
+/// `MIN_CITY_RANGE` of another.
+pub fn nearest_free_sites(g: &Game, at: PlotIdx, n: usize) -> Vec<PlotIdx> {
+    let mut near: Vec<(i32, PlotIdx)> = g.map.plot_ids().filter(|&q| world::free_site(g, q, None)).map(|q| (dist(g, at, q), q)).collect();
+    near.sort();
+    let mut out: Vec<PlotIdx> = Vec::new();
+    for (_, q) in near {
+        if out.len() < n && !out.iter().any(|&o| too_near(g, o, q)) {
+            out.push(q);
+        }
+    }
+    out
+}
+
+/// The Scaled Kingdom's sites: up to [`SCALED_CITIES`] free sites of the unowned region of jungle
+/// and marsh (the hell marsh, Shallows, included) nearest `at` that has room for them all; with
+/// none, the free sites nearest `at`.
+pub fn scaled_sites(g: &Game, at: PlotIdx) -> Vec<PlotIdx> {
     let d = g.d;
     let jungle = d.ty::<FeatureType>("FEATURE_JUNGLE");
     let marsh: Vec<TerrainType> = ["TERRAIN_MARSH", "TERRAIN_SHALLOWS"].iter().filter_map(|n| d.ty::<TerrainType>(n)).collect();
@@ -541,15 +547,11 @@ pub fn scaled_sites(g: &Game) -> Vec<PlotIdx> {
         let pl = &g.map.plots[q];
         (jungle.is_some() && pl.feature_type == jungle) || pl.terrain_type.is_some_and(|t| marsh.contains(&t))
     };
-    match world::largest_region(g, swamp) {
-        Some(region) => world::best_sites(g, &region, SCALED_CITIES, None, &[]),
-        None => Vec::new(),
-    }
-}
-
-/// The Scaled Kingdom is played where its region has room for its three cities.
-pub fn valid_scaled_kingdom(g: &Game) -> bool {
-    scaled_sites(g).len() == SCALED_CITIES
+    let mut regions: Vec<(i32, Vec<PlotIdx>)> =
+        world::regions(g, swamp).into_iter().map(|r| (r.iter().map(|&q| dist(g, at, q)).min().unwrap_or(i32::MAX), r)).collect();
+    regions.sort();
+    let sites = regions.iter().map(|(_, r)| world::best_sites(g, r, SCALED_CITIES, None, &[])).find(|s| s.len() == SCALED_CITIES);
+    sites.unwrap_or_else(|| nearest_free_sites(g, at, SCALED_CITIES))
 }
 
 /// The civilizations whose land lies within `range` plots of a city of `p`'s.
@@ -558,14 +560,14 @@ fn neighbours(g: &Game, p: PlayerId, range: i32) -> Vec<PlayerId> {
     world::civ_players(g).into_iter().filter(|&q| q != p && cities.iter().any(|&c| world::within_range_of_borders(g, q, c, range))).collect()
 }
 
-/// The Scaled Kingdom rises in its region: up to three cities, each with a Palisade and two
+/// The Scaled Kingdom rises near `at` ([`scaled_sites`]): up to three cities, each with a Palisade and two
 /// Lizardman Rangers, with the Slitherking; it knows the world's techs and those its Rangers need,
-/// and has -2 attitude toward the civilizations whose land is within 6 plots of its cities.
-pub fn fire_scaled_kingdom(g: &mut Game, _: usize) {
+/// and has -2 attitude toward the civilizations whose land is within 6 plots of its cities. Its player; `None` without a free site in the world.
+pub fn fire_scaled_kingdom(g: &mut Game, at: PlotIdx) -> Option<PlayerId> {
     let d = g.d;
-    let sites = scaled_sites(g);
+    let sites = scaled_sites(g, at);
     if sites.is_empty() {
-        return;
+        return None;
     }
     let mut b = Birth::wild(d.t("CIVILIZATION_SCALED_KINGDOM"), d.t("LEADER_SLITHERKING"));
     b.found = sites.iter().map(|&q| city(d, q, &["BUILDING_PALISADE"], &["UNIT_LIZARDMAN_RANGER", "UNIT_LIZARDMAN_RANGER"])).collect();
@@ -577,86 +579,26 @@ pub fn fire_scaled_kingdom(g: &mut Game, _: usize) {
     for q in neighbours(g, np, SCALED_NEIGHBOUR_RANGE) {
         g.players[np].ai_attitude_extra[q] += SCALED_NEIGHBOUR_ATTITUDE;
     }
+    Some(np)
 }
 
 // ---------------------------------------------------------------------------------------------
-// A06 The Brood (Armageddon, 30 then 50).
+// A06 The Brood (Armageddon, 30).
 
 /// The Spider Nest, the Brood's lair.
 pub fn spider_nest(d: &GameData) -> Option<ImprovementType> {
     d.ty::<ImprovementType>("IMPROVEMENT_SPIDER_NEST")
 }
 
-/// Where the nests appear: in each of the [`BROOD_NESTS`] largest unowned forest regions of
-/// [`BROOD_FOREST_PLOTS`] forest plots or more, its best free site (none near another nest's).
-pub fn nest_sites(g: &Game) -> Vec<PlotIdx> {
-    let forests: Vec<FeatureType> = FORESTS.iter().filter_map(|n| g.d.ty::<FeatureType>(n)).collect();
-    let mut out: Vec<PlotIdx> = Vec::new();
-    for region in world::regions(g, |g, q| g.map.plots[q].feature_type.is_some_and(|f| forests.contains(&f))) {
-        if out.len() >= BROOD_NESTS || region.len() < BROOD_FOREST_PLOTS {
-            break;
-        }
-        if let Some(&q) = world::best_sites(g, &region, 1, None, &out).first() {
-            out.push(q);
-        }
-    }
-    out
-}
-
-/// The Brood brings barbarians (its nests' spiders): played only with barbarians and a forest
-/// region for a nest.
-pub fn valid_brood(g: &Game) -> bool {
-    !g.is_option(GameOptionType::GAMEOPTION_NO_BARBARIANS) && spider_nest(g.d).is_some() && !nest_sites(g).is_empty()
-}
-
-/// The nests the Brood takes: every Spider Nest still standing on land, none within
-/// `MIN_CITY_RANGE` of a city or of another taken nest (plot order).
-pub fn brood_sites(g: &Game) -> Vec<PlotIdx> {
-    let Some(nest) = spider_nest(g.d) else { return Vec::new() };
-    let range = g.d.defines.min_city_range;
-    let mut out: Vec<PlotIdx> = Vec::new();
-    for q in g.map.plot_ids() {
-        if g.map.plots[q].improvement_type != Some(nest) || g.plot_is_water(q) || out.iter().any(|&o| too_near(g, o, q)) {
-            continue;
-        }
-        let (x, y) = g.map.xy(q);
-        let city_near = (-range..=range).any(|dx| (-range..=range).any(|dy| g.plot_xy(x, y, dx, dy).is_some_and(|t| g.map.plots[t].plot_city.is_some())));
-        if !city_near {
-            out.push(q);
-        }
-    }
-    out
-}
-
-/// Stage 0 (30): a Spider Nest appears at each [`nest_sites`] plot. Stage 1 (50): each nest still
-/// standing becomes a city of the Brood, with six Giant Spiders shared among them and the Spider
-/// Queen; nothing when no nest stands.
-pub fn fire_brood(g: &mut Game, stage: usize) {
+/// The Brood is born at `at`, or on the free site nearest it: a city with six Giant Spiders and the
+/// Spider Queen. Its player; `None` without a free site in the world.
+pub fn fire_brood(g: &mut Game, at: PlotIdx) -> Option<PlayerId> {
     let d = g.d;
-    let Some(nest) = spider_nest(d) else { return };
-    let turn = g.game_turn();
-    if stage == 0 {
-        for q in nest_sites(g) {
-            g.plot_set_improvement_type(q, Some(nest));
-            let (x, y) = g.map.xy(q);
-            g.log.msg_to(turn, Audience::Everyone, || format!("The Brood: a Spider Nest appears at ({x}, {y})."));
-        }
-        return;
-    }
-    let sites = brood_sites(g);
-    if sites.is_empty() {
-        g.log.msg_to(turn, Audience::Everyone, || "The Brood: no nest stands.".to_string());
-        return;
-    }
+    let site = nearest_free_sites(g, at, 1).first().copied()?;
     let mut b = Birth::wild(d.t("CIVILIZATION_BROOD"), d.t("LEADER_SPIDER_QUEEN"));
-    b.found = sites.iter().map(|&q| city(d, q, &[], &[])).collect();
-    let spider = d.t::<UnitType>("UNIT_BROOD_SPIDER");
-    let n = b.found.len();
-    for i in 0..BROOD_SPIDERS {
-        b.found[i % n].units.push(NewUnit::of(spider));
-    }
+    b.found = vec![city(d, site, &[], &["UNIT_BROOD_SPIDER"; BROOD_SPIDERS])];
     b.hero = Some(unit(d, "UNIT_SPIDER_QUEEN"));
-    world::birth(g, &b);
+    Some(world::birth(g, &b))
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -899,58 +841,16 @@ pub fn scorched_after_battle(g: &mut Game, pyre: &[(PlayerId, usize)], winning_o
     }
 }
 
-/// The civilization the Scorched Host descends beside: the living civilization with a city holding
-/// the most holy cities; ties broken by most cities following its state religion (or any religion
-/// if none), then largest total population, then lower player id.
-pub fn scorched_target(g: &Game) -> Option<PlayerId> {
-    let d = g.d;
-    world::civ_players(g)
-        .into_iter()
-        .filter(|&p| !g.players[p].cities.is_empty())
-        .max_by_key(|&p| {
-            let holy_cities = d.religions.keys().filter(|&r| g.get_holy_city(r).is_some_and(|c| g.cities[c].owner == p)).count();
-            let state_rel = g.player_get_state_religion(p);
-            let rel_cities = g.players[p]
-                .cities
-                .iter()
-                .filter(|&&c| {
-                    g.cities.contains(c)
-                        && match state_rel {
-                            Some(r) => g.cities[c].has_religion[r],
-                            None => d.religions.keys().any(|r| g.cities[c].has_religion[r]),
-                        }
-                })
-                .count();
-            let total_pop: i32 = g.players[p].cities.iter().filter(|&&c| g.cities.contains(c)).map(|&c| g.cities[c].population).sum();
-            (holy_cities, rel_cities, total_pop, Reverse(p))
-        })
-}
-
-/// Where the Scorched Host descends beside `target`: the best free site (unowned) within
-/// [`SCORCHED_RANGE`] plots of its borders.
-pub fn scorched_site(g: &Game, target: PlayerId) -> Option<PlotIdx> {
-    let near = world::land_near_borders(g, target, SCORCHED_RANGE);
-    world::best_sites(g, &near, 1, None, &[]).first().copied()
-}
-
-/// The Scorched Host is played with a free site beside its target civilization.
-pub fn valid_scorched_host(g: &Game) -> bool {
-    scorched_civ(g.d).is_some() && scorched_target(g).is_some_and(|p| scorched_site(g, p).is_some())
-}
-
-/// The Scorched Host descends on the best free site beside the civilization holding the most holy
-/// cities ([`scorched_target`], [`scorched_site`]), without a founder (the AI plays it; it knows
-/// the world's techs and Iron Working): a size-3 walled capital surrounded by Flames, Sariel, two
-/// Cinder Angels, two Longbowmen, a Settler, a Worker, and [`SCORCHED_GOLD`] gold; +5 Armageddon
+/// The Scorched Host descends on the free site nearest `at`, without a founder (the AI plays it; it
+/// knows the world's techs and Iron Working): a size-3 walled capital surrounded by Flames, Sariel,
+/// two Cinder Angels, two Longbowmen, a Settler, a Worker, and [`SCORCHED_GOLD`] gold; +5 Armageddon
 /// counter, on top of the 5 Sariel himself adds while he lives; mutual grudges with the Infernals (-6)
-/// and Mercurians (-6), -4 toward Good, and +2 with the Clan of Embers.
-pub fn fire_scorched_host(g: &mut Game, _: usize) {
+/// and Mercurians (-6), -4 toward Good, and +2 with the Clan of Embers. Sariel; `None` without a
+/// free site in the world.
+pub fn fire_scorched_host(g: &mut Game, at: PlotIdx) -> Option<UnitId> {
     let d = g.d;
-    if !valid_scorched_host(g) {
-        return;
-    }
-    let (Some(scorched), Some(target)) = (scorched_civ(d), scorched_target(g)) else { return };
-    let Some(site) = scorched_site(g, target) else { return };
+    let scorched = scorched_civ(d)?;
+    let site = nearest_free_sites(g, at, 1).first().copied()?;
     let mut b = Birth::wild(scorched, d.t("LEADER_SARIEL"));
     let mut cap = city(
         d,
@@ -988,7 +888,8 @@ pub fn fire_scorched_host(g: &mut Game, _: usize) {
         g.change_global_counter(change);
     }
     let turn = g.game_turn();
-    let by = g.player_get_civilization_description(target);
-    let to = g.audience_met(g.players[target].team);
-    g.log.msg_to(turn, to, || format!("The sky splits in fire beside {by}: the Scorched Host descends."));
+    let xy = g.map.xy(site);
+    g.log.msg_to_at(turn, Audience::Everyone, xy, crate::log::LogMark::City, || "The sky splits in fire: the Scorched Host descends.".to_string());
+    let sariel = d.t::<UnitType>("UNIT_SARIEL");
+    g.players[np].units.iter().copied().find(|&u| g.units[u].unit_type == sariel)
 }

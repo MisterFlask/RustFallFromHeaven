@@ -613,6 +613,11 @@ impl Game {
             total_health -= health;
         }
 
+        // Not in FFH2: the Armageddon event Blight (docs/ARMAGEDDON_EVENTS.md).
+        if self.doom_blights(city.owner) {
+            total_health -= crate::deck::doom_cards::BLIGHT_HEALTH;
+        }
+
         health = city.fresh_water_bad_health;
         if health < 0 {
             total_health += health;

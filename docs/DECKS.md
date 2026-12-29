@@ -74,22 +74,20 @@ What each Wonder gives: docs/STRONGHOLD_WONDERS.md.
 
 ## The Armageddon deck as built
 
-In play, unchanged by the end of the great-person deck. One card a slot is dealt on the first turn,
-shown when the counter is within 5 of the slot, and played when the counter reaches it (docs/CARDS.md,
-section 4):
+Since 2026-12-29 each card is an event that players can end at a unique feature of the map
+(docs/ARMAGEDDON_EVENTS.md: rules, sites, and results). One card a slot is dealt with the map:
 
 | Slot | Cards (one is dealt) |
 |---|---|
-| 10 | none |
 | 20 | The Wild Awakens |
-| 30 | Blight; The Sea Recedes; The Scaled Kingdom; The Brood (again at 50) |
-| 40 | The Four Horsemen (again at 50, 60 and 70); Volcanic Spring; Werewolf Moon |
+| 30 | Blight; The Sea Recedes; The Scaled Kingdom; The Brood |
+| 40 | The Four Horsemen (again at 50, 60, and 70); Volcanic Spring; Werewolf Moon |
 | 50 | The Blade Returns |
 | 60 | The Falling of the Wings (the Scorched Host; the Court of Mammon until 2026-12-05) |
-| 70 | none but the Horsemen's last stage |
+| 70 | The Long Night |
 | 80 | Hellfire; The Sky Falls |
 | 90 | Wrath; The Sundering |
-| 100 | Apocalypse; The Long Night |
+| 100 | Apocalypse, the final event |
 
 Five are FFH2's (Blight, the Horsemen, Hellfire, Wrath, Apocalypse). Built and then cut by the owner
 (2026-11-08): The Godless Age, The Gathering, The Twilight of the Gods, The Lairs Deepen, The Second
@@ -481,9 +479,8 @@ would open up. Some partial versions exist, and the entry says so.
 - **Intelligence.** How much a civ knows about another: its army, gold, plans, cards, Unrest.
   Embassies, Informers and the Ledger buy it.
 - **Forecasts.** What is coming, shown in advance: the next Armageddon card, the heir's traits,
-  a famine. The roguelike principle's "warning" leg. (Built for the Armageddon deck: a card is
-  revealed within 5 of its slot, and the Orrery of Ceridwen shows two more: docs/CARDS.md
-  section 4.)
+  a famine. The roguelike principle's "warning" leg. (Built for the Armageddon deck: the
+  Elohim know every event, and the Orrery of Ceridwen shows the next two: docs/CARDS.md section 4.)
 
 **Magic**
 - **A mana pool.** Spells cost mana from a civ's or a city's pool, filled by nodes. Today a

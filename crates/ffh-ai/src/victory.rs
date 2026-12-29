@@ -805,8 +805,10 @@ pub fn plan_ours(g: &Game, p: PlayerId) -> Plan {
         return Plan::default();
     }
     let left = turns_left(g);
-    // The ending: a lifeboat (or the Endless Winter) we hold is our victory, due when the timer runs out.
+    // The ending: a lifeboat (or the Endless Winter) we hold is our victory, due when the timer (the
+    // winter's clock) runs out.
     if crate::ending::stance(g, p) == crate::ending::Stance::Hold {
+        let left = g.winter_turns_left().filter(|_| g.winter_holder() == Some(pl.team)).unwrap_or(left);
         return Plan { ours: Some(Race { goal: Goal::Lifeboat, eta: left }), rival: None };
     }
     // A victory in the turns left, or a lifeboat of our own in time: the nearest.
@@ -996,9 +998,8 @@ pub fn culture_slider(g: &Game, p: PlayerId) -> i32 {
     culture_bid(g, p).map_or(0, |b| b.slider)
 }
 
-/// Extra defenders city `c` keeps for our goal: two in a city with a lifeboat wonder, or where our
-/// Auric ascended, before the
-/// counter reaches 100 (after it, `ending::guard`); and, once our goal is near enough for the
+/// Extra defenders city `c` keeps for our goal: two in a city with a lifeboat wonder
+/// before the ending (in it, and where our Auric ascended, `ending::guard`); and, once our goal is near enough for the
 /// other civs to come for it (within [`threat_horizon`] plus 30 turns), two in the cities that
 /// carry it -- the culture lifeboat's city, those with or building a tower, the Altar's.
 pub fn guard(g: &Game, c: CityId) -> i32 {
@@ -1014,8 +1015,7 @@ pub fn guards(g: &Game, p: PlayerId) -> std::collections::BTreeMap<CityId, i32> 
 
 /// [`guard`], with our goal as `ours` works it out.
 fn guard_for(g: &Game, c: CityId, ours: impl Fn() -> Option<Race>) -> i32 {
-    let throne = |g: &Game| g.winter_city() == Some(c) && g.winter_holder() == Some(g.players[g.cities[c].owner].team);
-    if !g.armageddon_began() && (g.city_is_lifeboat_site(c) || throne(g)) {
+    if !g.armageddon_began() && g.city_is_lifeboat_site(c) {
         return 2;
     }
     let p = g.cities[c].owner;

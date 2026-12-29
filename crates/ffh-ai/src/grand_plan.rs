@@ -110,7 +110,7 @@ fn counter_off(g: &Game) -> bool {
 /// rise and three quarters again for what the civilizations add (the clock made 57 of the 100
 /// points in 47 games: docs/AI_LOG.md, "The doom clock at half its rate"). Switched off, it stays.
 pub fn counter_at_limit(g: &Game) -> i32 {
-    if g.armageddon_began() || g.max_turns() <= 0 {
+    if g.armageddon.reached || g.max_turns() <= 0 {
         return 100;
     }
     if counter_off(g) {
@@ -126,7 +126,7 @@ fn is_elohim(g: &Game, p: PlayerId) -> bool {
 
 /// Would `p` win at the turn limit without Armageddon, by the scores of today?
 fn wins_at_limit(g: &Game, p: PlayerId) -> bool {
-    g.turn_limit_winners().contains(&g.players[p].team)
+    g.averted_winners().contains(&g.players[p].team)
 }
 
 /// Do `p` and `other` win together: at the turn limit, one of them working for it (`p`, or an AI

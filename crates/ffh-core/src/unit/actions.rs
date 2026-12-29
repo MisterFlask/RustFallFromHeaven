@@ -719,9 +719,9 @@ impl Game {
             return 0;
         }
 
-        // Not in FFH2: the Armageddon card The Long Night, no healing outside cities for the rest
-        // of the game (docs/CARDS.md).
-        if city.is_none() && self.doom_fired(crate::deck::doom_cards::LONG_NIGHT) {
+        // Not in FFH2: the Armageddon event The Long Night, no healing outside cities
+        // (docs/ARMAGEDDON_EVENTS.md).
+        if city.is_none() && self.doom_night_strikes(Some(self.units[u].owner)) {
             return 0;
         }
         // Card: the Weather Engine's Blizzard (docs/CARDS.md): no healing under it.

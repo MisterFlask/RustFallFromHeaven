@@ -62,6 +62,29 @@ impl RitualNews {
     }
 }
 
+/// What became of an Armageddon event, in its news.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DoomNews {
+    Started,
+    /// Someone began or stopped cleansing or defiling it.
+    Act,
+    Cleansed,
+    Failed,
+}
+
+impl DoomNews {
+    pub const ALL: [DoomNews; 4] = [DoomNews::Started, DoomNews::Act, DoomNews::Cleansed, DoomNews::Failed];
+
+    pub fn verb(self) -> &'static str {
+        match self {
+            DoomNews::Started => "started",
+            DoomNews::Act => "act",
+            DoomNews::Cleansed => "cleansed",
+            DoomNews::Failed => "failed",
+        }
+    }
+}
+
 /// What a message links to.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum LogTag {
@@ -71,6 +94,8 @@ pub enum LogTag {
     Battle(u32),
     /// A world ritual's news.
     Ritual(RitualNews),
+    /// An Armageddon event's news (docs/ARMAGEDDON_EVENTS.md).
+    Doom(DoomNews),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -189,6 +214,15 @@ impl GameLog {
             return;
         }
         self.push(LogEntry { audience, at: Some(at), mark, ..LogEntry::new(turn, None, f()) });
+    }
+}
+
+impl GameLog {
+    /// An Armageddon event's news, to everyone (`at`: its site).
+    pub fn msg_doom(&mut self, turn: i32, at: Option<(i32, i32)>, news: DoomNews, f: impl FnOnce() -> String) {
+        if self.enabled {
+            self.push(LogEntry { audience: Audience::Everyone, at, tag: LogTag::Doom(news), ..LogEntry::new(turn, None, f()) });
+        }
     }
 }
 

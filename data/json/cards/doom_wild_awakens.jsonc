@@ -3,6 +3,9 @@
 {
   "text": {
     "TXT_KEY_DOOM_WILD_AWAKENS": "The Wild Awakens",
-    "TXT_KEY_DOOM_WILD_AWAKENS_HELP": "Every lair spawns three of its units at once, all barbarian: Barrow (Skeleton), Bear Den (Bear), Goblin Fort (Goblin), Hellfire (Champion), Lion Den (Lion), Ruins (Lizardman). A lair with another civilization's unit on it spawns none. Not played without barbarians."
+    "TXT_KEY_DOOM_WILD_AWAKENS_HELP": "Three of the nearest lair's units guard the Dragon Bones.",
+    "TXT_KEY_DOOM_WILD_AWAKENS_CLEANSED": "The lairs stay as they are.",
+    "TXT_KEY_DOOM_WILD_AWAKENS_FAILED": "Every lair that no civilization's unit stands on spawns 3 of its units.",
+    "TXT_KEY_DOOM_WILD_AWAKENS_DEFILED": "The spawned units do not attack you for [TURNS=30] turns.\n3 of the guards' unit join you."
   }
 }

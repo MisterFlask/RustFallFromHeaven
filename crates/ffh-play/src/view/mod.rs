@@ -574,6 +574,11 @@ pub fn unit_json(v: &Viewer, u: UnitId) -> Json {
             let n = g.unit_get_immobile_timer(u);
             j.set("breaking_ice", format!("Breaking ice: {}.", if n == 1 { "1 turn".to_string() } else { format!("{n} turns") }));
         }
+        // What it does at an Armageddon event's site (`Cleansing The Blight: 2 turns.`).
+        if let Some((i, a)) = g.unit_doom_acting(u) {
+            let left = if a.left == 1 { "1 turn".to_string() } else { format!("{} turns", a.left) };
+            j.set("doom_act", format!("{} {}: {left}.", if a.defile { "Defiling" } else { "Cleansing" }, g.doom_slot_name(i)));
+        }
     }
     // Engagement combat: its role, A, Dv and max HP (`hp` / `max_hp` stay the duel's percent).
     battles::unit_fields(g, u, &mut j);
@@ -704,6 +709,8 @@ pub fn view(v: &Viewer, ctx: &Ctx) -> Json {
     crate::jobj! {
         "view_version" => view_version,
         "turn" => g.game_turn(),
+        // What the texts' `[TURNS=n]` (turns at Normal speed) are in this game, in percent.
+        "turn_percent" => g.d.game_speeds[g.game_speed_type()].victory_delay_percent,
         "year" => g.game_turn_year(),
         "reveal" => v.reveal,
         "me" => me(v),

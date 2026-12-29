@@ -20,12 +20,15 @@ const FRAGMENTS: &[(&str, &[&str])] = &[
     ("KEYWORD_RITUAL", &["switching production loses all progress", "progress is lost if the city switches", "switches to building something else", "hurried with gold", "cannot be hurried", "production is lost", "first build", "off the head of the queue", "reveals this city's tile", "visible to every player"]),
     ("KEYWORD_WORLD_RITUAL", &["limit 1 in progress per player", "one in progress per player", "cost doubles after each completion", "doubles the next cost", "doubles its next cost", "all players are notified", "every player is told"]),
     // The Armageddon counter (docs/CARDS.md, section 4).
-    ("KEYWORD_ARMAGEDDON_COUNTER", &["100 over 600 turns", "raised or lowered by"]),
+    ("KEYWORD_ARMAGEDDON_COUNTER", &["100 over [turns=600]", "raised or lowered by"]),
     // The Armageddon ending (docs/ARMAGEDDON_ENDING.md).
-    ("KEYWORD_ARMAGEDDON", &["the counter no longer changes", "a timer of 100 turns", "held by a neutral garrison"]),
+    ("KEYWORD_ARMAGEDDON", &["the counter no longer changes", "a timer of [turns=100]", "held by a neutral garrison"]),
     ("KEYWORD_LIFEBOAT", &["a city that survives armageddon", "a razed lifeboat is gone for good", "counts for its master"]),
     ("KEYWORD_ENDLESS_WINTER", &["where he ascended", "ends for good if", "wins alone"]),
-    ("KEYWORD_ARMAGEDDON_CARD", &["each 10-point threshold", "within 5 of its threshold", "reaches its threshold"]),
+    ("KEYWORD_ARMAGEDDON_CARD", &["up to eight in a game", "fails unless it was cleansed"]),
+    ("KEYWORD_CLEANSE", &["for 3 turns: the event ends"]),
+    ("KEYWORD_DEFILE", &["for 3 turns: the event fails"]),
+    ("KEYWORD_AVERTED", &["more than half of the game's"]),
     // Trade (docs/TRADE.md, section 9).
     // Inspiration (docs/PORTING.md, "Inspiration").
     ("KEYWORD_INSPIRED", &["still needed to reach it", "research done is kept"]),

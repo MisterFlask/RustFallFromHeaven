@@ -149,6 +149,9 @@ impl Game {
         self.mapgen_add_bonuses();
         self.mapgen_add_goodies();
 
+        // This game's (docs/ARMAGEDDON_EVENTS.md): the Armageddon events, with the unique features
+        // that are their sites. GAMEOPTION_NO_UNIQUE_IMPROVEMENTS leaves out only the others.
+        self.doom_deal();
         // FfH: Added by Kael 10/04/2008
         if !self.is_option(GameOptionType::GAMEOPTION_NO_UNIQUE_IMPROVEMENTS) {
             self.mapgen_add_unique_improvements();
@@ -719,7 +722,8 @@ impl Game {
         let mut valid = true;
         let chance = d.defines.improvement_unique_chance + d.worlds[self.setup.world_size].unique_feature_chance;
         for imp in d.improvements.keys() {
-            if !d.improvements[imp].unique {
+            // (This game's: an Armageddon event's site is on the map already.)
+            if !d.improvements[imp].unique || self.map.plot_ids().any(|q| self.map.plots[q].improvement_type == Some(imp)) {
                 continue;
             }
             let mut best_value = 0;

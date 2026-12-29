@@ -734,7 +734,7 @@ fn apply_amurite_trial1(g: &mut Game, _event: EventType, data: &EventTriggeredDa
 }
 
 /// This game's Armageddon deck (docs/DECKS.md, `deck::doom`) fires FFH2's Armageddon events as
-/// its cards: `name` is the callback (`doArmageddonBlight`, ...), run for player `p` with the
+/// its cards: `name` is the callback (`doArmageddonHellfire`, ...), run for player `p` with the
 /// trigger data a counter trigger has (no city, plot or unit).
 pub(crate) fn armageddon_effect(g: &mut Game, name: &str, p: PlayerId) {
     let trigger = g.d.event_triggers.keys().next().expect("an event trigger");
@@ -757,13 +757,8 @@ pub(crate) fn armageddon_effect(g: &mut Game, name: &str, p: PlayerId) {
     };
     let f: fn(&mut Game, &EventTriggeredData, PlayerId) = match name {
         "doArmageddonApocalypse" => do_armageddon_apocalypse,
-        "doArmageddonArs" => do_armageddon_ars,
-        "doArmageddonBlight" => do_armageddon_blight,
-        "doArmageddonBuboes" => do_armageddon_buboes,
         "doArmageddonHellfire" => do_armageddon_hellfire,
-        "doArmageddonStephanos" => do_armageddon_stephanos,
         "doArmageddonWrath" => do_armageddon_wrath,
-        "doArmageddonYersinia" => do_armageddon_yersinia,
         _ => panic!("no Armageddon effect {name}"),
     };
     f(g, &data, p);

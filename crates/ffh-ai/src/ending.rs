@@ -1,5 +1,5 @@
 //! The Armageddon ending (docs/ARMAGEDDON_ENDING.md; docs/AI.md, "The Armageddon ending"): what
-//! a civilization does once the counter has reached 100. Given with the rules, not measured
+//! a civilization does once Armageddon has begun, or the Endless Winter has. Given with the rules, not measured
 //! (docs/AI.md, "How AI changes are checked": a rules change gets something reasonable).
 //!
 //! Each civilization has a [`Stance`]: it holds a lifeboat and keeps it, it seeks one, or (the
@@ -57,7 +57,7 @@ pub const REACH: i32 = 40;
 /// the holder is more than this much stronger (with nothing else to win, the bar is low).
 pub const WAR_RATIO: i64 = 400;
 /// The longest a civilization prepares its war on the Endless Winter's holder before declaring it,
-/// ready or not, in turns (40 for any other war): the timer is 67 turns at Quick.
+/// ready or not, in turns (40 for any other war): the winter's clock is 33 turns at Quick.
 pub const THRONE_WAIT: i32 = 12;
 
 /// Is `p` one that wins only the demonic way?
@@ -71,10 +71,16 @@ fn lifeboats(g: &Game) -> Vec<(CityId, Option<TeamId>)> {
     g.lifeboats_standing().iter().filter_map(|l| g.map.plots[l.plot].plot_city.filter(|&c| g.cities.contains(c)).map(|c| (c, g.lifeboat_holder(l.plot)))).collect()
 }
 
-/// The city of the Endless Winter `p` wants taken, once Armageddon has begun: another team would
+/// Is there an ending to play for: Armageddon has begun, or the Endless Winter runs (on a clock of its
+/// own, whatever the Armageddon events do)?
+pub fn under_an_ending(g: &Game) -> bool {
+    g.armageddon_began() || g.winter().is_some()
+}
+
+/// The city of the Endless Winter `p` wants taken, from the Ascension on: another team would
 /// win by it, or it is Auric's own civilization's to win back.
 pub fn throne(g: &Game, p: PlayerId) -> Option<CityId> {
-    if !g.armageddon_began() || !wants_to_win(g, p) {
+    if !wants_to_win(g, p) {
         return None;
     }
     let c = g.winter_city()?;
@@ -117,12 +123,13 @@ fn wants_to_win(g: &Game, p: PlayerId) -> bool {
 }
 
 pub fn stance(g: &Game, p: PlayerId) -> Stance {
-    if !g.armageddon_began() {
+    let pl = &g.players[p];
+    if !under_an_ending(g) || !wants_to_win(g, p) {
         return Stance::None;
     }
-    let pl = &g.players[p];
-    if !wants_to_win(g, p) {
-        return Stance::None;
+    // (Before Armageddon only the Endless Winter can be held, and only its city is a target.)
+    if !g.armageddon_began() {
+        return if g.winter_holder() == Some(pl.team) { Stance::Hold } else { Stance::None };
     }
     let sides = g.player_sides(p);
     if !sides.mortal {
@@ -163,7 +170,7 @@ pub fn targets(g: &Game, p: PlayerId) -> Vec<CityId> {
 
 /// Is city `c` one `p` wants taken ([`targets`])?
 pub fn is_target(g: &Game, p: PlayerId, c: CityId) -> bool {
-    g.armageddon_began() && (g.city_is_lifeboat(c) || g.winter_city() == Some(c) || g.city_ending_ritual(c).is_some()) && targets(g, p).contains(&c)
+    under_an_ending(g) && (g.city_is_lifeboat(c) || g.winter_city() == Some(c) || g.city_ending_ritual(c).is_some()) && targets(g, p).contains(&c)
 }
 
 /// The owner of the Endless Winter's city, when `p` wants it taken and can reach its owner.
@@ -191,7 +198,7 @@ pub fn truce(g: &Game, p: PlayerId, enemy: TeamId) -> bool {
 /// Can `p` still win the ending, as a vassal could not? Then it becomes nobody's vassal, however badly
 /// its war goes: a vassal loses as surely as the dead do, and its lifeboat counts for its master.
 pub fn stays_free(g: &Game, p: PlayerId) -> bool {
-    stance(g, p) != Stance::None
+    stance(g, p) != Stance::None || throne(g, p).is_some()
 }
 
 /// Would team `enemy` win by the Endless Winter as things stand, `p` losing? Then `p` makes no peace
@@ -225,7 +232,7 @@ fn wonder_only(g: &Game, c: CityId) -> bool {
 
 /// Extra campaign value of city `c` for `p`.
 pub fn city_bonus(g: &Game, p: PlayerId, c: CityId) -> i32 {
-    if g.armageddon_began() && throne(g, p) == Some(c) {
+    if throne(g, p) == Some(c) {
         THRONE_VALUE
     } else if is_target(g, p, c) {
         if wonder_only(g, c) { WONDER_UNDER_WAY_VALUE } else { LIFEBOAT_VALUE }
@@ -237,9 +244,6 @@ pub fn city_bonus(g: &Game, p: PlayerId, c: CityId) -> i32 {
 /// Extra defenders city `c` keeps: the Endless Winter's in its holder's hands; a lifeboat its owner holds on to, or Carcosa in the demonic
 /// side's hands (it cannot be razed, so they win only by keeping it from the mortals).
 pub fn guard(g: &Game, c: CityId) -> i32 {
-    if !g.armageddon_began() {
-        return 0;
-    }
     if g.winter_city() == Some(c) && g.winter_holder() == Some(g.players[g.cities[c].owner].team) {
         return THRONE_GUARD;
     }

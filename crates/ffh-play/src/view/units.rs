@@ -312,6 +312,12 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
         push("target", enabled, cmd, extra);
     }
 
+    // Cleanse and Defile (docs/ARMAGEDDON_EVENTS.md), where a selected unit stands on the site of
+    // a running event.
+    for (enabled, cmd, extra) in doom_actions(v, units) {
+        push("doom", enabled, cmd, extra);
+    }
+
     // Commands without data.
     for i in 0..CommandType::NUM {
         let c = CommandType::from_usize(i);
@@ -566,6 +572,53 @@ fn summon_choices(g: &Game, h: PlayerId, units: &[UnitId]) -> Vec<(SpellType, bo
     }
     out.sort_by_key(|&(s, _)| std::cmp::Reverse(g.d.battle_summon_strength(s)));
     out
+}
+
+/// Why unit `u` of the human's cannot start to cleanse (or `defile`) the event it stands at, as a
+/// sentence; `None` when it can.
+pub fn doom_act_refusal(g: &Game, u: UnitId, defile: bool) -> Option<String> {
+    if g.unit_in_route(u) || selection::is_busy(g, &[u]) {
+        return Some("A selected unit is in combat or on a trade route.".to_string());
+    }
+    if let Some((_, a)) = g.unit_doom_acting(u).filter(|(_, a)| a.defile == defile) {
+        return Some(format!("Under way: {} left.", if a.left == 1 { "1 turn".to_string() } else { format!("{} turns", a.left) }));
+    }
+    g.unit_doom_act_refusal(u, defile).map(|r| crate::view::reasons::doom_act_refusal_text(g, r))
+}
+
+/// The Cleanse and Defile actions of a selection (`doom` action fields: `doom` (`cleanse` or
+/// `defile`), `label`, `help`, `reminders`, `why` when disabled), each with whether it is enabled
+/// and its `doom_act` command, for the first selected unit that can do it; none when no selected unit
+/// that could hold a site stands on a running event's.
+fn doom_actions(v: &Viewer, units: &[UnitId]) -> Vec<(bool, Json, Json)> {
+    let g = v.g;
+    let d = g.d;
+    let able: Vec<UnitId> = units.iter().copied().filter(|&u| g.unit_can_hold_site(u) && g.unit_plot_opt(u).is_some_and(|q| g.doom_event_at(q).is_some())).collect();
+    let Some(&first) = able.first() else { return Vec::new() };
+    let slot = g.unit_plot_opt(first).and_then(|q| g.doom_event_at(q));
+    let Some((c, _)) = slot.and_then(|i| g.doom_slot_card(i)) else { return Vec::new() };
+    let text = |suffix: &str| crate::names::text(d, &format!("TXT_KEY_{}_{suffix}", c.key)).to_string();
+    let turns = ffh_core::deck::doom::ACT_TURNS;
+    [false, true]
+        .into_iter()
+        .map(|defile| {
+            // The unit already at it, else the first that can start.
+            let acting = able.iter().copied().find(|&u| g.unit_doom_acting(u).is_some_and(|(_, a)| a.defile == defile));
+            let u = acting.or_else(|| able.iter().copied().find(|&u| doom_act_refusal(g, u, defile).is_none())).unwrap_or(first);
+            let refusal = doom_act_refusal(g, u, defile);
+            let keyword = d.t::<KeywordType>(if defile { "KEYWORD_DEFILE" } else { "KEYWORD_CLEANSE" });
+            let mut extra = crate::jobj! {
+                "doom" => if defile { "defile" } else { "cleanse" },
+                "label" => format!("{} ({turns} turns)", if defile { "Defile" } else { "Cleanse" }),
+                "help" => if defile { format!("Your reward: {}\nThe event fails: {}", text("DEFILED"), text("FAILED")) } else { text("CLEANSED") },
+                "reminders" => crate::view::keywords::reminders(d, [keyword]),
+            };
+            if let Some(why) = &refusal {
+                extra.set("why", why.clone());
+            }
+            (refusal.is_none(), Command::DoomAct { unit: u, defile }.to_json(), extra)
+        })
+        .collect()
 }
 
 /// The `mode` of the Break ice order's `target` action.

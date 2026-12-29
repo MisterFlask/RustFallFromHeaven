@@ -64,6 +64,11 @@ entry a keyword with its name (`description`), its reminder text (`reminder`, a 
 keyword with `[KW=KEYWORD_X]word[\KW]` (the word is drawn in the keyword style; the entity gets
 the keyword's reminder). Loading warns about a mark that names no keyword.
 
+**Turn counts.** `[TURNS=30]` in a text is 30 turns at Normal speed; the client shows the number of
+this game's speed (`setTurnPercent` in `app/markup.js`, by the view's `turn_percent`, the speed's
+`victory_delay_percent`, rounded down as the rules do). Never list the other speeds (the owner,
+2026-12-29).
+
 **Other tables of this game's own**, not in FFH2: `city_roles.jsonc` (docs/GOVERNORS.md),
 `sea_names.jsonc` (docs/NAVAL.md) and `tech_lanes.jsonc` (the tech tree's bands: layout only).
 

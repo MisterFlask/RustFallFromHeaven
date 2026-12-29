@@ -267,6 +267,8 @@ fn the_most_cultured_city_is_bid_for_until_the_counter_reaches_100() {
 
     // The counter at 100: the city is locked, nothing to bid for.
     g.global_counter = g.global_counter_limit;
+    // The events all failed: nothing averts it.
+    g.doom_end_quietly(ffh_core::deck::doom::DoomState::Failed);
     g.armageddon_do_turn();
     assert!(g.armageddon_began());
     for p in [BANNOR, ELVES, SHEAIM] {

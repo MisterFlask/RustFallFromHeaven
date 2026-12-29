@@ -18,8 +18,8 @@ import { battleLine, battleLinks } from "./engagements.js";
 import { castTargeted, openPlacement, currentMode } from "./units.js";
 import { casterLine, castsDue } from "./ritual_rows.js";
 import { modalOpen } from "./modals.js";
-import { openArmageddonScreen } from "./armageddon.js";
-import { deckSections, nextCardLine } from "./armageddon_view.js";
+import { openArmageddonScreen, renderDoomEvents } from "./armageddon.js";
+import { deckSections, nextEventLine, stateText, tallyText } from "./armageddon_view.js";
 import { renderRituals } from "./rituals.js";
 
 on("hud-relayout", () => renderTop());
@@ -282,6 +282,7 @@ export function renderTop() {
   if (seasBtn) seasBtn.hidden = !v?.seas?.length;
   renderWorldActions(m, st);
   // World rituals (docs/CARDS.md): every civilization's ritual in progress and charge held.
+  renderDoomEvents();
   renderRituals();
   renderPennant(m);
   const resDock = document.getElementById("hd-research-dock");
@@ -602,20 +603,22 @@ function placeButton(a, name, yours) {
 }
 
 /** The Armageddon counter's tooltip, short: the counter, its change a turn (`doom.calc`), the
- *  timer once Armageddon has begun, and the next slot of the Armageddon deck to fire. The deck,
+ *  timer once Armageddon has begun, the events' tally, those under way and the next one. The events,
  *  the ending and the keywords' reminders are on the Armageddon screen (armageddon.js), which a
  *  click on the counter opens. */
 export function doomTip(m) {
   const d = m.doom;
   const head = h("div.tip-title", `Armageddon counter: ${m.armageddon}`);
-  if (!d?.slots?.length) return [head, h("div.dim", "Cards: not dealt yet.")];
+  if (!d?.slots?.length) return [head, h("div.dim", "No Armageddon events yet.")];
   const e = d.ending;
+  const { running, next } = deckSections(d.slots);
   return [
     head,
     calcTip(d.calc),
     e?.began ? (e.lines ?? []).map((l) => h("div", l)) : null,
-    h("div", nextCardLine(deckSections(d.slots).next) ?? "Every card has been played."),
-    h("div.tip-hint", "Click: the Armageddon screen (the cards played and to come, the lifeboats)."),
+    h("div", h("b", tallyText(d.tally)), `. ${d.tally?.line ?? ""}`),
+    running.map((s) => h("div", `${s.name}, ${s.site}: ${stateText(s)}.`)),
+    h("div", nextEventLine(next) ?? "No event is to come."),
   ];
 }
 

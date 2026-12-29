@@ -4,15 +4,20 @@
 //!   Tower of Mastery and the final Altar of the Luonnotar win nothing: completing one adds
 //!   [`LIFEBOAT_COUNTER`] to the counter and makes its city a lifeboat site. Hyborem and
 //!   the Infernals arrive at [`HYBOREM_COUNTER`], and nothing else brings them before 100.
-//! - **At 100** ([`Game::armageddon_begin`]): the ending is irreversible (the counter no longer
-//!   moves), a timer starts, the most cultured city is locked as a lifeboat, and Carcosa rises.
+//! - **At 100** the counter stops, and the Armageddon events decide (docs/ARMAGEDDON_EVENTS.md,
+//!   `deck/doom.rs`): with enough of them cleansed the final event starts, and Armageddon is averted
+//!   if it is cleansed too.
+//! - **Otherwise the ending begins** ([`Game::armageddon_begin`]), once every event has ended: a
+//!   timer starts, the most cultured city is locked as a lifeboat, and Carcosa rises.
 //!   Only conquest stays of the other victories. Carcosa rises for the Infernals (created if none
 //!   live) and can never be razed.
-//! - **The Endless Winter** ([`Winter`]): the Illians' own ending, from the ritual Ascension on.
-//! - **The end** ([`Game::armageddon_test_victory`]): when the timer runs out, the Endless Winter's
-//!   holder alone ([`Game::winter_holder`]); without one, the mortal victory to every team that
-//!   holds a lifeboat; if none does, the demonic victory to the demonic side;
-//!   at the turn limit without Armageddon, the Elohim and the highest score beside them.
+//! - **The Endless Winter** ([`Winter`]): the Illians' own ending, from the ritual Ascension on, with a clock
+//!   of its own.
+//! - **The end** ([`Game::armageddon_test_victory`]): when the Endless Winter's clock runs out, its
+//!   holder alone ([`Game::winter_holder`]). When Armageddon is averted, or at the turn limit with the
+//!   counter below 100, the Elohim and the highest score beside them ([`Game::averted_winners`]).
+//!   When the timer runs out, the mortal victory to every team that holds a lifeboat; if none does,
+//!   the demonic victory to the demonic side.
 //!
 //! A lifeboat is a plot: the city standing on it is the lifeboat, whoever owns it, until a city
 //! there is destroyed.
@@ -23,14 +28,15 @@ use crate::ids::*;
 use crate::log::{Audience, LogMark};
 use ffh_data::*;
 
-/// The counter (a percentage) at which the ending begins.
+/// The Endless Winter's clock is Armageddon's timer divided by this (50 turns at Normal).
+pub const WINTER_DIVISOR: i32 = 2;
+/// The counter (a percentage) at which the events, and the ending without them, are decided.
 pub const ARMAGEDDON_COUNTER: i32 = 100;
 /// The counter at which Hyborem and the Infernals arrive.
 pub const HYBOREM_COUNTER: i32 = 25;
 /// The counter points completing a lifeboat wonder, or the Ascension, adds.
 pub const LIFEBOAT_COUNTER: i32 = 20;
-/// A completion of [`Game::ritual_decides_the_ending`]'s with less than this percent of the timer's
-/// length left puts the timer back up to it (30 turns at Normal, 20 at Quick): the others have that
+/// A lifeboat wonder completed with less than this percent of the timer's length left puts the timer back up to it (30 turns at Normal, 20 at Quick): the others have that
 /// long to answer.
 pub const RESPITE_PERCENT: i32 = 30;
 /// From this counter on, the most cultured city is shown to everyone.
@@ -55,11 +61,11 @@ pub const BRIDGE_REACH: i32 = 8;
 /// What made a plot a lifeboat.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum LifeboatKind {
-    /// The city that rises when the counter reaches 100.
+    /// The city that rises when the ending begins.
     Carcosa,
     /// The city a lifeboat wonder was completed in ([`Lifeboat::building`]).
     Wonder,
-    /// The city with the most culture on the turn the counter reached 100, of those at
+    /// The city with the most culture on the turn the ending began, of those at
     /// [`CULTURE_LIFEBOAT_LEVEL`] or above.
     Culture,
 }
@@ -76,8 +82,8 @@ pub struct Lifeboat {
 }
 
 /// The Endless Winter (docs/ARMAGEDDON_ENDING.md), begun by the ritual Ascension: if Auric
-/// Ascended lives and his civilization holds the city he ascended in when the timer runs out, it
-/// alone wins. The city may change hands and be won back; Auric's death or the city's
+/// Ascended lives and his civilization holds the city he ascended in when its own clock runs out,
+/// it alone wins. The Armageddon events and the ending neither wait for it nor change it. The city may change hands and be won back; Auric's death or the city's
 /// destruction ends the winter for good.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Winter {
@@ -85,7 +91,9 @@ pub struct Winter {
     pub auric: UnitId,
     /// The city he ascended in.
     pub plot: PlotIdx,
-    /// He died, or the city was destroyed.
+    /// The game turn at which it is decided.
+    pub ends: i32,
+    /// He died, or the city was destroyed, or its clock ran out without him in it.
     pub over: bool,
 }
 
@@ -94,7 +102,9 @@ pub struct Winter {
 pub struct Armageddon {
     /// The lifeboat sites, in the order made. Wonder sites are recorded before 100 too.
     pub lifeboats: Vec<Lifeboat>,
-    /// The game turn the counter reached 100.
+    /// The counter has reached 100: it no longer moves, and the turn limit no longer ends the game.
+    pub reached: bool,
+    /// The game turn the ending began: Armageddon came.
     pub began: Option<i32>,
     /// The timer's length in turns from its start; a late lifeboat lengthens it
     /// ([`Game::armageddon_respite_turns`]).
@@ -168,28 +178,30 @@ impl Game {
         (self.doom_clock_turns() / TIMER_DIVISOR).max(1)
     }
 
-    /// The turns the timer is put back up to when a lifeboat wonder or Ascension is completed with
-    /// fewer left ([`RESPITE_PERCENT`]).
+    /// The Endless Winter's clock at this game's speed ([`WINTER_DIVISOR`]).
+    pub fn winter_turns(&self) -> i32 {
+        (self.armageddon_timer_turns() / WINTER_DIVISOR).max(1)
+    }
+
+    /// The turns the timer is put back up to when a lifeboat wonder is completed with fewer left ([`RESPITE_PERCENT`]).
     pub fn armageddon_respite_turns(&self) -> i32 {
         (self.armageddon_timer_turns() * RESPITE_PERCENT / 100).max(1)
     }
 
-    /// Player `p` has completed lifeboat wonder `wonder` (none: Ascension) in the city on `plot`:
+    /// Player `p` has completed lifeboat wonder `wonder` in the city on `plot`:
     /// with the timer running and too few turns left, it goes back up. Not for one who cannot win
     /// by it (a vassal, the demonic side alone), and once for each wonder of a player.
-    fn armageddon_respite(&mut self, p: PlayerId, wonder: Option<BuildingType>, plot: PlotIdx) {
+    fn armageddon_respite(&mut self, p: PlayerId, wonder: BuildingType, plot: PlotIdx) {
         let turns = self.armageddon_respite_turns();
         let team = self.players[p].team;
         let Some(began) = self.armageddon.began.filter(|_| self.armageddon_turns_left().is_some_and(|left| left < turns)) else { return };
         if !self.team_can_win(team) || !self.team_sides(team).mortal {
             return;
         }
-        if let Some(b) = wonder {
-            if self.armageddon.respites.contains(&(p, b)) {
-                return;
-            }
-            self.armageddon.respites.push((p, b));
+        if self.armageddon.respites.contains(&(p, wonder)) {
+            return;
         }
+        self.armageddon.respites.push((p, wonder));
         let turn = self.game_turn();
         self.armageddon.timer = turn + turns - began;
         let at = self.map.xy(plot);
@@ -201,21 +213,21 @@ impl Game {
         self.doom_clock_turns() + self.armageddon_timer_turns()
     }
 
-    /// Has the counter reached 100 (the ending under way)?
+    /// Has the ending begun (the timer runs, Carcosa has risen)?
     #[inline]
     pub fn armageddon_began(&self) -> bool {
         self.armageddon.began.is_some()
     }
 
-    /// The turns left on the timer (0 on its last turn's end); `None` before 100.
+    /// The turns left on the timer (0 on its last turn's end); `None` before the ending.
     pub fn armageddon_turns_left(&self) -> Option<i32> {
         self.armageddon.began.map(|b| (b + self.armageddon.timer - self.game_turn()).max(0))
     }
 
     // ------------------------------------------------------------------ lifeboats
 
-    /// The lifeboat sites that stand, once the counter has reached 100: one entry a plot (its
-    /// first), in the order made. Before 100 nothing is a lifeboat yet.
+    /// The lifeboat sites that stand, once the ending has begun: one entry a plot (its
+    /// first), in the order made. Before it nothing is a lifeboat yet.
     pub fn lifeboats_standing(&self) -> Vec<&Lifeboat> {
         if !self.armageddon_began() {
             return Vec::new();
@@ -229,13 +241,13 @@ impl Game {
         out
     }
 
-    /// Is city `c` a lifeboat now (the counter at 100, its plot a standing site)?
+    /// Is city `c` a lifeboat now (the ending begun, its plot a standing site)?
     pub fn city_is_lifeboat(&self, c: CityId) -> bool {
         let plot = self.city_plot(c);
         self.armageddon_began() && self.armageddon.lifeboats.iter().any(|l| !l.razed && l.plot == plot)
     }
 
-    /// Is city `c` a lifeboat site, before or after 100 (a lifeboat wonder was completed in it)?
+    /// Is city `c` a lifeboat site, before the ending or in it (a lifeboat wonder was completed in it)?
     pub fn city_is_lifeboat_site(&self, c: CityId) -> bool {
         let plot = self.city_plot(c);
         self.armageddon.lifeboats.iter().any(|l| !l.razed && l.plot == plot)
@@ -272,7 +284,7 @@ impl Game {
 
     /// The most cultured city now: among the cities at [`CULTURE_LIFEBOAT_LEVEL`] or higher, the
     /// one with the most of its owner's culture (ties: the lower city id), the barbarians' aside.
-    /// It is locked as a lifeboat when the counter reaches 100 ([`Game::armageddon_begin`]);
+    /// It is locked as a lifeboat when the ending begins ([`Game::armageddon_begin`]);
     /// `None` while no city is at that level.
     pub fn most_cultured_city(&self) -> Option<CityId> {
         let floor = self.d.ty::<CultureLevelType>(CULTURE_LIFEBOAT_LEVEL)?;
@@ -315,9 +327,9 @@ impl Game {
         let wonder = self.d.text.name(&self.d.buildings[building].base.description).to_string();
         let at = (self.cities[c].x, self.cities[c].y);
         self.log.msg_to_at(turn, Audience::Everyone, at, LogMark::Event, || {
-            format!("{wonder} is complete in {name}: the Armageddon counter rises by {LIFEBOAT_COUNTER}, and {name} is a lifeboat once it reaches 100.")
+            format!("{wonder} is complete in {name}: the Armageddon counter rises by {LIFEBOAT_COUNTER}, and {name} is a lifeboat if Armageddon comes.")
         });
-        self.armageddon_respite(self.cities[c].owner, Some(building), plot);
+        self.armageddon_respite(self.cities[c].owner, building, plot);
     }
 
     /// A city on `plot` was destroyed (not one changing hands): the plot is no lifeboat any more.
@@ -346,7 +358,7 @@ impl Game {
     /// Auric has ascended in the city on `plot`: the counter rises by [`LIFEBOAT_COUNTER`], the
     /// Endless Winter begins, and everyone learns of it and sees where the city is.
     pub(crate) fn armageddon_auric_ascended(&mut self, auric: UnitId, plot: PlotIdx) {
-        self.armageddon.winter = Some(Winter { auric, plot, over: false });
+        self.armageddon.winter = Some(Winter { auric, plot, ends: self.game_turn() + self.winter_turns(), over: false });
         let change = world::counter_change_for_points(self, LIFEBOAT_COUNTER);
         self.change_global_counter(change);
         for t in self.team_ids().collect::<Vec<_>>() {
@@ -358,10 +370,15 @@ impl Game {
         let city = self.map.plots[plot].plot_city.map(|c| self.cities[c].name.clone()).unwrap_or_default();
         let owner = self.units[auric].owner;
         let who = self.player_get_name(owner);
+        let turns = self.winter_turns();
         self.log.msg_to_at(turn, Audience::Everyone, self.map.xy(plot), LogMark::Event, || {
-            format!("Auric ascends in {city}: the Armageddon counter rises by {LIFEBOAT_COUNTER}, and the Endless Winter begins. If Auric Ascended is alive and {who} holds {city} when Armageddon's timer runs out, {who} alone wins.")
+            format!("Auric ascends in {city}: the Armageddon counter rises by {LIFEBOAT_COUNTER}, and the Endless Winter begins. If Auric Ascended is alive and {who} holds {city} in {turns} turns, {who} alone wins.")
         });
-        self.armageddon_respite(owner, None, plot);
+    }
+
+    /// The turns left on the Endless Winter's clock, while it can still win.
+    pub fn winter_turns_left(&self) -> Option<i32> {
+        self.winter().map(|w| (w.ends - self.game_turn()).max(0))
     }
 
     /// The Endless Winter, while it can still win.
@@ -495,8 +512,9 @@ impl Game {
 
     // ------------------------------------------------------------------ the turn
 
-    /// Each game turn, after the Armageddon deck: Hyborem at [`HYBOREM_COUNTER`], the ending at
-    /// 100.
+    /// Each game turn, after the Armageddon events: Hyborem at [`HYBOREM_COUNTER`], and the ending
+    /// once the counter has reached 100 and every event has ended, unless the final event was
+    /// cleansed.
     pub fn armageddon_do_turn(&mut self) {
         if self.is_option(GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER) {
             return;
@@ -506,14 +524,15 @@ impl Game {
             self.armageddon.hyborem_done = true;
             self.armageddon_summon_hyborem();
         }
-        if !self.armageddon_began() && counter >= ARMAGEDDON_COUNTER {
+        self.armageddon.reached |= counter >= ARMAGEDDON_COUNTER;
+        if !self.armageddon_began() && self.armageddon.reached && self.doom_over() && !self.doom_averted() {
             self.armageddon_begin();
         } else if !self.armageddon_began() && counter >= CULTURE_SHOWN_COUNTER {
             self.show_most_cultured_city();
         }
     }
 
-    /// The city 100 would lock is on every civilization's map; those who see it for the first time
+    /// The city the ending would lock is on every civilization's map; those who see it for the first time
     /// are told.
     fn show_most_cultured_city(&mut self) {
         let Some(c) = self.most_cultured_city() else { return };
@@ -529,7 +548,7 @@ impl Game {
         let name = self.cities[c].name.clone();
         let who = self.player_get_name(self.cities[c].owner);
         self.log.msg_to_at(self.game_turn(), audience, self.map.xy(plot), LogMark::City, || {
-            format!("{name} ({who}) is the most cultured city: a lifeboat if it still is when the Armageddon counter reaches 100.")
+            format!("{name} ({who}) is the most cultured city: a lifeboat if it still is when Armageddon comes.")
         });
     }
 
@@ -587,11 +606,11 @@ impl Game {
         self.log.msg_to_at(turn, Audience::Everyone, (x, y), LogMark::Event, || format!("Armageddon {HYBOREM_COUNTER}: Hyborem and the Infernals enter the game."));
     }
 
-    /// The counter has reached 100: the timer starts, the most cultured city is locked, and
-    /// Carcosa rises. From now on nothing moves the counter (`change_global_counter`).
+    /// Armageddon comes: the timer starts, the most cultured city is locked, and Carcosa rises.
     pub fn armageddon_begin(&mut self) {
         let turn = self.game_turn();
         self.armageddon.began = Some(turn);
+        self.armageddon.reached = true;
         self.armageddon.timer = self.armageddon_timer_turns();
         let timer = self.armageddon.timer;
         self.log.msg_to(turn, Audience::Everyone, || {
@@ -822,12 +841,12 @@ impl Game {
         self.civ_team_ids().filter(|&t| self.team_can_win(t) && !self.team_is_crusade_host(t) && self.team_sides(t).demonic).collect()
     }
 
-    /// The teams that win at the turn limit without Armageddon, in team order: the Elohim's, and
-    /// the highest score's among the others (every team tied for it). Never a crusade's Host.
-    pub fn turn_limit_winners(&self) -> Vec<TeamId> {
-        let elohim = civ(self.d, "CIVILIZATION_ELOHIM");
-        let can: Vec<TeamId> = self.civ_team_ids().filter(|&t| self.team_can_win(t) && !self.team_is_crusade_host(t)).collect();
-        let is_elohim = |t: TeamId| elohim.is_some() && self.civ_player_ids().any(|p| self.players[p].alive && self.players[p].team == t && self.player_get_civilization_type(p) == elohim);
+    /// The teams that win when Armageddon is averted, or when the turn limit comes before it, in team
+    /// order: the Elohim's, and the highest score's among the others (every team tied for it). Never
+    /// a crusade's Host, nor a team that can win the demonic way only.
+    pub fn averted_winners(&self) -> Vec<TeamId> {
+        let can: Vec<TeamId> = self.civ_team_ids().filter(|&t| self.team_can_win(t) && !self.team_is_crusade_host(t) && self.team_sides(t).mortal).collect();
+        let is_elohim = |t: TeamId| self.civ_player_ids().any(|p| self.players[p].alive && self.players[p].team == t && self.player_is_elohim(p));
         let best = can.iter().filter(|&&t| !is_elohim(t)).map(|&t| self.team_score[t]).max();
         can.into_iter().filter(|&t| is_elohim(t) || Some(self.team_score[t]) == best).collect()
     }
@@ -853,40 +872,54 @@ impl Game {
             .or_else(|| d.ty::<UnitType>("UNIT_WARRIOR"))
     }
 
-    /// The ending's victories, tested each game turn after the others (`test_victory`): with the
-    /// counter at 100, when the timer has run out, the Endless Winter to its holder alone; without
-    /// one, the mortal victory to the lifeboats' holders,
-    /// or the demonic victory if there are none (nobody wins if no demonic civilization is left);
-    /// without it, the turn limit's.
+    /// The victory `f` picks, if the game has it.
+    fn ending_victory(&self, f: fn(&VictoryInfo) -> bool) -> Option<VictoryType> {
+        self.d.victories.keys().find(|&v| f(&self.d.victories[v]) && self.is_victory_valid(v))
+    }
+
+    /// The ending's victories, tested each game turn after the others (`test_victory`): when the
+    /// Endless Winter's clock has run out, its holder's alone (without one, the winter is over); once
+    /// Armageddon is averted, the averted victory; when the timer has run out, the mortal victory to
+    /// the lifeboats' holders, or the demonic victory if there are none (nobody wins if no demonic
+    /// civilization is left); with the counter below 100, the turn limit's.
     pub fn armageddon_test_victory(&mut self) {
         if self.victory.is_some() {
             return;
         }
-        let d = self.d;
-        let find = |f: fn(&VictoryInfo) -> bool| d.victories.keys().find(|&v| f(&d.victories[v]) && self.is_victory_valid(v));
+        if let Some(plot) = self.winter().filter(|w| self.game_turn() >= w.ends).map(|w| w.plot) {
+            if let (Some(t), Some(v)) = (self.winter_holder(), self.ending_victory(|i| i.winter)) {
+                self.set_winners(vec![t], v);
+                return;
+            }
+            let name = self.winter_city().map(|c| self.cities[c].name.clone()).unwrap_or_default();
+            self.winter_end(self.map.xy(plot), format!("Auric's civilization does not hold {name}"));
+        }
+        if self.doom_averted() {
+            if let Some(v) = self.ending_victory(|i| i.averted) {
+                let winners = self.averted_winners();
+                self.set_winners(winners, v);
+            }
+            return;
+        }
         if let Some(began) = self.armageddon.began {
             if self.game_turn() >= began + self.armageddon.timer {
-                if let (Some(t), Some(v)) = (self.winter_holder(), find(|i| i.winter)) {
-                    self.set_winners(vec![t], v);
-                    return;
-                }
                 let mortal = self.mortal_winners();
                 if !mortal.is_empty() {
-                    if let Some(v) = find(|i| i.mortal) {
+                    if let Some(v) = self.ending_victory(|i| i.mortal) {
                         self.set_winners(mortal, v);
                     }
-                } else if let Some(v) = find(|i| i.demonic) {
+                } else if let Some(v) = self.ending_victory(|i| i.demonic) {
                     let winners = self.demonic_winners();
                     self.set_winners(winners, v);
-                } else if let Some(v) = find(|i| i.mortal) {
+                } else if let Some(v) = self.ending_victory(|i| i.mortal) {
                     self.set_winners(Vec::new(), v);
                 }
             }
             return;
         }
-        if self.max_turns() > 0 && self.elapsed_game_turns >= self.max_turns() {
-            if let Some(v) = find(|i| i.end_score) {
-                let winners = self.turn_limit_winners();
+        if !self.armageddon.reached && self.max_turns() > 0 && self.elapsed_game_turns >= self.max_turns() {
+            if let Some(v) = self.ending_victory(|i| i.end_score) {
+                let winners = self.averted_winners();
                 self.set_winners(winners, v);
             }
         }

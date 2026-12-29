@@ -543,7 +543,7 @@ fn the_aifon_found_two_coastal_cities_and_walk_on_water() {
 // A04 The Scaled Kingdom.
 
 #[test]
-fn the_scaled_kingdom_rises_in_the_largest_jungle_or_marsh() {
+fn the_scaled_kingdom_rises_in_the_jungle_or_marsh_near_its_site() {
     let mut w = world();
     let d = w.g.d;
     let capital = w.city(w.p0, &[]);
@@ -558,15 +558,15 @@ fn the_scaled_kingdom_rises_in_the_largest_jungle_or_marsh() {
             w.g.plot_set_terrain_type(q, grass, true);
         }
     }
-    assert!(!nc::valid_scaled_kingdom(&w.g), "no swamp, no kingdom");
     let region = w.block(7, 5, &w.margin(&[w.g.city_plot(capital)]));
     for &q in &region {
         w.g.plot_set_feature_type(q, None);
         w.g.plot_set_terrain_type(q, marsh, true);
     }
-    assert!(nc::valid_scaled_kingdom(&w.g));
+    // Without a swamp it settles the free sites nearest the event's site; with one, the swamp.
+    let at = region[0];
     let np = world::next_player(&w.g);
-    nc::fire_scaled_kingdom(&mut w.g, 0);
+    assert_eq!(nc::fire_scaled_kingdom(&mut w.g, at), Some(np));
 
     assert!(w.g.players[np].alive);
     assert_eq!(w.civ(np), "CIVILIZATION_SCALED_KINGDOM");
@@ -624,60 +624,24 @@ fn a_civilization_without_a_founder_knows_the_worlds_techs() {
 // A06 The Brood.
 
 #[test]
-fn the_brood_nests_in_the_forests_and_hatches_where_a_nest_still_stands() {
+fn the_brood_hatches_beside_its_site() {
     let mut w = world();
     let d = w.g.d;
-    let forest = d.t::<FeatureType>("FEATURE_FOREST");
-    let grass = d.t::<TerrainType>("TERRAIN_GRASS");
-    for q in w.g.map.plot_ids() {
-        if w.g.map.plots[q].feature_type.is_some() {
-            w.g.plot_set_feature_type(q, None);
-        }
-    }
-    assert!(nc::nest_sites(&w.g).is_empty() && !nc::valid_brood(&w.g), "no forest, no nest");
-    // Two forests of 16 plots and one of 4, none touching another.
-    let a = w.block(4, 4, &[]);
-    let b = w.block(4, 4, &w.margin(&a));
-    let small = w.block(2, 2, &w.margin(&[a.clone(), b.clone()].concat()));
-    for &q in a.iter().chain(&b).chain(&small) {
-        w.g.map.plots[q].terrain_type = Some(grass);
-        w.g.plot_set_feature_type(q, Some(forest));
-    }
-    let sites = nc::nest_sites(&w.g);
-    assert_eq!(sites.len(), 2, "a nest in each forest of 8 plots or more");
-    assert!(sites.iter().all(|q| a.contains(q) || b.contains(q)));
-    assert!(nc::valid_brood(&w.g));
-    w.g.setup.options[GameOptionType::GAMEOPTION_NO_BARBARIANS] = true;
-    assert!(!nc::valid_brood(&w.g), "not without barbarians");
-    w.g.setup.options[GameOptionType::GAMEOPTION_NO_BARBARIANS] = false;
-
-    nc::fire_brood(&mut w.g, 0);
-    let nest = nc::spider_nest(d).unwrap();
-    for &q in &sites {
-        assert_eq!(w.g.map.plots[q].improvement_type, Some(nest));
-        assert_eq!(w.g.plot_lair_spawn_unit(q), Some(d.t::<UnitType>("UNIT_BABY_SPIDER")), "a lair of Baby Spiders");
-    }
-    assert!(!d.improvements[nest].permanent, "it can be destroyed");
-    // One nest is cleared; a barbarian spider sits on the other.
-    w.g.plot_set_improvement_type(sites[1], None);
-    let barbarian = w.g.barbarian_player();
-    let (x, y) = w.g.map.xy(sites[0]);
-    let baby = w.g.player_init_unit(barbarian, d.t::<UnitType>("UNIT_BABY_SPIDER"), x, y, None, None);
+    let at = w.block(1, 1, &[])[0];
+    let site = nc::nearest_free_sites(&w.g, at, 1).first().copied();
     let np = world::next_player(&w.g);
-    nc::fire_brood(&mut w.g, 1);
+    assert_eq!(nc::fire_brood(&mut w.g, at), Some(np));
 
     assert!(w.g.players[np].alive);
     assert_eq!(w.civ(np), "CIVILIZATION_BROOD");
     let cities = w.g.players[np].cities.clone();
-    assert_eq!(cities.len(), 1, "where a nest still stands");
-    assert_eq!(w.g.city_plot(cities[0]), sites[0]);
-    assert_eq!(w.g.map.plots[sites[0]].improvement_type, None);
+    assert_eq!(cities.len(), 1, "one city");
+    assert_eq!(Some(w.g.city_plot(cities[0])), site, "on the free site nearest the event's");
     assert_eq!(w.units_of(np, "UNIT_BROOD_SPIDER").len(), nc::BROOD_SPIDERS);
     let queen = w.hero(np, "UNIT_SPIDER_QUEEN");
     assert!(d.units[w.g.units[queen].unit_type].large);
     assert_eq!((w.stat(queen, StatType::Hp), w.stat(queen, StatType::Attack)), (80, 90));
     assert!(w.g.units[queen].damage_type_attack[DamageType::DAMAGE_POISON] > 0, "poisoned hits");
-    assert!(!w.g.units.contains(baby) || w.g.unit_plot(baby) != sites[0], "the barbarian spider is not in the city");
     // The Brood trains Giant Spiders at 60 hammers; nobody else trains them.
     let spider = d.t::<UnitType>("UNIT_BROOD_SPIDER");
     assert_eq!(d.units[spider].production_cost, 60);
@@ -692,11 +656,12 @@ fn the_brood_nests_in_the_forests_and_hatches_where_a_nest_still_stands() {
 // A22 The Falling of the Wings: the Scorched Host.
 
 impl World {
-    /// Fires The Falling of the Wings: the Scorched Host's player.
+    /// Fires The Falling of the Wings beside player 0's city: the Scorched Host's player.
     fn scorched(&mut self) -> PlayerId {
-        assert!(nc::valid_scorched_host(&self.g));
+        let at = self.g.players[self.p0].cities.first().map_or(PlotIdx(0), |&c| self.g.city_plot(c));
         let np = world::next_player(&self.g);
-        nc::fire_scorched_host(&mut self.g, 0);
+        let sariel = nc::fire_scorched_host(&mut self.g, at).expect("it descends");
+        assert_eq!(self.g.units[sariel].owner, np);
         assert!(self.g.players[np].alive);
         assert_eq!(self.civ(np), "CIVILIZATION_SCORCHED_HOST");
         np
@@ -713,23 +678,11 @@ impl World {
 }
 
 #[test]
-fn the_scorched_host_descends_beside_the_most_holy_civilization() {
+fn the_scorched_host_descends_on_the_free_site_nearest_its_own() {
     let mut w = world();
     let d = w.g.d;
     let c0 = w.city(w.p0, &[]);
-    let c1 = w.city(w.p1, &[w.g.city_plot(c0)]);
-    // Ties with no holy cities break by population, then lower id.
-    w.g.city_set_population(c0, 2);
-    w.g.city_set_population(c1, 2);
-    assert_eq!(nc::scorched_target(&w.g), Some(w.p0));
-    // Holding a holy city overrides everything else.
-    let order = d.t::<ReligionType>("RELIGION_THE_ORDER");
-    w.g.set_holy_city(order, Some(c1), false);
-    assert_eq!(nc::scorched_target(&w.g), Some(w.p1));
-
-    let site = nc::scorched_site(&w.g, w.p1).unwrap();
-    assert!(world::within_range_of_borders(&w.g, w.p1, site, nc::SCORCHED_RANGE), "beside target");
-    assert!(world::free_site(&w.g, site, None), "a free site");
+    let site = nc::nearest_free_sites(&w.g, w.g.city_plot(c0), 1)[0];
     // Sariel raises the counter by himself, then the card adds its 5 points to what it shows.
     let limit = w.g.global_counter_limit;
     let with_sariel = w.g.global_counter + d.units[d.t::<UnitType>("UNIT_SARIEL")].modify_global_counter;

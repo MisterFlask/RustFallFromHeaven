@@ -1308,9 +1308,9 @@ impl Game {
             }
         }
 
-        // Not in FFH2: the Armageddon card The Long Night, -1 food on every plot for the rest of
-        // the game (docs/CARDS.md).
-        if yield_type == YieldType::YIELD_FOOD && self.doom_fired(crate::deck::doom_cards::LONG_NIGHT) {
+        // Not in FFH2: the Armageddon event The Long Night, -1 food on every plot
+        // (docs/ARMAGEDDON_EVENTS.md).
+        if yield_type == YieldType::YIELD_FOOD && self.doom_night_strikes(pl.owner) {
             yield_ -= 1;
         }
 

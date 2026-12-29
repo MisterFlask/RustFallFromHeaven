@@ -8,11 +8,13 @@ ending"). This file records the purpose, the rules as ruled, what was considered
 what is still open.
 
 The rules in short: the counter reaches 100 by turn 600 at the latest unless somebody holds it
-down; Carcosa then rises, held by the Infernals, and 100 turns later the game ends. Whoever holds a
+down. If more than half of the Armageddon events were cleansed, a final event decides whether
+Armageddon is averted (docs/ARMAGEDDON_EVENTS.md); if they were not, or the final event fails,
+Carcosa rises, held by the Infernals, and 100 turns later the game ends. Whoever holds a
 lifeboat (Carcosa, the city of a Tower of Mastery or of a final Altar, the most cultured city) wins
-alone; if no mortal holds one, the demonic side wins together. Over both stands the Illians'
-Endless Winter: if Auric Ascended lives and his civilization holds the city he ascended in, it
-alone wins, and no lifeboat does. Conquest wins at any time,
+alone; if no mortal holds one, the demonic side wins together. The Illians' Endless Winter has a
+clock of its own: 50 turns after Ascension, if Auric Ascended lives and his civilization holds the
+city he ascended in, it alone wins. Conquest wins at any time,
 domination only before 100. There is no cultural, religious or score victory.
 
 Not FFH2: it replaces most of FFH2's victory conditions. It is in every game, not behind an
@@ -61,11 +63,18 @@ each player needs, in place of everyone attacking whoever is ahead.
   whatever else is happening.
 - **Razing one's own cities.** Only the Infernals, the Scorched Host, the Sheaim, and the
   civilization of Hyborem's Contract can.
+- **Averting it** (the owner's ruling, 2026-12-29; docs/ARMAGEDDON_EVENTS.md): with more than half of
+  the eight events cleansed, the counter's 100 starts a final event and not Armageddon. Cleansed, it
+  ends the game: the Elohim win, and the highest score among the others that can win the mortal way.
+  Everything below about the counter at 100 is what happens otherwise, or when the final event fails.
 - **Turn 700 without Armageddon.** If turn 700 comes and the counter has not reached 100: the
   Elohim win, if the Elohim are in the game, and so does the highest score among the others
-  (the owner, 2026-12-23; never a vassal: see Vassals). If the counter reaches 100 on turn 700 itself, Armageddon resolves first.
+  (the owner, 2026-12-23; never a vassal: see Vassals). If the counter reaches 100 on turn 700 itself, Armageddon resolves first. A final event under way
+  is played out first.
 
-## When the counter reaches 100
+## When Armageddon begins
+
+At a counter of 100, unless the final event starts (above); then, if that fails.
 
 - The ending is irreversible (the owner's ruling, 2026-12-06): from then on nothing lowers
   the counter or stops the timer. A lifeboat completed late puts it back up ("Time to answer").
@@ -140,10 +149,11 @@ Defaults, by the owner's leave (2026-12-06), open to change when they play badly
   civilization wins the demonic victory only, never the mortal one, when the timer runs out
   (Conquest stays open to it), and can raze its own cities. As built: one in the world, 800 production, requires the Infernal Pact (since 2026-12-24), the Ashen Veil as state religion
   and the Infernals in the game, not for the Infernals themselves nor, since 2026-12-27, the Sheaim, whom it would give nothing.
-- **The Endless Winter** (the owner's ruling, 2026-12-26). The ritual Ascension begins it, before
-  100 or during the timer. When the timer runs out, if Auric Ascended is alive *and* his
-  civilization holds the city he ascended in, that civilization wins alone: every lifeboat's
-  holder and the demonic side lose. It replaces the ruling that Auric's ascension "is not a
+- **The Endless Winter** (the owner's ruling, 2026-12-26; its own clock, 2026-12-29). The ritual
+  Ascension begins it, before 100 or during the timer. 50 turns later (Normal; half the ending's
+  timer: 33 Quick, 75 Epic, 150 Marathon), if Auric Ascended is alive *and* his civilization holds
+  the city he ascended in, that civilization wins alone and the game ends. It neither waits for
+  Armageddon nor changes it; whichever ending comes first ends the game. It replaces the ruling that Auric's ascension "is not a
   lifeboat itself".
   - Only the end counts: the city may be lost and won back, and Auric may defend it or fight
     elsewhere.
@@ -249,7 +259,8 @@ last turn, and a completed Ascension beat everyone else's lifeboat on the spot.)
   told to everyone, and the top bar shows each with its progress and turns left.
 - **The most cultured city** needs no building: from a counter of 75 on it is on everyone's map and
   the Armageddon screen names its holder.
-- **Time to answer.** One of the three completed with fewer than 30 turns left puts the timer back up
+- **Time to answer.** (Not Ascension since 2026-12-29: its own clock is the time to answer.) The Tower
+  or the final Altar completed with fewer than 30 turns left puts the timer back up
   to 30 (at Normal; 30% of the timer: 20 Quick, 45 Epic, 90 Marathon). It is a floor and not an
   addition: one completed earlier changes nothing. It does not work for one who cannot win by it (a
   vassal, the demonic side alone), and works once for each civilization and wonder, so razing and
@@ -355,11 +366,12 @@ last turn, and a completed Ascension beat everyone else's lifeboat on the spot.)
   2026-12-23).
 - **Razing one's own city** (the Infernals, the Scorched Host, the Sheaim, the Contract's
   civilization): not the last city, never Carcosa, not with city razing off.
-- **The victories are tested when the timer runs out** (at the end of the game turn): the Endless
-  Winter first, then the mortal one; the demonic one only if neither has a winner.
+- **The victories are tested when the timer runs out** (at the end of the game turn): the mortal one,
+  then the demonic one if nobody won. The Endless Winter is tested when its own clock runs out,
+  before them if both fall on one turn.
 - **Auric is one unit.** An illusion of him does not count. Lent to a crusade he still serves his
   lender. (`Winter::auric`, handed on by `unit_convert`.)
 - **The late lifeboat** (`Game::armageddon_respite`; `Armageddon::respites`, save format 108): the
-  timer's length grows, so what is measured from its start does too. The Ascension comes once a game.
+  timer's length grows, so what is measured from its start does too.
 - **Games saved before the Endless Winter** (format 106 and older) load without The Draw. An Auric
   who had already ascended in one has no winter.

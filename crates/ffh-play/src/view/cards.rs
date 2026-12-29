@@ -1,7 +1,8 @@
 //! The decks in the views (docs/CARDS.md): the card a great person holds ([`card_json`]), the
-//! targets of a spell cast at a distance ([`targets_json`]) and the Armageddon deck as the human
-//! knows it ([`doom_json`]).
+//! targets of a spell cast at a distance ([`targets_json`]) and the Armageddon events as the human
+//! knows them ([`doom_json`]).
 
+use ffh_core::deck::doom::DoomState;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::structs::SpellTarget;
@@ -93,16 +94,19 @@ pub fn targets_json(v: &Viewer, caster: UnitId, spell: SpellType, targets: &[Spe
     )
 }
 
-/// The Armageddon deck as the human knows it (`me.doom`): null before the deal or with the
-/// counter off; else `{counter, slots}`, each slot `{threshold, state}` with `state` `fired`,
-/// `revealed` (shown to everyone), `seen` (not revealed, but the human sees it ahead:
-/// `doom_slot_known`) or `hidden`, and for a slot the human knows its card: `card` (its key, or
-/// null for an empty slot), `name`, `help` (the card's effect), `stage` (0-based) and `stages`;
-/// `calc`: the counter's change a turn, worked out (`Game::doom_clock_calc`); `reminders`: the
-/// reminder boxes of the Armageddon counter and the Armageddon card.
+/// The Armageddon events as the human knows them (`me.doom`): null before the deal or with the
+/// counter off; else `{counter, slots, tally, calc, reminders, ending}`. Each slot is `{threshold,
+/// state}` with `state` `hidden` (to come, not known), `seen` (to come, and the human knows it:
+/// `doom_slot_known`), `running`, `cleansed`, `failed`, or `none` (no event at this threshold). Of
+/// an event the human knows: `card` (its key), `name`, `help` (what happens when it starts),
+/// `cleansed`, `failed` and `defiled` (what each does), `kill` (it is cleansed by a kill), `site`
+/// and its `x`, `y`. Of a running one, `turns_left` and `acts` (who cleanses or defiles it:
+/// `{who, defile, left}`); of one that has ended, `by` (who did it, or null).
+/// `tally`: `{cleansed, failed, events, line}`, `line` what averting Armageddon takes; `calc`: the
+/// counter's change a turn, worked out (`Game::doom_clock_calc`); `reminders`: the keywords' boxes.
 pub fn doom_json(v: &Viewer) -> Json {
     let g = v.g;
-    let mut j = doom_json_with(g, |i| v.reveal || g.doom_slot_known(v.h, i));
+    let mut j = doom_json_for(g, Some(v.h), |i| v.reveal || g.doom_slot_known(v.h, i));
     if j != Json::Null {
         // The ending (docs/ARMAGEDDON_ENDING.md): the timer, the lifeboats, how the human wins.
         j.set("ending", crate::view::armageddon::ending_json(v));
@@ -110,47 +114,101 @@ pub fn doom_json(v: &Viewer) -> Json {
     j
 }
 
-/// [`doom_json`] with `known(i)`: whether the viewer knows slot `i`'s card.
+/// What averting Armageddon takes, or that it cannot be averted any more; empty with no final event.
+fn averted_line(g: &Game) -> String {
+    let (cleansed, _) = g.doom_tally();
+    let (events, needed) = (g.doom_events(), g.doom_needed());
+    if g.doom_averted() {
+        "Armageddon is averted.".to_string()
+    } else if g.doom_locked() {
+        "Armageddon can no longer be averted.".to_string()
+    } else if cleansed >= needed {
+        "Averted if the final event is cleansed.".to_string()
+    } else {
+        format!("Averted: {needed} of {events} events cleansed, then the final event.")
+    }
+}
+
+/// Which cities of `p` slot `i`'s running event has named (`Your cities at risk: Torrolerial.`);
+/// `None` for an event that names none.
+fn at_risk(g: &Game, p: PlayerId, i: usize) -> Option<String> {
+    use ffh_core::deck::doom_cards::{SKY_FALLS, SUNDERING, VOLCANIC_SPRING};
+    let s = &g.doom.slots[i];
+    let (c, _) = g.doom_slot_card(i).filter(|(c, _)| s.running() && [SKY_FALLS, SUNDERING, VOLCANIC_SPRING].contains(&c.key))?;
+    // (The Volcanic Spring names hills: the cities whose work radius they are in.)
+    let range = if c.key == VOLCANIC_SPRING { 3 } else { 0 };
+    let near = |c: ffh_core::ids::CityId| {
+        let (x, y) = (g.cities[c].x, g.cities[c].y);
+        s.targets.iter().any(|&t| {
+            let (tx, ty) = g.map.xy(ffh_core::ids::PlotIdx(t as u32));
+            g.plot_distance(x, y, tx, ty) <= range
+        })
+    };
+    let names: Vec<String> = g.players[p].cities.iter().copied().filter(|&c| near(c)).map(|c| crate::view::city_name(g, c)).collect();
+    Some(if names.is_empty() { "None of your cities is at risk.".to_string() } else { format!("Your cities at risk: {}.", names.join(", ")) })
+}
+
+/// [`doom_json`] with `known(i)`: whether the viewer knows slot `i`'s event.
 pub fn doom_json_with(g: &Game, known: impl Fn(usize) -> bool) -> Json {
+    doom_json_for(g, None, known)
+}
+
+fn doom_json_for(g: &Game, viewer: Option<PlayerId>, known: impl Fn(usize) -> bool) -> Json {
     if !g.doom.dealt || g.is_option(GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER) {
         return Json::Null;
     }
     let d = g.d;
     let slots = g.doom.slots.iter().enumerate().map(|(i, s)| {
-        let state = if s.fired {
-            "fired"
-        } else if s.revealed {
-            "revealed"
-        } else if known(i) {
-            "seen"
-        } else {
-            "hidden"
+        let state = match s.state {
+            DoomState::Waiting if s.card.is_none() && (known(i) || g.armageddon.reached || g.get_global_counter() >= s.threshold) => "none",
+            DoomState::Waiting if s.card.is_some() && known(i) => "seen",
+            DoomState::Waiting => "hidden",
+            DoomState::Running => "running",
+            DoomState::Cleansed => "cleansed",
+            DoomState::Failed => "failed",
         };
-        let mut j = crate::jobj! { "threshold" => s.threshold, "state" => state };
-        if state != "hidden" {
-            match g.doom_slot_card(i) {
-                Some((c, stage)) => {
-                    j.set("card", c.key);
-                    j.set("name", names::text(d, &format!("TXT_KEY_{}", c.key)).to_string());
-                    j.set("help", names::text(d, &format!("TXT_KEY_{}_HELP", c.key)).to_string());
-                    j.set("stage", stage);
-                    j.set("stages", c.stages.len());
+        let mut j = crate::jobj! { "threshold" => s.threshold, "state" => state, "final" => s.threshold == ffh_core::deck::doom::FINAL };
+        let Some((c, _)) = g.doom_slot_card(i).filter(|_| state != "hidden") else { return j };
+        j.set("card", c.key);
+        j.set("name", g.doom_slot_name(i));
+        j.set("kill", c.kill);
+        for (field, suffix) in [("help", "HELP"), ("cleansed", "CLEANSED"), ("failed", "FAILED"), ("defiled", "DEFILED")] {
+            j.set(field, names::text(d, &format!("TXT_KEY_{}_{suffix}", c.key)).to_string());
+        }
+        if let Some(site) = s.site {
+            let (x, y) = g.map.xy(site);
+            j.set("site", g.doom_site_name(i));
+            j.set("x", x);
+            j.set("y", y);
+        }
+        match s.state {
+            DoomState::Running => {
+                j.set("turns_left", g.doom_turns_left(i));
+                if let Some(line) = viewer.and_then(|p| at_risk(g, p, i)) {
+                    j.set("risk", line);
                 }
-                None => {
-                    j.set("card", Json::Null);
-                }
+                let acts = s.acts.iter().filter(|a| g.units.contains(a.unit)).map(|a| {
+                    crate::jobj! { "who" => crate::view::player_name(g, g.units[a.unit].owner), "defile" => a.defile, "left" => a.left }
+                });
+                j.set("acts", Json::Arr(acts.collect()));
             }
+            DoomState::Cleansed | DoomState::Failed => {
+                j.set("by", s.by.map(|p| crate::view::player_name(g, p)));
+            }
+            DoomState::Waiting => {}
         }
         j
     });
     let calc = Json::Arr(g.doom_clock_calc().into_iter().map(Json::from).collect());
     let reminders = crate::view::keywords::reminders(
         d,
-        ["KEYWORD_ARMAGEDDON_COUNTER", "KEYWORD_ARMAGEDDON_CARD"].map(|k| d.t::<KeywordType>(k)),
+        ["KEYWORD_ARMAGEDDON_COUNTER", "KEYWORD_ARMAGEDDON_CARD", "KEYWORD_CLEANSE", "KEYWORD_DEFILE", "KEYWORD_AVERTED"].map(|k| d.t::<KeywordType>(k)),
     );
+    let (cleansed, failed) = g.doom_tally();
     crate::jobj! {
         "counter" => g.get_global_counter(),
         "slots" => Json::Arr(slots.collect()),
+        "tally" => crate::jobj! { "cleansed" => cleansed, "failed" => failed, "events" => g.doom_events(), "line" => averted_line(g) },
         "calc" => calc,
         "reminders" => reminders,
     }
@@ -175,38 +233,37 @@ mod tests {
     #[test]
     fn the_doom_slots_show_what_the_player_knows() {
         let mut g = game();
+        g.doom.dealt = false;
         assert_eq!(doom_json_with(&g, |_| false), Json::Null, "nothing before the deal");
         g.doom_deal();
-        // Slot 30 revealed, slot 10 fired (revealed first), slot 50 seen ahead, the rest hidden.
-        let i10 = g.doom.slots.iter().position(|s| s.threshold == 10).unwrap();
-        let i30 = g.doom.slots.iter().position(|s| s.threshold == 30).unwrap();
-        let i50 = g.doom.slots.iter().position(|s| s.threshold == 50).unwrap();
-        g.doom.slots[i10].revealed = true;
-        g.doom.slots[i10].fired = true;
-        g.doom.slots[i30].revealed = true;
-        let j = doom_json_with(&g, |i| g.doom.slots[i].revealed || i == i50);
-        assert_eq!(j.get("slots").and_then(Json::as_arr).unwrap().len(), 10);
-        let state = |t| slot(&j, t).get("state").and_then(Json::as_str).unwrap().to_string();
-        assert_eq!(state(10), "fired");
-        assert_eq!(state(30), "revealed");
-        assert_eq!(state(50), "seen");
-        assert_eq!(state(70), "hidden");
-        // A hidden slot says nothing of its card; a known one names it (or says it is empty).
-        assert!(slot(&j, 70).get("card").is_none());
-        for t in [30, 50] {
+        let at = |g: &Game, t: i32| g.doom.slots.iter().position(|s| s.threshold == t).unwrap();
+        let [i20, i30, i40, i50] = [20, 30, 40, 50].map(|t| at(&g, t));
+        // The event at 20 cleansed, the one at 30 failed, the one at 40 under way, the one at 50 seen ahead.
+        g.doom.slots[i20].state = DoomState::Cleansed;
+        g.doom.slots[i20].by = Some(PlayerId(0));
+        g.doom.slots[i30].state = DoomState::Failed;
+        g.doom.slots[i40].state = DoomState::Running;
+        g.doom.slots[i40].ends = Some(g.game_turn() + 4);
+        let j = doom_json_with(&g, |i| i == i50);
+        assert_eq!(j.get("slots").and_then(Json::as_arr).unwrap().len(), 9);
+        for (t, state) in [(20, "cleansed"), (30, "failed"), (40, "running"), (50, "seen"), (60, "hidden"), (100, "hidden")] {
             let s = slot(&j, t);
-            match s.get("card") {
-                Some(Json::Str(key)) => {
-                    assert_eq!(s.get("name").and_then(Json::as_str), Some(g.d.text.get(&format!("TXT_KEY_{key}"))));
-                    assert!(s.get("help").and_then(Json::as_str).is_some_and(|h| !h.is_empty() && !h.starts_with("TXT_KEY")));
-                }
-                Some(Json::Null) => {}
-                other => panic!("slot {t}: {other:?}"),
+            assert_eq!(s.get("state").and_then(Json::as_str), Some(state), "{t}");
+            // A hidden slot says nothing of its event; a known one names it, its place and what it does.
+            for field in ["name", "site", "help", "cleansed", "failed", "defiled"] {
+                let text = s.get(field).and_then(Json::as_str);
+                assert_eq!(text.is_some_and(|x| !x.is_empty() && !x.contains("TXT_KEY")), state != "hidden", "{t} {field}: {text:?}");
             }
+            assert_eq!(s.get("x").is_some(), state != "hidden");
         }
-        // The revealed slot names the card dealt there, and its stage.
-        let (c, stage) = g.doom_slot_card(i30).expect("a card is dealt at 30");
-        assert_eq!(slot(&j, 30).get("card").and_then(Json::as_str), Some(c.key));
-        assert_eq!(slot(&j, 30).get("stage").and_then(Json::as_i64), Some(stage as i64));
+        assert_eq!(slot(&j, 40).get("turns_left").and_then(Json::as_i64), Some(5));
+        assert!(slot(&j, 20).get("by").and_then(Json::as_str).is_some());
+        let tally = j.get("tally").unwrap();
+        assert_eq!(tally.get("cleansed").and_then(Json::as_i64), Some(1));
+        assert_eq!(tally.get("failed").and_then(Json::as_i64), Some(1));
+        let events = g.doom_events();
+        assert_eq!(tally.get("line").and_then(Json::as_str), Some(format!("Averted: {} of {events} events cleansed, then the final event.", events / 2 + 1).as_str()));
+        g.doom_end_quietly(DoomState::Failed);
+        assert_eq!(averted_line(&g), "Armageddon can no longer be averted.");
     }
 }

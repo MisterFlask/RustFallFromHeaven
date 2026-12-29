@@ -389,7 +389,7 @@ pub fn breakaway(dir: &Path) -> Result<Json, String> {
         g.player_init_city(human, x, y, true, true);
     }
     let with = world::next_player(g);
-    sundering::fire_sundering(g, 0);
+    sundering::fire_sundering(g);
     if !g.players.get(with).is_some_and(|p| p.alive && p.parent == Some(human)) {
         return Err("the staged civilization did not split".into());
     }
@@ -619,8 +619,8 @@ pub fn lair(dir: &Path, epic: bool) -> Result<Json, String> {
 /// (docs/CARDS.md): the human knows the Starmetal Meteor and Legacy of Kings cards (spells
 /// `meteor` and `legacy`, the top bar's card spells, cast at a plot and at a choice) and Mithril
 /// Working (the meteor's Mithril shows); its Great Bard `bard`, in the capital, holds the Anointed
-/// Champion card with its need (Arete) missing; the Armageddon deck is dealt with its slot 30
-/// revealed; and for the Armageddon screen's lifeboat progress the capital has one of the two
+/// Champion card with its need (Arete) missing; the Armageddon events of `stage_event`,
+/// with the Champion `champion` on the site at `site`; and for the Armageddon screen's lifeboat progress the capital has one of the two
 /// lesser towers the Tower of Mastery needs and the altar's first stage, the rival's capital the
 /// altar's second.
 pub struct StagedCards {
@@ -628,6 +628,8 @@ pub struct StagedCards {
     pub bard: UnitId,
     pub meteor: SpellType,
     pub legacy: SpellType,
+    pub champion: UnitId,
+    pub site: (i32, i32),
     pub turn: i32,
 }
 
@@ -635,9 +637,65 @@ impl StagedCards {
     pub fn to_json(&self) -> Json {
         crate::jobj! {
             "stage" => "cards", "save" => self.save.display().to_string(), "bard" => self.bard,
-            "meteor" => Json::idx(self.meteor), "legacy" => Json::idx(self.legacy), "turn" => self.turn,
+            "meteor" => Json::idx(self.meteor), "legacy" => Json::idx(self.legacy),
+            "champion" => self.champion, "site" => crate::jarr![self.site.0, self.site.1], "turn" => self.turn,
         }
     }
+}
+
+/// The Armageddon events of [`cards`]: the counter at 42, the events at 20 and 30 over (one
+/// cleansed, one failed), and the Volcanic Spring under way on a free plot near the capital, its
+/// guards gone and a Champion of `h` on it. Returns the Champion and the plot.
+fn stage_event(g: &mut ffh_core::game::Game, h: PlayerId) -> Result<(UnitId, (i32, i32)), String> {
+    use ffh_core::deck::doom::DoomState;
+    if !g.doom.dealt {
+        g.doom_deal();
+    }
+    g.global_counter = g.global_counter_limit * 42 / 100;
+    for (threshold, state) in [(20, DoomState::Cleansed), (30, DoomState::Failed)] {
+        if let Some(s) = g.doom.slots.iter_mut().find(|s| s.threshold == threshold && s.card.is_some()) {
+            s.state = state;
+        }
+    }
+    let free = free_plots_near_capital(g, h)?;
+    let site = free.iter().filter_map(|&(x, y)| g.map.plot_xy(x, y)).rfind(|&q| g.map.plots[q].improvement_type.is_none()).ok_or("no free plot for the site")?;
+    let slot = g.doom_put("DOOM_VOLCANIC_SPRING", 0, site);
+    g.doom_start(slot);
+    for u in g.doom.slots[slot].guards.clone() {
+        g.unit_kill(u, false, None);
+    }
+    let (x, y) = g.map.xy(site);
+    let champion = g.player_init_unit(h, g.d.t::<UnitType>("UNIT_CHAMPION"), x, y, None, None);
+    if let Some(r) = g.unit_doom_act_refusal(champion, false) {
+        return Err(format!("the event cannot be cleansed: {r:?}"));
+    }
+    Ok((champion, (x, y)))
+}
+
+/// A saved game whose next turn starts the Armageddon event `key` (`DOOM_BLIGHT`, or
+/// `DOOM_FOUR_HORSEMEN:2` for the stage of a card with several) near the human's capital, the events
+/// before it cleansed: its dialog, top bar and map.
+pub fn doom_event(dir: &Path, key: &str) -> Result<Json, String> {
+    use ffh_core::deck::{doom::DoomState, doom_cards::CARDS};
+    let (key, stage) = key.split_once(':').map_or((key, 0), |(k, s)| (k, s.parse().unwrap_or(0)));
+    let card = CARDS.iter().find(|c| c.key == key && stage < c.stages.len()).ok_or_else(|| format!("no event {key} with stage {stage}"))?;
+    let threshold = card.stages[stage];
+    let mut s = duel_at(dir, 11, 4)?;
+    let h = s.human;
+    let g = &mut s.g;
+    if !g.doom.dealt {
+        g.doom_deal();
+    }
+    let free = free_plots_near_capital(g, h)?;
+    let site = free.iter().filter_map(|&(x, y)| g.map.plot_xy(x, y)).rfind(|&q| g.map.plots[q].improvement_type.is_none()).ok_or("no free plot for the site")?;
+    g.doom_put(key, stage, site);
+    for slot in g.doom.slots.iter_mut().filter(|x| x.threshold < threshold) {
+        slot.state = if slot.card.is_some() { DoomState::Cleansed } else { slot.state };
+    }
+    g.global_counter = g.global_counter_limit * threshold / 100;
+    let (x, y) = g.map.xy(site);
+    let paths = s.save("doom").map_err(|e| format!("save: {e:?}"))?;
+    Ok(crate::jobj! { "stage" => "doom", "event" => key, "save" => paths.save.display().to_string(), "site" => crate::jarr![x, y], "turn" => s.g.game_turn() })
 }
 
 /// Writes a [`StagedCards`] into `dir` (a game directory).
@@ -655,11 +713,9 @@ pub fn cards(dir: &Path) -> Result<StagedCards, String> {
     let civ = g.player_get_civilization_type(h).ok_or("no civilization")?;
     let bard_type = d.civ_unit(civ, d.t::<UnitClassType>("UNITCLASS_ARTIST")).ok_or("no Great Bard")?;
     let bard = g.player_init_unit(h, bard_type, x, y, None, None);
-    if !g.doom.dealt {
-        g.doom_deal();
-    }
-    let at30 = g.doom.slots.iter().position(|s| s.threshold == 30).ok_or("no slot 30")?;
-    g.doom.slots[at30].revealed = true;
+    // The Armageddon events: the one at 20 cleansed, the one at 30 failed, the Volcanic
+    // Spring under way at Standing Stones put near the capital, with the human's Champion on them.
+    let (champion, site) = stage_event(g, h)?;
     // The Armageddon screen's lifeboat progress: the human has one of the two lesser towers the
     // Tower of Mastery needs and the altar's first stage; the rival, not met yet, the altar's
     // second.
@@ -676,6 +732,8 @@ pub fn cards(dir: &Path) -> Result<StagedCards, String> {
         bard,
         meteor: d.t::<SpellType>("SPELL_STARMETAL_METEOR"),
         legacy: d.t::<SpellType>("SPELL_LEGACY_OF_KINGS"),
+        champion,
+        site,
         turn: s.g.game_turn(),
     })
 }
@@ -2217,7 +2275,7 @@ pub fn mana(dir: &Path) -> Result<Json, String> {
 }
 
 /// `stage winter` (docs/ARMAGEDDON_ENDING.md): a duel (seed 11, turn 4) of the Illians' human, whose
-/// capital has completed the Ascension; the counter has just reached 100. `capital` is the human's
+/// capital has completed the Ascension; Armageddon has just begun. `capital` is the human's
 /// city (at `at`), where Auric ascended.
 pub fn winter(dir: &Path) -> Result<Json, String> {
     let d = ffh_data::global();
@@ -2226,6 +2284,7 @@ pub fn winter(dir: &Path) -> Result<Json, String> {
     let capital = g.players[s.human].capital_city.ok_or("no capital")?;
     g.ev_project_built(capital, d.t::<ProjectType>("PROJECT_ASCENSION"));
     g.global_counter = g.global_counter_limit;
+    g.doom_end_quietly(ffh_core::deck::doom::DoomState::Failed);
     g.armageddon_do_turn();
     if g.winter_city() != Some(capital) || !g.armageddon_began() {
         return Err("no Endless Winter in Armageddon".into());
@@ -2246,6 +2305,7 @@ pub fn beacon(dir: &Path) -> Result<Json, String> {
     let capital = g.players[h].capital_city.ok_or("no capital")?;
     let rival = g.civ_player_ids().find(|&p| p != h && g.players[p].alive).and_then(|p| g.players[p].capital_city).ok_or("the rival has no capital")?;
     g.global_counter = g.global_counter_limit;
+    g.doom_end_quietly(ffh_core::deck::doom::DoomState::Failed);
     g.armageddon_do_turn();
     g.armageddon.timer = g.game_turn() + 12 - g.armageddon.began.ok_or("Armageddon did not begin")?;
     for (c, name, put) in [(rival, "BUILDING_TOWER_OF_MASTERY", 780), (capital, "BUILDING_ALTAR_OF_THE_LUONNOTAR_FINAL", 90)] {
@@ -2264,7 +2324,7 @@ pub fn beacon(dir: &Path) -> Result<Json, String> {
 /// `stage armageddon` (docs/ARMAGEDDON_ENDING.md): a duel (seed 11, turn 4, the Sheaim: the
 /// demonic side, so their cities show Raze city) where the human's capital has Influential culture
 /// (the culture lifeboat's floor) and a second city beside it, the rival's capital has the Tower
-/// of Mastery, and the counter has just reached 100: Armageddon under way, Carcosa risen, the
+/// of Mastery, and the counter has just reached 100 with every event failed: Armageddon under way, Carcosa risen, the
 /// capital locked as the most cultured city. The human knows the techs of the Tower of Mastery
 /// and of the four lesser towers, so the capital's production list shows all five: the lesser
 /// towers whose mana it has (two of a tower's four spheres, the Tower of Divination three), and
@@ -2300,6 +2360,7 @@ pub fn armageddon(dir: &Path) -> Result<Json, String> {
     g.city_set_num_real_building(rival, mastery, 1);
     g.armageddon_building_built(rival, mastery);
     g.global_counter = g.global_counter_limit;
+    g.doom_end_quietly(ffh_core::deck::doom::DoomState::Failed);
     g.armageddon_do_turn();
     if !g.armageddon_began() {
         return Err("Armageddon did not begin".into());

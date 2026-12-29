@@ -263,7 +263,8 @@ fn need(g: &Game, a: AreaId) -> (i32, i32) {
 
 #[test]
 fn an_area_short_by_less_than_a_band_gets_nothing() {
-    let mut g = spawning(4);
+    // A map whose land is short of its quota.
+    let mut g = (4..20).map(spawning).find(|g| need(g, land(g)).1 > 1).expect("land for the barbarians");
     let a = land(&g);
     let size = g.barbarian_band_size();
     // Fill the area to one short of its quota.

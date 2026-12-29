@@ -621,6 +621,9 @@ pub struct VictoryInfo {
     pub demonic: bool,
     /// This game's: the Endless Winter, won by Auric Ascended's civilization alone.
     pub winter: bool,
+    /// This game's (docs/ARMAGEDDON_EVENTS.md): Armageddon averted, won by the Elohim and the highest
+    /// score beside them.
+    pub averted: bool,
 }
 
 /// C++ `CvVictoryInfo::read` (minus `VictoryMovie`).
@@ -635,6 +638,7 @@ pub fn read_victory(rd: &Rd) -> VictoryInfo {
         mortal: rd.bool("mortal"),
         demonic: rd.bool("demonic"),
         winter: rd.bool("winter"),
+        averted: rd.bool("averted"),
         population_percent_lead: rd.int("population_percent_lead"),
         land_percent: rd.int("land_percent"),
         min_land_percent: rd.int("min_land_percent"),

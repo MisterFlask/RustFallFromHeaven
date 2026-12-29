@@ -21,6 +21,15 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## Armageddon events have sites to hold (2026-12-29; kept, not measured)
+
+A rules change (docs/ARMAGEDDON_EVENTS.md) and the AI's answer to it (`doom_sites.rs`; docs/AI.md,
+"Armageddon events"): which events a civilization wants cleansed or failed, stacks that fight for a
+site or an event's prey when the forecast says go, units that act on one, and Elohim cities and stacks
+near the sites they know. Only the unit tests' built situations were checked. To look at first in
+played games: how many events are cleansed, defiled, and left to fail, and whether any final event is
+reached.
+
 ## City perks rebalanced: the AI values and uses the draft (2026-12-29; kept)
 
 The perks' rules changed (docs/SPECIALTIES.md, section 3.6), and `specialty.rs` prices the new

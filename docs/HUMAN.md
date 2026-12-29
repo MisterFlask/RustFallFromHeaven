@@ -92,7 +92,7 @@ its progress and turns ("11 turns"), the Inspired techs while some are drawn and
 Inspired 3"; its tooltip names them and the turn of the next draw, a click opens the tech tree;
 docs/PORTING.md, "Inspiration"), the commerce split by its icons (click it for the sliders), the
 Armageddon eclipse (its corona reddens at 50, 75 and 100) with the counter (its tooltip gives the
-change a turn and the next card; a click opens the Armageddon screen: the cards played, the cards
+change a turn, the events, and the next one; a click opens the Armageddon screen: the cards played, the cards
 to come once revealed or seen ahead, with their effects, the slots still face down, the lifeboats
 and how you win; its body scrolls inside the window), mana by sphere, anarchy, golden age, Stasis,
 under Military State the muster pool's levy (`Muster −30%`, or `Muster paused`; its tooltip has the
@@ -2507,3 +2507,25 @@ docs/ARMAGEDDON_ENDING.md; `view/armageddon.rs`, staged saves `armageddon` and `
   button Raze city (`raze`: `{enabled, why}`), asked first, sending `raze_city`.
 - **The game over screen** names every winner (`status.over.winner_teams`; `winner_team` is the
   first) or `No winner`.
+
+## Armageddon events
+
+docs/ARMAGEDDON_EVENTS.md; `view/cards.rs` (`me.doom`), `app/armageddon.js` (drawing) and
+`app/armageddon_view.js` (the words, unit-tested). Staged saves: `cards` (one cleansed, one failed, one
+under way with a Champion on its site) and `doom:DOOM_X[:STAGE]` for each event, which starts it when
+the human ends the turn. Screenshots: `tools/armageddon-shots.mjs --only cards` and `--only events`.
+
+- **A start** opens a dialog (`openDoomEvent`), one for each event that began since the human's last
+  turn: what the event does, the results of cleansing, failing, and defiling it, the turns left, and
+  the human's cities at risk (`risk`), with the keywords' chips and `Show`.
+- **The top bar** has a chip for each event under way (`#doom-events`): its turns left, and who
+  cleanses or defiles it and in how many turns. Its tooltip has the results; it opens the site.
+- **Alerts** for each act begun or stopped, each end, and the turn Armageddon can no longer be averted
+  (`LogTag::Doom`: the report's kind `doom` with its `verb`).
+- **The map** marks a known site with the event's name and turns left, and tints the tiles it has named;
+  their tooltips say what will happen there.
+- **A unit on a site** has the orders `Cleanse` and `Defile` (commands `doom_act`), with the result in
+  their tooltips, a badge and a status line while it acts.
+- **The counter's tooltip and the Armageddon screen** have the tally (`Cleansed 3, Failed 1`), what is
+  still needed or that Armageddon can no longer be averted, the events under way, those known ahead,
+  the thresholds of the unknown ones, and those over with their results.

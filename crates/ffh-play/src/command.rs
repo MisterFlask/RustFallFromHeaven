@@ -71,6 +71,9 @@ pub enum Command {
     /// Sea Ice of plot (`x`, `y`), one of its targets (`Game::unit_break_ice`; refused with
     /// `Game::unit_break_ice_refusal`).
     BreakIce { unit: UnitId, x: i32, y: i32 },
+    /// `unit` starts to cleanse (or `defile`) the Armageddon event of the site it stands on
+    /// (docs/ARMAGEDDON_EVENTS.md; `Game::unit_doom_act`, refused with `Game::unit_doom_act_refusal`).
+    DoomAct { unit: UnitId, defile: bool },
     /// The Muster order (docs/MUSTER.md, section 3): land army `army`, in a city of the human's,
     /// takes the order with `units` (unit types the city trains into it, in order), or adds them
     /// to the order it holds. All are placed or none (`Game::army_muster`).
@@ -543,6 +546,7 @@ pub const COMMAND_NAMES: &[&str] = &[
     "city_waypoint",
     "bind_summon",
     "break_ice",
+    "doom_act",
     "research",
     "update_civics",
     "percent_change",
@@ -616,6 +620,7 @@ pub const COMMAND_FIELDS: &[(&str, &[&str])] = &[
     ("city_waypoint", &["city", "to"]),
     ("bind_summon", &["units", "spell"]),
     ("break_ice", &["unit", "x", "y"]),
+    ("doom_act", &["unit", "defile"]),
     ("research", &["tech", "shift"]),
     ("update_civics", &["civics"]),
     ("percent_change", &["commerce", "change"]),
@@ -839,6 +844,7 @@ impl Command {
             Command::ArmyStation { .. } => "army_station",
             Command::BindSummon { .. } => "bind_summon",
             Command::BreakIce { .. } => "break_ice",
+            Command::DoomAct { .. } => "doom_act",
             Command::ArmyMuster { .. } => "army_muster",
             Command::ArmyMusterRemove { .. } => "army_muster_remove",
             Command::ArmyCommission { .. } => "army_commission",
@@ -966,6 +972,7 @@ impl Command {
             "army_station" => Command::ArmyStation { army: j.req("army")?, station: station_field(j)? },
             "bind_summon" => Command::BindSummon { units: j.req("units")?, spell: names::opt_field(d, j, "spell")? },
             "break_ice" => Command::BreakIce { unit: j.req("unit")?, x: j.req("x")?, y: j.req("y")? },
+            "doom_act" => Command::DoomAct { unit: j.req("unit")?, defile: j.req("defile")? },
             "army_muster" => Command::ArmyMuster { army: j.req("army")?, units: names::list_field(d, j, "units")? },
             "army_muster_remove" => Command::ArmyMusterRemove { army: j.req("army")?, index: j.req("index")? },
             "army_commission" => Command::ArmyCommission { army: j.req("army")? },
@@ -1112,6 +1119,7 @@ impl Command {
             Command::ArmyStation { army, station } => j.with("army", *army).with("station", station_json(*station)),
             Command::BindSummon { units, spell } => j.with("units", units.clone()).with("spell", Json::opt_idx(*spell)),
             Command::BreakIce { unit, x, y } => j.with("unit", *unit).with("x", *x).with("y", *y),
+            Command::DoomAct { unit, defile } => j.with("unit", *unit).with("defile", *defile),
             Command::ArmyMuster { army, units } => j.with("army", *army).with("units", Json::Arr(units.iter().map(|&u| Json::idx(u)).collect())),
             Command::ArmyMusterRemove { army, index } => j.with("army", *army).with("index", *index),
             Command::ArmyCommission { army } | Command::ArmyDecommission { army } => j.with("army", *army),
@@ -1236,6 +1244,7 @@ impl Command {
             }
             Command::CastAt { unit, spell, target, .. } => format!("cast {} by unit {} at {}", names::name(d, *spell), unit.0, target.describe()),
             Command::BreakIce { unit, x, y } => format!("break ice by unit {} at ({x}, {y})", unit.0),
+            Command::DoomAct { unit, defile } => format!("{} by unit {}", if *defile { "defile" } else { "cleanse" }, unit.0),
             Command::Place { spell, target } => format!("place {} at {}", names::name(d, *spell), target.describe()),
             Command::GovernRole { city, role } => format!("city {} role {}", city.0, names::name(d, *role)),
             Command::GovernPriorities { roles } => format!("priorities {}", roles.iter().map(|&r| names::name(d, r)).collect::<Vec<_>>().join(", ")),
@@ -1351,6 +1360,8 @@ pub enum Action {
     Place { spell: SpellType, target: SpellTarget },
     /// `Game::unit_break_ice`.
     BreakIce { unit: UnitId, plot: PlotIdx },
+    /// `Game::unit_doom_act`.
+    DoomAct { unit: UnitId, defile: bool },
 }
 
 /// What validation needs from the session.
@@ -1923,6 +1934,15 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
                 return Err(cannot(crate::view::reasons::break_ice_refusal_text(g, *unit, r)));
             }
             Plan::Apply(Action::BreakIce { unit: *unit, plot })
+        }
+
+        // Cleansing or defiling an Armageddon event: the rules' refusal, in its own words.
+        Command::DoomAct { unit, defile } => {
+            unit_of(g, h, *unit)?;
+            if let Some(why) = crate::view::units::doom_act_refusal(g, *unit, *defile) {
+                return Err(cannot(why));
+            }
+            Plan::Apply(Action::DoomAct { unit: *unit, defile: *defile })
         }
 
         Command::BindSummon { units, spell } => {
@@ -3198,6 +3218,10 @@ pub fn apply(g: &mut Game, h: PlayerId, action: &Action) {
             // (validated just before)
             let _ = g.unit_break_ice(*unit, *plot);
         }
+        Action::DoomAct { unit, defile } => {
+            // (validated just before)
+            let _ = g.unit_doom_act(*unit, *defile);
+        }
     }
     // This game's armies follow the groups the command changed (docs/ARMIES.md).
     g.player_army_sync(h);
@@ -3269,6 +3293,7 @@ mod tests {
             Command::BindSummon { units: vec![UnitId(3)], spell: Some(SpellType(4)) },
             Command::BindSummon { units: vec![UnitId(3)], spell: None },
             Command::BreakIce { unit: UnitId(4), x: 5, y: 6 },
+            Command::DoomAct { unit: UnitId(4), defile: true },
             Command::Research { tech: None, shift: false },
             Command::Research { tech: Some(TechType(3)), shift: true },
             Command::UpdateCivics { civics: vec![CivicType(1), CivicType(5)] },

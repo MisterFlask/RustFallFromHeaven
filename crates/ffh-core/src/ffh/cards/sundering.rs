@@ -1,7 +1,7 @@
 //! The Sundering (Armageddon, 90, sharing the slot with Wrath; the owner's design, 2026-11-08):
 //! every large civilization loses its far cities to a new faction of its own civilization, led by
-//! another leader of that civilization. Its `valid` and `fire` functions are listed in
-//! `deck::doom_cards::CARDS`; its text and the minor leaders invented for it are in
+//! another leader of that civilization. The card is in `deck/doom_cards.rs`: it names the cities
+//! ([`sundering_cities`]) when its event starts, and they [`secede`] if the event fails; its text and the minor leaders invented for it are in
 //! `data/json/cards/doom_sundering.jsonc` and `data/json/cards/zz_minor_leaders.jsonc`.
 //!
 //! - **Who splits** ([`sundering_plan`]): in player id order, every living civilization (not the
@@ -91,15 +91,16 @@ fn draw_preferred_leader(g: &mut Game, preferred: &[LeaderHeadType]) -> Option<L
     }
 }
 
+/// Is `q` a civilization that never splits (the Sheaim, the Infernals), or none?
+fn never_splits(g: &Game, q: PlayerId) -> bool {
+    let civ = g.player_get_civilization_type(q);
+    civ.is_none() || NEVER_SPLIT.iter().any(|&name| g.d.ty::<CivilizationType>(name) == civ)
+}
+
 /// May civilization `q` split (a leader aside): living, not the barbarians, a minor civilization,
 /// a crusade Host, the Sheaim or the Infernals, with [`MIN_CITIES`] cities or more and a capital.
 fn may_split(g: &Game, q: PlayerId) -> bool {
-    let d = g.d;
-    let Some(civ) = g.player_get_civilization_type(q) else { return false };
-    if NEVER_SPLIT.iter().any(|&name| d.ty::<CivilizationType>(name) == Some(civ)) {
-        return false;
-    }
-    g.players[q].cities.len() >= MIN_CITIES && g.player_get_capital_city(q).is_some()
+    !never_splits(g, q) && g.players[q].cities.len() >= MIN_CITIES && g.player_get_capital_city(q).is_some()
 }
 
 /// The civilizations that split, in player id order, each reserving a candidate leader to
@@ -143,30 +144,36 @@ pub fn seceding_cities(g: &Game, q: PlayerId) -> Vec<CityId> {
     out
 }
 
-/// The Sundering is played while some civilization would split.
-pub fn valid_sundering(g: &Game) -> bool {
-    !sundering_plan(g).is_empty()
+/// The plots of the cities that would secede now: the [`seceding_cities`] of every civilization of
+/// [`sundering_plan`], in its order.
+pub fn sundering_cities(g: &Game) -> Vec<PlotIdx> {
+    sundering_plan(g).into_iter().flat_map(|(q, _)| seceding_cities(g, q)).map(|c| g.city_plot(c)).collect()
 }
 
-/// Every civilization of [`sundering_plan`] splits, in player id order: its [`seceding_cities`]
-/// form a new faction of its civilization with its leader (the module comment). The plan is drawn
-/// before the first split, so a faction born now does not split again. Preferred minor leaders
-/// are drawn from each civilization's remaining free pool when its faction is born; planning
-/// only reserved a candidate. Their civilization-specific pools cannot displace another
-/// civilization's reserved fallback leader.
-pub fn fire_sundering(g: &mut Game, _: usize) {
+/// The cities named now secede at once.
+pub fn fire_sundering(g: &mut Game) {
+    let named = sundering_cities(g);
+    secede(g, &named, None);
+}
+
+/// The cities on `named` secede, whoever holds them now but `spared`: of each living civilization,
+/// in player id order, those it holds form a new faction of its civilization with a leader of its
+/// own ([`choose_faction_leader`], the module comment), the most populous its capital. A
+/// civilization's capital stays, and so do the cities of one that never splits or has no leader
+/// left for a faction.
+pub fn secede(g: &mut Game, named: &[PlotIdx], spared: Option<PlayerId>) {
     let turn = g.game_turn();
     let mut taken = Vec::new();
-    for (q, planned_leader) in sundering_plan(g) {
-        if !g.players[q].alive {
+    for q in world::civ_players(g) {
+        if Some(q) == spared || never_splits(g, q) || !g.players[q].alive {
             continue;
         }
-        let Some(civ) = g.player_get_civilization_type(q) else { continue };
+        let (Some(civ), Some(home)) = (g.player_get_civilization_type(q), g.player_get_capital_city(q)) else { continue };
         let cities_before = g.players[q].cities.len();
-        let cities = seceding_cities(g, q);
+        let mut cities: Vec<CityId> = named.iter().filter_map(|&at| g.map.plots[at].plot_city).filter(|&c| c != home && g.cities.contains(c) && g.cities[c].owner == q).collect();
+        cities.sort_by_key(|&c| (Reverse(g.cities[c].population), c));
         let Some(&capital) = cities.first() else { continue };
-        let preferred = preferred_faction_leaders(g, civ, &taken);
-        let leader = draw_preferred_leader(g, &preferred).unwrap_or(planned_leader);
+        let Some(leader) = choose_faction_leader(g, civ, &taken) else { continue };
         taken.push(leader);
         let mut b = Birth::wild(civ, leader);
         b.parent = Some(q);

@@ -54,6 +54,8 @@ use std::cell::RefCell;
 use std::fmt;
 
 use crate::controller::null_controller;
+use crate::deck::doom::{Doom, DoomSlot, DoomState, FINAL, SLOTS};
+use crate::deck::doom_cards::LONG_NIGHT;
 use crate::defs::NUM_CITY_PLOTS;
 use crate::game::Game;
 use crate::mapgen::default_map_script;
@@ -303,10 +305,13 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   the Arcane trait's: an older save's Arcane players are credited with it once.
 /// - 113: same layout as 112. The saved yields of tiles with mana include the Arcane trait's commerce:
 ///   an older save's are calculated again.
+/// - 114: the Armageddon events (docs/ARMAGEDDON_EVENTS.md): `LogTag::Doom`, `Doom`, `DoomSlot`, `Armageddon::reached`,
+///   `Winter::ends`, `VICTORY_AVERTED` and three keywords. An older save's cards that have been played
+///   are no events; the thresholds still ahead are dealt again, with their sites.
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 113;
+pub const FORMAT_VERSION: u32 = 114;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -401,6 +406,9 @@ pub(crate) fn spell_index_since_103(old: i32) -> i32 {
 const TYPES_NEW_110: [&str; 6] =
     ["PROMOTION_GOBLIN", "UNIT_GOBLIN_SLINGER", "UNIT_GOBLIN_ARCHER", "UNIT_GOBLIN_BRAWLER", "UNIT_GOBLIN_CHARIOT", "UNITCLASS_GOBLIN_BRAWLER"];
 
+/// The types format 114 added: the averted victory, and the keywords of the Armageddon events.
+const TYPES_NEW_114: [&str; 4] = ["VICTORY_AVERTED", "KEYWORD_CLEANSE", "KEYWORD_DEFILE", "KEYWORD_AVERTED"];
+
 /// The ritual format 107 took out, and the number it had: The Draw.
 const PROJECT_GONE_107: (usize, &str) = (14, "PROJECT_THE_DRAW");
 
@@ -423,18 +431,18 @@ pub(crate) const ROLES_ADDED_109: (usize, usize) = (339, 21);
 fn added_since(d: &GameData, name: &str, version: u32) -> bool {
     // (The roles came in two formats: 111's follow the Goblin race.)
     let role = |first| name.starts_with("PROMOTION_ROLE_") && d.t::<PromotionType>(name).idx() >= first;
-    version < 111 && role(ROLES_ADDED_109.0 + ROLES_ADDED_109.1) || version < 110 && TYPES_NEW_110.contains(&name) || version < 109 && role(ROLES_ADDED_109.0)
+    version < 114 && TYPES_NEW_114.contains(&name) || version < 111 && role(ROLES_ADDED_109.0 + ROLES_ADDED_109.1) || version < 110 && TYPES_NEW_110.contains(&name) || version < 109 && role(ROLES_ADDED_109.0)
 }
 
 /// The fingerprint a save of format `version` has with this data: the names later formats changed,
-/// as they were (111 and 109: the roles; 110: the goblins; 107: The Draw and the Endless Winter; 103: Hidden Nationality's end).
+/// as they were (114: the Armageddon events; 111 and 109: the roles; 110: the goblins; 107: The Draw and the Endless Winter; 103: Hidden Nationality's end).
 fn data_fingerprint_at(d: &GameData, version: u32) -> Vec<FingerprintEntry> {
     let mut v = data_fingerprint(d);
     if version >= FORMAT_VERSION {
         return v;
     }
     // (Only the tables that grew: the other entries are not all tables of names.)
-    for e in v.iter_mut().filter(|e| [UnitType::CLASS, UnitClassType::CLASS, PromotionType::CLASS].contains(&e.0.as_str())) {
+    for e in v.iter_mut().filter(|e| [UnitType::CLASS, UnitClassType::CLASS, PromotionType::CLASS, VictoryType::CLASS, KeywordType::CLASS].contains(&e.0.as_str())) {
         let names: Vec<_> = d.reg.names_of(&e.0).iter().filter(|n| !added_since(d, n, version)).collect();
         (e.1, e.2) = (names.len() as u32, fnv1a(names.iter().map(|s| s.as_bytes())));
     }
@@ -569,8 +577,48 @@ impl Game {
                 g.player_update_yield(p);
             }
         }
+        if version < 114 {
+            g.deal_the_events();
+        }
         g.retire_feasting();
         Ok(g)
+    }
+
+    /// Before format 114 the Armageddon cards were revealed and played, and nothing could be done
+    /// about them. A played one is over and counts as no event (the Long Night, which lasts, is one
+    /// that failed); the slots still ahead are dealt again, with sites on the map as it is. The
+    /// Endless Winter gets its clock, and the averted victory is on.
+    fn deal_the_events(&mut self) {
+        let old: Doom = std::mem::take(&mut self.doom);
+        let began = self.armageddon_began();
+        self.armageddon.reached = began || self.get_global_counter() >= crate::armageddon::ARMAGEDDON_COUNTER;
+        if old.dealt && !self.is_option(GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER) {
+            let played = |t: i32| began || old.slots.iter().any(|s| s.threshold == t && s.ended());
+            let night = |s: &DoomSlot| s.ended() && s.card.as_ref().is_some_and(|(k, _)| k == LONG_NIGHT);
+            self.doom.dealt = true;
+            for threshold in SLOTS {
+                let mut slot = DoomSlot { threshold, ..Default::default() };
+                if played(threshold) && (threshold < FINAL || began) {
+                    slot.state = DoomState::Failed;
+                }
+                if threshold == 70 && old.slots.iter().any(night) {
+                    slot.state = DoomState::Failed;
+                    slot.card = Some((LONG_NIGHT.to_string(), 0));
+                }
+                self.doom.slots.push(slot);
+            }
+            self.doom_deal_free_slots();
+        }
+        let ends = self.armageddon.began.map_or(self.game_turn() + self.winter_turns(), |b| b + self.armageddon.timer);
+        if let Some(w) = self.armageddon.winter.as_mut() {
+            w.ends = ends;
+        }
+        if let Some(averted) = self.d.ty::<VictoryType>("VICTORY_AVERTED") {
+            self.setup.victories[averted] = true;
+            for team in self.teams.iter_mut() {
+                team.victory_countdown[averted] = -1;
+            }
+        }
     }
 
     /// Before format 112 the Arcane trait gave no research: its players have it from here on, and
@@ -1867,6 +1915,33 @@ mod tests {
         w.into_bytes()
     }
 
+    /// Before format 114: a card played counts as no event, those ahead are dealt again with sites,
+    /// and the Endless Winter gets its clock.
+    #[test]
+    fn a_113_save_deals_the_events_that_are_still_ahead() {
+        let mut g = small_game(5);
+        if !g.doom.dealt {
+            g.doom_deal();
+        }
+        g.global_counter = g.global_counter_limit * 45 / 100;
+        for s in g.doom.slots.iter_mut().filter(|s| s.threshold <= 40 && s.card.is_some()) {
+            s.state = DoomState::Failed;
+        }
+        let loaded = Game::load(g.d, &legacy_save(&g, 113)).expect("a save of format 113");
+        assert!(loaded.doom.dealt && !loaded.armageddon.reached);
+        assert_eq!(loaded.doom.slots.iter().map(|s| s.threshold).collect::<Vec<_>>(), SLOTS.to_vec());
+        for s in loaded.doom.slots.iter() {
+            assert_eq!(s.card.is_some(), s.threshold > 40, "{s:?}");
+            assert_eq!(s.site.is_some(), s.card.is_some());
+        }
+        assert_eq!(loaded.doom_tally(), (0, 0));
+        assert_eq!(loaded.doom_events(), 5, "50 to 90");
+        assert!(loaded.setup.victories[g.d.t::<VictoryType>("VICTORY_AVERTED")]);
+        // And it plays on, and saves in the format of today.
+        let again = Game::load(g.d, &loaded.save()).expect("reload");
+        assert_eq!(again.doom.slots, loaded.doom.slots);
+    }
+
     #[test]
     fn old_saves_name_only_unnamed_troops_without_spending_random_draws() {
         let mut g = small_game(5);
@@ -1878,6 +1953,8 @@ mod tests {
         let b = g.player_init_unit(p, warrior, x, y, None, None);
         g.units[a].name.clear();
         g.unit_set_name(b, "Cairn".into());
+        // (Format 114 deals the events again, which draws.)
+        g.doom = Doom::default();
         for version in [95, 96, 97, 98] {
             let bytes = legacy_save(&g, version);
             let h = Game::load(g.d, &bytes).unwrap();
@@ -1938,7 +2015,7 @@ mod tests {
         let d = ffh_data::global();
         let changed: Vec<String> =
             data_fingerprint(d).into_iter().zip(data_fingerprint_at(d, 109)).filter(|(now, old)| now != old).map(|(now, _)| now.0).collect();
-        let mut want = [UnitType::CLASS, UnitClassType::CLASS, PromotionType::CLASS];
+        let mut want = [UnitType::CLASS, UnitClassType::CLASS, PromotionType::CLASS, VictoryType::CLASS, KeywordType::CLASS];
         want.sort();
         let mut changed: Vec<&str> = changed.iter().map(|s| s.as_str()).collect();
         changed.sort();

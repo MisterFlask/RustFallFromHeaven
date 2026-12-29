@@ -28,19 +28,23 @@ fn turns(n: i32) -> String {
 
 /// How player `p` can win the ending, one line.
 pub fn sides_text(g: &Game, p: PlayerId) -> String {
-    if g.team_is_a_vassal(g.players[p].team) {
+    let team = g.players[p].team;
+    if g.team_is_a_vassal(team) {
         return "You are a vassal: you cannot win.".to_string();
     }
     let s = g.player_sides(p);
+    let may_avert = !g.armageddon_began() && !g.doom_locked();
     let usual = match (s.mortal, s.demonic) {
+        (true, _) if may_avert && g.player_is_elohim(p) => "You win if Armageddon is averted, or by holding a lifeboat when its timer runs out.",
+        (true, _) if may_avert => "You win with the highest score if Armageddon is averted, or by holding a lifeboat when its timer runs out.",
         (true, _) => "You win by holding a lifeboat when the timer runs out.",
+        (false, true) if may_avert => "You win if Armageddon is not averted and nobody wins a Mortal victory.",
         (false, true) => "You win if nobody wins a Mortal victory.",
         (false, false) => "You cannot win.",
     };
-    let team = g.players[p].team;
-    match (g.winter(), g.winter_player().map(|q| g.players[q].team)) {
-        (Some(_), Some(t)) if t == team && s.mortal => format!("The Endless Winter wins for you alone. Without it: {usual}"),
-        _ if g.armageddon_began() && g.winter_holder().is_some_and(|t| t != team) => format!("{usual} While the Endless Winter holds, neither wins: end it first."),
+    match (g.winter_player().map(|q| g.players[q].team), g.winter_turns_left()) {
+        (Some(t), Some(_)) if t == team && s.mortal => format!("The Endless Winter wins for you alone. Without it: {usual}"),
+        (_, Some(left)) if g.winter_holder().is_some_and(|t| t != team) => format!("{usual} The Endless Winter wins first, in {}, unless it is ended.", turns(left)),
         _ => usual.to_string(),
     }
 }
@@ -55,16 +59,17 @@ fn winter_text(v: &Viewer) -> Option<String> {
     let mine = p == v.h;
     let who = if mine { "You".to_string() } else { crate::view::player_name(g, p) };
     let team = g.players[p].team;
+    let left = turns(g.winter_turns_left()?);
     Some(if g.team_is_a_vassal(team) {
         format!("{who} cannot win it as a vassal.")
     } else if !g.player_sides(p).mortal {
         format!("{who} can win only the Demonic victory.")
     } else if g.players[g.cities[c].owner].team != team {
-        format!("{who} must retake {city} to win alone.")
+        format!("{who} must retake {city} within {left} to win alone.")
     } else if mine {
-        format!("You win alone if Auric Ascended is alive and you hold {city} when the timer runs out.")
+        format!("You win alone in {left} if Auric Ascended is alive and you hold {city}.")
     } else {
-        format!("{who} wins alone if Auric Ascended is alive and {who} holds {city} when the timer runs out.")
+        format!("{who} wins alone in {left} if Auric Ascended is alive and {who} holds {city}.")
     })
 }
 
@@ -76,7 +81,16 @@ fn winter_json(v: &Viewer) -> Json {
     let Some(w) = &g.armageddon.winter else { return Json::Null };
     let city = g.winter_city();
     let (x, y) = g.map.xy(w.plot);
-    let text = winter_text(v).unwrap_or_else(|| if g.units.contains(w.auric) { "The city where Auric ascended was destroyed." } else { "Auric Ascended is dead." }.to_string());
+    let text = winter_text(v).unwrap_or_else(|| {
+        if !g.units.contains(w.auric) {
+            "Auric Ascended is dead."
+        } else if g.game_turn() >= w.ends {
+            "Its clock ran out."
+        } else {
+            "The city where Auric ascended was destroyed."
+        }
+        .to_string()
+    });
     crate::jobj! {
         "over" => w.over,
         "city" => city.map(|c| crate::view::city_name(g, c)),
@@ -134,7 +148,7 @@ fn wonder_cities(g: &Game, b: Option<BuildingType>) -> Vec<CityId> {
     sites.filter_map(|l| g.map.plots[l.plot].plot_city.filter(|&c| g.cities.contains(c))).collect()
 }
 
-/// The most cultured city's race: before 100 the city 100 would lock now (its name and the Show
+/// The most cultured city's race: before the ending the city it would lock now (its name and the Show
 /// button only when it is on the human's map, as it is from [`CULTURE_SHOWN_COUNTER`] on, its holder named to all) or, with none, the culture a city needs to count
 /// (the level `CULTURE_LIFEBOAT_LEVEL`); after, the city locked (announced to everyone), razed,
 /// or that none was.
@@ -149,10 +163,10 @@ fn culture_race(v: &Viewer) -> Json {
     if g.armageddon_began() {
         match g.armageddon.lifeboats.iter().find(|l| l.kind == LifeboatKind::Culture) {
             Some(l) => match g.map.plots[l.plot].plot_city.filter(|&c| g.cities.contains(c) && !l.razed) {
-                Some(c) => rows.push(race_row(v, g.cities[c].owner, format!("{} · locked at {ARMAGEDDON_COUNTER}", crate::view::city_name(g, c)), Some(c), true)),
+                Some(c) => rows.push(race_row(v, g.cities[c].owner, format!("{} · locked", crate::view::city_name(g, c)), Some(c), true)),
                 None => none = "Razed.".to_string(),
             },
-            None => none = format!("No city was {level} at {ARMAGEDDON_COUNTER}."),
+            None => none = format!("No city was {level} when Armageddon began."),
         }
     } else {
         match g.most_cultured_city() {
@@ -162,7 +176,7 @@ fn culture_race(v: &Viewer) -> Json {
                 let seen = v.city_revealed(c);
                 let text = if seen { format!("{} · {culture}", crate::view::city_name(g, c)) } else { culture };
                 rows.push(race_row(v, owner, text, seen.then_some(c), seen && g.get_global_counter() >= CULTURE_SHOWN_COUNTER));
-                note = format!("Shown to everyone from {CULTURE_SHOWN_COUNTER}. Locks at {ARMAGEDDON_COUNTER}.");
+                note = format!("Shown to everyone from {CULTURE_SHOWN_COUNTER}. Locks when Armageddon begins.");
             }
             None => {
                 none = match floor.map(|l| g.culture_threshold(l)) {
@@ -248,9 +262,9 @@ pub fn races_json(v: &Viewer) -> Json {
 }
 
 /// The ending for the counter's tooltip (`me.doom.ending`): `began`, `turns_left` and `timer`
-/// (null before 100), `lines` (the state in order: the timer or what is to come), `lifeboats`
-/// (each `{kind, city, x, y, holder, razed, note}`: every site made so far; before 100 they are
-/// sites, not lifeboats yet), `winter` ([`winter_json`]), `races` ([`races_json`]), `you` (how the human wins), `reminders`
+/// (null before it), `lines` (the state in order: the timer or what is to come), `lifeboats`
+/// (each `{kind, city, x, y, holder, razed, note}`: every site made so far; before the ending they
+/// are sites, not lifeboats yet), `winter` ([`winter_json`]), `races` ([`races_json`]), `you` (how the human wins), `reminders`
 /// (Armageddon, Lifeboat, and the Endless Winter once it began).
 pub fn ending_json(v: &Viewer) -> Json {
     let g = v.g;
@@ -264,13 +278,20 @@ pub fn ending_json(v: &Viewer) -> Json {
             lines.push(format!("Lifeboats standing: {standing}."));
         }
         None => {
-            lines.push(format!("At {ARMAGEDDON_COUNTER}: Armageddon begins, for {}.", turns(g.armageddon_timer_turns())));
+            let timer = turns(g.armageddon_timer_turns());
+            if g.doom_averted() {
+                lines.push("Armageddon is averted.".to_string());
+            } else if a.reached {
+                lines.push(format!("Once every event has ended: Armageddon begins, for {timer}, unless it is averted."));
+            } else {
+                lines.push(format!("At {ARMAGEDDON_COUNTER}, once every event has ended: Armageddon begins, for {timer}, unless it is averted."));
+            }
             if !a.hyborem_done {
                 lines.push(format!("At {HYBOREM_COUNTER}: Hyborem and the Infernals enter the game."));
             }
-            if g.max_turns() > 0 {
+            if g.max_turns() > 0 && !a.reached {
                 let limit = g.game_turn() - g.elapsed_game_turns + g.max_turns();
-                lines.push(format!("Turn limit: turn {limit}. Without Armageddon, the Elohim win, and so does the highest score among the others."));
+                lines.push(format!("Turn limit: turn {limit}. If the counter is still below {ARMAGEDDON_COUNTER}, the Elohim win, and so does the highest score among the others (not the demonic side)."));
             }
         }
     }
@@ -342,7 +363,7 @@ pub fn city_json(v: &Viewer, c: CityId) -> Json {
             let protected = if l.kind == LifeboatKind::Carcosa { " Cannot be razed.".to_string() } else { String::new() };
             format!("Lifeboat ({label}).{protected}")
         } else {
-            format!("Lifeboat at {ARMAGEDDON_COUNTER} ({label}).")
+            format!("Lifeboat if Armageddon comes ({label}).")
         }
     });
     let owner = g.cities[c].owner;

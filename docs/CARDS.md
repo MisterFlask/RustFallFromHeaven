@@ -431,14 +431,23 @@ enemies of each other (`unit_is_enemy`, `unit_get_combat_owner`, `unit_is_enemy_
 
 `crates/ffh-core/src/deck/doom.rs`; its state is `Game::doom`.
 
-- **Slots:** 10, 20, ... 90, and 100 for the ending: one card each, or none.
-- **The deal:** on the first turn, slot by slot from the lowest, one card from those whose
-  first threshold is the slot. A chain's later stages take the later slots they name; a chain
-  is dealt only where those slots are free.
-- **Reveal:** every player is shown a card once the counter (`get_global_counter`) is within 5 of
-  its slot. A card whose `valid` fails then is dealt again from its slot's cards, or the slot
-  stays empty.
-- **Firing:** once, when the counter first reaches the slot (`doom_do_turn`, each game turn).
+The rules as the player meets them, and each event's effects: docs/ARMAGEDDON_EVENTS.md.
+
+- **Slots:** 20, 30, ... 90, and 100 for the final event: one event each, or none.
+- **The deal** (`doom_deal`), while the map is made: slot by slot from the lowest, one card from those
+  whose first threshold is the slot. The Four Horsemen take the later slots they name, and are dealt
+  only where those are free. Each event's **site**, a unique feature, is placed with it, so an event
+  that was dealt always happens: what a card needs is asked at the deal (`valid`: the options;
+  `site_ok`: the map).
+- **Who knows:** the Elohim know every event and site from the first turn (`player_is_elohim`); the
+  Orrery of Ceridwen's owner the next two; everyone else an event when it starts.
+- **Start:** when the counter first reaches the slot (`doom_do_turn`, each game turn). The card's
+  `start` names its targets (`DoomSlot::targets`) and puts out its guards or prey (`units`).
+- **End:** `Cleansed` or `Failed` (`DoomState`), then the card's `end`. A land combat unit on the site
+  for `ACT_TURNS` (3) turns cleanses or defiles (`doom_act`); a `kill` card is cleansed by the death of
+  its units; after `doom_event_turns` (30 at Normal) it fails.
+- **The final event** starts at 100, once the others have ended, if more than half of them were
+  cleansed. Otherwise, or when it fails, the Apocalypse strikes and the ending begins.
 - **The clock** (`doom_clock_tick`, each game turn just before `doom_do_turn`): the counter rises
   by the clock's share of its limit, `limit x turns / clock_turns` to date (integer, the turn's
   change the difference), through `change_global_counter` (doubled by the double-counter option,
@@ -446,40 +455,18 @@ enemies of each other (`unit_is_enemy`, `unit_get_combat_owner`, `unit_is_enemy_
   `victory_delay_percent` / 100: alone it fills the counter at turn 600 at Normal. The counter's
   tooltip is short: the counter, its change a turn, worked out (`doom_clock_calc`, sent as
   `me.doom.calc`: `Per turn: 100 ÷ 600 turns = +0.16.`), the timer once Armageddon has begun,
-  and the next card. A click on the counter opens the **Armageddon screen** (`armageddon.js`): the
+  the tally, the events under way, and the next one. A click on the counter opens the **Armageddon screen** (`armageddon.js`): the
   counter and its change, what comes at 75 and 100 (or the timer), the lifeboats, the lifeboat
   progress (who leads each race: docs/HUMAN.md, "The Armageddon ending"), how the human wins;
-  then the deck in two columns, *Coming up* (the cards the human knows, revealed or seen
-  ahead, with their effects; the slots face down) and *Played* (the fired slots, with their
-  effects). How the counter and the cards work is reminder text (keywords
-  `KEYWORD_ARMAGEDDON_COUNTER` and `KEYWORD_ARMAGEDDON_CARD`, sent as `me.doom.reminders`), shown
-  as chips on the screen, never in its body.
-- **The cards** are code: `doom::CARDS` holds FFH2's events (Blight, the Four Horsemen as one
-  chain, Hellfire, Wrath, Apocalypse), and `doom_cards::CARDS` the new ones. Blight, Wrath, and
+  then the events (docs/HUMAN.md, "Armageddon events"). How the counter and the events work is
+  reminder text (keywords, sent as `me.doom.reminders`), shown as chips on the screen, never in its
+  body.
+- **The cards** are code: `doom_cards::CARDS`, each a key `DOOM_<NAME>`, its thresholds, its site, and
+  its hooks (`start`, `end`, `turn`). Its text is `TXT_KEY_DOOM_<NAME>` (the name) with `_HELP` (what
+  it does), `_CLEANSED`, `_FAILED`, and `_DEFILED`, in a card file's `text`. Blight, Wrath, and
   Apocalypse affect the civilizations' cities and units only: not the barbarians, minor
-  civilizations, or crusade Hosts (`ffh2_event_all`). Each card has a key
-  `DOOM_<NAME>`, its thresholds, what each stage does, and an optional condition. Its text is
-  `TXT_KEY_DOOM_<NAME>` (the name) and `TXT_KEY_DOOM_<NAME>_HELP` (the effect), in a card file's
-  `text`.
-- **Sight:** a player may see unrevealed cards ahead (`doom_slot_known`: the next unrevealed
-  slots that hold a card; `player_doom_sight` -> `doom_cards::doom_sight`, the most any of the
-  player's buildings shows by its `doom_sight`: the Orrery of Ceridwen, two).
-- **Named at the reveal:** a card whose targets must be known before it plays (a sea, six hills)
-  has an `on_reveal` hook. It is called when its slot is revealed (after a redeal, for the card
-  that stays) and returns the targets, which the slot keeps (`DoomSlot::targets`, saved: plot
-  indices for the cards so far). Its fire reads them back with `Game::doom_targets(key, stage)`.
-  A redeal clears a slot's targets.
-- **Lasting cards:** a card whose effect lasts for the rest of the game (The Long Night) changes
-  a rule that asks `Game::doom_fired(key)` where the rule lives, with a comment naming the card.
-- **No barbarians:** a card that brings barbarian units (The Wild Awakens, Werewolf Moon, The
-  Blade Returns, The Brood's nests) is not valid under No Barbarians, so it is dealt again.
-- **The deal with the new cards:** slots 20, 30, ... 100 always hold a card, but 70, which only
-  the Four Horsemen's chain reaches (a test checks this); slot 10 has none. A slot's cards share
-  it evenly (a test checks the lists): 20 the Wild Awakens; 30 four ways (Blight, the Sea
-  Recedes, the Scaled Kingdom, the Brood, which then takes 50); 40 three ways (Volcanic Spring,
-  Werewolf Moon, the Horsemen, who then take 50-70); 50 the Blade Returns; 60 the Falling of the
-  Wings; 80 two ways (Hellfire, the Sky Falls); 90 two ways (Wrath, the Sundering); 100 two ways
-  (Apocalypse, the Long Night).
+  civilizations, or crusade Hosts (`ffh2_event_all`).
+- **No Barbarians:** a card that needs barbarian units is not dealt.
 - **Crater** (`TERRAIN_CRATER`, defined in `cards/doom_sky_falls.jsonc`): what The Sky Falls
   leaves. In each struck city (largest first) half of its work radius's land plots, rounded down,
   become Crater: not the city's plot, peaks, water, another city's plot or Crater already; drawn
@@ -495,14 +482,13 @@ enemies of each other (`unit_is_enemy`, `unit_get_combat_owner`, `unit_is_enemy_
 - **Cut cards** (the owner's call, 2026-11-08): The Godless Age, The Gathering, The Twilight of
   the Gods, The Lairs Deepen and The Second Sun are gone, with their rules and text.
 - **Civilizations of the deck** (batch B8, `ffh/cards/new_civs_2.rs`): the Scaled Kingdom (30),
-  the Brood (its nests at 30, the civilization at 50 where a nest still stands) and the Falling of
+  the Brood (30; born when its event fails) and the Falling of
   the Wings (60: the Scorched Host, below). They are born as section 6 says, without a founder
   (`Birth::wild`), each in a player slot added for it.
 - **The Scorched Host** (The Falling of the Wings, replacing the Court of Mammon, 2026-12-05; its
   data in `doom_scorched_host.jsonc`): Bhall's fallen seraphim, an evil iconoclastic demon
-  civilization (not Hyborem's, and no part of the Infernal Pact). It descends beside the
-  civilization holding the most holy cities (`scorched_target`: ties by state-religion cities,
-  total population, then lower id; `scorched_site`: best free site within 4 plots of its borders),
+  civilization (not Hyborem's, and no part of the Infernal Pact). It descends on the free site
+  nearest the Pyre of the Seraphic (until 2026-12-29 beside the civilization with the most holy cities),
   founding a size-3 walled capital surrounded by `FEATURE_FLAMES` (+5 Armageddon counter) with
   Sariel (its flying Fire-affinity hero; +5 more to the counter while he lives), two Cinder Angels (replaces Champion, requires Iron
   Working, no Iron; upgrades at level 4 to flying cleaving Ashen Seraphs replacing Berserker,
@@ -519,7 +505,7 @@ enemies of each other (`unit_is_enemy`, `unit_get_combat_owner`, `unit_is_enemy_
   (`scorched_purge_city_religions`: `+1` Cinder Angel and `+2` counter per purged holy city).
   Mutual -6 attitude with the Infernals and Mercurians, -4 toward Good civilizations, and +2 with
   the Clan of Embers (`scorched_diplomacy`; no war forced).
-- **The Sundering** (90, the owner's design of 2026-11-08; `ffh/cards/sundering.rs`, its text
+- **The Sundering** (90; it splits them when its event fails; the owner's design of 2026-11-08; `ffh/cards/sundering.rs`, its text
   and invented leaders in `doom_sundering.jsonc`): in player id order, every living civilization
   (`world::civ_players`: not the barbarians, minor civilizations or crusade Hosts; not the Sheaim
   or the Infernals) with 4 cities or more and a capital splits (`sundering_plan`, drawn before the
@@ -564,7 +550,7 @@ enemies of each other (`unit_is_enemy`, `unit_get_combat_owner`, `unit_is_enemy_
   the first available major leader, then the first available legacy minor leader: FFH2's
   scenario leaders and the six previously invented in `doom_sundering.jsonc`.
   A civilization with no free leader does not split: the civilizations born of cards have one
-  leader each, in play. The card is played only when some civilization splits (`valid_sundering`).
+  leader each, in play. (With nobody to split, the event runs and strikes nobody.)
   Each new leader has a 384-pixel portrait and 160-pixel face crop; legacy minors retain their
   random portrait alias. Generic city revolts, Sovereign City and colonial releases also prefer
   the available new leaders of the parent's civilization. The Usurper's Crown retains its own
@@ -578,10 +564,9 @@ enemies of each other (`unit_is_enemy`, `unit_get_combat_owner`, `unit_is_enemy_
   counts normally toward every victory. The one exception since 2026-12-05 is the Scorched Host,
   which wins the Armageddon ending the demonic way only, as the Infernals do (`player_sides`,
   `crates/ffh-core/src/armageddon.rs`; docs/ARMAGEDDON_ENDING.md).
-- **The human's view:** `me.doom` (`view/cards.rs`) lists the slots with what the human knows:
-  a revealed or fired card, or one it sees ahead, by key, name and effect; hidden slots say
-  nothing of their card. The reveal and the firing are messages to every player (the log's fog
-  lets them through to the human).
+- **The human's view:** `me.doom` (`view/cards.rs`) lists the slots with what the human knows of
+  each event: its state, site, texts, named tiles, and who acts there; hidden slots say nothing of
+  their card. Each start, act, and end is a message to every player (`LogTag::Doom`).
 - FFH2's counter triggers (`prereq_global_counter`, weight -1) no longer fire by themselves.
 
 **Random events are gone:** `player_do_events` no longer rolls for a weighted event. The

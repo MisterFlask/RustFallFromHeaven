@@ -4,6 +4,7 @@
 
 import { humanize, plotIndex, setPlayerColors } from "./tiles.js";
 import { assignColors } from "./flags.js";
+import { setTurnPercent } from "./markup.js";
 
 export const S = {
   /** `/api/data`: `{kinds, tables: {Kind: [{type, name, ...}]}}`. */
@@ -120,6 +121,7 @@ export function plotKey(x, y) {
 
 export function setView(view) {
   S.view = view;
+  setTurnPercent(view?.turn_percent);
   S.units = new Map();
   S.groups = new Map();
   S.cities = new Map();
@@ -425,7 +427,7 @@ export function option(name) {
 
 // ---------------------------------------------------------------------------------------------
 // Deferred popups (design §2.3, §5.1): what the player answers at a control point, in C++
-// order: events, votes, elections, crusade calls, discoveries, research, idle cities. A popup set aside ("Later") stays aside for the
+// order: events, votes, elections, Armageddon events that started, crusade calls, discoveries, research, idle cities. A popup set aside ("Later") stays aside for the
 // rest of the turn; the end-turn gate still counts it.
 
 /** Only new knowledge on the same side. A new game or load starts with a baseline view.
@@ -453,6 +455,8 @@ export function popupKey(p, turn) {
       return `vote:${p.vote.vote}`;
     case "election":
       return `election:${p.election.selection}`;
+    case "doom":
+      return `doom:${p.threshold}`;
     case "crusade":
       return `crusade:${p.call.crusade}`;
     case "discovery":
@@ -466,13 +470,14 @@ export function popupKey(p, turn) {
 }
 
 /** The deferred popups to show now: `[{kind, key, ...}]`. */
-export function popupQueue(pending, dismissed, turn, discoveries = []) {
+export function popupQueue(pending, dismissed, turn, discoveries = [], doomStarts = []) {
   if (!pending) return [];
   const out = [];
   for (const specialty of pending.specialties ?? []) out.push({ kind: "specialty", specialty });
   for (const e of pending.events ?? []) out.push({ kind: "event", event: e });
   for (const v of pending.votes ?? []) out.push({ kind: "vote", vote: v });
   for (const e of pending.elections ?? []) out.push({ kind: "election", election: e });
+  for (const threshold of doomStarts) out.push({ kind: "doom", threshold });
   for (const c of pending.crusade_calls ?? []) out.push({ kind: "crusade", call: c });
   for (const discovery of discoveries) out.push({ kind: "discovery", ...discovery });
   if (pending.research_needed) out.push({ kind: "research" });

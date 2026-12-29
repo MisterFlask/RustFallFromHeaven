@@ -4,7 +4,8 @@
 //
 // Tags: [NEWLINE], [PARAGRAPH:n], [TAB], [SPACE], [ICON_X], [LINK=target]..[\LINK], [COLOR_X]..
 // [COLOR_REVERT] (also [\COLOR]), [BOLD]..[\BOLD], [H1]..[\H1], and this game's keyword mark
-// [KW=KEYWORD_X]..[\KW] (docs/PLAY_DESIGN.md, "Keywords and reminder text": drawn as `.kw`).
+// [KW=KEYWORD_X]..[\KW] (docs/PLAY_DESIGN.md, "Keywords and reminder text": drawn as `.kw`), and
+// [TURNS=n]: a number of turns at Normal speed, shown as this game's speed makes it (`setTurnPercent`).
 
 /** Icon glyphs; an unknown icon shows its humanized name in brackets. */
 export const ICONS = {
@@ -40,6 +41,13 @@ export const YIELD_ICONS = ["[ICON_FOOD]", "[ICON_PRODUCTION]", "[ICON_COMMERCE]
 export const COMMERCE_ICONS = ["[ICON_GOLD]", "[ICON_RESEARCH]", "[ICON_CULTURE]", "[ICON_ESPIONAGE]"];
 
 const TAG = /\[([\\/]?[A-Z][A-Z0-9_]*)(?:[=:]([^\]]*))?\]/g;
+
+let turnPercent = 100;
+
+/** The length of the game's turn counts, in percent of Normal speed's (the view's `turn_percent`). */
+export function setTurnPercent(percent) {
+  turnPercent = percent || 100;
+}
 
 /** The tokens of a text: `{t: "text", s}`, `br`, `para`, `tab`, `{t: "icon", name}`,
  *  `{t: "link", target}`, `/link`, `{t: "color", name}`, `/color`, `bold`, `/bold`, `h1`,
@@ -86,6 +94,8 @@ function tagToken(name, arg) {
       return arg !== undefined ? { t: "link", target: arg } : null;
     case "\\LINK":
       return { t: "/link" };
+    case "TURNS":
+      return /^\d+$/.test(arg ?? "") ? { t: "text", s: String(Math.max(1, Math.floor((Number(arg) * turnPercent) / 100))) } : null;
     case "KW":
       return arg !== undefined ? { t: "kw", key: arg } : null;
     case "\\KW":

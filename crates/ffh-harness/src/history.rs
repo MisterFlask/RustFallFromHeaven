@@ -20,7 +20,7 @@ use std::io::Write;
 use std::sync::{Arc, Mutex};
 
 use ffh_core::data::*;
-use ffh_core::deck::doom::Doom;
+use ffh_core::deck::doom::{Doom, DoomState};
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::telemetry::Obj;
@@ -161,6 +161,7 @@ struct Snapshot {
     projects: IdxVec<ProjectType, i32>,
     event_triggered: IdxVec<EventTriggerType, bool>,
     doom: Doom,
+    reached: bool,
     began: Option<i32>,
     hyborem_done: bool,
     counter: i32,
@@ -225,6 +226,7 @@ impl Snapshot {
             projects: g.project_created_count.clone(),
             event_triggered: g.event_triggered.clone(),
             doom: g.doom.clone(),
+            reached: g.armageddon.reached,
             began: g.armageddon.began,
             hyborem_done: g.armageddon.hyborem_done,
             counter: g.global_counter,
@@ -1043,10 +1045,10 @@ fn religions(g: &Game, prev: &Snapshot, f: &mut Found) {
     }
 }
 
-/// `armageddon`: the counter's effects happen once and stay: a card played keeps its place and is
-/// not unplayed, each card stage is dealt to one slot, no card is played below its threshold,
-/// Hyborem's summoning and the ending are not undone, and the counter stands still once the ending
-/// has begun.
+/// `armageddon`: the counter's effects happen once and stay: an event keeps its card and its site, a
+/// started one does not wait again and an ended one keeps its result, each card stage is dealt to one
+/// slot, no event starts below its threshold, Hyborem's summoning and the ending are not undone, and
+/// the counter stands still once it has reached 100.
 fn armageddon(g: &Game, prev: &Snapshot, f: &mut Found) {
     let counter = g.get_max_global_counter();
     if prev.doom.dealt && (!g.doom.dealt || g.doom.slots.len() != prev.doom.slots.len()) {
@@ -1058,26 +1060,32 @@ fn armageddon(g: &Game, prev: &Snapshot, f: &mut Found) {
         if s.card.as_ref().is_some_and(|x| !dealt.insert(x)) {
             f.add("armageddon", None, format!("{card} is dealt to two slots at the same stage, one at {}", s.threshold));
         }
-        if s.fired && !s.revealed {
-            f.add("armageddon", None, format!("{card} at {} was played without being revealed", s.threshold));
+        if s.running() && (s.site.is_none() || s.ends.is_none()) {
+            f.add("armageddon", None, format!("{card} at {} runs without a site or an end", s.threshold));
         }
         let Some(was) = prev.doom.slots.get(i).filter(|_| prev.doom.dealt) else { continue };
-        if was.fired && (!s.fired || s.card != was.card) {
-            f.add("armageddon", None, format!("the card played at {} is no longer the same or no longer played: {card}", s.threshold));
+        if s.card != was.card || s.site != was.site {
+            f.add("armageddon", None, format!("the event at {} is no longer the same: {card}", s.threshold));
         }
-        if s.fired && !was.fired {
-            f.count("Armageddon cards played", 1);
+        if (was.ended() && s.state != was.state) || (was.running() && s.state == DoomState::Waiting) {
+            f.add("armageddon", None, format!("{card} at {} went from {:?} to {:?}", s.threshold, was.state, s.state));
+        }
+        if was.state == DoomState::Waiting && s.state != DoomState::Waiting {
+            f.count("Armageddon events started", 1);
             if counter < s.threshold {
-                f.add("armageddon", None, format!("{card} was played at {} and the counter never passed {counter}", s.threshold));
+                f.add("armageddon", None, format!("{card} started at {} and the counter never passed {counter}", s.threshold));
             }
+        }
+        if s.ended() && !was.ended() && s.card.is_some() {
+            f.count(if s.state == DoomState::Cleansed { "Armageddon events cleansed" } else { "Armageddon events failed" }, 1);
         }
     }
     let a = &g.armageddon;
     if prev.began.is_some() && a.began != prev.began {
         f.add("armageddon", None, format!("the ending began on turn {:?} and then {:?}", prev.began, a.began));
     }
-    if prev.began.is_some() && g.global_counter != prev.counter {
-        f.add("armageddon", None, format!("the counter moved from {} to {} after the ending began", prev.counter, g.global_counter));
+    if prev.reached && g.global_counter != prev.counter {
+        f.add("armageddon", None, format!("the counter moved from {} to {} after it reached 100", prev.counter, g.global_counter));
     }
     if prev.hyborem_done && !a.hyborem_done {
         f.add("armageddon", None, "Hyborem's summoning was undone".to_string());

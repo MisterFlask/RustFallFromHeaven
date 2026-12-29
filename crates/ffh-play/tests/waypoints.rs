@@ -274,6 +274,17 @@ fn waits(s: &Session, u: UnitId) -> bool {
     s.g.units[u].group.is_some_and(|grp| s.pending().ready_groups.contains(&grp))
 }
 
+/// [`turn_session`] on a map with a plot for an army at such a distance from the capital, and the plot.
+fn session_with_land(at: std::ops::RangeInclusive<i32>) -> (Session, CityId, (i32, i32)) {
+    (3..20)
+        .find_map(|seed| {
+            let (s, capital) = turn_session(seed);
+            let plot = land_at(&s.g, capital, at.clone()).first().copied()?;
+            Some((s, capital, plot))
+        })
+        .expect("a plot for the army")
+}
+
 /// Ends turns while `u` is on its way (at most `max`), each one asserting that it moved without
 /// an order and is not waiting for orders; `between` runs after each turn (its index). Returns
 /// the turns it took.
@@ -295,8 +306,7 @@ fn walk(s: &mut Session, u: UnitId, max: usize, mut between: impl FnMut(&mut Ses
 
 #[test]
 fn a_humans_unit_walks_to_its_army_over_real_turns_and_joins_it() {
-    let (mut s, capital) = turn_session(3);
-    let &(ax, ay) = land_at(&s.g, capital, 5..=6).first().expect("a plot for the army");
+    let (mut s, capital, (ax, ay)) = session_with_land(5..=6);
     let a = field_army(&mut s, ax, ay);
     let name = s.g.armies[a].name.clone();
     ok(&mut s, Command::CityWaypoint { city: capital, to: Some(WaypointTo::Army(a)) });
@@ -312,8 +322,7 @@ fn a_humans_unit_walks_to_its_army_over_real_turns_and_joins_it() {
 
 #[test]
 fn a_unit_follows_its_army_when_the_player_moves_it_and_still_joins() {
-    let (mut s, capital) = turn_session(3);
-    let &(ax, ay) = land_at(&s.g, capital, 6..=7).first().expect("a plot for the army");
+    let (mut s, capital, (ax, ay)) = session_with_land(6..=7);
     let a = field_army(&mut s, ax, ay);
     let name = s.g.armies[a].name.clone();
     ok(&mut s, Command::CityWaypoint { city: capital, to: Some(WaypointTo::Army(a)) });

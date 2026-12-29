@@ -88,6 +88,8 @@ fn team(g: &Game, p: u8) -> TeamId {
 /// The counter reaches 100 and the ending begins.
 fn begin(g: &mut Game) {
     g.global_counter = g.global_counter_limit;
+    // The events all failed: nothing averts it.
+    g.doom_end_quietly(ffh_core::deck::doom::DoomState::Failed);
     g.armageddon_do_turn();
     assert!(g.armageddon_began());
 }
@@ -622,19 +624,19 @@ fn at_the_turn_limit_without_armageddon_the_elohim_and_the_highest_score_win() {
     set_score(&mut g, 0, 500);
     set_score(&mut g, 1, 900);
     set_score(&mut g, 2, 100);
-    assert_eq!(g.turn_limit_winners(), vec![team(&g, 1), team(&g, 2)], "the highest score, and the Elohim whatever theirs");
+    assert_eq!(g.averted_winners(), vec![team(&g, 1), team(&g, 2)], "the highest score, and the Elohim whatever theirs");
     set_score(&mut g, 2, 1000);
-    assert_eq!(g.turn_limit_winners(), vec![team(&g, 1), team(&g, 2)], "the Elohim's own score takes nobody's place");
+    assert_eq!(g.averted_winners(), vec![team(&g, 1), team(&g, 2)], "the Elohim's own score takes nobody's place");
 
     let mut no_elohim = game(&[BANNOR, ELVES, SHEAIM], 2);
     set_score(&mut no_elohim, 0, 500);
     set_score(&mut no_elohim, 1, 900);
     set_score(&mut no_elohim, 2, 100);
-    assert_eq!(no_elohim.turn_limit_winners(), vec![team(&no_elohim, 1)]);
+    assert_eq!(no_elohim.averted_winners(), vec![team(&no_elohim, 1)]);
     // A vassal never wins: the next score does.
     let (master, vassal) = (team(&no_elohim, 2), team(&no_elohim, 1));
     no_elohim.team_assign_vassal(master, vassal, false);
-    assert_eq!(no_elohim.turn_limit_winners(), vec![team(&no_elohim, 0)]);
+    assert_eq!(no_elohim.averted_winners(), vec![team(&no_elohim, 0)]);
 }
 
 #[test]
@@ -720,7 +722,8 @@ fn carcosas_garrison_is_an_ordinary_trainable_unit() {
 fn the_scorched_host_is_the_demonic_side_only_and_razes_its_own_cities() {
     let mut g = game(&[BANNOR, ELVES], 2);
     let d = g.d;
-    ffh_core::ffh::cards::new_civs_2::fire_scorched_host(&mut g, 0);
+    let at = g.city_plot(g.players[PlayerId(0)].cities[0]);
+    ffh_core::ffh::cards::new_civs_2::fire_scorched_host(&mut g, at).expect("it descends");
     let civ = d.t::<CivilizationType>("CIVILIZATION_SCORCHED_HOST");
     let host = g.player_ids().find(|&p| g.players[p].alive && g.player_get_civilization_type(p) == Some(civ)).expect("Scorched Host alive");
 
@@ -1116,7 +1119,7 @@ fn a_late_lifeboat_puts_the_timer_back_up() {
     assert!(g.victory.is_none());
     assert_eq!(fork(&g).armageddon, g.armageddon);
 
-    // Razed and rebuilt: not again. The other wonder and the Ascension: once each.
+    // Razed and rebuilt: not again. The other wonder: once. The Ascension: its winter has a clock of its own.
     with_left(&mut g, 2);
     g.armageddon_building_built(c, tower);
     assert_eq!(g.armageddon_turns_left(), Some(2));
@@ -1125,7 +1128,8 @@ fn a_late_lifeboat_puts_the_timer_back_up() {
     with_left(&mut g, 3);
     let throne = city(&g, 0);
     g.ev_project_built(throne, d.t::<ProjectType>("PROJECT_ASCENSION"));
-    assert_eq!(g.armageddon_turns_left(), Some(floor));
+    assert_eq!(g.armageddon_turns_left(), Some(3));
+    assert_eq!(g.winter_turns_left(), Some(g.winter_turns()));
 }
 
 #[test]

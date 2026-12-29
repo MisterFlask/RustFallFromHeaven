@@ -45,5 +45,12 @@
     "description": "TXT_KEY_VICTORY_WINTER",
     "civilopedia": "TXT_KEY_VICTORY_WINTER_PEDIA",
     "winter": true
+  },
+  // Armageddon averted (docs/ARMAGEDDON_EVENTS.md): the Elohim, and the highest score beside them.
+  {
+    "type": "VICTORY_AVERTED",
+    "description": "TXT_KEY_VICTORY_AVERTED",
+    "civilopedia": "TXT_KEY_VICTORY_AVERTED_PEDIA",
+    "averted": true
   }
 ]

@@ -27,7 +27,7 @@ fn table_sizes() {
     assert_eq!(d.hurries.len() - ffh_data::card_entry_count("hurries"), 2);
     assert_eq!(d.upkeeps.len(), 3);
     assert_eq!(d.culture_levels.len(), 7);
-    assert_eq!(d.victories.len(), 6);
+    assert_eq!(d.victories.len(), 7);
     assert_eq!(d.processes.len() - ffh_data::card_entry_count("processes"), 3);
     assert_eq!(d.emphasizes.len(), 8);
 }
@@ -259,6 +259,7 @@ fn victories() {
     assert!(v("VICTORY_DEMONIC").demonic && !v("VICTORY_DEMONIC").mortal);
     assert_eq!(d.victories.iter().filter(|x| x.mortal || x.demonic || x.winter).count(), 3);
     assert!(v("VICTORY_WINTER").winter);
+    assert!(v("VICTORY_AVERTED").averted);
     assert!(d.victories.iter().all(|x| !x.diplo_vote && x.victory_delay_turns == 0));
 }
 

@@ -15,7 +15,7 @@
 
 use ffh_core::game::Game;
 use ffh_core::ids::*;
-use ffh_core::log::{LogEntry, LogMark, LogTag, RitualNews};
+use ffh_core::log::{LogEntry, LogMark, LogTag, DoomNews, RitualNews};
 use ffh_data::*;
 
 use crate::json::{FieldError, FromJson, Json};
@@ -155,13 +155,15 @@ impl MessageStore {
 
 /// A message's JSON with what ffh-core says it is, so that a client marks and links it without
 /// reading its wording: `kind: "engagement"` and its `report` (a battle's message), `kind:
-/// "ritual"` and its `verb` (a world ritual's news, docs/CARDS.md), and `mark: "city" | "loss" |
+/// "ritual"` and its `verb` (a world ritual's news, docs/CARDS.md), `kind: "doom"` and its `verb`
+/// (an Armageddon event's news: `started`, `act`, `cleansed`, `failed`), and `mark: "city" | "loss" |
 /// "kill" | "retreat"` (a located message's map marker; absent: an event).
 pub fn entry_fields(j: Json, e: &LogEntry) -> Json {
     let j = match e.tag {
         LogTag::None => j,
         LogTag::Battle(id) => j.with("kind", "engagement").with("report", id),
         LogTag::Ritual(news) => j.with("kind", "ritual").with("verb", news.verb()),
+        LogTag::Doom(news) => j.with("kind", "doom").with("verb", news.verb()),
     };
     match e.mark {
         LogMark::Event => j,
@@ -190,6 +192,7 @@ pub fn entry_fields_from(j: &Json, e: &mut LogEntry) {
             Some("completed") => LogTag::Ritual(RitualNews::Completed),
             _ => LogTag::None,
         },
+        Some("doom") => s("verb").and_then(|v| DoomNews::ALL.into_iter().find(|n| n.verb() == v)).map_or(LogTag::None, LogTag::Doom),
         _ => LogTag::None,
     };
 }
@@ -803,11 +806,11 @@ mod tests {
     #[test]
     fn thresholds_come_from_the_data() {
         let t = armageddon_thresholds(ffh_data::global());
-        for n in [10, 20, 30, 40, 50, 60, 70, 75, 80, 90, 100] {
+        for n in [20, 30, 40, 50, 60, 70, 75, 80, 90, 100] {
             assert!(t.contains(&n), "{t:?}");
         }
         // Values of the random events, which are gone (F1739).
-        for n in [2, 5, 15, 25, 35] {
+        for n in [2, 5, 10, 15, 25, 35] {
             assert!(!t.contains(&n), "{t:?}");
         }
         assert!(t.windows(2).all(|w| w[0] < w[1]));

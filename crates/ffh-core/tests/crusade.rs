@@ -1194,11 +1194,17 @@ fn what_is_the_infernals_is_not_their_crusaders() {
     let demons = g.demonic_winners();
     assert!(demons.contains(&tt) && !demons.contains(&th), "a Host wins no ending: {demons:?}");
 
-    let hellfire = ffh_core::deck::doom::all_cards().find(|c| c.key == "DOOM_HELLFIRE").expect("the card");
     let champion = d.t::<UnitType>("UNIT_CHAMPION");
-    // (2% of the tiles each time.)
+    let site = g.map.plot_ids().find(|&q| ffh_core::ffh::cards::world::free_site(&g, q, None)).expect("a free tile");
+    // Hellfire, left to fail (2% of the tiles each time); its own guards, demons of the barbarians, aside.
     for _ in 0..20 {
-        (hellfire.fire)(&mut g, 0);
+        let i = g.doom_put("DOOM_HELLFIRE", 0, site);
+        g.doom_start(i);
+        for u in g.doom.slots[i].guards.clone() {
+            g.unit_kill(u, false, None);
+        }
+        g.doom.slots[i].ends = Some(g.game_turn());
+        g.doom_do_turn();
     }
     let owners: Vec<PlayerId> = g.units.iter().filter(|(_, u)| u.unit_type == champion).map(|(_, u)| u.owner).collect();
     assert!(!owners.is_empty() && owners.iter().all(|&p| p == T), "{owners:?}");

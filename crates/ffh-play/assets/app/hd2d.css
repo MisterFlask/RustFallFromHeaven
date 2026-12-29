@@ -501,7 +501,7 @@ html.iso.hd2d .title-status:empty { display: none; }
   }
 
   /* World rituals: compact centered floating pill ribbon below the top bar (never forces a 2nd full-width header row) */
-  html.iso.hd2d #top > #rituals.has-rows {
+  html.iso.hd2d #top > :is(#rituals, #doom-events).has-rows {
     position: fixed; top: 48px; left: 50%; transform: translateX(-50%); z-index: 5;
     flex: none; width: auto; max-width: min(700px, calc(100vw - 520px)); height: auto; min-height: 0;
     padding: 4px 12px; gap: 10px; border-radius: 999px;
@@ -510,13 +510,13 @@ html.iso.hd2d .title-status:empty { display: none; }
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
     backdrop-filter: blur(8px);
   }
-  html.iso.hd2d #rituals.has-rows .ritual-head { flex-direction: row; align-items: center; gap: 8px; }
-  html.iso.hd2d #rituals .ritual-title { font: 600 12px/16px var(--iso-font); letter-spacing: 0.06em; text-transform: uppercase; color: var(--hd-gold-mid); }
-  html.iso.hd2d #rituals .ritual-all { font: 400 12px/16px var(--iso-font); }
-  html.iso.hd2d #rituals .ritual-row { padding: 1px 10px; font: 400 13px/16px var(--iso-font); border-left: 1px solid var(--hd-faint); border-radius: 0; box-shadow: none; }
-  html.iso.hd2d #rituals .ritual-row:first-child { border-left: 0; }
-  html.iso.hd2d #rituals .ritual-row:hover:not([disabled]) { background: var(--hd-band); }
-  html.iso.hd2d #rituals .ritual-row .ritual-l1, html.iso.hd2d #rituals .ritual-row .ritual-l2 { gap: 5px; }
+  html.iso.hd2d :is(#rituals, #doom-events).has-rows .ritual-head { flex-direction: row; align-items: center; gap: 8px; }
+  html.iso.hd2d :is(#rituals, #doom-events) .ritual-title { font: 600 12px/16px var(--iso-font); letter-spacing: 0.06em; text-transform: uppercase; color: var(--hd-gold-mid); }
+  html.iso.hd2d :is(#rituals, #doom-events) .ritual-all { font: 400 12px/16px var(--iso-font); }
+  html.iso.hd2d :is(#rituals, #doom-events) .ritual-row { padding: 1px 10px; font: 400 13px/16px var(--iso-font); border-left: 1px solid var(--hd-faint); border-radius: 0; box-shadow: none; }
+  html.iso.hd2d :is(#rituals, #doom-events) .ritual-row:first-child { border-left: 0; }
+  html.iso.hd2d :is(#rituals, #doom-events) .ritual-row:hover:not([disabled]) { background: var(--hd-band); }
+  html.iso.hd2d :is(#rituals, #doom-events) .ritual-row .ritual-l1, html.iso.hd2d :is(#rituals, #doom-events) .ritual-row .ritual-l2 { gap: 5px; }
 
   /* 2. Top-left hanging faction pennant (Proposal C signature) */
   html.iso.hd2d #hd-pennant {
@@ -1216,7 +1216,7 @@ html.iso.hd2d button.tech.selected { border-color: #fff3c4 !important; box-shado
 html.iso.hd2d .unlock { background: var(--hd-strip); border-radius: 5px; }
 
 /* Ritual entries, Unit cards, Wellspring menu, Keywords & reminders */
-html.iso.hd2d #rituals .ritual-row, html.iso.hd2d .ritual-entry { border-left-color: var(--hd-faint); }
+html.iso.hd2d :is(#rituals, #doom-events) .ritual-row, html.iso.hd2d .ritual-entry { border-left-color: var(--hd-faint); }
 html.iso.hd2d .ritual-entry.mine { border-left-color: var(--hd-gold-mid); }
 html.iso.hd2d :is(.uc-td.none, .uc-sep) { color: var(--hd-off); }
 html.iso.hd2d .unit-card { width: 560px; font: 400 14px/19px var(--iso-font); }
@@ -1252,10 +1252,10 @@ html.iso.hd2d .kw-chip:hover { border-color: var(--hd-gold-lt); }
     font-size: 16px; line-height: 18px; padding: 0 12px; border-radius: 7px;
     background: var(--hd-fill-gold); border: 1.5px solid var(--hd-gold-lt); border-image: none;
   }
-  html.iso.hd2d #top > #rituals { padding: 2px 8px; min-height: 36px; height: auto; }
-  html.iso.hd2d #rituals .ritual-row { font-size: 13px; line-height: 16px; padding: 2px 8px; }
+  html.iso.hd2d #top > :is(#rituals, #doom-events) { padding: 2px 8px; min-height: 36px; height: auto; }
+  html.iso.hd2d :is(#rituals, #doom-events) .ritual-row { font-size: 13px; line-height: 16px; padding: 2px 8px; }
   html.iso.hd2d .cplot { font: 400 12px/13px var(--iso-font); }
-  html.iso.hd2d :is(#empire, #top > #rituals.has-rows)::after { background: linear-gradient(90deg, rgba(10, 14, 24, 0), var(--iso-navy-bot) 85%); }
+  html.iso.hd2d :is(#empire, #top > :is(#rituals, #doom-events).has-rows)::after { background: linear-gradient(90deg, rgba(10, 14, 24, 0), var(--iso-navy-bot) 85%); }
   html.iso.hd2d #bottom-tabs button { font-size: 14px; }
 }
 @media (max-width: 760px) {

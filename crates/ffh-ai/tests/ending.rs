@@ -50,6 +50,8 @@ fn game() -> Game {
 /// The counter reaches 100: Armageddon begins, Carcosa rises, Hyborem comes.
 fn begin(g: &mut Game) {
     g.global_counter = g.global_counter_limit;
+    // The events all failed: nothing averts it.
+    g.doom_end_quietly(ffh_core::deck::doom::DoomState::Failed);
     g.armageddon_do_turn();
     assert!(g.armageddon_began());
 }
@@ -204,7 +206,10 @@ fn winter(g: &mut Game) -> CityId {
 fn the_endless_winter_is_everyones_first_target() {
     let mut g = game();
     let throne = winter(&mut g);
-    assert!(ending::targets(&g, ELVES).is_empty(), "nothing before Armageddon");
+    // From the Ascension on, before Armageddon: its clock is its own.
+    assert_eq!(ending::targets(&g, ELVES), vec![throne]);
+    assert_eq!((ending::stance(&g, BANNOR), ending::stance(&g, ELVES)), (Stance::Hold, Stance::None));
+    assert!(ending::guard(&g, throne) > 0);
     begin(&mut g);
     let c = give_carcosa(&mut g, ELVES);
     assert_eq!(ending::stance(&g, BANNOR), Stance::Hold);

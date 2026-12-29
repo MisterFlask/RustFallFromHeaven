@@ -794,7 +794,7 @@ mod tests {
         let plot = g
             .map
             .plot_ids()
-            .find(|&t| !g.plot_is_water(t) && !g.plot_is_impassable(t) && !g.plot_is_city(t, false, None))
+            .find(|&t| g.map.plots[t].improvement_type.is_none() && g.player_can_found(barbarian, g.map.xy(t).0, g.map.xy(t).1, false))
             .expect("land");
         let (x, y) = g.map.xy(plot);
         g.player_found(barbarian, x, y);

@@ -2,7 +2,7 @@
 // so that no text ever becomes HTML.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { tokenize, plain, render, ICONS, colorOf } from "../app/markup.js";
+import { tokenize, plain, render, ICONS, colorOf, setTurnPercent } from "../app/markup.js";
 
 test("tags become tokens; other brackets stay text", () => {
   assert.deepEqual(tokenize("a[NEWLINE]b"), [{ t: "text", s: "a" }, { t: "br" }, { t: "text", s: "b" }]);
@@ -25,6 +25,17 @@ test("plain text", () => {
   assert.equal(plain("[COLOR_HIGHLIGHT_TEXT]+2[COLOR_REVERT] [ICON_HAPPY]"), `+2 ${ICONS.ICON_HAPPY}`);
   assert.equal(plain("[ICON_SOMETHING_NEW]"), "[something new]");
   assert.equal(plain("  a [PARAGRAPH:1]b  "), "a\n\nb");
+});
+
+test("a number of turns is the game speed's", () => {
+  const text = "Runs for [TURNS=30] turns.";
+  assert.equal(plain(text), "Runs for 30 turns.");
+  setTurnPercent(67);
+  assert.equal(plain(text), "Runs for 20 turns.");
+  assert.equal(plain("[TURNS=600], [TURNS=50], [TURNS=1]"), "402, 33, 1");
+  setTurnPercent(undefined);
+  assert.equal(plain(text), "Runs for 30 turns.");
+  assert.equal(plain("[TURNS=x]"), "[TURNS=x]");
 });
 
 test("colours", () => {

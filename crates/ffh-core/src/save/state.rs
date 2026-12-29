@@ -14,10 +14,10 @@ use crate::area::Area;
 use crate::city::City;
 use crate::crusade::*;
 use crate::deal::Deal;
-use crate::deck::doom::{Doom, DoomSlot};
+use crate::deck::doom::{Doom, DoomSlot, DoomState, DoomTruce, SiteAct};
 use crate::group::SelectionGroup;
 use crate::ids::*;
-use crate::log::{Audience, GameLog, LogEntry, LogMark, LogTag, RitualNews};
+use crate::log::{Audience, DoomNews, GameLog, LogEntry, LogMark, LogTag, RitualNews};
 use crate::map::Map;
 use crate::player::grand_plan::{GrandPlan, Route as PlanRoute, Step as PlanStep};
 use crate::player::Player;
@@ -489,7 +489,8 @@ persist_struct!(Horde { host, summoner, squads });
 persist_enum!(Audience { 0 => Tools, 1 => Everyone, 2 => Players(players) });
 persist_enum!(LogMark { 0 => Event, 1 => City, 2 => Loss, 3 => Kill, 4 => Retreat });
 persist_enum!(RitualNews { 0 => Began, 1 => Abandoned, 2 => Completed });
-persist_enum!(LogTag { 0 => None, 1 => Battle(report), 2 => Ritual(news) });
+persist_enum!(DoomNews { 0 => Started, 1 => Act, 2 => Cleansed, 3 => Failed });
+persist_enum!(LogTag { 0 => None, 1 => Battle(report), 2 => Ritual(news), 3 => Doom(news) });
 // `LogEntry::at` is presentation only and not saved (it reads back as `None`), so the entry is
 // written by hand rather than with `persist_struct!`.
 impl Persist for LogEntry {
@@ -566,16 +567,104 @@ use crate::ffh::cards::map_rules::{PackedBuilding, PackedCity};
 persist_struct!(PackedBuilding { building, count, original_owner, original_time });
 persist_struct!(PackedCity { name, origin, population, buildings });
 
-persist_struct!(Doom { dealt, slots });
+persist_enum!(DoomState { 0 => Waiting, 1 => Running, 2 => Cleansed, 3 => Failed });
+persist_struct!(SiteAct { unit, defile, left });
+persist_struct!(DoomTruce { units, player, until });
+
+/// Format 114 made the cards events: `truces` and `leashed` are new.
+impl Persist for Doom {
+    fn write(&self, w: &mut Writer) {
+        let Doom { dealt, slots, truces, leashed } = self;
+        dealt.write(w);
+        slots.write(w);
+        if !w.before(114) {
+            truces.write(w);
+            leashed.write(w);
+        }
+    }
+    fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
+        Ok(Doom {
+            dealt: Persist::read(r)?,
+            slots: Persist::read(r)?,
+            truces: if r.before(114) { Vec::new() } else { Persist::read(r)? },
+            leashed: if r.before(114) { Vec::new() } else { Persist::read(r)? },
+        })
+    }
+}
+
+/// Before format 114 a slot said only whether its card was revealed and had fired: one that had
+/// reads as failed (`Game::deal_the_events` puts the deck right).
+impl Persist for DoomSlot {
+    fn write(&self, w: &mut Writer) {
+        let DoomSlot { threshold, card, state, site, ends, by, units, guards, targets, until, holders, acts } = self;
+        threshold.write(w);
+        card.write(w);
+        if w.before(114) {
+            let fired = *state != DoomState::Waiting;
+            fired.write(w);
+            fired.write(w);
+            targets.write(w);
+            return;
+        }
+        state.write(w);
+        site.write(w);
+        ends.write(w);
+        by.write(w);
+        units.write(w);
+        guards.write(w);
+        targets.write(w);
+        until.write(w);
+        holders.write(w);
+        acts.write(w);
+    }
+    fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
+        let (threshold, card) = (Persist::read(r)?, Persist::read(r)?);
+        if r.before(114) {
+            let _revealed = bool::read(r)?;
+            let state = if bool::read(r)? { DoomState::Failed } else { DoomState::Waiting };
+            return Ok(DoomSlot { threshold, card, state, targets: Persist::read(r)?, ..Default::default() });
+        }
+        Ok(DoomSlot {
+            threshold,
+            card,
+            state: Persist::read(r)?,
+            site: Persist::read(r)?,
+            ends: Persist::read(r)?,
+            by: Persist::read(r)?,
+            units: Persist::read(r)?,
+            guards: Persist::read(r)?,
+            targets: Persist::read(r)?,
+            until: Persist::read(r)?,
+            holders: Persist::read(r)?,
+            acts: Persist::read(r)?,
+        })
+    }
+}
 use crate::armageddon::{Armageddon, Lifeboat, LifeboatKind, Winter};
 persist_enum!(LifeboatKind { 0 => Carcosa, 1 => Wonder, 2 => Culture });
 persist_struct!(Lifeboat { kind, building, plot, razed });
-persist_struct!(Winter { auric, plot, over });
 
-/// Format 107 added `winter`, 108 `respites`: none in older saves.
+/// Format 114 added `ends` (`Game::deal_the_events` sets an older winter's).
+impl Persist for Winter {
+    fn write(&self, w: &mut Writer) {
+        let Winter { auric, plot, ends, over } = self;
+        auric.write(w);
+        plot.write(w);
+        if !w.before(114) {
+            ends.write(w);
+        }
+        over.write(w);
+    }
+    fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
+        Ok(Winter { auric: Persist::read(r)?, plot: Persist::read(r)?, ends: if r.before(114) { 0 } else { Persist::read(r)? }, over: Persist::read(r)? })
+    }
+}
+
+/// Format 107 added `winter`, 108 `respites`, 114 `reached` (`Game::deal_the_events` sets an older
+/// save's): none in older saves.
 impl Persist for Armageddon {
     fn write(&self, w: &mut Writer) {
-        let Armageddon { lifeboats, began, timer, bridges, hyborem_done, winter, respites } = self;
+        let Armageddon { lifeboats, reached, began, timer, bridges, hyborem_done, winter, respites } = self;
         lifeboats.write(w);
         began.write(w);
         timer.write(w);
@@ -587,6 +676,9 @@ impl Persist for Armageddon {
         if !w.before(108) {
             respites.write(w);
         }
+        if !w.before(114) {
+            reached.write(w);
+        }
     }
     fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
         Ok(Armageddon {
@@ -597,13 +689,13 @@ impl Persist for Armageddon {
             hyborem_done: Persist::read(r)?,
             winter: if r.before(107) { None } else { Persist::read(r)? },
             respites: if r.before(108) { Vec::new() } else { Persist::read(r)? },
+            reached: if r.before(114) { false } else { Persist::read(r)? },
         })
     }
 }
 persist_enum!(AreaEffectKind { 0 => Blizzard, 1 => Storm, 2 => Fog, 3 => PillarOfDawn, 4 => RagingSeas });
 persist_struct!(AreaEffect { kind, owner, plot, radius, until, moved });
 persist_enum!(SpellTarget { 0 => Plot(t), 1 => City(c), 2 => Unit(u), 3 => Player(p), 4 => Choice(i) });
-persist_struct!(DoomSlot { threshold, card, revealed, fired, targets });
 
 persist_struct!(City {
     id, x, y, rally_x, rally_y, game_turn_founded, game_turn_acquired, population, highest_population,

@@ -230,6 +230,11 @@ impl Game {
             return false;
         }
 
+        // An Armageddon event's truce or leash (docs/ARMAGEDDON_EVENTS.md).
+        if self.doom_keeps_out(u, plot) {
+            return false;
+        }
+
         // docs/RAIDS.md, section 13: no city of the other side of a raid war is attacked or
         // entered (so no city changes hands), whatever the unit and the declare-war flag.
         if self.unit_raid_war_city_at(u, plot) {

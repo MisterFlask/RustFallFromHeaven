@@ -151,31 +151,14 @@ fn the_armageddon_civilizations_play_under_the_ai() {
         g.plot_set_terrain_type(q, marsh, true);
     }
     let kingdom = world::next_player(&g);
-    assert!(nc::valid_scaled_kingdom(&g));
-    nc::fire_scaled_kingdom(&mut g, 0);
+    nc::fire_scaled_kingdom(&mut g, swamp[0]).expect("it rises");
     born.push((kingdom, "the Scaled Kingdom"));
-    // The Brood, from a nest in a forest painted on free land (its nests' spawns need barbarians,
-    // which this game has none of: its stages are fired by hand).
-    let forest = d.t::<FeatureType>("FEATURE_FOREST");
-    let away = margin(&g, &swamp);
-    if let Some(wood) = block(&mut g, 4, 4, &away) {
-        for &q in &wood {
-            g.plot_set_feature_type(q, Some(forest));
-        }
-        nc::fire_brood(&mut g, 0);
-        let brood = world::next_player(&g);
-        nc::fire_brood(&mut g, 1);
-        if g.players[brood].alive {
-            born.push((brood, "the Brood"));
-        }
-    }
-    // The Scorched Host, beside the civilization holding the most holy cities.
-    if nc::valid_scorched_host(&g) {
-        let host = world::next_player(&g);
-        nc::fire_scorched_host(&mut g, 0);
-        assert!(g.players[host].alive);
-        born.push((host, "the Scorched Host"));
-    }
+    // The Brood and the Scorched Host, far from it.
+    let far = g.city_plot(g.players[world::civ_players(&g)[0]].cities[0]);
+    let brood = nc::fire_brood(&mut g, far).expect("it hatches");
+    born.push((brood, "the Brood"));
+    let sariel = nc::fire_scorched_host(&mut g, far).expect("it descends");
+    born.push((g.units[sariel].owner, "the Scorched Host"));
     play_and_check(&mut g, &born);
 }
 
@@ -183,10 +166,9 @@ fn the_armageddon_civilizations_play_under_the_ai() {
 fn the_scorched_host_upgrades_a_level_4_cinder_angel_to_an_ashen_seraph() {
     let mut g = new_game(7);
     let d = g.d;
-    let target = nc::scorched_target(&g).expect("a civilization with a city");
-    assert!(nc::scorched_site(&g, target).is_some());
+    let at = g.city_plot(g.cities.ids()[0]);
     let host = world::next_player(&g);
-    nc::fire_scorched_host(&mut g, 0);
+    nc::fire_scorched_host(&mut g, at).expect("it descends");
     assert!(g.players[host].alive);
     let cinder = d.t::<UnitType>("UNIT_CINDER_ANGEL");
     let seraph = d.t::<UnitType>("UNIT_ASHEN_SERAPH");
@@ -267,7 +249,7 @@ fn the_sundering_factions_play_under_the_ai() {
     let plan = sd::sundering_plan(&g);
     assert!(plan.iter().any(|&(q, _)| q == p0), "player 0 splits");
     let first = world::next_player(&g);
-    sd::fire_sundering(&mut g, 0);
+    sd::fire_sundering(&mut g);
     let born: Vec<(PlayerId, &str)> = (first.0..g.num_players() as u8).map(|i| (PlayerId(i), "a faction of the Sundering")).collect();
     assert_eq!(born.len(), plan.len());
     play_and_check(&mut g, &born);

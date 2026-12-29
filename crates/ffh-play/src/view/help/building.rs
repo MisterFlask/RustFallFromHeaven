@@ -605,7 +605,7 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
     }
     if *doom_sight > 0 {
         h.push_str(NEWLINE);
-        h.push_str(&format!("[ICON_BULLET]Shows the next {} Armageddon cards and their thresholds", doom_sight));
+        h.push_str(&format!("[ICON_BULLET]Shows the next {} Armageddon events, their thresholds, and their sites", doom_sight));
     }
     // The cards (docs/CARDS.md).
     for t in train_units {

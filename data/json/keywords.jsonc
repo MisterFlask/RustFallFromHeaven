@@ -241,5 +241,22 @@
     "type": "KEYWORD_AMBUSH",
     "description": "TXT_KEY_KEYWORD_AMBUSH",
     "reminder": "TXT_KEY_KEYWORD_AMBUSH_REMINDER"
+  },
+  // The Armageddon events (docs/ARMAGEDDON_EVENTS.md): the orders at an event's site, the events'
+  //     help and results, and the averted victory name them.
+  {
+    "type": "KEYWORD_CLEANSE",
+    "description": "TXT_KEY_KEYWORD_CLEANSE",
+    "reminder": "TXT_KEY_KEYWORD_CLEANSE_REMINDER"
+  },
+  {
+    "type": "KEYWORD_DEFILE",
+    "description": "TXT_KEY_KEYWORD_DEFILE",
+    "reminder": "TXT_KEY_KEYWORD_DEFILE_REMINDER"
+  },
+  {
+    "type": "KEYWORD_AVERTED",
+    "description": "TXT_KEY_KEYWORD_AVERTED",
+    "reminder": "TXT_KEY_KEYWORD_AVERTED_REMINDER"
   }
 ]

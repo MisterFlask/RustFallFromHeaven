@@ -2,14 +2,33 @@
 {
   "text": {
     "TXT_KEY_DOOM_BLIGHT": "Blight",
-    "TXT_KEY_DOOM_BLIGHT_HELP": "Every civilization's cities, except the Infernals', gain unhealthiness (10 plus population, less good health from buildings), which falls by 1 per turn. Every civilization's living units take about 25% death damage, which can kill. Barbarians and crusade Hosts are not affected.",
+    "TXT_KEY_DOOM_BLIGHT_HELP": "Every civilization's living units, except the Infernals', take about 25% death damage, which can kill.\nWhile it runs: +6 [ICON_UNHEALTHY] in every city, except the Infernals' and those of a player whose unit stands on the Pool of Tears.\n3 Diseased Corpses guard the Pool of Tears.",
+    "TXT_KEY_DOOM_BLIGHT_CLEANSED": "The Blight ends.",
+    "TXT_KEY_DOOM_BLIGHT_FAILED": "The Blight lasts another [TURNS=30] turns.",
+    "TXT_KEY_DOOM_BLIGHT_DEFILED": "Your cities ignore the rest of the Blight.",
     "TXT_KEY_DOOM_FOUR_HORSEMEN": "The Four Horsemen",
-    "TXT_KEY_DOOM_FOUR_HORSEMEN_HELP": "One barbarian unit appears at each threshold. 40: Stephanos. 50: Buboes. 60: Yersinia. 70: Ars Moriendi.",
+    "TXT_KEY_DOOM_FOUR_HORSEMEN_HELP": "A Horseman, a barbarian unit, appears at the Broken Sepulcher: Stephanos at 40, Buboes at 50, Yersinia at 60, Ars Moriendi at 70.\nEach is an event of its own.",
+    "TXT_KEY_DOOM_FOUR_HORSEMEN_CLEANSED": "Kill the Horseman.",
+    "TXT_KEY_DOOM_FOUR_HORSEMEN_FAILED": "The Horseman stays in the world.",
+    "TXT_KEY_DOOM_FOUR_HORSEMEN_DEFILED": "The Horseman never attacks you.",
+    "TXT_KEY_DOOM_FOUR_HORSEMEN_1": "Stephanos",
+    "TXT_KEY_DOOM_FOUR_HORSEMEN_2": "Buboes",
+    "TXT_KEY_DOOM_FOUR_HORSEMEN_3": "Yersinia",
+    "TXT_KEY_DOOM_FOUR_HORSEMEN_4": "Ars Moriendi",
     "TXT_KEY_DOOM_HELLFIRE": "Hellfire",
-    "TXT_KEY_DOOM_HELLFIRE_HELP": "Each flat land tile that can have an improvement and has no city, unit, resource, or permanent improvement has a 2% chance to become Hellfire, which destroys any improvement there. A demon Champion of the Infernals (of the barbarians if the Infernals are not in play) appears on each.",
+    "TXT_KEY_DOOM_HELLFIRE_HELP": "A Hell Gate opens at Bradeline's Well, guarded by 3 demon Champions.\nWhile it runs: one more tile within 5 tiles of the Well becomes hell terrain each turn.",
+    "TXT_KEY_DOOM_HELLFIRE_CLEANSED": "The Hell Gate closes, and its hell terrain reverts.",
+    "TXT_KEY_DOOM_HELLFIRE_FAILED": "Each flat land tile that can have an improvement and has no city, unit, resource, or permanent improvement has a 2% chance to become Hellfire, which destroys any improvement there. A demon Champion of the Infernals (of the barbarians if the Infernals are not in play) appears on each.",
+    "TXT_KEY_DOOM_HELLFIRE_DEFILED": "A demon Champion joins you every [TURNS=10] turns that your unit stands on Bradeline's Well.",
     "TXT_KEY_DOOM_WRATH": "Wrath",
-    "TXT_KEY_DOOM_WRATH_HELP": "The Avatar of Wrath appears as a barbarian unit. Each civilization's living land units, except world units, each have a 50% chance to become Enraged. Barbarians and crusade Hosts are not affected.",
+    "TXT_KEY_DOOM_WRATH_HELP": "The Avatar of Wrath, a barbarian unit, appears at Odio's Prison.\nEach civilization's living land units, except world units, each have a 50% chance to become Enraged.",
+    "TXT_KEY_DOOM_WRATH_CLEANSED": "Kill the Avatar of Wrath. Every Enraged unit recovers.",
+    "TXT_KEY_DOOM_WRATH_FAILED": "The Avatar of Wrath stays in the world.",
+    "TXT_KEY_DOOM_WRATH_DEFILED": "The Avatar of Wrath never attacks you.\nYour Enraged units recover.",
     "TXT_KEY_DOOM_APOCALYPSE": "Apocalypse",
-    "TXT_KEY_DOOM_APOCALYPSE_HELP": "Every civilization's cities, except those of Fallow leaders, lose half their population. Each civilization's living units each have a 61% chance to die. Barbarians and crusade Hosts are not affected."
+    "TXT_KEY_DOOM_APOCALYPSE_HELP": "The final event.\nThe Avatar of Wrath, if he is alive, and 1 demon Champion for each failed event (at least 2) guard the Seven Pines.",
+    "TXT_KEY_DOOM_APOCALYPSE_CLEANSED": "[KW=KEYWORD_AVERTED]Averted[\\KW]: the game ends.",
+    "TXT_KEY_DOOM_APOCALYPSE_FAILED": "Every civilization's cities, except those of Fallow leaders, lose half their population. Each civilization's living units each have a 61% chance to die.\n[KW=KEYWORD_ARMAGEDDON]Armageddon[\\KW] begins.",
+    "TXT_KEY_DOOM_APOCALYPSE_DEFILED": "Your cities and units are spared."
   }
 }

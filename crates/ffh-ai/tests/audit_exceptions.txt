@@ -392,8 +392,11 @@ reader | civ_table | civs/own.rs | shared_caster | safe | - | the caster of the 
 
 # --- Civilizations, traits, civics, leaders and religions named in the rules' code ---------------
 hard | city/draft.rs | player_has_bannor_draft player_crusade_draft | handled | draft.rs drafts from city_draft offers for threatened cities and, under Crusade, for offense with angry citizens
+hard | deck/doom.rs | player_is_elohim | handled | who knows every Armageddon event and wins when it is averted: doom_sites.rs asks it
+hard | deck/doom_cards.rs | blight_start doom_blights | safe | the Infernals are spared by the Blight: the AI reads the health a city has
+hard | deck/doom_cards.rs | scaled_kingdom | plain | the civilization that event brings
 hard | deck/mod.rs | wonder_barred_by_options | plain | Wonders the game's options leave without effect, for the placing of strongholds only
-hard | armageddon.rs | player_sides infernal_player infernals_ever armageddon_summon_hyborem carcosa_rise turn_limit_winners | handled | the ending's sides and Hyborem: ending.rs and victory.rs ask these functions (whether each reader of infernals_ever is right is check 5)
+hard | armageddon.rs | player_sides infernal_player infernals_ever armageddon_summon_hyborem carcosa_rise | handled | the ending's sides and Hyborem: ending.rs and victory.rs ask these functions (whether each reader of infernals_ever is right is check 5)
 hard | ffh/events.rs | ev_city_built ev_city_acquired ev_infernal_city_buildings | handled | Infernal cities get the Veil, three citizens and the demonic buildings (an outpost: when raised): civs/infernal.rs
 hard | ffh/events.rs | player_cities_drop_religion | handled | which religions a civilization's cities lose each turn: no missionary goes there (units.rs abroad_city)
 hard | ffh/events.rs | ev_city_do_turn | safe | Infernal, Mercurian and Scorched Host cities lose or gain religions each turn; the AI reads the religions a city has
@@ -402,7 +405,7 @@ hard | ffh/events.rs | ev_begin_player_turn | handled | the vaults and golems of
 hard | ffh/events.rs | ev_unit_built | safe | what a building does to the unit just built; the Beast of Agares costs an Infernal city no citizens (production.rs harms_its_city)
 hard | ffh/events.rs | religion_tech_gift ev_religion_spread ev_purge_the_unfaithful | safe | what a religion's founder is given, once, by the rules
 hard | ffh/events.rs | adept_mana_promotions ev_tech_conquest_mode | plain | tables: a civilization's palace mana, a hero's name for the log
-hard | ffh/events.rs | ev_game_start infernals_new_player ev_mercurian_gate | safe | the start of a civilization, given by the rules
+hard | ffh/events.rs | infernals_new_player ev_mercurian_gate | safe | the start of a civilization, given by the rules
 hard | ffh/game_utils.rs | building_barring_trait | safe | the temples closed to agnostics: part of py_construct_refusal, which city_can_construct and the preview the tech values ask apply; the tech help asks it by itself
 hard | ffh/game_utils.rs | project_barred_to | safe | the two rituals barred to civilizations, for its refusal (city_can_create) and the tech help
 hard | ffh/game_utils.rs | py_construct_refusal py_cannot_research py_train_refusal py_create_refusal | safe | the refusals under Crusade, for agnostics, for Seafaring and for the rituals: applied by city_can_construct, player_can_research, city_can_train and city_can_create, which every choice asks

@@ -6,15 +6,19 @@
 //   node tools/armageddon-shots.mjs --bin <built>/ffh-play [--out docs/shots/armageddon]
 //                                   [--assets crates/ffh-play/assets] [--gpu]
 //
-// `stage cards` (the Armageddon deck dealt, the card at 30 revealed):
-// - deck-tip.png: the top bar's counter and its tooltip (the change a turn, the next card);
-// - deck.png: the Armageddon screen a click on the counter opens (the cards to come, face down,
-//   played; the lifeboat sites, the lifeboat progress (the human's towers and altar stage, an
-//   unmet rival's altar stage), how the human wins, the keywords);
-// - deck-narrow.png: the same screen in a small window (700 x 560), its body scrolled to the end:
-//   the screen stays inside the window.
-// - deck-played.png: the screen after the counter is set to 25 and the turn ended: the cards at
-//   10 and 20 played.
+// `stage cards` (an event cleansed, one failed, the Volcanic Spring under way with the human's
+// Champion on its site):
+// - deck-tip.png: the top bar's counter and its tooltip (the change a turn, the tally, the events
+//   under way, the next one); events-bar.png: the events under way in the top bar;
+// - deck.png: the Armageddon screen a click on the counter opens; deck-narrow.png: the same screen in
+//   a small window (700 x 560), its body scrolled to the end: the screen stays inside the window;
+// - event-orders.png, event-cleanse.png, event-defile.png: the Champion's unit panel with Cleanse and
+//   Defile, and their tooltips; event-map.png: the site and the named hills on the map;
+// - event-acting.png: the panel and the top bar once it cleanses; event-alert.png: the alert.
+// `--only cards` shoots these alone.
+// `stage doom:DOOM_X[:STAGE]` for each event (`--only events`, or `--only DOOM_X[:STAGE],...`):
+// - event-<name>.png: the dialog the event opens when it starts;
+// - event-<name>-map.png: its site and what it has named on the map, the top bar over it.
 // `stage armageddon` (the Sheaim, the counter just at 100, the capital the most cultured city):
 // - counter.png: the top bar's counter with the turns left, and its tooltip (the timer, the
 //   lifeboats standing, the next card);
@@ -176,6 +180,75 @@ async function openScreen(page, name) {
   console.log(await page.evaluate(() => document.querySelector(".modal.armageddon-screen").innerText));
 }
 
+const EVENTS = [
+  "DOOM_WILD_AWAKENS", "DOOM_BLIGHT", "DOOM_SEA_RECEDES", "DOOM_SCALED_KINGDOM", "DOOM_BROOD", "DOOM_VOLCANIC_SPRING", "DOOM_WEREWOLF_MOON",
+  "DOOM_FOUR_HORSEMEN:0", "DOOM_FOUR_HORSEMEN:1", "DOOM_FOUR_HORSEMEN:2", "DOOM_FOUR_HORSEMEN:3", "DOOM_BLADE_RETURNS", "DOOM_SCORCHED_HOST",
+  "DOOM_LONG_NIGHT", "DOOM_HELLFIRE", "DOOM_SKY_FALLS", "DOOM_WRATH", "DOOM_SUNDERING", "DOOM_APOCALYPSE",
+];
+
+/** Centres the map on (x, y) and lets it draw. */
+async function center(page, x, y) {
+  await page.evaluate(([x, y]) => window.ffh.mapView.centerOn(x, y, { animate: false }), [x, y]);
+  await sleep(args.gpu ? 2500 : 12000);
+}
+
+/** One event's start: the turn ended, its dialog, then its site on the map. */
+async function eventShots(browser, bin, saves, key) {
+  const name = `event-${key.replace(/^DOOM_/, "").replace(":", "-").toLowerCase().replaceAll("_", "-")}`;
+  const st = await stage(bin, `doom:${key}`, path.join(saves, name));
+  const { page, server } = await openGame(browser, bin, saves, st);
+  try {
+    await page.evaluate(() => window.ffh.api.cmd("end_turn", { force: true }));
+    const dialog = '.modal[data-tag="doom-event"]';
+    await until(() => page.evaluate((q) => !!document.querySelector(`${q} .doom-results`), dialog), `${key}'s dialog`, 120000, 250);
+    await sleep(1000);
+    await shoot(page, await boxOf(page, [dialog], 2), `${name}.png`);
+    console.log(await page.evaluate((q) => document.querySelector(q).innerText, dialog));
+    await page.evaluate((q) => [...document.querySelectorAll(`${q} .modal-buttons button`)].find((b) => b.textContent === "Continue").click(), dialog);
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press("Escape");
+      await sleep(250);
+    }
+    await center(page, ...st.site);
+    await shoot(page, { x: 0, y: 0, w: VIEW.width, h: 620 }, `${name}-map.png`);
+    await page.close();
+  } finally {
+    await server.stop();
+  }
+}
+
+/** An event under way with a unit of ours on its site: its orders and what they show. */
+async function orderShots(page, st) {
+  await shoot(page, await boxOf(page, ["#doom-events"], 6), "events-bar.png");
+  await center(page, ...st.site);
+  await page.evaluate((id) => window.ffh.units.select([id], { center: false }), st.champion);
+  const button = (kind) => `#unit-panel button.action[data-kind="doom"][data-type="${kind}"]`;
+  await until(() => page.evaluate((q) => !!document.querySelector(q), button("cleanse")), "the Cleanse order", 60000);
+  await sleep(1500);
+  await shoot(page, { x: 0, y: 60, w: VIEW.width, h: VIEW.height - 60 }, "event-map.png");
+  await shoot(page, await boxOf(page, ["#unit-panel"], 4), "event-orders.png");
+  for (const kind of ["cleanse", "defile"]) {
+    const b = await boxOf(page, [button(kind)], 0);
+    await page.mouse.move(b.x + b.w / 2 - 3, b.y + b.h / 2);
+    await page.mouse.move(b.x + b.w / 2, b.y + b.h / 2);
+    await until(() => page.evaluate(() => !!document.querySelector(".tooltip:not([hidden])")), `the ${kind} tooltip`, 30000, 250);
+    await sleep(800);
+    await shoot(page, await boxOf(page, [button(kind), ".tooltip:not([hidden])", ".tip-side:not([hidden])"], 8), `event-${kind}.png`);
+    console.log(await tipText(page));
+    await page.mouse.move(2, 500);
+    await sleep(400);
+  }
+  await page.evaluate((q) => document.querySelector(q).click(), button("cleanse"));
+  await until(() => page.evaluate(() => !!document.querySelector(".toast.doom-alert")), "the alert", 60000, 100);
+  await sleep(500);
+  await shoot(page, await boxOf(page, [".toast.doom-alert"], 8), "event-alert.png");
+  await page.evaluate((id) => window.ffh.units.select([id], { center: false }), st.champion);
+  await until(() => page.evaluate(() => !document.querySelector(".toast")), "the alert to go", 60000);
+  await sleep(500);
+  await shoot(page, await boxOf(page, ["#doom-events"], 6), "event-acting-bar.png");
+  await shoot(page, await boxOf(page, ["#unit-panel"], 4), "event-acting.png");
+}
+
 /** The Endless Winter: the map's mark and its tooltip, the screen, the city's section. */
 async function winterShots(browser, bin, saves) {
   const st = await stage(bin, "winter", path.join(saves, "winter"));
@@ -245,19 +318,22 @@ async function main() {
   const bin = findBin(args.bin);
   const saves = tempDir("ffh-armageddon-shots-");
   const browser = await pw.chromium.launch(chromiumLaunch(!!args.gpu));
-  if (args.only !== "beacon") await winterShots(browser, bin, saves);
-  if (args.only !== "winter") await beaconShots(browser, bin, saves);
-  if (args.only === "winter" || args.only === "beacon") {
+  const only = args.only ?? null;
+  if (!only || only === "winter") await winterShots(browser, bin, saves);
+  if (!only || only === "beacon") await beaconShots(browser, bin, saves);
+  const events = !only || only === "events" ? EVENTS : only.startsWith("DOOM_") ? only.split(",") : [];
+  for (const key of events) await eventShots(browser, bin, saves, key);
+  if (only && only !== "cards") {
     await browser.close();
     if (errors) process.exit(1);
     return;
   }
-  // The deck mid-game: the tooltip, the screen, the screen in a small window.
+  // Events mid-game: the tooltip, the screen, the screen in a small window, the orders at a site.
   {
     const st = await stage(bin, "cards", path.join(saves, "cards"));
     const { page, server } = await openGame(browser, bin, saves, st);
     try {
-      await counterTip(page, /Next card: /, "deck-tip.png");
+      await counterTip(page, /Next event at /, "deck-tip.png");
       await openScreen(page, "deck.png");
       await page.setViewportSize({ width: 700, height: 560 });
       await sleep(600);
@@ -272,25 +348,19 @@ async function main() {
       if (!fit.inside) (errors++, console.error("the Armageddon screen runs past a 700 x 560 window"));
       await sleep(400);
       await shoot(page, { x: 0, y: 0, w: 700, h: 560 }, "deck-narrow.png");
-      // Cards played: the counter set to 25 (the debug command) and the turn ended fire the slots
-      // at 10 and 20; the card at 30 stays revealed.
       await page.keyboard.press("Escape");
       await page.setViewportSize(VIEW);
-      await page.evaluate(async () => {
-        await window.ffh.api.cmd("set_armageddon", { value: 25 });
-        await window.ffh.api.cmd("end_turn", { force: true });
-      });
-      const fired = () => page.evaluate(() => window.ffh.S.status?.phase === "human" && (window.ffh.S.view?.me?.doom?.slots ?? []).filter((s) => s.state === "fired").length >= 2);
-      await until(fired, "the slots at 10 and 20 fired", 240000, 500);
-      for (let i = 0; i < 6; i++) {
-        await page.keyboard.press("Escape");
-        await sleep(300);
-      }
-      await openScreen(page, "deck-played.png");
+      await sleep(600);
+      await orderShots(page, st);
       await page.close();
     } finally {
       await server.stop();
     }
+  }
+  if (only) {
+    await browser.close();
+    if (errors) process.exit(1);
+    return;
   }
   const st = await stage(bin, "armageddon", path.join(saves, "staged"));
   const { page, server } = await openGame(browser, bin, saves, st);

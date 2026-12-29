@@ -3,6 +3,9 @@
 {
   "text": {
     "TXT_KEY_DOOM_LONG_NIGHT": "The Long Night",
-    "TXT_KEY_DOOM_LONG_NIGHT_HELP": "For the rest of the game: -1 food on every tile, and units heal only in cities."
+    "TXT_KEY_DOOM_LONG_NIGHT_HELP": "While it runs: -1[ICON_FOOD] on every tile, and units heal only in cities. A player whose unit stands on the Mirror of Heaven is exempt.\n3 Wraiths guard the Mirror of Heaven.",
+    "TXT_KEY_DOOM_LONG_NIGHT_CLEANSED": "The night ends.",
+    "TXT_KEY_DOOM_LONG_NIGHT_FAILED": "The night lasts for the rest of the game.",
+    "TXT_KEY_DOOM_LONG_NIGHT_DEFILED": "You are exempt for the rest of the game."
   }
 }

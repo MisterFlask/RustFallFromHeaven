@@ -676,7 +676,7 @@ export async function doAction(a) {
   } else if (a.cmd?.units && unitsKey(a.cmd.units) !== unitsKey(S.sel?.units)) return;
   // A multi-selection's combined offers are never player orders.
   if (a.kind === "promotion") return openPromotions(S.sel?.units ?? []);
-  if ((a.cmd?.c === "cast_at" || a.cmd?.c === "break_ice") && !(S.sel?.units ?? []).includes(a.cmd.unit)) return;
+  if (["cast_at", "break_ice", "doom_act"].includes(a.cmd?.c) && !(S.sel?.units ?? []).includes(a.cmd.unit)) return;
   if (a.kind === "spell" && a.target_kind) return castTargeted(a);
   // Trade (docs/TRADE.md 3.2): Establish route opens its dialog (trade.js), which sends the order.
   if (a.kind === "trade") return a.trade === "refit" ? openRefit(a.unit, a.route) : openEstablish(a.unit);
@@ -1483,6 +1483,9 @@ export async function refreshGroup() {
 
 function actionLabel(a) {
   switch (a.kind) {
+    // Cleanse or Defile (docs/ARMAGEDDON_EVENTS.md).
+    case "doom":
+      return a.label;
     case "mission": {
       const m = tname("MissionType", a.mission);
       if (m === "MISSION_BUILD") return dname("BuildType", a.data1);
@@ -1542,7 +1545,7 @@ const AUTOMATE_LABELS = {
 /** The actions panel's sections; each lists its actions in the action list's order
  *  (`iOrderPriority`, C++ `SetGlobalActionInfo`), but for Delete (`sectionActions`). */
 const SECTIONS = [
-  ["Orders", (a) => (a.kind === "mission" && ![...GREAT_PERSON, ...RELIGION, "MISSION_BUILD"].includes(typeOf(a))) || a.kind === "target" || (a.kind === "command" && !CARGO.includes(typeOf(a)))],
+  ["Orders", (a) => (a.kind === "mission" && ![...GREAT_PERSON, ...RELIGION, "MISSION_BUILD"].includes(typeOf(a))) || a.kind === "target" || a.kind === "doom" || (a.kind === "command" && !CARGO.includes(typeOf(a)))],
   ["Build", (a) => typeOf(a) === "MISSION_BUILD"],
   ["Great person", (a) => GREAT_PERSON.includes(typeOf(a))],
   ["Religion", (a) => RELIGION.includes(typeOf(a))],
@@ -1579,7 +1582,7 @@ function helpOf(a) {
  *  Stronghold) or a promotion's (the Breacher's Cleave), from the data's `reminders` of the entry;
  *  the tooltip's side boxes. Null for any other kind. */
 const actionReminders = (a) =>
-  a.kind === "spell" ? remindersNode(info("SpellType", a.spell)?.reminders) : a.kind === "promotion" ? remindersNode(info("PromotionType", a.promotion)?.reminders) : null;
+  a.kind === "spell" ? remindersNode(info("SpellType", a.spell)?.reminders) : a.kind === "promotion" ? remindersNode(info("PromotionType", a.promotion)?.reminders) : a.kind === "doom" ? remindersNode(a.reminders) : null;
 
 /** Whether order `a` declares war (`war`: the team; `help`: `Declares war on the Bannor.`). */
 const declaresWar = (a) => a.war !== undefined && a.war !== null && !!a.help;
@@ -1602,18 +1605,18 @@ function ownHelp(a) {
   if (a.kind === "mission") return (declaresWar(a) ? null : a.help) ?? info("MissionType", a.mission)?.help ?? "";
   if (a.kind === "command") return info("CommandType", a.command)?.help ?? "";
   // (This game's own orders carry their help: Break ice.)
-  if (a.kind === "target") return a.help ?? "";
+  if (a.kind === "target" || a.kind === "doom") return (a.help ?? "").replaceAll("\n", "[NEWLINE]");
   return "";
 }
 
 const actionType = (a) =>
-  a.kind === "mission" ? tname("MissionType", a.mission) : a.kind === "target" ? a.mode : a.kind === "command" || a.kind === "load" ? tname("CommandType", a.command) : a.kind === "automate" ? tname("AutomateType", a.automate) : a.kind === "spell" ? tname("SpellType", a.spell) : a.kind === "promotion" ? tname("PromotionType", a.promotion) : a.kind === "upgrade" ? tname("UnitType", a.unit) : a.kind === "army" ? a.army : a.kind === "trade" ? `trade_${a.trade}` : "";
+  a.kind === "mission" ? tname("MissionType", a.mission) : a.kind === "target" ? a.mode : a.kind === "command" || a.kind === "load" ? tname("CommandType", a.command) : a.kind === "automate" ? tname("AutomateType", a.automate) : a.kind === "spell" ? tname("SpellType", a.spell) : a.kind === "promotion" ? tname("PromotionType", a.promotion) : a.kind === "upgrade" ? tname("UnitType", a.unit) : a.kind === "army" ? a.army : a.kind === "trade" ? `trade_${a.trade}` : a.kind === "doom" ? a.doom : "";
 
 /** The kinds the isometric card lists as labelled buttons rather than icon tiles (their icons
  *  would all look alike), with the icon each label carries. */
-const LISTED = ["spell", "promotion", "upgrade", "army", "trade"];
+const LISTED = ["spell", "promotion", "upgrade", "army", "trade", "doom"];
 const ARMY_ICONS = { form: "units", split: "units", join: "units", absorb: "units", garrison: "defense", disband: "disband", upgrade: "upgrade", raid: "plunder", stop_raid: "cancel", escort_caravan: "commerce", stop_escort: "cancel", muster: "production", end_muster: "cancel", commission: "civics", decommission: "cancel" };
-const listedIcon = (a) => (a.kind === "spell" ? spellIconName(a.spell) : a.kind === "promotion" ? "promote" : a.kind === "army" ? (ARMY_ICONS[a.army] ?? "units") : a.kind === "trade" ? "commerce" : "upgrade");
+const listedIcon = (a) => (a.kind === "spell" ? spellIconName(a.spell) : a.kind === "promotion" ? "promote" : a.kind === "army" ? (ARMY_ICONS[a.army] ?? "units") : a.kind === "trade" ? "commerce" : a.kind === "doom" ? (a.doom === "defile" ? "plunder" : "heal") : "upgrade");
 
 /** Whether the card lists action `a` as a labelled button: spells, promotions, upgrades and army
  *  actions, and on
@@ -2140,6 +2143,7 @@ function stateChips(u) {
     summonBadge(u),
     // The Break ice order under way (`Breaking ice: 2 turns.`).
     u.breaking_ice ? h("span.badge.breaking-ice", u.breaking_ice) : null,
+      u.doom_act ? h("span.badge.doom-act-badge", u.doom_act) : null,
     u.cargo?.length ? h("span.badge", `${u.cargo.length} aboard`) : null,
     u.transport !== null && u.transport !== undefined ? h("span.badge", "aboard") : null,
     act ? h("span.badge", humanize(act)) : null,
@@ -2440,6 +2444,7 @@ function unitRow(u, selected) {
       u.summon_turns ? h("span.badge", { title: "A summoned unit: turns left" }, `${u.summon_turns}t`) : null,
       summonBadge(u),
       u.breaking_ice ? h("span.badge.breaking-ice", u.breaking_ice) : null,
+      u.doom_act ? h("span.badge.doom-act-badge", u.doom_act) : null,
       u.cargo?.length ? h("span.badge", { title: "Units on board" }, `${u.cargo.length} aboard`) : null,
       cardBadge(u),
     ),
@@ -2568,6 +2573,9 @@ export function renderPanel() {
   // The Break ice order under way (`Breaking ice: 2 turns.`).
   const breaking = S.sel.units.map((id) => (details.get(id) ?? S.units.get(id))?.breaking_ice).find(Boolean);
   if (breaking) status.push(h("div.breaking-ice-line", breaking));
+  // What a unit does at an Armageddon event's site (`Cleansing the Blight: 2 turns.`).
+  const acting = S.sel.units.map((id) => (details.get(id) ?? S.units.get(id))?.doom_act).find(Boolean);
+  if (acting) status.push(h("div.doom-act-line", acting));
   // Trade (docs/TRADE.md 9): a Caravan's route, where it is bound, its plunder; no orders.
   const tradeInfo = lead ? details.get(lead.id)?.trade : null;
   if (tradeInfo?.lines?.length) status.push(h("div.trade-lines", tradeInfo.lines.map((t, i) => h(`div${i ? ".trade-line" : ".trade-route-line"}`, t))));

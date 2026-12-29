@@ -238,6 +238,7 @@ mod tests {
                 LogEntry { at: Some((4, 5)), ..LogEntry::new(3, Some(0), "hi \"there\"".into()) },
                 LogEntry { at: Some((1, 2)), mark: LogMark::Loss, tag: LogTag::Battle(9), ..LogEntry::new(3, Some(0), "lost".into()) },
                 LogEntry { tag: LogTag::Ritual(RitualNews::Abandoned), ..LogEntry::new(4, Some(0), "news".into()) },
+                LogEntry { tag: LogTag::Doom(ffh_core::log::DoomNews::Act), ..LogEntry::new(4, Some(0), "doom".into()) },
             ],
             moments_tail: vec![crate::jobj! { "t" => 3, "player" => 1, "comment" => 2, "text" => "Hail" }],
             auto_moves_tried: true,

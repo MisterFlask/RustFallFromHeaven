@@ -5316,14 +5316,34 @@ How it got there (same 24 full games; decided / cultural + domination / mean dec
   for want of most of the 16 manas. The estimate now requires the manas, so no civ beelines
   the arcane techs for nothing.
 
+## Armageddon events (`doom_sites.rs`)
+
+Given with the rules (docs/ARMAGEDDON_EVENTS.md) on 2026-12-29, under "a rules change gets something
+reasonable": not measured. Tests: in the module.
+
+- **Which way** (`wish`): the Elohim and the leader on score cleanse; the demonic side defiles; anyone
+  else cleanses what would hurt it and otherwise defiles for the reward. Once Armageddon can no longer
+  be averted everyone weighs only the harm and the reward.
+- **Acting:** a unit that stands on a site begins the act the civilization wishes and holds
+  (`units.rs`); the guards of an event hold too when they are the AI's.
+- **Going there** (`act`): a stack attacks what holds the site, or the prey of a kill event, when the
+  battle forecast says go and it can be there in time. The final event comes before a war's targets in
+  the army's chain (`military.rs`, `JobKind::DoomSite`); the others only before hunting, for a stack
+  without an operation.
+- **The Elohim** know the sites: city sites near them score higher (`site_value`), and a stack waits
+  beside one whose event is about to start.
+- **War over a site:** only for the final event, by a stack next to it that is half again as strong as
+  the unit there (`fight_for_the_final`).
+
 ## The Armageddon ending (`ending.rs`)
 
 Given with the rules (docs/ARMAGEDDON_ENDING.md) on 2026-12-07, under "a rules change gets
 something reasonable": not measured against a base, and to be revisited with counted failures.
 Before it, no AI game ended with a lifeboat held. Tests: `crates/ffh-ai/tests/ending.rs`.
 
-Nothing happens before the counter reaches 100. From then on each civilization has a stance
-(`ending::stance`):
+Nothing but the Endless Winter counts before Armageddon begins: from Ascension on, the city Auric
+ascended in is everyone else's target, by its own clock (`winter_turns_left`). From the beginning of
+Armageddon on each civilization has a stance (`ending::stance`):
 
 - **Hold**: its team, or a vassal of it, holds a lifeboat. Holding it until the timer runs out
   is its victory plan (`Goal::Lifeboat`); the lifeboat keeps 3 more defenders

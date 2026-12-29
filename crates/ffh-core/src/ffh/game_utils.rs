@@ -333,7 +333,7 @@ impl Game {
             }
         }
         // This game's: the two rituals that only move the Armageddon counter, once nothing can.
-        if (is("PROJECT_ELEGY_OF_THE_SHEAIM") || is("PROJECT_HALLOWING_OF_THE_ELOHIM")) && self.armageddon_began() {
+        if (is("PROJECT_ELEGY_OF_THE_SHEAIM") || is("PROJECT_HALLOWING_OF_THE_ELOHIM")) && self.armageddon.reached {
             return Some(PyCreateRefusal::CounterFixed);
         }
         // Cards: the Weather Engine, the Tidecall of Danalin (docs/CARDS.md): not while the city

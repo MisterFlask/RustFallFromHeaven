@@ -229,10 +229,10 @@ fn frozen_passage(g: &mut Game, p: PlayerId) {
 }
 
 /// Auric Ascended and the plot of the city he must be alive with us holding at the end, while the
-/// Endless Winter is ours to win and Armageddon's timer is in its last quarter.
+/// Endless Winter is ours to win and its clock is in its last quarter.
 fn auric_home(g: &Game, p: PlayerId) -> Option<(UnitId, PlotIdx)> {
-    let left = g.armageddon_turns_left()?;
-    if left * 4 > g.armageddon.timer || g.winter_holder() != Some(g.players[p].team) {
+    let left = g.winter_turns_left()?;
+    if left * 4 > g.winter_turns() || g.winter_holder() != Some(g.players[p].team) {
         return None;
     }
     let w = g.winter()?;
@@ -333,15 +333,15 @@ pub(super) fn captured_ritual(g: &Game, c: CityId, threat: i32) -> Option<Choice
 }
 
 /// The Ascension's use is the Endless Winter: we can win it (no vassal, not of the demonic side
-/// alone), and city `c` finishes it [`ASCENSION_MARGIN`] turns before the end we count on
-/// (`victory::prep_turns`).
+/// alone), and city `c` finishes it with the winter's clock and [`ASCENSION_MARGIN`] turns to go before
+/// the end we count on (`victory::prep_turns`).
 fn ascension_pays(g: &Game, c: CityId) -> bool {
     let p = g.cities[c].owner;
     if g.team_is_a_vassal(g.players[p].team) || !g.player_sides(p).mortal {
         return false;
     }
     let Some(ascension) = g.d.ty::<ProjectType>("PROJECT_ASCENSION") else { return false };
-    g.city_production_turns_left_project(c, ascension, 0) + ASCENSION_MARGIN <= crate::victory::prep_turns(g)
+    g.city_production_turns_left_project(c, ascension, 0) + g.winter_turns() + ASCENSION_MARGIN <= crate::victory::prep_turns(g)
 }
 
 #[cfg(test)]
@@ -494,7 +494,7 @@ mod tests {
         let c = g.players[US].cities[0];
         let ascension = d.t::<ProjectType>("PROJECT_ASCENSION");
         g.team_set_has_tech(g.players[US].team, d.t::<TechType>("TECH_RELIGIOUS_LAW"), true, Some(US), false, false);
-        let most = crate::victory::prep_turns(&g) - ASCENSION_MARGIN;
+        let most = crate::victory::prep_turns(&g) - g.winter_turns() - ASCENSION_MARGIN;
         assert!(most > RITUAL_TURNS, "the fixture: a long time to the end");
         let build = Some(Choice::Create(ascension));
         takes(&mut g, c, ascension, most);
@@ -510,7 +510,7 @@ mod tests {
         assert_eq!(ritual(&g, c), build, "broke");
     }
 
-    /// For the last quarter of the timer Auric leaves his stack and goes home, and stays there.
+    /// For the last quarter of the winter's clock Auric leaves his stack and goes home, and stays there.
     #[test]
     fn auric_goes_home_for_the_end() {
         let mut g = game(None);
@@ -522,10 +522,8 @@ mod tests {
         g.unit_set_xy(auric, 8, 5, false);
         let warrior = g.player_init_unit(US, g.d.t::<UnitType>("UNIT_WARRIOR"), 8, 5, None, None);
         g.unit_join_group(warrior, g.units[auric].group, false);
-        g.global_counter = g.global_counter_limit;
-        g.armageddon_begin();
         assert_eq!(auric_home(&g, US), None, "a long time to go");
-        g.setup.game_turn += g.armageddon.timer - g.armageddon.timer / 4;
+        g.setup.game_turn += g.winter_turns() - g.winter_turns() / 4;
         g.elapsed_game_turns = g.setup.game_turn;
         let home = g.city_plot(c);
         assert_eq!(auric_home(&g, US), Some((auric, home)));

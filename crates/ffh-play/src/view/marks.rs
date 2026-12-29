@@ -68,7 +68,39 @@ pub fn area_effects(v: &Viewer) -> Json {
             "plots" => Json::Arr(shown),
         });
     }
+    out.extend(doom_marks(v));
     Json::Arr(out)
+}
+
+/// The running Armageddon events (docs/ARMAGEDDON_EVENTS.md) as `area_effects`: `doom_event` at its
+/// site, with its turns left, and `doom_target` over the places it named that the human has revealed (they are
+/// struck if it fails).
+fn doom_marks(v: &Viewer) -> Vec<Json> {
+    use ffh_core::deck::doom_cards::{SKY_FALLS, SUNDERING, VOLCANIC_SPRING};
+    let g = v.g;
+    let pair = |q: PlotIdx| {
+        let (x, y) = g.map.xy(q);
+        crate::jarr![x, y]
+    };
+    let mut out = Vec::new();
+    for (i, s) in g.doom.slots.iter().enumerate().filter(|(_, s)| s.running()) {
+        let (Some(site), Some(left), Some((c, _))) = (s.site, g.doom_turns_left(i), g.doom_slot_card(i)) else { continue };
+        let mut mark = |kind: &str, at: PlotIdx, plots: Vec<Json>| {
+            let (x, y) = g.map.xy(at);
+            out.push(crate::jobj! {
+                "kind" => kind, "label" => g.doom_slot_name(i), "owner" => Json::Null, "x" => x, "y" => y, "radius" => 0,
+                "turns_left" => left, "plots" => Json::Arr(plots),
+            });
+        };
+        mark("doom_event", site, vec![pair(site)]);
+        if [SKY_FALLS, SUNDERING, VOLCANIC_SPRING].contains(&c.key) {
+            let named: Vec<Json> = s.targets.iter().map(|&t| PlotIdx(t as u32)).filter(|&q| v.plot_revealed(q)).map(pair).collect();
+            if !named.is_empty() {
+                mark("doom_target", site, named);
+            }
+        }
+    }
+    out
 }
 
 /// `delves`: each tunnel end the human has revealed, `{x, y, to: [x, y]}`.

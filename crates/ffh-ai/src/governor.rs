@@ -774,6 +774,7 @@ mod tests {
         g.city_set_culture(c, P0, legendary, true, true);
         let (before, had) = ([quotas(&g, capital), quotas(&g, c)], guards(&g));
         g.global_counter = g.global_counter_limit;
+        g.doom_end_quietly(ffh_core::deck::doom::DoomState::Failed);
         g.armageddon_do_turn();
         assert!(g.armageddon_began() && g.city_is_lifeboat(c));
         let more = guards(&g) - had;

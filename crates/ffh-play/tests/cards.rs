@@ -301,31 +301,57 @@ fn no_text_names_a_true_wonder() {
 }
 
 #[test]
-fn the_armageddon_deck_shows_revealed_fired_and_hidden_slots() {
+fn an_armageddon_event_starts_for_everyone_and_its_unit_orders_cleanse_or_defile_it() {
     let mut s = duel(35);
-    let view = s.query(&Query::View).unwrap();
-    assert_eq!(view.get("me").and_then(|m| m.get("doom")), Some(&Json::Null), "not dealt before the first game turn ends");
-    // The counter near 30: at the turn's end the deck is dealt and the card at 30 revealed (10 and
-    // 20 fire), and the human is told.
-    s.g.global_counter_limit = 100;
-    s.g.global_counter = 26;
+    if !s.g.doom.dealt {
+        s.g.doom_deal();
+    }
+    // The Volcanic Spring (40) next to the capital, the events before it over: it starts at the turn's end.
+    let h = s.human;
+    let site = {
+        let g = &s.g;
+        let capital = g.city_plot(g.players[h].capital_city.unwrap());
+        let (cx, cy) = g.map.xy(capital);
+        g.map.plot_ids().filter(|&q| !g.plot_is_water(q) && !g.plot_is_impassable(q) && g.map.plots[q].plot_city.is_none() && g.map.plots[q].units.is_empty()).min_by_key(|&q| (g.plot_distance(cx, cy, g.map.xy(q).0, g.map.xy(q).1), q)).unwrap()
+    };
+    let i = s.g.doom_put("DOOM_VOLCANIC_SPRING", 0, site);
+    for slot in s.g.doom.slots.iter_mut().filter(|x| x.threshold < 40 && x.card.is_some()) {
+        slot.state = ffh_core::deck::doom::DoomState::Cleansed;
+    }
+    s.g.global_counter = s.g.global_counter_limit * 41 / 100;
+    let slot = |s: &Session, t: i64| {
+        let view = s.query(&Query::View).unwrap();
+        let doom = view.get("me").and_then(|m| m.get("doom")).cloned().unwrap();
+        arr(&doom, "slots").iter().find(|x| x.get("threshold").and_then(Json::as_i64) == Some(t)).cloned().unwrap()
+    };
+    let text = |j: &Json, k: &str| j.get(k).and_then(Json::as_str).unwrap_or_default().to_string();
     let r = s.execute(&Command::EndTurn { force: true, declare_war: false });
     assert!(matches!(r, Ok(CmdOk::Applied { .. })), "{r:?}");
     assert_eq!(s.advance(&mut |_| {}), Stop::Human);
-    let view = s.query(&Query::View).unwrap();
-    let doom = view.get("me").and_then(|m| m.get("doom")).cloned().unwrap();
-    assert_eq!(arr(&doom, "slots").len(), 10);
-    assert!(arr(&doom, "slots").iter().filter(|x| x.get("state").and_then(Json::as_str) == Some("hidden")).all(|x| x.get("card").is_none()), "a hidden slot names nothing");
-    let slot = |t: i64| arr(&doom, "slots").iter().find(|x| x.get("threshold").and_then(Json::as_i64) == Some(t)).cloned().unwrap();
-    let state = |t: i64| slot(t).get("state").and_then(Json::as_str).unwrap().to_string();
-    assert_eq!(state(10), "fired");
-    assert_eq!(state(20), "fired");
-    assert_eq!(state(30), "revealed");
-    assert_eq!(state(40), "hidden");
-    let s30 = slot(30);
-    let name = s30.get("name").and_then(Json::as_str).expect("a revealed card is named");
-    assert!(s30.get("help").and_then(Json::as_str).is_some_and(|h| !h.is_empty()));
-    assert!(s.messages().iter().any(|m| m.text == format!("Armageddon card revealed at 30: {name}.")), "{:?}", s.messages());
+    let event = slot(&s, 40);
+    assert_eq!((text(&event, "state"), text(&event, "name")), ("running".to_string(), "Volcanic Spring".to_string()));
+    assert!(text(&event, "risk").ends_with('.'), "whose cities it would strike: {event}");
+    let news = s.messages().iter().find(|m| m.tag == ffh_core::log::LogTag::Doom(ffh_core::log::DoomNews::Started)).expect("the human is told");
+    assert!(news.text.starts_with("Armageddon 40: Volcanic Spring, at "), "{}", news.text);
+
+    // A Champion on the site, its guards gone: both orders, each with what it does and its keyword.
+    for u in s.g.doom.slots[i].guards.clone() {
+        s.g.unit_kill(u, false, None);
+    }
+    let (x, y) = s.g.map.xy(site);
+    let u = s.g.player_init_unit(h, s.g.d.t::<UnitType>("UNIT_CHAMPION"), x, y, None, None);
+    let orders = |s: &Session| -> Vec<Json> {
+        let r = s.query(&Query::Group { units: vec![u] }).unwrap();
+        arr(&r, "actions").iter().filter(|a| a.get("kind").and_then(Json::as_str) == Some("doom")).cloned().collect()
+    };
+    let list = orders(&s);
+    assert_eq!(list.iter().map(|a| text(a, "label")).collect::<Vec<_>>(), ["Cleanse (3 turns)", "Defile (3 turns)"]);
+    assert!(list.iter().all(|a| flag(a, "enabled") && !text(a, "help").is_empty() && arr(a, "reminders").len() == 1));
+    let r = s.execute(&Command::DoomAct { unit: u, defile: false });
+    assert!(matches!(r, Ok(CmdOk::Applied { .. })), "{r:?}");
+    assert_eq!(s.g.unit_doom_acting(u).map(|(j, a)| (j, a.defile, a.left)), Some((i, false, 3)));
+    assert_eq!(arr(&slot(&s, 40), "acts").len(), 1);
+    assert!(s.execute(&Command::DoomAct { unit: UnitId(u32::MAX), defile: true }).is_err(), "no such unit");
 }
 
 /// The Armageddon screen's lifeboat progress (`me.doom.ending.races`, docs/ARMAGEDDON_ENDING.md):
@@ -387,7 +413,7 @@ fn the_ending_lists_the_progress_toward_each_lifeboat() {
     s.g.city_set_culture_level(mine, Some(floor), true);
     let r = races(&s);
     assert_eq!(rows(&r[0]), [(name(&s, h), format!("{} · {need} culture", city(&s, mine)), true, true)]);
-    assert_eq!(text(&r[0], "note"), "Shown to everyone from 75. Locks at 100.");
+    assert_eq!(text(&r[0], "note"), "Shown to everyone from 75. Locks when Armageddon begins.");
     s.g.city_set_culture(theirs, rival, need + 500, true, true);
     s.g.city_set_culture_level(theirs, Some(floor), true);
     s.g.cities[theirs].revealed[ht] = false;
@@ -406,17 +432,18 @@ fn the_ending_lists_the_progress_toward_each_lifeboat() {
     // At 100 the most cultured city is locked, and named for everyone.
     s.g.global_counter_limit = 100;
     s.g.global_counter = 100;
+    s.g.doom_end_quietly(ffh_core::deck::doom::DoomState::Failed);
     s.g.armageddon_do_turn();
     assert!(s.g.armageddon_began());
     let r = races(&s);
-    assert_eq!(rows(&r[0]), [(name(&s, rival), format!("{} · locked at 100", city(&s, theirs)), false, true)]);
+    assert_eq!(rows(&r[0]), [(name(&s, rival), format!("{} · locked", city(&s, theirs)), false, true)]);
     assert_eq!(text(&r[0], "note"), "");
 }
 
 /// `ffh-play stage cards`: the saved game loads with the two
-/// card spells offered in the top bar, the Great Bard holding its card and the slot 30 revealed.
+/// card spells offered in the top bar, the Great Bard holding its card and an Armageddon event under way.
 #[test]
-fn the_staged_cards_save_has_card_spells_a_held_card_and_a_revealed_slot() {
+fn the_staged_cards_save_has_card_spells_a_held_card_and_an_event_under_way() {
     let dir = common::TempDir::new("stage-cards");
     let st = ffh_play::stage::cards(&dir.0).expect("staged");
     assert_eq!(st.to_json().get("stage").and_then(Json::as_str), Some("cards"));
@@ -429,7 +456,9 @@ fn the_staged_cards_save_has_card_spells_a_held_card_and_a_revealed_slot() {
     }
     let capital = s.g.players[s.human].capital_city.unwrap();
     assert_eq!(s.g.cities[capital].wonder, Some(s.g.d.t::<TechType>("TECH_CARD_ELEMENTAL_FOUNDRY")));
-    assert!(s.g.doom.slots.iter().any(|x| x.threshold == 30 && x.revealed));
+    let event = s.g.doom.slots.iter().position(|x| x.running()).expect("an event under way");
+    assert_eq!(s.g.doom_site_name(event), "Standing Stones");
+    assert_eq!(s.g.unit_doom_act_refusal(st.champion, false), None, "the Champion can cleanse it");
 }
 
 /// The civilization's world spell (docs/CARDS.md, "World rituals"): listed only while its cast is
@@ -556,7 +585,7 @@ fn the_endless_winter_is_shown_to_everyone() {
     let who = ffh_play::view::player_name(&s.g, rival);
     let city = ffh_play::view::city_name(&s.g, throne);
     assert_eq!((text(w, "city"), text(w, "owner"), flag(w, "over")), (city.clone(), who.clone(), false));
-    assert_eq!(text(w, "text"), format!("{who} wins alone if Auric Ascended is alive and {who} holds {city} when the timer runs out."));
+    assert_eq!(text(w, "text"), format!("{who} wins alone in {} turns if Auric Ascended is alive and {who} holds {city}.", s.g.winter_turns()));
     assert!(arr(&e, "reminders").iter().any(|r| r.to_string().contains("Endless Winter")));
     // The city, unseen by the human until now, is marked on the map.
     let view = s.query(&Query::View).unwrap();

@@ -1737,7 +1737,7 @@ pub(crate) fn want_peace(g: &Game, team: TeamId, enemy: TeamId, plan: &crate::vi
         return false;
     }
     // The Endless Winter's holder, then a lifeboat's, comes before every other enemy (`ending.rs`).
-    if let Some(p) = team_leader(g, team).filter(|_| g.armageddon_began()) {
+    if let Some(p) = team_leader(g, team).filter(|_| crate::ending::under_an_ending(g)) {
         if crate::ending::no_peace(g, p, enemy) {
             return false;
         }

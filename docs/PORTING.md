@@ -602,6 +602,16 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   and at it the Elohim win if in the game, and the highest score among the others with them (until
   2026-12-23 only without the Elohim). The AI plays the ending
   since 2026-12-07 (`ffh-ai` `ending.rs`; docs/AI.md, "The Armageddon ending").
+- **Armageddon can be averted** (docs/ARMAGEDDON_EVENTS.md; the owner's design, built 2026-12-29).
+  FFH2's Armageddon events struck and were over. Here each of the eight events (20 to 90) runs for 30
+  turns (Normal) at a unique feature of the map, behind guards. A land combat unit that stands there
+  for 3 turns *cleanses* it for everyone or *defiles* it, which makes it fail at once and rewards the
+  defiler; the Four Horsemen, Sariel, the Alpha, and the Avatar of Wrath are cleansed by killing them.
+  An event nobody ends fails, for good. With more than half cleansed, the counter's 100 starts a final
+  event at Seven Pines and not Armageddon; cleansing it ends the game, won by the Elohim and the
+  highest score among the others (never a vassal or a civilization of the demonic side). The Elohim
+  know every event and its site from the first turn. The unique features of a game's events are always
+  on its map, whatever the option without unique features says.
 - **The lifeboat wonders are within reach, and there is no cultural victory** (the owner's
   ruling, 2026-12-13; docs/ARMAGEDDON_ENDING.md, "The lifeboats within reach", with the
   measurements). FFH2 priced the Tower, the Altar and Legendary culture as game-winning feats of
@@ -1657,8 +1667,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     counter's slots (10, 20, ... 90, 100) on the first turn: one card a slot, a chain's stages in
     the later slots they name. FFH2's events are cards: Blight 30, the Four Horsemen 40-50-60-70
     as one chain, Hellfire 80, Wrath 90, Apocalypse 100. They no longer all come in every game.
-    A card is shown to everyone when the counter is within 5 of its slot and plays when the
-    counter reaches it. FFH2's message at 10 (`EVENTTRIGGER_ARMAGEDDON`) is gone.
+    Since 2026-12-29 each is an event with a site ("Armageddon can be averted", above). FFH2's message at 10 (`EVENTTRIGGER_ARMAGEDDON`) is gone.
   - **The doom clock** (the owner's decision, 2026-11-21): the Armageddon counter also rises
     with time, by its limit spread evenly over 600 turns at Normal speed (scaled by the speed's
     `victory_delay_percent`: 402 Quick, 900 Epic, 1800 Marathon), each game turn before the deck is
@@ -1778,8 +1787,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
       that learn no promotions, as Automatons and every golem but Barnaxus) deal fire or lightning
       damage with their physical attack and are immune to it. Admiralty Prize Court: the
       holder's ships capture half the ships they defeat. Orrery of Ceridwen: +2 research per 10
-      points of the Armageddon counter, and its holder sees the next two Armageddon cards before
-      they are revealed.
+      points of the Armageddon counter, and its holder sees the next two Armageddon events and their sites.
     - A charm or hex aimed at the "rear" lands on the side's rearmost row in use; a unit holds at
       most one battle-spell promotion and one strike-spell promotion.
     - Map generation draws no random number for a card's improvement that never appears.
@@ -1798,38 +1806,36 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     4 is about a step, the AI's step is 2): the
     cards' modifiers change what the AI thinks.
   - **The Armageddon cards** (the counter's slot; each is dealt to its slot or not, docs/CARDS.md
-    section 4). A card that brings barbarians is dealt again under No Barbarians. The Lairs
+    section 4). Since 2026-12-29 most of the harm below comes only when the event fails, each has a site
+    and guards, and the Long Night is at 70: docs/ARMAGEDDON_EVENTS.md, section 6, has each event as it
+    is now. A card that needs barbarians is not dealt under No Barbarians. The Lairs
     Deepen, The Second Sun, The Twilight of the Gods, The Gathering and The Godless Age were cut
     by the owner (2026-11-08).
     - *The Wild Awakens* (20): every lair spawns three of its units at once (Barrow, Bear Den,
       Goblin Fort, Hellfire, Lion Den, Ruins), unless another civilization's unit stands on it.
-    - *The Sea Recedes* (30): a stretch of sea named at the reveal (the open coast within 7 plots
-      of the coast plot with the most of it, at least 10 plots); its unimproved Coast outside city
+    - *The Sea Recedes* (30): the open coast within 7 plots of Maenalus; its unimproved Coast outside city
       radii becomes Grassland, its sea resources go, its ships move to the nearest water.
-    - *Volcanic Spring* (40): a hill within 3 plots of each of the six largest cities, named at
-      the reveal, becomes flat land with a Volcano; within 1 plot of it units lose half their max
+    - *Volcanic Spring* (40): a hill within 3 plots of each of the six largest cities, named
+      at the start, becomes flat land with a Volcano; within 1 plot of it units lose half their max
       HP, improvements (not permanent ones) are destroyed and cities lose 2 population; the plots
       next to it give +1 food from then on.
     - *Werewolf Moon* (40): three barbarian Ravenous Werewolves next to each civilization's
       largest city; every barbarian Wolf and Wolf Pack becomes a Greater Werewolf.
-    - *The Blade Returns* (50): if no Godslayer is in the world, it appears on the unowned land
-      plot farthest from any city, guarded by four barbarian Greater Werewolves.
+    - *The Blade Returns* (50): the Godslayer appears at Letum Frigus, guarded by four barbarian
+      Greater Werewolves.
     - *The Sky Falls* (80): the ten largest cities lose 2 population (never below 1), and the units
       in them half their max HP; in each, half of the land plots of its work radius (rounded
       down; not the city's plot, peaks, water, other cities or Crater) become Crater, a new
       terrain (2026-11-08): hills with no improvement, feature or resource (routes stay), no
       yields; no improvement can be built on it (mines neither) and no city works it.
-    - *The Long Night* (100, lasting): -1 food on every plot; units heal each turn only in cities.
+    - *The Long Night* (70): -1 food on every plot; units heal each turn only in cities.
     - *The Scaled Kingdom* (30): a new civilization of lizardmen rises in the largest unowned region
       of jungle and marsh: three cities and the Slitherking; its land units have double movement in
       jungle and marsh, and +50% defence in jungle, marsh, and shallows; -2 toward the civilizations near its cities.
-    - *The Brood* (30, then 50): a Spider Nest, a lair of Baby Spiders, appears in each of the three
-      largest unowned forest regions; at 50 each nest still standing, with no city within 2 tiles, becomes a city of the Brood,
-      with Giant Spiders (60 hammers for it) and the Spider Queen.
+    - *The Brood* (30): a Spider Nest covers Yggdrasil; if the event fails it becomes a city of the
+      Brood, with Giant Spiders and the Spider Queen.
     - *The Falling of the Wings* (60; replaces the Court of Mammon, 2026-12-05): the Scorched Host,
-      Bhall's fallen seraphim (evil), descends on the best free site within 4 plots of the borders
-      of the civilization holding the most holy cities (ties: most cities of its state religion,
-      then largest population), without a founder: a size-3 walled capital surrounded by Flames
+      Bhall's fallen seraphim (evil), descends on the free site nearest the Pyre of the Seraphic, without a founder: a size-3 walled capital surrounded by Flames
       (+5 Armageddon counter), Sariel (flying Fire-affinity hero; +5 more to the counter while he
       lives), two Cinder Angels (replaces
       Champion; requires Iron Working, no Iron; upgrades at level 4 to flying cleaving Ashen Seraphs
@@ -2603,7 +2609,8 @@ that no player chooses):
     hid it from every enemy, and nobody could win it from The Blade Returns or a fallen bearer.
   - *The Endless Winter* (2026-12-26; docs/ARMAGEDDON_ENDING.md, "Winning"): Ascension adds 20 to the
     Armageddon counter and begins a victory of its own. If Auric Ascended is alive and his civilization
-    holds the city he ascended in when Armageddon's timer runs out, it alone wins. In FFH2 he was only a
+    holds the city he ascended in 50 turns later (Normal; since 2026-12-29 a clock of its own, until then
+    when Armageddon's timer ran out), it alone wins. In FFH2 he was only a
     unit. *The Draw* (war with every team, every city and unit halved, no diplomacy with enemies) is
     removed: it cost more than Auric was worth (in 45 AI games he came once), and a victory that
     shuts out everyone else's sets them against the Illians without it.
@@ -2611,7 +2618,7 @@ that no player chooses):
     docs/ARMAGEDDON_ENDING.md, "Seen coming, and time to answer"). The Tower of Mastery and the final Altar
     of the Luonnotar are Rituals: seen by all while built, no gold hurry, production lost when set aside
     (in FFH2 they were ordinary wonders). Their start and abandonment, and Ascension's, are told to everyone.
-    Completing one of the three with fewer than 30 turns left (20 at Quick) puts Armageddon's timer back up
+    Completing the Tower or the Altar with fewer than 30 turns left (20 at Quick) puts Armageddon's timer back up
     to 30, once for each civilization and wonder. From a counter of 75 the most cultured city is on every map.
   - *Ascension* never gives the Godslayer to a crusade's Host, nor to the builder's vassal, master, or fellow vassal.
   - *Sacrifice* on the Demons' Altar waits until a technology is being researched: it killed the unit for nothing.

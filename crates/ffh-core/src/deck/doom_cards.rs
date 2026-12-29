@@ -1,60 +1,80 @@
-//! The Armageddon cards of docs/DECKS_ROUND8.md section B that survived review (C.5, C.7), and
-//! the rules other cards add to the deck (the Orrery of Ceridwen's sight).
+//! The cards of the Armageddon events (docs/ARMAGEDDON_EVENTS.md, section 6), and the rules other
+//! cards add to them (the Orrery of Ceridwen's sight). The deck itself is `deck/doom.rs`.
 //!
-//! Each card's text (`TXT_KEY_DOOM_<NAME>`, `TXT_KEY_DOOM_<NAME>_HELP`) is in its card file,
-//! `data/json/cards/doom_<name>.jsonc`. Cards that last for the rest of the game are rules where
-//! the rule lives, asking `Game::doom_fired`:
-//! - The Long Night: `Game::plot_calculate_yield` (plot/geography.rs), `Game::unit_heal_rate`
-//!   (unit/actions.rs).
+//! Each card says what its event does when it starts, when it ends (cleansed, failed, or defiled:
+//! failed with `DoomSlot::by`), and each turn. Its text is `TXT_KEY_<key>` and what follows it:
+//! `_HELP`, `_CLEANSED`, `_FAILED`, `_DEFILED` (`data/json/cards/doom_<name>.jsonc`, and
+//! `000_deck.jsonc` for FFH2's events).
+//!
+//! Effects that last are rules where the rule lives:
+//! - Blight: `Game::city_bad_health` asks [`Game::doom_blights`].
+//! - The Long Night: `Game::plot_calculate_yield` and `Game::unit_heal_rate` ask
+//!   [`Game::doom_night_strikes`].
+//! - Truces and the Alpha's leash: `Game::unit_can_move_into` asks `Game::doom_keeps_out`.
 //!
 //! The Sky Falls leaves Crater (`TERRAIN_CRATER`, in its card file): its rules are the terrain's
 //! keys, asked by `Game::plot_is_unimprovable` and `Game::plot_is_unworkable` (plot/terrain.rs).
 //!
-//! The Godless Age, The Gathering, The Twilight of the Gods, The Lairs Deepen and The Second Sun
-//! were cut (the owner's call, 2026-11-08).
-//!
-//! The cards that bring a civilization into the game (A04 The Scaled Kingdom, A06 The Brood, A22
-//! The Falling of the Wings) are batch B8's: their `valid` and `fire` functions are in
-//! `ffh/cards/new_civs_2.rs`. The Sundering (90), which splits civilizations, is in
-//! `ffh/cards/sundering.rs`.
+//! The civilizations that cards bring into the game are in `ffh/cards/new_civs_2.rs`, and The
+//! Sundering, which splits civilizations, in `ffh/cards/sundering.rs`.
 
-use crate::log::{Audience};
 use std::cmp::Reverse;
 
-use crate::deck::doom::DoomCard;
+use crate::deck::doom::{DoomCard, DoomState, DoomTruce, FINAL};
 use crate::ffh::cards::{new_civs_2, sundering};
+use crate::ffh::random_events_a::armageddon_effect;
 use crate::game::Game;
 use crate::ids::*;
+use crate::log::{Audience, LogMark};
 use ffh_data::*;
 
 pub const WILD_AWAKENS: &str = "DOOM_WILD_AWAKENS";
+pub const BLIGHT: &str = "DOOM_BLIGHT";
 pub const SEA_RECEDES: &str = "DOOM_SEA_RECEDES";
-pub const VOLCANIC_SPRING: &str = "DOOM_VOLCANIC_SPRING";
-pub const WEREWOLF_MOON: &str = "DOOM_WEREWOLF_MOON";
-pub const BLADE_RETURNS: &str = "DOOM_BLADE_RETURNS";
-pub const SKY_FALLS: &str = "DOOM_SKY_FALLS";
-pub const LONG_NIGHT: &str = "DOOM_LONG_NIGHT";
 pub const SCALED_KINGDOM: &str = "DOOM_SCALED_KINGDOM";
 pub const BROOD: &str = "DOOM_BROOD";
+pub const VOLCANIC_SPRING: &str = "DOOM_VOLCANIC_SPRING";
+pub const WEREWOLF_MOON: &str = "DOOM_WEREWOLF_MOON";
+pub const FOUR_HORSEMEN: &str = "DOOM_FOUR_HORSEMEN";
+pub const BLADE_RETURNS: &str = "DOOM_BLADE_RETURNS";
 pub const SCORCHED_HOST: &str = "DOOM_SCORCHED_HOST";
+pub const LONG_NIGHT: &str = "DOOM_LONG_NIGHT";
+pub const HELLFIRE: &str = "DOOM_HELLFIRE";
+pub const SKY_FALLS: &str = "DOOM_SKY_FALLS";
+pub const WRATH: &str = "DOOM_WRATH";
 pub const SUNDERING: &str = "DOOM_SUNDERING";
+pub const APOCALYPSE: &str = "DOOM_APOCALYPSE";
 
-/// The new cards (FFH2's are in `doom::CARDS`).
+/// How far the Alpha goes from the Standing Stones.
+pub const LEASH: i32 = 3;
+/// Blight's unhealthiness in every city.
+pub const BLIGHT_HEALTH: i32 = 6;
+/// The fewest demon Champions that guard the final event.
+const FINAL_GUARDS: usize = 2;
+
+const CARD: DoomCard = DoomCard { key: "", stages: &[], site: "", kill: false, valid: None, site_ok: None, start: |_, _| {}, end: |_, _, _| {}, turn: None };
+
+/// Every card of the deck.
 pub const CARDS: &[DoomCard] = &[
-    DoomCard { key: WILD_AWAKENS, stages: &[20], fire: fire_wild_awakens, valid: Some(lairs_spawn), on_reveal: None },
-    DoomCard { key: SEA_RECEDES, stages: &[30], fire: fire_sea_recedes, valid: Some(valid_sea_recedes), on_reveal: Some(name_sea) },
-    DoomCard { key: VOLCANIC_SPRING, stages: &[40], fire: fire_volcanic_spring, valid: Some(valid_volcanic_spring), on_reveal: Some(name_hills) },
-    DoomCard { key: WEREWOLF_MOON, stages: &[40], fire: fire_werewolf_moon, valid: Some(barbarians_on), on_reveal: None },
-    DoomCard { key: BLADE_RETURNS, stages: &[50], fire: fire_blade_returns, valid: Some(valid_blade_returns), on_reveal: None },
-    DoomCard { key: SKY_FALLS, stages: &[80], fire: fire_sky_falls, valid: None, on_reveal: None },
-    DoomCard { key: LONG_NIGHT, stages: &[100], fire: fire_long_night, valid: None, on_reveal: None },
-    DoomCard { key: SCALED_KINGDOM, stages: &[30], fire: new_civs_2::fire_scaled_kingdom, valid: Some(new_civs_2::valid_scaled_kingdom), on_reveal: None },
-    DoomCard { key: BROOD, stages: &[30, 50], fire: new_civs_2::fire_brood, valid: Some(new_civs_2::valid_brood), on_reveal: None },
-    DoomCard { key: SCORCHED_HOST, stages: &[60], fire: new_civs_2::fire_scorched_host, valid: Some(new_civs_2::valid_scorched_host), on_reveal: None },
-    DoomCard { key: SUNDERING, stages: &[90], fire: sundering::fire_sundering, valid: Some(sundering::valid_sundering), on_reveal: None },
+    DoomCard { key: WILD_AWAKENS, stages: &[20], site: "IMPROVEMENT_DRAGON_BONES", valid: Some(lairs_on), start: wild_start, end: wild_end, ..CARD },
+    DoomCard { key: BLIGHT, stages: &[30], site: "IMPROVEMENT_POOL_OF_TEARS", start: blight_start, end: blight_end, ..CARD },
+    DoomCard { key: SEA_RECEDES, stages: &[30], site: "IMPROVEMENT_AIFON_ISLE", site_ok: Some(sea_site_ok), start: sea_start, end: sea_end, ..CARD },
+    DoomCard { key: SCALED_KINGDOM, stages: &[30], site: "IMPROVEMENT_TOMB_OF_SUCELLUS", start: scaled_start, end: scaled_end, ..CARD },
+    DoomCard { key: BROOD, stages: &[30], site: "IMPROVEMENT_YGGDRASIL", valid: Some(barbarians_on), start: brood_start, end: brood_end, ..CARD },
+    DoomCard { key: VOLCANIC_SPRING, stages: &[40], site: "IMPROVEMENT_STANDING_STONES", start: volcanic_start, end: volcanic_end, ..CARD },
+    DoomCard { key: WEREWOLF_MOON, stages: &[40], site: "IMPROVEMENT_STANDING_STONES", kill: true, valid: Some(barbarians_on), start: moon_start, end: moon_end, ..CARD },
+    DoomCard { key: FOUR_HORSEMEN, stages: &[40, 50, 60, 70], site: "IMPROVEMENT_BROKEN_SEPULCHER", kill: true, start: horseman_start, end: horseman_end, ..CARD },
+    DoomCard { key: BLADE_RETURNS, stages: &[50], site: "IMPROVEMENT_LETUM_FRIGUS", valid: Some(barbarians_on), start: blade_start, end: blade_end, ..CARD },
+    DoomCard { key: SCORCHED_HOST, stages: &[60], site: "IMPROVEMENT_PYRE_OF_THE_SERAPHIC", kill: true, start: wings_start, end: wings_end, ..CARD },
+    DoomCard { key: LONG_NIGHT, stages: &[70], site: "IMPROVEMENT_MIRROR_OF_HEAVEN", start: night_start, end: night_end, ..CARD },
+    DoomCard { key: HELLFIRE, stages: &[80], site: "IMPROVEMENT_BRADELINES_WELL", start: hellfire_start, end: hellfire_end, turn: Some(hellfire_turn), ..CARD },
+    DoomCard { key: SKY_FALLS, stages: &[80], site: "IMPROVEMENT_RING_OF_CARCER", start: sky_start, end: sky_end, ..CARD },
+    DoomCard { key: WRATH, stages: &[90], site: "IMPROVEMENT_ODIOS_PRISON", kill: true, start: wrath_start, end: wrath_end, ..CARD },
+    DoomCard { key: SUNDERING, stages: &[90], site: "IMPROVEMENT_REMNANTS_OF_PATRIA", start: sundering_start, end: sundering_end, ..CARD },
+    DoomCard { key: APOCALYPSE, stages: &[FINAL], site: "IMPROVEMENT_SEVEN_PINES", start: final_start, end: final_end, ..CARD },
 ];
 
-/// How many unrevealed Armageddon cards ahead `p` sees: the most any building of theirs shows
+/// How many events ahead `p` sees: the most any building of theirs shows
 /// (`BuildingInfo::doom_sight`: the Orrery of Ceridwen, 2).
 pub fn doom_sight(g: &Game, p: PlayerId) -> usize {
     let d = g.d;
@@ -65,6 +85,43 @@ pub fn doom_sight(g: &Game, p: PlayerId) -> usize {
         }
     }
     sight
+}
+
+impl Game {
+    /// Does Blight make player `p`'s cities unhealthy now? Not the Infernals', nor those of the
+    /// player who defiled it, nor of one whose unit stands at the Pool of Tears.
+    pub fn doom_blights(&self, p: PlayerId) -> bool {
+        self.doom_slot_of(BLIGHT, 0).is_some_and(|s| {
+            (s.running() || s.until.is_some())
+                && !s.holders.contains(&p)
+                && !(s.state == DoomState::Failed && s.by == Some(p))
+                && self.player_get_civilization_type(p) != self.d.ty::<CivilizationType>("CIVILIZATION_INFERNAL")
+        })
+    }
+
+    /// Does the Long Night strike player `p`'s tiles and units (`None`: a tile nobody owns)? Not
+    /// those of the player who defiled it, nor of one whose unit stands at the Mirror of Heaven.
+    pub fn doom_night_strikes(&self, p: Option<PlayerId>) -> bool {
+        self.doom_slot_of(LONG_NIGHT, 0).is_some_and(|s| {
+            let failed = s.state == DoomState::Failed;
+            (s.running() || failed) && p.map_or(true, |p| !s.holders.contains(&p) && !(failed && s.by == Some(p)))
+        })
+    }
+}
+
+/// The holders of slot `i`'s site changed: `players` came or went (each may be listed twice).
+pub(crate) fn holders_changed(g: &mut Game, i: usize, players: Vec<PlayerId>) {
+    if g.doom_slot_card(i).is_some_and(|(c, _)| c.key == LONG_NIGHT) {
+        update_yields(g, |g, q| g.map.plots[q].owner.is_some_and(|o| players.contains(&o)));
+    }
+}
+
+fn update_yields(g: &mut Game, which: impl Fn(&Game, PlotIdx) -> bool) {
+    for q in g.map.plot_ids() {
+        if which(g, q) {
+            g.plot_update_yield(q);
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -106,6 +163,11 @@ fn plots_within(g: &Game, x: i32, y: i32, r: i32) -> Vec<PlotIdx> {
     out
 }
 
+fn dist(g: &Game, a: PlotIdx, b: PlotIdx) -> i32 {
+    let ((ax, ay), (bx, by)) = (g.map.xy(a), g.map.xy(b));
+    g.plot_distance(ax, ay, bx, by)
+}
+
 /// An empty land plot next to `center` (else 2 away) to place units on: passable, no city,
 /// no unit. One drawn among the nearest ring's (`None`: none within 2).
 fn spawn_plot_near(g: &mut Game, center: PlotIdx) -> Option<PlotIdx> {
@@ -114,12 +176,7 @@ fn spawn_plot_near(g: &mut Game, center: PlotIdx) -> Option<PlotIdx> {
         let ring: Vec<PlotIdx> = plots_within(g, x, y, r)
             .into_iter()
             .filter(|&p| {
-                let (px, py) = g.map.xy(p);
-                g.plot_distance(x, y, px, py) == r
-                    && !g.plot_is_water(p)
-                    && !g.plot_is_impassable(p)
-                    && g.map.plots[p].plot_city.is_none()
-                    && g.map.plots[p].units.is_empty()
+                dist(g, center, p) == r && !g.plot_is_water(p) && !g.plot_is_impassable(p) && g.map.plots[p].plot_city.is_none() && g.map.plots[p].units.is_empty()
             })
             .collect();
         if !ring.is_empty() {
@@ -153,117 +210,330 @@ fn barbarians_on(g: &Game) -> bool {
     !g.is_option(GameOptionType::GAMEOPTION_NO_BARBARIANS)
 }
 
-fn targets(g: &Game, key: &str, stage: usize) -> Vec<PlotIdx> {
-    g.doom_targets(key, stage).iter().filter(|&&i| i >= 0 && (i as usize) < g.map.plots.len()).map(|&i| PlotIdx(i as u32)).collect()
+/// The site of slot `i`.
+fn site(g: &Game, i: usize) -> PlotIdx {
+    g.doom.slots[i].site.expect("a started event has a site")
 }
 
-// ---------------------------------------------------------------------------------------------
-// A01 The Wild Awakens (20): the lairs.
-
-/// Barbarians are on and some lair is on the map.
-fn lairs_spawn(g: &Game) -> bool {
-    barbarians_on(g) && g.map.plot_ids().any(|p| g.plot_lair_spawn_unit(p).is_some())
+/// What slot `i`'s card named, as plots.
+fn named(g: &Game, i: usize) -> Vec<PlotIdx> {
+    g.doom.slots[i].targets.iter().map(|&t| PlotIdx(t as u32)).collect()
 }
 
-/// Every lair spawns three of its units at once (where no other civilization's unit stands on
-/// it, as for the lairs' own spawns).
-fn fire_wild_awakens(g: &mut Game, _: usize) {
-    if !barbarians_on(g) {
-        return;
+fn name(g: &mut Game, i: usize, plots: &[PlotIdx]) {
+    g.doom.slots[i].targets = plots.iter().map(|q| q.0 as i32).collect();
+}
+
+/// The player who defiled slot `i`'s event, if its turns did not run out.
+fn defiler(g: &Game, i: usize) -> Option<PlayerId> {
+    let s = &g.doom.slots[i];
+    s.by.filter(|_| s.state == DoomState::Failed)
+}
+
+fn cleansed(g: &Game, i: usize) -> bool {
+    g.doom.slots[i].state == DoomState::Cleansed
+}
+
+/// The living cities of slot `i`'s named plots, in the order named.
+fn named_cities(g: &Game, i: usize) -> Vec<CityId> {
+    named(g, i).into_iter().filter_map(|q| g.map.plots[q].plot_city).filter(|&c| g.cities.contains(c)).collect()
+}
+
+/// The units on `at` that are no barbarians' move to the nearest tile they may stand on. False with a
+/// city there: nothing else can stand on it.
+fn clear_site(g: &mut Game, at: PlotIdx) -> bool {
+    if g.map.plots[at].plot_city.is_some() {
+        return false;
+    }
+    for u in g.map.plots[at].units.clone() {
+        if g.units.contains(u) && !g.units[u].death_delay && !g.unit_is_cargo(u) && !g.player_is_barbarian(g.units[u].owner) {
+            g.unit_jump_to_nearest_valid_plot(u);
+        }
+    }
+    true
+}
+
+/// `n` units of type `unit` for `owner` on `at`.
+fn place(g: &mut Game, owner: PlayerId, unit: &str, n: usize, at: PlotIdx, ai: Option<UnitAIType>) -> Vec<UnitId> {
+    let unit = g.d.t::<UnitType>(unit);
+    let (x, y) = g.map.xy(at);
+    (0..n).map(|_| g.player_init_unit(owner, unit, x, y, ai, Some(DirectionType::DIRECTION_SOUTH))).collect()
+}
+
+fn promote(g: &mut Game, units: &[UnitId], promotion: &str) {
+    let promotion = g.d.t::<PromotionType>(promotion);
+    for &u in units {
+        if g.units.contains(u) {
+            g.unit_set_has_promotion(u, promotion, true);
+        }
+    }
+}
+
+/// `n` barbarian units of type `unit` guard slot `i`'s site (none with a city on it).
+fn guard(g: &mut Game, i: usize, unit: &str, n: usize) -> Vec<UnitId> {
+    let at = site(g, i);
+    if !clear_site(g, at) {
+        return Vec::new();
     }
     let barbarian = g.barbarian_player();
-    for p in g.map.plot_ids() {
-        let Some(unit) = g.plot_lair_spawn_unit(p) else { continue };
-        if g.plot_is_visible_other_unit(p, barbarian) {
-            continue;
-        }
-        for _ in 0..3 {
-            g.plot_spawn_lair_unit(p, unit);
+    let units = place(g, barbarian, unit, n, at, Some(UnitAIType::UNITAI_CITY_DEFENSE));
+    g.doom.slots[i].guards.extend(&units);
+    units
+}
+
+/// As [`guard`], none in a game without barbarians (a demon event's guards come all the same, as
+/// the Horsemen do).
+fn guard_barbarians(g: &mut Game, i: usize, unit: &str, n: usize) {
+    if barbarians_on(g) {
+        guard(g, i, unit, n);
+    }
+}
+
+/// `p` gets `n` units of type `unit` at slot `i`'s site.
+fn join(g: &mut Game, i: usize, p: PlayerId, unit: &str, n: usize) -> Vec<UnitId> {
+    let at = site(g, i);
+    place(g, p, unit, n, at, None)
+}
+
+/// `units` never attack `p` again, or for `turns` turns.
+fn truce(g: &mut Game, p: PlayerId, units: Vec<UnitId>, turns: Option<i32>) {
+    let until = turns.map(|n| g.game_turn() + n);
+    if !units.is_empty() {
+        g.doom.truces.push(DoomTruce { units, player: p, until });
+    }
+}
+
+/// The living barbarian unit of type `unit`, or a new one at slot `i`'s site: what its event looses
+/// and what must be killed to cleanse it.
+fn loose(g: &mut Game, i: usize, unit: &str) -> UnitId {
+    let ty = g.d.t::<UnitType>(unit);
+    let barbarian = g.barbarian_player();
+    let alive = g.players[barbarian].units.iter().copied().find(|&u| g.units.contains(u) && !g.units[u].death_delay && g.units[u].unit_type == ty);
+    let u = alive.unwrap_or_else(|| {
+        let at = site(g, i);
+        let at = if clear_site(g, at) { at } else { spawn_plot_near(g, at).unwrap_or(at) };
+        place(g, barbarian, unit, 1, at, Some(UnitAIType::UNITAI_ATTACK))[0]
+    });
+    g.doom.slots[i].units.push(u);
+    u
+}
+
+/// FFH2's Armageddon event `name`, for every civilization but `spared` (as FFH2's triggers fired:
+/// not the barbarians, minor civs or crusade Hosts).
+fn ffh2_event_all(g: &mut Game, name: &str, spared: Option<PlayerId>) {
+    for p in civ_players(g) {
+        if g.players[p].alive && Some(p) != spared {
+            armageddon_effect(g, name, p);
         }
     }
 }
 
 // ---------------------------------------------------------------------------------------------
-// A02 The Sea Recedes (30).
+// The Wild Awakens (20), at the Dragon Bones.
 
-/// The fewest plots the named sea must give up for the card to be played.
+/// The game has barbarians and lairs.
+fn lairs_on(g: &Game) -> bool {
+    barbarians_on(g) && !g.is_option(GameOptionType::GAMEOPTION_NO_LAIRS)
+}
+
+/// The unit of the lair nearest slot `i`'s site (ties: the lower plot index); with no lair left,
+/// the Skeleton.
+fn nearest_lair_unit(g: &Game, i: usize) -> String {
+    let at = site(g, i);
+    let unit = g.map.plot_ids().filter_map(|q| g.plot_lair_spawn_unit(q).map(|u| (dist(g, at, q), q, u))).min().map(|(_, _, u)| u);
+    unit.map_or("UNIT_SKELETON", |u| g.d.type_name(u)).to_string()
+}
+
+fn wild_start(g: &mut Game, i: usize) {
+    let unit = nearest_lair_unit(g, i);
+    guard_barbarians(g, i, &unit, 3);
+}
+
+/// Failed: every lair spawns three of its units at once (where no other civilization's unit
+/// stands on it, as for the lairs' own spawns). They spare the defiler, who gets three of the
+/// guards' unit.
+fn wild_end(g: &mut Game, i: usize, _: Option<UnitId>) {
+    if cleansed(g, i) {
+        return;
+    }
+    let units = wild_spawn(g);
+    if let Some(p) = defiler(g, i) {
+        let turns = g.doom_event_turns();
+        truce(g, p, units, Some(turns));
+        let unit = nearest_lair_unit(g, i);
+        join(g, i, p, &unit, 3);
+    }
+}
+
+fn wild_spawn(g: &mut Game) -> Vec<UnitId> {
+    let barbarian = g.barbarian_player();
+    let mut out = Vec::new();
+    for p in g.map.plot_ids() {
+        let Some(unit) = g.plot_lair_spawn_unit(p) else { continue };
+        if !g.plot_is_visible_other_unit(p, barbarian) {
+            out.extend((0..3).map(|_| g.plot_spawn_lair_unit(p, unit)));
+        }
+    }
+    out
+}
+
+// ---------------------------------------------------------------------------------------------
+// Blight (30), at the Pool of Tears.
+
+/// Every civilization's living units but the Infernals' take 25% death damage. (The cities'
+/// unhealthiness: `Game::doom_blights`.)
+fn blight_start(g: &mut Game, i: usize) {
+    guard_barbarians(g, i, "UNIT_DISEASED_CORPSE", 3);
+    let d = g.d;
+    let death = d.t::<DamageType>("DAMAGE_DEATH");
+    let infernal = d.ty::<CivilizationType>("CIVILIZATION_INFERNAL");
+    for p in civ_players(g) {
+        if g.player_get_civilization_type(p) == infernal {
+            continue;
+        }
+        for u in g.players[p].units.clone() {
+            if g.units.contains(u) && g.unit_is_alive(u) {
+                g.unit_do_damage(u, 25, 100, None, Some(death), false);
+            }
+        }
+    }
+}
+
+/// Failed: it lasts as long again.
+fn blight_end(g: &mut Game, i: usize, _: Option<UnitId>) {
+    if !cleansed(g, i) {
+        g.doom.slots[i].until = Some(g.game_turn() + g.doom_event_turns());
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The Sea Recedes (30), at Maenalus.
+
+/// The fewest Coast tiles around Maenalus for the card to be dealt.
 const SEA_MIN_PLOTS: usize = 10;
+/// How far from Maenalus the sea recedes.
+const SEA_RADIUS: i32 = 7;
 
 /// A plot of the sea that recedes: unimproved Coast outside every city's radius.
 fn receding(g: &Game, p: PlotIdx, coast: TerrainType) -> bool {
     let pl = &g.map.plots[p];
-    g.plot_is_water(p) && pl.terrain_type == Some(coast) && pl.improvement_type.is_none() && pl.plot_city.is_none() && !g.plot_is_city_radius(p)
+    g.plot_is_water(p) && pl.terrain_type == Some(coast) && pl.improvement_type.is_none() && pl.plot_city.is_none() && !pl.sea_ice && !g.plot_is_city_radius(p)
 }
 
-/// How far the named sea reaches from its centre, in plots: a map's ocean is often one water
-/// area, and the card names a stretch of it, not all of it.
-const SEA_RADIUS: i32 = 7;
-
-/// The sea: the receding plots within [`SEA_RADIUS`] of the receding plot that has the most of
-/// them in its own water area (ties: the lower plot index), in plot order; `None` when it has
-/// fewer than `SEA_MIN_PLOTS`.
-fn sea(g: &Game) -> Option<Vec<PlotIdx>> {
+/// The receding Coast within [`SEA_RADIUS`] of `at`, in plot order.
+fn coast_near(g: &Game, at: PlotIdx) -> Vec<PlotIdx> {
     let coast = g.d.t::<TerrainType>("TERRAIN_COAST");
-    let all: Vec<PlotIdx> = g.map.plot_ids().filter(|&p| receding(g, p, coast)).collect();
-    let mut is = vec![false; g.map.plots.len()];
-    for &p in &all {
-        is[p.idx()] = true;
-    }
-    let mut best: Option<Vec<PlotIdx>> = None;
-    for &c in &all {
-        let (x, y) = g.map.xy(c);
-        let area = g.plot_area(c);
-        let around: Vec<PlotIdx> = plots_within(g, x, y, SEA_RADIUS).into_iter().filter(|&q| is[q.idx()] && g.plot_area(q) == area).collect();
-        if best.as_ref().map_or(true, |b| around.len() > b.len()) {
-            best = Some(around);
+    let (x, y) = g.map.xy(at);
+    plots_within(g, x, y, SEA_RADIUS).into_iter().filter(|&q| receding(g, q, coast)).collect()
+}
+
+fn sea_site_ok(g: &Game, at: PlotIdx) -> bool {
+    g.plot_is_water(at) && coast_near(g, at).len() >= SEA_MIN_PLOTS
+}
+
+/// The water that turns to land: the receding Coast near `at`, `at` itself with the water around
+/// it, and the shortest way over water from there to land that stands.
+fn sea_bed(g: &Game, at: PlotIdx) -> Vec<PlotIdx> {
+    let open = |q: PlotIdx| g.plot_is_water(q) && g.map.plots[q].plot_city.is_none();
+    let (x, y) = g.map.xy(at);
+    let mut bed = coast_near(g, at);
+    bed.extend(plots_within(g, x, y, 1).into_iter().filter(|&q| open(q) && (q == at || g.map.plots[q].improvement_type.is_none())));
+    // Breadth first from the site to a water tile beside land.
+    let mut from: Vec<Option<PlotIdx>> = vec![None; g.map.plots.len()];
+    let mut queue = vec![at];
+    let mut k = 0;
+    while k < queue.len() {
+        let q = queue[k];
+        k += 1;
+        let (qx, qy) = g.map.xy(q);
+        let around = plots_within(g, qx, qy, 1);
+        if around.iter().any(|&o| !g.plot_is_water(o)) {
+            let mut step = Some(q);
+            while let Some(s) = step {
+                bed.push(s);
+                step = from[s.idx()].filter(|_| s != at);
+            }
+            break;
         }
-    }
-    best.filter(|b| b.len() >= SEA_MIN_PLOTS)
-}
-
-fn valid_sea_recedes(g: &Game) -> bool {
-    sea(g).is_some()
-}
-
-/// Names the sea: its receding plots (indices).
-fn name_sea(g: &mut Game, _: usize) -> Vec<i32> {
-    sea(g).unwrap_or_default().iter().map(|p| p.0 as i32).collect()
-}
-
-/// The named sea's plots that still recede (unimproved Coast outside every city's radius)
-/// become grassland, for good. Ships on them move first to the nearest water that stays (their
-/// cargo with them); then each plot turns to land, which clears its sea resource and water
-/// feature (`plot_erase`).
-fn fire_sea_recedes(g: &mut Game, stage: usize) {
-    let d = g.d;
-    let coast = d.t::<TerrainType>("TERRAIN_COAST");
-    let grass = d.t::<TerrainType>("TERRAIN_GRASS");
-    let plots: Vec<PlotIdx> = targets(g, SEA_RECEDES, stage).into_iter().filter(|&p| receding(g, p, coast)).collect();
-    let mut recedes = vec![false; g.map.plots.len()];
-    for &p in &plots {
-        recedes[p.idx()] = true;
-    }
-    for &p in &plots {
-        for u in g.map.plots[p].units.clone() {
-            if g.units.contains(u) && !g.units[u].death_delay && !g.unit_is_cargo(u) {
-                move_to_water(g, u, &recedes);
+        for o in around {
+            if o != at && o != q && from[o.idx()].is_none() && open(o) && g.map.plots[o].improvement_type.is_none() {
+                from[o.idx()] = Some(q);
+                queue.push(o);
             }
         }
     }
-    for p in plots {
+    bed.sort();
+    bed.dedup();
+    bed
+}
+
+/// The sea around Maenalus becomes grassland, its ships moved first to the nearest water that
+/// stays (their cargo with them); Maenalus stays, on dry land, guarded by three Drowns.
+fn sea_start(g: &mut Game, i: usize) {
+    let d = g.d;
+    let at = site(g, i);
+    let bed = sea_bed(g, at);
+    let isle = g.map.plots[at].improvement_type;
+    vacate(g, &bed, true);
+    for &p in &bed {
         g.plot_set_plot_type(p, PlotType::PLOT_LAND, true);
-        g.plot_set_terrain_type(p, grass, true);
+        g.plot_set_terrain_type(p, d.t::<TerrainType>("TERRAIN_GRASS"), true);
+    }
+    g.plot_set_improvement_type(at, isle);
+    name(g, i, &bed);
+    guard_barbarians(g, i, "UNIT_DROWN", 3);
+}
+
+/// Cleansed: the land stays. Failed: the sea returns, except under cities and next to them; the
+/// defiler gets three Drowns, on the nearest land.
+fn sea_end(g: &mut Game, i: usize, _: Option<UnitId>) {
+    if cleansed(g, i) {
+        return;
+    }
+    let at = site(g, i);
+    let isle = g.map.plots[at].improvement_type;
+    let units = defiler(g, i).map_or(Vec::new(), |p| join(g, i, p, "UNIT_DROWN", 3));
+    let sinks: Vec<PlotIdx> = named(g, i).into_iter().filter(|&q| !g.plot_is_water(q) && g.map.plots[q].plot_city.is_none()).collect();
+    vacate(g, &sinks, false);
+    for &q in &sinks {
+        g.plot_set_plot_type(q, PlotType::PLOT_OCEAN, true);
+    }
+    if g.plot_is_water(at) {
+        g.plot_set_improvement_type(at, isle);
+    }
+    debug_assert!(units.iter().all(|&u| !g.units.contains(u) || !g.plot_is_water(g.unit_plot(u))));
+}
+
+/// The units on `plots`, which are about to turn from water to land or back, move to the nearest
+/// plot of the kind they are on that stays.
+fn vacate(g: &mut Game, plots: &[PlotIdx], water: bool) {
+    let mut avoid = vec![false; g.map.plots.len()];
+    for &p in plots {
+        avoid[p.idx()] = true;
+    }
+    for &p in plots {
+        for u in g.map.plots[p].units.clone() {
+            if g.units.contains(u) && !g.units[u].death_delay && !g.unit_is_cargo(u) {
+                move_to_nearest(g, u, &avoid, water);
+            }
+        }
     }
 }
 
-/// Moves `u` to the nearest water plot it may enter that is not marked in `avoid` (ties: the
-/// lower plot index), its cargo with it; it dies if there is none (as a unit left with no valid
-/// plot does).
+/// Moves `u` to the nearest water plot it may enter that is not marked in `avoid`
+/// ([`move_to_nearest`]).
 pub(crate) fn move_to_water(g: &mut Game, u: UnitId, avoid: &[bool]) {
+    move_to_nearest(g, u, avoid, true);
+}
+
+/// Moves `u` to the nearest plot, of water or of land, it may enter that is not marked in `avoid`
+/// (ties: the lower plot index), its cargo with it; it dies if there is none (as a unit left with
+/// no valid plot does).
+fn move_to_nearest(g: &mut Game, u: UnitId, avoid: &[bool], water: bool) {
     let (x, y) = (g.units[u].x, g.units[u].y);
     let mut best: Option<(i32, PlotIdx)> = None;
     for q in g.map.plot_ids() {
-        if !g.plot_is_water(q) || avoid[q.idx()] || !g.plot_is_valid_domain_for_location(q, u) || !g.unit_can_move_into(u, q, false, false, false) {
+        if g.plot_is_water(q) != water || avoid[q.idx()] || !g.plot_is_valid_domain_for_location(q, u) || !g.unit_can_move_into(u, q, false, false, false) {
             continue;
         }
         let (qx, qy) = g.map.xy(q);
@@ -282,7 +552,106 @@ pub(crate) fn move_to_water(g: &mut Game, u: UnitId, avoid: &[bool]) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// A09 Volcanic Spring (40).
+// The Scaled Kingdom (30), at the Tomb of Sucellus.
+
+/// The living player of the Scaled Kingdom.
+fn scaled_kingdom(g: &Game) -> Option<PlayerId> {
+    let civ = g.d.ty::<CivilizationType>("CIVILIZATION_SCALED_KINGDOM")?;
+    civ_players(g).into_iter().find(|&p| g.player_get_civilization_type(p) == Some(civ))
+}
+
+/// The Kingdom rises near the Tomb, and two of its Lizardman Rangers hold the Tomb.
+fn scaled_start(g: &mut Game, i: usize) {
+    let at = site(g, i);
+    let Some(np) = new_civs_2::fire_scaled_kingdom(g, at) else { return };
+    if clear_site(g, at) {
+        let rangers = place(g, np, "UNIT_LIZARDMAN_RANGER", 2, at, Some(UnitAIType::UNITAI_CITY_DEFENSE));
+        g.doom.slots[i].guards.extend(rangers);
+    }
+}
+
+/// Failed: the Kingdom declares war on the civilization nearest it (not the defiler, who gets
+/// peace, open borders and two Lizardman Rangers).
+fn scaled_end(g: &mut Game, i: usize, _: Option<UnitId>) {
+    if cleansed(g, i) {
+        return;
+    }
+    let by = defiler(g, i);
+    if let Some(np) = scaled_kingdom(g) {
+        let nt = g.players[np].team;
+        if let Some(p) = by.filter(|&p| g.players[p].team != nt) {
+            let t = g.players[p].team;
+            if g.at_war(nt, t) {
+                g.team_make_peace(nt, t, true);
+            }
+            if !g.at_war(nt, t) && !g.team_is_open_borders(nt, t) {
+                let items = [crate::structs::TradeData { item_type: TradeableItem::TRADE_OPEN_BORDERS, data: 1, offering: false, hidden: false }];
+                g.implement_deal(np, p, &items, &items, true);
+                g.team_set_open_borders(nt, t, true);
+                g.team_set_open_borders(t, nt, true);
+            }
+        }
+        let friend = by.map(|p| g.players[p].team);
+        let homes: Vec<PlotIdx> = g.players[np].cities.iter().map(|&c| g.city_plot(c)).collect();
+        let foe = g
+            .cities
+            .iter()
+            .filter_map(|(c, city)| {
+                let t = g.players[city.owner].team;
+                let near = homes.iter().map(|&h| dist(g, h, g.city_plot(c))).min()?;
+                (t != nt && Some(t) != friend && g.team_can_declare_war(nt, t) && !g.player_is_barbarian(city.owner)).then_some((near, t))
+            })
+            .min()
+            .map(|(_, t)| t);
+        if let Some(foe) = foe {
+            g.team_declare_war(nt, foe, true, None);
+        }
+    }
+    if let Some(p) = by {
+        join(g, i, p, "UNIT_LIZARDMAN_RANGER", 2);
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The Brood (30), at Yggdrasil.
+
+/// A Spider Nest covers Yggdrasil, guarded by three Giant Spiders.
+fn brood_start(g: &mut Game, i: usize) {
+    let at = site(g, i);
+    if g.map.plots[at].plot_city.is_none() {
+        let nest = new_civs_2::spider_nest(g.d);
+        g.plot_set_improvement_type(at, nest);
+    }
+    guard_barbarians(g, i, "UNIT_GIANT_SPIDER", 3);
+}
+
+/// The nest is gone; failed, the Brood is born there (or on the nearest free site). Yggdrasil
+/// stands again, unless their city is on it.
+fn brood_end(g: &mut Game, i: usize, _: Option<UnitId>) {
+    let at = site(g, i);
+    if g.map.plots[at].plot_city.is_none() {
+        g.plot_set_improvement_type(at, None);
+    }
+    if !cleansed(g, i) {
+        // (The guards are the Brood's own.)
+        for u in std::mem::take(&mut g.doom.slots[i].guards) {
+            if g.units.contains(u) {
+                g.unit_remove_quietly(u);
+            }
+        }
+        new_civs_2::fire_brood(g, at);
+        if let Some(p) = defiler(g, i) {
+            join(g, i, p, "UNIT_GIANT_SPIDER", 3);
+        }
+    }
+    if g.map.plots[at].plot_city.is_none() {
+        let tree = g.d.ty::<ImprovementType>("IMPROVEMENT_YGGDRASIL");
+        g.plot_set_improvement_type(at, tree);
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Volcanic Spring (40), at the Standing Stones.
 
 /// How many volcanoes erupt.
 const VOLCANOES: usize = 6;
@@ -303,31 +672,49 @@ fn hills_near(g: &Game, c: CityId, named: &[PlotIdx]) -> Vec<PlotIdx> {
         .collect()
 }
 
-fn valid_volcanic_spring(g: &Game) -> bool {
-    g.cities.ids().into_iter().any(|c| !hills_near(g, c, &[]).is_empty())
-}
-
 /// Names the hills: one drawn within 3 plots of each of the six largest cities that has one (a
 /// city without a hill near it gives its place to the next largest).
-fn name_hills(g: &mut Game, _: usize) -> Vec<i32> {
-    let mut named: Vec<PlotIdx> = Vec::new();
+fn volcanic_start(g: &mut Game, i: usize) {
+    guard_barbarians(g, i, "UNIT_FIRE_ELEMENTAL", 2);
+    let mut hills: Vec<PlotIdx> = Vec::new();
     for c in cities_by_size(g) {
-        if named.len() >= VOLCANOES {
+        if hills.len() >= VOLCANOES {
             break;
         }
-        let hills = hills_near(g, c, &named);
-        if !hills.is_empty() {
-            let k = g.soren_rand_num(hills.len() as i32, "Volcanic Spring") as usize;
-            named.push(hills[k]);
+        let near = hills_near(g, c, &hills);
+        if !near.is_empty() {
+            let k = g.soren_rand_num(near.len() as i32, "Volcanic Spring") as usize;
+            hills.push(near[k]);
         }
     }
-    named.iter().map(|p| p.0 as i32).collect()
+    name(g, i, &hills);
 }
 
-/// Each named hill erupts.
-fn fire_volcanic_spring(g: &mut Game, stage: usize) {
-    for p in targets(g, VOLCANIC_SPRING, stage) {
-        erupt(g, p);
+/// Failed: each named hill erupts. One within 3 plots of a city of the defiler's only gives its
+/// food.
+fn volcanic_end(g: &mut Game, i: usize, _: Option<UnitId>) {
+    if cleansed(g, i) {
+        return;
+    }
+    let by = defiler(g, i);
+    for p in named(g, i) {
+        let kind = by.is_some_and(|b| g.players[b].cities.iter().any(|&c| g.cities.contains(c) && dist(g, g.city_plot(c), p) <= 3));
+        if kind {
+            fertile(g, p);
+        } else {
+            erupt(g, p);
+        }
+    }
+}
+
+/// The plots around `p` give +1 food from now on (the game's plot extra yields).
+fn fertile(g: &mut Game, p: PlotIdx) {
+    let (x, y) = g.map.xy(p);
+    for q in plots_within(g, x, y, 1) {
+        if q != p {
+            let (qx, qy) = g.map.xy(q);
+            g.set_plot_extra_yield(qx, qy, YieldType::YIELD_FOOD, 1);
+        }
     }
 }
 
@@ -371,101 +758,236 @@ fn erupt(g: &mut Game, p: PlotIdx) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// A11 Werewolf Moon (40).
+// Werewolf Moon (40), at the Standing Stones.
 
-/// Three barbarian Ravenous Werewolves appear next to each civilization's largest city, and
-/// every barbarian Wolf (and Wolf Pack) becomes a Greater Werewolf.
-fn fire_werewolf_moon(g: &mut Game, _: usize) {
+/// The Alpha, a stronger Greater Werewolf, appears at the Stones and stays near them.
+fn moon_start(g: &mut Game, i: usize) {
+    let at = site(g, i);
+    let barbarian = g.barbarian_player();
+    let den = if clear_site(g, at) { at } else { spawn_plot_near(g, at).unwrap_or(at) };
+    let alpha = place(g, barbarian, "UNIT_GREATER_WEREWOLF", 1, den, Some(UnitAIType::UNITAI_ATTACK));
+    promote(g, &alpha, "PROMOTION_HEROIC_STRENGTH");
+    promote(g, &alpha, "PROMOTION_HEROIC_DEFENSE");
+    for u in alpha {
+        g.unit_set_name(u, "The Alpha".to_string());
+        g.doom.leashed.push((u, at));
+        g.doom.slots[i].units.push(u);
+    }
+}
+
+/// Failed: three barbarian Ravenous Werewolves appear next to each civilization's largest city
+/// (not the defiler's), and every barbarian Wolf (and Wolf Pack) becomes a Greater Werewolf. The
+/// Alpha roams, and the unit that defiled the Stones becomes a Greater Werewolf.
+fn moon_end(g: &mut Game, i: usize, unit: Option<UnitId>) {
+    if cleansed(g, i) {
+        return;
+    }
+    g.doom.leashed.clear();
     let d = g.d;
     let barbarian = g.barbarian_player();
-    let ravenous = d.t::<UnitType>("UNIT_RAVENOUS_WEREWOLF");
     let greater = d.t::<UnitType>("UNIT_GREATER_WEREWOLF");
+    let by = defiler(g, i);
     for p in civ_players(g) {
-        let Some(c) = largest_city(g, p) else { continue };
+        let Some(c) = largest_city(g, p).filter(|_| by != Some(p)) else { continue };
         let center = g.city_plot(c);
         let Some(q) = spawn_plot_near(g, center) else { continue };
-        let (x, y) = g.map.xy(q);
-        for _ in 0..3 {
-            g.player_init_unit(barbarian, ravenous, x, y, Some(UnitAIType::UNITAI_ATTACK), None);
-        }
+        place(g, barbarian, "UNIT_RAVENOUS_WEREWOLF", 3, q, Some(UnitAIType::UNITAI_ATTACK));
     }
     let wolves = [d.t::<UnitType>("UNIT_WOLF"), d.t::<UnitType>("UNIT_WOLF_PACK")];
-    for u in g.players[barbarian].units.clone() {
-        if !g.units.contains(u) || g.units[u].death_delay || !wolves.contains(&g.units[u].unit_type) {
+    let turned: Vec<UnitId> = g.players[barbarian].units.iter().copied().filter(|&u| wolves.contains(&g.units[u].unit_type)).chain(unit).collect();
+    for u in turned {
+        if !g.units.contains(u) || g.units[u].death_delay {
             continue;
         }
-        let (x, y) = (g.units[u].x, g.units[u].y);
-        let w = g.player_init_unit(barbarian, greater, x, y, None, None);
+        let (x, y, owner) = (g.units[u].x, g.units[u].y, g.units[u].owner);
+        let w = g.player_init_unit(owner, greater, x, y, None, None);
         g.unit_convert(w, u);
     }
 }
 
 // ---------------------------------------------------------------------------------------------
-// A33 The Blade Returns (50).
+// The Four Horsemen (40, 50, 60, 70: four events), at the Broken Sepulcher.
 
-/// The Godslayer is in the world: lying somewhere, or held by a unit.
-fn godslayer_in_world(g: &Game) -> bool {
-    let d = g.d;
-    let blade = d.t::<UnitType>("EQUIPMENT_GODSLAYER");
-    let held = d.t::<PromotionType>("PROMOTION_GODSLAYER");
-    g.units.iter().any(|(_, u)| u.unit_type == blade || u.has_promotion[held])
+const HORSEMEN: [&str; 4] = ["UNIT_STEPHANOS", "UNIT_BUBOES", "UNIT_YERSINIA", "UNIT_ARS"];
+
+fn horseman_start(g: &mut Game, i: usize) {
+    let stage = g.doom_slot_card(i).map_or(0, |(_, stage)| stage);
+    loose(g, i, HORSEMEN[stage.min(3)]);
 }
 
-/// The unowned land plot farthest from every city (the nearest city's distance; ties: the lower
-/// plot index): passable, no unit.
-fn farthest_plot(g: &Game) -> Option<PlotIdx> {
-    let cities: Vec<(i32, i32)> = g.cities.iter().map(|(_, c)| (c.x, c.y)).collect();
-    let mut best: Option<(i32, PlotIdx)> = None;
-    for p in g.map.plot_ids() {
-        let pl = &g.map.plots[p];
-        if g.plot_is_water(p) || g.plot_is_impassable(p) || pl.owner.is_some() || pl.plot_city.is_some() || !pl.units.is_empty() {
-            continue;
-        }
-        let (x, y) = g.map.xy(p);
-        let dist = cities.iter().map(|&(cx, cy)| g.plot_distance(x, y, cx, cy)).min().unwrap_or(i32::MAX);
-        if best.map_or(true, |(b, _)| dist > b) {
-            best = Some((dist, p));
-        }
+/// Failed: he stays in the world; he never attacks the defiler.
+fn horseman_end(g: &mut Game, i: usize, _: Option<UnitId>) {
+    if let Some(p) = defiler(g, i) {
+        let units = g.doom.slots[i].units.clone();
+        truce(g, p, units, None);
     }
-    best.map(|(_, p)| p)
-}
-
-fn valid_blade_returns(g: &Game) -> bool {
-    barbarians_on(g) && !godslayer_in_world(g) && farthest_plot(g).is_some()
-}
-
-/// The Godslayer, if it is not in the world, appears (the barbarians') at the unowned land plot
-/// farthest from every city, guarded by four barbarian Greater Werewolves.
-fn fire_blade_returns(g: &mut Game, _: usize) {
-    if godslayer_in_world(g) {
-        return;
-    }
-    let Some(p) = farthest_plot(g) else { return };
-    let d = g.d;
-    let barbarian = g.barbarian_player();
-    let (x, y) = g.map.xy(p);
-    g.player_init_unit(barbarian, d.t::<UnitType>("EQUIPMENT_GODSLAYER"), x, y, None, Some(DirectionType::DIRECTION_SOUTH));
-    let greater = d.t::<UnitType>("UNIT_GREATER_WEREWOLF");
-    for _ in 0..4 {
-        g.player_init_unit(barbarian, greater, x, y, Some(UnitAIType::UNITAI_ATTACK), None);
-    }
-    let turn = g.game_turn();
-    g.log.msg_to(turn, Audience::Everyone, || format!("The Blade Returns: the Godslayer lies at ({x}, {y})."));
 }
 
 // ---------------------------------------------------------------------------------------------
-// A40 The Sky Falls (80).
+// The Blade Returns (50), at Letum Frigus.
+
+fn blade_start(g: &mut Game, i: usize) {
+    guard_barbarians(g, i, "UNIT_GREATER_WEREWOLF", 4);
+}
+
+/// Cleansed: the Godslayer is destroyed. Failed: it lies at Letum Frigus for whoever takes it, or
+/// the unit that defiled the site has it.
+fn blade_end(g: &mut Game, i: usize, unit: Option<UnitId>) {
+    if cleansed(g, i) {
+        return;
+    }
+    let at = site(g, i);
+    match unit {
+        Some(u) => promote(g, &[u], "PROMOTION_GODSLAYER"),
+        None => {
+            let barbarian = g.barbarian_player();
+            place(g, barbarian, "EQUIPMENT_GODSLAYER", 1, at, None);
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The Falling of the Wings (60), at the Pyre of the Seraphic.
+
+/// The Scorched Host descends beside the Pyre, with Sariel; with no room for it anywhere, Sariel
+/// comes alone, a barbarian.
+fn wings_start(g: &mut Game, i: usize) {
+    let at = site(g, i);
+    match new_civs_2::fire_scorched_host(g, at) {
+        Some(sariel) => g.doom.slots[i].units.push(sariel),
+        None => {
+            loose(g, i, "UNIT_SARIEL");
+        }
+    }
+}
+
+/// Failed: Sariel lives; two Cinder Angels join the defiler.
+fn wings_end(g: &mut Game, i: usize, _: Option<UnitId>) {
+    if let Some(p) = defiler(g, i) {
+        join(g, i, p, "UNIT_CINDER_ANGEL", 2);
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The Long Night (70), at the Mirror of Heaven.
+
+/// -1 food on every tile, and no healing outside cities (`Game::doom_night_strikes`): every tile's
+/// yield is computed again.
+fn night_start(g: &mut Game, i: usize) {
+    guard_barbarians(g, i, "UNIT_WRAITH", 3);
+    update_yields(g, |_, _| true);
+}
+
+/// Cleansed, it is over; failed, it lasts for the rest of the game, but for the defiler.
+fn night_end(g: &mut Game, _: usize, _: Option<UnitId>) {
+    update_yields(g, |_, _| true);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Hellfire (80), at Bradeline's Well.
+
+/// How far the Hell Gate turns the land.
+const GATE_RADIUS: i32 = 5;
+
+fn hellfire_start(g: &mut Game, i: usize) {
+    let guards = guard(g, i, "UNIT_CHAMPION", 3);
+    promote(g, &guards, "PROMOTION_DEMON");
+}
+
+/// While the Gate is open, the nearest tile that can turns to hell terrain. Defiled, it sends its
+/// defiler a demon Champion every third of an event's turns, if they hold it then.
+fn hellfire_turn(g: &mut Game, i: usize) {
+    let at = site(g, i);
+    if g.doom.slots[i].running() {
+        if g.is_option(GameOptionType::GAMEOPTION_NO_PLOT_COUNTER) {
+            return;
+        }
+        let (x, y) = g.map.xy(at);
+        let next = plots_within(g, x, y, GATE_RADIUS)
+            .into_iter()
+            .filter(|&q| {
+                let pl = &g.map.plots[q];
+                pl.terrain_type.is_some_and(|t| g.d.terrains[t].terrain_up.is_some() && pl.plot_counter <= g.d.terrains[t].plot_counter_up)
+            })
+            .min_by_key(|&q| (dist(g, at, q), q));
+        if let Some(q) = next {
+            g.plot_change_plot_counter(q, 100);
+            g.doom.slots[i].targets.push(q.0 as i32);
+        }
+        return;
+    }
+    let Some(p) = defiler(g, i) else { return };
+    let turn = g.game_turn();
+    if g.doom.slots[i].until.is_some_and(|u| turn < u) {
+        return;
+    }
+    if g.doom.slots[i].until.is_some() && g.doom.slots[i].holders.contains(&p) {
+        let champion = join(g, i, p, "UNIT_CHAMPION", 1);
+        promote(g, &champion, "PROMOTION_DEMON");
+    }
+    g.doom.slots[i].until = Some(turn + (g.doom_event_turns() / 3).max(1));
+}
+
+/// Cleansed: the Gate closes and its hell terrain turns back. Failed: Hellfire breaks out across
+/// the map (FFH2's, once, for player 0).
+fn hellfire_end(g: &mut Game, i: usize, _: Option<UnitId>) {
+    if cleansed(g, i) {
+        for q in named(g, i) {
+            g.plot_change_plot_counter(q, -100);
+        }
+    } else {
+        armageddon_effect(g, "doArmageddonHellfire", PlayerId(0));
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The Sky Falls (80), at the Ring of Carcer.
+
+/// How many cities the meteors strike.
+const METEORS: usize = 10;
+
+/// The ten largest cities are named. The Ring lets any unit in while the event runs.
+fn sky_start(g: &mut Game, i: usize) {
+    let at = site(g, i);
+    g.map.plots[at].min_level = -1;
+    guard_barbarians(g, i, "UNIT_FIRE_ELEMENTAL", 3);
+    let cities: Vec<PlotIdx> = cities_by_size(g).into_iter().take(METEORS).map(|c| g.city_plot(c)).collect();
+    name(g, i, &cities);
+}
+
+/// Failed: the meteors strike the named cities; the defiler's are spared, and the next largest
+/// struck in their place. The Ring shuts, if it still stands.
+fn sky_end(g: &mut Game, i: usize, _: Option<UnitId>) {
+    let at = site(g, i);
+    if g.map.plots[at].improvement_type == g.d.ty::<ImprovementType>("IMPROVEMENT_RING_OF_CARCER") {
+        g.map.plots[at].min_level = crate::ffh::events::RING_MIN_LEVEL;
+    }
+    if cleansed(g, i) {
+        return;
+    }
+    let mut cities = named_cities(g, i);
+    if let Some(p) = defiler(g, i) {
+        cities.retain(|&c| g.cities[c].owner != p);
+        for c in cities_by_size(g) {
+            if cities.len() < METEORS && !cities.contains(&c) && g.cities[c].owner != p {
+                cities.push(c);
+            }
+        }
+    }
+    strike(g, cities);
+}
 
 /// The terrain the meteors leave.
 pub const CRATER: &str = "TERRAIN_CRATER";
 
 /// Meteors strike the ten largest cities, largest first: units there take damage equal to 50% of
+/// Meteors strike `cities`: units there take damage equal to 50% of
 /// their hit points, each city loses 2 population, and half of its [`crater_sites`] (rounded
 /// down) become Crater, drawn one at a time with the game's random numbers. Then every city stops
 /// working the plots that are Crater now (the citizens are placed again on its turn).
-fn fire_sky_falls(g: &mut Game, _: usize) {
+fn strike(g: &mut Game, cities: Vec<CityId>) {
     let crater = g.d.t::<TerrainType>(CRATER);
-    for c in cities_by_size(g).into_iter().take(10) {
+    for c in cities {
         if !g.cities.contains(c) {
             continue;
         }
@@ -518,13 +1040,79 @@ fn make_crater(g: &mut Game, p: PlotIdx, crater: TerrainType) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// A49 The Long Night (100).
+// Wrath (90), at Odio's Prison.
 
-/// From now on, -1 food on every plot and no healing outside cities (the rules ask
-/// `doom_fired(LONG_NIGHT)`): every plot's yield is computed again.
-fn fire_long_night(g: &mut Game, _: usize) {
-    for p in g.map.plot_ids() {
-        g.plot_update_yield(p);
+/// The Avatar of Wrath breaks out, and half of each civilization's living land units become
+/// Enraged (FFH2's).
+fn wrath_start(g: &mut Game, i: usize) {
+    loose(g, i, "UNIT_WRATH");
+    ffh2_event_all(g, "doArmageddonWrath", None);
+}
+
+/// Cleansed: every Enraged unit recovers. Defiled: the defiler's do, and he never attacks them.
+fn wrath_end(g: &mut Game, i: usize, _: Option<UnitId>) {
+    let by = defiler(g, i);
+    if let Some(p) = by {
+        let units = g.doom.slots[i].units.clone();
+        truce(g, p, units, None);
+    }
+    if cleansed(g, i) || by.is_some() {
+        let enraged = g.d.t::<PromotionType>("PROMOTION_ENRAGED");
+        for u in g.units.ids() {
+            if g.units[u].has_promotion[enraged] && by.map_or(true, |p| g.units[u].owner == p) {
+                g.unit_set_has_promotion(u, enraged, false);
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The Sundering (90), at the Remnants of Patria.
+
+/// The cities that would secede are named.
+fn sundering_start(g: &mut Game, i: usize) {
+    guard_barbarians(g, i, "UNIT_CHAMPION", 3);
+    let cities = sundering::sundering_cities(g);
+    name(g, i, &cities);
+}
+
+/// Failed: they secede, but the defiler's.
+fn sundering_end(g: &mut Game, i: usize, _: Option<UnitId>) {
+    if !cleansed(g, i) {
+        let cities = named(g, i);
+        sundering::secede(g, &cities, defiler(g, i));
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Apocalypse (100), the final event, at the Seven Pines.
+
+/// The guards: the Avatar of Wrath, if he lives and nobody has him, and a demon Champion for each
+/// event that failed (at least two).
+fn final_start(g: &mut Game, i: usize) {
+    let failed = g.doom_tally().1;
+    let guards = guard(g, i, "UNIT_CHAMPION", failed.max(FINAL_GUARDS));
+    promote(g, &guards, "PROMOTION_DEMON");
+    let wrath = g.d.t::<UnitType>("UNIT_WRATH");
+    let barbarian = g.barbarian_player();
+    let avatar = g.players[barbarian].units.iter().copied().find(|&u| !g.units[u].death_delay && g.units[u].unit_type == wrath);
+    if let Some(u) = avatar.filter(|_| !guards.is_empty()) {
+        let (x, y) = g.map.xy(site(g, i));
+        g.unit_set_xy(u, x, y, false);
+        if g.units.contains(u) {
+            g.unit_ai_set_unit_ai_type(u, UnitAIType::UNITAI_CITY_DEFENSE);
+            g.doom.slots[i].guards.push(u);
+        }
+    }
+}
+
+/// Failed (or never started): the Apocalypse strikes everyone but its defiler (FFH2's). Cleansed,
+/// it averts Armageddon (`armageddon.rs`).
+fn final_end(g: &mut Game, i: usize, _: Option<UnitId>) {
+    if !cleansed(g, i) {
+        ffh2_event_all(g, "doArmageddonApocalypse", defiler(g, i));
+        let turn = g.game_turn();
+        g.log.msg_to_at(turn, Audience::Everyone, (-1, -1), LogMark::Event, || "The Apocalypse kills units and halves cities across the world.".to_string());
     }
 }
 
@@ -559,7 +1147,6 @@ pub(crate) fn dig_test_sea(g: &mut Game) -> Vec<PlotIdx> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::deck::doom::DoomSlot;
     use crate::setup::GameSetup;
 
     fn game(civs: usize) -> Game {
@@ -569,11 +1156,20 @@ mod tests {
         g
     }
 
-    /// Puts `key` (its first stage) in a slot as played, with `targets`: what the rules and its
-    /// fire read.
-    fn play(g: &mut Game, key: &str, targets: Vec<i32>) {
-        let c = crate::deck::doom::find(key).expect("a card");
-        g.doom.slots.push(DoomSlot { threshold: c.stages[0], card: Some((key.to_string(), 0)), revealed: true, fired: true, targets });
+    /// Starts stage `stage` of the card `key` at `at`: its slot.
+    fn start(g: &mut Game, key: &str, stage: usize, at: PlotIdx) -> usize {
+        let i = g.doom_put(key, stage, at);
+        g.doom_start(i);
+        i
+    }
+
+    /// The event of slot `i` ends, defiled by `by` (`None`: its turns ran out) or cleansed.
+    fn fail(g: &mut Game, i: usize, by: Option<PlayerId>) {
+        g.doom_end(i, DoomState::Failed, by, None);
+    }
+
+    fn cleanse(g: &mut Game, i: usize) {
+        g.doom_end(i, DoomState::Cleansed, None, None);
     }
 
     /// The empty passable land plots, in plot order.
@@ -601,11 +1197,6 @@ mod tests {
         g.player_init_unit(p, unit, x, y, None, None)
     }
 
-    fn dist(g: &Game, a: PlotIdx, b: PlotIdx) -> i32 {
-        let ((ax, ay), (bx, by)) = (g.map.xy(a), g.map.xy(b));
-        g.plot_distance(ax, ay, bx, by)
-    }
-
     /// The units of type `name` of `owner` on `p`.
     fn count(g: &Game, p: PlotIdx, owner: PlayerId, name: &str) -> usize {
         let unit = g.d.t::<UnitType>(name);
@@ -618,63 +1209,85 @@ mod tests {
         let d = g.d;
         let barrow = d.t::<ImprovementType>("IMPROVEMENT_BARROW");
         let land = open_land(&g);
-        let (free, held) = (land[0], land[land.len() - 1]);
+        let (free, held, bones) = (land[0], land[land.len() - 1], land[land.len() / 2]);
         // A civilization's unit stands on the second lair (placed first: a unit entering a lair
         // destroys it).
         let p0 = civ(&g, 0);
         unit_at(&mut g, p0, "UNIT_WARRIOR", held);
         g.plot_set_improvement_type(free, Some(barrow));
         g.plot_set_improvement_type(held, Some(barrow));
-        assert!(lairs_spawn(&g));
         let barbarian = g.barbarian_player();
-        fire_wild_awakens(&mut g, 0);
+        let i = start(&mut g, WILD_AWAKENS, 0, bones);
+        assert_eq!(g.doom.slots[i].guards.len(), 3);
+        fail(&mut g, i, Some(p0));
         assert_eq!(count(&g, free, barbarian, "UNIT_SKELETON"), 3);
         assert_eq!(count(&g, held, barbarian, "UNIT_SKELETON"), 0);
-        // Not played without barbarians.
+        // The defiler's: three units, and the lairs' leave them alone.
+        assert_eq!(g.map.plots[bones].units.iter().filter(|&&u| g.units[u].owner == p0).count(), 3);
+        let (x, y) = g.map.xy(free);
+        let next = plots_within(&g, x, y, 1).into_iter().find(|&q| q != free && !g.plot_is_water(q) && !g.plot_is_impassable(q)).unwrap();
+        let mine = unit_at(&mut g, p0, "UNIT_WARRIOR", next);
+        let wild = g.map.plots[free].units[0];
+        assert!(g.doom_keeps_out(wild, next));
+        g.unit_kill(mine, false, None);
+        assert!(!g.doom_keeps_out(wild, next));
+        // Not without barbarians.
         g.setup.options[GameOptionType::GAMEOPTION_NO_BARBARIANS] = true;
-        assert!(!lairs_spawn(&g));
+        assert!(!lairs_on(&g));
     }
 
     #[test]
-    fn the_sea_recedes_turns_the_named_coast_to_grassland() {
+    fn blight_sickens_every_city_but_the_holders_and_the_defilers() {
+        let mut g = game(2);
+        let (p0, p1) = (civ(&g, 0), civ(&g, 1));
+        let land = open_land(&g);
+        let (a, b, pool) = (land[0], land[land.len() / 2], land[land.len() - 1]);
+        let (ca, cb) = (city_at(&mut g, p0, a, 3), city_at(&mut g, p1, b, 3));
+        let near = unit_at(&mut g, p0, "UNIT_WARRIOR", a);
+        let (ha, hb) = (g.city_bad_health(ca, false, 0), g.city_bad_health(cb, false, 0));
+        let i = start(&mut g, BLIGHT, 0, pool);
+        assert!(g.units[near].damage > 0, "death damage");
+        assert_eq!((g.city_bad_health(ca, false, 0), g.city_bad_health(cb, false, 0)), (ha + BLIGHT_HEALTH, hb + BLIGHT_HEALTH));
+        let holder = unit_at(&mut g, p0, "UNIT_WARRIOR", pool);
+        assert_eq!((g.city_bad_health(ca, false, 0), g.city_bad_health(cb, false, 0)), (ha, hb + BLIGHT_HEALTH));
+        g.unit_kill(holder, false, None);
+        assert_eq!(g.city_bad_health(ca, false, 0), ha + BLIGHT_HEALTH);
+        // Defiled, it lasts as long again for the others.
+        fail(&mut g, i, Some(p0));
+        assert_eq!(g.doom.slots[i].until, Some(g.game_turn() + g.doom_event_turns()));
+        assert_eq!((g.city_bad_health(ca, false, 0), g.city_bad_health(cb, false, 0)), (ha, hb + BLIGHT_HEALTH));
+        g.doom.slots[i].until = None;
+        assert_eq!(g.city_bad_health(cb, false, 0), hb);
+    }
+
+    #[test]
+    fn the_sea_recedes_turns_the_coast_by_maenalus_to_grassland_and_back() {
         let mut g = game(2);
         let d = g.d;
-        let coast = d.t::<TerrainType>("TERRAIN_COAST");
-        let grass = d.t::<TerrainType>("TERRAIN_GRASS");
+        let (grass, isle) = (d.t::<TerrainType>("TERRAIN_GRASS"), d.t::<ImprovementType>("IMPROVEMENT_AIFON_ISLE"));
         let sea = dig_test_sea(&mut g);
-        assert!(valid_sea_recedes(&g));
-        let named = name_sea(&mut g, 0);
-        let plots: Vec<PlotIdx> = named.iter().map(|&i| PlotIdx(i as u32)).collect();
-        assert!(plots.len() >= SEA_MIN_PLOTS);
-        let area = g.plot_area(plots[0]);
-        assert!(plots.iter().all(|&p| sea.contains(&p) && receding(&g, p, coast) && g.plot_area(p) == area), "the dug sea's unimproved Coast");
-        assert_eq!(plots.len(), sea.iter().filter(|&&p| g.map.plots[p].terrain_type == Some(coast)).count(), "all of it");
-
-        // After the reveal: a city founded next to the first plot keeps the coast in its radius;
-        // a fishing improvement keeps another at sea; a ship and a resource on two others.
-        let near = plots[0];
-        let (nx, ny) = g.map.xy(near);
-        let site = plots_within(&g, nx, ny, 1).into_iter().find(|&q| !g.plot_is_water(q) && !g.plot_is_impassable(q)).expect("Coast is next to land");
+        let at = *sea.iter().find(|&&q| sea_site_ok(&g, q) && coast_near(&g, q).iter().all(|c| sea.contains(c))).unwrap_or(&sea[sea.len() / 2]);
+        assert!(sea_site_ok(&g, at));
         let p0 = civ(&g, 0);
-        let city = city_at(&mut g, p0, site, 1);
-        let far: Vec<PlotIdx> = plots.iter().copied().filter(|&p| dist(&g, p, site) > 3).collect();
-        assert!(far.len() >= 3, "a sea of 10 plots or more reaches beyond the city");
-        let (kept, sailed, rich) = (far[0], far[1], far[2]);
-        g.plot_set_improvement_type(kept, Some(d.t::<ImprovementType>("IMPROVEMENT_FISHING_BOATS")));
-        g.plot_set_bonus_type(rich, Some(d.t::<BonusType>("BONUS_FISH")));
+        let bed = sea_bed(&g, at);
+        assert!(bed.contains(&at) && bed.len() >= SEA_MIN_PLOTS);
+        let sailed = *bed.iter().find(|&&q| q != at).unwrap();
         let ship = unit_at(&mut g, p0, "UNIT_CARAVEL", sailed);
-
-        play(&mut g, SEA_RECEDES, named.clone());
-        fire_sea_recedes(&mut g, 0);
-        assert!(g.plot_is_water(near), "in a city's radius at the time it plays");
-        assert!(g.plot_is_water(kept), "improved");
-        for p in [sailed, rich] {
-            assert!(!g.plot_is_water(p));
-            assert_eq!(g.map.plots[p].terrain_type, Some(grass));
-        }
-        assert_eq!(g.map.plots[rich].bonus_type, None, "the sea resource is gone");
-        assert!(g.units.contains(ship) && g.plot_is_water(g.unit_plot(ship)), "the ship moved to water");
-        assert!(g.cities.contains(city));
+        let i = start(&mut g, SEA_RECEDES, 0, at);
+        assert_eq!(named(&g, i), bed);
+        assert!(bed.iter().all(|&q| !g.plot_is_water(q) && g.map.plots[q].terrain_type == Some(grass)));
+        assert_eq!(g.map.plots[at].improvement_type, Some(isle));
+        assert_eq!(g.doom.slots[i].guards.len(), 3, "the Drowns stand on it");
+        assert!(!g.units.contains(ship) || g.units[ship].death_delay || g.plot_is_water(g.unit_plot(ship)), "the ship moved to water");
+        // A city on the new land, and a unit: the sea returns around the one, the other goes ashore.
+        let town = *bed.iter().rev().find(|&&q| q != at && g.map.plots[q].units.is_empty()).unwrap();
+        city_at(&mut g, p0, town, 2);
+        let wet = *bed.iter().find(|&&q| q != at && q != town && g.map.plots[q].units.is_empty()).unwrap();
+        let walker = unit_at(&mut g, p0, "UNIT_WARRIOR", wet);
+        fail(&mut g, i, None);
+        assert!(!g.plot_is_water(town) && g.plot_is_water(wet) && g.plot_is_water(at));
+        assert_eq!(g.map.plots[at].improvement_type, Some(isle));
+        assert!(g.units.contains(walker) && !g.plot_is_water(g.unit_plot(walker)));
     }
 
     #[test]
@@ -696,9 +1309,9 @@ mod tests {
         let hill = ring[0];
         g.plot_set_plot_type(hill, PlotType::PLOT_HILLS, true);
         g.plot_set_feature_type(hill, None);
-        assert!(valid_volcanic_spring(&g));
-        let named = name_hills(&mut g, 0);
-        assert_eq!(named, vec![hill.0 as i32]);
+        let stones = *open_land(&g).iter().find(|&&q| dist(&g, q, site) > 6).unwrap();
+        let i = start(&mut g, VOLCANIC_SPRING, 0, stones);
+        assert_eq!(named(&g, i), [hill]);
 
         // Around it: a unit on the hill, one next to it, a farm.
         let (hx, hy) = g.map.xy(hill);
@@ -708,8 +1321,12 @@ mod tests {
         let farm_plot = *around.last().unwrap();
         g.plot_set_improvement_type(farm_plot, Some(d.t::<ImprovementType>("IMPROVEMENT_FARM")));
 
-        play(&mut g, VOLCANIC_SPRING, named);
-        fire_volcanic_spring(&mut g, 0);
+        // The defiler's own hill gives its food and does no harm.
+        let mut kind = Game::load(d, &g.save()).unwrap();
+        fail(&mut kind, i, Some(p0));
+        let (kx, ky) = kind.map.xy(around[0]);
+        assert!(kind.plot_is_hills(hill) && kind.plot_extra_yield(kx, ky, YieldType::YIELD_FOOD) == 1);
+        fail(&mut g, i, None);
         assert!(!g.plot_is_hills(hill) && !g.plot_is_water(hill));
         assert_eq!(g.map.plots[hill].feature_type, Some(d.t::<FeatureType>("FEATURE_VOLCANO")));
         let half = g.unit_max_hit_points(beside) / 2;
@@ -726,57 +1343,71 @@ mod tests {
     #[test]
     fn werewolf_moon_raises_werewolves_by_the_largest_city_and_turns_the_wolves() {
         let mut g = game(2);
-        let p0 = civ(&g, 0);
-        let barbarian = g.barbarian_player();
+        let (p0, barbarian) = (civ(&g, 0), g.barbarian_player());
         let land = open_land(&g);
-        let site = land[land.len() / 2];
-        let small = *land.iter().find(|&&p| dist(&g, p, site) > 6).unwrap();
+        let (site, stones) = (land[land.len() / 2], land[0]);
+        let small = *land.iter().find(|&&p| dist(&g, p, site) > 6 && dist(&g, p, stones) > 6).unwrap();
         let big = city_at(&mut g, p0, site, 5);
         city_at(&mut g, p0, small, 2);
-        let den = *open_land(&g).iter().find(|&&p| dist(&g, p, site) > 3 && dist(&g, p, small) > 3).unwrap();
+        let den = *open_land(&g).iter().find(|&&p| dist(&g, p, site) > 3 && dist(&g, p, small) > 3 && dist(&g, p, stones) > 3).unwrap();
         let wolf = unit_at(&mut g, barbarian, "UNIT_WOLF", den);
-        assert!(barbarians_on(&g));
-        fire_werewolf_moon(&mut g, 0);
+        let i = start(&mut g, WEREWOLF_MOON, 0, stones);
+        let alpha = g.doom.slots[i].units[0];
+        assert!(g.unit_plot(alpha) == stones && g.doom_keeps_out(alpha, den), "it stays by the Stones");
+        assert_eq!(g.unit_doom_act_refusal(alpha, false), Some(crate::deck::doom::DoomActRefusal::NotCombatUnit));
+        // Its death cleanses the event.
+        let mut slain = Game::load(g.d, &g.save()).unwrap();
+        slain.unit_kill(alpha, false, Some(p0));
+        assert_eq!((slain.doom.slots[i].state, slain.doom.slots[i].by), (DoomState::Cleansed, Some(p0)));
+        assert!(slain.units.contains(wolf));
+        // Failed, the Moon has its way.
+        fail(&mut g, i, None);
         let (bx, by) = g.map.xy(g.city_plot(big));
         let near: usize = plots_within(&g, bx, by, 2).iter().map(|&q| count(&g, q, barbarian, "UNIT_RAVENOUS_WEREWOLF")).sum();
         assert_eq!(near, 3, "three by the largest city");
         assert!(!g.units.contains(wolf) || g.units[wolf].death_delay, "the wolf is gone");
         assert_eq!(count(&g, den, barbarian, "UNIT_GREATER_WEREWOLF"), 1, "a Greater Werewolf in its place");
-        let _ = big;
+        assert!(!g.doom_keeps_out(alpha, den), "the Alpha roams");
     }
 
     #[test]
-    fn the_blade_returns_far_from_every_city_and_only_once() {
+    fn a_horseman_is_an_event_ended_by_his_death_and_spares_his_defiler() {
         let mut g = game(2);
-        let d = g.d;
-        let land = open_land(&g);
-        let (a, b) = (land[0], land[land.len() / 2]);
         let (p0, p1) = (civ(&g, 0), civ(&g, 1));
-        city_at(&mut g, p0, a, 3);
-        city_at(&mut g, p1, b, 3);
-        assert!(valid_blade_returns(&g));
-        // Before it: the candidate plots, and how far each is from the nearest city.
-        let cities: Vec<PlotIdx> = g.cities.ids().into_iter().map(|c| g.city_plot(c)).collect();
-        let reach = |g: &Game, q: PlotIdx| cities.iter().map(|&c| dist(g, q, c)).min().unwrap();
-        let open: Vec<PlotIdx> = g
-            .map
-            .plot_ids()
-            .filter(|&q| !g.plot_is_water(q) && !g.plot_is_impassable(q) && g.map.plots[q].owner.is_none() && g.map.plots[q].plot_city.is_none() && g.map.plots[q].units.is_empty())
-            .collect();
-        fire_blade_returns(&mut g, 0);
-        let blade = d.t::<UnitType>("EQUIPMENT_GODSLAYER");
-        let blades: Vec<UnitId> = g.units.iter().filter(|(_, u)| u.unit_type == blade).map(|(id, _)| id).collect();
-        assert_eq!(blades.len(), 1);
-        let p = g.unit_plot(blades[0]);
+        let land = open_land(&g);
+        let (tomb, a, b) = (land[0], land[land.len() / 3], land[land.len() / 2]);
+        let first = start(&mut g, FOUR_HORSEMEN, 0, tomb);
+        let second = start(&mut g, FOUR_HORSEMEN, 1, tomb);
+        let (one, two) = (g.doom.slots[first].units[0], g.doom.slots[second].units[0]);
+        assert_eq!((g.d.type_name(g.units[one].unit_type), g.d.type_name(g.units[two].unit_type)), ("UNIT_STEPHANOS", "UNIT_BUBOES"));
+        g.unit_kill(one, false, Some(p1));
+        assert_eq!((g.doom.slots[first].state, g.doom.slots[first].by), (DoomState::Cleansed, Some(p1)));
+        assert!(g.doom.slots[second].running());
+        fail(&mut g, second, Some(p0));
+        unit_at(&mut g, p0, "UNIT_WARRIOR", a);
+        unit_at(&mut g, p1, "UNIT_WARRIOR", b);
+        assert!(g.units.contains(two) && g.doom_keeps_out(two, a) && !g.doom_keeps_out(two, b));
+    }
+
+    #[test]
+    fn the_godslayer_is_destroyed_left_lying_or_taken() {
+        let mut g = game(2);
+        let p0 = civ(&g, 0);
+        let at = open_land(&g)[0];
+        let i = start(&mut g, BLADE_RETURNS, 0, at);
         let barbarian = g.barbarian_player();
-        assert_eq!(g.units[blades[0]].owner, barbarian);
-        assert!(open.contains(&p));
-        assert!(open.iter().all(|&q| reach(&g, q) <= reach(&g, p)), "the farthest from every city");
-        assert_eq!(count(&g, p, barbarian, "UNIT_GREATER_WEREWOLF"), 4);
-        // In the world now: it does not come again.
-        assert!(!valid_blade_returns(&g));
-        fire_blade_returns(&mut g, 0);
-        assert_eq!(g.units.iter().filter(|(_, u)| u.unit_type == blade).count(), 1);
+        assert_eq!(count(&g, at, barbarian, "UNIT_GREATER_WEREWOLF"), 4);
+        let saved = g.save();
+        cleanse(&mut g, i);
+        assert_eq!(count(&g, at, barbarian, "EQUIPMENT_GODSLAYER"), 0);
+        let mut g = Game::load(g.d, &saved).unwrap();
+        fail(&mut g, i, None);
+        assert_eq!(count(&g, at, barbarian, "EQUIPMENT_GODSLAYER"), 1);
+        let mut g = Game::load(g.d, &saved).unwrap();
+        let taker = unit_at(&mut g, p0, "UNIT_WARRIOR", at);
+        g.doom_end(i, DoomState::Failed, Some(p0), Some(taker));
+        assert!(g.units[taker].has_promotion[g.d.t::<PromotionType>("PROMOTION_GODSLAYER")]);
+        assert_eq!(count(&g, at, barbarian, "EQUIPMENT_GODSLAYER"), 0);
     }
 
     /// The Godslayer lying in the wild is seen and taken like any other item (the entity audit,
@@ -816,7 +1447,12 @@ mod tests {
         let fresh = unit_at(&mut g, p0, "UNIT_WARRIOR", largest);
         let hurt = unit_at(&mut g, p0, "UNIT_WARRIOR", largest);
         g.unit_change_damage(hurt, 60, None);
-        fire_sky_falls(&mut g, 0);
+        let ring = *open_land(&g).last().unwrap();
+        let i = start(&mut g, SKY_FALLS, 0, ring);
+        assert_eq!(g.map.plots[ring].min_level, -1, "the Ring is open");
+        assert_eq!(named(&g, i).len(), METEORS);
+        fail(&mut g, i, None);
+        assert_eq!(g.map.plots[ring].min_level, crate::ffh::events::RING_MIN_LEVEL);
         assert_eq!(g.cities[cities[0]].population, pops[0], "the smallest of eleven is spared");
         for i in 1..11 {
             assert_eq!(g.cities[cities[i]].population, pops[i] - 2);
@@ -863,7 +1499,7 @@ mod tests {
         assert!(!sites.contains(&site) && !sites.contains(&peak));
         assert_eq!(sites.len(), around.len() - 1, "every land plot of the radius but the city's and the peak");
 
-        fire_sky_falls(&mut g, 0);
+        strike(&mut g, vec![city]);
         let craters: Vec<PlotIdx> = radius(&g, city).into_iter().filter(|&q| g.map.plots[q].terrain_type == Some(crater)).collect();
         assert_eq!(craters.len(), sites.len() / 2, "half, rounded down");
         for &q in &craters {
@@ -961,6 +1597,61 @@ mod tests {
     }
 
     #[test]
+    fn the_hell_gate_turns_the_land_and_closes_or_serves_its_defiler() {
+        let mut g = game(2);
+        let p0 = civ(&g, 0);
+        let well = open_land(&g)[0];
+        let i = start(&mut g, HELLFIRE, 0, well);
+        assert_eq!(count(&g, well, g.barbarian_player(), "UNIT_CHAMPION"), 3);
+        let demon = g.d.t::<PromotionType>("PROMOTION_DEMON");
+        assert!(g.doom.slots[i].guards.iter().all(|&u| g.units[u].has_promotion[demon]));
+        for _ in 0..3 {
+            hellfire_turn(&mut g, i);
+        }
+        let hell = named(&g, i);
+        assert_eq!(hell.len(), 3);
+        assert!(hell.iter().all(|&q| g.map.plots[q].plot_counter >= 100));
+        let mut closed = Game::load(g.d, &g.save()).unwrap();
+        cleanse(&mut closed, i);
+        assert!(hell.iter().all(|&q| closed.map.plots[q].plot_counter == 0));
+        // The defiler's Gate: a Champion every third of an event's turns, while they hold it.
+        fail(&mut g, i, Some(p0));
+        for u in g.map.plots[well].units.clone() {
+            g.unit_kill(u, false, None);
+        }
+        unit_at(&mut g, p0, "UNIT_WARRIOR", well);
+        hellfire_turn(&mut g, i);
+        assert_eq!(count(&g, well, p0, "UNIT_CHAMPION"), 0);
+        g.set_game_turn(g.game_turn() + g.doom_event_turns() / 3);
+        hellfire_turn(&mut g, i);
+        assert_eq!(count(&g, well, p0, "UNIT_CHAMPION"), 1);
+    }
+
+    #[test]
+    fn wraths_death_calms_the_enraged() {
+        let mut g = game(2);
+        let (p0, p1) = (civ(&g, 0), civ(&g, 1));
+        let i = {
+            let at = open_land(&g)[0];
+            start(&mut g, WRATH, 0, at)
+        };
+        let enraged = g.d.t::<PromotionType>("PROMOTION_ENRAGED");
+        let land = open_land(&g);
+        let (a, b) = (unit_at(&mut g, p0, "UNIT_WARRIOR", land[3]), unit_at(&mut g, p1, "UNIT_WARRIOR", land[land.len() / 2]));
+        for u in [a, b] {
+            g.unit_set_has_promotion(u, enraged, true);
+        }
+        let mut dead = Game::load(g.d, &g.save()).unwrap();
+        let avatar = dead.doom.slots[i].units[0];
+        dead.unit_kill(avatar, false, Some(p1));
+        assert_eq!(dead.doom.slots[i].state, DoomState::Cleansed);
+        assert!(![a, b].iter().any(|&u| dead.units[u].has_promotion[enraged]));
+        fail(&mut g, i, Some(p0));
+        assert!(!g.units[a].has_promotion[enraged] && g.units[b].has_promotion[enraged]);
+        assert!(g.doom_keeps_out(avatar, g.unit_plot(a)) && !g.doom_keeps_out(avatar, g.unit_plot(b)));
+    }
+
+    #[test]
     fn the_long_night_takes_a_food_everywhere_and_healing_outside_cities() {
         let mut g = game(2);
         let p0 = civ(&g, 0);
@@ -974,11 +1665,22 @@ mod tests {
         g.unit_change_damage(outside, 30, None);
         g.unit_change_damage(inside, 30, None);
         assert!(g.unit_heal_rate(outside, field) > 0);
-        play(&mut g, LONG_NIGHT, vec![]);
-        fire_long_night(&mut g, 0);
+        let mirror = *open_land(&g).iter().find(|&&q| dist(&g, q, site) > 5 && dist(&g, q, field) > 5).unwrap();
+        let i = start(&mut g, LONG_NIGHT, 0, mirror);
         assert_eq!(g.map.plots[field].yields[YieldType::YIELD_FOOD.idx()], before - 1);
         assert_eq!(g.unit_heal_rate(outside, field), 0, "no healing outside cities");
         assert!(g.unit_heal_rate(inside, site) > 0, "a city still heals");
+        // The holder of the Mirror is exempt, while it holds it.
+        let food = |g: &Game| g.map.plots[site].yields[YieldType::YIELD_FOOD.idx()];
+        let dark = food(&g);
+        let holder = unit_at(&mut g, p0, "UNIT_WARRIOR", mirror);
+        assert!(g.unit_heal_rate(outside, field) > 0 && food(&g) >= dark);
+        g.unit_kill(holder, false, None);
+        assert_eq!((g.unit_heal_rate(outside, field), food(&g)), (0, dark));
+        // Defiled, it stays for everyone else.
+        fail(&mut g, i, Some(p0));
+        assert!(g.unit_heal_rate(outside, field) > 0 && g.doom_night_strikes(None) && g.doom_night_strikes(Some(civ(&g, 1))));
+        assert_eq!(g.map.plots[field].yields[YieldType::YIELD_FOOD.idx()], before - i32::from(g.map.plots[field].owner != Some(p0)));
     }
 
     /// Every unit stands where it says, and every plot has an area.
@@ -999,11 +1701,10 @@ mod tests {
     }
 
     /// A world as games make it (the Fractal script: oceans, hills, coasts), with cities founded
-    /// by hand, a lair, wolves and ships: every new card is dealt to
-    /// its slots alone (a chain's every stage) and the counter raised to the last. Each is revealed
-    /// and played (or dealt again at its reveal when it cannot be), and the world stays consistent.
+    /// by hand, a lair, wolves and ships: every card's events start and end each way, and the world
+    /// stays consistent.
     #[test]
-    fn every_new_card_plays_on_a_generated_world() {
+    fn every_event_plays_on_a_generated_world() {
         let d = ffh_data::global();
         let mut g = Game::new(d, GameSetup::standard(d, 4, "WORLDSIZE_SMALL", 7));
         g.map_script = std::sync::Arc::new(crate::mapscript::FractalMapScript::default());
@@ -1038,23 +1739,44 @@ mod tests {
         }
         consistent(&g).unwrap();
 
+        // Every card, begun and ended all three ways at its feature's place.
+        let bytes = g.save();
         for c in CARDS {
-            g.doom.dealt = true;
-            g.doom.slots = crate::deck::doom::SLOTS.iter().map(|&threshold| DoomSlot { threshold, ..Default::default() }).collect();
-            // Every stage of the card in its slot, the counter raised to the last. (Its limit is
-            // read each time: a card that brings a civilization raises it, as every new player.)
-            for (k, &t) in c.stages.iter().enumerate() {
-                let slot = g.doom.slots.iter_mut().find(|s| s.threshold == t).unwrap();
-                slot.card = Some((c.key.to_string(), k as u8));
+            for end in 0..3 {
+                let mut g = Game::load(d, &bytes).unwrap();
+                g.map_script = std::sync::Arc::new(crate::mapscript::FractalMapScript::default());
+                g.doom.slots.clear();
+                let Some(at) = g.doom_place_site(c) else {
+                    assert!(c.site_ok.is_some(), "{}: no place", c.key);
+                    continue;
+                };
+                for k in 0..c.stages.len() {
+                    let i = start(&mut g, c.key, k, at);
+                    assert!(g.doom.slots[i].running(), "{} {k}", c.key);
+                    g.doom_do_turn();
+                    consistent(&g).unwrap_or_else(|e| panic!("{}: {e}", c.key));
+                    match end {
+                        0 => cleanse(&mut g, i),
+                        1 => fail(&mut g, i, None),
+                        _ => {
+                            for u in g.map.plots[at].units.clone() {
+                                if g.units.contains(u) {
+                                    g.unit_kill(u, false, None);
+                                }
+                            }
+                            if g.doom.slots[i].running() {
+                                let u = unit_at(&mut g, civs[0], "UNIT_WARRIOR", at);
+                                g.unit_doom_act(u, true).unwrap_or_else(|r| panic!("{}: {r:?}", c.key));
+                                g.doom_end(i, DoomState::Failed, Some(civs[0]), Some(u));
+                            }
+                        }
+                    }
+                    assert!(g.doom.slots[i].ended());
+                    g.doom_do_turn();
+                    consistent(&g).unwrap_or_else(|e| panic!("{}: {e}", c.key));
+                    assert_eq!(Game::load(d, &g.save()).unwrap().doom, g.doom);
+                }
             }
-            let last = *c.stages.last().unwrap();
-            g.global_counter = (g.global_counter_limit * last + 99) / 100;
-            g.doom_do_turn();
-            for &t in c.stages {
-                let slot = g.doom.slots.iter().find(|s| s.threshold == t).unwrap();
-                assert!(slot.revealed && slot.fired, "{} at {t}", c.key);
-            }
-            consistent(&g).unwrap_or_else(|e| panic!("{}: {e}", c.key));
         }
     }
 
@@ -1066,11 +1788,13 @@ mod tests {
         let orrery = d.t::<BuildingType>("BUILDING_ORRERY_OF_CERIDWEN");
         let site = open_land(&g)[0];
         let city = city_at(&mut g, p0, site, 4);
-        g.doom_deal();
+        for p in [p0, p1] {
+            g.setup.players[p.idx()].civ = Some(d.t::<CivilizationType>("CIVILIZATION_BANNOR"));
+        }
         assert_eq!(g.player_doom_sight(p0), 0);
         g.city_set_num_real_building(city, orrery, 1);
         assert_eq!(g.player_doom_sight(p0), 2);
-        let ahead: Vec<usize> = (0..g.doom.slots.len()).filter(|&i| !g.doom.slots[i].revealed && g.doom.slots[i].card.is_some()).take(2).collect();
+        let ahead: Vec<usize> = (0..g.doom.slots.len()).filter(|&i| g.doom.slots[i].ordinary()).take(2).collect();
         assert_eq!(ahead.len(), 2);
         for i in 0..g.doom.slots.len() {
             assert_eq!(g.doom_slot_known(p0, i), ahead.contains(&i), "slot {i}");
