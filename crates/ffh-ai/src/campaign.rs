@@ -301,8 +301,8 @@ pub(crate) fn open_ground(g: &Game, p: PlayerId, from: PlotIdx) -> Vec<bool> {
 }
 
 /// Which of one player's stacks and cities have a way to a target city, asked while its operation is
-/// planned: each stretch of joined ground is flooded once. And how long the way is, for the targets it is asked of. The rules' path finder does not answer it
-/// before the war is declared: the target's own land, and that of whoever the declaration brings in,
+/// planned: each stretch of joined ground is flooded once. And how long the way is, for the targets it is
+/// asked of. The rules' path finder does not answer it before the war is declared: the target's own land, and that of whoever the declaration brings in,
 /// opens with it.
 #[derive(Default)]
 struct Ways {
@@ -1234,8 +1234,8 @@ const RALLIES_ASKED: usize = 8;
 /// The rally city of an operation against `tp` with our stacks `groups`: of our cities nearest it on its
 /// landmass, the one that costs the army the fewest turns of marching. Each soldier's march to it counts
 /// once, and his march on from it to the target twice (the enemy is awake by then); one with no way to it
-/// (closed borders, before the war opens them) costs the turns of a war in place of that march. The nearest city with no stacks;
-/// None when no stack has a way to any.
+/// (closed borders, before the war opens them) costs the turns of a war in place of that march. The nearest
+/// city with no stacks; None when no stack has a way to any.
 fn rally_city(g: &Game, p: PlayerId, tp: PlotIdx, groups: &[GroupId]) -> Option<PlotIdx> {
     let (tx, ty) = g.map.xy(tp);
     let area = g.map.plots[tp].area;
@@ -1246,19 +1246,32 @@ fn rally_city(g: &Game, p: PlayerId, tp: PlotIdx, groups: &[GroupId]) -> Option<
         return cities.first().map(|&(_, c)| g.city_plot(c));
     }
     let lost = crate::grand_plan::war_turns(g);
+    let team = g.players[p].team;
     let mut ways = Ways::default();
     let mut best: Option<(i32, PlotIdx)> = None;
     let target = g.map.plots[tp].plot_city;
     for (dist, c) in cities.into_iter().take(RALLIES_ASKED) {
-        let (mut cost, mut comes) = (0, false);
+        let from = g.city_plot(c);
+        // The marches on are measured by one flood from the target; the marches to the city take one of
+        // their own, so a city whose marches on cost too much already is not asked for them.
+        let mut cost: i32 = groups
+            .iter()
+            .map(|&grp| {
+                let on = target.and_then(|t| ways.turns(g, team, &g.groups[grp].units, from, t)).unwrap_or(dist);
+                stack_units(g, grp).max(1) * 2 * on
+            })
+            .sum();
+        let mut comes = false;
         for &grp in groups {
+            if best.is_some_and(|b| cost >= b.0) {
+                break;
+            }
             let march = ways.march(g, grp, c).filter(|&t| t < lost);
             comes |= march.is_some();
-            let on = target.and_then(|t| ways.turns(g, g.players[p].team, &g.groups[grp].units, g.city_plot(c), t)).unwrap_or(dist);
-            cost += stack_units(g, grp).max(1) * (march.unwrap_or(lost) + 2 * on);
+            cost += stack_units(g, grp).max(1) * march.unwrap_or(lost);
         }
         if comes && best.map_or(true, |b| cost < b.0) {
-            best = Some((cost, g.city_plot(c)));
+            best = Some((cost, from));
         }
     }
     best.map(|b| b.1)
