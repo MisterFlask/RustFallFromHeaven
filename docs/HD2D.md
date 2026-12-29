@@ -1624,8 +1624,8 @@ as owned. What was built for it:
   rim (`relationOf`: yours pale-rimmed; at peace grey-rimmed; an ally's green -- your team, your
   vassal or master, a defensive pact; an enemy's red with crossed swords -- at war with you, or a
   barbarian); the stack's **highest tier** (`stackTier`: one to four bars, as on the figures' own
-  shields; a fighter without a combat class, a golem or an elemental, has them too, a caravan or a
-  worker none: `shownTier`; the owner, 2026-12-29); on an
+  shields; a caravan or a worker has none: `shownTier`; the owner,
+  2026-12-29); on an
   enemy's, one to three triangles for its **threat** (`threatOf`: its force F (`stackForce`: the sum
   of its units' `Game::unit_force`, docs/UNIT_STATS.md section 10) against R, the
   largest force of yours within 3 plots, a city of yours with no unit counting as 0 -- three when

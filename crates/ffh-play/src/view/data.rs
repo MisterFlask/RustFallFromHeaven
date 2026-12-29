@@ -218,6 +218,9 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
             if u.no_experience {
                 j.set("no_experience", true);
             }
+            if u.no_promotions {
+                j.set("no_promotions", true);
+            }
             // Nothing in the game gives it: the inspector's lists leave it out.
             if u.unobtainable {
                 j.set("hidden", true);

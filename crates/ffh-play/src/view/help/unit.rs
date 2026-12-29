@@ -487,6 +487,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
         attack_damage_type,
         no_rest_on_water,
         no_experience,
+        no_promotions,
         city_guard,
         heal_building_class,
         // The client's lists leave the unit out (`view::data`, `hidden`).
@@ -578,9 +579,16 @@ fn build(d: &GameData, u: UnitType) -> Built {
         b.push_str(NEWLINE);
         b.push_str("[ICON_BULLET]Cannot end a turn over water: at the end of the turn it lands on the nearest land plot");
     }
-    if *no_experience {
+    // (The Adventurer and the Manes keep the XP they earn for the unit they become.)
+    let career = match (*no_experience, *no_promotions) {
+        (true, true) => "Gains no XP and learns no promotions",
+        (true, false) => "Gains no XP",
+        (false, true) => "Learns no promotions until it upgrades",
+        (false, false) => "",
+    };
+    if !career.is_empty() {
         b.push_str(NEWLINE);
-        b.push_str("[ICON_BULLET]Gains no experience");
+        b.push_str(&format!("[ICON_BULLET]{career}"));
     }
     if *city_guard > 0 {
         b.push_str(NEWLINE);

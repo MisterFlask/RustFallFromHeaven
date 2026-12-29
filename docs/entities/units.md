@@ -35,8 +35,8 @@ animal's (their headers' N/N); every land unit has a stat sheet (docs/UNIT_STATS
 specialty at level 3. Combat, City Raider, City Garrison, Shock, Cover, Drill, Mobility, Woodsman,
 Subdue Animal, and the rest come only free with a unit type, or from a trait, a building, a
 spell, or an event. Only arcane units learn spheres: two each, rising with Channeling. Any other unit
-with a sphere from birth keeps it at that rank, whatever its Channeling. A unit without a unit combat
-(golems other than Barnaxus, elementals, the Adventurer) chooses nothing. Ships keep the old menu.
+with a sphere from birth keeps it at that rank, whatever its Channeling. A type with
+`no_promotions` (golems other than Barnaxus, elementals, the Adventurer) chooses nothing. Ships keep the old menu.
 
 ## Settlers, workers and constructs
 
@@ -1567,7 +1567,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Adventurer (`UNIT_ADVENTURER`)
 *Hero, tier 2 · not trainable · HP 60, attack 20, defense 20, 1 move, defends only · Grigori (great people of their Adventurers' Guild, palace and tavern; a lair goody) · Hero free; upgrades to Adept, Warrior or Scout*
 
-**What it does.** The Grigori's great person: a weak, defend-only unit with the Hero promotion, so it resists magic and returns to the capital 15 turns after it is killed (`unit/fallen.rs`). Having no unit combat type it can choose no promotions, so its value is what it becomes: an Adept, a Warrior or a Scout, and through them any unit down those lines (the rules search the whole upgrade chain), keeping the Hero promotion and its experience (`MAX_EXPERIENCE_AFTER_UPGRADE` is 999).
+**What it does.** The Grigori's great person: a weak, defend-only unit with the Hero promotion, so it resists magic and returns to the capital 15 turns after it is killed (`unit/fallen.rs`). It learns no promotions (`no_promotions`), keeping its XP for its upgrade, so its value is what it becomes: an Adept, a Warrior or a Scout, and through them any unit down those lines (the rules search the whole upgrade chain), keeping the Hero promotion and its experience (`MAX_EXPERIENCE_AFTER_UPGRADE` is 999).
 
 **Playing it well.** Upgrade it as soon as you can afford it into the best melee, recon or arcane unit you can train: it cannot attack before that, and the Hero promotion gives no experience by itself. It is the Grigori's answer to having no religious heroes.
 

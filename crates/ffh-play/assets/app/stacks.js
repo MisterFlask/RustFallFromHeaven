@@ -50,10 +50,10 @@ export function unitRating(data, u) {
   return data?.tables?.UnitType?.[u?.type]?.rating ?? 0;
 }
 
-/** The tier a unit type (`t`, its client data) shows, 1-4: a fighter's, one with a combat class or an
- *  attack (golems, elementals and wraiths have no class); 0 for a worker, a settler or a caravan. */
+/** The tier a unit type (`t`, its client data) shows, 1-4: a fighter's, one with a combat class; 0
+ *  for a worker, a settler or a caravan. */
 export function shownTier(t) {
-  return t && (t.unit_combat != null || t.attack > 0) && t.tier > 0 ? Math.min(4, t.tier) : 0;
+  return t && t.unit_combat != null && t.tier > 0 ? Math.min(4, t.tier) : 0;
 }
 
 /** The highest tier among a stack's units (`shownTier`, as the figures' shields show it); 0 with no

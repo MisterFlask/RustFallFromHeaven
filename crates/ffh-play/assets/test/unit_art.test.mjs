@@ -420,7 +420,7 @@ test("every role, recruit and hero has a distinct drawing for each of its possib
   const seen = new Set();
   for (const u of [...units, ...cardUnits]) {
     const combat = UnitCombatType.findIndex((c) => c.type === u.unit_combat);
-    if (!u.unit_combat || !u.engage_rows || u.no_experience) continue;
+    if (!u.unit_combat || !u.engage_rows || u.no_experience || u.no_promotions) continue;
     const healer = u.engage_rows.some((r) => r.action === "HEAL");
     const rows = u.engage_rows.map(({ action, count }) => ({ kind: action[0] + action.slice(1).toLowerCase(), n: count }));
     // A charge may resolve as a strike. Teach Spellcasting can give a non-mage a spell,

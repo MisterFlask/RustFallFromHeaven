@@ -116,7 +116,7 @@ export function roleSprite(type, look) {
   // Learning a mana sphere changes spells, leaving the caster in the same outfit.
   const sphere = cls === "adept" && tname("PromotionType", look.primary)?.startsWith("PROMOTION_PRIMARY_");
   const recruit = look.primary == null || sphere;
-  if (recruit && (t.no_experience || info("UnitClassType", t.class)?.world)) return null;
+  if (recruit && (t.no_experience || t.no_promotions || info("UnitClassType", t.class)?.world)) return null;
   const fixed = ONE_FIGURE[t.type];
   const primary = roleOf(look);
   if (!recruit && !primary) return null;

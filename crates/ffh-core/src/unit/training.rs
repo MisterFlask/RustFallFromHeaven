@@ -115,6 +115,7 @@ impl Game {
             || ty.stats.is_none()
             || ty.unit_combat_type.is_none()
             || ty.no_experience
+            || ty.no_promotions
             || self.unit_is_ship(u)
             || unit.battle_summon
             || self.unit_is_city_guard(u)
@@ -158,6 +159,9 @@ impl Game {
             Some(Training::Role(_)) => return self.d.units[ty].free_promotions[p],
             Some(Training::Primary(_)) if self.unit_type_role(ty).is_some() => return false,
             _ => {}
+        }
+        if self.d.units[ty].no_promotions {
+            return false;
         }
         let heals = || self.d.engage_rows(ty).iter().any(|r| r.kind == ActionKind::Heal);
         self.d.units[ty].unit_combat_type.is_some_and(|class| info.unit_combat[class])

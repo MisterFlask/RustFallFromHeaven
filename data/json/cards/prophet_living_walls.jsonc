@@ -44,6 +44,8 @@
       "engage_rows": [{"action": "STRIKE", "count": 1}, {"action": "STRIKE", "count": 1}, {"action": "STRIKE", "count": 1}],
       "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
       "class": "UNITCLASS_TREANT_GUARD",
+      "unit_combat": "UNITCOMBAT_MELEE",
+      "no_promotions": true,
       "domain": "DOMAIN_IMMOBILE",
       "default_unit_ai": "UNITAI_CITY_DEFENSE",
       "description": "TXT_KEY_UNIT_TREANT_GUARD",

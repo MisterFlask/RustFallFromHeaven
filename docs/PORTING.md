@@ -223,6 +223,17 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   Ether. Flat, so that it is about a sixth of a leader's research at turns 50 and 100, and little by
   turn 200. A game saved before it gives its Arcane players the research on load (save format 112).
   Measured in docs/AI_LOG.md, "Every leader on The Marches".
+- **Every fighter has a combat class** (2026-12-29, the owner's request). Golems, elementals, Wraiths,
+  Treants, Puppets, Gargoyles, Loki, the Adventurer, the Manes and the Wonders' Lutist, War Drummer,
+  Automaton, Bastion, Cairn Golem, Familiar and Treant Guard had no unit combat; they are melee
+  units. That they have no career is said by `no_experience` and `no_promotions` on the type
+  (docs/UNIT_STATS.md, section 11), not left to follow from the missing class. What changes in play:
+  bonuses against melee units count against them (an Archer's +30%, an Assassin's -50%); auras and
+  spells for melee units reach them (Warcry, Bless, Haste, and Rust); the golems and the other lasting
+  ones are army units, which armies take, and which count as soldiers for upkeep and for a Caravan's
+  guard tier; their shares of a kill no longer count towards a Great Commander. Why: the class was missing by
+  accident of FFH2's data, and it decided rules this game added later. The Usurper's Crown and the
+  Horde still call none of them.
 - **Organized cities choose their perk a level earlier** (2026-12-28, the owner's request).
   `TRAIT_ORGANIZED` has `city_perk_level_change` -1: its leader's cities choose their city perk at
   culture level 2 (Fledgling: 5 culture at Quick) in place of 3 (Developing: 50). Why: the trait saved
@@ -1757,7 +1768,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
       building: the first time a land unit of its owner would die in a battle on land within 3 plots, it is
       carried to the city at 10% HP; a second death is final. Anvil of Fire and Storm: a Fire Forge
       (Fire mana) or a Storm Forge (Air mana), one a city: units trained there (not ships, nor units
-      without a unit combat, as Automatons and every golem but Barnaxus are) deal fire or lightning
+      that learn no promotions, as Automatons and every golem but Barnaxus) deal fire or lightning
       damage with their physical attack and are immune to it. Admiralty Prize Court: the
       holder's ships capture half the ships they defeat. Orrery of Ceridwen: +2 research per 10
       points of the Armageddon counter, and its holder sees the next two Armageddon cards before
