@@ -102,11 +102,11 @@ Still open (docs/RESOURCE_TECHS.md, section 9): tech prerequisites and beaker co
 telegraph 5 AC ahead, final percentage triple, curation of the 20-entry draft pool, and whether
 emergent unique improvements on the AC clock follow separately.
 
-## Armageddon events: interactive cards
+## Armageddon events: averting the end
 
-The owner's request (2026-12-29; docs/ARMAGEDDON_EVENTS.md): every Armageddon card can be acted on
-and can move the counter either way. Draft design, awaiting the owner's review (its section 9). Not
-built.
+The owner's request (2026-12-29; docs/ARMAGEDDON_EVENTS.md): every Armageddon event can be cleansed at
+a unique feature; enough of them, the final one included, avert Armageddon. Draft design, awaiting the
+owner's review (its section 11). Not built.
 
 ## Squad transfers and swaps: movement lock
 

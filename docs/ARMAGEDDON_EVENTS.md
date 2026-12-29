@@ -1,289 +1,279 @@
-# Armageddon events: interactive cards
+# Armageddon events: averting the end
 
 **Status: draft for the owner's review. Nothing here is built.** The deck as it plays today is in
 docs/DECKS.md ("The Armageddon deck as built") and docs/CARDS.md section 4; the ending from 100 on
-is in docs/ARMAGEDDON_ENDING.md. Every number is a first value.
+is in docs/ARMAGEDDON_ENDING.md. Every number is a first value. This replaces the first draft
+(2026-12-29), in which events raised and lowered the counter.
 
-## 1. Purpose
+## 1. What the owner has ruled (2026-12-29)
 
-The owner's two requirements (2026-12-29), for every card of the deck:
+- Every Armageddon event can be acted on.
+- If enough events are **cleansed**, Armageddon is averted: no Carcosa and no lifeboats. The final
+  event must be one of them; it is required, but not enough alone.
+- Averted, the winners are the Elohim and the highest score among the others.
+- A failed event is final. Armageddon may be locked in early, and an early scramble for lifeboats is
+  fine.
+- The Sheaim and the Infernals must never know they have lost while many turns remain.
+- Each event belongs to a unique feature of the map. The Elohim know from turn 1 which events will
+  come, and where.
+- The Illians' Endless Winter is independent of the events.
 
-1. **Interactable.** Players can change what the card does by acting on the map.
-2. **It can move the counter either way.** What players do about it raises or lowers the counter.
+Everything else below is a proposal.
 
-The owner's rulings in the same discussion: killing a Horseman lowers the counter; Blight has sites
-that protect whoever holds them, and that can be defiled to raise the counter; closing a Hell Gate
-lowers it; and with counterplay, cards may not need to be shown in advance.
+## 2. The rule
 
-The tension the design aims for: **lowering the counter helps everyone, and raising it pays only the
-one who does it.** So a civilization that does not want Armageddon still has a reason to defile a
-site, and the others have a reason to stop it.
+- **Eight events,** one at each threshold from 20 to 90, and a **final event** at 100.
+- Each ends **cleansed** or **failed**, for good.
+- **More than half cleansed** (5 of the 8) opens the final event. Cleansing that averts Armageddon.
+- **Four failures lock Armageddon in.** Everyone is told. Later events still come, and cleansing them
+  still stops their harm.
 
-## 2. Shared rules
+What happens when the counter reaches 100 and the eighth event has ended:
 
-### 2.1 An event starts, then resolves
+| Events cleansed | What follows |
+|---|---|
+| 5 or more | The final event starts: 30 turns (20 Quick). Carcosa waits. |
+| ...and it is cleansed | Armageddon is averted, and the game ends that turn. |
+| ...and it fails | The Apocalypse strikes, Carcosa rises, and the ending runs as now. |
+| 4 or fewer | The Apocalypse strikes and Carcosa rises at once. |
 
-- When the counter reaches a card's threshold, the event **starts**: everyone is told, and its
-  sites and targets appear on everyone's map.
-- The rest of its harm usually comes 30 turns later (Normal; 20 Quick), when it **resolves**. That is the notice
-  the reveal gives now: 5 points of the clock are 30 turns. Cards that place an enemy (the Horsemen,
-  Wrath, the new civilizations) place it at the start.
-- **The reveal at 5 points below the threshold is removed.** Players learn of a card when it can be
-  acted on. A card's condition (`valid`) is then checked at its start, with the same redeal.
-- The Orrery of Ceridwen keeps its sight of the next two cards and is the only way to see ahead, so
-  it is worth more than now.
-- A card starts once. If the counter falls back below the threshold and rises again, nothing repeats.
+**Why the final event is at 100 and not 90.** Cleansing it decides the game, so the game has to end
+there. At 90 the demonic side would play some 60 turns (the clock from 90 to 100) knowing it had
+lost. At 100 it is in the game until the last turn of the final event, and it knows which tile to
+fight for.
 
-### 2.2 Sites
+**Who wins when it is averted.** Every Elohim team, and the highest score among the other teams (all
+of those tied). Never a vassal, nor a civilization that can only win the demonic way (the Infernals,
+the Scorched Host, the Sheaim, the holder of Hyborem's Contract): a Sheaim leading on score would
+otherwise win by losing. Without the Elohim, the highest score wins alone.
 
-A **site** is a place on the map that the event creates. Its tile is unowned and stays unowned, so
-units can reach it at peace. A few cards use places inside borders instead, and say so.
+**What each side then wants**
 
-- **Hold:** a civilization holds a site while one of its land combat units stands on it. Units of
-  two civilizations never share it: at peace the first to arrive has it, and taking it from them
-  means war.
-- **Cleanse:** the counter falls, and the site is gone.
-- **Defile:** the counter rises, the defiler gets the reward the card names, and the site is gone.
-- Both take **3 turns** of holding the site. Everyone sees which has begun, by whom, and the turns
-  left. Leaving the tile or losing the unit cancels it.
-- Any civilization can do either.
-- **Neglect:** a site still there when the event resolves does what its card says, usually raising
-  the counter.
+| Who | Wants |
+|---|---|
+| The Elohim | it averted |
+| The highest score | it averted |
+| Every other mortal | it to come, with a lifeboat in hand, unless they can take the lead |
+| The demonic side | it to come, and no mortal in a lifeboat |
 
-Guards are barbarians unless the card says otherwise. Without barbarians a site has no guards.
+The leader and the Elohim are natural allies, and an overtaken leader changes sides.
 
-### 2.3 The counter
+## 3. The counter
 
-- Amounts are in **points**: percentages of the full counter, as the thresholds are, and 6 turns of
-  the clock each at Normal. (The counter effects of the ported data, such as the Hallowing's -5, are
-  raw: with 7 players counted the limit is 134, so a raw 5 is just under 4 points.)
-- From 100 on nothing moves the counter (docs/ARMAGEDDON_ENDING.md). An event still running then
-  plays out, without its counter effects.
-- Sites are few and never come back, so this respects the rule against repeatable drops
-  (docs/RESOURCE_TECHS.md, section 2, rule 6). The Elohim's Hallowing stays the only repeatable one.
+- It is the clock that brings the events, and no longer decides who wins. What raises or lowers it
+  today stays: raising it leaves less time between events, and lowering it leaves more. The Elohim's
+  Hallowing buys time to reach the next site.
+- **Holding it down does not win.** This replaces the Elohim's victory at the turn limit. At the turn
+  limit (700 Normal, 469 Quick) the counter goes to 100, and events that never started count as
+  failed.
+- Counter effects are not part of any event below.
 
-## 3. The cards at a glance
+## 4. Sites
 
-"Lowest" is everything done to lower the counter, "highest" everything done to raise it.
+### 4.1 The feature is the site
 
-| Threshold | Card | What players contest | Lowest | Highest |
-|---|---|---|---|---|
-| 20 | The Wild Awakens | 3 Awakened Lairs | -6 | +6 |
-| 30 | Blight | 2 Healing Springs | -4 | +4 |
-| 30 | The Sea Recedes | the Drowned Temple | -4 | +4 |
-| 30 | The Scaled Kingdom | the idol in its capital | -4 | +4 |
-| 30, 50 | The Brood | 3 Spider Nests, then the Spider Queen | -6 | +6 |
-| 40 | Volcanic Spring | 6 hills | -6 | +6 |
-| 40 | Werewolf Moon | the Alpha | -4 | +6 |
-| 40-70 | The Four Horsemen | each Horseman | -16 | +1 per city razed |
-| 50 | The Blade Returns | the Godslayer | -4 | +2 per hero slain |
-| 60 | The Falling of the Wings | Sariel, the holy cities | +5 | +10, +2 per holy city |
-| 70 (was 100) | The Long Night | 3 Beacons | -6 | +6 |
-| 80 | Hellfire | 5 Hell Gates | -10 | +10 |
-| 80 | The Sky Falls | 2 Star Altars | -6 | +6 |
-| 90 | Wrath | the Avatar of Wrath | -6 | +1 per city razed |
-| 90 | The Sundering | the named cities | -6 | +6 |
-| 90 (was 100) | Apocalypse | 4 Seals | -8 | +8 |
+- Each event has one site, a unique feature. The pairing is fixed, so players learn it; which events
+  a game has changes from game to game.
+- **The features of the game's events are always on the map.** Today each feature has a 30% chance on
+  a Standard map (15% Duel, 40% Huge), about 5 of the 17 in a game. So the events are dealt while the
+  map is made, before the features are placed; their features are then placed for certain, and the
+  others by chance as now.
+- As now, features go at least 4 tiles from every capital where the map script places them (the
+  Marches).
+- Not used: the Guardian (on a peak) and the Maelstrom (open sea, and it moves units away).
 
-**Size check.** The cards up to 70 can lower the counter by about 28 points in all, some 170 turns of
-the clock. By turn 700 the clock alone adds 117, and other sources add more, so cleansing everything
-does not hold off Armageddon by itself: it is a large help to the Elohim, not their win. It also
-limits itself, since a counter kept below 80 never brings the largest drops. The same amount upward
-is what the Sheaim get to work with.
+### 4.2 An event at its site
 
-## 4. The cards
+- **Start:** the counter reaches the threshold. Everyone is told, and the site is revealed to all.
+  Barbarian guards appear on it; units there move to the nearest tile.
+- **30 turns** (Normal; 20 Quick) to cleanse it. Then it fails.
+- **Cleanse:** a land combat unit stands on the site for 3 turns. The event ends for everyone.
+- **Defile:** the same, but the event fails at once, and the defiler gets the reward named below.
+- Everyone sees who has begun which, and the turns left. Leaving the tile or losing the unit cancels
+  it, and so does a combat unit of another civilization on the tile: standing there blocks.
+- A few events are cleansed by killing what came out of the site instead.
 
-### The Wild Awakens (20)
-- **Start:** the three lairs nearest to any capital, but outside borders, become Awakened Lairs, each
-  guarded by three of its units.
-- **Cleanse:** -2.
-- **Defile:** +2, and three units of the lair's type join you.
-- **Resolve:** each one left: +2, and it spawns three units.
-- *Changed:* today every lair on the map spawns three units at once.
+### 4.3 Getting there
 
-### Blight (30)
-- **Start:** two Healing Springs appear, as far apart as unowned land allows. Every civilization's
-  living units take 25% death damage, as now. For 30 turns every city has +6 unhealthiness.
-- **Hold:** your cities ignore the Blight, and your living units heal at double rate.
-- **Defile:** +2, and every rival's living units take 25% death damage again.
-- **Resolve:** each Spring left undefiled: -2, held or not.
-- *Why no Cleanse:* the Spring is already clean. Lowering the counter means guarding it for the
-  whole Blight, so the good side defends and the other side attacks.
-- *Changed:* the unhealthiness was 10 plus population, less good health from buildings, falling by 1
-  a turn. It is constant now, so that immunity is worth holding to the end. The Infernals stay exempt.
+Sites are often in someone's borders. A civilization can act on one it owns, with open borders, or at
+war with its owner. Units that may enter rival land can always go: the Elohim's **Devout** among
+them. So an unfriendly owner is worth a war, and owning a site before its event is worth a city.
 
-### The Sea Recedes (30)
-- **Start:** the named Coast becomes Grassland at once. The Drowned Temple stands in the middle,
-  guarded by three Drowns.
-- **Cleanse:** -4, and the new land is permanent.
-- **Defile:** +4, and the sea returns: every uncovered tile without a city is Coast again. Units
-  on it move to the nearest land.
-- **Resolve:** a Temple left standing: +2, and the land stays.
-- *Who wants what:* those who settle the new land want the Temple cleansed; a naval rival wants the
-  sea back.
+## 5. What the Elohim know
 
-### The Scaled Kingdom (30)
-- **Start:** as now, a new neutral civilization with three cities. Its capital holds the Idol of the
-  Deep.
-- **The conqueror of that city chooses:** shatter the Idol (-4), or keep it (+4, and the city can
-  train Lizardman Rangers).
-- If the city is razed, the Idol is destroyed with no effect on the counter.
-- *No timer:* it is a civilization to deal with, and can be befriended or left alone.
+- From turn 1: the game's eight events, the threshold of each, and its site, on the map and on the
+  Armageddon screen. This is for AI Elohim too; today only a human is shown the features.
+- They still see every other unique feature, as now.
+- Everyone else learns of an event when it starts. **The reveal at 5 points below is removed.** The
+  Orrery of Ceridwen still shows the next two, now with their sites.
+- **For that knowledge to hold, an event that was dealt always happens.** Today a card whose
+  condition fails is dealt again. Conditions are checked at the deal instead (on the map, and on the
+  game options), and an event that finds less to strike than expected strikes what is there.
 
-### The Brood (30, 50)
-- **30:** three Spider Nests appear in the largest unowned forests, as now.
-- **Cleanse:** -2. **Defile:** +2, and a Giant Spider joins you.
-- **50:** each Nest left becomes a city of the Brood, as now, and +2.
-- **Killing the Spider Queen:** -2. She comes only if a Nest is left, so this never beats cleansing.
-- *Changed:* today a unit that enters a Nest destroys it at once.
+## 6. The events
 
-### Volcanic Spring (40)
-- **Start:** a hill within 3 tiles of each of the six largest cities is named, as now. These sites
-  are inside borders.
-- **Cleanse:** -1, and the hill does not erupt.
-- **Defile:** +1, and it erupts at once.
-- **Resolve:** each hill left erupts as now: +1 to the counter, damage, 2 population lost, and +1 food
-  on the tiles around it for good.
-- *The choice is the owner's own:* the harm passes and the food stays, so letting it erupt can be
-  the selfish option. An enemy at war can set it off early.
+Two cards at the same threshold can share a feature, since a game never has both.
 
-### Werewolf Moon (40)
-- **Start:** three Ravenous Werewolves appear by each civilization's largest city, as now. The Alpha,
-  a stronger Greater Werewolf, appears on unowned land far from every city. Everyone sees him.
-- **While he lives:** every 10 turns, +1 (at most +3), and one more Ravenous Werewolf by each of those
-  cities.
-- **Whoever kills him chooses:** end the curse (-4, and every barbarian werewolf dies), or take it
-  (+3, and the unit that killed him becomes a Greater Werewolf). Either way no more come.
+| At | Event | Site | Cleansed by |
+|---|---|---|---|
+| 20 | The Wild Awakens | Dragon Bones | the site |
+| 30 | Blight | Pool of Tears | the site |
+| 30 | The Sea Recedes | Maenalus | the site |
+| 30 | The Scaled Kingdom | Tomb of Sucellus | the site |
+| 30 | The Brood | Yggdrasil | the site |
+| 40 | Volcanic Spring | Standing Stones | the site |
+| 40 | Werewolf Moon | Standing Stones | killing the Alpha |
+| 40, 50, 60, 70 | The Four Horsemen (four events) | Broken Sepulcher | killing each Horseman |
+| 50 | The Blade Returns | Letum Frigus | the site |
+| 60 | The Falling of the Wings | Pyre of the Seraphic | killing Sariel |
+| 70 (was 100) | The Long Night | Mirror of Heaven | the site |
+| 80 | Hellfire | Bradeline's Well | the site |
+| 80 | The Sky Falls | Ring of Carcer | the site |
+| 90 | Wrath | Odio's Prison | killing the Avatar of Wrath |
+| 90 | The Sundering | Remnants of Patria | the site |
+| 100 | **Apocalypse, the final event** | Seven Pines | the site |
 
-### The Four Horsemen (40, 50, 60, 70)
-- **Start:** one Horseman at each threshold, as now.
-- **Killing one:** -4, whoever does it. He drops his equipment as now.
-- **Each city a Horseman razes:** +1, on top of what razing a city costs.
-- *Why this is enough:* -4 at 50 puts the next Horseman 24 turns further off. A fast kill buys
-  time to prepare for the next, and a slow one lets them overlap.
+**The Wild Awakens.** Guards: three of the nearest lair's unit.
+- *Failed:* every lair spawns three units, as the card does now.
+- *Defiler:* spared by those units for 30 turns, and gets three of the guards' unit.
 
-### The Blade Returns (50)
-- **Start:** the Godslayer appears far from every city, guarded by four Greater Werewolves, as now.
-- **Its bearer may break it:** -4, and the Godslayer is gone.
-- **Each hero its bearer kills:** +2.
-- *The choice:* it is +30 attack and defense and the answer to Auric Ascended. Breaking it gives up
-  both. Ascension still arms a rival with a new one.
+**Blight.** *Start:* living units take 25% death damage, as now, and every city has +6 unhealthiness
+while the event runs. The Infernals are exempt.
+- *While your unit stands at the Pool:* your cities ignore it.
+- *Failed:* it lasts 30 turns more.
+- *Defiler:* your cities and units ignore the rest of it.
 
-### The Falling of the Wings (60)
-- **No change proposed.** It is already contested: +5 on arrival, +5 more while Sariel lives (killing
-  him takes that back), and +2 for each holy city purged or razed. Everyone can fight the Host, or
-  defend the holy cities.
-- Players can lower the counter by killing Sariel, but the card as a whole always adds at least 5. For
-  it to be able to end below zero, drop the +5 on arrival and make killing Sariel -8.
+**The Sea Recedes.** *Start:* unimproved Coast near Maenalus becomes Grassland, and Maenalus stands on
+dry land. Guards: three Drowns.
+- *Cleansed:* the land is permanent.
+- *Failed:* the sea returns, except under cities. Units move to the nearest land.
+- *Defiler:* the three Drowns join you.
 
-### The Long Night (70, was 100)
-- **Start:** three Beacons appear on unowned hills. From now on, for every civilization: -1 food on
-  every tile, and units heal only in cities.
-- **Hold:** the Long Night does not affect you.
-- **Cleanse** (light it): -2. The Beacon no longer protects its holder. When all three are lit, the
-  Long Night ends for everyone.
-- **Defile:** +2. The Long Night never affects you again, and can no longer end for anyone else.
-- **No resolve:** the Beacons stay until used.
-- *The best test of the idea:* keep the light, share it, or steal it.
+**The Scaled Kingdom.** *Start:* the Kingdom rises, as now, in the jungle or marsh nearest the Tomb,
+and garrisons it with two Lizardman Rangers. They are its units, not barbarians: at peace with it, you
+wait for them to leave or go to war.
+- *Cleansed:* the Kingdom remains, a neutral civilization like any other.
+- *Failed:* it declares war on its nearest neighbor.
+- *Defiler:* the Kingdom offers you peace and open borders, and two Lizardman Rangers join you.
 
-### Hellfire (80)
-- **Start:** five Hell Gates open on flat land outside city radii, spread across the land, each
-  guarded by three demon Champions (the Infernals', or barbarians if there are none).
-- **Until closed,** a Gate turns one more nearby tile to hell terrain each turn, up to 3 tiles away.
-- **Cleanse** (close it): -2, and the hell terrain it made reverts.
-- **Defile** (bind it): +2, and the Gate is yours: a demon Champion joins you every 10 turns while you
-  hold it.
-- **Resolve:** each open Gate, not bound: +2, and it becomes a permanent Hellfire lair.
-- **The Infernals** can bind Gates and cannot close them.
-- *Changed:* today each eligible flat tile has a 2% chance to become Hellfire. Five named Gates can
-  be fought over; a scatter cannot.
+**The Brood.** *Start:* a Spider Nest covers Yggdrasil. Guards: three Giant Spiders.
+- *Failed:* the Brood is born there as a civilization with the Spider Queen, as at 50 now. The second
+  stage at 50 goes, so 50 has an event of its own.
+- *Defiler:* the three Giant Spiders join you.
 
-### The Sky Falls (80)
-- **Start:** the ten largest cities are named. Two Star Altars appear on unowned land.
-- **Hold** when it resolves: your cities are spared, and the next largest are struck instead.
-- **Cleanse:** -3, and the five smallest cities on the list are spared. With both Altars cleansed, no
-  meteor falls.
-- **Defile:** +3, and a meteor strikes one city of your choice at once.
-- **Resolve:** the meteors strike as now. Each Altar left unheld: +1.
+**Volcanic Spring.** *Start:* a hill by each of the six largest cities is named, as now.
+- *Failed:* they erupt, as now.
+- *Defiler:* the hills by your cities do no harm, and still give their food.
 
-### Wrath (90)
-- **Start:** the Avatar of Wrath appears, and half of each civilization's living land units become
-  Enraged, as now.
-- **While he lives:** each turn, living land units within 2 tiles of him become Enraged, except world
-  units.
-- **Each city he razes:** +1.
-- **Killing him:** -6, and every Enraged unit recovers.
-- *Changed:* today he adds a raw 3 while he lives and gives it back when he dies. That goes, or
-  killing him would count twice.
+**Werewolf Moon.** *Start:* the Alpha, a stronger Greater Werewolf, appears at the Stones, and stays
+within 3 tiles.
+- *Failed:* three Ravenous Werewolves appear by each civilization's largest city, as now.
+- *Defiler:* none appear by yours, and the unit that defiled becomes a Greater Werewolf.
 
-### The Sundering (90)
-- **Start:** the cities that would secede are named: the quarter farthest from each capital, as now.
-- **Hold:** a named city stays if, when it resolves, 5 of its owner's land combat units (a full
-  squad) are in it.
-- **Resolve:** the other named cities secede as now. Each civilization that keeps all of its named
-  cities: -1. Each that splits: +1. At most 6 either way.
-- *The choice:* the armies that hold the far cities are missing from the front.
+**The Four Horsemen.** *Start:* the Horseman rides out of the Sepulcher. Each is an event of its own
+with its own 30 turns, so this one card is half the tally.
+- *Failed:* he is still alive after 30 turns. He stays in the world.
+- *Defiler (at the Sepulcher):* he never attacks you.
 
-### Apocalypse (90, was 100)
-- **Start:** four Seals appear on unowned land, as far apart as they can be.
-- **Cleanse:** -2, and the Apocalypse loses a quarter of its strength for everyone.
-- **Defile:** +2, and your own cities and units are spared. The Seal's quarter still strikes everyone
-  else.
-- **Resolve:** each Seal left or defiled is a quarter of today's effect (half of each city's
-  population, and a 61% chance for each living unit to die). Each Seal left: +1.
-- *Late and dangerous on purpose:* four defiled Seals take the counter from 90 to 98.
+**The Blade Returns.** *Start:* the Godslayer lies at Letum Frigus under four Greater Werewolves.
+- *Cleansed:* the Godslayer is destroyed.
+- *Failed:* the Godslayer stays there, for whoever takes it.
+- *Defiler:* takes the Godslayer.
 
-## 5. Why nothing is dealt at 100
+**The Falling of the Wings.** *Start:* the Scorched Host descends beside the Pyre, not beside the
+holiest civilization as now, with Sariel.
+- *Failed:* Sariel is still alive after 30 turns.
+- *Defiler (at the Pyre):* two Cinder Angels join you.
 
-From 100 the counter is frozen, so a card there can never meet requirement 2. Carcosa rising and the
-race for the lifeboats are that threshold's event. The Long Night moves to 70, which today is empty
-in every game without the Horsemen, and Apocalypse to 90. A game with the Horsemen has no Long Night.
+**The Long Night.** *Start:* -1 food on every tile, and units heal only in cities.
+- *While your unit stands at the Mirror:* you are exempt.
+- *Cleansed:* it ends.
+- *Failed:* it lasts for the rest of the game.
+- *Defiler:* exempt for the rest of the game.
 
-## 6. The AI
+**Hellfire.** *Start:* a Hell Gate opens at the Well, guarded by three demon Champions (barbarians,
+even with the Infernals in play). Each turn one more tile near it becomes hell terrain.
+- *Cleansed:* the Gate closes, and that terrain reverts.
+- *Failed:* Hellfire breaks out across the map, as now.
+- *Defiler:* the Gate is yours: a demon Champion joins you every 10 turns while you hold it.
 
-Without this the sites are free gains for the human, so each card ships with its part. Today the AI
-hunts lairs and barbarians within 6 turns' march, and does not weigh the cards.
+**The Sky Falls.** *Start:* the ten largest cities are named. The Ring lets any unit in while the
+event runs; otherwise it needs level 15, as now.
+- *Failed:* the meteors strike, as now.
+- *Defiler:* your cities are spared, and the next largest are struck instead.
 
-- **Which way:** the `Doom` route defiles. `HoldBack` and `Outlast` cleanse. Everyone else takes the
-  protection where a site gives it, defiles if the reward is worth more than a set amount to it and
-  the counter is under 60, and otherwise cleanses.
-- **Going there:** a site is a target for one squad when the battle forecast says it beats the guards
-  and it arrives before the event resolves.
-- **War over a site:** the AI does not declare war for one at first. It contests sites with those it
-  is already at war with.
+**Wrath.** *Start:* the Avatar of Wrath breaks out of the Prison. Half of each civilization's living
+land units become Enraged, as now.
+- *Cleansed:* he is dead, and every Enraged unit recovers.
+- *Failed:* he is still alive after 30 turns.
+- *Defiler (at the Prison):* he never attacks you, and your units recover.
 
-This is a reasonable start and not tuned; rules changes are not gated on AI performance (CLAUDE.md).
+**The Sundering.** *Start:* the cities that would secede are named.
+- *Cleansed:* none do.
+- *Failed:* they secede, as now.
+- *Defiler:* yours do not.
 
-## 7. What the player sees
+**Apocalypse, the final event.** Starts only with 5 events cleansed (section 2). Guards: the Avatar of
+Wrath if he lives, and demon Champions, one for each event that failed and at least two.
+- *Cleansed:* Armageddon is averted, and the game ends.
+- *Failed:* it strikes, as now, and Carcosa rises.
+- *Defiler:* your cities and units are spared.
 
-- On the start of an event: a message, and the sites marked on the map with the turns left.
-- On a unit that stands on a site: two buttons, each with its result. For a Hell Gate:
-  - `Close the Gate (3 turns)`: `Armageddon counter: -2. Nearby hell terrain reverts.`
-  - `Bind the Gate (3 turns)`: `Armageddon counter: +2. A demon Champion joins you every 10 turns while you hold the Gate.`
-- On the Armageddon screen: the running events first, with each site's holder and state.
-- `Cleanse`, `Defile`, and `Hold` are keywords, each with its own reminder box.
+## 7. The Endless Winter
 
-## 8. Building it
+Today Ascension wins when Armageddon's timer runs out. If Armageddon can be averted there may be no
+timer, so to be independent the Winter needs a clock of its own:
 
-1. **The Horsemen and Wrath.** Counter changes on a kill and on a razed city; no sites.
-2. **Sites, with Hellfire and Blight.** The shared rules of section 2, the two buttons, the AI's
-   part, and removing the reveal. These two cover all three verbs.
-3. **The rest,** a few at a time. The Long Night and Apocalypse move when they are built.
+- **It runs for 50 turns (Normal) from Ascension.** If Auric Ascended then lives, and his civilization
+  holds the city he ascended in, that civilization wins alone.
+- It neither waits for the events nor changes them. Whichever ending comes first ends the game: this
+  one, an averted Armageddon, or the lifeboats.
+- Everything else stays: Auric's death or the city's destruction ends it, Ascension adds 20 to the
+  counter, and one rival gets the Godslayer (its own, whatever became of the one at Letum Frigus).
 
-Known work in the code:
-- `world::counter_change_for_points` only raises the counter; it needs to lower it too.
-- Entering a lair destroys it (`unit/lifecycle.rs`), so a site needs its own improvement flag.
-- `DoomSlot::targets` is a list of tiles. A running event also needs its end turn and each site's
-  state, so the save format changes.
-- `doom.rs` has a test that every slot from 20 to 100 but 70 holds a card.
+## 8. The AI
 
-## 9. For the owner to decide
+Each event ships with a reasonable AI part; it is not tuned (CLAUDE.md).
 
-1. **Nothing at 100** (section 5): is moving The Long Night and Apocalypse right? The alternative is
-   to leave them there as the exceptions to requirement 2.
-2. **Who can defile:** any civilization, as written, or only evil ones? Recommended: any. The
-   temptation is the point, and it is strongest for those who do not want Armageddon.
-3. **Peace:** holding a site at peace blocks everyone else unless they declare war. Recommended: keep
-   it, since it makes wars with a reason. The other way is to let units fight over a site without war.
-4. **The Sundering** is the owner's own design (2026-11-08). Is a full squad the right price for
-   keeping a city?
+- **Which way:** the Elohim and the leader on score cleanse. The demonic side defiles. Everyone else
+  cleanses an event that would hurt it more than most, and otherwise defiles if it can get there first.
+  Once Armageddon is locked in, everyone weighs only the harm and the reward.
+- **Going there:** the site is a target for one squad when the battle forecast says it wins and it
+  arrives in time. The final event is a target for the main army of both sides.
+- **Elohim:** city sites near the eight features score higher from turn 1, and each event has a squad
+  on its way before it starts. `HoldBack` and `Outlast` become this plan.
+- **War over a site:** only for the final event, at first.
+
+## 9. What the player sees
+
+- The top bar's counter gains the tally: `Cleansed 3, Failed 1`.
+- The Armageddon screen: a row for each event with its threshold, site, and result; unknown ones face
+  down; then `Averted: 5 of 8 cleansed, then the final event` or `Armageddon is locked in`.
+- On a unit at a site: `Cleanse (3 turns)` and `Defile (3 turns)`, each with its result.
+- `Cleanse`, `Defile`, and `Averted` are keywords, each with its own reminder box.
+
+## 10. Building it
+
+1. **The tally and the final event,** with events that already have a unit to kill: the Horsemen and
+   Wrath. The deal moves into map making, and the features needed are always placed.
+2. **Sites:** cleansing, defiling, guards, and the simplest cards (Blight, Hellfire, the Sundering).
+3. **The rest of the cards,** the Elohim's knowledge, the Winter's clock, and the AI's plan.
+
+These go to `master` together: with only some cards converted the tally cannot be won or lost fairly.
+
+Known work:
+- The save format: each event's site, state, and end turn.
+- `GAMEOPTION_NO_UNIQUE_IMPROVEMENTS` cannot stay as it is. Either it goes, or it leaves out only the
+  features without an event.
+- **No Barbarians** leaves out the cards that need them, so some thresholds have no event. The rule is
+  "more than half" for that reason.
+- docs/ARMAGEDDON_ENDING.md: the turn limit's victory, what happens at 100, and the Endless Winter.
+
+## 11. For the owner to decide
+
+1. **The Endless Winter's own clock** (section 7): is that what "independent" means, and is 50 turns
+   right?
+2. **The Four Horsemen are four of the eight events.** Killing all four nearly averts Armageddon, and
+   losing all four locks it in. Recommended: keep it, as the most dramatic game the deck can deal. The
+   other way is to count them as one, and let the tally be out of five.
+3. **5 of 8:** a first value. It allows three failures.
