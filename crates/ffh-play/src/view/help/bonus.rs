@@ -367,9 +367,9 @@ mod tests {
             let t = effects(d, bn);
             assert!(!t.split(NEWLINE).any(|l| l.contains("(with ") && l.contains("Desert Shrine")), "{t}");
         }
-        // Marble speeds up wonders (counted) and the gargoyles (named).
+        // Marble doubles the speed of wonders (counted), and speeds up two more and the gargoyles (named).
         let marble = bonus("BONUS_MARBLE");
-        assert!(marble.contains("[ICON_BULLET]Double Production Speed of 10 buildings, units, or rituals") && marble.contains("[ICON_BULLET]+25% Production of [COLOR_UNIT_TEXT]"), "{marble}");
+        assert!(marble.contains("[ICON_BULLET]Double Production Speed of 8 buildings, units, or rituals") && marble.contains("[ICON_BULLET]+50% Production of [COLOR_BUILDING_TEXT]Heron Throne[COLOR_REVERT] and [COLOR_BUILDING_TEXT]The Standing Stones[COLOR_REVERT]") && marble.contains("[ICON_BULLET]+25% Production of [COLOR_UNIT_TEXT]"), "{marble}");
         // The only unit with an affinity for bananas, the Gurid, never appears (the audit's F1224).
         assert!(!bonus("BONUS_BANANA").contains("affinity"), "{}", bonus("BONUS_BANANA"));
         // Raw mana is only the placement template; it offers no sphere conversions.

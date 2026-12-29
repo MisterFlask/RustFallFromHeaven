@@ -240,6 +240,12 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   about 4 gold a turn at turn 100, and its leaders already held more gold than most; this pays from the
   first city and is a choice each time (docs/SPECIALTIES.md, section 2). A game saved before it offers the
   perks on its next turn.
+- **Early wonders cost more and lean on resources** (2026-12-28, the owner's request; docs/START.md,
+  "The first turns"). The Standing Stones, the Patrian Kiln, the First Hearth and the Wayfarer's
+  Cairn cost 240 hammers (150-160) and the Heron Throne 375 (250); each of a wonder's two resources
+  gives +50% production (+100%). The Standing Stones take Ivory instead of Incense, which came too
+  late to help, and the Heron Throne takes Fish beside Marble. The interface shows which of them the
+  player has connected or in its borders.
 - **Raiders gain gold for kills and raid with more squads** (2026-12-28, the owner's request).
   `TRAIT_RAIDERS` has `gold_from_kill` 3: 3 gold for each enemy unit its units kill, except animals, on
   top of a unit's own `gold_from_combat`; and `raid_war_squads` 2: its side of a raid war may have 4
@@ -409,8 +415,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   - *Workers:* a Road needs no technology (was Exploration); Camps, and the Deer, Fur and Ivory they
     connect, come at Exploration (was Hunting).
   - *Dens* pay 75 gold when cleared (40 before; "A guarded den near every start" below).
-  - *Four world wonders at the root technologies*, each at double speed with either of its
-    resources: the Standing Stones (Ancient Chants, 150 hammers; Marble or Incense): a free Monument
+  - *Four world wonders at the root technologies*, each faster with either of its
+    resources (costs and resources since 2026-12-28: above): the Standing Stones (Ancient Chants, 150 hammers; Marble or Incense): a free Monument
     in every city of the owner; the Patrian Kiln (Crafting, 160; Gold or Wine): workers 50% faster,
     +2 production; the First Hearth (Agriculture, 160; Wheat or Cow): +1 population and +1 health in
     every city, +2 food; the Wayfarer's Cairn (Exploration, 150; Deer or Fur): Mobility I and Sentry

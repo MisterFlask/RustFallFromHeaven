@@ -53,6 +53,7 @@ pub mod rituals;
 pub mod sea;
 pub mod seas;
 pub mod speech;
+pub mod speeds;
 pub mod squads;
 pub mod trade;
 pub mod text;

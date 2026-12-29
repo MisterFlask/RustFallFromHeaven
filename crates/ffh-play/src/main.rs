@@ -762,6 +762,7 @@ fn cmd_stage(args: &[String]) {
         "engagement-innate" => ffh_play::stage::engagement_innate(dir),
         "specialties" => ffh_play::stage::specialties(dir),
         "specialties-details" => ffh_play::stage::specialties_details(dir),
+        "wonder-resources" => ffh_play::stage::wonder_resources(dir),
         kind @ ("siege-hunger" | "siege-starvation" | "siege-relief" | "siege-attacker") => ffh_play::stage::siege(dir, kind),
         kind @ ("raid-order" | "raid-order-doviello" | "raid-overrun" | "raid-contested") => ffh_play::stage::raid(dir, kind),
         kind @ ("trade-ready" | "trade-routes" | "trade-closed" | "trade-raid") => ffh_play::stage::trade_scene(dir, kind),

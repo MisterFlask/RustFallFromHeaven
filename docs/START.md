@@ -61,12 +61,19 @@ wonders"):
 - **The Road needs no technology and the Camp comes at Exploration** (docs/WORKS.md).
 - **A World Wonder at each root technology**, each with +1 Great Person point a turn:
 
-| Wonder | Technology | Cost | Effect | Great Person | Double speed with |
+| Wonder | Technology | Cost | Effect | Great Person | +50% production with each of |
 |---|---|---|---|---|---|
-| Standing Stones | Ancient Chants | 150 | a free Monument in every city, +4 culture | Prophet | Marble, Incense |
-| Patrian Kiln | Crafting | 160 | +2 production, +50% worker speed, +2 culture | Engineer | Gold, Wine |
-| First Hearth | Agriculture | 160 | +2 food, +2 culture; +1 health and +1 population in every city | Merchant | Wheat, Cow |
-| Wayfarer's Cairn | Exploration | 150 | units trained here get Mobility I and Sentry, recon units +3 XP; +2 culture | Merchant | Deer, Fur |
+| Standing Stones | Ancient Chants | 240 | a free Monument in every city, +4 culture | Prophet | Marble, Ivory |
+| Patrian Kiln | Crafting | 240 | +2 production, +50% worker speed, +2 culture | Engineer | Gold, Wine |
+| First Hearth | Agriculture | 240 | +2 food, +2 culture; +1 health and +1 population in every city | Merchant | Wheat, Cow |
+| Wayfarer's Cairn | Exploration | 240 | units trained here get Mobility I and Sentry, recon units +3 XP; +2 culture | Merchant | Deer, Fur |
+
+  **Dear, with resources that say whose they are** (2026-12-28, the owner's idea): they cost 150-160
+  at +100% with each resource. Now 240 at +50% each, so with one resource a wonder costs about what
+  it did with none, and with both 120. The Heron Throne (Fishing, 375; Marble, Fish) follows the
+  same rule. The production list and the tech inspector show each resource as a chip: lit when
+  connected, dashed when in the borders and not connected, dim otherwise (`view/speeds.rs`,
+  `assets/app/speeds.js`).
 
 - **Clearing a start den pays 75 gold** (it was 40; docs/MAPGEN.md, "Start dens").
 

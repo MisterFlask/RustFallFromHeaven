@@ -960,14 +960,20 @@ mod tests {
     #[test]
     fn controller_choice_applies_only_that_offer_and_invalid_choice_uses_first() {
         use crate::controller::Controller;
+        use std::sync::atomic::{AtomicBool, Ordering};
         use std::sync::Arc;
         struct Pick {
+            asked: AtomicBool,
             choice: usize,
             options: Vec<LairOutcome>,
             before: Vec<u8>,
         }
         impl Controller for Pick {
             fn choose_lair_outcome(&self, g: &Game, _p: PlayerId, _u: UnitId, _tier: LairTier, options: &[LairOutcome]) -> usize {
+                // The Depths explore again and ask again: answered as the default controller does.
+                if self.asked.swap(true, Ordering::Relaxed) {
+                    return 0;
+                }
                 assert_eq!(options, self.options);
                 assert_eq!(g.save(), self.before, "neither offer has taken effect when asked");
                 self.choice
@@ -989,7 +995,7 @@ mod tests {
                 let destroy = lair_destroy_chance(tier, selected.key());
                 let mut actual = Game::load(base.d, &saved).unwrap();
                 let owner = actual.units[u].owner;
-                actual.controllers[owner] = Arc::new(Pick { choice, options, before });
+                actual.controllers[owner] = Arc::new(Pick { asked: AtomicBool::new(false), choice, options, before });
                 assert_eq!(actual.lair_explore_tier(u, tier), destroy);
                 assert_eq!(actual.save(), expected.save(), "{tier:?}, choice {choice}");
             }

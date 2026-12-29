@@ -276,12 +276,13 @@ fn palisade_production_traits_and_defense() {
 }
 
 #[test]
-fn early_root_tech_wonders() {
+fn early_wonders() {
     let cases = [
-        ("BUILDING_STANDING_STONES", "TECH_ANCIENT_CHANTS", 150, ["BONUS_MARBLE", "BONUS_INCENSE"]),
-        ("BUILDING_PATRIAN_KILN", "TECH_CRAFTING", 160, ["BONUS_GOLD", "BONUS_WINE"]),
-        ("BUILDING_FIRST_HEARTH", "TECH_AGRICULTURE", 160, ["BONUS_WHEAT", "BONUS_COW"]),
-        ("BUILDING_WAYFARERS_CAIRN", "TECH_EXPLORATION", 150, ["BONUS_DEER", "BONUS_FUR"]),
+        ("BUILDING_STANDING_STONES", "TECH_ANCIENT_CHANTS", 240, ["BONUS_MARBLE", "BONUS_IVORY"]),
+        ("BUILDING_PATRIAN_KILN", "TECH_CRAFTING", 240, ["BONUS_GOLD", "BONUS_WINE"]),
+        ("BUILDING_FIRST_HEARTH", "TECH_AGRICULTURE", 240, ["BONUS_WHEAT", "BONUS_COW"]),
+        ("BUILDING_WAYFARERS_CAIRN", "TECH_EXPLORATION", 240, ["BONUS_DEER", "BONUS_FUR"]),
+        ("BUILDING_HERON_THRONE", "TECH_FISHING", 375, ["BONUS_MARBLE", "BONUS_FISH"]),
     ];
     for (name, prereq, cost, bonuses) in cases {
         let b = building(name);
@@ -290,7 +291,7 @@ fn early_root_tech_wonders() {
         assert_eq!(b.prereq_and_tech, Some(tech(prereq)), "{name} tech");
         assert_eq!(b.production_cost, cost, "{name} cost");
         for bon in bonuses {
-            assert_eq!(b.bonus_production_modifier[bonus(bon)], 100, "{name} double speed with {bon}");
+            assert_eq!(b.bonus_production_modifier[bonus(bon)], 50, "{name} +50% with {bon}");
         }
     }
     assert_eq!(building("BUILDING_STANDING_STONES").free_building_class, Some(bct("BUILDINGCLASS_MONUMENT")));

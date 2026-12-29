@@ -86,11 +86,31 @@ fn copies(g: &Game, p: PlayerId, class: BuildingClassType) -> usize {
 
 /// The chance (percent) that a civilization that learns world wonder `b`'s technology now builds
 /// it: 30 for the first to know it, 15 for the second, 10 for the third. Counted over 47 games: 27,
-/// 16, 10, 9, 5 and 1 for the first to the sixth (docs/AI_LOG.md).
-fn wonder_odds(g: &Game, p: PlayerId, b: BuildingType) -> i32 {
+/// 16, 10, 9, 5 and 1 for the first to the sixth (docs/AI_LOG.md). The resources that speed it up
+/// move the odds, as they decide the race: two thirds of the count with none of them, 4/3 with all.
+pub(super) fn wonder_odds(g: &Game, p: PlayerId, b: BuildingType) -> i32 {
+    let (have, most) = wonder_speed(g, p, b);
     let (team, barbarians) = (g.players[p].team, g.barbarian_team());
     let tech = g.d.buildings[b].prereq_and_tech;
-    30 / (1 + g.team_ids().into_iter().filter(|&t| t != team && t != barbarians && g.team_is_alive(t) && g.team_is_has_tech(t, tech)).count() as i32)
+    let rivals = g.team_ids().into_iter().filter(|&t| t != team && t != barbarians && g.team_is_alive(t) && g.team_is_has_tech(t, tech)).count() as i32;
+    30 * (100 + have) / (100 + most / 2) / (1 + rivals)
+}
+
+/// The production percent `p`'s resources give building `b` (one in its borders and not connected
+/// yet at half), and the most all of `b`'s resources give.
+fn wonder_speed(g: &Game, p: PlayerId, b: BuildingType) -> (i32, i32) {
+    let (mut have, mut most) = (0, 0);
+    for (bonus, &n) in g.d.buildings[b].bonus_production_modifier.iter_enumerated().filter(|&(_, &n)| n > 0) {
+        most += n;
+        have += if g.player_has_bonus(p, bonus) {
+            n
+        } else if g.player_has_bonus_in_borders(p, bonus) {
+            n / 2
+        } else {
+            0
+        };
+    }
+    (have, most)
 }
 
 /// Value the same legal copies for the small lookahead estimate and the full score.
