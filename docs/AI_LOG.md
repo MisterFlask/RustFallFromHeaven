@@ -21,6 +21,28 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## Why ready armies are not staged: traced (2026-12-29; nothing changed)
+
+- **What for.** After the two entries below, a prepared war still stands with its army ready and too few of it at the
+  gathering city. 24 games (seeds 1-24, 6 civilizations, The Marches, Standard, 300 turns): 732 such turns in 92 wars,
+  after the fifth turn of preparation. Every stack away from the gathering city was logged with why.
+- **Not the cause:** the gathering city moving about (10 of 726 turns).
+- **The causes**, by share of the soldiers away, and the turns on which those soldiers alone would have made two thirds:
+
+  | | share | enough alone | wars |
+  |---|---|---|---|
+  | a way to the target, but over 24 plots from it (`WAR_REACH`): left out of the operation, idle | 28% | 269 | 38 |
+  | in the operation and closer that turn: on the march | 14% | 161 | 69 |
+  | the campaign has no target | 12% | 88 | 11 |
+  | in the operation but not closer (no field job, defending, healing) | 16% | - | - |
+  | no way to the target or the gathering city | 8% | 66 | 10 |
+  | in the operation, but the gathering city, chosen for the nearest stack, has no way for this one | 8% | 61 | 8 |
+  | on another landmass | 8% | 73 | 15 |
+  | the group's head is not a field unit | 3% | 36 | 28 |
+
+- **Next:** while a war is prepared, take every stack with a way to the target, however far (`op_groups`): nothing is
+  lost by marching before the war, and the 24 plots are there for a war under way.
+
 ## Trade routes count when a war is chosen (2026-12-28; kept)
 
 - **What for.** The entry below: more turns at war cost a fifth of the commerce at turn 200, nearly all of it trade
