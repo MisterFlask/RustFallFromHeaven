@@ -78,6 +78,11 @@ fn scaled(g: &Game, turns: i32) -> i32 {
     (turns * g.d.game_speeds[g.game_speed_type()].victory_delay_percent / 67).max(1)
 }
 
+/// The turns a war is given to take a city ([`SPIKE_WAR_TURNS`] at this game's speed).
+pub(crate) fn war_turns(g: &Game) -> i32 {
+    scaled(g, SPIKE_WAR_TURNS)
+}
+
 /// Does `p` play by a plan: an AI civilization that is nobody's vassal?
 fn plans(g: &Game, p: PlayerId) -> bool {
     let pl = &g.players[p];

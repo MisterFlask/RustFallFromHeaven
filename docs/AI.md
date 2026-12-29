@@ -1650,7 +1650,12 @@ army decision of each `play_turn` call (nothing outside `Game` is remembered).
   to look). Once the stack reaches the assembly ring and the real defenders show, the strike /
   step-back decision above applies. Measured (seeds 1-8, turn 300): barb towns taken 5 -> 8 with
   losses to barbarians flat (8 -> 9) and the economy unchanged.
-- *Commitment*: at war every stack on the landmass within 24 plots with a way to the target; against barbarians the
+- *Commitment*: against a civilization, the stacks on the landmass worth their march (`worth_the_march`, since
+  2026-12-29; before, all within 24 plots). The march is counted in turns over the ground the stack would walk (`Ways::march`:
+  roads, terrain, closed land, its moves). A soldier is worth the turns of war it will be there for: the 30 a war is given to
+  take a city (`grand_plan::war_turns`), and before the declaration what is left of the longest preparation (40). Taken by the
+  length of their march, stacks are worth all of it up to the army the war wants, and past that as much less as there are too many;
+  one already on its way counts in full. Against barbarians the
   nearest stacks until they hold twice the force needed (plus those already on their way).
 - *Phases*: **Gather** (the force falls short, or the war is not declared yet): at war the
   stacks wait in the rally city (ours nearest the target that the first of them has a way to, `campaign::rally_city`; a stack without a way there has other work); against a barbarian town they stay

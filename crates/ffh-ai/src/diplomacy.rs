@@ -350,6 +350,16 @@ pub fn army_needed_for_war(g: &Game, p: PlayerId, target: TeamId) -> i32 {
     (4 + g.player_squad_places(p) + g.players[p].cities.len() as i32 / 2 + their_cities / 2).min(14)
 }
 
+/// The turns a war on `target` is prepared at most (the Endless Winter's timer runs: fewer against its
+/// holder).
+pub(crate) fn longest_wait(g: &Game, p: PlayerId, target: TeamId) -> i32 {
+    if crate::ending::no_peace(g, p, target) {
+        crate::ending::THRONE_WAIT
+    } else {
+        40
+    }
+}
+
 /// The team we are preparing war against (C++ `WARPLAN_PREPARING_*`).
 pub fn preparing_target(g: &Game, team: TeamId) -> Option<TeamId> {
     g.team_ids().into_iter().find(|&o| o != team && g.team_is_alive(o) && !g.teams[team].at_war[o] && g.team_ai_is_sneak_attack_preparing(team, o))
@@ -642,8 +652,7 @@ pub fn manage(g: &mut Game, v: &View) {
         if waited >= 5 && !(ready && staged) {
             crate::trace!(g, p, "war on team {:?} not declared yet: army {} of {}, spike's attackers together {}, staged {} (prepared {} turns)", target, army, needed, crate::grand_plan::mustered(g, p, target), staged, waited);
         }
-        // (The Endless Winter's timer runs: a shorter wait against its holder.)
-        let longest = if crate::ending::no_peace(g, p, target) { crate::ending::THRONE_WAIT } else { 40 };
+        let longest = longest_wait(g, p, target);
         // On the last turn of our casus belli a ready army does not wait to be staged: from the next
         // turn on the war would cost the full war weariness and bring in the target's pact partners.
         let last_turn = by_land && g.team_casus_belli(team, target).is_some_and(|c| c.until.is_some_and(|u| u <= turn));
