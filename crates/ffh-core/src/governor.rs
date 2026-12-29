@@ -337,7 +337,7 @@ mod tests {
         }
     }
 
-    /// The Sages city perk's +1 research counts in the worth of every specialist of its city.
+    /// The Sages city perk's research counts in the worth of every specialist of its city.
     #[test]
     fn the_sages_perk_raises_the_worth_of_a_specialist() {
         let d = ffh_data::global();
@@ -353,7 +353,7 @@ mod tests {
         g.cities[c].specialty = None;
         let (plain, one) = (g.city_specialist_citizen_value(c, &w, sage), research(&g));
         g.cities[c].specialty = Some(crate::city::specialties::SAGES);
-        assert_eq!(research(&g), one + 1);
+        assert_eq!(research(&g), one + crate::city::specialties::PERK_SPECIALIST_RESEARCH);
         assert!(g.city_specialist_citizen_value(c, &w, sage) > plain);
     }
 
@@ -539,7 +539,7 @@ impl Game {
                 }
                 count += to_add;
                 extra_specialists -= to_add;
-                if count > max && !self.player_is_specialist_valid(owner, s) {
+                if count > max && !self.city_specialist_unlimited(c, s) {
                     extra_specialists += count - max;
                     count = max;
                 }
@@ -568,7 +568,7 @@ impl Game {
             // fill become Citizens, as `city_is_specialist_valid` allows. A type its owner has chosen
             // by hand keeps to its slots.)
             let default = s.i() == self.d.defines.default_specialist;
-            let unlimited = default || self.player_is_specialist_valid(owner, s);
+            let unlimited = default || self.city_specialist_unlimited(c, s);
             let max_more = if unlimited { i32::MAX } else { (city.max_specialist_count[s] - city.specialist_count[s]).max(0) };
             if max_more == 0 {
                 continue;

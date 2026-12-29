@@ -4,7 +4,7 @@
 //! Building a city screen leaves the save bytes as they were (tests/purity.rs): ffh-core's
 //! `&self` functions, the happiness reads included, write nothing.
 
-use ffh_core::city::specialties::{CULTURE, RELIGIONS};
+use ffh_core::city::specialties::CULTURE;
 use ffh_core::ids::*;
 use ffh_data::*;
 
@@ -289,17 +289,7 @@ fn commerce_parts(g: &ffh_core::game::Game, c: CityId, k: CommerceType) -> [i32;
     let city = &g.cities[c];
     let player = &g.players[city.owner];
     let specialists: i32 = g.d.specialists.keys().map(|s| 100 * (city.specialist_count[s] + city.free_specialist_count[s]) * g.city_specialist_commerce(c, s, k)).sum();
-    // The city perk of the religions.
-    let perk = if g.city_has_specialty(c, RELIGIONS) {
-        g.city_religion_count(c)
-            * match k {
-                CommerceType::COMMERCE_CULTURE => 2,
-                CommerceType::COMMERCE_GOLD => 1,
-                _ => 0,
-            }
-    } else {
-        0
-    };
+    let perk = g.city_specialty_religion_commerce(c, k);
     [
         g.city_commerce_from_percent(c, k, g.city_yield_rate(c, YieldType::YIELD_COMMERCE) * 100),
         specialists,

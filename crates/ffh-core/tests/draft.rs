@@ -161,3 +161,22 @@ fn a_host_copying_the_bannor_cannot_draft_and_outposts_are_excluded() {
     g.cities[c].outpost = true;
     assert_eq!(g.city_draft(c).select(None).unwrap_err(), DraftRefusal::Outpost);
 }
+
+/// The perk's own draft leaves 3 population, and comes back in 10 turns scaled as training is.
+#[test]
+fn citizen_militia_drafts_from_small_cities_at_the_games_speed() {
+    let (mut g, c) = city(false, 4);
+    g.cities[c].specialty_options = vec![(DRAFT, None, None)];
+    assert!(!g.city_can_conscript(c));
+    assert!(g.city_choose_specialty(c, 0));
+    for (speed, turns) in [("GAMESPEED_QUICK", 7), ("GAMESPEED_NORMAL", 10), ("GAMESPEED_MARATHON", 20)] {
+        g.setup.game_speed = g.d.t(speed);
+        assert_eq!(g.specialty_draft_turns(), turns);
+    }
+    g.setup.game_speed = g.d.t("GAMESPEED_NORMAL");
+    assert!(g.city_draft_unit(c, None).is_some());
+    assert_eq!(g.cities[c].population, 3);
+    g.cities[c].drafted = false;
+    g.cities[c].specialty_draft_turn -= 10;
+    assert_eq!(g.city_draft(c).select(None).unwrap_err(), DraftRefusal::Population(4));
+}

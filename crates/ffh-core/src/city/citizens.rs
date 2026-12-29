@@ -694,7 +694,7 @@ impl Game {
             return 0;
         }
         let food_rate = self.city_yield_rate(c, YieldType::YIELD_FOOD);
-        let mut difference = if self.city_is_food_production(c) {
+        let mut difference = if self.city_production_stops_growth(c) {
             (food_rate - self.city_food_consumption(c, false, 0)).min(0)
         } else {
             food_rate - self.city_food_consumption(c, false, 0)
@@ -1550,7 +1550,7 @@ impl Game {
     pub fn city_is_specialist_valid(&self, c: CityId, specialist: SpecialistType, extra: i32) -> bool {
         let city = &self.cities[c];
         (city.specialist_count[specialist] + extra) <= city.max_specialist_count[specialist]
-            || self.player_is_specialist_valid(city.owner, specialist)
+            || self.city_specialist_unlimited(c, specialist)
             || specialist.i() == self.d.defines.default_specialist
     }
 
@@ -1748,7 +1748,7 @@ impl Game {
             // AI_isEmphasizeAvoidGrowth(). This game's outposts (docs/NAVAL.md, 9.2) stop at
             // `OUTPOST_MAX_POP`.
             let growth = self.city_population_growth(c);
-            if self.city_ai_stop_growth(c) || self.city_outpost_full(c) || growth == 0 {
+            if self.city_ai_stop_growth(c) || self.city_outpost_full(c) {
                 let threshold = self.city_growth_threshold(c);
                 self.cities[c].food = threshold;
             } else {
@@ -2011,7 +2011,7 @@ impl Game {
         if self.city_ai_is_emphasize_avoid_growth(c) {
             return true;
         }
-        if self.city_is_food_production(c) {
+        if self.city_production_stops_growth(c) {
             return true;
         }
         if self.city_is_disorder(c) {

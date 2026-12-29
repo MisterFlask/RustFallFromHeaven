@@ -78,26 +78,32 @@ against them before it is added.
   do not reserve entries. With fewer than three unused eligible entries, all remaining unused
   entries appear and repeats fill the offer. Each offer still has three distinct entries.
 - The unit-class XP effect is one pool entry; its class is drawn from trainable unit combats
-  when offered and saved with the offer. The naval entry requires a coast. The food
+  when offered and saved with the offer. The naval entry requires a coast, the religions entry a
+  religion in the city, the settlers entry land left to settle (`Game::player_has_city_site`: a
+  revealed plot the player can found on with 8 unowned land tiles that yield food in reach), and
+  the mana entry a typed mana the player has none of. The food
   and double growth entries are not offered to a player that ignores food (Fallow), whose cities
   never grow by food. The mana entry rolls one typed mana source when offered; its type is shown before selection and saved with it.
 - Captured cities keep their chosen perk; it counts against the new owner's offers.
   Captures may create duplicates already held. Pending offers transfer and refresh as needed.
 - Units retain their training effects after leaving the city and through upgrades. Settler
   growth and naval movement are tracked on the trained unit.
-- The draft perk grants one extra draft per 10 game turns (population and normal city
-  eligibility still apply), with no unhappiness. Civic drafts remain available between these
+- The draft perk grants one extra draft per 10 turns at Normal speed (7 at Quick, scaled as unit
+  costs are; the first at once), leaving at least 3 population (normal city eligibility still applies), with no unhappiness. Civic drafts remain available between these
   extra drafts, using the civic's normal cost and unhappiness. At most one draft per city/turn.
 - Gold rushing requires no civic and costs half; ritual restrictions still apply. Population
   rushing always has access and causes no unhappiness. Existing population limits still apply.
 - Full healing (Sanctuary: `Friendly units in this city heal fully each turn.`) is blocked by an
   invested city's Hunger (docs/SIEGES.md) and a Blizzard, as any healing is; until supply lines were removed
-  (2026-11-29) it also needed supply. Movement doubles valid movement inside the friendly city's
+  (2026-11-29) it also needed supply. While the city is
+  besieged its guards are not healed by the perk (docs/SIEGES.md: guards do not heal). Movement doubles valid movement inside the friendly city's
   owned cultural radius; forced stops (such as an enemy border effect) still apply.
 - AI cities choose from the same offers, by what each is worth to the city as it is, in the AI's
   building points (`ffh-ai/src/specialty.rs`: food and growth by the city's room, wonders in the most
   productive cities, Sages by its specialists, unit experience by the share of its units it reaches,
-  healing near a rival), the draft last (only the Bannor AI drafts). The AI hurries in a city with a rushing
+  healing near a rival), the draft by the unit's hammers
+  less the food of its citizens, for a third of the time; the AI uses it in peril, at war, and where
+  citizens are idle). The AI hurries in a city with a rushing
   perk without the civic, by its usual tests (`empire::hurry`). Rules are not gated on AI tuning.
 
 ### City-screen UX
@@ -133,35 +139,35 @@ Numbers are first guesses. Entries marked *owner* are the owner's own examples.
 
 | Title | Icon | Effect |
 |---|---|---|
-| [Class] Academy | XP star | +3 training XP for the rolled class |
+| [Class] Academy | XP star | +5 training XP for the rolled class |
 | Master Builders | Construction | Faster wonders |
 | Pioneers | Found city | Settler training and size-2 new cities |
 | Great Minds | Great person | Double Great Person points |
-| Scholars' Guild | Research flask | Research from specialists |
+| Scholars' Guild | Research flask | Research from specialists, unlimited Sages |
 | City of Arts | Culture notes | More culture |
 | Sacred Crossroads | Religion | Culture and gold from religions |
-| Fleet Academy | Sea patrol | Faster naval units |
+| Fleet Academy | Sea patrol | Faster, more experienced naval units |
 | Sanctuary | Healing | Full healing |
 | Swift Roads | Road | Double local movement |
-| Abundance | Food sheaf | +5 food |
+| Abundance | Food sheaf | +3 food |
 | Willing Hands | Hurry | Population rushing without unhappiness |
 | Citizen Militia | Strength | Additional drafts |
 | Shrewd Buyers | Gold | Half-price gold rushing |
 | [Typed Mana] Source | Rolled mana sphere | One typed mana source |
-| Growing Together | Population | Double growth up to happiness limit |
+| Growing Together | Population | Double growth while happiness has room |
 
 ### 3.1 Changes what the city builds
 
 | # | Perk | Needs |
 |---|---|---|
-| 1 | [Class] units trained here get +3 XP. *(owner, as Melee)* | a trainable class |
+| 1 | [Class] units trained here get +5 XP. *(owner, as Melee)* | a trainable land class: rolled from the three its owner has most soldiers of |
 | 2 | Wonders are built here at 1.5x speed. *(owner)* | |
-| 3 | Settlers trained here do not stop growth, and the cities they found start at size 2. | |
+| 3 | This city keeps growing while it trains settlers, and the cities they found start at size 2. | land left to settle |
 | 4 | Great Person points are doubled here. | |
-| 5 | Each specialist in this city gives +1 research. | |
+| 5 | Each specialist in this city gives +2 research. This city can have unlimited Sages. | |
 | 6 | 1.5x culture in this city. *(owner)* | |
-| 7 | Each religion in this city gives +2 culture and +1 gold. | |
-| 8 | Naval units trained here get +1 movement. | coast |
+| 7 | Each religion in this city gives +3 culture and +3 gold. | a religion in the city |
+| 8 | Naval units trained here get +1 movement and +3 XP. | coast |
 
 ### 3.2 Changes how the city is used
 
@@ -169,7 +175,7 @@ Numbers are first guesses. Entries marked *owner* are the owner's own examples.
 |---|---|---|
 | 9 | Friendly units in this city heal fully each turn. | |
 | 10 | Friendly units move at double speed in this city's cultural radius. *(owner)* | |
-| 11 | This city gains +5 food each turn. *(owner)* | |
+| 11 | This city gains +3 food each turn. *(owner)* | |
 
 Food is the one flat yield in the pool: it changes how a city is run (specialists, population
 rushing), where health, happiness and the other flat yields do not.
@@ -181,20 +187,40 @@ Each has its access and an extra on top (principle 6).
 | # | Perk | Rule |
 |---|---|---|
 | 12 | This city can always rush production with population, and rushing here causes no unhappiness. *(owner, the access)* | |
-| 13 | This city can draft one unit every 10 turns with no unhappiness. | In addition to civic drafts. |
+| 13 | This city can draft one unit every 10 turns (Normal speed) with no unhappiness, leaving at least 3 population. | In addition to civic drafts. |
 | 14 | Rushing production with gold costs half here. | No civic required. |
 
 ### 3.4 Added by the owner
 
 | Perk | Rule |
 |---|---|
-| This city provides 1 [typed mana]. | Roll a typed mana resource with the offer; show its type before selection. Grant one connected source through the existing resource network. Captures keep the same type. |
-| When this city grows, it gains 2 population, up to its happiness limit. | One food threshold triggers one growth event. Gain 2 when there is room, 1 when one happy slot remains, and 0 at or above the happiness limit. Existing growth controls still apply; starvation and scripted population changes do not double. |
+| This city provides 1 [typed mana]. | Roll a typed mana resource its owner has none of with the offer; show its type before selection. Grant one connected source through the existing resource network. Captures keep the same type. |
+| When this city grows, it gains 2 population if its happiness limit has room for both. | One food threshold triggers one growth event. Gain 2 when there is room for both, else 1, as any city. Existing growth controls still apply; starvation and scripted population changes do not double. |
 
 ### 3.5 Not yet placed
 
 - A free specialist in this city (Engineer, Sage, Merchant). *(owner)* It is small next to the
   rest of the pool. To decide: keep it as it is, or make it two specialists.
+
+### 3.6 The balance audit of 2026-12-29
+
+Seven all-AI Quick games on a Standard map (427 choices) showed one outlier and several entries that
+did nothing for the city that drew them; the owner approved the changes, whose numbers are first
+guesses. At the choice a city made a median 10 food, had 4 population and no specialist, and 49% had
+no religion.
+
+| Perk | Before | Now | Why |
+|---|---|---|---|
+| Abundance | +5 food | +3 | half again a city's food at once; taken 40 of 41 times |
+| Pioneers | the settler lost the city's food | the food counts for both; needs land | settlers came slower, against principle 4 |
+| Sanctuary | healed guards under siege | does not | against the siege rules and the city screen |
+| Scholars' Guild | +1 research | +2, unlimited Sages | a median +1 research |
+| Sacred Crossroads | +2 culture, +1 gold | +3, +3; needs a religion | blank in half the cities |
+| [Class] Academy | +3 XP, any trainable class | +5 (two levels), a fielded class | one level, often for a class never built |
+| Fleet Academy | +1 movement | and +3 XP | ships are 5% of units trained |
+| Citizen Militia | 5 population left, 10 turns | 3 left, scaled by speed | 69% of cities were too small |
+| Growing Together | no growth at the happiness limit | grows by 1 | worse than no perk there |
+| [Typed Mana] Source | any type | a type its owner lacks | a second copy adds little |
 
 ## 4. Cut, and why
 

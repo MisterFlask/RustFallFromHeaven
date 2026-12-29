@@ -7,6 +7,7 @@
 //!   still angry from the last one is not drafted again, and at the full anger (all but the Bannor)
 //!   only a city whose garrison the threat overwhelms (`oracle::garrison_endangered`) or that is
 //!   besieged is.
+//! - **A city perk's draft** costs no happiness: also used at war, or where citizens are idle.
 //! - **A Crusade** (the Bannor) also turns idle citizens into soldiers for the field.
 
 use ffh_core::game::Game;
@@ -38,6 +39,7 @@ pub(crate) fn turn(g: &mut Game, v: &View) {
             g.unit_ai_set_unit_ai_type(u, UnitAIType::UNITAI_CITY_DEFENSE);
         }
     }
+    perk_drafts(g, v);
     if !g.player_crusade_draft(p) || !v.at_war() {
         return;
     }
@@ -54,6 +56,25 @@ pub(crate) fn turn(g: &mut Game, v: &View) {
             .max_by_key(|x| (crate::view::type_attack_power(g.d, x.unit), -x.population));
         if let Some(x) = best {
             g.city_draft_unit(c, Some(x.unit));
+        }
+    }
+}
+
+/// The drafts of the Citizen Militia perk outside a peril: a soldier for the field at war, or
+/// where the city has angry citizens, while the treasury carries the army.
+fn perk_drafts(g: &mut Game, v: &View) {
+    let p = v.p;
+    for c in g.players[p].cities.clone() {
+        if !g.cities.contains(c) || !g.city_specialty_draft_ready(c) || crate::finance::state(g, p).support_heavy() {
+            continue;
+        }
+        if !v.at_war() && g.city_angry_population(c, 0) == 0 {
+            continue;
+        }
+        let best = g.city_draft(c).choices.into_iter().filter(|x| x.minimum <= g.cities[c].population)
+            .max_by_key(|x| (crate::view::type_attack_power(g.d, x.unit), -x.population));
+        if let Some(u) = best.and_then(|x| g.city_draft_unit(c, Some(x.unit))) {
+            g.tel_decision(p, "draft", &g.d.units[g.units[u].unit_type].base.type_, "perk", 0, String::new);
         }
     }
 }
@@ -152,5 +173,25 @@ mod tests {
         turn(&mut g, &v);
         assert_eq!(g.cities[c].population, 3);
         assert_eq!(g.cities[c].conscript_anger_timer, 0);
+    }
+
+    /// A Citizen Militia's draft is used at war without a peril, not in a quiet peace.
+    #[test]
+    fn a_perks_draft_is_used_at_war() {
+        let mut g = crate::testkit::one_landmass_game_with(17, &["CIVILIZATION_ELOHIM", "CIVILIZATION_BANNOR"]);
+        let p = PlayerId(0);
+        let c = g.player_init_city(p, 4, 5, true, true);
+        g.city_set_population(c, 5);
+        g.city_change_extra_happiness(c, 20);
+        g.cities[c].specialty = Some(ffh_core::city::specialties::DRAFT);
+        assert!(crate::specialty::value(&g, c, ffh_core::city::specialties::DRAFT, None, None) > 0);
+        let mut v = View::header(&g, p);
+        turn(&mut g, &v);
+        assert_eq!(g.cities[c].population, 5);
+        v.civ_enemies = vec![g.players[PlayerId(1)].team];
+        turn(&mut g, &v);
+        assert_eq!(g.cities[c].population, 4);
+        turn(&mut g, &v);
+        assert_eq!(g.cities[c].population, 4, "one in its turns");
     }
 }

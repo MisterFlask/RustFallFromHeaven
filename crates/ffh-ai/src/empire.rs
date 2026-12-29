@@ -671,7 +671,7 @@ fn specialist_value(g: &Game, c: CityId, info: &CivicInfo, held: bool) -> i32 {
     let Some(best) = valid.iter().map(|&s| points(s)).max() else { return v };
     let plots = (0..g.city_num_city_plots(c).max(0) as usize).filter(|&i| i != CITY_HOME_PLOT).filter_map(|i| g.city_index_plot(c, i).map(|q| (i, q)));
     if held {
-        let over: i32 = valid.iter().map(|&s| (city.specialist_count[s] - city.max_specialist_count[s]).max(0)).sum();
+        let over: i32 = valid.iter().filter(|&&s| !(g.city_has_specialty(c, ffh_core::city::specialties::SAGES) && s == d.t::<SpecialistType>("SPECIALIST_SCIENTIST"))).map(|&s| (city.specialist_count[s] - city.max_specialist_count[s]).max(0)).sum();
         if over > 0 {
             // (The civic's extra commerce on these specialists is `city_value`'s, as on the others.)
             let best = valid.iter().map(|&s| points_with(s, false)).max().unwrap_or(0);
