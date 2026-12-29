@@ -411,7 +411,8 @@ fn build(d: &GameData, u: UnitType) -> Built {
         abandon,
         // FfH2's help leaves it out.
         auto_raze,
-        disable_upgrade_to,
+        // The lists of what upgrades into what leave the unit out: its own card has nothing to say.
+        disable_upgrade_to: _,
         free_xp,
         immortal,
         immune_to_defensive_strike,
@@ -1072,9 +1073,6 @@ fn build(d: &GameData, u: UnitType) -> Built {
         add(d, &mut b, "TXT_KEY_UNIT_MIN_LEVEL", &[Arg::N(*min_level)]);
     }
     mark!(traits);
-    if *disable_upgrade_to {
-        add(d, &mut b, "TXT_KEY_UNIT_DISABLE_UPGRADE_TO", &[]);
-    }
     // A pick only opens a career slot before level 2 or 3 (`training_options`): nothing to a unit
     // upgraded from a level past both.
     if *free_promotion_pick > 0 && *min_level < 3 {
