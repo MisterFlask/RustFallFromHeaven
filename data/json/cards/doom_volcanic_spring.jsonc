@@ -3,9 +3,9 @@
 {
   "text": {
     "TXT_KEY_DOOM_VOLCANIC_SPRING": "Volcanic Spring",
-    "TXT_KEY_DOOM_VOLCANIC_SPRING_HELP": "A hill within 3 tiles of each of the six largest cities is named.\n2 Fire Elementals guard the Standing Stones.",
+    "TXT_KEY_DOOM_VOLCANIC_SPRING_HELP": "A hill within 3 tiles of each of the six largest cities is marked on the map.\n2 Fire Elementals guard the Standing Stones.",
     "TXT_KEY_DOOM_VOLCANIC_SPRING_CLEANSED": "The hills do not erupt.",
-    "TXT_KEY_DOOM_VOLCANIC_SPRING_FAILED": "Each named hill becomes flat land with a Volcano.\nWithin 1 tile of it: units take damage equal to 50% of their hit points, improvements are destroyed (not permanent ones), and cities lose 2 population.\nThe tiles next to each Volcano give +1[ICON_FOOD] from then on.",
-    "TXT_KEY_DOOM_VOLCANIC_SPRING_DEFILED": "The named hills near your cities do not erupt, and still give their +1[ICON_FOOD] to the tiles around them."
+    "TXT_KEY_DOOM_VOLCANIC_SPRING_FAILED": "Each marked hill becomes flat land with a Volcano.\nWithin 1 tile of it: units take damage equal to 50% of their hit points, improvements are destroyed (not permanent ones), and cities lose 2 population.\nThe tiles next to each Volcano give +1[ICON_FOOD] from then on.",
+    "TXT_KEY_DOOM_VOLCANIC_SPRING_DEFILED": "The marked hills near your cities do not erupt, and still give their +1[ICON_FOOD] to the tiles around them."
   }
 }

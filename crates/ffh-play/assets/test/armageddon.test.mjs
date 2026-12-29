@@ -5,7 +5,7 @@ import { actLines, deckSections, doomNews, hiddenLine, nextEventLine, resultRows
 import { popupQueue } from "../app/state.js";
 import { plotNotes } from "../app/marks.js";
 
-const TEXT = { name: "Blight", site: "Pool of Tears", help: "Effect.", cleansed: "It ends.", failed: "It lasts.", defiled: "Spared." };
+const TEXT = { name: "Blight", site: "Pool of Tears", place: "the Pool of Tears", help: "Effect.", cleansed: "It ends.", failed: "It lasts.", defiled: "Spared." };
 const slot = (threshold, state, more = {}) => ({ threshold, state, final: threshold === 100, ...(state === "hidden" || state === "none" ? {} : TEXT), ...more });
 const SLOTS = [slot(40, "running", { turns_left: 12, acts: [{ who: "Ethne", defile: false, left: 2 }] }), slot(20, "cleansed", { by: "Ethne" }), slot(30, "failed"), slot(50, "none"), slot(60, "seen"), slot(100, "hidden"), slot(80, "hidden"), slot(70, "hidden")];
 
@@ -34,13 +34,18 @@ test("where an event stands, who is at its site, and the tally", () => {
   assert.equal(tallyText({ cleansed: 3, failed: 1 }), "Cleansed 3, Failed 1");
 });
 
-test("an event under way lists its three ends; one that is over, its own", () => {
-  const labels = (s) => resultRows(s).map((r) => r[1]);
-  assert.deepEqual(labels(SLOTS[0]), ["If cleansed", "If it fails", "If you defile it"]);
-  assert.deepEqual(labels(slot(40, "running", { kill: true })), ["To cleanse", "If it fails", "If you defile it"]);
+test("an event under way says what to do and where; one that is over, its own results", () => {
+  const labels = (s) => resultRows(s).map((r) => r.label);
+  const how = (s) => resultRows(s, 3).map((r) => r.how?.join("") ?? null);
+  assert.deepEqual(labels(SLOTS[0]), ["To cleanse", "If not cleansed", "To defile"]);
+  const defile = "Move a land combat unit to the Pool of Tears and order Defile. It takes 3 turns, then the event fails at once.";
+  assert.deepEqual(how(SLOTS[0]), ["Move a land combat unit to the Pool of Tears and order Cleanse. It takes 3 turns.", null, defile]);
+  // One cleansed by a kill says what to kill in its own text.
+  assert.deepEqual(how(slot(40, "running", { kill: true })), [null, null, defile]);
   assert.deepEqual(labels(SLOTS[1]), ["Cleansed"]);
   assert.deepEqual(labels(SLOTS[2]), ["Failed"]);
   assert.deepEqual(labels(slot(30, "failed", { by: "Os-Gabella" })), ["Failed", "Defiled"]);
+  assert.deepEqual(how(SLOTS[1]), [null]);
 });
 
 test("an event that starts opens one dialog; its other news are alerts", () => {

@@ -2518,8 +2518,9 @@ under way with a Champion on its site) and `doom:DOOM_X[:STAGE]` for each event,
 the human ends the turn. Screenshots: `tools/armageddon-shots.mjs --only cards` and `--only events`.
 
 - **A start** opens a dialog (`openDoomEvent`), one for each event that began since the human's last
-  turn: what the event does, the results of cleansing, failing, and defiling it, the turns left, and
-  the human's cities at risk (`risk`), with the keywords' chips and `Show`.
+  turn: what the event does, what to do and where to cleanse or defile it (`resultRows`: `Move a
+  land combat unit to the Standing Stones and order Cleanse.`), the results, the turns left, and the
+  human's cities at risk (`risk`), with the keywords' chips and `Show`.
 - **The top bar** has a chip for each event under way (`#doom-events`): its turns left, and who
   cleanses or defiles it and in how many turns. Its tooltip has the results; it opens the site.
 - **Alerts** for each act begun or stopped, each end, and the turn Armageddon can no longer be averted

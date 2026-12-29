@@ -64,14 +64,17 @@ export function armageddonBody(me, close = () => {}) {
   return [summary, h("div.doom-cols", coming, past)];
 }
 
-/** An event's site (a button shows it on the map), effect, what is done there now and how it can end. */
+/** An event's effect, what is done at its site now, and what to do about it and what comes of it (the
+ *  site has a button that shows it on the map). */
 function eventBody(s, close) {
   return [
-    s.site ? h("div.doom-site", s.site, " ", showOnMap(s.x, s.y, close)) : null,
     s.help && s.state !== "cleansed" && s.state !== "failed" ? h("div.doom-help", markup(s.help)) : null,
     s.risk ? h(`div.doom-risk${s.risk.startsWith("None") ? ".none" : ""}`, s.risk) : null,
     actLines(s).map((l) => h("div.doom-act", l)),
-    h("dl.doom-results", resultRows(s).map(([cls, label, text]) => [h(`dt.${cls}`, label), h("dd", markup(text))])),
+    h("dl.doom-results", resultRows(s, S.view?.me?.doom?.act_turns).map(({ cls, label, how, text }) => [
+      h(`dt.${cls}`, label),
+      h("dd", how ? h("div.doom-how", how[0], h("span.doom-place", h("b", how[1]), " ", showOnMap(s.x, s.y, close)), how[2]) : null, h("div", markup(text))),
+    ])),
   ];
 }
 

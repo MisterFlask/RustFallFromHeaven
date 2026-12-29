@@ -599,6 +599,7 @@ fn doom_actions(v: &Viewer, units: &[UnitId]) -> Vec<(bool, Json, Json)> {
     let Some((c, _)) = slot.and_then(|i| g.doom_slot_card(i)) else { return Vec::new() };
     let text = |suffix: &str| crate::names::text(d, &format!("TXT_KEY_{}_{suffix}", c.key)).to_string();
     let turns = ffh_core::deck::doom::ACT_TURNS;
+    let reward = slot.and_then(|i| crate::view::cards::cleanse_reward(g, g.units[first].owner, g.doom.slots[i].threshold));
     [false, true]
         .into_iter()
         .map(|defile| {
@@ -610,7 +611,7 @@ fn doom_actions(v: &Viewer, units: &[UnitId]) -> Vec<(bool, Json, Json)> {
             let mut extra = crate::jobj! {
                 "doom" => if defile { "defile" } else { "cleanse" },
                 "label" => format!("{} ({turns} turns)", if defile { "Defile" } else { "Cleanse" }),
-                "help" => if defile { format!("Your reward: {}\nThe event fails: {}", text("DEFILED"), text("FAILED")) } else { text("CLEANSED") },
+                "help" => if defile { format!("Your reward: {}\nThe event fails: {}", text("DEFILED"), text("FAILED")) } else { [Some(text("CLEANSED")), reward.clone()].into_iter().flatten().collect::<Vec<_>>().join("\n") },
                 "reminders" => crate::view::keywords::reminders(d, [keyword]),
             };
             if let Some(why) = &refusal {

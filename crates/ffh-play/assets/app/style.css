@@ -672,7 +672,8 @@ button.build .cost { display: inline-flex; align-items: center; gap: 2px; white-
 .doom-entry .doom-tag { font-size: 0.88em; color: var(--dim); }
 .doom-entry.running .doom-tag, .doom-event-dialog .doom-tag, .doom-entry.failed .doom-tag { color: var(--warn); }
 .doom-entry.cleansed .doom-tag { color: var(--good); }
-.doom-site { margin-top: 2px; }
+.doom-place { white-space: nowrap; }
+.doom-place button { padding: 0; min-width: 0; margin: 0; }
 .doom-act, .doom-risk { color: var(--warn); }
 .doom-risk.none { color: var(--dim); }
 .doom-results { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 8px; margin: 6px 0 0; font-size: 0.92em; }

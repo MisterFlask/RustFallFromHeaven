@@ -267,6 +267,9 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   casters gain experience as every other leader's do. Why: Potency gave nothing before the first caster
   was trained, about turn 100 for an AI. Spiritual still gives its disciples Potency. Casters of a game
   saved before it keep the Potency they have, and no Adept is added to it.
+- **The Elohim get half a golden age for each Armageddon event they cleanse** (2026-12-29, the owner's
+  request): the player whose unit cleansed it, at the site or by the kill (`Game::doom_end`). Why: they
+  are the civilization that averts Armageddon, and cleansing cost them units for everyone's good.
 - **Samhain starts a golden age** (2026-12-28, the owner's request): of the normal length, for its
   builder, beside the happiness and the Frostlings. One turn is added for the turn that completes the
   ritual, as for a building's golden age. Why: the Illians' religious techs and rituals gave them units

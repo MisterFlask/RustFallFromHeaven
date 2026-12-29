@@ -148,6 +148,18 @@ fn at_risk(g: &Game, p: PlayerId, i: usize) -> Option<String> {
     Some(if names.is_empty() { "None of your cities is at risk.".to_string() } else { format!("Your cities at risk: {}.", names.join(", ")) })
 }
 
+/// A site's name inside a sentence: `the Standing Stones`, `Letum Frigus`.
+fn place(site: &str, name: &str) -> String {
+    let bare = ["IMPROVEMENT_AIFON_ISLE", "IMPROVEMENT_BRADELINES_WELL", "IMPROVEMENT_LETUM_FRIGUS", "IMPROVEMENT_ODIOS_PRISON", "IMPROVEMENT_YGGDRASIL"];
+    if bare.contains(&site) { name.to_string() } else { format!("the {name}") }
+}
+
+/// What cleansing an event gives `p` itself, for `p` Elohim (nothing for the final one, which ends
+/// the game): a line of its own.
+pub fn cleanse_reward(g: &Game, p: PlayerId, threshold: i32) -> Option<String> {
+    (g.player_is_elohim(p) && threshold != ffh_core::deck::doom::FINAL).then(|| format!("Elohim: you get a golden age of {} turns.", g.doom_cleanse_golden_age(p)))
+}
+
 /// [`doom_json`] with `known(i)`: whether the viewer knows slot `i`'s event.
 pub fn doom_json_with(g: &Game, known: impl Fn(usize) -> bool) -> Json {
     doom_json_for(g, None, known)
@@ -175,9 +187,13 @@ fn doom_json_for(g: &Game, viewer: Option<PlayerId>, known: impl Fn(usize) -> bo
         for (field, suffix) in [("help", "HELP"), ("cleansed", "CLEANSED"), ("failed", "FAILED"), ("defiled", "DEFILED")] {
             j.set(field, names::text(d, &format!("TXT_KEY_{}_{suffix}", c.key)).to_string());
         }
+        if matches!(s.state, DoomState::Waiting | DoomState::Running) {
+            j.set("cleanse_reward", viewer.and_then(|p| cleanse_reward(g, p, s.threshold)));
+        }
         if let Some(site) = s.site {
             let (x, y) = g.map.xy(site);
             j.set("site", g.doom_site_name(i));
+            j.set("place", place(c.site, &g.doom_site_name(i)));
             j.set("x", x);
             j.set("y", y);
         }
@@ -208,6 +224,7 @@ fn doom_json_for(g: &Game, viewer: Option<PlayerId>, known: impl Fn(usize) -> bo
     crate::jobj! {
         "counter" => g.get_global_counter(),
         "slots" => Json::Arr(slots.collect()),
+        "act_turns" => ffh_core::deck::doom::ACT_TURNS,
         "tally" => crate::jobj! { "cleansed" => cleansed, "failed" => failed, "events" => g.doom_events(), "line" => averted_line(g) },
         "calc" => calc,
         "reminders" => reminders,
@@ -250,7 +267,7 @@ mod tests {
             let s = slot(&j, t);
             assert_eq!(s.get("state").and_then(Json::as_str), Some(state), "{t}");
             // A hidden slot says nothing of its event; a known one names it, its place and what it does.
-            for field in ["name", "site", "help", "cleansed", "failed", "defiled"] {
+            for field in ["name", "site", "place", "help", "cleansed", "failed", "defiled"] {
                 let text = s.get(field).and_then(Json::as_str);
                 assert_eq!(text.is_some_and(|x| !x.is_empty() && !x.contains("TXT_KEY")), state != "hidden", "{t} {field}: {text:?}");
             }

@@ -115,6 +115,9 @@ them. So an unfriendly owner is worth a war, and owning a site before its event 
 - From turn 1: the game's eight events, the threshold of each, and its site, on the map and on the
   Armageddon screen. This is for AI Elohim too.
 - They still see every other unique feature, as now.
+- An Elohim player whose own unit cleanses an event, at the site or by the kill, gets half a golden age
+  (the owner's request, 2026-12-29; `doom_cleanse_golden_age`), added to one that runs. Not for an event
+  that somebody else cleanses.
 - Everyone else learns of an event when it starts. The reveal at 5 points below is gone. The
   Orrery of Ceridwen still shows the next two, now with their sites.
 - **For that knowledge to hold, an event that was dealt always happens.** A card's
@@ -190,7 +193,7 @@ wait for them to leave or go to war.
   stage at 50 goes, so 50 has an event of its own.
 - *Defiler:* the three Giant Spiders join you.
 
-**Volcanic Spring.** *Start:* a hill by each of the six largest cities is named, as now.
+**Volcanic Spring.** *Start:* a hill by each of the six largest cities is marked on the map, as now.
 - *Failed:* they erupt, as now.
 - *Defiler:* the hills by your cities do no harm, and still give their food.
 
@@ -226,7 +229,7 @@ even with the Infernals in play). Each turn one more tile near it becomes hell t
 - *Failed:* Hellfire breaks out across the map, as now.
 - *Defiler:* the Gate is yours: a demon Champion joins you every 10 turns while you hold it.
 
-**The Sky Falls.** *Start:* the ten largest cities are named. The Ring lets any unit in while the
+**The Sky Falls.** *Start:* the ten largest cities are marked on the map. The Ring lets any unit in while the
 event runs, so whoever enters it first may free Brigit; otherwise it needs level 15.
 - *Failed:* the meteors strike, as now.
 - *Defiler:* your cities are spared, and the next largest are struck instead.

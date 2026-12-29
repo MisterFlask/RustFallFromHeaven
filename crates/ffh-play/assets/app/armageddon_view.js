@@ -46,15 +46,22 @@ export function stateText(s) {
   return STATE_LABEL[s.state] ?? s.state;
 }
 
-/** The three ways an event ends, `[class, label, text]`: a cleansed or failed one's own only. A `kill`
- *  event's first says what to kill. */
-export function resultRows(s) {
-  const cleansed = ["cleanse", "Cleansed", s.cleansed];
-  const failed = ["fail", "Failed", s.failed];
-  const defiled = ["defile", "Defiled", s.defiled];
-  const ahead = [["cleanse", s.kill ? "To cleanse" : "If cleansed", s.cleansed], ["fail", "If it fails", s.failed], ["defile", "If you defile it", s.defiled]];
-  const rows = s.state === "cleansed" ? [cleansed] : s.state === "failed" ? [failed, ...(s.by ? [defiled] : [])] : ahead;
-  return rows.filter(([, , text]) => text);
+/** What an event's end takes and brings, `{cls, label, how, text}`. One that is over has only its own
+ *  results. One that is not says what to do: `how` is `[before, place, after]`, the place where a unit
+ *  must stand and the order it is given (`actTurns` turns); a `kill` event's text says what to kill. */
+export function resultRows(s, actTurns = 3) {
+  const row = (cls, label, text, how = null) => ({ cls, label, how, text });
+  const order = (name, more = "") => (s.place ? ["Move a land combat unit to ", s.place, ` and order ${name}. It takes ${turns(actTurns)}${more}.`] : null);
+  let rows;
+  if (s.state === "cleansed") rows = [row("cleanse", "Cleansed", s.cleansed)];
+  else if (s.state === "failed") rows = [row("fail", "Failed", s.failed), ...(s.by ? [row("defile", "Defiled", s.defiled)] : [])];
+  else
+    rows = [
+      row("cleanse", "To cleanse", [s.cleansed, s.cleanse_reward].filter(Boolean).join("\n"), s.kill ? null : order("Cleanse")),
+      row("fail", "If not cleansed", s.failed),
+      row("defile", "To defile", s.defiled && `Your reward: ${s.defiled}`, order("Defile", ", then the event fails at once")),
+    ];
+  return rows.filter((r) => r.text);
 }
 
 /** The events that started between two views of the same player's game (`before`, `after`: `me`). */

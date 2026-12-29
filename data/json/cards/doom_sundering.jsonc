@@ -1021,9 +1021,9 @@
   ],
   "text": {
     "TXT_KEY_DOOM_SUNDERING": "The Sundering",
-    "TXT_KEY_DOOM_SUNDERING_HELP": "In every civilization with more than 3 cities, except the Sheaim and the Infernals, the quarter of the cities farthest from the capital is named.\n3 Champions guard the Remnants of Patria.",
+    "TXT_KEY_DOOM_SUNDERING_HELP": "In every civilization with more than 3 cities, except the Sheaim and the Infernals, the quarter of the cities farthest from the capital is marked on the map.\n3 Champions guard the Remnants of Patria.",
     "TXT_KEY_DOOM_SUNDERING_CLEANSED": "No city secedes.",
-    "TXT_KEY_DOOM_SUNDERING_FAILED": "The named cities of each civilization secede as a new civilization of the same type. It keeps their buildings, culture, and garrisons (not heroes), knows the old civilization's techs, and is at peace with everyone.\nThe old civilization's nearest units defect to it, up to its share of the cities.\n-2 attitude between the two.",
+    "TXT_KEY_DOOM_SUNDERING_FAILED": "The marked cities of each civilization secede as a new civilization of the same type. It keeps their buildings, culture, and garrisons (not heroes), knows the old civilization's techs, and is at peace with everyone.\nThe old civilization's nearest units defect to it, up to its share of the cities.\n-2 attitude between the two.",
     "TXT_KEY_DOOM_SUNDERING_DEFILED": "Your cities do not secede.",
     "TXT_KEY_MINOR_LEADER_OF": "Minor leader: %s1",
     "TXT_KEY_LEADER_TORRIN": "Torrin Coldforge",

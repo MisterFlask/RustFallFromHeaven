@@ -355,6 +355,12 @@ impl Game {
         elohim.is_some() && self.player_get_civilization_type(p) == elohim && !self.player_is_crusade_host(p)
     }
 
+    /// The turns of golden age an Elohim player gets for cleansing an event with a unit of its own
+    /// (at the site, or by the kill): half a golden age. Added to one that runs.
+    pub fn doom_cleanse_golden_age(&self, p: PlayerId) -> i32 {
+        (self.player_get_golden_age_length(p) / 2).max(1)
+    }
+
     /// How many events ahead `p` sees (0 without a building that shows more:
     /// `BuildingInfo::doom_sight`, the Orrery of Ceridwen's 2).
     pub fn player_doom_sight(&self, p: PlayerId) -> usize {
@@ -513,6 +519,10 @@ impl Game {
         slot.ends = None;
         slot.acts.clear();
         (c.end)(self, i, unit);
+        if let Some(p) = by.filter(|&p| state == DoomState::Cleansed && self.player_is_elohim(p)) {
+            let turns = self.doom_cleanse_golden_age(p);
+            self.player_change_golden_age_turns(p, turns);
+        }
         // Guards of a site nobody took are free to roam.
         for u in std::mem::take(&mut self.doom.slots[i].guards) {
             if self.units.contains(u) && !self.units[u].death_delay && self.units[u].ai_type == Some(UnitAIType::UNITAI_CITY_DEFENSE) {
@@ -897,6 +907,24 @@ mod tests {
             assert!(s.acts.is_empty());
             assert_eq!(g.doom_tally(), if defile { (0, 1) } else { (1, 0) });
             assert_eq!(g.unit_doom_act(u, false), Err(DoomActRefusal::NoEvent));
+        }
+    }
+
+    #[test]
+    fn an_elohim_player_who_cleanses_starts_half_a_golden_age() {
+        for (civ, state, by, golden) in [
+            ("CIVILIZATION_ELOHIM", DoomState::Cleansed, 0, true),
+            ("CIVILIZATION_ELOHIM", DoomState::Failed, 0, false),
+            ("CIVILIZATION_ELOHIM", DoomState::Cleansed, 1, false),
+            ("CIVILIZATION_BANNOR", DoomState::Cleansed, 0, false),
+        ] {
+            let mut g = game();
+            let (i, _) = blight(&mut g);
+            g.setup.players[0].civ = g.d.ty::<CivilizationType>(civ);
+            g.setup.players[1].civ = g.d.ty::<CivilizationType>("CIVILIZATION_BANNOR");
+            g.doom_end(i, state, Some(PlayerId(by)), None);
+            let turns = if golden { g.player_get_golden_age_length(PlayerId(0)) / 2 } else { 0 };
+            assert_eq!(g.players[PlayerId(0)].golden_age_turns, turns, "{civ} {state:?} {by}");
         }
     }
 
