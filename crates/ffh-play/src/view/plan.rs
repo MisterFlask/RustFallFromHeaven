@@ -16,7 +16,8 @@ pub fn plan(v: &Viewer) -> Json {
     let (g, h) = (v.g, v.h);
     let plan = &g.players[h].grand_plan;
     let unit = |u: ffh_data::UnitType| crate::names::name(g.d, u).to_string();
-    let settled = !g.players[h].cities.is_empty();
+    // (A vassal has no plan of its own: it is offered nothing.)
+    let settled = !g.players[h].cities.is_empty() && !g.team_is_a_vassal(v.team);
     let targets = g
         .civ_player_ids()
         .filter(|&q| g.players[q].alive && g.players[q].team != v.team && v.player_met(q))
@@ -50,7 +51,7 @@ pub fn plan(v: &Viewer) -> Json {
         },
         "ended" => plan.order_ended.as_ref().map(|(turn, why)| crate::jobj! { "turn" => *turn, "why" => why.clone() }),
         "routes" => Json::Arr(routes.into_iter().map(|r| Json::from(grand_plan::route_name(r))).collect()),
-        "steps" => crate::jarr!["build_up", "expand", "spike", "secure"],
+        "steps" => if settled { crate::jarr!["build_up", "expand", "spike", "secure"] } else { Json::Arr(Vec::new()) },
         "attackers" => Json::Arr(attackers.into_iter().map(|(u, turns)| crate::jobj! { "unit" => unit(u), "turns" => turns }).collect()),
         "targets" => Json::Arr(targets),
     }

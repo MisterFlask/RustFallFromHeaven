@@ -513,6 +513,10 @@ pub fn manage(g: &mut Game, v: &View) {
         let Some(other) = team_leader(g, enemy).filter(|&q| !g.players[q].human) else { continue };
         let our_want = end_war_val_seen(g, team, enemy); // iOurValue: how much WE want peace
         let their_want = end_war_val_seen(g, enemy, team); // iTheirValue: how much THEY want peace
+        // A war we were ordered to fight ends as its order says, or lost.
+        if holds_ordered_war(g, p, team, enemy) {
+            continue;
+        }
         let spike = crate::grand_plan::wants_peace(g, p, enemy) == Some(false);
         let victory_war = spike || crate::victory::wants_conquest(&plan) || crate::victory::rival_team(g, &plan) == Some(enemy);
         // Don't sell a conquest war we are winning: press on to take cities instead (see press_conquest).
@@ -1783,6 +1787,12 @@ pub(crate) fn want_peace(g: &Game, team: TeamId, enemy: TeamId, plan: &crate::vi
     counter >= 40 && success < their_success * 2 + 20 || counter >= 80
 }
 
+/// Is the war with `enemy` (a raid war too) one `p` was ordered to fight, and not being lost? No
+/// peace is made in it then, sought or offered (docs/AI.md, "Orders from outside").
+pub(crate) fn holds_ordered_war(g: &Game, p: PlayerId, team: TeamId, enemy: TeamId) -> bool {
+    crate::grand_plan::ordered_war(g, p, enemy) && !losing_war(g, team, enemy)
+}
+
 /// The march on, for a peace offered to us (docs/AI.md, "The march on"): the hold [`manage`]
 /// puts on a winner's own cash-out holds on the enemy's offer too, or the enemy's peace would
 /// end the war the winner keeps open. A winner (peace worth more to them than to us,
@@ -1791,6 +1801,9 @@ pub(crate) fn want_peace(g: &Game, team: TeamId, enemy: TeamId, plan: &crate::vi
 /// its operation against them is under way ([`crate::campaign::under_way`]). Read only where the
 /// peace would be taken; `tel` records the refusal.
 fn marches_on(g: &Game, p: PlayerId, team: TeamId, enemy: TeamId, plan: &crate::victory::Plan, tel: bool) -> bool {
+    if holds_ordered_war(g, p, team, enemy) {
+        return true;
+    }
     let counter = g.teams[team].ai_at_war_counter[enemy];
     if counter > MARCH_ON_TURNS || end_war_val_seen(g, enemy, team) <= end_war_val_seen(g, team, enemy) || want_peace(g, team, enemy, plan) || quiet_war(g, team, enemy) {
         return false;

@@ -5093,11 +5093,13 @@ they follow its own.
   of the first order (the same order given again does not begin its time again).
   Our own bars for beginning a war (`still_a_target`), our doubts during it (`edge_gone`) and a
   partner's claim do not stop it. The AI still declares only with an army together, and one war at
-  a time.
+  a time. It makes no peace with `target`, in a raid war either, sought or offered, unless it is
+  losing the war.
 - A spike ends by itself, and the AI plans again. `GrandPlan::order_ended` keeps the turn and why:
   `goal`, `our_vassal`, `their_vassal`, `target_dead`, `peace`, `war_time_up`, `never_ready`,
   `no_war` (it can no longer be declared), `no_army`, `unreachable`, `ending` (Armageddon calls for
-  another war), `losing`. Becoming a vassal ends every order (`vassal`).
+  another war), `losing`. Becoming a vassal ends every order (`vassal`): a
+  vassal is offered no choices, and only empty orders are taken.
 
 No AI player gets orders by itself, so games without `set_plan` play as before.
 

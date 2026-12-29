@@ -768,6 +768,10 @@ pub fn order(g: &Game, p: PlayerId, o: &Orders) -> Result<GrandPlan, String> {
     let team = g.players[p].team;
     let turn = g.game_turn();
     let old = &g.players[p].grand_plan;
+    // No orders: nothing to refuse, whoever gives none.
+    if *o == Orders::default() && (g.players[p].cities.is_empty() || g.team_is_a_vassal(team)) {
+        return Ok(GrandPlan { order: PlanOrder::default(), order_ended: None, ..old.clone() });
+    }
     if g.players[p].cities.is_empty() {
         return Err("no cities: nothing to plan with yet".into());
     }
@@ -1294,5 +1298,32 @@ mod tests {
             assert!(order(&g, p, &b).is_err(), "{b:?}");
         }
         assert!(order(&g, p, &o).is_ok());
+    }
+
+    /// No peace is made in an ordered war, before it is declared (a raid war) or after.
+    #[test]
+    fn an_ordered_war_makes_no_peace() {
+        let (mut g, p, target, o) = two_met();
+        let team = g.players[p].team;
+        assert!(!crate::diplomacy::holds_ordered_war(&g, p, team, target));
+        let plan = order(&g, p, &o).unwrap();
+        give(&mut g, p, plan);
+        assert!(!g.players[p].grand_plan.at_war);
+        assert!(crate::diplomacy::holds_ordered_war(&g, p, team, target));
+        let plan = order(&g, p, &Orders { step: Some(Step::BuildUp), ..Default::default() }).unwrap();
+        give(&mut g, p, plan);
+        assert!(!crate::diplomacy::holds_ordered_war(&g, p, team, target));
+    }
+
+    /// A vassal is ordered nothing, and may be told so: no orders are never refused.
+    #[test]
+    fn no_orders_are_never_refused() {
+        let (mut g, p, target, o) = two_met();
+        assert!(order(&g, p, &Orders::default()).is_ok());
+        let team = g.players[p].team;
+        g.team_set_vassal(team, target, true, true);
+        assert!(g.team_is_a_vassal(team));
+        assert!(order(&g, p, &o).is_err());
+        assert!(order(&g, p, &Orders::default()).is_ok());
     }
 }

@@ -50,7 +50,7 @@ step: what to do now. null leaves it to the AI.
   expand: settle free land with a small army; start no wars.
   secure: hold what you have; start no wars.
   spike: research "unit", mass it, then declare war on "target" and take cities.
-target, unit, goal, turns: only for spike, else null. target is a "team" number from "targets" with reachable true, and can_declare or at_war true. "score" there is each rival's strength in general, to compare with yours. unit is one of the "attackers" (turns: research needed; null: the best you can train now). goal is how many cities to take. turns is how long the preparation may last, counted from the first order (about 45 is usual).
+target, unit, goal, turns: only for spike, else null. target is a "team" number from "targets" with reachable true, and can_declare or at_war true. "score" there is a rival's share of the world's people, land and knowledge, to compare with yours: it says nothing of its army. unit is one of the "attackers" (turns: research needed; null: the best you can train now). goal is how many cities to take. (survive, as the current step, is the AI's own while it is losing a war.) turns is how long the preparation may last, counted from the first order (about 45 is usual).
 why: one sentence.
 
 Your plan holds until you change it. A spike ends by itself when it is won, lost or out of time: "ended" says why. Repeat the current plan to continue it. War is worth it against a weaker neighbour with a stronger unit than its defenders; a plan changed every few turns achieves nothing.`;
@@ -182,12 +182,12 @@ while (going) {
   last = plan.turn;
   const left = start + turns - plan.turn;
   if (left <= 0) break;
-  // (Before the first city there is nothing to plan with.)
+  // (Before the first city, and as a vassal, there is nothing to plan.)
   if (llm && plan.routes.length) {
     const state = (await game.query("text")).text;
     const view = await game.query("view");
     for (const t of plan.targets) t.score = view.players.find((p) => p.id === t.player)?.score ?? null;
-    const standing = `Your score ${view.me.score}, cities ${view.cities.filter((c) => c.owner === view.me.player).length}`;
+    const standing = `Turn ${plan.turn} of ${start + turns}. Your score ${view.me.score}, cities ${view.cities.filter((c) => c.owner === view.me.player).length}`;
     const before = history.slice(-4).join("\n") || "none";
     let note = "";
     // A plan the game refuses is asked for once more, with the reason.
