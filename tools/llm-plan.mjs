@@ -215,8 +215,8 @@ while (going) {
   if (left <= 0) break;
   // (Before the first city, and as a vassal, there is nothing to plan.)
   if (llm && plan.routes.length) {
-    // (Its last messages are in the report, whole.)
-    const state = (await game.query("text")).text.replace(/\nMessages:\n[^]*$/, "\n");
+    // (Its last messages are in the report, whole; the research is the AI's to choose.)
+    const state = (await game.query("text")).text.replace(/\nMessages:\n[^]*$/, "\n").replace(/^Research needed\n/m, "").replace("research none", "research (the AI chooses next turn)");
     const view = await game.query("view");
     for (const t of plan.targets) {
       const rival = view.players.find((p) => p.id === t.player);
