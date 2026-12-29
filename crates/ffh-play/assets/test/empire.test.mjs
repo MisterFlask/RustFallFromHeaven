@@ -552,3 +552,27 @@ test("a unit with an upgrade_civ upgrades along that civilization's line, whoeve
     Object.assign(S, before);
   }
 });
+
+test("a unit that cannot be upgraded to is in no upgrade list", () => {
+  // Class 1's unit is the Axeman, and the Luchuirp's own the Wood Golem.
+  const tables = {
+    CivilizationType: [{ name: "Bannor", units: [] }, { name: "Luchuirp", units: [[1, 2]] }],
+    UnitClassType: [{ default_unit: 0 }, { default_unit: 1 }],
+    UnitType: [
+      { name: "Warrior", class: 0, upgrades_to: [1] },
+      { name: "Axeman", class: 1, upgrades_to: [] },
+      { name: "Wood Golem", class: 1, upgrades_to: [], disable_upgrade_to: true },
+    ],
+  };
+  const refs = (id, civ, title) => (entityRefs("UnitType", id, tables, civ).find((g) => g.title === title)?.items ?? []).map((i) => i.id);
+  assert.deepEqual([refs(0, 0, "Upgrades to"), refs(1, 0, "Upgrades from")], [[1], [0]]);
+  assert.deepEqual([refs(0, 1, "Upgrades to"), refs(2, 1, "Upgrades from")], [[], []]);
+  const before = { data: S.data, view: S.view };
+  try {
+    S.data = { tables };
+    S.view = { me: { civ: 1 } };
+    assert.deepEqual(ownUpgrades(tables.UnitType[0]), []);
+  } finally {
+    Object.assign(S, before);
+  }
+});

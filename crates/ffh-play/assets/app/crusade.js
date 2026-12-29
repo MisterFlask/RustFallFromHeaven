@@ -10,8 +10,9 @@
 // - allied loans: troops are an item of the trade screen (diplo.js), priced by the rest of the
 //   deal; adding them opens the troops screen, where you pick the units you lend.
 //
-// Force is the rules' (`crusade_unit_force`: a unit's rating with its combat bonus, x10, scaled by
-// health), shown on the stat sheet's scale: a healthy Axeman is 40, as its ATK.
+// Strengths are the rules' (`crusade_unit_force`: a unit's rating with its combat bonus, scaled by
+// health). The player never sees the number, only shares: of what a call asks, or of the army you
+// could lend.
 
 import * as api from "./api.js";
 import { S, dname, unitLabel, teamName } from "./state.js";
@@ -22,14 +23,30 @@ import { run } from "./commands.js";
 import { playerPortrait, PORTRAIT } from "./portraits.js";
 import { isoSkin, unitFigure } from "./isoui.js";
 import { playerColor } from "./tiles.js";
-import { forceLabel } from "./stacks.js";
 import { chippedLine } from "./keywords.js";
 
-function lendUnit(u, box) {
+/** `part` as a percentage of `whole` ("under 1%" for a trace of it). */
+export function share(part, whole) {
+  const p = whole > 0 ? (100 * part) / whole : 0;
+  return p > 0 && p < 1 ? "under 1%" : `${Math.round(p)}%`;
+}
+
+/** The strength of a healthy Axeman: what a loan is measured by when you have no army. */
+const AXEMAN = 400;
+
+/** What the share of `armyShare` is of: your army (`army`, the strength you could lend). */
+const armyName = (army) => (army > 0 ? "your army's strength" : "a healthy Axeman's strength");
+const armyShare = (strength, army) => `${share(strength, army > 0 ? army : AXEMAN)} of ${armyName(army)}`;
+
+/** The strength you could lend: every unit in `units` (the `crusades` and `trade` queries' lendable). */
+const strengthOf = (units) => (units ?? []).reduce((a, u) => a + u.strength, 0);
+
+/** A unit to lend, with its share of the strength `whole` (`of`: what that is). */
+function lendUnit(u, box, whole, of) {
   const unit = S.units.get(u.unit) ?? u;
   const figure = isoSkin() ? unitFigure(unit.type, unit.owner, 32, 32, unit.look) : null;
   return h("label.check", { "data-unit": u.unit }, box, figure,
-    ` ${unitLabel(unit)} · force ${forceLabel(u.strength)} · at (${u.x}, ${u.y})`);
+    ` ${unitLabel(unit)} · ${share(u.strength, whole)} of ${of} · at (${u.x}, ${u.y})`);
 }
 
 /** What lending means (`{lines, reminders}`, view/casus_belli.rs), under the units to lend. */
@@ -118,7 +135,7 @@ addHelp({
     h("h4", "Credit and the spoils"),
     h(
       "ul",
-      li("A lent unit earns its force (at handover) as your credit when it first kills an enemy of the crusade, or when it dies. Units that never fight earn nothing."),
+      li("A lent unit earns its strength (at handover) as your credit when it first kills an enemy of the crusade, or when it dies. Units that never fight earn nothing."),
       li("When the crusade ends, its spoils (the cities the Host took and the gold it gathered) are shared by credit: each lender drafts cities up to its share, or takes it as gold."),
     ),
   ],
@@ -138,8 +155,8 @@ addHelp({
     h("h4", "The Crusades advisor"),
     h(
       "ul",
-      li("Delivered: the force you lent, and how many of your units still serve."),
-      li("Credit: the force of your lent units that have fought, by which the spoils are shared."),
+      li("Delivered: the strength you lent, as a share of what was asked, and how many of your units still serve."),
+      li("Credit: your share of the strength of all lent units that have fought. The spoils are shared by it."),
       li("Show the Host / Show the target: close the screen and bring the camera to the Host's largest stack you can see, or to the target's city nearest your capital."),
     ),
   ],
@@ -162,12 +179,15 @@ addHelp({
   ],
 });
 
-/** A crusade call (`pending.crusade_calls[]`): pledge a force or refuse. Resolves "chosen",
+/** A crusade call (`pending.crusade_calls[]`): pledge a share of what it asks or refuse. Resolves "chosen",
  *  "later" or null. */
 export async function openCall(call) {
   let result = null;
-  const suggested = Math.min(call.obligation, call.lendable) || call.obligation || 100;
-  const input = h("input", { type: "number", id: "crusade-pledge", min: 5, step: 5, value: forceLabel(suggested) });
+  // (A call to a civilization with nothing to lend asks for nothing.)
+  const asked = call.obligation;
+  const able = asked > 0 ? Math.floor((100 * call.lendable) / asked) : 0;
+  const input = h("input", { type: "number", id: "crusade-pledge", min: 5, step: 5, value: String(able > 0 ? Math.min(100, able) : 100) });
+  const pledge = () => Math.max(1, asked > 0 ? Math.round((Number(input.value) * asked) / 100) : 1);
   const send = async (strength) => {
     const reply = await run({ c: "crusade_answer", crusade: call.crusade, strength });
     if (!reply) return;
@@ -196,14 +216,14 @@ export async function openCall(call) {
         portrait ? h("figure.crusade-enemy", portrait, h("figcaption.dim", enemy.name)) : null,
         h(
           "div.crusade-call-text",
-          h("p.page-text", `${callerName(call.source)} calls you to send force ${forceLabel(call.obligation)} against ${t} by turn ${call.deadline}, to serve until turn ${call.end}.`),
-          h("p.dim", `You can lend up to ${forceLabel(call.lendable)}.`),
+          h("p.page-text", `${callerName(call.source)} calls you to send ${asked <= 0 ? "units" : call.lendable > 0 ? `units worth ${armyShare(asked, call.lendable)}` : "units"} against ${t} by turn ${call.deadline}, to serve until turn ${call.end}.`),
+          h("p.dim", asked <= 0 ? "You had no units to lend when called: no strength is asked of you." : `You can lend up to ${share(call.lendable, asked)} of what is asked.`),
         ),
       ),
-      h("label.field", h("span", "Pledge force"), input),
+      asked > 0 ? h("label.field", h("span", "Pledge (% of what is asked)"), input) : null,
       h(
         "div.options",
-        h("button.option", { "data-pledge": "yes", onclick: () => send(Math.max(1, Math.round(Number(input.value) * 10))) }, "Pledge"),
+        h("button.option", { "data-pledge": "yes", onclick: () => send(pledge()) }, "Pledge"),
         h("button.option", { "data-pledge": "refuse", title: "Defies the council: unhappiness in your cities, and your loyal membership lost", onclick: () => send(null) }, "Refuse"),
       ),
     ],
@@ -234,12 +254,16 @@ export async function openLend(id) {
   }
   const pledged = typeof c.call?.answer === "number" ? c.call.answer : 0;
   const units = [...q.lendable].sort((a, b) => b.strength - a.strength || a.unit - b.unit);
+  // Measured by what the call asks; by the whole army for a volunteer.
+  const asked = c.call?.obligation ?? 0;
+  const whole = asked > 0 ? asked : strengthOf(units);
+  const of = asked > 0 ? "what is asked" : "your army's strength";
   const boxes = units.map((u) => h("input", { type: "checkbox", value: String(u.unit), "data-strength": String(u.strength) }));
   const total = h("p.dim");
   const update = () => {
     const s = boxes.filter((b) => b.checked).reduce((a, b) => a + Number(b.dataset.strength), 0);
     const owed = Math.max(0, pledged - c.delivered);
-    total.textContent = `Selected: force ${forceLabel(s)}${pledged ? ` (still owed: ${forceLabel(owed)})` : ""}.`;
+    total.textContent = `Selected: ${share(s, whole)} of ${of}${pledged && asked > 0 ? ` (still owed: ${share(owed, asked)})` : ""}.`;
   };
   for (const b of boxes) b.addEventListener("change", update);
   const lend = h(
@@ -264,7 +288,7 @@ export async function openLend(id) {
     units.length
       ? h(
           "div.checks.lend-units",
-          units.map((u, i) => lendUnit(u, boxes[i])),
+          units.map((u, i) => lendUnit(u, boxes[i], whole, of)),
         )
       : h("p.dim", "None of your units can be lent now."),
     total,
@@ -302,7 +326,7 @@ export async function openCrusades() {
     if (m.closed) return;
     const rows = q.crusades.map((c) => {
       const call = c.call;
-      const answer = !call ? "not called" : call.answer === null ? (call.settled ? "no answer" : "waiting for your answer") : call.answer === "refuse" ? "refused" : `pledged ${forceLabel(call.answer)}`;
+      const answer = !call ? "not called" : call.answer === null ? (call.settled ? "no answer" : "waiting for your answer") : call.answer === "refuse" ? "refused" : call.obligation > 0 ? `pledged ${share(call.answer, call.obligation)} of it` : "pledged";
       const actions = [];
       if (call && call.answer === null && !call.settled) {
         actions.push(
@@ -333,12 +357,12 @@ export async function openCrusades() {
           ),
           actions.length ? h("div.actions.crusade-actions", actions) : null,
         ),
-        h("td", call ? [h("div", `obligation ${forceLabel(call.obligation)} by turn ${c.deadline}`), h("div.dim", answer)] : h("span.dim", answer)),
-        h("td.num", h("div", `${forceLabel(c.delivered)} · ${c.serving} serving`), h("div.dim", `credit ${forceLabel(c.credit)}`)),
+        h("td", call ? [h("div", call.obligation > 0 && q.military_strength > 0 ? `${armyShare(call.obligation, q.military_strength)} by turn ${c.deadline}` : `Units by turn ${c.deadline}`), h("div.dim", answer)] : h("span.dim", answer)),
+        h("td.num", h("div", `${call?.obligation > 0 ? `${share(c.delivered, call.obligation)} of what was asked · ` : ""}${c.serving} serving`), h("div.dim", `${share(c.credit, c.lenders.reduce((a, l) => a + l.credit, 0))} of the credit`)),
       );
     });
     const past = q.reports.map((r) =>
-      h("li", `${kindLabel(r.kind)} against ${teamName(r.target)}, turns ${r.start}–${r.end} (${r.reason}): delivered ${forceLabel(r.delivered)}, credit ${forceLabel(r.credit)}, spoils ${r.spoils} gold-equivalent${r.cities ? `, ${r.cities} cities` : ""}${r.refused ? " (you refused)" : ""}`),
+      h("li", `${kindLabel(r.kind)} against ${teamName(r.target)}, turns ${r.start}–${r.end} (${r.reason}): ${r.obligation > 0 ? `delivered ${share(r.delivered, r.obligation)} of what was asked, ` : ""}${share(r.credit, r.credit_total)} of the credit, spoils ${r.spoils} gold-equivalent${r.cities ? `, ${r.cities} cities` : ""}${r.refused ? " (you refused)" : ""}`),
     );
     m.setBody(
       rows.length
@@ -351,18 +375,19 @@ export async function openCrusades() {
   return m.done;
 }
 
-/** A loan of troops as the trade screen shows it in the deal. */
-export function troopsLabel(k) {
-  const who = k.lend ? `${k.units.length} of your units` : "their troops";
-  return `Troops: ${who}, force ${forceLabel(k.strength)}, ${k.mission === "defend" ? "defending the borrower against" : "attacking"} ${teamName(k.target)} for ${k.duration} turns`;
+/** A loan of troops as the trade screen shows it in the deal; `mine`: the units you could lend. */
+export function troopsLabel(k, mine) {
+  const who = k.lend ? `${k.units.length} of your units` : `their troops, worth ${armyShare(k.strength, strengthOf(mine))}`;
+  return `Troops: ${who}, ${k.mission === "defend" ? "defending the borrower against" : "attacking"} ${teamName(k.target)} for ${k.duration} turns`;
 }
 
 /** The troops screen, opened from the trade screen's Troops item: the terms of a loan of troops
  *  in the deal -- the enemy it is against, the mission, the turns, and (lending) the units you
- *  send, picked here, or (borrowing) the strength you ask for. `way` is the `trade` query's
+ *  send, picked here, or (borrowing) the strength you ask for, as a share of your own army's
+ *  (`mine`: the units you could lend). `way` is the `trade` query's
  *  `troops.lend` or `troops.borrow`; `current`, the terms already in the deal. Resolves with the
  *  terms `{lend, target, mission, duration, strength, units}`, or null. */
-export async function openTroops({ lend, other, way, maxTurns, current = null }) {
+export async function openTroops({ lend, other, way, mine, maxTurns, current = null }) {
   const name = S.players.get(other)?.name ?? `player ${other}`;
   const target = h("select", { id: "troops-target" }, way.targets.map((t) => h("option", { value: String(t), selected: current?.target === t }, teamName(t))));
   const mission = h(
@@ -374,6 +399,8 @@ export async function openTroops({ lend, other, way, maxTurns, current = null })
   const duration = h("input", { type: "number", id: "troops-turns", min: 1, max: maxTurns, value: String(current?.duration ?? Math.min(10, maxTurns)) });
   const err = h("p.error");
   const field = (label, el) => h("label.field", h("span", label), el);
+  const army = strengthOf(mine);
+  const scale = army > 0 ? army : AXEMAN;
   let units = [];
   let boxes = [];
   let strength = null;
@@ -383,24 +410,24 @@ export async function openTroops({ lend, other, way, maxTurns, current = null })
     boxes = units.map((u) => h("input", { type: "checkbox", value: String(u.unit), "data-strength": String(u.strength), checked: !!current?.units?.includes(u.unit) }));
     const update = () => {
       const s = boxes.filter((b) => b.checked).reduce((a, b) => a + Number(b.dataset.strength), 0);
-      total.textContent = `Selected: force ${forceLabel(s)}.`;
+      total.textContent = `Selected: ${armyShare(s, army)}.`;
     };
     for (const b of boxes) b.addEventListener("change", update);
     update();
   } else {
-    strength = h("input", { type: "number", id: "troops-strength", min: 5, step: 5, value: current ? forceLabel(current.strength) : "40" });
+    strength = h("input", { type: "number", id: "troops-strength", min: 5, step: 5, value: String(current ? Math.round((100 * current.strength) / scale) : army > 0 ? 25 : 100) });
   }
   const m = openModal({
     title: lend ? `Lend troops to ${name}` : `Ask ${name} for troops`,
     help: "loans",
     body: [
       lend ? null : h("p.dim", `${name} picks the units it sends.`),
-      h("div.fields", field("Against", target), field("Mission", mission), field(`Turns (up to ${maxTurns})`, duration), lend ? null : field("Force", strength)),
+      h("div.fields", field("Against", target), field("Mission", mission), field(`Turns (up to ${maxTurns})`, duration), lend ? null : field(army > 0 ? "Strength (% of your army's)" : "Strength (% of a healthy Axeman's)", strength)),
       lend
         ? units.length
           ? h(
               "div.checks.lend-units",
-              units.map((u, i) => lendUnit(u, boxes[i])),
+              units.map((u, i) => lendUnit(u, boxes[i], army, armyName(army))),
             )
           : h("p.dim", "None of your units can be lent now.")
         : null,
@@ -424,7 +451,7 @@ export async function openTroops({ lend, other, way, maxTurns, current = null })
             }
             terms = { lend, target: Number(target.value), mission: mission.value, duration: turns, units: chosen.map((b) => Number(b.value)), strength: chosen.reduce((a, b) => a + Number(b.dataset.strength), 0) };
           } else {
-            terms = { lend, target: Number(target.value), mission: mission.value, duration: turns, units: [], strength: Math.max(1, Math.round(Number(strength.value) * 10)) };
+            terms = { lend, target: Number(target.value), mission: mission.value, duration: turns, units: [], strength: Math.max(1, Math.round((Number(strength.value) * scale) / 100)) };
           }
           dialog.close(terms);
         },

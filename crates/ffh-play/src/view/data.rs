@@ -218,6 +218,9 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
             if u.no_experience {
                 j.set("no_experience", true);
             }
+            if u.no_promotions {
+                j.set("no_promotions", true);
+            }
             // Nothing in the game gives it: the inspector's lists leave it out.
             if u.unobtainable {
                 j.set("hidden", true);
@@ -243,6 +246,10 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
             let card = crate::view::help::unit::card(d, t);
             j.set("abilities", Json::Arr(card.abilities.iter().map(|&s| Json::idx(s)).collect()));
             j.set("upgrades_to", Json::Arr(card.upgrades_to.iter().map(|&x| Json::idx(x)).collect()));
+            // Nothing upgrades to it (the golems): state.js `ownUpgrades` leaves it out.
+            if u.disable_upgrade_to {
+                j.set("disable_upgrade_to", true);
+            }
             // The civilization whose units it upgrades to, whoever owns it (the Centaur's Kuriotates).
             if let Some(c) = u.upgrade_civ {
                 j.set("upgrade_civ", Json::idx(c));

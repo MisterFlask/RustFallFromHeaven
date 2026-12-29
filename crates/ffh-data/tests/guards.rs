@@ -43,7 +43,8 @@ fn the_guard_types_and_their_ranks() {
     assert_eq!(d().text.name(&palace.base.description), "Palace Guard");
     assert_eq!(palace.stats, Some([60, 35, 35, 0, 28, 90, 0, 10, 4]));
     let treant = &d().units[unit("UNIT_TREANT_GUARD")];
-    assert_eq!(treant.unit_combat_type, None);
+    assert_eq!(treant.unit_combat_type, d().ty::<UnitCombatType>("UNITCOMBAT_MELEE"));
+    assert!(treant.no_promotions);
     assert_eq!(d().text.name(&treant.base.description), "Treant Guard");
 }
 

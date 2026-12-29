@@ -506,7 +506,7 @@ test("a stack without squads is one figure, its head, under its owner's banner",
   assert.deepEqual(dressSpriteUnits(w, s.map, atlas).list, list);
 });
 
-test("a field standard can carry a shared tier and metal without losing individual equipment", () => {
+test("every figure keeps its own tier shield, however alike its squad", () => {
   const city = { id: 8, owner: 0, x: 4, y: 4, size: 2 };
   const map = buildMap(data, Array(8).fill("........"), { cities: [city] });
   const players = [{ civ: "CIVILIZATION_BANNOR" }];
@@ -529,17 +529,13 @@ test("a field standard can carry a shared tier and metal without losing individu
     const axe = ["AXEMAN", 1], sword = ["SWORDSMAN", 1], basic = ["WARRIOR", 1];
     const flag = draw([axe]);
     assert.ok(flag);
-    const bare = drawn[0].id;
+    assert.deepEqual(drawn.map((s) => [s.tier, s.metal]), [[2, 1]]);
+    // One tier, or several: the same flag, and each its own shield.
     assert.equal(draw([axe, sword]), flag);
-    assert.deepEqual(drawn.map((s) => [s.tier, s.metal]), [[0, 1], [0, 1]]);
-    assert.notEqual(draw([basic]), flag);
-    assert.equal(drawn[0].id, bare, "same painted figure across tiers");
-    assert.notEqual(draw([["AXEMAN", 3]]), flag);
-    const plain = draw([axe, basic]);
-    assert.notEqual(plain, flag);
+    assert.deepEqual(drawn.map((s) => [s.tier, s.metal]), [[2, 1], [2, 1]]);
+    assert.equal(draw([axe, basic]), flag);
     assert.deepEqual(drawn.map((s) => s.tier), [2, 1]);
-    assert.notEqual(drawn[0].id, bare, "foot shield gets its own cache entry");
-    assert.equal(draw([axe, ["SWORDSMAN", 3]]), plain);
+    assert.equal(draw([axe, ["SWORDSMAN", 3]]), flag);
     assert.deepEqual(drawn.map((s) => [s.tier, s.metal]), [[2, 1], [2, 3]]);
     assert.equal(draw([axe, sword], city.x), undefined);
     assert.deepEqual(drawn.map((s) => s.tier), [2, 2]);
@@ -714,28 +710,60 @@ test("an army beside a city keeps the nameplate clear when its own front is open
   const { world, map, view } = garrisonScene(riders, { field: true });
   const [stack] = dressSpriteUnits(world, map, atlas).stacks;
   const layout = new OwnerLabelLayout({ vw: 800, vh: 540, map, labelObstacles: [[380, 210, 780, 407]] });
-  let projected = 0;
-  const badge = (s = stack, x = 291) => layout.badgeTop(s, x, 186, 38, 19, () => {
-    projected++;
-    return 259;
-  });
-  assert.equal(badge(), 186);
-  assert.equal(projected, 0, "no projection on the ordinary path");
-  layout.add([226, 181, 417, 211]);
-  assert.equal(badge(), 263, "the plate is occupied but the foot of the ranks is clear");
-  assert.equal(badge(stack, 390), 186, "the unit strip blocks the alternative");
-  assert.equal(badge({ ...stack, onCity: true }), 186);
-  assert.equal(badge({ ...stack, halfDepth: undefined }), 186);
+  const tag = (s = stack, x = 291) => ({ s, p: { x: x + 19, y: 212 }, x, y: 186, w: 38, h: 19, foot: () => 259 });
+  assert.deepEqual(layout.placeTag(tag(), [], 96), { spot: 0, x: 291, y: 186 }, "over its figures while that is free");
+  const plate = [226, 181, 417, 211];
+  layout.add(plate);
+  const clear = (at, box) => at.x >= box[2] || at.x + 38 <= box[0] || at.y >= box[3] || at.y + 19 <= box[1];
+  const at = layout.placeTag(tag(), [], 96);
+  assert.ok(at.spot > 0 && clear(at, plate), "off the city's plate");
+  assert.ok(Math.hypot(at.x - 291, at.y - 186) < 96 / 2, "still by its own ranks");
+  assert.ok(layout.footFree(stack));
+  assert.ok(!layout.footFree({ ...stack, onCity: true }));
+  assert.ok(!layout.footFree({ ...stack, halfDepth: undefined }));
   const front = (stack.y - 1) * map.w + stack.x;
   map.city[front] = 3;
-  assert.equal(badge(), 186, "a city just below");
+  assert.ok(!layout.footFree(stack), "a city just below");
   map.city[front] = -1;
   try {
     St.setView({ ...view, units: [{ ...view.units[0], y: stack.y - 1 }] });
-    assert.equal(badge(), 186, "another army just below");
+    assert.ok(!layout.footFree(stack), "another army just below");
   } finally {
     St.setView(view);
   }
+});
+
+test("stack tags never cover each other: moved apart, or shared by one owner with no room left", async () => {
+  const { OwnerLabelLayout, layoutTags } = await import("../app/r3d/hud.js");
+  const map = { w: 10, city: Array(100).fill(-1) };
+  const tag = (k, x, y, extra = {}) => ({
+    s: { k, x: k, y: 5, top: { owner: 1 }, onCity: true }, rel: "enemy", own: false, F: 100, level: 1,
+    p: { x: x + 15, y: y + 26 }, x, y, w: 30, h: 19, foot: () => y + 80, ...extra,
+  });
+  const covers = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  // A column of stacks closer together than their tags are tall.
+  const column = () => [tag(1, 200, 200, { level: 3 }), tag(2, 204, 210), tag(3, 198, 219), tag(4, 202, 228)];
+  const tags = column();
+  const spots = layoutTags(new OwnerLabelLayout({ vw: 800, vh: 540, map }), tags, [], 96);
+  assert.deepEqual([tags[0].x, tags[0].y], [200, 200], "the greatest threat keeps its place");
+  for (const a of tags) for (const b of tags) if (a !== b) assert.ok(!covers(a, b), `${a.s.k} over ${b.s.k}`);
+  assert.ok(tags.every((t) => !t.host));
+  // The next frame's places are this one's.
+  const again = column();
+  layoutTags(new OwnerLabelLayout({ vw: 800, vh: 540, map }), again, [], 96, spots);
+  assert.deepEqual(again.map((t) => [t.x, t.y]), tags.map((t) => [t.x, t.y]));
+  // Walled in: the weaker stack shares the tag of its owner's stronger one; another owner's, and
+  // your own, stay over their figures.
+  const boxed = (extra) => {
+    const labels = new OwnerLabelLayout({ vw: 800, vh: 540, map, labelObstacles: [[0, 0, 800, 199], [0, 220, 800, 540], [0, 0, 199, 540], [231, 0, 800, 540]] });
+    const pair = [tag(1, 200, 200, { level: 2 }), tag(2, 200, 200, extra)];
+    layoutTags(labels, pair, [], 96);
+    return pair;
+  };
+  const [host, guest] = boxed({});
+  assert.equal(guest.host, host);
+  assert.equal(boxed({ s: { k: 2, x: 2, y: 5, top: { owner: 7 }, onCity: true } })[1].host, undefined);
+  assert.equal(boxed({ own: true, rel: "own" })[1].host, undefined);
 });
 
 test("a garrison name stays outside the walls and clears a Delve marker on that side", async () => {
@@ -780,7 +808,7 @@ test("owner labels fit beside their shield without clipping or covering a city o
   const left = fit(p);
   assert.deepEqual(left, [42, 59, 122, 87], "a city occupies the right");
   grid.add(left);
-  assert.equal(fit(p), null, "the shield keeps its force even when the name cannot fit");
+  assert.equal(fit(p), null, "the shield stays even when the name cannot fit");
   const rail = new OwnerLabelLayout({ ...view, clearRect: () => ({ x0: 10, y0: 40, x1: 220, y1: 150 }) });
   assert.deepEqual(rail.beside(p, 80, 28), left, "prefer clear space beside the controls");
   const dock = new OwnerLabelLayout({ ...view, labelObstacles: [[163, 50, 293, 82]] });

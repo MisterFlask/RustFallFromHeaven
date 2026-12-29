@@ -50,6 +50,12 @@ export function unitRating(data, u) {
   return data?.tables?.UnitType?.[u?.type]?.rating ?? 0;
 }
 
+/** The tier a unit type (`t`, its client data) shows, 1-4: a fighter's, one with a combat class; 0
+ *  for a worker, a settler or a caravan. */
+export function shownTier(t) {
+  return t && t.unit_combat != null && t.tier > 0 ? Math.min(4, t.tier) : 0;
+}
+
 /** The unit drawn for a stack on the maps: `headUnit` with `unitRating`, so a foreign stack
  *  shows its strongest unit (a worker does not hide the armed unit behind it). */
 export function stackHead(units, me, selected, data) {

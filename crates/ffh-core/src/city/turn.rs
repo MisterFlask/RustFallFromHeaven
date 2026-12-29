@@ -441,7 +441,7 @@ impl Game {
                             if !self.units.contains(unit) {
                                 continue;
                             }
-                            if let Some(unit_combat) = self.unit_get_unit_combat_type(unit) {
+                            if let Some(unit_combat) = self.unit_promotion_combat_type(unit) {
                                 if d.promotions[free_promotion].unit_combat[unit_combat] {
                                     self.unit_give_own_promotion(unit, free_promotion);
                                 }
@@ -1926,7 +1926,7 @@ impl Game {
                 let trait_info = &d.traits[civ_trait];
                 for promotion in d.promotions.keys() {
                     if trait_info.free_promotion[promotion] {
-                        if let Some(unit_combat) = self.unit_get_unit_combat_type(unit) {
+                        if let Some(unit_combat) = self.unit_promotion_combat_type(unit) {
                             if trait_info.free_promotion_unit_combat[unit_combat] {
                                 self.unit_set_has_promotion(unit, promotion, true);
                             }

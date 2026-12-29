@@ -361,7 +361,7 @@ pub enum Confirm {
     EndTurn { events: usize, votes: usize, elections: usize, research: bool, ready_units: usize, crusade_calls: usize },
     /// Not in C++: the other side's counter-offer to a `propose_loan`: resend the `propose_loan`
     /// with these terms ([`Confirm::to_json`] gives the command as `cmd`) to accept it.
-    LoanCounter { to: PlayerId, lend: bool, target: TeamId, defend: bool, strength: i32, duration: i32, give: Vec<TradeData>, get: Vec<TradeData>, units: Vec<UnitId> },
+    LoanCounter { to: PlayerId, lend: bool, target: TeamId, defend: bool, strength: i32, strength_text: String, duration: i32, give: Vec<TradeData>, get: Vec<TradeData>, units: Vec<UnitId> },
     /// Not in C++ (docs/RAIDS.md, 13.14): ending the turn turns these raid wars (`(team, squads
     /// on its land)`) into wars; `lines`: the question's (`view::raid_war::over_cap_lines`).
     /// Resend `end_turn` with `declare_war: true`.
@@ -396,7 +396,7 @@ impl Confirm {
                 "kind" => "end_turn", "events" => *events, "votes" => *votes, "elections" => *elections, "research" => *research, "ready_units" => *ready_units,
                 "crusade_calls" => *crusade_calls,
             },
-            Confirm::LoanCounter { to, lend, target, defend, strength, duration, give, get, units } => {
+            Confirm::LoanCounter { to, lend, target, defend, strength, strength_text, duration, give, get, units } => {
                 let cmd = Command::ProposeLoan {
                     to: *to,
                     lend: *lend,
@@ -408,7 +408,7 @@ impl Confirm {
                     get: get.clone(),
                     units: units.clone(),
                 };
-                crate::jobj! { "kind" => "loan_counter", "cmd" => cmd.to_json() }
+                crate::jobj! { "kind" => "loan_counter", "cmd" => cmd.to_json(), "strength_text" => strength_text.as_str() }
             }
             Confirm::RaidCap { wars, lines, standing } => crate::jobj! {
                 "kind" => "raid_cap",
@@ -2707,7 +2707,7 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
                 lendable_units(g, h, units)?;
                 let sum: i32 = units.iter().map(|&u| g.crusade_unit_force(u)).sum();
                 if sum < *strength {
-                    return Err(cannot(format!("the units' force is {}, short of the {} agreed", ffh_core::crusade::force_text(sum), ffh_core::crusade::force_text(*strength))));
+                    return Err(cannot(format!("the units have only {}% of the strength agreed", sum as i64 * 100 / *strength as i64)));
                 }
             }
             let (lender_gives, borrower_gives) = if *lend { (give.clone(), get.clone()) } else { (get.clone(), give.clone()) };
@@ -2727,6 +2727,7 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
                         target: c.terms.target,
                         defend: c.terms.mission == LoanMission::Defend,
                         strength: c.terms.strength,
+                        strength_text: crate::view::crusade::strength_text(g, h, c.terms.strength),
                         duration: c.terms.duration,
                         give,
                         get,
@@ -2772,9 +2773,9 @@ pub(crate) fn loan_error(e: LoanError) -> String {
     match e {
         LoanError::NotAllowed => "no loan between these two (same team, a Host, no contact, or at war with each other)".into(),
         LoanError::NotAtWar => "the borrower is not at war with that team".into(),
-        LoanError::BadTerms => "terms out of range (force, duration or target)".into(),
+        LoanError::BadTerms => "terms out of range (strength, duration or target)".into(),
         LoanError::CannotLend(l) => format!("the lender cannot lend against that team: {}", lend_error(l)),
-        LoanError::NotEnoughUnits => "the lender has not that much force to spare".into(),
+        LoanError::NotEnoughUnits => "the lender cannot spare that much strength".into(),
         LoanError::BadPayment => "a payment item cannot be traded".into(),
         LoanError::NoGeneral => "no general can be called against that team".into(),
     }

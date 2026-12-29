@@ -1,5 +1,6 @@
 // Recruits show their kit. Specialists show their primary. The same paint runs at sprite load
 // in the portrait, isometric, HD-2D and battle caches. No per-frame pixel reads.
+import { shownTier } from "./stacks.js";
 import { info, tname } from "./state.js";
 import { POSE_CLOTH } from "./pose_cloth.js";
 import { POSE_WEAPONS } from "./pose_weapons.js";
@@ -115,7 +116,7 @@ export function roleSprite(type, look) {
   // Learning a mana sphere changes spells, leaving the caster in the same outfit.
   const sphere = cls === "adept" && tname("PromotionType", look.primary)?.startsWith("PROMOTION_PRIMARY_");
   const recruit = look.primary == null || sphere;
-  if (recruit && (t.no_experience || info("UnitClassType", t.class)?.world)) return null;
+  if (recruit && (t.no_experience || t.no_promotions || info("UnitClassType", t.class)?.world)) return null;
   const fixed = ONE_FIGURE[t.type];
   const primary = roleOf(look);
   if (!recruit && !primary) return null;
@@ -168,7 +169,7 @@ export function unitStyle(key, type, civ, look) {
   const role = roleOf(look);
   const roleArt = key.startsWith("unit_role_");
   const drawn = roleArt || GUARDS.has(t?.type) || OWN_BODIES.has(t?.type) || NATIVE_KIT.has(t?.type) || t?.type === "UNIT_CHAOS_MARAUDER" || t?.type === "UNIT_REVELERS";
-  const tier = look && t?.unit_combat != null && t.tier > 0 ? Math.min(4, t.tier) : 0;
+  const tier = look ? shownTier(t) : 0;
   const canDye = roleArt || !FIXED_PALETTE.has(t?.type);
   const dye = drawn
     ? (canDye && Object.hasOwn(CIV_DYES, civ) ? civ : null)
@@ -177,13 +178,7 @@ export function unitStyle(key, type, civ, look) {
   const metal = look?.metal || 0;
   const fittings = CART_FITTINGS[key];
   if (!roleArt && !fittings && !dye && !tier && !seal && !metal) return null;
-  return withTier({ key, dye, metal, seal, drawn, fittings }, tier);
-}
-
-// A field standard can carry the mark for the whole squad. Keep the weapon
-// tint, and let figures without a foot badge share one cache entry across tiers.
-export function withTier(style, tier) {
-  return { ...style, tier, id: [style.dye, tier, style.metal, style.seal].join("/") };
+  return { key, dye, metal, seal, drawn, fittings, tier, id: [dye, tier, metal, seal].join("/") };
 }
 
 const METALS = [null, [27, 0.87, -0.09, "#ff9847"], [209, 0.34, 0.02, "#c5d6e8"], [179, 0.95, 0.08, "#51ffed"]];
@@ -319,7 +314,7 @@ export function drawInsignia(g, style, [left, , right, bottom], placement = "cor
   }
   if (seal) {
     // On the battle line, put the seal by the other foot. In a squad centre
-    // both marks as a pair, or just the seal when the flag carries the tier.
+    // both marks as a pair, or just the seal on a unit without a tier.
     let x = right - 21;
     if (placement === "battle") x = SPRITES[style.key].w / 2 - 29;
     if (placement === "squad") x = SPRITES[style.key].w / 2 + (tier ? 3 : -11);

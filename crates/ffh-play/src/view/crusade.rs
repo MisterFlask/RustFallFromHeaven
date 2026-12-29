@@ -5,6 +5,8 @@
 //! largest stack in view, for the map to show).
 
 use ffh_core::crusade::{CrusadeKind, Objective, Pledge};
+use ffh_core::game::Game;
+use ffh_core::ids::PlayerId;
 
 use crate::json::Json;
 use crate::view::Viewer;
@@ -15,6 +17,18 @@ fn kind_json(k: CrusadeKind) -> Json {
         CrusadeKind::Loan { borrower } => crate::jobj! { "kind" => "loan", "borrower" => borrower },
         CrusadeKind::Direct => crate::jobj! { "kind" => "direct" },
     }
+}
+
+/// `strength` of troops for `p` to read, never as the rules' number: "25% of your army's strength"
+/// (what `p` could lend); of a healthy Axeman's for a player with no army.
+pub fn strength_text(g: &Game, p: PlayerId, strength: i32) -> String {
+    let army = g.crusade_military_strength(p);
+    let (whole, of) = if army > 0 { (army, "your army's") } else { (400, "a healthy Axeman's") };
+    let percent = (strength.max(0) as i64 * 100 + whole as i64 / 2) / whole as i64;
+    if percent == 0 && strength > 0 {
+        return format!("under 1% of {of} strength");
+    }
+    format!("{percent}% of {of} strength")
 }
 
 /// `{enabled, wars, rules, military_strength, lendable, crusades, reports}` for the human.
@@ -136,8 +150,10 @@ pub fn crusades(v: &Viewer) -> Json {
                 "pool" => r.pool,
                 "called" => me.called,
                 "refused" => me.refused,
+                "obligation" => me.obligation,
                 "delivered" => me.delivered,
                 "credit" => me.credit,
+                "credit_total" => r.lenders.iter().map(|l| l.credit).sum::<i32>(),
                 "spoils" => me.spoils,
                 "cities" => me.cities,
             })

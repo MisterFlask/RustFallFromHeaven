@@ -411,7 +411,8 @@ fn build(d: &GameData, u: UnitType) -> Built {
         abandon,
         // FfH2's help leaves it out.
         auto_raze,
-        disable_upgrade_to,
+        // The lists of what upgrades into what leave the unit out: its own card has nothing to say.
+        disable_upgrade_to: _,
         free_xp,
         immortal,
         immune_to_defensive_strike,
@@ -487,6 +488,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
         attack_damage_type,
         no_rest_on_water,
         no_experience,
+        no_promotions,
         city_guard,
         heal_building_class,
         // The client's lists leave the unit out (`view::data`, `hidden`).
@@ -578,9 +580,16 @@ fn build(d: &GameData, u: UnitType) -> Built {
         b.push_str(NEWLINE);
         b.push_str("[ICON_BULLET]Cannot end a turn over water: at the end of the turn it lands on the nearest land plot");
     }
-    if *no_experience {
+    // (The Adventurer and the Manes keep the XP they earn for the unit they become.)
+    let career = match (*no_experience, *no_promotions) {
+        (true, true) => "Gains no XP and learns no promotions",
+        (true, false) => "Gains no XP",
+        (false, true) => "Learns no promotions until it upgrades",
+        (false, false) => "",
+    };
+    if !career.is_empty() {
         b.push_str(NEWLINE);
-        b.push_str("[ICON_BULLET]Gains no experience");
+        b.push_str(&format!("[ICON_BULLET]{career}"));
     }
     if *city_guard > 0 {
         b.push_str(NEWLINE);
@@ -1064,9 +1073,6 @@ fn build(d: &GameData, u: UnitType) -> Built {
         add(d, &mut b, "TXT_KEY_UNIT_MIN_LEVEL", &[Arg::N(*min_level)]);
     }
     mark!(traits);
-    if *disable_upgrade_to {
-        add(d, &mut b, "TXT_KEY_UNIT_DISABLE_UPGRADE_TO", &[]);
-    }
     // A pick only opens a career slot before level 2 or 3 (`training_options`): nothing to a unit
     // upgraded from a level past both.
     if *free_promotion_pick > 0 && *min_level < 3 {

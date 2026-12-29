@@ -418,12 +418,9 @@ column of each sphere).
   Units share their stack's pick ID. Each keeps its own movement key and faces the direction
   it last walked. The owner's banner stands behind the left flank. At home a garrison shares
   the city's standard. Visiting troops keep their own.
-  A field standard carries one tier shield below the charge when every unit on the plot is
-  visible as a recruit or specialist with the same owner, tier and metal. The taller pole keeps
-  the mark above plumes and riders. Other groups keep individual shields centred under
-  each such figure so a neighbour in the same rank cannot cover the mark. A role
-  seal sits beside the shield or alone if the flag carries the tier. The seal
-  and weapon colour always stay with the fighter.
+  Every figure keeps its own tier shield, centred under it so a neighbour in the same rank cannot
+  cover the mark, also in a squad of one tier (the owner, 2026-12-29: one shared shield on the
+  standard read as the tier gone missing). A role seal sits beside the shield.
 * **Land formations.** Small field parties use `squadSpots` in `dress.js`. It centres the occupied
   rows on the stack, skips empty rows and counts a large unit as two cells. A lone guard
   stands at the gate at 80% of field scale. Settler caravans keep their wagon and escort layout.
@@ -445,10 +442,9 @@ column of each sphere).
   in each rowing boat, using the same camera-facing direction as the sprite shader.
   The highest point sets the clearance
   for the badge and health bar. This accounts for transparent margins, elevation and camera
-  pitch. In the field the badge clears the right edge of the waving standard. When a city
-  plate or panel blocks that spot, a large field army can show its force below the ranks.
-  This requires free space on screen and no troops or city on the plot immediately in front.
-  At a gate the badge sits on the garrison's side of the town.
+  pitch. In the field the badge clears the right edge of the waving standard; at a gate it sits
+  on the garrison's side of the town. When a city's plate, a panel or another badge holds that
+  spot, it moves to the nearest free one (§9b, "Stack tags").
   At far zoom a garrison's owner name goes outside its shield or above it, keeping the
   gate clear. Field labels can switch sides. Names yield to other shields, resource discs,
   tunnel and spell tags, city plates, guard pips, technology ribbons and floating panels.
@@ -1032,7 +1028,7 @@ its own flag in its own colour (`assets/app/flags.js`).
   Svartalfar's spider and so on, the barbarians' skull on a ragged cloth. The old star is the
   Grigori's, and the flag of every civilization without an entry: the card civilizations have none
   yet, nor a colour or a dye of their own. `hd2d/dress.js` `bannerKey` draws it into the banner
-  sprite, with a field army's shared tier shield on a taller pole (§5).
+  sprite.
 * **Recolourable.** The design is drawn from the owner's colour, not painted in fixed ones: the
   field takes it, and `flagOf` keeps the other two apart from it -- a second colour too like the
   field gives way to a darker or paler tone of it, an ink that would not read on it to cream or
@@ -1490,8 +1486,8 @@ On a desktop window (at least 761 × 521) the layout is the mode's own too:
 
 * a 42 px bar across the top, the empire's numbers on the left, the turn and the icon menu on the
   right; the world rituals float in a pill under it, centred;
-* top left, the civilization's hanging pennant (`#hd-pennant`), with the turn report folded into a
-  pill below it;
+* top left, the civilization's own flag (`#hd-pennant`: flags.js `drawFlag`, the map banner's cloth
+  without its pole, in the player's colour), with its name and the turn report's folded pill beside it;
 * top right, a round research medallion (`#hd-research-dock`) above the advisors' rail of 35 px
   crests, grouped as realm, arcana, war, and foreign; the quick city panel stands beside the rail;
 * bottom left, the minimap with its column of lens and zoom buttons;
@@ -1625,14 +1621,16 @@ as owned. What was built for it:
   rim (`relationOf`: yours pale-rimmed; at peace grey-rimmed; an ally's green -- your team, your
   vassal or master, a defensive pact; an enemy's red with crossed swords -- at war with you, or a
   barbarian); the stack's **force** (`stackForce`: the sum of its units' `force`, the rules'
-  `Game::unit_force`, docs/UNIT_STATS.md section 10 -- the number crusades and loans count in, a
-  healthy Axeman's 40; a stack without force, a settler, a worker or a caravan, shows none and no
-  unit code: the owner's brief, 2026-12-07, ownership and force only); on an
+  `Game::unit_force`, docs/UNIT_STATS.md section 10 -- a healthy Axeman's 40; a stack without force,
+  a settler or a worker, shows none); on an
   enemy's, one to three triangles for its **threat** (`threatOf`: its force F against R, the
   largest force of yours within 3 plots, a city of yours with no unit counting as 0 -- three when
   F is at least 2R, two when at least R, one when at least R/2, none below that or with nothing of
   yours in range); on your own, its state at the right end (ready a green disc, spent a hollow
-  ring, resting its letter, a promotion the gold arrow). Below 60 px the shield pin carries the
+  ring, resting its letter, a promotion the gold arrow). A stack at peace with you and without
+  force has no tag: its banner says the owner. (Crusades and loans count in shares, docs/HUMAN.md.
+  Tier bars in the number's place were tried and dropped, the owner, 2026-12-29: every figure shows
+  its own tier.) Below 60 px the shield pin carries the
   force (blank without force), its outline the relation, the triangles above it, and a green dot
   at its corner on a stack of yours that waits for orders; beside it a small plate rimmed in the
   owner's colour names the **owner**: the leader over the civilization, the barbarians'
@@ -1643,10 +1641,15 @@ as owned. What was built for it:
   keeps its own shield. A name that would cover another shield or label drops out.
   Threat compares forces alone. Use the battle forecast to account for walls, terrain
   and formation. The plot tooltip
-  gives the numbers: `Force: 144.` (the stack's total only), then `Your strongest force within 3 plots: 30.`
+  gives the numbers: `Force: 144.` (the stack's total only), then `Your strongest force within 3 tiles: 30.`
   and `Threat: 3 of 3 (144 ÷ 30 = 4.8).` What a force and a threat are is said once, in the
-  reminder boxes beside the tooltip (the keywords Force and Threat, keywords.jsonc). Every unit
-  with an ATK or a DEF has a force, so a caravan counts in its stack's.
+  reminder boxes beside the tooltip (the keywords Force and Threat, keywords.jsonc). Every unit with an ATK or a DEF has a force, so a caravan counts in its stack's.
+  **Tags never cover each other or a city's plate** (2026-12-29; hud.js `layoutTags`): the plates
+  take their places first, then the tags by importance (the picked stack's, enemies by threat, other
+  foreign stacks, your own). One whose place is taken goes to the nearest free spot that hides the
+  fewest heads, with a stem back to its figures when it stands off them, and keeps that spot from
+  frame to frame. With no room at all it shares the tag of a stack of the same owner beside it (your
+  own never do: their tags say their state).
   The flat and isometric maps keep their badge.
 * **City plates.** An enemy's city has a red body and crossed swords after its name.
   From 60 px per plot in HD-2D, the name, capital star and Wonder ribbon move together to

@@ -782,7 +782,7 @@ impl Game {
 
         for promotion in self.d.promotions.keys() {
             if self.city_is_free_promotion(c, promotion) {
-                if let Some(unit_combat) = self.unit_get_unit_combat_type(unit) {
+                if let Some(unit_combat) = self.unit_promotion_combat_type(unit) {
                     if self.d.promotions[promotion].unit_combat[unit_combat] {
                         self.unit_set_has_promotion(unit, promotion, true);
                     }
@@ -793,7 +793,7 @@ impl Game {
         // buildings give the units they unlock, where the promotion's unit combats allow.
         let unit_type = self.units[unit].unit_type;
         for promotion in self.city_unlocked_unit_bonus(c, unit_type).2 {
-            if let Some(unit_combat) = self.unit_get_unit_combat_type(unit) {
+            if let Some(unit_combat) = self.unit_promotion_combat_type(unit) {
                 if self.d.promotions[promotion].unit_combat[unit_combat] {
                     self.unit_set_has_promotion(unit, promotion, true);
                 }

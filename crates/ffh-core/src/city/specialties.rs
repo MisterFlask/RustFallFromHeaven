@@ -87,12 +87,13 @@ impl Game {
         for u in d.units.keys() {
             let info = &d.units[u];
             let Some(k) = info.unit_combat_type else { continue };
-            if classes.contains(&k) || info.domain_type == Some(DomainType::DOMAIN_SEA) || info.unit_class_type.is_some_and(|k| crate::utils::is_limited_unit_class(d, k)) { continue; }
+            // (A golem gains no XP: it asks for no academy.)
+            if info.no_experience || info.no_promotions || classes.contains(&k) || info.domain_type == Some(DomainType::DOMAIN_SEA) || info.unit_class_type.is_some_and(|k| crate::utils::is_limited_unit_class(d, k)) { continue; }
             if self.city_can_train(c, u, false, false, false, false) { classes.push(k); }
         }
         classes.sort();
         let fielded = |k: UnitCombatType| self.players[self.cities[c].owner].units.iter()
-            .filter(|&&u| !self.unit_is_city_guard(u) && self.unit_get_unit_combat_type(u) == Some(k)).count();
+            .filter(|&&u| !self.unit_is_city_guard(u) && self.unit_promotion_combat_type(u) == Some(k)).count();
         let mut most: Vec<_> = classes.iter().map(|&k| (fielded(k), k)).filter(|&(n, _)| n > 0).collect();
         if most.is_empty() { return classes; }
         most.sort_by_key(|&(n, k)| (std::cmp::Reverse(n), k));

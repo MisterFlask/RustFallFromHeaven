@@ -120,7 +120,7 @@ impl Game {
         };
         let front = |t: UnitType| d.engage_row_order(t)[0] == 0;
         let race = |t: UnitType| d.promotions.keys().find(|&pr| d.promotions[pr].race && d.units[t].free_promotions[pr]);
-        let orc = best(&|t| race(t).is_none() && front(t) && d.units[t].unit_combat_type == Some(melee) && d.units[t].prereq_civ.is_none_or(|c| c == civ));
+        let orc = best(&|t| race(t).is_none() && front(t) && d.units[t].unit_combat_type == Some(melee) && !d.units[t].no_promotions && d.units[t].prereq_civ.is_none_or(|c| c == civ));
         let foot = best(&|t| race(t) == Some(goblin) && front(t));
         let back = best(&|t| race(t) == Some(goblin) && !front(t)).or(foot);
         let (front_n, back_n) = crate::game::barbarian_bands::barbarian_band_rows(n);

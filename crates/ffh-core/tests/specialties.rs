@@ -343,6 +343,9 @@ fn a_class_academy_is_rolled_from_the_classes_its_owner_fields() {
     let (x, y) = (g.cities[c].x, g.cities[c].y);
     g.player_init_unit(p, d.t("UNIT_ARCHER"), x, y, None, None);
     assert_eq!(g.city_specialty_classes(c), [class("UNIT_ARCHER")]);
+    // A golem, a melee unit that gains no XP, asks for no academy.
+    g.player_init_unit(p, d.t("UNIT_WOOD_GOLEM"), x, y, None, None);
+    assert_eq!(g.city_specialty_classes(c), [class("UNIT_ARCHER")]);
 }
 
 #[test]

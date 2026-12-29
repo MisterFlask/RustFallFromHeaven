@@ -353,3 +353,19 @@ base ATK and DEF).
 **What the player sees.** A land unit's card, strip and tooltips show ATK and DEF, never a
 strength; the unit help's first line has no strength (its sheet follows). A ship keeps its ⚔
 strength. Modifier lines that said "Strength" say "Attack and Defense".
+
+## 11. Combat classes (the owner's decision, 2026-12-29)
+
+Every unit type that attacks has a unit combat (`crates/ffh-core/tests/combat_classes.rs`). Golems,
+elementals, Wraiths, Treants and the like, which had none, are melee, as Barnaxus, the Ice Elemental
+and the Spectre were. What the missing class used to imply is now said by two keys on the type:
+
+- `no_experience`: it gains no XP (nor does its share of a kill count towards a Great Commander).
+- `no_promotions`: it learns no promotion, is given none for its class for good (by training, a
+  building, a trait or an event: `Game::unit_promotion_combat_type`), and gets no person's name.
+  Spells, auras, afflictions and bonuses against its class reach it as any other unit's.
+
+A Class Academy (docs/SPECIALTIES.md) is not rolled for them.
+
+The Adventurer and the Manes have only `no_promotions`: they keep their XP for the unit they become.
+Workers (the Mud Golem too), Settlers and Caravans do not attack and have no unit combat.

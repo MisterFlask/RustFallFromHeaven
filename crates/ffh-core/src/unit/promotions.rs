@@ -846,6 +846,13 @@ impl Game {
         self.d.units[self.units[u].unit_type].unit_combat_type
     }
 
+    /// The unit combat by which unit `u` is given promotions for good (from its training, a
+    /// building, a trait, an event): none for a type without a career (`UnitInfo::no_promotions`).
+    pub fn unit_promotion_combat_type(&self, u: UnitId) -> Option<UnitCombatType> {
+        let info = &self.d.units[self.units[u].unit_type];
+        info.unit_combat_type.filter(|_| !info.no_promotions)
+    }
+
     /// C++ `CvUnit::getDomainType` (CvUnit.cpp:8513-8516).
     pub fn unit_get_domain_type(&self, u: UnitId) -> DomainType {
         // Every FFH2 unit info names a domain.
@@ -1675,6 +1682,10 @@ impl Game {
 
         if unit.has_promotion[promotion] {
             return Some(AcquireRefusal::Has);
+        }
+
+        if d.units[unit.unit_type].no_promotions {
+            return Some(AcquireRefusal::NotForUnit);
         }
 
         if info.training.is_some() {

@@ -529,28 +529,13 @@ html.iso.hd2d .title-status:empty { display: none; }
   }
   html.iso.hd2d button.hd-pennant-btn:hover { background: none; box-shadow: none; }
   html.iso.hd2d .hd-pennant-flag {
-    position: relative; display: inline-flex; align-items: center; justify-content: center;
-    width: 40px; height: 58px; flex: none; padding-bottom: 10px; box-sizing: border-box;
-    background:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 32%, rgba(0, 0, 0, 0.32) 100%),
-      var(--civ-col, #234a8a);
-    clip-path: polygon(0 0, 100% 0, 100% 78%, 50% 100%, 0 78%);
+    width: 42px; height: 132px; flex: none;
     filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.6));
     transition: transform 140ms ease, filter 140ms ease;
-  }
-  html.iso.hd2d .hd-pennant-flag::before {
-    content: ""; position: absolute; inset: 0 3px 4px;
-    border-left: 1.5px solid rgba(245, 223, 156, 0.85);
-    border-right: 1.5px solid rgba(245, 223, 156, 0.85);
-    pointer-events: none;
   }
   html.iso.hd2d button.hd-pennant-btn:hover .hd-pennant-flag {
     transform: translateY(2px);
     filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 8px rgba(245, 223, 156, 0.32));
-  }
-  html.iso.hd2d .hd-pennant-star {
-    color: #fff8e4; font: 700 18px/1 var(--iso-font);
-    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85), 0 0 8px rgba(245, 223, 156, 0.5);
   }
   html.iso.hd2d .hd-pennant-text {
     display: flex; flex-direction: column; gap: 1px; margin-top: 6px; padding: 5px 12px;
@@ -569,6 +554,8 @@ html.iso.hd2d .title-status:empty { display: none; }
   html.iso.hd2d #bottom {
     left: 14px; top: 108px; width: min(440px, 36vw); max-height: 44vh; padding: 4px 8px;
   }
+  /* (Beside the flag, which hangs past it.) */
+  html.iso.hd2d body:has(#hd-pennant:not([hidden])) #bottom { left: 66px; }
   html.iso.hd2d body.bottom-closed #bottom {
     width: auto; padding: 2px 6px; border-radius: 999px;
     border: 1px solid var(--hd-line); border-image: none;

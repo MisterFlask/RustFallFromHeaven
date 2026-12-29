@@ -478,9 +478,9 @@ pub fn loan(g: &Game, p: PlayerId, proposal: &ffh_core::crusade::loan::LoanPropo
         kind: DecisionKind::Loan { from: proposal.from },
         title: format!("Troops: {} proposes a loan", crate::view::player_name(g, proposal.from)),
         text: format!(
-            "You {} troops of force {} for {} turns, to {mission}. You give: {}. You get: {}.{}",
+            "You {} troops worth {} for {} turns, to {mission}. You give: {}. You get: {}.{}",
             if lends { "lend" } else { "borrow" },
-            ffh_core::crusade::force_text(t.strength),
+            crate::view::crusade::strength_text(g, p, t.strength),
             t.duration,
             items(give),
             items(get),

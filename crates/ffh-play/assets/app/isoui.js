@@ -23,6 +23,7 @@ import { paintUnit, unitStyle } from "./unit_art.js";
 import { SPRITES } from "./iso/sprites.js";
 import { CARDS, IMPROVEMENTS } from "./r3d/hd2d/art/index.js";
 import { cityKeys } from "./r3d/hd2d/cities.js";
+import { drawFlag } from "./flags.js";
 import { ISO_TABLES, unitSpriteKeys, civShortName, recruitLook } from "./iso.js";
 import * as api from "./api.js";
 import { infoTip, moodTip } from "./infotips.js";
@@ -674,8 +675,19 @@ function placeRail() {
 
 let pennantKey = null;
 
-/** Top-left hanging faction pennant (HD-2D Proposal C): shows the civilization's colour, name,
- *  alignment and leader. Click opens Civics; Shift-click centres on the capital. */
+/** The hanging flag: the map banner's cloth and crossbar (flags.js drawFlag) without its pole, at
+ *  three times its art pixels, shown at half that (hd2d.css). */
+function pennantFlag(civ, colour) {
+  const c = h("canvas.hd-pennant-flag", { width: 84, height: 264, "aria-hidden": "true" });
+  const g = c.getContext("2d");
+  if (!g) return c;
+  g.setTransform(3, 0, 0, 3, -24, -36);
+  drawFlag(g, civ, colour);
+  return c;
+}
+
+/** Top-left hanging faction pennant (HD-2D Proposal C): shows the civilization's flag in the
+ *  player's colour (flags.js, as the map flies it), its name, alignment and leader. Click opens Civics; Shift-click centres on the capital. */
 export function renderPennant(m) {
   const el = document.getElementById("hd-pennant");
   if (!el) return;
@@ -695,7 +707,6 @@ export function renderPennant(m) {
   pennantKey = key;
   const sub = [leader, religion].filter(Boolean).join(" · ");
   const capital = () => [...(S.cities?.values?.() ?? [])].find((c) => c.owner === m.player && c.capital) ?? [...(S.cities?.values?.() ?? [])].find((c) => c.owner === m.player);
-  const emblem = civ ? civ.slice(0, 1).toUpperCase() : "✦";
   fill(
     el,
     h(
@@ -710,11 +721,7 @@ export function renderPennant(m) {
           } else emit("open-screen", "civics");
         },
       },
-      h(
-        "span.hd-pennant-flag",
-        { style: { "--civ-col": col }, "aria-hidden": "true" },
-        h("span.hd-pennant-star", emblem),
-      ),
+      pennantFlag(civShortName(m.player), col),
       h(
         "span.hd-pennant-text",
         h("span.hd-pennant-civ", civ || "Empire", align ? h("span.hd-pennant-align", ` · ${align}`) : null),
