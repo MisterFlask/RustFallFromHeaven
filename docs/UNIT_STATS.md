@@ -340,11 +340,15 @@ ATK x 8 / 10 %; Domination rating + (100 - resist); Pillar of Fire and the Citad
 rating; Rantine's Convert City, The Cull's order, the best land unit and upgrade picks
 by rating; Commander Join (AI) rating above 50; Take Equipment (AI) rating more than 20 above the
 holder's. A unit's **force** (`Game::unit_force`) is the rating with the unit's combat bonus,
-x10, scaled by health (a healthy Axeman's 400); a city's guard also counts its city's defence,
-which grows it in a battle (docs/SIEGES.md). Crusades and loans record it (`crusade_unit_force`
-reads it), and the map's threat compares its sums. The player sees neither it nor the rating, only
-comparisons (since 2026-12-29): an enemy stack's threat and its multiple of your strongest stack
-nearby (docs/HD2D.md §9b), and shares of a crusade's call or of an army (docs/HUMAN.md).
+x10, scaled by health, shown /10 (a healthy Axeman's 40); a city's guard also counts its city's
+defence, which grows it in a battle (docs/SIEGES.md: `Base 30 × 125% city defence = 38.`);
+crusades and loans record it
+(`crusade_unit_force` reads it), and the map's stack tags and the plot tooltip (`Force: 280.`, the
+total only) show its sum. `Game::unit_force_calc` gives its calculation (`Base 40 × 110% combat
+bonus × 82% health = 36.`; a factor of 100% is left out, and a unit with no factor has no line),
+sent by the plot query as `force_calc`; the client does not read it. The rating is never shown
+under that name, and the Force keyword's reminder says what the base is (the higher of the unit's
+base ATK and DEF).
 
 **What the player sees.** A land unit's card, strip and tooltips show ATK and DEF, never a
 strength; the unit help's first line has no strength (its sheet follows). A ship keeps its ⚔

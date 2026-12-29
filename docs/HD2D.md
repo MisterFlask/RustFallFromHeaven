@@ -418,12 +418,9 @@ column of each sphere).
   Units share their stack's pick ID. Each keeps its own movement key and faces the direction
   it last walked. The owner's banner stands behind the left flank. At home a garrison shares
   the city's standard. Visiting troops keep their own.
-  A field standard carries one tier shield below the charge when every unit on the plot is
-  visible as a recruit or specialist with the same owner, tier and metal. The taller pole keeps
-  the mark above plumes and riders. Other groups keep individual shields centred under
-  each such figure so a neighbour in the same rank cannot cover the mark. A role
-  seal sits beside the shield or alone if the flag carries the tier. The seal
-  and weapon colour always stay with the fighter.
+  Every figure keeps its own tier shield, centred under it so a neighbour in the same rank cannot
+  cover the mark, also in a squad of one tier (the owner, 2026-12-29: one shared shield on the
+  standard read as the tier gone missing). A role seal sits beside the shield.
 * **Land formations.** Small field parties use `squadSpots` in `dress.js`. It centres the occupied
   rows on the stack, skips empty rows and counts a large unit as two cells. A lone guard
   stands at the gate at 80% of field scale. Settler caravans keep their wagon and escort layout.
@@ -1031,7 +1028,7 @@ its own flag in its own colour (`assets/app/flags.js`).
   Svartalfar's spider and so on, the barbarians' skull on a ragged cloth. The old star is the
   Grigori's, and the flag of every civilization without an entry: the card civilizations have none
   yet, nor a colour or a dye of their own. `hd2d/dress.js` `bannerKey` draws it into the banner
-  sprite, with a field army's shared tier shield on a taller pole (§5).
+  sprite.
 * **Recolourable.** The design is drawn from the owner's colour, not painted in fixed ones: the
   field takes it, and `flagOf` keeps the other two apart from it -- a second colour too like the
   field gives way to a darker or paler tone of it, an ink that would not read on it to cream or
@@ -1623,19 +1620,18 @@ as owned. What was built for it:
   reads, left to right: a block of the **owner's** colour; the **relation** as the tag's body and
   rim (`relationOf`: yours pale-rimmed; at peace grey-rimmed; an ally's green -- your team, your
   vassal or master, a defensive pact; an enemy's red with crossed swords -- at war with you, or a
-  barbarian); the stack's **highest tier** (`stackTier`: one to four bars, as on the figures' own
-  shields; a caravan or a worker has none: `shownTier`; the owner,
-  2026-12-29); on an
-  enemy's, one to three triangles for its **threat** (`threatOf`: its force F (`stackForce`: the sum
-  of its units' `Game::unit_force`, docs/UNIT_STATS.md section 10) against R, the
+  barbarian); the stack's **force** (`stackForce`: the sum of its units' `force`, the rules'
+  `Game::unit_force`, docs/UNIT_STATS.md section 10 -- a healthy Axeman's 40; a stack without force,
+  a settler or a worker, shows none); on an
+  enemy's, one to three triangles for its **threat** (`threatOf`: its force F against R, the
   largest force of yours within 3 plots, a city of yours with no unit counting as 0 -- three when
   F is at least 2R, two when at least R, one when at least R/2, none below that or with nothing of
   yours in range); on your own, its state at the right end (ready a green disc, spent a hollow
-  ring, resting its letter, a promotion the gold arrow). A stack at peace with you has no tag: its
-  banner says the owner. **The force itself is never shown** (the owner, 2026-12-29: the number means
-  something only in relative terms): the triangles and the tooltip's multiple compare it, and
-  crusades and loans count in shares (docs/HUMAN.md). Below 60 px the shield pin carries the
-  tier's bars (an enemy with no fighting unit: crossed swords), its outline the relation, the triangles above it, and a green dot
+  ring, resting its letter, a promotion the gold arrow). A stack at peace with you and without
+  force has no tag: its banner says the owner. (Crusades and loans count in shares, docs/HUMAN.md.
+  Tier bars in the number's place were tried and dropped, the owner, 2026-12-29: every figure shows
+  its own tier.) Below 60 px the shield pin carries the
+  force (blank without force), its outline the relation, the triangles above it, and a green dot
   at its corner on a stack of yours that waits for orders; beside it a small plate rimmed in the
   owner's colour names the **owner**: the leader over the civilization, the barbarians'
   civilization alone (the view's `owners`, a hidden-nationality unit's owner being the
@@ -1645,9 +1641,9 @@ as owned. What was built for it:
   keeps its own shield. A name that would cover another shield or label drops out.
   Threat compares forces alone. Use the battle forecast to account for walls, terrain
   and formation. The plot tooltip
-  says `Highest tier: 2.` and how much stronger: `Threat: 3 of 3 (4.8× your strongest stack within 3 tiles).` What a
-  threat is is said once, in the reminder box beside the tooltip (the keyword Threat,
-  keywords.jsonc). Every unit with an ATK or a DEF has a force, so a caravan counts in its stack's.
+  gives the numbers: `Force: 144.` (the stack's total only), then `Your strongest force within 3 tiles: 30.`
+  and `Threat: 3 of 3 (144 ÷ 30 = 4.8).` What a force and a threat are is said once, in the
+  reminder boxes beside the tooltip (the keywords Force and Threat, keywords.jsonc). Every unit with an ATK or a DEF has a force, so a caravan counts in its stack's.
   **Tags never cover each other or a city's plate** (2026-12-29; hud.js `layoutTags`): the plates
   take their places first, then the tags by importance (the picked stack's, enemies by threat, other
   foreign stacks, your own). One whose place is taken goes to the nearest free spot that hides the

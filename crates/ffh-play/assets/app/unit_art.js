@@ -178,13 +178,7 @@ export function unitStyle(key, type, civ, look) {
   const metal = look?.metal || 0;
   const fittings = CART_FITTINGS[key];
   if (!roleArt && !fittings && !dye && !tier && !seal && !metal) return null;
-  return withTier({ key, dye, metal, seal, drawn, fittings }, tier);
-}
-
-// A field standard can carry the mark for the whole squad. Keep the weapon
-// tint, and let figures without a foot badge share one cache entry across tiers.
-export function withTier(style, tier) {
-  return { ...style, tier, id: [style.dye, tier, style.metal, style.seal].join("/") };
+  return { key, dye, metal, seal, drawn, fittings, tier, id: [dye, tier, metal, seal].join("/") };
 }
 
 const METALS = [null, [27, 0.87, -0.09, "#ff9847"], [209, 0.34, 0.02, "#c5d6e8"], [179, 0.95, 0.08, "#51ffed"]];
@@ -320,7 +314,7 @@ export function drawInsignia(g, style, [left, , right, bottom], placement = "cor
   }
   if (seal) {
     // On the battle line, put the seal by the other foot. In a squad centre
-    // both marks as a pair, or just the seal when the flag carries the tier.
+    // both marks as a pair, or just the seal on a unit without a tier.
     let x = right - 21;
     if (placement === "battle") x = SPRITES[style.key].w / 2 - 29;
     if (placement === "squad") x = SPRITES[style.key].w / 2 + (tier ? 3 : -11);

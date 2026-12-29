@@ -506,7 +506,7 @@ test("a stack without squads is one figure, its head, under its owner's banner",
   assert.deepEqual(dressSpriteUnits(w, s.map, atlas).list, list);
 });
 
-test("a field standard can carry a shared tier and metal without losing individual equipment", () => {
+test("every figure keeps its own tier shield, however alike its squad", () => {
   const city = { id: 8, owner: 0, x: 4, y: 4, size: 2 };
   const map = buildMap(data, Array(8).fill("........"), { cities: [city] });
   const players = [{ civ: "CIVILIZATION_BANNOR" }];
@@ -529,17 +529,13 @@ test("a field standard can carry a shared tier and metal without losing individu
     const axe = ["AXEMAN", 1], sword = ["SWORDSMAN", 1], basic = ["WARRIOR", 1];
     const flag = draw([axe]);
     assert.ok(flag);
-    const bare = drawn[0].id;
+    assert.deepEqual(drawn.map((s) => [s.tier, s.metal]), [[2, 1]]);
+    // One tier, or several: the same flag, and each its own shield.
     assert.equal(draw([axe, sword]), flag);
-    assert.deepEqual(drawn.map((s) => [s.tier, s.metal]), [[0, 1], [0, 1]]);
-    assert.notEqual(draw([basic]), flag);
-    assert.equal(drawn[0].id, bare, "same painted figure across tiers");
-    assert.notEqual(draw([["AXEMAN", 3]]), flag);
-    const plain = draw([axe, basic]);
-    assert.notEqual(plain, flag);
+    assert.deepEqual(drawn.map((s) => [s.tier, s.metal]), [[2, 1], [2, 1]]);
+    assert.equal(draw([axe, basic]), flag);
     assert.deepEqual(drawn.map((s) => s.tier), [2, 1]);
-    assert.notEqual(drawn[0].id, bare, "foot shield gets its own cache entry");
-    assert.equal(draw([axe, ["SWORDSMAN", 3]]), plain);
+    assert.equal(draw([axe, ["SWORDSMAN", 3]]), flag);
     assert.deepEqual(drawn.map((s) => [s.tier, s.metal]), [[2, 1], [2, 3]]);
     assert.equal(draw([axe, sword], city.x), undefined);
     assert.deepEqual(drawn.map((s) => s.tier), [2, 2]);

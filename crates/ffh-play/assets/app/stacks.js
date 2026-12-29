@@ -56,14 +56,6 @@ export function shownTier(t) {
   return t && t.unit_combat != null && t.tier > 0 ? Math.min(4, t.tier) : 0;
 }
 
-/** The highest tier among a stack's units (`shownTier`, as the figures' shields show it); 0 with no
- *  fighter. */
-export function stackTier(data, units) {
-  let tier = 0;
-  for (const u of units ?? []) tier = Math.max(tier, shownTier(data?.tables?.UnitType?.[u?.type]));
-  return tier;
-}
-
 /** The unit drawn for a stack on the maps: `headUnit` with `unitRating`, so a foreign stack
  *  shows its strongest unit (a worker does not hide the armed unit behind it). */
 export function stackHead(units, me, selected, data) {
@@ -169,9 +161,21 @@ export function unitMoves(prev, units, w, wrap) {
 }
 
 // ---- Who owns a stack, friend or enemy, and how big a problem it is (the HD-2D map's stack tags,
-// r3d/hud.js; the plot tooltip, units.js). Force is the rules' (`unit_force`: a unit's rating with
-// its combat bonus, scaled by health). The player never sees the number: it is only compared
-// (docs/HD2D.md section 9b).
+// r3d/hud.js; the plot tooltip, units.js). Force is the rules' (`crusade_unit_force`: a unit's
+// rating with its combat bonus, scaled by health, counted x10: a healthy Axeman is 400, shown 40).
+
+/** A force for people (the rules count x10). */
+export function forceLabel(s) {
+  return String(Math.round(s / 10));
+}
+
+/** A force for a tag: `forceLabel`, 1000 and above as `1.2k`. */
+export function forceShort(s) {
+  const n = Math.round(s / 10);
+  if (n < 1000) return String(n);
+  const k = Math.round(n / 100) / 10;
+  return `${k >= 100 ? Math.round(k) : k}k`;
+}
 
 /** The sum of the units' force (raw, x10); a unit without one counts 0. */
 export function stackForce(units) {
@@ -231,14 +235,6 @@ export function threatOf(stack, mine, { w = 0, wrap = false } = {}) {
   if (R === null || F <= 0) return { level: 0, against: R };
   const level = F >= 2 * R ? 3 : F >= R ? 2 : 2 * F >= R ? 1 : 0;
   return { level, against: R };
-}
-
-/** An enemy force against `against`, your strongest in range, in words: "4.8× your strongest stack
- *  within 3 tiles". */
-export function threatRatio(force, against) {
-  if (!(against > 0)) return `no fighting units of yours within ${THREAT_RANGE} tiles`;
-  const k = force / against;
-  return `${k < 0.1 ? "under 0.1" : k.toFixed(1)}× your strongest stack within ${THREAT_RANGE} tiles`;
 }
 
 /** The viewer's stacks (force summed by plot) and cities (force 0) as `threatOf`'s `mine`, from

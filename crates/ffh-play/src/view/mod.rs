@@ -523,7 +523,7 @@ pub fn unit_json(v: &Viewer, u: UnitId) -> Json {
         "besieged" => g.unit_plot_opt(u).and_then(|p| g.map.plots[p].plot_city).is_some_and(|c| g.cities.contains(c) && g.city_team(c) == g.unit_get_team(u) && g.city_is_besieged(c)),
         "siege" => g.unit_plot_opt(u).and_then(|p| g.map.plots[p].plot_city).map(|c| sieges::city(v, c)).unwrap_or(Json::Null),
         "level" => unit.level,
-        // Its force (docs/UNIT_STATS.md, "Ratings"; x10): the map's threat compares it; never shown.
+        // Its force (docs/UNIT_STATS.md, "Ratings"; x10, shown /10): the map's stack tags sum it.
         "force" => g.unit_force(u),
     };
     // A city guard (docs/SIEGES.md): it stands in its city's guard squad and takes no orders.

@@ -2019,7 +2019,7 @@ fn observe(s: &Scene, focus: (&str, &str)) -> Obs {
             unit_is_invisible_from_promotion, unit_is_see_invisible, unit_is_target_weakest_unit,
             unit_is_target_weakest_unit_counter, unit_is_twincast, unit_is_water_walking,
             unit_get_withdrawl_prob_defensive, unit_get_spell_caster_xp, unit_attack_rating, unit_defense_rating,
-            unit_rating, unit_force, unit_get_extra_spell_move, unit_is_group_head, unit_plot_opt,
+            unit_rating, unit_force, unit_force_calc, unit_get_extra_spell_move, unit_is_group_head, unit_plot_opt,
             unit_plot, unit_area, unit_on_map, unit_get_recon_plot, unit_get_team, unit_get_name,
             unit_ai_is_city_ai_type, unit_ai_get_origin_plot, unit_get_discovery_tech, unit_can_build_route,
             unit_get_build_type, unit_must_land, unit_can_unload, unit_unload_refusal, unit_can_unload_all,

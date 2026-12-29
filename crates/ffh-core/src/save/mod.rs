@@ -303,11 +303,10 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   the Arcane trait's: an older save's Arcane players are credited with it once.
 /// - 113: same layout as 112. The saved yields of tiles with mana include the Arcane trait's commerce:
 ///   an older save's are calculated again.
-/// - 114: same layout as 113. `KEYWORD_FORCE` is gone (no state holds a keyword's number).
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 114;
+pub const FORMAT_VERSION: u32 = 113;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -427,26 +426,12 @@ fn added_since(d: &GameData, name: &str, version: u32) -> bool {
     version < 111 && role(ROLES_ADDED_109.0 + ROLES_ADDED_109.1) || version < 110 && TYPES_NEW_110.contains(&name) || version < 109 && role(ROLES_ADDED_109.0)
 }
 
-/// The keyword format 114 took out, and the one it stood before.
-const KEYWORD_GONE_114: (&str, &str) = ("KEYWORD_FORCE", "KEYWORD_THREAT");
-
-/// The keywords' names before format 114, from `names`, those now.
-fn keywords_before_114(names: &mut Vec<&str>) {
-    let at = names.iter().position(|n| *n == KEYWORD_GONE_114.1).unwrap_or(names.len());
-    names.insert(at, KEYWORD_GONE_114.0);
-}
-
 /// The fingerprint a save of format `version` has with this data: the names later formats changed,
-/// as they were (114: the Force keyword; 111 and 109: the roles; 110: the goblins; 107: The Draw and the Endless Winter; 103: Hidden Nationality's end).
+/// as they were (111 and 109: the roles; 110: the goblins; 107: The Draw and the Endless Winter; 103: Hidden Nationality's end).
 fn data_fingerprint_at(d: &GameData, version: u32) -> Vec<FingerprintEntry> {
     let mut v = data_fingerprint(d);
     if version >= FORMAT_VERSION {
         return v;
-    }
-    for e in v.iter_mut().filter(|e| e.0 == KeywordType::CLASS) {
-        let mut names: Vec<&str> = d.reg.names_of(&e.0).iter().map(|s| &**s).collect();
-        keywords_before_114(&mut names);
-        (e.1, e.2) = (names.len() as u32, fnv1a(names.iter().map(|s| s.as_bytes())));
     }
     // (Only the tables that grew: the other entries are not all tables of names.)
     for e in v.iter_mut().filter(|e| [UnitType::CLASS, UnitClassType::CLASS, PromotionType::CLASS].contains(&e.0.as_str())) {
@@ -459,9 +444,6 @@ fn data_fingerprint_at(d: &GameData, version: u32) -> Vec<FingerprintEntry> {
     let changed = [ProjectType::CLASS, VictoryType::CLASS, PromotionType::CLASS, SpellType::CLASS, KeywordType::CLASS];
     for e in v.iter_mut().filter(|e| changed.contains(&e.0.as_str())) {
         let mut names: Vec<&str> = d.reg.names_of(&e.0).iter().map(|s| &**s).collect();
-        if e.0 == KeywordType::CLASS {
-            keywords_before_114(&mut names);
-        }
         if e.0 == ProjectType::CLASS {
             names.insert(PROJECT_GONE_107.0, PROJECT_GONE_107.1);
         }
@@ -1948,30 +1930,15 @@ mod tests {
         assert_eq!(h.players[p].unit_class_count.len(), h.d.unit_classes.len());
     }
 
-    /// Format 114 took the Force keyword out: a 113 save has it where it was, before Threat, and loads.
-    #[test]
-    fn a_save_from_before_the_force_keyword_went_loads() {
-        let g = small_game(5);
-        let of = |version| data_fingerprint_at(g.d, version).into_iter().find(|e| e.0 == KeywordType::CLASS).unwrap();
-        let mut names: Vec<&str> = g.d.reg.names_of(KeywordType::CLASS).iter().map(|s| &**s).collect();
-        assert_eq!(of(FORMAT_VERSION).1 as usize, names.len());
-        keywords_before_114(&mut names);
-        let at = names.iter().position(|n| *n == "KEYWORD_FORCE").unwrap();
-        assert_eq!(names[at + 1], "KEYWORD_THREAT");
-        // (As the last build with the keyword wrote it.)
-        assert_eq!((of(113).1, of(113).2), (39, 0xa71be2bb2dd0fc95));
-        Game::load(g.d, &legacy_save(&g, 113)).expect("loads");
-    }
-
     /// An older save's fingerprint differs from this one's only in the tables later formats changed:
     /// the others, and the layout, are the live builds' own ([`legacy_save`] cannot tell, as it
     /// writes what the loader expects).
     #[test]
-    fn an_older_fingerprint_changes_only_the_tables_that_changed() {
+    fn an_older_fingerprint_changes_only_the_tables_that_grew() {
         let d = ffh_data::global();
         let changed: Vec<String> =
             data_fingerprint(d).into_iter().zip(data_fingerprint_at(d, 109)).filter(|(now, old)| now != old).map(|(now, _)| now.0).collect();
-        let mut want = [UnitType::CLASS, UnitClassType::CLASS, PromotionType::CLASS, KeywordType::CLASS];
+        let mut want = [UnitType::CLASS, UnitClassType::CLASS, PromotionType::CLASS];
         want.sort();
         let mut changed: Vec<&str> = changed.iter().map(|s| s.as_str()).collect();
         changed.sort();
