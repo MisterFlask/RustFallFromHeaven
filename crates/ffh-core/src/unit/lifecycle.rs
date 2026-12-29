@@ -783,7 +783,9 @@ impl Game {
 
         // Card: Pillar of Dawn (docs/CARDS.md): under its owner's Pillar a unit heals fully.
         // (An Automaton only where it heals at all.)
-        if !unsupplied && self.units[u].damage > 0 && self.unit_plot_opt(u).is_some_and(|p| self.unit_heals_at(u, p)) && (self.unit_in_pillar_of_dawn(u) || self.unit_plot_opt(u).and_then(|p| self.map.plots[p].plot_city).is_some_and(|c| self.city_team(c) == self.unit_get_team(u) && self.city_has_specialty(c, HEALING))) {
+        if !unsupplied && self.units[u].damage > 0 && self.unit_plot_opt(u).is_some_and(|p| self.unit_heals_at(u, p)) && (self.unit_in_pillar_of_dawn(u) || self.unit_plot_opt(u).and_then(|p| self.map.plots[p].plot_city).is_some_and(|c| self.city_team(c) == self.unit_get_team(u) && self.city_has_specialty(c, HEALING)
+            // (Guards do not heal in a besieged city: docs/SIEGES.md.)
+            && !(self.unit_is_city_guard(u) && self.city_is_besieged(c)))) {
             let damage = self.units[u].damage;
             self.unit_change_damage(u, -damage, None);
         }

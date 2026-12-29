@@ -600,7 +600,7 @@ fn refusal(g: &Game, p: PlayerId, f: &Force) -> Option<String> {
 /// How many specialists `s` city `c` can employ at most.
 fn slots(g: &Game, c: CityId, s: SpecialistType) -> i32 {
     let city = &g.cities[c];
-    let limit = if g.player_is_specialist_valid(city.owner, s) || s.i() == g.d.defines.default_specialist { i32::MAX } else { city.max_specialist_count[s] };
+    let limit = if g.city_specialist_unlimited(c, s) || s.i() == g.d.defines.default_specialist { i32::MAX } else { city.max_specialist_count[s] };
     limit.min(city.population)
 }
 

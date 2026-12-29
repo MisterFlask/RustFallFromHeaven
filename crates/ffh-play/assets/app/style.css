@@ -514,7 +514,7 @@ button.option[data-promotion] > .iso-sprite.figure { grid-row: 1 / span 2; justi
 .perk-heading { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
 .perk-heading strong { overflow-wrap: anywhere; }
 .perk-icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex: none; }
-.perk-rule { display: block; white-space: normal; }
+.perk-rule { display: block; white-space: pre-line; }
 button.option > .perk { width: 100%; }
 button.option.current { border-color: var(--c-olive); background: var(--c-moss-dk); }
 /* Inspiration (docs/PORTING.md, "Inspiration"): in the tech tree every tech it speeds (an Inspired

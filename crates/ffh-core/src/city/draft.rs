@@ -85,8 +85,12 @@ impl Game {
         if self.player_has_bannor_draft(p) { 2 } else { self.d.defines.conscript_pop_anger }
     }
 
-    fn draft_floor(&self, p: PlayerId) -> i32 {
-        if self.player_crusade_draft(p) { 2 } else if self.player_has_bannor_draft(p) { 3 } else { self.d.defines.conscript_min_city_population }
+    /// The population a draft leaves in city `c` at the least; its perk's own draft may leave
+    /// fewer than a civic's.
+    fn draft_floor(&self, c: CityId) -> i32 {
+        let p = self.cities[c].owner;
+        let floor = if self.player_crusade_draft(p) { 2 } else if self.player_has_bannor_draft(p) { 3 } else { self.d.defines.conscript_min_city_population };
+        if self.city_specialty_draft_ready(c) { floor.min(crate::city::specialties::PERK_DRAFT_FLOOR) } else { floor }
     }
 
     fn conscript_units(&self, c: CityId) -> impl Iterator<Item = UnitType> + '_ {
@@ -115,7 +119,7 @@ impl Game {
     }
 
     pub fn city_conscript_min_city_population(&self, c: CityId) -> i32 {
-        self.draft_floor(self.cities[c].owner) + self.city_conscript_population(c)
+        self.draft_floor(c) + self.city_conscript_population(c)
     }
 
     pub fn city_flat_conscript_anger_length(&self, _c: CityId) -> i32 {
@@ -124,7 +128,7 @@ impl Game {
 
     fn draft_choices(&self, c: CityId) -> Vec<DraftChoice> {
         let p = self.cities[c].owner;
-        let floor = self.draft_floor(p).max(1);
+        let floor = self.draft_floor(c).max(1);
         let choice = |unit| {
             let population = self.draft_cost(unit);
             DraftChoice { unit, population, minimum: floor + population }

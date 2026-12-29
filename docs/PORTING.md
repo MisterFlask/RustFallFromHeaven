@@ -1584,8 +1584,9 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   their new owner's draws. The revised pool has 16 entries. The owner removed the seven plot-yield,
   Mobility I, free-upkeep, reliable missionary and coastal trade entries, and added typed mana
   (type rolled and disclosed with the offer) and double growth capped by happiness. Drafting grants
-  one extra draft every 10 turns without unhappiness; gold rushing needs no civic. Offers and trained-unit provenance are saved (format 41); older saves
-  are not converted. The building tiers themselves (their data, the 276 tier variants of the
+  one extra draft every 10 turns (Normal speed) without unhappiness, leaving 3 population; gold rushing needs no civic. Offers and trained-unit provenance are saved (format 41); older saves
+  are not converted. **Rebalanced 2026-12-29** (docs/SPECIALTIES.md, section 3.6): 10 of the 16
+  perks' numbers or conditions changed. The building tiers themselves (their data, the 276 tier variants of the
   buildings, each city's tiers, the tier rules of the civilization buildings and the governors'
   role suitability) were removed on 2026-12-10 (the owner: "we retired all suitability, delete
   it"); play did not change, every city having been Standard since 2026-11-15.

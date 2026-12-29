@@ -29,7 +29,7 @@ pub fn value(g: &Game, c: CityId, s: u8, class: Option<UnitCombatType>, mana: Op
     let experience = |n: i32, share: i32| n * hammers.min(15) * 4 * share / 100;
     let front = crate::defense::rival_defenders(g, c) > 0;
     match s {
-        FOOD => food(5),
+        FOOD => food(PERK_FOOD),
         // The food it would take to grow the second citizen, while there is room for one
         // (`Game::city_population_growth`'s test).
         DOUBLE_GROWTH if g.city_unhappy_level(c, 2) <= g.city_happy_level(c) => food(g.city_food_difference(c, true).max(0)),
@@ -39,21 +39,30 @@ pub fn value(g: &Game, c: CityId, s: u8, class: Option<UnitCombatType>, mana: Op
         GREAT_PEOPLE => (g.city_great_people_rate(c) + city.population / 4) * val::GREAT_PERSON_POINT,
         SAGES => {
             let specialists = d.specialists.keys().map(|k| city.specialist_count[k] + city.free_specialist_count[k]).sum::<i32>();
-            (specialists + city.population / 6) * commerce(CommerceType::COMMERCE_RESEARCH)
+            // (Any number of Sages: a few more citizens will work as one.)
+            (specialists + city.population / 4) * PERK_SPECIALIST_RESEARCH * commerce(CommerceType::COMMERCE_RESEARCH)
         }
         CULTURE => culture(g.city_commerce_rate_times100(c, CommerceType::COMMERCE_CULTURE) / 2),
         RELIGIONS => {
             let n = d.religions.keys().filter(|&r| city.has_religion[r]).count() as i32;
-            culture(200 * n) + n * commerce(CommerceType::COMMERCE_GOLD)
+            culture(100 * PERK_RELIGION_CULTURE * n) + n * PERK_RELIGION_GOLD * commerce(CommerceType::COMMERCE_GOLD)
         }
         // A size more for each city it founds, while there is land to found them on.
         SETTLERS if !crate::naval::home_is_full(g, p) => 2 * NOW_AND_THEN,
-        CLASS_XP => experience(3, class.map_or(0, |k| crate::code_effects::combat_share(g, c, k))),
-        NAVAL => experience(3, crate::code_effects::naval_share(g, c)),
+        CLASS_XP => experience(PERK_CLASS_XP, class.map_or(0, |k| crate::code_effects::combat_share(g, c, k))),
+        // (The movement as much as the experience.)
+        NAVAL => experience(2 * PERK_NAVAL_XP, crate::code_effects::naval_share(g, c)),
         MANA => mana.map_or(0, |b| crate::mana::free_bonus_value(g, p, b, 1)),
         HEALING if front => 3 * NOW_AND_THEN,
         HEALING | MOVEMENT | POP_RUSH | GOLD_RUSH => NOW_AND_THEN,
-        // (The Bannor AI has an innate allowance; the others draft only to save a city.)
+        // The unit's hammers less the food its citizens grew on, for the third of the time the AI
+        // drafts (`draft::turn`: in peril, at war, or citizens idle).
+        DRAFT => g.city_conscript_unit(c).map_or(0, |u| {
+            // (Priced a turn's food at a time: `food` is of an income, not of a store.)
+            let eaten = g.city_conscript_population(c) * g.city_growth_threshold(c);
+            let gain = g.city_production_needed_unit(c, u) * hammer - eaten * food(1);
+            (gain / g.specialty_draft_turns() / 3).max(0)
+        }),
         _ => 0,
     }
 }

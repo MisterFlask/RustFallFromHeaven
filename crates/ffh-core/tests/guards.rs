@@ -861,3 +861,25 @@ fn a_guards_force_counts_its_citys_defence() {
     let axe = w.unit(w.p0, "UNIT_AXEMAN", 5, 5);
     assert_eq!(w.g.unit_force(axe), w.g.unit_rating(axe) * 10);
 }
+
+/// The Sanctuary perk heals a besieged city's garrison, never its guards.
+#[test]
+fn a_sanctuary_heals_no_guard_under_siege() {
+    let mut w = world();
+    w.g.cities[w.city].specialty = Some(ffh_core::city::specialties::HEALING);
+    let g0 = w.guards()[0];
+    let soldier = w.unit(w.p0, "UNIT_WARRIOR", 5, 5);
+    w.war();
+    let besieger = w.unit(w.p1, "UNIT_WARRIOR", 6, 5);
+    for (besieged, left) in [(true, 50), (false, 0)] {
+        if !besieged {
+            w.g.unit_kill(besieger, false, None);
+        }
+        assert_eq!(w.g.city_is_besieged(w.city), besieged);
+        for u in [g0, soldier] {
+            w.g.units[u].damage = 50;
+            w.g.unit_do_turn(u);
+        }
+        assert_eq!((w.g.units[g0].damage, w.g.units[soldier].damage), (left, 0));
+    }
+}

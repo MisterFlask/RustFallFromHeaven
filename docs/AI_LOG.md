@@ -21,6 +21,15 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## City perks rebalanced: the AI values and uses the draft (2026-12-29; kept)
+
+The perks' rules changed (docs/SPECIALTIES.md, section 3.6), and `specialty.rs` prices the new
+numbers. Citizen Militia was worth 0 to the AI, which took it in 2 of 120 offers (7 Quick games) and
+drafted with it only in peril. It is now priced by the unit's hammers less its citizens' food, for a
+third of the time, and `draft::perk_drafts` uses it at war and where citizens are idle, unless unit
+support is heavy (telemetry `draft`, why `perk`). Only the unit test shows the drafts: no comparison
+was run (a rules change is not gated on AI play).
+
 ## A stack goes to a war when it is worth its march (2026-12-29; kept)
 
 The owner: a cutoff at 24 plots is silly, there should be a cost. An operation against a civilization took every

@@ -287,6 +287,7 @@ reader | happiness | valuation.rs | no_unhappiness_points | handled | - | 0 wher
 reader | happiness | valuation.rs | happiness_points | handled | - | asks city_is_no_unhappiness (ignore_food: the row under food)
 reader | happiness | valuation.rs | civic_happiness ring_gain city_work | safe | - | through happiness_points, or city_angry_population, which is 0 without unhappiness
 reader | happiness | draft.rs | turn | safe | - | city_angry_population excludes cities with no unhappiness from a Crusade's drafts for the field
+reader | happiness | draft.rs | perk_drafts | safe | - | city_angry_population is 0 in a city with no unhappiness: at peace its perk drafts no one
 reader | happiness | casting.rs | gold_price | handled | - | a converted guard loses no order where city_is_no_unhappiness
 reader | happiness | mana.rs | copy_value | safe | - | through valuation.rs happiness_points
 reader | happiness | mana.rs | free_bonus_value | safe | - | asks only whether the resource has any; priced by copy_value (its row)
@@ -336,10 +337,10 @@ reader | specialists | empire.rs | specialist_value | handled | - | a food short
 reader | specialists | empire.rs | city_value old_value | safe | - | the commerce a civic adds to the specialists the city has
 reader | specialists | events.rs | value | handled | - | valuation.rs eaten_weights gives food no weight
 reader | specialists | production.rs | free_specialists specialist_bonus | safe | - | a specialist the building gives needs no slot, and the bonus counts the specialists the cities have, free ones too
-reader | specialists | production.rs | new_slots | handled | - | asks player_is_specialist_valid: a slot of a kind without limit opens nothing
+reader | specialists | production.rs | new_slots | handled | - | asks city_specialist_unlimited (the civics, the city perk): a slot of a kind without limit opens nothing
 reader | specialists | production.rs | economy_value generic_building_value | safe | - | slots through new_slots (the row above); a free specialist needs none
 reader | specialists | valuation.rs | specialist_points_at | safe | - | the default specialist, which every city has
-reader | specialists | traits.rs | gp_city_score | handled | - | asks player_is_specialist_valid for slots without limit
+reader | specialists | traits.rs | gp_city_score | handled | - | asks city_specialist_unlimited (the civics, the city perk) for slots without limit
 reader | specialists | specialty.rs | value | safe | - | counts the specialists the city has
 reader | specialists | civs/svartalfar.rs | settled_great_people | safe | - | counts the great people settled in a rival's city
 
