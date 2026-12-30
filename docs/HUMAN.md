@@ -1030,11 +1030,11 @@ by this browser: "Battles fought against you": Watch, the default, Report, or Tu
 "Engagement combat"; "Your attacks": Watch or Report, the battle plan's switch), **Map** (the
 renderer: HD-2D, the default, or flat; where the HD-2D map cannot run, a line says that the
 isometric map is drawn in its place, and why), **Screen** (on a phone only; below) and
-**Sound** (remembered by this browser: Music, off until you turn it on (since 2026-12), the Piece
-played (a select of the pieces by title, Vigil the default), its Volume; disabled, with a line that
-says so, in a
-browser without Web Audio; docs/MUSIC.md). It ends with **Debug tools…**, the only way to the Tools
-dialog.
+**Sound**. Music is off until you enable it. The browser remembers the switch, volume and
+in-game selection. Choose the electro swing mix, instrumentals only, a single recording or
+a synthesized piece. The title screen has its own music. Browsers without Web Audio show
+disabled controls. See [Music](MUSIC.md). Options ends with **Debug tools…**, the only way
+to the Tools dialog.
 
 **Tools** (Options → Debug tools…): **Debug reveal** (the whole map and every unit and city; the top
 bar says DEBUG REVEAL); **Armageddon counter…** (sets the counter, 0 to 100, on your turn:

@@ -5,6 +5,7 @@
 // The front page needs no game and works without WebGL.
 
 import * as api from "./api.js";
+import { music } from "./music.js";
 import { S } from "./state.js";
 import { h } from "./dom.js";
 import { look, UI } from "./look.js";
@@ -112,6 +113,7 @@ export function showTitle({ loading = false, game = false } = {}) {
   el.classList.remove("leaving");
   document.body.classList.add("title-up");
   visible = true;
+  music.setTitle(true);
   picture?.start();
   const build = el.querySelector(".title-build");
   if (build) build.textContent = globalThis.ffhWeb?.build ? `build ${globalThis.ffhWeb.build}` : "";
@@ -122,6 +124,7 @@ export function showTitle({ loading = false, game = false } = {}) {
 export function hideTitle() {
   if (!el || !visible) return;
   visible = false;
+  music.setTitle(false);
   document.body.classList.remove("title-up");
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
   if (reduce) {
