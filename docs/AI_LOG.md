@@ -21,6 +21,30 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## A cheaper first Settler (2026-12-30; measured, not built)
+
+The owner's question. The first Settler a player trains in a game at 75% or 50% of its price (145 hammers
+at Quick), and at 50% or full price with the AI starting that Settler from a city of size 2 (it waits for
+3 or 4). Seeds 1-16, 6 civilizations, 200 turns, Quick, on the first soldiers' price below:
+
+| | Full price | 75% | 50% | 50%, size 2 | Full, size 2 |
+|---|---|---|---|---|---|
+| Civilizations with 2 cities, turn 30 | 10% | 18% | 30% | 77% | 27% |
+| Turn 35 | 31% | 50% | 59% | 94% | 64% |
+| Cities, turn 40 | 1.60 | 1.74 | 1.97 | 2.10 | 1.93 |
+| Cities, turn 60 | 2.83 | 3.00 | 3.16 | 3.23 | 3.00 |
+| Cities, turn 100 | 4.24 | 4.39 | 4.29 | 4.24 | 4.32 |
+| Techs, turn 100 | 17.9 | 18.5 | 19.1 | 18.9 | 18.1 |
+| Cities, turn 150 | 4.30 | 4.11 | 3.86 | 4.01 | 4.26 |
+| Cities barbarians took, all games | 5 | 6 | 13 | 9 | 10 |
+| Eliminated, all games | 12 | 21 | 19 | 17 | 13 |
+
+Paired by seed against the full price, 50% is worth +0.36 cities at turn 40 (standard error 0.04), +0.32
+at turn 60 (0.05), +1.25 techs at turn 100 (0.30), and nothing in cities by then (+0.05, 0.12). At turn
+150 it has fewer (-0.45, 0.19). Size 2 at full price brings cities as early but no techs. Read: the price
+is what holds back the second city, and a cheaper one is a head start, not a larger empire later. (`ffh` in
+a build's directory is a wrapper that sets `FFH_DATA_DIR`: compare data with `bin/ffh`.)
+
 ## The first soldiers' price and the capital's soldier (2026-12-30; rules and AI, kept)
 
 A player's first 6 trained soldiers cost 5 hammers less (docs/START.md, "The first soldiers"). As that
