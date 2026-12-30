@@ -25,7 +25,7 @@ An event's own name (Volcanic Spring, Blight) is what its failing seal lets loos
 - **Most games should end in the Apocalypse.** The Elohim and the Sheaim have reasons to strive over
   the seals, and only limited control of them. (8 AI games with both of them in play, 2026-12-29: 7 ended
   by the lifeboats or the demons, 1 by the Endless Winter, none averted.)
-- The Elohim get half a golden age for each seal their own unit restores, the Sheaim for each their own
+- The Elohim get half a golden age for each seal their own unit restores, the Sheaim and the Infernals for each their own
   unit breaks.
 
 - Every Armageddon event can be acted on.
@@ -137,7 +137,7 @@ them. So an unfriendly owner is worth a war, and owning a site before its event 
   Armageddon screen. This is for AI Elohim too.
 - They still see every other unique feature, as now.
 - An Elohim player whose own unit cleanses an event, at the site or by the kill, gets half a golden age;
-  so does a Sheaim player whose own unit defiles one, the final one too (`doom_end_golden_age`). It is
+  so does a Sheaim or Infernal player whose own unit defiles one, the final one too (`doom_end_golden_age`). It is
   added to one that runs. Nothing for an event that somebody else ends, or that fails by itself. The
   player it is for sees it with the event, in the colour of a civilization's own rules.
 - Everyone else learns of an event when it starts. The reveal at 5 points below is gone. The
@@ -194,12 +194,14 @@ off, and whoever came to defile the site found an empty tile.
 
 **Research for whoever ends an event** (2026-12-30, the owner: "I prefer research rewards to unit
 rewards, as a rule"; `Game::doom_end_research`). A player whose own unit cleanses an event, at the site
-or by the kill, gets 25% of the cost of the technology it is researching; one whose unit defiles one of
-the events marked "research" below gets 50%. What the technology does not need goes on to the next.
+or by the kill, or defiles one of the events marked "research" below, gets research for the technology
+it is on: 100 for the event at 20, 200 at 30, and so on to 800 at 90, at every game speed. What the technology does not need goes on to the next.
 Nobody gets any for an event that fails by itself, nor for the final event. It replaced every reward of
 units. Kept as they were: Blight, Volcanic Spring, Werewolf Moon, the Blade Returns, the Long Night,
 the Sky Falls, Wrath, the Sundering and the Apocalypse, whose defilers get something of the event's own.
-Defiling pays more on purpose: most games should end in the Apocalypse.
+It is little on purpose (the owner: "if you're most civs then you'll break a seal if it's convenient
+for you to do so but otherwise whatever"): those the events are for, the Elohim on one side and the
+Sheaim and the Infernals on the other, get half a golden age beside it (section 5).
 
 "As now" below means as the card did before the events had sites.
 
@@ -306,7 +308,7 @@ timer, so the Winter has a clock of its own:
 The AI has a reasonable part in each event (docs/AI.md, "Armageddon events"); it is not tuned or
 measured (CLAUDE.md).
 
-- **Which way:** the Elohim always cleanse and the Sheaim always defile. The leader on score cleanses.
+- **Which way:** the Elohim always cleanse, the Sheaim and the Infernals always defile. The leader on score cleanses.
   The rest of the demonic side defiles. Everyone else
   cleanses an event that would hurt it more than most, and otherwise defiles if it can get there first.
   Once Armageddon is locked in, everyone weighs only the harm and the reward.

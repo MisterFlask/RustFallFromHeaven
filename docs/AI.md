@@ -5367,7 +5367,7 @@ Given with the rules (docs/ARMAGEDDON_EVENTS.md) on 2026-12-29, under "a rules c
 reasonable"; the Elohim's part was counted in played games on 2026-12-30 (docs/AI_LOG.md, "The Elohim's
 seal squad"). Tests: in the module.
 
-- **Which way** (`wish`): the Elohim always cleanse and the Sheaim always defile, for the golden age. Of
+- **Which way** (`wish`): the Elohim always cleanse and the Sheaim and the Infernals always defile, for the golden age. Of
   the others the leader on score cleanses; the demonic side defiles; anyone
   else cleanses what would hurt it and otherwise defiles for the reward. Once Armageddon can no longer
   be averted everyone weighs only the harm and the reward.

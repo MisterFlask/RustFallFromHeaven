@@ -148,25 +148,27 @@ fn at_risk(g: &Game, p: PlayerId, i: usize) -> Option<String> {
     Some(if names.is_empty() { "None of your cities is at risk.".to_string() } else { format!("Your cities at risk: {}.", names.join(", ")) })
 }
 
-/// The golden age `p` gets for ending an event in `end` itself (the Elohim, the Sheaim), a line of
+/// The golden age `p` gets for ending an event in `end` itself (`Game::doom_end_golden_age`), a line of
 /// its own in the colour of a civilization's own rules; none for restoring the last seal, which ends the game.
 fn golden_age_line(g: &Game, p: PlayerId, threshold: i32, end: DoomState) -> Option<String> {
     let over = end == DoomState::Cleansed && threshold == ffh_core::deck::doom::FINAL;
-    (g.doom_end_golden_age(p) == Some(end) && !over).then(|| format!("[COLOR_CIV_RULE]{}: you get a golden age of {} turns.[COLOR_REVERT]", if end == DoomState::Cleansed { "Elohim" } else { "Sheaim" }, g.doom_golden_age_turns(p)))
+    if g.doom_end_golden_age(p) != Some(end) || over {
+        return None;
+    }
+    let civ = names::text(g.d, &g.d.civilizations[g.player_get_civilization_type(p)?].short_description_key);
+    Some(format!("[COLOR_CIV_RULE]{civ}: you get a golden age of {} turns.[COLOR_REVERT]", g.doom_golden_age_turns(p)))
 }
 
 /// What a seal's restorer or breaker gets of slot `i`'s event, but a golden age: what its card says for
 /// a broken one (`_DEFILED`), and the research ([`Game::doom_end_research`]), worked out for `p` while
 /// the seal can still end that way. Empty: nothing.
 pub fn end_reward(g: &Game, p: Option<PlayerId>, i: usize, end: DoomState) -> String {
-    use ffh_core::deck::doom::{BREAK_RESEARCH_PCT, RESTORE_RESEARCH_PCT};
     let Some((c, _)) = g.doom_slot_card(i) else { return String::new() };
     let key = format!("TXT_KEY_{}_DEFILED", c.key);
     let card = Some(names::text(g.d, &key).to_string()).filter(|t| end == DoomState::Failed && *t != key);
-    let pct = if end == DoomState::Failed { BREAK_RESEARCH_PCT } else { RESTORE_RESEARCH_PCT };
     let research = match p.filter(|_| !g.doom.slots[i].ended()) {
-        Some(p) => g.doom_end_research(p, i, end).map(|(tech, n)| format!("+{n}[ICON_RESEARCH] for {} ({pct}% of its cost).", names::text(g.d, &g.d.techs[tech].base.description))),
-        None => (end == DoomState::Failed && c.breaks_for_research).then(|| format!("[ICON_RESEARCH] equal to {pct}% of a technology's cost.")),
+        Some(p) => g.doom_end_research(p, i, end).map(|(tech, n)| format!("+{n}[ICON_RESEARCH] for {}.", names::text(g.d, &g.d.techs[tech].base.description))),
+        None => (end == DoomState::Failed && c.breaks_for_research).then(|| format!("+{}[ICON_RESEARCH].", g.doom_seal_research(i))),
     };
     card.into_iter().chain(research).collect::<Vec<_>>().join("\n")
 }

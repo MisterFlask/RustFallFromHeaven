@@ -3,7 +3,7 @@
 //! `military::army`'s chain). Given with the rules, not measured (docs/AI.md, "How AI changes are
 //! checked": a rules change gets something reasonable).
 //!
-//! - **Which way.** The Elohim restore every seal and the Sheaim break every one, for the golden age.
+//! - **Which way.** The Elohim restore every seal and the Sheaim and the Infernals break every one, for the golden age.
 //!   Whoever would win an averted Armageddon today (the Elohim, and the best score
 //!   beside them) cleanses while it can still be averted. The demonic side defiles. Everyone else
 //!   cleanses an event that would hurt it more than most, and defiles the others for the reward.
@@ -76,7 +76,7 @@ fn harm(g: &Game, p: PlayerId, i: usize) -> i64 {
 
 /// How `p` wants event `i` to end (module comment).
 pub fn wish(g: &Game, p: PlayerId, i: usize) -> Wish {
-    // (The golden age: the Elohim restore every seal, the Sheaim break every one.)
+    // (The golden age: the Elohim restore every seal, the Sheaim and the Infernals break every one.)
     match g.doom_end_golden_age(p) {
         Some(DoomState::Cleansed) => return Wish::Cleanse,
         Some(DoomState::Failed) => return Wish::Defile,

@@ -267,13 +267,13 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   casters gain experience as every other leader's do. Why: Potency gave nothing before the first caster
   was trained, about turn 100 for an AI. Spiritual still gives its disciples Potency. Casters of a game
   saved before it keep the Potency they have, and no Adept is added to it.
-- **The Elohim get half a golden age for each seal they restore, the Sheaim for each they break**
-  (2026-12-29, the owner's request; docs/ARMAGEDDON_EVENTS.md): the player whose own unit did it, at the
+- **The Elohim get half a golden age for each seal they restore, the Sheaim and the Infernals for each they
+  break** (2026-12-29; the Infernals 2026-12-30; the owner's request; docs/ARMAGEDDON_EVENTS.md): the player whose own unit did it, at the
   site or by the kill (`Game::doom_end_golden_age`). Why: most games should end in the Apocalypse, and
-  the two civilizations it is about should have a reason to strive over it all the same.
+  the civilizations it is about should have a reason to strive over it all the same.
 - **Research for whoever restores or breaks a seal, and guards at every seal** (2026-12-30, the owner's
-  request; docs/ARMAGEDDON_EVENTS.md section 6): 25% of the cost of the technology being researched for
-  a seal restored, 50% for one broken at seven of the events (`Game::doom_end_research`). It replaces
+  request; docs/ARMAGEDDON_EVENTS.md section 6): 100 for the first seal, 200 for the second, to 800 for
+  the eighth, for restoring any, or for breaking one at seven of the events (`Game::doom_end_research`). It replaces
   the units those gave (lair units, Drowns, Rangers, Giant Spiders, Cinder Angels, and Hellfire's
   Champions) and is added for the Horsemen. Why: a few units are soon worth little, and restoring paid
   nobody but the Elohim. Two guards now stay at the sites of the Alpha, the Horsemen, Sariel and the

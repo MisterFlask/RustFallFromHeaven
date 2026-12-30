@@ -393,7 +393,7 @@ reader | civ_table | civs/own.rs | shared_caster | safe | - | the caster of the 
 # --- Civilizations, traits, civics, leaders and religions named in the rules' code ---------------
 hard | city/draft.rs | player_has_bannor_draft player_crusade_draft | handled | draft.rs drafts from city_draft offers for threatened cities and, under Crusade, for offense with angry citizens
 hard | deck/doom.rs | player_is_elohim | handled | who knows every Armageddon event and wins when it is averted: doom_sites.rs asks it
-hard | deck/doom.rs | doom_end_golden_age | handled | the golden age of the Elohim for restoring a seal and of the Sheaim for breaking one: doom_sites.rs already has them end it that way
+hard | deck/doom.rs | doom_end_golden_age | handled | the golden age of the Elohim for restoring a seal and of the Sheaim and the Infernals for breaking one: doom_sites.rs already has them end it that way
 hard | deck/doom_cards.rs | blight_start doom_blights | safe | the Infernals are spared by the Blight: the AI reads the health a city has
 hard | deck/doom_cards.rs | scaled_kingdom | plain | the civilization that event brings
 hard | deck/mod.rs | wonder_barred_by_options | plain | Wonders the game's options leave without effect, for the placing of strongholds only

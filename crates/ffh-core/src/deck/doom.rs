@@ -60,11 +60,10 @@ pub const FINAL: i32 = 100;
 /// The turns a unit stands on a site to cleanse or defile its event, at every speed.
 pub const ACT_TURNS: i32 = 3;
 
-/// The research for ending an event with a unit of one's own, in percent of the cost of the
-/// technology being researched: a seal restored, and a seal broken (the cards with
-/// [`DoomCard::breaks_for_research`]).
-pub const RESTORE_RESEARCH_PCT: i32 = 25;
-pub const BREAK_RESEARCH_PCT: i32 = 50;
+/// The research for ending an event with a unit of one's own: this for the first slot's, twice this
+/// for the second's, and so on, at every game speed. Little on purpose: most civilizations end an
+/// event when it is convenient, and it matters to those of [`Game::doom_end_golden_age`].
+pub const SEAL_RESEARCH: i32 = 100;
 
 /// The turns an event runs, at Normal speed.
 pub const EVENT_TURNS: i32 = 30;
@@ -376,12 +375,12 @@ impl Game {
     }
 
     /// The end that `p` gets a golden age for bringing about with a unit of its own (at the site, or
-    /// by the kill): the Elohim for a seal restored, the Sheaim for one broken.
+    /// by the kill): the Elohim for a seal restored, the Sheaim and the Infernals for one broken.
     pub fn doom_end_golden_age(&self, p: PlayerId) -> Option<DoomState> {
-        let sheaim = self.d.ty::<CivilizationType>("CIVILIZATION_SHEAIM");
+        let breakers = ["CIVILIZATION_SHEAIM", "CIVILIZATION_INFERNAL"];
         if self.player_is_elohim(p) {
             Some(DoomState::Cleansed)
-        } else if sheaim.is_some() && self.player_get_civilization_type(p) == sheaim && !self.player_is_crusade_host(p) {
+        } else if self.player_get_civilization_type(p).is_some_and(|c| breakers.contains(&self.d.type_name(c))) && !self.player_is_crusade_host(p) {
             Some(DoomState::Failed)
         } else {
             None
@@ -393,25 +392,31 @@ impl Game {
         (self.player_get_golden_age_length(p) / 2).max(1)
     }
 
+    /// The research for ending slot `i`'s event ([`SEAL_RESEARCH`] times its place among the slots).
+    pub fn doom_seal_research(&self, i: usize) -> i32 {
+        let threshold = self.doom.slots[i].threshold;
+        (SLOTS.iter().filter(|&&t| t <= threshold).count() as i32) * SEAL_RESEARCH
+    }
+
     /// The research `p` gets for bringing slot `i`'s event to `state` with a unit of its own (at the
     /// site, or by the kill), and the technology it goes to: the one `p` researches, else the
     /// cheapest it can. What is over completes it and flows on. `None`: this end gives none (the
     /// last seal; a card whose breaker is rewarded otherwise), or nothing is left to research.
     pub fn doom_end_research(&self, p: PlayerId, i: usize, state: DoomState) -> Option<(TechType, i32)> {
         let (card, _) = self.doom_slot_card(i).filter(|_| self.doom.slots[i].ordinary())?;
-        let pct = match state {
-            DoomState::Cleansed => RESTORE_RESEARCH_PCT,
-            DoomState::Failed if card.breaks_for_research => BREAK_RESEARCH_PCT,
-            _ => return None,
+        let gives = match state {
+            DoomState::Cleansed => true,
+            DoomState::Failed => card.breaks_for_research,
+            _ => false,
         };
-        if self.player_is_barbarian(p) || self.player_is_crusade_host(p) {
+        if !gives || self.player_is_barbarian(p) || self.player_is_crusade_host(p) {
             return None;
         }
         let team = self.players[p].team;
         let tech = self.player_get_current_research(p).or_else(|| {
             self.d.techs.keys().filter(|&t| self.player_can_research(p, t)).min_by_key(|&t| (self.team_get_research_cost(team, t), t))
         })?;
-        Some((tech, (i64::from(self.team_get_research_cost(team, tech)) * i64::from(pct) / 100).max(1) as i32))
+        Some((tech, self.doom_seal_research(i)))
     }
 
     /// How many events ahead `p` sees (0 without a building that shows more:
@@ -971,7 +976,7 @@ mod tests {
     }
 
     #[test]
-    fn the_elohim_who_restore_a_seal_and_the_sheaim_who_break_one_start_half_a_golden_age() {
+    fn who_strives_for_the_seals_gets_half_a_golden_age() {
         for (civ, state, by, golden) in [
             ("CIVILIZATION_ELOHIM", DoomState::Cleansed, 0, true),
             ("CIVILIZATION_ELOHIM", DoomState::Failed, 0, false),
@@ -979,6 +984,8 @@ mod tests {
             ("CIVILIZATION_SHEAIM", DoomState::Failed, 0, true),
             ("CIVILIZATION_SHEAIM", DoomState::Failed, 1, false),
             ("CIVILIZATION_SHEAIM", DoomState::Cleansed, 0, false),
+            ("CIVILIZATION_INFERNAL", DoomState::Failed, 0, true),
+            ("CIVILIZATION_INFERNAL", DoomState::Cleansed, 0, false),
             ("CIVILIZATION_BANNOR", DoomState::Cleansed, 0, false),
             ("CIVILIZATION_BANNOR", DoomState::Failed, 0, false),
         ] {
@@ -995,13 +1002,13 @@ mod tests {
     #[test]
     fn who_restores_or_breaks_a_seal_gets_research() {
         let p = PlayerId(0);
-        for (key, state, by, pct) in [
-            ("DOOM_BLIGHT", DoomState::Cleansed, Some(p), RESTORE_RESEARCH_PCT),
+        for (key, state, by, want) in [
+            ("DOOM_BLIGHT", DoomState::Cleansed, Some(p), 200),
             ("DOOM_BLIGHT", DoomState::Failed, Some(p), 0),
-            ("DOOM_WILD_AWAKENS", DoomState::Failed, Some(p), BREAK_RESEARCH_PCT),
+            ("DOOM_WILD_AWAKENS", DoomState::Failed, Some(p), 100),
             ("DOOM_WILD_AWAKENS", DoomState::Failed, None, 0),
-            ("DOOM_FOUR_HORSEMEN", DoomState::Cleansed, Some(p), RESTORE_RESEARCH_PCT),
-            ("DOOM_FOUR_HORSEMEN", DoomState::Failed, Some(p), BREAK_RESEARCH_PCT),
+            ("DOOM_FOUR_HORSEMEN", DoomState::Cleansed, Some(p), 300),
+            ("DOOM_FOUR_HORSEMEN", DoomState::Failed, Some(p), 300),
             ("DOOM_APOCALYPSE", DoomState::Failed, Some(p), 0),
         ] {
             let mut g = game();
@@ -1012,7 +1019,6 @@ mod tests {
             let tech = g.d.t::<TechType>("TECH_SORCERY");
             g.players[p].research_queue = vec![tech];
             let before = g.team_get_research_progress(team, Some(tech));
-            let want = g.team_get_research_cost(team, tech) * pct / 100;
             g.doom_end(i, state, by, None);
             assert_eq!(g.team_get_research_progress(team, Some(tech)) - before, want, "{key} {state:?} {by:?}");
         }
