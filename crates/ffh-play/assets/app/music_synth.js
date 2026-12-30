@@ -1,5 +1,5 @@
-// The orchestra (docs/MUSIC.md): every instrument of the game's music, made of Web Audio nodes and
-// a little arithmetic, so the client ships no sound files. A harp of plucked strings computed
+// The orchestra (docs/MUSIC.md): instruments for the synthesized pieces, made of Web Audio nodes
+// and a little arithmetic, with no audio downloads. A harp of plucked strings computed
 // sample by sample, strings and horns from detuned band-limited waves under a filter, a choir
 // through vowel formants, a flute with its breath, a drum, a celesta, and the hall they sit in (a
 // computed impulse response). `createOrchestra(ctx)` works on any context: the page's

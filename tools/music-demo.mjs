@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The game's music on a page of its own, to listen to and to measure (docs/MUSIC.md): writes ONE
 // self-contained HTML file that plays every piece in `PIECES` with the client's own modules
-// (crates/ffh-play/assets/app/music_pieces.js, music_score.js, music_synth.js, music.js),
+// (crates/ffh-play/assets/app/music_pieces.js, music_score.js, music_synth.js, music_tracks.js, music.js),
 // synthesized in the page with Web Audio. No sound files and no network requests: the modules are
 // inlined, so the file opens from file://, from any static server and inside a sandboxed iframe.
 //
@@ -39,7 +39,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const APP = path.join(ROOT, "crates", "ffh-play", "assets", "app");
 /** The modules, in dependency order: each may import only from those before it. */
-const MODULES = ["music_pieces.js", "music_score.js", "music_synth.js", "music.js"];
+const MODULES = ["music_pieces.js", "music_score.js", "music_synth.js", "music_tracks.js", "music.js"];
 const USAGE = "usage: node tools/music-demo.mjs OUT.html";
 
 class Refused extends Error {}

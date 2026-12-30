@@ -9,7 +9,7 @@
 // and the HD-2D mode's own art (`assets/app/r3d/hd2d/art/*.png`, its ground and prop cards,
 // docs/HD2D.md):
 // and the interface's lettering (`assets/app/fonts/*.woff2`, Vollkorn, docs/HD2D.md §9):
-// `$OUT_DIR/iso_assets.rs`, every PNG (WebP, JPEG, WOFF2) there by `include_bytes!`.
+// `$OUT_DIR/iso_assets.rs`, every PNG (WebP, JPEG, WOFF2) and WebM soundtrack there by `include_bytes!`.
 // And sets `FFH_BUILD_COMMIT` (`crate::BUILD_COMMIT`): the commit being built, for bug reports.
 
 use std::path::{Path, PathBuf};
@@ -42,17 +42,21 @@ fn main() {
     rs.push_str("pub const ASSET_BYTES: &[(&str, &str, &[u8])] = &[\n");
     // (`title`: the title, civilization and advisor paintings, `assets/app/title/*.webp`;
     // `fonts`: the HD-2D interface's lettering, whose licence, `fonts/OFL.txt`, is a text asset.)
-    for sub in ["iso", "anim", "pose", "fx", "r3d/hd2d/art", "title", "fonts"] {
+    for sub in ["iso", "anim", "pose", "fx", "r3d/hd2d/art", "title", "fonts", "music"] {
         let dir = sub.split('/').fold(manifest.join("assets").join("app"), |d, s| d.join(s));
         println!("cargo:rerun-if-changed=assets/app/{sub}");
-        let mut pngs: Vec<String> = std::fs::read_dir(&dir)
+        let mut files: Vec<String> = std::fs::read_dir(&dir)
             .unwrap_or_else(|e| panic!("{}: {e}", dir.display()))
             .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
-            .filter(|n| [".png", ".webp", ".jpg", ".woff2"].iter().any(|e| n.ends_with(e)))
+            .filter(|n| [".png", ".webp", ".jpg", ".woff2", ".webm"].iter().any(|e| n.ends_with(e)))
             .collect();
-        pngs.sort();
-        for n in &pngs {
-            let ct = if n.ends_with(".webp") {
+        files.sort();
+        for n in &files {
+            let ct = if n.ends_with(".webm") {
+                // The native server and site exporter need the bytes. The browser engine never does.
+                rs.push_str("    #[cfg(not(target_arch = \"wasm32\"))]\n");
+                "\"audio/webm\""
+            } else if n.ends_with(".webp") {
                 "\"image/webp\""
             } else if n.ends_with(".jpg") {
                 "\"image/jpeg\""

@@ -237,6 +237,28 @@ fn the_page_and_its_modules_reference_only_embedded_files() {
 }
 
 #[test]
+fn recordings_stream_in_byte_ranges_from_the_binary_and_from_disk() {
+    let path = "app/music/morn-came-and-went.webm";
+    let (_, _, bytes) = ASSET_BYTES.iter().find(|(p, _, _)| *p == path).unwrap();
+    for assets in [None, Some(assets_dir())] {
+        let ctx = HttpCtx { shared: Arc::new(Shared::new()), tx: mpsc::channel().0, assets, loopback: None };
+        let get = |range: &str| {
+            let headers = vec![("Range".into(), range.into())];
+            route(&HttpRequest { method: "GET".into(), path: format!("/{path}"), query: String::new(), headers, body: Vec::new() }, &ctx)
+        };
+        let r = get("bytes=4-11");
+        assert_eq!((r.status, r.content_type), (206, "audio/webm"));
+        assert_eq!(r.body.bytes(), &bytes[4..12]);
+        assert!(r.headers.contains(&("Content-Range", format!("bytes 4-11/{}", bytes.len()))));
+        assert!(r.headers.contains(&("Accept-Ranges", "bytes".into())));
+        assert_eq!(get("bytes=-8").body.bytes(), &bytes[bytes.len() - 8..]);
+        assert_eq!(get("bytes=8-").body.bytes(), &bytes[8..]);
+        assert_eq!(get(&format!("bytes={}-", bytes.len())).status, 416);
+        assert_eq!(get("bytes=0-3,6-7").status, 200);
+    }
+}
+
+#[test]
 fn client_files_are_served_with_their_types() {
     let (tx, _rx) = mpsc::channel();
     let ctx = HttpCtx { shared: Arc::new(Shared::new()), tx, assets: None, loopback: None };

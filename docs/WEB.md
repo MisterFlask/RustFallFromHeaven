@@ -60,6 +60,7 @@ last few), so it comes back with an IndexedDB save.
 ```
 OUT/index.html        the client's page, relative URLs, web/boot.js loaded before app/main.js
 OUT/app/**            the client (every file `ffh-play serve` embeds)
+OUT/app/music/*.webm  individually streamed Opus recordings
 OUT/art/**            the art toolkit's modules and art/art.bundle.txt
 OUT/web/boot.js engine.js memfs.js
 OUT/web/site.js       the site's settings: the saves database (`--saves NAME`, default ffh-play)
@@ -70,10 +71,11 @@ OUT/coi-sw.js         the isolation service worker (at the root: its scope is th
 OUT/.nojekyll
 ```
 
-The client and its art are about 144 MB on disk in nearly 8,000 files (`export-site`, 2026-12-21;
-about 7 MB before the HD-2D art), most of it unit poses, animations and the renderers' sprites. A
-first visit downloads the engine (1.5 MB when the site was first measured) and the data (1.5 MB),
-compressed, plus the client and the art.
+The client and its art were about 144 MB on disk in nearly 8,000 files in the 2026-12-21
+export, mostly unit poses, animations and the renderers' sprites. A first visit downloads
+the compressed engine and data, the client and the art. The 12.2 MB of [recordings](MUSIC.md)
+are separate. The browser requests only the recording it starts playing.
+Serve the WebM files as `audio/webm` with HTTP byte ranges where available.
 
 ## Build and test locally
 

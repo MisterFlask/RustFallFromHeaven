@@ -1,11 +1,8 @@
-// The game's music (docs/MUSIC.md): played by the page from the score (music_score.js) on the
-// orchestra (music_synth.js), no sound files. Music is off by default. When enabled, it starts
-// on the player's first key or click, fades in, and loops with a silence between playings.
-// Options has its switch, the piece and the volume (tools.js); the choice is remembered (localStorage).
-//
-// Nothing here may break the game: every entry point catches, and a browser without Web Audio
-// simply has no music (`music.available` is false).
+// Music is off by default. When enabled, stream only the active recording or schedule the
+// chosen Web Audio score on the first user gesture. The title screen has its own recording.
+// See docs/MUSIC.md. Failures must never prevent playing the game.
 
+import { createDeck, playlists, TITLE_TRACK } from "./music_tracks.js";
 import { PIECES, compile } from "./music_score.js";
 import { createOrchestra, settingsFor } from "./music_synth.js";
 
@@ -92,17 +89,19 @@ export async function renderPiece(piece, { sampleRate = 44100, pass = 0, tail = 
 const AudioCtx = globalThis.AudioContext ?? globalThis.webkitAudioContext ?? null;
 
 /** The piece played when none was chosen, or the one chosen is gone. */
-const DEFAULT_PIECE = "vigil";
+const DEFAULT_PIECE = "soundtrack";
 /** Seconds: the fade out of the old piece when another is chosen. */
 const SWAP_FADE = 0.3;
 
 const state = {
   on: false,
   volume: 0.8,
-  /** The chosen piece's id: a key of `PIECES`. */
+  title: false,
+  index: 0,
+  deck: null,
   piece: DEFAULT_PIECE,
   ctx: null,
-  orchestra: null,
+  player: null,
   conductor: null,
   timer: null,
   /** A timer that suspends the context once the fade out is over. */
@@ -114,7 +113,8 @@ const state = {
   error: null,
 };
 
-const isPiece = (id) => typeof id === "string" && Object.prototype.hasOwnProperty.call(PIECES, id);
+const choices = [...playlists, ...Object.values(PIECES)];
+const isPiece = (id) => choices.some((p) => p.id === id);
 
 function loadPrefs() {
   try {
@@ -136,32 +136,58 @@ function savePrefs() {
   }
 }
 
-/** A new orchestra and conductor for the chosen piece on the context, silent until faded in. */
-function startPiece() {
-  const piece = PIECES[state.piece] ?? PIECES[DEFAULT_PIECE];
-  state.orchestra = createOrchestra(state.ctx, settingsFor(piece));
-  state.conductor = new Conductor(piece);
-  state.orchestra.out.gain.value = 0;
+/** On a media failure use the local score without changing the player's preference.
+ *  Never walk through the rest of the playlist trying to find a working URL. */
+function startPiece(fallback = false) {
+  const list = state.title ? [TITLE_TRACK] : playlists.find((p) => p.id === state.piece)?.tracks;
+  if (list && !fallback) {
+    try {
+      state.deck ??= createDeck(state.ctx);
+      const advance = list.length === 1 ? null : () => {
+        if (state.swap) return;
+        state.index = (state.index + 1) % list.length;
+        swapNow();
+      };
+      state.player = state.deck.select(list[state.title ? 0 : state.index], advance, () => swapNow(true));
+    } catch {
+      // No HTML media support: the synthesized pieces still work.
+    }
+  }
+  if (!state.player) {
+    const piece = list ? PIECES.vigil : PIECES[state.piece];
+    state.player = createOrchestra(state.ctx, settingsFor(piece));
+    state.conductor = new Conductor(piece);
+  }
+  state.player.out.gain.value = 0;
 }
 
-/** Lets the old orchestra go (its notes scheduled ahead go with it) and starts the chosen piece;
- *  it fades in if the music is on and sounding, else the next `play` brings it in. */
-function swapNow() {
+function swapNow(fallback = false) {
   try {
     state.swap = null;
-    const old = state.orchestra;
-    state.orchestra = null;
+    clearInterval(state.timer);
+    state.timer = null;
+    state.player?.close();
+    state.player = null;
     state.conductor = null;
-    try {
-      old?.close();
-    } catch {
-      /* its context is gone */
-    }
     if (!state.ctx) return;
-    startPiece();
+    startPiece(fallback);
     if (state.on && state.ctx.state === "running" && !state.resting && !globalThis.document?.hidden) {
-      fadeTo(gainOf(state.volume), FADE);
-      tick();
+      sound(FADE);
+    }
+  } catch (e) {
+    fail(e);
+  }
+}
+
+function changeMusic() {
+  try {
+    if (!state.ctx) return;
+    clearTimeout(state.swap);
+    if (state.on && state.ctx.state === "running" && !state.resting && !globalThis.document?.hidden) {
+      ramp(state.player.out.gain, 0, SWAP_FADE);
+      state.swap = setTimeout(swapNow, SWAP_FADE * 1000);
+    } else {
+      swapNow();
     }
   } catch (e) {
     fail(e);
@@ -173,10 +199,10 @@ const gainOf = (volume) => volume * volume;
 
 function tick() {
   try {
-    const { ctx, orchestra, conductor } = state;
+    const { ctx, player, conductor } = state;
     if (!ctx || ctx.state !== "running" || state.swap || !conductor) return;
     const now = ctx.currentTime;
-    for (const e of conductor.take(now, now + AHEAD)) orchestra.play(e);
+    for (const e of conductor.take(now, now + AHEAD)) player.play(e);
   } catch (e) {
     fail(e);
   }
@@ -193,6 +219,7 @@ function fail(e) {
   clearTimeout(state.swap);
   state.swap = null;
   try {
+    state.player?.close();
     state.ctx?.close().catch(quiet);
   } catch {
     /* already closed */
@@ -203,8 +230,8 @@ function fail(e) {
 /** Moves the volume to `level` over `seconds`, from wherever a fade under way has brought it.
  *  While a piece is being swapped the old one keeps fading out: the swap fades the new one in. */
 function fadeTo(level, seconds) {
-  if (state.swap || !state.orchestra) return;
-  ramp(state.orchestra.out.gain, level, seconds);
+  if (state.swap || !state.player) return;
+  ramp(state.player.out.gain, level, seconds);
 }
 
 function ramp(g, level, seconds) {
@@ -218,21 +245,29 @@ function ramp(g, level, seconds) {
   g.linearRampToValueAtTime(level, now + seconds);
 }
 
-/** Starts or resumes the music. Only from a key or a click: the browser refuses sound before. */
+function sound(fade) {
+  if (state.swap) return;
+  fadeTo(gainOf(state.volume), fade);
+  if (state.conductor) {
+    if (!state.timer) state.timer = setInterval(tick, TICK_MS);
+    tick();
+  } else {
+    state.player.resume();
+  }
+}
+
+/** Starts or resumes on a gesture, or when returning to a previously activated tab. */
 function play() {
-  if (!AudioCtx || state.error) return;
+  if (!AudioCtx || state.error || globalThis.document?.hidden) return;
   clearTimeout(state.resting);
   state.resting = null;
-  if (!state.ctx) {
+  const first = !state.ctx;
+  if (first) {
     state.ctx = new AudioCtx({ latencyHint: "playback" });
     startPiece();
-    fadeTo(gainOf(state.volume), FADE_IN);
-  } else {
-    fadeTo(gainOf(state.volume), FADE);
   }
   state.ctx.resume().catch(quiet);
-  if (!state.timer) state.timer = setInterval(tick, TICK_MS);
-  tick();
+  sound(first ? FADE_IN : FADE);
 }
 
 /** Fades out, then rests the context: its clock stops, so the music picks up where it was. */
@@ -244,6 +279,7 @@ function rest() {
     state.resting = null;
     clearInterval(state.timer);
     state.timer = null;
+    state.player?.pause?.();
     state.ctx?.suspend().catch(quiet);
   }, FADE * 1000 + 100);
 }
@@ -256,7 +292,7 @@ function allowed() {
 function onGesture() {
   try {
     if (!state.on || !allowed() || globalThis.document?.hidden) return;
-    if (state.ctx && state.ctx.state === "running" && state.timer) return;
+    if (state.ctx?.state === "running" && (state.timer || state.player?.paused === false)) return;
     play();
   } catch (e) {
     fail(e);
@@ -269,6 +305,7 @@ function onVisibility() {
     if (globalThis.document.hidden) {
       clearInterval(state.timer);
       state.timer = null;
+      state.player?.pause?.();
       state.ctx.suspend().catch(quiet);
     } else if (state.on) {
       play();
@@ -320,40 +357,26 @@ export const music = {
     }
   },
 
-  /** The chosen piece's id (a key of `PIECES`). */
+  /** Title music never becomes the saved choice, even when opening Options over the menu. */
+  setTitle(visible) {
+    if (state.title === visible) return;
+    state.title = visible;
+    changeMusic();
+  },
+
   get piece() {
     return state.piece;
   },
-  /** The pieces to choose from, in `PIECES` order: `[{ id, title, style }]`. */
   get pieces() {
-    return Object.values(PIECES).map((p) => ({ id: p.id, title: p.title, style: p.style ?? "" }));
+    return choices.map(({ id, title, style }) => ({ id, title, style: style ?? "" }));
   },
 
-  /** Chooses the piece (an unknown id is ignored) and remembers it. If the music is sounding, the
-   *  old piece fades out quickly and its orchestra is let go (its notes are scheduled 4 s ahead),
-   *  then the new one fades in; if it is off or resting, the swap is made at once and the next
-   *  `play` starts the new piece. A second choice during the fade swaps to the latest. */
   setPiece(id) {
-    if (!isPiece(id)) return;
-    if (id === state.piece && !state.swap) return;
+    if (!isPiece(id) || id === state.piece) return;
     state.piece = id;
+    state.index = 0;
     savePrefs();
-    try {
-      if (!state.ctx) return;
-      if (state.swap) {
-        clearTimeout(state.swap);
-        state.swap = setTimeout(swapNow, SWAP_FADE * 1000);
-        return;
-      }
-      if (state.on && state.ctx.state === "running" && !state.resting && state.orchestra) {
-        ramp(state.orchestra.out.gain, 0, SWAP_FADE);
-        state.swap = setTimeout(swapNow, SWAP_FADE * 1000);
-      } else {
-        swapNow();
-      }
-    } catch (e) {
-      fail(e);
-    }
+    if (!state.title) changeMusic();
   },
 
   /** Sets the volume, 0 to 1, and remembers it. */

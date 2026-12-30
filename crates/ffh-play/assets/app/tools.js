@@ -658,7 +658,7 @@ export function openOptions() {
   const can = music.available;
   const piece = h(
     "select#opt-music-piece",
-    { disabled: !can, "aria-label": "Piece", onchange: (ev) => music.setPiece(ev.target.value) },
+    { disabled: !can, "aria-label": "In-game music", onchange: (ev) => music.setPiece(ev.target.value) },
     music.pieces.map((p) => h("option", { value: p.id, selected: p.id === music.piece }, p.title)),
   );
   const volume = h("input#opt-music-volume", {
@@ -689,10 +689,10 @@ export function openOptions() {
         }),
         " Music",
       ),
-      h("label.toggle.options-volume", h("span", "Piece"), piece),
+      h("label.toggle.options-volume", h("span", "In game"), piece),
       h("label.toggle.options-volume", h("span", "Volume"), volume),
     ),
-    can ? null : h("p.dim", "Music is not available in this browser."),
+    can ? h("p.dim", "Title screen only · Morn Came and Went") : h("p.dim", "Music is not available in this browser."),
   );
   // The debug tools: behind Options (the inspector, debug reveal, autoplay, spectate, take over,
   // the raw request).

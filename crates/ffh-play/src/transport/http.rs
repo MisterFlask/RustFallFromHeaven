@@ -123,6 +123,7 @@ pub const ASSETS: &[(&str, &str, &str)] = &[
     ("app/help.js", JS, include_str!("../../assets/app/help.js")),
     ("app/tools.js", JS, include_str!("../../assets/app/tools.js")),
     ("app/look.js", JS, include_str!("../../assets/app/look.js")),
+    ("app/music_tracks.js", JS, include_str!("../../assets/app/music_tracks.js")),
     ("app/music.js", JS, include_str!("../../assets/app/music.js")),
     ("app/music_score.js", JS, include_str!("../../assets/app/music_score.js")),
     ("app/music_synth.js", JS, include_str!("../../assets/app/music_synth.js")),
@@ -388,11 +389,13 @@ pub enum Body {
     Bytes(Vec<u8>),
     Shared(Arc<String>),
     Static(&'static str),
+    Binary(&'static [u8]),
 }
 
 impl Body {
     pub fn bytes(&self) -> &[u8] {
         match self {
+            Body::Binary(b) => b,
             Body::Bytes(b) => b,
             Body::Shared(s) => s.as_bytes(),
             Body::Static(s) => s.as_bytes(),
@@ -452,6 +455,7 @@ impl Response {
 fn reason(status: u16) -> &'static str {
     match status {
         200 => "OK",
+        206 => "Partial Content",
         304 => "Not Modified",
         400 => "Bad Request",
         403 => "Forbidden",
@@ -461,6 +465,7 @@ fn reason(status: u16) -> &'static str {
         409 => "Conflict",
         411 => "Length Required",
         413 => "Content Too Large",
+        416 => "Range Not Satisfiable",
         431 => "Request Header Fields Too Large",
         500 => "Internal Server Error",
         503 => "Service Unavailable",
@@ -565,7 +570,14 @@ pub fn route(req: &HttpRequest, ctx: &HttpCtx) -> Response {
             Response::json(200, &ctx.shared.wait(since, Duration::from_millis(ms)))
         }
         "/" => asset("index.html", ctx),
-        p => api_get(req, &ctx.shared).unwrap_or_else(|| asset(p.trim_start_matches('/'), ctx)),
+        p => api_get(req, &ctx.shared).unwrap_or_else(|| {
+            let response = asset(p.trim_start_matches('/'), ctx);
+            if response.content_type == "audio/webm" {
+                audio_response(response, req.header("Range"))
+            } else {
+                response
+            }
+        }),
     }
 }
 
@@ -637,6 +649,42 @@ fn post_api(req: &HttpRequest, ctx: &HttpCtx) -> Response {
     }
 }
 
+/// Media elements can request just the beginning or resume at a byte offset. Ignore
+/// unsupported / multipart ranges (return the whole file), and reject unsatisfiable ones.
+fn audio_response(response: Response, range: Option<&str>) -> Response {
+    let mut response = response.with("Accept-Ranges", "bytes").with("Cache-Control", "public, max-age=86400");
+    let Some((start, end)) = range.and_then(|r| r.strip_prefix("bytes=")).and_then(|r| r.split_once('-')) else {
+        return response;
+    };
+    let len = response.body.bytes().len();
+    let (start, end) = match (start, end) {
+        ("", suffix) => match suffix.parse::<usize>() {
+            Ok(n) => (len.saturating_sub(n), len),
+            Err(_) => return response,
+        },
+        (start, end) => {
+            let Ok(start) = start.parse::<usize>() else { return response };
+            let end = match end {
+                "" => len,
+                _ => match end.parse::<usize>() {
+                    Ok(n) => n.saturating_add(1).min(len),
+                    Err(_) => return response,
+                },
+            };
+            (start, end)
+        }
+    };
+    if start >= end {
+        return Response::error(416, "range", "outside the recording").with("Content-Range", format!("bytes */{len}"));
+    }
+    response.status = 206;
+    response.body = match response.body {
+        Body::Binary(data) => Body::Binary(&data[start..end]),
+        other => Body::Bytes(other.bytes()[start..end].to_vec()),
+    };
+    response.with("Content-Range", format!("bytes {start}-{}/{len}", end - 1))
+}
+
 /// A client file: embedded, or from `--assets DIR`. Paths are 1-5 parts of `[A-Za-z0-9_.-]`
 /// not starting with a dot, so a request cannot leave the directory. The art (`art/..`) comes
 /// from `DIR/../web/art` with `--assets DIR` when that directory exists (the repository's
@@ -661,7 +709,7 @@ fn asset(path: &str, ctx: &HttpCtx) -> Response {
             if let Some((_, ct, body)) = ASSETS.iter().find(|(p, _, _)| *p == path) {
                 Response { status: 200, content_type: ct, headers: Vec::new(), body: Body::Static(body) }
             } else if let Some((_, ct, bytes)) = ASSET_BYTES.iter().find(|(p, _, _)| *p == path) {
-                Response { status: 200, content_type: ct, headers: Vec::new(), body: Body::Bytes(bytes.to_vec()) }
+                Response { status: 200, content_type: ct, headers: Vec::new(), body: Body::Binary(bytes) }
             } else {
                 Response::error(404, "not_found", format!("no /{path}"))
             }
@@ -713,6 +761,7 @@ fn content_type(path: &str) -> &'static str {
         Some("webp") => "image/webp",
         Some("jpg" | "jpeg") => "image/jpeg",
         Some("woff2") => "font/woff2",
+        Some("webm") => "audio/webm",
         Some("txt" | "md") => "text/plain; charset=utf-8",
         _ => "application/octet-stream",
     }

@@ -537,14 +537,17 @@ test("music: the pieces, and the one chosen", () => {
   // After the test above: init has read a remembered choice with no piece in it.
   assert.ok(Array.isArray(music.pieces), "music.pieces is a list");
   assert.deepEqual(
-    music.pieces.map((p) => [p.id, p.title]),
+    music.pieces.filter((p) => PIECES[p.id]).map((p) => [p.id, p.title]),
     Object.values(PIECES).map((p) => [p.id, p.title]),
     "every piece, in PIECES order",
   );
-  for (const p of music.pieces) assert.equal(p.style || undefined, PIECES[p.id].style || undefined, `${p.id}: style`);
-  assert.equal(music.piece, "vigil", "Vigil when none is remembered");
+  for (const p of music.pieces.filter((p) => PIECES[p.id])) assert.equal(p.style || undefined, PIECES[p.id].style || undefined, `${p.id}: style`);
+  assert.equal(music.piece, "soundtrack", "the mix when none is remembered");
+  assert.equal(music.pieces.some((p) => p.id === "morn-came-and-went"), false);
+  music.setPiece("morn-came-and-went");
+  assert.equal(music.piece, "soundtrack", "the menu song is not a game choice");
   assert.doesNotThrow(() => music.setPiece("nope"));
-  assert.equal(music.piece, "vigil", "an unknown id is ignored");
+  assert.equal(music.piece, "soundtrack", "an unknown id is ignored");
   const second = Object.keys(PIECES)[1];
   if (second === undefined) return;
   assert.doesNotThrow(() => music.setPiece(second));

@@ -1,9 +1,45 @@
 # The music
 
-The browser client has several pieces of music; the player chooses one in Options, and "Vigil" is
-the default. The page plays them from code: the score is data, the instruments are Web Audio nodes
-and a little arithmetic, and the client ships no sound files. The chosen piece loops, with a silence
-between playings where the piece has one (`gap`).
+Enable **Music** in **Options → Sound** to hear **Morn Came and Went** on the title screen. It fades out
+with the menu. The title track is excluded from the game playlists and the piece selector.
+
+Open **Options → Sound → In game** to choose the **Electro swing mix** (default), **Instrumentals
+only**, one recording on repeat or a synthesized score. The mix starts with two instrumentals,
+then spaces the vocal songs out with more instrumental music. A previous choice, including any
+of the four synthesized pieces, is preserved. The volume and music switch apply to both screens.
+
+## Recordings
+
+| Track | Use | Length | Source |
+|---|---|---:|---|
+| [Morn Came and Went](https://suno.com/song/d627fc53-e853-4151-9c18-9afd6fe6b6a2) | Title only | 4:07 | Original Suno take, adapted from Lord Byron’s *Darkness* |
+| [Lanterns on the Inland Sea](https://suno.com/song/934976f9-9cb8-45f3-90fa-623d92357da9) | Instrumental | 3:02 | Suno, piano and upright bass |
+| The First Thaw | Instrumental | 1:16 | Original arrangement for piano, flute, harp and electronic percussion |
+| Copper Market | Instrumental | 1:41 | Original G minor swing for piano, reed, muted brass and electronic percussion |
+| [The Top Blew Off the Circus](https://suno.com/song/d57931d5-0684-4ef3-b81c-34bcdc6c1a97) | Vocal | 3:20 | Suno, adapted from Archibald MacLeish’s *The End of the World* |
+| [After the Drums of Time](https://suno.com/song/807db652-43ee-45fe-b474-0d36a3d28201) | Vocal | 4:25 | Suno, adapted from Wilfred Owen’s *The End* |
+
+The two locally arranged recordings use the GeneralUser GS sound bank by S. Christian Collins,
+sampled piano from the `@audio-samples/piano-velocity` packages, and synthesized percussion.
+Only the rendered mixes ship. The Suno links identify the sources. Playback makes no requests
+to Suno and requires no account.
+
+Each file in `crates/ffh-play/assets/app/music/` is stereo Opus in a WebM container at 48 kHz,
+88 kb/s constrained VBR, with integrated loudness near −18 LUFS. The six files total 12.2 MB.
+The browser assigns a URL only when that track starts. It can buffer or cache the current file
+and issue range requests. Changing tracks releases the previous source. Muted at startup via
+the Music switch, the page requests no recording. The synthesized Vigil score is the fallback
+if the recording cannot be played.
+
+The native server carries the tracks in its executable and handles single byte ranges. The
+static site exports them as individual files, outside the engine and game data. The WebAssembly
+build excludes the recordings. To add a recording, put its WebM file in that directory and
+register its filename stem and title in `music_tracks.js`, then add it to the desired rotations.
+
+## Synthesized pieces
+
+These play locally using the score and Web Audio nodes, with a silence between playings
+where the piece specifies a `gap`.
 
 | Id | Title | Style | Key, meter, tempo | Length |
 |---|---|---|---|---|
@@ -34,7 +70,7 @@ strings over a choir (10-17); the flute again, ending on the ninth and its resol
 
 ## The modules
 
-All four are in `crates/ffh-play/assets/app/`, served with the rest of the client
+The modules are in `crates/ffh-play/assets/app/`, served with the rest of the client
 (`src/transport/http.rs` `ASSETS`).
 
 | Module | What it owns |
@@ -42,7 +78,9 @@ All four are in `crates/ffh-play/assets/app/`, served with the rest of the clien
 | `music_pieces.js` | The pieces besides Vigil, as data: `MORE_PIECES`, in the order Options lists them. |
 | `music_score.js` | The pieces as data (`VIGIL`, and `PIECES`: `{ vigil, ...MORE_PIECES by id }`, in listing order) and `compile(piece, pass)`: the timed notes of one playing, `{ events, seconds }`, each event `{ voice, t, d, m, v, v2 }` (start and length in seconds, MIDI pitch, velocity at the note's start and end), in order of `t`. Also `tempoMap`, `levelAt`, `parseLine`, `midi`, `MARKS` and `mulberry32` (the seeded generator behind the small unevenness of the playing). Pure: no Web Audio, it runs in node. |
 | `music_synth.js` | The orchestra: `createOrchestra(ctx, opts)` builds every voice on an `AudioContext` (the page) or an `OfflineAudioContext` (a measurement) and returns `{ play(event), out, close() }`. `MIX` is each voice's level, pan and hall send; `mixFor(piece)` is `MIX` with the piece's own `mix` laid over it; `settingsFor(piece)` is what `createOrchestra` takes for a piece (its mix, and its `trim` and `hall` where it has them). `RANGES` is the notes each pitched voice is written for, lowest and highest (MIDI). `pluckSamples(sampleRate, midi)`, the harp's string, is pure and runs in node. |
-| `music.js` | The player. `Conductor` hands a looping piece's notes out in windows of the context's clock; `renderPiece(piece, opts)` renders one playing offline (what the measurements read); `music` is the page's switch: `init()`, `available`, `on`, `volume`, `piece` (the chosen piece's id), `pieces` (`[{ id, title, style }]` in `PIECES` order), `playing`, `setOn(bool)`, `setPiece(id)`, `setVolume(0..1)`. |
+| `music_tracks.js` | Recording choices, playlists and the media element used for the active recording. |
+| `music.js` | Player preferences, screen changes, fades and switching. `Conductor` schedules synthesized pieces. `renderPiece` renders one score offline. |
+
 
 ## The score format
 
@@ -131,7 +169,7 @@ soft ceiling and the listener's volume (`out`).
 - Music is off by default. Turning it on in **Options → Sound** starts a 3 s fade-in.
   On later visits, if music is still enabled, it starts on the player's first key or click
   (`mousedown`, `pointerup`, `touchend`, `keydown`).
-- It loops: a playing, the piece's silence (`gap`: 8 s for Vigil, none for Onslaught), the next.
+- Synthesized music repeats after the piece's silence (`gap`, 8 s for Vigil and none for Onslaught).
   In Vigil, every second playing hands the first theme (bars 4-11) to the horn, an octave down, and
   the horn's answer (bars 20-23) to the flute, an octave up (the lines' `alt`).
 - It suspends while the tab is hidden and goes on where it was when the tab comes back.
@@ -140,26 +178,15 @@ soft ceiling and the listener's volume (`out`).
   note on moves later by the time lost: nothing is skipped and nothing bunches up.
 - It never throws into the game: every entry point catches, an error stops the music (a warning in
   the console), and a browser without Web Audio has no music (`music.available` false).
-- Options → Sound: **Music** (on or off), **Piece** (a select of `music.pieces` by title,
-  `#opt-music-piece`) and **Volume** (the slider's square is the gain, so its middle sounds about
-  half as loud). All three are remembered by this browser, in localStorage `ffh.music`
-  (`{ on, volume, piece }`; `piece` is `"vigil"` when none was chosen). A remembered piece that is
-  not in `PIECES` (a piece removed or renamed) is read as `"vigil"`, so that browser still has
-  music. Where the music cannot play (no Web Audio, or it failed) the controls are shown disabled
-  with the line "Music is not available in this browser."
-- Choosing a piece (`music.setPiece(id)`; an unknown id is ignored) while the music sounds: the
-  old piece's notes are already handed to its orchestra up to 4 s ahead, so the whole orchestra
-  is let go, not only the `Conductor`. Its volume fades to 0 over 0.3 s, then its `close()`
-  disconnects it and stops its shared sources, and a new orchestra (`settingsFor(piece)`) and
-  `Conductor` start from silence and fade in over 0.6 s. Nothing is scheduled and the volume and
-  switch do not fade during those 0.3 s; the new piece comes in with the switch and volume as
-  they are then. A second choice during the fade swaps to the latest. When the music is off,
-  resting or the tab hidden, the swap is made at once without a fade, and the next start plays the
-  new piece. Before the first click there is no orchestra: the first start plays the chosen piece.
+- The options are stored in localStorage under `ffh.music` as `{ on, volume, piece }`.
+  An absent or unknown selection defaults to `soundtrack`. The slider’s square sets the gain.
+- The current piece fades for 0.3 seconds on a switch. The next fades in over 0.6 seconds.
+  Changes while the screen is hidden or music is off defer playback until it resumes.
+- `main.js` initializes the player, `title.js` calls `music.setTitle` when the menu appears or
+  disappears, and `tools.js` exposes the controls. Changing the game selection from the title
+  does not start that piece until the player returns to the game.
 
-`main.js` calls `music.init()` once at boot; `tools.js` `openOptions()` has the Sound section.
-
-## Adding a piece
+## Adding a synthesized piece
 
 A new piece is a new object in `music_pieces.js`, added to `MORE_PIECES` (its place there is its
 place in the Options list), in the format above, using the orchestra's voices (`MIX` lists them).
