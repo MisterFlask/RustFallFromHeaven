@@ -181,15 +181,31 @@ The guards are barbarians. Where the design named none, the build gave the site 
 | The Blade Returns | 4 Greater Werewolves |
 | The Long Night | 3 Wraiths |
 | Hellfire | 3 demon Champions |
+| Werewolf Moon | 2 Ravenous Werewolves, beside the Alpha |
+| Each Horseman | 2 Wraiths, beside him |
+| The Falling of the Wings | 2 Fire Elementals (barbarians, not the Host's) |
+| Wrath | 2 demon Champions, beside the Avatar |
 | The Sky Falls | 3 Fire Elementals |
 | The Sundering | 3 Champions |
 | Apocalypse | the Avatar of Wrath if he lives, and a demon Champion for each failed event (at least 2) |
+
+The four events cleansed by a kill have guards of their own (2026-12-30): what must be killed rides
+off, and whoever came to defile the site found an empty tile.
+
+**Research for whoever ends an event** (2026-12-30, the owner: "I prefer research rewards to unit
+rewards, as a rule"; `Game::doom_end_research`). A player whose own unit cleanses an event, at the site
+or by the kill, gets 25% of the cost of the technology it is researching; one whose unit defiles one of
+the events marked "research" below gets 50%. What the technology does not need goes on to the next.
+Nobody gets any for an event that fails by itself, nor for the final event. It replaced every reward of
+units. Kept as they were: Blight, Volcanic Spring, Werewolf Moon, the Blade Returns, the Long Night,
+the Sky Falls, Wrath, the Sundering and the Apocalypse, whose defilers get something of the event's own.
+Defiling pays more on purpose: most games should end in the Apocalypse.
 
 "As now" below means as the card did before the events had sites.
 
 **The Wild Awakens.** Guards: three of the nearest lair's unit.
 - *Failed:* every lair spawns three units, as the card does now.
-- *Defiler:* spared by those units for 30 turns, and gets three of the guards' unit.
+- *Defiler:* spared by those units for 30 turns, and gets research (below).
 
 **Blight.** *Start:* living units take 25% death damage, as now, and every city has +6 unhealthiness
 while the event runs. The Infernals are exempt.
@@ -201,19 +217,19 @@ while the event runs. The Infernals are exempt.
 dry land. Guards: three Drowns.
 - *Cleansed:* the land is permanent.
 - *Failed:* the sea returns, except under cities. Units move to the nearest land.
-- *Defiler:* the three Drowns join you.
+- *Defiler:* research.
 
 **The Scaled Kingdom.** *Start:* the Kingdom rises, as now, in the jungle or marsh nearest the Tomb,
 and garrisons it with two Lizardman Rangers. They are its units, not barbarians: at peace with it, you
 wait for them to leave or go to war.
 - *Cleansed:* the Kingdom remains, a neutral civilization like any other.
 - *Failed:* it declares war on its nearest neighbor.
-- *Defiler:* the Kingdom offers you peace and open borders, and two Lizardman Rangers join you.
+- *Defiler:* the Kingdom offers you peace and open borders, and you get research.
 
 **The Brood.** *Start:* a Spider Nest covers Yggdrasil. Guards: three Giant Spiders.
 - *Failed:* the Brood is born there as a civilization with the Spider Queen, as at 50 now. The second
   stage at 50 goes, so 50 has an event of its own.
-- *Defiler:* the three Giant Spiders join you.
+- *Defiler:* research.
 
 **Volcanic Spring.** *Start:* a hill by each of the six largest cities is marked on the map, as now.
 - *Failed:* they erupt, as now.
@@ -227,7 +243,7 @@ within 3 tiles.
 **The Four Horsemen.** *Start:* the Horseman rides out of the Sepulcher. Each is an event of its own
 with its own 30 turns, so this one card is half the tally.
 - *Failed:* he is still alive after 30 turns. He stays in the world.
-- *Defiler (at the Sepulcher):* he never attacks you.
+- *Defiler (at the Sepulcher):* he never attacks you, and you get research.
 
 **The Blade Returns.** *Start:* the Godslayer lies at Letum Frigus under four Greater Werewolves.
 - *Cleansed:* the Godslayer is destroyed.
@@ -237,7 +253,7 @@ with its own 30 turns, so this one card is half the tally.
 **The Falling of the Wings.** *Start:* the Scorched Host descends beside the Pyre, not beside the
 holiest civilization as now, with Sariel.
 - *Failed:* Sariel is still alive after 30 turns.
-- *Defiler (at the Pyre):* two Cinder Angels join you.
+- *Defiler (at the Pyre):* research.
 
 **The Long Night.** *Start:* -1 food on every tile, and units heal only in cities.
 - *While your unit stands at the Mirror:* you are exempt.
@@ -249,7 +265,7 @@ holiest civilization as now, with Sariel.
 even with the Infernals in play). Each turn one more tile near it becomes hell terrain.
 - *Cleansed:* the Gate closes, and that terrain reverts.
 - *Failed:* Hellfire breaks out across the map, as now.
-- *Defiler:* the Gate is yours: a demon Champion joins you every 10 turns while you hold it.
+- *Defiler:* research.
 
 **The Sky Falls.** *Start:* the ten largest cities are marked on the map. The Ring lets any unit in while the
 event runs, so whoever enters it first may free Brigit; otherwise it needs level 15.

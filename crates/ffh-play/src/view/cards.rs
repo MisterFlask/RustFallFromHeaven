@@ -150,9 +150,32 @@ fn at_risk(g: &Game, p: PlayerId, i: usize) -> Option<String> {
 
 /// The golden age `p` gets for ending an event in `end` itself (the Elohim, the Sheaim), a line of
 /// its own in the colour of a civilization's own rules; none for restoring the last seal, which ends the game.
-pub fn golden_age_line(g: &Game, p: PlayerId, threshold: i32, end: DoomState) -> Option<String> {
+fn golden_age_line(g: &Game, p: PlayerId, threshold: i32, end: DoomState) -> Option<String> {
     let over = end == DoomState::Cleansed && threshold == ffh_core::deck::doom::FINAL;
     (g.doom_end_golden_age(p) == Some(end) && !over).then(|| format!("[COLOR_CIV_RULE]{}: you get a golden age of {} turns.[COLOR_REVERT]", if end == DoomState::Cleansed { "Elohim" } else { "Sheaim" }, g.doom_golden_age_turns(p)))
+}
+
+/// What a seal's restorer or breaker gets of slot `i`'s event, but a golden age: what its card says for
+/// a broken one (`_DEFILED`), and the research ([`Game::doom_end_research`]), worked out for `p` while
+/// the seal can still end that way. Empty: nothing.
+pub fn end_reward(g: &Game, p: Option<PlayerId>, i: usize, end: DoomState) -> String {
+    use ffh_core::deck::doom::{BREAK_RESEARCH_PCT, RESTORE_RESEARCH_PCT};
+    let Some((c, _)) = g.doom_slot_card(i) else { return String::new() };
+    let key = format!("TXT_KEY_{}_DEFILED", c.key);
+    let card = Some(names::text(g.d, &key).to_string()).filter(|t| end == DoomState::Failed && *t != key);
+    let pct = if end == DoomState::Failed { BREAK_RESEARCH_PCT } else { RESTORE_RESEARCH_PCT };
+    let research = match p.filter(|_| !g.doom.slots[i].ended()) {
+        Some(p) => g.doom_end_research(p, i, end).map(|(tech, n)| format!("+{n}[ICON_RESEARCH] for {} ({pct}% of its cost).", names::text(g.d, &g.d.techs[tech].base.description))),
+        None => (end == DoomState::Failed && c.breaks_for_research).then(|| format!("[ICON_RESEARCH] equal to {pct}% of a technology's cost.")),
+    };
+    card.into_iter().chain(research).collect::<Vec<_>>().join("\n")
+}
+
+/// [`end_reward`] under its label, then the golden age; `None`: nothing.
+pub fn reward_lines(g: &Game, p: PlayerId, i: usize, end: DoomState) -> Option<String> {
+    let reward = Some(end_reward(g, Some(p), i, end)).filter(|r| !r.is_empty()).map(|r| format!("Your reward: {r}"));
+    let lines: Vec<String> = reward.into_iter().chain(golden_age_line(g, p, g.doom.slots[i].threshold, end)).collect();
+    (!lines.is_empty()).then(|| lines.join("\n"))
 }
 
 /// [`doom_json`] with `known(i)`: whether the viewer knows slot `i`'s event.
@@ -179,12 +202,13 @@ fn doom_json_for(g: &Game, viewer: Option<PlayerId>, known: impl Fn(usize) -> bo
         j.set("card", c.key);
         j.set("name", g.doom_slot_name(i));
         j.set("kill", c.kill);
-        for (field, suffix) in [("help", "HELP"), ("cleansed", "CLEANSED"), ("failed", "FAILED"), ("defiled", "DEFILED")] {
+        for (field, suffix) in [("help", "HELP"), ("cleansed", "CLEANSED"), ("failed", "FAILED")] {
             j.set(field, names::text(d, &format!("TXT_KEY_{}_{suffix}", c.key)).to_string());
         }
+        j.set("defiled", end_reward(g, viewer, i, DoomState::Failed));
         if matches!(s.state, DoomState::Waiting | DoomState::Running) {
             for (field, end) in [("cleanse_reward", DoomState::Cleansed), ("defile_reward", DoomState::Failed)] {
-                j.set(field, viewer.and_then(|p| golden_age_line(g, p, s.threshold, end)));
+                j.set(field, viewer.and_then(|p| reward_lines(g, p, i, end)));
             }
         }
         if let Some(site) = s.site {

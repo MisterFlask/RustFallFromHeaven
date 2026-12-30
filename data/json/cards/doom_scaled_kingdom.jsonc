@@ -276,7 +276,7 @@
     "TXT_KEY_DOOM_SCALED_KINGDOM_HELP": "The Scaled Kingdom, a neutral civilization, rises in the jungle or marsh nearest the Tomb of Sucellus.\n2 of its Lizardman Rangers hold the Tomb for the first [TURNS=15] turns.",
     "TXT_KEY_DOOM_SCALED_KINGDOM_CLEANSED": "The Scaled Kingdom stays neutral.",
     "TXT_KEY_DOOM_SCALED_KINGDOM_FAILED": "The Scaled Kingdom declares war on the civilization nearest it.",
-    "TXT_KEY_DOOM_SCALED_KINGDOM_DEFILED": "The Scaled Kingdom makes peace with you and opens its borders.\n2 Lizardman Rangers join you.",
+    "TXT_KEY_DOOM_SCALED_KINGDOM_DEFILED": "The Scaled Kingdom makes peace with you and opens its borders.",
     "TXT_KEY_UNIT_SLITHERKING": "The Slitherking",
     "TXT_KEY_UNIT_SLITHERKING_PEDIA": "The Slitherking crawled out of the deepest marsh with a crown on his head and nobody left alive to ask where he found it.",
     "TXT_KEY_UNIT_SLITHERKING_STRATEGY": "A Lizardman Assassin hero with attack 90: it strikes the enemy's casters first.",

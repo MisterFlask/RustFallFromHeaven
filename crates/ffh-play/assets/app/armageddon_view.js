@@ -59,7 +59,7 @@ export function resultRows(s, actTurns = 3) {
     rows = [
       row("cleanse", "To restore", [s.cleansed, s.cleanse_reward].filter(Boolean).join("\n"), s.kill ? null : order("Restore seal")),
       row("fail", "If it breaks", s.failed),
-      row("defile", "To break", s.defiled && [`Your reward: ${s.defiled}`, s.defile_reward].filter(Boolean).join("\n"), order("Break seal", ", then the seal breaks at once")),
+      row("defile", "To break", s.defile_reward ?? (s.defiled && `Your reward: ${s.defiled}`), order("Break seal", ", then the seal breaks at once")),
     ];
   return rows.filter((r) => r.text);
 }

@@ -271,6 +271,13 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   (2026-12-29, the owner's request; docs/ARMAGEDDON_EVENTS.md): the player whose own unit did it, at the
   site or by the kill (`Game::doom_end_golden_age`). Why: most games should end in the Apocalypse, and
   the two civilizations it is about should have a reason to strive over it all the same.
+- **Research for whoever restores or breaks a seal, and guards at every seal** (2026-12-30, the owner's
+  request; docs/ARMAGEDDON_EVENTS.md section 6): 25% of the cost of the technology being researched for
+  a seal restored, 50% for one broken at seven of the events (`Game::doom_end_research`). It replaces
+  the units those gave (lair units, Drowns, Rangers, Giant Spiders, Cinder Angels, and Hellfire's
+  Champions) and is added for the Horsemen. Why: a few units are soon worth little, and restoring paid
+  nobody but the Elohim. Two guards now stay at the sites of the Alpha, the Horsemen, Sariel and the
+  Avatar of Wrath: once those had left, their seals could be broken without a fight.
 - **Samhain starts a golden age** (2026-12-28, the owner's request): of the normal length, for its
   builder, beside the happiness and the Frostlings. One turn is added for the turn that completes the
   ritual, as for a building's golden age. Why: the Illians' religious techs and rituals gave them units

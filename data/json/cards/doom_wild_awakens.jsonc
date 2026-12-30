@@ -6,6 +6,6 @@
     "TXT_KEY_DOOM_WILD_AWAKENS_HELP": "Three of the nearest lair's units guard the Dragon Bones.",
     "TXT_KEY_DOOM_WILD_AWAKENS_CLEANSED": "The lairs stay as they are.",
     "TXT_KEY_DOOM_WILD_AWAKENS_FAILED": "Every lair that no civilization's unit stands on spawns 3 of its units.",
-    "TXT_KEY_DOOM_WILD_AWAKENS_DEFILED": "The spawned units do not attack you for [TURNS=30] turns.\n3 of the guards' unit join you."
+    "TXT_KEY_DOOM_WILD_AWAKENS_DEFILED": "The spawned units do not attack you for [TURNS=30] turns."
   }
 }

@@ -378,10 +378,9 @@
   ],
   "text": {
     "TXT_KEY_DOOM_SCORCHED_HOST": "The Falling of the Wings",
-    "TXT_KEY_DOOM_SCORCHED_HOST_HELP": "The Scorched Host, an evil civilization, descends near the Pyre of the Seraphic, led by Sariel.\n+5 to the Armageddon counter.",
+    "TXT_KEY_DOOM_SCORCHED_HOST_HELP": "The Scorched Host, an evil civilization, descends near the Pyre of the Seraphic, led by Sariel.\n+5 to the Armageddon counter.\n2 Fire Elementals, barbarian units, guard the Pyre.",
     "TXT_KEY_DOOM_SCORCHED_HOST_CLEANSED": "Kill Sariel.",
     "TXT_KEY_DOOM_SCORCHED_HOST_FAILED": "Sariel lives on.",
-    "TXT_KEY_DOOM_SCORCHED_HOST_DEFILED": "2 Cinder Angels join you.",
     "TXT_KEY_UNIT_SARIEL": "Sariel",
     "TXT_KEY_UNIT_SARIEL_PEDIA": "Second to Brigit in Bhall's heavenly host. When Bhall fell, Brigit wept and drew her sword; Sariel cast his halo into the fire and followed her down.",
     "TXT_KEY_UNIT_SARIEL_STRATEGY": "Flying demon hero with Cleave, Fireball, +30 Fire attack and defense, and +10 Fire mana affinity.",

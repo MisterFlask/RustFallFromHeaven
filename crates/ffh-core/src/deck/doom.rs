@@ -22,7 +22,7 @@
 use crate::deck::doom_cards::{self, CARDS};
 use crate::game::Game;
 use crate::ids::*;
-use crate::log::DoomNews;
+use crate::log::{Audience, DoomNews};
 use ffh_data::*;
 
 /// A card of the Armageddon deck: one event, or one for each of its stages.
@@ -40,6 +40,8 @@ pub struct DoomCard {
     pub valid: Option<fn(&Game) -> bool>,
     /// Whether the site can be on this plot, asked at the deal; `None`: anywhere its feature goes.
     pub site_ok: Option<fn(&Game, PlotIdx) -> bool>,
+    /// Whoever breaks its seal gets research for it ([`Game::doom_end_research`]).
+    pub breaks_for_research: bool,
     /// The event of slot `i` starts. (The slot is running and its site shown.)
     pub start: fn(&mut Game, usize),
     /// The event of slot `i` has ended, by [`DoomSlot::state`] and [`DoomSlot::by`]; with the unit
@@ -57,6 +59,12 @@ pub const FINAL: i32 = 100;
 
 /// The turns a unit stands on a site to cleanse or defile its event, at every speed.
 pub const ACT_TURNS: i32 = 3;
+
+/// The research for ending an event with a unit of one's own, in percent of the cost of the
+/// technology being researched: a seal restored, and a seal broken (the cards with
+/// [`DoomCard::breaks_for_research`]).
+pub const RESTORE_RESEARCH_PCT: i32 = 25;
+pub const BREAK_RESEARCH_PCT: i32 = 50;
 
 /// The turns an event runs, at Normal speed.
 pub const EVENT_TURNS: i32 = 30;
@@ -385,6 +393,27 @@ impl Game {
         (self.player_get_golden_age_length(p) / 2).max(1)
     }
 
+    /// The research `p` gets for bringing slot `i`'s event to `state` with a unit of its own (at the
+    /// site, or by the kill), and the technology it goes to: the one `p` researches, else the
+    /// cheapest it can. What is over completes it and flows on. `None`: this end gives none (the
+    /// last seal; a card whose breaker is rewarded otherwise), or nothing is left to research.
+    pub fn doom_end_research(&self, p: PlayerId, i: usize, state: DoomState) -> Option<(TechType, i32)> {
+        let (card, _) = self.doom_slot_card(i).filter(|_| self.doom.slots[i].ordinary())?;
+        let pct = match state {
+            DoomState::Cleansed => RESTORE_RESEARCH_PCT,
+            DoomState::Failed if card.breaks_for_research => BREAK_RESEARCH_PCT,
+            _ => return None,
+        };
+        if self.player_is_barbarian(p) || self.player_is_crusade_host(p) {
+            return None;
+        }
+        let team = self.players[p].team;
+        let tech = self.player_get_current_research(p).or_else(|| {
+            self.d.techs.keys().filter(|&t| self.player_can_research(p, t)).min_by_key(|&t| (self.team_get_research_cost(team, t), t))
+        })?;
+        Some((tech, (i64::from(self.team_get_research_cost(team, tech)) * i64::from(pct) / 100).max(1) as i32))
+    }
+
     /// How many events ahead `p` sees (0 without a building that shows more:
     /// `BuildingInfo::doom_sight`, the Orrery of Ceridwen's 2).
     pub fn player_doom_sight(&self, p: PlayerId) -> usize {
@@ -546,6 +575,12 @@ impl Game {
         if let Some(p) = by.filter(|&p| self.doom_end_golden_age(p) == Some(state)) {
             let turns = self.doom_golden_age_turns(p);
             self.player_change_golden_age_turns(p, turns);
+        }
+        if let Some((p, (tech, research))) = by.and_then(|p| Some((p, self.doom_end_research(p, i, state)?))) {
+            let turn = self.game_turn();
+            let name = self.d.text.get(&self.d.techs[tech].base.description).to_string();
+            self.log.msg_to(turn, Audience::Players(vec![p]), || format!("You gain {research} research for {name}."));
+            self.team_change_research_progress(self.players[p].team, tech, research, p);
         }
         // Guards of a site nobody took are free to roam.
         for u in std::mem::take(&mut self.doom.slots[i].guards) {
@@ -832,7 +867,8 @@ mod tests {
             let stages = (1..=c.stages.len()).filter(|_| c.stages.len() > 1).map(|n| format!("_{n}"));
             for part in ["", "_HELP", "_CLEANSED", "_FAILED", "_DEFILED"].into_iter().map(String::from).chain(stages) {
                 let key = format!("TXT_KEY_{}{part}", c.key);
-                assert_ne!(d.text.get(&key), key);
+                // (Research alone needs no text of the card's.)
+                assert!(d.text.get(&key) != key || part == "_DEFILED" && c.breaks_for_research, "{key}");
             }
         }
         let mut keys: Vec<&str> = CARDS.iter().map(|c| c.key).collect();
@@ -953,6 +989,32 @@ mod tests {
             g.doom_end(i, state, Some(PlayerId(by)), None);
             let turns = if golden { g.player_get_golden_age_length(PlayerId(0)) / 2 } else { 0 };
             assert_eq!(g.players[PlayerId(0)].golden_age_turns, turns, "{civ} {state:?} {by}");
+        }
+    }
+
+    #[test]
+    fn who_restores_or_breaks_a_seal_gets_research() {
+        let p = PlayerId(0);
+        for (key, state, by, pct) in [
+            ("DOOM_BLIGHT", DoomState::Cleansed, Some(p), RESTORE_RESEARCH_PCT),
+            ("DOOM_BLIGHT", DoomState::Failed, Some(p), 0),
+            ("DOOM_WILD_AWAKENS", DoomState::Failed, Some(p), BREAK_RESEARCH_PCT),
+            ("DOOM_WILD_AWAKENS", DoomState::Failed, None, 0),
+            ("DOOM_FOUR_HORSEMEN", DoomState::Cleansed, Some(p), RESTORE_RESEARCH_PCT),
+            ("DOOM_FOUR_HORSEMEN", DoomState::Failed, Some(p), BREAK_RESEARCH_PCT),
+            ("DOOM_APOCALYPSE", DoomState::Failed, Some(p), 0),
+        ] {
+            let mut g = game();
+            let site = blight(&mut g).1;
+            let i = g.doom_put(key, 0, site);
+            g.doom_start(i);
+            let team = g.players[p].team;
+            let tech = g.d.techs.keys().filter(|&t| g.player_can_research(p, t)).max_by_key(|&t| g.team_get_research_cost(team, t)).unwrap();
+            g.players[p].research_queue = vec![tech];
+            let before = g.team_get_research_progress(team, Some(tech));
+            let want = g.team_get_research_cost(team, tech) * pct / 100;
+            g.doom_end(i, state, by, None);
+            assert_eq!(g.team_get_research_progress(team, Some(tech)) - before, want, "{key} {state:?} {by:?}");
         }
     }
 

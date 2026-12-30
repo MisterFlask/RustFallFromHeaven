@@ -600,7 +600,7 @@ fn doom_actions(v: &Viewer, units: &[UnitId]) -> Vec<(bool, Json, Json)> {
     let text = |suffix: &str| crate::names::text(d, &format!("TXT_KEY_{}_{suffix}", c.key)).to_string();
     use ffh_core::deck::doom::DoomState;
     let turns = ffh_core::deck::doom::ACT_TURNS;
-    let golden = |end| slot.and_then(|i| crate::view::cards::golden_age_line(g, g.units[first].owner, g.doom.slots[i].threshold, end));
+    let gains = |end| slot.and_then(|i| crate::view::cards::reward_lines(g, g.units[first].owner, i, end));
     [false, true]
         .into_iter()
         .map(|defile| {
@@ -613,10 +613,10 @@ fn doom_actions(v: &Viewer, units: &[UnitId]) -> Vec<(bool, Json, Json)> {
                 "doom" => if defile { "defile" } else { "cleanse" },
                 "label" => format!("{} ({turns} turns)", if defile { "Break seal" } else { "Restore seal" }),
                 "help" => if defile {
-                    let reward = [Some(format!("Your reward: {}", text("DEFILED"))), golden(DoomState::Failed), Some(format!("The seal breaks: {}", text("FAILED")))];
+                    let reward = [gains(DoomState::Failed), Some(format!("The seal breaks: {}", text("FAILED")))];
                     reward.into_iter().flatten().collect::<Vec<_>>().join("\n")
                 } else {
-                    [Some(text("CLEANSED")), golden(DoomState::Cleansed)].into_iter().flatten().collect::<Vec<_>>().join("\n")
+                    [Some(text("CLEANSED")), gains(DoomState::Cleansed)].into_iter().flatten().collect::<Vec<_>>().join("\n")
                 },
                 "reminders" => crate::view::keywords::reminders(d, [keyword]),
             };

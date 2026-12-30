@@ -51,23 +51,26 @@ pub const LEASH: i32 = 3;
 pub const BLIGHT_HEALTH: i32 = 6;
 /// The fewest demon Champions that guard the final event.
 const FINAL_GUARDS: usize = 2;
+/// The guards that stay at the site of an event cleansed by a kill, when what must be killed rides
+/// off: without them, whoever breaks the seal would find an empty tile.
+const KILL_GUARDS: usize = 2;
 
-const CARD: DoomCard = DoomCard { key: "", stages: &[], site: "", kill: false, valid: None, site_ok: None, start: |_, _| {}, end: |_, _, _| {}, turn: None };
+const CARD: DoomCard = DoomCard { key: "", stages: &[], site: "", kill: false, valid: None, site_ok: None, breaks_for_research: false, start: |_, _| {}, end: |_, _, _| {}, turn: None };
 
 /// Every card of the deck.
 pub const CARDS: &[DoomCard] = &[
-    DoomCard { key: WILD_AWAKENS, stages: &[20], site: "IMPROVEMENT_DRAGON_BONES", valid: Some(lairs_on), start: wild_start, end: wild_end, ..CARD },
+    DoomCard { key: WILD_AWAKENS, stages: &[20], site: "IMPROVEMENT_DRAGON_BONES", valid: Some(lairs_on), breaks_for_research: true, start: wild_start, end: wild_end, ..CARD },
     DoomCard { key: BLIGHT, stages: &[30], site: "IMPROVEMENT_POOL_OF_TEARS", start: blight_start, end: blight_end, ..CARD },
-    DoomCard { key: SEA_RECEDES, stages: &[30], site: "IMPROVEMENT_AIFON_ISLE", site_ok: Some(sea_site_ok), start: sea_start, end: sea_end, ..CARD },
-    DoomCard { key: SCALED_KINGDOM, stages: &[30], site: "IMPROVEMENT_TOMB_OF_SUCELLUS", start: scaled_start, end: scaled_end, ..CARD },
-    DoomCard { key: BROOD, stages: &[30], site: "IMPROVEMENT_YGGDRASIL", valid: Some(barbarians_on), start: brood_start, end: brood_end, ..CARD },
+    DoomCard { key: SEA_RECEDES, stages: &[30], site: "IMPROVEMENT_AIFON_ISLE", site_ok: Some(sea_site_ok), breaks_for_research: true, start: sea_start, end: sea_end, ..CARD },
+    DoomCard { key: SCALED_KINGDOM, stages: &[30], site: "IMPROVEMENT_TOMB_OF_SUCELLUS", breaks_for_research: true, start: scaled_start, end: scaled_end, ..CARD },
+    DoomCard { key: BROOD, stages: &[30], site: "IMPROVEMENT_YGGDRASIL", valid: Some(barbarians_on), breaks_for_research: true, start: brood_start, end: brood_end, ..CARD },
     DoomCard { key: VOLCANIC_SPRING, stages: &[40], site: "IMPROVEMENT_STANDING_STONES", start: volcanic_start, end: volcanic_end, ..CARD },
     DoomCard { key: WEREWOLF_MOON, stages: &[40], site: "IMPROVEMENT_STANDING_STONES", kill: true, valid: Some(barbarians_on), start: moon_start, end: moon_end, ..CARD },
-    DoomCard { key: FOUR_HORSEMEN, stages: &[40, 50, 60, 70], site: "IMPROVEMENT_BROKEN_SEPULCHER", kill: true, start: horseman_start, end: horseman_end, ..CARD },
+    DoomCard { key: FOUR_HORSEMEN, stages: &[40, 50, 60, 70], site: "IMPROVEMENT_BROKEN_SEPULCHER", kill: true, breaks_for_research: true, start: horseman_start, end: horseman_end, ..CARD },
     DoomCard { key: BLADE_RETURNS, stages: &[50], site: "IMPROVEMENT_LETUM_FRIGUS", valid: Some(barbarians_on), start: blade_start, end: blade_end, ..CARD },
-    DoomCard { key: SCORCHED_HOST, stages: &[60], site: "IMPROVEMENT_PYRE_OF_THE_SERAPHIC", kill: true, start: wings_start, end: wings_end, ..CARD },
+    DoomCard { key: SCORCHED_HOST, stages: &[60], site: "IMPROVEMENT_PYRE_OF_THE_SERAPHIC", kill: true, breaks_for_research: true, start: wings_start, ..CARD },
     DoomCard { key: LONG_NIGHT, stages: &[70], site: "IMPROVEMENT_MIRROR_OF_HEAVEN", start: night_start, end: night_end, ..CARD },
-    DoomCard { key: HELLFIRE, stages: &[80], site: "IMPROVEMENT_BRADELINES_WELL", start: hellfire_start, end: hellfire_end, turn: Some(hellfire_turn), ..CARD },
+    DoomCard { key: HELLFIRE, stages: &[80], site: "IMPROVEMENT_BRADELINES_WELL", breaks_for_research: true, start: hellfire_start, end: hellfire_end, turn: Some(hellfire_turn), ..CARD },
     DoomCard { key: SKY_FALLS, stages: &[80], site: "IMPROVEMENT_RING_OF_CARCER", start: sky_start, end: sky_end, ..CARD },
     DoomCard { key: WRATH, stages: &[90], site: "IMPROVEMENT_ODIOS_PRISON", kill: true, start: wrath_start, end: wrath_end, ..CARD },
     DoomCard { key: SUNDERING, stages: &[90], site: "IMPROVEMENT_REMNANTS_OF_PATRIA", start: sundering_start, end: sundering_end, ..CARD },
@@ -289,12 +292,6 @@ fn guard_barbarians(g: &mut Game, i: usize, unit: &str, n: usize) {
     }
 }
 
-/// `p` gets `n` units of type `unit` at slot `i`'s site.
-fn join(g: &mut Game, i: usize, p: PlayerId, unit: &str, n: usize) -> Vec<UnitId> {
-    let at = site(g, i);
-    place(g, p, unit, n, at, None)
-}
-
 /// `units` never attack `p` again, or for `turns` turns.
 fn truce(g: &mut Game, p: PlayerId, units: Vec<UnitId>, turns: Option<i32>) {
     let until = turns.map(|n| g.game_turn() + n);
@@ -350,8 +347,7 @@ fn wild_start(g: &mut Game, i: usize) {
 }
 
 /// Failed: every lair spawns three of its units at once (where no other civilization's unit
-/// stands on it, as for the lairs' own spawns). They spare the defiler, who gets three of the
-/// guards' unit.
+/// stands on it, as for the lairs' own spawns). They spare the defiler.
 fn wild_end(g: &mut Game, i: usize, _: Option<UnitId>) {
     if cleansed(g, i) {
         return;
@@ -360,8 +356,6 @@ fn wild_end(g: &mut Game, i: usize, _: Option<UnitId>) {
     if let Some(p) = defiler(g, i) {
         let turns = g.doom_event_turns();
         truce(g, p, units, Some(turns));
-        let unit = nearest_lair_unit(g, i);
-        join(g, i, p, &unit, 3);
     }
 }
 
@@ -484,15 +478,13 @@ fn sea_start(g: &mut Game, i: usize) {
     guard_barbarians(g, i, "UNIT_DROWN", 3);
 }
 
-/// Cleansed: the land stays. Failed: the sea returns, except under cities and next to them; the
-/// defiler gets three Drowns, on the nearest land.
+/// Cleansed: the land stays. Failed: the sea returns, except under cities and next to them.
 fn sea_end(g: &mut Game, i: usize, _: Option<UnitId>) {
     if cleansed(g, i) {
         return;
     }
     let at = site(g, i);
     let isle = g.map.plots[at].improvement_type;
-    let units = defiler(g, i).map_or(Vec::new(), |p| join(g, i, p, "UNIT_DROWN", 3));
     let sinks: Vec<PlotIdx> = named(g, i).into_iter().filter(|&q| !g.plot_is_water(q) && g.map.plots[q].plot_city.is_none()).collect();
     vacate(g, &sinks, false);
     for &q in &sinks {
@@ -501,7 +493,6 @@ fn sea_end(g: &mut Game, i: usize, _: Option<UnitId>) {
     if g.plot_is_water(at) {
         g.plot_set_improvement_type(at, isle);
     }
-    debug_assert!(units.iter().all(|&u| !g.units.contains(u) || !g.plot_is_water(g.unit_plot(u))));
 }
 
 /// The units on `plots`, which are about to turn from water to land or back, move to the nearest
@@ -571,7 +562,7 @@ fn scaled_start(g: &mut Game, i: usize) {
 }
 
 /// Failed: the Kingdom declares war on the civilization nearest it (not the defiler, who gets
-/// peace, open borders and two Lizardman Rangers).
+/// peace and open borders).
 fn scaled_end(g: &mut Game, i: usize, _: Option<UnitId>) {
     if cleansed(g, i) {
         return;
@@ -607,9 +598,6 @@ fn scaled_end(g: &mut Game, i: usize, _: Option<UnitId>) {
             g.team_declare_war(nt, foe, true, None);
         }
     }
-    if let Some(p) = by {
-        join(g, i, p, "UNIT_LIZARDMAN_RANGER", 2);
-    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -640,9 +628,6 @@ fn brood_end(g: &mut Game, i: usize, _: Option<UnitId>) {
             }
         }
         new_civs_2::fire_brood(g, at);
-        if let Some(p) = defiler(g, i) {
-            join(g, i, p, "UNIT_GIANT_SPIDER", 3);
-        }
     }
     if g.map.plots[at].plot_city.is_none() {
         let tree = g.d.ty::<ImprovementType>("IMPROVEMENT_YGGDRASIL");
@@ -760,7 +745,8 @@ fn erupt(g: &mut Game, p: PlotIdx) {
 // ---------------------------------------------------------------------------------------------
 // Werewolf Moon (40), at the Standing Stones.
 
-/// The Alpha, a stronger Greater Werewolf, appears at the Stones and stays near them.
+/// The Alpha, a stronger Greater Werewolf, appears at the Stones and stays near them, two Ravenous
+/// Werewolves on them.
 fn moon_start(g: &mut Game, i: usize) {
     let at = site(g, i);
     let barbarian = g.barbarian_player();
@@ -773,6 +759,7 @@ fn moon_start(g: &mut Game, i: usize) {
         g.doom.leashed.push((u, at));
         g.doom.slots[i].units.push(u);
     }
+    guard(g, i, "UNIT_RAVENOUS_WEREWOLF", KILL_GUARDS);
 }
 
 /// Failed: three barbarian Ravenous Werewolves appear next to each civilization's largest city
@@ -813,6 +800,7 @@ const HORSEMEN: [&str; 4] = ["UNIT_STEPHANOS", "UNIT_BUBOES", "UNIT_YERSINIA", "
 fn horseman_start(g: &mut Game, i: usize) {
     let stage = g.doom_slot_card(i).map_or(0, |(_, stage)| stage);
     loose(g, i, HORSEMEN[stage.min(3)]);
+    guard(g, i, "UNIT_WRAITH", KILL_GUARDS);
 }
 
 /// Failed: he stays in the world; he never attacks the defiler.
@@ -850,7 +838,8 @@ fn blade_end(g: &mut Game, i: usize, unit: Option<UnitId>) {
 // The Falling of the Wings (60), at the Pyre of the Seraphic.
 
 /// The Scorched Host descends beside the Pyre, with Sariel; with no room for it anywhere, Sariel
-/// comes alone, a barbarian.
+/// comes alone, a barbarian. Fire Elementals guard the Pyre: barbarians, so that whoever comes to break
+/// the seal need not be at war with the Host.
 fn wings_start(g: &mut Game, i: usize) {
     let at = site(g, i);
     match new_civs_2::fire_scorched_host(g, at) {
@@ -859,13 +848,7 @@ fn wings_start(g: &mut Game, i: usize) {
             loose(g, i, "UNIT_SARIEL");
         }
     }
-}
-
-/// Failed: Sariel lives; two Cinder Angels join the defiler.
-fn wings_end(g: &mut Game, i: usize, _: Option<UnitId>) {
-    if let Some(p) = defiler(g, i) {
-        join(g, i, p, "UNIT_CINDER_ANGEL", 2);
-    }
+    guard(g, i, "UNIT_FIRE_ELEMENTAL", KILL_GUARDS);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -894,14 +877,10 @@ fn hellfire_start(g: &mut Game, i: usize) {
     promote(g, &guards, "PROMOTION_DEMON");
 }
 
-/// While the Gate is open, the nearest tile that can turns to hell terrain. Defiled, it sends its
-/// defiler a demon Champion every third of an event's turns, if they hold it then.
+/// While the Gate is open, the nearest tile that can turns to hell terrain.
 fn hellfire_turn(g: &mut Game, i: usize) {
     let at = site(g, i);
-    if g.doom.slots[i].running() {
-        if g.is_option(GameOptionType::GAMEOPTION_NO_PLOT_COUNTER) {
-            return;
-        }
+    if g.doom.slots[i].running() && !g.is_option(GameOptionType::GAMEOPTION_NO_PLOT_COUNTER) {
         let (x, y) = g.map.xy(at);
         let next = plots_within(g, x, y, GATE_RADIUS)
             .into_iter()
@@ -914,18 +893,7 @@ fn hellfire_turn(g: &mut Game, i: usize) {
             g.plot_change_plot_counter(q, 100);
             g.doom.slots[i].targets.push(q.0 as i32);
         }
-        return;
     }
-    let Some(p) = defiler(g, i) else { return };
-    let turn = g.game_turn();
-    if g.doom.slots[i].until.is_some_and(|u| turn < u) {
-        return;
-    }
-    if g.doom.slots[i].until.is_some() && g.doom.slots[i].holders.contains(&p) {
-        let champion = join(g, i, p, "UNIT_CHAMPION", 1);
-        promote(g, &champion, "PROMOTION_DEMON");
-    }
-    g.doom.slots[i].until = Some(turn + (g.doom_event_turns() / 3).max(1));
 }
 
 /// Cleansed: the Gate closes and its hell terrain turns back. Failed: Hellfire breaks out across
@@ -1042,10 +1010,12 @@ fn make_crater(g: &mut Game, p: PlotIdx, crater: TerrainType) {
 // ---------------------------------------------------------------------------------------------
 // Wrath (90), at Odio's Prison.
 
-/// The Avatar of Wrath breaks out, and half of each civilization's living land units become
+/// The Avatar of Wrath breaks out, demon Champions stay at the Prison, and half of each civilization's living land units become
 /// Enraged (FFH2's).
 fn wrath_start(g: &mut Game, i: usize) {
     loose(g, i, "UNIT_WRATH");
+    let guards = guard(g, i, "UNIT_CHAMPION", KILL_GUARDS);
+    promote(g, &guards, "PROMOTION_DEMON");
     ffh2_event_all(g, "doArmageddonWrath", None);
 }
 
@@ -1222,8 +1192,7 @@ mod tests {
         fail(&mut g, i, Some(p0));
         assert_eq!(count(&g, free, barbarian, "UNIT_SKELETON"), 3);
         assert_eq!(count(&g, held, barbarian, "UNIT_SKELETON"), 0);
-        // The defiler's: three units, and the lairs' leave them alone.
-        assert_eq!(g.map.plots[bones].units.iter().filter(|&&u| g.units[u].owner == p0).count(), 3);
+        // The lairs' units leave the defiler's alone.
         let (x, y) = g.map.xy(free);
         let next = plots_within(&g, x, y, 1).into_iter().find(|&q| q != free && !g.plot_is_water(q) && !g.plot_is_impassable(q)).unwrap();
         let mine = unit_at(&mut g, p0, "UNIT_WARRIOR", next);
@@ -1387,6 +1356,30 @@ mod tests {
         unit_at(&mut g, p0, "UNIT_WARRIOR", a);
         unit_at(&mut g, p1, "UNIT_WARRIOR", b);
         assert!(g.units.contains(two) && g.doom_keeps_out(two, a) && !g.doom_keeps_out(two, b));
+    }
+
+    #[test]
+    fn guards_hold_the_site_of_every_seal_restored_by_a_kill() {
+        for c in CARDS.iter().filter(|c| c.kill) {
+            for stage in 0..c.stages.len() {
+                let mut g = game(2);
+                let at = open_land(&g)[0];
+                let i = start(&mut g, c.key, stage, at);
+                let prey = g.doom.slots[i].units.clone();
+                let guards = g.doom.slots[i].guards.clone();
+                assert_eq!(guards.len(), KILL_GUARDS, "{}", c.key);
+                assert!(guards.iter().all(|&u| g.unit_plot(u) == at && g.doom_unit_guards(u) && !prey.contains(&u)), "{}", c.key);
+                // The guards dead, the seal still fails; what must be killed dead, it holds.
+                for u in guards {
+                    g.unit_kill(u, false, None);
+                }
+                assert!(g.doom.slots[i].running(), "{}", c.key);
+                for u in prey {
+                    g.unit_kill(u, false, None);
+                }
+                assert_eq!(g.doom.slots[i].state, DoomState::Cleansed, "{}", c.key);
+            }
+        }
     }
 
     #[test]
@@ -1597,9 +1590,8 @@ mod tests {
     }
 
     #[test]
-    fn the_hell_gate_turns_the_land_and_closes_or_serves_its_defiler() {
+    fn the_hell_gate_turns_the_land_until_it_closes() {
         let mut g = game(2);
-        let p0 = civ(&g, 0);
         let well = open_land(&g)[0];
         let i = start(&mut g, HELLFIRE, 0, well);
         assert_eq!(count(&g, well, g.barbarian_player(), "UNIT_CHAMPION"), 3);
@@ -1614,17 +1606,6 @@ mod tests {
         let mut closed = Game::load(g.d, &g.save()).unwrap();
         cleanse(&mut closed, i);
         assert!(hell.iter().all(|&q| closed.map.plots[q].plot_counter == 0));
-        // The defiler's Gate: a Champion every third of an event's turns, while they hold it.
-        fail(&mut g, i, Some(p0));
-        for u in g.map.plots[well].units.clone() {
-            g.unit_kill(u, false, None);
-        }
-        unit_at(&mut g, p0, "UNIT_WARRIOR", well);
-        hellfire_turn(&mut g, i);
-        assert_eq!(count(&g, well, p0, "UNIT_CHAMPION"), 0);
-        g.set_game_turn(g.game_turn() + g.doom_event_turns() / 3);
-        hellfire_turn(&mut g, i);
-        assert_eq!(count(&g, well, p0, "UNIT_CHAMPION"), 1);
     }
 
     #[test]

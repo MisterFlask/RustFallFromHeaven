@@ -5,7 +5,6 @@
     "TXT_KEY_DOOM_SEA_RECEDES": "The Sea Recedes",
     "TXT_KEY_DOOM_SEA_RECEDES_HELP": "Coast without an improvement within 7 tiles of Maenalus, and outside every city's radius, becomes Grassland. Maenalus joins the mainland.\n3 Drowns guard Maenalus.",
     "TXT_KEY_DOOM_SEA_RECEDES_CLEANSED": "The new land stays.",
-    "TXT_KEY_DOOM_SEA_RECEDES_FAILED": "The new land sinks again, except under cities. Units on it move to the nearest land.",
-    "TXT_KEY_DOOM_SEA_RECEDES_DEFILED": "3 Drowns join you."
+    "TXT_KEY_DOOM_SEA_RECEDES_FAILED": "The new land sinks again, except under cities. Units on it move to the nearest land."
   }
 }
