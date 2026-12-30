@@ -1121,6 +1121,7 @@ function buildLists(c, choose, list) {
             isoSkin() ? buildIcon(order, b.type) : null,
             h("span", name),
             h("span.dim", b.turns !== null ? [`${turns(b.turns)} · `, h("span.cost", { tip: "Production cost" }, ic("production"), String(b.cost))] : ""),
+            b.first_soldier ? h("span.first-soldier.good", `First soldiers: −${b.first_soldier.saving} (${b.first_soldier.left} left)`) : null,
             speedChips(b.speeds),
             ritual?.rules ? h("span.ritual-rules", markup(ritual.rules)) : null,
             ritual ? keywordChips(ritual.reminders) : null,

@@ -106,6 +106,7 @@ fn the_beast_market_trains_the_animals_at_its_prices() {
 fn the_elemental_foundry_needs_the_mana_and_prices_the_second_of_an_element() {
     let (mut g, p, c) = game();
     g.players[p].human = true;
+    g.players[p].soldiers_trained.0 = g.d.defines.first_soldiers; // (the ordinary price)
     let fire = g.d.t::<UnitType>("UNIT_FIRE_ELEMENTAL");
     let water = g.d.t::<UnitType>("UNIT_WATER_ELEMENTAL");
     card(&mut g, p, "TECH_CARD_ELEMENTAL_FOUNDRY");
@@ -237,6 +238,7 @@ fn stoicism_ends_the_unhappiness_of_war_weariness() {
 fn the_earthmother_lifts_the_mithril_golems_counter_and_halves_its_cost() {
     let (mut g, p, _) = game();
     g.players[p].human = true;
+    g.players[p].soldiers_trained.0 = g.d.defines.first_soldiers; // (the ordinary price)
     let d = g.d;
     let golem = d.t::<UnitType>("UNIT_MITHRIL_GOLEM");
     assert!(d.units[golem].prereq_global_counter > g.get_global_counter());

@@ -510,6 +510,17 @@ pub(crate) fn second_defender_wanted(g: &Game, p: PlayerId, c: CityId, plot: Plo
         && (g.city_is_capital(c) || barbarian_lair_near(g, p, plot, 4) || !crate::oracle::garrison_holds(g, p, plot, threat, defense) && barbarians_near(g, p, plot, 4))
 }
 
+/// The turns in which an AI's capital keeps a soldier beside its guards ([`capital_soldier_due`]).
+const CAPITAL_SOLDIER_TURNS: std::ops::Range<i32> = 5..60;
+
+/// Whether `c` is an AI's capital in the opening, which keeps one soldier beside its guards: an
+/// exception to "a city whose guards meet its quota keeps no soldier" (docs/SIEGES.md), as the
+/// first soldiers' price (docs/START.md) lets a neighbour's first squad come that early.
+pub(crate) fn capital_soldier_due(g: &Game, c: CityId) -> bool {
+    let p = g.cities[c].owner;
+    CAPITAL_SOLDIER_TURNS.contains(&g.game_turn()) && g.city_is_capital(c) && !g.players[p].human && !g.player_is_barbarian(p)
+}
+
 pub fn count_ai(g: &Game, p: PlayerId, unit_ai: UnitAIType) -> i32 {
     let pl = &g.players[p];
     pl.ai_num_ai_units[unit_ai] + pl.ai_num_train_ai_units[unit_ai]
@@ -1078,6 +1089,13 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     if workers == 0 && can_improve && safe && (ctx.pop >= 2 || ctx.food_surplus <= 1) {
         if let Some(u) = best_unit(g, c, Role::Worker) {
             return Some((Choice::Train(u, UnitAIType::UNITAI_WORKER), "first_worker"));
+        }
+    }
+
+    // The capital's soldier in the opening.
+    if ctx.soldiers == 0 && capital_soldier_due(g, c) && !crate::ext::skips_second_defender(g, p) {
+        if let Some(u) = best_unit(g, c, Role::Defense) {
+            return Some((Choice::Train(u, UnitAIType::UNITAI_CITY_DEFENSE), "capital_soldier"));
         }
     }
 

@@ -1355,6 +1355,7 @@ mod tests {
         let gold_hurry = d.t::<HurryType>("HURRY_GOLD");
         assert!(d.hurries.keys().all(|h| !g.player_can_hurry(p, h)) && g.player_unit_rush_gold(p) == 0, "the fixture: no civic or trait");
         let scout = d.t::<UnitType>("UNIT_SCOUT");
+        g.players[p].soldiers_trained.0 = d.defines.first_soldiers; // (the ordinary price)
         for c in cities {
             g.city_clear_order_queue(c);
             g.city_push_order(c, OrderType::ORDER_TRAIN, scout.i(), UnitAIType::UNITAI_ATTACK.i(), false, false, true, true);
@@ -1388,6 +1389,7 @@ mod tests {
         let gold_hurry = d.t::<HurryType>("HURRY_GOLD");
         g.player_change_hurry_count(p, gold_hurry, 1);
         let scout = d.t::<UnitType>("UNIT_SCOUT");
+        g.players[p].soldiers_trained.0 = d.defines.first_soldiers; // (the ordinary price)
         g.city_clear_order_queue(c);
         g.city_push_order(c, OrderType::ORDER_TRAIN, scout.i(), UnitAIType::UNITAI_ATTACK.i(), false, false, true, true);
         for _ in 0..200 {

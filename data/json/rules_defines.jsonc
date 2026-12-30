@@ -299,6 +299,10 @@
   // SOLDIER_ALLOWANCE: counted soldiers a player keeps before the upkeep curve; each one past it
   //      costs 1 gold more than the one before (flat: it does not grow with population)
   "SOLDIER_ALLOWANCE": 35,
+  // FIRST_SOLDIERS: the first soldiers a player trains in a game that cost less
+  "FIRST_SOLDIERS": 6,
+  // FIRST_SOLDIER_DISCOUNT: hammers off each of them, at Normal speed
+  "FIRST_SOLDIER_DISCOUNT": 5,
   // COMMISSION_BASE: commissions a civic with `commissions` gives
   "COMMISSION_BASE": 2,
   // COMMISSION_CITIES: cities of the player for each commission more

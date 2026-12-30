@@ -929,7 +929,22 @@ impl Game {
 
     /// C++ `CvCity::getProductionNeeded(UnitTypes)` (CvCity.cpp:3074-3077).
     pub fn city_production_needed_unit(&self, c: CityId, unit: UnitType) -> i32 {
-        let needed = self.player_get_production_needed_unit(self.cities[c].owner, unit);
+        self.city_unit_cost(c, unit, true)
+    }
+
+    /// What the first soldiers' price takes off `unit` in city `c` now, in hammers, and how many
+    /// more soldiers its owner trains at that price; `None` when it takes nothing off.
+    pub fn city_first_soldier_saving(&self, c: CityId, unit: UnitType) -> Option<(i32, i32)> {
+        let left = self.player_first_soldiers_left(self.cities[c].owner);
+        if left == 0 {
+            return None;
+        }
+        let saving = self.city_unit_cost(c, unit, false) - self.city_unit_cost(c, unit, true);
+        (saving > 0).then_some((saving, left))
+    }
+
+    fn city_unit_cost(&self, c: CityId, unit: UnitType, first: bool) -> i32 {
+        let needed = self.player_production_needed_unit(self.cities[c].owner, unit, first);
         // Card: the Gilded Legion (docs/CARDS.md): the chosen civilization's units at its price.
         match self.city_legion_unit_civ(c, unit) {
             Some(_) => needed * self.city_legion_cost_percent(c).max(0) / 100,

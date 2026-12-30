@@ -991,7 +991,9 @@ pub(crate) fn garrison_quota(g: &Game, v: &View, c: CityId) -> i32 {
         0 => 0,
         n => n + crate::production::counted_guards(g, c),
     };
-    (quota + guards).max(ordered)
+    // (The capital's soldier in the opening, likewise.)
+    let soldier = if crate::production::capital_soldier_due(g, c) && !crate::ext::skips_second_defender(g, v.p) { 1 + crate::production::counted_guards(g, c) } else { 0 };
+    (quota + guards).max(ordered).max(soldier)
 }
 
 fn garrison_unit(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {

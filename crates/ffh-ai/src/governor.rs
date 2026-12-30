@@ -79,6 +79,12 @@ pub fn decide(g: &Game, c: CityId) -> Option<(Choice, &'static str)> {
             return Some((Choice::Train(u, UnitAIType::UNITAI_CITY_DEFENSE), "governor_garrison"));
         }
     }
+    // The capital's soldier in the opening, as in a city run by hand.
+    if soldiers == 0 && prod::capital_soldier_due(g, c) && !crate::ext::skips_second_defender(g, p) {
+        if let Some(u) = prod::best_unit(g, c, Role::Defense) {
+            return Some((Choice::Train(u, UnitAIType::UNITAI_CITY_DEFENSE), "capital_soldier"));
+        }
+    }
     // The garrison ordered from outside (grand_plan.rs).
     if crate::grand_plan::garrison_short(g, c) {
         if let Some(u) = prod::best_unit(g, c, Role::Defense) {
@@ -759,6 +765,29 @@ mod tests {
         for _ in 0..n {
             g.player_init_unit(P0, w, g.cities[c].x, g.cities[c].y, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
         }
+    }
+
+    /// In the opening an AI's capital trains one soldier beside its guards and keeps it, run by hand
+    /// or governed; a human's governor and a later turn do not.
+    #[test]
+    fn the_capital_keeps_a_soldier_in_the_opening() {
+        let (mut g, cities) = governed(&[(4, 5)]);
+        let c = cities[0];
+        g.set_game_turn(20);
+        assert!(prod::capital_soldier_due(&g, c));
+        assert_eq!(decide(&g, c).map(|(_, why)| why), Some("governor_garrison"), "no guards here: the quota's own");
+        g.city_fill_guards(c);
+        assert!(prod::counted_guards(&g, c) >= 2);
+        assert_eq!(decide(&g, c).map(|(_, why)| why), Some("capital_soldier"));
+        let quota = |g: &Game| crate::units::garrison_quota(g, &crate::view::View::new(g, P0), c) - prod::counted_guards(g, c);
+        assert!(quota(&g) >= 1, "placement keeps it");
+        defenders(&mut g, c, 1);
+        assert_ne!(decide(&g, c).map(|(_, why)| why), Some("capital_soldier"));
+        g.set_game_turn(60);
+        assert!(!prod::capital_soldier_due(&g, c));
+        g.set_game_turn(20);
+        g.players[P0].human = true;
+        assert!(!prod::capital_soldier_due(&g, c));
     }
 
     /// A governed city holding a lifeboat keeps the lifeboat's extra defenders: its governor trains

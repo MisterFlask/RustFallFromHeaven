@@ -102,6 +102,18 @@ impl Persist for crate::player::AmbushUntil {
     }
 }
 
+/// The soldiers a player has trained, added by format 118: past the discounted ones in older saves.
+impl Persist for crate::player::SoldiersTrained {
+    fn write(&self, w: &mut Writer) {
+        if !w.before(118) {
+            self.0.write(w);
+        }
+    }
+    fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
+        Ok(Self(if r.before(118) { i32::MAX } else { Persist::read(r)? }))
+    }
+}
+
 /// A city's turn of betrayal, added by format 103: long past in older saves.
 impl Persist for crate::council::BetrayalTurn {
     fn write(&self, w: &mut Writer) {
@@ -983,7 +995,7 @@ persist_struct!(Player {
     culture_history, ai_civic_timer, grand_plan, ai_religion_timer, ai_num_train_ai_units,
     ai_num_ai_units, ai_peacetime_trade_value, ai_peacetime_grant_value, ai_gold_traded_to,
     ai_attitude_extra, ai_first_contact, ai_memory_count,
-    tributes, armies, army_count, muster_levy_percent, muster_pool,
+    tributes, armies, army_count, muster_levy_percent, muster_pool, soldiers_trained,
     governor_priorities, once_spells, card_traits, alignment_attitude, inspired, inspired_window, inspired_before,
     world_ritual_completions, world_ritual_refunds, world_spell_casts, tithe_target,
     world_ritual_pending, recovering, fallen, absorbed_by, vassal_bonus_to, vassal_bonus_sent,

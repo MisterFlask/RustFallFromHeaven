@@ -47,6 +47,9 @@ pub fn buildable(v: &Viewer, c: CityId) -> Json {
                 "cost" => g.city_production_needed_unit(c, u), "turns" => g.city_production_turns_left_unit(c, u, 0),
             };
             set_national(g, c, u, &mut j);
+            if let Some((saving, left)) = g.city_first_soldier_saving(c, u) {
+                j.set("first_soldier", crate::jobj! { "saving" => saving, "left" => left });
+            }
             out.push(j);
         }
     }

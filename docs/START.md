@@ -98,6 +98,26 @@ barbarians, `CIVILIZATION_RANDOM` (a pick, resolved to a civilization before the
 civilizations the cards found (data/json/cards/*.jsonc): none of them is playable, so none can be
 a starting civilization.
 
+## The first soldiers
+
+Each of the first 6 soldiers a player trains in a game costs 5 hammers less at Normal speed
+(2026-12-30, the owner's decision; `FIRST_SOLDIERS`, `FIRST_SOLDIER_DISCOUNT`), before the game speed
+and the other percentages: a Warrior 15 instead of 20 (Quick: 10 instead of 13). With squads the first
+one or two soldiers add little, so the way to a full squad is shorter.
+
+- A soldier is an army unit, as for upkeep (docs/MUSTER.md): Scouts count, Workers and heroes do not.
+- The count is of soldiers trained (`Player::soldiers_trained`), not of soldiers alive: losing an army
+  does not bring the price back, and keeping a small army does not keep it. The starting squad and
+  other free units use none of it.
+- A flat amount rather than a percentage, so that there is no gain in saving it for costly units.
+- The city's build list shows it on each soldier: `First soldiers: −3 (6 left)`.
+- AI players have it too; barbarians do not. A save from before format 118 has none left.
+
+**The AI's capital keeps a soldier in the opening** (`production::capital_soldier_due`): a guards-only
+capital falls to a starting squad with 3 more Warriors 95% of the time, which now takes 30 hammers at
+Quick. In turns 5 to 59 an AI's capital trains one soldier after its first Worker if it has none, and
+keeps it: an exception to the rule that a city whose guards meet its quota keeps none.
+
 ## Creation
 
 `player_init_free_units` (crates/ffh-core/src/player/start.rs), after the civilization's free

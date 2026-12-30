@@ -494,7 +494,8 @@ With the guards (2026-12-01; `crates/ffh-ai`, each ad hoc as a rules change allo
   the city's defence) and the soldiers among them; `units::garrison_quota` adds the guards. A guard
   under half its HP (a conquered city's squad, a mustered guard, one hurt in battle) adds its
   power but no head (`production::guard_counts`, 2026-12-06). A city
-  whose guards meet its quota trains and keeps no soldier for it; under a threat above what its
+  whose guards meet its quota trains and keeps no soldier for it (but the capital one, in turns 5 to
+  59: docs/START.md, "The first soldiers"); under a threat above what its
   garrison's power holds it still trains soldiers (the emergency's head-count cap counts soldiers
   only).
 - **The duel model** (`combat_sim`: the siege operation's gather, march and step-in decisions

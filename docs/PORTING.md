@@ -112,6 +112,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
+- **A player's first 6 soldiers cost 5 hammers less** (2026-12-30, the owner's decision; save format
+  118): docs/START.md, "The first soldiers".
 - **Warriors and Slingers cost 20 hammers** (2026-12-30, the owner's decision; 25 before, FFH2's
   Warrior 25). The Warrior, Beastman, Bloodpet, Slinger, and Goblin Slinger; the Scout stays at 25 and
   the Goblin at 15. With squads a force needs several soldiers before it does anything: a starting

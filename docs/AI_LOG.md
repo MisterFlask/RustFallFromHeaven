@@ -21,6 +21,40 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## The first soldiers' price and the capital's soldier (2026-12-30; rules and AI, kept)
+
+A player's first 6 trained soldiers cost 5 hammers less (docs/START.md, "The first soldiers"). As that
+makes an early rush cheaper, an AI's capital keeps one soldier beside its guards in turns 5 to 59
+(`production::capital_soldier_due`). Seeds 1-16, 6 civilizations, 200 turns, Quick:
+
+| | Before | After |
+|---|---|---|
+| Capitals without a soldier, turn 10 / 25 / 40 / 50 | 40 / 22 / 25 / 29% | 41 / 2 / 7 / 6% |
+| Military units a civilization, turn 25 / 50 / 100 | 4.5 / 5.6 / 16.1 | 5.3 / 6.6 / 17.2 |
+| Cities, turn 50 / 100 | 2.18 / 4.22 | 2.28 / 4.33 |
+| Techs, turn 50 / 100 | 9.2 / 18.3 | 9.0 / 18.4 |
+| Cities taken between civilizations | 232 | 211 |
+| Eliminated | 14 | 20 |
+| Of those before turn 100 | 0 | 2 (turns 27 and 94) |
+
+Read: the soldier is there and expansion and research do not pay for it. The elimination at turn 27
+(seed 15) is a wild Spectre beside the capital, not a neighbour's rush. Not measured: a human's rush. At
+turn 10 the capitals are as empty as before: the soldier comes after the first Worker.
+
+**Expansion** (the owner's question; the same seeds to turn 100, with and without
+`GAMEOPTION_NO_BARBARIANS`). Cities a civilization:
+
+| Turn | Before | After | Before, no barbarians | After, no barbarians |
+|---|---|---|---|---|
+| 40 | 1.57 | 1.60 | 1.68 | 1.66 |
+| 60 | 2.79 | 2.84 | 3.02 | 2.97 |
+| 100 | 4.20 | 4.24 | 4.68 | 4.73 |
+
+Paired by seed, the change is worth +0.03 cities at turn 100 (standard error 0.12): nothing. Taking the
+barbarians away altogether is worth +0.23 at turn 60 (0.09) and +0.48 at turn 100 (0.18), about a
+tenth, so they are not what mainly holds the AI's expansion back: with none, it still has one city at
+turn 25. A Settler costs 145 hammers at Quick and a capital makes 8 to 12 a turn then.
+
 ## Cheaper Warriors and Slingers, and full squads (2026-12-30; rules, kept)
 
 The owner asked whether squads made it harder to raise an army early. Measured: the hammers of Warriors

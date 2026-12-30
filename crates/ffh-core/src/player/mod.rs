@@ -50,6 +50,11 @@ use ffh_data::*;
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
 pub struct AmbushUntil(pub i32);
 
+/// How many soldiers a player has trained in the game, for the price of its first ones
+/// ([`Game::player_first_soldiers_left`]). It never goes down.
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
+pub struct SoldiersTrained(pub i32);
+
 /// C++ `CvPlayer` (+ the `CvPlayerAI` members that rules code touches, prefixed `ai_`).
 #[derive(Clone, Debug, Default)]
 pub struct Player {
@@ -392,6 +397,8 @@ pub struct Player {
     pub muster_levy_percent: i32,
     /// What its cities gave the pool this turn (spent after they produce; 0 between turns).
     pub muster_pool: i32,
+    /// The soldiers it has trained in the game.
+    pub soldiers_trained: SoldiersTrained,
     /// Its empire priorities for its governed cities' roles (at most `GOVERNOR_MAX_PRIORITIES`,
     /// distinct): a priority role weighs more in each city's proposal.
     pub governor_priorities: Vec<CityRoleType>,
@@ -698,6 +705,7 @@ impl Player {
             army_count: 0,
             muster_levy_percent: 0,
             muster_pool: 0,
+            soldiers_trained: SoldiersTrained(0),
             governor_priorities: Vec::new(),
             once_spells: Vec::new(),
             card_traits: Vec::new(),

@@ -591,6 +591,30 @@ impl Game {
 
     /// C++ `CvPlayer::getProductionNeeded(UnitTypes)`.
     pub fn player_get_production_needed_unit(&self, p: PlayerId, unit: UnitType) -> i32 {
+        self.player_production_needed_unit(p, unit, true)
+    }
+
+    /// How many more soldiers player `p` trains at the first soldiers' price (docs/START.md, "The
+    /// first soldiers"): the first `FIRST_SOLDIERS` it trains in the game, whatever becomes of them.
+    pub fn player_first_soldiers_left(&self, p: PlayerId) -> i32 {
+        if self.player_is_barbarian(p) {
+            return 0;
+        }
+        (self.d.defines.first_soldiers - self.players[p].soldiers_trained.0.min(self.d.defines.first_soldiers)).max(0)
+    }
+
+    /// The hammers off a unit of type `unit` as one of `p`'s first soldiers, before the game speed
+    /// and the other percentages; the unit costs at least 1.
+    fn player_first_soldier_discount(&self, p: PlayerId, unit: UnitType, cost: i32) -> i32 {
+        if cost <= 1 || self.player_first_soldiers_left(p) == 0 || !self.unit_type_is_army_unit(unit) {
+            return 0;
+        }
+        self.d.defines.first_soldier_discount.min(cost - 1)
+    }
+
+    /// [`Self::player_get_production_needed_unit`], with or without the first soldiers' discount
+    /// (`first`).
+    pub(crate) fn player_production_needed_unit(&self, p: PlayerId, unit: UnitType, first: bool) -> i32 {
         let d = self.d;
         let unit_class = unit_class_of(d, unit);
         let pl = &self.players[p];
@@ -598,6 +622,9 @@ impl Game {
         // Card: the Beast Market, the Elemental Foundry, Golems of the Earthmother (docs/CARDS.md):
         // a building's price for a unit it trains, the Mithril Golem at half.
         let mut production_needed = self.player_unit_base_cost(p, unit);
+        if first {
+            production_needed -= self.player_first_soldier_discount(p, unit, production_needed);
+        }
 
         production_needed *= 100 + pl.unit_class_count[unit_class] * d.unit_classes[unit_class].instance_cost_modifier;
         production_needed /= 100;
@@ -1917,6 +1944,8 @@ mod tests {
 
         let warrior = d.t::<UnitType>("UNIT_WARRIOR");
         assert_eq!(d.units[warrior].production_cost, 20);
+        assert_eq!(g.player_get_production_needed_unit(p, warrior), 15, "one of the first soldiers");
+        g.players[p].soldiers_trained.0 = d.defines.first_soldiers;
         assert_eq!(g.player_get_production_needed_unit(p, warrior), 20);
 
         let warrior_class = d.units[warrior].unit_class_type.unwrap();

@@ -313,10 +313,11 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 117: the four wild factions (docs/BARBARIANS.md): `GameSetup::wild`. An older save's barbarian
 ///   player stays the Barbarians, and the Animals, the Devils and the Seal Guardians get new slots;
 ///   the units on the map stay whose they are.
+/// - 118: `Player::soldiers_trained`. The players of an older save have had their first soldiers.
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 117;
+pub const FORMAT_VERSION: u32 = 118;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -2047,6 +2048,16 @@ mod tests {
     }
 
     /// Before 110 the Goblins were orcs, and the Clan's other goblins and the hordes were not there.
+    /// Format 118: an older save's players have had their first soldiers; a new one keeps its count.
+    #[test]
+    fn an_older_save_has_no_first_soldiers_left() {
+        let mut g = small_game(5);
+        let p = PlayerId(0);
+        g.players[p].soldiers_trained.0 = 2;
+        assert_eq!(Game::load(g.d, &g.save()).expect("loads").player_first_soldiers_left(p), g.d.defines.first_soldiers - 2);
+        assert_eq!(Game::load(g.d, &legacy_save(&g, 117)).expect("loads").player_first_soldiers_left(p), 0);
+    }
+
     #[test]
     fn older_saves_get_the_goblins_race() {
         let mut g = small_game(5);

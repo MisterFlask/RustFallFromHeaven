@@ -1188,6 +1188,11 @@ impl Game {
         if self.telemetry.on() {
             self.tel_trained(c, unit);
         }
+        // The first soldiers' price counts every soldier trained, whatever becomes of it.
+        if self.unit_type_is_army_unit(unit) {
+            let n = &mut self.players[owner].soldiers_trained.0;
+            *n = n.saturating_add(1);
+        }
         let new_unit = self.player_init_unit(owner, unit, x, y, ai, None);
 
         // Creating the unit can remove the city (entering its plot, a unit takes a city of a team
