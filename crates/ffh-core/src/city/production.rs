@@ -762,6 +762,9 @@ impl Game {
 
             // This game's own: the units the city's buildings unlock (`unlocked_unit_*`).
             experience += self.city_unlocked_unit_bonus(c, unit).0;
+            if self.armory_trains(c, unit) {
+                experience += 2;
+            }
         }
 
         if let Some(state_religion) = self.player_get_state_religion(city.owner) {
@@ -798,6 +801,10 @@ impl Game {
                     self.unit_set_has_promotion(unit, promotion, true);
                 }
             }
+        }
+        if self.holds_pyramid(self.cities[c].owner, "BUILDING_PYRAMID_DAWN")
+            && self.unit_get_domain_type(unit) == DomainType::DOMAIN_LAND && self.d.units[unit_type].attack_rating() > 0 {
+            self.unit_set_has_promotion(unit, self.d.t("PROMOTION_DAWN_BLESSING"), true);
         }
         self.units[unit].trained_specialty = self.cities[c].specialty;
         if self.city_has_specialty(c, NAVAL) && self.unit_get_domain_type(unit) == DomainType::DOMAIN_SEA { self.units[unit].extra_moves += 1; }
@@ -1095,6 +1102,15 @@ impl Game {
 
         if info.military_production {
             multiplier += city.military_production_modifier;
+            if self.armory_trains(c, unit) {
+                multiplier += 25;
+            }
+            if self.second_sun(city.owner) && self.city_is_capital(c) {
+                multiplier += 25;
+            }
+            if self.silk_customers(city.owner) >= 2 {
+                multiplier += 20;
+            }
         }
 
         for bonus in d.bonuses.keys() {

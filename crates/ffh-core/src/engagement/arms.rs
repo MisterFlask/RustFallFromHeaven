@@ -23,10 +23,67 @@ use ffh_data::*;
 
 use super::engage::Setup;
 use super::formation::{FighterIdx, Side};
-use super::report::LogEvent;
+use super::report::{LogEvent, LogFighter};
 use super::sink::Sink;
 use crate::game::Game;
 use crate::ids::*;
+
+/// The bonuses decided by the formation at deployment. A battle log records
+/// those cells even if the unit has since moved or died.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct AshDrill {
+    officer: bool,
+    same_lane: bool,
+    battery: bool,
+}
+
+impl AshDrill {
+    const OFFICER_ACCURACY: i32 = 15;
+    const LANE_ACCURACY: i32 = 10;
+    const MAGIC_DEFENSE: i32 = 15;
+    const BATTERY_PERCENT: i32 = 20;
+
+    pub fn accuracy(self) -> i32 {
+        Self::OFFICER_ACCURACY * i32::from(self.officer) + Self::LANE_ACCURACY * i32::from(self.same_lane)
+    }
+
+    pub fn speed(self) -> i32 {
+        i32::from(self.officer)
+    }
+
+    pub fn magic_defense_x100(self, base: i32) -> i32 {
+        base + Self::MAGIC_DEFENSE * 10 * i32::from(self.officer)
+    }
+
+    pub fn attack_x100(self, base: i32) -> i32 {
+        if self.battery { base * (100 + Self::BATTERY_PERCENT) / 100 } else { base }
+    }
+
+    /// Explain the battle values, after both the unit's own modifiers and drill.
+    pub fn calc(self, accuracy: i32) -> Vec<String> {
+        if self.battery {
+            return vec![
+                format!("An Ashen Seraph directs the battery (+{}% Attack).", Self::BATTERY_PERCENT),
+                format!("Accuracy {accuracy} before evasion and the bombardment penalty."),
+            ];
+        }
+        if self.accuracy() == 0 {
+            return Vec::new();
+        }
+        let mut line = format!("Accuracy {}", accuracy - self.accuracy());
+        if self.officer {
+            line.push_str(&format!(" + {} (officer)", Self::OFFICER_ACCURACY));
+        }
+        if self.same_lane {
+            line.push_str(&format!(" + {} (infantry in the same lane)", Self::LANE_ACCURACY));
+        }
+        let mut lines = vec![format!("{line} = {accuracy}.")];
+        if self.officer {
+            lines.push(format!("Officer drill also gives +{} Magic Defense and +{} Speed.", Self::MAGIC_DEFENSE, self.speed()));
+        }
+        lines
+    }
+}
 
 impl Game {
     /// The city on plot `to`, if any.
@@ -78,6 +135,7 @@ impl Game {
             }
         }
         self.engage_arms_weather(setup);
+        self.engage_ash_drill(setup);
         let Some(c) = self.engage_arms_city(setup.ctx.to) else { return };
         let hold = if self.city_first_battle_this_turn(c) { self.city_battle_max(c, |b| b.hold_melee_passes) } else { 0 };
         let last = self.city_battle_max(c, |b| b.last_stand_damage);
@@ -105,6 +163,66 @@ impl Game {
                     p.pct = (p.pct.max(0) as i64 * (100 + never) as i64 / 100) as i32;
                 }
             }
+        }
+    }
+
+    /// Other committed fighters on this side, in their original lanes. Multiple
+    /// officers or companions of the same kind never stack.
+    fn ash_drill(&self, ty: UnitType, lane: u8, friends: impl Iterator<Item = (UnitType, u8)>) -> AshDrill {
+        let mut drill = AshDrill::default();
+        if !self.ash_ordnance(ty) {
+            return drill;
+        }
+        let name = self.d.units[ty].base.type_.as_str();
+        for (other, other_lane) in friends {
+            let ally = self.d.units[other].base.type_.as_str();
+            if name == "UNIT_PEOPLES_CANNON" {
+                drill.battery |= ally == "UNIT_ASHEN_SERAPH";
+            } else {
+                drill.officer |= matches!(ally, "UNIT_SARIEL" | "UNIT_ASHEN_SERAPH" | "UNIT_CINDER_ANGEL");
+                drill.same_lane |= name == "UNIT_FUSILIER" && other_lane == lane && self.ash_ordnance(other) && ally != "UNIT_PEOPLES_CANNON";
+            }
+        }
+        drill
+    }
+
+    /// Read only the placed fighters known to the plan or recorded in the
+    /// replay. A hidden defender or a reserve cannot lend a bonus here.
+    pub fn engagement_drill(&self, fighters: &[LogFighter], i: usize) -> AshDrill {
+        let f = &fighters[i];
+        let Some((lane, _)) = f.place else { return AshDrill::default() };
+        let friends = fighters
+            .iter()
+            .enumerate()
+            .filter(|&(j, other)| j != i && other.side == f.side)
+            .filter_map(|(_, other)| Some((other.unit_type, other.place?.0)));
+        self.ash_drill(f.unit_type, lane, friends)
+    }
+
+    /// Pair strengths use ten units per point on a fighter's sheet. Apply the
+    /// same drill once at deployment for the forecast and for the real battle.
+    fn engage_ash_drill(&self, setup: &mut Setup) {
+        let n = setup.units.len();
+        for i in 0..n {
+            let side = setup.sides[i];
+            let ty = |j: usize| self.units[setup.units[j]].unit_type;
+            let friends = setup.of(side).filter(|&j| j != i).map(|j| (ty(j), setup.places[j].0));
+            let drill = self.ash_drill(ty(i), setup.places[i].0, friends);
+            if drill.battery {
+                setup.fighters[i].a = drill.attack_x100(setup.fighters[i].a);
+                for j in setup.of(side.other()) {
+                    let pair = &mut setup.pairs[i * n + j];
+                    pair.a = drill.attack_x100(pair.a);
+                }
+            }
+            if drill.officer {
+                setup.fighters[i].speed += drill.speed();
+                for j in setup.of(side.other()) {
+                    let pair = &mut setup.pairs[j * n + i];
+                    pair.md = drill.magic_defense_x100(pair.md);
+                }
+            }
+            setup.fighters[i].accuracy += drill.accuracy();
         }
     }
 

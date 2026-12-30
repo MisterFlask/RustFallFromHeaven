@@ -25,8 +25,16 @@ struct World {
 }
 
 fn world() -> World {
+    trade_world(false)
+}
+
+fn trade_world(with_court: bool) -> World {
     let d = ffh_data::global();
-    let mut setup = GameSetup::standard(d, 3, "WORLDSIZE_SMALL", 5);
+    let mut setup = GameSetup::standard(d, if with_court { 6 } else { 3 }, "WORLDSIZE_SMALL", 5);
+    if with_court {
+        setup.players[1].civ = Some(d.t("CIVILIZATION_BROOD"));
+        setup.players[1].leader = Some(d.t("LEADER_SPIDER_QUEEN"));
+    }
     setup.options[GameOptionType::GAMEOPTION_NO_BARBARIANS] = true;
     let mut g = Game::new(d, setup);
     g.game_init();
@@ -35,6 +43,10 @@ fn world() -> World {
         if g.units.contains(u) {
             g.unit_kill(u, false, None);
         }
+    }
+    // Discard the generated starts before swapping in the smaller hand-built map.
+    for p in g.civ_player_ids() {
+        g.player_set_starting_plot(p, None, false);
     }
     let (np, nt) = (g.num_players(), g.num_teams());
     g.map = Map::new(d, &MapInitData { grid_w: 40, grid_h: 16, ..Default::default() }, np, nt);
@@ -1534,4 +1546,125 @@ fn a_vassals_route_crosses_its_masters_land() {
     w.g.teams[t0].vassal[t2] = false;
     w.g.teams[t2].vassal[t0] = true;
     assert_eq!(w.g.plot_route_cost(t0, w.at(7, 7)), Some(land), "the master enters its vassal's land");
+}
+
+// The player at the far port is the Court of Silk. Use the same route establishment,
+// growth, seizure, and dissolution as in the other trade tests.
+#[test]
+fn the_house_of_silk_follows_its_live_route_but_trained_units_keep_the_mantle() {
+    let mut w = trade_world(true);
+    let d = w.g.d;
+    let court = w.p1;
+    let house = d.t::<BuildingType>("BUILDING_HOUSE_OF_SILK");
+    let atelier = d.t::<BuildingType>("BUILDING_SILK_ATELIER");
+    let mantle = d.t::<PromotionType>("PROMOTION_SILK_MANTLE");
+    w.open_borders(w.p0, court, true);
+    let route = w.establish(w.port, w.far);
+    assert_eq!(w.g.silk_customers(court), 0);
+    let ordinary = d.defines.trade_foreign_percent + w.g.cities[w.port].trade_route_modifier
+        + w.g.cities[w.port].foreign_trade_route_modifier;
+    assert_eq!(w.g.route_pay_percent(w.p0, w.port, w.far, false, 0), ordinary + 100);
+    w.arrive(route);
+    w.g.routes[route].growth = 19;
+    w.g.trade_refresh_pay();
+    assert_eq!(w.g.city_num_building(w.port, house), 0);
+    w.g.routes[route].growth = 20;
+    w.g.trade_refresh_pay();
+    w.g.trade_refresh_pay();
+    assert_eq!(w.g.city_num_building(w.port, house), 1);
+    assert_eq!(w.g.city_num_building(w.far, house), 0);
+    assert_eq!(w.g.city_num_building(w.far, atelier), 1);
+    assert_eq!(w.g.silk_customers(court), 1);
+    let archer = w.unit(w.p0, "UNIT_ARCHER", 12, 10);
+    w.g.city_add_production_experience(w.port, archer, false);
+    assert!(w.g.units[archer].has_promotion[mantle]);
+    let axe = w.unit(w.p0, "UNIT_AXEMAN", 12, 10);
+    w.g.city_add_production_experience(w.port, axe, false);
+    assert!(!w.g.units[axe].has_promotion[mantle]);
+    w.consistent();
+    w.g = Game::load(d, &w.g.save()).unwrap();
+    w.consistent();
+    assert_eq!(w.g.silk_customers(court), 1);
+    w.war(w.p0, court);
+    assert_eq!(w.g.silk_customers(court), 0);
+    assert_eq!(w.g.city_num_building(w.port, house), 0);
+    assert_eq!(w.g.city_num_building(w.far, atelier), 1);
+    assert!(w.g.units[archer].has_promotion[mantle]);
+    w.consistent();
+}
+
+#[test]
+fn the_pattern_book_counts_civilizations_in_both_directions_and_loses_temporary_bonuses() {
+    let mut w = trade_world(true);
+    let d = w.g.d;
+    let court = w.p1;
+    let speed = d.t::<PromotionType>("PROMOTION_SILK_ROADS");
+    let finery = d.t::<PromotionType>("PROMOTION_COURT_FINERY");
+    let spider = w.unit(court, "UNIT_BROOD_SPIDER", 22, 10);
+    let archer = w.unit(court, "UNIT_ARCHER", 22, 10);
+    let train = d.t::<UnitType>("UNIT_BROOD_SPIDER");
+    let prod = w.g.city_production_modifier_unit(w.far, train);
+    w.open_borders(w.p0, court, true);
+    let a = w.establish(w.port, w.far);
+    let b = w.establish(w.far, w.capital);
+    for r in [a, b] {
+        w.arrive(r);
+        w.g.routes[r].growth = 20;
+    }
+    w.g.trade_refresh_pay();
+    assert_eq!(w.g.silk_customers(court), 1);
+    assert_eq!(w.g.city_production_modifier_unit(w.far, train), prod);
+    let mut routes = Vec::new();
+    for (i, (x, y)) in [(26, 6), (31, 6), (27, 12), (32, 12)].into_iter().enumerate() {
+        let customer = PlayerId(2 + i as u8);
+        let c = w.g.player_init_city(customer, x, y, true, true);
+        let ct = w.team(customer);
+        for j in 0..customer.0 {
+            w.g.team_meet(w.team(PlayerId(j)), ct, false);
+            w.open_borders(PlayerId(j), customer, true);
+        }
+        let r = w.establish(c, w.far);
+        w.arrive(r);
+        w.g.routes[r].growth = 20;
+        w.g.trade_refresh_pay();
+        routes.push(r);
+        let n = i + 2;
+        assert_eq!(w.g.silk_customers(court), n);
+        assert_eq!(w.g.city_production_modifier_unit(w.far, train), prod + 20);
+        assert_eq!(w.g.units[spider].has_promotion[speed], n >= 3);
+        assert!(!w.g.units[archer].has_promotion[speed]);
+        assert_eq!(w.g.units[archer].has_promotion[finery], n == 5);
+        if n == 3 || n == 4 {
+            let widow = d.t::<UnitType>("UNIT_BLACK_WIDOW");
+            w.g.cities[w.far].game_turn_founded = w.g.game_turn() - ffh_core::crusade::speed_turns(&w.g, 10);
+            w.g.player_do_turn_units(court);
+            let count = w.g.players[court].units.iter().filter(|&&u| w.g.units[u].unit_type == widow).count();
+            assert_eq!(count, usize::from(n == 4));
+        }
+    }
+    let fresh = w.unit(court, "UNIT_SEAMSTRESS", 22, 10);
+    assert!(w.g.units[fresh].has_promotion[speed] && w.g.units[fresh].has_promotion[finery]);
+    let queen = w.unit(court, "UNIT_SPIDER_QUEEN", 22, 10);
+    assert!(w.g.units[queen].has_promotion[speed] && w.g.units[queen].has_promotion[finery]);
+    w.g.unit_set_damage(queen, 100, None);
+    if w.g.units.contains(queen) {
+        w.g.unit_kill(queen, false, None);
+    }
+    let fallen = &mut w.g.players[court].recovering[0];
+    assert!(!fallen.promotions.contains(&speed) && !fallen.promotions.contains(&finery));
+    fallen.returns = 0;
+    for r in routes {
+        assert!(w.g.route_dissolve(r));
+    }
+    assert!(!w.g.units[fresh].has_promotion[speed] && !w.g.units[fresh].has_promotion[finery]);
+    assert_eq!(w.g.city_production_modifier_unit(w.far, train), prod);
+    w.g.route_dissolve(a);
+    assert_eq!(w.g.silk_customers(court), 1);
+    w.g.route_dissolve(b);
+    assert_eq!(w.g.silk_customers(court), 0);
+    w.g.player_do_fallen(court);
+    let ty = d.t::<UnitType>("UNIT_SPIDER_QUEEN");
+    let returned = w.g.players[court].units.iter().copied().find(|&u| w.g.units[u].unit_type == ty).unwrap();
+    assert!(!w.g.units[returned].has_promotion[speed] && !w.g.units[returned].has_promotion[finery]);
+    w.consistent();
 }

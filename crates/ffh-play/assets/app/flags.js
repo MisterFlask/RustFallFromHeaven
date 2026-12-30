@@ -7,7 +7,8 @@
  *  `color` its own colour (the field's, and its borders' and plates': tiles.js playerColor),
  *  `second` the field's second colour, `ink` the charge's, `tail` the cloth's foot (swallow, point,
  *  square, round, triple, fangs, ragged), `field` how the two colours divide it (plain, chief,
- *  bordure, pale, stripe, fess, bars, bend, chevron, lozengy, foot) and `charge` (CHARGES). */
+ *  bordure, pale, stripe, fess, bars, bend, chevron, lozengy, foot) and `charge` (CHARGES).
+ *  `battle` also flies this design on the compact standards in battle. */
 export const CIV_FLAGS = {
   amurites: { color: "#5560d8", second: "#e6e9f5", ink: "#f4f1e4", tail: "point", field: "chief", charge: "moon" },
   balseraphs: { color: "#d14fa6", second: "#f3d54a", ink: "#fbf6e6", tail: "triple", field: "lozengy", charge: "mask" },
@@ -30,6 +31,9 @@ export const CIV_FLAGS = {
   sheaim: { color: "#6c3fa3", second: "#17121e", ink: "#d2b6ff", tail: "triple", field: "foot", charge: "gate" },
   sidar: { color: "#a9a6bd", second: "#2e3138", ink: "#2e3138", tail: "point", field: "bordure", charge: "hourglass" },
   svartalfar: { color: "#45386a", second: "#111016", ink: "#b7e36a", tail: "fangs", field: "bend", charge: "spider" },
+  scaled_kingdom: { color: "#08796e", second: "#182c56", ink: "#ffdd66", tail: "square", field: "foot", charge: "pyramid", battle: true },
+  brood: { color: "#971978", second: "#321837", ink: "#ffeaba", tail: "triple", field: "bordure", charge: "spindle", battle: true },
+  scorched_host: { color: "#233f89", second: "#db3428", ink: "#fff1cc", tail: "swallow", field: "stripe", charge: "cockade", battle: true },
   barbarian: { color: "#5a1010", second: "#140a0a", ink: "#e9dfc8", tail: "ragged", field: "plain", charge: "skull" },
   // The other wild factions, by the view's `wild` (docs/BARBARIANS.md).
   animals: { color: "#56611f", second: "#2c3310", ink: "#e9dfc8", tail: "ragged", field: "plain", charge: "claws" },
@@ -42,6 +46,10 @@ const PLAIN = { color: "#888888", second: "#f4eedc", ink: "#f4eedc", tail: "swal
 
 /** The charges, 15 art pixels wide, one row a string ('#' the ink). */
 export const CHARGES = {
+  pyramid: ["......###......", ".....#####.....", ".....#####.....", ".....#####.....", "......###......", "...............", "......###......", "......###......", "....#######....", "....#######....", "..#####.#####..", "..####...####..", "######...######", "######...######"],
+  spindle: ["##...........##", "#.#.........#.#", ".###.......###.", "...#.......#...", "...#########...", ".....#####.....", ".....#####.....", ".....#####.....", ".....#####.....", ".....#####.....", "...#########...", "...#.......#...", "..#.........#..", ".#...........#.", "#.............#"],
+  cockade: [".....#####.....", "....#######....", "...###...###...", "..###.....###..", "..##..###..##..", "..##..###..##..", "..##..###..##..", "..###.....###..", "...###...###...", "....#######....", "....###.###....", "...####.####...", "...###...###...", "..##.......##..", "..#.........#.."],
+
   sword: [".......#.......", "......###......", "......###......", "......###......", "......###......", "......###......", "......###......", "......###......", "......###......", "..###########..", "..###########..", "......###......", "......###......", "......###......", ".....#####....."],
   sun: [".......#.......", ".#.....#.....#.", "..#....#....#..", "...#.......#...", ".....#####.....", "....#######....", "....#######....", "###.#######.###", "....#######....", "....#######....", ".....#####.....", "...#.......#...", "..#....#....#..", ".#.....#.....#.", ".......#......."],
   snowflake: [".......#.......", ".....#.#.#.....", "..#...###...#..", "...#...#...#...", "....#..#..#....", ".#...#.#.#...#.", "..#...###...#..", "###############", "..#...###...#..", ".#...#.#.#...#.", "....#..#..#....", "...#...#...#...", "..#...###...#..", ".....#.#.#.....", ".......#......."],
@@ -93,7 +101,7 @@ export function flagOf(civ, color = null) {
 
 /** Draws the flag on its pole into a 2D context, 40 px wide, the pole's foot the bottom
  *  middle of the pole (x 4-8) -- the banner sprite's layout (hd2d/dress.js bannerKey). */
-export function drawFlag(g, civ, color = null) {
+export function drawFlag(g, civ, color = null, { compact = false } = {}) {
   const F = flagOf(civ, color);
   const px = (x, y, w, h, col) => {
     g.fillStyle = col;
@@ -111,10 +119,12 @@ export function drawFlag(g, civ, color = null) {
   // The cloth: 26 wide from the crossbar down, its foot cut by the tail.
   const top = 15, L = 9, R = 35, W = R - L, mid = (L + R) / 2;
   const chief = 14;
-  const len = { square: 74, round: 78, point: 84, swallow: 78, fangs: 82, triple: 80, ragged: 76 }[F.tail] ?? 78;
+  // Compact battle standards have the same pole, but only 52 px for the
+  // finial, cloth and charge in a leader badge. Keep the emblem at 1:1.
+  const len = compact ? 34 : { square: 74, round: 78, point: 84, swallow: 78, fangs: 82, triple: 80, ragged: 76 }[F.tail] ?? 78;
   const bottom = top + len;
   const cut = (x, y) => {
-    const u = x + 0.5 - L, d = bottom - y, c = Math.abs(x + 0.5 - mid);
+    const u = x + 0.5 - L, d = (bottom - y) * (compact ? 1.5 : 1), c = Math.abs(x + 0.5 - mid);
     switch (F.tail) {
       case "square": return false;
       case "round": return d < 10 && c > Math.sqrt(Math.max(0, 13 * 13 - (10 - d) * (10 - d) * 1.6));
@@ -141,7 +151,7 @@ export function drawFlag(g, civ, color = null) {
       case "bend": return Math.abs(v - 42 - (u - W / 2) * 1.2) < 5 ? 1 : 0;
       case "chevron": return Math.abs(v - 46 + Math.abs(u + 0.5 - W / 2) * 0.9) < 3.5 ? 1 : 0;
       case "lozengy": return (Math.floor((u + v * 0.6) / 6) + Math.floor((u - v * 0.6 + 60) / 6)) % 2 ? 1 : 0;
-      case "foot": return v >= len - 26 ? 1 : 0;
+      case "foot": return v >= len - (compact ? 10 : 26) ? 1 : 0;
       default: return 0;
     }
   };
@@ -158,7 +168,7 @@ export function drawFlag(g, civ, color = null) {
   // The charge, in the upper field (under a chief), with a one-pixel shade under it so it reads
   // on either colour.
   const rows = CHARGES[F.charge] ?? CHARGES.star;
-  const offset = F.field === "chief" ? chief + 4 : 10;
+  const offset = compact ? 4 : F.field === "chief" ? chief + 4 : 10;
   const cw = 15, x0 = Math.round(mid - cw / 2), y0 = top + offset + Math.floor((16 - rows.length) / 2);
   const dark = lumOf(rgbOf(F.ink)) > 0.5 ? "rgba(20,12,8,0.55)" : "rgba(255,250,235,0.5)";
   for (let pass = 0; pass < 2; pass++)

@@ -421,3 +421,22 @@ fn a_fallen_burster_burns_the_enemy_front_row_only_and_can_set_off_another() {
     assert_eq!(out.fighters.iter().map(|x| x.taken).collect::<Vec<_>>(), [800, 500, 1, 800]);
     assert_eq!(out.kills.len(), 2);
 }
+
+#[test]
+fn widow_feeds_on_prior_poison_or_a_living_opponent_hit_by_venom_this_battle() {
+    let mut widow = strikes(frontline(Us, 0, 0), K::Strike, 2);
+    widow.skills.widow = true;
+    widow.skills.venomous = true;
+    let mut prey = idle(Them, 0, 0);
+    prey.skills.living = true;
+    // Her first bite enables her second, but never empowers itself.
+    let out = fight(vec![widow.clone(), prey.clone()]);
+    assert_eq!(out.dealt(0, 1), EVEN + EVEN * 3 / 2);
+    prey.skills.poisoned = true;
+    assert_eq!(fight(vec![widow.clone(), prey.clone()]).dealt(0, 1), EVEN * 3);
+    prey.skills.poison_resist = 100;
+    assert_eq!(fight(vec![widow.clone(), prey.clone()]).dealt(0, 1), EVEN * 2);
+    prey.skills.poison_resist = 0;
+    prey.skills.living = false;
+    assert_eq!(fight(vec![widow, prey]).dealt(0, 1), EVEN * 2);
+}

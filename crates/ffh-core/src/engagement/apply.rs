@@ -259,6 +259,7 @@ impl Game {
                 continue;
             }
             self.engage_kill_bookkeeping(ku, vu, e.side(vi) == Side::Attacker, to);
+            self.study_captured_guns(ku, vu);
             if !self.crusades.is_empty() {
                 self.crusade_on_combat(ku, vu, false, true);
             }

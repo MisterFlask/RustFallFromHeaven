@@ -24,8 +24,10 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-TAIL = ("Same face, hair, hood, cloak, outfit, colours, size and dark outlines as the first image. Full body game unit "
-        "sprite, 16-bit pixel art, on a flat magenta background.")
+TAIL = ("Keep the first image's head size, limb lengths, outfit, colours and equipment. Use chunky pixels, "
+        "dark plum outlines and simple eyes. Preserve the visible layers, stepped shadows and small accents "
+        "on clothing and equipment in the standing drawing. Omit fine texture and scattered glints. "
+        "Full body game unit sprite on a flat magenta background.")
 
 
 def canvas_for(sprite):

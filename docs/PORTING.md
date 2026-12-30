@@ -612,7 +612,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   passed to a vassal formed at its capture or later (2026-12-28). Whoever holds a
   lifeboat (Carcosa, the Tower of Mastery's city, the final Altar's city, the most legendary city
   at 100) when the timer runs out wins, several civilizations together; if no civilization that
-  can win that way holds one, the Infernals, the Scorched Host, the Sheaim and the civilization
+  can win that way holds one, the Infernals, the Republic of Ash, the Sheaim and the civilization
   of Hyborem's Contract (a new ritual, not for the Infernals or the Sheaim) win (the Sheaim could
   win by a lifeboat too until 2026-12-27; until 2026-12-08: when the last lifeboat was razed,
   at once); vassals never win; a game can end with no winner. Hyborem comes at 25
@@ -1851,26 +1851,22 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
       terrain (2026-11-08): hills with no improvement, feature or resource (routes stay), no
       yields; no improvement can be built on it (mines neither) and no city works it.
     - *The Long Night* (70): -1 food on every plot; units heal each turn only in cities.
-    - *The Scaled Kingdom* (30): a new civilization of lizardmen rises in the largest unowned region
-      of jungle and marsh: three cities and the Slitherking; its land units have double movement in
-      jungle and marsh, and +50% defence in jungle, marsh, and shallows; -2 toward the civilizations near its cities.
-    - *The Brood* (30): a Spider Nest covers Yggdrasil; if the event fails it becomes a city of the
-      Brood, with Giant Spiders and the Spider Queen.
-    - *The Falling of the Wings* (60; replaces the Court of Mammon, 2026-12-05): the Scorched Host,
-      Bhall's fallen seraphim (evil), descends on the free site nearest the Pyre of the Seraphic, without a founder: a size-3 walled capital surrounded by Flames
-      (+5 Armageddon counter), Sariel (flying Fire-affinity hero; +5 more to the counter while he
-      lives), two Cinder Angels (replaces
-      Champion; requires Iron Working, no Iron; upgrades at level 4 to flying cleaving Ashen Seraphs
-      replacing Berserker, national limit 4), two Longbowmen, a Settler, a Worker, and 200 gold. Its
-      leader is Iconoclast (agnostic, +100% gold from pillaging and from raiding cities, -50% upgrade cost) and Charismatic; its
-      land units bear Bhall's Brand (Fire immune, +15 Fire attack and defense, +35% vs. Demons). Normal city
-      growth (no Fallow or Manes; the Infernals keep all evil-dead Manes). The Pyre spawns
-      `max(1, pop / 3)` Cinder Angels in its capital whenever any city is razed (+1 if razed by the
-      Host, +1 per holy city) and 1 Cinder Angel whenever the Host kills a non-summoned Demon or
-      Angel; pillaging, winning a field battle, or razing a city ignites Flames; its cities purge
-      every religion (+1 Cinder Angel and +2 counter per purged or razed holy city). Mutual -6
-      attitude with the Infernals and the Mercurians, -4 toward Good civilizations, and +2 with the
-      Clan of Embers.
+    - *The Kingdom of the Second Sun* (30, 2026-12-30). The Slitherking's lizardmen divide
+      three pyramids among their cities. A conquering civilization can take each pyramid's
+      bonus. Keeping all three protects the Kingdom from the Long Night, gives its capital
+      +25% military production and changes its Solar Priests' opening spell. The Slitherking's
+      death leaves a tomb defended by Royal Mummies.
+    - *The Court of Silk* (30). A Spider Nest covers Yggdrasil. On failure the Spider Queen
+      establishes a trading court. Foreign routes give the partner city a House of Silk at
+      20% growth. The Court gains bonuses for distinct customers. The Seamstress and Black
+      Widow exploit poison in formation battles.
+    - *The Falling of the Wings* (60). The Republic of Ash brings a gunpowder expedition to the
+      Pyre. Its Arsenal supplies food and powder. Officers drill mortal infantry. The first time
+      the Republic keeps a conquered city, it raises a levy there.
+      Rivals learn part of Blasting Powder from captured arms. The Republic retains its Pyre,
+      religious purges, Flames, diplomacy and demonic victory condition.
+      [Armageddon civilizations](ARMAGEDDON_CIVS.md) records the rules, starting forces and
+      measurements. All three use the original internal civilization and event identifiers.
     - *The Sundering* (90, sharing the slot with Wrath; the owner's design, 2026-11-08): every
       civilization with more than 3 cities and a capital (not the Sheaim, the Infernals, the
       barbarians or crusade Hosts) loses the quarter of its cities farthest from its capital
@@ -2698,7 +2694,7 @@ that no player chooses):
   Champions, Manes, Angels, and Carcosa never go to it though it has its target's civilization type.
   Nor does it win the demonic victory beside the Infernals, or the turn limit's beside the Elohim.
   No event names it. It has none of its target's powers: the cities it holds keep their religions
-  (against the Scorched Host, the Infernals, or the Mercurians) and gain no demonic building, Dwarven
+  (against the Republic of Ash, the Infernals, or the Mercurians) and gain no demonic building, Dwarven
   Vault, or hell terrain, and its battles raise no Cinder Angels, Pyre Zombies, or Angels. It is not the Infernals of
   Hyborem's Contract, a team's worst enemy, or a city's liberator, and its cities cause no civic anger.
 - **One City Challenge holds for spells and events** (2026-12-23): a human with a city gets no other by

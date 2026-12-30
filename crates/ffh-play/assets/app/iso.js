@@ -259,6 +259,12 @@ export function recruitLook(type, owner) {
   return roleSprite(type, look) ? look : null;
 }
 
+// A civilization-specific body that stays the same through training, on the map
+// and in a battle preview (even where the unit has no assigned sex).
+export const CIV_BODIES = new Set([
+  "unit_scaled_kingdom_lizardman_ranger", "unit_brood_worker", "unit_brood_caravan", "unit_scorched_host_settler",
+]);
+
 /** The sprites that may stand in for unit type `type` of civilization `civ` (its short name), best
  *  first: `unit_<civ>_<type>`, the type when it replaces its class's, `unit_<civ>_<class>`, the type and its aliases, the class and its
  *  aliases, settler or worker by ability, the combat type's and the domain's stand-ins, then the
@@ -285,7 +291,7 @@ export function unitSpriteKeys(type, civ, look) {
   for (const n of [combat, domain, "swordsman"]) if (n) names.push(n, ...(UNIT_ALIASES[n] ?? []));
   const keys = names.map((n) => personalSprite(`unit_${n}`, look));
   const role = roleSprite(type, look);
-  if (role) keys.unshift(role);
+  if (role && !CIV_BODIES.has(keys[0])) keys.unshift(role);
   return keys;
 }
 

@@ -59,18 +59,20 @@ muster under way stops at the city's next turn; the check accepts both.
 **What they are.** Every city has a **guard squad**: up to its owner's squad size
 (`Game::city_guard_cap`: `player_squad_places(owner).min(CITY_GUARDS)`, so 3 at start, 4 at
 Warfare, 5 at Military Strategy; barbarian cities match `barbarian_band_size().min(CITY_GUARDS)`)
-**guards**, real units of a type set by the city's Palace or wall building. A guard has a unit id,
+**guards**, real units of a type set by the city's buildings. A guard has a unit id,
 stands on the city's plot, shows in every list of the plot's units, is hit by spells and collateral
 as any unit, and defends. It never leaves the city. A unit type is a guard type when its
 `city_guard` (`UnitInfo::city_guard`, a rank) is above 0 (`Game::unit_is_city_guard`).
 
 | Type | Rank | City has | HP | Attack | Defence | Magic defence | Rows (front / middle / rear) | Row order |
 |---|---|---|---|---|---|---|---|---|
-| Town Guard (`UNIT_TOWN_GUARD`) | 1 | no Palace or wall building | 60 | 20 | 20 | 15 | STRIKE 2 / 1 / 1 | front, middle, rear |
+| Town Guard (`UNIT_TOWN_GUARD`) | 1 | no building that grants guards | 60 | 20 | 20 | 15 | STRIKE 2 / 1 / 1 | front, middle, rear |
 | Palisade Guard (`UNIT_PALISADE_GUARD`) | 2 | a Palisade | 60 | 30 | 30 | 22 | STRIKE 2 / 1 / 1 | front, middle, rear |
 | Palace Guard (`UNIT_PALACE_GUARD`) | 3 | a Palace | 60 | 35 | 35 | 28 | STRIKE 2 / 1 / 1 | front, middle, rear |
 | Wall Guard (`UNIT_WALL_GUARD`) | 4 | Walls or a Wall of Stone | 60 | 30 | 30 | 30 | SHOOT 1 / 2 / 2 | middle, rear, front |
 | Treant Guard (`UNIT_TREANT_GUARD`) | 5 | the Living Walls (a True Wonder) | 90 | 100 | 30 | 30 | STRIKE 1 / 1 / 1 | front, middle, rear |
+| Citizen Guard (`UNIT_CITIZEN_GUARD`) | 6 | the National Armory | 40 | 45 | 30 | 30 | SHOOT 1 / 1 / 1 | middle, rear, front |
+| Royal Mummy (`UNIT_ROYAL_MUMMY`) | 7 | the Tomb of the Living King | 80 | 50 | 65 | 65 | STRIKE 2 / 1 / 1 | front, middle, rear |
 
 The Palisade Guard has the Warrior's sheet; the Palace Guard (added 2026-12-01, the owner's
 decision) sits above Palisade Guard and below Wall Guard; the Wall Guard has the Archer's
@@ -90,7 +92,8 @@ culture garrison, power, asset, XP values, upgrade or weapon tier.
   `buildings.jsonc`; a building class whose
   default building sets `guard_unit`—every `BUILDINGCLASS_PALACE` building—inherits it). Palisade:
   Palisade Guard. Palace: Palace Guard. Walls and Wall of Stone: Wall Guard. The Living Walls:
-  Treant Guard. The Free City Charter's building: Wall Guard.
+  Treant Guard. The Free City Charter's building: Wall Guard. The [Armageddon civilizations](ARMAGEDDON_CIVS.md)
+  add the Republic's armor-piercing Citizen Guards and the Slitherking's undead Royal Mummies.
 - **Founding.** A city that is founded (a settler, a barbarian city the rules create, any other
   founding that is no change of owner) starts with all its guards (`city_guard_cap`), whole.
 - **A change of owner** (the owner's decision, 2026-12-06: "Cities that flip starting with town
@@ -161,8 +164,9 @@ culture garrison, power, asset, XP values, upgrade or weapon tier.
   holds no enemy, so for them only the improvements' and features' move effects are gone.)
 - **Muster** (`City::guard_muster`). At the city's turn, when the city has fewer than its full
   squad, is not in occupation (`city_is_occupation`) and is not besieged (`city_is_besieged`), its
-  muster progress grows by `GUARD_MUSTER_PERCENT` (50) plus its buildings' `guard_muster_change`;
-  for every 100 reached one guard of the city's type is created at `GUARD_MUSTER_HP_PERCENT` (25)
+  muster progress grows by `GUARD_MUSTER_PERCENT` (50) plus its buildings' `guard_muster_change`.
+  The National Armory adds 25 in its city. The Pyramid of Dusk adds 50 in every city of its owner.
+  For every 100 reached one guard of the city's type is created at `GUARD_MUSTER_HP_PERCENT` (25)
   of its HP (the owner's decision, 2026-12-06: "town guards in general should respawn at low
   health and begin healing once the town is no longer under siege"; until then it came whole) and
   the progress loses 100. So one guard every 2 turns, five in 10; the Free City Charter's building

@@ -5410,7 +5410,7 @@ Armageddon on each civilization has a stance (`ending::stance`):
   (`governor::garrison_need`), and of placement (`units::garrison_quota`, through `View::guards`).
 - **Seek**: it can win by holding a lifeboat and holds none. Every lifeboat it does not hold is
   a target.
-- **Destroy**: the Infernals, the Scorched Host, the Sheaim and a civilization of Hyborem's Contract: they
+- **Destroy**: the Infernals, the Republic of Ash, the Sheaim and a civilization of Hyborem's Contract: they
   win only if no mortal holds a lifeboat when the timer runs out. Every lifeboat not already
   held by another such civilization is a target; Carcosa, which they hold when it rises and
   cannot raze, keeps 3 more defenders (`ending::guard`).

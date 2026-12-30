@@ -209,6 +209,7 @@ impl Game {
             }
         }
 
+        self.court_recruit(u);
         self.assign_unit_identity(u);
         self.ev_unit_created(u);
         if self.units.contains(u) && self.unit_uses_training(u) && self.units[u].free_promotion_pick > 0 {
@@ -349,6 +350,11 @@ impl Game {
         let changes_path = self.unit_is_training_caster(u) != self.unit_is_training_caster(from);
         for promotion in d.promotions.keys() {
             if self.units[from].has_promotion[promotion] {
+                // The Pattern Book only dresses the Court's current soldiers.
+                // Recompute on the recipient, never copy temporary silk as a permanent grant.
+                if crate::ffh::cards::armageddon_civs::pattern_bonus(d, promotion) {
+                    continue;
+                }
                 if changes_path && d.promotions[promotion].training.is_some_and(|t| !matches!(t, Training::Mutation(_))) {
                     continue;
                 }
@@ -388,6 +394,7 @@ impl Game {
                 }
             }
         }
+        self.court_recruit(u);
         if crate::unit::fallen::wounded_promotion(d).is_none_or(|w| !self.units[u].has_promotion[w]) {
             self.units[u].wounds = 0; // (immune to Wounded)
         }
@@ -627,6 +634,11 @@ impl Game {
         self.winter_unit_gone(u);
         // An Armageddon event may end with it (docs/ARMAGEDDON_EVENTS.md).
         self.doom_unit_gone(u, player);
+        // Include lethal spells and attrition with no credited attacker. Conversions,
+        // disbands and immortal escapes must not leave a royal tomb.
+        if !quiet && (player.is_some() || self.unit_is_dead(u)) {
+            self.entomb_slitherking(u);
+        }
         // This game's (unit/fallen.rs): a hero killed by harm returns later; another unit is
         // remembered for Resurrection. Read before its equipment drops.
         let fallen = if quiet { None } else { self.unit_fallen_record(u) };

@@ -1,5 +1,8 @@
 # Art mode M7: HD pixel isometric
 
+**Making a unit?** Start with the [canonical Witch Hunter sheet](anchors/anchor_archetype.png)
+and the [unit checklist](#units). This applies to every faction, including named heroes and civilians.
+
 M7 is a bright, saturated "HD pixel art" look, drawn first for the isometric map and used by the HD-2D map (the game's main one), the battle screens and the interface. It is close to the reference screenshot in `ref/reference_full.png`. An image model (OpenAI `gpt-image-2.5-sunburst`) draws the art. Code handles everything around it: anchors, background removal, scaling, seamless tiles, footprint geometry and placement.
 
 This folder is self-contained. It holds the tooling, the exact prompts, the style anchors, and the accepted sprites (`roster/`: 20 at the start, over a thousand units alone now). A future session can use it to make **new** units, buildings, terrain tiles and features that match. The package was tested that way: a fresh session given only this README made a Hill Giant, a Sheaim mage, a Mage Guild, a jungle and a pasture. All five are now in the roster.
@@ -207,7 +210,7 @@ An art-mode loader can read sizes and anchors from it instead of hard-coding the
    - Tiles also go through the seamless-tile maths.
    - Each variant prints its stats: pockets cleared or kept, fringe pixels removed, and the geometry checks for buildings.
 4. **Look at `work/<name>/review_<round>.png`.**
-   - Top row: the variants enlarged next to roster references (swordsman and Hyborem for units, grass and farm for tiles, forest for features).
+   - The top row shows enlarged variants beside the Witch Hunter for units, grass and farm for tiles, or forest for features.
    - Bottom row: each variant on a small test map beside accepted assets.
    - Pick by holistic look at 1×. Then prefer dark **coloured** outlines over black, a clear silhouette, the strongest faction cues, and effects that stay readable at 1×.
 5. **Revise only if no variant is good enough.**
@@ -243,23 +246,48 @@ A key that isn't in `roster/` is drawn as a placeholder, and `scene` prints a wa
 
 ## Units
 
+**The canonical unit art reference is [`anchors/anchor_archetype.png`](anchors/anchor_archetype.png).**
+This is the silver-haired Witch Hunter with a blue scarf, a lantern and a sword.
+Use this exact sheet for both standing figures and combat poses. The standalone
+`unit_witch_hunter.png`, recruit and specialist drawings are game assets. Where
+they differ, follow the sheet.
+
+<img src="anchors/anchor_archetype.png" width="392" alt="Witch Hunter, standing and attacking above, recoiling and dodging below">
+
+Read the sheet left to right, top to bottom. Compare at normal game size and 2×.
+
+- **Silhouette.** Use the top-left pose for scale. Align the boots and compare
+  the chin, shoulders, belt and knees. Judge the head without the hat, plume,
+  horns or hair. A typical adult's head takes roughly a quarter of the figure.
+  Keep the same head size when the body crouches, lunges or recoils.
+- **Detail.** Match three sizes of shape in the Witch Hunter. The hat, coat and
+  boots give the silhouette. The hat band, cuffs, belt and split coat tails
+  show how the clothes fit together. A few small clusters pick out the
+  buckles, sword guard and lantern panes. Give the new unit an equivalent
+  amount of structure using its own equipment. Keep the dark plum outline,
+  simple face, short eye strokes and round hands.
+- **Identity.** Keep one or two distinctive cues such as a long gun and crossbelts.
+  Check the weapon against hair, wings and cloth. Let creatures, mounts and
+  machines keep their own anatomy. Use the same balance of shapes in a
+  creature's joints, a saddle strap or a wheel hub.
+  Judge a rider separately from the mount. Leave saturated blue for dyed cloth.
+- **Review.** Put the candidate next to the sheet's standing figure. At 1×,
+  check whether you can see where the sleeve ends, the coat opens and the
+  weapon is held. If the figure reads as a few solid patches, restore a
+  missing overlap, shadow or fitting. If the figure looks busy, combine
+  scattered highlights and remove fine texture. At 2×, compare those same
+  features across poses. Inspect the actual map, battle and report chip.
+  See the [combat art guide](../../anim-sprint/ANIMATING_UNITS.md) for frame
+  sizes, foot placement and metal tinting.
+
 ```bash
 python m7.py unit --name unit_hill_giant --height 132 --desc-file work/hill_giant.txt
+python test_unit_style.py   # offline check of the reference and generation defaults
 ```
 
-**Primary archetypes.** Use [the Witch Hunter sheet](anchors/anchor_archetype.png)
-as the style reference for `unit_role_*` sprites. Read it left to right, top to
-bottom for idle, attack, hit and dodge. Keep the large head, simple eyes, thick
-plum outline and broad steps of flat colour across all four poses. Use other
-figures to identify equipment, body and mount. Keep saturated blue for cloth
-that takes the owner's dye. Check each silhouette at game size and 2× battle
-zoom. The face should remain readable and the weapon should stand out against
-hair, wings and clothing. See [the combat art guide](../../anim-sprint/ANIMATING_UNITS.md)
-for frame sizes, foot placement and metal tinting.
-
 **Anchors for single units, in order.** Prompts can refer to "the second image", "the last image", and so on.
-1. `anchors/anchor_units.png`: the master style sheet, four reference figures at 3×. Added automatically.
-2. A **roster sheet** of accepted sprites in this game. The default is `anchors/anchor_roster_r1.png` (swordsman, worker, priest, Hyborem). This was the single strongest consistency lever: every round-2 variant matched the roster's outline colour, pixel size and proportions on the first try. Pass `--roster anchors/anchor_roster_<faction>.png` to use a faction sheet.
+1. The Witch Hunter sheet is the first and only default image.
+2. An optional `--roster anchors/anchor_roster_<faction>.png` supplies colours and equipment.
 3. Optionally, one reference crop with `--ref` for a close archetype:
    - `ref/crop_archer.png` for bow units
    - `ref/crop_horseman.png` for mounted units
@@ -268,7 +296,8 @@ for frame sizes, foot placement and metal tinting.
 
    A crop also imposes its facing.
 
-With a roster sheet attached, this sentence is appended automatically (override with `--extra`): "Match the outline colour, shading and pixel size of the attached roster sheet exactly (it shows the other units of this same game)."
+`--extra` appends directions. `--no-roster` omits the optional faction sheet.
+`--no-anchor` omits the Witch Hunter for experiments. The review still shows the reference.
 
 **Description template** (it follows `prompts/style_unit.txt`):
 ```
@@ -276,8 +305,7 @@ a <UNIT NAME IN CAPS> from Fall from Heaven (<civ / faction / race>): <body type
 <clothing and armour with 2-3 named colours>, <primary weapon or prop and how it is held>, <secondary prop>.
 <FX sentence written as SOLID opaque pixels only, e.g. "drawn as a few SOLID opaque pixel highlights only (...),
 not translucent haze or smoke"  -  or "No glow, no magic effects." for mundane units>.
-<size sentence relative to the roster, e.g. "Same size and proportions as the other units in the attached roster
-sheet, slightly taller and thinner"  or  "much bulkier than the human swordsman, as big as the demon in the roster">.
+<size relative to the standing Witch Hunter, e.g. "Slightly taller and thinner" or "A bulky giant with massive shoulders">.
 Compact, chunky, readable silhouette.
 ```
 Put the one or two identity features that must survive in CAPS (TUSKS, WHITE fletching, RED war paint).
@@ -288,10 +316,7 @@ Put the one or two identity features that must survive in CAPS (TUSKS, WHITE fle
 - About 108 for monsters (ogre, Hyborem). The judges felt 108 is only "slightly bigger".
 - 125–135 for **towering** units. Tested: the Hill Giant at 132 reads as towering and still fits the tile; its canvas grows automatically.
 
-The style prompt asks for chibi proportions. For giants and monsters, say "much bigger and more muscular than the chibi human units" in the description.
-
-**Current figure references.** For workers, settlers, the watch, angels and demons, use
-the same proportions and plum edges as the primary archetypes. See the
+**Current figures.** See the
 [art guide](../../docs/ART_STYLE_AUDIT.md) for examples, matching poses and export
 checks. The accepted PNGs in `roster/units/` are the source for those entries marked
 `Unit art revision` in `roster/manifest.json`.
@@ -459,7 +484,7 @@ python m7.py feature --name feat_jungle --width 186 \
 - **Holes:** does background show through *inside* the figure (orbs, portals, windows)? Compare with the raw in `work/<name>/raw/`. `pocket_px_cleared` that is large on an asset with enclosed art is suspicious.
 - Is there any pink or magenta fringe? Check at 2×.
 - Do effects stay readable at 1×?
-- **Units:** is the size right relative to the swordsman, and the facing?
+- **Units** should match the Witch Hunter's level of detail. Check the proportions of humanoids and confirm the intended facing.
 - **Buildings:** are there no geometry warnings?
 - **Tiles:** any seams on the test map? Any `top_cropped`?
 

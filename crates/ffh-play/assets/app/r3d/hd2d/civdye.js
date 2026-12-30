@@ -6,6 +6,9 @@
 /** The civilization's dye, `[main, second]`, picked from its own figures' cloth (the short name of
  *  `civShortName`). */
 export const CIV_DYES = {
+  scaled_kingdom: ["#118d86", "#ffc340"],
+  brood: ["#982168", "#f6dabc"],
+  scorched_host: ["#1a3470", "#e63329"],
   amurites: ["#2c3c9c", "#e8e8f0"],
   balseraphs: ["#7a2f9a", "#3f8a2a"],
   bannor: ["#b3262a", "#ece6d6"],

@@ -471,6 +471,7 @@ impl Game {
         let mut ever_owned = self.cities[old_city].ever_owned.clone();
         let culture = self.cities[old_city].culture.clone();
 
+        let first_conquest = conquest && !ever_owned[p];
         ever_owned[p] = true;
 
         let has_religion: Vec<bool> = d.religions.keys().map(|r| self.cities[old_city].has_religion[r]).collect();
@@ -780,6 +781,9 @@ impl Game {
             }
         }
 
+        if first_conquest && !passes_on {
+            self.ash_levy(p, new_city, has_religion.iter().filter(|&&yes| yes).count(), holy_city.contains(&true));
+        }
         if conquest {
             self.tel_autopsy_city_fell_end(new_city);
             // (Last: it can finish a technology.)

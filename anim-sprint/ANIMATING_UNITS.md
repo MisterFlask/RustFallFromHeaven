@@ -1,5 +1,14 @@
 # Animating M7 units: idle, strike, flinch, death
 
+**All unit art uses the [canonical Witch Hunter sheet](../tools/m7/anchors/anchor_archetype.png).**
+Compare the standing, attack, hit and dodge poses at game size. Track the
+visible edges of clothing and gear through each pose. Restore missing cuffs,
+straps or fittings and remove any new hairline texture. The
+[unit guide](../tools/m7/README.md#units) covers detail and humanoid proportions.
+Keep the template first for pose placement and costume. The Witch Hunter is the
+style reference. For a single-image model, start with an approved standing sprite
+and check its output against the same sheet before installing any frames.
+
 This is the working method for giving an M7 isometric unit sprite (the art-mode sprites made with the M7 package) its
 four combat animations. It came out of a blind bake-off of seven methods on the swordsman in October 2026: after fixes,
 it had the top mean score in all four animations in a second blind round against the strongest of the others. Those
@@ -478,9 +487,8 @@ large reserve card. If the automatic crop finds a weapon, rider’s mount or plu
 sprite’s short name to `PORTRAIT_FRAMES` in `battle_stage.js` with `[centerX, centerY, width]` in
 the original sprite’s pixels, before the figure is flipped. The crop is shared across dyes.
 
-Use the [Witch Hunter sheet](../tools/m7/anchors/anchor_archetype.png) for the 156 recruits
-and 386 primary archetype figures. Keep the same body, costume, colors, mount and facing in
-each pose. Recruit keys end in `_untrained`. A seal shows the primary on bodies with one outfit.
+Keep the same body, costume, colours, mount and facing in each pose.
+Recruit keys end in `_untrained`. A seal shows the primary on bodies with one outfit.
 
 The replay picks the action from the resolved event. In `battle_snap.js`, `rolesOf` keeps the
 actor's action even if it also receives its own Ward or heal. `poseOf` first looks for a shot

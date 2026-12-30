@@ -37,8 +37,12 @@ import compose  # noqa: E402
 
 MODEL = "gpt-image-2.5-sunburst"
 GRASS = (126, 170, 60)
-ROSTER_EXTRA = ("Match the outline colour, shading and pixel size of the attached roster sheet exactly "
-                "(it shows the other units of this same game).")
+UNIT_ANCHOR = ROOT / "anchors" / "anchor_archetype.png"
+UNIT_GUIDE = ("The first image shows the same Witch Hunter in four poses. Match the top-left figure's "
+              "standing proportions and amount of detail. Notice the hat band, cuffs, buckle and split coat. "
+              "Give the new unit equally readable details of its own. "
+              "Use the other images, if present, only for identity, gear and facing. "
+              "Draw one standing figure in the requested costume. Omit the sheet layout.")
 # Without this the model draws walled and fenced 1-tile footprints at about 1.4:1, not 2:1 (base cover 0.60-0.71);
 # with it, 0.85-0.96 on the first try (the ffh2-rs buildings batch, Oct 2026).
 CAMERA_CHECK = "CAMERA CHECK: the footprint is a wide, FLAT 2:1 isometric diamond exactly like the ground tiles of the attached map, twice as wide as it is deep, so its left and right corners sit only one quarter of the image width above its bottom corner and the front edges rise gently (about 27 degrees); not a steeper top-down square."
@@ -209,8 +213,9 @@ def scene_for(job, cand):
     L = {"terrain": terrain, "features": feats, "buildings": [], "units": [], "water_drop": 8, "clouds": False,
          "terrain_codes": {}, "feature_codes": {}}
     if kind == "unit":
-        L["units"] = [{"rc": [1, 1], "type": "swordsman"}, {"rc": [1, 2], "type": name[5:], "highlight": True, "banner": "purple"},
-                      {"rc": [2, 2], "type": "hyborem", "banner": "red"}]
+        L["units"] = [{"rc": [1, 1], "type": "style_reference"},
+                      {"rc": [1, 2], "type": name[5:], "highlight": True, "banner": "purple"},
+                      {"rc": [2, 2], "type": "role_human_arquebus_untrained", "banner": "red"}]
     elif kind == "building":
         fp = job["footprint"]
         L["buildings"] = [{"rc": [1, 1], "type": name[4:], "footprint": fp}]
@@ -223,13 +228,30 @@ def scene_for(job, cand):
         L["terrain_codes"] = {"X": name}
         L["terrain"] = ["GXXG", "XXXG", "GXGW", "GGWW"] if job["mode"] == "swatch" else ["GGXG", "GXGG", "XGGW", "GGWW"]
     assets = compose.Assets([ROOT / "roster"], {name: str(cand)})
+    if kind == "unit":
+        # Use the standing cell directly so export and palette changes cannot alter the reference.
+        assets.cache["unit_style_reference"] = unit_reference()
     return compose.render(L, assets, margin_top=200, decorate=False)
+
+
+def unit_reference():
+    """Standing cell of the canonical sheet at normal infantry scale, with boots on the baseline."""
+    with Image.open(UNIT_ANCHOR) as sheet:
+        standing = sheet.crop((0, 0, sheet.width // 2, sheet.height // 2)).convert("RGBA")
+    # Ignore nearly invisible pixels in the transparent margin.
+    figure = standing.crop(standing.getchannel("A").point(lambda a: 255 if a > 8 else 0).getbbox())
+    figure.thumbnail((96, 88), Image.Resampling.LANCZOS)
+    canvas = Image.new("RGBA", (96, 120))
+    canvas.alpha_composite(figure, ((canvas.width - figure.width) // 2, canvas.height - figure.height - 2))
+    return canvas
 
 
 def review(job, d, rnd, cuts):
     tiles_ = []
     sc = 3 if job["kind"] == "unit" else 2
-    refs = {"unit": ["units/unit_swordsman", "units/unit_hyborem"], "tile": ["terrain/tile_grass", "terrain/tile_farm"],
+    if job["kind"] == "unit":
+        tiles_.append(("Witch Hunter (style reference)", unit_reference()))
+    refs = {"unit": [], "tile": ["terrain/tile_grass", "terrain/tile_farm"],
             "feature": ["terrain/feat_forest"], "building": []}[job["kind"]]
     for ref in refs:
         p = ROOT / "roster" / f"{ref}.png"
@@ -278,13 +300,12 @@ def build_job(a, kind):
     images = []
     if kind == "unit":
         job.update(height=a.height, pixel=a.pixel, size=a.size or "1024x1024")
-        images = [] if a.no_anchor else [ROOT / "anchors" / "anchor_units.png"]
-        roster = None if a.no_roster else res(a.roster or "anchors/anchor_roster_r1.png")
-        if roster:
-            images.append(roster)
+        if not a.no_anchor:
+            images.append(UNIT_ANCHOR)
+        if a.roster and not a.no_roster:
+            images.append(res(a.roster))
         images += [res(r) for r in a.ref]
-        extra = a.extra if a.extra is not None else (ROSTER_EXTRA if roster else "")
-        prompt = style("unit") + " " + a.desc + (" " + extra if extra else "")
+        prompt = " ".join(filter(None, ["" if a.no_anchor else UNIT_GUIDE, style("unit"), a.desc, a.extra]))
     elif kind == "building":
         fp = a.footprint
         job.update(footprint=fp, width=a.width or (372 if fp == 2 else 184), pixel=a.pixel,
@@ -538,7 +559,9 @@ def main():
 
     p = sub.add_parser("unit"); gen_args(p)
     p.add_argument("--height", type=int, default=86); p.add_argument("--pixel", type=int, default=1)
-    p.add_argument("--roster"); p.add_argument("--no-roster", action="store_true"); p.add_argument("--no-anchor", action="store_true")
+    p.add_argument("--roster", help="optional faction sheet for equipment and colours")
+    p.add_argument("--no-roster", action="store_true", help="omit an optional faction sheet")
+    p.add_argument("--no-anchor", action="store_true", help="omit the canonical Witch Hunter style sheet")
     p = sub.add_parser("building"); gen_args(p)
     p.add_argument("--footprint", type=int, choices=[1, 2], default=1); p.add_argument("--width", type=int)
     p.add_argument("--pixel", type=int, default=2); p.add_argument("--no-house-style", action="store_true"); p.add_argument("--no-geometry", action="store_true")

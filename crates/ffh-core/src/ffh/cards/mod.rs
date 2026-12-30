@@ -7,6 +7,7 @@
 
 use crate::ffh::dispatch::*;
 
+pub mod armageddon_civs;
 pub mod battle_magic;
 pub mod battle_more;
 pub mod deck_ui;

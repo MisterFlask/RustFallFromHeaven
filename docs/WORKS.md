@@ -48,11 +48,13 @@ FFH2"). A plot with mana takes no worker improvement (the owner, 2026-11-29), on
 **Captures**, as in FFH2: a Worker is captured as a Worker, a Slave as a Slave; a Mud Golem and a
 Work Boat have no capture class and are destroyed. A captured Settler becomes a Worker.
 
-**Grants**, as in FFH2: the goody hut's Worker, the handicaps' free workers for the AI, the
-Mercurian Gate's two, the Infernals' one, a barbarian-freed city's, the Scorched Host's (an
-Armageddon card); Maponos's Cradle makes a Worker when no city site is free. The Doviello turn a
-Worker into a Beastman (a cast); the barbarian world spell turns workers into wolves; the Crusade
-civic forbids Workers and Work Boats.
+**Grants** include a goody hut's Worker, the handicaps' free Workers for the AI, the
+Mercurian Gate's two, the Infernals' one and a city freed from the barbarians' rule.
+The [Armageddon civilizations](ARMAGEDDON_CIVS.md) arrive with Workers. The Kingdom
+gets one per city, the Court gets one, and the Republic gets two. Maponos's Cradle makes
+a Worker when no city site is free. The Doviello can turn a Worker into a Beastman.
+The barbarian world spell turns Workers into wolves. The Crusade civic forbids Workers
+and Work Boats.
 
 ## Builds the stronghold Wonders add
 

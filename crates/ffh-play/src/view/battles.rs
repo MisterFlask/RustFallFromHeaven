@@ -390,8 +390,13 @@ pub(super) fn appearance_json(look: UnitAppearance, hero: bool) -> Json {
 /// `bonus_action`: a tier 4 unit or a hero (its extra action is in `actions`); `splash`: it has
 /// collateral damage, so its damaging hits splash the target's neighbours (a known damage spell's
 /// splash is the spell's own: `spell` says it, and only its Spell actions splash so).
-fn fighter_json(g: &Game, b: usize, f: &LogFighter, owner: PlayerId) -> Json {
+fn fighter_json(g: &Game, b: usize, fighters: &[LogFighter], owner: PlayerId, preview: bool) -> Json {
+    let f = &fighters[b];
     let d = g.d;
+    let drill = g.engagement_drill(fighters, b);
+    // The log already records deployed speed and accuracy. Stat breakdowns
+    // keep the fighter's own terms. The headlines include the squad bonuses.
+    let accuracy = f.accuracy + if preview { drill.accuracy() } else { 0 };
     let name = if f.name.is_empty() || owner != f.owner { names::display(d, f.unit_type).into_owned() } else { names::text(d, &f.name).to_string() };
     let immune: Vec<Json> = [(Immunities::DEF_STRIKE, "DefStrike"), (Immunities::FEAR, "Fear")].into_iter().filter(|&(bit, _)| f.immune.has(bit)).map(|(_, n)| Json::from(n)).collect();
     crate::jobj! {
@@ -418,14 +423,15 @@ fn fighter_json(g: &Game, b: usize, f: &LogFighter, owner: PlayerId) -> Json {
         "max_hp" => f.max_hp,
         "hp_start" => f.hp_start,
         "hp_battle" => f.hp_battle,
-        "speed" => f.speed,
+        "speed" => f.speed + if preview { drill.speed() } else { 0 },
         "first_strikes" => f.first_strikes,
         "chance_first_strikes" => f.chance_first_strikes,
         "rolled_first_strikes" => f.rolled_first_strikes,
         "actions" => actions_json(&f.actions),
         "bonus_action" => d.engage_extra_actions(f.unit_type, f.hero) > 0,
         "spell" => Json::opt_idx(f.spell),
-        "accuracy" => f.accuracy,
+        "accuracy" => accuracy,
+        "calc" => Json::Arr(drill.calc(accuracy).into_iter().map(Json::from).collect()),
         "evasion" => f.evasion,
         "crit" => f.crit,
         "anti_flank" => f.anti_flank,
@@ -437,10 +443,10 @@ fn fighter_json(g: &Game, b: usize, f: &LogFighter, owner: PlayerId) -> Json {
         "def_strike" => f.def_strike.map(|(c, dmg)| crate::jarr![c, dmg]),
         "immune" => Json::Arr(immune),
         "fear" => f.fear,
-        "a_x100" => f.a.total_x100,
+        "a_x100" => drill.attack_x100(f.a.total_x100),
         "dv_x100" => f.dv.total_x100,
         "ma_x100" => f.mag.total_x100,
-        "md_x100" => f.mdef.total_x100,
+        "md_x100" => drill.magic_defense_x100(f.mdef.total_x100),
         "a" => stat_json(&f.a),
         "dv" => stat_json(&f.dv),
         "mag" => stat_json(&f.mag),
@@ -918,7 +924,7 @@ pub fn battle_log(v: &Viewer, id: u32) -> Result<Json, QueryErr> {
             "ordered" => log.ordered[side_ix(s)],
         }
     });
-    let fighters: Vec<Json> = log.fighters.iter().enumerate().map(|(b, f)| fighter_json(g, b, f, f.owner)).collect();
+    let fighters: Vec<Json> = log.fighters.iter().enumerate().map(|(b, f)| fighter_json(g, b, &log.fighters, f.owner, false)).collect();
     let moved_in = log.events.iter().find_map(|e| match e {
         LogEvent::MoveIn { units, .. } => Some(idxs(units)),
         _ => None,
@@ -1046,7 +1052,7 @@ pub fn engage_preview(v: &Viewer, by: &EngageBy, to: (i32, i32), squad: Option<S
     let fighters_json: Vec<Json> = fighters
         .iter()
         .enumerate()
-        .map(|(b, f)| fighter_json(g, b, f, if f.side == Side::Attacker || v.reveal { f.owner } else { g.units[f.unit].owner }))
+        .map(|(b, f)| fighter_json(g, b, &fighters, if f.side == Side::Attacker || v.reveal { f.owner } else { g.units[f.unit].owner }, true))
         .collect();
     let def_player = match g.map.plots[dest].plot_city.filter(|&c| g.cities.contains(c) && v.city_revealed(c)) {
         Some(c) => g.cities[c].owner,

@@ -233,8 +233,7 @@ def prompt(u, anim_label, cells, style):
         f"it is. Empty cells stay empty magenta. The cells are consecutive frames of {anim_label}, read left to right, "
         f"top row then bottom row:\n{lines}\nEach cell holds exactly one figure, fully inside its cell. No grid lines, "
         "frames, numbers, text, ground, shadows, motion lines or effects. Background: flat solid pure magenta #FF00FF "
-        "filling the whole image, with no gradient. The second attached image is a roster sheet of other units from "
-        "the same game: match its outline colour, shading and pixel size exactly.")
+        f"filling the whole image, with no gradient. {gen.STYLE_GUIDE}")
     if "{" in text or "}" in text:  # an unformatted placeholder must never reach the model
         raise ValueError(f"unformatted placeholder in the prompt: {text[text.find('{'):text.find('{') + 40]!r}")
     return text

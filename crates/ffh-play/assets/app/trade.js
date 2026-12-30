@@ -359,6 +359,7 @@ export function openTradeScreen() {
         h("span", r.pay),
         r.brings ? h("span.trade-brings", ` ${r.brings}`) : null,
         r.open ? null : h("span.warn", " Closed."),
+        r.silk ? h("div.trade-growth.small", r.silk) : null,
       );
     return [
       h("p.trade-limits", t.limits?.text ?? ""),

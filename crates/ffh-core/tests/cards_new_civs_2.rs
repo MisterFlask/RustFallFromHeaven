@@ -576,7 +576,20 @@ fn the_scaled_kingdom_rises_in_the_jungle_or_marsh_near_its_site() {
         assert!(region.contains(&w.g.city_plot(c)), "in the marsh");
         assert!(w.has_class(c, "BUILDINGCLASS_PALISADE"));
     }
-    assert_eq!(w.units_of(np, "UNIT_LIZARDMAN_RANGER").len(), 6);
+    assert!(w.g.second_sun(np));
+    for (i, &c) in cities.iter().enumerate() {
+        let b = d.t::<BuildingType>(ffh_core::ffh::cards::armageddon_civs::PYRAMIDS[i]);
+        assert_eq!(w.g.city_num_building(c, b), 1);
+        assert!(w.g.city_guard_muster_change(c) >= 50);
+    }
+    assert_eq!(w.units_of(np, "UNIT_LIZARDMAN_RANGER").len(), 3);
+    assert_eq!(w.units_of(np, "UNIT_MEDJAY").len(), 6);
+    assert_eq!(w.units_of(np, "UNIT_SOLAR_PRIEST").len(), 3);
+    let priest = w.units_of(np, "UNIT_SOLAR_PRIEST")[0];
+    assert_eq!(w.g.unit_innate_spell(priest), Some(w.spell("SPELL_SUNBURST")));
+    for name in ["UNIT_MEDJAY", "UNIT_SOLAR_PRIEST"] {
+        assert!(w.g.city_can_train(cities[0], d.t(name), false, false, false, false), "{name}");
+    }
     let king = w.hero(np, "UNIT_SLITHERKING");
     assert_eq!(w.stat(king, StatType::Attack), 90);
     // (Its cities' guards, docs/SIEGES.md, never leave them.)
@@ -638,6 +651,14 @@ fn the_brood_hatches_beside_its_site() {
     assert_eq!(cities.len(), 1, "one city");
     assert_eq!(Some(w.g.city_plot(cities[0])), site, "on the free site nearest the event's");
     assert_eq!(w.units_of(np, "UNIT_BROOD_SPIDER").len(), nc::BROOD_SPIDERS);
+    assert_eq!(w.units_of(np, "UNIT_SEAMSTRESS").len(), 2);
+    assert_eq!(w.units_of(np, "UNIT_BLACK_WIDOW").len(), 1);
+    assert_eq!(w.units_of(np, "UNIT_CARAVAN").len(), 2);
+    assert!(w.g.city_has_bonus(cities[0], d.t("BONUS_SILK")));
+    assert_eq!(w.g.silk_customers(np), 0);
+    for name in ["UNIT_SEAMSTRESS", "UNIT_BLACK_WIDOW"] {
+        assert!(w.g.city_can_train(cities[0], d.t(name), false, false, false, false), "{name}");
+    }
     let queen = w.hero(np, "UNIT_SPIDER_QUEEN");
     assert!(d.units[w.g.units[queen].unit_type].large);
     assert_eq!((w.stat(queen, StatType::Hp), w.stat(queen, StatType::Attack)), (80, 90));
@@ -692,13 +713,16 @@ fn the_scorched_host_descends_on_the_free_site_nearest_its_own() {
     assert_eq!(w.g.player_get_leader_type(np), Some(d.t::<LeaderHeadType>("LEADER_SARIEL")));
     assert_eq!(w.g.players[np].alignment, Some(AlignmentType::ALIGNMENT_EVIL));
     assert_eq!(w.g.global_counter, (points * limit + 99) / 100, "+5 Armageddon counter, and Sariel's own 5");
-    // Size-3 walled capital at site with Palace (Pyre-Throne) and normal food growth (not Fallow).
+    // A walled capital with an arsenal, an armory and normal food growth.
     assert_eq!(w.g.players[np].cities.len(), 1);
     let cap = w.g.players[np].cities[0];
     assert_eq!(w.g.city_plot(cap), site);
     assert_eq!(w.g.cities[cap].population, nc::SCORCHED_CAPITAL_POP);
     assert!(w.has_class(cap, "BUILDINGCLASS_WALLS"));
     assert!(w.has_class(cap, "BUILDINGCLASS_PALACE"));
+    let arsenal = d.t::<BuildingType>("BUILDING_PALACE_SCORCHED_HOST");
+    assert_eq!(w.g.city_num_active_building(cap, arsenal), 1);
+    assert_eq!(d.buildings[arsenal].yield_change[YieldType::YIELD_FOOD.idx()], 4);
     assert!(!w.g.players[np].ignore_food, "not Fallow");
     assert!(!w.has_class(cap, "BUILDINGCLASS_DEMONIC_CITIZENS"));
 
@@ -720,17 +744,73 @@ fn the_scorched_host_descends_on_the_free_site_nearest_its_own() {
     let rows = w.g.unit_engage_rows(hero);
     assert!(rows.iter().all(|r| r.kind == ActionKind::Strike), "{rows:?}");
     assert_eq!(w.g.unit_innate_spell(hero), Some(d.t::<SpellType>("SPELL_FIREBALL")));
-    for (unit, n) in [("UNIT_CINDER_ANGEL", 2), ("UNIT_LONGBOWMAN", 2), ("UNIT_SETTLER", 1), ("UNIT_WORKER", 1)] {
+    for (unit, n) in [
+        ("UNIT_CINDER_ANGEL", 2), ("UNIT_NATIONAL_GUARD", 3), ("UNIT_FUSILIER", 3), ("UNIT_GRENADIER", 1),
+        ("UNIT_VOLTIGEUR", 1), ("UNIT_PEOPLES_CANNON", 2), ("UNIT_SETTLER", 1), ("UNIT_WORKER", 2),
+    ] {
         let units = w.units_of(np, unit);
         assert_eq!(units.len(), n, "{unit}");
         assert!(units.iter().all(|&u| w.g.unit_plot(u) == site), "{unit} at capital");
     }
-    let land_units: Vec<UnitId> = w.g.players[np].units.iter().copied().filter(|&u| w.g.unit_get_domain_type(u) == DomainType::DOMAIN_LAND).collect();
-    assert!(!land_units.is_empty());
-    for u in land_units {
-        assert!(w.has(u, "PROMOTION_SCORCHED_WING"), "every land unit bears Bhall's Brand");
-        assert_eq!(w.g.unit_get_damage_type_resist(u, DamageType::DAMAGE_FIRE), 100, "immune to Fire");
+    assert_eq!(w.g.city_guard_type(cap), d.t::<UnitType>("UNIT_CITIZEN_GUARD"));
+    assert!(w.has_class(cap, "BUILDINGCLASS_SIEGE_WORKSHOP"));
+    assert!(w.g.city_has_bonus(cap, d.t("BONUS_GUNPOWDER")));
+    for name in ["UNIT_SARIEL", "UNIT_CINDER_ANGEL"] {
+        let u = w.units_of(np, name)[0];
+        assert!(w.has(u, "PROMOTION_SCORCHED_WING") && w.has(u, "PROMOTION_DEMON"));
+        assert_eq!(w.g.unit_get_damage_type_resist(u, DamageType::DAMAGE_FIRE), 100);
     }
+    for name in ["UNIT_NATIONAL_GUARD", "UNIT_FUSILIER", "UNIT_GRENADIER", "UNIT_VOLTIGEUR", "UNIT_PEOPLES_CANNON"] {
+        let u = w.units_of(np, name)[0];
+        assert!(!w.has(u, "PROMOTION_DEMON") && !w.has(u, "PROMOTION_SCORCHED_WING"));
+        if name != "UNIT_PEOPLES_CANNON" {
+            assert_eq!(w.g.unit_get_damage_type_resist(u, DamageType::DAMAGE_FIRE), 50);
+        }
+        let ty = d.t::<UnitType>(name);
+        assert!(w.g.armory_trains(cap, ty));
+        assert!(w.g.city_can_train(cap, ty, false, false, false, false), "{name} trainable at birth");
+        assert!(w.g.city_production_experience(cap, Some(ty)) >= 2);
+        assert!(w.g.city_production_modifier_unit(cap, ty) >= 75);
+        assert!(!w.g.player_can_train(w.p0, ty, false, false, false));
+    }
+    let grenadier = w.units_of(np, "UNIT_GRENADIER")[0];
+    assert_eq!(w.g.unit_innate_spell(grenadier), Some(w.spell("SPELL_GRENADIER_BOMB")));
+    let fusilier = w.units_of(np, "UNIT_FUSILIER")[0];
+    let veteran = d.t::<UnitType>("UNIT_OLD_GUARD");
+    // A hero normally fights alone. This one arrives with an actual firing line,
+    // respecting the world's current squad capacity.
+    w.g.player_army_sync(np);
+    let file = w.g.units[hero].squad.unwrap();
+    assert_eq!(w.g.units[fusilier].squad, Some(file));
+    assert_eq!(w.g.units[fusilier].squad_cell, 4);
+    assert_eq!(w.g.unit_engage_best_row(fusilier), 1);
+    assert_eq!(w.g.unit_engage_kind(fusilier), ActionKind::Shoot);
+    assert_eq!(d.engage_row_order(veteran)[0], 1);
+    assert_eq!(d.engage_best_row(veteran), 1);
+    assert!(!w.g.city_can_train(cap, veteran, false, false, false, false));
+    assert!(!w.g.unit_can_upgrade(fusilier, Some(veteran), false));
+    let volunteer = w.units_of(np, "UNIT_NATIONAL_GUARD")[0];
+    assert!(w.g.unit_engage_rows(volunteer).iter().all(|r| r.kind == ActionKind::Shoot));
+    if w.g.player_squad_places(np) >= 4 {
+        assert_eq!(w.g.units[volunteer].squad, Some(file));
+        assert_eq!(w.g.units[volunteer].squad_cell, 7);
+    }
+    // A city can recruit a regular immediately. The volunteers serve before they
+    // transfer into the line, even if the treasury could pay for every upgrade.
+    let regular = Some(d.t::<UnitType>("UNIT_FUSILIER"));
+    for level in [1, 2] {
+        w.g.units[volunteer].level = level;
+        assert_eq!(
+            w.g.unit_upgrade_refusal(volunteer, regular, false),
+            Some(ffh_core::unit::order_refusal::UpgradeRefusal::Level(3))
+        );
+    }
+    w.g.units[volunteer].level = 3;
+    assert!(w.g.unit_can_upgrade(volunteer, regular, false));
+    w.g.units[volunteer].level = 4;
+    assert!(!w.g.unit_can_upgrade(volunteer, Some(veteran), false));
+    w.g.units[fusilier].level = 4;
+    assert!(w.g.unit_can_upgrade(fusilier, Some(veteran), false));
     assert!(w.g.players[np].gold >= nc::SCORCHED_GOLD);
     for t in ["TRAIT_ICONOCLAST", "TRAIT_CHARISMATIC"] {
         assert!(w.g.players[np].traits[d.t::<TraitType>(t)], "{t}");
@@ -885,8 +965,11 @@ fn scorched_host_purges_religions_and_pillage_ignites_flames() {
     w.g.city_set_has_religion(c0, leaves, true, false, false);
     let before = w.units_of(host, "UNIT_CINDER_ANGEL").len();
     let ac_before = w.g.get_global_counter();
-    w.g.cities[c0].owner = host;
-    w.g.ev_city_acquired_and_kept(host, c0);
+    let plot = w.g.city_plot(c0);
+    w.g.city_set_population(c0, 5);
+    w.g.player_acquire_city(host, c0, true, false, true);
+    let c0 = w.g.map.plots[plot].plot_city.unwrap();
+    assert_eq!(w.g.cities[c0].owner, host);
     assert!(!w.g.cities[c0].has_religion[order] && !w.g.cities[c0].has_religion[leaves], "every religion purged");
     assert_eq!(w.g.get_holy_city(order), None, "holy city cleared");
     assert_eq!(w.units_of(host, "UNIT_CINDER_ANGEL").len(), before + 1, "+1 Cinder Angel for purged holy city");
@@ -905,4 +988,113 @@ fn scorched_host_purges_religions_and_pillage_ignites_flames() {
     w.g.unit_set_xy(angel, x, y, true);
     w.g.ev_unit_pillage(angel, Some(farm), None, host);
     assert_eq!(w.g.map.plots[plot].feature_type, Some(d.t::<FeatureType>("FEATURE_FLAMES")), "pillage ignites Flames");
+}
+
+#[test]
+fn the_second_sun_sets_when_a_pyramid_falls_and_returns_on_recovery() {
+    let mut w = world();
+    let d = w.g.d;
+    let home = w.city(w.p0, &[]);
+    let at = w.g.city_plot(home);
+    let np = nc::fire_scaled_kingdom(&mut w.g, at).unwrap();
+    let cities = w.g.players[np].cities.clone();
+    let (cap, dusk) = (cities[0], cities[2]);
+    let plot = w.g.city_plot(dusk);
+    for &c in &cities {
+        assert!(!w.g.city_is_auto_raze(c));
+        assert!(w.g.cities[c].food >= w.g.city_growth_threshold(c) / 2);
+    }
+    let priest = w.units_of(np, "UNIT_SOLAR_PRIEST")[0];
+    let ty = d.t::<UnitType>("UNIT_MEDJAY");
+    let prod = w.g.city_production_modifier_unit(cap, ty);
+    let muster = w.g.city_guard_muster_change(home);
+    let mirror = w.block(1, 1, &[])[0];
+    let slot = w.g.doom_put("DOOM_LONG_NIGHT", 0, mirror);
+    w.g.doom_start(slot);
+    assert!(w.g.doom_night_strikes(Some(w.p0)));
+    assert!(!w.g.doom_night_strikes(Some(np)));
+    let food = |g: &Game| g.map.plots[g.city_plot(cap)].yields[YieldType::YIELD_FOOD.idx()];
+    let bright = food(&w.g);
+    w.g.player_acquire_city(w.p0, dusk, true, false, true);
+    let captured = w.g.map.plots[plot].plot_city.unwrap();
+    assert!(w.g.holds_pyramid(w.p0, "BUILDING_PYRAMID_DUSK"));
+    assert_eq!(w.g.city_guard_muster_change(home), muster + 50);
+    assert!(!w.g.second_sun(np));
+    assert!(w.g.doom_night_strikes(Some(np)));
+    assert_eq!(food(&w.g), (bright - 1).max(0));
+    assert_eq!(w.g.unit_innate_spell(priest), Some(w.spell("SPELL_FLARE")));
+    assert_eq!(w.g.city_production_modifier_unit(cap, ty), prod - 25);
+    w.g.player_acquire_city(np, captured, false, true, true);
+    assert!(w.g.second_sun(np));
+    assert!(!w.g.doom_night_strikes(Some(np)));
+    assert_eq!(food(&w.g), bright);
+    assert_eq!(w.g.unit_innate_spell(priest), Some(w.spell("SPELL_SUNBURST")));
+    assert_eq!(w.g.city_guard_muster_change(home), muster);
+    let (x, y) = w.g.map.xy(w.g.city_plot(cap));
+    let soldier = w.g.player_init_unit(np, ty, x, y, None, None);
+    let speed = w.g.unit_engage_speed(soldier);
+    w.g.city_add_production_experience(cap, soldier, false);
+    assert_eq!(w.g.unit_engage_speed(soldier), speed + 1);
+    let king = w.hero(np, "UNIT_SLITHERKING");
+    w.g.unit_set_damage(king, 100, None);
+    if w.g.units.contains(king) {
+        assert!(w.g.units[king].death_delay);
+        w.g.unit_kill(king, false, None);
+    }
+    assert!(w.has_class(cap, "BUILDINGCLASS_TOMB_LIVING_KING"));
+    let mummy = d.t::<UnitType>("UNIT_ROYAL_MUMMY");
+    assert_eq!(w.g.city_guard_type(cap), mummy);
+    let guards = w.g.city_guard_units(cap);
+    assert!(!guards.is_empty());
+    assert!(guards.iter().all(|&u| w.g.units[u].unit_type == mummy && w.has(u, "PROMOTION_UNDEAD")));
+    assert!(w.g.unit_get_damage_type_resist(guards[0], DamageType::DAMAGE_FIRE) < 0);
+}
+
+#[test]
+fn the_republic_levies_a_kept_city_once_using_its_religions_before_the_purge() {
+    let mut w = world();
+    let d = w.g.d;
+    let home = w.city(w.p0, &[]);
+    let city = w.city(w.p0, &[w.g.city_plot(home)]);
+    let q = w.g.city_plot(city);
+    w.g.city_set_population(city, 8);
+    let order = d.t("RELIGION_THE_ORDER");
+    let leaves = d.t("RELIGION_FELLOWSHIP_OF_LEAVES");
+    w.g.set_holy_city(order, Some(city), false);
+    w.g.city_set_has_religion(city, leaves, true, false, false);
+    let host = w.scorched();
+    let start = w.g.players[host].units.clone();
+    w.g.player_acquire_city(host, city, true, false, true);
+    let kept = w.g.map.plots[q].plot_city.unwrap();
+    assert_eq!(w.g.cities[kept].owner, host);
+    assert!(!w.g.cities[kept].has_religion[order] && !w.g.cities[kept].has_religion[leaves]);
+    let n = (w.g.cities[kept].population as usize + 1) / 2;
+    for (name, count) in [("UNIT_NATIONAL_GUARD", n), ("UNIT_VOLTIGEUR", 2), ("UNIT_PEOPLES_CANNON", 1)] {
+        let recruits: Vec<_> = w.units_of(host, name).into_iter().filter(|u| !start.contains(u)).collect();
+        assert_eq!(recruits.len(), count, "{name}");
+        assert!(recruits.iter().all(|&u| w.g.unit_plot(u) == q && w.g.unit_moves_left(u) == 0));
+    }
+    let guard = "UNIT_NATIONAL_GUARD";
+    let after = w.units_of(host, guard).len();
+    w.g.player_acquire_city(w.p0, kept, false, true, true);
+    let back = w.g.map.plots[q].plot_city.unwrap();
+    w.g.player_acquire_city(host, back, true, false, true);
+    assert_eq!(w.units_of(host, guard).len(), after, "no repeat levy on recapture");
+}
+
+#[test]
+fn volunteers_use_formation_places_but_no_upkeep_or_free_soldier_slots() {
+    let mut w = world();
+    let p = w.scorched();
+    let c = w.g.player_get_capital_city(p).unwrap();
+    let (x, y) = w.g.map.xy(w.g.city_plot(c));
+    let cost = w.g.player_calculate_unit_cost(p);
+    let paid = w.g.player_soldier_tally(p).soldiers;
+    for _ in 0..40 {
+        let u = w.g.player_init_unit(p, w.g.d.t("UNIT_NATIONAL_GUARD"), x, y, None, None);
+        assert!(w.g.unit_is_army_unit(u));
+        assert!(w.g.unit_squad_place_cost(u) > 0);
+    }
+    assert_eq!(w.g.player_calculate_unit_cost(p), cost);
+    assert_eq!(w.g.player_soldier_tally(p).soldiers, paid);
 }

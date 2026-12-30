@@ -61,7 +61,7 @@ each player needs, in place of everyone attacking whoever is ahead.
 - **Conquest at any time** (the owner's ruling, 2026-12-06): a civilization wins the moment
   every other civilization is eliminated or its vassal, before 100 or during the timer,
   whatever else is happening.
-- **Razing one's own cities.** Only the Infernals, the Scorched Host, the Sheaim, and the
+- **Razing one's own cities.** Only the Infernals, the Republic of Ash, the Sheaim, and the
   civilization of Hyborem's Contract can.
 - **Averting it** (the owner's ruling, 2026-12-29; docs/ARMAGEDDON_EVENTS.md): with more than half of
   the eight events cleansed, the counter's 100 starts a final event and not Armageddon. Cleansed, it
@@ -136,7 +136,7 @@ Defaults, by the owner's leave (2026-12-06), open to change when they play badly
 | Who | Mortal | Demonic |
 |---|---|---|
 | The Infernals | no | yes |
-| The Scorched Host | no | yes |
+| The Republic of Ash | no | yes |
 | The Sheaim | no | yes |
 | The civilization that completed Hyborem's Contract | no | yes |
 | Everyone else | yes | no |
@@ -364,7 +364,7 @@ last turn, and a completed Ascension beat everyone else's lifeboat on the spot.)
 - **The turn limit** without Armageddon: the Elohim win if they are in the game and not a
   vassal, and the highest score among the others wins with them (ties win together; the owner,
   2026-12-23).
-- **Razing one's own city** (the Infernals, the Scorched Host, the Sheaim, the Contract's
+- **Razing one's own city** (the Infernals, the Republic of Ash, the Sheaim, the Contract's
   civilization): not the last city, never Carcosa, not with city razing off.
 - **The victories are tested when the timer runs out** (at the end of the game turn): the mortal one,
   then the demonic one if nobody won. The Endless Winter is tested when its own clock runs out,
