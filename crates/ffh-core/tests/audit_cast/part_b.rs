@@ -128,14 +128,14 @@ fn create_den_turns_a_lion_pride_into_a_den_and_a_barbarian_lion() {
 
     // (A den 5 tiles away is no obstacle.)
     let gold = g.players[US].gold;
-    let barbarian = g.barbarian_player();
-    let before = units_of(&g, barbarian, "UNIT_LION");
+    let animals = g.animal_player();
+    let before = units_of(&g, animals, "UNIT_LION");
     order(&mut g, pride, spell);
     assert_eq!(g.map.plots[q].improvement_type, Some(den));
     assert_eq!(d.improvements[den].spawn_unit_type, Some(d.t::<UnitType>("UNIT_LION")), "it spawns Lions");
     assert!(!g.units.contains(pride), "the Pride is lost");
     assert!(units_of(&g, US, "UNIT_LION_PRIDE").is_empty() && units_of(&g, US, "UNIT_LION").is_empty());
-    let lions: Vec<UnitId> = units_of(&g, barbarian, "UNIT_LION").into_iter().filter(|u| !before.contains(u)).collect();
+    let lions: Vec<UnitId> = units_of(&g, animals, "UNIT_LION").into_iter().filter(|u| !before.contains(u)).collect();
     assert_eq!(lions.len(), 1);
     assert_eq!(g.map.plots[q].units, lions, "it holds the den");
     assert_eq!(g.units[lions[0]].damage, 0);

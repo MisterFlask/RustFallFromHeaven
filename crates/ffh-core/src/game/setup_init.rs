@@ -36,9 +36,9 @@ impl Game {
     /// game elements, starting items, score calculation, events.
     /// ORDER NOTE: the exe's placement of `initEvents` (soren rand) is not visible in the DLL.
     pub fn game_init(&mut self) {
-        // At the start the barbarian slot is the last: the civ slots are `0..num_civ_players()`,
+        // At the start the wild factions' slots are the last: the civ slots are `0..num_civ_players()`,
         // which the start-up steps index by (players added mid-game come after the barbarian).
-        assert_eq!(self.barbarian_player().idx(), self.num_civ_players(), "game_init: the barbarian slot is the last");
+        assert_eq!(self.barbarian_player().idx(), self.num_civ_players(), "game_init: the wild factions' slots are the last");
         // CvMap::init(NULL): grid size from the world size / map script, plots, areas.
         self.map_init(None);
         // CvGame::init(eHandicap)
@@ -66,7 +66,13 @@ impl Game {
     /// `game_init` step: C++ `CvPlayer::init(ePlayer)` for every player slot.
     fn game_init_players(&mut self) {
         for p in self.player_ids() {
+            // (The Animals, Devils and Guardians spend none of the game's draws: a seed gives the
+            // start it gave with one barbarian player.)
+            let rng = self.soren_rand.clone();
             self.player_init(p);
+            if p.idx() > self.setup.barbarian.idx() {
+                self.soren_rand = rng;
+            }
         }
     }
 
@@ -353,9 +359,8 @@ impl Game {
 
         // FfH: Added by Kael 09/16/2008
         if self.is_option(GameOptionType::GAMEOPTION_BARBARIAN_WORLD) {
-            let barbarian = self.barbarian_player();
-            for p in self.player_ids() {
-                if self.players[p].alive && p != barbarian {
+            for p in self.civ_player_ids() {
+                if self.players[p].alive {
                     self.found_barbarian_city();
                 }
             }
@@ -438,7 +443,8 @@ impl Game {
     }
 
     /// C++ `CvGame::initDiplomacy`: teams meet themselves; barbarians/minors declare war on all
-    /// civ teams (FfH: except barbarian allies).
+    /// civ teams (FfH: except barbarian allies; here each civ team is at peace with
+    /// [`Game::team_wild_ally`] alone). The wild factions are at peace together.
     pub fn init_diplomacy(&mut self) {
         for t in self.team_ids() {
             self.team_meet(t, t, false);
@@ -447,7 +453,7 @@ impl Game {
                 for j in self.civ_team_ids() {
                     if t != j {
                         // FfH: Modified by Kael 08/02/2007
-                        if !self.teams[j].barbarian_ally {
+                        if self.team_wild_ally(j) != Some(t) {
                             // (a war nobody chose: no standing, `crate::casus_belli`)
                             self.team_declare_war_unattributed(t, j, false, None);
                         }
@@ -1655,6 +1661,29 @@ impl Game {
     pub fn python_is_bonus_ignore_latitudes(&self) -> bool {
         let ms = self.map_script.clone();
         ms.is_bonus_ignore_latitude(self).unwrap_or(false)
+    }
+
+    /// The one wild faction civ team `t` starts at peace with (docs/BARBARIANS.md, "Four factions"):
+    /// the Infernals the Devils, another leader with the Barbarian trait the Barbarians.
+    pub fn team_wild_ally(&self, t: TeamId) -> Option<TeamId> {
+        let infernal = self.d.ty::<CivilizationType>("CIVILIZATION_INFERNAL");
+        if infernal.is_some() && self.setup.players.iter().any(|p| p.team == t && p.civ == infernal) {
+            Some(self.devil_team())
+        } else {
+            self.teams[t].barbarian_ally.then_some(self.barbarian_team())
+        }
+    }
+
+    /// Team `t`'s war with the wild factions, on both sides, as every civilization's: with all but
+    /// [`Game::team_wild_ally`].
+    /// For a team made mid-game, whose creation sets only its own side ([`Game::add_player_advanced`]).
+    pub(crate) fn team_set_wild_wars(&mut self, t: TeamId) {
+        let ally = self.team_wild_ally(t);
+        for wild in self.wild_teams() {
+            let war = ally != Some(wild);
+            self.teams[t].at_war[wild] = war;
+            self.teams[wild].at_war[t] = war;
+        }
     }
 
     // ---------------------------------------------------------------------------------------

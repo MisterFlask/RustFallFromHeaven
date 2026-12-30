@@ -585,10 +585,9 @@ impl Game {
             let name = self.cf_marnok_name_generator(new_unit);
             self.unit_set_name(new_unit, name);
             self.cf_msg(p, "TXT_KEY_MESSAGE_EXPLORE_LAIR_BIGBAD");
-            let barbarian = self.barbarian_player();
             let (x, y) = (self.units[new_unit].x, self.units[new_unit].y);
             for _ in 0..count {
-                self.player_init_unit(barbarian, henchman, x, y, None, Some(DirectionType::DIRECTION_SOUTH));
+                self.player_init_unit(self.wild_player_for(henchman), henchman, x, y, None, Some(DirectionType::DIRECTION_SOUTH));
             }
         }
     }

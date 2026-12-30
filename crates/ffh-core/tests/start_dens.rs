@@ -103,9 +103,8 @@ fn every_den_keeps_the_placement_rules() {
             let team = g.players[p].team;
             assert!(plot.revealed[team], "seed {seed}: den not revealed to its player");
             assert_eq!(plot.revealed_improvement_type[team], plot.improvement_type, "seed {seed}: the den is not on its player's map");
-            // Its pack: barbarian units that hold.
-            let barbarian = g.barbarian_player();
-            assert!(!plot.units.is_empty() && plot.units.iter().all(|&u| g.units[u].owner == barbarian));
+            // Its pack: units of the Animals (the dens' lions and bears) that hold.
+            assert!(!plot.units.is_empty() && plot.units.iter().all(|&u| g.units[u].owner == g.wild_player_for(g.units[u].unit_type)));
             assert!(plot.units.iter().all(|&u| g.units[u].ai_type == Some(UnitAIType::UNITAI_CITY_DEFENSE)));
         }
         for (i, &a) in dens.iter().enumerate() {
@@ -144,10 +143,10 @@ fn the_pack_size_follows_the_handicap() {
 #[test]
 fn the_pack_is_one_squad_and_survives_a_save() {
     let g = game(3, "HANDICAP_PRINCE", &[]);
-    let barbarian = g.barbarian_player();
+    let animals = g.animal_player();
     let lion = g.d.t::<UnitType>("UNIT_LION");
     for den in dens(&g) {
-        let layouts = g.squad_layouts_at(barbarian, den);
+        let layouts = g.squad_layouts_at(animals, den);
         assert_eq!(layouts.len(), 1, "one squad: {layouts:?}");
         let units = layouts[0].units();
         assert_eq!(units.len(), 3);

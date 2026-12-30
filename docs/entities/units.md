@@ -2419,7 +2419,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 ### Infernal Grimoire (`EQUIPMENT_INFERNAL_GRIMOIRE`)
 *Item · not trainable · carried as the Infernal Grimoire promotion, which casts Read the Grimoire · also the wonder of the same name (Infernal Pact, 400 hammers, world limit 1)*
 
-**What it does.** An item that is also a world wonder (see Athame and Crown of Akharien). The wonder (1 free tech, 1 Great Sage point; a 21% chance on completion that a barbarian Balor appears beside the city) can be taken out of its city as the promotion, whose bearer can cast Read the Grimoire (`spells_b.rs::spell_read_the_grimoire`): a random result each time, 20% Summon Spectre, 20% Unholy Taint, 20% Wither, 10% Summon Pit Beast, 10% Burning Blood, 10% the Demon promotion, 10% the reader dies.
+**What it does.** An item that is also a world wonder (see Athame and Crown of Akharien). The wonder (1 free tech, 1 Great Sage point; a 21% chance on completion that a Balor of the Devils appears beside the city) can be taken out of its city as the promotion, whose bearer can cast Read the Grimoire (`spells_b.rs::spell_read_the_grimoire`): a random result each time, 20% Summon Spectre, 20% Unholy Taint, 20% Wither, 10% Summon Pit Beast, 10% Burning Blood, 10% the Demon promotion, 10% the reader dies.
 
 **Playing it well.** As a wonder it is a free tech for 400 hammers; as an item it is a gamble that summons a Spectre or Pit Beast three times in ten and kills its bearer one time in ten, so read it with a cheap unit, never a hero.
 

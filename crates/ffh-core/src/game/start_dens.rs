@@ -37,10 +37,9 @@ impl Game {
         let bear_den = d.t::<ImprovementType>("IMPROVEMENT_BEAR_DEN");
         let tundra = d.t::<TerrainType>("TERRAIN_TUNDRA");
         let snow = d.t::<TerrainType>("TERRAIN_SNOW");
-        let barbarian = self.barbarian_player();
         let starts: Vec<(PlayerId, PlotIdx)> = self
-            .player_ids()
-            .filter(|&p| p != barbarian && self.players[p].alive)
+            .civ_player_ids()
+            .filter(|&p| self.players[p].alive)
             .filter_map(|p| Some((p, self.player_get_starting_plot(p)?)))
             .collect();
         let mut dens: Vec<PlotIdx> = Vec::new();
@@ -58,7 +57,7 @@ impl Game {
                 self.plot_spawn_lair_unit_ai(den, unit, UnitAIType::UNITAI_CITY_DEFENSE);
             }
         }
-        self.player_army_sync(barbarian);
+        self.player_army_sync(self.animal_player());
     }
 
     /// The walk from `start` to every plot within `MAX_WALK` steps (8 directions) over passable

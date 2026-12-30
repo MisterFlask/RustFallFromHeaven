@@ -697,7 +697,7 @@ impl Outlook {
             known = foes_of(&met);
         }
         if known.is_empty() {
-            known = foes_of(&[g.barbarian_player()]);
+            known = foes_of(&g.wild_players());
         }
         let (guards, foes) = known.into_iter().partition(|&e| g.unit_is_city_guard(e));
         let ground = if defender {
@@ -1446,7 +1446,9 @@ fn explore_goal(g: &Game, v: &View, u: UnitId, reach: &[Reached], score: impl Fn
 }
 
 /// The barbarian land fighters of group `grp` (not animals: those never group), when it is a
-/// band (docs/BARBARIANS.md): two or more of them.
+/// band (docs/BARBARIANS.md): two or more of them, or a Horseman or the Avatar of Wrath alone
+/// (what an Armageddon event let loose), whose death restores a seal: on the duel odds a lone
+/// barbarian goes by he throws himself at a city's whole squad.
 fn band_units(g: &Game, grp: GroupId) -> Vec<UnitId> {
     let owner = g.groups[grp].owner;
     if !g.player_is_barbarian(owner) {
@@ -1458,7 +1460,7 @@ fn band_units(g: &Game, grp: GroupId) -> Vec<UnitId> {
         .copied()
         .filter(|&o| g.units.contains(o) && g.unit_get_domain_type(o) == DomainType::DOMAIN_LAND && !g.unit_is_animal(o) && g.d.units[g.units[o].unit_type].fights())
         .collect();
-    if us.len() >= 2 {
+    if us.len() >= 2 || us.iter().any(|u| g.doom.slots.iter().any(|s| s.units.contains(u))) {
         us
     } else {
         Vec::new()
@@ -3060,6 +3062,20 @@ mod tests {
     fn a_band_does_not_attack_a_city_held_by_palisade_guards() {
         let (g, c, band) = band_at_city(32, true);
         assert!(!band_would_attack(&g, c, &band));
+    }
+
+    /// A Horseman alone decides as a band does, on the battle and not on the duel with its best
+    /// defender: his death restores his seal. Another lone barbarian does not.
+    #[test]
+    fn a_horseman_alone_decides_as_a_band() {
+        let (mut g, _, _) = band_at_city(34, true);
+        let devils = g.devil_player();
+        let rider = g.d.t::<UnitType>("UNIT_STEPHANOS");
+        let u = g.player_init_unit(devils, rider, 5, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        let grp = g.units[u].group.unwrap();
+        assert!(!is_band(&g, grp));
+        g.doom.slots[0].units.push(u);
+        assert!(is_band(&g, grp));
     }
 
     /// A strong squad of soldiers in the city fights first (the guards are the last line): the

@@ -196,7 +196,7 @@ fn the_band_reminder_holds_the_defines_numbers() {
         let keys: Vec<&str> = e.get("reminders").and_then(Json::as_arr).unwrap_or(&[]).iter().filter_map(|r| r.get("key").and_then(Json::as_str)).collect();
         let ty = e.get("type").and_then(Json::as_str).unwrap_or("?");
         if d.units[u].animal {
-            assert!(!keys.contains(&"KEYWORD_BAND") && effects.contains("barbarian units until eliminated"), "{ty}: {effects}");
+            assert!(!keys.contains(&"KEYWORD_BAND") && effects.contains("units until eliminated"), "{ty}: {effects}");
         } else {
             lairs += 1;
             assert!(keys.contains(&"KEYWORD_BAND") && effects.contains("Band[\\KW] of "), "{ty}: {effects} {keys:?}");

@@ -61,11 +61,36 @@ pub struct GameSetup {
     /// the players added since (`Game::add_player_slot`: civilizations born mid-game, crusade
     /// Hosts).
     pub players: Vec<PlayerSetup>,
-    /// Not in C++ (where `BARBARIAN_PLAYER` is the last slot): the barbarian slot, the last of
-    /// those the game started with (players added mid-game come after it).
+    /// Not in C++ (where `BARBARIAN_PLAYER` is the last slot): the barbarian slot, right after the
+    /// civ slots the game started with (players added mid-game come after the wild factions).
     pub barbarian: PlayerId,
+    /// This game's (docs/BARBARIANS.md, "Four factions"): the slots of the other wild factions.
+    pub wild: WildSlots,
     /// Not in C++: the crusade ruleset's parameters (docs/CRUSADE.md).
     pub crusade: CrusadeRules,
+}
+
+/// The wild factions besides the Barbarians (`GameSetup::barbarian`), each a player of its own on its
+/// own team: a standard game has them right after the barbarian slot.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WildSlots {
+    /// The wild animals.
+    pub animals: PlayerId,
+    /// The demons the world spawns.
+    pub devils: PlayerId,
+    /// The guards of the Armageddon seals.
+    pub guardians: PlayerId,
+}
+
+/// The wild factions' civilization names, in slot order (the barbarian civilization names the first).
+pub const WILD_NAMES: [&str; 4] = ["", "Animals", "Devils", "Seal Guardians"];
+
+impl WildSlots {
+    /// The three slots from `first` on.
+    pub fn from(first: usize) -> WildSlots {
+        let slot = |i: usize| PlayerId((first + i) as u8);
+        WildSlots { animals: slot(0), devils: slot(1), guardians: slot(2) }
+    }
 }
 
 /// How the civ slots are grouped into teams (the custom-game team column).
@@ -165,13 +190,13 @@ impl GameSetup {
     }
 
     /// The game described by `o`: `o.civs` AI civ slots (teams per `o.teams`), then the
-    /// barbarian slot.
+    /// slots of the four wild factions, the barbarians' first.
     pub fn from_options(d: &GameData, o: &SetupOptions) -> GameSetup {
         assert!(o.civs >= 1 && o.civs <= MAX_CIV_PLAYERS, "civs must be in 1..={MAX_CIV_PLAYERS}");
         let mut players = Vec::new();
         let n_slots = o.civs;
-        for i in 0..=n_slots {
-            let barbarian = i == n_slots;
+        for i in 0..n_slots + WILD_NAMES.len() {
+            let barbarian = i >= n_slots;
             let team = if i < o.civs { o.team_of(i) } else { TeamId(i as u8) };
             assert!(barbarian || team.idx() < n_slots, "team slot {} of civ slot {i} is out of range", team.idx());
             players.push(PlayerSetup {
@@ -184,8 +209,8 @@ impl GameSetup {
                 art_style: None,
                 slot_status: SlotStatus::Computer,
                 human: false,
-                leader_name: String::new(),
-                civ_description: String::new(),
+                leader_name: if i > n_slots { WILD_NAMES[i - n_slots].into() } else { String::new() },
+                civ_description: if i > n_slots { WILD_NAMES[i - n_slots].into() } else { String::new() },
                 host: false,
             });
         }
@@ -214,6 +239,7 @@ impl GameSetup {
             map_script: "Fractal".into(),
             players,
             barbarian: PlayerId(n_slots as u8),
+            wild: WildSlots::from(n_slots + 1),
             crusade: o.crusade.clone(),
         }
     }
@@ -242,7 +268,7 @@ mod tests {
     fn standard_matches_default_options() {
         let d = ffh_data::global();
         let s = GameSetup::standard(d, 3, "WORLDSIZE_TINY", 5);
-        assert_eq!(s.players.len(), 3 + 1);
+        assert_eq!(s.players.len(), 3 + 4);
         assert_eq!(s.barbarian, PlayerId(3));
         assert!(s.players.iter().all(|p| !p.host));
         assert!(s.players.iter().enumerate().all(|(i, p)| p.team == TeamId(i as u8)));
@@ -256,7 +282,7 @@ mod tests {
         let mut o = SetupOptions::new(d, GameSetup::MAX_CIVS, "WORLDSIZE_HUGE", 1);
         o.teams = TeamSetup::TeamsOf(2);
         let s = GameSetup::from_options(d, &o);
-        assert_eq!(s.players.len(), MAX_CIV_PLAYERS + 1);
+        assert_eq!(s.players.len(), MAX_CIV_PLAYERS + 4);
         assert_eq!(s.players[1].team, TeamId(0));
         assert_eq!(s.players[2].team, TeamId(2));
         assert_eq!(s.players[MAX_CIV_PLAYERS].team, TeamId(MAX_CIV_PLAYERS as u8));

@@ -57,9 +57,12 @@ impl Game {
         self.setup.players[p.idx()].leader
     }
 
-    /// C++ `CvPlayer::isBarbarian`.
+    /// Is `p` one of the four wild factions: the Barbarians, the Animals, the Devils or the Seal
+    /// Guardians (C++ `CvPlayer::isBarbarian`, whose one barbarian player was all of them)? For the
+    /// Barbarians alone compare with [`Game::barbarian_player`].
+    #[inline]
     pub fn player_is_barbarian(&self, p: PlayerId) -> bool {
-        p == self.barbarian_player()
+        self.wild_players().contains(&p)
     }
 
     /// C++ `CvPlayer::isMinorCiv` (`GC.getInitCore().getMinorNationCiv(id)`).
@@ -156,6 +159,9 @@ impl Game {
     /// short description (C++ `CvInitCore::getCivShortDesc` is empty), so this is the
     /// civilization's.
     pub fn player_get_civilization_short_description(&self, p: PlayerId) -> String {
+        if self.player_is_barbarian(p) && p != self.barbarian_player() {
+            return self.player_get_civilization_description(p);
+        }
         match self.player_get_civilization_type(p) {
             Some(c) => self.d.text.name(&self.d.civilizations[c].short_description_key).to_string(),
             None => String::new(),
@@ -165,6 +171,9 @@ impl Game {
     /// C++ `CvPlayer::getCivilizationAdjective(uiForm = 0)`. `GameSetup` has no custom
     /// adjective (C++ `CvInitCore::getCivAdjective` is empty), so this is the civilization's.
     pub fn player_get_civilization_adjective(&self, p: PlayerId) -> String {
+        if let Some(i) = self.wild_players().iter().skip(1).position(|&w| w == p) {
+            return ["Wild", "Devil", "Guardian"][i].to_string();
+        }
         match self.player_get_civilization_type(p) {
             Some(c) => self.d.text.name(&self.d.civilizations[c].adjective_key).to_string(),
             None => String::new(),
@@ -1767,7 +1776,7 @@ mod tests {
         assert_eq!(open, PlayerId(n as u8));
         assert_eq!((g.num_players(), g.num_teams(), g.setup.players.len()), (n + 1, n + 1, n + 1));
         assert_eq!(g.barbarian_player(), barbarian, "the barbarian keeps its id");
-        assert_eq!(g.turn_order().last(), Some(barbarian), "and moves last");
+        assert_eq!(g.turn_order().last(), Some(g.guardian_player()), "and the wild factions move last");
         assert!(g.is_civ_player_slot(open) && g.civ_player_ids().any(|p| p == open));
         assert_eq!(g.setup.players[open.idx()].slot_status, SlotStatus::Open);
         let pl = &g.players[open];

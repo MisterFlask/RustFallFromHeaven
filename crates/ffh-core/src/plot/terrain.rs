@@ -67,9 +67,8 @@ impl Game {
                                 if d.units[unit].animal {
                                     tiles *= 2;
                                 }
-                                let barbarian = self.barbarian_player();
                                 // (City guards, docs/SIEGES.md: the barbarian cities' guards are not counted.)
-                                let barbarian_units = self.map.areas[area].units_per_player[barbarian] - self.area_city_guards(area, barbarian);
+                                let barbarian_units = self.area_wild_units(area);
                                 if barbarian_units == 0 || (unowned_tiles / barbarian_units) > tiles {
                                     let mut chance = d.handicaps[self.handicap].lair_spawn_rate;
                                     chance *= 10000;
@@ -80,7 +79,7 @@ impl Game {
                                     // an animal lair one animal, as in FFH2.
                                     let size = if d.units[unit].animal { 1 } else { self.barbarian_band_size() };
                                     chance /= size;
-                                    if self.soren_rand_num(10000, "Spawn Unit") < chance && !self.plot_is_visible_other_unit(p, barbarian) {
+                                    if self.soren_rand_num(10000, "Spawn Unit") < chance && !self.plot_has_civ_unit(p) {
                                         if size > 1 {
                                             self.plot_spawn_lair_band(p, unit, size);
                                         } else {
@@ -152,16 +151,31 @@ impl Game {
         self.d.improvements[self.map.plots[p].improvement_type?].spawn_unit_type
     }
 
-    /// The lair on `p` spawns a barbarian `unit` (the spawn of C++ `CvPlot::doTurn`).
+    /// Whose lair stands on `p` (`None`: no lair): the wild faction of what it spawns
+    /// ([`Game::wild_player_for`]), Hellfire the Devils'. Who is at peace with it neither clears nor
+    /// explores the lair.
+    pub fn plot_lair_faction(&self, p: PlotIdx) -> Option<PlayerId> {
+        let unit = self.plot_lair_spawn_unit(p)?;
+        let hellfire = self.map.plots[p].improvement_type == self.d.ty::<ImprovementType>("IMPROVEMENT_HELLFIRE");
+        Some(if hellfire { self.devil_player() } else { self.wild_player_for(unit) })
+    }
+
+    /// Does a unit of no wild faction that they see stand on `p`? No lair spawns there.
+    pub(crate) fn plot_has_civ_unit(&self, p: PlotIdx) -> bool {
+        let team = self.barbarian_team();
+        self.plot_any_unit(p, |u| !self.unit_is_barbarian(u) && self.unit_is_visible_to(u, team))
+    }
+
+    /// The lair on `p` spawns `unit` for its faction (the spawn of C++ `CvPlot::doTurn`).
     pub fn plot_spawn_lair_unit(&mut self, p: PlotIdx, unit: UnitType) -> UnitId {
         self.plot_spawn_lair_unit_ai(p, unit, UnitAIType::UNITAI_ATTACK)
     }
 
     /// `plot_spawn_lair_unit` with unit AI `ai` (a start den's guards hold: `UNITAI_CITY_DEFENSE`).
     pub fn plot_spawn_lair_unit_ai(&mut self, p: PlotIdx, unit: UnitType, ai: UnitAIType) -> UnitId {
-        let barbarian = self.barbarian_player();
         let (x, y) = self.map.xy(p);
-        self.player_init_unit(barbarian, unit, x, y, Some(ai), None)
+        let faction = self.plot_lair_faction(p).unwrap_or(self.wild_player_for(unit));
+        self.player_init_unit(faction, unit, x, y, Some(ai), None)
     }
 
     /// C++ `CvPlot::doImprovement` (worked plots): bonus discovery, then `doImprovementUpgrade`.
@@ -1193,9 +1207,8 @@ impl Game {
         //FfH: Added by Kael 08/27/2007
         if let Some(improvement) = self.map.plots[p].improvement_type {
             let info = &d.improvements[improvement];
-            if info.spawn_unit_type.is_some() && !info.permanent {
-                let barbarian_team = self.players[self.barbarian_player()].team;
-                if self.at_war(team, barbarian_team) {
+            if let Some(faction) = self.plot_lair_faction(p).filter(|_| !info.permanent) {
+                if self.at_war(team, self.players[faction].team) {
                     return true;
                 }
             }

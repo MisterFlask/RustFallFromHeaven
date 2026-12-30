@@ -57,7 +57,7 @@ fn check(g: &Game) {
     let mut starts = Vec::new();
     for p in g
         .player_ids()
-        .filter(|&p| g.players[p].alive && p != g.setup.barbarian)
+        .filter(|&p| g.players[p].alive && !g.player_is_barbarian(p))
     {
         let start = g.player_get_starting_plot(p).unwrap();
         assert_eq!(

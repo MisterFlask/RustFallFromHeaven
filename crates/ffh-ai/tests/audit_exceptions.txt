@@ -406,6 +406,7 @@ hard | ffh/events.rs | ev_begin_player_turn | handled | the vaults and golems of
 hard | ffh/events.rs | ev_unit_built | safe | what a building does to the unit just built; the Beast of Agares costs an Infernal city no citizens (production.rs harms_its_city)
 hard | ffh/events.rs | religion_tech_gift ev_religion_spread ev_purge_the_unfaithful | safe | what a religion's founder is given, once, by the rules
 hard | ffh/events.rs | adept_mana_promotions ev_tech_conquest_mode | plain | tables: a civilization's palace mana, a hero's name for the log
+hard | game/setup_init.rs | team_wild_ally | safe | whom of the wild factions a civilization starts at peace with: the AI asks the wars themselves (at_war)
 hard | ffh/events.rs | infernals_new_player ev_mercurian_gate | safe | the start of a civilization, given by the rules
 hard | ffh/game_utils.rs | building_barring_trait | safe | the temples closed to agnostics: part of py_construct_refusal, which city_can_construct and the preview the tech values ask apply; the tech help asks it by itself
 hard | ffh/game_utils.rs | project_barred_to | safe | the two rituals barred to civilizations, for its refusal (city_can_create) and the tech help

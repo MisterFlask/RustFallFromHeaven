@@ -21,7 +21,7 @@ import { TS as S } from "../turn.js";
 import * as T from "../../tiles.js";
 import { stackState, stackFigures } from "../../stacks.js";
 import { isBarbarian } from "../../state.js";
-import { unitSpriteKeys, civShortName, ISO_TABLES } from "../../iso.js";
+import { unitSpriteKeys, civShortName, flagName, ISO_TABLES } from "../../iso.js";
 import { unitStyle } from "../../unit_art.js";
 import { landFormation } from "./formation.js";
 import { hashf, hash32, rng, noise2 } from "../noise.js";
@@ -1143,7 +1143,7 @@ export function dressSpriteStatic(world, map, atlas, env = null) {
         claims.city.add(i);
       }
       const css = teamCss(city.owner);
-      const bk = bannerKey(atlas, css, civShortName(city.owner));
+      const bk = bannerKey(atlas, css, flagName(city.owner));
       const [bx, by] = at(...onLand(world, x, y, ...BANNER_SPOT));
       list.push(card(bk, atlas.info(bk), PX.banner, bx, H(bx, by), -by, { anchor: 5.5 / 40, banner: true, team: hexRgb(cssHex(css)), bias: BIAS.unit, id: idOf(`cb${city.id}`), phase: hashf(city.id, 5) }));
     }
@@ -1351,7 +1351,7 @@ export function dressSpriteUnits(world, map, atlas, buoys = null) {
     // The town already flies the owner's colours. Only visiting units need a second flag.
     if (ownCity) continue;
     // The banner behind the group's left, its cloth above the figures' heads.
-    const bk = bannerKey(atlas, css, civShortName(top.owner));
+    const bk = bannerKey(atlas, css, flagName(top.owner));
     let bx, by;
     if (boating) {
       const lead = spots[0];

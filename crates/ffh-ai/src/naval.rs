@@ -526,7 +526,6 @@ pub fn amphibious_target_in(g: &Game, cache: Option<&crate::forecast::Cache>, p:
         return None;
     }
     let team = g.players[p].team;
-    let barb = g.barbarian_team();
     let preparing = crate::diplomacy::preparing_target(g, team);
     let mut best: Option<Amph> = None;
     for other in g.player_ids() {
@@ -539,7 +538,7 @@ pub fn amphibious_target_in(g: &Game, cache: Option<&crate::forecast::Cache>, p:
         }
         // Barbarians only when we are at war with them; civs when at war or preparing one (a raid war
         // takes no city, docs/RAIDS.md, 13.6).
-        let enemy = if g.player_is_barbarian(other) { g.at_war(team, barb) } else { g.team_at_full_war(team, ot) || preparing == Some(ot) };
+        let enemy = if g.player_is_barbarian(other) { g.at_war(team, ot) } else { g.team_at_full_war(team, ot) || preparing == Some(ot) };
         if !enemy {
             continue;
         }

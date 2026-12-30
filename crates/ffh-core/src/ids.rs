@@ -37,11 +37,11 @@ macro_rules! entity_id {
 }
 
 entity_id!(
-    /// C++ `PlayerTypes`. The barbarian player is the last slot (`Game::barbarian_player()`).
+    /// C++ `PlayerTypes`. The wild factions' slots: `Game::wild_players()`.
     PlayerId(u8)
 );
 entity_id!(
-    /// C++ `TeamTypes`. The barbarian team is the last slot (`Game::barbarian_team()`).
+    /// C++ `TeamTypes`. The wild factions' slots: `Game::wild_teams()`.
     TeamId(u8)
 );
 entity_id!(

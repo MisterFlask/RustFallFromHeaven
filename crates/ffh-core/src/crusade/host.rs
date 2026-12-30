@@ -46,9 +46,10 @@ impl Game {
         let civ = self.player_get_civilization_type(target_leader).expect("crusade target without a civilization");
         self.crusade_activate_host_as(p, civ, name);
 
-        // At war with the barbarians, as every civ.
-        let barbarian = self.barbarian_team();
-        self.crusade_set_host_war(self.players[p].team, barbarian);
+        // At war with the wild factions, as every civ.
+        for wild in self.wild_teams() {
+            self.crusade_set_host_war(self.players[p].team, wild);
+        }
     }
 
     /// Bring slot `p` alive as a host of civilization `civ` named `name`, at war with no one (a

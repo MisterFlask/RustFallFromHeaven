@@ -325,16 +325,17 @@ impl Game {
         }
 
         if self.players[p].human && self.players[p].traits[d.t::<TraitType>("TRAIT_BARBARIAN")] {
-            let barbarian_team = self.players[self.barbarian_player()].team;
             let team = self.players[p].team;
-            if !self.teams[barbarian_team].at_war[team] {
+            // (The Devils, whose allies the Infernals are, turn on them as the Barbarians on others.)
+            if let Some(ally) = self.team_wild_ally(team).filter(|&a| !self.teams[a].at_war[team]) {
                 let runner_up = self.rank_player[1];
                 if 2 * self.player_score[p] >= 3 * self.player_score[runner_up] && game_turn >= 20 {
-                    self.team_declare_war(barbarian_team, team, false, Some(WarPlanType::WARPLAN_TOTAL));
+                    self.team_declare_war(ally, team, false, Some(WarPlanType::WARPLAN_TOTAL));
                     // FFH2's popup TXT_KEY_POPUP_BARBARIAN_DECLARE_WAR, as a message with the
                     // reason (`team_declare_war` logs no barbarian war; a truce refuses it).
-                    if self.teams[barbarian_team].at_war[team] {
-                        self.log.msg(game_turn, Some(p), || "The Barbarians declare war on you: your score is at least 1.5 times the second-ranked player's.".to_string());
+                    if self.teams[ally].at_war[team] {
+                        let name = if ally == self.devil_team() { "Devils" } else { "Barbarians" };
+                        self.log.msg(game_turn, Some(p), || format!("The {name} declare war on you: your score is at least 1.5 times the second-ranked player's."));
                     }
                 }
             }
@@ -986,10 +987,9 @@ impl Game {
 
         if is("BUILDING_INFERNAL_GRIMOIRE") && self.soren_rand_num(100, "Bob") < INFERNAL_GRIMOIRE_BALOR_PERCENT {
             if let Some(plot2) = self.cf_find_clear_plot(None, plot) {
-                let barbarian = self.barbarian_player();
                 let (x2, y2) = self.map.xy(plot2);
                 let balor = d.t::<UnitType>("UNIT_BALOR");
-                self.player_init_unit(barbarian, balor, x2, y2, None, Some(DirectionType::DIRECTION_NORTH));
+                self.player_init_unit(self.devil_player(), balor, x2, y2, None, Some(DirectionType::DIRECTION_NORTH));
                 self.ev_msg(player, "TXT_KEY_MESSAGE_INFERNAL_GRIMOIRE_BALOR");
                 // UI: popup TXT_KEY_POPUP_INFERNAL_GRIMOIRE_BALOR for the active player.
             }
@@ -1253,7 +1253,7 @@ impl Game {
         let d = self.d;
         // UI: tech splash screen for the active player.
 
-        if let Some(player) = p.filter(|&player| player != self.barbarian_player()) {
+        if let Some(player) = p.filter(|&player| !self.player_is_barbarian(player)) {
             self.ev_tech_conquest_mode(player, tech);
 
             if let Some((religion, unit)) = religion_tech_gift(d, tech) {
@@ -1517,7 +1517,7 @@ impl Game {
 
     /// The Infernals' new player, as they arrive ([`Self::infernals_arrive`]; also Carcosa's
     /// holder when no Infernals live, docs/ARMAGEDDON_ENDING.md): played by the AI, it knows the
-    /// world's techs (`world_techs`), makes peace with the barbarians and joins no war.
+    /// world's techs (`world_techs`), makes peace with the Devils and joins no war.
     pub fn infernals_new_player(&mut self) -> PlayerId {
         let d = self.d;
         let world_techs = crate::ffh::cards::world::world_techs(self);
@@ -1534,8 +1534,8 @@ impl Game {
         // And Sailing: they often come to a small island, which their Settlers leave in boats
         // (docs/NAVAL.md, 3.2).
         self.team_set_has_tech(infernal_team, d.t::<TechType>("TECH_SAILING"), true, Some(infernal_player), true, false);
-        let barbarian_team = self.players[self.barbarian_player()].team;
-        self.team_make_peace(infernal_team, barbarian_team, true);
+        // At peace with the Devils, and at war with the other wild factions on both sides.
+        self.team_set_wild_wars(infernal_team);
         // Card: The Falling of the Wings (docs/CARDS.md): -6 attitude between the Infernals and
         // the Scorched Host, when it is in play.
         new_civs_2::scorched_diplomacy(self, infernal_player);
@@ -1637,7 +1637,7 @@ impl Game {
             if let Some(new_unit) = new_unit {
                 let (x, y) = (self.units[unit].x, self.units[unit].y);
                 for _ in 0..3 {
-                    self.player_init_unit(barbarian, new_unit, x, y, None, Some(DirectionType::DIRECTION_NORTH));
+                    self.player_init_unit(self.animal_player(), new_unit, x, y, None, Some(DirectionType::DIRECTION_NORTH));
                 }
                 self.unit_kill(unit, true, None);
             }

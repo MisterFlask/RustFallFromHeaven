@@ -272,21 +272,21 @@ fn promote(g: &mut Game, units: &[UnitId], promotion: &str) {
     }
 }
 
-/// `n` barbarian units of type `unit` guard slot `i`'s site (none with a city on it).
+/// `n` units of type `unit` of the Seal Guardians guard slot `i`'s site (none with a city on it).
 fn guard(g: &mut Game, i: usize, unit: &str, n: usize) -> Vec<UnitId> {
     let at = site(g, i);
     if !clear_site(g, at) {
         return Vec::new();
     }
-    let barbarian = g.barbarian_player();
-    let units = place(g, barbarian, unit, n, at, Some(UnitAIType::UNITAI_CITY_DEFENSE));
+    let guardians = g.guardian_player();
+    let units = place(g, guardians, unit, n, at, Some(UnitAIType::UNITAI_CITY_DEFENSE));
     g.doom.slots[i].guards.extend(&units);
     units
 }
 
 /// As [`guard`], none in a game without barbarians (a demon event's guards come all the same, as
 /// the Horsemen do).
-fn guard_barbarians(g: &mut Game, i: usize, unit: &str, n: usize) {
+fn post_guards(g: &mut Game, i: usize, unit: &str, n: usize) {
     if barbarians_on(g) {
         guard(g, i, unit, n);
     }
@@ -300,16 +300,16 @@ fn truce(g: &mut Game, p: PlayerId, units: Vec<UnitId>, turns: Option<i32>) {
     }
 }
 
-/// The living barbarian unit of type `unit`, or a new one at slot `i`'s site: what its event looses
+/// The Devils' living unit of type `unit`, or a new one at slot `i`'s site: what its event looses
 /// and what must be killed to cleanse it.
 fn loose(g: &mut Game, i: usize, unit: &str) -> UnitId {
     let ty = g.d.t::<UnitType>(unit);
-    let barbarian = g.barbarian_player();
-    let alive = g.players[barbarian].units.iter().copied().find(|&u| g.units.contains(u) && !g.units[u].death_delay && g.units[u].unit_type == ty);
+    let devils = g.devil_player();
+    let alive = g.players[devils].units.iter().copied().find(|&u| g.units.contains(u) && !g.units[u].death_delay && g.units[u].unit_type == ty);
     let u = alive.unwrap_or_else(|| {
         let at = site(g, i);
         let at = if clear_site(g, at) { at } else { spawn_plot_near(g, at).unwrap_or(at) };
-        place(g, barbarian, unit, 1, at, Some(UnitAIType::UNITAI_ATTACK))[0]
+        place(g, devils, unit, 1, at, Some(UnitAIType::UNITAI_ATTACK))[0]
     });
     g.doom.slots[i].units.push(u);
     u
@@ -343,7 +343,7 @@ fn nearest_lair_unit(g: &Game, i: usize) -> String {
 
 fn wild_start(g: &mut Game, i: usize) {
     let unit = nearest_lair_unit(g, i);
-    guard_barbarians(g, i, &unit, 3);
+    post_guards(g, i, &unit, 3);
 }
 
 /// Failed: every lair spawns three of its units at once (where no other civilization's unit
@@ -360,11 +360,10 @@ fn wild_end(g: &mut Game, i: usize, _: Option<UnitId>) {
 }
 
 fn wild_spawn(g: &mut Game) -> Vec<UnitId> {
-    let barbarian = g.barbarian_player();
     let mut out = Vec::new();
     for p in g.map.plot_ids() {
         let Some(unit) = g.plot_lair_spawn_unit(p) else { continue };
-        if !g.plot_is_visible_other_unit(p, barbarian) {
+        if !g.plot_has_civ_unit(p) {
             out.extend((0..3).map(|_| g.plot_spawn_lair_unit(p, unit)));
         }
     }
@@ -377,7 +376,7 @@ fn wild_spawn(g: &mut Game) -> Vec<UnitId> {
 /// Every civilization's living units but the Infernals' take 25% death damage. (The cities'
 /// unhealthiness: `Game::doom_blights`.)
 fn blight_start(g: &mut Game, i: usize) {
-    guard_barbarians(g, i, "UNIT_DISEASED_CORPSE", 3);
+    post_guards(g, i, "UNIT_DISEASED_CORPSE", 3);
     let d = g.d;
     let death = d.t::<DamageType>("DAMAGE_DEATH");
     let infernal = d.ty::<CivilizationType>("CIVILIZATION_INFERNAL");
@@ -475,7 +474,7 @@ fn sea_start(g: &mut Game, i: usize) {
     }
     g.plot_set_improvement_type(at, isle);
     name(g, i, &bed);
-    guard_barbarians(g, i, "UNIT_DROWN", 3);
+    post_guards(g, i, "UNIT_DROWN", 3);
 }
 
 /// Cleansed: the land stays. Failed: the sea returns, except under cities and next to them.
@@ -610,7 +609,7 @@ fn brood_start(g: &mut Game, i: usize) {
         let nest = new_civs_2::spider_nest(g.d);
         g.plot_set_improvement_type(at, nest);
     }
-    guard_barbarians(g, i, "UNIT_GIANT_SPIDER", 3);
+    post_guards(g, i, "UNIT_GIANT_SPIDER", 3);
 }
 
 /// The nest is gone; failed, the Brood is born there (or on the nearest free site). Yggdrasil
@@ -660,7 +659,7 @@ fn hills_near(g: &Game, c: CityId, named: &[PlotIdx]) -> Vec<PlotIdx> {
 /// Names the hills: one drawn within 3 plots of each of the six largest cities that has one (a
 /// city without a hill near it gives its place to the next largest).
 fn volcanic_start(g: &mut Game, i: usize) {
-    guard_barbarians(g, i, "UNIT_FIRE_ELEMENTAL", 2);
+    post_guards(g, i, "UNIT_FIRE_ELEMENTAL", 2);
     let mut hills: Vec<PlotIdx> = Vec::new();
     for c in cities_by_size(g) {
         if hills.len() >= VOLCANOES {
@@ -749,9 +748,9 @@ fn erupt(g: &mut Game, p: PlotIdx) {
 /// Werewolves on them.
 fn moon_start(g: &mut Game, i: usize) {
     let at = site(g, i);
-    let barbarian = g.barbarian_player();
+    let guardians = g.guardian_player();
     let den = if clear_site(g, at) { at } else { spawn_plot_near(g, at).unwrap_or(at) };
-    let alpha = place(g, barbarian, "UNIT_GREATER_WEREWOLF", 1, den, Some(UnitAIType::UNITAI_ATTACK));
+    let alpha = place(g, guardians, "UNIT_GREATER_WEREWOLF", 1, den, Some(UnitAIType::UNITAI_ATTACK));
     promote(g, &alpha, "PROMOTION_HEROIC_STRENGTH");
     promote(g, &alpha, "PROMOTION_HEROIC_DEFENSE");
     for u in alpha {
@@ -763,8 +762,8 @@ fn moon_start(g: &mut Game, i: usize) {
 }
 
 /// Failed: three barbarian Ravenous Werewolves appear next to each civilization's largest city
-/// (not the defiler's), and every barbarian Wolf (and Wolf Pack) becomes a Greater Werewolf. The
-/// Alpha roams, and the unit that defiled the Stones becomes a Greater Werewolf.
+/// (not the defiler's), and every wild Wolf (and Wolf Pack) becomes a Greater Werewolf of
+/// the barbarians'. The Alpha roams with them, and the unit that defiled the Stones becomes a Greater Werewolf.
 fn moon_end(g: &mut Game, i: usize, unit: Option<UnitId>) {
     if cleansed(g, i) {
         return;
@@ -781,12 +780,19 @@ fn moon_end(g: &mut Game, i: usize, unit: Option<UnitId>) {
         place(g, barbarian, "UNIT_RAVENOUS_WEREWOLF", 3, q, Some(UnitAIType::UNITAI_ATTACK));
     }
     let wolves = [d.t::<UnitType>("UNIT_WOLF"), d.t::<UnitType>("UNIT_WOLF_PACK")];
-    let turned: Vec<UnitId> = g.players[barbarian].units.iter().copied().filter(|&u| wolves.contains(&g.units[u].unit_type)).chain(unit).collect();
+    for u in g.doom.slots[i].units.clone() {
+        if g.units.contains(u) && !g.units[u].death_delay {
+            g.wild_unit_joins(u, barbarian);
+        }
+    }
+    let wild = g.wild_players();
+    let turned: Vec<UnitId> = wild.iter().flat_map(|&p| g.players[p].units.iter()).copied().filter(|&u| wolves.contains(&g.units[u].unit_type)).chain(unit).collect();
     for u in turned {
         if !g.units.contains(u) || g.units[u].death_delay {
             continue;
         }
-        let (x, y, owner) = (g.units[u].x, g.units[u].y, g.units[u].owner);
+        let (x, y) = (g.units[u].x, g.units[u].y);
+        let owner = if g.unit_is_barbarian(u) { barbarian } else { g.units[u].owner };
         let w = g.player_init_unit(owner, greater, x, y, None, None);
         g.unit_convert(w, u);
     }
@@ -815,7 +821,7 @@ fn horseman_end(g: &mut Game, i: usize, _: Option<UnitId>) {
 // The Blade Returns (50), at Letum Frigus.
 
 fn blade_start(g: &mut Game, i: usize) {
-    guard_barbarians(g, i, "UNIT_GREATER_WEREWOLF", 4);
+    post_guards(g, i, "UNIT_GREATER_WEREWOLF", 4);
 }
 
 /// Cleansed: the Godslayer is destroyed. Failed: it lies at Letum Frigus for whoever takes it, or
@@ -838,8 +844,8 @@ fn blade_end(g: &mut Game, i: usize, unit: Option<UnitId>) {
 // The Falling of the Wings (60), at the Pyre of the Seraphic.
 
 /// The Scorched Host descends beside the Pyre, with Sariel; with no room for it anywhere, Sariel
-/// comes alone, a barbarian. Fire Elementals guard the Pyre: barbarians, so that whoever comes to break
-/// the seal need not be at war with the Host.
+/// comes alone, among the Devils. Fire Elementals of the Seal Guardians guard the Pyre, so that whoever
+/// comes to break the seal need not be at war with the Host.
 fn wings_start(g: &mut Game, i: usize) {
     let at = site(g, i);
     match new_civs_2::fire_scorched_host(g, at) {
@@ -857,7 +863,7 @@ fn wings_start(g: &mut Game, i: usize) {
 /// -1 food on every tile, and no healing outside cities (`Game::doom_night_strikes`): every tile's
 /// yield is computed again.
 fn night_start(g: &mut Game, i: usize) {
-    guard_barbarians(g, i, "UNIT_WRAITH", 3);
+    post_guards(g, i, "UNIT_WRAITH", 3);
     update_yields(g, |_, _| true);
 }
 
@@ -918,7 +924,7 @@ const METEORS: usize = 10;
 fn sky_start(g: &mut Game, i: usize) {
     let at = site(g, i);
     g.map.plots[at].min_level = -1;
-    guard_barbarians(g, i, "UNIT_FIRE_ELEMENTAL", 3);
+    post_guards(g, i, "UNIT_FIRE_ELEMENTAL", 3);
     let cities: Vec<PlotIdx> = cities_by_size(g).into_iter().take(METEORS).map(|c| g.city_plot(c)).collect();
     name(g, i, &cities);
 }
@@ -1041,7 +1047,7 @@ fn wrath_end(g: &mut Game, i: usize, _: Option<UnitId>) {
 
 /// The cities that would secede are named.
 fn sundering_start(g: &mut Game, i: usize) {
-    guard_barbarians(g, i, "UNIT_CHAMPION", 3);
+    post_guards(g, i, "UNIT_CHAMPION", 3);
     let cities = sundering::sundering_cities(g);
     name(g, i, &cities);
 }
@@ -1058,15 +1064,16 @@ fn sundering_end(g: &mut Game, i: usize, _: Option<UnitId>) {
 // Apocalypse (100), the final event, at the Seven Pines.
 
 /// The guards: the Avatar of Wrath, if he lives and nobody has him, and a demon Champion for each
-/// event that failed (at least two).
+/// event that failed (at least two). He joins the Seal Guardians, so that the Infernals, at peace
+/// with the Devils, can fight him too.
 fn final_start(g: &mut Game, i: usize) {
     let failed = g.doom_tally().1;
     let guards = guard(g, i, "UNIT_CHAMPION", failed.max(FINAL_GUARDS));
     promote(g, &guards, "PROMOTION_DEMON");
     let wrath = g.d.t::<UnitType>("UNIT_WRATH");
-    let barbarian = g.barbarian_player();
-    let avatar = g.players[barbarian].units.iter().copied().find(|&u| !g.units[u].death_delay && g.units[u].unit_type == wrath);
+    let avatar = g.players[g.devil_player()].units.iter().copied().find(|&u| !g.units[u].death_delay && g.units[u].unit_type == wrath);
     if let Some(u) = avatar.filter(|_| !guards.is_empty()) {
+        let u = g.wild_unit_joins(u, g.guardian_player());
         let (x, y) = g.map.xy(site(g, i));
         g.unit_set_xy(u, x, y, false);
         if g.units.contains(u) {
@@ -1389,7 +1396,7 @@ mod tests {
         let at = open_land(&g)[0];
         let i = start(&mut g, BLADE_RETURNS, 0, at);
         let barbarian = g.barbarian_player();
-        assert_eq!(count(&g, at, barbarian, "UNIT_GREATER_WEREWOLF"), 4);
+        assert_eq!(count(&g, at, g.guardian_player(), "UNIT_GREATER_WEREWOLF"), 4);
         let saved = g.save();
         cleanse(&mut g, i);
         assert_eq!(count(&g, at, barbarian, "EQUIPMENT_GODSLAYER"), 0);
@@ -1589,12 +1596,48 @@ mod tests {
         assert_eq!(g.plot_see_from_level(pit, team), g.plot_see_from_level(hill, team));
     }
 
+    /// The guards are the Seal Guardians', whom the Infernals and a barbarian ally must fight too, and
+    /// join the wild faction of their kind once the seal's event is over.
+    #[test]
+    fn seal_guards_fight_everyone_and_then_join_their_kind() {
+        for (key, unit, home) in [(HELLFIRE, "UNIT_CHAMPION", 2), (BROOD, "UNIT_GIANT_SPIDER", 1), (BLADE_RETURNS, "UNIT_GREATER_WEREWOLF", 0)] {
+            let mut g = game(2);
+            let at = open_land(&g)[0];
+            let i = start(&mut g, key, 0, at);
+            let guards = count(&g, at, g.guardian_player(), unit);
+            assert!(guards > 0, "{key}");
+            let infernals = g.infernals_new_player();
+            for p in [infernals, civ(&g, 0)] {
+                assert!(g.at_war(g.players[p].team, g.players[g.guardian_player()].team));
+            }
+            cleanse(&mut g, i);
+            assert!(g.players[g.guardian_player()].units.iter().all(|&u| g.units[u].death_delay), "{key}");
+            assert_eq!(count(&g, at, g.wild_players()[home], unit), guards, "{key}");
+        }
+    }
+
+    /// The Avatar of Wrath, the Devils' in the world, guards the final site as a Seal Guardian: the
+    /// Infernals, at peace with the Devils, can fight him there. The event he came with still runs.
+    #[test]
+    fn the_avatar_guards_the_last_seal_with_the_guardians() {
+        let mut g = game(2);
+        let land = open_land(&g);
+        let w = start(&mut g, "DOOM_WRATH", 0, land[0]);
+        let avatar = g.doom.slots[w].units[0];
+        assert_eq!(g.units[avatar].owner, g.devil_player());
+        let i = start(&mut g, "DOOM_APOCALYPSE", 0, land[5]);
+        assert!(g.doom.slots[w].running());
+        let now = g.doom.slots[w].units[0];
+        assert!(g.doom.slots[i].guards.contains(&now));
+        assert_eq!((g.units[now].owner, g.unit_plot(now)), (g.guardian_player(), land[5]));
+    }
+
     #[test]
     fn the_hell_gate_turns_the_land_until_it_closes() {
         let mut g = game(2);
         let well = open_land(&g)[0];
         let i = start(&mut g, HELLFIRE, 0, well);
-        assert_eq!(count(&g, well, g.barbarian_player(), "UNIT_CHAMPION"), 3);
+        assert_eq!(count(&g, well, g.guardian_player(), "UNIT_CHAMPION"), 3);
         let demon = g.d.t::<PromotionType>("PROMOTION_DEMON");
         assert!(g.doom.slots[i].guards.iter().all(|&u| g.units[u].has_promotion[demon]));
         for _ in 0..3 {

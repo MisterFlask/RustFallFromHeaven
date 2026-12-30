@@ -52,8 +52,7 @@ fn facts(g: &Game, c: CityId) -> CityFacts {
     let p = city.owner;
     let pl = &g.players[p];
     let team = pl.team;
-    let barb = g.barbarian_team();
-    let civ_war = g.teams.keys().any(|t| t != team && t != barb && g.teams[t].alive_count > 0 && g.at_war(team, t));
+    let civ_war = g.teams.keys().any(|t| t != team && !g.team_is_barbarian(t) && g.teams[t].alive_count > 0 && g.at_war(team, t));
     CityFacts {
         n_cities: pl.cities.len() as i32,
         pop: city.population,

@@ -1573,7 +1573,9 @@ impl Game {
         //FfH: Added by Kael 10/26/2007 (to prevent spinlocks when always hostile units attack barbarian allied teams)
         if self.unit_is_always_hostile(u, plot) {
             // Card: Judgment of Junil (docs/CARDS.md): not toward a team under truce with its own.
-            if Some(our_team) != team && !team.is_some_and(|t| self.team_has_truce(our_team, t)) {
+            // (The wild factions leave one another alone, docs/BARBARIANS.md.)
+            let wild = self.team_is_barbarian(our_team) && team.is_some_and(|t| self.team_is_barbarian(t));
+            if Some(our_team) != team && !wild && !team.is_some_and(|t| self.team_has_truce(our_team, t)) {
                 return true;
             }
         }

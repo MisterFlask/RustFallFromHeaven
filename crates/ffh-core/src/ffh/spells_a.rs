@@ -1222,9 +1222,8 @@ fn spell_create_den(g: &mut Game, caster: UnitId, den: &str, animal: &str) {
     if let Some(p2) = find_clear_plot(g, None, pl) {
         let (x2, y2) = (g.map.plots[p2].x, g.map.plots[p2].y);
         g.unit_set_xy(caster, x2, y2, false);
-        let barbarian = g.barbarian_player();
         let (x, y) = (g.map.plots[pl].x, g.map.plots[pl].y);
-        let new_unit = init_unit(g, barbarian, unit, x, y);
+        let new_unit = init_unit(g, g.wild_player_for(unit), unit, x, y);
         g.unit_convert(new_unit, caster);
     }
 }
@@ -1699,7 +1698,7 @@ fn spell_entertain(g: &mut Game, caster: UnitId, _call: &PyCall) {
 /// `reqEscape(caster)`.
 fn req_escape(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
     let p = g.units[caster].owner;
-    if p == g.barbarian_player() {
+    if g.player_is_barbarian(p) {
         return Some(SpellUnmet::Barbarian);
     }
     if !g.players[p].human && g.units[caster].damage >= 50 {
@@ -1735,8 +1734,8 @@ fn req_explore_lair(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnm
     }
     let pl = g.unit_plot(caster);
     if !g.plot_is_water(pl) {
-        let barbarian_team = g.players[g.barbarian_player()].team;
-        if !caster_at_war(g, caster, barbarian_team) {
+        let faction = g.plot_lair_faction(pl).unwrap_or(g.barbarian_player());
+        if !caster_at_war(g, caster, g.players[faction].team) {
             return Some(SpellUnmet::NotAtWarWithBarbarians);
         }
     }

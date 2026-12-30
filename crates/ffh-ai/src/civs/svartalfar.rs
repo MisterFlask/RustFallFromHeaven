@@ -70,7 +70,7 @@ fn kidnap_target(g: &Game, p: PlayerId) -> Option<TeamId> {
     let ours = g.team_get_power(team, true);
     g.teams
         .keys()
-        .filter(|&t| t != team && t != g.barbarian_team() && g.teams[t].alive_count > 0 && !g.team_is_a_vassal(t) && holds(t))
+        .filter(|&t| t != team && !g.team_is_barbarian(t) && g.teams[t].alive_count > 0 && !g.team_is_a_vassal(t) && holds(t))
         .map(|t| (g.team_get_power(t, true), t))
         .filter(|&(theirs, _)| theirs <= ours)
         .min()

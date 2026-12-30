@@ -459,9 +459,8 @@ fn add_unit_once(g: &mut Game, unit: UnitType) {
 /// plot, if it is a real plot (`if pPlot.isNone() == False`).
 fn barbarian_unit_at_data_plot(g: &mut Game, data: &EventTriggeredData, unit: UnitType) {
     if let Some(plot) = data_plot(g, data) {
-        let barbarian = g.barbarian_player();
         let (x, y) = g.map.xy(plot);
-        init_unit(g, barbarian, unit, x, y);
+        init_unit(g, g.wild_player_for(unit), unit, x, y);
     }
 }
 
@@ -842,7 +841,8 @@ fn do_armageddon_hellfire(g: &mut Game, _data: &EventTriggeredData, p: PlayerId)
     let hellfire = d.t::<ImprovementType>("IMPROVEMENT_HELLFIRE");
     let hellfire_chance = d.defines.hellfire_chance;
     let infernal = d.t::<CivilizationType>("CIVILIZATION_INFERNAL");
-    let mut player = g.barbarian_player();
+    // (Demon Champions: the Devils' while no Infernals live.)
+    let mut player = g.devil_player();
     for p2 in g.player_ids() {
         if g.players[p2].alive && !g.player_is_crusade_host(p2) && g.player_get_civilization_type(p2) == Some(infernal) {
             player = p2;
@@ -1410,9 +1410,8 @@ fn do_great_beast_leviathan(g: &mut Game, _data: &EventTriggeredData, _p: Player
         }
         if best_value != -1 {
             if let Some(plot) = best_plot {
-                let barbarian = g.barbarian_player();
                 let (x, y) = g.map.xy(plot);
-                init_unit(g, barbarian, unit, x, y);
+                init_unit(g, g.wild_player_for(unit), unit, x, y);
             }
         }
     }
@@ -1726,10 +1725,9 @@ fn do_pig_giant3(g: &mut Game, _event: EventType, data: &EventTriggeredData) {
     let Some(city) = data_city(g, data) else { return };
     let city_plot = g.city_plot(city);
     if let Some(plot) = g.cf_find_clear_plot(None, city_plot) {
-        let barbarian = g.barbarian_player();
         let (x, y) = g.map.xy(plot);
         let giant = d.t::<UnitType>("UNIT_HILL_GIANT");
-        let unit = g.player_init_unit(barbarian, giant, x, y, Some(UnitAIType::UNITAI_ATTACK_CITY_LEMMING), SOUTH);
+        let unit = g.player_init_unit(g.wild_player_for(giant), giant, x, y, Some(UnitAIType::UNITAI_ATTACK_CITY_LEMMING), SOUTH);
         g.unit_set_has_promotion(unit, d.t::<PromotionType>("PROMOTION_COMMANDO"), true);
     }
 }
@@ -1972,10 +1970,9 @@ fn apply_shrine_camulos2(g: &mut Game, _event: EventType, data: &EventTriggeredD
         let Some(city) = city else { return };
         let city_plot = g.city_plot(city);
         if let Some(plot) = g.cf_find_clear_plot(None, city_plot) {
-            let barbarian = g.barbarian_player();
             let (x, y) = g.map.xy(plot);
             let pit_beast = g.d.t::<UnitType>("UNIT_PIT_BEAST");
-            let unit = init_unit(g, barbarian, pit_beast, x, y);
+            let unit = init_unit(g, g.wild_player_for(pit_beast), pit_beast, x, y);
             g.unit_attack(unit, city_plot);
         }
     }
@@ -2084,9 +2081,8 @@ fn do_spider_mine3(g: &mut Game, _event: EventType, data: &EventTriggeredData) {
     // NULL plot: getNumUnits() is -1.
     let Some(plot) = data_plot(g, data) else { return };
     if g.map.plots[plot].units.is_empty() {
-        let barbarian = g.barbarian_player();
         let (x, y) = g.map.xy(plot);
-        init_unit(g, barbarian, d.t::<UnitType>("UNIT_GIANT_SPIDER"), x, y);
+        init_unit(g, g.animal_player(), d.t::<UnitType>("UNIT_GIANT_SPIDER"), x, y);
     }
 }
 

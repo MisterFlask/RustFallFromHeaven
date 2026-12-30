@@ -382,9 +382,10 @@ impl Game {
         false
     }
 
-    /// C++ `CvTeam::isBarbarian`.
+    /// Is `t` a wild faction's team (C++ `CvTeam::isBarbarian`; [`Game::player_is_barbarian`])?
+    #[inline]
     pub fn team_is_barbarian(&self, t: TeamId) -> bool {
-        t == self.barbarian_team()
+        self.wild_teams().contains(&t)
     }
 
     /// C++ `CvTeam::isMinorCiv` (all member players are minor civs; false without members).

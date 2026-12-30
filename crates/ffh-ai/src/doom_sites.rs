@@ -118,12 +118,11 @@ fn taken(g: &Game, p: PlayerId, grp: GroupId, q: PlotIdx, beside: bool) -> bool 
 
 /// The combat units of other teams on `q` that `p` knows of: those it is at war with, and one it is
 /// at peace with.
-fn occupants(g: &Game, p: PlayerId, i: usize, q: PlotIdx) -> (Vec<UnitId>, Option<UnitId>) {
+fn occupants(g: &Game, p: PlayerId, q: PlotIdx) -> (Vec<UnitId>, Option<UnitId>) {
     let team = g.players[p].team;
     let there = g.map.plots[q].units.iter().copied().filter(|&u| g.unit_get_team(u) != team && g.unit_can_fight(u) && known_threat(g, p, u));
     let (war, peace): (Vec<UnitId>, Vec<UnitId>) = there.partition(|&u| g.at_war(team, g.unit_get_team(u)));
-    let defile = wish(g, p, i) == Wish::Defile;
-    (war, peace.into_iter().find(|&u| !(defile && g.doom_lets_break(i, team, u))))
+    (war, peace.first().copied())
 }
 
 /// `u` starts to break or restore seal `i` where it stands, unless another of ours is at it already: it
@@ -220,7 +219,7 @@ fn see_to(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, i: usize) -> bool
     if left <= ACT_TURNS || taken(g, p, grp, site, false) {
         return false;
     }
-    let (enemies, neutral) = occupants(g, p, i, site);
+    let (enemies, neutral) = occupants(g, p, site);
     if let Some(n) = neutral {
         return g.doom.slots[i].threshold == FINAL && fight_for_the_final(g, v, grp, u, i, n);
     }
@@ -345,12 +344,12 @@ pub(crate) fn squad(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool
         }
         let (gx, gy) = g.map.xy(goal);
         let (x, y) = g.map.xy(here);
-        let fights = !occupants(g, p, i, goal).0.is_empty();
+        let fights = !occupants(g, p, goal).0.is_empty();
         if fights && g.plot_distance(x, y, gx, gy) <= 1 && !g.plot_is_water(here) {
             if go_for(g, v, grp, u, goal, 1, turns > 1) {
                 g.tel_decision(p, "doom_site", "squad", "fights", i as i64, String::new);
             } else {
-                crate::trace!(g, p, "seal squad {:?} ({} fighters) waits beside {}: {} guards too strong", grp, fighters(g, grp), g.doom_slot_name(i), occupants(g, p, i, goal).0.len());
+                crate::trace!(g, p, "seal squad {:?} ({} fighters) waits beside {}: {} guards too strong", grp, fighters(g, grp), g.doom_slot_name(i), occupants(g, p, goal).0.len());
                 g.tel_decision(p, "doom_site", "squad", "guards_too_strong", i as i64, String::new);
                 hold(g, grp);
             }
@@ -425,9 +424,9 @@ fn next_seal(g: &Game, v: &View, grp: GroupId, here: PlotIdx, home: bool) -> Opt
         } else {
             site
         };
-        let (enemies, neutral) = occupants(g, v.p, i, goal);
+        let (enemies, neutral) = occupants(g, v.p, goal);
         let beside = waits || !enemies.is_empty() || neutral.is_some();
-        let Some((to, flags, walk)) = way(g, v, grp, i, here, goal, beside) else { continue };
+        let Some((to, flags, walk)) = way(g, v, grp, here, goal, beside) else { continue };
         let in_time = if waits { !home || turns <= walk + LEAD_TURNS } else { walk + if goal == site { ACT_TURNS } else { 0 } <= turns };
         if in_time {
             return Some((i, goal, (to != here).then_some((to, flags))));
@@ -445,7 +444,7 @@ fn due_in(g: &Game, i: usize) -> i32 {
 /// The way of `grp` from `here` to `goal`, or to the best plot `beside` it: the plot, the move's flags,
 /// and its turns (0: there). By land, else in boats; once at sea it sails on past a warship in sight
 /// (turned back each time one showed, it never arrived).
-fn way(g: &Game, v: &View, grp: GroupId, i: usize, here: PlotIdx, goal: PlotIdx, beside: bool) -> Option<(PlotIdx, i32, i32)> {
+fn way(g: &Game, v: &View, grp: GroupId, here: PlotIdx, goal: PlotIdx, beside: bool) -> Option<(PlotIdx, i32, i32)> {
     let (gx, gy) = g.map.xy(goal);
     let (x, y) = g.map.xy(here);
     let far = |q: PlotIdx| {
@@ -459,7 +458,7 @@ fn way(g: &Game, v: &View, grp: GroupId, i: usize, here: PlotIdx, goal: PlotIdx,
         }
         plots = (0..DirectionType::NUM)
             .filter_map(|d| g.plot_direction(gx, gy, DirectionType::from_usize(d)))
-            .filter(|&q| !g.plot_is_water(q) && !g.plot_is_impassable(q) && g.map.plots[q].area == g.map.plots[goal].area && occupants(g, v.p, i, q).0.is_empty())
+            .filter(|&q| !g.plot_is_water(q) && !g.plot_is_impassable(q) && g.map.plots[q].area == g.map.plots[goal].area && occupants(g, v.p, q).0.is_empty())
             .collect();
         plots.sort_by_key(|&q| (far(q), q));
         plots.truncate(PLOTS_ASKED);

@@ -49,6 +49,25 @@ Read: nothing broad moved. The AI does not turn the cheaper soldiers into more o
 its counts come from quotas, not from price. Massed squads do not slow the turn here (they did on
 2026-11-23: "Five wrong uses of this game's own rules", item 4).
 
+## The barbarians split in four, and the Horsemen's attacks (2026-12-30; kept)
+
+The rules change (docs/BARBARIANS.md, "Four factions") moved no pressure: over 24 games to turn 100 (seeds
+41-64, six civilizations) the wild units went from 111.7 to 113.7 a game, the wild cities from 7.7 to 7.9; the
+animals fell from 10.0 to 8.1 only in games with a Clan or Doviello leader, who now clear dens.
+
+What it exposed: a Horseman, now the Devils', no longer falls in with the Barbarians' bands he meets, and a
+lone barbarian attacks on the duel odds of its head, so he threw himself at a city's whole squad and died,
+which restores his seal. Over 8 games (seeds 11-18) the Horsemen and the Avatar were killed in time in 7 of 11
+events, against 2 of 12 before. A unit an event let loose now decides as a band does, on the battle forecast
+(`units::band_units`). The same 8 games after it: 1 of 8
+Horsemen killed in time (2 of 8 before the split). The Avatar of Wrath still falls more often (3 of 4, from 0
+of 4): he leads squads of his own Ira into cities and dies after winning battles there, which is left as it is.
+
+Seals over those 8 games: 31 restored and 33 broken, from 14 and 50. The Infernals and the leaders with the
+Barbarian trait no longer walk past the guards, so the late seals (Hellfire, the Sundering, the Sky Falls,
+Volcanic Spring) stay whole until somebody they would hurt restores them. One game of 8 averted Armageddon,
+from none.
+
 ## The breakers' seal squads (2026-12-30; kept)
 
 The owner asked for the Elohim's squad (next entry) for the Sheaim and the Infernals too. Same 8 games
