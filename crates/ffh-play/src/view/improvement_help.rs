@@ -292,7 +292,8 @@ mod tests {
         assert_eq!(pool.matches("Cures Withered").count(), 1, "{pool}");
         let pyre = effects_of("IMPROVEMENT_PYRE_OF_THE_SERAPHIC");
         assert!(pyre.contains("Explore Lair: a unit here may explore it") && pyre.contains("Fire Elemental"), "{pyre}");
-        assert!(effects_of("IMPROVEMENT_SEVEN_PINES").contains("Halves the Armageddon Counter"));
+        let pines = effects_of("IMPROVEMENT_SEVEN_PINES");
+        assert!(pines.contains("Forces peace") && !pines.contains("Armageddon Counter"), "{pines}");
         assert!(effects_of("IMPROVEMENT_RING_OF_CARCER").contains("the unit that enters captures her and breaks the Ring"));
     }
 

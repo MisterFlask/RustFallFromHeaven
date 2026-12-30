@@ -267,6 +267,11 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   casters gain experience as every other leader's do. Why: Potency gave nothing before the first caster
   was trained, about turn 100 for an AI. Spiritual still gives its disciples Potency. Casters of a game
   saved before it keep the Potency they have, and no Adept is added to it.
+- **The Seven Pines' Peace no longer halves the Armageddon Counter** (2026-12-30, the owner's request): they
+  are the last seal's site, and it still ends the wars. Corlindale's Peace, which costs him his life, halves it.
+- **The last seal takes 10 turns to restore or break** (6 on Quick; the others 3), and another unit of the
+  player's on the site goes on when the one at work dies (2026-12-30, the owner's request for a showdown;
+  docs/ARMAGEDDON_EVENTS.md).
 - **The barbarians are four factions**: Barbarians, Animals, Devils, and Seal Guardians (2026-12-30, the owner's
   request; docs/BARBARIANS.md, "Four factions"). The Barbarian trait brings peace with the Barbarians alone, and
   the Infernals' with the Devils instead, so both now fight a seal's guards like anybody else. FFH2 has one

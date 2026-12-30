@@ -599,7 +599,7 @@ fn doom_actions(v: &Viewer, units: &[UnitId]) -> Vec<(bool, Json, Json)> {
     let Some((c, _)) = slot.and_then(|i| g.doom_slot_card(i)) else { return Vec::new() };
     let text = |suffix: &str| crate::names::text(d, &format!("TXT_KEY_{}_{suffix}", c.key)).to_string();
     use ffh_core::deck::doom::DoomState;
-    let turns = ffh_core::deck::doom::ACT_TURNS;
+    let turns = slot.map_or(0, |i| g.doom_act_turns(i));
     let gains = |end| slot.and_then(|i| crate::view::cards::reward_lines(g, g.units[first].owner, i, end));
     [false, true]
         .into_iter()

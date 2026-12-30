@@ -8,7 +8,7 @@
 //! - **Start:** when the counter first reaches the threshold. Everyone is told and sees the site,
 //!   and its guards appear on it.
 //! - **End:** *cleansed* or *failed*, for good. A land combat unit that stands on the site for
-//!   [`ACT_TURNS`] turns cleanses the event for everyone, or defiles it: the event fails at once,
+//!   [`ACT_TURNS`] turns ([`FINAL_ACT_TURNS`] for the final event) cleanses the event for everyone, or defiles it: the event fails at once,
 //!   and the defiler is rewarded. Some events are cleansed by killing what came out of the site.
 //!   An event that nobody ended in [`Game::doom_event_turns`] turns fails.
 //! - **The tally:** with more than half of the ordinary events cleansed, the final event starts
@@ -57,8 +57,13 @@ pub const SLOTS: [i32; 9] = [20, 30, 40, 50, 60, 70, 80, 90, 100];
 /// The final event's threshold.
 pub const FINAL: i32 = 100;
 
-/// The turns a unit stands on a site to cleanse or defile its event, at every speed.
+/// The turns a unit stands on a site to cleanse or defile its event, at every speed
+/// ([`Game::doom_act_turns`]).
 pub const ACT_TURNS: i32 = 3;
+
+/// The same for the final event, at Normal speed (scaled as [`EVENT_TURNS`]): long enough for the
+/// others to come and fight for the site.
+pub const FINAL_ACT_TURNS: i32 = 10;
 
 /// The research for ending an event with a unit of one's own: this for the first slot's, twice this
 /// for the second's, and so on, at every game speed. Little on purpose: most civilizations end an
@@ -213,6 +218,15 @@ impl Game {
         let rate = 10000 * if double { 2 } else { 1 } / turns;
         let times = if double { " × 2" } else { "" };
         vec![format!("Per turn: 100 ÷ {turns} turns{times} = +{}.{:02}.", rate / 100, rate % 100)]
+    }
+
+    /// The turns a unit stands on slot `i`'s site to cleanse or defile its event.
+    pub fn doom_act_turns(&self, i: usize) -> i32 {
+        if self.doom.slots[i].threshold == FINAL {
+            (FINAL_ACT_TURNS * self.d.game_speeds[self.game_speed_type()].victory_delay_percent / 100).max(ACT_TURNS)
+        } else {
+            ACT_TURNS
+        }
     }
 
     /// The turns an event runs at this game's speed ([`EVENT_TURNS`] at Normal).
@@ -669,8 +683,8 @@ impl Game {
         self.doom_blocker(self.unit_get_team(u), site).map(|b| DoomActRefusal::Blocked(self.units[b].owner))
     }
 
-    /// `u` starts to cleanse (or `defile`) the event where it stands: done after [`ACT_TURNS`]
-    /// turns there. It has no moves left this turn, and sleeps. It takes the place of another unit
+    /// `u` starts to cleanse (or `defile`) the event where it stands: done after
+    /// [`Game::doom_act_turns`] turns there. It has no moves left this turn, and sleeps. It takes the place of another unit
     /// of its team, and of what it was doing itself. Refused, nothing changes.
     pub fn unit_doom_act(&mut self, u: UnitId, defile: bool) -> Result<(), DoomActRefusal> {
         if let Some(r) = self.unit_doom_act_refusal(u, defile) {
@@ -684,7 +698,8 @@ impl Game {
         let team = self.unit_get_team(u);
         let others: Vec<SiteAct> = self.doom.slots[i].acts.iter().copied().filter(|a| self.units.contains(a.unit) && self.unit_get_team(a.unit) != team).collect();
         self.doom.slots[i].acts = others;
-        self.doom.slots[i].acts.push(SiteAct { unit: u, defile, left: ACT_TURNS });
+        let turns = self.doom_act_turns(i);
+        self.doom.slots[i].acts.push(SiteAct { unit: u, defile, left: turns });
         self.unit_finish_moves(u);
         if let Some(g) = self.units[u].group {
             self.group_clear_mission_queue(g);
@@ -693,7 +708,7 @@ impl Game {
         let (turn, seal, who) = (self.game_turn(), self.doom_seal_name(i), self.player_get_name(self.units[u].owner));
         let xy = self.map.xy(site);
         let verb = if defile { "break" } else { "restore" };
-        self.log.msg_doom(turn, Some(xy), DoomNews::Act, || format!("{who} begins to {verb} {seal}: {ACT_TURNS} turns."));
+        self.log.msg_doom(turn, Some(xy), DoomNews::Act, || format!("{who} begins to {verb} {seal}: {turns} turns."));
         Ok(())
     }
 
@@ -784,9 +799,19 @@ impl Game {
                 self.doom_end(i, DoomState::Cleansed, by, None);
             }
         }
-        if self.unit_doom_acting(u).is_some() {
-            self.doom_cancel_act(u);
+        if let Some((i, _)) = self.unit_doom_acting(u) {
+            match self.doom_successor(i, u) {
+                Some(next) => self.doom.slots[i].acts.iter_mut().filter(|a| a.unit == u).for_each(|a| a.unit = next),
+                None => self.doom_cancel_act(u),
+            }
         }
+    }
+
+    /// Who goes on with what the dead `u` did at slot `i`'s site, with the turns it had left: another
+    /// unit of its player there that could do it.
+    fn doom_successor(&self, i: usize, u: UnitId) -> Option<UnitId> {
+        let (owner, site) = (self.units.get(u)?.owner, self.doom.slots[i].site?);
+        self.map.plots[site].units.iter().copied().find(|&o| o != u && self.units[o].owner == owner && !self.units[o].death_delay && self.unit_can_hold_site(o))
     }
 
     /// The wild faction the unit `u` is of when it guards no seal: by its type
@@ -1004,6 +1029,38 @@ mod tests {
             assert_eq!(g.doom_tally(), if defile { (0, 1) } else { (1, 0) });
             assert_eq!(g.unit_doom_act(u, false), Err(DoomActRefusal::NoEvent));
         }
+    }
+
+    /// The final event takes longer, by the game's speed; the others take as long at every speed.
+    #[test]
+    fn the_last_seal_takes_longer() {
+        let mut g = game();
+        let last = g.doom.slots.len() - 1;
+        let mut last_turns = |speed: &str| {
+            g.setup.game_speed = g.d.t(speed);
+            assert_eq!(g.doom_act_turns(0), ACT_TURNS);
+            assert!(g.doom_act_turns(last) * 2 < g.doom_event_turns(), "time left to win the site");
+            g.doom_act_turns(last)
+        };
+        assert_eq!(last_turns("GAMESPEED_NORMAL"), FINAL_ACT_TURNS);
+        assert_eq!(last_turns("GAMESPEED_QUICK"), 6);
+    }
+
+    /// The unit at work dies: another of its player there goes on with the turns left; with none, it
+    /// is over.
+    #[test]
+    fn another_unit_there_goes_on_when_the_one_at_work_dies() {
+        let mut g = game();
+        g.global_counter = 0;
+        let (i, site) = blight(&mut g);
+        let p = PlayerId(0);
+        let (u, next) = (warrior(&mut g, p, site), warrior(&mut g, p, site));
+        g.unit_doom_act(u, false).unwrap();
+        g.doom_do_turn();
+        g.unit_kill(u, false, None);
+        assert_eq!(g.unit_doom_acting(next).map(|(j, a)| (j, a.defile, a.left)), Some((i, false, ACT_TURNS - 1)));
+        g.unit_kill(next, false, None);
+        assert!(g.doom.slots[i].acts.is_empty() && g.doom.slots[i].running());
     }
 
     #[test]

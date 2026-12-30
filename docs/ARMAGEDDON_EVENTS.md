@@ -117,7 +117,9 @@ The leader and the Elohim are natural allies, and an overtaken leader changes si
 - **Start:** the counter reaches the threshold. Everyone is told, and the site is revealed to all.
   Seal Guardians appear on it; units there move to the nearest tile.
 - **30 turns** (Normal; 20 Quick) to cleanse it. Then it fails.
-- **Cleanse:** a land combat unit stands on the site for 3 turns. The event ends for everyone.
+- **Cleanse:** a land combat unit stands on the site for 3 turns, 10 at the last seal (Normal; 6 Quick), so
+  that the others have time to come and fight for it (the owner, 2026-12-30). The event ends for everyone.
+  When the unit dies, another of its player there goes on with the turns left.
 - **Defile:** the same, but the event fails at once, and the defiler gets the reward named below.
 - Everyone sees who has begun which, and the turns left. Leaving the tile or losing the unit cancels
   it, and so does a combat unit of another civilization on the tile: standing there blocks.
@@ -335,7 +337,7 @@ An event was at first only a line in the messages and a tint on the map. How the
   marked on the map with the turns left, and the tiles it names tinted, with notes in their tooltips.
 - **Something happens:** an alert when anyone begins or stops cleansing or defiling, when an event
   ends and how, and when Armageddon can no longer be averted. Each is in Messages too.
-- **At the site:** the orders `Restore seal (3 turns)` and `Break seal (3 turns)`, each with its result.
+- **At the site:** the orders `Restore seal (3 turns)` and `Break seal (3 turns)` (more at the last seal), each with its result.
 - **The counter:** its tooltip has the tally, the events under way, and when the next one comes.
 - **The Armageddon screen:** the tally and what it still takes, then each event with its threshold,
   site, results, and end; unknown ones say only their threshold.

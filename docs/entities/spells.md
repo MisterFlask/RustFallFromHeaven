@@ -2461,7 +2461,7 @@ feast in a small city or in your best producer.
 ### Peace (`SPELL_PEACE_SEVEN_PINES`)
 *Improvement spell · any unit on the Seven Pines, in our borders · while at war with a civilization · once · AI weight 0*
 
-**What it does.** As Peace (`SPELL_PEACE`), with the same conditions: peace with every civilization we are at war with, and the Armageddon counter halved. The caster survives, and the Seven Pines lose this power after one cast.
+**What it does.** As Peace (`SPELL_PEACE`), with the same conditions: peace with every civilization we are at war with, but the Armageddon counter stays as it is (FFH2 halves it). The caster survives, and the Seven Pines lose this power after one cast.
 
 **Playing it well.** If the Seven Pines lie in your land, keep a unit there and use it when a war turns bad, or to slow Armageddon.
 

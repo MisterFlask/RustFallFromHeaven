@@ -6,7 +6,7 @@ import { popupQueue } from "../app/state.js";
 import { plotNotes } from "../app/marks.js";
 
 const TEXT = { name: "Blight", site: "Pool of Tears", place: "the Pool of Tears", help: "Effect.", cleansed: "It ends.", failed: "It lasts.", defiled: "Spared." };
-const slot = (threshold, state, more = {}) => ({ threshold, state, final: threshold === 100, ...(state === "hidden" || state === "none" ? {} : TEXT), ...more });
+const slot = (threshold, state, more = {}) => ({ threshold, state, act_turns: 3, final: threshold === 100, ...(state === "hidden" || state === "none" ? {} : TEXT), ...more });
 const SLOTS = [slot(40, "running", { turns_left: 12, acts: [{ who: "Ethne", defile: false, left: 2 }] }), slot(20, "cleansed", { by: "Ethne" }), slot(30, "failed"), slot(50, "none"), slot(60, "seen"), slot(100, "hidden"), slot(80, "hidden"), slot(70, "hidden")];
 
 test("the events split into under way, known to come, unknown and over, each by threshold", () => {
@@ -36,10 +36,12 @@ test("where an event stands, who is at its site, and the tally", () => {
 
 test("an event under way says what to do and where; one that is over, its own results", () => {
   const labels = (s) => resultRows(s).map((r) => r.label);
-  const how = (s) => resultRows(s, 3).map((r) => r.how?.join("") ?? null);
+  const how = (s) => resultRows(s).map((r) => r.how?.join("") ?? null);
   assert.deepEqual(labels(SLOTS[0]), ["To restore", "If it breaks", "To break"]);
   const defile = "Move a land combat unit to the Pool of Tears and order Break seal. It takes 3 turns, then the seal breaks at once.";
   assert.deepEqual(how(SLOTS[0]), ["Move a land combat unit to the Pool of Tears and order Restore seal. It takes 3 turns.", null, defile]);
+  // The last seal says its own turns.
+  assert.match(how(slot(100, "running", { act_turns: 10 }))[0], /It takes 10 turns\.$/);
   // One cleansed by a kill says what to kill in its own text.
   assert.deepEqual(how(slot(40, "running", { kill: true })), [null, null, defile]);
   assert.deepEqual(labels(SLOTS[1]), ["Restored"]);
