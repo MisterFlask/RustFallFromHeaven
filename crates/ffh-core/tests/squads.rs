@@ -142,7 +142,7 @@ fn moves_swaps_and_auto() {
 /// Auto-sort deals the chosen squads' units into as few squads as hold them, guards first in
 /// snake order: each squad has a front.
 #[test]
-fn auto_sort_evens_the_squads() {
+fn auto_sort_gives_each_squad_a_front() {
     let mut w = world();
     let (p0, from) = (w.p0, w.from);
     let axemen = w.units(p0, "UNIT_AXEMAN", from, 2);
@@ -162,6 +162,25 @@ fn auto_sort_evens_the_squads() {
         assert!(units.iter().any(|&(u, c)| axemen.contains(&u) && c / 3 == 0), "each squad has an axeman in front: {units:?}");
     }
     assert!(w.g.squad_bodies_to_sort(p0).is_empty());
+}
+
+/// Auto-sort fills every squad but the last, which gets the weakest of its kind.
+#[test]
+fn auto_sort_fills_the_first_squads() {
+    let mut w = world();
+    let (p0, from) = (w.p0, w.from);
+    let cap = w.g.player_squad_places(p0) as usize;
+    // The Warrior first, so that it arrives in the first squad.
+    let warrior = w.units(p0, "UNIT_WARRIOR", from, 1)[0];
+    let mut all = vec![warrior];
+    all.extend(w.units(p0, "UNIT_AXEMAN", from, 2 * cap));
+    w.g.army_form(p0, &all).expect("an army");
+    let ids: Vec<SquadId> = w.squads(p0, from).iter().map(|s| s.0).collect();
+    w.g.squad_auto_sort(p0, &ids).expect("sorted");
+    let sq = w.squads(p0, from);
+    let sizes: Vec<usize> = sq.iter().map(|s| s.1.len()).collect();
+    assert_eq!(sizes, vec![cap, cap, 1], "{sq:?}");
+    assert_eq!(sq[2].1[0].0, warrior, "{sq:?}");
 }
 
 /// Auto-sort gives a squad without an ambusher one from a squad with several.
@@ -342,7 +361,7 @@ fn squad_size_unlocks_with_warfare_and_military_strategy() {
     let full3 = sqs.iter().find(|s| s.1.len() == 3).unwrap().0;
     let extra = sqs.iter().find(|s| s.1.len() == 2).unwrap().1[0].0;
     assert!(w.g.squad_move(p0, extra, SquadDest::Squad(full3), None).is_err(), "cap 3 refuses 4th place");
-    // Warfare unlocks cap 4: the 4th unit can join, a 5th is refused; auto-sort evens 5 into 2 + 3.
+    // Warfare unlocks cap 4: the 4th unit can join, a 5th is refused; auto-sort deals 5 as 4 + 1.
     w.g.team_set_has_tech(t0, warfare, true, Some(p0), false, false);
     assert_eq!(w.g.player_squad_places(p0), 4);
     assert_eq!(w.g.player_commission_places(p0), 16);
@@ -353,7 +372,7 @@ fn squad_size_unlocks_with_warfare_and_military_strategy() {
     w.g.squad_auto_sort(p0, &ids).unwrap();
     let mut sizes: Vec<usize> = w.squads(p0, from).into_iter().map(|s| s.1.len()).collect();
     sizes.sort();
-    assert_eq!(sizes, vec![2, 3]);
+    assert_eq!(sizes, vec![1, 4]);
     // Military Strategy unlocks cap 5: auto-sort packs all 5 into 1 squad.
     w.g.team_set_has_tech(t0, mil_strat, true, Some(p0), false, false);
     assert_eq!(w.g.player_squad_places(p0), 5);

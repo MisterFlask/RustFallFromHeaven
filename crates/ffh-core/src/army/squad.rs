@@ -41,7 +41,8 @@
 //! return to normal duty through [`SquadDest::New`]. The player can swap same-sized members
 //! within a formation. [`Game::squad_set_auto`] and [`Game::squad_auto_sort`] are for the squads
 //! of any body but a commissioned army, under every civic. Sorting packs the chosen squads, strongest front-line
-//! units first in snake order, then the other kinds in the auto formation's order.
+//! units first in snake order, then the other kinds in the auto formation's order; every squad but
+//! the last is full.
 //!
 //! **A commissioned army** (docs/MUSTER.md, section 7: a land army with `Army::commissioned`) has
 //! no squads of its own between battles. Whenever its squads are read, one squad is **dealt** from
@@ -649,21 +650,32 @@ impl Game {
         (!guard, kind_pick_order(kind, self.unit_engage_anti_flank(u)))
     }
 
-    /// `order` dealt into `k` bins in snake order (auto-sort's dealing), each to its room (`cap`);
-    /// a large unit that fits nowhere whole is a bin of its own.
+    /// `order` (each kind strongest first) dealt into `k` bins in snake order (auto-sort's
+    /// dealing). Every bin but the last fills to `cap`; the last has room for what is left, so 4
+    /// units at a cap of 3 stand 3 + 1, not 2 + 2: a full squad is worth more than two short ones
+    /// (docs/ENGAGEMENTS.md, "Squads"). The short bin holds the weakest of each kind dealt to it.
+    /// A large unit that fits nowhere whole is a bin of its own.
     fn squad_snake_bins(&self, order: &[UnitId], k: usize, cap: i32) -> Vec<Vec<UnitId>> {
+        let places: i32 = order.iter().map(|&u| self.unit_squad_place_cost(u)).sum();
+        let mut room = vec![cap; k];
+        room[k - 1] = (places - cap * (k as i32 - 1)).clamp(1, cap);
         let mut bins: Vec<Vec<UnitId>> = vec![Vec::new(); k];
         let mut fill = vec![0i32; k];
         let (mut i, mut dir) = (0usize, 1i32);
         for &u in order {
             let size = self.unit_squad_place_cost(u);
-            // The next bin in snake order with room (there is always one: k bins hold them).
+            // Large units can leave a place of a full bin empty: the last bin then takes more
+            // than its share.
+            if !(0..k).any(|b| fill[b] + size <= room[b]) {
+                room[k - 1] = cap;
+            }
+            // The next bin in snake order with room.
             let mut tries = 0;
-            while fill[i] + size > cap && tries < 2 * k {
+            while fill[i] + size > room[i] && tries < 2 * k {
                 (i, dir) = snake_step(i, dir, k);
                 tries += 1;
             }
-            if fill[i] + size > cap {
+            if fill[i] + size > room[i] {
                 // A large unit that fits nowhere whole: a squad of its own.
                 bins.push(vec![u]);
                 fill.push(size);
@@ -673,7 +685,24 @@ impl Game {
             fill[i] += size;
             (i, dir) = snake_step(i, dir, k);
         }
+        if fill[k - 1] < cap {
+            self.squad_weakest_last(&mut bins[..k], order);
+        }
         bins
+    }
+
+    /// Trades the last of `bins`' units for the weakest of their kind and places in the others
+    /// (the later in `order`).
+    fn squad_weakest_last(&self, bins: &mut [Vec<UnitId>], order: &[UnitId]) {
+        let Some((last, full)) = bins.split_last_mut() else { return };
+        let at = |u: UnitId| order.iter().position(|&o| o == u);
+        let alike = |a: UnitId, b: UnitId| self.squad_kind_class(a) == self.squad_kind_class(b) && self.unit_squad_place_cost(a) == self.unit_squad_place_cost(b);
+        for u in last.iter_mut() {
+            let weaker = full.iter_mut().flatten().filter(|v| alike(**v, *u) && at(**v) > at(*u)).max_by_key(|v| at(**v));
+            if let Some(v) = weaker {
+                std::mem::swap(u, v);
+            }
+        }
     }
 
     /// Unit `u` joins `layouts` by the arrival rule (module comment); a unit of no body joins the

@@ -1553,8 +1553,8 @@ this turn, `p_take` the chance the plot falls. (The waves gave a stack sure to b
 no chance to take the city: its last battle emptied it and no unit was left to walk in.) A real
 battle fields one squad (the order names none, so the strongest fights; docs/ENGAGEMENTS.md,
 "Squads"), and the AI's squads are the snake auto-sort's
-(`squads.rs`): a stack of 8 fights as two squads of 4 where the forecast fights its best 5 and
-then the other 3. Measured 2026-11-23, the gap this leaves is small (docs/AI_LOG.md, "Five wrong
+(`squads.rs`): since 2026-12-30 a stack of 8 fights as 5 and 3, as the forecast has it (two squads
+of 4 before). Measured 2026-11-23, the gap this leaves is small (docs/AI_LOG.md, "Five wrong
 uses of this game's own rules", item 4). The same shape as round 7g, the bars meaning what they
 say (`military::field_rule`): attack at `p_take` 65% (`TAKE_BAR`; 75% for a hurt stack), or 50%
 (`TRADE_BAR`) when more of their units are expected to fall than ours, raiders near our cities counted four times (`RAIDER_KILL_PCT`); a city
