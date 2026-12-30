@@ -2701,6 +2701,6 @@ mod tests {
         assert!(find_targets("targetsRessurection").is_some());
         assert!(find_target_label("labelRessurection").is_some());
         // (reqRessurection gone: Resurrection's targets are its choice, unit/fallen.rs.)
-        assert_eq!(req.len() + spell.len() + plot.len() + 1, 94);
+        assert_eq!(req.len() + spell.len() + plot.len() + 1, 92);
     }
 }

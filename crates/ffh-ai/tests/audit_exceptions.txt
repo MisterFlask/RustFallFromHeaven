@@ -394,6 +394,7 @@ reader | civ_table | civs/own.rs | shared_caster | safe | - | the caster of the 
 hard | city/draft.rs | player_has_bannor_draft player_crusade_draft | handled | draft.rs drafts from city_draft offers for threatened cities and, under Crusade, for offense with angry citizens
 hard | deck/doom.rs | player_is_elohim | handled | who knows every Armageddon event and wins when it is averted: doom_sites.rs asks it
 hard | deck/doom.rs | doom_end_golden_age | handled | the golden age of the Elohim for restoring a seal and of the Sheaim and the Infernals for breaking one: doom_sites.rs already has them end it that way
+hard | deck/doom.rs | doom_end | handled | the wild gate a seal the Sheaim break leaves: wild_gates.rs gathers its creatures and strikes from it, and rivals close it
 hard | deck/doom_cards.rs | blight_start doom_blights | safe | the Infernals are spared by the Blight: the AI reads the health a city has
 hard | deck/doom_cards.rs | scaled_kingdom | plain | the civilization that event brings
 hard | deck/mod.rs | wonder_barred_by_options | plain | Wonders the game's options leave without effect, for the placing of strongholds only
@@ -417,6 +418,8 @@ hard | ffh/custom.rs | cf_get_ashen_veil_city cf_get_hero cf_marnok_name_generat
 hard | ffh/spells_a.rs | post_combat_hyborem | safe | the player that loses Hyborem loses its traits, but not Fallow; the AI reads the traits the player has
 hard | ffh/spells_a.rs | req_hellfire req_hyborems_whisper spell_inquisition | safe | who may cast it: asked of unit_can_cast
 hard | ffh/spells_b.rs | req_rally req_rebuild_barnaxus spell_rebuild_barnaxus req_recruit_mercenary spell_religious_fervor req_sanctify req_scorch req_spread_the_council_of_esus req_spring on_move_ancient_forest | safe | who may cast it, asked of unit_can_cast, and what it gives (the refusals for the AI alone are in docs/AI_ONLY_RULES.md)
+hard | ffh/wild_gate.rs | wild_gate_closes | safe | a gate in a city lasts while the city has the Ashen Veil: the AI reads the gates that stand
+hard | ffh/world_ritual_spells/sheaim.rs | worldbreak_ok | handled | Worldbreak needs a city with the Ashen Veil: wild_gates.rs picks among worldbreak_targets
 hard | ffh/cards/armageddon_civs.rs | starting_techs | safe | automatic at birth. Research and training read the team's technologies
 hard | ffh/cards/armageddon_civs.rs | second_sun | safe | the rules update tile yields, healing, military production and the opening spell. The AI uses these values and the battle forecast
 hard | ffh/cards/armageddon_civs.rs | is_silk_court | safe | caravans use the rules' route pay and limits. Houses, clothing and the Pattern Book are automatic
