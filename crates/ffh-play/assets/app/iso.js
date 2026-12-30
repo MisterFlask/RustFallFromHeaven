@@ -244,6 +244,11 @@ export function civShortName(owner) {
   return shortName(tname("CivilizationType", ownerCiv(owner)), "CIVILIZATION_");
 }
 
+/** The flag `owner` flies (flags.js CIV_FLAGS): its civilization's, or its wild faction's. */
+export function flagName(owner) {
+  return S.players.get(owner)?.wild ?? civShortName(owner);
+}
+
 /** Type cards and production orders have no soldier yet. Only preview a recruit
  *  when the type has a matching drawing. Live units supply their own appearance. */
 export function recruitLook(type, owner) {

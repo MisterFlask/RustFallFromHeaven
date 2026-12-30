@@ -141,7 +141,7 @@ export function setView(view) {
   for (const o of view.owners ?? []) S.owners.set(o.id, o);
   // Each player's colour: its civilization's own (flags.js), another for a second player of it.
   const civOf = (p) => (typeof p.civ === "number" ? tname("CivilizationType", p.civ) : p.civ ?? null)?.replace(/^CIVILIZATION_/, "").toLowerCase() ?? null;
-  setPlayerColors(assignColors(view.players.map((p) => ({ id: p.id, civ: civOf(p), barbarian: !!p.barbarian }))));
+  setPlayerColors(assignColors(view.players.map((p) => ({ id: p.id, civ: civOf(p), barbarian: !!p.barbarian, wild: p.wild ?? null }))));
   emit("view", view);
 }
 
@@ -270,6 +270,7 @@ export function ownerLines(p) {
   return o ? [o.leader, o.civ].filter(Boolean) : [];
 }
 
+/** Whether `p` is a wild faction: the Barbarians, the Animals, the Devils or the Seal Guardians. */
 export function isBarbarian(p) {
   return S.players.get(p)?.barbarian ?? false;
 }

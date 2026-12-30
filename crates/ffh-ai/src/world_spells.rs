@@ -81,8 +81,7 @@ fn fighters(g: &Game, p: PlayerId, counts: impl Fn(UnitId) -> bool) -> i32 {
 /// The teams at war with player `p`'s, the barbarians aside.
 fn enemies(g: &Game, p: PlayerId) -> impl Iterator<Item = TeamId> + '_ {
     let team = g.players[p].team;
-    let barb = g.barbarian_team();
-    g.team_ids().filter(move |&t| t != team && t != barb && g.teams[t].alive_count > 0 && g.at_war(team, t))
+    g.team_ids().filter(move |&t| t != team && !g.team_is_barbarian(t) && g.teams[t].alive_count > 0 && g.at_war(team, t))
 }
 
 /// Is `p` at war with a civilization? (Not with a crusade's or a horde's Host alone, which has no

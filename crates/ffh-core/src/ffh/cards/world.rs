@@ -488,11 +488,13 @@ pub fn birth(g: &mut Game, b: &Birth) -> PlayerId {
     }
     g.players[p].parent = b.parent;
     let nt = g.players[p].team;
-    // At war with the barbarians on both sides, as every civilization is (`add_player_advanced`
+    // At war with the wild factions on both sides, as every civilization is (`add_player_advanced`
     // sets only the new team's side, FFH's quirk; the other side left at peace would also deny
     // the vassal trade, `ai_vassal_trade`, and end a born vassal's vassalage).
-    let barbarians = g.players[g.barbarian_player()].team;
-    g.teams[barbarians].at_war[nt] = true;
+    for wild in g.wild_teams() {
+        g.teams[nt].at_war[wild] = true;
+        g.teams[wild].at_war[nt] = true;
+    }
     for tech in d.techs.keys() {
         if (techs.contains(&tech) || b.techs.contains(&tech)) && !g.team_is_has_tech(nt, Some(tech)) {
             g.team_set_has_tech(nt, tech, true, Some(p), false, false);

@@ -43,7 +43,7 @@ fn player_name(v: &Viewer, p: PlayerId) -> String {
     if p == v.h {
         "you".to_string()
     } else if g.player_is_barbarian(p) {
-        "the barbarians".to_string()
+        format!("the {}", if p == g.barbarian_player() { "barbarians".to_string() } else { g.player_get_civilization_short_description(p) })
     } else {
         g.player_get_civilization_short_description(p)
     }

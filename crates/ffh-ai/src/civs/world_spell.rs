@@ -10,8 +10,7 @@ use ffh_data::*;
 /// At war with a civilization (not the barbarians), or preparing a war.
 pub fn war_or_preparing(g: &Game, p: PlayerId) -> bool {
     let team = g.players[p].team;
-    let barb = g.barbarian_team();
-    g.teams.keys().any(|t| t != team && t != barb && g.teams[t].alive_count > 0 && g.at_war(team, t))
+    g.teams.keys().any(|t| t != team && !g.team_is_barbarian(t) && g.teams[t].alive_count > 0 && g.at_war(team, t))
         || crate::diplomacy::preparing_target(g, team).is_some()
 }
 

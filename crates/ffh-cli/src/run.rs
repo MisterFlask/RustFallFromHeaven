@@ -445,13 +445,12 @@ pub fn new_game(cfg: &RunConfig) -> (Game, Arc<Timed>) {
     // played by the port of the FFH2 C++ AI (ffh-cppai) instead of ffh-ai.
     if let Ok(v) = std::env::var("FFH_CPPAI") {
         let cppai = ffh_cppai::cppai_controller(cfg.seed);
-        let barb = g.barbarian_player();
         for p in g.player_ids() {
             let on = v.split(',').any(|s| match s.trim() {
-                "all" => p != barb,
-                "even" => p != barb && p.0 % 2 == 0,
-                "odd" => p != barb && p.0 % 2 == 1,
-                "barb" => p == barb,
+                "all" => !g.player_is_barbarian(p),
+                "even" => !g.player_is_barbarian(p) && p.0 % 2 == 0,
+                "odd" => !g.player_is_barbarian(p) && p.0 % 2 == 1,
+                "barb" => g.player_is_barbarian(p),
                 n => n.parse::<u8>().ok() == Some(p.0),
             });
             if on {
@@ -537,12 +536,11 @@ pub struct Played {
 /// Score of each alive civ team (sum of its alive members' `world_scores`, basis points of the
 /// world; the teams sum to 10000), barbarians excluded, by team id.
 pub fn team_scores(g: &Game) -> Vec<(TeamId, i64)> {
-    let barb = g.barbarian_team();
     let scores = g.world_scores();
     let mut out: Vec<(TeamId, i64)> = Vec::new();
     for p in g.civ_player_ids() {
         let pl = &g.players[p];
-        if !pl.alive || pl.team == barb || g.player_is_crusade_host(p) {
+        if !pl.alive ||  g.player_is_crusade_host(p) {
             continue;
         }
         let score = scores[p.idx()] as i64;

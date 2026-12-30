@@ -39,7 +39,7 @@ fn civilizations_born_mid_game_play_turns_and_survive_a_reload() {
     let h = s.human;
     let start = s.g.num_players();
     let barbarian = s.g.barbarian_player();
-    assert_eq!(barbarian.idx(), start - 1, "the game starts with the barbarian last, and no spare slot");
+    assert_eq!(barbarian.idx(), start - 4, "the game starts with the four wild factions last, and no spare slot");
 
     // Six births: five of the cards' civilizations, one city each on the best free sites (two of
     // them the human's, three wild, as the Armageddon cards make them), then the Infernals.
@@ -64,7 +64,7 @@ fn civilizations_born_mid_game_play_turns_and_survive_a_reload() {
     assert_eq!((s.g.num_players(), s.g.num_teams(), s.g.setup.players.len()), (n, n, n));
     assert_eq!(born, (start..n).map(|i| PlayerId(i as u8)).collect::<Vec<_>>(), "each in a new slot, after the barbarian's");
     assert_eq!(s.g.barbarian_player(), barbarian, "the barbarian keeps its id");
-    assert_eq!(s.g.turn_order().last(), Some(barbarian), "and still moves last");
+    assert_eq!(s.g.turn_order().last(), Some(s.g.guardian_player()), "and still moves last");
     for &p in &born {
         assert!(s.g.players[p].alive, "player {p:?} lives");
         assert!(s.g.is_civ_player_slot(p) && !s.g.player_is_barbarian(p));

@@ -462,8 +462,7 @@ fn war_enemies(g: &Game, p: PlayerId) -> Vec<TeamId> {
     if !may_attack(g, team) {
         return Vec::new();
     }
-    let barb = g.barbarian_team();
-    g.teams.keys().filter(|&t| t != team && t != barb && g.teams[t].alive_count > 0 && g.team_at_full_war(team, t)).collect()
+    g.teams.keys().filter(|&t| t != team && !g.team_is_barbarian(t) && g.teams[t].alive_count > 0 && g.team_at_full_war(team, t)).collect()
 }
 
 /// A free team, or a vassal its master lets attack.
@@ -2254,8 +2253,7 @@ pub fn army_choice(g: &Game, c: CityId, attackers: i32, siege: i32, afford: bool
 /// At war with a civ (or preparing one).
 pub(crate) fn candidates_war(g: &Game, p: PlayerId) -> bool {
     let team = g.players[p].team;
-    let barb = g.barbarian_team();
-    g.teams.keys().any(|t| t != team && t != barb && g.teams[t].alive_count > 0 && g.team_at_full_war(team, t)) || crate::diplomacy::preparing_target(g, team).is_some()
+    g.teams.keys().any(|t| t != team && !g.team_is_barbarian(t) && g.teams[t].alive_count > 0 && g.team_at_full_war(team, t)) || crate::diplomacy::preparing_target(g, team).is_some()
 }
 
 /// The building that lets city `c` train our best siege engine (FfH Siege Workshop), when no

@@ -46,7 +46,7 @@ fn marches_maps_have_the_planned_size_wrap_east_west_and_distinct_land_starts() 
         assert!(g.map.wrap_x && !g.map.wrap_y, "{world}: the map wraps east-west only");
         assert_eq!((g.map.grid_width, g.map.grid_height), layout::dims(size), "{world}: the planned size");
         let mut starts = Vec::new();
-        for p in g.player_ids().filter(|&p| p != g.setup.barbarian && g.players[p].alive) {
+        for p in g.player_ids().filter(|&p| !g.player_is_barbarian(p) && g.players[p].alive) {
             let start = g.player_get_starting_plot(p).expect("every player has a start");
             assert!(!g.plot_is_water(start) && !g.plot_is_impassable(start), "{world}: a start on land");
             assert!(!starts.contains(&start), "{world}: distinct starting plots");

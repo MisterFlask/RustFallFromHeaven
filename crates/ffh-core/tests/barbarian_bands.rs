@@ -303,15 +303,16 @@ fn a_lair_spawns_a_band_of_its_unit() {
     let animal = d.improvements[den].spawn_unit_type.unwrap();
     let q = g.map.plot_ids().find(|&q| q != plot && g.map.plots[q].area == Some(land(&g)) && g.map.plots[q].units.is_empty() && g.map.plots[q].owner.is_none() && !g.plot_is_peak(q) && !g.plot_is_water(q)).unwrap();
     g.plot_set_improvement_type(q, Some(den));
-    let before = g.players[barbarian].units.len();
+    let animals = g.animal_player();
+    let before = g.players[animals].units.len();
     // plot_do_turn's roll: run the den's turns until it spawns (its chance is the handicap's).
     for _ in 0..2000 {
         g.plot_do_turn(q);
-        if g.players[barbarian].units.len() > before {
+        if g.players[animals].units.len() > before {
             break;
         }
     }
-    let new: Vec<UnitId> = g.map.plots[q].units.iter().copied().filter(|&u| g.units[u].owner == barbarian).collect();
+    let new: Vec<UnitId> = g.map.plots[q].units.iter().copied().filter(|&u| g.units[u].owner == animals).collect();
     assert_eq!(new.len(), 1, "one animal");
     assert_eq!(g.units[new[0]].unit_type, animal);
 }

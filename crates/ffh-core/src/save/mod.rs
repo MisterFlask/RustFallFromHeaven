@@ -310,10 +310,13 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 116: the Armageddon events (docs/ARMAGEDDON_EVENTS.md): `LogTag::Doom`, `Doom`, `DoomSlot`, `Armageddon::reached`,
 ///   `Winter::ends`, `VICTORY_AVERTED` and three keywords. An older save's cards that have been played
 ///   are no events; the thresholds still ahead are dealt again, with their sites.
+/// - 117: the four wild factions (docs/BARBARIANS.md): `GameSetup::wild`. An older save's barbarian
+///   player stays the Barbarians, and the Animals, the Devils and the Seal Guardians get new slots;
+///   the units on the map stay whose they are.
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 116;
+pub const FORMAT_VERSION: u32 = 117;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -532,6 +535,9 @@ impl Game {
         if r.remaining() != 0 {
             return Err(LoadError::TrailingData(r.remaining()));
         }
+        if version < 117 {
+            g.split_the_barbarians();
+        }
         g.remove_old_aristocracy_yields();
         g.retire_magocracy_wonder();
         if version == 95 {
@@ -584,6 +590,47 @@ impl Game {
         }
         g.retire_feasting();
         Ok(g)
+    }
+
+    /// Before format 117 one barbarian player was all four wild factions: the Animals, the Devils and
+    /// the Seal Guardians get slots of their own, with the barbarians' techs, at war with every
+    /// civilization, but the Infernals with the Devils; they are at war with the Barbarians now.
+    fn split_the_barbarians(&mut self) {
+        let barbarian = self.barbarian_player();
+        let old = self.setup.players[barbarian.idx()].clone();
+        let (Some(civ), Some(leader)) = (old.civ, old.leader) else { return };
+        let rng = self.soren_rand.clone();
+        self.setup.wild = crate::setup::WildSlots::from(self.players.len());
+        let slots = self.wild_players();
+        for (p, name) in slots.into_iter().zip(crate::setup::WILD_NAMES).skip(1) {
+            assert_eq!(self.add_player_slot(), p);
+            let slot = &mut self.setup.players[p.idx()];
+            slot.leader = Some(leader);
+            slot.civ = Some(civ);
+            slot.leader_name = name.into();
+            slot.civ_description = name.into();
+            self.setup_set_slot_status(p, crate::setup::SlotStatus::Computer);
+            let t = crate::ids::TeamId(p.0);
+            self.team_init(t);
+            self.player_init(p);
+            self.teams[t].has_tech = self.teams[self.barbarian_team()].has_tech.clone();
+            self.team_share_with_new_member(p);
+            self.team_meet(t, t, false);
+        }
+        for p in self.civ_player_ids().filter(|&p| self.players[p].alive).collect::<Vec<_>>() {
+            let t = self.players[p].team;
+            let is_infernal = self.team_wild_ally(t) == Some(self.devil_team());
+            for wild in self.wild_teams() {
+                if wild == self.barbarian_team() && !is_infernal {
+                    continue;
+                }
+                let war = !(is_infernal && wild == self.devil_team());
+                self.teams[t].at_war[wild] = war;
+                self.teams[wild].at_war[t] = war;
+            }
+        }
+        // (A new player draws its AI's leanings; the game's own draws stay as they were.)
+        self.soren_rand = rng;
     }
 
     /// Before format 116 the Armageddon cards were revealed and played, and nothing could be done
@@ -1937,6 +1984,11 @@ mod tests {
             for s in loaded.doom.slots.iter() {
                 assert_eq!(s.card.is_some(), s.threshold > 40, "{s:?}");
                 assert_eq!(s.site.is_some(), s.card.is_some());
+            }
+            // (Before format 117 one barbarian player was all four wild factions.)
+            assert_eq!(loaded.num_players(), g.num_players() + 3);
+            for p in loaded.wild_players() {
+                assert!(loaded.players[p].alive && loaded.at_war(loaded.players[p].team, loaded.players[PlayerId(1)].team), "{p:?}");
             }
             assert_eq!(loaded.doom_tally(), (0, 0));
             assert_eq!(loaded.doom_events(), 5, "50 to 90");

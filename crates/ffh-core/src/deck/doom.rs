@@ -587,8 +587,14 @@ impl Game {
             self.log.msg_to(turn, Audience::Players(vec![p]), || format!("You gain {research} research for {name}."));
             self.team_change_research_progress(self.players[p].team, tech, research, p);
         }
-        // Guards of a site nobody took are free to roam.
+        // Guards of a site nobody took are free to roam: the Seal Guardians' join the wild faction of
+        // their kind.
         for u in std::mem::take(&mut self.doom.slots[i].guards) {
+            let u = if self.units.contains(u) && !self.units[u].death_delay && self.units[u].owner == self.guardian_player() {
+                self.wild_unit_joins(u, self.wild_home(u))
+            } else {
+                u
+            };
             if self.units.contains(u) && !self.units[u].death_delay && self.units[u].ai_type == Some(UnitAIType::UNITAI_CITY_DEFENSE) {
                 self.unit_ai_set_unit_ai_type(u, UnitAIType::UNITAI_ATTACK);
             }
@@ -638,23 +644,15 @@ impl Game {
             && !self.unit_is_cargo(u)
     }
 
-    /// Does `u`, on slot `i`'s site, let `team` break the seal there? Barbarians do for whoever is at
-    /// peace with them (the Infernals could neither attack the guards nor pass them), but not at the
-    /// final event, which decides the game.
-    pub fn doom_lets_break(&self, i: usize, team: TeamId, u: UnitId) -> bool {
-        self.doom.slots[i].threshold != FINAL && self.unit_is_barbarian(u) && !self.at_war(team, self.unit_get_team(u))
-    }
-
     /// The combat unit of another team that `team` sees on slot `i`'s `site`: it blocks what `team`
-    /// does there (to `defile` or not), unless it lets it ([`Game::doom_lets_break`]).
-    fn doom_blocker(&self, i: usize, team: TeamId, site: PlotIdx, defile: bool) -> Option<UnitId> {
+    /// does there. (The site's guards are the Seal Guardians', at war with everyone.)
+    fn doom_blocker(&self, team: TeamId, site: PlotIdx) -> Option<UnitId> {
         self.map.plots[site].units.iter().copied().find(|&u| {
             !self.units[u].death_delay
                 && self.unit_get_team(u) != team
                 && self.unit_can_fight(u)
                 && self.unit_get_domain_type(u) == DomainType::DOMAIN_LAND
                 && self.unit_is_visible_to(u, team)
-                && !(defile && self.doom_lets_break(i, team, u))
         })
     }
 
@@ -668,7 +666,7 @@ impl Game {
         if !defile && self.doom_slot_card(i).is_some_and(|(c, _)| c.kill) {
             return Some(self.doom.slots[i].units.first().map_or(DoomActRefusal::NoEvent, |&k| DoomActRefusal::KillInstead(k)));
         }
-        self.doom_blocker(i, self.unit_get_team(u), site, defile).map(|b| DoomActRefusal::Blocked(self.units[b].owner))
+        self.doom_blocker(self.unit_get_team(u), site).map(|b| DoomActRefusal::Blocked(self.units[b].owner))
     }
 
     /// `u` starts to cleanse (or `defile`) the event where it stands: done after [`ACT_TURNS`]
@@ -710,7 +708,7 @@ impl Game {
         let Some(site) = self.doom.slots[i].site else { return };
         for a in self.doom.slots[i].acts.clone() {
             let stands = self.units.contains(a.unit) && self.unit_plot_opt(a.unit) == Some(site) && self.unit_can_hold_site(a.unit);
-            if !stands || self.doom_blocker(i, self.unit_get_team(a.unit), site, a.defile).is_some() {
+            if !stands || self.doom_blocker(self.unit_get_team(a.unit), site).is_some() {
                 self.doom_cancel_act(a.unit);
                 continue;
             }
@@ -791,9 +789,33 @@ impl Game {
         }
     }
 
-    /// Unit `new` takes the place of `old` with the same owner (`unit_convert`).
+    /// The wild faction the unit `u` is of when it guards no seal: by its type
+    /// ([`Game::wild_player_for`]), or the Devils for one made a demon.
+    fn wild_home(&self, u: UnitId) -> PlayerId {
+        if self.d.ty::<PromotionType>("PROMOTION_DEMON").is_some_and(|p| self.units[u].has_promotion[p]) {
+            self.devil_player()
+        } else {
+            self.wild_player_for(self.units[u].unit_type)
+        }
+    }
+
+    /// The wild unit `u` passes to the wild faction `to`, where it stands: the unit it is then.
+    pub(crate) fn wild_unit_joins(&mut self, u: UnitId, to: PlayerId) -> UnitId {
+        if self.units[u].owner == to {
+            return u;
+        }
+        let (unit_type, ai, experience) = (self.units[u].unit_type, self.units[u].ai_type, self.units[u].experience);
+        let (x, y) = (self.units[u].x, self.units[u].y);
+        let new = self.player_init_unit(to, unit_type, x, y, ai, None);
+        self.unit_convert(new, u);
+        self.unit_set_experience(new, experience, -1);
+        new
+    }
+
+    /// Unit `new` takes the place of `old` with the same owner, or of another wild faction
+    /// (`unit_convert`).
     pub(crate) fn doom_unit_converted(&mut self, new: UnitId, old: UnitId) {
-        if self.units[new].owner != self.units[old].owner {
+        if self.units[new].owner != self.units[old].owner && !(self.unit_is_barbarian(new) && self.unit_is_barbarian(old)) {
             return;
         }
         let swap = |x: &mut UnitId| {
@@ -1005,35 +1027,6 @@ mod tests {
             g.doom_end(i, state, Some(PlayerId(by)), None);
             let turns = if golden { g.player_get_golden_age_length(PlayerId(0)) / 2 } else { 0 };
             assert_eq!(g.players[PlayerId(0)].golden_age_turns, turns, "{civ} {state:?} {by}");
-        }
-    }
-
-    #[test]
-    fn barbarians_let_who_is_at_peace_with_them_break_a_seal() {
-        // (At the final event they do not.)
-        for last in [false, true] {
-            let mut g = game();
-            let (i, site) = blight(&mut g);
-            let (p, barbarians) = (PlayerId(0), g.barbarian_player());
-            let (us, them) = (g.players[p].team, g.players[barbarians].team);
-            if last {
-                g.doom.slots[i].threshold = FINAL;
-            }
-            let guard = warrior(&mut g, barbarians, site);
-            assert!(!g.doom_lets_break(i, us, guard), "at war with them");
-            g.team_make_peace(us, them, false);
-            let u = warrior(&mut g, p, site);
-            let blocked = Some(DoomActRefusal::Blocked(barbarians));
-            assert_eq!(g.unit_doom_act_refusal(u, false), blocked, "they stop who restores it");
-            assert_eq!(g.unit_doom_act_refusal(u, true), if last { blocked } else { None });
-            if last {
-                continue;
-            }
-            g.unit_doom_act(u, true).unwrap();
-            for _ in 0..ACT_TURNS {
-                g.doom_acts_tick(i);
-            }
-            assert_eq!(g.doom.slots[i].state, DoomState::Failed);
         }
     }
 

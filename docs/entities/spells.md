@@ -2188,7 +2188,7 @@ with the unit's type, a trait, a building or a lasting blessing.
 **AI: Unused.** No `allow_ai`: ffh-ai never casts it (since 2026-10-27 the rules no longer refuse it to AI players; `casting::castable_spells` keeps such spells out, docs/PORTING.md, "A spell's `bAllowAI` is the AIs' to apply").
 
 ### Call of the Grave (`SPELL_CALL_OF_THE_GRAVE`)
-*Horseman spell · Ars Moriendi (an Armageddon unit of the barbarians) · range 2 · AI weight 0*
+*Horseman spell · Ars Moriendi (an Armageddon unit of the Devils) · range 2 · AI weight 0*
 
 **What it does.** Within two plots, every unit of a team at war with the caster takes death damage (two draws of up to 40, less its resistance, up to 100%). Every wounded undead unit of a team not at war with the caster, of any owner, is fully healed. Each Graveyard on a plot holding a unit is removed and raises three Wraiths (undead, attack 60 +30 death, defense 60) for the caster. The Ars Moriendi is the barbarians' world unit, spawned by an Armageddon event.
 
@@ -2405,7 +2405,7 @@ feast in a small city or in your best producer.
 **AI: Unused.** No `allow_ai`: ffh-ai never casts it (since 2026-10-27 the rules no longer refuse it to AI players; `casting::castable_spells` keeps such spells out, docs/PORTING.md, "A spell's `bAllowAI` is the AIs' to apply").
 
 ### Ira Unleashed (`SPELL_IRA_UNLEASHED`)
-*Horseman spell · Avatar of Wrath (an Armageddon unit of the barbarians) · up to 4 Ira per player · AI weight 300*
+*Horseman spell · Avatar of Wrath (an Armageddon unit of the Devils) · up to 4 Ira per player · AI weight 300*
 
 **What it does.** The caster's owner gets new Ira (attack 80 +40 unholy, defense 80, demon, water walking, Cannibalize) on the caster's plot, as many as it takes to have 4. The Avatar of Wrath is the barbarians' world unit, spawned by the Wrath Armageddon event, which also enrages some of the players' units.
 
@@ -2477,7 +2477,7 @@ feast in a small city or in your best producer.
 **AI: Valued.** `magic.rs` models its Python (`Py::PillarOfFire`, valued like Crush, on the plot the rule picks: `spells_a::pillar_of_fire_target`). It is cast before attacks and at the end of the turn on enemies that can reach us. Chalid is trained as a hero (`production::role_ok`, Hero role) and, with attack 70, plays as an army unit (`units::role_of`), so he is often within two plots of a strike's target.
 
 ### Rage (`SPELL_RAGE`)
-*Horseman spell · Buboes (an Armageddon unit of the barbarians) · range 1 · resistable · living units*
+*Horseman spell · Buboes (an Armageddon unit of the Devils) · range 1 · resistable · living units*
 
 **What it does.** Every living unit within one plot, of any owner, that fails to resist gains Burning Blood: +20% attack, defense and magic defense, +1 move, Blitz and immunity to fear, a 10% chance a turn to wear off, and a 20% chance a turn to turn the unit barbarian.
 
@@ -2750,7 +2750,7 @@ one); he goes to a stronghold only when no plain city he can convert is in that 
 ### Create Den (`SPELL_CREATE_DEN_BEAR`)
 *Ability · caster: a Bear (animal, attack 50, defense 50) · alone, undamaged, on unowned flat tundra with no improvement and no mana, no Bear Den within 4 · a Bear Den, the bear returns to the wild · AI weight 300*
 
-**What it does.** The plot gets a Bear Den (a lair that spawns bears), and the caster is replaced by a barbarian Bear standing on it (`spellCreateDenBear`): its owner loses the unit. It needs the lairs option on, and an adjacent land plot that is passable and has no unit or city, for the caster to step to (`reqCreateDenBear`).
+**What it does.** The plot gets a Bear Den (a lair that spawns bears), and the caster is replaced by a wild Bear standing on it (`spellCreateDenBear`): its owner loses the unit. It needs the lairs option on, and an adjacent land plot that is passable and has no unit or city, for the caster to step to (`reqCreateDenBear`).
 
 **Playing it well.** For the barbarians this is how animals spread lairs. A player who has a bear
 (tamed by a Satyr's Mesmerize Animal, or trained through a Beast Market) should almost never cast it: it gives away a unit of attack and defense 50
@@ -2765,7 +2765,7 @@ still roams like a barbarian's.
 ### Create Den (`SPELL_CREATE_DEN_LION`)
 *Ability · caster: a Lion Pride (animal, attack 40, defense 40) · same conditions on flat plains, with a Lion Den · AI weight 300*
 
-**What it does.** As Create Den (`SPELL_CREATE_DEN_BEAR`), with a Lion Den (spawning lions) and the pride replaced by a barbarian Lion on it.
+**What it does.** As Create Den (`SPELL_CREATE_DEN_BEAR`), with a Lion Den (spawning lions) and the pride replaced by a wild Lion on it.
 
 **Playing it well.** As for the bear: a barbarian mechanic; a captured pride is better kept, or built into its Lion Cage.
 
@@ -3605,7 +3605,7 @@ never explored or opened by the AI.
 *Equipment ability (from a building) · in an own city with the Infernal Grimoire · no `allow_ai`*
 
 **What it does.** Takes the Infernal Grimoire (a 400-hammer world wonder, Infernal Pact: a free tech
-when built, 1 Great Sage point, about one chance in five of a barbarian Balor when completed)
+when built, 1 Great Sage point, about one chance in five of a Balor of the Devils when completed)
 out of the city for good (it has no Drop spell); its carrier can then Read the Grimoire.
 
 **Playing it well.** Only to read it: the wonder's lasting effect in the city is one great person

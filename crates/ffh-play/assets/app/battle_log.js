@@ -318,6 +318,7 @@ export function sideIdentity(model, side, { players = S.players, owners = S.owne
   let barbarian = false;
   if (typeof s?.leader_name === "string" && s.leader_name.trim()) {
     leader = s.leader_name.trim();
+    barbarian = !!pl?.barbarian;
   } else if (s?.leader_name === null) {
     leader = "Barbarians";
     barbarian = true;

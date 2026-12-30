@@ -570,9 +570,8 @@ const TURNS_PER_CITY: i32 = 30;
 /// Alive civ teams other than ours and our vassals that hold cities: (team, cities, power). Not a
 /// crusade's Host, whose cities go to its crusaders.
 fn rivals(g: &Game, team: TeamId) -> Vec<(TeamId, i32, i64)> {
-    let barb = g.barbarian_team();
     g.civ_team_ids()
-        .filter(|&t| t != team && t != barb && g.team_is_alive(t) && !g.team_is_crusade_host(t) && !g.teams[t].vassal[team] && g.teams[t].num_cities > 0)
+        .filter(|&t| t != team && !g.team_is_barbarian(t) && g.team_is_alive(t) && !g.team_is_crusade_host(t) && !g.teams[t].vassal[team] && g.teams[t].num_cities > 0)
         .map(|t| (t, g.teams[t].num_cities, g.team_get_power(t, true) as i64))
         .collect()
 }
@@ -752,11 +751,10 @@ pub fn best_race(g: &Game, p: PlayerId) -> Option<Race> {
 /// in basis points.
 fn shares(g: &Game, team: TeamId) -> (i64, i64) {
     let scores = g.world_scores();
-    let barb = g.barbarian_team();
     let mut teams: Vec<(TeamId, i64)> = Vec::new();
     for q in g.civ_player_ids() {
         let pl = &g.players[q];
-        if !pl.alive || pl.team == barb {
+        if !pl.alive || g.team_is_barbarian(pl.team) {
             continue;
         }
         match teams.iter_mut().find(|(t, _)| *t == pl.team) {

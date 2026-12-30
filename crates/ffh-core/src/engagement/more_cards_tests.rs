@@ -339,7 +339,7 @@ fn a_gryphon_lands_at_the_end_of_the_turn() {
 fn harpoons_double_the_damage_against_sea_monsters() {
     let mut w = world();
     let (p0, p1) = (w.p0, w.p1);
-    let mut seas = w.g.map.plot_ids().filter(|&q| w.g.plot_is_water(q) && w.g.map.plots[q].units.is_empty());
+    let mut seas = crate::deck::doom_cards::dig_test_sea(&mut w.g).into_iter();
     let (sea, there, other) = (seas.next().expect("a sea plot"), seas.next().expect("a sea plot"), seas.next().expect("a sea plot"));
     let (x, y) = w.g.map.xy(sea);
     let tri = w.g.d.t::<UnitType>("UNIT_TRIREME");

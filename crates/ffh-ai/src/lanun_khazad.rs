@@ -56,7 +56,6 @@ fn caster(g: &Game, p: PlayerId, spell: SpellType) -> Option<UnitId> {
 /// with `barbarians`.
 fn enemy_strength(g: &Game, p: PlayerId, barbarians: bool) -> Option<Vec<i32>> {
     let team = g.players[p].team;
-    let barb = g.barbarian_team();
     let mut out = vec![0; g.map.plots.len()];
     let mut any = false;
     for t in g.map.plot_ids() {
@@ -65,7 +64,7 @@ fn enemy_strength(g: &Game, p: PlayerId, barbarians: bool) -> Option<Vec<i32>> {
         }
         for &u in &g.map.plots[t].units {
             let other = g.unit_get_team(u);
-            if other != team && (barbarians || other != barb) && g.at_war(team, other) && !g.unit_is_invisible(u, team, false) {
+            if other != team && (barbarians || !g.team_is_barbarian(other)) && g.at_war(team, other) && !g.unit_is_invisible(u, team, false) {
                 out[t.idx()] += (g.unit_attack_rating(u) / 10).max(1);
                 any = true;
             }
@@ -82,14 +81,13 @@ fn covered(g: &Game, strength: &[i32], centre: PlotIdx) -> i32 {
 /// The coastal cities of the civilizations at war with `p`'s team that it has revealed.
 fn enemy_coastal_cities(g: &Game, p: PlayerId) -> Vec<CityId> {
     let team = g.players[p].team;
-    let barb = g.barbarian_team();
     let mut out: Vec<CityId> = g
         .cities
         .iter()
         .map(|(c, _)| c)
         .filter(|&c| {
             let ct = g.city_team(c);
-            ct != team && ct != barb && g.at_war(team, ct) && g.city_is_coastal(c, 1) && g.map.plots[g.city_plot(c)].revealed[team]
+            ct != team && !g.team_is_barbarian(ct) && g.at_war(team, ct) && g.city_is_coastal(c, 1) && g.map.plots[g.city_plot(c)].revealed[team]
         })
         .collect();
     out.sort();

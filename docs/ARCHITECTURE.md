@@ -50,7 +50,8 @@ problems, and the C++ call graph maps one-to-one onto Rust.
 
 ## Players added mid-game
 
-A game starts with its civ slots and the barbarian slot, nothing reserved. A civilization that
+A game starts with its civ slots and the four wild factions' (Barbarians, Animals, Devils, Seal
+Guardians: docs/BARBARIANS.md, "Four factions"), nothing reserved. A civilization that
 appears later (the Infernals of the Infernal Pact or of the Armageddon ending, the Mercurian Gate's
 Mercurians, FfH's `formEmpire` events, a vassal formed of a player's cities, the Armageddon cards'
 civilizations through `ffh::cards::world::birth`) or a crusade's Host gets a slot of its own,
@@ -71,11 +72,12 @@ appended to the game:
   not keyed by an id (`rank_player`, `rank_team`, `Team::tech_share_count`). So a per-player
   field added to a saved struct grows with no further code. An empty per-slot array is storage
   not sized yet (a placeholder `Player::default()`) and stays empty.
-- **Ids.** New ids come after every existing one, the barbarian's included: the barbarian slot is
-  stored (`GameSetup::barbarian`), not the last id. Code says what it means instead of using
-  index ranges: `civ_player_ids()` / `civ_team_ids()` (every slot but the barbarian's, in id
+- **Ids.** New ids come after every existing one, the wild factions' included: their slots are
+  stored (`GameSetup::barbarian` and `GameSetup::wild`), not the last ids. Code says what it means instead of using
+  index ranges: `civ_player_ids()` / `civ_team_ids()` (every slot but the wild factions', in id
   order), `is_civ_player_slot` / `is_civ_team_slot`, `turn_order()` (the civ slots in id order,
-  then the barbarian, so the barbarian still moves last). Only `game_init`'s start-up steps,
+  then the four wild factions, who move last). `player_is_barbarian` and `team_is_barbarian` mean any
+  of the four; compare with `barbarian_player()` only for the Barbarians themselves. Only `game_init`'s start-up steps,
   which run before any slot is added, index the civ slots as `0..num_civ_players()`.
 - Ids are `u8`: a game holds at most 255 slots. Per-turn loops visit only the slots the game
   has: no dead spare slots.

@@ -1772,8 +1772,7 @@ pub fn find_targets(g: &Game, v: &View) -> Vec<Target> {
         }
     }
     // Empty lairs near our lands.
-    let barb_team = g.barbarian_team();
-    if v.enemies.contains(&barb_team) {
+    {
         for &(cx, cy) in &ours {
             for dx in -6..=6 {
                 for dy in -6..=6 {
@@ -1782,8 +1781,8 @@ pub fn find_targets(g: &Game, v: &View) -> Vec<Target> {
                     if !plot.revealed[v.team] || plot.owner.is_some_and(|o| o != p) {
                         continue;
                     }
-                    let Some(imp) = plot.improvement_type else { continue };
-                    if g.d.improvements[imp].spawn_unit_type.is_none() || out.iter().any(|t| t.plot == q) {
+                    let Some(faction) = g.plot_lair_faction(q) else { continue };
+                    if !v.enemies.contains(&g.players[faction].team) || out.iter().any(|t| t.plot == q) {
                         continue;
                     }
                     out.push(Target { plot: q, value: 300, units: 0, city: false, lair: true });

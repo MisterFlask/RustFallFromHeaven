@@ -192,7 +192,7 @@ pub fn secede(g: &mut Game, named: &[PlotIdx], spared: Option<PlayerId>) {
         }
         // A leader allied with the barbarians (the Barbarian trait) is at peace with them, as at a
         // game's start (`init_diplomacy`); `birth` set war on both sides.
-        if g.teams[nt].barbarian_ally {
+        if g.team_wild_ally(nt) == Some(g.barbarian_team()) {
             let barbarians = g.players[g.barbarian_player()].team;
             g.teams[nt].at_war[barbarians] = false;
             g.teams[barbarians].at_war[nt] = false;

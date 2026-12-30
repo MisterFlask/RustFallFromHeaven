@@ -168,7 +168,7 @@ fn siege_offense(g: &Game, p: PlayerId) -> bool {
     if f.siege <= 0 {
         return false;
     }
-    let Some(target) = f.target.filter(|&t| t != g.barbarian_team()) else { return false };
+    let Some(target) = f.target.filter(|&t| !g.team_is_barbarian(t)) else { return false };
     let ours = g.team_get_power(g.players[p].team, true).max(1) as i64;
     let theirs = crate::diplomacy::defensive_power(g, target).max(1);
     ours * 100 / theirs >= crate::diplomacy::TOTAL_WAR_RATIO
@@ -181,8 +181,7 @@ fn field_ctx(g: &Game, p: PlayerId) -> Ctx {
     let team = pl.team;
     // Military pressure: barbarian (non-animal) and enemy units seen near our cities.
     let mut seen = 0i64;
-    let barb = g.barbarian_player();
-    for &u in &g.players[barb].units {
+    for &u in g.wild_players().iter().flat_map(|&w| &g.players[w].units) {
         let unit = &g.units[u];
         if g.d.units[unit.unit_type].animal {
             continue;
@@ -191,7 +190,7 @@ fn field_ctx(g: &Game, p: PlayerId) -> Ctx {
             seen += 1;
         }
     }
-    let at_war = g.teams.keys().any(|t| t != team && t != g.barbarian_team() && g.teams[t].alive_count > 0 && g.at_war(team, t));
+    let at_war = g.teams.keys().any(|t| t != team && !g.team_is_barbarian(t) && g.teams[t].alive_count > 0 && g.at_war(team, t));
     let pressure = (1 + seen / 2 + if at_war { 3 } else { 0 } + i64::from(g.game_turn() > 25) + i64::from(g.game_turn() > 60)).min(6);
     let mut ctx = Ctx {
         team,
@@ -1015,7 +1014,7 @@ fn tech_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx, path: &[TechType]) 
     let mut log = dlog::Steps::new("tech", value); // (the two above name their own terms)
 
     // Open borders with the civs we know.
-    let met = g.team_ids().into_iter().filter(|&o| o != ctx.team && o != g.barbarian_team() && g.team_is_alive(o) && !g.team_is_crusade_host(o) && g.teams[ctx.team].has_met[o]).count() as i32;
+    let met = g.team_ids().into_iter().filter(|&o| o != ctx.team && !g.team_is_barbarian(o) && g.team_is_alive(o) && !g.team_is_crusade_host(o) && g.teams[ctx.team].has_met[o]).count() as i32;
     if d.techs[t].open_borders_trading {
         value += 60 * met.min(5);
     }

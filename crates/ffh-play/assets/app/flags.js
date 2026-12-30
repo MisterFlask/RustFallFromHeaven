@@ -31,6 +31,10 @@ export const CIV_FLAGS = {
   sidar: { color: "#a9a6bd", second: "#2e3138", ink: "#2e3138", tail: "point", field: "bordure", charge: "hourglass" },
   svartalfar: { color: "#45386a", second: "#111016", ink: "#b7e36a", tail: "fangs", field: "bend", charge: "spider" },
   barbarian: { color: "#5a1010", second: "#140a0a", ink: "#e9dfc8", tail: "ragged", field: "plain", charge: "skull" },
+  // The other wild factions, by the view's `wild` (docs/BARBARIANS.md).
+  animals: { color: "#56611f", second: "#2c3310", ink: "#e9dfc8", tail: "ragged", field: "plain", charge: "claws" },
+  devils: { color: "#1f1416", second: "#8a1c10", ink: "#ff8a3a", tail: "fangs", field: "foot", charge: "horns" },
+  guardians: { color: "#49646b", second: "#1f2b30", ink: "#e9dfc8", tail: "square", field: "bordure", charge: "gate" },
 };
 
 /** The flag of a civilization with none of its own (a mod's, an unknown one): the old banner's. */
@@ -170,14 +174,15 @@ export const SPARE_COLORS = ["#3c7fe0", "#d8452f", "#3fb06a", "#e0c03c", "#a35bd
 
 /** Every player's colour: its civilization's own, in player order; a player whose civilization's
  *  colour is taken, or too like one already given (a second Doviello leader; two reds), takes
- *  the spare furthest from all those given. `players`: [{id, civ (short name), barbarian}].
+ *  the spare furthest from all those given. `players`: [{id, civ (short name),
+ *  barbarian, wild (which wild faction, CIV_FLAGS)}].
  *  Returns a Map id -> #rrggbb. Deterministic: the same players get the same colours. */
 export function assignColors(players) {
   const out = new Map(), taken = [];
   const NEAR = 110;
   for (const p of [...players].sort((a, b) => a.id - b.id)) {
     if (p.barbarian) {
-      out.set(p.id, CIV_FLAGS.barbarian.color);
+      out.set(p.id, (CIV_FLAGS[p.wild] ?? CIV_FLAGS.barbarian).color);
       continue;
     }
     let c = CIV_FLAGS[p.civ]?.color ?? null;

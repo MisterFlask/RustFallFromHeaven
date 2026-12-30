@@ -1284,7 +1284,7 @@ city's citizens work now. It cost 250 hammers until 2026-12-28.
 Hyborem*
 
 **What it does.** One free technology when completed, and a Great Sage point; when it is
-completed there is a 21% chance that a barbarian Balor appears next to the city. It is equipment:
+completed there is a 21% chance that a Balor of the Devils appears next to the city. It is equipment:
 a unit can take it from the city (Take Infernal Grimoire) and carry it.
 
 **Playing it well.** A free tech for 400 hammers is good value if your Infernal Pact is early;

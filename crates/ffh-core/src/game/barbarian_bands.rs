@@ -225,10 +225,10 @@ impl Game {
     }
 
     /// A lair's band: `size` units of the lair on `p`'s `unit` (not an animal), `UNITAI_ATTACK`,
-    /// one group and one squad ([`Game::barbarian_band_of`]). `plot_do_turn` calls it at the
+    /// one group and one squad ([`Game::band_of`]), of the lair's faction. `plot_do_turn` calls it at the
     /// lair's chance divided by the size.
     pub fn plot_spawn_lair_band(&mut self, p: PlotIdx, unit: UnitType, size: i32) -> Vec<UnitId> {
-        self.barbarian_band_of(p, &vec![unit; size.max(1) as usize])
+        self.band_of(self.plot_lair_faction(p).unwrap_or(self.wild_player_for(unit)), p, &vec![unit; size.max(1) as usize])
     }
 
     /// [`Game::band_of`] for the barbarians.

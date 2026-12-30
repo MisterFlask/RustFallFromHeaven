@@ -859,10 +859,10 @@ impl Game {
         self.d.units[self.units[u].unit_type].domain_type.expect("CvUnitInfo without a domain")
     }
 
-    /// C++ `CvUnit::isBarbarian` (CvUnit.cpp:8592-8595).
+    /// C++ `CvUnit::isBarbarian` (CvUnit.cpp:8592-8595): any wild faction's ([`Game::player_is_barbarian`]).
     pub fn unit_is_barbarian(&self, u: UnitId) -> bool {
         // C++ `GET_PLAYER(getOwnerINLINE()).isBarbarian()` == `getID() == BARBARIAN_PLAYER`.
-        self.units[u].owner == self.barbarian_player()
+        self.player_is_barbarian(self.units[u].owner)
     }
 
     /// C++ `CvUnit::isHuman` (CvUnit.cpp:8598-8601).

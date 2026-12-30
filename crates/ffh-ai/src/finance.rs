@@ -103,8 +103,7 @@ impl Finance {
 /// At war with a civ, or preparing a war.
 fn at_war(g: &Game, p: PlayerId) -> bool {
     let team = g.players[p].team;
-    let barb = g.barbarian_team();
-    g.teams.keys().any(|t| t != team && t != barb && g.teams[t].alive_count > 0 && g.at_war(team, t)) || crate::diplomacy::preparing_target(g, team).is_some()
+    g.teams.keys().any(|t| t != team && !g.team_is_barbarian(t) && g.teams[t].alive_count > 0 && g.at_war(team, t)) || crate::diplomacy::preparing_target(g, team).is_some()
 }
 
 /// The research share the empire wants to keep.

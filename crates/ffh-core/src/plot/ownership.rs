@@ -59,7 +59,7 @@ impl Game {
     /// C++ `CvPlot::isBarbarian`.
     #[inline]
     pub fn plot_is_barbarian(&self, p: PlotIdx) -> bool {
-        self.map.plots[p].owner == Some(self.barbarian_player())
+        self.map.plots[p].owner.is_some_and(|o| self.player_is_barbarian(o))
     }
 
     /// C++ `CvPlot::setOwner`: city revolts (acquireCity), land/area/plot-group bookkeeping,

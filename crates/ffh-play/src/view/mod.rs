@@ -397,6 +397,8 @@ pub fn players_brief(v: &Viewer) -> Json {
             "civ" => Json::opt_idx(g.player_get_civilization_type(p)),
             "team" => t,
             "barbarian" => g.player_is_barbarian(p),
+            // Which wild faction besides the Barbarians it is: the client's flags and colours.
+            "wild" => wild_key(g, p),
             // A crusade's Host, also once its crusade ended (docs/CRUSADE.md): no civilization.
             "host" => g.player_is_host_slot(p),
             "alive" => pl.alive,
@@ -636,6 +638,11 @@ fn seen_units(v: &Viewer) -> Vec<UnitId> {
         }
     }
     ids
+}
+
+/// The client's name of a wild faction other than the Barbarians (`flags.js` CIV_FLAGS).
+fn wild_key(g: &Game, p: PlayerId) -> Option<&'static str> {
+    [(g.animal_player(), "animals"), (g.devil_player(), "devils"), (g.guardian_player(), "guardians")].into_iter().find(|&(w, _)| w == p).map(|(_, key)| key)
 }
 
 /// The owners of the units the human sees, as the map names them beside their stacks

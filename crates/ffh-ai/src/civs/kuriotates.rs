@@ -97,8 +97,7 @@ fn settlement_settler(ai: &Ai, g: &Game, c: CityId, threat: i32) -> Option<Choic
         return None;
     }
     let team = pl.team;
-    let barb = g.barbarian_team();
-    if g.teams.keys().any(|t| t != team && t != barb && g.teams[t].alive_count > 0 && g.at_war(team, t)) {
+    if g.teams.keys().any(|t| t != team && !g.team_is_barbarian(t) && g.teams[t].alive_count > 0 && g.at_war(team, t)) {
         return None;
     }
     let happy_room = g.city_happy_level(c) - g.city_unhappy_level(c, 0);

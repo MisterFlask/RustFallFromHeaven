@@ -24,7 +24,7 @@ use crate::player::Player;
 use crate::plot::{Plot, Plots};
 use crate::plot_group::PlotGroup;
 use crate::rng::Rng;
-use crate::setup::{GameSetup, PlayerSetup, SlotStatus};
+use crate::setup::{GameSetup, PlayerSetup, SlotStatus, WildSlots};
 use crate::structs::*;
 use crate::team::Team;
 use crate::unit::{Unit, UnitSex};
@@ -320,10 +320,29 @@ impl Persist for SlotStatus {
 }
 
 persist_struct!(PlayerSetup { civ, leader, team, handicap, art_style, slot_status, human, leader_name, civ_description, host });
+// Written by hand: a save from before format 117 has the barbarian slot alone (`Game::split_the_barbarians`).
+impl Persist for WildSlots {
+    fn write(&self, w: &mut Writer) {
+        if w.before(117) {
+            return;
+        }
+        let WildSlots { animals, devils, guardians } = self;
+        animals.write(w);
+        devils.write(w);
+        guardians.write(w);
+    }
+
+    fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
+        if r.before(117) {
+            return Ok(WildSlots { animals: PlayerId(u8::MAX), devils: PlayerId(u8::MAX), guardians: PlayerId(u8::MAX) });
+        }
+        Ok(WildSlots { animals: Persist::read(r)?, devils: Persist::read(r)?, guardians: Persist::read(r)? })
+    }
+}
 persist_struct!(GameSetup {
     world_size, climate, sea_level, game_speed, calendar, options, victories, game_turn, max_turns,
     target_score, max_city_elimination, sync_rand_seed, map_rand_seed,
-    map_script, players, barbarian, crusade,
+    map_script, players, barbarian, wild, crusade,
 });
 
 // ---- crusades (docs/CRUSADE.md) ----
