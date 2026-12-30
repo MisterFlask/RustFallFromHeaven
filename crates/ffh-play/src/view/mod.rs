@@ -16,6 +16,7 @@
 //!   [`data`] (the static tables, with [`improvement_help`]), [`text`] (`text`, `ascii`,
 //!   `inspect`); [`help`] writes the help texts (what a tech, a building, ... does).
 
+pub mod achievements;
 pub mod armageddon;
 pub mod armies;
 pub mod battles;
@@ -741,6 +742,9 @@ pub fn view(v: &Viewer, ctx: &Ctx) -> Json {
         // World rituals (docs/CARDS.md, "World rituals"): every civilization's ritual as the human
         // may know it (the HUD's rituals element and its full list).
         "rituals" => rituals::rituals(v),
+        // Achievements (docs/HUMAN.md): this game's progress, in the order of `data.achievements`;
+        // null when the game cannot earn any.
+        "achievements" => achievements::progress(v, ctx),
         // C++ `CvPlayer::m_groupCycle`: the order W cycles the waiting groups in
         // (`cycleSelectionGroups`), and whether some group has orders to continue
         // (`hasAutoUnit`: the cycle's wrap then sends AutoMoves).

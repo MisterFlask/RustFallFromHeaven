@@ -445,11 +445,15 @@ pub struct UiState {
     pub map: MapTracker,
     /// The game's vanilla experience (`NewGame::vanilla`): leaders speak only FfH2's lines.
     pub vanilla: bool,
+    /// A testing aid was used in this game (autoplay, debug reveal, the Armageddon counter's tool,
+    /// a take-over, a war start), now or before the save it was loaded from: it earns no
+    /// achievements ([`crate::view::achievements`]).
+    pub assisted: bool,
 }
 
 impl Default for UiState {
     fn default() -> UiState {
-        UiState { reveal: false, finder: PathFinder::new(FinderKind::Path), view_version: 0, map: MapTracker::default(), vanilla: false }
+        UiState { reveal: false, finder: PathFinder::new(FinderKind::Path), view_version: 0, map: MapTracker::default(), vanilla: false, assisted: false }
     }
 }
 

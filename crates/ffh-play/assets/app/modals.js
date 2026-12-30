@@ -20,7 +20,7 @@ const SCENES = {
   religion: "temple", rituals: "temple", spells: "observatory",
   armies: "camp", muster: "camp", squads: "camp", crusades: "camp", crusade: "camp", troops: "camp",
   "armageddon-screen": "eclipse",
-  help: "observatory", load: "charts", save: "charts", options: "charts", takeover: "charts",
+  help: "observatory", achievements: "court", load: "charts", save: "charts", options: "charts", takeover: "charts",
 };
 
 /** How a page's text is set (look.js: an illuminated initial once the art has loaded). */

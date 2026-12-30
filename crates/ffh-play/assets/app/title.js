@@ -8,6 +8,7 @@ import * as api from "./api.js";
 import { music } from "./music.js";
 import { S } from "./state.js";
 import { h } from "./dom.js";
+import { achievementsCount } from "./achievements.js";
 import { look, UI } from "./look.js";
 import { saveTurn, whenText } from "./screens.js";
 import { titleDoom } from "./title_doom.js";
@@ -52,7 +53,7 @@ const TITLE = "Erebus Goes To Hell";
 const SUBTITLE = "A reconstruction of Fall From Heaven II";
 let visible = false;
 
-/** Callbacks of the menu (main.js): `newGame()`, `load()`, `keys()`, `options()`, `loadSave(name)`. */
+/** Callbacks of the menu (main.js): `newGame()`, `load()`, `keys()`, `options()`, `achievements()`, `loadSave(name)`. */
 export function initTitle(handlers) {
   actions = handlers;
   el = document.getElementById("title-screen");
@@ -226,6 +227,7 @@ function renderMenu() {
   }
   items.push(menuButton("New game", { id: "title-new", primary: mode === "menu" && !latest, title: "Choose a civilization and a world" }, () => actions?.newGame()));
   items.push(menuButton("Load game", { id: "title-load", title: "Your saved games and autosaves" }, () => actions?.load()));
+  items.push(menuButton("Achievements", { id: "title-achievements", sub: achievementsCount() }, () => actions?.achievements()));
   items.push(menuButton("Options", { id: "title-options", title: "The map renderer, the player options and the music" }, () => actions?.options()));
   items.push(menuButton("How to play", { id: "title-keys", title: "How to play, the keys, the rules" }, () => actions?.keys()));
   const had = nav.contains(document.activeElement);

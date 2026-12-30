@@ -783,7 +783,7 @@ impl Host {
         let dir = self.make_game_dir(&base)?;
         // The sidecar says who plays and the game's settings (played, not observed).
         let played = NewGame { observe: false, ..ng };
-        let sidecar = save::Sidecar { human: ws.player, setup: Some(played.to_json_names(d)), ..save::Sidecar::default() };
+        let sidecar = save::Sidecar { human: ws.player, setup: Some(played.to_json_names(d)), assisted: true, ..save::Sidecar::default() };
         let origin = match &dir {
             None => None,
             Some(dir) => {

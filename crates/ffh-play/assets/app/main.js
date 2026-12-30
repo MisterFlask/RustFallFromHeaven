@@ -39,6 +39,7 @@ import { renderTop, renderBottom, setTab, currentTab } from "./hud.js";
 import { ritualAlerts, openRitualsPanel } from "./rituals.js";
 import { doomAlerts, openDoomEvent } from "./armageddon.js";
 import { startedEvents } from "./armageddon_view.js";
+import { achievementsChanged, openAchievements } from "./achievements.js";
 import { endTurn, sending } from "./commands.js";
 import { h, $, toast, compactScreen, setErrorHook, errorText } from "./dom.js";
 import { dname, turns, me, tname, info, cityGrowthText } from "./state.js";
@@ -240,6 +241,7 @@ async function refreshView(st) {
     doomStarts.push(...startedEvents(me(), view.me));
   }
   setView(view);
+  achievementsChanged();
   if (newGame || st.turn !== 0 || view.cities.some((c) => c.owner === me()?.player)) mapView.endOpening();
   if (newGame || !S.map || st.map_rev !== S.map.map_rev) {
     // The tiles changed since the map held (`/api/map?since=R&epoch=E`, phase 6); the whole
@@ -779,6 +781,7 @@ function wire() {
   });
   seas.init({ centerOn: (x, y) => mapView.centerOn(x, y), seaLayer: () => setLayer("sea"), focus: (id) => ((mapView.seaPanel = id), mapView.request()) });
   click("btn-tools", () => tools.openOptions());
+  click("btn-achievements", () => openAchievements());
   click("btn-save", () => S.view && screens.saveDialog());
   click("btn-load", () => screens.loadScreen());
   click("btn-new", () => screens.newGame());
@@ -920,6 +923,7 @@ async function boot() {
     load: () => screens.loadScreen(),
     keys: () => screens.keysHelp(),
     options: () => tools.openOptions(),
+    achievements: () => openAchievements(),
     loadSave: async (name) => {
       try {
         await api.session("load", { name });

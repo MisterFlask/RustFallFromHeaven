@@ -573,6 +573,7 @@ fn build(d: &GameData) -> Json {
         "kinds" => Json::Arr(KINDS.iter().map(|k| Json::from(k.kind)).collect()),
         "tables" => tables,
         "interface_modes" => crate::view::hotkeys::interface_modes_json(),
+        "achievements" => crate::view::achievements::data_json(),
         // The global defines the screens use (the sliders' step; the specialist a citizen taken
         // off a plot becomes, -1 for none).
         "defines" => crate::jobj! {
