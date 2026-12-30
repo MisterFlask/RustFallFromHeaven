@@ -8,6 +8,7 @@ import { h, toast, padMode } from "./dom.js";
 import { uname, ROWS, actionAt, actionText, reachText, specials, oneRound, slotSum, placeOf, slotsUsed, stat, hpOf, tyLabel, assaultLine, sideIdentity } from "./battle_log.js";
 import { loadArt, unitXY, figBox, idlePic, faceFlip, headChip, uiIcon, btn, add, groundLine, roleBadge, sidePanel, FRAME_W, FRAME_H } from "./battle_stage.js";
 import { roman } from "./squads.js";
+import { calcLines } from "./calc.js";
 import { battleChoices } from "./engagements.js";
 import { keywordChips } from "./keywords.js";
 
@@ -323,6 +324,7 @@ export function unitInfo(pv, f, { pos, fc } = {}) {
     h("table.bt-rows", h("thead", h("tr", h("th", "Row"), h("th", "Actions"), h("th", "Hits"))), h("tbody", rows)),
     h(
       "ul.bt-notes",
+      calcLines(f.calc).map((n) => h("li", n)),
       specials(f, pv.ground, pv.params).map((n) => h("li", n)),
     ),
     per ? h("div.small", "In the forecast it falls in ", h("b", `${per.fall_pct}%`), " of battles", per.escape_pct ? ` and escapes a killing blow in ${per.escape_pct}%` : "", ".") : null,

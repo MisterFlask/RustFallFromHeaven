@@ -7,6 +7,7 @@ import * as T from "./tiles.js";
 import { S, me, isBarbarian } from "./state.js";
 import { h } from "./dom.js";
 import { leaderPortrait } from "./portraits.js";
+import { CIV_FLAGS, drawFlag } from "./flags.js";
 
 export const BANNER_W = 40;
 export const BANNER_H = 96;
@@ -76,24 +77,33 @@ export function bannerOf(p) {
   return bannerIn(ownerColor(p));
 }
 
-/** The banner in colour `fg` (1x), made on first use. */
-export function bannerIn(fg) {
-  let c = BANNERS.get(fg);
+/** A battle standard in the side's colour. Disguises and recolours may fly
+ *  different designs in the same colour. Older sides keep the plain standard. */
+export function bannerIn(fg, civ = null) {
+  const custom = CIV_FLAGS[civ]?.battle;
+  const key = custom ? `${civ}:${fg}` : fg;
+  let c = BANNERS.get(key);
   if (!c) {
-    c = drawBanner(fg, darken(fg, 0.45));
-    BANNERS.set(fg, c);
+    if (custom) {
+      c = canvas(BANNER_W, BANNER_H);
+      const g = c.getContext("2d");
+      g.translate(BANNER_FOOT[0] - 6, 0); // the map pole is centred on 6
+      g.fillStyle = fg; // the canvas normalizes opaque CSS colours to #rrggbb
+      drawFlag(g, civ, g.fillStyle, { compact: true });
+    } else c = drawBanner(fg, darken(fg, 0.45));
+    BANNERS.set(key, c);
   }
   return c;
 }
 
 /** A flag in colour `fg` for a panel: the top of the banner (its finial and flag), drawn `k` CSS
  *  px an art px, unsmoothed. */
-export function flagChip(fg, { k = 1, title = null } = {}) {
+export function flagChip(fg, { k = 1, title = null, civ = null } = {}) {
   const H = 52;
   const el = h("canvas.bt-flag", { "aria-hidden": "true", title });
   el.width = BANNER_W;
   el.height = H;
-  el.getContext("2d").drawImage(bannerIn(fg), 0, 0, BANNER_W, H, 0, 0, BANNER_W, H);
+  el.getContext("2d").drawImage(bannerIn(fg, civ), 0, 0, BANNER_W, H, 0, 0, BANNER_W, H);
   el.style.width = `${BANNER_W * k}px`;
   el.style.height = `${H * k}px`;
   return el;
@@ -112,10 +122,10 @@ export function sideLeader(side) {
 /** A battle side's badge for its panel: its flag in `color` (the side's battle colour) and its
  *  leader's portrait (each left out when there is none); `right`: mirrored, for the panel on the
  *  right. */
-export function sideBadge(side, { right = false, size = 52, color = null, title = null } = {}) {
+export function sideBadge(side, { right = false, size = 52, color = null, title = null, civ = null } = {}) {
   const p = side?.player;
   const fg = color ?? (p === null || p === undefined ? null : ownerColor(p));
-  const flag = fg ? flagChip(fg) : null;
+  const flag = fg ? flagChip(fg, { civ }) : null;
   const leader = sideLeader(side);
   const port = leader === null ? null : leaderPortrait(leader, { size, title: title ?? undefined });
   if (!flag && !port) return null;

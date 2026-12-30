@@ -48,9 +48,9 @@ fn the_rows_of_the_seven_kinds() {
         // Only the chargers flank.
         assert_eq!(d.engage_flanks(t), kind == Charge, "{name}");
     }
-    // Formation and the Pikeman archetype intercept flanking enemies.
+    // Formation, the Pikeman archetype and the Medjay intercept flanking enemies.
     let anti: Vec<&str> = d.promotions.iter().filter(|p| p.anti_flank).map(|p| p.base.type_.as_str()).collect();
-    assert_eq!(anti, ["PROMOTION_FORMATION", "PROMOTION_ARCHETYPE_PIKEMAN"]);
+    assert_eq!(anti, ["PROMOTION_FORMATION", "PROMOTION_ARCHETYPE_PIKEMAN", "PROMOTION_MEDJAY_GUARD"]);
 }
 
 #[test]
@@ -429,9 +429,9 @@ fn the_religions_fighters_strike_and_stabbers_have_marksman_or_ambush() {
 fn recon_units_fight_from_any_row_and_prefer_the_middle() {
     use ActionKind::*;
     let d = d();
-    // The owner's decision (2026-11-06; the Ogre Battle 64 Valkyrie pattern): every recon unit but
-    // the stabbers strikes twice in front and shoots once from the middle and the rear, and the
-    // auto formation puts it in the middle first, then the front.
+    // The owner's decision (2026-11-06; the Ogre Battle 64 Valkyrie pattern): regular recon
+    // strikes twice in front and shoots once from the middle and the rear. The Republic's
+    // gunpowder skirmisher shoots even in front and prefers the rear to the front.
     let recon = d.t::<UnitCombatType>("UNITCOMBAT_RECON");
     let mut n = 0;
     for u in d.units.keys().filter(|&u| d.units[u].unit_combat_type == Some(recon) && d.units[u].engage_rows.is_some()) {
@@ -439,10 +439,15 @@ fn recon_units_fight_from_any_row_and_prefer_the_middle() {
             continue;
         }
         n += 1;
-        assert_eq!(d.engage_rows(u), [row(Strike, 2), row(Shoot, 1), row(Shoot, 1)], "{}", d.type_name(u));
-        assert_eq!(d.engage_row_order(u), [1, 0, 2], "{}", d.type_name(u));
+        if u == d.t::<UnitType>("UNIT_VOLTIGEUR") {
+            assert_eq!(d.engage_rows(u), [row(Shoot, 1); 3]);
+            assert_eq!(d.engage_row_order(u), [1, 2, 0]);
+        } else {
+            assert_eq!(d.engage_rows(u), [row(Strike, 2), row(Shoot, 1), row(Shoot, 1)], "{}", d.type_name(u));
+            assert_eq!(d.engage_row_order(u), [1, 0, 2], "{}", d.type_name(u));
+        }
     }
-    assert_eq!(n, 20);
+    assert_eq!(n, 21);
 }
 
 #[test]

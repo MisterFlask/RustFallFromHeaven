@@ -390,6 +390,7 @@ impl Game {
         self.player_update_lanes(p);
         // This game's trade routes (docs/TRADE.md, 3.4): checked after the seas' control.
         self.player_update_routes(p);
+        self.court_turn(p);
 
         // AI: AI_doTurnUnitsPre() (found values, area targets; draws "AI Update Area Targets")
         // -- left to the controller.

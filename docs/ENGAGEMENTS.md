@@ -305,6 +305,16 @@ plus `ENGAGEMENT_FIRST_STRIKE_SPEED` (2) per first strike and per
 chance first strike rolled at the battle's start (first strikes are speed now; immunity to first
 strikes has no effect in an engagement).
 
+**Republican drill** ([Armageddon civilizations](ARMAGEDDON_CIVS.md)). At deployment
+an angel officer gives gunpowder infantry in the squad +15 Accuracy, +15 Magic Defense and
++1 Speed. Another gunpowder infantry unit in the same lane gives a Fusilier +10 Accuracy.
+An Ashen Seraph adds 20% to the attack of the squad's People's Cannons. Each bonus applies
+once. The formation of the committed fighters sets these bonuses before an ambush, a pull
+or a death. The forecast and battle use the same rule. The plan and replay send each
+fighter's contributions in `calc`. The headlines include drill. The underlying attack and
+magic defense breakdowns keep the unit's own terms. Only the replay includes the results
+of the rolls for chance first strikes.
+
 **Per-unit values** (the owner's requests, 2026-10-31 and 2026-11-06; docs/UNIT_STATS.md).
 Promotions change a unit's stats (`stat_changes`); a missing or out-of-range value warns. One
 accessor per value resolves the unit: `Game::unit_stat` and `unit_engage_max_hp`, `_speed`,

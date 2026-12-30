@@ -1,6 +1,172 @@
 # Unit and improvement art
 
-**26 December 2026** · HD-2D · Baseline `d21b4834`
+## The unit reference
+
+**30 December 2026.** The owner selected **A**, the original
+[four-pose Witch Hunter sheet](../tools/m7/anchors/anchor_archetype.png).
+It sets the detail level for every unit and the proportions for adult humanoids.
+The blue scarf, lantern and silver hair identify the sheet. They belong to this
+character. Keep each new unit's own costume, weapon and palette.
+
+| A · Canonical sheet | B · Human melee specialist | C · Standalone sprite | D · Recon recruit |
+| :---: | :---: | :---: | :---: |
+| <img src="../tools/m7/anchors/anchor_archetype.png" width="236" alt="The four approved Witch Hunter poses"> | ![Melee](../crates/ffh-play/assets/app/iso/unit_role_human_melee_witch_hunter.png) | ![Standalone](../crates/ffh-play/assets/app/iso/unit_witch_hunter.png) | ![Recruit](../crates/ffh-play/assets/app/iso/unit_role_witch_hunter_recon_untrained.png) |
+
+Use the upper-left figure in A to compare standing art. At infantry scale,
+align the boots and compare the chin, shoulders, belt and knees. The head
+without the hat is roughly a quarter of the body height. Keep the same size
+in the three moving poses. Compare block size and outline weight at 1× and
+2×. The face takes only a few strokes. The hat band, turned cuffs, separate
+coat tails and boot tops show how the clothing fits together. Small, bright
+clusters pick out a buckle, sword guard and the panes of the lantern. Look
+for equivalent features in the candidate's own costume and equipment.
+See [Making a unit](../tools/m7/README.md#units) and
+[Animating units](../anim-sprint/ANIMATING_UNITS.md) for the working procedure.
+
+The old prompt specified a three-head figure. It also paired two older sheets
+with each new request. A is now the sole default for a new unit, appears in
+both parts of its review and accompanies the character templates for combat
+sheets. Run `python3 tools/m7/test_unit_style.py` to check the actual image,
+prompt defaults and review path offline. Archived prompts record earlier work.
+
+## Roster review · 30 December 2026
+
+I checked all 1,652 standing drawings and their 6,979 combat drawings on
+contact sheets. All 1,652 idle strips were also screened for changes in
+detail. The three factions account for 25 standing drawings, including
+both National Guards and the People's Cannon. The other 1,627 are an
+audit only.
+
+| Human recruit | National Guard | Fusilier | Cinder Angel | Solar Priest | Seamstress |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| ![Arquebusier](../crates/ffh-play/assets/app/iso/unit_role_human_arquebus_untrained.png) | ![National Guard](../crates/ffh-play/assets/app/iso/unit_national_guard.png) | ![Fusilier](../crates/ffh-play/assets/app/iso/unit_fusilier.png) | ![Cinder Angel](../crates/ffh-play/assets/app/iso/unit_female_cinder_angel.png) | ![Solar Priest](../crates/ffh-play/assets/app/iso/unit_solar_priest.png) | ![Seamstress](../crates/ffh-play/assets/app/iso/unit_seamstress.png) |
+
+### Restoring detail in the three factions
+
+The first pass simplified the clothing until the sleeve, hand and weapon
+ran together. In A the turned cuff separates the hand from the sleeve, and
+the gold guard separates it from the sword. Use that test at play size.
+Can you still tell what the figure is holding and how the equipment fits?
+
+The revision covers 25 standing drawings, 100 idle frames and 103 combat
+poses. Both National Guards, the Citizen Guard and the Voltigeur stand
+88 pixels tall at game scale. The Fusilier, Grenadier and Old Guard stand
+92–94 pixels tall with their headgear. Compare their eyes and belts with
+A before judging height from the tops of the hats.
+
+| Standing | Taking aim | Ducking | Signalling |
+| :---: | :---: | :---: | :---: |
+| ![National Guard with a ponytail](../crates/ffh-play/assets/app/iso/unit_female_national_guard.png) | ![National Guard aiming](../crates/ffh-play/assets/app/pose/female_national_guard_attack.png) | ![Bearded Guard ducking](../crates/ffh-play/assets/app/pose/national_guard_dodge.png) | ![Bearded Guard signalling](../crates/ffh-play/assets/app/pose/national_guard_cast.png) |
+
+At 1×, look for two eyes in the shade under the cap. The scarf separates
+the beard from the vest. Follow the warm wood of the musket past the
+folded sleeve. The powder horn hangs from a short strap behind the elbow
+so the tier badge leaves the ivory curve visible. Check the overlap on
+the [map](shots/armageddon-civs/republic-map.png) and in
+[battle](shots/armageddon-civs/cannon.png).
+
+| Citizen Guard | Fusilier | Voltigeur | Grenadier | Old Guard |
+| :---: | :---: | :---: | :---: | :---: |
+| ![Citizen Guard](../crates/ffh-play/assets/app/iso/unit_citizen_guard.png) | ![Fusilier](../crates/ffh-play/assets/app/iso/unit_fusilier.png) | ![Voltigeur](../crates/ffh-play/assets/app/iso/unit_voltigeur.png) | ![Grenadier](../crates/ffh-play/assets/app/iso/unit_grenadier.png) | ![Old Guard](../crates/ffh-play/assets/app/iso/unit_old_guard.png) |
+
+Look for the Citizen Guard's satchel, the Fusilier's crossed belts, the
+Voltigeur's trailing scarf, the Grenadier's lit fuse and the Old Guard's
+gold epaulette. The turned cuffs, plum shadows and pale coat edges repeat
+across the line. In the firing pose, follow the reddish stock from the
+shoulder to the silver barrel, past both hands.
+
+| Faction | Drawings | What to check in motion |
+| --- | ---: | --- |
+| Republic of Ash | 14 | The Settler's bedroll clears the flag. The cannon's pennant moves while the wheels stay planted at idle. Red wing tips distinguish the Cinder Angels from the orange-tipped Seraphs. Check the blade colour against the pale cuffs and coat tails when weapons upgrade. |
+| Kingdom of the Second Sun | 5 | The Priest's hood shades the face and the red sash crosses a folded robe. The Ranger's arrow passes below the eye. The Medjay's spear has a metal collar below the point. The Mummy's wrappings overlap above the curved blade. |
+| Court of Silk | 6 | Lilac highlights pick out the nearest leg joints. Look for the Queen's ruff and web, the loop of thread through the Seamstress's needle, the Worker's strap and the Caravan's silk roll. The cross and red hourglass stay distinct as the spiders crouch. |
+
+| Guard firing | Fusilier in melee | Cinder Angel striking | Priest casting | Ranger drawing | Seamstress casting |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| ![Musket](../crates/ffh-play/assets/app/pose/national_guard_attack.png) | ![Bayonet](../crates/ffh-play/assets/app/pose/fusilier_melee.png) | ![Sword](../crates/ffh-play/assets/app/pose/female_cinder_angel_attack.png) | ![Sun](../crates/ffh-play/assets/app/pose/solar_priest_cast.png) | ![Bow](../crates/ffh-play/assets/app/pose/scaled_kingdom_lizardman_ranger_attack.png) | ![Thread](../crates/ffh-play/assets/app/pose/seamstress_cast.png) |
+
+Nine older drawings still look sparse beside A. These include the human
+Arquebusier at the left of the standing row, six robed recruits and two
+Hellhounds. On the Arquebusier, compare the hand and the gun lock with
+the Guard's. Keep these examples in mind alongside the busier figures below.
+
+### Priorities
+
+1. **Repair the changes during combat first.** In 50 poses across 42 sprites
+   the face, clothing, fur or armour gains small marks at the instant of action.
+   Corlindale, Hemah and Govannon acquire finely modelled hands and robes.
+   Rathus gains strands of hair and tiny fasteners. The Scorpion Clan Chariot
+   changes the rendering of the wolf and the wheel. Match the pixel size, face
+   and clothing to the standing pose, then check the whole set against A.
+2. **Simplify the busiest infantry and named figures.** Check the Lutist,
+   Masker, Paymaster, Pioneer and War Drummer together with their variants.
+   Keep the instrument, mask, purse, pick or drum. Remove repeating trim,
+   finger lines and fabric highlights. Gibbon, Gilden and Loki have similarly
+   busy outlines. Some older figures have smaller faces and longer legs than
+   A. Shrinking heads across the roster would make these worse.
+3. **Review the gear in motion.** Look at the Balseraph, Khazad, Luchuirp and
+   Ljosalfar civilian packs, War Tortoise towers, Camel Archer tack and Fyrdwell
+   antlers. Preserve the silhouette and group the bright edging into larger
+   patches. Check the Wood Golem and Catapult in game. The renderer already
+   tones down some Catapult fittings in [unit_art.js](../crates/ffh-play/assets/app/unit_art.js).
+4. **Protect deliberate differences.** The Homunculus and puppets have doll
+   heads. The hood on the Manes, ears on goblins and cap on a Myconid can
+   exaggerate the apparent size of the skull. Judge a rider separately from
+   its mount and preserve species proportions. The older standalone Witch
+   Hunter is a fallback. It has lower priority than the figures above.
+
+| Corlindale | Ranged | Hemah | Ranged | Rathus | Cast |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| ![Corlindale](../crates/ffh-play/assets/app/iso/unit_corlindale.png) | ![Ranged](../crates/ffh-play/assets/app/pose/corlindale_shoot.png) | ![Hemah](../crates/ffh-play/assets/app/iso/unit_hemah.png) | ![Ranged](../crates/ffh-play/assets/app/pose/hemah_shoot.png) | ![Rathus](../crates/ffh-play/assets/app/iso/unit_rathus.png) | ![Cast](../crates/ffh-play/assets/app/pose/rathus_cast.png) |
+
+### How to interpret the counts
+
+The table groups standing PNGs by source in the M7 manifest. Role variants
+are grouped together, including the nine revised recruits from the earlier
+pass. The two percentages are group medians.
+
+| Art group | Drawings | Flat colour | Fine marks | High-detail flags |
+| --- | ---: | ---: | ---: | ---: |
+| A, standing at 88 px | 1 | 39.6% | 0.9% | — |
+| Role and recruit sprites | 1,063 | 40.8% | 0.9% | 21 |
+| Earlier roster | 364 | 14.9% | 3.2% | 333 |
+| Formation art | 34 | 18.5% | 2.8% | 31 |
+| December revision outside the roles | 151 | 29.5% | 1.5% | 21 |
+| Other native variants | 15 | 16.6% | 2.9% | 15 |
+| Three Armageddon factions | 25 | 36.3% | 0.9% | 0 |
+
+At export size, consider horizontal and vertical neighbours with alpha at
+least 210. Use the largest absolute RGB channel difference on a 0–255 scale.
+Flat colour counts pairs differing by less than 9. Fine marks count triples
+whose middle pixel differs from both neighbours by more than 37 while the
+outer two differ by less than 32. A drawing with under 25% flat pairs and
+at least 1.8% fine marks gets a second look for excessive texture. This
+flags 421 files, including all 24 equipment drops. The test only detects
+one direction of drift. The zero in the last row says nothing about
+missing detail.
+
+For example, the [dark-elf melee Witch Hunter](../crates/ffh-play/assets/app/iso/unit_role_dark_elf_melee_witch_hunter.png)
+retains nearly all the visible shapes of A, yet measures 56.0% flat colour
+and 0.3% fine marks. Even the choice of resampling filter affects the counts.
+Judge missing details by comparing the parts you can distinguish at the
+same height. Check head size separately.
+
+Of the 421, only 157 are first choices anywhere in a fresh recruit preview
+across 388 unit types and 33 civilizations. This tests selection independently
+of trainability. The game can also select variants by sex and specialty.
+Applying the same lookup to the [48 revised AC 60 games](ARMAGEDDON_CIVS.md#how-large-is-an-ac-60-force)
+projects 11,594 of 12,644 fighters onto role sprites. Forty flagged drawings
+account for 974 fighters, including 417 Catapults. This estimates exposure
+from unit type and civilization. The sample covers the original players and
+does not record each fighter's appearance or promotions.
+
+The broader visual check covered icon designs, leader paintings, terrain,
+buildings, effects and titles at thumbnail size. Icons use simple shapes.
+Portraits and HD-2D scenery have their own briefs and carry finer texture.
+
+---
+
+**Earlier pass · 26 December 2026** · HD-2D · Baseline `d21b4834`
 
 Use the [Witch Hunter poses](../tools/m7/anchors/anchor_archetype.png) for figure
 proportions and the [HD-2D map reference](art/hd2d-reference.png) for the scene.
@@ -110,7 +276,7 @@ under new standing works.
 The accepted [M7 roster](../tools/m7/roster/units/) and its manifest are the
 source for standing art. Earlier generation prompts describe the older revisions.
 An export from the baseline would have replaced 16 newer client drawings. The
-revised roster and client match on all 1,635 standing images. Export to an empty
+revised roster and client match on all 1,652 standing images. Export to an empty
 directory first and check the index as well as the PNGs.
 
 ```bash

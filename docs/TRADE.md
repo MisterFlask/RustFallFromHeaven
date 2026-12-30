@@ -232,6 +232,7 @@ Then percent terms, summed:
 | Term | Percent |
 |---|---|
 | foreign | `TRADE_FOREIGN_PERCENT` (+25) |
+| foreign route to or from the Court of Silk | +100 |
 | the path has a water plot | `OVERSEAS_TRADE_MODIFIER` (+25) |
 | the origin's `trade_route_modifier` (buildings) | as the data |
 | foreign: the origin's `foreign_trade_route_modifier` | as the data |
@@ -244,6 +245,11 @@ Each living caravan carries half of the result, with its cargo's premium (sectio
 `Route::growth`, in percent: +`TRADE_GROWTH_PERCENT` (2) each turn of its owner on which the route
 is open with both caravans alive, to `TRADE_GROWTH_MAX` (50). Halved when a caravan is killed.
 Kept while closed; 0 after a war between the two owners.
+
+An open foreign route with the Court of Silk grants the other city a House of Silk once it has
+arrived, has a caravan and has reached 20% growth. Either player can own the route. The House
+lasts while at least one route qualifies. See [Armageddon civilizations](ARMAGEDDON_CIVS.md)
+for its benefits and the Court's Pattern Book.
 
 ### 6.3 Who is paid
 

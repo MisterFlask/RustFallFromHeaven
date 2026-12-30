@@ -427,6 +427,11 @@ impl Game {
         if from_unit_info.upgrade_unit_class[to_unit_class] {
             return true;
         }
+        // Admission to the Old Guard requires service as a Fusilier. A veteran
+        // National Guard cannot skip the line regiment via a transitive upgrade.
+        if d.unit_classes[to_unit_class].base.type_ == "UNITCLASS_OLD_GUARD" {
+            return false;
+        }
 
         for class in d.unit_classes.keys() {
             if from_unit_info.upgrade_unit_class[class] {
@@ -476,6 +481,11 @@ impl Game {
 
         let info = &self.d.units[unit_type];
 
+        // Volunteers must earn regular service. This restriction is on the
+        // transfer only. The Armory can train a Fusilier from scratch.
+        if info.base.type_ == "UNIT_FUSILIER" && self.unit_is_national_guard(u) && self.units[u].level < 3 {
+            return Some(UpgradeRefusal::Level(3));
+        }
         // FfH Units: Added by Kael 05/24/2008
         if self.units[u].level < info.min_level {
             return Some(UpgradeRefusal::Level(info.min_level));

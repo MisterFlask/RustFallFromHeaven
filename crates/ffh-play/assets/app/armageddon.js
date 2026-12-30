@@ -71,7 +71,7 @@ function eventBody(s, close) {
     s.help && s.state !== "cleansed" && s.state !== "failed" ? h("div.doom-help", markup(s.help)) : null,
     s.risk ? h(`div.doom-risk${s.risk.startsWith("None") ? ".none" : ""}`, s.risk) : null,
     actLines(s).map((l) => h("div.doom-act", l)),
-    h("dl.doom-results", resultRows(s, S.view?.me?.doom?.act_turns).map(({ cls, label, how, text }) => [
+    h("dl.doom-results", resultRows(s).map(({ cls, label, how, text }) => [
       h(`dt.${cls}`, label),
       h("dd", how ? h("div.doom-how", how[0], h("span.doom-place", h("b", how[1]), " ", showOnMap(s.x, s.y, close)), how[2]) : null, h("div", markup(text))),
     ])),

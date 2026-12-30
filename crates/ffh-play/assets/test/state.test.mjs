@@ -4,6 +4,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as St from "../app/state.js";
+import { playerColor } from "../app/tiles.js";
+import { CHARGES, CIV_FLAGS, drawFlag } from "../app/flags.js";
 
 test("the city list distinguishes turns to grow from food left when growth has stopped", () => {
   const city = { food_difference: 2, food_turns: 1 };
@@ -81,6 +83,43 @@ test("names from the data tables", () => {
   assert.equal(St.tidx("TechType", "TECH_X"), 0);
   assert.equal(St.tidx("TechType", "TECH_Y"), -1);
   assert.equal(St.orderName(1, 0), "Palace");
+});
+
+test("the battle badge fits the same full-size charge as the map flag", () => {
+  for (const [name, charge] of [["scaled_kingdom", "pyramid"], ["brood", "spindle"], ["scorched_host", "cockade"]]) {
+    const f = CIV_FLAGS[name];
+    assert.ok(f.battle);
+    assert.equal(f.charge, charge);
+    const ink = CHARGES[charge].join("").split("#").length - 1;
+    for (const compact of [false, true]) {
+      let dots = 0;
+      const g = {
+        canvas: { height: compact ? 96 : 116 },
+        fillRect(x, y, w, h) {
+          if (this.fillStyle !== f.ink) return;
+          dots++;
+          assert.ok(x >= 0 && x + w <= 40 && y >= 0 && y + h <= (compact ? 52 : 116));
+        },
+      };
+      drawFlag(g, name, null, { compact });
+      assert.equal(dots, ink);
+    }
+  }
+});
+
+test("the Armageddon banners keep their colours when following a different player", () => {
+  const names = ["scorched_host", "scaled_kingdom", "brood"];
+  const civs = names.map((name) => ({ type: "CIVILIZATION_" + name.toUpperCase() }));
+  St.setData({ tables: { CivilizationType: civs } });
+  for (const player of [0, 1, 2]) {
+    const players = civs.map((_, id) => ({ id, civ: id })).filter((p) => p.id !== player);
+    players.push({ id: 3, barbarian: true, wild: "guardians" });
+    St.setView({ ...view, me: { player, civ: player }, players });
+    assert.equal(playerColor(3), CIV_FLAGS.guardians.color);
+    assert.deepEqual(names.map((_, id) => playerColor(id)), names.map((name) => CIV_FLAGS[name].color));
+  }
+  St.setData(data);
+  St.setView(null);
 });
 
 test("view lookups", () => {

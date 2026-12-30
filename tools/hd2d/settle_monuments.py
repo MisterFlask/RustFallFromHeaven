@@ -379,13 +379,23 @@ def waraxe(s, st, stage):
 
 @monument("brood", 0.45)
 def spider(s, st, stage):
-    """The Brood's mother, her nest under her."""
-    hide_, belly, eye = rock("#4e3d5e"), rock("#6a4f80"), plain("#f060ff", light=1.0)
-    silk = plain("#e4dcee")
+    """A queen in her crown and pearls above the draped Royal Loom."""
+    hide_, belly, eye = rock("#42304f"), rock("#9a285a"), plain("#ff467b", light=1.0)
+    silk, thread = plain("#ffefef"), gold("#ffc659")
     s.lathe(0, 14, 0, [(56, 0), (58, 14), (50, 34), (34, 56), (18, 70), (0, 76)], rock("#8f7fa2"), 14)
     for i in range(9):
         a = math.pi * (1 + (i + 0.5) / 9)
         s.tube([(57 * math.cos(a), 14 + 57 * math.sin(a), 4), (48 * math.cos(a), 14 + 48 * math.sin(a), 38), (12 * math.cos(a), 14 + 12 * math.sin(a), 74)], [1, 0.9, 0.7], silk, 4)
+    # Silk swags. The pearls follow the two hems down to the entrance.
+    for q in (-1, 1):
+        cut(s, [(q*x, z) for x, z in [(0, 74), (18, 69), (46, 53), (57, 30), (55, 10), (34, 26), (15, 46)]],
+            rock("#ac184f"), -39, 3, 1.4)
+        for dz in (0, 10):
+            path = curve([(0, -44, 75), (q*17, -44, 48 + dz), (q*39, -44, 33 + dz), (q*56, -44, 28 + dz)], 4)
+            s.tube(path, [1.5] * len(path), thread, 5)
+            if not dz:
+                for x, y, z in path[1::2]:
+                    ball(s, x, y - 2, z - 3, 3.2, silk, 9, 6)
     lift = (0, 112, 132)[stage - 1]
     if stage == 1:
         for x, y, r in ((-26, -30, 11), (28, -32, 12), (-54, -14, 13), (54, -12, 11), (0, 14, 22)):
@@ -401,7 +411,17 @@ def spider(s, st, stage):
         ball(s, 0, -22, lift - 7, 18 * k, hide_, 14, 9, 0.9)
         for x, z, r in ((-5, 0, 4.2), (5, 0, 4.2), (-12, 5, 3), (12, 5, 3), (-4, 9, 2.6), (4, 9, 2.6), (-9, 12, 2), (9, 12, 2)):
             ball(s, x * k, -39 * k + abs(x) * 0.5, lift - 6 + z * k, r, eye, 8, 5)
-        s.lamp((0, -52, lift), 1.3, 34, "#e060ff")
+        s.lamp((0, -52, lift), 1.3, 32, "#ff5080")
+        # The diadem sits above her eyes, in front of the raised abdomen.
+        with s.at(0, -34, lift + 8):
+            cut(s, whole([(0, 0), (17, 0), (25, 27), (12, 16), (0, 43)]), thread, 0, 5, 2)
+            cut(s, [(0, 8), (7, 18), (0, 30), (-7, 18)], shine("#9a023a", "#ff9e9e", 21, 7), -5.2, 2, 1)
+            for x in range(-15, 16, 6):
+                ball(s, x, -7, 3, 2.9, silk, 8, 5)
+        for q in (-1, 1):
+            for i in range(7):
+                t = i / 6
+                ball(s, q*(8 + 31*t)*k, (1 + 17*t*t)*k, lift + (54 + 13*t*t)*k, 3.6, silk, 8, 5)
         for q in (-1, 1):
             s.horn([(q * 6, -36 * k, lift - 14), (q * 12, -44, lift - 26), (q * 4, -46, lift - 42)], 5, silk, 6, 4)
             for x0, y0, kx, ky, kz, fx, fy in ((14, -14, 62, -38, 168, 72, -44), (18, -4, 88, -14, 190, 104, -20), (18, 6, 92, 16, 206, 111, 12), (14, 14, 66, 34, 214, 90, 34)):
@@ -1452,7 +1472,7 @@ def rotunda(s, st, stage):
 def ziggurat(s, st, stage):
     """Steps to the sun, and the serpent that keeps them."""
     block, edge, g = stone("#a89c60", h=7, w=12, contrast=0.6, moss=0.35), stone("#d4c684", h=4, w=10, contrast=0.4), gold("#f0b83c")
-    scale, belly = slate("#4a9058", row=4.4, w=5), plain("#f0d878")
+    scale, belly = slate("#18857f", row=4.4, w=5), plain("#f0d878")
     tiers = [(166, 78, 24), (132, 62, 24), (100, 48, 22), (70, 36, 20)][:(2, 3, 4)[stage - 1]]
     z, Y = 0, 18
     for i, (w, d, h) in enumerate(tiers):
@@ -1462,6 +1482,18 @@ def ziggurat(s, st, stage):
         for q in (-1, 1):
             for x in np.arange(24, w * 0.42, 17):
                 s.plate([(q * x - 4, z - h + 6), (q * x + 4, z - h + 6), (q * x + 4, z - 6), (q * x - 4, z - 6)], block if i % 2 else scale, Y - d / 2 + 1.0, depth=1.6)
+    # The Sun on its stand, a great aureole behind the cobra when complete.
+    r, height = ((19, 46), (26, 56), (40, 105))[stage - 1]
+    sun = z + height
+    s.box(0, Y + 9, 9, 9, height - r * 0.65, g, z=z)
+    for i in range(16):
+        a = i * math.pi / 8
+        ray = [(u * math.cos(t), sun + u * math.sin(t)) for t, u in
+               [(a - 0.15, r*0.94), (a, r * (1.6 if i % 2 == 0 else 1.34)), (a + 0.15, r*0.94)]]
+        cut(s, ray, g, Y + 5, 4, 0.65)
+    cut(s, disc(0, sun, r), shine("#ff8a14", "#ffffcd", sun, r), Y + 1, 4, 1)
+    ring(s, (0, Y - 3, sun), (r, 0, 0), (0, 0, r), 2.5, g)
+    s.lamp((0, Y - 8, sun), 1.2, r * 2, "#ffb21a")
     n = 16  # the stair
     y0, y1 = Y - 39 - 16, Y - tiers[-1][1] / 2
     for i in range(n):
@@ -1500,7 +1532,7 @@ def ziggurat(s, st, stage):
 
 @monument("scorched_host", 0.4)
 def phoenix(s, st, stage):
-    """A firebird of cinders, getting up."""
+    """The Republic's batteries salute the phoenix rising over the Arsenal."""
     ash, coal = rock("#4a3634"), rock("#33262a")
     for x, y, r, h in ((-36, 30, 28, 44), (36, 32, 28, 40), (0, 38, 34, 60), (-72, 20, 20, 28), (74, 18, 20, 26)):
         s.boulder(x, y, r, h, coal, seed=x + 800, n=8)
@@ -1545,6 +1577,25 @@ def phoenix(s, st, stage):
     at_towers(s, st, [(-60, -2, 14, 72), (60, -2, 14, 72), (-88, 0, 11, 48), (88, 0, 11, 48)][:2 * min(stage, 2)])
     s.box(0, 4, 56, 30, 34, st.wall, taper=0.92)
     s.box(0, 4, 55, 31, 3, st.trim, z=32)
+    bronze, g, wood_ = gold("#c48437"), gold("#ffd05a"), wood("#a41b20")
+    for q in (-1, 1):
+        # A tricolour above each carriage.
+        x = q * 42
+        h = 77 + 6 * stage
+        s.tube([(x, -7, 18), (x, -7, h + 3)], [1.8, 1.8], g)
+        ball(s, x, -7, h + 4, 3.2, g)
+        for i, colour in enumerate(("#1c3669", "#fff4dc", "#d32129")):
+            l = x + q*9*i
+            s.plate([(l, h), (l + q*9, h), (l + q*9, h - 29), (l, h - 29)], plain(colour), -9, depth=1.5, line=0.4)
+        # Cast barrel, flared muzzle, dark bore and spoked wheel.
+        barrel = [(q*x, -y, z) for x, y, z in ((24, 16, 33), (28, 18, 35), (67, 32, 54), (69, 33, 55), (75, 35, 58))]
+        s.tube(barrel, [6, 11, 8, 11, 11], bronze, 12)
+        s.tube([barrel[-1], (q*76, -35.4, 58.5)], [8, 8], coal, 12)
+        x = q*38
+        ring(s, (x, -34, 27), (16, 0, 0), (0, 0, 16), 3.5, wood_, 18)
+        for a in np.arange(4) * math.pi / 4:
+            s.tube([(x + t*15*math.cos(a), -34, 27 + t*15*math.sin(a)) for t in (-1, 1)], [1.6, 1.6], bronze, 5)
+        ball(s, x, -35, 27, 5.3, g, 10, 6)
     portal(s, st, -12, 18, 27, 4)
 
 

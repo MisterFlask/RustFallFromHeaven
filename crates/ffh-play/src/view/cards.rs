@@ -204,6 +204,7 @@ fn doom_json_for(g: &Game, viewer: Option<PlayerId>, known: impl Fn(usize) -> bo
         j.set("card", c.key);
         j.set("name", g.doom_slot_name(i));
         j.set("kill", c.kill);
+        j.set("act_turns", g.doom_act_turns(i));
         for (field, suffix) in [("help", "HELP"), ("cleansed", "CLEANSED"), ("failed", "FAILED")] {
             j.set(field, names::text(d, &format!("TXT_KEY_{}_{suffix}", c.key)).to_string());
         }
@@ -247,7 +248,6 @@ fn doom_json_for(g: &Game, viewer: Option<PlayerId>, known: impl Fn(usize) -> bo
     crate::jobj! {
         "counter" => g.get_global_counter(),
         "slots" => Json::Arr(slots.collect()),
-        "act_turns" => ffh_core::deck::doom::ACT_TURNS,
         "tally" => crate::jobj! { "cleansed" => cleansed, "failed" => failed, "events" => g.doom_events(), "line" => averted_line(g) },
         "calc" => calc,
         "reminders" => reminders,

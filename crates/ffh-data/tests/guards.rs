@@ -23,6 +23,8 @@ fn the_guard_types_and_their_ranks() {
         ("UNIT_PALACE_GUARD", 3),
         ("UNIT_WALL_GUARD", 4),
         ("UNIT_TREANT_GUARD", 5),
+        ("UNIT_CITIZEN_GUARD", 6),
+        ("UNIT_ROYAL_MUMMY", 7),
     ];
     for (name, rank) in ranks {
         let info = &d().units[unit(name)];
@@ -38,7 +40,7 @@ fn the_guard_types_and_their_ranks() {
     }
     // Exactly one default type; every other unit is no guard.
     assert_eq!(d().default_guard_unit, Some(unit("UNIT_TOWN_GUARD")));
-    assert_eq!(d().units.iter().filter(|u| u.city_guard > 0).count(), 5);
+    assert_eq!(d().units.iter().filter(|u| u.city_guard > 0).count(), ranks.len());
     let palace = &d().units[unit("UNIT_PALACE_GUARD")];
     assert_eq!(d().text.name(&palace.base.description), "Palace Guard");
     assert_eq!(palace.stats, Some([60, 35, 35, 0, 28, 90, 0, 10, 4]));
@@ -58,6 +60,8 @@ fn the_wall_buildings_set_the_guard_type() {
         ("BUILDING_WALL_OF_STONE", "UNIT_WALL_GUARD"),
         ("BUILDING_LIVING_WALLS", "UNIT_TREANT_GUARD"),
         ("BUILDING_FREE_CITY_CHARTER", "UNIT_WALL_GUARD"),
+        ("BUILDING_NATIONAL_ARMORY", "UNIT_CITIZEN_GUARD"),
+        ("BUILDING_TOMB_LIVING_KING", "UNIT_ROYAL_MUMMY"),
     ];
     for (b, u) in cases {
         assert_eq!(building(b).guard_unit, Some(unit(u)), "{b}");
@@ -72,16 +76,11 @@ fn the_wall_buildings_set_the_guard_type() {
         let u = d().buildings[b].guard_unit.unwrap();
         assert!(d().units[u].city_guard > 0, "{}", d().buildings[b].base.type_);
     }
-    // Guard buildings are the Palaces and the wall buildings above.
+    // Guard buildings are the Palaces and the specific buildings above.
     let mut names: Vec<&str> = d().guard_unit_buildings.iter().map(|&b| d().buildings[b].base.type_.as_str()).collect();
     names.sort();
     assert!(
-        names.iter().all(|n| {
-            n.starts_with("BUILDING_PALISADE")
-                || n.starts_with("BUILDING_WALLS")
-                || n.starts_with("BUILDING_PALACE_")
-                || ["BUILDING_WALL_OF_STONE", "BUILDING_LIVING_WALLS", "BUILDING_FREE_CITY_CHARTER"].contains(n)
-        }),
+        names.iter().all(|n| n.starts_with("BUILDING_PALACE_") || cases.iter().any(|(b, _)| n == b)),
         "{names:?}"
     );
 }
@@ -90,9 +89,10 @@ fn the_wall_buildings_set_the_guard_type() {
 fn the_muster() {
     assert_eq!(building("BUILDING_FREE_CITY_CHARTER").guard_muster_change, 50);
     assert_eq!(building("BUILDING_FREE_CITY_CHARTER").defender_defense, 50);
+    assert_eq!(building("BUILDING_NATIONAL_ARMORY").guard_muster_change, 25);
     let mut muster: Vec<&str> = d().guard_muster_buildings.iter().map(|&b| d().buildings[b].base.type_.as_str()).collect();
     muster.sort();
-    assert_eq!(muster, ["BUILDING_FREE_CITY_CHARTER"]);
+    assert_eq!(muster, ["BUILDING_FREE_CITY_CHARTER", "BUILDING_NATIONAL_ARMORY"]);
 }
 
 #[test]

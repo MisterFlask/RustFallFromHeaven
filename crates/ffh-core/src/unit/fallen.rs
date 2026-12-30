@@ -65,6 +65,7 @@ pub fn kept_promotion(d: &GameData, p: PromotionType) -> bool {
     let i = &d.promotions[p];
     !(i.equipment || i.dispellable || i.removed_by_combat || i.removed_when_healed || i.removed_by_casting || i.expire_chance > 0 || i.held)
         && Some(p) != wounded_promotion(d)
+        && !crate::ffh::cards::armageddon_civs::pattern_bonus(d, p)
 }
 
 /// Is promotion `p` one a unit uses up or gives up for good, which its type's own free copy does
@@ -326,6 +327,8 @@ impl Game {
                 self.unit_set_has_promotion(u, pr, true);
             }
         }
+        // A restored permanent Silk Mantle must take precedence over Court Finery.
+        self.court_recruit(u);
         self.unit_set_level(u, rec.level.max(self.units[u].level));
         self.unit_set_experience(u, rec.experience.max(self.units[u].experience), -1);
         if rec.religion.is_some() {

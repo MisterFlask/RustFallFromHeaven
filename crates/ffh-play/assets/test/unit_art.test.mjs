@@ -233,6 +233,43 @@ test("both variants can have custom art while an unassigned preview keeps the or
   }
 });
 
+test("the Armageddon armies keep their weapons and silhouettes from the map to the stage", () => {
+  for (const [owner, name, combat, body, shot] of [
+    ["scaled_kingdom", "MEDJAY", 0, "medjay", null],
+    ["scaled_kingdom", "SOLAR_PRIEST", 4, "solar_priest", "sunlance"],
+    ["scaled_kingdom", "LIZARDMAN_RANGER", 3, "scaled_kingdom_lizardman_ranger", "arrows"],
+    ["brood", "SEAMSTRESS", 3, "seamstress", null],
+    ["brood", "BLACK_WIDOW", 3, "black_widow", null],
+    ["brood", "CARAVAN", null, "brood_caravan", null],
+    ["brood", "WORKER", null, "brood_worker", null],
+    ["scorched_host", "SETTLER", null, "scorched_host_settler", null],
+    ["scorched_host", "NATIONAL_GUARD", 1, "national_guard", "musket"],
+    ["scorched_host", "FUSILIER", 1, "fusilier", "musket"],
+    ["scorched_host", "VOLTIGEUR", 3, "voltigeur", "musket"],
+    ["scorched_host", "GRENADIER", 0, "grenadier", "fireball"],
+    ["scorched_host", "PEOPLES_CANNON", null, "peoples_cannon", "cannonshot"],
+    ["scorched_host", "OLD_GUARD", 1, "old_guard", "musket"],
+  ]) {
+    const civ = S.data.tables.CivilizationType.push({ type: "CIVILIZATION_" + owner.toUpperCase() }) - 1;
+    const type = add(name, combat, 3);
+    try {
+      for (const sex of [null, "male", "female"]) {
+        const look = { sex, primary: combat == null ? null : promo("ARCHETYPE_WITCH_HUNTER") };
+        const expected = "unit_" + (name === "NATIONAL_GUARD" && sex === "female" ? "female_" : "") + body;
+        assert.equal(unitSpriteKeys(type, owner, look).find((k) => SPRITES[k]), expected);
+        const fig = figOf({ side: 0, unit_type: type, look }, [{ civ }]);
+        assert.equal(fig.key, expected);
+        assert.equal(fig.shot, shot);
+        assert.ok(fig.poses.has("attack") && fig.poses.has("hit") && fig.poses.has("dodge"));
+        assert.ok(PORTRAIT_FRAMES[fig.short]);
+      }
+    } finally {
+      UnitType.pop();
+      S.data.tables.CivilizationType.pop();
+    }
+  }
+});
+
 test("each variant has the original kit's poses, a face and a map animation", () => {
   for (const key of Object.keys(SPRITES)) {
     const m = /^unit_(role_)?(male|female)_(.*)$/.exec(key);

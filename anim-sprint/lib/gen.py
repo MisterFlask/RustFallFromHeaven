@@ -14,8 +14,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 IMGGEN = ROOT / "m7/lib/imggen.py"
-ROSTER = ROOT / "m7/anchors/anchor_roster_r1.png"
-STYLE_ANCHOR = ROOT / "m7/anchors/anchor_units.png"
+# The template owns cell layout and character identity. The Witch Hunter owns style.
+STYLE_ANCHOR = ROOT.parent / "tools/m7/anchors/anchor_archetype.png"
+ROSTER = STYLE_ANCHOR  # Older sheet recipes import this name.
+STYLE_GUIDE = ("The second image shows one Witch Hunter in four poses. Match its amount of detail, "
+               "from the large coat panels to the cuffs and buckle. Keep the first image's layout, "
+               "characters and costumes. Carry their distinctive details through each pose where visible. "
+               "Hold head size and limb lengths steady through every pose, including crouches and lunges.")
 
 # Frozen after P1 calibration (see notes in arms/calib/notes.md). Arms must use these unless their notes say why.
 CONTRACT = {"model": "gpt-image-2.5-sunburst", "quality": "medium", "size": "1536x1024", "n": 2,
@@ -58,17 +63,15 @@ def parallel(calls, workers=4):
 CHARACTER = ("a swordsman foot soldier: blue sleeveless tunic over a cream shirt, brown leather belt, blue shorts, "
              "tan leggings, brown leather boots, brown tousled hair, a short steel sword in his RIGHT hand and a round "
              "wooden shield with a steel boss on his LEFT arm")
-STYLE = ("bright saturated HD pixel art, soft chunky pixels, dark coloured outlines (deep brown/navy, not thin black "
-         "lines), simple flat shading with strong light from the upper-left, cheerful 16-bit SNES-era look, chibi "
-         "proportions about 3 heads tall")
+STYLE = ("chunky pixel art with dark plum outlines, simple faces, broad colour shapes, stepped shadows "
+         "at overlaps and a few crisp accents on clothing and equipment, lit from the upper left")
 
 GUIDE_TEXT = {
     "none": ("The other cells are empty. Draw the character from the top-left cell once in each of the other cells, "
              "in the pose described for that cell below."),
     "colour": ("In every other cell there is a flat-colour blockout mannequin showing a pose. Redraw the character "
                "from the top-left cell in each of those cells, in exactly the pose of that cell's blockout, at the "
-               "same position in the cell. The blockouts are only pose guides: replace them entirely with fully "
-               "detailed pixel art; do not keep their flat colours or simplified shapes."),
+               "same position in the cell. Replace the blockouts with the character's own simple shapes and colours."),
     "grey": ("In every other cell there is a grey mannequin showing a pose. Redraw the character from the top-left "
              "cell in each of those cells, in exactly the pose of that cell's mannequin, at the same position in the "
              "cell, in the character's own full colours. The mannequins are only pose guides: replace them entirely."),
@@ -95,6 +98,5 @@ def sheet_prompt(anim, cell_texts, guide="colour", layout="4x2", extra=""):
         + "\n".join(lines) + "\n"
         "Each cell holds exactly one figure, fully inside its cell. No grid lines, frames, numbers, text, ground, "
         "shadows, motion lines or effects. Background: flat solid pure magenta #FF00FF filling the whole image, "
-        "with no gradient. The second attached image is a roster sheet of other units from the same game: match "
-        "its outline colour, shading and pixel size exactly." + (" " + extra if extra else "")
+        f"with no gradient. {STYLE_GUIDE}" + (" " + extra if extra else "")
     )

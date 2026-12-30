@@ -417,6 +417,9 @@ hard | ffh/custom.rs | cf_get_ashen_veil_city cf_get_hero cf_marnok_name_generat
 hard | ffh/spells_a.rs | post_combat_hyborem | safe | the player that loses Hyborem loses its traits, but not Fallow; the AI reads the traits the player has
 hard | ffh/spells_a.rs | req_hellfire req_hyborems_whisper spell_inquisition | safe | who may cast it: asked of unit_can_cast
 hard | ffh/spells_b.rs | req_rally req_rebuild_barnaxus spell_rebuild_barnaxus req_recruit_mercenary spell_religious_fervor req_sanctify req_scorch req_spread_the_council_of_esus req_spring on_move_ancient_forest | safe | who may cast it, asked of unit_can_cast, and what it gives (the refusals for the AI alone are in docs/AI_ONLY_RULES.md)
+hard | ffh/cards/armageddon_civs.rs | starting_techs | safe | automatic at birth. Research and training read the team's technologies
+hard | ffh/cards/armageddon_civs.rs | second_sun | safe | the rules update tile yields, healing, military production and the opening spell. The AI uses these values and the battle forecast
+hard | ffh/cards/armageddon_civs.rs | is_silk_court | safe | caravans use the rules' route pay and limits. Houses, clothing and the Pattern Book are automatic
 hard | ffh/cards/deck_ui.rs | spell_anointed_champion | plain | the promotions a champion takes from his leader's traits
 hard | ffh/cards/new_civs.rs | spell_patrian_awakening spell_dawn_knights spell_fey_court spell_condottieri spell_free_city_charter | safe | civilizations born of a card: created by the rules
 hard | ffh/cards/new_civs.rs | on_unit_built | safe | the Patrians' casters start at level 3; the AI reads the unit

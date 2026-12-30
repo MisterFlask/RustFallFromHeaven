@@ -225,7 +225,7 @@ impl Game {
         for &u in &pl.units {
             // (This game's trade, docs/TRADE.md 3.2: a Caravan costs no upkeep either; nor does a
             // city guard, docs/SIEGES.md.)
-            if self.units[u].duration > 0 || self.unit_is_caravan(u) || self.unit_is_city_guard(u) {
+            if self.units[u].duration > 0 || self.unit_is_caravan(u) || self.unit_is_city_guard(u) || self.unit_is_national_guard(u) {
                 free_units += 1;
             }
         }
@@ -246,7 +246,7 @@ impl Game {
             // Below the allowance we can stop at the last supported soldier. For larger
             // armies one tally supplies both the raw soldier count and the separate curve.
             let (slots, curve) = if pl.units.len() as i32 <= d.defines.soldier_allowance {
-                let n = pl.units.iter().filter(|&&u| self.unit_is_army_unit(u)).take(soldier_support_limit as usize).count();
+                let n = pl.units.iter().filter(|&&u| self.unit_is_army_unit(u) && !self.unit_is_national_guard(u)).take(soldier_support_limit as usize).count();
                 (n as i32, 0)
             } else {
                 let tally = self.player_soldier_tally(p);

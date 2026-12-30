@@ -74,6 +74,17 @@ Several run to hundreds of KB: list a doc's headings, then read the sections for
   so new fields require updating the save list in declaration order and bumping `save::FORMAT_VERSION`.
   `data/json/*.jsonc` warns on any unread key.
 
+## Unit art
+
+Start every new or revised map unit and combat pose with the
+[canonical Witch Hunter sheet](tools/m7/anchors/anchor_archetype.png).
+It sets the level of detail for every unit and the proportions for humanoids.
+Match both the broad shapes and the smaller details where pieces meet.
+Check for missing layers as well as excess texture.
+Use the [unit art guide](tools/m7/README.md#units) for the side-by-side check.
+Other sprites can supply costume, species and equipment. The similarly named
+`unit_witch_hunter.png` is an older game asset.
+
 ## Workflow & merge gate
 
 - **How much to check.** While working, run the tests for what you changed, once

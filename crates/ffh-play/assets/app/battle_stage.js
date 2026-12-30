@@ -17,7 +17,7 @@
 
 import { h } from "./dom.js";
 import { SPRITES } from "./iso/sprites.js";
-import { UNIT_ALIASES, unitSpriteKeys, ISO_TABLES } from "./iso.js";
+import { CIV_BODIES, UNIT_ALIASES, unitSpriteKeys, ISO_TABLES } from "./iso.js";
 import { tyName, tyIdx, ROWS, groundTags, sideIdentity } from "./battle_log.js";
 import { KEY_POSES } from "./key_poses.js";
 import { FX } from "./battle_spellfx.js";
@@ -76,6 +76,14 @@ const RANGED_CARDS = {
   UNIT_GOBLIN_SLINGER: "sling",
   UNIT_FAWN: "sling",
   UNIT_ARQUEBUS: "musket",
+  UNIT_NATIONAL_GUARD: "musket",
+  UNIT_CITIZEN_GUARD: "musket",
+  UNIT_FUSILIER: "musket",
+  UNIT_OLD_GUARD: "musket",
+  UNIT_VOLTIGEUR: "musket",
+  UNIT_GRENADIER: "fireball",
+  UNIT_PEOPLES_CANNON: "cannonshot",
+  UNIT_SOLAR_PRIEST: "sunlance",
   UNIT_TEUTORIX: "musket",
   UNIT_GOBLIN: "barb",
   UNIT_LIZARDMAN: "barb",
@@ -145,7 +153,7 @@ const MIN_APART = 1.2;
  *  its main colour, then its second), then its player's colour (the map's borders), then its Azure or
  *  Gules. The civilization shown is the one the figures show (`shown_civ`: a disguise holds). */
 function colorChoices(s, ally) {
-  const civ = civShort(s?.shown_civ ?? s?.civ);
+  const civ = sideCiv(s);
   const p = s?.player;
   return [
     ...(civ && Object.hasOwn(CIV_DYES, civ) ? CIV_DYES[civ] : []),
@@ -288,6 +296,11 @@ function civShort(civ) {
   return n ? n.replace(/^CIVILIZATION_/, "").toLowerCase() : null;
 }
 
+// Paint banners, uniforms and gates with the same public identity.
+function sideCiv(side) {
+  return civShort(side?.shown_civ ?? side?.civ);
+}
+
 const FIGS = new WeakMap();
 
 /** A fighter's art: its M7 sprite key, its civilization's dye (civdye.js) or null, its anim-sprint
@@ -295,11 +308,11 @@ const FIGS = new WeakMap();
 export function figOf(f, sides) {
   let fig = FIGS.get(f);
   if (fig) return fig;
-  const civ = civShort(sides?.[f.side]?.shown_civ ?? sides?.[f.side]?.civ);
+  const civ = sideCiv(sides?.[f.side]);
   const t = tyIdx("UnitType", f.unit_type);
   const keys = t >= 0 ? unitSpriteKeys(t, civ, f.look) : [];
   const own = tyName("UnitType", f.unit_type);
-  if (own && !f.look?.sex && !keys[0]?.startsWith("unit_role_")) {
+  if (own && !f.look?.sex && !keys[0]?.startsWith("unit_role_") && !CIV_BODIES.has(keys[0])) {
     const name = own.replace(/^UNIT_/, "").toLowerCase();
     keys.unshift(...[name, ...(UNIT_ALIASES[name] ?? [])].map((n) => `unit_${n}`));
   }
@@ -391,7 +404,7 @@ const GATES = new Set([
 
 function cityCiv(plot, sides) {
   const owner = sides?.find((s) => s.player === plot.city.owner) ?? sides?.[1];
-  return civShort(owner?.shown_civ ?? owner?.civ);
+  return sideCiv(owner);
 }
 
 export function gateArt(plot, sides) {
@@ -1041,7 +1054,7 @@ export class Stage {
   standard(s) {
     const g = this.g;
     const side = s.standard;
-    const im = bannerIn(this.cols[side][0]);
+    const im = bannerIn(this.cols[side][0], sideCiv(this.model?.sides?.[side]));
     g.save();
     g.fillStyle = "#05040c";
     g.globalAlpha = 0.3;
@@ -1519,11 +1532,29 @@ export const GLYPH = {
 // mount above the face, use the artist's centre and square span in source pixels. For
 // engines and swarms the frame shows the machine or group. A dye changes no coordinates.
 export const PORTRAIT_FRAMES = {
+  black_widow: [53, 80, 78],
+  brood_caravan: [50, 73, 90],
+  brood_worker: [51, 78, 82],
+  citizen_guard: [42, 53, 50],
+  female_national_guard: [39, 55, 54],
+  fusilier: [38, 54, 56],
+  grenadier: [47, 53, 56],
+  medjay: [50, 59, 50],
+  national_guard: [38, 55, 54],
+  old_guard: [45, 51, 56],
+  peoples_cannon: [49, 73, 94],
+  royal_mummy: [48, 57, 56],
+  scaled_kingdom_lizardman_ranger: [52, 55, 54],
+  scorched_host_settler: [38, 52, 50],
+  seamstress: [52, 77, 82],
+  slitherking: [54, 48, 56],
+  solar_priest: [51, 55, 56],
+  voltigeur: [45, 54, 52],
   female_angel: [59, 54, 50],
   female_angel_of_death: [51, 58, 51],
-  female_ashen_seraph: [62, 44, 58],
+  female_ashen_seraph: [53, 47, 60],
   female_chaos_marauder: [51, 62, 46],
-  female_cinder_angel: [69, 51, 52],
+  female_cinder_angel: [54, 50, 56],
   female_death_knight: [49, 41, 48],
   female_eidolon: [75, 43, 57],
   female_einherjar: [53, 63, 50],
@@ -1581,7 +1612,7 @@ export const PORTRAIT_FRAMES = {
   herald: [57, 40, 60],
   valkyrie: [51, 55, 50],
   brigit: [48, 57, 52],
-  sariel: [58, 40, 55],
+  sariel: [60, 44, 58],
   tar_demon: [48, 61, 47],
   manes: [46, 63, 49],
   saverous: [60, 36, 53],
@@ -1594,15 +1625,15 @@ export const PORTRAIT_FRAMES = {
   abashi: [88, 43, 52], acheron: [88, 38, 56], air_elemental: [53, 44, 54], airship: [65, 60, 118],
   alazkan: [48, 47, 40], angel: [49, 52, 53], angel_of_death: [48, 55, 50],
   archer_scorpion_clan: [43, 80, 35], archmage: [42, 58, 43], archon: [50, 46, 42], ars: [54, 45, 43],
-  artist: [46, 54, 39], ashen_seraph: [52, 43, 54], auric: [47, 58, 44], auric_ascended: [65, 31, 55],
+  artist: [46, 54, 39], ashen_seraph: [52, 47, 60], auric: [47, 58, 44], auric_ascended: [65, 31, 55],
   automaton: [67, 46, 49], baby_spider: [45, 95, 52], balor: [57, 42, 57], barnaxus: [46, 28, 46],
   basium: [70, 42, 59], bastion: [54, 61, 97], battering_ram: [50, 80, 97], battlemaster: [35, 64, 37],
   bear: [73, 78, 48], beast_of_agares: [105, 57, 74], beastman: [57, 65, 41], berserker: [44, 55, 41],
   bison_rider: [40, 33, 41], bloodpet: [54, 56, 38], bone_golem: [55, 44, 48], brigit_held: [58, 65, 53],
-  brood_spider: [54, 78, 60], brujah: [62, 59, 42], cairn_golem: [67, 38, 57], camel_archer: [39, 33, 37],
+  brood_spider: [54, 80, 78], brujah: [62, 59, 42], cairn_golem: [67, 38, 57], camel_archer: [39, 33, 37],
   cannon: [52, 77, 86], captain_general: [49, 52, 40], caravan: [51, 80, 90], catapult: [47, 79, 93],
   centaur_charger: [57, 50, 38], chalid: [42, 49, 44], champion: [51, 43, 46], chaos_marauder: [44, 58, 46],
-  chariot_scorpion_clan: [39, 68, 48], cinder_angel: [55, 48, 53], circle_of_urd: [48, 67, 43],
+  chariot_scorpion_clan: [39, 68, 48], cinder_angel: [52, 50, 56], circle_of_urd: [48, 67, 43],
   city_caravan: [58, 71, 110], clan_giant: [60, 45, 49], clockwork_golem: [50, 46, 61],
   corlindale: [39, 48, 40], crusader: [51, 59, 39], dawn_knight: [55, 37, 41], demagog: [47, 64, 37],
   devout: [54, 53, 36], disciple_empyrean: [41, 57, 37], disciple_of_acheron: [51, 62, 38],
@@ -2766,7 +2797,7 @@ export const PORTRAIT_FRAMES = {
   role_whisperer_healer_untrained: [63, 54, 47],
   role_witch_hunter_recon_untrained: [59, 56, 48],
   sand_lion: [70, 73, 48], scorpion: [47, 91, 70], seraph: [68, 43, 58], settler: [54, 55, 46],
-  shaman: [45, 66, 40], siege_colossus: [82, 41, 53], sphener: [78, 44, 60], spider_queen: [94, 58, 62],
+  shaman: [45, 66, 40], siege_colossus: [82, 41, 53], sphener: [78, 44, 60], spider_queen: [74, 64, 72],
   spiderkin: [50, 58, 44], succubus: [55, 52, 49], supplies: [53, 70, 104], sylvarith: [102, 35, 53],
   taskmaster: [48, 58, 38], thrumm: [72, 48, 55], tiger: [70, 81, 44], treant: [47, 44, 57],
   treant_guard: [74, 41, 56], trebuchet: [52, 70, 99], tumtum: [46, 44, 45], verdandi: [71, 33, 53],
@@ -2966,7 +2997,7 @@ export function sidePanel(model, side, { color = null, past = false, size = 56 }
   return h(
     cls,
     { "data-side": side, style: color ? { "--side-col": color } : null },
-    sideBadge(model?.sides?.[side], { right, size, color, title: id.portraitTitle }),
+    sideBadge(model?.sides?.[side], { right, size, color, title: id.portraitTitle, civ: sideCiv(model?.sides?.[side]) }),
     h("div.bt-sidebody", roleRow, leaderRow, ...body),
   );
 }

@@ -64,6 +64,9 @@ const ONE_FIGURE = {
 // Keep a distinctive anatomy, vehicle or mount even when its combat class is humanoid.
 const ORIGINAL = new Set([
   "SLITHERKING", "CHARIOT_SCORPION_CLAN", "GOBLIN_CHARIOT", "WAR_MACHINE",
+  // Keep the weapons and silhouettes of the Armageddon civilizations through promotion.
+  "MEDJAY", "SOLAR_PRIEST", "ROYAL_MUMMY", "BROOD_SPIDER", "SEAMSTRESS", "BLACK_WIDOW", "SPIDER_QUEEN",
+  "NATIONAL_GUARD", "FUSILIER", "GRENADIER", "VOLTIGEUR", "OLD_GUARD", "CITIZEN_GUARD", "PEOPLES_CANNON",
 ].map((s) => "UNIT_" + s));
 
 // These bodies cannot wear the humanoid specialist sheets. Keep the
@@ -83,7 +86,7 @@ const NATIVE_KIT = new Set([
 const GUARDS = new Set(["UNIT_PALACE_GUARD", "UNIT_PALISADE_GUARD", "UNIT_TOWN_GUARD", "UNIT_WALL_GUARD"]);
 
 // The porcelain, haloes and fire on these figures have no cloth to dye.
-const FIXED_PALETTE = new Set(["UNIT_OPHANIM", "UNIT_REPENTANT_ANGEL", "UNIT_SERAPH", "UNIT_ASHEN_SERAPH"]);
+const FIXED_PALETTE = new Set(["UNIT_OPHANIM", "UNIT_REPENTANT_ANGEL", "UNIT_SERAPH", "UNIT_ASHEN_SERAPH", "UNIT_CINDER_ANGEL"]);
 
 function roleOf(look) {
   const p = tname("PromotionType", look?.primary);

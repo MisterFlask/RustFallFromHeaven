@@ -72,11 +72,11 @@ def make(name, units):
         meta.append({"name": u, "k": k})
     t.convert("RGB").save(d / "template.png")
     prompt = (
-        "The attached image is a sprite-sheet template from my isometric fantasy strategy game: a grid of 6 columns by "
+        "The first image is a sprite-sheet template from my isometric fantasy strategy game: a grid of 6 columns by "
         "4 rows of equal square cells on a flat magenta background (no visible grid lines). Each row holds two units, "
         "three cells each: in the first cell of each group of three is the finished unit standing at rest, drawn in "
-        "bright saturated HD pixel art with soft chunky pixels, dark coloured outlines and simple flat shading lit from "
-        "the upper left. Fill the two empty cells to the right of each standing unit with that same unit: the next cell "
+        "chunky pixel art with dark plum outlines, stepped shadows and crisp accents on clothing and gear. "
+        "Fill the two empty cells to the right of each standing unit with that same unit. The next cell "
         "shows it at the instant of its attack, the cell after it at the instant it is struck, as described below. Every "
         "figure must be the SAME character as the standing one in its group: same size, same face, same outfit, colours "
         "and equipment, same pixel size and outline style, feet on the same ground line as the standing figure, the whole "
@@ -98,7 +98,8 @@ def make(name, units):
 def call(name, model="gpt-image-2.6-sunburst", quality="medium"):
     import gen
     d = WORK / name
-    r = gen.edit(tag="anim/sheets", images=[d / "template.png"], prompt=(d / "prompt.txt").read_text(encoding="utf-8"),
+    r = gen.edit(tag="anim/sheets", images=[d / "template.png", gen.STYLE_ANCHOR],
+                 prompt=(d / "prompt.txt").read_text(encoding="utf-8") + " " + gen.STYLE_GUIDE,
                  out=d / "answer.png", model=model, quality=quality, size="1536x1024", n=1)
     out = {k: r.get(k) for k in ("ok", "usd", "latency", "error")}
     print(name, json.dumps(out), flush=True)

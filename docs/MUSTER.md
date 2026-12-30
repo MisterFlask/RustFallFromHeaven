@@ -133,6 +133,9 @@ For every player, the AI included. The barbarians pay none.
   to its commission's squads (`COMMISSION_SQUADS`, 4 squads: 12 / 16 / 20 places). Within a
   garrison or an army the units that
   fill the fewest places are left out first **(default)**, so the most units are left out.
+- **National Guard** of the [Republic of Ash](ARMAGEDDON_CIVS.md) are volunteers. They use
+  formation places and can muster normally. The upkeep tally excludes them before assigning
+  garrison, commission and Aristocracy allowances. Upgrading to Fusilier ends this exemption.
 - **A goblin counts as half** (`soldier_percent` of its race, 2026-12-27): of the soldiers not left
   out, the halves are summed and the sum is rounded up. In garrisons and armies it takes a whole place.
 - **The allowance** is flat: `SOLDIER_ALLOWANCE` (35). It does not grow with population.

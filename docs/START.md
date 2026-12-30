@@ -111,7 +111,7 @@ one or two soldiers add little, so the way to a full squad is shorter.
   other free units use none of it.
 - A flat amount rather than a percentage, so that there is no gain in saving it for costly units.
 - The city's build list shows it on each soldier: `First soldiers: −3 (6 left)`.
-- AI players have it too; barbarians do not. A save from before format 118 has none left.
+- AI players have it too; barbarians do not. A save from before format 119 has none left.
 
 **The AI's capital keeps a soldier in the opening** (`production::capital_soldier_due`): a guards-only
 capital falls to a starting squad with 3 more Warriors 95% of the time, which now takes 30 hammers at

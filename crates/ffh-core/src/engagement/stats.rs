@@ -355,7 +355,9 @@ impl Game {
     /// opens when it casts nothing with its actions; `None` for a caster or a unit that knows none.
     pub fn unit_innate_spell(&self, u: UnitId) -> Option<SpellType> {
         let unit = &self.units[u];
-        innate_spell_of(self.d, unit.unit_type, |p| unit.has_promotion[p], unit.religion, &self.unit_engage_actions(u))
+        let sun = self.d.units[unit.unit_type].base.type_ == "UNIT_SOLAR_PRIEST" && self.second_sun(unit.owner);
+        innate_spell_of(self.d, unit.unit_type, |p| unit.has_promotion[p] || (sun && self.d.promotions[p].base.type_ == "PROMOTION_SUN2"),
+            unit.religion, &self.unit_engage_actions(u))
     }
 
     /// Unit `u`'s magic in its innate cast, x100 ([`innate_magic_terms_of`]).

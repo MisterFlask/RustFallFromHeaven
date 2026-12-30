@@ -48,10 +48,10 @@ export function stateText(s) {
 
 /** What an event's end takes and brings, `{cls, label, how, text}`. One that is over has only its own
  *  results. One that is not says what to do: `how` is `[before, place, after]`, the place where a unit
- *  must stand and the order it is given (`actTurns` turns); a `kill` event's text says what to kill. */
-export function resultRows(s, actTurns = 3) {
+ *  must stand and the order it is given (`act_turns` turns); a `kill` event's text says what to kill. */
+export function resultRows(s) {
   const row = (cls, label, text, how = null) => ({ cls, label, how, text });
-  const order = (name, more = "") => (s.place ? ["Move a land combat unit to ", s.place, ` and order ${name}. It takes ${turns(actTurns)}${more}.`] : null);
+  const order = (name, more = "") => (s.place ? ["Move a land combat unit to ", s.place, ` and order ${name}. It takes ${turns(s.act_turns)}${more}.`] : null);
   let rows;
   if (s.state === "cleansed") rows = [row("cleanse", "Restored", s.cleansed)];
   else if (s.state === "failed") rows = [row("fail", "Broken", s.failed), ...(s.by ? [row("defile", "Reward", s.defiled)] : [])];

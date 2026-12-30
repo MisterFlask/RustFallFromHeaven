@@ -3,11 +3,6 @@
 // bottom edges are exclusive. Idle uses the standing image with room for its rise.
 export const POSE_CLOTH = {
   unit_chaos_marauder: { idle: [[35, 90, 52, 108, 0x504fa1, 66]] },
-  unit_cinder_angel: {
-    idle: [[47, 79, 61, 104, 0x4c50b0, 72]],
-    attack: [[82, 102, 99, 122, 0x4e60ab, 76]],
-    hit: [[84, 85, 102, 107, 0x4c5caa, 68]],
-  },
   unit_death_knight: {
     idle: [[0, 44, 31, 108, 0xb41d31, 78]],
     attack: [[31, 49, 74, 84, 0xb7273b, 75]],
@@ -35,12 +30,6 @@ export const POSE_CLOTH = {
     attack: [[79, 104, 94, 118, 0x4247a1, 59]],
     cast: [[82, 98, 97, 115, 0x434698, 62]],
     hit: [[85, 91, 100, 105, 0x46479d, 68]],
-  },
-  unit_female_cinder_angel: {
-    idle: [[63, 80, 80, 109, 0x3f46a8, 72]],
-    attack: [[93, 93, 108, 119, 0x3d43a2, 71]],
-    cast: [[96, 86, 110, 115, 0x3f47aa, 69]],
-    hit: [[90, 87, 104, 101, 0x414098, 64]],
   },
   unit_female_death_knight: {
     idle: [[1, 64, 28, 105, 0xc42127, 76]],

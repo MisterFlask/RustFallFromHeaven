@@ -21,6 +21,10 @@ impl Game {
             commander: caster.map(|id| id.0),
             magic: self.unit_stat(u, StatType::Magic),
             poison_resist: resist("DAMAGE_POISON"),
+            venomous: unit.damage_type_attack[DamageType::DAMAGE_POISON] > 0,
+            poisoned: opt_from_i32::<PromotionType>(d.defines.poisoned_promotion).is_some_and(|p| unit.has_promotion[p]),
+            living: self.unit_is_alive(u),
+            widow: d.units[unit.unit_type].base.type_ == "UNIT_BLACK_WIDOW",
             fire_resist: resist("DAMAGE_FIRE"),
             hunt: 0,
         };

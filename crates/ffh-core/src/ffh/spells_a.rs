@@ -2548,12 +2548,17 @@ fn req_peace(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
 }
 
 /// Body shared by `spellPeace` / `spellPeaceSevenPines`: peace in every war it can end
-/// (`team_wars_peace_ends`), then the Armageddon counter is halved.
+/// (`team_wars_peace_ends`).
 fn make_peace_with_all(g: &mut Game, caster: UnitId) {
     let team = g.unit_get_team(caster);
     for enemy in g.team_wars_peace_ends(team) {
         g.team_make_peace(team, enemy, true);
     }
+}
+
+/// `spellPeace(caster)`: Corlindale's, which halves the Armageddon counter too.
+fn spell_peace(g: &mut Game, caster: UnitId, _call: &PyCall) {
+    make_peace_with_all(g, caster);
     // Half of the raw counter (FFH2 took half of its percentage off the raw points). The Last Days
     // option doubles every change, so there half as much is asked for.
     let mut change = g.global_counter / 2;
@@ -2561,11 +2566,6 @@ fn make_peace_with_all(g: &mut Game, caster: UnitId) {
         change /= 2;
     }
     g.change_global_counter(-change);
-}
-
-/// `spellPeace(caster)`.
-fn spell_peace(g: &mut Game, caster: UnitId, _call: &PyCall) {
-    make_peace_with_all(g, caster);
 }
 
 /// `reqPeaceSevenPines(caster)`.
@@ -2577,7 +2577,7 @@ fn req_peace_seven_pines(g: &Game, caster: UnitId, _call: &PyCall) -> Option<Spe
     req_war_to_end(g, caster)
 }
 
-/// `spellPeaceSevenPines(caster)`.
+/// `spellPeaceSevenPines(caster)`: peace alone (FFH2 halved the Armageddon counter here too).
 fn spell_peace_seven_pines(g: &mut Game, caster: UnitId, _call: &PyCall) {
     make_peace_with_all(g, caster);
     let pl = g.unit_plot(caster);
@@ -3195,7 +3195,8 @@ mod tests {
         assert_eq!(req_impersonate_leader(&g, gibbon, &call("reqImpersonateLeader")), Some(SpellUnmet::BarbarianCity));
     }
 
-    /// Peace halves the counter itself, whatever its limit, and with the Last Days option too.
+    /// Corlindale's Peace halves the counter itself, whatever its limit, and with the Last Days option
+    /// too; the Seven Pines' leaves it alone.
     #[test]
     fn peace_halves_the_armageddon_counter() {
         for double in [false, true] {
@@ -3205,7 +3206,9 @@ mod tests {
             let warrior = g.d.t::<UnitType>("UNIT_WARRIOR");
             let caster = init_unit(&mut g, PlayerId(0), warrior, x, y);
             (g.global_counter_limit, g.global_counter) = (200, 40);
-            make_peace_with_all(&mut g, caster);
+            spell_peace_seven_pines(&mut g, caster, &call("spellPeaceSevenPines"));
+            assert_eq!(g.global_counter, 40, "double: {double}");
+            spell_peace(&mut g, caster, &call("spellPeace"));
             assert_eq!(g.global_counter, 20, "double: {double}");
         }
     }

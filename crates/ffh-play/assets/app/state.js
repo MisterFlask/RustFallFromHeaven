@@ -141,7 +141,14 @@ export function setView(view) {
   for (const o of view.owners ?? []) S.owners.set(o.id, o);
   // Each player's colour: its civilization's own (flags.js), another for a second player of it.
   const civOf = (p) => (typeof p.civ === "number" ? tname("CivilizationType", p.civ) : p.civ ?? null)?.replace(/^CIVILIZATION_/, "").toLowerCase() ?? null;
-  setPlayerColors(assignColors(view.players.map((p) => ({ id: p.id, civ: civOf(p), barbarian: !!p.barbarian, wild: p.wild ?? null }))));
+  const colorEntry = (p, id) => ({ id, civ: civOf(p), barbarian: !!p.barbarian, wild: p.wild ?? null });
+  const colors = view.players.map((p) => colorEntry(p, p.id));
+  // players_brief omits the player being followed. Include them when allocating
+  // flag colours so observing a new arrival doesn't change its uniform and borders.
+  if (view.me?.player != null && view.me.civ != null && !S.players.has(view.me.player)) {
+    colors.push(colorEntry(view.me, view.me.player));
+  }
+  setPlayerColors(assignColors(colors));
   emit("view", view);
 }
 

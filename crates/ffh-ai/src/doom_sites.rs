@@ -17,7 +17,7 @@
 //!   it to end the other way ([`fight_for_the_final`]).
 
 use ffh_core::defs::*;
-use ffh_core::deck::doom::{ACT_TURNS, FINAL};
+use ffh_core::deck::doom::FINAL;
 use ffh_core::deck::doom_cards as cards;
 use ffh_core::deck::doom::DoomState;
 use ffh_core::game::Game;
@@ -210,13 +210,14 @@ fn see_to(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, i: usize) -> bool
     let here = g.unit_plot(u);
     if here == site {
         let Some(best) = holder(g, grp).filter(|&b| g.unit_doom_act_refusal(b, want == Wish::Defile).is_none()) else { return false };
-        if left < ACT_TURNS || !begin(g, i, best, want == Wish::Defile) {
+        if left < g.doom_act_turns(i) || !begin(g, i, best, want == Wish::Defile) {
             return false;
         }
         g.tel_decision(p, "doom_site", if want == Wish::Cleanse { "cleanse" } else { "defile" }, "stand", i as i64, String::new);
         return true;
     }
-    if left <= ACT_TURNS || taken(g, p, grp, site, false) {
+    let act = g.doom_act_turns(i);
+    if left <= act || taken(g, p, grp, site, false) {
         return false;
     }
     let (enemies, neutral) = occupants(g, p, site);
@@ -224,9 +225,9 @@ fn see_to(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, i: usize) -> bool
         return g.doom.slots[i].threshold == FINAL && fight_for_the_final(g, v, grp, u, i, n);
     }
     if !enemies.is_empty() {
-        return fight(g, v, grp, u, i, site, left - ACT_TURNS);
+        return fight(g, v, grp, u, i, site, left - act);
     }
-    let Some(turns) = v.flood.arrival(g, u, REACH_TURNS.min(left - ACT_TURNS), site) else { return false };
+    let Some(turns) = v.flood.arrival(g, u, REACH_TURNS.min(left - act), site) else { return false };
     crate::trace!(g, p, "stack {:?} goes to {:?} {}: {turns} turns", grp, want, g.doom_slot_name(i));
     g.tel_decision(p, "doom_site", if want == Wish::Cleanse { "cleanse" } else { "defile" }, "go", i as i64, String::new);
     move_to(g, grp, site, 0);
@@ -427,7 +428,7 @@ fn next_seal(g: &Game, v: &View, grp: GroupId, here: PlotIdx, home: bool) -> Opt
         let (enemies, neutral) = occupants(g, v.p, goal);
         let beside = waits || !enemies.is_empty() || neutral.is_some();
         let Some((to, flags, walk)) = way(g, v, grp, here, goal, beside) else { continue };
-        let in_time = if waits { !home || turns <= walk + LEAD_TURNS } else { walk + if goal == site { ACT_TURNS } else { 0 } <= turns };
+        let in_time = if waits { !home || turns <= walk + LEAD_TURNS } else { walk + if goal == site { g.doom_act_turns(i) } else { 0 } <= turns };
         if in_time {
             return Some((i, goal, (to != here).then_some((to, flags))));
         }

@@ -387,14 +387,8 @@ fn late_techs(d: &GameData, c: CivilizationType) -> Vec<String> {
         // The cards' civilizations (`cards::world::birth`).
         let mut out = vec!["The technologies (except cards) of the civilization it comes from, or without one, those at least half of the teams know".to_string()];
         // (`Birth::techs`: what its first units need.)
-        let extra = if is("CIVILIZATION_SCALED_KINGDOM") {
-            d.units[d.t::<UnitType>("UNIT_LIZARDMAN_RANGER")].prereq_and_tech
-        } else if is("CIVILIZATION_SCORCHED_HOST") {
-            d.ty::<TechType>("TECH_IRON_WORKING")
-        } else {
-            None
-        };
-        out.extend(extra.map(|t| format!("{} and the technologies leading to it", display(d, t))));
+        let extra = ffh_core::ffh::cards::armageddon_civs::starting_techs(d, c);
+        out.extend(extra.into_iter().map(|t| format!("{} and the technologies leading to it", display(d, t))));
         out
     }
 }
@@ -1110,7 +1104,7 @@ mod tests {
         assert!(n > 2, "{n}");
         let infernal = civ_help(d, d.t::<CivilizationType>("CIVILIZATION_INFERNAL"));
         let host = civ_help(d, d.t::<CivilizationType>("CIVILIZATION_SCORCHED_HOST"));
-        assert!(host.contains("[ICON_BULLET]Iron Working and the technologies leading to it"), "{host}");
+        assert!(host.contains("[ICON_BULLET]Blasting Powder and the technologies leading to it"), "{host}");
         assert!(infernal.contains("that at least half of the teams know") && infernal.contains("[SPACE][SPACE][ICON_BULLET]Guilds[NEWLINE]"), "{infernal}");
         assert!(infernal.contains("[ICON_BULLET]Sailing"), "{infernal}");
     }
@@ -1149,7 +1143,7 @@ mod tests {
         let d = ffh_data::global();
         let host = d.t::<CivilizationType>("CIVILIZATION_SCORCHED_HOST");
         let civ = civ_help(d, host);
-        for part in ["Bhall's Brand", "Cinder Angel", "Ashen Seraph", "Pyre", "Flames", "Sariel"] {
+        for part in ["Bhall's Brand", "Cinder Angel", "Ashen Seraph", "Pyre", "Flames", "Sariel", "Fusilier", "National Guard", "Blasting Powder"] {
             assert!(civ.contains(part), "{part}: {civ}");
         }
         let leader = leader_help(d, d.t::<LeaderHeadType>("LEADER_SARIEL"), Some(host));

@@ -85,6 +85,10 @@ impl Sink {
         // The units called into the battle (summons.rs): who called each.
         for (i, &u) in e.units.iter().enumerate() {
             let lf = &mut sink.log.fighters[i];
+            // Read the actual deployment, including Republican drill. Later
+            // rolls overwrite speed for those who reach the battle itself.
+            lf.accuracy = s.fighters[i].accuracy;
+            lf.speed = s.fighters[i].speed + s.params.first_strike_speed * lf.first_strikes.max(0);
             if s.is_on_kill(i) {
                 lf.on_kill = true;
                 lf.summoner = s.fighters[i].spawner;

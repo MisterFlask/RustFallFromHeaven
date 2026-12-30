@@ -208,6 +208,10 @@ pub fn pay_terms(g: &Game, owner: PlayerId, origin: CityId, dest: CityId, length
     if foreign && d.trade_foreign_percent != 0 {
         out.push(format!("Foreign: {}.", pct(d.trade_foreign_percent)));
     }
+    let silk = g.silk_trade_bonus(owner, dest);
+    if silk != 0 {
+        out.push(format!("Court of Silk {}.", pct(silk)));
+    }
     if water && d.overseas_trade_modifier != 0 {
         out.push(format!("Over water: {}.", pct(d.overseas_trade_modifier)));
     }
@@ -294,6 +298,25 @@ fn title(v: &Viewer, route: &Route) -> String {
     format!("{} to {}{owner}.", name(v, route.origin), name(v, route.destination))
 }
 
+/// State the beneficiary on either player's screen. City names respect fog of war.
+fn silk_progress(v: &Viewer, r: RouteId) -> Option<String> {
+    use ffh_core::ffh::cards::armageddon_civs::SILK_GROWTH;
+    let g = v.g;
+    let route = &g.routes[r];
+    let customer = g.silk_partner(route.origin, route.destination)?;
+    let city = name(v, customer);
+    let growth = route.growth;
+    let max = g.d.defines.trade_growth_max;
+    let state = if g.silk_customer_city(r).is_some() {
+        format!("House of Silk open in {city}. Requires {SILK_GROWTH}% growth.")
+    } else if !route.is_open() || route.slots.iter().all(|s| s.unit.is_none()) {
+        format!("This route needs an active caravan to support a House of Silk in {city}.")
+    } else {
+        format!("House of Silk in {city} at {SILK_GROWTH}% growth.")
+    };
+    Some(format!("Growth: +{growth}% of {max}%. {state}"))
+}
+
 /// One of the human's routes (the Trade screen's row): `{id, origin, destination, foreign, title,
 /// open, state, length, pay_x100, pay, terms, dest_pay_x100, dest_pay, growth, growth_max,
 /// growth_text, established, arrived, caravans: [{slot, unit, x, y, state, text, plunder, cargo}],
@@ -337,6 +360,7 @@ pub fn route_json(v: &Viewer, r: RouteId) -> Json {
         })
         .collect();
     let pay = route.owner_pay_x100();
+    let growth = silk_progress(v, r).unwrap_or_else(|| format!("Growth: +{}% of {}%.", route.growth, d.trade_growth_max));
     crate::jobj! {
         "id" => r,
         "origin" => city_ref(v, route.origin),
@@ -355,7 +379,7 @@ pub fn route_json(v: &Viewer, r: RouteId) -> Json {
         "dest_pay" => if foreign { format!("{} gets {} a turn.", name(v, route.destination), pay_text(route.dest_pay_x100)) } else { format!("{}: {} a turn.", name(v, route.destination), pay_text(route.dest_pay_x100)) },
         "growth" => route.growth,
         "growth_max" => d.trade_growth_max,
-        "growth_text" => format!("Growth: +{}% of {}%.", route.growth, d.trade_growth_max),
+        "growth_text" => growth,
         "established" => route.established,
         "arrived" => route.arrived,
         "caravans" => Json::Arr(caravans),
@@ -364,7 +388,7 @@ pub fn route_json(v: &Viewer, r: RouteId) -> Json {
 }
 
 /// A route of another player into one of the human's cities: `{id, owner, origin, destination,
-/// text, pay_x100, pay}` (`From Ithralia (Lanun) to Vallus: 1.4 a turn.`).
+/// text, pay_x100, pay, silk}` (`From Ithralia (Lanun) to Vallus: 1.4 a turn.`).
 fn into_json(v: &Viewer, r: RouteId) -> Json {
     let g = v.g;
     let route = &g.routes[r];
@@ -381,6 +405,7 @@ fn into_json(v: &Viewer, r: RouteId) -> Json {
         "text" => format!("From {} ({who}) to {}.", name(v, route.origin), name(v, route.destination)),
         "pay_x100" => pay,
         "pay" => format!("{} a turn to {}.", pay_text(pay), name(v, route.destination)),
+        "silk" => silk_progress(v, r),
         "brings" => (!brought.is_empty()).then(|| format!("Brings: {}.", brought.join(", "))),
     }
 }
@@ -652,6 +677,10 @@ pub fn offers(v: &Viewer, u: UnitId) -> Result<Json, QueryErr> {
             let crossed = seas(v, &o.path);
             let mut text = if o.foreign { format!("{n} ({}). ", civ(g, owner)) } else { format!("{n}. ") };
             text.push_str(&format!("{} plots. {} a turn.", o.length, pay_text(o.owner_pay_x100)));
+            if let Some(partner) = origin.and_then(|from| g.silk_partner(from, c)) {
+                use ffh_core::ffh::cards::armageddon_civs::{SILK_GROWTH, SILK_PAY};
+                text.push_str(&format!(" Court of Silk +{SILK_PAY}%. House of Silk in {} at {SILK_GROWTH}% growth.", name(v, partner)));
+            }
             let passes: Vec<String> = crossed.iter().filter_map(|s| s.get("text").and_then(Json::as_str).map(|t| t.trim_end_matches('.').to_string())).collect();
             if !passes.is_empty() {
                 text.push_str(&format!(" Passes {}.", crate::names::and_list(&passes)));

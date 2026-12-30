@@ -34,7 +34,7 @@ use ffh_data::*;
 
 persist_newtype!(
     ActivityType, AdvisorType, AlignmentType, AreaAIType, ArtStyleType, AttitudeType, AutomateType,
-    BonusClassType, BonusType, BuildType, BuildingClassType, BuildingType, CalendarType,
+    BonusClassType, BonusType, BuildType, CalendarType,
     CardinalDirectionType, CitySizeType, CivicOptionType, CivicType, CivilizationType, ClimateType,
     CommandType, CommerceType, ContactType, ControlType, CorporationType, CultureLevelType,
     DamageType, DenialType, DiploCommentType, DiplomacyPowerType, DirectionType, DomainType,
@@ -49,15 +49,17 @@ persist_newtype!(
     WorldSizeType, YieldType, CityRoleType,
 );
 
-/// Format 103 took three spells out of the table: older numbers move down past them.
+/// Format 103 took three spells out of the table. Apply that shift before later additions.
 impl Persist for SpellType {
     fn write(&self, w: &mut Writer) {
-        let old = if w.before(103) { super::spell_index_before_103(self.i()) } else { self.i() };
+        let i = super::io::type_index_before::<Self>(self.idx(), |v| w.before(v)) as i32;
+        let old = if w.before(103) { super::spell_index_before_103(i) } else { i };
         SpellType::from_usize(old as usize).0.write(w);
     }
     fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
         let s = SpellType(Persist::read(r)?);
-        Ok(if r.before(103) { SpellType::from_usize(super::spell_index_since_103(s.i()) as usize) } else { s })
+        let i = if r.before(103) { super::spell_index_since_103(s.i()) as usize } else { s.idx() };
+        Ok(Self::from_usize(super::io::type_index_since::<Self>(i, |v| r.before(v))))
     }
 }
 
@@ -76,7 +78,7 @@ macro_rules! persist_grown_type {
         }
     )*};
 }
-persist_grown_type!(UnitType, UnitClassType, PromotionType);
+persist_grown_type!(UnitType, UnitClassType, PromotionType, BuildingType, BuildingClassType);
 
 /// Format 107 took a ritual out of the table: older numbers move down past it.
 impl Persist for ProjectType {
@@ -102,15 +104,15 @@ impl Persist for crate::player::AmbushUntil {
     }
 }
 
-/// The soldiers a player has trained, added by format 118: past the discounted ones in older saves.
+/// The soldiers a player has trained, added by format 119: past the discounted ones in older saves.
 impl Persist for crate::player::SoldiersTrained {
     fn write(&self, w: &mut Writer) {
-        if !w.before(118) {
+        if !w.before(119) {
             self.0.write(w);
         }
     }
     fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
-        Ok(Self(if r.before(118) { i32::MAX } else { Persist::read(r)? }))
+        Ok(Self(if r.before(119) { i32::MAX } else { Persist::read(r)? }))
     }
 }
 

@@ -57,7 +57,7 @@ const LOG: &[&str] = &[
 const SIDE: &[&str] = &["player", "civ", "leader", "leader_name", "label", "lanes", "ordered"];
 const FIGHTER: &[&str] = &[
     "b", "unit", "illusion", "summoner", "on_kill", "unit_type", "look", "name", "owner", "side", "lane", "row", "large", "level", "xp", "hero", "promotions", "max_hp", "hp_start", "hp_battle", "speed",
-    "first_strikes", "chance_first_strikes", "rolled_first_strikes", "actions", "bonus_action", "spell", "accuracy", "evasion", "crit", "anti_flank", "flanker", "withdraw_pct",
+    "first_strikes", "chance_first_strikes", "rolled_first_strikes", "actions", "bonus_action", "spell", "accuracy", "calc", "evasion", "crit", "anti_flank", "flanker", "withdraw_pct",
     "combat_limit", "collateral_limit", "splash", "def_strike", "immune", "fear", "a_x100", "dv_x100", "ma_x100", "md_x100", "a", "dv", "mag", "mdef", "fate", "dealt", "taken", "healed",
 ];
 const STAT: &[&str] = &["base_x100", "terms", "total_x100"];
@@ -564,4 +564,54 @@ fn a_unit_types_battle_sheet_is_a_fresh_units() {
         s.g.unit_kill(u, false, None);
     }
     assert!(compared_attack >= names.len() / 2, "{compared_attack}");
+}
+
+/// The Republic's lane bonus changes with a real formation order. The plan and
+/// the recorded battle both show the deployed numbers, even after casualties.
+#[test]
+fn republican_drill_is_visible_in_the_plan_and_the_replay() {
+    use ffh_core::army::SquadDest;
+    let dir = common::TempDir::new("republican-drill");
+    let st = ffh_play::stage::engagement(&dir.0).unwrap();
+    let mut s = load(&st.save);
+    let g = &mut s.g;
+    let p = s.human;
+    let (x, y) = g.map.xy(g.unit_plot(st.units[0]));
+    for u in st.units {
+        g.unit_kill(u, false, None);
+    }
+    let troops = ["UNIT_CINDER_ANGEL", "UNIT_FUSILIER", "UNIT_NATIONAL_GUARD"]
+        .map(|name| g.player_init_unit(p, g.d.t(name), x, y, None, None));
+    let [captain, gun, guard] = troops;
+    let army = g.army_form(p, &troops).unwrap().0;
+    g.player_army_sync(p);
+    let squad = g.units[gun].squad.unwrap();
+    for (u, cell) in [(captain, 1), (gun, 4), (guard, 6)] {
+        if g.units[u].squad != Some(squad) || g.units[u].squad_cell != cell {
+            g.squad_move(p, u, SquadDest::Squad(squad), Some(cell)).unwrap();
+        }
+    }
+    let aim = g.unit_engage_accuracy(gun) as i64;
+    let speed = g.unit_engage_speed(gun) as i64;
+    let defense = g.engage_magic_stat(gun, false).total_x100 as i64;
+    let to = format!(r#"{{"x":{},"y":{}}}"#, st.x, st.y);
+    let plan = format!(r#"{{"q":"engage_preview","army":{army},"to":{to}}}"#);
+    let fusilier = |v: Json| arr(&v, "fighters").into_iter().find(|f| int(f, "unit") == gun.0 as i64).unwrap();
+    let alone = fusilier(q(&s, &plan));
+    assert_eq!(int(&alone, "accuracy"), aim + 15);
+    s.g.squad_move(p, guard, SquadDest::Squad(squad), Some(7)).unwrap();
+    let supported = fusilier(q(&s, &plan));
+    assert_eq!(int(&supported, "accuracy"), aim + 25);
+    assert_eq!(int(&supported, "speed"), speed + 1);
+    assert_eq!(int(&supported, "md_x100"), defense + 150);
+    assert!(arr(&supported, "calc")[0].as_str().unwrap().contains("same lane"));
+
+    cmd(&mut s, &format!(r#"{{"c":"engage","army":{army},"to":{to}}}"#)).unwrap();
+    let played = fusilier(q(&s, r#"{"q":"battle_log","report":0}"#));
+    // The replay also knows which chance first strikes actually fired.
+    let rolled = int(&played, "rolled_first_strikes");
+    assert_eq!(int(&played, "speed"), int(&supported, "speed") + rolled * s.g.d.defines.engagement_first_strike_speed as i64);
+    for key in ["accuracy", "md_x100", "calc"] {
+        assert_eq!(supported.get(key), played.get(key), "{key}");
+    }
 }

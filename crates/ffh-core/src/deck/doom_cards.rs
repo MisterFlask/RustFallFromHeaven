@@ -107,7 +107,7 @@ impl Game {
     pub fn doom_night_strikes(&self, p: Option<PlayerId>) -> bool {
         self.doom_slot_of(LONG_NIGHT, 0).is_some_and(|s| {
             let failed = s.state == DoomState::Failed;
-            (s.running() || failed) && p.map_or(true, |p| !s.holders.contains(&p) && !(failed && s.by == Some(p)))
+            (s.running() || failed) && p.map_or(true, |p| !s.holders.contains(&p) && !(failed && s.by == Some(p)) && !self.second_sun(p))
         })
     }
 }
