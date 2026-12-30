@@ -168,7 +168,8 @@ Two cards at the same threshold can share a feature, since a game never has both
 | 90 | The Sundering | Remnants of Patria | the site |
 | 100 | **Apocalypse, the final event** | Seven Pines | the site |
 
-The guards are barbarians. Where the design named none, the build gave the site some:
+The guards are barbarians. They do not block a civilization at peace with them (the Infernals, who cannot
+attack them) from defiling an event, the final one apart (`doom_lets_break`). Where the design named none, the build gave the site some:
 
 | Event | Guards |
 |---|---|
@@ -314,9 +315,10 @@ measured (CLAUDE.md).
   Once Armageddon is locked in, everyone weighs only the harm and the reward.
 - **Going there:** the site is a target for one squad when the battle forecast says it wins and it
   arrives in time. The final event is a target for the main army of both sides.
-- **Elohim:** city sites near the eight features score higher from turn 1, and one
-  squad of theirs serves only the seals: it goes to the next one it can reach, by land or in boats,
-  before it starts to fail. `HoldBack` and `Outlast` stay, for the road by the counter.
+- **Elohim:** city sites near the eight features score higher from turn 1. `HoldBack` and `Outlast` stay,
+  for the road by the counter.
+- **The seal squad:** one squad each of the Elohim, the Sheaim and the Infernals serves only the seals, by
+  land or in boats. The Elohim's sets out before a seal starts to fail; the others learn of it then.
 - **War over a site:** only for the final event, at first.
 
 ## 9. What the player sees

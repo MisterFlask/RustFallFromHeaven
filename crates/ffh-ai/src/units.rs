@@ -445,7 +445,7 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
         if crate::caravans::caravan(ai, g, v, grp, head) {
             continue;
         }
-        // The Elohim's seal squad (docs/AI.md, "Armageddon events").
+        // The seal squad (docs/AI.md, "Armageddon events").
         if crate::doom_sites::squad(g, v, grp, head) {
             continue;
         }

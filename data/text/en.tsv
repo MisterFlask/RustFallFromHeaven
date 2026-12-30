@@ -14895,7 +14895,7 @@ TXT_KEY_VICTORY_AVERTED_PEDIA	[KW=KEYWORD_AVERTED]Avert[\KW] Armageddon.\nThe El
 TXT_KEY_KEYWORD_CLEANSE	Restore
 TXT_KEY_KEYWORD_CLEANSE_REMINDER	A land combat unit stands on the seal's site for 3 turns: the seal holds, for everyone.\nSome seals are restored only by killing the unit that came out of the site.\nStops if the unit leaves, or if a combat unit of another civilization is on the site.
 TXT_KEY_KEYWORD_DEFILE	Break
-TXT_KEY_KEYWORD_DEFILE_REMINDER	A land combat unit stands on the seal's site for 3 turns: the seal breaks at once, and its player gets a reward.\nA seal that nobody restores breaks by itself, without a reward.\nStops if the unit leaves, or if a combat unit of another civilization is on the site.
+TXT_KEY_KEYWORD_DEFILE_REMINDER	A land combat unit stands on the seal's site for 3 turns: the seal breaks at once, and its player gets a reward.\nA seal that nobody restores breaks by itself, without a reward.\nStops if the unit leaves, or if a combat unit of another civilization is on the site.\nBarbarians at peace with you do not block it, except at the last seal.
 TXT_KEY_KEYWORD_AVERTED	Averted
 TXT_KEY_KEYWORD_AVERTED_REMINDER	With more than half of the game's seals restored, the last seal starts to fail at the Seven Pines once the counter reaches 100 and no other seal is still failing.\nRestoring it averts Armageddon, and the game ends: the Elohim win, and the highest score among the other civilizations wins too (never a vassal or the demonic side).\nOnce too many seals are broken, Armageddon can no longer be averted.
 TXT_KEY_BUILDING_COMMERCE_LOST_IF_CAPTURED	[ICON_BULLET]No %s1_Commerce from this building if captured

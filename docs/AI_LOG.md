@@ -21,6 +21,28 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## The breakers' seal squads (2026-12-30; kept)
+
+The owner asked for the Elohim's squad (next entry) for the Sheaim and the Infernals too. Same 8 games
+(seeds 11-18, six civilizations with the Elohim and the Sheaim), one game a seed: seals broken by a unit of
+the Sheaim, and of the Infernals (most often born late in the game):
+
+| | Sheaim | Infernals |
+|---|---|---|
+| before | 5 | 0 |
+| squads | 9 | 0 |
+| and the two fixes below | 7 | 8 |
+
+(One game differs from the next by more than the Sheaim's 9 and 7 do.) Found by tracing the squads:
+
+- **The Infernals stood beside the site until time ran out** (17 turns in most games): at peace with the
+  barbarians, they could neither attack the guards nor act beside them. A rule, so for a human player too:
+  barbarians now let whoever is at peace with them break a seal, except the final one.
+- **Two stacks of one civilization on a site undid each other's work**: each took over from the other every
+  turn and its 3 turns began again (11 turns for a seal of the Sheaim; the Elohim did it too). `begin`.
+
+No game averted Armageddon, as before.
+
 ## The Elohim's seal squad (2026-12-30; kept)
 
 **Counted first** (8 AI games, seeds 11-18, six civilizations with the Elohim and the Sheaim): the Elohim

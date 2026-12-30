@@ -5365,7 +5365,7 @@ How it got there (same 24 full games; decided / cultural + domination / mean dec
 
 Given with the rules (docs/ARMAGEDDON_EVENTS.md) on 2026-12-29, under "a rules change gets something
 reasonable"; the Elohim's part was counted in played games on 2026-12-30 (docs/AI_LOG.md, "The Elohim's
-seal squad"). Tests: in the module.
+seal squad", "The breakers' seal squads"). Tests: in the module.
 
 - **Which way** (`wish`): the Elohim always cleanse and the Sheaim and the Infernals always defile, for the golden age. Of
   the others the leader on score cleanses; the demonic side defiles; anyone
@@ -5382,12 +5382,15 @@ seal squad"). Tests: in the module.
   clear the site that turn.
 - **The Elohim** know the sites: city sites near them score higher (`site_value`), and a stack waits
   beside one whose event is about to start.
-- **The Elohim's seal squad** (`squad`): one group, known by its saved mission (`SQUAD_TAG`), that no
-  operation and no defence plan counts. It forms in a city of theirs with at least 4 free fighters, no
-  city in peril, when it is time to set out for the next seal it can reach by land or in boats. It goes
-  first to a failing seal it can still save, else beside the next one due; it fights the guards,
-  restores the seal, and goes on to the next from there. With no seal to go to it is a stack like any
-  other. What it does is telemetry decision `doom_site` `squad`.
+- **The seal squad** (`squad`): the Elohim, the Sheaim and the Infernals, whom a golden age pays for the
+  seals, have one group each, known by its saved mission (`SQUAD_TAG`), that no operation and no defence
+  plan counts. It forms in a city of theirs with at least 4 free fighters, no city in peril, when it is
+  time to set out for a seal it can reach by land or in boats. It goes first to a failing seal it is still
+  in time for, else (the Elohim, who know the sites) beside the next one due; it fights the guards,
+  restores or breaks the seal, and goes on to the next from there. Whoever breaks a seal goes to the site
+  itself, also where it is restored by a kill. With no seal to go to it is a stack like any other. What it
+  does is telemetry decision `doom_site` `squad`.
+- **One unit at the work** (`begin`): a stack on a site leaves the work to another of ours that is at it.
 - **War over a site:** only for the final event, by a stack next to it that is half again as strong as
   the unit there (`fight_for_the_final`).
 

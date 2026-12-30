@@ -267,6 +267,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   casters gain experience as every other leader's do. Why: Potency gave nothing before the first caster
   was trained, about turn 100 for an AI. Spiritual still gives its disciples Potency. Casters of a game
   saved before it keep the Potency they have, and no Adept is added to it.
+- **Barbarians do not block a civilization at peace with them from breaking a seal**, except the last one
+  (2026-12-30; docs/ARMAGEDDON_EVENTS.md): the Infernals could neither attack the guards nor act beside them.
 - **The Elohim get half a golden age for each seal they restore, the Sheaim and the Infernals for each they
   break** (2026-12-29; the Infernals 2026-12-30; the owner's request; docs/ARMAGEDDON_EVENTS.md): the player whose own unit did it, at the
   site or by the kill (`Game::doom_end_golden_age`). Why: most games should end in the Apocalypse, and

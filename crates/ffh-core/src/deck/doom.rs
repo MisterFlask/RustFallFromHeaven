@@ -638,14 +638,23 @@ impl Game {
             && !self.unit_is_cargo(u)
     }
 
-    /// The combat unit of another team that `team` sees on `site` (it blocks what `team` does there).
-    fn doom_blocker(&self, team: TeamId, site: PlotIdx) -> Option<UnitId> {
+    /// Does `u`, on slot `i`'s site, let `team` break the seal there? Barbarians do for whoever is at
+    /// peace with them (the Infernals could neither attack the guards nor pass them), but not at the
+    /// final event, which decides the game.
+    pub fn doom_lets_break(&self, i: usize, team: TeamId, u: UnitId) -> bool {
+        self.doom.slots[i].threshold != FINAL && self.unit_is_barbarian(u) && !self.at_war(team, self.unit_get_team(u))
+    }
+
+    /// The combat unit of another team that `team` sees on slot `i`'s `site`: it blocks what `team`
+    /// does there (to `defile` or not), unless it lets it ([`Game::doom_lets_break`]).
+    fn doom_blocker(&self, i: usize, team: TeamId, site: PlotIdx, defile: bool) -> Option<UnitId> {
         self.map.plots[site].units.iter().copied().find(|&u| {
             !self.units[u].death_delay
                 && self.unit_get_team(u) != team
                 && self.unit_can_fight(u)
                 && self.unit_get_domain_type(u) == DomainType::DOMAIN_LAND
                 && self.unit_is_visible_to(u, team)
+                && !(defile && self.doom_lets_break(i, team, u))
         })
     }
 
@@ -659,7 +668,7 @@ impl Game {
         if !defile && self.doom_slot_card(i).is_some_and(|(c, _)| c.kill) {
             return Some(self.doom.slots[i].units.first().map_or(DoomActRefusal::NoEvent, |&k| DoomActRefusal::KillInstead(k)));
         }
-        self.doom_blocker(self.unit_get_team(u), site).map(|b| DoomActRefusal::Blocked(self.units[b].owner))
+        self.doom_blocker(i, self.unit_get_team(u), site, defile).map(|b| DoomActRefusal::Blocked(self.units[b].owner))
     }
 
     /// `u` starts to cleanse (or `defile`) the event where it stands: done after [`ACT_TURNS`]
@@ -701,7 +710,7 @@ impl Game {
         let Some(site) = self.doom.slots[i].site else { return };
         for a in self.doom.slots[i].acts.clone() {
             let stands = self.units.contains(a.unit) && self.unit_plot_opt(a.unit) == Some(site) && self.unit_can_hold_site(a.unit);
-            if !stands || self.doom_blocker(self.unit_get_team(a.unit), site).is_some() {
+            if !stands || self.doom_blocker(i, self.unit_get_team(a.unit), site, a.defile).is_some() {
                 self.doom_cancel_act(a.unit);
                 continue;
             }
@@ -996,6 +1005,35 @@ mod tests {
             g.doom_end(i, state, Some(PlayerId(by)), None);
             let turns = if golden { g.player_get_golden_age_length(PlayerId(0)) / 2 } else { 0 };
             assert_eq!(g.players[PlayerId(0)].golden_age_turns, turns, "{civ} {state:?} {by}");
+        }
+    }
+
+    #[test]
+    fn barbarians_let_who_is_at_peace_with_them_break_a_seal() {
+        // (At the final event they do not.)
+        for last in [false, true] {
+            let mut g = game();
+            let (i, site) = blight(&mut g);
+            let (p, barbarians) = (PlayerId(0), g.barbarian_player());
+            let (us, them) = (g.players[p].team, g.players[barbarians].team);
+            if last {
+                g.doom.slots[i].threshold = FINAL;
+            }
+            let guard = warrior(&mut g, barbarians, site);
+            assert!(!g.doom_lets_break(i, us, guard), "at war with them");
+            g.team_make_peace(us, them, false);
+            let u = warrior(&mut g, p, site);
+            let blocked = Some(DoomActRefusal::Blocked(barbarians));
+            assert_eq!(g.unit_doom_act_refusal(u, false), blocked, "they stop who restores it");
+            assert_eq!(g.unit_doom_act_refusal(u, true), if last { blocked } else { None });
+            if last {
+                continue;
+            }
+            g.unit_doom_act(u, true).unwrap();
+            for _ in 0..ACT_TURNS {
+                g.doom_acts_tick(i);
+            }
+            assert_eq!(g.doom.slots[i].state, DoomState::Failed);
         }
     }
 
