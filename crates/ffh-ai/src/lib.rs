@@ -102,6 +102,7 @@ pub mod values;
 pub mod vassals;
 pub mod victory;
 pub mod warships;
+pub mod wild_gates;
 pub mod view;
 pub mod workers;
 pub mod world_rituals;

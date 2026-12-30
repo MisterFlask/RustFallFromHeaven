@@ -315,10 +315,12 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   the units on the map stay whose they are.
 /// - 118: the Armageddon civilizations (docs/ARMAGEDDON_CIVS.md). New units, buildings, classes,
 ///   promotions and a spell shift the types from the cards after them, including city orders.
+/// - 119: the Sheaim's wild gates (`Game::wild_gates`, `crate::ffh::wild_gate`), none in an older
+///   save, and their keyword.
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 118;
+pub const FORMAT_VERSION: u32 = 119;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -457,7 +459,8 @@ pub(crate) const ROLES_ADDED_109: (usize, usize) = (339, 21);
 fn added_since(d: &GameData, name: &str, version: u32) -> bool {
     // (The roles came in two formats: 111's follow the Goblin race.)
     let role = |first| name.starts_with("PROMOTION_ROLE_") && d.t::<PromotionType>(name).idx() >= first;
-    version < 118 && TYPES_NEW_118.contains(&name)
+    version < 119 && name == "KEYWORD_WILD_GATE"
+        || version < 118 && TYPES_NEW_118.contains(&name)
         || version < 116 && TYPES_NEW_116.contains(&name)
         || version < 111 && role(ROLES_ADDED_109.0 + ROLES_ADDED_109.1)
         || version < 110 && TYPES_NEW_110.contains(&name)
@@ -465,7 +468,7 @@ fn added_since(d: &GameData, name: &str, version: u32) -> bool {
 }
 
 /// The fingerprint a save of format `version` has with this data: the names later formats changed,
-/// as they were (118: the event civilizations; 116: the Armageddon events; 111 and 109: the roles;
+/// as they were (119: the wild gates; 118: the event civilizations; 116: the Armageddon events; 111 and 109: the roles;
 /// 110: the goblins; 107: The Draw and the Endless Winter; 103: Hidden Nationality's end).
 fn data_fingerprint_at(d: &GameData, version: u32) -> Vec<FingerprintEntry> {
     let mut v = data_fingerprint(d);
@@ -1251,6 +1254,7 @@ impl Game {
             armageddon,
             area_effects,
             delves,
+            wild_gates,
             ritual_sight,
             spell_target: _,
             trophies,
@@ -1378,6 +1382,7 @@ impl Game {
             armageddon: armageddon.clone(),
             area_effects: area_effects.clone(),
             delves: delves.clone(),
+            wild_gates: wild_gates.clone(),
             ritual_sight: ritual_sight.clone(),
             spell_target: None,
             trophies: trophies.clone(),
@@ -1516,6 +1521,7 @@ pub(crate) fn grow_game(g: &mut Game, slots: Slots) {
         armageddon,
         area_effects,
         delves,
+        wild_gates,
         ritual_sight,
         spell_target: _,
         trophies,
@@ -1641,6 +1647,7 @@ pub(crate) fn grow_game(g: &mut Game, slots: Slots) {
     armageddon.grow(slots);
     area_effects.grow(slots);
     delves.grow(slots);
+    wild_gates.grow(slots);
     ritual_sight.grow(slots);
     trophies.grow(slots);
     // Ranks by position, one per slot (`update_score` fills those of the civ slots).
@@ -1770,6 +1777,7 @@ fn write_game(g: &Game, w: &mut Writer) {
         armageddon,
         area_effects,
         delves,
+        wild_gates,
         ritual_sight,
         spell_target: _,
         trophies,
@@ -1898,6 +1906,9 @@ fn write_game(g: &Game, w: &mut Writer) {
     armageddon.write(w);
     area_effects.write(w);
     delves.write(w);
+    if !w.before(119) {
+        wild_gates.write(w);
+    }
     ritual_sight.write(w);
     trophies.write(w);
 }
@@ -2028,6 +2039,7 @@ fn read_game(d: &'static GameData, setup: crate::setup::GameSetup, r: &mut Reade
         armageddon: Persist::read(r)?,
         area_effects: Persist::read(r)?,
         delves: Persist::read(r)?,
+        wild_gates: if r.before(119) { Vec::new() } else { Persist::read(r)? },
         ritual_sight: Persist::read(r)?,
         spell_target: None,
         trophies: Persist::read(r)?,

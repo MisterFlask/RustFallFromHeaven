@@ -1,5 +1,5 @@
 // Area effects and tunnels on the map (docs/CARDS.md, "Area effects"; the Lanun's Raging Seas, the
-// Weather Engine's Blizzard, Storm and Fog, the Pillar of Dawn; an Armageddon event's site and the
+// Weather Engine's Blizzard, Storm and Fog, the Pillar of Dawn; the Sheaim's wild gates; an Armageddon event's site and the
 // tiles it has named; the Khazad's Delve): the view's
 // `area_effects` (each with the plots of it you have revealed, sent while you see one of them) and
 // `delves` (each tunnel end you have revealed). An effect tints its plots in its kind's colour and
@@ -21,6 +21,8 @@ const KIND_COLOR = {
   // An Armageddon event's site, and the tiles it has named.
   doom_event: "#e0452f",
   doom_target: "#ff8a3c",
+  // A Planar Gate of the Sheaim outside their cities.
+  wild_gate: "#7bd44a",
 };
 const DELVE_COLOR = "#8a5a2b";
 
@@ -40,6 +42,10 @@ export function plotNotes(x, y, view = S.view) {
   const out = [];
   for (const e of areaEffects(view)) {
     if (e.plots.some(([px, py]) => px === x && py === y)) {
+      if (e.kind === "wild_gate") {
+        out.push(`${e.label} (${ownerName(e.owner)})`, ...(e.lines ?? []));
+        continue;
+      }
       const left = `${e.turns_left} ${e.turns_left === 1 ? "turn" : "turns"}`;
       out.push(e.kind === "doom_target" ? `${e.label}: strikes here if the seal breaks, in ${left}.` : e.kind === "doom_event" ? `${e.label}: the seal breaks in ${left}.` : `${e.label} (${ownerName(e.owner)}): ${left} left.`);
     }
@@ -100,7 +106,7 @@ function tint(g, pts, color, alpha) {
   g.restore();
 }
 
-const tagText = (e) => `${e.label}: ${e.turns_left}`;
+const tagText = (e) => (e.turns_left == null ? e.label : `${e.label}: ${e.turns_left}`);
 /** Whether an effect has a tag at its centre (an event's named tiles do not: its site has it). */
 const tagged = (e) => e.kind !== "doom_target";
 

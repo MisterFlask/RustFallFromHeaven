@@ -185,7 +185,7 @@ SPELL_WARCRY	reqWarcry(pCaster); spellWarcry(pCaster); global	it has no conditio
 SPELL_WHITEOUT	reqWhiteout(pCaster)	the help states the terrain
 SPELL_THE_CULL	spellTheCull(pCaster); targetsTheCull(pCaster); global	the help states who dies and the experience
 SPELL_WONDER	spellWonder(pCaster)	the help states the number of effects; the 67 of them are not listed
-SPELL_WORLDBREAK	reqWorldbreak(pCaster); spellWorldbreak(pCaster); global	the help states the damage and the chances by the counter
+SPELL_WORLDBREAK	spellWorldbreak(pCaster); targetsWorldbreak(pCaster); global	the help states the target and the gate; the keyword its rules
 SPELL_ANOINTED_CHAMPION	spellAnointedChampion(pCaster); targetsAnointedChampion(pCaster); once	the help states the target and the levels
 SPELL_CULTURAL_ANNEXATION	spellCulturalAnnexation(pCaster); targetsCulturalAnnexation(pCaster); once	the help states the target, the attitude, and the game option that bars it
 SPELL_DRAGONS_OATH	reqDragonsOath(pCaster); spellDragonsOath(pCaster); once	the help states the unit, the city, and the one that bars it

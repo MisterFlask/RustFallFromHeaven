@@ -285,12 +285,11 @@ impl Game {
 
     /// The game option that bars `project` for the whole game: without the Armageddon counter, the
     /// rituals that do nothing then. Hyborem's Contract gives only its side of the ending, which
-    /// never comes; Worldbreak needs a counter above 0, so its cast would stay pending for good;
-    /// the Elegy and the Hallowing only move the counter.
+    /// never comes; the Elegy and the Hallowing only move the counter.
     pub fn project_barring_option(&self, project: ProjectType) -> Option<GameOptionType> {
         let option = GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER;
         let barred = self.is_option(option)
-            && ["PROJECT_HYBOREMS_CONTRACT", "PROJECT_RITUAL_WORLDBREAK", "PROJECT_ELEGY_OF_THE_SHEAIM", "PROJECT_HALLOWING_OF_THE_ELOHIM"]
+            && ["PROJECT_HYBOREMS_CONTRACT", "PROJECT_ELEGY_OF_THE_SHEAIM", "PROJECT_HALLOWING_OF_THE_ELOHIM"]
                 .into_iter()
                 .any(|name| self.d.ty::<ProjectType>(name) == Some(project));
         barred.then_some(option)

@@ -4101,7 +4101,7 @@ on or next to ours. All bars ad hoc:
 - **March of the Trees**: enemies on our land as above, and 10 Forests or Ancient Forests to rise.
 - **Divine Retribution**: at war with 10 or more demons and undead, with twice the attack of our own team's,
   our master's and our vassals'.
-- **Raging Seas, Worldbreak** (at a counter of 20): war with a civilization; a crusade's or horde's Host alone is none.
+- **Raging Seas**: war with a civilization; a crusade's or horde's Host alone is none.
   **Sanctuary**: any war, a Host's too.
 
 Four world spells were replaced on 2026-11-11 (the owner's design; docs/PORTING.md, "Changes from
@@ -4179,7 +4179,7 @@ its turn, whose group's move order ends at least 4 plots closer from the other e
 Ad hoc, unmeasured beyond the forced-civilization games that showed no panic.
 
 **Expert moments** (2026-10-21; Into the Mist's changed since, above; the owner's rule that
-civilizations use their own mechanics). Four spells have one now: Worldbreak and Religious Fervor as
+civilizations use their own mechanics). Four spells have one now: Worldbreak (until its strike went, 2026-12-30) and Religious Fervor as
 below, Raging Seas (at war with a civilization) and Into the Mist (at war, preparing one, or with 60
 units). As first measured, three spells FfH's condition almost never let the AI
 cast. Arcane Lacuna (Amurites) at war with a civilization, instead of 7 typed mana nodes on the
@@ -5377,6 +5377,9 @@ seal squad", "The breakers' seal squads"). Tests: in the module.
   battle forecast says go and it can be there in time. The final event comes before a war's targets in
   the army's chain (`military.rs`, `JobKind::DoomSite`); the others only before hunting, for a stack
   without an operation.
+- **Wild gates** (`wild_gates.rs`, `JobKind::WildGate`): the creatures of a Sheaim gate gather on it and strike
+  from it, a lifeboat first; Worldbreak goes to an Ashen Veil city near one; a rival's spare stack closes a gate
+  at a seal's site near its cities.
 - **Wearing guards down** (`Rule::Wear` in `military.rs`): with turns to spare, a stack also attacks a site
   when the battle is expected to kill at least half a unit and twice what it loses, though it does not
   clear the site that turn.
@@ -5424,7 +5427,8 @@ would win, its city is the first target of every civilization that is nobody's v
 stance: worth 12000, and its owner is the plan's rival when a city of theirs is within 20 tiles of
 ours over land or an army can be shipped to it, ahead of a nearer lifeboat's holder. Meanwhile such a civilization wants peace with
 every other enemy (`ending::truce`, in `diplomacy::want_peace`), and nobody who would lose by the
-winter makes peace with its holder, however the war goes (`ending::no_peace`). A war prepared on somebody else
+winter makes peace with its holder, however the war goes (`ending::no_peace`; since 2026-12-30 nor does the demonic
+side with the owner of a lifeboat that stands, and its rival is the one nearest its cities or wild gates). A war prepared on somebody else
 is dropped for the holder's, which is declared after at most 12 turns of preparation (`THRONE_WAIT`; 40
 for another war). Whoever takes the city razes it,
 unless it holds a True Wonder. The holder's stance is Hold; the city keeps 5 more defenders, and in

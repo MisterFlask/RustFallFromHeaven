@@ -120,6 +120,9 @@ impl Game {
         // the final event has failed the timer, the lifeboats and Carcosa.
         self.armageddon_do_turn();
 
+        // Not in C++: the Sheaim's wild gates (`ffh::wild_gate`) close, or charge and call.
+        self.wild_gates_do_turn();
+
         // Not in C++: the cards' timed area effects that end with this turn (docs/CARDS.md: the
         // Weather Engine, the Pillar of Dawn) are dropped.
         self.area_effects_do_turn();

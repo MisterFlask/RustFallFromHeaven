@@ -2119,21 +2119,13 @@ once it has attacked, and letting Blitz units attack again was flat.
 **AI: Directed.** `civs/doviello.rs::cull`: with its cast pending, the plot with the most units (6 or more) where the half that dies are all units of the lowest tier the Doviello can build or older, never leaving fewer than 2 units in a city; otherwise it waits. The ritual is started only while there is such a plot (`world_rituals::civ_gate`).
 
 ### Worldbreak (`SPELL_WORLDBREAK`)
-*World spell, Sheaim · with each completion of Ritual: Worldbreak (cost 150; not without the Armageddon counter) · any Sheaim unit · needs an Armageddon counter above 0 · AI weight 300*
+*World spell, Sheaim · with each completion of Ritual: Worldbreak (cost 150) · Sorcery · any Sheaim unit · AI weight 300*
 
-**What it does.** Its strength is the Armageddon counter, and it hits everything outside Sheaim land. Every unit in a city the Sheaim do not own takes fire damage of two draws of up to the counter (about the counter on average), less its resistance, up to 100%. Each such city catches fire with a chance of counter / 4 percent, and a fire destroys each of its ordinary buildings with an 11% chance. Each forest or jungle without an improvement starts burning with the same chance.
+**What it does.** Target: a city with the Ashen Veil that the Sheaim have seen, whoever owns it, without a wild gate. It opens a wild gate of the Sheaim there (`ffh/wild_gate.rs`; "Planar Gate" in docs/entities/buildings.md). Its creatures arrive beside a city of others, or in one of the Sheaim's own. While the Sheaim may enter that land neither by war nor by open borders, the gate only stores charge, as much as the creatures it supports cost. It closes when the city is destroyed or loses the Ashen Veil. Replaces FFH2's strike on every foreign city and forest (fire damage by the Armageddon counter) since 2026-12-30.
 
-**Playing it well.** The counter rises as the Ashen Veil spreads and as evil units, wonders and
-rituals appear, which the Sheaim can push. Cast it at a high counter, on the turn your stacks
-strike. At a counter of 50 every enemy garrison starts at half health. At 10-20 it is barely worth
-the ritual. It hits every civilization, so everyone sees the Sheaim as the enemy afterwards.
+**Playing it well.** Spread the Ashen Veil to the rivals who will hold the lifeboats, open the gate before the war, and declare when it has stored its charge: its creatures come one a turn. During Armageddon it calls Minotaurs.
 
-**AI: Directed.** The moment the ritual starts is an expert one (`world_spells::ready_for_ritual`): at
-war with a civilization once the counter is 20. FfH waited for 50, which was never reached. Fresh
-seeds: casts in 0 -> 10 games, share at the end +24 (|t| < 0.3) (docs/AI.md). The effect falls when
-the ritual completes, not on the turn of a strike. A strike moment was tried and did not help,
-because the counter reaches 20 late, around turn 460, for a weak civilization (docs/AI_LOG.md).
-Nothing in the AI raises the counter.
+**AI: Directed.** The ritual starts for a foreign Ashen Veil city within 8 tiles of a lifeboat the Sheaim want gone; the first one also from a counter of 60, or at war with the city's owner (`wild_gates::worth_a_ritual`). The cast goes to the city nearest such a lifeboat, then to an enemy's and the leader's (`gate_target`). The gate's creatures gather there and strike from it (`wild_gates::act`).
 
 ## Unit, hero, religion and civilization spells
 

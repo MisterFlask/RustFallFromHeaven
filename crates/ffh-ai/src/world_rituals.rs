@@ -138,7 +138,8 @@ pub fn turn(ai: &Ai, g: &mut Game, v: &View) {
 /// Hyborem's Whisper only with the third Ashen Veil city it needs, Rally only under Crusade, For
 /// the Horde only with another civilization on a landmass of ours, The Delve only with two hills whose
 /// tunnel would shorten the way between two of our cities (`lanun_khazad::delve_worth_digging`), by twice as
-/// much at twice the price, Wellspring only with a plot that can take one
+/// much at twice the price, Worldbreak only for a city worth a gate
+/// (`wild_gates::worth_a_ritual`), Wellspring only with a plot that can take one
 /// (`civs::amurites::wellspring_has_plot`).
 pub(crate) fn civ_gate(g: &Game, p: PlayerId, pr: ProjectType) -> bool {
     let d = g.d;
@@ -154,6 +155,7 @@ pub(crate) fn civ_gate(g: &Game, p: PlayerId, pr: ProjectType) -> bool {
         "PROJECT_RITUAL_FOR_THE_HORDE" => g.horde_can_muster(p),
         "PROJECT_RITUAL_THE_DELVE" => crate::lanun_khazad::delve_worth_digging(g, p, doubled(g, p, pr, crate::lanun_khazad::DELVE_SHORTCUT)),
         "PROJECT_RITUAL_THE_CULL" => crate::civs::doviello::cull_plot(g, p).is_some(),
+        "PROJECT_RITUAL_WORLDBREAK" => crate::wild_gates::worth_a_ritual(g, p),
         "PROJECT_RITUAL_WELLSPRING" => crate::civs::amurites::wellspring_has_plot(g, p),
         _ => true,
     }

@@ -255,6 +255,7 @@ impl Game {
         let d = self.d;
         self.winter_unit_converted(u, from);
         self.doom_unit_converted(u, from);
+        self.wild_gate_unit_converted(u, from);
         // This game's armies: the new unit takes the old one's place in its army and on its way
         // to a waypoint (not when it changes hands: a dominated unit joins no army of its old
         // owner's).
@@ -634,6 +635,7 @@ impl Game {
         self.winter_unit_gone(u);
         // An Armageddon event may end with it (docs/ARMAGEDDON_EVENTS.md).
         self.doom_unit_gone(u, player);
+        self.wild_gate_unit_gone(u);
         // Include lethal spells and attrition with no credited attacker. Conversions,
         // disbands and immortal escapes must not leave a royal tomb.
         if !quiet && (player.is_some() || self.unit_is_dead(u)) {

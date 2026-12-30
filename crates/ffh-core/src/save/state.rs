@@ -662,6 +662,7 @@ impl Persist for DoomSlot {
     }
 }
 use crate::armageddon::{Armageddon, Lifeboat, LifeboatKind, Winter};
+use crate::ffh::wild_gate::{WildGate, WildGateKind};
 persist_enum!(LifeboatKind { 0 => Carcosa, 1 => Wonder, 2 => Culture });
 persist_struct!(Lifeboat { kind, building, plot, razed });
 
@@ -715,6 +716,8 @@ impl Persist for Armageddon {
     }
 }
 persist_enum!(AreaEffectKind { 0 => Blizzard, 1 => Storm, 2 => Fog, 3 => PillarOfDawn, 4 => RagingSeas });
+persist_enum!(WildGateKind { 0 => Seal, 1 => Cult });
+persist_struct!(WildGate { kind, plot, owner, charge, units });
 persist_struct!(AreaEffect { kind, owner, plot, radius, until, moved });
 persist_enum!(SpellTarget { 0 => Plot(t), 1 => City(c), 2 => Unit(u), 3 => Player(p), 4 => Choice(i) });
 

@@ -30,6 +30,7 @@ mod tests {
         ("world_spells.rs", include_str!("world_spells.rs")),
         ("world_rituals.rs", include_str!("world_rituals.rs")),
         ("lanun_khazad.rs", include_str!("lanun_khazad.rs")),
+        ("wild_gates.rs", include_str!("wild_gates.rs")),
         ("civs/mod.rs", include_str!("civs/mod.rs")),
     ];
 

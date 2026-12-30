@@ -1,6 +1,7 @@
 //! The Sheaim's Planar Gate (docs/PORTING.md, "Changes from FFH2"): the gate calls the creature its
 //! owner chose for it, once its charge is full. The Armageddon counter speeds the charge and raises
-//! how many gate creatures the owner may have. Nothing here draws a random number.
+//! how many gate creatures the owner may have, and Armageddon itself does so once more. The gates
+//! outside the Sheaim's cities are `ffh::wild_gate`'s. Nothing here draws a random number.
 
 use ffh_data::*;
 
@@ -21,6 +22,11 @@ pub const PLANAR_GATE_SUMMONS: [(Option<&str>, &str, &str); 7] = [
 
 /// The Armageddon counter values at which every gate gets stronger.
 pub const PLANAR_GATE_STEPS: [i32; 3] = [50, 75, 100];
+
+/// Once Armageddon has begun: what multiplies every gate's charge a turn, and the creatures more a
+/// city's gate supports.
+pub const ARMAGEDDON_GATE_RATE: i32 = 2;
+pub const ARMAGEDDON_GATE_CREATURES: i32 = 2;
 
 /// The level a Mobius Witch arrives at: her owner picks both her spheres at once.
 const WITCH_LEVEL: i32 = 4;
@@ -53,14 +59,20 @@ impl Game {
         PLANAR_GATE_STEPS.iter().filter(|&&at| counter >= at).count() as i32
     }
 
-    /// The charge each gate gains a turn: half of `PLANAR_GATE_CHARGE` more per step.
-    pub fn planar_gate_rate(&self) -> i32 {
+    /// The charge a turn before Armageddon's part: half of `PLANAR_GATE_CHARGE` more per step.
+    fn planar_gate_counter_rate(&self) -> i32 {
         self.d.defines.planar_gate_charge * (2 + self.planar_gate_step()) / 2
+    }
+
+    /// The charge each gate gains a turn: [`ARMAGEDDON_GATE_RATE`] times as much once Armageddon has
+    /// begun.
+    pub fn planar_gate_rate(&self) -> i32 {
+        self.planar_gate_counter_rate() * if self.armageddon_began() { ARMAGEDDON_GATE_RATE } else { 1 }
     }
 
     /// The gate creatures a player may have per gate, of all kinds together.
     pub fn planar_gate_limit(&self) -> i32 {
-        self.d.defines.planar_gate_limit + self.planar_gate_step()
+        self.d.defines.planar_gate_limit + self.planar_gate_step() + if self.armageddon_began() { ARMAGEDDON_GATE_CREATURES } else { 0 }
     }
 
     pub fn city_has_planar_gate(&self, c: CityId) -> bool {
@@ -71,9 +83,9 @@ impl Game {
         self.players[p].cities.iter().filter(|&&c| self.city_has_planar_gate(c)).count() as i32
     }
 
-    /// Player `p`'s living gate creatures, of all kinds.
+    /// Player `p`'s living gate creatures, of all kinds, those of its wild gates aside.
     pub fn player_gate_creatures(&self, p: PlayerId) -> i32 {
-        PLANAR_GATE_SUMMONS.iter().map(|&(_, class, _)| self.players[p].unit_class_count[self.d.t::<UnitClassType>(class)]).sum()
+        PLANAR_GATE_SUMMONS.iter().map(|&(_, class, _)| self.players[p].unit_class_count[self.d.t::<UnitClassType>(class)]).sum::<i32>() - self.player_wild_gate_creatures(p)
     }
 
     /// The most gate creatures player `p`'s gates call: past it they hold their charge.
@@ -136,11 +148,18 @@ impl Game {
                 format!("{what}: {base}.")
             }
         };
-        vec![
-            line("Charge per turn", defines.planar_gate_charge, format!("{}%", 50 * step), self.planar_gate_rate()),
-            line("Creatures per gate", defines.planar_gate_limit, step.to_string(), self.planar_gate_limit()),
-            format!("Limit: {} × {gates} {} = {}.", self.planar_gate_limit(), if gates == 1 { "gate" } else { "gates" }, self.player_gate_creature_limit(p)),
-        ]
+        let mut out = vec![line("Charge per turn", defines.planar_gate_charge, format!("{}%", 50 * step), self.planar_gate_counter_rate())];
+        let supported = defines.planar_gate_limit + step;
+        let creatures = line("Creatures per gate", defines.planar_gate_limit, step.to_string(), supported);
+        if self.armageddon_began() {
+            out.push(format!("During Armageddon: {} × {ARMAGEDDON_GATE_RATE} = {}.", self.planar_gate_counter_rate(), self.planar_gate_rate()));
+            out.push(creatures);
+            out.push(format!("During Armageddon: {supported} + {ARMAGEDDON_GATE_CREATURES} = {}.", self.planar_gate_limit()));
+        } else {
+            out.push(creatures);
+        }
+        out.push(format!("Limit: {} × {gates} {} = {}.", self.planar_gate_limit(), if gates == 1 { "gate" } else { "gates" }, self.player_gate_creature_limit(p)));
+        out
     }
 
     /// The turn of city `c`'s gate: it charges, and calls its creature once it holds the charge and
@@ -232,13 +251,26 @@ mod tests {
 
     #[test]
     fn the_armageddon_counter_speeds_the_gate_and_raises_its_limit() {
-        let (mut g, _) = gate_city();
+        let (mut g, c) = gate_city();
         g.global_counter_limit = 100;
         for (percent, rate, limit) in [(0, 10, 2), (49, 10, 2), (50, 15, 3), (75, 20, 4), (100, 25, 5)] {
             g.global_counter = percent;
             assert_eq!(g.get_global_counter(), percent);
             assert_eq!((g.planar_gate_rate(), g.planar_gate_limit()), (rate, limit), "at {percent}");
         }
+        // Armageddon doubles the charge and makes room for two more.
+        g.armageddon.began = Some(g.game_turn());
+        assert_eq!((g.planar_gate_rate(), g.planar_gate_limit()), (50, 7));
+        assert_eq!(
+            g.city_gate_calc(c),
+            [
+                "Charge per turn: 10 + 150% (Armageddon counter 100) = 25.",
+                "During Armageddon: 25 × 2 = 50.",
+                "Creatures per gate: 2 + 3 (Armageddon counter 100) = 5.",
+                "During Armageddon: 5 + 2 = 7.",
+                "Limit: 7 × 1 gate = 7.",
+            ]
+        );
     }
 
     #[test]

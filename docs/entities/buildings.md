@@ -703,10 +703,19 @@ building; the rest need theirs in the same city.
 | 50 | 15 | 3 |
 | 75 | 20 | 4 |
 | 100 | 25 | 5 |
+| Armageddon has begun | twice as much (50 at 100) | 2 more (7 at 100) |
 
 The limit is on gate creatures of all kinds together, over all the owner's gates. At the limit a gate
 fills and holds its charge, so a loss is replaced on the next turn. A change of creature keeps the
 charge. The charge costs the city no production.
+
+**Wild gates** (`ffh/wild_gate.rs`) are Sheaim gates outside their cities. One opens at the site of each
+seal a Sheaim unit breaks, and one in the city Worldbreak names. A wild gate charges at the rate above
+and calls a Chaos Marauder, or a Minotaur once Armageddon has begun. It supports 2 creatures of its own
+(4 during Armageddon), which take no room of the city gates', and stores the charge of as many. It calls
+one a turn at most, onto its tile or beside it, only where its owner may enter. A gate at a seal's site
+closes when a combat unit of another civilization ends the turn on it with none of the Sheaim's; one in
+a city when the city is destroyed or loses the Ashen Veil. Everyone who has seen the tile sees the gate.
 
 **Playing it well.** Under the limit the cheap creatures come fastest; at it only quality counts, so
 unlock the dear ones and let the Marauders die first. The Armageddon counter raises both numbers.

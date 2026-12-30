@@ -350,8 +350,8 @@ pub fn army_needed_for_war(g: &Game, p: PlayerId, target: TeamId) -> i32 {
     (4 + g.player_squad_places(p) + g.players[p].cities.len() as i32 / 2 + their_cities / 2).min(14)
 }
 
-/// The turns a war on `target` is prepared at most (the Endless Winter's timer runs: fewer against its
-/// holder).
+/// The turns a war on `target` is prepared at most (fewer against one whose ending's timer runs,
+/// [`crate::ending::no_peace`]).
 pub(crate) fn longest_wait(g: &Game, p: PlayerId, target: TeamId) -> i32 {
     if crate::ending::no_peace(g, p, target) {
         crate::ending::THRONE_WAIT
@@ -1394,7 +1394,7 @@ fn magic_soften_pct(g: &Game, p: PlayerId) -> i32 {
 /// The victory plan's war gate against `other` (see [`victory_war`]): its defensive power at most
 /// `ratio_pct`% of our power, and a city we can take: over land within 20 plots with a way there
 /// ([`land_way`]), or, failing that, an overseas one we can ship an army to
-/// (`naval::amphibious_city`), as in [`territory_check`]. The score.
+/// (`naval::amphibious_city`), as in [`territory_check`], or one near a wild gate of ours. The score.
 fn victory_target(g: &Game, p: PlayerId, other: PlayerId, ratio_pct: i64, ways: &LandWays) -> Option<i64> {
     let team = g.players[p].team;
     let ours = g.team_get_power(team, true).max(1) as i64;
@@ -1413,7 +1413,7 @@ fn victory_target(g: &Game, p: PlayerId, other: PlayerId, ratio_pct: i64, ways: 
         return None;
     }
     let land = reach_distance(g, team, ot).filter(|&d| d <= 20 && can_take_cities(g, p, other) && ways.way(g, team, ot));
-    let dist = land.or_else(|| crate::naval::amphibious_city(g, p, other).map(|a| a.dist))?;
+    let dist = land.or_else(|| crate::naval::amphibious_city(g, p, other).map(|a| a.dist)).or_else(|| crate::wild_gates::reaches(g, team, ot))?;
     Some(ours * 100 / theirs - dist as i64 * 6)
 }
 

@@ -117,6 +117,16 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   the Goblin at 15. With squads a force needs several soldiers before it does anything: a starting
   squad takes a capital held by its three Palace Guards 1% of the time, with one more Warrior 11%,
   with two 53%, with three 95% (docs/AI_LOG.md, "Cheaper Warriors and Slingers, and full squads").
+- **The Sheaim's gates open in the world** (2026-12-30, the owner's design; save format 119). They win only
+  if nobody else does, by razing every lifeboat however far, and won 2% of 84 games where the average
+  civilization won 32% (docs/AI_LOG.md).
+  - A seal that a Sheaim unit breaks leaves a wild gate at its site, which calls a few creatures there
+    until a rival's unit stands on it alone (`ffh/wild_gate.rs`; docs/entities/buildings.md, "Planar
+    Gate").
+  - Worldbreak opens one in any city with the Ashen Veil, and needs Sorcery. FFH2's Worldbreak burned
+    every foreign city and forest by the Armageddon counter, at any time after the first turn it moved.
+  - Once Armageddon has begun, every Planar Gate charges twice as fast, and one in a city supports 2 more
+    creatures.
 - **The Sheaim's strength is the Planar Gate** (2026-12-27, the owner's design; save format 106). FFH2's
   gate rolled each turn (6 to 15%) for a random creature among those of the city's buildings, up to
   1 to 4 of each kind per gate, and cost 300 hammers.
@@ -1086,7 +1096,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   of letting it be held, we simply do not allow the next turn until the player spends the ritual
   (if it's targeted); if it's not targeted, the world spell activates immediately"; save format 39;
   docs/CARDS.md "World rituals"). A completed world ritual no longer leaves a charge in its city.
-  A world spell with no target (Warcry, Rally, Worldbreak and eleven more) takes effect at the
+  A world spell with no target (Warcry, Rally, and twelve more, then Worldbreak too) takes effect at the
   completion, for every player, through a unit of the owner as its nominal caster (pending until
   the owner has a unit and the spell's requirement holds; the caster's unit class is not
   required: Divine Retribution and Hyborem's Whisper no longer need Basium or Hyborem). A world
@@ -2720,8 +2730,7 @@ that no player chooses):
 - **The Elegy of the Sheaim and the Hallowing of the Elohim need a counter that can move**
   (2026-12-23): neither can be made once Armageddon has begun or without the Armageddon counter (game
   option). Each cost 600 hammers for nothing. One in progress then leaves the queue. Nor can
-  Hyborem's Contract or Ritual: Worldbreak be made without the counter: the one gives only a side in
-  an ending that never comes, the other a cast that is never allowed.
+  Hyborem's Contract be made without the counter: it gives only a side in an ending that never comes.
 - **Corrections of the entity audit to spells** (2026-12-23):
   - *Peace* (Corlindale's and the Seven Pines') needs a war it can end: not one with a crusade's Host
     alone, nor any under Permanent War or Peace, nor under Always War one between a human and an AI,
@@ -2740,7 +2749,7 @@ that no player chooses):
   - *Roar* needs a unit beside the dragon that can flee: not city guards alone. It no longer ends at a
     transport that flees with its cargo.
   - *Spells on a whole tile reach every unit that stood there*: Revelation (which could also crash the
-    game), Steal, Destroy Undead, Call of the Grave, Crush, Pillar of Fire, Tsunami, Worldbreak and a
+    game), Steal, Destroy Undead, Call of the Grave, Crush, Pillar of Fire, Tsunami and a
     Pyre Zombie's explosion. FFH2 skipped a unit for each one that left the tile meanwhile: revealed,
     moved by the war the spell started, or lost with its transport.
   - *Create Den* needs an adjacent tile the animal can step to (land, passable, no unit or city). FFH2

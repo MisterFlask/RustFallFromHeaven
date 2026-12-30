@@ -169,8 +169,6 @@ pub enum SpellUnmet {
     GameOption(GameOptionType),
     /// Not in a network game.
     NetworkGame,
-    /// The Armageddon Counter is 0.
-    ArmageddonCounterZero,
     /// The player's storm is raging already.
     StormActive,
     /// The player has no storm.

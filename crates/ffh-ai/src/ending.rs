@@ -201,20 +201,25 @@ pub fn stays_free(g: &Game, p: PlayerId) -> bool {
     stance(g, p) != Stance::None || throne(g, p).is_some()
 }
 
-/// Would team `enemy` win by the Endless Winter as things stand, `p` losing? Then `p` makes no peace
+/// Would team `enemy` win as things stand, `p` losing: by the Endless Winter, or, for the demonic side,
+/// which wins only when none stands, by a lifeboat of its own? Then `p` makes no peace
 /// with it: however badly the war goes, peace loses the game.
 pub fn no_peace(g: &Game, p: PlayerId, enemy: TeamId) -> bool {
-    throne(g, p).is_some() && g.winter_holder() == Some(enemy)
+    if throne(g, p).is_some() {
+        return g.winter_holder() == Some(enemy);
+    }
+    stance(g, p) == Stance::Destroy && targets(g, p).into_iter().any(|c| g.city_is_lifeboat(c) && g.players[g.cities[c].owner].team == enemy)
 }
 
 /// The civilization to go to war with for the ending: the Endless Winter's within reach; else the
-/// owner of the target nearest our cities (ties to the lower city id). None while the only targets
+/// owner of the target nearest our cities and wild gates (ties to the lower city id). None while the only targets
 /// are the neutral garrison's.
 pub fn rival(g: &Game, p: PlayerId) -> Option<PlayerId> {
     if let Some(q) = throne_rival(g, p) {
         return Some(q);
     }
-    let ours: Vec<(i32, i32)> = g.players[p].cities.iter().map(|&c| (g.cities[c].x, g.cities[c].y)).collect();
+    let gates = g.wild_gates.iter().filter(|w| w.owner == p).map(|w| g.map.xy(w.plot));
+    let ours: Vec<(i32, i32)> = g.players[p].cities.iter().map(|&c| (g.cities[c].x, g.cities[c].y)).chain(gates).collect();
     let team = g.players[p].team;
     // (A lifeboat that stands, or Ascension under way, before a wonder still being built.)
     targets(g, p)

@@ -258,5 +258,12 @@
     "type": "KEYWORD_AVERTED",
     "description": "TXT_KEY_KEYWORD_AVERTED",
     "reminder": "TXT_KEY_KEYWORD_AVERTED_REMINDER"
+  },
+  // The Sheaim's gates outside their cities (`ffh::wild_gate`): Worldbreak, the Planar Gate, and the
+  //     civilization's help name them.
+  {
+    "type": "KEYWORD_WILD_GATE",
+    "description": "TXT_KEY_KEYWORD_WILD_GATE",
+    "reminder": "TXT_KEY_KEYWORD_WILD_GATE_REMINDER"
   }
 ]

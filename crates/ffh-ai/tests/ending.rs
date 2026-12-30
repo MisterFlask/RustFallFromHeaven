@@ -144,6 +144,9 @@ fn the_holder_keeps_its_lifeboat_and_the_others_come_for_it() {
         assert_eq!(plan.rival.map(|(q, r)| (q, r.goal)), Some((BANNOR, Goal::Lifeboat)));
         assert_eq!(victory::rival_team(&g, &plan), Some(g.players[BANNOR].team));
     }
+    // The Sheaim lose while it stands: they make no peace with its holder. A seeker may.
+    let bannor = g.players[BANNOR].team;
+    assert!(ending::no_peace(&g, SHEAIM, bannor) && !ending::no_peace(&g, ELVES, bannor));
     // The Infernals, Carcosa lost, with a city of their own (Hyborem arrives with settlers) come
     // for it.
     let h = infernals(&g);

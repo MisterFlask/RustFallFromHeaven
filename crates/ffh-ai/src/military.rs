@@ -828,6 +828,9 @@ pub enum JobKind {
     /// (`doom_sites::act`: the final event before the operations, the others after them). Not in
     /// 6.1: the events came after it; a place with a deadline, as its `ClearLair` could take in.
     DoomSite,
+    /// A wild gate of the Sheaim: its creatures gather and strike (`wild_gates::act`), a rival's stack
+    /// closes it (`wild_gates::close`). Not in 6.1: the gates came after it.
+    WildGate,
     /// 6.1's `Intercept`: the hunt ([`hunt`]), the best target in reach the group can take: a
     /// hostile stack, a lair or a barbarian or empty enemy city (its lairs are 6.1's `ClearLair`,
     /// which 3b separates).
@@ -919,6 +922,10 @@ pub fn army(g: &mut Game, v: &mut View, mut grp: GroupId, mut u: UnitId) {
         if crate::naval::amphibious(g, v, grp, u) {
             break 'chain JobKind::Amphibious;
         }
+        // The creatures of a wild gate gather there and strike from it.
+        if crate::wild_gates::act(g, v, grp, u) {
+            break 'chain JobKind::WildGate;
+        }
         // War (or its preparation): the operation against the chosen enemy city; stacks close to
         // a barbarian target act on its operation before hunting.
         if crate::campaign::act(g, v, grp, u, true) {
@@ -939,6 +946,9 @@ pub fn army(g: &mut Game, v: &mut View, mut grp: GroupId, mut u: UnitId) {
         // The other Armageddon events, for a stack no operation has.
         if v.campaign.op_of(grp).is_none() && crate::doom_sites::act(g, v, grp, u, true) {
             break 'chain JobKind::DoomSite;
+        }
+        if v.campaign.op_of(grp).is_none() && crate::wild_gates::close(g, v, grp, u) {
+            break 'chain JobKind::WildGate;
         }
         if hunt(g, v, grp, u) {
             break 'chain JobKind::Intercept;
