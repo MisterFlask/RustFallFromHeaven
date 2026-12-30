@@ -1009,7 +1009,7 @@ mod tests {
             let i = g.doom_put(key, 0, site);
             g.doom_start(i);
             let team = g.players[p].team;
-            let tech = g.d.techs.keys().filter(|&t| g.player_can_research(p, t)).max_by_key(|&t| g.team_get_research_cost(team, t)).unwrap();
+            let tech = g.d.t::<TechType>("TECH_SORCERY");
             g.players[p].research_queue = vec![tech];
             let before = g.team_get_research_progress(team, Some(tech));
             let want = g.team_get_research_cost(team, tech) * pct / 100;
