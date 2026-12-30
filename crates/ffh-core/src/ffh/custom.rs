@@ -57,7 +57,7 @@ impl Game {
         }
     }
 
-    /// `addUnit(iUnit)`: spawn a barbarian unit (UNITAI_ATTACK) on the best empty, passable land
+    /// `addUnit(iUnit)`: spawn a unit of its wild faction (UNITAI_ATTACK) on the best empty, passable land
     /// plot without a city: random 0..500 + 10 per tile of the plot's area, +200 in barbarian
     /// territory, then halved in owned territory.
     pub fn cf_add_unit(&mut self, unit: UnitType) {
@@ -85,20 +85,18 @@ impl Game {
         }
         // Python: `if iBestPlot != -1` (a plot is recorded exactly when the best value rises).
         if let Some(plot) = best_plot {
-            let barbarian = self.barbarian_player();
             let (x, y) = self.map.xy(plot);
-            self.player_init_unit(barbarian, unit, x, y, Some(UnitAIType::UNITAI_ATTACK), Some(DirectionType::DIRECTION_SOUTH));
+            self.player_init_unit(self.wild_player_for(unit), unit, x, y, Some(UnitAIType::UNITAI_ATTACK), Some(DirectionType::DIRECTION_SOUTH));
         }
     }
 
-    /// `addUnitFixed(caster, iUnit)`: spawn a barbarian unit (UNITAI_ATTACK) on a clear plot next
+    /// `addUnitFixed(caster, iUnit)`: spawn a unit of its wild faction (UNITAI_ATTACK) on a clear plot next
     /// to the caster (`findClearPlot(-1, caster.plot())`); `None` (Python -1) if there is none.
     pub fn cf_add_unit_fixed(&mut self, caster: UnitId, unit: UnitType) -> Option<UnitId> {
         let plot = self.unit_plot(caster);
         let new_plot = self.cf_find_clear_plot(None, plot)?;
-        let barbarian = self.barbarian_player();
         let (x, y) = self.map.xy(new_plot);
-        Some(self.player_init_unit(barbarian, unit, x, y, Some(UnitAIType::UNITAI_ATTACK), Some(DirectionType::DIRECTION_SOUTH)))
+        Some(self.player_init_unit(self.wild_player_for(unit), unit, x, y, Some(UnitAIType::UNITAI_ATTACK), Some(DirectionType::DIRECTION_SOUTH)))
     }
 
     /// `doCrusade(iPlayer)` (Crusade civic, every turn): each of the player's towns without a
@@ -208,14 +206,11 @@ impl Game {
         // The new civilization is played by its creator's controller (one AI per side in head-to-head games; the same controller otherwise).
         self.controllers[new_player] = self.controllers[creator].clone();
         if team.is_none() {
-            // Changed from FFH2 (docs/PORTING.md): at war with the barbarians on both sides, as every
+            // Changed from FFH2 (docs/PORTING.md): at war with the wild factions on both sides, as every
             // civilization is (`add_player_advanced` sets only the new team's), or, allied with them
             // (the Barbarian trait), at peace on both.
             let nt = self.players[new_player].team;
-            let barbarians = self.barbarian_team();
-            let war = !self.teams[nt].barbarian_ally;
-            self.teams[nt].at_war[barbarians] = war;
-            self.teams[barbarians].at_war[nt] = war;
+            self.team_set_wild_wars(nt);
         }
         self.player_acquire_city(new_player, city, false, false, true);
         // `pPlot.getPlotCity()`: the acquired city has a new id (a NULL city would ignore the call).

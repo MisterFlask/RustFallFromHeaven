@@ -430,8 +430,7 @@ impl Game {
                 return;
             }
             if self.units[u].has_promotion[promotion] && d.promotions[promotion].betrayal_chance != 0 {
-                let barbarian = self.barbarian_player();
-                self.unit_betray(u, barbarian);
+                self.unit_betray(u, self.wild_player_for(self.units[u].unit_type));
             }
         }
         // FfH: End Add

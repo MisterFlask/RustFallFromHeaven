@@ -222,9 +222,8 @@ fn civ_war_pairs(g: &Game) -> Vec<(TeamId, TeamId)> {
 /// A crusade's or allied loan's Host is no civilization (docs/CRUSADE.md): it is born at war with
 /// its target and dissolved at its term, declaring nothing, so its team is left out.
 fn civ_pairs_of(g: &Game, kind: ffh_core::raid_war::WarKind) -> Vec<(TeamId, TeamId)> {
-    let barb = g.barbarian_team();
     let host: Vec<TeamId> = g.player_ids().into_iter().filter(|&p| g.player_is_host_slot(p)).map(|p| g.players[p].team).collect();
-    let civ = |t: TeamId| t != barb && g.teams[t].alive_count > 0 && !host.contains(&t);
+    let civ = |t: TeamId| !g.team_is_barbarian(t) && g.teams[t].alive_count > 0 && !host.contains(&t);
     let mut out = Vec::new();
     for a in g.teams.keys() {
         for b in g.teams.keys() {
@@ -308,7 +307,6 @@ fn snapshot(g: &Game, civ_events: &BTreeMap<PlayerId, CivEvents>, detail: bool) 
     let channeling2 = d.ty::<PromotionType>("PROMOTION_CHANNELING2");
     let channeling3 = d.ty::<PromotionType>("PROMOTION_CHANNELING3");
     let legendary = d.ty::<CultureLevelType>("CULTURELEVEL_LEGENDARY");
-    let barb_team = g.barbarian_team();
     // Score v2 (share of the world, basis points) and its three shares (parts per million).
     let scores = g.world_scores();
     let shares = g.world_score_shares();
@@ -524,7 +522,7 @@ fn snapshot(g: &Game, civ_events: &BTreeMap<PlayerId, CivEvents>, detail: bool) 
         let mut raid_wars = 0;
         let mut met = 0;
         for o in g.teams.keys() {
-            if o == team || o == barb_team || g.teams[o].alive_count == 0 {
+            if o == team || g.team_is_barbarian(o) || g.teams[o].alive_count == 0 {
                 continue;
             }
             met += g.teams[team].has_met[o] as i32;
@@ -942,7 +940,7 @@ pub fn cmd_stats(cfg: &RunConfig, at: &[i32]) {
     let slowest = stats.iter().map(|s| s.elapsed.as_secs_f64() * 1000.0).fold(0.0, f64::max);
     let cpu_ms: Vec<f64> = stats.iter().map(|s| s.cpu.as_secs_f64() * 1000.0).collect();
     let slowest_cpu = cpu_ms.iter().copied().fold(0.0, f64::max);
-    let eliminated = g.player_ids().into_iter().filter(|&p| g.players[p].ever_alive && !g.players[p].alive && p != barb && !g.player_is_host_slot(p)).count();
+    let eliminated = g.player_ids().into_iter().filter(|&p| g.players[p].ever_alive && !g.players[p].alive && !g.player_is_barbarian(p) && !g.player_is_host_slot(p)).count();
     let snaps_json: Vec<String> = snaps.iter().map(|(t, s, _)| format!("\"{t}\":{s}")).collect();
     let world_json: Vec<String> = snaps.iter().map(|(t, _, w)| format!("\"{t}\":{w}")).collect();
     let elim_json: Vec<String> = civ_ev.iter().filter_map(|(p, e)| e.elim_turn.map(|t| format!("\"{}\":{t}", p.0))).collect();

@@ -810,7 +810,7 @@ impl Game {
         if !self.crusades.is_empty() {
             self.crusade_after_city_acquired(old_owner, p, city_plot, conquest);
         }
-        // Not in C++: what the Horde takes is the barbarians' (`crate::horde`).
+        // Not in C++: what the Horde or another wild faction takes is the Barbarians' (`crate::horde`).
         self.horde_after_city_acquired(p, city_plot);
 
         // Given to an existing vassal, or forming a new one (docs/VASSALS.md, section 5): it
@@ -1695,7 +1695,7 @@ impl Game {
                                     UnitAIType::UNITAI_ATTACK
                                 };
                                 let (loop_x, loop_y) = self.map.xy(loop_plot);
-                                let new_unit = self.player_init_unit(barbarian, unit_type, loop_x, loop_y, Some(unit_ai), None);
+                                let new_unit = self.player_init_unit(self.wild_player_for(unit_type), unit_type, loop_x, loop_y, Some(unit_ai), None);
                                 if self.units.contains(new_unit) {
                                     self.unit_change_experience(new_unit, info.experience, -1, false, false, false);
                                 }

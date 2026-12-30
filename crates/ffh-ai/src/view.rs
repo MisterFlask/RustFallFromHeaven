@@ -147,8 +147,7 @@ impl View {
         let team = g.players[p].team;
         let barbarian = g.player_is_barbarian(p);
         let enemies: Vec<TeamId> = g.teams.keys().filter(|&t| t != team && g.teams[t].alive_count > 0 && g.at_war(team, t)).collect();
-        let barb_team = g.players[g.barbarian_player()].team;
-        let civ_enemies = enemies.iter().copied().filter(|&t| t != barb_team).collect();
+        let civ_enemies = enemies.iter().copied().filter(|&t| !g.team_is_barbarian(t)).collect();
         View {
             p,
             team,

@@ -369,7 +369,7 @@ fn a_host_takes_a_new_slot_after_the_barbarians_and_a_later_crusade_reuses_a_fre
     assert_eq!(host, PlayerId(n as u8), "a new slot, after the barbarians'");
     assert_eq!((g.num_players(), g.num_teams()), (n + 1, n + 1));
     assert_eq!(g.barbarian_player(), barbarian);
-    assert_eq!(g.turn_order().last(), Some(barbarian), "the barbarians still move last");
+    assert_eq!(g.turn_order().last(), Some(g.guardian_player()), "the wild factions still move last");
     let second = call(&mut g, &[B]);
     assert_eq!(host_of(&g, second), PlayerId(n as u8 + 1), "a running crusade keeps its Host: the next adds a slot");
     g.crusade_dissolve(first, Dissolution::Term);

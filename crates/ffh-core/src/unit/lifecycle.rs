@@ -839,8 +839,7 @@ impl Game {
                         && !self.is_option(GameOptionType::GAMEOPTION_NO_BARBARIANS)
                     {
                         if self.soren_rand_num(100, "Betrayal Chance") <= promotion_info.betrayal_chance {
-                            let barbarian = self.barbarian_player();
-                            self.unit_betray(u, barbarian);
+                            self.unit_betray(u, self.wild_player_for(self.units[u].unit_type));
                         }
                     }
                 }
@@ -1405,9 +1404,8 @@ impl Game {
         if let Some(np) = new_plot.filter(|_| arrives) {
             if let Some(improvement) = self.map.plots[np].improvement_type {
                 let improvement_info = &d.improvements[improvement];
-                if improvement_info.spawn_unit_type.is_some() && (!self.unit_is_human(u) || !improvement_info.permanent) {
-                    let barbarian_team = self.players[self.barbarian_player()].team;
-                    if self.at_war(team, barbarian_team) {
+                if let Some(faction) = self.plot_lair_faction(np).filter(|_| !self.unit_is_human(u) || !improvement_info.permanent) {
+                    if self.at_war(team, self.players[faction].team) {
                         // This game's (docs/MAPGEN.md, "Start dens"): clearing a lair pays its
                         // `clear_gold` to the unit's owner, human or AI.
                         let clear_gold = improvement_info.clear_gold;
@@ -1613,7 +1611,7 @@ impl Game {
         if let Some(for_team) = for_team {
             // Card: Judgment of Junil (docs/CARDS.md): an always-hostile unit fights a team under
             // truce with its own as its owner's, at peace.
-            if self.unit_get_team(u) != for_team && for_team != self.barbarian_team() && !self.team_has_truce(self.unit_get_team(u), for_team)
+            if self.unit_get_team(u) != for_team && !self.team_is_barbarian(for_team) && !self.unit_is_barbarian(u) && !self.team_has_truce(self.unit_get_team(u), for_team)
                 && self.unit_is_always_hostile(u, plot)
             {
                 return self.barbarian_player();

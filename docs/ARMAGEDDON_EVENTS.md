@@ -115,7 +115,7 @@ The leader and the Elohim are natural allies, and an overtaken leader changes si
 ### 4.2 An event at its site
 
 - **Start:** the counter reaches the threshold. Everyone is told, and the site is revealed to all.
-  Barbarian guards appear on it; units there move to the nearest tile.
+  Seal Guardians appear on it; units there move to the nearest tile.
 - **30 turns** (Normal; 20 Quick) to cleanse it. Then it fails.
 - **Cleanse:** a land combat unit stands on the site for 3 turns. The event ends for everyone.
 - **Defile:** the same, but the event fails at once, and the defiler gets the reward named below.
@@ -168,8 +168,10 @@ Two cards at the same threshold can share a feature, since a game never has both
 | 90 | The Sundering | Remnants of Patria | the site |
 | 100 | **Apocalypse, the final event** | Seven Pines | the site |
 
-The guards are barbarians. They do not block a civilization at peace with them (the Infernals, who cannot
-attack them) from defiling an event, the final one apart (`doom_lets_break`). Where the design named none, the build gave the site some:
+The guards belong to the Seal Guardians, a wild faction at war with every civilization, the Infernals and
+the leaders with the Barbarian trait included (docs/BARBARIANS.md, "Four factions"): whoever acts at a seal
+fights them first. They stay on their site. When the event ends, those left join the faction of their kind
+(demons the Devils, animals the Animals, the rest the Barbarians) and roam. Where the design named none, the build gave the site some:
 
 | Event | Guards |
 |---|---|
@@ -184,7 +186,7 @@ attack them) from defiling an event, the final one apart (`doom_lets_break`). Wh
 | Hellfire | 3 demon Champions |
 | Werewolf Moon | 2 Ravenous Werewolves, beside the Alpha |
 | Each Horseman | 2 Wraiths, beside him |
-| The Falling of the Wings | 2 Fire Elementals (barbarians, not the Host's) |
+| The Falling of the Wings | 2 Fire Elementals (the Guardians', not the Host's) |
 | Wrath | 2 demon Champions, beside the Avatar |
 | The Sky Falls | 3 Fire Elementals |
 | The Sundering | 3 Champions |
@@ -264,8 +266,8 @@ holiest civilization as now, with Sariel.
 - *Failed:* it lasts for the rest of the game.
 - *Defiler:* exempt for the rest of the game.
 
-**Hellfire.** *Start:* a Hell Gate opens at the Well, guarded by three demon Champions (barbarians,
-even with the Infernals in play). Each turn one more tile near it becomes hell terrain.
+**Hellfire.** *Start:* a Hell Gate opens at the Well, guarded by three demon Champions (Seal
+Guardians, whom the Infernals must fight too). Each turn one more tile near it becomes hell terrain.
 - *Cleansed:* the Gate closes, and that terrain reverts.
 - *Failed:* Hellfire breaks out across the map, as now.
 - *Defiler:* research.

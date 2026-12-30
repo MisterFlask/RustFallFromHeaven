@@ -991,6 +991,30 @@ fn engagement_of(dir: &Path, kind: &str, promote: &[(usize, &str)]) -> Result<St
     Err("no plot to attack the city from".into())
 }
 
+/// The four wild factions (docs/BARBARIANS.md, "Four factions") in view of the human's capital, on
+/// turn 4 of a duel: a stack of each on a tile of its own near it, in the order of
+/// `Game::wild_players`; `stacks` are their tiles.
+pub fn wild_factions(dir: &Path) -> Result<Json, String> {
+    let d = ffh_data::global();
+    let mut s = duel_at(dir, 11, 4)?;
+    let h = s.human;
+    let g = &mut s.g;
+    let units: [&[&str]; 4] = [&["UNIT_SKELETON"; 3], &["UNIT_LION"], &["UNIT_STEPHANOS"], &["UNIT_WRAITH"; 3]];
+    let mut stacks: Vec<Json> = Vec::new();
+    let free = free_plots_near_capital(g, h)?;
+    if free.len() < units.len() {
+        return Err("no four free plots near the capital".into());
+    }
+    for ((&(x, y), owner), names) in free.iter().zip(g.wild_players()).zip(units) {
+        for n in names {
+            g.player_init_unit(owner, d.t::<UnitType>(n), x, y, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        }
+        stacks.push(crate::jobj! { "x" => x, "y" => y });
+    }
+    let paths = s.save("wild-factions").map_err(|e| format!("save: {e:?}"))?;
+    Ok(crate::jobj! { "stage" => "wild-factions", "save" => paths.save.display().to_string(), "stacks" => stacks })
+}
+
 /// A barbarian band (docs/BARBARIANS.md) of four in view of the human's capital: a saved game at
 /// a human control point (turn 4 of a duel, seed 11), the band made by the rules' own band code
 /// (`create_barbarian_band_at`) two or three plots from the capital, the barbarians knowing Archery so

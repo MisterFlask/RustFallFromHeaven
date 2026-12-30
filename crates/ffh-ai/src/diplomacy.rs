@@ -785,8 +785,7 @@ pub fn manage(g: &mut Game, v: &View) {
 fn declare_raid(g: &mut Game, p: PlayerId) -> bool {
     let team = g.players[p].team;
     let Some(why) = crate::ext::raid_wars(g, p) else { return false };
-    let barb = g.barbarian_team();
-    if g.team_ids().any(|o| o != team && o != barb && g.team_is_alive(o) && g.teams[team].at_war[o]) || preparing_target(g, team).is_some() {
+    if g.team_ids().any(|o| o != team && !g.team_is_barbarian(o) && g.team_is_alive(o) && g.teams[team].at_war[o]) || preparing_target(g, team).is_some() {
         return false;
     }
     let Some(party) = crate::raid_wars::party_candidate(g, p) else { return false };
@@ -1101,11 +1100,10 @@ fn hire_war_ally(g: &mut Game, p: PlayerId, bribee: PlayerId, plan: &crate::vict
 /// scoreboard.
 pub(crate) fn clear_leader(g: &Game) -> Option<TeamId> {
     let scores = g.world_scores();
-    let barb = g.barbarian_team();
     let mut teams: Vec<(TeamId, i64)> = Vec::new();
     for q in g.civ_player_ids() {
         let pl = &g.players[q];
-        if !pl.alive || pl.team == barb {
+        if !pl.alive || g.team_is_barbarian(pl.team) {
             continue;
         }
         match teams.iter_mut().find(|(t, _)| *t == pl.team) {

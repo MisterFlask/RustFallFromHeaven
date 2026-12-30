@@ -375,7 +375,7 @@ pub(crate) fn casters_up_to(g: &Game, c: CityId, threat: i32, target: i32) -> Op
         return None;
     }
     let at_war = crate::diplomacy::preparing_target(g, pl.team).is_some()
-        || g.teams.keys().any(|t| t != pl.team && t != g.barbarian_team() && g.teams[t].alive_count > 0 && g.at_war(pl.team, t));
+        || g.teams.keys().any(|t| t != pl.team && !g.team_is_barbarian(t) && g.teams[t].alive_count > 0 && g.at_war(pl.team, t));
     if !crate::economy::can_afford_unit(g, p, true, at_war) {
         return None;
     }

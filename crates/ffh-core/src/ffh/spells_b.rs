@@ -2006,7 +2006,7 @@ fn spell_wonder(g: &mut Game, caster: UnitId, _call: &PyCall) {
             }
             14 => cast(g, "SPELL_ENTANGLE"),
             15 => {
-                if g.units[caster].owner != g.barbarian_player() {
+                if !g.unit_is_barbarian(caster) {
                     cast(g, "SPELL_ESCAPE");
                 }
             }
@@ -2164,7 +2164,7 @@ fn at_range_guardian(g: &mut Game, caster: UnitId, plot: PlotIdx, _call: &PyCall
         if g.start_turn + 20 < g.game_turn() {
             let p = g.units[caster].owner;
             let barbarian = g.barbarian_player();
-            if p != barbarian {
+            if !g.player_is_barbarian(p) {
                 let gargoyle = g.d.t::<UnitType>("UNIT_GARGOYLE");
                 let (x, y) = g.map.xy(plot);
                 for _ in 0..3 {

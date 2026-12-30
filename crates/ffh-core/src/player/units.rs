@@ -264,8 +264,7 @@ impl Game {
             if self.unit_can_scrap(loop_unit) {
                 self.unit_kill(loop_unit, false, None);
             } else {
-                let barbarian = self.barbarian_player();
-                self.unit_betray(loop_unit, barbarian);
+                self.unit_betray(loop_unit, self.wild_player_for(self.units[loop_unit].unit_type));
             }
             // FfH: End Modify
         }

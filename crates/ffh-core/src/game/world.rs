@@ -1002,8 +1002,6 @@ impl Game {
         if animals {
             self.create_animals();
         } else {
-            let barbarian = self.barbarian_player();
-
             for area in self.map.areas.ids() {
                 let water = self.map.areas[area].water;
 
@@ -1021,7 +1019,7 @@ impl Game {
                     // FfH: Modified by Kael 08/27/2007 (so that animals arent considered for barb
                     // spawn rates, and barbs spawn a little slower)
                     // (City guards, docs/SIEGES.md: the barbarian cities' guards are not counted.)
-                    let barb_units = self.map.areas[area].units_per_player[barbarian] - self.map.areas[area].animals_per_player[barbarian] - self.area_city_guards(area, barbarian);
+                    let barb_units = self.area_wild_units(area) - self.wild_players().iter().map(|&p| self.map.areas[area].animals_per_player[p]).sum::<i32>();
                     let needed_barbs = (self.area_get_num_unowned_tiles(area) / divisor) - barb_units;
                     if needed_barbs > 0 {
                         if water {
@@ -1046,6 +1044,13 @@ impl Game {
             // FfH: Modified by Kael 08/02/2007 (so animals are never deleted): the BTS loop that
             // killed one barbarian animal per turn is commented out.
         }
+    }
+
+    /// The units of the wild factions together in `area`, the barbarian cities' guards
+    /// (docs/SIEGES.md) not counted: what the spawns' quotas count.
+    pub(crate) fn area_wild_units(&self, area: AreaId) -> i32 {
+        let units: i32 = self.wild_players().iter().map(|&p| self.map.areas[area].units_per_player[p]).sum();
+        units - self.area_city_guards(area, self.barbarian_player())
     }
 
     /// C++ `CvGame::createAnimals` (FfH: also in water areas; GAMEOPTION_DOUBLE_ANIMALS).
@@ -1073,7 +1078,7 @@ impl Game {
         for area in self.map.areas.ids() {
             let unowned_tiles = self.area_get_num_unowned_tiles(area);
             // (City guards, docs/SIEGES.md: the barbarian cities' guards are not counted.)
-            let barb_units = self.map.areas[area].units_per_player[barbarian] - self.area_city_guards(area, barbarian);
+            let barb_units = self.area_wild_units(area);
 
             let mut needed_animals = (unowned_tiles / handicap.unowned_tiles_per_game_animal) - barb_units;
             if self.map.areas[area].water {
@@ -1130,7 +1135,7 @@ impl Game {
 
                         if let Some(best_unit) = best_unit {
                             let (x, y) = self.map.xy(plot);
-                            self.player_init_unit(barbarian, best_unit, x, y, Some(UnitAIType::UNITAI_ANIMAL), None);
+                            self.player_init_unit(self.animal_player(), best_unit, x, y, Some(UnitAIType::UNITAI_ANIMAL), None);
                         }
                     }
                 }

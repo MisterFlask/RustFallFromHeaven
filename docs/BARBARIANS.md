@@ -12,6 +12,36 @@ The strongholds that hold the Wonders are this game's too (below). Everything el
 barbarian units are made than FFH2's rules make, in expectation); they arrive together. Animals
 and ships stay single.
 
+## Four factions
+
+Since 2026-12-30 (the owner's decision: "break up the barbarian civ into multiple factions"), FFH2's one
+barbarian player is four, each a player and a team of its own (`Game::wild_players`), with its own name,
+colour and flag:
+
+| Faction | Its units | At peace with |
+|---|---|---|
+| **Barbarians** | orcs, lizardmen, skeletons and the other lairs' bands, barbarian cities and strongholds, ships | leaders with the Barbarian trait, but the Infernals' |
+| **Animals** | the early wildlife, everything from animal dens | nobody |
+| **Devils** | demons the world sends (Balors, Pit Beasts), the Horsemen, the Avatar of Wrath, the demons a seal's event lets loose, Hellfire's Champions | the Infernals |
+| **Seal Guardians** | whatever guards a seal, the last one included (docs/ARMAGEDDON_EVENTS.md) | nobody |
+
+- **Whose a unit is** follows from its type (`Game::wild_player_for`): an animal is the Animals', a unit born a
+  demon the Devils', any other the Barbarians'. A guard is the Guardians' whatever its type, until the event ends.
+- **Peace** (`Game::team_wild_ally`): each civilization starts at peace with one faction at most. The rule that
+  ends it is the old one: from turn 20 the faction declares war on a human player with 1.5 times the score of
+  the second. The Sheaim are at war with the Devils like anybody else.
+- **The factions never fight one another** and are at peace together. In the code, `player_is_barbarian` and
+  `team_is_barbarian` mean any of the four.
+- **A lair is the faction's of what it spawns** (`Game::plot_lair_faction`), and only who is at war with that
+  faction clears or explores it. So a leader with the Barbarian trait clears animal dens, and the Infernals
+  clear the Barbarians' lairs.
+- **Only the Barbarians hold cities.** One the others take is handed to them (`horde_after_city_acquired`).
+- **As many units as before.** The density rules below count the four factions together
+  (`Game::area_wild_units`), as they counted the one.
+- **Saves before format 117** get the three new factions when loaded; units already on the map stay barbarian.
+
+Below, "barbarians" covers all four where it speaks of density, and the Barbarians elsewhere.
+
 ## Where barbarian units come from
 
 - **Animals first** (`Game::create_animals`): while the civilizations have fewer than 1.5 cities
@@ -121,7 +151,7 @@ fighters (not animals: they never group).
   barbarians' aggression kept), and hunts the first of its best three targets (nearest first, as
   before) that it would attack on its next turn. An attack whose power is under a quarter of the
   defenders' is declined without a forecast. A lone barbarian decides on its head's duel odds, as
-  in FFH2.
+  in FFH2. A Horseman or the Avatar of Wrath decides as a band even alone.
 - **A city: on the trade** (2026-12-01, with the city guards). A battle is one round, so a city's
   guards are never wiped out in one, and the test above would never send a band at a city
   again. On a city's plot a band also attacks when the forecast's trade favours it

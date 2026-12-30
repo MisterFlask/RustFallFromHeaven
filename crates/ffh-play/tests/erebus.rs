@@ -54,7 +54,7 @@ fn erebus_games_have_valid_starts_and_keep_the_selected_script_on_load() {
         let mut starts = Vec::new();
         for p in g
             .player_ids()
-            .filter(|&p| p != g.setup.barbarian && g.players[p].alive)
+            .filter(|&p| !g.player_is_barbarian(p) && g.players[p].alive)
         {
             let start = g
                 .player_get_starting_plot(p)

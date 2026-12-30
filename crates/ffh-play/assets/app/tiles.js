@@ -274,7 +274,7 @@ export function featureStyle(type) {
   return FEATURES[type] ?? { glyph: type.replace(/^FEATURE_/, "").slice(0, 1), color: "#ddd" };
 }
 
-/** Player colours by player id; the barbarians are dark red. */
+/** Player colours by player id; the barbarians and the other wild factions have their own (flags.js). */
 export const PLAYER_COLORS = [
   "#e0c03c", "#3c7fe0", "#d8452f", "#3fb06a", "#a35bd6", "#e08a2c", "#3fc1c9", "#d659a3",
   "#8fb83a", "#6b6bd6", "#c97f5a", "#4fa3a3", "#b8b8b8", "#d6d65b", "#7f4fd6", "#5bd6a0",
@@ -288,7 +288,7 @@ export function setPlayerColors(map) {
 }
 
 export function playerColor(id, barbarian = false) {
-  if (barbarian) return "#5a1010";
+  if (barbarian) return assigned.get(id) ?? "#5a1010";
   if (id === null || id === undefined || id < 0) return "#777";
   return assigned.get(id) ?? PLAYER_COLORS[id % PLAYER_COLORS.length];
 }

@@ -86,8 +86,7 @@ fn target(g: &Game, p: PlayerId) -> i32 {
     let now = current_level(g, p);
     let base = level_worth(g, p, now);
     let team = g.players[p].team;
-    let barb = g.barbarian_team();
-    let war = g.teams.keys().any(|t| t != team && t != barb && g.teams[t].alive_count > 0 && g.at_war(team, t));
+    let war = g.teams.keys().any(|t| t != team && !g.team_is_barbarian(t) && g.teams[t].alive_count > 0 && g.at_war(team, t));
     let payback = if war { PAYBACK / 2 } else { PAYBACK };
     let mut best = DWARVEN_VAULT_LEVELS[now].0.max(0) * n;
     for level in now + 1..DWARVEN_VAULT_LEVELS.len() {

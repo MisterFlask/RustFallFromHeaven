@@ -444,7 +444,6 @@ pub fn local_threat(g: &Game, p: PlayerId, plot: PlotIdx, range: i32) -> i32 {
 /// A revealed barbarian lair or a (non-animal) barbarian unit within `range` plots.
 pub fn barbarians_near(g: &Game, p: PlayerId, plot: PlotIdx, range: i32) -> bool {
     let team = g.players[p].team;
-    let barb = g.barbarian_player();
     // Barbarians we are at peace with (the Clan of Embers, Charadon's Doviello) count too: their
     // garrison term holds the defenders that keep the Clan's cities from its rivals (docs/AI_LOG.md,
     // "Allied barbarians no longer counted as a threat"). Raiders in sight count, not only lairs:
@@ -460,7 +459,7 @@ pub fn barbarians_near(g: &Game, p: PlayerId, plot: PlotIdx, range: i32) -> bool
                 return true;
             }
             // Units: fog included (`view::known_threat`).
-            if pl.units.iter().any(|&u| g.units[u].owner == barb && !g.d.units[g.units[u].unit_type].animal && crate::view::known_threat(g, p, u)) {
+            if pl.units.iter().any(|&u| g.unit_is_barbarian(u) && !g.d.units[g.units[u].unit_type].animal && crate::view::known_threat(g, p, u)) {
                 return true;
             }
         }
@@ -868,8 +867,7 @@ pub(crate) fn building_allowed(g: &Game, c: CityId, b: BuildingType) -> bool {
 
 pub(crate) fn civ_enemies_at_war(g: &Game, p: PlayerId) -> bool {
     let team = g.players[p].team;
-    let barb = g.barbarian_team();
-    g.teams.keys().any(|t| t != team && t != barb && g.teams[t].alive_count > 0 && g.at_war(team, t))
+    g.teams.keys().any(|t| t != team && !g.team_is_barbarian(t) && g.teams[t].alive_count > 0 && g.at_war(team, t))
 }
 
 /// Is `c` in the top third of our cities by production (the best one at least), among those

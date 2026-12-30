@@ -85,7 +85,7 @@ fn opposed(g: &Game, a: PlayerId, b: PlayerId) -> bool {
 
 /// A civ team that can take part: alive, not the barbarians, not a crusade's Host, not a vassal.
 fn free_civ(g: &Game, t: TeamId) -> bool {
-    t != g.barbarian_team() && g.team_is_alive(t) && !g.team_is_crusade_host(t) && !g.team_is_a_vassal(t) && g.teams[t].num_cities > 0
+    !g.team_is_barbarian(t) && g.team_is_alive(t) && !g.team_is_crusade_host(t) && !g.team_is_a_vassal(t) && g.teams[t].num_cities > 0
 }
 
 /// Why player `p` (leading its team) would become `master`'s vassal in peace, or `None`.
@@ -329,8 +329,7 @@ pub fn direct_vassals(g: &mut Game, p: PlayerId, war_target: Option<CityId>) {
         return;
     }
     let team = g.players[p].team;
-    let barb = g.barbarian_team();
-    let at_full_war = g.civ_team_ids().any(|o| o != team && o != barb && g.team_is_alive(o) && g.team_at_full_war(team, o));
+    let at_full_war = g.civ_team_ids().any(|o| o != team && !g.team_is_barbarian(o) && g.team_is_alive(o) && g.team_at_full_war(team, o));
     let preparing = crate::diplomacy::preparing_target(g, team).is_some();
     let broke = crate::production::financial_trouble(g, p);
 

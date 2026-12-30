@@ -329,7 +329,7 @@ pub fn doom_act_refusal_text(g: &Game, r: ffh_core::deck::doom::DoomActRefusal) 
         DoomActRefusal::NoEvent => "No seal is failing on this tile.".to_string(),
         DoomActRefusal::NotCombatUnit => "Needs a land combat unit, not a summon that expires.".to_string(),
         DoomActRefusal::KillInstead(u) => format!("Restored only by killing {}.", unit_label(g, u)),
-        DoomActRefusal::Blocked(p) if g.player_is_barbarian(p) => "A barbarian unit is on the tile.".to_string(),
+        DoomActRefusal::Blocked(p) if g.player_is_barbarian(p) => if p == g.guardian_player() { "A Seal Guardian is on the tile.".to_string() } else { "A barbarian unit is on the tile.".to_string() },
         DoomActRefusal::Blocked(p) => format!("A combat unit of {} is on the tile.", crate::view::player_name(g, p)),
     }
 }

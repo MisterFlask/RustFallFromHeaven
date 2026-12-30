@@ -625,14 +625,13 @@ pub(crate) fn garrison_holds_answer(g: &Game, p: PlayerId, plot: PlotIdx, threat
 /// ([`crate::view::known_threat`]).
 fn civ_enemy_near(g: &Game, p: PlayerId, plot: PlotIdx, range: i32) -> bool {
     let team = g.players[p].team;
-    let barb = g.barbarian_team();
     let (x, y) = g.map.xy(plot);
     for dx in -range..=range {
         for dy in -range..=range {
             let Some(q) = g.plot_xy(x, y, dx, dy) else { continue };
             if g.map.plots[q].units.iter().any(|&u| {
                 let t = g.players[g.units[u].owner].team;
-                t != team && t != barb && g.at_war(team, t) && crate::view::known_threat(g, p, u)
+                t != team && !g.team_is_barbarian(t) && g.at_war(team, t) && crate::view::known_threat(g, p, u)
             }) {
                 return true;
             }

@@ -771,9 +771,9 @@ fn side_label(v: &Viewer, r: &BattleReport, s: Side, player: PlayerId) -> String
 }
 
 /// Player `player`'s leader name as the battle screens show it (their player name — custom name
-/// or crusade Host name included — or `None` for the barbarians, who have no named leader).
+/// or crusade Host name included — a wild faction's name; or `None` for the Barbarians, who have no named leader).
 fn side_leader_name(g: &Game, player: PlayerId) -> Option<String> {
-    (!g.player_is_barbarian(player)).then(|| crate::view::player_name(g, player))
+    (player != g.barbarian_player()).then(|| crate::view::player_name(g, player))
 }
 
 /// Report `r`'s summary as the viewer may see it (the battle lists, the toasts, the command's

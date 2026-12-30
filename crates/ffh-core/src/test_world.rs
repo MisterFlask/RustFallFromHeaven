@@ -18,7 +18,7 @@ pub(crate) fn world() -> (Game, Vec<UnitId>, Vec<PlotIdx>) {
     g.game_init();
     let mut rng = Rng::new(7);
     let mut r = |n: usize| rng.get(n as u16, "test") as usize;
-    let civs: Vec<PlayerId> = g.player_ids().filter(|&p| g.players[p].alive && p != g.barbarian_player()).collect();
+    let civs: Vec<PlayerId> = g.player_ids().filter(|&p| g.players[p].alive && !g.player_is_barbarian(p)).collect();
     g.players[civs[0]].human = true;
     // The easiest level: a barbarian bonus against humans.
     g.handicap = d.handicaps.keys().find(|&h| d.handicaps[h].barbarian_combat_modifier != 0).expect("a handicap with a barbarian bonus");

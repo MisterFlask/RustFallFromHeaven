@@ -517,7 +517,7 @@ fn create_den_gives_the_bear_to_the_wild() {
         let plot = &g.map.plots[q];
         assert_eq!((plot.improvement_type, plot.owner, plot.terrain_type), (Some(den), None, Some(tundra)));
         assert_eq!(g.plot_lair_spawn_unit(q), Some(d.t::<UnitType>("UNIT_BEAR")), "it spawns Bears");
-        let wild = units_of(&g, g.barbarian_player(), "UNIT_BEAR");
+        let wild = units_of(&g, g.animal_player(), "UNIT_BEAR");
         assert_eq!(wild.len(), 1);
         assert_eq!(g.map.plots[q].units, wild, "on its den, alone");
         assert_eq!(g.units[wild[0]].damage, 0);

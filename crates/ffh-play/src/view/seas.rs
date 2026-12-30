@@ -565,8 +565,7 @@ pub fn sea_panel(v: &Viewer, finder: &mut PathFinder, s: SeaId, units: &[UnitId]
     let if_you = if st.control == SeaControl::HeldByUs {
         Json::Null
     } else {
-        let barb = g.barbarian_team();
-        let enemies: Vec<TeamId> = g.team_ids().filter(|&t| t != v.team && t != barb && v.team_met(t) && g.at_war(t, v.team)).collect();
+        let enemies: Vec<TeamId> = g.team_ids().filter(|&t| t != v.team && !g.team_is_barbarian(t) && v.team_met(t) && g.at_war(t, v.team)).collect();
         let who = if enemies.is_empty() { "Enemy".to_string() } else { crate::names::and_list(&enemies.iter().map(|&t| team_name(v, t)).collect::<Vec<_>>()) };
         let mut lines = vec![format!("{who} ships and boats entering it are intercepted.")];
         for &t in &enemies {

@@ -52,6 +52,8 @@ mod start_dens;
 mod turn;
 mod votes;
 mod world;
+#[cfg(test)]
+mod wild_factions_tests;
 
 /// The whole game state. C++ `CvGame` + the global objects it reaches through `GC`
 /// (map, players, teams) + the per-player object lists (units, cities, groups, plot groups).
@@ -535,43 +537,94 @@ impl Game {
         self.teams.len()
     }
 
-    /// C++ `BARBARIAN_PLAYER`: the last slot the game started with (`GameSetup::barbarian`);
-    /// players added mid-game (`add_player_slot`) come after it.
+    /// The Barbarians' player (C++ `BARBARIAN_PLAYER`): the first of the four wild factions
+    /// (docs/BARBARIANS.md, "Four factions"), who alone hold cities and are at peace with a
+    /// barbarian ally.
     #[inline]
     pub fn barbarian_player(&self) -> PlayerId {
         self.setup.barbarian
     }
 
-    /// C++ `BARBARIAN_TEAM`: the barbarian slot's team slot (every player slot comes with a team
-    /// slot of the same id).
+    /// The Barbarians' team slot (every player slot comes with a team slot of the same id).
     #[inline]
     pub fn barbarian_team(&self) -> TeamId {
         TeamId(self.setup.barbarian.0)
     }
 
-    /// C++ `MAX_CIV_PLAYERS` sized to this game: every player slot but the barbarian's.
+    /// The wild animals' player.
+    #[inline]
+    pub fn animal_player(&self) -> PlayerId {
+        self.setup.wild.animals
+    }
+
+    /// The Devils' player: the demons the world spawns.
+    #[inline]
+    pub fn devil_player(&self) -> PlayerId {
+        self.setup.wild.devils
+    }
+
+    /// The Devils' team, with whom the Infernals are at peace.
+    #[inline]
+    pub fn devil_team(&self) -> TeamId {
+        TeamId(self.setup.wild.devils.0)
+    }
+
+    /// The Seal Guardians' player: the guards of the Armageddon seals.
+    #[inline]
+    pub fn guardian_player(&self) -> PlayerId {
+        self.setup.wild.guardians
+    }
+
+    /// The four wild factions, the Barbarians first. They are at peace with one another.
+    #[inline]
+    pub fn wild_players(&self) -> [PlayerId; 4] {
+        let w = self.setup.wild;
+        [self.setup.barbarian, w.animals, w.devils, w.guardians]
+    }
+
+    /// The wild factions' teams, in the order of [`Game::wild_players`].
+    #[inline]
+    pub fn wild_teams(&self) -> [TeamId; 4] {
+        self.wild_players().map(|p| TeamId(p.0))
+    }
+
+    /// The wild faction a unit of type `unit` spawns for: animals the Animals, demons the Devils,
+    /// everything else the Barbarians. (What a barbarian city trains is the Barbarians' all the same,
+    /// and a seal's guards are the Guardians'.)
+    pub fn wild_player_for(&self, unit: UnitType) -> PlayerId {
+        let info = &self.d.units[unit];
+        if info.animal {
+            self.animal_player()
+        } else if self.d.ty::<PromotionType>("PROMOTION_DEMON").is_some_and(|p| info.free_promotions[p]) {
+            self.devil_player()
+        } else {
+            self.barbarian_player()
+        }
+    }
+
+    /// C++ `MAX_CIV_PLAYERS` sized to this game: every player slot but the wild factions'.
     #[inline]
     pub fn num_civ_players(&self) -> usize {
-        self.players.len() - 1
+        self.players.len() - 4
     }
 
-    /// C++ `MAX_CIV_TEAMS` sized to this game: every team slot but the barbarian's.
+    /// C++ `MAX_CIV_TEAMS` sized to this game: every team slot but the wild factions'.
     #[inline]
     pub fn num_civ_teams(&self) -> usize {
-        self.teams.len() - 1
+        self.teams.len() - 4
     }
 
-    /// Is `p` a civ slot (C++ `p < MAX_CIV_PLAYERS`: any slot but the barbarian's, including the
-    /// players added mid-game, which come after it)?
+    /// Is `p` a civ slot (C++ `p < MAX_CIV_PLAYERS`: any slot but the wild factions', including the
+    /// players added mid-game, which come after them)?
     #[inline]
     pub fn is_civ_player_slot(&self, p: PlayerId) -> bool {
-        p != self.setup.barbarian && p.idx() < self.players.len()
+        !self.wild_players().contains(&p) && p.idx() < self.players.len()
     }
 
     /// Is `t` a civ team slot (C++ `t < MAX_CIV_TEAMS`)?
     #[inline]
     pub fn is_civ_team_slot(&self, t: TeamId) -> bool {
-        t != self.barbarian_team() && t.idx() < self.teams.len()
+        !self.wild_teams().contains(&t) && t.idx() < self.teams.len()
     }
 
     /// All player ids (C++ `for (iI = 0; iI < MAX_PLAYERS; iI++)`), in id order.
@@ -585,24 +638,24 @@ impl Game {
     }
 
     /// Civ player ids (C++ `for (iI = 0; iI < MAX_CIV_PLAYERS; iI++)`): every slot but the
-    /// barbarian's, in id order.
+    /// wild factions', in id order.
     pub fn civ_player_ids(&self) -> impl Iterator<Item = PlayerId> + 'static {
-        let barbarian = self.setup.barbarian;
-        self.player_ids().filter(move |&p| p != barbarian)
+        let wild = self.wild_players();
+        self.player_ids().filter(move |p| !wild.contains(p))
     }
 
     /// Civ team ids (C++ `for (iI = 0; iI < MAX_CIV_TEAMS; iI++)`): every team slot but the
-    /// barbarian's, in id order.
+    /// wild factions', in id order.
     pub fn civ_team_ids(&self) -> impl Iterator<Item = TeamId> + 'static {
-        let barbarian = self.barbarian_team();
-        self.team_ids().filter(move |&t| t != barbarian)
+        let wild = self.wild_teams();
+        self.team_ids().filter(move |t| !wild.contains(t))
     }
 
     /// The order players take their turns in (C++: slot order, which ends with the barbarian):
-    /// the civ slots in id order, then the barbarian, so that the players added mid-game, whose
-    /// ids follow the barbarian's, still move before it.
+    /// the civ slots in id order, then the wild factions, so that the players added mid-game, whose
+    /// ids follow the factions', still move before them.
     pub fn turn_order(&self) -> impl Iterator<Item = PlayerId> + 'static {
-        self.civ_player_ids().chain(std::iter::once(self.setup.barbarian))
+        self.civ_player_ids().chain(self.wild_players())
     }
 
     /// The players after `p` in [`Game::turn_order`].
@@ -683,8 +736,7 @@ impl Game {
 
     /// C++ `getNumHumanPlayers()` (CvInitCore::getNumHumans: human civ slots).
     pub fn num_human_players(&self) -> i32 {
-        let barbarian = self.setup.barbarian.idx();
-        self.setup.players.iter().enumerate().filter(|&(i, p)| i != barbarian && p.human).count() as i32
+        self.civ_player_ids().filter(|p| self.setup.players[p.idx()].human).count() as i32
     }
 
     // ---- network / multiplayer queries used by rules code (single process: always false) ----
@@ -716,14 +768,14 @@ mod tests {
     fn new_game_has_reset_defaults() {
         let d = ffh_data::global();
         let setup = GameSetup::standard(d, 4, "WORLDSIZE_SMALL", 1234);
-        // civs, barbarian
-        let n = 4 + 1;
+        // civs, the four wild factions
+        let n = 4 + 4;
         let g = Game::new(d, setup);
         assert_eq!(g.num_players(), n);
         assert_eq!(g.num_teams(), n);
-        assert_eq!(g.barbarian_player(), PlayerId((n - 1) as u8));
-        assert_eq!(g.barbarian_team(), TeamId((n - 1) as u8));
-        assert_eq!(g.civ_player_ids().count(), n - 1);
+        assert_eq!(g.barbarian_player(), PlayerId(4));
+        assert_eq!(g.barbarian_team(), TeamId(4));
+        assert_eq!(g.civ_player_ids().count(), 4);
         assert_eq!(g.num_human_players(), 0);
         assert!(g.team_ids().all(|t| g.teams[t].id == t && g.teams[t].at_war.len() == n));
         assert_eq!(g.handicap, d.t::<HandicapType>("HANDICAP_NOBLE"));

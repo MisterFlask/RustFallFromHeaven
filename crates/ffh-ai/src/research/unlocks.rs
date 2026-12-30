@@ -90,9 +90,9 @@ fn copies(g: &Game, p: PlayerId, class: BuildingClassType) -> usize {
 /// move the odds, as they decide the race: two thirds of the count with none of them, 4/3 with all.
 pub(super) fn wonder_odds(g: &Game, p: PlayerId, b: BuildingType) -> i32 {
     let (have, most) = wonder_speed(g, p, b);
-    let (team, barbarians) = (g.players[p].team, g.barbarian_team());
+    let team = g.players[p].team;
     let tech = g.d.buildings[b].prereq_and_tech;
-    let rivals = g.team_ids().into_iter().filter(|&t| t != team && t != barbarians && g.team_is_alive(t) && g.team_is_has_tech(t, tech)).count() as i32;
+    let rivals = g.team_ids().into_iter().filter(|&t| t != team && !g.team_is_barbarian(t) && g.team_is_alive(t) && g.team_is_has_tech(t, tech)).count() as i32;
     30 * (100 + have) / (100 + most / 2) / (1 + rivals)
 }
 

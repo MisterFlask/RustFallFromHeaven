@@ -304,9 +304,11 @@ impl Game {
         }
     }
 
-    /// `acquireCity` hook: a city the host of a horde conquered passes to the barbarians at once.
+    /// `acquireCity` hook: a city the host of a horde, the Animals, the Devils or the Seal Guardians
+    /// took passes to the Barbarians at once, who alone of the wild hold cities.
     pub(crate) fn horde_after_city_acquired(&mut self, new_owner: PlayerId, plot: PlotIdx) {
-        if self.horde_of_host(new_owner).is_none() {
+        let wild = self.player_is_barbarian(new_owner) && new_owner != self.barbarian_player();
+        if !wild && self.horde_of_host(new_owner).is_none() {
             return;
         }
         if let Some(c) = self.map.plots[plot].plot_city.filter(|&c| self.cities.contains(c) && self.cities[c].owner == new_owner) {

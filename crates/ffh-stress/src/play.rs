@@ -53,7 +53,7 @@ fn team_name(g: &Game, t: TeamId) -> String {
 }
 
 fn end_state(g: &Game) -> String {
-    let alive = g.player_ids().filter(|&p| g.players[p].alive && p != g.barbarian_player()).count();
+    let alive = g.player_ids().filter(|&p| g.players[p].alive && !g.player_is_barbarian(p)).count();
     let eliminated = g.player_ids().filter(|&p| g.players[p].ever_alive && !g.players[p].alive).count();
     let state = match g.game_state {
         GameStateType::GAMESTATE_ON => "ON".to_string(),
@@ -111,8 +111,7 @@ fn parse_grant(g: &Game, s: &Settings) -> Option<(VictoryType, i32)> {
 /// Gives the capital of the first alive civ every building whose class counts towards `v`.
 fn grant_victory_buildings(g: &mut Game, v: VictoryType) {
     let d = g.d;
-    let barbarian = g.barbarian_player();
-    let Some(p) = g.player_ids().find(|&p| p != barbarian && g.players[p].alive && g.player_get_capital_city(p).is_some()) else {
+    let Some(p) = g.player_ids().find(|&p| !g.player_is_barbarian(p) && g.players[p].alive && g.player_get_capital_city(p).is_some()) else {
         return;
     };
     let capital = g.player_get_capital_city(p).unwrap();
