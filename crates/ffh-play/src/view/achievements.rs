@@ -87,7 +87,7 @@ const LIST: &[Achievement] = &[
     a("capture_city", WAR, "Conqueror", "Take a city in battle.", 1, Battle(|_, _, r, s| took_city(r, s))),
     a("last_city", WAR, "The End of a People", "Take a civilization's last city in battle.", 1, Battle(took_last_city)),
     a("stronghold", WAR, "Storm the Stronghold", "Own a former [KW=KEYWORD_STRONGHOLD]Stronghold[\\KW].", 1, Is(|g, h| own_cities(g, h).any(|c| g.cities[c].wonder.is_some()))),
-    a("barbarians_25", WAR, "Tame the Wilds", "Kill 25 barbarian units.", 25, Count(|g, h| g.players[h].wins_vs_barbs)),
+    a("barbarians_25", WAR, "Tame the Wilds", "Kill 25 units of the Barbarians, Animals, Devils, or Seal Guardians.", 25, Count(|g, h| g.players[h].wins_vs_barbs)),
     a("hero", WAR, "A Hero Rises", "Have a hero.", 1, Is(|g, h| g.players[h].units.iter().any(|&u| g.unit_is_hero(u)))),
     a("level_6", WAR, "Veteran", "Raise a unit to level 6.", 6, Count(|g, h| g.players[h].highest_unit_level)),
     a("level_10", WAR, "Living Legend", "Raise a unit to level 10.", 10, Count(|g, h| g.players[h].highest_unit_level)),
