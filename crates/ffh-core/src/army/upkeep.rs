@@ -61,6 +61,11 @@ impl Game {
         1 + self.d.units[self.units[u].unit_type].large as i32
     }
 
+    /// Volunteers take up space in a squad but draw neither pay nor a support slot.
+    pub fn unit_is_national_guard(&self, u: UnitId) -> bool {
+        self.d.units[self.units[u].unit_type].base.type_ == "UNIT_NATIONAL_GUARD"
+    }
+
     /// What unit `u` counts for on the soldiers' upkeep curve, in percent of a soldier: its race's
     /// `soldier_percent` (the goblins' 50), else 100.
     pub fn unit_soldier_percent(&self, u: UnitId) -> i32 {
@@ -93,7 +98,7 @@ impl Game {
         let mut armies: BTreeMap<ArmyId, Vec<(i32, i32)>> = BTreeMap::new();
         let mut partial = [0; 2];
         for &u in &self.players[p].units {
-            if !self.unit_is_army_unit(u) {
+            if !self.unit_is_army_unit(u) || self.unit_is_national_guard(u) {
                 continue;
             }
             t.soldiers += 1;

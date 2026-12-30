@@ -495,17 +495,23 @@ fn slot_len<I: 'static>(slots: &Slots) -> Option<usize> {
 }
 
 /// The types later formats added within the tables by `I`, by format: (format, the first one's
-/// number, how many). They come after the game's own and before the cards' (docs/CARDS.md), whose
-/// older numbers move up past them.
+/// number, how many). Each position is in the table *after* the preceding insertions.
+/// Older numbers move up past each group, including those within the cards (docs/CARDS.md).
 pub(crate) fn types_added<I: 'static>() -> &'static [(u32, usize, usize)] {
     use std::any::TypeId;
     let i = TypeId::of::<I>();
     if i == TypeId::of::<ffh_data::UnitType>() {
-        &[(110, 334, 4)]
+        &[(110, 334, 4), (118, 343, 2), (118, 347, 3), (118, 351, 7)]
     } else if i == TypeId::of::<ffh_data::UnitClassType>() {
-        &[(110, 255, 1)]
+        &[(110, 255, 1), (118, 262, 2), (118, 265, 3)]
     } else if i == TypeId::of::<ffh_data::PromotionType>() {
-        &[(109, super::ROLES_ADDED_109.0, super::ROLES_ADDED_109.1), (110, 360, 1), (111, 361, 44)]
+        &[(109, super::ROLES_ADDED_109.0, super::ROLES_ADDED_109.1), (110, 360, 1), (111, 361, 44), (118, 406, 7), (118, 414, 2)]
+    } else if i == TypeId::of::<ffh_data::SpellType>() {
+        &[(118, 326, 1)]
+    } else if i == TypeId::of::<ffh_data::BuildingType>() {
+        &[(118, 173, 2), (118, 176, 4), (118, 181, 1)]
+    } else if i == TypeId::of::<ffh_data::BuildingClassType>() {
+        &[(118, 134, 6)]
     } else if i == TypeId::of::<ffh_data::VictoryType>() {
         &[(116, 6, 1)]
     } else {

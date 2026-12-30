@@ -23,10 +23,11 @@ barbarian strongholds, docs/CARDS.md section 1), so today:
 - **Built, then exiled (33):** in the data, out of play (docs/EXILED_CARDS.md): G07, G10, G12, G14,
   G17; P04, P06, P07, P12, P16, P17, P18, P19; E05, E10, E11, E14; M01, M03, M07, M08, M09, M10, M18,
   M19; B02, B06, B07, B08, B11, B13, B14, B18.
-- **Armageddon cards in play (10):** A01 The Wild Awakens, A02 The Sea Recedes, A04 The Scaled
-  Kingdom, A06 The Brood, A09 Volcanic Spring, A11 Werewolf Moon, A22 (as The Falling of the
-  Wings; the Court of Mammon until 2026-12-05), A33 The Blade Returns, A40 The Sky Falls, A49 The
-  Long Night.
+- **Ten Armageddon cards are in play.** A01 The Wild Awakens, A02 The Sea Recedes, A04 The
+  Kingdom of the Second Sun, A06 The Court of Silk, A09 Volcanic Spring, A11 Werewolf Moon,
+  A22 The Falling of the Wings (the Court of Mammon until 2026-12-05), A33 The Blade Returns,
+  A40 The Sky Falls and A49 The Long Night. See the [current rules for A04, A06 and A22](ARMAGEDDON_CIVS.md).
+  The original names remain in the drafts below.
 - **Everything else** was cut in review (C.4, C.5) or by the owner (C.7), or, for five Armageddon
   cards, after it was built (C.5).
 

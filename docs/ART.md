@@ -1,5 +1,8 @@
 # ART.md: style guide for the ffh-play client ("Cheerful Readability")
 
+**Current map and battle units** follow the [canonical Witch Hunter sheet](../tools/m7/anchors/anchor_archetype.png).
+See the [unit art guide](../tools/m7/README.md#units) for proportions, detail and pose review.
+
 This is the style guide of the client's text-sprite art (`crates/ffh-play/web/art`): today the
 interface's bitmap type, icons and frames, and the record of the 2D pixel-art map it was written
 for. Sprites are authored **as text** (section 13) and turned into images

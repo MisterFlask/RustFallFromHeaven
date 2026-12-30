@@ -268,7 +268,8 @@ capital, the rush does not pay. A human rushing is not measured.
   until they are a band. Animal dens and ships still give single units.
 - **The defender's squad pick** (docs/ENGAGEMENTS.md, "Squads") compares losses in sum, so a
   stack with a lone straggler squad fields the straggler, loses, and the whole stack is pushed
-  off the plot. Auto-sorted stacks rarely have one; a hand-set stack can.
+  off the plot. Since 2026-12-30 auto-sort leaves one when the
+  units are one more than fill the squads (docs/ENGAGEMENTS.md, "Squads", has the trade).
 
 ## Tests
 

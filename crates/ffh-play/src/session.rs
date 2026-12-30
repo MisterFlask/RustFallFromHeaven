@@ -270,6 +270,7 @@ impl Session {
             let moments = sc.moments_tail.iter().filter_map(|j| Moment::from_json(s.g.d, j).ok()).filter(|m| m.player.idx() < s.g.num_players()).collect();
             s.messages = MessageStore::from_tail(sc.messages_tail.clone(), moments);
             s.auto_moves_tried = sc.auto_moves_tried;
+            UiState::lock(&s.ui).assisted = sc.assisted;
             // The report is presentation only: one that does not read (another data version),
             // or whose ids do not fit this game (a mismatched or corrupted sidecar), is dropped.
             // The snapshot's log mark counts the messages of the saving session.
@@ -304,6 +305,7 @@ impl Session {
         g.player_update_human(p);
         let mut s = Session::assemble(g, p, answerer, opts, journal, false);
         setup::set_human_options(&mut s.g, p);
+        UiState::lock(&s.ui).assisted = true;
         s.journal(&Line::TakeOver { fnv: journal::fnv_hex(save), human: p });
         Ok(s)
     }
@@ -533,6 +535,10 @@ impl Session {
                 // again. Reset before applying, so a turn boundary autosaved during the settle
                 // records the episode's state as the uninterrupted run has it.
                 self.auto_moves_tried = false;
+                // The testing aids end the game's achievements (`view::achievements`).
+                if matches!(cmd, Command::AutoPlay { turns: 1.. } | Command::SetArmageddon { .. }) {
+                    UiState::lock(&self.ui).assisted = true;
+                }
                 let mut ok = self.apply_journaled(h, cmd, &action);
                 if let (Action::ImplementDeal { .. } | Action::AgreeLoan { .. }, CmdOk::Applied { accepted, .. }) = (&action, &mut ok) {
                     *accepted = Some(true);
@@ -772,6 +778,7 @@ impl Session {
         let mut ui = UiState::lock(&self.ui);
         if ui.reveal != on {
             ui.reveal = on;
+            ui.assisted |= on;
             ui.view_version += 1;
         }
     }
@@ -834,6 +841,7 @@ impl Session {
             s.log_mark = tail.len().saturating_sub(since);
             s.to_json()
         });
+        let assisted = UiState::lock(&self.ui).assisted;
         Sidecar {
             human: self.human,
             observe: self.observing,
@@ -844,6 +852,7 @@ impl Session {
             messages_tail: tail,
             moments_tail: self.messages.moments_tail(20).iter().map(Moment::to_json).collect(),
             auto_moves_tried: self.auto_moves_tried,
+            assisted,
             report_snapshot,
             report: self.report.as_ref().map(Report::to_json),
         }

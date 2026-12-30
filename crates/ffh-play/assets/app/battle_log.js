@@ -60,7 +60,8 @@
 //      (its magic and magic defence; a stat of the unit's sheet is x10 of it: docs/UNIT_STATS.md), speed,
 //      actions: [{kind, n}, {kind, n}, {kind, n}] (in its Front, Middle and Rear rows; kind an ActionKind),
 //      bonus_action (tier 4 or a hero: the +1 in its best row is in `actions`), spell (SpellType: the damage spell
-//      its Spell casts; null: the magic bolt), accuracy (its chance to hit, before the target's evasion), evasion
+//      its Spell casts; null: the magic bolt), accuracy (its chance to hit, before the target's evasion),
+//      calc (squad bonuses at deployment, already included in accuracy, speed, a_x100 and md_x100), evasion
 //      (taken off a physical hitter's chance to hit it), crit (its crit chance),
 //      anti_flank, withdraw_pct, combat_limit (100: none), splash (collateral damage: its damaging hits splash
 //      the target's neighbours; a known spell's splash is the spell's, `spell` says it), first_strikes}
@@ -419,7 +420,7 @@ export function specials(f, ground, params = null) {
         : `Knows no damage spell, so it casts a magic bolt${bolt !== null ? `: ${bolt}% of a normal hit` : ", weaker than a spell"}. Spells bypass accuracy and use Magic against Magic Defense.`,
     );
   }
-  if (typeof f.accuracy === "number" && f.accuracy !== 90) notes.push(`Accuracy ${f.accuracy}: its chance to hit, before the target's evasion.`);
+  if (typeof f.accuracy === "number" && f.accuracy !== 90 && !f.calc?.length) notes.push(`Accuracy ${f.accuracy}: its chance to hit, before the target's evasion.`);
   if (f.evasion) notes.push(`Evasion ${f.evasion}: physical attacks on it hit ${f.evasion} points less often.`);
   if (typeof f.crit === "number" && f.crit !== 10) notes.push(`Crit ${f.crit}%.`);
   if (f.withdraw_pct) notes.push(`Withdrawal ${f.withdraw_pct}%: a blow that would kill it is instead escaped ${f.withdraw_pct}% of the time, and it leaves the battle.`);

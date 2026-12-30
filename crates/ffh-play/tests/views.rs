@@ -1025,3 +1025,49 @@ fn techs_no_order_takes_are_barred() {
     s.g.team_set_has_tech(team, earth, true, Some(h), false, false);
     assert!(!barred(&s)[earth.idx()], "a known tech is not barred");
 }
+
+/// Achievements (`view::achievements`): the view's progress goes with the data's list, a rules
+/// change shows in it, and a testing aid ends it for the game, its saves included.
+#[test]
+fn achievements_follow_the_game_until_a_testing_aid_is_used() {
+    let ng = common::peaceful_game(3);
+    let answerer = || Arc::new(AdvisorAnswerer);
+    let mut s = Session::new_game(&ng, answerer(), SessionOptions::default()).unwrap();
+    assert_eq!(s.advance(&mut |_| {}), Stop::Human);
+    let list = s.query(&Query::Data).unwrap().get("achievements").unwrap().as_arr().unwrap().to_vec();
+    let at = |id: &str| list.iter().position(|a| a.get("id").and_then(Json::as_str) == Some(id)).unwrap_or_else(|| panic!("{id}"));
+    let progress = |s: &Session| s.query(&Query::View).unwrap().get("achievements").unwrap().as_arr().map(<[Json]>::to_vec);
+
+    let before = progress(&s).expect("a played game has progress");
+    assert_eq!(before.len(), list.len());
+    assert_eq!(before[at("first_city")].as_i64(), Some(0));
+    assert_eq!(before[at("win")].as_i64(), Some(0));
+    assert!(before[at("win_civs")].is_null());
+
+    let h = s.human;
+    s.g.players[h].founded_first_city = true;
+    s.g.players[h].gold = 5000;
+    let team = s.g.players[h].team;
+    s.g.winners = vec![team];
+    s.g.victory = Some(s.g.d.t::<VictoryType>("VICTORY_CONQUEST"));
+    let p = progress(&s).unwrap();
+    assert_eq!(p[at("first_city")].as_i64(), Some(1));
+    assert_eq!(p[at("gold_1000")].as_i64(), Some(1000), "at most the goal");
+    assert_eq!((p[at("win_conquest")].as_i64(), p[at("win_time")].as_i64()), (Some(1), Some(0)));
+    assert!(p[at("win_civs")].as_str().is_some_and(|c| c.starts_with("CIVILIZATION_")));
+    s.g.winners.clear();
+    s.g.victory = None;
+
+    s.set_reveal(true);
+    s.set_reveal(false);
+    assert!(progress(&s).is_none(), "off for the rest of the game");
+    let (bytes, sidecar) = s.save_bytes().unwrap();
+    let loaded = Session::load(&bytes, Some(&sidecar), answerer(), SessionOptions::default()).unwrap();
+    assert!(progress(&loaded).is_none(), "its saves too");
+
+    // Autoplay is one too.
+    let mut s = Session::new_game(&ng, answerer(), SessionOptions::default()).unwrap();
+    s.advance(&mut |_| {});
+    s.execute(&Command::AutoPlay { turns: 1 }).unwrap();
+    assert!(progress(&s).is_none());
+}

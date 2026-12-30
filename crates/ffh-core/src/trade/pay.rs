@@ -30,6 +30,7 @@ impl Game {
         let mut pct = 0;
         if foreign {
             pct += d.trade_foreign_percent;
+            pct += self.silk_trade_bonus(owner, dest);
             pct += self.cities[origin].foreign_trade_route_modifier;
         }
         if water {
@@ -128,6 +129,7 @@ impl Game {
                 self.city_set_route_trade(c, x100);
             }
         }
+        self.refresh_silk_houses();
     }
 
     /// Sets city `c`'s trade yield from `x100` hundredths of route trade (6.3).

@@ -166,6 +166,8 @@ distant city's units are sent to one.
 `army/upkeep.rs`, `army/commission.rs`). Armies are not capped; soldiers cost. Past 35 counted
 soldiers each one costs 1 gold per turn more than the one before, on top of the unit upkeep. A
 city's garrison is not counted up to one squad, so a squad in every city is free of the curve.
+The [Republic of Ash](ARMAGEDDON_CIVS.md) pays no upkeep for National Guard. They use normal
+formation places but consume neither a soldier allowance nor a garrison exemption.
 Under Military State a player may form 2 Armies, plus 1 per 3 cities, from its land groups, and
 dissolve them at will. Such a commissioned army:
 

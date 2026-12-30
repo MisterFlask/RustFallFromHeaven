@@ -80,14 +80,17 @@ Since 2026-12-29 each card is an event that players can end at a unique feature 
 | Slot | Cards (one is dealt) |
 |---|---|
 | 20 | The Wild Awakens |
-| 30 | Blight; The Sea Recedes; The Scaled Kingdom; The Brood |
+| 30 | Blight, The Sea Recedes, The Kingdom of the Second Sun, The Court of Silk |
 | 40 | The Four Horsemen (again at 50, 60, and 70); Volcanic Spring; Werewolf Moon |
 | 50 | The Blade Returns |
-| 60 | The Falling of the Wings (the Scorched Host; the Court of Mammon until 2026-12-05) |
+| 60 | The Falling of the Wings (the Republic of Ash) |
 | 70 | The Long Night |
 | 80 | Hellfire; The Sky Falls |
 | 90 | Wrath; The Sundering |
 | 100 | Apocalypse, the final event |
+
+See [Armageddon civilizations](ARMAGEDDON_CIVS.md) for how the three new powers arrive,
+the units they bring and how other civilizations can benefit from meeting them.
 
 Five are FFH2's (Blight, the Horsemen, Hellfire, Wrath, Apocalypse). Built and then cut by the owner
 (2026-11-08): The Godless Age, The Gathering, The Twilight of the Gods, The Lairs Deepen, The Second
@@ -2698,7 +2701,7 @@ be taken with it, so a one-off world spell no longer fits the vehicle (docs/EXIL
 34. **Cards never alter the victory conditions** (the owner's rule, 2026-11-08). Whatever a card
     produces (vassals, cities, land, population) counts normally toward every victory; a card is
     not balanced by exempting its results from one. The one exception, since 2026-12-05, is the
-    Scorched Host, which wins the Armageddon ending the demonic way only.
+    Republic of Ash, which wins the Armageddon ending the demonic way only.
 
 ### 10.1 What the principles predict for the unreviewed cards
 

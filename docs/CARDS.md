@@ -481,30 +481,11 @@ The rules as the player meets them, and each event's effects: docs/ARMAGEDDON_EV
   rules (the terrain's `effects` in `data`).
 - **Cut cards** (the owner's call, 2026-11-08): The Godless Age, The Gathering, The Twilight of
   the Gods, The Lairs Deepen and The Second Sun are gone, with their rules and text.
-- **Civilizations of the deck** (batch B8, `ffh/cards/new_civs_2.rs`): the Scaled Kingdom (30),
-  the Brood (30; born when its event fails) and the Falling of
-  the Wings (60: the Scorched Host, below). They are born as section 6 says, without a founder
-  (`Birth::wild`), each in a player slot added for it.
-- **The Scorched Host** (The Falling of the Wings, replacing the Court of Mammon, 2026-12-05; its
-  data in `doom_scorched_host.jsonc`): Bhall's fallen seraphim, an evil iconoclastic demon
-  civilization (not Hyborem's, and no part of the Infernal Pact). It descends on the free site
-  nearest the Pyre of the Seraphic (until 2026-12-29 beside the civilization with the most holy cities),
-  founding a size-3 walled capital surrounded by `FEATURE_FLAMES` (+5 Armageddon counter) with
-  Sariel (its flying Fire-affinity hero; +5 more to the counter while he lives), two Cinder Angels (replaces Champion, requires Iron
-  Working, no Iron; upgrades at level 4 to flying cleaving Ashen Seraphs replacing Berserker,
-  national limit 4), two Longbowmen, a Settler, a Worker, and 200 gold. Its leader is Iconoclast
-  (`TRAIT_ICONOCLAST`: `agnostic`, `+100%` gold from pillaging and from raiding cities, `-50%` upgrade cost) and Charismatic;
-  every land unit bears Bhall's Brand (`PROMOTION_SCORCHED_WING`: Fire immune, `+15` Fire attack and defense,
-  `+35%` vs. Demons). Its cities grow normally (no Fallow or Manes; the Infernals keep all
-  evil-dead Manes). In the Armageddon ending it is on the demonic side only. **The Pyre:** any razed city spawns `max(1, pop / 3)` Cinder Angels in its
-  capital (`+1` extra if razed by the Host, `+1` per destroyed holy city; `+2` counter per holy
-  city razed by the Host), and killing a non-summoned Demon or Angel in battle spawns 1 Cinder
-  Angel (`scorched_battle_pyre`, `scorched_after_battle`). **Scorched Earth & Iconoclasm:**
-  pillaging (`ev_unit_pillage`), winning a field battle (`engagement/apply.rs`), or razing a city
-  (`scorched_after_raze`) ignites `FEATURE_FLAMES`; its cities purge every religion
-  (`scorched_purge_city_religions`: `+1` Cinder Angel and `+2` counter per purged holy city).
-  Mutual -6 attitude with the Infernals and Mercurians, -4 toward Good civilizations, and +2 with
-  the Clan of Embers (`scorched_diplomacy`; no war forced).
+- **Civilizations of the deck.** At 30, the Kingdom of the Second Sun rises near the Tomb of
+  Sucellus on its card's reveal. The Court of Silk rises near Yggdrasil if the Spider Nest event
+  fails. At 60, The Falling of the Wings brings the Republic of Ash to the Pyre of the Seraphic.
+  Each uses `Birth::wild` (section 6). See [Armageddon civilizations](ARMAGEDDON_CIVS.md) for the
+  starting troops, capturable pyramids, silk trade, firearms, Pyre and force measurements.
 - **The Sundering** (90; it splits them when its event fails; the owner's design of 2026-11-08; `ffh/cards/sundering.rs`, its text
   and invented leaders in `doom_sundering.jsonc`): in player id order, every living civilization
   (`world::civ_players`: not the barbarians, minor civilizations or crusade Hosts; not the Sheaim
@@ -561,7 +542,7 @@ The rules as the player meets them, and each event's effects: docs/ARMAGEDDON_EV
   have one city), and in 4 of 16 the parent, or once a neighbour, declared war and took the
   faction's city within 20-35 turns; the others lived on at peace.
 - **No card alters a victory condition** (the owner's rule, 2026-11-08): what a card produces
-  counts normally toward every victory. The one exception since 2026-12-05 is the Scorched Host,
+  counts normally toward every victory. The one exception since 2026-12-05 is the Republic of Ash,
   which wins the Armageddon ending the demonic way only, as the Infernals do (`player_sides`,
   `crates/ffh-core/src/armageddon.rs`; docs/ARMAGEDDON_ENDING.md).
 - **The human's view:** `me.doom` (`view/cards.rs`) lists the slots with what the human knows of
@@ -704,12 +685,12 @@ Apocalypse 100) and eleven of this game's:
 |---|---|---|
 | A01 The Wild Awakens | 20 | |
 | A02 The Sea Recedes | 30 | the sea named at the reveal |
-| A04 The Scaled Kingdom | 30 | a new civilization |
-| A06 The Brood | 30, 50 | nests, then a civilization; not played without barbarians |
+| A04 The Kingdom of the Second Sun | 30 | three capturable pyramids near the Tomb of Sucellus |
+| A06 The Court of Silk | 30 | Spider Nest at Yggdrasil, a new civilization on failure. Requires barbarians. |
 | A09 Volcanic Spring | 40 | the hills named at the reveal |
 | A11 Werewolf Moon | 40 | |
 | A33 The Blade Returns | 50 | |
-| A22 The Falling of the Wings | 60 | the Scorched Host, beside the civilization with the most holy cities; the Court of Mammon until 2026-12-05 |
+| A22 The Falling of the Wings | 60 | the Republic of Ash at the Pyre of the Seraphic |
 | A40 The Sky Falls | 80 | Crater: half the land of each struck city's radius, unimprovable and unworkable |
 | The Sundering | 90 | the owner's design of 2026-11-08 (section 4) |
 | A49 The Long Night | 100 | lasting |
@@ -718,8 +699,8 @@ Apocalypse 100) and eleven of this game's:
 
 `world::birth(g, &Birth)` gives a new civilization a player slot mid-game and returns it; the
 cards of batches B4 (`cards/new_civs.rs`) and B8 (`cards/new_civs_2.rs`, the Armageddon cards'
-too) use it, and later cards can. In play today only the Armageddon deck births them: the Scaled
-Kingdom, the Brood, the Scorched Host and the Sundering's factions. The eight cards whose founder
+too) use it, and later cards can. In play today only the Armageddon deck births them: the Kingdom
+of the Second Sun, the Court of Silk, the Republic of Ash and the Sundering's factions. The eight cards whose founder
 gets a new civilization, and the Usurper's Crown, are exiled; what this section says of founders and
 vassals is their rule.
 
@@ -737,7 +718,7 @@ vassals is their rule.
 - **Without a founder** (`Birth::wild`: an Armageddon card's civilization) it is played by its
   new slot's own controller (the barbarian slot's: the game's AI, never a human), has no parent, is
   nobody's vassal and knows the world's techs (`world::world_techs`: those at least half the
-  civilizations' teams know, never a card), with `techs` (the Scaled Kingdom's Animal Handling).
+  civilizations' teams know, never a card), with additional technologies from `armageddon_civs::starting_techs`.
 - **What it starts with** (`Birth`): the cities it founds at given plots (`NewCity`: the first its
   capital, each with its buildings and units), or units on a plot without a city (`camp`: settlers
   that found its cities; its hero stands there), or cities it takes over
@@ -764,16 +745,15 @@ vassals is their rule.
   mana rules), with no unit, no city within `MIN_CITY_RANGE`, unowned; the best are taken by the
   land, bonuses, water and fresh water in their radius.
 - **Its own rules** are data where they can be: a civilization's `unit_promotion` (the Fey
-  Glamour, the Dawn Vow, the Aifon's Water Walking, the Scaled Kingdom's Swampborn, the Scorched
-  Host's Bhall's Brand), a civilization trait (`civ_trait`: the Free Companies' and the
+  Glamour, the Dawn Vow, the Aifon's Water Walking, the Kingdom of the Second Sun's Swampborn), a civilization trait (`civ_trait`: the Free Companies' and the
   Necropolis's Fallow), a palace's
   `free_building` (the Patrians' Mage Guilds), unique units in its `units` (the Hill Clans' Hill
-  Giant, the Brood's Giant Spider, and the Scorched Host's Cinder Angel and Ashen Seraph),
+  Giant, the Court's spiders, and the Republic's gunpowder units and officers),
   `hills_yield_change` (the Hill Clans). What data cannot say is a rule hooked where it
   lives (section 2), each naming its card: the Necropolis's risen dead (the living units a battle
   on its land kills rise as its Pyre Zombies, there or in its nearest city:
-  `engagement/apply.rs`); the Scorched Host's Pyre, Scorched Earth Flames, and religion-purging
+  `engagement/apply.rs`); the Republic's Pyre, Scorched Earth Flames, and religion-purging
   Iconoclasm (`new_civs_2::scorched_*`; section 4).
-- **Art:** a new leader shows an existing leader's portrait and a new unit an existing unit's
-  sprite (`PORTRAIT_ALIASES` in `crates/ffh-play/assets/app/portraits.js`, `UNIT_ALIASES` in
-  `iso.js`).
+- **Art.** The three Armageddon civilizations have original portraits, flags, capital monuments,
+  units and battle poses. The other cards can reuse figures through `PORTRAIT_ALIASES` and
+  `UNIT_ALIASES`.

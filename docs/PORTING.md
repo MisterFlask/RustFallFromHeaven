@@ -112,6 +112,11 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
+- **Warriors and Slingers cost 20 hammers** (2026-12-30, the owner's decision; 25 before, FFH2's
+  Warrior 25). The Warrior, Beastman, Bloodpet, Slinger, and Goblin Slinger; the Scout stays at 25 and
+  the Goblin at 15. With squads a force needs several soldiers before it does anything: a starting
+  squad takes a capital held by its three Palace Guards 1% of the time, with one more Warrior 11%,
+  with two 53%, with three 95% (docs/AI_LOG.md, "Cheaper Warriors and Slingers, and full squads").
 - **The Sheaim's strength is the Planar Gate** (2026-12-27, the owner's design; save format 106). FFH2's
   gate rolled each turn (6 to 15%) for a random creature among those of the city's buildings, up to
   1 to 4 of each kind per gate, and cost 300 hammers.
@@ -176,7 +181,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     (`GameData::unit_race_power_percent`). Orcs, Lizardmen, and Ogres are as they were, and so are
     squads (5 places, an Ogre takes one).
   - Goblins: the Goblin, and the Wolf Rider, which was an orc; four new types, the Goblin Slinger
-    (25 hammers), the Goblin Brawler (tier 2, Bronze Working, 35 hammers, no building; its class is the
+    (20 hammers; 25 until 2026-12-30), the Goblin Brawler (tier 2, Bronze Working, 35 hammers, no building; its class is the
     Clan's alone), the Goblin Archer (60), and the Goblin Chariot (tier 3, 120, no Horses; it upgrades
     to nothing). The Scorpion Clan's four units are goblins too, the barbarians' included.
   - The Warrens copy goblins only (`events::warrens_copies`). FFH2's copied every unit but world,
@@ -612,7 +617,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   passed to a vassal formed at its capture or later (2026-12-28). Whoever holds a
   lifeboat (Carcosa, the Tower of Mastery's city, the final Altar's city, the most legendary city
   at 100) when the timer runs out wins, several civilizations together; if no civilization that
-  can win that way holds one, the Infernals, the Scorched Host, the Sheaim and the civilization
+  can win that way holds one, the Infernals, the Republic of Ash, the Sheaim and the civilization
   of Hyborem's Contract (a new ritual, not for the Infernals or the Sheaim) win (the Sheaim could
   win by a lifeboat too until 2026-12-27; until 2026-12-08: when the last lifeboat was razed,
   at once); vassals never win; a game can end with no winner. Hyborem comes at 25
@@ -792,7 +797,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   (2026-11-29: the owner's idea of primitive versions of those lines, so that early squads are not
   all Warriors; the details delegated; docs/EARLY_UNITS.md "Tier-1 roots"). Three unit types
   trainable with no technology: the **Slinger** (`UNIT_SLINGER`, archer,
-  25 hammers: 80 HP, attack 25, defence 20; shoots 1 / 2 / 2; +30% damage to melee units; upgrades
+  20 hammers since 2026-12-30, 25 before: 80 HP, attack 25, defence 20; shoots 1 / 2 / 2; +30% damage to melee units; upgrades
   to the Archer), the **Mystic** (`UNIT_APPRENTICE`, the Apprentice until 2026-12-01; arcane, 30, in
   a city with an Elder Council: the Adept's sheet and rows
   without Channeling I, so no sphere and only the magic bolt in a battle, no experience over time,
@@ -1050,7 +1055,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   large unit 2, kept
   between battles. Armies and garrisons are divided into squads, Auto (the auto formation) until
   the player hand-sets one; a new unit joins the first squad with room and a free cell in its best
-  row, else forms a squad of one; auto-sort deals chosen squads into as few as hold them. One
+  row, else forms a squad of one; auto-sort deals chosen squads into as few as hold them, all but
+  the last full (2026-12-30). One
   battle is one squad against one squad (it was up to 8 units a side, 10 on open land, 6 in forest,
   jungle and on hills): the order names the attacking squad (else the strongest); the defenders
   field, of the squads that fought the fewest battles this turn, the one with the best result over
@@ -1850,26 +1856,22 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
       terrain (2026-11-08): hills with no improvement, feature or resource (routes stay), no
       yields; no improvement can be built on it (mines neither) and no city works it.
     - *The Long Night* (70): -1 food on every plot; units heal each turn only in cities.
-    - *The Scaled Kingdom* (30): a new civilization of lizardmen rises in the largest unowned region
-      of jungle and marsh: three cities and the Slitherking; its land units have double movement in
-      jungle and marsh, and +50% defence in jungle, marsh, and shallows; -2 toward the civilizations near its cities.
-    - *The Brood* (30): a Spider Nest covers Yggdrasil; if the event fails it becomes a city of the
-      Brood, with Giant Spiders and the Spider Queen.
-    - *The Falling of the Wings* (60; replaces the Court of Mammon, 2026-12-05): the Scorched Host,
-      Bhall's fallen seraphim (evil), descends on the free site nearest the Pyre of the Seraphic, without a founder: a size-3 walled capital surrounded by Flames
-      (+5 Armageddon counter), Sariel (flying Fire-affinity hero; +5 more to the counter while he
-      lives), two Cinder Angels (replaces
-      Champion; requires Iron Working, no Iron; upgrades at level 4 to flying cleaving Ashen Seraphs
-      replacing Berserker, national limit 4), two Longbowmen, a Settler, a Worker, and 200 gold. Its
-      leader is Iconoclast (agnostic, +100% gold from pillaging and from raiding cities, -50% upgrade cost) and Charismatic; its
-      land units bear Bhall's Brand (Fire immune, +15 Fire attack and defense, +35% vs. Demons). Normal city
-      growth (no Fallow or Manes; the Infernals keep all evil-dead Manes). The Pyre spawns
-      `max(1, pop / 3)` Cinder Angels in its capital whenever any city is razed (+1 if razed by the
-      Host, +1 per holy city) and 1 Cinder Angel whenever the Host kills a non-summoned Demon or
-      Angel; pillaging, winning a field battle, or razing a city ignites Flames; its cities purge
-      every religion (+1 Cinder Angel and +2 counter per purged or razed holy city). Mutual -6
-      attitude with the Infernals and the Mercurians, -4 toward Good civilizations, and +2 with the
-      Clan of Embers.
+    - *The Kingdom of the Second Sun* (30, 2026-12-30). The Slitherking's lizardmen divide
+      three pyramids among their cities. A conquering civilization can take each pyramid's
+      bonus. Keeping all three protects the Kingdom from the Long Night, gives its capital
+      +25% military production and changes its Solar Priests' opening spell. The Slitherking's
+      death leaves a tomb defended by Royal Mummies.
+    - *The Court of Silk* (30). A Spider Nest covers Yggdrasil. On failure the Spider Queen
+      establishes a trading court. Foreign routes give the partner city a House of Silk at
+      20% growth. The Court gains bonuses for distinct customers. The Seamstress and Black
+      Widow exploit poison in formation battles.
+    - *The Falling of the Wings* (60). The Republic of Ash brings a gunpowder expedition to the
+      Pyre. Its Arsenal supplies food and powder. Officers drill mortal infantry. The first time
+      the Republic keeps a conquered city, it raises a levy there.
+      Rivals learn part of Blasting Powder from captured arms. The Republic retains its Pyre,
+      religious purges, Flames, diplomacy and demonic victory condition.
+      [Armageddon civilizations](ARMAGEDDON_CIVS.md) records the rules, starting forces and
+      measurements. All three use the original internal civilization and event identifiers.
     - *The Sundering* (90, sharing the slot with Wrath; the owner's design, 2026-11-08): every
       civilization with more than 3 cities and a capital (not the Sheaim, the Infernals, the
       barbarians or crusade Hosts) loses the quarter of its cities farthest from its capital
@@ -2697,7 +2699,7 @@ that no player chooses):
   Champions, Manes, Angels, and Carcosa never go to it though it has its target's civilization type.
   Nor does it win the demonic victory beside the Infernals, or the turn limit's beside the Elohim.
   No event names it. It has none of its target's powers: the cities it holds keep their religions
-  (against the Scorched Host, the Infernals, or the Mercurians) and gain no demonic building, Dwarven
+  (against the Republic of Ash, the Infernals, or the Mercurians) and gain no demonic building, Dwarven
   Vault, or hell terrain, and its battles raise no Cinder Angels, Pyre Zombies, or Angels. It is not the Infernals of
   Hyborem's Contract, a team's worst enemy, or a city's liberator, and its cities cause no civic anger.
 - **One City Challenge holds for spells and events** (2026-12-23): a human with a city gets no other by

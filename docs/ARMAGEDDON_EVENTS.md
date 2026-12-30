@@ -1,6 +1,6 @@
 # Armageddon events: averting the end
 
-**Status: built (2026-12-29), and the rules below are those in the game.** The rules are in
+**Updated 2026-12-30.** See [Armageddon civilizations](ARMAGEDDON_CIVS.md) for forces, prizes and the AC 60 census. The rules are in
 `crates/ffh-core/src/deck/doom.rs` and `doom_cards.rs` (docs/CARDS.md, section 4), the AI in
 `crates/ffh-ai/src/doom_sites.rs`, the ending from 100 on in docs/ARMAGEDDON_ENDING.md. Every number
 is a first value, and none has been played or measured.
@@ -69,7 +69,7 @@ fight for.
 
 **Who wins when it is averted.** Every Elohim team, and the highest score among the other teams (all
 of those tied). Never a vassal, nor a civilization that can only win the demonic way (the Infernals,
-the Scorched Host, the Sheaim, the holder of Hyborem's Contract): a Sheaim leading on score would
+the Republic of Ash, the Sheaim, the holder of Hyborem's Contract): a Sheaim leading on score would
 otherwise win by losing. Without the Elohim, the highest score wins alone.
 
 **What each side then wants**
@@ -156,8 +156,8 @@ Two cards at the same threshold can share a feature, since a game never has both
 | 20 | The Wild Awakens | Dragon Bones | the site |
 | 30 | Blight | Pool of Tears | the site |
 | 30 | The Sea Recedes | Maenalus | the site |
-| 30 | The Scaled Kingdom | Tomb of Sucellus | the site |
-| 30 | The Brood | Yggdrasil | the site |
+| 30 | The Kingdom of the Second Sun | Tomb of Sucellus | the site |
+| 30 | The Court of Silk | Yggdrasil | the site |
 | 40 | Volcanic Spring | Standing Stones | the site |
 | 40 | Werewolf Moon | Standing Stones | killing the Alpha |
 | 40, 50, 60, 70 | The Four Horsemen (four events) | Broken Sepulcher | killing each Horseman |
@@ -180,15 +180,15 @@ fights them first. They stay on their site. When the event ends, those left join
 | The Wild Awakens | 3 of the nearest lair's unit |
 | Blight | 3 Diseased Corpses |
 | The Sea Recedes | 3 Drowns |
-| The Scaled Kingdom | 2 Lizardman Rangers of the Kingdom, for the first half of the event |
-| The Brood | 3 Giant Spiders |
+| The Kingdom of the Second Sun | 2 Lizardman Rangers of the Kingdom, for the first half of the event |
+| The Court of Silk | 3 Giant Spiders |
 | Volcanic Spring | 2 Fire Elementals |
 | The Blade Returns | 4 Greater Werewolves |
 | The Long Night | 3 Wraiths |
 | Hellfire | 3 demon Champions |
 | Werewolf Moon | 2 Ravenous Werewolves, beside the Alpha |
 | Each Horseman | 2 Wraiths, beside him |
-| The Falling of the Wings | 2 Fire Elementals (the Guardians', not the Host's) |
+| The Falling of the Wings | 2 Fire Elementals of the Seal Guardians |
 | Wrath | 2 demon Champions, beside the Avatar |
 | The Sky Falls | 3 Fire Elementals |
 | The Sundering | 3 Champions |
@@ -226,16 +226,16 @@ dry land. Guards: three Drowns.
 - *Failed:* the sea returns, except under cities. Units move to the nearest land.
 - *Defiler:* research.
 
-**The Scaled Kingdom.** *Start:* the Kingdom rises, as now, in the jungle or marsh nearest the Tomb,
-and garrisons it with two Lizardman Rangers. They are its units, not barbarians: at peace with it, you
-wait for them to leave or go to war.
+**The Kingdom of the Second Sun.** The Slitherking founds up to three cities near the Tomb,
+favoring jungle and marsh. The Kingdom divides the pyramids of Dawn, Zenith and Dusk among them.
+Two extra Lizardman Rangers guard the Tomb for the first half of the event.
 - *Cleansed:* the Kingdom remains, a neutral civilization like any other.
 - *Failed:* it declares war on its nearest neighbor.
 - *Defiler:* the Kingdom offers you peace and open borders, and you get research.
 
-**The Brood.** *Start:* a Spider Nest covers Yggdrasil. Guards: three Giant Spiders.
-- *Failed:* the Brood is born there as a civilization with the Spider Queen, as at 50 now. The second
-  stage at 50 goes, so 50 has an event of its own.
+**The Court of Silk.** A Spider Nest covers Yggdrasil. Three Giant Spiders guard it.
+- On failure, the Spider Queen founds the Court at the nest or the nearest free site. Its two
+  Caravans can establish foreign routes that open Houses of Silk in other civilizations' cities.
 - *Defiler:* research.
 
 **Volcanic Spring.** *Start:* a hill by each of the six largest cities is marked on the map, as now.
@@ -257,12 +257,13 @@ with its own 30 turns, so this one card is half the tally.
 - *Failed:* the Godslayer stays there, for whoever takes it.
 - *Defiler:* takes the Godslayer.
 
-**The Falling of the Wings.** *Start:* the Scorched Host descends beside the Pyre, not beside the
-holiest civilization as now, with Sariel.
+**The Falling of the Wings.** Sariel founds the Republic of Ash beside the Pyre of the Seraphic.
+Two Cinder Angels, eight infantry and two cannons accompany him.
 - *Failed:* Sariel is still alive after 30 turns.
 - *Defiler (at the Pyre):* research.
 
-**The Long Night.** *Start:* -1 food on every tile, and units heal only in cities.
+**The Long Night.** At the start, -1 food on every tile and units heal only in cities.
+- The Kingdom of the Second Sun is exempt while it holds all three pyramids.
 - *While your unit stands at the Mirror:* you are exempt.
 - *Cleansed:* it ends.
 - *Failed:* it lasts for the rest of the game.
@@ -349,6 +350,8 @@ An event was at first only a line in the messages and a tint on the map. How the
 - **Saves** (format 116): each event's site, state, units, named tiles, and end turn. An older save is
   dealt anew the events still ahead of its counter, on features placed then; the ones behind it do
   not count, so its tally is "more than half" of what is left.
+- **Established civilizations** (format 118) keep their troops and cities. The
+  [new equipment and buildings](ARMAGEDDON_CIVS.md#existing-campaigns) take effect on load.
 - **The game option without unique features** leaves out only those without an event.
 - **No Barbarians** leaves out the cards that need them, so some thresholds may have no event. The
   rule is "more than half" for that reason.

@@ -8,6 +8,18 @@
     "type": "AI_DIPLOCOMMENT_DECLARE_WAR",
     "responses": [
       {
+        "leaders": {"LEADER_SARIEL": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SARIEL_DECLARE_WAR"]
+      },
+      {
+        "leaders": {"LEADER_SPIDER_QUEEN": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SPIDER_QUEEN_DECLARE_WAR"]
+      },
+      {
+        "leaders": {"LEADER_SLITHERKING": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SLITHERKING_DECLARE_WAR"]
+      },
+      {
         "leaders": {"LEADER_ALEXIS": true},
         "diplomacy_text": ["AI_DIPLO_DECLARE_WAR_LEADER_CALABIM"]
       },
@@ -281,6 +293,18 @@
     "type": "AI_DIPLOCOMMENT_FIRST_CONTACT",
     "responses": [
       {
+        "leaders": {"LEADER_SARIEL": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SARIEL_FIRST_CONTACT"]
+      },
+      {
+        "leaders": {"LEADER_SPIDER_QUEEN": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SPIDER_QUEEN_FIRST_CONTACT"]
+      },
+      {
+        "leaders": {"LEADER_SLITHERKING": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SLITHERKING_FIRST_CONTACT"]
+      },
+      {
         "leaders": {"LEADER_ALEXIS": true},
         "diplomacy_text": ["AI_DIPLO_FIRST_CONTACT_LEADER_CALABIM"]
       },
@@ -545,6 +569,18 @@
   {
     "type": "AI_DIPLOCOMMENT_REFUSE_TO_TALK",
     "responses": [
+      {
+        "leaders": {"LEADER_SARIEL": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SARIEL_REFUSE_TO_TALK"]
+      },
+      {
+        "leaders": {"LEADER_SPIDER_QUEEN": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SPIDER_QUEEN_REFUSE_TO_TALK"]
+      },
+      {
+        "leaders": {"LEADER_SLITHERKING": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SLITHERKING_REFUSE_TO_TALK"]
+      },
       {
         "leaders": {"LEADER_ALEXIS": true},
         "diplomacy_text": ["AI_DIPLO_REFUSE_TO_TALK_LEADER_CALABIM"]
@@ -811,6 +847,18 @@
     "type": "AI_DIPLOCOMMENT_PEACE",
     "responses": [
       {
+        "leaders": {"LEADER_SARIEL": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SARIEL_PEACE"]
+      },
+      {
+        "leaders": {"LEADER_SPIDER_QUEEN": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SPIDER_QUEEN_PEACE"]
+      },
+      {
+        "leaders": {"LEADER_SLITHERKING": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SLITHERKING_PEACE"]
+      },
+      {
         "leaders": {"LEADER_ALEXIS": true},
         "diplomacy_text": ["AI_DIPLO_PEACE_LEADER_CALABIM"]
       },
@@ -1076,6 +1124,18 @@
     "type": "AI_DIPLOCOMMENT_NO_PEACE",
     "responses": [
       {
+        "leaders": {"LEADER_SARIEL": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SARIEL_NO_PEACE"]
+      },
+      {
+        "leaders": {"LEADER_SPIDER_QUEEN": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SPIDER_QUEEN_NO_PEACE"]
+      },
+      {
+        "leaders": {"LEADER_SLITHERKING": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SLITHERKING_NO_PEACE"]
+      },
+      {
         "leaders": {"LEADER_ALEXIS": true},
         "diplomacy_text": ["AI_DIPLO_NO_PEACE_LEADER_CALABIM"]
       },
@@ -1340,6 +1400,36 @@
   {
     "type": "AI_DIPLOCOMMENT_GREETINGS",
     "responses": [
+      {
+        "leaders": {"LEADER_SARIEL": true},
+        "attitudes": {"ATTITUDE_ANNOYED": true, "ATTITUDE_FURIOUS": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SARIEL_HOSTILE"]
+      },
+      {
+        "leaders": {"LEADER_SARIEL": true},
+        "attitudes": {"ATTITUDE_FRIENDLY": true, "ATTITUDE_PLEASED": true, "ATTITUDE_CAUTIOUS": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SARIEL_GREETINGS"]
+      },
+      {
+        "leaders": {"LEADER_SPIDER_QUEEN": true},
+        "attitudes": {"ATTITUDE_ANNOYED": true, "ATTITUDE_FURIOUS": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SPIDER_QUEEN_HOSTILE"]
+      },
+      {
+        "leaders": {"LEADER_SPIDER_QUEEN": true},
+        "attitudes": {"ATTITUDE_FRIENDLY": true, "ATTITUDE_PLEASED": true, "ATTITUDE_CAUTIOUS": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SPIDER_QUEEN_GREETINGS"]
+      },
+      {
+        "leaders": {"LEADER_SLITHERKING": true},
+        "attitudes": {"ATTITUDE_ANNOYED": true, "ATTITUDE_FURIOUS": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SLITHERKING_HOSTILE"]
+      },
+      {
+        "leaders": {"LEADER_SLITHERKING": true},
+        "attitudes": {"ATTITUDE_FRIENDLY": true, "ATTITUDE_PLEASED": true, "ATTITUDE_CAUTIOUS": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SLITHERKING_GREETINGS"]
+      },
       {
         "leaders": {"LEADER_ALEXIS": true},
         "attitudes": {"ATTITUDE_FRIENDLY": true, "ATTITUDE_PLEASED": true, "ATTITUDE_CAUTIOUS": true},
@@ -2015,6 +2105,18 @@
     "type": "AI_DIPLOCOMMENT_ACCEPT",
     "responses": [
       {
+        "leaders": {"LEADER_SARIEL": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SARIEL_ACCEPT"]
+      },
+      {
+        "leaders": {"LEADER_SPIDER_QUEEN": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SPIDER_QUEEN_ACCEPT"]
+      },
+      {
+        "leaders": {"LEADER_SLITHERKING": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SLITHERKING_ACCEPT"]
+      },
+      {
         "leaders": {"LEADER_ALEXIS": true},
         "diplomacy_text": ["AI_DIPLO_ACCEPT_LEADER_CALABIM"]
       },
@@ -2279,6 +2381,18 @@
   {
     "type": "AI_DIPLOCOMMENT_REJECT",
     "responses": [
+      {
+        "leaders": {"LEADER_SARIEL": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SARIEL_REJECT"]
+      },
+      {
+        "leaders": {"LEADER_SPIDER_QUEEN": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SPIDER_QUEEN_REJECT"]
+      },
+      {
+        "leaders": {"LEADER_SLITHERKING": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SLITHERKING_REJECT"]
+      },
       {
         "leaders": {"LEADER_ALEXIS": true},
         "attitudes": {"ATTITUDE_FRIENDLY": true, "ATTITUDE_PLEASED": true, "ATTITUDE_CAUTIOUS": true},
@@ -3049,6 +3163,18 @@
   {
     "type": "AI_DIPLOCOMMENT_NO_DEAL",
     "responses": [
+      {
+        "leaders": {"LEADER_SARIEL": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SARIEL_NO_DEAL"]
+      },
+      {
+        "leaders": {"LEADER_SPIDER_QUEEN": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SPIDER_QUEEN_NO_DEAL"]
+      },
+      {
+        "leaders": {"LEADER_SLITHERKING": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SLITHERKING_NO_DEAL"]
+      },
       {
         "leaders": {"LEADER_ALEXIS": true},
         "attitudes": {"ATTITUDE_FRIENDLY": true, "ATTITUDE_PLEASED": true, "ATTITUDE_CAUTIOUS": true},
@@ -4027,6 +4153,18 @@
   {
     "type": "AI_DIPLOCOMMENT_THANKS",
     "responses": [
+      {
+        "leaders": {"LEADER_SARIEL": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SARIEL_THANKS"]
+      },
+      {
+        "leaders": {"LEADER_SPIDER_QUEEN": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SPIDER_QUEEN_THANKS"]
+      },
+      {
+        "leaders": {"LEADER_SLITHERKING": true},
+        "diplomacy_text": ["TXT_KEY_DIPLO_SLITHERKING_THANKS"]
+      },
       {
         "leaders": {"LEADER_ALEXIS": true},
         "diplomacy_text": ["AI_DIPLO_THANKS_LEADER_CALABIM"]

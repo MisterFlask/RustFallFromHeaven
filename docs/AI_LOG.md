@@ -21,6 +21,34 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## Cheaper Warriors and Slingers, and full squads (2026-12-30; rules, kept)
+
+The owner asked whether squads made it harder to raise an army early. Measured: the hammers of Warriors
+that take an AI capital in one turn 75% of the time (assaults staged on flat land, over the capitals'
+real garrisons in 16 games of 100 turns, Quick; the last duel build ee8a917d against 7205ae77) were
+185 -> 203 at turn 25, 243 -> 201 at turn 40, and 237 -> 203 at turn 50: about the same in all. What
+changed is the shape: the first soldiers add almost nothing (a starting squad takes a guards-only
+capital 1% of the time; with 1, 2, or 3 more Warriors 11%, 53%, and 95%). Two changes:
+
+- **Auto-sort fills every squad but the last** (docs/ENGAGEMENTS.md, "Squads", has the lab): the AI's
+  stack of 4 at a squad size of 3 fought as 2 + 2.
+- **Warriors and Slingers cost 20 hammers, not 25** (docs/PORTING.md).
+
+Guardrail (seeds 1-16, 6 civilizations, 200 turns, Quick; base, the sort, both):
+
+| | Base | Sort | Both |
+|---|---|---|---|
+| Cities taken between civilizations | 234 | 243 | 229 |
+| Cities barbarians took | 15 | 13 | 6 |
+| Wars declared | 182 | 204 | 185 |
+| Eliminated | 18 | 16 | 16 |
+| Military units a civilization, turn 25 / 50 / 100 | 4.3 / 5.6 / 15.4 | 4.3 / 5.6 / 15.6 | 4.5 / 5.6 / 16.3 |
+| CPU ms a turn | 199 | 186 | 168 |
+
+Read: nothing broad moved. The AI does not turn the cheaper soldiers into more of them before turn 100;
+its counts come from quotas, not from price. Massed squads do not slow the turn here (they did on
+2026-11-23: "Five wrong uses of this game's own rules", item 4).
+
 ## The barbarians split in four, and the Horsemen's attacks (2026-12-30; kept)
 
 The rules change (docs/BARBARIANS.md, "Four factions") moved no pressure: over 24 games to turn 100 (seeds

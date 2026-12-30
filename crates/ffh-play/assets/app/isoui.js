@@ -538,6 +538,7 @@ const RAIL = [
   ["btn-houses", "building_hall_of_kings", "foreign"],
 ];
 const SYSTEM = [
+  ["btn-achievements", "greatpeople"],
   ["btn-tools", "settings"],
   ["btn-save", "save"],
   ["btn-load", "load"],

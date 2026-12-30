@@ -509,3 +509,28 @@ fn escort_of_a_caravan_from_the_unit_panel() {
     assert_eq!(arr(&arr(&row, "caravans")[1], "escorts")[0].get("army"), Some(&Json::from(escort)));
     std::fs::remove_dir_all(root).ok();
 }
+
+#[test]
+fn silk_routes_show_the_partner_and_threshold_in_both_directions() {
+    let (mut s, st, root) = staged("trade-ready");
+    let rival: PlayerId = st.req("rival").unwrap();
+    let (port, capital): (CityId, CityId) = (st.req("port").unwrap(), st.req("capital").unwrap());
+    let (mine, theirs): (RouteId, RouteId) = (st.req("foreign").unwrap(), st.req("theirs").unwrap());
+    s.g.setup.players[rival.idx()].civ = Some(s.g.d.t("CIVILIZATION_BROOD"));
+    let cap_name = view::city_name(&s.g, capital);
+    let port_name = view::city_name(&s.g, port);
+    let available = offers(&s, st.req("caravan").unwrap());
+    let list = arr(&available, "offers");
+    assert!(list.iter().any(|o| text(o, "text").contains(&format!("Court of Silk +100%. House of Silk in {cap_name} at 20% growth."))));
+    s.g.routes[mine].growth = 20;
+    s.g.routes[theirs].growth = 19;
+    s.g.routes[theirs].arrived = true;
+    s.g.trade_refresh_pay();
+    let row = route_row(&s, mine);
+    assert!(text(&row, "growth_text").contains(&format!("House of Silk open in {port_name}.")));
+    assert!(arr(&row, "terms").contains(&Json::from("Court of Silk +100%.")));
+    let incoming = arr(&trade_view(&s), "into");
+    let note = text(&incoming[0], "silk");
+    assert!(note.contains(&format!("House of Silk in {cap_name} at 20% growth.")) && note.contains("+19%"), "{note}");
+    std::fs::remove_dir_all(root).unwrap();
+}

@@ -29,6 +29,7 @@ export function openTools() {
     body: [
       h(
         "div.tools",
+        game && S.view?.achievements ? h("p.dim", "Reveal, the counter, autoplay, and spectating turn achievements off for the rest of this game.") : null,
         game ? item(st.reveal ? "Debug reveal: on" : "Debug reveal: off", "Show the whole map and every unit and city (marked DEBUG REVEAL)", () => setReveal(!st.reveal), { id: "tool-reveal" }) : null,
         game ? item("Inspector…", "The rules engine's own data of a unit, group, city, plot, player, team, deal or info entry", () => openInspector(), { id: "tool-inspect" }) : null,
         game ? item(`Armageddon counter… (${me()?.armageddon ?? 0})`, "Set the Armageddon counter (0 to 100); the map's light and land follow it", () => openArmageddon(), { id: "tool-armageddon" }) : null,

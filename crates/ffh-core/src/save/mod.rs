@@ -313,10 +313,12 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 117: the four wild factions (docs/BARBARIANS.md): `GameSetup::wild`. An older save's barbarian
 ///   player stays the Barbarians, and the Animals, the Devils and the Seal Guardians get new slots;
 ///   the units on the map stay whose they are.
+/// - 118: the Armageddon civilizations (docs/ARMAGEDDON_CIVS.md). New units, buildings, classes,
+///   promotions and a spell shift the types from the cards after them, including city orders.
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 117;
+pub const FORMAT_VERSION: u32 = 118;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -414,6 +416,25 @@ const TYPES_NEW_110: [&str; 6] =
 /// The types format 116 added: the averted victory, and the keywords of the Armageddon events.
 const TYPES_NEW_116: [&str; 4] = ["VICTORY_AVERTED", "KEYWORD_CLEANSE", "KEYWORD_DEFILE", "KEYWORD_AVERTED"];
 
+/// The three Armageddon civilizations' additions, in the groups in `io::types_added`.
+const TYPES_NEW_118: [&str; 40] = [
+    "BUILDINGCLASS_SILK_ATELIER", "BUILDINGCLASS_HOUSE_OF_SILK", "BUILDINGCLASS_PYRAMID_DAWN",
+    "BUILDINGCLASS_PYRAMID_ZENITH", "BUILDINGCLASS_PYRAMID_DUSK", "BUILDINGCLASS_TOMB_LIVING_KING",
+    "BUILDING_SILK_ATELIER", "BUILDING_HOUSE_OF_SILK", "BUILDING_PYRAMID_DAWN",
+    "BUILDING_PYRAMID_ZENITH", "BUILDING_PYRAMID_DUSK", "BUILDING_TOMB_LIVING_KING",
+    "BUILDING_NATIONAL_ARMORY",
+    "PROMOTION_COURT_FINERY", "PROMOTION_SILK_MANTLE", "PROMOTION_WIDOW_FEAST",
+    "PROMOTION_SILK_ROADS", "PROMOTION_EMBALMED", "PROMOTION_DAWN_BLESSING",
+    "PROMOTION_MEDJAY_GUARD", "PROMOTION_ASH_VOLUNTEER", "PROMOTION_OLD_GUARD",
+    "SPELL_GRENADIER_BOMB",
+    "UNITCLASS_SOLAR_PRIEST", "UNITCLASS_ROYAL_MUMMY", "UNITCLASS_GRENADIER",
+    "UNITCLASS_OLD_GUARD", "UNITCLASS_CITIZEN_GUARD",
+    "UNIT_SEAMSTRESS", "UNIT_BLACK_WIDOW", "UNIT_MEDJAY",
+    "UNIT_SOLAR_PRIEST", "UNIT_ROYAL_MUMMY", "UNIT_NATIONAL_GUARD",
+    "UNIT_FUSILIER", "UNIT_GRENADIER", "UNIT_VOLTIGEUR",
+    "UNIT_PEOPLES_CANNON", "UNIT_OLD_GUARD", "UNIT_CITIZEN_GUARD",
+];
+
 /// The ritual format 107 took out, and the number it had: The Draw.
 const PROJECT_GONE_107: (usize, &str) = (14, "PROJECT_THE_DRAW");
 
@@ -436,18 +457,26 @@ pub(crate) const ROLES_ADDED_109: (usize, usize) = (339, 21);
 fn added_since(d: &GameData, name: &str, version: u32) -> bool {
     // (The roles came in two formats: 111's follow the Goblin race.)
     let role = |first| name.starts_with("PROMOTION_ROLE_") && d.t::<PromotionType>(name).idx() >= first;
-    version < 116 && TYPES_NEW_116.contains(&name) || version < 111 && role(ROLES_ADDED_109.0 + ROLES_ADDED_109.1) || version < 110 && TYPES_NEW_110.contains(&name) || version < 109 && role(ROLES_ADDED_109.0)
+    version < 118 && TYPES_NEW_118.contains(&name)
+        || version < 116 && TYPES_NEW_116.contains(&name)
+        || version < 111 && role(ROLES_ADDED_109.0 + ROLES_ADDED_109.1)
+        || version < 110 && TYPES_NEW_110.contains(&name)
+        || version < 109 && role(ROLES_ADDED_109.0)
 }
 
 /// The fingerprint a save of format `version` has with this data: the names later formats changed,
-/// as they were (116: the Armageddon events; 111 and 109: the roles; 110: the goblins; 107: The Draw and the Endless Winter; 103: Hidden Nationality's end).
+/// as they were (118: the event civilizations; 116: the Armageddon events; 111 and 109: the roles;
+/// 110: the goblins; 107: The Draw and the Endless Winter; 103: Hidden Nationality's end).
 fn data_fingerprint_at(d: &GameData, version: u32) -> Vec<FingerprintEntry> {
     let mut v = data_fingerprint(d);
     if version >= FORMAT_VERSION {
         return v;
     }
     // (Only the tables that grew: the other entries are not all tables of names.)
-    for e in v.iter_mut().filter(|e| [UnitType::CLASS, UnitClassType::CLASS, PromotionType::CLASS, VictoryType::CLASS, KeywordType::CLASS].contains(&e.0.as_str())) {
+    for e in v.iter_mut().filter(|e| [
+        UnitType::CLASS, UnitClassType::CLASS, PromotionType::CLASS, VictoryType::CLASS, KeywordType::CLASS,
+        BuildingType::CLASS, BuildingClassType::CLASS, SpellType::CLASS,
+    ].contains(&e.0.as_str())) {
         let names: Vec<_> = d.reg.names_of(&e.0).iter().filter(|n| !added_since(d, n, version)).collect();
         (e.1, e.2) = (names.len() as u32, fnv1a(names.iter().map(|s| s.as_bytes())));
     }
@@ -523,20 +552,37 @@ impl Game {
             return Err(LoadError::UnsupportedVersion { found: version, supported: FORMAT_VERSION });
         }
         let saved = Vec::<FingerprintEntry>::read(&mut r)?;
+        // The Armageddon preview and the wild factions shipped separately as 117.
+        // The preview has the setup of 116 and the card tables of 118. Recognize
+        // it only on a full fingerprint match, including the normal leader check.
+        let matches = |fp: &[FingerprintEntry]| {
+            saved.len() == fp.len() && saved.iter().zip(fp).all(|(a, b)| fingerprint_entry_matches(d, a, b))
+        };
+        let (setup_version, version) = if version == 117 && matches(&data_fingerprint_at(d, 118)) {
+            (116, 118)
+        } else {
+            (version, version)
+        };
         let current = data_fingerprint_at(d, version);
-        if saved.len() != current.len() || saved.iter().zip(&current).any(|(a, b)| !fingerprint_entry_matches(d, a, b)) {
+        if !matches(&current) {
             let msg = match saved.iter().zip(&current).find(|(a, b)| !fingerprint_entry_matches(d, a, b)) {
                 Some((a, b)) => format!("{}: {} types (hash {:016x}) in the save, {} {} types (hash {:016x}) in the data", a.0, a.1, a.2, b.0, b.1, b.2),
                 None => format!("{} tables in the save, {} in the data", saved.len(), current.len()),
             };
             return Err(LoadError::DataMismatch(msg));
         }
-        let mut g = read_game(d, &mut r)?;
+        r.version = setup_version;
+        let setup = Persist::read(&mut r)?;
+        r.version = version;
+        let mut g = read_game(d, setup, &mut r)?;
         if r.remaining() != 0 {
             return Err(LoadError::TrailingData(r.remaining()));
         }
-        if version < 117 {
+        if setup_version < 117 {
             g.split_the_barbarians();
+        }
+        if version < 118 {
+            g.renumber_card_orders(version);
         }
         g.remove_old_aristocracy_yields();
         g.retire_magocracy_wonder();
@@ -574,7 +620,6 @@ impl Game {
             g.give_fixed_roles();
         }
         if version < 110 {
-            g.renumber_card_unit_orders();
             g.make_old_goblins_goblins();
         }
         if version < 112 {
@@ -587,6 +632,9 @@ impl Game {
         }
         if version < 116 {
             g.deal_the_events();
+        }
+        if version < 118 {
+            g.equip_old_event_civilizations();
         }
         g.retire_feasting();
         Ok(g)
@@ -631,6 +679,77 @@ impl Game {
         }
         // (A new player draws its AI's leanings; the game's own draws stay as they were.)
         self.soren_rand = rng;
+    }
+
+    /// Give an existing event civilization access to its new units. The palace's bonuses and
+    /// routes are cached, so apply their changes even to an established capital. Do not rerun
+    /// the event, replace troops, refill treasuries or disturb cities already conquered.
+    fn equip_old_event_civilizations(&mut self) {
+        use crate::ffh::cards::{armageddon_civs::PYRAMIDS, new_civs_2::birth_techs};
+        let d = self.d;
+        for p in self.civ_player_ids() {
+            // A crusade borrows its target's civilization for appearance only.
+            if !self.players[p].alive || self.player_is_host_slot(p) {
+                continue;
+            }
+            let Some(civ) = self.player_get_civilization_type(p) else { continue };
+            let techs = birth_techs(d, civ);
+            if techs.is_empty() {
+                continue;
+            }
+            let team = self.players[p].team;
+            for t in d.techs.keys().filter(|t| techs.contains(t)) {
+                if !self.team_is_has_tech(team, Some(t)) {
+                    self.team_set_has_tech(team, t, true, Some(p), false, false);
+                }
+            }
+            let Some(c) = self.player_get_capital_city(p) else { continue };
+            match d.civilizations[civ].base.type_.as_str() {
+                "CIVILIZATION_SCALED_KINGDOM" => {
+                    let mut cities = self.players[p].cities.clone();
+                    cities.sort_by_key(|&id| id != c);
+                    for (i, name) in PYRAMIDS.iter().enumerate() {
+                        self.city_set_num_real_building(cities[i % cities.len()], d.t(name), 1);
+                    }
+                }
+                "CIVILIZATION_BROOD" => {
+                    let palace = d.t::<BuildingType>("BUILDING_PALACE_BROOD");
+                    let n = self.city_num_active_building(c, palace);
+                    for old in ["BONUS_MANA_NATURE", "BONUS_MANA_DEATH", "BONUS_MANA_SHADOW"] {
+                        self.city_change_free_bonus(c, d.t(old), -n);
+                    }
+                    let loom = &d.buildings[palace];
+                    self.city_change_free_bonus(c, d.t("BONUS_SILK"), self.num_free_bonuses(palace) * n);
+                    self.player_change_trade_routes(p, loom.global_trade_routes * n);
+                    self.city_change_extra_trade_routes(c, loom.trade_routes * n);
+                    self.city_change_foreign_trade_route_modifier(c, loom.foreign_trade_route_modifier * n);
+                }
+                "CIVILIZATION_SCORCHED_HOST" => {
+                    let palace = d.t::<BuildingType>("BUILDING_PALACE_SCORCHED_HOST");
+                    let n = self.city_num_active_building(c, palace);
+                    // The old palace supplied no food. The Arsenal's ovens feed the capital.
+                    let food = YieldType::YIELD_FOOD;
+                    self.city_change_base_yield_rate(c, food, d.buildings[palace].yield_change[food.idx()] * n);
+                    self.city_change_free_bonus(c, d.t("BONUS_MANA_CHAOS"), -n);
+                    self.city_change_free_bonus(c, d.t("BONUS_GUNPOWDER"), self.num_free_bonuses(palace) * n);
+                    // The Armory replaces an Archery Range in the same class.
+                    let range = d.t::<BuildingType>("BUILDING_ARCHERY_RANGE");
+                    for city in self.players[p].cities.clone() {
+                        let has_range = self.cities[city].num_real_building[range] > 0;
+                        if has_range {
+                            self.city_set_num_real_building(city, range, 0);
+                        }
+                        if city == c || has_range {
+                            self.city_set_num_real_building(city, d.t("BUILDING_NATIONAL_ARMORY"), 1);
+                        }
+                    }
+                    if self.city_num_building(c, d.t("BUILDING_SIEGE_WORKSHOP")) == 0 {
+                        self.city_set_num_real_building(c, d.t("BUILDING_SIEGE_WORKSHOP"), 1);
+                    }
+                }
+                _ => {}
+            }
+        }
     }
 
     /// Before format 116 the Armageddon cards were revealed and played, and nothing could be done
@@ -700,12 +819,17 @@ impl Game {
         }
     }
 
-    /// Format 110 added unit types before the cards': the cities' orders to train these, whose
-    /// numbers are plain integers, move up past them.
-    fn renumber_card_unit_orders(&mut self) {
+    /// Units and buildings in a production queue are plain integers, outside their typed
+    /// identifiers' migrations. Account for *all* changes since the saved format.
+    fn renumber_card_orders(&mut self, version: u32) {
         for c in self.cities.ids() {
-            for o in self.cities[c].order_queue.iter_mut().filter(|o| o.order_type == OrderType::ORDER_TRAIN) {
-                o.data1 = io::type_index_since::<UnitType>(o.data1 as usize, |v| v == 110) as i32;
+            for o in &mut self.cities[c].order_queue {
+                let old = o.data1 as usize;
+                o.data1 = match o.order_type {
+                    OrderType::ORDER_TRAIN => io::type_index_since::<UnitType>(old, |v| version < v) as i32,
+                    OrderType::ORDER_CONSTRUCT => io::type_index_since::<BuildingType>(old, |v| version < v) as i32,
+                    _ => continue,
+                };
             }
         }
     }
@@ -1789,8 +1913,7 @@ fn loaded_map_script(name: &str) -> crate::mapgen::MapScriptRef {
     }
 }
 
-fn read_game(d: &'static GameData, r: &mut Reader<'_>) -> Result<Game, LoadError> {
-    let setup: crate::setup::GameSetup = Persist::read(r)?;
+fn read_game(d: &'static GameData, setup: crate::setup::GameSetup, r: &mut Reader<'_>) -> Result<Game, LoadError> {
     let map_script = loaded_map_script(&setup.map_script);
     let mut g = Game {
         d,
@@ -2072,7 +2195,10 @@ mod tests {
         let d = ffh_data::global();
         let changed: Vec<String> =
             data_fingerprint(d).into_iter().zip(data_fingerprint_at(d, 109)).filter(|(now, old)| now != old).map(|(now, _)| now.0).collect();
-        let mut want = [UnitType::CLASS, UnitClassType::CLASS, PromotionType::CLASS, VictoryType::CLASS, KeywordType::CLASS];
+        let mut want = [
+            UnitType::CLASS, UnitClassType::CLASS, PromotionType::CLASS, VictoryType::CLASS, KeywordType::CLASS,
+            BuildingType::CLASS, BuildingClassType::CLASS, SpellType::CLASS,
+        ];
         want.sort();
         let mut changed: Vec<&str> = changed.iter().map(|s| s.as_str()).collect();
         changed.sort();
@@ -2111,6 +2237,150 @@ mod tests {
             let queue: Vec<i32> = h.cities[c].order_queue.iter().map(|o| o.data1).collect();
             assert_eq!(queue, [d.t::<UnitType>("UNIT_WARRIOR").i(), card_units[0].i()], "{version}");
         }
+    }
+
+    #[test]
+    fn a_crusade_against_an_event_civilization_does_not_inherit_its_powers_or_techs() {
+        let mut g = small_game(5);
+        let d = g.d;
+        let mut hosts = Vec::new();
+        for name in ["CIVILIZATION_BROOD", "CIVILIZATION_SCALED_KINGDOM", "CIVILIZATION_SCORCHED_HOST"] {
+            let p = g.crusade_host_slot();
+            g.crusade_activate_host_as(p, d.t(name), "Crusade".to_string());
+            assert!(g.players[p].alive);
+            hosts.push(p);
+        }
+        let mut h = Game::load(d, &legacy_save(&g, 116)).expect("old crusades");
+        for &p in &hosts {
+            let team = h.players[p].team;
+            assert!(d.techs.keys().all(|t| h.teams[team].has_tech[t] == g.teams[team].has_tech[t]));
+        }
+        assert!(!h.is_silk_court(hosts[0]));
+        let p = hosts[1];
+        for name in crate::ffh::cards::armageddon_civs::PYRAMIDS {
+            let class = d.buildings[d.t::<BuildingType>(name)].building_class_type.unwrap();
+            h.players[p].building_class_count[class] = 1;
+        }
+        assert!(!h.second_sun(p));
+    }
+
+    /// The Palace of the Brood in 116 had one of each of three kinds of mana. Its replacement
+    /// supplies Silk and route capacity, even for a Court already on the map.
+    #[test]
+    fn an_established_court_takes_the_royal_loom_once() {
+        let mut g = small_game(5);
+        let d = g.d;
+        let p = PlayerId(0);
+        g.setup.players[p.idx()].civ = Some(d.t("CIVILIZATION_BROOD"));
+        let (x, y) = g.map.xy(g.unit_plot(g.players[p].units[0]));
+        let c = g.player_init_city(p, x, y, true, true);
+        g.city_set_num_real_building(c, d.t("BUILDING_PALACE_BROOD"), 1);
+        let silk = d.t::<BonusType>("BONUS_SILK");
+        let old_mana = ["BONUS_MANA_NATURE", "BONUS_MANA_DEATH", "BONUS_MANA_SHADOW"].map(|s| d.t::<BonusType>(s));
+        for b in old_mana {
+            g.city_change_free_bonus(c, b, 1);
+        }
+        g.city_change_free_bonus(c, silk, -3);
+        g.player_change_trade_routes(p, -2);
+        g.city_change_extra_trade_routes(c, -2);
+        g.city_change_foreign_trade_route_modifier(c, -50);
+        let h = Game::load(d, &legacy_save(&g, 116)).expect("old palace");
+        assert_eq!(h.cities[c].free_bonus[silk], 3);
+        assert!(old_mana.iter().all(|&b| h.cities[c].free_bonus[b] == 0));
+        assert_eq!(h.players[p].trade_routes, g.players[p].trade_routes + 2);
+        assert_eq!(h.cities[c].extra_trade_routes, g.cities[c].extra_trade_routes + 2);
+        assert_eq!(h.cities[c].foreign_trade_route_modifier, g.cities[c].foreign_trade_route_modifier + 50);
+        assert!(h.teams[h.players[p].team].has_tech[d.t::<TechType>("TECH_POISONS")]);
+        assert_eq!(h.players[p].units, g.players[p].units);
+        let bytes = h.save();
+        assert_eq!(Game::load(d, &bytes).unwrap().save(), bytes);
+    }
+
+    #[test]
+    fn an_established_republic_receives_rations_and_gunpowder_once() {
+        let mut g = small_game(5);
+        let d = g.d;
+        let p = PlayerId(0);
+        g.setup.players[p.idx()].civ = Some(d.t("CIVILIZATION_SCORCHED_HOST"));
+        let (x, y) = g.map.xy(g.unit_plot(g.players[p].units[0]));
+        let c = g.player_init_city(p, x, y, true, true);
+        g.city_set_num_real_building(c, d.t("BUILDING_PALACE_SCORCHED_HOST"), 1);
+        // Recreate the format 116 palace and its cached effects.
+        let chaos = d.t::<BonusType>("BONUS_MANA_CHAOS");
+        let powder = d.t::<BonusType>("BONUS_GUNPOWDER");
+        let food = YieldType::YIELD_FOOD;
+        g.city_change_base_yield_rate(c, food, -4);
+        g.city_change_free_bonus(c, powder, -2);
+        g.city_change_free_bonus(c, chaos, 1);
+        let h = Game::load(d, &legacy_save(&g, 116)).expect("old palace");
+        assert_eq!(h.cities[c].base_yield_rate[food.idx()], g.cities[c].base_yield_rate[food.idx()] + 4);
+        assert_eq!(h.cities[c].free_bonus[powder], 2);
+        assert_eq!(h.cities[c].free_bonus[chaos], 0);
+        assert_eq!(h.cities[c].free_bonus[d.t::<BonusType>("BONUS_MANA_FIRE")], 2);
+        for b in ["BUILDING_NATIONAL_ARMORY", "BUILDING_SIEGE_WORKSHOP"] {
+            assert_eq!(h.city_num_active_building(c, d.t(b)), 1);
+        }
+        let bytes = h.save();
+        assert_eq!(Game::load(d, &bytes).unwrap().save(), bytes);
+    }
+
+    /// In 116 and 117 these were the last building and unit. Each crossed all three groups of new
+    /// entries. Check both typed references and the two raw order numbers from a real save.
+    #[test]
+    fn formats_116_and_117_keep_the_later_cards_and_their_production_queues() {
+        let mut g = small_game(5);
+        let d = g.d;
+        let p = PlayerId(0);
+        let (x, y) = g.map.xy(g.unit_plot(g.players[p].units[0]));
+        let c = g.player_init_city(p, x, y, true, true);
+        let tower = d.t::<BuildingType>("BUILDING_THUNDERHEAD_TOWER");
+        let archon = d.t::<UnitType>("UNIT_ARCHON");
+        let u = g.player_init_unit(p, archon, x, y, None, None);
+        g.cities[c].building_production[tower] = 34;
+        g.cities[c].unit_production[archon] = 21;
+        let order = |order_type, data1| crate::structs::OrderData { order_type, data1, data2: -1, save: false, empire: false, muster: None };
+        g.cities[c].order_queue = [order(OrderType::ORDER_CONSTRUCT, 208), order(OrderType::ORDER_TRAIN, 375)].into_iter().collect();
+        for version in [116, 117] {
+            let h = Game::load(d, &legacy_save(&g, version)).unwrap();
+            assert_eq!(h.num_players(), g.num_players() + if version < 117 { 3 } else { 0 });
+            assert_eq!(h.units[u].unit_type, archon);
+            assert_eq!(h.cities[c].building_production, g.cities[c].building_production);
+            assert_eq!(h.cities[c].unit_production, g.cities[c].unit_production);
+            assert_eq!(h.cities[c].order_queue[0].data1, tower.i());
+            assert_eq!(h.cities[c].order_queue[1].data1, archon.i());
+            assert_eq!(h.players[p].building_class_count, g.players[p].building_class_count);
+            assert_eq!(h.players[p].unit_class_count, g.players[p].unit_class_count);
+        }
+    }
+
+    #[test]
+    fn the_armageddon_preview_adds_wild_slots_without_renumbering_its_new_units() {
+        let mut g = small_game(5);
+        let p = PlayerId(0);
+        let (x, y) = g.map.xy(g.unit_plot(g.players[p].units[0]));
+        let fusilier = g.d.t::<UnitType>("UNIT_FUSILIER");
+        let u = g.player_init_unit(p, fusilier, x, y, None, None);
+
+        // Reproduce the two parts of the preview independently of the reader.
+        let mut preview = Writer::new();
+        preview.bytes(MAGIC);
+        preview.bytes(&117u32.to_le_bytes());
+        data_fingerprint_at(g.d, 118).write(&mut preview);
+        preview.legacy = 116;
+        g.setup.write(&mut preview);
+        let mut body = Writer::new();
+        body.legacy = 118;
+        g.setup.write(&mut body);
+        let setup_len = body.buf.len();
+        body.buf.clear();
+        write_game(&g, &mut body);
+        preview.bytes(&body.buf[setup_len..]);
+
+        let h = Game::load(g.d, &preview.into_bytes()).expect("Armageddon preview");
+        assert_eq!(h.num_players(), g.num_players() + 3);
+        assert_eq!(h.units[u].unit_type, fusilier);
+        let bytes = h.save();
+        assert_eq!(Game::load(g.d, &bytes).unwrap().save(), bytes);
     }
 
     #[test]

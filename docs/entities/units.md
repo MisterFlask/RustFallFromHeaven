@@ -178,7 +178,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Valued.** Defense and Attack roles (`production::role_ok`), by attack per hammer (`best_unit`); the tundra bonus is not counted. The Upgrade to Battlemaster cast is FfH's choice by its terms (`casting::ffh_value`: the Battlemaster's worth less the Sons of Asena's, 4 a gold for the 80 gold, plus `ai_weight` 100: positive, so a Sons of Asena casts it at the end of a turn when nothing is worth more); `units::upkeep` also upgrades by the generic route. Measured: before the worker-AI fix, Battlemasters spent 28% of their turns on the worker AI (docs/AI.md, "Unique units in play"); now 0%.
 
 ### Beastman (`UNIT_BEASTMAN`)
-*Melee, tier 1 · 25 hammers · HP 60, attack 30, defense 30, 1 move, +20% city attack, +25% city defense · no tech · Doviello only, replaces the Warrior*
+*Melee, tier 1 · 20 hammers · HP 60, attack 30, defense 30, 1 move, +20% city attack, +25% city defense · no tech · Doviello only, replaces the Warrior*
 
 **What it does.** The Doviello Warrior with a +20% city attack bonus on top of the Warrior's city defense. It takes bronze weapons only. For 40 gold and Bronze Working it becomes a Sons of Asena (Upgrade to Son of Asena); a Doviello Worker or Slave becomes a Beastman for 20 gold. With Octopus Overlords as state religion and a Temple of the Overlords in its city it can turn into a Drown for 60 gold.
 
@@ -196,7 +196,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Valued.** It passes Defense and Attack (`production::role_ok`), and `best_unit` counts its collateral for attackers. It is no `production::siege_engine` (its default AI is `UNITAI_ATTACK`), so neither the siege step nor the siege research takes it for a Catapult. The siege operation's force estimate counts its collateral (`combat_sim::simulate`; the strike itself fights squads on the rules' battle forecast, `campaign::strike_forecast`), and `military::assess` counts each collateral attacker extra when it weighs an assault. As a defender it counts at its defense of 50 (`type_city_defense`), so it is seldom picked as one.
 
 ### Bloodpet (`UNIT_BLOODPET`)
-*Melee, tier 1 · 25 hammers · HP 60, attack 30, defense 30, 1 move, +25% city defense · no tech · Calabim only, replaces the Warrior*
+*Melee, tier 1 · 20 hammers · HP 60, attack 30, defense 30, 1 move, +25% city defense · no tech · Calabim only, replaces the Warrior*
 
 **What it does.** The Calabim Warrior, identical in the field (bronze weapons, +25% city defense), and food for vampires: a unit with the Vampire promotion stacked with a Bloodpet can Feed, sacrificing it to heal by 20%. It upgrades to the Moroi (Axeman line) or the Archer.
 
@@ -505,7 +505,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Valued.** As the Phalanx (`production::role_ok`, `best_unit`; Battlemasters upgrade into it first, `units::upkeep`).
 
 ### Warrior (`UNIT_WARRIOR`)
-*Melee, tier 1 · 25 hammers · HP 60, attack 30, defense 30, 1 move, +25% city defense · no tech · every civilization but the Mercurians, Doviello and Calabim (and the barbarians)*
+*Melee, tier 1 · 20 hammers · HP 60, attack 30, defense 30, 1 move, +25% city defense · no tech · every civilization but the Mercurians, Doviello and Calabim (and the barbarians)*
 
 **What it does.** The starting soldier: attack and defense 30 (HP 60), +25% city defense, bronze weapons only (+10 attack and defense). It upgrades to the Axeman or the Archer. With Octopus Overlords as state religion and a Temple of the Overlords in its city it can become a Drown for 60 gold.
 
@@ -576,7 +576,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 
 **Playing it well.** Its point is the missing building: every new city can train its own garrison at once, which suits the Doviello and Illians' fast, building-light expansion. It is a weaker defender than an Archer for 50% more hammers, so build an Archery Range later in one or two cities for the Longbowmen and upgrade the throwers there.
 
-**AI: Valued.** The Doviello and Illians' early defender: Defense role only (`role_ok`), power 550 for 90 hammers against the Warrior's 375 for 25, so it wins the Defense pick in cities making about 8 hammers or more. Once Bowyers is in, the Longbowman (825) is a 150% gain and `production::enabler_building` builds the Archery Range for it in up to half the cities. It counts as a unique unit for research (`civs::unique_unit_tech_value`). Garrisons are upgraded by city defense power (`units::upkeep`).
+**AI: Valued.** The Doviello and Illians' early defender: Defense role only (`role_ok`), power 550 for 90 hammers against the Warrior's 375 for 20, so it wins the Defense pick in cities making about 8 hammers or more. Once Bowyers is in, the Longbowman (825) is a 150% gain and `production::enabler_building` builds the Archery Range for it in up to half the cities. It counts as a unique unit for research (`civs::unique_unit_tech_value`). Garrisons are upgraded by city defense power (`units::upkeep`).
 
 ### Longbowman (`UNIT_LONGBOWMAN`)
 *Archery, tier 3 · 120 hammers · HP 40, attack 50, defense 36, 1 move, 1 first strike, +25% city and hills defense · Bowyers and an Archery Range · every civilization but the Luchuirp, Khazad and Amurites (Firebow)*
@@ -606,7 +606,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Incidental.** It passes only the Defense role (`role_ok`: `CITY_DEFENSE`, `CITY_COUNTER`), where its power (693 for 120 hammers) loses to the Archer (687 for 60) and the Longbowman; it is trained only in a productive Esus city without an Archery Range. Research values it only as a specialist, by what it adds over the defenders we have, in a city that could train it (`research::unlocks`).
 
 ### Slinger (`UNIT_SLINGER`)
-*Archery, tier 1 · 25 hammers · HP 40, attack 25, defense 20, 1 move · no tech or building · this game's, not FFH2's · every civilization but the Mercurians (the barbarians too) · upgrades to the Archer (the Khazad's and the Luchuirp's Dwarven Slinger)*
+*Archery, tier 1 · 20 hammers · HP 40, attack 25, defense 20, 1 move · no tech or building · this game's, not FFH2's · every civilization but the Mercurians (the barbarians too) · upgrades to the Archer (the Khazad's and the Luchuirp's Dwarven Slinger)*
 
 **What it does.** The archer line's root: it shoots from the middle and rear rows (1 shot from the front, 2 from either back row) with ATK 25, DEF 20, MDEF 18, ACC 95, EVA 5, CRIT 10 and speed 4 on 40 HP, and does 30% more damage to melee units. None of the Archer's extras: no first strike, no city or hills defence, no defensive strike, no first-pass bonus.
 
@@ -916,7 +916,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Directed.** The Clan's explorer: it passes only the Explore role (`role_ok`; power 160), and the capital trains one while a fifth of the home landmass is unknown (`production::decide`, explorer step). It moves by `units::explore`: one safe step a turn toward unrevealed land and goody huts, attacking an adjacent enemy at 75% odds or better, which is how a Goblin may beat a wolf and become a Wolf Rider. With nothing left to explore it joins the army as an attacker.
 
 ### Goblin Slinger (`UNIT_GOBLIN_SLINGER`), Goblin Brawler (`UNIT_GOBLIN_BRAWLER`), Goblin Archer (`UNIT_GOBLIN_ARCHER`), Goblin Chariot (`UNIT_GOBLIN_CHARIOT`)
-*This game's (2026-12-27; docs/PORTING.md, "The Clan's goblins") · Clan of Embers · 25 hammers, tier 1 · 35 hammers, tier 2, Bronze Working, no building · 60 hammers, tier 2 · 120 hammers, tier 3, Siege Workshop, no Horses*
+*This game's (2026-12-27; docs/PORTING.md, "The Clan's goblins") · Clan of Embers · 20 hammers, tier 1 · 35 hammers, tier 2, Bronze Working, no building · 60 hammers, tier 2 · 120 hammers, tier 3, Siege Workshop, no Horses*
 
 **What they do.** The Slinger's, a light melee unit's, the Archer's, and the Chariot's work by goblins: -20% attack, defense, magic, and magic defense, half a soldier each for soldier upkeep, and doubled by the Warrens.
 

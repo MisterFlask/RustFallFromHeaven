@@ -38,6 +38,8 @@ pub struct Sidecar {
     pub moments_tail: Vec<Json>,
     /// The session's AutoMoves rule already fired at this control point (absent: false).
     pub auto_moves_tried: bool,
+    /// A testing aid was used in this game (`UiState::assisted`; absent: false).
+    pub assisted: bool,
     /// The turn report's snapshot, taken at the human's end of turn and not yet diffed (a save
     /// at a turn boundary; absent: none). Presentation only.
     pub report_snapshot: Option<Json>,
@@ -81,6 +83,7 @@ impl Sidecar {
             "messages_tail" => Json::Arr(self.messages_tail.iter().map(log_entry_json).collect()),
             "moments_tail" => Json::Arr(self.moments_tail.clone()),
             "auto_moves_tried" => self.auto_moves_tried,
+            "assisted" => self.assisted,
             "report_snapshot" => self.report_snapshot.clone(),
             "report" => self.report.clone(),
         }
@@ -105,6 +108,7 @@ impl Sidecar {
             messages_tail,
             moments_tail: j.opt_value("moments_tail").map_err(e)?.and_then(Json::as_arr).map(<[Json]>::to_vec).unwrap_or_default(),
             auto_moves_tried: j.get_or("auto_moves_tried", false).map_err(e)?,
+            assisted: j.get_or("assisted", false).map_err(e)?,
             report_snapshot: j.opt_value("report_snapshot").map_err(e)?.filter(|v| !v.is_null()).cloned(),
             report: j.opt_value("report").map_err(e)?.filter(|v| !v.is_null()).cloned(),
         })
@@ -242,6 +246,7 @@ mod tests {
             ],
             moments_tail: vec![crate::jobj! { "t" => 3, "player" => 1, "comment" => 2, "text" => "Hail" }],
             auto_moves_tried: true,
+            assisted: true,
             report_snapshot: Some(crate::jobj! { "turn" => 3 }),
             report: None,
         };
@@ -249,7 +254,7 @@ mod tests {
         // Optional members of version 1 read as their defaults.
         let old = Json::parse(r#"{"v":1,"human":0,"pending_events":[[0,4]],"journal":null,"journal_line":3,"messages_tail":[]}"#).unwrap();
         let old = Sidecar::from_json(&old).unwrap();
-        assert!(!old.auto_moves_tried);
+        assert!(!old.auto_moves_tried && !old.assisted);
         assert!(old.report_snapshot.is_none() && old.report.is_none());
         assert_eq!(old.journal_line, 3, "an older sidecar's `pending_events` is ignored");
         // A message saved without a mark or tag reads as an event with none.

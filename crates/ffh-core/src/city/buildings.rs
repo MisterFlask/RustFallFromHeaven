@@ -431,6 +431,9 @@ impl Game {
             let owner = self.cities[c].owner;
             self.teams[team].building_class_count[building_class] += change;
             self.players[owner].building_class_count[building_class] += change;
+            if crate::ffh::cards::armageddon_civs::PYRAMIDS.contains(&info.base.type_.as_str()) {
+                self.pyramid_changed(owner);
+            }
 
             self.player_change_wonders_score(owner, get_wonder_score(d, building_class) * change);
         }
@@ -1645,7 +1648,8 @@ impl Game {
     /// docs/SIEGES.md).
     pub fn city_guard_muster_change(&self, c: CityId) -> i32 {
         let d = self.d;
-        d.guard_muster_buildings.iter().filter(|&&b| self.city_num_active_building(c, b) > 0).map(|&b| d.buildings[b].guard_muster_change).sum()
+        let dusk = if self.holds_pyramid(self.cities[c].owner, "BUILDING_PYRAMID_DUSK") { 50 } else { 0 };
+        dusk + d.guard_muster_buildings.iter().filter(|&&b| self.city_num_active_building(c, b) > 0).map(|&b| d.buildings[b].guard_muster_change).sum::<i32>()
     }
 
     /// The city has a building with commerce per citizen (`population_commerce`).

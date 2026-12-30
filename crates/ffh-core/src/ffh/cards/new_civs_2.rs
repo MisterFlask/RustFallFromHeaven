@@ -13,12 +13,12 @@
 //! - **Oath of Fealty** (Merchant, II): an enemy a third as strong becomes the caster's vassal.
 //! - **Call the Aifon** (Merchant, II): the Aifon, the caster's vassal on an unowned coast
 //!   ([`aifon_sites`]); their land units walk on water (the civilization's `unit_promotion`).
-//! - **The Scaled Kingdom** (Armageddon, 30), **The Brood** (30) and **The Falling of the Wings**
+//! - **The Kingdom of the Second Sun** (Armageddon, 30), **The Court of Silk** (30) and **The Falling of the Wings**
 //!   (60): the births of their civilizations, called by their events' cards (`deck/doom_cards.rs`),
 //!   each near its event's site.
 //!   Their civilizations have no founder ([`Birth::wild`]): the AI plays them, and they know the
-//!   world's techs. The Falling of the Wings brings the Scorched Host (Bhall's fallen seraphim),
-//!   an iconoclastic evil demon faction descending beside the Pyre of the Seraphic: normal city growth (no Manes), Cinder Angels spawned by the Pyre from razed cities
+//!   world's techs. The Falling of the Wings brings the Republic of Ash, Bhall's
+//!   fallen seraphim and mortal volunteers. They have normal city growth, Cinder Angels spawned by the Pyre from razed cities
 //!   and slain demons or angels, Flames ignited on scorched tiles, religions purged from its
 //!   cities, and deep grudges with the Infernals and the Mercurians.
 
@@ -61,11 +61,11 @@ pub const SCALED_NEIGHBOUR_RANGE: i32 = 6;
 /// The Scaled Kingdom's attitude modifier toward its neighbours.
 pub const SCALED_NEIGHBOUR_ATTITUDE: i32 = -2;
 /// The Giant Spiders the Brood starts with.
-pub const BROOD_SPIDERS: usize = 6;
+pub const BROOD_SPIDERS: usize = 4;
 /// The Scorched Host's starting gold.
-pub const SCORCHED_GOLD: i32 = 200;
+pub const SCORCHED_GOLD: i32 = 300;
 /// Starting population of the Scorched Host's capital.
-pub const SCORCHED_CAPITAL_POP: i32 = 3;
+pub const SCORCHED_CAPITAL_POP: i32 = 5;
 /// Armageddon counter points added when the Scorched Host descends.
 pub const SCORCHED_ARRIVAL_COUNTER: i32 = 5;
 /// Armageddon counter points added per holy city purged or razed by the Scorched Host.
@@ -560,9 +560,23 @@ fn neighbours(g: &Game, p: PlayerId, range: i32) -> Vec<PlayerId> {
     world::civ_players(g).into_iter().filter(|&q| q != p && cities.iter().any(|&c| world::within_range_of_borders(g, q, c, range))).collect()
 }
 
-/// The Scaled Kingdom rises near `at` ([`scaled_sites`]): up to three cities, each with a Palisade and two
-/// Lizardman Rangers, with the Slitherking; it knows the world's techs and those its Rangers need,
-/// and has -2 attitude toward the civilizations whose land is within 6 plots of its cities. Its player; `None` without a free site in the world.
+pub(crate) fn birth_techs(d: &GameData, civ: CivilizationType) -> Vec<TechType> {
+    super::armageddon_civs::starting_techs(d, civ).into_iter().flat_map(|t| tech_with_prereqs(d, t)).collect()
+}
+
+/// New cities may have to feed a garrison before their workers can reclaim the
+/// ground (the Republic even arrives in a ring of Flames). Half a food bar scales
+/// with game speed. Size two also lets a pyramid change hands without auto-razing.
+fn provision_cities(g: &mut Game, p: PlayerId, population: i32) {
+    for c in g.players[p].cities.clone() {
+        g.city_set_population(c, g.cities[c].population.max(population));
+        g.cities[c].food = g.cities[c].food.max(g.city_growth_threshold(c) / 2);
+    }
+}
+
+/// The Kingdom of the Second Sun rises near `at` ([`scaled_sites`]). Divide its three
+/// pyramids among the sites available, even on a crowded map. The Tomb of Sucellus
+/// gets its own two Rangers from the event. No free site in the world means no birth.
 pub fn fire_scaled_kingdom(g: &mut Game, at: PlotIdx) -> Option<PlayerId> {
     let d = g.d;
     let sites = scaled_sites(g, at);
@@ -570,12 +584,15 @@ pub fn fire_scaled_kingdom(g: &mut Game, at: PlotIdx) -> Option<PlayerId> {
         return None;
     }
     let mut b = Birth::wild(d.t("CIVILIZATION_SCALED_KINGDOM"), d.t("LEADER_SLITHERKING"));
-    b.found = sites.iter().map(|&q| city(d, q, &["BUILDING_PALISADE"], &["UNIT_LIZARDMAN_RANGER", "UNIT_LIZARDMAN_RANGER"])).collect();
-    b.hero = Some(unit(d, "UNIT_SLITHERKING"));
-    if let Some(t) = d.units[d.t::<UnitType>("UNIT_LIZARDMAN_RANGER")].prereq_and_tech {
-        b.techs = tech_with_prereqs(d, t);
+    b.found = sites.iter().map(|&q| city(d, q, &["BUILDING_PALISADE"],
+        &["UNIT_MEDJAY", "UNIT_MEDJAY", "UNIT_LIZARDMAN_RANGER", "UNIT_SOLAR_PRIEST", "UNIT_WORKER"])).collect();
+    for (i, pyramid) in super::armageddon_civs::PYRAMIDS.iter().enumerate() {
+        b.found[i % sites.len()].buildings.push(d.t(pyramid));
     }
+    b.hero = Some(unit(d, "UNIT_SLITHERKING"));
+    b.techs = birth_techs(d, b.civ);
     let np = world::birth(g, &b);
+    provision_cities(g, np, 2);
     for q in neighbours(g, np, SCALED_NEIGHBOUR_RANGE) {
         g.players[np].ai_attitude_extra[q] += SCALED_NEIGHBOUR_ATTITUDE;
     }
@@ -590,15 +607,22 @@ pub fn spider_nest(d: &GameData) -> Option<ImprovementType> {
     d.ty::<ImprovementType>("IMPROVEMENT_SPIDER_NEST")
 }
 
-/// The Brood is born at `at`, or on the free site nearest it: a city with six Giant Spiders and the
-/// Spider Queen. Its player; `None` without a free site in the world.
+/// The Court of Silk opens at the Nest or the nearest free site. Cartography lets
+/// it negotiate open borders and two Caravans can start business immediately.
 pub fn fire_brood(g: &mut Game, at: PlotIdx) -> Option<PlayerId> {
     let d = g.d;
     let site = nearest_free_sites(g, at, 1).first().copied()?;
     let mut b = Birth::wild(d.t("CIVILIZATION_BROOD"), d.t("LEADER_SPIDER_QUEEN"));
-    b.found = vec![city(d, site, &[], &["UNIT_BROOD_SPIDER"; BROOD_SPIDERS])];
+    let mut cap = city(d, site, &[], &["UNIT_BROOD_SPIDER"; BROOD_SPIDERS]);
+    for name in ["UNIT_SEAMSTRESS", "UNIT_SEAMSTRESS", "UNIT_BLACK_WIDOW", "UNIT_CARAVAN", "UNIT_CARAVAN", "UNIT_WORKER"] {
+        cap.units.push(unit(d, name));
+    }
+    b.found = vec![cap];
     b.hero = Some(unit(d, "UNIT_SPIDER_QUEEN"));
-    Some(world::birth(g, &b))
+    b.techs = birth_techs(d, b.civ);
+    let np = world::birth(g, &b);
+    provision_cities(g, np, 5);
+    Some(np)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -841,12 +865,9 @@ pub fn scorched_after_battle(g: &mut Game, pyre: &[(PlayerId, usize)], winning_o
     }
 }
 
-/// The Scorched Host descends on the free site nearest `at`, without a founder (the AI plays it; it
-/// knows the world's techs and Iron Working): a size-3 walled capital surrounded by Flames, Sariel,
-/// two Cinder Angels, two Longbowmen, a Settler, a Worker, and [`SCORCHED_GOLD`] gold; +5 Armageddon
-/// counter, on top of the 5 Sariel himself adds while he lives; mutual grudges with the Infernals (-6)
-/// and Mercurians (-6), -4 toward Good, and +2 with the Clan of Embers. Sariel; `None` without a
-/// free site in the world.
+/// The Republic of Ash descends on the free site nearest `at`. Its initial force is
+/// sized for a field stack at AC 60. Sariel himself accounts for another five points
+/// on the counter while alive. Returns Sariel, or `None` without a free site.
 pub fn fire_scorched_host(g: &mut Game, at: PlotIdx) -> Option<UnitId> {
     let d = g.d;
     let scorched = scorched_civ(d)?;
@@ -855,21 +876,22 @@ pub fn fire_scorched_host(g: &mut Game, at: PlotIdx) -> Option<UnitId> {
     let mut cap = city(
         d,
         site,
-        &["BUILDING_WALLS"],
-        &["UNIT_CINDER_ANGEL", "UNIT_CINDER_ANGEL", "UNIT_LONGBOWMAN", "UNIT_LONGBOWMAN", "UNIT_WORKER"],
+        &["BUILDING_WALLS", "BUILDING_NATIONAL_ARMORY", "BUILDING_SIEGE_WORKSHOP"],
+        &[
+            "UNIT_CINDER_ANGEL", "UNIT_CINDER_ANGEL",
+            "UNIT_NATIONAL_GUARD", "UNIT_NATIONAL_GUARD", "UNIT_NATIONAL_GUARD",
+            "UNIT_FUSILIER", "UNIT_FUSILIER", "UNIT_FUSILIER", "UNIT_GRENADIER", "UNIT_VOLTIGEUR",
+            "UNIT_PEOPLES_CANNON", "UNIT_PEOPLES_CANNON", "UNIT_WORKER", "UNIT_WORKER",
+        ],
     );
     cap.units.push(NewUnit { unit: d.t("UNIT_SETTLER"), promotions: vec![d.t("PROMOTION_STARTING_SETTLER")] });
     b.found = vec![cap];
     b.hero = Some(unit(d, "UNIT_SARIEL"));
-    b.techs = tech_with_prereqs(d, d.t("TECH_IRON_WORKING"));
+    b.techs = birth_techs(d, b.civ);
     b.gold = SCORCHED_GOLD;
     b.alignment_attitude = Some((AlignmentType::ALIGNMENT_GOOD, SCORCHED_GOOD_ATTITUDE));
     let np = world::birth(g, &b);
-    for c in g.players[np].cities.clone() {
-        if g.cities[c].population < SCORCHED_CAPITAL_POP {
-            g.city_set_population(c, SCORCHED_CAPITAL_POP);
-        }
-    }
+    provision_cities(g, np, SCORCHED_CAPITAL_POP);
     scorched_diplomacy(g, np);
     // Meteor impact: ignite Flames on unowned or newly claimed passable adjacent land with no rival units.
     for q in plots_within(g, site, 1) {
@@ -889,7 +911,9 @@ pub fn fire_scorched_host(g: &mut Game, at: PlotIdx) -> Option<UnitId> {
     }
     let turn = g.game_turn();
     let xy = g.map.xy(site);
-    g.log.msg_to_at(turn, Audience::Everyone, xy, crate::log::LogMark::City, || "The sky splits in fire: the Scorched Host descends.".to_string());
+    g.log.msg_to_at(turn, Audience::Everyone, xy, crate::log::LogMark::City, || "The sky splits in fire. Sariel proclaims the Republic of Ash.".to_string());
     let sariel = d.t::<UnitType>("UNIT_SARIEL");
-    g.players[np].units.iter().copied().find(|&u| g.units[u].unit_type == sariel)
+    let hero = g.players[np].units.iter().copied().find(|&u| g.units[u].unit_type == sariel)?;
+    g.sariel_escort(hero);
+    Some(hero)
 }

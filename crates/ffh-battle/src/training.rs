@@ -102,6 +102,11 @@ pub struct Skills {
     pub magic: i32,
     pub fire_resist: i32,
     pub poison_resist: i32,
+    /// A Widow can feed on existing poison or follow up a venomous hit in this fight.
+    pub venomous: bool,
+    pub poisoned: bool,
+    pub living: bool,
+    pub widow: bool,
     /// A Witch Hunter's prey, as class bits: it reaches them in any row. (`Fighter::prefer` only
     /// ranks the targets in reach.)
     pub hunt: u64,
@@ -274,7 +279,15 @@ impl Run<'_> {
             Some(A::Reaper) if hp(t) < 50 => 20,
             _ => 0,
         };
-        (100 + extra) as i64
+        // Persistent Poisoned is rolled after combat. Within a fight actual damage
+        // from a venomous opponent marks the target, without another RNG draw.
+        let fighters = &self.f.fighters;
+        let prey = fighters[t].skills;
+        let feast = fighters[h].skills.widow && prey.living && prey.poison_resist < 100
+            && (prey.poisoned || fighters.iter().enumerate().any(|(i, f)| {
+                f.side != fighters[t].side && f.skills.venomous && self.dealt[i * fighters.len() + t] > 0
+            }));
+        (100 + extra + if feast { 50 } else { 0 }) as i64
     }
 
     pub(super) fn forged(&self, h: usize, extra: Extra) -> i32 {

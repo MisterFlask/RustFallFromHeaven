@@ -1351,12 +1351,15 @@ fn build(d: &GameData, u: UnitType) -> Built {
             txt(d, "TXT_KEY_UNIT_BUILDS_FASTER", &[Arg::N(n), Arg::S(&display(d, bonus))])
         });
     }
-    // The XML help (no FfH2 unit has one).
-    mark!(traits);
+    // The live unit card includes the battle section. Use the same battle
+    // prefixes as card_form so situational abilities also appear on the map.
     let help = crate::names::text(d, &base.help);
     if !base.help.is_empty() && help != base.help && !help.trim().is_empty() {
-        b.push_str(NEWLINE);
-        b.push_str(help);
+        for line in help.split(NEWLINE) {
+            mark!(if line.starts_with("In battle, ") || line.starts_with("In battle: ") { battle } else { traits });
+            b.push_str(NEWLINE);
+            b.push_str(line);
+        }
     }
     Built { text: b, marks, abilities, upgrades_to, builds_line }
 }
@@ -1788,6 +1791,21 @@ mod tests {
 
     fn section_of<'a>(c: &'a Card, s: Section) -> &'a [String] {
         c.sections.iter().find(|(x, _)| *x == s).map_or(&[], |(_, l)| l.as_slice())
+    }
+
+    #[test]
+    fn armageddon_units_show_conditional_abilities_on_the_live_battle_card() {
+        let d = ffh_data::global();
+        for (unit, condition) in [
+            ("UNIT_SOLAR_PRIEST", "Sunburst replaces Flare"),
+            ("UNIT_BLACK_WIDOW", "poison attack"),
+            ("UNIT_FUSILIER", "same lane"),
+            ("UNIT_CINDER_ANGEL", "+15 Magic Defense"),
+            ("UNIT_ASHEN_SERAPH", "Cannons"),
+        ] {
+            let c = card(d, d.t(unit));
+            assert!(section_of(&c, Section::Battle).iter().any(|l| l.contains(condition)), "{unit} {:?}", c.sections);
+        }
     }
 
     #[test]

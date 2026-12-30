@@ -90,7 +90,7 @@ lab against a fourth and fifth Warrior (under two-round battles, before the HP w
 | Unit | Class | Combat | Cost | Building | HP / ATK / DEF / MAG / MDEF / ACC / EVA / CRIT / SPD | Rows (front / middle / rear), rank order | Levers | Upgrades to |
 |---|---|---|---|---|---|---|---|---|
 | Militia | `UNITCLASS_MILITIA` | Melee | -1 (starting squad only) | — | 60 / 20 / 20 / 0 / 15 / 90 / 0 / 10 / 4 | 2 strike / 1 strike / 1 strike; front, middle, rear | — | Warrior |
-| Slinger | `UNITCLASS_SLINGER` | Archer | 25 | none | 40 / 25 / 20 / 0 / 18 / 95 / 5 / 10 / 4 | 1 shoot / 2 shoot / 2 shoot; middle, rear, front | +30% damage to melee | Archer |
+| Slinger | `UNITCLASS_SLINGER` | Archer | 20 (25 until 2026-12-30) | none | 40 / 25 / 20 / 0 / 18 / 95 / 5 / 10 / 4 | 1 shoot / 2 shoot / 2 shoot; middle, rear, front | +30% damage to melee | Archer |
 | Mystic (`UNIT_APPRENTICE`) | `UNITCLASS_APPRENTICE` | Adept | 30 | Elder Council | 35 / 30 / 15 / 33 / 37 / 90 / 5 / 5 / 5 (the Adept's) | 1 strike / 1 spell PIERCE / 2 spell PIERCE; rear, middle, front | 50% less damage from archers | Adept |
 | Mender (`UNIT_NOVICE`) | `UNITCLASS_NOVICE` | Disciple | 30 | Herbalist | 35 / 20 / 10 / 0 / 25 / 90 / 5 / 5 / 3 (the Lightbringer's) | 1 strike / 2 heal SWEEP / 2 heal SWEEP; middle, rear, front | heal 45% (the Disciples' 60) | the six Disciples |
 | Scout (changed) | `UNITCLASS_SCOUT` | Recon | 25 | none | as before | as before | +75% damage to adepts and disciples, which it targets first | as before |

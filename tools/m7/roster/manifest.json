@@ -46626,15 +46626,15 @@
  },
  "unit_ashen_seraph": {
   "kind": "unit",
-  "file": "roster/units/unit_ashen_seraph.png",
-  "size": [
-   98,
-   120
-  ],
   "anchor": "canvas bottom-centre on tile centre",
-  "source": "Unit art revision, docs/ART_STYLE_AUDIT.md",
-  "height": 111,
-  "pixel": 1
+  "height": 99,
+  "pixel": 1,
+  "file": "roster/units/unit_ashen_seraph.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   120
+  ]
  },
  "unit_automaton": {
   "kind": "unit",
@@ -46662,15 +46662,15 @@
  },
  "unit_brood_spider": {
   "kind": "unit",
-  "file": "roster/units/unit_brood_spider.png",
-  "size": [
-   100,
-   120
-  ],
   "anchor": "canvas bottom-centre on tile centre",
-  "source": "HD-2D and formation art, December 2026",
-  "height": 70,
-  "pixel": 1
+  "height": 72,
+  "pixel": 1,
+  "file": "roster/units/unit_brood_spider.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   120
+  ]
  },
  "unit_cairn_golem": {
   "kind": "unit",
@@ -46698,15 +46698,15 @@
  },
  "unit_cinder_angel": {
   "kind": "unit",
+  "anchor": "canvas bottom-centre on tile centre",
+  "height": 95,
+  "pixel": 1,
   "file": "roster/units/unit_cinder_angel.png",
+  "source": "Armageddon civilizations, original game art",
   "size": [
    96,
    120
-  ],
-  "anchor": "canvas bottom-centre on tile centre",
-  "source": "Unit art revision, docs/ART_STYLE_AUDIT.md",
-  "height": 99,
-  "pixel": 1
+  ]
  },
  "unit_city_caravan": {
   "kind": "unit",
@@ -46974,15 +46974,15 @@
  },
  "unit_sariel": {
   "kind": "unit",
-  "file": "roster/units/unit_sariel.png",
-  "size": [
-   110,
-   122
-  ],
   "anchor": "canvas bottom-centre on tile centre",
-  "source": "Unit art revision, docs/ART_STYLE_AUDIT.md",
-  "height": 118,
-  "pixel": 1
+  "height": 102,
+  "pixel": 1,
+  "file": "roster/units/unit_sariel.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   104,
+   120
+  ]
  },
  "unit_siege_ballista": {
   "kind": "unit",
@@ -47022,27 +47022,27 @@
  },
  "unit_slitherking": {
   "kind": "unit",
-  "file": "roster/units/unit_slitherking.png",
-  "size": [
-   110,
-   120
-  ],
   "anchor": "canvas bottom-centre on tile centre",
-  "source": "HD-2D and formation art, December 2026",
-  "height": 99,
-  "pixel": 1
+  "height": 97,
+  "pixel": 1,
+  "file": "roster/units/unit_slitherking.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   102,
+   120
+  ]
  },
  "unit_spider_queen": {
   "kind": "unit",
-  "file": "roster/units/unit_spider_queen.png",
-  "size": [
-   142,
-   120
-  ],
   "anchor": "canvas bottom-centre on tile centre",
-  "source": "HD-2D and formation art, December 2026",
-  "height": 103,
-  "pixel": 1
+  "height": 99,
+  "pixel": 1,
+  "file": "roster/units/unit_spider_queen.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   114,
+   120
+  ]
  },
  "unit_sylvarith": {
   "kind": "unit",
@@ -60762,15 +60762,15 @@
  },
  "unit_female_ashen_seraph": {
   "kind": "unit",
-  "file": "roster/units/unit_female_ashen_seraph.png",
-  "size": [
-   102,
-   120
-  ],
   "anchor": "canvas bottom-centre on tile centre",
-  "source": "Unit art revision, docs/ART_STYLE_AUDIT.md",
-  "height": 111,
-  "pixel": 1
+  "height": 99,
+  "pixel": 1,
+  "file": "roster/units/unit_female_ashen_seraph.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   120
+  ]
  },
  "unit_female_chaos_marauder": {
   "kind": "unit",
@@ -60786,15 +60786,15 @@
  },
  "unit_female_cinder_angel": {
   "kind": "unit",
-  "file": "roster/units/unit_female_cinder_angel.png",
-  "size": [
-   108,
-   120
-  ],
   "anchor": "canvas bottom-centre on tile centre",
-  "source": "Unit art revision, docs/ART_STYLE_AUDIT.md",
-  "height": 99,
-  "pixel": 1
+  "height": 95,
+  "pixel": 1,
+  "file": "roster/units/unit_female_cinder_angel.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   120
+  ]
  },
  "unit_female_death_knight": {
   "kind": "unit",
@@ -60891,5 +60891,753 @@
   "source": "Unit art revision, docs/ART_STYLE_AUDIT.md",
   "height": 92,
   "pixel": 1
+ },
+ "leader_slitherking": {
+  "kind": "leader_portrait",
+  "style": "hd",
+  "file": "leaders/leader_slitherking.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   384,
+   384
+  ]
+ },
+ "leader_slitherking_face": {
+  "kind": "leader_portrait",
+  "style": "hd",
+  "file": "leaders/leader_slitherking_face.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   160,
+   160
+  ]
+ },
+ "leader_spider_queen": {
+  "kind": "leader_portrait",
+  "style": "hd",
+  "file": "leaders/leader_spider_queen.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   384,
+   384
+  ]
+ },
+ "leader_spider_queen_face": {
+  "kind": "leader_portrait",
+  "style": "hd",
+  "file": "leaders/leader_spider_queen_face.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   160,
+   160
+  ]
+ },
+ "leader_sariel": {
+  "kind": "leader_portrait",
+  "style": "hd",
+  "file": "leaders/leader_sariel.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   384,
+   384
+  ]
+ },
+ "leader_sariel_face": {
+  "kind": "leader_portrait",
+  "style": "hd",
+  "file": "leaders/leader_sariel_face.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   160,
+   160
+  ]
+ },
+ "unit_seamstress": {
+  "kind": "unit",
+  "anchor": "canvas bottom-centre on tile centre",
+  "height": 78,
+  "pixel": 1,
+  "file": "roster/units/unit_seamstress.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   120
+  ]
+ },
+ "unit_black_widow": {
+  "kind": "unit",
+  "anchor": "canvas bottom-centre on tile centre",
+  "height": 76,
+  "pixel": 1,
+  "file": "roster/units/unit_black_widow.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   120
+  ]
+ },
+ "unit_national_guard": {
+  "kind": "unit",
+  "anchor": "canvas bottom-centre on tile centre",
+  "height": 88,
+  "pixel": 1,
+  "file": "roster/units/unit_national_guard.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   120
+  ]
+ },
+ "unit_fusilier": {
+  "kind": "unit",
+  "anchor": "canvas bottom-centre on tile centre",
+  "height": 92,
+  "pixel": 1,
+  "file": "roster/units/unit_fusilier.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   120
+  ]
+ },
+ "unit_voltigeur": {
+  "kind": "unit",
+  "anchor": "canvas bottom-centre on tile centre",
+  "height": 88,
+  "pixel": 1,
+  "file": "roster/units/unit_voltigeur.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   120
+  ]
+ },
+ "unit_old_guard": {
+  "kind": "unit",
+  "anchor": "canvas bottom-centre on tile centre",
+  "height": 94,
+  "pixel": 1,
+  "file": "roster/units/unit_old_guard.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   120
+  ]
+ },
+ "unit_medjay": {
+  "kind": "unit",
+  "anchor": "canvas bottom-centre on tile centre",
+  "height": 88,
+  "pixel": 1,
+  "file": "roster/units/unit_medjay.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   120
+  ]
+ },
+ "unit_solar_priest": {
+  "kind": "unit",
+  "anchor": "canvas bottom-centre on tile centre",
+  "height": 88,
+  "pixel": 1,
+  "file": "roster/units/unit_solar_priest.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   120
+  ]
+ },
+ "unit_royal_mummy": {
+  "kind": "unit",
+  "anchor": "canvas bottom-centre on tile centre",
+  "height": 86,
+  "pixel": 1,
+  "file": "roster/units/unit_royal_mummy.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   120
+  ]
+ },
+ "unit_grenadier": {
+  "kind": "unit",
+  "anchor": "canvas bottom-centre on tile centre",
+  "height": 92,
+  "pixel": 1,
+  "file": "roster/units/unit_grenadier.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   120
+  ]
+ },
+ "unit_peoples_cannon": {
+  "kind": "unit",
+  "anchor": "canvas bottom-centre on tile centre",
+  "height": 90,
+  "pixel": 1,
+  "file": "roster/units/unit_peoples_cannon.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   98,
+   120
+  ]
+ },
+ "unit_female_national_guard": {
+  "kind": "unit",
+  "anchor": "canvas bottom-centre on tile centre",
+  "height": 88,
+  "pixel": 1,
+  "file": "roster/units/unit_female_national_guard.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   120
+  ]
+ },
+ "ui_building_pyramid_dawn": {
+  "kind": "ui_icon",
+  "fit": 88,
+  "pixel": 0,
+  "file": "ui/ui_building_pyramid_dawn.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   96
+  ]
+ },
+ "ui_building_pyramid_dawn_s": {
+  "kind": "ui_icon",
+  "fit": 58,
+  "pixel": 0,
+  "file": "ui/ui_building_pyramid_dawn_s.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   64,
+   64
+  ]
+ },
+ "ui_building_pyramid_zenith": {
+  "kind": "ui_icon",
+  "fit": 88,
+  "pixel": 0,
+  "file": "ui/ui_building_pyramid_zenith.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   96
+  ]
+ },
+ "ui_building_pyramid_zenith_s": {
+  "kind": "ui_icon",
+  "fit": 58,
+  "pixel": 0,
+  "file": "ui/ui_building_pyramid_zenith_s.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   64,
+   64
+  ]
+ },
+ "ui_building_pyramid_dusk": {
+  "kind": "ui_icon",
+  "fit": 88,
+  "pixel": 0,
+  "file": "ui/ui_building_pyramid_dusk.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   96
+  ]
+ },
+ "ui_building_pyramid_dusk_s": {
+  "kind": "ui_icon",
+  "fit": 58,
+  "pixel": 0,
+  "file": "ui/ui_building_pyramid_dusk_s.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   64,
+   64
+  ]
+ },
+ "ui_building_tomb_living_king": {
+  "kind": "ui_icon",
+  "fit": 88,
+  "pixel": 0,
+  "file": "ui/ui_building_tomb_living_king.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   96
+  ]
+ },
+ "ui_building_tomb_living_king_s": {
+  "kind": "ui_icon",
+  "fit": 58,
+  "pixel": 0,
+  "file": "ui/ui_building_tomb_living_king_s.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   64,
+   64
+  ]
+ },
+ "ui_building_palace_scaled_kingdom": {
+  "kind": "ui_icon",
+  "fit": 88,
+  "pixel": 0,
+  "file": "ui/ui_building_palace_scaled_kingdom.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   96
+  ]
+ },
+ "ui_building_palace_scaled_kingdom_s": {
+  "kind": "ui_icon",
+  "fit": 58,
+  "pixel": 0,
+  "file": "ui/ui_building_palace_scaled_kingdom_s.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   64,
+   64
+  ]
+ },
+ "ui_building_house_of_silk": {
+  "kind": "ui_icon",
+  "fit": 88,
+  "pixel": 0,
+  "file": "ui/ui_building_house_of_silk.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   96
+  ]
+ },
+ "ui_building_house_of_silk_s": {
+  "kind": "ui_icon",
+  "fit": 58,
+  "pixel": 0,
+  "file": "ui/ui_building_house_of_silk_s.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   64,
+   64
+  ]
+ },
+ "ui_building_silk_atelier": {
+  "kind": "ui_icon",
+  "fit": 88,
+  "pixel": 0,
+  "file": "ui/ui_building_silk_atelier.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   96
+  ]
+ },
+ "ui_building_silk_atelier_s": {
+  "kind": "ui_icon",
+  "fit": 58,
+  "pixel": 0,
+  "file": "ui/ui_building_silk_atelier_s.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   64,
+   64
+  ]
+ },
+ "ui_building_palace_brood": {
+  "kind": "ui_icon",
+  "fit": 88,
+  "pixel": 0,
+  "file": "ui/ui_building_palace_brood.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   96
+  ]
+ },
+ "ui_building_palace_brood_s": {
+  "kind": "ui_icon",
+  "fit": 58,
+  "pixel": 0,
+  "file": "ui/ui_building_palace_brood_s.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   64,
+   64
+  ]
+ },
+ "ui_building_national_armory": {
+  "kind": "ui_icon",
+  "fit": 88,
+  "pixel": 0,
+  "file": "ui/ui_building_national_armory.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   96
+  ]
+ },
+ "ui_building_national_armory_s": {
+  "kind": "ui_icon",
+  "fit": 58,
+  "pixel": 0,
+  "file": "ui/ui_building_national_armory_s.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   64,
+   64
+  ]
+ },
+ "ui_building_palace_scorched_host": {
+  "kind": "ui_icon",
+  "fit": 88,
+  "pixel": 0,
+  "file": "ui/ui_building_palace_scorched_host.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   96
+  ]
+ },
+ "ui_building_palace_scorched_host_s": {
+  "kind": "ui_icon",
+  "fit": 58,
+  "pixel": 0,
+  "file": "ui/ui_building_palace_scorched_host_s.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   64,
+   64
+  ]
+ },
+ "ui_spell_grenadier_bomb": {
+  "kind": "ui_icon",
+  "fit": 88,
+  "pixel": 0,
+  "file": "ui/ui_spell_grenadier_bomb.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   96
+  ]
+ },
+ "ui_spell_grenadier_bomb_s": {
+  "kind": "ui_icon",
+  "fit": 58,
+  "pixel": 0,
+  "file": "ui/ui_spell_grenadier_bomb_s.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   64,
+   64
+  ]
+ },
+ "ui_promo_embalmed": {
+  "kind": "ui_icon",
+  "fit": 88,
+  "pixel": 0,
+  "file": "ui/ui_promo_embalmed.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   96
+  ]
+ },
+ "ui_promo_embalmed_s": {
+  "kind": "ui_icon",
+  "fit": 58,
+  "pixel": 0,
+  "file": "ui/ui_promo_embalmed_s.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   64,
+   64
+  ]
+ },
+ "ui_promo_dawn_blessing": {
+  "kind": "ui_icon",
+  "fit": 88,
+  "pixel": 0,
+  "file": "ui/ui_promo_dawn_blessing.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   96
+  ]
+ },
+ "ui_promo_dawn_blessing_s": {
+  "kind": "ui_icon",
+  "fit": 58,
+  "pixel": 0,
+  "file": "ui/ui_promo_dawn_blessing_s.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   64,
+   64
+  ]
+ },
+ "ui_promo_medjay_guard": {
+  "kind": "ui_icon",
+  "fit": 88,
+  "pixel": 0,
+  "file": "ui/ui_promo_medjay_guard.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   96
+  ]
+ },
+ "ui_promo_medjay_guard_s": {
+  "kind": "ui_icon",
+  "fit": 58,
+  "pixel": 0,
+  "file": "ui/ui_promo_medjay_guard_s.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   64,
+   64
+  ]
+ },
+ "ui_promo_scaled_native": {
+  "kind": "ui_icon",
+  "fit": 88,
+  "pixel": 0,
+  "file": "ui/ui_promo_scaled_native.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   96
+  ]
+ },
+ "ui_promo_scaled_native_s": {
+  "kind": "ui_icon",
+  "fit": 58,
+  "pixel": 0,
+  "file": "ui/ui_promo_scaled_native_s.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   64,
+   64
+  ]
+ },
+ "ui_promo_court_finery": {
+  "kind": "ui_icon",
+  "fit": 88,
+  "pixel": 0,
+  "file": "ui/ui_promo_court_finery.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   96
+  ]
+ },
+ "ui_promo_court_finery_s": {
+  "kind": "ui_icon",
+  "fit": 58,
+  "pixel": 0,
+  "file": "ui/ui_promo_court_finery_s.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   64,
+   64
+  ]
+ },
+ "ui_promo_silk_mantle": {
+  "kind": "ui_icon",
+  "fit": 88,
+  "pixel": 0,
+  "file": "ui/ui_promo_silk_mantle.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   96
+  ]
+ },
+ "ui_promo_silk_mantle_s": {
+  "kind": "ui_icon",
+  "fit": 58,
+  "pixel": 0,
+  "file": "ui/ui_promo_silk_mantle_s.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   64,
+   64
+  ]
+ },
+ "ui_promo_widow_feast": {
+  "kind": "ui_icon",
+  "fit": 88,
+  "pixel": 0,
+  "file": "ui/ui_promo_widow_feast.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   96
+  ]
+ },
+ "ui_promo_widow_feast_s": {
+  "kind": "ui_icon",
+  "fit": 58,
+  "pixel": 0,
+  "file": "ui/ui_promo_widow_feast_s.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   64,
+   64
+  ]
+ },
+ "ui_promo_silk_roads": {
+  "kind": "ui_icon",
+  "fit": 88,
+  "pixel": 0,
+  "file": "ui/ui_promo_silk_roads.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   96
+  ]
+ },
+ "ui_promo_silk_roads_s": {
+  "kind": "ui_icon",
+  "fit": 58,
+  "pixel": 0,
+  "file": "ui/ui_promo_silk_roads_s.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   64,
+   64
+  ]
+ },
+ "ui_promo_ash_volunteer": {
+  "kind": "ui_icon",
+  "fit": 88,
+  "pixel": 0,
+  "file": "ui/ui_promo_ash_volunteer.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   96
+  ]
+ },
+ "ui_promo_ash_volunteer_s": {
+  "kind": "ui_icon",
+  "fit": 58,
+  "pixel": 0,
+  "file": "ui/ui_promo_ash_volunteer_s.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   64,
+   64
+  ]
+ },
+ "ui_promo_old_guard": {
+  "kind": "ui_icon",
+  "fit": 88,
+  "pixel": 0,
+  "file": "ui/ui_promo_old_guard.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   96
+  ]
+ },
+ "ui_promo_old_guard_s": {
+  "kind": "ui_icon",
+  "fit": 58,
+  "pixel": 0,
+  "file": "ui/ui_promo_old_guard_s.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   64,
+   64
+  ]
+ },
+ "ui_promo_scorched_wing": {
+  "kind": "ui_icon",
+  "fit": 88,
+  "pixel": 0,
+  "file": "ui/ui_promo_scorched_wing.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   96
+  ]
+ },
+ "ui_promo_scorched_wing_s": {
+  "kind": "ui_icon",
+  "fit": 58,
+  "pixel": 0,
+  "file": "ui/ui_promo_scorched_wing_s.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   64,
+   64
+  ]
+ },
+ "unit_citizen_guard": {
+  "kind": "unit",
+  "anchor": "canvas bottom-centre on tile centre",
+  "height": 88,
+  "pixel": 1,
+  "file": "roster/units/unit_citizen_guard.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   120
+  ]
+ },
+ "unit_brood_caravan": {
+  "kind": "unit",
+  "anchor": "canvas bottom-centre on tile centre",
+  "height": 86,
+  "pixel": 1,
+  "file": "roster/units/unit_brood_caravan.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   98,
+   120
+  ]
+ },
+ "unit_scaled_kingdom_lizardman_ranger": {
+  "kind": "unit",
+  "anchor": "canvas bottom-centre on tile centre",
+  "height": 88,
+  "pixel": 1,
+  "file": "roster/units/unit_scaled_kingdom_lizardman_ranger.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   120
+  ]
+ },
+ "unit_scorched_host_settler": {
+  "kind": "unit",
+  "anchor": "canvas bottom-centre on tile centre",
+  "height": 90,
+  "pixel": 1,
+  "file": "roster/units/unit_scorched_host_settler.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   120
+  ]
+ },
+ "unit_brood_worker": {
+  "kind": "unit",
+  "anchor": "canvas bottom-centre on tile centre",
+  "height": 76,
+  "pixel": 1,
+  "file": "roster/units/unit_brood_worker.png",
+  "source": "Armageddon civilizations, original game art",
+  "size": [
+   96,
+   120
+  ]
  }
 }

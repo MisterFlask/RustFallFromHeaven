@@ -349,6 +349,7 @@ html.iso.hd2d button.title-item {
 }
 html.iso.hd2d #title-new { --emblem: url("iso/ui_newgame.png"); }
 html.iso.hd2d #title-load { --emblem: url("iso/ui_load.png"); }
+html.iso.hd2d #title-achievements { --emblem: url("iso/ui_greatpeople.png"); }
 html.iso.hd2d #title-options { --emblem: url("iso/ui_settings.png"); }
 html.iso.hd2d #title-keys { --emblem: url("iso/ui_help.png"); }
 html.iso.hd2d button.title-item::before {

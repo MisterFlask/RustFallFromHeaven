@@ -639,7 +639,7 @@ implementer's defaults.
 | | | |
 | --- | --- | --- |
 | Aifon: a scallop and its pearl | Amurites: an orrery round a star | Balseraphs: a laughing mask |
-| Bannor: a sword behind a cathedral | Barbarians: a double axe | Brood: a spider on her nest |
+| Bannor: a sword behind a cathedral | Barbarians: a double axe | Court of Silk, a crowned spider over the Royal Loom |
 | Calabim: a brimming chalice | Clan of Embers: a fist with a torch | Dawn Knights: a great helm |
 | Doviello: a howling wolf | Elohim: a bell in its gate | Fey Court: an opening lotus |
 | Free City: a windmill | Free Companies: a coin and swords | Grigori: a clock tower |
@@ -647,7 +647,7 @@ implementer's defaults.
 | Infernals: a devil's maw | Khazad: a dwarf king's face | Kuriotates: a dragon round a tower |
 | Lanun: a galleon on the rocks | Ljosalfar: the world tree | Luchuirp: a golem |
 | Malakim: the sun behind a temple | Mercurians: an angel | Necropolis: a horned skull |
-| Patrians: a great dome | Scaled Kingdom: a cobra on a ziggurat | Scorched Host: a phoenix |
+| Patrians: a great dome | Kingdom of the Second Sun, a solar disk behind a cobra | Republic of Ash, a phoenix over a cannon battery |
 | Sheaim: the Planar Gate | Sidar: an hourglass | Svartalfar: a crescent in thorns |
 
 * Its cards are `city_<civ>_capital_<tier>` and `city_<civ>_capital_walls_<tier>`.
@@ -1026,9 +1026,13 @@ its own flag in its own colour (`assets/app/flags.js`).
   lozenges, a dark foot) and a charge 15 art pixels wide -- the Bannor's sword, the Khazad's hammer
   and anvil, the Lanun's anchor, the Illians' snowflake, the Doviello's claw marks, the
   Svartalfar's spider and so on, the barbarians' skull on a ragged cloth. The old star is the
-  Grigori's, and the flag of every civilization without an entry: the card civilizations have none
-  yet, nor a colour or a dye of their own. `hd2d/dress.js` `bannerKey` draws it into the banner
-  sprite.
+  Grigori's, and the flag of every civilization without an entry. `hd2d/dress.js` `bannerKey`
+  draws it into the banner sprite.
+* **Armageddon standards.** The Kingdom of the Second Sun flies a gold sun and pyramid on
+  teal, the Court of Silk a spindle on purple, and the Republic of Ash a cockade over a red
+  stripe on navy. In battle, `banner.js` draws the same emblems on shorter cloth to fit the
+  leader panels. The field standards use the same designs and the same apparent civilization
+  as the uniforms, including under a disguise.
 * **Recolourable.** The design is drawn from the owner's colour, not painted in fixed ones: the
   field takes it, and `flagOf` keeps the other two apart from it -- a second colour too like the
   field gives way to a darker or paler tone of it, an ink that would not read on it to cream or

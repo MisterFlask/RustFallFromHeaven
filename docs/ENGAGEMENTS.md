@@ -189,7 +189,14 @@ whoever the tile's first unit belongs to.
   hand-set; Auto (`squad_set_auto`); auto-sort (`squad_auto_sort`): the units of the chosen squads
   of one plot, each body's apart, dealt into as few squads as hold them, front-line units (strikes and
   charges) first, strongest first, in snake order (I, II, III, III, II, I, ...) so each squad gets
-  a front, then the other kinds in the auto formation's order, each squad Auto.
+  a front, then the other kinds in the auto formation's order, each squad Auto. **Every squad but
+  the last is full** (the owner's request, 2026-12-30): 4 units at a squad size of 3 stand 3 + 1
+  (they stood 2 + 2), 6 at 5 stand 5 + 1, and the short squad holds the weakest of each kind dealt
+  to it. In the lab (`ffh battles`, 400 runs, old -> new): 4 Warriors take a capital held by its 3
+  Palace Guards in 10% -> 33% of turns, 6 Axemen one held by 5 in 59% -> 93%, losing 282 -> 126
+  hammers. In defence of a field tile it is a trade: 4 Warriors lose the tile to 3 Warriors in 57%
+  -> 17%, but to two squads of 3 in one turn in 83% -> 100%, because the leftover squad fights the
+  second battle.
 - *The attacking squad.* The order names one of the attacker's squads on its plot (its units that
   can attack the plot fight; the others leave their cells empty); without one, the strongest (the
   sum of its fighting units' A against nobody in particular, a large unit's double).
@@ -297,6 +304,16 @@ such). The Fusillade career gives one more there too. Speed is the unit's (below
 plus `ENGAGEMENT_FIRST_STRIKE_SPEED` (2) per first strike and per
 chance first strike rolled at the battle's start (first strikes are speed now; immunity to first
 strikes has no effect in an engagement).
+
+**Republican drill** ([Armageddon civilizations](ARMAGEDDON_CIVS.md)). At deployment
+an angel officer gives gunpowder infantry in the squad +15 Accuracy, +15 Magic Defense and
++1 Speed. Another gunpowder infantry unit in the same lane gives a Fusilier +10 Accuracy.
+An Ashen Seraph adds 20% to the attack of the squad's People's Cannons. Each bonus applies
+once. The formation of the committed fighters sets these bonuses before an ambush, a pull
+or a death. The forecast and battle use the same rule. The plan and replay send each
+fighter's contributions in `calc`. The headlines include drill. The underlying attack and
+magic defense breakdowns keep the unit's own terms. Only the replay includes the results
+of the rolls for chance first strikes.
 
 **Per-unit values** (the owner's requests, 2026-10-31 and 2026-11-06; docs/UNIT_STATS.md).
 Promotions change a unit's stats (`stat_changes`); a missing or out-of-range value warns. One
