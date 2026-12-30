@@ -200,11 +200,19 @@ fn kill_pct(g: &Game, p: PlayerId, defs: &[UnitId], q: PlotIdx) -> i32 {
     }
 }
 
+/// A battle wears a plot's defenders down ([`Rule::Wear`]) when it is expected to kill at least this many
+/// of them (hundredths of a unit).
+const WEAR_MIN_X100: i32 = 50;
+
 /// What a field attack is decided against.
 #[derive(Copy, Clone, Debug)]
 pub(crate) enum Rule {
     /// The field rule ([`field_rule`]).
     Field { city: bool, capture: bool, fought: bool, hurt: bool },
+    /// The field rule for a plot there are more turns to take (the guards of a seal's site): also when a
+    /// battle wears them down, at no more than half their losses for us ([`WEAR_MIN_X100`]). A plot the
+    /// stack does not clear in one turn it clears in two.
+    Wear,
     /// A single unit's attack at a bar of its own (`units::attack_adjacent`: an explorer, a
     /// sortie), per mille of the chance the plot falls.
     Bar(i32),
@@ -215,6 +223,7 @@ impl Rule {
     fn bars(self) -> Vec<i32> {
         match self {
             Rule::Field { city: true, capture: true, fought: false, .. } => vec![CAPTURE_BAR],
+            Rule::Wear => vec![TAKE_BAR, TRADE_BAR],
             Rule::Field { hurt, .. } => vec![if hurt { TAKE_BAR_HURT } else { TAKE_BAR }, TRADE_BAR],
             Rule::Bar(b) => vec![b],
         }
@@ -231,6 +240,7 @@ pub(crate) fn field_rule(e: &crate::forecast::Est, kill_pct: i32, rule: Rule) ->
     match rule {
         Rule::Field { city: true, capture: true, fought: false, .. } => e.p_take >= CAPTURE_BAR,
         Rule::Field { hurt, .. } => e.p_take >= if hurt { TAKE_BAR_HURT } else { TAKE_BAR } || e.p_take >= TRADE_BAR && trade,
+        Rule::Wear => e.p_take >= TAKE_BAR || e.p_take >= TRADE_BAR && trade || e.enemy_lost_x100 >= WEAR_MIN_X100 && e.enemy_lost_x100 >= 2 * e.own_lost_x100,
         Rule::Bar(b) => e.p_take >= b,
     }
 }
@@ -407,13 +417,13 @@ fn old_field(g: &Game, grp: GroupId, q: PlotIdx, city: bool, capture: bool, foug
 /// [`assault`] on the forecast (switch `FORECAST`): each attack is one engagement of the pool on
 /// the group's plot (the formation, then its reserve on the next order), decided before each on
 /// the forecast of the battles the units left there fight this turn ([`field_call`]).
-fn assault_forecast(g: &mut Game, v: &View, grp: GroupId, q: PlotIdx) -> bool {
+fn assault_forecast(g: &mut Game, v: &View, grp: GroupId, q: PlotIdx, wear: bool) -> bool {
     let p = v.p;
     let mut fought = false;
     let city = g.map.plots[q].plot_city.is_some();
     let Some(head) = g.group_get_head_unit(grp) else { return false };
     let from = g.unit_plot(head);
-    let rule = |fought: bool| Rule::Field { city, capture: false, fought, hurt: false };
+    let rule = |fought: bool| if wear { Rule::Wear } else { Rule::Field { city, capture: false, fought, hurt: false } };
     let first = field_call(g, v, p, &pool_attack(g, p, from, q), q, rule(false), Some("assault"), || old_field(g, grp, q, city, false, false, false, true));
     if g.telemetry.on() {
         if let Some(s) = field_sim(g, grp, q) {
@@ -497,7 +507,7 @@ fn assault_forecast(g: &mut Game, v: &View, grp: GroupId, q: PlotIdx) -> bool {
 /// Attack plot `q` with the group until it falls or the odds turn bad. True if we fought.
 pub fn assault(g: &mut Game, v: &View, grp: GroupId, q: PlotIdx) -> bool {
     if forecast_on(g, v.p) {
-        return assault_forecast(g, v, grp, q);
+        return assault_forecast(g, v, grp, q, false);
     }
     let mut fought = false;
     let city = g.map.plots[q].plot_city.is_some();
@@ -579,6 +589,7 @@ pub fn assault(g: &mut Game, v: &View, grp: GroupId, q: PlotIdx) -> bool {
 fn may_be_taken_in(g: &Game, o: GroupId) -> bool {
     alive(g, o)
         && g.groups[o].activity_type != ActivityType::ACTIVITY_HEAL
+        && !crate::doom_sites::is_squad(g, o)
         && g.group_get_head_unit(o).is_some_and(|h| is_army_unit(g, h))
         && g.groups[o].units.iter().all(|&u| is_army_unit(g, u) || g.unit_is_hero(u) || crate::magic::arcane(g, u))
         && !group_army(g, o).is_some_and(|a| !g.armies[a].muster_picks.is_empty())
@@ -600,7 +611,7 @@ fn group_army(g: &Game, o: GroupId) -> Option<ArmyId> {
 /// (`raid_wars::parties`, while a raid war is on): taken into another army's group, the party was
 /// dissolved on its way and its raid war ended quiet (docs/AI_LOG.md, "The raiding party's walk,
 /// continued").
-fn merge_here(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx) {
+pub(crate) fn merge_here(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx) {
     if g.groups[grp].units.len() >= MAX_STACK {
         return;
     }
@@ -1628,7 +1639,7 @@ fn hunt(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
 
 /// Stack `grp`, led by `u`, attacks what stands on `q` (known, at war with us) when the forecast says
 /// go, or walks next to it for that within `turns` turns. True when its turn went to it.
-pub(crate) fn go_for(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, q: PlotIdx, turns: i32) -> bool {
+pub(crate) fn go_for(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, q: PlotIdx, turns: i32, wear: bool) -> bool {
     let here = g.unit_plot(u);
     let ((qx, qy), (x, y)) = (g.map.xy(q), g.map.xy(here));
     let adjacent = g.plot_distance(x, y, qx, qy) <= 1;
@@ -1640,13 +1651,17 @@ pub(crate) fn go_for(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, q: Plo
     }
     let attacks: crate::forecast::Attacks = if adjacent { pool_attack(g, v.p, here, q) } else { vec![(atts, from)] };
     let city = g.map.plots[q].plot_city.is_some();
-    let rule = Rule::Field { city, capture: false, fought: false, hurt: false };
+    let rule = if wear { Rule::Wear } else { Rule::Field { city, capture: false, fought: false, hurt: false } };
     if !field_call(g, v, v.p, &attacks, q, rule, Some("hunt"), || old_field(g, grp, q, city, false, false, false, true)).go {
         return false;
     }
     v.target_claims.push((q, grp));
     if adjacent {
-        assault(g, v, grp, q);
+        if wear && forecast_on(g, v.p) {
+            assault_forecast(g, v, grp, q, true);
+        } else {
+            assault(g, v, grp, q);
+        }
     } else {
         move_to(g, grp, from, 0);
     }
@@ -2101,6 +2116,9 @@ mod tests {
         assert!(!field_rule(&est(TRADE_BAR, 100, 90), 100, field(false)));
         assert!(field_rule(&est(TRADE_BAR, 100, 90), RAIDER_KILL_PCT, field(false)));
         assert!(!field_rule(&est(TRADE_BAR - 1, 0, 200), RAIDER_KILL_PCT, field(false)));
+        // With turns to spare (a seal's guards), a battle that clears nothing but costs them twice ours goes on.
+        assert!(field_rule(&est(0, 25, 85), 100, Rule::Wear) && !field_rule(&est(0, 25, 85), 100, field(false)));
+        assert!(!field_rule(&est(0, 200, 90), 100, Rule::Wear) && !field_rule(&est(0, 0, 40), 100, Rule::Wear));
         // A city to capture: when it falls; once fought, as any attack.
         let capture = |fought| Rule::Field { city: true, capture: true, fought, hurt: false };
         assert!(!field_rule(&est(CAPTURE_BAR - 1, 0, 200), 100, capture(false)));

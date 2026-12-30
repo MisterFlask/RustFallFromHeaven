@@ -21,6 +21,33 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## The Elohim's seal squad (2026-12-30; kept)
+
+**Counted first** (8 AI games, seeds 11-18, six civilizations with the Elohim and the Sheaim): the Elohim
+restored 0 of 64 seals. Their army groups spent about 1% of their turns on seals while one was failing,
+40% on sieges and 27% idle. Why, by tracing every refusal:
+
+- **No way there.** Most sites stand on another landmass (in four games traced, 24 of 28 seals), and a
+  stack only looked for a way by land. This was the usual refusal, stacks of 7 and 8 included.
+- **Asked to clear the site in one turn.** The field rule declines a battle that does not take the plot
+  this turn: 2 Axemen forecast to kill 0.85 of 3 Lions for 0.25 of their own declined, for any
+  civilization. A site is held for 20 turns.
+- **Right refusals.** 8 Axemen and Archers against 4 Greater Werewolves: 2.4 lost for 0.9.
+- **The wish.** Once Armageddon was locked in, the Elohim weighed harm and reward as anyone, and broke seals.
+
+**Changed:** the Elohim always restore and the Sheaim always break (their golden age pays for it); a site's
+guards may be worn down over turns (`Rule::Wear`, every civilization, seals only); one seal squad of the
+Elohim that serves no war and goes by land or in boats (`doom_sites::squad`).
+
+**Found on the way:** the squad vanished every few turns. `units::finalize` gave it a skip order, which
+cleared the saved mission it is known by; and at sea any warship in sight turned it back.
+
+**The same games after:** the Elohim restored 4 seals (one each in 4 games; two of the 8 games see them
+dead before it matters, as before) and broke none. No game averted Armageddon, which is meant to be rare.
+Left as it is: squads that arrive are often too weak for the guards from the counter's 50 on (4 Greater
+Werewolves, 3 demon Champions). A stronger squad is a question of what the Elohim train, not of effort.
+No squad set out before the counter was near 40; why the first two seals get none was not traced.
+
 ## Armageddon events have sites to hold (2026-12-29; kept, not measured)
 
 A rules change (docs/ARMAGEDDON_EVENTS.md) and the AI's answer to it (`doom_sites.rs`; docs/AI.md,

@@ -290,13 +290,15 @@ timer, so the Winter has a clock of its own:
 The AI has a reasonable part in each event (docs/AI.md, "Armageddon events"); it is not tuned or
 measured (CLAUDE.md).
 
-- **Which way:** the Elohim and the leader on score cleanse. The demonic side defiles. Everyone else
+- **Which way:** the Elohim always cleanse and the Sheaim always defile. The leader on score cleanses.
+  The rest of the demonic side defiles. Everyone else
   cleanses an event that would hurt it more than most, and otherwise defiles if it can get there first.
   Once Armageddon is locked in, everyone weighs only the harm and the reward.
 - **Going there:** the site is a target for one squad when the battle forecast says it wins and it
   arrives in time. The final event is a target for the main army of both sides.
-- **Elohim:** city sites near the eight features score higher from turn 1, and each event has a squad
-  on its way before it starts. `HoldBack` and `Outlast` stay, for the road by the counter.
+- **Elohim:** city sites near the eight features score higher from turn 1, and one
+  squad of theirs serves only the seals: it goes to the next one it can reach, by land or in boats,
+  before it starts to fail. `HoldBack` and `Outlast` stay, for the road by the counter.
 - **War over a site:** only for the final event, at first.
 
 ## 9. What the player sees

@@ -5364,9 +5364,11 @@ How it got there (same 24 full games; decided / cultural + domination / mean dec
 ## Armageddon events (`doom_sites.rs`)
 
 Given with the rules (docs/ARMAGEDDON_EVENTS.md) on 2026-12-29, under "a rules change gets something
-reasonable": not measured. Tests: in the module.
+reasonable"; the Elohim's part was counted in played games on 2026-12-30 (docs/AI_LOG.md, "The Elohim's
+seal squad"). Tests: in the module.
 
-- **Which way** (`wish`): the Elohim and the leader on score cleanse; the demonic side defiles; anyone
+- **Which way** (`wish`): the Elohim always cleanse and the Sheaim always defile, for the golden age. Of
+  the others the leader on score cleanses; the demonic side defiles; anyone
   else cleanses what would hurt it and otherwise defiles for the reward. Once Armageddon can no longer
   be averted everyone weighs only the harm and the reward.
 - **Acting:** a unit that stands on a site begins the act the civilization wishes and holds
@@ -5375,8 +5377,17 @@ reasonable": not measured. Tests: in the module.
   battle forecast says go and it can be there in time. The final event comes before a war's targets in
   the army's chain (`military.rs`, `JobKind::DoomSite`); the others only before hunting, for a stack
   without an operation.
+- **Wearing guards down** (`Rule::Wear` in `military.rs`): with turns to spare, a stack also attacks a site
+  when the battle is expected to kill at least half a unit and twice what it loses, though it does not
+  clear the site that turn.
 - **The Elohim** know the sites: city sites near them score higher (`site_value`), and a stack waits
   beside one whose event is about to start.
+- **The Elohim's seal squad** (`squad`): one group, known by its saved mission (`SQUAD_TAG`), that no
+  operation and no defence plan counts. It forms in a city of theirs with at least 4 free fighters, no
+  city in peril, when it is time to set out for the next seal it can reach by land or in boats. It goes
+  first to a failing seal it can still save, else beside the next one due; it fights the guards,
+  restores the seal, and goes on to the next from there. With no seal to go to it is a stack like any
+  other. What it does is telemetry decision `doom_site` `squad`.
 - **War over a site:** only for the final event, by a stack next to it that is half again as strong as
   the unit there (`fight_for_the_final`).
 

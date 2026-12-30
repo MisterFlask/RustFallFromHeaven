@@ -3,16 +3,19 @@
 //! `military::army`'s chain). Given with the rules, not measured (docs/AI.md, "How AI changes are
 //! checked": a rules change gets something reasonable).
 //!
-//! - **Which way.** Whoever would win an averted Armageddon today (the Elohim, and the best score
+//! - **Which way.** The Elohim restore every seal and the Sheaim break every one, for the golden age.
+//!   Whoever would win an averted Armageddon today (the Elohim, and the best score
 //!   beside them) cleanses while it can still be averted. The demonic side defiles. Everyone else
 //!   cleanses an event that would hurt it more than most, and defiles the others for the reward.
 //! - **One stack an event**, the first free one within reach that arrives in time and whose battle
 //!   forecast against what stands there says go (`military::go_for`). A stack of a campaign and an
 //!   army that musters go only for the final event.
-//! - **The Elohim** know the sites, and have a stack beside one before its event starts.
+//! - **The Elohim** know the sites, and have a stack beside one before its event starts. One stack of
+//!   theirs, the seal squad ([`squad`]), serves only the seals, by land and in boats.
 //! - **War** over a site only for the final event, on a civilization whose unit is on it and wants
 //!   it to end the other way ([`fight_for_the_final`]).
 
+use ffh_core::defs::*;
 use ffh_core::deck::doom::{ACT_TURNS, FINAL};
 use ffh_core::deck::doom_cards as cards;
 use ffh_core::deck::doom::DoomState;
@@ -73,6 +76,12 @@ fn harm(g: &Game, p: PlayerId, i: usize) -> i64 {
 
 /// How `p` wants event `i` to end (module comment).
 pub fn wish(g: &Game, p: PlayerId, i: usize) -> Wish {
+    // (The golden age: the Elohim restore every seal, the Sheaim break every one.)
+    match g.doom_end_golden_age(p) {
+        Some(DoomState::Cleansed) => return Wish::Cleanse,
+        Some(DoomState::Failed) => return Wish::Defile,
+        _ => {}
+    }
     let sides = g.player_sides(p);
     if sides.demonic && !sides.mortal {
         return Wish::Defile;
@@ -148,8 +157,7 @@ pub fn act(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, later: bool) -> 
 /// Does event `i` start within the turns a stack walks to it, as far as the counter's rise tells?
 fn starts_soon(g: &Game, i: usize) -> bool {
     let s = &g.doom.slots[i];
-    // (A third of the clock's turns, as `victory::turns_to_100_likely`.)
-    s.state == DoomState::Waiting && (s.threshold - g.get_global_counter()).max(0) * g.doom_clock_turns() / 300 <= REACH_TURNS
+    s.state == DoomState::Waiting && due_in(g, i) <= REACH_TURNS
 }
 
 /// The Elohim's stack goes next to the site of event `i` and waits there: whoever stands on the site
@@ -224,11 +232,228 @@ fn see_to(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, i: usize) -> bool
 
 /// Attack what stands on `q`, for event `i`, within `turns`.
 fn fight(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, i: usize, q: PlotIdx, turns: i32) -> bool {
-    if !go_for(g, v, grp, u, q, REACH_TURNS.min(turns)) {
+    if !go_for(g, v, grp, u, q, REACH_TURNS.min(turns), turns > 1) {
         return false;
     }
     g.tel_decision(v.p, "doom_site", "fight", "go", i as i64, String::new);
     true
+}
+
+// ----------------------------------------------------------------------------
+// The Elohim's seal squad
+// ----------------------------------------------------------------------------
+
+/// The saved mission of the squad's group (with the seal's site): no other AI order uses it.
+const SQUAD_TAG: MissionAIType = MissionAIType::MISSIONAI_GUARD_TRADE_NET;
+/// The fighters a squad sets out with, at least; below [`SQUAD_FULL`] it takes in the stacks it meets.
+const SQUAD_MIN: usize = 4;
+const SQUAD_FULL: usize = 6;
+/// The turns before a seal is due that the squad means to be there: the counter jumps.
+const LEAD_TURNS: i32 = 8;
+/// The plots beside a site a way is asked to.
+const PLOTS_ASKED: usize = 3;
+
+/// Is `grp` the Elohim's seal squad?
+pub fn is_squad(g: &Game, grp: GroupId) -> bool {
+    g.groups.contains(grp) && g.groups[grp].ai_mission_ai_type == Some(SQUAD_TAG)
+}
+
+fn fighters(g: &Game, grp: GroupId) -> usize {
+    g.groups[grp].units.iter().filter(|&&u| g.unit_can_hold_site(u)).count()
+}
+
+/// Ends the squad's turn, its tag saved last (an order clears it).
+pub(crate) fn keep_squad(g: &mut Game, grp: GroupId, site: PlotIdx) {
+    if !crate::units::alive(g, grp) {
+        return;
+    }
+    // (One turn of a move at a time, as `reserves::end_turn`.)
+    if !g.groups[grp].mission_queue.is_empty() && !g.group_ready_to_move(grp, false) {
+        g.group_clear_mission_queue(grp);
+    }
+    if g.group_ready_to_move(grp, true) {
+        crate::units::skip(g, grp);
+    }
+    tag_squad(g, grp, site);
+}
+
+/// Saves with `grp` that it is the squad, bound for `site`.
+pub(crate) fn tag_squad(g: &mut Game, grp: GroupId, site: PlotIdx) {
+    if crate::units::alive(g, grp) {
+        g.group_ai_set_mission_ai(grp, Some(SQUAD_TAG), Some(site), None);
+    }
+}
+
+/// Group `grp`'s turn if it is the Elohim's seal squad, or becomes it: one group of theirs that serves
+/// no war. It goes to the next seal it can reach, by land or in boats, waits beside it, clears what
+/// guards it and restores it, then goes on to the next. It is formed in a city of ours in no danger when
+/// it is time to set out for a seal, and serves as any stack while it waits at home. True when its turn
+/// is over.
+pub(crate) fn squad(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
+    let p = v.p;
+    if v.barbarian || !g.player_is_elohim(p) || g.groups[grp].ai_group_attack {
+        return false;
+    }
+    let here = g.unit_plot(u);
+    let member = is_squad(g, grp);
+    if !member && (g.players[p].groups.iter().any(|&o| is_squad(g, o)) || !may_form(g, v, grp, here)) {
+        return false;
+    }
+    let home = g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == p);
+    if member && fighters(g, grp) < SQUAD_FULL || !member {
+        crate::military::merge_here(g, v, grp, here);
+    }
+    // At home: under attack, or too few, or nothing to set out for, it is a stack like any other.
+    let stands_down = home && (v.peril.iter().any(|&(q, _)| q == here) || fighters(g, grp) < SQUAD_MIN);
+    let next = if stands_down || fighters(g, grp) == 0 { None } else { next_seal(g, v, grp, here, home) };
+    let Some((i, goal, way)) = next else {
+        if member {
+            crate::trace!(g, p, "seal squad {:?} ({} fighters) at {:?} stands down{}", grp, fighters(g, grp), g.map.xy(here), if stands_down { " at home" } else { ": no seal to go to" });
+            g.group_ai_set_mission_ai(grp, None, None, None);
+        }
+        return false;
+    };
+    let site = g.doom.slots[i].site.expect("a seal's site");
+    let u = g.group_get_head_unit(grp).unwrap_or(u);
+    if !member {
+        crate::trace!(g, p, "seal squad {:?} ({} units) sets out from {:?} for {} at {:?}", grp, g.groups[grp].units.len(), g.map.xy(here), g.doom_slot_name(i), g.map.xy(site));
+        g.tel_decision(p, "doom_site", "squad", "forms", g.groups[grp].units.len() as i64, String::new);
+    }
+    let turns = g.doom_turns_left(i).unwrap_or(0);
+    if g.doom.slots[i].running() {
+        if here == site && !g.plot_is_water(here) {
+            if let Some(best) = holder(g, grp) {
+                if g.unit_doom_act(best, false).is_ok() {
+                    g.tel_decision(p, "doom_site", "squad", "restores", i as i64, String::new);
+                }
+            }
+            keep_squad(g, grp, site);
+            return true;
+        }
+        let (gx, gy) = g.map.xy(goal);
+        let (x, y) = g.map.xy(here);
+        let fights = !occupants(g, p, goal).0.is_empty();
+        if fights && g.plot_distance(x, y, gx, gy) <= 1 && !g.plot_is_water(here) {
+            if go_for(g, v, grp, u, goal, 1, turns > 1) {
+                g.tel_decision(p, "doom_site", "squad", "fights", i as i64, String::new);
+            } else {
+                crate::trace!(g, p, "seal squad {:?} ({} fighters) waits beside {}: {} guards too strong", grp, fighters(g, grp), g.doom_slot_name(i), occupants(g, p, goal).0.len());
+                g.tel_decision(p, "doom_site", "squad", "guards_too_strong", i as i64, String::new);
+                hold(g, grp);
+            }
+            keep_squad(g, grp, site);
+            return true;
+        }
+    }
+    match way {
+        Some((to, flags)) if to != here => {
+            crate::trace!(g, p, "seal squad {:?} at {:?} goes to {:?} for {}", grp, g.map.xy(here), g.map.xy(to), g.doom_slot_name(i));
+            g.tel_decision(p, "doom_site", "squad", if flags & MOVE_BOATS != 0 { "boats" } else { "walks" }, i as i64, String::new);
+            move_to(g, grp, to, flags);
+            // (There with its moves unspent: it starts at once.)
+            if crate::units::alive(g, grp) && g.group_plot(grp) == Some(site) {
+                if let Some(best) = holder(g, grp) {
+                    let _ = g.unit_doom_act(best, false);
+                }
+            }
+        }
+        _ => {
+            let why = if g.doom.slots[i].running() { "site_held" } else { "not_yet" };
+            crate::trace!(g, p, "seal squad {:?} waits beside {}: {why}", grp, g.doom_slot_name(i));
+            g.tel_decision(p, "doom_site", "squad", why, i as i64, String::new);
+            hold(g, grp);
+        }
+    }
+    keep_squad(g, grp, site);
+    true
+}
+
+/// May the stack `grp` in our city `here` become the squad: free, fresh, in no danger, and with those
+/// beside it enough?
+fn may_form(g: &Game, v: &View, grp: GroupId, here: PlotIdx) -> bool {
+    let free = |o: GroupId| crate::campaign::army_group(g, o) && v.alloc.job_of(g, o).is_none() && g.groups[o].units.iter().all(|&u| !g.unit_has_moved(u));
+    if !g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == v.p && g.city_besiegers(c).is_empty()) || !free(grp) || !v.peril.is_empty() {
+        return false;
+    }
+    let mut there: Vec<GroupId> = g.map.plots[here].units.iter().filter(|&&u| g.units[u].owner == v.p).filter_map(|&u| g.units[u].group).collect();
+    there.sort();
+    there.dedup();
+    there.into_iter().filter(|&o| free(o)).map(|o| fighters(g, o)).sum::<usize>() >= SQUAD_MIN
+}
+
+/// The seal the squad on `here` goes for, where it is heading there (the site, the plot beside it, or
+/// what must be killed), and the way: the plot and the flags of the move (`None`: it is there). A seal
+/// that is failing first, the one that breaks soonest of those it can still save; else the next one due.
+/// A squad at home sets out for that only when it is time.
+fn next_seal(g: &Game, v: &View, grp: GroupId, here: PlotIdx, home: bool) -> Option<(usize, PlotIdx, Option<(PlotIdx, i32)>)> {
+    let mut seals: Vec<(bool, bool, i32, usize)> = Vec::new();
+    // (The seal it is on its way to, before another as pressing: a way that closes for a turn does not
+    // send it to and fro.)
+    let going = if is_squad(g, grp) { g.group_ai_get_mission_ai_plot(grp) } else { None };
+    for (i, s) in g.doom.slots.iter().enumerate() {
+        if s.card.is_none() || s.site.is_none() || s.ended() {
+            continue;
+        }
+        if s.running() {
+            seals.push((false, s.site != going, g.doom_turns_left(i).unwrap_or(0), i));
+        } else if s.threshold != FINAL {
+            seals.push((true, s.site != going, due_in(g, i), i));
+        }
+    }
+    seals.sort();
+    for (waits, _, turns, i) in seals {
+        let site = g.doom.slots[i].site?;
+        let goal = if !waits && g.doom_slot_card(i).is_some_and(|(c, _)| c.kill) {
+            let prey = g.doom.slots[i].units.first().copied().filter(|&u| known_threat(g, v.p, u) && g.at_war(v.team, g.unit_get_team(u)));
+            let Some(q) = prey.and_then(|u| g.unit_plot_opt(u)) else { continue };
+            q
+        } else {
+            site
+        };
+        let (enemies, neutral) = occupants(g, v.p, goal);
+        let beside = waits || !enemies.is_empty() || neutral.is_some();
+        let Some((to, flags, walk)) = way(g, v, grp, here, goal, beside) else { continue };
+        let in_time = if waits { !home || turns <= walk + LEAD_TURNS } else { walk + if goal == site { ACT_TURNS } else { 0 } <= turns };
+        if in_time {
+            return Some((i, goal, (to != here).then_some((to, flags))));
+        }
+    }
+    None
+}
+
+/// About how many turns until seal `i` starts to fail, as far as the counter's rise tells.
+fn due_in(g: &Game, i: usize) -> i32 {
+    // (A third of the clock's turns, as `victory::turns_to_100_likely`.)
+    (g.doom.slots[i].threshold - g.get_global_counter()).max(0) * g.doom_clock_turns() / 300
+}
+
+/// The way of `grp` from `here` to `goal`, or to the best plot `beside` it: the plot, the move's flags,
+/// and its turns (0: there). By land, else in boats; once at sea it sails on past a warship in sight
+/// (turned back each time one showed, it never arrived).
+fn way(g: &Game, v: &View, grp: GroupId, here: PlotIdx, goal: PlotIdx, beside: bool) -> Option<(PlotIdx, i32, i32)> {
+    let (gx, gy) = g.map.xy(goal);
+    let (x, y) = g.map.xy(here);
+    let far = |q: PlotIdx| {
+        let (qx, qy) = g.map.xy(q);
+        g.plot_distance(x, y, qx, qy)
+    };
+    let mut plots = vec![goal];
+    if beside {
+        if g.plot_distance(x, y, gx, gy) == 1 && !g.plot_is_water(here) {
+            return Some((here, 0, 0));
+        }
+        plots = (0..DirectionType::NUM)
+            .filter_map(|d| g.plot_direction(gx, gy, DirectionType::from_usize(d)))
+            .filter(|&q| !g.plot_is_water(q) && !g.plot_is_impassable(q) && g.map.plots[q].area == g.map.plots[goal].area && occupants(g, v.p, q).0.is_empty())
+            .collect();
+        plots.sort_by_key(|&q| (far(q), q));
+        plots.truncate(PLOTS_ASKED);
+    }
+    if g.plot_is_water(here) {
+        let flags = MOVE_BOATS | MOVE_IGNORE_DANGER;
+        return plots.into_iter().find_map(|q| g.group_find_path(grp, here, q, flags).map(|path| (q, flags, path.turns)));
+    }
+    plots.into_iter().find_map(|q| if q == here { Some((q, 0, 0)) } else { crate::reserves::way(g, v, grp, here, q).map(|(turns, flags)| (q, flags, turns)) })
 }
 
 /// The final event decides the game: a civilization at peace with us that holds its site and wants it
@@ -252,7 +477,7 @@ fn fight_for_the_final(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, i: u
         crate::trace!(g, p, "war on team {:?} for the final event", team);
         g.tel_decision(p, "doom_site", "war", "final", i as i64, String::new);
         g.team_declare_war(v.team, team, true, Some(WarPlanType::WARPLAN_LIMITED));
-        return go_for(g, v, grp, u, q, REACH_TURNS);
+        return go_for(g, v, grp, u, q, REACH_TURNS, false);
     }
     let Some(beside) = crate::military::staging_beside(g, v, grp, u, q, REACH_TURNS) else { return false };
     move_to(g, grp, beside, 0);
@@ -324,13 +549,83 @@ mod tests {
 
     #[test]
     fn once_armageddon_cannot_be_averted_the_harm_decides() {
-        let (mut g, i) = game("CIVILIZATION_ELOHIM", "DOOM_SKY_FALLS");
+        let (mut g, i) = game("CIVILIZATION_LUCHUIRP", "DOOM_SKY_FALLS");
         let last = g.doom_final().unwrap();
         g.doom.slots[last].state = DoomState::Failed;
         assert!(g.doom_locked());
         let ours = g.city_plot(g.players[US].cities[0]).0 as i32;
         g.doom.slots[i].targets = vec![ours];
         assert_eq!((wish(&g, US, i), wish(&g, THEM, i)), (Wish::Cleanse, Wish::Defile));
+    }
+
+    #[test]
+    fn the_elohim_restore_and_the_sheaim_break_whatever_harm_it_does() {
+        for (civ, want) in [("CIVILIZATION_ELOHIM", Wish::Cleanse), ("CIVILIZATION_SHEAIM", Wish::Defile)] {
+            let (mut g, i) = game(civ, "DOOM_SKY_FALLS");
+            // It would strike them alone, or the others alone; averted or not.
+            for whose in [US, THEM] {
+                g.doom.slots[i].targets = vec![g.city_plot(g.players[whose].cities[0]).0 as i32];
+                assert_eq!(wish(&g, US, i), want);
+            }
+            let last = g.doom_final().unwrap();
+            g.doom.slots[last].state = DoomState::Failed;
+            assert!(g.doom_locked());
+            assert_eq!(wish(&g, US, i), want);
+        }
+    }
+
+    /// Four Champions of ours in our city, one group, fresh.
+    fn squad_at_home(g: &mut Game) -> (GroupId, UnitId) {
+        let units: Vec<UnitId> = (0..SQUAD_MIN).map(|_| stack(g, 4, 5).1).collect();
+        let grp = g.units[units[0]].group.unwrap();
+        for &u in &units[1..] {
+            g.unit_join_group(u, Some(grp), false);
+        }
+        g.player_squad_sync(US);
+        (grp, units[0])
+    }
+
+    #[test]
+    fn the_seal_squad_walks_to_a_failing_seal_and_restores_it() {
+        let (mut g, i) = game("CIVILIZATION_ELOHIM", "DOOM_BLIGHT");
+        let (grp, u) = squad_at_home(&mut g);
+        let site = g.doom.slots[i].site.unwrap();
+        for _ in 0..8 {
+            let mut v = View::new(&g, US);
+            assert!(squad(&mut g, &mut v, grp, u), "it serves the seal");
+            assert!(is_squad(&g, grp) && !crate::campaign::army_group(&g, grp), "tagged, and in no war");
+            // (The sweep at the turn's end keeps the tag.)
+            crate::units::finalize(&mut g, US);
+            assert!(is_squad(&g, grp));
+            if g.groups[grp].units.iter().any(|&o| g.unit_doom_acting(o).is_some()) {
+                assert_eq!(g.group_plot(grp), Some(site));
+                return;
+            }
+            for o in g.groups[grp].units.clone() {
+                g.units[o].moves = 0;
+            }
+            g.group_clear_mission_queue(grp);
+            g.group_set_activity_type(grp, ActivityType::ACTIVITY_AWAKE);
+        }
+        panic!("it never came to the site");
+    }
+
+    #[test]
+    fn no_squad_for_others_nor_for_too_few_nor_before_its_time() {
+        let (mut g, _) = game("CIVILIZATION_LUCHUIRP", "DOOM_BLIGHT");
+        let (grp, u) = squad_at_home(&mut g);
+        let mut v = View::new(&g, US);
+        assert!(!squad(&mut g, &mut v, grp, u), "the Elohim's alone");
+        let (mut g, _) = game("CIVILIZATION_ELOHIM", "DOOM_BLIGHT");
+        let (grp, u) = stack(&mut g, 4, 5);
+        let mut v = View::new(&g, US);
+        assert!(!squad(&mut g, &mut v, grp, u), "one unit is no squad");
+        let (mut g, i) = game("CIVILIZATION_ELOHIM", "DOOM_BLIGHT");
+        g.doom.slots[i].state = DoomState::Waiting;
+        g.global_counter = 0;
+        let (grp, u) = squad_at_home(&mut g);
+        let mut v = View::new(&g, US);
+        assert!(!squad(&mut g, &mut v, grp, u) && !is_squad(&g, grp), "at home until it is time");
     }
 
     #[test]

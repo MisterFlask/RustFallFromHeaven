@@ -572,6 +572,10 @@ pub(crate) fn army_group(g: &Game, grp: GroupId) -> bool {
     if g.unit_is_cargo(head) || g.unit_get_domain_type(head) != DomainType::DOMAIN_LAND {
         return false;
     }
+    // (The Elohim's seal squad serves no war: `doom_sites::squad`.)
+    if crate::doom_sites::is_squad(g, grp) {
+        return false;
+    }
     is_army_unit(g, head) || g.units[head].ai_type == Some(UnitAIType::UNITAI_HERO) && attack_power(g, head) > 0
 }
 

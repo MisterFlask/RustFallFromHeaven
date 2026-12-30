@@ -421,7 +421,11 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
         // The guards of an Armageddon event's site stay on it, and a unit cleansing or defiling one
         // finishes (docs/ARMAGEDDON_EVENTS.md).
         if g.doom_unit_guards(head) || g.groups[grp].units.iter().any(|&u| g.unit_doom_acting(u).is_some()) {
+            let squad = crate::doom_sites::is_squad(g, grp);
             hold(g, grp);
+            if squad {
+                crate::doom_sites::keep_squad(g, grp, head_plot);
+            }
             continue;
         }
         if crate::raid_wars::leave(g, v, grp, head) {
@@ -439,6 +443,10 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
         }
         // A Caravan with no route goes to establish one (docs/TRADE.md, section 8).
         if crate::caravans::caravan(ai, g, v, grp, head) {
+            continue;
+        }
+        // The Elohim's seal squad (docs/AI.md, "Armageddon events").
+        if crate::doom_sites::squad(g, v, grp, head) {
             continue;
         }
         // A stack crossing to a city that needs it (reserves.rs) goes on to it.
@@ -520,7 +528,12 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
 pub fn finalize(g: &mut Game, p: PlayerId) {
     for grp in g.players[p].groups.clone() {
         if alive(g, grp) && g.group_ready_to_move(grp, true) {
+            // (An order clears the seal squad's tag.)
+            let site = if crate::doom_sites::is_squad(g, grp) { g.group_ai_get_mission_ai_plot(grp) } else { None };
             skip(g, grp);
+            if let Some(site) = site {
+                crate::doom_sites::tag_squad(g, grp, site);
+            }
         }
     }
 }

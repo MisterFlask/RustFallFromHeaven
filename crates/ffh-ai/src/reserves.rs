@@ -59,7 +59,7 @@ fn dist(g: &Game, a: PlotIdx, b: PlotIdx) -> i32 {
 /// The turns to `to` and the flags of the way: by land, else in boats (with the technology, and no enemy
 /// warship in sight near). A search that finds none goes over all the ground the stack can reach, and
 /// idle stacks stand together: each is made once a turn for the stacks of one plot and speed ([`Asked`]).
-fn way(g: &Game, v: &View, grp: GroupId, here: PlotIdx, to: PlotIdx) -> Option<(i32, i32)> {
+pub(crate) fn way(g: &Game, v: &View, grp: GroupId, here: PlotIdx, to: PlotIdx) -> Option<(i32, i32)> {
     let moves = g.groups[grp].units.iter().map(|&u| g.unit_moves_left(u)).min().unwrap_or(0);
     let key = (here, to, moves, g.groups[grp].units.iter().all(|&u| g.unit_can_use_boats(u)));
     if let Some(&known) = v.campaign.asked.0.borrow().get(&key) {
