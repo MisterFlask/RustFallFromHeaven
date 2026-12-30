@@ -1917,12 +1917,12 @@ mod tests {
         g.setup.game_speed = d.t::<GameSpeedType>("GAMESPEED_NORMAL");
 
         let warrior = d.t::<UnitType>("UNIT_WARRIOR");
-        assert_eq!(d.units[warrior].production_cost, 25);
-        assert_eq!(g.player_get_production_needed_unit(p, warrior), 25);
+        assert_eq!(d.units[warrior].production_cost, 20);
+        assert_eq!(g.player_get_production_needed_unit(p, warrior), 20);
 
         let warrior_class = d.units[warrior].unit_class_type.unwrap();
         g.player_set_unit_extra_cost(p, warrior_class, 7);
-        assert_eq!(g.player_get_production_needed_unit(p, warrior), 32);
+        assert_eq!(g.player_get_production_needed_unit(p, warrior), 27);
 
         let tower = d.t::<BuildingType>("BUILDING_TOWER_OF_ALTERATION");
         assert_eq!(g.player_get_production_needed_building(p, tower), 800);
@@ -1932,7 +1932,7 @@ mod tests {
 
         // Quick speed (67%): integer division before the extra cost is added.
         g.setup.game_speed = d.t::<GameSpeedType>("GAMESPEED_QUICK");
-        assert_eq!(g.player_get_production_needed_unit(p, warrior), 25 * 67 / 100 + 7);
+        assert_eq!(g.player_get_production_needed_unit(p, warrior), 20 * 67 / 100 + 7);
         assert_eq!(g.player_get_production_needed_building(p, tower), 800 * 67 / 100);
     }
 

@@ -1354,10 +1354,10 @@ mod tests {
         let cities = [(4, 5), (9, 5)].map(|(x, y)| g.player_init_city(p, x, y, true, true));
         let gold_hurry = d.t::<HurryType>("HURRY_GOLD");
         assert!(d.hurries.keys().all(|h| !g.player_can_hurry(p, h)) && g.player_unit_rush_gold(p) == 0, "the fixture: no civic or trait");
-        let warrior = d.t::<UnitType>("UNIT_WARRIOR");
+        let scout = d.t::<UnitType>("UNIT_SCOUT");
         for c in cities {
             g.city_clear_order_queue(c);
-            g.city_push_order(c, OrderType::ORDER_TRAIN, warrior.i(), UnitAIType::UNITAI_ATTACK.i(), false, false, true, true);
+            g.city_push_order(c, OrderType::ORDER_TRAIN, scout.i(), UnitAIType::UNITAI_ATTACK.i(), false, false, true, true);
             for _ in 0..200 {
                 if g.city_production_turns_left(c) > 3 {
                     g.city_change_production(c, 1);
@@ -1387,9 +1387,9 @@ mod tests {
         let c = g.player_init_city(p, 4, 5, true, true);
         let gold_hurry = d.t::<HurryType>("HURRY_GOLD");
         g.player_change_hurry_count(p, gold_hurry, 1);
-        let warrior = d.t::<UnitType>("UNIT_WARRIOR");
+        let scout = d.t::<UnitType>("UNIT_SCOUT");
         g.city_clear_order_queue(c);
-        g.city_push_order(c, OrderType::ORDER_TRAIN, warrior.i(), UnitAIType::UNITAI_ATTACK.i(), false, false, true, true);
+        g.city_push_order(c, OrderType::ORDER_TRAIN, scout.i(), UnitAIType::UNITAI_ATTACK.i(), false, false, true, true);
         for _ in 0..200 {
             if g.city_production_turns_left(c) > 3 {
                 g.city_change_production(c, 1);

@@ -127,7 +127,7 @@ fn warrior() {
     // A land unit has no strength: it fights with its stat sheet (docs/UNIT_STATS.md).
     assert_eq!((u.strength, u.strength_defense), (0, 0));
     assert_eq!(u.attack_rating(), u.stats.unwrap()[StatType::Attack.idx()]);
-    assert_eq!(u.production_cost, 25);
+    assert_eq!(u.production_cost, 20);
     assert_eq!(u.moves, 1);
     assert_eq!(u.city_defense_modifier, 25);
     assert_eq!(u.combat_limit, 100);
@@ -272,7 +272,7 @@ fn tier_1_roots() {
     let ut = |n: &str| d.t::<UnitType>(n);
     // (unit, class, display name, unit combat, cost, building class prereq, sheet: HP, ATK, DEF, MAG, MDEF, ACC, EVA, CRIT, SPD, upgrades)
     let roots: [(&str, &str, &str, &str, i32, Option<&str>, [i32; 9], &[&str]); 3] = [
-        ("UNIT_SLINGER", "UNITCLASS_SLINGER", "Slinger", "UNITCOMBAT_ARCHER", 25, None, [40, 25, 20, 0, 18, 95, 5, 10, 4], &["UNITCLASS_ARCHER"]),
+        ("UNIT_SLINGER", "UNITCLASS_SLINGER", "Slinger", "UNITCOMBAT_ARCHER", 20, None, [40, 25, 20, 0, 18, 95, 5, 10, 4], &["UNITCLASS_ARCHER"]),
         (
             "UNIT_APPRENTICE",
             "UNITCLASS_APPRENTICE",
