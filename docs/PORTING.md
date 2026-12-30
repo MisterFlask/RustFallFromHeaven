@@ -112,6 +112,11 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
+- **Warriors and Slingers cost 20 hammers** (2026-12-30, the owner's decision; 25 before, FFH2's
+  Warrior 25). The Warrior, Beastman, Bloodpet, Slinger, and Goblin Slinger; the Scout stays at 25 and
+  the Goblin at 15. With squads a force needs several soldiers before it does anything: a starting
+  squad takes a capital held by its three Palace Guards 1% of the time, with one more Warrior 11%,
+  with two 53%, with three 95% (docs/AI_LOG.md, "Cheaper Warriors and Slingers, and full squads").
 - **The Sheaim's strength is the Planar Gate** (2026-12-27, the owner's design; save format 106). FFH2's
   gate rolled each turn (6 to 15%) for a random creature among those of the city's buildings, up to
   1 to 4 of each kind per gate, and cost 300 hammers.
@@ -176,7 +181,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     (`GameData::unit_race_power_percent`). Orcs, Lizardmen, and Ogres are as they were, and so are
     squads (5 places, an Ogre takes one).
   - Goblins: the Goblin, and the Wolf Rider, which was an orc; four new types, the Goblin Slinger
-    (25 hammers), the Goblin Brawler (tier 2, Bronze Working, 35 hammers, no building; its class is the
+    (20 hammers; 25 until 2026-12-30), the Goblin Brawler (tier 2, Bronze Working, 35 hammers, no building; its class is the
     Clan's alone), the Goblin Archer (60), and the Goblin Chariot (tier 3, 120, no Horses; it upgrades
     to nothing). The Scorpion Clan's four units are goblins too, the barbarians' included.
   - The Warrens copy goblins only (`events::warrens_copies`). FFH2's copied every unit but world,
@@ -787,7 +792,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   (2026-11-29: the owner's idea of primitive versions of those lines, so that early squads are not
   all Warriors; the details delegated; docs/EARLY_UNITS.md "Tier-1 roots"). Three unit types
   trainable with no technology: the **Slinger** (`UNIT_SLINGER`, archer,
-  25 hammers: 80 HP, attack 25, defence 20; shoots 1 / 2 / 2; +30% damage to melee units; upgrades
+  20 hammers since 2026-12-30, 25 before: 80 HP, attack 25, defence 20; shoots 1 / 2 / 2; +30% damage to melee units; upgrades
   to the Archer), the **Mystic** (`UNIT_APPRENTICE`, the Apprentice until 2026-12-01; arcane, 30, in
   a city with an Elder Council: the Adept's sheet and rows
   without Channeling I, so no sphere and only the magic bolt in a battle, no experience over time,
@@ -1045,7 +1050,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   large unit 2, kept
   between battles. Armies and garrisons are divided into squads, Auto (the auto formation) until
   the player hand-sets one; a new unit joins the first squad with room and a free cell in its best
-  row, else forms a squad of one; auto-sort deals chosen squads into as few as hold them. One
+  row, else forms a squad of one; auto-sort deals chosen squads into as few as hold them, all but
+  the last full (2026-12-30). One
   battle is one squad against one squad (it was up to 8 units a side, 10 on open land, 6 in forest,
   jungle and on hills): the order names the attacking squad (else the strongest); the defenders
   field, of the squads that fought the fewest battles this turn, the one with the best result over
