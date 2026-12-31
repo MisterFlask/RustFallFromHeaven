@@ -289,6 +289,9 @@ html.iso.hd2d button {
 html.iso.hd2d button:hover:not([disabled]) { background: var(--hd-fill-hover); background-clip: padding-box; color: #fff; box-shadow: var(--hd-glow); }
 html.iso.hd2d button:active:not([disabled]) { background: var(--hd-fill-down); background-clip: padding-box; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.65); color: var(--hd-dim); }
 html.iso.hd2d button[disabled] { background: var(--hd-fill-off); background-clip: padding-box; color: var(--hd-off); text-shadow: none; }
+/* its costs and notes no brighter than its name */
+html.iso.hd2d button[disabled] .dim { color: inherit; }
+html.iso.hd2d button.spell-option[disabled] .spell-name { color: var(--hd-dim); }
 html.iso.hd2d button[disabled] :is(.iso-icon, .iso-sprite) { filter: grayscale(0.9) brightness(0.55); }
 html.iso.hd2d button:focus-visible { outline: 1.5px solid rgba(245, 223, 156, 0.8); outline-offset: 2px; }
 html.iso.hd2d button.primary:not([disabled]) { background: var(--hd-fill-gold); background-clip: padding-box; color: #fff9ea; font-weight: 600; }
@@ -1070,6 +1073,7 @@ html.iso.hd2d button.slot.full, html.iso.hd2d button.slot.full:hover:not([disabl
 html.iso.hd2d button.slot.open { border: 1.5px dashed rgba(217, 178, 92, 0.45); color: var(--hd-dim); }
 html.iso.hd2d button.slot.open:hover:not([disabled]) { border-color: var(--hd-gold-lt); color: var(--hd-gold-lt); }
 html.iso.hd2d :is(button.cperson, button.slot) { box-shadow: none; }
+html.iso.hd2d button.slot { border-radius: 50%; }
 html.iso.hd2d .cplot { border: 1px solid var(--hd-faint); border-radius: 5px; background: rgba(16, 22, 36, 0.92); box-shadow: none; font-size: 14px; }
 html.iso.hd2d .cplot.worked { background: rgba(34, 58, 36, 0.94); border-color: var(--iso-good); }
 html.iso.hd2d .cplot.centre { background: rgba(84, 62, 24, 0.94); border-color: var(--hd-gold-mid); }
@@ -1339,7 +1343,27 @@ html.iso.hd2d .unlock { background: var(--hd-strip); border-radius: 5px; }
 html.iso.hd2d :is(#rituals, #doom-events) .ritual-row, html.iso.hd2d .ritual-entry { border-left-color: var(--hd-faint); }
 html.iso.hd2d .ritual-entry.mine { border-left-color: var(--hd-gold-mid); }
 html.iso.hd2d :is(.uc-td.none, .uc-sep) { color: var(--hd-off); }
-html.iso.hd2d .unit-card { width: 560px; font: 400 14px/19px var(--iso-font); }
+html.iso.hd2d .unit-card {
+  --uc-gold: var(--hd-gold-lt); --uc-rule: var(--hd-line); --uc-edge: var(--hd-faint); --uc-tile: rgba(7, 10, 18, 0.62);
+  width: 560px; font: 400 14px/19px var(--iso-font);
+}
+html.iso.hd2d :is(.uc-portrait, .uc-stat, .uc-chip, .uc-bar-track) { border-radius: 5px; }
+html.iso.hd2d .uc-portrait { background: radial-gradient(circle at 50% 70%, #2b3a59, #141c2e 60%, #0b101c); }
+html.iso.hd2d .uc-bar-track { height: 9px; }
+html.iso.hd2d .uc-bar-fill { border-radius: 3px; background: linear-gradient(180deg, #b8e896, #52a040); }
+html.iso.hd2d .uc-bar.low .uc-bar-fill { background: linear-gradient(180deg, #ffb4a2, #d4523c); }
+html.iso.hd2d .uc-bar.xp .uc-bar-fill { background: linear-gradient(180deg, #9ad6ff, #428fd6); }
+html.iso.hd2d .uc-label { color: var(--hd-gold-mid); }
+html.iso.hd2d :is(.uc-sections, .uc-notes, .uc-warn, .uc-strategy, .uc-hint) { font-size: 14px; line-height: 19px; }
+html.iso.hd2d .uc-chip { font-size: 13px; line-height: 18px; padding: 1px 7px; }
+/* The row it stands in: gold lines and a filled mark; the best one: gilt, its mark outlined. */
+html.iso.hd2d .uc-td.here { border-block: 0; padding-block: 3px 2px; box-shadow: inset 0 1px var(--hd-gold-mid), inset 0 -1px var(--hd-gold-mid); }
+@media (max-width: 599px) { /* a row is two lines, its attack over its numbers */
+  html.iso.hd2d .uc-td.uc-atk.here { box-shadow: inset 0 1px var(--hd-gold-mid); }
+  html.iso.hd2d .uc-td.here:is(.uc-n, .uc-dmg) { padding-top: 0; box-shadow: inset 0 -1px var(--hd-gold-mid); }
+}
+html.iso.hd2d .uc-mark { display: inline-block; font-size: 11px; line-height: 15px; padding: 0 5px; border: 1px solid var(--hd-line); border-radius: 4px; white-space: nowrap; }
+html.iso.hd2d .uc-mark.uc-row-here { color: #fff9ea; background: rgba(138, 101, 35, 0.6); }
 html.iso.hd2d .uc-name { font: 700 18px/22px var(--iso-font); }
 html.iso.hd2d .uc-stat-v { font-size: 17px; line-height: 21px; }
 html.iso.hd2d .uc-stat-k, html.iso.hd2d .uc-label, html.iso.hd2d .uc-th { font-size: 12px; line-height: 15px; }

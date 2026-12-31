@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { S, setData, setView } from "../app/state.js";
 import { promoIcon } from "../app/isoui.js";
 import { SPRITES } from "../app/iso/sprites.js";
-import { afterRefresh, promotionOffers, promotionPeers, readyToPromote } from "../app/promotions.js";
+import { afterRefresh, choiceEffects, promotionOffers, promotionPeers, readyToPromote } from "../app/promotions.js";
 
 const first = { id: 0, owner: 0, squad: { id: 0, cell: 1 }, group: 3, promo_ready: true };
 const second = { ...first, id: 7, squad: { id: 0, cell: 0 } };
@@ -69,4 +69,10 @@ test("every promotion's seal has an icon, and a unit's own perks have different 
   assert.deepEqual(missing, []);
   const icons = [...families].filter((f) => /^(ARCHETYPE|SPECIALTY)_/.test(f)).map((f) => promoIcon(f).icon);
   assert.equal(new Set(icons).size, icons.length);
+});
+
+test("a choice's effects leave the kind of training to the heading and keep a number with its stat", () => {
+  const text = "Primary archetype[NEWLINE]Intercepts flankers.[NEWLINE]Each level after 1  ·  +8% HP, +1 ACC";
+  assert.equal(choiceEffects(text, "archetype"), "Intercepts flankers.[NEWLINE]Each level after 1  ·  +8%\u00a0HP, +1\u00a0ACC");
+  assert.equal(choiceEffects("+1 attack", null), "+1 attack");
 });

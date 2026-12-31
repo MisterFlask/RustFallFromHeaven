@@ -344,8 +344,8 @@ turn 150. The measurements of the removed requisition are in docs/AI_LOG.md.
   section 10).
 - **City screen.** A waypoint line with a selector: none, one of the player's armies (fleets for a
   coastal city), or a plot picked on the map (a pick-a-plot mode). It sends `city_waypoint`
-  (`city`, `to`: null, `{"army": id}` or `{"plot": [x, y]}`), docs/HUMAN.md. Under the queue: the
-  city's garrison.
+  (`city`, `to`: null, `{"army": id}` or `{"plot": [x, y]}`), docs/HUMAN.md. The
+  left panel lists the city's garrison, then who else stands in the city.
 - **Unit panel.** Each unit's row shows its army (amber) or "garrison". A
   unit on its way says so: "Waypoint: the 2nd Army (3 turns)". With a whole army selected, a line
   gives its size, with a link to the Military screen.

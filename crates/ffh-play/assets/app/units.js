@@ -2798,6 +2798,7 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
 export function openSpells() {
   const r = reply();
   const list = K.sortActions((r?.actions ?? []).filter((a) => a.kind === "spell"), S.data);
+  const skin = isoSkin();
   const m = openModal({
     title: "Spells",
     tag: "spells",
@@ -2809,9 +2810,10 @@ export function openSpells() {
           const e = info("SpellType", a.spell);
           const notes = [a.global ? "world spell (once per game)" : null, a.causes_war ? "may declare war" : null, e?.range ? `range ${e.range}` : null].filter(Boolean).join(", ");
           return h(
-            "button.option",
+            `button.option${skin ? ".spell-option" : ""}`,
             { disabled: !a.enabled, "data-spell": a.spell, onclick: async () => (m.close("cast"), await doAction(a)) },
-            h("span", dname("SpellType", a.spell), notes ? h("span.dim", ` (${notes})`) : null, a.enabled ? null : h("span.dim", " — unavailable")),
+            skin ? isoIcon(spellIconName(a.spell), { px: 32 }) : null,
+            h("span.spell-name", dname("SpellType", a.spell), notes ? h("span.dim", ` (${notes})`) : null),
             helpOf(a) ? h("small", markup(helpOf(a))) : null,
           );
         }),

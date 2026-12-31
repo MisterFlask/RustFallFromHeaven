@@ -168,7 +168,7 @@ html.iso.hd2d .modal[data-scene] table.scores th {
 html.iso.hd2d .modal[data-scene] table.scores td { padding-block: 7px; vertical-align: middle; }
 html.iso.hd2d .modal[data-scene] table.scores tr:nth-child(even) { background: #17203366; }
 html.iso.hd2d .modal[data-scene] table.scores tr.clickable:hover { background: #71521926; }
-html.iso.hd2d .modal[data-scene] .dim { color: #aebbd0; }
+html.iso.hd2d .modal[data-scene] .dim:not(:where(button[disabled] *)) { color: #aebbd0; }
 @media (max-height: 660px), (max-width: 760px) {
   html.iso.hd2d .modal[data-scene] > .modal-head { padding: 10px 56px 10px 14px; min-height: 62px; }
   html.iso.hd2d .modal[data-scene] > .modal-head:has(> .info) { padding-right: 98px; }
@@ -472,8 +472,8 @@ html.iso.hd2d .city-screen .cs-big + .cs-sub { margin-left: 4px; }
 html.iso.hd2d .city-screen .cs-top > .iso-bar { min-width: 24px; flex: 1 1 48px; }
 html.iso.hd2d .city-screen .cs-top :is(.when,.cs-sub) { font-size: 13px; line-height: 1.15; overflow-wrap: anywhere; }
 html.iso.hd2d .city-screen .cs-top .when { flex: none; white-space: nowrap; }
-html.iso.hd2d .city-screen .cs-commerce { gap: 7px; justify-content: space-between; }
-html.iso.hd2d .city-screen .cs-split { flex: 1 0 114px; max-width: 230px; }
+html.iso.hd2d .city-screen .cs-commerce { gap: 14px; }
+html.iso.hd2d .city-screen .cs-split { flex: 1 1 114px; }
 html.iso.hd2d .city-screen .cs-outs { gap: 8px; justify-content: space-around; min-width: 0; }
 html.iso.hd2d .city-screen .cs-out { min-width: 0; gap: 2px; }
 html.iso.hd2d .city-screen .cs-out-parts {
@@ -504,7 +504,7 @@ html.iso.hd2d .city-screen .queue button { grid-column: 6; margin: 0; padding: 0
 html.iso.hd2d .city-screen .queue button.put-first { grid-column: 5; margin-right: -4px; }
 /* The ghost of a build pointed at, a row's height whether shown or not. */
 html.iso.hd2d .city-screen .queue li.queue-ghost, html.iso.hd2d .city-screen .queue.empty li.dim { height: 44px; min-height: 0; margin: 0; padding-block: 0; }
-html.iso.hd2d .city-screen .queue.empty li.dim { display: flex; align-items: center; }
+html.iso.hd2d .city-screen .queue.empty li.dim { display: flex; align-items: center; padding-inline: 12px; border: 1px dashed var(--hd-line); border-radius: 4px; }
 html.iso.hd2d .city-screen .queue.empty li.queue-ghost:not(.on), html.iso.hd2d .city-screen .queue.empty:has(.queue-ghost.on) li.dim { display: none; }
 html.iso.hd2d .city-screen .queue li.queue-ghost.on {
   border: 1px dashed var(--hd-gold-lt); outline: 0; color: var(--hd-gold-lt); background: rgba(217, 178, 92, 0.1);
@@ -520,7 +520,7 @@ html.iso.hd2d .city-screen :is(.city-jumps,.build-kinds) {
 }
 html.iso.hd2d .city-screen .city-jumps { padding-inline: 10px; flex: none; }
 html.iso.hd2d .city-screen .build-kinds {
-  position: sticky; top: -1px; z-index: 2; margin: 0; box-shadow: 0 5px 6px #070c18aa;
+  position: sticky; top: -9px; z-index: 2; margin: 0; box-shadow: 0 5px 6px #070c18aa;
 }
 html.iso.hd2d .city-screen :is(.city-jumps,.build-kinds) button.small {
   flex: 1; font-size: 14px; padding: 4px; white-space: nowrap; min-height: 30px;
@@ -536,6 +536,8 @@ html.iso.hd2d .city-screen .builds[hidden] { display: none; }
   html.iso.hd2d :is(.city-overlay,.build-prompt) .queue-head {
     position: sticky; top: -8px; z-index: 2; margin-top: 0; padding-top: 8px; background: #0d1422; box-shadow: 0 5px 6px #070c18aa;
   }
+  /* First in its panel: at the panel's edge from the start, so it does not move as the list scrolls. */
+  html.iso.hd2d .city-overlay .queue-head { margin-top: -8px; }
   html.iso.hd2d .queue-head .queue { max-height: 34vh; overflow-y: auto; }
   html.iso.hd2d .queue-head .build-kinds { position: static; box-shadow: none; }
 }
@@ -544,10 +546,13 @@ html.iso.hd2d :is(.build-add:hover, .build-add:focus-visible, .adding > .build-a
 html.iso.hd2d .city-screen button.build {
   gap: 2px 8px; line-height: 1.15; min-height: 54px; overflow-wrap: anywhere;
 }
+html.iso.hd2d .city-screen button.build[disabled] > span:not(.dim, .ritual-why) { color: #8a96ac; }
 html.iso.hd2d .city-screen button.build > .dim { font-size: 13px; font-variant-numeric: tabular-nums; }
 html.iso.hd2d .city-screen button.build > :is(.ritual-why,.ritual-note,.ritual-rules) { font-size: 14px; line-height: 1.25; }
 html.iso.hd2d .city-screen button.build .cost { white-space: nowrap; }
 html.iso.hd2d .city-screen .city-growth .meter { flex-wrap: wrap; }
+html.iso.hd2d .city-screen .city-growth .iso-bar { flex: 1 1 60px; }
+html.iso.hd2d .city-screen .culture-level { flex-basis: 100%; margin: -4px 0 0 22px; }
 html.iso.hd2d .city-screen .checks { grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); }
 html.iso.hd2d .city-screen:not(.city-overlay) .city-cols { grid-template-columns: minmax(0, 1fr); }
 html.iso.hd2d .city-screen:not(.city-overlay) .city-summary {

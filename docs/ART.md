@@ -1120,7 +1120,7 @@ family; the rune shape identifies the sphere.
 |---|---|
 | unit combat classes | the class silhouette of section 10.2 reduced to 8x8 |
 | promotions | a 16x16 **seal**: a round frame whose rim gives the family, and a glyph inside; levels I to III as 1 to 3 pips under the glyph |
-| specialists | the great-person attribute (section 10.2) on a plain disc; great specialists get a vellum ring |
+| specialists | the great-person attribute (section 10.2) on a plain disc; great specialists get a vellum ring. The painted skin borrows its own icons until it has these: population for the Citizen, religion, culture, research, gold and production for the priest, artist, scientist, merchant and engineer, the laurel for the great ones (`look.js` `SPECIALIST_ICONS`) |
 | alignments | good: a vellum sun; neutral: stone scales; evil: a crimson crescent |
 | buildings | none in the MVP; buildings are listed with their name and the yield or commerce icons of their effects |
 

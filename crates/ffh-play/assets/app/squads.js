@@ -377,7 +377,7 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false, army = f
         leader ? null : h(`span.sq-badge.${s.auto ? "auto" : "hand"}`, { title: s.auto ? "Arranged by the rules." : "Arranged by hand." }, s.auto ? "Auto" : "Hand-set"),
         h("span.sq-count", { title: "Places: a large unit counts 2." }, `${s.places}/${s.max_places ?? 5}`),
       ),
-      !leader && bodies.size > 1 ? h("div.sq-body.dim", s.body) : null,
+      !leader && bodies.size > 1 ? h("div.sq-body", s.body) : null,
       h("div.sq-grid", labels, cells, tokens),
       lead ? h("button.small.sq-attach", {
         "data-attach": s.id, disabled: true, onclick: () => go({ unit: held, squad: s.id, cell: null }),
@@ -534,7 +534,7 @@ function guardCard(s, unitOf) {
     "div.sq-card.guard",
     { "data-guard-squad": s.id },
     h("div.sq-head", h("span.sq-name", squadName(s)), h("span.sq-count", { title: "Places: a large unit counts 2." }, `${s.places}/${s.max_places ?? 5}`)),
-    h("div.sq-body.dim", s.body),
+    h("div.sq-body", s.body),
     readOnlyGrid(s, unitOf),
   );
 }
@@ -559,7 +559,7 @@ function readOnlyBoard(list, unitOf) {
           "div.sq-card",
           { "data-squad": s.id },
           h("div.sq-head", h("span.sq-name", label(s)), h("span.sq-count", { title: "A large unit takes two places." }, `${s.places}/${s.max_places ?? 5}`)),
-          bodies.size > 1 && s.hero == null && !s.dealt ? h("div.sq-body.dim", s.body) : null,
+          bodies.size > 1 && s.hero == null && !s.dealt ? h("div.sq-body", s.body) : null,
           readOnlyGrid(s, unitOf),
         ),
       ),
