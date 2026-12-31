@@ -259,7 +259,7 @@ fn the_sea_panel_gives_sides_effects_and_the_send() {
     let v = w.v();
     let p = view::seas::sea_panel(&v, &mut finder, w.narrows, &[idle]).expect("a panel");
     assert_eq!(s(&p, "name"), "The Grey Narrows");
-    assert_eq!(s(&p, "plots_text"), "26 plots");
+    assert_eq!(s(&p, "plots_text"), "26 tiles");
     assert_eq!(s(&p, "control"), "Contested");
     let x = w.g.sea_state_known(w.narrows, w.g.players[w.p0].team).theirs;
     assert_eq!(s(&p, "hold"), format!("Held at twice the enemy's strength on patrol. You need {}.", 2 * x));

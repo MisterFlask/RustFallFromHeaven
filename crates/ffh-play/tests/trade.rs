@@ -195,7 +195,7 @@ fn the_trade_screen_rows_the_cities_and_the_caravans() {
     let car = arr(&f, "caravans");
     assert_eq!(text(&car[0], "state"), "road");
     let t0 = text(&car[0], "text");
-    assert!(t0.starts_with("On the road: plot ") || t0.starts_with("In "), "{}", car[0]);
+    assert!(t0.starts_with("On the road: tile ") || t0.starts_with("In "), "{}", car[0]);
     assert_eq!(text(&car[1], "state"), "lost");
     assert_eq!(text(&car[1], "text"), format!("Lost on turn {} to the barbarians. Re-forms in 10 turns.", s.g.game_turn()));
     assert_eq!(car[1].get("cargo"), Some(&Json::idx(s.g.d.t::<BonusType>("BONUS_SILK"))));
@@ -204,7 +204,7 @@ fn the_trade_screen_rows_the_cities_and_the_caravans() {
     assert_eq!(text(&d, "title"), format!("{cn} to {pn}."));
     for c in arr(&d, "caravans") {
         assert_eq!(text(&c, "state"), "road");
-        assert!(text(&c, "text").starts_with("On the road: plot "), "{c}");
+        assert!(text(&c, "text").starts_with("On the road: tile "), "{c}");
         let slot = c.get("slot").and_then(Json::as_i64).unwrap() as usize;
         let want = ffh_core::trade::round_x100(10 * s.g.routes[domestic].slots[slot].pay_x100);
         assert_eq!(c.get("plunder"), Some(&Json::from(want)));
