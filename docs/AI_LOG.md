@@ -21,6 +21,33 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## The Sheaim's gates open in the world (2026-12-31; rules, kept; the win rate did not move)
+
+The owner's design (docs/PORTING.md): a seal the Sheaim break and Worldbreak each leave a wild gate, and
+Planar Gates surge once Armageddon begins. It was for their win condition, which needs every lifeboat razed.
+A census of 216 games (seeds 90000-90215, 7 civilizations, Standard, Marches, 480 turns, seats balanced
+over all civilizations and leaders) had them winning 2 of 84, against 32% for the average. The same 84 games
+replayed:
+
+| 84 games with the Sheaim | Before | After |
+|---|---|---|
+| Won by the Sheaim | 2 | 2 |
+| Lifeboats of others standing at the end, Carcosa aside | 2.52 | 2.49 |
+| Games ending with one or none | 16 | 13 |
+| Cities taken from civilizations | 2.70 | 2.80 |
+
+A game: 0.85 gates at seals (0.69 closed again), 1.23 from Worldbreak, 4.4 creatures before Armageddon and
+6.8 during it.
+
+Why (one game traced, seed 90003): the Sheaim were the strongest power, with 58 units gathered, and had 3
+lifeboats to raze in 58 turns. War on the owner of one 23 tiles away was declared on turn 256, and the first
+stacks came near it about turn 280. The gates call one Minotaur every 5 turns, which waits beside a garrison
+of 6 to 13. So the gates harass, and the army still walks.
+
+What the trace exposed, fixed with it: the demonic side made peace with a lifeboat's owner 7 turns before the
+end (`ending::no_peace` now refuses it), and it chose its rival by distance from its cities alone
+(`ending::rival` counts its gates). Not fixed: it fights one lifeboat's owner at a time.
+
 ## Cheaper Warriors and Slingers, and full squads (2026-12-30; rules, kept)
 
 The owner asked whether squads made it harder to raise an army early. Measured: the hammers of Warriors
