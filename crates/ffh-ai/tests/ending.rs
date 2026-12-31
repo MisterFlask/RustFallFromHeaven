@@ -159,9 +159,9 @@ fn the_holder_keeps_its_lifeboat_and_the_others_come_for_it() {
     assert_eq!(ending::rival(&g, h), Some(BANNOR));
 }
 
-/// The demonic side goes to war with the owners of all the lifeboats at once; a seeker does not.
+/// The Sheaim go to war with the owners of all the lifeboats at once; a seeker and the Infernals do not.
 #[test]
-fn the_demonic_side_fights_every_lifeboats_owner_at_once() {
+fn the_sheaim_fight_every_lifeboats_owner_at_once() {
     let mut g = game();
     legendary_capital(&mut g);
     begin(&mut g);
@@ -174,6 +174,10 @@ fn the_demonic_side_fights_every_lifeboats_owner_at_once() {
     }
     assert_eq!(ending::wars_at_once(&g, SHEAIM), vec![bannor, elves]);
     assert!(ending::wars_at_once(&g, ELVES).is_empty());
+    let h = infernals(&g);
+    g.team_meet(team(&g, h), elves, false);
+    assert_eq!(ending::stance(&g, h), Stance::Destroy);
+    assert!(ending::wars_at_once(&g, h).is_empty());
     g.team_declare_war(sheaim, elves, false, None);
     assert_eq!(ending::wars_at_once(&g, SHEAIM), vec![bannor]);
 }

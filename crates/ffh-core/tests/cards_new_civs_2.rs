@@ -745,8 +745,8 @@ fn the_scorched_host_descends_on_the_free_site_nearest_its_own() {
     assert!(rows.iter().all(|r| r.kind == ActionKind::Strike), "{rows:?}");
     assert_eq!(w.g.unit_innate_spell(hero), Some(d.t::<SpellType>("SPELL_FIREBALL")));
     for (unit, n) in [
-        ("UNIT_CINDER_ANGEL", 2), ("UNIT_NATIONAL_GUARD", 3), ("UNIT_FUSILIER", 3), ("UNIT_GRENADIER", 1),
-        ("UNIT_VOLTIGEUR", 1), ("UNIT_PEOPLES_CANNON", 2), ("UNIT_SETTLER", 1), ("UNIT_WORKER", 2),
+        ("UNIT_CINDER_ANGEL", 4), ("UNIT_NATIONAL_GUARD", 5), ("UNIT_FUSILIER", 6), ("UNIT_GRENADIER", 2),
+        ("UNIT_VOLTIGEUR", 2), ("UNIT_PEOPLES_CANNON", 3), ("UNIT_SETTLER", 3), ("UNIT_WORKER", 2),
     ] {
         let units = w.units_of(np, unit);
         assert_eq!(units.len(), n, "{unit}");

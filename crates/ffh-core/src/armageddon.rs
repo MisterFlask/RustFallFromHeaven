@@ -51,6 +51,13 @@ pub const TIMER_DIVISOR: i32 = 6;
 pub const CARCOSA_POPULATION: i32 = 6;
 /// Carcosa's garrison, the Infernals': this many of the best land unit in the world.
 pub const CARCOSA_GARRISON: usize = 8;
+/// A squad of Carcosa's legion: a full one, as the Pit Beast takes two places.
+pub const LEGION_SQUAD: [&str; 4] = ["UNIT_PIT_BEAST", "UNIT_TAR_DEMON", "UNIT_LONGBOWMAN", "UNIT_LONGBOWMAN"];
+/// The squads of the legion the Infernals are given as Carcosa rises. Another joins it every
+/// [`Game::legion_turns`] while they hold the city.
+pub const LEGION_FIRST: usize = 3;
+/// The timer's length over the turns between two squads (10 turns at Normal).
+pub const LEGION_DIVISOR: i32 = 10;
 /// Carcosa is joined to at most this many landmasses.
 pub const CARCOSA_BRIDGES: usize = 4;
 /// A landmass of at least this many tiles is joined to Carcosa.
@@ -529,7 +536,41 @@ impl Game {
             self.armageddon_begin();
         } else if !self.armageddon_began() && counter >= CULTURE_SHOWN_COUNTER {
             self.show_most_cultured_city();
+        } else if self.armageddon.began.is_some_and(|b| self.game_turn() > b && (self.game_turn() - b) % self.legion_turns() == 0) {
+            if let Some(c) = self.infernal_carcosa() {
+                self.legion_arrives(c, 1);
+            }
         }
+    }
+
+    /// The turns between two squads of Carcosa's legion at this game's speed ([`LEGION_DIVISOR`]).
+    pub fn legion_turns(&self) -> i32 {
+        ((self.armageddon_timer_turns() + LEGION_DIVISOR / 2) / LEGION_DIVISOR).max(1)
+    }
+
+    /// Carcosa, while the Infernals hold it.
+    fn infernal_carcosa(&self) -> Option<CityId> {
+        let l = self.armageddon.lifeboats.iter().find(|l| !l.razed && l.kind == LifeboatKind::Carcosa)?;
+        let c = self.map.plots[l.plot].plot_city?;
+        let p = self.cities[c].owner;
+        (!self.player_is_crusade_host(p) && self.player_get_civilization_type(p) == civ(self.d, "CIVILIZATION_INFERNAL")).then_some(c)
+    }
+
+    /// `n` squads of the legion arrive in city `c`, Carcosa, for its owner. They have Mobility I, as
+    /// Hyborem's first troops do.
+    fn legion_arrives(&mut self, c: CityId, n: usize) {
+        let d = self.d;
+        let mobility = d.t::<PromotionType>("PROMOTION_MOBILITY1");
+        let (p, x, y) = (self.cities[c].owner, self.cities[c].x, self.cities[c].y);
+        for name in LEGION_SQUAD.iter().cycle().take(n * LEGION_SQUAD.len()) {
+            let u = self.player_init_unit(p, d.t::<UnitType>(name), x, y, Some(UnitAIType::UNITAI_ATTACK_CITY), None);
+            self.unit_set_has_promotion(u, mobility, true);
+        }
+        let turn = self.game_turn();
+        self.log.msg_to_at(turn, Audience::Players(vec![p]), (x, y), LogMark::Event, || match n {
+            1 => "A squad of demons arrived in Carcosa.".to_string(),
+            n => format!("{n} squads of demons arrived in Carcosa."),
+        });
     }
 
     /// The city the ending would lock is on every civilization's map; those who see it for the first time
@@ -803,6 +844,15 @@ impl Game {
                 self.player_init_unit(holder, unit, sx, sy, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
             }
         }
+        // The Infernals know the world's techs again (their first were those of the counter at
+        // [`HYBOREM_COUNTER`]), and march out with a legion.
+        let team = self.players[holder].team;
+        for tech in world::world_techs(self) {
+            if !self.team_is_has_tech(team, Some(tech)) {
+                self.team_set_has_tech(team, tech, true, Some(holder), false, false);
+            }
+        }
+        self.legion_arrives(c, LEGION_FIRST);
         // Founded outside its owner's turn: a governed city chooses its production at once, so
         // that it never reaches a turn's end without (as `city_governance_acquired`).
         if self.cities.contains(c) && self.city_is_governed(c) && !self.players[holder].turn_active && self.cities[c].order_queue.is_empty() {

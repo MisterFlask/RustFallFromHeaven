@@ -501,6 +501,46 @@ fn the_sheaim_win_only_with_the_demonic_side() {
     assert_eq!(g.winners, demons);
 }
 
+/// The Infernals know the world's techs again as Carcosa rises, and its legion arrives: three squads, and
+/// another every tenth of the timer while they hold the city.
+#[test]
+fn the_infernals_get_the_worlds_techs_and_a_legion_at_carcosa() {
+    let mut g = game(&[BANNOR, ELVES], 2);
+    g.armageddon.hyborem_done = true;
+    g.armageddon_summon_hyborem();
+    let h = infernals(&g);
+    let late = g.d.t::<TechType>("TECH_IRON_WORKING");
+    assert!(!g.team_is_has_tech(g.players[h].team, Some(late)));
+    for p in [0, 1] {
+        let t = team(&g, p);
+        g.team_set_has_tech(t, late, true, Some(PlayerId(p)), false, false);
+    }
+    let beast = g.d.t::<UnitType>("UNIT_PIT_BEAST");
+    let beasts = |g: &Game, p: PlayerId| g.players[p].units.iter().filter(|&&u| g.units[u].unit_type == beast).count();
+    begin(&mut g);
+    assert!(g.team_is_has_tech(g.players[h].team, Some(late)));
+    assert_eq!(beasts(&g, h), 3);
+    let began = g.armageddon.began.unwrap();
+    let mut turn = |g: &mut Game, after: i32| {
+        g.setup.game_turn = began + after;
+        g.armageddon_do_turn();
+        beasts(g, h)
+    };
+    let every = g.legion_turns();
+    assert_eq!(turn(&mut g, 0), 3);
+    assert_eq!(turn(&mut g, every - 1), 3);
+    assert_eq!(turn(&mut g, every), 4);
+    // Taken from them, Carcosa calls nothing, for anybody.
+    let c = carcosa(&g);
+    let bannor = PlayerId(0);
+    g.player_acquire_city(bannor, c, true, false, true);
+    let c = carcosa(&g);
+    assert_eq!(g.cities[c].owner, bannor);
+    let before = beasts(&g, h);
+    assert_eq!(turn(&mut g, 2 * every), before);
+    assert_eq!(beasts(&g, bannor), 0);
+}
+
 #[test]
 fn with_no_infernals_alive_at_100_new_ones_are_given_carcosa() {
     let mut g = game(&[BANNOR, ELVES], 2);

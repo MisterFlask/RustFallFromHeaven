@@ -211,11 +211,13 @@ pub fn no_peace(g: &Game, p: PlayerId, enemy: TeamId) -> bool {
     stance(g, p) == Stance::Destroy && targets(g, p).into_iter().any(|c| g.city_is_lifeboat(c) && g.players[g.cities[c].owner].team == enemy)
 }
 
-/// The teams the demonic side declares war on at once, one war at a time or not: it loses while any
-/// lifeboat stands, so every owner of one it wants gone ([`targets`]) that it can declare on. None while the
-/// Endless Winter's city comes first ([`throne`]).
+/// The teams the Sheaim declare war on at once, one war at a time or not: they lose while any
+/// lifeboat stands, so every owner of one they want gone ([`targets`]) that they can declare on. None while the
+/// Endless Winter's city comes first ([`throne`]). Not the others of the demonic side: they are too small for
+/// several wars (with them, the Infernals lost their cities in 20 of 74 games, against 6 of 77).
 pub fn wars_at_once(g: &Game, p: PlayerId) -> Vec<TeamId> {
-    if stance(g, p) != Stance::Destroy || throne(g, p).is_some() {
+    let sheaim = g.d.ty::<ffh_data::CivilizationType>("CIVILIZATION_SHEAIM");
+    if g.player_get_civilization_type(p) != sheaim || stance(g, p) != Stance::Destroy || throne(g, p).is_some() {
         return Vec::new();
     }
     let team = g.players[p].team;

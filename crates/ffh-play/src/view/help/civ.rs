@@ -376,7 +376,7 @@ fn late_techs(d: &GameData, c: CivilizationType) -> Vec<String> {
     } else if is("CIVILIZATION_INFERNAL") {
         // `infernals_new_player`.
         vec![
-            "The technologies (except cards) that at least half of the teams know".to_string(),
+            "The technologies (except cards) that at least half of the teams know, and again when Armageddon begins".to_string(),
             display(d, d.t::<TechType>("TECH_GUILDS")).into_owned(),
             display(d, d.t::<TechType>("TECH_SAILING")).into_owned(),
         ]

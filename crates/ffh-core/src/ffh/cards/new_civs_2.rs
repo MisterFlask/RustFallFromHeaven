@@ -64,6 +64,8 @@ pub const SCALED_NEIGHBOUR_ATTITUDE: i32 = -2;
 pub const BROOD_SPIDERS: usize = 4;
 /// The Scorched Host's starting gold.
 pub const SCORCHED_GOLD: i32 = 300;
+/// The Settlers the Scorched Host arrives with.
+const SCORCHED_SETTLERS: usize = 3;
 /// Starting population of the Scorched Host's capital.
 pub const SCORCHED_CAPITAL_POP: i32 = 5;
 /// Armageddon counter points added when the Scorched Host descends.
@@ -878,13 +880,16 @@ pub fn fire_scorched_host(g: &mut Game, at: PlotIdx) -> Option<UnitId> {
         site,
         &["BUILDING_WALLS", "BUILDING_NATIONAL_ARMORY", "BUILDING_SIEGE_WORKSHOP"],
         &[
-            "UNIT_CINDER_ANGEL", "UNIT_CINDER_ANGEL",
-            "UNIT_NATIONAL_GUARD", "UNIT_NATIONAL_GUARD", "UNIT_NATIONAL_GUARD",
-            "UNIT_FUSILIER", "UNIT_FUSILIER", "UNIT_FUSILIER", "UNIT_GRENADIER", "UNIT_VOLTIGEUR",
-            "UNIT_PEOPLES_CANNON", "UNIT_PEOPLES_CANNON", "UNIT_WORKER", "UNIT_WORKER",
+            "UNIT_CINDER_ANGEL", "UNIT_CINDER_ANGEL", "UNIT_CINDER_ANGEL", "UNIT_CINDER_ANGEL",
+            "UNIT_NATIONAL_GUARD", "UNIT_NATIONAL_GUARD", "UNIT_NATIONAL_GUARD", "UNIT_NATIONAL_GUARD", "UNIT_NATIONAL_GUARD",
+            "UNIT_FUSILIER", "UNIT_FUSILIER", "UNIT_FUSILIER", "UNIT_FUSILIER", "UNIT_FUSILIER", "UNIT_FUSILIER",
+            "UNIT_GRENADIER", "UNIT_GRENADIER", "UNIT_VOLTIGEUR", "UNIT_VOLTIGEUR",
+            "UNIT_PEOPLES_CANNON", "UNIT_PEOPLES_CANNON", "UNIT_PEOPLES_CANNON", "UNIT_WORKER", "UNIT_WORKER",
         ],
     );
-    cap.units.push(NewUnit { unit: d.t("UNIT_SETTLER"), promotions: vec![d.t("PROMOTION_STARTING_SETTLER")] });
+    for _ in 0..SCORCHED_SETTLERS {
+        cap.units.push(NewUnit { unit: d.t("UNIT_SETTLER"), promotions: vec![d.t("PROMOTION_STARTING_SETTLER")] });
+    }
     b.found = vec![cap];
     b.hero = Some(unit(d, "UNIT_SARIEL"));
     b.techs = birth_techs(d, b.civ);
