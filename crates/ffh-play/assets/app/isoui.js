@@ -134,19 +134,79 @@ export function isoCivicIcon(civic, { px = 32, title, cls } = {}) {
 const ROMAN = ["", "I", "II", "III", "IV", "V"];
 
 /** The promotions whose seal is another's icon (they have none of their own). */
-const ISO_PROMO_ALIAS = { AMBUSH: "HIDDEN_NATIONALITY", WOUNDED: "WITHERED" };
+const ISO_PROMO_ALIAS = { AMBUSH: "HIDDEN_NATIONALITY", WOUNDED: "WITHERED", GOBLIN: "ORC", METTLE: "VALOR", PACK_HARDENED: "WINTERBORN", WINTERS_WRATH: "WINTERBORN" };
+
+/** The perks of a career (docs/PROMOTIONS.md: the archetype, the specialties, a unit's own role and a
+ *  Somnium anatomy) by the icon each borrows, chosen for what the perk does. No two archetypes share
+ *  one, nor an archetype and a specialty, so a unit's own seals differ; the lilac rim (iso.css
+ *  `.perk`) tells them from the promotion the icon belongs to. */
+const PERK_ICONS = {
+  heavy: "ARCHETYPE_JUGGERNAUT ROLE_COLOSSUS ROLE_LIVING_ENGINE ROLE_ARCHDEMON",
+  defensive: "ARCHETYPE_BULWARK ROLE_LIVING_WALL ROLE_STANDARD_BEARER ROLE_GUARDIAN_FLAME ROLE_CRUSADE_CAPTAIN ROLE_STONE_WALL ROLE_GRAND_MARSHAL",
+  dance_of_blades: "ARCHETYPE_DUELIST ROLE_RAPTOR ROLE_SWASHBUCKLER ROLE_FOREST_LANCER ROLE_CHIEFTAIN ROLE_KNIGHT_CHAMPION ANATOMY_SCYTHES",
+  golden_hammer: "ARCHETYPE_MAULER ROLE_GORER ROLE_BRUTE ROLE_WARLORD ROLE_WRECKER ROLE_BOAR_CHARGER ROLE_AVALANCHE",
+  boarding: "ARCHETYPE_HARPOONIST ROLE_CHAIN_BOLT",
+  held: "ARCHETYPE_ABDUCTOR ROLE_ENTICER ROLE_DROWNER ROLE_SOUL_TAKER ROLE_WILD_HUNTSMAN",
+  inquisitor: "ARCHETYPE_WITCH_HUNTER ROLE_GHOST_BLADE ROLE_SERPENT_KING",
+  formation: "ARCHETYPE_PIKEMAN",
+  enraged: "ARCHETYPE_BERSERKER ROLE_RAVAGER ROLE_AVENGER ROLE_WARBRINGER ROLE_FURY ROLE_FROSTFANG ROLE_WRATH_UNBOUND ROLE_FALLEN_FLAME",
+  marksman: "ARCHETYPE_MARKSMAN ROLE_MASTER_ARCHER ROLE_LANTERN_BEARER",
+  mobility: "ARCHETYPE_SKIRMISHER ROLE_HUNT_LORD",
+  sundered: "ARCHETYPE_BREACHER ROLE_CITY_BURNER ROLE_RUNESMITH ROLE_OATHBREAKER ROLE_CONQUEROR ROLE_SIEGEBREAKER ROLE_SIEGE_BEAST",
+  undead_slaying: "ARCHETYPE_REAPER ROLE_MAN_EATER ROLE_EXECUTIONER ROLE_CURSEBEARER ROLE_PACK_HUNTER ROLE_NIGHTBLADE ROLE_SOUL_REAPER ROLE_BLOOD_HUNTER ROLE_RAIDER_LORD ROLE_CONDOTTIERE",
+  barrage: "ARCHETYPE_FUSILLADE ANATOMY_SPINES",
+  medic: "ARCHETYPE_PHYSICIAN ROLE_FIELD_SURGEON ROLE_SUN_PROPHET ROLE_DARK_PROPHET ROLE_ARCHANGEL ROLE_FOREST_LORD",
+  shock: "SPECIALTY_SWORDSMAN",
+  horselord: "SPECIALTY_HORSE",
+  cover: "SPECIALTY_BOW",
+  sentry: "SPECIALTY_SCOUT",
+  magic_resistance: "SPECIALTY_MAGE",
+  blessed: "SPECIALTY_PRIEST",
+  city_raider: "SPECIALTY_CITY_ASSAULT",
+  woodsman: "SPECIALTY_WOODS",
+  guerilla: "SPECIALTY_HILLS",
+  nomad: "SPECIALTY_DESERT",
+  winterborn: "SPECIALTY_WINTER",
+  bounty_hunter: "SPECIALTY_VETERAN_HUNTER",
+  strong: "SPECIALTY_BULLY",
+  godslayer: "SPECIALTY_HERO_SLAYER",
+  demon_slaying: "SPECIALTY_BANISHMENT",
+  charmed: "ROLE_TEMPTRESS",
+  burning_blood: "ROLE_LIVING_PYRE",
+  plague_carrier: "ROLE_PLAGUE_BEARER",
+  plagued: "ROLE_PESTILENCE",
+  timor_mask: "ROLE_SHAPE_THIEF",
+  fear: "ROLE_DREAD_HERALD",
+  crazed: "ROLE_MADDENER",
+  scourge: "ANATOMY_TENTACLE",
+  vile_touch: "ANATOMY_VENOM ROLE_VENOMOUS",
+  widow_feast: "ANATOMY_MAW",
+  stealth: "ANATOMY_EYES",
+  vampire: "ANATOMY_PROBOSCIS",
+  mutated: "ANATOMY_WARP",
+};
+const PERK_ICON = Object.fromEntries(Object.entries(PERK_ICONS).flatMap(([icon, perks]) => perks.split(" ").map((p) => [p, icon])));
+
+/** The icon (`ui_promo_<icon>`) of promotion family `f` (PROMOTION_ and the level digit dropped), and
+ *  whether it is a career's perk (a caster's first and second sphere are, by the sphere's own icon). */
+export function promoIcon(f) {
+  if (Object.hasOwn(PERK_ICON, f)) return { icon: PERK_ICON[f], perk: true };
+  const sphere = /^(?:PRIMARY|SECONDARY)_(.+)$/.exec(f);
+  if (sphere) return { icon: sphere[1].toLowerCase(), perk: true };
+  return { icon: (ISO_PROMO_ALIAS[f] ?? f).toLowerCase().replace(/_$/, ""), perk: false };
+}
 
 /** A promotion as the skin's seal: its family's M7 icon (`ui_promo_<family>`: PROMOTION_ and the
- *  level digit dropped) on a gilt disc, the level (the type name's last digit) as a badge, a red rim
- *  for an affliction (`harmful`, the 2D art's affliction family); `px` the seal's CSS px. Null when
- *  the family has no icon. */
+ *  level digit dropped, or the one it borrows, `promoIcon`) on a gilt disc, the level (the type
+ *  name's last digit) as a badge, a red rim for an affliction (`harmful`, the 2D art's affliction
+ *  family), a lilac one for a career's perk; `px` the seal's CSS px. Null when the family has no icon. */
 export function isoPromotionIcon(type, { px = 32, title, harmful = false } = {}) {
   const m = /^PROMOTION_(.+?)(\d)?$/.exec(type ?? "");
   if (!m) return null;
-  // A promotion without an icon of its own borrows one (Wounded: Withered's).
-  const im = isoIcon(`promo_${(ISO_PROMO_ALIAS[m[1]] ?? m[1]).toLowerCase().replace(/_$/, "")}`, { px: px >= 32 ? 32 : 16 });
+  const { icon, perk } = promoIcon(m[1]);
+  const im = isoIcon(`promo_${icon}`, { px: px >= 32 ? 32 : 16 });
   if (!im) return null;
-  const el = h(`span.iso-seal${harmful ? ".bad" : ""}`, { style: { width: `${px}px`, height: `${px}px` } }, im);
+  const el = h(`span.iso-seal${harmful ? ".bad" : perk ? ".perk" : ""}`, { style: { width: `${px}px`, height: `${px}px` } }, im);
   const lv = m[2] ? ROMAN[Number(m[2])] ?? m[2] : "";
   if (lv) el.append(h("b.lv", lv));
   if (title) el.title = title;
@@ -574,7 +634,7 @@ function dress(el, icon, px) {
 
 // The camera aims within one central rectangle. At far zoom the map can also fit names
 // in gaps between these panels, whose bounds only need measuring when the layout changes.
-const MAP_PANELS = ["top", "bottom", "side", "iso-city", "iso-corner", "end-turn", "iso-rail", "hd-pennant", "hd-research-dock"];
+const MAP_PANELS = ["top", "rituals", "doom-events", "bottom", "side", "iso-city", "iso-corner", "end-turn", "iso-rail", "hd-pennant", "hd-research-dock"];
 
 /** The panels' reach into the map (MapView.insets): the top bar, the rail, the right-hand
  *  column, and the selection's card with the strip of the plot's units over it (at least its usual
@@ -873,8 +933,11 @@ export function settlementIcon(city, px = 54) {
   return key ? spriteIcon(key, px, { cls: "settlement" }) : null;
 }
 
-/** The city's picture: the settlement of its size, in its owner's colour, before the meadow. */
+/** The city's picture: under the HD-2D map the painting that map draws it with, else the settlement
+ *  of its size, in its owner's colour, before the meadow. */
 function cityPicture(city) {
+  const painted = hd2dSkin() ? cityKeys(civShortName(city.owner), city).find((k) => Object.hasOwn(CARDS, k)) : null;
+  if (painted) return h("div.iso-picture.painted", spriteIcon(painted, 100, { cls: "iso-figure", maxWidth: 200 }));
   const keys = ISO_TABLES.citySprites(city.size ?? 1).filter((k) => Object.hasOwn(SPRITES, k));
   const key = keys[0];
   const box = h("div.iso-picture");

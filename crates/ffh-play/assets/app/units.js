@@ -55,7 +55,7 @@ addHelp({
       h("h4", "Range"),
       h(
         "ul",
-        h("li", `Range: ${q("sea_range", (v) => `${v} plots`, "a number of plots")} of water from a port (a city next to water) of yours, of your vassals or master, or of a team with open borders with you; techs add to it.${range !== null && range !== undefined ? ` Yours: ${range}.` : ""}`),
+        h("li", `Range: ${q("sea_range", (v) => `${v} tiles`, "a number of tiles")} of water from a port (a city next to water) of yours, of your vassals or master, or of a team with open borders with you; techs add to it.${range !== null && range !== undefined ? ` Yours: ${range}.` : ""}`),
         h("li", `Out of range, at the start of your turn: ${q("sea_attrition_percent", (v) => `-${v}% HP`, "lost HP")} for a ship or a unit in boats, no healing. It can kill. Carried units take none.`),
         h("li", "No range while you have no city. Barbarians and animals have none."),
         h("li", "The Sea layer (Ctrl+4) darkens the water out of your range and draws its edge; it is on while a ship or a unit in boats is selected."),
@@ -64,13 +64,13 @@ addHelp({
       h(
         "ul",
         h("li", `After you research Sailing, land units board small boats automatically when they enter water without a transport. They can cross ${q("embarked_moves", (v) => `${v} water tile${v === 1 ? "" : "s"} per turn`, "a limited number of water tiles per turn")}${boatsMore}.`),
-        h("li", `In boats: ${q("embarked_strength", (v) => `strength ${v}`, "a fixed strength")} with no modifier, cannot attack or enter a plot with an enemy, does not heal, fortify, cast, build or found. It can move, wait or be deleted.`),
+        h("li", `In boats: ${q("embarked_strength", (v) => `strength ${v}`, "a fixed strength")} with no modifier, cannot attack or enter a tile with an enemy, does not heal, fortify, cast, build or found. It can move, wait or be deleted.`),
         h("li", "A group in boats is supplied while in range of a port."),
       ),
       h("h4", "Wear"),
       h(
         "ul",
-        h("li", `A warship counts its turns outside a port of yours. After ${q("sea_wear_free_turns", (v) => String(v), "some turns")}: ${q("sea_wear_percent", (v) => `-${v}% strength`, "less strength")} a turn${q("sea_wear_max_percent", (v) => `, at most -${v}%`, "")}. A turn started in a port clears it.`),
+        h("li", `A warship counts its turns outside a port of yours. After ${q("sea_wear_free_turns", (v) => String(v), "some turns")}: ${q("sea_wear_percent", (v) => `-${v}% strength`, "less strength")} per turn${q("sea_wear_max_percent", (v) => `, at most -${v}%`, "")}. A turn started in a port clears it.`),
       ),
       h("h4", "Seas"),
       h(
@@ -81,20 +81,20 @@ addHelp({
       h("h4", "Patrol and control"),
       h(
         "ul",
-        h("li", "Patrol: a warship on a sea plot outside a city takes the order; it ends the ship's moves, and ends when the ship moves or takes another order. Barbarian ships do not patrol."),
+        h("li", "Patrol: a warship on a sea tile outside a city takes the order; it ends the ship's moves, and ends when the ship moves or takes another order. Barbarian ships do not patrol."),
         h("li", "A side's strength in a sea: the sum of its warships' strength on Patrol there (damage and wear included). Ships passing through count for nothing."),
         h("li", `A sea is held by an enemy (closed to you) while it has strength above 0 there and at least ${pct("sea_hold_percent", "a set multiple")} of yours. You hold it at ${pct("sea_hold_percent", "that multiple")} of every enemy's strength there, or as soon as you patrol where no enemy does.`),
       ),
       h("h4", "Blockade"),
       h(
         "ul",
-        h("li", "In a sea held by an enemy: your cities cannot work its plots and no trade of yours passes over it; your outposts' lanes through it are cut."),
+        h("li", "In a sea held by an enemy: your cities cannot work its tiles and no trade of yours passes over it; your outposts' lanes through it are cut."),
         h("li", "A coastal city is blockaded when every sea it touches is held by an enemy: an anchor mark on its banner (red when it is also besieged), and the city panel says who holds the water."),
       ),
       h("h4", "Interception"),
       h(
         "ul",
-        h("li", `A group that enters a plot of a sea where an enemy has ships on Patrol is attacked there, once, by that enemy's strongest ship on Patrol in the sea whose odds are at least ${pct("intercept_min_odds", "a set minimum")}; then it moves on if it lives. Each ship intercepts once a turn. The path preview says where you would be intercepted.`),
+        h("li", `A group that enters a tile of a sea where an enemy has ships on Patrol is attacked there, once, by that enemy's strongest ship on Patrol in the sea whose odds are at least ${pct("intercept_min_odds", "a set minimum")}; then it moves on if it lives. Each ship intercepts once per turn. The path preview says where you would be intercepted.`),
       ),
       h("h4", "Ports under siege"),
       h(
@@ -104,7 +104,7 @@ addHelp({
       h("h4", "Shore fire"),
       h(
         "ul",
-        h("li", `In a battle on a land plot, each side's warships that can bombard and stand on water next to it fire once before ${d.engagement_rounds === 1 ? "the battle" : "round 1"}: ${q("shore_fire_ships", (v) => `at most ${v} a side, `, "a limited number a side, ")}the strongest first, once a turn each. A shot never takes a unit below 1 HP. The battle preview and report list them.`),
+        h("li", `In a battle on a land tile, each side's warships that can bombard and stand on water next to it fire once before ${d.engagement_rounds === 1 ? "the battle" : "round 1"}: ${q("shore_fire_ships", (v) => `at most ${v} a side, `, "a limited number a side, ")}the strongest first, once per turn each. A shot never takes a unit below 1 HP. The battle preview and report list them.`),
       ),
     ];
   },
@@ -862,8 +862,8 @@ export async function castTargeted(a, { world = false } = {}) {
     return;
   }
   setMode({ kind: "target", action: a, cast: true, world, plots: targetPlots(targets) });
-  if (onPlots) toast(`${actionLabel(a)}: pick a plot on the map (the outlined plots), then its option. Esc cancels.`, "info", 6000);
-  else if (world || !S.sel) toast(`${actionLabel(a)}: pick its target on the map (the outlined plots). Esc cancels.`, "info", 6000);
+  if (onPlots) toast(`${actionLabel(a)}: pick an outlined tile on the map, then its option. Esc cancels.`, "info", 6000);
+  else if (world || !S.sel) toast(`${actionLabel(a)}: pick its target on the map (the outlined tiles). Esc cancels.`, "info", 6000);
 }
 
 /** Casts action `a` at target `t`; a target with a question (`confirm`: Name the Tithe's war) is
@@ -911,7 +911,7 @@ function showPlacePrompt(m) {
 export function openPlacement(a, { completed = false } = {}) {
   if (!a?.place) return;
   if (!a.enabled || !(a.targets ?? []).length) {
-    toast(a.why ?? "No valid plot now.", "error");
+    toast(a.why ?? "No valid tile now.", "error");
     return;
   }
   // An empire's action, not a unit's: the selection is let go (the panel shows the prompt).
@@ -924,7 +924,7 @@ export function openPlacement(a, { completed = false } = {}) {
 async function pickPlace(m, x, y) {
   const a = m.action;
   if (!(a.targets ?? []).some((t) => Array.isArray(t.at) && t.at[0] === x && t.at[1] === y)) {
-    toast("Not a marked plot.", "error");
+    toast("Not a marked tile.", "error");
     return;
   }
   setMode(null);
@@ -2052,7 +2052,7 @@ export async function openPlotSquads(x, y) {
   m.setBody(
     owners.length
       ? owners.flatMap((o) => [h("h4.sq-owner", playerName(o.player)), squadBoard(o.squads, { unitOf, readOnly: true })])
-      : h("p.dim", r.vis === 2 ? "No squads here." : "The plot is not in sight."),
+      : h("p.dim", r.vis === 2 ? "No squads here." : "The tile is not in sight."),
   );
   return m;
 }
@@ -2160,8 +2160,9 @@ function cardOf(u) {
 }
 
 /** The selection's army in one line: its size, its standing order, whether it is held; the Military
- *  screen [F5] has the rest. Null unless every selected unit is in one army. */
-function armyLine() {
+ *  screen [F5] has the rest. Null unless every selected unit is in one army. `patrol`: the card says
+ *  below that its ships are on Patrol, so the fleet's order to patrol is not said here as well. */
+function armyLine({ patrol = false } = {}) {
   // A selection of a city's guards (docs/SIEGES.md): their body, `Vallus guards · 4 units`.
   const sel = (S.sel?.units ?? []).map((id) => S.units.get(id)).filter(Boolean);
   if (sel.length && sel.every((u) => u.guard)) {
@@ -2176,32 +2177,40 @@ function armyLine() {
   const places = a.places ?? n;
   const cap = a.commission_places ?? null;
   const overCap = a.commissioned && cap !== null && places > cap;
-  const compact = isoSkin() && me()?.military_state && sel.length > 1 && selectionArmy(S.sel) === a.id;
+  // The skin's card has the army's name and its count as its title when the whole army is selected.
+  const compact = isoSkin() && sel.length > 1 && selectionArmy(S.sel) === a.id;
+  const kind = a.station?.kind;
+  // Muster (docs/MUSTER.md): a land army mustering in a city.
+  const muster = !fleet && kind === "muster" ? h(`div.${a.station.paused ? "warn" : "dim"}.muster-station-line`, a.station.text) : null;
+  const facts = [
+    compact ? heroService(a.units, true) : h("span.dim", `${n} ${fleet ? "ship" : "unit"}${n === 1 ? "" : "s"}`),
+    a.commissioned && cap !== null
+      ? h(
+          `span.army-places${overCap ? ".warn" : ".dim"}`,
+          { title: overCap ? `Over the ${cap}-place army cap: extra soldiers count toward the upkeep curve.` : `Army covers up to ${cap} places (a large unit counts 2).` },
+          `${places}/${cap} places`,
+        )
+      : null,
+    // A land army's Raid (docs/RAIDS.md, 8).
+    !fleet && kind === "raid" ? h("span.warn.raid-station-line", a.station.text) : null,
+    a.disband_to ? h("span.dim", `disbanding to ${a.disband_to}`) : null,
+    a.waypoint_units?.length ? h("span.dim", `on the way: ${a.waypoint_units.length}`) : null,
+  ].filter(Boolean);
   return h(
     "div.army-line", { class: compact ? "compact" : "" },
     compact ? null : h("b", a.name),
     // Military State (docs/MUSTER.md, section 5).
     !compact && a.commissioned ? h("span.badge.commissioned", { title: "The game forms this army’s squads at each battle." }, "Army") : null,
-    compact ? heroService(a.units, true) : h("span.dim", ` · ${n} ${fleet ? "ship" : "unit"}${n === 1 ? "" : "s"}`),
-    a.commissioned && cap !== null
-      ? h(
-          `span.army-places${overCap ? ".warn" : ".dim"}`,
-          { title: overCap ? `Over the ${cap}-place army cap: extra soldiers count toward the upkeep curve.` : `Army covers up to ${cap} places (a large unit counts 2).` },
-          `${compact && sel.length === n ? "" : " · "}${places}/${cap} places`,
-        )
-      : null,
-    // A fleet's standing order (docs/NAVAL.md, 7.2); a land army's Raid (docs/RAIDS.md, 8).
-    fleet && a.station?.text ? h("div.dim.fleet-station-line", a.station.text) : null,
-    !fleet && a.station?.kind === "raid" ? h("span.warn.raid-station-line", ` · ${a.station.text}`) : null,
-    // Trade (docs/TRADE.md 4.4): a land army's Escort of a caravan, and why it waits.
-    !fleet && a.station?.kind === "escort" ? h("div.dim.escort-station-line", a.station.text) : null,
-    // Muster (docs/MUSTER.md): a land army mustering in a city.
-    !fleet && a.station?.kind === "muster" ? h(`div.${a.station.paused ? "warn" : "dim"}.muster-station-line`, a.station.text) : null,
-    a.station?.kind === "escort" && a.station.wait ? h("div.warn.escort-wait", a.station.wait) : null,
-    a.disband_to ? h("span.dim", ` · disbanding to ${a.disband_to}`) : null,
-    a.waypoint_units?.length ? h("span.dim", ` · on the way: ${a.waypoint_units.length}`) : null,
-    " ",
+    facts.map((f, i) => [i || !compact ? h("span.dim", " · ") : null, f]),
+    compact ? muster : null,
+    compact && !facts.length && !muster ? null : "\u2002",
     h("button.link.small", { onclick: () => emit("open-screen", "armies"), title: "The Military screen [F5]" }, "Military screen"),
+    // Then a line each. A fleet's standing order (docs/NAVAL.md, 7.2):
+    fleet && a.station?.text && !(patrol && kind === "patrol") ? h("div.dim.fleet-station-line", a.station.text) : null,
+    // Trade (docs/TRADE.md 4.4): a land army's Escort of a caravan, and why it waits.
+    !fleet && kind === "escort" ? h("div.dim.escort-station-line", a.station.text) : null,
+    kind === "escort" && a.station.wait ? h("div.warn.escort-wait", a.station.wait) : null,
+    compact ? null : muster,
     // Held in an invested city (docs/SIEGES.md).
     a.held ? h("div.warn.army-held", a.held) : null,
   );
@@ -2555,7 +2564,8 @@ export function renderPanel() {
   // Engagement combat: the lead unit's role, A, Dv and battle HP.
   const engage = engageLine(lead ? { ...lead, ...(details.get(lead.id) ?? {}) } : null);
   if (engage && !isoSkin()) status.push(engage);
-  const army = armyLine();
+  const sea = seaLines(S.sel.units.map((id) => details.get(id)));
+  const army = armyLine({ patrol: !!sea?.textContent.includes("On Patrol:") });
   if (army) status.push(army);
   // Bound summons (docs/ENGAGEMENTS.md, "Summons"): the selected casters' summons.
   const summons = S.sel.units.map((id) => S.units.get(id)).filter((u) => u?.summon);
@@ -2570,7 +2580,6 @@ export function renderPanel() {
   const card = cardLine(lead ? { ...lead, ...(details.get(lead.id) ?? {}) } : null);
   if (card) status.push(card);
   // The sea (docs/NAVAL.md section 10): range, wear, in boats.
-  const sea = seaLines(S.sel.units.map((id) => details.get(id)));
   if (sea) status.push(sea);
   // The Break ice order under way (`Breaking ice: 2 turns.`).
   const breaking = S.sel.units.map((id) => (details.get(id) ?? S.units.get(id))?.breaking_ice).find(Boolean);
@@ -2647,7 +2656,7 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
         d.level !== undefined ? stat("xp", "Level", h("span.value", `${d.level}${d.xp !== undefined && d.xp_needed ? ` (${d.xp}/${d.xp_needed})` : ""}`), d.xp !== undefined && d.xp_needed ? `Level ${d.level}: ${d.xp} of the ${d.xp_needed} experience the next promotion needs` : null) : null,
         // Engagement combat: the row it prefers and what it does there, ATK, DEF and battle HP
         // (the rest on the unit card: the portrait opens it).
-        preferredRow(d) ? stat("strength", "Battle", h("span.value.engage", `${preferredRow(d)} · ${engageBrief(d)}`), null, ".engage-stat") : null,
+        preferredRow(d) ? stat("strength", "Battle", h("span.value.engage", preferredRow(d), h("span.dot", " · "), h("span.engage-nums", engageBrief(d))), null, ".engage-stat") : null,
         d.siege?.turn > 0 ? h(`div.siege-status${d.siege.state === "starvation" ? ".bad" : ".warn"}`, { tip: d.siege.text }, `${d.siege.label} · no healing`) : null,
       )
     : null;
@@ -2712,6 +2721,8 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
   }
   const selArmyId = selectionArmy(S.sel);
   const selArmy = selArmyId !== null ? armyById(selArmyId) : null;
+  // (`selectionArmy` is null for a fleet.)
+  const atSea = tname("DomainType", info("UnitType", lead?.type)?.domain) === "DOMAIN_SEA";
   const tiles = [];
   const listed = [];
   descs.clear();
@@ -2727,7 +2738,7 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
       const ls = acts.filter((a) => listedAction(a));
       if (tl.length) tiles.push(h("div.iso-tiles", { "data-section": title, title: null }, tl.map(actionButton)));
       if (ls.length) {
-        const heading = title === "Army" ? (selArmy?.domain === "sea" ? "Fleet" : selArmy?.commissioned ? "Army" : "Group") : title;
+        const heading = title === "Army" ? (atSea ? "Fleet" : selArmy?.commissioned ? "Army" : "Group") : title;
         const more = title === "Spells" ? h("button.link.small", { onclick: () => openSpells(), title: "Every spell with its description" }, "details") : null;
         listed.push(h("div.iso-listed", h("h4", heading, more ? " " : null, more), h("div.actions", ls.map(actionButton))));
       }
@@ -2767,7 +2778,7 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
       h(
         "div.iso-card-mid",
         { class: gallery ? "has-gallery" : undefined },
-        h("h3.iso-name", name, multiCount, h("span.dim.coords", ` (${x}, ${y})`), detailsLink, quick, h("button.close.deselect", { title: "Deselect [Esc]", "aria-label": "Deselect", onclick: () => clearSelection() }, "×")),
+        h("h3.iso-name", h("span.iso-name-text", h("span", name, multiCount), h("span.dim.coords", `(${x}, ${y})`)), detailsLink, quick, h("button.close.deselect", { title: "Deselect [Esc]", "aria-label": "Deselect", onclick: () => clearSelection() }, "×")),
         military && gallery ? [gallery, active?.kind === "guards" ? null : armyStatus] : [armyStatus, plate, seals, gallery],
         strip,
         others,

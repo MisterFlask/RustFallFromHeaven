@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { S, setData, setView } from "../app/state.js";
+import { promoIcon } from "../app/isoui.js";
+import { SPRITES } from "../app/iso/sprites.js";
 import { afterRefresh, promotionOffers, promotionPeers, readyToPromote } from "../app/promotions.js";
 
 const first = { id: 0, owner: 0, squad: { id: 0, cell: 1 }, group: 3, promo_ready: true };
@@ -56,4 +59,14 @@ test("after a pick the chooser refreshes once from the new view, whichever reply
   setView(view(4));
   afterRefresh(4, record);
   assert.deepEqual(seen, [[3, false], [4, true]]);
+});
+
+test("every promotion's seal has an icon, and a unit's own perks have different ones", () => {
+  const data = readFileSync(new URL("../../../../data/json/promotions.jsonc", import.meta.url), "utf8");
+  const families = new Set([...data.matchAll(/"type"\s*:\s*"PROMOTION_(\w+?)\d?"/g)].map((m) => m[1]));
+  assert.ok(families.size > 200, `${families.size} families read`);
+  const missing = [...families].filter((f) => !SPRITES[`ui_promo_${promoIcon(f).icon}_s`]);
+  assert.deepEqual(missing, []);
+  const icons = [...families].filter((f) => /^(ARCHETYPE|SPECIALTY)_/.test(f)).map((f) => promoIcon(f).icon);
+  assert.equal(new Set(icons).size, icons.length);
 });

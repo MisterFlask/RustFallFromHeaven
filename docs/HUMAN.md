@@ -563,7 +563,8 @@ individuals. On a phone the strip sits below the card.
 in place of one unit's portrait and numbers, a gallery of the selected units' portraits (each its
 figure on the painted meadow, with its health, a pip for its moves, a mark for a promotion
 waiting or what it is doing; a unit aboard dashed), grouped by squad under the squads' numerals,
-56 x 68 px while 12 or fewer are selected and the chip's 48 x 48 beyond (and always on a phone);
+56 x 68 px while 12 or fewer are selected, and beyond that 34 x 38 (the chip's 48 x 48 on a touch
+screen, and always on a phone);
 the gallery scrolls by itself when it does not fit the card. One unit selected: its name as the
 title, its portrait, its numbers and its promotions' seals. A click on a portrait (Enter or Space
 on the focused one; on a phone, where the big portrait is hidden, the name line's `details`)

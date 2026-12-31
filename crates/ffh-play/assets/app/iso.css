@@ -252,7 +252,9 @@ html.iso #bottom-tabs button { border: 0; border-image: none; background: none; 
 html.iso #bottom-tabs button .iso-icon { margin-right: 4px; }
 html.iso #bottom-tabs button.active { color: #fff8e4; box-shadow: inset 0 -2px 0 var(--iso-gold); }
 html.iso #bottom-tabs button:hover:not([disabled]) { background: none; color: #fff; }
-html.iso #bottom-toggle { margin-left: auto; }
+/* It hangs from the top here, so it opens downwards. */
+html.iso #bottom-toggle { margin-left: auto; transform: rotate(180deg); }
+html.iso body.bottom-closed #bottom-toggle { transform: none; }
 html.iso #bottom-body { padding: 4px 6px; overflow: auto; }
 html.iso #bottom-body h4 { margin-top: 2px; }
 html.iso body.bottom-closed #bottom { max-height: none; }
@@ -281,9 +283,14 @@ html.iso .iso-card-mid { display: flex; flex-direction: column; gap: 4px; flex: 
 /* Several selected: the gallery of their portraits takes the numbers' place, six tiles and a
    squad's gap a row. */
 html.iso .iso-card-mid.has-gallery { width: 380px; }
-html.iso .iso-name .unit-details { display: none; margin-left: 6px; }
-html.iso .iso-name { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* One line, the deselect cross at its right end. Beside a long name the tile's coordinates go first
+   (they wrap to a line the box does not show), then the name is cut. */
+html.iso .iso-name { margin: 0; display: flex; align-items: baseline; gap: 5px; white-space: nowrap; }
 html.iso .iso-name .coords { font-weight: 400; }
+html.iso .iso-name-text { flex: 0 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 5px; height: 1lh; overflow: hidden; }
+html.iso .iso-name-text > :first-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+html.iso .iso-name .deselect { flex: none; margin-left: auto; }
+html.iso .iso-name .unit-details { display: none; }
 html.iso .iso-plate { display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 0 12px; padding: 0 8px; }
 html.iso .iso-statline { display: flex; align-items: center; gap: 6px; min-height: 32px; min-width: 0; }
 html.iso .iso-statline .label { display: none; }
@@ -414,10 +421,11 @@ html.iso .iso-listed .actions { gap: 6px; }
 html.iso button.action.listed { padding: 0 8px; }
 html.iso .seals { gap: 4px; margin: 0; }
 /* A promotion's seal (isoui.js isoPromotionIcon): its family's icon on a gilt disc, the level as a
-   badge at the lower right, an affliction's rim red. */
+   badge at the lower right, an affliction's rim red, a career's perk's lilac. */
 html.iso .iso-seal { position: relative; display: inline-grid; place-items: center; flex: none; box-sizing: border-box; border: 2px solid var(--iso-gold);
   border-radius: 50%; background: radial-gradient(circle at 35% 30%, #2a4f98, #0b1f52); vertical-align: middle; }
 html.iso .iso-seal.bad { border-color: var(--iso-bad); background: radial-gradient(circle at 35% 30%, #5a2340, #2a0b1e); }
+html.iso .iso-seal.perk { border-color: var(--inspired); }
 html.iso .iso-seal > img { width: 86%; height: 86%; }
 html.iso .iso-seal .lv { position: absolute; right: -4px; bottom: -4px; font: 10px/10px var(--iso-font); color: var(--iso-deep); background: var(--iso-gold-lt);
   border: 1px solid #7a5a17; padding: 0 2px; pointer-events: none; }
@@ -1197,8 +1205,7 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
   html.iso .iso-card-mid.has-gallery .iso-strip .strip-squad:not(:has(.unit-chip:not(.selected))),
   html.iso .iso-card-mid.has-gallery .iso-strip:not(.command-strip):not(:has(.unit-chip:not(.selected))) { display: none; }
   html.iso .iso-card-right { flex: 1 1 100%; min-width: 0; max-width: none; gap: 6px; }
-  html.iso .iso-name { display: flex; align-items: center; gap: 6px; }
-  html.iso .iso-name .deselect { margin-left: auto; }
+  html.iso .iso-name { align-items: center; gap: 6px; }
   /* The numbers on one line, by their icons. */
   html.iso .iso-plate { display: flex; flex-direction: row; flex-wrap: wrap; gap: 0 14px; padding: 0 6px; }
   html.iso .iso-statline { min-height: 32px; gap: 4px; }
@@ -1381,9 +1388,9 @@ html.iso .iso-card-mid .iso-gallery.hero-summary .sq-grid button.unit-chip.portr
   outline: 1px solid var(--iso-gold-lt); outline-offset: 1px;
 }
 html.iso .army-line.compact { font-size: 13px; line-height: 17px; margin-block: 0; }
-html.iso .army-line.compact .army-places { margin-left: 0; }
+html.iso .army-line .army-places { margin-left: 0; }
 html.iso .army-line.compact .muster-station-line { display: inline; }
-html.iso .army-line.compact .muster-station-line::before { content: " · "; }
+html.iso .army-line.compact .muster-station-line:not(:first-child)::before { content: " · "; }
 /* One button in the strip gives orders to the force. The portraits below it
    open individual cards. A long roster scrolls independently of the totals. */
 html.iso .iso-gallery.command-summary {
