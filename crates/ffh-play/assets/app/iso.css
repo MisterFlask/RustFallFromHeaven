@@ -922,7 +922,6 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
   letter-spacing: 1px; text-transform: uppercase; background: #5a4212; color: var(--b-gold-lt);
   outline: 2px solid var(--b-outline); white-space: nowrap;
 }
-#battle .bt-you-tag.compact { font-size: 12px; line-height: 15px; padding: 0 5px; }
 #battle .bt-leader-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 7px; }
 #battle .bt-leader { font: 700 20px/24px Herald, Georgia, serif; color: #fff8e4; }
 #battle .bt-leader.you { color: var(--b-you); }
@@ -947,12 +946,16 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
   margin-top: 4px; padding-top: 3px; border-top: 1px solid rgba(255, 229, 140, 0.25); color: #f4e6d0;
 }
 #battle .bt-banner-meta .bt-ground { display: inline; }
-#battle .bt-side-head { row-gap: 2px; column-gap: 6px; margin-bottom: 2px; }
+#battle .bt-side-head { row-gap: 2px; column-gap: 6px; margin-bottom: 6px; }
 #battle .bt-br-foot { flex: none; margin-top: 4px; padding-top: 4px; border-top: 2px solid rgba(240, 180, 67, 0.35); }
 #battle .bt-tile-out { margin-bottom: 4px; }
 #battle .bt-held { display: flex; align-items: center; justify-content: space-between; gap: 4px 8px; flex-wrap: wrap; padding-block: 2px; }
 #battle .bt-holders { display: inline-flex; gap: 5px; align-items: center; white-space: nowrap; }
 #battle .bt-holders .bt-head { cursor: help; }
+/* the replay's controls fill their panel, whichever of them the battle's state offers */
+#battle #bt-ctl .bt-row:first-child { min-height: 40px; align-items: stretch; }
+#battle #bt-ctl .bt-btn { flex: 1; }
+#battle:not(.bt-stacked) #bt-ctl .bt-btn.sq { flex: 0 0 44px; }
 #battle .bt-spd-row { margin-bottom: 4px; }
 #battle .bt-spd-row .bt-btn { font-size: 16px; line-height: 18px; border-width: 6px; padding: 0 5px; }
 #battle[data-screen="report"] .bt-br { max-height: 312px; }
@@ -1033,7 +1036,12 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
 #battle .bt-flash { left: 50%; top: 612px; transform: translateX(-50%); max-width: 400px; white-space: normal; font-size: 15px; line-height: 18px; padding: 4px 8px; z-index: 8; color: var(--b-gold-lt); }
 
 /* the battle and the report: the log, the strength bars, the round under way, the end */
-#battle ol.bt-log { list-style: none; margin: 2px 0 0; padding: 0 4px 0 0; flex: 1; min-height: 0; overflow-y: auto; font-size: 15px; line-height: 18px; user-select: text; }
+#battle ol.bt-log { position: relative; list-style: none; margin: 2px 0 0; padding: 0 4px 0 0; flex: 1; min-height: 0; overflow-y: auto; font-size: 15px; line-height: 18px; user-select: text; }
+/* a list taller than its panel fades out at the end, where the rest of it scrolls in */
+#battle .bt-col ol.bt-log {
+  padding-bottom: 14px;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 18px), transparent); mask-image: linear-gradient(#000 calc(100% - 18px), transparent);
+}
 #battle ol.bt-log li { white-space: normal; padding-left: 26px; text-indent: -26px; }
 #battle ol.bt-log li.head { color: var(--b-gold); font-size: 15px; line-height: 18px; letter-spacing: 2px; text-transform: uppercase; margin-top: 6px; padding-left: 0; text-indent: 0; }
 #battle ol.bt-log .sp { display: inline-block; width: 20px; margin-right: 6px; text-indent: 0; text-align: right; color: var(--b-mute); font-size: 15px; }
@@ -1051,7 +1059,7 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
 #battle .bt-banner .bt-ribbonword.bad { color: var(--b-bad); }
 #battle .bt-banner .bt-ribbonword.goldlt { color: var(--b-gold-lt); }
 #battle .bt-banner .small { letter-spacing: 0; font-weight: 400; color: #f4e6d0; text-wrap: balance; }
-#battle .bt-side { margin-bottom: 4px; }
+#battle .bt-side { margin-bottom: 10px; }
 #battle .bt-chips { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 2px; }
 #battle .bt-fate { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 30px; }
 #battle .bt-fate.fallen .small { color: var(--b-bad); } #battle .bt-fate.escaped .small { color: var(--b-lilac-lt); } #battle .bt-fate.afraid .small { color: var(--b-mute); }
@@ -1083,7 +1091,6 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
   width: calc(100% - 20px); max-width: 520px;
 }
 #battle.bt-stacked #bt-ctl .bt-row { justify-content: center; }
-#battle.bt-stacked #bt-ctl .bt-btn { flex: 1; }
 #battle.bt-stacked .bt-benchlist { flex-wrap: nowrap; overflow-x: auto; }
 #battle.bt-stacked .bt-bench { flex-shrink: 0; }
 /* Continue the edges of the two ground paintings into the space above and below a
@@ -1091,7 +1098,8 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
 #battle.bt-stacked .bt-frame::before, #battle.bt-stacked .bt-frame::after {
   content: ""; grid-area: 3 / 1 / 4 / -1; z-index: -1; pointer-events: none; margin: -7px;
   background: var(--bt-from, none) center / cover;
-  opacity: .75; --bt-edge: linear-gradient(#0008, black 23%, black 77%, #0007);
+  /* --bt-dim: the shade the canvas lays over its own ground (battle_stage.js `setDim`) */
+  filter: brightness(calc(.75 * var(--bt-dim, 1))); --bt-edge: linear-gradient(#0008, black 23%, black 77%, #0007);
   mask-image: var(--bt-edge), linear-gradient(to right, black 49%, transparent 58%); mask-composite: intersect;
 }
 #battle.bt-stacked .bt-frame::after {

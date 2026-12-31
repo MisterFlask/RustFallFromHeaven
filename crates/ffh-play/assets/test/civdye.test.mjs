@@ -75,4 +75,6 @@ test("HSL round trip and the cloth test", () => {
   assert.ok(isCloth(...toHsl(...BLUE.slice(0, 3))));
   assert.ok(!isCloth(...toHsl(...SKIN.slice(0, 3))));
   assert.ok(!isCloth(...toHsl(...LEATHER.slice(0, 3))));
+  // The Champion's ink outline is a saturated navy: dyed, it broke up into the owner's colour.
+  for (const ink of [[0, 0, 36], [0, 0, 53]]) assert.ok(!isCloth(...toHsl(...ink)));
 });

@@ -839,10 +839,10 @@ export function resultWords(log) {
   if (o.plot_taken) {
     const head = city ? `${city} captured` : "Tile captured";
     const line = !judged
-      ? `${head} — no defenders remain.`
+      ? `${head}. No defenders remain.`
       : o.decided_by === "Wiped"
-        ? `${head} — all defenders eliminated.${pushedLine}`
-        : `${head} — ${why(1)} and no defenders remain.${pushedLine}`;
+        ? `${head}. All defenders eliminated.${pushedLine}`
+        : `${head}. ${cap(why(1))}, and no defenders remain.${pushedLine}`;
     return { kind: "taken", good: me === 0, ribbon: me === 0 ? "VICTORY" : "DEFEAT", line, calc };
   }
   // Not taken: the ribbon is the battle's winner (the defenders when the old rule judged).
@@ -941,6 +941,10 @@ export function ambushBy(log, e) {
   return e.building !== null && e.building !== undefined ? tyLabel("BuildingType", e.building) : spellName(e.spell);
 }
 
+/** The result banner's class for `resultWords`' `rw`: gold for a win, slate for a draw, else the
+ *  title ribbon's blood; and its word's tone. */
+export const bannerTone = (rw) => (rw.ribbon === "DRAW" ? { banner: ".draw", word: "" } : rw.good ? { banner: ".win", word: ".goldlt" } : { banner: "", word: ".bad" });
+
 /** Each event's line, with a head line before an event that starts a new round or pass:
  *  `[{i (the event's index), head: true, text} | {i, parts: [{text, cls?, b?}], speed}]`. A part
  *  with `b` names fighter `b` (its `cls` "you" or "them", the viewer's side or not). */
@@ -967,8 +971,8 @@ export function logLines(log) {
     }
     if (e.kind === "DefStrike") {
       const h = e.hits?.[0];
-      parts.push(who(e.actor), t(" strikes "), who(e.target), t(" as it comes in"));
-      parts.push(...(h?.miss || !h?.dmg ? [t(", to no effect", "dim")] : [t(" "), t(dmgText(h.dmg), "bt-n")]));
+      parts.push(who(e.actor), t(" strikes the arriving "), who(e.target));
+      parts.push(...(h?.miss || !h?.dmg ? [t(", to no effect", "dim")] : [t(" "), t(dmgText(h.dmg), "bt-n")]), t("."));
       out.push({ i, parts, speed: null });
       return;
     }
@@ -1043,10 +1047,12 @@ export function logLines(log) {
         parts.push(t(": "), t(charmEffect(e.charm), e.charm.enemy ? "bt-n" : "bt-n heal"), t("."));
       } else parts.push(t(": no unit affected.", "dim"));
     } else if (e.heal) {
-      parts.push(who(e.actor), t(" heals "), who(e.heal.target), t(" "), t(`+${dmgText(e.heal.amount)}`, "bt-n heal"));
+      const healed = e.heal.target === e.actor ? [t(" heals itself ")] : [t(" heals "), who(e.heal.target), t(" ")];
+      parts.push(who(e.actor), ...healed, t(`+${dmgText(e.heal.amount)}`, "bt-n heal"), t("."));
     } else if (e.hits?.length && e.hits[0].miss) {
       parts.push(who(e.actor), t(` ${K.verb} `), who(e.hits[0].target), t(" and misses", "dim"));
       if (e.note === "Wild") parts.push(t(" · Crazed: aims at its own squad", "dim"));
+      parts.push(t("."));
     } else if (e.hits?.length) {
       const [first, ...rest] = e.hits;
       const effect = { Ignition: "burns", Bramblehide: "returns poison damage to", Mutation: "uses its mutation against", Burst: "explodes, burning" }[e.note];

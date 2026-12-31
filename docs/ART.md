@@ -993,7 +993,7 @@ before the art loads; the chrome uses only those.
 | page background, panels | soot (navy) |
 | raised panels | coal |
 | frames and rules | gold `K` outside, bronze `j` inside |
-| title ribbons | blood `c` with a gold rule beneath |
+| title ribbons | blood `c` with a gold rule beneath (a battle's result is a verdict, not a title: gold for a win, slate for a draw, blood for a loss) |
 | secondary text | stone |
 | body text | cream (bone `7`) |
 | emphasis and titles | white (vellum `8`) |

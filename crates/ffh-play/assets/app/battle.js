@@ -106,6 +106,7 @@ function show(screen, ...args) {
   B.root.dataset.screen = screen.NAME;
   // every screen opens on the whole field at 1x; the watch screen moves in (battle_watch.js)
   B.stage.setCam(CAM_1X);
+  B.stage.setDim(0);
   B.stage.zoom = screen.ZOOM ?? 1;
   fit();
   return screen.enter(ctx, ...args);

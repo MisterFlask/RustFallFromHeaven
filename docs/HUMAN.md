@@ -1336,7 +1336,7 @@ no-man's-land between the two fronts with the gold contact line down its middle;
 face only the two lower diagonals, so on the isometric diamond before it the defender could not
 face its enemy and a blow across lanes crossed the crowded centre; the ground runs out into the
 dark round it, with its scenery: the trees of a forest or jungle, the city behind the defender's
-rear column, hills on a hill; how it looks: docs/ISO.md, "The battle screens"): **the plan** (both
+rear column, rocky outcrops on a hill of grass or plains; how it looks: docs/ISO.md, "The battle screens"): **the plan** (both
 lines in their actual formations with only visible enemies shown;
 the board is never edited by hand: it takes no drags, a click on it moves nobody, and there is
 no Auto-arrange; each unit's HP bar and its chance to fall (a skull and the percent, the chip red
@@ -1429,7 +1429,8 @@ top left, or **Defending**, at the top right). On contact the leader whose unit
 takes damage or leaves the line looks dismayed, and the other looks smug. A clean dodge
 reverses the reaction. A heal or friendly charm cheers just its own side. The regular portraits
 return between blows at 1× and 2×. Stepping holds the expression, as do fast cuts until the
-next impact. The verdict shows the winning and losing expressions, or neutral faces on a draw.
+next impact. The verdict shows the winning and losing expressions, or neutral faces on a draw,
+and the report keeps them.
 These extra portraits (`app/fx/leader_<key>_{smug,dismay}.webp`) cover the main roster.
 The log beside the field is a ticker of its last
 lines (More, or `L`, opens it whole; the choice is kept), under pass headers ("Pass N": a battle is

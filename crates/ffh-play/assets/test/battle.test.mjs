@@ -363,12 +363,15 @@ test("the opening: a defensive strike and a unit afraid", () => {
   const text = (l) => l.parts.map((p) => p.text).join("");
   assert.equal(lines[0].text, "Before the battle");
   assert.equal(text(lines[1]), "Horseman is afraid of Hill Giant and sits out the battle.");
-  assert.equal(text(lines[2]), "Archer strikes Axeman as it comes in 18");
+  assert.equal(text(lines[2]), "Archer strikes the arriving Axeman 18.");
   assert.equal(lines[3].text, "Round 1 · pass 1");
   assert.equal(text(lines[4]), "Longbowman shoots Axeman 23 critical.");
   // A strike that did no harm (the attacker too strong for it), as the engine sends it.
   const harmless = { ...log, events: [{ round: 0, pass: 0, kind: "DefStrike", actor: 4, target: 0, hits: [{ target: 0, dmg: 0, miss: true }], chance: 40, roll: 12, pct: 0 }] };
-  assert.equal(text(L.logLines(harmless)[1]), "Archer strikes Axeman as it comes in, to no effect");
+  assert.equal(text(L.logLines(harmless)[1]), "Archer strikes the arriving Axeman, to no effect.");
+  // A unit that heals itself is named once.
+  const healed = { ...log, events: [{ round: 1, pass: 1, kind: "Heal", actor: 2, heal: { target: 2, amount: 2200 } }] };
+  assert.equal(text(L.logLines(healed)[1]), "Longbowman heals itself +22.");
   assert.equal(L.finalState(harmless).hp[0], 12000);
   // Phase 7's opening spells (none yet): a cast's hits fold as an action's.
   const cast = { ...log, events: [{ round: 0, pass: 0, kind: "Cast", actor: 2, spell: "SPELL_MAELSTROM", targets: [0], effect: { kind: "Damage", hits: [[0, 1500]] }, hits: [{ target: 0, dmg: 1500 }] }] };
@@ -519,7 +522,7 @@ test("the result follows the verdict (outcome.loser, decided_by): all fell, more
   // the defenders' line all fell: won by rule 1, the reserve pushed back, the tile taken
   const won = L.resultWords(log({ plot_taken: true, defenders_left: 0, pushed: 2, hp_lost: [12500, 1000], loser: 1, decided_by: "Wiped" }));
   assert.deepEqual([won.kind, won.ribbon, won.good], ["taken", "VICTORY", true]);
-  assert.equal(won.line, "Tile captured — all defenders eliminated. 2 defenders pushed back.");
+  assert.equal(won.line, "Tile captured. All defenders eliminated. 2 defenders pushed back.");
   assert.deepEqual(won.calc, ["1. ..."]);
   // more attackers fell: lost by rule 2, however the HP stood
   const lost = L.resultWords(log({ plot_taken: false, defenders_left: 1, pushed: 0, hp_lost: [15000, 30000], loser: 0, decided_by: "Deaths", sides: [{ committed: 2, sat_out: 0, fallen: 1, escaped: 0, standing: 1 }, { committed: 3, sat_out: 0, fallen: 0, escaped: 0, standing: 3 }] }));
