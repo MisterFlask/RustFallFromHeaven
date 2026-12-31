@@ -165,8 +165,12 @@ fn the_sheaim_fight_every_lifeboats_owner_at_once() {
     let mut g = game();
     legendary_capital(&mut g);
     begin(&mut g);
-    give_carcosa(&mut g, BANNOR);
     let team = |g: &Game, p: PlayerId| g.players[p].team;
+    let (h, elves) = (infernals(&g), team(&g, ELVES));
+    g.team_meet(team(&g, h), elves, false);
+    assert_eq!(ending::stance(&g, h), Stance::Destroy);
+    assert!(g.team_can_declare_war(team(&g, h), elves) && ending::wars_at_once(&g, h).is_empty());
+    give_carcosa(&mut g, BANNOR);
     let (bannor, elves, sheaim) = (team(&g, BANNOR), team(&g, ELVES), team(&g, SHEAIM));
     assert!(ending::wars_at_once(&g, SHEAIM).is_empty(), "not met yet");
     for t in [bannor, elves] {
@@ -174,10 +178,6 @@ fn the_sheaim_fight_every_lifeboats_owner_at_once() {
     }
     assert_eq!(ending::wars_at_once(&g, SHEAIM), vec![bannor, elves]);
     assert!(ending::wars_at_once(&g, ELVES).is_empty());
-    let h = infernals(&g);
-    g.team_meet(team(&g, h), elves, false);
-    assert_eq!(ending::stance(&g, h), Stance::Destroy);
-    assert!(ending::wars_at_once(&g, h).is_empty());
     g.team_declare_war(sheaim, elves, false, None);
     assert_eq!(ending::wars_at_once(&g, SHEAIM), vec![bannor]);
 }
