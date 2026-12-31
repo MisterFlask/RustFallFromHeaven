@@ -749,7 +749,7 @@
     "TXT_KEY_PROMOTION_OLD_GUARD": "Old Guard",
     "TXT_KEY_PROMOTION_ASH_VOLUNTEER": "Ash Volunteer",
     "TXT_KEY_DOOM_SCORCHED_HOST": "The Falling of the Wings",
-    "TXT_KEY_DOOM_SCORCHED_HOST_HELP": "Sariel founds the Republic of Ash near the Pyre of the Seraphic with muskets and artillery, on an island that rises from the sea.\nA land bridge joins the island to the mainland. Ships can cross the bridge.\nWith no room at sea, the Republic is founded on land.\n+5 to the Armageddon counter, and +5 while Sariel lives.\n2 Fire Elementals of the Seal Guardians guard the Pyre.",
+    "TXT_KEY_DOOM_SCORCHED_HOST_HELP": "Sariel founds the Republic of Ash near the Pyre of the Seraphic with muskets and artillery, on an island that rises from the sea, with up to 4 cities.\nA land bridge joins the island to the mainland. Ships can cross the bridge.\nWith no room at sea, the Republic is founded on land.\n+5 to the Armageddon counter, and +5 while Sariel lives.\n2 Fire Elementals of the Seal Guardians guard the Pyre.",
     "TXT_KEY_DOOM_SCORCHED_HOST_CLEANSED": "Kill Sariel.",
     "TXT_KEY_DOOM_SCORCHED_HOST_FAILED": "Sariel lives on.",
     "TXT_KEY_UNIT_SARIEL": "Sariel",

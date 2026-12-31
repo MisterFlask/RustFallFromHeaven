@@ -68,6 +68,8 @@ pub const SCORCHED_GOLD: i32 = 300;
 const SCORCHED_SETTLERS: usize = 3;
 /// Starting population of the Scorched Host's capital.
 pub const SCORCHED_CAPITAL_POP: i32 = 5;
+/// Starting population of its other cities on the island.
+const SCORCHED_CITY_POP: i32 = 2;
 /// Armageddon counter points added when the Scorched Host descends.
 pub const SCORCHED_ARRIVAL_COUNTER: i32 = 5;
 /// Armageddon counter points added per holy city purged or razed by the Scorched Host.
@@ -925,8 +927,9 @@ fn ash_island(g: &Game, at: PlotIdx) -> Option<Vec<PlotIdx>> {
 
 /// Raises the Republic of Ash's island near `at`: grassland, a quarter of it hills, joined by a bridge
 /// one tile wide to the nearest major landmass (by way of water nobody owns or uses, when there is one).
-/// The capital's site; `None` without the open sea for it.
-fn raise_ash_island(g: &mut Game, at: PlotIdx) -> Option<PlotIdx> {
+/// The sites of the capital and of the cities its Settlers found there at once (no more than
+/// [`SCORCHED_SETTLERS`]); `None` without the open sea for it.
+fn raise_ash_island(g: &mut Game, at: PlotIdx) -> Option<Vec<PlotIdx>> {
     let island = ash_island(g, at)?;
     let site = island[0];
     let major = g.major_landmasses();
@@ -947,7 +950,9 @@ fn raise_ash_island(g: &mut Game, at: PlotIdx) -> Option<PlotIdx> {
     }
     let shown: Vec<PlotIdx> = island.iter().chain(&bridge).copied().collect();
     g.reveal_to_everyone(&shown);
-    Some(site)
+    let mut sites = vec![site];
+    sites.extend(world::best_sites(g, &island, SCORCHED_SETTLERS, None, &[site]));
+    Some(sites)
 }
 
 /// The Republic of Ash descends on an island it raises from the sea near `at` ([`raise_ash_island`]), or
@@ -958,7 +963,8 @@ pub fn fire_scorched_host(g: &mut Game, at: PlotIdx) -> Option<UnitId> {
     let d = g.d;
     let scorched = scorched_civ(d)?;
     let island = raise_ash_island(g, at);
-    let site = island.or_else(|| nearest_free_sites(g, at, 1).first().copied())?;
+    let sites = island.clone().unwrap_or_else(|| nearest_free_sites(g, at, 1));
+    let site = *sites.first()?;
     let mut b = Birth::wild(scorched, d.t("LEADER_SARIEL"));
     let mut cap = city(
         d,
@@ -972,16 +978,22 @@ pub fn fire_scorched_host(g: &mut Game, at: PlotIdx) -> Option<UnitId> {
             "UNIT_PEOPLES_CANNON", "UNIT_PEOPLES_CANNON", "UNIT_PEOPLES_CANNON", "UNIT_WORKER", "UNIT_WORKER",
         ],
     );
-    for _ in 0..SCORCHED_SETTLERS {
+    // On the island its Settlers have founded their cities: the AI, for which bare land is no site, disbanded them.
+    for _ in sites.len()..=SCORCHED_SETTLERS {
         cap.units.push(NewUnit { unit: d.t("UNIT_SETTLER"), promotions: vec![d.t("PROMOTION_STARTING_SETTLER")] });
     }
     b.found = vec![cap];
+    b.found.extend(sites[1..].iter().map(|&q| city(d, q, &["BUILDING_WALLS"], &[])));
     b.hero = Some(unit(d, "UNIT_SARIEL"));
     b.techs = birth_techs(d, b.civ);
     b.gold = SCORCHED_GOLD;
     b.alignment_attitude = Some((AlignmentType::ALIGNMENT_GOOD, SCORCHED_GOOD_ATTITUDE));
     let np = world::birth(g, &b);
-    provision_cities(g, np, SCORCHED_CAPITAL_POP);
+    provision_cities(g, np, SCORCHED_CITY_POP);
+    if let Some(&c) = g.players[np].cities.first() {
+        g.city_set_population(c, SCORCHED_CAPITAL_POP);
+        g.cities[c].food = g.cities[c].food.max(g.city_growth_threshold(c) / 2);
+    }
     scorched_diplomacy(g, np);
     // Meteor impact: ignite Flames on unowned or newly claimed passable adjacent land with no rival units.
     for q in plots_within(g, site, 1) {

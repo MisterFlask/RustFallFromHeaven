@@ -81,7 +81,8 @@ in this battle. Poison immunity blocks that bonus. Widow's Feast heals her after
 in 37 Republics of the 2026-12-31 games two more Settlers brought no more cities, and 25 had one. So it raises an
 island from the sea nearest the Pyre: up to 37 tiles of grassland, a quarter of them hills, out of water with no
 owner, resource or improvement that touches no land. A bridge one tile wide, which ships may enter (as Carcosa's),
-joins it to the nearest major landmass. Without 18 such tiles together it is founded on the free site nearest the Pyre, as before.
+joins it to the nearest major landmass. The three Settlers' cities stand on it from the start, size two, with
+Walls (left to the AI, they were disbanded: bare land was worth no city to it). Without 18 such tiles together it is founded on the free site nearest the Pyre, as before.
 
 **AC 60, Pyre of the Seraphic.** Sariel brings Blasting Powder and its prerequisites,
 300 gold, three Settlers (one until 2026-12-31) and two Workers. The size-five capital starts with Walls, a National
