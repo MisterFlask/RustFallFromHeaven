@@ -7844,15 +7844,15 @@ TXT_KEY_GAME_OPTION_ALL_UNIQUE_IMPROVEMENTS	All Unique Features
 TXT_KEY_GAME_OPTION_ALL_UNIQUE_IMPROVEMENTS_HELP	All of the game's Unique Features will be placed on the map
 TXT_KEY_GAME_OPTION_ALWAYS_WAR	Always War
 TXT_KEY_GAME_OPTION_ALWAYS_WAR_HELP	All AI civilizations are at war with the human for the length of the game
-TXT_KEY_GAME_OPTION_BARBARIAN_WORLD	Challenge- Barbarian World
+TXT_KEY_GAME_OPTION_BARBARIAN_WORLD	Challenge: Barbarian World
 TXT_KEY_GAME_OPTION_BARBARIAN_WORLD_HELP	The world starts already inhabited with barbarian cities
 TXT_KEY_GAME_OPTION_BLUE_MARBLE_TERRAIN	Blue Marble Terrain
 TXT_KEY_GAME_OPTION_BLUE_MARBLE_TERRAIN_HELP	Use Kai Fiebach's Blue Marble terrain instead of FfH fantasy terrain
-TXT_KEY_GAME_OPTION_CHALLENGE_CUT_LOSERS	Challenge- Final Five
+TXT_KEY_GAME_OPTION_CHALLENGE_CUT_LOSERS	Challenge: Final Five
 TXT_KEY_GAME_OPTION_CHALLENGE_CUT_LOSERS_HELP	The lowest ranked player is cut from the game after 100 turns (at any speed), then every 50 turns (Normal speed; 33 on Quick, 75 on Epic, and 150 on Marathon), until there are only 5 players left
-TXT_KEY_GAME_OPTION_CHALLENGE_HIGH_TO_LOW	Challenge- High to Low
+TXT_KEY_GAME_OPTION_CHALLENGE_HIGH_TO_LOW	Challenge: High to Low
 TXT_KEY_GAME_OPTION_CHALLENGE_HIGH_TO_LOW_HELP	When you become the highest ranked player you are forced to take over the lowest-ranked team. You must make them into the highest-ranked team and you will be switched to the lowest-ranked team again. That third team is your final team that you have to win with. (single player only)
-TXT_KEY_GAME_OPTION_CHALLENGE_INCREASING_DIFFICULTY	Challenge- Increasing Difficulty
+TXT_KEY_GAME_OPTION_CHALLENGE_INCREASING_DIFFICULTY	Challenge: Increasing Difficulty
 TXT_KEY_GAME_OPTION_CHALLENGE_INCREASING_DIFFICULTY_HELP	Every 50 turns (Normal speed; 33 on Quick, 75 on Epic, and 150 on Marathon), the game difficulty increases by 1 until it gets to Deity
 TXT_KEY_GAME_OPTION_COMPLETE_KILLS	Require Complete Kills
 TXT_KEY_GAME_OPTION_COMPLETE_KILLS_HELP	Must kill all cities AND units to wipe out an enemy civilization.
@@ -7892,21 +7892,21 @@ TXT_KEY_GAME_OPTION_NO_ORTHUS	No Orthus
 TXT_KEY_GAME_OPTION_NO_ORTHUS_HELP	The Barbarians will be unable to create Orthus
 TXT_KEY_GAME_OPTION_NO_PLOT_COUNTER	No Hell Terrain
 TXT_KEY_GAME_OPTION_NO_PLOT_COUNTER_HELP	Removes Hell Terrain from the game (hell terrain created with the worldbuilder will stay hell terrain)
-TXT_KEY_GAME_OPTION_NO_RELIGION_0	Remove Religion- Fellowship of Leaves
+TXT_KEY_GAME_OPTION_NO_RELIGION_0	Remove Religion: Fellowship of Leaves
 TXT_KEY_GAME_OPTION_NO_RELIGION_0_HELP	Removes the Fellowship of Leaves religion from the game
-TXT_KEY_GAME_OPTION_NO_RELIGION_1	Remove Religion- The Order
+TXT_KEY_GAME_OPTION_NO_RELIGION_1	Remove Religion: The Order
 TXT_KEY_GAME_OPTION_NO_RELIGION_1_HELP	Removes the Order religion from the game
-TXT_KEY_GAME_OPTION_NO_RELIGION_2	Remove Religion- Octopus Overlords
+TXT_KEY_GAME_OPTION_NO_RELIGION_2	Remove Religion: Octopus Overlords
 TXT_KEY_GAME_OPTION_NO_RELIGION_2_HELP	Removes the Octopus Overlords religion from the game
-TXT_KEY_GAME_OPTION_NO_RELIGION_3	Remove Religion- Runes of Kilmorph
+TXT_KEY_GAME_OPTION_NO_RELIGION_3	Remove Religion: Runes of Kilmorph
 TXT_KEY_GAME_OPTION_NO_RELIGION_3_HELP	Removes the Runes of Kilmorph religion from the game
-TXT_KEY_GAME_OPTION_NO_RELIGION_4	Remove Religion- The Ashen Veil
+TXT_KEY_GAME_OPTION_NO_RELIGION_4	Remove Religion: The Ashen Veil
 TXT_KEY_GAME_OPTION_NO_RELIGION_4_HELP	Removes the Ashen Veil religion from the game. Infernal Pact cannot be researched
-TXT_KEY_GAME_OPTION_NO_RELIGION_5	Remove Religion- The Empyrean
+TXT_KEY_GAME_OPTION_NO_RELIGION_5	Remove Religion: The Empyrean
 TXT_KEY_GAME_OPTION_NO_RELIGION_5_HELP	Removes the Empyrean religion from the game
-TXT_KEY_GAME_OPTION_NO_RELIGION_6	Remove Religion- The Council of Esus
+TXT_KEY_GAME_OPTION_NO_RELIGION_6	Remove Religion: The Council of Esus
 TXT_KEY_GAME_OPTION_NO_RELIGION_6_HELP	Removes the Council of Esus religion from the game
-TXT_KEY_GAME_OPTION_NO_SETTLERS	Challenge- No Settlers
+TXT_KEY_GAME_OPTION_NO_SETTLERS	Challenge: No Settlers
 TXT_KEY_GAME_OPTION_NO_SETTLERS_HELP	No one can build settlers
 TXT_KEY_GAME_OPTION_NO_UNIQUE_IMPROVEMENTS	No Unique Features
 TXT_KEY_GAME_OPTION_NO_UNIQUE_IMPROVEMENTS_HELP	No Unique Features will be generated on the map
@@ -7914,15 +7914,15 @@ TXT_KEY_GAME_OPTION_NO_VASSAL_STATES	No Vassal States
 TXT_KEY_GAME_OPTION_NO_VASSAL_STATES_HELP	No vassals: no vassal agreements, no capitulation, and no vassals formed from cities. Also removes colony maintenance
 TXT_KEY_GAME_OPTION_NO_WORLD_SPELLS	No World Spells
 TXT_KEY_GAME_OPTION_NO_WORLD_SPELLS_HELP	All players are unable to use their civ-specific world spell
-TXT_KEY_GAME_OPTION_ONE_CITY_CHALLENGE	Challenge- One City
+TXT_KEY_GAME_OPTION_ONE_CITY_CHALLENGE	Challenge: One City
 TXT_KEY_GAME_OPTION_ONE_CITY_CHALLENGE_HELP	The human player can never control more than one city
 TXT_KEY_GAME_OPTION_PERMANENT_ALLIANCES	Permanent Alliances
 TXT_KEY_GAME_OPTION_PERMANENT_ALLIANCES_HELP	Two civilizations can form a Permanent Alliance which lasts the rest of the game
-TXT_KEY_GAME_OPTION_RAGING_BARBARIANS	Challenge- Raging Barbarians
+TXT_KEY_GAME_OPTION_RAGING_BARBARIANS	Challenge: Raging Barbarians
 TXT_KEY_GAME_OPTION_RAGING_BARBARIANS_HELP	Increased Barbarian activity and aggressiveness
-TXT_KEY_GAME_OPTION_SLOWER_XP	Challenge- Slower XP
+TXT_KEY_GAME_OPTION_SLOWER_XP	Challenge: Slower XP
 TXT_KEY_GAME_OPTION_SLOWER_XP_HELP	Halves the rate that units gain experience through combat
-TXT_KEY_GAME_OPTION_THAW	Challenge- End of Winter
+TXT_KEY_GAME_OPTION_THAW	Challenge: End of Winter
 TXT_KEY_GAME_OPTION_THAW_HELP	The world will start frozen and gradually warm up
 TXT_KEY_GAME_SCORE	Score
 TXT_KEY_GAME_WON	%s1 has won a %s2 Victory!!!
