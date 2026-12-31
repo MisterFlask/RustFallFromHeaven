@@ -317,7 +317,8 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   promotions and a spell shift the types from the cards after them, including city orders.
 /// - 119: the Sheaim's wild gates (`Game::wild_gates`, `crate::ffh::wild_gate`), none in an older
 ///   save, and their keyword.
-/// - 120: same layout as 119. Two promotions, the Adventurers' Mettle and the Illians' Winter's Wrath,
+/// - 120: same layout as 119. Power counts promotions (`Game::unit_power`): an older save's players' and
+///   areas' take the difference (`Game::rate_the_promotions`). Two promotions, the Adventurers' Mettle and the Illians' Winter's Wrath,
 ///   at the end of the game's own: an older save's units take theirs, and its cities count the casters
 ///   who study there (`Game::take_civilization_gifts`).
 ///
@@ -588,6 +589,10 @@ impl Game {
         if r.remaining() != 0 {
             return Err(LoadError::TrailingData(r.remaining()));
         }
+        // First: what the steps below change keeps the new rating.
+        if version < 120 {
+            g.rate_the_promotions();
+        }
         if setup_version < 117 {
             g.split_the_barbarians();
         }
@@ -809,6 +814,21 @@ impl Game {
         let research = CommerceType::COMMERCE_RESEARCH;
         for p in self.player_ids().filter(|&p| self.players[p].traits[arcane]).collect::<Vec<_>>() {
             self.player_change_free_city_commerce(p, research, self.d.traits[arcane].commerce_change[research.idx()]);
+        }
+    }
+
+    /// Before format 120 a unit's power was its type's, by its civilization's fighter promotion and a
+    /// weak race alone.
+    fn rate_the_promotions(&mut self) {
+        let d = self.d;
+        for u in self.units.ids() {
+            let (owner, info) = (self.units[u].owner, &d.units[self.units[u].unit_type]);
+            let fighter = self.player_get_civilization_type(owner).map_or(100, |c| d.civ_fighter_power_percent(c, self.units[u].unit_type));
+            let more = self.unit_power(u) - info.power_value * fighter / 100 * d.unit_race_power_percent(info) / 100;
+            self.players[owner].power += more;
+            if let Some(area) = self.unit_plot_opt(u).filter(|&p| self.map.plots[p].units.contains(&u)).and_then(|p| self.map.plots[p].area) {
+                self.map.areas[area].power[owner] += more;
+            }
         }
     }
 
@@ -1037,18 +1057,19 @@ impl Game {
             let Some(p) = self.unit_career(u).primary else { continue };
             let info = &d.promotions[p];
             let Some((_, old)) = OLD.iter().find(|(name, _)| info.base.type_.strip_prefix("PROMOTION_ARCHETYPE_") == Some(name)) else { continue };
-            let unit = &mut self.units[u];
-            let levels = (unit.level - 1).max(0);
-            for &(s, at_once, each) in *old {
-                let i = s.idx();
-                let (now, grow) = (info.stat_changes[i], info.growth[i]);
-                let had = at_once + each * levels;
-                if matches!(s, Evasion | Crit) {
-                    unit.stat_flat[i] += now.flat + grow.flat * levels - had;
-                } else {
-                    unit.stat_pct[i] += now.percent + grow.percent * levels - had;
+            self.unit_change_stats(u, |unit| {
+                let levels = (unit.level - 1).max(0);
+                for &(s, at_once, each) in *old {
+                    let i = s.idx();
+                    let (now, grow) = (info.stat_changes[i], info.growth[i]);
+                    let had = at_once + each * levels;
+                    if matches!(s, Evasion | Crit) {
+                        unit.stat_flat[i] += now.flat + grow.flat * levels - had;
+                    } else {
+                        unit.stat_pct[i] += now.percent + grow.percent * levels - had;
+                    }
                 }
-            }
+            });
         }
     }
 

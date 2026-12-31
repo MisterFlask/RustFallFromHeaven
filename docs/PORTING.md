@@ -112,6 +112,15 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
+- **Power counts promotions** (2026-12-31, the owner's decision). A unit's share of its owner's and its area's
+  power is its type's `power_value` times its HP and the mean of its attack and defence percentages from all it has:
+  promotions, race, civilization, and growth (`Game::unit_power`, kept up to date by `unit_change_stats`). FFH2's was
+  the type's value alone; this game added only the civilizations' fighter promotions and the goblins' weakness. Promotions that
+  change no stat (against a kind of unit, in a city) add nothing. Save format 120 re-rates an older game.
+- **A Philosophical leader's first city has a free specialist** (2026-12-31, the owner's design; `first_city_specialists`,
+  `Game::city_give_first_specialists`): one of a random kind among those that give Great People points, for good, on top
+  of the doubled birth rate. The trait's only effect came too late: leaders with it won 18 points less often than others
+  of their civilizations (216 AI games).
 - **The Grigori's Adventurers choose a calling** (2026-12-31, the owner's design: free XP for heroes is gone,
   so an Adventurer has to be good early). An Adventurer upgrades to a Hunter, Adept, Axeman, Archer, or Horseman (Adept,
   Warrior, or Scout before) for free, in its own territory, whatever its owner's technologies and buildings (`calling` in
@@ -343,8 +352,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     too. Of the heroes only their own, the War Machine and Lucian (`GameData::civ_fighter`).
   - `fighter_cost_percent` 25: the same units cost that much more production
     (`Game::player_unit_base_cost`). Their upgrade spells cost 25 / 50 / 100 gold (20 / 40 / 80).
-  - They start with 2 Militia (no Slinger). A fighter counts for more in its owner's power
-    (`Game::player_unit_power`).
+  - They start with 2 Militia (no Slinger).
   - *Why these numbers* (`ffh battles`, 800 battles a line, half attacking; one unit fewer than the
     other side, open ground; share won, then units lost a battle, theirs / the other's):
 

@@ -801,7 +801,7 @@ one function of the same name; the generic modules call only the readers. 61 lis
 generators (`start_turn`, `empire_turn`, `content_turn`: the nine card batches in their old
 order, the world rituals, the Lanun and Khazad; `end_turn`), 8 demand generators (`DEFENCE_DEMAND`,
 Phase 5b's `fortify::demand`, came last), 20 decision
-overrides (the probes' 15 at the points they used; Raiders' and Aggressive's raid wars,
+overrides (the probes' 15 at the points they used; Raiders' raid wars,
 Tolerant's kept conquests, Spiritual's civic cadence; the cards' free promotion and resource),
 10 executors (the great person's and the own spell's empty) and 18 value terms (chained, as `civs`
 then `traits`, or summed), plus the probe intent. An override returns `Override { value, why }`; a

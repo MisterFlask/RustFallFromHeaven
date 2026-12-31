@@ -956,7 +956,11 @@ impl Game {
             return;
         }
 
+        let first = !self.players[p].founded_first_city;
         let city = self.player_init_city(p, x, y, true, true);
+        if first {
+            self.city_give_first_specialists(city);
+        }
         if self.telemetry.on() {
             self.tel_found(p, city);
         }
@@ -984,6 +988,20 @@ impl Game {
         }
 
         self.ev_city_built(city);
+    }
+
+    /// The free specialists the leader's traits give the first city it founds (`first_city_specialists`;
+    /// not in FFH2: the Philosophical trait's 1), each of a random kind among those that give Great
+    /// People points. They are the city's for good, as a settled Great Person is.
+    fn city_give_first_specialists(&mut self, c: CityId) {
+        let d = self.d;
+        let p = self.cities[c].owner;
+        let count: i32 = d.traits.keys().filter(|&t| self.players[p].traits[t]).map(|t| d.traits[t].first_city_specialists).sum();
+        let kinds: Vec<SpecialistType> = d.specialists.keys().filter(|&s| d.specialists[s].great_people_rate_change > 0).collect();
+        for _ in 0..count {
+            let kind = kinds[self.soren_rand_num(kinds.len() as i32, "First city's specialist") as usize];
+            self.city_change_free_specialist_count(c, kind, 1);
+        }
     }
 
     /// C++ `CvPlayer::canRaze(pCity)` (also Python `canRazeCity`).

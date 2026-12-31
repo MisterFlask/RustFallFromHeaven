@@ -21,6 +21,16 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## Aggressive has no AI play of its own; power counts promotions (2026-12-31; the owner's decision, kept)
+
+An Aggressive leader played as a conqueror (striking at 60% sure, a larger conquest drive), declared raid wars, and
+had its war bar lowered by its Combat I once its land was full. In 216 census games such leaders won 14 points less often than
+the other leaders of their civilizations, worse in all five. The owner: remove the special case, as the war
+calculations should count the edge by themselves. They did not: the power rating took a unit's type alone. Now
+`Game::unit_power` counts every promotion, for everyone, and `view::attack_power` and `defense_power` the stats a unit's
+promotions change (or a tenth a level, if more). `diplomacy::best_trainable_attack` counts the promotions a new unit
+starts with, and `city_best_defense` those the defenders have.
+
 ## The Sheaim's gates open in the world (2026-12-31; rules, kept; the win rate did not move)
 
 The owner's design (docs/PORTING.md): a seal the Sheaim break and Worldbreak each leave a wild gate, and

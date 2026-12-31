@@ -89,6 +89,7 @@ fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, perman
         city_perk_level_change,
         mana_tile_commerce,
         starting_unit_class,
+        first_city_specialists,
         // The perk traits' keys (docs/ROLLED_PERKS.md): nothing applies a perk, and a perk is no
         // leader's trait and never selectable, so no help shows them.
         house_perk_tier: _,
@@ -271,6 +272,10 @@ fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, perman
     }
     if let Some(unit) = starting_unit_class.filter(|_| !joins_late).and_then(|c| civ_unit(d, civ, c)) {
         b.push_str(&format!("{NEWLINE}[ICON_BULLET]Starts the game with 1 {}", display(d, unit)));
+    }
+    if *first_city_specialists > 0 {
+        let what = if *first_city_specialists == 1 { "a free specialist of a random type".to_string() } else { format!("{first_city_specialists} free specialists of random types") };
+        b.push_str(&format!("{NEWLINE}[ICON_BULLET]The first city founded has {what}"));
     }
     if *mana_tile_commerce != 0 {
         b.push_str(&format!("{NEWLINE}[ICON_BULLET]{mana_tile_commerce:+} [ICON_COMMERCE] on tiles with mana"));

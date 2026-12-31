@@ -142,12 +142,11 @@ impl Plan {
 // ----------------------------------------------------------------------------
 
 /// A civilization with the conquest drive (CLAUDE.md, "Conquest and domination are a flavor
-/// drive"): the Clan of Embers, the Doviello, the Bannor, and every leader with the Aggressive
-/// trait.
+/// drive"): the Clan of Embers, the Doviello, and the Bannor. (Every Aggressive leader too until 2026-12-31:
+/// the owner's decision, docs/AI_LOG.md.)
 pub(crate) fn conqueror(g: &Game, p: PlayerId) -> bool {
     let civ = g.player_get_civilization_type(p).map(|c| g.d.civilizations[c].base.type_.as_str());
     matches!(civ, Some("CIVILIZATION_CLAN_OF_EMBERS" | "CIVILIZATION_DOVIELLO" | "CIVILIZATION_BANNOR"))
-        || g.d.ty::<TraitType>("TRAIT_AGGRESSIVE").is_some_and(|t| g.players[p].traits[t])
 }
 
 /// Does `p` strike sieges at 60% sure (conquerors only)? As one player's

@@ -41,8 +41,8 @@ and the AI was only ever measured against itself.
   civilization's own units, spells and abilities are part of how it plays, so its AI uses them
   whether or not they directly benefit it.
 - **Conquest and domination are a flavor drive** (the owner's decision, 2026-10-21): the Clan of
-  Embers, the Doviello, the Bannor, any other canonically warlike civilization, and every leader
-  with `TRAIT_AGGRESSIVE` play with an expansion drive, not a victory goal pursued once in reach:
+  Embers, the Doviello, the Bannor, and any other canonically warlike civilization (until 2026-12-31 also
+  every leader with `TRAIT_AGGRESSIVE`, by the owner's decision no longer) play with an expansion drive, not a victory goal pursued once in reach:
   they keep looking for the easiest way to grow -- a settler site or a weaker nearby civ's
   cities -- and take it, again and again, whether or not it raises their win rate ("Victory
   pursuit" below).
@@ -266,7 +266,7 @@ with the Raiders trait (`traits::raid_spot`, `raid_walk`, called from `diplomacy
 play still keyed on names inside generic modules is not behind a point either: Agnostic and
 Barbarian in `tech_plan.rs`, Adaptive in `events.rs`, `ignore_food` (Fallow) wherever
 food or health is weighed, the civilizations
-and Aggressive in `campaign.rs`, among the 142 names docs/ENTITIES.md ("Coverage") counts; and
+in `campaign.rs`, among the 142 names docs/ENTITIES.md ("Coverage") counts; and
 `production::enabler_building` asks `civs::unit_facility` directly (the Calabim's Governor's Manor,
 the Vampire's building, and the Grigori's Infirmary, the Medic's). The
 "only through `ext.rs`" above holds for the content modules' own logic, not yet for these.
@@ -2673,10 +2673,10 @@ counts a raid war, so neither side prepares a third war while it lasts.
 
 **The raider's rule** (`diplomacy::declare_raid`). It is the smallest rule, in its own commit so
 that it can be dropped. It runs on the turns the war of expansion is considered, when no target
-passes the war bar. A team leader may declare a raid war (`raid_war` / `declares`, why `raiders`
-or `aggressive`) when:
+passes the war bar. A team leader may declare a raid war (`raid_war` / `declares`, why `raiders`)
+when:
 - it is at peace with every civilization and prepares no war;
-- its leader has `TRAIT_RAIDERS` or `TRAIT_AGGRESSIVE`;
+- its leader has `TRAIT_RAIDERS` (or `TRAIT_AGGRESSIVE` until 2026-12-31);
 - it has a land army at home of at most as many squads as its raid war allows (`Game::team_raid_war_squads`) that is free to set out (the
   party, below).
 
@@ -4320,7 +4320,7 @@ The rules apply every trait's effect by themselves (free promotions, cheaper civ
 promotions). What it did not do was play to them. `traits.rs` adds the decisions a trait calls for
 (the owner's decision, 2026-10-26: this is flavour as much as strength, so a trait's play is kept
 whatever the win rate does, and a drop is investigated as a flaw to fix). The hooks are registered
-in `ext.rs` (marked `// trait-play`; Spiritual's civic cadence, Raiders' and Aggressive's raid wars
+in `ext.rs` (marked `// trait-play`; Spiritual's civic cadence, Raiders' raid wars
 and Tolerant's kept conquests are decision overrides there):
 
 | trait | leaders | play |
@@ -4332,7 +4332,7 @@ and Tolerant's kept conquests are decision overrides there):
 | Philosophical (great people +100%) | Einion, Cardith, Cassiel, Koun, Dain, Alexis, Judecca, Gosea | the great-people emphasis (`EMPHASIZE_GREAT_PEOPLE`) on its best directly ruled great-people cities (a governed city's emphasis is its governor's), 1 + cities / 8, size 4+, only cities that can employ a specialist making great people; a city is replaced only by one half as good again |
 | Financial (+1 commerce on plots with 2+) | Garrim, Beeri, Kandros, Hannah, Rhoanna, Flauros, Dumannios | no hook of its own since Phase 4b (2026-12-07): the workers' derived improvement value (`workers::improvement_value`) reads the threshold's extra commerce from the rules for every player. Until then workers counted it on an unimproved plot a city of ours works (`traits::threshold_value`; `plot_calculate_improvement_yield_change` leaves it out) |
 | Industrious (limited wonders +50% production) | Capria, Tethira, Beeri, Arturus, Sandalphon, Cassiel, Os-Gabella, Statius | limited wonders (world, team and national) are worth 1.5x |
-| Aggressive (Combat I) | Basium, Kandros, Tasunke, Charadon, Duin, Weevil, Sheelba, Hafgan, Volanna, Alexis, Mahon, Averax, Ouzza | once its home landmass is full (`naval::home_is_full`), the war bar counts the free Combat I: the power edge it needs over a target is divided by 1.2 and its best trainable attacker counts 20% stronger against a city's defenders (the power rating and a unit type's strength leave the promotion out) |
+| Aggressive (Combat I) | Basium, Kandros, Tasunke, Charadon, Duin, Weevil, Sheelba, Hafgan, Volanna, Alexis, Mahon, Averax, Ouzza | no play of its own since 2026-12-31 (the owner's decision): the free Combat I counts in the power rating (`Game::unit_power`), as every promotion does |
 | Ingenuity (upgrades at half price) | Basium, Arturus, Kandros, Mahala | upgrades keep half the gold reserve |
 | Tolerant (Assimilation) | Ethne, Einion | never razes a conquered city; research, facilities, siege and casters count what each captured city's founder trains and builds (`Game::player_offers_unit`, `city_civilization_type`); a captured Illian city builds The White Hand and Stir from Slumber (`civs::illians::captured_ritual`) |
 | Expansive (+3 health a city) | Cardith, Thessa, Falamar, Rhoanna, Melisandre, Jonas, Meresin | one more settler at a time |
@@ -4479,7 +4479,7 @@ barbarian towns +7.5%, civs eliminated +30% (t 2.8), techs -1.7% (t -2.2). Neith
 player win more: the AI is not too timid in sieges, and fewer cities changing hands under the
 faithful simulation (round 7g) is a matter of flavor. Kept: `STRIKE_AT_PHASE` for every
 civilization (a consistency fix, neutral), `BOLD_STRIKE` for the conquerors only
-(`campaign::conqueror`: the Clan of Embers, the Doviello, the Bannor, Aggressive leaders;
+(`campaign::conqueror`: the Clan of Embers, the Doviello, the Bannor, and until 2026-12-31 Aggressive leaders;
 "What the AI is": "Conquest and domination are a flavor drive").
 
 ### Round 7g (2026-10-25): the simulation for every attack
@@ -5304,7 +5304,7 @@ a lifeboat or nothing (conquest needs twice all rivals' power, domination 66% of
 qualifies before it is nearly won), so this is an ongoing comparison of settling against conquering
 a weaker neighbour, from the early game on, not a bias on the victory estimates. (Status 2026-12-10:
 what exists of it is the conquerors' bolder strike bar, `campaign::conqueror` / `bold_striker`
-(round 7h), and the Aggressive leaders' war bar ("Leader traits"); the drive itself is still open.)
+(round 7h), not the Aggressive leaders' since 2026-12-31, when the power rating began to count promotions ("Leader traits"); the drive itself is still open.)
 
 Measured on full games (seeds 1-24, 6 civs, standard map, normal speed, to the rules' end;
 `victory_check.py`); economy per alive civ, at turns 400 / 500 (one game was over by 500):

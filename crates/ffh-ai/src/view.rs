@@ -85,36 +85,37 @@ pub fn sees_units(g: &Game, team: TeamId, q: PlotIdx) -> bool {
         || g.map.plots[q].revealed[team]
 }
 
-/// Rough attack power of a unit: attack rating x health x experience. 0 for non-combatants.
+/// Rough attack power of a unit: attack rating x health x promotions. 0 for non-combatants.
 pub fn attack_power(g: &Game, u: UnitId) -> i32 {
     let unit = &g.units[u];
     let base = g.unit_attack_rating(u);
     if base <= 0 || unit.only_defensive > 0 {
         return 0;
     }
-    scaled_power(g, u, base)
+    scaled_power(g, u, base, StatType::Attack)
 }
 
-/// Rough defense power of a unit (its defence rating x health x experience).
+/// Rough defense power of a unit (its defence rating x health x promotions).
 pub fn defense_power(g: &Game, u: UnitId) -> i32 {
     let base = g.unit_defense_rating(u);
     if base <= 0 {
         return 0;
     }
-    scaled_power(g, u, base)
+    scaled_power(g, u, base, StatType::Defense)
 }
 
-fn scaled_power(g: &Game, u: UnitId, base: i32) -> i32 {
+/// `base`, the rating of stat `stat`, by the unit's health and by what its promotions, race and growth
+/// make of that stat and its HP (as `Game::unit_power`, the players' power).
+fn scaled_power(g: &Game, u: UnitId, base: i32, stat: StatType) -> i32 {
     let unit = &g.units[u];
     let max_hp = g.d.defines.max_hit_points.max(1);
     let hp = (max_hp - unit.damage).max(0);
+    let own = |s: StatType| ffh_core::unit::stat_percent(unit.stat_pct[s.idx()]);
     // `base` is a rating (ten a strength point): x10 gives the old strength x100.
-    let power = base * 10 * hp / max_hp * (100 + 10 * unit.level.max(0)) / 100 * g.d.unit_race_power_percent(&g.d.units[unit.unit_type]) / 100;
-    // A rating leaves percentages out: the Doviello's Pack-Hardened is on every fighter of theirs.
-    match g.d.civilizations[g.unit_get_civilization_type(u)].fighter_promotion {
-        Some(pr) if unit.has_promotion[pr] => power * g.d.promotion_power_percent(pr) / 100,
-        _ => power,
-    }
+    // The promotions that change no stat (against a kind of unit, in a city) count too: experience is
+    // worth at least a tenth a level.
+    let promotions = (own(StatType::Hp) * own(stat) / 100).max(own(StatType::Hp).min(own(stat)).min(100) * (100 + 10 * unit.level.max(0)) / 100);
+    base * 10 * hp / max_hp * promotions / 100
 }
 
 /// Static power of a unit type (for production choices).

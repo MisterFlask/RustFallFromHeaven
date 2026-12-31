@@ -788,7 +788,7 @@ pub fn manage(g: &mut Game, v: &View) {
 }
 
 /// The raider's rule (docs/AI.md, "Raid wars"): a team leader at peace with every civilization
-/// and preparing no war, whose leader has the Raiders or the Aggressive trait, with a land army
+/// and preparing no war, whose leader has the Raiders trait, with a land army
 /// at home of at most `RAID_WAR_SQUADS` squads (the raiding party), declares a raid war on the
 /// reachable neighbour (a shared landmass, within 16 plots) it has met and likes least, liked
 /// less than Pleased, whom it may declare a raid on (no vassal or master of ours, no treaty
@@ -915,8 +915,7 @@ pub(crate) fn war_bar(g: &Game, p: PlayerId) -> WarBar {
     let leader = g.players[p].personality_type.map(|l| &g.d.leader_heads[l]);
     let broke = crate::production::financial_trouble(g, p);
     let war_rand = leader.map_or(150, |l| l.max_war_rand);
-    // An Aggressive leader's fighters are a fifth stronger than the power rating says (trait-play).
-    let need_ratio = ((80 + war_rand as i64 / 4).clamp(85, 180) + if broke { 30 } else { 0 }) * 100 / (100 + crate::ext::attack_bonus_pct(g, p) as i64);
+    let need_ratio = (80 + war_rand as i64 / 4).clamp(85, 180) + if broke { 30 } else { 0 };
     WarBar {
         need_ratio,
         spare_friends: war_rand > 80,
@@ -1270,11 +1269,11 @@ pub(crate) fn best_trainable_attack(g: &Game, p: PlayerId) -> Option<(i32, bool)
         if !g.city_offers_unit(c, u) || !g.city_can_train(c, u, false, false, false, false) {
             continue;
         }
-        best_attack = best_attack.max(info.attack_rating() / 10 * (100 + info.city_attack_modifier.max(0)));
+        // (With the promotions it starts with.)
+        let own = 100 + g.player_new_unit_stats(p, u)[StatType::Attack.idx()];
+        best_attack = best_attack.max(info.attack_rating() * own / 1000 * (100 + info.city_attack_modifier.max(0)));
         siege |= info.bombard_rate > 0;
     }
-    // An Aggressive leader's fighters start with Combat I (trait-play).
-    let best_attack = best_attack * (100 + crate::ext::attack_bonus_pct(g, p)) / 100;
     Some((best_attack, siege))
 }
 
@@ -1306,7 +1305,9 @@ fn city_best_defense(g: &Game, p: PlayerId, c: CityId) -> Option<i32> {
         }
         // A guard (docs/SIEGES.md) grows by the city's defence in a battle.
         let grow = if g.unit_is_city_guard(e) { g.city_guard_defense(c) } else { 0 };
-        best = best.max(defender_strength(info) * (100 + grow) / 100);
+        // (With its promotions.)
+        let own = (100 + g.units[e].stat_pct[StatType::Defense.idx()]).max(0);
+        best = best.max(defender_strength(info) * own / 100 * (100 + grow) / 100);
     }
     Some(best)
 }

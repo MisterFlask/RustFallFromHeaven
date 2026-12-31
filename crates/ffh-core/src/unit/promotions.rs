@@ -1528,8 +1528,10 @@ impl Game {
     /// (`stat_pct`, docs/UNIT_STATS.md).
     pub fn unit_change_extra_combat_percent(&mut self, u: UnitId, change: i32) {
         if change != 0 {
-            self.units[u].extra_combat_percent += change;
-            self.units[u].stat_pct[StatType::Attack.idx()] += change;
+            self.unit_change_stats(u, |unit| {
+                unit.extra_combat_percent += change;
+                unit.stat_pct[StatType::Attack.idx()] += change;
+            });
         }
     }
 
@@ -1537,12 +1539,13 @@ impl Game {
     /// unit's battle stats (its ratings follow), and the attack's percentage as the duel's
     /// (C++ `iCombatPercent`).
     pub fn unit_apply_stat_changes(&mut self, u: UnitId, changes: &[StatChange; StatType::NUM], change: i32) {
-        let unit = &mut self.units[u];
-        for s in StatType::ALL {
-            unit.stat_flat[s.idx()] += changes[s.idx()].flat * change;
-            unit.stat_pct[s.idx()] += changes[s.idx()].percent * change;
-        }
-        unit.extra_combat_percent += changes[StatType::Attack.idx()].percent * change;
+        self.unit_change_stats(u, |unit| {
+            for s in StatType::ALL {
+                unit.stat_flat[s.idx()] += changes[s.idx()].flat * change;
+                unit.stat_pct[s.idx()] += changes[s.idx()].percent * change;
+            }
+            unit.extra_combat_percent += changes[StatType::Attack.idx()].percent * change;
+        });
     }
 
     /// C++ `CvUnit::changeExtraCityAttackPercent` (CvUnit.cpp:12311-12319).

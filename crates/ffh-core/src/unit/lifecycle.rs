@@ -109,7 +109,7 @@ impl Game {
 
         self.players[owner].assets += info.asset_value;
 
-        self.players[owner].power += self.player_unit_power(owner, self.units[u].unit_type);
+        self.players[owner].power += self.unit_power(u);
 
         for promotion in d.promotions.keys() {
             if info.free_promotions[promotion] {
@@ -707,7 +707,7 @@ impl Game {
 
         self.players[owner].assets -= info.asset_value;
 
-        self.players[owner].power -= self.player_unit_power(owner, self.units[u].unit_type);
+        self.players[owner].power -= self.unit_power(u);
 
         // C++ `AI_changeNumAIUnits(AI_getUnitAIType(), -1)` (never NO_UNITAI after `init`).
         if let Some(unit_ai) = self.units[u].ai_type {
@@ -1226,7 +1226,7 @@ impl Game {
 
             let old_area = self.map.plots[op].area.expect("CvUnit::setXY: plot without an area");
             self.area_change_units_per_player(old_area, owner, -1);
-            self.map.areas[old_area].power[owner] -= self.player_unit_power(owner, self.units[u].unit_type);
+            self.map.areas[old_area].power[owner] -= self.unit_power(u);
 
             if let Some(unit_ai) = self.units[u].ai_type {
                 self.map.areas[old_area].num_ai_units[owner][unit_ai] -= 1;
@@ -1334,7 +1334,7 @@ impl Game {
 
             let new_area = self.map.plots[np].area.expect("CvUnit::setXY: plot without an area");
             self.area_change_units_per_player(new_area, owner, 1);
-            self.map.areas[new_area].power[owner] += self.player_unit_power(owner, self.units[u].unit_type);
+            self.map.areas[new_area].power[owner] += self.unit_power(u);
 
             if let Some(unit_ai) = self.units[u].ai_type {
                 self.map.areas[new_area].num_ai_units[owner][unit_ai] += 1;

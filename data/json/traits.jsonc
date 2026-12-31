@@ -10,6 +10,7 @@
     "short_description": "TXT_KEY_TRAIT_PHILOSOPHICAL_SHORT",
     "max_anarchy": -1,
     "great_people_rate_modifier": 100,
+    "first_city_specialists": 1,
     "selectable": true,
     "max_cities": -1
   },
