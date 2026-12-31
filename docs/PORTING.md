@@ -325,7 +325,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   - `squad_places_change` -1: their squads hold 2, 3 with Warfare and 4 with Military Strategy
     (`Game::player_squad_places`), and so do their cities' guards, their commissions and the free
     garrison of each city.
-  - `fighter_promotion` Pack-Hardened: +40% HP, +25% attack, defence, magic and magic defence, on every land
+  - `fighter_promotion` Pack-Hardened: +35% HP, +20% attack, defence, magic and magic defence (+40% and +25% until 2026-12-31, below), on every land
     unit of theirs with an attack or a defence: casters, siege, priests, summons and city guards
     too. Of the heroes only their own, the War Machine and Lucian (`GameData::civ_fighter`).
   - `fighter_cost_percent` 25: the same units cost that much more production
@@ -346,6 +346,10 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
     (The +25% and +50% columns are 300 battles a line.) They win fewer battles but trade well:
     fewer units lost than killed in all but the casters' line.
+  - *Toned down* (2026-12-31, the owner: "a smidge"). They won 54% of 84 games in a census of 216 whose average was
+    32%, the most of any civilization, with half as much power again as the others. The same five field
+    lines, 800 battles each: share won 79 / 42 / 39 / 35 / 53% before, 73 / 32 / 34 / 25 / 45% now
+    (+30% and +20%: 67 / 30 / 30 / 19 / 41%).
 - **The top and the bottom of the world** (2026-12-25; the owner took the proposal as made). The map
   stays flat: it wraps east-west and ends in the north and the south. "Armies go around the top,
   fleets go around the bottom."

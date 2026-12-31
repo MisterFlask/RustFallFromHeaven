@@ -1083,7 +1083,7 @@ mod tests {
     fn the_doviello_say_they_are_few_and_hardy() {
         let d = ffh_data::global();
         let page = civ_help(d, d.t::<CivilizationType>("CIVILIZATION_DOVIELLO"));
-        for part in ["[ICON_BULLET]-1 squad place", "[LINK=literal]Pack-Hardened[\\LINK] promotion: +40% HP, +25% Attack, ", "+25%[ICON_PRODUCTION] cost for those units"] {
+        for part in ["[ICON_BULLET]-1 squad place", "[LINK=literal]Pack-Hardened[\\LINK] promotion: +35% HP, +20% Attack, ", "+25%[ICON_PRODUCTION] cost for those units"] {
             assert!(page.contains(part), "{part}: {page}");
         }
     }

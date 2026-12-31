@@ -3459,7 +3459,7 @@
   {
     // The Doviello's fighters (`fighter_promotion` in civilizations.jsonc).
     "type": "PROMOTION_PACK_HARDENED",
-    "stat_changes": {"hp": {"percent": 40}, "attack": {"percent": 25}, "defense": {"percent": 25}, "magic": {"percent": 25}, "magic_defense": {"percent": 25}},
+    "stat_changes": {"hp": {"percent": 35}, "attack": {"percent": 20}, "defense": {"percent": 20}, "magic": {"percent": 20}, "magic_defense": {"percent": 20}},
     "description": "TXT_KEY_PROMOTION_PACK_HARDENED",
     "tech_prereq": "TECH_NEVER",
     "min_level": -1,
