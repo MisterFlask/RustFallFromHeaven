@@ -17,9 +17,13 @@
 //   absorbed.png          the same, agreed: the message
 //   absorbed-affairs.png  the same: Foreign affairs with the puppet and without the old civilization
 //   capital-held.png      capital-held: Foreign affairs' row of an enemy whose capital you hold, not
-//                         long enough yet (`--only capital`: this and the next two)
+//                         long enough yet (`--only capital`: this and the rest)
 //   capital-due.png       capital-due: the same, long enough: Demand capitulation
 //   demand.png            the same: its question
+//   hold-map.png          capital-held: the city's ribbon on the map, three turns held
+//   hold-target.png, hold-paused.png  the ribbon's other states (set on the page)
+//   hold-due.png          capital-due: the ribbon, the demand due
+//   prompt.png            the same: the prompt that opens by itself
 
 import fs from "node:fs";
 import path from "node:path";
@@ -87,8 +91,9 @@ async function settle(page) {
   await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()));
 }
 
-/** Serves staged game `kind` on the HD-2D map and runs `f(page, st)`. */
-async function onStage(browser, bin, saves, kind, f) {
+/** Serves staged game `kind` on the HD-2D map and runs `f(page, st)`; `opened(page)` first, before the
+ *  dialogs the load opened are closed. */
+async function onStage(browser, bin, saves, kind, f, opened = null) {
   const st = await stage(bin, kind, path.join(saves, `staged-${kind}`));
   const server = await startServer({ bin, saves, extra: ["--load", st.save, "--assets", ASSETS] });
   try {
@@ -102,6 +107,7 @@ async function onStage(browser, bin, saves, kind, f) {
       await page.goto(`${server.url}/?renderer=hd2d&force3d=1`);
       await until(() => page.evaluate(() => !!(window.ffh?.ready && window.ffh.S.view && window.ffh.S.map && window.ffh.S.status?.phase === "human")), "the staged game", 240000, 250);
       await sleep(args.gpu ? 2500 : 15000);
+      if (opened) await opened(page);
       await settle(page);
       await f(page, st);
     } finally {
@@ -205,6 +211,68 @@ async function shotsCapitulate(browser, bin, saves) {
 }
 
 // ---- `capital-held`, `capital-due`: the row of an enemy whose capital you hold (section 7) ----
+/** The ribbon of the held capital on the map, centred; its box in the page. */
+async function holdRibbon(page, name) {
+  const at = await page.evaluate(() => {
+    const c = [...window.ffh.S.cities.values()].find((c) => c.hold);
+    return [c.x, c.y];
+  });
+  await page.mouse.move(4, 4);
+  await plotPos(page, ...at);
+  const b = await page.evaluate(() => {
+    const m = window.ffh.mapView;
+    const b = m.r3d.plateHits.find((b) => b.kind === "hold");
+    const r = document.querySelector("canvas.map").getBoundingClientRect();
+    return { x: (b.x0 + b.x1) / 2 + r.left, y: (b.y0 + b.y1) / 2 + r.top };
+  });
+  const x = Math.max(0, Math.round(b.x - 190));
+  const y = Math.max(0, Math.round(b.y - 70));
+  await page.screenshot({ path: path.join(OUT, name), clip: { x, y, width: 380, height: 230 }, timeout: 300000 });
+  console.log(name);
+  return b;
+}
+
+const PROMPT = '#modals .modal[data-tag="capitulation"]';
+
+async function shotsHold(browser, bin, saves) {
+  await onStage(browser, bin, saves, "capital-held", async (page) => {
+    await holdRibbon(page, "hold-map.png");
+    for (const state of ["target", "paused"]) {
+      await page.evaluate((state) => {
+        for (const c of window.ffh.S.cities.values()) if (c.hold) c.hold.state = state;
+        window.ffh.mapView.request();
+      }, state);
+      await holdRibbon(page, `hold-${state}.png`);
+    }
+  });
+  await onStage(
+    browser,
+    bin,
+    saves,
+    "capital-due",
+    async (page) => {
+      const b = await holdRibbon(page, "hold-due.png");
+      // The ribbon opens the same prompt; `Fight on` closes it for good, and the demand is made from it.
+      const open = (want) => until(() => page.evaluate(([s, w]) => !!document.querySelector(s) === w, [PROMPT, want]), `the prompt ${want ? "open" : "closed"}`, 60000);
+      await page.mouse.click(b.x, b.y);
+      await open(true);
+      await page.evaluate((s) => [...document.querySelectorAll(`${s} button`)].find((x) => x.textContent === "Fight on").click(), PROMPT);
+      await open(false);
+      await page.evaluate(() => window.ffh.S.fightOn.size === 1 || Promise.reject(new Error("Fight on was not kept")));
+      await page.mouse.click(b.x, b.y);
+      await open(true);
+      await page.evaluate((s) => [...document.querySelectorAll(`${s} button`)].find((x) => x.textContent === "Demand capitulation").click(), PROMPT);
+      await until(() => page.evaluate(() => window.ffh.S.view.pending.capitulations.length === 0 && ![...window.ffh.S.cities.values()].some((c) => c.hold)), "the capitulation", 60000);
+      console.log("the ribbon's prompt: Fight on and the demand work");
+    },
+    async (page) => {
+      await until(() => page.evaluate((s) => !!document.querySelector(s), PROMPT), "the prompt that opens by itself", 60000);
+      await sleep(600);
+      await crop(page, [PROMPT], "prompt.png", { maxW: 760 });
+    },
+  );
+}
+
 async function shotsCapital(browser, bin, saves) {
   for (const kind of ["capital-held", "capital-due"]) {
     await onStage(browser, bin, saves, kind, async (page) => {
@@ -236,6 +304,7 @@ async function main() {
     if (want("refused")) await onStage(browser, bin, saves, "capture-vassal-noleader", (page, st) => question(page, st, "question-refused.png"));
     if (want("carcosa")) await onStage(browser, bin, saves, "capture-vassal-carcosa", (page, st) => question(page, st, "question-carcosa.png"));
     if (want("capitulate")) await shotsCapitulate(browser, bin, saves);
+    if (want("capital") || want("hold")) await shotsHold(browser, bin, saves);
     if (want("capital")) await shotsCapital(browser, bin, saves);
   } finally {
     await browser.close();

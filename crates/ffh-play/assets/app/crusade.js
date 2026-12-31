@@ -67,7 +67,7 @@ function callerName(source) {
 }
 
 /** The leader of team `t` among the players met (the first alive), or null. */
-function teamLeader(t) {
+export function teamLeader(t) {
   const players = [...S.players.values()].filter((p) => p.team === t);
   return players.find((p) => p.alive) ?? players[0] ?? null;
 }

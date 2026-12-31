@@ -41,3 +41,18 @@ test("the mark of a city's Wonder: a barbarian city that holds one is a Strongho
     assert.ok(!/only by capture|revolts/i.test(text), text);
   }
 });
+
+test("an enemy's capital of the war: the turns held, and the demand", () => {
+  const hold = (state, turns, need = 6) => ({ state, turns, need, title: "Capital of the Bannor when the war began", lines: [`Held: ${turns} of ${need} turns.`], calc: ["Turns to hold: 5 + 1 city × 1 = 6."] });
+  assert.deepEqual(P.holdMark(hold("target", 0)), { text: "Hold 6 turns", filled: 0, of: 0, dim: true });
+  assert.deepEqual(P.holdMark(hold("held", 3)), { text: "3/6", filled: 3, of: 6, dim: false });
+  assert.deepEqual(P.holdMark(hold("paused", 3)), { text: "3/6 · Paused", filled: 3, of: 6, dim: true });
+  assert.deepEqual(P.holdMark(hold("held", 3), true), { text: "3/6", filled: 0, of: 0, dim: false }, "zoomed out: no bar");
+  assert.equal(P.holdMark(hold("due", 6)).text, "Demand capitulation");
+  assert.equal(P.holdHit({ id: 7, hold: hold("due", 6) }, 0, 0, 9, 9).due, true);
+  assert.equal(P.holdHit({ id: 7, hold: hold("held", 3) }, 0, 0, 9, 9).due, false);
+  const tip = P.plateTip("hold", { id: 7, hold: hold("held", 3) });
+  assert.equal(tip.title, "Capital of the Bannor when the war began");
+  assert.deepEqual(tip.lines.map((l) => l.text), ["Held: 3 of 6 turns.", "Turns to hold: 5 + 1 city × 1 = 6."]);
+  assert.equal(P.plateTip("hold", { id: 7 }), null);
+});

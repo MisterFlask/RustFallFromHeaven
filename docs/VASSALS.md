@@ -426,9 +426,22 @@ capitulation.`, then `Their capital: Vallus. Held: 3 of 9 turns.`, with `Paused 
 `Needs Code of Laws.` where they apply, and the calculation as its tooltip (`Turns to hold: 5 + 4 cities
 × 1 = 9.`). While you hold it, **Demand capitulation** (`demand_capitulation {team}`), disabled with its
 reason until it is due; it asks first. When it falls due you are told once: `You can now demand the
-capitulation of the Bannor.` The text view's `At war with` line says the same. No line warns a
+capitulation of the Bannor.`
+
+**On the map** (the owner, 2026-12-31; the city view's `hold`, `assets/app/plates.js`, `r3d/hud.js`)
+the war capital's plate wears a crowned ribbon: grey `Hold 9 turns` while you do not hold it; violet
+with a segment a turn needed and `3/9` while you do; grey `3/9 · Paused` while it is invested; bright
+`Demand capitulation` once due, which opens the prompt. Its tooltip has the title, the state and the
+calculation. HD-2D only.
+
+**The prompt** (`pending.capitulations`, `diplo.js` `openCapitulation`) opens by itself in the turn's
+popups when a demand is due, on the city: **Demand capitulation**, **Later** (asks again next turn) or
+**Fight on** (not again while it stays due; kept by the page, so a reload asks once more). It does not
+hold the end of the turn.
+
+The text view's `At war with` line says the same. No line warns a
 human loser, as no AI can force one.
 
 **The AI**: docs/AI.md, "Vassal states". Stages `capital-held` and `capital-due`; screenshots
-`docs/shots/capture-vassal/capital-held.png`, `capital-due.png` and `demand.png`
-(`tools/capture-vassal-shots.mjs`).
+`docs/shots/capture-vassal/capital-held.png`, `capital-due.png`, `demand.png`, `hold-*.png` and
+`prompt.png` (`tools/capture-vassal-shots.mjs`).

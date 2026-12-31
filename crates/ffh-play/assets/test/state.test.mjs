@@ -328,6 +328,10 @@ test("deferred popups in C++ order, and set aside per turn", () => {
   const calls = St.popupQueue({ ...pending, crusade_calls: [{ crusade: 3 }] }, new Set(), 12);
   assert.deepEqual(calls.map((p) => p.key).slice(2, 5), ["election:7", "crusade:3", "research:12"]);
   assert.equal(calls[3].call.crusade, 3);
+  // A capitulation that can be demanded (docs/VASSALS.md, section 7): every turn, until `Fight on`.
+  const due = { capitulations: [{ team: 2 }, { team: 4 }] };
+  assert.deepEqual(St.popupQueue(due, new Set(), 12).map((p) => p.key), ["capitulation:2", "capitulation:4"]);
+  assert.deepEqual(St.popupQueue(due, new Set(), 13, [], [], new Set([2])).map((p) => p.key), ["capitulation:4"]);
   St.resetDismissed(3);
   St.S.dismissed.add("x");
   St.resetDismissed(3);

@@ -198,6 +198,14 @@ fn a_capital_held_long_enough_lets_you_demand_capitulation() {
         assert_eq!(j.get("text").and_then(Json::as_str), Some(text.as_str()));
         let n = s.g.teams[them].num_cities;
         assert_eq!(j.get("calc").unwrap().to_string(), format!("[\"Turns to hold: 5 + {n} {} × 1 = {}.\"]", if n == 1 { "city" } else { "cities" }, hold.need));
+        // The map's mark on that city, and the prompt, which the end of the turn does not wait for.
+        let cities = ffh_play::view::cities(&ffh_play::view::Viewer::new(&s.g, h, false));
+        let mark = cities.as_arr().unwrap().iter().find(|c| c.get("name").and_then(Json::as_str) == Some(name.as_str())).unwrap().get("hold").unwrap().clone();
+        assert_eq!(mark.get("state").and_then(Json::as_str), Some(if due { "due" } else { "held" }));
+        assert_eq!((int(&mark, "turns") as i32, int(&mark, "need") as i32, int(&mark, "team") as u8), (held, hold.need, them.0 as u8));
+        let p = s.pending();
+        assert_eq!(p.capitulations.iter().map(|d| (d.team, d.city)).collect::<Vec<_>>(), if due { vec![(them, hold.city.unwrap())] } else { vec![] });
+        assert_eq!(p.popups(), 0);
         let demand = j.get("demand").unwrap();
         assert_eq!(demand.get("enabled").and_then(Json::as_bool), Some(due));
         let r = s.execute(&Command::DemandCapitulation { team: them });

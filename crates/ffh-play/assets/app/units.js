@@ -1212,6 +1212,8 @@ function showTip() {
       }
     }
     if (city.siege) lines.push(h(`div.tip-siege${city.siege.state === "starvation" ? ".bad" : ".warn"}`, `Siege turn ${city.siege.turn}. ${city.siege.text}`));
+    // An enemy's capital of the war (docs/VASSALS.md, section 7): the hold towards its capitulation.
+    if (city.hold) lines.push(h("div.tip-hold", `${city.hold.title}. ${city.hold.lines.join(" ")}`));
     // Raids (docs/RAIDS.md, section 8): contested, overrun or stripped (its text names the state).
     if (city.raid) lines.push(h(`div.tip-raid.${raidTone(city.raid)}`, city.raid.text));
     // A ritual under way (the view's `ritual`): its plot is seen by every player.

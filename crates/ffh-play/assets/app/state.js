@@ -38,6 +38,9 @@ export const S = {
   report: null,
   /** Deferred popups set aside this turn ("Later"), by key. */
   dismissed: new Set(),
+  /** The teams whose capitulation the player chose not to demand (`Fight on`): not asked again while
+   *  it stays due. */
+  fightOn: new Set(),
   /** The turn the dismissals belong to. */
   dismissedTurn: null,
 };
@@ -465,6 +468,8 @@ export function popupKey(p, turn) {
       return `election:${p.election.selection}`;
     case "doom":
       return `doom:${p.threshold}`;
+    case "capitulation":
+      return `capitulation:${p.due.team}`;
     case "crusade":
       return `crusade:${p.call.crusade}`;
     case "discovery":
@@ -478,13 +483,14 @@ export function popupKey(p, turn) {
 }
 
 /** The deferred popups to show now: `[{kind, key, ...}]`. */
-export function popupQueue(pending, dismissed, turn, discoveries = [], doomStarts = []) {
+export function popupQueue(pending, dismissed, turn, discoveries = [], doomStarts = [], fightOn = new Set()) {
   if (!pending) return [];
   const out = [];
   for (const specialty of pending.specialties ?? []) out.push({ kind: "specialty", specialty });
   for (const e of pending.events ?? []) out.push({ kind: "event", event: e });
   for (const v of pending.votes ?? []) out.push({ kind: "vote", vote: v });
   for (const e of pending.elections ?? []) out.push({ kind: "election", election: e });
+  for (const due of pending.capitulations ?? []) if (!fightOn.has(due.team)) out.push({ kind: "capitulation", due });
   for (const threshold of doomStarts) out.push({ kind: "doom", threshold });
   for (const c of pending.crusade_calls ?? []) out.push({ kind: "crusade", call: c });
   for (const discovery of discoveries) out.push({ kind: "discovery", ...discovery });
@@ -506,6 +512,7 @@ export function resetDismissed(turn) {
 export function clearDismissed() {
   S.dismissed = new Set();
   S.dismissedTurn = null;
+  S.fightOn = new Set();
 }
 
 /** The label of a vote choice (`PlayerVoteTypes`: YES -2, NO -3, ABSTAIN -4, NEVER -5, or a

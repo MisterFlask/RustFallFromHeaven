@@ -21,7 +21,7 @@ import * as empire from "./empire.js";
 import { openArmies } from "./armies.js";
 import { battleMarkers, openReport, showBattles, battleShown, battlesToShow, battlesPending, pumpBattles, resetShownBattles, muteBattlesWhen } from "./engagements.js";
 import { openGovernors } from "./governors.js";
-import { openDiplomacy, checkMoments, resetMoments } from "./diplo.js";
+import { openDiplomacy, openCapitulation, checkMoments, resetMoments } from "./diplo.js";
 import * as crusade from "./crusade.js";
 import * as seas from "./seas.js";
 import * as trade from "./trade.js";
@@ -202,7 +202,7 @@ function clearGame() {
 
 /** The dialogs that belong to one game (closed when another game arrives); the load, options,
  *  tools and crash dialogs stay. */
-const GAME_DIALOGS = ["city", "decision", "election", "event", "doom-event", "vote", "promotions", "spells", "trade", "leader", "diplomacy", "cities", "civics", "finance", "religion", "discovery", "techtree", "inspect", "gate", "over", "stuck", "takeover", "save", "armies", "governors", "vassals", "form-vassal", "crusade", "crusade-lend", "crusades", "troops", "sea", "seas"];
+const GAME_DIALOGS = ["city", "decision", "election", "event", "doom-event", "vote", "promotions", "spells", "trade", "leader", "diplomacy", "cities", "civics", "finance", "religion", "discovery", "techtree", "inspect", "gate", "over", "stuck", "takeover", "save", "armies", "governors", "vassals", "form-vassal", "capitulation", "crusade", "crusade-lend", "crusades", "troops", "sea", "seas"];
 
 /** Fetches the view (and the map when its revision changed) when the status says it changed. */
 async function refreshView(st) {
@@ -379,7 +379,7 @@ async function onControl(st) {
   runPopups();
 }
 
-/** Shows the deferred popups one at a time, in C++ order (events, votes, elections, then the
+/** Shows the deferred popups one at a time, in C++ order (events, votes, elections, the capitulations to demand, then the
  *  Armageddon events that started, crusade calls, discoveries, research, idle cities); "Later" sets one aside for the turn. */
 async function runPopups() {
   if (popupsRunning) return;
@@ -390,7 +390,9 @@ async function runPopups() {
       // The battle screens (engagement combat) hold the popups until they close, and the battles
       // waiting to show until they have shown.
       if (S.status?.phase !== "human" || modalOpen() || sending() || tools.spectating() || document.body.classList.contains("battle-open") || battlesPending()) break;
-      const q = popupQueue(S.view?.pending, S.dismissed, S.status.turn, discoveries, doomStarts);
+      // (`Fight on` lasts while the demand stays due: another war asks again.)
+      for (const t of [...S.fightOn]) if (!S.view?.pending?.capitulations?.some((d) => d.team === t)) S.fightOn.delete(t);
+      const q = popupQueue(S.view?.pending, S.dismissed, S.status.turn, discoveries, doomStarts, S.fightOn);
       if (!q.length) break;
       const p = q[0];
       // Asked once per turn: answered, or set aside until the end-turn gate reopens it.
@@ -399,7 +401,11 @@ async function runPopups() {
       else if (p.kind === "event") await screens.openEvent(p.event);
       else if (p.kind === "vote") await screens.openVote(p.vote);
       else if (p.kind === "election") await screens.openElection(p.election);
-      else if (p.kind === "crusade") await crusade.openCall(p.call);
+      else if (p.kind === "capitulation") {
+        const c = S.cities.get(p.due.city);
+        if (c) mapView.reveal(c.x, c.y);
+        await openCapitulation(p.due);
+      } else if (p.kind === "crusade") await crusade.openCall(p.call);
       else if (p.kind === "doom") {
         doomStarts.shift();
         await openDoomEvent(p.threshold);
@@ -943,6 +949,10 @@ async function boot() {
     battleClick: (b) => openReport(b.id, { report: !b.has_log }),
     // A sea's name or badge on the Sea layer (docs/NAVAL.md 10): its panel.
     seaClick: (id) => seas.openSeaPanel(id),
+    demandClick: (city) => {
+      const due = observing() || S.status?.phase !== "human" ? null : S.view?.pending?.capitulations?.find((d) => d.city === city);
+      if (due) openCapitulation(due);
+    },
     hover: (x, y) => units.hoverAt(x, y),
     heading: showHeading,
     dblclick: (x, y) => {

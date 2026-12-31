@@ -21,6 +21,23 @@ export function winterHit(city, x0, y0, x1, y1) {
   return { kind: "winter", city: city.id, x0, y0, x1, y1 };
 }
 
+/** The box of the mark of the hold of an enemy's capital, on its plate; `due`: a click on it opens the
+ *  demand (map.js). */
+export function holdHit(city, x0, y0, x1, y1) {
+  return { kind: "hold", city: city.id, due: city.hold.state === "due", x0, y0, x1, y1 };
+}
+
+/** What the mark of `hold` (the view's city `hold`; docs/VASSALS.md, section 7) shows: `{text, filled, of,
+ *  dim}`: `filled` of `of` segments of the bar (`of` 0: no bar). `small` (the map zoomed out): the crown
+ *  and the count only. */
+export function holdMark(hold, small = false) {
+  const { state, turns, need } = hold;
+  if (state === "due") return { text: small ? "!" : "Demand capitulation", filled: 0, of: 0, dim: false };
+  if (state === "target") return { text: small ? "" : `Hold ${need} turns`, filled: 0, of: 0, dim: true };
+  const paused = state === "paused";
+  return { text: `${turns}/${need}${paused && !small ? " · Paused" : ""}`, filled: small ? 0 : turns, of: small ? 0 : need, dim: paused };
+}
+
 /** The mark under (`x`, `y`) among `hits` (the last drawn first: it is on top), `pad` px of slack
  *  round each (a finger's tap); null when none. */
 export function plateHitAt(hits, x, y, pad = 0) {
@@ -31,7 +48,7 @@ export function plateHitAt(hits, x, y, pad = 0) {
   return null;
 }
 
-/** The tooltip of plate mark `kind` (`star`, `wonder`, `winter`) on `city` (the view's city), as `{title,
+/** The tooltip of plate mark `kind` (`star`, `wonder`, `winter`, `hold`) on `city` (the view's city), as `{title,
  *  lines: [{text, colour?}], reminders: [{keyword} | {attitude}]}` (the keywords' and the
  *  attitudes' reminders to show with it); null when there is nothing to say. `ctx`: `civ` (the
  *  owner's civilization), `wonderName`, `wonderTier`, `wonderHelp`.
@@ -39,13 +56,17 @@ export function plateHitAt(hits, x, y, pad = 0) {
  *  - wonder (the Wonder the city holds; docs/CARDS.md, section 1): `✦ Wonder: Elemental Foundry`
  *    and its help; a stronghold's adds `Stronghold (tier II)`, with that keyword's reminder;
  *  - winter (the city where Auric ascended; docs/ARMAGEDDON_ENDING.md): `❄ Endless Winter` and where
- *    it stands (the view's `winter`), with that keyword's reminder. */
+ *    it stands (the view's `winter`), with that keyword's reminder;
+ *  - hold (an enemy's capital of the war; docs/VASSALS.md, section 7): the view's own title and lines,
+ *    then the calculation of the turns. */
 export function plateTip(kind, city, { civ = null, wonderName = null, wonderTier = null, wonderHelp = null } = {}) {
   switch (kind) {
     case "star":
       return city && civ ? { title: `Capital of the ${civ}.`, lines: [], reminders: [] } : null;
     case "winter":
       return city?.winter ? { title: "❄ Endless Winter", lines: [{ text: city.winter }], reminders: [{ keyword: "KEYWORD_ENDLESS_WINTER" }] } : null;
+    case "hold":
+      return city?.hold ? { title: city.hold.title, lines: [...city.hold.lines, ...city.hold.calc].map((text) => ({ text })), reminders: [] } : null;
     case "wonder": {
       if (!city || !wonderName) return null;
       const lines = [];
