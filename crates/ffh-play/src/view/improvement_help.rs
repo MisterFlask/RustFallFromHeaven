@@ -159,7 +159,7 @@ pub fn effects(d: &GameData, i: ImprovementType) -> String {
         lines.push("[ICON_BULLET]Built only next to a city of a civ or the barbarians, if you are in a full war with them (not a [KW=KEYWORD_RAID_WAR]raid war[\\KW]), and then also in their land".to_string());
     }
     if info.requires_route {
-        lines.push("[ICON_BULLET]Built only on a plot with a road".to_string());
+        lines.push("[ICON_BULLET]Built only on a tile with a road".to_string());
     }
     if let Some(t) = info.city_heal_tech {
         lines.push(format!("[ICON_BULLET]Units of the civ that knows {} heal here as in a city of their own", names::display(d, t)));
@@ -187,7 +187,7 @@ pub fn effects(d: &GameData, i: ImprovementType) -> String {
     }
     // This game's (docs/PORTING.md, "Mana needs no node"; `Game::plot_land_mana`).
     if connects_mana(d, i) {
-        let mut line = "[ICON_BULLET]The mana on its plot counts without the sphere's technology".to_string();
+        let mut line = "[ICON_BULLET]The mana on its tile counts without the sphere's technology".to_string();
         // (Fire and Death count for nobody without their `tech_city_trade`.)
         if let Some(t) = d.bonuses.keys().filter(|&b| d.bonuses[b].tech_free.is_some() && info.improvement_bonus[b].bonus_trade).find_map(|b| d.bonuses[b].tech_city_trade) {
             line.push_str(&format!(", once you know {}", names::display(d, t)));
@@ -342,7 +342,7 @@ mod tests {
         assert_eq!(nodes.len(), 17, "the 17 spheres' nodes");
         for i in nodes {
             let e = effects(d, i);
-            assert!(e.contains("[ICON_BULLET]The mana on its plot counts without the sphere's technology"), "{}: {e}", names::name(d, i));
+            assert!(e.contains("[ICON_BULLET]The mana on its tile counts without the sphere's technology"), "{}: {e}", names::name(d, i));
             assert!(!e.to_lowercase().contains("build"), "{}: {e}", names::name(d, i));
         }
         // Fire and Death wait for a technology all the same (the entity audit, F1588).

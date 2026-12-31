@@ -394,7 +394,7 @@ fn the_log_keeps_the_fog() {
     s.g.team_make_peace(a, b, true);
     // (Logged before the command, so drained into the store, not into its reply.)
     reply(&mut s);
-    let peace = format!("Team {a} made peace with team {b}");
+    let peace = format!("The {} and the {} made peace.", s.g.team_label(a), s.g.team_label(b));
     assert!(s.messages().iter().any(|e| e.player.is_none() && e.text == peace), "{:?}", s.messages());
 
     // An untagged message reaches the human only when its audience holds it: everyone, yes; the

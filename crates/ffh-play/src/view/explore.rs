@@ -158,7 +158,7 @@ pub fn goody_label(g: &Game, p: PlayerId, goody: GoodyType) -> String {
         parts.push(format!("Gold: {min}-{max}"));
     }
     if info.map_range > 0 {
-        parts.push(format!("Map: reveals {}% of the plots within {} of a point up to {} away", info.map_prob, info.map_range, info.map_offset));
+        parts.push(format!("Map: reveals {}% of the tiles within {} of a point up to {} away", info.map_prob, info.map_range, info.map_offset));
     }
     if info.tech {
         parts.push("Tech: a random one you can research".to_string());
@@ -208,7 +208,7 @@ pub(crate) fn lair_label(g: &Game, p: PlayerId, tier: LairTier, key: &str) -> St
         (LairTier::Bad, "RUSTED") => format!("Promotion: {}; weapon promotions removed", promo("PROMOTION_RUSTED")),
         (LairTier::Bad, k @ ("CRAZED" | "DISEASED" | "ENRAGED" | "PLAGUED" | "WITHERED")) => format!("Promotion: {}", promo(&format!("PROMOTION_{k}"))),
         (LairTier::Neutral, "NOTHING") => "Nothing".to_string(),
-        (LairTier::Neutral, "CAGE") => "Cage: the lair becomes a cage; units on the plot are held".to_string(),
+        (LairTier::Neutral, "CAGE") => "Cage: the lair becomes a cage; units on the tile are held".to_string(),
         (LairTier::Neutral, "DEPTHS") => event("EVENTTRIGGER_EXPLORE_LAIR_DEPTHS"),
         (LairTier::Neutral, "DWARF_VS_LIZARDMEN") => event("EVENTTRIGGER_EXPLORE_LAIR_DWARF_VS_LIZARDMEN"),
         (LairTier::Neutral, "PORTAL") => event("EVENTTRIGGER_EXPLORE_LAIR_PORTAL"),

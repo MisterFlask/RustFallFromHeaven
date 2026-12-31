@@ -661,7 +661,7 @@ impl Game {
             }
             if starved {
                 if !was_starved {
-                    self.log.msg_at(turn, Some(p), at, || format!("{name} is starved: -1 population a turn, not a port."));
+                    self.log.msg_at(turn, Some(p), at, || format!("{name} is starved: -1 population per turn, not a port."));
                 }
                 if self.cities[c].population > 1 {
                     self.city_change_population(c, -1);

@@ -770,7 +770,7 @@ when besieged and blockaded).
 pointer:
 
 - `In boats from plot 3: strength 1, 1 plot a turn. 9 turns.`
-- `Out of range from plot 6: -15% HP a turn.`
+- `Out of range from tile 6: -15% HP per turn.`
 - `Enters The Grey Narrows (contested) at plot 4: will be intercepted by Lanun's patrol.`
 - for a Patrol order: the sea's strengths and state after it, and the sea the ship leaves
   (`Bay of Lorda: 0 to 0. Open.`);
@@ -779,7 +779,7 @@ pointer:
 
 **Panels**:
 
-- unit panel, a ship: `Range: in range (5 of 12).` / `Out of range: -15% HP a turn.`;
+- unit panel, a ship: `Range: in range (5 of 12).` / `Out of range: -15% HP per turn.`;
   `Wear: none (turn 4 of 10).` / `Wear: -15% strength. Enter a port to clear.`; `On Patrol: The
   Grey Narrows.`; a Patrol action; a unit in boats: `In boats: strength 1, cannot attack, does not
   heal.`;

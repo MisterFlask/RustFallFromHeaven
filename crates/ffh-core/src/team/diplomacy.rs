@@ -464,7 +464,8 @@ impl Game {
                         let (a, b) = (self.raid_war_team_name(t), self.raid_war_team_name(other));
                         self.log.msg_to(turn, to, || format!("The {a} declared a raid war on the {b}."));
                     } else {
-                        self.log.msg_to(turn, to, || format!("Team {} declared war on team {}", t, other));
+                        let (a, b) = (self.team_label(t), self.team_label(other));
+                        self.log.msg_to(turn, to, || format!("The {a} declared war on the {b}."));
                     }
                 }
             }
@@ -777,7 +778,8 @@ impl Game {
                 let (a, b) = (self.raid_war_team_name(t), self.raid_war_team_name(other));
                 self.log.msg_to(turn, to, || format!("The {a} and the {b} ended their raid war."));
             } else if !was_raid {
-                self.log.msg_to(turn, to, || format!("Team {} made peace with team {}", t, other));
+                let (a, b) = (self.team_label(t), self.team_label(other));
+                self.log.msg_to(turn, to, || format!("The {a} and the {b} made peace."));
             }
 
             self.ev_change_war(false, t, other);
@@ -1378,9 +1380,10 @@ impl Game {
                     // TXT_KEY_MISC_CAPITULATE_AGREEMENT / TXT_KEY_MISC_VASSAL_AGREEMENT replay message,
                     // also sent to every alive player who has met both teams.
                     let kind = if capitulated { "capitulated to" } else { "became a vassal of" };
+                    let (a, b) = (self.team_label(t), self.team_label(master));
                     let turn = self.game_turn();
                     let to = self.audience_met_both(t, master);
-                    self.log.msg_to(turn, to, || format!("Team {} {} team {}", t, kind, master));
+                    self.log.msg_to(turn, to, || format!("The {a} {kind} the {b}."));
                 }
             } else {
                 // No vassal revolts in this game (docs/VASSALS.md): a living vassal is freed only
@@ -1389,7 +1392,8 @@ impl Game {
                 if self.final_initialized && self.team_is_alive(t) && self.team_is_alive(master) {
                     let turn = self.game_turn();
                     let to = self.audience_met_both(t, master);
-                    self.log.msg_to(turn, to, || format!("Team {} is no longer a vassal of team {}", t, master));
+                    let (a, b) = (self.team_label(t), self.team_label(master));
+                    self.log.msg_to(turn, to, || format!("The {a} are no longer a vassal of the {b}."));
                 }
 
                 self.teams[t].capitulated = false;

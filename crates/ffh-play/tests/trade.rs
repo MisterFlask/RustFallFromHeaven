@@ -92,13 +92,13 @@ fn establish_from_the_unit_panel_through_the_dialog() {
     let far_name = view::city_name(&s.g, far);
     let t = text(foreign, "text");
     assert!(t.starts_with(&format!("{far_name} ({civ}). ")), "{t}");
-    assert!(t.contains(" plots. ") && t.contains(" a turn."), "{t}");
+    assert!(t.contains(" tiles. ") && t.contains(" per turn."), "{t}");
     assert!(t.ends_with(" Passes Strait of Lorda: open."), "{t}");
     let seas = arr(foreign, "seas");
     assert_eq!(text(&seas[0], "name"), "Strait of Lorda");
     assert_eq!(text(&seas[0], "state"), "open");
     let home = rows.iter().find(|r| r.get("city") == Some(&Json::from(port))).unwrap();
-    assert_eq!(text(home, "text"), format!("{}. 6 plots. {} a turn.", view::city_name(&s.g, port), text(home, "pay")));
+    assert_eq!(text(home, "text"), format!("{}. 6 tiles. {} per turn.", view::city_name(&s.g, port), text(home, "pay")));
     assert_eq!(home.get("civ"), Some(&Json::Null));
     assert!(!arr(home, "segments").is_empty());
     // Choosing a row sends its command.
@@ -186,9 +186,9 @@ fn the_trade_screen_rows_the_cities_and_the_caravans() {
     assert_eq!(text(&f, "title"), format!("{pn} to {fname} ({civ})."));
     assert_eq!(text(&f, "state"), "Open.");
     let pay = s.g.routes[foreign].owner_pay_x100();
-    assert_eq!(text(&f, "pay"), format!("Pay: {} a turn.", view::trade::pay_text(pay)));
+    assert_eq!(text(&f, "pay"), format!("Pay: {} per turn.", view::trade::pay_text(pay)));
     let terms: Vec<&str> = f.get("terms").and_then(Json::as_arr).unwrap().iter().filter_map(Json::as_str).collect();
-    assert_eq!(terms[0], format!("Length: {} plots.", s.g.routes[foreign].length));
+    assert_eq!(terms[0], format!("Length: {} tiles.", s.g.routes[foreign].length));
     assert!(terms.contains(&"Foreign: +25%.") && terms.contains(&"Over water: +25%."), "{terms:?}");
     let growth = s.g.routes[foreign].growth;
     assert_eq!(text(&f, "growth_text"), format!("Growth: +{growth}% of 50%."));
@@ -214,7 +214,7 @@ fn the_trade_screen_rows_the_cities_and_the_caravans() {
     assert_eq!(into.len(), 1);
     assert_eq!(into[0].get("id"), Some(&Json::from(theirs)));
     assert_eq!(text(&into[0], "text"), format!("From {fname} ({civ}) to {cn}."));
-    assert_eq!(text(&into[0], "pay"), format!("{} a turn to {cn}.", view::trade::pay_text(s.g.routes[theirs].dest_pay_x100)));
+    assert_eq!(text(&into[0], "pay"), format!("{} per turn to {cn}.", view::trade::pay_text(s.g.routes[theirs].dest_pay_x100)));
     // The map's lines: every open route, the rival's too.
     let lines: Vec<Json> = arr(&t, "lines");
     let ids: Vec<&Json> = lines.iter().map(|l| l.get("route").unwrap()).collect();
@@ -225,8 +225,8 @@ fn the_trade_screen_rows_the_cities_and_the_caravans() {
     let v = Viewer::new(&s.g, s.human, false);
     let cap = view::city::city(&v, capital).unwrap();
     let cr = cap.get("routes").unwrap();
-    assert_eq!(text(&arr(cr, "from")[0], "text"), format!("To {pn}: {} a turn.", view::trade::pay_text(s.g.routes[domestic].owner_pay_x100())));
-    assert_eq!(text(&arr(cr, "into")[0], "text"), format!("From {fname} ({civ}): {} a turn.", view::trade::pay_text(s.g.routes[theirs].dest_pay_x100)));
+    assert_eq!(text(&arr(cr, "from")[0], "text"), format!("To {pn}: {} per turn.", view::trade::pay_text(s.g.routes[domestic].owner_pay_x100())));
+    assert_eq!(text(&arr(cr, "into")[0], "text"), format!("From {fname} ({civ}): {} per turn.", view::trade::pay_text(s.g.routes[theirs].dest_pay_x100)));
     assert_eq!(text(cr, "limit"), "This city: 1 of 1.");
     assert!(cap.get("trade_routes").is_none());
     // A caravan the human sees: its route and plunder, in the view's units.

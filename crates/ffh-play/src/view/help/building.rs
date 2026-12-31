@@ -631,7 +631,7 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
     if *rebirth_range > 0 {
         h.push_str(NEWLINE);
         h.push_str(&format!(
-            "[ICON_BULLET]The first time a land unit of yours would die in a battle on land within {} plots of the city, it is carried to the city at 10% of its HP instead",
+            "[ICON_BULLET]The first time a land unit of yours would die in a battle on land within {} tiles of the city, it is carried to the city at 10% of its HP instead",
             rebirth_range
         ));
         if let Some(mark) = *rebirth_promotion {
@@ -645,7 +645,7 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
         h.push_str(NEWLINE);
         h.push_str(&format!("[ICON_BULLET]Every {free_unit_turns} turns after it is built, a free unit, the first that applies: {}", names.join(", ")));
         if free_unit_classes.iter().any(|&k| d.unit_classes[k].default_unit_index.is_some_and(|u| d.units[u].found)) {
-            h.push_str(&format!(" (a unit that founds cities only while a city site is free on this landmass within {} plots)", ffh_core::ffh::cards::economy::FREE_UNIT_SITE_RANGE));
+            h.push_str(&format!(" (a unit that founds cities only while a city site is free on this landmass within {} tiles)", ffh_core::ffh::cards::economy::FREE_UNIT_SITE_RANGE));
         }
     }
     if *reveals_sites {
@@ -818,7 +818,7 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
     // This game's cards (docs/CARDS.md).
     for (on, line) in [
         (*border_stops_enemies, "Land units at war with you, and barbarians, that enter your borders end their move there"),
-        (*blocks_enemy_ships, "Ships at war with you, and barbarian ships, cannot enter the water plots next to this city"),
+        (*blocks_enemy_ships, "Ships at war with you, and barbarian ships, cannot enter the water tiles next to this city"),
         (*conquest_keeps_all, "Cities you capture keep every building that can be captured, and lose no population"),
     ] {
         if on {
@@ -1259,8 +1259,8 @@ mod tests {
         says("BUILDING_DEMONS_ALTAR", &["Demons trained in this city start with +2 experience"]);
         // A Wonder is never built by a player: he gains its city.
         assert!(!says("BUILDING_SECOND_SKY", &["When you gain its city, you see every mana node", "and lair that spawns units on the map"]).contains("When built"));
-        says("BUILDING_MAPONOS_CRADLE", &["only while a city site is free on this landmass within 10 plots"]);
-        says("BUILDING_FONT_OF_REBIRTH", &["a land unit of yours would die in a battle on land within 3 plots", "City guards and bound summons are not saved"]);
+        says("BUILDING_MAPONOS_CRADLE", &["only while a city site is free on this landmass within 10 tiles"]);
+        says("BUILDING_FONT_OF_REBIRTH", &["a land unit of yours would die in a battle on land within 3 tiles", "City guards and bound summons are not saved"]);
         says("BUILDING_ADVENTURERS_GUILD", &["Unique Building for Grigori"]);
         says("BUILDING_HARBOR_LANUN", &["Unique Building for Lanun", "Replaces Harbor"]);
         // The default palace is the Bannor's own: no other palace replaces it (the audit's F1355).

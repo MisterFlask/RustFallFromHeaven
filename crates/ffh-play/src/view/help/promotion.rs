@@ -100,7 +100,7 @@ pub(super) fn magic_lines(b: &mut String, d: &GameData, m: &BattleMagic) {
         say("when a hit would kill it, it leaves the battle and returns to the capital with 1 HP; the promotion is then lost".to_string());
     }
     if *familiar {
-        say("bound to a caster in its squad, it takes the first spell or shot aimed at that caster; the caster gains 1 XP a turn while they share a plot".to_string());
+        say("bound to a caster in its squad, it takes the first spell or shot aimed at that caster; the caster gains 1 XP per turn while they share a tile".to_string());
     }
 }
 
@@ -131,7 +131,7 @@ pub(super) fn kit_lines(b: &mut String, k: &BattleKit) {
         say(format!("immune to {}", and_list(&immune)));
     }
     if *defender_defense != 0 {
-        say(format!("when its plot is attacked, the defender's units have {defender_defense:+}% defence"));
+        say(format!("when its tile is attacked, the defender's units have {defender_defense:+}% defence"));
     }
 }
 

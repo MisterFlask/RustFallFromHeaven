@@ -70,7 +70,7 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
                 effects.push("[ICON_BULLET]No improvement can be built here (routes can)");
             }
             if t.unworkable {
-                effects.push("[ICON_BULLET]Cities cannot work this plot");
+                effects.push("[ICON_BULLET]Cities cannot work this tile");
             }
             if !effects.is_empty() {
                 j.set("effects", effects.join("[NEWLINE]"));

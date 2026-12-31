@@ -181,7 +181,7 @@ fn a_harbour_says_who_holds_its_water() {
     w.patrol(w.p1, 6, 1);
     let j = line(&w);
     assert_eq!(s(&j, "state"), "blockaded");
-    assert_eq!(s(&j, "text"), format!("Harbour: blockaded. Bay of Lorda is held by {}. Sea plots not worked, no sea trade.", w.them()));
+    assert_eq!(s(&j, "text"), format!("Harbour: blockaded. Bay of Lorda is held by {}. Sea tiles not worked, no sea trade.", w.them()));
     // The view's cities carry it (the banner's mark), and the city screen.
     let cities = view::cities(&w.v());
     let c = cities.as_arr().unwrap().iter().find(|j| j.get("id").and_then(Json::as_i64) == Some(w.port.0 as i64)).unwrap();
@@ -222,7 +222,7 @@ fn the_path_preview_says_where_a_patrol_intercepts() {
     let v = w.v();
     let p = view::units::path(&v, &mut finder, &[u], 13, 1, 0).expect("a path");
     let lines = strs(p.get("sea").and_then(|s| s.get("lines")));
-    let want = format!("Enters The Grey Narrows (held by {}) at plot 1: will be intercepted by {}'s patrol.", w.them(), w.them());
+    let want = format!("Enters The Grey Narrows (held by {}) at tile 1: will be intercepted by {}'s patrol.", w.them(), w.them());
     assert!(lines.contains(&want), "{lines:?}");
     assert_eq!(view::seas::interception_lines(&v, u, &[(12, 1, 0), (13, 1, 1)]), [want]);
     // Staying in the bay: nothing.

@@ -163,7 +163,7 @@ impl Game {
             let text = if before == 0 && after > 0 {
                 Some(format!("Hunger: turn 1 of {hunger}. No healing."))
             } else if after == hunger + 1 && after > before {
-                Some(format!("Starvation: -{}% HP a turn (to {}%), {:+}% damage dealt.", self.d.defines.starvation_damage_percent, self.d.defines.starvation_floor_percent, self.d.defines.starvation_damage_dealt_percent))
+                Some(format!("Starvation: -{}% HP per turn (to {}%), {:+}% damage dealt.", self.d.defines.starvation_damage_percent, self.d.defines.starvation_floor_percent, self.d.defines.starvation_damage_dealt_percent))
             } else if before > 0 && after == 0 {
                 Some("Siege hunger cleared after two relieved turns.".into())
             } else { None };

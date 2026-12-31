@@ -78,11 +78,11 @@ pub fn unit_panel(v: &Viewer, u: UnitId) -> Json {
     let out = g.unit_is_out_of_sea_range(u);
     if let Some(of) = of {
         if out {
-            lines.push(format!("Out of range: -{}% HP a turn.", d.sea_attrition_percent));
+            lines.push(format!("Out of range: -{}% HP per turn.", d.sea_attrition_percent));
         } else if g.unit_is_cargo(u) {
             // Carried: no range of its own.
         } else if !g.plot_is_water(plot) {
-            lines.push(format!("Range: in port ({}).", plural(of, "plot")));
+            lines.push(format!("Range: in port ({}).", plural(of, "tile")));
         } else if let Some(r) = range {
             lines.push(format!("Range: in range ({r} of {of})."));
         }
@@ -151,13 +151,13 @@ pub fn path_json(v: &Viewer, units: &[UnitId], nodes: &[(i32, i32, i32)]) -> Jso
     }
     let moves = land.iter().map(|&u| g.unit_embarked_moves(u)).min().unwrap_or(1);
     let turns = boats_turns.map(|(a, b)| (b - a + 1).max(1));
-    let at = |i: usize| if i == 0 { "now".to_string() } else { format!("from plot {i}") };
+    let at = |i: usize| if i == 0 { "now".to_string() } else { format!("from tile {i}") };
     let mut lines = Vec::new();
     if let (Some(i), Some(t)) = (boats_from, turns) {
-        lines.push(format!("In boats {}: strength {}, {} a turn. {}.", at(i), d.embarked_strength, plural(moves, "plot"), plural(t, "turn")));
+        lines.push(format!("In boats {}: strength {}, {} per turn. {}.", at(i), d.embarked_strength, plural(moves, "tile"), plural(t, "turn")));
     }
     if let Some(i) = out_from {
-        lines.push(format!("Out of range {}: -{}% HP a turn.", at(i), d.sea_attrition_percent));
+        lines.push(format!("Out of range {}: -{}% HP per turn.", at(i), d.sea_attrition_percent));
     }
     crate::jobj! {
         "boats_from" => boats_from,

@@ -457,7 +457,7 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
     for (gives, line) in [
         (t == d.t("TECH_SAILING"), "Land units can cross water in small boats without a transport"),
         (info.peak_movement, "Your land units can enter peaks (3 moves); on a peak they get +50% defence and sight 3"),
-        (info.strait_crossing, "Your land units can enter a one-plot strait (a water plot with land on two opposite sides) as if it were land"),
+        (info.strait_crossing, "Your land units can enter a one-tile strait (a water tile with land on two opposite sides) as if it were land"),
         (
             !info.forest_paths.is_empty(),
             "In your borders: your units move through forest and jungle as through open ground; units at war with you that start their turn there have 1 move less (never below 1)",

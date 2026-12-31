@@ -632,7 +632,7 @@ impl Report {
         // Peace between teams still met and alive (a team destroyed is not a peace).
         let peace: Vec<(TeamId, TeamId)> =
             before.wars.iter().copied().filter(|w| !now_wars.contains(w) && g.team_is_alive(w.0) && g.team_is_alive(w.1)).collect();
-        let team_name = |t: TeamId| if t == v.team { "we".to_string() } else { format!("team {}", t.0) };
+        let team_name = |t: TeamId| if t == v.team { "you".to_string() } else { format!("the {}", g.team_label(t)) };
         for &t in &contacts {
             let players: Vec<String> = g.player_ids().filter(|&p| g.players[p].team == t && g.players[p].alive).map(|p| crate::view::player_name(g, p)).collect();
             lines.push(format!("met {} ({})", team_name(t), players.join(", ")));
@@ -683,7 +683,7 @@ impl Report {
             }
         }
         if !borders.is_empty() {
-            lines.push(format!("{} plots lost to other borders", borders.len()));
+            lines.push(format!("{} tiles lost to other borders", borders.len()));
         }
 
         // Engagement combat: the battles the human fought since its last turn began (its own

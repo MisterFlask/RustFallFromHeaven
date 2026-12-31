@@ -196,7 +196,7 @@ the share worn). The Sea layer turns on by itself while a ship or a unit in boat
 goes back to the layer before when the selection ends (a layer you pick meanwhile stays). On the
 HD-2D map it is part of the world: on the water, lit, under the ships and what stands in front of
 it; on the flat and isometric maps it is drawn under the cities and units. On the Sea layer a port
-of yours says in its tooltip the range it gives (`Range: 12 plots.`). The fifth layer, **Trade**,
+of yours says in its tooltip the range it gives (`Range: 12 tiles.`). The fifth layer, **Trade**,
 is under "Trade" below. **Outposts** (docs/NAVAL.md, phase 4; `app/lanes.js`, `view/outposts.rs`):
 the Sea layer draws each outpost's lane in its owner's colour (yours in vellum), the dashes flowing
 to the home port (on the HD-2D map a ribbon on the water; on the others with the shared line code,
@@ -217,7 +217,7 @@ shows `Research Sailing to cross water in boats.` With Sailing, a path over wate
 from plot 3: strength 1, 1 plot a turn. 2 turns.` (the plot's index along the path, the
 civilization's real plots a turn, the turns spent at sea) and, over water out of range, `Out of
 range from plot 6: -15% HP a turn.`; the unit panel of a ship says `Range: in range (5 of 12).` or
-`Out of range: -15% HP a turn.` and `Wear: none (turn 4 of 10).` or `Wear: -15% strength. Enter a
+`Out of range: -15% HP per turn.` and `Wear: none (turn 4 of 10).` or `Wear: -15% strength. Enter a
 port to clear.`, of a unit in boats `In boats: strength 1, cannot attack, does not heal.`; a unit
 in boats is offered only moving, waiting (skip, sleep, sentry) and deleting; the attack preview
 lists a warship's wear among the modifiers ("wear at sea") and says `Defender in boats: strength 1,
@@ -1676,14 +1676,14 @@ in `docs/shots/trade/`, `tools/trade-shots.mjs`): a Caravan in no route offers *
 (`A route starts in one of your cities.`, `No route free.`, ...). It opens the Establish dialog (the
 `route_offers` query: one path search per destination, on demand), standing at the foot of the
 screen over a clear map: the limits line (`Routes: 1 of 2. This city: 0 of 1.`) and one row per
-destination by pay (`Nubia (Calabim). 13 plots. 8.3 a turn. Passes Strait of Lorda: open.`, the
+destination by pay (`Nubia (Calabim). 13 tiles. 8.3 per turn. Passes Strait of Lorda: open.`, the
 sea's state as the Sea layer names it); a row under the pointer or the keyboard focus draws its
 path on the map (the preview line, gold); choosing one sends `establish_route`. A caravan in a route
 takes no orders: the unit panel shows its route, its state, `Plunder: 25 gold.` and `A caravan on a route can't be given orders.`; the plot tooltip of any caravan you see adds `Caravan: Nubia to Thariss.
 Plunder: 42 gold.`; the attack preview on a plot holding caravans adds `Plunder: 18 gold (2
 caravans).`. **The Trade screen** (the menu's Trade, Shift+F5): the limits, one card per route of
-yours (its title, `Open.` or `Closed: no open borders with Calabim.`, `Pay: 2.5 a turn.` with the
-destination's share, the pay's terms, `Growth: +8% of 50%.`, each caravan: `On the road: plot 3 of
+yours (its title, `Open.` or `Closed: no open borders with Calabim.`, `Pay: 2.5 per turn.` with the
+destination's share, the pay's terms, `Growth: +8% of 50%.`, each caravan: `On the road: tile 3 of
 7, bound for Nubia.` / `Lost on turn 4 to the barbarians. Re-forms in 10 turns.` / `Waits in
 Gereth Minar: the route is closed.`, its plunder), **Dissolve** (asked first, `dissolve_route`); a
 title or a caravan centres the map on it; then the routes of others into your cities with what each
@@ -1692,7 +1692,7 @@ the screen or the dialog is open, and back to the layer before after, as the Sea
 each open route's line along its path, yours in vellum, others' in their owner's colour over the
 plots you have revealed, drawn by the shared line code (`app/linedraw.js`) on all three maps (an overlay: no shader, mesh or
 texture). The city screen's **Routes** section lists the routes from the city and into it with the
-pay to that city (`To Nubia (Calabim): 2.5 a turn.`, `From Thariss: 1.6 a turn.`) and `This city: 1
+pay to that city (`To Nubia (Calabim): 2.5 per turn.`, `From Thariss: 1.6 per turn.`) and `This city: 1
 of 1.`. The help of the techs, civics, buildings and votes with a route key says it bare (`+1
 route.`, `+1 route from a coastal city.`, `This city can be the origin of 1 more route.`, `+50% pay
 of the route from this city.`), the word carrying the Route keyword. **Cargo** (docs/TRADE.md 5):

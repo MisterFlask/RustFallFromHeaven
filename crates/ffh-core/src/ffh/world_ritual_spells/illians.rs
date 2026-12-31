@@ -141,7 +141,7 @@ fn spell_frozen_passage(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let n = plots.len();
     // The players who have revealed the plot are told.
     let to = g.audience_revealed_plot(t);
-    g.log.msg_to_at(turn, to, (x, y), LogMark::Event, || format!("Frozen Passage: {n} water plots within {FROZEN_PASSAGE_RADIUS} plots of ({x}, {y}) become Sea Ice"));
+    g.log.msg_to_at(turn, to, (x, y), LogMark::Event, || format!("Frozen Passage: {n} water tiles within {FROZEN_PASSAGE_RADIUS} tiles of ({x}, {y}) become Sea Ice"));
 }
 
 /// How many turns the Break ice order holds its ship before the plot thaws.

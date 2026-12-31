@@ -183,7 +183,7 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
     // A world spell the player places (docs/CARDS.md, "World rituals"): its own help says where.
     if let Some(kind) = target.filter(|_| !*place_on_charge) {
         let what = match kind {
-            SpellTargetKind::Plot => "a plot",
+            SpellTargetKind::Plot => "a tile",
             SpellTargetKind::City => "a city",
             SpellTargetKind::Unit => "a unit",
             SpellTargetKind::Player => "a player",

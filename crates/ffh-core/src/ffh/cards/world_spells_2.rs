@@ -401,7 +401,7 @@ fn spell_earthshapers_decree(g: &mut Game, caster: UnitId, _call: &PyCall) {
         g.plot_set_improvement_type(t, Some(imp));
     }
     let turn = g.game_turn();
-    g.log.msg(turn, Some(p), || format!("Earthshaper's Decree: {} plots improved", plots.len()));
+    g.log.msg(turn, Some(p), || format!("Earthshaper's Decree: {} tiles improved", plots.len()));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -483,7 +483,7 @@ pub fn project_built(g: &mut Game, c: CityId, project: ProjectType) {
         let plot = g.city_plot(c);
         g.area_effects.push(AreaEffect { kind: AreaEffectKind::PillarOfDawn, owner: p, plot, radius: PILLAR_RADIUS, until: turn + PILLAR_TURNS + 1, moved: -1 });
         let (x, y) = g.map.xy(plot);
-        g.log.msg_at(turn, Some(p), (x, y), || format!("{name}: your units within {PILLAR_RADIUS} plots heal fully for {PILLAR_TURNS} turns"));
+        g.log.msg_at(turn, Some(p), (x, y), || format!("{name}: your units within {PILLAR_RADIUS} tiles heal fully for {PILLAR_TURNS} turns"));
     }
 }
 
@@ -601,7 +601,7 @@ fn spell_weather(g: &mut Game, caster: UnitId, call: &PyCall) {
     };
     // The players who have revealed the plot are told.
     let to = g.audience_revealed_plot(t);
-    g.log.msg_to_at(turn, to, (x, y), LogMark::Event, || format!("Weather Engine: {what} within {WEATHER_RADIUS} plots of ({x}, {y}) for {WEATHER_TURNS} turns"));
+    g.log.msg_to_at(turn, to, (x, y), LogMark::Event, || format!("Weather Engine: {what} within {WEATHER_RADIUS} tiles of ({x}, {y}) for {WEATHER_TURNS} turns"));
 }
 
 impl Game {

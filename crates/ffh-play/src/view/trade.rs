@@ -170,7 +170,7 @@ fn caravan_state(v: &Viewer, route: &Route, slot: usize) -> String {
                 Some(i) if i as i32 >= len => format!("In {}, bound for {to}.", name(v, route.destination)),
                 Some(i) => {
                     let step = if s.bound == Leg::Out { i as i32 } else { len - i as i32 };
-                    format!("On the road: plot {step} of {len}, bound for {to}.")
+                    format!("On the road: tile {step} of {len}, bound for {to}.")
                 }
                 None => format!("Off the path, bound for {to}."),
             }
@@ -195,7 +195,7 @@ pub fn pay_terms(g: &Game, owner: PlayerId, origin: CityId, dest: CityId, length
         return out;
     }
     let eff = g.route_effective_length(length);
-    out.push(if eff == length { format!("Length: {length} plots.") } else { format!("Length: {length} plots, counted {eff}.") });
+    out.push(if eff == length { format!("Length: {length} tiles.") } else { format!("Length: {length} tiles, counted {eff}.") });
     let (po, pd) = (g.cities[origin].population, g.cities[dest].population);
     out.push(format!("Population: {po} + {pd}."));
     let base = eff as i64 * (po + pd) as i64 * d.trade_pay_percent as i64 / 100;
@@ -372,11 +372,11 @@ pub fn route_json(v: &Viewer, r: RouteId) -> Json {
         "state" => state,
         "length" => route.length,
         "pay_x100" => pay,
-        "pay" => format!("Pay: {} a turn.", pay_text(pay)),
+        "pay" => format!("Pay: {} per turn.", pay_text(pay)),
         // The terms of the pay now (none while closed or before the first arrival: it pays nothing).
         "terms" => if route.is_open() && route.arrived { pay_terms(g, route.owner, route.origin, route.destination, route.length, water, route.growth) } else { Vec::new() },
         "dest_pay_x100" => route.dest_pay_x100,
-        "dest_pay" => if foreign { format!("{} gets {} a turn.", name(v, route.destination), pay_text(route.dest_pay_x100)) } else { format!("{}: {} a turn.", name(v, route.destination), pay_text(route.dest_pay_x100)) },
+        "dest_pay" => if foreign { format!("{} gets {} per turn.", name(v, route.destination), pay_text(route.dest_pay_x100)) } else { format!("{}: {} per turn.", name(v, route.destination), pay_text(route.dest_pay_x100)) },
         "growth" => route.growth,
         "growth_max" => d.trade_growth_max,
         "growth_text" => growth,
@@ -404,7 +404,7 @@ fn into_json(v: &Viewer, r: RouteId) -> Json {
         "open" => route.is_open(),
         "text" => format!("From {} ({who}) to {}.", name(v, route.origin), name(v, route.destination)),
         "pay_x100" => pay,
-        "pay" => format!("{} a turn to {}.", pay_text(pay), name(v, route.destination)),
+        "pay" => format!("{} per turn to {}.", pay_text(pay), name(v, route.destination)),
         "silk" => silk_progress(v, r),
         "brings" => (!brought.is_empty()).then(|| format!("Brings: {}.", brought.join(", "))),
     }
@@ -547,7 +547,7 @@ pub fn city(v: &Viewer, c: CityId) -> Json {
             let route = &g.routes[r];
             let pay = route.owner_pay_x100();
             let closed = route.closed.map_or_else(String::new, |why| format!(" Closed: {}", lower_first(&why.text(g))));
-            crate::jobj! { "route" => r, "pay_x100" => pay, "text" => format!("To {}: {} a turn.{closed}", dest_name(v, route), pay_text(pay)) }
+            crate::jobj! { "route" => r, "pay_x100" => pay, "text" => format!("To {}: {} per turn.{closed}", dest_name(v, route), pay_text(pay)) }
         })
         .collect();
     let into: Vec<Json> = g
@@ -557,7 +557,7 @@ pub fn city(v: &Viewer, c: CityId) -> Json {
             let route = &g.routes[r];
             let pay = route.dest_pay_x100;
             let who = if route.owner == v.h { String::new() } else { format!(" ({})", player_name(v, route.owner)) };
-            crate::jobj! { "route" => r, "pay_x100" => pay, "text" => format!("From {}{who}: {} a turn.", name(v, route.origin), pay_text(pay)) }
+            crate::jobj! { "route" => r, "pay_x100" => pay, "text" => format!("From {}{who}: {} per turn.", name(v, route.origin), pay_text(pay)) }
         })
         .collect();
     crate::jobj! { "from" => Json::Arr(from), "into" => Json::Arr(into), "limit" => city_limit_text(g, c) }
@@ -676,7 +676,7 @@ pub fn offers(v: &Viewer, u: UnitId) -> Result<Json, QueryErr> {
             let n = name(v, c);
             let crossed = seas(v, &o.path);
             let mut text = if o.foreign { format!("{n} ({}). ", civ(g, owner)) } else { format!("{n}. ") };
-            text.push_str(&format!("{} plots. {} a turn.", o.length, pay_text(o.owner_pay_x100)));
+            text.push_str(&format!("{} tiles. {} per turn.", o.length, pay_text(o.owner_pay_x100)));
             if let Some(partner) = origin.and_then(|from| g.silk_partner(from, c)) {
                 use ffh_core::ffh::cards::armageddon_civs::{SILK_GROWTH, SILK_PAY};
                 text.push_str(&format!(" Court of Silk +{SILK_PAY}%. House of Silk in {} at {SILK_GROWTH}% growth.", name(v, partner)));

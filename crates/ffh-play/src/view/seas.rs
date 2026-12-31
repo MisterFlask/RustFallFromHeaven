@@ -252,7 +252,7 @@ pub fn harbour_json(v: &Viewer, c: CityId) -> Json {
         Harbour::Blockaded(held) => {
             let parts: Vec<String> = held.iter().map(|&(s, t)| format!("{} is held by {}.", sea_name(g, s), team_name(v, t))).collect();
             let besieged = v.city_visible(c) && g.city_is_besieged(c);
-            let text = format!("Harbour: blockaded. {} Sea plots not worked, no sea trade.", parts.join(" "));
+            let text = format!("Harbour: blockaded. {} Sea tiles not worked, no sea trade.", parts.join(" "));
             crate::jobj! { "state" => "blockaded", "besieged" => besieged, "text" => text }
         }
     }
@@ -297,7 +297,7 @@ pub fn attack_harbour_lines(v: &Viewer, c: CityId) -> Vec<String> {
 
 /// The interception lines of a path (docs/NAVAL.md, 10): for each node after the start that
 /// enters a sea other than the one before, where an enemy the human sees patrols: `Enters The Grey
-/// Narrows (contested) at plot 4: will be intercepted by Lanun's patrol.` (or that the patrol
+/// Narrows (contested) at tile 4: will be intercepted by Lanun's patrol.` (or that the patrol
 /// there would not attack, its odds being too low). `head`: the moving group's head; `nodes`:
 /// `(x, y, turn)` from the start (index 0).
 pub fn interception_lines(v: &Viewer, head: UnitId, nodes: &[(i32, i32, i32)]) -> Vec<String> {
@@ -341,7 +341,7 @@ pub fn interception_lines(v: &Viewer, head: UnitId, nodes: &[(i32, i32, i32)]) -
         } else {
             format!("will be intercepted by {}.", crate::names::and_list(&who.iter().map(|n| format!("{n}'s patrol")).collect::<Vec<_>>()))
         };
-        out.push(format!("Enters {} ({state}) at plot {i}: {what}", sea_name(g, s)));
+        out.push(format!("Enters {} ({state}) at tile {i}: {what}", sea_name(g, s)));
     }
     out
 }
@@ -551,7 +551,7 @@ pub fn sea_panel(v: &Viewer, finder: &mut PathFinder, s: SeaId, units: &[UnitId]
         let mut lines: Vec<String> = Vec::new();
         for (c, lane) in outpost_lanes.iter().filter(|(_, l)| !l.is_cut()) {
             let here = lane.path.iter().filter(|&&q| g.plot_sea(q) == Some(s)).count();
-            lines.push(format!("Lane cut: outpost {} to {} ({here} of its {} plots are here).", crate::view::city_name(g, *c), port_name(v, lane.port), lane.path.len()));
+            lines.push(format!("Lane cut: outpost {} to {} ({here} of its {} tiles are here).", crate::view::city_name(g, *c), port_name(v, lane.port), lane.path.len()));
         }
         let shut = g.sea_ports_blockaded_if_held(s, v.team);
         lines.push(match (shut.is_empty(), ports.is_empty()) {
@@ -588,7 +588,7 @@ pub fn sea_panel(v: &Viewer, finder: &mut PathFinder, s: SeaId, units: &[UnitId]
         "x" => x,
         "y" => y,
         "plots" => plots.len() as i64,
-        "plots_text" => format!("{} plots{}", plots.len(), if all { "" } else { " seen" }),
+        "plots_text" => format!("{} tiles{}", plots.len(), if all { "" } else { " seen" }),
         "state" => sm.state,
         "badge" => sm.badge,
         "control" => sm.control,

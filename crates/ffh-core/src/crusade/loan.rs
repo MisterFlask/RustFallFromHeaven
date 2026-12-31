@@ -252,7 +252,8 @@ impl Game {
                 }
             }
         }
-        self.log.msg(turn, Some(t.borrower), || format!("Loan: player {} lends force {} for {} turns against team {}", t.lender, force_text(chosen), t.duration, t.target));
+        let (lender, target) = (self.player_get_civilization_short_description(t.lender), self.team_label(t.target));
+        self.log.msg(turn, Some(t.borrower), || format!("Loan: the {lender} lend you {} for {} turns against the {target}.", force_text(chosen), t.duration));
         Ok(id)
     }
 

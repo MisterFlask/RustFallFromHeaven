@@ -186,7 +186,7 @@ fn spell_raging_seas(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let (x, y) = g.map.xy(t);
     // The players who have revealed the plot are told.
     let to = g.audience_revealed_plot(t);
-    g.log.msg_to_at(turn, to, (x, y), LogMark::Event, || format!("Raging Seas: a storm within {STORM_RADIUS} plots of ({x}, {y}) for {STORM_TURNS} turns"));
+    g.log.msg_to_at(turn, to, (x, y), LogMark::Event, || format!("Raging Seas: a storm within {STORM_RADIUS} tiles of ({x}, {y}) for {STORM_TURNS} turns"));
 }
 
 /// May the owner of `caster` steer its storm to `t` (water its team has revealed, within

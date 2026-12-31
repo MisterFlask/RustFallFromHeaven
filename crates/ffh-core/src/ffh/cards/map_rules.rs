@@ -454,7 +454,8 @@ impl Game {
             }
         }
         let turn = self.game_turn();
-        self.log.msg(turn, Some(owner), || format!("False Colours: a surprise attack, war on team {}", target));
+        let enemy = self.team_label(target);
+        self.log.msg(turn, Some(owner), || format!("False Colours: a surprise attack, war on the {enemy}."));
         true
     }
 

@@ -337,13 +337,13 @@ Text is bare (CLAUDE.md, "Rules text and tooltips"). Screenshots of each go to t
 built (CLAUDE.md, "Show UI changes in a screenshot").
 
 - **The Establish dialog**: one row per destination with its pay, length and what the path
-  crosses (`Ithralia to Vallus (Lanun). 17 plots. 14.2 a turn. Passes Bay of Lorda: contested.`);
+  crosses (`Ithralia to Vallus (Lanun). 17 tiles. 14.2 per turn. Passes Bay of Lorda: contested.`);
   per caravan a cargo selector with the result (`Gems: Lanun has none. +150%.` /
   `Silk: Lanun has it. +50%.` / `Your only copy: your cities lose Gems.`); the routes left
   (`Routes: 2 of 3. This city: 1 of 1.`).
 - **A Trade screen**: one row per route: the cities, open or closed with the reason
   (`Closed: no open borders with Lanun.`), length, pay with its terms, growth
-  (`Growth: +24% of 50%.`), each caravan (`On the road: plot 7 of 17.` / `Lost on turn 112 to
+  (`Growth: +24% of 50%.`), each caravan (`On the road: tile 7 of 17.` / `Lost on turn 112 to
   the barbarians. Re-forms in 6 turns.`) and its cargo (`Gems: delivered. Premium +150%.` /
   `Gems: Lanun now has its own. +50%.`); Dissolve. A second list: routes of others into the
   player's cities and what each brings.

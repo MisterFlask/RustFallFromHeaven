@@ -282,7 +282,7 @@ impl TargetRef {
     /// For people (`journal print`).
     pub fn describe(&self) -> String {
         match *self {
-            TargetRef::Plot(x, y) => format!("plot ({x}, {y})"),
+            TargetRef::Plot(x, y) => format!("tile ({x}, {y})"),
             TargetRef::City(c) => format!("city {}", c.0),
             TargetRef::Unit(u) => format!("unit {}", u.0),
             TargetRef::Player(p) => format!("player {}", p.0),
@@ -1599,9 +1599,9 @@ fn selection_of(g: &Game, h: PlayerId, units: &[UnitId]) -> Result<(), CmdErr> {
 fn on_map(g: &Game, x: i32, y: i32) -> Result<PlotIdx, CmdErr> {
     let (w, ht) = (g.map.grid_width, g.map.grid_height);
     if x < 0 || y < 0 || x >= w || y >= ht {
-        return Err(invalid(format!("plot ({x}, {y}) is off the map ({w} x {ht})")));
+        return Err(invalid(format!("tile ({x}, {y}) is off the map ({w} x {ht})")));
     }
-    g.map.plot_xy(x, y).ok_or_else(|| invalid(format!("plot ({x}, {y}) is off the map")))
+    g.map.plot_xy(x, y).ok_or_else(|| invalid(format!("tile ({x}, {y}) is off the map")))
 }
 
 fn in_range(what: &str, v: i32, n: usize) -> Result<usize, CmdErr> {
@@ -1795,7 +1795,7 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
                 }
                 let transports = selection::load_targets(g, units);
                 return Ok(match transports.len() {
-                    0 => return Err(cannot("No transport on this plot has room.")),
+                    0 => return Err(cannot("No transport on this tile has room.")),
                     1 => {
                         let t = transports[0];
                         Plan::Apply(Action::DoCommand {
@@ -1963,7 +1963,7 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
             }
             let plot = g.army_units_plot(h, units).map_err(cannot)?;
             if g.army_plot(*army) != Some(plot) {
-                return Err(cannot("the group is not on their plot"));
+                return Err(cannot("the group is not on their tile"));
             }
             Plan::Apply(Action::Army(cmd.clone()))
         }
@@ -2242,11 +2242,11 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
             };
             // The order is given on what the player sees (G5).
             if !g.plot_is_visible(dest, team) {
-                return Err(cannot("you cannot see that plot"));
+                return Err(cannot("you cannot see that tile"));
             }
             let ((fx, fy), (tx, ty)) = (g.map.xy(from), g.map.xy(dest));
             if g.step_distance(fx, fy, tx, ty) != 1 {
-                return Err(cannot("an attack is on a plot next to the attackers"));
+                return Err(cannot("an attack is on a tile next to the attackers"));
             }
             if g.plot_is_water(dest) {
                 return Err(cannot("a battle at sea is a duel: move there instead"));
@@ -2269,7 +2269,7 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
                 RaidOrder::Cancel => return Ok(Plan::Noop),
                 RaidOrder::Declare(t) => {
                     if !mine.iter().any(|&u| g.unit_can_attack(u) && g.unit_can_move(u) && !g.unit_is_suicide(u)) {
-                        return Err(cannot("no unit there can attack that plot now"));
+                        return Err(cannot("no unit there can attack that tile now"));
                     }
                     return Ok(Plan::Apply(Action::Engage { by: by.clone(), from, to: dest, squad: *squad, war: Some(t) }));
                 }
@@ -2287,7 +2287,7 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
             let test = war.or(colours).map_or(WarTest::AtWar, WarTest::DeclareWar);
             let pool = g.engage_attackers(h, from, dest, test);
             if pool.is_empty() {
-                return Err(cannot("no unit there can attack that plot now"));
+                return Err(cannot("no unit there can attack that tile now"));
             }
             if g.engage_defenders(dest, h, &pool, test).is_empty() {
                 return Err(cannot("there is nobody to fight there"));
@@ -2319,7 +2319,7 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
             }
             let (_, layouts, _) = squad_at(g, h, first)?;
             if squads.iter().any(|&s| !layouts.iter().any(|l| l.squad == Some(s))) {
-                return Err(cannot("the squads must stand on one plot"));
+                return Err(cannot("the squads must stand on one tile"));
             }
             Plan::Apply(Action::Army(cmd.clone()))
         }
@@ -2361,10 +2361,10 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
                 }
                 TaskType::TASK_CHANGE_WORKING_PLOT | TaskType::TASK_CLEAR_WORKING_OVERRIDE => {
                     // handleCityScreenPlotPicked / RightPicked: a plot of the city that we own.
-                    let i = in_range("city plot index", *data1, g.city_num_city_plots(c) as usize)?;
+                    let i = in_range("city tile index", *data1, g.city_num_city_plots(c) as usize)?;
                     let owned = g.city_index_plot(c, i).is_some_and(|p| g.map.plots[p].owner == Some(h));
                     if !owned {
-                        return Err(cannot("not a plot of ours"));
+                        return Err(cannot("not a tile of ours"));
                     }
                 }
                 TaskType::TASK_LIBERATE => {

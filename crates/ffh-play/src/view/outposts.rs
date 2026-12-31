@@ -39,7 +39,7 @@ fn lines(v: &Viewer, c: CityId) -> Vec<String> {
     let turns = g.cities[c].lane_cut_turns;
     let mut out = Vec::new();
     match state(v, c) {
-        ("open", Some(l)) => out.push(format!("Lane: open, to {} ({} plots).", name(v, l.port), l.path.len())),
+        ("open", Some(l)) => out.push(format!("Lane: open, to {} ({} tiles).", name(v, l.port), l.path.len())),
         (_, Some(l)) => {
             let sea = l.cut_in.map_or_else(String::new, |(s, _)| g.map.seas[s.idx()].name.clone());
             out.push(format!("Lane: cut in {sea}, turn {} of {starve}.", turns.max(1)));
@@ -47,7 +47,7 @@ fn lines(v: &Viewer, c: CityId) -> Vec<String> {
         _ => out.push(format!("No lane to a home port in range, turn {} of {starve}.", turns.max(1))),
     }
     if g.city_outpost_starved(c) {
-        out.push("Starved: -1 population a turn, not a port.".to_string());
+        out.push("Starved: -1 population per turn, not a port.".to_string());
     }
     out
 }

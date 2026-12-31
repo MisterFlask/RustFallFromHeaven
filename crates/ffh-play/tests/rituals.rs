@@ -337,8 +337,8 @@ fn wellspring_is_placed_by_plot_then_mana_type() {
     assert_eq!(s_of(&a, "target_kind"), Some("choice"));
     let place = a.get("place").expect("the placement");
     assert_eq!(s_of(place, "label"), Some("Place Wellspring"));
-    assert_eq!(s_of(place, "completed"), Some("Ritual: Wellspring completed. Place the mana node: click a marked plot."));
-    assert_eq!(s_of(place, "pick"), Some("Place the mana node of Wellspring: click a marked plot."));
+    assert_eq!(s_of(place, "completed"), Some("Ritual: Wellspring completed. Place the mana node: click a marked tile."));
+    assert_eq!(s_of(place, "pick"), Some("Place the mana node of Wellspring: click a marked tile."));
     assert!(place.get("later").is_none(), "{place:?}");
     assert_eq!(a.get("cmd").and_then(|c| s_of(c, "c")), Some("place"));
     assert_eq!(a.get("pending").and_then(Json::as_bool), Some(true));
@@ -399,7 +399,7 @@ fn wellspring_menu_lists_each_mana_type_compactly() {
         .unwrap();
     let menu = s.query(&Query::PlaceMenu { spell, x, y }).unwrap();
     assert_eq!(s_of(&menu, "title"), Some("Wellspring"));
-    assert_eq!(s_of(&menu, "intro"), Some("Choose a mana type for the marked plot. I, II, III: the spells of each tier for Arcane Units."));
+    assert_eq!(s_of(&menu, "intro"), Some("Choose a mana type for the marked tile. I, II, III: the spells of each tier for Arcane Units."));
     let manas = ffh_core::ffh::world_ritual_spells::small::wellspring_manas(d);
     assert_eq!(arr(&menu, "rows").len(), manas.len(), "every mana type");
     let names: Vec<&str> = arr(&menu, "rows").iter().filter_map(|r| s_of(r, "name")).collect();
@@ -622,7 +622,7 @@ fn places_are_named_by_cities_not_coordinates() {
     assert!(!delves.is_empty());
     for e in delves {
         let place = s_of(e, "to_place").unwrap();
-        assert!(place == name || place == format!("a plot near {name}"), "{place}");
+        assert!(place == name || place == format!("a tile near {name}"), "{place}");
     }
     let near = |s: &Session, x: i32, y: i32| ffh_play::view::near_own_city(&ffh_play::view::Viewer::new(&s.g, s.human, false), x, y);
     let (cx, cy) = (s.g.cities[st.capital].x, s.g.cities[st.capital].y);

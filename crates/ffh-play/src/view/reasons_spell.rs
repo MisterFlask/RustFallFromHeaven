@@ -14,12 +14,12 @@ use ffh_core::ids::*;
 use ffh_core::unit::{CreateBuildingRefusal, CreateUnitRefusal, NoEffect};
 use ffh_data::*;
 
-/// `on the plot`, `within 1 plot`, `within 3 plots`.
+/// `on the plot`, `within 1 tile`, `within 3 plots`.
 fn within(n: i32) -> String {
     match n {
-        n if n <= 0 => "on the plot".to_string(),
-        1 => "within 1 plot".to_string(),
-        n => format!("within {n} plots"),
+        n if n <= 0 => "on the tile".to_string(),
+        1 => "within 1 tile".to_string(),
+        n => format!("within {n} tiles"),
     }
 }
 
@@ -51,8 +51,8 @@ pub fn spell_unmet_text(g: &Game, u: UnitId, _spell: SpellType, r: SpellUnmet) -
         SpellUnmet::HasCargo => format!("{name} carries units."),
         SpellUnmet::IsCargo => format!("{name} is carried by another unit."),
         SpellUnmet::InGroup => format!("{name} must be alone in its group."),
-        SpellUnmet::NotAloneOnPlot => format!("{name} must be the only unit on the plot."),
-        SpellUnmet::NoClearPlotBeside => "Requires an adjacent land plot that is not impassable and has no unit or city.".to_string(),
+        SpellUnmet::NotAloneOnPlot => format!("{name} must be the only unit on the tile."),
+        SpellUnmet::NoClearPlotBeside => "Requires an adjacent land tile that is not impassable and has no unit or city.".to_string(),
         SpellUnmet::NoCargoSpace => format!("{name} needs more free cargo space for this crew."),
         SpellUnmet::Summoned => "Not cast by a unit with a duration.".to_string(),
         SpellUnmet::Barbarian => "Not cast by barbarians.".to_string(),
@@ -64,7 +64,7 @@ pub fn spell_unmet_text(g: &Game, u: UnitId, _spell: SpellType, r: SpellUnmet) -
         SpellUnmet::OnlyCombatOrClass(c1, c2, k) => format!("Only {} or {} unit or {} casts it.", a(&display(d, c1)), display(d, c2), a(&display(d, k))),
         SpellUnmet::NotFamiliar => "Only a familiar casts it.".to_string(),
         SpellUnmet::NoSummoner => format!("{name} has no living summoner."),
-        SpellUnmet::SummonerCannotEnter => "The summoner cannot move onto this plot.".to_string(),
+        SpellUnmet::SummonerCannotEnter => "The summoner cannot move onto this tile.".to_string(),
         SpellUnmet::ClassLimit(c, n) => format!("Limit reached: {n} {}.", display(d, c)),
 
         SpellUnmet::NotInCity => "Cast in a city.".to_string(),
@@ -75,7 +75,7 @@ pub fn spell_unmet_text(g: &Game, u: UnitId, _spell: SpellType, r: SpellUnmet) -
         SpellUnmet::NotBarbarianCity => "Cast in a barbarian city.".to_string(),
         SpellUnmet::BarbarianCity => "Not cast in a barbarian city.".to_string(),
         SpellUnmet::CityOwnerHuman => "Not cast in a city of a human player.".to_string(),
-        SpellUnmet::StrongerBarbarianOnPlot => format!("A barbarian unit on the plot is stronger than {name}."),
+        SpellUnmet::StrongerBarbarianOnPlot => format!("A barbarian unit on the tile is stronger than {name}."),
         SpellUnmet::CityPopulationBelow(n) => format!("The city's population must be at least {n}."),
         SpellUnmet::CityHasReligion(r) => format!("The city has {} already.", display(d, r)),
         SpellUnmet::CityCivilization(c) => format!("Cast in a city of {}.", the(&display(d, c))),
@@ -95,11 +95,11 @@ pub fn spell_unmet_text(g: &Game, u: UnitId, _spell: SpellType, r: SpellUnmet) -
         SpellUnmet::TerrainHere(t) => format!("Not cast on {}.", display(d, t)),
         SpellUnmet::SeaIce => "Not cast on Sea Ice.".to_string(),
         SpellUnmet::NoHealingHere => "No healing in an invested city.".to_string(),
-        SpellUnmet::CannotHaveImprovement(i) => format!("{} cannot be placed on this plot.", display(d, i)),
+        SpellUnmet::CannotHaveImprovement(i) => format!("{} cannot be placed on this tile.", display(d, i)),
         SpellUnmet::ImprovementWithin(i, n) => format!("Not cast {} of {}.", within(n), display(d, i)),
         SpellUnmet::NoFeatureWithin(f, n) => format!("Requires {} {}.", display(d, f), within(n)),
-        SpellUnmet::VisibleEnemyOnPlot => "An enemy unit is in view on the plot.".to_string(),
-        SpellUnmet::PlotSpent => "Cast on this plot already.".to_string(),
+        SpellUnmet::VisibleEnemyOnPlot => "An enemy unit is in view on the tile.".to_string(),
+        SpellUnmet::PlotSpent => "Cast on this tile already.".to_string(),
 
         SpellUnmet::Civilization(c) => format!("Only {} cast it.", the(&display(d, c))),
         SpellUnmet::Civic(c) => format!("Requires {}.", display(d, c)),
@@ -137,22 +137,22 @@ pub fn spell_unmet_text(g: &Game, u: UnitId, _spell: SpellType, r: SpellUnmet) -
 fn sought_text(g: &Game, s: Sought) -> String {
     let d = g.d;
     match s {
-        Sought::UnitWithout(t, p) => format!("Requires {} of yours without {} on the plot.", a(&display(d, t)), display(d, p)),
-        Sought::Units(t, n) => format!("Requires {n} units of type {} of yours on the plot.", display(d, t)),
-        Sought::Unit(t) => format!("Requires {} of yours on the plot.", a(&display(d, t))),
-        Sought::UnitClass(c) => format!("Requires {} of yours on the plot.", a(&display(d, c))),
+        Sought::UnitWithout(t, p) => format!("Requires {} of yours without {} on the tile.", a(&display(d, t)), display(d, p)),
+        Sought::Units(t, n) => format!("Requires {n} units of type {} of yours on the tile.", display(d, t)),
+        Sought::Unit(t) => format!("Requires {} of yours on the tile.", a(&display(d, t))),
+        Sought::UnitClass(c) => format!("Requires {} of yours on the tile.", a(&display(d, c))),
         Sought::GraveTarget(n, race, imp) => {
             format!("Requires {}: a unit at war with you, a damaged {} unit, or a unit on {}.", within(n), display(d, race), display(d, imp))
         }
-        Sought::EnemyOnlyPlot(n) => format!("Requires a plot {} whose units are all at war with you.", within(n)),
+        Sought::EnemyOnlyPlot(n) => format!("Requires a tile {} whose units are all at war with you.", within(n)),
         Sought::Race(p, n) => format!("Requires {} unit {}.", a(&display(d, p)), within(n)),
         Sought::Resistible(n, max) => format!("Requires a living unit at war with you {} that is not a city guard, with a resist chance of at most {max}%.", within(n)),
         Sought::Damaged(n) => format!("Requires a damaged unit {}.", within(n)),
         Sought::Dispellable(n) => format!("Nothing {} to dispel.", within(n)),
-        Sought::DamagedOrPromotion(p) => format!("Requires a damaged living unit or a unit with {} on the plot.", display(d, p)),
-        Sought::LivingUnit => "Requires a living unit of yours on the plot.".to_string(),
+        Sought::DamagedOrPromotion(p) => format!("Requires a damaged living unit or a unit with {} on the tile.", display(d, p)),
+        Sought::LivingUnit => "Requires a living unit of yours on the tile.".to_string(),
         Sought::VampirismCandidate(p, t) => {
-            format!("Requires a living unit of yours on the plot without {}: level 6 or more, or {} of level 4 or more.", display(d, p), a(&display(d, t)))
+            format!("Requires a living unit of yours on the tile without {}: level 6 or more, or {} of level 4 or more.", display(d, p), a(&display(d, t)))
         }
         Sought::ReligionToRemove => "The city has no religion to remove: none besides your state religion that is not its holy city's.".to_string(),
         Sought::SettledGreatPerson => "The city has no settled great person.".to_string(),
@@ -164,38 +164,38 @@ fn sought_text(g: &Game, s: Sought) -> String {
         Sought::FearableEnemy(n) => format!("Requires a unit at war with you {} that can flee: not a city guard, and not immune to fear.", within(n)),
         Sought::Sanctify(i1, i2, Some(ts)) => {
             let names: Vec<Cow<'_, str>> = ts.iter().map(|&t| display(d, t)).collect();
-            format!("Requires {} or {} on the plot, or {} within 1 plot.", display(d, i1), display(d, i2), or_list(&names))
+            format!("Requires {} or {} on the tile, or {} within 1 tile.", display(d, i1), display(d, i2), or_list(&names))
         }
-        Sought::Sanctify(i1, i2, None) => format!("Requires {} or {} on the plot, or a plot within 1 touched by Hell.", display(d, i1), display(d, i2)),
-        Sought::FlamesOrTerrain(f, i, t) => format!("Requires {} or {} within 1 plot, or {} on the plot.", display(d, f), display(d, i), display(d, t)),
-        Sought::Equipment => "Requires equipment of another team on the plot.".to_string(),
-        Sought::Holder(Some(p)) => format!("Requires a unit of yours with {} on the plot.", display(d, p)),
-        Sought::Holder(None) => "Requires a unit of yours with the equipment on the plot.".to_string(),
-        Sought::TauntTarget(n) => format!("Requires a living unit at war with you {}, of the same domain, that can attack this plot (cities can't be attacked in a raid war).", within(n)),
+        Sought::Sanctify(i1, i2, None) => format!("Requires {} or {} on the tile, or a tile within 1 touched by Hell.", display(d, i1), display(d, i2)),
+        Sought::FlamesOrTerrain(f, i, t) => format!("Requires {} or {} within 1 tile, or {} on the tile.", display(d, f), display(d, i), display(d, t)),
+        Sought::Equipment => "Requires equipment of another team on the tile.".to_string(),
+        Sought::Holder(Some(p)) => format!("Requires a unit of yours with {} on the tile.", display(d, p)),
+        Sought::Holder(None) => "Requires a unit of yours with the equipment on the tile.".to_string(),
+        Sought::TauntTarget(n) => format!("Requires a living unit at war with you {}, of the same domain, that can attack this tile (cities can't be attacked in a raid war).", within(n)),
         Sought::SphereToTeach => "Requires a sphere of the first rank to teach.".to_string(),
-        Sought::Learner => "Requires a living unit of yours on the plot, not an animal or a bird, that lacks one of your spheres.".to_string(),
-        Sought::RepairTarget(c1, c2, p) => format!("Requires a damaged unit on the plot: {}, {}, or a unit with {}.", display(d, c1), display(d, c2), display(d, p)),
+        Sought::Learner => "Requires a living unit of yours on the tile, not an animal or a bird, that lacks one of your spheres.".to_string(),
+        Sought::RepairTarget(c1, c2, p) => format!("Requires a damaged unit on the tile: {}, {}, or a unit with {}.", display(d, c1), display(d, c2), display(d, p)),
         Sought::ReligionCities(n, r, c) => format!("Requires {n} cities with {} that are not capitals or strongholds, outside the {}.", display(d, r), display(d, c)),
-        Sought::FamiliarCaster => "Requires a caster of yours with magic on the plot that no Familiar is bound to, and this Familiar's own caster not on the plot.".to_string(),
+        Sought::FamiliarCaster => "Requires a caster of yours with magic on the tile that no Familiar is bound to, and this Familiar's own caster not on the tile.".to_string(),
         Sought::LegionCity => "Use in your city with Gilded Legion Hall before choosing a civilization.".to_string(),
         Sought::LegionCivilization => "Requires a living civilization you have met, not barbarian, other than yours.".to_string(),
         Sought::BuyOutTarget => "Requires an enemy land unit next to the caster that you see, at a price you can pay, and whose state religion or civic you have if it needs one.".to_string(),
         Sought::WalledCity => "Requires a city with guards next to the caster, of a civilization or the barbarians, if you are in a full war with them (not a raid war).".to_string(),
-        Sought::FalseColoursUnit => "Requires another land unit of yours on the plot that can attack, without false colours.".to_string(),
-        Sought::UnpackSite(n) => format!("Requires a city site within {n} plots of where the city packed up."),
+        Sought::FalseColoursUnit => "Requires another land unit of yours on the tile that can attack, without false colours.".to_string(),
+        Sought::UnpackSite(n) => format!("Requires a city site within {n} tiles of where the city packed up."),
         Sought::PatrianSites => "Requires two free city sites for the Patrians.".to_string(),
-        Sought::BorderSites(n) => format!("Requires two free city sites within {n} plots of your borders."),
-        Sought::FeySites(n) => format!("Requires two free city sites in the largest unowned forest region, of {n} forest plots or more."),
+        Sought::BorderSites(n) => format!("Requires two free city sites within {n} tiles of your borders."),
+        Sought::FeySites(n) => format!("Requires two free city sites in the largest unowned forest region, of {n} forest tiles or more."),
         Sought::UnclaimedSites => "Requires two free city sites on the largest unowned region.".to_string(),
         Sought::GateCity(b) => format!("Requires a land unit in a city of yours with {}.", display(d, b)),
         Sought::NecropolisSites(n) => format!("Requires a capital and {n} City Ruins where a city can stand."),
-        Sought::HillSites(n, r) => format!("Requires two free hill sites with {n} unowned hills or peaks within {r} plots."),
+        Sought::HillSites(n, r) => format!("Requires two free hill sites with {n} unowned hills or peaks within {r} tiles."),
         Sought::CoastalSites => "Requires an unowned land region with two free coastal city sites.".to_string(),
         Sought::FaithfulHero => "Requires a state religion, a hero of it that is not alive or recovering, and a city.".to_string(),
         Sought::GrandOrderCity => "Requires a city of yours with a build that production can advance.".to_string(),
         Sought::RuinsToRefound => "Requires City Ruins that you can refound.".to_string(),
         Sought::DragonsOathCapital => "Requires a capital, and no Sylvarith alive.".to_string(),
-        Sought::DecreePlot => "Requires a plot of yours for the decree to improve.".to_string(),
+        Sought::DecreePlot => "Requires a tile of yours for the decree to improve.".to_string(),
         Sought::DelveHill => "Requires a land unit on a hill of yours that is no tunnel's end.".to_string(),
         Sought::DelveEnd => "Requires a land unit with all its moves on a tunnel's end, the other end open to it.".to_string(),
     }
@@ -227,8 +227,8 @@ fn no_effect_part(g: &Game, u: UnitId, spell: SpellType, e: NoEffect) -> String 
                 format!("no unit {} has {}", within(range), or_list(&names))
             }
         }
-        NoEffect::Feature(f) => format!("{} cannot be placed on this plot", display(d, f)),
-        NoEffect::Improvement(i) => format!("{} cannot be placed on this plot", display(d, i)),
+        NoEffect::Feature(f) => format!("{} cannot be placed on this tile", display(d, f)),
+        NoEffect::Improvement(i) => format!("{} cannot be placed on this tile", display(d, i)),
         NoEffect::SpreadReligion(r) => format!("{} needs a city here without it", display(d, r)),
         NoEffect::Dispel => format!("nothing {} to dispel", within(range)),
         NoEffect::Immobile => format!("no unit {} to hold in place", within(range)),
@@ -264,7 +264,7 @@ pub fn no_effect_text(g: &Game, u: UnitId, spell: SpellType, e: NoEffect) -> Str
 pub fn create_unit_text(r: CreateUnitRefusal) -> String {
     match r {
         CreateUnitRefusal::OwnKind => "A summon does not summon its own kind.".to_string(),
-        CreateUnitRefusal::VisibleEnemy => "An enemy unit is in view on the plot.".to_string(),
+        CreateUnitRefusal::VisibleEnemy => "An enemy unit is in view on the tile.".to_string(),
         CreateUnitRefusal::PermanentLimit => "The limit of permanent summons is reached.".to_string(),
     }
 }
@@ -623,23 +623,23 @@ mod tests {
         let g = game();
         let d = g.d;
         let taunt = sought_text(&g, Sought::TauntTarget(1));
-        assert!(taunt.contains("living unit at war with you within 1 plot") && taunt.contains("cities can't be attacked in a raid war"), "{taunt}");
+        assert!(taunt.contains("living unit at war with you within 1 tile") && taunt.contains("cities can't be attacked in a raid war"), "{taunt}");
         // `req_domination` skips city guards; the spell's help says so too (F1888).
         let domination = sought_text(&g, Sought::Resistible(1, 95));
-        assert_eq!(domination, "Requires a living unit at war with you within 1 plot that is not a city guard, with a resist chance of at most 95%.");
+        assert_eq!(domination, "Requires a living unit at war with you within 1 tile that is not a city guard, with a resist chance of at most 95%.");
         let help = crate::names::text(d, "TXT_KEY_SPELL_DOMINATION_HELP");
         assert!(help.contains("Cannot target city guards"), "{help}");
         // The golem must be damaged too.
         let (siege, naval) = (d.t::<UnitCombatType>("UNITCOMBAT_SIEGE"), d.t::<UnitCombatType>("UNITCOMBAT_NAVAL"));
         let repair = sought_text(&g, Sought::RepairTarget(siege, naval, d.t::<PromotionType>("PROMOTION_GOLEM")));
-        assert_eq!(repair, "Requires a damaged unit on the plot: Siege Weapons, Naval Units, or a unit with Golem.");
+        assert_eq!(repair, "Requires a damaged unit on the tile: Siege Weapons, Naval Units, or a unit with Golem.");
         // Only the largest region is tried.
         for s in [Sought::FeySites(12), Sought::UnclaimedSites] {
             let t = sought_text(&g, s);
             assert!(t.contains("the largest unowned"), "{t}");
         }
         let bind = sought_text(&g, Sought::FamiliarCaster);
-        assert!(bind.contains("this Familiar's own caster not on the plot"), "{bind}");
+        assert!(bind.contains("this Familiar's own caster not on the tile"), "{bind}");
     }
 
     #[test]

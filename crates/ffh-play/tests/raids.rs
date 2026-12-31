@@ -63,7 +63,7 @@ fn the_doviello_raid_order_shows_its_research() {
     let share = s.g.army_raid_forecast(st.req("army").unwrap(), st.req("city").unwrap()).shares[0].clone();
     assert!(share.research > 0, "{share:?}");
     let help = text(&raid, "help");
-    assert!(help.starts_with(&format!("Take: {} gold and {} research a turn at 50%.", share.gold, share.research)), "{help}");
+    assert!(help.starts_with(&format!("Take: {} gold and {} research per turn at 50%.", share.gold, share.research)), "{help}");
     let calc = arr(&raid, "calc");
     assert!(calc.last().unwrap().as_str().unwrap().ends_with(&format!("50% of {} gold = {} research.", share.gold, share.research)), "{calc:?}");
     let _ = std::fs::remove_dir_all(root);
@@ -85,7 +85,7 @@ fn the_raid_order_is_offered_taken_and_ended_from_the_unit_panel() {
     assert_eq!(text(&raid, "label"), format!("Raid {name}"));
     assert_eq!(raid.get("enabled").and_then(Json::as_bool), Some(true));
     let help = text(&raid, "help");
-    assert!(help.starts_with("Take: ") && help.contains(" gold a turn at 50%."), "{help}");
+    assert!(help.starts_with("Take: ") && help.contains(" gold per turn at 50%."), "{help}");
     assert!(help.contains("The city's squads sally under its posture."), "{help}");
     let calc = arr(&raid, "calc");
     assert!(calc.iter().any(|l| l.as_str().unwrap().starts_with("Production: ")), "{calc:?}");

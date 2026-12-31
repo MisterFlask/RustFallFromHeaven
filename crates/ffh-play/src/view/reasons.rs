@@ -158,7 +158,7 @@ pub fn goody_refusal_text(g: &Game, r: GoodyRefusal) -> String {
         GoodyRefusal::OneCityChallenge => "no settler in One City Challenge".to_string(),
         GoodyRefusal::NoBarbarians => "barbarians are off in this game".to_string(),
         GoodyRefusal::NoCity => "requires a city".to_string(),
-        GoodyRefusal::NearOnlyCity(n) => format!("within {n} plots of your only city"),
+        GoodyRefusal::NearOnlyCity(n) => format!("within {n} tiles of your only city"),
     }
 }
 
@@ -276,14 +276,14 @@ pub fn spell_refusal_text(g: &Game, u: UnitId, spell: SpellType, r: SpellRefusal
             if unit.has_promotion[p] {
                 format!("Not for a unit with {}.", display(d, p))
             } else {
-                format!("Requires another unit of yours with {} on the plot.", display(d, p))
+                format!("Requires another unit of yours with {} on the tile.", display(d, p))
             }
         }
         SpellRefusal::UnitInStack(t) => {
             if unit.unit_type == t {
                 format!("Not cast by {}.", with_article(&display(d, t)))
             } else {
-                format!("Requires {} of yours on the plot.", with_article(&display(d, t)))
+                format!("Requires {} of yours on the tile.", with_article(&display(d, t)))
             }
         }
         SpellRefusal::Feature(f, None) => format!("Cast on {}.", display(d, f)),
@@ -406,10 +406,10 @@ pub fn found_refusal_text(g: &Game, u: UnitId, r: FoundRefusal) -> String {
     match r {
         FoundRefusal::OffMap => "Off the map.".to_string(),
         FoundRefusal::OneCityChallenge => "One City Challenge: one city only.".to_string(),
-        FoundRefusal::Impassable => "No city on an impassable plot.".to_string(),
+        FoundRefusal::Impassable => "No city on an impassable tile.".to_string(),
         FoundRefusal::SeaIce => "No city on Sea Ice.".to_string(),
         FoundRefusal::Feature(f) => format!("No city on {}.", display(d, f)),
-        FoundRefusal::Owned(p) => format!("The plot is in the borders of {}.", crate::view::player_name(g, p)),
+        FoundRefusal::Owned(p) => format!("The tile is in the borders of {}.", crate::view::player_name(g, p)),
         FoundRefusal::Terrain(t) => {
             let info = &d.terrains[t];
             match (info.found_coast, info.found_fresh_water) {
@@ -419,13 +419,13 @@ pub fn found_refusal_text(g: &Game, u: UnitId, r: FoundRefusal) -> String {
                 (false, false) => format!("No city on {}.", display(d, t)),
             }
         }
-        FoundRefusal::NearCity(n) => format!("A city within {n} plots on this landmass."),
+        FoundRefusal::NearCity(n) => format!("A city within {n} tiles on this landmass."),
         FoundRefusal::Permanent(i) => format!("No city on {}.", display(d, i)),
         FoundRefusal::Mana(b) => format!("No city on {}.", display(d, b)),
-        FoundRefusal::Enemy => "An enemy unit is in view on the plot.".to_string(),
+        FoundRefusal::Enemy => "An enemy unit is in view on the tile.".to_string(),
         FoundRefusal::NotFounder => format!("{} can't found cities.", unit_label(g, u)),
         FoundRefusal::InBoats => "Not from boats.".to_string(),
-        FoundRefusal::Disabled => "No city can be founded on this plot.".to_string(),
+        FoundRefusal::Disabled => "No city can be founded on this tile.".to_string(),
         FoundRefusal::HasCast => format!("{} has cast this turn.", unit_label(g, u)),
     }
 }
@@ -523,7 +523,7 @@ pub fn command_refusal(g: &Game, units: &[UnitId], command: CommandType, data1: 
     }
     if !selection::can_ever_do_command(g, units, command) {
         return match command {
-            CommandType::COMMAND_LOAD => "No transport on this plot has room.".to_string(),
+            CommandType::COMMAND_LOAD => "No transport on this tile has room.".to_string(),
             _ => "No selected unit is loaded.".to_string(),
         };
     }
@@ -593,14 +593,14 @@ pub fn command_refusal(g: &Game, units: &[UnitId], command: CommandType, data1: 
                 .copied()
                 .filter(|&t| t != u && !g.unit_is_full(t))
                 .find_map(|t| g.unit_load_unit_refusal(u, t, plot))
-                .map_or_else(|| "No transport on this plot has room.".to_string(), |r| o::load_refusal_text(g, u, r)),
+                .map_or_else(|| "No transport on this tile has room.".to_string(), |r| o::load_refusal_text(g, u, r)),
         ),
         CommandType::COMMAND_LOAD_UNIT => {
             let t = (data1 >= 0 && (data1 as usize) < g.num_players() && data2 >= 0)
                 .then_some(UnitId(data2 as u32))
                 .filter(|&t| g.units.contains(t) && g.units[t].owner.idx() == data1 as usize);
             Some(match t {
-                Some(t) => g.unit_load_unit_refusal(u, t, plot).map_or_else(|| "No transport on this plot has room.".to_string(), |r| o::load_refusal_text(g, u, r)),
+                Some(t) => g.unit_load_unit_refusal(u, t, plot).map_or_else(|| "No transport on this tile has room.".to_string(), |r| o::load_refusal_text(g, u, r)),
                 None => "No such transport.".to_string(),
             })
         }

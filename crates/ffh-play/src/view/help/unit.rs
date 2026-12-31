@@ -567,18 +567,18 @@ fn build(d: &GameData, u: UnitType) -> Built {
     if *domain_type == Some(DomainType::DOMAIN_SEA) && !animal_unit {
         let df = &d.defines;
         b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]At sea out of range of a port: -{}% HP a turn, no healing", df.sea_attrition_percent));
+        b.push_str(&format!("[ICON_BULLET]At sea out of range of a port: -{}% HP per turn, no healing", df.sea_attrition_percent));
         if *strength > 0 || *strength_defense > 0 {
             b.push_str(NEWLINE);
             b.push_str(&format!(
-                "[ICON_BULLET]Wear after {} turns outside a port: -{}% strength a turn (at most -{}%)",
+                "[ICON_BULLET]Wear after {} turns outside a port: -{}% strength per turn (at most -{}%)",
                 df.sea_wear_free_turns, df.sea_wear_percent, df.sea_wear_max_percent
             ));
         }
     }
     if *no_rest_on_water {
         b.push_str(NEWLINE);
-        b.push_str("[ICON_BULLET]Cannot end a turn over water: at the end of the turn it lands on the nearest land plot");
+        b.push_str("[ICON_BULLET]Cannot end a turn over water: at the end of the turn it lands on the nearest land tile");
     }
     // (The Adventurer and the Manes keep the XP they earn for the unit they become.)
     let career = match (*no_experience, *no_promotions) {
@@ -625,7 +625,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
     mark!(bonuses);
     if *bombard_range > 1 {
         b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]Bombards a city up to {bombard_range} plots away (one its team has revealed)"));
+        b.push_str(&format!("[ICON_BULLET]Bombards a city up to {bombard_range} tiles away (one its team has revealed)"));
     }
     if *bombard_besieges {
         b.push_str(NEWLINE);
@@ -825,7 +825,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
     // or a unit that builds routes).
     if *work_rate > 0 && (*worker || builds.iter_enumerated().any(|(x, &on)| on && d.builds[x].route.is_some())) {
         b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]Work rate: {work_rate} a turn"));
+        b.push_str(&format!("[ICON_BULLET]Work rate: {work_rate} per turn"));
     }
     if *nuke_range != -1 {
         add(d, &mut b, "TXT_KEY_UNIT_CAN_NUKE", &[]);
@@ -1431,7 +1431,7 @@ mod tests {
         // Their work rates (docs/WORKS.md).
         for (u, rate) in [("UNIT_WORKER", 100), ("UNIT_MUD_GOLEM", 150), ("UNIT_WORKBOAT", 100), ("UNIT_SLAVE", 50), ("UNIT_PIONEER", 300)] {
             let t = help(u);
-            assert!(t.contains(&format!("[ICON_BULLET]Work rate: {rate} a turn")), "{u}: {t}");
+            assert!(t.contains(&format!("[ICON_BULLET]Work rate: {rate} per turn")), "{u}: {t}");
             assert!(!t.contains("crew"), "{u}: {t}");
         }
         assert!(help("UNIT_WORKBOAT").contains("Fishing Boats"), "{}", help("UNIT_WORKBOAT"));

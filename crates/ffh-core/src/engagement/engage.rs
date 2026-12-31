@@ -1100,8 +1100,8 @@ impl Game {
         let pushed = r.outcome.pushed;
         let took = match (&r.outcome.city_captured, r.outcome.plot_taken) {
             (Some(_), _) => format!("took {place}"),
-            (None, true) if pushed > 0 => format!("pushed {pushed} back and took the plot"),
-            (None, true) => "took the plot".to_string(),
+            (None, true) if pushed > 0 => format!("pushed {pushed} back and took the tile"),
+            (None, true) => "took the tile".to_string(),
             _ if pushed > 0 => format!("pushed {pushed} back"),
             _ => "cleared it".to_string(),
         };
@@ -1123,6 +1123,8 @@ impl Game {
                 None => "drawn",
             };
             match r.outcome.decided_by {
+                DecidedBy::Wiped if loser == Some(side) && mine.fought == 1 => format!("{word}: yours fell"),
+                DecidedBy::Wiped if loser != Some(side) && theirs.fought == 1 => format!("{word}: theirs fell"),
                 DecidedBy::Wiped if loser == Some(side) => format!("{word}: all {} of yours fell", mine.fought),
                 DecidedBy::Wiped => format!("{word}: all {} of theirs fell", theirs.fought),
                 DecidedBy::Deaths => format!("{word}, {} fell to {}", mine.fell, theirs.fell),
@@ -1133,8 +1135,8 @@ impl Game {
         for &p in &att.players {
             let verb = match result {
                 EngageResult::Taken => took.clone(),
-                EngageResult::Cleared if empty => "left no defender, but did not win: the plot does not fall".to_string(),
-                EngageResult::Cleared => "broke their line, but the plot holds".to_string(),
+                EngageResult::Cleared if empty => "left no defender, but did not win: the tile does not fall".to_string(),
+                EngageResult::Cleared => "broke their line, but the tile holds".to_string(),
                 EngageResult::Repulsed => "were repulsed".to_string(),
                 EngageResult::Held => "could not break their line".to_string(),
             };
@@ -1142,15 +1144,15 @@ impl Game {
             msgs.push((
                 p,
                 mark(Side::Attacker),
-                format!("Battle at {place} ({}): your {} attacked {} {them} and {verb}; {} fell, {} killed (report #{id})", verdict(Side::Attacker), att.committed, def.committed, att.fallen, def.fallen),
+                format!("Battle at {place} ({}): your {} attacked {} {them} and {verb}; {} fell, {} killed", verdict(Side::Attacker), att.committed, def.committed, att.fallen, def.fallen),
             ));
         }
         for &p in &def.players {
             let verb = match result {
                 EngageResult::Taken if pushed > 0 => "were pushed back",
                 EngageResult::Taken => "were overrun",
-                EngageResult::Cleared if empty => "are all gone, but the attackers did not win: the plot does not fall",
-                EngageResult::Cleared => "lost their line, but the plot holds",
+                EngageResult::Cleared if empty => "are all gone, but the attackers did not win: the tile does not fall",
+                EngageResult::Cleared => "lost their line, but the tile holds",
                 EngageResult::Repulsed => "drove them off",
                 EngageResult::Held => "held",
             };
@@ -1158,7 +1160,7 @@ impl Game {
             msgs.push((
                 p,
                 mark(Side::Defender),
-                format!("Battle at {place} ({}): {} {them} attacked your {}, which {verb}; {} fell, {} killed (report #{id})", verdict(Side::Defender), att.committed, def.committed, def.fallen, att.fallen),
+                format!("Battle at {place} ({}): {} {them} attacked your {}, which {verb}; {} fell, {} killed", verdict(Side::Defender), att.committed, def.committed, def.fallen, att.fallen),
             ));
         }
         for (p, mark, text) in msgs {

@@ -861,16 +861,16 @@ pub fn report_line(v: &Viewer, r: &BattleReport) -> String {
     let me = viewer_side(v, r).unwrap_or(Side::Attacker);
     let outcome = match (me, r.outcome.result) {
         (Side::Attacker, EngageResult::Taken) if r.outcome.city_captured.is_some() => "the city taken",
-        (Side::Attacker, EngageResult::Taken) if r.outcome.pushed > 0 => "they were pushed back, the plot taken",
-        (Side::Attacker, EngageResult::Taken) => "the plot taken",
-        (Side::Attacker, EngageResult::Cleared) if r.outcome.defenders_left == 0 => "no defender left, but the battle not won: the plot holds",
-        (Side::Attacker, EngageResult::Cleared) => "their line broken, the plot holds",
+        (Side::Attacker, EngageResult::Taken) if r.outcome.pushed > 0 => "they were pushed back, the tile taken",
+        (Side::Attacker, EngageResult::Taken) => "the tile taken",
+        (Side::Attacker, EngageResult::Cleared) if r.outcome.defenders_left == 0 => "no defender left, but the battle not won: the tile holds",
+        (Side::Attacker, EngageResult::Cleared) => "their line broken, the tile holds",
         (Side::Attacker, EngageResult::Repulsed) => "repulsed",
         (Side::Attacker, EngageResult::Held) => "their line held",
         (Side::Defender, EngageResult::Taken) if r.outcome.pushed > 0 => "pushed back",
         (Side::Defender, EngageResult::Taken) => "overrun",
-        (Side::Defender, EngageResult::Cleared) if r.outcome.defenders_left == 0 => "no defender left, but the battle not lost: the plot held",
-        (Side::Defender, EngageResult::Cleared) => "our line broken, the plot held",
+        (Side::Defender, EngageResult::Cleared) if r.outcome.defenders_left == 0 => "no defender left, but the battle not lost: the tile held",
+        (Side::Defender, EngageResult::Cleared) => "our line broken, the tile held",
         (Side::Defender, EngageResult::Repulsed) => "they were driven off",
         (Side::Defender, EngageResult::Held) => "held",
     };
@@ -1009,10 +1009,10 @@ pub fn engage_preview(v: &Viewer, by: &EngageBy, to: (i32, i32), squad: Option<S
     let mut errors: Vec<String> = Vec::new();
     let ((fx, fy), (tx, ty)) = (g.map.xy(from), g.map.xy(dest));
     if g.step_distance(fx, fy, tx, ty) != 1 {
-        errors.push("an attack is on a plot next to the attackers".into());
+        errors.push("an attack is on a tile next to the attackers".into());
     }
     if !v.plot_visible(dest) {
-        errors.push("you cannot see that plot".into());
+        errors.push("you cannot see that tile".into());
     }
     // Card: False Colours (docs/CARDS.md): an attack under false colours asks no question; its
     // defenders are the units of the civ at peace there.

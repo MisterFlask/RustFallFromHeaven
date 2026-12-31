@@ -13,7 +13,7 @@ pub fn city(v: &Viewer, c: CityId) -> Json {
         SiegeState::Fed if counting => ("invested", "Invested".into(), "Invested: Hunger from the city's next turn.".into()),
         SiegeState::Fed => ("relieved", "Open harbour".into(), "Open harbour: investment doesn't cause Hunger.".into()),
         SiegeState::Hunger { turn, of } => ("hunger", format!("Hunger {turn}/{of}"), format!("Hunger: turn {turn} of {of}. No healing of any kind.")),
-        SiegeState::Starvation => ("starvation", format!("Starvation {turns}"), format!("Starvation: -{}% HP a turn (to {}%), {:+}% damage dealt. No healing of any kind.", g.d.defines.starvation_damage_percent, g.d.defines.starvation_floor_percent, g.d.defines.starvation_damage_dealt_percent)),
+        SiegeState::Starvation => ("starvation", format!("Starvation {turns}"), format!("Starvation: -{}% HP per turn (to {}%), {:+}% damage dealt. No healing of any kind.", g.d.defines.starvation_damage_percent, g.d.defines.starvation_floor_percent, g.d.defines.starvation_damage_dealt_percent)),
     };
     if turns > 0 {
         if !counting { text.push_str(&format!(" Investment relieved: {} of 2 turns toward recovery.", g.cities[c].siege_relief_turns)); }

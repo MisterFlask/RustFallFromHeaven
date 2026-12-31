@@ -483,7 +483,7 @@ impl Game {
                     self.units[u].sea_turns += 1;
                     if self.units[u].sea_turns == d.defines.sea_wear_free_turns + 1 {
                         let (n, pct) = (name(), d.defines.sea_wear_percent);
-                        self.log.msg_at(turn, Some(p), at, || format!("{n}: wear, -{pct}% strength a turn at sea. Enter a port to clear."));
+                        self.log.msg_at(turn, Some(p), at, || format!("{n}: wear, -{pct}% strength per turn at sea. Enter a port to clear."));
                     }
                 }
             }
@@ -499,7 +499,7 @@ impl Game {
             let pct = d.defines.sea_attrition_percent;
             if !self.units[u].sea_out_of_range {
                 let n = name();
-                self.log.msg_at(turn, Some(p), at, || format!("{n}: out of range at sea, -{pct}% HP a turn."));
+                self.log.msg_at(turn, Some(p), at, || format!("{n}: out of range at sea, -{pct}% HP per turn."));
             }
             self.units[u].sea_out_of_range = true;
             let loss = self.unit_max_hit_points(u) * pct.max(0) / 100;

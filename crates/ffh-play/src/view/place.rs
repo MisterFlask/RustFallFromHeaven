@@ -75,9 +75,9 @@ pub fn world_action(v: &Viewer, spell: SpellType, ritual: ProjectType, j: &mut J
         "place",
         crate::jobj! {
             "label" => format!("Place {name}"),
-            "completed" => format!("{} completed. Place {what}: click a marked plot.", display(d, ritual)),
-            "pick" => format!("Place {what} of {name}: click a marked plot."),
-            "hint" => "Opens the placement: a marked plot on the map, then a mana type.",
+            "completed" => format!("{} completed. Place {what}: click a marked tile.", display(d, ritual)),
+            "pick" => format!("Place {what} of {name}: click a marked tile."),
+            "hint" => "Opens the placement: a marked tile on the map, then a mana type.",
             "title" => name.clone(),
         },
     );
@@ -103,7 +103,7 @@ pub fn menu(v: &Viewer, spell: SpellType, x: i32, y: i32) -> Result<Json, QueryE
     if !d.spells[spell].place_on_charge {
         return Err(crate::query::invalid(format!("field `spell`: {} is not placed", crate::names::name(d, spell))));
     }
-    let plot = g.map.plot_xy(x, y).ok_or_else(|| crate::query::invalid("not a plot of the map"))?;
+    let plot = g.map.plot_xy(x, y).ok_or_else(|| crate::query::invalid("not a tile of the map"))?;
     let nodes = ffh_core::ffh::world_ritual_spells::small::wellspring_manas(d);
     let mut rows = Vec::new();
     for t in g.player_place_targets(v.h, spell) {
@@ -134,7 +134,7 @@ pub fn menu(v: &Viewer, spell: SpellType, x: i32, y: i32) -> Result<Json, QueryE
         rows.push(row);
     }
     if rows.is_empty() {
-        return Err(QueryErr::Invalid(format!("({x}, {y}) is not a valid plot for {} now", display(d, spell))));
+        return Err(QueryErr::Invalid(format!("({x}, {y}) is not a valid tile for {} now", display(d, spell))));
     }
     // By name (the data lists Water before Shadow and Sun).
     rows.sort_by(|a, b| a.get("name").and_then(Json::as_str).unwrap_or("").cmp(b.get("name").and_then(Json::as_str).unwrap_or("")));
@@ -142,7 +142,7 @@ pub fn menu(v: &Viewer, spell: SpellType, x: i32, y: i32) -> Result<Json, QueryE
     Ok(crate::jobj! {
         "spell" => Json::idx(spell),
         "title" => display(d, spell).into_owned(),
-        "intro" => format!("Choose a mana type for the marked plot. I, II, III: the spells of each tier for {combat}."),
+        "intro" => format!("Choose a mana type for the marked tile. I, II, III: the spells of each tier for {combat}."),
         "x" => x,
         "y" => y,
         "where" => crate::view::near_own_city(v, x, y),

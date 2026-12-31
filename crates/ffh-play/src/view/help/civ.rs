@@ -784,7 +784,7 @@ pub fn civ_help(d: &GameData, c: CivilizationType) -> String {
     for y in 0..YieldType::NUM {
         let n = info.hills_yield_change[y];
         if n != 0 {
-            special.push(format!("{n:+}{} on each of its plots on hills", YIELD_ICONS[y]));
+            special.push(format!("{n:+}{} on each of its tiles on hills", YIELD_ICONS[y]));
         }
     }
     if info.embarked_moves_change != 0 {

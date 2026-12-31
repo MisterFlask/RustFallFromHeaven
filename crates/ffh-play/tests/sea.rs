@@ -129,7 +129,7 @@ fn the_unit_panel_says_range_wear_and_boats() {
     let v = w.v();
     let sea = |u| view::units::unit_details(&v, u).get("sea").cloned().unwrap();
     assert_eq!(lines(&sea(near)), ["Range: in range (3 of 8).", "Wear: none (turn 0 of 10)."]);
-    assert_eq!(lines(&sea(far)), ["Out of range: -15% HP a turn.", "Wear: none (turn 0 of 10)."]);
+    assert_eq!(lines(&sea(far)), ["Out of range: -15% HP per turn.", "Wear: none (turn 0 of 10)."]);
     w.g.units[near].sea_turns = 13;
     let v = w.v();
     let s = view::units::unit_details(&v, near).get("sea").cloned().unwrap();
@@ -169,11 +169,11 @@ fn the_path_preview_says_where_boats_and_range_begin() {
     let xy = |i: usize| (int(&nodes[i], "x").unwrap(), int(&nodes[i], "y").unwrap());
     let boats = int(&sea, "boats_from").expect("in boats on the way") as usize;
     assert!(xy(boats).1 <= 1 && (boats == 1 || xy(boats - 1).1 >= 2), "the first water plot: {:?}", xy(boats));
-    assert!(l[0].starts_with(&format!("In boats from plot {boats}: strength 1, 1 plot a turn. ")), "{}", l[0]);
+    assert!(l[0].starts_with(&format!("In boats from tile {boats}: strength 1, 1 tile per turn. ")), "{}", l[0]);
     let out = int(&sea, "out_from").expect("out of range on the way") as usize;
     assert!(xy(out).0 >= 14 && xy(out).1 <= 1, "out of range: {:?}", xy(out));
     assert!((boats..out).all(|i| xy(i).1 > 1 || xy(i).0 <= 13), "the first plot out of range");
-    assert_eq!(l[1], format!("Out of range from plot {out}: -15% HP a turn."));
+    assert_eq!(l[1], format!("Out of range from tile {out}: -15% HP per turn."));
     // Over land: nothing.
     let p = view::units::path(&v, &mut finder, &[u], 12, 4, 0).expect("a path");
     assert!(p.get("sea").is_some_and(Json::is_null));

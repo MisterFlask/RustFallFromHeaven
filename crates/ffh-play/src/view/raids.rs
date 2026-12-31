@@ -150,7 +150,7 @@ pub fn actions(v: &Viewer, a: ArmyId, plot: PlotIdx) -> Vec<(bool, Json, Json)> 
     let forecast = g.army_raid_forecast(a, c);
     let (gold, research) = forecast.shares.iter().find(|s| s.army == a).map_or((0, 0), |s| (s.gold, s.research));
     let research = if research > 0 { format!(" and {research} research") } else { String::new() };
-    let help = format!("Take: {gold} gold{research} a turn at {}%.[NEWLINE]{}", forecast.percent, if g.raider_unseen(c, a) { "The city's squads cannot sally against Hidden raiders." } else { "The city's squads sally under its posture." });
+    let help = format!("Take: {gold} gold{research} per turn at {}%.[NEWLINE]{}", forecast.percent, if g.raider_unseen(c, a) { "The city's squads cannot sally against Hidden raiders." } else { "The city's squads sally under its posture." });
     let mut extra = crate::jobj! { "army" => "raid", "label" => format!("Raid {name}"), "help" => help, "city" => c };
     match refusal {
         Some(why) => {

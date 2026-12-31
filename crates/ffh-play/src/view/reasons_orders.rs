@@ -72,20 +72,20 @@ pub fn improvement_refusal_text(g: &Game, plot: PlotIdx, imp: ImprovementType, r
             Some(t) => format!("{} can't be improved.", display(d, t)),
             None => "Nothing is built on Sea Ice.".to_string(),
         },
-        ImprovementRefusal::Impassable => "No improvement on an impassable plot.".to_string(),
+        ImprovementRefusal::Impassable => "No improvement on an impassable tile.".to_string(),
         ImprovementRefusal::Peak => format!("{i} goes on a peak."),
         ImprovementRefusal::OnWater => format!("{i} goes on water."),
         ImprovementRefusal::OnLand => format!("{i} goes on land."),
         ImprovementRefusal::Feature(f) => format!("{} can't be improved.", display(d, f)),
         ImprovementRefusal::FreshWater => format!("{i} is not built next to fresh water."),
         ImprovementRefusal::Flatlands => format!("{i} requires flatlands."),
-        ImprovementRefusal::NeedsFeature => format!("{i} requires a feature on the plot."),
+        ImprovementRefusal::NeedsFeature => format!("{i} requires a feature on the tile."),
         ImprovementRefusal::Site => {
             let sites = improvement_sites(d, imp);
-            if sites.is_empty() { format!("{i} is built on no plot of this kind.") } else { format!("{i} requires {}.", or_list(&sites)) }
+            if sites.is_empty() { format!("{i} is built on no tile of this kind.") } else { format!("{i} requires {}.", or_list(&sites)) }
         }
         ImprovementRefusal::RiverSide => format!("{i} requires a river side."),
-        ImprovementRefusal::NatureYield(y, n) => format!("{i} requires {n} {} on the plot.", display(d, y)),
+        ImprovementRefusal::NatureYield(y, n) => format!("{i} requires {n} {} on the tile.", display(d, y)),
         ImprovementRefusal::Irrigation => format!("{i} requires irrigation."),
         ImprovementRefusal::Mana(b) => format!("No improvement on {}.", display(d, b)),
     }
@@ -97,35 +97,35 @@ pub fn plot_build_refusal_text(g: &Game, plot: PlotIdx, build: BuildType, r: Plo
     let info = &d.builds[build];
     let imp = || info.improvement.map_or_else(|| build_label(d, build), |i| display(d, i).into_owned());
     match r {
-        PlotBuildRefusal::Disabled => "Building is disabled on this plot.".to_string(),
+        PlotBuildRefusal::Disabled => "Building is disabled on this tile.".to_string(),
         PlotBuildRefusal::SeaIce => "Nothing is built on Sea Ice.".to_string(),
-        PlotBuildRefusal::Script => "Not allowed on this plot.".to_string(),
+        PlotBuildRefusal::Script => "Not allowed on this tile.".to_string(),
         PlotBuildRefusal::Improvement(r) => match info.improvement {
             Some(i) => improvement_refusal_text(g, plot, i, r),
-            None => "Not allowed on this plot.".to_string(),
+            None => "Not allowed on this tile.".to_string(),
         },
         PlotBuildRefusal::EnemyCityAdjacent => format!("{} goes next to a city of a civilization or the barbarians, if you are in a full war with them (not a raid war).", imp()),
         PlotBuildRefusal::NeedsRoute => format!("{} goes on a route.", imp()),
         PlotBuildRefusal::CanalNotConnected => format!("{} goes next to water or another canal.", imp()),
         PlotBuildRefusal::CausewayNeedsLand => format!("{} goes next to land.", imp()),
         PlotBuildRefusal::ClaimOwned => format!("{} goes outside every border.", imp()),
-        PlotBuildRefusal::NearCity(n) => format!("{} goes {n} plots or more from every city.", imp()),
-        PlotBuildRefusal::Permanent(i) => format!("{} on the plot is permanent.", display(d, i)),
+        PlotBuildRefusal::NearCity(n) => format!("{} goes {n} tiles or more from every city.", imp()),
+        PlotBuildRefusal::Permanent(i) => format!("{} on the tile is permanent.", display(d, i)),
         PlotBuildRefusal::Already(i) => format!("{} is here already.", display(d, i)),
         PlotBuildRefusal::SameUpgrade(i) => format!("{} is here: it upgrades to the same improvement.", display(d, i)),
         PlotBuildRefusal::ForeignBorders => "Not in the borders of another civilization.".to_string(),
         PlotBuildRefusal::OwnBorders => "In your borders only.".to_string(),
         PlotBuildRefusal::Route(r) => format!("{} is here already.", display(d, r)),
-        PlotBuildRefusal::RouteBonus(b) => format!("Requires {} connected next to the plot.", display(d, b)),
+        PlotBuildRefusal::RouteBonus(b) => format!("Requires {} connected next to the tile.", display(d, b)),
         PlotBuildRefusal::RouteOrBonus(route) => {
             let bonuses: Vec<String> = d.routes[route].prereq_or_bonus.iter().flatten().map(|&b| display(d, b).into_owned()).collect();
-            format!("Requires {} connected next to the plot.", or_list(&bonuses))
+            format!("Requires {} connected next to the tile.", or_list(&bonuses))
         }
         PlotBuildRefusal::FeatureOwner(f) => format!("{} is in the borders of a civilization at peace with you.", display(d, f)),
         PlotBuildRefusal::Nothing => {
             let features: Vec<String> = d.features.keys().filter(|&f| info.feature_remove[f]).map(|f| display(d, f).into_owned()).collect();
             if info.improvement.is_none() && info.route.is_none() && !features.is_empty() {
-                format!("Requires {} on the plot.", or_list(&features))
+                format!("Requires {} on the tile.", or_list(&features))
             } else {
                 format!("{} has no effect on this tile.", build_label(d, build))
             }
@@ -143,7 +143,7 @@ pub fn build_refusal_text(g: &Game, u: UnitId, plot: PlotIdx, build: BuildType, 
         BuildRefusal::Tech(t) => format!("Requires {}.", display(d, t)),
         BuildRefusal::FeatureTech(f, t) => format!("Removing {} requires {}.", display(d, f), display(d, t)),
         BuildRefusal::Gold { have, need } => gold_line(have, need),
-        BuildRefusal::Domain => format!("{name} cannot build from this plot."),
+        BuildRefusal::Domain => format!("{name} cannot build from this tile."),
         BuildRefusal::AutomatedFort => "Automated units can't build forts.".to_string(),
     }
 }
@@ -159,7 +159,7 @@ pub fn mission_refusal_text(g: &Game, u: UnitId, plot: PlotIdx, target: Option<U
         MissionRefusal::Waiting => format!("{name} is fortified or asleep already."),
         MissionRefusal::Dying => format!("{name} is dying."),
         MissionRefusal::HasCast => format!("{name} has cast this turn."),
-        MissionRefusal::NoCity => "Requires a city on the plot.".to_string(),
+        MissionRefusal::NoCity => "Requires a city on the tile.".to_string(),
         MissionRefusal::ForeignCity => "Requires a city of your team.".to_string(),
         MissionRefusal::NotOwnCity => "Requires a city of yours.".to_string(),
         MissionRefusal::CannotEnter => format!("{name} cannot enter this territory."),
@@ -180,15 +180,15 @@ pub fn mission_refusal_text(g: &Game, u: UnitId, plot: PlotIdx, target: Option<U
         MissionRefusal::NoStrength => format!("{name} has no ranged strength."),
         MissionRefusal::CannotFight => format!("{name} cannot fight."),
         MissionRefusal::OffMap => "Off the map.".to_string(),
-        MissionRefusal::NotVisible => "The plot is not visible.".to_string(),
-        MissionRefusal::OutOfRange(n) => format!("The target is beyond the range of {n} plots."),
-        MissionRefusal::NoTarget => "No unit to strike on the target plot.".to_string(),
-        MissionRefusal::NoLineOfSight => "The target plot is out of sight.".to_string(),
+        MissionRefusal::NotVisible => "The tile is not visible.".to_string(),
+        MissionRefusal::OutOfRange(n) => format!("The target is beyond the range of {n} tiles."),
+        MissionRefusal::NoTarget => "No unit to strike on the target tile.".to_string(),
+        MissionRefusal::NoLineOfSight => "The target tile is out of sight.".to_string(),
         MissionRefusal::NotPillager => format!("{name} does not pillage."),
         MissionRefusal::NothingToPillage => "No Trading Post to pillage.".to_string(),
         MissionRefusal::PillageNotAtWar => "You are not at war with the owner of this tile.".to_string(),
         MissionRefusal::RaidWarPillage => ffh_core::raid_war::RAID_NO_PILLAGE.to_string(),
-        MissionRefusal::Domain => format!("{name} cannot act from this plot."),
+        MissionRefusal::Domain => format!("{name} cannot act from this tile."),
         MissionRefusal::RaidWarCity => ffh_core::raid_war::RAID_NO_CITY.to_string(),
         MissionRefusal::NotWarship => format!("{name} is not a warship."),
         MissionRefusal::Barbarian => "Barbarians do not patrol.".to_string(),
@@ -218,7 +218,7 @@ pub fn mission_refusal_text(g: &Game, u: UnitId, plot: PlotIdx, target: Option<U
         MissionRefusal::NotConstructor(b) => format!("{name} does not build {}.", display(d, b)),
         MissionRefusal::Construct(b, r) => match g.map.plots[plot].plot_city.filter(|&c| g.cities.contains(c)) {
             Some(c) => crate::view::refusal::construct_refusal_text(g, c, b, r),
-            None => "Requires a city on the plot.".to_string(),
+            None => "Requires a city on the tile.".to_string(),
         },
         MissionRefusal::NoDiscoveryTech => format!("No tech for {name} to add research to."),
         MissionRefusal::NoResearch => format!("{name} can't add research."),
@@ -230,10 +230,10 @@ pub fn mission_refusal_text(g: &Game, u: UnitId, plot: PlotIdx, target: Option<U
         MissionRefusal::NoCulture => format!("{name} can't create culture."),
         MissionRefusal::NotGoldenAge => format!("{name} can't start a golden age."),
         MissionRefusal::GoldenAgeUnits { need, have } => format!("Great people of different kinds ready: {have} of {need}."),
-        MissionRefusal::NoneToLead => "No unit of yours on the plot can be led.".to_string(),
+        MissionRefusal::NoneToLead => "No unit of yours on the tile can be led.".to_string(),
         MissionRefusal::Lead(r) => match target {
             Some(t) if g.units.contains(t) => promote_refusal_text(g, t, r),
-            _ => "No unit of yours on the plot can be led.".to_string(),
+            _ => "No unit of yours on the tile can be led.".to_string(),
         },
     }
 }
@@ -335,9 +335,9 @@ pub fn gift_refusal_text(g: &Game, u: UnitId, r: GiftRefusal) -> String {
     match r {
         GiftRefusal::Disabled => "Units are not gifted in this game.".to_string(),
         GiftRefusal::NotOwned => "Gift in the borders of another civilization.".to_string(),
-        GiftRefusal::OwnPlot => "The plot is in your borders.".to_string(),
+        GiftRefusal::OwnPlot => "The tile is in your borders.".to_string(),
         GiftRefusal::Enemy => "An enemy unit is in view.".to_string(),
-        GiftRefusal::Domain => format!("{name} cannot stand on this plot."),
+        GiftRefusal::Domain => format!("{name} cannot stand on this tile."),
         GiftRefusal::Corporation => "A unit that spreads a corporation is not gifted.".to_string(),
         GiftRefusal::Transport => "The transport is not of the receiver's team.".to_string(),
         GiftRefusal::ClassMaxed => "The receiver is at the limit of the unit's class.".to_string(),
@@ -359,7 +359,7 @@ pub fn load_refusal_text(g: &Game, u: UnitId, r: LoadRefusal) -> String {
         LoadRefusal::HasCargo => format!("{name} carries units."),
         LoadRefusal::TransportCargo => "The transport is itself loaded.".to_string(),
         LoadRefusal::NoRoom => format!("The transport has no room for {name}."),
-        LoadRefusal::NotHere => "The transport is not on this plot.".to_string(),
+        LoadRefusal::NotHere => "The transport is not on this tile.".to_string(),
         LoadRefusal::CityLoad => format!("{name} loads in a city of your team."),
     }
 }
@@ -369,7 +369,7 @@ pub fn unload_refusal_text(g: &Game, u: UnitId, r: UnloadRefusal) -> String {
     let name = unit_label(g, u);
     match r {
         UnloadRefusal::NotLoaded => format!("{name} is not loaded."),
-        UnloadRefusal::Domain => format!("{name} cannot stand on this plot."),
+        UnloadRefusal::Domain => format!("{name} cannot stand on this tile."),
         UnloadRefusal::AirCapacity => "The city's air capacity is full.".to_string(),
     }
 }
@@ -377,7 +377,7 @@ pub fn unload_refusal_text(g: &Game, u: UnitId, r: UnloadRefusal) -> String {
 /// Why a unit cannot be disbanded, as a sentence.
 pub fn scrap_refusal_text(r: ScrapRefusal) -> String {
     match r {
-        ScrapRefusal::Fighting => "A battle is under way on the plot.".to_string(),
+        ScrapRefusal::Fighting => "A battle is under way on the tile.".to_string(),
         ScrapRefusal::CityGuard => "City guards cannot be disbanded.".to_string(),
         ScrapRefusal::TempPlayer => "A temporary player can't disband units.".to_string(),
         ScrapRefusal::Equipment => "Equipment is not disbanded.".to_string(),

@@ -81,7 +81,8 @@ impl Game {
             // TXT_KEY_MISC_CITY_REVOLTS_JOINS replay message.
             let turn = self.game_turn();
             let old_owner = self.map.plots[p].owner;
-            self.log.msg(turn, old_owner, || format!("{} has revolted and joined player {}", self.cities[old_city].name, new_owner));
+            let joined = self.player_get_civilization_short_description(new_owner);
+            self.log.msg(turn, old_owner, || format!("{} has revolted and joined the {joined}.", self.d.text.name(&self.cities[old_city].name)));
 
             self.player_acquire_city(new_owner, old_city, false, false, update_plot_group); // will delete old_city
 

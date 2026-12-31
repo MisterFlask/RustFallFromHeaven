@@ -37,12 +37,12 @@ pub fn city_event_text(g: &Game, other: bool, r: CityEventRefusal) -> String {
 pub fn plot_event_text(g: &Game, r: PlotEventRefusal) -> String {
     let d = g.d;
     match r {
-        PlotEventRefusal::HasImprovement => "The plot has an improvement already.".to_string(),
-        PlotEventRefusal::Feature(f) => format!("The plot cannot have {}.", display(d, f)),
-        PlotEventRefusal::NoFeature => "The plot has no feature.".to_string(),
-        PlotEventRefusal::Improvement(i) => format!("The plot cannot have {}.", display(d, i)),
-        PlotEventRefusal::NoImprovement => "The plot has no improvement.".to_string(),
-        PlotEventRefusal::NoRoute => "The plot has no route.".to_string(),
+        PlotEventRefusal::HasImprovement => "The tile has an improvement already.".to_string(),
+        PlotEventRefusal::Feature(f) => format!("The tile cannot have {}.", display(d, f)),
+        PlotEventRefusal::NoFeature => "The tile has no feature.".to_string(),
+        PlotEventRefusal::Improvement(i) => format!("The tile cannot have {}.", display(d, i)),
+        PlotEventRefusal::NoImprovement => "The tile has no improvement.".to_string(),
+        PlotEventRefusal::NoRoute => "The tile has no route.".to_string(),
         PlotEventRefusal::CityRoute => "A city's route is not removed.".to_string(),
     }
 }
@@ -86,7 +86,7 @@ pub fn event_unmet_text(g: &Game, p: PlayerId, r: EventUnmet) -> String {
             format!("Requires a second {} that the other player lacks.", or_list(&names))
         }
         EventUnmet::NoThirdPartyWar => "Requires a civilization at war with the other player and at peace with you.".to_string(),
-        EventUnmet::NoAdjacentImprovement => "No plot next to the event's plot has an improvement.".to_string(),
+        EventUnmet::NoAdjacentImprovement => "No tile next to the event's tile has an improvement.".to_string(),
     }
 }
 

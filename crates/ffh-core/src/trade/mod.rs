@@ -477,7 +477,7 @@ impl Game {
         let foreign = self.cities[dest].owner != owner;
         let (on, dn) = (self.cities[origin].name.clone(), self.cities[dest].name.clone());
         let at = (self.cities[origin].x, self.cities[origin].y);
-        self.log.msg_at(turn, Some(owner), at, || format!("Route established: {on} to {dn}. {length} plots."));
+        self.log.msg_at(turn, Some(owner), at, || format!("Route established: {on} to {dn}. {length} tiles."));
         self.tel_trade(owner, "trade_route", if foreign { "foreign" } else { "domestic" }, 1);
         self.trade_refresh_pay();
         Ok(r)

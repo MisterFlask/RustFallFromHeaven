@@ -230,7 +230,7 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
             if let Some(&f) = units.iter().find(|&&u| g.unit_founds_outposts(u)) {
                 let outpost = ffh_core::outposts::FOUND_OUTPOST;
                 let enabled = can(m, outpost, -1, false);
-                let rule = format!("Founds an outpost: on another landmass than your capital's, next to the ocean. Population {} at most, works the 8 plots around it, can't build anything, pays no maintenance; its resources reach you while its lane to a home port is open.", g.d.defines.outpost_max_pop);
+                let rule = format!("Founds an outpost: on another landmass than your capital's, next to the ocean. Population {} at most, works the 8 tiles around it, can't build anything, pays no maintenance; its resources reach you while its lane to a home port is open.", g.d.defines.outpost_max_pop);
                 let help = match (enabled, g.unit_found_outpost_refusal(f, plot, false)) {
                     (false, Some(why)) => format!("{rule}[NEWLINE]{why}"),
                     _ => rule,
