@@ -125,11 +125,11 @@ pub fn effects(d: &GameData, i: ImprovementType) -> String {
     // A great-person card's key (docs/CARDS.md): the Trench.
     if info.engagement_attacker_first_round_percent != 0 {
         let when = if d.defines.engagement_rounds > 1 { " in round 1" } else { "" };
-        lines.push(format!("[ICON_BULLET]In battles on this plot: the attacker's hits{when} deal {}%", info.engagement_attacker_first_round_percent));
+        lines.push(format!("[ICON_BULLET]In battles on this tile: the attacker's hits{when} deal {}%", info.engagement_attacker_first_round_percent));
     }
     // A great-person card's key (docs/CARDS.md): the Cairn.
     if info.engagement_defense != 0 {
-        lines.push(format!("[ICON_BULLET]In battles on this plot: {:+}% defense for the defender's units", info.engagement_defense));
+        lines.push(format!("[ICON_BULLET]In battles on this tile: {:+}% defense for the defender's units", info.engagement_defense));
     }
     if let Some(u) = info.spawn_unit_type {
         // This game's bands (docs/BARBARIANS.md): a lair of non-animals spawns a Band; an animal
@@ -282,7 +282,7 @@ mod tests {
         // (the entity audit, F1784, F1823).
         let causeway = effects_of("IMPROVEMENT_CAUSEWAY");
         assert!(causeway.contains("+50% Tile Defense. None in another civilization's waters (except a vassal's)"), "{causeway}");
-        for part in ["missiles", "for ships", "In battles on this plot"] {
+        for part in ["missiles", "for ships", "In battles on this tile"] {
             assert!(!causeway.contains(part), "{part}: {causeway}");
         }
         let maelstrom = effects_of("IMPROVEMENT_MAELSTROM");

@@ -218,7 +218,7 @@ pub(crate) fn lair_label(g: &Game, p: PlayerId, tier: LairTier, key: &str) -> St
             format!("Promotion: {}", promo(&format!("PROMOTION_{k}")))
         }
         (LairTier::BigGood, "GOLDEN_AGE") => format!("Golden age: {} turns", g.golden_age_length()),
-        (LairTier::BigGood, k) if k.starts_with("BONUS_") => format!("Resource on this plot: {}", names::display(d, d.t::<BonusType>(k))),
+        (LairTier::BigGood, k) if k.starts_with("BONUS_") => format!("Resource on this tile: {}", names::display(d, d.t::<BonusType>(k))),
         _ => names::humanize(key),
     }
 }
