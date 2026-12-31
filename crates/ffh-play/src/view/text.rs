@@ -151,7 +151,9 @@ pub fn text(v: &Viewer, ctx: &Ctx) -> Json {
             let raid = crate::view::raid_war::state_line(g, v.team, g.players[q].team).map_or(String::new(), |s| format!(", raid war: {s}"));
             // Casus belli (docs/RAIDS.md, section 14): the standing in a war of conquest.
             let standing = crate::view::casus_belli::text_word(g, v.team, g.players[q].team).map_or(String::new(), |w| format!(", {w}"));
-            format!("{} ({}{raid}{standing})", crate::view::player_name(g, q), q.0)
+            // The hold of its capital (docs/VASSALS.md, section 7).
+            let capital = crate::view::capitulation::line(g, v.team, g.players[q].team).map_or(String::new(), |l| format!(", {}", l.trim_end_matches('.')));
+            format!("{} ({}{raid}{standing}{capital})", crate::view::player_name(g, q), q.0)
         })
         .collect();
     if !wars.is_empty() {

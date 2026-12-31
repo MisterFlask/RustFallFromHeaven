@@ -112,7 +112,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
-- **Decius is an Exile** (2026-12-31, the owner's request; save format 119). A third trait beside
+- **Decius is an Exile** (2026-12-31, the owner's request; save format 120). A third trait beside
   Organized and Raiders: conquering the current capital of a Bannor, Calabim, or Malakim player gives
   its conqueror a golden age of the usual length, added to one under way, once a game for each of the
   three civilizations (`capital_golden_age_civilizations` of `TRAIT_EXILE`;
@@ -1387,6 +1387,13 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   vassal: its cities pass whole to that vassal, with its techs and the land units in its cities,
   and it is eliminated. `Player::absorbed_by`, save format 74. Why (the owner): "if the old civ
   capitulates the whole civ ends up with the new vassal instead of the old owner."
+- **A capitulation is forced by holding the capital** (the owner's decision, 2026-12-31;
+  docs/VASSALS.md section 7, save format 119): whoever holds the capital an enemy had when their war
+  began for 5 turns, plus 1 for each city it still has, may demand its capitulation, which cannot be
+  refused. FFH2's AI gave up on its own judgement of the war, which nobody could see or work
+  towards; it no longer does, and there is no other capitulation. While the capital is held, its old
+  owner becomes nobody else's vassal. Why (the owner): "an objective system by which a civ can force
+  capitulation instead of just vague diplomacy modifiers".
 - **Vassal control, tribute, auto resources, palace mana, and diplomatic bloc** (the owner's
   decisions, 2026-12-01; docs/VASSALS.md section 6, save format 84). Otherwise a vassal is FFH2's:
   techs are not shared with its master.

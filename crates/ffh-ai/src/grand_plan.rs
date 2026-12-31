@@ -70,8 +70,7 @@ const EDGE_GONE_PCT: i64 = 80;
 /// ... and at most this much of the leader's bar for beginning a war, in percent. An eager leader
 /// begins one at 85: with nothing between the two bars, the first losses ended it.
 const EDGE_GONE_OF_BAR_PCT: i64 = 67;
-/// A rival at war with a victim beats it with this much of its power, in percent ([`beaten_by`]; the
-/// power at which the victim would capitulate: `vassals::POWER_CRUSHED`) ...
+/// A rival at war with a victim beats it with this much of its power, in percent ([`beaten_by`]) ...
 const RIVAL_BEATS_PCT: i64 = 200;
 /// ... and takes it before us unless our power is this much of the rival's, in percent.
 const OUTDO_RIVAL_PCT: i64 = 150;
@@ -419,7 +418,7 @@ fn massed(g: &Game, p: PlayerId, unit: UnitType) -> i32 {
 
 /// The rival that will have `target`, if `p`'s side with power `ours` cannot outdo it: at war with it
 /// and stronger than it by [`RIVAL_BEATS_PCT`]. A beaten civilization capitulates to the enemy that
-/// did it the most damage (`vassals::seek`), or loses its cities to it, so whoever starts later
+/// holds its capital (`vassals::demand`), or loses its cities to it, so whoever starts later
 /// prepares for nothing (docs/AI_LOG.md, "No spike on a rival's victim"). Asked when a victim is
 /// chosen; it says nothing any more once our own army stands. Our master and our vassals are no
 /// rivals.
@@ -909,6 +908,28 @@ pub fn ordered_garrison(g: &Game, c: CityId) -> i32 {
     pl.grand_plan.order.garrison.iter().filter(|x| x.0 == c).map(|x| x.1).max().unwrap_or(0)
 }
 
+/// The soldiers kept, besides the guards, in a city that decides a war ([`decides_war`]).
+const CAPITAL_SOLDIERS: i32 = 2;
+
+/// Does city `c` decide a war of its owner (`ffh_core::capitulation`): its capital while it is at
+/// war with a civilization (raid wars aside), or an enemy's capital it holds towards a capitulation?
+fn decides_war(g: &Game, c: CityId) -> bool {
+    let (team, plot) = (g.city_team(c), g.city_plot(c));
+    let capital = g.city_is_capital(c);
+    g.civ_team_ids().any(|e| {
+        e != team && g.team_is_alive(e) && g.team_at_full_war(team, e) && (capital || crate::vassals::holds_capital(g, team, e) && g.team_capital_hold(e, team).is_some_and(|h| h.plot == plot))
+    })
+}
+
+/// The least garrison of city `c`, in soldiers as [`ordered_garrison`]'s: the one ordered, and
+/// [`CAPITAL_SOLDIERS`] where the city decides a war. 0 for a human's city.
+pub fn least_garrison(g: &Game, c: CityId) -> i32 {
+    if g.players[g.cities[c].owner].human {
+        return 0;
+    }
+    ordered_garrison(g, c).max(if decides_war(g, c) { CAPITAL_SOLDIERS } else { 0 })
+}
+
 /// Is `u` a unit whose work is to stay in a city?
 fn garrison_role(g: &Game, u: UnitId) -> bool {
     matches!(g.units[u].ai_type, Some(UnitAIType::UNITAI_CITY_DEFENSE | UnitAIType::UNITAI_CITY_COUNTER | UnitAIType::UNITAI_CITY_SPECIAL))
@@ -922,23 +943,23 @@ pub fn garrison_soldiers(g: &Game, c: CityId) -> i32 {
     g.map.plots[plot].units.iter().filter(|&&u| g.units[u].owner == p && garrison_role(g, u) && !guards.contains(&u) && g.unit_can_defend(u, Some(plot))).count() as i32
 }
 
-/// Does city `c` lack units of its ordered garrison?
+/// Does city `c` lack units of its least garrison ([`least_garrison`])?
 pub fn garrison_short(g: &Game, c: CityId) -> bool {
-    let n = ordered_garrison(g, c);
+    let n = least_garrison(g, c);
     n > 0 && garrison_soldiers(g, c) < n
 }
 
-/// Would `u`'s leaving its city leave it short of its ordered garrison?
+/// Would `u`'s leaving its city leave it short of its least garrison?
 pub fn garrison_keeps(g: &Game, u: UnitId) -> bool {
     let p = g.units[u].owner;
     let Some(c) = g.unit_plot_opt(u).and_then(|q| g.map.plots[q].plot_city).filter(|&c| g.cities[c].owner == p) else { return false };
-    let n = ordered_garrison(g, c);
+    let n = least_garrison(g, c);
     n > 0 && garrison_role(g, u) && garrison_soldiers(g, c) <= n
 }
 
-/// The soldiers city `c` keeps when it lends its spare ones to another: one, or its ordered garrison.
+/// The soldiers city `c` keeps when it lends its spare ones to another: one, or its least garrison.
 pub fn soldiers_kept(g: &Game, c: CityId) -> i32 {
-    ordered_garrison(g, c).max(1)
+    least_garrison(g, c).max(1)
 }
 
 // ----------------------------------------------------------------------------
@@ -1321,6 +1342,28 @@ mod tests {
         let plan = &g.players[p].grand_plan;
         assert_eq!(plan.order.step, None);
         assert_eq!(plan.order_ended.as_ref().map(|e| e.1.as_str()), Some("war_time_up"));
+    }
+
+    /// At war the capital keeps soldiers beside its guards, ordered or not; so does a captured capital
+    /// held towards a capitulation.
+    #[test]
+    fn a_city_that_decides_a_war_keeps_soldiers() {
+        let (mut g, p, enemy, _) = two_met();
+        let c = g.players[p].cities[0];
+        assert!(g.city_is_capital(c));
+        assert_eq!(least_garrison(&g, c), 0, "at peace");
+        g.team_declare_war(g.players[p].team, enemy, false, None);
+        assert_eq!((least_garrison(&g, c), ordered_garrison(&g, c)), (CAPITAL_SOLDIERS, 0));
+        assert!(garrison_short(&g, c));
+        let warrior = g.d.t::<UnitType>("UNIT_WARRIOR");
+        let (x, y) = (g.cities[c].x, g.cities[c].y);
+        for _ in 0..CAPITAL_SOLDIERS {
+            let u = g.player_init_unit(p, warrior, x, y, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+            assert!(garrison_keeps(&g, u));
+        }
+        assert!(!garrison_short(&g, c));
+        g.players[p].human = true;
+        assert_eq!(least_garrison(&g, c), 0);
     }
 
     /// An ordered garrison is kept under any step, asked for in production, not lent or disbanded,

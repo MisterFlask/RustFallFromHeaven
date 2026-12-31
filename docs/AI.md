@@ -49,8 +49,8 @@ and the AI was only ever measured against itself.
 - **Hopeless civilizations become vassals** (the owner's decision, 2026-10-21). A civilization
   that has fallen hopelessly behind (in technology, power and its share of the world) offers to
   become the vassal of a much stronger neighbour it is at least decently aligned with (no
-  good/evil opposition, an attitude its leader's pride accepts), and agrees when asked. One being
-  crushed in a war capitulates to the conqueror, whatever it thinks of it ("Vassal states" below).
+  good/evil opposition, an attitude its leader's pride accepts), and agrees when asked. One
+  whose capital an enemy holds long enough must capitulate when asked ("Vassal states" below).
 - **The AI prepares a lifeboat of its own when one is within reach** (the owner's decision,
   2026-12-14, replacing that of 2026-10-21 that it pursue neither the Tower nor the Altar: they
   were solitaire victories then, and are lifeboat wonders since 2026-12-06): the Tower of
@@ -2219,15 +2219,22 @@ ported; the judgement is here. Only what a human could see is read.
   refuses at it, so pride still varies by leader. We never pick a neighbour whose wars would set
   us against a stronger civ next door. Checked every 5 turns; the strongest such neighbour is
   asked first.
-- **Crushed in a war:** at war for 10 turns, the enemy has twice our power, and its war success
-  exceeds ours by three captured cities' worth (two when we have three cities or fewer left).
-  Then we capitulate to the enemy doing the most damage, whatever we think of it. This comes
-  after the peace offer that turn failed.
-- **Asked** to become someone's vassal (by a human or an AI): we agree when the same tests hold.
+- **Forced capitulation** (docs/VASSALS.md, section 7; since 2026-12-31, in place of a hidden rule by
+  which a civilization at half the enemy's power, three cities down, gave up by itself):
+  - *Demanded* at the start of our turn whenever it is due (`vassals::demand`), but not of a loser with
+    two cities or fewer that we can press the conquest of; then we take the cities instead.
+  - *Not sold*: a war in which we hold their capital is not ended for tribute, as one we press
+    (`vassals::holds_capital`; it still ends when we are losing or after 80 turns).
+  - *The capital keeps soldiers in a war*: two beside its guards, and so does a captured capital we hold
+    (`grand_plan::least_garrison`): trained first, not lent, disbanded or sent on a sortie.
+  - *Our lost capital is the army's first target* while it is within reach of the force we have or can
+    build (`campaign::choose_target`; telemetry `military` `retake_capital`). An enemy's war capital is
+    worth 800 more as a target (about eight citizens).
+- **Asked** to become someone's vassal in peace (by a human or an AI): we agree when the same tests
+  hold.
 - **During the ending** none of these: "The Armageddon ending" below.
 - **As the master:** a vassal is taken unless its wars would drag us into one against a stronger
-  civ, a friend or a treaty partner. A capitulation is taken unless the loser has two cities or
-  fewer and we can press the conquest; then we take the cities instead.
+  civ, a friend or a treaty partner.
 - **Humans:** asked on the leader's contact cadence. A human can't be an AI's vassal (rules).
 - **Keep a city, or part with it for good?** (`city_plans.rs`, since 2026-12-28; the owner: a
   vassal is one way among several to pay for an empire, and each way costs what the others would

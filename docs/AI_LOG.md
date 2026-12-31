@@ -21,6 +21,35 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## Capitulation is forced by holding the capital (2026-12-31; rules, kept)
+
+The owner's rule (docs/VASSALS.md, section 7) replaces the AI's own judgement of a lost war (half the
+enemy's power and three cities down: it gave up). Counted before it was built, seeds 1-16, 6
+civilizations, to the end of the game: of 25 capitals taken with cities left to the loser, none was
+retaken in the same war, no loser attacked its lost capital, and 4 had no soldier in them. So the AI
+part came with the rule: soldiers in the capital during a war, the lost capital as the army's first
+target, a bonus for the enemy's, the demand, and no peace for tribute while a hold runs (docs/AI.md,
+"Vassal states").
+
+| 16 games | Before | After |
+|---|---|---|
+| Capitulations | 36 | 15 |
+| Cities taken between civilizations | 374 | 464 |
+| Capitals among them | 48 | 80 |
+| First capitals of a war, taken with cities left | 25 | 42 |
+| ... with no soldier in them | 4 | 1 |
+| ... retaken in the same war | 0 | 2 |
+| Civilizations dead | 23 | 20 |
+
+At its firings: all 15 demands were met. In 9 wars more the capitulation was due but the captor went for
+the last one or two cities (`conquer_instead`); 7 of those losers were eliminated. Where a loser of two
+capitals to two enemies became "another's" vassal, it was the first of the two to finish its hold. No
+civilization escaped to a third.
+
+Read: fewer, later and visible capitulations, more cities fought over. A lost capital is still
+seldom retaken: the loser had 21 soldiers to the captor's 52 at the median. The targeting fires (150
+turns of `retake_capital`), the force is not there.
+
 ## Cheaper Warriors and Slingers, and full squads (2026-12-30; rules, kept)
 
 The owner asked whether squads made it harder to raise an army early. Measured: the hammers of Warriors

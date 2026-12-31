@@ -732,6 +732,7 @@ impl Game {
             self.teams[other].at_war[t] = false;
             self.team_set_raid_side(t, other, RaidSide::None);
             self.team_casus_belli_on_peace(t, other, was_raid);
+            self.capitulation_war_ended(t, other);
 
             for p in self.player_ids() {
                 if self.players[p].team == t || self.players[p].team == other {

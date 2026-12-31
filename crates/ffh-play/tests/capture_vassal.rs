@@ -178,3 +178,35 @@ fn a_capitulation_into_the_puppet_says_so_and_does_it() {
     let players = s.query(&Query::Players).unwrap().to_string();
     assert!(!players.contains(&format!("\"id\":{},", enemy.0)) || players.contains("\"alive\":false"));
 }
+
+/// Foreign affairs' line on the enemy's capital, the demand refused until it is due, and done.
+#[test]
+fn a_capital_held_long_enough_lets_you_demand_capitulation() {
+    let row = |s: &mut Session, enemy: PlayerId| -> Json {
+        let r = s.query(&Query::Players).unwrap();
+        r.get("players").and_then(Json::as_arr).unwrap().iter().find(|p| p.get("id").and_then(Json::as_i64) == Some(enemy.0 as i64)).unwrap().get("capitulation").unwrap().clone()
+    };
+    for (kind, due) in [("capital-held", false), ("capital-due", true)] {
+        let (mut s, st, _asked, _dir) = load(kind, "keep");
+        let enemy = PlayerId(int(&st, "enemy") as u8);
+        let (h, them) = (s.human, s.g.players[enemy].team);
+        let hold = s.g.team_capital_hold(them, s.g.players[h].team).unwrap();
+        let name = ffh_play::view::city_name(&s.g, hold.city.unwrap());
+        let held = if due { hold.need } else { 3 };
+        let j = row(&mut s, enemy);
+        let text = format!("Their capital: {name}. Held: {held} of {} turns.", hold.need);
+        assert_eq!(j.get("text").and_then(Json::as_str), Some(text.as_str()));
+        let n = s.g.teams[them].num_cities;
+        assert_eq!(j.get("calc").unwrap().to_string(), format!("[\"Turns to hold: 5 + {n} {} × 1 = {}.\"]", if n == 1 { "city" } else { "cities" }, hold.need));
+        let demand = j.get("demand").unwrap();
+        assert_eq!(demand.get("enabled").and_then(Json::as_bool), Some(due));
+        let r = s.execute(&Command::DemandCapitulation { team: them });
+        if due {
+            assert!(matches!(r, Ok(CmdOk::Applied { .. })), "{r:?}");
+            assert!(s.g.teams[them].vassal[s.g.players[h].team] && s.g.teams[them].capitulated);
+        } else {
+            assert!(format!("{r:?}").contains(&format!("Held: 3 of {} turns.", hold.need)), "{r:?}");
+            assert!(s.g.at_war(them, s.g.players[h].team));
+        }
+    }
+}

@@ -7,8 +7,8 @@
 //!   pride accepts (its `iVassalRefuseAttitudeThreshold`, one step more willing than FfH's AI,
 //!   which refuses *at* the threshold). Never a neighbour whose wars would set us against someone
 //!   next door who is stronger than we are: the rules make a vassal join its master's wars.
-//! - **Crushed in a war** -- the enemy far stronger, the war going its way city after city, and
-//!   no peace on offer -- capitulate to the one doing the damage, whatever we think of it.
+//! - **Holding an enemy's capital** long enough (`ffh_core::capitulation`) -- demand its
+//!   capitulation, which it cannot refuse ([`demand`]). Nobody offers one.
 //!
 //! - **A vassal of its own cities** (docs/VASSALS.md, section 4): of the cities, at least
 //!   `VASSAL_MIN_CITIES`, that the best plan for the empire hands over (`city_plans::hand_over`;
@@ -43,10 +43,6 @@ const TECHS_BEHIND: i32 = 6;
 const TECHS_BEHIND_PCT: i32 = 40;
 /// ... and our share of the world is below this share (%) of an average civilization's.
 const SHARE_BEHIND_PCT: i32 = 50;
-/// Crushed: the enemy's power is at least this multiple of ours, and its war success exceeds ours
-/// by the worth of this many captured cities (two when we have three cities or fewer left).
-const POWER_CRUSHED: i64 = 2;
-const CITIES_CRUSHED: i32 = 3;
 
 pub fn vassal_item(surrender: bool) -> TradeData {
     let item_type = if surrender { TradeableItem::TRADE_SURRENDER } else { TradeableItem::TRADE_VASSAL };
@@ -133,43 +129,45 @@ pub fn hopeless_vassal(g: &Game, p: PlayerId, master: TeamId) -> Option<&'static
     Some("hopeless")
 }
 
-/// Why `team` would capitulate to `enemy`, or `None`: crushed in the war, whatever it thinks of
-/// the enemy.
-pub fn crushed_by(g: &Game, team: TeamId, enemy: TeamId) -> Option<&'static str> {
-    if !free_civ(g, team) || !free_civ(g, enemy) || !g.at_war(team, enemy) || g.teams[team].ai_at_war_counter[enemy] < 10 {
-        return None;
-    }
-    let ours = g.team_get_power(team, true).max(1) as i64;
-    let theirs = g.team_get_power(enemy, true) as i64;
-    if theirs < ours * POWER_CRUSHED {
-        return None;
-    }
-    let city = g.d.defines.war_success_city_capturing;
-    let cities = if g.teams[team].num_cities <= 3 { CITIES_CRUSHED - 1 } else { CITIES_CRUSHED };
-    if g.teams[enemy].ai_war_success[team] < g.teams[team].ai_war_success[enemy] + cities * city {
-        return None;
-    }
-    Some("crushed")
+/// Does `team` hold `enemy`'s capital towards its capitulation (`ffh_core::capitulation`), due or not yet?
+pub fn holds_capital(g: &Game, team: TeamId, enemy: TeamId) -> bool {
+    g.team_capitulation_bar(enemy, team).is_none() && g.team_capital_hold(enemy, team).is_some_and(|h| h.city.is_some())
 }
 
-/// Asks to become a vassal (once per turn from `diplomacy::manage`, after peace was sought): a
-/// capitulation to the enemy crushing us, else, every 5 turns, vassalage to the strongest
-/// neighbour we are hopelessly behind. Neither once Armageddon has begun, while we can still win
+/// Would `team` rather take the last cities of `enemy` than its capitulation: two or fewer, and it can
+/// (`diplomacy::press_conquest`)?
+fn conquers_instead(g: &Game, team: TeamId, enemy: TeamId) -> bool {
+    g.teams[enemy].num_cities <= 2 && crate::diplomacy::press_conquest(g, team, enemy)
+}
+
+/// Demands every capitulation due to `p`'s team (`ffh_core::capitulation`; once per turn, before the
+/// rest of it is planned), but those of civilizations it can take the last cities of
+/// ([`conquers_instead`]).
+pub fn demand(g: &mut Game, p: PlayerId) {
+    let team = g.players[p].team;
+    if g.players[p].human || !is_team_leader(g, p) {
+        return;
+    }
+    let due: Vec<TeamId> = g.civ_team_ids().filter(|&e| g.team_capitulation_due(e, team)).collect();
+    for e in due {
+        let Some(loser) = team_leader(g, e) else { continue };
+        let take = !conquers_instead(g, team, e);
+        g.tel_decision(p, "capitulation", if take { "demanded" } else { "conquer_instead" }, "capital_held", e.0 as i64, String::new);
+        if take {
+            crate::trace!(g, p, "demands the capitulation of team {:?}", e);
+            g.player_demand_capitulation(p, loser);
+        }
+    }
+}
+
+/// Asks to become a vassal (once per turn from `diplomacy::manage`, after peace was sought): every 5
+/// turns, vassalage to the strongest neighbour we are hopelessly behind. A capitulation is never
+/// offered: the enemy demands it ([`demand`]). Not once Armageddon has begun, while we can still win
 /// ([`crate::ending::stays_free`]). True when we became a vassal.
 pub fn seek(g: &mut Game, p: PlayerId) -> bool {
     let team = g.players[p].team;
     if g.players[p].human || g.team_is_human(team) || g.player_is_barbarian(p) || !is_team_leader(g, p) || !free_civ(g, team) || crate::ending::stays_free(g, p) {
         return false;
-    }
-    // Capitulation: to the enemy that has done us the most damage.
-    let enemy = g
-        .civ_team_ids()
-        .filter(|&e| crushed_by(g, team, e).is_some())
-        .max_by_key(|&e| (g.teams[e].ai_war_success[team], std::cmp::Reverse(e)));
-    if let Some(e) = enemy {
-        if offer(g, p, e, true, "crushed") {
-            return true;
-        }
     }
     if (g.game_turn() + 3 * p.0 as i32) % 5 != 0 {
         return false;
@@ -179,47 +177,44 @@ pub fn seek(g: &mut Game, p: PlayerId) -> bool {
         .filter(|&m| hopeless_vassal(g, p, m).is_some())
         .max_by_key(|&m| (g.team_get_power(m, true), std::cmp::Reverse(m)));
     match master {
-        Some(m) => offer(g, p, m, false, "hopeless"),
+        Some(m) => offer(g, p, m, "hopeless"),
         None => false,
     }
 }
 
-fn offer(g: &mut Game, p: PlayerId, master: TeamId, surrender: bool, why: &'static str) -> bool {
+fn offer(g: &mut Game, p: PlayerId, master: TeamId, why: &'static str) -> bool {
     let Some(to) = team_leader(g, master) else { return false };
-    let item = vassal_item(surrender);
+    let item = vassal_item(false);
     if !g.player_can_trade_item(p, to, &item, true) || !g.player_can_contact(p, to) {
         return false;
     }
     // A human is asked on the leader's contact cadence, not every turn.
-    let contact = if surrender { "CONTACT_PEACE_TREATY" } else { "CONTACT_PERMANENT_ALLIANCE" };
-    if g.players[to].human && !crate::offers::contact_due(g, p, to, contact) {
+    if g.players[to].human && !crate::offers::contact_due(g, p, to, "CONTACT_PERMANENT_ALLIANCE") {
         return false;
     }
     let ours = vec![item];
     let accepted = g.controller(to).consider_offer(g, to, p, &ours, &[]);
-    let kind = if surrender { "capitulate" } else { "vassal" };
-    g.tel_decision(p, "vassal_offer", if accepted { kind } else { "refused" }, why, master.0 as i64, String::new);
-    crate::trace!(g, p, "offers to {} team {:?} ({}): {}", if surrender { "capitulate to" } else { "become the vassal of" }, master, why, if accepted { "accepted" } else { "refused" });
+    g.tel_decision(p, "vassal_offer", if accepted { "vassal" } else { "refused" }, why, master.0 as i64, String::new);
+    crate::trace!(g, p, "offers to become the vassal of team {:?} ({}): {}", master, why, if accepted { "accepted" } else { "refused" });
     if accepted {
         g.implement_deal(p, to, &ours, &[], false);
     }
-    // Accepted: a vassal now, or gone into a puppet of its civilization (docs/VASSALS.md, 5.4).
-    accepted && (g.team_is_a_vassal(g.players[p].team) || !g.players[p].alive)
+    accepted && g.team_is_a_vassal(g.players[p].team)
 }
 
 /// `consider_offer` for a deal in which we would become `from`'s vassal (`we_give` holds the
-/// vassal or capitulation item): agree when the same judgement would have us ask. `None` when the
-/// deal is not of that kind. `tel`: record the decision in telemetry (not for a preview).
+/// vassal or capitulation item): agree when the same judgement would have us ask, and to every
+/// capitulation that is due (`ffh_core::capitulation`). `None` when the deal is not of that kind. `tel`: record the decision in telemetry (not for a preview).
 pub fn agree(g: &Game, p: PlayerId, from: PlayerId, we_give: &[TradeData], tel: bool) -> Option<bool> {
     let item = we_give.iter().find(|t| is_vassal_item(t))?;
     if g.players[p].human || !we_give.iter().all(|t| is_vassal_item(t) || t.item_type == TradeableItem::TRADE_PEACE_TREATY) {
         return Some(false);
     }
     let master = g.players[from].team;
-    let yes = if crate::ending::stays_free(g, p) {
+    let yes = if item.item_type == TradeableItem::TRADE_SURRENDER {
+        g.team_capitulation_due(g.players[p].team, master)
+    } else if crate::ending::stays_free(g, p) {
         false
-    } else if item.item_type == TradeableItem::TRADE_SURRENDER {
-        crushed_by(g, g.players[p].team, master).is_some()
     } else {
         hopeless_vassal(g, p, master).is_some()
     };
@@ -255,7 +250,7 @@ pub fn accept_master(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeDa
                 break;
             }
         }
-    } else if g.teams[them].num_cities <= 2 && crate::diplomacy::press_conquest(g, team, them) {
+    } else if conquers_instead(g, team, them) {
         yes = false;
         why = "conquer_instead";
     }
@@ -397,7 +392,7 @@ mod tests {
         let (ts, tw) = (g.players[strong].team, g.players[weak].team);
         assert_eq!(hopeless_vassal(&g, weak, ts), Some("hopeless"));
         assert_eq!(hopeless_vassal(&g, strong, tw), None, "the strong side is not behind");
-        assert!(offer(&mut g, weak, ts, false, "hopeless"));
+        assert!(offer(&mut g, weak, ts, "hopeless"));
         assert!(g.teams[tw].vassal[ts] && !g.teams[tw].capitulated);
     }
 
@@ -425,24 +420,32 @@ mod tests {
     }
 
     #[test]
-    fn a_crushed_civ_capitulates_whatever_its_alignment() {
+    fn a_capital_held_long_enough_is_a_capitulation_whatever_the_alignment() {
         let (mut g, strong, weak) = hopeless_pair();
         let (ts, tw) = (g.players[strong].team, g.players[weak].team);
         g.players[weak].alignment = Some(AlignmentType::ALIGNMENT_EVIL);
         g.team_declare_war(ts, tw, true, None);
-        assert_eq!(crushed_by(&g, tw, ts), None, "a war that has just begun");
-        g.teams[tw].ai_at_war_counter[ts] = 12;
-        g.teams[ts].ai_war_success[tw] = 25;
-        g.teams[tw].ai_war_success[ts] = 2;
-        assert_eq!(crushed_by(&g, tw, ts), Some("crushed"));
-        // A last city the conqueror can take is taken, not accepted as a vassal.
-        let surrender = [vassal_item(true)];
-        assert!(!crate::diplomacy::consider_offer(&g, strong, weak, &surrender, &[]));
         g.player_found(weak, 17, 8);
         g.player_found(weak, 14, 8);
-        assert!(g.teams[tw].num_cities >= 3);
-        assert!(crate::diplomacy::consider_offer(&g, strong, weak, &surrender, &[]));
-        assert!(offer(&mut g, weak, ts, true, "crushed"));
+        let capital = g.player_get_capital_city(weak).unwrap();
+        g.city_set_population(capital, 5); // (A city of size 1 is razed.)
+        g.player_acquire_city(strong, capital, true, false, true);
+        let surrender = [vassal_item(true)];
+        assert!(holds_capital(&g, ts, tw) && !holds_capital(&g, tw, ts));
+        let need = g.team_capital_hold(tw, ts).unwrap().need;
+        g.teams[tw].war_capitals.0[0].held = need - 1;
+        demand(&mut g, strong);
+        assert!(g.at_war(ts, tw), "a turn short");
+        assert!(!crate::diplomacy::consider_offer(&g, weak, strong, &[], &surrender));
+        g.teams[tw].war_capitals.0[0].held = need;
+        assert!(crate::diplomacy::consider_offer(&g, weak, strong, &[], &surrender));
+        // The last two cities a conqueror can take are taken, not accepted as a vassal.
+        assert_eq!(g.teams[tw].num_cities, 2);
+        assert!(crate::diplomacy::press_conquest(&g, ts, tw));
+        demand(&mut g, strong);
+        assert!(g.at_war(ts, tw));
+        g.players[strong].power = 150;
+        demand(&mut g, strong);
         assert!(g.teams[tw].vassal[ts] && g.teams[tw].capitulated && !g.at_war(ts, tw));
     }
 

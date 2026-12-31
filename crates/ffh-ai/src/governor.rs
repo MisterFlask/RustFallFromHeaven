@@ -79,7 +79,7 @@ pub fn decide(g: &Game, c: CityId) -> Option<(Choice, &'static str)> {
             return Some((Choice::Train(u, UnitAIType::UNITAI_CITY_DEFENSE), "governor_garrison"));
         }
     }
-    // The garrison ordered from outside (grand_plan.rs).
+    // The garrison ordered from outside, or that of a city that decides a war (grand_plan.rs).
     if crate::grand_plan::garrison_short(g, c) {
         if let Some(u) = prod::best_unit(g, c, Role::Defense) {
             return Some((Choice::Train(u, UnitAIType::UNITAI_CITY_DEFENSE), "ordered_garrison"));

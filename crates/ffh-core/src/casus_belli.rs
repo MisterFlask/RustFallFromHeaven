@@ -277,6 +277,7 @@ impl Game {
         self.teams[other].war_standing[t] = b;
         self.teams[t].casus_belli[other] = None;
         self.teams[other].casus_belli[t] = None;
+        self.capitulation_war_began(t, other);
     }
 
     /// Teams `t` and `other` enter a raid war: the casus belli of `ctx` (none with the

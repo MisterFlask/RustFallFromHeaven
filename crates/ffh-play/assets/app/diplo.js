@@ -23,6 +23,7 @@ import { hd2dSkin, isoIcon, isoCivicIcon } from "./isoui.js";
 import { openModal, ask } from "./modals.js";
 import { infoTip, leaderTip, traitsText, partsList } from "./infotips.js";
 import { tip } from "./tips.js";
+import { calcText } from "./calc.js";
 import { run } from "./commands.js";
 import { openTroops, troopsLabel } from "./crusade.js";
 import { openVassals } from "./vassals.js";
@@ -79,7 +80,7 @@ export async function openDiplomacy() {
           "tr",
           { class: p.alive ? "" : "dead", "data-player": p.id, "data-realm": tname("CivilizationType", p.civ) },
           h("td", { tip: leaderTip(p.leader, p.leader_now, p.name) }, h("div.leader-cell", leaderPortrait(p.leader, { size: PORTRAIT.medium }), h("div", h("b", p.name), h("div.dim", who)))),
-          h("td.relations", relation.flatMap((x, i) => (i ? [", ", x] : [x])), cbRowNodes(p), deals.length ? h("div.treaties.dim", deals) : null),
+          h("td.relations", relation.flatMap((x, i) => (i ? [", ", x] : [x])), cbRowNodes(p), capitalLine(p), deals.length ? h("div.treaties.dim", deals) : null),
           attitude,
           h("td.alignment", p.alignment !== null && p.alignment !== undefined ? dname("AlignmentType", p.alignment) : h("span.dim", "-"), h("div.dim", p.state_religion !== null && p.state_religion !== undefined ? dname("ReligionType", p.state_religion) : "no state religion")),
           h("td.num", h("span.score-label", "Score "), scoreText(p.score)),
@@ -95,6 +96,7 @@ export async function openDiplomacy() {
             p.alive && p.vassal_of_us
               ? h("button.small", { "data-manage-vassal": p.id, onclick: () => openVassals().then(load) }, "Manage…")
               : null,
+            p.capitulation?.demand ? demandButton(p, load) : null,
             offersWar(p) ? h("button.small.danger", { "data-war": p.team, onclick: () => declareWar(p).then(load) }, "Declare war") : null,
             offersRaid(p) ? raidButton(p, load) : null,
           ),
@@ -325,6 +327,32 @@ function cbRowNodes(p) {
   return cbRowLines(p).map((l) =>
     l.keyword ? h("div.casus-belli-line", { "data-casus-belli": p.team }, chippedLine(l.text, p.casus_belli?.reminders)) : h("div.war-standing", { "data-standing": p.team }, l.text),
   );
+}
+
+/** The row's line on an enemy's capital (docs/VASSALS.md, section 7): the turns held, with the
+ *  calculation of the turns needed. */
+function capitalLine(p) {
+  const c = p.capitulation;
+  return c ? h("div.capital-hold", { "data-capital-hold": p.team }, calcText("span", c.text, c.calc)) : null;
+}
+
+/** Foreign affairs' `Demand capitulation`, while your side holds their capital: disabled with its
+ *  reason until it is due. */
+function demandButton(p, load) {
+  const d = p.capitulation.demand;
+  return h(
+    "button.small.primary",
+    { "data-demand": p.team, disabled: !d.enabled, tip: () => (d.enabled ? d.lines.map((t) => h("div", t)) : h("div.warn.why", d.why)), onclick: () => demandCapitulation(p).then(load) },
+    "Demand capitulation",
+  );
+}
+
+async function demandCapitulation(p) {
+  const v = await ask("Demand capitulation?", p.capitulation.demand.lines.map((t) => h("p", t)), [
+    { label: "Demand capitulation", value: true, primary: true },
+    { label: "Cancel", value: null },
+  ]);
+  if (v) await run({ c: "demand_capitulation", team: p.team });
 }
 
 /** Foreign affairs' `Declare a raid` (docs/RAIDS.md, 13.14): disabled with the refusal's reason
