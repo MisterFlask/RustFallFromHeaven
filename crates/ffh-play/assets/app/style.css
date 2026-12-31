@@ -121,6 +121,8 @@ button.danger, button.small.danger { border-color: var(--c-crimson); color: var(
 #end-turn.blocked:not(:disabled) { flex-wrap: wrap; justify-content: center; color: var(--c-ash); }
 #end-turn .end-turn-why { flex: 1 1 100%; display: block; font-size: 11px; line-height: 13px; color: var(--c-scarlet); white-space: normal; text-transform: none; letter-spacing: 0; font-weight: 400; }
 button.small { padding: 0 6px; font-size: 13px; }
+/* A message's links to its battle stay together (engagements.js). */
+.battle-links { display: inline-block; white-space: nowrap; margin-left: 0.3em; }
 button.link { background: none; border: none; color: var(--link); padding: 0; text-decoration: underline; box-shadow: none; }
 input, select, textarea { background: var(--c-void); border-color: var(--c-iron); color: var(--c-bone); }
 kbd { font: 11px var(--mono); color: var(--dim); border: 1px solid var(--line); padding: 0 3px; margin-left: 6px; }

@@ -626,8 +626,16 @@ html.iso.hd2d :is(#rituals, #doom-events) .ritual-row .ritual-l1, html.iso.hd2d 
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
     backdrop-filter: blur(8px);
   }
-  /* Both at once: a failing seal hangs under the rituals. */
-  html.iso.hd2d #top:has(> #rituals.has-rows) > #doom-events.has-rows { top: 98px; }
+  /* Both at once: side by side in the one row, so the city under them keeps its plate; stacked in
+     a window too narrow for two. */
+  @media (min-width: 1180px) {
+    html.iso.hd2d #top:has(> #doom-events.has-rows) > #rituals.has-rows { left: calc(50% - 4px); transform: translateX(-100%); max-width: calc(50vw - 264px); }
+    html.iso.hd2d #top:has(> #rituals.has-rows) > #doom-events.has-rows { left: calc(50% + 4px); transform: none; max-width: calc(50vw - 330px); }
+  }
+  @media (max-width: 1179.98px) {
+    html.iso.hd2d #top:has(> #rituals.has-rows) > #doom-events.has-rows { top: 98px; }
+    html.iso.hd2d body:has(#top > #rituals.has-rows):has(#top > #doom-events.has-rows) #toasts { top: 148px; }
+  }
 
   /* 2. Top-left hanging faction pennant (Proposal C signature) */
   html.iso.hd2d #hd-pennant {
@@ -938,6 +946,8 @@ html.iso.hd2d :is(#rituals, #doom-events) .ritual-row .ritual-l1, html.iso.hd2d 
     html.iso.hd2d .iso-gallery.dense button.unit-chip.portrait,
     html.iso.hd2d .iso-gallery.dense button.unit-chip.portrait:hover:not([disabled]) { width: 34px; height: 38px; }
     html.iso.hd2d .iso-gallery.dense .unit-chip.portrait .figure { zoom: 0.71; }
+    html.iso.hd2d .iso-gallery.dense .unit-chip .chip-mark { width: 12px; height: 12px; }
+    html.iso.hd2d body .iso-gallery.dense button.promotion-badge:not([disabled]) { width: 16px; height: 16px; font-size: 13px; }
   }
   /* Wide enough for a unit's battle line. */
   @media (min-width: 1200px) {
@@ -1022,7 +1032,6 @@ html.iso.hd2d :is(#rituals, #doom-events) .ritual-row .ritual-l1, html.iso.hd2d 
   html.iso.hd2d #toasts { top: 56px; left: 50%; right: auto; transform: translateX(-50%); max-width: 520px; }
   /* under the rituals' and seals' ribbons while they show */
   html.iso.hd2d body:has(#top > :is(#rituals, #doom-events).has-rows) #toasts { top: 98px; }
-  html.iso.hd2d body:has(#top > #rituals.has-rows):has(#top > #doom-events.has-rows) #toasts { top: 148px; }
 }
 
 @property --hd-more { syntax: "<length>"; inherits: false; initial-value: 0px; }

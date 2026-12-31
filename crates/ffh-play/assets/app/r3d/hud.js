@@ -513,7 +513,7 @@ function drawHudParts(r3d, cam) {
     }
     // A dark owner disc (the barbarian #5a1010) gets a light rim and light digit text, so the size
     // never reads as dark-on-dark (F14); mid/bright owner colours keep the dark digit.
-    const darkDisc = hexLum(col) < 0.2;
+    const darkDisc = hexLum(col) < 0.32;
     if (darkDisc && !block) {
       g.lineWidth = 1.2;
       g.strokeStyle = "#c8b89a";
