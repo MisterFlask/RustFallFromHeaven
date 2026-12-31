@@ -704,7 +704,7 @@ export function renderTechSidebar(
       h(
         "div.ti-cost-top",
         h("span.ti-cost-main", flask, h("b", String(x.cost)), h("span.dim", "research")),
-        displayTurns !== null ? h("span.ti-cost-turns", h("b", turns(displayTurns)), rate ? h("span.dim", ` at ${rate}/t`) : null) : null,
+        displayTurns !== null ? h("span.ti-cost-turns", h("b", turns(displayTurns)), rate ? h("span.dim", ` at ${rate}/turn`) : null) : null,
       ),
       progBar,
       modLine,
@@ -712,23 +712,23 @@ export function renderTechSidebar(
     );
   }
 
-  // Primary action buttons
+  // Primary action buttons; the current research takes no order.
   let actions = null;
-  if (!x.has) {
+  if (!x.has && !x.researching) {
     // (A tech the rules bar, itself or on the way to it, takes no order.)
     const barred = orderBarred(byId, x.tech);
-    const resLabel = x.researching ? "Currently researching" : barred ? "Cannot be researched" : missingPrereqs > 0 ? `Research path (${chain.length})` : "Research now";
-    const inQueue = has(x.queued) || x.researching;
+    const resLabel = barred ? "Cannot be researched" : missingPrereqs > 0 ? `Research path (${chain.length})` : "Research now";
+    const inQueue = has(x.queued);
     actions = h(
       "div.ti-actions",
       h(
         "button.primary",
-        { type: "button", disabled: x.researching || barred, "data-tech-action": "research", onclick: () => onResearch(x.tech) },
+        { type: "button", disabled: barred, "data-tech-action": "research", onclick: () => onResearch(x.tech) },
         resLabel,
       ),
       h(
         "button",
-        { type: "button", disabled: x.researching || barred, "data-tech-action": "queue", onclick: () => onQueue(x.tech) },
+        { type: "button", disabled: barred, "data-tech-action": "queue", onclick: () => onQueue(x.tech) },
         inQueue ? "Queued" : "Add to queue",
       ),
     );

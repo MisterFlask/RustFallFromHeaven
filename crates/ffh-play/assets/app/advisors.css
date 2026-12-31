@@ -300,14 +300,18 @@ html.iso.hd2d .trade-item.on .trade-value { color: #fff8de; }
 
 /* The city roster pairs each settlement with the unit or building under way. */
 html.iso.hd2d .modal[data-tag="cities"] { width: min(1100px, 100%); }
-html.iso.hd2d .city-entry { display: inline-flex; align-items: center; gap: 10px; }
+html.iso.hd2d .city-entry { display: flex; align-items: center; gap: 10px; }
 html.iso.hd2d .city-entry .settlement { flex: none; filter: drop-shadow(0 2px 3px #000a); }
 html.iso.hd2d .city-entry b { font-size: 17px; font-weight: 600; color: #f7e5b9; }
-html.iso.hd2d .city-entry .dim { font-size: 14px; }
+html.iso.hd2d .city-entry .capital { margin-left: 7px; vertical-align: -1px; }
+html.iso.hd2d .city-entry .dim { font-size: 14px; white-space: nowrap; }
 html.iso.hd2d .city-size { font-size: 18px; font-weight: 600; }
 html.iso.hd2d .city-order { width: 23%; }
 html.iso.hd2d .city-grows { white-space: nowrap; }
-html.iso.hd2d .modal[data-tag="cities"] .perk-rule { font-size: 14px; color: #b9c7d9; }
+html.iso.hd2d .modal[data-tag="cities"] .perk { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 10px; align-items: center; }
+html.iso.hd2d .modal[data-tag="cities"] .perk-heading { display: contents; }
+html.iso.hd2d .modal[data-tag="cities"] .perk-icon { grid-row: 1 / span 2; }
+html.iso.hd2d .modal[data-tag="cities"] .perk-rule { grid-column: 2; font-size: 14px; color: #b9c7d9; }
 html.iso.hd2d .modal[data-tag="cities"] td:first-child { min-width: 190px; }
 html.iso.hd2d .modal[data-tag="cities"] td:nth-child(2) { width: 37%; }
 @media (max-width: 850px) {
@@ -346,10 +350,12 @@ html.iso.hd2d .modal[data-tag="cities"] td:nth-child(2) { width: 37%; }
 html.iso.hd2d .modal[data-tag="civics"] { width: min(1200px, 100%); }
 html.iso.hd2d .civics { grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; }
 html.iso.hd2d .civic-option { min-width: 0; gap: 5px; }
-html.iso.hd2d .civic-option h4 { min-height: 40px; }
+html.iso.hd2d .civic-option h4 { min-height: 40px; gap: 8px; }
+html.iso.hd2d .civic-option h4 .head-icon { margin: 0; }
 html.iso.hd2d .civic-option button.civic { min-height: 48px; font-size: 15px; padding: 4px 8px; }
 html.iso.hd2d .civic-option .civic-text .dim { font-size: 13px; line-height: 1.15; }
 html.iso.hd2d .civic-option button.civic:disabled { color: #939db2; }
+html.iso.hd2d .modal .civic-option button.civic:disabled .dim { color: #7d879c; }
 html.iso.hd2d .civic-option button.civic.current:not(.chosen) {
   color: #e2f3d8; background: linear-gradient(100deg, #264638, #152b29) padding-box;
   border-color: #72aa77; border-image: none;
@@ -357,9 +363,14 @@ html.iso.hd2d .civic-option button.civic.current:not(.chosen) {
 html.iso.hd2d .civic-option button.civic.current .dim { color: #b2d8b2; }
 html.iso.hd2d .civic-option button.civic.chosen .dim { color: #fff5c8; }
 html.iso.hd2d .civic-summary {
-  position: sticky; bottom: 0; margin: 10px 0 -4px; padding: 10px; z-index: 1; font-size: 15px;
-  background: #0b1120fa; border-top: 1px solid var(--hd-line); box-shadow: 0 -6px 10px #06091280;
+  position: sticky; bottom: -8px; margin: 10px 0 -8px; padding: 10px; z-index: 1; font-size: 15px;
+  background: #0b1120; border-top: 1px solid var(--hd-line); box-shadow: 0 -6px 10px #06091280;
   max-height: 40vh; overflow-y: auto;
+}
+@media (min-width: 761px) {
+  /* Room for a pick's two lines, so that the dialog stays where it is on the first pick. */
+  html.iso.hd2d .civic-summary { min-height: 63px; align-content: center; }
+  html.iso.hd2d .civic-rule-change:has(> div) { display: flex; flex-wrap: wrap; column-gap: 28px; }
 }
 @media (max-width: 760px) {
   html.iso.hd2d .civics { grid-template-columns: minmax(0, 1fr); }
@@ -368,8 +379,9 @@ html.iso.hd2d .civic-summary {
   html.iso.hd2d .civic-option button.civic { font-size: 14px; gap: 5px; padding: 4px; }
   html.iso.hd2d .civic-summary { font-size: 14px; max-height: 26vh; }
 }
-html.iso.hd2d [data-tag="religion"] tr.state { background: linear-gradient(90deg, #48355f, transparent); box-shadow: inset 3px 0 #f6cb75; }
+html.iso.hd2d .modal[data-tag="religion"] table.scores tr.state { background: linear-gradient(90deg, #48355f, transparent); box-shadow: inset 3px 0 #f6cb75; }
 html.iso.hd2d [data-tag="religion"] tr.state td { color: var(--hd-gold-lt); }
+html.iso.hd2d [data-tag="religion"] table.scores + button { margin-top: 12px; }
 html.iso.hd2d [data-tag="religion"] td:first-child { font-size: 17px; font-weight: 600; }
 html.iso.hd2d [data-tag="religion"] td:first-child canvas { vertical-align: middle; margin-right: 10px; }
 html.iso.hd2d [data-tag="religion"] tr td:nth-child(4) { font-size: 17px; }
@@ -571,13 +583,23 @@ html.iso.hd2d .techtree .tree-queue-chip { display: inline-flex; gap: 6px; align
 html.iso.hd2d .techtree .tree-search-hit { display: flex; align-items: center; gap: 6px; flex: none; }
 html.iso.hd2d .techtree .tree-search-hit .dim { margin-left: auto; white-space: nowrap; }
 html.iso.hd2d .techtree .tree-search-results { min-width: min(306px, 95vw); }
-html.iso.hd2d .techtree [data-school="TECHLANE_ARCANE"] { --school: url("title/observatory.webp"); --school-color: #c2a5ff; }
-html.iso.hd2d .techtree [data-school="TECHLANE_WILD"] { --school: url("title/ljosalfar.webp"); --school-color: #8cc487; }
-html.iso.hd2d .techtree [data-school="TECHLANE_FAITH"] { --school: url("title/temple.webp"); --school-color: #ffda86; }
-html.iso.hd2d .techtree [data-school="TECHLANE_MERCANTILE"] { --school: url("title/harbor.webp"); --school-color: #89d5ed; }
-html.iso.hd2d .techtree [data-school="TECHLANE_ARTIFICE"] { --school: url("title/luchuirp.webp"); --school-color: #e6a164; }
-html.iso.hd2d .techtree [data-school="TECHLANE_STEEL"] { --school: url("title/camp.webp"); --school-color: #ec8e70; }
-html.iso.hd2d .techtree [data-school="TECHLANE_CAVALRY"] { --school: url("title/hippus.webp"); --school-color: #dfc4a0; }
+html.iso.hd2d :is(.techtree, .tech-discovery) [data-school="TECHLANE_ARCANE"] { --school: url("title/observatory.webp"); --school-color: #c2a5ff; }
+html.iso.hd2d :is(.techtree, .tech-discovery) [data-school="TECHLANE_WILD"] { --school: url("title/ljosalfar.webp"); --school-color: #8cc487; }
+html.iso.hd2d :is(.techtree, .tech-discovery) [data-school="TECHLANE_FAITH"] { --school: url("title/temple.webp"); --school-color: #ffda86; }
+html.iso.hd2d :is(.techtree, .tech-discovery) [data-school="TECHLANE_MERCANTILE"] { --school: url("title/harbor.webp"); --school-color: #89d5ed; }
+html.iso.hd2d :is(.techtree, .tech-discovery) [data-school="TECHLANE_ARTIFICE"] { --school: url("title/luchuirp.webp"); --school-color: #e6a164; }
+html.iso.hd2d :is(.techtree, .tech-discovery) [data-school="TECHLANE_STEEL"] { --school: url("title/camp.webp"); --school-color: #ec8e70; }
+html.iso.hd2d :is(.techtree, .tech-discovery) [data-school="TECHLANE_CAVALRY"] { --school: url("title/hippus.webp"); --school-color: #dfc4a0; }
+html.iso.hd2d .tech-discovery [data-school="general"] { --school: url("title/charts.webp"); }
+
+/* A discovery stands on its lane's painting, as in the tree's details. */
+html.iso.hd2d .tech-discovery .discovery-title {
+  justify-content: flex-start; gap: 18px; margin: -8px -16px 12px; padding: 20px 26px;
+  border-bottom: 1px solid var(--hd-line); text-shadow: 0 2px 4px #000;
+  background: linear-gradient(90deg, #090e1cf2 2%, #0a1223d9 max(34%, 240px), #07102366 max(70%, 360px), transparent),
+    linear-gradient(0deg, #090d1c8c, transparent 38%), var(--school, none) right 45% / cover;
+}
+html.iso.hd2d .tech-discovery .tech-verse { border: 0; padding-block: 6px 4px; }
 html.iso.hd2d .modal.techtree .tree-lanes-bar { gap: 6px; }
 html.iso.hd2d .modal.techtree button.tree-lane-pill {
   font-size: 14px; padding: 4px 10px; color: var(--school-color, var(--hd-ink));
@@ -594,10 +616,12 @@ html.iso.hd2d .tree button.tech .tech-name {
   color: #fff6de; font-size: 15px; line-height: 1.04; max-width: 100%; white-space: normal; text-align: left;
 }
 html.iso.hd2d .tree button.tech:is(.has,.queued,.inspired-target) .tech-name { max-width: calc(100% - 17px); }
+html.iso.hd2d .tree button.tech:has(> .tech-pct) .tech-name { max-width: calc(100% - 32px); }
+html.iso.hd2d .tree button.tech:is(.queued,.inspired-target):has(> .tech-pct) .tech-name { max-width: calc(100% - 50px); }
 html.iso.hd2d .tree button.tech .tech-origin { font-size: 13px; color: #c5d5ce; }
 html.iso.hd2d .tree button.tech .tech-sub { font-size: 13px; gap: 3px; line-height: 14px; color: #e0dfdf; }
 html.iso.hd2d .tree button.tech .tech-bar { left: 0; height: 4px; }
-html.iso.hd2d .tree button.tech .tech-pct { bottom: 6px; color: #e4f4ff; font-weight: 600; }
+html.iso.hd2d .tree button.tech .tech-pct { font-size: 13px; color: #e4f4ff; font-weight: 600; }
 html.iso.hd2d .tree button.tech.has { background: linear-gradient(100deg, #162c2a, #153022); border-color: #659968; gap: 5px; }
 html.iso.hd2d .tree button.tech.has .tech-name { color: #d8f2d1; }
 html.iso.hd2d .tree button.tech.has .tech-check { border-color: #96df91; }
@@ -648,8 +672,9 @@ html.iso.hd2d .ti-sidebar .ti-head-row .ti-mobile-close {
 @media (max-width: 620px) {
   html.iso.hd2d .techtree .tree-controls { width: 100%; }
   html.iso.hd2d .techtree .ti-mobile-btn { align-items: center; justify-content: center; }
-  html.iso.hd2d .techtree .tree-zoom button { min-width: 32px; font-size: 14px; }
-  html.iso.hd2d .techtree .tree-zoom-now { min-width: 34px; }
+  html.iso.hd2d .modal.techtree .research-head .tree-zoom button { flex: none; min-width: 38px; font-size: 14px; }
+  html.iso.hd2d .techtree .tree-zoom-now { display: none; }
+  html.iso.hd2d .techtree .tree-legend-swatches { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
   html.iso.hd2d .techtree .tree-current-pill { font-size: 14px; }
   html.iso.hd2d .techtree .research-state { gap: 5px; font-size: 13px; }
   html.iso.hd2d .techtree .research-bar-left :is(.tree-queue-strip,.inspiration-line) {
@@ -733,6 +758,13 @@ html.iso.hd2d .doom-hidden [data-threshold] {
   html.iso.hd2d .doom-counter + .doom-line { font-size: 18px; }
   html.iso.hd2d .doom-summary > :is(.doom-boats,.doom-races) { padding: 8px 10px; }
 }
+
+/* Achievements: the name first, then what earns it; an empty meter keeps its track. */
+html.iso.hd2d .ach-card:not(.done) { border-color: var(--hd-faint); background: var(--hd-strip); }
+html.iso.hd2d .ach-card .ach-name { font-weight: 600; }
+html.iso.hd2d .ach-card:not(.done) .ach-name { color: var(--hd-ink); }
+html.iso.hd2d .ach-card .ach-text { color: #b9c7d9; }
+html.iso.hd2d .ach-meter { height: 7px; background: #040915; box-shadow: inset 0 0 0 1px #314057; }
 
 /* The smaller rosters use the same figures, buildings and homes as the map. */
 html.iso.hd2d .modal[data-tag="armies"],

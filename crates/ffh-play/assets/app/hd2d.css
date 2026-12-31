@@ -1250,6 +1250,7 @@ html.iso.hd2d .modal.techtree > .modal-head h2 { font-size: 20px; line-height: 2
 html.iso.hd2d .modal.techtree .research-head { background: rgba(12, 17, 29, 0.95); border-bottom-color: var(--hd-faint); }
 html.iso.hd2d .modal.techtree .tree-search-input { background: rgba(7, 10, 18, 0.9); border-color: var(--hd-line); color: var(--hd-ink); border-radius: 5px; }
 html.iso.hd2d .modal.techtree .tree-scroll { background: radial-gradient(ellipse at 35% 30%, rgba(22, 32, 54, 0.55), rgba(8, 11, 20, 0.96)); border: 0; border-radius: 0; }
+html.iso.hd2d .modal.techtree .tree-wrap { --tree-fade: rgba(8, 11, 20, 0.85); }
 html.iso.hd2d .modal.techtree .tree-lanes-bar { background: rgba(10, 14, 24, 0.82); border-bottom-color: var(--hd-faint); }
 html.iso.hd2d .modal.techtree .tree-legend { background: rgba(10, 14, 24, 0.9); border-top-color: var(--hd-faint); color: var(--hd-dim); }
 html.iso.hd2d .modal.techtree button.tree-lane-pill,

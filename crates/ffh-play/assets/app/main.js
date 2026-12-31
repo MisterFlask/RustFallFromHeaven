@@ -44,7 +44,7 @@ import { endTurn, sending } from "./commands.js";
 import { h, $, toast, compactScreen, setErrorHook, errorText } from "./dom.js";
 import { dname, turns, me, tname, info, cityGrowthText } from "./state.js";
 import { look, loadLook, setLookData, rendererChoice, decorate, undecorate } from "./look.js";
-import { setIsoSkin, isoSkin, hd2dSkin, renderCityPanel, settlementIcon, queueIcon } from "./isoui.js";
+import { setIsoSkin, isoSkin, hd2dSkin, renderCityPanel, settlementIcon, queueIcon, isoIcon } from "./isoui.js";
 import { music } from "./music.js";
 import { openFormVassal, openVassals } from "./vassals.js";
 
@@ -443,7 +443,7 @@ function citiesList() {
               h(
                 "tr.clickable",
                 { onclick: () => (closeTag("cities"), mapView.centerOn(c.x, c.y), openCity(c.id)) },
-                h("td.city-name", h("span.city-entry", hd2dSkin() ? settlementIcon(c) : null, h("b", `${c.capital ? "★ " : ""}${c.name}`, c.outpost ? h("span.dim", " outpost") : null))),
+                h("td.city-name", h("span.city-entry", hd2dSkin() ? settlementIcon(c) : null, h("b", c.capital && !hd2dSkin() ? "★ " : null, c.name, c.capital && hd2dSkin() ? isoIcon("capital", { px: 16, cls: "capital", title: "Capital" }) : null, c.outpost ? h("span.dim", " outpost") : null))),
                 h("td", c.perk ? perkView(c.perk) : (c.specialty ?? "—")),
                 h("td.city-size", String(c.size)),
                 h("td.city-order", c.production ? h("span.city-entry", hd2dSkin() ? queueIcon(c.production) : null, h("span", dname(["UnitType", "BuildingType", "ProjectType", "ProcessType"][c.production.order], c.production.type), h("span.dim", ` (${turns(c.production.turns)})`))) : c.outpost ? h("span", { class: c.outpost.lane === "open" ? "" : "warn" }, c.outpost.text ?? "") : h("span.warn", "nothing")),

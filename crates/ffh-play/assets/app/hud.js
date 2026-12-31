@@ -314,7 +314,7 @@ export function renderTop() {
   const items = [
     h(
       "span.stat.gold",
-      { tip: () => goldTip(m), role: "group", "aria-label": `Gold ${m.gold}, ${signed(m.gold_rate)} a turn` },
+      { tip: () => goldTip(m), role: "group", "aria-label": `Gold ${m.gold}, ${signed(m.gold_rate)} per turn` },
       ic("icon16/gold", "¤", "Gold", ".gold"),
       tweenNum("gold", m.gold),
       small(rate(m.gold_rate), m.gold_rate < 0 ? ".warn" : ".dim"),
@@ -627,7 +627,7 @@ export function goldTip(m) {
   const b = goldBreakdown(m.gold_parts);
   const sum = (l) => l.reduce((n, [, g]) => n + g, 0);
   return [
-    h("div.tip-title", `Gold ${m.gold} (${m.gold_rate >= 0 ? "+" : ""}${m.gold_rate} a turn)`),
+    h("div.tip-title", `Gold ${m.gold} (${m.gold_rate >= 0 ? "+" : ""}${m.gold_rate} per turn)`),
     b
       ? partsList([
           { head: "Income", total: `+${sum(b.income)}`, rows: b.income },

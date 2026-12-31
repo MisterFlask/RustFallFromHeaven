@@ -878,7 +878,8 @@ small screens the button beside the current research expands the queue, Inspired
 and Wonders when present. **Details** opens the selected technology.
 
 - *Click a tech to inspect it*: the sidebar at the right shows its lane, cost and turns, effects,
-  verse and unlocks, with the research and queue buttons. A click on a unit, building, civic,
+  verse and unlocks, with the research and queue buttons (none for a tech known or being
+  researched). A click on a unit, building, civic,
   resource, promotion, spell or ritual there opens its own pane beside the sidebar, and a link in
   that pane the next one; a trail at the top goes back.
 - *Two buttons along a card's bottom edge* (`techActs` in empire.js), shown while the card is

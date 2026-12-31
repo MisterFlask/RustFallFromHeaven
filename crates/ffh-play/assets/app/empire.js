@@ -381,6 +381,9 @@ let treeZoom = treeZoomSaved();
  *  the same two). */
 const ACTS_ZOOM = 0.65;
 
+/** The `data-school` of tree lane `ln` (`treeLayout`): its painting and colour in advisors.css. */
+const school = (ln) => (ln?.lane == null ? "general" : tname("TechLaneType", ln.lane));
+
 /** A tech's research cost for its box: the research icon and the number (the word in the flat look). */
 function costLabel(cost) {
   const icon = isoSkin() ? isoIcon("research", { px: 16, cls: "tech-cost-icon" }) : null;
@@ -391,12 +394,13 @@ function costLabel(cost) {
 export function openDiscovery({ tech, level }, chooseNext) {
   const name = dname("TechType", tech);
   const effects = h("div.discovery-effects", { "aria-live": "polite" }, "Loading effects…");
+  const heading = h("div.discovery-title", techIcon(tech, 64), h("h3", level > 1 ? name + " " + level : name));
   const m = openModal({
     title: "Technology discovered",
     tag: "discovery",
     className: "tech-discovery",
     body: [
-      h("div.discovery-title", techIcon(tech, 64), h("h3", level > 1 ? name + " " + level : name)),
+      heading,
       loreBlock(info("TechType", tech)),
       h("h4.discovery-label", "Effects"),
       effects,
@@ -407,6 +411,9 @@ export function openDiscovery({ tech, level }, chooseNext) {
   // specific rules as the tree, including the effects already applied to the team.
   api.query("techs").then((result) => {
     if (m.closed) return;
+    // The painting of its lane in the tree.
+    const { lane, lanes } = treeLayout(result.techs.filter((x) => !x.disabled), result.lanes ?? []);
+    heading.dataset.school = school(lanes[lane.get(tech)]);
     const help = result.techs.find((x) => x.tech === tech)?.help;
     effects.replaceChildren(help ? markup(help) : "No direct effects.");
   }).catch((e) => {
@@ -567,7 +574,6 @@ export async function openTechTree({ popup = false } = {}) {
     const trayEl = h("section.ti-tray.hidden", { "aria-label": "Entity details" });
     const laneName = (ln) => (!ln || ln.lane === null ? "General" : dname("TechLaneType", ln.lane));
     const laneNameFor = (tid) => laneName(lanes[lane.get(tid)]);
-    const school = (ln) => ln?.lane == null ? "general" : tname("TechLaneType", ln.lane);
 
     let scroll = null;
     let boxes = [];
@@ -809,10 +815,13 @@ export async function openTechTree({ popup = false } = {}) {
     scroll = h("div.tree-scroll", tree);
     const wrap = h("div.tree-wrap", scroll);
     const edges = () => {
+      wrap.style.setProperty("--sb-r", `${scroll.offsetWidth - scroll.clientWidth}px`);
+      wrap.style.setProperty("--sb-b", `${scroll.offsetHeight - scroll.clientHeight}px`);
       wrap.classList.toggle("more-right", scroll.scrollLeft + scroll.clientWidth < scroll.scrollWidth - 2);
       wrap.classList.toggle("more-down", scroll.scrollTop + scroll.clientHeight < scroll.scrollHeight - 2);
     };
     scroll.addEventListener("scroll", edges, { passive: true });
+    new ResizeObserver(edges).observe(scroll);
 
     // Drag empty space on the canvas to pan smoothly.
     let drag = null;
@@ -894,7 +903,7 @@ export async function openTechTree({ popup = false } = {}) {
     const searchClear = h("button.tree-search-clear.hidden", { type: "button", title: "Clear search", "aria-label": "Clear search" }, "×");
     const searchInput = h("input.tree-search-input", {
       type: "text",
-      placeholder: "Search techs or unlocks…",
+      placeholder: (globalThis.innerWidth ?? 1440) <= 620 ? "Search…" : "Search techs or unlocks…",
       value: searchQuery,
       "aria-label": "Search technologies and unlocks",
     });
@@ -1210,7 +1219,7 @@ export async function openCivics() {
           p.commission_change ? h("div.civic-rule-change.commissions", p.commission_change) : null,
           p.support_change ? supportPreview(p.support_change) : null,
         )
-      : h("div.civic-summary.dim", `Upkeep ${c.upkeep} gold per turn.${c.anarchy ? ` Anarchy: ${turns(c.anarchy)}.` : ""}${c.revolution_timer ? ` Next revolution in ${turns(c.revolution_timer)}.` : ""} Pick civics to see the change.`);
+      : h("div.civic-summary.dim", `Upkeep ${c.upkeep} gold per turn.${c.anarchy ? ` Anarchy: ${turns(c.anarchy)}.` : ""}${c.revolution_timer ? ` Next revolution in ${turns(c.revolution_timer)}.` : ""}`);
     m.setBody(h("div.civics", columns), summary);
     const revolutionIcon = isoSkin() ? isoIcon("revolution", { px: 16 }) : null;
     m.setButtons([
@@ -1291,8 +1300,8 @@ export async function openReligion() {
         "tr",
         { class: r.state_religion === x.religion ? "state" : "", "data-religion": x.religion },
         h("td", { tip: () => religionTip(x) }, typeIconOf("religion", x.religion, 16), dname("ReligionType", x.religion), r.state_religion === x.religion ? h("span.badge", "state religion") : null),
-        h("td", x.founded ? "founded" : h("span.dim", "not founded")),
-        h("td", x.holy_city !== null ? (S.cities.get(x.holy_city)?.name ?? `city ${x.holy_city}`) : x.our_holy_city ? "yours" : h("span.dim", "-")),
+        h("td", x.founded ? "Founded" : h("span.dim", "Not founded")),
+        h("td", x.holy_city !== null ? (S.cities.get(x.holy_city)?.name ?? `city ${x.holy_city}`) : x.our_holy_city ? "Yours" : h("span.dim", x.founded ? "Not revealed" : "—")),
         h("td", String(x.our_cities)),
         h("td", x.can_convert ? h("button.small", { onclick: () => convert(x.religion) }, "Convert") : null),
       ),
@@ -1318,7 +1327,8 @@ export function openFinance() {
   const draw = () => {
     const my = me();
     if (!my) return m.setBody(h("p.dim", "No game."));
-    const rows = my.commerce_percent.map((p, i) =>
+    // A commerce without a slider and at 0% has no row (hud.js shows the same ones).
+    const rows = my.commerce_percent.map((p, i) => i > 0 && !p && !my.flexible[i] ? null :
       h(
         "tr",
         { "data-commerce": i },
@@ -1343,7 +1353,7 @@ export function openFinance() {
           "table.kv.finance",
           b.income.map(([what, n, calc]) => h("tr", h("th", `+${n}`), calc ? h("td", withCalc(h("span.finance-calc", what), calc)) : h("td", what))),
           b.costs.map(([what, n, calc]) => h("tr", h("th.warn", n ? `−${n}` : "0"), calc ? h("td", withCalc(h("span.finance-calc", what), calc)) : h("td", what))),
-          h("tr.total", my.gold_parts.research_fixed ? { title: "Research cannot be adjusted: only a loss counts." } : {}, h("th", `${my.gold_rate >= 0 ? "+" : ""}${my.gold_rate}`), h("td", "a turn")),
+          h("tr.total", my.gold_parts.research_fixed ? { title: "Research cannot be adjusted: only a loss counts." } : {}, h("th", `${my.gold_rate >= 0 ? "+" : ""}${my.gold_rate}`), h("td", "per turn")),
         )
       : null;
     m.setBody(
