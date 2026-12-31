@@ -74,7 +74,7 @@ export function teamLeader(t) {
 
 /** A Host's banner colour, as the map flies it. */
 function hostSwatch(host) {
-  return h("span.swatch.host-swatch", { style: { background: playerColor(host) }, title: "The Host's colour on the map" });
+  return h("span.swatch.host-swatch", { style: { background: playerColor(host) }, title: "The Host's color on the map" });
 }
 
 /** Closes dialog `m` and brings the map to `at` (`[x, y]`). */
@@ -86,7 +86,7 @@ function show(m, at) {
 
 // ---- the rules, in the help display (help.js; each dialog's (i) opens its topic) --------------
 
-const GROUP = "Crusades (a rules variant)";
+const GROUP = "Crusades";
 
 /** " for some 20 turns (at normal speed)": the unhappiness of defying the council, from the served
  *  define (`defy_resolution_anger_divisor`); "" when it is not served. */
@@ -148,7 +148,7 @@ addHelp({
   body: () => [
     h(
       "ul",
-      li("The Host is an AI player of its own, flying its own colour (the swatch beside a crusade's name). No civilization controls it."),
+      li("The Host is an AI player of its own, flying its own color (the swatch beside a crusade's name). No civilization controls it."),
       li("It musters at the friendly city nearest its objective, marches, besieges and takes cities, and falls back to heal; its state is shown under each crusade."),
       li("It heals in its lenders' and the victim's lands, and fights only the crusade's war."),
     ),

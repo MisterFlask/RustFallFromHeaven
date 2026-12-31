@@ -1343,7 +1343,7 @@ export function openFinance() {
           "table.kv.finance",
           b.income.map(([what, n, calc]) => h("tr", h("th", `+${n}`), calc ? h("td", withCalc(h("span.finance-calc", what), calc)) : h("td", what))),
           b.costs.map(([what, n, calc]) => h("tr", h("th.warn", n ? `−${n}` : "0"), calc ? h("td", withCalc(h("span.finance-calc", what), calc)) : h("td", what))),
-          h("tr.total", my.gold_parts.research_fixed ? { title: "Research cannot be adjusted: only a loss counts." } : {}, h("th", `${my.gold_rate >= 0 ? "+" : ""}${my.gold_rate}`), h("td", "a turn")),
+          h("tr.total", my.gold_parts.research_fixed ? { title: "Research cannot be adjusted: only a loss counts." } : {}, h("th", `${my.gold_rate >= 0 ? "+" : ""}${my.gold_rate}`), h("td", "per turn")),
         )
       : null;
     m.setBody(

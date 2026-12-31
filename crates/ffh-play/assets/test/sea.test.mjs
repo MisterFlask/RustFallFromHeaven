@@ -73,8 +73,8 @@ test("the wear pip and the port line", () => {
   ];
   assert.equal(Sea.stackWear(units, 0), 20, "your units' worst");
   assert.equal(Sea.stackWear(units, 2), 0);
-  assert.equal(Sea.portLine({ sea_port: true }, 12), "Range: 12 plots.");
-  assert.equal(Sea.portLine({ sea_port: true }, 1), "Range: 1 plot.");
+  assert.equal(Sea.portLine({ sea_port: true }, 12), "Range: 12 tiles.");
+  assert.equal(Sea.portLine({ sea_port: true }, 1), "Range: 1 tile.");
   assert.equal(Sea.portLine({ sea_port: false }, 12), null);
   assert.equal(Sea.portLine({ sea_port: true }, null), null, "no range rule");
 });
@@ -287,7 +287,7 @@ test("the tooltip: name, badge, then the rules", () => {
   const t = Sea.seaTipLines({ name: "Bay", badge: "HELD: LANUN 4 to ?", state: "held", inferred: true }, 300);
   assert.equal(t[2], "Held at 3 times the enemy's strength on patrol.");
   assert.equal(t[3], "Its ships on patrol are not all in sight.");
-  assert.equal(Sea.seaTipLines({ name: "Far", badge: "OUT OF RANGE", state: "out" })[2], "No plot of it is in your range.");
+  assert.equal(Sea.seaTipLines({ name: "Far", badge: "OUT OF RANGE", state: "out" })[2], "No tile of it is in your range.");
   assert.equal(Sea.holdTimes(150), "150% of");
 });
 

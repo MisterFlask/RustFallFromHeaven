@@ -49,8 +49,9 @@ import { withCalc } from "./calc.js";
 
 addHelp({
   id: "armies",
-  group: "Game options",
-  title: "Groups, armies and garrisons",
+  group: "Playing",
+  order: 6,
+  title: "Groups, armies, and garrisons",
   body: () => [
     h("p", "Land combat units serve in groups, which move as one, or in a city's garrison. Heroes, summons and animals move on their own."),
     h("h4", "Groups"),

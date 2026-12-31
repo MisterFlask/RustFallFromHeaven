@@ -55,7 +55,7 @@ addHelp({
       h("h4", "Range"),
       h(
         "ul",
-        h("li", `Range: ${q("sea_range", (v) => `${v} plots`, "a number of plots")} of water from a port (a city next to water) of yours, of your vassals or master, or of a team with open borders with you; techs add to it.${range !== null && range !== undefined ? ` Yours: ${range}.` : ""}`),
+        h("li", `Range: ${q("sea_range", (v) => `${v} tiles`, "a number of tiles")} of water from a port (a city next to water) of yours, of your vassals or master, or of a team with open borders with you; techs add to it.${range !== null && range !== undefined ? ` Yours: ${range}.` : ""}`),
         h("li", `Out of range, at the start of your turn: ${q("sea_attrition_percent", (v) => `-${v}% HP`, "lost HP")} for a ship or a unit in boats, no healing. It can kill. Carried units take none.`),
         h("li", "No range while you have no city. Barbarians and animals have none."),
         h("li", "The Sea layer (Ctrl+4) darkens the water out of your range and draws its edge; it is on while a ship or a unit in boats is selected."),
@@ -64,13 +64,13 @@ addHelp({
       h(
         "ul",
         h("li", `After you research Sailing, land units board small boats automatically when they enter water without a transport. They can cross ${q("embarked_moves", (v) => `${v} water tile${v === 1 ? "" : "s"} per turn`, "a limited number of water tiles per turn")}${boatsMore}.`),
-        h("li", `In boats: ${q("embarked_strength", (v) => `strength ${v}`, "a fixed strength")} with no modifier, cannot attack or enter a plot with an enemy, does not heal, fortify, cast, build or found. It can move, wait or be deleted.`),
+        h("li", `In boats: ${q("embarked_strength", (v) => `strength ${v}`, "a fixed strength")} with no modifier, cannot attack or enter a tile with an enemy, does not heal, fortify, cast, build or found. It can move, wait or be deleted.`),
         h("li", "A group in boats is supplied while in range of a port."),
       ),
       h("h4", "Wear"),
       h(
         "ul",
-        h("li", `A warship counts its turns outside a port of yours. After ${q("sea_wear_free_turns", (v) => String(v), "some turns")}: ${q("sea_wear_percent", (v) => `-${v}% strength`, "less strength")} a turn${q("sea_wear_max_percent", (v) => `, at most -${v}%`, "")}. A turn started in a port clears it.`),
+        h("li", `A warship counts its turns outside a port of yours. After ${q("sea_wear_free_turns", (v) => String(v), "some turns")}: ${q("sea_wear_percent", (v) => `-${v}% strength`, "less strength")} per turn${q("sea_wear_max_percent", (v) => `, at most -${v}%`, "")}. A turn started in a port clears it.`),
       ),
       h("h4", "Seas"),
       h(
@@ -81,20 +81,20 @@ addHelp({
       h("h4", "Patrol and control"),
       h(
         "ul",
-        h("li", "Patrol: a warship on a sea plot outside a city takes the order; it ends the ship's moves, and ends when the ship moves or takes another order. Barbarian ships do not patrol."),
+        h("li", "Patrol: a warship on a sea tile outside a city takes the order; it ends the ship's moves, and ends when the ship moves or takes another order. Barbarian ships do not patrol."),
         h("li", "A side's strength in a sea: the sum of its warships' strength on Patrol there (damage and wear included). Ships passing through count for nothing."),
         h("li", `A sea is held by an enemy (closed to you) while it has strength above 0 there and at least ${pct("sea_hold_percent", "a set multiple")} of yours. You hold it at ${pct("sea_hold_percent", "that multiple")} of every enemy's strength there, or as soon as you patrol where no enemy does.`),
       ),
       h("h4", "Blockade"),
       h(
         "ul",
-        h("li", "In a sea held by an enemy: your cities cannot work its plots and no trade of yours passes over it; your outposts' lanes through it are cut."),
+        h("li", "In a sea held by an enemy: your cities cannot work its tiles and no trade of yours passes over it; your outposts' lanes through it are cut."),
         h("li", "A coastal city is blockaded when every sea it touches is held by an enemy: an anchor mark on its banner (red when it is also besieged), and the city panel says who holds the water."),
       ),
       h("h4", "Interception"),
       h(
         "ul",
-        h("li", `A group that enters a plot of a sea where an enemy has ships on Patrol is attacked there, once, by that enemy's strongest ship on Patrol in the sea whose odds are at least ${pct("intercept_min_odds", "a set minimum")}; then it moves on if it lives. Each ship intercepts once a turn. The path preview says where you would be intercepted.`),
+        h("li", `A group that enters a tile of a sea where an enemy has ships on Patrol is attacked there, once, by that enemy's strongest ship on Patrol in the sea whose odds are at least ${pct("intercept_min_odds", "a set minimum")}; then it moves on if it lives. Each ship intercepts once per turn. The path preview says where you would be intercepted.`),
       ),
       h("h4", "Ports under siege"),
       h(
@@ -104,7 +104,7 @@ addHelp({
       h("h4", "Shore fire"),
       h(
         "ul",
-        h("li", `In a battle on a land plot, each side's warships that can bombard and stand on water next to it fire once before ${d.engagement_rounds === 1 ? "the battle" : "round 1"}: ${q("shore_fire_ships", (v) => `at most ${v} a side, `, "a limited number a side, ")}the strongest first, once a turn each. A shot never takes a unit below 1 HP. The battle preview and report list them.`),
+        h("li", `In a battle on a land tile, each side's warships that can bombard and stand on water next to it fire once before ${d.engagement_rounds === 1 ? "the battle" : "round 1"}: ${q("shore_fire_ships", (v) => `at most ${v} a side, `, "a limited number a side, ")}the strongest first, once per turn each. A shot never takes a unit below 1 HP. The battle preview and report list them.`),
       ),
     ];
   },
@@ -862,8 +862,8 @@ export async function castTargeted(a, { world = false } = {}) {
     return;
   }
   setMode({ kind: "target", action: a, cast: true, world, plots: targetPlots(targets) });
-  if (onPlots) toast(`${actionLabel(a)}: pick a plot on the map (the outlined plots), then its option. Esc cancels.`, "info", 6000);
-  else if (world || !S.sel) toast(`${actionLabel(a)}: pick its target on the map (the outlined plots). Esc cancels.`, "info", 6000);
+  if (onPlots) toast(`${actionLabel(a)}: pick a tile on the map (the outlined tiles), then its option. Esc cancels.`, "info", 6000);
+  else if (world || !S.sel) toast(`${actionLabel(a)}: pick its target on the map (the outlined tiles). Esc cancels.`, "info", 6000);
 }
 
 /** Casts action `a` at target `t`; a target with a question (`confirm`: Name the Tithe's war) is
@@ -911,7 +911,7 @@ function showPlacePrompt(m) {
 export function openPlacement(a, { completed = false } = {}) {
   if (!a?.place) return;
   if (!a.enabled || !(a.targets ?? []).length) {
-    toast(a.why ?? "No valid plot now.", "error");
+    toast(a.why ?? "No valid tile now.", "error");
     return;
   }
   // An empire's action, not a unit's: the selection is let go (the panel shows the prompt).
@@ -924,7 +924,7 @@ export function openPlacement(a, { completed = false } = {}) {
 async function pickPlace(m, x, y) {
   const a = m.action;
   if (!(a.targets ?? []).some((t) => Array.isArray(t.at) && t.at[0] === x && t.at[1] === y)) {
-    toast("Not a marked plot.", "error");
+    toast("Not a marked tile.", "error");
     return;
   }
   setMode(null);
@@ -1521,7 +1521,7 @@ function actionLabel(a) {
       return a.label;
     case "upgrade": {
       const u = info("UnitType", a.unit);
-      return `Upgrade: ${dname("UnitType", a.unit)} (${a.price ? `${a.price} gold` : "free"}${u ? `; ${ratingShort(u)}, ${u.moves} moves` : ""})`;
+      return `Upgrade: ${dname("UnitType", a.unit)} (${a.price ? `${a.price} gold` : "free"}${u ? `; ${ratingShort(u)}, ${u.moves} move${u.moves === 1 ? "" : "s"}` : ""})`;
     }
   }
   return a.kind;
@@ -2052,7 +2052,7 @@ export async function openPlotSquads(x, y) {
   m.setBody(
     owners.length
       ? owners.flatMap((o) => [h("h4.sq-owner", playerName(o.player)), squadBoard(o.squads, { unitOf, readOnly: true })])
-      : h("p.dim", r.vis === 2 ? "No squads here." : "The plot is not in sight."),
+      : h("p.dim", r.vis === 2 ? "No squads here." : "The tile is not in sight."),
   );
   return m;
 }

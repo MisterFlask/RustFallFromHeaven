@@ -26,14 +26,14 @@ let rules = null;
 
 addHelp({
   id: "governors",
-  group: "Game options",
+  group: "Empire",
   title: "Governors",
   body: () => [
     h("p", "Under City States and Aristocracy every city, the capital included, is run by a governor; adopting one hands every city over. Under any other government a city is run by hand until you hand it to a governor; you take it back at will, city by city, at no cost. Cities stay as they are when you leave City States or Aristocracy. A city gained is run by hand."),
     h("h4", "Governed cities"),
     h(
       "ul",
-      h("li", "A governor chooses what the city builds and which yields its citizens favour, by the city's role: Growth, Research, Commerce, Culture, Garrison or Production."),
+      h("li", "A governor chooses what the city builds and which yields its citizens favor, by the city's role: Growth, Research, Commerce, Culture, Garrison or Production."),
       h("li", `Proposed role: your first priority in role order, else ${firstRole()}.`),
       h("li", "You may choose any role for a governed city. Choosing the proposed role again makes the role follow your priorities."),
       h("li", `Priorities: ${rules ? `up to ${rules.max} roles` : "the roles you pick"}.`),
