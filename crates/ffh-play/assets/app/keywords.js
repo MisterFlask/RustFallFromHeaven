@@ -15,14 +15,15 @@
 // entity: this module decides none. The pure helpers are in keyword_view.js.
 
 import { h } from "./dom.js";
+import { plain } from "./markup.js";
 import { showTip } from "./tips.js";
 import { chipsOf, remindersFor } from "./keyword_view.js";
 import { splitKeyword } from "./casus_belli_view.js";
 
-/** Formats reminder text: a single line as plain text, or multiple `\n`-separated lines as a
+/** Formats reminder text (its markup, `[TURNS=n]`, as this game's words): a single line as plain text, or multiple `\n`-separated lines as a
  *  compact scannable bullet list. */
 function reminderBody(text) {
-  const lines = String(text ?? "").split("\n").map((s) => s.trim()).filter(Boolean);
+  const lines = String(text ?? "").split("\n").map((s) => plain(s).trim()).filter(Boolean);
   if (lines.length <= 1) return h("div.reminder-text", lines[0] ?? "");
   return h("div.reminder-text", h("ul.reminder-list", lines.map((line) => h("li", line))));
 }
@@ -50,7 +51,7 @@ export function keywordChips(reminders) {
         role: "button",
         tabIndex: 0,
         "data-keyword": c.key,
-        "aria-label": `${c.name}: ${remindersFor(reminders, c.key).map((r) => `${r.name}. ${String(r.text ?? "").replace(/\n+/g, " ")}`).join(" ")}`,
+        "aria-label": `${c.name}: ${remindersFor(reminders, c.key).map((r) => `${r.name}. ${plain(r.text).replace(/\n+/g, " ")}`).join(" ")}`,
         tip: () => remindersNode(remindersFor(reminders, c.key)),
       });
       el.textContent = c.name;

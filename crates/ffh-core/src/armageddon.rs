@@ -545,7 +545,7 @@ impl Game {
 
     /// The turns between two squads of Carcosa's legion at this game's speed ([`LEGION_DIVISOR`]).
     pub fn legion_turns(&self) -> i32 {
-        ((self.armageddon_timer_turns() + LEGION_DIVISOR / 2) / LEGION_DIVISOR).max(1)
+        (self.armageddon_timer_turns() / LEGION_DIVISOR).max(1)
     }
 
     /// Carcosa, while the Infernals hold it.
