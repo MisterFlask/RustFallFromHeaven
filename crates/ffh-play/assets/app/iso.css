@@ -946,7 +946,7 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
 #battle .bt-waiting { justify-content: center; margin-top: 4px; font-size: 15px; }
 #battle .bt-waiting .bt-head { cursor: help; }
 #battle .bt-plan-head .bt-banner-meta { font-size: 14px; line-height: 17px; }
-#battle .bt-loss { display: grid; align-items: center; grid-template-columns: 58px 36px 1fr 44px; gap: 6px; font-variant-numeric: tabular-nums; }
+#battle .bt-loss { display: grid; align-items: center; grid-template-columns: 58px 36px 1fr 44px; gap: 6px; font-variant-numeric: lining-nums tabular-nums; }
 #battle .bt-loss-meter { height: 10px; border-radius: 4px; overflow: hidden; border: 1px solid #817252; background: #070d19; }
 #battle .bt-loss-meter > span { display: block; height: 100%; }
 #battle .bt-loss-meter .you { background: linear-gradient(#b1e0ff, #4284ca 65%, #30618d); }
@@ -1390,7 +1390,7 @@ html.iso .command-art .chip-moves.part { background: #f0bc51; }
 html.iso .command-art .chip-moves.spent { background: #a34a37; }
 html.iso .command-count {
   position: absolute; top: 0; right: 0; min-width: 16px; color: #fce4a4; font-size: 14px; text-align: center;
-  font-variant-numeric: tabular-nums; text-shadow: 1px 1px 1px #070b11, -1px 0 #070b11;
+  font-variant-numeric: lining-nums tabular-nums; text-shadow: 1px 1px 1px #070b11, -1px 0 #070b11;
 }
 html.iso .command-name { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-top: 1px solid #d9b25c40; text-align: center; }
 html.iso .iso-strip button.command-group.partial { border-color: #f3cd7a; border-style: dashed; }

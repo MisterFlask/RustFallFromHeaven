@@ -11520,7 +11520,7 @@ TXT_KEY_SPELL_ADD_TO_WOLF_PACK	Add to Wolf Pack
 TXT_KEY_SPELL_ADD_TO_WOLF_PACK_HELP	[ICON_BULLET]Sacrifices the Wolf: a Wolf Pack of yours in the tile gains the next level of Empower, up to Empower V
 TXT_KEY_SPELL_ADJACENT_TO_WATER_ONLY	[ICON_BULLET]Can only be cast next to water tiles
 TXT_KEY_SPELL_WELLSPRING	Wellspring
-TXT_KEY_SPELL_WELLSPRING_HELP	Place on a land plot in your borders, not a peak or Sea Ice, with no resource, city, or improvement. Choose a mana type. The plot gains that mana and its node, permanently. The node's mana counts without the sphere's technology.
+TXT_KEY_SPELL_WELLSPRING_HELP	Place on a land tile in your borders, not a peak or Sea Ice, with no resource, city, or improvement. Choose a mana type. The tile gains that mana and its node, permanently. The node's mana counts without the sphere's technology.
 TXT_KEY_SPELL_ARDOR	Ardor
 TXT_KEY_SPELL_ARDOR_HELP	[ICON_BULLET]Resets the player's Great Person count[NEWLINE][ICON_BULLET]Requires a Great Person count of at least 1
 TXT_KEY_SPELL_ARENA_BATTLE	Arena Battle

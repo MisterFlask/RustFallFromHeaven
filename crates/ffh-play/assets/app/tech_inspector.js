@@ -574,7 +574,7 @@ export function unlockMeta(kind, id, live = null) {
     return [e.cost > 0 ? `${cost} Prod` : null, e.wonder === 1 ? "World Wonder" : e.wonder === 2 ? "National Wonder" : null].filter(Boolean).join(" · ");
   }
   if (kind === "CivicType") {
-    return [has(e.option) ? dname("CivicOptionType", e.option) : null, has(e.upkeep) ? `${dname("UpkeepType", e.upkeep)} upkeep` : null].filter(Boolean).join(" · ");
+    return [has(e.option) ? dname("CivicOptionType", e.option) : null, has(e.upkeep) ? dname("UpkeepType", e.upkeep) : null].filter(Boolean).join(" · ");
   }
   if (kind === "ReligionType") return "First to discover founds religion";
   if (kind === "BuildType") {

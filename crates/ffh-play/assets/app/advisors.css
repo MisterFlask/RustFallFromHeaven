@@ -169,7 +169,7 @@ html.iso.hd2d .modal[data-scene] > .modal-buttons:not(:empty) {
   border-top: 1px solid var(--hd-faint); background: #080d18ab; gap: 9px;
 }
 html.iso.hd2d .modal[data-scene] .modal-buttons button { min-width: 94px; }
-html.iso.hd2d .modal[data-scene] table.scores { width: 100%; font-variant-numeric: tabular-nums; }
+html.iso.hd2d .modal[data-scene] table.scores { width: 100%; font-variant-numeric: lining-nums tabular-nums; }
 html.iso.hd2d .modal[data-scene] table.scores th {
   font-size: 14px; font-weight: 600; color: var(--hd-gold-mid); padding-block: 6px;
 }
@@ -478,7 +478,7 @@ html.iso.hd2d table.finance .total th { font-size: 17px; color: var(--hd-gold-lt
 /* Production and citizens. On a small display the same information flows in one scroll
    panel, with jumps that leave the current build mode and working plots intact. */
 html.iso.hd2d .modal.city-screen[data-scene] { --scene: var(--realm, url("title/town.webp")); }
-html.iso.hd2d .city-screen .city-summary { font-variant-numeric: tabular-nums; }
+html.iso.hd2d .city-screen .city-summary { font-variant-numeric: lining-nums tabular-nums; }
 html.iso.hd2d .city-screen .cpeople { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
 html.iso.hd2d .city-screen .cperson .pips { flex-wrap: wrap; justify-content: center; }
 html.iso.hd2d .city-screen .cperson .pips img { margin-left: 0; width: 14px; height: 14px; }
@@ -573,7 +573,7 @@ html.iso.hd2d .city-screen button.build {
   gap: 2px 8px; line-height: 1.15; min-height: 54px; overflow-wrap: anywhere;
 }
 html.iso.hd2d .city-screen button.build[disabled] > span:not(.dim, .ritual-why) { color: #8a96ac; }
-html.iso.hd2d .city-screen button.build > .dim { font-size: 13px; font-variant-numeric: tabular-nums; }
+html.iso.hd2d .city-screen button.build > .dim { font-size: 13px; font-variant-numeric: lining-nums tabular-nums; }
 html.iso.hd2d .city-screen button.build > :is(.ritual-why,.ritual-note,.ritual-rules) { font-size: 14px; line-height: 1.25; }
 html.iso.hd2d .city-screen button.build .cost { white-space: nowrap; }
 html.iso.hd2d .city-screen .city-growth .meter { flex-wrap: wrap; }
@@ -747,7 +747,7 @@ html.iso.hd2d .armageddon-screen .doom-summary {
 html.iso.hd2d .doom-summary > * { grid-column: 1 / -1; }
 html.iso.hd2d .doom-counter {
   padding: 10px 14px; border: 1px solid #874537; border-radius: 4px;
-  background: linear-gradient(105deg, #3b1f23, #1a1421); font-variant-numeric: tabular-nums;
+  background: linear-gradient(105deg, #3b1f23, #1a1421); font-variant-numeric: lining-nums tabular-nums;
 }
 html.iso.hd2d .doom-counter-value { color: #ffdfb0; font-size: 18px; font-weight: 600; }
 html.iso.hd2d .doom-bar { flex: 1 1 140px; background: #070c14; height: 9px; border-radius: 2px; }

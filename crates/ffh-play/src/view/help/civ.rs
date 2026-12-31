@@ -646,7 +646,7 @@ pub fn civ_help(d: &GameData, c: CivilizationType) -> String {
         let cost = d.projects[r].production_cost;
         match spell {
             Some(s) => item(&mut b, &format!("{} (charge: {}, base cost {cost})", display(d, s), display(d, r))),
-            None => item(&mut b, &format!("{} (acts at completion, base cost {cost})", display(d, r))),
+            None => item(&mut b, &format!("{} (base cost {cost})", display(d, r))),
         }
         for line in world_ritual_effect_lines(d, r, spell) {
             sub_item(&mut b, &line);

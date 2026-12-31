@@ -359,7 +359,7 @@ fn troops(v: &Viewer, with: PlayerId) -> Json {
         let why_not = if !targets.is_empty() {
             None
         } else {
-            Some(why.map_or_else(|| "the borrower is at war with no one the lender may lend against".to_string(), crate::command::loan_error))
+            Some(why.map_or_else(|| "the borrower has no enemy the lender may attack".to_string(), crate::command::loan_error))
         };
         crate::jobj! { "targets" => targets, "why_not" => why_not }
     };

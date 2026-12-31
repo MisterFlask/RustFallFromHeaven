@@ -12,7 +12,8 @@
 
 /* The lettering: Vollkorn (SIL OFL 1.1), regular, italic, semibold and bold. Its own figures are
    old-style (they hang below the line, and 1 looks like I). The faces ask for lining figures
-   themselves, because every `font:` shorthand resets the property on the element. */
+   themselves, because every `font:` shorthand resets the property on the element; the body asks too,
+   for a browser that skips the descriptor. */
 @font-face { font-family: "Vollkorn"; font-style: normal; font-weight: 400; font-display: swap; font-feature-settings: "lnum"; src: url("fonts/vollkorn-latin-400-normal.woff2") format("woff2"); }
 @font-face { font-family: "Vollkorn"; font-style: italic; font-weight: 400; font-display: swap; font-feature-settings: "lnum"; src: url("fonts/vollkorn-latin-400-italic.woff2") format("woff2"); }
 @font-face { font-family: "Vollkorn"; font-style: normal; font-weight: 600; font-display: swap; font-feature-settings: "lnum"; src: url("fonts/vollkorn-latin-600-normal.woff2") format("woff2"); }
@@ -94,6 +95,7 @@ html.iso.hd2d body > * {
 
 html.iso.hd2d body {
   font: 15px/20px var(--iso-font);
+  font-variant-numeric: lining-nums;
   -webkit-font-smoothing: antialiased;
   font-smooth: auto;
   text-shadow: 0 1px 1px rgba(4, 7, 14, 0.72);

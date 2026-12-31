@@ -235,7 +235,7 @@ button.build.ritual-build { flex-wrap: wrap; row-gap: 2px; }
 button.build.sped { flex-wrap: wrap; row-gap: 2px; }
 .build > .speed-chips { flex: 1 1 100%; }
 .speed-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.speed-chip { display: inline-flex; align-items: center; gap: 3px; padding: 0 5px; border: 1px solid transparent; border-radius: 4px; font-size: 12px; line-height: 18px; font-variant-numeric: tabular-nums; }
+.speed-chip { display: inline-flex; align-items: center; gap: 3px; padding: 0 5px; border: 1px solid transparent; border-radius: 4px; font-size: 12px; line-height: 18px; font-variant-numeric: lining-nums tabular-nums; }
 .speed-chip.connected { border-color: #6fae5c; background: #6fae5c33; color: #c8efb8; }
 .speed-chip.borders { border: 1px dashed #d9a94a; color: #f0cf85; }
 .speed-chip.none { opacity: 0.5; }
@@ -344,12 +344,12 @@ html.art #top .sep { display: block; }
 .calc { text-decoration: underline dotted color-mix(in srgb, currentColor 55%, transparent); text-underline-offset: 3px; cursor: help; }
 button.calc { text-decoration: none; }
 button.calc .target-line { text-decoration: underline dotted color-mix(in srgb, currentColor 55%, transparent); text-underline-offset: 3px; }
-.tip-calc { font-variant-numeric: tabular-nums; }
+.tip-calc { font-variant-numeric: lining-nums tabular-nums; }
 .tip-calc-line + .tip-calc-line { margin-top: 3px; }
 /* A number by its parts (infotips.js `partsList`): one part a line, the numbers right-aligned in a
    column before the labels; a group's head spans both, its total at the right. */
 .parts-list { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; margin-top: 4px; font-size: 12px; line-height: 1.45; }
-.parts-list .pl-n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.parts-list .pl-n { text-align: right; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
 .parts-list.grouped .pl-n { padding-left: 14px; }
 .parts-list .pl-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 5px; margin-top: 6px; padding-bottom: 1px; border-bottom: 1px solid var(--line); color: var(--c-vellum); }
 .parts-list .pl-head:first-child { margin-top: 0; }
@@ -395,19 +395,19 @@ button.calc .target-line { text-decoration: underline dotted color-mix(in srgb, 
 .uc-bar-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--c-needle); }
 .uc-bar.low .uc-bar-fill { background: var(--c-crimson); }
 .uc-bar.xp .uc-bar-fill { background: var(--c-tide); }
-.uc-bar-v { min-width: 3.4em; text-align: right; color: var(--c-vellum); font-variant-numeric: tabular-nums; }
+.uc-bar-v { min-width: 3.4em; text-align: right; color: var(--c-vellum); font-variant-numeric: lining-nums tabular-nums; }
 /* Nine tiles in one row on a wide card; they wrap on a narrow one. */
 .uc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(42px, 1fr)); gap: 3px; }
 .uc-stat { display: flex; flex-direction: column; align-items: center; padding: 1px 0 2px; background: var(--uc-tile); border: 1px solid var(--uc-edge); }
 .uc-stat-k { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: var(--c-sand); }
-.uc-stat-v { font-size: 15px; line-height: 1.2; color: var(--c-vellum); font-variant-numeric: tabular-nums; }
+.uc-stat-v { font-size: 15px; line-height: 1.2; color: var(--c-vellum); font-variant-numeric: lining-nums tabular-nums; }
 .uc-stat.off { opacity: 0.45; }
 .uc-stat.off .uc-stat-k, .uc-stat.off .uc-stat-v { color: var(--c-ash); }
 .uc-label { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-stone); margin-bottom: -3px; }
 /* The attack table: Row | Attack | Per battle | Hit | Crit | the damage against each reference
    (`--uc-refs` of them). Every column is as wide as its widest cell but the attack's, which has
    the rest: a head wider than its column's numbers costs the attack's name its room. */
-.uc-table { display: grid; grid-template-columns: auto minmax(0, 1fr) repeat(3, auto) repeat(var(--uc-refs, 3), auto); column-gap: 0; align-items: stretch; font-variant-numeric: tabular-nums; }
+.uc-table { display: grid; grid-template-columns: auto minmax(0, 1fr) repeat(3, auto) repeat(var(--uc-refs, 3), auto); column-gap: 0; align-items: stretch; font-variant-numeric: lining-nums tabular-nums; }
 .uc-th-lead { grid-column: 1 / span 2; }
 .uc-th-gap { grid-column: span 2; }
 .uc-th-dmg, .uc-td.uc-say { grid-column: span var(--uc-refs, 3); }
@@ -1520,7 +1520,7 @@ table.scores.diplo td { vertical-align: top; }
 /* The points the leader puts on an item (+ it gets, - it gives), and the deal's totals and answer. */
 .trade-label { flex: 1; min-width: 0; }
 .trade-why { color: var(--dim); font-size: 13px; line-height: 17px; }
-.trade-value { margin-left: auto; padding-left: 8px; flex: none; text-align: right; font-variant-numeric: tabular-nums; }
+.trade-value { margin-left: auto; padding-left: 8px; flex: none; text-align: right; font-variant-numeric: lining-nums tabular-nums; }
 .trade-value.plus { color: var(--good); }
 .trade-value.minus { color: var(--warn); }
 .trade-value.none { color: var(--dim); font-size: 13px; }
@@ -2176,7 +2176,7 @@ td > .casus-belli-line, td > .war-standing, td > .capital-hold { font-size: 0.92
 .sq-badge { font-size: 12px; padding: 0 5px; border: 1px solid; border-radius: 5px; line-height: 16px; }
 .sq-badge.auto { color: var(--dim); border-color: var(--hd-faint, var(--line)); }
 .sq-badge.hand { color: var(--hd-gold-lt, var(--accent)); border-color: var(--hd-line, var(--c-khaki)); }
-.sq-count { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--dim); }
+.sq-count { font-size: 13px; font-variant-numeric: lining-nums tabular-nums; color: var(--dim); }
 .sq-body { font-size: 13px; line-height: 17px; margin: -2px 0 4px; }
 .sq-grid { display: grid; grid-template-columns: 44px repeat(3, 1fr); grid-template-rows: repeat(3, 48px); gap: 3px; }
 .sq-rlab { align-self: center; font-size: 12px; color: var(--dim); }
