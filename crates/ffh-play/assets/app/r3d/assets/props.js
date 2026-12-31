@@ -5157,7 +5157,9 @@ function farmOf(ctx, part, yj) {
       break;
     }
   }
-  for (const [[ax, az], [bx, bz]] of lay.fences) {
+  // (Not where the mode stands fences of its own: hd2d/dress.js. Rails this thin are under a pixel
+  // at the play zoom.)
+  for (const [[ax, az], [bx, bz]] of ctx.fences === false ? [] : lay.fences) {
     const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 0.2));
     const yaw = Math.atan2(-(bz - az), bx - ax);
     for (let k = 0; k < n; k++) {

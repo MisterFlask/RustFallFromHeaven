@@ -152,8 +152,8 @@ export function dressStatic(world, map, plots = null, env = staticEnv(world)) {
   const w = world.w;
   const { cityAt, unitAt } = env;
   // What a mode stands there as sprites instead (the HD-2D mode, hd2d/dress.js): its standing
-  // improvement or its resource marker is not modelled, nor (claims.trees, .flora, .rocks) the
-  // land's trees, plants and rocks, nor (claims.city) a city it stands as a painted card.
+  // improvement or its resource marker is not modelled, nor (claims.trees, .flora, .rocks, .fences)
+  // the land's trees, plants and rocks and the farms' fences, nor (claims.city) a city it stands as a painted card.
   const claims = env.claims ?? null;
   const H = (mx, my) => world.heightAt(mx, my);
   const visit = plots ?? Array.from({ length: w * world.h }, (_, k) => k);
@@ -191,6 +191,7 @@ export function dressStatic(world, map, plots = null, env = staticEnv(world)) {
       // Nothing grows in a river's channel.
       const nearRiver = (lx, lz) => world.riverCells.size > 0 && world.riverDist(x + 0.5 + lx, y + 0.5 - lz) < RIVER_HALF + RIVER_WANDER + 0.05;
       ctx.nearRiver = nearRiver;
+      ctx.fences = !claims?.fences;
       // The rivers round the plot, as its fields keep off them (fields.js fieldLayout).
       ctx.rivers = riversAround(world, map, x, y);
       // Something stands on the plot behind this one (north): its trees in front of it keep low.

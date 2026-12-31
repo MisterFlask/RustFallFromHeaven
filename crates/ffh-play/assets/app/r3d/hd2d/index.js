@@ -541,8 +541,11 @@ export class MapHd2d extends Map3D {
   }
 
   /** A group's ring: a thin one in the owner's colour round the whole group (the banner already
-   *  says whose it is), gold and filled when it is selected. */
-  ringOf(s) {
+   *  says whose it is), gold and filled when it is selected. A thin one keeps about the same width
+   *  on screen at every zoom (`px` a plot: map3d.js ringPx); far out only the selected group has a
+   *  ring. */
+  ringOf(s, px = 96) {
+    if (px < 60 && !s.picked) return null;
     return {
       x: s.x + 0.5 + s.spot[0],
       y: s.y + 0.5 - s.spot[1] + (s.halfDepth == null ? 0.02 : 0),
@@ -552,7 +555,9 @@ export class MapHd2d extends Map3D {
       ry: s.halfDepth == null ? undefined : Math.max(0.125, s.halfDepth * 1.4),
       color: s.picked ? "#fff2a8" : s.team,
       rim: s.picked ? "#3a2a08" : "#140e0a",
-      width: s.picked ? 0.046 : 0.018,
+      width: s.picked ? 0.046 : clamp(4 / px, 0.018, 0.042),
+      // It lies on the ground under the feet, not down the face of a cliff beside them.
+      level: s.halfDepth == null ? 0.05 : 0.10,
       fill: s.picked ? 0.2 : 0,
     };
   }

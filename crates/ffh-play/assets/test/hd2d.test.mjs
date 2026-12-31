@@ -57,7 +57,7 @@ test("a large reveal replaces all static art and a farm only redraws nearby plot
   const updates = [];
   const noop = () => {};
   Object.assign(mv, {
-    view: { map: covered, overlay: {}, reduceMotion: () => true },
+    view: { map: covered, overlay: {}, cam: { ts: 96 }, reduceMotion: () => true },
     cfg: {}, ts: 96, syncMs: {}, syncMeasures: 0,
     sea: { sync: noop }, ritual: { set: noop },
     scene: {
@@ -1036,7 +1036,7 @@ test("formation rings stay on the shelf and rebuild when just their depth change
   };
   const world = { heightAt: (x) => x > 1.25 ? 0.2 : 0.8, riverCells: new Set() };
   const renderer = Object.assign(Object.create(Scene.prototype), { gl, world });
-  const ring = { x: 1, y: 2, r: 0.45, ry: 0.15, width: 0.02, color: "#fff2a8", fill: 0.2 };
+  const ring = { x: 1, y: 2, r: 0.45, ry: 0.15, level: 0.1, width: 0.02, color: "#fff2a8", fill: 0.2 };
   const draw = () => {
     renderer.setMarkers([ring], null);
     const vertex = (axis) => uploads.at(-1).filter((_, i) => i % renderer.ringMesh.stride === axis);
@@ -1050,8 +1050,19 @@ test("formation rings stay on the shelf and rebuild when just their depth change
   assert.ok(Math.abs(draw().depth - 0.27) < 0.001);
   assert.equal(uploads.length, 2);
   delete ring.ry;
+  delete ring.level;
   const plain = draw();
-  assert.ok(plain.height < 0.3 && Math.abs(plain.depth - 0.46 * 0.92) < 0.001, "ordinary rings retain their drape");
+  assert.ok(plain.height < 0.3 && Math.abs(plain.depth - 0.46 * 0.92) < 0.001, "a ring without a level retains its drape");
+});
+
+test("a unit's ring keeps its width on screen, stays on its shelf and goes far out unless picked", async () => {
+  const { MapHd2d } = await import("../app/r3d/hd2d/index.js");
+  const s = { x: 3, y: 4, spot: [0, 0], team: "#30a0a0" };
+  const ring = (px, picked) => MapHd2d.prototype.ringOf({ ...s, picked }, px);
+  for (const px of [96, 136, 192]) assert.ok(Math.abs(ring(px).width * px - 4) < 0.05);
+  assert.ok(ring(96).level > 0);
+  assert.equal(ring(40), null);
+  assert.ok(ring(40, true).fill > 0);
 });
 
 test("squadSpots: rows centred, front nearest the camera, each row's figures side by side, staggered", () => {

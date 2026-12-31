@@ -461,7 +461,14 @@ export class Map3D {
     return this.cfg.pitch + 12 - zt * 24;
   }
 
-  /** The team ring under stack `s` (scene.js setMarkers), or null for none. */
+  /** The zoom the rings are drawn for (px a plot, in steps of a fifth, so that a pinch does not
+   *  rebuild them every frame; 0: far out, where the shields mark the stacks, hud.js). */
+  ringPx() {
+    const ts = this.view.cam.ts;
+    return ts < 60 ? 0 : 2 ** (Math.round(Math.log2(ts) * 4) / 4);
+  }
+
+  /** The team ring under stack `s` (scene.js setMarkers) at `ringPx`, or null for none. */
   ringOf(s) {
     return {
       x: this.nearXMap(s.x + 0.5 + s.spot[0]),
@@ -848,7 +855,8 @@ export class Map3D {
       this.reachObj = reach;
       this.reachSerial = (this.reachSerial ?? 0) + 1;
     }
-    const key = JSON.stringify([o.hover, o.sel, o.targets, o.path?.nodes?.length, o.path?.nodes?.[o.path.nodes.length - 1], o.waypoints, this.reachSerial, this.view.layer]);
+    const px = this.ringPx();
+    const key = JSON.stringify([o.hover, o.sel, o.targets, o.path?.nodes?.length, o.path?.nodes?.[o.path.nodes.length - 1], o.waypoints, this.reachSerial, this.view.layer, px]);
     if (key !== this.overlaySeen) {
       this.overlaySeen = key;
       this.scene.hover = o.hover ? [o.hover.x, o.hover.y, 0, 1] : [0, 0, 0, 0];
@@ -859,7 +867,7 @@ export class Map3D {
       const targets = Array.isArray(o.targets) ? o.targets : [];
       const nodes = o.path?.ok ? o.path.nodes ?? [] : [];
       this.scene.setMarks(targets, nodes.map((n) => [n.x, n.y]), reach);
-      const rings = (this.stacks ?? []).map((s) => this.ringOf(s)).filter(Boolean);
+      const rings = (this.stacks ?? []).map((s) => this.ringOf(s, px)).filter(Boolean);
       let path = null;
       if (nodes.length > 1) path = nodes.map((n) => [n.x + 0.5, n.y + 0.5]);
       const danger = o.path?.attack ? "#ff5a40" : o.path?.declare_war_team != null ? "#ffa040" : "#ffe9a0";
@@ -1116,7 +1124,7 @@ export class Map3D {
       uPx: this.ts,
       ...cloudUniforms(L.exposure),
     };
-    return { uniforms: U, lightViewProj, tan: cam.tan, invView: cam.invView, exposure: L.exposure, background: [0.05, 0.045, 0.04], scale: cfg.renderScale };
+    return { uniforms: U, lightViewProj, tan: cam.tan, invView: cam.invView, exposure: L.exposure, background: U.uCloudMid, scale: cfg.renderScale };
   }
 
   /** The map rect the camera sees (map units; x unwrapped around the camera). */
@@ -1178,6 +1186,8 @@ export class Map3D {
     this.beforeFrame(cam, fr);
     this.pipeline.measure = !!this.measuring;
     this.pipeline.render(fr, this.scene, qc, cw, ch);
+    // Ground still to be built (after a zoom out or a jump): another frame, also with animation off.
+    if (this.scene.budget.short) this.dirty = true;
     if (this.software) {
       if (this.frameFence) gl.deleteSync(this.frameFence);
       this.frameFence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);

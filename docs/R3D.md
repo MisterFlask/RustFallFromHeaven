@@ -833,6 +833,10 @@ verification. Rules-engine work keeps the hard rules in `CLAUDE.md`.
 
 ## 11. Performance
 
+A frame builds at most 6 chunks of ground (16 coarse ones on the far view). Past that a near chunk is
+drawn coarse, a far one waits, and the frame asks for another (`scene.budget.short`), also with
+animation off, so that no hole stays. What is missing meanwhile shows the cloud's colour.
+
 Measured in headless Chromium with SwiftShader (a CPU rasteriser; WebGL renderer: ANGLE / Vulkan
 1.3 SwiftShader), on the real-game slice (`stage corrupt`, centred on the corrupted heartland).
 **These are a CPU rasteriser's times -- several seconds a frame -- and say nothing about a real GPU;

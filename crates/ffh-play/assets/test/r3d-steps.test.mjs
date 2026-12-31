@@ -242,6 +242,21 @@ test("a group of hills is one crown with a top for each hill", () => {
   }
 });
 
+test("past a frame's budget a near chunk is drawn coarse, a far one waits, and another frame is asked for", () => {
+  const noop = () => {};
+  const gl = new Proxy({}, { get: () => noop });
+  const meshes = new TerrainMeshes(gl);
+  meshes.setWorld(new World(buildMap(data, Array.from({ length: 16 }, () => "-".repeat(16))), { cliff: CLIFF }));
+  const budget = { n: 0, short: false };
+  assert.equal(meshes.get(0, 0, LOW_RES, budget), null);
+  assert.ok(budget.short);
+  const coarse = meshes.get(0, 0, RES, budget);
+  assert.equal(coarse, meshes.chunks.get(`0,0,${LOW_RES}`));
+  const next = { n: 6, short: false };
+  assert.notEqual(meshes.get(0, 0, RES, next), coarse);
+  assert.equal(next.short, false);
+});
+
 test("a plot revealed in the map's edge rows drops the parchment's chunk past the edge", () => {
   const rows = Array.from({ length: 16 }, () => "-".repeat(16));
   const w = new World(buildMap(data, rows), { cliff: CLIFF });
