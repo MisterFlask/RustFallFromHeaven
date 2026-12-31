@@ -106,6 +106,7 @@ function show(screen, ...args) {
   B.root.dataset.screen = screen.NAME;
   // every screen opens on the whole field at 1x; the watch screen moves in (battle_watch.js)
   B.stage.setCam(CAM_1X);
+  B.stage.setDim(0);
   B.stage.zoom = screen.ZOOM ?? 1;
   fit();
   return screen.enter(ctx, ...args);
@@ -142,15 +143,18 @@ function fit() {
   if (!B.root) return;
   const W = Math.max(1, window.innerWidth);
   const H = Math.max(1, window.innerHeight);
-  const { stacked, width, height, scale, field } = battleLayout(W, H, {
+  const { stacked, short, width, height, scale, field, panel } = battleLayout(W, H, {
     watch: B.screen === watchScreen, city: !!B.stage.model?.plot?.city,
   });
   B.root.classList.toggle("bt-stacked", stacked);
+  B.root.classList.toggle("bt-short", short);
+  B.stage.short = short;
   B.stage.setStacked(stacked);
   const f = B.frame.style;
   f.width = `${width}px`;
   f.height = `${height}px`;
   f.setProperty("--bt-field-scale", field);
+  f.setProperty("--bt-panel", panel);
   f.transform = `scale(${scale})`;
   f.left = `${Math.round((W - width * scale) / 2)}px`;
   f.top = `${Math.round((H - height * scale) / 2)}px`;

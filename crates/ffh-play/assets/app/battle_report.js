@@ -4,13 +4,13 @@
 
 import { h } from "./dom.js";
 import { withCalc } from "./calc.js";
-import { finalState, fates, defendersOnTile, resultWords, logLines, viewerSide, uname, hpOf, xpBy, shoreShots, shoreText, oneRound, sideIdentity, PRESS_ON } from "./battle_log.js";
-import { loadArt, unitXY, pic, idlePic, deadPic, faceFlip, headChip, btn, add, partsEl, hpBar, groundLine, roleBadge, sidePanel } from "./battle_stage.js";
+import { finalState, fates, defendersOnTile, resultWords, logLines, viewerSide, uname, hpOf, xpBy, shoreShots, shoreText, oneRound, sideIdentity, bannerTone, verdictReactions, PRESS_ON } from "./battle_log.js";
+import { loadArt, loadLeaderFaces, setLeaderFaces, unitXY, pic, idlePic, deadPic, faceFlip, headChip, btn, add, partsEl, hpBar, groundLine, roleBadge, sidePanel } from "./battle_stage.js";
 import { SPEEDS } from "./battle_watch.js";
 
 export const NAME = "report";
 
-const R = { ctx: null, log: null, st: null, speed: 1, ready: false };
+const R = { ctx: null, log: null, st: null, faces: [], speed: 1, ready: false };
 
 export async function enter(ctx, log) {
   R.ctx = ctx;
@@ -18,8 +18,12 @@ export async function enter(ctx, log) {
   R.log = log;
   R.speed = 1;
   ctx.stage.me = viewerSide(log);
-  await loadArt({ fighters: log.fighters, plot: log.plot, from: log.from, sides: log.sides });
+  const [, faces] = await Promise.all([
+    loadArt({ fighters: log.fighters, plot: log.plot, from: log.from, sides: log.sides }),
+    Promise.all(log.sides.map(loadLeaderFaces)),
+  ]);
   if (R.log !== log) return;
+  R.faces = faces;
   ctx.stage.setBoard(log);
   ctx.refit?.();
   R.st = finalState(log);
@@ -89,6 +93,7 @@ function render(ctx) {
   const L = R.log;
   const fs = fates(L, R.st);
   const rw = resultWords(L);
+  const tone = bannerTone(rw);
   const where = L.plot?.city?.name;
   const rounds = L.outcome?.rounds ?? Math.max(0, ...L.events.map((e) => e.round ?? 0));
   const att = sideIdentity(L, 0);
@@ -117,8 +122,8 @@ function render(ctx) {
   add(
     ui,
     h(
-      "div.bt-pnl.bt-banner.bt-ribbon",
-      h(`span.bt-ribbonword.${rw.good ? "goldlt" : "bad"}#bt-result`, { "data-kind": rw.kind }, rw.ribbon),
+      `div.bt-pnl.bt-banner.bt-ribbon${tone.banner}`,
+      h(`span.bt-ribbonword${tone.word}#bt-result`, { "data-kind": rw.kind }, rw.ribbon),
       withCalc(h("div.small", rw.line), rw.calc),
       h("div.bt-banner-meta.small", meta),
     ),
@@ -142,6 +147,8 @@ function render(ctx) {
   add(ui, pnl("bl.bt-col", h("div.bt-row", h("span.bt-h4", "Battle log"), h("span.dim.small", `${L.events.length} actions`)), list));
   // ---- bottom right: each side's fates and the way on
   add(ui, fatesPanel(ctx, L, fs));
+  // the leaders keep the faces the battle ended on
+  setLeaderFaces(ui, R.faces, verdictReactions(L.outcome));
 }
 
 /** Reconcile the survivors in view with the reserves who still hold the tile. */
@@ -168,8 +175,8 @@ function tileResult(L, side) {
   );
 }
 
-/** Each side: its role, leader, fallen, escaped and standing (the units of its line), with their
- *  heads, and the report's navigation buttons pinned below. */
+/** Each side: its role and leader (its force and its counts stand in its panel at the top), the
+ *  units of its line, standing, escaped and fallen, with their heads, and the report's navigation buttons pinned below. */
 function fatesPanel(ctx, L, fs) {
   const xp = xpBy(L);
   const sideBlock = (side) => {
@@ -187,16 +194,12 @@ function fatesPanel(ctx, L, fs) {
     };
     // The sea (docs/NAVAL.md 4.7): the side's ships that fired from the coast, with their shots.
     const ships = shoreText(shoreShots(L)[side]);
-    const counts = countsOf(s);
     return h(
       "div.bt-side",
       h(
         "div.bt-row.wrap.bt-side-head",
         roleBadge(side, { past: true, compact: true }),
-        id.isYou ? h("span.bt-you-tag.compact", "You") : null,
         h(`span.bt-h4${id.tone ? `.${id.tone}` : ""}`, id.title),
-        id.force ? [h("span.dim.small", "·"), h("span.small.bt-force", id.force)] : null,
-        h("span.dim.small", counts),
       ),
       ships ? h("div.small.bt-shore", h("span.dim", "Ships fired from the coast: "), ships) : null,
       h("div.bt-chips", s.standing.map((b) => chip(b, "standing")), s.escaped.map((b) => chip(b, "escaped")), s.afraid.map((b) => chip(b, "afraid")), s.fallen.map((b) => chip(b, "fallen"))),

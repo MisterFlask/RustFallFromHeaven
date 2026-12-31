@@ -85,9 +85,9 @@ function hexHsl(hex) {
   return toHsl((n >> 16) & 255, (n >> 8) & 255, n & 255);
 }
 
-/** Cloth: a saturated, not near-black pixel outside the skin, leather, wood and gold hues (12-62). */
+/** Cloth: a saturated pixel, lighter than the ink outlines (which are saturated too), outside the skin, leather, wood and gold hues (12-62). */
 export function isCloth(h, s, l) {
-  return s >= 0.3 && l >= 0.1 && l <= 0.93 && (h < 12 || h > 62);
+  return s >= 0.3 && l >= 0.17 && l <= 0.93 && (h < 12 || h > 62);
 }
 
 /** Below this lightness a pixel off the main cloth's hue is shading (of hair, leather or wood). */

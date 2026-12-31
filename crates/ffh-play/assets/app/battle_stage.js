@@ -204,13 +204,22 @@ export function watchCam(G, city = false) {
   return { z: city ? WATCH_ZOOM_CITY : WATCH_ZOOM, cx: G.cx + (city ? 60 : 0), cy: (top + bottom) / 2, fx: FRAME_W / 2, fy: (WATCH_BAND.top + WATCH_BAND.bottom) / 2 };
 }
 
+/** A phone on its side (`battleLayout`): the plan's field across, and a corner panel (iso.css
+ *  `.bt-short`), in px. */
+const SHORT = { field: 826, panel: 283 };
+
 /** Fit the board and the panels together on wide screens. A tall screen can use a separate
  *  scale for the controls, with the board between the two stacks of panels. The plan and
  *  report can crop the outer scenery. The replay needs the full width for its close-ups. */
 export function battleLayout(w, h, { watch = false, city = false } = {}) {
   if (w > h) {
     const scale = Math.min(2.5, w / FRAME_W, h / FRAME_H);
-    return { stacked: false, width: FRAME_W, height: FRAME_H, scale, field: 1 };
+    if (scale >= 0.7 || w < 1.9 * h) return { stacked: false, short: false, width: FRAME_W, height: FRAME_H, scale, field: 1, panel: 1 };
+    // A phone on its side: the frame reaches the screen's edges, the field in its middle. The
+    // corner panels, `SHORT.panel` px wide, stand beside the field, enlarged to fill the room there.
+    const width = w / scale;
+    const room = (width - SHORT.field) / 2 - 16;
+    return { stacked: false, short: true, width, height: FRAME_H, scale, field: 1, panel: Math.max(1.2, Math.min(1.7, room / SHORT.panel)) };
   }
   // A column fits a pair of leaders, the odds, the field, reserves and orders.
   // On a tablet fill the available width until the panels reach comfortable limits.
@@ -221,7 +230,7 @@ export function battleLayout(w, h, { watch = false, city = false } = {}) {
   // at most 41% of the vertical space. Its shaded margins can extend under panels.
   const span = watch ? FRAME_W : city ? 1176 : 1000;
   const field = Math.min(width / span, (height * 0.41) / FRAME_H);
-  return { stacked: true, width, height, scale, field };
+  return { stacked: true, short: false, width, height, scale, field, panel: 1 };
 }
 
 /** The canvas's supersampling for zoom `z` on a screen of `px` device px a frame px: a whole
@@ -390,6 +399,9 @@ function treesFor(plot) {
   }
 }
 
+/** A hill's outcrops: the HD-2D map's bluffs, on the ground it puts them on (grass and plains). */
+const bluffsFor = (plot) => (plot?.hills && !plot.city && /^field_(meadow|straw)$/.test(fieldArt(plot.terrain)) ? [1, 2, 3, 4].map((k) => `bluff_${k}`) : []);
+
 // Whitelist the painted entrances. An old log can lack the owner's identity,
 // and future civilizations retain their normal city sprite until painted.
 const GATES = new Set([
@@ -429,13 +441,23 @@ export function reactionPortraitKey(side) {
   return REACTIVE_PORTRAITS.has(key) ? key : null;
 }
 
-/** Preload the watch panel's three faces. Keep the regular crop on load failure. */
+/** Preload a side panel's three faces. Keep the regular crop on load failure. */
 export async function loadLeaderFaces(side) {
   const key = reactionPortraitKey(side);
   if (!key) return null;
   const frame = (mood) => loadImage(`${key}_${mood}`, new URL(`./fx/${key}_${mood}.webp`, import.meta.url).href);
   const [neutral, smug, dismay] = await Promise.all([sprite(`${key}_face`), frame("smug"), frame("dismay")]);
   return neutral ? { neutral: neutral.src, smug: smug?.src ?? neutral.src, dismay: dismay?.src ?? neutral.src } : null;
+}
+
+/** Shows each side's face of `faces` (`loadLeaderFaces`) for its mood in `moods`, in the screen `ui`'s
+ *  side panels: the portraits alone change, the panel's layout stays put. */
+export function setLeaderFaces(ui, faces, moods) {
+  faces.forEach((set, side) => {
+    const img = set && ui.querySelector(`.bt-sidepnl[data-side="${side}"] .leader-portrait`);
+    const src = set?.[moods[side]];
+    if (img && img.src !== src) img.src = src;
+  });
 }
 
 /** Loads the art a battle needs: the board's tiles, overlays and scenery, every fighter's sprite
@@ -450,7 +472,7 @@ export function loadArt({ fighters, plot, from, sides, events }) {
     jobs.push(sprite(t), sprite(`${t}_b`), sprite(hillsKey(p.terrain)));
     const fk = featureKey(p.feature);
     if (fk) jobs.push(sprite(fk));
-    for (const tree of treesFor(p)) jobs.push(loadImage(tree, new URL(`./r3d/hd2d/art/${tree}.png`, import.meta.url).href));
+    for (const tree of [...treesFor(p), ...bluffsFor(p)]) jobs.push(loadImage(tree, new URL(`./r3d/hd2d/art/${tree}.png`, import.meta.url).href));
   }
   if (plot?.city) {
     const gate = gateArt(plot, sides);
@@ -644,7 +666,8 @@ function nearPoly(P, x, y, pad = 0) {
   return inside || d2 <= pad * pad;
 }
 
-/** One side's terrain occupies the whole frame before the two halves are blended. */
+/** One side's terrain occupies the whole frame before the two halves are blended: its painting
+ *  (a hill's outcrops stand on it with the scenery, `BLUFFS`), else its map tiles. */
 function layTiles(g, G, p) {
   const painting = IMG.get(fieldArt(p?.terrain, p?.city));
   if (painting) {
@@ -653,7 +676,7 @@ function layTiles(g, G, p) {
     g.imageSmoothingQuality = "high";
     g.drawImage(painting, 0, 0, FRAME_W, FRAME_H);
     g.restore();
-    if (!p.hills) return;
+    return;
   }
   const tiles = [];
   for (let d = -14; d <= 20; d++)
@@ -668,12 +691,9 @@ function layTiles(g, G, p) {
     const [x, y] = tileTL(G, d, l);
     const alt = ((d + 40) * 31 + (l + 40) * 17) % 3 === 0;
     const t = (alt && IMG.get(`${base}_b`)) || IMG.get(base);
-    if (!painting && t) g.drawImage(t, x, y);
-    // Keep the relief in the wings so the silhouettes stay clear on the board.
-    if (painting) g.globalAlpha = Math.min(0.65, Math.max(0, (Math.abs(x + 96 - G.cx) - 280) / 270));
+    if (t) g.drawImage(t, x, y);
     if (hl) g.drawImage(hl, x, y + (hl.height < 128 ? 128 - hl.height : 0));
   }
-  g.globalAlpha = 1;
 }
 
 /** The half of the frame where a side's plot lies: `x` left of the middle is the attacker's. */
@@ -684,7 +704,9 @@ const halfOf = (G, x) => (x < G.cx ? 0 : 1);
  *  px wide), not a sawtooth of diamonds. */
 function layGround(g, G, from, plot) {
   layTiles(g, G, from);
-  const same = fieldArt(from?.terrain, from?.city) === fieldArt(plot?.terrain, plot?.city) && tileKey(from?.terrain) === tileKey(plot?.terrain) && !!from?.hills === !!plot?.hills && (!plot?.hills || hillsKey(from?.terrain) === hillsKey(plot?.terrain));
+  const art = fieldArt(plot?.terrain, plot?.city);
+  const tiles = (p) => [tileKey(p?.terrain), p?.hills ? hillsKey(p.terrain) : ""].join();
+  const same = art === fieldArt(from?.terrain, from?.city) && (!!IMG.get(art) || tiles(from) === tiles(plot));
   if (same) return;
   const r = document.createElement("canvas");
   r.width = FRAME_W;
@@ -760,6 +782,18 @@ function sceneryOf(G, plot, from, sides) {
         out.push({ key: tree, tree: true, base, width, height, x: centre - 96, y: base - 96 });
       }
     }
+  for (const [side, plot_] of [from, plot].entries()) {
+    const bluffs = bluffsFor(plot_).filter((k) => IMG.get(k));
+    if (!bluffs.length) continue;
+    BLUFFS.forEach(([off, down, width], k) => {
+      const key = bluffs[(k + 2 * side) % bluffs.length];
+      const im = IMG.get(key);
+      const [edge] = fieldPt(G, side, down * G.L - 0.5, 2.5);
+      const x = edge + (side ? off : -off);
+      const base = G.y0 + (down * G.L - 0.5) * G.pitch;
+      out.push({ key, tree: true, base, width, height: Math.round((width * im.height) / im.width), x: x - 96, y: base - 96 });
+    });
+  }
   if (city) out.push(city);
   // each side's standard, behind its rear rank: in the middle lane, or, behind a city's defenders,
   // in the bottom lane (the city stands behind the top ones)
@@ -774,6 +808,11 @@ function sceneryOf(G, plot, from, sides) {
     return { ...s, dark: Math.round(a * 5) / 5 };
   }), ...standards];
 }
+
+/** A hill's outcrops in its half's wing: px out from the rear column's edge, how far down the
+ *  field (0 its top edge, 1 its bottom one), px wide. They leave the standard's place (the middle
+ *  of the field) and the board clear. */
+const BLUFFS = [[96, 0.02, 150], [166, 0.27, 180], [140, 0.84, 160], [72, 1.06, 120]];
 
 const TREE_PAD = 24;
 const TREE_FADE = 200;
@@ -792,6 +831,8 @@ export class Stage {
     this.boardKey = "";
     this.model = null;
     this.stacked = false;
+    /** A phone on its side (`battleLayout`). */
+    this.short = false;
     this.planning = false;
     this.G = geom([2, 2]);
     this.scenery = [];
@@ -803,6 +844,7 @@ export class Stage {
      *  `fit` supersamples the canvas for it). */
     this.cam = CAM_1X;
     this.zoom = 1;
+    this.dim = 0;
   }
 
   /** Sets the camera. */
@@ -835,6 +877,21 @@ export class Stage {
     const { z, cx, cy, fx, fy } = this.cam;
     const k = n * z;
     this.g.setTransform(k, 0, 0, k, n * (fx - cx * z) + k * dx, n * (fy - cy * z) + k * dy);
+  }
+
+  /** How much larger the words over the field are drawn: a phone's canvas is shown at a third of
+   *  its size, at half of it on its side. */
+  get textScale() {
+    return this.stacked ? 1.8 : this.short ? 1.4 : 1;
+  }
+
+  /** The dark over the whole field (0..1), for the painted ground that goes on round the canvas on
+   *  a tall screen (iso.css `--bt-dim`). */
+  setDim(a) {
+    const dim = Math.round(a * 100) / 100;
+    if (dim === this.dim) return;
+    this.dim = dim;
+    this.canvas.parentElement?.style.setProperty("--bt-dim", 1 - dim);
   }
 
   /** Plan geometry changes on rotation, including the cell centers used for taps. */
@@ -992,7 +1049,9 @@ export class Stage {
     const g = this.g;
     const G = this.G;
     g.save();
-    g.font = `600 ${(this.stacked ? 24 : 17) / this.cam.z}px Vollkorn, Georgia, serif`;
+    // a phone's watch shows the whole frame small: the names grow as its camera moves in
+    const close = Math.max(0, Math.min(1, (this.cam.z - 1) * 3));
+    g.font = `600 ${(this.stacked ? 24 + 12 * close : this.short ? 24 : 17) / this.cam.z}px Vollkorn, Georgia, serif`;
     g.textAlign = "center";
     g.textBaseline = "middle";
     for (const side of [0, 1])
@@ -1046,7 +1105,7 @@ export class Stage {
     }
     this.labels();
     if (sc.bars !== false) for (const f of figs) this.bar(f);
-    for (const e of sc.fx ?? []) drawFx(g, e);
+    for (const e of sc.fx ?? []) drawFx(g, e, this.textScale);
   }
 
   /** A side's standard (`buildScenery`): its player's banner, planted behind its rear rank on a
@@ -1155,7 +1214,7 @@ export class Stage {
       g.fillRect(cx, c.hex ? y - 1 : y + 3, 1, 1);
     });
     if (f.odds && f.odds !== "0%") {
-      g.font = "bold 12px Herald, Georgia, serif";
+      g.font = "700 13px Vollkorn, Georgia, serif";
       g.textAlign = "left";
       g.textBaseline = "middle";
       // the forecast's chance the unit falls: a skull, then the number
@@ -1164,11 +1223,11 @@ export class Stage {
       const width = tw + sk + 10;
       const above = this.stacked && this.G.L <= 3;
       // A dense four- or five-lane plan still needs the badge beside the bar.
-      const scale = above ? 1.75 : this.stacked ? 1.35 : 1;
+      const scale = above ? 1.75 : this.stacked || this.short ? 1.35 : 1;
       if (above) g.translate(x + (w - width * scale) / 2, y - 15 - 7 * scale);
       else g.translate(x + w + 4, y + 3 - 7 * scale);
       g.scale(scale, scale);
-      g.fillStyle = f.oddsHot ? "rgba(70, 12, 10, 0.88)" : "rgba(7, 8, 20, 0.82)";
+      g.fillStyle = f.oddsHot ? "rgba(70, 12, 10, 0.88)" : "rgba(10, 14, 24, 0.9)";
       g.beginPath();
       g.roundRect(0, 0, width, 14, 3);
       g.fill();
@@ -1471,7 +1530,7 @@ function drawDissolve(g, p, x, y, { flip = false, side = 0, t = 0 } = {}) {
 
 /** An effect at its progress `t` (0..1): a word floating up (the watch screen's actions with no
  *  blow; battle_snap.js draws the blows). */
-function drawFx(g, e) {
+function drawFx(g, e, scale = 1) {
   const t = e.t;
   if (t < 0 || t > 1) return;
   g.save();
@@ -1479,7 +1538,7 @@ function drawFx(g, e) {
     const y = e.y - 34 * Math.min(1, t * 1.6);
     const big = e.kind === "crit";
     g.globalAlpha = t < 0.75 ? 1 : 1 - (t - 0.75) / 0.25;
-    g.font = `700 ${big ? 26 : e.kind === "miss" ? 16 : 20}px Herald, Georgia, serif`;
+    g.font = `700 ${(big ? 26 : e.kind === "miss" ? 16 : 20) * scale}px Vollkorn, Georgia, serif`;
     g.textAlign = "center";
     g.lineJoin = "round";
     g.lineWidth = 4;

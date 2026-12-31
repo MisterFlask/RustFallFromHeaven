@@ -18,8 +18,8 @@
 
 import { h } from "./dom.js";
 import { withCalc } from "./calc.js";
-import { initialState, applyEvent, leaderReactions, verdictReactions, logLines, viewerSide, resultWords, fates, headOf, uname, ambushBy, sideIdentity, PRESS_ON } from "./battle_log.js";
-import { loadArt, loadLeaderFaces, unitXY, cellXY, pic, idlePic, deadPic, faceFlip, animated, keyPoses, unitCard, unitShot, figOf, pixGlyph, GLYPH, btn, add, partsEl, sidePanel, CHUNK, CAM_1X, WATCH_ZOOM, WATCH_BAND, watchCam, camLerp } from "./battle_stage.js";
+import { initialState, applyEvent, leaderReactions, verdictReactions, logLines, viewerSide, resultWords, fates, headOf, uname, ambushBy, sideIdentity, bannerTone, PRESS_ON } from "./battle_log.js";
+import { loadArt, loadLeaderFaces, setLeaderFaces, unitXY, cellXY, pic, idlePic, deadPic, faceFlip, animated, keyPoses, unitCard, unitShot, figOf, pixGlyph, GLYPH, btn, add, partsEl, sidePanel, CHUNK, CAM_1X, FRAME_W, FRAME_H, WATCH_ZOOM, WATCH_BAND, watchCam, camLerp } from "./battle_stage.js";
 import { Snap, breath, LEAD, zoomLimits } from "./battle_snap.js";
 import { darken } from "./banner.js";
 import { AMBUSH, LIT, MARKED, ambushAt, crossing, lunge, drawAmbush } from "./battle_ambush.js";
@@ -102,10 +102,17 @@ function snapEnv(ctx, log) {
 function panelLimits() {
   // On a tall screen the panels sit outside the field and use their own scale.
   if (W.ctx.ui.closest(".bt-stacked")) return zoomLimits(W.cam, WATCH_BAND.bottom, WATCH_BAND.top);
-  const panels = (sel) => [...W.ctx.ui.querySelectorAll(sel)];
-  const low = panels(".bt-bl, .bt-br").map((el) => el.offsetTop).filter((t) => t > 0);
-  const high = panels(".bt-tl, .bt-tr").map((el) => el.offsetTop + el.offsetHeight + 6);
-  return zoomLimits(W.cam, low.length ? Math.min(...low) : 502, Math.max(84, ...high));
+  const field = W.ctx.stage.canvas.getBoundingClientRect();
+  const k = field.height / FRAME_H;
+  const y = (at) => (at - field.top) / k;
+  const panels = (sel) => [...W.ctx.ui.querySelectorAll(sel)].map((el) => el.getBoundingClientRect());
+  const low = panels(".bt-bl, .bt-br").map((r) => y(r.top)).filter((t) => t > 0);
+  const high = panels(".bt-tl, .bt-tr").map((r) => y(r.bottom) + 6);
+  const [bottom, top] = [low.length ? Math.min(...low) : 502, Math.max(84, ...high)];
+  if (!W.ctx.ui.closest(".bt-short")) return zoomLimits(W.cam, bottom, top);
+  // A phone on its side: the panels stand beside the field, and only the plaque is over its middle.
+  const right = (Math.max(...panels(".bt-tl, .bt-bl").map((r) => r.right)) - field.left) / k;
+  return zoomLimits(W.cam, bottom, top, { left: right, right: FRAME_W - right, mid: 84 });
 }
 
 /** The camera at replay time `now`: from the whole field at 1x to the watch's, eased, over
@@ -453,7 +460,7 @@ function logPanel() {
 function toggleLog() {
   W.ctx.prefs.set("logOpen", !W.ctx.prefs.get("logOpen", false));
   document.getElementById("bt-logpnl")?.replaceWith(logPanel());
-  W.logEl.scrollTop = W.logEl.scrollHeight;
+  scrollLog();
 }
 
 function renderUI(ctx) {
@@ -481,8 +488,14 @@ function renderControls() {
     el,
     h(
       "div.bt-row",
-      btn(pixGlyph(W.playing ? GLYPH.pause : GLYPH.play, "#fff8e4", 3), { cls: "sq", key: "play", title: W.playing ? "Pause [Space]" : "Play [Space]", disabled: W.done, onclick: () => control("play") }),
-      btn(["Step ", pixGlyph(GLYPH.step, "#fff8e4", 2)], { title: "The next action [→]: one unit acts at a time, the fastest first; its hits land at once", key: "step", disabled: W.done, onclick: () => control("step") }),
+      W.done
+        ? btn("Replay", { key: "replay", title: "Watch it again", onclick: () => control("replay") })
+        : [
+            btn(pixGlyph(W.playing ? GLYPH.pause : GLYPH.play, "#fff8e4", 3), { cls: "sq", key: "play", title: W.playing ? "Pause [Space]" : "Play [Space]", onclick: () => control("play") }),
+            btn(["Step ", pixGlyph(GLYPH.step, "#fff8e4", 2)], { title: "The next action [→]: one unit acts at a time, the fastest first; its hits land at once", key: "step", onclick: () => control("step") }),
+          ],
+      // over, and the squad may attack the city again
+      pressOn() ? btn(PRESS_ON.label, { key: "press-on", title: PRESS_ON.title, onclick: () => control("press") }) : null,
       btn(W.done ? "Report" : ["Skip ", pixGlyph(GLYPH.skip, "#fff8e4", 2)], { cls: W.done ? "primary" : "", key: "skip", title: "To the report [Esc]", onclick: () => control("skip") }),
     ),
     h(
@@ -491,16 +504,6 @@ function renderControls() {
       h("span.dim", "Speed"),
       SPEEDS.map((s, k) => btn(`${s}×`, { cls: "sm", on: W.speed === s, key: `speed${s}`, title: `[${k + 1}]`, onclick: () => setSpeed(s) })),
     ),
-    // With the queue's row the panel has no room for this line (the banner says it).
-    // Over, and the squad may attack the city again: Press on beside it.
-    W.done && !W.ctx?.queueRow?.()
-      ? h(
-          "div.bt-row",
-          { style: { marginTop: "6px" } },
-          h("span.small.dim", "The battle is over."),
-          pressOn() ? btn(PRESS_ON.label, { cls: "sm", key: "press-on", title: PRESS_ON.title, onclick: () => control("press") }) : null,
-        )
-      : null,
     W.ctx?.queueRow?.(),
   );
 }
@@ -523,6 +526,13 @@ function control(c) {
     if (W.done) return;
     W.playing = true;
     W.stepping = true;
+  } else if (c === "replay") {
+    if (!W.done) return;
+    W.camMs = W.ctx.reduced() ? 0 : CAM_MS;
+    reset(0);
+    W.playing = true;
+    renderUI(W.ctx);
+    return;
   } else if (c === "skip") {
     W.ctx.toReport(W.log);
     return;
@@ -554,18 +564,24 @@ function syncLog() {
     if (l.head) el.append(h("li.head", l.text));
     else el.append(h("li", l.speed !== null ? h("span.sp", String(l.speed)) : h("span.sp", "·"), partsEl(l.parts)));
   }
+  scrollLog();
+}
+
+/** The log at its last line. The ticker holds only the entries that fit it whole, so it never
+ *  begins in the middle of one. */
+function scrollLog() {
+  const el = W.logEl;
+  const lines = [...el.children];
+  for (const li of lines) li.style.display = "";
+  if (el.closest(".bt-ticker")) {
+    const top = el.scrollHeight - el.clientHeight;
+    const cut = lines.filter((li) => li !== el.lastElementChild && li.offsetTop < top - 1);
+    for (const li of cut) li.style.display = "none";
+  }
   el.scrollTop = el.scrollHeight;
 }
 
-/** Update only the two watch portraits. The badge, its title and the panel layout stay put. */
-function syncFaces(moods) {
-  W.faces.forEach((faces, side) => {
-    if (!faces) return;
-    const img = W.ctx.ui.querySelector(`.bt-sidepnl[data-side="${side}"] .leader-portrait`);
-    const src = faces[moods[side]];
-    if (img && img.src !== src) img.src = src;
-  });
-}
+const syncFaces = (moods) => setLeaderFaces(W.ctx.ui, W.faces, moods);
 
 /** Each side's standing units (a death or an escape counts once it shows) and their HP. */
 function syncTop() {
@@ -597,7 +613,8 @@ function syncBanner() {
   if (has) return;
   syncFaces(verdictReactions(W.log.outcome));
   const rw = resultWords(W.log);
-  add(W.ctx.ui, h("div.bt-pnl.bt-banner.bt-ribbon#bt-banner", h(`span.bt-ribbonword.${rw.good ? "goldlt" : "bad"}`, rw.ribbon), withCalc(h("div.small", rw.line), rw.calc)));
+  const tone = bannerTone(rw);
+  add(W.ctx.ui, h(`div.bt-pnl.bt-banner.bt-ribbon${tone.banner}#bt-banner`, h(`span.bt-ribbonword${tone.word}`, rw.ribbon), withCalc(h("div.small", rw.line), rw.calc)));
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -1156,6 +1156,16 @@ html.iso.hd2d #battle .bt-ribbon {
   background: linear-gradient(180deg, rgba(108, 28, 32, 0.95), rgba(62, 15, 18, 0.97));
   background-clip: padding-box;
 }
+/* the result: gold for a win, the panels' slate for a draw, blood for a loss */
+html.iso.hd2d #battle .bt-ribbon.win {
+  background: linear-gradient(180deg, rgba(122, 88, 30, 0.96), rgba(58, 40, 14, 0.97));
+  background-clip: padding-box;
+}
+html.iso.hd2d #battle .bt-ribbon.win .bt-ribbonword { color: #fff3cf; }
+html.iso.hd2d #battle .bt-ribbon.draw {
+  background: linear-gradient(180deg, rgba(17, 23, 37, 0.94), rgba(10, 14, 24, 0.96));
+  background-clip: padding-box;
+}
 html.iso.hd2d #battle .bt-rule {
   height: 1px; margin: 6px 0;
   background: linear-gradient(90deg, rgba(217, 178, 92, 0.65), rgba(217, 178, 92, 0.12));
@@ -1220,7 +1230,6 @@ html.iso.hd2d #battle .bt-you-tag {
   font: 700 11px/14px var(--iso-font); letter-spacing: 0.12em; padding: 2px 7px; border-radius: 4px; outline: 0;
   background: rgba(138, 101, 35, 0.44); border: 1px solid var(--hd-gold-lt); color: var(--hd-gold-lt);
 }
-html.iso.hd2d #battle .bt-you-tag.compact { font-size: 10px; line-height: 13px; padding: 1px 5px; }
 html.iso.hd2d #battle .bt-leader {
   font: 700 20px/23px var(--iso-font); color: #fbf4e4; letter-spacing: 0.01em;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.72);
@@ -1260,22 +1269,22 @@ html.iso.hd2d #battle .bt-br-foot { border-top: 1px solid var(--hd-faint); }
 html.iso.hd2d #battle .bt-head { border-radius: 4px; background-color: #101728; outline: 1px solid var(--hd-line); }
 html.iso.hd2d #battle table.bt-rows { font-size: 13px; line-height: 17px; }
 html.iso.hd2d #battle .bt-tip { border-image: var(--iso-tip); border-width: var(--iso-tip-w); }
-html.iso.hd2d #battle.bt-stacked .bt-sidepnl { padding: 6px 7px; gap: 6px; display: block; }
-html.iso.hd2d #battle.bt-stacked .bt-badge { float: left; margin: 0 8px 3px 0; }
-html.iso.hd2d #battle.bt-stacked .right .bt-badge { float: right; margin: 0 0 3px 8px; }
-html.iso.hd2d #battle.bt-stacked canvas.bt-flag { display: none; }
-html.iso.hd2d #battle.bt-stacked .bt-meta-row { clear: both; }
-html.iso.hd2d #battle.bt-stacked .bt-role { font-size: 11px; padding: 1px 4px; letter-spacing: 0.05em; }
-html.iso.hd2d #battle.bt-stacked .bt-you-tag { font-size: 10px; padding: 1px 4px; }
-html.iso.hd2d #battle.bt-stacked .bt-leader { font-size: 18px; line-height: 21px; }
-html.iso.hd2d #battle.bt-stacked .bt-leader-row { row-gap: 0; }
+html.iso.hd2d #battle:is(.bt-stacked, .bt-short) .bt-sidepnl { padding: 6px 7px; gap: 6px; display: block; }
+html.iso.hd2d #battle:is(.bt-stacked, .bt-short) .bt-badge { float: left; margin: 0 8px 3px 0; }
+html.iso.hd2d #battle:is(.bt-stacked, .bt-short) .right .bt-badge { float: right; margin: 0 0 3px 8px; }
+html.iso.hd2d #battle:is(.bt-stacked, .bt-short) canvas.bt-flag { display: none; }
+html.iso.hd2d #battle:is(.bt-stacked, .bt-short) .bt-meta-row { clear: both; }
+html.iso.hd2d #battle:is(.bt-stacked, .bt-short) .bt-role { font-size: 11px; padding: 1px 4px; letter-spacing: 0.05em; }
+html.iso.hd2d #battle:is(.bt-stacked, .bt-short) .bt-you-tag { font-size: 10px; padding: 1px 4px; }
+html.iso.hd2d #battle:is(.bt-stacked, .bt-short) .bt-leader { font-size: 18px; line-height: 21px; }
+html.iso.hd2d #battle:is(.bt-stacked, .bt-short) .bt-leader-row { row-gap: 0; }
 html.iso.hd2d #battle.bt-stacked .bt-btn { min-height: 44px; font-size: 17px; }
 html.iso.hd2d #battle.bt-stacked .bt-btn.sm { min-height: 36px; font-size: 16px; }
-html.iso.hd2d #battle.bt-stacked .bt-end .bt-btn { flex: 1; }
+html.iso.hd2d #battle:is(.bt-stacked, .bt-short) .bt-end .bt-btn { flex: 1; }
 html.iso.hd2d #battle.bt-stacked[data-screen="plan"] .bt-br { max-height: 260px; }
 html.iso.hd2d #battle.bt-stacked[data-screen="plan"] .bt-br .bt-end:last-child .bt-btn { min-height: 49px; }
 html.iso.hd2d #battle.bt-stacked[data-screen="report"] .bt-br { max-height: 340px; }
-html.iso.hd2d #battle.bt-stacked .bt-waiting { flex-wrap: wrap; }
+html.iso.hd2d #battle:is(.bt-stacked, .bt-short) .bt-waiting { flex-wrap: wrap; }
 html.iso.hd2d #battle.bt-stacked .bt-squad-note { margin-top: 0; }
 html.iso.hd2d #battle.bt-stacked[data-screen="plan"] .bt-bl { width: 100%; max-height: 184px; }
 html.iso.hd2d #battle.bt-stacked .bt-benchlist .bt-bench { flex: 1 0 82px; }
@@ -1283,7 +1292,14 @@ html.iso.hd2d #battle.bt-stacked[data-screen="watch"] .bt-ticker { height: 136px
 html.iso.hd2d #battle.bt-stacked[data-screen="watch"] .bt-ticker ol.bt-log { flex-basis: 66px; }
 html.iso.hd2d #battle.bt-stacked[data-screen="watch"] ol.bt-log { font-size: 17px; line-height: 22px; }
 html.iso.hd2d #battle.bt-stacked #bt-ctl .bt-btn { min-height: 49px; font-size: 19px; }
-html.iso.hd2d #battle.bt-stacked .bt-phase { font-size: 18px; line-height: 24px; padding-block: 10px; }
+html.iso.hd2d #battle.bt-short .bt-plan-head { box-shadow: none; }
+html.iso.hd2d #battle.bt-short .bt-btn { min-height: 40px; padding-inline: 6px; }
+html.iso.hd2d #battle.bt-short .bt-btn.sm { min-height: 32px; }
+html.iso.hd2d #battle.bt-short[data-screen="plan"] .bt-bl { width: 283px; }
+html.iso.hd2d #battle.bt-stacked .bt-phase { font-size: 18px; line-height: 24px; }
+/* the round's plaque and the result that takes its place are one height: the field stays put */
+html.iso.hd2d #battle.bt-stacked[data-screen="watch"] .bt-phase:not(:empty) { display: flex; align-items: center; justify-content: center; }
+html.iso.hd2d #battle.bt-stacked[data-screen="watch"] :is(.bt-phase, .bt-banner) { min-height: 60px; }
 
 /* Also hide HD-2D docks when battle is open */
 body.battle-open :is(#hd-pennant, #hd-research-dock),

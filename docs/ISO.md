@@ -401,6 +401,8 @@ flinch and death strips instead. The rest of the motion is procedural.
 
 On a screen taller than wide the frame is laid out anew (`battleLayout`): the two leaders, the
 odds, the field, the reserves and the orders in one column, the controls at a scale of their own.
+On a phone held sideways (`.bt-short`) the frame widens to the screen, the paintings go on beside
+the canvas, and the corner panels, enlarged, stand beside the field.
 
 The look (the aesthetic pass of 2026-11-21, and the pass of 2026-11-29, the owner's pick from a
 spike with before/after clips: the side-by-side battlefield and the snap's punch pack, docs/HUMAN.md,
@@ -433,7 +435,8 @@ by ffmpeg, for how a battle moves, which stills cannot show; its flags in its he
   their isometric lattice, which was the whole battlefield before. The ground's colour is muted a
   little so the units are the most saturated thing on it, and it falls off into the dark away from
   the field; a warm pool of light lies on the field (the two blocks and the no-man's-land); the canvas masked to a wide ellipse (iso.css), so no edge of it shows on any
-  screen. A side's cells are told by their outline and the units' rings in its battle colour
+  screen. On a tall screen the paintings go on above and below the canvas and take the shade of a
+  crit or a kill with it (`Stage.setDim`). A side's cells are told by their outline and the units' rings in its battle colour
   (battle_stage.js `sideColors`, 2026-12-08): the colour its figures wear, its civilization's dye
   (civdye.js), so an army is known by its coats; a colour too dark to read is skipped and the second
   side takes its next choice (its second dye, its player's colour) where the two would look alike.
@@ -442,7 +445,7 @@ by ffmpeg, for how a battle moves, which stills cannot show; its flags in its he
   rank, in the middle lane (the defender's in the bottom lane at a city), its flag flying away
   from the enemy. A wood's trees stand round the field on its plot's half,
   thinning out toward the seam, each darkened as the ground under it (the HD-2D map's painted
-  trees); at a city its people's painted gate (`fx/gate_<civilization>`, 33 of them) stands behind
+  trees), and a hill of grass or plains has four of that map's bluffs in its wing (`BLUFFS`); at a city its people's painted gate (`fx/gate_<civilization>`, 33 of them) stands behind
   the defender's rear column, at the right. A unit stands on a soft shadow in a thin ring; its HP bar
   has a dark frame (the part a blow took shows in cream for 380 ms, then shrinks away over
   240 ms), and the plan's chance to fall sits beside it on a dark pill, led by a small skull so it is not read
@@ -458,7 +461,7 @@ as health (not drawn at 0%). The
   `.bt-role`), mirrored on the right; the portraits react to a heavy blow and to the verdict, smug
   or dismayed (`fx/leader_*_smug`, `_dismay`; the main leaders only);
   between the top two, the plaque during the battle ("Pass N" in a one-round battle, the round and pass in a battle of more) and the
-  result's banner at its end and on the report.
+  result's banner at its end and on the report (gold for a win, slate for a draw, blood for a loss).
 * **The close-up** (2026-11-29, the owner's pick: crits and kills only): on a melee crit or kill
   the fighting pair is drawn at 2x for the held beat, the only clean enlargement of the pixel art
   (`battle_snap.js`); the field stays at 1x under its shade, the pair's HP bars stand under its

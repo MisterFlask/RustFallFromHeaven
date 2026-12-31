@@ -379,7 +379,7 @@ function render(ctx) {
   ov.replaceChildren();
   const pv = P.pv;
   if (!pv) {
-    add(ui, h("div.bt-pnl", { style: { left: "540px", top: "360px", width: "200px", textAlign: "center" } }, h("span.dim", "Planning…")));
+    add(ui, h("div.bt-pnl", { style: { left: "50%", top: "360px", width: "200px", transform: "translateX(-50%)", textAlign: "center" } }, h("span.dim", "Planning…")));
     return;
   }
   const F = P.F;

@@ -395,12 +395,13 @@ export const ZOOM = { H: 100, HL: 135, HW: 22, HWL: 35, TOP: 135, X0: 40, X1: 12
 /** The close-up's limits (`ZOOM`'s X0, X1, TOP, LOW, LX0, LX1, NUM: frame px) as field (world)
  *  coordinates under camera `cam` (battle_stage.js), with the bottom panels' top at frame px `low`
  *  (the watch screen's ticker is lower than the plan's panels); the figures' sizes stay `ZOOM`'s
- *  (art px). Without a camera, `ZOOM` itself. */
-export function zoomLimits(cam = null, low = ZOOM.LOW, high = ZOOM.NUM) {
+ *  (art px). `left`, `right`: the side panels' inner edges; `mid`: how high a number may stand
+ *  between them, when that is not `high`. Without a camera, `ZOOM` itself. */
+export function zoomLimits(cam = null, low = ZOOM.LOW, high = ZOOM.NUM, { left = ZOOM.LX0, right = ZOOM.LX1, mid = high } = {}) {
   if (!cam) return { ...ZOOM, LOW: low, NUM: high };
   const X = (x) => camToWorld(cam, [x, 0])[0];
   const Y = (y) => camToWorld(cam, [0, y])[1];
-  return { ...ZOOM, X0: X(ZOOM.X0), X1: X(ZOOM.X1), LX0: X(ZOOM.LX0), LX1: X(ZOOM.LX1), TOP: Y(ZOOM.TOP), NUM: Y(high), LOW: Y(low) };
+  return { ...ZOOM, X0: X(ZOOM.X0), X1: X(ZOOM.X1), LX0: X(left), LX1: X(right), TOP: Y(ZOOM.TOP), NUM: Y(high), MID: Y(mid), LOW: Y(low) };
 }
 
 /** Whether plan `P` is a close-up: a melee crit or kill, never under reduced motion (`reduced`). */
@@ -556,6 +557,16 @@ const FONT = "Vollkorn, Georgia, serif";
 /** Where the caption's plaque stands (frame px: its centre), under the top panels. */
 const CAPTION = { x: FRAME_W / 2, y: 112 };
 
+/** The shade round the pair on a crit or a kill: [how far out of its pool of light, how dark]. */
+const SHADE = [[0, 0.3], [0.45, 0.52], [1, 0.8]];
+
+/** How dark the shade is `u` (0..1) of the way out. */
+function shadeAt(u) {
+  const i = u < SHADE[1][0] ? 0 : 1;
+  const [[u0, a0], [u1, a1]] = [SHADE[i], SHADE[i + 1]];
+  return lerp(a0, a1, (u - u0) / (u1 - u0));
+}
+
 /** How role `r` is drawn on the impact frame (`flat`): the attacker an ink cut-out, the struck
  *  white ones edged in `col`, the rest as they are (null). */
 function solidOf(r, flat, col) {
@@ -573,6 +584,10 @@ export class Snap {
   constructor(env) {
     this.env = env;
     this.cur = null;
+    /** The dark laid over the field by the last `drawOver`, where the ground goes on
+     *  beyond the frame: over and under it on a `tall` screen, else beside it. */
+    this.dim = 0;
+    this.tall = false;
   }
 
   /** Nothing staged (a seek, a replay from the start). */
@@ -638,6 +653,13 @@ export class Snap {
   /** Draws the staged action over the stage `stage` (after its `draw`): the shade, the lifted pair,
    *  the blow's marks, the numbers. `now` replay time, `wall` the page's (the breathing). */
   drawOver(stage, now, wall) {
+    this.dim = 0;
+    this.tall = stage.stacked;
+    this.drawStaged(stage, now, wall);
+    stage.setDim(this.dim);
+  }
+
+  drawStaged(stage, now, wall) {
     const ph = this.phase(now);
     if (!ph) return;
     if (ph.pre) {
@@ -671,7 +693,7 @@ export class Snap {
     // the hard-edged marks on the pixel grid, the soft light on the stage
     this.drawMarks(pixLayer(sx, sy), ph, g);
     blit(stage);
-    this.drawTexts(g, ph);
+    this.drawTexts(g, ph, null, stage.textScale);
     g.restore();
     this.drawCaption(stage, ph);
   }
@@ -692,8 +714,9 @@ export class Snap {
     g.font = `700 26px ${FONT}`;
     const w = Math.ceil(g.measureText(text).width) + 56;
     const hh = 22;
+    const size = pop * Math.min(stage.textScale, (FRAME_W - 100) / w);
     g.translate(CAPTION.x, CAPTION.y);
-    g.scale(pop, pop);
+    g.scale(size, size);
     // a plaque like the panels': navy, a gold edge, pointed ends, a fine inner line
     g.beginPath();
     g.moveTo(-w / 2 - 14, 0);
@@ -748,7 +771,7 @@ export class Snap {
     this.drawMarks(pixLayer(0, 0), ph, g, "pair");
     blit(stage, Z, sx, sy);
     stage.base(sx, sy);
-    this.drawTexts(g, ph, Z);
+    this.drawTexts(g, ph, Z, stage.textScale);
     g.restore();
   }
 
@@ -772,7 +795,8 @@ export class Snap {
     // the field drops a little into the dark (none under reduced motion: no flashes)
     if (!this.env.reduced()) {
       g.setTransform(1, 0, 0, 1, 0, 0);
-      g.fillStyle = `rgba(6, 4, 18, ${0.26 * ease.out(Math.min(1, ph.u / 0.3))})`;
+      this.dim = 0.26 * ease.out(Math.min(1, ph.u / 0.3));
+      g.fillStyle = `rgba(6, 4, 18, ${this.dim})`;
       g.fillRect(0, 0, g.canvas.width, g.canvas.height);
     }
     stage.base();
@@ -858,7 +882,8 @@ export class Snap {
    *  scaled contact. */
   drawBurst(stage, g, sx, sy, Z = null) {
     const C = this.cur;
-    g.fillStyle = "rgba(5, 4, 14, 0.86)";
+    this.dim = 0.86;
+    g.fillStyle = `rgba(5, 4, 14, ${this.dim})`;
     g.fillRect(0, 0, FRAME_W, FRAME_H);
     const h = Z ? pixLayer(0, 0) : pixLayer(sx, sy);
     const [cx, cy] = C.contact;
@@ -961,7 +986,7 @@ export class Snap {
     g.restore();
   }
 
-  /** A soft pool of light on the pair, the rest of the field dropped into the dark; under close-up
+  /** A soft pool of light (`SHADE`) on the pair, the rest of the field dropped into the dark; under close-up
    *  `Z`, on the scaled pair and sized to it. */
   drawShade(g, ph, sx, sy, Z = null) {
     const roles = [...this.cur.roles.values()].filter((r) => !Z || r.actor || r.primary);
@@ -974,10 +999,13 @@ export class Snap {
     const cy = pts.reduce((a, p) => a + p[1], 0) / pts.length;
     const spread = Math.max(...pts.map((p) => Math.hypot(p[0] - cx, (p[1] - cy) * 1.6)));
     const r0 = spread + (Z ? 100 : 50);
-    const gr = g.createRadialGradient(cx + sx, cy + sy, r0 * 0.5, cx + sx, cy + sy, r0 + 260);
-    gr.addColorStop(0, `rgba(5, 4, 14, ${0.3 * ph.k})`);
-    gr.addColorStop(0.45, `rgba(5, 4, 14, ${0.52 * ph.k})`);
-    gr.addColorStop(1, `rgba(5, 4, 14, ${0.8 * ph.k})`);
+    const [from, to] = [r0 * 0.5, r0 + 260];
+    const gr = g.createRadialGradient(cx + sx, cy + sy, from, cx + sx, cy + sy, to);
+    for (const [u, a] of SHADE) gr.addColorStop(u, `rgba(5, 4, 14, ${a * ph.k})`);
+    // the ground beyond the canvas takes the shade its edges have
+    const over = Math.hypot(FRAME_W / 2 - cx, FRAME_H / 2);
+    const edge = (d) => shadeAt(clamp((d - from) / (to - from), 0, 1));
+    this.dim = ph.k * (this.tall ? edge(over) : (edge(cx) + edge(FRAME_W - cx)) / 2);
     g.fillStyle = gr;
     g.fillRect(0, 0, FRAME_W, FRAME_H);
   }
@@ -1305,7 +1333,7 @@ export class Snap {
   /** The numbers over the targets: the damage (CRITICAL, SLAIN under it), miss, escapes, a heal;
    *  under close-up `Z`, the primary's at its usual size over its scaled head, kept under the top
    *  panels. */
-  drawTexts(g, ph, Z = null) {
+  drawTexts(g, ph, Z = null, k = 1) {
     const C = this.cur;
     const P = C.P;
     // the pop holds through the hit-stop, from 1.45x (a larger one, held that long, covers a
@@ -1317,7 +1345,7 @@ export class Snap {
     g.textAlign = "center";
     g.lineJoin = "round";
     if (P.charm) {
-      this.drawCharmText(g, ph, alpha, pop);
+      this.drawCharmText(g, ph, alpha, pop * k);
       g.restore();
       return;
     }
@@ -1341,6 +1369,8 @@ export class Snap {
         // the primary's grows with the blow
         if (r.primary && !h.crit) size = Math.round(24 + 16 * P.hurt);
       }
+      // already the largest words on the field, the numbers grow less than the tags under them
+      if (k > 1) size = Math.round(size * 1.35);
       // and drifts along it through the hold
       const dr = 6 * ph.c;
       // the usual gap over the head, which the close-up raises by one more figure's height
@@ -1350,12 +1380,13 @@ export class Snap {
       let ty = qy - lift - 10 * ph.c + C.dir[1] * dr;
       // The same panel limits apply to an ordinary dodge or hit and a close-up.
       const L = C.L ?? ZOOM;
-      ty = Math.max(ty, L.NUM + size * pop);
       g.save();
       g.globalAlpha = alpha;
       g.font = `700 ${size}px ${FONT}`;
       const half = (g.measureText(text).width * pop) / 2;
       const tx = clamp(qx + C.dir[0] * dr, L.X0 + half, L.X1 - half);
+      const between = tx - half > L.LX0 && tx + half < L.LX1;
+      ty = Math.max(ty, (between ? L.MID ?? L.NUM : L.NUM) + size * pop);
       g.translate(Math.round(tx), Math.round(ty));
       g.scale(pop, pop);
       g.lineWidth = 6;
@@ -1365,11 +1396,11 @@ export class Snap {
       g.fillText(text, 0, 0);
       if (tag) {
         const s = tag.split("").join(" ");
-        g.font = `700 10px ${FONT}`;
-        g.lineWidth = 4;
-        g.strokeText(s, 0, 15);
+        g.font = `700 ${10 * k}px ${FONT}`;
+        g.lineWidth = 4 * k;
+        g.strokeText(s, 0, 15 * k);
         g.fillStyle = tagCol;
-        g.fillText(s, 0, 15);
+        g.fillText(s, 0, 15 * k);
       }
       g.restore();
     }
