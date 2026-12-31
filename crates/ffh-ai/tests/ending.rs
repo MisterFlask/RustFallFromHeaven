@@ -180,6 +180,12 @@ fn the_sheaim_fight_every_lifeboats_owner_at_once() {
     g.team_declare_war(team(&g, h), first, false, None);
     assert!(ending::wars_now(&g, h).is_empty());
     g.armageddon.lifeboats.pop();
+    // No peace with the owner, nor with its master, whose peace would be the owner's too.
+    assert!(ending::no_peace(&g, h, elves) && !ending::no_peace(&g, h, team(&g, SHEAIM)));
+    let master = team(&g, SHEAIM);
+    g.teams[elves].vassal[master] = true;
+    assert!(ending::no_peace(&g, h, team(&g, SHEAIM)));
+    g.teams[elves].vassal[master] = false;
     give_carcosa(&mut g, BANNOR);
     let (bannor, elves, sheaim) = (team(&g, BANNOR), team(&g, ELVES), team(&g, SHEAIM));
     assert!(ending::wars_now(&g, SHEAIM).is_empty(), "not met yet");

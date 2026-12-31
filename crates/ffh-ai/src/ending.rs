@@ -208,7 +208,9 @@ pub fn no_peace(g: &Game, p: PlayerId, enemy: TeamId) -> bool {
     if throne(g, p).is_some() {
         return g.winter_holder() == Some(enemy);
     }
-    stance(g, p) == Stance::Destroy && targets(g, p).into_iter().any(|c| g.city_is_lifeboat(c) && g.players[g.cities[c].owner].team == enemy)
+    // (A vassal's war ends with its master's.)
+    let bloc = g.team_bloc_leader(enemy);
+    stance(g, p) == Stance::Destroy && targets(g, p).into_iter().any(|c| g.city_is_lifeboat(c) && g.team_bloc_leader(g.players[g.cities[c].owner].team) == bloc)
 }
 
 /// The teams the demonic side declares war on now, with no war prepared first: it loses while any

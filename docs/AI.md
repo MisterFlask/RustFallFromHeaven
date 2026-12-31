@@ -5374,7 +5374,9 @@ seal squad", "The breakers' seal squads"). Tests: in the module.
 - **The Sheaim** (2026-12-31) declare war on the owners of all the lifeboats at once (`ending::wars_now`);
   the Infernals and the Republic of Ash on one at a time, the nearest, without preparing the war (with 88
   fighters the Infernals prepared one on somebody else for 38 of the ending's 66 turns). While a lifeboat is in reach the
-  operations of the whole demonic side take no other city.
+  operations of the whole demonic side take no other city, and march on it with as many as its defenders
+  (they waited at home for a clear edge, 40 of 66 turns in a traced game). It makes no peace with the owner,
+  nor with the owner's master, whose peace is the vassal's (`ending::no_peace`).
 - **Wearing guards down** (`Rule::Wear` in `military.rs`): with turns to spare, a stack also attacks a site
   when the battle is expected to kill at least half a unit and twice what it loses, though it does not
   clear the site that turn.

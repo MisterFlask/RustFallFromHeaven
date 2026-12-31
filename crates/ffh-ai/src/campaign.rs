@@ -1100,6 +1100,9 @@ fn build_op(g: &Game, v: &mut View, cand: Cand, need: i32, groups: Vec<(i32, Gro
         let n = ((cand.n_def + 2) as usize).min(4);
         (all.len() >= n, near.len() >= n, false)
     };
+    // The demonic side loses with the timer while a lifeboat stands: it does not wait at home for a clear
+    // edge, but marches with as many as the defenders. The strike still asks for its odds.
+    let ok_all = ok_all || all.len() as i32 >= cand.n_def.max(1) && crate::ending::stance(g, p) == crate::ending::Stance::Destroy && g.city_is_lifeboat(cand.city);
     // Concentrate before a MARGINAL strike. The adjacent ring may clear the city at acceptable
     // odds (`ok_adj`, no reserve) yet bounce; `strike()` only pools units a single plot away, so a
     // committed stack one plot out is left out of the fight (measured: a city struck by 8 while
