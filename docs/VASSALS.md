@@ -413,7 +413,8 @@ has. You may then demand its capitulation, and it cannot refuse.**
   - *Lost, razed or returned*: the count starts over at 0. A razed capital can never be held.
 - **The need falls with the loser's cities**, so taking more of them brings the capitulation nearer.
 - **What bars it**: the winner lacks Code of Laws; No Vassal States; Always War or a war that cannot
-  change; either side a vassal; Armageddon has begun; a human loser against an AI (section 1).
+  change; either side a vassal; the Armageddon Counter has
+  reached 100 (the owner, 2026-12-31: a civilization with a lifeboat ready is not forced out of the ending); a human loser against an AI (section 1).
 - **No way out**: while an enemy holds its capital towards a capitulation, a civilization becomes
   nobody else's vassal (`team_capital_is_held`). Peace with the captor still ends the war.
 - **There is no other capitulation.** The deal's item (`TRADE_SURRENDER`) exists only once the demand is
@@ -431,7 +432,7 @@ capitulation of the Bannor.`
 **On the map** (the owner, 2026-12-31; the city view's `hold`, `assets/app/plates.js`, `r3d/hud.js`)
 a capital's plate wears a gold crown. Another civilization's says in its tooltip what holding it does
 (`Hold it 9 turns to force their capitulation.`; `In a war of conquest, hold it 9 turns ...` while you are
-not in one) and the calculation. Once you hold the war capital its plate has a crowned ribbon: violet
+not in one), `Only before the Armageddon Counter reaches 100.`, and the calculation. Once you hold the war capital its plate has a crowned ribbon: violet
 with a segment a turn needed and `3/9` while you do; grey `3/9 · Paused` while it is invested; bright
 `Demand capitulation` once due, which opens the prompt. Its tooltip has the state and the
 calculation. HD-2D only.

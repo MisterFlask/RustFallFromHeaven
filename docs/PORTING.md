@@ -1451,7 +1451,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   refused. FFH2's AI gave up on its own judgement of the war, which nobody could see or work
   towards; it no longer does, and there is no other capitulation. While the capital is held, its old
   owner becomes nobody else's vassal. Why (the owner): "an objective system by which a civ can force
-  capitulation instead of just vague diplomacy modifiers".
+  capitulation instead of just vague diplomacy modifiers". Only until the Armageddon Counter reaches
+  100 (the owner, 2026-12-31): a civilization with a lifeboat ready is not forced out of the ending.
 - **Vassal control, tribute, auto resources, palace mana, and diplomatic bloc** (the owner's
   decisions, 2026-12-01; docs/VASSALS.md section 6, save format 84). Otherwise a vassal is FFH2's:
   techs are not shared with its master.

@@ -14,7 +14,7 @@
 //!   more for each city the loser still has.
 //! - **What bars it** ([`CapitulationBar`]): the rules of vassalage (Code of Laws, the option No
 //!   Vassal States, a vassal takes none), the Always War and No Changing War or Peace options,
-//!   Armageddon, and a human loser against an AI.
+//!   the Armageddon Counter once it has reached 100, and a human loser against an AI.
 //!
 //! The demand itself is the capitulation item of a deal (`TRADE_SURRENDER`), which exists only
 //! once it is due ([`Game::team_capitulation_due`]). There is no other capitulation.
@@ -53,7 +53,8 @@ pub enum CapitulationBar {
     NotFree,
     /// The loser is human and the winner is not.
     Human,
-    /// Armageddon has begun.
+    /// The Armageddon Counter has reached 100 (the owner, 2026-12-31): a civilization with a lifeboat
+    /// ready is not made a vassal, whatever becomes of the last events or the counter after it.
     Armageddon,
     /// The winner lacks Code of Laws.
     Tech,
@@ -188,7 +189,7 @@ impl Game {
             Some(CapitulationBar::NotFree)
         } else if self.team_is_human(them) && !self.team_is_human(us) {
             Some(CapitulationBar::Human)
-        } else if self.armageddon_began() {
+        } else if self.armageddon.reached || self.armageddon_began() {
             Some(CapitulationBar::Armageddon)
         } else if !self.team_is_vassal_state_trading(us) {
             Some(CapitulationBar::Tech)

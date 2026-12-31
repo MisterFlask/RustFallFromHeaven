@@ -195,7 +195,7 @@ fn a_capital_not_held_says_what_holding_it_does() {
         let mark = ffh_play::view::capitulation::city(&s.g, h, capital);
         assert_eq!(mark.get("state").and_then(Json::as_str), Some("target"));
         let text = if war { format!("Hold it {need} turns to force their capitulation.") } else { format!("In a war of conquest, hold it {need} turns to force their capitulation.") };
-        assert_eq!(mark.get("lines").unwrap().to_string(), format!("[\"{text}\"]"));
+        assert_eq!(mark.get("lines").unwrap().to_string(), format!("[\"{text}\",\"Only before the Armageddon Counter reaches 100.\"]"));
         for c in s.g.cities.iter().map(|(c, _)| c).filter(|&c| c != capital).collect::<Vec<_>>() {
             assert!(matches!(ffh_play::view::capitulation::city(&s.g, h, c), Json::Null));
         }

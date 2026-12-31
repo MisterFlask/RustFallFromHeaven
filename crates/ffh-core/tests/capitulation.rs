@@ -197,6 +197,12 @@ fn what_bars_a_capitulation() {
     w.g.setup.options[GameOptionType::GAMEOPTION_NO_VASSAL_STATES] = true;
     assert_eq!(w.g.team_capitulation_bar(them, us), Some(CapitulationBar::Off));
     w.g.setup.options[GameOptionType::GAMEOPTION_NO_VASSAL_STATES] = false;
+    // From the counter's 100 on, before Armageddon itself begins; a hold already long enough ends too.
+    assert!(w.due());
+    w.g.armageddon.reached = true;
+    assert_eq!(w.g.team_capitulation_bar(them, us), Some(CapitulationBar::Armageddon));
+    assert!(!w.due() && !w.g.player_demand_capitulation(P0, P1));
+    w.g.armageddon.reached = false;
     w.g.armageddon.began = Some(w.g.game_turn());
     assert_eq!(w.g.team_capitulation_bar(them, us), Some(CapitulationBar::Armageddon));
     w.g.armageddon.began = None;

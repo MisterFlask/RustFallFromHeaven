@@ -108,6 +108,9 @@ pub fn city(g: &Game, h: PlayerId, c: CityId) -> Json {
     if g.team_capitulation_bar_in_war(t, us) == Some(CapitulationBar::Tech) {
         lines.push(needs_tech(g));
     }
+    if !g.is_option(ffh_data::GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER) {
+        lines.push("Only before the Armageddon Counter reaches 100.".into());
+    }
     let when = if owner == t && g.city_is_capital(c) { "" } else { " when the war began" };
     let title = g.team_leader_player(t).map(|p| format!("Capital of the {}{when}", g.player_get_civilization_short_description(p)));
     crate::jobj! {
