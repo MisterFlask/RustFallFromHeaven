@@ -641,7 +641,14 @@ impl Game {
         }
         // This game's (unit/fallen.rs): a hero killed by harm returns later; another unit is
         // remembered for Resurrection. Read before its equipment drops.
-        let fallen = if quiet { None } else { self.unit_fallen_record(u) };
+        let mut fallen = if quiet { None } else { self.unit_fallen_record(u) };
+        // This game's (sidar.rs): a Sidar veteran comes back as a Shade, out of Resurrection's reach.
+        if let Some(p) = if quiet { None } else { self.unit_returns_as_shade(u) } {
+            fallen = None;
+            let name = self.units[u].name.clone();
+            let name = if name.is_empty() { d.text.name(&info.base.description).to_string() } else { name };
+            self.player_add_shade_due(p, &name);
+        }
         if self.telemetry.on() && !quiet {
             self.tel_unit_died(u);
         }
@@ -789,6 +796,8 @@ impl Game {
         let d = self.d;
         let unit_type = self.units[u].unit_type;
         let info = &d.units[unit_type];
+        // This game's (sidar.rs): by what it did since its last turn, which the steps below clear.
+        let fades = self.unit_fades(u);
 
         // A hungry or starving invested city prevents healing (docs/SIEGES.md); nor does a unit in
         // boats or at sea out of range (docs/NAVAL.md, 3.1 and 3.2), nor one under a Blizzard
@@ -924,6 +933,10 @@ impl Game {
         // (Its assault ends with the turn: docs/ENGAGEMENTS.md, "Assault".)
         self.units[u].assault = None;
         self.units[u].made_interception = false;
+        let hidden = d.t::<PromotionType>("PROMOTION_HIDDEN");
+        if fades && !self.units[u].death_delay && !self.units[u].has_promotion[hidden] {
+            self.unit_set_has_promotion(u, hidden, true);
+        }
 
         self.unit_set_recon_plot(u, None);
 

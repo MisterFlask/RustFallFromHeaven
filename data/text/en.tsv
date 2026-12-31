@@ -5428,7 +5428,7 @@ TXT_KEY_CIV_SHEAIM_PEDIA	Civilization Trait: Sundered (SUN)[NEWLINE][NEWLINE][TA
 TXT_KEY_CIV_SHEAIM_SHORT_DESC	Sheaim
 TXT_KEY_CIV_SIDAR_ADJECTIVE	Sidar
 TXT_KEY_CIV_SIDAR_DESC	Sidar
-TXT_KEY_CIV_SIDAR_HELP	Level 5 or higher units can [LINK=SPELL_WANE]Wane[\LINK] and become [LINK=UNIT_SHADE]Shades[\LINK], which can join a city as a Great Bard, Great Engineer, Great Merchant, or Great Sage specialist (at most 4 Shades at a time).[NEWLINE]Stealth recon specialists: [LINK=UNIT_DIVIDED_SOUL]Divided Souls[\LINK] project scouting spirits; [LINK=UNIT_GHOST]Ghosts[\LINK] and hero [LINK=UNIT_RATHUS]Rathus Denmora[\LINK] start Hidden and Stealth.
+TXT_KEY_CIV_SIDAR_HELP	Level 4 or higher units can [LINK=SPELL_WANE]Wane[\LINK] into Shades, which can join a city as a Great Bard, Great Engineer, Great Merchant, or Great Sage specialist (at most 4 unsettled Shades at a time).[NEWLINE]Stealth recon specialists: [LINK=UNIT_DIVIDED_SOUL]Divided Souls[\LINK] project scouting spirits; [LINK=UNIT_GHOST]Ghosts[\LINK] and hero [LINK=UNIT_RATHUS]Rathus Denmora[\LINK] start Hidden and Stealth.
 TXT_KEY_CIV_SIDAR_PEDIA	[TAB]Shades, men who have traded portions of their soul for immortality, the Grey are detached from the events of the world. Only intervening to protect themselves or striking out to destroy undead (they see undead as aberrations despite their own use of magic to extend their life), they are happy to keep to their hidden cities out of the eyes, and the wars, of the younger races.
 TXT_KEY_CIV_SIDAR_SHORT_DESC	Sidar
 TXT_KEY_CIV_SPAIN_ADJECTIVE	\n   <Text>Spanish:Spanish</Text>\n   <Gender>Male</Gender>\n   <Plural>0:1</Plural>\n  
@@ -11704,7 +11704,7 @@ TXT_KEY_SPELL_INSPIRATION	Inspiration
 TXT_KEY_SPELL_INSPIRATION_HELP	[ICON_BULLET]Inspires the people of the city it is cast in (+2 Research, +1 Sage GPP)
 TXT_KEY_SPELL_INSPIRATION_PEDIA	[TAB]"What reason is there to wait? If you and I are to dance, why do we remain still? If you and I are to kill, what stays our hand? Why you have come to this place, is irrelevant. When you move on, is inconsequential. Whose illusions could you prefer, when you might create your own? Why play at life, when you could live it instead?"[PARAGRAPH:2]-High priest Sunn Lao to his would-be assassin, his student thereafter.
 TXT_KEY_SPELL_INTO_THE_MIST	Into the Mist
-TXT_KEY_SPELL_INTO_THE_MIST_HELP	[ICON_BULLET]All of your units gain the [LINK=PROMOTION_HIDDEN]Hidden[\LINK] promotion: invisible outside your own cities until they fight, pillage, or cast a spell
+TXT_KEY_SPELL_INTO_THE_MIST_HELP	[ICON_BULLET]All of your units gain the [LINK=PROMOTION_HIDDEN]Hidden[\LINK] promotion: invisible outside your own cities until they fight, pillage, or cast a spell[NEWLINE][ICON_BULLET]For 10 turns, your units that did not attack or cast a spell last turn become Hidden again at the start of each turn, inside or outside your borders
 TXT_KEY_SPELL_IN_BORDERS_AND_CITY_ONLY	[ICON_BULLET]Can only be cast in cities you own
 TXT_KEY_SPELL_IN_BORDERS_ONLY	[ICON_BULLET]Can only be cast within your civilizations borders
 TXT_KEY_SPELL_IN_CITY_ONLY	[ICON_BULLET]Can only be cast in cities
@@ -11952,7 +11952,7 @@ TXT_KEY_SPELL_VITALIZE_PEDIA	[TAB]"And I stood in the valley, as I was commanded
 TXT_KEY_SPELL_WALL_OF_STONE	Wall of Stone
 TXT_KEY_SPELL_WALL_OF_STONE_PEDIA	[TAB]"You won't believe this one. So, I send a runner to Golden Leane for a mage to help us defend this worthless little town. A couple of days later, an adept shows up-scrawny little bugger-and you know what he did? Made a pile of stones, right in front of the city. I hear about entire enemy companies wiped out by our fireballs, but I just get a pile of stones. I guess we'll just have to defend against all odds again. Get back to your post, the orcs will be coming soon."[PARAGRAPH:2]Dalrin, commander of the 81st legion, three hours before repelling a barbarian attack on Timberling.
 TXT_KEY_SPELL_WANE	Wane
-TXT_KEY_SPELL_WANE_HELP	[ICON_BULLET]Cannot be used by Animals, Beasts, or immortal units[NEWLINE][ICON_BULLET]You can have at most 4 [LINK=UNIT_SHADE]Shades[\LINK] at a time
+TXT_KEY_SPELL_WANE_HELP	[ICON_BULLET]Cannot be used by Animals, Beasts, or immortal units[NEWLINE][ICON_BULLET]You can have at most 4 unsettled [LINK=UNIT_SHADE]Shades[\LINK] at a time
 TXT_KEY_SPELL_WARCRY	Warcry
 TXT_KEY_SPELL_WARCRY_HELP	[ICON_BULLET]All your units with a unit combat type gain the [LINK=PROMOTION_WARCRY]Warcry[\LINK] promotion (+10 Attack, +10 Defense, +1 [ICON_MOVES], Blitz; 5% chance to expire each turn)
 TXT_KEY_SPELL_WATER_WALKING	Water Walking
@@ -13953,7 +13953,7 @@ TXT_KEY_PROMOTION_CARAVAN_GUARD_4	Caravan Guard IV
 TXT_KEY_UNIT_SEVERED_SOUL	Severed Soul
 TXT_KEY_UNIT_SEVERED_SOUL_STRATEGY	These are the wandering souls of the Divided Soul unit. They can only be created by that unit's Sever Soul ability, and last until the start of your next turn. Since they are invisible they can explore the area near their Divided Soul in safety, and summon their body to them if they find something interesting.
 TXT_KEY_UNIT_SHADE	Shade
-TXT_KEY_UNIT_SHADE_STRATEGY	Units that have attained level 5 or greater can opt to retire as a shade. These faint souls no longer engage in war or directly with the world, instead choosing to join a city to study as their profession allows. Use them to create specialists in your cities, but be careful to defend your city well. If the city is captured, its specialists work for the captor until you retake it. If it is destroyed, they are lost.
+TXT_KEY_UNIT_SHADE_STRATEGY	Sidar units of level 4 or greater can opt to retire as a shade, and return as one when they are killed. These faint souls no longer engage in war or directly with the world, instead choosing to join a city to study as their profession allows. Use them to create specialists in your cities, but be careful to defend your city well. If the city is captured or destroyed, Shades settled in it move to your capital.
 TXT_KEY_UNIT_SHADOW	Shadow
 TXT_KEY_UNIT_SHADOWRIDER	Shadowrider
 TXT_KEY_UNIT_SHADOWRIDER_STRATEGY	Shadowriders are national units that must be built or upgraded in a city with the Council of Esus religion. One in a squad is enough for the whole squad to attack from ambush. They also have affinity for Shadow mana, gaining additional strength with every additional source gained.

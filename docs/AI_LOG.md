@@ -21,6 +21,15 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## The Sidar fade, and their killed return (2026-12-31; rules, kept)
+
+The owner's request after the leader censuses (docs/PORTING.md, "The Sidar are ghosts"). The rules do the
+fading and the Shades without an order, so the AI part is small: Into the Mist no longer waits for units
+that are not Hidden (at home they all are), but for an army at an enemy's land, for the turns it fades
+abroad (`world_spells.rs`); the Shades come as `UNITAI_SCIENTIST` and settle as great people do; Wane follows
+the spell's new level. Not measured in games. **To watch:** settled Shades have no limit, so a long war could
+pile them up; enemies' AIs see no field army in the Sidar's land when they weigh an attack.
+
 ## Capitulation is forced by holding the capital (2026-12-31; rules, kept)
 
 The owner's rule (docs/VASSALS.md, section 7) replaces the AI's own judgement of a lost war (half the

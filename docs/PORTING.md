@@ -112,6 +112,24 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
+- **The Sidar are ghosts** (2026-12-31, the owner's request; save format 121;
+  `crates/ffh-core/src/sidar.rs`). Why: they were poorly ranked (docs/AI_LOG.md, the two leader
+  censuses), and only their Ghosts and Rathus were ever Hidden outside a single cast of Into the Mist.
+  - **They fade** (`fades` in `civilizations.jsonc`): a unit that starts its owner's turn in the
+    owner's borders becomes Hidden, unless it attacked or cast a spell in the last one (a unit that
+    was attacked fades all the same). City guards do not. A unit in its own city stays visible, as ever.
+  - **Into the Mist** hides every unit as before, and for `INTO_THE_MIST_TURNS` (10) turns they fade
+    anywhere.
+  - **Killed veterans return** (`shade_level` 4): a living unit of level 4 or more killed by harm
+    (not disbanded, no hero, summon, guard, Animal, or Beast) is a Shade in the capital at the start of
+    its owner's next turn, out of Resurrection's reach. At most 4 Shades not settled, those on their
+    way counted; past it the unit is dead. Settled ones do not count and have no limit.
+  - **Wane from level 4** (5).
+  - **Settled Shades are not captured**: when their city changes hands or is destroyed they settle in
+    the capital (else the largest city). Great people still go with the city. Shades settled
+    before format 121 count as great people.
+  - **Raiders a city cannot see** take the contested 10%, not 50% (docs/RAIDS.md, section 5): no sally
+    could meet them, so Into the Mist gave the full take unopposed.
 - **Decius is an Exile** (2026-12-31, the owner's request; save format 120). A third trait beside
   Organized and Raiders: conquering the current capital of a Bannor, Calabim, or Malakim player gives
   its conqueror a golden age of the usual length, added to one under way, once a game for each of the

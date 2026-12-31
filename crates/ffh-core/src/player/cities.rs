@@ -325,6 +325,14 @@ impl Game {
     /// vassal's transfer or formation, a capitulation, a crusade's dissolution, every hand-over at
     /// a capture) is [`OwnerChange::HandOver`]: its squad passes on as it stood.
     pub(crate) fn player_acquire_city_as(&mut self, p: PlayerId, old_city: CityId, conquest: bool, trade: bool, update_plot_groups: bool, owner_change: OwnerChange) {
+        // The Sidar's settled Shades serve nobody else (sidar.rs).
+        let (old_owner, name) = (self.cities[old_city].owner, self.cities[old_city].name.clone());
+        let shades = self.city_take_shades(old_city);
+        self.player_acquire_city_body(p, old_city, conquest, trade, update_plot_groups, owner_change);
+        self.player_settle_shades(old_owner, shades, &name);
+    }
+
+    fn player_acquire_city_body(&mut self, p: PlayerId, old_city: CityId, conquest: bool, trade: bool, update_plot_groups: bool, owner_change: OwnerChange) {
         let d = self.d;
         let team = self.players[p].team;
 

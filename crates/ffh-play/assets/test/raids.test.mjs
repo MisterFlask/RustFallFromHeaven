@@ -16,9 +16,10 @@ test("the banner appends the siege's label, then the raid's", () => {
   assert.equal(R.plateTag(null), "");
 });
 
-test("the plate's ring: solid red besieged, dashed amber contested or overrun, none stripped", () => {
+test("the plate's ring: solid red besieged, dashed amber contested, haunted, or overrun, none stripped", () => {
   assert.deepEqual(R.plateRing({ raid: overrun }), { colour: R.RAID_RING, dash: [6, 4] });
   assert.deepEqual(R.plateRing({ raid: contested }), { colour: R.RAID_RING, dash: [6, 4] });
+  assert.deepEqual(R.plateRing({ raid: { state: "haunted" } }), { colour: R.RAID_RING, dash: [6, 4] });
   assert.equal(R.plateRing({ raid: stripped }), null);
   assert.deepEqual(R.plateRing({ besieged: true, raid: overrun }), { colour: R.SIEGE_RING, dash: [] });
   assert.deepEqual(R.plateRing({ besieged: true }), { colour: R.SIEGE_RING, dash: [] });

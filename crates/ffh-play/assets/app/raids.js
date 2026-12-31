@@ -1,8 +1,8 @@
 // Raids (docs/RAIDS.md, section 8; docs/HUMAN.md, "Raids"): how a raided city reads on the maps.
 // The view's city tiles carry `siege` and `raid` (`{state, label, text, percent, raiders, calc}`:
-// `contested`, `overrun` or `stripped`, null with no raid); every map appends their labels to the
+// `contested`, `haunted`, `overrun` or `stripped`, null with no raid); every map appends their labels to the
 // city's banner (`Vallus · Overrun`), and the HD-2D map rings the plate: solid red while besieged
-// (that wins), dashed amber while contested or overrun. Pure: no DOM and no state, so the node tests read it.
+// (that wins), dashed amber while contested, haunted or overrun. Pure: no DOM and no state, so the node tests read it.
 
 /** The ring of a besieged city's plate (r3d/hud.js's red). */
 export const SIEGE_RING = "#e0442c";
@@ -25,7 +25,7 @@ export function plateTag(city) {
 export function plateRing(city) {
   if (city?.besieged) return { colour: SIEGE_RING, dash: [] };
   const s = city?.raid?.state;
-  return s === "overrun" || s === "contested" ? { colour: RAID_RING, dash: [6, 4] } : null;
+  return s === "overrun" || s === "contested" || s === "haunted" ? { colour: RAID_RING, dash: [6, 4] } : null;
 }
 
 /** The class of a raid's line (the panels' `p.raid-status`, the chips): `warn` while it takes,

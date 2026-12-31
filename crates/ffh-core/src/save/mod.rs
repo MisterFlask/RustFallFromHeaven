@@ -319,10 +319,12 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   records the capitals of the next turn.
 /// - 120: `TRAIT_EXILE`, before the cards' traits, and `Player::capitals_claimed`. Decius has the
 ///   trait in an older save too, with no capital claimed.
+/// - 121: `Player::sidar` and `City::shades` (`crate::sidar`), empty in an older save: Shades settled
+///   before it count as great people.
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 120;
+pub const FORMAT_VERSION: u32 = 121;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -2125,6 +2127,19 @@ mod tests {
             assert!(h.players[p].capitals_claimed.0.is_empty());
             assert_eq!(h.player_ids().filter(|&q| h.players[q].traits[exile]).count(), 1);
         }
+    }
+
+    /// Format 121 added the Sidar's mist, their Shades due and a city's settled Shades: none before.
+    #[test]
+    fn a_format_120_save_loads_without_the_sidars_shades() {
+        let mut g = small_game(5);
+        let p = PlayerId(0);
+        let plain = g.save();
+        g.players[p].sidar = crate::sidar::SidarState { mist_until: 9, shades_due: 2 };
+        assert_eq!(Game::load(g.d, &g.save()).expect("loads").players[p].sidar, g.players[p].sidar);
+        let old = Game::load(g.d, &legacy_save(&g, 120)).expect("an older save loads");
+        assert_eq!(old.players[p].sidar, Default::default());
+        assert!(old.save() == plain, "nothing else changed");
     }
 
     /// Before format 116: a card played counts as no event, those ahead are dealt again with sites,

@@ -813,6 +813,7 @@ impl Game {
 
         if let Some(city) = live_plot_city(self, plot) {
             self.city_change_free_specialist_count(city, specialist, 1);
+            self.city_note_settled(city, u, specialist);
         }
 
         // Graphics: NotifyEntity(MISSION_JOIN).

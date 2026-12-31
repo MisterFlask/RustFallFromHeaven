@@ -4404,7 +4404,7 @@
     "help": "TXT_KEY_SPELL_WANE_HELP",
     "civilization_prereq": "CIVILIZATION_SIDAR",
     "caster_must_be_alive": true,
-    "caster_min_level": 5,
+    "caster_min_level": 4,
     "has_casted": true,
     "convert_unit_type": "UNIT_SHADE",
     "py_requirement": "reqWane(pCaster)",

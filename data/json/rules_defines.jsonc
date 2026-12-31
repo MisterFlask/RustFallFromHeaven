@@ -78,6 +78,9 @@
   // ==== Ambush (docs/ENGAGEMENTS.md, "Ambush") ====
   // turns Veil of Night makes all of its caster's units ambush, the turn it is cast included
   "VEIL_OF_NIGHT_TURNS": 3,
+  // ==== The Sidar (ffh-core/src/sidar.rs) ====
+  // turns Into the Mist makes its caster's units fade anywhere, the turn it is cast included
+  "INTO_THE_MIST_TURNS": 10,
   // ==== Rituals ====
   // experience each of the Pact of the Nilhorn's Hill Giants starts with
   "NILHORN_GIANT_EXPERIENCE": 10,

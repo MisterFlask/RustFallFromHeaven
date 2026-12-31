@@ -81,7 +81,9 @@ pub enum RaidState {
     None,
     /// Every raiding plot was sallied against: `RAID_CONTESTED_PERCENT`.
     Contested,
-    /// Some raiders were not fought: `RAID_TAKE_PERCENT`.
+    /// No sally, and the city sees none of its raiders: `RAID_CONTESTED_PERCENT`.
+    Haunted,
+    /// Some raiders it sees were not fought: `RAID_TAKE_PERCENT`.
     Overrun,
     /// The countryside is stripped: turns left until it recovers.
     Stripped(i32),
@@ -472,9 +474,23 @@ impl Game {
             RaidState::None
         } else if city.raid_percent == d.raid_take_percent {
             RaidState::Overrun
+        } else if self.raiders_unseen(c, &self.city_raiders(c)) {
+            RaidState::Haunted
         } else {
             RaidState::Contested
         }
+    }
+
+    /// Whether the owner of city `c` sees no unit of army `a` (all Hidden): its squads cannot sally
+    /// against it, and it takes the contested share.
+    pub fn raider_unseen(&self, c: CityId, a: ArmyId) -> bool {
+        let team = self.city_team(c);
+        let units = self.army_units(a);
+        !units.is_empty() && units.iter().all(|&u| self.unit_is_invisible(u, team, false))
+    }
+
+    fn raiders_unseen(&self, c: CityId, raiders: &[ArmyId]) -> bool {
+        !raiders.is_empty() && raiders.iter().all(|&a| self.raider_unseen(c, a))
     }
 
     /// The take of a raid on city `c` at `percent` shared by the armies `raiders` (section 5.3):
@@ -552,13 +568,15 @@ impl Game {
     }
 
     /// What a raid on city `c` would take each turn with army `a` among its raiders, overrun
-    /// (`RAID_TAKE_PERCENT`): the forecast of the Raid order's tooltip and the AI's. Pure.
+    /// (`RAID_TAKE_PERCENT`; the contested share while the city sees no raider): the forecast of the Raid order's tooltip and the AI's. Pure.
     pub fn army_raid_forecast(&self, a: ArmyId, c: CityId) -> RaidCalc {
         let mut raiders = self.city_raiders(c);
         if !raiders.contains(&a) {
             raiders.push(a);
         }
-        self.raid_take_calc(c, self.d.defines.raid_take_percent, &raiders)
+        let d = &self.d.defines;
+        let percent = if self.raiders_unseen(c, &raiders) { d.raid_contested_percent } else { d.raid_take_percent };
+        self.raid_take_calc(c, percent, &raiders)
     }
 
     /// Sets city `c`'s raid modifier, refreshing what reads it (as `city_change_yield_rate_modifier`
@@ -659,7 +677,9 @@ impl Game {
         }
         let contested = raiders.iter().all(|&a| self.army_plot(a).is_some_and(|q| fought.contains(&q)));
         // 3. The take.
-        let pct = if contested { contested_pct } else { take_pct };
+        // (Raiders the city cannot see: no sally, the contested share, and it counts to stripped.)
+        let haunted = !contested && raiders.iter().all(|&a| self.army_plot(a).is_some_and(|q| fought.contains(&q)) || self.raider_unseen(c, a));
+        let pct = if contested || haunted { contested_pct } else { take_pct };
         self.city_set_raid_percent(c, pct);
         let calc = self.raid_take_calc(c, pct, &raiders);
         for s in &calc.shares {
@@ -669,7 +689,7 @@ impl Game {
         let turn = self.game_turn();
         let at = self.map.xy(city_plot);
         let city = self.d.text.name(&self.cities[c].name).to_owned();
-        let state = if contested { "contested" } else { "overrun" };
+        let state = if contested { "contested" } else if haunted { "haunted" } else { "overrun" };
         for s in &calc.shares {
             let name = self.armies[s.army].name.clone();
             let gold = s.gold;

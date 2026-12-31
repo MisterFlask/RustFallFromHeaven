@@ -204,6 +204,8 @@ impl Game {
         // Heroes that died return; the dead out of Resurrection's reach are forgotten
         // (unit/fallen.rs).
         self.player_do_fallen(p);
+        // The Shades of the Sidar's killed veterans (sidar.rs).
+        self.player_do_shades(p);
         // A new window of Inspiration draws this player's Inspired techs (player/inspiration.rs).
         self.player_do_inspiration(p);
 

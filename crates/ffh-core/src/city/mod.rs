@@ -236,6 +236,8 @@ pub struct City {
     pub max_specialist_count: IdxVec<SpecialistType, i32>,
     pub force_specialist_count: IdxVec<SpecialistType, i32>,
     pub free_specialist_count: IdxVec<SpecialistType, i32>,
+    /// Not in C++: how many of `free_specialist_count` are settled Shades ([`crate::sidar`]).
+    pub shades: crate::sidar::SettledShades,
     pub improvement_free_specialists: IdxVec<ImprovementType, i32>,
     pub religion_influence: IdxVec<ReligionType, i32>,
     pub state_religion_happiness: IdxVec<ReligionType, i32>,
@@ -504,6 +506,7 @@ impl City {
             max_specialist_count: IdxVec::from_elem(0, ns),
             force_specialist_count: IdxVec::from_elem(0, ns),
             free_specialist_count: IdxVec::from_elem(0, ns),
+            shades: Default::default(),
             improvement_free_specialists: IdxVec::from_elem(0, d.improvements.len()),
             religion_influence: IdxVec::from_elem(0, nr),
             state_religion_happiness: IdxVec::from_elem(0, nr),

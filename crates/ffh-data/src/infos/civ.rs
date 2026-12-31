@@ -256,6 +256,12 @@ pub struct CivilizationInfo {
     /// This game's: research it gains, in percent of the gold it takes from raids and captured
     /// cities (the Doviello; docs/RAIDS.md, section 5).
     pub plunder_research_percent: i32,
+    /// This game's (`ffh_core::sidar`): its units become Hidden as a turn starts in its borders (the
+    /// Sidar).
+    pub fades: bool,
+    /// This game's (`ffh_core::sidar`): the level from which its killed living units come back as
+    /// Shades (the Sidar; 0: none do).
+    pub shade_level: i32,
     /// This game's (docs/CARDS.md, Wake the Hill Clans): the yields its plots on hills give more
     /// (`hills_yield_change`).
     pub hills_yield_change: [i32; YieldType::NUM],
@@ -337,6 +343,8 @@ pub fn read_civilization(rd: &Rd) -> CivilizationInfo {
         fighter_promotion: rd.rf("fighter_promotion"),
         fighter_cost_percent: rd.int("fighter_cost_percent"),
         plunder_research_percent: rd.int("plunder_research_percent"),
+        fades: rd.bool("fades"),
+        shade_level: rd.int("shade_level"),
         hills_yield_change: rd.yields("hills_yield_change"),
         maintain_features: rd.pairs_bool("maintain_features"),
         embarked_moves_change: rd.int("embarked_moves_change"),

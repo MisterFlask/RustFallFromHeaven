@@ -2153,6 +2153,7 @@ pub fn vassals_control(dir: &Path) -> Result<Json, String> {
 /// - `raid-order-doviello`: the same with the Doviello, whose raids give research too.
 /// - `raid-overrun`: the city is the human's (no guard), the army the rival's, holding the Raid
 ///   order; the human's raid step has run: the city is overrun, the take made.
+/// - `raid-haunted`: as `raid-overrun`, the raiders Hidden: haunted.
 /// - `raid-contested`: as `raid-overrun`, the city's posture Always and its guard one Warrior at
 ///   10% HP: it sallies and does not drive the raiders off, so the city is contested.
 pub fn raid(dir: &Path, kind: &str) -> Result<Json, String> {
@@ -2215,7 +2216,7 @@ pub fn raid(dir: &Path, kind: &str) -> Result<Json, String> {
                 return Err(format!("the order is refused: {why}"));
             }
         }
-        "raid-overrun" | "raid-contested" => {
+        "raid-overrun" | "raid-contested" | "raid-haunted" => {
             if kind == "raid-contested" {
                 let warrior = g.d.t::<UnitType>("UNIT_WARRIOR");
                 let u = g.player_init_unit(h, warrior, cx, cy, None, None);
@@ -2224,9 +2225,19 @@ pub fn raid(dir: &Path, kind: &str) -> Result<Json, String> {
                 guard.push(u);
                 g.city_set_sally(h, c, Sally::Always).map_err(|e| format!("posture: {e}"))?;
             }
+            if kind == "raid-haunted" {
+                let hidden = g.d.t::<PromotionType>("PROMOTION_HIDDEN");
+                for &u in &units {
+                    g.unit_set_has_promotion(u, hidden, true);
+                }
+            }
             g.army_set_station(raider, army, Station::Raid(c)).map_err(|e| format!("the order: {e:?}"))?;
             g.player_do_raids(h);
-            let want = if kind == "raid-overrun" { RaidState::Overrun } else { RaidState::Contested };
+            let want = match kind {
+                "raid-overrun" => RaidState::Overrun,
+                "raid-haunted" => RaidState::Haunted,
+                _ => RaidState::Contested,
+            };
             if g.city_raid_state(c) != want {
                 return Err(format!("{kind}: the city is {:?}", g.city_raid_state(c)));
             }

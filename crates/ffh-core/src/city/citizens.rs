@@ -1618,6 +1618,8 @@ impl Game {
     pub fn city_change_free_specialist_count(&mut self, c: CityId, specialist: SpecialistType, change: i32) {
         let new_value = self.cities[c].free_specialist_count[specialist] + change;
         self.city_set_free_specialist_count(c, specialist, new_value);
+        // (A Kidnapped Shade is the city's no longer: sidar.rs.)
+        self.cities[c].shades.keep_at_most(specialist, new_value);
     }
 
     /// C++ `CvCity::changeImprovementFreeSpecialists` (CvCity.cpp:10155-10164).

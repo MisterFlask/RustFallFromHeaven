@@ -1935,11 +1935,11 @@ cities: missionaries spread the state religion only in our own.
 ### Into the Mist (`SPELL_INTO_THE_MIST`)
 *World spell, Sidar · with each completion of Ritual: Into the Mist (cost 100) · any Sidar unit · AI weight 300*
 
-**What it does.** Every unit the Sidar have at that moment gets the Hidden promotion: invisible to other teams, and +1 first strike. A unit loses it when it fights, casts or uses an ability. Units trained later do not get it.
+**What it does.** Every unit the Sidar have at that moment gets the Hidden promotion: invisible to other teams, and +1 first strike. A unit loses it when it fights, casts or uses an ability. For 10 turns, a unit that starts its turn anywhere without having attacked or cast in the last one is Hidden again; without the mist it fades so only in the Sidar's borders.
 
-**Playing it well.** Cast it when the army for a war is built, the turn before you declare or the turn you do. Your stacks then march unseen: the enemy can neither attack them nor count them. Each unit opens its first fight with an extra first strike, and hidden workers and settlers are safe from barbarians meanwhile. Cast too early, the army spends its invisibility on barbarians before the war.
+**Playing it well.** Cast it with the army at the enemy's border. Strike, rest a turn, and strike again from hiding. Hidden raiders cannot be sallied against, but take only 10%.
 
-**AI: Directed.** FfH's condition is 40 units. The ritual is started with 20 or more fighting units that are not Hidden, at war with a civilization or preparing a war, or with 60 and no war (`world_spells::ready_for_ritual`), so the army marches unseen when the war comes. Fresh seeds, when `civs/sidar.rs` held the cast itself: the hold changed the cast in 15 of 64 games, share at the end +126 (t 1.81) (docs/AI.md, "Kept"). Once the units are hidden, the AI plays them as usual. Nothing keeps them out of fights to stay hidden, or picks targets that gain from the first strike.
+**AI: Directed.** The ritual is started with an army in or next to an enemy's land and 12 fighting units, when it completes within 8 turns, and not while an earlier mist lasts (`world_spells::ready_for_ritual`). Nothing keeps the units out of fights to stay hidden, or picks targets that gain from the first strike.
 
 ### Legends (`SPELL_LEGENDS`)
 *World spell, Kuriotates · with each completion of Ritual: Legends (cost 100) · any Kuriotates unit · AI weight 300*
@@ -2589,13 +2589,13 @@ Enchantment (Keen Edge), Death (a Skeleton for each unit). Then stack him with a
 **AI: Directed.** FfH values it at 0 (all Python). `casters::govannon` casts it where it teaches most: here if `magic::teach_value` is 40 or more (about a Combat I), else at the stack or city of ours (within 10 turns, on our land, no enemy in sight) worth most for the walk. With nothing worth teaching he fights as a hero.
 
 ### Wane (`SPELL_WANE`)
-*Unit spell, Sidar · a living Sidar unit of level 5 or more, not an animal, beast or immortal · up to 4 Shades · no `allow_ai`*
+*Unit spell, Sidar · a living Sidar unit of level 4 or more, not an animal, beast or immortal · up to 4 unsettled Shades · no `allow_ai`*
 
-**What it does.** The unit becomes a Shade (attack 20, defense 20; at most four per player), which cannot move or cast on the turn it is made. A Shade can join a city as a Great Bard, Sage, Merchant or Engineer specialist.
+**What it does.** The unit becomes a Shade (attack 20, defense 20; at most four not settled), which cannot move or cast on the turn it is made. A Shade can join a city as a Great Bard, Sage, Merchant or Engineer specialist.
 
-**Playing it well.** Retire veterans that have outlived their usefulness into super specialists: four extra great-person specialists in your best cities. Defend those cities well, since the specialists are lost with them.
+**Playing it well.** Retire veterans that have outlived their usefulness into super specialists; settled Shades have no limit. A veteran that is killed returns as a Shade anyway, so Wane is for one that will not fight again.
 
-**AI: Directed.** Having no `allow_ai` keeps it from the generic casting (`casting::castable_spells`); `civs/sidar.rs::wane` retires one level 5+ unit a turn, only with no war on or prepared, from one of our cities whose garrison can spare it (heroes, limited classes and casters stay). The Shade is then played as a great person (`UNITAI_SCIENTIST`).
+**AI: Directed.** Having no `allow_ai` keeps it from the generic casting (`casting::castable_spells`); `civs/sidar.rs::wane` retires one level 4+ unit a turn, only with no war on or prepared, from one of our cities whose garrison can spare it (heroes, limited classes and casters stay). The Shade is then played as a great person (`UNITAI_SCIENTIST`).
 
 ### Whiteout (`SPELL_WHITEOUT`)
 *Recon spell, Illians · an Illian Assassin on snow · caster only · AI weight 50*

@@ -138,7 +138,7 @@ fn fighting(g: &Game, p: PlayerId) -> bool {
 /// The spells whose effect is gone within a few turns, for a fight under way: their ritual is
 /// started only when it completes soon (`world_rituals::MOMENT_TURNS`).
 pub(crate) fn for_the_moment(g: &Game, spell: SpellType) -> bool {
-    matches!(table(g.d)[spell.idx()], Some(World::VeilOfNight | World::MarchOfTheTrees | World::Warcry))
+    matches!(table(g.d)[spell.idx()], Some(World::VeilOfNight | World::MarchOfTheTrees | World::Warcry | World::IntoTheMist))
 }
 
 /// Does `spell` defend `p`'s land from enemies that are on it now (March of the Trees, Sanctuary)? Its
@@ -190,9 +190,8 @@ fn retribution_pays(g: &Game, p: PlayerId) -> bool {
 const RETRIBUTION_UNITS: i32 = 10;
 /// The fewest Treants for March of the Trees, which costs the elves their grown forests. Ad hoc.
 const MARCH_TREANTS: i32 = 10;
-/// The fewest fighting units not yet Hidden for Into the Mist, and with no war in sight. Ad hoc.
-const MIST_UNITS: i32 = 20;
-const MIST_UNITS_AT_PEACE: i32 = 60;
+/// The fewest fighting units for Into the Mist. Ad hoc.
+const MIST_UNITS: i32 = 12;
 /// The fewest fighting units without the promotion for Warcry (FfH counted 25 units, workers and all). It wears off a unit
 /// at a time.
 const WARCRY_UNITS: i32 = 15;
@@ -232,12 +231,9 @@ pub fn ready_for_ritual(g: &Game, p: PlayerId, spell: SpellType) -> bool {
         //   a fight under way, not a war still being prepared.
         World::VeilOfNight => fighting(g, p),
         World::Warcry => fighting(g, p) && without("PROMOTION_WARCRY") >= WARCRY_UNITS,
-        // - Into the Mist (the Sidar's; `civs/sidar.rs`): its Hidden lasts until the unit fights, so for
-        //   a war being prepared too; or with a great many units to hide.
-        World::IntoTheMist => {
-            let n = without("PROMOTION_HIDDEN");
-            n >= MIST_UNITS_AT_PEACE || n >= MIST_UNITS && (civ_war(g, p) || crate::diplomacy::preparing_target(g, pl.team).is_some())
-        }
+        // - Into the Mist (the Sidar's; `ffh_core::sidar`): their units fade at home anyway, so it is
+        //   for the turns they fade abroad: an army at an enemy's land.
+        World::IntoTheMist => striking(g, p) && !g.player_in_the_mist(p) && fighters(g, p, |_| true) >= MIST_UNITS,
         // - Religious Fervor (a priest in each of our cities, with experience by the number that have
         //   our state religion): FfH's five cities of the religion, or three that are two thirds of
         //   ours (a small Malakim empire never had five).
@@ -301,22 +297,36 @@ mod tests {
         assert!(ready(&g, "SPELL_VEIL_OF_NIGHT"), "invaded");
     }
 
-    /// Units with the promotion already gain nothing from Into the Mist or Warcry.
+    /// Units with the promotion already gain nothing from Warcry.
     #[test]
     fn a_blanket_promotion_counts_the_units_without_it() {
         let mut g = neighbours("CIVILIZATION_SIDAR", "CIVILIZATION_BANNOR");
         war(&mut g);
-        let units = put(&mut g, US, "UNIT_WARRIOR", MIST_UNITS, 13, 5);
-        assert!(ready(&g, "SPELL_INTO_THE_MIST") && ready(&g, "SPELL_WARCRY"));
-        let (hidden, warcry) = (g.d.t::<PromotionType>("PROMOTION_HIDDEN"), g.d.t::<PromotionType>("PROMOTION_WARCRY"));
-        for &u in &units[..6] {
-            g.unit_set_has_promotion(u, hidden, true);
-        }
-        assert!(!ready(&g, "SPELL_INTO_THE_MIST") && ready(&g, "SPELL_WARCRY"));
+        let units = put(&mut g, US, "UNIT_WARRIOR", 20, 13, 5);
+        assert!(ready(&g, "SPELL_WARCRY"));
+        let warcry = g.d.t::<PromotionType>("PROMOTION_WARCRY");
         for &u in &units[..6] {
             g.unit_set_has_promotion(u, warcry, true);
         }
         assert!(!ready(&g, "SPELL_WARCRY"));
+    }
+
+    /// The mist is for an army at the enemy's border, Hidden or not, and not while it still lasts.
+    #[test]
+    fn the_mist_waits_for_an_army_abroad() {
+        let mut g = neighbours("CIVILIZATION_SIDAR", "CIVILIZATION_BANNOR");
+        let mist = "SPELL_INTO_THE_MIST";
+        let army = put(&mut g, US, "UNIT_WARRIOR", MIST_UNITS, 13, 5);
+        assert!(!ready(&g, mist), "at peace");
+        war(&mut g);
+        let hidden = g.d.t::<PromotionType>("PROMOTION_HIDDEN");
+        for &u in &army {
+            g.unit_set_xy(u, 13, 5, false);
+            g.unit_set_has_promotion(u, hidden, true);
+        }
+        assert!(ready(&g, mist));
+        g.players[US].sidar.mist_until = g.game_turn() + 1;
+        assert!(!ready(&g, mist), "it lasts");
     }
 
     /// The trees march when there are enough of them and an enemy to march on.

@@ -1745,7 +1745,7 @@ cargo build --release
                               [--keep-saves] [--out results.tsv] [--filter TEXT] [--list] [--check-every N] [--save-check-every N]
 ./target/release/ffh-play agent [GAME] [--on-eof quit|end-turn] [--progress]
 ./target/release/ffh-play serve [GAME] [--port 8642] [--bind ADDR] [--assets DIR]
-./target/release/ffh-play stage capture|attack|automoves|load|trade|...|rituals|rituals-pending|rituals-hurry|raid-order|raid-order-doviello|raid-overrun|raid-contested DIR
+./target/release/ffh-play stage capture|attack|automoves|load|trade|...|rituals|rituals-pending|rituals-hurry|raid-order|raid-order-doviello|raid-overrun|raid-contested|raid-haunted DIR
 ./target/release/ffh-play bench [--quick] [--seed N] [--turns T] [--runs R] [--world W] [--opponents N] [--ffh PATH] [--json]
 ./target/release/ffh-play export-site OUT [--data DIR]  # the static site's client and data (docs/WEB.md)
     GAME: [--saves DIR | --no-saves] [--autosaves N] [--setup JSON] [--seed N] [--opponents N] [--world W] [--map NAME]
@@ -1814,7 +1814,7 @@ cargo build --release
   docs/ENGAGEMENTS.md, "Battle spells"), `auras`, `summons`, `heroes`, `guards`, `barbarian-band`,
   `lair`, `lair-epic`, `waypoints`, `sea`, `ice`;
   - `siege-hunger`, `siege-starvation`, `siege-relief`, `siege-attacker`; `raid-order`, `raid-order-doviello`,
-    `raid-overrun`, `raid-contested`; `raid-war`, `raid-war-on`, `raid-war-over`,
+    `raid-overrun`, `raid-contested`, `raid-haunted`; `raid-war`, `raid-war-on`, `raid-war-over`,
     `raid-war-raided`, `raid-war-quiet`; `casus-belli-raided`, `casus-belli-raider`,
     `casus-belli-war`, `casus-belli-defending`, `casus-belli-lent`;
   - other civilizations: `trade` (a civilization met at peace, Currency known and 100 gold each, so

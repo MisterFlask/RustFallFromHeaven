@@ -1,14 +1,10 @@
-//! Sidar. Into the Mist (`SPELL_INTO_THE_MIST`, world spell) gives
-//! every unit `PROMOTION_HIDDEN`: invisible to other teams (except in our own cities) and +1 first
-//! strike, until the unit fights or casts. Units trained later do not get it. The end-of-turn
-//! spell choice cast it the first turn the gate opened, usually at peace, and the army lost it
-//! against barbarians before any war. The AI holds it for a war: since the world spell takes
-//! effect at its ritual's completion (2026-11-12), it starts the ritual when it is at war with a
-//! civilization or preparing one and has enough fighting units that are not Hidden
-//! (`world_spells::ready_for_ritual`), so the army marches unseen (the enemy cannot attack or count it)
-//! and opens with an extra first strike; or, with no war, once it has a great many of them.
+//! Sidar. Their units become Hidden by themselves (`ffh_core::sidar`): each turn that starts in
+//! their borders, and anywhere for the 10 turns after Into the Mist, unless they attacked or cast.
+//! The ritual is for those turns: it starts with an army at an enemy's land
+//! (`world_spells::ready_for_ritual`). Until 2026-12-31 the spell was held for a war, with enough
+//! units not Hidden, since it hid them once.
 //!
-//! **Wane** (FfH kept it from its AI, `bAllowAI` 0, `unflagged.rs`): a living unit of level 5 or
+//! **Wane** (FfH kept it from its AI, `bAllowAI` 0, `unflagged.rs`): a living unit of level 4 or
 //! more becomes a Shade (at most 4), a great person (artist, engineer, merchant, scientist) that
 //! joins a city as a super specialist. A strong player retires veterans the army does not need
 //! while at peace: [`wane`] retires one a turn, while no war is on or prepared, from a unit in one
@@ -89,8 +85,8 @@ mod tests {
     use super::*;
     use crate::testkit::one_landmass_game_with;
 
-    /// At peace, a level-5 Archer the garrison can spare wanes into a Shade, which then acts as
-    /// a great person; one the garrison needs stays, and so does a level-4 one.
+    /// At peace, an Archer of the spell's level the garrison can spare wanes into a Shade, which then acts as
+    /// a great person; one the garrison needs stays, and so does one a level lower.
     #[test]
     fn a_spare_veteran_wanes_into_a_shade() {
         let d = ffh_data::global();
@@ -100,7 +96,8 @@ mod tests {
         crate::testkit::remove_guards(&mut g);
         let archer = d.t::<UnitType>("UNIT_ARCHER");
         let vet = g.player_init_unit(us, archer, 4, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
-        g.unit_set_level(vet, 4);
+        let least = d.spells[d.t::<SpellType>("SPELL_WANE")].caster_min_level;
+        g.unit_set_level(vet, least);
         let shade = d.t::<UnitClassType>("UNITCLASS_SHADE");
         let shades = |g: &Game| g.players[us].units.iter().filter(|&&u| d.units[g.units[u].unit_type].unit_class_type == Some(shade)).count();
         // Alone in the city: the garrison needs it.
@@ -111,9 +108,10 @@ mod tests {
             g.player_init_unit(us, archer, 4, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
         }
         let v = View::new(&g, us);
+        g.unit_set_level(vet, least - 1);
         wane(&mut g, &v);
-        assert_eq!(shades(&g), 0, "level 4 is too low");
-        g.unit_set_level(vet, 5);
+        assert_eq!(shades(&g), 0, "too low a level");
+        g.unit_set_level(vet, least);
         wane(&mut g, &v);
         assert_eq!(shades(&g), 1, "the spare veteran became a Shade");
         let s = g.players[us].units.iter().copied().find(|&u| d.units[g.units[u].unit_type].unit_class_type == Some(shade)).unwrap();

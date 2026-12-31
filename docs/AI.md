@@ -625,7 +625,7 @@ refused them to every AI player: the old AI could not value them. The rules no l
 - Arena Battle (Balseraphs): an Arena city with an unhappy citizen and no games running sends a
   slave, else a spare tier-1 melee or recon unit: +1 happiness for 3 turns, and the unit dies or
   gains 1-6 experience (a slave becomes a Warrior);
-- Wane (Sidar): at peace with no war prepared, one level-5+ unit a turn that its city's garrison
+- Wane (Sidar): at peace with no war prepared, one level-4+ unit a turn that its city's garrison
   can spare (not heroes, limited classes or casters, whose levels are their spheres) becomes a
   Shade, which then joins a city as a great person;
 - Kidnap (Svartalfar): a recon unit of strength 4+ goes into a city with settled great people and
@@ -4104,7 +4104,8 @@ plots of the land of a civilization we are at war with (not in a raid war), or 4
 on or next to ours. All bars ad hoc:
 - **Veil of Night** (ambushes for 3 turns): fighting. A war being prepared does not count: it came 25 turns too early.
 - **Warcry**: fighting, and 15 of our fighting units without the promotion.
-- **Into the Mist**: 20 fighting units not Hidden and a war with a civilization or its preparation; or 60.
+- **Into the Mist**: an army at an enemy's land, 12 fighting units, and no mist lasting (since 2026-12-31, when the
+  Sidar began to fade at home by themselves; before: 20 fighting units not Hidden and a war or its preparation; or 60).
 - **March of the Trees**: enemies on our land as above, and 10 Forests or Ancient Forests to rise.
 - **Divine Retribution**: at war with 10 or more demons and undead, with twice the attack of our own team's,
   our master's and our vassals'.

@@ -445,6 +445,8 @@ pub struct Player {
     /// Not in C++: the civilizations whose capital has given this player its golden age
     /// ([`Game::player_capital_golden_age`]).
     pub capitals_claimed: CapitalsClaimed,
+    /// Not in C++: the Sidar's mist and the Shades due ([`crate::sidar`]).
+    pub sidar: crate::sidar::SidarState,
 }
 
 /// [`Player::capitals_claimed`], in the order they fell.
@@ -723,6 +725,7 @@ impl Player {
             vassal_bonus_to: None,
             vassal_bonus_sent: IdxVec::from_elem(0, d.bonuses.len()),
             capitals_claimed: CapitalsClaimed::default(),
+            sidar: Default::default(),
         }
     }
 

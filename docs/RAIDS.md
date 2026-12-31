@@ -100,9 +100,10 @@ order (a stripped city counts down first, section 6; a city with no raiders take
    A battle the sally force loses, or that has no loser, leaves the raiders where they are; the sallies
    go on with the next battle.
 2. **The state.** With no raiders left: none. Otherwise the city is **contested** when every
-   plot of its remaining raiders was sallied against this turn (at least one battle each), and
-   **overrun** when some raiders were not fought.
-3. **The take.** The city's raid percent is `RAID_CONTESTED_PERCENT` (10) contested and
+   plot of its remaining raiders was sallied against this turn (at least one battle each),
+   **haunted** when the raiders not fought are all Hidden from it (2026-12-31: its squads cannot sally
+   against what they do not see), and **overrun** when some raiders it sees were not fought.
+3. **The take.** The city's raid percent is `RAID_CONTESTED_PERCENT` (10) contested or haunted and
    `RAID_TAKE_PERCENT` (50) overrun; 0 with no raiders or when stripped. It is a modifier of the
    city's production and commerce yield rates until its owner's next raid step
    (`City::raid_percent` in `city_base_yield_rate_modifier`: `-50%`, added to the city's other
@@ -117,7 +118,7 @@ order (a stripped city counts down first, section 6; a city with no raiders take
 
 ## 6. Stripped
 
-- Each turn a city is overrun adds 1 to `City::raid_turns`; a turn with no take removes 1 (not
+- Each turn a city is overrun or haunted adds 1 to `City::raid_turns`; a turn with no take removes 1 (not
   below 0); a contested turn leaves it.
 - At `RAID_STRIP_TURNS` (5) the countryside is **stripped** for `RAID_RECOVER_TURNS` (15) turns
   (`City::raid_stripped`, counted down at the start of each of its owner's raid steps): the
@@ -166,7 +167,7 @@ docs/HUMAN.md, "Raids"; shots in `docs/shots/raids/`, made by `tools/raids-shots
   (or the HD-2D card's description box).
 - **The city.** `raid` beside `siege` in the view's city tiles, the city query and so the compact
   city panel, for both sides while the city is visible: `state` (`contested`, `overrun`,
-  `stripped`), `label` (`Contested`, `Overrun`, `Stripped (12 turns)`), `text` (`Overrun: -50%
+  `haunted`, `stripped`), `label` (`Contested`, `Overrun`, `Haunted`, `Stripped (12 turns)`), `text` (`Overrun: -50%
   production and commerce. The raiders take what the city loses as gold.`, `Contested: -10% ...`
   the same, `Stripped: no raid takes anything for 12 turns.`), `percent`, `raiders` (`[{army,
   name, owner, owner_name}]`), `lost` and `gold` (the take now: the city's production and commerce
@@ -193,7 +194,7 @@ docs/HUMAN.md, "Raids"; shots in `docs/shots/raids/`, made by `tools/raids-shots
 - **Stages.** `ffh-play stage raid-order DIR` (your army of three Axemen on a cottage next to an
   enemy city, at war, the order open), `raid-order-doviello DIR` (the same as the Doviello),
   `raid-overrun DIR` (your city raided by the rival's army,
-  no sally force, its raid step run: overrun), `raid-contested DIR` (the same with posture Always and a
+  no sally force, its raid step run: overrun), `raid-haunted DIR` (the same, the raiders Hidden), `raid-contested DIR` (the same with posture Always and a
   Warrior at 10% HP that sallies and does not drive the raiders off: contested). Tests:
   `crates/ffh-play/tests/raids.rs`.
 

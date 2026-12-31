@@ -3123,11 +3123,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 ### Shade (`UNIT_SHADE`)
 *Tier 4 · not trainable, national limit 4 · HP 60, attack 20, defense 20, 1 move · joins a city as a Great Bard, Engineer, Merchant or Sage · Sidar, from Wane*
 
-**What it does.** A retired hero: a Sidar unit of level 5 or more can cast Wane (`SPELL_WANE`) to become a Shade (at most four), which then joins a city as a free great specialist of one of four kinds.
+**What it does.** A retired hero: a Sidar unit of level 4 or more can cast Wane (`SPELL_WANE`) to become a Shade (at most four not settled), and one that is killed returns as a Shade in the capital next turn. A Shade then joins a city as a free great specialist of one of four kinds.
 
-**Playing it well.** Retire high-level units that have outlived their war (a level-5 axeman in a late game) into super specialists in your best cities; guard those cities, since a captor gets the specialists with the city (retaking it brings them back) and a razed city loses them.
+**Playing it well.** Retire high-level units that have outlived their war (a level-5 axeman in a late game) into super specialists in your best cities; a city that is lost sends its settled Shades to the capital.
 
-**AI: Directed.** `civs/sidar.rs::wane` retires one level 5+ unit a turn, only with no war on or prepared, in one of its cities whose garrison can spare it, and gives the Shade `UNITAI_SCIENTIST`, so it is played as a great person (`units::role_of`).
+**AI: Directed.** `civs/sidar.rs::wane` retires one level 4+ unit a turn, only with no war on or prepared, in one of its cities whose garrison can spare it, and gives the Shade `UNITAI_SCIENTIST`, so it is played as a great person (`units::role_of`).
 
 ### Son of the Inferno (`UNIT_SON_OF_THE_INFERNO`)
 *Arcane, tier 4 · not trainable · HP 35, attack 50 +30 fire, defense 25, 1 move · Channeling I-III, Fire I-III, Loyalty · Fireball, Summon Fire Elemental · barbarian, from the Dragon's Hoard after Sorcery*

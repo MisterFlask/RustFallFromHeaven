@@ -26,7 +26,7 @@ fn turns(n: i32) -> String {
 }
 
 /// City `c`'s raid for the views, for both sides while the city is visible (as its siege):
-/// `state` (`contested`, `overrun`, `stripped`), `label` (`Contested`, `Overrun`, `Stripped (12
+/// `state` (`contested`, `haunted`, `overrun`, `stripped`), `label` (`Contested`, `Haunted`, `Overrun`, `Stripped (12
 /// turns)`), `text` (the rule in bare words), `percent` (the production and commerce modifier
 /// in force), `raiders` (`[{army, name, owner, owner_name}]`, the armies holding the order),
 /// `lost` (production and commerce a turn) and `gold` and `research` (the raiders' a turn, all
@@ -42,6 +42,7 @@ pub fn city(v: &Viewer, c: CityId) -> Json {
     let (state, label, text) = match g.city_raid_state(c) {
         RaidState::None => return Json::Null,
         RaidState::Contested => ("contested", "Contested".to_string(), format!("Contested: -{pct}% production and commerce. The raiders take what the city loses as gold.")),
+        RaidState::Haunted => ("haunted", "Haunted".to_string(), format!("Haunted: -{pct}% production and commerce. The city's squads cannot sally against Hidden raiders, who take what the city loses as gold.")),
         RaidState::Overrun => ("overrun", "Overrun".to_string(), format!("Overrun: -{pct}% production and commerce. The raiders take what the city loses as gold.")),
         RaidState::Stripped(n) => ("stripped", format!("Stripped ({})", turns(n)), format!("Stripped: no raid takes anything for {}.", turns(n))),
     };
@@ -148,7 +149,7 @@ pub fn actions(v: &Viewer, a: ArmyId, plot: PlotIdx) -> Vec<(bool, Json, Json)> 
     let forecast = g.army_raid_forecast(a, c);
     let (gold, research) = forecast.shares.iter().find(|s| s.army == a).map_or((0, 0), |s| (s.gold, s.research));
     let research = if research > 0 { format!(" and {research} research") } else { String::new() };
-    let help = format!("Take: {gold} gold{research} a turn at {}%.[NEWLINE]The city's squads sally under its posture.", g.d.defines.raid_take_percent);
+    let help = format!("Take: {gold} gold{research} a turn at {}%.[NEWLINE]{}", forecast.percent, if g.raider_unseen(c, a) { "The city's squads cannot sally against Hidden raiders." } else { "The city's squads sally under its posture." });
     let mut extra = crate::jobj! { "army" => "raid", "label" => format!("Raid {name}"), "help" => help, "city" => c };
     match refusal {
         Some(why) => {

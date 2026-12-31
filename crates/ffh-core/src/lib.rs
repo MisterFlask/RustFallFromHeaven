@@ -42,6 +42,7 @@ pub mod rng;
 pub mod save;
 pub mod seas;
 pub mod setup;
+pub mod sidar;
 pub mod slab;
 pub mod structs;
 pub mod team;

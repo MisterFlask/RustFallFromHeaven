@@ -1047,6 +1047,9 @@
       "CIVIC_DECENTRALIZATION",
       "CIVIC_NO_MEMBERSHIP"
     ],
+    // Fading and Shades (ffh-core/src/sidar.rs); Wane's level in spells.jsonc is the same.
+    "fades": true,
+    "shade_level": 4,
     "leaders": {"LEADER_SANDALPHON": true},
     "help": "TXT_KEY_CIV_SIDAR_HELP",
     "hero": "UNIT_RATHUS"

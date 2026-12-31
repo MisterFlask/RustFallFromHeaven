@@ -4,7 +4,7 @@
 // HD-2D map (`?renderer=hd2d&force3d=1`; SwiftShader here unless --gpu).
 //
 //   node tools/raids-shots.mjs --bin <built>/ffh-play [--out docs/shots/raids]
-//                              [--assets crates/ffh-play/assets] [--gpu] [--only order,doviello,overrun,contested]
+//                              [--assets crates/ffh-play/assets] [--gpu] [--only order,doviello,overrun,contested,haunted]
 //
 // - `order` (`stage raid-order`, the human's army on a cottage of an enemy city's countryside):
 //   raid-order.png (the unit panel's `Raid <city>` with its tooltip: the take and its
@@ -19,6 +19,7 @@
 //   section with its calculation's tooltip open), city-sally.png (the Sally selector) and
 //   city-panel-raid.png (the compact city panel's line).
 // - `contested` (`stage raid-contested`): raid-plate-contested.png.
+// - `haunted` (`stage raid-haunted`, Hidden raiders): city-raid-haunted.png (the city screen's Raid section).
 
 import fs from "node:fs";
 import path from "node:path";
@@ -251,6 +252,17 @@ async function shotsContested(browser, bin, saves) {
   });
 }
 
+// ---- `raid-haunted`: the city screen ----
+async function shotsHaunted(browser, bin, saves) {
+  await onStage(browser, bin, saves, "raid-haunted", async (page, st) => {
+    await page.evaluate((c) => window.ffh.emit("open-city", c), st.city);
+    const sec = ".modal.city-screen section.raid-status";
+    await until(() => page.evaluate((s) => !!document.querySelector(s), sec), "the city screen's Raid section", 30000);
+    await sleep(1500);
+    await crop(page, [sec], "city-raid-haunted.png", { maxW: 760 });
+  });
+}
+
 async function main() {
   const bin = findBin(args.bin);
   const pw = await loadPlaywright();
@@ -263,6 +275,7 @@ async function main() {
     if (want("doviello")) await shotsDoviello(browser, bin, saves);
     if (want("overrun")) await shotsOverrun(browser, bin, saves);
     if (want("contested")) await shotsContested(browser, bin, saves);
+    if (want("haunted")) await shotsHaunted(browser, bin, saves);
   } finally {
     await browser.close();
     fs.rmSync(saves, { recursive: true, force: true });

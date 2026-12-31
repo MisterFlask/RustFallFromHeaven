@@ -758,6 +758,14 @@ pub fn civ_help(d: &GameData, c: CivilizationType) -> String {
     if info.plunder_research_percent != 0 {
         special.push(format!("Raids and captured cities also give [ICON_RESEARCH] equal to {}% of the [ICON_GOLD] taken", info.plunder_research_percent));
     }
+    // This game's (ffh-core/src/sidar.rs).
+    if info.fades {
+        special.push("Its units become [LINK=PROMOTION_HIDDEN]Hidden[\\LINK] at the start of each turn in its borders, unless they attacked or cast a spell last turn".to_string());
+    }
+    if info.shade_level > 0 {
+        special.push(format!("Its living units of level {} or higher return as [LINK=UNIT_SHADE]Shades[\\LINK] when killed", info.shade_level));
+        special.push("Shades settled in a lost city move to the capital".to_string());
+    }
     // This game's (docs/CARDS.md, Wake the Hill Clans).
     for y in 0..YieldType::NUM {
         let n = info.hills_yield_change[y];

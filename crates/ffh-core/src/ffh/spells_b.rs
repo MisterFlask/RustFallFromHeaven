@@ -1924,9 +1924,8 @@ fn req_wane(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
         return Some(SpellUnmet::Immortal);
     }
     let p = g.units[caster].owner;
-    let shade = d.t::<UnitClassType>("UNITCLASS_SHADE");
-    if g.players[p].unit_class_count[shade] >= 4 {
-        return Some(SpellUnmet::ClassLimit(shade, 4));
+    if g.player_unsettled_shades(p) >= crate::sidar::MAX_SHADES {
+        return Some(SpellUnmet::ClassLimit(d.t::<UnitClassType>("UNITCLASS_SHADE"), crate::sidar::MAX_SHADES));
     }
     None
 }

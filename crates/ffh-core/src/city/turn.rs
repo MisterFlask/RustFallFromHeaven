@@ -214,6 +214,10 @@ impl Game {
     pub(crate) fn city_kill_as(&mut self, c: CityId, update_plot_groups: bool, changing_hands: bool) {
         let d = self.d;
 
+        // The Sidar's settled Shades leave a lost city (sidar.rs; one that changes hands has let them
+        // go already).
+        let shades = (self.cities[c].owner, self.city_take_shades(c), self.cities[c].name.clone());
+
         // The Armageddon ending (docs/ARMAGEDDON_ENDING.md): a destroyed city is no lifeboat.
         let destroyed_wonder = if !changing_hands {
             let (plot, name) = (self.city_plot(c), self.cities[c].name.clone());
@@ -358,6 +362,7 @@ impl Game {
         if let Some((w, owner, owner_team, cname, pos)) = destroyed_wonder {
             self.team_sync_wonder(owner_team, w, Some(owner), &cname, Some(pos));
         }
+        self.player_settle_shades(shades.0, shades.1, &shades.2);
 
         // Interface: selection buttons dirty bit for the active player.
     }

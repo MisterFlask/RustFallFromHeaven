@@ -2281,6 +2281,8 @@ fn spell_into_the_mist(g: &mut Game, caster: UnitId, _call: &PyCall) {
             g.unit_set_has_promotion(u, hidden, true);
         }
     }
+    // Change from FFH2: they fade again anywhere for a while (sidar.rs).
+    g.players[p].sidar.mist_until = g.game_turn() + g.d.defines.into_the_mist_turns;
 }
 
 /// `reqIraUnleashed(caster)`.
