@@ -512,7 +512,6 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
             Role::Naval => hold(g, grp),
         }
         if role == Role::Army && !v.barbarian {
-            crate::plunder::after_army(g, v, grp);
             for (c, ng) in crate::magic::leave_stack(g, v, grp) {
                 if alive(g, ng) && g.units.contains(c) && g.group_ready_to_move(ng, false) {
                     caster(g, v, ng, c);

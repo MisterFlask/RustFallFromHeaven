@@ -781,7 +781,7 @@ pub enum JobKind {
     /// 6.1's `GarrisonFill`: the first garrison of an undefended city of ours the group stands in
     /// ([`garrison_fill`]).
     GarrisonFill,
-    /// The army units on the plot merge into the group and a Raiders stack pillages first
+    /// The army units on the plot merge into the group
     /// ([`merge`]); the turn ends here only when the group is gone. Not in 6.1: it shapes the group
     /// before any job (3b collects the groups after it).
     Merge,
@@ -838,7 +838,7 @@ pub enum JobKind {
     /// hostile stack, a lair or a barbarian or empty enemy city (its lairs are 6.1's `ClearLair`,
     /// which 3b separates).
     Intercept,
-    /// A stack no operation needs walks to raid or pillage near by (`plunder::near`). Not in 6.1: a
+    /// A stack no operation needs walks to raid near by (`plunder::near`). Not in 6.1: a
     /// leader trait's use of spare stacks, for section 8's extension points.
     NearRaid,
     /// 6.1's `RelieveSiege` beyond the allocator's reach, for a stack with nothing nearer to do: a
@@ -1035,11 +1035,9 @@ fn garrison_fill(g: &mut Game, v: &mut View, u: UnitId, here: PlotIdx) -> bool {
     true
 }
 
-/// [`JobKind::Merge`]: the other stacks on the plot that fit join the group ([`merge_here`]), and the
-/// stack pillages before its orders (`plunder::before_army`). True only when the group is gone.
+/// [`JobKind::Merge`]: the other stacks on the plot that fit join the group ([`merge_here`]). True only when the group is gone.
 fn merge(g: &mut Game, v: &mut View, grp: GroupId, here: PlotIdx) -> bool {
     merge_here(g, v, grp, here);
-    crate::plunder::before_army(g, v, grp);
     !alive(g, grp)
 }
 

@@ -2,23 +2,20 @@
 //! the Horde called out, and when the Clan of Embers calls them.
 //!
 //! Each squad acts by itself, as a barbarian band does: it strikes the enemies next to it when the
-//! forecast says so (a crusade Host's bar, `crusade::host_attack_ok`), pillages the enemy's land it
-//! crosses, marches on the nearest city of the civilization it drew, walks into one left open, and
-//! pillages round one it cannot take. It rests only when badly hurt with no enemy beside it.
+//! forecast says so (a crusade Host's bar, `crusade::host_attack_ok`), marches on the nearest city of the civilization it drew, walks into one left open, and
+//! raids the countryside of one it cannot take. It rests only when badly hurt with no enemy beside it.
 
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_data::*;
 
-use crate::crusade::{best_adjacent, health_percent, host_assault, pillage_near, staging, REFUSED_GOALS};
+use crate::crusade::{best_adjacent, health_percent, host_assault, staging, REFUSED_GOALS};
 use crate::naval::has_way;
 use crate::units::{alive, hold, move_to, push, skip};
 use crate::view::View;
 
 /// A squad below this average health rests, when nothing threatens it. Ad hoc.
 const REST_HEALTH: i32 = 45;
-/// It pillages beside its way from this distance to its goal. Ad hoc.
-const PILLAGE_FROM: i32 = 3;
 /// The Clan starts the ritual with this many squads to come (a city each). Ad hoc: with fewer the
 /// ritual costs about as much as the squads.
 const SQUADS_WORTH_A_RITUAL: usize = 4;
@@ -112,7 +109,7 @@ fn act(g: &mut Game, v: &View, host: PlayerId, grp: GroupId, target: PlayerId) {
         return;
     }
     let Some(goal) = goal else {
-        if !pillage_near(g, host, grp, head) {
+        if !crate::raids::host_raid(g, grp, head) {
             hold(g, grp);
         }
         return;
@@ -123,11 +120,12 @@ fn act(g: &mut Game, v: &View, host: PlayerId, grp: GroupId, target: PlayerId) {
         move_to(g, grp, goal, 0);
         return;
     }
-    if far <= PILLAGE_FROM && pillage_near(g, host, grp, head) {
-        return;
-    }
     match staging(g, head, goal, here).filter(|&q| far > 1 && q != here) {
         Some(q) => move_to(g, grp, q, 0),
-        None => hold(g, grp),
+        None => {
+            if !crate::raids::host_raid(g, grp, head) {
+                hold(g, grp);
+            }
+        }
     }
 }

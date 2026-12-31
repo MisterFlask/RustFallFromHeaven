@@ -391,7 +391,7 @@ Crater) and has none, with no Hellfire within two tiles; an AI
 caster may not cast it on its own territory (docs/AI_ONLY_RULES.md, A2). The Hellfire improvement
 works like a lair: each turn it may spawn a band of barbarian Champions (`spawn_unit_type`), at
 the lair rate divided by the band's size, while its area has enough unowned land per barbarian
-unit (docs/BARBARIANS.md, "Lairs"). It can be pillaged (10 gold).
+unit (docs/BARBARIANS.md, "Lairs").
 
 **Playing it well.** For the Infernals, a weapon against neighbours: plant Hellfires on enemy land
 or the wilds between you and a rival, where the barbarians they spawn harass him. The spawns are
@@ -1864,7 +1864,7 @@ measured before the rituals, when each spell was one cast by a unit at its momen
 
 **What it does.** It replaced FFH2's Arcane Lacuna (2026-11-11, the owner's design; docs/PORTING.md, "Changes from FFH2"). The target is a choice of a land plot in the Amurites' borders with no resource they can see (a hidden one gives way), city, or improvement, not a peak or Sea Ice, and a typed mana (one of the 17 with a node: Air, Body, Chaos, Death, Earth, Enchantment, Entropy, Fire, Law, Life, Metamagic, Mind, Nature, Shadow, Spirit, Sun, Water). The plot gains that mana resource and its node, permanently (`world_ritual_spells/small.rs`). Since 2026-11-12 (the owner's decision) no unit casts it: the player places it once the ritual completes (`place_on_charge`, `Game::player_place`), and the human's placement opens by itself then (the turn does not end before it is placed while a plot is valid), with a menu of the mana types: for each, the count before and after, the sphere's spells by tier, what this node changes and what owning it gives (docs/HUMAN.md). Since 2026-11-12 the ritual needs Knowledge of the Ether: before it, Fire and Death nodes would not count.
 
-**Playing it well.** A new mana source of the sphere you lack, close to home: a sphere opens a line of spells for every adept, and a second source of one strengthens its spells and buildings. Put it in the heart of the empire, where no raider pillages it.
+**Playing it well.** A new mana source of the sphere you lack, close to home: a sphere opens a line of spells for every adept, and a second source of one strengthens its spells and buildings. Put it in the heart of the empire, where no raider reaches it.
 
 **AI: Directed.** `civs/amurites.rs::wellspring`: with its cast pending, the valid plot nearest the capital, the mana type one more node of which is worth most to the Amurites (`mana::node_value`, ties in data order). The ritual itself is built by the generic `world_rituals.rs`, only while the Amurites own a plot that can take a Wellspring (`civ_gate`).
 
@@ -2064,7 +2064,7 @@ timing. No civilization override (`civs/balseraphs.rs` is Loki's).
 
 **What it does.** Every unit of another team inside Elohim borders is moved to the nearest valid plot outside, and for 30 turns no unit of another team can enter Elohim land (`sanctuary_timer`, checked by `unit_can_move_into`).
 
-**Playing it well.** A lockout against an invasion: cast it when an enemy stack is about to take your cities. It throws them out, and you get 30 turns to rebuild or to fight on their soil. It also clears out missionaries, explorers and pillagers. The enemy can still bombard and attack from outside your borders, and a war you are winning anyway gains nothing from it.
+**Playing it well.** A lockout against an invasion: cast it when an enemy stack is about to take your cities. It throws them out, and you get 30 turns to rebuild or to fight on their soil. It also clears out missionaries, explorers and raiders. The enemy can still bombard and attack from outside your borders, and a war you are winning anyway gains nothing from it.
 
 **AI: Directed.** The ritual is started at war with a civilization or a crusade's or horde's Host
 (`world_spells::ready_for_ritual`; FfH waited for two wars at once, which held in 2 of 22 games), and with
@@ -2659,7 +2659,7 @@ Enchantment (Keen Edge), Death (a Skeleton for each unit). Then stack him with a
 
 **What it does.** The wolf dies and a Wolf Pack in its stack gains the lowest Empower promotion it lacks (Empower I to V, each +10% attack and defense; `spellAddToWolfPack`). It is refused once the pack has Empower V.
 
-**Playing it well.** Five wolves for +50% on one pack (attack 30) is a poor trade; it pays only for a pack with experience and promotions worth concentrating, or to cut the support of surplus wolves. Usually keep wolves as separate units for screening, pillaging and finishing wounded units.
+**Playing it well.** Five wolves for +50% on one pack (attack 30) is a poor trade; it pays only for a pack with experience and promotions worth concentrating, or to cut the support of surplus wolves. Usually keep wolves as separate units for screening and finishing wounded units.
 
 **AI: Unused.** FfH's terms give it 100 minus the sacrifice, level x 300 for a wolf (`casting::unit_value`: its attack power 200 and half its defense power, 100), so -200 at level 1 and worse with levels (`casting::ffh_value`); no civilization hook changes it (`civs/doviello.rs` values only the worker upgrades) and `magic.rs` finds nothing to value before attacks. It is never cast.
 
@@ -2886,7 +2886,7 @@ a neighbour.
 
 **What it does.** Two wolves of the same owner on one plot become a Wolf Pack: attack 30, defense 30, 2 moves, with the sum of both wolves' experience (`spellFormWolfPack`). A pack can then take Empower promotions from more wolves (Add to Wolf Pack). Doviello wolves no longer come from Wild Hunt (The Cull replaced it, 2026-11-11): they are captured or bought, and a wolf that wins a fight sometimes becomes a pack (10%).
 
-**Playing it well.** Two wolves are attack 20 on each of two bodies, a pack is 30 on one: merge only to bank experience in one unit that will live, to cut unit support, or to get a sturdier unit for a battle's front row. Keep most wolves single for screening and pillaging, and merge the ones that collected experience.
+**Playing it well.** Two wolves are attack 20 on each of two bodies, a pack is 30 on one: merge only to bank experience in one unit that will live, to cut unit support, or to get a sturdier unit for a battle's front row. Keep most wolves single for screening, and merge the ones that collected experience.
 
 **AI: Partial.** FfH's weight alone values it (`casting::ffh_value`: no term applies, + 100; the wolves' deaths happen in Python and are not counted as a sacrifice), so whenever two Doviello wolves share a plot at the end of the turn they merge, whatever the trade. A quirk of FfH's loop kept in `casting::end_turn`: the second wolf, already dying, still casts in its own turn and forms a further pack with a spent wolf, so two wolves can give two packs (docs/AI_LOG.md, "Skipping units that another unit's spell has just killed": skipping it cost the Doviello their packs).
 

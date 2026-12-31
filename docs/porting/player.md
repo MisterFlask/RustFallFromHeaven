@@ -757,7 +757,7 @@ use the field. `change*` = `+=` (C++ asserts on the sign are debug-only).
 | `getEnslavementChance`, `changeEnslavementChance` | `enslavement_chance` |
 | `getFreeXPFromCombat`, `changeFreeXPFromCombat` | `free_xp_from_combat` |
 | `getMaxCities`, `setMaxCities` | `max_cities` |
-| `getPillagingGold`, `changePillagingGold` | `pillaging_gold` |
+| `getPillagingGold`, `changePillagingGold` | `raid_gold_modifier` |
 | `getPlayersKilled`, `changePlayersKilled` | `players_killed` |
 | `getRealPlayer`, `setRealPlayer` | `real_player` |
 | `getResistEnemyModify`, `changeResistEnemyModify` | `resist_enemy_modify` |

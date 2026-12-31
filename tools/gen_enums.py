@@ -117,6 +117,8 @@ EXTRA_MEMBERS = {
 # C++ members this game removed (docs/PORTING.md "Changes from FFH2"). The members after one move
 # down to keep the indices dense, and `NUM` shrinks; the XML no longer lists them.
 REMOVED_MEMBERS = {
+    # Raiding replaced pillaging (the owner's request, 2026-12-31).
+    "MissionTypes": ["MISSION_PILLAGE"],
     # No switch without a reason to exist (the owner's request, 2026-11-10).
     "GameOptionTypes": [
         "GAMEOPTION_ADVANCED_START", "GAMEOPTION_NO_ESPIONAGE",

@@ -101,7 +101,6 @@ mod tests {
         assert_eq!(get(&missions, "MISSION_FORTIFY").bindings[0].key, "KB_F");
         assert_eq!(get(&missions, "MISSION_SENTRY").bindings[0].key, "KB_S");
         assert!(get(&missions, "MISSION_FOUND").bindings[0].priority > get(&missions, "MISSION_BOMBARD").bindings[0].priority);
-        assert!(get(&missions, "MISSION_PILLAGE").bindings[0].shift);
         assert!(get(&missions, "MISSION_MOVE_TO").bindings.is_empty());
         // One entry per type.
         assert_eq!(missions.len(), crate::names::kind("MissionType").map(|k| (k.count)(d)).unwrap());

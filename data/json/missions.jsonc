@@ -150,15 +150,6 @@
     "hotkeys": [{"key": "KB_B"}]
   },
   {
-    "type": "MISSION_PILLAGE",
-    "description": "TXT_KEY_MISSION_PILLAGE",
-    "help": "TXT_KEY_MISSION_PILLAGE_HELP",
-    "time": 10,
-    "visible": true,
-    "button": ",Art/Interface/Buttons/Actions/Pillage.dds,Art/Interface/Buttons/Actions_Builds_LeaderHeads_Specialists_Atlas.dds,8,2",
-    "hotkeys": [{"key": "KB_P", "shift": true}]
-  },
-  {
     "type": "MISSION_SABOTAGE",
     "description": "TXT_KEY_MISSION_SABOTAGE",
     "help": "TXT_KEY_MISSION_SABOTAGE_HELP",

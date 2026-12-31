@@ -911,11 +911,11 @@ fn act(g: &mut Game, v: &View, idx: usize, grp: GroupId, head: UnitId, state: Ho
                 if host_assault(g, v, grp, goal) {
                     return;
                 }
-                // Besiege: bombard if we can; the other stacks join this one; else pillage
-                // around the city, else hold next to it.
+                // Besiege: bombard if we can; the other stacks join this one; else raid
+                // the city's countryside, else hold next to it.
                 if g.group_can_start_mission(grp, MissionType::MISSION_BOMBARD, -1, -1, None, false) {
                     push(g, grp, MissionType::MISSION_BOMBARD, -1, -1, 0, false);
-                } else if !pillage_near(g, g.crusades[idx].host, grp, head) {
+                } else if !crate::raids::host_raid(g, grp, head) {
                     hold(g, grp);
                 }
                 return;
@@ -980,30 +980,6 @@ pub(crate) fn host_assault(g: &mut Game, v: &View, grp: GroupId, q: PlotIdx) -> 
 /// Is `t` one of the teams host player `host` was raised against (its enemies but the barbarians)?
 fn host_fights(g: &Game, host: PlayerId, t: TeamId) -> bool {
     !g.team_is_barbarian(t) && g.at_war(g.players[host].team, t)
-}
-
-/// Pillage an enemy improvement here or next to the stack (sacked gold joins the spoils); true
-/// if it did or moved to do it.
-pub(crate) fn pillage_near(g: &mut Game, host: PlayerId, grp: GroupId, head: UnitId) -> bool {
-    let here = g.unit_plot(head);
-    if g.map.plots[here].owner.is_some_and(|o| host_fights(g, host, g.players[o].team)) && g.group_can_start_mission(grp, MissionType::MISSION_PILLAGE, -1, -1, None, false) {
-        push(g, grp, MissionType::MISSION_PILLAGE, -1, -1, 0, false);
-        return true;
-    }
-    let (x, y) = g.map.xy(here);
-    for dir in 0..DirectionType::NUM {
-        let Some(q) = g.plot_direction(x, y, DirectionType::from_usize(dir)) else { continue };
-        let pl = &g.map.plots[q];
-        if pl.improvement_type.is_none() || pl.plot_city.is_some() || !pl.owner.is_some_and(|o| host_fights(g, host, g.players[o].team)) {
-            continue;
-        }
-        if g.plot_is_visible_enemy_unit_for_unit(q, head) || !g.group_can_move_into(grp, q, false) {
-            continue;
-        }
-        move_to(g, grp, q, 0);
-        return true;
-    }
-    false
 }
 
 /// Best adjacent plot holding enemy units of the crusade worth attacking now (the objective

@@ -50,7 +50,6 @@
       "military_happiness": true,
       "military_support": true,
       "military_production": true,
-      "pillage": true,
       "unit_ais": {"UNITAI_ATTACK": true, "UNITAI_COUNTER": true},
       "prereq_tech": "TECH_CARD_WITCH_HUNTER",
       "cost": 110,

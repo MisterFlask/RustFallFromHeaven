@@ -778,21 +778,6 @@ pub fn scorched_after_raze(g: &mut Game, plot: PlotIdx, razer: PlayerId) {
     }
 }
 
-/// Card: The Falling of the Wings (Scorched Earth). Called from `ev_unit_pillage`: when a Scorched
-/// Host unit pillages a tile, ignites `FEATURE_FLAMES` there.
-pub fn scorched_on_pillage(g: &mut Game, u: UnitId) {
-    if !g.units.contains(u) {
-        return;
-    }
-    let owner = g.units[u].owner;
-    if !is_scorched_host(g, owner) {
-        return;
-    }
-    if let Some(plot) = g.unit_plot_opt(u) {
-        ignite_flames(g, plot);
-    }
-}
-
 /// Card: The Falling of the Wings (Iconoclasm). Purges every religion from city `c` when owned by
 /// the Scorched Host. Any purged holy city loses its holy status, spawns 1 Cinder Angel in the
 /// Host's capital, and raises the Armageddon counter by 2.

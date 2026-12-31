@@ -1837,7 +1837,7 @@ impl Game {
             }
         }
         let pl = &mut self.players[p];
-        pl.pillaging_gold += info.pillaging_gold * change;
+        pl.raid_gold_modifier += info.raid_gold_modifier * change;
         pl.starting_gold += info.starting_gold * change;
         pl.summon_duration += info.summon_duration * change;
         pl.upgrade_cost_modifier += info.upgrade_cost_modifier * change;

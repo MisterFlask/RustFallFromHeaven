@@ -1491,8 +1491,7 @@ impl Game {
                     if let Some(improvement) = self.map.plots[np].improvement_type {
                         if !d.improvements[improvement].permanent {
                             let plot_owner = self.map.plots[np].owner.expect("owned plot without owner");
-                            // docs/RAIDS.md, section 13: a raid pillages nothing (default: the
-                            // auto-raze is a pillage).
+                            // docs/RAIDS.md, section 13: a raid war destroys no improvement.
                             if self.at_war(team, self.players[plot_owner].team) && !self.team_in_raid_war(self.players[owner].team, self.players[plot_owner].team) {
                                 self.plot_set_improvement_type(np, None);
                             }

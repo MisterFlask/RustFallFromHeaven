@@ -434,8 +434,7 @@ pub struct ImprovementInfo {
     pub air_bomb_defense: i32,
     pub defense_modifier: i32,
     pub happiness: i32,
-    pub pillage_gold: i32,
-    /// `getImprovementPillage()`: what is left when this improvement is pillaged
+    /// `getImprovementPillage()`: what is left when this improvement is destroyed
     /// (C++ `readPass2`).
     pub improvement_pillage: Option<ImprovementType>,
     /// `getImprovementUpgrade()` (C++ `readPass2`)
@@ -529,7 +528,7 @@ pub struct ImprovementInfo {
     /// claim is built only outside all borders, the barbarians' included.
     pub claim_range: i32,
     /// This game's (docs/RAIDS.md, section 2): fields, an improvement of the land a city works,
-    /// which raids take through its city and which is not pillaged; so is what it grows into
+    /// which raids take through its city; so is what it grows into
     /// (`field`).
     pub field: bool,
     /// The improvement is built only this many plots or more from every city
@@ -561,7 +560,6 @@ pub fn read_improvement(rd: &Rd) -> ImprovementInfo {
         air_bomb_defense: rd.int("air_bomb_defense"),
         defense_modifier: rd.int("defense_modifier"),
         happiness: rd.int("happiness"),
-        pillage_gold: rd.int("pillage_gold"),
         improvement_pillage: rd.rf("improvement_pillage"),
         improvement_upgrade: rd.rf("improvement_upgrade"),
         acts_as_city: rd.bool("acts_as_city"),

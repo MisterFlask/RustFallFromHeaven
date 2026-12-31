@@ -1590,13 +1590,6 @@ impl Game {
         }
     }
 
-    /// C++ `CvUnit::changePillageChange` (CvUnit.cpp:12401-12409).
-    pub fn unit_change_pillage_change(&mut self, u: UnitId, change: i32) {
-        if change != 0 {
-            self.units[u].pillage_change += change;
-        }
-    }
-
     /// C++ `CvUnit::changeUpgradeDiscount` (CvUnit.cpp:12416-12424).
     pub fn unit_change_upgrade_discount(&mut self, u: UnitId, change: i32) {
         if change != 0 {
@@ -1947,7 +1940,6 @@ impl Game {
             self.unit_change_extra_hills_defense_percent(u, info.hills_defense_percent * change);
             self.unit_change_revolt_protection(u, info.revolt_protection * change);
             self.unit_change_collateral_damage_protection(u, info.collateral_damage_protection * change);
-            self.unit_change_pillage_change(u, info.pillage_change * change);
             self.unit_change_upgrade_discount(u, info.upgrade_discount * change);
             self.unit_change_experience_percent(u, info.experience_percent * change);
             self.unit_change_kamikaze_percent(u, info.kamikaze_percent * change);

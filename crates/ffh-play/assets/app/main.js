@@ -578,7 +578,7 @@ function stepCity(forward) {
  *  Tab / Shift+Tab cycle forward / back (Civ4's Tab is chat), Ctrl+1/2/3/4 the layers, `?`,
  *  the arrows and `+`/`-`. Then the selection's action hotkeys from the XML (`units.hotkeyEvent`:
  *  F fortify or sleep, Space skip, B found, G go to, R road, Del delete, Backspace cancel, L load,
- *  U unload, Shift+P pillage, ...). */
+ *  U unload, ...). */
 function onKey(ev) {
   const t = ev.target;
   const typing = t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement;

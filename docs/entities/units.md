@@ -79,7 +79,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 ### Hawk (`UNIT_HAWK`)
 *Recon (air), tier 1 · 20 hammers · no strength, 3-plot recon range · Hunting and a Hunting Lodge · every civilization*
 
-**What it does.** A flying scout carried by Rangers, Hunters and Druids: it reveals up to three plots away and sees invisible land units, but cannot fight or pillage and gives no military happiness.
+**What it does.** A flying scout carried by Rangers, Hunters and Druids: it reveals up to three plots away and sees invisible land units, but cannot fight and gives no military happiness.
 
 **Playing it well.** Cheap insurance against invisible units: a Hawk flown from a Hunter reveals hidden units before they strike a stack or a worker, and scouts a city's garrison before the siege commits.
 
@@ -305,7 +305,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 
 **Role.** Field Surgeon: physician's rule (docs/PROMOTIONS.md, "Fixed roles").
 
-**What it does.** A field surgeon: in battle it heals from the middle or rear row (two actions a battle) and strikes only from the front. Medic I-III (+10, +15, +20 healing for units on its plot, +20 for those next to it), Cure Disease (removes Diseased, Plagued, Withered) and Heal (20 hit points to every living unit on its plot, removes Poisoned). It may enter rival territory, cannot pillage, and takes weapons like any melee unit.
+**What it does.** A field surgeon: in battle it heals from the middle or rear row (two actions a battle) and strikes only from the front. Medic I-III (+10, +15, +20 healing for units on its plot, +20 for those next to it), Cure Disease (removes Diseased, Plagued, Withered) and Heal (20 hit points to every living unit on its plot, removes Poisoned). It may enter rival territory and takes weapons like any melee unit.
 
 **Playing it well.** One Medic per siege stack lets the stack heal where it stands between assaults instead of walking home; with Medic III the plots around heal too. Cast Heal after the strike, and keep the Medic out of the fighting itself.
 
@@ -444,7 +444,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 ### Stoneskin Ogre (`UNIT_STONESKIN_OGRE`)
 *Melee, tier 4 · 240 hammers · HP 60, attack 140, defense 140, 1 move, +25% city attack · Iron Working, Engineering and a Training Yard · Clan of Embers (and the barbarians), replaces the Phalanx · national unit, 4 at the normal cost, then 500% each*
 
-**What it does.** The Clan's Phalanx, stronger (attack and defense 140, armor 3, Formation), and starting with Stoneskin (+20 defense, +3 first strikes, which are +6 speed in a battle, half damage from every damage type) until its first battle or pillage removes it.
+**What it does.** The Clan's Phalanx, stronger (attack and defense 140, armor 3, Formation), and starting with Stoneskin (+20 defense, +3 first strikes, which are +6 speed in a battle, half damage from every damage type) until its first battle removes it.
 
 **Playing it well.** The strongest melee unit any civilization can train: put it in the front row of the first battle while Stoneskin's speed and defense still hold, then heal. Upgrade promoted Ogres into it.
 
@@ -630,7 +630,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 
 **What it does.** The dwarven horseman rides a pig: the Horseman's sheet (attack 44, defense 32, evasion 15, speed 6) and charge, one move less, no first strike, the same 25% withdrawal and +40% against archers, plus the Dwarven race (double moves on hills, 25% poison resistance). It needs Pig instead of Horse, and upgrades to the Chariot.
 
-**Playing it well.** A mediocre unit, as its own text says. Use it for what 2 moves and withdrawal give you: pillaging, catching workers, finishing wounded units, and hitting archers in the open where its +40% matters. For real attacks the dwarves have better options (Axemen for the Khazad, golems for the Luchuirp).
+**Playing it well.** A mediocre unit, as its own text says. Use it for what 2 moves and withdrawal give you: raiding, catching workers, finishing wounded units, and hitting archers in the open where its +40% matters. For real attacks the dwarves have better options (Axemen for the Khazad, golems for the Luchuirp).
 
 **AI: Valued.** It passes Defense and Attack/CityAttack (`role_ok`); its Attack power (618: attack, the second move, withdrawal) beats a Warrior's 300 and the Axeman's 400 in peacetime Attack steps, in cities with Pig and a Stable, which `production::enabler_building` builds when it opens a unit a third stronger by that power (618 against 300 or 400). In the measurement of that rule, Luchuirp games with a Boar Rider fell from 40% to 10% (docs/AI.md, "Unique units"). The bonus against archers counts only in the battle forecasts its attacks are decided on.
 
@@ -729,7 +729,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 
 **What it does.** The first mounted unit: attack 44, defense 32, evasion 15 and speed 6 on 50 HP; it charges from the front row (where flanking works, at any enemy on the field for 50% more damage) and deals 50% more damage to arcane, disciple and siege units; 3 moves, a first strike, 25% withdrawal and +40% against archers, but it cannot fortify. Scouts and Goblins upgrade into it; it upgrades to the Horse Archer or the Chariot.
 
-**Playing it well.** Early mobility: kill barbarian archers in the open, escort settlers, pillage and grab workers in a war, and react to invaders anywhere in the empire. In a city its charge is a plain strike (no flanking there), so leave sieges to Axemen and catapults; upgrade to Horse Archers at Stirrups.
+**Playing it well.** Early mobility: kill barbarian archers in the open, escort settlers, raid and grab workers in a war, and react to invaders anywhere in the empire. In a city its charge is a plain strike (no flanking there), so leave sieges to Axemen and catapults; upgrade to Horse Archers at Stirrups.
 
 **AI: Valued.** Attack power 816 for 60 hammers (`best_unit`: the moves, first strike and withdrawal) makes it the AI's favourite peacetime army unit before Stirrups: it outscores the Axeman (400) in every Attack step, and the Stable is built for it once it is a third stronger than the city's best attacker by that power (816 against a Warrior's 300 or an Axeman's 400, `production::enabler_building`). In war's CityAttack role it edges the Axeman (484 against 440). It fights as an army unit, hunting barbarians and animals near our land (`military::hunt`), and upgrades to the Horse Archer by attack power (`units::upkeep`).
 
@@ -738,7 +738,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 
 **What it does.** The medieval all-rounder: attack 121, defense 56, 3 moves, a trampling charge from the front row (the hit also strikes the unit behind its target), 50% more damage to arcane, disciple and siege units, 35% withdrawal and the full weapon range, no fortifying, four per player at the normal cost. Champions, chariots, horse archers and many others upgrade into it.
 
-**Playing it well.** Use the four for what nothing else does: strike a stack or a weakened city from three plots away and get back, kill the siege engines an enemy brings, pillage the key resource. Upgrade veteran Horse Archers rather than training new ones.
+**Playing it well.** Use the four for what nothing else does: strike a stack or a weakened city from three plots away and get back, and kill the siege engines an enemy brings. Upgrade veteran Horse Archers rather than training new ones.
 
 **AI: Valued.** Attack power 2132 for 240 hammers (`best_unit`), among the best of most civilizations' rosters, so the four at the normal cost come quickly once a Stable stands (`production::enabler_building` reads its `PrereqBuilding`), and Horse Archers upgrade into it by attack power (`units::upkeep`). It fights as an army unit (`military::army`, `campaign.rs`). Research values Warhorses for it as a specialist where horses and a Stable would let a city field it, more with Horse Archers to upgrade (`research::unlocks`, since 2026-12-19).
 
@@ -801,7 +801,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 
 **What it does.** A goblin on a wolf: the Horseman's sheet (attack 44, defense 32) less the goblin race's 20%, its charge, 3 moves, +40% against archers, but only 10% withdrawal and no first strike. It needs no Stable (the Clan has none). A Goblin that kills a Wolf or Wolf Pack turns into one. It upgrades to the Chariot.
 
-**Playing it well.** The Clan's fast raiders: steal workers, pillage, and take cities left with weak defenders. Its low withdrawal makes it a poor siege softener, so use it for speed rather than attack, and turn Goblins into it by sending them against wolves early.
+**Playing it well.** The Clan's fast raiders: steal workers, raid, and take cities left with weak defenders. Its low withdrawal makes it a poor siege softener, so use it for speed rather than attack, and turn Goblins into it by sending them against wolves early.
 
 **AI: Valued.** Defense and Attack/CityAttack (`role_ok`), Attack power 693 for 60 hammers, which wins the Clan's peacetime Attack steps over its Axemen in any city since nothing gates it; once other civilizations' Centaurs were no longer trainable, the Clan fielded 5.9 Wolf Riders a game instead of 0 (docs/AI.md, "Foreign units through `UpgradeCiv`"). It fights as an army unit. The Goblin conversion happens only by chance, for instance when an AI Goblin explorer attacks a wolf it beats (`units::explore` attacks at 75% odds).
 
@@ -1159,7 +1159,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 ### Acolyte (`UNIT_DISCIPLE_THE_ORDER`)
 *Disciple, tier 2 · 60 hammers · HP 35, attack 30, defense 15, 1 move · Orders from Heaven, a Temple of the Order in a city with the Order · every civilization · Medic I free; upgrades to the Confessor or the Crusader*
 
-**What it does.** The Order's missionary: it can spread the Order to a city (a 40% base chance, halved in another team's city, plus a bonus the fewer religions the city has; the disciple is used up whether it succeeds or not), create a Great Work (+20 culture and the end of the city's occupation, used up) and heal the stack it travels with (Medic I, +10% healing on its plot). Like every disciple it cannot pillage. With the Order as your state religion, each city of yours it spreads to, however it does, has a 75% chance to give a free Acolyte, or a Crusader once you know Fanaticism (`ev_religion_spread`). An Infernal city loses the Order at its next turn.
+**What it does.** The Order's missionary: it can spread the Order to a city (a 40% base chance, halved in another team's city, plus a bonus the fewer religions the city has; the disciple is used up whether it succeeds or not), create a Great Work (+20 culture and the end of the city's occupation, used up) and heal the stack it travels with (Medic I, +10% healing on its plot). With the Order as your state religion, each city of yours it spreads to, however it does, has a 75% chance to give a free Acolyte, or a Crusader once you know Fanaticism (`ev_religion_spread`). An Infernal city loses the Order at its next turn.
 
 **Playing it well.** Spread the Order to your own cities early (temples, priests and the religion's happiness), and through open borders to neighbours to build its holy city's income and diplomatic ties. Keep one or two with stacks for healing, and let a surviving Acolyte grow into a Confessor or, with metal, a Crusader.
 
@@ -1195,7 +1195,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 ### Disciple of Leaves (`UNIT_DISCIPLE_FELLOWSHIP_OF_LEAVES`)
 *Disciple, tier 2 · 60 hammers · HP 35, attack 30, defense 15, 1 move · Way of the Forests, a Temple of Leaves in a city with the Fellowship · every civilization · Medic I free; upgrades to the Priest of Leaves or the Ranger*
 
-**What it does.** As the Acolyte, for the Fellowship of Leaves: spreads it (40% base), creates a Great Work (+20 culture), heals its stack, cannot pillage.
+**What it does.** As the Acolyte, for the Fellowship of Leaves: spreads it (40% base), creates a Great Work (+20 culture), heals its stack.
 
 **Playing it well.** As the Acolyte; a surviving one upgrades into a Priest of Leaves or a Ranger.
 
@@ -1267,7 +1267,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 ### Lightbringer (`UNIT_LIGHTBRINGER`)
 *Disciple, tier 1 · 30 hammers · HP 35, attack 20, defense 10, 1 move · an Herbalist in the city, no tech · Malakim (their Mender) · Sentry free; upgrades to any of the six disciples*
 
-**What it does.** The Malakim's Mender (since 2026-11-29 it is of the Mender's class, `UNITCLASS_NOVICE`; FFH2's own class is gone), trained only in a city with an Herbalist: the Mender's rows (1 strike from the front, 2 heals from the middle and the rear, each a SWEEP) and heal 45%, with +1 sight (Sentry), unable to pillage, and able to upgrade into the disciple of whatever religion the Malakim adopt. One is in the Malakim's starting squad (docs/START.md).
+**What it does.** The Malakim's Mender (since 2026-11-29 it is of the Mender's class, `UNITCLASS_NOVICE`; FFH2's own class is gone), trained only in a city with an Herbalist: the Mender's rows (1 strike from the front, 2 heals from the middle and the rear, each a SWEEP) and heal 45%, with +1 sight (Sentry), and able to upgrade into the disciple of whatever religion the Malakim adopt. One is in the Malakim's starting squad (docs/START.md).
 
 **Playing it well.** Behind the Warriors it heals a row of the squad; between fights, post it on a hill around your land to watch for barbarians and stop them spawning in the fog, then upgrade it into the disciple of your religion when it comes.
 
@@ -2595,7 +2595,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 
 **Playing it well.** An obstacle for early galleys and triremes: go around it or attack it with a stronger ship.
 
-**AI: Not an AI choice.** Barbarian ships and sea animals are Naval for `units::role_of` and play `warships::barbarian` (since the warships, 2026-11-11): they attack a ship they beat at the land animals' odds, hunt one within reach, pillage a sea improvement they stand on, and otherwise wander (`warships.rs`); a slow tortoise mostly wanders.
+**AI: Not an AI choice.** Barbarian ships and sea animals are Naval for `units::role_of` and play `warships::barbarian` (since the warships, 2026-11-11): they attack a ship they beat at the land animals' odds, hunt one within reach, and otherwise wander (`warships.rs`); a slow tortoise mostly wanders.
 
 ### Gorilla (`UNIT_GORILLA`)
 *Animal · not trainable · HP 60, attack 40, defense 40, 1 move, -25% city attack · native to jungle*
@@ -2681,7 +2681,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 
 **Playing it well.** It outclasses early ships: keep triremes and settler boats out of its reach, or attack it with several ships.
 
-**AI: Not an AI choice.** Barbarian ships and sea animals are Naval for `units::role_of` and play `warships::barbarian` (since the warships, 2026-11-11): they attack a ship they beat at the land animals' odds, hunt one within reach, pillage a sea improvement they stand on, and otherwise wander (`warships.rs`). A civilization's warships attack it when they beat it (`warships::play`).
+**AI: Not an AI choice.** Barbarian ships and sea animals are Naval for `units::role_of` and play `warships::barbarian` (since the warships, 2026-11-11): they attack a ship they beat at the land animals' odds, hunt one within reach, and otherwise wander (`warships.rs`). A civilization's warships attack it when they beat it (`warships::play`).
 
 ### Tiger (`UNIT_TIGER`)
 *Animal · not trainable · HP 60, attack 40, defense 40, 2 moves, -25% city attack · native to jungle · also summoned for good by Summon Tiger*

@@ -354,8 +354,6 @@ pub struct Unit {
     pub revolt_protection: i32,
     /// C++ `m_iCollateralDamageProtection` (`getCollateralDamageProtection`).
     pub collateral_damage_protection: i32,
-    /// C++ `m_iPillageChange` (`getPillageChange`).
-    pub pillage_change: i32,
     /// C++ `m_iUpgradeDiscount` (`getUpgradeDiscount`).
     pub upgrade_discount: i32,
     /// C++ `m_iExperiencePercent` (`getExperiencePercent`).
@@ -704,7 +702,6 @@ impl Unit {
             extra_hills_defense_percent: 0,
             revolt_protection: 0,
             collateral_damage_protection: 0,
-            pillage_change: 0,
             upgrade_discount: 0,
             experience_percent: 0,
             kamikaze_percent: 0,

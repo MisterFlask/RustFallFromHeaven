@@ -60,7 +60,7 @@ const FRAGMENTS: &[(&str, &[&str])] = &[
     // The raid war (docs/RAIDS.md, section 13).
     // Barbarian bands (docs/BARBARIANS.md).
     ("KEYWORD_BAND", &["spawn together and fight as one squad", "every 40 turns (normal speed)"]),
-    ("KEYWORD_RAID_WAR", &["a limited border conflict", "escalates to full war", "pillages its land", "no war weariness", "10-turn truce"]),
+    ("KEYWORD_RAID_WAR", &["a limited border conflict", "escalates to full war", "no war weariness", "10-turn truce"]),
     // Casus belli (docs/RAIDS.md, section 14).
     ("KEYWORD_CASUS_BELLI", &["a justified cause for war", "your defensive pacts stay intact", "pact partners do not join", "defending side always has"]),
     // City guards (docs/SIEGES.md).

@@ -153,9 +153,6 @@ them for.
   `max_cargo`, `outcome` (`landing`, `home`, `port`, `other`; `lost_at_sea` when cargo died aboard;
   `ship_lost` when the ship died with the trip open), `ashore` by where, `died`. `sea_trip.start`
   counts the trips begun (those still open at the end have no `trip` event).
-- `sea_pillage` (event, count): a water improvement pillaged (by whom, whose, on a resource);
-  `sea_imp_lost` (count, for the owner): an owned water plot's improvement removed, keyed by what the
-  rules were doing (the sum: on a resource).
 - `ship_built` / `ship_built_reach` (counts by class / reach; the sum is the hammers) and `hammers`
   (`ship`, `unit`, `building`: the production cost of what was finished).
 - `geo` (event, once): plots, water plots, land areas, landmasses holding a start, and each

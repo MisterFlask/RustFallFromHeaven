@@ -149,7 +149,7 @@
     "max_anarchy": -1,
     "selectable": true,
     "max_cities": -1,
-    "pillaging_gold": 100,
+    "raid_gold_modifier": 100,
     "gold_from_kill": 3,
     "raid_war_squads": 2,
     "free_promotions": {"PROMOTION_COMMANDO": true},

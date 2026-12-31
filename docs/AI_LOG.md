@@ -21,6 +21,13 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## No pillaging (2026-12-31, kept)
+
+The rules lost it (docs/PORTING.md), so the AI's uses went with it: the stacks' pillage on their way and beside a raid
+(`plunder.rs`), the warships' and barbarian ships' of sea improvements, and the Hosts' and the Horde's. A Host or a
+Horde squad beside a city it cannot take raids it instead (`raids::host_raid`); a Horde squad no longer stops
+on its way to its city. Not measured in games: no choice was left to compare.
+
 ## Raids weighed by what they pay, not by trait (2026-12-31, kept)
 
 The owner: the AI should weigh costs and benefits, which take in the traits by themselves, not hold logic for named

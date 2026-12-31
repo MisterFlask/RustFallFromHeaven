@@ -110,8 +110,8 @@ order (a stripped city counts down first, section 6; a city with no raiders take
    modifiers as every percentage is). Food is untouched: a raid starves nobody.
    The raiders gain gold for what the city loses, `RAID_GOLD_PERCENT` (200) of it: the production and
    commerce yield rates without the modifier less with it, doubled (one for one until 2026-12-31), split equally between the raiding armies left (the
-   remainder to the first by army id), each share raised by its owner's pillage gold modifier
-   (`Player::pillaging_gold`, the Raiders trait). The Doviello also gain research, half of that
+   remainder to the first by army id), each share raised by its owner's raid gold modifier
+   (`Player::raid_gold_modifier`, the Raiders trait). The Doviello also gain research, half of that
    gold (`plunder_research_percent`, `Game::plunder_research`; a captured city's gold gives it
    too). `Game::city_raid_calc(c)` gives the parts for
    the tooltips (CLAUDE.md, "a number the rules calculate shows its calculation").
@@ -129,14 +129,12 @@ order (a stripped city counts down first, section 6; a city with no raiders take
 So a city loses at most 5 turns of half its production and commerce in 20, and the same city is
 not farmed.
 
-## 7. Fields are not pillaged
+## 7. No pillaging
 
-`unit_can_pillage` refuses fields (section 2): a farm, a mine, a cottage or a town on a plot a
-city works is raided through its city, by civilizations and barbarians alike. Unchanged: roads,
-forts, the cards' works (Siege Lines, Canal Locks, the Trading Post; the Wayside Shrines and Trench
-belong to exiled cards, docs/EXILED_CARDS.md), mana nodes, sea improvements
-(docs/NAVAL.md), and any improvement on a plot no city works (a plantation on a far resource).
-The pillage gold of what can still be pillaged is unchanged.
+Raiding replaced pillaging (the owner, 2026-12-31). No unit has a Pillage order: no improvement or road is
+destroyed for gold, on land or at sea, by civilizations or barbarians. (From 2026-11-21 until then only
+fields, section 2, were safe from it.) Improvements are still destroyed by events, by an air bomb, by the few
+units that raze the tile they enter (`auto_raze`), and by a Sabotage.
 
 ## 8. What the player sees
 
@@ -161,10 +159,6 @@ docs/HUMAN.md, "Raids"; shots in `docs/shots/raids/`, made by `tools/raids-shots
   holds}`): `Raiding Prespur.` on the unit panel's army line and on the Military screen's row, with a
   `Stop raiding` button there; an order that no longer holds says `Raiding Prespur: ends at the
   end of your turn (the war ended).`
-- **The pillage order** on fields is shown disabled with `Fields are raided, not pillaged.`
-  (`unit_pillage_refusal`, as the action's `why`; a pillage refused for any other reason is not
-  shown, as before, but for the raid war's, 13.14). A disabled action of any kind that carries a `why` shows it in its tooltip
-  (or the HD-2D card's description box).
 - **The city.** `raid` beside `siege` in the view's city tiles, the city query and so the compact
   city panel, for both sides while the city is visible: `state` (`contested`, `overrun`,
   `haunted`, `stripped`), `label` (`Contested`, `Overrun`, `Haunted`, `Stripped (12 turns)`), `text` (`Overrun: -50%
@@ -253,9 +247,8 @@ A rules change is not gated on the AI (CLAUDE.md, "AI changes"); what it does (`
   twice the force the city needs, 6 units at least (`campaign::most_wanted`). It raids another city, but goes on with a raid
   it already makes, the operation's target too. Once out it is called back only when the others hold less than
   one and a half times the need. Not under an ending.
-- **Pillage** (`plunder.rs`): any stack at war pillages the improvement it stands on when that costs it no march
-  (no fields: section 7; not on the land of the city its war is taking), and `plunder::near` walks to one within
-  2 turns when there is no city to raid and its mean gold passes the same bar.
+- **Crusade Hosts and Horde squads** (`raids::host_raid`): one beside a city it cannot take raids the countryside it
+  stands on, unless that ends the city's investment. (They pillaged until 2026-12-31.)
 - No relief of a raided city beyond the defence against stacks on our land. The raid war, a war
   declared for raids, and what the AI does with it: section 13 and docs/AI.md, "Raid wars".
 
@@ -331,7 +324,6 @@ The rules, the data, the saves and their tests (2026-11-21). The AI (section 9) 
   counting it there is right).
 - `city/yields_culture.rs`: `city_base_yield_rate_modifier` subtracts `City::raid_percent` for
   production and commerce.
-- `unit/actions.rs`: `unit_can_pillage` refuses fields; `unit_pillage_refusal`.
 - `telemetry.rs`: `tel_raid_*` (docs/TELEMETRY.md: `raid`, `raid_end`, `raid_sally`,
   `raid_take`, `raid_lost`; events `raid_order`, `raid_take`).
 - `crates/ffh-harness/src/check.rs`: a fleet never holds Raid, a land army only None or Raid; a
@@ -376,8 +368,6 @@ impl Game {
 }
 // army/fleet.rs: Station::Raid(c) to take it, Station::None to end it
 pub fn army_set_station(&mut self, p: PlayerId, a: ArmyId, station: Station) -> ArmyResult;
-// unit/actions.rs
-pub fn unit_pillage_refusal(&self, u: UnitId, plot: PlotIdx) -> Option<&'static str>;
 ```
 
 `ffh-play`'s `army_station` command takes `{"raid": city}`; its views and controls are section 8's.
@@ -428,8 +418,8 @@ pub fn unit_pillage_refusal(&self, u: UnitId, plot: PlotIdx) -> Option<&'static 
 - **The take** is computed with `city_base_yield_rate_modifier`'s `extra`: without = the base
   rate x the modifier with `+raid_percent` given back, with = at `-percent` in its place; lost =
   without - with (production and commerce, each at least 0). The shares go in army id order, the
-  remainder to the first; `gold = share + share * pillaging_gold / 100` (at least 0), added to
-  the owner's gold directly as pillage gold is. The modifier changes refresh the commerce caches
+  remainder to the first; `gold = share + share * raid_gold_modifier / 100` (at least 0), added to
+  the owner's gold directly. The modifier changes refresh the commerce caches
   and the citizens' assignment (`city_update_commerces`, `ai_assign_work_dirty`); the C++ comment's
   yield-rank cache does not exist in this engine.
 - **State**: contested when every raiding army left after the sallies stands on a plot sallied
@@ -441,9 +431,7 @@ pub fn unit_pillage_refusal(&self, u: UnitId, plot: PlotIdx) -> Option<&'static 
   the improvements marked `field` and their `improvement_upgrade` chain (Farm, Mine, Workshop,
   Lumbermill, Windmill, Plantation, Quarry, Pasture, Camp, Winery, Cottage to Enclave). (Until
   2026-11-28 they were the improvements of the work crews' builds with `city`, docs/WORKS.md; the
-  boats' and the Pirate Cove's were on water, never a countryside.) On a plot with fields and a road the
-  road can be pillaged (`unit_pillage` takes the road and leaves the field); `unit_pillage_refusal`
-  gives `Fields are raided, not pillaged.` only when the fields rule is what refuses.
+  boats' and the Pirate Cove's were on water, never a countryside.)
 - **Messages** (`log.msg_at` at the city): taken: `The 2nd Army raids Vallus.` (the raider) and
   `The Bannor 2nd Army raids Vallus.` (the city's owner); each take: `Raid on Vallus (overrun):
   the 2nd Army takes 14 gold (50% of production and commerce).` (each raider) and `Vallus is
@@ -478,7 +466,6 @@ land, entering land, hostile units, the sea and spells against units all stay as
 |---|---|---|
 | Cities | attacked and taken | no city of the other side is attacked, engaged, bombarded, struck from range, besieged or entered; a player's attack, move or bombard onto one asks to declare war (13.14) |
 | Squads | any number | at most `RAID_WAR_SQUADS` (2; 4 for a Raiders leader) of each side on the other side's land at the end of its turn; more makes it a war |
-| Pillage | as built | refused on the other side's land; a player's Pillage there asks to declare war (13.14) |
 | War weariness | accrues, by the war's standing (section 14.3) | none accrues |
 | Ends | peace | peace, or by itself after `RAID_WAR_QUIET_TURNS` (8) quiet turns, followed by a truce of `RAID_WAR_TRUCE_TURNS` (10) |
 
@@ -603,14 +590,8 @@ Each refusal below applies against the other side.
 - **Besieging.** No unit besieges a city of the other side (`unit_is_besieger`,
   `city_invested_after_move`). A unit standing next to the city wears nothing down, invests
   nothing, and does not stop the city's healing or its guards' healing and muster.
-- **Pillage on a plot the other side owns.** `unit_pillage_refusal` gives `A raid pillages
-  nothing.` (`RAID_NO_PILLAGE`), and the mission refusal is `MissionRefusal::RaidWarPillage`. On
-  fields the fields rule's reason (`Fields are raided, not pillaged.`, section 7) comes first, as in
-  a war: the raid war does not hide it. The same rule refuses the auto-raze of a unit entering the
-  plot and the air bomb of an improvement **(default)**: both are pillages.
-  `unit_pillage_asks_war(u, plot)` is the plot owner's team when the raid war is all that refuses
-  the pillage (every other check passes, the fields rule on, and the unit can move).
-  `unit_pillage_refusal_as` takes the raid rule as a flag for it; `unit_can_pillage` is unchanged.
+- **Destroying an improvement on the other side's land**: the auto-raze of a unit entering the plot and the
+  air bomb of an improvement **(default)** (`unit_on_raid_war_land`).
 - **Cards that attack or besiege a city** **(default)**: Powder Charge (the city's guards
   killed; its Sentinels breached until 2026-11-30) and Siege Lines (built next to an enemy city in its land) need a war of conquest.
 
@@ -673,7 +654,6 @@ pub enum RaidSide { None, Raider, Raided }             // other()
 pub enum WarKind { Peace, War, Raid }                  // name()
 pub enum RaidWarEnd { Peace, Quiet, Cap, Declared, Eliminated } // name()
 pub const RAID_NO_CITY: &str = "A raid attacks no city.";
-pub const RAID_NO_PILLAGE: &str = "A raid pillages nothing.";
 
 impl Game {
     pub fn team_war_kind(&self, t: TeamId, other: TeamId) -> WarKind;
@@ -683,7 +663,7 @@ impl Game {
     pub fn plot_raid_war_city(&self, plot: PlotIdx, team: TeamId) -> Option<CityId>;
     pub fn unit_raid_war_city_at(&self, u: UnitId, plot: PlotIdx) -> bool;
     pub fn unit_raid_war_attack_refusal(&self, u: UnitId, plot: PlotIdx) -> Option<&'static str>;
-    pub fn unit_raid_war_pillage_refusal(&self, u: UnitId, plot: PlotIdx) -> Option<&'static str>;
+    pub fn unit_on_raid_war_land(&self, u: UnitId, plot: PlotIdx) -> bool;
     pub fn team_declare_raid_refusal(&self, t: TeamId, other: TeamId) -> Option<WarRefusal>;
     pub fn team_can_declare_raid(&self, t: TeamId, other: TeamId) -> bool;
     pub fn team_declare_raid(&mut self, t: TeamId, other: TeamId, new_diplo: bool);
@@ -694,10 +674,8 @@ impl Game {
     pub fn player_raid_war_cap(&mut self, p: PlayerId);
     pub fn team_raid_war_quiet_step(&mut self, t: TeamId);
 }
-// unit/actions.rs: unit_pillage_refusal also gives RAID_NO_PILLAGE;
-// MissionRefusal::RaidWarPillage, MissionRefusal::RaidWarCity (texts in ffh-play's reasons);
-// the questions of a player's order (13.14):
-//     pub fn unit_pillage_asks_war(&self, u: UnitId, plot: PlotIdx) -> Option<TeamId>;
+// MissionRefusal::RaidWarCity (text in ffh-play's reasons);
+// the question of a player's order (13.14):
 //     pub fn unit_bombard_asks_war(&self, u: UnitId, plot: PlotIdx) -> Option<CityId>;
 ```
 
@@ -741,7 +719,7 @@ protocol in docs/HUMAN.md, "Raid wars"; shots in `docs/shots/raid-war/`, made by
 
 - **The keyword** `Raid war` (`KEYWORD_RAID_WAR`): `A limited border conflict with no war
   weariness.` / `Escalates to full war if either side attacks, enters, or bombards the other's
-  city, pillages its land, or ends a turn with more than 2 squads in its territory.` / `Ends via
+  city, or ends a turn with more than 2 squads in its territory.` / `Ends via
   peace treaty, or automatically after 8 turns with no squads in each other's territory (followed
   by a 10-turn truce).` / `Declaring without a Casus Belli grants the defender one until 20 turns
   after the raid war ends.` (one bullet a line). A test checks its numbers against the defines. Every place that names a raid war shows
@@ -778,27 +756,21 @@ protocol in docs/HUMAN.md, "Raid wars"; shots in `docs/shots/raid-war/`, made by
   Buttons `Declare war` (the order resent with `declare_war: true`: `team_declare_war` escalates the
   raid war, then the move or the engagement goes on; a go-to resent with `declare_war` is taken as
   the move it is) and `Cancel`. A refused declaration is the refusal.
-- **Pillage and Bombard** (2026-11-29; the owner's words that day: "Don't refuse to pillage or
-  whatever, just say that doing this would declare war"). That Bombard asks too, the texts below
-  and the button's line are **(default)**. A Pillage or a Bombard the raid war alone refuses for a
-  unit of the selection (`unit_pillage_asks_war`, `unit_bombard_asks_war`; units in boats skipped,
-  a busy selection asks nothing) is
-  offered enabled, with the line `Declares war on the Calabim.` (the action's `help`, drawn as a
+- **Bombard** (2026-11-29; the owner's words that day: "Don't refuse to pillage or whatever, just say that doing this
+  would declare war"; the texts below and the button's line are **(default)**). A Bombard the raid war alone
+  refuses for a unit of the selection (`unit_bombard_asks_war`; units in boats skipped, a busy selection asks
+  nothing) is offered enabled, with the line `Declares war on the Calabim.` (the action's `help`, drawn as a
   warning line in its tooltip and the card's description box) and `war` (the team); disabled with
-  `war_refusal_text` when the declaration itself is refused. The `mission` answers
-  `confirm raid_pillage {team, text}`: `Pillaging here declares war on the Calabim. A raid pillages
-  nothing.`; a Bombard `confirm raid_city {team, city, text}`: `Bombarding Prespur declares war on
-  the Calabim. A raid attacks no city.` Buttons `Declare war` (the mission resent with
-  `declare_war: true`: `team_declare_war`, then the mission if it can start) and `Cancel`
-  (`declare_war: false`: nothing). A question is asked only where the raid war is all that refuses:
-  with no moves or no attack left, on fields without a road, a permanent improvement, in boats or
-  as cargo the ordinary refusal stands, and no war is declared, so a yes never declares war and then
-  fails to give the order.
-- **Refused orders**: a Pillage or a Bombard the raid war refuses where no question can be asked
+  `war_refusal_text` when the declaration itself is refused. The `mission` answers `confirm raid_city {team, city,
+  text}`: `Bombarding Prespur declares war on the Calabim. A raid attacks no city.` Buttons `Declare war` (the
+  mission resent with `declare_war: true`: `team_declare_war`, then the mission if it can start) and `Cancel`
+  (`declare_war: false`: nothing). A question is asked only where the raid war is all that refuses: with no moves or
+  no attack left, in boats or as cargo the ordinary refusal stands, and no war is declared, so a yes never
+  declares war and then fails to give the order.
+- **Refused orders**: a Bombard the raid war refuses where no question can be asked
   because the unit has no moves left is shown disabled with `Axeman has no moves left.`
   (`view::raid_war::refusal_shown`: with moves the order asks, so the moves are the reason told
-  **(default)**); on fields the fields rule's reason (`Fields are raided, not pillaged.`; only their
-  road is pillaged).
+  **(default)**).
   A ranged or air strike with no target but such a city in reach is shown disabled with `A raid
   attacks no city.` and asks nothing **(default)**: no unit in the data can strike (the units with
   an air range, the Eye and the Hawk, have no strength; none has an air bomb rate). Nobody gives
@@ -976,7 +948,7 @@ from the rules.
     (raided): war weariness 50%`, `Defending: war weariness 50%`.
 - **The questions that declare a war of conquest** add their lines and the keyword's chip:
   Foreign affairs' `Declare war`, a move's or an attack's `Declare war?`, and the raid war's
-  questions (`raid_city`, `raid_pillage`, `raid_cap`; several wars at the cap prefix each line
+  questions (`raid_city`, `raid_cap`; several wars at the cap prefix each line
   with the team).
   - Without a casus belli: `No casus belli: war weariness 100%.`, `Their defensive pact partners
     may join them.`, then `Your defensive pacts end.` when the human holds a pact.

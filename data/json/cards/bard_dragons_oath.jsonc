@@ -49,7 +49,6 @@
       "strategy": "TXT_KEY_UNIT_SYLVARITH_STRATEGY",
       "military_happiness": true,
       "military_production": true,
-      "pillage": true,
       "no_defensive_bonus": true,
       "can_move_impassable": true,
       "ignore_terrain_cost": true,

@@ -138,7 +138,7 @@ fn warrior() {
     assert_eq!(u.weapon_tier, 1);
     assert_eq!(u.prereq_and_tech, None);
     assert!(u.prereq_and_techs.is_empty());
-    assert!(u.military_happiness && u.pillage && !u.found);
+    assert!(u.military_happiness && !u.found);
     assert_eq!(set_names(&u.upgrade_unit_class), ["UNITCLASS_ARCHER", "UNITCLASS_AXEMAN"]);
     assert_eq!(set_names(&u.unit_ai_type), ["UNITAI_ATTACK", "UNITAI_PILLAGE"]);
     assert!(u.see_invisible_types.is_empty());
@@ -563,9 +563,9 @@ fn missions_commands_automates() {
     let build = &d.missions[MissionType::MISSION_BUILD];
     assert!(build.build);
     assert_eq!(build.time, 0);
-    let pillage = &d.missions[MissionType::MISSION_PILLAGE];
-    assert_eq!(pillage.time, 10);
-    assert!(pillage.visible);
+    let bombard = &d.missions[MissionType::MISSION_BOMBARD];
+    assert_eq!(bombard.time, 10);
+    assert!(bombard.visible);
 
     assert!(d.commands[CommandType::COMMAND_UPGRADE].all);
     assert!(!d.commands[CommandType::COMMAND_PROMOTION].all);

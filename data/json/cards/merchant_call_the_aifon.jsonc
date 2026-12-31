@@ -53,7 +53,6 @@
       "strategy": "TXT_KEY_UNIT_DEEP_MOTHER_STRATEGY",
       "military_support": true,
       "military_production": true,
-      "pillage": true,
       "unit_ais": {"UNITAI_ATTACK_SEA": true},
       "cost": -1,
       "advanced_start_cost": -1,

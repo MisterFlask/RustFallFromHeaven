@@ -100,9 +100,6 @@ pub fn raid_war(dir: &Path, kind: &str) -> Result<Json, String> {
     if cottages.len() < 2 || mines.is_empty() {
         return Err("fewer than 2 cottages or no mine in the countryside".into());
     }
-    // The first army on a mine with a road: fields are raided, not pillaged, but their road may
-    // be (docs/RAIDS.md, section 7), which a raid refuses too.
-    g.plot_set_route_type(mines[0], Some(g.d.t::<RouteType>("ROUTE_ROAD")), true);
     let sites: Vec<PlotIdx> = mines.iter().take(1).chain(cottages.iter()).copied().collect();
     let mut armies = Vec::new();
     let mut units = Vec::new();

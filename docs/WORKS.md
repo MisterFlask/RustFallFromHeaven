@@ -122,10 +122,10 @@ build (docs/EMPIRE.md, 6.3).
 
 ## Fields
 
-Fields are raided through their city, not pillaged (docs/RAIDS.md, section 7): an improvement
+Fields are raided through their city (docs/RAIDS.md, section 2): an improvement
 marked `field` in `improvements.jsonc` (Farm, Mine, Workshop, Lumbermill, Windmill, Plantation,
 Quarry, Pasture, Camp, Winery, Cottage, and what a Cottage grows into: Hamlet, Village, Town) on a
-plot of a city's countryside. On such a plot only the road can be pillaged. It does not matter who
+plot of a city's countryside. It does not matter who
 built it.
 
 ## Outposts

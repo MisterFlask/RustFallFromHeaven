@@ -1,7 +1,7 @@
 //! Raids (docs/RAIDS.md): the order's refusals and endings, the take and its modifier, the
 //! guard's sallies under each posture (in the fields, without moving or paying), driven off,
-//! stripped and recovered, raiders that neither besiege nor invest and are supplied, fields that
-//! are not pillaged, saves; on situations built by hand on a flat map.
+//! stripped and recovered, raiders that neither besiege nor invest and are supplied,
+//! saves; on situations built by hand on a flat map.
 
 use ffh_core::army::Station;
 use ffh_core::engagement::{HitCtx, Side};
@@ -228,7 +228,7 @@ fn overrun_takes_what_the_city_loses_and_the_modifier_goes_with_the_raiders() {
     assert_eq!(calc, forecast, "the forecast is the take");
     assert_eq!(calc.shares.len(), 1);
     let share = &calc.shares[0];
-    assert_eq!(share.gold, share.share + share.share * w.g.players[w.p0].pillaging_gold / 100);
+    assert_eq!(share.gold, share.share + share.share * w.g.players[w.p0].raid_gold_modifier / 100);
     assert_eq!(w.g.players[w.p0].gold - gold, share.gold);
     assert_eq!(w.g.city_base_yield_rate_modifier(c, YieldType::YIELD_PRODUCTION, 50), w.g.city_base_yield_rate_modifier(c, YieldType::YIELD_PRODUCTION, 0) + 50);
     assert_eq!(w.g.city_base_yield_rate_modifier(c, YieldType::YIELD_FOOD, 0), 100, "food is untouched");
@@ -476,40 +476,6 @@ fn raiders_neither_besiege_nor_invest_and_are_supplied() {
     // Without the order it besieges again.
     w.g.army_set_station(w.p0, a, Station::None).unwrap();
     assert!(w.g.city_is_besieged(c));
-}
-
-#[test]
-fn fields_are_raided_not_pillaged() {
-    let mut w = world();
-    let d = w.g.d;
-    let (farm, fort, cottage, town) = (d.t::<ImprovementType>("IMPROVEMENT_FARM"), d.t::<ImprovementType>("IMPROVEMENT_FORT"), d.t::<ImprovementType>("IMPROVEMENT_COTTAGE"), d.t::<ImprovementType>("IMPROVEMENT_TOWN"));
-    assert!(w.g.improvement_is_fields(farm) && w.g.improvement_is_fields(cottage) && w.g.improvement_is_fields(town));
-    assert!(!w.g.improvement_is_fields(fort));
-    let (field, far) = (w.at(12, 5), w.at(20, 5));
-    w.g.plot_set_improvement_type(field, Some(farm));
-    w.g.plot_set_improvement_type(far, Some(farm));
-    w.g.plot_set_owner(far, Some(w.p1), false, false);
-    w.g.plot_update_working_city(far);
-    assert!(w.g.plot_is_fields(field));
-    assert!(!w.g.plot_is_fields(far), "no city works it");
-    let u = w.unit(w.p0, "UNIT_AXEMAN", 12, 5);
-    assert!(!w.g.unit_can_pillage(u, field));
-    assert_eq!(w.g.unit_pillage_refusal(u, field), Some("Fields are raided, not pillaged."));
-    let v = w.unit(w.p0, "UNIT_AXEMAN", 20, 5);
-    assert!(w.g.unit_can_pillage(v, far), "a farm no city works");
-    assert_eq!(w.g.unit_pillage_refusal(v, far), None);
-    // A road on the fields: the road is pillaged, the farm stays.
-    let road = d.t::<RouteType>("ROUTE_ROAD");
-    w.g.plot_set_route_type(field, Some(road), false);
-    assert!(w.g.unit_can_pillage(u, field));
-    assert!(w.g.unit_pillage(u));
-    assert_eq!(w.g.map.plots[field].route_type, None);
-    assert_eq!(w.g.map.plots[field].improvement_type, Some(farm));
-    // A fort on the countryside is pillaged.
-    let fort_plot = w.at(11, 6);
-    w.g.plot_set_improvement_type(fort_plot, Some(fort));
-    let f = w.unit(w.p0, "UNIT_AXEMAN", 11, 6);
-    assert!(w.g.unit_can_pillage(f, fort_plot));
 }
 
 #[test]

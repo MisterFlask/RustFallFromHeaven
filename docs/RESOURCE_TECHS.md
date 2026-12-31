@@ -277,7 +277,7 @@ rule tiers 1 and 2 would both ask for one copy.
   2. the tier's buildings are inactive while the tier is not held (as an obsolete building is);
   3. promotions are given at training, in the building's city (`free_promotion`), and stay;
   4. a value of the player that the tier sets when tiers are set and clears when it is lost: an
-     addition to a unit class's limit, `pillaging_gold`, `foreign_trade_route_modifier`,
+     addition to a unit class's limit, `raid_gold_modifier`, `foreign_trade_route_modifier`,
      `heal_change_enemy`, or a rule of this file's own (Silk's routes without open borders, the
      Bastions' muster and bombard floor, a commission without the civic). Sea range is a team's
      value: a tier that raises it raises it for the holder's team. A tier that is not a building
@@ -379,7 +379,7 @@ Read in the code and data on 2026-12-02 by the review's fact-checks; read again 
 | Battle actions and patterns | per row: STRIKE, CHARGE, SHOOT, BOMBARD, SPELL, HEAL, STAB; patterns TRAMPLE (the unit behind the target), SWEEP (the target's row), PIERCE (the target's lanes), VOLLEY and CLEAVE (the lanes beside). A unit acts by the row it stands in; a battle is one round of passes |
 | Battle keys on a unit or promotion | `armor`, `armor_piercing`, `withdrawal_prob`, `pursuit` (in the code, used by no unit), `charge_anywhere` (a charge in forest and hills), `fear` and `immune_to_fear` (a morale roll before the battle), `battle_immune` (spells, charms, hexes), `battle_shield`, `target_preference` (by unit combat: the Assassin prefers adepts and disciples), `damage_type_resists`, `combat_heal_percent` (heal on a kill), `battle_summon` (into free cells at set-up, 2 a side), `UnitCreateFromCombat` (a unit from a kill, 2 a creator) |
 | A building's effects | `guard_unit` (the city's guard type), `guard_muster_change`, `free_promotion` and `free_promotion_choices` for units trained in the city, `trade_routes`, `no_unhealthy_population`, `bombard_range` on a unit (the Siege Colossus card only) |
-| Player-wide values | `upgrade_cost_modifier`, `war_weariness_modifier` and `no_war_weariness`, `distance_maintenance_modifier`, `pillaging_gold` (the take of raids), `foreign_trade_route_modifier`, `heal_change_enemy` (healing in enemy borders is 5; -5 is none), sea range (team-wide, raised by techs) |
+| Player-wide values | `upgrade_cost_modifier`, `war_weariness_modifier` and `no_war_weariness`, `distance_maintenance_modifier`, `raid_gold_modifier` (the take of raids), `foreign_trade_route_modifier`, `heal_change_enemy` (healing in enemy borders is 5; -5 is none), sea range (team-wide, raised by techs) |
 
 No hook; each needs a new rule: a promotion given to every existing unit of a class; a raid take
 that depends on the raiding unit (the take is per raid, split among the armies); land attrition in
@@ -491,7 +491,7 @@ game, with no variety yet. The entries of 4.5 are the next to build (section 7).
    - **Tier 2:** national wonder *The White Lodge*. Recon units trained in its city gain Pursuit
      (their hits cannot be withdrawn from). Its city trains the national hero *The White Hunter*
      (recon; prefers adepts and disciples as targets).
-   - **Tier 3:** the take of the holder's raids is doubled (`pillaging_gold`).
+   - **Tier 3:** the take of the holder's raids is doubled (`raid_gold_modifier`).
    - **Counter:** recon armies lose open battles; a raid is limited to two squads
      (`docs/RAIDS.md`).
    - **New rules:** none beyond section 2. (The draft's border stops and per-unit raid take are

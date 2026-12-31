@@ -816,7 +816,7 @@ fn the_scorched_host_descends_on_the_free_site_nearest_its_own() {
         assert!(w.g.players[np].traits[d.t::<TraitType>(t)], "{t}");
     }
     assert!(w.g.players[np].agnostic, "Iconoclast is agnostic");
-    assert_eq!(w.g.players[np].pillaging_gold, 100, "double pillaging gold");
+    assert_eq!(w.g.players[np].raid_gold_modifier, 100, "double raid gold");
     assert_eq!(w.g.players[np].upgrade_cost_modifier, -50, "half upgrade cost");
 
     // Cinder Angels cannot train Ashen Seraphs directly, and ascend to Ashen Seraphs at level 4.
@@ -950,7 +950,7 @@ fn scorched_host_battle_kills_feed_the_pyre_and_ignite_flames() {
 }
 
 #[test]
-fn scorched_host_purges_religions_and_pillage_ignites_flames() {
+fn scorched_host_purges_religions() {
     let mut w = world();
     let d = w.g.d;
     let c0 = w.city(w.p0, &[]);
@@ -977,17 +977,6 @@ fn scorched_host_purges_religions_and_pillage_ignites_flames() {
     // Running city turn afterward does not double-count.
     w.g.ev_city_do_turn(c0, host);
     assert_eq!(w.units_of(host, "UNIT_CINDER_ANGEL").len(), before + 1, "no double count");
-
-    // Pillaging ignites Flames.
-    let block = w.block(1, 1, &[]);
-    let plot = block[0];
-    let (x, y) = w.g.map.xy(plot);
-    let farm = d.t::<ImprovementType>("IMPROVEMENT_FARM");
-    w.g.plot_set_improvement_type(plot, Some(farm));
-    let angel = w.units_of(host, "UNIT_CINDER_ANGEL")[0];
-    w.g.unit_set_xy(angel, x, y, true);
-    w.g.ev_unit_pillage(angel, Some(farm), None, host);
-    assert_eq!(w.g.map.plots[plot].feature_type, Some(d.t::<FeatureType>("FEATURE_FLAMES")), "pillage ignites Flames");
 }
 
 #[test]

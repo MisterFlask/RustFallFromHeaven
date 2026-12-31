@@ -8,7 +8,7 @@ const key = (code, mods = {}) => ({ code, key: code.replace(/^Key/, "").toLowerC
 const b = (k, mods = {}) => ({ key: k, alt: false, shift: false, ctrl: false, priority: 0, ...mods });
 
 // MissionType 0 FORTIFY (F), 1 SLEEP (F), 2 SENTRY (S), 3 BUILD, 4 SKIP (Space), 5 FOUND (B, priority 1);
-// CommandType 0 PILLAGE (Shift+P), 1 DELETE (Del); BuildType 0 ROAD (R), 1 WINDMILL (Shift+W);
+// CommandType 0 WAKE (Shift+P), 1 DELETE (Del); BuildType 0 ROAD (R), 1 WINDMILL (Shift+W);
 // interface modes: GO_TO (G), ROUTE_TO (Alt+R), RANGE_ATTACK (B).
 const data = {
   tables: {
@@ -21,7 +21,7 @@ const data = {
       { type: "MISSION_FOUND", keys: [b("KB_B", { priority: 1 })], order: 9 },
     ],
     CommandType: [
-      { type: "COMMAND_PILLAGE", keys: [b("KB_P", { shift: true })], order: 1 },
+      { type: "COMMAND_WAKE", keys: [b("KB_P", { shift: true })], order: 1 },
       { type: "COMMAND_DELETE", keys: [b("KB_DELETE")], order: 0 },
     ],
     BuildType: [

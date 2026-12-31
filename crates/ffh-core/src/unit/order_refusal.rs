@@ -169,24 +169,8 @@ pub enum MissionRefusal {
     NoTarget,
     /// The target is out of sight.
     NoLineOfSight,
-    /// The unit does not pillage.
-    NotPillager,
-    /// No pillaging a city.
-    PillageCity,
-    /// No improvement and no route to pillage.
-    NothingToPillage,
-    /// The improvement is permanent.
-    Permanent(ImprovementType),
-    /// Pillage in your own land or the land of a civilization you are at war with.
-    PillageNotAtWar,
     /// The unit cannot act from this plot.
     Domain,
-    /// Barbarians do not pillage a lair.
-    Lair(ImprovementType),
-    /// Fields are raided, not pillaged.
-    Fields,
-    /// A raid pillages nothing (on the land of the other side of a raid war).
-    RaidWarPillage,
     /// A raid attacks no city (a bombardment or ranged strike at a city of the other side of a
     /// raid war).
     RaidWarCity,

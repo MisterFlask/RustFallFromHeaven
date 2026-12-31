@@ -341,7 +341,6 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         hills_defense_percent,
         revolt_protection,
         collateral_damage_protection,
-        pillage_change,
         upgrade_discount,
         experience_percent,
         kamikaze_percent,
@@ -653,7 +652,6 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
     for (n, key) in [
         (*revolt_protection, "TXT_KEY_PROMOTION_REVOLT_PROTECTION_TEXT"),
         (*collateral_damage_protection, "TXT_KEY_PROMOTION_COLLATERAL_PROTECTION_TEXT"),
-        (*pillage_change, "TXT_KEY_PROMOTION_PILLAGE_CHANGE_TEXT"),
     ] {
         if n != 0 {
             line(b, d, key, &[Arg::N(n)]);

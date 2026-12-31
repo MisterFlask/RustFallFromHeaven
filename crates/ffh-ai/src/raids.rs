@@ -129,6 +129,27 @@ fn take(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, a: ArmyId) -> bool 
     true
 }
 
+/// A crusade's Host or a Horde squad that cannot take the city beside it: its stack raids the countryside it
+/// stands on, or goes on raiding it. Not where that ends the city's investment. True if it raids.
+pub(crate) fn host_raid(g: &mut Game, grp: GroupId, u: UnitId) -> bool {
+    let Some(a) = stack_army(g, grp) else { return false };
+    if g.army_raid_city(a).is_some() {
+        hold(g, grp);
+        return true;
+    }
+    let here = g.unit_plot(u);
+    let Some(c) = g.map.plots[here].working_city else { return false };
+    if g.army_raid_refusal(a, c).is_some() || breaks_investment(g, grp, here, c) || forecast_take(g, a, c) < 1 {
+        return false;
+    }
+    let p = g.units[u].owner;
+    if g.army_set_station(p, a, Station::Raid(c)).is_err() {
+        return false;
+    }
+    g.tel_decision(p, "military", "raid", "host", 1, String::new);
+    true
+}
+
 /// Rule 2 (module comment): a stack whose army's Raid order holds keeps it by holding, unless the
 /// guard's forecast against its plot is now at or above `RAID_SALLY_ODDS`: then the order ends and
 /// the stack decides as any other. True if it holds for the raid.
@@ -386,6 +407,24 @@ mod tests {
         assert_eq!(g.armies[b].station, Station::Raid(theirs));
     }
 
+    /// A Host's stack that cannot take the city raids it, and goes on; its besiegers do not.
+    #[test]
+    fn a_host_beside_a_city_it_cannot_take_raids_it() {
+        let (mut g, theirs) = raid_game();
+        let (a, grp, u) = army(&mut g, "UNIT_WARRIOR", 11, 5, 3);
+        assert!(g.city_siege_counts(theirs));
+        assert!(!host_raid(&mut g, grp, u), "the raid would end the investment");
+        assert_eq!(g.armies[a].station, Station::None);
+        let (b, solo, w) = army(&mut g, "UNIT_WARRIOR", 13, 6, 1);
+        for o in g.groups[grp].units.clone() {
+            g.unit_kill(o, false, None);
+        }
+        assert!(host_raid(&mut g, solo, w));
+        assert_eq!(g.army_raid_city(b), Some(theirs));
+        assert!(host_raid(&mut g, solo, w), "it raids on");
+        assert_eq!(g.army_raid_city(b), Some(theirs));
+    }
+
     #[test]
     fn a_raiding_stack_keeps_the_order_and_is_not_walked_away() {
         let (mut g, theirs) = raid_game();
@@ -547,22 +586,5 @@ mod tests {
         assert!(x > 8, "toward the city: now at {:?}", g.map.xy(here));
         let mission_to_countryside = g.groups.get(grp).and_then(|gr| gr.mission_queue.first()).and_then(|m| g.map.plot_xy(m.data1, m.data2)).is_some_and(|q| g.plot_in_countryside(q, theirs));
         assert!(g.plot_in_countryside(here, theirs) || mission_to_countryside, "bound for the countryside");
-    }
-
-    /// A farm on the enemy's countryside is no pillage target (fields are raided, not pillaged);
-    /// a fort there is, and so is nothing the rules refuse.
-    #[test]
-    fn pillage_target_names_no_field() {
-        let (mut g, theirs) = raid_game();
-        let (_, grp, _) = army(&mut g, "UNIT_AXEMAN", 6, 5, 1);
-        let (farm, fort) = (g.d.t::<ImprovementType>("IMPROVEMENT_FARM"), g.d.t::<ImprovementType>("IMPROVEMENT_FORT"));
-        let (a, b) = (g.map.plot_xy(11, 4).unwrap(), g.map.plot_xy(13, 4).unwrap());
-        g.plot_set_improvement_type(a, Some(farm));
-        g.plot_set_improvement_type(b, Some(fort));
-        assert!(g.plot_is_fields(a) && g.plot_in_countryside(a, theirs));
-        assert!(!g.plot_is_fields(b));
-        let v = view(&g);
-        assert!(!crate::plunder::pillage_target(&g, &v, grp, a), "a farm is raided, not pillaged");
-        assert!(crate::plunder::pillage_target(&g, &v, grp, b), "a fort is pillaged");
     }
 }

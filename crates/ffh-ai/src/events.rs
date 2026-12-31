@@ -379,7 +379,7 @@ fn adaptive_trait(d: &GameData, e: EventType) -> Option<TraitType> {
 /// Gold per turn a trait is worth to player `p` now, from the trait's data: extra yield on plots
 /// at the threshold (Financial), civic upkeep (Organized), commerce per city (Creative), health
 /// and happiness per city (Expansive, Charismatic), great people (Philosophical), wonders
-/// (Industrious), free promotions (Aggressive, Raiders, Arcane, Spiritual), pillage gold while at
+/// (Industrious), free promotions (Aggressive, Raiders, Arcane, Spiritual), raid gold while at
 /// war with a civilization (Raiders) and no anarchy (Spiritual). A trait the leader has for good
 /// (his permanent one, or a card's: `Player::card_traits`) adds nothing; one he holds now is priced
 /// without its own effect in the numbers, so that it compares with the others.
@@ -463,9 +463,9 @@ pub fn trait_value(g: &Game, p: PlayerId, tr: TraitType) -> i64 {
         let out = g.player_calculate_total_yield(p, YieldType::YIELD_COMMERCE) + g.player_calculate_total_yield(p, YieldType::YIELD_PRODUCTION);
         v += out as i64 / 40;
     }
-    if info.pillaging_gold != 0 && crate::mana::at_civ_war(g, p) {
+    if info.raid_gold_modifier != 0 && crate::mana::at_civ_war(g, p) {
         let soldiers = (pl.units.len() as i64 - g.player_num_city_guards(p) as i64).max(0);
-        v += soldiers * info.pillaging_gold as i64 / 400;
+        v += soldiers * info.raid_gold_modifier as i64 / 400;
     }
     if info.gold_from_kill != 0 {
         // A kill for every ten soldiers a turn.
@@ -628,10 +628,10 @@ mod tests {
         assert_eq!(trait_value(&g, p, tr), 0);
     }
 
-    /// Raiders gives the same promotions' worth as Aggressive, gold for kills, and pillage gold in
+    /// Raiders gives the same promotions' worth as Aggressive, gold for kills, and raid gold in
     /// a war.
     #[test]
-    fn raiders_is_worth_its_pillage_gold_at_war() {
+    fn raiders_is_worth_its_raid_gold_at_war() {
         let (mut g, p) = traitless();
         let d = g.d;
         for x in 3..11 {

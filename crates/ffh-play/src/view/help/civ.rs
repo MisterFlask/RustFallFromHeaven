@@ -72,7 +72,7 @@ fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, perman
         sprawling,
         free_xp_from_combat,
         max_cities,
-        pillaging_gold,
+        raid_gold_modifier,
         starting_gold,
         summon_duration,
         upgrade_cost_modifier,
@@ -242,7 +242,7 @@ fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, perman
     }
     for (n, key) in [
         (*free_xp_from_combat, "TXT_KEY_TRAIT_FREE_XP_FROM_COMBAT_HELP"),
-        (*pillaging_gold, "TXT_KEY_TRAIT_PILLAGING_GOLD_HELP"),
+        (*raid_gold_modifier, "TXT_KEY_TRAIT_RAID_GOLD_HELP"),
         (if joins_late { 0 } else { *starting_gold }, "TXT_KEY_TRAIT_STARTING_GOLD_HELP"),
         (*summon_duration, "TXT_KEY_TRAIT_SUMMON_DURATION_HELP"),
         (*upgrade_cost_modifier, "TXT_KEY_TRAIT_UPGRADE_COST_MODIFIER_HELP"),

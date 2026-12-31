@@ -2148,8 +2148,7 @@ pub fn vassals_control(dir: &Path) -> Result<Json, String> {
 /// Raids (docs/RAIDS.md, section 8): a duel (seed 11, turn 4) at war, the land within 2 of a city
 /// cleared to grassland (two hills with mines and cottages on its first ring, size 5, so the take
 /// is worth reading), a three-Axeman army on a cottage of its countryside next to it.
-/// - `raid-order`: the city is the rival's, the army the human's: it can take the Raid order, and
-///   its pillage is refused on the cottage (fields).
+/// - `raid-order`: the city is the rival's, the army the human's: it can take the Raid order.
 /// - `raid-order-doviello`: the same with the Doviello, whose raids give research too.
 /// - `raid-overrun`: the city is the human's (no guard), the army the rival's, holding the Raid
 ///   order; the human's raid step has run: the city is overrun, the take made.

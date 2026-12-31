@@ -8,8 +8,7 @@
 //
 // - `order` (`stage raid-order`, the human's army on a cottage of an enemy city's countryside):
 //   raid-order.png (the unit panel's `Raid <city>` with its tooltip: the take and its
-//   calculation), pillage-refused.png (the pillage order disabled on the fields, its reason in the
-//   card's description), then the order taken: raid-army-line.png (the panel's army line,
+//   calculation), then the order taken: raid-army-line.png (the panel's army line,
 //   `Raiding <city>.`), raid-stop.png (Stop raiding with its tooltip) and
 //   armies-raiding.png (the Military screen's row).
 // - `doviello` (`stage raid-order-doviello`): raid-order-doviello.png (the same tooltip with the
@@ -167,7 +166,7 @@ async function shotsDoviello(browser, bin, saves) {
   });
 }
 
-// ---- `raid-order`: the order, the pillage refused, the order taken ----
+// ---- `raid-order`: the order, the order taken ----
 async function shotsOrder(browser, bin, saves) {
   await onStage(browser, bin, saves, "raid-order", async (page, st) => {
     await selectUnits(page, st.units);
@@ -176,13 +175,6 @@ async function shotsOrder(browser, bin, saves) {
     await hover(page, raid);
     await crop(page, [raid, ...TIP], "raid-order.png", { maxW: 700 });
     await unhover(page, raid);
-    // The pillage order on the fields: disabled, its reason in the card's description box (a tile)
-    // or its tooltip (a listed button on a touch screen).
-    const pillage = '#unit-panel button.action[data-kind="mission"][data-type="MISSION_PILLAGE"]';
-    await until(() => page.evaluate((s) => !!document.querySelector(s), pillage), "the pillage order", 20000);
-    await hover(page, pillage, { tip: false });
-    await crop(page, [pillage, "#unit-panel .iso-desc-one.shown"], "pillage-refused.png", { maxW: 700 });
-    await unhover(page, pillage);
     // Taken: a real click.
     await page.click(raid);
     await until(() => page.evaluate(() => !!document.querySelector("#unit-panel .raid-station-line")), "the army's Raid line", 30000);

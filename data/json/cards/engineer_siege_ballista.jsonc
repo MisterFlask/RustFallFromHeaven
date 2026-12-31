@@ -50,7 +50,6 @@
       "military_happiness": true,
       "military_support": true,
       "military_production": true,
-      "pillage": true,
       "no_defensive_bonus": true,
       "mechanized": true,
       "unit_class_upgrades": {"UNITCLASS_CANNON": true},

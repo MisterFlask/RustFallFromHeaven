@@ -7,15 +7,14 @@
 //!   `unit_is_besieger`, `city_investment_besiegers`; no city changes hands);
 //! - at most `RAID_WAR_SQUADS` squads of each side stand on the other side's land at the end of
 //!   one of its players' turns; more makes it a war declared by that side;
-//! - pillage is refused on the other side's land;
+//! - no improvement on the other side's land is destroyed by a unit (an air bomb, an auto-raze);
 //! - no war weariness accrues;
 //! - it ends by peace, or by itself after `RAID_WAR_QUIET_TURNS` quiet turns, with a truce of
 //!   `RAID_WAR_TRUCE_TURNS`.
 //!
 //! The rules keep refusing these orders while it is a raid war (the AI reads the refusals). For a
-//! player's order the client asks instead (docs/RAIDS.md, 13.14): `unit_pillage_asks_war` and
-//! `unit_bombard_asks_war` say when the raid war alone refuses a pillage or a bombard, and on
-//! whom a declaration of war would let it go through; the move or attack onto a city asks the
+//! player's order the client asks instead (docs/RAIDS.md, 13.14): `unit_bombard_asks_war`
+//! says when the raid war alone refuses a bombard, and of which city; the move or attack onto a city asks the
 //! same way (`plot_raid_war_city`).
 //!
 //! The state is `Team::raid_war` (which side) and `Team::raid_quiet` (the quiet turns), both
@@ -101,8 +100,6 @@ impl RaidWarEnd {
 /// The refusal of an attack, an engagement, a bombardment or a ranged strike on a city of the
 /// other side of a raid war.
 pub const RAID_NO_CITY: &str = "A raid attacks no city.";
-/// The refusal of a pillage on the other side's land in a raid war.
-pub const RAID_NO_PILLAGE: &str = "A raid pillages nothing.";
 
 impl Game {
     /// The kind of war between teams `t` and `other`: peace, a war of conquest, or a raid war.
@@ -156,12 +153,11 @@ impl Game {
         self.unit_raid_war_city_at(u, plot).then_some(RAID_NO_CITY)
     }
 
-    /// Why unit `u` may not pillage `plot` for the raid war: `Some(RAID_NO_PILLAGE)` when the plot
-    /// is owned by a player whose team is in a raid war with `u`'s owner's.
-    pub fn unit_raid_war_pillage_refusal(&self, u: UnitId, plot: PlotIdx) -> Option<&'static str> {
+    /// Whether `plot` is owned by a player whose team is in a raid war with unit `u`'s owner's: no
+    /// unit destroys an improvement there.
+    pub fn unit_on_raid_war_land(&self, u: UnitId, plot: PlotIdx) -> bool {
         let team = self.players[self.units[u].owner].team;
-        let owner = self.map.plots[plot].owner?;
-        self.team_in_raid_war(team, self.players[owner].team).then_some(RAID_NO_PILLAGE)
+        self.map.plots[plot].owner.is_some_and(|o| self.team_in_raid_war(team, self.players[o].team))
     }
 
     /// Why team `t` cannot declare a raid war on `other`: the declaration gate

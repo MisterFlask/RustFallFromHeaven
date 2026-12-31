@@ -1997,7 +1997,7 @@ Every barbarian sea unit (`Role::Naval`, `Transport`, `SeaExplore`) plays [`barb
    travel, doubled where this ship's Patrol closes the sea to an enemy with a port there, the sea it
    patrols weighted a fifth more; not a sea where we would be outmatched two to one (counting the
    ships bound there), one our other ships already close, or a plot an enemy ship that beats it at
-   `DANGER_ODDS` (50%) reaches next turn. An enemy sea improvement it stands on is pillaged first.
+   `DANGER_ODDS` (50%) reaches next turn.
 9. *Guard post*: a coastal city of ours within `POST_RIVAL_DIST` (10) of a rival civilization's
    coastal city or `POST_BARB_DIST` (6) of a barbarian ship seen (those first) is a post; one
    warship each (a ship keeps the post it holds), the rest for the port with the most worked sea
@@ -2010,8 +2010,7 @@ to one in its sea, wanted by `naval.rs` as a transport, an enemy ship comes with
 or every `RELOOK_TURNS` (8) turns. Before any rule, a ship out of range or worn above half the
 maximum and empty makes for port (`to_port`). Ships attack only onto plots in our range.
 
-**Barbarian ships and sea animals**: attack at `BARB_ODDS` (50%, the land animals' bar), pillage a
-sea improvement of a team at war they stand on, hunt a ship they beat within `BARB_HUNT_TURNS` (2),
+**Barbarian ships and sea animals**: attack at `BARB_ODDS` (50%, the land animals' bar), hunt a ship they beat within `BARB_HUNT_TURNS` (2),
 else move to a water plot within their moves picked by a hash of unit id and turn (the land
 animals' wander; no RNG draw). They do not blockade. The rules keep animals out of owned plots.
 
@@ -3259,7 +3258,7 @@ dropped. Python callback effects are 0 as in C++, except a short table of freque
 (hostile spawns, the Iron Orb's free tech, a seceding city) and the Adaptive trait choice, valued
 from the trait's data (`trait_value`: extra yield at the threshold on worked plots, civic upkeep,
 commerce per city, capped happiness and health, great people rate, wonder production, free
-promotions, pillage gold at war with a civilization, no anarchy; a held trait without its own effect in
+promotions, raid gold at war with a civilization, no anarchy; a held trait without its own effect in
 the numbers, a permanent or a card's trait 0). An event that would declare a war we are not in is never chosen.
 
 Measured (6 civs, standard map, 300 turns, seeds 801-944, 144 paired games against the first-option
@@ -4340,7 +4339,7 @@ and Tolerant's kept conquests are decision overrides there):
 
 | trait | leaders | play |
 |---|---|---|
-| Raiders (pillaged gold +100%, Commando; since 2026-12-28 3 gold a kill and 4 squads in a raid war, for which it sends several raiding parties, `raid_wars::parties`) | Decius, Basium, Amelanchier, Hannah, Tasunke, Mahala, Weevil, Faeryl, Sallos | nothing of its own since 2026-12-31: raids, pillage, and raid wars are weighed by the gold the rules forecast, which holds the trait's double take (`plunder.rs`, docs/RAIDS.md, section 9; `diplomacy::declare_raid`), and its four squads by the rules' cap (`raid_wars::parties`) |
+| Raiders (raid gold +100%, Commando; since 2026-12-28 3 gold a kill and 4 squads in a raid war, for which it sends several raiding parties, `raid_wars::parties`) | Decius, Basium, Amelanchier, Hannah, Tasunke, Mahala, Weevil, Faeryl, Sallos | nothing of its own since 2026-12-31: raids and raid wars are weighed by the gold the rules forecast, which holds the trait's double take (`plunder.rs`, docs/RAIDS.md, section 9; `diplomacy::declare_raid`), and its four squads by the rules' cap (`raid_wars::parties`) |
 | Spiritual (no anarchy) | Capria, Varn, Arendel, Jonas, Hyborem, Lethe | civics every 2 turns at two fifths of `empire::switch_gain` (others every 10 at all of it); keeping the state religion weighs 5 instead of 15 |
 | Arcane (+2 research in every city since 2026-12-27; +4 commerce on worked tiles with mana since 2026-12-28, which its city sites count; an Adept at the start of the game, in place of Potency, since 2026-12-28) | Thessa, Valledia, Dain, Tya, Perpentach, Faeryl, Tebryn | a caster corps of (cities + 2) / 3, or with Sorcery one for every four field units if more (once switch `MAGE_ARMY`), trained in the most productive city whose garrison holds, its Mage Guild first (`civs::casters_up_to`, the civilizations' unique casters' helper); research toward Sorcery once the economy's tier 2 is in (once switch `ARCANE_PATH`; "Spellcasting", "Magic civilizations") |
 | Summoner (since 2026-12-08 twice the summons, counted by `Game::unit_summon_count`; before, FFH2's summons +1 turn and Combat I, and from 2026-11-05 Summoner's Bond: +50% HP, attack, defence, magic and magic defence) | Keelyn, Tebryn, Os-Gabella, Malchavic, Hyborem | a bigger caster corps, (cities + 2) / 2, or with Sorcery one for every four field units if more, and the Arcane leaders' research path ("Magic civilizations"); research toward its Adepts (the techs the Adept and its Mage Guild need, Knowledge of the Ether: +1500 once researchable, +500 on the way); its casters value a summoning sphere (a mana sphere opening a summon any civilization may cast: Death I-III, Fire II-III, Air/Earth/Water III, ...) at 1.5x + 60, a temporary summon at 1.5x (it lasted a turn longer; 2026-11-05 to 2026-12-08 for its Bond; since, twice by its count), and raise lasting summons (Raise Skeleton) at peace too while the army is short of its peacetime target and a unit is affordable (others only at war); without a mana whose Mage-level spell summons a creature (Death: Spectre, Entropy: Pit Beast, Law: Einherjar, Ice: Ice Elemental; Keelyn's Balseraphs start with Mind, Chaos and Air), it goes for one first (once switch `SUMMON_MANA`, 2026-10-28): its node on our raw mana is worth 3000 more (`mana::node_value`, `traits::SUMMON_NODE`; nodes run 1000-3000), so research takes the node's tech first (and, until nodes stopped being built on 2026-11-29, the first node went to it); it is worth 20 more in a trade (two happy resources on `AI_bonusVal`'s scale: the AI pays its own valuation in gold); and its casters value the sphere's first promotion (Entropy I before Entropy II) like a summoning one |
@@ -6039,7 +6038,7 @@ decision); measurements older than that had none.
   no play of their own (their effects reach every decision that reads the game). Candidates if
   they should: Defender stacks counterattacking inside our borders (Homeland), Creative leaders
   leaning to the culture lifeboat, Charismatic ones promoting for the faster levels. Raiders
-  pillage where they stand and raid nearby; they do not yet send fast units deep into enemy land.
+  raid nearby; they do not yet send fast units deep into enemy land.
 - **Fewer cities change hands with the faithful simulation (round 7g).** With `SIM_FAITHFUL` and
   `FIELD_SIM` (switches since removed, their behaviour kept) every civilization took 14% fewer civ cities (t -1.8) and 11% fewer barbarian towns
   in 300 turns, and declared 11% fewer wars, at no cost to anyone's win rate: the AI no longer

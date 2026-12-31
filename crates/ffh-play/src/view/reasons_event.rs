@@ -29,7 +29,7 @@ pub fn city_event_text(g: &Game, other: bool, r: CityEventRefusal) -> String {
         CityEventRefusal::Religions(0) => format!("{subj} must have no religion."),
         CityEventRefusal::Religions(1) => format!("{subj} must have at most 1 religion."),
         CityEventRefusal::Religions(n) => format!("{subj} must have at most {n} religions."),
-        CityEventRefusal::Pillage { have, need } => format!("Improvements to pillage around {lower}: {have} of {need}."),
+        CityEventRefusal::Pillage { have, need } => format!("Improvements to destroy around {lower}: {have} of {need}."),
     }
 }
 

@@ -96,7 +96,7 @@ pub struct RaidShare {
     pub owner: PlayerId,
     /// Its equal part of the plunder (the remainder to the first by army id).
     pub share: i32,
-    /// Its owner's pillage gold modifier (percent more; `Player::pillaging_gold`, the Raiders
+    /// Its owner's raid gold modifier (percent more; `Player::raid_gold_modifier`, the Raiders
     /// trait).
     pub modifier: i32,
     /// The gold it gains: `share + share * modifier / 100`.
@@ -522,7 +522,7 @@ impl Game {
             .map(|(i, &a)| {
                 let owner = self.armies[a].owner;
                 let share = plunder / n + if i == 0 { plunder % n } else { 0 };
-                let modifier = self.players[owner].pillaging_gold;
+                let modifier = self.players[owner].raid_gold_modifier;
                 let gold = (share + share * modifier / 100).max(0);
                 RaidShare { army: a, owner, share, modifier, gold, research: self.plunder_research(owner, gold) }
             })
@@ -770,7 +770,7 @@ impl Game {
                     .d
                     .traits
                     .keys()
-                    .filter(|&t| self.players[s.owner].traits[t] && self.d.traits[t].pillaging_gold != 0)
+                    .filter(|&t| self.players[s.owner].traits[t] && self.d.traits[t].raid_gold_modifier != 0)
                     .map(|t| self.d.text.name(&self.d.traits[t].base.description))
                     .collect();
                 let from = if traits.is_empty() { String::new() } else { format!(" ({})", traits.join(", ")) };

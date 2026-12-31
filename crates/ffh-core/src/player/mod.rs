@@ -228,7 +228,7 @@ pub struct Player {
     pub max_cities: i32,
     /// C++ `m_iNoDiplomacyWithEnemies` (count; `isNoDiplomacyWithEnemies()` is `!= 0`).
     pub no_diplomacy_with_enemies: i32,
-    pub pillaging_gold: i32,
+    pub raid_gold_modifier: i32,
     pub players_killed: i32,
     /// C++ `m_iRealPlayer`: the real player behind a temporary player (FFH "temp player").
     pub real_player: Option<PlayerId>,
@@ -608,7 +608,7 @@ impl Player {
             heal_change_enemy: 0,
             max_cities: -1,
             no_diplomacy_with_enemies: 0,
-            pillaging_gold: 0,
+            raid_gold_modifier: 0,
             players_killed: 0,
             real_player: None,
             resist_enemy_modify: 0,

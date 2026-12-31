@@ -31,7 +31,7 @@ pub enum CityEventRefusal {
     HasBuilding(BuildingType),
     /// The city must have at most this many religions.
     Religions(i32),
-    /// Improvements that can be pillaged on the city's own plots: `have` of `need`.
+    /// Improvements that can be destroyed on the city's own plots: `have` of `need`.
     Pillage { have: i32, need: i32 },
 }
 

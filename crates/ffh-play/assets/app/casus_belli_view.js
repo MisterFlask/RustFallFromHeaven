@@ -34,7 +34,7 @@ export function questionLines(p) {
 }
 
 /** A confirm's lines on the casus belli and the pacts (`standing` of `declare_war`, `raid_city`,
- *  `raid_pillage`, `raid_cap`), in order. */
+ *  `raid_cap`), in order. */
 export function confirmLines(confirm) {
   return (confirm?.standing ?? []).filter(Boolean);
 }

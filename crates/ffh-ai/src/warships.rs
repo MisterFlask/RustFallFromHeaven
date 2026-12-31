@@ -40,7 +40,7 @@
 //!    resources, its ports on the sea, those the sea's closing would blockade), per turn of travel,
 //!    twice for a sea this ship's Patrol would close, and not in a sea where we would be
 //!    outmatched, already closed by our other ships, or at a plot an enemy ship that beats it at
-//!    [`DANGER_ODDS`] can reach. An enemy sea improvement it stands on is pillaged first.
+//!    [`DANGER_ODDS`] can reach.
 //! 9. **Guard post**: one warship for each coastal city of ours within [`POST_RIVAL_DIST`] of a
 //!    rival civilization's coastal city or [`POST_BARB_DIST`] of a barbarian ship we see (the
 //!    barbarians' first), the rest for the port with the most worked sea plots and sea resources;
@@ -56,8 +56,8 @@
 //! nothing left to reveal plays as a warship.
 //!
 //! Barbarian ships and sea animals ([`barbarian`]): they attack at [`BARB_ODDS`], hunt a ship
-//! they beat within [`BARB_HUNT_TURNS`] (as land animals hunt), pillage a sea improvement they stand
-//! on, otherwise move to a plot they reach this turn chosen by a hash of unit and turn, as land
+//! they beat within [`BARB_HUNT_TURNS`] (as land animals hunt),
+//! otherwise move to a plot they reach this turn chosen by a hash of unit and turn, as land
 //! animals wander. They do not patrol (the rules let no barbarian ship patrol), and range and wear
 //! do not apply to them. (The rules keep animals out of owned plots.)
 //!
@@ -77,7 +77,7 @@ use ffh_data::*;
 use ffh_core::army::{EscortTarget, Station};
 
 use crate::production::Choice;
-use crate::units::{alive, can_start, hold, move_to, push, skip};
+use crate::units::{alive, can_start, hold, move_to, skip};
 use ffh_core::seas::SeaControl;
 use crate::view::View;
 use crate::Ai;
@@ -893,15 +893,10 @@ fn enemy_ports(g: &Game, v: &View) -> Vec<(CityId, bool)> {
 /// ([`sea_value`] per turn of travel, twice where this ship's Patrol would close the sea to an enemy
 /// with a port on it); `siege`: only seas of a port our army besieges. Not a sea where we would be
 /// outmatched, nor one already closed to every enemy with a port on it by our other ships (unless
-/// this ship patrols there), nor a plot an enemy ship that beats it can reach. An enemy sea
-/// improvement under it is pillaged first.
+/// this ship patrols there), nor a plot an enemy ship that beats it can reach.
 fn blockade(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, seas: &[(SeaId, PlotIdx, i32)], siege: bool) -> bool {
     let p = v.p;
     let team = v.team;
-    // An enemy sea improvement under us: pillage it.
-    if !siege && pillage_here(g, v, grp, u) {
-        return true;
-    }
     let ports = enemy_ports(g, v);
     if ports.is_empty() || (siege && !ports.iter().any(|e| e.1)) {
         return false;
@@ -1010,28 +1005,6 @@ fn guard(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, seas: &[(SeaId, Pl
         }
     }
     false
-}
-
-/// Pillage the enemy improvement on the plot we stand on (the rules decide: `canPillage`).
-fn pillage_here(g: &mut Game, v: &View, grp: GroupId, u: UnitId) -> bool {
-    let here = g.unit_plot(u);
-    if !g.plot_is_water(here) || g.map.plots[here].improvement_type.is_none() {
-        return false;
-    }
-    let owner_team = g.plot_get_team(here);
-    if owner_team.is_some_and(|t| !v.enemies.contains(&t)) || owner_team.is_none() || !g.unit_can_pillage(u, here) {
-        return false;
-    }
-    if !can_start(g, grp, MissionType::MISSION_PILLAGE, -1, -1) {
-        return false;
-    }
-    crate::trace!(g, v.p, "ship {:?} pillages at {:?}", u, g.map.xy(here));
-    g.tel_decision(v.p, "warship", "pillage", "pillage", 1, String::new);
-    push(g, grp, MissionType::MISSION_PILLAGE, -1, -1, 0, false);
-    if alive(g, grp) && g.group_ready_to_move(grp, false) {
-        skip(g, grp);
-    }
-    true
 }
 
 /// Rule 9: the guard post of this warship (one per post; the warship of the lowest id standing
@@ -1224,10 +1197,6 @@ pub fn barbarian(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
         }
     }
     if !alive(g, grp) || !g.units.contains(u) {
-        return true;
-    }
-    // A sea improvement under it.
-    if pillage_here(g, v, grp, u) {
         return true;
     }
     // Hunt a ship it beats within reach.

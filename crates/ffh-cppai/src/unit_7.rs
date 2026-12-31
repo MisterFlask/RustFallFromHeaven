@@ -790,10 +790,6 @@ impl Cai {
                 value += g.plot_calculate_improvement_yield_change(plot, imp, YieldType::YIELD_COMMERCE, Some(plot_owner), false, false) * 3;
             }
 
-            if g.unit_get_domain_type(u) != DomainType::DOMAIN_AIR {
-                value += g.d.improvements[imp].pillage_gold;
-            }
-
             if let Some(b) = non_obsolete_bonus {
                 if g.d.improvements[imp].improvement_bonus[b].bonus_trade {
                     let mut temp_value = bonus_value * 4;

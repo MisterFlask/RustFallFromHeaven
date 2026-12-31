@@ -269,7 +269,6 @@ fn build(d: &GameData, u: UnitType) -> Built {
         // Read by the rules only (upkeep, production modifiers); C++'s help leaves them out.
         military_support: _,
         military_production: _,
-        pillage,
         // BtS espionage flags, read by the rules only; C++'s help leaves them out.
         spy: _,
         sabotage: _,
@@ -791,7 +790,6 @@ fn build(d: &GameData, u: UnitType) -> Built {
         (*always_hostile, "TXT_KEY_UNIT_ALWAYS_HOSTILE"),
         (*only_defensive, "TXT_KEY_UNIT_ONLY_DEFENSIVE"),
         (*no_capture, "TXT_KEY_UNIT_CANNOT_CAPTURE"),
-        (!*pillage, "TXT_KEY_UNIT_CANNOT_PILLAGE"),
         (!*military_happiness, "TXT_KEY_UNIT_CANNOT_PROTECT_CITY"),
         (*rival_territory, "TXT_KEY_UNIT_EXPLORE_RIVAL"),
         (*found, "TXT_KEY_UNIT_FOUND_CITY"),

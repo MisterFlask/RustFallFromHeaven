@@ -136,7 +136,7 @@ plot to the destination's, 8 directions, by plot entered:
   with): it waits.
 - On water it is not in boats (docs/NAVAL.md, 3.2 and the attrition of 3.1 do not apply): it keeps
   its guard **(default)**. A patrol intercepts it as any mover (4.4, point 4 there).
-- It takes no orders, cannot attack, pillage, fortify or be loaded on a ship, never waits for
+- It takes no orders, cannot attack, fortify or be loaded on a ship, never waits for
   orders, and cannot be deleted (dissolving the route removes it).
 - The second caravan forms in the origin when the first reaches the destination, so the two
   travel in opposite phase.
@@ -629,7 +629,7 @@ Save format 64. `RouteRefusal` gains `CargoDomestic`, `CargoNoCopy(bonus)`, `Car
 - **When it runs**: wherever `trade_refresh_pay` runs (every route event, a population or modifier
   change), at every player's turn start and turn end, at the end of the game turn, when a deal is
   made or cancelled, and when a capital changes. A resource gained or lost by any other way during
-  a turn (an improvement built or pillaged, a network cut) reaches the caravans at the end of that
+  a turn (an improvement built or destroyed, a network cut) reaches the caravans at the end of that
   player's turn at the latest. The plot group's own recount (`plot_update_plot_group_bonus`) does
   not call it: it runs in remove-and-add pairs, and a change of an export between them would
   corrupt the counts. So between refreshes a caravan may deliver what a fresh computation would

@@ -547,10 +547,6 @@ impl Cai {
 
         let plot = g.unit_plot(u);
         if g.unit_is_enemy(u, g.plot_get_team(plot), None) {
-            if g.unit_can_pillage(u, plot) {
-                push_mission(g, u, MissionType::MISSION_PILLAGE);
-                return true;
-            }
         }
 
         if self.unit_ai_any_attack(g, u, 1, 70, 2, true) {
@@ -1547,29 +1543,8 @@ impl Cai {
         let ai = g.units[u].ai_type;
         if ai == Some(UnitAIType::UNITAI_ATTACK) || ai == Some(UnitAIType::UNITAI_HERO) {
             let here = g.unit_plot(u);
-            // Barbs pillage and heal less in AI land.
+            // Barbs heal less in AI land.
             let in_ai_land = g.map.plots[here].owner.map_or(false, |o| !g.players[o].human);
-
-            if g.unit_can_pillage(u, here) {
-                let pillage_chance = if in_ai_land { 10 } else { 50 };
-
-                if self.rand(100, "AI Pillage") < pillage_chance {
-                    let group = grp(g, u);
-                    g.group_push_mission(
-                        group,
-                        MissionType::MISSION_PILLAGE,
-                        -1,
-                        -1,
-                        0,
-                        false,
-                        false,
-                        Some(MissionAIType::MISSIONAI_PILLAGE),
-                        Some(here),
-                        None,
-                    );
-                    return;
-                }
-            }
 
             if g.units[u].damage > 10 {
                 //Barbs heal less in AI Land
@@ -1585,9 +1560,6 @@ impl Cai {
             let mut best_plot: Option<PlotIdx> = None;
             let mut best_value = 10000;
 
-            let pillage_chance = if in_ai_land { 8 } else { 33 };
-            let time_to_pillage = self.rand(100, "AI Pillage") < pillage_chance;
-
             let (ux, uy) = (g.units[u].x, g.units[u].y);
             for dx in -range..=range {
                 for dy in -range..=range {
@@ -1597,30 +1569,17 @@ impl Cai {
                     if loop_plot == here || !same_area(g, u, loop_plot) {
                         continue;
                     }
-                    if !time_to_pillage {
-                        //look for things to smash
-                        if g.plot_is_visible_enemy_unit_for_unit(loop_plot, u)
-                            && self.player_ai_get_enemy_plot_strength(g, owner, loop_plot, 0, true, false) > 0
-                        {
-                            let mut path_turns = 0;
-                            if g.unit_generate_path(u, loop_plot, 0, false, Some(&mut path_turns)) {
-                                // C++ computes a victim value (enemy strength + 1000, / path
-                                // turns, halved when owned) that it never uses: the closest wins.
-                                if path_turns < best_value {
-                                    best_plot = Some(loop_plot);
-                                    best_value = path_turns;
-                                }
-                            }
-                        }
-                    } else {
-                        //look for things to pillage
-                        if g.unit_can_pillage(u, loop_plot) {
-                            let mut path_turns = 0;
-                            if g.unit_generate_path(u, loop_plot, 0, false, Some(&mut path_turns)) {
-                                if path_turns < best_value {
-                                    best_plot = Some(loop_plot);
-                                    best_value = path_turns;
-                                }
+                    //look for things to smash
+                    if g.plot_is_visible_enemy_unit_for_unit(loop_plot, u)
+                        && self.player_ai_get_enemy_plot_strength(g, owner, loop_plot, 0, true, false) > 0
+                    {
+                        let mut path_turns = 0;
+                        if g.unit_generate_path(u, loop_plot, 0, false, Some(&mut path_turns)) {
+                            // C++ computes a victim value (enemy strength + 1000, / path
+                            // turns, halved when owned) that it never uses: the closest wins.
+                            if path_turns < best_value {
+                                best_plot = Some(loop_plot);
+                                best_value = path_turns;
                             }
                         }
                     }
@@ -1628,30 +1587,8 @@ impl Cai {
             }
 
             if let Some(best_plot) = best_plot {
-                if time_to_pillage {
-                    // FIX: C++ pushes MISSION_PILLAGE on the unit's own plot (never the best
-                    // plot, which is another plot), a mission that cannot start when the own
-                    // plot has nothing to pillage, so the barbarian idles. Move to the plot to
-                    // pillage instead (as AI_pillageRange does).
-                    let (bx, by) = g.map.xy(best_plot);
-                    let group = grp(g, u);
-                    g.group_push_mission(
-                        group,
-                        MissionType::MISSION_MOVE_TO,
-                        bx,
-                        by,
-                        0,
-                        false,
-                        false,
-                        Some(MissionAIType::MISSIONAI_PILLAGE),
-                        Some(best_plot),
-                        None,
-                    );
-                    return;
-                } else {
-                    push_move_to(g, u, best_plot, MOVE_DIRECT_ATTACK);
-                    return;
-                }
+                push_move_to(g, u, best_plot, MOVE_DIRECT_ATTACK);
+                return;
             }
 
             act!(self.unit_ai_any_attack(g, u, 10, 0, 0, false));

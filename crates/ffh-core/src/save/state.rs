@@ -314,7 +314,27 @@ impl Persist for Station {
 
 persist_struct!(XYCoords { x, y });
 persist_struct!(OrderData { order_type, data1, data2, save, empire, muster });
-persist_struct!(MissionData { mission_type, data1, data2, flags, push_turn });
+// Written by hand: format 123 took out the Pillage mission, which an older save's units skip instead.
+impl Persist for MissionData {
+    fn write(&self, w: &mut Writer) {
+        let MissionData { mission_type, data1, data2, flags, push_turn } = self;
+        let now = mission_type.idx();
+        MissionType::from_usize(if w.before(123) { now + usize::from(now >= super::MISSION_GONE_123.0) } else { now }).write(w);
+        data1.write(w);
+        data2.write(w);
+        flags.write(w);
+        push_turn.write(w);
+    }
+
+    fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
+        let mut mission_type: MissionType = Persist::read(r)?;
+        if r.before(123) {
+            let (gone, old) = (super::MISSION_GONE_123.0, mission_type.idx());
+            mission_type = if old == gone { MissionType::MISSION_SKIP } else { MissionType::from_usize(old - usize::from(old > gone)) };
+        }
+        Ok(MissionData { mission_type, data1: Persist::read(r)?, data2: Persist::read(r)?, flags: Persist::read(r)?, push_turn: Persist::read(r)? })
+    }
+}
 persist_struct!(TradeData { item_type, data, offering, hidden });
 persist_struct!(Tribute { other, turn, value, demand });
 persist_struct!(EventTriggeredData {
@@ -602,7 +622,7 @@ persist_struct!(Unit {
     extra_enemy_heal, extra_neutral_heal, extra_friendly_heal, same_tile_heal, adjacent_tile_heal,
     extra_combat_percent, extra_city_attack_percent, extra_city_defense_percent,
     extra_hills_attack_percent, extra_hills_defense_percent, revolt_protection,
-    collateral_damage_protection, pillage_change, upgrade_discount, experience_percent,
+    collateral_damage_protection, [before 123: i32] upgrade_discount, experience_percent,
     kamikaze_percent, immobile_timer, made_attack, made_interception, promotion_ready,
     death_delay, blockading, air_combat, flee_withdrawl, has_casted, [before 103: bool] terraformer, alive,
     ai_control, boarding, defensive_strike_chance, defensive_strike_damage, double_fortify_bonus,
@@ -1023,7 +1043,7 @@ persist_struct!(Player {
     ambush_in_own_lands, ambush_until, ignore_food, insane, see_invisible, sprawling, alignment, disable_production,
     disable_research, disable_spellcasting, discover_rand_modifier, enslavement_chance,
     free_xp_from_combat, heal_change, heal_change_enemy, max_cities, no_diplomacy_with_enemies,
-    pillaging_gold, players_killed, real_player, resist_enemy_modify, resist_modify,
+    raid_gold_modifier, players_killed, real_player, resist_enemy_modify, resist_modify,
     sanctuary_timer, starting_gold, summon_duration, temp_player_timer, upgrade_cost_modifier,
     traits, specialist_type_extra_commerce, sea_plot_yield, yield_rate_modifier,
     capital_yield_rate_modifier, extra_yield_threshold, trade_yield_modifier, free_city_commerce,

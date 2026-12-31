@@ -926,8 +926,7 @@ enemy that took damage from a poison-typed unit rolls once after the engagement.
 Stoneskin breaks, Blessed fades, Enraged calms). A unit that withdraws keeps them.
 
 **Proposal.** REMAP: removed after any engagement the unit was committed to, won, withdrawn or
-drawn. One engagement is "one fight" for these one-fight effects. A successful pillage removes them too,
-as in FFH2 (`unit_pillage`).
+drawn. One engagement is "one fight" for these one-fight effects.
 
 | Promotion | XML values | Under engagements |
 |---|---|---|

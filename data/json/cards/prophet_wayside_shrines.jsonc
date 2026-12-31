@@ -27,7 +27,6 @@
       "outside_borders": true,
       "requires_route": true,
       "city_heal_tech": "TECH_CARD_WAYSIDE_SHRINES",
-      "pillage_gold": 5,
       "terrain_makes_valids": {
         "TERRAIN_BROKEN_LANDS": true,
         "TERRAIN_BURNING_SANDS": true,

@@ -89,7 +89,7 @@ Ferries follow their own rules.
 - **It cannot attack.** A unit in boats cannot enter a plot that holds an enemy unit or an enemy
   city, on water or on land, and a land unit on land cannot attack onto a water plot. It lands on
   an empty plot (or a friendly one) and fights from there.
-- **It does nothing else.** In boats a unit does not heal, fortify, cast, build, pillage, found
+- **It does nothing else.** In boats a unit does not heal, fortify, cast, build, found
   or use any other action; it can move, wait or be deleted. Its sight is 1 plot.
 - **Where.** Any passable water plot. Out of range it takes attrition (3.1).
 - **Who defends.** Civ4's best-defender rule already puts a warship before a unit of strength 1,

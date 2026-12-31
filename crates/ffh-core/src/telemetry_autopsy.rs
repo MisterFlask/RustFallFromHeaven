@@ -15,7 +15,7 @@
 //!   place and war state, what its transports carry, its warships near enemy coasts; every fight
 //!   with a sea unit on either side (`sea_fight`); units loaded and unloaded, each transport trip
 //!   (`trip`), each unload outside a port (`unload`: a landing when the owner has no city on that
-//!   landmass); sea improvements pillaged or destroyed; the geography of the game (`geo`) and
+//!   landmass); sea improvements destroyed; the geography of the game (`geo`) and
 //!   each player's coastal cities over time (`coast`).
 //!
 //! Only observes, like the rest of telemetry: reads state, draws no random number. The state it
@@ -757,29 +757,6 @@ impl Game {
                     .b("animal_def", animal_d)
                     .b("water", water)
                     .s("waters", waters)
-                    .i("x", x as i64)
-                    .i("y", y as i64)
-                    .end()
-            });
-        });
-    }
-
-    /// `unit_pillage` took the improvement of water plot `plot` (owned by `owner`).
-    pub(crate) fn tel_naval_pillage(&self, u: UnitId, plot: PlotIdx, owner: Option<PlayerId>) {
-        let turn = self.game_turn();
-        let p = self.units[u].owner;
-        let (x, y) = self.map.xy(plot);
-        let bonus = self.map.plots[plot].bonus_type.is_some();
-        let barb = self.player_is_barbarian(p);
-        let cls = if self.unit_get_domain_type(u) == DomainType::DOMAIN_SEA { SEA_CLS[self.tel_nv_class(self.units[u].unit_type)] } else { "land" };
-        self.telemetry.with(|t| {
-            t.count(p, "sea_pillage", if barb { "by_barbarian" } else { "by_civ" }, 0);
-            t.event(|| {
-                ev(turn, "sea_pillage", p)
-                    .opt("vs", owner.map(|o| o.0 as i64))
-                    .b("barb", barb)
-                    .b("bonus", bonus)
-                    .s("unit", cls)
                     .i("x", x as i64)
                     .i("y", y as i64)
                     .end()

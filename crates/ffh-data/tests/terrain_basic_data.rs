@@ -205,7 +205,7 @@ fn improvements() {
     assert_eq!(farm.yield_change, [0, 0, 0], "no <YieldChanges> -> zeros");
     assert!(farm.fresh_water_makes_valid && farm.requires_flatlands && farm.requires_irrigation && farm.carries_irrigation);
     assert!(!farm.acts_as_city && !farm.permanent);
-    assert_eq!((farm.advanced_start_cost, farm.pillage_gold), (30, 5));
+    assert_eq!(farm.advanced_start_cost, 30);
     assert_eq!(
         set_names(&farm.terrain_makes_valid),
         ["TERRAIN_GRASS", "TERRAIN_PLAINS", "TERRAIN_TUNDRA", "TERRAIN_SNOW", "TERRAIN_BROKEN_LANDS", "TERRAIN_FIELDS_OF_PERDITION"]

@@ -187,30 +187,6 @@ fn revelation_reveals_every_enemy_on_the_priests_tile() {
     }
 }
 
-/// The same crash without a spell: a pillage takes Hidden, which reveals a raider that shares the
-/// tile with an enemy and has nowhere to go (found with F1942).
-#[test]
-fn a_hidden_raider_revealed_by_its_pillage_can_be_destroyed() {
-    let (mut g, _, _) = scene("CIVILIZATION_MALAKIM");
-    let (a, b) = (g.players[US].team, g.players[THEM].team);
-    g.team_declare_war(a, b, false, None);
-    let here = plot(&g, 3, 2);
-    let road = g.d.t::<RouteType>("ROUTE_ROAD");
-    g.plot_set_route_type(here, Some(road), false);
-    let guard = unit(&mut g, THEM, "UNIT_WARRIOR", 3, 2);
-    let raider = unit(&mut g, US, "UNIT_WARRIOR", 1, 2);
-    give(&mut g, raider, &["PROMOTION_HIDDEN"]);
-    g.unit_set_xy(raider, 3, 2, false);
-    for (x, y) in (2..=4).flat_map(|x| (1..=3).map(move |y| (x, y))).filter(|&xy| xy != (3, 2)) {
-        let p = plot(&g, x, y);
-        g.plot_set_plot_type(p, PlotType::PLOT_PEAK, false);
-    }
-    assert!(g.unit_pillage(raider));
-    assert_eq!(g.map.plots[here].route_type, None);
-    assert!(!g.units.contains(raider), "nowhere to go");
-    assert_eq!(g.map.plots[here].units, [guard]);
-}
-
 #[test]
 fn scorch_turns_each_of_its_terrains() {
     let (mut g, _, _) = scene("CIVILIZATION_MALAKIM");

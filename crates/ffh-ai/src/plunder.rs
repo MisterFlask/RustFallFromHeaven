@@ -1,6 +1,5 @@
 //! Plunder: what a land army at war takes on its way, whoever leads it. A raid on a city's countryside
-//! ([`near`], [`raid_walk`]; docs/RAIDS.md) and an improvement pillaged ([`before_army`], [`after_army`],
-//! [`near`]) are weighed by the gold the rules forecast for this player, against the turns the trip takes
+//! ([`near`], [`raid_walk`]; docs/RAIDS.md) is weighed by the gold the rules forecast for this player, against the turns the trip takes
 //! and what the stack is worth. A leader or civilization that takes more (the Raiders trait, the Doviello)
 //! goes further and for less because the forecast is larger, not because it is asked for by name.
 
@@ -8,108 +7,8 @@ use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_data::*;
 
-use crate::units::{alive, move_to, push};
+use crate::units::{alive, move_to};
 use crate::view::{defense_power, View};
-
-/// Can the units of `grp` pillage plot `q` for gold: an improvement (not a permanent one, not a
-/// city, not fields: those are raided through their city, docs/RAIDS.md, section 7) that the
-/// rules let one of them pillage (`unit_can_pillage`), on land owned by a civilization we are at
-/// war with -- but not the land of the city our war operation is taking (within two plots of
-/// it), which is ours to work once it falls.
-pub(crate) fn pillage_target(g: &Game, v: &View, grp: GroupId, q: PlotIdx) -> bool {
-    let pl = &g.map.plots[q];
-    let Some(imp) = pl.improvement_type else { return false };
-    if g.d.improvements[imp].permanent || pl.plot_city.is_some() || g.plot_is_fields(q) {
-        return false;
-    }
-    if !g.groups[grp].units.iter().any(|&o| g.unit_can_pillage(o, q)) {
-        return false;
-    }
-    if !pl.owner.is_some_and(|o| v.civ_enemies.contains(&g.players[o].team)) {
-        return false;
-    }
-    let (x, y) = g.map.xy(q);
-    !v.campaign.ops.iter().any(|op| op.civ && {
-        let (tx, ty) = g.map.xy(op.plot);
-        g.plot_distance(x, y, tx, ty) <= 2
-    })
-}
-
-/// The gold group `grp` would get for the improvement on plot `q`: the mean of the rules' roll
-/// (`py_do_pillage_gold`), with its owner's modifier.
-fn pillage_gold(g: &Game, grp: GroupId, q: PlotIdx) -> i32 {
-    let Some(u) = g.group_get_head_unit(grp) else { return 0 };
-    let base = g.map.plots[q].improvement_type.map_or(0, |i| (g.d.improvements[i].pillage_gold - 1).max(0));
-    base * (100 + g.players[g.units[u].owner].pillaging_gold) / 100
-}
-
-/// The unit of `grp` that pillages its plot: one that can, with the most moves left.
-fn pillager(g: &Game, grp: GroupId) -> Option<UnitId> {
-    let units = &g.groups[grp].units;
-    let q = g.unit_plot(*units.first()?);
-    units.iter().copied().filter(|&u| g.unit_moves_left(u) > 0 && g.unit_can_pillage(u, q)).max_by_key(|&u| (g.unit_moves_left(u), std::cmp::Reverse(u)))
-}
-
-/// One unit of the group pillages the plot (taken out of the group, as a human selects a single
-/// unit, and back in it after), so the rest of the stack keeps its moves. True if it pillaged.
-fn pillage_with(g: &mut Game, grp: GroupId, u: UnitId) -> bool {
-    let p = g.units[u].owner;
-    let q = g.unit_plot(u);
-    let imp = g.map.plots[q].improvement_type;
-    let gold = g.players[p].gold;
-    let alone = g.groups[grp].units.len() == 1;
-    if !alone {
-        g.unit_join_group(u, None, true);
-    }
-    let Some(ng) = g.units.contains(u).then(|| g.units[u].group).flatten() else { return false };
-    push(g, ng, MissionType::MISSION_PILLAGE, -1, -1, 0, false);
-    let done = g.map.plots[q].improvement_type != imp;
-    if !alone && g.units.contains(u) && alive(g, grp) && g.units[u].group != Some(grp) {
-        g.unit_join_group(u, Some(grp), false);
-    }
-    if done {
-        crate::trace!(g, p, "plunder: pillaged {} at {:?} (+{} gold)", imp.map_or("?", |i| g.d.improvements[i].base.type_.as_str()), g.map.xy(q), g.players[p].gold - gold);
-    }
-    done
-}
-
-/// Before a stack's orders: on an enemy improvement, pillage it when that costs the
-/// stack no march -- it belongs to no operation (and no city of ours is in peril), or every unit
-/// has a move to spare.
-pub fn before_army(g: &mut Game, v: &mut View, grp: GroupId) {
-    if v.barbarian || v.civ_enemies.is_empty() {
-        return;
-    }
-    crate::campaign::plan(g, v);
-    let Some(head) = g.group_get_head_unit(grp) else { return };
-    if !pillage_target(g, v, grp, g.unit_plot(head)) {
-        return;
-    }
-    // (A stack that may have to march home to a city in peril keeps its moves too.)
-    let free = v.campaign.op_of(grp).is_none() && v.peril.is_empty();
-    let spare = g.groups[grp].units.iter().all(|&u| g.unit_moves_left(u) > g.d.defines.move_denominator);
-    if !free && !spare {
-        return;
-    }
-    if let Some(u) = pillager(g, grp) {
-        pillage_with(g, grp, u);
-    }
-}
-
-/// After a stack's orders: a stack that stays on an enemy improvement this turn (it
-/// holds, or arrived with moves left) pillages it with a unit that still has moves.
-pub fn after_army(g: &mut Game, v: &View, grp: GroupId) {
-    if !alive(g, grp) || v.barbarian || v.civ_enemies.is_empty() {
-        return;
-    }
-    let Some(head) = g.group_get_head_unit(grp) else { return };
-    if !pillage_target(g, v, grp, g.unit_plot(head)) {
-        return;
-    }
-    if let Some(u) = pillager(g, grp) {
-        pillage_with(g, grp, u);
-    }
-}
 
 /// How far a stack no operation needs looks for a city to raid before its other jobs, in turns of walking
 /// (what the search costs; what the raid must pay decides, [`NEAR_RATE`]).
@@ -120,8 +19,7 @@ const NEAR_RATE: i32 = 5;
 /// A stack no operation needs, at war, plunders what is near and worth it (docs/RAIDS.md, section 9): an
 /// army on the countryside of a city it may raid takes the Raid order there (`raids::at_hold`); else it
 /// walks to the raid that pays best for the whole trip ([`raid_spot`]) within [`NEAR_TURNS`], if that is
-/// [`NEAR_RATE`] or more; else to an improvement the rules let it pillage, by the same measure. True if the
-/// stack acted. (The Raiders trait and the Doviello's research are in the gold: no leader is asked for.)
+/// [`NEAR_RATE`] or more. True if the stack acted. (The Raiders trait and the Doviello's research are in the gold: no leader is asked for.)
 pub fn near(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     if v.barbarian || v.civ_enemies.is_empty() || !crate::campaign::may_attack(g, v.team) {
         return false;
@@ -131,12 +29,7 @@ pub fn near(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
         return false;
     }
     let least = asks(g, grp, NEAR_RATE);
-    if raid_walk(g, v, grp, u, NEAR_TURNS, least, &|g: &Game, v: &View, c: CityId| crate::raids::raidable(g, v, c)) {
-        return true;
-    }
-    let here = g.unit_plot(u);
-    let defense: i32 = g.groups[grp].units.iter().map(|&o| defense_power(g, o)).sum::<i32>().max(1);
-    pillage_walk(g, v, grp, u, here, defense, least)
+    raid_walk(g, v, grp, u, NEAR_TURNS, least, &|g: &Game, v: &View, c: CityId| crate::raids::raidable(g, v, c))
 }
 
 /// The gold a turn, in hundredths, that `percent` of the production cost of group `grp` makes: what the
@@ -280,7 +173,6 @@ pub(crate) fn raid_set_out(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, 
     if alive(g, grp) && g.units.contains(u) && g.unit_plot(u) == spot.plot && crate::raids::at_hold(g, v, grp, u) {
         return;
     }
-    after_army(g, v, grp);
     if alive(g, grp) && g.group_ready_to_move(grp, true) {
         crate::units::skip(g, grp);
         // Every mission pushed clears the group's mission AI, the skip's too: a party with moves
@@ -299,31 +191,4 @@ fn raid_tag(g: &mut Game, grp: GroupId, plot: PlotIdx) {
         gr.ai_mission_ai_x = x;
         gr.ai_mission_ai_y = y;
     }
-}
-
-/// The pillage walk of [`near`]: the enemy improvement within two turns whose gold is most a turn of the
-/// trip, `least` hundredths or more, that the
-/// rules let it pillage (no fields), on a plot whose danger is well under the stack's defense,
-/// no enemy city next door, that it has a way to. True if the stack acted.
-fn pillage_walk(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, here: PlotIdx, defense: i32, least: i32) -> bool {
-    let near_city = near_enemy_city;
-    if !g.groups[grp].units.iter().any(|&o| g.d.units[g.units[o].unit_type].pillage) {
-        return false;
-    }
-    let reach = v.flood.run(g, u, 2, false);
-    let mut worth: Vec<(i32, std::cmp::Reverse<PlotIdx>)> = reach
-        .iter()
-        .filter(|r| r.plot != here && pillage_target(g, v, grp, r.plot) && v.danger_at(r.plot) * 3 < defense * 2 && !near_city(g, v, r.plot))
-        .map(|r| (pillage_gold(g, grp, r.plot) * 100 / (r.turns.max(0) + 1), std::cmp::Reverse(r.plot)))
-        .filter(|w| w.0 >= least.max(1))
-        .collect();
-    worth.sort_by_key(|&w| std::cmp::Reverse(w));
-    let Some(q) = worth.into_iter().map(|(_, std::cmp::Reverse(q))| q).find(|&q| crate::naval::has_way(g, grp, q)) else { return false };
-    crate::trace!(g, v.p, "plunder: stack {:?} pillages toward {:?}", grp, g.map.xy(q));
-    move_to(g, grp, q, 0);
-    after_army(g, v, grp);
-    if alive(g, grp) && g.group_ready_to_move(grp, true) {
-        crate::units::skip(g, grp);
-    }
-    true
 }

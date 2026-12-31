@@ -27,7 +27,7 @@
 //!   a conquered city ([`keeps_conquests`]).
 //! - **Expansive** (+3 health a city): one more settler at a time ([`extra_settlers`]).
 //!
-//! Raiders is not here: a raid or a pillage is weighed by the gold it brings, whoever leads
+//! Raiders is not here: a raid is weighed by the gold it brings, whoever leads
 //! (`plunder.rs`, `diplomacy::declare_raid`), and the rules' forecast holds the trait's share.
 //!
 //! Passive, nothing to decide: Charismatic, Creative, Defender, Organized, Magic Resistant

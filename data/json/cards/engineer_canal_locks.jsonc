@@ -24,7 +24,6 @@
       "civilopedia": "TXT_KEY_IMPROVEMENT_CANAL_PEDIA",
       "canal": true,
       "advanced_start_cost": -1,
-      "pillage_gold": 10,
       "terrain_makes_valids": {
         "TERRAIN_BROKEN_LANDS": true,
         "TERRAIN_BURNING_SANDS": true,

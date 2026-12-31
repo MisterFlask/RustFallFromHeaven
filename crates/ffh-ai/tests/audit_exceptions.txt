@@ -64,7 +64,7 @@ flag | TraitInfo | upkeep_modifier | civic upkeep | safe | read through player_g
 flag | TraitInfo | extra_yield_threshold | plot yields at the threshold | handled | workers.rs PlotYields adds the point where a plot reaches the threshold
 flag | TraitInfo | summon_multiplier | summons per cast (Summoner: two) | safe | magic.rs asks unit_summon_count
 flag | TraitInfo | unit_rush_gold | gold hurry of units without the civic | handled | empire.rs hurry
-flag | TraitInfo | pillaging_gold | gold from pillage and raids | safe | raids.rs takes the gold the rules forecast; traits.rs plays the raiders' pillage by the improvement
+flag | TraitInfo | raid_gold_modifier | gold from raids | safe | plunder.rs takes the gold the rules forecast
 flag | TraitInfo | upgrade_cost_modifier | the price of an upgrade | safe | units.rs upkeep asks the rules for the price and unit_can_upgrade, casting.rs gold_price for a converting spell
 flag | TraitInfo | gold_from_kill | gold for each enemy unit killed (Raiders) | safe | the rules pay it at the kill; events.rs trait_value prices it for an adaptive leader
 flag | TraitInfo | raid_war_squads | squads a side of a raid war may have on the other's land (Raiders: 4) | handled | raid_wars.rs parties and small_armies ask team_raid_war_squads, and send several parties under the higher limit
@@ -208,7 +208,7 @@ flag | UnitInfo | disable_upgrade_to | no upgrade leads to the unit | handled | 
 flag | UnitInfo | rival_territory can_move_impassable can_move_all_terrain flat_movement_cost ignore_terrain_cost no_rest_on_water | one unit's movement | safe | paths and moves come from the rules
 flag | UnitInfo | no_experience no_promotions free_xp | experience: none, or some a turn | safe | unit_can_acquire_promotion_any and the experience itself are asked of the rules
 flag | UnitInfo | calling | free first upgrade without technology or building (Adventurer) | handled | units.rs choose_calling takes one at once
-flag | UnitInfo | found worker pillage golden_age no_bad_goodies never_obsolete mech_unit prereq_bonuses | what the unit is for | plain | missions are asked of the rules (group_can_start_mission)
+flag | UnitInfo | found worker golden_age no_bad_goodies never_obsolete mech_unit prereq_bonuses | what the unit is for | plain | missions are asked of the rules (group_can_start_mission)
 flag | UnitInfo | prereq_civ prereq_civic prereq_project state_religion prereq_religion holy_city religion_type upgrade_civ production_traits religion_spreads | who may train it, for how much | safe | every choice asks city_can_train and the rules' production cost
 flag | UnitInfo | ai_block_explore ai_block_patrol ai_block_perm_defense quick_combat | - | unread | hints for the C++ AI and the old combat's animation: no rule reads them
 flag | UnitInfo | unobtainable | - | unread | a mark for the client's lists on the units nothing in the game gives: no rule reads it

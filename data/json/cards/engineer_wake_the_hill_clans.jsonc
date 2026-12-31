@@ -73,7 +73,6 @@
       "military_happiness": true,
       "military_support": true,
       "military_production": true,
-      "pillage": true,
       "unit_ais": {
         "UNITAI_ATTACK": true,
         "UNITAI_ATTACK_CITY": true,
@@ -124,7 +123,6 @@
       "military_happiness": true,
       "military_support": true,
       "military_production": true,
-      "pillage": true,
       "unit_ais": {
         "UNITAI_ATTACK": true,
         "UNITAI_ATTACK_CITY": true,

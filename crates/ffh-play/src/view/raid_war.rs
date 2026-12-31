@@ -132,12 +132,6 @@ pub fn city_attack_text(g: &Game, c: CityId, t: TeamId) -> String {
     format!("Attacking {} declares war on {}. {}", crate::view::city_name(g, c), the(g, t), ffh_core::raid_war::RAID_NO_CITY)
 }
 
-/// The question of a Pillage on the land of team `t`, in a raid war with the human: `Pillaging
-/// here declares war on the Bannor. A raid pillages nothing.`
-pub fn pillage_text(g: &Game, t: TeamId) -> String {
-    format!("Pillaging here declares war on {}. {}", the(g, t), ffh_core::raid_war::RAID_NO_PILLAGE)
-}
-
 /// The question of a Bombard of city `c` of team `t`, in a raid war with the human: `Bombarding
 /// Vallus declares war on the Bannor. A raid attacks no city.`
 pub fn bombard_text(g: &Game, c: CityId, t: TeamId) -> String {
@@ -149,28 +143,25 @@ pub fn declares_war_line(g: &Game, t: TeamId) -> String {
     format!("Declares war on {}.", the(g, t))
 }
 
-/// Whether the raid war alone refuses `mission` (a Pillage or a Bombard) to one of `units` from
-/// `plot`, so that a declaration of war would let it through: `(the team to declare war on, the
-/// bombard's city)`. The units the mission check skips (in boats) are skipped, and a busy
-/// selection asks nothing (it takes no order).
-pub fn mission_asks_war(g: &Game, units: &[UnitId], mission: MissionType, plot: PlotIdx) -> Option<(TeamId, Option<CityId>)> {
-    if !matches!(mission, MissionType::MISSION_PILLAGE | MissionType::MISSION_BOMBARD) || crate::selection::is_busy(g, units) {
+/// Whether the raid war alone refuses `mission` (a Bombard) to one of `units` from `plot`, so that
+/// a declaration of war would let it through: `(the team to declare war on, the bombard's city)`.
+/// The units the mission check skips (in boats) are skipped, and a busy selection asks nothing (it
+/// takes no order).
+pub fn mission_asks_war(g: &Game, units: &[UnitId], mission: MissionType, plot: PlotIdx) -> Option<(TeamId, CityId)> {
+    if mission != MissionType::MISSION_BOMBARD || crate::selection::is_busy(g, units) {
         return None;
     }
-    units.iter().filter(|&&u| g.units.contains(u) && !(g.unit_in_boats_at(u, plot) && !ffh_core::naval::mission_allowed_in_boats(mission))).find_map(|&u| {
-        if mission == MissionType::MISSION_PILLAGE {
-            g.unit_pillage_asks_war(u, plot).map(|t| (t, None))
-        } else {
-            g.unit_bombard_asks_war(u, plot).map(|c| (g.city_team(c), Some(c)))
-        }
-    })
+    units
+        .iter()
+        .filter(|&&u| g.units.contains(u) && !(g.unit_in_boats_at(u, plot) && !ffh_core::naval::mission_allowed_in_boats(mission)))
+        .find_map(|&u| g.unit_bombard_asks_war(u, plot).map(|c| (g.city_team(c), c)))
 }
 
-/// The reason shown for refusal `r` of a Pillage or a Bombard of unit `u`: where the raid war
+/// The reason shown for refusal `r` of a Bombard of unit `u`: where the raid war
 /// refuses it and no question is asked because the unit has no moves left, the moves (`has no
 /// moves left.`), which is what stands between the player and the question; `r` otherwise.
 pub fn refusal_shown(g: &Game, u: UnitId, r: MissionRefusal) -> MissionRefusal {
-    if matches!(r, MissionRefusal::RaidWarPillage | MissionRefusal::RaidWarCity) && !g.unit_can_move(u) {
+    if r == MissionRefusal::RaidWarCity && !g.unit_can_move(u) {
         MissionRefusal::NoMoves
     } else {
         r

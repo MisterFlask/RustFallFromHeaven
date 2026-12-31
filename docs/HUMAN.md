@@ -319,7 +319,6 @@ XML (each button shows its key), and the global keys are Civ4's controls
 | `G` then click, `Alt+R` then click | go to a plot (Shift-clicks add waypoints, sent when Shift is released, as with right clicks) / build a route to it |
 | `R`, `I`, `M`, … | a worker's builds: road, farm, mine, … (`Shift+W` windmill, `Alt+C` chop) |
 | `L` / `U` / `Shift+U` | load / unload / unload all |
-| `Shift+P` | pillage |
 | `Del` / `Backspace` | delete the selected units (asks first) / cancel their orders |
 | `F1` `F2` `F3` `F4` `F6` `F7` | cities, finances (the sliders), civics, diplomacy, the tech tree, religion |
 | `F5` | armies (this game's armies: docs/ARMIES.md) |
@@ -507,7 +506,7 @@ reached), Shift waypoints, and the add and remove buttons on a unit's row or chi
 Ctrl-click, or the row's `+` / `−`: add or remove that unit; on the isometric and HD-2D maps see below), "All", "Group"
 (one group), "Split" (each unit its own
 group), "Next", the group's orders, and the actions the server says the selection can take now
-(greyed when not now): orders such as skip, sleep, fortify, sentry, heal, pillage, found, join,
+(greyed when not now): orders such as skip, sleep, fortify, sentry, heal, found, join,
 spread, the great-person missions; go-to and route-to and the other modes that need a plot (click
 it then; the valid targets are outlined); builds with their turns; spells with their help;
 upgrades with their price; load, unload, wake, cancel, delete. The sections follow
@@ -1494,9 +1493,8 @@ countryside of a city you are at war with, the unit panel's army actions offer *
 (its tooltip: `Take: 18 gold a turn at 50%.`, that the city's squads sally under its posture,
 and the take's calculation), or show it disabled with the rules' reason; a raiding army offers
 **Stop raiding**, its line says `Raiding Prespur.` (unit panel, Military screen, which has a Stop
-raiding button too). A pillage on fields
-is shown disabled with `Fields are raided, not pillaged.` (any disabled action with a reason, of
-any kind, shows it first in its tooltip). A raided city, for both sides while it is visible:
+raiding button too). Any disabled action with a reason, of
+any kind, shows it first in its tooltip. A raided city, for both sides while it is visible:
 `Contested`, `Overrun` or `Stripped (12 turns)` after its name on every map's banner, the HD-2D
 plate ringed in dashed amber while contested or overrun (a besieged city's solid red wins), a line
 in the compact city panel and the plot tooltip; your city's screen has a chip, a **Raid** section
@@ -1595,16 +1593,14 @@ of turn exists: the AutoMoves rule never ends a human's turn. **A move, a go-to 
 city of the other side** asks (`confirm raid_city`): `Attacking Prespur declares war on the
 Calabim. A raid attacks no city.`; **Declare war** resends the order with `declare_war: true`: the
 raid war becomes a war (`team_declare_war`), then the order goes on; a go-to `mission` that carries
-`declare_war` is taken as that `move`. **Pillage** on their land and **Bombard** whose only city in
-reach is theirs are offered enabled when the raid war alone refuses them, with the line `Declares
+`declare_war` is taken as that `move`. A **Bombard** whose only city in
+reach is theirs is offered enabled when the raid war alone refuses it, with the line `Declares
 war on the Calabim.` as a warning in the tooltip (the action's `help`, and `war`: the team);
 disabled with the reason when the declaration itself is refused. The `mission` asks (`mission`
 takes `declare_war` as `move` does: absent asks, `true` declares war then gives the order, `false`
-does nothing): a Pillage `confirm raid_pillage {team, text}` (`Pillaging here declares war on the
-Calabim. A raid pillages nothing.`), a Bombard `confirm raid_city {team, city, text}` (`Bombarding
+does nothing): `confirm raid_city {team, city, text}` (`Bombarding
 Prespur declares war on the Calabim. A raid attacks no city.`); the client resends the command with
-`declare_war: true` on **Declare war**. Where anything else refuses too (no moves left, fields
-without a road, whose reason `Fields are raided, not pillaged.` stands as in a war), no question
+`declare_war: true` on **Declare war**. Where anything else refuses too (no moves left), no question
 is asked: the order is refused, shown disabled with `Axeman has no moves left.` when no moves are
 left (with moves it asks). A strike whose only target is such a city is shown disabled with
 `A raid attacks no city.`. **Messages**: the rules' lines reach both sides' logs as a war declaration's do
@@ -1631,7 +1627,7 @@ name. The row's fields, each null when nothing applies:
 - `declare_standing`: the war question's lines (below).
 
 **The questions that declare a war of conquest.** Foreign affairs' **Declare war**, the
-`declare_war` confirm of a move or an attack, and the raid war's `raid_city`, `raid_pillage` and
+`declare_war` confirm of a move or an attack, and the raid war's `raid_city` and
 `raid_cap` confirms (each with `standing: [lines]`) add these lines and the keyword's chip:
 - without a casus belli, `No casus belli: war weariness 100%.`, `Their defensive pact partners
   may join them.`, then `Your defensive pacts end.` when you hold a pact;
@@ -1983,7 +1979,7 @@ the battle tactics and their commands were removed on 2026-11-21 (docs/TACTICS.m
 | `set_plan {route, step, target, unit, goal, turns, garrison}` | the plan the AI holds to while it plays your slot (`autoplay`; docs/AI.md, "Orders from outside"), as the `plan` query lists the choices. All optional: a null `route` or `step` is the AI's own choice, and no members takes the orders back. `step`: `build_up`, `expand`, `secure`, or `spike`, a war on team `target` massing `unit` (null: the best you can train) for `goal` cities (1), prepared within `turns` (45 at Quick). `garrison`: `[{city, units}]`, the soldiers (1 to 10) each of these cities keeps besides its guards, whatever the step. `cannot` says why an order is refused |
 
 A command that needs a confirmation answers `{"confirm": {"kind": .., ..}}` and does nothing until it
-is resent with the member that answers it. The kinds: `declare_war`, `raid_city`, `raid_pillage`,
+is resent with the member that answers it. The kinds: `declare_war`, `raid_city`,
 `raid_cap`, `end_siege`, `command` (delete and its like), `cast_global`, `cast_war`
 (`teams` it declares war on, `may`: those a roll decides about), `load_unit` (which
 transport), `end_turn` (what is still open), `loan_counter` (Crusades).

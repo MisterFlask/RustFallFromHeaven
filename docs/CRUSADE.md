@@ -89,7 +89,7 @@ handover, turn). Lendable: combat land units, not temporary (no summons), not a 
 carrying anything, not a Caravan, and not in another team's city (2026-12-27: the Host's unit made
 there took the city from a lender's friend; a Caravan lent that way crashed the game). **Lending declares no war** (the owner, 2026-12-24; until then a civ's first transfer
 declared it, and one that could not was refused): each team the lent units fight (a battle, a shot, a
-bombardment, a pillage, a city taken, defended or not), and its master, holds a `LentUnits` casus belli
+bombardment, a city taken, defended or not), and its master, holds a `LentUnits` casus belli
 against the lender until `CASUS_BELLI_LENT_TURNS` (20, default) turns after the last fight
 (docs/RAIDS.md, section 14). **Sight**: the lender's team sees what its lent units see, beside the Host
 (`plot_change_adjacent_sight`). Lending is allowed
@@ -164,7 +164,7 @@ war, or the payment is cancelled.
   the deadline passes; March to the objective; Engage: every stack next to the city strikes
   together through the civ AI's siege strike (`campaign::strike`, the expected outcome over the
   whole force, attackers in order, victors moving in), an undefended city is simply entered, and
-  short of the force it besieges, bombarding or pillaging (pillage gold is sacked wealth); Recover
+  short of the force it besieges, bombarding or raiding (raid gold is sacked wealth); Recover
   in the nearest lender's or victim's city when the army's average health falls below
   `recover_health_percent` (45), for at most `recover_turns` (5). The objective is the nearest
   enemy city the whole army is simulated to take, else the least defended one. One unit
@@ -281,8 +281,8 @@ Host slot for a player nobody commands. FFH2's gave the Clan half the world's ba
 - **End.** A squad disperses after 30 turns (scaled by the game speed). With the last one gone the
   slot is free.
 - **Play** (`ffh-ai/src/horde.rs`, for a human's horde too): each squad strikes what the forecast
-  says it can beat, pillages on its way, marches on the nearest city of its civilization, and walks
-  into an empty one.
+  says it can beat, marches on the nearest city of its civilization, walks
+  into an empty one, and raids one it cannot take.
 
 **Measured** (12 AI games, Small map, 6 civilizations, the Clan among them, 250 turns, 2026-12-27):
 the first call comes on turns 46-71 in eleven games and on 169 in one, with 4 squads; hordes took 10

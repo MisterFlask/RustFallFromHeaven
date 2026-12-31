@@ -769,7 +769,7 @@ impl Game {
                     if capture_gold > 0 {
                         // C++: TXT_KEY_MISC_PILLAGED_CITY message.
                         let turn = self.game_turn();
-                        self.log.msg(turn, Some(p), || format!("Pillaged {} gold from {}", capture_gold, d.text.name(&name)));
+                        self.log.msg(turn, Some(p), || format!("Took {} gold from {}", capture_gold, d.text.name(&name)));
                     }
 
                     self.city_do_task(new_city, TaskType::TASK_RAZE, -1, -1, false, false, false, false);

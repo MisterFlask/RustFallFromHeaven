@@ -146,8 +146,7 @@ Academy, the first two stages of the Altar of the Luonnotar, a building of Suppl
 animal's cage (`units::great_person`, `units::academy`, `victory::altar_work`, `units::supplies`,
 `units::cage_beasts`): the Command Post (by a Great Commander) and the Spider Pen are never
 built; the Balseraphs' Freaks do build Freak Shows (`civs/balseraphs.rs`). No trade missions. A Great Bard gives a Great Work only for a culture lifeboat
-(`victory::great_work`). It pillages only under a Raiders leader (`traits.rs`), in a crusade
-(`crusade.rs`), and with barbarian ships (`warships::barbarian`).
+(`victory::great_work`).
 
 **Units the AI owns but does not command.** Units keep the AI type they were created with. Captured
 animals and the Pact of the Nilhorn's giants, created on `UNITAI_ANIMAL`, join the army at the start
@@ -323,7 +322,7 @@ from the unit's AI type, set by production when it trains the unit, or its defau
 | Caster | `MAGE`, `WARWIZARD`, `TERRAFORMER`, `MANA_UPGRADE`, `MEDIC`; heroes that cannot attack | `casters::play`: one terraformer, city mages, and war wizards with the stacks, Adepts at home until they can become Mages; `magic::caster_target`: with the stack nearest the operation's target, to the units its lasting blessings are for, to the cities its city spells are for, to land to terraform; else the most threatened city (`MANA_UPGRADE`, the node builder's type until no unit built nodes, 2026-11-29, takes a caster role as any other: `casters::play`) |
 | Animal | `ANIMAL` | attacks what it can beat, else roams (barbarian and animal players) |
 | Transport, sea explorer | ships | `naval::transport` (settlers overseas, amphibious assaults), `naval::sea_explore` |
-| Naval | other sea units (warships, sea summons, idle transports and finished sea explorers; for the barbarians their ships and sea animals) | `warships::play`: heal, attack ships they beat, escort, attack together, blockade a besieged city's sea, guard, gather, close an enemy's seas, hold a guard post (docs/NAVAL.md); the barbarians' `warships::barbarian`: attack, hunt, pillage, wander |
+| Naval | other sea units (warships, sea summons, idle transports and finished sea explorers; for the barbarians their ships and sea animals) | `warships::play`: heal, attack ships they beat, escort, attack together, blockade a besieged city's sea, guard, gather, close an enemy's seas, hold a guard post (docs/NAVAL.md); the barbarians' `warships::barbarian`: attack, hunt, wander |
 | Other | units with nothing to do (no attack or defense, no builds) | hold |
 
 The role comes from the unit's AI type: production sets it to the step's (Defense trains a
@@ -334,8 +333,7 @@ gifts) take their default AI; an animal of a civilization is given an army unit'
 (`units::beasts_off_animal_ai`).
 
 Missions the AI never issues: espionage, trade missions (Great Merchants lightbulb, join or start
-golden ages instead), air missions, ranged attacks. It pillages only for a Raiders leader
-(`traits.rs`), in a crusade (`crusade.rs`) and with barbarian ships (`warships::barbarian`); its
+golden ages instead), air missions, ranged attacks. Its
 fleets blockade by holding and closing seas (`warships::play`, docs/NAVAL.md), not by a mission.
 Every unit of the AI takes its career (`units::promotion_value`: among the unit's own offers, what
 few of its stack have, what its stats gain from the growth, and the spells a sphere opens; ships and

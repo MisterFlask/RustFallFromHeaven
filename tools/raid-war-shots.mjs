@@ -12,8 +12,6 @@
 //   relation.png        raid-war-on: the row with the relation and its counts
 //   trade.png           raid-war-on: the trade screen's line and its peace
 //   city-attack.png     raid-war-on: the question of a move onto the city
-//   pillage-button.png  raid-war-on: Pillage offered, its line `Declares war on the ...`
-//   pillage-ask.png     raid-war-on: the Pillage's question
 //   bombard-ask.png     raid-war-on: the Bombard's question
 //   over-cap.png        raid-war-over: the end-turn question
 //   raided.png          raid-war-raided: the leader's declaration with its line
@@ -178,13 +176,8 @@ async function shotsOn(browser, bin, saves) {
       await page.keyboard.press("Escape");
       await sleep(600);
     }
-    if (want("pillage")) {
+    if (want("bombard")) {
       await selectUnits(page, st.units.slice(0, 3));
-      const pillage = '#unit-panel button.action[data-kind="mission"][data-type="MISSION_PILLAGE"]:not([disabled])';
-      await until(() => page.evaluate((s) => !!document.querySelector(s), pillage), "the pillage order, enabled", 20000);
-      await hover(page, pillage, { tip: false });
-      await crop(page, [pillage, "#unit-panel .iso-desc-one.shown"], "pillage-button.png", { maxW: 700 });
-      await unhover(page, pillage);
       // Each order's question (the order is not given: Cancel).
       const ask = async (sel, re, name) => {
         await page.click(sel);
@@ -199,7 +192,6 @@ async function shotsOn(browser, bin, saves) {
         await sleep(600);
         await page.evaluate(() => document.getElementById("shot-modal")?.removeAttribute("id"));
       };
-      await ask(pillage, /Pillaging here declares war on/, "pillage-ask.png");
       const bombard = '#unit-panel button.action[data-kind="mission"][data-type="MISSION_BOMBARD"]:not([disabled])';
       await until(() => page.evaluate((s) => !!document.querySelector(s), bombard), "the bombard order, enabled", 20000);
       await ask(bombard, /Bombarding .* declares war on/, "bombard-ask.png");
@@ -302,7 +294,7 @@ async function main() {
   const browser = await pw.chromium.launch(chromiumLaunch(!!args.gpu));
   try {
     if (want("declare")) await shotsDeclare(browser, bin, saves);
-    if (want("relation") || want("pillage") || want("city") || want("trade")) await shotsOn(browser, bin, saves);
+    if (want("relation") || want("bombard") || want("city") || want("trade")) await shotsOn(browser, bin, saves);
     if (want("over")) await shotsOver(browser, bin, saves);
     if (want("raided")) await shotsRaided(browser, bin, saves);
     if (want("ended")) await shotsEnded(browser, bin, saves);

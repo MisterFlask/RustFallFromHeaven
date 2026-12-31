@@ -315,7 +315,7 @@ class Closure:
             if r.get("goody") or r.get("unique") or r.get("appearance_probability") or r.get("tiles_per_goody"):
                 add(i, "on the map from the start")
             add(r.get("improvement_upgrade"), "grown from " + i, (i,))
-            add(r.get("improvement_pillage"), "pillaged " + i, (i,))
+            add(r.get("improvement_pillage"), "what is left of " + i, (i,))
             add(r.get("bonus_convert"), "made by " + i, (i,))
         for r in T["bonuses"]:
             if any(r.get(k) for k in ("terrain_booleans", "feature_terrain_booleans", "feature_booleans", "const_appearance")):

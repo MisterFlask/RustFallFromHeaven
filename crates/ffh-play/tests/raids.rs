@@ -1,7 +1,6 @@
 //! Raids as the human sees and commands them (docs/RAIDS.md, section 8; the protocol in
 //! docs/HUMAN.md): the unit panel's `Raid <city>` (enabled with its take and calculation, or
-//! disabled with the rules' reason) and `Stop raiding`, the army's station, the pillage order
-//! refused on fields with its reason, a raided city's `raid` for both sides and its owner's
+//! disabled with the rules' reason) and `Stop raiding`, the army's station, a raided city's `raid` for both sides and its owner's
 //! `sally`, and `city_sally`; on the staged saves (`stage raid-order|raid-overrun|raid-contested`).
 
 use std::sync::Arc;
@@ -117,17 +116,6 @@ fn the_raid_order_is_offered_taken_and_ended_from_the_unit_panel() {
     let (ht, ct) = (s.g.players[s.human].team, s.g.city_team(city));
     s.g.team_make_peace(ht, ct, false);
     assert!(army_action(&s, &units, "raid").is_none());
-    std::fs::remove_dir_all(root).ok();
-}
-
-#[test]
-fn pillage_on_fields_is_shown_disabled_with_the_reason() {
-    let (s, st, root) = staged("raid-order");
-    let units: Vec<UnitId> = st.req("units").unwrap();
-    let pillage = Json::idx(MissionType::MISSION_PILLAGE);
-    let p = actions(&s, &units).into_iter().find(|a| a.get("kind").and_then(Json::as_str) == Some("mission") && a.get("mission") == Some(&pillage)).expect("the pillage order");
-    assert_eq!(p.get("enabled").and_then(Json::as_bool), Some(false));
-    assert_eq!(text(&p, "why"), "Fields are raided, not pillaged.");
     std::fs::remove_dir_all(root).ok();
 }
 

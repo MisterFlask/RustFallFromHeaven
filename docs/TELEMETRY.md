@@ -37,7 +37,7 @@ A 300-turn mixed game writes about 0.5 MB of events.
 
 The autopsy's facts (`battle`, `city_fell`, `civ_died` events and the `army` census counts) and
 the naval facts (the `sea*`, `ship_built*` and `hammers` counts; the `naval_first`, `sea_fight`,
-`unload`, `trip`, `sea_pillage`, `geo` and `coast` events) are described in docs/AUTOPSY.md.
+`unload`, `trip`, `geo` and `coast` events) are described in docs/AUTOPSY.md.
 
 **Counts** (`players.<p>.counts.<category>.<key> = [count, sum]`):
 

@@ -72,7 +72,6 @@
       "military_happiness": true,
       "military_support": true,
       "military_production": true,
-      "pillage": true,
       "unit_ais": {"UNITAI_RESERVE": true},
       "not_unit_ais": {"UNITAI_WORKER": true},
       "cost": -1,

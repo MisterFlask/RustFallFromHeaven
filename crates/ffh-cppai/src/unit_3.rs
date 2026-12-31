@@ -1650,13 +1650,6 @@ impl Cai {
             value += temp / 8;
         }
 
-        temp = pi.pillage_change;
-        if is(A::UNITAI_PILLAGE) || is(A::UNITAI_ATTACK_SEA) || is(A::UNITAI_PIRATE_SEA) {
-            value += temp / 4;
-        } else {
-            value += temp / 16;
-        }
-
         temp = pi.upgrade_discount;
         value += temp / 16;
 

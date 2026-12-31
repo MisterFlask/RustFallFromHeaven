@@ -849,7 +849,6 @@ function keysTable() {
     ["G then click, Alt+R", "go to a plot (Shift-click: add waypoints, sent when Shift is released) / build a route to it"],
     ["R, I, M, …", "the worker's builds: road, farm, mine, … (each button shows its key)"],
     ["L / U / Shift+U", "load / unload / unload all"],
-    ["Shift+P", "pillage"],
     ["Del / Backspace", "delete the units (asks first) / cancel the orders"],
     ["Screens", ""],
     ["F1 / F2 / F3 / F4", "cities / finances (the sliders) / civics / diplomacy and trade"],

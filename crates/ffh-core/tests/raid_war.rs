@@ -1,5 +1,5 @@
 //! The raid war (docs/RAIDS.md, section 13): declaring, the cascade's kind, the refusals (no city
-//! attacked, bombarded, struck, besieged or entered; no pillage), no war weariness, the cap at a
+//! attacked, bombarded, struck, besieged or entered), no war weariness, the cap at a
 //! turn's end and what counts in it, the quiet end and its truce, escalation by a declaration,
 //! peace, saves; on situations built by hand on a flat map.
 
@@ -8,7 +8,7 @@ use ffh_core::ffh::spell_unmet::{Sought, SpellUnmet};
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::map::{Map, MapInitData};
-use ffh_core::raid_war::{RaidSide, WarKind, RAID_NO_CITY, RAID_NO_PILLAGE};
+use ffh_core::raid_war::{RaidSide, WarKind, RAID_NO_CITY};
 use ffh_core::setup::GameSetup;
 use ffh_core::team::diplomacy::WarRefusal;
 use ffh_core::unit::{MissionRefusal, SpellRefusal};
@@ -287,75 +287,6 @@ fn nobody_besieges() {
     w.g.team_declare_war(w.t[0], w.t[1], false, None);
     assert_eq!(w.g.city_besiegers(w.city).len(), 4);
     assert!(w.g.city_is_besieged(w.city));
-}
-
-#[test]
-fn a_raid_pillages_nothing() {
-    let mut w = world();
-    let d = w.g.d;
-    let fort = d.t::<ImprovementType>("IMPROVEMENT_FORT");
-    let road = d.t::<RouteType>("ROUTE_ROAD");
-    let (a, b) = (w.at(15, 5), w.at(14, 6));
-    w.g.plot_set_improvement_type(a, Some(fort));
-    w.g.plot_set_route_type(b, Some(road), false);
-    w.raid();
-    let u = w.unit(w.p[0], "UNIT_AXEMAN", 15, 5);
-    let v = w.unit(w.p[0], "UNIT_AXEMAN", 14, 6);
-    assert!(!w.g.unit_can_pillage(u, a) && !w.g.unit_can_pillage(v, b));
-    assert_eq!(w.g.unit_pillage_refusal(u, a), Some(RAID_NO_PILLAGE));
-    assert_eq!(w.g.unit_pillage_reason(v, b), Some(MissionRefusal::RaidWarPillage));
-    assert!(!w.g.unit_pillage(u));
-    assert_eq!(w.g.map.plots[a].improvement_type, Some(fort));
-    w.g.team_declare_war(w.t[0], w.t[1], false, None);
-    assert!(w.g.unit_can_pillage(u, a));
-    assert_eq!(w.g.unit_pillage_refusal(u, a), None);
-}
-
-#[test]
-fn a_pillage_the_raid_alone_refuses_asks_for_the_war() {
-    let mut w = world();
-    let d = w.g.d;
-    let (fort, farm) = (d.t::<ImprovementType>("IMPROVEMENT_FORT"), d.t::<ImprovementType>("IMPROVEMENT_FARM"));
-    let road = d.t::<RouteType>("ROUTE_ROAD");
-    let (a, b, field, own, third) = (w.at(15, 5), w.at(14, 6), w.at(12, 5), w.at(32, 5), w.at(22, 5));
-    for q in [a, own, third] {
-        w.g.plot_set_improvement_type(q, Some(fort));
-    }
-    w.g.plot_set_route_type(b, Some(road), false);
-    w.g.plot_set_improvement_type(field, Some(farm));
-    assert!(w.g.plot_is_fields(field));
-    w.raid();
-    let u = w.unit(w.p[0], "UNIT_AXEMAN", 15, 5);
-    let v = w.unit(w.p[0], "UNIT_AXEMAN", 14, 6);
-    let f = w.unit(w.p[0], "UNIT_AXEMAN", 12, 5);
-    let o = w.unit(w.p[0], "UNIT_AXEMAN", 32, 5);
-    let x = w.unit(w.p[0], "UNIT_AXEMAN", 22, 5);
-    // The other side's improvement and road: the raid war alone refuses; the rules still refuse.
-    assert_eq!(w.g.unit_pillage_asks_war(u, a), Some(w.t[1]));
-    assert_eq!(w.g.unit_pillage_asks_war(v, b), Some(w.t[1]));
-    assert!(!w.g.unit_can_pillage(u, a) && !w.g.unit_can_pillage(v, b));
-    assert_eq!(w.g.unit_pillage_refusal(u, a), Some(RAID_NO_PILLAGE));
-    assert_eq!(w.g.unit_pillage_reason(u, a), Some(MissionRefusal::RaidWarPillage));
-    // No moves left: no question (the pillage would do nothing).
-    let full = w.g.unit_max_moves(u);
-    w.g.units[u].moves = full;
-    assert_eq!(w.g.unit_pillage_asks_war(u, a), None);
-    w.g.units[u].moves = 0;
-    // Fields without a road: the fields' reason, as in a war; no question.
-    assert_eq!(w.g.unit_pillage_asks_war(f, field), None);
-    assert_eq!(w.g.unit_pillage_refusal(f, field), Some("Fields are raided, not pillaged."));
-    assert_eq!(w.g.unit_pillage_reason(f, field), Some(MissionRefusal::Fields));
-    // Our own land, and a land at peace: no question.
-    assert_eq!(w.g.unit_pillage_asks_war(o, own), None);
-    assert_eq!(w.g.unit_pillage_asks_war(x, third), None);
-    assert!(!w.g.unit_can_pillage(x, third));
-    // At war: no question, the pillage goes.
-    w.g.team_declare_war(w.t[0], w.t[1], false, None);
-    assert_eq!(w.g.unit_pillage_asks_war(u, a), None);
-    assert_eq!(w.g.unit_pillage_refusal(f, field), Some("Fields are raided, not pillaged."));
-    assert!(w.g.unit_can_pillage(u, a));
-    assert!(w.g.unit_pillage(u));
-    assert_ne!(w.g.map.plots[a].improvement_type, Some(fort));
 }
 
 #[test]

@@ -309,6 +309,13 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   gives +50% production (+100%). The Standing Stones take Ivory instead of Incense, which came too
   late to help, and the Heron Throne takes Fish beside Marble. The interface shows which of them the
   player has connected or in its borders.
+- **No pillaging** (2026-12-31, the owner's request: raiding was meant to replace it; docs/RAIDS.md, section 7). The
+  Pillage mission is gone, with its gold (`pillage_gold`, the promotions' `pillage_change`), the units' `pillage`
+  flag, the patrolling ships' interception of a pillager, and the raid war's question about it. So ships no longer
+  destroy sea improvements (they Patrol), barbarians wreck no roads or forts, the Scorched Host's pillaging ignites
+  no Flames, and an enemy cannot end a Trading Post's claim by pillaging it. Hidden still ends with a fight or a spell.
+  Events, air bombs, Sabotage, and units with `auto_raze` still destroy improvements. The traits' `pillaging_gold` is
+  `raid_gold_modifier`: the gold of raids. A saved game loads; a Pillage under way is skipped.
 - **Raids pay double** (2026-12-31, the owner's request; `RAID_GOLD_PERCENT` 200, docs/RAIDS.md, section 5). The
   raiders gain 2 gold for each production and commerce the city loses, not 1; the city loses no more than
   before, and the Raiders trait doubles it again. Why: an average city at turn 100 paid about 13 gold a turn, little
@@ -317,7 +324,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   `TRAIT_RAIDERS` has `gold_from_kill` 3: 3 gold for each enemy unit its units kill, except animals, on
   top of a unit's own `gold_from_combat`; and `raid_war_squads` 2: its side of a raid war may have 4
   squads on the other's land at the end of a turn, not 2, before it becomes a war (docs/RAIDS.md, 13.5).
-  Why: the trait's gold came only from raids and pillaging, and its leaders are in few raids before turn
+  Why: the trait's gold came only from raids and pillaging then, and its leaders are in few raids before turn
   100. 5 gold a kill measured a little better than none (docs/AI_LOG.md, "What Defender and Raiders are
   worth"); the owner chose 3 to start with.
 - **Arcane gives commerce on tiles with mana** (2026-12-28, the owner's request). `TRAIT_ARCANE` has
@@ -963,7 +970,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   oldest route's caravan only). The Great Merchant's trade mission reads 25%
   (`TRADE_MISSION_PERCENT`) of one caravan's pay of a route from the city to the capital (plot
   distance, growth 0) in place of the old profit, so its gold stays about where FFH2's was.
-- **Raids; fields are not pillaged** (the owner's design, 2026-11-21; docs/RAIDS.md,
+- **Raids** (the owner's design, 2026-11-21; docs/RAIDS.md,
   `crates/ffh-core/src/raid.rs`). A land army at war on an enemy city's countryside may take the
   standing Raid order (`Station::Raid`): its moves end and its
   units do not besiege the city. At the end of the city owner's turn its guard (garrison and army
@@ -972,15 +979,13 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   city in the fields (open ground, no terrain or fortification terms, no moves or attack spent,
   nobody advances); raiders that lose are pushed back and their orders end. Raiders left take
   50% of the city's production and commerce (10% when every raiding plot was sallied against) as
-  gold, split between the armies, raised by the pillage gold modifier; 5 overrun turns strip the
-  countryside for 15 turns. A field (an improvement marked `field` in `improvements.jsonc`, or
-  what it grows into) on a city's countryside can no longer be pillaged (its road still can).
+  gold, split between the armies, raised by the raid gold modifier; 5 overrun turns strip the
+  countryside for 15 turns.
 - **The raid war: a limited war** (the owner's design, 2026-11-28; docs/RAIDS.md, section 13,
   `crates/ffh-core/src/raid_war.rs`). Besides a war (of conquest) a team may declare a raid war
   (`team_declare_raid`): a war with a flag, in which no city of the other side is attacked,
-  engaged, bombarded, struck from range, besieged or entered (no city changes hands), nothing is
-  pillaged on the other side's land, and no war weariness accrues. A player's order the raid war
-  alone refuses (an attack or a move onto such a city, a pillage of the other side's land; a
+  engaged, bombarded, struck from range, besieged or entered (no city changes hands), and no war weariness accrues. A player's order the raid war
+  alone refuses (an attack or a move onto such a city; a
   bombard of such a city **(default)**) asks to declare war instead, then goes on (2026-11-29). More than `RAID_WAR_SQUADS` (2)
   squads of a side on the other's land at the end of its turn make it a war declared by that
   side; a war declared on it does too. It ends with a peace treaty, or after
@@ -1539,7 +1544,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   may enter water in boats without a transport. It moves one water plot a turn (the Lanun two), landing ends its
   moves, it defends with strength 1 and no modifier (no first strikes, withdrawal or defensive
   strike), cannot attack or enter a plot with an enemy unit or city, cannot attack onto water from
-  land, does not heal, fortify, cast, build, pillage or found, sees 1 plot (a land unit at sea,
+  land, does not heal, fortify, cast, build or found, sees 1 plot (a land unit at sea,
   carried or not), and is never captured. FFH2 let only a human's land unit step onto its ship at
   sea. *Wear*: a player's warship
   outside a port city of its team for more than 10 of its owner's turn starts loses 5% strength a
@@ -1741,7 +1746,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   changes no worker. A governed city's governor trains no Worker or Work Boat: they are the
   player's empire orders (docs/GOVERNORS.md). Soldiers build nothing, as in FFH2: the Wonders'
   builds (Siege Lines, Canals, the Trading Post) are workers' builds.
-  Fields (the improvements marked `field`) are raided through their city, not pillaged: see the
+  Fields (the improvements marked `field`) are raided through their city: see the
   Raids entry above. Save format 69 (the crews' state removed).
 
 - **The decks / True Wonders** (docs/CARDS.md, docs/STRONGHOLD_WONDERS.md):
@@ -1820,7 +1825,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
       unless it is in the land of a civilization at war with them, and cannot defend there. The
       Frontier Charter: workers build a Trading Post outside every border, 3 plots or more from
       every city; its plot and the land around it are the builder's territory whatever the culture,
-      until it is pillaged. Dome of the Second Sky: its holder's team sees every mana plot, unique
+      until it is destroyed. Dome of the Second Sky: its holder's team sees every mana plot, unique
       feature, goody hut and lair that spawns units (not Dungeons or Ship Wrecks); recon units trained there have +1 sight. Tower of Storms: the
       Weather Engine ritual (300, repeatable) spends each completion on a Blizzard (no healing, a
       move less), a Storm (Shoot and Bombard deal half damage) or a Fog (no Shoot in a battle's

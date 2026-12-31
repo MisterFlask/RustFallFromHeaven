@@ -39,7 +39,7 @@ A sentence marked *Note* is Claude's reading of a rule or of its consequence, no
 | Two ways to grow | the other governments grow through vassals | leaning; nothing ties them to vassals yet | 4 |
 | Workers | worker units return for every civilization | built 2026-11-28 | 5 |
 | Workers | no work crews as a mechanic for some civics only | built 2026-11-28 | 5 |
-| Workers | fields stay raided through the city, not pillaged | built 2026-11-28 | 5 |
+| Workers | fields stay raided through the city | built 2026-11-28 | 5 |
 | Workers | soldiers stop building roads and forts | built 2026-11-28 | 5 |
 | Automation | under City States and Aristocracy the player's workers are automated, run by the AI as an AI player's are | built 2026-11-28 | 6 |
 | Automation | if the AI uses those civics badly, that is fixed later | decided | 6 |
@@ -160,8 +160,8 @@ workers the human then moved by hand. Section 6 answers the second half.
 
 ### 5.1 Kept from what was built since
 
-- **Fields are raided through their city, not pillaged** (docs/RAIDS.md, section 7). **Decided**:
-  "pillaging has always been annoying". The raid rules do not depend on who improves the land: a
+- **Fields are raided through their city** (docs/RAIDS.md, sections 2 and 7), and since 2026-12-31 nothing is
+  pillaged. **Decided**: "pillaging has always been annoying". The raid rules do not depend on who improves the land: a
   field is an improvement marked `field` in `improvements.jsonc`, or what such an improvement grows
   into (docs/WORKS.md, "Fields").
 
@@ -350,12 +350,12 @@ full):
 - **The cap is counted at the end of a side's turn,** and the side over it is the side that
   declared the war. The player is asked before ending such a turn (`Declare war`, `Cancel`).
 - **The orders a raid war does not allow** are attacking, entering or bombarding a city of the
-  other side, and pillaging its land. Each is offered and says that it declares war; giving it
+  other side. Each is offered and says that it declares war; giving it
   asks (`Declare war`, `Cancel`), and on yes the raid war becomes a war and the order is carried
   out. The question is asked only when the raid war is all that stands in the order's way.
-  Fields are refused as in a war. With no moves left a Pillage or a Bombard is shown disabled
+  With no moves left a Bombard is shown disabled
   with `has no moves left.`, where a war takes the order and carries it out next turn: here a
-  yes would declare the war a turn before the pillage. An order queued behind others asks at
+  yes would declare the war a turn before the bombard. An order queued behind others asks at
   once and is carried out when its turn comes.
 - **A squad at the cap** is as many units of one player on one plot as its squads hold (3, 4 with
   Warfare, 5 with Military Strategy), whatever armies they are in: at 5, 6 units on a plot are 2
@@ -621,7 +621,7 @@ Kept: the minor leaders; the perk traits in the data.
    cities worth it (4).
 6. The raid war (8) was built on defaults: open only where one should change. Among them, the
    victim's escalation costs nothing beyond a declared war's memory, and the orders that ask to
-   declare war are pillage and bombardment beside those onto a city.
+   declare war are a bombardment beside those onto a city.
 7. Forming a vassal at a capture and the puppet's capitulation (9) were built on defaults: open
    only where one should change. A vassal of another civilization is not offered.
 8. The research discount for technologies known civilizations hold (10): still in the rules, up to

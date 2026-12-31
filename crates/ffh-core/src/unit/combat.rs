@@ -1877,47 +1877,6 @@ impl Game {
         best_unit
     }
 
-    /// C++ `CvUnit::bestSeaPillageInterceptor` (CvUnit.cpp:9951-10001).
-    pub fn unit_best_sea_pillage_interceptor(&self, u: UnitId, pillager: UnitId, min_odds: i32) -> Option<UnitId> {
-        let mut best_unit: Option<UnitId> = None;
-        let team = self.unit_get_team(u);
-        let (pillager_x, pillager_y) = (self.units[pillager].x, self.units[pillager].y);
-        let pillager_area = self.unit_area(pillager);
-
-        for dx in -1..=1 {
-            for dy in -1..=1 {
-                let Some(loop_plot) = self.plot_xy(pillager_x, pillager_y, dx, dy) else {
-                    continue;
-                };
-
-                for &loop_unit in &self.map.plots[loop_plot].units {
-                    if self.unit_area(loop_unit) != pillager_area {
-                        continue;
-                    }
-                    if self.unit_is_invisible(loop_unit, team, true) {
-                        continue;
-                    }
-                    if !self.unit_is_enemy(u, Some(self.unit_get_team(loop_unit)), None) {
-                        continue;
-                    }
-                    if self.unit_get_domain_type(loop_unit) != DomainType::DOMAIN_SEA {
-                        continue;
-                    }
-                    if self.groups[group_of(self, loop_unit)].activity_type != ActivityType::ACTIVITY_PATROL {
-                        continue;
-                    }
-                    if (best_unit.is_none() || self.unit_is_better_defender_than(loop_unit, best_unit, Some(u)))
-                        && self.get_combat_odds(pillager, loop_unit) < min_odds
-                    {
-                        best_unit = Some(loop_unit);
-                    }
-                }
-            }
-        }
-
-        best_unit
-    }
-
     /// C++ `CvUnit::getAttackPlot` (CvUnit.cpp:11904-11907).
     pub fn unit_get_attack_plot(&self, u: UnitId) -> Option<PlotIdx> {
         let unit = &self.units[u];

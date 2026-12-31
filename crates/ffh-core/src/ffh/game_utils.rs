@@ -2,7 +2,7 @@
 //! USE_CANNOT_DO_CIVIC, USE_CANNOT_CONSTRUCT, USE_CANNOT_RESEARCH,
 //! USE_GET_BUILDING_COST_MOD, USE_CAN_BUILD, USE_CANNOT_TRAIN, USE_ON_UNIT_CREATED.
 //! The DLL also calls some CvGameUtils functions unconditionally; those whose FFH2
-//! Python contains rules logic are ported here too: doPillageGold, doCityCaptureGold,
+//! Python contains rules logic are ported here too: doCityCaptureGold,
 //! getExperienceNeeded, cannotCreate, calculateScore, isVictoryTest. All remaining
 //! hooks are disabled or return "use default" in FFH2, so the C++ default behaviour
 //! applies and they are not called.
@@ -226,19 +226,6 @@ impl Game {
             .find(|&(name, _)| d.ty::<UnitType>(name) == Some(unit))
             .and_then(|(_, option)| d.ty::<GameOptionType>(option))
             .filter(|&o| self.is_option(o))
-    }
-
-    /// `doPillageGold(pPlot, pUnit)` (always called by `CvUnit::pillage`).
-    pub fn py_do_pillage_gold(&mut self, plot: PlotIdx, u: UnitId) -> i32 {
-        let imp = match self.map.plots[plot].improvement_type {
-            Some(i) => i,
-            None => return 0,
-        };
-        let pg = self.d.improvements[imp].pillage_gold;
-        let mut gold = self.soren_rand_num(pg, "Pillage Gold 1");
-        gold += self.soren_rand_num(pg, "Pillage Gold 2");
-        gold += py_div(self.units[u].pillage_change * gold, 100);
-        gold
     }
 
     /// `doCityCaptureGold(pOldCity)` (always called by `CvPlayer::acquireCity`).

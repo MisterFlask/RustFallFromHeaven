@@ -42,7 +42,7 @@ pub struct TraitInfo {
     /// -1 = no limit. 0 if the tag is absent: the constructor's -1 is overwritten by
     /// `GetChildXmlValByName`'s default (every FFH2 trait sets the tag).
     pub max_cities: i32,
-    pub pillaging_gold: i32,
+    pub raid_gold_modifier: i32,
     pub starting_gold: i32,
     pub summon_duration: i32,
     pub upgrade_cost_modifier: i32,
@@ -150,7 +150,7 @@ pub fn read_trait(rd: &Rd) -> TraitInfo {
         sprawling: rd.bool("sprawling"),
         free_xp_from_combat: rd.int("free_xp_from_combat"),
         max_cities: rd.int("max_cities"),
-        pillaging_gold: rd.int("pillaging_gold"),
+        raid_gold_modifier: rd.int("raid_gold_modifier"),
         starting_gold: rd.int("starting_gold"),
         summon_duration: rd.int("summon_duration"),
         upgrade_cost_modifier: rd.int("upgrade_cost_modifier"),

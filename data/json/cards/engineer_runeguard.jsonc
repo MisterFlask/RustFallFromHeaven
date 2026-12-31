@@ -48,7 +48,6 @@
       "military_happiness": true,
       "military_support": true,
       "military_production": true,
-      "pillage": true,
       "unit_ais": {"UNITAI_ATTACK": true, "UNITAI_ATTACK_CITY": true, "UNITAI_COUNTER": true, "UNITAI_CITY_DEFENSE": true},
       "prereq_tech": "TECH_CARD_RUNEGUARD",
       "cost": 130,

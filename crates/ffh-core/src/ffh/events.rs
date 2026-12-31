@@ -942,11 +942,6 @@ impl Game {
     /// `unitPromoted` -> `onUnitPromoted`: logging only.
     pub fn ev_unit_promoted(&mut self, _u: UnitId, _promotion: PromotionType) {}
 
-    /// `unitPillage` -> `onUnitPillage`: the Scorched Host ignites Flames on pillaged tiles.
-    pub fn ev_unit_pillage(&mut self, u: UnitId, _improvement: Option<ImprovementType>, _route: Option<RouteType>, _p: PlayerId) {
-        new_civs_2::scorched_on_pillage(self, u);
-    }
-
     /// `unitSpreadReligionAttempt` -> `onUnitSpreadReligionAttempt`: does nothing.
     pub fn ev_unit_spread_religion_attempt(&mut self, _u: UnitId, _religion: ReligionType, _success: bool) {}
 

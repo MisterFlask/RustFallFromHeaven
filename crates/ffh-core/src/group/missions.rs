@@ -513,12 +513,6 @@ impl Game {
                     }
                 }
 
-                MissionType::MISSION_PILLAGE => {
-                    if self.unit_can_pillage(loop_unit, plot) {
-                        return true;
-                    }
-                }
-
                 MissionType::MISSION_SABOTAGE => {
                     if self.unit_can_sabotage(loop_unit, plot, test_visible) {
                         return true;
@@ -756,7 +750,6 @@ impl Game {
                 | MissionType::MISSION_AIRBOMB
                 | MissionType::MISSION_BOMBARD
                 | MissionType::MISSION_RANGE_ATTACK
-                | MissionType::MISSION_PILLAGE
                 | MissionType::MISSION_SABOTAGE
                 | MissionType::MISSION_DESTROY
                 | MissionType::MISSION_STEAL_PLANS
@@ -846,12 +839,6 @@ impl Game {
 
                         MissionType::MISSION_RANGE_ATTACK => {
                             if self.unit_range_strike(u, data1, data2) {
-                                action = true;
-                            }
-                        }
-
-                        MissionType::MISSION_PILLAGE => {
-                            if self.unit_pillage(u) {
                                 action = true;
                             }
                         }
@@ -1138,7 +1125,6 @@ impl Game {
                     | MissionType::MISSION_AIRBOMB
                     | MissionType::MISSION_BOMBARD
                     | MissionType::MISSION_RANGE_ATTACK
-                    | MissionType::MISSION_PILLAGE
                     | MissionType::MISSION_SABOTAGE
                     | MissionType::MISSION_DESTROY
                     | MissionType::MISSION_STEAL_PLANS
@@ -1220,7 +1206,6 @@ impl Game {
                             | MissionType::MISSION_AIRBOMB
                             | MissionType::MISSION_BOMBARD
                             | MissionType::MISSION_RANGE_ATTACK
-                            | MissionType::MISSION_PILLAGE
                             | MissionType::MISSION_SABOTAGE
                             | MissionType::MISSION_DESTROY
                             | MissionType::MISSION_STEAL_PLANS

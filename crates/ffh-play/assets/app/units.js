@@ -1571,8 +1571,8 @@ function sectionActions(actions, test) {
 
 /** An action's help text (markup): a spell's, a promotion's, a build's or a mission's; first, for
  *  a disabled action of any kind that says why (`why`: a card's missing needs, no valid target, a
- *  refused Raid order, a pillage on fields), the reason; then, for an order that declares war
- *  (`war`: a Pillage or a Bombard in a raid war, docs/RAIDS.md 13.14), its line (`help`) as a
+ *  refused Raid order), the reason; then, for an order that declares war
+ *  (`war`: a Bombard in a raid war, docs/RAIDS.md 13.14), its line (`help`) as a
  *  warning. */
 function helpOf(a) {
   const why = !a.enabled && a.why ? `[COLOR_NEGATIVE_TEXT]${a.why}[COLOR_REVERT]` : "";

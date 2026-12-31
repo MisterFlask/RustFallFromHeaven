@@ -2,7 +2,7 @@
 //!
 //! **Which attacks are engagements.** [`Game::engage_applies`]: the attacker is a land unit (one
 //! carried on a transport counts: an amphibious attack) and the target plot is land. Ships against
-//! ships, the sea-pillage interceptor and air units keep the duel. Engagement combat is the game's
+//! ships and air units keep the duel. Engagement combat is the game's
 //! land combat, not an option (the owner's decision, 2026-11-03: `GAMEOPTION_ENGAGEMENTS` is gone).
 
 use ffh_data::*;

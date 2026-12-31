@@ -52,7 +52,6 @@
       "military_happiness": true,
       "military_support": true,
       "military_production": true,
-      "pillage": true,
       "mechanized": true,
       "unit_ais": {"UNITAI_ATTACK": true, "UNITAI_ATTACK_CITY": true},
       "prereq_tech": "TECH_CARD_SIEGE_COLOSSUS",

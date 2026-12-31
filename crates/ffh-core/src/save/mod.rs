@@ -326,10 +326,12 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   who study there (`Game::take_civilization_gifts`).
 /// - 122: `Player::sidar` and `City::shades` (`crate::sidar`), empty in an older save: Shades settled
 ///   before it count as great people.
+/// - 123: pillaging is gone: `Unit::pillage_change`, and the mission (`MISSION_GONE_123`), which an
+///   older save's units skip instead.
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 122;
+pub const FORMAT_VERSION: u32 = 123;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -451,6 +453,9 @@ const TYPES_NEW_120: [&str; 1] = ["TRAIT_EXILE"];
 /// The types format 121 added (docs/PORTING.md, the Grigori's Adventurers and the Illians' snow).
 const TYPES_NEW_121: [&str; 2] = ["PROMOTION_METTLE", "PROMOTION_WINTERS_WRATH"];
 
+/// The mission format 123 took out, and the number it had: Pillage.
+pub(crate) const MISSION_GONE_123: (usize, &str) = (18, "MISSION_PILLAGE");
+
 /// The ritual format 107 took out, and the number it had: The Draw.
 const PROJECT_GONE_107: (usize, &str) = (14, "PROJECT_THE_DRAW");
 
@@ -483,7 +488,7 @@ fn added_since(d: &GameData, name: &str, version: u32) -> bool {
 }
 
 /// The fingerprint a save of format `version` has with this data: the names later formats changed,
-/// as they were (121: Mettle, Winter's Wrath, and the wild gates; 120: Exile; 118: the event civilizations; 116: the Armageddon events; 111 and 109: the roles;
+/// as they were (123: Pillage; 121: Mettle, Winter's Wrath, and the wild gates; 120: Exile; 118: the event civilizations; 116: the Armageddon events; 111 and 109: the roles;
 /// 110: the goblins; 107: The Draw and the Endless Winter; 103: Hidden Nationality's end).
 fn data_fingerprint_at(d: &GameData, version: u32) -> Vec<FingerprintEntry> {
     let mut v = data_fingerprint(d);
@@ -496,6 +501,11 @@ fn data_fingerprint_at(d: &GameData, version: u32) -> Vec<FingerprintEntry> {
         BuildingType::CLASS, BuildingClassType::CLASS, SpellType::CLASS, TraitType::CLASS,
     ].contains(&e.0.as_str())) {
         let names: Vec<_> = d.reg.names_of(&e.0).iter().filter(|n| !added_since(d, n, version)).collect();
+        (e.1, e.2) = (names.len() as u32, fnv1a(names.iter().map(|s| s.as_bytes())));
+    }
+    for e in v.iter_mut().filter(|e| e.0 == MissionType::CLASS) {
+        let mut names: Vec<&str> = d.reg.names_of(&e.0).iter().map(|s| &**s).collect();
+        names.insert(MISSION_GONE_123.0, MISSION_GONE_123.1);
         (e.1, e.2) = (names.len() as u32, fnv1a(names.iter().map(|s| s.as_bytes())));
     }
     if version >= 107 {
@@ -2191,6 +2201,26 @@ mod tests {
         }
     }
 
+    /// Format 123 took out the Pillage mission: the missions after it move down, and one queued is skipped.
+    #[test]
+    fn a_format_122_save_keeps_its_missions_without_pillage() {
+        let mut g = small_game(5);
+        let grp = g.groups.ids()[0];
+        let mission = |mission_type| crate::structs::MissionData { mission_type, data1: 3, data2: 4, flags: 0, push_turn: 1 };
+        let queue = [MissionType::MISSION_MOVE_TO, MissionType::MISSION_BOMBARD, MissionType::MISSION_SABOTAGE, MissionType::MISSION_BUILD].map(mission);
+        g.groups[grp].mission_queue = queue.to_vec();
+        let old = Game::load(g.d, &legacy_save(&g, 122)).expect("an older save loads");
+        assert_eq!(old.groups[grp].mission_queue, queue);
+        assert!(old.save() == g.save(), "nothing else changed");
+        // The gone mission itself, as an older save wrote it.
+        let mut w = Writer::new();
+        mission(MissionType::from_usize(MISSION_GONE_123.0)).write(&mut w);
+        let bytes = w.into_bytes();
+        let mut r = Reader::new(&bytes);
+        r.version = 122;
+        assert_eq!(crate::structs::MissionData::read(&mut r).unwrap(), mission(MissionType::MISSION_SKIP));
+    }
+
     /// Format 122 added the Sidar's mist, their Shades due and a city's settled Shades: none before.
     #[test]
     fn a_format_121_save_loads_without_the_sidars_shades() {
@@ -2308,13 +2338,13 @@ mod tests {
     /// the others, and the layout, are the live builds' own ([`legacy_save`] cannot tell, as it
     /// writes what the loader expects).
     #[test]
-    fn an_older_fingerprint_changes_only_the_tables_that_grew() {
+    fn an_older_fingerprint_changes_only_the_tables_that_changed() {
         let d = ffh_data::global();
         let changed: Vec<String> =
             data_fingerprint(d).into_iter().zip(data_fingerprint_at(d, 109)).filter(|(now, old)| now != old).map(|(now, _)| now.0).collect();
         let mut want = [
             UnitType::CLASS, UnitClassType::CLASS, PromotionType::CLASS, VictoryType::CLASS, KeywordType::CLASS,
-            BuildingType::CLASS, BuildingClassType::CLASS, SpellType::CLASS, TraitType::CLASS,
+            BuildingType::CLASS, BuildingClassType::CLASS, SpellType::CLASS, TraitType::CLASS, MissionType::CLASS,
         ];
         want.sort();
         let mut changed: Vec<&str> = changed.iter().map(|s| s.as_str()).collect();

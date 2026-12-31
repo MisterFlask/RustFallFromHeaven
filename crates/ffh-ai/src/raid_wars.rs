@@ -1,5 +1,5 @@
 //! Raid wars (docs/RAIDS.md, section 13; docs/AI.md, "Raid wars"): a war with a flag in which no
-//! city is attacked, entered, besieged or pillaged, and at most `RAID_WAR_SQUADS` squads of each
+//! city is attacked, entered or besieged, and at most `RAID_WAR_SQUADS` squads of each
 //! side stand on the other's land at a turn's end (more makes it a war).
 //!
 //! What the AI does with one:

@@ -274,20 +274,16 @@ fn a_slave_builds_at_half_a_workers_rate() {
 }
 
 #[test]
-fn a_field_a_worker_builds_cannot_be_pillaged() {
+fn a_worker_builds_fields() {
     let mut w = world();
     w.tech(w.p0, "TECH_AGRICULTURE");
-    let (row, p0, p1) = (w.row, w.p0, w.p1);
+    let (row, p0) = (w.row, w.p0);
     let worker = w.unit(p0, "UNIT_WORKER", row[2]);
     w.build_out(worker, build("BUILD_FARM"));
     let d = w.g.d;
     let farm = d.t::<ImprovementType>("IMPROVEMENT_FARM");
     assert!(d.improvements[farm].field);
     assert!(w.g.plot_is_fields(row[2]));
-    w.war();
-    let raider = w.unit(p1, "UNIT_AXEMAN", row[2]);
-    assert!(!w.g.unit_can_pillage(raider, row[2]));
-    assert_eq!(w.g.unit_pillage_refusal(raider, row[2]), Some("Fields are raided, not pillaged."));
     // The fields: the land improvements of the workers' builds and what they grow into.
     for name in ["FARM", "MINE", "WORKSHOP", "LUMBERMILL", "WINDMILL", "PLANTATION", "QUARRY", "PASTURE", "CAMP", "WINERY", "COTTAGE", "HAMLET", "VILLAGE", "TOWN"] {
         assert!(w.g.improvement_is_fields(d.t::<ImprovementType>(&format!("IMPROVEMENT_{name}"))), "{name}");

@@ -356,7 +356,7 @@ fn agares_well_gives_the_chosen_mana_and_moves_the_counter() {
 }
 
 #[test]
-fn a_trading_post_claims_its_plots_until_it_is_pillaged() {
+fn a_trading_post_claims_its_plots_until_it_is_destroyed() {
     let (mut g, p, c) = game();
     let d = g.d;
     card(&mut g, p, "TECH_CARD_TRADING_POST");
@@ -406,7 +406,7 @@ fn a_trading_post_claims_its_plots_until_it_is_pillaged() {
             }
         }
     }
-    // Pillaged, the claim ends.
+    // Destroyed, the claim ends.
     g.plot_set_improvement_type(site, None);
     assert_eq!(g.map.plots[site].owner, None, "unowned again");
 }

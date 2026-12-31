@@ -18,7 +18,7 @@
 //! `embarked_moves_change` ways (`Game::plot_movement_cost`), it defends with strength
 //! `EMBARKED_STRENGTH` and no modifier, it cannot attack or enter a plot holding an enemy unit or
 //! city, and it does nothing but move, wait or be deleted (no healing, fortifying, casting,
-//! building, pillaging, founding; sight 1). Barbarians and animals never use boats.
+//! building, founding; sight 1). Barbarians and animals never use boats.
 //!
 //! **Wear.** A warship of a player counts its turn starts outside a port city of its team
 //! (`Unit::sea_turns`); beyond `SEA_WEAR_FREE_TURNS` its strength falls `SEA_WEAR_PERCENT` a turn,

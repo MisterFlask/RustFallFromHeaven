@@ -202,10 +202,9 @@ async function answerConfirm(c, confirm) {
       ]);
       return v ? answerYes(c, confirm) : null;
     }
-    case "raid_city":
-    case "raid_pillage": {
-      // An order the raid war refuses (docs/RAIDS.md, 13.14): onto a city of its other side, a
-      // Bombard of one, a Pillage of its land.
+    case "raid_city": {
+      // An order the raid war refuses (docs/RAIDS.md, 13.14): onto a city of its other side, or
+      // a Bombard of one.
       const body = [h("p.raid-city", confirm.text), ...warLines(confirm, ["KEYWORD_RAID_WAR"])];
       const v = await ask("Declare war?", body, [
         { label: "Declare war", value: true, primary: true, danger: true },

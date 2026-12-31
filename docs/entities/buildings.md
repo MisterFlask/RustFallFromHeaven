@@ -31,7 +31,7 @@ fighting in formation nothing (docs/SIEGES.md, docs/ENGAGEMENTS.md).
 
 **What it does.** Nothing for the city itself: every unit with the Golem promotion finished in the
 city gets the Hidden promotion (`ev_unit_built` in `crates/ffh-core/src/ffh/events.rs`): invisible
-to other teams, +1 first strike, lost as soon as the unit fights, pillages or casts. It never captures
+to other teams, +1 first strike, lost as soon as the unit fights or casts. It never captures
 (`never_capture`).
 
 **Playing it well.** Worth it only in the one city that trains the Luchuirp's golems, and only

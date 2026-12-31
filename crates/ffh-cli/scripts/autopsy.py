@@ -617,12 +617,6 @@ def analyse_naval(games):
                     elif e.get('left_port') is not None:
                         waits[grp[p]].append(e['left_port'] - e['start'])
                         waits['all'].append(e['left_port'] - e['start'])
-            elif k == 'sea_pillage':
-                victim = e.get('vs')
-                fights['pillage_by_' + ('barb' if e.get('barb') else 'civ')] += 1
-                fights['pillage_on_resource'] += bool(e.get('bonus'))
-                if victim in grp:
-                    add(victim, 'sea_pillaged')
             elif k == 'found' and p in grp and e.get('overseas'):
                 G['overseas_founded'] += 1
                 add(p, 'overseas_founded')
@@ -806,7 +800,7 @@ def print_naval(nav):
     row('  armed-ship-turns next to enemy city', lambda v, k: v.get('raid_near_enemy_city', 0))
     row('  armed-ship-turns on enemy sea resource', lambda v, k: v.get('raid_on_enemy_resource', 0))
     row('  armed-ship-turns blockading', lambda v, k: v.get('raid_blockading', 0))
-    row('  own sea improvements pillaged / lost', lambda v, k: '%d/%d' % (v.get('sea_pillaged', 0), v.get('sea_imp_lost', 0)))
+    row('  own sea improvements lost', lambda v, k: v.get('sea_imp_lost', 0))
     f = nav['fights']
     print('\n  naval fights (every duel with a sea unit or on water): %d' % f.get('n', 0))
     if f.get('n'):
@@ -816,9 +810,8 @@ def print_naval(nav):
               '; undefended %d; mean odds %.0f%%' % (f.get('undefended', 0), f.get('odds_sum', 0) / f['n'] / 10.0))
         print('    where (plot owner): ' + ', '.join('%s %d' % (k[7:], v) for k, v in sorted(f.items()) if k.startswith('waters_')))
         print('    transports sunk with cargo %d, units drowned %d' % (f.get('transports_sunk_with_cargo', 0), f.get('drowned', 0)))
-    print('  sea improvements pillaged: by civilizations %d, by barbarians %d (on a resource %d); owned sea improvements '
-          'removed, by rules context: %s' % (f.get('pillage_by_civ', 0), f.get('pillage_by_barb', 0), f.get('pillage_on_resource', 0),
-                                             ', '.join('%s %d' % kv for kv in sorted(nav['sea_imp_lost'].items())) or 'none'))
+    print('  owned sea improvements removed, by rules context: %s' % (
+        ', '.join('%s %d' % kv for kv in sorted(nav['sea_imp_lost'].items())) or 'none'))
     bs = {k[len('barb_sea_'):]: v for k, v in f.items() if k.startswith('barb_sea_')}
     tot = sum(v for k, v in bs.items() if not k.endswith('_still'))
     still = sum(v for k, v in bs.items() if k.endswith('_still'))
