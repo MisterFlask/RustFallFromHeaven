@@ -331,15 +331,34 @@ html.iso.hd2d .modal[data-tag="cities"] td:nth-child(2) { width: 37%; }
   html.iso.hd2d .city-size::before { content: "Size "; }
   html.iso.hd2d .city-grows::before { content: "Growth"; display: block; }
   html.iso.hd2d .city-entry .dim { display: block; }
-  html.iso.hd2d .modal[data-tag="seas"] table.scores tr { grid-template-columns: 1fr 1fr auto; }
+  html.iso.hd2d .modal[data-tag="seas"] table.scores tr { grid-template-columns: 1fr 1fr 118px; }
   html.iso.hd2d .seas tr td:first-child { grid-column: span 2; }
   html.iso.hd2d .seas tr td:last-child { grid-column: 3; grid-row: 2 / 4; }
+  html.iso.hd2d .seas tr td:is(:nth-child(2), :last-child) { justify-self: end; }
   html.iso.hd2d .seas td:nth-child(3)::before { content: "You "; }
   html.iso.hd2d .seas td:nth-child(4)::before { content: "Enemy "; }
   html.iso.hd2d .seas td:nth-child(5)::before { content: "Ports "; }
   html.iso.hd2d .seas td:nth-child(6)::before { content: "Lanes "; }
   html.iso.hd2d .seas td button { min-height: 38px; }
   html.iso.hd2d .seas td::before, html.iso.hd2d .city-grows::before, html.iso.hd2d .city-size::before { font-size: 13px; color: var(--hd-dim); }
+}
+
+/* Named seas: the state chips in the interface's own lettering. */
+html.iso.hd2d .sea-chip { font: 600 12px/17px var(--iso-font); text-shadow: none; }
+
+/* Crusades on a phone: a card for each, its call and what was delivered side by side. */
+@media (max-width: 760px) {
+  html.iso.hd2d table.crusades, html.iso.hd2d table.crusades tbody { display: block; }
+  html.iso.hd2d table.crusades tr:first-child { display: none; }
+  html.iso.hd2d table.crusades tr {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin-bottom: 8px; padding: 8px 9px;
+    border: 1px solid var(--hd-faint); border-radius: 5px;
+  }
+  html.iso.hd2d .modal[data-scene] table.crusades td { display: block; padding: 0; border: 0; text-align: left; }
+  html.iso.hd2d table.crusades td:first-child { grid-column: 1 / -1; }
+  html.iso.hd2d table.crusades td:nth-child(2)::before { content: "Your call"; }
+  html.iso.hd2d table.crusades td:nth-child(3)::before { content: "Delivered"; }
+  html.iso.hd2d table.crusades td::before { display: block; font-size: 13px; color: var(--hd-gold-mid); }
 }
 
 /* Civics: one column for each category. Show the effect of a proposed switch by its controls. */
@@ -742,14 +761,14 @@ html.iso.hd2d .modal .army-list,
 html.iso.hd2d .rituals-panel .rituals-list {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(450px, 100%), 1fr)); align-items: stretch; gap: 10px;
 }
-html.iso.hd2d .modal :is(.army-card,.role-card),
+html.iso.hd2d .modal :is(.army-card,.role-card,.trade-route),
 html.iso.hd2d .rituals-panel .ritual-entry {
   min-width: 0; border: 1px solid var(--hd-faint); border-radius: 5px;
   background: linear-gradient(120deg,#172234,#0d1320); padding: 10px 12px;
 }
 html.iso.hd2d .army-card .army-title { align-items: center; }
 html.iso.hd2d .army-title input.army-name { color: #ffeab4; font-weight: 600; font-size: 17px; max-width: 100%; }
-html.iso.hd2d .army-figures { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; align-items: center; }
+html.iso.hd2d .army-figures { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 html.iso.hd2d .army-kind {
   display: inline-flex; align-items: center; gap: 5px; font-size: 14px; padding: 3px 8px 3px 5px;
   border: 1px solid var(--hd-faint); border-radius: 4px; background: #060b158c;
@@ -762,7 +781,10 @@ html.iso.hd2d .role-card .role-card-head {
   padding-bottom: 4px; margin-bottom: 6px; border-bottom: 1px solid var(--hd-faint);
 }
 html.iso.hd2d .role-card-head button.link { font-size: 18px; }
-html.iso.hd2d .role-card .role-others { gap: 5px; margin: 8px 0; }
+html.iso.hd2d .trade-route.closed { border-color: var(--c-rust); }
+html.iso.hd2d .trade-route.lost { border-color: var(--c-amber); }
+html.iso.hd2d .trade-route-title { font-size: 17px; font-weight: 600; }
+html.iso.hd2d .muster-option { border: 1px solid var(--hd-faint); border-radius: 5px; background: #060b158c; padding: 3px 5px 3px 8px; }
 html.iso.hd2d .role-card .role-orders { padding: 6px 0 6px 16px; }
 html.iso.hd2d .rituals-panel .ritual-entry {
   background: linear-gradient(95deg, #0f1625 0%, #0f1625ed 42%, #0f162582 74%, #0f162535),
@@ -775,6 +797,6 @@ html.iso.hd2d .rituals-panel .ritual-entry-head { font-size: 17px; color: #ffedc
 html.iso.hd2d .rituals-panel .ritual-entry-where { margin: 3px 0; }
 html.iso.hd2d .rituals-panel .ritual-entry-counts { margin-top: 5px; color: #cbd7e4; font-size: 14px; }
 @media (max-width: 540px) {
-  html.iso.hd2d .modal :is(.army-card,.role-card), html.iso.hd2d .rituals-panel .ritual-entry { padding: 8px; }
+  html.iso.hd2d .modal :is(.army-card,.role-card,.trade-route), html.iso.hd2d .rituals-panel .ritual-entry { padding: 8px; }
   html.iso.hd2d .army-kind { font-size: 13px; gap: 4px; }
 }

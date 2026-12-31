@@ -27,6 +27,7 @@ test("status words and accessible names", () => {
   assert.equal(R.rowStatus(held).text, "Cast pending");
   assert.equal(R.rowLabel(held), "Unknown civilization: Ritual: Warcry, cast pending");
   assert.deepEqual(R.listLines({ ...going, progress: 37, cost: 100, completed: 0, next_cost: 200 }), ["In progress in Lycus: 37/100 (37%, 6 turns).", "Completed: 0. Cost: 100. Next cost: 200."]);
+  assert.deepEqual(R.whereParts({ ...going, state: "queued", progress: 0, cost: 100 }), ["Queued in ", "Lycus", ": 0/100."], "the city apart: a link in the list");
   assert.equal(R.listLines(row({ state: "pending" }))[0], "Cast pending.");
   assert.equal(R.listLines(row({ state: "idle", city_name: null, completed: 1, cost: 200, next_cost: 400 }))[1], "Completed: 1. Cost: 200. Next cost: 400.");
   assert.equal(R.listLines(row({ state: "idle" }))[0], "Idle.");

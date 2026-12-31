@@ -15,7 +15,7 @@
 // could lend.
 
 import * as api from "./api.js";
-import { S, dname, unitLabel, teamName } from "./state.js";
+import { S, me, dname, unitLabel, teamName, playerName, cityAt } from "./state.js";
 import { h, toast, errorText } from "./dom.js";
 import { openModal, ask } from "./modals.js";
 import { addHelp } from "./help.js";
@@ -41,12 +41,26 @@ const armyShare = (strength, army) => `${share(strength, army > 0 ? army : AXEMA
 /** The strength you could lend: every unit in `units` (the `crusades` and `trade` queries' lendable). */
 const strengthOf = (units) => (units ?? []).reduce((a, u) => a + u.strength, 0);
 
-/** A unit to lend, with its share of the strength `whole` (`of`: what that is). */
+/** Where a plot is, in words: "in Vallus", "near Vallus" (your nearest city), else its coordinates. */
+function placeText(x, y) {
+  const here = cityAt(x, y);
+  if (here) return `in ${here.name}`;
+  const w = S.map?.wrap_x ? S.map.w : 0;
+  const far = (c) => {
+    const dx = Math.abs(c.x - x);
+    const [a, b] = [w ? Math.min(dx, w - dx) : dx, Math.abs(c.y - y)];
+    return Math.max(a, b) + Math.min(a, b) / 2;
+  };
+  const near = [...S.cities.values()].filter((c) => c.owner === me()?.player).sort((a, b) => far(a) - far(b) || a.id - b.id)[0];
+  return near ? `near ${near.name}` : `at (${x}, ${y})`;
+}
+
+/** A unit to lend, with its share of the strength `whole` (`of`: what that is) and its place. */
 function lendUnit(u, box, whole, of) {
   const unit = S.units.get(u.unit) ?? u;
-  const figure = isoSkin() ? unitFigure(unit.type, unit.owner, 32, 32, unit.look) : null;
+  const figure = isoSkin() ? h("span.lend-figure", unitFigure(unit.type, unit.owner, 32, 32, unit.look)) : null;
   return h("label.check", { "data-unit": u.unit }, box, figure,
-    ` ${unitLabel(unit)} · ${share(u.strength, whole)} of ${of} · at (${u.x}, ${u.y})`);
+    h("span.lend-text", h("span", unitLabel(unit)), h("span.lend-facts.small.dim", h("span", `${share(u.strength, whole)} of ${of}`), h("span", placeText(u.x, u.y)))));
 }
 
 /** What lending means (`{lines, reminders}`, view/casus_belli.rs), under the units to lend. */
@@ -262,26 +276,21 @@ export async function openLend(id) {
   const total = h("p.dim");
   const update = () => {
     const s = boxes.filter((b) => b.checked).reduce((a, b) => a + Number(b.dataset.strength), 0);
+    if (lendButton) lendButton.disabled = !(s > 0);
     const owed = Math.max(0, pledged - c.delivered);
     total.textContent = `Selected: ${share(s, whole)} of ${of}${pledged && asked > 0 ? ` (still owed: ${share(owed, asked)})` : ""}.`;
   };
   for (const b of boxes) b.addEventListener("change", update);
-  const lend = h(
-    "button.primary",
-    {
-      id: "crusade-lend",
-      onclick: async () => {
-        const chosen = boxes.filter((b) => b.checked).map((b) => Number(b.value));
-        if (!chosen.length) return toast("Choose the units to lend", "error");
-        const reply = await run({ c: "crusade_lend", crusade: id, units: chosen });
-        if (reply) {
-          toast(`${chosen.length} unit${chosen.length === 1 ? "" : "s"} lent`, "info");
-          m.close("lent");
-        }
-      },
-    },
-    "Lend",
-  );
+  const lend = async () => {
+    const chosen = boxes.filter((b) => b.checked).map((b) => Number(b.value));
+    const reply = await run({ c: "crusade_lend", crusade: id, units: chosen });
+    if (reply) {
+      toast(`${chosen.length} unit${chosen.length === 1 ? "" : "s"} lent`, "info");
+      m.close("lent");
+    }
+  };
+  if (units.length) m.setButtons([{ label: "Lend", primary: true, onClick: lend }, { label: "Close", value: null }]);
+  const lendButton = m.el.querySelector(".modal-buttons button.primary");
   update();
   m.setBody(
     h("p", hostSwatch(c.host), `The Host fights ${teamName(c.target)} until turn ${c.end}.`),
@@ -293,16 +302,18 @@ export async function openLend(id) {
       : h("p.dim", "None of your units can be lent now."),
     total,
     lendingNotes(q.rules?.lending),
-    units.length ? lend : null,
   );
   return m.done;
 }
 
 function kindLabel(k) {
   if (k.kind === "council") return dname("VoteSourceType", k.source);
-  if (k.kind === "loan") return `Loan general of ${S.players.get(k.borrower)?.name ?? `player ${k.borrower}`}`;
+  if (k.kind === "loan") return k.borrower === me()?.player ? "Your loan general" : `Loan general of ${playerName(k.borrower)}`;
   return "Crusade";
 }
+
+/** What a Host does now (`state`: the rules' HostState, in lower case). */
+const HOST_STATES = { muster: "mustering", march: "marching", engage: "fighting", recover: "recovering" };
 
 /** The Crusades screen (the rail's advisor): running crusades and loan generals, our part in
  *  each, our past crusades. "Show" closes it and brings the map to the Host's army or the
@@ -353,7 +364,7 @@ export async function openCrusades() {
           h(
             "div.leader-cell",
             enemy ? playerPortrait(enemy.id, { size: PORTRAIT.small }) : null,
-            h("div.crusade-name", h("b", hostSwatch(c.host), kindLabel(c.kind)), h("div.dim", `against ${teamName(c.target)} until turn ${c.end} · ${c.state} · ${c.host_units} in the Host`)),
+            h("div.crusade-name", h("b", hostSwatch(c.host), kindLabel(c.kind)), h("div.dim", `against ${teamName(c.target)} until turn ${c.end} · ${HOST_STATES[c.state] ?? c.state} · ${c.host_units} unit${c.host_units === 1 ? "" : "s"} in the Host`)),
           ),
           actions.length ? h("div.actions.crusade-actions", actions) : null,
         ),
@@ -366,7 +377,7 @@ export async function openCrusades() {
     );
     m.setBody(
       rows.length
-        ? h("table.scores.crusades", h("tr", h("th", "Crusade"), h("th", "Your call"), h("th", "Delivered")), rows)
+        ? h("table.scores.crusades", h("tr", h("th", "Crusade"), h("th", "Your call"), h("th.num", "Delivered")), rows)
         : h("p.dim", "No crusade is running."),
       past.length ? h("details", h("summary", "Your past crusades"), h("ul", past)) : null,
     );

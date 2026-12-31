@@ -131,8 +131,7 @@ html.iso.hd2d .chip { font: 400 13px/18px var(--iso-font); border: 1px solid var
 
 /* Refined calculated-number underline (replaces harsh bright dotted underline) */
 html.iso.hd2d .calc,
-html.iso.hd2d .cards-known .card-name,
-html.iso.hd2d .waypoint-pick summary {
+html.iso.hd2d .cards-known .card-name {
   text-decoration: none;
   border-bottom: 1px dotted rgba(217, 178, 92, 0.55);
 }
@@ -312,7 +311,7 @@ html.iso.hd2d button.link { padding: 0; }
 html.iso.hd2d button.stat { border-radius: 5px; }
 html.iso.hd2d #iso-corner :is(.layers, .zoom) button { gap: 0; }
 html.iso.hd2d button.stat:hover:not([disabled]) { background: var(--hd-band); }
-html.iso.hd2d :is(button.option.chosen, button.build.current, button.civic.chosen, .trade-item.on, #iso-corner .layers button.active) {
+html.iso.hd2d :is(button.option.chosen, button.build.current, button.civic.chosen, .trade-item.on, #iso-corner .layers button.active, .vassal-card button.active, .role-card button.active) {
   border-image: var(--iso-tile-hover); background: var(--hd-fill-gold); background-clip: padding-box; color: #fff9ea;
   box-shadow: 0 0 8px rgba(245, 223, 156, 0.34);
 }

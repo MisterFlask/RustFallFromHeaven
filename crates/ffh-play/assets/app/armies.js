@@ -191,10 +191,7 @@ export async function openMuster(armyId, changed = () => {}) {
       if (!m.closed) await load();
       return ok;
     };
-    const units = h(
-      "ul.muster-units",
-      (r.by_type ?? []).map((t) => h("li", h("b", String(t.count)), ` ${dname("UnitType", t.type)}`)),
-    );
+    const units = h("div.muster-units", kinds((r.by_type ?? []).map((t) => [t.type, t.count])));
     const orders = (r.picks ?? []).length
       ? h(
           "ol.muster-orders",
@@ -229,6 +226,7 @@ export async function openMuster(armyId, changed = () => {}) {
                 { title: why ?? null, "data-type": o.type },
                 h(
                   "span.muster-name",
+                  hd2dSkin() ? h("span.muster-figure", unitFigure(o.type, me()?.player, 28)) : null,
                   dname("UnitType", o.type),
                   (o.places ?? 1) > 1 ? h("span.dim.muster-large", " (2 places)") : null,
                   o.training_source ? h("span.dim", ` · Training from ${o.training_source}`) : null,
@@ -276,7 +274,7 @@ export async function openMuster(armyId, changed = () => {}) {
               ),
             ),
           )
-        : h("p.dim", "Nothing picked: + adds a unit.");
+        : h("p.dim", "None.");
       const pendingMeta = [];
       if (pending.length && r.pool && st.pendingPlaces > 0) pendingMeta.push(`+${st.pendingPlaces} ${st.pendingPlaces === 1 ? "place" : "places"}`);
       if (pending.length && r.pool && st.poolTurns !== null) pendingMeta.push(`all done in ${turnsText(st.poolTurns, true)}`);
@@ -405,10 +403,10 @@ export function waypointTo(value) {
   return { plot: [x, y] };
 }
 
-/** "Waypoint of: Vallus, Torrolerial" or "Waypoint of: no city" for army `a`. */
+/** The cities whose waypoint army `a` is ("Vallus, Torrolerial"), or "no city". */
 export function waypointOfText(a) {
   const names = (a.waypoint_cities ?? []).map((c) => c.name);
-  return `Waypoint of: ${names.length ? names.join(", ") : "no city"}`;
+  return names.length ? names.join(", ") : "no city";
 }
 
 /** The city screen's waypoint line (`c.waypoint`; null for another's city): the waypoint, a
@@ -455,7 +453,7 @@ export function waypointView(c, reload, close) {
 /** The armies whose Cities… checklist is open on the Military screen (kept when it is re-read). */
 const waypointsOpen = new Set();
 
-/** Army or fleet `a`'s waypoint lines on the Military screen: `Waypoint of: …` with Cities… (a
+/** Army or fleet `a`'s waypoint lines on the Military screen: `Waypoint of` its cities with Cities… (a
  *  checklist of `garrisons`, the screen's cities: a tick makes this army the city's waypoint, an
  *  untick clears it; a fleet only for a coastal city) and `On the way: n` with the units (a click
  *  selects one: `goUnit`). `act` sends a command and re-reads the screen. */
@@ -482,11 +480,11 @@ function waypointCard(a, garrisons, act, goUnit) {
   if (waypointsOpen.has(a.id)) pick.open = true;
   const units = (a.waypoint_units ?? []).map((id) => S.units.get(id)).filter(Boolean);
   return [
-    h("div.waypoint-of", { tip: WAYPOINT_RULES.join(" ") }, h("span", waypointOfText(a)), " ", pick),
+    h("div.card-row.waypoint-of", h("span.card-label", { tip: WAYPOINT_RULES.join(" ") }, "Waypoint of"), h(`span${a.waypoint_cities?.length ? "" : ".dim"}`, waypointOfText(a)), pick),
     units.length
       ? h(
-          "div.waypoint-units",
-          h("span", `On the way: ${units.length}`),
+          "div.card-row.waypoint-units",
+          h("span.card-label", `On the way (${units.length})`),
           h(
             "ul.waypoint-unit-list",
             units.map((u) => {
@@ -533,9 +531,15 @@ function composition(ids) {
   return unitCounts(ids).map(([t, k]) => `${k} ${dname("UnitType", t)}`).join(", ");
 }
 
+/** The units `ids` by type, as `kinds` draws them. */
 function formation(ids) {
-  if (!hd2dSkin()) return h("div.dim", composition(ids) || "—");
-  const groups = unitCounts(ids);
+  return kinds(unitCounts(ids));
+}
+
+/** `[[type, count]]` as a row of map figures with their counts and names (names alone without the
+ *  HD-2D skin). */
+function kinds(groups) {
+  if (!hd2dSkin()) return h("div.dim", groups.map(([t, k]) => `${k} ${dname("UnitType", t)}`).join(", ") || "—");
   return h(
     "div.army-figures",
     groups.length ? groups.map(([type, count]) => h(
@@ -577,14 +581,14 @@ export function stationControl(f, seas, targets, set) {
     return set({ escort_group: Number(id) });
   };
   return h(
-    "span.station",
+    "div.card-row.station",
     { title: (f.escort_caravans ?? []).length ? ESCORT_LINE : null },
-    h("span", "Standing order "),
+    h("span.card-label", "Standing order"),
     h("select.fleet-station", { "aria-label": "Standing order", title: "Patrol: the fleet sails to the sea and patrols it. Escort: it follows the group or fleet when that ends a move on water and it can reach it this turn. A move order ends it.", onchange: (ev) => pick(ev.target.value) }, opts),
   );
 }
 
-/** The pace rule of an Escort of a caravan (docs/TRADE.md 4.4), said where the order is offered. */
+/** The pace rule of an Escort of a caravan (docs/TRADE.md 4.4), said while a caravan is escorted. */
 const ESCORT_LINE = "A caravan standing with its escort moves only as far as the escort can.";
 
 /** A land army's Escort of a caravan (docs/TRADE.md 4.4): a selector of the caravans it could
@@ -597,20 +601,18 @@ export function escortControl(a, set) {
   const opts = [h("option", { value: "none", selected: !cur }, "No escort")];
   for (const c of list) {
     const v = `caravan:${c.route}:${c.slot}`;
-    opts.push(h("option", { value: v, selected: cur === v }, c.name));
+    opts.push(h("option", { value: v, selected: cur === v }, c.name.replace(/^Caravan: /, "")));
   }
   if (cur && !opts.some((o) => o.value === cur)) opts.push(h("option", { value: cur, selected: true }, a.station.text));
   return h(
-    "div.row.escort-station",
+    "div.escort-station",
     h(
-      "label",
+      "label.card-row",
       { title: ESCORT_LINE },
-      "Escort ",
+      h("span.card-label", "Escort"),
       h("select.army-escort", { "aria-label": "Escort a caravan", onchange: (ev) => set(ev.target.value === "none" ? null : caravanStation(ev.target.value)) }, opts),
     ),
-    cur ? h("span.dim", ` ${a.station.text}`) : null,
-    a.station?.wait ? h("span.warn", ` ${a.station.wait}`) : null,
-    h("div.small.dim", ESCORT_LINE),
+    cur ? h("div.card-note.dim", a.station.wait ? h("span.warn", `${a.station.wait} `) : null, ESCORT_LINE) : null,
   );
 }
 
@@ -706,7 +708,7 @@ export async function openArmies({ select, centerOn } = {}) {
             ? h(
                 `span.army-places${overCap ? ".warn" : ".dim"}`,
                 { title: overCap ? `Over the ${cap}-place army cap: extra soldiers count toward the upkeep curve.` : `Army covers up to ${cap} places (a large unit counts 2).` },
-                ` · ${places}/${cap} places`,
+                `${places}/${cap} places`,
               )
             : null,
           a.commissioned ? h("span.badge.commissioned", { title: "The game forms this army’s squads at each battle." }, "Army") : null,
@@ -725,8 +727,10 @@ export async function openArmies({ select, centerOn } = {}) {
           : null,
         // Trade (docs/TRADE.md 4.4): Escort of a caravan, where the Raid order's line is.
         a.station?.kind === "raid" || a.station?.kind === "muster" ? null : escortControl(a, (station) => act({ c: "army_station", army: a.id, station })),
+        ...waypointCard(a, r.garrisons, act, goUnit),
+        a.commissioned ? rosterView(a, load) : squadsView(a, load),
         h(
-          "div.row",
+          "div.card-actions",
           a.muster
             ? h(
                 "button.small.muster-open",
@@ -747,8 +751,6 @@ export async function openArmies({ select, centerOn } = {}) {
             : null,
           disbandButton(a),
         ),
-        ...waypointCard(a, r.garrisons, act, goUnit),
-        a.commissioned ? rosterView(a, load) : squadsView(a, load),
       );
     };
     const formalArmies = r.armies.filter((a) => a.commissioned).map(landCard);
@@ -784,11 +786,12 @@ export async function openArmies({ select, centerOn } = {}) {
         ),
         formation(f.units),
         h(`div.fleet-wear${f.wear ? ".warn" : ".dim"}`, f.wear_text ?? ""),
-        f.disband_to ? h("div.dim", f.station?.text ?? "") : h("div.row", stationControl(f, r.seas ?? [], r.escort_targets ?? [], (station) => act({ c: "army_station", army: f.id, station }))),
-        // Trade (docs/TRADE.md 4.4): an Escort of a caravan says what it escorts and why it waits.
-        f.station?.kind === "escort" && f.station.route !== undefined && f.station.route !== null ? h("div.dim.escort-station-line", f.station.text, f.station.wait ? h("span.warn", ` ${f.station.wait}`) : null) : null,
+        f.disband_to ? h("div.dim", f.station?.text ?? "") : stationControl(f, r.seas ?? [], r.escort_targets ?? [], (station) => act({ c: "army_station", army: f.id, station })),
+        // Trade (docs/TRADE.md 4.4): an Escort of a caravan says why it waits, and its pace.
+        f.station?.kind === "escort" && f.station.route !== undefined && f.station.route !== null ? h("div.card-note.dim", f.station.wait ? h("span.warn", `${f.station.wait} `) : null, ESCORT_LINE) : null,
+        ...waypointCard(f, r.garrisons, act, goUnit),
         h(
-          "div.row",
+          "div.card-actions",
           h(
             "button.small",
             { disabled: !f.upgrades, onclick: () => act({ c: "army_upgrade", army: f.id }), title: f.upgrades ? "Upgrade every ship that can, the most experienced first, while the gold lasts" : "No ship of the fleet has an upgrade" },
@@ -796,7 +799,6 @@ export async function openArmies({ select, centerOn } = {}) {
           ),
           disbandButton(f),
         ),
-        ...waypointCard(f, r.garrisons, act, goUnit),
       );
     });
     const garrisons = r.garrisons.map((gr) =>

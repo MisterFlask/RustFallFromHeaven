@@ -44,6 +44,18 @@ export function barPercent(x, others) {
   return Math.max(2, Math.round((100 * x) / max));
 }
 
+/** The Seas screen's order: the seas to act on first (contested, then held, by an enemy or by you),
+ *  then the patrolled, the open ones with a port of yours, the other open ones and those out of
+ *  range; the server's order within each. */
+const ROW_ORDER = ["contested", "held", "held_you", "patrolled", "port", "open", "out"];
+export function seaRows(seas) {
+  const rank = (s) => {
+    const i = ROW_ORDER.indexOf(s.state === "open" && s.ports !== "none" ? "port" : s.state);
+    return i < 0 ? ROW_ORDER.length : i;
+  };
+  return [...(seas ?? [])].sort((a, b) => rank(a) - rank(b));
+}
+
 /** The commands that send `send.units` to patrol the sea (the panel's `send`): Patrol now where
  *  they stand, else a go-to to (x, y) with Patrol queued after it. */
 export function sendCommands(send) {
@@ -130,14 +142,16 @@ export async function openSeasScreen() {
     toast(errorText(e), "error");
     return;
   }
-  const rows = r.seas ?? [];
+  const rows = seaRows(r.seas);
+  // A cell with nothing to report reads dim, so the seas that matter stand out.
+  const cell = (sel, text) => h(`${sel}${["0", "none", "not seen"].includes(text) ? ".dim" : ""}`, text);
   const m = openModal({
     title: "Seas",
     tag: "seas",
     wide: true,
     help: "sea",
     body: [
-      h("p.dim", "One row per sea you have seen. Click a row: show it on the map. Only ships you see are counted."),
+      h("p.dim", "Only ships you see are counted."),
       rows.length
         ? h(
             "table.scores.seas",
@@ -145,14 +159,14 @@ export async function openSeasScreen() {
             rows.map((s) =>
               h(
                 "tr.clickable",
-                { "data-sea": s.id, onclick: () => (m.close(null), hooks.seaLayer?.(), hooks.centerOn?.(s.x, s.y)) },
+                { "data-sea": s.id, title: "Show the sea on the map", onclick: () => (m.close(null), hooks.seaLayer?.(), hooks.centerOn?.(s.x, s.y)) },
                 h("td.sea-name", s.name),
                 h("td", stateChip(s.state, s.control)),
-                h("td.num", String(s.ours)),
-                h("td", s.enemy),
-                h("td", s.ports),
-                h(`td${s.lanes_cut ? ".warn" : ""}`, s.lanes),
-                h("td", h("button.small", { onclick: (ev) => (ev.stopPropagation(), openSeaPanel(s.id)) }, "Panel")),
+                cell("td.num", String(s.ours)),
+                cell("td", s.enemy),
+                cell("td", s.ports),
+                cell(`td${s.lanes_cut ? ".warn" : ""}`, s.lanes),
+                h("td", h("button.small", { onclick: (ev) => (ev.stopPropagation(), openSeaPanel(s.id)) }, "Details")),
               ),
             ),
           )

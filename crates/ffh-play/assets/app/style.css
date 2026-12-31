@@ -729,23 +729,34 @@ button.build .cost { display: inline-flex; align-items: center; gap: 2px; white-
 .army-line { margin: 4px 0; }
 .army-list { display: grid; gap: 8px; }
 .army-card { border: 1px solid var(--c-iron); padding: 6px 8px; }
-.army-card .row { margin-top: 4px; gap: 8px; align-items: center; flex-wrap: wrap; }
+.army-card { display: flex; flex-direction: column; gap: 7px; }
+.army-card .row { margin: 0; gap: 8px; align-items: center; flex-wrap: wrap; }
+/* A card's settings: each label in one column, its control beside it; the actions under a line. */
+.card-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.card-row select { flex: 1 1 160px; min-width: 0; }
+.card-label { flex: 0 0 96px; font-size: 13px; color: var(--dim); }
+.card-note { font-size: 13px; margin: 3px 0 0 104px; }
+.card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; padding-top: 7px; border-top: 1px solid var(--line); }
+.card-actions > .danger { margin-left: auto; }
 .army-title { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
 input.army-name { font-weight: bold; width: 14em; max-width: 100%; }
-ul.garrisons { margin: 2px 0; padding-left: 20px; }
+ul.garrisons, ul.fallen-list { margin: 2px 0; padding-left: 20px; }
 /* Muster (armies.js; docs/MUSTER.md): the card's line, the dialog, the city queue's tag. */
 .muster-line { color: var(--c-vellum); }
 .muster-tag { color: var(--c-ochre); }
 .muster-dialog { max-width: min(34em, 100%); }
 .muster-dialog h4 { margin: 10px 0 4px; }
 .muster-dialog p { margin: 2px 0; }
-ul.muster-units, ul.muster-pending, ol.muster-orders { margin: 2px 0; padding-left: 22px; }
+ul.muster-pending, ol.muster-orders { margin: 2px 0; padding-left: 22px; }
 ul.muster-pending li, ol.muster-orders li { padding: 2px 0; }
 .muster-options { display: grid; gap: 4px; }
 .muster-option { display: grid; grid-template-columns: 1fr auto 2.6em; gap: 8px; align-items: center; padding: 2px 4px; border: 1px solid var(--c-iron); }
 .muster-option.refused { opacity: 0.5; }
+.muster-name { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; min-width: 0; }
+.muster-figure { display: flex; width: 32px; height: 30px; align-items: center; justify-content: center; }
 .muster-option .muster-add { min-height: 32px; font-weight: bold; }
-.muster-dialog .muster-remove, ul.muster-pending button { min-width: 32px; min-height: 28px; }
+.muster-units { margin: 4px 0 8px; }
+.muster-dialog .muster-remove, ul.muster-pending button { min-width: 32px; min-height: 28px; margin-left: 4px; }
 .army-garrison { margin: 4px 0; }
 /* Military State (armies.js, squads.js, hud.js; docs/MUSTER.md): the Military screen's head, a
    commission badge, collapsible roster and HUD pills. */
@@ -753,7 +764,6 @@ ul.muster-pending li, ol.muster-orders li { padding: 2px 0; }
 .army-head .pool-line { color: var(--c-ochre); }
 .badge.commissioned { color: var(--c-vellum); border-color: var(--c-ochre); background: rgba(176, 132, 52, 0.25); margin-left: 4px; }
 .army-places { margin-left: 4px; }
-.army-roster { margin-block: 4px; }
 .army-roster summary { cursor: pointer; }
 .army-roster ul.army-units { margin: 2px 0 4px; padding-left: 22px; columns: 220px 2; column-gap: 16px; }
 .army-roster li { break-inside: avoid; }
@@ -768,16 +778,15 @@ button.stat.muster-pool { color: var(--c-ochre); }
 .city-waypoint { margin: 4px 0; display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; }
 .city-waypoint .waypoint-governed { flex-basis: 100%; }
 select.city-waypoint-pick { max-width: 14em; }
-.waypoint-of { margin-top: 4px; }
-details.waypoint-pick { display: inline; }
-.waypoint-pick summary { cursor: pointer; display: inline; text-decoration: underline dotted; }
-.waypoint-cities { display: grid; gap: 2px; margin: 2px 0 4px 12px; }
+details.waypoint-pick { flex: 1 0 150px; }
+.waypoint-pick summary { cursor: pointer; width: fit-content; }
+.waypoint-cities { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 2px 8px; margin: 4px 0 0; }
 label.waypoint-city { display: block; }
 /* Vassals (docs/VASSALS.md): the Form a vassal picker. */
 label.vassal-city { display: block; padding: 2px 0; }
 .vassal-cities { margin-bottom: 8px; }
 .vassal-refusal { font-weight: 600; }
-ul.waypoint-unit-list { margin: 2px 0; padding-left: 20px; }
+ul.waypoint-unit-list { list-style: none; margin: 0; padding: 0; }
 .waypoint-line { margin: 4px 0; }
 .summon-line { margin: 4px 0; }
 .summon-line .badge { margin-right: 4px; }
@@ -793,10 +802,10 @@ button.trade-offer:hover, button.trade-offer:focus { outline: 2px solid var(--c-
 .trade-route { border: 1px solid var(--c-iron); padding: 6px 8px; }
 .trade-route.closed { border-color: var(--c-rust); }
 .trade-route.lost { border-color: var(--c-amber); }
-.trade-route-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.trade-route-head { display: flex; gap: 4px 10px; align-items: center; justify-content: space-between; padding-bottom: 5px; border-bottom: 1px solid var(--line); }
 .trade-route-head .trade-dissolve { flex: none; }
 .trade-screen .modal-body { overflow-x: hidden; }
-.trade-route, .trade-terms, .trade-state, .trade-caravans li, .trade-into { overflow-wrap: anywhere; white-space: normal; }
+.trade-route, .trade-state, .trade-caravans li, .trade-into { overflow-wrap: anywhere; white-space: normal; }
 .trade-cargo.delivering { color: var(--c-lichen); }
 .trade-cargo.lost, .trade-cargo.closed, .trade-cargo.no_copy { color: var(--c-amber); }
 .trade-brings { color: var(--c-lichen); }
@@ -810,10 +819,15 @@ select.cargo-select { max-width: 100%; }
 .cargo-pay { font-weight: bold; }
 .cargo-go { justify-self: start; }
 .trade-refit-line { margin: 2px 0 6px; }
-.escort-station .small { margin-top: 2px; }
 .trade-route-title { font-weight: bold; text-align: left; }
-.trade-state, .trade-pay, .trade-terms, .trade-growth { margin: 2px 0; }
-ul.trade-caravans, ul.trade-into-list { margin: 2px 0; padding-left: 20px; }
+.trade-state, .trade-pay { margin: 6px 0; }
+.trade-pay { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; }
+.trade-amount b { font-size: 17px; }
+.trade-amount :is(img, canvas) { vertical-align: -3px; margin-right: 5px; }
+ul.trade-caravans, ul.trade-into-list { list-style: none; margin: 2px 0; padding: 0; }
+.trade-caravan, .trade-into { font-size: 14px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; padding: 3px 0; }
+.trade-caravan > :first-child, .trade-into > :first-child { margin-right: auto; text-align: left; }
+.trade-caravan > :is(.trade-cargo, .trade-escorts), .trade-into > .trade-growth { flex-basis: 100%; }
 li.trade-caravan.lost { color: var(--c-amber); }
 li.trade-caravan.waiting { color: var(--dim); }
 .tip-caravan { color: var(--c-sand); }
@@ -822,14 +836,18 @@ li.trade-caravan.waiting { color: var(--dim); }
 .city-routes p { margin: 2px 0; }
 /* This game's governors (governors.js). */
 table.governors { width: 100%; border-collapse: collapse; }
-table.governors th, table.governors td { text-align: left; padding: 2px 6px; border-bottom: 1px solid var(--c-iron); vertical-align: top; }
-table.governors td.num { text-align: right; }
+table.governors th, table.governors td { text-align: left; padding: 2px 6px; border-bottom: 1px solid var(--c-iron); vertical-align: middle; }
+table.empire-cities :is(th, td):first-child { width: 1%; }
+table.governors :is(th, td).num { text-align: right; }
+table.governors:not(.empire-cities) :is(th, td):not(:first-child) { width: 1%; white-space: nowrap; }
 .governors-mode { font-weight: bold; }
-.priorities { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.priorities { display: flex; flex-wrap: wrap; gap: 4px 22px; }
+.role-card-head .govern-toggle { margin-left: auto; }
+.empire-remove { margin-left: 8px; }
 ul.diagnoses, ul.role-orders { margin: 2px 0; padding-left: 20px; }
 .role-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 8px; }
 .role-card { border: 1px solid var(--c-iron); padding: 4px 8px; }
-.role-others { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; margin: 2px 0; }
+.role-choice { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 8px; }
 table.empire-cities tr.empire-city { cursor: pointer; }
 table.empire-cities tr.empire-city.picked { background: rgba(246, 198, 80, 0.15); }
 .civic-rule-change { margin-top: 2px; }
@@ -1521,7 +1539,11 @@ img.leader-portrait { display: block; flex: none; box-sizing: content-box; image
 figure.crusade-enemy { margin: 4px 0 0; flex: none; text-align: center; }
 figure.crusade-enemy figcaption { font-size: 12px; margin-top: 2px; }
 .swatch.host-swatch { width: 10px; height: 10px; margin-right: 6px; }
-.lend-units label.check { display: flex; align-items: center; gap: 6px; }
+.checks.lend-units { max-height: min(46vh, 420px); }
+.lend-units label.check { gap: 8px; }
+.lend-figure { display: flex; flex: 0 0 36px; justify-content: center; }
+.lend-text { display: flex; flex-direction: column; min-width: 0; }
+.lend-facts { display: flex; flex-wrap: wrap; gap: 0 12px; }
 .modal.troops .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 14px; }
 .trade-item.troops > span { flex: 1; min-width: 0; }
 .trade-item.troops .link { margin-left: 4px; flex: none; width: auto; }
@@ -2314,7 +2336,7 @@ td > .casus-belli-line, td > .war-standing, td > .capital-hold { font-size: 0.92
   flex-wrap: wrap;
   gap: 4px;
 }
-.vassal-card button.active {
+:is(.vassal-card, .role-card) button.active {
   border-color: var(--c-gold, #d8b464);
   background: rgba(216, 180, 100, 0.22);
   font-weight: 600;

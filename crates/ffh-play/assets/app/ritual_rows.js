@@ -36,16 +36,19 @@ export function rowLabel(r) {
   return `${r.name}: ${r.ritual_name}${where}, ${st.pending ? "cast pending" : st.text}`;
 }
 
+/** Where a row of the full list stands, around its city's name (a link there): `[before, city,
+ *  after]`, `city` null when it names none. */
+export function whereParts(r) {
+  if (r.state === "in_progress") return ["In progress in ", r.city_name, `: ${r.progress}/${r.cost} (${rowStatus(r).text}).`];
+  if (r.state === "queued") return ["Queued in ", r.city_name, `: ${r.progress}/${r.cost}.`];
+  return [r.state === "pending" ? "Cast pending." : "Idle.", null, ""];
+}
+
 /** The full list's lines of a row: where it stands (`In progress in Lycus: 37/100 (37%, 6 turns).`,
  *  `Queued in Lycus: 0/100.`, `Cast pending.`, `Idle.`) and its counts (`Completed: 1.
  *  Cost: 200. Next cost: 400.`; a ritual that decides the ending, `ending`: its cost). */
 export function listLines(r) {
-  const st = rowStatus(r);
-  const where = {
-    in_progress: `In progress in ${r.city_name}: ${r.progress}/${r.cost} (${st.text}).`,
-    queued: `Queued in ${r.city_name}: ${r.progress}/${r.cost}.`,
-    pending: "Cast pending.",
-  }[r.state] ?? "Idle.";
+  const where = whereParts(r).join("");
   if (r.ending) return [where, `Cost: ${r.cost}.`];
   return [where, `Completed: ${r.completed}. Cost: ${r.cost}. Next cost: ${r.next_cost}.`];
 }
@@ -65,13 +68,13 @@ export function choicesOnPlots(a) {
 }
 
 /** What a spell's target is, in words (`target_kind`). */
-const TARGET_WORDS = { plot: "a plot", city: "a city", unit: "a unit", player: "a player", choice: "one of its options" };
+const TARGET_WORDS = { plot: "a tile", city: "a city", unit: "a unit", player: "a player", choice: "one of its options" };
 
 /** A world action's caster line: `Cast by your Adept near Prespur; then pick its target (a
  *  player).` (`unitName`: the caster's unit type; `caster_where`: the server's `in`/`near` the
  *  human's nearest city, none without a city). */
 export function casterLine(a, unitName) {
-  const words = choicesOnPlots(a) ? "a plot on the map, then one of its options" : (TARGET_WORDS[a.target_kind] ?? a.target_kind);
+  const words = choicesOnPlots(a) ? "a tile on the map, then one of its options" : (TARGET_WORDS[a.target_kind] ?? a.target_kind);
   const pick = a.target_kind ? `; then pick its target (${words})` : "";
   return `Cast by your ${unitName}${a.caster_where ? ` ${a.caster_where}` : ""}${pick}.`;
 }

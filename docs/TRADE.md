@@ -341,9 +341,9 @@ built (CLAUDE.md, "Show UI changes in a screenshot").
   per caravan a cargo selector with the result (`Gems: Lanun has none. +150%.` /
   `Silk: Lanun has it. +50%.` / `Your only copy: your cities lose Gems.`); the routes left
   (`Routes: 2 of 3. This city: 1 of 1.`).
-- **A Trade screen**: one row per route: the cities, open or closed with the reason
-  (`Closed: no open borders with Lanun.`), length, pay with its terms, growth
-  (`Growth: +24% of 50%.`), each caravan (`On the road: plot 7 of 17.` / `Lost on turn 112 to
+- **A Trade screen**: one card per route: the cities, the reason when it is closed
+  (`Closed: no open borders with Lanun.`), the pay with its length and terms as a calculation's
+  tooltip, growth (`Growth: +24% of 50%`), each caravan (`On the road: plot 7 of 17.` / `Lost on turn 112 to
   the barbarians. Re-forms in 6 turns.`) and its cargo (`Gems: delivered. Premium +150%.` /
   `Gems: Lanun now has its own. +50%.`); Dissolve. A second list: routes of others into the
   player's cities and what each brings.
