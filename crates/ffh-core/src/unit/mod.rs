@@ -836,6 +836,19 @@ impl Default for Unit {
     }
 }
 
+/// A stat's percentages (`Unit::stat_pct`) as a multiplier in percent, as in a battle: a bonus
+/// multiplies, a penalty divides.
+pub fn stat_percent(pct: i32) -> i32 {
+    combat::apply_combat_modifier(100, pct)
+}
+
+/// What a unit's stat percentages make of its power, in percent: its HP by the mean of its attack
+/// and defence.
+pub fn strength_percent(stat_pct: &[i32; StatType::NUM]) -> i32 {
+    let own = |s: StatType| stat_percent(stat_pct[s.idx()]);
+    own(StatType::Hp) * (own(StatType::Attack) + own(StatType::Defense)) / 200
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

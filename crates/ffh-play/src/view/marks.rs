@@ -69,6 +69,7 @@ pub fn area_effects(v: &Viewer) -> Json {
         });
     }
     out.extend(doom_marks(v));
+    out.extend(wild_gate_marks(v));
     Json::Arr(out)
 }
 
@@ -99,6 +100,27 @@ fn doom_marks(v: &Viewer) -> Vec<Json> {
                 mark("doom_target", site, named);
             }
         }
+    }
+    out
+}
+
+/// The Sheaim's wild gates on tiles the human has revealed, as `area_effects` of the kind `wild_gate`:
+/// `turns_left` until it calls next for the gate's owner (null for others, and without room), and
+/// the tooltip's `lines`.
+fn wild_gate_marks(v: &Viewer) -> Vec<Json> {
+    let g = v.g;
+    let name = g.d.text.name(&g.d.keywords[g.d.t::<ffh_data::KeywordType>("KEYWORD_WILD_GATE")].base.description).to_string();
+    let mut out = Vec::new();
+    for (i, w) in g.wild_gates.iter().enumerate().filter(|(_, w)| v.plot_revealed(w.plot)) {
+        let ours = v.h == w.owner;
+        let (x, y) = g.map.xy(w.plot);
+        let waits = !g.wild_gate_has_room(i) || g.wild_gate_exit(i).is_none();
+        out.push(crate::jobj! {
+            "kind" => "wild_gate", "label" => name.as_str(), "owner" => w.owner, "x" => x, "y" => y, "radius" => 0,
+            "turns_left" => (ours && !waits).then(|| g.wild_gate_turns(i)),
+            "lines" => if ours { g.wild_gate_calc(i) } else { Vec::new() },
+            "plots" => Json::Arr(vec![crate::jarr![x, y]]),
+        });
     }
     out
 }

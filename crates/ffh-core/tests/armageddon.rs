@@ -150,9 +150,9 @@ fn at_100_the_timer_starts_carcosa_rises_and_the_counter_stops() {
     assert!(!g.armageddon.bridges.is_empty());
     for &b in &g.armageddon.bridges {
         assert!(!g.plot_is_water(b));
-        assert!(g.plot_is_carcosa_bridge(b));
+        assert!(g.plot_is_raised_bridge(b));
     }
-    assert!(!g.plot_is_carcosa_bridge(plot));
+    assert!(!g.plot_is_raised_bridge(plot));
     // A ship beside a bridge may enter it; other land it may not.
     let d = g.d;
     let (bridge, sea) = g
@@ -501,6 +501,50 @@ fn the_sheaim_win_only_with_the_demonic_side() {
     assert_eq!(g.winners, demons);
 }
 
+/// The Infernals know the world's techs again as Carcosa rises, and its legion arrives: three squads, and
+/// another every tenth of the timer while they hold the city.
+#[test]
+fn the_infernals_get_the_worlds_techs_and_a_legion_at_carcosa() {
+    let mut g = game(&[BANNOR, ELVES], 2);
+    g.armageddon.hyborem_done = true;
+    g.armageddon_summon_hyborem();
+    let h = infernals(&g);
+    let late = g.d.t::<TechType>("TECH_IRON_WORKING");
+    assert!(!g.team_is_has_tech(g.players[h].team, Some(late)));
+    for p in [0, 1] {
+        let t = team(&g, p);
+        g.team_set_has_tech(t, late, true, Some(PlayerId(p)), false, false);
+    }
+    let beast = g.d.t::<UnitType>("UNIT_PIT_BEAST");
+    let beasts = |g: &Game, p: PlayerId| g.players[p].units.iter().filter(|&&u| g.units[u].unit_type == beast).count();
+    begin(&mut g);
+    assert!(g.team_is_has_tech(g.players[h].team, Some(late)));
+    assert_eq!(beasts(&g, h), 3);
+    // They pay nothing for their units while they hold it.
+    assert!(g.player_army_is_free(h) && !g.player_army_is_free(PlayerId(0)));
+    assert_eq!(g.player_calculate_unit_cost(h) + g.player_calculate_unit_supply(h), 0);
+    let began = g.armageddon.began.unwrap();
+    let mut turn = |g: &mut Game, after: i32| {
+        g.setup.game_turn = began + after;
+        g.armageddon_do_turn();
+        beasts(g, h)
+    };
+    let every = g.legion_turns();
+    assert_eq!(turn(&mut g, 0), 3);
+    assert_eq!(turn(&mut g, every - 1), 3);
+    assert_eq!(turn(&mut g, every), 4);
+    // Taken from them, Carcosa calls nothing, for anybody.
+    let c = carcosa(&g);
+    let bannor = PlayerId(0);
+    g.player_acquire_city(bannor, c, true, false, true);
+    let c = carcosa(&g);
+    assert_eq!(g.cities[c].owner, bannor);
+    assert!(!g.player_army_is_free(h));
+    let before = beasts(&g, h);
+    assert_eq!(turn(&mut g, 2 * every), before);
+    assert_eq!(beasts(&g, bannor), 0);
+}
+
 #[test]
 fn with_no_infernals_alive_at_100_new_ones_are_given_carcosa() {
     let mut g = game(&[BANNOR, ELVES], 2);
@@ -523,6 +567,22 @@ fn with_no_infernals_alive_at_100_new_ones_are_given_carcosa() {
     begin(&mut g);
     assert_eq!(count(&g), 1);
     assert_eq!(g.cities[carcosa(&g)].owner, infernals(&g));
+}
+
+/// The Mercurians share their team's victory: a side that wins only the demonic way cannot call them.
+#[test]
+fn the_demonic_side_cannot_build_the_mercurian_gate() {
+    use ffh_core::city::refusal::PyConstructRefusal;
+    let mut g = game(&[SHEAIM, BANNOR], 2);
+    let d = g.d;
+    let gate = d.t::<BuildingType>("BUILDING_MERCURIAN_GATE");
+    let refusal = |g: &Game, p: i32| g.py_construct_refusal(g.players[PlayerId(p as _)].cities[1], gate, false, false, false);
+    assert_eq!(refusal(&g, 0), Some(PyConstructRefusal::DemonicSide));
+    assert_eq!(refusal(&g, 1), None);
+    // Hyborem's Contract puts its civilization on that side.
+    let t = team(&g, 1);
+    g.team_change_project_count(t, d.t::<ProjectType>("PROJECT_HYBOREMS_CONTRACT"), 1);
+    assert_eq!(refusal(&g, 1), Some(PyConstructRefusal::DemonicSide));
 }
 
 #[test]
@@ -585,6 +645,26 @@ fn hyborem_arrives_at_25_and_only_then() {
 
 /// The Infernals arrive where a city can stand, so their Settlers can found one; with no
 /// such plot left they still arrive.
+/// The land farthest from every capital is often the ice at a pole, where no city can stand: they came there in most
+/// games and founded none.
+#[test]
+fn the_infernals_never_arrive_on_sea_ice() {
+    let site = |g: &mut Game| {
+        g.armageddon.hyborem_done = true;
+        g.armageddon_summon_hyborem();
+        let h = infernals(g);
+        let settler = g.d.t::<UnitType>("UNIT_SETTLER");
+        let u = g.players[h].units.iter().copied().find(|&u| g.units[u].unit_type == settler).unwrap();
+        (g.unit_plot(u), g.unit_can_found(u, g.unit_plot(u), false))
+    };
+    let (first, _) = site(&mut game(&[BANNOR, ELVES], 2));
+    let mut g = game(&[BANNOR, ELVES], 2);
+    g.map.plots[first].sea_ice = true;
+    let (second, can_found) = site(&mut g);
+    assert_ne!(first, second);
+    assert!(can_found);
+}
+
 #[test]
 fn the_infernals_arrive_where_they_can_found_a_city() {
     let d = ffh_data::global();
@@ -962,15 +1042,14 @@ fn the_counter_rituals_are_refused_once_the_counter_is_fixed() {
     }
 }
 
-/// Without the Armageddon counter, Hyborem's Contract gives no victory and Worldbreak can never be
-/// cast: neither ritual is made (the entity audit, F1834, F1862).
+/// Without the Armageddon counter, Hyborem's Contract gives no victory: it is not made (the entity
+/// audit, F1834).
 #[test]
-fn rituals_that_need_the_counter_are_refused_without_it() {
+fn hyborems_contract_is_refused_without_the_counter() {
     use ffh_core::city::refusal::{CreateRefusal, PyCreateRefusal};
     let mut g = game(&[SHEAIM, ("CIVILIZATION_INFERNAL", "LEADER_HYBOREM"), BANNOR], 2);
     let d = g.d;
-    // Worldbreak is the Sheaim's, and the Contract is barred to them.
-    let (sheaim, p) = (PlayerId(0), PlayerId(2));
+    let p = PlayerId(2);
     g.player_set_last_state_religion(p, Some(d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL")));
     let c = g.players[p].cities[0];
     // The Contract needs the Infernal Pact.
@@ -981,13 +1060,10 @@ fn rituals_that_need_the_counter_are_refused_without_it() {
     let t = team(&g, 2);
     g.team_set_has_tech(t, pact, true, Some(p), false, false);
     let option = GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER;
-    for (name, c) in [("PROJECT_HYBOREMS_CONTRACT", c), ("PROJECT_RITUAL_WORLDBREAK", g.players[sheaim].cities[0])] {
-        let project = d.t::<ProjectType>(name);
-        g.setup.options[option] = false;
-        assert_eq!(g.city_create_refusal(c, project, false, false), None, "{name}");
-        g.setup.options[option] = true;
-        assert_eq!(g.city_create_refusal(c, project, false, false), Some(CreateRefusal::Py(PyCreateRefusal::GameOption(option))), "{name}");
-    }
+    g.setup.options[option] = false;
+    assert_eq!(g.city_create_refusal(c, contract, false, false), None);
+    g.setup.options[option] = true;
+    assert_eq!(g.city_create_refusal(c, contract, false, false), Some(CreateRefusal::Py(PyCreateRefusal::GameOption(option))));
 }
 
 // ---------------------------------------------------------------------- the Endless Winter

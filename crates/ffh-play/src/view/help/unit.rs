@@ -489,6 +489,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
         no_rest_on_water,
         no_experience,
         no_promotions,
+        calling,
         city_guard,
         heal_building_class,
         // The client's lists leave the unit out (`view::data`, `hidden`).
@@ -590,6 +591,10 @@ fn build(d: &GameData, u: UnitType) -> Built {
     if !career.is_empty() {
         b.push_str(NEWLINE);
         b.push_str(&format!("[ICON_BULLET]{career}"));
+    }
+    if *calling {
+        b.push_str(NEWLINE);
+        b.push_str("[ICON_BULLET]Its first upgrade is free and needs no technology or building");
     }
     if *city_guard > 0 {
         b.push_str(NEWLINE);

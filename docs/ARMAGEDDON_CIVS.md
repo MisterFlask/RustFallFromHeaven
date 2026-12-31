@@ -77,8 +77,15 @@ in this battle. Poison immunity blocks that bonus. Widow's Feast heals her after
 
 ## Republic of Ash
 
+**The island** (the owner's decision, 2026-12-31; `new_civs_2::raise_ash_island`). By 60 the good land is taken:
+in 37 Republics of the 2026-12-31 games two more Settlers brought no more cities, and 25 had one. So it raises an
+island from the sea nearest the Pyre: up to 37 tiles of grassland, a quarter of them hills, out of water with no
+owner, resource or improvement that touches no land. A bridge one tile wide, which ships may enter (as Carcosa's),
+joins it to the nearest landmass at least a quarter the size of the largest. The three Settlers' cities stand on it from the start, size two, with
+Walls (left to the AI, they were disbanded: bare land was worth no city to it). Without 18 such tiles together it is founded on the free site nearest the Pyre, as before.
+
 **AC 60, Pyre of the Seraphic.** Sariel brings Blasting Powder and its prerequisites,
-300 gold, a Settler and two Workers. The size-five capital starts with Walls, a National
+300 gold, three Settlers (one until 2026-12-31) and two Workers. The size-five capital starts with Walls, a National
 Armory and a Siege Workshop. The Promethean Arsenal supplies two Gunpowder and two Fire
 Mana. Its ovens supply +4 Food in the capital, enough to feed two healthy citizens even
 if the Pyre leaves little farmland. Arrival ignites nearby eligible land and adds five
@@ -92,12 +99,12 @@ counter points, plus five while Sariel lives.
 | At birth | Unit | Battle role |
 | ---: | --- | --- |
 | 1 | Sariel | Flying officer with Cleave and opening Fireball |
-| 2 | Cinder Angel | Officer replacing Champion. At level 4 can become an Ashen Seraph |
-| 3 | National Guard | Archer replacement. Armor piercing, no upkeep or soldier allowance used, normal formation space |
-| 3 | Fusilier | Longbowman replacement. Two shots from the middle or rear. +10 Accuracy beside another powder infantry unit in the same lane |
-| 1 | Grenadier | Opens with a Fire volley. +50% damage against guards and +25% against melee |
-| 1 | Voltigeur | Ranger replacement. Shoots from any row and prefers disciples and adepts |
-| 2 | People's Cannon | Bombards three times from the rear at tier 4, ignores building defense and deals double damage to large targets and guards |
+| 4 | Cinder Angel | Officer replacing Champion. At level 4 can become an Ashen Seraph |
+| 5 | National Guard | Archer replacement. Armor piercing, no upkeep or soldier allowance used, normal formation space |
+| 6 | Fusilier | Longbowman replacement. Two shots from the middle or rear. +10 Accuracy beside another powder infantry unit in the same lane |
+| 2 | Grenadier | Opens with a Fire volley. +50% damage against guards and +25% against melee |
+| 2 | Voltigeur | Ranger replacement. Shoots from any row and prefers disciples and adepts |
+| 3 | People's Cannon | Bombards three times from the rear at tier 4, ignores building defense and deals double damage to large targets and guards |
 
 **Drill.** Sariel, Cinder Angels and Ashen Seraphs grant Republican gunpowder infantry
 in their squad +15 Accuracy, +15 Magic Defense and +1 Speed. An Ashen Seraph also gives
@@ -162,6 +169,9 @@ squads. Before the first AI turn, its 960 Force exceeds the strongest tile of
 235 of 313 players (75%). The sum is Sariel (155), two Cinder Angels (150), three
 National Guard (180), three Fusiliers (195), a Grenadier (65), a Voltigeur (75) and
 two People's Cannons (140). The capital's Citizen Guards are excluded on both sides.
+(Since 2026-12-31, the owner's decision, 22 fighters besides Sariel, worth 1,635 with him: two more each of Cinder Angels and
+National Guard, three Fusiliers, and one each of the rest. More than half of the Republics that came had no
+city left at the end of the game.)
 The median established civilization had nine cities and 1,919 Force in total.
 
 In an initial run the AI immediately upgraded all three volunteers in 26 of 30

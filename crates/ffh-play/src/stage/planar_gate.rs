@@ -1,7 +1,10 @@
 //! `planar-gate`: the human's Sheaim capital with a Planar Gate, a Mage Guild and a Grove, set to
-//! the Manticore, with some charge and one gate creature (the city screen's Planar Gate section).
+//! the Manticore, with some charge and one gate creature (the city screen's Planar Gate section); and a
+//! wild gate two or three tiles off with a creature on it (its tag and tooltip on the map).
 
 use std::path::Path;
+
+use ffh_core::ffh::wild_gate::{WildGate, WildGateKind};
 
 use crate::json::Json;
 
@@ -18,6 +21,16 @@ pub fn planar_gate(dir: &Path) -> Result<Json, String> {
     g.cities[c].planar_gate.charge = 170;
     let (x, y) = (g.cities[c].x, g.cities[c].y);
     g.player_init_unit(h, d.t("UNIT_CHAOS_MARAUDER"), x, y, None, None);
+    let wild = g.map.plot_ids().find(|&q| {
+        let (qx, qy) = g.map.xy(q);
+        (2..=3).contains(&g.plot_distance(x, y, qx, qy)) && !g.plot_is_water(q) && !g.plot_is_impassable(q) && g.map.plots[q].units.is_empty()
+    });
+    let wild = wild.ok_or("no tile for the wild gate")?;
+    let (wx, wy) = g.map.xy(wild);
+    let team = g.players[h].team;
+    g.plot_set_revealed(wild, team, true, false, None, false);
+    let guard = g.player_init_unit(h, d.t("UNIT_CHAOS_MARAUDER"), wx, wy, None, None);
+    g.wild_gates.push(WildGate { kind: WildGateKind::Seal, plot: wild, owner: h, charge: 30, units: vec![guard] });
     let paths = s.save("planar-gate").map_err(|e| format!("save: {e:?}"))?;
-    Ok(crate::jobj! { "stage" => "planar-gate", "save" => paths.save.display().to_string(), "city" => c })
+    Ok(crate::jobj! { "stage" => "planar-gate", "save" => paths.save.display().to_string(), "city" => c, "wild" => crate::jarr![wx, wy] })
 }

@@ -90,6 +90,12 @@ At a counter of 100, unless the final event starts (above); then, if that fails.
   - **It rises for the Infernals** (the owner's ruling, 2026-12-08), with a garrison of theirs.
     If no Infernals are alive, a new Infernal civilization is created and given it. The mortals
     take it from the demons, which makes the Infernals everyone's enemy at the end.
+  - **Its legion** (2026-12-31, the owner's decision: the Infernals were as strong as a civilization of the
+    middle of the game and razed nothing). As Carcosa rises the Infernals learn the world's techs (those at
+    least half of the teams know), and three squads arrive in the city beside its garrison: a Pit Beast, a Tar
+    Demon and two Longbowmen each, with Mobility I. Another squad comes every tenth of the timer (10 turns at
+    Normal, 7 Quick) while the Infernals hold Carcosa, and
+    they pay nothing for their units meanwhile (with one city they disbanded the legion as it came). Nobody else who holds it gets any.
   - **It can never be razed** (the owner's ruling, 2026-12-08), by anyone, the Infernals
     included; nor traded, given away, packed up or sunk. It changes hands by conquest (or a
     culture flip).
@@ -125,7 +131,8 @@ Defaults, by the owner's leave (2026-12-06), open to change when they play badly
 
 - **Mortal victory.** Hold at least one lifeboat when the timer runs out.
   - Only the holder wins. Allies do not.
-  - The Mercurians are always on a team, and their teammate shares their victory.
+  - The Mercurians are always on a team, and their teammate shares their victory. So no civilization that wins
+    only the demonic way can build the Mercurian Gate (the owner's ruling, 2026-12-31).
   - A lifeboat held as a Kuriotates settlement counts.
 - **Demonic victory.** The timer runs out and no civilization that can win the mortal victory
   holds a lifeboat (the owner's ruling, 2026-12-08). Every civilization that can win the demonic

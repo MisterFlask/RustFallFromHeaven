@@ -1187,7 +1187,7 @@ impl Game {
         }
         let mut player = self.players[owner].clone();
         let gold = std::mem::take(&mut player.gold);
-        let _ = write!(out, "{player:?}{:?}{}{:?}{:?}", self.teams[player.team], self.global_counter, self.area_effects, self.delves);
+        let _ = write!(out, "{player:?}{:?}{}{:?}{:?}{:?}", self.teams[player.team], self.global_counter, self.area_effects, self.delves, self.wild_gates);
         (out, gold)
     }
 

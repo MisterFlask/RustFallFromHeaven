@@ -289,7 +289,7 @@ impl Game {
                     // land of a civ at war with them.
                     // The Armageddon ending (docs/ARMAGEDDON_ENDING.md): ships pass Carcosa's land
                     // bridges.
-                    if (!self.plot_is_friendly_city(plot, u, true) || !self.plot_is_coastal_land(plot, -1)) && !self.unit_can_use_canal(u, plot) && !self.plot_is_carcosa_bridge(plot) {
+                    if (!self.plot_is_friendly_city(plot, u, true) || !self.plot_is_coastal_land(plot, -1)) && !self.unit_can_use_canal(u, plot) && !self.plot_is_raised_bridge(plot) {
                         return false;
                     }
                 }

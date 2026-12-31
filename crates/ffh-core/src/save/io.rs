@@ -34,7 +34,20 @@ impl Writer {
     /// Whether the format this writes has no type of number `i` in the tables by `I` yet
     /// ([`types_added`]).
     fn legacy_lacks<I: 'static>(&self, i: usize) -> bool {
-        types_added::<I>().iter().any(|&(v, at, n)| self.before(v) && (at..at + n).contains(&i))
+        // (Back through the additions: each position is in the table as that one left it.)
+        let mut i = i;
+        for &(v, at, n) in types_added::<I>().iter().rev() {
+            if !self.before(v) {
+                continue;
+            }
+            if (at..at + n).contains(&i) {
+                return true;
+            }
+            if i >= at + n {
+                i -= n;
+            }
+        }
+        false
     }
 
     /// Whether this writes a format older than `version` (a migration fixture's).
@@ -505,7 +518,7 @@ pub(crate) fn types_added<I: 'static>() -> &'static [(u32, usize, usize)] {
     } else if i == TypeId::of::<ffh_data::UnitClassType>() {
         &[(110, 255, 1), (118, 262, 2), (118, 265, 3)]
     } else if i == TypeId::of::<ffh_data::PromotionType>() {
-        &[(109, super::ROLES_ADDED_109.0, super::ROLES_ADDED_109.1), (110, 360, 1), (111, 361, 44), (118, 406, 7), (118, 414, 2)]
+        &[(109, super::ROLES_ADDED_109.0, super::ROLES_ADDED_109.1), (110, 360, 1), (111, 361, 44), (118, 406, 7), (118, 414, 2), (121, 405, 2)]
     } else if i == TypeId::of::<ffh_data::SpellType>() {
         &[(118, 326, 1)]
     } else if i == TypeId::of::<ffh_data::BuildingType>() {

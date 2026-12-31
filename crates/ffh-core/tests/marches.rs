@@ -316,3 +316,41 @@ fn a_marches_game_plays_turns() {
     }
     assert_eq!(g.game_turn(), end, "20 turns in {updates} updates");
 }
+
+/// Card: The Falling of the Wings. The Republic of Ash raises an island from empty sea, joined to a major
+/// landmass by a bridge alone, with its four cities; Carcosa still finds water after it.
+#[test]
+fn the_republic_of_ash_raises_an_island() {
+    use ffh_core::ffh::cards::new_civs_2 as nc;
+    // (The small and large worlds have islands of 20 tiles or more nearer than the mainland.)
+    let worlds = [("WORLDSIZE_STANDARD", 7, 1), ("WORLDSIZE_STANDARD", 7, 2), ("WORLDSIZE_SMALL", 4, 4), ("WORLDSIZE_SMALL", 4, 8), ("WORLDSIZE_LARGE", 4, 5), ("WORLDSIZE_TINY", 4, 3)];
+    for (world, civs, seed) in worlds {
+        let (mut g, _) = game(world, civs, seed, &[]);
+        let largest = g.map.areas.iter().filter(|(_, a)| !a.water).map(|(_, a)| a.num_tiles).max().unwrap();
+        let before: Vec<bool> = g.map.plot_ids().map(|q| g.plot_is_water(q)).collect();
+        let used: Vec<bool> = g.map.plot_ids().map(|q| g.map.plots[q].owner.is_some() || g.map.plots[q].bonus_type.is_some()).collect();
+        let at = g.map.plot_ids().filter(|&q| !g.plot_is_water(q)).nth(300).unwrap();
+        let sariel = nc::fire_scorched_host(&mut g, at).expect("it descends");
+        let bridges = g.armageddon.bridges.clone();
+        let island: Vec<PlotIdx> = g.map.plot_ids().filter(|&q| before[q.idx()] && !g.plot_is_water(q) && !bridges.contains(&q)).collect();
+        let host = g.units[sariel].owner;
+        let capital = g.city_plot(g.players[host].cities[0]);
+        assert!(island.len() >= nc::ASH_ISLAND_MIN && island.contains(&capital), "seed {seed}: {}", island.len());
+        assert!(island.iter().all(|q| !used[q.idx()]), "seed {seed}: empty sea");
+        // Land beside it is its own or the bridge's.
+        for &q in &island {
+            let (x, y) = g.map.xy(q);
+            for n in (-1..=1).flat_map(|dx| (-1..=1).map(move |dy| (dx, dy))).filter_map(|(dx, dy)| g.plot_xy(x, y, dx, dy)) {
+                assert!(before[n.idx()], "seed {seed}: it touches land");
+            }
+        }
+        let area = g.map.plots[capital].area.unwrap();
+        assert!(!bridges.is_empty() && g.map.areas[area].num_tiles - (island.len() + bridges.len()) as i32 >= largest / 4, "{world} seed {seed}: joined to the mainland");
+        // Its Settlers' cities stand on it.
+        assert_eq!(g.players[host].cities.len(), 4, "seed {seed}");
+        assert!(g.players[host].cities.iter().all(|&c| island.contains(&g.city_plot(c))), "seed {seed}");
+        g.carcosa_rise();
+        assert!(g.armageddon.bridges.len() > bridges.len(), "seed {seed}: Carcosa rises from the sea, joined by its own bridges");
+        assert!(bridges.iter().all(|&b| g.plot_is_raised_bridge(b)));
+    }
+}

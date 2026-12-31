@@ -46,20 +46,18 @@ Workshop and the Pallens Engine in the same city. Elsewhere it is 180 hammers fo
 *Unique building, Grigori · 120 hammers · Currency · +2 Adventurer points, +25% great people, +2 XP for land units*
 
 **What it does.** +2 great people points toward an Adventurer (the Grigori's great person: a 20 ATK,
-20 DEF unit with the Hero promotion that upgrades into an Adept, Warrior or Scout line), +25% great
+20 DEF hero that becomes a Hunter, Adept, Axeman, Archer, or Horseman for free), +25% great
 people rate in the city, and +2 experience for every land unit trained there.
 
 **Playing it well.** The Grigori can adopt no state religion; this is how they get their
 heroes. Build it in the city that already makes great people (sages, merchants, the capital), where
 the 25% compounds, and train the army there too for the 2 XP. Adventurers are worth upgrading along
-the line the war needs (Adept for a caster, Warrior for a fighter) early: heroes learn only by
+the line the war needs early: heroes learn only by
 fighting (docs/PORTING.md).
 
 **AI: Valued.** The generic value reads all three effects (great people points at 40 a point,
 the modifier by population, the land experience by the city's production), so it is built where
-production and population are good. What the AI does with the Adventurers is the weak part: they
-play as ordinary army units and are upgraded by the generic upgrade (`units::upkeep`; docs/AI_LOG.md
-notes that keeping them as casters was never tried).
+production and population are good. Each Adventurer takes a calling at once (`units::choose_calling`).
 
 ### Alchemy Lab (`BUILDING_ALCHEMY_LAB`)
 *City building · 300 hammers · Sorcery · every civilization but the Ljosalfar, Hippus, Doviello, Clan of Embers, Svartalfar and Calabim*
@@ -703,10 +701,20 @@ building; the rest need theirs in the same city.
 | 50 | 15 | 3 |
 | 75 | 20 | 4 |
 | 100 | 25 | 5 |
+| Armageddon has begun | twice as much (50 at 100) | 2 more (7 at 100) |
 
 The limit is on gate creatures of all kinds together, over all the owner's gates. At the limit a gate
 fills and holds its charge, so a loss is replaced on the next turn. A change of creature keeps the
 charge. The charge costs the city no production.
+
+**Wild gates** (`ffh/wild_gate.rs`) are Sheaim gates outside their cities. One opens at the site of each
+seal a Sheaim unit breaks, and one in the city Worldbreak names. A wild gate charges at the rate above
+and calls a Chaos Marauder (60 charge), or 5 Minotaurs at once when Armageddon has begun (240 for the
+five). It supports 2 creatures of its own (10 during Armageddon), which take no room of the city gates'.
+It calls once a turn at most, onto its tile or beside it, only where its owner may enter and when it has
+room for all it calls; until then it stores the charge of 2 calls. A gate at a seal's site
+closes when a combat unit of another civilization ends the turn on it with none of the Sheaim's; one in
+a city when the city is destroyed or loses the Ashen Veil. Everyone who has seen the tile sees the gate.
 
 **Playing it well.** Under the limit the cheap creatures come fastest; at it only quality counts, so
 unlock the dear ones and let the Marauders die first. The Armageddon counter raises both numbers.
@@ -939,7 +947,7 @@ where its 10% stacks with the Library.
 **What it does.** The Pagan Temple (+10% culture, a Priest slot, +1 happy from Incense), and when
 built (`ev_building_built`) every land plot within 2 tiles of the city becomes snow for good (also one
 under a temporary terrain, which no longer comes back): smoke, flames,
-flood plains and scrub are removed and jungle becomes forest. Snow gives the Illians 2 food (a
+flood plains and scrub are removed and jungle becomes forest. Snow gives the Illians 2 food and 1 production (a
 civilization yield), so grassland loses nothing, tundra and desert gain, and plains trade their
 hammer for a food.
 
@@ -1297,7 +1305,7 @@ from the city (neither Take spell has `allow_ai`, `casting::castable_spells`).
 
 ### Mercurian Gate (`BUILDING_MERCURIAN_GATE`)
 *World wonder · 600 hammers · Fanaticism, not in the capital, not with Ashen Veil as state
-religion · every civilization*
+religion · not the Infernals, the Republic of Ash, the Sheaim, or the civilization of Hyborem's Contract*
 
 **What it does.** On completion the units in the city are moved out (they stay if no tile beside it
 is free) and a new player appears on

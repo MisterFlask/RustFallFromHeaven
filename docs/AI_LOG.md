@@ -30,6 +30,84 @@ abroad (`world_spells.rs`); the Shades come as `UNITAI_SCIENTIST` and settle as 
 the spell's new level. Not measured in games. **To watch:** settled Shades have no limit, so a long war could
 pile them up; enemies' AIs see no field army in the Sidar's land when they weigh an attack.
 
+## Aggressive has no AI play of its own; power counts promotions (2026-12-31; the owner's decision, kept)
+
+An Aggressive leader played as a conqueror (striking at 60% sure, a larger conquest drive), declared raid wars, and
+had its war bar lowered by its Combat I once its land was full. In 216 census games such leaders won 14 points less often than
+the other leaders of their civilizations, worse in all five. The owner: remove the special case, as the war
+calculations should count the edge by themselves. They did not: the power rating took a unit's type alone. Now
+`Game::unit_power` counts every promotion, for everyone, and `view::attack_power` and `defense_power` the stats a unit's
+promotions change (or a tenth a level, if more). `diplomacy::best_trainable_attack` counts the promotions a new unit
+starts with, and `city_best_defense` those the defenders have. Aggressive leaders in the paired games below won 14 of 43
+before and 17 after; the pairs carry every change of the day, so nothing is attributed to this one.
+
+## The Amurites, Grigori, Illians, and Philosophical leaders (2026-12-31; rules and AI, kept)
+
+Rules in docs/PORTING.md: studying casters, callings, snow, and a free specialist in a Philosophical leader's first
+city. Their AI: the Amurites keep a caster in every city and research Knowledge of the Ether first (without it their
+first Mage Guild came on turn 117); an Adventurer takes its calling at once (`units::choose_calling`); the governors count
+a free specialist as any other.
+
+55 paired games (fresh seeds 90216-90647 with at least two of the three civilizations, 7 civilizations, Standard, Marches), b47c7da3
+against the whole day's work (the Doviello's smaller bonus and the entry above included):
+
+| | Wins before | Wins after | |
+|---|---|---|---|
+| Amurites | 6 of 46 | 10 of 46 | commerce at turn 150: 1.17 -> 1.28 of the average |
+| Grigori | 5 of 32 | 8 of 32 | technologies at turn 100: 0.94 -> 1.19; fewer cities at turn 150 (0.86 -> 0.80) |
+| Illians | 7 of 35 | 9 of 35 | production at turn 100: 0.75 -> 1.04; power at turn 200: 0.64 -> 1.11 |
+| Philosophical | 11 of 74 | 21 of 74 | Great People by turn 100: 2.35 -> 4.14 (Dain and Cassiel are also in the rows above) |
+
+Citizens who are specialists, free ones included, all civilizations: 7% at turn 100, 17% at 200, 21% at 250. At turn 100 a
+civilization has 3.7 specialist places.
+
+## The Sheaim, second round (2026-12-31; rules and AI, kept; still weak)
+
+After the entry below: wild gates call squads; the demonic side fights every lifeboat's owner at once, makes no peace
+with one, and marches without waiting for a clear edge; a civilization becomes a vassal only by losing a war; the Infernals get
+a legion and a free army while they hold Carcosa, and never arrive on Sea Ice; the Republic of Ash rises on its own island;
+the demonic side cannot build the Mercurian Gate.
+
+84 fresh games with the Sheaim (seeds 90216-90431, chosen after the changes), before all of it against b47c7da3:
+
+| | Before | After |
+|---|---|---|
+| Won by the Sheaim | 4 | 6 |
+| Won by a demonic victory (any civilization) | 4 | 7 |
+| Lifeboats of others standing at the end, Carcosa aside | 2.43 | 2.46 |
+| Games ending with one or none | 15 | 13 |
+| Hyborem's Infernals alive at the end | 80 of 85 | 83 of 84 |
+
+The lifeboats still stand: the demonic side goes to more wars and razes no more of them. (These games, and the 55 pairs
+above, were played before forced capitulation, below, was merged with them.)
+
+## The Sheaim's gates open in the world (2026-12-31; rules, kept; the win rate did not move)
+
+The owner's design (docs/PORTING.md): a seal the Sheaim break and Worldbreak each leave a wild gate, and
+Planar Gates surge once Armageddon begins. It was for their win condition, which needs every lifeboat razed.
+A census of 216 games (seeds 90000-90215, 7 civilizations, Standard, Marches, 480 turns, seats balanced
+over all civilizations and leaders) had them winning 2 of 84, against 32% for the average. The same 84 games
+replayed:
+
+| 84 games with the Sheaim | Before | After |
+|---|---|---|
+| Won by the Sheaim | 2 | 2 |
+| Lifeboats of others standing at the end, Carcosa aside | 2.52 | 2.49 |
+| Games ending with one or none | 16 | 13 |
+| Cities taken from civilizations | 2.70 | 2.80 |
+
+A game: 0.85 gates at seals (0.69 closed again), 1.23 from Worldbreak, 4.4 creatures before Armageddon and
+6.8 during it.
+
+Why (one game traced, seed 90003): the Sheaim were the strongest power, with 58 units gathered, and had 3
+lifeboats to raze in 58 turns. War on the owner of one 23 tiles away was declared on turn 256, and the first
+stacks came near it about turn 280. The gates call one Minotaur every 5 turns, which waits beside a garrison
+of 6 to 13. So the gates harass, and the army still walks.
+
+What the trace exposed, fixed with it: the demonic side made peace with a lifeboat's owner 7 turns before the
+end (`ending::no_peace` now refuses it), and it chose its rival by distance from its cities alone
+(`ending::rival` counts its gates). It fought one lifeboat's owner at a time until
+the second round, above.
 ## Capitulation is forced by holding the capital (2026-12-31; rules, kept)
 
 The owner's rule (docs/VASSALS.md, section 7) replaces the AI's own judgement of a lost war (half the

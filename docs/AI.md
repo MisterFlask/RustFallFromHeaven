@@ -31,8 +31,8 @@ and the AI was only ever measured against itself.
 - **The AI plays the way an expert human would** (the owner's decision, 2026-10-21). In broad
   strokes its strategy and tactics are the ones a strong player would conceptualize and could
   explain: settle good land while it is free, defend what it holds, fight when it has the edge and
-  make peace when it does not, use every tool its civilization has, give up independence when
-  hopelessly behind. Flavor and fun override this where a rule below says so.
+  make peace when it does not, use every tool its civilization has, give up independence only when
+  beaten in a war. Flavor and fun override this where a rule below says so.
 - **It is an opponent for a human.** What matters is how it stands against a player who does
   what it does not: masses an army, rushes, turtles. A result that holds only among copies of
   itself (a defender is cheaper to rebuild than to keep, when no neighbour has an army) is a fact
@@ -41,16 +41,15 @@ and the AI was only ever measured against itself.
   civilization's own units, spells and abilities are part of how it plays, so its AI uses them
   whether or not they directly benefit it.
 - **Conquest and domination are a flavor drive** (the owner's decision, 2026-10-21): the Clan of
-  Embers, the Doviello, the Bannor, any other canonically warlike civilization, and every leader
-  with `TRAIT_AGGRESSIVE` play with an expansion drive, not a victory goal pursued once in reach:
+  Embers, the Doviello, the Bannor, and any other canonically warlike civilization (until 2026-12-31 also
+  every leader with `TRAIT_AGGRESSIVE`, by the owner's decision no longer) play with an expansion drive, not a victory goal pursued once in reach:
   they keep looking for the easiest way to grow -- a settler site or a weaker nearby civ's
   cities -- and take it, again and again, whether or not it raises their win rate ("Victory
   pursuit" below).
-- **Hopeless civilizations become vassals** (the owner's decision, 2026-10-21). A civilization
-  that has fallen hopelessly behind (in technology, power and its share of the world) offers to
-  become the vassal of a much stronger neighbour it is at least decently aligned with (no
-  good/evil opposition, an attitude its leader's pride accepts), and agrees when asked. One
-  whose capital an enemy holds long enough must capitulate when asked ("Vassal states" below).
+- **A civilization becomes a vassal only by losing a war** (the owner's decision, 2026-12-31, replacing that of
+  2026-10-21 that one hopelessly behind asked a stronger neighbour for protection). One whose capital an enemy
+  holds long enough must capitulate when asked ("Vassal states" below). In peace it neither asks nor agrees, however
+  far behind: a vassal cannot win.
 - **The AI prepares a lifeboat of its own when one is within reach** (the owner's decision,
   2026-12-14, replacing that of 2026-10-21 that it pursue neither the Tower nor the Altar: they
   were solitaire victories then, and are lifeboat wonders since 2026-12-06): the Tower of
@@ -267,7 +266,7 @@ with the Raiders trait (`traits::raid_spot`, `raid_walk`, called from `diplomacy
 play still keyed on names inside generic modules is not behind a point either: Agnostic and
 Barbarian in `tech_plan.rs`, Adaptive in `events.rs`, `ignore_food` (Fallow) wherever
 food or health is weighed, the civilizations
-and Aggressive in `campaign.rs`, among the 142 names docs/ENTITIES.md ("Coverage") counts; and
+in `campaign.rs`, among the 142 names docs/ENTITIES.md ("Coverage") counts; and
 `production::enabler_building` asks `civs::unit_facility` directly (the Calabim's Governor's Manor,
 the Vampire's building, and the Grigori's Infirmary, the Medic's). The
 "only through `ext.rs`" above holds for the content modules' own logic, not yet for these.
@@ -2205,20 +2204,12 @@ but not yet a measurable protection: the gating (late Honor, peace with everyone
 threatened civs from signing. Levers if it should bite: research Honor when threatened, or a
 rules change to the trading prerequisite.
 
-**Vassal states (`vassals.rs`).** The owner's decision, 2026-10-21 ("AI changes" above):
-what an expert does once the game has gone against it. The rules (Code of Laws for the master
+**Vassal states (`vassals.rs`).** The owner's decision, 2026-12-31 ("AI changes" above): a lost war is
+the only way a civilization becomes a vassal. The rules (Code of Laws for the master
 since 2026-11-28, Feudalism before; permanent, docs/VASSALS.md; a
 vassal joins its master's wars and the master its vassal's, a capitulation makes peace) were
 ported; the judgement is here. Only what a human could see is read.
 
-- **Hopelessly behind** a neighbour (cities within 14 plots): the neighbour has 3x our power, knows
-  6 more technologies and 40% more than we do, and our share of the world is under half an
-  average civilization's. Then we offer to become its vassal, if the two are at least decently
-  aligned: no good/evil opposition, and an attitude at or above the leader's
-  `iVassalRefuseAttitudeThreshold`. That threshold is one step more willing than FfH's AI, which
-  refuses at it, so pride still varies by leader. We never pick a neighbour whose wars would set
-  us against a stronger civ next door. Checked every 5 turns; the strongest such neighbour is
-  asked first.
 - **Forced capitulation** (docs/VASSALS.md, section 7; since 2026-12-31, in place of a hidden rule by
   which a civilization at half the enemy's power, three cities down, gave up by itself):
   - *Demanded* at the start of our turn whenever it is due (`vassals::demand`), but not of a loser with
@@ -2230,8 +2221,7 @@ ported; the judgement is here. Only what a human could see is read.
   - *Our lost capital is the army's first target* while it is within reach of the force we have or can
     build (`campaign::choose_target`; telemetry `military` `retake_capital`). An enemy's war capital is
     worth 800 more as a target (about eight citizens).
-- **Asked** to become someone's vassal in peace (by a human or an AI): we agree when the same tests
-  hold.
+- **Asked** to become someone's vassal in peace (by a human or an AI): never.
 - **During the ending** none of these: "The Armageddon ending" below.
 - **As the master:** a vassal is taken unless its wars would drag us into one against a stronger
   civ, a friend or a treaty partner.
@@ -2291,9 +2281,8 @@ supremacy before the culture race ends, as Civ4's vassal empires snowball. This 
 behaviour, kept under the expert-play rule; the shift in outcomes is the game's balance, worth
 the owner's eye.
 
-Peaceful vassalage stays rare. About one civ per game meets the three "hopeless" tests against
-the strongest civ after turn 300 (12 development games: 13 of 219 civ-snapshots), and the
-technology gap is the binding test. A vassal never leaves its master on its own initiative, even
+(That includes the offers in peace of a civilization hopelessly behind, about one a game, which were dropped on
+2026-12-31.) A vassal never leaves its master on its own initiative, even
 after it recovers. One vassal was released in the 24 fresh games; telemetry records releases as
 `vassal.freed`.
 
@@ -2689,10 +2678,10 @@ counts a raid war, so neither side prepares a third war while it lasts.
 
 **The raider's rule** (`diplomacy::declare_raid`). It is the smallest rule, in its own commit so
 that it can be dropped. It runs on the turns the war of expansion is considered, when no target
-passes the war bar. A team leader may declare a raid war (`raid_war` / `declares`, why `raiders`
-or `aggressive`) when:
+passes the war bar. A team leader may declare a raid war (`raid_war` / `declares`, why `raiders`)
+when:
 - it is at peace with every civilization and prepares no war;
-- its leader has `TRAIT_RAIDERS` or `TRAIT_AGGRESSIVE`;
+- its leader has `TRAIT_RAIDERS` (or `TRAIT_AGGRESSIVE` until 2026-12-31);
 - it has a land army at home of at most as many squads as its raid war allows (`Game::team_raid_war_squads`) that is free to set out (the
   party, below).
 
@@ -4109,7 +4098,7 @@ on or next to ours. All bars ad hoc:
 - **March of the Trees**: enemies on our land as above, and 10 Forests or Ancient Forests to rise.
 - **Divine Retribution**: at war with 10 or more demons and undead, with twice the attack of our own team's,
   our master's and our vassals'.
-- **Raging Seas, Worldbreak** (at a counter of 20): war with a civilization; a crusade's or horde's Host alone is none.
+- **Raging Seas**: war with a civilization; a crusade's or horde's Host alone is none.
   **Sanctuary**: any war, a Host's too.
 
 Four world spells were replaced on 2026-11-11 (the owner's design; docs/PORTING.md, "Changes from
@@ -4187,7 +4176,7 @@ its turn, whose group's move order ends at least 4 plots closer from the other e
 Ad hoc, unmeasured beyond the forced-civilization games that showed no panic.
 
 **Expert moments** (2026-10-21; Into the Mist's changed since, above; the owner's rule that
-civilizations use their own mechanics). Four spells have one now: Worldbreak and Religious Fervor as
+civilizations use their own mechanics). Four spells have one now: Worldbreak (until its strike went, 2026-12-30) and Religious Fervor as
 below, Raging Seas (at war with a civilization) and Into the Mist (at war, preparing one, or with 60
 units). As first measured, three spells FfH's condition almost never let the AI
 cast. Arcane Lacuna (Amurites) at war with a civilization, instead of 7 typed mana nodes on the
@@ -4337,7 +4326,7 @@ The rules apply every trait's effect by themselves (free promotions, cheaper civ
 promotions). What it did not do was play to them. `traits.rs` adds the decisions a trait calls for
 (the owner's decision, 2026-10-26: this is flavour as much as strength, so a trait's play is kept
 whatever the win rate does, and a drop is investigated as a flaw to fix). The hooks are registered
-in `ext.rs` (marked `// trait-play`; Spiritual's civic cadence, Raiders' and Aggressive's raid wars
+in `ext.rs` (marked `// trait-play`; Spiritual's civic cadence, Raiders' raid wars
 and Tolerant's kept conquests are decision overrides there):
 
 | trait | leaders | play |
@@ -4349,7 +4338,7 @@ and Tolerant's kept conquests are decision overrides there):
 | Philosophical (great people +100%) | Einion, Cardith, Cassiel, Koun, Dain, Alexis, Judecca, Gosea | the great-people emphasis (`EMPHASIZE_GREAT_PEOPLE`) on its best directly ruled great-people cities (a governed city's emphasis is its governor's), 1 + cities / 8, size 4+, only cities that can employ a specialist making great people; a city is replaced only by one half as good again |
 | Financial (+1 commerce on plots with 2+) | Garrim, Beeri, Kandros, Hannah, Rhoanna, Flauros, Dumannios | no hook of its own since Phase 4b (2026-12-07): the workers' derived improvement value (`workers::improvement_value`) reads the threshold's extra commerce from the rules for every player. Until then workers counted it on an unimproved plot a city of ours works (`traits::threshold_value`; `plot_calculate_improvement_yield_change` leaves it out) |
 | Industrious (limited wonders +50% production) | Capria, Tethira, Beeri, Arturus, Sandalphon, Cassiel, Os-Gabella, Statius | limited wonders (world, team and national) are worth 1.5x |
-| Aggressive (Combat I) | Basium, Kandros, Tasunke, Charadon, Duin, Weevil, Sheelba, Hafgan, Volanna, Alexis, Mahon, Averax, Ouzza | once its home landmass is full (`naval::home_is_full`), the war bar counts the free Combat I: the power edge it needs over a target is divided by 1.2 and its best trainable attacker counts 20% stronger against a city's defenders (the power rating and a unit type's strength leave the promotion out) |
+| Aggressive (Combat I) | Basium, Kandros, Tasunke, Charadon, Duin, Weevil, Sheelba, Hafgan, Volanna, Alexis, Mahon, Averax, Ouzza | no play of its own since 2026-12-31 (the owner's decision): the free Combat I counts in the power rating (`Game::unit_power`), as every promotion does |
 | Ingenuity (upgrades at half price) | Basium, Arturus, Kandros, Mahala | upgrades keep half the gold reserve |
 | Tolerant (Assimilation) | Ethne, Einion | never razes a conquered city; research, facilities, siege and casters count what each captured city's founder trains and builds (`Game::player_offers_unit`, `city_civilization_type`); a captured Illian city builds The White Hand and Stir from Slumber (`civs::illians::captured_ritual`) |
 | Expansive (+3 health a city) | Cardith, Thessa, Falamar, Rhoanna, Melisandre, Jonas, Meresin | one more settler at a time |
@@ -4496,7 +4485,7 @@ barbarian towns +7.5%, civs eliminated +30% (t 2.8), techs -1.7% (t -2.2). Neith
 player win more: the AI is not too timid in sieges, and fewer cities changing hands under the
 faithful simulation (round 7g) is a matter of flavor. Kept: `STRIKE_AT_PHASE` for every
 civilization (a consistency fix, neutral), `BOLD_STRIKE` for the conquerors only
-(`campaign::conqueror`: the Clan of Embers, the Doviello, the Bannor, Aggressive leaders;
+(`campaign::conqueror`: the Clan of Embers, the Doviello, the Bannor, and until 2026-12-31 Aggressive leaders;
 "What the AI is": "Conquest and domination are a flavor drive").
 
 ### Round 7g (2026-10-25): the simulation for every attack
@@ -5321,7 +5310,7 @@ a lifeboat or nothing (conquest needs twice all rivals' power, domination 66% of
 qualifies before it is nearly won), so this is an ongoing comparison of settling against conquering
 a weaker neighbour, from the early game on, not a bias on the victory estimates. (Status 2026-12-10:
 what exists of it is the conquerors' bolder strike bar, `campaign::conqueror` / `bold_striker`
-(round 7h), and the Aggressive leaders' war bar ("Leader traits"); the drive itself is still open.)
+(round 7h), not the Aggressive leaders' since 2026-12-31, when the power rating began to count promotions ("Leader traits"); the drive itself is still open.)
 
 Measured on full games (seeds 1-24, 6 civs, standard map, normal speed, to the rules' end;
 `victory_check.py`); economy per alive civ, at turns 400 / 500 (one game was over by 500):
@@ -5385,6 +5374,15 @@ seal squad", "The breakers' seal squads"). Tests: in the module.
   battle forecast says go and it can be there in time. The final event comes before a war's targets in
   the army's chain (`military.rs`, `JobKind::DoomSite`); the others only before hunting, for a stack
   without an operation.
+- **Wild gates** (`wild_gates.rs`, `JobKind::WildGate`): the creatures of a Sheaim gate gather on it and strike
+  from it, a lifeboat first; Worldbreak goes to an Ashen Veil city near one; a rival's spare stack closes a gate
+  at a seal's site near its cities.
+- **The Sheaim** (2026-12-31) declare war on the owners of all the lifeboats at once (`ending::wars_now`);
+  the Infernals and the Republic of Ash on one at a time, the nearest, without preparing the war (with 88
+  fighters the Infernals prepared one on somebody else for 38 of the ending's 66 turns). While a lifeboat is in reach the
+  operations of the whole demonic side take no other city, and march on it with as many as its defenders
+  (they waited at home for a clear edge, 40 of 66 turns in a traced game). It makes no peace with the owner,
+  nor with the owner's master, whose peace is the vassal's (`ending::no_peace`).
 - **Wearing guards down** (`Rule::Wear` in `military.rs`): with turns to spare, a stack also attacks a site
   when the battle is expected to kill at least half a unit and twice what it loses, though it does not
   clear the site that turn.
@@ -5425,14 +5423,15 @@ Armageddon on each civilization has a stance (`ending::stance`):
 - **None**: a vassal (it cannot win), a civilization with no city.
 
 A civilization with one of the other three stances neither offers nor agrees to become a vassal, nor
-capitulates (`ending::stays_free`): a vassal loses as surely as the dead do.
+capitulates, as the rules refuse it (`CapitulationBar::Armageddon`): a vassal loses as surely as the dead do.
 
 **The Endless Winter** (2026-12-26) comes before every lifeboat (`ending::throne`). While its holder
 would win, its city is the first target of every civilization that is nobody's vassal, whatever its
 stance: worth 12000, and its owner is the plan's rival when a city of theirs is within 20 tiles of
 ours over land or an army can be shipped to it, ahead of a nearer lifeboat's holder. Meanwhile such a civilization wants peace with
 every other enemy (`ending::truce`, in `diplomacy::want_peace`), and nobody who would lose by the
-winter makes peace with its holder, however the war goes (`ending::no_peace`). A war prepared on somebody else
+winter makes peace with its holder, however the war goes (`ending::no_peace`; since 2026-12-30 nor does the demonic
+side with the owner of a lifeboat that stands, and its rival is the one nearest its cities or wild gates). A war prepared on somebody else
 is dropped for the holder's, which is declared after at most 12 turns of preparation (`THRONE_WAIT`; 40
 for another war). Whoever takes the city razes it,
 unless it holds a True Wonder. The holder's stance is Hold; the city keeps 5 more defenders, and in

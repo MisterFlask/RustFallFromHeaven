@@ -36,6 +36,9 @@ fn building_class(d: &GameData, building: BuildingType) -> BuildingClassType {
     d.buildings[building].building_class_type.expect("building without a building class")
 }
 
+/// The casters of one city that study at once (`Game::city_caster_research`).
+pub const STUDYING_CASTERS: usize = 2;
+
 impl Game {
     /// C++ `CvCity::updateYield` (CvCity.cpp:1213-1227): recomputes the yields of the city's
     /// plots.
@@ -691,7 +694,51 @@ impl Game {
             base_commerce_rate += 100 * PERK_SPECIALIST_RESEARCH * self.d.specialists.keys().map(|s| city.specialist_count[s] + city.free_specialist_count[s]).sum::<i32>();
         }
         base_commerce_rate += 100 * self.city_specialty_religion_commerce(c, commerce);
+        if commerce == CommerceType::COMMERCE_RESEARCH {
+            base_commerce_rate += 100 * self.city_caster_research(c);
+        }
         base_commerce_rate
+    }
+
+    /// Research a turn, before its modifiers, from the casters in city `c` of a civilization whose
+    /// casters study (`caster_research`: the Amurites): for each Channeling rank of its owner's Adept
+    /// units there, the [`STUDYING_CASTERS`] of the highest ranks. An apprentice has no rank yet.
+    pub fn city_caster_research(&self, c: CityId) -> i32 {
+        let owner = self.cities[c].owner;
+        let each = self.player_get_civilization_type(owner).map_or(0, |civ| self.d.civilizations[civ].caster_research);
+        if each == 0 {
+            return 0;
+        }
+        let mut ranks: Vec<i32> = self.map.plots[self.city_plot(c)].units.iter().filter(|&&u| self.units[u].owner == owner).map(|&u| self.unit_caster_rank(u)).collect();
+        ranks.sort_by_key(|&r| std::cmp::Reverse(r));
+        each * ranks.iter().take(STUDYING_CASTERS).sum::<i32>()
+    }
+
+    /// The Channeling rank (0 to 3) of unit `u` of the Adept unit combat; 0 for any other.
+    pub fn unit_caster_rank(&self, u: UnitId) -> i32 {
+        if self.d.units[self.units[u].unit_type].unit_combat_type.is_none_or(|k| k != self.d.t::<UnitCombatType>("UNITCOMBAT_ADEPT")) {
+            return 0;
+        }
+        let ranks = self.channeling_ranks();
+        (1..=3).rev().find(|&r| self.units[u].has_promotion[ranks[r as usize - 1]]).unwrap_or(0)
+    }
+
+    fn channeling_ranks(&self) -> [PromotionType; 3] {
+        ["PROMOTION_CHANNELING1", "PROMOTION_CHANNELING2", "PROMOTION_CHANNELING3"].map(|n| self.d.t(n))
+    }
+
+    pub(crate) fn unit_caster_channeling(&self, promotion: PromotionType) -> bool {
+        self.channeling_ranks().contains(&promotion)
+    }
+
+    /// Unit `u` came to plot `p`, left it, or changed rank: the research of a city whose casters study.
+    pub(crate) fn plot_update_caster_research(&mut self, p: PlotIdx, u: UnitId) {
+        if let Some(c) = self.map.plots[p].plot_city {
+            let caster = self.d.units[self.units[u].unit_type].unit_combat_type == self.d.ty::<UnitCombatType>("UNITCOMBAT_ADEPT");
+            if caster && self.player_get_civilization_type(self.cities[c].owner).is_some_and(|civ| self.d.civilizations[civ].caster_research != 0) {
+                self.city_update_commerce(c, CommerceType::COMMERCE_RESEARCH);
+            }
+        }
     }
 
     /// C++ `CvCity::getTotalCommerceRateModifier` (CvCity.cpp:8483-8486).

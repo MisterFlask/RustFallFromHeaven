@@ -595,6 +595,13 @@ impl Game {
             let turns = self.doom_golden_age_turns(p);
             self.player_change_golden_age_turns(p, turns);
         }
+        // A seal that the Sheaim break stays open as a gate of theirs.
+        if let (DoomState::Failed, Some(p), Some(site)) = (state, by, self.doom.slots[i].site) {
+            let sheaim = self.d.ty::<CivilizationType>("CIVILIZATION_SHEAIM");
+            if sheaim.is_some() && self.player_get_civilization_type(p) == sheaim && !self.player_is_crusade_host(p) {
+                self.open_wild_gate(p, site, crate::ffh::wild_gate::WildGateKind::Seal);
+            }
+        }
         if let Some((p, (tech, research))) = by.and_then(|p| Some((p, self.doom_end_research(p, i, state)?))) {
             let turn = self.game_turn();
             let name = self.d.text.get(&self.d.techs[tech].base.description).to_string();

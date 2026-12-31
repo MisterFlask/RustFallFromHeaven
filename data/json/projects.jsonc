@@ -476,6 +476,7 @@
     "type": "PROJECT_RITUAL_WORLDBREAK",
     "description": "TXT_KEY_PROJECT_RITUAL_WORLDBREAK",
     "help": "TXT_KEY_PROJECT_RITUAL_WORLDBREAK_HELP",
+    "tech_prereq": "TECH_SORCERY",
     "max_global_instances": -1,
     "max_team_instances": -1,
     "cost": 150,

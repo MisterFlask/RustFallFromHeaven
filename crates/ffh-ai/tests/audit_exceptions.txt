@@ -72,6 +72,7 @@ flag | TraitInfo | city_perk_level_change | the culture level at which a city ch
 flag | TraitInfo | mana_tile_commerce | commerce on tiles with mana (Arcane: 4) | safe | the rules put it in the tile's yields and in player_ai_found_value; events.rs trait_value prices it for an adaptive leader
 flag | TraitInfo | capital_golden_age_civilizations | a golden age for conquering the capital of a named civilization (Exile), once a game for each | handled | campaign.rs city_value adds CAPITAL_GOLDEN_AGE to a capital that would give one (player_capital_golden_age)
 flag | TraitInfo | starting_unit_class | a unit its player starts the game with (Arcane: an Adept) | safe | the rules create it with the other starting units; the AI plays it as any caster (units/, casters.rs)
+flag | TraitInfo | first_city_specialists | free specialists in the first city its player founds (Philosophical: 1) | safe | the rules give them at founding; the governor counts their yields and Great People points as any free specialist's
 flag | TraitInfo | level_experience_modifier | experience a level takes | safe | asked of the rules as experience needed
 flag | TraitInfo | free_promotion free_promotion_unit_combat | promotions units start with | safe | units have them when they are built; traits.rs plays each trait's own strengths
 flag | TraitInfo | health happiness commerce_change commerce_modifier great_people_rate_modifier starting_gold max_global_building_production_modifier max_team_building_production_modifier max_player_building_production_modifier | plain modifiers | plain | added up by the rules' totals for everyone who has them
@@ -120,7 +121,8 @@ flag | CivilizationInfo | hills_yield_change | plot yields on hills (Hill Clans)
 flag | CivilizationInfo | embarked_moves_change | moves at sea (Lanun) | safe | path lengths come from the rules
 flag | CivilizationInfo | civilization_building_overrides civilization_unit_overrides | civ_table: unique units and buildings, and the classes the civilization may not have | safe | read through civ_unit, civ_building, city_can_train and city_can_construct (a class refused reads as none)
 flag | CivilizationInfo | default_race unit_promotion | the promotion its units start with | safe | on the units when they are built; code_effects.rs type_matches counts the race
-flag | CivilizationInfo | squad_places_change fighter_promotion fighter_cost_percent | smaller squads of tougher, dearer fighters (Doviello) | handled | player_squad_places, player_unit_base_cost and player_unit_power are the rules' own; view.rs scaled_power counts the promotion
+flag | CivilizationInfo | caster_research | research from casters standing in a city (Amurites) | handled | casters.rs mage_quota keeps one in every city and civs/amurites.rs trains them; the rate is the rules' own (city_caster_research)
+flag | CivilizationInfo | squad_places_change fighter_promotion fighter_cost_percent | smaller squads of tougher, dearer fighters (Doviello); fighters at home on snow (Illians) | handled | player_squad_places, player_unit_base_cost and player_unit_power are the rules' own; view.rs scaled_power counts the promotion
 flag | CivilizationInfo | plunder_research_percent | raids and captured cities give research beside their gold (Doviello) | handled | raids::forecast_take counts it for the Raid order and the raid walk; traits::raid sends their spare stacks raiding under any leader; Game::plunder_research is the rules' own
 flag | CivilizationInfo | fades shade_level | units Hidden at the start of a turn in their borders, killed veterans back as Shades (Sidar) | handled | the rules do both without an order; world_spells.rs times Into the Mist for the turns they fade abroad; units.rs settles a Shade as a great person (UNITAI_SCIENTIST from the rules)
 flag | CivilizationInfo | hero civilization_free_units_class civilization_free_building_class civilization_free_techs start_squads civilization_initial_civics home_biome home_coast | the start of the game | plain | given or placed once, by the rules
@@ -205,6 +207,7 @@ flag | UnitInfo | abandon | the unit may desert (heroes under another religion) 
 flag | UnitInfo | disable_upgrade_to | no upgrade leads to the unit | handled | research/unlocks.rs veterans; unit_can_upgrade elsewhere
 flag | UnitInfo | rival_territory can_move_impassable can_move_all_terrain flat_movement_cost ignore_terrain_cost no_rest_on_water | one unit's movement | safe | paths and moves come from the rules
 flag | UnitInfo | no_experience no_promotions free_xp | experience: none, or some a turn | safe | unit_can_acquire_promotion_any and the experience itself are asked of the rules
+flag | UnitInfo | calling | free first upgrade without technology or building (Adventurer) | handled | units.rs choose_calling takes one at once
 flag | UnitInfo | found worker pillage golden_age no_bad_goodies never_obsolete mech_unit prereq_bonuses | what the unit is for | plain | missions are asked of the rules (group_can_start_mission)
 flag | UnitInfo | prereq_civ prereq_civic prereq_project state_religion prereq_religion holy_city religion_type upgrade_civ production_traits religion_spreads | who may train it, for how much | safe | every choice asks city_can_train and the rules' production cost
 flag | UnitInfo | ai_block_explore ai_block_patrol ai_block_perm_defense quick_combat | - | unread | hints for the C++ AI and the old combat's animation: no rule reads them
@@ -381,6 +384,7 @@ reader | civ_table | empire.rs | civic_building_changes | safe | - | the owner's
 reader | civ_table | production.rs | free_buildings_value | handled | - | the owner's building of the class, then each city's own version of it (city_version_of_building), as the rules give the free building
 reader | civ_table | magic.rs | mercenary_value | safe | - | the Mercenary the spell gives, from the owner's table as the rule takes it
 reader | civ_table | magic.rs | apprentice_need | safe | - | what a unit upgrades to, as units.rs upkeep upgrades it
+reader | civ_table | units.rs | choose_calling | safe | - | an Adventurer's calling in its own civilization's table, each asked of unit_can_upgrade
 reader | civ_table | units.rs | upkeep | handled | - | the unit's own line (`upgrade_civ`), else the owner's table, each asked of unit_can_upgrade
 reader | civ_table | traits.rs | adept_techs mages_open | safe | - | the adept's line of the owner, which every civilization has
 reader | civ_table | prices.rs | city_parts | safe | - | the price of a settler
@@ -393,9 +397,11 @@ reader | civ_table | civs/own.rs | unique_buildings | safe | - | the civilizatio
 reader | civ_table | civs/own.rs | shared_caster | safe | - | the caster of the civilization's own spell, from its own table on purpose
 
 # --- Civilizations, traits, civics, leaders and religions named in the rules' code ---------------
+hard | armageddon.rs | infernal_carcosa | handled | the legion that joins the Infernals while they hold Carcosa and their free upkeep: the AI reads the units and the bill as they are, ending.rs guards the city, and diplomacy.rs starts wars from it alone
 hard | city/draft.rs | player_has_bannor_draft player_crusade_draft | handled | draft.rs drafts from city_draft offers for threatened cities and, under Crusade, for offense with angry citizens
 hard | deck/doom.rs | player_is_elohim | handled | who knows every Armageddon event and wins when it is averted: doom_sites.rs asks it
 hard | deck/doom.rs | doom_end_golden_age | handled | the golden age of the Elohim for restoring a seal and of the Sheaim and the Infernals for breaking one: doom_sites.rs already has them end it that way
+hard | deck/doom.rs | doom_end | handled | the wild gate a seal the Sheaim break leaves: wild_gates.rs gathers its creatures and strikes from it, and rivals close it
 hard | deck/doom_cards.rs | blight_start doom_blights | safe | the Infernals are spared by the Blight: the AI reads the health a city has
 hard | deck/doom_cards.rs | scaled_kingdom | plain | the civilization that event brings
 hard | deck/mod.rs | wonder_barred_by_options | plain | Wonders the game's options leave without effect, for the placing of strongholds only
@@ -419,6 +425,8 @@ hard | ffh/custom.rs | cf_get_ashen_veil_city cf_get_hero cf_marnok_name_generat
 hard | ffh/spells_a.rs | post_combat_hyborem | safe | the player that loses Hyborem loses its traits, but not Fallow; the AI reads the traits the player has
 hard | ffh/spells_a.rs | req_hellfire req_hyborems_whisper spell_inquisition | safe | who may cast it: asked of unit_can_cast
 hard | ffh/spells_b.rs | req_rally req_rebuild_barnaxus spell_rebuild_barnaxus req_recruit_mercenary spell_religious_fervor req_sanctify req_scorch req_spread_the_council_of_esus req_spring on_move_ancient_forest | safe | who may cast it, asked of unit_can_cast, and what it gives (the refusals for the AI alone are in docs/AI_ONLY_RULES.md)
+hard | ffh/wild_gate.rs | wild_gate_closes | safe | a gate in a city lasts while the city has the Ashen Veil: the AI reads the gates that stand
+hard | ffh/world_ritual_spells/sheaim.rs | worldbreak_ok | handled | Worldbreak needs a city with the Ashen Veil: wild_gates.rs picks among worldbreak_targets
 hard | ffh/cards/armageddon_civs.rs | starting_techs | safe | automatic at birth. Research and training read the team's technologies
 hard | ffh/cards/armageddon_civs.rs | second_sun | safe | the rules update tile yields, healing, military production and the opening spell. The AI uses these values and the battle forecast
 hard | ffh/cards/armageddon_civs.rs | is_silk_court | safe | caravans use the rules' route pay and limits. Houses, clothing and the Pattern Book are automatic

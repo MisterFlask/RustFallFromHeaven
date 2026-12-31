@@ -378,7 +378,8 @@ impl Game {
             return result;
         }
 
-        if self.unit_is_barbarian(u) {
+        // (An Adventurer's calling is free: `calling`.)
+        if self.unit_is_barbarian(u) || self.d.units[self.units[u].unit_type].calling {
             return 0;
         }
 
@@ -426,6 +427,9 @@ impl Game {
 
         if from_unit_info.upgrade_unit_class[to_unit_class] {
             return true;
+        }
+        if from_unit_info.calling {
+            return false;
         }
         // Admission to the Old Guard requires service as a Fusilier. A veteran
         // National Guard cannot skip the line regiment via a transitive upgrade.
@@ -622,6 +626,16 @@ impl Game {
 
         if !self.unit_upgrade_available(u, self.units[u].unit_type, unit_class, 0) {
             return None;
+        }
+
+        // This game's: an Adventurer chooses among its callings, with what they need or without.
+        if my_info.calling {
+            let (x, y) = (self.units[u].x, self.units[u].y);
+            let city = self.map_find_city(x, y, None, Some(self.unit_get_team(u)), true, false, None, None, None);
+            if let Some(sv) = search_value {
+                *sv = 1;
+            }
+            return city;
         }
 
         if k_unit_info.cargo_space < self.units[u].cargo {
@@ -1514,8 +1528,10 @@ impl Game {
     /// (`stat_pct`, docs/UNIT_STATS.md).
     pub fn unit_change_extra_combat_percent(&mut self, u: UnitId, change: i32) {
         if change != 0 {
-            self.units[u].extra_combat_percent += change;
-            self.units[u].stat_pct[StatType::Attack.idx()] += change;
+            self.unit_change_stats(u, |unit| {
+                unit.extra_combat_percent += change;
+                unit.stat_pct[StatType::Attack.idx()] += change;
+            });
         }
     }
 
@@ -1523,12 +1539,13 @@ impl Game {
     /// unit's battle stats (its ratings follow), and the attack's percentage as the duel's
     /// (C++ `iCombatPercent`).
     pub fn unit_apply_stat_changes(&mut self, u: UnitId, changes: &[StatChange; StatType::NUM], change: i32) {
-        let unit = &mut self.units[u];
-        for s in StatType::ALL {
-            unit.stat_flat[s.idx()] += changes[s.idx()].flat * change;
-            unit.stat_pct[s.idx()] += changes[s.idx()].percent * change;
-        }
-        unit.extra_combat_percent += changes[StatType::Attack.idx()].percent * change;
+        self.unit_change_stats(u, |unit| {
+            for s in StatType::ALL {
+                unit.stat_flat[s.idx()] += changes[s.idx()].flat * change;
+                unit.stat_pct[s.idx()] += changes[s.idx()].percent * change;
+            }
+            unit.extra_combat_percent += changes[StatType::Attack.idx()].percent * change;
+        });
     }
 
     /// C++ `CvUnit::changeExtraCityAttackPercent` (CvUnit.cpp:12311-12319).
@@ -2031,6 +2048,13 @@ impl Game {
             for i in 0..DomainType::NUM {
                 let domain = DomainType::from_usize(i);
                 self.unit_change_extra_domain_modifier(u, domain, info.domain_modifier_percent[domain] * change);
+            }
+
+            // A caster's Channeling rank sets the research of the city it studies in.
+            if self.unit_caster_channeling(promotion) {
+                if let Some(p) = self.unit_plot_opt(u) {
+                    self.plot_update_caster_research(p, u);
+                }
             }
 
             // UI: selection buttons / info pane dirty bits. Graphics: `updatePromotionLayers`.

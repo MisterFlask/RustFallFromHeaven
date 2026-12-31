@@ -115,6 +115,7 @@ const CONTENT_TURN: &[Turn] = &[
     |_, g, v| crate::items::turn(g, v.p), // items and chests on the ground
     |_, g, v| crate::esus::turn(g, v), // the Council of Esus' agents
     |_, g, v| crate::lanun_khazad::turn(g, v), // the Lanun's storm, the Khazad's tunnels
+    |_, g, v| crate::wild_gates::turn(g, v), // the Sheaim's Worldbreak
 ];
 
 /// [`CONTENT_TURN`]'s entries for the view's player.
@@ -787,15 +788,6 @@ const EXTRA_SETTLERS: &[fn(&Game, PlayerId) -> i32] = &[crate::traits::extra_set
 /// The sum of [`EXTRA_SETTLERS`] for player `p`.
 pub fn extra_settlers(g: &Game, p: PlayerId) -> i32 {
     EXTRA_SETTLERS.iter().map(|f| f(g, p)).sum()
-}
-
-/// The strength (percent) a player's fighters have that neither the power rating nor a unit
-/// type's strength counts (the war bar, `diplomacy::war_bar`, and the best attack).
-const ATTACK_BONUS_PCT: &[fn(&Game, PlayerId) -> i32] = &[crate::traits::attack_bonus_pct];
-
-/// The sum of [`ATTACK_BONUS_PCT`] for player `p`.
-pub fn attack_bonus_pct(g: &Game, p: PlayerId) -> i32 {
-    ATTACK_BONUS_PCT.iter().map(|f| f(g, p)).sum()
 }
 
 /// What a lasting summon of `strength`, cast `n` at a time, is worth to a player at peace with no

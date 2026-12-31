@@ -84,7 +84,6 @@ pub fn find_spell(name: &str) -> Option<SpellFn> {
         "spellVitalize" => spell_vitalize,
         "spellWarcry" => spell_warcry,
         "spellWonder" => spell_wonder,
-        "spellWorldbreak" => spell_worldbreak,
         _ => return None,
     };
     Some(f)
@@ -127,7 +126,6 @@ pub fn find_req(name: &str) -> Option<ReqFn> {
         "reqWane" => req_wane,
         "reqWarcry" => req_warcry,
         "reqWhiteout" => req_whiteout,
-        "reqWorldbreak" => req_worldbreak,
         _ => return None,
     };
     Some(f)
@@ -2112,46 +2110,6 @@ fn spell_wonder(g: &mut Game, caster: UnitId, _call: &PyCall) {
     }
 }
 
-/// `reqWorldbreak(caster)`. Change from FFH2: its AI-only branch (an Armageddon counter of 50) is
-/// AI timing, in ffh-ai `world_spells` (docs/PORTING.md).
-fn req_worldbreak(g: &Game, _caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
-    if g.get_global_counter() == 0 {
-        return Some(SpellUnmet::ArmageddonCounterZero);
-    }
-    None
-}
-
-/// `spellWorldbreak(caster)`.
-fn spell_worldbreak(g: &mut Game, caster: UnitId, _call: &PyCall) {
-    let d = g.d;
-    let counter = g.get_global_counter();
-    let fire = d.t::<DamageType>("DAMAGE_FIRE");
-    let forest = d.t::<FeatureType>("FEATURE_FOREST");
-    let jungle = d.t::<FeatureType>("FEATURE_JUNGLE");
-    let smoke = d.t::<ImprovementType>("IMPROVEMENT_SMOKE");
-    for plot in g.map.plot_ids() {
-        let mut valid = true;
-        if g.plot_is_owned(plot) && g.map.plots[plot].owner == Some(g.units[caster].owner) {
-            valid = false;
-        }
-        if valid {
-            if let Some(city) = g.map.plots[plot].plot_city {
-                if g.soren_rand_num(100, "Worldbreak") <= py_div(counter, 4) {
-                    g.cf_do_city_fire(city);
-                }
-                g.plot_do_damage(plot, counter, 100, Some(caster), Some(fire), false);
-                // (EFFECT_PILLAR_OF_FIRE: graphics.)
-            }
-            let feature = g.map.plots[plot].feature_type;
-            if (feature == Some(forest) || feature == Some(jungle))
-                && g.map.plots[plot].improvement_type.is_none() && g.soren_rand_num(100, "Flames Spread") <= py_div(counter, 4)
-            {
-                g.plot_set_improvement_type(plot, Some(smoke));
-            }
-        }
-    }
-}
-
 // ---------------------------------------------------------------------------------------------
 // Improvement / feature callbacks: `(pCaster, pPlot)`
 // ---------------------------------------------------------------------------------------------
@@ -2709,7 +2667,7 @@ mod tests {
             "reqSpreadTheCouncilOfEsus", "reqSpring", "reqSprint", "reqSteal",
             "reqTakeEquipmentBuilding", "reqTakeEquipmentPromotion", "reqTakeEquipmentUnit", "reqTaunt",
             "reqTeachSpellcasting", "reqTrust", "reqUpgradeDovielloWarrior", "reqVeilOfNight", "reqVitalize",
-            "reqWane", "reqWarcry", "reqWhiteout", "reqWorldbreak",
+            "reqWane", "reqWarcry", "reqWhiteout",
         ];
         for name in req {
             assert!(find_req(name).is_some(), "{name}");
@@ -2725,7 +2683,7 @@ mod tests {
             "spellSteal", "spellTakeEquipmentBuilding", "spellTakeEquipmentPromotion",
             "spellTakeEquipmentUnit", "spellTaunt", "spellTeleport", "spellTeachSpellcasting",
             "spellTreetopDefence", "spellTrust", "spellTsunami", "spellUnyieldingOrder", "spellVeilOfNight",
-            "spellVitalize", "spellWarcry", "spellWonder", "spellWorldbreak",
+            "spellVitalize", "spellWarcry", "spellWonder",
         ];
         for name in spell {
             assert!(find_spell(name).is_some(), "{name}");
@@ -2742,6 +2700,6 @@ mod tests {
         assert!(find_targets("targetsRessurection").is_some());
         assert!(find_target_label("labelRessurection").is_some());
         // (reqRessurection gone: Resurrection's targets are its choice, unit/fallen.rs.)
-        assert_eq!(req.len() + spell.len() + plot.len() + 1, 94);
+        assert_eq!(req.len() + spell.len() + plot.len() + 1, 92);
     }
 }

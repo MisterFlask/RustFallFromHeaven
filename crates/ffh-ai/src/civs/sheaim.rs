@@ -1,7 +1,7 @@
 //! Sheaim: both leaders are Summoner (Tebryn also Arcane), the palace gives Death, Chaos and Fire
 //! mana, and the Training Yard is blocked (no tier-3 melee). FfH's research beelines
-//! (`tech_goals`), and the Elegy of the Sheaim (the Armageddon counter rises by 5: Worldbreak's
-//! damage) once a game (`own::first_ritual`).
+//! (`tech_goals`), and the Elegy of the Sheaim (the Armageddon counter rises by 5) once a
+//! game (`own::first_ritual`). Worldbreak and the wild gates: `wild_gates.rs`.
 //!
 //! Tried, not kept (round 5, commit 4f00cf1; docs/AI_LOG.md): adepts need a Mage Guild in the
 //! training city, which no AI builds (value about 0), so no Sheaim ever had a caster. Once

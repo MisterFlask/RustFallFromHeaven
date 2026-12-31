@@ -92,32 +92,32 @@ impl Persist for crate::player::CapitalsClaimed {
     }
 }
 
-/// The Sidar's mist and Shades due, added by format 121: none in older saves.
+/// The Sidar's mist and Shades due, added by format 122: none in older saves.
 impl Persist for crate::sidar::SidarState {
     fn write(&self, w: &mut Writer) {
-        if !w.before(121) {
+        if !w.before(122) {
             let Self { mist_until, shades_due } = self;
             mist_until.write(w);
             shades_due.write(w);
         }
     }
     fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
-        if r.before(121) {
+        if r.before(122) {
             return Ok(Self::default());
         }
         Ok(Self { mist_until: Persist::read(r)?, shades_due: Persist::read(r)? })
     }
 }
 
-/// A city's settled Shades, added by format 121: older saves do not tell them from great people.
+/// A city's settled Shades, added by format 122: older saves do not tell them from great people.
 impl Persist for crate::sidar::SettledShades {
     fn write(&self, w: &mut Writer) {
-        if !w.before(121) {
+        if !w.before(122) {
             self.0.write(w);
         }
     }
     fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
-        Ok(Self(if r.before(121) { Vec::new() } else { Persist::read(r)? }))
+        Ok(Self(if r.before(122) { Vec::new() } else { Persist::read(r)? }))
     }
 }
 
@@ -703,6 +703,7 @@ impl Persist for DoomSlot {
     }
 }
 use crate::armageddon::{Armageddon, Lifeboat, LifeboatKind, Winter};
+use crate::ffh::wild_gate::{WildGate, WildGateKind};
 persist_enum!(LifeboatKind { 0 => Carcosa, 1 => Wonder, 2 => Culture });
 persist_struct!(Lifeboat { kind, building, plot, razed });
 
@@ -756,6 +757,8 @@ impl Persist for Armageddon {
     }
 }
 persist_enum!(AreaEffectKind { 0 => Blizzard, 1 => Storm, 2 => Fog, 3 => PillarOfDawn, 4 => RagingSeas });
+persist_enum!(WildGateKind { 0 => Seal, 1 => Cult });
+persist_struct!(WildGate { kind, plot, owner, charge, units });
 persist_struct!(AreaEffect { kind, owner, plot, radius, until, moved });
 persist_enum!(SpellTarget { 0 => Plot(t), 1 => City(c), 2 => Unit(u), 3 => Player(p), 4 => Choice(i) });
 

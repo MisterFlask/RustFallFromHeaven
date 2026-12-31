@@ -319,12 +319,17 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   records the capitals of the next turn.
 /// - 120: `TRAIT_EXILE`, before the cards' traits, and `Player::capitals_claimed`. Decius has the
 ///   trait in an older save too, with no capital claimed.
-/// - 121: `Player::sidar` and `City::shades` (`crate::sidar`), empty in an older save: Shades settled
+/// - 121: the Sheaim's wild gates (`Game::wild_gates`, `crate::ffh::wild_gate`), none in an older
+///   save, and their keyword. Power counts promotions (`Game::unit_power`): an older save's players' and
+///   areas' take the difference (`Game::rate_the_promotions`). Two promotions, the Adventurers' Mettle and the Illians' Winter's Wrath,
+///   at the end of the game's own: an older save's units take theirs, and its cities count the casters
+///   who study there (`Game::take_civilization_gifts`).
+/// - 122: `Player::sidar` and `City::shades` (`crate::sidar`), empty in an older save: Shades settled
 ///   before it count as great people.
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 121;
+pub const FORMAT_VERSION: u32 = 122;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -443,6 +448,8 @@ const TYPES_NEW_118: [&str; 40] = [
 
 /// The trait format 120 added.
 const TYPES_NEW_120: [&str; 1] = ["TRAIT_EXILE"];
+/// The types format 121 added (docs/PORTING.md, the Grigori's Adventurers and the Illians' snow).
+const TYPES_NEW_121: [&str; 2] = ["PROMOTION_METTLE", "PROMOTION_WINTERS_WRATH"];
 
 /// The ritual format 107 took out, and the number it had: The Draw.
 const PROJECT_GONE_107: (usize, &str) = (14, "PROJECT_THE_DRAW");
@@ -466,7 +473,8 @@ pub(crate) const ROLES_ADDED_109: (usize, usize) = (339, 21);
 fn added_since(d: &GameData, name: &str, version: u32) -> bool {
     // (The roles came in two formats: 111's follow the Goblin race.)
     let role = |first| name.starts_with("PROMOTION_ROLE_") && d.t::<PromotionType>(name).idx() >= first;
-    version < 120 && TYPES_NEW_120.contains(&name)
+    version < 121 && (TYPES_NEW_121.contains(&name) || name == "KEYWORD_WILD_GATE")
+        || version < 120 && TYPES_NEW_120.contains(&name)
         || version < 118 && TYPES_NEW_118.contains(&name)
         || version < 116 && TYPES_NEW_116.contains(&name)
         || version < 111 && role(ROLES_ADDED_109.0 + ROLES_ADDED_109.1)
@@ -475,7 +483,7 @@ fn added_since(d: &GameData, name: &str, version: u32) -> bool {
 }
 
 /// The fingerprint a save of format `version` has with this data: the names later formats changed,
-/// as they were (118: the event civilizations; 116: the Armageddon events; 111 and 109: the roles;
+/// as they were (121: Mettle, Winter's Wrath, and the wild gates; 120: Exile; 118: the event civilizations; 116: the Armageddon events; 111 and 109: the roles;
 /// 110: the goblins; 107: The Draw and the Endless Winter; 103: Hidden Nationality's end).
 fn data_fingerprint_at(d: &GameData, version: u32) -> Vec<FingerprintEntry> {
     let mut v = data_fingerprint(d);
@@ -588,6 +596,10 @@ impl Game {
         if r.remaining() != 0 {
             return Err(LoadError::TrailingData(r.remaining()));
         }
+        // First: what the steps below change keeps the new rating.
+        if version < 121 {
+            g.rate_the_promotions();
+        }
         if setup_version < 117 {
             g.split_the_barbarians();
         }
@@ -653,6 +665,9 @@ impl Game {
                     g.player_set_has_trait(p, exile, true);
                 }
             }
+        }
+        if version < 121 {
+            g.take_civilization_gifts();
         }
         g.retire_feasting();
         Ok(g)
@@ -814,6 +829,43 @@ impl Game {
         let research = CommerceType::COMMERCE_RESEARCH;
         for p in self.player_ids().filter(|&p| self.players[p].traits[arcane]).collect::<Vec<_>>() {
             self.player_change_free_city_commerce(p, research, self.d.traits[arcane].commerce_change[research.idx()]);
+        }
+    }
+
+    /// Before format 121 a unit's power was its type's, by its civilization's fighter promotion and a
+    /// weak race alone.
+    fn rate_the_promotions(&mut self) {
+        let d = self.d;
+        for u in self.units.ids() {
+            let (owner, info) = (self.units[u].owner, &d.units[self.units[u].unit_type]);
+            let fighter = self.player_get_civilization_type(owner).map_or(100, |c| d.civ_fighter_power_percent(c, self.units[u].unit_type));
+            let more = self.unit_power(u) - info.power_value * fighter / 100 * d.unit_race_power_percent(info) / 100;
+            self.players[owner].power += more;
+            if let Some(area) = self.unit_plot_opt(u).filter(|&p| self.map.plots[p].units.contains(&u)).and_then(|p| self.map.plots[p].area) {
+                self.map.areas[area].power[owner] += more;
+            }
+        }
+    }
+
+    /// Before format 121 the Adventurers had no Mettle, the Illians' fighters no Winter's Wrath, and the
+    /// Amurites' casters gave their city nothing.
+    fn take_civilization_gifts(&mut self) {
+        let d = self.d;
+        let (mettle, wrath) = (d.t::<PromotionType>(TYPES_NEW_121[0]), d.t::<PromotionType>(TYPES_NEW_121[1]));
+        for u in self.units.ids() {
+            let t = self.units[u].unit_type;
+            if d.units[t].free_promotions[mettle] {
+                self.unit_set_has_promotion(u, mettle, true);
+            }
+            let civ = self.unit_get_civilization_type(u);
+            if d.civilizations[civ].fighter_promotion == Some(wrath) && d.civ_fighter(civ, t) {
+                self.unit_set_has_promotion(u, wrath, true);
+            }
+        }
+        for c in self.cities.ids() {
+            if self.city_caster_research(c) > 0 {
+                self.city_update_commerce(c, CommerceType::COMMERCE_RESEARCH);
+            }
         }
     }
 
@@ -1020,18 +1072,19 @@ impl Game {
             let Some(p) = self.unit_career(u).primary else { continue };
             let info = &d.promotions[p];
             let Some((_, old)) = OLD.iter().find(|(name, _)| info.base.type_.strip_prefix("PROMOTION_ARCHETYPE_") == Some(name)) else { continue };
-            let unit = &mut self.units[u];
-            let levels = (unit.level - 1).max(0);
-            for &(s, at_once, each) in *old {
-                let i = s.idx();
-                let (now, grow) = (info.stat_changes[i], info.growth[i]);
-                let had = at_once + each * levels;
-                if matches!(s, Evasion | Crit) {
-                    unit.stat_flat[i] += now.flat + grow.flat * levels - had;
-                } else {
-                    unit.stat_pct[i] += now.percent + grow.percent * levels - had;
+            self.unit_change_stats(u, |unit| {
+                let levels = (unit.level - 1).max(0);
+                for &(s, at_once, each) in *old {
+                    let i = s.idx();
+                    let (now, grow) = (info.stat_changes[i], info.growth[i]);
+                    let had = at_once + each * levels;
+                    if matches!(s, Evasion | Crit) {
+                        unit.stat_flat[i] += now.flat + grow.flat * levels - had;
+                    } else {
+                        unit.stat_pct[i] += now.percent + grow.percent * levels - had;
+                    }
                 }
-            }
+            });
         }
     }
 
@@ -1269,6 +1322,7 @@ impl Game {
             armageddon,
             area_effects,
             delves,
+            wild_gates,
             ritual_sight,
             spell_target: _,
             trophies,
@@ -1396,6 +1450,7 @@ impl Game {
             armageddon: armageddon.clone(),
             area_effects: area_effects.clone(),
             delves: delves.clone(),
+            wild_gates: wild_gates.clone(),
             ritual_sight: ritual_sight.clone(),
             spell_target: None,
             trophies: trophies.clone(),
@@ -1534,6 +1589,7 @@ pub(crate) fn grow_game(g: &mut Game, slots: Slots) {
         armageddon,
         area_effects,
         delves,
+        wild_gates,
         ritual_sight,
         spell_target: _,
         trophies,
@@ -1659,6 +1715,7 @@ pub(crate) fn grow_game(g: &mut Game, slots: Slots) {
     armageddon.grow(slots);
     area_effects.grow(slots);
     delves.grow(slots);
+    wild_gates.grow(slots);
     ritual_sight.grow(slots);
     trophies.grow(slots);
     // Ranks by position, one per slot (`update_score` fills those of the civ slots).
@@ -1788,6 +1845,7 @@ fn write_game(g: &Game, w: &mut Writer) {
         armageddon,
         area_effects,
         delves,
+        wild_gates,
         ritual_sight,
         spell_target: _,
         trophies,
@@ -1916,6 +1974,9 @@ fn write_game(g: &Game, w: &mut Writer) {
     armageddon.write(w);
     area_effects.write(w);
     delves.write(w);
+    if !w.before(121) {
+        wild_gates.write(w);
+    }
     ritual_sight.write(w);
     trophies.write(w);
 }
@@ -2046,6 +2107,7 @@ fn read_game(d: &'static GameData, setup: crate::setup::GameSetup, r: &mut Reade
         armageddon: Persist::read(r)?,
         area_effects: Persist::read(r)?,
         delves: Persist::read(r)?,
+        wild_gates: if r.before(121) { Vec::new() } else { Persist::read(r)? },
         ritual_sight: Persist::read(r)?,
         spell_target: None,
         trophies: Persist::read(r)?,
@@ -2129,15 +2191,15 @@ mod tests {
         }
     }
 
-    /// Format 121 added the Sidar's mist, their Shades due and a city's settled Shades: none before.
+    /// Format 122 added the Sidar's mist, their Shades due and a city's settled Shades: none before.
     #[test]
-    fn a_format_120_save_loads_without_the_sidars_shades() {
+    fn a_format_121_save_loads_without_the_sidars_shades() {
         let mut g = small_game(5);
         let p = PlayerId(0);
         let plain = g.save();
         g.players[p].sidar = crate::sidar::SidarState { mist_until: 9, shades_due: 2 };
         assert_eq!(Game::load(g.d, &g.save()).expect("loads").players[p].sidar, g.players[p].sidar);
-        let old = Game::load(g.d, &legacy_save(&g, 120)).expect("an older save loads");
+        let old = Game::load(g.d, &legacy_save(&g, 121)).expect("an older save loads");
         assert_eq!(old.players[p].sidar, Default::default());
         assert!(old.save() == plain, "nothing else changed");
     }
@@ -2607,6 +2669,35 @@ mod tests {
         let h = Game::load(d, &g.save()).unwrap();
         assert!(h.winter().is_some() && h.armageddon == g.armageddon);
         assert_eq!(h.save(), g.save());
+    }
+
+    /// Before format 121 the Illians' fighters had no promotion of their own and an Adventurer no Mettle;
+    /// the Amurites' casters gave no research.
+    #[test]
+    fn an_older_save_takes_the_civilizations_gifts() {
+        let mut g = small_game(5);
+        let d = g.d;
+        let p = PlayerId(0);
+        let (x, y) = (g.units[g.players[p].units[0]].x, g.units[g.players[p].units[0]].y);
+        let (mettle, wrath) = (d.t::<PromotionType>("PROMOTION_METTLE"), d.t::<PromotionType>("PROMOTION_WINTERS_WRATH"));
+        assert_eq!((mettle.idx(), wrath.idx()), (405, 406));
+        g.setup.players[p.idx()].civ = Some(d.t("CIVILIZATION_ILLIANS"));
+        let u = g.player_init_unit(p, d.t("UNIT_AXEMAN"), x, y, None, None);
+        let hero = g.player_init_unit(p, d.t("UNIT_ADVENTURER"), x, y, None, None);
+        g.unit_set_has_promotion(u, wrath, false);
+        g.unit_set_has_promotion(hero, mettle, false);
+        let h = Game::load(d, &legacy_save(&g, 120)).unwrap();
+        assert!(h.units[u].has_promotion[wrath] && h.units[hero].has_promotion[mettle]);
+        assert_eq!(Game::load(d, &h.save()).unwrap().save(), h.save());
+        // Research: the rate as a save without the casters' share has it.
+        g.setup.players[p.idx()].civ = Some(d.t("CIVILIZATION_AMURITES"));
+        let c = g.player_init_city(p, x, y, true, true);
+        g.player_init_unit(p, d.t("UNIT_ADEPT"), x, y, None, None);
+        let rate = g.cities[c].commerce_rate[CommerceType::COMMERCE_RESEARCH.idx()];
+        g.cities[c].commerce_rate[CommerceType::COMMERCE_RESEARCH.idx()] = 0;
+        let h = Game::load(d, &legacy_save(&g, 120)).unwrap();
+        assert!(g.city_caster_research(c) > 0);
+        assert_eq!(h.cities[c].commerce_rate[CommerceType::COMMERCE_RESEARCH.idx()], rate);
     }
 
     /// Formats 109 and 111 added the roles: an older save's promotions keep their meaning, and its units take

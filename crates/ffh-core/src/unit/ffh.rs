@@ -16,6 +16,7 @@ use crate::defs::*;
 use crate::controller::AiHook;
 use crate::game::Game;
 use crate::ids::*;
+use crate::unit::{strength_percent, Unit};
 use ffh_data::*;
 
 /// The parts of a unit's force (`Game::unit_force`), read once so that the force and its
@@ -2257,12 +2258,61 @@ impl Game {
         (self.unit_own_rating(u, StatType::Defense) + self.units[u].total_damage_type_attack).max(0)
     }
 
-    /// The power a unit of type `unit` adds to player `p`'s: its `power_value`, more for a fighter of
-    /// a civilization that hardens them (`GameData::civ_fighter_power_percent`: the Doviello), less
-    /// for a goblin (`GameData::unit_race_power_percent`).
+    /// The power unit `u` adds to its owner's and its area's: its type's `power_value`, by what its
+    /// promotions, race and growth make of its HP, attack and defence ([`Unit::stat_pct`]).
+    /// Every change of those goes through [`Self::unit_change_stats`], which keeps the totals.
+    pub fn unit_power(&self, u: UnitId) -> i32 {
+        let unit = &self.units[u];
+        self.d.units[unit.unit_type].power_value * strength_percent(&unit.stat_pct) / 100
+    }
+
+    /// The power a new unit of type `unit` would add to player `p`'s: [`Self::unit_power`] with the
+    /// promotions it starts with ([`Self::player_new_unit_stats`]).
     pub fn player_unit_power(&self, p: PlayerId, unit: UnitType) -> i32 {
-        let percent = self.player_get_civilization_type(p).map_or(100, |c| self.d.civ_fighter_power_percent(c, unit));
-        self.d.units[unit].power_value * percent / 100 * self.d.unit_race_power_percent(&self.d.units[unit]) / 100
+        self.d.units[unit].power_value * strength_percent(&self.player_new_unit_stats(p, unit)) / 100
+    }
+
+    /// The stat percentages a new unit of type `unit` of player `p` starts with: its type's promotions,
+    /// its civilization's and its leader's traits'.
+    pub fn player_new_unit_stats(&self, p: PlayerId, unit: UnitType) -> [i32; StatType::NUM] {
+        let d = self.d;
+        let info = &d.units[unit];
+        let mut has: Vec<PromotionType> = d.promotions.keys().filter(|&pr| info.free_promotions[pr]).collect();
+        if let Some(civ) = self.player_get_civilization_type(p) {
+            has.extend(d.civilizations[civ].fighter_promotion.filter(|_| d.civ_fighter(civ, unit)));
+        }
+        if let Some(combat) = info.unit_combat_type.filter(|_| !info.no_promotions) {
+            for t in d.traits.keys().filter(|&t| self.players[p].traits[t] && d.traits[t].free_promotion_unit_combat[combat]) {
+                has.extend(d.promotions.keys().filter(|&pr| d.traits[t].free_promotion[pr]));
+            }
+        }
+        has.sort();
+        has.dedup();
+        let mut stats = [0; StatType::NUM];
+        for pr in has {
+            for s in StatType::ALL {
+                stats[s.idx()] += d.promotions[pr].stat_changes[s.idx()].percent;
+            }
+        }
+        stats
+    }
+
+    /// Changes unit `u`'s stats by `change`, and its owner's and its area's power with them.
+    pub(crate) fn unit_change_stats(&mut self, u: UnitId, change: impl FnOnce(&mut Unit)) {
+        let before = self.unit_power(u);
+        change(&mut self.units[u]);
+        let more = self.unit_power(u) - before;
+        if more == 0 {
+            return;
+        }
+        let owner = self.units[u].owner;
+        self.players[owner].power += more;
+        // (The area counts the units on its plots' lists.)
+        if let Some(p) = self.unit_plot_opt(u).filter(|&p| self.map.plots[p].units.contains(&u)) {
+            if let Some(area) = self.map.plots[p].area {
+                self.map.areas[area].power[owner] += more;
+            }
+        }
     }
 
     /// The unit's rating: the higher of its attack and defence ratings. The number rules compare

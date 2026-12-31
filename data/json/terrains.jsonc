@@ -108,7 +108,7 @@
     "normalize": true,
     "plot_counter_up": 100,
     "civilization_yield_type": "CIVILIZATION_ILLIANS",
-    "civilization_yield_change": [2, 0, 0]
+    "civilization_yield_change": [2, 1, 0]
   },
   {
     "type": "TERRAIN_BURNING_SANDS",

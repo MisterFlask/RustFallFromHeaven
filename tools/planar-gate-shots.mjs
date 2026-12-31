@@ -7,6 +7,7 @@
 //                                    [--assets crates/ffh-play/assets] [--gpu]
 //
 //   gate.png    the section as staged; gate-2.png after another creature was chosen
+//   wild.png    a wild gate on the map: its tag, and its tile's tooltip
 
 import fs from "node:fs";
 import path from "node:path";
@@ -105,6 +106,29 @@ async function main() {
   const browser = await pw.chromium.launch(chromiumLaunch(!!args.gpu));
   try {
     await onStage(browser, bin, saves, "planar-gate", async (page, st) => {
+      await page.evaluate(([x, y]) => window.ffh.mapView.centerOn(x, y, { animate: false }), st.wild);
+      await page.mouse.move(5, 755);
+      await sleep(args.gpu ? 2000 : 30000);
+      const p = await page.evaluate(([x, y]) => {
+        const mv = window.ffh.mapView;
+        const r = mv.wrap.getBoundingClientRect();
+        const q = mv.screenOf(x, y);
+        return { x: r.left + q.x, y: r.top + q.y };
+      }, st.wild);
+      await page.mouse.move(p.x, p.y);
+      const tip = () => page.evaluate(() => {
+        const t = document.querySelector(".tooltip:not([hidden])") ?? window.ffh.mapView.tip;
+        const b = t.getBoundingClientRect();
+        return { text: t.textContent, x0: b.left, y0: b.top, x1: b.right, y1: b.bottom };
+      });
+      await until(async () => /Wild Gate/.test((await tip()).text), "the wild gate's tooltip", 180000, 500);
+      const b = await tip();
+      const x = Math.max(0, Math.floor(Math.min(p.x - 150, b.x0 - 8)));
+      const y = Math.max(0, Math.floor(Math.min(p.y - 120, b.y0 - 8)));
+      const clip = { x, y, width: Math.min(VIEW.width, Math.ceil(Math.max(p.x + 150, b.x1 + 8))) - x, height: Math.min(VIEW.height, Math.ceil(Math.max(p.y + 100, b.y1 + 8))) - y };
+      await page.screenshot({ path: path.join(OUT, "wild.png"), clip, timeout: 300000 });
+      console.log(`wild.png: ${b.text}`);
+      await page.mouse.move(5, 755);
       await page.evaluate(async (city) => void (await import("/app/city.js")).openCity(city), st.city);
       const sec = "section.planar-gate";
       await until(() => page.evaluate((s) => !!document.querySelector(s), sec), "the Planar Gate section", 60000);

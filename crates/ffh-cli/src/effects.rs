@@ -1712,7 +1712,7 @@ fn observe(s: &Scene, focus: (&str, &str)) -> Obs {
             armageddon_timer_turns, armageddon_turn_limit, armageddon_began, armageddon_turns_left,
             most_cultured_city, contract_project, infernal_player, mortal_winners, demonic_winners,
             averted_winners, carcosa_garrison_unit, squad_places, commission_places, city_specialty_manas,
-            doom_clock_turns, doom_clock_calc, doom_event_turns, doom_tally, doom_events, doom_needed, doom_final, doom_locked, doom_averted, doom_over, winter_turns, winter_turns_left, engage_assault_battles, engage_squad_slots, planar_gate_rate, planar_gate_limit,
+            doom_clock_turns, doom_clock_calc, doom_event_turns, doom_tally, doom_events, doom_needed, doom_final, doom_locked, doom_averted, doom_over, winter_turns, winter_turns_left, engage_assault_battles, engage_squad_slots, planar_gate_rate, planar_gate_limit, wild_gate_limit, wild_gate_creature,
             py_is_victory_test, grace_bound, world_rituals, num_players, num_teams, barbarian_player,
             barbarian_team, num_civ_players, num_civ_teams, game_turn, max_turns, max_city_elimination,
             target_score, game_speed_type, calendar, num_human_players, is_network_multi_player,
@@ -1731,7 +1731,7 @@ fn observe(s: &Scene, focus: (&str, &str)) -> Obs {
         event_triggered, gambling_ring, no_bonus, slave_trade, smuggling_ring, unit_created_count, unit_class_created_count,
         building_class_created_count, project_created_count, force_civic_count, vote_outcome, religion_game_turn_founded,
         special_unit_valid, special_building_valid, religion_slot_taken, holy_city, great_people_born, plot_extra_yields,
-        plot_extra_costs, vote_source_religions, inactive_triggers, shrine_building, doom, armageddon, area_effects, delves,
+        plot_extra_costs, vote_source_religions, inactive_triggers, shrine_building, doom, armageddon, area_effects, delves, wild_gates,
         ritual_sight, winner, game_state, best_land_unit, player_score, deals,
     ]);
     for r in d.religions.keys() {
@@ -2114,7 +2114,7 @@ fn observe(s: &Scene, focus: (&str, &str)) -> Obs {
             continue;
         }
         ask!(o, g, &who, (q), [
-            lifeboat_holder, plot_is_carcosa_bridge, plot_siege_turns, engage_arms_attacker_first_round,
+            lifeboat_holder, plot_is_raised_bridge, plot_siege_turns, engage_arms_attacker_first_round,
             plot_engagement_defense, plot_claim_owner, plot_is_land_bridge, plot_is_canal, plot_is_strait,
             plot_canal_connected, lair_explore_kind, plot_is_sea_ice, plot_storm_strikes, plot_delve_end,
             plot_land_mana, plot_water_area, plot_second_water_area, plot_is_adjacent_to_land,

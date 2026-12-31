@@ -380,7 +380,7 @@ full):
 - **Left as in a war** (docs/RAIDS.md, 13.12): spells and cards against units in a city of the
   other side, and the acts that hand a city over without a move into it. War weariness left
   from an earlier war still angers the cities.
-- **The AI** declares a raid war only under a leader with Raiders or Aggressive, at peace with
+- **The AI** declares a raid war only under a leader with Raiders (or Aggressive, until 2026-12-31), at peace with
   everyone, with a small army at home, on the neighbour it likes least. A raided AI defends as
   in a war. Either AI turns the raid war into a war when the other passes its bar for a war. It
   gives none of the orders above while the raid war lasts: the rules refuse them to it, and it

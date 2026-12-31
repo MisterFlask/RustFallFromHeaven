@@ -820,7 +820,7 @@ WORLD_TIMING = {
     "SPELL_REVELRY": "total population 25+", "SPELL_VEIL_OF_NIGHT": "25+ units and at peace",
     "SPELL_WARCRY": "25+ units and at war", "SPELL_THE_CULL": "a plot of 4+ units whose weaker half are of the lowest tier buildable or older",
     "SPELL_NAME_THE_TITHE": "at war with a civilization and no rival named: the enemy with the most city population above 2",
-    "SPELL_WORLDBREAK": "Armageddon counter 20+ and at war with a civilization (expert moment; FfH: 50)",
+    "SPELL_WORLDBREAK": "a foreign Ashen Veil city near a lifeboat, or from counter 60 or at war with its owner (wild_gates.rs)",
 }
 
 

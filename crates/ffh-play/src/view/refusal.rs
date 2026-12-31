@@ -194,6 +194,7 @@ pub fn construct_refusal_text(g: &Game, c: CityId, building: BuildingType, r: Co
             PyConstructRefusal::HeroAlive(k) => format!("{} is alive or recovering.", class_unit(g, c, k)),
             PyConstructRefusal::GameOption(o) => format!("Game option: {}.", n(g, o)),
             PyConstructRefusal::StateReligion(r) => format!("Not with the state religion {}.", n(g, r)),
+            PyConstructRefusal::DemonicSide => "Not for a civilization that can win only the Demonic victory.".to_string(),
             PyConstructRefusal::Capital => "Not in the capital.".to_string(),
             PyConstructRefusal::Alignment(a) => format!("Not with alignment {}.", n(g, a)),
             PyConstructRefusal::LaterStage(b) => format!("{} is built.", n(g, b)),

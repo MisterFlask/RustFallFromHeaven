@@ -4660,14 +4660,16 @@
     "civilopedia": "TXT_KEY_SPELL_WORLDBREAK_PEDIA",
     "help": "TXT_KEY_SPELL_WORLDBREAK_HELP",
     "civilization_prereq": "CIVILIZATION_SHEAIM",
+    "tech_prereq": "TECH_SORCERY",
     "allow_ai": true,
     "global": true,
+    // This game's (`ffh::wild_gate`): opens a wild gate in a city with the Ashen Veil.
     "ritual_charge": "PROJECT_RITUAL_WORLDBREAK",
+    "target": "plot",
     "ai_weight": 300,
     "display_when_disabled": true,
-    "has_casted": true,
+    "py_targets": "targetsWorldbreak(pCaster)",
     "py_result": "spellWorldbreak(pCaster)",
-    "py_requirement": "reqWorldbreak(pCaster)",
     "button": "Art/Interface/Buttons/Spells/Worldbreak.dds"
   },
   {

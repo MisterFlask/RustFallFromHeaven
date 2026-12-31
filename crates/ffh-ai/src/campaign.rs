@@ -142,12 +142,11 @@ impl Plan {
 // ----------------------------------------------------------------------------
 
 /// A civilization with the conquest drive (CLAUDE.md, "Conquest and domination are a flavor
-/// drive"): the Clan of Embers, the Doviello, the Bannor, and every leader with the Aggressive
-/// trait.
+/// drive"): the Clan of Embers, the Doviello, and the Bannor. (Every Aggressive leader too until 2026-12-31:
+/// the owner's decision, docs/AI_LOG.md.)
 pub(crate) fn conqueror(g: &Game, p: PlayerId) -> bool {
     let civ = g.player_get_civilization_type(p).map(|c| g.d.civilizations[c].base.type_.as_str());
     matches!(civ, Some("CIVILIZATION_CLAN_OF_EMBERS" | "CIVILIZATION_DOVIELLO" | "CIVILIZATION_BANNOR"))
-        || g.d.ty::<TraitType>("TRAIT_AGGRESSIVE").is_some_and(|t| g.players[p].traits[t])
 }
 
 /// Does `p` strike sieges at 60% sure (conquerors only)? As one player's
@@ -556,6 +555,10 @@ fn candidates(g: &Game, p: PlayerId, ways: &mut Ways) -> (Vec<Cand>, bool) {
             };
             out.push(Cand { city: c, plot: cp, civ, n_def, visible, value: city_value(g, p, c, dist, &plan), dist });
         }
+    }
+    // The demonic side has the ending's timer for every lifeboat: no other city while one is in reach.
+    if crate::ending::stance(g, p) == crate::ending::Stance::Destroy && out.iter().any(|c| lifeboats.contains(&c.city)) {
+        out.retain(|c| lifeboats.contains(&c.city));
     }
     (out, civ)
 }
@@ -1128,6 +1131,9 @@ fn build_op(g: &Game, v: &mut View, cand: Cand, need: i32, groups: Vec<(i32, Gro
         let n = ((cand.n_def + 2) as usize).min(4);
         (all.len() >= n, near.len() >= n, false)
     };
+    // The demonic side loses with the timer while a lifeboat stands: it does not wait at home for a clear
+    // edge, but marches with as many as the defenders. The strike still asks for its odds.
+    let ok_all = ok_all || all.len() as i32 >= cand.n_def.max(1) && crate::ending::stance(g, p) == crate::ending::Stance::Destroy && g.city_is_lifeboat(cand.city);
     // Concentrate before a MARGINAL strike. The adjacent ring may clear the city at acceptable
     // odds (`ok_adj`, no reserve) yet bounce; `strike()` only pools units a single plot away, so a
     // committed stack one plot out is left out of the fight (measured: a city struck by 8 while

@@ -5,7 +5,8 @@
 //! kept in its unit AI type, so it survives saves and needs no state of its own:
 //! - `UNITAI_TERRAFORMER`: one, while a caster knows a terraforming spell (Spring, Scorch,
 //!   Vitalize) and our worked land has plots it would improve (`magic::terraform_target`);
-//! - `UNITAI_MAGE`: city mages, one for every four cities, each in a city of its own (the most
+//! - `UNITAI_MAGE`: city mages, one for every four cities (every city, for the Amurites, whose casters
+//!   give their city research), each in a city of its own (the most
 //!   threatened first, then the capital, then the largest), where its city spells, blessings on the
 //!   garrison and damage on attackers are cast at the end of the turn;
 //! - `UNITAI_WARWIZARD`: the rest, with the stacks of our operation (`magic::caster_target`).
@@ -66,9 +67,16 @@ pub fn caster_building(g: &Game, c: CityId) -> Option<BuildingType> {
     (g.city_yield_rate(c, YieldType::YIELD_PRODUCTION) * 2 >= best && g.city_can_construct(c, b, false, false, false)).then_some(b)
 }
 
-/// City mages wanted: one for every four cities.
+/// City mages wanted: one for every four cities; one in every city where casters study
+/// (`caster_research`, the Amurites).
 fn mage_quota(g: &Game, p: PlayerId) -> i32 {
-    g.players[p].cities.len() as i32 / 4
+    let cities = g.players[p].cities.len() as i32;
+    if casters_study(g, p) { cities } else { cities / 4 }
+}
+
+/// Do `p`'s casters give their city research (`Game::city_caster_research`)?
+pub fn casters_study(g: &Game, p: PlayerId) -> bool {
+    g.player_get_civilization_type(p).is_some_and(|c| g.d.civilizations[c].caster_research != 0)
 }
 
 /// The corps' size at most (city mages and war wizards; the terraformer is a caster with work of
@@ -202,7 +210,7 @@ fn city_worth(g: &Game, v: &View, c: CityId) -> i64 {
 
 /// A fresh caster is worth training for our mana: a sphere we have opens a spell worth at least
 /// this (`magic::sphere_value`; Haste, a stack blessing that lasts one turn, is about 50).
-const MIN_SPHERE_VALUE: i32 = 60;
+pub const MIN_SPHERE_VALUE: i32 = 60;
 
 /// The best first-level sphere a fresh caster of ours could take with the mana we have.
 pub fn best_sphere(g: &Game, p: PlayerId) -> i32 {

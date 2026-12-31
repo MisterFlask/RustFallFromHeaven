@@ -20,7 +20,7 @@ use ffh_data::*;
 /// The most Shades a player has that are not settled in a city (Wane's limit too).
 pub const MAX_SHADES: i32 = 4;
 
-/// A player's Sidar state, added by save format 121 ([`crate::player::Player::sidar`]).
+/// A player's Sidar state, added by save format 122 ([`crate::player::Player::sidar`]).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SidarState {
     /// The game turn from which its units fade in its own borders only again (Into the Mist).
@@ -29,7 +29,7 @@ pub struct SidarState {
     pub shades_due: i32,
 }
 
-/// The specialists of a city that are settled Shades, by type, added by save format 121.
+/// The specialists of a city that are settled Shades, by type, added by save format 122.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SettledShades(pub Vec<(SpecialistType, i32)>);
 

@@ -827,7 +827,7 @@ mod tests {
             ("SPELL_DISRUPT", "-2 attitude toward you, for its former owner"),
             ("SPELL_PEACE", "Requires a war with another civilization"),
             ("SPELL_PILLAR_OF_FIRE", "21% chance to set a Forest or Jungle on the target tile on fire"),
-            ("SPELL_WORLDBREAK", "Strikes cities, Forests, and Jungles outside your borders"),
+            ("SPELL_WORLDBREAK", "Target: a city with the Ashen Veil that you have seen"),
             ("SPELL_TAKE_ATHAME_PROMOTION", "Cannot be used by naval units, siege units, or illusions"),
         ] {
             assert!(of(spell).contains(text), "{spell}: {}", of(spell));

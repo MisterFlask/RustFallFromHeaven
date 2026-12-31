@@ -90,6 +90,7 @@ fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, perman
         capital_golden_age_civilizations,
         mana_tile_commerce,
         starting_unit_class,
+        first_city_specialists,
         // The perk traits' keys (docs/ROLLED_PERKS.md): nothing applies a perk, and a perk is no
         // leader's trait and never selectable, so no help shows them.
         house_perk_tier: _,
@@ -273,6 +274,10 @@ fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, perman
     if let Some(unit) = starting_unit_class.filter(|_| !joins_late).and_then(|c| civ_unit(d, civ, c)) {
         b.push_str(&format!("{NEWLINE}[ICON_BULLET]Starts the game with 1 {}", display(d, unit)));
     }
+    if *first_city_specialists > 0 {
+        let what = if *first_city_specialists == 1 { "a free specialist of a random type".to_string() } else { format!("{first_city_specialists} free specialists of random types") };
+        b.push_str(&format!("{NEWLINE}[ICON_BULLET]The first city founded has {what}"));
+    }
     if *mana_tile_commerce != 0 {
         b.push_str(&format!("{NEWLINE}[ICON_BULLET]{mana_tile_commerce:+} [ICON_COMMERCE] on tiles with mana"));
     }
@@ -386,7 +391,7 @@ fn late_techs(d: &GameData, c: CivilizationType) -> Vec<String> {
     } else if is("CIVILIZATION_INFERNAL") {
         // `infernals_new_player`.
         vec![
-            "The technologies (except cards) that at least half of the teams know".to_string(),
+            "The technologies (except cards) that at least half of the teams know, and again when Armageddon begins".to_string(),
             display(d, d.t::<TechType>("TECH_GUILDS")).into_owned(),
             display(d, d.t::<TechType>("TECH_SAILING")).into_owned(),
         ]
@@ -755,6 +760,15 @@ pub fn civ_help(d: &GameData, c: CivilizationType) -> String {
     if info.fighter_cost_percent != 0 {
         special.push(format!("{:+}%[ICON_PRODUCTION] cost for those units", info.fighter_cost_percent));
     }
+    if info.caster_research != 0 {
+        special.push(format!(
+            "The {} highest-ranked Adepts, Mages, and Archmages in each of its cities give +{n}/+{}/+{} [ICON_RESEARCH] per turn",
+            ffh_core::city::yields_culture::STUDYING_CASTERS,
+            2 * info.caster_research,
+            3 * info.caster_research,
+            n = info.caster_research
+        ));
+    }
     if info.plunder_research_percent != 0 {
         special.push(format!("Raids and captured cities also give [ICON_RESEARCH] equal to {}% of the [ICON_GOLD] taken", info.plunder_research_percent));
     }
@@ -1106,7 +1120,7 @@ mod tests {
     fn the_doviello_say_they_are_few_and_hardy() {
         let d = ffh_data::global();
         let page = civ_help(d, d.t::<CivilizationType>("CIVILIZATION_DOVIELLO"));
-        for part in ["[ICON_BULLET]-1 squad place", "[LINK=literal]Pack-Hardened[\\LINK] promotion: +40% HP, +25% Attack, ", "+25%[ICON_PRODUCTION] cost for those units"] {
+        for part in ["[ICON_BULLET]-1 squad place", "[LINK=literal]Pack-Hardened[\\LINK] promotion: +35% HP, +20% Attack, ", "+25%[ICON_PRODUCTION] cost for those units"] {
             assert!(page.contains(part), "{part}: {page}");
         }
     }

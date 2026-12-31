@@ -213,6 +213,8 @@ pub enum PyConstructRefusal {
     GameOption(GameOptionType),
     /// The building, with that state religion.
     StateReligion(ReligionType),
+    /// The Mercurian Gate, for a side that can win the ending only the demonic way.
+    DemonicSide,
     /// The building, in the capital.
     Capital,
     /// The building, for a player of the alignment.

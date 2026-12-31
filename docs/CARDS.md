@@ -339,7 +339,7 @@ immediately"); at a completion the spell becomes the owner's pending cast
   (`py_requirement`) is checked.
   With no unit, or its requirement unmet, it stays pending and takes effect at the end of the first
   turn it can (`world_rituals::check_pending`, from `player_do_turn`).
-- A spell with a target (`target`, or `place_on_charge`: Wellspring, The Delve, Raging Seas, Frozen
+- A spell with a target (`target`, or `place_on_charge`: Wellspring, The Delve, Raging Seas, Worldbreak, Frozen
   Passage, The Cull) waits for its owner: any unit of the owner that meets the spell's other
   requirements casts it (`unit_has_ritual_charge` reads the pending cast; the cast clears it). A
   human cannot end the turn while it has a valid target (`Game::player_world_cast_due`; ffh-play

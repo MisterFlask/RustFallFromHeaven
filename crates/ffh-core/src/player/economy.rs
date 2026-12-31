@@ -266,7 +266,11 @@ impl Game {
         let extra_cost = pl.extra_unit_cost;
         // Sum the costs before scaling. Rounding each charge separately would misprice the
         // saving on difficulties that pay a fraction of unit upkeep.
+        let free = self.player_army_is_free(p);
         let scaled = |raw: i32| {
+            if free {
+                return 0;
+            }
             let mut cost = raw * handicap.unit_cost_percent / 100;
             if !pl.human && !self.player_is_barbarian(p) {
                 cost = cost * d.handicaps[self.handicap].ai_unit_cost_percent / 100;
@@ -339,6 +343,9 @@ impl Game {
             supply *= d.handicaps[self.handicap].ai_unit_supply_percent;
             supply /= 100;
 
+        }
+        if self.player_army_is_free(p) {
+            supply = 0;
         }
 
         debug_assert!(supply >= 0);

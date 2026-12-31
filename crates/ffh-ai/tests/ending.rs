@@ -144,6 +144,9 @@ fn the_holder_keeps_its_lifeboat_and_the_others_come_for_it() {
         assert_eq!(plan.rival.map(|(q, r)| (q, r.goal)), Some((BANNOR, Goal::Lifeboat)));
         assert_eq!(victory::rival_team(&g, &plan), Some(g.players[BANNOR].team));
     }
+    // The Sheaim lose while it stands: they make no peace with its holder. A seeker may.
+    let bannor = g.players[BANNOR].team;
+    assert!(ending::no_peace(&g, SHEAIM, bannor) && !ending::no_peace(&g, ELVES, bannor));
     // The Infernals, Carcosa lost, with a city of their own (Hyborem arrives with settlers) come
     // for it.
     let h = infernals(&g);
@@ -154,6 +157,45 @@ fn the_holder_keeps_its_lifeboat_and_the_others_come_for_it() {
     g.player_init_city(h, x, y, true, true);
     assert_eq!(ending::targets(&g, h), vec![c]);
     assert_eq!(ending::rival(&g, h), Some(BANNOR));
+}
+
+/// The Sheaim go to war with the owners of all the lifeboats at once, the Infernals with one; a seeker does not.
+#[test]
+fn the_sheaim_fight_every_lifeboats_owner_at_once() {
+    let mut g = game();
+    legendary_capital(&mut g);
+    begin(&mut g);
+    let team = |g: &Game, p: PlayerId| g.players[p].team;
+    let (h, elves) = (infernals(&g), team(&g, ELVES));
+    g.team_meet(team(&g, h), elves, false);
+    assert_eq!(ending::stance(&g, h), Stance::Destroy);
+    assert_eq!(ending::wars_now(&g, h), vec![elves]);
+    // Another owner waits for the end of that war.
+    let built = g.players[BANNOR].cities[0];
+    let plot = g.city_plot(built);
+    g.armageddon.lifeboats.push(ffh_core::armageddon::Lifeboat { kind: LifeboatKind::Culture, building: None, plot, razed: false });
+    g.team_meet(team(&g, h), team(&g, BANNOR), false);
+    assert_eq!(ending::wars_now(&g, h).len(), 1);
+    let first = ending::wars_now(&g, h)[0];
+    g.team_declare_war(team(&g, h), first, false, None);
+    assert!(ending::wars_now(&g, h).is_empty());
+    g.armageddon.lifeboats.pop();
+    // No peace with the owner, nor with its master, whose peace would be the owner's too.
+    assert!(ending::no_peace(&g, h, elves) && !ending::no_peace(&g, h, team(&g, SHEAIM)));
+    let master = team(&g, SHEAIM);
+    g.teams[elves].vassal[master] = true;
+    assert!(ending::no_peace(&g, h, team(&g, SHEAIM)));
+    g.teams[elves].vassal[master] = false;
+    give_carcosa(&mut g, BANNOR);
+    let (bannor, elves, sheaim) = (team(&g, BANNOR), team(&g, ELVES), team(&g, SHEAIM));
+    assert!(ending::wars_now(&g, SHEAIM).is_empty(), "not met yet");
+    for t in [bannor, elves] {
+        g.team_meet(sheaim, t, false);
+    }
+    assert_eq!(ending::wars_now(&g, SHEAIM), vec![bannor, elves]);
+    assert!(ending::wars_now(&g, ELVES).is_empty());
+    g.team_declare_war(sheaim, elves, false, None);
+    assert_eq!(ending::wars_now(&g, SHEAIM), vec![bannor]);
 }
 
 #[test]

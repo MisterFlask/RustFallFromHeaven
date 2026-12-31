@@ -350,8 +350,8 @@ pub fn army_needed_for_war(g: &Game, p: PlayerId, target: TeamId) -> i32 {
     (4 + g.player_squad_places(p) + g.players[p].cities.len() as i32 / 2 + their_cities / 2).min(14)
 }
 
-/// The turns a war on `target` is prepared at most (the Endless Winter's timer runs: fewer against its
-/// holder).
+/// The turns a war on `target` is prepared at most (fewer against one whose ending's timer runs,
+/// [`crate::ending::no_peace`]).
 pub(crate) fn longest_wait(g: &Game, p: PlayerId, target: TeamId) -> i32 {
     if crate::ending::no_peace(g, p, target) {
         crate::ending::THRONE_WAIT
@@ -597,11 +597,6 @@ pub fn manage(g: &mut Game, v: &View) {
         }
     }
 
-    // Hopelessly behind: become a vassal.
-    if crate::vassals::seek(g, p) {
-        return;
-    }
-
     // Trade with friendly neighbours every few turns (staggered): open borders, resources.
     if (turn + p.0 as i32) % 5 == 0 {
         trade(g, p);
@@ -638,6 +633,18 @@ pub fn manage(g: &mut Game, v: &View) {
     // A probe's wars (probes.rs): its own targets and declarations, or none.
     if crate::ext::war(g, p) {
         return;
+    }
+
+    // The demonic side declares on lifeboats' owners at once (`ending::wars_now`): there is no time to
+    // prepare a war.
+    for target in crate::ending::wars_now(g, p) {
+        // (An earlier declaration may have brought it in, or barred this one.)
+        if !g.team_can_declare_war(team, target) {
+            continue;
+        }
+        crate::trace!(g, p, "declares war on team {:?}: its lifeboat stands", target);
+        g.tel_war_reason(team, target, || "a lifeboat of theirs stands".to_string());
+        g.team_declare_war(team, target, true, Some(WarPlanType::WARPLAN_TOTAL));
     }
 
     // A prepared war: declare when the army is ready, or give up when the target is gone.
@@ -708,8 +715,10 @@ pub fn manage(g: &mut Game, v: &View) {
         return;
     }
 
-    // Start preparing a war: rarely, against a weaker, disliked neighbour we can reach.
-    if turn < 50 || (turn + p.0 as i32 * 3) % 5 != 0 || g.players[p].cities.len() < 2 {
+    // Start preparing a war: rarely, against a weaker, disliked neighbour we can reach. Not with one
+    // city, but for the demonic side in the ending: the Infernals often hold only Carcosa, and their legion.
+    let one_city = g.players[p].cities.len() < 2 && crate::ending::stance(g, p) != crate::ending::Stance::Destroy;
+    if turn < 50 || (turn + p.0 as i32 * 3) % 5 != 0 || one_city {
         return;
     }
     // victory-pursuit: a war our victory plan calls for (a rival about to win, our domination
@@ -774,7 +783,7 @@ pub fn manage(g: &mut Game, v: &View) {
 }
 
 /// The raider's rule (docs/AI.md, "Raid wars"): a team leader at peace with every civilization
-/// and preparing no war, whose leader has the Raiders or the Aggressive trait, with a land army
+/// and preparing no war, whose leader has the Raiders trait, with a land army
 /// at home of at most `RAID_WAR_SQUADS` squads (the raiding party), declares a raid war on the
 /// reachable neighbour (a shared landmass, within 16 plots) it has met and likes least, liked
 /// less than Pleased, whom it may declare a raid on (no vassal or master of ours, no treaty
@@ -901,8 +910,7 @@ pub(crate) fn war_bar(g: &Game, p: PlayerId) -> WarBar {
     let leader = g.players[p].personality_type.map(|l| &g.d.leader_heads[l]);
     let broke = crate::production::financial_trouble(g, p);
     let war_rand = leader.map_or(150, |l| l.max_war_rand);
-    // An Aggressive leader's fighters are a fifth stronger than the power rating says (trait-play).
-    let need_ratio = ((80 + war_rand as i64 / 4).clamp(85, 180) + if broke { 30 } else { 0 }) * 100 / (100 + crate::ext::attack_bonus_pct(g, p) as i64);
+    let need_ratio = (80 + war_rand as i64 / 4).clamp(85, 180) + if broke { 30 } else { 0 };
     WarBar {
         need_ratio,
         spare_friends: war_rand > 80,
@@ -1208,10 +1216,6 @@ fn demand_gold(g: &mut Game, p: PlayerId, other: PlayerId) {
     if g.players[other].human || g.teams[ot].vassal[team] || g.teams[team].vassal[ot] || preparing_target(g, team) == Some(ot) || g.demand_pause(other, p) > 0 {
         return;
     }
-    // One about to offer itself as our vassal is worth more than its gold.
-    if crate::vassals::hopeless_vassal(g, other, team).is_some() {
-        return;
-    }
     let Ok(most) = max_extorted(g, other, p) else { return };
     // (The payer counts the gold at its worth to us when that is more than its own cost.)
     let worth = most as i64 * 100 / crate::trade::gold_trade_value_percent(g, p).max(1) as i64;
@@ -1260,11 +1264,11 @@ pub(crate) fn best_trainable_attack(g: &Game, p: PlayerId) -> Option<(i32, bool)
         if !g.city_offers_unit(c, u) || !g.city_can_train(c, u, false, false, false, false) {
             continue;
         }
-        best_attack = best_attack.max(info.attack_rating() / 10 * (100 + info.city_attack_modifier.max(0)));
+        // (With the promotions it starts with.)
+        let own = 100 + g.player_new_unit_stats(p, u)[StatType::Attack.idx()];
+        best_attack = best_attack.max(info.attack_rating() * own / 1000 * (100 + info.city_attack_modifier.max(0)));
         siege |= info.bombard_rate > 0;
     }
-    // An Aggressive leader's fighters start with Combat I (trait-play).
-    let best_attack = best_attack * (100 + crate::ext::attack_bonus_pct(g, p)) / 100;
     Some((best_attack, siege))
 }
 
@@ -1296,7 +1300,9 @@ fn city_best_defense(g: &Game, p: PlayerId, c: CityId) -> Option<i32> {
         }
         // A guard (docs/SIEGES.md) grows by the city's defence in a battle.
         let grow = if g.unit_is_city_guard(e) { g.city_guard_defense(c) } else { 0 };
-        best = best.max(defender_strength(info) * (100 + grow) / 100);
+        // (With its promotions.)
+        let own = (100 + g.units[e].stat_pct[StatType::Defense.idx()]).max(0);
+        best = best.max(defender_strength(info) * own / 100 * (100 + grow) / 100);
     }
     Some(best)
 }
@@ -1394,7 +1400,7 @@ fn magic_soften_pct(g: &Game, p: PlayerId) -> i32 {
 /// The victory plan's war gate against `other` (see [`victory_war`]): its defensive power at most
 /// `ratio_pct`% of our power, and a city we can take: over land within 20 plots with a way there
 /// ([`land_way`]), or, failing that, an overseas one we can ship an army to
-/// (`naval::amphibious_city`), as in [`territory_check`]. The score.
+/// (`naval::amphibious_city`), as in [`territory_check`], or one near a wild gate of ours. The score.
 fn victory_target(g: &Game, p: PlayerId, other: PlayerId, ratio_pct: i64, ways: &LandWays) -> Option<i64> {
     let team = g.players[p].team;
     let ours = g.team_get_power(team, true).max(1) as i64;
@@ -1413,7 +1419,7 @@ fn victory_target(g: &Game, p: PlayerId, other: PlayerId, ratio_pct: i64, ways: 
         return None;
     }
     let land = reach_distance(g, team, ot).filter(|&d| d <= 20 && can_take_cities(g, p, other) && ways.way(g, team, ot));
-    let dist = land.or_else(|| crate::naval::amphibious_city(g, p, other).map(|a| a.dist))?;
+    let dist = land.or_else(|| crate::naval::amphibious_city(g, p, other).map(|a| a.dist)).or_else(|| crate::wild_gates::reaches(g, team, ot))?;
     Some(ours * 100 / theirs - dist as i64 * 6)
 }
 
@@ -1855,8 +1861,7 @@ pub fn judge_offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData
             match (has(we_give, TradeableItem::TRADE_SURRENDER), yes) {
                 (true, true) => "you hold their capital",
                 (true, false) => "a capitulation is a deal of its own",
-                (false, true) => "hopelessly behind you",
-                (false, false) => "vassalage requires being hopelessly behind you",
+                (false, _) => "only a lost war makes us a vassal",
             },
         );
     }

@@ -571,6 +571,10 @@ fn upkeep(g: &mut Game, u: UnitId) {
     // Upgrade when gold is comfortable: the strongest target whose price leaves the reserve.
     let p = g.units[u].owner;
     let ut = g.units[u].unit_type;
+    if g.d.units[ut].calling {
+        choose_calling(g, u);
+        return;
+    }
     // (A unit of another civilization's line, a Goblin or a Vampire, upgrades along that line
     // whoever owns it: `unit_get_upgrade_city_for`.)
     let civ = g.d.units[ut].upgrade_civ.or_else(|| g.player_get_civilization_type(p));
@@ -609,7 +613,7 @@ fn upkeep(g: &mut Game, u: UnitId) {
         }
     }
     // No sidestep to a unit no stronger while a stronger one only waits for its gold: it would leave
-    // the line for good (an Adventurer to a Scout, past the Adept).
+    // the line for good.
     if let Some((target, _, price)) = best.filter(|&(_, power, _)| power > present || !dear.iter().any(|&t| g.unit_can_upgrade(u, Some(t), true))) {
         crate::trace!(g, p, "upgrade {} -> {} ({} gold)", g.d.units[ut].base.type_, g.d.units[target].base.type_, price);
         // (The new unit keeps the old one's AI.)
@@ -621,6 +625,31 @@ fn upkeep(g: &mut Game, u: UnitId) {
         if g.units.contains(u) {
             g.unit_do_delayed_death(u);
         }
+    }
+}
+
+/// An Adventurer's calling (free: `UnitInfo::calling`), as soon as it can choose one: an Axeman first,
+/// then an Archer behind it, a Horseman, a Hunter, and every fifth an Adept while our mana gives it a spell worth having
+/// (`casters::best_sphere`). They follow the order by how many were called before.
+fn choose_calling(g: &mut Game, u: UnitId) {
+    let d = g.d;
+    let p = g.units[u].owner;
+    let civ = g.unit_get_civilization_type(u);
+    let mettle = d.t::<PromotionType>("PROMOTION_METTLE");
+    let called = g.players[p].units.iter().filter(|&&o| g.units[o].has_promotion[mettle] && !d.units[g.units[o].unit_type].calling).count();
+    let spells = crate::casters::casters_study(g, p) || crate::casters::best_sphere(g, p) >= crate::casters::MIN_SPHERE_VALUE;
+    let order = ["UNITCLASS_AXEMAN", "UNITCLASS_ARCHER", "UNITCLASS_HORSEMAN", "UNITCLASS_HUNTER", if spells { "UNITCLASS_ADEPT" } else { "UNITCLASS_AXEMAN" }];
+    for i in 0..order.len() {
+        let class = order[(called + i) % order.len()];
+        let Some(target) = d.civ_unit(civ, d.t::<UnitClassType>(class)).filter(|&t| g.unit_can_upgrade(u, Some(t), false)) else { continue };
+        crate::trace!(g, p, "calling {} -> {}", d.units[g.units[u].unit_type].base.type_, d.units[target].base.type_);
+        let ai = if crate::mana::is_arcane(d, target) { UnitAIType::UNITAI_MAGE } else { UnitAIType::UNITAI_ATTACK };
+        g.unit_ai_set_unit_ai_type(u, ai);
+        g.unit_upgrade(u, Some(target));
+        if g.units.contains(u) {
+            g.unit_do_delayed_death(u);
+        }
+        return;
     }
 }
 
@@ -2727,13 +2756,32 @@ mod tests {
         assert!(!fights("UNIT_AXEMAN", UnitAIType::UNITAI_ATTACK));
     }
 
-    /// Manes are no Scouts: weaker. An Adventurer waits for the gold of an Adept instead of becoming
-    /// a Scout, no stronger than he is.
+    /// An Adventurer takes a calling at once, whatever the treasury and the techs, and the first one
+    /// fights.
+    #[test]
+    fn an_adventurer_takes_a_calling() {
+        let d = ffh_data::global();
+        let mut g = one_landmass_game(35);
+        let us = PlayerId(0);
+        g.player_init_city(us, 4, 5, true, true);
+        g.players[us].gold = 0;
+        let mut called = Vec::new();
+        for _ in 0..4 {
+            let u = g.player_init_unit(us, d.t::<UnitType>("UNIT_ADVENTURER"), 4, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+            upkeep(&mut g, u);
+            assert!(!g.units.contains(u));
+            let new = *g.players[us].units.last().unwrap();
+            called.push(d.units[g.units[new].unit_type].base.type_.as_str());
+        }
+        assert_eq!(called, ["UNIT_AXEMAN", "UNIT_ARCHER", "UNIT_HORSEMAN", "UNIT_HUNTER"]);
+    }
+
+    /// Manes are no Scouts: weaker.
     #[test]
     fn an_upgrade_is_no_step_down() {
         let d = ffh_data::global();
         let scout = d.t::<UnitType>("UNIT_SCOUT");
-        for name in ["UNIT_MANES", "UNIT_ADVENTURER"] {
+        for name in ["UNIT_MANES"] {
             let mut g = one_landmass_game(35);
             let us = PlayerId(0);
             g.player_init_city(us, 4, 5, true, true);

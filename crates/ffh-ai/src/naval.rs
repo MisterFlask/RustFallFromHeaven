@@ -338,7 +338,7 @@ impl<'a> Waters<'a> {
         if !g.plot_is_water(q) {
             return g.map.plots[q].plot_city.is_some_and(|c| g.cities.contains(c) && g.city_team(c) == self.team)
                 || g.plot_is_canal(q) && !g.plot_get_team(q).is_some_and(|o| g.at_war(self.team, o))
-                || g.plot_is_carcosa_bridge(q);
+                || g.plot_is_raised_bridge(q);
         }
         !g.plot_is_impassable(q)
             && !g.plot_is_land_bridge(q)

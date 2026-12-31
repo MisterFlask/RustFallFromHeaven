@@ -29,8 +29,6 @@
 //!   city, one more per eight cities ([`turn`]).
 //! - **Industrious** (limited wonders +50% production): wonders are worth half again as much
 //!   ([`building_value`]).
-//! - **Aggressive** (Combat I for its fighters): once its home land is full, the war bar counts
-//!   that edge, which the power rating does not ([`attack_bonus_pct`]).
 //! - **Ingenuity** (upgrades at half price): upgrades keep half the gold reserve ([`upgrade_reserve`]).
 //! - **Tolerant** (a conquered city keeps its civilization's buildings and units): never razes
 //!   a conquered city ([`keeps_conquests`]).
@@ -69,20 +67,18 @@ pub enum Trait {
     Summoner,
     Philosophical,
     Industrious,
-    Aggressive,
     Ingenuity,
     Tolerant,
     Expansive,
 }
 
-const NAMES: [(&str, Trait); 10] = [
+const NAMES: [(&str, Trait); 9] = [
     ("RAIDERS", Trait::Raiders),
     ("SPIRITUAL", Trait::Spiritual),
     ("ARCANE", Trait::Arcane),
     ("SUMMONER", Trait::Summoner),
     ("PHILOSOPHICAL", Trait::Philosophical),
     ("INDUSTRIOUS", Trait::Industrious),
-    ("AGGRESSIVE", Trait::Aggressive),
     ("INGENUITY", Trait::Ingenuity),
     ("TOLERANT", Trait::Tolerant),
     ("EXPANSIVE", Trait::Expansive),
@@ -758,23 +754,8 @@ pub fn building_value(g: &Game, c: CityId, b: BuildingType, value: i32) -> i32 {
 }
 
 // ----------------------------------------------------------------------------
-// Aggressive, Ingenuity, Tolerant, Expansive
+// Ingenuity, Tolerant, Expansive
 // ----------------------------------------------------------------------------
-
-/// The strength (percent) an Aggressive leader's fighters get from their free Combat I, which
-/// neither the power rating nor a unit type's strength counts, once its home landmass is full
-/// (`naval::home_is_full`); 0 for others. Counted from the start, the lower war bar had Aggressive
-/// leaders preparing wars while land was still free: preparing halves the settlers and turns
-/// production to the army, and at turn 200 they had 0.7 fewer cities (t -4.0) and from turn 250 a
-/// fifth less research (seeds 7401-7496, every trait on; docs/AI_LOG.md, "Leader traits").
-pub fn attack_bonus_pct(g: &Game, p: PlayerId) -> i32 {
-    let Some(tr) = enabled_type(g, p, Trait::Aggressive).filter(|&tr| g.players[p].traits[tr]) else { return 0 };
-    if !crate::naval::home_is_full(g, p) {
-        return 0;
-    }
-    let info = &g.d.traits[tr];
-    g.d.promotions.keys().filter(|&pr| info.free_promotion[pr]).map(|pr| g.d.promotions[pr].combat_percent()).sum::<i32>().max(0)
-}
 
 /// The gold player `p` keeps after an upgrade: `reserve`, or half of it for an Ingenuity leader
 /// (its upgrades cost half).
@@ -793,15 +774,9 @@ pub fn keeps_conquests(g: &Game, p: PlayerId) -> Option<Override<bool>> {
 }
 
 /// Who declares raid wars (`ext::raid_wars`, `diplomacy::declare_raid`), and why: a Raiders leader
-/// (its raids take double), else an Aggressive one.
+/// (its raids take double).
 pub fn raid_wars(g: &Game, p: PlayerId) -> Option<Override<bool>> {
-    if has(g, p, Trait::Raiders) {
-        Some(Override::new(true, "raiders"))
-    } else if has(g, p, Trait::Aggressive) {
-        Some(Override::new(true, "aggressive"))
-    } else {
-        None
-    }
+    has(g, p, Trait::Raiders).then_some(Override::new(true, "raiders"))
 }
 
 /// Settlers an Expansive leader builds at a time beyond the generic number: 1.

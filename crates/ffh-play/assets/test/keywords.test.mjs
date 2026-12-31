@@ -4,7 +4,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as K from "../app/keyword_view.js";
-import { tokenize, plain } from "../app/markup.js";
+import { readFileSync } from "node:fs";
+import { tokenize, plain, setTurnPercent } from "../app/markup.js";
 
 const WR = { key: "KEYWORD_WORLD_RITUAL", name: "World Ritual", text: "One in progress per player.", with: ["KEYWORD_WORLD_RITUAL", "KEYWORD_RITUAL"] };
 const R = { key: "KEYWORD_RITUAL", name: "Ritual", text: "Cannot be hurried with gold.", with: ["KEYWORD_RITUAL"] };
@@ -95,4 +96,12 @@ test("a keyword mark is a token of its own; its plain text is the word", () => {
     { t: "text", s: " here." },
   ]);
   assert.equal(plain("Every project is a [KW=KEYWORD_RITUAL]ritual[\\KW] here."), "Every project is a ritual here.");
+});
+
+test("a reminder's turns are drawn as this game's, never as markup", () => {
+  const keywords = readFileSync(new URL("../app/keywords.js", import.meta.url), "utf8");
+  assert.match(keywords, /\.map\(\(s\) => plain\(s\)\.trim\(\)\)/);
+  setTurnPercent(67);
+  assert.equal(plain("another every [TURNS=10] turns"), "another every 6 turns");
+  setTurnPercent(100);
 });

@@ -904,6 +904,8 @@ mod tests {
             }
         }
         // A ritual under way in one of them: the next city takes its place.
+        let (team, sorcery) = (g.players[P0].team, g.d.t::<TechType>("TECH_SORCERY"));
+        g.team_set_has_tech(team, sorcery, true, Some(P0), false, false);
         let ritual = g.d.projects.keys().find(|&pr| g.city_can_create(set[1], pr, false, false)).expect("a ritual");
         g.city_push_order(set[1], OrderType::ORDER_CREATE, ritual.i(), -1, false, false, false, true);
         g.cities[set[1]].project_production[ritual] = 1;

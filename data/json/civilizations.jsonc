@@ -1513,6 +1513,7 @@
       "CIVIC_NO_MEMBERSHIP"
     ],
     "leaders": {"LEADER_VALLEDIA": true, "LEADER_DAIN": true},
+    "caster_research": 3,
     "help": "TXT_KEY_CIV_AMURITES_HELP",
     "hero": "UNIT_GOVANNON"
   },
@@ -2495,6 +2496,7 @@
     ],
     "leaders": {"LEADER_AURIC": true},
     "default_race": "PROMOTION_WINTERBORN",
+    "fighter_promotion": "PROMOTION_WINTERS_WRATH",
     "help": "TXT_KEY_CIV_ILLIANS_HELP",
     "hero": "UNIT_WILBOMAN"
   },

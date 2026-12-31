@@ -304,6 +304,9 @@ pub struct Game {
     /// Not in C++: the Khazad's tunnels (The Delve), each joining two plots for good, in the order
     /// dug (`ffh::world_ritual_spells::lanun_khazad`).
     pub delves: Vec<(PlotIdx, PlotIdx)>,
+    /// Not in C++: the Sheaim's Planar Gates outside their cities, in the order opened
+    /// (`ffh::wild_gate`).
+    pub wild_gates: Vec<crate::ffh::wild_gate::WildGate>,
     /// Not in C++: the plots lit by a ritual's sight (`ffh::rituals`, `sync_ritual_sight`: the
     /// plot of a city whose first build is a ritual is visible to every team), sorted, each with
     /// the teams whose visibility count it raised.
@@ -495,6 +498,7 @@ impl Game {
             armageddon: Default::default(),
             area_effects: Vec::new(),
             delves: Vec::new(),
+            wild_gates: Vec::new(),
             ritual_sight: Vec::new(),
             spell_target: None,
             trophies: BTreeMap::new(),

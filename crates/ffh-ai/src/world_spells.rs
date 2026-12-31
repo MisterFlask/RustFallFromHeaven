@@ -34,10 +34,9 @@ enum World {
     Sanctuary,
     VeilOfNight,
     Warcry,
-    Worldbreak,
 }
 
-const NAMES: [(&str, World); 14] = [
+const NAMES: [(&str, World); 13] = [
     ("SPELL_ARDOR", World::Ardor),
     ("SPELL_DIVINE_RETRIBUTION", World::DivineRetribution),
     ("SPELL_FOR_THE_HORDE", World::ForTheHorde),
@@ -51,7 +50,6 @@ const NAMES: [(&str, World); 14] = [
     ("SPELL_SANCTUARY", World::Sanctuary),
     ("SPELL_VEIL_OF_NIGHT", World::VeilOfNight),
     ("SPELL_WARCRY", World::Warcry),
-    ("SPELL_WORLDBREAK", World::Worldbreak),
 ];
 
 /// Per spell type: the world spell whose timing it has (`None` for the other spells, and for
@@ -216,10 +214,6 @@ pub fn ready_for_ritual(g: &Game, p: PlayerId, spell: SpellType) -> bool {
         // - Raging Seas (a storm the Lanun steer over the sea for 15 turns): at war with a
         //   civilization (where it goes: `lanun_khazad.rs`).
         World::RagingSeas => civ_war(g, p),
-        // - Worldbreak (every unit in a foreign city takes the Armageddon counter as damage, and
-        //   cities burn): at war with a civilization once the counter is 20. FfH waited for 50,
-        //   never reached.
-        World::Worldbreak => g.get_global_counter() >= 20 && civ_war(g, p),
         // - Sanctuary (no foreign unit enters the Elohim's land for 30 turns): in any war, a Host's
         //   too, which is fought on that land.
         World::Sanctuary => enemies(g, p).next().is_some(),

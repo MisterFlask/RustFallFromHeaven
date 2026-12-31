@@ -163,9 +163,8 @@ impl Game {
         self.map.plots[p]
             .units
             .iter()
-            .map(|&u| &self.units[u])
-            .filter(|unit| owner.is_none_or(|o| unit.owner == o))
-            .map(|unit| self.player_unit_power(unit.owner, unit.unit_type))
+            .filter(|&&u| owner.is_none_or(|o| self.units[u].owner == o))
+            .map(|&u| self.unit_power(u))
             .sum()
     }
 

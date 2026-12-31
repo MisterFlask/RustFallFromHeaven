@@ -77,6 +77,9 @@ pub struct TraitInfo {
     /// This game's: a unit its player starts the game with, on the starting plot (the Arcane trait's
     /// Adept; `Game::player_init_trait_units`).
     pub starting_unit_class: Option<UnitClassType>,
+    /// This game's: free specialists of random kinds in the first city its player founds, for good
+    /// (the Philosophical trait's 1; `Game::city_give_first_specialists`).
+    pub first_city_specialists: i32,
     /// This game's: its player gains a golden age for conquering the capital of one of these
     /// civilizations, once a game for each (the Exile trait; `Game::player_capital_golden_age`).
     pub capital_golden_age_civilizations: IdxVec<CivilizationType, bool>,
@@ -164,6 +167,7 @@ pub fn read_trait(rd: &Rd) -> TraitInfo {
         city_perk_level_change: rd.int("city_perk_level_change"),
         mana_tile_commerce: rd.int("mana_tile_commerce"),
         starting_unit_class: rd.rf("starting_unit_class"),
+        first_city_specialists: rd.int("first_city_specialists"),
         capital_golden_age_civilizations: rd.pairs_bool("capital_golden_age_civilizations"),
         house_perk_tier: rd.int("house_perk_tier"),
         house_perk_family: rd.string("house_perk_family"),
@@ -262,6 +266,9 @@ pub struct CivilizationInfo {
     /// This game's (`ffh_core::sidar`): the level from which its killed living units come back as
     /// Shades (the Sidar; 0: none do).
     pub shade_level: i32,
+    /// This game's (docs/PORTING.md, "The Amurites' casters study"): research a turn in a city of its own
+    /// for each Channeling rank of the Adept units standing there (`Game::city_caster_research`).
+    pub caster_research: i32,
     /// This game's (docs/CARDS.md, Wake the Hill Clans): the yields its plots on hills give more
     /// (`hills_yield_change`).
     pub hills_yield_change: [i32; YieldType::NUM],
@@ -345,6 +352,7 @@ pub fn read_civilization(rd: &Rd) -> CivilizationInfo {
         plunder_research_percent: rd.int("plunder_research_percent"),
         fades: rd.bool("fades"),
         shade_level: rd.int("shade_level"),
+        caster_research: rd.int("caster_research"),
         hills_yield_change: rd.yields("hills_yield_change"),
         maintain_features: rd.pairs_bool("maintain_features"),
         embarked_moves_change: rd.int("embarked_moves_change"),

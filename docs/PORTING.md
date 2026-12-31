@@ -112,7 +112,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
-- **The Sidar are ghosts** (2026-12-31, the owner's request; save format 121;
+- **The Sidar are ghosts** (2026-12-31, the owner's request; save format 122;
   `crates/ffh-core/src/sidar.rs`). Why: they were poorly ranked (docs/AI_LOG.md, the two leader
   censuses), and only their Ghosts and Rathus were ever Hidden outside a single cast of Into the Mist.
   - **They fade** (`fades` in `civilizations.jsonc`): a unit that starts its owner's turn in the
@@ -127,9 +127,31 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   - **Wane from level 4** (5).
   - **Settled Shades are not captured**: when their city changes hands or is destroyed they settle in
     the capital (else the largest city). Great people still go with the city. Shades settled
-    before format 121 count as great people.
+    before format 122 count as great people.
   - **Raiders a city cannot see** take the contested 10%, not 50% (docs/RAIDS.md, section 5): no sally
     could meet them, so Into the Mist gave the full take unopposed.
+- **Power counts promotions** (2026-12-31, the owner's decision). A unit's share of its owner's and its area's
+  power is its type's `power_value` times its HP and the mean of its attack and defence percentages from all it has:
+  promotions, race, civilization, and growth (`Game::unit_power`, kept up to date by `unit_change_stats`). FFH2's was
+  the type's value alone; this game added only the civilizations' fighter promotions and the goblins' weakness. Promotions that
+  change no stat (against a kind of unit, in a city) add nothing. Save format 121 re-rates an older game.
+- **A Philosophical leader's first city has a free specialist** (2026-12-31, the owner's design; `first_city_specialists`,
+  `Game::city_give_first_specialists`): one of a random kind among those that give Great People points, for good, on top
+  of the doubled birth rate. The trait's only effect came too late: leaders with it won 18 points less often than others
+  of their civilizations (216 AI games).
+- **The Grigori's Adventurers choose a calling** (2026-12-31, the owner's design: free XP for heroes is gone,
+  so an Adventurer has to be good early). An Adventurer upgrades to a Hunter, Adept, Axeman, Archer, or Horseman (Adept,
+  Warrior, or Scout before) for free, in its own territory, whatever its owner's technologies and buildings (`calling` in
+  `units.jsonc`; `Game::unit_get_upgrade_city_for`). It has the Mettle promotion: +30% HP, attack, defence, magic, and
+  magic defence, kept with Hero and its XP through every later upgrade. Those later upgrades cost and need what
+  any unit's do.
+- **The Amurites' casters study** (2026-12-31, the owner's design: they lean on research more than any other civilization).
+  In each of their cities the two of their Adept units (`UNITCOMBAT_ADEPT`) of the highest Channeling rank give 3 research a turn for each
+  rank: 3 for an Adept, 6 for a Mage, 9 for an Archmage, before the city's modifiers (`caster_research` in
+  `civilizations.jsonc`; `Game::city_caster_research`). An apprentice gives none. The city screen lists it.
+- **The Illians fight for the snow** (2026-12-31, the owner's design). Snow gives them 1 production as well as
+  2 food. Each of their fighters (`fighter_promotion`, `GameData::civ_fighter`) has Winter's Wrath: +20% attack and
+  defence on snow, on top of Winterborn's +10%, which other civilizations' units also have and which did not change.
 - **Decius is an Exile** (2026-12-31, the owner's request; save format 120). A third trait beside
   Organized and Raiders: conquering the current capital of a Bannor, Calabim, or Malakim player gives
   its conqueror a golden age of the usual length, added to one under way, once a game for each of the
@@ -143,6 +165,16 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   the Goblin at 15. With squads a force needs several soldiers before it does anything: a starting
   squad takes a capital held by its three Palace Guards 1% of the time, with one more Warrior 11%,
   with two 53%, with three 95% (docs/AI_LOG.md, "Cheaper Warriors and Slingers, and full squads").
+- **The Sheaim's gates open in the world** (2026-12-30, the owner's design; save format 121). They win only
+  if nobody else does, by razing every lifeboat however far, and won 2% of 84 games where the average
+  civilization won 32% (docs/AI_LOG.md).
+  - A seal that a Sheaim unit breaks leaves a wild gate at its site, which calls creatures there, a full
+    squad of Minotaurs at once during Armageddon, until a rival's unit stands on it alone (`ffh/wild_gate.rs`; docs/entities/buildings.md, "Planar
+    Gate").
+  - Worldbreak opens one in any city with the Ashen Veil, and needs Sorcery. FFH2's Worldbreak burned
+    every foreign city and forest by the Armageddon counter, at any time after the first turn it moved.
+  - Once Armageddon has begun, every Planar Gate charges twice as fast, and one in a city supports 2 more
+    creatures.
 - **The Sheaim's strength is the Planar Gate** (2026-12-27, the owner's design; save format 106). FFH2's
   gate rolled each turn (6 to 15%) for a random creature among those of the city's buildings, up to
   1 to 4 of each kind per gate, and cost 300 hammers.
@@ -343,13 +375,12 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   - `squad_places_change` -1: their squads hold 2, 3 with Warfare and 4 with Military Strategy
     (`Game::player_squad_places`), and so do their cities' guards, their commissions and the free
     garrison of each city.
-  - `fighter_promotion` Pack-Hardened: +40% HP, +25% attack, defence, magic and magic defence, on every land
+  - `fighter_promotion` Pack-Hardened: +35% HP, +20% attack, defence, magic and magic defence (+40% and +25% until 2026-12-31, below), on every land
     unit of theirs with an attack or a defence: casters, siege, priests, summons and city guards
     too. Of the heroes only their own, the War Machine and Lucian (`GameData::civ_fighter`).
   - `fighter_cost_percent` 25: the same units cost that much more production
     (`Game::player_unit_base_cost`). Their upgrade spells cost 25 / 50 / 100 gold (20 / 40 / 80).
-  - They start with 2 Militia (no Slinger). A fighter counts for more in its owner's power
-    (`Game::player_unit_power`).
+  - They start with 2 Militia (no Slinger).
   - *Why these numbers* (`ffh battles`, 800 battles a line, half attacking; one unit fewer than the
     other side, open ground; share won, then units lost a battle, theirs / the other's):
 
@@ -364,6 +395,10 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
     (The +25% and +50% columns are 300 battles a line.) They win fewer battles but trade well:
     fewer units lost than killed in all but the casters' line.
+  - *Toned down* (2026-12-31, the owner: "a smidge"). They won 54% of 84 games in a census of 216 whose average was
+    32%, the most of any civilization, with half as much power again as the others. The same five field
+    lines, 800 battles each: share won 79 / 42 / 39 / 35 / 53% before, 73 / 32 / 34 / 25 / 45% now
+    (+30% and +20%: 67 / 30 / 30 / 19 / 41%).
 - **The top and the bottom of the world** (2026-12-25; the owner took the proposal as made). The map
   stays flat: it wraps east-west and ends in the north and the south. "Armies go around the top,
   fleets go around the bottom."
@@ -403,6 +438,10 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   squad. They no longer turn Enraged over time.
 - **A patrol keeps a raid war going** (2026-12-23; docs/RAIDS.md, 13.8): a ship on Patrol in a sea
   on which the other side has a port counts as a squad on its land does for the quiet end.
+- **The demonic side cannot build the Mercurian Gate** (the owner's decision, 2026-12-31): not the
+  Infernals, the Republic of Ash, the Sheaim, nor the civilization of Hyborem's Contract, beside FFH2's ban
+  under the Ashen Veil. The Mercurians share their team's victory, so the Sheaim, who win only the demonic
+  way, won the Mortal victory through them (2 of 63 AI games).
 - **The Mercurians always come through a finished Mercurian Gate** (2026-12-23). FFH2 brought nobody,
   and the wonder was spent, when no tile beside the city was free; now they come, and the city's units
   stay in it. Likewise the City Split and Sovereign City events, which did nothing without a free
@@ -641,7 +680,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   (until the counter reaches 100), the turn limit's, and the ending's two. At 100 the counter
   stops, a timer starts (100 turns at Normal), and Carcosa rises, held by the Infernals (a new
   Infernal civilization if none is alive; since 2026-12-08, the owner's ruling: until then a
-  neutral garrison held it). Carcosa can never be razed, traded or given away, nor
+  neutral garrison held it; since 2026-12-31 they learn the world's techs then and a legion of demons arrives
+  there for them, three squads and another every 10 turns, docs/ARMAGEDDON_ENDING.md). Carcosa can never be razed, traded or given away, nor
   passed to a vassal formed at its capture or later (2026-12-28). Whoever holds a
   lifeboat (Carcosa, the Tower of Mastery's city, the final Altar's city, the most legendary city
   at 100) when the timer runs out wins, several civilizations together; if no civilization that
@@ -1114,7 +1154,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   of letting it be held, we simply do not allow the next turn until the player spends the ritual
   (if it's targeted); if it's not targeted, the world spell activates immediately"; save format 39;
   docs/CARDS.md "World rituals"). A completed world ritual no longer leaves a charge in its city.
-  A world spell with no target (Warcry, Rally, Worldbreak and eleven more) takes effect at the
+  A world spell with no target (Warcry, Rally, and twelve more, then Worldbreak too) takes effect at the
   completion, for every player, through a unit of the owner as its nominal caster (pending until
   the owner has a unit and the spell's requirement holds; the caster's unit class is not
   required: Divine Retribution and Hyborem's Whisper no longer need Basium or Hyborem). A world
@@ -1900,8 +1940,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
       establishes a trading court. Foreign routes give the partner city a House of Silk at
       20% growth. The Court gains bonuses for distinct customers. The Seamstress and Black
       Widow exploit poison in formation battles.
-    - *The Falling of the Wings* (60). The Republic of Ash brings a gunpowder expedition to the
-      Pyre. Its Arsenal supplies food and powder. Officers drill mortal infantry. The first time
+    - *The Falling of the Wings* (60). The Republic of Ash brings a gunpowder expedition to an
+      island it raises from the sea near the Pyre. Its Arsenal supplies food and powder. Officers drill mortal infantry. The first time
       the Republic keeps a conquered city, it raises a levy there.
       Rivals learn part of Blasting Powder from captured arms. The Republic retains its Pyre,
       religious purges, Flames, diplomacy and demonic victory condition.
@@ -1940,7 +1980,9 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
       go FFH2's patron (its technologies, its wars, +4 attitude) and its offer to play as the
       Infernals. They know the technologies at least half of the teams know (no cards), are at war
       with nobody and at peace with the barbarians, and arrive as far as possible from every capital
-      where a city can stand (`world::free_site`; any open land when there is none). The one
+      where a city can stand (`world::free_site`; any open land when there is none; not on Sea Ice since
+      2026-12-31: until then they mostly came to a frozen pole and founded nothing, and had no city at turn 200
+      in 80% of games). The one
       exception stands: with no Infernals alive at 100, new ones are given Carcosa
       (docs/ARMAGEDDON_ENDING.md).
     - **Hyborem's Contract needs the Infernal Pact** (2026-12-24): the technology's part in the
@@ -2755,8 +2797,7 @@ that no player chooses):
 - **The Elegy of the Sheaim and the Hallowing of the Elohim need a counter that can move**
   (2026-12-23): neither can be made once Armageddon has begun or without the Armageddon counter (game
   option). Each cost 600 hammers for nothing. One in progress then leaves the queue. Nor can
-  Hyborem's Contract or Ritual: Worldbreak be made without the counter: the one gives only a side in
-  an ending that never comes, the other a cast that is never allowed.
+  Hyborem's Contract be made without the counter: it gives only a side in an ending that never comes.
 - **Corrections of the entity audit to spells** (2026-12-23):
   - *Peace* (Corlindale's and the Seven Pines') needs a war it can end: not one with a crusade's Host
     alone, nor any under Permanent War or Peace, nor under Always War one between a human and an AI,
@@ -2774,7 +2815,7 @@ that no player chooses):
   - *Roar* needs a unit beside the dragon that can flee: not city guards alone. It no longer ends at a
     transport that flees with its cargo.
   - *Spells on a whole tile reach every unit that stood there*: Revelation (which could also crash the
-    game), Steal, Destroy Undead, Call of the Grave, Crush, Pillar of Fire, Tsunami, Worldbreak and a
+    game), Steal, Destroy Undead, Call of the Grave, Crush, Pillar of Fire, Tsunami and a
     Pyre Zombie's explosion. FFH2 skipped a unit for each one that left the tile meanwhile: revealed,
     moved by the war the spell started, or lost with its transport.
   - *Create Den* needs an adjacent tile the animal can step to (land, passable, no unit or city). FFH2

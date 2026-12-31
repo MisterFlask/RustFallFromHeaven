@@ -120,7 +120,6 @@ pub fn spell_unmet_text(g: &Game, u: UnitId, _spell: SpellType, r: SpellUnmet) -
         SpellUnmet::BuildingOncePerTurn(b) => format!("Requires {}: once a turn.", display(d, b)),
         SpellUnmet::GameOption(o) => format!("Not with the {} option.", display(d, o)),
         SpellUnmet::NetworkGame => "Not in a network game.".to_string(),
-        SpellUnmet::ArmageddonCounterZero => "The Armageddon Counter is 0.".to_string(),
         SpellUnmet::StormActive => "Your storm is raging already.".to_string(),
         SpellUnmet::NoStorm => "Requires your storm.".to_string(),
         SpellUnmet::StormMoved => "The storm has moved this turn.".to_string(),
@@ -444,7 +443,6 @@ mod tests {
             SpellUnmet::GameOption(GameOptionType::GAMEOPTION_ALWAYS_WAR),
             SpellUnmet::GameOption(GameOptionType::GAMEOPTION_ONE_CITY_CHALLENGE),
             SpellUnmet::NetworkGame,
-            SpellUnmet::ArmageddonCounterZero,
             SpellUnmet::StormActive,
             SpellUnmet::NoStorm,
             SpellUnmet::StormMoved,
@@ -539,7 +537,6 @@ mod tests {
             | SpellUnmet::BuildingOncePerTurn(_)
             | SpellUnmet::GameOption(_)
             | SpellUnmet::NetworkGame
-            | SpellUnmet::ArmageddonCounterZero
             | SpellUnmet::StormActive
             | SpellUnmet::NoStorm
             | SpellUnmet::StormMoved

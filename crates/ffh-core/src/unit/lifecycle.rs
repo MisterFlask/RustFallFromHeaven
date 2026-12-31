@@ -109,7 +109,7 @@ impl Game {
 
         self.players[owner].assets += info.asset_value;
 
-        self.players[owner].power += self.player_unit_power(owner, self.units[u].unit_type);
+        self.players[owner].power += self.unit_power(u);
 
         for promotion in d.promotions.keys() {
             if info.free_promotions[promotion] {
@@ -202,7 +202,7 @@ impl Game {
                 self.unit_set_has_promotion(u, promotion, true);
             }
         }
-        // The Doviello's Pack-Hardened (docs/PORTING.md, "The Doviello are few and hardy").
+        // The Doviello's Pack-Hardened and the Illians' Winter's Wrath (docs/PORTING.md).
         if let Some(promotion) = d.civilizations[civilization].fighter_promotion {
             if d.civ_fighter(civilization, self.units[u].unit_type) {
                 self.unit_set_has_promotion(u, promotion, true);
@@ -255,6 +255,7 @@ impl Game {
         let d = self.d;
         self.winter_unit_converted(u, from);
         self.doom_unit_converted(u, from);
+        self.wild_gate_unit_converted(u, from);
         // This game's armies: the new unit takes the old one's place in its army and on its way
         // to a waypoint (not when it changes hands: a dominated unit joins no army of its old
         // owner's).
@@ -634,6 +635,7 @@ impl Game {
         self.winter_unit_gone(u);
         // An Armageddon event may end with it (docs/ARMAGEDDON_EVENTS.md).
         self.doom_unit_gone(u, player);
+        self.wild_gate_unit_gone(u);
         // Include lethal spells and attrition with no credited attacker. Conversions,
         // disbands and immortal escapes must not leave a royal tomb.
         if !quiet && (player.is_some() || self.unit_is_dead(u)) {
@@ -712,7 +714,7 @@ impl Game {
 
         self.players[owner].assets -= info.asset_value;
 
-        self.players[owner].power -= self.player_unit_power(owner, self.units[u].unit_type);
+        self.players[owner].power -= self.unit_power(u);
 
         // C++ `AI_changeNumAIUnits(AI_getUnitAIType(), -1)` (never NO_UNITAI after `init`).
         if let Some(unit_ai) = self.units[u].ai_type {
@@ -1237,7 +1239,7 @@ impl Game {
 
             let old_area = self.map.plots[op].area.expect("CvUnit::setXY: plot without an area");
             self.area_change_units_per_player(old_area, owner, -1);
-            self.map.areas[old_area].power[owner] -= self.player_unit_power(owner, self.units[u].unit_type);
+            self.map.areas[old_area].power[owner] -= self.unit_power(u);
 
             if let Some(unit_ai) = self.units[u].ai_type {
                 self.map.areas[old_area].num_ai_units[owner][unit_ai] -= 1;
@@ -1261,6 +1263,7 @@ impl Game {
                     self.city_change_military_happiness_units(old_city, -1);
                 }
             }
+            self.plot_update_caster_research(op, u);
 
             if let Some(working_city) = self.map.plots[op].working_city {
                 if self.unit_can_siege(u, self.city_team(working_city)) {
@@ -1344,7 +1347,7 @@ impl Game {
 
             let new_area = self.map.plots[np].area.expect("CvUnit::setXY: plot without an area");
             self.area_change_units_per_player(new_area, owner, 1);
-            self.map.areas[new_area].power[owner] += self.player_unit_power(owner, self.units[u].unit_type);
+            self.map.areas[new_area].power[owner] += self.unit_power(u);
 
             if let Some(unit_ai) = self.units[u].ai_type {
                 self.map.areas[new_area].num_ai_units[owner][unit_ai] += 1;
@@ -1377,6 +1380,7 @@ impl Game {
                     self.city_change_military_happiness_units(new_city, 1);
                 }
             }
+            self.plot_update_caster_research(np, u);
 
             if let Some(working_city) = self.map.plots[np].working_city {
                 if self.unit_can_siege(u, self.city_team(working_city)) {

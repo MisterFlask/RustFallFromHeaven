@@ -34,6 +34,14 @@ test("where an event stands, who is at its site, and the tally", () => {
   assert.equal(tallyText({ cleansed: 3, failed: 1 }), "Restored 3, Broken 1");
 });
 
+test("a wild gate's tile names it and its owner's counts", () => {
+  const gate = { kind: "wild_gate", label: "Wild Gate", owner: 3, x: 1, y: 2, turns_left: 4, plots: [[1, 2]], lines: ["Creatures: 1 of 2."] };
+  const notes = plotNotes(1, 2, { area_effects: [gate] });
+  assert.equal(notes.length, 2);
+  assert.ok(notes[0].startsWith("Wild Gate (") && notes[1] === "Creatures: 1 of 2.");
+  assert.deepEqual(plotNotes(2, 2, { area_effects: [gate] }), []);
+});
+
 test("an event under way says what to do and where; one that is over, its own results", () => {
   const labels = (s) => resultRows(s).map((r) => r.label);
   const how = (s) => resultRows(s).map((r) => r.how?.join("") ?? null);

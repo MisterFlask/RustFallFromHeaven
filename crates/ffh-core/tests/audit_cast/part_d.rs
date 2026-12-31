@@ -549,73 +549,30 @@ fn whiteout_hides_the_assassin_on_snow() {
     assert!(matches!(unmet(&g, assassin, s), Some(SpellUnmet::CasterHas(_))), "hidden already");
 }
 
-/// Worldbreak at a counter of 40: fires in the cities of others, damage to the units in them, and
-/// flames in forests outside our borders; nothing of ours. Its rolls are thrown until each has come.
+/// Worldbreak opens a wild gate in a revealed city with the Ashen Veil, one a city, and spends its cast.
 #[test]
-fn worldbreak_ravages_all_lands_but_its_casters() {
+fn worldbreak_opens_a_wild_gate_in_a_city_of_the_ashen_veil() {
     let (mut g, ours, theirs) = scene("CIVILIZATION_SHEAIM");
     let d = g.d;
     let s = spell(&g, "SPELL_WORLDBREAK");
     let caster = unit(&mut g, US, "UNIT_WARRIOR", 5, 5);
+    let (team, tech) = (g.players[US].team, d.spells[s].tech_prereq.expect("Sorcery"));
+    assert_eq!(d.type_name(tech), "TECH_SORCERY");
+    g.team_set_has_tech(team, tech, true, Some(US), false, false);
     let ritual = g.player_grant_world_ritual_pending(US).expect("the Sheaim's ritual");
     assert_eq!(d.spells[s].ritual_charge, Some(ritual));
-    let none = g.get_global_counter();
-    g.change_global_counter(-g.global_counter);
-    assert_eq!(g.get_global_counter(), 0, "from {none}");
-    assert_eq!(unmet(&g, caster, s), Some(SpellUnmet::ArmageddonCounterZero));
-    assert!(!g.player_fire_world_spell(US, None));
-    assert!(g.player_world_ritual_pending(US, ritual), "it stays pending");
-
-    let limit = g.global_counter_limit;
-    g.change_global_counter(limit * 40 / 100);
-    let counter = g.get_global_counter();
-    assert!((30..50).contains(&counter), "{counter}");
-    let buildings = ["BUILDING_ELDER_COUNCIL", "BUILDING_GRANARY", "BUILDING_MARKET", "BUILDING_LIBRARY", "BUILDING_HERBALIST", "BUILDING_SMOKEHOUSE"].map(|b| d.t::<BuildingType>(b));
-    let forest = d.t::<FeatureType>("FEATURE_FOREST");
-    let smoke = d.t::<ImprovementType>("IMPROVEMENT_SMOKE");
-    let (own, foreign, wild) = (plot(&g, 4, 4), plot(&g, 9, 8), plot(&g, 0, 0));
-    for (at, owner) in [(own, Some(US)), (foreign, Some(THEM)), (wild, None)] {
-        g.plot_set_owner(at, owner, false, false);
-        g.plot_set_feature_type(at, Some(forest));
-        assert_eq!((g.map.plots[at].feature_type, g.map.plots[at].improvement_type), (Some(forest), None));
+    let veil = d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL");
+    let at = g.city_plot(theirs);
+    g.plot_set_revealed(at, team, true, false, None, false);
+    for c in [ours, theirs] {
+        g.city_set_has_religion(c, veil, false, false, false);
     }
-    let victim = unit(&mut g, THEM, "UNIT_WARRIOR", 10, 8);
-    // (Whatever civilization the setup drew, no race of its own that resists fire.)
-    g.unit_set_race(victim, None);
-    let stands = |g: &Game, c: CityId| buildings.iter().filter(|&&b| g.cities[c].num_real_building[b] > 0).count();
-    let (mut fires, mut wounds) = (0, 0);
-    for _ in 0..1000 {
-        for b in buildings {
-            for c in [ours, theirs] {
-                if g.cities[c].num_real_building[b] == 0 {
-                    g.city_set_num_real_building(c, b, 1);
-                }
-            }
-        }
-        // (Two draws below the counter: no unit dies in one cast.)
-        for u in g.map.plots[g.city_plot(theirs)].units.clone() {
-            g.units[u].damage = 0;
-        }
-        g.player_grant_world_ritual_pending(US);
-        g.units[caster].has_casted = false;
-        let gold = (g.players[US].gold, g.players[THEM].gold);
-        assert_eq!(g.unit_cast_refusal(caster, s, false), None);
-        // An untargeted world spell takes effect when its ritual is done.
-        assert!(g.player_fire_world_spell(US, None));
-        assert!(!g.player_world_ritual_pending(US, ritual), "the ritual is spent");
-        assert_eq!((g.players[US].gold, g.players[THEM].gold), gold);
-        assert_eq!(g.get_global_counter(), counter);
-        assert_eq!((g.units[caster].damage, g.units[caster].moves, g.units[caster].has_casted), (0, 0, true));
-        assert_eq!(stands(&g, ours), buildings.len(), "our city does not burn");
-        assert_eq!(g.map.plots[own].improvement_type, None, "nor our forest");
-        assert!(!at_war(&g));
-        assert!(g.units[victim].damage < 2 * counter, "by the counter");
-        fires += (stands(&g, theirs) < buildings.len()) as i32;
-        wounds += (g.units[victim].damage > 0) as i32;
-        let burnt = [foreign, wild].iter().all(|&at| g.map.plots[at].improvement_type == Some(smoke));
-        if fires > 0 && wounds > 0 && burnt {
-            return;
-        }
-    }
-    panic!("{fires} fires, {wounds} wounds, {:?}", [foreign, wild].map(|at| g.map.plots[at].improvement_type));
+    assert!(g.unit_spell_targets(caster, s).is_empty(), "no city has the Ashen Veil");
+    g.city_set_has_religion(theirs, veil, true, false, false);
+    assert_eq!(g.unit_spell_targets(caster, s), [SpellTarget::Plot(at)]);
+    g.unit_cast_at(caster, s, SpellTarget::Plot(at));
+    assert_eq!(g.wild_gates.iter().map(|w| (w.plot, w.owner)).collect::<Vec<_>>(), [(at, US)]);
+    assert!(!g.player_world_ritual_pending(US, ritual), "the cast is spent");
+    g.player_grant_world_ritual_pending(US);
+    assert!(g.unit_spell_targets(caster, s).is_empty(), "one gate a city");
 }

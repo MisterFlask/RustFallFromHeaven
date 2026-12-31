@@ -1,7 +1,7 @@
 //! Amurites: the arcane civilization (both leaders Arcane; the palace gives Fire, Body and
 //! Metamagic mana; Wizards are Mages with a free Spellstaff; the research plan beelines Sorcery).
 //! They keep casters so their Wizards come (a Wizard is an Adept upgraded at level 4):
-//! [`super::unique_casters`], the owner's rule that civilizations use their unique units
+//! `civs::casters_up_to`, a city mage's research in every city (docs/PORTING.md) and the owner's rule that civilizations use their unique units
 //! (CLAUDE.md "AI changes").
 //!
 //! First tried in round 5 (commit 5c6fdbe; docs/AI_LOG.md), before casters cast in fights:
@@ -27,13 +27,15 @@ use crate::Ai;
 pub struct Amurites;
 
 impl CivPlay for Amurites {
-    /// FfH's `AI_chooseTech` research plan (`tech_plan::goals`).
+    /// FfH's `AI_chooseTech` research plan (`tech_plan::goals`), after the Adepts who study.
     fn tech_goals(&self, _g: &Game, _p: PlayerId) -> super::TechGoals {
-        super::TechGoals { beelines: vec!["TECH_BOWYERS", "TECH_SORCERY"], ..Default::default() }
+        super::TechGoals { beelines: vec!["TECH_KNOWLEDGE_OF_THE_ETHER", "TECH_BOWYERS", "TECH_SORCERY"], ..Default::default() }
     }
 
     fn production(&self, _ai: &Ai, g: &Game, c: CityId, threat: i32) -> Option<Choice> {
-        super::unique_casters(g, c, threat)
+        // One to study in every city (`casters::mage_quota`), and one for every three for the armies.
+        let n = g.players[g.cities[c].owner].cities.len() as i32;
+        super::casters_up_to(g, c, threat, n + (n + 2) / 3)
     }
 
     fn turn(&self, _ai: &Ai, g: &mut Game, v: &mut View) {

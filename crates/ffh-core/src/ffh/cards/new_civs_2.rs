@@ -64,8 +64,12 @@ pub const SCALED_NEIGHBOUR_ATTITUDE: i32 = -2;
 pub const BROOD_SPIDERS: usize = 4;
 /// The Scorched Host's starting gold.
 pub const SCORCHED_GOLD: i32 = 300;
+/// The Settlers the Scorched Host arrives with.
+const SCORCHED_SETTLERS: usize = 3;
 /// Starting population of the Scorched Host's capital.
 pub const SCORCHED_CAPITAL_POP: i32 = 5;
+/// Starting population of its other cities on the island.
+const SCORCHED_CITY_POP: i32 = 2;
 /// Armageddon counter points added when the Scorched Host descends.
 pub const SCORCHED_ARRIVAL_COUNTER: i32 = 5;
 /// Armageddon counter points added per holy city purged or razed by the Scorched Host.
@@ -865,33 +869,137 @@ pub fn scorched_after_battle(g: &mut Game, pyre: &[(PlayerId, usize)], winning_o
     }
 }
 
-/// The Republic of Ash descends on the free site nearest `at`. Its initial force is
+/// The most tiles of the Republic of Ash's island: those within a squared distance of
+/// [`ASH_ISLAND_REACH`] of its capital.
+const ASH_ISLAND_REACH: i32 = 12;
+/// An island this large is as good as a larger one: the nearest is taken.
+const ASH_ISLAND_FULL: usize = 34;
+/// Its bridge leads to a landmass at least one part in this many as large as the largest.
+const ASH_MAINLAND_SHARE: i32 = 4;
+/// The smallest island worth raising: room for a second city.
+pub const ASH_ISLAND_MIN: usize = 18;
+
+/// The island the Republic of Ash raises from the sea near `at`, its capital's plot first: empty water (no
+/// owner, resource, improvement or ice) that touches no land. `None` without
+/// [`ASH_ISLAND_MIN`] such tiles together.
+fn ash_island(g: &Game, at: PlotIdx) -> Option<Vec<PlotIdx>> {
+    let empty = |q: PlotIdx| {
+        let pl = &g.map.plots[q];
+        let (x, y) = g.map.xy(q);
+        g.plot_is_water(q)
+            && !pl.sea_ice
+            && pl.owner.is_none()
+            && pl.bonus_type.is_none()
+            && pl.improvement_type.is_none()
+            && !(-1..=1).any(|dx| (-1..=1).any(|dy| g.plot_xy(x, y, dx, dy).is_some_and(|n| !g.plot_is_water(n))))
+    };
+    let open: Vec<bool> = g.map.plot_ids().map(empty).collect();
+    // The open water within reach of `c` and joined to it.
+    let around = |c: PlotIdx| {
+        let (x, y) = g.map.xy(c);
+        let mut disk: Vec<PlotIdx> = Vec::new();
+        for dx in -3..=3i32 {
+            for dy in -3..=3i32 {
+                if dx * dx + dy * dy <= ASH_ISLAND_REACH {
+                    disk.extend(g.plot_xy(x, y, dx, dy).filter(|q| open[q.idx()]));
+                }
+            }
+        }
+        let mut out = vec![c];
+        let mut i = 0;
+        while i < out.len() {
+            let from = out[i];
+            for &q in &disk {
+                if !out.contains(&q) && dist(g, from, q) == 1 {
+                    out.push(q);
+                }
+            }
+            i += 1;
+        }
+        out
+    };
+    let best = g
+        .map
+        .plot_ids()
+        .filter(|&q| open[q.idx()])
+        .map(|q| (Reverse(around(q).len().min(ASH_ISLAND_FULL)), dist(g, at, q), q))
+        .min()?;
+    (best.0 .0 >= ASH_ISLAND_MIN).then(|| around(best.2))
+}
+
+/// Raises the Republic of Ash's island near `at`: grassland, a quarter of it hills, joined by a bridge
+/// one tile wide to the nearest large landmass (by way of water nobody owns or uses, when there is one).
+/// The sites of the capital and of the cities its Settlers found there at once (no more than
+/// [`SCORCHED_SETTLERS`]); `None` without the open sea for it.
+fn raise_ash_island(g: &mut Game, at: PlotIdx) -> Option<Vec<PlotIdx>> {
+    let island = ash_island(g, at)?;
+    let site = island[0];
+    // (Not a small island, which would leave it as cut off as before.)
+    let tiles = |a: &AreaId| g.map.areas[*a].num_tiles;
+    let mut major = g.major_landmasses();
+    let largest = major.iter().map(tiles).max().unwrap_or(0);
+    major.retain(|a| tiles(a) * ASH_MAINLAND_SHARE >= largest);
+    let mut shores: Vec<(i32, PlotIdx)> = g
+        .map
+        .plot_ids()
+        .filter(|&q| g.map.plots[q].area.is_some_and(|a| major.contains(&a)))
+        .map(|q| (dist(g, site, q), q))
+        .collect();
+    shores.sort();
+    let spoils = |b: &[PlotIdx]| b.iter().filter(|&&q| g.map.plots[q].owner.is_some() || g.map.plots[q].bonus_type.is_some()).count();
+    let bridge = shores.iter().take(40).map(|&(_, q)| g.bridge_between(q, site, &island)).min_by_key(|b| (spoils(b), b.len())).unwrap_or_default();
+    g.raise_island(&island, &bridge);
+    for &q in &island[1..] {
+        if g.soren_rand_num(4, "The Republic of Ash's island: hills") == 0 {
+            g.plot_set_plot_type(q, PlotType::PLOT_HILLS, true);
+        }
+    }
+    let shown: Vec<PlotIdx> = island.iter().chain(&bridge).copied().collect();
+    g.reveal_to_everyone(&shown);
+    let mut sites = vec![site];
+    sites.extend(world::best_sites(g, &island, SCORCHED_SETTLERS, None, &[site]));
+    Some(sites)
+}
+
+/// The Republic of Ash descends on an island it raises from the sea near `at` ([`raise_ash_island`]), or
+/// without the room for one, on the free site nearest `at`. Its initial force is
 /// sized for a field stack at AC 60. Sariel himself accounts for another five points
 /// on the counter while alive. Returns Sariel, or `None` without a free site.
 pub fn fire_scorched_host(g: &mut Game, at: PlotIdx) -> Option<UnitId> {
     let d = g.d;
     let scorched = scorched_civ(d)?;
-    let site = nearest_free_sites(g, at, 1).first().copied()?;
+    let island = raise_ash_island(g, at);
+    let sites = island.clone().unwrap_or_else(|| nearest_free_sites(g, at, 1));
+    let site = *sites.first()?;
     let mut b = Birth::wild(scorched, d.t("LEADER_SARIEL"));
     let mut cap = city(
         d,
         site,
         &["BUILDING_WALLS", "BUILDING_NATIONAL_ARMORY", "BUILDING_SIEGE_WORKSHOP"],
         &[
-            "UNIT_CINDER_ANGEL", "UNIT_CINDER_ANGEL",
-            "UNIT_NATIONAL_GUARD", "UNIT_NATIONAL_GUARD", "UNIT_NATIONAL_GUARD",
-            "UNIT_FUSILIER", "UNIT_FUSILIER", "UNIT_FUSILIER", "UNIT_GRENADIER", "UNIT_VOLTIGEUR",
-            "UNIT_PEOPLES_CANNON", "UNIT_PEOPLES_CANNON", "UNIT_WORKER", "UNIT_WORKER",
+            "UNIT_CINDER_ANGEL", "UNIT_CINDER_ANGEL", "UNIT_CINDER_ANGEL", "UNIT_CINDER_ANGEL",
+            "UNIT_NATIONAL_GUARD", "UNIT_NATIONAL_GUARD", "UNIT_NATIONAL_GUARD", "UNIT_NATIONAL_GUARD", "UNIT_NATIONAL_GUARD",
+            "UNIT_FUSILIER", "UNIT_FUSILIER", "UNIT_FUSILIER", "UNIT_FUSILIER", "UNIT_FUSILIER", "UNIT_FUSILIER",
+            "UNIT_GRENADIER", "UNIT_GRENADIER", "UNIT_VOLTIGEUR", "UNIT_VOLTIGEUR",
+            "UNIT_PEOPLES_CANNON", "UNIT_PEOPLES_CANNON", "UNIT_PEOPLES_CANNON", "UNIT_WORKER", "UNIT_WORKER",
         ],
     );
-    cap.units.push(NewUnit { unit: d.t("UNIT_SETTLER"), promotions: vec![d.t("PROMOTION_STARTING_SETTLER")] });
+    // On the island its Settlers have founded their cities: the AI, for which bare land is no site, disbanded them.
+    for _ in sites.len()..=SCORCHED_SETTLERS {
+        cap.units.push(NewUnit { unit: d.t("UNIT_SETTLER"), promotions: vec![d.t("PROMOTION_STARTING_SETTLER")] });
+    }
     b.found = vec![cap];
+    b.found.extend(sites[1..].iter().map(|&q| city(d, q, &["BUILDING_WALLS"], &[])));
     b.hero = Some(unit(d, "UNIT_SARIEL"));
     b.techs = birth_techs(d, b.civ);
     b.gold = SCORCHED_GOLD;
     b.alignment_attitude = Some((AlignmentType::ALIGNMENT_GOOD, SCORCHED_GOOD_ATTITUDE));
     let np = world::birth(g, &b);
-    provision_cities(g, np, SCORCHED_CAPITAL_POP);
+    provision_cities(g, np, SCORCHED_CITY_POP);
+    if let Some(&c) = g.players[np].cities.first() {
+        g.city_set_population(c, SCORCHED_CAPITAL_POP);
+        g.cities[c].food = g.cities[c].food.max(g.city_growth_threshold(c) / 2);
+    }
     scorched_diplomacy(g, np);
     // Meteor impact: ignite Flames on unowned or newly claimed passable adjacent land with no rival units.
     for q in plots_within(g, site, 1) {
@@ -911,7 +1019,9 @@ pub fn fire_scorched_host(g: &mut Game, at: PlotIdx) -> Option<UnitId> {
     }
     let turn = g.game_turn();
     let xy = g.map.xy(site);
-    g.log.msg_to_at(turn, Audience::Everyone, xy, crate::log::LogMark::City, || "The sky splits in fire. Sariel proclaims the Republic of Ash.".to_string());
+    g.log.msg_to_at(turn, Audience::Everyone, xy, crate::log::LogMark::City, || {
+        format!("The sky splits in fire. Sariel proclaims the Republic of Ash{}.", if island.is_some() { " on an island risen from the sea" } else { "" })
+    });
     let sariel = d.t::<UnitType>("UNIT_SARIEL");
     let hero = g.players[np].units.iter().copied().find(|&u| g.units[u].unit_type == sariel)?;
     g.sariel_escort(hero);
