@@ -194,7 +194,9 @@ normal map.
   underlying materials still work. `gnd_face`, `gnd_lichen`, `gnd_rock`, `gnd_dirt`,
   `gnd_sand` and `gnd_marsh` have painted RGB with their original alpha masks (the other tiles are
   still the code-drawn ones). Keep the tile
-  dimensions and masks when repacking them.
+  dimensions and masks when repacking them. `gnd_sand` was made paler and less orange on
+  2026-12-31 (red, green and blue times 0.985, 1.07 and 1.24): under the veil of remembered land and
+  in shade it had turned pink, and rust red on a bank.
 * **Scenery.** Mature trees rise at the back of a grove. Front rows stay low near a party,
   site or city. `bracken_*` and `sedge_1` fill the edges, `bluff_*` sits at exposed steps and
   `shore_reef_*` sits off the centre of an empty coastal plot beside known land. The bank
@@ -399,8 +401,11 @@ column of each sphere).
   their silhouette (from the alpha a pixel away, at the card's own mip level, so it survives
   minification), a soft contact shadow, their outline cast into the sun's shadow map (an upright
   card turned to the sun), a thin team ring round the group (gold and filled when selected), and an
-  x-ray silhouette in the owner's colour where scenery hides them (as the 3D figures' ghosts), and
-  in their own colours behind a painted town (§5c).
+  x-ray image where scenery hides them: their own art, faint and tinted in the owner's colour (one
+  flat hatched colour until 2026-12-31, which ran a squad and its flag into a slab), and nearly whole
+  behind a painted town (§5c). The team ring lies on the shelf under the feet, never down a cliff
+  beside them, keeps about the same width on screen at every zoom, and below 60 px a plot, where the
+  shields mark the stacks, only the selected group has one (`ringOf`, `ringPx`).
 * **Squads and banners** (`dress.js`, 2026-11-21): a stack is drawn as one squad (the rules'
   3 x 3 formation, docs/ENGAGEMENTS.md "Squads"), one figure per unit, each its own sprite (chosen
   exactly as the isometric map chooses it: `iso.js` `unitSpriteKeys`, so every unit type and every
@@ -470,7 +475,8 @@ column of each sphere).
   does today. Tribal villages are
   five separate smaller hut cards about a clearing; each hut samples its own ground contact.
   Quarries keep the stepped stone model. Farms, pastures, plantations and wineries keep the
-  renderer's soil, fences, crops and livestock. `dressYard` places painted sheds and stacks
+  renderer's soil, crops and livestock (not its fence runs, whose rails are under a pixel wide at the
+  play zoom: the `fences` claim leaves the farms the mode's fence cards alone). `dressYard` places painted sheds and stacks
   at the model positions from `fieldLayout`. The per-plot `parts` claim suppresses only the
   replaced props. The Smoke improvement has a persistent ash mark and a grey plume when
   effects are active.
@@ -654,8 +660,8 @@ implementer's defaults.
   `hd2d/cities.js` (`cityKeys`) names the cards for a city, the best first, for the map and for the
   interface's city lists. A civilization without a capital's card would show its ordinary city.
 * These cards are up to a quarter taller than the plot is deep, so they can cover a force on the plot
-  behind. The ghost pass shows a figure or flag hidden by a painted town in its own colours instead
-  of as a hatched silhouette (`TOWN_ID` in `dress.js`, `SPRITE_GHOST_FS`), for every civilization.
+  behind. The ghost pass shows a figure or flag hidden by a painted town in its own colours, without
+  the owner's tint it has behind other scenery (`TOWN_ID` in `dress.js`, `SPRITE_GHOST_FS`), for every civilization.
 
 `tools/hd2d/citykit.py` does the drawing. A settlement is some thousands of flat polygons under a
 parallel camera 30 degrees up, with textures (stone courses, slates, planks, rock, turf) at the size
@@ -918,7 +924,7 @@ changed):
 Not done: a river falling off a hill inland is white water on a slope, not a sheet; a peak is still the 3D renderer's model (the owner's choice, §5b); a scarp stands only
 on the side a hill turns to the camera; a face takes no cast shadow; what reads the height's
 texture or drapes a patch still ramps across a step (a card's contact shadow within a fifth of a
-plot of a face, a unit's ring on the land's rim, a sea lane at a port); the far zoom's coarse grid
+plot of a face, a sea lane at a port); the far zoom's coarse grid
 places a scarp less exactly than the near one.
 
 ## 5g. The ground drawn as pixel art (2026-11-16)
@@ -1169,6 +1175,9 @@ What they showed:
   its names lost in it: the grade now spreads the water's values before colouring them, the seas'
   names are lettered a little stronger with the counter (`SEA_LOOK.name.doomLift`), and the
   minimap's water reddens in step (`map.js drawMini`, `tiles.js DOOM_SEA_COLORS`).
+  **The rivers are the same blood** (2026-12-31). Painted far brighter than the sea, they took the
+  foam's amber all over and stood a brown between blue and red through the middle of the counter: the
+  grade deepens the bright water, keeps the amber for foam and falls, and brings the red in earlier.
 * **No light shafts** (removed, the owner's call, 2026-11-21). The mode had a half-resolution pass
   (`RAYS_FS`, config `rays` 0.45): a sunlit haze scattered through the gaps of a drifting cloud
   layer, and broad soft beams painted fanning down from the sun beyond the upper left of the view.
@@ -1611,7 +1620,7 @@ as owned. What was built for it:
 * **The seam** (shaders.js `OVERLAY_FS`, `uGridSeam`; map3d.js `gridOpts`; 2026-12-21, in place of
   the small crosses at the plot corners): a thin dark line in the turf round each plot with a soft
   shade beside it, as in the reference image, its strength wandering along the edge; about a third
-  as strong on water. It fades out between 72 and 52 px a plot (far out it is noise) and is tuned
+  as strong on water, also where the sea takes a land plot's rounded corner. It fades out between 72 and 52 px a plot (far out it is noise) and is tuned
   by the panel's Grid row. The Yields layer draws whole black lines instead, at strength 0.35 or
   more.
 * **Borders with a side** (`uBorderTint`, the panel's "Borders: tint inside"): a wash of the
@@ -1658,6 +1667,9 @@ as owned. What was built for it:
 * **City plates.** An enemy's city has a red body and crossed swords after its name.
   From 60 px per plot in HD-2D, the name, capital crown and Wonder ribbon move together to
   clear the lowest pair of boots in the garrison, even on a hillside.
+  Below 60 px the plate stands on the shield over its garrison, or beside it where it would cover
+  another stack's, so every force can be read. A city out of sight has no size to show: its plate
+  starts with a block of the owner's colour, and far out it is a smaller dot.
 * **Resource pins** (hud.js `resourceMarker`): from 36 px a plot up, at every closer zoom (they
   stopped at 72 px, where the props were to carry it: a prop can stand behind a town or under a
   stack), a stem from the prop's spot to a pale disc holding **the resource's own art** in place
@@ -1689,9 +1701,10 @@ SwiftShader).
 * On the terrain layer the resource pins and the pips of a garrison at full strength fade from 70 px
   a plot and are gone at 40 (`smallMarkAlpha`). A hurt, besieged or raided garrison keeps its pips,
   and the other layers keep every resource pin.
-* City, Wonder and owner names are in the interface's Vollkorn (`NAME_FONT`); numbers keep the plain
+* City, Wonder, owner and area effect names are in the interface's Vollkorn (`NAME_FONT`); numbers keep the plain
   face.
-* The seam is not drawn over the mist on remembered sea.
+* The seam is not drawn over the mist on remembered sea, nor on the unknown's cloud: it fades out on
+  a known plot toward an unknown one.
 
 ## 10. The gaps to the reference
 

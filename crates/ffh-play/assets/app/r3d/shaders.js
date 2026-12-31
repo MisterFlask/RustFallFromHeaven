@@ -3907,15 +3907,17 @@ void main() {
   if (uGrid > 0.0 && uGridSeam > 0.5) {
     // Or a seam: a thin dark line in the turf round each plot, as in the target, its strength
     // wandering along the edge so that it reads as drawn. Weaker on water (the plot's ground:
-    // world.js GROUND, shallows to ocean), and none where the mist lies on remembered sea
-    // (WATER_FS): it would stand on top of the cloud.
+    // world.js GROUND, shallows to ocean; or the sea in a land plot's rounded corner, which the
+    // mesh lifts to 0.004), and none where the mist lies on remembered sea (WATER_FS) nor on a plot
+    // unknown (ground 0) or beside one: it would stand on top of the cloud.
     vec2 d = min(f, 1.0 - f);
     float dm = min(d.x, d.y);
     vec2 px = fwidth(vWorld.xz);
     float aa = max(px.x, px.y);
     if (dm < 0.05) {
       int g = int(texelFetch(uTerrain, ci, 0).r * 255.0 + 0.5);
-      float k = ((g >= 10 && g <= 12) ? 0.35 * smoothstep(0.62, 0.97, v) : 1.0) * (1.0 - uQuietReach);
+      float k = ((g >= 10 && g <= 12) || vWorld.y < 0.0045 ? 0.35 * smoothstep(0.62, 0.97, v) : 1.0) * (1.0 - uQuietReach);
+      k *= g == 0 ? 0.0 : smoothstep(0.5, 0.95, cloudKnown(m, true));
       float line = 1.0 - smoothstep(0.008, 0.008 + max(aa, 0.006), dm);
       float side = (1.0 - smoothstep(0.012, 0.045, dm)) * 0.3;
       k *= 0.75 + 0.25 * sin((vWorld.x + vWorld.z) * 9.0 + sin(vWorld.x * 3.1 - vWorld.z * 4.3) * 2.0);

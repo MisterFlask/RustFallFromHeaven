@@ -147,7 +147,7 @@ export class Scene {
     this.marks = null;
     this.visible = null; // {x0, x1, y0, y1} map rect, set per frame
     this.copies = [0];
-    this.budget = { n: 4 };
+    this.budget = { n: 4, short: false };
     this.ownerColors = new Float32Array(64 * 3);
     this.hover = [0, 0, 0, 0];
     this.sel = [0, 0, 0, 0];
@@ -294,7 +294,7 @@ export class Scene {
     if (!world) return;
     // The rings change with the stacks and the selection, the path with every hover: the rings
     // keep their own mesh, rebuilt only when they (or the ground) change.
-    const ringKey = rings.map((g) => `${g.x},${g.y},${g.r},${g.ry},${g.color},${g.rim},${g.width},${g.fill}`).join(";");
+    const ringKey = rings.map((g) => `${g.x},${g.y},${g.r},${g.ry},${g.level},${g.color},${g.rim},${g.width},${g.fill}`).join(";");
     const rebuildRings = ringKey !== this.ringKey || world !== this.ringWorld;
     if (rebuildRings) {
       this.ringMesh?.dispose();
@@ -329,11 +329,11 @@ export class Scene {
       const N = 4;
       const hs = new Float64Array((N + 1) * (N + 1));
       for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) hs[j * (N + 1) + i] = Math.max(SEA, world.heightAt(cx - rx + (2 * rx * i) / N, cy - ry + (2 * ry * j) / N));
-      // A wide formation can reach the very lip of a hill. Follow the slope
-      // of the shelf beneath the feet without tracing the cliff face below.
-      if (g.ry != null) {
+      // A ring can reach past the very lip of a hill. Follow the slope of the shelf beneath the
+      // feet (`level`: how far) without tracing the cliff face below.
+      if (g.level) {
         const centre = hs[(hs.length - 1) / 2];
-        for (let i = 0; i < hs.length; i++) hs[i] = clamp(hs[i], centre - 0.10, centre + 0.10);
+        for (let i = 0; i < hs.length; i++) hs[i] = clamp(hs[i], centre - g.level, centre + g.level);
       }
       const P = (mx, my) => {
         const u = Math.min(N - 1e-6, Math.max(0, ((mx - cx + rx) / (2 * rx)) * N));
@@ -430,7 +430,9 @@ export class Scene {
     this.planes = viewProj ? frustumPlanes(viewProj) : null;
     this.copies = copies;
     this.far = far;
-    this.budget.n = 6;
+    // (The far view draws every chunk coarse: cheap ones, and many come into view at once.)
+    this.budget.n = far ? 16 : 6;
+    this.budget.short = false;
     /** What the last frame's shaded prop pass drew: draw calls, instances, triangles. */
     this.drawn = { draws: 0, instances: 0, tris: 0, terrainTris: 0 };
   }

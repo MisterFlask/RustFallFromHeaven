@@ -328,12 +328,18 @@ export class TerrainMeshes {
     this.chunks.clear();
   }
 
-  /** Chunk (cx, cy) at `res`, building it on first use. `budget.n` limits builds per frame. */
+  /** Chunk (cx, cy) at `res`, building it on first use. `budget.n` limits builds per frame. Past it
+   *  the chunk's other mesh stands in, or, for a near chunk with neither, the coarse one is built (a
+   *  quarter of the fine one's time); null for a distant chunk still to come. `budget.short` then
+   *  says that the frame lacks a mesh, so that another is drawn (map3d.js render). */
   get(cx, cy, res, budget) {
     const k = `${cx},${cy},${res}`;
     let c = this.chunks.get(k);
     if (c) return c;
-    if (budget && budget.n <= 0) return this.chunks.get(`${cx},${cy},${res === RES ? LOW_RES : RES}`) ?? null;
+    if (budget && budget.n <= 0) {
+      budget.short = true;
+      return this.chunks.get(`${cx},${cy},${res === RES ? LOW_RES : RES}`) ?? (res === LOW_RES ? null : this.get(cx, cy, LOW_RES, null));
+    }
     if (budget) budget.n--;
     const b = buildChunk(this.world, cx, cy, res);
     c = { mesh: new Mesh(this.gl, b.data, TERRAIN_LAYOUT, { indices: b.idx }), x0: b.x0, y0: b.y0, pw: b.pw, ph: b.ph, lo: b.lo, hi: b.hi };

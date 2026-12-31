@@ -65,9 +65,9 @@ function ownerName(p) {
 }
 
 /** A tag centred at (x, y): `text` in a rounded box of colour `color`, `fs` its font size. */
-function drawTag(g, text, x, y, fs, font, color, labels) {
+function drawTag(g, text, x, y, fs, font, color, labels, weight = 700) {
   g.save();
-  g.font = `700 ${Math.round(fs)}px ${font}`;
+  g.font = `${weight} ${Math.round(fs)}px ${font}`;
   g.textAlign = "center";
   g.textBaseline = "middle";
   const w = g.measureText(text).width + fs;
@@ -161,7 +161,8 @@ export function drawMarksIso(iso, g, f, font = "sans-serif") {
 export function drawMarksR3d(r3d, cam, g, inView, font = "sans-serif", labels = null, view = S.view) {
   const world = r3d.world;
   const ts = r3d.ts;
-  const fs = Math.max(9, Math.min(13, ts * 0.12));
+  // (The interface's serif: hud.js NAME_FONT, a pixel larger and lighter than the plain face.)
+  const fs = Math.max(10, Math.min(14, ts * 0.12 + 1));
   const drawn = { effects: 0, delves: 0 };
   r3d.marksDrawn = drawn;
   const ground = (x, y, u, w) => r3d.project(cam, [r3d.nearX(x) + u, world.plotHeight(x, y) + 0.03, -(y + w)]);
@@ -172,7 +173,7 @@ export function drawMarksR3d(r3d, cam, g, inView, font = "sans-serif", labels = 
       tint(g, pts, e.color, 0.22);
     }
     const p = ground(e.x, e.y, 0.5, 0.5);
-    if (tagged(e) && p && inView(p)) drawTag(g, tagText(e), p.x, p.y - Math.max(10, ts * 0.15), fs, font, e.color, labels);
+    if (tagged(e) && p && inView(p)) drawTag(g, tagText(e), p.x, p.y - Math.max(10, ts * 0.15), fs, font, e.color, labels, 600);
     drawn.effects++;
   }
   for (const d of delveEnds(view)) {
@@ -180,7 +181,7 @@ export function drawMarksR3d(r3d, cam, g, inView, font = "sans-serif", labels = 
     const town = !!r3d.projectTown?.(cam, d);
     const p = ground(d.x, d.y, 0.5, town ? 0.04 : 0.5);
     if (p && inView(p)) {
-      drawTag(g, "Delve", p.x, p.y - (town ? 0 : Math.max(10, ts * 0.15)), fs, font, DELVE_COLOR, labels);
+      drawTag(g, "Delve", p.x, p.y - (town ? 0 : Math.max(10, ts * 0.15)), fs, font, DELVE_COLOR, labels, 600);
       drawn.delves++;
     }
   }

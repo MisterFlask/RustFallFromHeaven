@@ -1117,7 +1117,7 @@ export function dressSpriteStatic(world, map, atlas, env = null) {
   if (env && Object.keys(CARDS).length) {
     dressProps(world, map, atlas, env, list, sites);
     dressShores(world, map, atlas, env, list);
-    claims.trees = claims.flora = claims.rocks = claims.banks = true;
+    claims.trees = claims.flora = claims.rocks = claims.banks = claims.fences = true;
   }
   const propCount = list.length;
   const resources = new Map();

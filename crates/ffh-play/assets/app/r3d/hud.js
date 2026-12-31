@@ -27,7 +27,7 @@ import { ISO_TABLES } from "../iso.js";
 import { SPRITES } from "../iso/sprites.js";
 
 const FONT = "system-ui, 'DejaVu Sans', 'Segoe UI', sans-serif";
-/** The names on the map (cities, Wonders, armies' owners): the interface's lettering (hd2d.css
+/** The names on the map (cities, Wonders, armies' owners, area effects): the interface's lettering (hd2d.css
  *  --iso-font). Numbers keep the plain face, which reads better small. */
 const NAME_FONT = "Vollkorn, 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif";
 let nameFontAsked = false;
@@ -432,6 +432,9 @@ function drawHudParts(r3d, cam) {
   // ribbons use the same position for drawing and hit testing (MapView.plateAt).
   const plateHits = [];
   r3d.plateHits = plateHits;
+  // Zoomed out, the shield over a city's garrison: the plate keeps clear of its number.
+  const garrison = new Map();
+  for (const p of pins) if (p.s.onCity) garrison.set(v.map.city[p.s.k], p);
   for (const c of r3d.cities ?? []) {
     // The view's entry as it is now: the dressing keeps the entry its plot was dressed with, and
     // what the plate shows (a siege) changes without a
@@ -450,18 +453,40 @@ function drawHudParts(r3d, cam) {
     g.font = nameFont;
     const name = ts >= 40 ? (city.name ?? "") + outpostTag(city) + plateTag(city) : "";
     const tw = g.measureText(name).width;
-    const sizeR = fs * 0.78;
+    // A city out of sight has no size to show: a block of the owner's colour at the plate's end, as
+    // on a stack's tag, in the size disc's place; without a name, a dot of the colour is the marker.
+    const sized = city.size != null;
+    const sizeR = fs * (sized || name ? 0.78 : 0.55);
+    const block = !sized && name ? Math.max(6, Math.round(fs * 0.6)) : 0;
+    const lead = block || sizeR * 2 + 4;
     const pad = fs * 0.45;
     // An enemy's city (at war with you, or a barbarian's): a red body and crossed swords after the name.
     const enemy = relOf(city.owner) === "enemy";
     const sw = enemy ? Math.round(fs * 0.8) : 0;
-    const w = (name ? tw + pad * 2 : 0) + sizeR * 2 + 4 + (enemy ? sw + (name ? fs * 0.2 : pad) : 0);
+    const w = (name ? tw + pad * 2 : 0) + lead + (enemy ? sw + (name ? fs * 0.2 : pad) : 0);
     // Over the roofs of a painted town, so nothing covers it. At the plot's front for a modelled
     // one, and while a stack stands on the plot behind, which the plate would hide.
     const roof = unitsAt(city.x, city.y + 1).length ? null : r3d.projectTown?.(cam, city) ?? null;
-    const { h, wfs, above, centre } = cityPlateLayout(city, fs, p.y, feet.get(city.id), roof?.y);
+    const { h: tall, wfs, above, centre } = cityPlateLayout(city, fs, p.y, feet.get(city.id), roof?.y);
+    const h = sized || name ? tall : lead;
     if (roof) p.x = roof.x;
     p.y = centre;
+    // Raids (docs/RAIDS.md, section 8; raids.js): a contested or overrun city's plate is ringed in
+    // dashed amber (a besieged one's solid red wins).
+    const ring = plateRing(city);
+    // City guards (guard_view.js): a pip a guard place under the plate. On the strategic view a
+    // garrison at full strength shows none (`smallMarkAlpha`).
+    const pips = platePips(city);
+    const pipAlpha = ring || pips.some((q) => q.fallen || q.pct < 100) ? 1 : small;
+    const pipped = pips.length > 0 && pipAlpha > 0.05;
+    const pin = garrison.get(city.id);
+    if (pin) {
+      const foot = h / 2 + (pipped ? PIP_ROOM(fs) : 0);
+      const top = [pin.x, Math.min(p.y, pin.box[1] - foot)];
+      // In a crowd, beside the shield instead, where the plate would cover another's number on it.
+      const clear = ([px, py]) => !pins.some((q) => q !== pin && q.box[0] < px + w / 2 && q.box[2] > px - w / 2 && q.box[1] < py + foot && q.box[3] > py - h / 2);
+      [p.x, p.y] = [top, [pin.box[2] + w / 2, pin.y], [pin.box[0] - w / 2, pin.y]].find(clear) ?? top;
+    }
     const x = p.x - w / 2;
     const y = p.y - h / 2;
     g.globalAlpha = seen ? 1 : 0.7;
@@ -471,15 +496,25 @@ function drawHudParts(r3d, cam) {
     g.lineWidth = 1.5;
     g.strokeStyle = col;
     g.stroke();
-    // Size disc in the owner's colour.
-    g.beginPath();
-    g.arc(x + sizeR + 1, p.y, sizeR, 0, Math.PI * 2);
+    // Size disc in the owner's colour (or the block).
     g.fillStyle = col;
-    g.fill();
+    if (block) {
+      g.save();
+      g.beginPath();
+      g.rect(x, y, block, h);
+      g.clip();
+      roundRect(g, x, y, w, h, h / 2);
+      g.fill();
+      g.restore();
+    } else {
+      g.beginPath();
+      g.arc(x + sizeR + (sized ? 1 : 2), p.y, sizeR, 0, Math.PI * 2);
+      g.fill();
+    }
     // A dark owner disc (the barbarian #5a1010) gets a light rim and light digit text, so the size
     // never reads as dark-on-dark (F14); mid/bright owner colours keep the dark digit.
     const darkDisc = hexLum(col) < 0.2;
-    if (darkDisc) {
+    if (darkDisc && !block) {
       g.lineWidth = 1.2;
       g.strokeStyle = "#c8b89a";
       g.stroke();
@@ -501,16 +536,13 @@ function drawHudParts(r3d, cam) {
       g.font = nameFont;
       g.fillStyle = city.owner === mine ? "#ffe9a8" : "#efe6d4";
       g.textAlign = "left";
-      g.fillText(name, x + sizeR * 2 + 4 + pad, p.y + 0.5);
+      g.fillText(name, x + lead + pad, p.y + 0.5);
     }
-    if (enemy) crossedSwords(g, x + sizeR * 2 + 4 + (name ? pad + tw + fs * 0.2 : pad * 0.5), p.y - sw / 2, sw);
+    if (enemy) crossedSwords(g, x + lead + (name ? pad + tw + fs * 0.2 : pad * 0.5), p.y - sw / 2, sw);
     // Sieges (docs/SIEGES.md): a besieged city's plate is ringed in red, and its guards stand as
     // pips under it (below).
     // A blockaded harbour (docs/NAVAL.md 10): an anchor mark at the plate's left end.
     drawHarbourMark(g, city, x - h * 0.45, p.y, h * 0.42, 1);
-    // Raids (docs/RAIDS.md, section 8; raids.js): a contested or overrun city's plate is ringed in
-    // dashed amber (a besieged one's solid red wins).
-    const ring = plateRing(city);
     // (The dashed ring stands off the plate, clear of the owner's border.)
     const off = ring ? (ring.dash.length ? 4 : 2) : 0;
     labels.add([x - off - 2 - (harbourMark(city) ? h : 0), y - off - 2, x + w + off + 2, y + h + off + 2]);
@@ -522,12 +554,8 @@ function drawHudParts(r3d, cam) {
       g.stroke();
       g.setLineDash([]);
     }
-    // City guards (guard_view.js): a pip a guard place, filled by a living guard's HP left, an
-    // empty outline for a fallen one.
-    // On the strategic view a garrison at full strength shows none (`smallMarkAlpha`).
-    const pips = platePips(city);
-    const pipAlpha = ring || pips.some((q) => q.fallen || q.pct < 100) ? 1 : small;
-    if (pips.length && pipAlpha > 0.05) {
+    // The guards' pips, each filled by a living guard's HP left, an empty outline for a fallen one.
+    if (pipped) {
       g.globalAlpha = (seen ? 1 : 0.7) * pipAlpha;
       const tw2 = Math.max(5, fs * 0.5);
       const th2 = Math.max(7, fs * 0.72);
@@ -593,7 +621,7 @@ function drawHudParts(r3d, cam) {
   // Trade routes (docs/TRADE.md, section 9): on the Trade layer, and the Establish preview.
   drawTrade(r3d, cam, g, inView);
   // Area effects and tunnels (marks.js): not on the city screen.
-  drawMarksR3d(r3d, cam, g, inView, FONT, taken, S.view);
+  drawMarksR3d(r3d, cam, g, inView, NAME_FONT, taken, S.view);
   if (pins.length) drawOwnerLabels(g, pins, Math.round(10 + k), taken);
 
   // Stack badges: over the figure's head. Every one is measured first, then they are placed clear of

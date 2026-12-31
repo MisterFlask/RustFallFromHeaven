@@ -308,8 +308,8 @@ void main() {
   o = vec4(0.04, 0.03, 0.06, a);
 }`;
 
-/** A figure behind scenery: its outline in the owner's colour, hatched, where something else
- *  stands in front of it (as the 3D figures' GHOST_FS). */
+/** A figure behind scenery: its own art, faint and tinted in the owner's colour, where something
+ *  else stands in front of it (the 3D figures' GHOST_FS draws a plain silhouette). */
 export const SPRITE_GHOST_FS = `
 in vec2 vUv;
 flat in float vLayer;
@@ -334,8 +334,8 @@ void main() {
     o = vec4(c.rgb / max(c.a, 1e-3), 0.82);
     return;
   }
-  float hatch = step(0.5, fract((gl_FragCoord.x + gl_FragCoord.y) * 0.25));
-  o = vec4(mix(vTeam.rgb * 0.8, vec3(1.0, 0.97, 0.9), 0.25), 0.5 * (0.7 + 0.3 * hatch));
+  // (One flat colour ran the figures of a squad and their flag into a single slab.)
+  o = vec4(mix(c.rgb / max(c.a, 1e-3), vTeam.rgb * 0.8, 0.3), 0.62);
 }`;
 
 // --------------------------------------------------------------------------------------------
@@ -624,9 +624,13 @@ void main() {
     // The water's light is dim by then (waterLight), so its values are spread first: the waves
     // and the names lettered on the sea went flat.
     float Lw = Ld + (smoothstep(0.06, 0.34, Ld) - 0.3) * 0.2;
+    // A river's body is painted far brighter than the sea: deepened, with its ripples spread, it is
+    // the same blood. The amber is for foam and lips alone, and the red comes in early: an even
+    // mix of the two colours is a brown.
+    Lw = mix(Lw, Lw * Lw * 1.75, smoothstep(0.3, 0.45, Lw));
     vec3 blood = max(vec3(0.0), vec3(0.075, 0.018, 0.046) + vec3(0.98, 0.19, 0.19) * Lw);
-    blood += vec3(0.68, 0.46, 0.21) * smoothstep(0.34, 0.78, Ld);
-    col = mix(col, mix(slate, blood, smoothstep(0.35, 0.95, d)), sea * min(1.0, d * 2.0) * 0.92 * (1.0 - hot));
+    blood += vec3(0.68, 0.46, 0.21) * smoothstep(0.55, 0.95, Ld);
+    col = mix(col, mix(slate, blood, smoothstep(0.28, 0.75, d)), sea * min(1.0, d * 2.0) * 0.92 * (1.0 - hot));
     // The dusk's golden cast, strongest at the counter's middle, given way to the red as the end
     // comes.
     float dusk = min(1.0, uDusk * 2.0) * (1.0 - d);
