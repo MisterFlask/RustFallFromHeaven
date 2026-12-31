@@ -838,9 +838,9 @@ pub enum JobKind {
     /// hostile stack, a lair or a barbarian or empty enemy city (its lairs are 6.1's `ClearLair`,
     /// which 3b separates).
     Intercept,
-    /// A Raiders leader's spare stack walks to raid or pillage (`traits::raid`). Not in 6.1: a
+    /// A stack no operation needs walks to raid or pillage near by (`plunder::near`). Not in 6.1: a
     /// leader trait's use of spare stacks, for section 8's extension points.
-    TraitRaid,
+    NearRaid,
     /// 6.1's `RelieveSiege` beyond the allocator's reach, for a stack with nothing nearer to do: a
     /// besieged city of ours up to 12 turns away (`reserves::relieve_far`).
     RelieveFar,
@@ -963,7 +963,9 @@ pub fn army(g: &mut Game, v: &mut View, mut grp: GroupId, mut u: UnitId) {
         if hunt(g, v, grp, u) {
             break 'chain JobKind::Intercept;
         }
-        if crate::ext::field_job(g, v, grp, u) { break 'chain JobKind::TraitRaid; } // trait-play
+        if crate::plunder::near(g, v, grp, u) {
+            break 'chain JobKind::NearRaid;
+        }
         // A barbarian operation's stack still gathering, with nothing left to hunt.
         if crate::campaign::act(g, v, grp, u, false) {
             break 'chain JobKind::Besiege;
@@ -1033,11 +1035,11 @@ fn garrison_fill(g: &mut Game, v: &mut View, u: UnitId, here: PlotIdx) -> bool {
     true
 }
 
-/// [`JobKind::Merge`]: the other stacks on the plot that fit join the group ([`merge_here`]), and a Raiders
-/// stack pillages before its orders (`traits::before_army`). True only when the group is gone.
+/// [`JobKind::Merge`]: the other stacks on the plot that fit join the group ([`merge_here`]), and the
+/// stack pillages before its orders (`plunder::before_army`). True only when the group is gone.
 fn merge(g: &mut Game, v: &mut View, grp: GroupId, here: PlotIdx) -> bool {
     merge_here(g, v, grp, here);
-    crate::ext::before_army(g, v, grp); // trait-play
+    crate::plunder::before_army(g, v, grp);
     !alive(g, grp)
 }
 

@@ -21,7 +21,7 @@
 //!   `override`: the point's name as the choice, the reason as the rule; [`fired`]). The probes
 //!   are overrides at the points they use; the first override a list gives is taken.
 //! - **Executors** (Layer 4): how a content unit, group or spell acts once it is its own
-//!   ([`group`], [`sea_worker`], [`field_job`], [`before_army`], [`after_army`], [`great_person`],
+//!   ([`group`], [`sea_worker`], [`great_person`],
 //!   [`keeps_job`], [`may_cast`], [`own_spell`], [`own_unit`]).
 //! - **Value terms** (Layer 2): what content adds to a generic value where the rules' own
 //!   estimates cannot see it (buildings, civics, techs, promotions, spells, sites, mana, trade,
@@ -434,18 +434,6 @@ pub fn war(g: &mut Game, p: PlayerId) -> bool {
     false
 }
 
-/// Who declares raid wars (`diplomacy::declare_raid`; standard: nobody).
-const RAID_WARS: &[fn(&Game, PlayerId) -> Option<Override<bool>>] = &[crate::traits::raid_wars, crate::esus::raid_wars];
-
-/// The reason player `p` declares raid wars ([`RAID_WARS`]), or `None`: it does not (standard:
-/// no; an entry answering `false` is recorded and keeps the standard).
-pub fn raid_wars(g: &Game, p: PlayerId) -> Option<&'static str> {
-    let o = RAID_WARS.iter().find_map(|f| f(g, p))?;
-    let why = o.why;
-    let value = o.value;
-    fired(g, p, "raid_wars", o, i64::from(value)).then_some(why)
-}
-
 /// Whether a player keeps every city it conquers (`diplomacy::raze_conquered_city`).
 const KEEPS_CONQUESTS: &[fn(&Game, PlayerId) -> Option<Override<bool>>] = &[crate::traits::keeps_conquests];
 
@@ -523,35 +511,6 @@ const SEA_WORKER: &[fn(&mut Game, &mut View, GroupId, UnitId) -> bool] = &[crate
 /// Did one of [`SEA_WORKER`]'s executors give the sea worker its orders?
 pub fn sea_worker(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     SEA_WORKER.iter().any(|f| f(g, v, grp, u))
-}
-
-/// A field group's job of content's own, in `military::army`'s chain (`JobKind::TraitRaid`,
-/// after the hunt): true if the group acted. A Raiders stack's raid.
-const FIELD_JOB: &[fn(&mut Game, &mut View, GroupId, UnitId) -> bool] = &[crate::traits::raid];
-
-/// Did one of [`FIELD_JOB`]'s executors act with the group?
-pub fn field_job(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
-    FIELD_JOB.iter().any(|f| f(g, v, grp, u))
-}
-
-/// Before a field army stack's orders (`military::merge`): a Raiders stack pillages.
-const BEFORE_ARMY: &[fn(&mut Game, &mut View, GroupId)] = &[crate::traits::before_army];
-
-/// [`BEFORE_ARMY`] for group `grp`.
-pub fn before_army(g: &mut Game, v: &mut View, grp: GroupId) {
-    for f in BEFORE_ARMY {
-        f(g, v, grp);
-    }
-}
-
-/// After a field army stack's orders (`units::play`, the raid walk): a Raiders stack pillages.
-const AFTER_ARMY: &[fn(&mut Game, &View, GroupId)] = &[crate::traits::after_army];
-
-/// [`AFTER_ARMY`] for group `grp`.
-pub fn after_army(g: &mut Game, v: &View, grp: GroupId) {
-    for f in AFTER_ARMY {
-        f(g, v, grp);
-    }
 }
 
 /// What a content executor did with a great person (`units::great_person`).

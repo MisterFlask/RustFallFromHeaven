@@ -124,6 +124,7 @@ impl World {
 fn the_defines_are_the_designs() {
     let w = world();
     let d = &w.g.d.defines;
+    assert_eq!(d.raid_gold_percent, 200);
     assert_eq!((d.raid_take_percent, d.raid_contested_percent, d.raid_strip_turns, d.raid_recover_turns, d.raid_sally_odds, d.raid_sally_forecast_runs), (50, 10, 5, 15, 600, 12));
 }
 
@@ -223,6 +224,7 @@ fn overrun_takes_what_the_city_loses_and_the_modifier_goes_with_the_raiders() {
     assert_eq!((calc.production_without, calc.production_with), (prod, prod2));
     assert_eq!((calc.commerce_without, calc.commerce_with), (comm, comm2));
     assert_eq!(calc.total, (prod - prod2) + (comm - comm2));
+    assert_eq!(calc.plunder, calc.total * 2);
     assert_eq!(calc, forecast, "the forecast is the take");
     assert_eq!(calc.shares.len(), 1);
     let share = &calc.shares[0];
@@ -292,7 +294,7 @@ fn two_raiders_share_the_take() {
     w.g.player_do_raids(w.p1);
     let calc = w.g.city_raid_calc(c);
     assert_eq!(calc.shares.len(), 2);
-    assert_eq!(calc.shares[0].share + calc.shares[1].share, calc.total);
+    assert_eq!(calc.shares[0].share + calc.shares[1].share, calc.plunder);
     assert!(calc.shares[0].share >= calc.shares[1].share);
     assert_eq!(w.g.players[w.p0].gold - gold, calc.shares.iter().map(|s| s.gold).sum::<i32>());
 }

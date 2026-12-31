@@ -94,7 +94,7 @@ pub enum RaidState {
 pub struct RaidShare {
     pub army: ArmyId,
     pub owner: PlayerId,
-    /// Its equal part of the city's loss (the remainder to the first by army id).
+    /// Its equal part of the plunder (the remainder to the first by army id).
     pub share: i32,
     /// Its owner's pillage gold modifier (percent more; `Player::pillaging_gold`, the Raiders
     /// trait).
@@ -121,8 +121,10 @@ pub struct RaidCalc {
     /// What the city loses: without less with.
     pub production_lost: i32,
     pub commerce_lost: i32,
-    /// The city's loss in all (production and commerce), split between the raiders.
+    /// The city's loss in all (production and commerce).
     pub total: i32,
+    /// The gold it makes, `RAID_GOLD_PERCENT` of the loss, split between the raiders.
+    pub plunder: i32,
     /// Each raiding army's share, in army id order.
     pub shares: Vec<RaidShare>,
 }
@@ -509,6 +511,7 @@ impl Game {
         let (pb, pw, pr) = rate(YieldType::YIELD_PRODUCTION, percent);
         let (cb, cw, cr) = rate(YieldType::YIELD_COMMERCE, percent);
         let total = (pw - pr).max(0) + (cw - cr).max(0);
+        let plunder = total * self.d.defines.raid_gold_percent / 100;
         let mut armies: Vec<ArmyId> = raiders.iter().copied().filter(|&a| self.armies.contains(a)).collect();
         armies.sort();
         armies.dedup();
@@ -518,7 +521,7 @@ impl Game {
             .enumerate()
             .map(|(i, &a)| {
                 let owner = self.armies[a].owner;
-                let share = total / n + if i == 0 { total % n } else { 0 };
+                let share = plunder / n + if i == 0 { plunder % n } else { 0 };
                 let modifier = self.players[owner].pillaging_gold;
                 let gold = (share + share * modifier / 100).max(0);
                 RaidShare { army: a, owner, share, modifier, gold, research: self.plunder_research(owner, gold) }
@@ -535,6 +538,7 @@ impl Game {
             production_lost: (pw - pr).max(0),
             commerce_lost: (cw - cr).max(0),
             total,
+            plunder,
             shares,
         }
     }
@@ -732,8 +736,9 @@ impl Game {
     /// The lines of take `calc` of a raid on city `c` (made now, by [`Game::raid_take_calc`],
     /// [`Game::city_raid_calc`] or [`Game::army_raid_forecast`]): each yield's rate without the
     /// raid modifier less its rate with it (`Production: 12 at +0% less 6 at -50% = 6.`, the
-    /// percents the city's modifier over 100), the loss (`Loss: 6 + 9 = 15.`), the split between
-    /// several armies (`Split: 15 ÷ 2 = 7, the remainder 1 to the 1st Army.`), and each army's
+    /// percents the city's modifier over 100), the loss (`Loss: 6 + 9 = 15.`), the gold it
+    /// makes (`Plunder: 15 × 200% = 30 gold.`), the split between
+    /// several armies (`Split: 31 ÷ 2 = 15, the remainder 1 to the 1st Army.`), and each army's
     /// gold (`1st Army: 15 gold.`, `1st Army: 15 + 100% (Raiders) = 30 gold.`).
     pub fn raid_calc_lines(&self, c: CityId, calc: &RaidCalc) -> Vec<String> {
         if !self.cities.contains(c) {
@@ -748,13 +753,14 @@ impl Game {
             line("Production", YieldType::YIELD_PRODUCTION, calc.production_without, calc.production_with, calc.production_lost),
             line("Commerce", YieldType::YIELD_COMMERCE, calc.commerce_without, calc.commerce_with, calc.commerce_lost),
             format!("Loss: {} + {} = {}.", calc.production_lost, calc.commerce_lost, calc.total),
+            format!("Plunder: {} \u{d7} {}% = {} gold.", calc.total, self.d.defines.raid_gold_percent, calc.plunder),
         ];
         let name = |a: ArmyId| self.armies.get(a).map_or_else(|| "a group".to_string(), |ar| ar.name.clone());
         let n = calc.shares.len() as i32;
         if n > 1 {
-            let rest = calc.total % n;
+            let rest = calc.plunder % n;
             let remainder = if rest > 0 { format!(", the remainder {rest} to the {}", name(calc.shares[0].army)) } else { String::new() };
-            out.push(format!("Split: {} \u{f7} {n} = {}{remainder}.", calc.total, calc.total / n));
+            out.push(format!("Split: {} \u{f7} {n} = {}{remainder}.", calc.plunder, calc.plunder / n));
         }
         for s in &calc.shares {
             if s.modifier == 0 {

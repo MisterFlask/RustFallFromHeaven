@@ -236,6 +236,8 @@
   "RAID_TAKE_PERCENT": 50,
   // RAID_CONTESTED_PERCENT: the same, contested (every raiding plot sallied against this turn)
   "RAID_CONTESTED_PERCENT": 10,
+  // RAID_GOLD_PERCENT: the raiders' gold, percent of the production and commerce the city loses
+  "RAID_GOLD_PERCENT": 200,
   // RAID_STRIP_TURNS: overrun turns until the countryside is stripped
   "RAID_STRIP_TURNS": 5,
   // RAID_RECOVER_TURNS: turns a stripped countryside takes to recover (no raid meanwhile)

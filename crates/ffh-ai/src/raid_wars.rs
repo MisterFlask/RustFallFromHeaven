@@ -10,7 +10,7 @@
 //!   and a group found there at the start of its turn walks home ([`leave`]).
 //! - **The raiding party** is the raider's one army allowed over the border (the raider's rule,
 //!   `diplomacy::declare_raid`): it walks to an enemy city's countryside and raids it
-//!   (`traits::raid_walk`), and walks home when there is nothing it may raid.
+//!   (`plunder::raid_walk`), and walks home when there is nothing it may raid.
 
 use ffh_core::game::Game;
 use ffh_core::army::ArmyDomain;
@@ -113,7 +113,7 @@ fn out_raiding(g: &Game, team: TeamId, a: ArmyId) -> bool {
     let Some(grp) = g.armies[a].group else { return false };
     // Set out for a raid on an earlier turn (the raid walk's tag: moving a turn at a time, its
     // mission's plot is short of the land).
-    if crate::traits::raid_spot_tag(g, grp).is_some_and(|q| raid_land(g, team, q)) {
+    if crate::plunder::raid_spot_tag(g, grp).is_some_and(|q| raid_land(g, team, q)) {
         return true;
     }
     g.groups[grp].mission_queue.first().is_some_and(|m| {
@@ -140,7 +140,7 @@ pub(crate) fn parties(g: &Game, p: PlayerId) -> Vec<ArmyId> {
         return Vec::new();
     }
     // Beside a war of conquest only the parties already out: the armies at home are that war's
-    // (`diplomacy::declare_second_raid` sends the one). (A vassal's master decides for it, below.)
+    // (`diplomacy::declare_raid` sends the one). (A vassal's master decides for it, below.)
     let conquest = !g.team_is_a_vassal(team) && g.team_ids().any(|o| o != team && g.team_is_alive(o) && !g.team_is_barbarian(o) && g.team_at_full_war(team, o));
     let mut left = g.team_raid_war_squads(team);
     let several = left > g.d.defines.raid_war_squads;
@@ -270,7 +270,7 @@ pub(crate) fn leave(g: &mut Game, v: &View, grp: GroupId, head: UnitId) -> bool 
 
 /// The raiding party's turn, in place of the Raiders' walk (`military::army`): it walks to the
 /// countryside of a raid enemy's city whose take is largest within its reach and takes the Raid
-/// order where the guard's forecast is under the bar (`traits::raid_walk`); with nothing it may
+/// order where the guard's forecast is under the bar (`plunder::raid_walk`); with nothing it may
 /// raid, on the enemy's land it walks home. True if it acted.
 pub(crate) fn party_turn(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     if v.barbarian || !is_party(g, v.p, grp) {
@@ -306,9 +306,9 @@ pub(crate) fn party_turn(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) ->
     };
     let acted = if let Some(wc) = raid_wp {
         let wp_only = move |g: &Game, _: &View, c: CityId| c == wc && g.cities.contains(c) && g.team_in_raid_war(team, g.players[g.cities[c].owner].team);
-        crate::traits::raid_walk(g, v, grp, u, walk_turns(g) + 2, &wp_only) || crate::traits::raid_walk(g, v, grp, u, walk_turns(g), &enemy_city)
+        crate::plunder::raid_walk(g, v, grp, u, walk_turns(g) + 2, 0, &wp_only) || crate::plunder::raid_walk(g, v, grp, u, walk_turns(g), 0, &enemy_city)
     } else {
-        crate::traits::raid_walk(g, v, grp, u, walk_turns(g), &enemy_city)
+        crate::plunder::raid_walk(g, v, grp, u, walk_turns(g), 0, &enemy_city)
     };
     if acted {
         if !abroad {
@@ -442,7 +442,7 @@ mod tests {
         // (The party's plot is chosen before the declaration closes the land to all others.)
         let them = g.players[PlayerId(1)].team;
         let mut v = View::new(&g, PlayerId(0));
-        let spot = crate::traits::raid_spot(&g, &mut v, grp, u, a, 20, &|g: &Game, _: &View, c: CityId| g.players[g.cities[c].owner].team == them).unwrap();
+        let spot = crate::plunder::raid_spot(&g, &mut v, grp, u, a, 20, 0, &|g: &Game, _: &View, c: CityId| g.players[g.cities[c].owner].team == them).unwrap();
         let us = g.players[PlayerId(0)].team;
         let third = g.team_ids().find(|&o| o != us && o != g.players[PlayerId(1)].team && !g.team_is_barbarian(o) && g.team_is_alive(o)).unwrap();
         g.team_meet(us, third, false);
@@ -451,15 +451,17 @@ mod tests {
         let mut v = View::new(&g, PlayerId(0));
         v.campaign.built = true;
         assert_eq!(spare_party(&g, &mut v), Some(a), "no operation wants it");
-        crate::traits::raid_set_out(&mut g, &mut v, grp, u, spot);
+        crate::plunder::raid_set_out(&mut g, &mut v, grp, u, spot);
         assert_eq!(groups_out(&g, PlayerId(0)), vec![grp], "sent out, it is the party");
         assert!(g.map.xy(g.unit_plot(u)).0 > 3, "and on its way");
     }
 
-    /// A Raiders leader at war declares a raid war beside it when an army is to spare; nobody else does.
+    /// Beside a war, a raid war is declared with an army to spare when the raid pays for it: for anyone when
+    /// it costs little; when it costs more, only for the leader whose raids take double.
     #[test]
-    fn a_raiders_leader_at_war_opens_a_raid_war_with_a_spare_army() {
-        for with_trait in [false, true] {
+    fn a_raid_that_pays_opens_a_raid_war_beside_another_war() {
+        // (The raid's cost in percent of what it takes without the trait.)
+        for (cost, with_trait, declares) in [(50, false, true), (150, false, false), (150, true, true)] {
             let mut g = raid_war_game_of(3);
             let (p0, p1) = (PlayerId(0), PlayerId(1));
             let raiders = g.d.t::<TraitType>("TRAIT_RAIDERS");
@@ -478,7 +480,7 @@ mod tests {
             // (Open borders: the search for a plot to raid from crosses no closed land.)
             g.teams[us].open_borders[them] = true;
             g.teams[them].open_borders[us] = true;
-            assert!(!crate::diplomacy::declare_second_raid(&mut g, p0), "no army to send");
+            assert!(!crate::diplomacy::declare_raid(&mut g, p0), "no army to send");
             // (Our land, near enough to theirs for the raid war's quiet window.)
             let home = g.map.plot_xy(7, 5).unwrap();
             g.plot_set_owner(home, Some(p0), false, false);
@@ -487,9 +489,13 @@ mod tests {
             let a = g.army_form(p0, &units).unwrap();
             g.player_army_sync(p0);
             let grp = g.armies[a].group.unwrap();
-            assert_eq!(crate::diplomacy::declare_second_raid(&mut g, p0), with_trait);
-            assert_eq!(g.team_in_raid_war(us, them), with_trait);
-            assert_eq!(groups_out(&g, p0), if with_trait { vec![grp] } else { Vec::new() });
+            // (Beside a war, on a target with no army: twice our commerce, `diplomacy::raid_war_cost`.)
+            let take = crate::raids::forecast_take(&g, a, theirs) * g.d.defines.raid_strip_turns / if with_trait { 2 } else { 1 };
+            let ours = g.players[p0].cities[0];
+            g.city_change_base_yield_rate(ours, YieldType::YIELD_COMMERCE, take * cost / 200 - g.city_yield_rate(ours, YieldType::YIELD_COMMERCE));
+            assert_eq!(crate::diplomacy::declare_raid(&mut g, p0), declares, "{cost} {with_trait}");
+            assert_eq!(g.team_in_raid_war(us, them), declares);
+            assert_eq!(groups_out(&g, p0), if declares { vec![grp] } else { Vec::new() });
             assert!(g.team_at_full_war(us, third));
         }
     }
@@ -517,7 +523,7 @@ mod tests {
         v.campaign.built = true;
         let u = g.group_get_head_unit(grp).unwrap();
         assert!(!party_turn(&mut g, &mut v, grp, u));
-        assert_eq!(crate::traits::raid_spot_tag(&g, grp), None);
+        assert_eq!(crate::plunder::raid_spot_tag(&g, grp), None);
     }
 
     #[test]
@@ -537,10 +543,10 @@ mod tests {
         // A step that spends no move (the spot is where it stands, no raid to take here): the
         // walk skips the rest of the turn, and the skip's mission clears the group's mission AI.
         let here = g.unit_plot(u);
-        let spot = crate::traits::RaidSpot { city: theirs, plot: here, gold: 1, turns: 0 };
-        crate::traits::raid_set_out(&mut g, &mut v, grp, u, spot);
+        let spot = crate::plunder::RaidSpot { city: theirs, plot: here, gold: 1, turns: 0 };
+        crate::plunder::raid_set_out(&mut g, &mut v, grp, u, spot);
         assert!(alive(&g, grp));
-        assert_eq!(crate::traits::raid_spot_tag(&g, grp), Some(here), "the tag outlives the skip");
+        assert_eq!(crate::plunder::raid_spot_tag(&g, grp), Some(here), "the tag outlives the skip");
     }
 
     #[test]

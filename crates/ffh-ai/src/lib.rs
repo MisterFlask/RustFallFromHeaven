@@ -72,6 +72,7 @@ pub mod oracle;
 pub mod outposts;
 pub mod pacts;
 pub mod predict;
+pub mod plunder;
 pub mod prices;
 pub mod probes;
 pub mod production;

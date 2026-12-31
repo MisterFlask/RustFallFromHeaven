@@ -626,10 +626,10 @@ pub fn manage(g: &mut Game, v: &View) {
         return;
     }
 
-    // One war at a time (a raid war counts), but for a Raiders leader's raid war beside it.
+    // One war at a time (a raid war counts), but for a raid war that pays for itself beside it.
     if !v.civ_enemies.is_empty() {
         if turn >= 50 && (turn + p.0 as i32 * 3) % 5 == 0 && g.players[p].cities.len() >= 2 && !crate::grand_plan::ordered_peace(g, p) {
-            declare_second_raid(g, p);
+            declare_raid(g, p);
         }
         return;
     }
@@ -780,54 +780,48 @@ pub fn manage(g: &mut Game, v: &View) {
         g.team_ai_set_war_plan(team, target, Some(plan), false);
         crate::grand_plan::adopt(g, p, target, plan == WarPlanType::WARPLAN_PREPARING_TOTAL);
     } else if !crate::grand_plan::ordered_peace(g, p) {
-        // No war of expansion: a raider's leader raids (docs/RAIDS.md, section 13).
+        // No war of expansion: a raid that pays (docs/RAIDS.md, section 13).
         declare_raid(g, p);
     }
 }
 
-/// The raider's rule (docs/AI.md, "Raid wars"): a team leader at peace with every civilization
-/// and preparing no war, whose leader has the Raiders trait, with a land army
-/// at home of at most `RAID_WAR_SQUADS` squads (the raiding party), declares a raid war on the
-/// reachable neighbour (a shared landmass, within 16 plots) it has met and likes least, liked
-/// less than Pleased, whom it may declare a raid on (no vassal or master of ours, no treaty
-/// holding), and only when the party's raid walk finds a countryside plot of it now
-/// (`traits::raid_spot`, within the raid war's quiet window, `raid_wars::walk_turns`): the party
-/// sets out the same turn. Called on the turns the war of expansion is considered, when no target
-/// passes its bar. True if it declared.
-fn declare_raid(g: &mut Game, p: PlayerId) -> bool {
+/// What a raid war must bring in, in turns of our whole commerce, on a target as strong as we are: the
+/// goodwill, the deals and the open borders it ends, and the war it may turn into.
+const RAID_WAR_TURNS: i32 = 2;
+
+/// The gold a raid war on team `ot` must bring player `p` to be worth declaring: [`RAID_WAR_TURNS`] of its
+/// commerce, by the target's power over ours (half at least, since the ill will is there whatever its power),
+/// half as much when the raid is deniable (the Council of Esus: no ill will), and twice as much beside
+/// another war.
+fn raid_war_cost(g: &Game, p: PlayerId, ot: TeamId, second: bool) -> i32 {
     let team = g.players[p].team;
-    let Some(why) = crate::ext::raid_wars(g, p) else { return false };
-    if g.team_ids().any(|o| o != team && !g.team_is_barbarian(o) && g.team_is_alive(o) && g.teams[team].at_war[o]) || preparing_target(g, team).is_some() {
-        return false;
-    }
-    let Some(party) = crate::raid_wars::party_candidate(g, p) else { return false };
-    let mut fv = crate::view::View::new(g, p);
-    raid_with(g, p, &mut fv, party, why, i32::MAX)
+    let commerce: i32 = g.players[p].cities.iter().map(|&c| g.city_yield_rate(c, YieldType::YIELD_COMMERCE)).sum();
+    let ratio = (g.team_get_power(ot, true) as i64 * 100 / g.team_get_power(team, true).max(1) as i64).clamp(50, 300) as i32;
+    let deniable = g.player_get_state_religion(p).is_some_and(|r| g.d.religions[r].deniable_raids);
+    commerce * RAID_WAR_TURNS * ratio / 100 * if second { 2 } else { 1 } / if deniable { 2 } else { 1 }
 }
 
-/// The same rule beside a war of conquest, for a Raiders leader only (docs/AI.md, "Raid wars"): with no
-/// raid war under way, no Armageddon, none of our cities in peril, and an army the war can spare
-/// (`raid_wars::spare_party`). Not on a civilization stronger than us, nor a vassal (its master would come
-/// too): the raided side may turn the raid war into a war. True if it declared.
-pub(crate) fn declare_second_raid(g: &mut Game, p: PlayerId) -> bool {
+/// The raider's rule (docs/AI.md, "Raid wars"): a team leader preparing no war, in no raid war, with a small
+/// land army at home to send (the raiding party), declares a raid war when the raid it would make pays for
+/// it. The candidates are the reachable neighbours (a shared landmass, within 16 plots) it has met, likes
+/// less than Pleased and may declare a raid on (no vassal or master of ours, no treaty holding) where the
+/// party's raid walk finds a countryside plot now (`plunder::raid_spot`, within the raid war's quiet window,
+/// `raid_wars::walk_turns`); the one whose raid takes most over its cost ([`raid_war_cost`]) is declared on,
+/// and the party sets out the same turn. Nobody's traits are asked for: the forecast holds what they are
+/// worth.
+///
+/// At peace with every civilization, on the turns the war of expansion is considered, when no target
+/// passes its bar. Beside a war of conquest (`second`) also only with an army that war can spare
+/// (`raid_wars::spare_party`), before Armageddon, with no city of ours in peril, and on a target neither
+/// stronger than us nor a vassal (its master would come too): the raided side may turn the raid war into a
+/// war. True if it declared.
+pub(crate) fn declare_raid(g: &mut Game, p: PlayerId) -> bool {
     let team = g.players[p].team;
-    if !crate::traits::has(g, p, crate::traits::Trait::Raiders) || crate::ending::under_an_ending(g) || g.team_ids().any(|o| g.team_in_raid_war(team, o)) {
+    let second = g.team_ids().any(|o| o != team && !g.team_is_barbarian(o) && g.team_is_alive(o) && g.teams[team].at_war[o]);
+    if preparing_target(g, team).is_some() || g.team_ids().any(|o| g.team_in_raid_war(team, o)) || second && crate::ending::under_an_ending(g) {
         return false;
     }
-    let mut fv = crate::view::View::new(g, p);
-    if !fv.peril.is_empty() {
-        return false;
-    }
-    let Some(party) = crate::raid_wars::spare_party(g, &mut fv) else { return false };
-    let power = g.team_get_power(team, true);
-    raid_with(g, p, &mut fv, party, "second_front", power)
-}
-
-/// Declares a raid war for army `party` on the least liked neighbour of at most `power` that
-/// [`declare_raid`] describes, and sends the party. True if it declared.
-fn raid_with(g: &mut Game, p: PlayerId, fv: &mut crate::view::View, party: ArmyId, why: &'static str, power: i32) -> bool {
-    let team = g.players[p].team;
-    let mut cands: Vec<(i32, PlayerId)> = Vec::new();
+    let mut cands: Vec<PlayerId> = Vec::new();
     for q in g.player_ids() {
         let ot = g.players[q].team;
         if ot == team || !g.players[q].alive || g.player_is_barbarian(q) || g.players[q].cities.is_empty() || !is_team_leader(g, q) {
@@ -839,43 +833,53 @@ fn raid_with(g: &mut Game, p: PlayerId, fv: &mut crate::view::View, party: ArmyI
         if g.teams[team].vassal[ot] || g.teams[ot].vassal[team] {
             continue;
         }
-        if power < i32::MAX && (g.team_is_a_vassal(ot) || g.team_get_power(ot, true) > power) {
+        if second && (g.team_is_a_vassal(ot) || g.team_get_power(ot, true) > g.team_get_power(team, true)) {
             continue;
         }
         // Peace treaties hold for a while.
         if g.teams[team].ai_at_peace_counter[ot] < 10 && g.teams[team].ai_has_met_counter[ot] > 10 {
             continue;
         }
-        if !reach_distance(g, team, ot).is_some_and(|d| d <= 16) {
+        if !reach_distance(g, team, ot).is_some_and(|d| d <= 16) || attitude(g, p, q) >= AttitudeType::ATTITUDE_PLEASED {
             continue;
         }
-        if attitude(g, p, q) >= AttitudeType::ATTITUDE_PLEASED {
-            continue;
-        }
-        cands.push((relation(g, p, q), q));
+        cands.push(q);
     }
     if cands.is_empty() {
         return false;
     }
-    // The least liked first; the first one the party's raid walk finds a plot of now (the
-    // walk's own choice, `traits::raid_spot`), the party setting out the same turn.
-    cands.sort();
+    let mut fv = crate::view::View::new(g, p);
+    if second && !fv.peril.is_empty() {
+        return false;
+    }
+    let party = if second { crate::raid_wars::spare_party(g, &mut fv) } else { crate::raid_wars::party_candidate(g, p) };
+    let Some(party) = party else { return false };
     let Some(grp) = g.armies[party].group else { return false };
     let Some(u) = g.group_get_head_unit(grp) else { return false };
-    for (rel, q) in cands {
+    // The best: (percent of the cost its raid takes, how little we like it, it, where from).
+    let mut best: Option<(i32, i32, PlayerId, crate::plunder::RaidSpot)> = None;
+    for q in cands {
         let ot = g.players[q].team;
         let theirs = move |g: &Game, _: &crate::view::View, c: CityId| g.cities.contains(c) && g.players[g.cities[c].owner].team == ot;
-        let Some(spot) = crate::traits::raid_spot(g, fv, grp, u, party, crate::raid_wars::walk_turns(g), &theirs) else { continue };
-        crate::trace!(g, p, "raid war: declares a raid on team {:?} ({}, relation {}, party {:?} to {:?}, {} turns)", ot, why, rel, party, g.map.xy(spot.plot), spot.turns);
-        g.tel_decision(p, "raid_war", "declares", why, rel as i64, String::new);
-        g.team_declare_raid(team, ot, true);
-        if g.groups.contains(grp) && g.units.contains(u) {
-            g.tel_decision(p, "raid_war", "party", "sets_out", 1, String::new);
-            crate::traits::raid_set_out(g, fv, grp, u, spot);
+        let Some(spot) = crate::plunder::raid_spot(g, &mut fv, grp, u, party, crate::raid_wars::walk_turns(g), 0, &theirs) else { continue };
+        let pays = spot.take(g) * 100 / raid_war_cost(g, p, ot, second).max(1);
+        let dislike = -relation(g, p, q);
+        g.tel_decision(p, "raid_war", "weighs", if pays >= 100 { "pays" } else { "dear" }, pays as i64, String::new);
+        if pays >= 100 && best.is_none_or(|b| (pays, dislike) > (b.0, b.1)) {
+            best = Some((pays, dislike, q, spot));
         }
-        return true;
     }
-    false
+    let Some((pays, _, q, spot)) = best else { return false };
+    let ot = g.players[q].team;
+    let why = if second { "second_front" } else { "pays" };
+    crate::trace!(g, p, "raid war: declares a raid on team {:?} ({}, {}% of its cost, party {:?} to {:?}, {} turns)", ot, why, pays, party, g.map.xy(spot.plot), spot.turns);
+    g.tel_decision(p, "raid_war", "declares", why, pays as i64, String::new);
+    g.team_declare_raid(team, ot, true);
+    if g.groups.contains(grp) && g.units.contains(u) {
+        g.tel_decision(p, "raid_war", "party", "sets_out", 1, String::new);
+        crate::plunder::raid_set_out(g, &mut fv, grp, u, spot);
+    }
+    true
 }
 
 /// A raid war (docs/RAIDS.md, section 13) becomes a war: on the turns the war of expansion is

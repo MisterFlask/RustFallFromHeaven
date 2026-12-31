@@ -21,6 +21,30 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## Raids weighed by what they pay, not by trait (2026-12-31, kept)
+
+The owner: the AI should weigh costs and benefits, which take in the traits by themselves, not hold logic for named
+traits; the lesson of Aggressive. The Raiders trait was named in how far a stack went to raid, in who went early, in
+who pillaged, and in who declared raid wars; the Council of Esus and the Doviello had entries of their own. All of it is
+gone (`plunder.rs`, `diplomacy::declare_raid`; docs/RAIDS.md, section 9; docs/AI.md, "Raid wars"): a trip is worth its gold
+a turn, walk included, against the stack's cost, and a raid war its take against two turns of our commerce by the target's
+power. With it raids pay double (`RAID_GOLD_PERCENT` 200, docs/PORTING.md).
+
+**An exposed fault, fixed:** a surplus stack already raiding its operation's own target was sent off to raid another
+city. It now goes on with the raid.
+
+**Measured** (the 9 games of the entry below; per civilization, before -> after):
+
+| | raids started | raid turns that paid | raid gold | raids ended by a move order | raid wars declared | cities lost to civilizations |
+|---|---|---|---|---|---|---|
+| ordinary leaders (48) | 3.0 -> 3.3 | 4.1 -> 5.7 | 46 -> 125 | 1.9 -> 1.0 | 0.06 -> 0.73 | 2.3 -> 2.9 |
+| Raiders leaders (12) | 2.8 -> 3.2 | 5.7 -> 5.2 | 128 -> 310 | 1.3 -> 1.2 | 1.6 -> 1.3 | 2.4 -> 2.4 |
+| the Doviello (3) | 3.0 -> 6.0 | 5.3 -> 11.3 | 183 -> 452 | 2.0 -> 2.3 | 0.67 -> 0.67 | 1.0 -> 1.7 |
+
+Raiders leaders still declare about twice the raid wars of the others, now because theirs pay. Cities taken by civilizations
+went from 144 to 182 (201 before spare armies raided): that count swings by this much from game to game. **To
+watch:** ordinary leaders' raid wars, 12 times as many as before, and the cities they lose.
+
 ## Spare armies raid (2026-12-31, kept)
 
 The owner asked why civilizations raid so little, and for three changes: every AI at war sends spare armies to

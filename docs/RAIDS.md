@@ -108,8 +108,8 @@ order (a stripped city counts down first, section 6; a city with no raiders take
    city's production and commerce yield rates until its owner's next raid step
    (`City::raid_percent` in `city_base_yield_rate_modifier`: `-50%`, added to the city's other
    modifiers as every percentage is). Food is untouched: a raid starves nobody.
-   The raiders gain what the city loses, as gold: the production and commerce yield rates
-   without the modifier less with it, split equally between the raiding armies left (the
+   The raiders gain gold for what the city loses, `RAID_GOLD_PERCENT` (200) of it: the production and
+   commerce yield rates without the modifier less with it, doubled (one for one until 2026-12-31), split equally between the raiding armies left (the
    remainder to the first by army id), each share raised by its owner's pillage gold modifier
    (`Player::pillaging_gold`, the Raiders trait). The Doviello also gain research, half of that
    gold (`plunder_research_percent`, `Game::plunder_research`; a captured city's gold gives it
@@ -168,7 +168,7 @@ docs/HUMAN.md, "Raids"; shots in `docs/shots/raids/`, made by `tools/raids-shots
 - **The city.** `raid` beside `siege` in the view's city tiles, the city query and so the compact
   city panel, for both sides while the city is visible: `state` (`contested`, `overrun`,
   `haunted`, `stripped`), `label` (`Contested`, `Overrun`, `Haunted`, `Stripped (12 turns)`), `text` (`Overrun: -50%
-  production and commerce. The raiders take what the city loses as gold.`, `Contested: -10% ...`
+  production and commerce. The raiders take gold equal to 200% of the loss.`, `Contested: -10% ...`
   the same, `Stripped: no raid takes anything for 12 turns.`), `percent`, `raiders` (`[{army,
   name, owner, owner_name}]`), `lost` and `gold` (the take now: the city's production and commerce
   lost, the raiders' gold), `calc`; null with no raid. Every map appends the label to the banner
@@ -232,26 +232,30 @@ A rules change is not gated on the AI (CLAUDE.md, "AI changes"); what it does (`
   Raiders' walk, gathering into a bigger stack, the walk home) never see a raiding stack whose raid
   holds and pays. Next to its operation's target in a Strike, StepIn or March phase, a stack
   raiding that city ends the order (`raids::stop_raiding`) and besieges it.
-- **The Raiders trait** and the Doviello under any leader, whose raids also give research (`traits::raid`, a stack no operation needs): on a raidable countryside
-  (a civilization's city at war, not stripped) it takes the order there; else it walks to the
-  countryside of the enemy city within five turns (two for the Doviello without the trait) whose
-  forecast share is largest (a plot whose
-  danger is under two thirds of the stack's defense and that holds no enemy unit it sees, two
-  plots or more from the city where there is one), and takes the order on arrival (the same turn
-  if it arrives, else on the next turn's call). With no such city (or no army), the old walk to the
-  best enemy improvement within two turns, which `traits::pillage_target` now asks the rules
-  about (`unit_can_pillage`, and no fields: a field with a road is not walked to for its road).
-- **Spare stacks of any leader** (since 2026-12-31; at war, on the same walk, `traits::raid_walk`). Neither
-  leaves a city of ours that a threat in sight endangers without it, nor a lifeboat city once Armageddon has
-  begun (`raids::may_set_out`; the Raiders' walk asks this too), and a vassal's go only when its master lets
-  it attack.
-  - **Past what its operation can use** (`raids::surplus_raid`, before the operation's own orders): a stack
-    marching or gathering against a city when the stacks nearer it already hold twice the force the city
-    needs, 6 units at least (`campaign::most_wanted`). It raids another city within 4 turns (6 for a
-    Raiders leader), and goes on with the operation when there is none. Once out it is called back only when the
-    others hold less than one and a half times the need. Not under an ending.
-  - **In no operation** (`raids::spare_raid`, after joining the main army, before the idle hold): a city
-    within 8 turns (12 for a Raiders leader).
+- **Going out to raid** (`plunder.rs`, since 2026-12-31 for every leader and civilization alike). What a raid pays
+  decides, not who leads: the rules' own forecast (`army_raid_forecast`: gold, and the Doviello's research) holds
+  the Raiders trait's double take, so its leaders go further and for less. A trip's worth is its gold a turn over the walk
+  and the turns the countryside still lasts (`trip_rate`), and it must reach a percent of the stack's
+  production cost (`asks`). The stack goes to the best such plot in reach (its danger under two thirds of the
+  stack's defense, no enemy unit it sees, two plots or more from the city where there is one) and takes the
+  order on arrival. Three links of `military::army` ask, the more the stack has to do otherwise the higher:
+
+  | | Which stack | Reach | Asks a turn |
+  |---|---|---|---|
+  | `plunder::near`, after the hunt | in no operation | 6 turns | 5% of its cost |
+  | `raids::surplus_raid`, before the operation's orders | past what its operation can use | 6 turns | 2% |
+  | `raids::spare_raid`, before the idle hold | nothing else wants it | 12 turns | 1% |
+
+  The reaches only bound the search. No stack leaves a city of ours that a threat in sight endangers without it, nor
+  a lifeboat city once Armageddon has begun (`raids::may_set_out`), and a vassal's goes only when its master lets it
+  attack.
+- **Surplus** (`raids::surplus`): a stack marching or gathering against a city when the stacks nearer it already hold
+  twice the force the city needs, 6 units at least (`campaign::most_wanted`). It raids another city, but goes on with a raid
+  it already makes, the operation's target too. Once out it is called back only when the others hold less than
+  one and a half times the need. Not under an ending.
+- **Pillage** (`plunder.rs`): any stack at war pillages the improvement it stands on when that costs it no march
+  (no fields: section 7; not on the land of the city its war is taking), and `plunder::near` walks to one within
+  2 turns when there is no city to raid and its mean gold passes the same bar.
 - No relief of a raided city beyond the defence against stacks on our land. The raid war, a war
   declared for raids, and what the AI does with it: section 13 and docs/AI.md, "Raid wars".
 
@@ -285,6 +289,7 @@ invariant checks every 5 turns): 20 of 20 ok.
 |---|---|---|
 | `RAID_TAKE_PERCENT` | 50 | the modifier of an overrun city's production and commerce |
 | `RAID_CONTESTED_PERCENT` | 10 | the same, contested |
+| `RAID_GOLD_PERCENT` | 200 | the raiders' gold, percent of what the city loses |
 | `RAID_STRIP_TURNS` | 5 | overrun turns until the countryside is stripped |
 | `RAID_RECOVER_TURNS` | 15 | turns a stripped countryside takes to recover |
 | `RAID_SALLY_ODDS` | 600 | the `Favoured` posture's bar, per mille |

@@ -175,7 +175,7 @@ pub fn stop_raiding(g: &mut Game, v: &View, grp: GroupId, city: CityId) {
     }
 }
 
-/// A raidable city for a stack of ours looking for one (the Raiders' walk, `traits::raid`):
+/// A raidable city for a stack of ours looking for one (the Raiders' walk, `plunder::near`):
 /// a city of a civilization we are at war with, not stripped.
 pub(crate) fn raidable(g: &Game, v: &View, c: CityId) -> bool {
     if !g.cities.contains(c) {
@@ -189,11 +189,11 @@ pub(crate) fn raidable(g: &Game, v: &View, c: CityId) -> bool {
         && !matches!(g.city_raid_state(c), ffh_core::raid::RaidState::Stripped(_))
 }
 
-/// How far a stack that has nothing else to do in a war looks for a city to raid, in turns of walking, and a
-/// Raiders leader's. (Within 3 turns there was 1 such raid in 9 games: the stacks a war's operations leave
-/// stand far from the enemy, docs/AI_LOG.md, "Spare armies raid".)
-const SPARE_TURNS: i32 = 8;
-const SPARE_TURNS_RAIDERS: i32 = 12;
+/// How far a stack that has nothing else to do in a war looks for a city to raid, in turns of walking, and
+/// what the raid must pay it (`plunder::asks`). (Within 3 turns there was 1 such raid in 9 games: the stacks a
+/// war's operations leave stand far from the enemy, docs/AI_LOG.md, "Spare armies raid".)
+const SPARE_TURNS: i32 = 12;
+const SPARE_RATE: i32 = 1;
 
 /// May the stack leave where it stands to raid? Not a city of ours that a threat in sight endangers
 /// without it (its guards and garrison do not count the stack), nor a lifeboat once Armageddon has begun.
@@ -212,10 +212,10 @@ pub(crate) fn may_set_out(g: &Game, v: &View, grp: GroupId, u: UnitId) -> bool {
     !crate::oracle::garrison_endangered(defenders, defense, soldiers, threat)
 }
 
-/// How far a stack its operation has no use for turns aside to raid, in turns of walking, and a Raiders
-/// leader's.
-const SURPLUS_TURNS: i32 = 4;
-const SURPLUS_TURNS_RAIDERS: i32 = 6;
+/// How far a stack its operation has no use for turns aside to raid, in turns of walking, and what the raid
+/// must pay it (`plunder::asks`).
+const SURPLUS_TURNS: i32 = 6;
+const SURPLUS_RATE: i32 = 2;
 
 /// Has the operation of stack `grp` a clear surplus without it? It marches on or gathers against a city of a
 /// civilization we are at war with, and the stacks nearer the city that do not raid already hold
@@ -224,7 +224,7 @@ const SURPLUS_TURNS_RAIDERS: i32 = 6;
 /// back at each step of the operation, most raids ended on their way or in their first turn.
 fn surplus(g: &Game, v: &View, grp: GroupId) -> Option<CityId> {
     let op = v.campaign.op_of(grp).map(|i| &v.campaign.ops[i]).filter(|o| o.civ && o.at_war)?;
-    let out = |x: GroupId| crate::traits::raid_spot_tag(g, x).is_some() || stack_army(g, x).is_some_and(|a| g.army_raid_city(a).is_some());
+    let out = |x: GroupId| crate::plunder::raid_spot_tag(g, x).is_some() || stack_army(g, x).is_some_and(|a| g.army_raid_city(a).is_some());
     let units = |x: GroupId| if x != grp && alive(g, x) && !out(x) { crate::campaign::stack_units(g, x) } else { 0 };
     let most = crate::campaign::most_wanted(op.need);
     let enough = if out(grp) {
@@ -236,23 +236,27 @@ fn surplus(g: &Game, v: &View, grp: GroupId) -> Option<CityId> {
 }
 
 /// [`crate::military::JobKind::SurplusRaid`]: a stack its operation has no use for ([`surplus`]) raids
-/// another city of the enemies' on its way: one within [`SURPLUS_TURNS`] (a Raiders leader's:
-/// [`SURPLUS_TURNS_RAIDERS`]), and goes on with the operation when there is none. Not under an ending, whose
+/// another city of the enemies' on its way: one within [`SURPLUS_TURNS`] that pays
+/// [`SURPLUS_RATE`], and goes on with the operation when there is none. Not under an ending, whose
 /// wars take all we have. True if the stack acted.
 pub(crate) fn surplus_raid(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     if v.barbarian || v.civ_enemies.is_empty() || crate::ending::under_an_ending(g) {
         return false;
     }
     let Some(target) = surplus(g, v, grp).filter(|_| may_set_out(g, v, grp, u)) else { return false };
-    let turns = if crate::traits::has(g, v.p, crate::traits::Trait::Raiders) { SURPLUS_TURNS_RAIDERS } else { SURPLUS_TURNS };
-    crate::traits::raid_walk(g, v, grp, u, turns, &|g: &Game, v: &View, c: CityId| c != target && raidable(g, v, c))
+    // A raid under way goes on, the operation's own target too: sent to another city it earned nothing on the
+    // way.
+    if keep(g, v, grp, u) {
+        return true;
+    }
+    let least = crate::plunder::asks(g, grp, SURPLUS_RATE);
+    crate::plunder::raid_walk(g, v, grp, u, SURPLUS_TURNS, least, &|g: &Game, v: &View, c: CityId| c != target && raidable(g, v, c))
 }
 
 /// [`crate::military::JobKind::SpareRaid`]: at war, a stack that no operation, city, reserve or bigger stack
-/// wants walks to an enemy city's countryside within [`SPARE_TURNS`] (a Raiders leader's:
-/// [`SPARE_TURNS_RAIDERS`]) and raids it (`traits::raid_walk`:
+/// wants walks to an enemy city's countryside within [`SPARE_TURNS`] that pays [`SPARE_RATE`] and raids it (`plunder::raid_walk`:
 /// the city with the best take, a plot safe enough), whoever leads it. (A Raiders leader's and the
-/// Doviello's stacks go to a near one earlier in the chain, `traits::raid`.) Not a vassal's whose master keeps it from
+/// Doviello's stacks go to a near one earlier in the chain, `plunder::near`.) Not a vassal's whose master keeps it from
 /// the war. True if the stack acted.
 pub(crate) fn spare_raid(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     if v.barbarian || v.civ_enemies.is_empty() || !crate::campaign::may_attack(g, v.team) || !may_set_out(g, v, grp, u) {
@@ -262,8 +266,8 @@ pub(crate) fn spare_raid(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) ->
     if v.campaign.op_of(grp).is_some() {
         return false;
     }
-    let turns = if crate::traits::has(g, v.p, crate::traits::Trait::Raiders) { SPARE_TURNS_RAIDERS } else { SPARE_TURNS };
-    crate::traits::raid_walk(g, v, grp, u, turns, &|g: &Game, v: &View, c: CityId| raidable(g, v, c))
+    let least = crate::plunder::asks(g, grp, SPARE_RATE);
+    crate::plunder::raid_walk(g, v, grp, u, SPARE_TURNS, least, &|g: &Game, v: &View, c: CityId| raidable(g, v, c))
 }
 
 #[cfg(test)]
@@ -273,8 +277,8 @@ mod tests {
 
     /// Player 0's city on (3, 5) and player 1's on (12, 5) of the testkit's landmass, at war, no
     /// roads; player 1 owns every plot within 2 of its city (its countryside), the rest is nobody's.
-    /// The enemy city has some production and commerce to take. Player 0 is the Bannor, who go out
-    /// of their way for no raid (the Doviello do, `traits::raid`).
+    /// The enemy city has some production and commerce to take. Player 0 is the Bannor, whose raids
+    /// take no more than anyone's.
     fn raid_game() -> (Game, CityId) {
         let mut g = crate::testkit::one_landmass_game_with(7, &["CIVILIZATION_BANNOR"]);
         let (p0, p1) = (PlayerId(0), PlayerId(1));
@@ -401,15 +405,15 @@ mod tests {
         crate::military::army(&mut g, &mut v, grp, u);
         assert_eq!(g.army_raid_city(a), Some(theirs), "it raids on");
         assert_eq!(g.map.xy(g.unit_plot(u)), (10, 6), "not walked to the other stack or home");
-        // Without the order, the same stack the same turn walks away (gathering or home).
+        // With nothing left to take there, the same stack the same turn walks away (gathering or home).
         g.army_set_station(PlayerId(0), a, Station::None).unwrap();
+        g.cities[theirs].raid_stripped = 15;
         for o in g.groups[grp].units.clone() {
             g.units[o].moves = 0;
         }
         g.group_clear_mission_queue(grp);
         g.group_set_activity_type(grp, ActivityType::ACTIVITY_AWAKE);
         let mut v = view(&g);
-        // (Not the idle raid either: the gathering comes first.)
         crate::military::army(&mut g, &mut v, grp, u);
         assert_ne!(g.map.xy(g.unit_plot(u)), (10, 6), "a stack that does not raid is walked away");
     }
@@ -418,10 +422,8 @@ mod tests {
     #[test]
     fn a_spare_stack_of_any_leader_walks_to_raid_nearby() {
         let (mut g, theirs) = raid_game();
-        assert!(!crate::traits::has(&g, PlayerId(0), crate::traits::Trait::Raiders));
         let (_, grp, u) = army(&mut g, "UNIT_AXEMAN", 8, 5, 2);
         let mut v = view(&g);
-        assert!(!crate::traits::raid(&mut g, &mut v, grp, u), "that link is the Raiders leaders'");
         assert!(spare_raid(&mut g, &mut v, grp, u), "it sets out");
         let here = g.unit_plot(u);
         assert!(g.map.xy(here).0 > 8, "toward the city: now at {:?}", g.map.xy(here));
@@ -466,7 +468,7 @@ mod tests {
         assert!(!surplus_raid(&mut g, &mut v, grp, u), "the farther stack is the surplus");
         v.campaign.ops = vec![op(3, vec![main, grp], &g)];
         assert!(surplus_raid(&mut g, &mut v, grp, u));
-        assert!(crate::traits::raid_spot_tag(&g, grp).is_some_and(|q| g.plot_in_countryside(q, theirs)) || stack_army(&g, grp).is_some_and(|a| g.army_raid_city(a) == Some(theirs)));
+        assert!(crate::plunder::raid_spot_tag(&g, grp).is_some_and(|q| g.plot_in_countryside(q, theirs)) || stack_army(&g, grp).is_some_and(|a| g.army_raid_city(a) == Some(theirs)));
         // Nearer the target now, it stays out.
         v.campaign.ops = vec![op(3, vec![grp, main], &g)];
         assert_eq!(surplus(&g, &v, grp), Some(target));
@@ -510,7 +512,7 @@ mod tests {
         if g.players[p0].traits[raiders] != with_trait {
             g.player_set_has_trait(p0, raiders, with_trait);
         }
-        assert_eq!(crate::traits::has(&g, p0, crate::traits::Trait::Raiders), with_trait);
+        assert_eq!(g.players[p0].traits[raiders], with_trait);
         g.player_init_city(p0, 3, 5, true, true);
         let theirs = g.player_init_city(p1, 12, 5, true, true);
         for q in g.map.plot_ids() {
@@ -539,7 +541,7 @@ mod tests {
         let u = g.group_get_head_unit(grp).unwrap();
         assert!(!g.plot_in_countryside(g.unit_plot(u), theirs));
         let mut v = view(&g);
-        assert!(crate::traits::raid(&mut g, &mut v, grp, u), "the stack sets out");
+        assert!(crate::plunder::near(&mut g, &mut v, grp, u), "the stack sets out");
         let here = g.unit_plot(u);
         let (x, _) = g.map.xy(here);
         assert!(x > 8, "toward the city: now at {:?}", g.map.xy(here));
@@ -560,7 +562,7 @@ mod tests {
         assert!(g.plot_is_fields(a) && g.plot_in_countryside(a, theirs));
         assert!(!g.plot_is_fields(b));
         let v = view(&g);
-        assert!(!crate::traits::pillage_target(&g, &v, grp, a), "a farm is raided, not pillaged");
-        assert!(crate::traits::pillage_target(&g, &v, grp, b), "a fort is pillaged");
+        assert!(!crate::plunder::pillage_target(&g, &v, grp, a), "a farm is raided, not pillaged");
+        assert!(crate::plunder::pillage_target(&g, &v, grp, b), "a fort is pillaged");
     }
 }

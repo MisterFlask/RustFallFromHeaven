@@ -142,7 +142,7 @@ fn an_overrun_city_shows_its_raid_to_both_sides_and_its_owner_sets_the_posture()
         let r = view::raids::city(&Viewer::new(&s.g, p, false), city);
         assert_eq!(text(&r, "state"), "overrun", "{r}");
         assert_eq!(text(&r, "label"), "Overrun");
-        assert_eq!(text(&r, "text"), "Overrun: -50% production and commerce. The raiders take what the city loses as gold.");
+        assert_eq!(text(&r, "text"), "Overrun: -50% production and commerce. The raiders take gold equal to 200% of the loss.");
         assert_eq!(r.get("percent"), Some(&Json::from(50)));
         let raiders = arr(&r, "raiders");
         assert_eq!(raiders.len(), 1);

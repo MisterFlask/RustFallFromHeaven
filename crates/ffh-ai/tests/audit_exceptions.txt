@@ -284,7 +284,6 @@ reader | food | production.rs | genesis_gain | handled | - | the food a warmer t
 reader | food | prices.rs | city_parts per_turn note | safe | - | a surplus below 0 counts 0
 reader | food | cards_world_spells_2.rs | tidecall_plots | safe | - | plot_calculate_yield applies ignore_food
 reader | food | probes.rs | military_effect | safe | - | it reads the hammers only
-reader | food | traits.rs | pillage_walk | safe | - | which improvement is worth most to burn; the owner's loss, not our food
 
 # --- Readers of happiness ------------------------------------------------------------------------
 reader | happiness | valuation.rs | growth_room health_points | handled | - | ask city_is_no_unhappiness

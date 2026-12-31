@@ -309,6 +309,10 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   gives +50% production (+100%). The Standing Stones take Ivory instead of Incense, which came too
   late to help, and the Heron Throne takes Fish beside Marble. The interface shows which of them the
   player has connected or in its borders.
+- **Raids pay double** (2026-12-31, the owner's request; `RAID_GOLD_PERCENT` 200, docs/RAIDS.md, section 5). The
+  raiders gain 2 gold for each production and commerce the city loses, not 1; the city loses no more than
+  before, and the Raiders trait doubles it again. Why: an average city at turn 100 paid about 13 gold a turn, little
+  beside the 100 commerce of a civilization.
 - **Raiders gain gold for kills and raid with more squads** (2026-12-28, the owner's request).
   `TRAIT_RAIDERS` has `gold_from_kill` 3: 3 gold for each enemy unit its units kill, except animals, on
   top of a unit's own `gold_from_combat`; and `raid_war_squads` 2: its side of a raid war may have 4

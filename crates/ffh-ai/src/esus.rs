@@ -1,5 +1,5 @@
 //! A religion of betrayal as the AI's state religion (the Council of Esus; `ffh_core::council`),
-//! hung on the religion's flags: its follower raids (its raid wars are deniable), and sends an
+//! hung on the religion's flags: its raid wars, being deniable, cost less (`diplomacy::raid_war_cost`), and it sends an
 //! agent, one at a time, to spread the religion to the cities of the civilizations around it,
 //! whose guards then desert to it. The estimates of an attack read the rules' deserters
 //! (`combat_sim::visible_defenders`, `Game::engage_defenders`).
@@ -9,18 +9,12 @@ use ffh_core::ids::*;
 use ffh_core::defs::MOVE_NO_ENEMY_TERRITORY;
 use ffh_data::*;
 
-use crate::ext::Override;
 use crate::view::View;
 
 /// How far an agent travels, in turns.
 const AGENT_TURNS: i32 = 12;
 /// The dearest spread an agent sets out for, in gold.
 const AGENT_PRICE: i32 = 200;
-
-/// A follower whose raid wars are deniable declares them (`ext::raid_wars`).
-pub(crate) fn raid_wars(g: &Game, p: PlayerId) -> Option<Override<bool>> {
-    g.player_get_state_religion(p).is_some_and(|r| g.d.religions[r].deniable_raids).then_some(Override::new(true, "deniable"))
-}
 
 /// Whether unit `u` can be spared as an agent: a unit of religion `r` that is no hero, leader's
 /// or civilian unit, holds no city and stands in no army but one of its own in a city of ours (a
@@ -143,16 +137,5 @@ mod tests {
         assert!(g.units[home].army.is_some() && g.units[afield].army.is_some());
         assert!(agent(&g, home, esus));
         assert!(!agent(&g, afield, esus));
-    }
-
-    /// A follower declares raid wars whatever its leader's traits.
-    #[test]
-    fn a_follower_of_the_council_raids() {
-        let mut g = one_landmass_game_with(23, &["CIVILIZATION_ELOHIM"]);
-        let us = PlayerId(0);
-        assert!(raid_wars(&g, us).is_none());
-        g.player_change_state_religion_count(us, 1);
-        g.player_set_last_state_religion(us, Some(g.d.t("RELIGION_COUNCIL_OF_ESUS")));
-        assert_eq!(raid_wars(&g, us), Some(Override::new(true, "deniable")));
     }
 }

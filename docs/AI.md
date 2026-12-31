@@ -248,8 +248,8 @@ kinds:
 |---|---|---|
 | Job generators | `start_turn` (the Khazad's tunnels), `empire_turn` (civilizations, traits), `content_turn` (the card batches, the world rituals, the Lanun and Khazad), `end_turn` (cards; Break ice near our cities, `sea_ice.rs`) | the phases of `play_turn` below |
 | Demand generators | `city_demand`, `army_demand`, `defence_demand` (the fortification demand), `city_locked`, `tech_goals`, `arcane_path`, `summon_spheres`, `research_needs` | `production::decide`, `governor::decide`, `expansion.rs`, `tech_plan.rs`, `research.rs` |
-| Decision overrides | `garrison_quota`, `keeps_garrison`, `skips_second_defender`, `settlers_allowed`, `settler_limits`, `site_min_value`, `empire_cities`, `small_army`, `military_build`, `keeps_army`, `research`, `peace`, `accept_peace`, `declares_wars`, `war` (the probes); `raid_wars`, `keeps_conquests`, `civic_cadence` (traits); `free_promotion`, `free_bonus` (cards); `intents` (the probe a player plays, telemetry only) | at the named decision |
-| Executors | `group`, `sea_worker`, `field_job`, `before_army`, `after_army`, `great_person`, `keeps_job`, `may_cast`, `own_spell`, `own_unit` | `units.rs`, `workers.rs`, `military.rs`, `casting.rs`, `magic.rs`, `mana.rs` |
+| Decision overrides | `garrison_quota`, `keeps_garrison`, `skips_second_defender`, `settlers_allowed`, `settler_limits`, `site_min_value`, `empire_cities`, `small_army`, `military_build`, `keeps_army`, `research`, `peace`, `accept_peace`, `declares_wars`, `war` (the probes); `keeps_conquests`, `civic_cadence` (traits); `free_promotion`, `free_bonus` (cards); `intents` (the probe a player plays, telemetry only) | at the named decision |
+| Executors | `group`, `sea_worker`, `great_person`, `keeps_job`, `may_cast`, `own_spell`, `own_unit` | `units.rs`, `workers.rs`, `military.rs`, `casting.rs`, `magic.rs`, `mana.rs` |
 | Value terms | chained: building, civic, tech, promotion, spell, site, node, bonus trade, religion stickiness, upgrade reserve; summed: building terms, processes, the gold floor and target, extra settlers, the war bar's attack bonus, peace summons; build values (a content improvement's value in place of the generic one) | the generic value it adjusts |
 
 A decision override returns `Override { value, why }`: the value put in place of the standard
@@ -259,9 +259,7 @@ decision `override` (the point as the choice, the reason as the rule: `probe_rus
 answer can equal the standard value.
 A new system adds its entries to these lists, not conditionals to the central modules (R5). Each
 list keeps the order the calls had before, so the move played the same games (docs/AI_LOG.md,
-"Extension points for content and probes"). Not yet moved: the raiding walk the raid wars share
-with the Raiders trait (`traits::raid_spot`, `raid_walk`, called from `diplomacy.rs` and
-`raid_wars.rs`; generic code housed in `traits.rs`), and the conqueror's strike bar
+"Extension points for content and probes"). Not yet moved: the conqueror's strike bar
 (`campaign::bold_striker`, a leader-data drive inside `campaign.rs`). Trait and civilization
 play still keyed on names inside generic modules is not behind a point either: Agnostic and
 Barbarian in `tech_plan.rs`, Adaptive in `events.rs`, `ignore_food` (Fallow) wherever
@@ -2622,7 +2620,7 @@ none while the last draft's anger lasts. In a Crusade the Bannor also draft idle
 What the AI does with a state religion of deniable raids and betrayal (docs/PORTING.md, "Changes
 from FFH2"; a rules change, so not gated):
 
-- **It raids**: a follower declares raid wars whatever its leader's traits (`ext::raid_wars`).
+- **It raids**: its raid wars are deniable, so one costs a follower half as much (`diplomacy::raid_war_cost`).
 - **Agents**: one at a time, a spare unit of the religion (no hero, guard or army unit, alone in its
   group) goes to the nearest foreign city, within 12 turns, that is open to it and lacks the
   religion, and spreads it there once the treasury covers the price (at most 200 gold). Seldom seen:
@@ -2676,35 +2674,30 @@ that passes the same bar as any target (`territory_target`) is declared war on. 
 the raid war (`diplomacy::escalate_raid`, `raid_war` / `escalates`). The treaty test does not
 apply to a team we are at war with. The peace logic (`want_peace`, `quiet_war`, the cash-out)
 already ran over every civilization at war with us, raid wars included. "One war at a time"
-counts a raid war, so neither side prepares a third war while it lasts. (A Raiders leader may open a
-raid war beside a war of conquest: below.)
+counts a raid war, so neither side prepares a third war while it lasts. (A raid war that pays may
+be opened beside a war of conquest: below.)
 
-**The raider's rule** (`diplomacy::declare_raid`). It is the smallest rule, in its own commit so
-that it can be dropped. It runs on the turns the war of expansion is considered, when no target
-passes the war bar. A team leader may declare a raid war (`raid_war` / `declares`, why `raiders`)
-when:
-- it is at peace with every civilization and prepares no war;
-- its leader has `TRAIT_RAIDERS` (or `TRAIT_AGGRESSIVE` until 2026-12-31);
-- it has a land army at home of at most as many squads as its raid war allows (`Game::team_raid_war_squads`) that is free to set out (the
-  party, below).
+**The raider's rule** (`diplomacy::declare_raid`; rewritten 2026-12-31, when it asked for the Raiders trait or the
+Council of Esus by name). A team leader declares a raid war (`raid_war` / `declares`, why `pays`) when the raid it
+would make brings in more than the raid war costs. It runs on the turns the war of expansion is considered,
+when no target passes the war bar, with no war being prepared and no raid war under way, and a land army
+at home of at most as many squads as its raid war allows (`Game::team_raid_war_squads`) that is free to set out.
 
-The target is the reachable neighbour (a shared landmass, within 16 plots) it has met and likes
-least, provided:
-- its attitude to the target is below Pleased;
-- the target is not its vassal or master;
-- no treaty holds with it;
-- the raid war can be declared on it;
-- the party's raid walk finds a countryside plot of it now (`traits::raid_spot`: the walk's own
-  choice of city and plot, a pure function, within the raid war's quiet window,
-  `RAID_WAR_QUIET_TURNS` turns: `raid_wars::walk_turns`). The least liked such neighbour is
-  chosen, and the party sets out the same turn (`raid_set_out`, `party` / `sets_out`).
+- **What it brings**: the forecast take of the party's raid, for the turns until the countryside is stripped
+  (`plunder::RaidSpot::take`). The Raiders trait and the Doviello's research are in the forecast.
+- **What it costs** (`raid_war_cost`): 2 turns of our whole commerce (`RAID_WAR_TURNS`: goodwill, deals, open borders),
+  times the target's power over ours (at least half, at most three times: the raid war may turn into a war); half
+  as much when the raid is deniable (the Council of Esus), twice as much beside another war.
 
-**A Raiders leader's raid war beside another war** (`diplomacy::declare_second_raid`, since 2026-12-31; why
-`second_front`). The same rule on the same turns, while at war, when:
-- no raid war is under way, no war is being prepared, Armageddon has not begun, and no city of ours is in peril;
-- a small army at home is to spare (`raid_wars::spare_party`): in no operation, not commissioned, not the main
-  army, and free to leave where it stands (`raids::may_set_out`);
-- the target is no vassal, and no stronger than us: it may answer with a war of its own.
+The candidates are the reachable neighbours (a shared landmass, within 16 plots) it has met, likes less than Pleased,
+holds no treaty with and may declare a raid on, no vassal or master of ours, where the party's raid walk finds a
+countryside plot now (`plunder::raid_spot`, within the raid war's quiet window, `raid_wars::walk_turns`). The one
+whose raid takes most over its cost is declared on (`weighs` records each, in percent), and the party sets out the same
+turn (`raid_set_out`, `party` / `sets_out`).
+
+**Beside another war** (why `second_front`) also only when Armageddon has not begun, no city of ours is in peril,
+the army is to spare (`raid_wars::spare_party`: in no operation, not commissioned, not the main army, free to leave where
+it stands), and the target is no vassal and no stronger than us.
 
 While the war of conquest lasts only an army already sent out is a raiding party (`raid_wars::parties`), and
 the operation's force and the defence allocator leave it out (`raid_wars::groups_out`).
@@ -2727,7 +2720,7 @@ raid wars it may join (`vassal_raid_offense`), within the bloc's squad cap. It p
   on its way and its raid war ended quiet. It still takes other armies' units at home, which
   leave it again there; when one has become its head it loses the turn (left so: see below).
 - It walks to the countryside of the enemy city whose forecast take is largest
-  (`traits::raid_walk`, the Raiders' walk generalised), a turn at a time. The plot it set out for
+  (`plunder::raid_walk`), a turn at a time. The plot it set out for
   is kept while it passes: the group's mission AI (`MISSIONAI_GUARD_BONUS`, which no other AI code
   uses) holds it, saved with the game, and set again after the turn's skip, which clears it (until
   2026-12-14 a party with moves left lost it and the next army at home took its place;
@@ -4342,12 +4335,12 @@ The rules apply every trait's effect by themselves (free promotions, cheaper civ
 promotions). What it did not do was play to them. `traits.rs` adds the decisions a trait calls for
 (the owner's decision, 2026-10-26: this is flavour as much as strength, so a trait's play is kept
 whatever the win rate does, and a drop is investigated as a flaw to fix). The hooks are registered
-in `ext.rs` (marked `// trait-play`; Spiritual's civic cadence, Raiders' raid wars
+in `ext.rs` (marked `// trait-play`; Spiritual's civic cadence
 and Tolerant's kept conquests are decision overrides there):
 
 | trait | leaders | play |
 |---|---|---|
-| Raiders (pillaged gold +100%, Commando; since 2026-12-28 3 gold a kill and 4 squads in a raid war, for which it sends several raiding parties, `raid_wars::parties`) | Decius, Basium, Amelanchier, Hannah, Tasunke, Mahala, Weevil, Faeryl, Sallos | a stack no operation needs raids (docs/RAIDS.md, section 9): on a raidable enemy countryside it takes the Raid order (`raids::at_hold`); else it walks to the countryside within five turns of the enemy city (at war, not stripped) whose forecast take is largest, on a plot whose danger is under two thirds of its defense, two plots or more from the city where there is one, and takes the order on arrival; with no such city, to the best enemy improvement within two turns the rules let it pillage (fields are raided, not pillaged: docs/RAIDS.md, section 7), under the same danger test and not next to an enemy city. An army stack at war pillages the pillageable enemy improvement it stands on with one unit (taken out of the stack and back), before its orders when that costs no march (no operation needs the stack and no city of ours is in peril, or every unit has a move to spare) and after them while it holds; the land within two plots of the city our war operation is taking is spared (it is ours once the city falls). The generic AI pillages nothing; every AI army raids from its hold points (`raids.rs`). |
+| Raiders (pillaged gold +100%, Commando; since 2026-12-28 3 gold a kill and 4 squads in a raid war, for which it sends several raiding parties, `raid_wars::parties`) | Decius, Basium, Amelanchier, Hannah, Tasunke, Mahala, Weevil, Faeryl, Sallos | nothing of its own since 2026-12-31: raids, pillage, and raid wars are weighed by the gold the rules forecast, which holds the trait's double take (`plunder.rs`, docs/RAIDS.md, section 9; `diplomacy::declare_raid`), and its four squads by the rules' cap (`raid_wars::parties`) |
 | Spiritual (no anarchy) | Capria, Varn, Arendel, Jonas, Hyborem, Lethe | civics every 2 turns at two fifths of `empire::switch_gain` (others every 10 at all of it); keeping the state religion weighs 5 instead of 15 |
 | Arcane (+2 research in every city since 2026-12-27; +4 commerce on worked tiles with mana since 2026-12-28, which its city sites count; an Adept at the start of the game, in place of Potency, since 2026-12-28) | Thessa, Valledia, Dain, Tya, Perpentach, Faeryl, Tebryn | a caster corps of (cities + 2) / 3, or with Sorcery one for every four field units if more (once switch `MAGE_ARMY`), trained in the most productive city whose garrison holds, its Mage Guild first (`civs::casters_up_to`, the civilizations' unique casters' helper); research toward Sorcery once the economy's tier 2 is in (once switch `ARCANE_PATH`; "Spellcasting", "Magic civilizations") |
 | Summoner (since 2026-12-08 twice the summons, counted by `Game::unit_summon_count`; before, FFH2's summons +1 turn and Combat I, and from 2026-11-05 Summoner's Bond: +50% HP, attack, defence, magic and magic defence) | Keelyn, Tebryn, Os-Gabella, Malchavic, Hyborem | a bigger caster corps, (cities + 2) / 2, or with Sorcery one for every four field units if more, and the Arcane leaders' research path ("Magic civilizations"); research toward its Adepts (the techs the Adept and its Mage Guild need, Knowledge of the Ether: +1500 once researchable, +500 on the way); its casters value a summoning sphere (a mana sphere opening a summon any civilization may cast: Death I-III, Fire II-III, Air/Earth/Water III, ...) at 1.5x + 60, a temporary summon at 1.5x (it lasted a turn longer; 2026-11-05 to 2026-12-08 for its Bond; since, twice by its count), and raise lasting summons (Raise Skeleton) at peace too while the army is short of its peacetime target and a unit is affordable (others only at war); without a mana whose Mage-level spell summons a creature (Death: Spectre, Entropy: Pit Beast, Law: Einherjar, Ice: Ice Elemental; Keelyn's Balseraphs start with Mind, Chaos and Air), it goes for one first (once switch `SUMMON_MANA`, 2026-10-28): its node on our raw mana is worth 3000 more (`mana::node_value`, `traits::SUMMON_NODE`; nodes run 1000-3000), so research takes the node's tech first (and, until nodes stopped being built on 2026-11-29, the first node went to it); it is worth 20 more in a trade (two happy resources on `AI_bonusVal`'s scale: the AI pays its own valuation in gold); and its casters value the sphere's first promotion (Entropy I before Entropy II) like a summoning one |

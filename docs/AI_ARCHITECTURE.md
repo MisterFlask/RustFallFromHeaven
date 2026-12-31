@@ -600,7 +600,7 @@ As built there are two lists:
   `military::army`: QueuedAttack, GarrisonFill, Merge, Stranded, Amphibious (landed beside its
   target), Raid, Capture, AttackAdjacent, Heal, DefendCity, Escort, Amphibious,
   SurplusRaid, Besiege,
-  VassalWaypoint, MusterHold, KeepRaid, Intercept, TraitRaid, Besiege (a barbarian operation still
+  VassalWaypoint, MusterHold, KeepRaid, Intercept, NearRaid, Besiege (a barbarian operation still
   gathering), RelieveFar, Reinforce, Look, Gather, JoinMainArmy, SpareRaid, RaidAtHold, Idle. `FFH_AI_TRACE` names the job each turn ends
   in.
 - **`military_alloc::Job`**, the jobs the plan assigns groups to: `DefendCity` and `RelieveSiege`.
@@ -802,7 +802,7 @@ one function of the same name; the generic modules call only the readers. 61 lis
 generators (`start_turn`, `empire_turn`, `content_turn`: the nine card batches in their old
 order, the world rituals, the Lanun and Khazad; `end_turn`), 8 demand generators (`DEFENCE_DEMAND`,
 Phase 5b's `fortify::demand`, came last), 20 decision
-overrides (the probes' 15 at the points they used; Raiders' raid wars,
+overrides (the probes' 15 at the points they used;
 Tolerant's kept conquests, Spiritual's civic cadence; the cards' free promotion and resource),
 10 executors (the great person's and the own spell's empty) and 18 value terms (chained, as `civs`
 then `traits`, or summed), plus the probe intent. An override returns `Override { value, why }`; a

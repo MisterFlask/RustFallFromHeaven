@@ -39,11 +39,12 @@ pub fn city(v: &Viewer, c: CityId) -> Json {
         return Json::Null;
     }
     let pct = city.raid_percent;
+    let take = format!("The raiders take gold equal to {}% of the loss.", g.d.defines.raid_gold_percent);
     let (state, label, text) = match g.city_raid_state(c) {
         RaidState::None => return Json::Null,
-        RaidState::Contested => ("contested", "Contested".to_string(), format!("Contested: -{pct}% production and commerce. The raiders take what the city loses as gold.")),
-        RaidState::Haunted => ("haunted", "Haunted".to_string(), format!("Haunted: -{pct}% production and commerce. The city's squads cannot sally against Hidden raiders, who take what the city loses as gold.")),
-        RaidState::Overrun => ("overrun", "Overrun".to_string(), format!("Overrun: -{pct}% production and commerce. The raiders take what the city loses as gold.")),
+        RaidState::Contested => ("contested", "Contested".to_string(), format!("Contested: -{pct}% production and commerce. {take}")),
+        RaidState::Haunted => ("haunted", "Haunted".to_string(), format!("Haunted: -{pct}% production and commerce. The city's squads cannot sally against Hidden raiders. {take}")),
+        RaidState::Overrun => ("overrun", "Overrun".to_string(), format!("Overrun: -{pct}% production and commerce. {take}")),
         RaidState::Stripped(n) => ("stripped", format!("Stripped ({})", turns(n)), format!("Stripped: no raid takes anything for {}.", turns(n))),
     };
     let raiders: Vec<Json> = g
@@ -54,17 +55,17 @@ pub fn city(v: &Viewer, c: CityId) -> Json {
             crate::jobj! { "army" => a, "name" => g.armies[a].name.as_str(), "owner" => owner, "owner_name" => g.player_get_civilization_short_description(owner) }
         })
         .collect();
-    let take = (state != "stripped").then(|| g.city_raid_calc(c));
-    let calc = take.as_ref().map_or_else(Vec::new, |t| g.raid_calc_lines(c, t));
+    let calc_now = (state != "stripped").then(|| g.city_raid_calc(c));
+    let calc = calc_now.as_ref().map_or_else(Vec::new, |t| g.raid_calc_lines(c, t));
     crate::jobj! {
         "state" => state,
         "label" => label,
         "text" => text,
         "percent" => pct,
         "raiders" => Json::Arr(raiders),
-        "lost" => take.as_ref().map_or(0, |t| t.total),
-        "gold" => take.as_ref().map_or(0, |t| t.shares.iter().map(|s| s.gold).sum::<i32>()),
-        "research" => take.as_ref().map_or(0, |t| t.shares.iter().map(|s| s.research).sum::<i32>()),
+        "lost" => calc_now.as_ref().map_or(0, |t| t.total),
+        "gold" => calc_now.as_ref().map_or(0, |t| t.shares.iter().map(|s| s.gold).sum::<i32>()),
+        "research" => calc_now.as_ref().map_or(0, |t| t.shares.iter().map(|s| s.research).sum::<i32>()),
         "calc" => calc_lines(v, &calc),
     }
 }
