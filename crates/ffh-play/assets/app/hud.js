@@ -314,7 +314,7 @@ export function renderTop() {
   const items = [
     h(
       "span.stat.gold",
-      { tip: () => goldTip(m), role: "group", "aria-label": `Gold ${m.gold}, ${signed(m.gold_rate)} a turn` },
+      { tip: () => goldTip(m), role: "group", "aria-label": `Gold ${m.gold}, ${signed(m.gold_rate)} per turn` },
       ic("icon16/gold", "¤", "Gold", ".gold"),
       tweenNum("gold", m.gold),
       small(rate(m.gold_rate), m.gold_rate < 0 ? ".warn" : ".dim"),
@@ -340,7 +340,7 @@ export function renderTop() {
     sep(),
     h(
       "button.stat.sliders",
-      { id: "sliders-button", title: "Commerce sliders: click to change them [F2]", onclick: () => emit("open-screen", "finance") },
+      { id: "sliders-button", title: "Commerce sliders [F2]", onclick: () => emit("open-screen", "finance") },
       m.commerce_percent
         .map((p, i) => [p, i])
         .filter(([p, i]) => p > 0 || m.flexible[i])
@@ -391,7 +391,7 @@ export function renderTop() {
       h("div", mp.text),
       queueRows.length ? h("div.tip-effects", queueRows) : null,
       calcTip(mp.calc),
-      h("div.tip-hint", "Click: the Military screen [F5]"),
+      h("div.tip-hint", "Military screen", h("kbd", "F5")),
     ].filter(Boolean);
     items.push(
       sep(),
@@ -408,7 +408,7 @@ export function renderTop() {
     const tip = [
       h("div.tip-title", "Soldier upkeep past allowance"),
       calcTip(su.calc),
-      h("div.tip-hint", "Click: the Military screen [F5]"),
+      h("div.tip-hint", "Military screen", h("kbd", "F5")),
     ].filter(Boolean);
     items.push(
       sep(),
@@ -458,7 +458,7 @@ function researchMedallion(r, pct, next) {
     `button.stat.research.hd-research-medallion${r ? "" : ".needed"}`,
     {
       id: "research-button",
-      title: r ? `Research: ${dname("TechType", r.tech)} (${r.progress}/${r.cost}, ${turns(r.turns)}). Click: tech tree [F6]` : "Research: choose what to research [F6]",
+      title: r ? `Research: ${dname("TechType", r.tech)} (${r.progress}/${r.cost}, ${turns(r.turns)}) [F6]` : "Research: choose what to research [F6]",
       "aria-label": r ? `Research: ${dname("TechType", r.tech)}, ${r.progress}/${r.cost}, ${turns(r.turns)}` : "Research: none chosen",
       onclick: () => document.dispatchEvent(new CustomEvent("ffh-research")),
     },
@@ -489,7 +489,7 @@ function inspiredButton(m) {
         h("div.tip-title", "Inspired techs"),
         names.map((n) => h("div", n)),
         next !== null && next !== undefined ? h("div", `Next draw: turn ${next}`) : null,
-        h("div.tip-hint", "Click: the tech tree [F6]"),
+        h("div.tip-hint", "Tech tree", h("kbd", "F6")),
       ],
       "aria-label": `Inspired: ${names.join(", ")}`,
       onclick: () => document.dispatchEvent(new CustomEvent("ffh-research")),
@@ -627,7 +627,7 @@ export function goldTip(m) {
   const b = goldBreakdown(m.gold_parts);
   const sum = (l) => l.reduce((n, [, g]) => n + g, 0);
   return [
-    h("div.tip-title", `Gold ${m.gold} (${m.gold_rate >= 0 ? "+" : ""}${m.gold_rate} a turn)`),
+    h("div.tip-title", `Gold ${m.gold} (${m.gold_rate >= 0 ? "+" : ""}${m.gold_rate} per turn)`),
     b
       ? partsList([
           { head: "Income", total: `+${sum(b.income)}`, rows: b.income },
@@ -635,7 +635,6 @@ export function goldTip(m) {
         ])
       : null,
     b && m.gold_parts.research_fixed ? h("div.tip-hint", "Research cannot be adjusted: the gold rate is only what the treasury loses.") : null,
-    h("div.tip-hint", "The commerce sliders: click the shares beside it, or F2."),
   ];
 }
 
@@ -704,7 +703,7 @@ function messageLine(m) {
     m.kind === "engagement" && m.report !== undefined && !watching ? battleLinks(m.report) : null,
     at ? " " : null,
     at ? h("button.link.small", { title: `Show (${at[0]}, ${at[1]}) on the map`, onclick: () => (emit("center", at[0], at[1]), emit("flash", at[0], at[1])) }, "⌖") : null,
-    at && watching ? h("button.link.small", { title: "Flag this plot for a bug report", onclick: () => emit("flag-plot", at[0], at[1]) }, "⚑") : null,
+    at && watching ? h("button.link.small", { title: "Flag this tile for a bug report", onclick: () => emit("flag-plot", at[0], at[1]) }, "⚑") : null,
   );
 }
 
