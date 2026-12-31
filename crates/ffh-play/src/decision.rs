@@ -925,6 +925,9 @@ pub struct Pending {
     /// Not in C++ (docs/RAIDS.md, 13.14): the raid wars that ending the turn now makes wars, as
     /// the end-turn question says them (`view::raid_war::over_cap_lines`).
     pub raid_cap: Vec<String>,
+    /// Not in C++ (docs/VASSALS.md, section 7): the capitulations the human can demand now. An
+    /// offer, not a question the turn waits for: [`Pending::popups`] does not count them.
+    pub capitulations: Vec<crate::view::capitulation::Due>,
 }
 
 /// A pending world spell with a valid target: the turn does not end before it is cast.
@@ -1053,6 +1056,12 @@ impl Pending {
             "promotions_ready" => self.promotions_ready.clone(),
             "ready_groups" => self.ready_groups.clone(),
             "ai_groups_idle" => self.ai_groups_idle.clone(),
+            "capitulations" => Json::Arr(self.capitulations.iter().map(|c| crate::jobj! {
+                "team" => c.team,
+                "city" => c.city,
+                "text" => c.text.as_str(),
+                "lines" => Json::Arr(c.lines.iter().map(|l| Json::from(l.as_str())).collect()),
+            }).collect()),
             "crusade_calls" => Json::Arr(self.crusade_calls.iter().map(|c| crate::jobj! {
                 "crusade" => c.crusade,
                 "source" => c.source.map(Json::idx),
@@ -1259,6 +1268,7 @@ pub fn pending(g: &Game, p: PlayerId, events: &[TriggeredId]) -> Pending {
         crusade_calls: pending_crusade_calls(g, p),
         cast_due: cast_due(g, p),
         raid_cap: crate::view::raid_war::over_cap_lines(g, p),
+        capitulations: crate::view::capitulation::due(g, p),
     }
 }
 

@@ -20,7 +20,7 @@ import { tradeLines, tradeShown } from "../trade.js";
 import { stackWear, drawWearPip, drawHarbourMark, harbourMark } from "../sea.js";
 import { outpostTag } from "../lanes.js";
 import { drawMarksR3d } from "../marks.js";
-import { starHit, winterHit, wonderHit } from "../plates.js";
+import { holdHit, holdMark, starHit, winterHit, wonderHit } from "../plates.js";
 import { forceShort, stackForce, viewForces } from "../stacks.js";
 import { CARDS, RESOURCES } from "./hd2d/art/index.js";
 import { ISO_TABLES } from "../iso.js";
@@ -582,6 +582,12 @@ function drawHudParts(r3d, cam) {
     // the HD-2D map. The tier is the stronghold's (its garrison): a civilization's city shows none.
     // Above it, an ice-blue ribbon on the city where Auric ascended (docs/ARMAGEDDON_ENDING.md).
     let ribbonY = y - above;
+    // An enemy's capital of the war (docs/VASSALS.md, section 7): the turns held towards its
+    // capitulation, or the demand.
+    if (city.hold) {
+      plateHits.push(holdHit(city, ...holdRibbon(g, p.x, ribbonY, wfs, city.hold, ts < 36, labels)));
+      ribbonY += wfs + 7 + RIBBON_GAP;
+    }
     if (city.winter) {
       const box = ribbon(g, p.x, ribbonY, wfs, ts >= 36 ? "❄ Endless Winter" : "❄", ICE_RIBBON, labels);
       plateHits.push(winterHit(city, ...box));
@@ -940,8 +946,64 @@ function stackFoot(r3d, cam, s) {
 /** A plate ribbon's colours: its glow, its body from top to bottom, its rim and its text. */
 const GOLD_RIBBON = { glow: "rgba(244, 198, 78, 0.72)", top: "rgba(62, 42, 16, 0.94)", foot: "rgba(30, 18, 10, 0.94)", rim: "#f4c85a", ink: "#ffe89e" };
 const ICE_RIBBON = { glow: "rgba(120, 208, 244, 0.8)", top: "rgba(24, 62, 86, 0.95)", foot: "rgba(10, 28, 46, 0.95)", rim: "#9fdcf5", ink: "#e4f7ff" };
+/** The hold's ribbon (holdRibbon): counting, not counting (`dim`), and the demand due. */
+const HOLD_RIBBON = { glow: "rgba(176, 120, 240, 0.7)", top: "rgba(58, 32, 84, 0.95)", foot: "rgba(28, 14, 46, 0.95)", rim: "#c79bff", ink: "#f1e4ff" };
+const HOLD_DIM_RIBBON = { glow: "rgba(0, 0, 0, 0)", top: "rgba(44, 38, 52, 0.94)", foot: "rgba(24, 20, 30, 0.94)", rim: "#8d7fa3", ink: "#d3c8e2" };
+const HOLD_DUE_RIBBON = { glow: "rgba(214, 150, 255, 1)", top: "rgba(134, 72, 196, 0.98)", foot: "rgba(84, 36, 138, 0.98)", rim: "#ffe07a", ink: "#ffffff" };
 /** The gap between two ribbons over one plate. */
 const RIBBON_GAP = 3;
+
+/** A crown `w` wide with its foot on `y1`, its left end at `x`, in `colour`. */
+function crown(g, x, y1, w, colour) {
+  const h = w * 0.72;
+  g.beginPath();
+  g.moveTo(x + w * 0.1, y1);
+  g.lineTo(x, y1 - h * 0.8);
+  g.lineTo(x + w * 0.28, y1 - h * 0.42);
+  g.lineTo(x + w * 0.5, y1 - h);
+  g.lineTo(x + w * 0.72, y1 - h * 0.42);
+  g.lineTo(x + w, y1 - h * 0.8);
+  g.lineTo(x + w * 0.9, y1);
+  g.closePath();
+  g.fillStyle = colour;
+  g.fill();
+}
+
+/** The ribbon of an enemy's capital of the war (plates.js `holdMark`): a crown, a bar with a segment
+ *  a turn needed, and the count. Its box, as {@link ribbon}'s. */
+function holdRibbon(g, cx, y, wfs, hold, small, labels) {
+  const m = holdMark(hold, small);
+  const look = hold.state === "due" ? HOLD_DUE_RIBBON : m.dim ? HOLD_DIM_RIBBON : HOLD_RIBBON;
+  g.font = `700 ${wfs + 1}px ${NAME_FONT}`;
+  const pad = Math.max(6, Math.round(wfs * 0.6));
+  const gap = Math.max(4, Math.round(wfs * 0.45));
+  const cw = Math.round(wfs * 1.15);
+  // (A long hold's segments are narrower, so the bar stays about a plate wide.)
+  const seg = m.of ? Math.max(2, Math.min(Math.round(wfs * 0.6), Math.floor((wfs * 7) / m.of))) : 0;
+  const bar = m.of * (seg + 1);
+  const tw = m.text ? g.measureText(m.text).width : 0;
+  const w = pad * 2 + cw + (bar ? gap + bar : 0) + (tw ? gap + tw : 0);
+  const h = wfs + 7;
+  const x = cx - w / 2;
+  const box = ribbonBody(g, x, y, w, h, look, labels);
+  const cy = y + h / 2;
+  let at = x + pad;
+  crown(g, at, cy + cw * 0.36, cw, m.dim ? look.ink : "#ffd75a");
+  at += cw + gap;
+  if (bar) {
+    const bh = Math.round(wfs * 0.62);
+    for (let i = 0; i < m.of; i++) {
+      g.fillStyle = i < m.filled ? (m.dim ? "#a796c0" : "#ffd75a") : "rgba(255, 255, 255, 0.2)";
+      g.fillRect(at + i * (seg + 1), cy - bh / 2, seg, bh);
+    }
+    at += bar + gap;
+  }
+  g.fillStyle = look.ink;
+  g.textAlign = "left";
+  g.textBaseline = "middle";
+  if (tw) g.fillText(m.text, at, cy + 0.5);
+  return box;
+}
 
 /** A ribbon with `text` over a city's plate, centred on `cx`, its top at `y`; its box `[x0, y0, x1, y1]`. */
 function ribbon(g, cx, y, wfs, text, look, labels) {
@@ -949,6 +1011,16 @@ function ribbon(g, cx, y, wfs, text, look, labels) {
   const w = g.measureText(text).width + Math.max(6, Math.round(wfs * 0.6)) * 2;
   const h = wfs + 7;
   const x = cx - w / 2;
+  const box = ribbonBody(g, x, y, w, h, look, labels);
+  g.fillStyle = look.ink;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText(text, cx, y + h / 2 + 0.5);
+  return box;
+}
+
+/** A ribbon's glowing body, `w` x `h` at (`x`, `y`); its box. */
+function ribbonBody(g, x, y, w, h, look, labels) {
   labels.add([x - 2, y - 2, x + w + 2, y + h + 2]);
   g.save();
   g.shadowColor = look.glow;
@@ -964,10 +1036,6 @@ function ribbon(g, cx, y, wfs, text, look, labels) {
   g.strokeStyle = look.rim;
   roundRect(g, x, y, w, h, h / 2);
   g.stroke();
-  g.fillStyle = look.ink;
-  g.textAlign = "center";
-  g.textBaseline = "middle";
-  g.fillText(text, cx, y + h / 2 + 0.5);
   return [x, y, x + w, y + h];
 }
 
@@ -975,12 +1043,12 @@ function ribbon(g, cx, y, wfs, text, look, labels) {
 const PIP_ROOM = (fs) => 3 + Math.max(7, fs * 0.72) + 1;
 
 /** Height of the nameplate, its marks and the lowest safe line for the whole group: a ribbon each
- *  for its Wonder and the Endless Winter.
+ *  for its Wonder, the Endless Winter and the hold of an enemy's capital.
  *  The capital star rises 0.35 em above the plate with a 0.42 em radius. With `roof` (the top of a
  *  painted town on screen) the plate stands over it. */
 export function cityPlateLayout(city, fs, desired, feet, roof) {
   const h = fs + 8;
-  const ribbons = (city.wonder == null ? 0 : 1) + (city.winter ? 1 : 0);
+  const ribbons = (city.wonder == null ? 0 : 1) + (city.winter ? 1 : 0) + (city.hold ? 1 : 0);
   const wfs = !ribbons ? 0 : Math.max(9, Math.min(13, Math.round(fs * 0.86)));
   const above = wfs ? (wfs + 7) * ribbons + RIBBON_GAP * (ribbons - 1) + (city.capital ? Math.max(6, Math.round(fs * 0.48)) : 4) : city.capital ? fs * 0.77 : 0;
   // (Over the roofs the guard pips hang under the plate: `PIP_ROOM` is theirs.)

@@ -73,7 +73,7 @@ body.picking #mapwrap canvas.map { cursor: crosshair; }
 body:not(.picking, .busy) #mapwrap canvas.map[data-aim="move"] { cursor: var(--cursor-move, default); }
 body:not(.picking, .busy) #mapwrap canvas.map[data-aim="attack"] { cursor: var(--cursor-attack, default); }
 body:not(.picking, .busy) #mapwrap canvas.map[data-aim="invalid"] { cursor: var(--cursor-invalid, not-allowed); }
-body:not(.picking, .busy) #mapwrap canvas.map.on-plan { cursor: pointer; }
+body:not(.picking, .busy) #mapwrap canvas.map:is(.on-plan, .on-plate) { cursor: pointer; }
 ::selection { background: var(--c-dusk); color: var(--c-vellum); }
 
 /* Scrollbars: thin and dark, so a scrolling panel (the tech tree, a city, the messages) keeps the

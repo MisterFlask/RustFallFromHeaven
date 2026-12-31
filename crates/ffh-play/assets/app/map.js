@@ -291,6 +291,9 @@ export class MapView {
       // A sea's name or badge on the Sea layer opens the sea's panel (docs/NAVAL.md 10).
       const sea = picking ? null : this.seaAt(ev);
       if (sea !== null && this.h.seaClick) return this.h.seaClick(sea);
+      // The ribbon of an enemy's capital held long enough opens the demand (docs/VASSALS.md, 7).
+      const mark = picking ? null : this.plateAt(ev);
+      if (mark?.due && this.h.demandClick) return this.h.demandClick(mark.city);
       // A tap on a plate's mark (a capital's star) shows its
       // tooltip, as a mouse's hover does, and nothing else.
       if (ev.pointerType === "touch" && this.plateAt(ev)) return this.hoverAt(ev);
@@ -368,6 +371,7 @@ export class MapView {
     this.overlay.hover = null;
     this.seaHover = null;
     this.plateHover = null;
+    this.canvas?.classList.remove("on-plate");
     this.planHover(false);
     this.hideTip();
     this.h.hover?.(null, null, null);
@@ -1357,6 +1361,7 @@ export class MapView {
     const same = key === (this.plateHover ?? null);
     if (!same) {
       this.plateHover = key;
+      this.canvas.classList.toggle("on-plate", !!hit?.due);
       this.overlay.hover = null;
       // The plot's preview (its tooltip, path and odds, loaded a moment later) gives way.
       if (key !== null) {

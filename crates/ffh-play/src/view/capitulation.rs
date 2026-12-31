@@ -1,5 +1,6 @@
 //! Forced capitulation on screen (docs/VASSALS.md, section 7; ffh_core::capitulation): Foreign
-//! affairs' line on an enemy's capital, and `Demand capitulation` with its refusal and question.
+//! affairs' line on an enemy's capital, `Demand capitulation` with its refusal and question, the map's
+//! mark on that capital ([`city`]), and the prompt once the demand is due ([`due`]).
 
 use ffh_core::capitulation::{CapitalHold, CapitulationBar};
 use ffh_core::game::Game;
@@ -64,6 +65,72 @@ fn question(g: &Game, h: PlayerId, t: TeamId) -> Vec<String> {
     };
     v.push("The war ends.".to_string());
     v
+}
+
+/// The view's `hold` of city `c`: an enemy's capital of the war with the human (docs/VASSALS.md,
+/// section 7), for the map's mark: `{team, state, turns, need, title, lines, calc}`, null for any other
+/// city. `state`: `target` (not held), `held`, `paused` (held, and invested) or `due`.
+pub fn city(g: &Game, h: PlayerId, c: CityId) -> Json {
+    let us = g.players[h].team;
+    let plot = g.city_plot(c);
+    // (One city may be two enemies' capital of the war: the hold nearest its end.)
+    let Some((t, hd)) = g
+        .civ_team_ids()
+        .filter_map(|t| hold(g, us, t).filter(|x| x.plot == plot).map(|x| (t, x)))
+        .min_by_key(|&(t, x)| (!g.team_capitulation_due(t, us), x.need - x.turns))
+    else {
+        return Json::Null;
+    };
+    let due = g.team_capitulation_due(t, us);
+    let state = match hd.city {
+        _ if due => "due",
+        None => "target",
+        Some(_) if hd.paused => "paused",
+        Some(_) => "held",
+    };
+    let turns = hd.turns.min(hd.need);
+    let mut lines = vec![match hd.city {
+        None => format!("Hold it {} turns to demand capitulation.", hd.need),
+        Some(_) => format!("Held: {turns} of {} turns.", hd.need),
+    }];
+    if due {
+        lines.push("They must capitulate if you demand it.".into());
+    } else if hd.paused {
+        lines.push("Paused while invested.".into());
+    }
+    lines.extend(needs(g, us, t));
+    let title = g.team_leader_player(t).map(|p| format!("Capital of the {} when the war began", g.player_get_civilization_short_description(p)));
+    crate::jobj! {
+        "team" => t, "state" => state, "turns" => turns, "need" => hd.need, "title" => title,
+        "lines" => Json::Arr(lines.into_iter().map(Json::from).collect()),
+        "calc" => Json::Arr(g.team_capitulation_need_calc(t).into_iter().map(Json::from).collect()),
+    }
+}
+
+/// A capitulation the human can demand now ([`crate::decision::Pending::capitulations`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Due {
+    pub team: TeamId,
+    /// The capital held.
+    pub city: CityId,
+    /// `You hold Vallus, the capital of the Bannor. They must capitulate if you demand it.`
+    pub text: String,
+    /// What the capitulation does ([`question`]).
+    pub lines: Vec<String>,
+}
+
+/// The capitulations `h` can demand now, by team.
+pub fn due(g: &Game, h: PlayerId) -> Vec<Due> {
+    let us = g.players[h].team;
+    g.civ_team_ids()
+        .filter(|&t| g.team_capitulation_due(t, us))
+        .filter_map(|t| {
+            let city = g.team_capital_hold(t, us)?.city?;
+            let civ = g.player_get_civilization_short_description(g.team_leader_player(t)?);
+            let text = format!("You hold {}, the capital of the {civ}. They must capitulate if you demand it.", crate::view::city_name(g, city));
+            Some(Due { team: t, city, text, lines: question(g, h, t) })
+        })
+        .collect()
 }
 
 /// Foreign affairs' `capitulation` of the row of team `t`: `{text, calc, demand}`, null when there

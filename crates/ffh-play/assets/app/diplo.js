@@ -25,7 +25,7 @@ import { infoTip, leaderTip, traitsText, partsList } from "./infotips.js";
 import { tip } from "./tips.js";
 import { calcText } from "./calc.js";
 import { run } from "./commands.js";
-import { openTroops, troopsLabel } from "./crusade.js";
+import { openTroops, teamLeader, troopsLabel } from "./crusade.js";
 import { openVassals } from "./vassals.js";
 import { leaderPortrait, playerPortrait, PORTRAIT } from "./portraits.js";
 import { keywordChips, chippedLine, remindersNode } from "./keywords.js";
@@ -353,6 +353,30 @@ async function demandCapitulation(p) {
     { label: "Cancel", value: null },
   ]);
   if (v) await run({ c: "demand_capitulation", team: p.team });
+}
+
+/** The prompt of a capitulation that can be demanded now (`pending.capitulations[]`): demand it, be
+ *  asked again next turn (`Later`), or not again while it stays due (`Fight on`). Also opened from the
+ *  capital's ribbon on the map. */
+export async function openCapitulation(due) {
+  const enemy = teamLeader(due.team);
+  const portrait = enemy ? playerPortrait(enemy.id, { size: PORTRAIT.medium }) : null;
+  const v = await openModal({
+    title: "Demand capitulation?",
+    body: h(
+      "div.crusade-call",
+      portrait ? h("figure.crusade-enemy", portrait, h("figcaption.dim", enemy.name)) : null,
+      h("div.crusade-call-text", h("p", due.text), h("ul", due.lines.map((t) => h("li", t)))),
+    ),
+    buttons: [
+      { label: "Demand capitulation", value: "demand", primary: true },
+      { label: "Later", value: null, title: "Asks again next turn." },
+      { label: "Fight on", value: "fight", title: "Does not ask again in this war. The demand stays on the city's ribbon and in Foreign affairs." },
+    ],
+    tag: "capitulation",
+  }).done;
+  if (v === "fight") S.fightOn.add(due.team);
+  if (v === "demand") await run({ c: "demand_capitulation", team: due.team });
 }
 
 /** Foreign affairs' `Declare a raid` (docs/RAIDS.md, 13.14): disabled with the refusal's reason
