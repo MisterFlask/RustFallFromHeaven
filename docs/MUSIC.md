@@ -3,7 +3,7 @@
 Enable **Music** in **Options → Sound** to hear **Morn Came and Went** on the title screen. It fades out
 with the menu. The title track is excluded from the game playlists and the piece selector.
 
-Open **Options → Sound → In game** to choose the **Electro swing mix** (default), **Instrumentals
+Open **Options → Sound → In-game music** to choose the **Electro swing mix** (default), **Instrumentals
 only**, one recording on repeat or a synthesized score. The mix starts with two instrumentals,
 then spaces the vocal songs out with more instrumental music. A previous choice, including any
 of the four synthesized pieces, is preserved. The volume and music switch apply to both screens.

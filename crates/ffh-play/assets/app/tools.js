@@ -13,7 +13,7 @@ import { openModal, closeTag } from "./modals.js";
 import { run, sending } from "./commands.js";
 import { rawRequest, loadScreen } from "./screens.js";
 import { plotIndex } from "./tiles.js";
-import { setRendererChoice } from "./look.js";
+import { rendererChoice, setRendererChoice } from "./look.js";
 import { orientChoice, setOrientChoice, orientOffered } from "./orient.js";
 import { music } from "./music.js";
 
@@ -31,7 +31,7 @@ export function openTools() {
         "div.tools",
         game && S.view?.achievements ? h("p.dim", "Reveal, the counter, autoplay, and spectating turn achievements off for the rest of this game.") : null,
         game ? item(st.reveal ? "Debug reveal: on" : "Debug reveal: off", "Show the whole map and every unit and city (marked DEBUG REVEAL)", () => setReveal(!st.reveal), { id: "tool-reveal" }) : null,
-        game ? item("Inspector…", "The rules engine's own data of a unit, group, city, plot, player, team, deal or info entry", () => openInspector(), { id: "tool-inspect" }) : null,
+        game ? item("Inspector…", "The rules engine's own data of a unit, group, city, tile, player, team, deal or info entry", () => openInspector(), { id: "tool-inspect" }) : null,
         game ? item(`Armageddon counter… (${me()?.armageddon ?? 0})`, "Set the Armageddon counter (0 to 100); the map's light and land follow it", () => openArmageddon(), { id: "tool-armageddon" }) : null,
         game ? item("AI autoplay…", "The AI plays your civilization for a number of turns", () => openAutoplay(), { id: "tool-autoplay" }) : null,
         game ? item(spectating() ? "Stop spectating" : "Spectate", "The AI plays every civilization, one turn at a time, with the whole map shown", () => (spectating() ? stopSpectating() : startSpectating()), { id: "tool-spectate" }) : null,
@@ -67,7 +67,7 @@ function quickPicks() {
     if (g !== undefined && g !== null) out.push(["group", g, "its group"]);
     const city = [...S.cities.values()].find((c) => c.x === sel.x && c.y === sel.y && c.owner === me()?.player);
     if (city) out.push(["city", city.id, city.name]);
-    if (S.status?.reveal && S.map) out.push(["plot", plotIndex(S.map, sel.x, sel.y), `the plot (${sel.x}, ${sel.y})`]);
+    if (S.status?.reveal && S.map) out.push(["plot", plotIndex(S.map, sel.x, sel.y), `the tile (${sel.x}, ${sel.y})`]);
   }
   if (me()) {
     out.push(["player", me().player, "your player"]);
@@ -378,10 +378,10 @@ export async function openFlag(x, y) {
   const err = h("p.error");
   const waiting = h("p.dim", spect ? "Pausing after this turn…" : "");
   const m = openModal({
-    title: `Flag plot (${x}, ${y})`,
+    title: `Flag tile (${x}, ${y})`,
     tag: "flag",
     body: [
-      h("p", "Records this plot at this turn: the units and events here, the build, the game's settings and the commands that replay the turn with the AI's trace on."),
+      h("p", "Records this tile at this turn: the units and events here, the build, the game's settings and the commands that replay the turn with the AI's trace on."),
       h("p.dim", plotUnitsLine(x, y)),
       h("label.field", h("span", "Note"), note),
       waiting,
@@ -441,7 +441,7 @@ export function flagsView() {
   const intro = h(
     "p.dim",
     spectating() || observing()
-      ? "Flag play that looks wrong: click the plot, then “⚑ Flag this plot” (or press F over it). Each flag records what a developer needs to replay that turn."
+      ? "Flag play that looks wrong: click the tile, then “⚑ Flag this tile” (or press F over it). Each flag records what a developer needs to replay that turn."
       : "Flags record play that looks wrong while you watch the AI (Spectate, or a new game with “Spectate” ticked).",
   );
   if (!flags.length) return h("div.flags", intro);
@@ -617,9 +617,10 @@ export function openOptions() {
         "renderer",
         [
           ["hd2d", "HD-2D (default)", "Pixel-art sprites in a lit 3D world. Needs WebGL2 on a GPU."],
-          ["flat", "Flat (debug)", "The debugging renderer: no sprites, only colours, glyphs and labels."],
+          ["flat", "Flat (debug)", "The debugging renderer: no sprites, only colors, glyphs and labels."],
         ],
-        drawn === "iso" ? "hd2d" : drawn,
+        // (What was asked for, not `drawn`: the flat map stands in while the HD-2D map starts.)
+        (mv?.want?.mode ?? rendererChoice()) === "flat" ? "flat" : "hd2d",
         (val) => {
           // (The line is about the map drawn when the dialog opened.)
           standIn?.remove();
@@ -689,10 +690,11 @@ export function openOptions() {
         }),
         " Music",
       ),
-      h("label.toggle.options-volume", h("span", "In game"), piece),
+      h("div.toggle.options-volume", h("span", "Title music"), h("span.dim", "Morn Came and Went")),
+      h("label.toggle.options-volume", h("span", "In-game music"), piece),
       h("label.toggle.options-volume", h("span", "Volume"), volume),
     ),
-    can ? h("p.dim", "Title screen only · Morn Came and Went") : h("p.dim", "Music is not available in this browser."),
+    can ? null : h("p.dim", "Music is not available in this browser."),
   );
   // The debug tools: behind Options (the inspector, debug reveal, autoplay, spectate, take over,
   // the raw request).
@@ -817,7 +819,7 @@ export function spectatorBar() {
     pace,
     followSel ? h("span.dim.sp-label", " Follow ") : null,
     followSel,
-    h("button.small", { id: "spectate-flag", onclick: () => flagPrompt(), title: "Flag play that looks wrong: pick the plot [F over it]" }, "⚑", h("span.sp-label", " Flag")),
+    h("button.small", { id: "spectate-flag", onclick: () => flagPrompt(), title: "Flag play that looks wrong: pick the tile [F over it]" }, "⚑", h("span.sp-label", " Flag")),
     observed ? null : h("button.small", { id: "spectate-stop", onclick: stopSpectating, title: "Stop spectating (debug reveal goes back off)" }, "■", h("span.sp-label", " Stop")),
     h("span.dim#spectate-running", st.phase === "running" ? " playing…" : ""),
   );
@@ -832,7 +834,7 @@ export function flagPrompt() {
   }
   if (spect?.playing) pauseSpectating();
   pickingFlag = true;
-  toast("Click the plot to flag (Esc cancels).");
+  toast("Click the tile to flag (Esc cancels).");
 }
 
 /** A flag waits for its plot (the next map click). */

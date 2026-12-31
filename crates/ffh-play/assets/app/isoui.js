@@ -774,7 +774,7 @@ export function renderPennant(m) {
     h(
       "button.hd-pennant-btn",
       {
-        title: `${civ}${align ? ` · ${align}` : ""}${sub ? `\n${sub}` : ""}\nClick: Civics [F3] · Shift-click: centre on capital`,
+        title: `${civ}${align ? ` · ${align}` : ""}${sub ? `\n${sub}` : ""}\nClick: Civics [F3] · Shift-click: center on capital`,
         "aria-label": `${civ}${align ? `, ${align}` : ""}`,
         onclick: (ev) => {
           if (ev.shiftKey) {

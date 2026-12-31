@@ -1521,7 +1521,7 @@ function actionLabel(a) {
       return a.label;
     case "upgrade": {
       const u = info("UnitType", a.unit);
-      return `Upgrade: ${dname("UnitType", a.unit)} (${a.price ? `${a.price} gold` : "free"}${u ? `; ${ratingShort(u)}, ${u.moves} moves` : ""})`;
+      return `Upgrade: ${dname("UnitType", a.unit)} (${a.price ? `${a.price} gold` : "free"}${u ? `; ${ratingShort(u)}, ${u.moves} move${u.moves === 1 ? "" : "s"}` : ""})`;
     }
   }
   return a.kind;

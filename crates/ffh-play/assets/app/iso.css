@@ -607,7 +607,7 @@ html.iso .modal-head .info {
   font: 700 16px/18px var(--iso-font); color: var(--iso-gold); border: 2px solid #a86d1c; background: rgba(0, 0, 0, 0.35);
 }
 html.iso .modal-head .info:hover { color: #fff; border-color: #ffe58c; }
-html.iso .help-topics { border-right: 2px solid rgba(240, 180, 67, 0.35); }
+html.iso .help-topics { border-color: rgba(240, 180, 67, 0.35); }
 html.iso .help-group-name { color: var(--iso-gold); }
 html.iso .help-topic { color: var(--iso-ink); border: 2px solid transparent; }
 html.iso .help-topic:hover { border-color: #a86d1c; background: rgba(240, 180, 67, 0.08); }

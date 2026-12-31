@@ -16,7 +16,7 @@ import { addHelp } from "./help.js";
 
 addHelp({
   id: "vassals",
-  group: "Game options",
+  group: "Empire",
   title: "Vassals",
   body: () => [
     h("p", "Vassals are permanent AI subjects with no path to victory. Other civilizations treat you and your vassals as one diplomatic bloc: war, peace, raid wars, and open borders are negotiated through you alone."),
