@@ -249,7 +249,7 @@ async function shotsHold(browser, bin, saves) {
     await page.mouse.move(b.x, b.y);
     await until(() => page.evaluate((s) => !!document.querySelector(s), TIP[0]), "the crown's tooltip", 30000);
     await sleep(frame());
-    await page.screenshot({ path: path.join(OUT, "capital-crown.png"), clip: { x: Math.max(0, b.x - 150), y: Math.max(0, b.y - 100), width: 480, height: 270 }, timeout: 300000 });
+    await page.screenshot({ path: path.join(OUT, "capital-crown.png"), clip: { x: Math.max(0, b.x - 150), y: Math.max(0, b.y - 100), width: 600, height: 270 }, timeout: 300000 });
   });
   await onStage(
     browser,
