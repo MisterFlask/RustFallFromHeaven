@@ -17,7 +17,7 @@
 // `moments_next`, `moments` query).
 
 import * as api from "./api.js";
-import { S, dname, tname, teamName, tradeItemLabel, tradeRefusal, DUAL_ITEMS, me, scoreText, fairShareText, inForeignAffairs } from "./state.js";
+import { S, dname, tname, teamCivs, teamLeader, tradeItemLabel, tradeRefusal, DUAL_ITEMS, me, scoreText, fairShareText, inForeignAffairs } from "./state.js";
 import { h, errorText, typeIconOf } from "./dom.js";
 import { hd2dSkin, isoIcon, isoCivicIcon } from "./isoui.js";
 import { openModal, ask } from "./modals.js";
@@ -25,10 +25,10 @@ import { infoTip, leaderTip, traitsText, partsList } from "./infotips.js";
 import { tip } from "./tips.js";
 import { calcText } from "./calc.js";
 import { run } from "./commands.js";
-import { openTroops, teamLeader, troopsLabel } from "./crusade.js";
+import { openTroops, troopsLabel } from "./crusade.js";
 import { openVassals } from "./vassals.js";
-import { leaderPortrait, playerPortrait, PORTRAIT } from "./portraits.js";
-import { keywordChips, chippedLine, remindersNode } from "./keywords.js";
+import { leaderPortrait, playerPortrait, besideLeader, PORTRAIT } from "./portraits.js";
+import { keywordChips, chippedLine, chippedLines, remindersNode } from "./keywords.js";
 import { keywordReminders } from "./engagements.js";
 import { offersWar, offersRaid, relation as raidRelation, raidQuestion, warEscalates } from "./raid_war_view.js";
 import { KEYWORD as CB_KEYWORD, rowLines as cbRowLines, questionLines as cbQuestionLines, declaredOnYou } from "./casus_belli_view.js";
@@ -46,7 +46,13 @@ export async function openDiplomacy() {
     if (m.closed) return;
     const rows = r.players
       .filter(inForeignAffairs)
+      // The fallen last.
+      .sort((a, b) => b.alive - a.alive)
       .map((p) => {
+        const civ = dname("CivilizationType", p.civ);
+        const nameplate = (who) => h("td", { tip: leaderTip(p.leader, p.leader_now, p.name) }, h("div.leader-cell", leaderPortrait(p.leader, { size: PORTRAIT.medium }), h("div", h("b", p.name), h("div.dim", who))));
+        const row = { class: p.alive ? "" : "dead", "data-player": p.id, "data-realm": tname("CivilizationType", p.civ) };
+        if (!p.alive) return h("tr", row, nameplate(`${civ} · eliminated`), h("td.fallen", { colSpan: 5 }));
         // A raid war (docs/RAIDS.md, 13.14): the keyword's chip and its state line.
         const rel = raidRelation(p);
         const war = rel.kind === "raid" ? h("span.warn.raid-war", { "data-raid-war": p.team }, keywordChips(p.raid_war.reminders), h("span.raid-state", ` · ${rel.state}`)) : rel.kind === "war" ? h("span.warn", "war") : "peace";
@@ -60,40 +66,42 @@ export async function openDiplomacy() {
           p.our_master ? "your master" : null,
           !p.vassal_of_us && p.master !== null && p.master !== undefined ? `vassal of ${p.master_name ?? "another"}` : null,
         ].filter(Boolean);
-        const who = `${dname("CivilizationType", p.civ)} · team ${p.team}`;
-        const attitude = h("td.mood", { "data-mood": tname("AttitudeType", p.attitude), tip: p.attitude !== null ? () => attitudeTip(p) : null }, p.attitude !== null ? dname("AttitudeType", p.attitude) : "-");
+        // A team of several players (the Mercurians and their founder) names the others in it.
+        const allies = [...(p.team === me()?.team ? ["you"] : []), ...r.players.filter((q) => q.team === p.team && q.id !== p.id && q.alive).map((q) => q.name)];
+        const who = allies.length ? `${civ} · allied with ${new Intl.ListFormat("en").format(allies)}` : civ;
+        const attitude = h("td.mood", { "data-mood": tname("AttitudeType", p.attitude), tip: p.attitude !== null ? () => attitudeTip(p) : null }, p.attitude !== null ? h("span.calc", dname("AttitudeType", p.attitude)) : "–");
         // Your deals with them; one may be cancelled after its first turns (a peace treaty ends then).
         const deals = p.deals.map((d) => {
-          const text = `${d.we_give.map(tradeItemLabel).join(", ") || "nothing"} ⇄ ${d.they_give.map(tradeItemLabel).join(", ") || "nothing"} (since turn ${d.turn})`;
+          const text = `${d.we_give.map(tradeItemLabel).join(", ") || "nothing"} ⇄ ${d.they_give.map(tradeItemLabel).join(", ") || "nothing"}`;
           const peace = [...d.we_give, ...d.they_give].some((it) => tname("TradeableItem", it.item) === "TRADE_PEACE_TREATY");
           const action = d.cancelable
             ? h("button.link.small", { "data-cancel-deal": d.deal, onclick: () => cancelDeal(text, d.deal).then(load) }, "Cancel")
             : d.permanent
-              ? h("span", { "data-permanent": d.deal }, ` ${d.permanent}`)
+              ? h("span", { "data-permanent": d.deal, title: d.permanent }, "permanent")
               : d.cancel_in > 0
-                ? h("span", peace ? ` (ends in ${d.cancel_in} turns)` : ` (cancel in ${d.cancel_in} turns)`)
+                ? h("span", `${peace ? "ends" : "cancellable"} in ${d.cancel_in} turn${d.cancel_in === 1 ? "" : "s"}`)
                 : null;
-          return h("div", { "data-deal": d.deal }, text, " ", action);
+          return h("div", { "data-deal": d.deal }, text, h("div.deal-terms", `since turn ${d.turn}`, action ? [" · ", action] : null));
         });
-        const rivalVassal = p.alive && !p.vassal_of_us && p.master !== null && p.master !== undefined;
+        const rivalVassal = !p.vassal_of_us && p.master !== null && p.master !== undefined;
         return h(
           "tr",
-          { class: p.alive ? "" : "dead", "data-player": p.id, "data-realm": tname("CivilizationType", p.civ) },
-          h("td", { tip: leaderTip(p.leader, p.leader_now, p.name) }, h("div.leader-cell", leaderPortrait(p.leader, { size: PORTRAIT.medium }), h("div", h("b", p.name), h("div.dim", who)))),
+          row,
+          nameplate(who),
           h("td.relations", relation.flatMap((x, i) => (i ? [", ", x] : [x])), cbRowNodes(p), capitalLine(p), deals.length ? h("div.treaties.dim", deals) : null),
           attitude,
-          h("td.alignment", p.alignment !== null && p.alignment !== undefined ? dname("AlignmentType", p.alignment) : h("span.dim", "-"), h("div.dim", p.state_religion !== null && p.state_religion !== undefined ? dname("ReligionType", p.state_religion) : "no state religion")),
+          h("td.alignment", p.alignment !== null && p.alignment !== undefined ? dname("AlignmentType", p.alignment) : h("span.dim", "–"), h("div.dim", p.state_religion !== null && p.state_religion !== undefined ? dname("ReligionType", p.state_religion) : "no state religion")),
           h("td.num", h("span.score-label", "Score "), scoreText(p.score)),
           h(
             "td.actions",
-            p.alive && p.contact
+            p.contact
               ? h("button.small", { "data-trade": p.id, onclick: () => openTrade(p.id, p.name).then(load) }, "Trade…")
-              : p.crusade_host && p.alive
+              : p.crusade_host
                 ? h("span.dim", { title: "A crusade's Host fights its crusade only: see the Crusades advisor" }, "crusade")
                 : rivalVassal
                   ? h("span.dim", { title: `Diplomacy with a vassal goes through its master (${p.master_name})` }, `via ${p.master_name}`)
-                  : h("span.dim", !p.alive ? "dead" : "no contact"),
-            p.alive && p.vassal_of_us
+                  : h("span.dim", "no contact"),
+            p.vassal_of_us
               ? h("button.small", { "data-manage-vassal": p.id, onclick: () => openVassals().then(load) }, "Manage…")
               : null,
             p.capitulation?.demand ? demandButton(p, load) : null,
@@ -106,7 +114,7 @@ export async function openDiplomacy() {
     const you = my
       ? h(
           "p.dim",
-          `You: ${my.alignment !== null && my.alignment !== undefined ? dname("AlignmentType", my.alignment) : "no alignment"}, ${my.state_religion !== null && my.state_religion !== undefined ? `${dname("ReligionType", my.state_religion)} as state religion` : "no state religion"}; score ${scoreText(my.score)}${my.civs_alive ? ` (a fair share is ${fairShareText(my.civs_alive)})` : ""}. Point at an attitude to see its reasons.`,
+          `You: ${my.alignment !== null && my.alignment !== undefined ? dname("AlignmentType", my.alignment) : "no alignment"}, ${my.state_religion !== null && my.state_religion !== undefined ? `${dname("ReligionType", my.state_religion)} as state religion` : "no state religion"}; score ${scoreText(my.score)}${my.civs_alive ? ` (a fair share is ${fairShareText(my.civs_alive)})` : ""}.`,
         )
       : null;
     // Your own traits, in words: they change in a game, and you have no row in the table.
@@ -148,7 +156,7 @@ function attitudeTip(p) {
 /** The human's side of the conversation: Civ4's USER_DIPLO_* lines. */
 const SAY = {
   trade: "Let's make a deal…",
-  exit: "Farewell ... (Exit)",
+  exit: "Farewell.",
   warResponse: "So be it.",
 };
 
@@ -207,7 +215,7 @@ function offerIcon(item) {
   const art = {
     TRADE_GOLD: "gold", TRADE_GOLD_PER_TURN: "finance", TRADE_MAPS: "map", TRADE_CITIES: "cities",
     TRADE_EMBARGO: "cancel", TRADE_WAR: "attack", TRADE_VASSAL: "civics", TRADE_OPEN_BORDERS: "diplomacy",
-    TRADE_PEACE_TREATY: "diplomacy", TRADE_DEFENSIVE_PACT: "defense", TRADE_TECHNOLOGIES: "research",
+    TRADE_PEACE_TREATY: "diplomacy", TRADE_DEFENSIVE_PACT: "defense", TRADE_PEACE: "diplomacy", TRADE_PERMANENT_ALLIANCE: "diplomacy", TRADE_SURRENDER: "civics", TRADE_RELIGION: "religion", TRADE_TECHNOLOGIES: "research",
   };
   return art[type] ? isoIcon(art[type], { px: 18 }) : null;
 }
@@ -308,14 +316,15 @@ async function declareWar(p) {
   // not certain (defensive pacts, which you do not see); what it costs with them (the memory of a
   // declared war, which fades: `They remember it: attitude toward you -1 (fades).`, and the
   // vassals that remember it too). In a raid war, that it becomes a war.
-  const parties = warPartyLines(p.war_against, p.war_join).map((t) => h("p.war-parties", t));
-  const memory = p.war_memory ? h("p.caution.war-memory", p.war_memory) : null;
   const escalates = warEscalates(p);
-  // Casus belli (docs/RAIDS.md, section 14): its line, what the pacts do, and the keyword's chip.
-  const standing = cbQuestionLines(p).map((t) => h("p.casus-belli-line", t));
-  const chips = standing.length ? keywordChips(keywordReminders([CB_KEYWORD])) : null;
-  const body = [h("p", `Declare war on ${teamName(p.team)}?`), escalates ? h("p.war-escalates", escalates) : null, ...parties, ...standing, memory, chips ? h("div.decision-keywords", chips) : null].filter(Boolean);
-  const v = await ask("Declare war?", body, [
+  const lines = [
+    escalates ? h("li.war-escalates", escalates) : null,
+    ...warPartyLines(p.war_against, p.war_join).map((t) => h("li.war-parties", t)),
+    // Casus belli (docs/RAIDS.md, section 14): its line, the keyword as its chip, and what the pacts do.
+    ...chippedLines(cbQuestionLines(p), keywordReminders([CB_KEYWORD])).map((t) => h("li.casus-belli-line", t)),
+    p.war_memory ? h("li.caution.war-memory", p.war_memory) : null,
+  ].filter(Boolean);
+  const v = await ask(`Declare war on ${teamCivs(p.team)}?`, besideLeader(p.team, h("ul", lines)), [
     { label: "Declare war", value: true, primary: true, danger: true },
     { label: "Cancel", value: null },
   ]);
@@ -359,15 +368,9 @@ async function demandCapitulation(p) {
  *  asked again next turn (`Later`), or not again while it stays due (`Fight on`). Also opened from the
  *  capital's ribbon on the map. */
 export async function openCapitulation(due) {
-  const enemy = teamLeader(due.team);
-  const portrait = enemy ? playerPortrait(enemy.id, { size: PORTRAIT.medium }) : null;
   const v = await openModal({
     title: "Demand capitulation?",
-    body: h(
-      "div.crusade-call",
-      portrait ? h("figure.crusade-enemy", portrait, h("figcaption.dim", enemy.name)) : null,
-      h("div.crusade-call-text", h("p", due.text), h("ul", due.lines.map((t) => h("li", t)))),
-    ),
+    body: besideLeader(due.team, h("p", due.text), h("ul", due.lines.map((t) => h("li", t)))),
     buttons: [
       { label: "Demand capitulation", value: "demand", primary: true },
       { label: "Later", value: null, title: "Asks again next turn." },
@@ -396,22 +399,24 @@ function raidButton(p, load) {
   );
 }
 
-/** The question of `Declare a raid`: the head line, the lines of this declaration (who is
- *  drawn in, the pacts, what it costs with them), then the keyword's reminder in its own box,
+/** The question of `Declare a raid`: the lines of this declaration (who is drawn in, the pacts,
+ *  what it costs with them; the title says the head line), then the keyword's reminder in its own box,
  *  shown open (docs/PLAY_DESIGN.md 4.8: the rule is not restated in the lines). */
 async function declareRaid(p) {
   const r = p.raid_declare;
-  const [head, ...rest] = raidQuestion(r);
-  const body = [
-    h("p.raid-head", head),
-    ...rest.map((t) => h(t === r.memory ? "p.caution.war-memory" : t === r.drawn ? "p.war-parties" : "p", t)),
-    remindersNode(r.reminders),
-  ].filter(Boolean);
-  const v = await ask("Declare a raid?", body, [
+  const [, ...rest] = raidQuestion(r);
+  const lines = rest.map((t) => h(t === r.memory ? "li.caution.war-memory" : t === r.drawn ? "li.war-parties" : "li", t));
+  const body = [besideLeader(p.team, h("ul", lines)), remindersNode(r.reminders)].filter(Boolean);
+  const v = await ask(`Declare a raid on ${teamCivs(p.team)}?`, body, [
     { label: "Declare a raid", value: true, primary: true, danger: true },
     { label: "Cancel", value: null },
   ]);
   if (v) await run({ c: "declare_raid", team: p.team });
+}
+
+/** Why an item cannot be in the deal, under its name. */
+function whyLine(why) {
+  return why ? h("div.trade-why", `${why[0].toUpperCase()}${why.slice(1)}${/[.!?…"”]$/.test(why) ? "" : "."}`) : null;
 }
 
 /** Cancels a standing deal (`cancel_deal`), after asking. */
@@ -595,7 +600,7 @@ export async function openTrade(withPlayer, name = null, { opening = null } = {}
                   on ? "✓" : "+",
                 ),
                 offerIcon(it),
-                h("span", label, it.value_turns ? h("span.dim", " (lease)") : null),
+                h("span.trade-label", label, it.value_turns ? h("span.dim", " (lease)") : null, denied ? whyLine(why) : null),
                 on && isGold(it)
                   ? h("input.amount", {
                       type: "number",
@@ -610,7 +615,6 @@ export async function openTrade(withPlayer, name = null, { opening = null } = {}
                       },
                     })
                   : null,
-                denied ? h("span.dim", ` (${why})`) : null,
                 value,
               );
               return row;
@@ -650,9 +654,9 @@ export async function openTrade(withPlayer, name = null, { opening = null } = {}
           },
           on ? "✓" : "+",
         ),
-        h("span", on ? troopsLabel(deal.troops, t.troops?.lend.units) : lend ? "Troops: lend your units…" : "Troops: borrow theirs…"),
+        hd2dSkin() ? isoIcon("attack", { px: 18 }) : null,
+        h("span.trade-label", on ? troopsLabel(deal.troops, t.troops?.lend.units) : lend ? "Troops: lend your units…" : "Troops: borrow theirs…", denied ? whyLine(way.why_not) : null),
         on ? h("button.link.small", { "data-troops-edit": mapKey, onclick: edit }, "change") : null,
-        denied ? h("span.dim", ` (${way.why_not})`) : null,
       );
     };
     const atWar = h("p.warn", { title: "A deal makes peace, so it must hold the peace treaty (or a capitulation)." }, "You are at war.");

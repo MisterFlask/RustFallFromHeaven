@@ -551,8 +551,9 @@ body.bottom-closed #bottom-toggle { transform: rotate(180deg); }
 .modal-buttons { display: flex; gap: 8px; justify-content: flex-end; padding: 10px 14px; border-top: 1px solid var(--c-iron); flex-wrap: wrap; }
 .modal-buttons:empty { display: none; }
 .options { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
-button.option { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; text-align: left; padding: 6px 10px; gap: 2px; }
-button.option small { color: var(--dim); }
+button.option { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; text-align: left; padding: 6px 10px; gap: 2px; }
+button.option small { color: var(--dim); font-size: 13px; line-height: 17px; }
+.option-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; }
 button.option[data-promotion]:has(> .iso-sprite.figure) {
   display: grid; grid-template-columns: 76px minmax(0, 1fr); column-gap: 12px;
   align-items: center; justify-items: start;
@@ -707,8 +708,7 @@ button.build .cost { display: inline-flex; align-items: center; gap: 2px; white-
 .doom-entry .doom-tag { font-size: 0.88em; color: var(--dim); }
 .doom-entry.running .doom-tag, .doom-event-dialog .doom-tag, .doom-entry.failed .doom-tag { color: var(--warn); }
 .doom-entry.cleansed .doom-tag { color: var(--good); }
-.doom-place { white-space: nowrap; }
-.doom-place button { padding: 0; min-width: 0; margin: 0; }
+.doom-place { font-weight: 600; }
 .doom-act, .doom-risk { color: var(--warn); }
 .doom-risk.none { color: var(--dim); }
 .doom-results { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 8px; margin: 6px 0 0; font-size: 0.92em; }
@@ -846,7 +846,8 @@ table.scores { border-collapse: collapse; width: 100%; }
 table.scores th, table.scores td { text-align: left; padding: 3px 8px; border-bottom: 1px solid var(--line); }
 table.scores :is(th, td).num { text-align: right; }
 table.scores th { font-weight: normal; color: var(--dim); }
-table.scores tr.dead td { color: var(--dim); text-decoration: line-through; }
+table.scores tr.dead td { color: var(--dim); }
+table.scores tr.mine td { color: var(--em); }
 tr.clickable { cursor: pointer; }
 tr.clickable:hover td { background: var(--c-coal); }
 pre.report { white-space: pre-wrap; word-break: break-all; background: var(--c-void); border: 1px solid var(--line); padding: 8px; max-height: 40vh; overflow: auto; font-size: 12px; }
@@ -1482,6 +1483,8 @@ table.scores.diplo td { vertical-align: top; }
 .trade-item.on { border-color: var(--c-bone); background: var(--c-coal); }
 .trade-item > button { width: 26px; padding: 0; }
 /* The points the leader puts on an item (+ it gets, - it gives), and the deal's totals and answer. */
+.trade-label { flex: 1; min-width: 0; }
+.trade-why { color: var(--dim); font-size: 13px; line-height: 17px; }
 .trade-value { margin-left: auto; padding-left: 8px; flex: none; text-align: right; font-variant-numeric: tabular-nums; }
 .trade-value.plus { color: var(--good); }
 .trade-value.minus { color: var(--warn); }
@@ -1501,7 +1504,7 @@ blockquote.leader-says {
 }
 blockquote.leader-says::before { content: "\201C"; position: absolute; left: -2px; top: -14px; font-size: 40px; color: var(--frame); font-style: normal; }
 .modal.leader { width: min(620px, 100%); border-color: var(--c-bone); }
-.replies button.reply { flex-direction: row; align-items: center; font-style: italic; }
+.replies button.reply { flex-direction: row; align-items: center; justify-content: flex-start; font-style: italic; }
 .replies button.reply::before { content: "\2023"; margin-right: 8px; color: var(--frame); font-style: normal; }
 @media (max-width: 520px) {
   .leader-head { flex-direction: column; align-items: center; }
@@ -1518,20 +1521,19 @@ img.leader-portrait { display: block; flex: none; box-sizing: content-box; image
    the lendable units with their map figures (the HD-2D interface). */
 .crusade-call { display: flex; gap: 14px; align-items: flex-start; }
 .crusade-call-text { flex: 1; min-width: 0; }
+.crusade-call + .tip-reminders { margin-top: 10px; }
+.crusade-call-text ul { margin: 0; padding-left: 20px; }
+.crusade-call-text li + li { margin-top: 5px; }
 figure.crusade-enemy { margin: 4px 0 0; flex: none; text-align: center; }
 figure.crusade-enemy figcaption { font-size: 12px; margin-top: 2px; }
 .swatch.host-swatch { width: 10px; height: 10px; margin-right: 6px; }
 .lend-units label.check { display: flex; align-items: center; gap: 6px; }
 .modal.troops .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 14px; }
-.trade-item.troops > span { flex: 1; min-width: 0; }
 .trade-item.troops .link { margin-left: 4px; flex: none; width: auto; }
 table.crusades td { vertical-align: top; }
 table.crusades .crusade-name { white-space: normal; }
 .crusade-actions { margin-top: 6px; }
 .lend-units .iso-sprite, .lend-units .iso-icon { flex: none; }
-@media (max-width: 520px) {
-  .crusade-call { flex-direction: column; align-items: center; }
-}
 .vote-choice { display: flex; gap: 8px; align-items: center; }
 .decision-head { display: flex; gap: 12px; align-items: flex-start; }
 .decision-head .page-text { flex: 1; min-width: 0; }
@@ -1836,12 +1838,10 @@ details.save-more > summary { cursor: pointer; color: var(--dim); font-size: 13p
 details.save-more > summary:hover { color: var(--c-vellum); }
 details.save-more .save-rows { margin-left: 12px; }
 .save-root { font-size: 12px; margin-top: 10px; overflow-wrap: anywhere; }
-/* The game-over screen: your banner and the result, then the scores. */
+/* The game-over screen: your flag and the result, then the scores. */
 .over-head { display: flex; align-items: center; gap: 18px; margin: 6px 0 14px; }
 .over-head .banner { filter: drop-shadow(0 4px 0 var(--c-void)); }
-.over-title { font-size: 26px; color: var(--c-vellum); letter-spacing: 0.02em; }
-.game-over.won .over-title { color: var(--c-gold); text-shadow: 0 0 18px rgba(255, 182, 59, 0.35); }
-.over-result { color: var(--dim); margin-top: 4px; }
+.over-result { font-size: 18px; color: var(--em); text-wrap: balance; }
 table.scores th.num { text-align: right; }
 
 /* The new-game screen: the civilizations at the left; the chosen one's leader portrait, its
@@ -2109,7 +2109,7 @@ button.place-spell { padding: 0 6px; height: 20px; font-size: 12px; border-radiu
 }
 .kw-chip:hover, .kw-chip:focus-visible { border-color: var(--kw); outline: none; }
 /* The raid war (docs/RAIDS.md, 13.14): its chip inline with the line it begins or ends. */
-.raid-war .kw-chips, .raid-note .kw-chips, .raid-head .kw-chips { display: inline-flex; vertical-align: baseline; margin-top: 0; }
+.raid-war .kw-chips, .raid-note .kw-chips { display: inline-flex; vertical-align: baseline; margin-top: 0; }
 /* Casus belli (docs/RAIDS.md, section 14): the row's lines under the relation, the declaration's note. */
 .casus-belli-line .kw-chips, .casus-belli-note .kw-chips, .lending-note .kw-chips { display: inline-flex; vertical-align: baseline; margin-top: 0; }
 td > .casus-belli-line, td > .war-standing, td > .capital-hold { font-size: 0.92em; margin-top: 2px; }

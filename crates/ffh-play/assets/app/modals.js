@@ -12,14 +12,15 @@ import { optionNotes } from "./decision_view.js";
 const stack = [];
 
 // Illustrated headings for the full advisor screens. City, technology and audiences have
-// their own layouts. Keep quick decisions, confirmations and targeting prompts compact.
+// their own layouts. Keep quick decisions, confirmations and targeting prompts compact. (The end
+// of the game names its own: screens.js `gameOver`.)
 const SCENES = {
   cities: "town", governors: "town", specialty: "town",
   diplomacy: "court", civics: "court", vassals: "court", "form-vassal": "court", election: "court", vote: "court",
   finance: "harbor", "trade-screen": "harbor", seas: "harbor", sea: "harbor",
   religion: "temple", rituals: "temple", spells: "observatory",
   armies: "camp", muster: "camp", squads: "camp", crusades: "camp", crusade: "camp", troops: "camp",
-  "armageddon-screen": "eclipse",
+  "armageddon-screen": "eclipse", "doom-event": "eclipse",
   help: "observatory", achievements: "court", load: "charts", save: "charts", options: "charts", takeover: "charts",
 };
 
@@ -52,7 +53,7 @@ export function openTags() {
  *  cancels (a button without `onClick` whose value is null or undefined; the last such one), else
  *  to the dialog itself, so Enter (also the unit-cycle key) cannot confirm it. Returns `{el, close(value), setBody(nodes), done}`; `done`
  *  resolves with the value it closed with. */
-export function openModal({ title, body = [], buttons = [], dismissible = true, tag = null, wide = false, className = "", help = null, onEscape = null }) {
+export function openModal({ title, body = [], buttons = [], dismissible = true, tag = null, wide = false, className = "", help = null, scene = SCENES[tag], onEscape = null }) {
   if (tag) closeTag(tag);
   let resolve;
   const done = new Promise((r) => (resolve = r));
@@ -62,7 +63,7 @@ export function openModal({ title, body = [], buttons = [], dismissible = true, 
   const helpBtn = help ? h("button.info", { type: "button", title: helpLabel, "aria-label": helpLabel, "data-help": help, onclick: () => openHelp(help) }, "i") : null;
   const head = h("div.modal-head", h("h2", title ?? ""), helpBtn, dismissible ? h("button.close", { title: "Close (Esc)", "aria-label": "Close", onclick: () => m.close(null) }, "×") : null);
   const box = h(`div.modal${wide ? ".wide" : ""}`, { role: "dialog", "aria-modal": "true", "aria-label": title ?? "", class: className, "data-tag": tag }, head, bodyEl, btnRow);
-  if (Object.hasOwn(SCENES, tag)) box.dataset.scene = SCENES[tag];
+  if (scene) box.dataset.scene = scene;
   const backdrop = h("div.backdrop", box);
   const m = {
     el: box,
@@ -214,8 +215,7 @@ export function showDecision(d, answer) {
         // A long help (a free tech's) shows its first line and the whole text as the tooltip; the
         // rules behind a choice (`tip`) are in the tooltip alone.
         { disabled: !o.enabled, tip: optionTip(o), "data-option": i, onclick: () => send(i) },
-        h("span", o.label),
-        d.advisor === i ? h("span.badge", "advisor") : null,
+        d.advisor === i ? h("span.option-head", h("span", o.label), h("span.badge", "advisor's pick")) : h("span", o.label),
         // Why a disabled option is refused (a captured city's Form a vassal): first, in red; then its effect.
         optionNotes(o).map((n) => h(n.warn ? "small.warn.option-reason" : "small", markup(n.text))),
       ),
@@ -230,7 +230,7 @@ export function showDecision(d, answer) {
   m = openModal({
     title: d.title,
     body: [face ? h("div.decision-head", face, text) : text, chips, options, errorLine],
-    buttons: [{ label: "AI default", title: "The advisor's pick", onClick: () => send(null) }],
+    buttons: [{ label: "Advisor's pick", onClick: () => send(null) }],
     dismissible: false,
     tag: "decision",
     className: "decision",

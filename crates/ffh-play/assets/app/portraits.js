@@ -6,7 +6,7 @@
 // you, the take-control question, a vote's candidates and the new-game screen. A leader without a
 // portrait shows none.
 
-import { S, dname, tname, me } from "./state.js";
+import { S, dname, tname, me, teamLeader } from "./state.js";
 import { h } from "./dom.js";
 import { SPRITES } from "./iso/sprites.js";
 
@@ -65,4 +65,11 @@ export function teamPortrait(t, opts) {
 export function playerPortrait(p, opts) {
   const pl = S.players.get(p) ?? (me()?.player === p ? me() : null);
   return pl ? leaderPortrait(pl.leader, opts) : null;
+}
+
+/** A question about team `t`: its leader's face and name beside `nodes`. */
+export function besideLeader(t, ...nodes) {
+  const enemy = teamLeader(t);
+  const portrait = enemy ? playerPortrait(enemy.id, { size: PORTRAIT.medium }) : null;
+  return h("div.crusade-call", portrait ? h("figure.crusade-enemy", portrait, h("figcaption.dim", enemy.name)) : null, h("div.crusade-call-text", nodes));
 }

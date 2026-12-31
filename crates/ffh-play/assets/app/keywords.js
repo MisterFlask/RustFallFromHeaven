@@ -77,3 +77,8 @@ export function chippedLine(text, reminders) {
   const parts = splitKeyword(text, reminders[0].name);
   return parts ? [parts[0], chips, parts[2]] : [text, " ", chips];
 }
+
+/** Several lines, `chippedLine` for those that name the keyword and the others as they are. */
+export function chippedLines(lines, reminders) {
+  return lines.map((t) => (reminders?.length && splitKeyword(t, reminders[0].name) ? chippedLine(t, reminders) : t));
+}

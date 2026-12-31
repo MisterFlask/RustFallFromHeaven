@@ -14236,7 +14236,7 @@ TXT_KEY_VOTE_RESULTS	%s1_institution voting members have announced their decisio
 TXT_KEY_VOTE_SCREEN_EXIT_NOW	Exit Now
 TXT_KEY_VOTE_SCREEN_SAVE_NAME	Save Game Name
 TXT_KEY_VOTE_SCREEN_SAVE_NOW	Save Now
-TXT_KEY_VOTE_SECRETARY_GENERAL	Elect a Head Councilor-Can propose resolutions
+TXT_KEY_VOTE_SECRETARY_GENERAL	Elect a Head Councilor: can propose resolutions
 TXT_KEY_VOTE_SINGLE_CURRENCY	Single Currency: +1 route for every civilization
 TXT_KEY_VOTE_SLAVE_TRADE	Setup Slave Trade: Members can buy and sell slaves
 TXT_KEY_VOTE_SMUGGLING_RING	Setup Smuggling Ring: +1 route for every civilization, enables the Smugglers' Port building
