@@ -83,6 +83,17 @@ pub(crate) fn party_candidate(g: &Game, p: PlayerId) -> Option<ArmyId> {
     small_armies(g, p).into_iter().find(|&a| ready_at_home(g, p, a))
 }
 
+/// The same beside a war of conquest: only an army that war can spare. It belongs to no operation, is no
+/// commissioned army or main army (the one with a target size), and may leave where it stands
+/// (`raids::may_set_out`).
+pub(crate) fn spare_party(g: &Game, v: &mut View) -> Option<ArmyId> {
+    crate::campaign::plan(g, v);
+    small_armies(g, v.p).into_iter().filter(|&a| ready_at_home(g, v.p, a) && !g.armies[a].commissioned && g.armies[a].target_size == 0).find(|&a| {
+        let Some(grp) = g.armies[a].group else { return false };
+        v.campaign.op_of(grp).is_none() && g.group_get_head_unit(grp).is_some_and(|u| crate::raids::may_set_out(g, v, grp, u))
+    })
+}
+
 /// How far the raiding party looks for its plot, in turns of walking (`reach::Flood`'s count): the
 /// raid war's quiet window, `RAID_WAR_QUIET_TURNS` (docs/RAIDS.md, 13.8). A raid war declared on
 /// turn T with no squad of either side on the other's land ends at the end of turn T + quiet - 1;
@@ -128,6 +139,9 @@ pub(crate) fn parties(g: &Game, p: PlayerId) -> Vec<ArmyId> {
     if !crate::diplomacy::is_team_leader(g, p) || !g.team_ids().any(|o| g.team_raid_side(team, o) == RaidSide::Raider) {
         return Vec::new();
     }
+    // Beside a war of conquest only the parties already out: the armies at home are that war's
+    // (`diplomacy::declare_second_raid` sends the one). (A vassal's master decides for it, below.)
+    let conquest = !g.team_is_a_vassal(team) && g.team_ids().any(|o| o != team && g.team_is_alive(o) && !g.team_is_barbarian(o) && g.team_at_full_war(team, o));
     let mut left = g.team_raid_war_squads(team);
     let several = left > g.d.defines.raid_war_squads;
     let mut small = small_armies(g, p);
@@ -152,7 +166,9 @@ pub(crate) fn parties(g: &Game, p: PlayerId) -> Vec<ArmyId> {
         left = room;
     }
     let (mut out, home): (Vec<ArmyId>, Vec<ArmyId>) = small.into_iter().partition(|&a| out_raiding(g, team, a));
-    out.extend(home.into_iter().filter(|&a| ready_at_home(g, p, a)));
+    if !conquest {
+        out.extend(home.into_iter().filter(|&a| ready_at_home(g, p, a)));
+    }
     if !several {
         out.truncate(1);
     }
@@ -165,6 +181,13 @@ pub(crate) fn parties(g: &Game, p: PlayerId) -> Vec<ArmyId> {
         goes
     });
     out
+}
+
+/// The groups of player `p`'s raiding parties that are out: they play their raid before any other job
+/// ([`party_turn`]), so no operation or defence counts on them.
+pub(crate) fn groups_out(g: &Game, p: PlayerId) -> Vec<GroupId> {
+    let team = g.players[p].team;
+    parties(g, p).into_iter().filter(|&a| out_raiding(g, team, a)).filter_map(|a| g.armies[a].group).collect()
 }
 
 /// Whether group `grp` is one of player `p`'s raiding parties.
@@ -318,7 +341,12 @@ mod tests {
     /// Player 0's city on (3, 5) and player 1's on (12, 5) of the testkit's landmass, in a raid
     /// war declared by player 0; player 1 owns every plot within 2 of its city.
     fn raid_war_game() -> Game {
-        let mut g = crate::testkit::one_landmass_game(7);
+        raid_war_game_of(2)
+    }
+
+    /// [`raid_war_game`] with `players` players.
+    fn raid_war_game_of(players: usize) -> Game {
+        let mut g = crate::testkit::one_landmass_game_of(7, players);
         let (p0, p1) = (PlayerId(0), PlayerId(1));
         g.player_init_city(p0, 3, 5, true, true);
         g.player_init_city(p1, 12, 5, true, true);
@@ -396,6 +424,74 @@ mod tests {
         assert!(party_turn(&mut g, &mut v, grp, u));
         let (x, _) = g.map.xy(g.unit_plot(u));
         assert!(x > 3, "on its way to the raid enemy's countryside");
+    }
+
+    /// Beside a war of conquest no army at home becomes the party: only one sent out is, and it crosses.
+    #[test]
+    fn beside_a_war_of_conquest_only_an_army_sent_out_is_the_party() {
+        let mut g = raid_war_game_of(3);
+        let theirs = g.map.plot_xy(12, 5).and_then(|q| g.map.plots[q].plot_city).unwrap();
+        g.city_change_base_yield_rate(theirs, YieldType::YIELD_PRODUCTION, 10);
+        g.city_change_base_yield_rate(theirs, YieldType::YIELD_COMMERCE, 10);
+        let t = g.d.t::<UnitType>("UNIT_AXEMAN");
+        let u = g.player_init_unit(PlayerId(0), t, 3, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        let a = g.army_form(PlayerId(0), &[u]).unwrap();
+        g.player_army_sync(PlayerId(0));
+        let grp = g.armies[a].group.unwrap();
+        assert_eq!(party(&g, PlayerId(0)), Some(a));
+        // (The party's plot is chosen before the declaration closes the land to all others.)
+        let them = g.players[PlayerId(1)].team;
+        let mut v = View::new(&g, PlayerId(0));
+        let spot = crate::traits::raid_spot(&g, &mut v, grp, u, a, 20, &|g: &Game, _: &View, c: CityId| g.players[g.cities[c].owner].team == them).unwrap();
+        let us = g.players[PlayerId(0)].team;
+        let third = g.team_ids().find(|&o| o != us && o != g.players[PlayerId(1)].team && !g.team_is_barbarian(o) && g.team_is_alive(o)).unwrap();
+        g.team_meet(us, third, false);
+        g.team_declare_war(us, third, false, None);
+        assert!(party(&g, PlayerId(0)).is_none() && groups_out(&g, PlayerId(0)).is_empty(), "the army at home is the other war's");
+        let mut v = View::new(&g, PlayerId(0));
+        v.campaign.built = true;
+        assert_eq!(spare_party(&g, &mut v), Some(a), "no operation wants it");
+        crate::traits::raid_set_out(&mut g, &mut v, grp, u, spot);
+        assert_eq!(groups_out(&g, PlayerId(0)), vec![grp], "sent out, it is the party");
+        assert!(g.map.xy(g.unit_plot(u)).0 > 3, "and on its way");
+    }
+
+    /// A Raiders leader at war declares a raid war beside it when an army is to spare; nobody else does.
+    #[test]
+    fn a_raiders_leader_at_war_opens_a_raid_war_with_a_spare_army() {
+        for with_trait in [false, true] {
+            let mut g = raid_war_game_of(3);
+            let (p0, p1) = (PlayerId(0), PlayerId(1));
+            let raiders = g.d.t::<TraitType>("TRAIT_RAIDERS");
+            if g.players[p0].traits[raiders] != with_trait {
+                g.player_set_has_trait(p0, raiders, with_trait);
+            }
+            let theirs = g.map.plot_xy(12, 5).and_then(|q| g.map.plots[q].plot_city).unwrap();
+            g.city_change_base_yield_rate(theirs, YieldType::YIELD_PRODUCTION, 10);
+            g.city_change_base_yield_rate(theirs, YieldType::YIELD_COMMERCE, 10);
+            let (us, them) = (g.players[p0].team, g.players[p1].team);
+            g.team_make_peace(us, them, false);
+            g.teams[us].ai_at_peace_counter[them] = 50;
+            let third = g.team_ids().find(|&o| o != us && o != them && !g.team_is_barbarian(o) && g.team_is_alive(o)).unwrap();
+            g.team_meet(us, third, false);
+            g.team_declare_war(us, third, false, None);
+            // (Open borders: the search for a plot to raid from crosses no closed land.)
+            g.teams[us].open_borders[them] = true;
+            g.teams[them].open_borders[us] = true;
+            assert!(!crate::diplomacy::declare_second_raid(&mut g, p0), "no army to send");
+            // (Our land, near enough to theirs for the raid war's quiet window.)
+            let home = g.map.plot_xy(7, 5).unwrap();
+            g.plot_set_owner(home, Some(p0), false, false);
+            let t = g.d.t::<UnitType>("UNIT_AXEMAN");
+            let units: Vec<UnitId> = (0..2).map(|_| g.player_init_unit(p0, t, 7, 5, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
+            let a = g.army_form(p0, &units).unwrap();
+            g.player_army_sync(p0);
+            let grp = g.armies[a].group.unwrap();
+            assert_eq!(crate::diplomacy::declare_second_raid(&mut g, p0), with_trait);
+            assert_eq!(g.team_in_raid_war(us, them), with_trait);
+            assert_eq!(groups_out(&g, p0), if with_trait { vec![grp] } else { Vec::new() });
+            assert!(g.team_at_full_war(us, third));
+        }
     }
 
     /// The party sets out only for a countryside it has a way to: behind mountains it has not seen, it

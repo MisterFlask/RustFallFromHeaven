@@ -506,9 +506,10 @@ fn candidates(g: &Game, p: PlayerId, ops: &crate::campaign::Plan, flood: &mut cr
     // Soldiers already counted out of each city for this job (its last soldier stays; across the
     // jobs, `plan` counts them again).
     let mut drawn: BTreeMap<CityId, i32> = BTreeMap::new();
+    let raiding = crate::raid_wars::groups_out(g, p);
     for &grp in &g.players[p].groups {
         let Some(head) = g.group_get_head_unit(grp) else { continue };
-        if g.unit_is_cargo(head) || g.group_has_route_caravan(grp) || crate::doom_sites::is_squad(g, grp) {
+        if raiding.contains(&grp) || g.unit_is_cargo(head) || g.group_has_route_caravan(grp) || crate::doom_sites::is_squad(g, grp) {
             continue;
         }
         // A Held unit (the Tower of the Elements' guardians) goes nowhere, nor does its group.

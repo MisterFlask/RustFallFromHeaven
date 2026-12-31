@@ -1489,6 +1489,7 @@ docs/AI_ARCHITECTURE.md, "Build status", 3a):
    place of the peril rule for the cities it priced lost more cities where it held stacks back
    (docs/AI_LOG.md, "The military allocator's defence job, bounded");
 8. escort a settler that asks for one (single units);
+   (before it, a stack its operation has no use for raids another city near: docs/RAIDS.md, section 9);
 9. its siege operation (below), if the stack is committed to one: at war (or while preparing
    one) always; against a barbarian city once the force is gathered, or to step back from it;
    (after it, a vassal's Defend or Support waypoint, and a commissioned army's muster:
@@ -1498,7 +1499,8 @@ docs/AI_ARCHITECTURE.md, "Build status", 3a):
    lair destroys it; an empty enemy city at war within 2 turns is walked into, once switch `CAPTURE`);
 12. as a reserve (`reserves.rs`, "Reserves" below): relieve a besieged city of ours beyond the
     allocator's 5 turns, else cross to where the war is, else look for the enemy's cities;
-13. join a bigger stack within 3 turns, else at war the main army ("Armies" below), else raid the
+13. join a bigger stack within 3 turns, else at war the main army ("Armies" below), else walk to
+    raid an enemy city within 8 turns (docs/RAIDS.md, section 9), else raid the
     enemy city whose countryside it stands on ("Raids" below), else hold in the nearest city it has a
     way to, by land or in boats (`units::walk_to_a_city`, also for spare garrison units, waiting explorers, and idle
     workers and settlers; since 2026-12-23), or where it stands when there is none.
@@ -2674,7 +2676,8 @@ that passes the same bar as any target (`territory_target`) is declared war on. 
 the raid war (`diplomacy::escalate_raid`, `raid_war` / `escalates`). The treaty test does not
 apply to a team we are at war with. The peace logic (`want_peace`, `quiet_war`, the cash-out)
 already ran over every civilization at war with us, raid wars included. "One war at a time"
-counts a raid war, so neither side prepares a third war while it lasts.
+counts a raid war, so neither side prepares a third war while it lasts. (A Raiders leader may open a
+raid war beside a war of conquest: below.)
 
 **The raider's rule** (`diplomacy::declare_raid`). It is the smallest rule, in its own commit so
 that it can be dropped. It runs on the turns the war of expansion is considered, when no target
@@ -2695,6 +2698,19 @@ least, provided:
   choice of city and plot, a pure function, within the raid war's quiet window,
   `RAID_WAR_QUIET_TURNS` turns: `raid_wars::walk_turns`). The least liked such neighbour is
   chosen, and the party sets out the same turn (`raid_set_out`, `party` / `sets_out`).
+
+**A Raiders leader's raid war beside another war** (`diplomacy::declare_second_raid`, since 2026-12-31; why
+`second_front`). The same rule on the same turns, while at war, when:
+- no raid war is under way, no war is being prepared, Armageddon has not begun, and no city of ours is in peril;
+- a small army at home is to spare (`raid_wars::spare_party`): in no operation, not commissioned, not the main
+  army, and free to leave where it stands (`raids::may_set_out`);
+- the target is no vassal, and no stronger than us: it may answer with a war of its own.
+
+While the war of conquest lasts only an army already sent out is a raiding party (`raid_wars::parties`), and
+the operation's force and the defence allocator leave it out (`raid_wars::groups_out`).
+
+**Known limit:** at peace the search for a plot (`traits::raid_spot`) crosses no land closed to us, so both
+rules find targets mostly among neighbours with open borders.
 
 One army is the raiding party (`raid_wars::party`): the first small army on the enemy's land or
 on its way there (tagged by the walk, below), else the first at home that is free to set out
@@ -4331,7 +4347,7 @@ and Tolerant's kept conquests are decision overrides there):
 
 | trait | leaders | play |
 |---|---|---|
-| Raiders (pillaged gold +100%, Commando; since 2026-12-28 3 gold a kill and 4 squads in a raid war, for which it sends several raiding parties, `raid_wars::parties`) | Decius, Basium, Amelanchier, Hannah, Tasunke, Mahala, Weevil, Faeryl, Sallos | a stack no operation needs raids (docs/RAIDS.md, section 9): on a raidable enemy countryside it takes the Raid order (`raids::at_hold`); else it walks to the countryside within two turns of the enemy city (at war, not stripped) whose forecast take is largest, on a plot whose danger is under two thirds of its defense, two plots or more from the city where there is one, and takes the order on arrival; with no such city, to the best enemy improvement within two turns the rules let it pillage (fields are raided, not pillaged: docs/RAIDS.md, section 7), under the same danger test and not next to an enemy city. An army stack at war pillages the pillageable enemy improvement it stands on with one unit (taken out of the stack and back), before its orders when that costs no march (no operation needs the stack and no city of ours is in peril, or every unit has a move to spare) and after them while it holds; the land within two plots of the city our war operation is taking is spared (it is ours once the city falls). The generic AI pillages nothing; every AI army raids from its hold points (`raids.rs`). |
+| Raiders (pillaged gold +100%, Commando; since 2026-12-28 3 gold a kill and 4 squads in a raid war, for which it sends several raiding parties, `raid_wars::parties`) | Decius, Basium, Amelanchier, Hannah, Tasunke, Mahala, Weevil, Faeryl, Sallos | a stack no operation needs raids (docs/RAIDS.md, section 9): on a raidable enemy countryside it takes the Raid order (`raids::at_hold`); else it walks to the countryside within five turns of the enemy city (at war, not stripped) whose forecast take is largest, on a plot whose danger is under two thirds of its defense, two plots or more from the city where there is one, and takes the order on arrival; with no such city, to the best enemy improvement within two turns the rules let it pillage (fields are raided, not pillaged: docs/RAIDS.md, section 7), under the same danger test and not next to an enemy city. An army stack at war pillages the pillageable enemy improvement it stands on with one unit (taken out of the stack and back), before its orders when that costs no march (no operation needs the stack and no city of ours is in peril, or every unit has a move to spare) and after them while it holds; the land within two plots of the city our war operation is taking is spared (it is ours once the city falls). The generic AI pillages nothing; every AI army raids from its hold points (`raids.rs`). |
 | Spiritual (no anarchy) | Capria, Varn, Arendel, Jonas, Hyborem, Lethe | civics every 2 turns at two fifths of `empire::switch_gain` (others every 10 at all of it); keeping the state religion weighs 5 instead of 15 |
 | Arcane (+2 research in every city since 2026-12-27; +4 commerce on worked tiles with mana since 2026-12-28, which its city sites count; an Adept at the start of the game, in place of Potency, since 2026-12-28) | Thessa, Valledia, Dain, Tya, Perpentach, Faeryl, Tebryn | a caster corps of (cities + 2) / 3, or with Sorcery one for every four field units if more (once switch `MAGE_ARMY`), trained in the most productive city whose garrison holds, its Mage Guild first (`civs::casters_up_to`, the civilizations' unique casters' helper); research toward Sorcery once the economy's tier 2 is in (once switch `ARCANE_PATH`; "Spellcasting", "Magic civilizations") |
 | Summoner (since 2026-12-08 twice the summons, counted by `Game::unit_summon_count`; before, FFH2's summons +1 turn and Combat I, and from 2026-11-05 Summoner's Bond: +50% HP, attack, defence, magic and magic defence) | Keelyn, Tebryn, Os-Gabella, Malchavic, Hyborem | a bigger caster corps, (cities + 2) / 2, or with Sorcery one for every four field units if more, and the Arcane leaders' research path ("Magic civilizations"); research toward its Adepts (the techs the Adept and its Mage Guild need, Knowledge of the Ether: +1500 once researchable, +500 on the way); its casters value a summoning sphere (a mana sphere opening a summon any civilization may cast: Death I-III, Fire II-III, Air/Earth/Water III, ...) at 1.5x + 60, a temporary summon at 1.5x (it lasted a turn longer; 2026-11-05 to 2026-12-08 for its Bond; since, twice by its count), and raise lasting summons (Raise Skeleton) at peace too while the army is short of its peacetime target and a unit is affordable (others only at war); without a mana whose Mage-level spell summons a creature (Death: Spectre, Entropy: Pit Beast, Law: Einherjar, Ice: Ice Elemental; Keelyn's Balseraphs start with Mind, Chaos and Air), it goes for one first (once switch `SUMMON_MANA`, 2026-10-28): its node on our raw mana is worth 3000 more (`mana::node_value`, `traits::SUMMON_NODE`; nodes run 1000-3000), so research takes the node's tech first (and, until nodes stopped being built on 2026-11-29, the first node went to it); it is worth 20 more in a trade (two happy resources on `AI_bonusVal`'s scale: the AI pays its own valuation in gold); and its casters value the sphere's first promotion (Entropy I before Entropy II) like a summoning one |

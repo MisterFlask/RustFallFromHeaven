@@ -234,12 +234,24 @@ A rules change is not gated on the AI (CLAUDE.md, "AI changes"); what it does (`
   raiding that city ends the order (`raids::stop_raiding`) and besieges it.
 - **The Raiders trait** and the Doviello under any leader, whose raids also give research (`traits::raid`, a stack no operation needs): on a raidable countryside
   (a civilization's city at war, not stripped) it takes the order there; else it walks to the
-  countryside of the enemy city within two turns whose forecast share is largest (a plot whose
+  countryside of the enemy city within five turns (two for the Doviello without the trait) whose
+  forecast share is largest (a plot whose
   danger is under two thirds of the stack's defense and that holds no enemy unit it sees, two
   plots or more from the city where there is one), and takes the order on arrival (the same turn
   if it arrives, else on the next turn's call). With no such city (or no army), the old walk to the
   best enemy improvement within two turns, which `traits::pillage_target` now asks the rules
   about (`unit_can_pillage`, and no fields: a field with a road is not walked to for its road).
+- **Spare stacks of any leader** (since 2026-12-31; at war, on the same walk, `traits::raid_walk`). Neither
+  leaves a city of ours that a threat in sight endangers without it, nor a lifeboat city once Armageddon has
+  begun (`raids::may_set_out`; the Raiders' walk asks this too), and a vassal's go only when its master lets
+  it attack.
+  - **Past what its operation can use** (`raids::surplus_raid`, before the operation's own orders): a stack
+    marching or gathering against a city when the stacks nearer it already hold twice the force the city
+    needs, 6 units at least (`campaign::most_wanted`). It raids another city within 4 turns (6 for a
+    Raiders leader), and goes on with the operation when there is none. Once out it is called back only when the
+    others hold less than one and a half times the need. Not under an ending.
+  - **In no operation** (`raids::spare_raid`, after joining the main army, before the idle hold): a city
+    within 8 turns (12 for a Raiders leader).
 - No relief of a raided city beyond the defence against stacks on our land. The raid war, a war
   declared for raids, and what the AI does with it: section 13 and docs/AI.md, "Raid wars".
 

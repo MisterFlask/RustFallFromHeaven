@@ -812,6 +812,9 @@ pub enum JobKind {
     /// barbarian operation's gathered force, or a stack next to its town) before the waypoints
     /// and the hunt, and after the hunt for a barbarian operation's stack still gathering.
     Besiege,
+    /// A stack past what its operation has a use for raids another enemy city near
+    /// (`raids::surplus_raid`). Not in 6.1: as `KeepRaid`.
+    SurplusRaid,
     /// The master's Defend or Support waypoint ([`vassal_waypoint`]). Not in 6.1: section 6.5 has
     /// vassals read the jobs instead (a Defend waypoint as `DefendCity`); following the master's
     /// army (Support) has no kind there.
@@ -853,6 +856,9 @@ pub enum JobKind {
     /// At war, a stack with nothing else to do walks to the main army ([`to_main_army`]). Not in
     /// 6.1: as `Gather`.
     JoinMainArmy,
+    /// At war, a stack nothing above took walks to an enemy city's countryside and raids it
+    /// (`raids::spare_raid`). Not in 6.1: as `KeepRaid`.
+    SpareRaid,
     /// Nothing above took the stack: on an enemy city's countryside it takes the Raid order
     /// (`raids::at_hold`; [`raid_at_hold`]). Not in 6.1: as `KeepRaid`.
     RaidAtHold,
@@ -926,6 +932,10 @@ pub fn army(g: &mut Game, v: &mut View, mut grp: GroupId, mut u: UnitId) {
         if crate::wild_gates::act(g, v, grp, u) {
             break 'chain JobKind::WildGate;
         }
+        // (The stacks an operation has no use for raid on its way.)
+        if crate::raids::surplus_raid(g, v, grp, u) {
+            break 'chain JobKind::SurplusRaid;
+        }
         // War (or its preparation): the operation against the chosen enemy city; stacks close to
         // a barbarian target act on its operation before hunting.
         if crate::campaign::act(g, v, grp, u, true) {
@@ -972,6 +982,9 @@ pub fn army(g: &mut Game, v: &mut View, mut grp: GroupId, mut u: UnitId) {
         }
         if to_main_army(g, v, grp, here) {
             break 'chain JobKind::JoinMainArmy;
+        }
+        if crate::raids::spare_raid(g, v, grp, u) {
+            break 'chain JobKind::SpareRaid;
         }
         if raid_at_hold(g, v, grp, u, here) {
             break 'chain JobKind::RaidAtHold;

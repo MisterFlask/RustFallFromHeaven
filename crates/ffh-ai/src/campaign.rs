@@ -487,7 +487,7 @@ fn war_enemies(g: &Game, p: PlayerId) -> Vec<TeamId> {
 }
 
 /// A free team, or a vassal its master lets attack.
-fn may_attack(g: &Game, team: TeamId) -> bool {
+pub(crate) fn may_attack(g: &Game, team: TeamId) -> bool {
     !g.team_is_a_vassal(team) || g.teams[team].vassal_war_offense && g.teams[team].vassal_mandate != ffh_core::vassals::VassalMandate::Economy
 }
 
@@ -867,8 +867,9 @@ fn op_groups(g: &Game, p: PlayerId, cand: &Cand, need: i32, ways: &mut Ways) -> 
     let (tx, ty) = g.map.xy(tp);
     let area = g.map.plots[tp].area;
     let mut found: Vec<(i32, i32, GroupId)> = Vec::new();
+    let raiding = crate::raid_wars::groups_out(g, p);
     for &grp in &g.players[p].groups {
-        if !army_group(g, grp) {
+        if !army_group(g, grp) || raiding.contains(&grp) {
             continue;
         }
         let head = g.group_get_head_unit(grp).unwrap();
@@ -910,9 +911,15 @@ fn units_in(g: &Game, groups: &[(i32, GroupId)]) -> i32 {
     groups.iter().map(|&(_, grp)| stack_units(g, grp)).sum()
 }
 
+/// The units past which an operation against a city that needs `need` has a clear surplus: a second city
+/// takes it ([`split`]), else a raid (`raids::surplus_raid`).
+pub(crate) fn most_wanted(need: i32) -> i32 {
+    (2 * need).max(6)
+}
+
 /// The units of stack `grp` that count in an operation's force: all but the casters marching with
 /// it (`magic::spared_caster`).
-fn stack_units(g: &Game, grp: GroupId) -> i32 {
+pub(crate) fn stack_units(g: &Game, grp: GroupId) -> i32 {
     g.groups[grp].units.iter().filter(|&&u| !crate::magic::spared_caster(g, u)).count() as i32
 }
 
@@ -956,7 +963,7 @@ fn split(g: &Game, p: PlayerId, cand: &Cand, need: i32, groups: &[(i32, GroupId)
     }
     let size = |grp: GroupId| g.groups[grp].units.len() as i32;
     let far: Vec<Vec<GroupId>> = others.iter().zip(&comes).map(|(c, comes)| comes.iter().copied().filter(|&grp| ways.march(g, grp, c.city).map_or(true, |t| t >= longest_march(g, p, c))).collect()).collect();
-    let cap = (2 * need).max(6);
+    let cap = most_wanted(need);
     let tagged_to = |c: &Cand| -> i32 { groups.iter().filter(|&&(_, grp)| tagged(g, grp) == Some(c.plot)).map(|&(_, grp)| size(grp)).sum() };
     // The second operation under way (the other city the most of our stacks are ordered against).
     let running = (0..others.len()).filter(|&i| tagged_to(&others[i]) > 0).max_by_key(|&i| (tagged_to(&others[i]), std::cmp::Reverse(others[i].city)));

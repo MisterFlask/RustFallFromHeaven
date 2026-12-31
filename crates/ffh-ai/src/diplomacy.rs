@@ -626,8 +626,11 @@ pub fn manage(g: &mut Game, v: &View) {
         return;
     }
 
-    // One war at a time (a raid war counts).
+    // One war at a time (a raid war counts), but for a Raiders leader's raid war beside it.
     if !v.civ_enemies.is_empty() {
+        if turn >= 50 && (turn + p.0 as i32 * 3) % 5 == 0 && g.players[p].cities.len() >= 2 && !crate::grand_plan::ordered_peace(g, p) {
+            declare_second_raid(g, p);
+        }
         return;
     }
     // A probe's wars (probes.rs): its own targets and declarations, or none.
@@ -798,6 +801,32 @@ fn declare_raid(g: &mut Game, p: PlayerId) -> bool {
         return false;
     }
     let Some(party) = crate::raid_wars::party_candidate(g, p) else { return false };
+    let mut fv = crate::view::View::new(g, p);
+    raid_with(g, p, &mut fv, party, why, i32::MAX)
+}
+
+/// The same rule beside a war of conquest, for a Raiders leader only (docs/AI.md, "Raid wars"): with no
+/// raid war under way, no Armageddon, none of our cities in peril, and an army the war can spare
+/// (`raid_wars::spare_party`). Not on a civilization stronger than us, nor a vassal (its master would come
+/// too): the raided side may turn the raid war into a war. True if it declared.
+pub(crate) fn declare_second_raid(g: &mut Game, p: PlayerId) -> bool {
+    let team = g.players[p].team;
+    if !crate::traits::has(g, p, crate::traits::Trait::Raiders) || crate::ending::under_an_ending(g) || g.team_ids().any(|o| g.team_in_raid_war(team, o)) {
+        return false;
+    }
+    let mut fv = crate::view::View::new(g, p);
+    if !fv.peril.is_empty() {
+        return false;
+    }
+    let Some(party) = crate::raid_wars::spare_party(g, &mut fv) else { return false };
+    let power = g.team_get_power(team, true);
+    raid_with(g, p, &mut fv, party, "second_front", power)
+}
+
+/// Declares a raid war for army `party` on the least liked neighbour of at most `power` that
+/// [`declare_raid`] describes, and sends the party. True if it declared.
+fn raid_with(g: &mut Game, p: PlayerId, fv: &mut crate::view::View, party: ArmyId, why: &'static str, power: i32) -> bool {
+    let team = g.players[p].team;
     let mut cands: Vec<(i32, PlayerId)> = Vec::new();
     for q in g.player_ids() {
         let ot = g.players[q].team;
@@ -808,6 +837,9 @@ fn declare_raid(g: &mut Game, p: PlayerId) -> bool {
             continue;
         }
         if g.teams[team].vassal[ot] || g.teams[ot].vassal[team] {
+            continue;
+        }
+        if power < i32::MAX && (g.team_is_a_vassal(ot) || g.team_get_power(ot, true) > power) {
             continue;
         }
         // Peace treaties hold for a while.
@@ -830,17 +862,16 @@ fn declare_raid(g: &mut Game, p: PlayerId) -> bool {
     cands.sort();
     let Some(grp) = g.armies[party].group else { return false };
     let Some(u) = g.group_get_head_unit(grp) else { return false };
-    let mut fv = crate::view::View::new(g, p);
     for (rel, q) in cands {
         let ot = g.players[q].team;
         let theirs = move |g: &Game, _: &crate::view::View, c: CityId| g.cities.contains(c) && g.players[g.cities[c].owner].team == ot;
-        let Some(spot) = crate::traits::raid_spot(g, &mut fv, grp, u, party, crate::raid_wars::walk_turns(g), &theirs) else { continue };
+        let Some(spot) = crate::traits::raid_spot(g, fv, grp, u, party, crate::raid_wars::walk_turns(g), &theirs) else { continue };
         crate::trace!(g, p, "raid war: declares a raid on team {:?} ({}, relation {}, party {:?} to {:?}, {} turns)", ot, why, rel, party, g.map.xy(spot.plot), spot.turns);
         g.tel_decision(p, "raid_war", "declares", why, rel as i64, String::new);
         g.team_declare_raid(team, ot, true);
         if g.groups.contains(grp) && g.units.contains(u) {
             g.tel_decision(p, "raid_war", "party", "sets_out", 1, String::new);
-            crate::traits::raid_set_out(g, &mut fv, grp, u, spot);
+            crate::traits::raid_set_out(g, fv, grp, u, spot);
         }
         return true;
     }

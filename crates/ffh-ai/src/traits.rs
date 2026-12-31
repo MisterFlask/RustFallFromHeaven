@@ -209,15 +209,20 @@ pub fn after_army(g: &mut Game, v: &View, grp: GroupId) {
     }
 }
 
+/// How far a Raiders leader's stack looks for a city to raid, in turns of walking.
+const RAIDERS_TURNS: i32 = 5;
+/// The same for a civilization that plunders research, under another leader.
+const PLUNDER_TURNS: i32 = 2;
+
 /// A Raiders stack that no operation needs, at war, raids (docs/RAIDS.md, section 9): an army on
 /// the countryside of a city it may raid takes the Raid order there (`raids::at_hold`); else it
-/// walks to the countryside within two turns of the enemy city whose forecast take is largest
+/// walks to the countryside within [`RAIDERS_TURNS`] of the enemy city whose forecast take is largest
 /// (not stripped; a plot where the danger is well under the stack's defense, two plots or more
 /// from the city where there is one, since garrisons are not in the danger map), and takes the
 /// order on arrival. With no such city, the enemy improvement within two turns that is worth most
 /// and that the rules let it pillage (no fields), on a plot with the same danger test and no
 /// enemy city next door. True if the stack acted. A civilization that plunders research (the
-/// Doviello, `plunder_research_percent`) raids so under any leader.
+/// Doviello, `plunder_research_percent`) raids so under any leader, within [`PLUNDER_TURNS`].
 pub fn raid(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     let plunders = g.player_get_civilization_type(v.p).is_some_and(|c| g.d.civilizations[c].plunder_research_percent > 0);
     if !(plunders || has(g, v.p, Trait::Raiders)) || v.civ_enemies.is_empty() {
@@ -227,7 +232,9 @@ pub fn raid(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     if v.campaign.op_of(grp).is_some() {
         return false;
     }
-    if raid_walk(g, v, grp, u, 2, &|g: &Game, v: &View, c: CityId| crate::raids::raidable(g, v, c)) {
+    // (Further off, only a stack nothing else wants: `raids::spare_raid`.)
+    let turns = if has(g, v.p, Trait::Raiders) { RAIDERS_TURNS } else { PLUNDER_TURNS };
+    if crate::raids::may_set_out(g, v, grp, u) && raid_walk(g, v, grp, u, turns, &|g: &Game, v: &View, c: CityId| crate::raids::raidable(g, v, c)) {
         return true;
     }
     let here = g.unit_plot(u);
@@ -342,7 +349,10 @@ pub(crate) fn raid_spot_tag(g: &Game, grp: GroupId) -> Option<PlotIdx> {
 
 /// The stack walks to `spot`, and takes the Raid order there if it arrives this turn.
 pub(crate) fn raid_set_out(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, spot: RaidSpot) {
-    crate::trace!(g, v.p, "raiders: stack {:?} goes to raid {} from {:?} (+{} gold a turn)", grp, g.d.text.name(&g.cities[spot.city].name), g.map.xy(spot.plot), spot.gold);
+    crate::trace!(g, v.p, "raiders: stack {:?} at {:?} goes to raid {} from {:?} ({} turns, +{} gold a turn)", grp, g.map.xy(g.unit_plot(u)), g.d.text.name(&g.cities[spot.city].name), g.map.xy(spot.plot), spot.turns, spot.gold);
+    // (The tag first: in a raid war beside another war it is what makes the stack a party, which the
+    // enemy's closed land lets in, `raid_wars::parties`.)
+    raid_tag(g, grp, spot.plot);
     move_to(g, grp, spot.plot, 0);
     raid_tag(g, grp, spot.plot);
     // There this turn: the order now (the guard's forecast needs it standing there).

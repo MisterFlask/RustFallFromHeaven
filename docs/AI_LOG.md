@@ -21,6 +21,33 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## Spare armies raid (2026-12-31, kept)
+
+The owner asked why civilizations raid so little, and for three changes: every AI at war sends spare armies to
+raid, Raiders leaders look further, and Raiders leaders may open a raid war beside another war. The rules are
+in docs/RAIDS.md, section 9, and docs/AI.md, "Raid wars".
+
+**Where the spare armies were.** The first version sent only stacks in no operation, within 3 turns: 1 such
+raid in 9 games. Of the army-turns that reach the end of the job chain nearly all are at peace; those at war stand
+far from the enemy (8 and 12 turns: 14 army-turns in 9 games). The idle force is inside the operations: of
+the army-turns marching on or gathering against a city at war, about a third (2,174 of 6,747) stood behind
+stacks that already held one and a half times the force the city needs or more, 1,001 of them within 6 turns of another raidable
+city. So the surplus of an operation raids (`raids::surplus_raid`). Called back at each step of the operation it
+raided little; it now stays out until the others hold less than one and a half times the need.
+
+**Measured** (9 games of 7 civilizations to turn 200, the same seeds and civilizations; per civilization, before -> after):
+
+| | raids started | raid turns that paid | raid gold | cities lost to civilizations | to barbarians |
+|---|---|---|---|---|---|
+| ordinary leaders (48) | 1.6 -> 3.0 | 2.8 -> 4.1 | 35 -> 46 | 3.1 -> 2.3 | 0.35 -> 0.38 |
+| Raiders leaders (12) | 2.5 -> 2.8 | 5.4 -> 5.7 | 132 -> 128 | 3.5 -> 2.4 | 0.08 -> 0 |
+| the Doviello (3) | 5.3 -> 3.0 | 8.3 -> 5.3 | 189 -> 183 | 1.3 -> 1.0 | 0 -> 0 |
+
+`SurplusRaid` took 497 army-turns, `SpareRaid` 10, and 4 raid wars were opened beside another war. Cities taken by
+civilizations fell from 201 to 144; nine games cannot say whether the raids take force from conquest or this
+is chance. **To watch:** that, and the Raiders leaders, who gained nothing measurable. Raid gold is small whoever
+raids: more raids alone do not make it matter.
+
 ## The Sidar fade, and their killed return (2026-12-31; rules, kept)
 
 The owner's request after the leader censuses (docs/PORTING.md, "The Sidar are ghosts"). The rules do the
