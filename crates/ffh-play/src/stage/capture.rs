@@ -14,6 +14,7 @@
 //! - `capitulate-puppet`: the human knows Code of Laws and has a vassal of the AI's civilization
 //!   (the puppet), and has held the AI's capital long enough to demand its capitulation: its
 //!   cities then pass to the puppet.
+//! - `capital-target`: the human knows Code of Laws and the ground round the AI's capital, at war.
 //! - `capital-held`, `capital-due`: the human knows Code of Laws and has held the AI's capital for
 //!   three turns, or long enough.
 
@@ -143,6 +144,17 @@ pub fn capture_vassal(dir: &Path, kind: &str) -> Result<Json, String> {
             g.team_set_has_tech(my, d.t::<TechType>("TECH_CODE_OF_LAWS"), true, Some(h), false, false);
             hold_capital(g, h, enemy, None)?;
             g.player_kill_units(enemy);
+        }
+        "capital-target" => {
+            g.team_set_has_tech(my, d.t::<TechType>("TECH_CODE_OF_LAWS"), true, Some(h), false, false);
+            let (cx, cy) = g.map.xy(g.team_capital_hold(their, my).ok_or("no war capital")?.plot);
+            for dx in -3..=3 {
+                for dy in -3..=3 {
+                    if let Some(q) = g.plot_xy(cx, cy, dx, dy) {
+                        g.plot_set_revealed(q, my, true, false, None, false);
+                    }
+                }
+            }
         }
         "capital-held" | "capital-due" => {
             g.team_set_has_tech(my, d.t::<TechType>("TECH_CODE_OF_LAWS"), true, Some(h), false, false);

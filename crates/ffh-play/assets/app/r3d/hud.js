@@ -20,7 +20,7 @@ import { tradeLines, tradeShown } from "../trade.js";
 import { stackWear, drawWearPip, drawHarbourMark, harbourMark } from "../sea.js";
 import { outpostTag } from "../lanes.js";
 import { drawMarksR3d } from "../marks.js";
-import { holdHit, holdMark, starHit, winterHit, wonderHit } from "../plates.js";
+import { holdHit, holdMark, holdsCapital, starHit, winterHit, wonderHit } from "../plates.js";
 import { forceShort, stackForce, viewForces } from "../stacks.js";
 import { CARDS, RESOURCES } from "./hd2d/art/index.js";
 import { ISO_TABLES } from "../iso.js";
@@ -200,17 +200,6 @@ function roundRect(g, x, y, w, h, r) {
   g.arcTo(x + w, y + h, x, y + h, r);
   g.arcTo(x, y + h, x, y, r);
   g.arcTo(x, y, x + w, y, r);
-  g.closePath();
-}
-
-function star(g, cx, cy, ro, ri) {
-  g.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const r = i % 2 ? ri : ro;
-    const a = (Math.PI / 5) * i - Math.PI / 2;
-    const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
-    i ? g.lineTo(x, y) : g.moveTo(x, y);
-  }
   g.closePath();
 }
 
@@ -439,7 +428,7 @@ function drawHudParts(r3d, cam) {
       feet.set(id, Math.max(feet.get(id) ?? -Infinity, stackFoot(r3d, cam, s)));
     }
   }
-  // City plates sit above counters and below stack badges. The capital star and the
+  // City plates sit above counters and below stack badges. The capital's crown and the
   // ribbons use the same position for drawing and hit testing (MapView.plateAt).
   const plateHits = [];
   r3d.plateHits = plateHits;
@@ -567,15 +556,15 @@ function drawHudParts(r3d, cam) {
       }
       g.globalAlpha = seen ? 1 : 0.7;
     }
-    if (city.capital) {
-      labels.add([x, y - fs, x + sizeR * 2 + 2, y]);
-      g.fillStyle = "#ffd75a";
-      g.strokeStyle = "rgba(20,14,8,0.8)";
-      g.lineWidth = 1;
-      star(g, x + sizeR + 1, y - fs * 0.35, fs * 0.42, fs * 0.18);
-      g.fill();
-      g.stroke();
-      plateHits.push(starHit(city, x + sizeR + 1, y - fs * 0.35, fs * 0.42));
+    // A capital's crown on the plate's left end; an enemy's capital of the war wears one also after its
+    // Palace moved away (docs/VASSALS.md, section 7), until the hold's ribbon has it.
+    if (city.capital || city.hold?.state === "target") {
+      const cw = crownWidth(fs);
+      const cx = x + sizeR + 1;
+      const foot = y + 2;
+      labels.add([cx - cw / 2, foot - cw * 0.72, cx + cw / 2, foot]);
+      crown(g, cx - cw / 2, foot, cw, "#ffd75a", "rgba(20,14,8,0.9)");
+      plateHits.push(starHit(city, cx, foot - cw * 0.36, cw / 2));
     }
     // The Wonder the city holds (docs/CARDS.md, section 1): a distinct golden ribbon above
     // the city plate so barbarian strongholds and the cities that hold one stand out immediately on
@@ -584,7 +573,7 @@ function drawHudParts(r3d, cam) {
     let ribbonY = y - above;
     // An enemy's capital of the war (docs/VASSALS.md, section 7): the turns held towards its
     // capitulation, or the demand.
-    if (city.hold) {
+    if (holdsCapital(city)) {
       plateHits.push(holdHit(city, ...holdRibbon(g, p.x, ribbonY, wfs, city.hold, ts < 36, labels)));
       ribbonY += wfs + 7 + RIBBON_GAP;
     }
@@ -953,8 +942,11 @@ const HOLD_DUE_RIBBON = { glow: "rgba(214, 150, 255, 1)", top: "rgba(134, 72, 19
 /** The gap between two ribbons over one plate. */
 const RIBBON_GAP = 3;
 
-/** A crown `w` wide with its foot on `y1`, its left end at `x`, in `colour`. */
-function crown(g, x, y1, w, colour) {
+/** The width of a capital's crown on a plate of `fs` px letters. */
+const crownWidth = (fs) => Math.round(fs * 1.45);
+
+/** A crown `w` wide with its foot on `y1`, its left end at `x`, in `colour`, outlined in `rim`. */
+function crown(g, x, y1, w, colour, rim = null) {
   const h = w * 0.72;
   g.beginPath();
   g.moveTo(x + w * 0.1, y1);
@@ -965,6 +957,12 @@ function crown(g, x, y1, w, colour) {
   g.lineTo(x + w, y1 - h * 0.8);
   g.lineTo(x + w * 0.9, y1);
   g.closePath();
+  if (rim) {
+    g.lineJoin = "round";
+    g.lineWidth = 3;
+    g.strokeStyle = rim;
+    g.stroke();
+  }
   g.fillStyle = colour;
   g.fill();
 }
@@ -1044,13 +1042,14 @@ const PIP_ROOM = (fs) => 3 + Math.max(7, fs * 0.72) + 1;
 
 /** Height of the nameplate, its marks and the lowest safe line for the whole group: a ribbon each
  *  for its Wonder, the Endless Winter and the hold of an enemy's capital.
- *  The capital star rises 0.35 em above the plate with a 0.42 em radius. With `roof` (the top of a
+ *  The capital's crown stands on the plate. With `roof` (the top of a
  *  painted town on screen) the plate stands over it. */
 export function cityPlateLayout(city, fs, desired, feet, roof) {
   const h = fs + 8;
-  const ribbons = (city.wonder == null ? 0 : 1) + (city.winter ? 1 : 0) + (city.hold ? 1 : 0);
+  const ribbons = (city.wonder == null ? 0 : 1) + (city.winter ? 1 : 0) + (holdsCapital(city) ? 1 : 0);
+  const crowned = city.capital || city.hold?.state === "target";
   const wfs = !ribbons ? 0 : Math.max(9, Math.min(13, Math.round(fs * 0.86)));
-  const above = wfs ? (wfs + 7) * ribbons + RIBBON_GAP * (ribbons - 1) + (city.capital ? Math.max(6, Math.round(fs * 0.48)) : 4) : city.capital ? fs * 0.77 : 0;
+  const above = wfs ? (wfs + 7) * ribbons + RIBBON_GAP * (ribbons - 1) + (crowned ? crownWidth(fs) * 0.72 : 4) : crowned ? crownWidth(fs) * 0.72 : 0;
   // (Over the roofs the guard pips hang under the plate: `PIP_ROOM` is theirs.)
   const centre = roof != null ? roof - 2 - PIP_ROOM(fs) - h / 2 : feet == null ? desired : Math.max(desired, feet + 2 + above + h / 2);
   return { h, wfs, above, centre };

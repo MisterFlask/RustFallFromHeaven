@@ -21,7 +21,8 @@
 //   capital-due.png       capital-due: the same, long enough: Demand capitulation
 //   demand.png            the same: its question
 //   hold-map.png          capital-held: the city's ribbon on the map, three turns held
-//   hold-target.png, hold-paused.png  the ribbon's other states (set on the page)
+//   hold-paused.png       the same, paused (set on the page)
+//   capital-crown.png     capital-target: the crown of an enemy's capital and its tooltip
 //   hold-due.png          capital-due: the ribbon, the demand due
 //   prompt.png            the same: the prompt that opens by itself
 
@@ -212,19 +213,19 @@ async function shotsCapitulate(browser, bin, saves) {
 
 // ---- `capital-held`, `capital-due`: the row of an enemy whose capital you hold (section 7) ----
 /** The ribbon of the held capital on the map, centred; its box in the page. */
-async function holdRibbon(page, name) {
+async function holdRibbon(page, name, kind = "hold") {
   const at = await page.evaluate(() => {
     const c = [...window.ffh.S.cities.values()].find((c) => c.hold);
     return [c.x, c.y];
   });
   await page.mouse.move(4, 4);
   await plotPos(page, ...at);
-  const b = await page.evaluate(() => {
+  const b = await page.evaluate((kind) => {
     const m = window.ffh.mapView;
-    const b = m.r3d.plateHits.find((b) => b.kind === "hold");
+    const b = m.r3d.plateHits.find((b) => b.kind === kind && window.ffh.S.cities.get(b.city).hold);
     const r = document.querySelector("canvas.map").getBoundingClientRect();
     return { x: (b.x0 + b.x1) / 2 + r.left, y: (b.y0 + b.y1) / 2 + r.top };
-  });
+  }, kind);
   const x = Math.max(0, Math.round(b.x - 190));
   const y = Math.max(0, Math.round(b.y - 70));
   await page.screenshot({ path: path.join(OUT, name), clip: { x, y, width: 380, height: 230 }, timeout: 300000 });
@@ -237,13 +238,18 @@ const PROMPT = '#modals .modal[data-tag="capitulation"]';
 async function shotsHold(browser, bin, saves) {
   await onStage(browser, bin, saves, "capital-held", async (page) => {
     await holdRibbon(page, "hold-map.png");
-    for (const state of ["target", "paused"]) {
-      await page.evaluate((state) => {
-        for (const c of window.ffh.S.cities.values()) if (c.hold) c.hold.state = state;
-        window.ffh.mapView.request();
-      }, state);
-      await holdRibbon(page, `hold-${state}.png`);
-    }
+    await page.evaluate(() => {
+      for (const c of window.ffh.S.cities.values()) if (c.hold) c.hold.state = "paused";
+      window.ffh.mapView.request();
+    });
+    await holdRibbon(page, "hold-paused.png");
+  });
+  await onStage(browser, bin, saves, "capital-target", async (page) => {
+    const b = await holdRibbon(page, "capital-crown.png", "star");
+    await page.mouse.move(b.x, b.y);
+    await until(() => page.evaluate((s) => !!document.querySelector(s), TIP[0]), "the crown's tooltip", 30000);
+    await sleep(frame());
+    await page.screenshot({ path: path.join(OUT, "capital-crown.png"), clip: { x: Math.max(0, b.x - 150), y: Math.max(0, b.y - 100), width: 480, height: 270 }, timeout: 300000 });
   });
   await onStage(
     browser,

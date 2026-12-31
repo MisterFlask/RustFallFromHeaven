@@ -787,8 +787,8 @@ memory of a declared war, docs/PORTING.md "The memory of wrongs"; the view's `wa
 instead of a `cancel in` count, and `cancel_deal` answers the same (docs/VASSALS.md). In a war of
 conquest the row follows the enemy's capital (`Their capital: Vallus. Held: 3 of 9 turns.`; the
 `players` query's `capitulation`: `{text, calc, demand}`) and, while you hold it, offers **Demand
-capitulation** (docs/VASSALS.md, section 7). On the map that city's plate wears a crowned ribbon with
-the turns held, and a prompt opens when the demand is due (the same section).
+capitulation** (docs/VASSALS.md, section 7). On the map a capital wears a crown, whose
+tooltip says how long to hold it; one you hold has a ribbon with the turns held, and a prompt opens when the demand is due (the same section).
 
 **Cities.** Double-click your city, use the button in the selection panel when your units
 stand in it, or the Cities list (`F1`). In HD-2D each row pairs the settlement with its current

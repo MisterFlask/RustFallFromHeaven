@@ -18,10 +18,12 @@ fn hold(g: &Game, us: TeamId, them: TeamId) -> Option<CapitalHold> {
 
 /// `Needs Code of Laws.` while `us` lacks it.
 fn needs(g: &Game, us: TeamId, them: TeamId) -> Option<String> {
-    (g.team_capitulation_bar(them, us) == Some(CapitulationBar::Tech)).then(|| {
-        let tech = g.d.techs.keys().find(|&t| g.d.techs[t].vassal_state_trading);
-        format!("Needs {}.", tech.map_or_else(|| "a technology".into(), |t| crate::names::display(g.d, t)))
-    })
+    (g.team_capitulation_bar(them, us) == Some(CapitulationBar::Tech)).then(|| needs_tech(g))
+}
+
+fn needs_tech(g: &Game) -> String {
+    let tech = g.d.techs.keys().find(|&t| g.d.techs[t].vassal_state_trading);
+    format!("Needs {}.", tech.map_or_else(|| "a technology".into(), |t| crate::names::display(g.d, t)))
 }
 
 /// `Their capital: Vallus. Hold it 9 turns to demand capitulation.`; held: `Their capital: Vallus.
@@ -67,41 +69,49 @@ fn question(g: &Game, h: PlayerId, t: TeamId) -> Vec<String> {
     v
 }
 
-/// The view's `hold` of city `c`: an enemy's capital of the war with the human (docs/VASSALS.md,
-/// section 7), for the map's mark: `{team, state, turns, need, title, lines, calc}`, null for any other
-/// city. `state`: `target` (not held), `held`, `paused` (held, and invested) or `due`.
+/// The view's `hold` of city `c` (docs/VASSALS.md, section 7), for the map's marks: `{team, state,
+/// turns, need, title, lines, calc}`, null for a city no hold of which makes anyone capitulate.
+/// `state`: `held`, `paused` (held, and invested) or `due` for an enemy's capital the human's side
+/// holds; `target` for one it does not, and for the capital of a civilization it is not in a war of
+/// conquest with.
 pub fn city(g: &Game, h: PlayerId, c: CityId) -> Json {
     let us = g.players[h].team;
     let plot = g.city_plot(c);
     // (One city may be two enemies' capital of the war: the hold nearest its end.)
-    let Some((t, hd)) = g
+    let war = g
         .civ_team_ids()
         .filter_map(|t| hold(g, us, t).filter(|x| x.plot == plot).map(|x| (t, x)))
-        .min_by_key(|&(t, x)| (!g.team_capitulation_due(t, us), x.need - x.turns))
-    else {
-        return Json::Null;
+        .min_by_key(|&(t, x)| (!g.team_capitulation_due(t, us), x.need - x.turns));
+    let owner = g.city_team(c);
+    let (t, state, turns, need, mut lines) = match war {
+        Some((t, hd)) => {
+            let turns = hd.turns.min(hd.need);
+            let held = format!("Held: {turns} of {} turns.", hd.need);
+            let (state, lines) = match hd.city {
+                None => ("target", vec![format!("Hold it {} turns to force their capitulation.", hd.need)]),
+                Some(_) if g.team_capitulation_due(t, us) => ("due", vec![held, "They must capitulate if you demand it.".into()]),
+                Some(_) if hd.paused => ("paused", vec![held, "Paused while invested.".into()]),
+                Some(_) => ("held", vec![held, format!("At {} turns you can force their capitulation.", hd.need)]),
+            };
+            (t, state, turns, hd.need, lines)
+        }
+        None => {
+            let capital = g.team_leader_player(owner).and_then(|p| g.player_get_capital_city(p)) == Some(c);
+            let can = matches!(g.team_capitulation_bar_in_war(owner, us), None | Some(CapitulationBar::Tech));
+            if owner == us || !capital || g.team_at_full_war(owner, us) || !can {
+                return Json::Null;
+            }
+            let need = g.team_capitulation_need(owner);
+            (owner, "target", 0, need, vec![format!("In a war of conquest, hold it {need} turns to force their capitulation.")])
+        }
     };
-    let due = g.team_capitulation_due(t, us);
-    let state = match hd.city {
-        _ if due => "due",
-        None => "target",
-        Some(_) if hd.paused => "paused",
-        Some(_) => "held",
-    };
-    let turns = hd.turns.min(hd.need);
-    let mut lines = vec![match hd.city {
-        None => format!("Hold it {} turns to demand capitulation.", hd.need),
-        Some(_) => format!("Held: {turns} of {} turns.", hd.need),
-    }];
-    if due {
-        lines.push("They must capitulate if you demand it.".into());
-    } else if hd.paused {
-        lines.push("Paused while invested.".into());
+    if g.team_capitulation_bar_in_war(t, us) == Some(CapitulationBar::Tech) {
+        lines.push(needs_tech(g));
     }
-    lines.extend(needs(g, us, t));
-    let title = g.team_leader_player(t).map(|p| format!("Capital of the {} when the war began", g.player_get_civilization_short_description(p)));
+    let when = if owner == t && g.city_is_capital(c) { "" } else { " when the war began" };
+    let title = g.team_leader_player(t).map(|p| format!("Capital of the {}{when}", g.player_get_civilization_short_description(p)));
     crate::jobj! {
-        "team" => t, "state" => state, "turns" => turns, "need" => hd.need, "title" => title,
+        "team" => t, "state" => state, "turns" => turns, "need" => need, "title" => title,
         "lines" => Json::Arr(lines.into_iter().map(Json::from).collect()),
         "calc" => Json::Arr(g.team_capitulation_need_calc(t).into_iter().map(Json::from).collect()),
     }

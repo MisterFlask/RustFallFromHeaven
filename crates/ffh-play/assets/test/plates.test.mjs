@@ -18,7 +18,7 @@ test("the mark under the pointer: the last drawn first, with a finger's slack", 
 });
 
 test("a capital's star: its civilization", () => {
-  assert.deepEqual(P.plateTip("star", capital, { civ: "Svartalfar" }), { title: "Capital of the Svartalfar.", lines: [], reminders: [] });
+  assert.deepEqual(P.plateTip("star", capital, { civ: "Svartalfar" }), { title: "Capital of the Svartalfar", lines: [], reminders: [] });
   assert.equal(P.plateTip("star", capital, {}), null);
   assert.equal(P.plateTip("shield", capital, { civ: "Svartalfar" }), null, "no other mark");
 });
@@ -44,7 +44,14 @@ test("the mark of a city's Wonder: a barbarian city that holds one is a Strongho
 
 test("an enemy's capital of the war: the turns held, and the demand", () => {
   const hold = (state, turns, need = 6) => ({ state, turns, need, title: "Capital of the Bannor when the war began", lines: [`Held: ${turns} of ${need} turns.`], calc: ["Turns to hold: 5 + 1 city × 1 = 6."] });
-  assert.deepEqual(P.holdMark(hold("target", 0)), { text: "Hold 6 turns", filled: 0, of: 0, dim: true });
+  // Not held: no ribbon; the capital's crown says what holding it does.
+  const target = { id: 7, capital: true, hold: { ...hold("target", 0), title: "Capital of the Bannor", lines: ["Hold it 6 turns to force their capitulation."] } };
+  assert.equal(P.holdsCapital(target), false);
+  assert.equal(P.holdsCapital({ id: 7, hold: hold("held", 0) }), true);
+  assert.equal(P.holdsCapital({ id: 7, hold: null }), false);
+  const crown = P.plateTip("star", target, { civ: "Bannor" });
+  assert.equal(crown.title, "Capital of the Bannor");
+  assert.deepEqual(crown.lines.map((l) => l.text), ["Hold it 6 turns to force their capitulation.", "Turns to hold: 5 + 1 city × 1 = 6."]);
   assert.deepEqual(P.holdMark(hold("held", 3)), { text: "3/6", filled: 3, of: 6, dim: false });
   assert.deepEqual(P.holdMark(hold("paused", 3)), { text: "3/6 · Paused", filled: 3, of: 6, dim: true });
   assert.deepEqual(P.holdMark(hold("held", 3), true), { text: "3/6", filled: 0, of: 0, dim: false }, "zoomed out: no bar");
