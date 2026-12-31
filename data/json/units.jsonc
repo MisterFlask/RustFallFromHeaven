@@ -830,7 +830,9 @@
     "military_happiness": true,
     "military_production": true,
     "pillage": true,
-    "unit_class_upgrades": {"UNITCLASS_ADEPT": true, "UNITCLASS_WARRIOR": true, "UNITCLASS_SCOUT": true},
+    "unit_class_upgrades": {"UNITCLASS_HUNTER": true, "UNITCLASS_ADEPT": true, "UNITCLASS_AXEMAN": true, "UNITCLASS_ARCHER": true, "UNITCLASS_HORSEMAN": true},
+    // This game's: those upgrades are free and need no technology or building (docs/PORTING.md).
+    "calling": true,
     "unit_ais": {
       "UNITAI_ATTACK_CITY": true,
       "UNITAI_RESERVE": true,
@@ -848,7 +850,7 @@
     "culture_garrison": 16,
     "asset": 2,
     "power": 4,
-    "free_promotions": {"PROMOTION_HERO": true},
+    "free_promotions": {"PROMOTION_HERO": true, "PROMOTION_METTLE": true},
     "tier": 2,
     "prereq_civ": "CIVILIZATION_GRIGORI"
   },

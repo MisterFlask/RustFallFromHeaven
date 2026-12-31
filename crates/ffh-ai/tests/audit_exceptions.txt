@@ -119,7 +119,8 @@ flag | CivilizationInfo | hills_yield_change | plot yields on hills (Hill Clans)
 flag | CivilizationInfo | embarked_moves_change | moves at sea (Lanun) | safe | path lengths come from the rules
 flag | CivilizationInfo | civilization_building_overrides civilization_unit_overrides | civ_table: unique units and buildings, and the classes the civilization may not have | safe | read through civ_unit, civ_building, city_can_train and city_can_construct (a class refused reads as none)
 flag | CivilizationInfo | default_race unit_promotion | the promotion its units start with | safe | on the units when they are built; code_effects.rs type_matches counts the race
-flag | CivilizationInfo | squad_places_change fighter_promotion fighter_cost_percent | smaller squads of tougher, dearer fighters (Doviello) | handled | player_squad_places, player_unit_base_cost and player_unit_power are the rules' own; view.rs scaled_power counts the promotion
+flag | CivilizationInfo | caster_research | research from casters standing in a city (Amurites) | handled | casters.rs mage_quota keeps one in every city and civs/amurites.rs trains them; the rate is the rules' own (city_caster_research)
+flag | CivilizationInfo | squad_places_change fighter_promotion fighter_cost_percent | smaller squads of tougher, dearer fighters (Doviello); fighters at home on snow (Illians) | handled | player_squad_places, player_unit_base_cost and player_unit_power are the rules' own; view.rs scaled_power counts the promotion
 flag | CivilizationInfo | plunder_research_percent | raids and captured cities give research beside their gold (Doviello) | handled | raids::forecast_take counts it for the Raid order and the raid walk; traits::raid sends their spare stacks raiding under any leader; Game::plunder_research is the rules' own
 flag | CivilizationInfo | hero civilization_free_units_class civilization_free_building_class civilization_free_techs start_squads civilization_initial_civics home_biome home_coast | the start of the game | plain | given or placed once, by the rules
 flag | CivilizationInfo | playable ai_playable leaders | who may be chosen in the setup | plain | not a rule of play
@@ -203,6 +204,7 @@ flag | UnitInfo | abandon | the unit may desert (heroes under another religion) 
 flag | UnitInfo | disable_upgrade_to | no upgrade leads to the unit | handled | research/unlocks.rs veterans; unit_can_upgrade elsewhere
 flag | UnitInfo | rival_territory can_move_impassable can_move_all_terrain flat_movement_cost ignore_terrain_cost no_rest_on_water | one unit's movement | safe | paths and moves come from the rules
 flag | UnitInfo | no_experience no_promotions free_xp | experience: none, or some a turn | safe | unit_can_acquire_promotion_any and the experience itself are asked of the rules
+flag | UnitInfo | calling | free first upgrade without technology or building (Adventurer) | handled | units.rs choose_calling takes one at once
 flag | UnitInfo | found worker pillage golden_age no_bad_goodies never_obsolete mech_unit prereq_bonuses | what the unit is for | plain | missions are asked of the rules (group_can_start_mission)
 flag | UnitInfo | prereq_civ prereq_civic prereq_project state_religion prereq_religion holy_city religion_type upgrade_civ production_traits religion_spreads | who may train it, for how much | safe | every choice asks city_can_train and the rules' production cost
 flag | UnitInfo | ai_block_explore ai_block_patrol ai_block_perm_defense quick_combat | - | unread | hints for the C++ AI and the old combat's animation: no rule reads them
@@ -379,6 +381,7 @@ reader | civ_table | empire.rs | civic_building_changes | safe | - | the owner's
 reader | civ_table | production.rs | free_buildings_value | handled | - | the owner's building of the class, then each city's own version of it (city_version_of_building), as the rules give the free building
 reader | civ_table | magic.rs | mercenary_value | safe | - | the Mercenary the spell gives, from the owner's table as the rule takes it
 reader | civ_table | magic.rs | apprentice_need | safe | - | what a unit upgrades to, as units.rs upkeep upgrades it
+reader | civ_table | units.rs | choose_calling | safe | - | an Adventurer's calling in its own civilization's table, each asked of unit_can_upgrade
 reader | civ_table | units.rs | upkeep | handled | - | the unit's own line (`upgrade_civ`), else the owner's table, each asked of unit_can_upgrade
 reader | civ_table | traits.rs | adept_techs mages_open | safe | - | the adept's line of the owner, which every civilization has
 reader | civ_table | prices.rs | city_parts | safe | - | the price of a settler

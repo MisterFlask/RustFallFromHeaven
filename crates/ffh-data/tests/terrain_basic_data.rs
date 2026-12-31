@@ -87,7 +87,7 @@ fn terrains() {
 
     let snow = &d.terrains[ty::<TerrainType>("TERRAIN_SNOW")];
     assert_eq!(snow.civilization_yield_type, d.ty("CIVILIZATION_ILLIANS"));
-    assert_eq!(snow.civilization_yield_change, [2, 0, 0]);
+    assert_eq!(snow.civilization_yield_change, [2, 1, 0]);
 
     let tundra = &d.terrains[ty::<TerrainType>("TERRAIN_TUNDRA")];
     assert_eq!(tundra.civilization_yield_type, d.ty("CIVILIZATION_DOVIELLO"));

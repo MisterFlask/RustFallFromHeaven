@@ -252,6 +252,9 @@ pub struct CivilizationInfo {
     /// This game's: research it gains, in percent of the gold it takes from raids and captured
     /// cities (the Doviello; docs/RAIDS.md, section 5).
     pub plunder_research_percent: i32,
+    /// This game's (docs/PORTING.md, "The Amurites' casters study"): research a turn in a city of its own
+    /// for each Channeling rank of the Adept units standing there (`Game::city_caster_research`).
+    pub caster_research: i32,
     /// This game's (docs/CARDS.md, Wake the Hill Clans): the yields its plots on hills give more
     /// (`hills_yield_change`).
     pub hills_yield_change: [i32; YieldType::NUM],
@@ -333,6 +336,7 @@ pub fn read_civilization(rd: &Rd) -> CivilizationInfo {
         fighter_promotion: rd.rf("fighter_promotion"),
         fighter_cost_percent: rd.int("fighter_cost_percent"),
         plunder_research_percent: rd.int("plunder_research_percent"),
+        caster_research: rd.int("caster_research"),
         hills_yield_change: rd.yields("hills_yield_change"),
         maintain_features: rd.pairs_bool("maintain_features"),
         embarked_moves_change: rd.int("embarked_moves_change"),

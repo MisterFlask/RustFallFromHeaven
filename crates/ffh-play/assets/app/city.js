@@ -369,7 +369,7 @@ const ART_ICON = { food: ["yield", 0], production: ["yield", 1], commerce: ["yie
 const COMMERCE_NAMES = ["gold", "research", "culture", "espionage"];
 
 /** Short stand-ins for the icons the art's interface lacks (the flat debug renderer's). */
-const ICON_WORDS = { population: "●", happy: "☺", unhappy: "☹", health: "♥", unhealthy: "☠", greatpeople: "GP", defense: "⛨", cities: "bld", religion: "rel", civics: "emp" };
+const ICON_WORDS = { population: "●", happy: "☺", unhappy: "☹", health: "♥", unhealthy: "☠", greatpeople: "GP", defense: "⛨", cities: "bld", religion: "rel", civics: "emp", mana: "✦" };
 
 /** Interface icon `name` (the isometric interface's `ui_<name>_s`, else the art's), 16 CSS px or
  *  32 when `big`; a short stand-in when there is no icon. */
@@ -829,11 +829,11 @@ function productionName(c) {
 
 /** Where the commerce goes: the city's commerce, split by the empire's rates into a bar, then each
  *  commerce's total with its parts (the split's share, specialists, buildings, religions, the
- *  empire's own, processes, the modifier, the city perk's multiplier). */
+ *  empire's own, processes, casters, the modifier, the city perk's multiplier). */
 function commerceView(c) {
   const raw = (c.yields.find((v) => v.yield === 2) ?? { rate: 0 }).rate;
   // (Espionage only when it counts: with espionage off its parts are culture's, server side.)
-  const ks = c.commerces.filter((k) => (k.commerce === 3 ? k.rate !== 0 : k.rate || k.rates || k.specialists || k.buildings || k.religions || k.empire || k.process || k.percent > 0));
+  const ks = c.commerces.filter((k) => (k.commerce === 3 ? k.rate !== 0 : k.rate || k.rates || k.specialists || k.buildings || k.religions || k.empire || k.process || k.casters || k.percent > 0));
   const split = ks.filter((k) => k.rates > 0);
   const total = split.reduce((a, k) => a + k.rates, 0);
   const bar = h(
@@ -856,6 +856,7 @@ function commerceView(c) {
     add(k.religions, ic("religion"), "From religions");
     add(k.empire, ic("civics"), "From the empire (its traits and civics)");
     add(k.process, ic("production"), "Production turned to it");
+    add(k.casters, ic("mana"), "From casters in the city");
     if (k.modifier) parts.push(h("span.part", { title: "Buildings, wonders and the empire's bonuses" }, ` ${k.modifier > 0 ? "+" : "−"}${Math.abs(k.modifier)}%`));
     if (k.perk_percent && k.perk_percent !== 100) parts.push(h("span.part", { title: "The city perk multiplies the result" }, ` ×${k.perk_percent / 100}`));
     return h(

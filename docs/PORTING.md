@@ -112,6 +112,19 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
+- **The Grigori's Adventurers choose a calling** (2026-12-31, the owner's design: free XP for heroes is gone,
+  so an Adventurer has to be good early). An Adventurer upgrades to a Hunter, Adept, Axeman, Archer, or Horseman (Adept,
+  Warrior, or Scout before) for free, in its own territory, whatever its owner's technologies and buildings (`calling` in
+  `units.jsonc`; `Game::unit_get_upgrade_city_for`). It has the Mettle promotion: +30% HP, attack, defence, magic, and
+  magic defence, kept with Hero and its XP through every later upgrade. Those later upgrades cost and need what
+  any unit's do.
+- **The Amurites' casters study** (2026-12-31, the owner's design: they lean on research more than any other civilization).
+  In each of their cities the two of their Adept units (`UNITCOMBAT_ADEPT`) of the highest Channeling rank give 3 research a turn for each
+  rank: 3 for an Adept, 6 for a Mage, 9 for an Archmage, before the city's modifiers (`caster_research` in
+  `civilizations.jsonc`; `Game::city_caster_research`). An apprentice gives none. The city screen lists it.
+- **The Illians fight for the snow** (2026-12-31, the owner's design). Snow gives them 1 production as well as
+  2 food. Each of their fighters (`fighter_promotion`, `GameData::civ_fighter`) has Winter's Wrath: +20% attack and
+  defence on snow, on top of Winterborn's +10%, which other civilizations' units also have and which did not change.
 - **Warriors and Slingers cost 20 hammers** (2026-12-30, the owner's decision; 25 before, FFH2's
   Warrior 25). The Warrior, Beastman, Bloodpet, Slinger, and Goblin Slinger; the Scout stays at 25 and
   the Goblin at 15. With squads a force needs several soldiers before it does anything: a starting

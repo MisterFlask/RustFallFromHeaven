@@ -745,6 +745,15 @@ pub fn civ_help(d: &GameData, c: CivilizationType) -> String {
     if info.fighter_cost_percent != 0 {
         special.push(format!("{:+}%[ICON_PRODUCTION] cost for those units", info.fighter_cost_percent));
     }
+    if info.caster_research != 0 {
+        special.push(format!(
+            "The {} highest-ranked Adepts, Mages, and Archmages in each of its cities give +{n}/+{}/+{} [ICON_RESEARCH] per turn",
+            ffh_core::city::yields_culture::STUDYING_CASTERS,
+            2 * info.caster_research,
+            3 * info.caster_research,
+            n = info.caster_research
+        ));
+    }
     if info.plunder_research_percent != 0 {
         special.push(format!("Raids and captured cities also give [ICON_RESEARCH] equal to {}% of the [ICON_GOLD] taken", info.plunder_research_percent));
     }

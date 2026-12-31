@@ -202,7 +202,7 @@ impl Game {
                 self.unit_set_has_promotion(u, promotion, true);
             }
         }
-        // The Doviello's Pack-Hardened (docs/PORTING.md, "The Doviello are few and hardy").
+        // The Doviello's Pack-Hardened and the Illians' Winter's Wrath (docs/PORTING.md).
         if let Some(promotion) = d.civilizations[civilization].fighter_promotion {
             if d.civ_fighter(civilization, self.units[u].unit_type) {
                 self.unit_set_has_promotion(u, promotion, true);
@@ -1250,6 +1250,7 @@ impl Game {
                     self.city_change_military_happiness_units(old_city, -1);
                 }
             }
+            self.plot_update_caster_research(op, u);
 
             if let Some(working_city) = self.map.plots[op].working_city {
                 if self.unit_can_siege(u, self.city_team(working_city)) {
@@ -1366,6 +1367,7 @@ impl Game {
                     self.city_change_military_happiness_units(new_city, 1);
                 }
             }
+            self.plot_update_caster_research(np, u);
 
             if let Some(working_city) = self.map.plots[np].working_city {
                 if self.unit_can_siege(u, self.city_team(working_city)) {

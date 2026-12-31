@@ -1798,8 +1798,10 @@ mod tests {
         // +512 pairs: the Goblin Slinger, Brawler, Archer, and Chariot, docs/PORTING.md, "The Clan's goblins".)
         // +3541 pairs: the golems, elementals and other fighters without a unit combat are melee units
         // (they learn none of them: `no_promotions`, docs/UNIT_STATS.md section 11).
+        // +1 pair and +676 in all: Mettle, free on the Adventurer, and Winter's Wrath, which no unit
+        // combat allows, docs/PORTING.md.
         // 96 training entries add class matches (-15: siege engines left three archetypes), and the roles one per unit (+35). A unit can only pick its own offers.
-        assert_eq!((n, own_promotions * own_units), (27059 + 5750 + 58 + 512 + 3541, 405 * 338));
+        assert_eq!((n, own_promotions * own_units), (27059 + 5750 + 58 + 512 + 3541 + 1, 407 * 338));
     }
 
     #[test]

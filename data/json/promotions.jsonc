@@ -3719,5 +3719,24 @@
   {"type": "PROMOTION_ROLE_GRAND_MARSHAL", "description": "TXT_KEY_PROMOTION_ROLE_GRAND_MARSHAL", "help": "TXT_KEY_PROMOTION_ROLE_GRAND_MARSHAL_HELP", "training": "BULWARK", "role": true, "min_level": -1, "growth": {"hp": {"percent": 6}, "attack": {"percent": 8}, "defense": {"percent": 17}, "magic": {"percent": 6}, "magic_defense": {"percent": 9}}, "armor": 5, "button": "Art/Interface/Buttons/Promotions/Defensive.dds"},
   {"type": "PROMOTION_ROLE_SERPENT_KING", "description": "TXT_KEY_PROMOTION_ROLE_SERPENT_KING", "help": "TXT_KEY_PROMOTION_ROLE_SERPENT_KING_HELP", "training": "WITCH_HUNTER", "role": true, "min_level": -1, "growth": {"hp": {"percent": 7}, "attack": {"percent": 13}, "defense": {"percent": 8}, "magic": {"percent": 7}, "magic_defense": {"percent": 17}, "accuracy": {"flat": 3}}, "damage_vs": {"UNITCOMBAT_ADEPT": 50}, "button": "Art/Interface/Buttons/Promotions/Magicresistance.dds"},
   {"type": "PROMOTION_ROLE_LANTERN_BEARER", "description": "TXT_KEY_PROMOTION_ROLE_LANTERN_BEARER", "help": "TXT_KEY_PROMOTION_ROLE_LANTERN_BEARER_HELP", "training": "MARKSMAN", "role": true, "min_level": -1, "growth": {"hp": {"percent": 6}, "attack": {"percent": 17}, "defense": {"percent": 7}, "magic": {"percent": 6}, "magic_defense": {"percent": 8}, "accuracy": {"flat": 2}, "crit": {"flat": 1}}, "stat_changes": {"crit": {"flat": 10}}, "button": "Art/Interface/Buttons/Promotions/Marksman.dds"},
-  {"type": "PROMOTION_ROLE_MADDENER", "description": "TXT_KEY_PROMOTION_ROLE_MADDENER", "help": "TXT_KEY_PROMOTION_ROLE_MADDENER_HELP", "training": "OWN", "role": true, "min_level": -1, "growth": {"hp": {"percent": 11}, "attack": {"percent": 9}, "defense": {"percent": 13}, "magic": {"percent": 6}, "magic_defense": {"percent": 13}}, "button": ",Art/Interface/Buttons/Promotions/Medic1.dds,Art/Interface/Buttons/Promotions_Atlas.dds,3,4"}
+  {"type": "PROMOTION_ROLE_MADDENER", "description": "TXT_KEY_PROMOTION_ROLE_MADDENER", "help": "TXT_KEY_PROMOTION_ROLE_MADDENER_HELP", "training": "OWN", "role": true, "min_level": -1, "growth": {"hp": {"percent": 11}, "attack": {"percent": 9}, "defense": {"percent": 13}, "magic": {"percent": 6}, "magic_defense": {"percent": 13}}, "button": ",Art/Interface/Buttons/Promotions/Medic1.dds,Art/Interface/Buttons/Promotions_Atlas.dds,3,4"},
+  // This game's (docs/PORTING.md, "The Grigori's Adventurers choose a calling").
+  {
+    "type": "PROMOTION_METTLE",
+    "stat_changes": {"hp": {"percent": 30}, "attack": {"percent": 30}, "defense": {"percent": 30}, "magic": {"percent": 30}, "magic_defense": {"percent": 30}},
+    "description": "TXT_KEY_PROMOTION_METTLE",
+    "tech_prereq": "TECH_NEVER",
+    "min_level": -1,
+    "button": "Art/Interface/Buttons/Promotions/Hero.dds"
+  },
+  // This game's: the Illians' own (docs/PORTING.md, "The Illians fight for the snow").
+  {
+    "type": "PROMOTION_WINTERS_WRATH",
+    "terrain_attacks": {"TERRAIN_SNOW": 20},
+    "terrain_defenses": {"TERRAIN_SNOW": 20},
+    "description": "TXT_KEY_PROMOTION_WINTERS_WRATH",
+    "tech_prereq": "TECH_NEVER",
+    "min_level": -1,
+    "button": "Art/Interface/Buttons/Promotions/Winterborn.dds"
+  }
 ]

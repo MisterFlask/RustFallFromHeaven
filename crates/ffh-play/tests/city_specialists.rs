@@ -73,3 +73,17 @@ fn the_commerce_parts_count_the_city_perks() {
     g.cities[c].specialty = Some(CULTURE);
     assert_eq!((part(&g, culture, "perk_percent"), part(&g, research, "perk_percent")), (150, 100));
 }
+
+/// The Amurites' studying casters are a part of the city's research of their own.
+#[test]
+fn the_research_parts_count_the_casters() {
+    let (mut g, c) = game();
+    let d = g.d;
+    g.setup.players[H.idx()].civ = Some(d.t::<CivilizationType>("CIVILIZATION_AMURITES"));
+    let (x, y) = (g.cities[c].x, g.cities[c].y);
+    let part = |g: &Game, key: &str| int(&entry(g, c, "commerces", "commerce", CommerceType::COMMERCE_RESEARCH.idx()), key);
+    let (casters, rate) = (part(&g, "casters"), part(&g, "rate"));
+    g.player_init_unit(H, d.t::<UnitType>("UNIT_ADEPT"), x, y, None, None);
+    assert_eq!(part(&g, "casters"), casters + 3);
+    assert!(part(&g, "rate") >= rate + 3);
+}
