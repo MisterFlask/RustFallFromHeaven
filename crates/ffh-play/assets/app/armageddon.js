@@ -64,16 +64,16 @@ export function armageddonBody(me, close = () => {}) {
   return [summary, h("div.doom-cols", coming, past)];
 }
 
-/** An event's effect, what is done at its site now, and what to do about it and what comes of it (the
- *  site has a button that shows it on the map). */
-function eventBody(s, close) {
+/** An event's effect, what is done at its site now, and what to do about it and what comes of it. With
+ *  `close`, the site's name is a link that closes the screen and shows it on the map. */
+function eventBody(s, close = null) {
   return [
     s.help && s.state !== "cleansed" && s.state !== "failed" ? h("div.doom-help", markup(s.help)) : null,
     s.risk ? h(`div.doom-risk${s.risk.startsWith("None") ? ".none" : ""}`, s.risk) : null,
     actLines(s).map((l) => h("div.doom-act", l)),
     h("dl.doom-results", resultRows(s).map(({ cls, label, how, text }) => [
       h(`dt.${cls}`, label),
-      h("dd", how ? h("div.doom-how", how[0], h("span.doom-place", h("b", how[1]), " ", showOnMap(s.x, s.y, close)), how[2]) : null, h("div", markup(text))),
+      h("dd", how ? h("div.doom-how", how[0], close ? h("button.link.doom-place", { title: "Show on the map", onclick: () => showAt(s.x, s.y, close) }, how[1]) : h("b.doom-place", how[1]), how[2]) : null, h("div", markup(text))),
     ])),
   ];
 }
@@ -94,16 +94,15 @@ export function openDoomEvent(threshold) {
   const d = S.view?.me?.doom;
   const s = d?.slots?.find((x) => x.threshold === threshold);
   if (!s || s.state !== "running") return Promise.resolve(null);
-  const show = () => (emit("center", s.x, s.y), emit("flash", s.x, s.y));
   const m = openModal({
     title: s.name,
     tag: "doom-event",
     className: "doom-event-dialog",
-    buttons: [{ label: "Show on map", onClick: () => (m.close(null), show()) }, { label: "Continue", primary: true }],
+    buttons: [{ label: "Show on map", onClick: () => showAt(s.x, s.y, () => m.close(null)) }, { label: "Continue", primary: true }],
   });
   m.setBody(
     h("div.doom-event-when", h("span", `The seal at ${s.place} is failing`), " · ", h("span.doom-tag", stateText(s))),
-    eventBody(s, () => m.close(null)),
+    eventBody(s),
     h("div.doom-tally", `${tallyText(d.tally)}. ${d.tally?.line ?? ""}`),
     keywordChips(d.reminders ?? []),
   );
@@ -128,7 +127,7 @@ export function renderDoomEvents() {
           {
             "data-threshold": s.threshold,
             "aria-label": `${s.name}, ${s.site}: ${stateText(s)}`,
-            tip: () => [h("div.tip-title", s.name), h("div.dim", stateText(s)), eventBody(s, () => {})],
+            tip: () => [h("div.tip-title", s.name), h("div.dim", stateText(s)), eventBody(s)],
             onclick: () => (emit("center", s.x, s.y), emit("flash", s.x, s.y)),
           },
           h("span.ritual-l1", h("span.ritual-name", s.name)),
@@ -150,9 +149,16 @@ export function doomAlerts(entries, { fresh = false } = {}) {
   }
 }
 
+/** Closes the screen and shows tile (x, y) on the map. */
+function showAt(x, y, close) {
+  close();
+  emit("center", x, y);
+  emit("flash", x, y);
+}
+
 /** A button that closes the screen and shows tile (x, y) on the map. */
 function showOnMap(x, y, close) {
-  return h("button.link.small", { title: "Show on the map", "aria-label": "Show on the map", onclick: () => (close(), emit("center", x, y), emit("flash", x, y)) }, "⌖");
+  return h("button.link.small", { title: "Show on the map", "aria-label": "Show on the map", onclick: () => showAt(x, y, close) }, "⌖");
 }
 
 /** The progress toward the lifeboats civilizations make (`ending.races`, view/armageddon.rs): for

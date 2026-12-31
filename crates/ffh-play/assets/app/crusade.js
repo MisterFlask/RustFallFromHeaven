@@ -15,7 +15,7 @@
 // could lend.
 
 import * as api from "./api.js";
-import { S, me, dname, unitLabel, teamName, playerName, cityAt } from "./state.js";
+import { S, me, dname, unitLabel, teamName, playerName, teamLeader, cityAt } from "./state.js";
 import { h, toast, errorText } from "./dom.js";
 import { openModal, ask } from "./modals.js";
 import { addHelp } from "./help.js";
@@ -78,12 +78,6 @@ export function init({ centerOn } = {}) {
 /** Who called crusade `kind` (`crusades` query `kind` object, or a pending call's `source`). */
 function callerName(source) {
   return source !== null && source !== undefined ? dname("VoteSourceType", source) : "An ally";
-}
-
-/** The leader of team `t` among the players met (the first alive), or null. */
-export function teamLeader(t) {
-  const players = [...S.players.values()].filter((p) => p.team === t);
-  return players.find((p) => p.alive) ?? players[0] ?? null;
 }
 
 /** A Host's banner colour, as the map flies it. */

@@ -314,6 +314,7 @@ html.iso.hd2d button.link { padding: 0; }
 html.iso.hd2d button.stat { border-radius: 5px; }
 html.iso.hd2d #iso-corner :is(.layers, .zoom) button { gap: 0; }
 html.iso.hd2d button.stat:hover:not([disabled]) { background: var(--hd-band); }
+html.iso.hd2d button.option:not([disabled]) small:not(.warn) { color: #b9c5d8; }
 html.iso.hd2d :is(button.option.chosen, button.build.current, button.civic.chosen, .trade-item.on, #iso-corner .layers button.active, .vassal-card button.active, .role-card button.active) {
   border-image: var(--iso-tile-hover); background: var(--hd-fill-gold); background-clip: padding-box; color: #fff9ea;
   box-shadow: 0 0 8px rgba(245, 223, 156, 0.34);

@@ -26,8 +26,8 @@ chosen for a gap, open to change when it plays badly.
 - **No cancelling.** A deal holding a vassal agreement (`TRADE_VASSAL`) or a surrender
   (`TRADE_SURRENDER`) is cancelled by neither party, ever (`deal_is_uncancelable_vassal_deal`).
   FFH2 let a vassal that had asked to be one cancel it after `PEACE_TREATY_LENGTH` turns, and one
-  that capitulated cancel once it could revolt. The Diplomacy screen shows the deal's row with
-  `A vassal agreement is permanent.`, and the `cancel_deal` command answers the same.
+  that capitulated cancel once it could revolt. The Diplomacy screen marks the deal's row
+  `permanent`, and the `cancel_deal` command answers `A vassal agreement is permanent.`
 - **No war between them.** Nothing starts a war between a vassal and its master
   (`team_declare_war` returns): the ordinary gate already refused it, and now a forced
   declaration (an event, a card, a vote, a cascade) does too. A war would have ended the deal.

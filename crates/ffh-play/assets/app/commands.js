@@ -4,11 +4,12 @@
 // command resent with the answer.
 
 import * as api from "./api.js";
-import { S, emit, on, dname, unitLabel, info, teamName, gateLines, loadUnitCommand, tradeItemLabel, observing, OBSERVER_COMMANDS } from "./state.js";
+import { S, emit, on, dname, unitLabel, info, teamName, teamCivs, gateLines, loadUnitCommand, tradeItemLabel, observing, OBSERVER_COMMANDS } from "./state.js";
 import { ask } from "./modals.js";
 import { h, toast, busy, errorText } from "./dom.js";
 import { showBattles, battleShown, battlesMuted, battlesPending, keywordReminders } from "./engagements.js";
-import { keywordChips } from "./keywords.js";
+import { keywordChips, chippedLines } from "./keywords.js";
+import { besideLeader } from "./portraits.js";
 import { answerYes } from "./raid_war_view.js";
 import { KEYWORD as CB_KEYWORD, confirmLines } from "./casus_belli_view.js";
 
@@ -128,7 +129,9 @@ async function answerConfirm(c, confirm) {
       const choices = [{ label: "Declare war", value: "war", primary: true, danger: true }];
       if (confirm.move_anyway) choices.push({ label: "Move without declaring", value: "move" });
       choices.push({ label: "Cancel", value: null });
-      const v = await ask("Declare war?", [h("p", `This move means war with ${teamName(confirm.team)}.`), ...warLines(confirm, [])], choices);
+      const lines = chippedLines(confirmLines(confirm), keywordReminders([CB_KEYWORD]));
+      const body = besideLeader(confirm.team, h("ul", h("li", "This move declares war."), lines.map((l) => h("li.casus-belli-line", l))));
+      const v = await ask(`Declare war on ${teamCivs(confirm.team)}?`, body, choices);
       if (!v) return null;
       // An attack (`engage`, engagement combat) is resent with the answer.
       if (c.c === "engage") return v === "war" ? { ...c, declare_war: true } : null;

@@ -754,7 +754,7 @@ isometric map that followed is deprecated, and draws only where HD-2D cannot run
 * **Leaders speak** (`view/speech.rs`, the `speech` and `moments` queries): FfH2's lines from `diplomacies.jsonc` for the greeting (`AI_getGreeting`, or the refusal to talk), the answer to a deal, and the moments an AI leader opens the screen itself: first contact and a war declared on the human (ffh-core logs them as `GameLog::diplo` entries where C++ calls `beginDiplomacy`; the session drains them into the `MessageStore` with the line chosen then, and keeps the last 20 in the sidecar).
 
 **Popups and decisions**
-* A generic blocking modal for the decisions of §2.4, each with an "AI default" button.
+* A generic blocking modal for the decisions of §2.4, each with an "Advisor's pick" button.
 * A queue of **deferred popups** at each control point, in C++ order:
   1. events (trigger text, options with `enabled` and an effect summary computed from `EventInfo`: gold, techs, units, buildings, promotions, happiness/health, culture, attitude);
   2. votes, then the secretary general's elections;

@@ -733,7 +733,7 @@ protocol in docs/HUMAN.md, "Raid wars"; shots in `docs/shots/raid-war/`, made by
 - **Declaring** (Foreign affairs, `declare_raid {team}`, refused with `war_refusal_text` of
   `team_declare_raid_refusal`): `Declare a raid`, offered while there is no war of either kind,
   disabled with the reason (`A truce with Sabathiel holds until turn 14.`). The question `Declare a
-  raid?`: `Raid war on the Calabim.`, `Drawn in, as raid wars: the Svartalfar.` (the teams the
+  raid on the Calabim?`: `Drawn in, as raid wars: the Svartalfar.` (the teams the
   vassal rules bring in, both sides; absent for none), `Their defensive pact partners may join
   them, as raid wars.` (only when the target holds a pact and its partners answer, section 14.4),
   the war's memory line (`They remember it: attitude toward you -2
@@ -953,7 +953,7 @@ from the rules.
   - In a war of conquest, its standing: `Unprovoked: war weariness 100%`, `Casus belli
     (raided): war weariness 50%`, `Defending: war weariness 50%`.
 - **The questions that declare a war of conquest** add their lines and the keyword's chip:
-  Foreign affairs' `Declare war`, a move's or an attack's `Declare war?`, and the raid war's
+  Foreign affairs' `Declare war`, a move's or an attack's `Declare war on the Calabim?`, and the raid war's
   questions (`raid_city`, `raid_pillage`, `raid_cap`; several wars at the cap prefix each line
   with the team).
   - Without a casus belli: `No casus belli: war weariness 100%.`, `Their defensive pact partners

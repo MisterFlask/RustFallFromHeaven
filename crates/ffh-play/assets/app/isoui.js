@@ -737,9 +737,9 @@ function placeRail() {
 
 let pennantKey = null;
 
-/** The hanging flag: the map banner's cloth and crossbar (flags.js drawFlag) without its pole, at
+/** The hanging flag (also the game-over screen's): the map banner's cloth and crossbar (flags.js drawFlag) without its pole, at
  *  three times its art pixels, shown at half that (hd2d.css). */
-function pennantFlag(civ, colour) {
+export function pennantFlag(civ, colour) {
   const c = h("canvas.hd-pennant-flag", { width: 84, height: 264, "aria-hidden": "true" });
   const g = c.getContext("2d");
   if (!g) return c;

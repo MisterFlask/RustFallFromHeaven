@@ -14,6 +14,9 @@ import { choiceHelp, infoTip } from "./infotips.js";
 import { illuminate, bannerEl } from "./look.js";
 import { perkView } from "./perks.js";
 import { leaderPortrait, teamPortrait, PORTRAIT } from "./portraits.js";
+import { hd2dSkin, pennantFlag } from "./isoui.js";
+import { civShortName } from "./iso.js";
+import { playerColor } from "./tiles.js";
 
 // ---------------------------------------------------------------------------------------------
 // Events, votes and elections (deferred popups, design §2.3).
@@ -88,8 +91,8 @@ export async function openVote(v) {
     ),
   );
   const m = openModal({
-    title: dname("VoteType", v.resolution),
-    body: [h("p.dim", dname("VoteSourceType", v.source)), h("p.page-text", illuminate(markup(v.text))), choices],
+    title: dname("VoteSourceType", v.source),
+    body: [h("p.page-text", illuminate(markup(v.text))), choices],
     buttons: [{ label: "Later", value: "later", title: "Unanswered votes get one more turn, then abstain" }],
     tag: "vote",
     className: "event",
@@ -719,26 +722,30 @@ export function gameOver(st) {
   const won = !!mine && winners.includes(mine.team);
   const title = won ? "Victory!" : mine?.alive === false ? "Your civilization has fallen" : "The game is over";
   const rows = [];
-  if (mine) rows.push({ name: `${mine.name} (you)`, score: mine.score, alive: mine.alive });
+  if (mine) rows.push({ name: `${mine.name} (you)`, score: mine.score, alive: mine.alive, mine: true });
   for (const p of S.players.values()) if (isCivilization(p)) rows.push({ name: p.name, score: p.score, alive: p.alive });
   rows.sort((a, b) => b.score - a.score);
+  const names = winners.map((t) => (t === mine?.team ? "you" : teamName(t)));
   const result = [
-    winners.length ? `Winner${winners.length > 1 ? "s" : ""}: ${winners.map(teamName).join(", ")}` : "No winner",
+    !winners.length ? "No winner" : won && winners.length === 1 ? "You win" : `Winner${winners.length > 1 ? "s" : ""}: ${names.join(", ")}`,
     over.victory !== null && over.victory !== undefined ? `${dname("VictoryType", over.victory)} victory` : null,
     `turn ${st.turn}`,
   ].filter(Boolean).join(" · ");
+  // Your flag as it hangs over the map, or the older skins' banner.
+  const flag = !mine ? null : hd2dSkin() ? pennantFlag(civShortName(mine.player), playerColor(mine.player)) : bannerEl(tname("CivilizationType", mine.civ), { u: 6, title: dname("CivilizationType", mine.civ) });
   return openModal({
     title,
     tag: "over",
+    scene: won ? "court" : "eclipse",
     wide: true,
     className: `game-over${won ? " won" : ""}`,
     body: [
       h(
         "div.over-head",
-        mine ? bannerEl(tname("CivilizationType", mine.civ), { u: 6, title: dname("CivilizationType", mine.civ) }) : null,
-        h("div", h("div.over-title", title), h("div.over-result", result), over.summary ? h("p.dim", over.summary) : null),
+        flag,
+        h("div", h("div.over-result", result), over.summary ? h("p.dim", over.summary) : null),
       ),
-      h("table.scores", h("tr", h("th", "Player"), h("th.num", "Score")), rows.map((r) => h("tr", { class: r.alive ? "" : "dead" }, h("td", r.name), h("td.num", scoreText(r.score))))),
+      h("table.scores", h("tr", h("th", "Player"), h("th.num", "Score")), rows.map((r) => h("tr", { class: r.mine ? "mine" : r.alive ? "" : "dead" }, h("td", r.alive ? r.name : `${r.name} · eliminated`), h("td.num", scoreText(r.score))))),
     ],
     buttons: [
       { label: "New game", primary: true, onClick: () => newGame() },

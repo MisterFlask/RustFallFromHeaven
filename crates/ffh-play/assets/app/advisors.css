@@ -169,6 +169,12 @@ html.iso.hd2d .modal[data-scene] table.scores td { padding-block: 7px; vertical-
 html.iso.hd2d .modal[data-scene] table.scores tr:nth-child(even) { background: #17203366; }
 html.iso.hd2d .modal[data-scene] table.scores tr.clickable:hover { background: #71521926; }
 html.iso.hd2d .modal[data-scene] .dim:not(:where(button[disabled] *)) { color: #aebbd0; }
+html.iso.hd2d .modal[data-tag="vote"] .page-text { font-size: 17px; }
+/* The end of the game: your flag, the result and your row in gold. */
+html.iso.hd2d .game-over .hd-pennant-flag { width: 42px; height: 132px; flex: none; filter: drop-shadow(0 3px 6px #000a); }
+html.iso.hd2d .game-over .over-result { font-size: 20px; line-height: 1.3; font-weight: 600; color: var(--hd-gold-lt); }
+html.iso.hd2d .game-over tr.mine td { color: var(--hd-gold-lt); font-weight: 600; background: #71521933; }
+html.iso.hd2d .game-over tr.mine td:first-child { box-shadow: inset 3px 0 var(--hd-gold-mid); }
 @media (max-height: 660px), (max-width: 760px) {
   html.iso.hd2d .modal[data-scene] > .modal-head { padding: 10px 56px 10px 14px; min-height: 62px; }
   html.iso.hd2d .modal[data-scene] > .modal-head:has(> .info) { padding-right: 98px; }
@@ -187,12 +193,12 @@ html.iso.hd2d .modal[data-tag="diplomacy"] { width: min(1170px, 100%); }
 html.iso.hd2d table.diplo { border-collapse: separate; border-spacing: 0 5px; }
 html.iso.hd2d table.diplo tr[data-player] { background-color: #10192a; }
 html.iso.hd2d table.diplo td { font-size: 15px; }
-html.iso.hd2d .modal[data-scene] table.diplo td:first-child { width: 25%; padding: 0; }
-html.iso.hd2d table.diplo .leader-cell {
-  min-height: 92px; height: 100%; padding: 8px; gap: 12px;
-  background: linear-gradient(90deg, #09122122, #09111fd6 34%, #0a0e19d6 70%, #0e1523),
+html.iso.hd2d .modal[data-scene] table.diplo td:first-child {
+  width: 25%; padding: 0; vertical-align: middle;
+  background: linear-gradient(90deg, #091221c0, #09111fd6 34%, #0a0e19d6 70%, #0e1523),
     var(--realm, url("title/court.webp")) 72% center / cover;
 }
+html.iso.hd2d table.diplo .leader-cell { min-height: 92px; padding: 8px; gap: 12px; }
 html.iso.hd2d .diplo .leader-cell > div { white-space: normal; text-shadow: 0 2px 3px #000; }
 html.iso.hd2d .diplo .leader-cell .leader-portrait { width: 72px; height: 72px; border: 1px solid #cfaf71; }
 html.iso.hd2d .diplo .leader-cell b { color: var(--hd-ink); font-size: 18px; }
@@ -209,6 +215,7 @@ html.iso.hd2d .diplo .alignment .dim { font-size: 14px; }
 html.iso.hd2d .diplo td.num { color: var(--hd-gold-lt); font-size: 17px; font-weight: 600; }
 html.iso.hd2d .diplo td.actions { display: table-cell; width: 243px; padding-inline: 5px; }
 html.iso.hd2d .diplo td.actions button { margin: 2px; min-height: 29px; }
+html.iso.hd2d .diplo td.actions > .dim { display: inline-block; margin: 2px 8px 2px 3px; }
 html.iso.hd2d .diplo td.actions button[data-trade] { font-weight: 600; background-color: #264251; color: #b9e2fa; }
 html.iso.hd2d .diplo td.actions button.danger:not(:hover, :focus-visible, [disabled]) {
   color: #e8b7ab; border-color: #83433799; border-image: none; background: #211821;
@@ -216,7 +223,9 @@ html.iso.hd2d .diplo td.actions button.danger:not(:hover, :focus-visible, [disab
 html.iso.hd2d .diplo td.actions button.danger:is(:hover, :focus-visible):not([disabled]) {
   background: linear-gradient(#852f27, #4d1f23) padding-box; color: #fff;
 }
-html.iso.hd2d .diplo .dead { opacity: 0.72; }
+html.iso.hd2d .diplo .dead .leader-cell { min-height: 0; }
+html.iso.hd2d .diplo .dead .leader-cell .leader-portrait { width: 40px; height: 40px; margin-inline: 16px; filter: grayscale(1) brightness(0.75); }
+html.iso.hd2d .diplo .dead .leader-cell :is(b, .dim) { color: var(--hd-dim); }
 @media (max-width: 970px) {
   html.iso.hd2d table.diplo { display: block; }
   html.iso.hd2d .diplo tr:first-child { display: none; }
@@ -240,14 +249,23 @@ html.iso.hd2d .diplo .dead { opacity: 0.72; }
   html.iso.hd2d .diplo .alignment { grid-area: faith; }
   html.iso.hd2d .diplo .alignment .dim { display: inline; margin-left: 6px; font-size: 13px; }
   html.iso.hd2d .modal[data-scene] table.diplo td.actions {
-    grid-area: actions; width: auto; display: flex; flex-wrap: wrap; gap: 5px; border-top: 1px solid var(--hd-faint);
+    grid-area: actions; width: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; border-top: 1px solid var(--hd-faint);
   }
-  html.iso.hd2d .diplo td.actions button { min-height: 38px; margin: 0; flex: auto; }
+  html.iso.hd2d .diplo td.actions button { min-height: 38px; margin: 0; }
+  html.iso.hd2d .diplo td.actions > .dim { margin: 0; }
+  html.iso.hd2d .diplo td.actions > .dim + button { margin-left: auto; }
+  html.iso.hd2d .modal[data-scene] table.diplo td.fallen { display: none; }
+  html.iso.hd2d .diplo .dead .leader-cell .leader-portrait { margin-inline: 9px; }
 }
 
 
 html.iso.hd2d .modal[data-tag="trade"] { width: min(1060px, 100%); }
-html.iso.hd2d .modal.leader { width: min(780px, 100%); }
+/* The banner names the leader: the head keeps its close button alone, over the banner's corner. */
+html.iso.hd2d .modal.leader { width: min(780px, 100%); position: relative; }
+html.iso.hd2d .modal.leader > .modal-head { position: absolute; inset: 0 0 auto; z-index: 1; margin: 0; padding: 0; background: none; }
+html.iso.hd2d .modal.leader > .modal-head h2 { display: none; }
+html.iso.hd2d .modal.leader > .modal-head .close { top: 22px; right: 24px; }
+html.iso.hd2d .modal.leader > .modal-body { padding-top: 14px; }
 html.iso.hd2d .leader-head {
   padding: 16px; align-items: center; gap: 20px; border: 1px solid var(--hd-line); border-radius: 4px;
   background: linear-gradient(90deg, #030a1ad9 18%, #080e1bd9 32%, #080e1b6b 58%, transparent 83%),
@@ -264,7 +282,7 @@ html.iso.hd2d blockquote.leader-says {
 html.iso.hd2d blockquote.leader-says::before { color: #f5d482; }
 html.iso.hd2d .trade-side { padding: 0 9px 8px; background: #070d1994; border-top: 1px solid var(--hd-faint); }
 html.iso.hd2d .trade-side > h4 { margin: 4px 0; }
-html.iso.hd2d .trade-item { border-radius: 4px; padding: 2px 3px; }
+html.iso.hd2d .trade-item { border-radius: 4px; padding: 2px 6px 2px 3px; }
 html.iso.hd2d .trade-item:not(.on):hover { background: #283b536e; }
 html.iso.hd2d .trade-item button.small:first-child { flex: none; min-width: 28px; }
 @media (max-width: 760px) {
@@ -276,6 +294,7 @@ html.iso.hd2d .trade-item button.small:first-child { flex: none; min-width: 28px
   html.iso.hd2d .leader-head > img.leader-portrait { width: min(28vw, 138px); height: auto; grid-row: span 2; }
   html.iso.hd2d .leader-words { display: contents; text-align: left; }
   html.iso.hd2d .leader-words h3 { font-size: 23px; margin: 0; align-self: end; }
+  html.iso.hd2d .modal.leader .leader-words h3 { padding-right: 40px; }
   html.iso.hd2d .leader-words .dim { font-size: 15px; align-self: start; }
   html.iso.hd2d blockquote.leader-says { grid-column: 1 / -1; font-size: 16px; padding: 7px 12px; margin: 0; }
   html.iso.hd2d .trade { gap: 10px; }
@@ -292,7 +311,6 @@ html.iso.hd2d .modal[data-scene] table.diplo .actions { width: 282px; }
 html.iso.hd2d .trade-item { overflow-wrap: anywhere; }
 html.iso.hd2d .trade-item :is(img, canvas) { flex: none; }
 html.iso.hd2d .trade-item.on { flex-wrap: wrap; }
-html.iso.hd2d .trade-item.on > span:first-of-type { flex: 1 1 auto; }
 html.iso.hd2d .trade-item.on .trade-value { color: #fff8de; }
 @media (max-width: 970px) {
   html.iso.hd2d .modal[data-scene] table.diplo td.num { display: block; }
@@ -727,8 +745,8 @@ html.iso.hd2d .doom-counter-value { color: #ffdfb0; font-size: 18px; font-weight
 html.iso.hd2d .doom-bar { flex: 1 1 140px; background: #070c14; height: 9px; border-radius: 2px; }
 html.iso.hd2d .doom-bar-fill { background: linear-gradient(90deg, #a92e36, #ed7144); border-radius: 2px; box-shadow: 1px 0 6px #f0381544; }
 html.iso.hd2d .doom-calc { font-size: 14px; }
-html.iso.hd2d .doom-counter + .doom-line { color: #ffca93; margin-top: 4px; font-size: 20px; }
-html.iso.hd2d .doom-line + .doom-line { color: #d2dbe9; }
+html.iso.hd2d .doom-counter + .doom-tally { color: #ffca93; margin-top: 6px; font-size: 18px; font-weight: 600; }
+html.iso.hd2d .doom-summary > .doom-line { color: #d2dbe9; }
 html.iso.hd2d .doom-summary:has(.doom-races):has(.doom-boats) > :is(.doom-races,.doom-boats) { grid-column: auto; }
 html.iso.hd2d .doom-summary > :is(.doom-boats,.doom-races) {
   align-self: stretch; padding: 10px 14px; border: 1px solid var(--hd-faint); border-radius: 4px;
@@ -763,23 +781,19 @@ html.iso.hd2d .doom-entry .doom-at {
   font-weight: 600; color: #f4d7a0; font-size: 16px; line-height: 34px; text-align: center;
   border-radius: 50%; border: 1px solid var(--hd-line); background: #1a2334;
 }
-html.iso.hd2d .doom-entry.revealed .doom-at { background: #472226; border-color: #da7958; color: #ffd4a7; }
+html.iso.hd2d .doom-entry.running .doom-at { background: #472226; border-color: #da7958; color: #ffd4a7; }
 html.iso.hd2d .doom-entry .doom-card { font-size: 17px; color: #f9edd2; }
 html.iso.hd2d .doom-entry .doom-help { font-size: 14px; line-height: 1.4; color: #c4d1df; }
 html.iso.hd2d .doom-hidden { line-height: 2.2; }
-html.iso.hd2d .doom-hidden [data-threshold] {
-  display: inline-block; padding: 0 7px; line-height: 1.7; background: #182234; border: 1px solid var(--hd-faint);
-  border-radius: 4px; color: #e1c38e; font-variant-numeric: tabular-nums;
-}
 @media (min-width: 721px) {
   html.iso.hd2d .doom-cols:has(.doom-ahead > p:only-of-type) { grid-template-columns: 25% 1fr; }
-  html.iso.hd2d .doom-cols:has(.doom-played > p:only-of-type) { grid-template-columns: 1fr 25%; }
+  html.iso.hd2d .doom-cols:has(.doom-over > p:only-of-type) { grid-template-columns: 1fr 25%; }
 }
 @media (max-width: 720px) {
   html.iso.hd2d .armageddon-screen .doom-summary { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   html.iso.hd2d .doom-counter { padding: 10px; gap: 8px; }
   html.iso.hd2d .doom-counter-value { font-size: 16px; }
-  html.iso.hd2d .doom-counter + .doom-line { font-size: 18px; }
+  html.iso.hd2d .doom-counter + .doom-tally { font-size: 16px; }
   html.iso.hd2d .doom-summary > :is(.doom-boats,.doom-races) { padding: 8px 10px; }
 }
 

@@ -160,10 +160,10 @@ async function shotsDeclare(browser, bin, saves) {
     await affairsRow(page, st.rival, "at peace");
     await crop(page, ['.modal[data-tag="diplomacy"] table.diplo tr:first-child', "#shot-row"], "declare-button.png", { maxW: 1100 });
     await page.click('#shot-row button[data-raid]');
-    await until(() => page.evaluate(() => [...document.querySelectorAll("#modals .modal")].some((m) => /Declare a raid\?/.test(m.textContent))), "the raid's question", 20000);
+    await until(() => page.evaluate(() => [...document.querySelectorAll("#modals .modal")].some((m) => /Declare a raid on/.test(m.textContent))), "the raid's question", 20000);
     await sleep(600);
     await page.evaluate(() => {
-      const m = [...document.querySelectorAll("#modals .modal")].find((m) => /Declare a raid\?/.test(m.textContent));
+      const m = [...document.querySelectorAll("#modals .modal")].find((m) => /Declare a raid on/.test(m.textContent));
       m.id = "shot-modal";
     });
     await crop(page, ["#shot-modal"], "declare.png", { maxW: 760 });

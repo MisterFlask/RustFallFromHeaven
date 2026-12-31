@@ -305,6 +305,18 @@ export function teamName(t) {
   return names.length ? names.join(" & ") : `Team ${t}`;
 }
 
+/** Another team by its civilizations, as the server's sentences name it: "the Calabim". */
+export function teamCivs(t) {
+  const civs = [...S.players.values()].filter((p) => p.team === t && p.civ !== null && p.civ !== undefined).map((p) => `the ${dname("CivilizationType", p.civ)}`);
+  return civs.length ? new Intl.ListFormat("en").format([...new Set(civs)]) : teamName(t);
+}
+
+/** The leader of team `t` among the players met (the first alive), or null. */
+export function teamLeader(t) {
+  const players = [...S.players.values()].filter((p) => p.team === t);
+  return players.find((p) => p.alive) ?? players[0] ?? null;
+}
+
 /** The groups waiting for orders (`pending.ready_groups`: C++ `readyToMove(bAny = true)`, some
  *  unit can move), in the server's order: what the end-turn gate counts and what
  *  `updateSelectionList` asks of the selected group ("does it still wait"). */
