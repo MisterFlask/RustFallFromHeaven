@@ -21,6 +21,6 @@ test("the selector's values round-trip to the command's `to`", () => {
 });
 
 test("an army card's Waypoint of", () => {
-  assert.equal(waypointOfText({ waypoint_cities: [] }), "Waypoint of: no city");
-  assert.equal(waypointOfText({ waypoint_cities: [{ city: 1, name: "Vallus" }, { city: 4, name: "Torrolerial" }] }), "Waypoint of: Vallus, Torrolerial");
+  assert.equal(waypointOfText({ waypoint_cities: [] }), "no city");
+  assert.equal(waypointOfText({ waypoint_cities: [{ city: 1, name: "Vallus" }, { city: 4, name: "Torrolerial" }] }), "Vallus, Torrolerial");
 });

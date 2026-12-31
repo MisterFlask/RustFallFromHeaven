@@ -21,6 +21,8 @@ import { h, toast, errorText } from "./dom.js";
 import { openModal, ask } from "./modals.js";
 import { addHelp } from "./help.js";
 import { run } from "./commands.js";
+import { withCalc } from "./calc.js";
+import { isoSkin, isoIconFor } from "./isoui.js";
 import * as T from "./tiles.js";
 import { OWN_COLOR, unwrapSegment, drawLine } from "./linedraw.js";
 import { tradeLines as linesOf, caravanLine, routeTone, cargoPay, payText, choicePremiums, choiceRefusal, choiceWarnings } from "./trade_view.js";
@@ -247,7 +249,7 @@ export async function openEstablish(unit) {
       h("p.trade-limits", r.limits),
       r.why ? h("p.warn", r.why) : null,
       offers.length ? h("div.trade-offers", { role: "list" }, offers.map(row)) : h("p.dim", r.empty ?? "No destination."),
-      offers.length ? h("p.dim.small", "Income per turn at growth 0. Hover a row to preview its path on the map. For foreign routes, choose each caravan's cargo.") : null,
+      offers.length ? h("p.dim.small", "Pay at growth 0. Foreign routes carry cargo.") : null,
     ],
     buttons: [{ label: "Cancel", value: null }],
   });
@@ -315,12 +317,18 @@ export function openTradeScreen() {
       hooks.centerOn?.(x, y);
     };
     const dissolve = async (r) => {
-      const v = await ask("Dissolve the route?", `Dissolve the route ${r.title.replace(/\.$/, "")}? Its caravans are removed and its growth is lost. A new route starts at growth 0.`, [
+      const v = await ask("Dissolve the route?", `Dissolve the route ${title(r)}? Its caravans are removed and its growth is lost. A new route starts at growth 0.`, [
         { label: "Dissolve", value: true, primary: true, danger: true },
         { label: "Cancel", value: null },
       ]);
       if (!v) return;
       await run({ c: "dissolve_route", route: r.id });
+    };
+    const title = (r) => r.title.replace(/\.$/, "");
+    // A pay (in hundredths) with the commerce icon.
+    const payEl = (x100) => {
+      const icon = isoSkin() ? isoIconFor("icon8/commerce", { title: "Commerce" }) : null;
+      return h("span.trade-amount", icon, h("b", payText(x100)), icon ? " per turn" : " commerce per turn");
     };
     const routeCard = (r) =>
       h(
@@ -328,13 +336,17 @@ export function openTradeScreen() {
         { "data-route": r.id },
         h(
           "div.trade-route-head",
-          h("button.link.trade-route-title", { onclick: () => go(r.origin.x, r.origin.y), title: "Show the origin on the map" }, r.title),
+          h("button.link.trade-route-title", { onclick: () => go(r.origin.x, r.origin.y), title: "Show the origin on the map" }, title(r)),
           h("button.small.danger.trade-dissolve", { onclick: () => dissolve(r), title: "End the route: its caravans are removed" }, "Dissolve"),
         ),
-        h(`div.trade-state${r.open ? "" : ".warn"}`, r.state),
-        h("div.trade-pay", h("b", r.pay), " ", h("span.dim", r.dest_pay)),
-        r.terms?.length ? h("div.trade-terms.small.dim", r.terms.join(" ")) : null,
-        h("div.trade-growth.small", r.growth_text),
+        // Said when there is more to say than that the route is open.
+        r.open && r.arrived ? null : h(`div.trade-state${r.open ? "" : ".warn"}`, r.state),
+        h(
+          "div.trade-pay",
+          withCalc(payEl(r.pay_x100), r.terms),
+          h("span.dim", `${r.destination.name} gets ${payText(r.dest_pay_x100)} per turn`),
+          h("span.trade-growth.dim", r.growth_text.replace(/^([^.]*)\.$/, "$1")),
+        ),
         h(
           "ul.trade-caravans",
           (r.caravans ?? []).map((c) =>
@@ -342,9 +354,9 @@ export function openTradeScreen() {
               `li.trade-caravan.${c.state}`,
               { "data-slot": c.slot },
               c.x !== null && c.x !== undefined ? h("button.link", { onclick: () => go(c.x, c.y), title: "Show the caravan on the map" }, caravanLine(c)) : h("span", caravanLine(c)),
-              c.plunder ? h("span.dim", ` Plunder: ${c.plunder} gold.`) : null,
+              c.plunder ? h("span.trade-plunder.small.dim", `Plunder: ${c.plunder} gold`) : null,
               // Cargo (docs/TRADE.md, section 5) and the escorts (4.4).
-              c.cargo_text ? h(`div.trade-cargo.${c.cargo_state ?? "none"}`, c.cargo_text) : null,
+              c.cargo_text && (c.cargo_state ?? "none") !== "none" ? h(`div.trade-cargo.small.${c.cargo_state}`, c.cargo_text) : null,
               c.escorts?.length ? h("div.trade-escorts.small", `Escort: ${c.escorts.map((e) => e.name).join(", ")}.`) : null,
             ),
           ),
@@ -354,11 +366,10 @@ export function openTradeScreen() {
       h(
         `li.trade-into${r.open ? "" : ".dim"}`,
         { "data-route": r.id },
-        h("button.link", { onclick: () => go(r.destination.x, r.destination.y), title: "Show the city on the map" }, r.text),
-        " ",
-        h("span", r.pay),
-        r.brings ? h("span.trade-brings", ` ${r.brings}`) : null,
-        r.open ? null : h("span.warn", " Closed."),
+        h("button.link", { onclick: () => go(r.destination.x, r.destination.y), title: "Show the city on the map" }, r.text.replace(/\.$/, "")),
+        payEl(r.pay_x100),
+        r.brings ? h("span.trade-brings", r.brings) : null,
+        r.open ? null : h("span.warn", "Closed."),
         r.silk ? h("div.trade-growth.small", r.silk) : null,
       );
     return [

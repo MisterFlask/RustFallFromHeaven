@@ -14,11 +14,11 @@ const stack = [];
 // Illustrated headings for the full advisor screens. City, technology and audiences have
 // their own layouts. Keep quick decisions, confirmations and targeting prompts compact.
 const SCENES = {
-  cities: "town", governors: "town", specialty: "town",
+  cities: "town", governors: "town", specialty: "town", "empire-item": "town", "empire-city": "town",
   diplomacy: "court", civics: "court", vassals: "court", "form-vassal": "court", election: "court", vote: "court",
   finance: "harbor", "trade-screen": "harbor", seas: "harbor", sea: "harbor",
   religion: "temple", rituals: "temple", spells: "observatory",
-  armies: "camp", muster: "camp", squads: "camp", crusades: "camp", crusade: "camp", troops: "camp",
+  armies: "camp", muster: "camp", squads: "camp", crusades: "camp", crusade: "camp", "crusade-lend": "camp", troops: "camp",
   "armageddon-screen": "eclipse",
   help: "observatory", achievements: "court", load: "charts", save: "charts", options: "charts", takeover: "charts",
 };

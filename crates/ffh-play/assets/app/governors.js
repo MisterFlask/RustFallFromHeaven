@@ -51,10 +51,13 @@ function firstRole() {
   return dname("CityRoleType", 0);
 }
 
+/** How a governed city has its role: "proposed" (from your priorities) or "overruled" (chosen). */
+const roleBy = (c) => (c.role_overridden ? "overruled" : "proposed");
+
 /** "Research (proposed)" or "Research (overruled)" for a governed city. */
 function roleLabel(c) {
   if (c.role === null || c.role === undefined) return "-";
-  return `${dname("CityRoleType", c.role)} (${c.role_overridden ? "overruled" : "proposed"})`;
+  return `${dname("CityRoleType", c.role)} (${roleBy(c)})`;
 }
 
 /** "Government: Aristocracy. Every city is run by a governor." or "Government: Republic.
@@ -135,20 +138,21 @@ function orderLine(c, o, act) {
 /** The role card of governed city `c` (the `governors` query's). */
 function roleCard(c, r, act, go) {
   const k = c.card;
-  const others = k.roles
-    .filter((x) => x.role !== c.role)
-    .map((x) =>
-      h(
-        "button.small.role-switch",
-        {
-          "data-role": x.role,
-          disabled: !x.allowed,
-          title: x.allowed ? `Switch to ${dname("CityRoleType", x.role)}${x.role === c.proposal ? " (the proposal: follows your priorities)" : ""}.` : (x.why ?? ""),
-          onclick: () => act({ c: "govern_role", city: c.city, role: x.role }),
-        },
-        dname("CityRoleType", x.role),
-      ),
+  // Every role, the city's own lit.
+  const roles = k.roles.map((x) => {
+    const current = x.role === c.role;
+    return h(
+      `button.small.role-switch${current ? ".active" : ""}`,
+      {
+        "data-role": x.role,
+        "aria-pressed": String(current),
+        disabled: !x.allowed && !current,
+        title: current ? null : x.allowed ? `Switch to ${dname("CityRoleType", x.role)}${x.role === c.proposal ? " (the proposal: follows your priorities)" : ""}.` : (x.why ?? ""),
+        onclick: () => act({ c: "govern_role", city: c.city, role: x.role }),
+      },
+      dname("CityRoleType", x.role),
     );
+  });
   const plan = k.plan.length ? `Plan: ${k.plan.map((b) => dname("BuildingType", b)).join(", ")}` : "Plan: none.";
   return h(
     "div.role-card",
@@ -160,8 +164,8 @@ function roleCard(c, r, act, go) {
       c.capital ? h("span.dim", " (capital)") : null,
       r.civics_govern ? null : governToggle({ ...c, civics_govern: false }, c.city, act.reload),
     ),
-    h("div.role-line", h("span", "Role: "), h("b", dname("CityRoleType", c.role)), h("span.dim", ` (${c.role_overridden ? "overruled" : "proposed"})`)),
-    h("div.role-others", h("span.dim", "Other roles: "), others),
+    h("div.role-line", "Role ", h("span.dim", `(${roleBy(c)})`)),
+    h("div.role-choice", { role: "group", "aria-label": "Role" }, roles),
     h("div.role-plan.dim", plan),
     k.orders.length ? h("ul.role-orders", k.orders.map((o) => orderLine(c, o, act))) : null,
     k.governor_order ? h("div.dim", `Governor builds: ${orderName(k.governor_order.order, k.governor_order.type)} · ${turns(k.governor_order.turns)}`) : null,
@@ -204,7 +208,7 @@ export async function openGovernors({ openCity } = {}) {
       ),
     );
     const handTable = byHand.length
-      ? [h("h4", `Run by hand (${byHand.length})`), h("table.governors", h("thead", h("tr", h("th", "City"), h("th", { title: "Production" }, "Prod."), h("th", ""))), h("tbody", handRows))]
+      ? [h("h4", `Run by hand (${byHand.length})`), h("table.governors", h("thead", h("tr", h("th", "City"), h("th.num", { title: "Production" }, "Prod."), h("th", ""))), h("tbody", handRows))]
       : [];
     if (!r.governed) {
       m.setBody(mode, ...handTable);
@@ -226,7 +230,7 @@ export async function openGovernors({ openCity } = {}) {
             act({ c: "govern_priorities", roles: next });
           },
         }),
-        ` ${dname("CityRoleType", role)}`,
+        dname("CityRoleType", role),
       ),
     );
     const diagnoses = r.diagnoses.length ? h("ul.diagnoses", r.diagnoses.map((x) => diagnosisLine(x, go))) : h("p.dim", "None.");
@@ -357,7 +361,7 @@ export async function orderEmpire({ order, data, beforeMap = null }) {
     m.setBody(
       h(
         "table.governors.empire-cities",
-        h("thead", h("tr", h("th", ""), h("th", "City"), h("th", "Turns"), h("th", "Ahead"), h("th", "Delays"))),
+        h("thead", h("tr", h("th", ""), h("th", "City"), h("th.num", "Turns"), h("th", "Ahead"), h("th", "Delays"))),
         h("tbody", rows),
       ),
     );

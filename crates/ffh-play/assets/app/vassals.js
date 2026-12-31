@@ -183,6 +183,7 @@ export async function openVassals({ centerOn } = {}) {
           `button.small.mandate-btn${v.mandate === md.id ? ".active" : ""}`,
           {
             "data-vassal-mandate": `${v.id}:${md.id}`,
+            "aria-pressed": String(v.mandate === md.id),
             title: md.tip,
             onclick: () => act({ c: "vassal_mandate", vassal: v.id, mandate: md.id }),
           },
@@ -259,6 +260,7 @@ export async function openVassals({ centerOn } = {}) {
               {
                 class: v.war_offense ? "active" : "",
                 "data-vassal-war": v.id,
+                "aria-pressed": String(!!v.war_offense),
                 title: "Toggle whether this vassal fights offensively in wars of conquest",
                 onclick: () => act({ c: "vassal_offense", vassal: v.id, war: !v.war_offense }),
               },
@@ -269,6 +271,7 @@ export async function openVassals({ centerOn } = {}) {
               {
                 class: v.raid_offense ? "active" : "",
                 "data-vassal-raid": v.id,
+                "aria-pressed": String(!!v.raid_offense),
                 title: "Toggle whether this vassal sends raiders during raid wars (never exceeds the bloc's 2-squad limit)",
                 onclick: () => act({ c: "vassal_offense", vassal: v.id, raid: !v.raid_offense }),
               },

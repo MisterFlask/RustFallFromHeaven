@@ -73,8 +73,8 @@ test("the wear pip and the port line", () => {
   ];
   assert.equal(Sea.stackWear(units, 0), 20, "your units' worst");
   assert.equal(Sea.stackWear(units, 2), 0);
-  assert.equal(Sea.portLine({ sea_port: true }, 12), "Range: 12 plots.");
-  assert.equal(Sea.portLine({ sea_port: true }, 1), "Range: 1 plot.");
+  assert.equal(Sea.portLine({ sea_port: true }, 12), "Range: 12 tiles.");
+  assert.equal(Sea.portLine({ sea_port: true }, 1), "Range: 1 tile.");
   assert.equal(Sea.portLine({ sea_port: false }, 12), null);
   assert.equal(Sea.portLine({ sea_port: true }, null), null, "no range rule");
 });
@@ -92,7 +92,7 @@ test("the side of a plot toward a neighbour", () => {
 // ---- Phase 2: named seas (app/sea.js, app/seas.js) --------------------------------------------
 
 import { setData } from "../app/state.js";
-import { barPercent, sendCommands } from "../app/seas.js";
+import { barPercent, seaRows, sendCommands } from "../app/seas.js";
 
 /** A map given row by row from the south: `sea_id`. */
 function named(rows) {
@@ -287,7 +287,7 @@ test("the tooltip: name, badge, then the rules", () => {
   const t = Sea.seaTipLines({ name: "Bay", badge: "HELD: LANUN 4 to ?", state: "held", inferred: true }, 300);
   assert.equal(t[2], "Held at 3 times the enemy's strength on patrol.");
   assert.equal(t[3], "Its ships on patrol are not all in sight.");
-  assert.equal(Sea.seaTipLines({ name: "Far", badge: "OUT OF RANGE", state: "out" })[2], "No plot of it is in your range.");
+  assert.equal(Sea.seaTipLines({ name: "Far", badge: "OUT OF RANGE", state: "out" })[2], "No tile of it is in your range.");
   assert.equal(Sea.holdTimes(150), "150% of");
 });
 
@@ -311,6 +311,13 @@ test("a lane's curve: through the plots' centres, rounded, measured", () => {
   assert.ok(c.every((p, k) => !k || p.s > c[k - 1].s), "the distance grows");
   assert.ok(c.at(-1).s < 2 && c.at(-1).s > 1.5);
   assert.deepEqual(Sea.laneCurve([[2, 3]]), [{ x: 2.5, y: 3.5, s: 0 }]);
+});
+
+test("the Seas screen lists the seas to act on first", () => {
+  const sea = (id, state, ports = "none") => ({ id, state, ports });
+  const rows = seaRows([sea(1, "open"), sea(2, "out"), sea(3, "held_you"), sea(4, "open", "Khandar"), sea(5, "contested"), sea(6, "held"), sea(7, "patrolled"), sea(8, "held_you")]);
+  assert.deepEqual(rows.map((s) => s.id), [5, 6, 3, 8, 7, 4, 1, 2]);
+  assert.deepEqual(seaRows(undefined), []);
 });
 
 test("the panel's bars and the send's commands", () => {

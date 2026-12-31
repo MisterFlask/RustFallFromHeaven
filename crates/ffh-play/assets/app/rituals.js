@@ -25,7 +25,7 @@ import { barEl } from "./look.js";
 import { render as markup } from "./markup.js";
 import { addHelp } from "./help.js";
 import { keywordChips } from "./keywords.js";
-import { activeRows, chipName, rowStatus, rowLabel, listLines, ritualAlerts as alertsOf } from "./ritual_rows.js";
+import { activeRows, chipName, rowStatus, rowLabel, whereParts, listLines, ritualAlerts as alertsOf } from "./ritual_rows.js";
 
 addHelp({
   id: "rituals",
@@ -124,7 +124,8 @@ export function openRitualsPanel() {
       ? h(
           "ul.rituals-list",
           rows.map((r) => {
-            const [where, counts] = listLines(r);
+            const [before, city, after] = whereParts(r);
+            const counts = listLines(r)[1];
             return h(
               `li.ritual-entry.${r.state}${r.mine ? ".mine" : ""}${r.ending ? ".ending" : ""}`,
               // A landscape can give away an unmet rival as surely as a name.
@@ -132,8 +133,9 @@ export function openRitualsPanel() {
               h("div.ritual-entry-head", swatch(r), h("b", r.name), h("span.dim", " · "), h("span", r.ritual_name)),
               h(
                 "div.ritual-entry-where",
-                where,
-                r.x !== null && r.x !== undefined ? [" ", h("button.link.small", { title: `Show ${r.city_name} on the map`, "aria-label": `Show ${r.city_name} on the map`, onclick: () => (m.close(null), centre(r)) }, "⌖")] : null,
+                before,
+                city && r.x !== null && r.x !== undefined ? h("button.link", { title: `Show ${city} on the map`, onclick: () => (m.close(null), centre(r)) }, city) : city,
+                after,
               ),
               r.note ? h("div.ritual-entry-note", markup(r.note)) : null,
               keywordChips(r.reminders),

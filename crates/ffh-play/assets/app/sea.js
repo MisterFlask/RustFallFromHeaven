@@ -105,11 +105,11 @@ export function stackWear(units, mine) {
   return w;
 }
 
-/** The port line of a city's tooltip on the Sea layer: `Range: 12 plots.` for a port of yours
+/** The port line of a city's tooltip on the Sea layer: `Range: 12 tiles.` for a port of yours
  *  (`city.sea_port`) while your team has a range; else null. */
 export function portLine(city, range) {
   if (!city?.sea_port || range === null || range === undefined) return null;
-  return `Range: ${range} plot${range === 1 ? "" : "s"}.`;
+  return `Range: ${range} tile${range === 1 ? "" : "s"}.`;
 }
 
 /** Whether a sea line of the path preview or the unit panel reads as a loss (drawn amber): out of
@@ -755,7 +755,7 @@ export function holdTimes(pct) {
  *  badge's text, then the rules (`holdPct` the define SEA_HOLD_PERCENT). */
 export function seaTipLines(sea, holdPct = 200) {
   const lines = [sea.name, sea.badge];
-  if (sea.state === "out") lines.push("No plot of it is in your range.");
+  if (sea.state === "out") lines.push("No tile of it is in your range.");
   lines.push(`Held at ${holdTimes(holdPct)} the enemy's strength on patrol.`);
   lines.push(sea.inferred ? "Its ships on patrol are not all in sight." : "Only ships you see are counted.");
   return lines;

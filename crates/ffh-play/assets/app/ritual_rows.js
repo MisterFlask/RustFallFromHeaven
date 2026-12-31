@@ -36,16 +36,19 @@ export function rowLabel(r) {
   return `${r.name}: ${r.ritual_name}${where}, ${st.pending ? "cast pending" : st.text}`;
 }
 
+/** Where a row of the full list stands, around its city's name (a link there): `[before, city,
+ *  after]`, `city` null when it names none. */
+export function whereParts(r) {
+  if (r.state === "in_progress") return ["In progress in ", r.city_name, `: ${r.progress}/${r.cost} (${rowStatus(r).text}).`];
+  if (r.state === "queued") return ["Queued in ", r.city_name, `: ${r.progress}/${r.cost}.`];
+  return [r.state === "pending" ? "Cast pending." : "Idle.", null, ""];
+}
+
 /** The full list's lines of a row: where it stands (`In progress in Lycus: 37/100 (37%, 6 turns).`,
  *  `Queued in Lycus: 0/100.`, `Cast pending.`, `Idle.`) and its counts (`Completed: 1.
  *  Cost: 200. Next cost: 400.`; a ritual that decides the ending, `ending`: its cost). */
 export function listLines(r) {
-  const st = rowStatus(r);
-  const where = {
-    in_progress: `In progress in ${r.city_name}: ${r.progress}/${r.cost} (${st.text}).`,
-    queued: `Queued in ${r.city_name}: ${r.progress}/${r.cost}.`,
-    pending: "Cast pending.",
-  }[r.state] ?? "Idle.";
+  const where = whereParts(r).join("");
   if (r.ending) return [where, `Cost: ${r.cost}.`];
   return [where, `Completed: ${r.completed}. Cost: ${r.cost}. Next cost: ${r.next_cost}.`];
 }
