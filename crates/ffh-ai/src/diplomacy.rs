@@ -640,9 +640,9 @@ pub fn manage(g: &mut Game, v: &View) {
         return;
     }
 
-    // The Sheaim fight the owners of all the lifeboats at once (`ending::wars_at_once`): there is no
-    // time for one war after another.
-    for target in crate::ending::wars_at_once(g, p) {
+    // The demonic side declares on lifeboats' owners at once (`ending::wars_now`): there is no time to
+    // prepare a war.
+    for target in crate::ending::wars_now(g, p) {
         // (An earlier declaration may have brought it in, or barred this one.)
         if !g.team_can_declare_war(team, target) {
             continue;

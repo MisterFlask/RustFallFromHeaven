@@ -159,7 +159,7 @@ fn the_holder_keeps_its_lifeboat_and_the_others_come_for_it() {
     assert_eq!(ending::rival(&g, h), Some(BANNOR));
 }
 
-/// The Sheaim go to war with the owners of all the lifeboats at once; a seeker and the Infernals do not.
+/// The Sheaim go to war with the owners of all the lifeboats at once, the Infernals with one; a seeker does not.
 #[test]
 fn the_sheaim_fight_every_lifeboats_owner_at_once() {
     let mut g = game();
@@ -169,17 +169,27 @@ fn the_sheaim_fight_every_lifeboats_owner_at_once() {
     let (h, elves) = (infernals(&g), team(&g, ELVES));
     g.team_meet(team(&g, h), elves, false);
     assert_eq!(ending::stance(&g, h), Stance::Destroy);
-    assert!(g.team_can_declare_war(team(&g, h), elves) && ending::wars_at_once(&g, h).is_empty());
+    assert_eq!(ending::wars_now(&g, h), vec![elves]);
+    // Another owner waits for the end of that war.
+    let built = g.players[BANNOR].cities[0];
+    let plot = g.city_plot(built);
+    g.armageddon.lifeboats.push(ffh_core::armageddon::Lifeboat { kind: LifeboatKind::Culture, building: None, plot, razed: false });
+    g.team_meet(team(&g, h), team(&g, BANNOR), false);
+    assert_eq!(ending::wars_now(&g, h).len(), 1);
+    let first = ending::wars_now(&g, h)[0];
+    g.team_declare_war(team(&g, h), first, false, None);
+    assert!(ending::wars_now(&g, h).is_empty());
+    g.armageddon.lifeboats.pop();
     give_carcosa(&mut g, BANNOR);
     let (bannor, elves, sheaim) = (team(&g, BANNOR), team(&g, ELVES), team(&g, SHEAIM));
-    assert!(ending::wars_at_once(&g, SHEAIM).is_empty(), "not met yet");
+    assert!(ending::wars_now(&g, SHEAIM).is_empty(), "not met yet");
     for t in [bannor, elves] {
         g.team_meet(sheaim, t, false);
     }
-    assert_eq!(ending::wars_at_once(&g, SHEAIM), vec![bannor, elves]);
-    assert!(ending::wars_at_once(&g, ELVES).is_empty());
+    assert_eq!(ending::wars_now(&g, SHEAIM), vec![bannor, elves]);
+    assert!(ending::wars_now(&g, ELVES).is_empty());
     g.team_declare_war(sheaim, elves, false, None);
-    assert_eq!(ending::wars_at_once(&g, SHEAIM), vec![bannor]);
+    assert_eq!(ending::wars_now(&g, SHEAIM), vec![bannor]);
 }
 
 #[test]

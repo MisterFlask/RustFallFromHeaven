@@ -211,25 +211,31 @@ pub fn no_peace(g: &Game, p: PlayerId, enemy: TeamId) -> bool {
     stance(g, p) == Stance::Destroy && targets(g, p).into_iter().any(|c| g.city_is_lifeboat(c) && g.players[g.cities[c].owner].team == enemy)
 }
 
-/// The teams the Sheaim declare war on at once, one war at a time or not: they lose while any
-/// lifeboat stands, so every owner of one they want gone ([`targets`]) that they can declare on. None while the
-/// Endless Winter's city comes first ([`throne`]). Not the others of the demonic side: they are too small for
-/// several wars (with them, the Infernals lost their cities in 20 of 74 games, against 6 of 77).
-pub fn wars_at_once(g: &Game, p: PlayerId) -> Vec<TeamId> {
-    let sheaim = g.d.ty::<ffh_data::CivilizationType>("CIVILIZATION_SHEAIM");
-    if g.player_get_civilization_type(p) != sheaim || stance(g, p) != Stance::Destroy || throne(g, p).is_some() {
+/// The teams the demonic side declares war on now, with no war prepared first: it loses while any
+/// lifeboat stands. The Sheaim: every owner of one they want gone ([`targets`]) that they can declare on, one
+/// war at a time or not. The others, who are too small for that: one, the [`rival`], while they fight no owner
+/// of one. None while the Endless Winter's city comes first ([`throne`]).
+pub fn wars_now(g: &Game, p: PlayerId) -> Vec<TeamId> {
+    if stance(g, p) != Stance::Destroy || throne(g, p).is_some() {
         return Vec::new();
     }
     let team = g.players[p].team;
-    let mut out: Vec<TeamId> = targets(g, p)
+    let mut owners: Vec<TeamId> = targets(g, p)
         .into_iter()
         .filter(|&c| g.city_is_lifeboat(c) && !g.player_is_barbarian(g.cities[c].owner))
         .map(|c| g.players[g.cities[c].owner].team)
-        .filter(|&t| g.team_can_declare_war(team, t))
         .collect();
-    out.sort();
-    out.dedup();
-    out
+    owners.sort();
+    owners.dedup();
+    if g.player_get_civilization_type(p) != g.d.ty::<ffh_data::CivilizationType>("CIVILIZATION_SHEAIM") {
+        if owners.iter().any(|&t| g.at_war(team, t)) {
+            return Vec::new();
+        }
+        let first = rival(g, p).map(|q| g.players[q].team);
+        owners.retain(|&t| Some(t) == first);
+    }
+    owners.retain(|&t| g.team_can_declare_war(team, t));
+    owners
 }
 
 /// The civilization to go to war with for the ending: the Endless Winter's within reach; else the
