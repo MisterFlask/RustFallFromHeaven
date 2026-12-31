@@ -1503,7 +1503,7 @@ On a desktop window (at least 761 × 521) the layout is the mode's own too:
   without its pole, in the player's colour), with its name and the turn report's folded pill beside it;
 * top right, a round research medallion (`#hd-research-dock`) above the advisors' rail of 35 px
   crests, grouped as realm, arcana, war, and foreign; the quick city panel stands beside the rail;
-* bottom left, the minimap with its column of lens and zoom buttons;
+* bottom left, the minimap with its column of lens buttons, and the compass and zoom buttons above it;
 * bottom right, the compact unit card beside the round End turn medallion.
 
 The isometric fallback keeps iso.css's look and layout untouched.

@@ -3,9 +3,9 @@
    serif lettering (Vollkorn, embedded in fonts/), native-scale desktop sizing (no CSS zoom hack),
    an open left edge with a hanging top-left faction pennant, a top-right circular Research
    Medallion above a domain-grouped right-edge advisor crest rail, a bottom-left minimap + lens
-   column, and a compact bottom-right unit command card paired directly beside a glowing circular
-   End Turn medallion. Battle screens (#battle) and the City Overlay harmonize in the same
-   obsidian-and-filigree language.
+   column under the compass and zoom buttons, and a compact bottom-right unit command card paired
+   directly beside a glowing circular End Turn medallion. Battle screens (#battle) and the City
+   Overlay harmonize in the same obsidian-and-filigree language.
 
    Everything here is under html.iso.hd2d (main.js syncSkin sets .hd2d over the HD-2D map; isoui.js
    sets .iso). The deprecated isometric fallback (html.iso:not(.hd2d)) keeps iso.css untouched. */
@@ -500,6 +500,15 @@ html.iso.hd2d .title-status { line-height: 20px; min-height: 20px; color: #bec7d
   html.iso.hd2d .title-status { position: fixed; right: 14px; top: 10px; color: #efe6ce; text-shadow: 0 1px 3px #091120; }
 }
 
+/* The rituals' and the failing seals' ribbons: a small gold heading, then what is under way. */
+html.iso.hd2d :is(#rituals, #doom-events).has-rows .ritual-head { flex-direction: row; align-items: center; gap: 8px; }
+html.iso.hd2d :is(#rituals, #doom-events) .ritual-title { font: 600 12px/16px var(--iso-font); letter-spacing: 0.06em; text-transform: uppercase; color: var(--hd-gold-mid); }
+html.iso.hd2d :is(#rituals, #doom-events) .ritual-all { font: 400 12px/16px var(--iso-font); }
+html.iso.hd2d :is(#rituals, #doom-events) .ritual-row { padding: 1px 10px; font: 400 13px/16px var(--iso-font); border-left: 1px solid var(--hd-faint); border-radius: 0; box-shadow: none; }
+html.iso.hd2d :is(#rituals, #doom-events) .ritual-row:first-child { border-left: 0; }
+html.iso.hd2d :is(#rituals, #doom-events) .ritual-row:hover:not([disabled]) { background: var(--hd-band); }
+html.iso.hd2d :is(#rituals, #doom-events) .ritual-row .ritual-l1, html.iso.hd2d :is(#rituals, #doom-events) .ritual-row .ritual-l2 { gap: 5px; }
+
 /* --- desktop Proposal C layout (Obsidian & Filigree) ------------------------------------- */
 
 @media (min-width: 761px) and (min-height: 521px) {
@@ -584,13 +593,8 @@ html.iso.hd2d .title-status { line-height: 20px; min-height: 20px; color: #bec7d
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
     backdrop-filter: blur(8px);
   }
-  html.iso.hd2d :is(#rituals, #doom-events).has-rows .ritual-head { flex-direction: row; align-items: center; gap: 8px; }
-  html.iso.hd2d :is(#rituals, #doom-events) .ritual-title { font: 600 12px/16px var(--iso-font); letter-spacing: 0.06em; text-transform: uppercase; color: var(--hd-gold-mid); }
-  html.iso.hd2d :is(#rituals, #doom-events) .ritual-all { font: 400 12px/16px var(--iso-font); }
-  html.iso.hd2d :is(#rituals, #doom-events) .ritual-row { padding: 1px 10px; font: 400 13px/16px var(--iso-font); border-left: 1px solid var(--hd-faint); border-radius: 0; box-shadow: none; }
-  html.iso.hd2d :is(#rituals, #doom-events) .ritual-row:first-child { border-left: 0; }
-  html.iso.hd2d :is(#rituals, #doom-events) .ritual-row:hover:not([disabled]) { background: var(--hd-band); }
-  html.iso.hd2d :is(#rituals, #doom-events) .ritual-row .ritual-l1, html.iso.hd2d :is(#rituals, #doom-events) .ritual-row .ritual-l2 { gap: 5px; }
+  /* Both at once: a failing seal hangs under the rituals. */
+  html.iso.hd2d #top:has(> #rituals.has-rows) > #doom-events.has-rows { top: 98px; }
 
   /* 2. Top-left hanging faction pennant (Proposal C signature) */
   html.iso.hd2d #hd-pennant {
@@ -747,7 +751,9 @@ html.iso.hd2d .title-status { line-height: 20px; min-height: 20px; color: #bec7d
     max-height: var(--hd-city-room, calc(100vh - 320px)); padding: 6px 10px 8px; gap: 4px;
     font-size: 13px; line-height: 17px;
   }
-  html.iso.hd2d #iso-city .iso-picture { height: 76px; }
+  html.iso.hd2d #iso-city .iso-picture { height: 92px; }
+  /* The painted settlement stands on the unit portraits' lamplit ground. */
+  html.iso.hd2d #iso-city .iso-picture.painted { background: radial-gradient(ellipse at 50% 35%, #8d7540 0%, #474132 44%, #1c2230 86%); }
   html.iso.hd2d #iso-city .iso-production .iso-bar { display: inline-block; }
   /* One glance at growth and the current build. Keep alarms and the city screen
      within reach. Expand in place for the queue, yields and harbour. */
@@ -761,7 +767,8 @@ html.iso.hd2d .title-status { line-height: 20px; min-height: 20px; color: #bec7d
     display: inline-flex; flex: 1; padding: 2px 6px; justify-content: center;
     margin: 0; min-height: 26px; line-height: 18px;
   }
-  html.iso.hd2d #iso-city .iso-production { padding-top: 4px; border-top: 1px solid var(--hd-faint); }
+  /* (The open card has its own rules between the parts.) */
+  html.iso.hd2d #iso-city:not(.expanded) .iso-production { padding-top: 4px; border-top: 1px solid var(--hd-faint); }
   html.iso.hd2d #iso-city .iso-stat .iso-stack { flex: 1; }
   html.iso.hd2d #iso-city.tight { gap: 2px; padding-block: 4px; }
   html.iso.hd2d #iso-city.tight .iso-city-controls { bottom: -4px; }
@@ -780,11 +787,12 @@ html.iso.hd2d .title-status { line-height: 20px; min-height: 20px; color: #bec7d
     html.iso.hd2d #iso-city { display: none; }
   }
 
-  /* 5. Bottom-left Minimap + flush vertical Lens/Zoom medallion column */
+  /* 5. Bottom left: the minimap, its lenses a column beside it of the same height, and over both a row
+     with the compass at the left and the zoom at the right */
   html.iso.hd2d #iso-corner {
     left: 12px; right: auto; bottom: 12px; width: auto;
-    display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto auto;
-    grid-template-areas: "turn turn" "mini layers" "mini zoom";
+    display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto;
+    grid-template-areas: "turn turn" "mini layers";
     gap: 5px 6px; align-items: start; pointer-events: none;
   }
   html.iso.hd2d #iso-corner > * { pointer-events: auto; }
@@ -794,10 +802,10 @@ html.iso.hd2d .title-status { line-height: 20px; min-height: 20px; color: #bec7d
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.58);
   }
   html.iso.hd2d #iso-corner .layers {
-    grid-area: layers; flex-direction: column; gap: 3px; align-self: start;
+    grid-area: layers; flex-direction: column; justify-content: space-between; align-self: stretch;
   }
   html.iso.hd2d #iso-corner .zoom {
-    grid-area: zoom; flex-direction: column; gap: 3px; align-self: end; justify-self: start;
+    grid-area: turn; flex-direction: row; gap: 4px; align-self: center; justify-self: end;
   }
   html.iso.hd2d #iso-corner .layers button {
     width: 24px; height: 24px; border-radius: 50%;
@@ -807,14 +815,14 @@ html.iso.hd2d .title-status { line-height: 20px; min-height: 20px; color: #bec7d
   }
   html.iso.hd2d #iso-corner .layers button .iso-icon { width: 15px; height: 15px; }
   html.iso.hd2d #iso-corner .zoom button {
-    width: 24px; height: 20px; border-radius: 6px;
+    width: 30px; height: 26px; border-radius: 6px;
     border: 1px solid var(--hd-line); border-image: none;
     background: linear-gradient(180deg, rgba(20, 27, 44, 0.92), rgba(11, 15, 26, 0.95));
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
   }
   html.iso.hd2d #iso-corner .zoom button .iso-icon { width: 14px; height: 14px; }
   html.iso.hd2d #iso-corner .layers button.active {
-    border-color: var(--hd-gold-lt); background: var(--hd-fill-gold);
+    border-image: none; border-color: var(--hd-gold-lt); background: var(--hd-fill-gold);
     box-shadow: 0 0 8px rgba(245, 223, 156, 0.4);
   }
 
@@ -883,18 +891,33 @@ html.iso.hd2d .title-status { line-height: 20px; min-height: 20px; color: #bec7d
     margin-inline: auto; width: fit-content; max-width: var(--orders-room);
     padding: 7px 12px;
   }
-  html.iso.hd2d .iso-card { max-height: min(31vh, 206px); gap: 10px; align-items: stretch; }
+  html.iso.hd2d .iso-card { max-height: min(34vh, 240px); gap: 10px; align-items: stretch; }
+  html.iso.hd2d .iso-card > .promotion-face { align-self: flex-start; }
   html.iso.hd2d .iso-portrait {
-    align-self: center; width: 74px; height: 92px; border-radius: 5px;
+    align-self: flex-start; width: 74px; height: 92px; border-radius: 5px;
     background: radial-gradient(ellipse at 38% 25%, #8d7540 0%, #474132 44%, #1c2230 86%);
     box-shadow: inset 0 0 12px #090711c9, 0 0 0 1px #bd9656;
   }
   html.iso.hd2d .iso-card-mid { width: 203px; gap: 3px; min-height: 0; }
-  html.iso.hd2d .iso-card-mid.has-gallery { width: min(320px, 38%); }
+  html.iso.hd2d .iso-card-mid.has-gallery { width: 320px; max-width: 40%; }
+  /* More than twelve selected: small tiles, so squads share a row (a finger keeps the larger ones). */
+  @media (pointer: fine) {
+    html.iso.hd2d .iso-gallery.dense button.unit-chip.portrait,
+    html.iso.hd2d .iso-gallery.dense button.unit-chip.portrait:hover:not([disabled]) { width: 34px; height: 38px; }
+    html.iso.hd2d .iso-gallery.dense .unit-chip.portrait .figure { zoom: 0.71; }
+  }
+  /* Wide enough for a unit's battle line. */
+  @media (min-width: 1200px) {
+    html.iso.hd2d .iso-card-mid:not(.has-gallery) { width: 250px; }
+  }
+  @media (max-width: 1199px) {
+    html.iso.hd2d .engage .dot { display: none; }
+    html.iso.hd2d .engage .engage-nums { display: block; }
+  }
   html.iso.hd2d .iso-name { font-size: 16px; line-height: 20px; }
   html.iso.hd2d .iso-card-mid:not(.has-gallery) {
-    display: grid; grid-template-columns: 1fr 1fr; align-content: safe center; align-items: center;
-    column-gap: 8px;
+    display: grid; grid-template-columns: 1fr 1fr; align-content: start; align-items: center;
+    column-gap: 8px; grid-auto-flow: row dense;
     /* Each row keeps its content's height, and a column taller than the card scrolls: shrunk rows
        drew the seals over the battle line and the plot's other units. */
     grid-auto-rows: max-content; overflow: hidden auto; scrollbar-width: thin;
@@ -903,28 +926,41 @@ html.iso.hd2d .title-status { line-height: 20px; min-height: 20px; color: #bec7d
   @media (min-width: 991px) {
     html.iso.hd2d .iso-card-mid:not(.has-gallery):has(.seals > :nth-child(7)) { width: 268px; }
   }
-  html.iso.hd2d .iso-card-mid > :is(.iso-name, .seals, .section),
+  html.iso.hd2d .iso-card-mid > :is(.iso-name, .army-line, .seals, .section),
   html.iso.hd2d .iso-plate .siege-status { grid-column: 1 / -1; }
   html.iso.hd2d .iso-card-mid .iso-plate { display: contents; }
   html.iso.hd2d .iso-card-mid .iso-name { border-bottom: 1px solid var(--hd-faint); }
+  html.iso.hd2d .iso-card-mid > .army-line { margin: 0; font-size: 13px; line-height: 18px; }
+  html.iso.hd2d .iso-card-mid > .army-line button.link.small { display: inline; padding: 0; font-size: 13px; line-height: 17px; }
+  html.iso.hd2d .iso-card-mid > .section > h4 { margin: 4px 0 3px; font-size: 12px; }
+  html.iso.hd2d .iso-card-mid > .section > div { font-size: 13px; line-height: 17px; }
   html.iso.hd2d .iso-statline { min-height: 19px; gap: 5px; font-size: 13px; line-height: 17px; }
   html.iso.hd2d .iso-card .seals {
-    min-height: 0; max-height: 68px; overflow: auto; gap: 5px;
+    min-height: 0; max-height: 100px; overflow: auto; gap: 5px;
     padding: 1px 4px 4px 1px;
   }
   html.iso.hd2d .iso-card .iso-seal { width: 27px !important; height: 27px !important; }
   html.iso.hd2d .iso-card .iso-seal > .iso-icon { max-width: 100%; max-height: 100%; }
   /* On a land unit the space beside its level holds a pair of seals. */
   html.iso.hd2d .iso-card-mid:has(.engage-stat:nth-child(4)) > .seals:not(:has(:nth-child(3))) {
-    grid-area: 3 / 2; justify-content: center;
+    grid-column: 2;
   }
   html.iso.hd2d .iso-statline .iso-icon { width: 18px; height: 18px; }
+  html.iso.hd2d .iso-statline .iso-bar { flex: 1; }
   html.iso.hd2d .iso-statline.engage-stat .value { font-size: 12px; line-height: 16px; color: var(--hd-gold-lt); }
   html.iso.hd2d .iso-card-right {
     min-width: 0; max-width: 536px; gap: 6px; padding-left: 12px;
-    border-left: 1px solid var(--hd-faint); justify-content: center;
+    border-left: 1px solid var(--hd-faint); justify-content: flex-start;
   }
   html.iso.hd2d .iso-card-right > .iso-scroll { flex: 0 1 auto; scrollbar-width: thin; }
+  html.iso.hd2d .iso-card-right > .iso-scroll:empty { display: none; }
+  /* Orders or portraits with more below fade out at the foot, until they are scrolled to the end. */
+  @supports (animation-timeline: scroll()) {
+    html.iso.hd2d :is(.iso-card-right > .iso-scroll, .iso-card-mid.has-gallery > .iso-gallery) {
+      mask-image: linear-gradient(#000 calc(100% - var(--hd-more)), transparent);
+      animation: hd-more linear both; animation-timeline: scroll(self);
+    }
+  }
   html.iso.hd2d .iso-card-right .iso-listed h4 { margin: 2px 0; font-size: 12px; }
   html.iso.hd2d .iso-card-right > .iso-tools { flex: none; }
   html.iso.hd2d .iso-card-right > .iso-desc:has(.army-line:only-child) { padding-block: 1px; }
@@ -943,6 +979,7 @@ html.iso.hd2d .title-status { line-height: 20px; min-height: 20px; color: #bec7d
   html.iso.hd2d button.action.tile.found-city { order: 1; }
   html.iso.hd2d .iso-build { width: 32px; height: 32px; }
   html.iso.hd2d .iso-desc { min-height: 0; padding: 4px 8px; font-size: 13px; line-height: 17px; }
+  html.iso.hd2d .iso-desc .sea-lines { display: flex; flex-wrap: wrap; column-gap: 8px; }
   /* Leave the strip above the card so its units remain draggable. */
   html.iso.hd2d .iso-strip {
     left: auto; right: 0; max-width: var(--orders-room);
@@ -954,6 +991,10 @@ html.iso.hd2d .title-status { line-height: 20px; min-height: 20px; color: #bec7d
   html.iso.hd2d body:has(#top > :is(#rituals, #doom-events).has-rows) #toasts { top: 98px; }
   html.iso.hd2d body:has(#top > #rituals.has-rows):has(#top > #doom-events.has-rows) #toasts { top: 148px; }
 }
+
+@property --hd-more { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes hd-more { from, 90% { --hd-more: 20px; } to { --hd-more: 0px; } }
+@keyframes hd-row-more { from, 90% { opacity: 1; } to { opacity: 0; } }
 
 /* Stack tool pills inside the unit card */
 html.iso.hd2d .iso-card .iso-tools { gap: 4px; }
@@ -1332,14 +1373,34 @@ html.iso.hd2d .kw-chip:hover { border-color: var(--hd-gold-lt); }
     font-size: 16px; line-height: 18px; padding: 0 12px; border-radius: 7px;
     background: var(--hd-fill-gold); border: 1.5px solid var(--hd-gold-lt); border-image: none;
   }
-  html.iso.hd2d #top > :is(#rituals, #doom-events) { padding: 2px 8px; min-height: 36px; height: auto; }
-  html.iso.hd2d :is(#rituals, #doom-events) .ritual-row { font-size: 13px; line-height: 16px; padding: 2px 8px; }
+  /* The ribbons are one line each: heading, link, and each ritual or seal beside its turns. */
+  html.iso.hd2d #top > :is(#rituals, #doom-events) { padding: 0 8px; min-height: 40px; height: auto; }
+  html.iso.hd2d :is(#rituals, #doom-events) .ritual-row { flex-direction: row; align-items: center; gap: 8px; padding: 2px 8px; }
   html.iso.hd2d .cplot { font: 400 12px/13px var(--iso-font); }
-  html.iso.hd2d :is(#empire, #top > :is(#rituals, #doom-events).has-rows)::after { background: linear-gradient(90deg, rgba(10, 14, 24, 0), var(--iso-navy-bot) 85%); }
+  /* The fade at the end of a row that scrolls: it takes the free room while all fits, and reaches
+     through the padding to the frame when it does not. */
+  html.iso.hd2d :is(#empire, #top > :is(#rituals, #doom-events).has-rows)::after {
+    flex: 1 0 28px; width: auto; margin-left: 0; right: calc(-1 * var(--row-pad, 8px));
+    background: linear-gradient(90deg, rgba(10, 14, 24, 0), var(--iso-navy-bot) 85%) right / 28px 100% no-repeat;
+  }
+  html.iso.hd2d #empire { --row-pad: 14px; }
+  @supports (animation-timeline: scroll()) {
+    html.iso.hd2d :is(#empire, #top > :is(#rituals, #doom-events).has-rows)::after {
+      opacity: 0; animation: hd-row-more linear both; animation-timeline: scroll(nearest inline);
+    }
+  }
   html.iso.hd2d #bottom-tabs button { font-size: 14px; }
 }
 @media (max-width: 760px) {
-  html.iso.hd2d .iso-name { min-height: 38px; }
+  /* Deselect and fold are a pair of framed buttons at the end of the name's line. */
+  html.iso.hd2d .iso-name { min-height: 40px; padding-right: 44px; }
+  html.iso.hd2d #side-toggle { top: 2px; }
+  html.iso.hd2d body.side-folded #side { max-height: 48px; }
+  html.iso.hd2d .iso-name .deselect {
+    width: 40px; height: 40px; display: inline-grid; place-items: center; font-size: 20px;
+    border: var(--iso-tile-w) solid transparent; border-image: var(--iso-tile); border-radius: 6px;
+    background: var(--hd-fill); background-clip: padding-box;
+  }
   html.iso.hd2d #iso-corner #end-turn { min-width: 96px; padding: 0 5px; font-size: 14px; gap: 4px; }
   html.iso.hd2d #iso-corner #end-turn .iso-icon { width: 20px; height: 20px; }
   html.iso.hd2d #iso-corner .layers { min-width: 0; overflow-x: auto; scrollbar-width: none; }
