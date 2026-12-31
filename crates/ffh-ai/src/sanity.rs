@@ -84,7 +84,7 @@ const KEYS: &[(&str, Kind, &str)] = &[
     ("events", Bad, "declare_war disband_unit hurry_anger inflation_mod max_pillage min_pillage revolt_turns tech_cost_percent unit_immobile_turns"),
     ("events", Other, "additional_events bonus_gift bonus_type building_class convert_other_cities feature_change feature_type global_counter gold_to_player happy_turns improvement_type python_callback route_type unit_class unit_promotion"),
     ("events", Keep, "button clear_events description max_num_religions pick_city pick_other_player_city prereq_alignment prereq_bonus prereq_civilization prereq_religion prereq_state_religion prereq_tech python_can_do python_help quest tech_flavors tech_min_turns_left type unit_name world_news_texts"),
-    ("traits", Good, "commerce_changes commerce_modifiers great_people_rate_modifier happiness health max_global_building_production_modifier max_player_building_production_modifier max_team_building_production_modifier pillaging_gold starting_gold summon_multiplier free_promotions gold_from_kill mana_tile_commerce"),
+    ("traits", Good, "commerce_changes commerce_modifiers great_people_rate_modifier happiness health max_global_building_production_modifier max_player_building_production_modifier max_team_building_production_modifier pillaging_gold starting_gold summon_multiplier free_promotions gold_from_kill mana_tile_commerce capital_golden_age_civilizations"),
     ("traits", Fixed, "unit_rush_gold"),
     ("traits", Bad, "city_perk_level_change level_experience_modifier upgrade_cost_modifier upkeep_modifier"),
     ("traits", Other, "adaptive agnostic assimilation barbarian_ally extra_yield_thresholds ignore_food insane first_city_specialists max_anarchy max_cities raid_war_squads sprawling starting_unit_class"),

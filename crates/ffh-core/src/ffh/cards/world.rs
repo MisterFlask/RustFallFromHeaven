@@ -202,14 +202,14 @@ pub fn within_range_of_borders(g: &Game, p: PlayerId, plot: PlotIdx, range: i32)
 }
 
 /// The raw change (`change_global_counter`) that raises the Armageddon counter's percentage
-/// (`get_global_counter`, the scale of the Armageddon deck's slots) by `points`, whatever the
-/// counter's limit: a card's "+N to the Armageddon counter".
+/// (`get_global_counter`, the scale of the Armageddon deck's slots) by `points`, or lowers it when
+/// they are below 0, whatever the counter's limit: a card's "+N to the Armageddon counter".
 pub fn counter_change_for_points(g: &Game, points: i32) -> i32 {
     let limit = g.global_counter_limit.max(1) as i64;
-    let target = (g.get_global_counter() + points) as i64;
+    let target = (g.get_global_counter() + points).max(0) as i64;
     // The smallest raw value whose percentage reaches the target.
     let raw = (target * limit + 99) / 100;
-    (raw - g.global_counter as i64).max(0) as i32
+    (raw - g.global_counter as i64) as i32
 }
 
 // ---------------------------------------------------------------------------------------------

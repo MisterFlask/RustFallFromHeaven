@@ -1288,6 +1288,31 @@ impl Game {
         }
     }
 
+    /// This game's (the Exile trait, `TraitInfo::capital_golden_age_civilizations`): the
+    /// civilization whose golden age player `p` would gain by conquering city `c` now. `None`: `c` is
+    /// no capital, `p` has no such trait for its owner's civilization, or has had that golden age.
+    pub fn player_capital_golden_age(&self, p: PlayerId, c: CityId) -> Option<CivilizationType> {
+        let owner = self.cities[c].owner;
+        // (A crusade's Host has a civilization type but is none.)
+        if owner == p || !self.city_is_capital(c) || self.player_is_crusade_host(owner) {
+            return None;
+        }
+        let civ = self.player_get_civilization_type(owner)?;
+        let named = self.d.traits.keys().any(|t| self.players[p].traits[t] && self.d.traits[t].capital_golden_age_civilizations[civ]);
+        (named && !self.players[p].capitals_claimed.0.contains(&civ)).then_some(civ)
+    }
+
+    /// Player `p` has conquered the capital of `civ` ([`Self::player_capital_golden_age`]): its golden
+    /// age, added to one under way.
+    pub(crate) fn player_claim_capital(&mut self, p: PlayerId, civ: CivilizationType) {
+        self.players[p].capitals_claimed.0.push(civ);
+        let turns = self.player_get_golden_age_length(p);
+        let turn = self.game_turn();
+        let d = self.d;
+        self.log.msg(turn, Some(p), || format!("Exile: {turns} turns of Golden Age for capturing the {} capital", d.text.name(&d.civilizations[civ].adjective_key)));
+        self.player_change_golden_age_turns(p, turns);
+    }
+
     /// C++ `CvPlayer::getGoldenAgeLength`.
     pub fn player_get_golden_age_length(&self, p: PlayerId) -> i32 {
         (self.golden_age_length() * 0.max(100 + self.players[p].golden_age_modifier)) / 100

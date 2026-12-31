@@ -1000,7 +1000,7 @@
     "vassal_refuse_attitude_threshold": "ATTITUDE_CAUTIOUS",
     "vassal_power_modifier": 20,
     "favorite_civic": "CIVIC_NATIONHOOD",
-    "traits": {"TRAIT_ORGANIZED": true, "TRAIT_RAIDERS": true},
+    "traits": {"TRAIT_ORGANIZED": true, "TRAIT_RAIDERS": true, "TRAIT_EXILE": true},
     "flavors": {"FLAVOR_GROWTH": 5, "FLAVOR_MILITARY": 40, "FLAVOR_PRODUCTION": 5, "FLAVOR_SCIENCE": -5},
     "contact_rands": {
       "CONTACT_RELIGION_PRESSURE": 100,

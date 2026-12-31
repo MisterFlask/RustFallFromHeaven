@@ -334,6 +334,8 @@ impl Game {
         // nothing below changes them before the old city is killed).
         let old_owner = self.cities[old_city].owner;
         let original_owner = self.cities[old_city].original_owner;
+        // The Exile trait's golden age (while the old owner still has its capital).
+        let claimed_capital = if conquest { self.player_capital_golden_age(p, old_city) } else { None };
         // This game's (docs/VASSALS.md, section 5; not in C++): the conqueror is asked once, about
         // the city as it stands, before anything is lost; the answer drives the acquisition.
         let answer = if conquest { ask_conquered_city(self, p, old_city) } else { None };
@@ -783,6 +785,9 @@ impl Game {
 
         if first_conquest && !passes_on {
             self.ash_levy(p, new_city, has_religion.iter().filter(|&&yes| yes).count(), holy_city.contains(&true));
+        }
+        if let Some(civ) = claimed_capital {
+            self.player_claim_capital(p, civ);
         }
         if conquest {
             self.tel_autopsy_city_fell_end(new_city);

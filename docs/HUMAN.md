@@ -784,7 +784,11 @@ them, when it moves an AI's attitude: `They remember it: attitude toward you -1 
 memory of a declared war, docs/PORTING.md "The memory of wrongs"; the view's `war_memory`), with
 ` So do ...` naming the parties the vassal rules bring in whose attitude it moves. A vassal deal
 (an agreement or a capitulation) is permanent: its row says `A vassal agreement is permanent.`
-instead of a `cancel in` count, and `cancel_deal` answers the same (docs/VASSALS.md).
+instead of a `cancel in` count, and `cancel_deal` answers the same (docs/VASSALS.md). In a war of
+conquest the row follows the enemy's capital (`Their capital: Vallus. Held: 3 of 9 turns.`; the
+`players` query's `capitulation`: `{text, calc, demand}`) and, while you hold it, offers **Demand
+capitulation** (docs/VASSALS.md, section 7). On the map a capital wears a crown, whose
+tooltip says how long to hold it; one you hold has a ribbon with the turns held, and a prompt opens when the demand is due (the same section).
 
 **Cities.** Double-click your city, use the button in the selection panel when your units
 stand in it, or the Cities list (`F1`). In HD-2D each row pairs the settlement with its current
@@ -1816,7 +1820,7 @@ cargo build --release
   - other civilizations: `trade` (a civilization met at peace, Currency known and 100 gold each, so
     the trade tables hold gold), `diplomacy` (an AI leader's first contact and war declaration,
     shown as leader moments on load), `breakaway`, `vassals`, `vassals-control`, `capture-vassal`,
-    `capture-vassal-give`, `capture-vassal-noleader`, `capture-vassal-carcosa`, `capitulate-puppet`, `election`, `crusade`;
+    `capture-vassal-give`, `capture-vassal-noleader`, `capture-vassal-carcosa`, `capitulate-puppet`, `capital-held`, `capital-due`, `election`, `crusade`;
   - the empire: `automate`, `workers`, `governors`, `governors-mixed`, `muster`, `muster-civic`,
     `outpost`, `specialties`, `specialties-details`, `wonder-resources`, `stronghold`, `stronghold-building`,
     `corrupt`, `tithe`, `mana`, `inspiration`, `trade-ready`, `trade-routes`, `trade-closed`,
@@ -1962,6 +1966,7 @@ the battle tactics and their commands were removed on 2026-11-21 (docs/TACTICS.m
 | `research {tech, shift}`, `update_civics {civics}`, `percent_change {commerce, change}`, `convert {religion}` | `tech` and `religion` may be null; `civics` are merged over the current ones; the sliders move by ±`COMMERCE_PERCENT_CHANGE_INCREMENTS` (10) |
 | `establish_route {unit, city, cargo}`, `dissolve_route {route}`, `refit_route {unit, route, cargo}` | Trade (docs/TRADE.md 3.2, 3.4 and 5): `cargo` absent or null for none, else `[bonus \| null, bonus \| null]` |
 | `declare_war {team}`, `declare_raid {team}` | war; a raid war (docs/RAIDS.md, 13.14) |
+| `demand_capitulation {team}` | its capitulation, once its capital is held long enough (docs/VASSALS.md, section 7) |
 | `propose_deal {to, give, get}`, `cancel_deal {deal}` | see Deals |
 | `form_vassal {cities}`, `vassal_mandate {vassal, mandate}`, `vassal_offense {vassal, war, raid}`, `vassal_waypoint {vassal, kind, target}`, `vassal_transfer_city {vassal, city}` | docs/VASSALS.md, sections 4 and 6. `vassal` null: all of them. `mandate` 0 Economy, 1 Steady, 2 Mobilize; `kind` `none`, `assault`, `defend` and `raid` (a city as `target`) or `support` (an army) |
 | `crusade_answer {crusade, strength}`, `crusade_lend {crusade, units}`, `propose_loan {to, lend, target, mission, strength, duration, give, get, units}` | see Crusades |
@@ -2464,8 +2469,8 @@ did.
   map (`ffh-play bench`: `Game::save` and the file write, about 7-8 ms a turn against 17 ms of
   `update()`); it is the session's largest cost (its other work is about 0.2%).
 * AI players offer you only peace (at war for more than 10 turns, when they want it), a resource
-  trade (ffh-ai `offers.rs`, each on its leader's contact cadence), becoming your vassal or
-  capitulating (`vassals.rs`) and allied loans (crusades); they make no demands of you (they do of
+  trade (ffh-ai `offers.rs`, each on its leader's contact cadence), becoming your vassal
+  (`vassals.rs`) and allied loans (crusades); they make no demands of you (they do of
   each other: docs/AI.md) or other
   requests (Civ4's other `AI_doDiplo` contacts). The trade screen shows
   an AI's whole gold and gold rate as what it can give (Civ4's AI caps it; that AI code is not

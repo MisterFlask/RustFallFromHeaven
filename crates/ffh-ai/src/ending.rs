@@ -195,12 +195,6 @@ pub fn truce(g: &Game, p: PlayerId, enemy: TeamId) -> bool {
     rival(g, p).is_some_and(|q| !theirs(q) && !targets(g, p).into_iter().any(|c| theirs(g.cities[c].owner)) && crate::diplomacy::ending_war(g, p, q))
 }
 
-/// Can `p` still win the ending, as a vassal could not? Then it becomes nobody's vassal, however badly
-/// its war goes: a vassal loses as surely as the dead do, and its lifeboat counts for its master.
-pub fn stays_free(g: &Game, p: PlayerId) -> bool {
-    stance(g, p) != Stance::None || throne(g, p).is_some()
-}
-
 /// Would team `enemy` win as things stand, `p` losing: by the Endless Winter, or, for the demonic side,
 /// which wins only when none stands, by a lifeboat of its own? Then `p` makes no peace
 /// with it: however badly the war goes, peace loses the game.

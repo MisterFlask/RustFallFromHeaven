@@ -80,6 +80,9 @@ pub struct TraitInfo {
     /// This game's: free specialists of random kinds in the first city its player founds, for good
     /// (the Philosophical trait's 1; `Game::city_give_first_specialists`).
     pub first_city_specialists: i32,
+    /// This game's: its player gains a golden age for conquering the capital of one of these
+    /// civilizations, once a game for each (the Exile trait; `Game::player_capital_golden_age`).
+    pub capital_golden_age_civilizations: IdxVec<CivilizationType, bool>,
     // ---- The perk traits (docs/ROLLED_PERKS.md): kept in the data, applied by nothing since
     // Houses were removed (2026-11-28); read only for a perk ----
     /// 1 to 3 for a perk trait (`TRAIT_PERK_<FAMILY>_<tier>`), 0 for an ordinary trait. A perk
@@ -165,6 +168,7 @@ pub fn read_trait(rd: &Rd) -> TraitInfo {
         mana_tile_commerce: rd.int("mana_tile_commerce"),
         starting_unit_class: rd.rf("starting_unit_class"),
         first_city_specialists: rd.int("first_city_specialists"),
+        capital_golden_age_civilizations: rd.pairs_bool("capital_golden_age_civilizations"),
         house_perk_tier: rd.int("house_perk_tier"),
         house_perk_family: rd.string("house_perk_family"),
         house_requires_coastal: rd.bool("house_requires_coastal"),

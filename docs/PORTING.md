@@ -116,7 +116,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   power is its type's `power_value` times its HP and the mean of its attack and defence percentages from all it has:
   promotions, race, civilization, and growth (`Game::unit_power`, kept up to date by `unit_change_stats`). FFH2's was
   the type's value alone; this game added only the civilizations' fighter promotions and the goblins' weakness. Promotions that
-  change no stat (against a kind of unit, in a city) add nothing. Save format 120 re-rates an older game.
+  change no stat (against a kind of unit, in a city) add nothing. Save format 121 re-rates an older game.
 - **A Philosophical leader's first city has a free specialist** (2026-12-31, the owner's design; `first_city_specialists`,
   `Game::city_give_first_specialists`): one of a random kind among those that give Great People points, for good, on top
   of the doubled birth rate. The trait's only effect came too late: leaders with it won 18 points less often than others
@@ -134,12 +134,20 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 - **The Illians fight for the snow** (2026-12-31, the owner's design). Snow gives them 1 production as well as
   2 food. Each of their fighters (`fighter_promotion`, `GameData::civ_fighter`) has Winter's Wrath: +20% attack and
   defence on snow, on top of Winterborn's +10%, which other civilizations' units also have and which did not change.
+- **Decius is an Exile** (2026-12-31, the owner's request; save format 120). A third trait beside
+  Organized and Raiders: conquering the current capital of a Bannor, Calabim, or Malakim player gives
+  its conqueror a golden age of the usual length, added to one under way, once a game for each of the
+  three civilizations (`capital_golden_age_civilizations` of `TRAIT_EXILE`;
+  `Game::player_capital_golden_age`). His own civilization counts when another player leads it. A
+  capital razed or given to a vassal at its capture counts; one that changes hands by trade, culture,
+  or capitulation does not. The Adaptive and Insane traits cannot pick it. The AI values such a
+  capital more as a target (`campaign::city_value`).
 - **Warriors and Slingers cost 20 hammers** (2026-12-30, the owner's decision; 25 before, FFH2's
   Warrior 25). The Warrior, Beastman, Bloodpet, Slinger, and Goblin Slinger; the Scout stays at 25 and
   the Goblin at 15. With squads a force needs several soldiers before it does anything: a starting
   squad takes a capital held by its three Palace Guards 1% of the time, with one more Warrior 11%,
   with two 53%, with three 95% (docs/AI_LOG.md, "Cheaper Warriors and Slingers, and full squads").
-- **The Sheaim's gates open in the world** (2026-12-30, the owner's design; save format 119). They win only
+- **The Sheaim's gates open in the world** (2026-12-30, the owner's design; save format 121). They win only
   if nobody else does, by razing every lifeboat however far, and won 2% of 84 games where the average
   civilization won 32% (docs/AI_LOG.md).
   - A seal that a Sheaim unit breaks leaves a wild gate at its site, which calls creatures there, a full
@@ -305,7 +313,9 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   was trained, about turn 100 for an AI. Spiritual still gives its disciples Potency. Casters of a game
   saved before it keep the Potency they have, and no Adept is added to it.
 - **The Seven Pines' Peace no longer halves the Armageddon Counter** (2026-12-30, the owner's request): they
-  are the last seal's site, and it still ends the wars. Corlindale's Peace, which costs him his life, halves it.
+  are the last seal's site, and it still ends the wars.
+- **Corlindale's Peace lowers the Armageddon Counter by 10 points** of its 100 (2026-12-31, the owner's
+  request), not by half: at 90 that undid most of the way to Armageddon.
 - **The last seal takes 10 turns to restore or break** (6 on Quick; the others 3), and another unit of the
   player's on the site goes on when the one at work dies (2026-12-30, the owner's request for a showdown;
   docs/ARMAGEDDON_EVENTS.md).
@@ -1417,6 +1427,13 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   vassal: its cities pass whole to that vassal, with its techs and the land units in its cities,
   and it is eliminated. `Player::absorbed_by`, save format 74. Why (the owner): "if the old civ
   capitulates the whole civ ends up with the new vassal instead of the old owner."
+- **A capitulation is forced by holding the capital** (the owner's decision, 2026-12-31;
+  docs/VASSALS.md section 7, save format 119): whoever holds the capital an enemy had when their war
+  began for 5 turns, plus 1 for each city it still has, may demand its capitulation, which cannot be
+  refused. FFH2's AI gave up on its own judgement of the war, which nobody could see or work
+  towards; it no longer does, and there is no other capitulation. While the capital is held, its old
+  owner becomes nobody else's vassal. Why (the owner): "an objective system by which a civ can force
+  capitulation instead of just vague diplomacy modifiers".
 - **Vassal control, tribute, auto resources, palace mana, and diplomatic bloc** (the owner's
   decisions, 2026-12-01; docs/VASSALS.md section 6, save format 84). Otherwise a vassal is FFH2's:
   techs are not shared with its master.
@@ -2768,7 +2785,6 @@ that no player chooses):
     alone, nor any under Permanent War or Peace, nor under Always War one between a human and an AI,
     which was declared again at once. Both options stop Judgment of Junil's truce of a war and the
     Oath of Fealty too.
-    It halves the Armageddon counter itself; FFH2 took half of its percentage off the raw points.
   - *A Goblin that beats a wolf* becomes one Wolf Rider after its battle, in its group and with its
     attack spent. Two wolves made two, each free to attack again.
   - *Taunt* draws every unit of a stack; FFH2 skipped the one after each that died. In a raid war it

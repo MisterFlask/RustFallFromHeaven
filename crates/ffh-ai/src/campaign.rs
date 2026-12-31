@@ -424,6 +424,10 @@ pub(crate) fn rough_need(n_def: i32) -> i32 {
     n_def * 2 + 1
 }
 
+/// What the golden age a capital gives its conqueror (the Exile trait) adds to its worth: two world
+/// wonders'.
+const CAPITAL_GOLDEN_AGE: i32 = 600;
+
 /// What taking city `c` is worth to us (`dist`: from our nearest city).
 fn city_value(g: &Game, p: PlayerId, c: CityId, dist: i32, plan: &crate::victory::Plan) -> i32 {
     let city = &g.cities[c];
@@ -431,8 +435,15 @@ fn city_value(g: &Game, p: PlayerId, c: CityId, dist: i32, plan: &crate::victory
     let mut v = 400 + city.population * 100 + city.num_world_wonders * 300;
     v += crate::victory::rival_city_bonus(g, plan, c); // victory-pursuit
     v += crate::ending::city_bonus(g, p, c);
+    if g.player_capital_golden_age(p, c).is_some() {
+        v += CAPITAL_GOLDEN_AGE;
+    }
     if g.d.religions.keys().any(|r| g.get_holy_city(r) == Some(c)) {
         v += 400;
+    }
+    let them = g.players[city.owner].team;
+    if is_lost_capital(g, team, c) || g.team_capitulation_bar(them, team).is_none() && g.team_capital_hold(them, team).is_some_and(|h| h.plot == g.city_plot(c)) {
+        v += WAR_CAPITAL_BONUS;
     }
     for i in 0..NUM_CITY_PLOTS {
         let Some(q) = g.city_index_plot(c, i) else { continue };
@@ -451,6 +462,17 @@ fn city_value(g: &Game, p: PlayerId, c: CityId, dist: i32, plan: &crate::victory
         v += (14 - dist).max(0) * 40;
     }
     v
+}
+
+/// What a city that decides a war is worth more ([`city_value`]): the capital an enemy had when the
+/// war began, held long enough, is its capitulation (`ffh_core::capitulation`).
+const WAR_CAPITAL_BONUS: i32 = 800;
+
+/// Is `c` the capital `team` had when its war with the holder began? While it is held, `team` may
+/// be made to capitulate.
+fn is_lost_capital(g: &Game, team: TeamId, c: CityId) -> bool {
+    let plot = g.city_plot(c);
+    g.civ_team_ids().any(|e| crate::vassals::holds_capital(g, e, team) && g.team_capital_hold(team, e).is_some_and(|h| h.plot == plot))
 }
 
 /// The teams `p` attacks the cities of: those it is at war with, raid wars left out (no city of a raid
@@ -619,8 +641,8 @@ fn need_for(g: &Game, team: TeamId, cand: &Cand, force: &[UnitId]) -> i32 {
 /// we can reach (exact estimates for the few best, rough ones otherwise). Without that
 /// stickiness the target changed whenever a stack came close enough to see a garrison, and the
 /// stacks walked back and forth between two cities. A city our stacks have no way to
-/// ([`Ways::barred`]) gives way to any other. Returns (candidate, units needed, feasible with the
-/// force we have).
+/// ([`Ways::barred`]) gives way to any other, and any other to our lost capital
+/// ([`is_lost_capital`]). Returns (candidate, units needed, feasible with the force we have).
 fn choose_target(g: &Game, p: PlayerId, ways: &mut Ways) -> Option<(Cand, i32, bool)> {
     let (mut cands, civ) = candidates(g, p, ways);
     let barred: Vec<CityId> = cands.iter().map(|c| c.city).filter(|&c| ways.barred(g, p, c)).collect();
@@ -639,6 +661,16 @@ fn choose_target(g: &Game, p: PlayerId, ways: &mut Ways) -> Option<(Cand, i32, b
                 let need = need_for(g, team, &c, &force);
                 return Some((c, need, need <= force.len() as i32));
             }
+        }
+    }
+    // Our lost capital first: its loss counts toward our capitulation. Not one beyond the force we have
+    // or can build.
+    if let Some(&c) = cands.iter().find(|c| is_lost_capital(g, team, c.city)) {
+        let have = force_for(g, p, &c, ways);
+        let need = need_for(g, team, &c, &have);
+        if need <= have.len() as i32 * 2 + 2 {
+            g.tel_decision(p, "military", "retake_capital", "capital_held", c.city.0 as i64, String::new);
+            return Some((c, need, need <= have.len() as i32));
         }
     }
     let invested: Vec<i32> = cands.iter().map(|c| committed_units(g, p, c.plot)).collect();
@@ -2407,6 +2439,34 @@ mod tests {
     /// A city no way leads to (a third team's closed land, or peaks) is no target. The target's own
     /// closed land is no bar: the war opens it. A stack that has no way is not committed, though a city
     /// of ours has one.
+    /// The capital an enemy took in this war is retaken before a city worth more or nearer is attacked.
+    #[test]
+    fn a_lost_capital_is_the_first_target() {
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        let mut g = crate::testkit::one_landmass_game_of(41, 2);
+        let capital = g.player_init_city(us, 8, 5, true, true);
+        g.player_init_city(us, 4, 5, true, true);
+        g.player_init_city(them, 16, 5, true, true);
+        let near = g.player_init_city(them, 12, 5, true, true);
+        g.city_set_population(near, 12);
+        for x in [5, 6] {
+            for _ in 0..4 {
+                g.player_init_unit(us, g.d.t::<UnitType>("UNIT_AXEMAN"), x, 6, Some(UnitAIType::UNITAI_ATTACK), None);
+            }
+        }
+        let (ours, theirs) = (g.players[us].team, g.players[them].team);
+        g.team_meet(ours, theirs, false);
+        g.team_set_has_tech(theirs, g.d.t::<TechType>("TECH_CODE_OF_LAWS"), true, Some(them), false, false);
+        g.team_declare_war(theirs, ours, false, None);
+        assert_eq!(g.player_get_capital_city(us), Some(capital));
+        let plot = g.city_plot(capital);
+        g.player_acquire_city(them, capital, false, true, true);
+        let lost = g.map.plots[plot].plot_city.unwrap();
+        assert!(is_lost_capital(&g, ours, lost) && !is_lost_capital(&g, ours, near));
+        let (cand, ..) = choose_target(&g, us, &mut Ways::default()).expect("a target");
+        assert_eq!(cand.city, lost);
+    }
+
     #[test]
     fn a_city_without_a_way_to_it_is_no_target() {
         let (us, them, stranger) = (PlayerId(0), PlayerId(1), PlayerId(2));

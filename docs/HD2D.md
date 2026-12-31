@@ -433,7 +433,7 @@ column of each sphere).
   leaving the other open for its escort. Combat keeps the original cells and poses.
   The group slides as a whole to keep each foot on the same bank or hilltop, closing ranks
   where necessary. The team ring fits the width and depth of the ranks and follows the
-  slope under the figures, stopping short of a cliff face. City plates, capital stars and
+  slope under the figures, stopping short of a cliff face. City plates, capital crowns and
   wonder ribbons sit below its front edge at play zoom.
   Rear ranks catch extra light on their upper bodies. Behind three or more fitted figures
   the city card shades the lower wall, leaving the skyline bright. Selecting another squad
@@ -1656,7 +1656,7 @@ as owned. What was built for it:
   own never do: their tags say their state).
   The flat and isometric maps keep their badge.
 * **City plates.** An enemy's city has a red body and crossed swords after its name.
-  From 60 px per plot in HD-2D, the name, capital star and Wonder ribbon move together to
+  From 60 px per plot in HD-2D, the name, capital crown and Wonder ribbon move together to
   clear the lowest pair of boots in the garrison, even on a hillside.
 * **Resource pins** (hud.js `resourceMarker`): from 36 px a plot up, at every closer zoom (they
   stopped at 72 px, where the props were to carry it: a prop can stand behind a town or under a

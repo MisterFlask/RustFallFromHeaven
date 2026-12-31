@@ -72,6 +72,7 @@ impl Game {
         // AI_doTurnPre(): AI_doCounter(), then early returns (human, barbarian, minor) with
         // nothing after them.
         self.team_ai_do_counter(t);
+        self.team_count_capital_holds(t);
 
         if self.team_is_barbarian(t) {
             for tech in d.techs.keys() {

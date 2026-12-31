@@ -16,6 +16,11 @@
   // ==== Vassals (docs/VASSALS.md) ====
   // the fewest cities a player may form a vassal of (its own cities, the capital never among them)
   "VASSAL_MIN_CITIES": 3,
+  // CAPITULATION_HOLD_TURNS: turns an enemy's capital is held before its capitulation can be
+  //      demanded (section 7) ...
+  "CAPITULATION_HOLD_TURNS": 5,
+  // ... and the turns more for each city it still has
+  "CAPITULATION_HOLD_TURNS_PER_CITY": 1,
   // ==== Siege hunger (docs/SIEGES.md, "Investment and garrison starvation") ====
   // turns of Hunger (no healing) an invested city's units suffer before Starvation
   "SIEGE_HUNGER_TURNS": 2,

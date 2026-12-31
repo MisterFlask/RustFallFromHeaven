@@ -21,6 +21,7 @@ pub mod armageddon;
 pub mod armies;
 pub mod battles;
 pub mod cards;
+pub mod capitulation;
 pub mod casus_belli;
 pub mod governors;
 pub mod guards;
@@ -475,6 +476,9 @@ pub fn cities(v: &Viewer) -> Json {
             // Raids (docs/RAIDS.md, section 8): contested, overrun or stripped, for both sides while
             // the city is visible (the banner's label and ring).
             "raid" => raids::city(v, c),
+            // An enemy's capital of the war (docs/VASSALS.md, section 7): the hold towards its
+            // capitulation, for the map's mark.
+            "hold" => capitulation::city(g, v.h, c),
             // The sea (docs/NAVAL.md, section 10): a port of the human's team (its tooltip on
             // the Sea layer names the range it gives).
             "sea_port" => crate::view::sea::is_own_port(v, c),

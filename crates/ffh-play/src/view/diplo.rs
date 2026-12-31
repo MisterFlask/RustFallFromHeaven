@@ -176,6 +176,10 @@ pub fn ai_willing_to_talk(g: &Game, ai: PlayerId, other: PlayerId) -> bool {
     if g.team_is_human(team) {
         return false;
     }
+    // Not in C++: it answers a demand it cannot refuse (docs/VASSALS.md, section 7).
+    if g.team_capitulation_due(team, their) {
+        return true;
+    }
     if g.at_war(team, their) {
         let threshold = g.players[ai].personality_type.map_or(0, |l| g.d.leader_heads[l].refuse_to_talk_war_threshold);
         let mut refuse = threshold * if g.team_ai_is_chosen_war(team, their) { 2 } else { 1 };

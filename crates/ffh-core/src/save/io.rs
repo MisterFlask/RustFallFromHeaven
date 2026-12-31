@@ -518,7 +518,7 @@ pub(crate) fn types_added<I: 'static>() -> &'static [(u32, usize, usize)] {
     } else if i == TypeId::of::<ffh_data::UnitClassType>() {
         &[(110, 255, 1), (118, 262, 2), (118, 265, 3)]
     } else if i == TypeId::of::<ffh_data::PromotionType>() {
-        &[(109, super::ROLES_ADDED_109.0, super::ROLES_ADDED_109.1), (110, 360, 1), (111, 361, 44), (118, 406, 7), (118, 414, 2), (120, 405, 2)]
+        &[(109, super::ROLES_ADDED_109.0, super::ROLES_ADDED_109.1), (110, 360, 1), (111, 361, 44), (118, 406, 7), (118, 414, 2), (121, 405, 2)]
     } else if i == TypeId::of::<ffh_data::SpellType>() {
         &[(118, 326, 1)]
     } else if i == TypeId::of::<ffh_data::BuildingType>() {
@@ -527,6 +527,8 @@ pub(crate) fn types_added<I: 'static>() -> &'static [(u32, usize, usize)] {
         &[(118, 134, 6)]
     } else if i == TypeId::of::<ffh_data::VictoryType>() {
         &[(116, 6, 1)]
+    } else if i == TypeId::of::<ffh_data::TraitType>() {
+        &[(120, 71, 1)]
     } else {
         &[]
     }

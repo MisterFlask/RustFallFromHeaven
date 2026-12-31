@@ -12,8 +12,11 @@
 //! - `capture-vassal-carcosa`: the target is Carcosa, and the human has a vassal of the AI's
 //!   civilization (Raze and Give are not offered, Form refused).
 //! - `capitulate-puppet`: the human knows Code of Laws and has a vassal of the AI's civilization
-//!   (the puppet); the AI is crushed (ten turns of war, a tenth of the human's power, the war's
-//!   success the human's), so it capitulates when asked: its cities then pass to the puppet.
+//!   (the puppet), and has held the AI's capital long enough to demand its capitulation: its
+//!   cities then pass to the puppet.
+//! - `capital-target`: the human knows Code of Laws and the ground round the AI's capital, at war.
+//! - `capital-held`, `capital-due`: the human knows Code of Laws and has held the AI's capital for
+//!   three turns, or long enough.
 
 use std::path::Path;
 
@@ -31,6 +34,19 @@ fn site(g: &Game, not: PlayerId) -> Result<(i32, i32), String> {
     let land: Vec<_> = g.map.plot_ids().filter(|&q| !g.plot_is_water(q) && g.map.plots[q].owner.is_none_or(|p| p != not)).collect();
     let q = world::best_sites(g, &land, 1, None, &taken).first().copied().ok_or("no free site")?;
     Ok(g.map.xy(q))
+}
+
+/// `h` holds the capital `enemy` had when their war began, for `turns` turns (`None`: long enough to
+/// demand its capitulation).
+fn hold_capital(g: &mut Game, h: PlayerId, enemy: PlayerId, turns: Option<i32>) -> Result<(), String> {
+    let (my, their) = (g.players[h].team, g.players[enemy].team);
+    let plot = g.team_capital_hold(their, my).ok_or("no war capital")?.plot;
+    let c = g.map.plots[plot].plot_city.ok_or("no capital")?;
+    g.player_acquire_city(h, c, false, true, true);
+    let need = g.team_capital_hold(their, my).ok_or("no hold")?.need;
+    let w = g.teams[their].war_capitals.0.iter_mut().find(|w| w.enemy == my).ok_or("no war capital")?;
+    w.held = turns.unwrap_or(need);
+    Ok(())
 }
 
 /// Writes the staged save of `kind` (the module comment) into `dir`.
@@ -126,11 +142,23 @@ pub fn capture_vassal(dir: &Path, kind: &str) -> Result<Json, String> {
         "capitulate-puppet" => {
             vassal = Some(make_vassal(g)?);
             g.team_set_has_tech(my, d.t::<TechType>("TECH_CODE_OF_LAWS"), true, Some(h), false, false);
-            // Crushed: ten turns of war, a tenth of the power, the war going the human's way.
-            g.teams[their].ai_at_war_counter[my] = 10;
-            g.teams[my].ai_war_success[their] = 1000;
-            g.players[h].power = 10 * g.players[enemy].power.max(10);
+            hold_capital(g, h, enemy, None)?;
             g.player_kill_units(enemy);
+        }
+        "capital-target" => {
+            g.team_set_has_tech(my, d.t::<TechType>("TECH_CODE_OF_LAWS"), true, Some(h), false, false);
+            let (cx, cy) = g.map.xy(g.team_capital_hold(their, my).ok_or("no war capital")?.plot);
+            for dx in -3..=3 {
+                for dy in -3..=3 {
+                    if let Some(q) = g.plot_xy(cx, cy, dx, dy) {
+                        g.plot_set_revealed(q, my, true, false, None, false);
+                    }
+                }
+            }
+        }
+        "capital-held" | "capital-due" => {
+            g.team_set_has_tech(my, d.t::<TechType>("TECH_CODE_OF_LAWS"), true, Some(h), false, false);
+            hold_capital(g, h, enemy, (kind == "capital-held").then_some(3))?;
         }
         other => return Err(format!("unknown stage {other}")),
     }

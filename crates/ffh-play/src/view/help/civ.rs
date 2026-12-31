@@ -87,6 +87,7 @@ fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, perman
         gold_from_kill,
         raid_war_squads,
         city_perk_level_change,
+        capital_golden_age_civilizations,
         mana_tile_commerce,
         starting_unit_class,
         first_city_specialists,
@@ -280,6 +281,10 @@ fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, perman
     if *mana_tile_commerce != 0 {
         b.push_str(&format!("{NEWLINE}[ICON_BULLET]{mana_tile_commerce:+} [ICON_COMMERCE] on tiles with mana"));
     }
+    let capitals: Vec<String> = capital_golden_age_civilizations.keys().filter(|&c| capital_golden_age_civilizations[c]).map(|c| d.text.name(&d.civilizations[c].adjective_key).to_string()).collect();
+    if !capitals.is_empty() {
+        b.push_str(&format!("{NEWLINE}[ICON_BULLET]Capturing the {} capital starts a Golden Age (once per civilization)", or_list(&capitals)));
+    }
     finish(b)
 }
 
@@ -319,7 +324,12 @@ pub fn player_leader_help(g: &Game, p: PlayerId) -> Option<String> {
         own == Some(t) || pl.card_traits.contains(&t) || !(info.selectable || info.adaptive)
     };
     let alignment = pl.alignment.map(|a| display(g.d, a).into_owned());
-    Some(leader_lines(g.d, l, g.player_get_civilization_type(p), alignment, &|t| pl.traits[t], &kept))
+    let mut help = leader_lines(g.d, l, g.player_get_civilization_type(p), alignment, &|t| pl.traits[t], &kept);
+    let claimed: Vec<String> = pl.capitals_claimed.0.iter().map(|&c| g.d.text.name(&g.d.civilizations[c].adjective_key).to_string()).collect();
+    if !claimed.is_empty() {
+        help.push_str(&format!("{NEWLINE}Golden Ages gained from capitals: {}", claimed.join(", ")));
+    }
+    Some(help)
 }
 
 /// `help` ([`trait_help`], [`leader_help`], [`civ_help`]) without the name it begins with, for a
@@ -878,6 +888,9 @@ mod tests {
         g.players[p].alignment = Some(d.t::<AlignmentType>("ALIGNMENT_EVIL"));
         let help = player_leader_help(&g, p).unwrap();
         assert!(help.contains("Alignment: Evil") && !help.contains("chosen at the start"), "{help}");
+        assert!(!help.contains("Golden Ages gained"), "{help}");
+        g.players[p].capitals_claimed.0.push(d.t::<CivilizationType>("CIVILIZATION_BANNOR"));
+        assert!(player_leader_help(&g, p).unwrap().ends_with("Golden Ages gained from capitals: Bannor"));
     }
 
     /// In a game an Adaptive leader's help also marks its civilization's trait and a card's, which
@@ -1038,6 +1051,8 @@ mod tests {
             assert!(help("TRAIT_RAIDERS").contains(line), "{}", help("TRAIT_RAIDERS"));
         }
         assert!(help("TRAIT_ARCANE").contains("[ICON_BULLET]+4 [ICON_COMMERCE] on tiles with mana"), "{}", help("TRAIT_ARCANE"));
+        let line = "[ICON_BULLET]Capturing the Bannor, Malakim, or Calabim capital starts a Golden Age (once per civilization)";
+        assert!(help("TRAIT_EXILE").contains(line), "{}", help("TRAIT_EXILE"));
         assert!(help("TRAIT_ARCANE").contains("[ICON_BULLET]Starts the game with 1 Adept"), "{}", help("TRAIT_ARCANE"));
         assert!(!help("TRAIT_ARCANE").contains("Potency"), "{}", help("TRAIT_ARCANE"));
         let clan = trait_help(d, d.t::<TraitType>("TRAIT_ARCANE"), Some(d.t::<CivilizationType>("CIVILIZATION_CLAN_OF_EMBERS")));

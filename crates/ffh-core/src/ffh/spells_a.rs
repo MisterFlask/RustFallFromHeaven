@@ -2556,16 +2556,15 @@ fn make_peace_with_all(g: &mut Game, caster: UnitId) {
     }
 }
 
-/// `spellPeace(caster)`: Corlindale's, which halves the Armageddon counter too.
+/// The points Corlindale's Peace takes off the Armageddon counter's percentage (FFH2 halved it).
+const CORLINDALE_COUNTER: i32 = 10;
+
+/// `spellPeace(caster)`: Corlindale's, which lowers the Armageddon counter too.
 fn spell_peace(g: &mut Game, caster: UnitId, _call: &PyCall) {
     make_peace_with_all(g, caster);
-    // Half of the raw counter (FFH2 took half of its percentage off the raw points). The Last Days
-    // option doubles every change, so there half as much is asked for.
-    let mut change = g.global_counter / 2;
-    if g.is_option(GameOptionType::GAMEOPTION_DOUBLE_GLOBAL_COUNTER) {
-        change /= 2;
-    }
-    g.change_global_counter(-change);
+    // (The Last Days option doubles it, as every change.)
+    let change = crate::ffh::cards::world::counter_change_for_points(g, -CORLINDALE_COUNTER);
+    g.change_global_counter(change);
 }
 
 /// `reqPeaceSevenPines(caster)`.
@@ -3195,21 +3194,22 @@ mod tests {
         assert_eq!(req_impersonate_leader(&g, gibbon, &call("reqImpersonateLeader")), Some(SpellUnmet::BarbarianCity));
     }
 
-    /// Corlindale's Peace halves the counter itself, whatever its limit, and with the Last Days option
-    /// too; the Seven Pines' leaves it alone.
+    /// Corlindale's Peace lowers the counter by 10 of its 100 points, whatever its limit, and never below
+    /// 0; the Seven Pines' leaves it alone.
     #[test]
-    fn peace_halves_the_armageddon_counter() {
-        for double in [false, true] {
+    fn corlindales_peace_lowers_the_armageddon_counter_by_ten() {
+        for (limit, percent, after) in [(200, 40, 30), (146, 90, 80), (62, 56, 46), (146, 4, 0)] {
             let (mut g, at) = started_game();
-            g.setup.options[GameOptionType::GAMEOPTION_DOUBLE_GLOBAL_COUNTER] = double;
             let (x, y) = g.map.xy(at);
             let warrior = g.d.t::<UnitType>("UNIT_WARRIOR");
             let caster = init_unit(&mut g, PlayerId(0), warrior, x, y);
-            (g.global_counter_limit, g.global_counter) = (200, 40);
+            g.global_counter_limit = limit;
+            g.global_counter = (percent * limit + 99) / 100;
+            assert_eq!(g.get_global_counter(), percent);
             spell_peace_seven_pines(&mut g, caster, &call("spellPeaceSevenPines"));
-            assert_eq!(g.global_counter, 40, "double: {double}");
+            assert_eq!(g.get_global_counter(), percent);
             spell_peace(&mut g, caster, &call("spellPeace"));
-            assert_eq!(g.global_counter, 20, "double: {double}");
+            assert_eq!(g.get_global_counter(), after, "limit {limit}");
         }
     }
 

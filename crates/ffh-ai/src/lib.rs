@@ -203,6 +203,7 @@ impl Controller for Ai {
         if first_call {
             armies::from_garrisons(g, p); // the field stacks in our cities are armies again
             ext::start_turn(g, p); // units take the Khazad's tunnels before they play
+            vassals::demand(g, p); // the capitulations due (docs/VASSALS.md, section 7)
         }
         // The first call's empire decisions read only the view's header (diplomacy, offers, the
         // exposure diagnostic), and the view is rebuilt after them: analyse it now only when the

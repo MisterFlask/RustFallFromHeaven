@@ -1015,8 +1015,8 @@ pub(crate) fn garrison_quota(g: &Game, v: &View, c: CityId) -> i32 {
     // there, above the cap: production trains them for that city.
     let guards = v.guards.get(&c).copied().unwrap_or(0);
     let quota = if probe_q > q { probe_q } else { probe_q.min(5) };
-    // (An ordered garrison is a floor, besides the city's own guards.)
-    let ordered = match crate::grand_plan::ordered_garrison(g, c) {
+    // (An ordered garrison, or that of a city that decides a war, is a floor, besides the city's own guards.)
+    let ordered = match crate::grand_plan::least_garrison(g, c) {
         0 => 0,
         n => n + crate::production::counted_guards(g, c),
     };
@@ -1040,7 +1040,7 @@ fn garrison_unit(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
         let have = v.garrison.get(&c).copied().unwrap_or(0) + crate::production::counted_guards(g, c);
         let invested = g.city_siege_counts(c);
         let quota = garrison_quota(g, v, c);
-        // (The soldiers of an ordered garrison stay in: no sortie.)
+        // (The soldiers of a least garrison stay in: no sortie.)
         if ((have >= quota || invested) && !crate::grand_plan::garrison_keeps(g, u) && crate::oracle::sortie_ok(g, p, here, u) && attack_adjacent(g, v, grp, u, 800, "sortie")) || have < quota || invested {
             *v.garrison.entry(c).or_insert(0) += 1;
             if alive(g, grp) && g.group_ready_to_move(grp, false) {
@@ -2157,6 +2157,8 @@ mod tests {
         let (p, them) = (PlayerId(0), PlayerId(1));
         for ordered in [0, 1] {
             let mut g = one_landmass_game(15);
+            // (Not the capital, which keeps soldiers in a war: `grand_plan::least_garrison`.)
+            g.player_init_city(p, 2, 8, true, true);
             let c = g.player_init_city(p, 5, 5, true, true);
             g.player_init_city(them, 12, 5, true, true);
             crate::testkit::remove_guards(&mut g);

@@ -618,7 +618,7 @@ stack shows its top unit with up to two of its company behind it (at a city, at 
   click selects what you see in front (a mountain hides what is behind it).
 * **Marks**: team rings under every stack (gold-rimmed when selected), hover / selection / target
   frames and the path on the ground, borders, all crisp over the painted frame and ghosted through
-  trees and buildings; city plates (size, name, capital star; an enemy's red, with crossed swords),
+  trees and buildings; city plates (size, name, capital crown; an enemy's red, with crossed swords),
   stack tags (the owner's colour, the relation, the stack's force, an enemy's threat, an own
   stack's state: docs/HD2D.md §9b) and health; below 60 px a plot a shield pin in the owner's
   colour carrying the force, with the owner's leader and civilization on a plate beside it.
