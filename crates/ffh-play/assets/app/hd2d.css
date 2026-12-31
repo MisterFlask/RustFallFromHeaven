@@ -120,6 +120,8 @@ html.iso.hd2d h4 {
   padding: 0 2px 3px; margin: 10px 0 6px;
   background: linear-gradient(90deg, rgba(217, 178, 92, 0.65), rgba(217, 178, 92, 0.18) 60%, rgba(217, 178, 92, 0)) no-repeat bottom / 100% 1px;
 }
+html.iso.hd2d .save-game-head { border-bottom-color: rgba(217, 178, 92, 0.35); }
+html.iso.hd2d .save-game-head h4 { margin: 0; padding: 0; background: none; }
 html.iso.hd2d kbd { font: 400 12px/16px var(--iso-font); color: var(--hd-dim); }
 html.iso.hd2d .page-text { font-size: 15px; line-height: 21px; }
 html.iso.hd2d .small { font-size: 13px; line-height: 18px; }
@@ -370,12 +372,38 @@ html.iso.hd2d #modals button.civ-item:hover:not([disabled]) { background: var(--
 html.iso.hd2d #modals button.civ-item.chosen { background: var(--hd-band); box-shadow: inset 3px 0 0 var(--hd-gold-mid); color: #fff; }
 html.iso.hd2d #modals button.leader-card.chosen { border-image: var(--iso-tile-hover); background: var(--hd-band), var(--hd-fill-gold); background-clip: padding-box; }
 html.iso.hd2d .civ-summary { background: var(--hd-strip); border-left: 1.5px solid var(--hd-line); border-radius: 0 6px 6px 0; }
-html.iso.hd2d .help-topics { border-right: 1px solid var(--hd-faint); }
+html.iso.hd2d .help-topics { border-color: var(--hd-faint); }
 html.iso.hd2d .help-group-name { color: var(--hd-gold-mid); letter-spacing: 0.05em; }
-html.iso.hd2d .help-topic { border: 0; border-radius: 0; }
-html.iso.hd2d .help-topic:hover { background: var(--hd-band); }
-html.iso.hd2d .help-topic.on { color: #fff; background: var(--hd-band); box-shadow: inset 3px 0 0 var(--hd-gold-mid); }
+html.iso.hd2d button.help-topic { border: 0; border-radius: 0; padding: 5px 10px; background: none; outline-offset: -2px; }
+html.iso.hd2d button.help-topic:hover:not(.on) { background: var(--hd-band); box-shadow: none; }
+html.iso.hd2d button.help-topic.on { color: #fff; background: var(--hd-band); box-shadow: inset 3px 0 0 var(--hd-gold-mid); }
 html.iso.hd2d .help-article h3 { color: var(--hd-gold-lt); }
+@media (max-width: 760px) {
+  html.iso.hd2d .help-topics { background: var(--iso-navy-top); }
+  html.iso.hd2d button.help-topic { border: 1px solid var(--hd-faint); border-image: none; border-radius: 6px; background: var(--hd-fill); }
+  html.iso.hd2d button.help-topic.on { border-color: var(--hd-gold-lt); background: var(--hd-fill-gold); box-shadow: none; }
+}
+/* The keys (screens.js keysTable): headings as the dialogs' own, the keys as key caps. */
+html.iso.hd2d table.keys th.group {
+  color: var(--hd-gold-mid); font: 600 13px/18px var(--iso-font); letter-spacing: 0.08em; text-transform: uppercase;
+  width: auto; padding: 14px 2px 3px; border-bottom: 1px solid rgba(217, 178, 92, 0.35);
+}
+html.iso.hd2d table.keys tr:first-child th.group { padding-top: 2px; }
+html.iso.hd2d table.keys th:not(.group) { width: 1%; white-space: nowrap; padding-right: 22px; color: var(--hd-ink); font-weight: 400; }
+html.iso.hd2d table.keys :is(th:not(.group), td) { padding-block: 5px; vertical-align: baseline; }
+html.iso.hd2d table.keys td { padding-left: 2px; color: #c9d2e1; }
+html.iso.hd2d table.keys kbd {
+  display: inline-block; min-width: 22px; box-sizing: border-box; margin: 0 1px; padding: 0 5px; text-align: center;
+  font: 600 13px/18px var(--iso-font); color: var(--hd-ink); background: var(--hd-fill);
+  border: 1px solid var(--hd-line); border-bottom-width: 2px; border-radius: 4px;
+}
+@media (min-width: 761px) {
+  html.iso.hd2d table.keys tr:not(:has(.group)) + tr:not(:has(.group)) > * { border-top: 1px solid var(--hd-faint); }
+}
+@media (max-width: 760px) {
+  html.iso.hd2d table.keys th:not(.group) { width: auto; white-space: normal; padding: 5px 0 0; }
+  html.iso.hd2d table.keys td { padding: 2px 0 7px; }
+}
 html.iso.hd2d .mode-hint { background: var(--hd-strip); border: 1px solid var(--hd-line); border-radius: 6px; }
 html.iso.hd2d .toast.error { --iso-navy-top: rgba(96, 26, 22, 0.97); --iso-navy-bot: rgba(56, 14, 12, 0.98); border-image: var(--iso-tile-danger); }
 html.iso.hd2d label.field > span { font-size: 14px; color: var(--hd-dim); }

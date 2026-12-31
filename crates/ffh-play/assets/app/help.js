@@ -35,41 +35,36 @@ export function helpTitle(id) {
 export function openHelp(id = null) {
   const list = shown();
   let current = list.find((t) => t.id === id) ?? list[0] ?? null;
-  const nav = h("nav.help-topics", { "aria-label": "Topics" });
   const article = h("article.help-article");
+  const topicButton = (t) => h("button.help-topic", { "data-topic": t.id, onclick: () => ((current = t), draw(), toTop()) }, t.title);
+  const groups = new Map();
+  for (const t of list) groups.set(t.group, [...(groups.get(t.group) ?? []), topicButton(t)]);
+  const nav = h("nav.help-topics", { "aria-label": "Topics" }, [...groups].map(([name, items]) => h("div.help-group", name ? h("div.help-group-name", name) : null, items)));
   const draw = () => {
-    const groups = [];
-    for (const t of list) {
-      let g = groups.find((x) => x.name === t.group);
-      if (!g) groups.push((g = { name: t.group, items: [] }));
-      g.items.push(t);
+    for (const b of nav.querySelectorAll(".help-topic")) {
+      const on = b.dataset.topic === current?.id;
+      b.classList.toggle("on", on);
+      if (on) b.setAttribute("aria-current", "true");
+      else b.removeAttribute("aria-current");
     }
-    nav.replaceChildren(
-      ...groups.map((g) =>
-        h(
-          "div.help-group",
-          g.name ? h("div.help-group-name", g.name) : null,
-          g.items.map((t) =>
-            h(
-              `button.help-topic${t === current ? ".on" : ""}`,
-              {
-                "data-topic": t.id,
-                "aria-current": t === current ? "true" : null,
-                onclick: () => {
-                  current = t;
-                  draw();
-                  article.scrollTop = 0;
-                },
-              },
-              t.title,
-            ),
-          ),
-        ),
-      ),
-    );
     article.dataset.topic = current?.id ?? "";
     article.replaceChildren(...(current ? [h("h3", current.title), ...[current.body()].flat(Infinity).filter(Boolean)] : [h("p.dim", "No help yet.")]));
   };
+  // The article scrolls by itself beside the topics; under them (a phone) the dialog's body does.
+  // The chosen topic comes to the middle of the topics' strip there, or into the list's view.
+  const toTop = () => {
+    article.scrollTop = 0;
+    if (article.parentElement?.parentElement) article.parentElement.parentElement.scrollTop = 0;
+    const on = nav.querySelector(".on");
+    if (!on) return;
+    const [n, o] = [nav.getBoundingClientRect(), on.getBoundingClientRect()];
+    nav.scrollLeft += o.left + o.width / 2 - n.left - n.width / 2;
+    if (o.top < n.top) nav.scrollTop += o.top - n.top;
+    else if (o.bottom > n.bottom) nav.scrollTop += o.bottom - n.bottom;
+  };
   draw();
-  return openModal({ title: "Help", tag: "help", wide: true, className: "help", body: [h("div.help-layout", nav, article)], buttons: [{ label: "Close", value: null }] });
+  const m = openModal({ title: "Help", tag: "help", wide: true, className: "help", body: [h("div.help-layout", nav, article)], buttons: [{ label: "Close", value: null }] });
+  toTop();
+  nav.querySelector(".on")?.focus({ preventScroll: true });
+  return m;
 }

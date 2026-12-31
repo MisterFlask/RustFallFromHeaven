@@ -812,7 +812,8 @@ function keysTable() {
   // A game controller on a phone (gamepad.js): Xbox labels (on a PlayStation pad A is Cross, B
   // Circle, X Square, Y Triangle).
   const pad = [
-    ["Controller (press any button to enable; tap the screen to disable)", ""],
+    ["Controller", ""],
+    ["Any button", "turn the controller on; a tap on the screen turns it off"],
     ["Left stick, D-pad", "move the map cursor; navigate buttons in dialogs and menus; in a list, stays in the list"],
     ["Right stick", "pan the map; scroll in dialogs"],
     ["A", "at the cursor: select units, open your city, or inspect a tile; with units selected that can move, move or attack (also onto your own units or city, unless there is no path; B deselects first to select them), and on their own tile select the next group, then open your city there; during tile targeting, confirm. In a dialog: press the button"],
@@ -832,7 +833,7 @@ function keysTable() {
     ["Mouse", ""],
     ["Left click", "select units (click again for the next group), open your city, or inspect a tile"],
     ["Right click", "move or attack with the selected units; hold Shift to add waypoints (sent when Shift is released)"],
-    ["Drag, wheel, arrows, + −", "pan and zoom the map; the minimap centres"],
+    ["Drag, wheel, arrows, + −", "pan and zoom the map; click the minimap to center"],
     ["W A S D (held)", "scroll the map"],
     ["Q / E", "zoom out / in"],
     ["Ctrl+← / Ctrl+→", "turn the map view a quarter turn left / right"],
@@ -841,15 +842,15 @@ function keysTable() {
     ["Shift+Enter", "end the turn whatever waits, without the checks"],
     ["Space", "with no unit selected, end the turn when none waits"],
     ["Tab / Shift+Tab", "the next / previous unit waiting: a stack whose units cannot all move is skipped; when it wraps, the automated units move"],
-    ["C", "centre on the selection"],
+    ["C", "center on the selection"],
     ["Home / End", "the next / previous city (in the city screen: its next / previous city)"],
     ["F10", "the capital's city screen"],
-    ["Esc", "cancel a plot pick, close a dialog, deselect"],
+    ["Esc", "cancel a tile pick, close a dialog, deselect"],
     ["Orders", ""],
     ["Space", "skip the turn"],
     ["F / H", "fortify (sleep for units that cannot) / heal; sentry is on its button"],
     ["B", "found a city (bombard for siege units)"],
-    ["G then click, Alt+R", "go to a plot (Shift-click: add waypoints, sent when Shift is released) / build a route to it"],
+    ["G then click, Alt+R", "go to a tile (Shift-click: add waypoints, sent when Shift is released) / build a route to it"],
     ["R, I, M, …", "the worker's builds: road, farm, mine, … (each button shows its key)"],
     ["L / U / Shift+U", "load / unload / unload all"],
     ["Shift+P", "pillage a Trading Post"],
@@ -864,11 +865,18 @@ function keysTable() {
     ["Ctrl+1 / 2 / 3 / 4 / 5", "map layer: terrain / political / yields / sea / trade"],
     ["?", "this help"],
     ["Watching the AI", ""],
-    ["F", "flag the plot under the mouse: record it for a bug report (the turn, the units, the replay commands)"],
+    ["F", "flag the tile under the mouse: record it for a bug report (the turn, the units, the replay commands)"],
     ["Enter (an observed game)", "play the next turn"],
   ];
-  return h("table.kv", keys.map(([k, v]) => (v ? h("tr", h("th", k), h("td", v)) : h("tr", h("th.group", { colspan: 2 }, k)))));
+  return h("table.kv.keys", keys.map(([k, v]) => (v ? h("tr", h("th", keyCaps(k)), h("td", v)) : h("tr", h("th.group", { colSpan: 2 }, k)))));
 }
+
+/** The names in the keys' list that are keys (or a controller's or the screen's buttons); the
+ *  other words (`Left click`, `Drag`) are gestures. */
+const KEY_NAMES = /^([A-Z?+−←→↑☰▾×]|[1-9]|F\d+|Ctrl|Shift|Alt|Enter|Space|Tab|Home|End|Esc|Del|Backspace|L[BT]|R[BT]|Start|Back)$/;
+
+/** `text` ("Ctrl+S / Ctrl+L") with each key in it drawn as a key cap. */
+const keyCaps = (text) => text.split(/(\s+|[,/]|(?<=\w)\+)/).map((w, i, all) => (KEY_NAMES.test(w) && !(w === "+" && /\w/.test(all[i - 1] ?? "")) ? h("kbd", w) : w));
 
 /** The first help topic: the turn's loop in a few bare lines (the keys checked against main.js
  *  `onKey` and the XML hotkeys: B found, Enter the next unit or the end of the turn). */
@@ -876,15 +884,15 @@ function howToPlay() {
   const touch = coarse();
   const lines = [
     touch ? "Tap a unit to select it." : "Click a unit to select it.",
-    touch ? "Tap a plot to see the way there; tap it again to move or attack." : "Right-click a plot to move or attack there.",
+    touch ? "Tap a tile to see the way there; tap it again to move or attack." : "Right-click a tile to move or attack there.",
     "The selected unit's orders are buttons on its panel; each button's tooltip shows its key.",
     "A settler founds a city with its Build City order (B).",
     "Choose research when asked; the research button in the top bar changes it.",
-    "Choose what each city builds when asked; click a city to open its screen.",
+    `Choose what each city builds when asked; ${touch ? "tap" : "click"} a city to open its screen.`,
     touch ? "End turn ends the turn. A unit waiting for orders is selected first." : "End turn (Enter) ends the turn. While a unit waits for orders, Enter selects it instead.",
     "The advisors are on the rail at the left of the map (on a phone: in the ☰ menu): research, techs, cities, civics, religion, military, governors, diplomacy.",
-    "The top bar: the turn; gold and its change a turn; research, its progress and the turns left; the Inspired techs; the commerce rates; the Armageddon counter; mana; the score, your share of the world.",
-    touch ? "Every number and button has a tooltip." : "Point at a number, a button or a plot for its tooltip.",
+    "The top bar: the turn; gold and its change per turn; research, its progress and the turns left; the Inspired techs; the commerce rates; the Armageddon counter; mana; the score, your share of the world.",
+    touch ? "Every number and button has a tooltip." : "Point at a number, a button or a tile for its tooltip.",
     "A dialog's (i) button opens the help at its topic.",
     touch ? "Controls lists every gesture and button." : "Keys lists every key.",
   ];

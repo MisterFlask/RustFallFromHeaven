@@ -531,20 +531,32 @@ body.bottom-closed #bottom-toggle { transform: rotate(180deg); }
   color: var(--dim); background: none; border: 1px solid var(--dim); box-shadow: none;
 }
 .modal-head .info:hover { color: var(--c-vellum); border-color: var(--c-vellum); }
-/* The help display (help.js): the topics at the left, the article at the right. */
-.help-layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 18px; min-height: 50vh; }
-.help-topics { display: flex; flex-direction: column; gap: 12px; padding-right: 12px; border-right: 1px solid var(--c-ash); }
+/* The help display (help.js): the topics at the left, the article at the right, each scrolling by
+   itself; one height for every topic, so the list stays put when another is chosen. */
+.help-layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 18px; height: 62vh; }
+.help-topics { display: flex; flex-direction: column; gap: 12px; padding-right: 12px; border-right: 1px solid var(--c-ash); overflow-y: auto; }
 .help-group-name { font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--dim); margin-bottom: 4px; }
 .help-topic { display: block; width: 100%; text-align: left; padding: 4px 8px; background: none; border: 1px solid transparent; box-shadow: none; }
 .help-topic.on { border-color: var(--c-bone); background: var(--c-coal); }
-.help-article { max-height: 62vh; overflow-y: auto; line-height: 1.5; padding-right: 6px; }
+.help-article { overflow-y: auto; line-height: 1.5; padding-right: 6px; }
 .help-article h3 { margin: 0 0 8px; }
 .help-article h4 { margin: 14px 0 4px; }
 .help-article ul { margin: 4px 0; padding-left: 20px; }
 .help-article li + li { margin-top: 5px; }
-@media (max-width: 640px) {
-  .help-layout { grid-template-columns: 1fr; }
-  .help-topics { flex-direction: row; flex-wrap: wrap; padding: 0 0 8px; border-right: 0; border-bottom: 1px solid var(--c-ash); }
+/* Narrow: the topics are a strip that scrolls sideways and stays at the top of the dialog's body
+   (each group's name in view while its topics are), the article under it. */
+@media (max-width: 760px) {
+  .help-layout { display: block; height: auto; min-height: calc(100dvh - 138px); }
+  .help-topics {
+    position: sticky; top: -8px; z-index: 1; flex-direction: row; gap: 18px; margin: -8px -11px 12px; padding: 8px 11px;
+    overflow: auto hidden; scrollbar-width: none; border-right: 0; border-bottom: 1px solid var(--c-ash);
+  }
+  .help-group { flex: none; white-space: nowrap; }
+  .help-group-name { position: sticky; left: 0; width: max-content; }
+  .help-topic { display: inline-block; width: auto; }
+  .help-topic + .help-topic { margin-left: 6px; }
+  .help-article { overflow: visible; padding-right: 0; }
+  table.keys, table.keys :is(tr, th, td) { display: block; width: auto; }
 }
 .modal-body { padding: 10px 14px; overflow: auto; }
 .modal-body p { margin: 4px 0 8px; }
@@ -918,7 +930,7 @@ table.kv.sliders th, table.kv.sliders td { vertical-align: middle; height: 30px;
 /* Chips, toggles, small lists. */
 .chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .chip { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border: 1px solid var(--line); background: var(--c-coal); font-size: 13px; }
-label.toggle, label.check { display: flex; align-items: center; gap: 4px; margin: 4px 0; cursor: pointer; }
+label.toggle, label.check, .options-volume { display: flex; align-items: center; gap: 4px; margin: 4px 0; cursor: pointer; }
 .checks.single { display: flex; flex-direction: column; gap: 2px; }
 td.num { text-align: right; font-variant-numeric: lining-nums tabular-nums; }
 .bar.wide { width: 160px; }
@@ -1549,7 +1561,8 @@ pre.report.inspect { max-height: 60vh; overflow: auto; font-size: 11px; }
 .checks.single.options-inline { flex-direction: row; flex-wrap: wrap; gap: 2px 18px; padding: 2px 0 4px; }
 /* Sound: the volume slider, a bare range (the framed input boxes, `html.art input` and `html.iso
    input`, would wrap its track: the id outranks them); gold like the checkboxes. hd2d.css draws its own. */
-.options-volume > span { min-width: 4.5em; margin-left: 4px; }
+.options-volume { cursor: default; }
+.options-volume > span:first-child { min-width: 7.2em; }
 #opt-music-volume { flex: 0 1 220px; min-width: 120px; margin: 0; padding: 0; border: none; border-image: none; background: none; }
 html:not(.iso) #opt-music-volume { accent-color: var(--c-gold); }
 #opt-music-volume:disabled { opacity: 0.45; cursor: default; }
@@ -1805,7 +1818,7 @@ button.action canvas.ui-px { margin-right: 2px; }
   .unit-row { padding: 8px 6px; }
   #bottom-tabs button, html.art #bottom-tabs button:not(.link) { padding: 6px 12px 8px; }
   input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; }
-  label.toggle, label.check { min-height: 32px; }
+  label.toggle, label.check, .options-volume { min-height: 32px; }
   input, select, textarea { font-size: 16px; }
   tr.clickable td { padding-top: 9px; padding-bottom: 9px; }
   .build-item:has(> .build-add) > button.build { padding-right: 8px; }

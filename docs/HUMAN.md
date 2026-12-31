@@ -2111,8 +2111,8 @@ are shares of what it asks, a loan's of your army (what you could lend), credit 
   any deal. Units are lent only from these screens, never as an order of the unit itself. The
   rules are in the help display (help.js, the top bar's ?: topics at the left, the article at the
   right; How to play (the turn's loop in a dozen lines, opened by ? and the title screen), Keys,
-  the crusade topics, then the armies, governors and this game's other systems), not in the
-  dialogs: each dialog's (i), in its title bar,
+  the game's systems, governors and vassals, then the crusade topics; on a phone the topics are a
+  strip above the article), not in the dialogs: each dialog's (i), in its title bar,
   opens the help at its topic over the dialog, so the body holds only the decision.
 
 ### Queries
