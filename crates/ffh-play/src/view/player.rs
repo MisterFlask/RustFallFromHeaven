@@ -489,6 +489,8 @@ pub fn players(v: &Viewer) -> Json {
         j.set("declare_standing", if can_war { crate::view::casus_belli::declare_json(g, v.h, t) } else { Json::Arr(Vec::new()) });
         j.set("casus_belli", crate::view::casus_belli::relation(g, v.team, t));
         j.set("standing", crate::view::casus_belli::standing(g, v.team, t));
+        // The hold of its capital and `Demand capitulation` (docs/VASSALS.md, section 7).
+        j.set("capitulation", crate::view::capitulation::relation(g, v.h, t));
         // The raid war (docs/RAIDS.md, 13.14): in one, declaring war turns it into a war (the
         // war dialog's line); its relation and state (`view::raid_war::relation`, null in none);
         // `Declare a raid` and its question, offered while not at war (`view::raid_war::declare`).

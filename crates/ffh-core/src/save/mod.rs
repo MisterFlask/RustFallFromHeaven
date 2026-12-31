@@ -315,10 +315,12 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   the units on the map stay whose they are.
 /// - 118: the Armageddon civilizations (docs/ARMAGEDDON_CIVS.md). New units, buildings, classes,
 ///   promotions and a spell shift the types from the cards after them, including city orders.
+/// - 119: `Team::war_capitals` (`crate::capitulation`), empty in an older save: a war under way
+///   records the capitals of the next turn.
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 118;
+pub const FORMAT_VERSION: u32 = 119;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]

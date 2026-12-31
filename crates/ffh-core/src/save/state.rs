@@ -789,6 +789,7 @@ impl crate::save::Persist for RaidSide {
     }
 }
 
+use crate::capitulation::{WarCapital, WarCapitals};
 use crate::casus_belli::{CasusBelli, CasusBelliCause, WarStanding};
 persist_enum!(CasusBelliCause { 0 => Raided, 1 => LentUnits });
 persist_struct!(CasusBelli { cause, until });
@@ -885,6 +886,19 @@ impl Persist for PlanOrder {
 
     fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
         Ok(PlanOrder { route: Persist::read(r)?, step: Persist::read(r)?, garrison: if r.version < 115 { Vec::new() } else { Persist::read(r)? } })
+    }
+}
+persist_struct!(WarCapital { enemy, plot, held, told });
+// Written by hand: a save from before format 119 holds none.
+impl Persist for WarCapitals {
+    fn write(&self, w: &mut Writer) {
+        if !w.before(119) {
+            self.0.write(w);
+        }
+    }
+
+    fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
+        Ok(WarCapitals(if r.version < 119 { Vec::new() } else { Persist::read(r)? }))
     }
 }
 // Written by hand: a save from before format 101 holds no plan, one from before 114 no order.
@@ -1008,7 +1022,7 @@ persist_struct!(Team {
     ai_war_plan_state_counter, ai_at_war_counter, ai_at_peace_counter, ai_has_met_counter,
     ai_open_borders_counter, ai_defensive_pact_counter, ai_share_war_counter, ai_war_success,
     ai_enemy_peacetime_trade_value, ai_enemy_peacetime_grant_value, ai_war_plan, truce_until, raid_war, raid_quiet,
-    casus_belli, war_standing, vassal_mandate, vassal_war_offense, vassal_raid_offense, vassal_waypoint,
+    casus_belli, war_standing, war_capitals, vassal_mandate, vassal_war_offense, vassal_raid_offense, vassal_waypoint,
 });
 
 persist_struct!(Plot {

@@ -520,7 +520,7 @@ pub fn manage(g: &mut Game, v: &View) {
         let spike = crate::grand_plan::wants_peace(g, p, enemy) == Some(false);
         let victory_war = spike || crate::victory::wants_conquest(&plan) || crate::victory::rival_team(g, &plan) == Some(enemy);
         // Don't sell a conquest war we are winning: press on to take cities instead (see press_conquest).
-        let winner_initiated = their_want > our_want && g.teams[team].ai_at_war_counter[enemy] > 10 && !victory_war && !press_conquest(g, team, enemy);
+        let winner_initiated = their_want > our_want && g.teams[team].ai_at_war_counter[enemy] > 10 && !victory_war && !press_conquest(g, team, enemy) && !crate::vassals::holds_capital(g, team, enemy);
         // A probe's peace (probes.rs): the Turtle and the Expand seek it, the Rush fights on while
         // it can take a city.
         let stance = crate::ext::peace(g, p, enemy);
@@ -597,7 +597,7 @@ pub fn manage(g: &mut Game, v: &View) {
         }
     }
 
-    // Hopelessly behind, or crushed in a war that peace did not end: become a vassal.
+    // Hopelessly behind: become a vassal.
     if crate::vassals::seek(g, p) {
         return;
     }
@@ -1853,8 +1853,8 @@ pub fn judge_offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData
         return because(
             yes,
             match (has(we_give, TradeableItem::TRADE_SURRENDER), yes) {
-                (true, true) => "losing the war to you",
-                (true, false) => "capitulation requires losing the war to you",
+                (true, true) => "you hold their capital",
+                (true, false) => "a capitulation is a deal of its own",
                 (false, true) => "hopelessly behind you",
                 (false, false) => "vassalage requires being hopelessly behind you",
             },
@@ -2051,14 +2051,15 @@ pub fn judge_offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData
         let success = g.teams[team].ai_war_success[their_team] as i64;
         let their_success = g.teams[their_team].ai_war_success[team] as i64;
         // victory-pursuit / press-conquest OVERRIDE: a war for our domination or conquest, against a
-        // rival about to win, or a total war we are winning (press_conquest), is not sold for tribute
+        // rival about to win, a total war we are winning (press_conquest), or one in which we hold their
+        // capital towards their capitulation (`vassals::holds_capital`), is not sold for tribute
         // -- it ends only when it is lost (or after 80 turns). Without the press_conquest arm a winning
         // conqueror would simply re-buy peace from the loser's sweetened side of the deal.
         // (Not once the ending calls for another war: two such enemies would each ask for the peace the
         // other refuses.)
         let truce = crate::ending::truce(g, p, their_team);
         let plan = crate::victory::plan(g, p);
-        if !truce && (crate::victory::wants_conquest(&plan) || crate::victory::rival_team(g, &plan) == Some(their_team) || press_conquest(g, team, their_team)) {
+        if !truce && (crate::victory::wants_conquest(&plan) || crate::victory::rival_team(g, &plan) == Some(their_team) || press_conquest(g, team, their_team) || crate::vassals::holds_capital(g, team, their_team)) {
             let losing = their_success > success + 10 && ours * 10 < theirs * 12;
             let why = match (losing, counter >= 80) {
                 (true, _) => "losing the war",

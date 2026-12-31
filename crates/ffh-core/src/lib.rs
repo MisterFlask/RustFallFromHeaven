@@ -7,6 +7,7 @@
 pub mod area;
 pub mod armageddon;
 pub mod army;
+pub mod capitulation;
 pub mod casus_belli;
 pub mod governors;
 pub mod city;

@@ -258,8 +258,8 @@ pass to Sabathiel of the Bannor.` Telemetry: `vassal` `absorbed` on the master a
 on the puppet (value: the cities), so eliminations can be read with and without it; `ffh stats`
 counts those cities as `handed_over`, not as captures (`captured_civ`).
 
-The AI's choice to capitulate and a master's to accept are unchanged: they do not look at the
-puppet.
+When a capitulation can be demanded is section 7's. The AI does not look at the puppet when it
+demands one.
 
 ### 5.5 Checks, telemetry, the AI
 
@@ -395,3 +395,40 @@ All controls live on `Team` (`vassal_mandate`, `vassal_war_offense`, `vassal_rai
   `vassals-control`): `vassals-screen.png`, `vassals-finance.png`, `vassals-diplo-blob.png`,
   `vassals-map-pin.png`.
 
+## 7. Forced capitulation
+
+The owner's decision, 2026-12-31: an objective rule in place of the AI's hidden judgement of a lost
+war. `crates/ffh-core/src/capitulation.rs`; the defines are `CAPITULATION_HOLD_TURNS` (5) and
+`CAPITULATION_HOLD_TURNS_PER_CITY` (1).
+
+**Hold the capital an enemy had when your war began for 5 turns, and 1 more for each city it still
+has. You may then demand its capitulation, and it cannot refuse.**
+
+- **The war's capital** is the city the enemy's Palace stood in when the war of conquest began
+  (`Team::war_capitals`, save format 119). A Palace that moves changes nothing. A team without a
+  capital then has the first it gets. Peace forgets it. A raid war has none.
+- **The hold** counts at the start of the loser's team's turn. A city there held by you or a vassal of
+  yours counts.
+  - *Paused while the city is invested* (docs/SIEGES.md): the count waits.
+  - *Lost, razed or returned*: the count starts over at 0. A razed capital can never be held.
+- **The need falls with the loser's cities**, so taking more of them brings the capitulation nearer.
+- **What bars it**: the winner lacks Code of Laws; No Vassal States; Always War or a war that cannot
+  change; either side a vassal; Armageddon has begun; a human loser against an AI (section 1).
+- **No way out**: while an enemy holds its capital towards a capitulation, a civilization becomes
+  nobody else's vassal (`team_capital_is_held`). Peace with the captor still ends the war.
+- **There is no other capitulation.** The deal's item (`TRADE_SURRENDER`) exists only once the demand is
+  due; the AI no longer offers one. What follows is as before: a vassal, or its cities to the puppet
+  (5.4).
+
+**Screens** (`crates/ffh-play/src/view/capitulation.rs`, `assets/app/diplo.js`). The enemy's row in
+Foreign affairs, once its capital is revealed: `Their capital: Vallus. Hold it 9 turns to demand
+capitulation.`, then `Their capital: Vallus. Held: 3 of 9 turns.`, with `Paused while invested.` or
+`Needs Code of Laws.` where they apply, and the calculation as its tooltip (`Turns to hold: 5 + 4 cities
+× 1 = 9.`). While you hold it, **Demand capitulation** (`demand_capitulation {team}`), disabled with its
+reason until it is due; it asks first. When it falls due you are told once: `You can now demand the
+capitulation of the Bannor.` The text view's `At war with` line says the same. No line warns a
+human loser, as no AI can force one.
+
+**The AI**: docs/AI.md, "Vassal states". Stages `capital-held` and `capital-due`; screenshots
+`docs/shots/capture-vassal/capital-held.png`, `capital-due.png` and `demand.png`
+(`tools/capture-vassal-shots.mjs`).

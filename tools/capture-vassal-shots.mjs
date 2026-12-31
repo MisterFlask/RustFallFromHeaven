@@ -16,6 +16,10 @@
 //   capitulate.png        capitulate-puppet: the capitulation item with its text, before agreeing
 //   absorbed.png          the same, agreed: the message
 //   absorbed-affairs.png  the same: Foreign affairs with the puppet and without the old civilization
+//   capital-held.png      capital-held: Foreign affairs' row of an enemy whose capital you hold, not
+//                         long enough yet (`--only capital`: this and the next two)
+//   capital-due.png       capital-due: the same, long enough: Demand capitulation
+//   demand.png            the same: its question
 
 import fs from "node:fs";
 import path from "node:path";
@@ -200,6 +204,25 @@ async function shotsCapitulate(browser, bin, saves) {
   });
 }
 
+// ---- `capital-held`, `capital-due`: the row of an enemy whose capital you hold (section 7) ----
+async function shotsCapital(browser, bin, saves) {
+  for (const kind of ["capital-held", "capital-due"]) {
+    await onStage(browser, bin, saves, kind, async (page) => {
+      await page.evaluate(() => void window.ffh.openScreen("diplomacy"));
+      const button = '.modal[data-tag="diplomacy"] button[data-demand]';
+      await until(() => page.evaluate((s) => !!document.querySelector(s), button), "Demand capitulation", 30000);
+      await sleep(800);
+      await cropUnion(page, ['.modal[data-tag="diplomacy"] table.diplo'], `${kind}.png`);
+      if (kind === "capital-held") return;
+      await page.click(button);
+      await until(() => page.evaluate(() => [...document.querySelectorAll("#modals .modal")].some((m) => /Demand capitulation\?/.test(m.textContent))), "the question", 30000);
+      await page.evaluate(() => ([...document.querySelectorAll("#modals .modal")].find((m) => /Demand capitulation\?/.test(m.textContent)).id = "shot-modal"));
+      await sleep(600);
+      await crop(page, ["#shot-modal"], "demand.png", { maxW: 760 });
+    });
+  }
+}
+
 async function main() {
   const bin = findBin(args.bin);
   const pw = await loadPlaywright();
@@ -213,6 +236,7 @@ async function main() {
     if (want("refused")) await onStage(browser, bin, saves, "capture-vassal-noleader", (page, st) => question(page, st, "question-refused.png"));
     if (want("carcosa")) await onStage(browser, bin, saves, "capture-vassal-carcosa", (page, st) => question(page, st, "question-carcosa.png"));
     if (want("capitulate")) await shotsCapitulate(browser, bin, saves);
+    if (want("capital")) await shotsCapital(browser, bin, saves);
   } finally {
     await browser.close();
     fs.rmSync(saves, { recursive: true, force: true });

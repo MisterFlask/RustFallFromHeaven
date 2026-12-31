@@ -21,6 +21,7 @@ pub mod armageddon;
 pub mod armies;
 pub mod battles;
 pub mod cards;
+pub mod capitulation;
 pub mod casus_belli;
 pub mod governors;
 pub mod guards;

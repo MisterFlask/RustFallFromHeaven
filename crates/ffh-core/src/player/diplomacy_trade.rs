@@ -412,11 +412,14 @@ impl Game {
                     if self.team_is_vassal_state_trading(master_team) {
                         // the master must possess the tech
                         if !self.team_is_a_vassal(vassal_team) && !self.team_is_a_vassal(master_team) && team != to_team {
-                            if (self.teams[master_team].at_war[team] || item.data == 1) && item.item_type == TradeableItem::TRADE_SURRENDER {
+                            // Not in C++ (`crate::capitulation`): a capitulation is one an enemy
+                            // can demand, and a civilization whose capital an enemy holds becomes
+                            // nobody else's vassal.
+                            if (item.data == 1 || self.team_capitulation_due(vassal_team, master_team)) && item.item_type == TradeableItem::TRADE_SURRENDER {
                                 return true;
                             }
 
-                            if !self.teams[master_team].at_war[team] && item.item_type == TradeableItem::TRADE_VASSAL {
+                            if !self.teams[master_team].at_war[team] && item.item_type == TradeableItem::TRADE_VASSAL && !self.team_capital_is_held(vassal_team) {
                                 return true;
                             }
                         }
@@ -563,7 +566,8 @@ impl Game {
             }
 
             TradeableItem::TRADE_SURRENDER => {
-                return ai_surrender_trade(self, team, to_team, 140);
+                // Not in C++: no denial, a demand due cannot be refused (`crate::capitulation`).
+                return None;
             }
 
             TradeableItem::TRADE_VASSAL => {

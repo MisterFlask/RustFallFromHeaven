@@ -144,6 +144,9 @@ pub enum Command {
     DeclareWar { team: TeamId },
     /// Not in C++ (docs/RAIDS.md, 13.14): declare a raid war on `team` (`team_declare_raid`).
     DeclareRaid { team: TeamId },
+    /// Not in C++ (docs/VASSALS.md, section 7): `team` capitulates, its capital held long enough; it
+    /// cannot refuse, or refuse to talk.
+    DemandCapitulation { team: TeamId },
     /// A deal offered to an AI from the diplomacy screen: `give` is what the human gives,
     /// `get` what it asks (items of the two trade tables, `view::diplo`).
     ProposeDeal { to: PlayerId, give: Vec<TradeData>, get: Vec<TradeData> },
@@ -557,6 +560,7 @@ pub const COMMAND_NAMES: &[&str] = &[
     "convert",
     "declare_war",
     "declare_raid",
+    "demand_capitulation",
     "propose_deal",
     "cancel_deal",
     "form_vassal",
@@ -632,6 +636,7 @@ pub const COMMAND_FIELDS: &[(&str, &[&str])] = &[
     ("convert", &["religion"]),
     ("declare_war", &["team"]),
     ("declare_raid", &["team"]),
+    ("demand_capitulation", &["team"]),
     ("propose_deal", &["to", "give", "get"]),
     ("cancel_deal", &["deal"]),
     ("form_vassal", &["cities"]),
@@ -886,6 +891,7 @@ impl Command {
             Command::Convert { .. } => "convert",
             Command::DeclareWar { .. } => "declare_war",
             Command::DeclareRaid { .. } => "declare_raid",
+            Command::DemandCapitulation { .. } => "demand_capitulation",
             Command::ProposeDeal { .. } => "propose_deal",
             Command::CancelDeal { .. } => "cancel_deal",
             Command::FormVassal { .. } => "form_vassal",
@@ -1028,6 +1034,7 @@ impl Command {
             "convert" => Command::Convert { religion: names::opt_field(d, j, "religion")? },
             "declare_war" => Command::DeclareWar { team: j.req("team")? },
             "declare_raid" => Command::DeclareRaid { team: j.req("team")? },
+            "demand_capitulation" => Command::DemandCapitulation { team: j.req("team")? },
             "cancel_deal" => Command::CancelDeal { deal: j.req("deal")? },
             "form_vassal" => Command::FormVassal { cities: j.req("cities")? },
             "vassal_mandate" => Command::VassalMandate { vassal: j.opt("vassal")?, mandate: j.req::<u8>("mandate")? },
@@ -1174,7 +1181,7 @@ impl Command {
             Command::UpdateCivics { civics } => j.with("civics", Json::Arr(civics.iter().map(|&c| Json::idx(c)).collect())),
             Command::PercentChange { commerce, change } => j.with("commerce", Json::idx(*commerce)).with("change", *change),
             Command::Convert { religion } => j.with("religion", Json::opt_idx(*religion)),
-            Command::DeclareWar { team } | Command::DeclareRaid { team } => j.with("team", *team),
+            Command::DeclareWar { team } | Command::DeclareRaid { team } | Command::DemandCapitulation { team } => j.with("team", *team),
             Command::CancelDeal { deal } => j.with("deal", *deal),
             Command::FormVassal { cities } => j.with("cities", Json::Arr(cities.iter().map(|&c| Json::from(c)).collect())),
             Command::VassalMandate { vassal, mandate } => j.with("vassal", *vassal).with("mandate", *mandate as i32),
@@ -1360,6 +1367,8 @@ pub enum Action {
     DeclareWar { team: TeamId },
     /// `team_declare_raid(.., new_diplo = false)` (docs/RAIDS.md, 13.14).
     DeclareRaid { team: TeamId },
+    /// `player_demand_capitulation` of the team's leader (docs/VASSALS.md, section 7).
+    DemandCapitulation { team: TeamId },
     /// The AI accepted: `implementDeal(h, to, give, get)`.
     ImplementDeal { to: PlayerId, give: Vec<TradeData>, get: Vec<TradeData> },
     /// `CvDeal::kill` of a deal the human cancelled.
@@ -2445,6 +2454,14 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
             Plan::Apply(Action::DeclareRaid { team: *t })
         }
 
+        Command::DemandCapitulation { team: t } => {
+            in_range("team", t.0 as i32, g.num_teams())?;
+            if let Some(why) = crate::view::capitulation::refusal(g, team, *t) {
+                return Err(cannot(why));
+            }
+            Plan::Apply(Action::DemandCapitulation { team: *t })
+        }
+
         Command::ProposeDeal { to, give, get } => {
             // The diplomacy screen offers only the trade tables' items (`view::diplo`); the AI
             // answers with `AI_considerOffer(eHuman, pTheirList = give, pOurList = get)`, which
@@ -3183,6 +3200,11 @@ pub fn apply(g: &mut Game, h: PlayerId, action: &Action) {
             let my = g.players[h].team;
             g.team_declare_raid(my, *team, false);
         }
+        Action::DemandCapitulation { team } => {
+            if let Some(q) = g.team_leader_player(*team) {
+                g.player_demand_capitulation(h, q);
+            }
+        }
         // gDLL->sendImplementDealMessage -> CvGame::implementDeal(eWho, eOtherWho, .., bForce
         // = false); a gift or a demand is recorded first (ffh-core `tribute`).
         Action::ImplementDeal { to, give, get } => g.implement_proposal(h, *to, give, get),
@@ -3345,6 +3367,7 @@ mod tests {
             Command::Convert { religion: Some(ReligionType(2)) },
             Command::DeclareWar { team: TeamId(2) },
             Command::DeclareRaid { team: TeamId(2) },
+            Command::DemandCapitulation { team: TeamId(2) },
             Command::ProposeDeal {
                 to: PlayerId(1),
                 give: vec![TradeData { item_type: TradeableItem::TRADE_PEACE_TREATY, data: 0, offering: false, hidden: false }],

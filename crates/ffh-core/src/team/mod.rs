@@ -190,6 +190,9 @@ pub struct Team {
     /// Not in C++ (`crate::casus_belli`): this team's standing in its war of conquest with each
     /// team (`WarStanding::None` without one). Write through the `casus_belli` helpers.
     pub war_standing: IdxVec<TeamId, crate::casus_belli::WarStanding>,
+    /// Not in C++ (`crate::capitulation`): the capital this team had when each of its wars of
+    /// conquest began, and how long the enemy has held it. Written there alone.
+    pub war_capitals: crate::capitulation::WarCapitals,
     /// Not in C++ (`crate::vassals`): this vassal team's standing mandate (Economy/Steady/Mobilize).
     pub vassal_mandate: crate::vassals::VassalMandate,
     /// Not in C++ (`crate::vassals`): whether this vassal conducts offensive operations in wars of conquest.
@@ -279,6 +282,7 @@ impl Team {
             raid_quiet: IdxVec::from_elem(0, num_teams),
             casus_belli: IdxVec::from_elem(None, num_teams),
             war_standing: IdxVec::from_elem(crate::casus_belli::WarStanding::None, num_teams),
+            war_capitals: Default::default(),
             vassal_mandate: crate::vassals::VassalMandate::Steady,
             vassal_war_offense: true,
             vassal_raid_offense: false,
@@ -339,6 +343,7 @@ impl Game {
             k.raid_quiet[t] = 0;
             k.casus_belli[t] = None;
             k.war_standing[t] = crate::casus_belli::WarStanding::None;
+            k.war_capitals.0.retain(|w| w.enemy != t);
         }
     }
 }
