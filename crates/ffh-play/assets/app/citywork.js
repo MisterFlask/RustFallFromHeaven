@@ -60,7 +60,7 @@ export const withArticle = (name) => `${/^[AEIOU]/i.test(name) ? "an" : "a"} ${n
  *  governor picks the citizens, `dflt` the default specialist (or null), `dfltName` its name. */
 export function removeWords(s, automated, dflt, dfltName) {
   if (automated && s.forced > 0) return "let the governor decide";
-  if (dflt === null || s.specialist === dflt) return "send back to a plot";
+  if (dflt === null || s.specialist === dflt) return "send back to a tile";
   return `make them ${withArticle(dfltName)}`;
 }
 

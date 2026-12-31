@@ -12,7 +12,7 @@
 // `can_work` per plot, `enabled` per hurry and buildable item).
 
 import * as api from "./api.js";
-import { S, dname, unitLabel, tname, orderName, info, turns, me, emit, tidx, ORDER_KINDS } from "./state.js";
+import { S, dname, playerName, unitLabel, tname, orderName, info, turns, me, emit, tidx, ORDER_KINDS } from "./state.js";
 import { h, signed, setText, coarse, compactScreen, padMode, errorText, toast } from "./dom.js";
 import { openModal, ask } from "./modals.js";
 import { run } from "./commands.js";
@@ -21,7 +21,7 @@ import { look, uiIcon, typeIcon, barEl, pix } from "./look.js";
 import { focusOn, isoSkin, hd2dSkin, isoIcon, queueIcon, refreshCityPanel } from "./isoui.js";
 import { canPutFirst, orderPlace, plotState, raiseOutpostLine, removeWords, specialistOutput, withArticle } from "./citywork.js";
 import { infoTip, moodTip, roomText } from "./infotips.js";
-import { garrisonView, waypointView } from "./armies.js";
+import { waypointView } from "./armies.js";
 import { governanceView } from "./governors.js";
 import { addHelp } from "./help.js";
 import { keywordChips, remindersNode } from "./keywords.js";
@@ -50,11 +50,11 @@ addHelp({
       h(
         "ul",
         h("li", "A Settler founds a city or, by its second action (Found outpost), an outpost. The site: where a city can be founded, next to the ocean, on another landmass than your capital's."),
-        h("li", `An outpost: ${q("outpost_max_pop", (v) => `population ${v} at most`, "a capped population")}; works and owns the 8 plots around it; can't build anything; no governor; no maintenance; not counted as a city for maintenance, civics or the city limit; never a capital. Its land is improved by workers from other cities. A player with outposts only is eliminated. Taken, it stays an outpost.`),
+        h("li", `An outpost: ${q("outpost_max_pop", (v) => `population ${v} at most`, "a capped population")}; works and owns the 8 tiles around it; can't build anything; no governor; no maintenance; not counted as a city for maintenance, civics or the city limit; never a capital. Its land is improved by workers from other cities. A player with outposts only is eliminated. Taken, it stays an outpost.`),
         h("li", raiseOutpostLine(d.outpost_raise_cost)),
         h("li", "Its lane: over water in your range to the nearest of your cities that is not an outpost. While the lane is open the outpost's resources reach you and it trades; the Sea layer draws it."),
-        h("li", `Cut (it crosses a sea an enemy holds) or no lane: the outpost is off your trade network, and the players holding that sea with ships on Patrol there share ${q("lane_raid_gold", (v) => `${v} gold`, "gold")} a turn. After ${q("lane_starve_turns", (v) => `${v} turns`, "some turns")} it starves: -1 population a turn (to 1), and it is no port.`),
-        h("li", `A sea on an open lane where an enemy patrols without holding it: that enemy gains ${q("lane_raid_gold_contested", (v) => `${v} gold`, "gold")} a turn; the lane stays open.`),
+        h("li", `Cut (it crosses a sea an enemy holds) or no lane: the outpost is off your trade network, and the players holding that sea with ships on Patrol there share ${q("lane_raid_gold", (v) => `${v} gold`, "gold")} per turn. After ${q("lane_starve_turns", (v) => `${v} turns`, "some turns")} it starves: -1 population per turn (to 1), and it is no port.`),
+        h("li", `A sea on an open lane where an enemy patrols without holding it: that enemy gains ${q("lane_raid_gold_contested", (v) => `${v} gold`, "gold")} per turn; the lane stays open.`),
         h("li", "A Privateer or a Pirate on Patrol doubles its side's gold from the lanes of that sea."),
         h("li", "Far shores: on a map with landmasses no civilization starts on, Gems, Silk and Incense are moved there, with extra mana deposits. A resource none of your landmasses holds says so in its tooltip."),
       ),
@@ -305,12 +305,12 @@ function workable(p) {
 /** What a click on city plot `p` does (the grid's tooltip; the map's in the overlay). */
 function plotTip(p, mine) {
   const ours = p.owner === mine;
-  if (p.i === 0) return "The city's own plot (click: automate the citizens)";
+  if (p.i === 0) return "The city's own tile. Let the governor pick the citizens";
   if (!p.revealed) return "Unexplored";
-  if (p.worked) return "Worked: click to stop working it (the citizen becomes a specialist)";
-  if (p.worked_by !== null && p.worked_by !== undefined) return `Worked by ${S.cities.get(p.worked_by)?.name ?? "another city"}${ours ? ": click to take it" : ""}`;
-  if (!ours) return "Not your plot";
-  return p.can_work ? "Click: work this plot" : "Not workable now";
+  if (p.worked) return "Worked. Take the citizen off it (they become a specialist)";
+  if (p.worked_by !== null && p.worked_by !== undefined) return `Worked by ${S.cities.get(p.worked_by)?.name ?? "another city"}${ours ? ". Take it for this city" : ""}`;
+  if (!ours) return "Not your tile";
+  return p.can_work ? "Work this tile" : "Not workable now";
 }
 
 /** The city's plots as a grid north up, centred on the city. */
@@ -403,6 +403,8 @@ function defaultSpecialist() {
   return s >= 0 ? s : null;
 }
 
+const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
 /** What a click on a filled slot of city `c`'s specialist row `s` does (citywork.js). */
 function removeHint(c, s) {
   const dflt = defaultSpecialist();
@@ -425,7 +427,7 @@ function citizensView(c, task) {
       h(
         "button.cperson",
         {
-          tip: `Works a plot: ${yieldWords(p.yields)}. Click: take them off it${dflt !== null ? ` (they become ${withArticle(dname("SpecialistType", dflt))})` : ""}.`,
+          tip: `Works a tile: ${yieldWords(p.yields)}. Take them off it${dflt !== null ? ` (they become ${withArticle(dname("SpecialistType", dflt))})` : ""}.`,
           onmouseenter: () => emit("city-hover", { x: p.x, y: p.y }),
           onmouseleave: () => emit("city-hover", null),
           onclick: () => task("TASK_CHANGE_WORKING_PLOT", p.i),
@@ -442,7 +444,7 @@ function citizensView(c, task) {
       people.push(
         h(
           "button.cperson",
-          { disabled: !s.minus, tip: infoTip("SpecialistType", s.specialist, { hint: s.minus ? `Click: ${removeHint(c, s)}.` : null }), onclick: () => task("TASK_CHANGE_SPECIALIST", s.specialist, -1) },
+          { disabled: !s.minus, tip: infoTip("SpecialistType", s.specialist, { hint: s.minus ? `${capital(removeHint(c, s))}.` : null }), onclick: () => task("TASK_CHANGE_SPECIALIST", s.specialist, -1) },
           token("spec", typeIcon("specialist", s.specialist, 16)),
           specialistGives(c, s.specialist),
         ),
@@ -450,11 +452,11 @@ function citizensView(c, task) {
     }
   }
   const idle = Math.max(0, c.extra_population);
-  for (let k = 0; k < idle; k++) people.push(h("span.cperson", { tip: "Without work: click a plot on the map or an open slot." }, token("idle"), h("span.pips.dim", "idle")));
+  for (let k = 0; k < idle; k++) people.push(h("span.cperson", { tip: "Without work: needs a tile or an open slot." }, token("idle"), h("span.pips.dim", "idle")));
   const angry = Math.max(0, c.happiness.angry);
   for (let k = 0; k < angry; k++) people.push(h("span.cperson", { tip: "Angry: refuses to work. More happiness brings them back." }, token("angry"), h("span.pips.bad", "angry")));
   const counts = [
-    `${worked.length} on plots`,
+    `${worked.length} working tiles`,
     specialists ? `${specialists} specialist${specialists > 1 ? "s" : ""}` : null,
     idle ? `${idle} idle` : null,
     angry ? h("span.bad", `${angry} angry`) : null,
@@ -466,7 +468,7 @@ function citizensView(c, task) {
       h("h4", "Citizens"),
       h(
         "label.toggle",
-        { tip: "The governor picks the plots and specialists. Click a plot or a slot to choose yourself." },
+        { tip: "The governor picks the tiles and specialists. You can still choose one yourself." },
         h("input", { type: "checkbox", checked: c.citizens_automated, id: "city-auto-citizens", onchange: (ev) => task("TASK_SET_AUTOMATED_CITIZENS", -1, -1, ev.target.checked) }),
         " Governor picks",
       ),
@@ -510,9 +512,9 @@ function specialistSlots(c, task) {
     const name = dname("SpecialistType", s.specialist);
     const slots = [];
     for (let k = 0; k < s.free; k++) slots.push(h("span.slot.free", { tip: `A free ${name}: doesn't use a citizen.` }, typeIcon("specialist", s.specialist, 16)));
-    for (let k = 0; k < s.count; k++) slots.push(h("button.slot.full", { disabled: !s.minus, "aria-label": s.minus ? `${name}: ${removeHint(c, s)}` : name, title: s.minus ? `${name}: click to ${removeHint(c, s)}` : name, onclick: () => task("TASK_CHANGE_SPECIALIST", s.specialist, -1) }, typeIcon("specialist", s.specialist, 16)));
+    for (let k = 0; k < s.count; k++) slots.push(h("button.slot.full", { disabled: !s.minus, "aria-label": s.minus ? `${name}: ${removeHint(c, s)}` : name, title: s.minus ? `${name}: ${removeHint(c, s)}` : name, onclick: () => task("TASK_CHANGE_SPECIALIST", s.specialist, -1) }, typeIcon("specialist", s.specialist, 16)));
     const open = unlimited ? 1 : Math.max(0, s.max - s.count);
-    for (let k = 0; k < open; k++) slots.push(h("button.slot.open", { disabled: !s.plus, "aria-label": `Make a citizen ${withArticle(name)}`, title: s.plus ? `Click: a citizen becomes ${withArticle(name)}` : `No citizen to spare`, onclick: () => task("TASK_CHANGE_SPECIALIST", s.specialist, 1) }, "+"));
+    for (let k = 0; k < open; k++) slots.push(h("button.slot.open", { disabled: !s.plus, "aria-label": `Make a citizen ${withArticle(name)}`, title: s.plus ? `A citizen becomes ${withArticle(name)}` : "No citizen to spare", onclick: () => task("TASK_CHANGE_SPECIALIST", s.specialist, 1) }, "+"));
     rows.push(
       h(
         "div.spec",
@@ -749,18 +751,18 @@ function growthView(c) {
     "div.section.city-growth",
     h(
       "div.meter",
-      { tip: `Culture ${c.culture}/${ct}${c.culture_level !== null ? ` (${dname("CultureLevelType", c.culture_level)})` : ""}, ${signed(c.culture_rate ?? 0)} a turn: it grows the city's borders.` },
+      { tip: `Culture ${c.culture}/${ct}${c.culture_level !== null ? ` (${dname("CultureLevelType", c.culture_level)})` : ""}, ${signed(c.culture_rate ?? 0)} per turn: it grows the city's borders.` },
       ic("culture"),
       ct > 0 ? barEl(c.culture / ct, "culture", { w: 60 }) : null,
       h("span", `${c.culture}/${ct}`),
-      // The culture level and the culture a turn, readable without the tooltip.
-      h("span.dim.culture-level", `${c.culture_level !== null && c.culture_level !== undefined ? ` ${dname("CultureLevelType", c.culture_level)} ·` : ""} ${signed(c.culture_rate ?? 0)} a turn`),
+      // The culture level and the culture per turn, on a line of their own under the bar.
+      h("span.dim.culture-level", `${c.culture_level !== null && c.culture_level !== undefined ? `${dname("CultureLevelType", c.culture_level)} · ` : ""}${signed(c.culture_rate ?? 0)} per turn`),
     ),
     h(
       "div.meter",
-      { tip: "Great people points: a great person is born when they reach the empire's threshold." },
+      { tip: "A Great Person is born when the points reach the empire's threshold." },
       ic("greatpeople"),
-      h("span", `${c.great_people.progress} · ${signed(c.great_people.rate)} a turn`),
+      h("span", `${c.great_people.progress} Great Person points`, h("span.dim", ` · ${signed(c.great_people.rate)} per turn`)),
     ),
     h(
       "div.chips.stats",
@@ -773,7 +775,7 @@ function growthView(c) {
       c.besieged ? h("span.chip.bad.besieged", { tip: () => h("div", besiegedLines(c).map((l) => h("div", l))) }, "Besieged") : null,
       // Named seas (docs/NAVAL.md 10): the harbour, open or blockaded.
       c.harbour ? h(`span.chip${c.harbour.state === "blockaded" ? ".bad" : ""}.harbour`, { tip: c.harbour.text }, c.harbour.text) : null,
-      h("span.chip", { tip: "Upkeep: gold a turn" }, ic("gold"), c.maintenance ? `−${c.maintenance}` : "0"),
+      h("span.chip", { tip: "Upkeep: gold per turn" }, ic("gold"), c.maintenance ? `−${c.maintenance}` : "0"),
       h("span.chip.dim", `Founded turn ${c.founded}`),
     ),
   );
@@ -788,7 +790,7 @@ function summaryView(c, reload, overlay = false) {
 }
 
 /** The summary's first row: the size, food (surplus, growth) and production. With `prompt` (the
- *  build prompt, which lists the queue under it) an idle city's production reads "a turn". */
+ *  build prompt, which lists the queue under it) an idle city's production reads "per turn". */
 function summaryRow(c, { prompt = false } = {}) {
   const f = c.food;
   const y = (i) => c.yields.find((v) => v.yield === i) ?? { rate: 0 };
@@ -815,8 +817,8 @@ function summaryRow(c, { prompt = false } = {}) {
     ),
     h(
       "div.cs-gauge.production-gauge",
-      { tip: prod.current ? `Production: ${prod.rate} a turn; ${prod.stored}/${prod.needed ?? "-"}` : "Nothing is being built" },
-      h("div.cs-top", ic("production", true), h("b.cs-big.prod", String(prod.rate)), h("span.cs-sub", prod.current ? productionName(c) : c.outpost ? "outposts can't build" : prompt ? "a turn" : h("span.bad", "nothing to build"))),
+      { tip: prod.current ? `Production: ${prod.rate} per turn; ${prod.stored}/${prod.needed ?? "-"}` : "Nothing is being built" },
+      h("div.cs-top", ic("production", true), h("b.cs-big.prod", String(prod.rate)), h("span.cs-sub", prod.current ? productionName(c) : c.outpost ? "outposts can't build" : prompt ? "per turn" : h("span.bad", "nothing in production"))),
       prod.current && prod.needed ? h("div.cs-top", barEl(prod.stored / prod.needed, "production", { w: 60, next: (prod.stored + prod.rate) / prod.needed }), h("span.when", c.queue[0]?.turns !== null && c.queue[0]?.turns !== undefined ? `in ${turns(c.queue[0].turns)}` : "")) : null,
     ),
   );
@@ -861,7 +863,7 @@ function commerceView(c) {
     if (k.perk_percent && k.perk_percent !== 100) parts.push(h("span.part", { title: "The city perk multiplies the result" }, ` ×${k.perk_percent / 100}`));
     return h(
       `div.cs-out.${name}`,
-      { tip: `${dname("CommerceType", k.commerce)}: ${k.rate} a turn` },
+      { tip: `${dname("CommerceType", k.commerce)}: ${k.rate} per turn` },
       h("span.cs-out-top", ic(name, true), h("b", String(k.rate))),
       h("span.cs-out-parts", parts.length ? parts : "0"),
     );
@@ -885,18 +887,18 @@ function plotTipNodes(p, mine, c) {
   const dflt = defaultSpecialist();
   switch (state) {
     case "home":
-      return [h("b", "The city's own plot"), line("Always worked, by nobody: it is free."), p.yields ? line(gives(p.yields)) : null, line(h("span.dim", "Click: the governor picks the citizens."))];
+      return [h("b", "The city's own tile"), line("Always worked, by nobody: it is free."), p.yields ? line(gives(p.yields)) : null, line(h("span.dim", "Let the governor pick the citizens"))];
     case "hidden":
       return [h("b", "Unexplored")];
     case "worked":
       return [
         h("b", "Worked"),
         line(gives(p.yields)),
-        line(h("span.dim", "Click: take the citizen off it")),
+        line(h("span.dim", "Take the citizen off it")),
         dflt !== null ? line(token("spec", typeIcon("specialist", dflt, 16)), ` ${withArticle(dname("SpecialistType", dflt))}`, specialistGives(c, dflt)) : null,
       ];
     case "other":
-      return [h("b", `Worked by ${S.cities.get(p.worked_by)?.name ?? "another city"}`), line(gives(p.yields)), p.owner === mine ? line(h("span.dim", "Click: take it for this city")) : null];
+      return [h("b", `Worked by ${S.cities.get(p.worked_by)?.name ?? "another city"}`), line(gives(p.yields)), p.owner === mine ? line(h("span.dim", "Take it for this city")) : null];
     case "free": {
       const w = c.next_worker;
       let from = null;
@@ -904,12 +906,12 @@ function plotTipNodes(p, mine, c) {
       else if (w?.specialist !== undefined) from = line(token("spec", typeIcon("specialist", w.specialist, 16)), ` the ${dname("SpecialistType", w.specialist)} leaves`, specialistGives(c, w.specialist, -1));
       else if (w?.plot !== undefined) {
         const q = c.plots.find((x) => x.i === w.plot);
-        from = line(token(""), " moves off a plot:", gives(q?.yields, -1));
+        from = line(token(""), " moves off a tile:", gives(q?.yields, -1));
       } else from = line(h("span.bad", "No citizen to spare"));
-      return [h("b", "Work this plot"), line(token("ghost"), gives(p.yields)), from];
+      return [h("b", "Work this tile"), line(token("ghost"), gives(p.yields)), from];
     }
     default:
-      return [h("b", p.owner === mine ? "Cannot be worked now" : "Not your plot"), p.yields ? line(gives(p.yields)) : null];
+      return [h("b", p.owner === mine ? "Cannot be worked now" : "Not your tile"), p.yields ? line(gives(p.yields)) : null];
   }
 }
 
@@ -923,14 +925,20 @@ function nationalHint(b) {
 function buildingsView(c, reload) {
   const b = c.buildings.map((x) => h("span.chip", { tip: infoTip("BuildingType", x.building) }, typeIcon("building", x.building, 8), dname("BuildingType", x.building), x.free && !x.real ? h("span.dim", " (free)") : null));
   const r = c.religions.map((x) => h("span.chip", typeIcon("religion", x.religion, 8), dname("ReligionType", x.religion), x.holy ? h("span.good", " ★ holy city") : null));
-  // The soldiers, then the city's guards as one entry (`Guards: 5 Wall Guard`).
-  const units = c.garrison.filter((u) => !u.guard).map((u) => h("span.chip", `${unitLabel(u)}${u.owner !== me()?.player ? ` (${u.owner})` : ""}`));
+  // The city's garrison, its guards as one entry (`Guards: 5 Wall Guard`), then who else stands in
+  // the city, another player's with their leader. Another's city says nothing of its garrison: all.
+  const chip = (u) => h("span.chip", h("span", unitLabel(u), u.owner !== me()?.player ? h("span.dim", ` (${playerName(u.owner)})`) : null));
+  const soldiers = c.garrison.filter((u) => !u.guard);
+  const own = c.army_garrison ? new Set(c.army_garrison) : null;
+  const units = soldiers.filter((u) => !own || own.has(u.id)).map(chip);
+  const others = own ? soldiers.filter((u) => !own.has(u.id)).map(chip) : [];
   const guards = guardsEntry(c.garrison.filter((u) => u.guard).map((u) => u.type), (t) => dname("UnitType", t));
   if (guards) units.push(h("span.chip.guards-entry", guards));
   return [
     h("div.section", h("h4", `Buildings (${b.length})`), b.length ? h("div.chips", b) : h("p.dim", "None.")),
     r.length ? h("div.section", h("h4", "Religions"), h("div.chips", r)) : null,
     h("div.section", h("h4", `Garrison (${units.length - (guards ? 1 : 0)})`), units.length ? h("div.chips", units) : h("p.dim", "Nobody.")),
+    others.length ? h("div.section", h("h4", `Also in the city (${others.length})`), h("div.chips", others)) : null,
   ];
 }
 
@@ -955,7 +963,7 @@ function draftView(c, task) {
   );
 }
 
-function manageView(c, task) {
+function manageView(c, task, waypoint) {
   // A ritual at the head of the queue (docs/CARDS.md): its gold hurry stays, disabled, with the
   // server's reason (`Cannot be hurried with gold (Ritual).`).
   const hurries = c.hurries.map((x) => {
@@ -989,17 +997,18 @@ function manageView(c, task) {
       ? null
       : h("label.toggle", h("input", { type: "checkbox", checked: c.production.automated, id: "city-auto-production", onchange: (ev) => task("TASK_SET_AUTOMATED_PRODUCTION", -1, -1, ev.target.checked) }), " Automate production (the governor chooses)"),
     emphasize.length ? h("details", h("summary", governed ? "Emphasis (the governor's)" : "Emphasis"), h("div.checks", emphasize)) : null,
+    waypoint,
   );
 }
 
-/** The production queue (`ol.queue`), with a row kept for the ghost (`queueGhost`). `compact` (the
- *  build prompt): an empty queue is the one line. */
-function queueView(c, { remove, putFirst }, { compact = false } = {}) {
+/** The production queue (`ol.queue`), with a row kept for the ghost (`queueGhost`); an empty
+ *  queue is one open slot. */
+function queueView(c, { remove, putFirst }) {
   // This game's governors: a governed city's production is its governor's; the player places
   // empire orders there (units, wonders, palaces, rituals), which can be taken off.
   const locked = !!c.governance?.governed;
   return h(
-    `ol.queue${compact ? ".compact" : ""}${c.queue.length ? "" : ".empty"}`,
+    `ol.queue${c.queue.length ? "" : ".empty"}`,
     c.queue.length
       ? c.queue.map((o, i) =>
           h(
@@ -1017,7 +1026,7 @@ function queueView(c, { remove, putFirst }, { compact = false } = {}) {
               : null,
           ),
         )
-      : h("li.dim", locked ? "Nothing yet: the governor chooses when your turn ends." : compact ? "Nothing is being built." : "Nothing: choose below."),
+      : h("li.dim", locked ? "The governor chooses when your turn ends" : "Nothing is being built"),
     h("li.queue-ghost", { "aria-hidden": "true" }),
   );
 }
@@ -1199,8 +1208,8 @@ function productionView(c, { choose, remove, putFirst }) {
       h("h4", "Production"),
       h(
         "div.prod-line",
-        prod.current && (look.art || isoSkin()) ? uiIcon("yield", 1, 16) : null,
-        prod.current ? `${prod.stored}/${prod.needed ?? "-"} (+${prod.rate} per turn)` : h("span.warn", "Nothing is being built."),
+        look.art || isoSkin() ? uiIcon("yield", 1, 16) : null,
+        prod.current ? `${prod.stored}/${prod.needed ?? "-"} (+${prod.rate} per turn)` : `+${prod.rate} per turn`,
         prod.current && prod.needed ? barEl(prod.stored / prod.needed, "production", { w: 50, next: (prod.stored + prod.rate) / prod.needed }) : null,
       ),
       // The muster pool (docs/MUSTER.md, section 6): what the city gives it now.
@@ -1216,7 +1225,7 @@ function productionView(c, { choose, remove, putFirst }) {
  *  the queue and the build lists. */
 function promptView(c, { choose, remove, putFirst, reload }) {
   const locked = !!c.governance?.governed;
-  const queue = queueView(c, { remove, putFirst }, { compact: true });
+  const queue = queueView(c, { remove, putFirst });
   return [
     h("div.city-summary.prompt-summary", summaryRow(c, { prompt: true }), wonderView(c), specialtyView(c, reload)),
     h("div.queue-head", queue, locked ? h("p.dim.governed-note", "Empire orders: units, wonders, palaces and rituals. The governor builds the rest.") : null),
@@ -1229,14 +1238,11 @@ function screen(c, { task, choose, remove, putFirst, overlay, reload, close }) {
   // citizens on them; the dialog shows them as a grid.
   const plots = overlay ? null : plotGrid(c, task);
   const left = h("div.city-col", siegeView(c), raidView(c), overlay ? wonderView(c) : null, overlay ? specialtyView(c, reload) : null, plots, citizensView(c, task), moodView(c), growthView(c), routesView(c), buildingsView(c, reload));
-  // What to build first; then the orders, the garrison and the waypoint (armies.js) and the
+  // What to build first; then the orders with the waypoint (armies.js), the sally posture and the
   // governance.
   // An outpost builds nothing and has no governor: its lane and Raise to city instead.
   if (c.outpost) return [summaryView(c, reload, overlay), h("div.city-cols", left, h("div.city-col", outpostView(c, reload)))];
-  const garrison = garrisonView(c);
-  const waypoint = waypointView(c, reload, close);
-  // The sally posture beside the garrison (docs/RAIDS.md, section 4).
-  const right = h("div.city-col", productionView(c, { choose, remove, putFirst }), manageView(c, task), planarGateView(c, reload), garrison || waypoint ? h("div.section.garrison-section", garrison, waypoint) : null, sallyView(c, reload), endingView(c, close), governanceView(c, reload));
+  const right = h("div.city-col", productionView(c, { choose, remove, putFirst }), manageView(c, task, waypointView(c, reload, close)), planarGateView(c, reload), sallyView(c, reload), endingView(c, close), governanceView(c, reload));
   return [summaryView(c, reload, overlay), h("div.city-cols", left, right)];
 }
 

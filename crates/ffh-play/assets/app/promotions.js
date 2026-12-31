@@ -46,12 +46,19 @@ function promotionName(u) {
   return unitLabel(u);
 }
 
-function position(u) {
-  return squadLine(u) ?? `Unit #${u.id}`;
+function standing(u) {
+  return `Level ${u.level} · ${squadLine(u) ?? `Unit #${u.id}`}`;
 }
 
 function identity(u) {
-  return `${promotionName(u)} · Level ${u.level} · ${position(u)}`;
+  return `${promotionName(u)} · ${standing(u)}`;
+}
+
+/** What a choice does. Its first line, the kind of training ("Primary archetype"), is the heading's;
+ *  a number stays on the line of its stat. */
+export function choiceEffects(text, stage) {
+  const own = stage ? text.replace(/^(Primary archetype|Role|Primary sphere|Secondary sphere|Secondary specialty|Chaos II mutation)\s*(\[NEWLINE\]|\n)\s*/, "") : text;
+  return own.replace(/([+-]\d+%?) (?=[A-Z]{2})/g, "$1\u00a0");
 }
 
 // The badge is a sibling of the portrait or drag target. Its key and pointer
@@ -119,7 +126,8 @@ export function openPromotions(ids, target = null, changed = null) {
         previous != null && next ? h("button.primary", { onclick: () => choose(next.id) }, "Next eligible") : null),
       h("div.options", members.map((u) =>
         h("button.option.promotion-member", { "data-promote-unit": u.id, onclick: () => choose(u.id) },
-          unitFigure(u.type, u.owner, 36, 36, u.look), h("span", identity(u), u.id === previous ? h("small", "Another choice available") : null)))),
+          h("span.promotion-fig", unitFigure(u.type, u.owner, 36, 36, u.look)),
+          h("span", h("b", promotionName(u)), h("small", standing(u)), u.id === previous ? h("small", "Another choice available") : null)))),
     );
   }
 
@@ -149,7 +157,7 @@ export function openPromotions(ids, target = null, changed = null) {
     if (!readyToPromote(unit)) return roster();
     const version = S.view.view_version;
     const heading = h("div.promotion-heading", unitFigure(unit.type, unit.owner, 42, 42, unit.look),
-      h("div", h("h3", promotionName(unit)), h("div", `Level ${unit.level} · ${position(unit)}`)),
+      h("div", h("h3", promotionName(unit)), h("div.dim", standing(unit))),
       ready().length > 1 ? h("button.small", { onclick: () => { ++request; roster(); } }, `Ready (${ready().length})`) : null);
     show(heading, h("p.dim", "Loading choices…"));
     try {
@@ -161,9 +169,9 @@ export function openPromotions(ids, target = null, changed = null) {
       const choice = stage ? `Choose ${stage === "archetype" ? "an" : "a"} ${stage}` : "Choose a promotion";
       show(heading,
         list.length ? h("h4", choice) : h("p.dim", "No promotions available."),
-        ADVICE[stage] ? h("p", ADVICE[stage]) : null,
+        ADVICE[stage] ? h("p.dim", ADVICE[stage]) : null,
         h("div.options", list.map((a) => {
-          const effects = effectsOf("PromotionType", a.promotion);
+          const effects = choiceEffects(effectsOf("PromotionType", a.promotion), stage);
           return h("button.option", { "data-promotion": a.promotion, onclick: () => apply(unit, a, ticket, version) },
             stage === "archetype" ? unitFigure(unit.type, unit.owner, 72, 72, { ...unit.look, primary: a.promotion }) : null,
             h("span.promotion-title", isoPromotionIcon(tname("PromotionType", a.promotion), { px: 16 }), dname("PromotionType", a.promotion)),

@@ -580,6 +580,7 @@ html.iso #modals .backdrop { background: rgba(2, 10, 34, 0.6); }
 @keyframes iso-backdrop-in { from { background-color: rgba(2, 10, 34, 0); } }
 html.iso #modals .backdrop { animation-name: iso-backdrop-in; }
 html.iso .modal { width: min(620px, 100%); color: var(--iso-ink); }
+html.iso .modal.promotion-menu { width: min(680px, 100%); }
 html.iso .modal.wide { width: min(980px, 100%); }
 html.iso .modal.wide.newgame-screen { width: min(1240px, 100%); }
 html.iso .modal.wide.techtree { width: 100%; }
@@ -793,6 +794,7 @@ html.iso .modal.city-overlay .city-summary { flex-direction: column; align-items
 html.iso button.cperson, html.iso button.cperson:hover:not([disabled]), html.iso button.cperson:active:not([disabled]), html.iso button.cperson[disabled],
 html.iso button.slot, html.iso button.slot:hover:not([disabled]), html.iso button.slot:active:not([disabled]), html.iso button.slot[disabled] { border-image: none; box-shadow: none; background-clip: border-box; }
 html.iso button.slot { width: 30px; height: 30px; min-width: 0; padding: 0; border-radius: 50%; font: 700 16px/1 system-ui, sans-serif; }
+@media (pointer: coarse) { html.iso button.slot { width: 40px; height: 40px; } } /* round at the touch height */
 html.iso button.cperson { border-radius: 6px; min-width: 52px; }
 html.iso button.cperson { background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(240, 204, 102, 0.25); padding: 4px 3px; font-size: 14px; }
 html.iso button.cperson:hover:not([disabled]) { background: rgba(255, 244, 200, 0.08); border: 1px solid #fff4c8; }

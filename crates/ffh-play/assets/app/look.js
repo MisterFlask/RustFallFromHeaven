@@ -17,7 +17,7 @@ import * as UI from "../art/ui/ui.js";
 import { setTextHook, setTypeIconHook } from "./dom.js";
 import { setIconHook } from "./markup.js";
 import { setIlluminate } from "./modals.js";
-import { isoSkin, isoIconFor, isoBar, isoBuildingIcon, isoPromotionIcon } from "./isoui.js";
+import { isoSkin, isoIcon, isoIconFor, isoBar, isoBuildingIcon, isoPromotionIcon } from "./isoui.js";
 
 export { UI };
 
@@ -307,6 +307,9 @@ export function iconEl(name, { title, cls, remap, u = look.u } = {}) {
   return UI.iconEl(look.art, name, { u, dpr: look.dpr, remap, title, cls });
 }
 
+/** The skin's icons that stand for the specialists, by what each gives (docs/ART.md, 11.5). */
+const SPECIALIST_ICONS = { CITIZEN: "population", PRIEST: "religion", ARTIST: "culture", SCIENTIST: "research", MERCHANT: "gold", ENGINEER: "production" };
+
 /** The icon of a game type through the art's mapping (religion, promotion, building,
  *  unitcombat, specialist, civ), 16 or 8 px; `type` is a type name or an index. */
 export function typeIcon(kind, type, size = 16, opts = {}) {
@@ -314,6 +317,11 @@ export function typeIcon(kind, type, size = 16, opts = {}) {
   if (kind === "building" && isoSkin()) {
     const name = typeof type === "number" ? look.data?.tables?.BuildingType?.[type]?.type : type;
     const iso = isoBuildingIcon(name, { px: size === 8 ? 16 : 32, title: opts.title, cls: opts.cls });
+    if (iso) return iso;
+  }
+  if (kind === "specialist" && isoSkin()) {
+    const name = String(typeof type === "number" ? look.data?.tables?.SpecialistType?.[type]?.type : type).replace(/^SPECIALIST_/, "");
+    const iso = isoIcon(SPECIALIST_ICONS[name] ?? "greatpeople", { px: size === 8 ? 16 : 24, title: opts.title, cls: opts.cls });
     if (iso) return iso;
   }
   if (!look.art) return null;

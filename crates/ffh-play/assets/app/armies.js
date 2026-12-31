@@ -384,12 +384,6 @@ export const WAYPOINT_RULES = [
   "In a governed city, only units from your empire orders follow the waypoint.",
 ];
 
-/** The city screen's line for waypoint `wp` (the city query's `waypoint`): "Waypoint: none",
- *  "Waypoint: the 2nd Army", "Waypoint: plot 14, 9". */
-export function waypointText(wp) {
-  return `Waypoint: ${wp?.name ?? "none"}`;
-}
-
 /** The value of waypoint `wp` in the city screen's selector: "none", "army:3", "plot:14,9". */
 export function waypointValue(wp) {
   if (!wp || wp.kind === "none") return "none";
@@ -411,7 +405,7 @@ export function waypointOfText(a) {
   return `Waypoint of: ${names.length ? names.join(", ") : "no city"}`;
 }
 
-/** The city screen's waypoint line (`c.waypoint`; null for another's city): the waypoint, a
+/** The city screen's waypoint line (`c.waypoint`; null for another's city): its label, a
  *  selector (None, each army, each fleet for a coastal city, the tile if it is one) and Tile…,
  *  which closes the screen (`close`) into a pick of a tile on the map (Esc cancels). `reload`
  *  re-reads the screen. */
@@ -427,7 +421,7 @@ export function waypointView(c, reload, close) {
     const v = `army:${a.army}`;
     opts.push(h("option", { value: v, selected: cur === v }, a.fleet ? `${a.name} (fleet)` : a.name));
   }
-  if (!opts.some((o) => o.value === cur)) opts.push(h("option", { value: cur, selected: true }, wp.name ?? cur));
+  if (!opts.some((o) => o.value === cur)) opts.push(h("option", { value: cur, selected: true }, wp.kind === "plot" ? `Tile (${wp.x}, ${wp.y})` : wp.name ?? cur));
   const pickPlot = () => {
     close?.();
     emit("center", c.x, c.y);
@@ -443,7 +437,7 @@ export function waypointView(c, reload, close) {
   return h(
     "div.city-waypoint",
     { tip: WAYPOINT_RULES.join(" ") },
-    h("span.waypoint-line", waypointText(wp)),
+    h("span.waypoint-line", "Waypoint"),
     " ",
     h("select.city-waypoint-pick", { "aria-label": "Waypoint", onchange: (ev) => set(waypointTo(ev.target.value)) }, opts),
     " ",
@@ -872,15 +866,6 @@ function fallenSections(r) {
     );
   }
   return out;
-}
-
-/** The city screen's garrison line: the land combat units in the city's garrison
- *  (`c.army_garrison`), or null without the field. */
-export function garrisonView(c) {
-  const ids = c.army_garrison;
-  if (!ids) return null;
-  const guards = guardsEntry((c.garrison ?? []).filter((u) => u.guard && u.owner === c.owner).map((u) => u.type), (t) => dname("UnitType", t));
-  return h("div.army-garrison.dim", `Garrison: ${ids.length ? composition(ids) : "none"}`, guards ? ` · ${guards}` : null);
 }
 
 /** The Military screen's guards entry of a city (` · Guards: 5 Wall Guard`), from their unit ids;

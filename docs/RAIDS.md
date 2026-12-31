@@ -176,7 +176,7 @@ docs/HUMAN.md, "Raids"; shots in `docs/shots/raids/`, made by `tools/raids-shots
   and commerce a turn. Raiders' gold: 18 a turn.` with the calculation as its tooltip. The city
   query is the owner's only, so the raider sees the raid on the banner, the panel and the plot
   tooltip.
-- **The posture.** The owner's city screen has a **Sally** section (beside the garrison, in every
+- **The posture.** The owner's city screen has a **Sally** section (under the orders, in every
   city of yours): `Posture [Never | When favoured | Always]` (`sally: {posture, options: [{name,
   label, text}], rule}`), the chosen posture's rule under it (`The city's squads never sally.`,
   `A squad sallies when it has at least 60% to win the battle.`, `A squad sallies whenever one can

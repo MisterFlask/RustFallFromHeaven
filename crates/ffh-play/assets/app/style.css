@@ -553,6 +553,10 @@ body.bottom-closed #bottom-toggle { transform: rotate(180deg); }
 .options { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
 button.option { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; text-align: left; padding: 6px 10px; gap: 2px; }
 button.option small { color: var(--dim); }
+button.spell-option { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 12px; align-items: center; justify-items: start; }
+button.spell-option > .iso-icon { grid-row: 1 / span 2; align-self: start; }
+button.spell-option > .iso-icon:nth-last-child(2) { grid-row: 1; }
+.spell-option .spell-name { font-weight: 600; }
 button.option[data-promotion]:has(> .iso-sprite.figure) {
   display: grid; grid-template-columns: 76px minmax(0, 1fr); column-gap: 12px;
   align-items: center; justify-items: start;
@@ -662,7 +666,7 @@ body.pad-mode .build-add { position: static; opacity: 1; pointer-events: auto; f
 button.build .cost { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
 .swatch { display: inline-block; width: 9px; height: 9px; margin-right: 4px; border: 1px solid var(--c-void); vertical-align: 0; }
 /* This game's armies (armies.js): the unit row's army badge, the Military screen's cards, the city
-   screen's garrison line. */
+   screen's waypoint line. */
 .badge.army { color: var(--c-vellum); border-color: var(--c-ochre); }
 .badge.army.warn, .badge.warn { color: var(--warn); border-color: var(--warn); }
 /* The decks (docs/CARDS.md): a great person's card, spent card spells, the Armageddon deck's slots. */
@@ -746,7 +750,6 @@ ul.muster-pending li, ol.muster-orders li { padding: 2px 0; }
 .muster-option.refused { opacity: 0.5; }
 .muster-option .muster-add { min-height: 32px; font-weight: bold; }
 .muster-dialog .muster-remove, ul.muster-pending button { min-width: 32px; min-height: 28px; }
-.army-garrison { margin: 4px 0; }
 /* Military State (armies.js, squads.js, hud.js; docs/MUSTER.md): the Military screen's head, a
    commission badge, collapsible roster and HUD pills. */
 .army-head { display: flex; flex-direction: column; gap: 2px; margin: 0 0 6px; }
@@ -778,7 +781,6 @@ label.vassal-city { display: block; padding: 2px 0; }
 .vassal-cities { margin-bottom: 8px; }
 .vassal-refusal { font-weight: 600; }
 ul.waypoint-unit-list { margin: 2px 0; padding-left: 20px; }
-.waypoint-line { margin: 4px 0; }
 .summon-line { margin: 4px 0; }
 .summon-line .badge { margin-right: 4px; }
 .badge.waypoint { color: var(--c-vellum); border-color: var(--c-ochre); border-style: dashed; }
@@ -927,10 +929,8 @@ td.num { text-align: right; font-variant-numeric: lining-nums tabular-nums; }
 .modal.city-screen { width: min(1120px, 100%); }
 .city-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
 .city-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.city-screen section.siege-status, .city-screen section.raid-status, .city-screen section.sally { padding-inline: 4px; }
 .siege-status, .raid-status { min-width: 0; white-space: normal; }
 .siege-status p, .raid-status p, .sally p { margin: 6px 0; }
-.city-screen section.planar-gate { padding-inline: 4px; }
 .planar-gate p { margin: 6px 0; }
 .gate-bar { height: 8px; border: 1px solid var(--line); background: var(--c-coal); }
 .gate-bar > div { height: 100%; background: var(--c-lichen); }
@@ -991,7 +991,8 @@ h4.sub { margin: 8px 0 2px; font-size: 0.9em; }
 .slot[disabled] { opacity: 0.45; cursor: default; }
 .slot img, .slot canvas { width: 20px; height: 20px; }
 .locked-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; font-size: 13px; }
-.locked-line .locked { filter: grayscale(1) brightness(0.6); }
+.locked-line .locked { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 26px; height: 26px; border: 1.5px dashed #8a7a5a80; border-radius: 50%; }
+.locked-line .locked :is(img, canvas) { width: 16px; height: 16px; filter: grayscale(1); opacity: 0.5; }
 /* Mood and health: the two counts and the room before trouble (city.js `moodView`). */
 .mood-row { display: flex; align-items: center; gap: 8px; padding: 3px 6px; margin: 2px 0; background: rgba(0, 0, 0, 0.22); border-radius: 6px; }
 .mood-row .count { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; }
@@ -1602,6 +1603,9 @@ html body .unit-row > button.pick-toggle:not([disabled]) { position: static; fle
 .promotion-heading button { margin-left: auto; }
 .promotion-menu .option { white-space: normal; overflow-wrap: anywhere; }
 .promotion-menu .option small { display: block; }
+.promotion-fig { flex: none; width: 44px; display: flex; justify-content: center; }
+/* What a choice does decides it: as bright as text, over the note and the unit's own line. */
+.promotion-menu .option[data-promotion] small { font-size: 14px; line-height: 19px; color: var(--iso-ink, var(--fg)); }
 .promotion-ready, .promotion-title, .promotion-result { color: #ffdc85; font-weight: bold; }
 .promotion-menu .promotion-result { margin-top: 0; }
 
@@ -2125,19 +2129,19 @@ td > .casus-belli-line, td > .war-standing, td > .capital-hold { font-size: 0.92
 .sq-board { display: flex; flex-direction: column; gap: 8px; }
 .sq-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .sq-list { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
-.sq-card { width: 196px; padding: 6px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.22); }
+.sq-card { width: 196px; padding: 7px; border: 1px solid var(--hd-line, var(--line)); border-radius: 6px; background: linear-gradient(#212838, #0e1421); }
 .sq-card.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .sq-head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
 .sq-name { display: flex; align-items: center; gap: 4px; margin-right: auto; font-weight: 700; color: var(--em, var(--fg)); cursor: pointer; }
 .sq-name input { accent-color: var(--accent); margin: 0; }
-.sq-badge { font-size: 11px; padding: 0 4px; border: 1px solid; line-height: 16px; }
-.sq-badge.auto { color: var(--c-glint); border-color: var(--c-tide); }
-.sq-badge.hand { color: var(--accent); border-color: var(--c-khaki); }
-.sq-count { font-family: var(--mono); font-size: 11px; color: var(--dim); }
-.sq-body { font-size: 11px; margin: -2px 0 4px; }
-.sq-grid { display: grid; grid-template-columns: 40px repeat(3, 1fr); grid-template-rows: repeat(3, 48px); gap: 3px; }
-.sq-rlab { align-self: center; font-size: 11px; color: var(--dim); }
-.sq-cell { border: 1px dashed var(--line); background: rgba(255, 255, 255, 0.03); }
+.sq-badge { font-size: 12px; padding: 0 5px; border: 1px solid; border-radius: 5px; line-height: 16px; }
+.sq-badge.auto { color: var(--dim); border-color: var(--hd-faint, var(--line)); }
+.sq-badge.hand { color: var(--hd-gold-lt, var(--accent)); border-color: var(--hd-line, var(--c-khaki)); }
+.sq-count { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--dim); }
+.sq-body { font-size: 13px; line-height: 17px; margin: -2px 0 4px; }
+.sq-grid { display: grid; grid-template-columns: 44px repeat(3, 1fr); grid-template-rows: repeat(3, 48px); gap: 3px; }
+.sq-rlab { align-self: center; font-size: 12px; color: var(--dim); }
+.sq-cell { border: 1px dashed var(--hd-faint, var(--line)); border-radius: 4px; background: rgba(255, 255, 255, 0.03); }
 .sq-cell.front { background: rgba(255, 255, 255, 0.07); }
 .sq-cell { position: relative; }
 .sq-board.picking :is(.sq-cell, .sq-unit, .sq-summon, .sq-new, .sq-card.guard):not(.target, .picked) { opacity: 0.35; }
@@ -2161,7 +2165,7 @@ td > .casus-belli-line, td > .war-standing, td > .capital-hold { font-size: 0.92
 .sq-unit.aim .sq-swap { display: grid; }
 .sq-unit {
   position: relative; z-index: 1; display: flex; align-items: flex-end; justify-content: center; overflow: hidden;
-  border: 1px solid var(--line); background: rgba(10, 18, 34, 0.86); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+  border: 1px solid var(--hd-line, var(--line)); border-radius: 4px; background: linear-gradient(#394056, #161d2c); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
   transition: transform 90ms ease-out, box-shadow 90ms ease-out;
 }
 /* The grip: six dots, under the pointer or the keys' focus; always on a touch screen. */
@@ -2188,12 +2192,12 @@ td > .casus-belli-line, td > .war-standing, td > .capital-hold { font-size: 0.92
 /* A caster's bound summon (squads.js summonTokens): marked, not dragged; drops pass to its cell. */
 .sq-summon {
   position: relative; z-index: 1; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; pointer-events: none;
-  border: 1px dashed var(--c-lilac); background: rgba(120, 80, 190, 0.28); box-shadow: inset 0 0 8px rgba(190, 150, 255, 0.55);
+  border: 1px dashed var(--c-lilac); border-radius: 4px; background: rgba(120, 80, 190, 0.28); box-shadow: inset 0 0 8px rgba(190, 150, 255, 0.55);
 }
 .sq-summon .figure { margin-bottom: 2px; filter: drop-shadow(0 0 3px rgba(200, 160, 255, 0.9)); }
 .sq-summon .sq-lv { color: var(--c-lilac); }
 .sq-abbr { margin: auto; color: var(--fg); }
-.sq-lv { position: absolute; left: 2px; top: 0; font: 10px var(--mono); color: var(--fg); text-shadow: 0 1px 0 #000; }
+.sq-lv { position: absolute; left: 3px; top: 0; font: 400 12px/14px var(--iso-font, var(--font)); color: var(--fg); text-shadow: 0 1px 0 #000; }
 /* Toward the row where the unit has more actions. */
 .sq-off { position: absolute; left: calc(50% - 6px); width: 12px; height: 7px; background: var(--c-scarlet); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .sq-off.up { top: 2px; }
@@ -2202,7 +2206,13 @@ td > .casus-belli-line, td > .war-standing, td > .capital-hold { font-size: 0.92
 .sq-foot { display: flex; justify-content: flex-end; margin-top: 4px; }
 .sq-new {
   width: 120px; min-height: 120px; display: grid; place-items: center; padding: 6px; text-align: center;
-  border: 1px dashed var(--accent); color: var(--accent);
+  align-self: stretch; border: 1px dashed var(--hd-line, var(--accent)); border-radius: 6px; color: var(--hd-gold-mid, var(--accent));
+}
+/* A phone: a card, and the New squad place, as wide as the dialog. */
+@media (max-width: 760px) {
+  .sq-card { width: 100%; }
+  .sq-grid { grid-template-columns: 56px repeat(3, 1fr); }
+  .sq-new { width: 100%; min-height: 64px; }
 }
 /* For screen readers: the unit picked up. */
 .sq-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -2210,8 +2220,6 @@ td > .casus-belli-line, td > .war-standing, td > .capital-hold { font-size: 0.92
 .badge.squad { color: var(--accent); border-color: var(--c-khaki); }
 .army-squads > summary { cursor: pointer; }
 .army-squads .sq-board { margin-top: 6px; }
-
-.culture-level { margin-left: 4px; }
 
 /* Map tooltip side reminder cards (map.js `tipSide`): positioned inside #mapwrap beside/below the tooltip. */
 #mapwrap .tip-side { position: absolute; z-index: 8; pointer-events: none; }
@@ -2363,13 +2371,11 @@ td > .casus-belli-line, td > .war-standing, td > .capital-hold { font-size: 0.92
 .sq-board.hero-board { gap: 12px; }
 .hero-workspace { display: flex; align-items: flex-start; gap: 20px; flex-wrap: wrap; }
 .hero-workspace .sq-list { flex: 1 0 236px; display: grid; grid-template-columns: repeat(auto-fit, minmax(216px, 1fr)); }
-.hero-workspace .sq-card { width: 100%; min-width: 0; padding: 9px; border: 1px solid #977a42; background: linear-gradient(#212838, #0e1421); }
+.hero-workspace .sq-card { width: 100%; min-width: 0; padding: 9px; }
 .hero-workspace .sq-name { color: var(--iso-gold-lt, #f2d78b); font-weight: 600; font-size: 16px; overflow-wrap: anywhere; }
 .hero-workspace .sq-head { margin-bottom: 9px; }
-.hero-workspace .sq-count { margin-left: auto; font-size: 13px; }
+.hero-workspace .sq-count { margin-left: auto; }
 .hero-workspace .sq-grid { grid-template-columns: 42px repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, 52px); }
-.hero-workspace .sq-rlab { font-size: 12px; }
-.hero-workspace .sq-unit { border-color: #a88444; background: linear-gradient(#394056, #161d2c); }
 .hero-workspace .sq-return { grid-column: 1 / -1; min-height: 37px; }
 .hero-workspace .sq-attach { margin-top: 8px; width: 100%; }
 .hero-workspace .sq-soldiers { flex: 2 1 290px; min-width: 0; }

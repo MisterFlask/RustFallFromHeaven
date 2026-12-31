@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { S, setData, setView } from "../app/state.js";
-import { afterRefresh, promotionOffers, promotionPeers, readyToPromote } from "../app/promotions.js";
+import { afterRefresh, choiceEffects, promotionOffers, promotionPeers, readyToPromote } from "../app/promotions.js";
 
 const first = { id: 0, owner: 0, squad: { id: 0, cell: 1 }, group: 3, promo_ready: true };
 const second = { ...first, id: 7, squad: { id: 0, cell: 0 } };
@@ -56,4 +56,10 @@ test("after a pick the chooser refreshes once from the new view, whichever reply
   setView(view(4));
   afterRefresh(4, record);
   assert.deepEqual(seen, [[3, false], [4, true]]);
+});
+
+test("a choice's effects leave the kind of training to the heading and keep a number with its stat", () => {
+  const text = "Primary archetype[NEWLINE]Intercepts flankers.[NEWLINE]Each level after 1  ·  +8% HP, +1 ACC";
+  assert.equal(choiceEffects(text, "archetype"), "Intercepts flankers.[NEWLINE]Each level after 1  ·  +8%\u00a0HP, +1\u00a0ACC");
+  assert.equal(choiceEffects("+1 attack", null), "+1 attack");
 });
