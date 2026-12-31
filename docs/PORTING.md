@@ -273,7 +273,9 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   was trained, about turn 100 for an AI. Spiritual still gives its disciples Potency. Casters of a game
   saved before it keep the Potency they have, and no Adept is added to it.
 - **The Seven Pines' Peace no longer halves the Armageddon Counter** (2026-12-30, the owner's request): they
-  are the last seal's site, and it still ends the wars. Corlindale's Peace, which costs him his life, halves it.
+  are the last seal's site, and it still ends the wars.
+- **Corlindale's Peace lowers the Armageddon Counter by 10 points** of its 100 (2026-12-31, the owner's
+  request), not by half: at 90 that undid most of the way to Armageddon.
 - **The last seal takes 10 turns to restore or break** (6 on Quick; the others 3), and another unit of the
   player's on the site goes on when the one at work dies (2026-12-30, the owner's request for a showdown;
   docs/ARMAGEDDON_EVENTS.md).
@@ -2727,7 +2729,6 @@ that no player chooses):
     alone, nor any under Permanent War or Peace, nor under Always War one between a human and an AI,
     which was declared again at once. Both options stop Judgment of Junil's truce of a war and the
     Oath of Fealty too.
-    It halves the Armageddon counter itself; FFH2 took half of its percentage off the raw points.
   - *A Goblin that beats a wolf* becomes one Wolf Rider after its battle, in its group and with its
     attack spent. Two wolves made two, each free to attack again.
   - *Taunt* draws every unit of a stack; FFH2 skipped the one after each that died. In a raid war it

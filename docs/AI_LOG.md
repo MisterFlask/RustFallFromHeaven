@@ -1248,7 +1248,7 @@ so the counts are of behaviour, not a paired comparison).
   the ship's own capacity.
 - **Corlindale's Peace** (`casting::corlindales_peace`): cast when we are losing a war to a neighbour by
   land and want peace in all. He played in 3 of the 7 games; it did not fire,
-  and only its test shows it. Kept as conceptually right. The Armageddon counter it halves is not weighed.
+  and only its test shows it. Kept as conceptually right. What it takes off the Armageddon counter is not weighed.
 - **Review of the fetching.** An engine was sent for an item the rules let no engine take, and after it the
   next one; a second unit was sent for the second item of a plot; badly hurt units and units beside our
   transport were sent; a way closed by a raid war held the unit every turn. All are refused now

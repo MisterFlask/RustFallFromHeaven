@@ -125,7 +125,7 @@ something here):
   telegraphing: the decided rule keeps the techs off the tech tree until the threshold, and the
   track is where they are seen before it.
 - **One-way.** A tech once shown stays shown, and once researchable stays researchable, when the
-  counter falls back (the Corlindale's Peace halves it). The deck's slots work the same way.
+  counter falls back (Corlindale's Peace takes 10 off it). The deck's slots work the same way.
 - **The deal check runs when the tech is shown**, as `DoomCard::valid` does; a tech that fails is
   dealt again from its wave's pool, and with none left the place stays empty. A fuel passes when:
   1. its denominator (2.4) is at least 2, so that tiers 1 and 2 can both be held (2.5: a tier of

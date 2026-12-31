@@ -11739,7 +11739,7 @@ TXT_KEY_SPELL_MUTATION_PEDIA	[TAB]"My lady... the results of your experiment. Ne
 TXT_KEY_SPELL_OPEN_CHEST	Open Chest
 TXT_KEY_SPELL_OPEN_CHEST_HELP	[ICON_BULLET]Uses up the chest: gold, an item, a technology, or nothing[NEWLINE][ICON_BULLET]25% chance of a trap as well: poison, fire damage, or being unable to move this turn and on its next 2 turns
 TXT_KEY_SPELL_PEACE	Peace
-TXT_KEY_SPELL_PEACE_HELP	[ICON_BULLET]Forces peace between the player and all other civilizations[NEWLINE][ICON_BULLET]Halves the Armageddon Counter[NEWLINE][ICON_BULLET]Requires a war with another civilization
+TXT_KEY_SPELL_PEACE_HELP	[ICON_BULLET]Forces peace between the player and all other civilizations[NEWLINE][ICON_BULLET]-10 to the Armageddon Counter[NEWLINE][ICON_BULLET]Requires a war with another civilization
 TXT_KEY_SPELL_PEACE_SEVEN_PINES_HELP	[ICON_BULLET]Forces peace between the player and all other civilizations[NEWLINE][ICON_BULLET]Requires a war with another civilization[NEWLINE][ICON_BULLET]Can only be used once per game
 TXT_KEY_SPELL_PILLAR_OF_FIRE	Pillar of Fire
 TXT_KEY_SPELL_PILLAR_OF_FIRE_HELP	[ICON_BULLET]Does about 50% fire damage to all units in a single tile, to a limit of 75% damage[NEWLINE][ICON_BULLET]Targets the tile within range whose enemy units have the highest total rating, among tiles whose units are all at war with you[NEWLINE][ICON_BULLET]21% chance to set a Forest or Jungle on the target tile on fire, destroying its improvement (not with a permanent one)

@@ -2452,7 +2452,7 @@ feast in a small city or in your best producer.
 ### Peace (`SPELL_PEACE`)
 *Hero spell · Corlindale (Elohim) · while at war with a civilization · the caster dies · AI weight 0*
 
-**What it does.** The player makes peace with every civilization it is at war with (not the barbarians, nor a crusade's Host, which makes none), and the Armageddon counter is halved. Corlindale dies. It needs one war it can end, and is not possible under Permanent War or Peace. Under Always War it does not end a war between a human (or a human's vassal) and an AI, which would be declared again at once.
+**What it does.** The player makes peace with every civilization it is at war with (not the barbarians, nor a crusade's Host, which makes none), and the Armageddon counter falls by 10. Corlindale dies. It needs one war it can end, and is not possible under Permanent War or Peace. Under Always War it does not end a war between a human (or a human's vassal) and an AI, which would be declared again at once.
 
 **Playing it well.** An emergency exit from a war you are losing on several fronts, and a way to push back Armageddon. It costs a 300-hammer hero, so use it when the war would cost more. A lost war ended this way still leaves the enemy free to declare again later.
 
