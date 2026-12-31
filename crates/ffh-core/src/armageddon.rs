@@ -556,6 +556,12 @@ impl Game {
         (!self.player_is_crusade_host(p) && self.player_get_civilization_type(p) == civ(self.d, "CIVILIZATION_INFERNAL")).then_some(c)
     }
 
+    /// Does player `p` pay nothing for its units: the Infernals, while they hold Carcosa? One city could
+    /// not pay for its legion.
+    pub fn player_army_is_free(&self, p: PlayerId) -> bool {
+        self.infernal_carcosa().is_some_and(|c| self.cities[c].owner == p)
+    }
+
     /// `n` squads of the legion arrive in city `c`, Carcosa, for its owner. They have Mobility I, as
     /// Hyborem's first troops do.
     fn legion_arrives(&mut self, c: CityId, n: usize) {

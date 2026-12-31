@@ -520,6 +520,9 @@ fn the_infernals_get_the_worlds_techs_and_a_legion_at_carcosa() {
     begin(&mut g);
     assert!(g.team_is_has_tech(g.players[h].team, Some(late)));
     assert_eq!(beasts(&g, h), 3);
+    // They pay nothing for their units while they hold it.
+    assert!(g.player_army_is_free(h) && !g.player_army_is_free(PlayerId(0)));
+    assert_eq!(g.player_calculate_unit_cost(h) + g.player_calculate_unit_supply(h), 0);
     let began = g.armageddon.began.unwrap();
     let mut turn = |g: &mut Game, after: i32| {
         g.setup.game_turn = began + after;
@@ -536,6 +539,7 @@ fn the_infernals_get_the_worlds_techs_and_a_legion_at_carcosa() {
     g.player_acquire_city(bannor, c, true, false, true);
     let c = carcosa(&g);
     assert_eq!(g.cities[c].owner, bannor);
+    assert!(!g.player_army_is_free(h));
     let before = beasts(&g, h);
     assert_eq!(turn(&mut g, 2 * every), before);
     assert_eq!(beasts(&g, bannor), 0);

@@ -720,8 +720,10 @@ pub fn manage(g: &mut Game, v: &View) {
         return;
     }
 
-    // Start preparing a war: rarely, against a weaker, disliked neighbour we can reach.
-    if turn < 50 || (turn + p.0 as i32 * 3) % 5 != 0 || g.players[p].cities.len() < 2 {
+    // Start preparing a war: rarely, against a weaker, disliked neighbour we can reach. Not with one
+    // city, but for the demonic side in the ending: the Infernals often hold only Carcosa, and their legion.
+    let one_city = g.players[p].cities.len() < 2 && crate::ending::stance(g, p) != crate::ending::Stance::Destroy;
+    if turn < 50 || (turn + p.0 as i32 * 3) % 5 != 0 || one_city {
         return;
     }
     // victory-pursuit: a war our victory plan calls for (a rival about to win, our domination

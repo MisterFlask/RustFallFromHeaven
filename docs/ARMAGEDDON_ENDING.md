@@ -94,7 +94,8 @@ At a counter of 100, unless the final event starts (above); then, if that fails.
     middle of the game and razed nothing). As Carcosa rises the Infernals learn the world's techs (those at
     least half of the teams know), and three squads arrive in the city beside its garrison: a Pit Beast, a Tar
     Demon and two Longbowmen each, with Mobility I. Another squad comes every tenth of the timer (10 turns at
-    Normal, 7 Quick) while the Infernals hold Carcosa. Nobody else who holds it gets any.
+    Normal, 7 Quick) while the Infernals hold Carcosa, and
+    they pay nothing for their units meanwhile (with one city they disbanded the legion as it came). Nobody else who holds it gets any.
   - **It can never be razed** (the owner's ruling, 2026-12-08), by anyone, the Infernals
     included; nor traded, given away, packed up or sunk. It changes hands by conquest (or a
     culture flip).
