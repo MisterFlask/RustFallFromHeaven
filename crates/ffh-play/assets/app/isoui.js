@@ -661,6 +661,8 @@ export function updateInsets() {
   if (hd2dSkin()) {
     // The HD-2D map covers the viewport, so these are already HUD coordinates in CSS pixels.
     const boxes = MAP_PANELS.map((id) => id === "side" ? sideBox : shown(document.getElementById(id)));
+    // On a phone the minimap and the compass row stand outside their panel's own box.
+    if (compactScreen()) for (const sel of [".turn", "canvas.minimap"]) boxes.push(shown(document.querySelector(`#iso-corner ${sel}`)));
     // The strip wraps against the right edge. Its empty left margin is
     // open map. Bound all rows so scrolling never exposes a hidden label.
     if (stripBox) {

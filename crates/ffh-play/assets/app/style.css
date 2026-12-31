@@ -676,7 +676,7 @@ body.pad-mode .build-add { position: static; opacity: 1; pointer-events: auto; f
 .build-prompt .build-grid { grid-template-columns: repeat(auto-fill, minmax(min(170px, calc(50% - 2px)), 1fr)); }
 .build-prompt .section.builds h4 { margin: 6px 0 2px; }
 .build-prompt ol.queue.empty { list-style: none; padding-left: 0; }
-button.build .cost { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+button.build .cost { display: inline-flex; align-items: center; gap: 2px; vertical-align: bottom; white-space: nowrap; }
 .swatch { display: inline-block; width: 9px; height: 9px; margin-right: 4px; border: 1px solid var(--c-void); vertical-align: 0; }
 /* This game's armies (armies.js): the unit row's army badge, the Military screen's cards, the city
    screen's waypoint line. */
@@ -1570,6 +1570,7 @@ figure.crusade-enemy figcaption { font-size: 12px; margin-top: 2px; }
 .modal.troops .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 14px; }
 .trade-item.troops .link { margin-left: 4px; flex: none; width: auto; }
 table.crusades td { vertical-align: top; }
+@media (min-width: 761px) { table.crusades td:not(:first-child) { white-space: nowrap; } }
 table.crusades .crusade-name { white-space: normal; }
 .crusade-actions { margin-top: 6px; }
 .lend-units .iso-sprite, .lend-units .iso-icon { flex: none; }
@@ -1639,6 +1640,7 @@ html body .unit-row > button.pick-toggle:not([disabled]) { position: static; fle
 .promotion-heading, .promotion-title, button.option.promotion-member {
   display: flex; align-items: center; flex-direction: row; gap: 10px;
 }
+button.option.promotion-member { justify-content: flex-start; }
 .promotion-heading { flex-wrap: wrap; margin-bottom: 12px; }
 .promotion-heading h3 { margin: 0; }
 .promotion-heading button { margin-left: auto; }

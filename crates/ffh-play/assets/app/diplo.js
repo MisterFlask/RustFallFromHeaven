@@ -576,7 +576,7 @@ export async function openTrade(withPlayer, name = null, { opening = null } = {}
               const denied = !!refusal || !!it.refusal;
               const why = it.refusal ? it.refusal : refusal ? `${refusal.twin ? "the other side refuses: " : ""}${dname("DenialType", refusal.denial)}` : "";
               const label = isGold(it) ? `${tradeItemLabel({ ...it, data: 0 })} (up to ${it.max})` : tradeItemLabel(it);
-              const value = h("span.trade-value", { class: !hasValue(it) ? "none" : it.value > 0 ? "plus" : "minus", tip: valueTip(it) }, valueText(it, deal[mapKey].get(k)));
+              const value = h("span.trade-value", { class: !hasValue(it) || it.value === 0 ? "none" : it.value > 0 ? "plus" : "minus", tip: valueTip(it) }, valueText(it, deal[mapKey].get(k)));
               if (mapKey === "get" && tname("TradeableItem", it.item) === "TRADE_GOLD") theirGold = value;
               const row = h(
                 "div.trade-item",

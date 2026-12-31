@@ -529,7 +529,7 @@ html.iso.hd2d .title-status { line-height: 20px; min-height: 20px; color: #bec7d
 }
 @media (max-height: 510px) and (orientation: landscape) {
   html.iso.hd2d .title-column { max-height: none; top: 4px; bottom: 10px; transform: none; }
-  html.iso.hd2d .title-foot { left: 52%; padding: 14px 10px 8px; font-size: 10px; line-height: 1.3; }
+  html.iso.hd2d .title-foot { left: 52%; padding: 14px 10px 8px 48px; font-size: 10px; line-height: 1.3; background: linear-gradient(90deg, transparent, rgba(12, 19, 38, 0.78) 48px); }
   html.iso.hd2d .title-status { position: fixed; right: 14px; top: 10px; color: #efe6ce; text-shadow: 0 1px 3px #091120; }
 }
 
@@ -1505,6 +1505,10 @@ html.iso.hd2d #iso-corner #turn-north .needle::before {
 @media (max-width: 760px), (max-height: 520px) {
   html.iso.hd2d #iso-corner .turn { position: fixed; top: calc(var(--iso-top) + 104px); right: 4px; }
   html.iso.hd2d #iso-corner .turn button, html.iso.hd2d #iso-corner #turn-north { width: 44px; height: 44px; }
+}
+/* The open turn report covers the row: put it away rather than let its feet show. */
+@media (max-width: 760px) and (orientation: portrait) {
+  html.iso.hd2d body:not(.bottom-closed) #iso-corner .turn { display: none; }
 }
 /* A phone on its side: over the minimap at the bottom left, clear of the unit's panel. */
 @media (max-height: 520px) and (orientation: landscape) {

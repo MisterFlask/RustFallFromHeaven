@@ -363,7 +363,7 @@ export async function openCrusades() {
           actions.length ? h("div.actions.crusade-actions", actions) : null,
         ),
         h("td", call ? [h("div", call.obligation > 0 && q.military_strength > 0 ? `${armyShare(call.obligation, q.military_strength)} by turn ${c.deadline}` : `Units by turn ${c.deadline}`), h("div.dim", answer)] : h("span.dim", answer)),
-        h("td.num", h("div", `${call?.obligation > 0 ? `${share(c.delivered, call.obligation)} of what was asked · ` : ""}${c.serving} serving`), h("div.dim", `${share(c.credit, c.lenders.reduce((a, l) => a + l.credit, 0))} of the credit`)),
+        h("td.num", call?.obligation > 0 ? h("div", `${share(c.delivered, call.obligation)} of what was asked`) : null, h("div", `${c.serving} serving`), h("div.dim", `${share(c.credit, c.lenders.reduce((a, l) => a + l.credit, 0))} of the credit`)),
       );
     });
     const past = q.reports.map((r) =>

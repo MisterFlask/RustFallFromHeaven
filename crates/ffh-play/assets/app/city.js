@@ -456,7 +456,7 @@ function citizensView(c, task) {
   const angry = Math.max(0, c.happiness.angry);
   for (let k = 0; k < angry; k++) people.push(h("span.cperson", { tip: "Angry: refuses to work. More happiness brings them back." }, token("angry"), h("span.pips.bad", "angry")));
   const counts = [
-    `${worked.length} working tiles`,
+    `${worked.length} ${worked.length === 1 ? "tile" : "tiles"} worked`,
     specialists ? `${specialists} specialist${specialists > 1 ? "s" : ""}` : null,
     idle ? `${idle} idle` : null,
     angry ? h("span.bad", `${angry} angry`) : null,

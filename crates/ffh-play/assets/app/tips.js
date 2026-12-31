@@ -73,6 +73,11 @@ function measureIn(vw, below = stackedLayout(vw)) {
     s.style.width = below && !b.hidden ? `${b.offsetWidth}px` : "";
   }
   const main = b.hidden ? { w: 0, h: 0 } : { w: b.offsetWidth, h: b.offsetHeight };
+  // Beside it in a narrow window, they take what room is left.
+  if (s && !below && main.w) {
+    const room = vw - main.w - 14;
+    if (room >= 180 && room < s.offsetWidth) s.style.width = `${room}px`;
+  }
   return { b, s, vw, below, vh: window.innerHeight, main, side: s ? { w: s.offsetWidth, h: s.offsetHeight } : null };
 }
 

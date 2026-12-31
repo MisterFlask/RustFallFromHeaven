@@ -942,7 +942,7 @@ export async function openTechTree({ popup = false } = {}) {
               },
               techIcon(x.tech, 24),
               h("b", dname("TechType", x.tech)),
-              h("span.dim", ` · ${laneNameFor(x.tech)}`),
+              h("span.dim", laneNameFor(x.tech)),
             ),
           ),
         );
