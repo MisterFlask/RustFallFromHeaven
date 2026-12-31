@@ -410,8 +410,8 @@ export function newGame({ dismissible = true, noGame = false } = {}) {
   };
   // A new seed each time the screen opens; the dice rolls another.
   const roll = () => String(Math.floor(Math.random() * 1e6));
-  const seed = h("input", { type: "number", id: "ng-seed", min: 0, max: 4294967295, value: roll() });
-  const dice = h("button.small", { type: "button", title: "A random seed", onclick: () => (seed.value = roll()) }, "⚄");
+  const seed = h("input", { type: "number", id: "ng-seed", min: 0, max: 4294967295, value: roll(), oninput: () => nameHint() });
+  const dice = h("button.small", { type: "button", title: "A random seed", onclick: () => ((seed.value = roll()), nameHint()) }, "⚄");
   const opponents = h("input", { type: "number", id: "ng-opponents", min: 1, max: st.max_opponents, value: d.opponents });
   const world = select("world", st.worlds, d.world);
   const speed = select("speed", st.speeds, d.speed);
@@ -420,7 +420,10 @@ export function newGame({ dismissible = true, noGame = false } = {}) {
   const sea = select("sea_level", st.sea_levels, d.sea_level);
   const mapScript = select("map_script", st.map_scripts, d.map_script);
   for (const [el, list] of [[mapScript, st.map_scripts], [world, st.worlds], [speed, st.speeds], [handicap, st.handicaps], [climate, st.climates], [sea, st.sea_levels]]) tip(el, helpTip(list, el));
-  const name = h("input", { type: "text", id: "ng-name", placeholder: "game-<seed>", pattern: "[A-Za-z0-9_.\\-]{1,64}", title: "The game's directory under the saves directory" });
+  const name = h("input", { type: "text", id: "ng-name", pattern: "[A-Za-z0-9_.\\-]{1,64}", title: "The game's directory under the saves directory" });
+  // The name a game gets without one (transport/mod.rs).
+  const nameHint = () => (name.placeholder = `game-${seed.value}`);
+  nameHint();
   const options = h(
     "div.checks",
     st.options.map((o) => h("label", { tip: [h("div.tip-title", o.name), o.help ? h("div.tip-effects", markup(o.help)) : h("div.dim", "No description.")] }, h("input", { type: "checkbox", value: o.type, checked: d.options.includes(o.id) }), ` ${o.name}`)),
@@ -585,7 +588,7 @@ export async function confirmLeave() {
   const auto = saveTurn(saveNameOfPath(st.game?.autosave) ?? "");
   const text = auto !== null ? `Moves since the last autosave (turn ${auto}) are lost.` : "Moves since the last autosave are lost.";
   const v = await ask("Leave the current game?", text, [
-    { label: "Leave", value: "leave", primary: true, danger: true },
+    { label: "Leave", value: "leave", primary: true, careful: true },
     { label: "Cancel", value: null },
   ], { tag: "leave" });
   return v === "leave";
@@ -917,7 +920,7 @@ export async function openSpecialty(city) {
   let selected = null;
   const buttons = [];
   const updateActions = () => m.setButtons([
-    { label: "Confirm perk", primary: true, danger: true, disabled: selected === null,
+    { label: "Confirm perk", primary: true, careful: true, disabled: selected === null,
       onClick: async () => {
         if (selected === null) return;
         const reply = await run({ c: "choose_specialty", city: city.city, option: selected });
@@ -945,7 +948,7 @@ export async function openSpecialty(city) {
   const m = openModal({ title: `${city.name}: choose a city perk`,
     body: [h("p", "Select one permanent effect, then confirm. The city keeps its perk when captured. Choose before ending this turn."), h("div.options", buttons)],
     // Initial focus stays on the dialog: Enter cannot accidentally commit a permanent choice.
-    buttons: [{ label: "Confirm perk", danger: true, disabled: true }, { label: "Later this turn", value: "later" }],
+    buttons: [{ label: "Confirm perk", primary: true, careful: true, disabled: true }, { label: "Later this turn", value: "later" }],
     tag: "specialty",
   });
   updateActions();

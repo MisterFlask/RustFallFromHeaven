@@ -40,7 +40,7 @@ cargo build --release
   when its shaders do not compile in time, or when its WebGL context is lost, the client says so in
   a note and draws the isometric map; the remembered choice stays HD-2D, so the next page tries
   again.
-* The **HD-2D** button at the map's top-left opens the tuning panel (the 3D renderer's panel with
+* The **HD-2D** button at the map's top-left (not on a phone) opens the tuning panel (the 3D renderer's panel with
   the mode's own rows, §11) with the frame time and per-pass GPU times.
 * `?r3d={"tiltShift":0}` (any key of §11) or `?r3d=plain` override the look for one page.
 * It needs WebGL2 with GPU acceleration, as the 3D renderer does (docs/R3D.md §1, the same software

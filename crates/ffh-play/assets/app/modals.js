@@ -40,17 +40,17 @@ export function openTags() {
   return stack.map((m) => m.tag);
 }
 
-/** Opens a dialog. `body`: nodes; `buttons`: `[{label, primary?, danger?, disabled?, title?,
+/** Opens a dialog. `body`: nodes; `buttons`: `[{label, primary?, danger?, careful?, disabled?, title?,
  *  value?, onClick?}]` (a button without `onClick` closes the dialog with its `value`; `danger`:
- *  an irreversible action, see below); `dismissible`:
+ *  declares war, destroys or loses something, drawn crimson; `careful`: a choice that cannot be
+ *  taken back but harms nothing, a world spell or a perk, drawn as usual); `dismissible`:
  *  Escape and the close button close it with `null`; `tag`: a name (one dialog per tag: a
  *  second opening replaces the first); `wide`: a large panel; `help`: the help topic explaining
  *  the dialog's rules (help.js), kept out of its body: an (i) in the title bar opens the help
  *  display there, over the dialog. The first enabled primary button has the focus, so Enter
- *  presses it; but when a button is `danger` (declare war, delete, a once-a-game spell) the
- *  focus goes to the button that cancels (a button without `onClick` whose value is null or
- *  undefined; the last such one), else to the dialog itself, so Enter (also the unit-cycle key)
- *  cannot confirm it. Returns `{el, close(value), setBody(nodes), done}`; `done`
+ *  presses it; but when a button is `danger` or `careful` the focus goes to the button that
+ *  cancels (a button without `onClick` whose value is null or undefined; the last such one), else
+ *  to the dialog itself, so Enter (also the unit-cycle key) cannot confirm it. Returns `{el, close(value), setBody(nodes), done}`; `done`
  *  resolves with the value it closed with. */
 export function openModal({ title, body = [], buttons = [], dismissible = true, tag = null, wide = false, className = "", help = null, onEscape = null }) {
   if (tag) closeTag(tag);
@@ -89,7 +89,7 @@ export function openModal({ title, body = [], buttons = [], dismissible = true, 
       btnRow.replaceChildren(
         ...list.map((b) =>
           h(
-            `button${b.primary ? ".primary" : ""}`,
+            `button${b.primary ? ".primary" : ""}${b.danger ? ".danger" : ""}`,
             { disabled: b.disabled, title: b.title, "data-value": b.value === undefined ? undefined : String(b.value), "data-danger": b.danger ? true : undefined, onclick: () => (b.onClick ? m.run(b.onClick) : m.close(b.value)) },
             b.label,
           ),
@@ -121,10 +121,10 @@ export function openModal({ title, body = [], buttons = [], dismissible = true, 
   $("#modals").appendChild(backdrop);
   updateLayer();
   emit("modal-opened", tag);
-  const danger = buttons.some((b) => b?.danger);
+  const guarded = (b) => b?.danger || b?.careful;
   let first;
-  if (danger) {
-    const cancels = [...btnRow.children].filter((el, i) => !buttons[i].onClick && !buttons[i].danger && (buttons[i].value === null || buttons[i].value === undefined));
+  if (buttons.some(guarded)) {
+    const cancels = [...btnRow.children].filter((el, i) => !buttons[i].onClick && !guarded(buttons[i]) && (buttons[i].value === null || buttons[i].value === undefined));
     first = cancels[cancels.length - 1];
     if (!first) {
       box.tabIndex = -1;

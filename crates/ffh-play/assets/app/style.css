@@ -134,6 +134,7 @@ h4 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: 
 /* A limit that is not yet a warning (`.warn`). */
 .caution { color: var(--caution); }
 .good { color: var(--good); }
+.bad { color: var(--warn); }
 .error { color: var(--warn); min-height: 0; margin: 4px 0; }
 .error:empty { display: none; }
 .badge { display: inline-block; font-size: 11px; padding: 0 5px; margin-left: 6px; background: var(--c-coal); border: 1px solid var(--c-iron); color: var(--dim); vertical-align: 1px; }
@@ -283,6 +284,7 @@ button.build.sped { flex-wrap: wrap; row-gap: 2px; }
 .doom-chip .doom-chip-act { color: var(--em); }
 #phase .turn { font-weight: normal; display: inline-flex; align-items: center; gap: 7px; color: var(--c-vellum); }
 .num { color: var(--c-vellum); display: inline-flex; align-items: center; }
+:is(td, th).num { display: table-cell; }
 .stat .warn, .stat.warn { color: var(--warn); }
 .slider-item, .sphere, .stat-n, .growth, .prod-line { display: inline-flex; align-items: center; gap: calc(var(--u) * 1); }
 .slider-item + .slider-item, .sphere + .sphere { margin-left: calc(var(--u) * 3); }
@@ -510,7 +512,6 @@ body.bottom-closed #bottom-toggle { transform: rotate(180deg); }
   background: rgba(5, 8, 11, 0.7); padding: 16px;
 }
 #modals .backdrop.under { background: transparent; pointer-events: none; }
-#modals .backdrop.under .modal { opacity: 0.6; }
 .modal {
   background: var(--c-soot); border: 1px solid var(--c-ash); width: min(540px, 100%);
   box-shadow: inset 0 0 0 2px var(--c-soot), inset 0 0 0 3px var(--c-iron);
@@ -843,6 +844,7 @@ label.field input[type="number"] { width: 100%; }
 .save-list { display: flex; flex-wrap: wrap; gap: 4px; }
 table.scores { border-collapse: collapse; width: 100%; }
 table.scores th, table.scores td { text-align: left; padding: 3px 8px; border-bottom: 1px solid var(--line); }
+table.scores :is(th, td).num { text-align: right; }
 table.scores th { font-weight: normal; color: var(--dim); }
 table.scores tr.dead td { color: var(--dim); text-decoration: line-through; }
 tr.clickable { cursor: pointer; }
@@ -1384,7 +1386,6 @@ button.ti-dep-pill.active-ref { border-color: var(--c-gold); background: rgba(24
 }
 .tech-discovery .discovery-effects { font-size: 16px; line-height: 1.45; padding-bottom: 6px; }
 
-.tech-discovery .discovery-effects [data-tag="color"] { color: var(--hd-gold-lt, var(--c-sand)) !important; }
 
 /* Recursive multi-pane Entity Inspector tray (.ti-tray). */
 .ti-tray {
@@ -1500,7 +1501,7 @@ blockquote.leader-says {
 }
 blockquote.leader-says::before { content: "\201C"; position: absolute; left: -2px; top: -14px; font-size: 40px; color: var(--frame); font-style: normal; }
 .modal.leader { width: min(620px, 100%); border-color: var(--c-bone); }
-.replies button.reply { flex-direction: row; font-style: italic; }
+.replies button.reply { flex-direction: row; align-items: center; font-style: italic; }
 .replies button.reply::before { content: "\2023"; margin-right: 8px; color: var(--frame); font-style: normal; }
 @media (max-width: 520px) {
   .leader-head { flex-direction: column; align-items: center; }
@@ -1546,9 +1547,8 @@ pre.report.inspect { max-height: 60vh; overflow: auto; font-size: 11px; }
 .options-sec > h4 { margin: 6px 0 2px; }
 .options-sec > .small.dim { margin-top: 4px; }
 .checks.single.options-inline { flex-direction: row; flex-wrap: wrap; gap: 2px 18px; padding: 2px 0 4px; }
-/* Sound: the volume slider, a bare range in every skin (the skins' framed input boxes, `html.art
-   input`, `html.iso input`, `html.iso.hd2d input`, would wrap its track: the id outranks them);
-   gold like the checkboxes outside the isometric skin. */
+/* Sound: the volume slider, a bare range (the framed input boxes, `html.art input` and `html.iso
+   input`, would wrap its track: the id outranks them); gold like the checkboxes. hd2d.css draws its own. */
 .options-volume > span { min-width: 4.5em; margin-left: 4px; }
 #opt-music-volume { flex: 0 1 220px; min-width: 120px; margin: 0; padding: 0; border: none; border-image: none; background: none; }
 html:not(.iso) #opt-music-volume { accent-color: var(--c-gold); }
@@ -1790,11 +1790,14 @@ button.action canvas.ui-px { margin-right: 2px; }
 /* Fingers: targets big enough to hit (about 40 CSS px), text fields that a phone does not zoom
    into (16 px), and each build's + beside it. */
 @media (pointer: coarse) {
-  button:not(.link):not(.close):not(.cplot):not(.tech):not(.stat):not(.info),
-  html.art button:not(.link):not(.close):not(.cplot):not(.tech):not(.stat):not(.info) { min-height: 40px; }
+  button:not(.link):not(.close):not(.cplot):not(.tech):not(.stat):not(.info):not(.promotion-badge),
+  html.art button:not(.link):not(.close):not(.cplot):not(.tech):not(.stat):not(.info):not(.promotion-badge) { min-height: 40px; }
+  /* The level-up badge stays the round badge it is; its target reaches past it. */
+  button.promotion-badge { position: relative; }
+  button.promotion-badge::after { content: ""; position: absolute; inset: -8px -8px -8px -4px; }
   /* A dialog's help (i): a round tap target (the rule above made it 22 px wide and 40 tall). */
-  .modal-head .info, html.iso .modal-head .info, html.iso.hd2d .modal-head .info { width: 32px; height: 32px; flex: 0 0 32px; line-height: 30px; }
-  button.small, html.art button.small { min-height: 36px; min-width: 36px; }
+  .modal-head .info, html.iso .modal-head .info { width: 32px; height: 32px; flex: 0 0 32px; line-height: 30px; }
+  button.small:not(.link), html.art button.small:not(.link) { min-height: 36px; min-width: 36px; }
   .close, .panel-head .deselect { min-width: 40px; min-height: 40px; }
   #mapwrap .zoom { gap: 8px; }
   #mapwrap .zoom button, html.art #mapwrap .zoom button { width: 40px; height: 40px; }
@@ -1958,6 +1961,7 @@ html.art button.title-item.primary:not([disabled]) { padding: calc(var(--u) * 2)
 }
 .title-build { font-family: var(--mono); }
 body.title-up #top, body.title-up #main, body.title-up #bottom { visibility: hidden; }
+body.title-up .toast.map-note { display: none; }
 @media (max-width: 760px) {
   .title-shade { background: rgba(12, 19, 38, 0.8); }
   .title-column { left: 50%; transform: translate(-50%, -52%); }

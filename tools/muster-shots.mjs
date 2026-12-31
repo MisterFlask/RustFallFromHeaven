@@ -212,11 +212,11 @@ async function shotsCommissions(browser, bin, saves) {
     await clear(page);
     // The finance screen's gold lines.
     await page.evaluate(() => void window.ffh.openScreen("finance"));
-    await until(() => page.evaluate(() => !!document.querySelector('.modal[data-tag="finance"] td.finance-calc')), "the finance screen's curve line", 60000);
+    await until(() => page.evaluate(() => !!document.querySelector('.modal[data-tag="finance"] .finance-calc')), "the finance screen's curve line", 60000);
     await sleep(600);
     await page.evaluate(() => document.querySelector('.modal[data-tag="finance"] table.finance').scrollIntoView({ block: "start" }));
     await sleep(300);
-    await hover(page, '.modal[data-tag="finance"] td.finance-calc');
+    await hover(page, '.modal[data-tag="finance"] .finance-calc');
     await shoot(page, await boxOf(page, ['.modal[data-tag="finance"] table.finance', ...TIP], 6), "finance-soldier-upkeep.png");
     await clear(page);
   });

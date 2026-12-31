@@ -149,7 +149,7 @@ async function answerConfirm(c, confirm) {
       // A card's world spell (docs/CARDS.md) has its own once-a-game flag.
       const once = info("SpellType", confirm.spell)?.once;
       const v = await ask(`Cast ${name}?`, once ? "This is a card spell: it can be cast once a game." : "This is a world spell.", [
-        { label: `Cast ${name}`, value: true, primary: true, danger: true },
+        { label: `Cast ${name}`, value: true, primary: true, careful: true },
         { label: "Cancel", value: null },
       ]);
       return v ? { ...c, confirmed: true } : null;
@@ -161,7 +161,7 @@ async function answerConfirm(c, confirm) {
       if (confirm.teams.length) lines.push(`Casting ${name} here declares war on ${teams(confirm.teams)}.`);
       if (confirm.may.length) lines.push(`Casting ${name} here may start a war with ${teams(confirm.may)}.`);
       const v = await ask(`Cast ${name}?`, lines.join(" "), [
-        { label: confirm.teams.length ? "Cast and declare war" : "Cast", value: true, primary: true, danger: true },
+        { label: confirm.teams.length ? "Cast and declare war" : "Cast", value: true, primary: true, ...(confirm.teams.length ? { danger: true } : { careful: true }) },
         { label: "Cancel", value: null },
       ]);
       return v ? { ...c, confirmed: true } : null;

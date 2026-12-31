@@ -1093,7 +1093,12 @@ async function useHd2d() {
     clearTimeout(slow);
     // (The message stays until the map is ready -- on Direct3D the screen freezes through each
     // program's compile, and a 6 s message was gone after the first.)
-    if (!said) note = toast("Preparing the HD-2D map (compiling its shaders)…", "info", 120000);
+    // The title screen says it in its own status line (style.css hides the toast there).
+    if (!said) {
+      title.titleNote("Preparing the map");
+      note = toast("Preparing the map…", "info", 120000);
+      note?.classList.add("map-note");
+    }
     said = true;
   };
   const slow = setTimeout(say, 1500);
@@ -1101,6 +1106,7 @@ async function useHd2d() {
   const ok = await mapView.useR3d(true, "hd2d");
   endHd2dPending();
   note?.click();
+  title.titleNote("");
   clearTimeout(slow);
   window.removeEventListener("ffh:r3d-compiling", say);
   syncSkin();

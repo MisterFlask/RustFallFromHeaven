@@ -8,7 +8,7 @@
 import * as api from "./api.js";
 import { S, emit, dname, unitLabel, tidx, me, observing, unitsAt, playerName, isCivilization } from "./state.js";
 import { prefs, defendedMode } from "./engagements.js";
-import { h, fill, toast, errorText } from "./dom.js";
+import { h, fill, slider, toast, errorText } from "./dom.js";
 import { openModal, closeTag } from "./modals.js";
 import { run, sending } from "./commands.js";
 import { rawRequest, loadScreen } from "./screens.js";
@@ -112,9 +112,9 @@ export function openInspector(kind = "unit", oid = null) {
 export function openArmageddon() {
   const now = me()?.armageddon ?? 0;
   const num = h("input#armageddon-value", { type: "number", min: 0, max: 100, step: 1, value: now });
-  const range = h("input#armageddon-range", { type: "range", min: 0, max: 100, step: 1, value: now, "aria-label": "Armageddon counter" });
+  const range = slider("input#armageddon-range", { min: 0, max: 100, step: 1, value: now, "aria-label": "Armageddon counter" });
   range.addEventListener("input", () => (num.value = range.value));
-  num.addEventListener("input", () => (range.value = num.value));
+  num.addEventListener("input", () => ((range.value = num.value), range.fill()));
   const err = h("p.error");
   return openModal({
     title: "Armageddon counter",
@@ -662,8 +662,7 @@ export function openOptions() {
     { disabled: !can, "aria-label": "In-game music", onchange: (ev) => music.setPiece(ev.target.value) },
     music.pieces.map((p) => h("option", { value: p.id, selected: p.id === music.piece }, p.title)),
   );
-  const volume = h("input#opt-music-volume", {
-    type: "range",
+  const volume = slider("input#opt-music-volume", {
     min: 0,
     max: 100,
     step: 1,
