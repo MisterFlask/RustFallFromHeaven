@@ -322,8 +322,11 @@ fn a_marches_game_plays_turns() {
 #[test]
 fn the_republic_of_ash_raises_an_island() {
     use ffh_core::ffh::cards::new_civs_2 as nc;
-    for seed in 1..=6 {
-        let (mut g, _) = game("WORLDSIZE_STANDARD", 7, seed, &[]);
+    // (The small and large worlds have islands of 20 tiles or more nearer than the mainland.)
+    let worlds = [("WORLDSIZE_STANDARD", 7, 1), ("WORLDSIZE_STANDARD", 7, 2), ("WORLDSIZE_SMALL", 4, 4), ("WORLDSIZE_SMALL", 4, 8), ("WORLDSIZE_LARGE", 4, 5), ("WORLDSIZE_TINY", 4, 3)];
+    for (world, civs, seed) in worlds {
+        let (mut g, _) = game(world, civs, seed, &[]);
+        let largest = g.map.areas.iter().filter(|(_, a)| !a.water).map(|(_, a)| a.num_tiles).max().unwrap();
         let before: Vec<bool> = g.map.plot_ids().map(|q| g.plot_is_water(q)).collect();
         let used: Vec<bool> = g.map.plot_ids().map(|q| g.map.plots[q].owner.is_some() || g.map.plots[q].bonus_type.is_some()).collect();
         let at = g.map.plot_ids().filter(|&q| !g.plot_is_water(q)).nth(300).unwrap();
@@ -342,7 +345,7 @@ fn the_republic_of_ash_raises_an_island() {
             }
         }
         let area = g.map.plots[capital].area.unwrap();
-        assert!(!bridges.is_empty() && g.map.areas[area].num_tiles as usize > island.len() + bridges.len() + 20, "seed {seed}: joined to a major landmass");
+        assert!(!bridges.is_empty() && g.map.areas[area].num_tiles - (island.len() + bridges.len()) as i32 >= largest / 4, "{world} seed {seed}: joined to the mainland");
         // Its Settlers' cities stand on it.
         assert_eq!(g.players[host].cities.len(), 4, "seed {seed}");
         assert!(g.players[host].cities.iter().all(|&c| island.contains(&g.city_plot(c))), "seed {seed}");

@@ -874,6 +874,8 @@ pub fn scorched_after_battle(g: &mut Game, pyre: &[(PlayerId, usize)], winning_o
 const ASH_ISLAND_REACH: i32 = 12;
 /// An island this large is as good as a larger one: the nearest is taken.
 const ASH_ISLAND_FULL: usize = 34;
+/// Its bridge leads to a landmass at least one part in this many as large as the largest.
+const ASH_MAINLAND_SHARE: i32 = 4;
 /// The smallest island worth raising: room for a second city.
 pub const ASH_ISLAND_MIN: usize = 18;
 
@@ -926,13 +928,17 @@ fn ash_island(g: &Game, at: PlotIdx) -> Option<Vec<PlotIdx>> {
 }
 
 /// Raises the Republic of Ash's island near `at`: grassland, a quarter of it hills, joined by a bridge
-/// one tile wide to the nearest major landmass (by way of water nobody owns or uses, when there is one).
+/// one tile wide to the nearest large landmass (by way of water nobody owns or uses, when there is one).
 /// The sites of the capital and of the cities its Settlers found there at once (no more than
 /// [`SCORCHED_SETTLERS`]); `None` without the open sea for it.
 fn raise_ash_island(g: &mut Game, at: PlotIdx) -> Option<Vec<PlotIdx>> {
     let island = ash_island(g, at)?;
     let site = island[0];
-    let major = g.major_landmasses();
+    // (Not a small island, which would leave it as cut off as before.)
+    let tiles = |a: &AreaId| g.map.areas[*a].num_tiles;
+    let mut major = g.major_landmasses();
+    let largest = major.iter().map(tiles).max().unwrap_or(0);
+    major.retain(|a| tiles(a) * ASH_MAINLAND_SHARE >= largest);
     let mut shores: Vec<(i32, PlotIdx)> = g
         .map
         .plot_ids()
