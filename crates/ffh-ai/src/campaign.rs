@@ -425,6 +425,10 @@ pub(crate) fn rough_need(n_def: i32) -> i32 {
     n_def * 2 + 1
 }
 
+/// What the golden age a capital gives its conqueror (the Exile trait) adds to its worth: two world
+/// wonders'.
+const CAPITAL_GOLDEN_AGE: i32 = 600;
+
 /// What taking city `c` is worth to us (`dist`: from our nearest city).
 fn city_value(g: &Game, p: PlayerId, c: CityId, dist: i32, plan: &crate::victory::Plan) -> i32 {
     let city = &g.cities[c];
@@ -432,6 +436,9 @@ fn city_value(g: &Game, p: PlayerId, c: CityId, dist: i32, plan: &crate::victory
     let mut v = 400 + city.population * 100 + city.num_world_wonders * 300;
     v += crate::victory::rival_city_bonus(g, plan, c); // victory-pursuit
     v += crate::ending::city_bonus(g, p, c);
+    if g.player_capital_golden_age(p, c).is_some() {
+        v += CAPITAL_GOLDEN_AGE;
+    }
     if g.d.religions.keys().any(|r| g.get_holy_city(r) == Some(c)) {
         v += 400;
     }

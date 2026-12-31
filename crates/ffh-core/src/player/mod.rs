@@ -442,7 +442,14 @@ pub struct Player {
     /// Not in C++ (`crate::vassals`): copies of each bonus currently flowing automatically from
     /// this vassal to `vassal_bonus_to` (reconciled via `vassals_sync_resources`).
     pub vassal_bonus_sent: IdxVec<BonusType, i32>,
+    /// Not in C++: the civilizations whose capital has given this player its golden age
+    /// ([`Game::player_capital_golden_age`]).
+    pub capitals_claimed: CapitalsClaimed,
 }
+
+/// [`Player::capitals_claimed`], in the order they fell.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CapitalsClaimed(pub Vec<CivilizationType>);
 
 impl Player {
     /// C++ `CvPlayer::reset(eID)` + `CvPlayerAI::AI_reset(false)` for slot `id`: every
@@ -715,6 +722,7 @@ impl Player {
             absorbed_by: None,
             vassal_bonus_to: None,
             vassal_bonus_sent: IdxVec::from_elem(0, d.bonuses.len()),
+            capitals_claimed: CapitalsClaimed::default(),
         }
     }
 

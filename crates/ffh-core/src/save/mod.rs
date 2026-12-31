@@ -315,10 +315,12 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   the units on the map stay whose they are.
 /// - 118: the Armageddon civilizations (docs/ARMAGEDDON_CIVS.md). New units, buildings, classes,
 ///   promotions and a spell shift the types from the cards after them, including city orders.
+/// - 119: `TRAIT_EXILE`, before the cards' traits, and `Player::capitals_claimed`. Decius has the
+///   trait in an older save too, with no capital claimed.
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 118;
+pub const FORMAT_VERSION: u32 = 119;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -435,6 +437,9 @@ const TYPES_NEW_118: [&str; 40] = [
     "UNIT_PEOPLES_CANNON", "UNIT_OLD_GUARD", "UNIT_CITIZEN_GUARD",
 ];
 
+/// The trait format 119 added.
+const TYPES_NEW_119: [&str; 1] = ["TRAIT_EXILE"];
+
 /// The ritual format 107 took out, and the number it had: The Draw.
 const PROJECT_GONE_107: (usize, &str) = (14, "PROJECT_THE_DRAW");
 
@@ -457,7 +462,8 @@ pub(crate) const ROLES_ADDED_109: (usize, usize) = (339, 21);
 fn added_since(d: &GameData, name: &str, version: u32) -> bool {
     // (The roles came in two formats: 111's follow the Goblin race.)
     let role = |first| name.starts_with("PROMOTION_ROLE_") && d.t::<PromotionType>(name).idx() >= first;
-    version < 118 && TYPES_NEW_118.contains(&name)
+    version < 119 && TYPES_NEW_119.contains(&name)
+        || version < 118 && TYPES_NEW_118.contains(&name)
         || version < 116 && TYPES_NEW_116.contains(&name)
         || version < 111 && role(ROLES_ADDED_109.0 + ROLES_ADDED_109.1)
         || version < 110 && TYPES_NEW_110.contains(&name)
@@ -475,7 +481,7 @@ fn data_fingerprint_at(d: &GameData, version: u32) -> Vec<FingerprintEntry> {
     // (Only the tables that grew: the other entries are not all tables of names.)
     for e in v.iter_mut().filter(|e| [
         UnitType::CLASS, UnitClassType::CLASS, PromotionType::CLASS, VictoryType::CLASS, KeywordType::CLASS,
-        BuildingType::CLASS, BuildingClassType::CLASS, SpellType::CLASS,
+        BuildingType::CLASS, BuildingClassType::CLASS, SpellType::CLASS, TraitType::CLASS,
     ].contains(&e.0.as_str())) {
         let names: Vec<_> = d.reg.names_of(&e.0).iter().filter(|n| !added_since(d, n, version)).collect();
         (e.1, e.2) = (names.len() as u32, fnv1a(names.iter().map(|s| s.as_bytes())));
@@ -635,6 +641,14 @@ impl Game {
         }
         if version < 118 {
             g.equip_old_event_civilizations();
+        }
+        if version < 119 {
+            let exile = d.t::<TraitType>("TRAIT_EXILE");
+            for p in g.player_ids() {
+                if g.players[p].alive && g.player_get_leader_type(p).is_some_and(|l| d.leader_heads[l].has_trait[exile]) {
+                    g.player_set_has_trait(p, exile, true);
+                }
+            }
         }
         g.retire_feasting();
         Ok(g)
@@ -2087,6 +2101,28 @@ mod tests {
         w.into_bytes()
     }
 
+    /// Format 119 put Exile before the cards' traits: those keep their holders, and Decius gets it.
+    #[test]
+    fn format_118_gives_decius_exile_and_keeps_the_cards_traits() {
+        let mut g = small_game(5);
+        let d = g.d;
+        let p = PlayerId(0);
+        let exile = d.t::<TraitType>("TRAIT_EXILE");
+        assert_eq!(io::types_added::<TraitType>(), [(119, exile.idx(), 1)]);
+        let card = d.traits.keys().last().unwrap();
+        assert!(card > exile);
+        g.setup.players[0].leader = Some(d.t::<LeaderHeadType>("LEADER_DECIUS"));
+        g.player_set_has_trait(p, exile, false);
+        g.player_set_has_trait(p, card, true);
+        g.players[p].card_traits.push(card);
+        let h = Game::load(d, &legacy_save(&g, 118)).expect("loads");
+        assert_eq!(h.players[p].traits.len(), d.traits.len());
+        assert!(h.players[p].traits[exile] && h.players[p].traits[card]);
+        assert_eq!(h.players[p].card_traits, [card]);
+        assert!(h.players[p].capitals_claimed.0.is_empty());
+        assert_eq!(h.player_ids().filter(|&q| h.players[q].traits[exile]).count(), 1);
+    }
+
     /// Before format 116: a card played counts as no event, those ahead are dealt again with sites,
     /// and the Endless Winter gets its clock.
     #[test]
@@ -2197,7 +2233,7 @@ mod tests {
             data_fingerprint(d).into_iter().zip(data_fingerprint_at(d, 109)).filter(|(now, old)| now != old).map(|(now, _)| now.0).collect();
         let mut want = [
             UnitType::CLASS, UnitClassType::CLASS, PromotionType::CLASS, VictoryType::CLASS, KeywordType::CLASS,
-            BuildingType::CLASS, BuildingClassType::CLASS, SpellType::CLASS,
+            BuildingType::CLASS, BuildingClassType::CLASS, SpellType::CLASS, TraitType::CLASS,
         ];
         want.sort();
         let mut changed: Vec<&str> = changed.iter().map(|s| s.as_str()).collect();

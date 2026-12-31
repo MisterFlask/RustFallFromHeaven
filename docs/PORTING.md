@@ -112,6 +112,14 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
+- **Decius is an Exile** (2026-12-31, the owner's request; save format 119). A third trait beside
+  Organized and Raiders: conquering the current capital of a Bannor, Calabim, or Malakim player gives
+  its conqueror a golden age of the usual length, added to one under way, once a game for each of the
+  three civilizations (`capital_golden_age_civilizations` of `TRAIT_EXILE`;
+  `Game::player_capital_golden_age`). His own civilization counts when another player leads it. A
+  capital razed or given to a vassal at its capture counts; one that changes hands by trade, culture,
+  or capitulation does not. The Adaptive and Insane traits cannot pick it. The AI values such a
+  capital more as a target (`campaign::city_value`).
 - **Warriors and Slingers cost 20 hammers** (2026-12-30, the owner's decision; 25 before, FFH2's
   Warrior 25). The Warrior, Beastman, Bloodpet, Slinger, and Goblin Slinger; the Scout stays at 25 and
   the Goblin at 15. With squads a force needs several soldiers before it does anything: a starting

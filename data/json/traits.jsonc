@@ -695,5 +695,14 @@
     "house_perk_tier": 3,
     "house_perk_family": "LUMINARIES",
     "house_great_people_rate_modifier": 150
+  },
+  {
+    // This game's (the owner's request, 2026-12-31): Decius', whose people were each of these.
+    "type": "TRAIT_EXILE",
+    "description": "TXT_KEY_TRAIT_EXILE",
+    "short_description": "TXT_KEY_TRAIT_EXILE_SHORT",
+    "max_anarchy": -1,
+    "max_cities": -1,
+    "capital_golden_age_civilizations": {"CIVILIZATION_BANNOR": true, "CIVILIZATION_CALABIM": true, "CIVILIZATION_MALAKIM": true}
   }
 ]
