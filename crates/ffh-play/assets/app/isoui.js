@@ -95,6 +95,7 @@ const ART_ICONS = {
   research_needed: "research_needed", culture: "culture", espionage: "espionage", happy: "happy", unhappy: "unhappy", angrypop: "unhappy",
   healthy: "health", unhealthy: "unhealthy", greatpeople: "greatpeople", strength: "strength", moves: "moves", defense: "defense",
   mana: "mana", golden_age: "goldenage", anarchy: "anarchy", stasis: "stasis", ai_idle: "ai_idle", turn: "endturn", turn_wait: "turn_wait",
+  civic_government: "civics", civic_cultural_values: "culture", civic_labor: "production", civic_economy: "commerce", civic_membership: "diplomacy",
 };
 
 /** The M7 icon standing for a 2D art icon (`icon16/<x>`, 32 px; `icon8/<x>`, 16 px inline), or null.
