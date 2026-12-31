@@ -378,13 +378,13 @@ pub enum Confirm {
     RaidCap { wars: Vec<(TeamId, i32)>, lines: Vec<String>, standing: Vec<String> },
     /// Not in C++ (docs/RAIDS.md, 13.14): the move or attack goes onto `city` of `team`, in a raid
     /// war with the human, which no raid attacks: resend with `declare_war: true` (the raid war
-    /// becomes a war, then the order goes on). `text`: `Attacking Vallus declares war on the
-    /// Bannor. A raid attacks no city.`
+    /// becomes a war, then the order goes on). `text`: `You are in a raid war with the
+    /// Bannor. Attacking Vallus turns it into a full war.`
     RaidCity { team: TeamId, city: CityId, text: String, standing: Vec<String> },
     /// Not in C++ (docs/RAIDS.md, 13.14): the Pillage is of a Trading Post of `team`, in a raid war
     /// with the human: resend the `mission` with `declare_war: true` (the
-    /// raid war becomes a war, then the pillage goes on). `text`: `Pillaging here declares war on
-    /// the Bannor. A raid pillages no Trading Post.`
+    /// raid war becomes a war, then the pillage goes on). `text`: `You are in a raid war with the
+    /// Bannor. Pillaging their Trading Post turns it into a full war.`
     RaidPillage { team: TeamId, text: String, standing: Vec<String> },
 }
 

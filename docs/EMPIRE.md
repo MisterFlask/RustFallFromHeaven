@@ -351,7 +351,7 @@ full):
   declared the war. The player is asked before ending such a turn (`Declare war`, `Cancel`).
 - **The orders a raid war does not allow** are attacking, entering or bombarding a city of the
   other side, and pillaging its Trading Post. Each is offered and says that it declares war; giving it
-  asks (`Declare war`, `Cancel`), and on yes the raid war becomes a war and the order is carried
+  asks (`Escalate to full war`, `Cancel`), and on yes the raid war becomes a war and the order is carried
   out. The question is asked only when the raid war is all that stands in the order's way.
   With no moves left a Bombard is shown disabled
   with `has no moves left.`, where a war takes the order and carries it out next turn: here a

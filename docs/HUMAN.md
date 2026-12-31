@@ -1591,21 +1591,19 @@ the Calabim: 3 squads on their land (a raid allows 2).`, **Declare war** (resend
 `declare_war: true`; the rules make it a war at the turn's end) or **Cancel**; the End turn
 button's tooltip says the same lines while the count is over (`pending.raid_cap`). No automatic end
 of turn exists: the AutoMoves rule never ends a human's turn. **A move, a go-to or an attack onto a
-city of the other side** asks (`confirm raid_city`): `Attacking Prespur declares war on the
-Calabim. A raid attacks no city.`; **Declare war** resends the order with `declare_war: true`: the
+city of the other side** asks (`confirm raid_city`): `You are in a raid war with the Calabim. Attacking Prespur turns it into a full war.`; **Escalate to full war** resends the order with `declare_war: true`: the
 raid war becomes a war (`team_declare_war`), then the order goes on; a go-to `mission` that carries
 `declare_war` is taken as that `move`. A **Bombard** whose only city in
 reach is theirs is offered enabled when the raid war alone refuses it, with the line `Declares
 war on the Calabim.` as a warning in the tooltip (the action's `help`, and `war`: the team);
 disabled with the reason when the declaration itself is refused. The `mission` asks (`mission`
 takes `declare_war` as `move` does: absent asks, `true` declares war then gives the order, `false`
-does nothing): `confirm raid_city {team, city, text}` (`Bombarding
-Prespur declares war on the Calabim. A raid attacks no city.`); the client resends the command with
-`declare_war: true` on **Declare war**. Where anything else refuses too (no moves left), no question
+does nothing): `confirm raid_city {team, city, text}` (`You are in a raid war with the Calabim. Bombarding Prespur turns it into a full war.`); the client resends the command with
+`declare_war: true` on **Escalate to full war**. Where anything else refuses too (no moves left), no question
 is asked: the order is refused, shown disabled with `Axeman has no moves left.` when no moves are
 left (with moves it asks). A strike whose only target is such a city is shown disabled with
 `A raid attacks no city.`. A **Pillage** of a Trading Post of theirs works the same, with
-`confirm raid_pillage {team, text}` (`Pillaging here declares war on the Calabim. A raid pillages no Trading Post.`).
+`confirm raid_pillage {team, text}` (`You are in a raid war with the Calabim. Pillaging their Trading Post turns it into a full war.`).
 **Messages**: the rules' lines reach both sides' logs as a war declaration's do
 (the declaration, the escalation, the cap's, the quiet end's with its truce, the treaty's); a raid
 war an AI declares on you opens its leader's declaration with `Raid war declared on you.` (the chip

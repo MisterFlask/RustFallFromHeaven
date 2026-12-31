@@ -207,8 +207,8 @@ async function answerConfirm(c, confirm) {
       // An order the raid war refuses (docs/RAIDS.md, 13.14): onto a city of its other side, a
       // Bombard of one, a Pillage of a Trading Post of its.
       const body = [h("p.raid-city", confirm.text), ...warLines(confirm, ["KEYWORD_RAID_WAR"])];
-      const v = await ask("Declare war?", body, [
-        { label: "Declare war", value: true, primary: true, danger: true },
+      const v = await ask("Escalate to full war?", body, [
+        { label: "Escalate to full war", value: true, primary: true, danger: true },
         { label: "Cancel", value: null },
       ]);
       return v ? answerYes(c, confirm) : null;

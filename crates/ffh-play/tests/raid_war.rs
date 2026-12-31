@@ -225,7 +225,7 @@ fn an_order_onto_a_city_of_the_raid_war_asks_then_declares_war_and_goes_on() {
     let city: CityId = st.req("city").unwrap();
     let (cx, cy): (i32, i32) = (st.req("cx").unwrap(), st.req("cy").unwrap());
     let armies: Vec<ArmyId> = st.req("armies").unwrap();
-    let want = format!("Attacking {} declares war on {}. A raid attacks no city.", view::city_name(&s.g, city), the(&s, them));
+    let want = format!("You are in a raid war with {}. Attacking {} turns it into a full war.", the(&s, them), view::city_name(&s.g, city));
     assert!(!restates(&s.g, &want));
     let units: Vec<UnitId> = army_units(&st, 1);
     // A move, a go-to mission and an attack each ask.
@@ -317,7 +317,7 @@ fn a_pillage_asks_then_declares_war_and_pillages() {
     let plot = army_plot(&s, &st, 1);
     let post = Some(s.g.d.t::<ImprovementType>("IMPROVEMENT_TRADING_POST"));
     assert_eq!(s.g.map.plots[plot].improvement_type, post);
-    let want = format!("Pillaging here declares war on {}. A raid pillages no Trading Post.", the(&s, them));
+    let want = format!("You are in a raid war with {}. Pillaging their Trading Post turns it into a full war.", the(&s, them));
     assert!(!restates(&s.g, &want));
     match s.execute(&mission(&units, MissionType::MISSION_PILLAGE, None)) {
         Ok(CmdOk::NeedsConfirm(Confirm::RaidPillage { team, text: t, standing })) => {
@@ -393,7 +393,7 @@ fn a_bombard_asks_then_declares_war_and_bombards() {
     let city: CityId = st.req("city").unwrap();
     let units: Vec<UnitId> = army_units(&st, 0);
     let cat = units[2];
-    let want = format!("Bombarding {} declares war on {}. A raid attacks no city.", view::city_name(&s.g, city), the(&s, them));
+    let want = format!("You are in a raid war with {}. Bombarding {} turns it into a full war.", the(&s, them), view::city_name(&s.g, city));
     assert!(!restates(&s.g, &want));
     match s.execute(&mission(&units, MissionType::MISSION_BOMBARD, None)) {
         Ok(CmdOk::NeedsConfirm(Confirm::RaidCity { team, city: c, text: t, .. })) => {

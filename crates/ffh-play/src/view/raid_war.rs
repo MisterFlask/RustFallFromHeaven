@@ -126,22 +126,27 @@ pub fn declare(g: &Game, h: PlayerId, t: TeamId) -> Json {
     }
 }
 
+/// The question of an order that `doing` names, which the raid war with team `t` does not allow.
+fn escalates(g: &Game, t: TeamId, doing: &str) -> String {
+    format!("You are in a raid war with {}. {doing} turns it into a full war.", the(g, t))
+}
+
 /// The question of an attack or a move onto city `c` of team `t`, in a raid war with the human:
-/// `Attacking Vallus declares war on the Bannor. A raid attacks no city.`
+/// `You are in a raid war with the Bannor. Attacking Vallus turns it into a full war.`
 pub fn city_attack_text(g: &Game, c: CityId, t: TeamId) -> String {
-    format!("Attacking {} declares war on {}. {}", crate::view::city_name(g, c), the(g, t), ffh_core::raid_war::RAID_NO_CITY)
+    escalates(g, t, &format!("Attacking {}", crate::view::city_name(g, c)))
 }
 
-/// The question of a Pillage on the land of team `t`, in a raid war with the human: `Pillaging
-/// here declares war on the Bannor. A raid pillages no Trading Post.`
+/// The question of a Pillage on the land of team `t`, in a raid war with the human: `You are
+/// in a raid war with the Bannor. Pillaging their Trading Post turns it into a full war.`
 pub fn pillage_text(g: &Game, t: TeamId) -> String {
-    format!("Pillaging here declares war on {}. {}", the(g, t), ffh_core::raid_war::RAID_NO_PILLAGE)
+    escalates(g, t, "Pillaging their Trading Post")
 }
 
-/// The question of a Bombard of city `c` of team `t`, in a raid war with the human: `Bombarding
-/// Vallus declares war on the Bannor. A raid attacks no city.`
+/// The question of a Bombard of city `c` of team `t`, in a raid war with the human: `You are
+/// in a raid war with the Bannor. Bombarding Vallus turns it into a full war.`
 pub fn bombard_text(g: &Game, c: CityId, t: TeamId) -> String {
-    format!("Bombarding {} declares war on {}. {}", crate::view::city_name(g, c), the(g, t), ffh_core::raid_war::RAID_NO_CITY)
+    escalates(g, t, &format!("Bombarding {}", crate::view::city_name(g, c)))
 }
 
 /// The unit action's line when the order declares war on team `t`: `Declares war on the Bannor.`

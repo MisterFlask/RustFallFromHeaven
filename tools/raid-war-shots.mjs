@@ -200,19 +200,19 @@ async function shotsOn(browser, bin, saves) {
         await sleep(600);
         await page.evaluate(() => document.getElementById("shot-modal")?.removeAttribute("id"));
       };
-      await ask(pillage, /Pillaging here declares war on/, "pillage-ask.png");
+      await ask(pillage, /Pillaging .* turns it into a full war/, "pillage-ask.png");
       await selectUnits(page, st.units.slice(0, 3));
       const bombard = '#unit-panel button.action[data-kind="mission"][data-type="MISSION_BOMBARD"]:not([disabled])';
       await until(() => page.evaluate((s) => !!document.querySelector(s), bombard), "the bombard order, enabled", 20000);
-      await ask(bombard, /Bombarding .* declares war on/, "bombard-ask.png");
+      await ask(bombard, /Bombarding .* turns it into a full war/, "bombard-ask.png");
     }
     if (want("city")) {
       await selectUnits(page, st.units.slice(3, 6));
       await page.evaluate(([x, y]) => void window.ffh.units.moveTo(x, y), [st.cx, st.cy]);
-      await until(() => page.evaluate(() => [...document.querySelectorAll("#modals .modal")].some((m) => /A raid attacks no city\./.test(m.textContent))), "the city's question", 30000);
+      await until(() => page.evaluate(() => [...document.querySelectorAll("#modals .modal")].some((m) => /Attacking .* turns it into a full war/.test(m.textContent))), "the city's question", 30000);
       await sleep(600);
       await page.evaluate(() => {
-        const m = [...document.querySelectorAll("#modals .modal")].find((m) => /A raid attacks no city\./.test(m.textContent));
+        const m = [...document.querySelectorAll("#modals .modal")].find((m) => /Attacking .* turns it into a full war/.test(m.textContent));
         m.id = "shot-modal";
       });
       await crop(page, ["#shot-modal"], "city-attack.png", { maxW: 760 });

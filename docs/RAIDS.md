@@ -758,8 +758,8 @@ protocol in docs/HUMAN.md, "Raid wars"; shots in `docs/shots/raid-war/`, made by
   moves groups, never ends the turn), so the command is the one path.
 - **An order onto a city of the other side**: `move`, a `mission` MOVE_TO and `engage` onto a plot
   holding a city of the other side (revealed, not under false colours) answer `confirm raid_city
-  {team, city, text}`: `Attacking Prespur declares war on the Calabim. A raid attacks no city.`
-  Buttons `Declare war` (the order resent with `declare_war: true`: `team_declare_war` escalates the
+  {team, city, text}`: `You are in a raid war with the Calabim. Attacking Prespur turns it into a full war.`
+  Buttons `Escalate to full war` (the order resent with `declare_war: true`: `team_declare_war` escalates the
   raid war, then the move or the engagement goes on; a go-to resent with `declare_war` is taken as
   the move it is) and `Cancel`. A refused declaration is the refusal.
 - **Bombard** (2026-11-29; the owner's words that day: "Don't refuse to pillage or whatever, just say that doing this
@@ -768,14 +768,13 @@ protocol in docs/HUMAN.md, "Raid wars"; shots in `docs/shots/raid-war/`, made by
   nothing) is offered enabled, with the line `Declares war on the Calabim.` (the action's `help`, drawn as a
   warning line in its tooltip and the card's description box) and `war` (the team); disabled with
   `war_refusal_text` when the declaration itself is refused. The `mission` answers `confirm raid_city {team, city,
-  text}`: `Bombarding Prespur declares war on the Calabim. A raid attacks no city.` Buttons `Declare war` (the
+  text}`: `You are in a raid war with the Calabim. Bombarding Prespur turns it into a full war.` Buttons `Escalate to full war` (the
   mission resent with `declare_war: true`: `team_declare_war`, then the mission if it can start) and `Cancel`
   (`declare_war: false`: nothing). A question is asked only where the raid war is all that refuses: with no moves or
   no attack left, in boats or as cargo the ordinary refusal stands, and no war is declared, so a yes never
   declares war and then fails to give the order.
 - **Pillage** of a Trading Post of the other side works as the Bombard does (`unit_pillage_asks_war`): offered with the
-  same line, it asks `confirm raid_pillage {team, text}`: `Pillaging here declares war on the Calabim. A raid pillages
-  no Trading Post.`
+  same line, it asks `confirm raid_pillage {team, text}`: `You are in a raid war with the Calabim. Pillaging their Trading Post turns it into a full war.`
 - **Refused orders**: a Pillage or a Bombard the raid war refuses where no question can be asked
   because the unit has no moves left is shown disabled with `Axeman has no moves left.`
   (`view::raid_war::refusal_shown`: with moves the order asks, so the moves are the reason told
