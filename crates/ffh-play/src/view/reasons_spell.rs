@@ -171,7 +171,7 @@ fn sought_text(g: &Game, s: Sought) -> String {
         Sought::Equipment => "Requires equipment of another team on the plot.".to_string(),
         Sought::Holder(Some(p)) => format!("Requires a unit of yours with {} on the plot.", display(d, p)),
         Sought::Holder(None) => "Requires a unit of yours with the equipment on the plot.".to_string(),
-        Sought::TauntTarget(n) => format!("Requires a living unit at war with you {}, of the same domain, that can attack this plot (a raid attacks no city).", within(n)),
+        Sought::TauntTarget(n) => format!("Requires a living unit at war with you {}, of the same domain, that can attack this plot (cities can't be attacked in a raid war).", within(n)),
         Sought::SphereToTeach => "Requires a sphere of the first rank to teach.".to_string(),
         Sought::Learner => "Requires a living unit of yours on the plot, not an animal or a bird, that lacks one of your spheres.".to_string(),
         Sought::RepairTarget(c1, c2, p) => format!("Requires a damaged unit on the plot: {}, {}, or a unit with {}.", display(d, c1), display(d, c2), display(d, p)),
@@ -623,7 +623,7 @@ mod tests {
         let g = game();
         let d = g.d;
         let taunt = sought_text(&g, Sought::TauntTarget(1));
-        assert!(taunt.contains("living unit at war with you within 1 plot") && taunt.contains("a raid attacks no city"), "{taunt}");
+        assert!(taunt.contains("living unit at war with you within 1 plot") && taunt.contains("cities can't be attacked in a raid war"), "{taunt}");
         // `req_domination` skips city guards; the spell's help says so too (F1888).
         let domination = sought_text(&g, Sought::Resistible(1, 95));
         assert_eq!(domination, "Requires a living unit at war with you within 1 plot that is not a city guard, with a resist chance of at most 95%.");

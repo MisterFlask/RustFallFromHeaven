@@ -2585,7 +2585,7 @@ export function renderPanel() {
   if (grp?.missions?.length && !wpLine) status.push(h("div.dim", `Orders: ${grp.missions.map((m) => dname("MissionType", m.m)).join(", ")}`));
   // (A city's guards, docs/SIEGES.md, are never ready and never busy: they take no orders.)
   const guardsOnly = S.sel.units.length > 0 && S.sel.units.every((id) => S.units.get(id)?.guard);
-  if (guardsOnly) status.push(h("div.dim", "City guards take no orders."));
+  if (guardsOnly) status.push(h("div.dim", "City guards can't be given orders."));
   else if (grp && !grp.ready) status.push(h("div.dim", grp.busy ? "Busy" : "Done for this turn"));
   const actions = [];
   if (r?.error) actions.push(h("p.warn", r.error));

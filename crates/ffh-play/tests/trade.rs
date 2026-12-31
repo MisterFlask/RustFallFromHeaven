@@ -110,7 +110,7 @@ fn establish_from_the_unit_panel_through_the_dialog() {
     // Now in a route: no Establish action, no orders, the panel says why.
     let g = view::units::group(&Viewer::new(&s.g, s.human, false), &[u]).unwrap();
     assert!(arr(&g, "actions").is_empty());
-    assert_eq!(text(&g, "in_route"), "A caravan in a route takes no orders.");
+    assert_eq!(text(&g, "in_route"), "A caravan on a route can't be given orders.");
     let panel = view::units::unit_details(&Viewer::new(&s.g, s.human, false), u);
     let lines: Vec<String> = arr(panel.get("trade").unwrap(), "lines").iter().map(|l| l.as_str().unwrap().to_string()).collect();
     assert_eq!(lines[0], format!("Route: {} to {}.", view::city_name(&s.g, capital), view::city_name(&s.g, port)));
@@ -133,7 +133,7 @@ fn establish_and_dissolve_are_refused_with_the_rules_reasons() {
     let fur = s.g.d.t::<BonusType>("BONUS_FUR");
     assert_eq!(refused(s.execute(&Command::EstablishRoute { unit: u, city: far, cargo: [Some(fur), Some(fur)] })), "The two caravans carry different resources.");
     let port: CityId = st.req("port").unwrap();
-    assert_eq!(refused(s.execute(&Command::EstablishRoute { unit: u, city: port, cargo: [Some(fur), None] })), "A domestic route carries no cargo.");
+    assert_eq!(refused(s.execute(&Command::EstablishRoute { unit: u, city: port, cargo: [Some(fur), None] })), "Domestic routes don't carry cargo.");
     let j = Json::parse(&format!(r#"{{"c":"establish_route","unit":{},"city":{}}}"#, u.0, far.0)).unwrap();
     assert_eq!(Command::from_json(s.g.d, &j).unwrap(), est(u, far));
     let bad = Json::parse(&format!(r#"{{"c":"establish_route","unit":{},"city":{},"cargo":[null]}}"#, u.0, far.0)).unwrap();

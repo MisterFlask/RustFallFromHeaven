@@ -69,14 +69,14 @@ pub fn improvement_refusal_text(g: &Game, plot: PlotIdx, imp: ImprovementType, r
     match r {
         ImprovementRefusal::City => "No improvement in a city.".to_string(),
         ImprovementRefusal::Unimprovable => match g.map.plots[plot].terrain_type.filter(|_| !g.map.plots[plot].sea_ice) {
-            Some(t) => format!("{} takes no improvement.", display(d, t)),
+            Some(t) => format!("{} can't be improved.", display(d, t)),
             None => "Nothing is built on Sea Ice.".to_string(),
         },
         ImprovementRefusal::Impassable => "No improvement on an impassable plot.".to_string(),
         ImprovementRefusal::Peak => format!("{i} goes on a peak."),
         ImprovementRefusal::OnWater => format!("{i} goes on water."),
         ImprovementRefusal::OnLand => format!("{i} goes on land."),
-        ImprovementRefusal::Feature(f) => format!("{} takes no improvement.", display(d, f)),
+        ImprovementRefusal::Feature(f) => format!("{} can't be improved.", display(d, f)),
         ImprovementRefusal::FreshWater => format!("{i} is not built next to fresh water."),
         ImprovementRefusal::Flatlands => format!("{i} requires flatlands."),
         ImprovementRefusal::NeedsFeature => format!("{i} requires a feature on the plot."),
@@ -127,7 +127,7 @@ pub fn plot_build_refusal_text(g: &Game, plot: PlotIdx, build: BuildType, r: Plo
             if info.improvement.is_none() && info.route.is_none() && !features.is_empty() {
                 format!("Requires {} on the plot.", or_list(&features))
             } else {
-                format!("{} does nothing on this plot.", build_label(d, build))
+                format!("{} has no effect on this tile.", build_label(d, build))
             }
         }
     }
@@ -144,7 +144,7 @@ pub fn build_refusal_text(g: &Game, u: UnitId, plot: PlotIdx, build: BuildType, 
         BuildRefusal::FeatureTech(f, t) => format!("Removing {} requires {}.", display(d, f), display(d, t)),
         BuildRefusal::Gold { have, need } => gold_line(have, need),
         BuildRefusal::Domain => format!("{name} cannot build from this plot."),
-        BuildRefusal::AutomatedFort => "Automated units build no forts.".to_string(),
+        BuildRefusal::AutomatedFort => "Automated units can't build forts.".to_string(),
     }
 }
 
@@ -168,14 +168,14 @@ pub fn mission_refusal_text(g: &Game, u: UnitId, plot: PlotIdx, target: Option<U
         MissionRefusal::NotFortifyable => format!("{name} does not fortify."),
         MissionRefusal::InBoats => "Not in boats.".to_string(),
         MissionRefusal::NotHurt => format!("{name} is not hurt."),
-        MissionRefusal::NoHeal => format!("{name} heals nothing here."),
+        MissionRefusal::NoHeal => format!("{name} can't heal here."),
         MissionRefusal::CannotDefend => format!("{name} cannot defend."),
         MissionRefusal::NoBombard => format!("{name} does not bombard."),
         MissionRefusal::NoAttackLeft => format!("{name} has no attack left this turn."),
         MissionRefusal::Attacked => format!("{name} has attacked this turn."),
         MissionRefusal::Cargo => format!("{name} is loaded on a transport."),
         MissionRefusal::NoBombardTarget => "No city with a guard or a soldier to bombard in reach.".to_string(),
-        MissionRefusal::Air => "Air units make no range attack.".to_string(),
+        MissionRefusal::Air => "Air units can't make ranged attacks.".to_string(),
         MissionRefusal::NoRange => format!("{name} has no range."),
         MissionRefusal::NoStrength => format!("{name} has no ranged strength."),
         MissionRefusal::CannotFight => format!("{name} cannot fight."),
@@ -212,7 +212,7 @@ pub fn mission_refusal_text(g: &Game, u: UnitId, plot: PlotIdx, target: Option<U
         MissionRefusal::Gold { have, need } => gold_line(have, need),
         MissionRefusal::NoSpecialist => "No specialist given.".to_string(),
         MissionRefusal::NotGreatPerson(s) => format!("{name} does not join a city as {}.", display(d, s)),
-        MissionRefusal::CityCannotJoin => "The city takes no one.".to_string(),
+        MissionRefusal::CityCannotJoin => format!("{name} can't join this city."),
         MissionRefusal::NoBuilding => "No building given.".to_string(),
         MissionRefusal::HasBuilding(b) => format!("{} is in the city already.", display(d, b)),
         MissionRefusal::NotConstructor(b) => format!("{name} does not build {}.", display(d, b)),
@@ -221,14 +221,14 @@ pub fn mission_refusal_text(g: &Game, u: UnitId, plot: PlotIdx, target: Option<U
             None => "Requires a city on the plot.".to_string(),
         },
         MissionRefusal::NoDiscoveryTech => format!("No tech for {name} to add research to."),
-        MissionRefusal::NoResearch => format!("{name} adds no research."),
-        MissionRefusal::NoHurry => format!("{name} adds no production here."),
+        MissionRefusal::NoResearch => format!("{name} can't add research."),
+        MissionRefusal::NoHurry => format!("{name} can't add production here."),
         MissionRefusal::OneTurnLeft => "The build finishes next turn.".to_string(),
         MissionRefusal::HurryOnly => "Only a building or a ritual is hurried.".to_string(),
-        MissionRefusal::NoTradeGold => "The trade mission pays no gold here.".to_string(),
+        MissionRefusal::NoTradeGold => "The trade mission doesn't pay gold here.".to_string(),
         MissionRefusal::OwnTeamCity => "Trade missions go to a city of another team.".to_string(),
-        MissionRefusal::NoCulture => format!("{name} makes no culture."),
-        MissionRefusal::NotGoldenAge => format!("{name} starts no golden age."),
+        MissionRefusal::NoCulture => format!("{name} can't create culture."),
+        MissionRefusal::NotGoldenAge => format!("{name} can't start a golden age."),
         MissionRefusal::GoldenAgeUnits { need, have } => format!("Great people of different kinds ready: {have} of {need}."),
         MissionRefusal::NoneToLead => "No unit of yours on the plot can be led.".to_string(),
         MissionRefusal::Lead(r) => match target {
@@ -321,7 +321,7 @@ pub fn automate_refusal_text(g: &Game, u: UnitId, r: AutomateRefusal) -> String 
         AutomateRefusal::NotGroupHead => "Only the head of a group is automated.".to_string(),
         AutomateRefusal::WorkersAutomated(civic) => g.workers_automated_text(civic),
         AutomateRefusal::NotWorker => format!("{name} does not improve the land."),
-        AutomateRefusal::NoRoute => format!("{name} builds no route."),
+        AutomateRefusal::NoRoute => format!("{name} can't build routes."),
         AutomateRefusal::Explore => format!("{name} does not explore."),
         AutomateRefusal::AirRecon => format!("{name} cannot recon."),
         AutomateRefusal::NotMissionary => "Only a missionary spreads its religion by itself.".to_string(),
@@ -342,7 +342,7 @@ pub fn gift_refusal_text(g: &Game, u: UnitId, r: GiftRefusal) -> String {
         GiftRefusal::Transport => "The transport is not of the receiver's team.".to_string(),
         GiftRefusal::ClassMaxed => "The receiver is at the limit of the unit's class.".to_string(),
         GiftRefusal::NotAccepted => "The receiver does not accept it.".to_string(),
-        GiftRefusal::TempPlayer => "A temporary player gifts nothing.".to_string(),
+        GiftRefusal::TempPlayer => "A temporary player can't give gifts.".to_string(),
         GiftRefusal::War => "At war with the receiver.".to_string(),
     }
 }
@@ -379,7 +379,7 @@ pub fn scrap_refusal_text(r: ScrapRefusal) -> String {
     match r {
         ScrapRefusal::Fighting => "A battle is under way on the plot.".to_string(),
         ScrapRefusal::CityGuard => "City guards cannot be disbanded.".to_string(),
-        ScrapRefusal::TempPlayer => "A temporary player disbands nothing.".to_string(),
+        ScrapRefusal::TempPlayer => "A temporary player can't disband units.".to_string(),
         ScrapRefusal::Equipment => "Equipment is not disbanded.".to_string(),
     }
 }

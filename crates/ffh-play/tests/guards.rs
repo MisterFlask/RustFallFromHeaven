@@ -130,11 +130,11 @@ fn guards_take_no_orders_and_say_why() {
     assert_eq!(r(CommandType::COMMAND_DELETE), "City guards cannot be disbanded.");
     assert_eq!(r(CommandType::COMMAND_UPGRADE), "City guards cannot be upgraded.");
     assert_eq!(r(CommandType::COMMAND_LOAD), "City guards cannot move.");
-    assert_eq!(r(CommandType::COMMAND_WAKE), "City guards take no orders.");
+    assert_eq!(r(CommandType::COMMAND_WAKE), "City guards can't be given orders.");
     let plot = g.city_plot(c);
     let m = |mission| ffh_play::view::reasons::mission_refusal(&g, &one, mission, x + 1, y, plot);
     assert_eq!(m(MissionType::MISSION_MOVE_TO), "City guards cannot move.");
-    assert_eq!(m(MissionType::MISSION_FORTIFY), "City guards take no orders.");
+    assert_eq!(m(MissionType::MISSION_FORTIFY), "City guards can't be given orders.");
     // The unit panel offers no order for a selection of guards.
     let v = Viewer::new(&g, H, false);
     assert!(view::units::actions(&v, &guards).is_empty());

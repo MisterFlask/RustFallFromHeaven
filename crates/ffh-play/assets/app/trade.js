@@ -282,7 +282,7 @@ export async function openRefit(unit, route) {
     tag: "refit",
     className: "trade-establish trade-refit",
     help: "trade",
-    body: [h("p.trade-refit-line", f.line), f.why ? h("p.warn", f.why) : null, pick ? pick.el : h("p.dim", "A domestic route carries no cargo.")],
+    body: [h("p.trade-refit-line", f.line), f.why ? h("p.warn", f.why) : null, pick ? pick.el : h("p.dim", "Domestic routes don't carry cargo.")],
     buttons: [
       {
         label: "Refit",

@@ -11,7 +11,7 @@ pub fn city(v: &Viewer, c: CityId) -> Json {
     let counting = g.city_siege_counts(c);
     let (state, label, mut text) = match g.city_siege_state(c) {
         SiegeState::Fed if counting => ("invested", "Invested".into(), "Invested: Hunger from the city's next turn.".into()),
-        SiegeState::Fed => ("relieved", "Open harbour".into(), "Open harbour: investment causes no Hunger.".into()),
+        SiegeState::Fed => ("relieved", "Open harbour".into(), "Open harbour: investment doesn't cause Hunger.".into()),
         SiegeState::Hunger { turn, of } => ("hunger", format!("Hunger {turn}/{of}"), format!("Hunger: turn {turn} of {of}. No healing of any kind.")),
         SiegeState::Starvation => ("starvation", format!("Starvation {turns}"), format!("Starvation: -{}% HP a turn (to {}%), {:+}% damage dealt. No healing of any kind.", g.d.defines.starvation_damage_percent, g.d.defines.starvation_floor_percent, g.d.defines.starvation_damage_dealt_percent)),
     };

@@ -59,7 +59,7 @@ pub(super) fn magic_lines(b: &mut String, d: &GameData, m: &BattleMagic) {
         say(format!("{spell_power:+}% damage of its damage spells, the magic bolt included"));
     }
     if *damage_only {
-        say("it casts no charms, hexes or heals".to_string());
+        say("it can't cast charms, hexes, or heals".to_string());
     }
     if let Some(p) = spell_pattern {
         say(format!("its damage spells, the magic bolt included, hit with the {} pattern", pattern_mark(*p)));

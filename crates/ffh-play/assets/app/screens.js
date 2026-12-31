@@ -118,7 +118,7 @@ export async function openElection(e) {
   const m = openModal({
     title: dname("VoteSourceType", e.source),
     body: [h("p", "As Head Councilor, choose the resolution to put to the vote."), options, err],
-    buttons: [{ label: "Later", value: "later", title: "Answer later (ending the turn without an answer puts no resolution to the vote)" }],
+    buttons: [{ label: "Later", value: "later", title: "Answer later (ending the turn without an answer doesn't put a resolution to the vote)" }],
     tag: "election",
   });
   const r = await m.done;

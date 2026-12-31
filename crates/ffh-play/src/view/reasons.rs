@@ -115,11 +115,11 @@ pub fn convert_refusal_text(g: &Game, r: ConvertRefusal) -> String {
         ConvertRefusal::Barbarian => "The barbarians have no state religion.".to_string(),
         ConvertRefusal::Anarchy(n) => format!("Anarchy: {} left.", turns(n)),
         ConvertRefusal::Timer(n) => format!("Conversion timer: {}.", turns(n)),
-        ConvertRefusal::NoStateReligion => "The civics allow no state religion.".to_string(),
+        ConvertRefusal::NoStateReligion => "The civics don't allow a state religion.".to_string(),
         ConvertRefusal::Already(Some(r)) => format!("{} is the state religion already.", display(d, r)),
         ConvertRefusal::Already(None) => "There is no state religion.".to_string(),
         ConvertRefusal::NotPresent(r) => format!("No city of the team has {}.", display(d, r)),
-        ConvertRefusal::Agnostic => "An agnostic leader adopts no religion.".to_string(),
+        ConvertRefusal::Agnostic => "Agnostic leaders can't adopt a religion.".to_string(),
     }
 }
 
@@ -148,7 +148,7 @@ pub fn war_refusal_text(g: &Game, us: TeamId, other: TeamId, r: WarRefusal) -> S
 pub fn goody_refusal_text(g: &Game, r: GoodyRefusal) -> String {
     match r {
         GoodyRefusal::NoUnit => "needs a unit".to_string(),
-        GoodyRefusal::NoPromotion => "the unit can take no promotion".to_string(),
+        GoodyRefusal::NoPromotion => "the unit can't take a promotion".to_string(),
         GoodyRefusal::TooEarly(n) => format!("after {n} turns of play, now {}", g.elapsed_game_turns),
         GoodyRefusal::NotDamaged(pct) => format!("the unit must have lost {pct}% of its hit points"),
         GoodyRefusal::NoTech => "no tech left to learn".to_string(),
@@ -176,7 +176,7 @@ pub fn ever_research_text(g: &Game, p: PlayerId, tech: TechType, r: EverResearch
             if d.ty::<TechType>("TECH_SEAFARING") == Some(tech) {
                 format!("{t}: for the Lanun only.")
             } else if agnostic {
-                format!("{t}: an agnostic leader researches no religion tech.")
+                format!("{t}: agnostic leaders can't research religion techs.")
             } else {
                 format!("{t}: its religion is off in this game.")
             }
@@ -235,7 +235,7 @@ pub fn spell_refusal_text(g: &Game, u: UnitId, spell: SpellType, r: SpellRefusal
         }
         SpellRefusal::Immobile(n) => format!("{name} is held in place: {}.", turns(n)),
         SpellRefusal::InBoats => "No casting in boats.".to_string(),
-        SpellRefusal::CityGuard => "City guards cast no spells.".to_string(),
+        SpellRefusal::CityGuard => "City guards can't cast spells.".to_string(),
         SpellRefusal::BattleOnly => "Cast in battle only.".to_string(),
         SpellRefusal::Aura => "An aura: never cast; its effect starts each turn.".to_string(),
         SpellRefusal::WonderOnly => "Cast only as an outcome of Wonder.".to_string(),
@@ -368,7 +368,7 @@ pub fn hurry_refusal(g: &Game, c: CityId, hurry: HurryType) -> Option<String> {
         return Some(format!("Population to spend: {pop}, at most {max} (half of {}).", city.population));
     }
     if city.outpost {
-        return Some("An outpost hurries nothing.".to_string());
+        return Some("Outposts can't hurry production.".to_string());
     }
     None
 }
@@ -392,7 +392,7 @@ pub fn draft_reason(g: &Game, c: CityId, reason: ffh_core::city::draft::DraftRef
         }
         Population(min) => format!("Requires population {min}. The city has {}.", city.population),
         Culture(have) => format!("Your culture in the city: {have}% of the {}% the draft needs.", d.defines.conscript_min_culture_percent),
-        Outpost => "An outpost drafts nothing.".into(),
+        Outpost => "Outposts can't draft units.".into(),
         NoUnit => "No unit to draft.".into(),
         InvalidUnit => "That unit cannot be drafted here.".into(),
     }
@@ -423,7 +423,7 @@ pub fn found_refusal_text(g: &Game, u: UnitId, r: FoundRefusal) -> String {
         FoundRefusal::Permanent(i) => format!("No city on {}.", display(d, i)),
         FoundRefusal::Mana(b) => format!("No city on {}.", display(d, b)),
         FoundRefusal::Enemy => "An enemy unit is in view on the plot.".to_string(),
-        FoundRefusal::NotFounder => format!("{} founds no city.", unit_label(g, u)),
+        FoundRefusal::NotFounder => format!("{} can't found cities.", unit_label(g, u)),
         FoundRefusal::InBoats => "Not from boats.".to_string(),
         FoundRefusal::Disabled => "No city can be founded on this plot.".to_string(),
         FoundRefusal::HasCast => format!("{} has cast this turn.", unit_label(g, u)),
@@ -464,7 +464,7 @@ pub fn mission_refusal(g: &Game, units: &[UnitId], mission: MissionType, data1: 
     if units.iter().any(|&x| g.unit_is_city_guard(x)) {
         return match mission {
             MissionType::MISSION_MOVE_TO | MissionType::MISSION_ROUTE_TO | MissionType::MISSION_MOVE_TO_UNIT => crate::command::GUARD_NO_MOVE.to_string(),
-            _ => "City guards take no orders.".to_string(),
+            _ => "City guards can't be given orders.".to_string(),
         };
     }
     let typed = |n: usize| (data1 >= 0 && (data1 as usize) < n).then_some(data1 as usize);
@@ -517,7 +517,7 @@ pub fn command_refusal(g: &Game, units: &[UnitId], command: CommandType, data1: 
             CommandType::COMMAND_DELETE => "City guards cannot be disbanded.",
             CommandType::COMMAND_UPGRADE => "City guards cannot be upgraded.",
             CommandType::COMMAND_LOAD | CommandType::COMMAND_LOAD_UNIT => crate::command::GUARD_NO_MOVE,
-            _ => "City guards take no orders.",
+            _ => "City guards can't be given orders.",
         }
         .to_string();
     }
@@ -543,10 +543,10 @@ pub fn command_refusal(g: &Game, units: &[UnitId], command: CommandType, data1: 
     };
     let name = unit_label(g, u);
     if g.unit_in_route(u) {
-        return "A caravan of a trade route takes no orders.".to_string();
+        return "A caravan on a trade route can't be given orders.".to_string();
     }
     if g.unit_is_city_guard(u) {
-        return "City guards take no orders.".to_string();
+        return "City guards can't be given orders.".to_string();
     }
     let boats_ok = matches!(
         command,
@@ -605,7 +605,7 @@ pub fn command_refusal(g: &Game, units: &[UnitId], command: CommandType, data1: 
             })
         }
         CommandType::COMMAND_UNLOAD => g.unit_unload_refusal(u).map(|r| o::unload_refusal_text(g, u, r)),
-        CommandType::COMMAND_UNLOAD_ALL => (g.units[u].cargo == 0).then(|| format!("{name} carries no units.")),
+        CommandType::COMMAND_UNLOAD_ALL => (g.units[u].cargo == 0).then(|| format!("{name} isn't carrying any units.")),
         _ => None,
     };
     why.unwrap_or_else(|| format!("{name} cannot {} now.", display(d, command)))

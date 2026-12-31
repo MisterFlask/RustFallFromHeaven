@@ -120,7 +120,7 @@ impl Game {
         }
         let Some(c) = self.army_own_city(a) else { return Some("The group is not in one of your cities.") };
         if self.cities[c].outpost {
-            return Some("An outpost trains no units.");
+            return Some("Outposts can't train units.");
         }
         if self.army_muster_city(a) == Some(c) {
             return None;

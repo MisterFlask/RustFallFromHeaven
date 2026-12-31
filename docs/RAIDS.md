@@ -571,8 +571,7 @@ war.`
 
 Each refusal below applies against the other side.
 
-- **An attack or engagement on a plot that holds a city of the other side.** The refusal is `A
-  raid attacks no city.` (`RAID_NO_CITY`). It applies in:
+- **An attack or engagement on a plot that holds a city of the other side.** The refusal is `You can't attack cities in a raid war.` (`RAID_NO_CITY`). It applies in:
   - `unit_can_move_into` with any `attack` and `declare_war`;
   - `unit_attack` (a forced attack does nothing; Taunt takes no unit so refused for a target);
   - `engage_unit_attack` and `engage` (`Err`);
@@ -580,7 +579,7 @@ Each refusal below applies against the other side.
   - until 2026-11-30, `plot_has_enemy_sentinels` (the city's walls were not attacked); a city's
     guards are units on its plot, so the refusals above cover them.
 - **A bombardment or a ranged or air strike at such a city.** `city_is_bombardable` is false, and
-  `unit_bombard_refusal` gives `MissionRefusal::RaidWarCity` (`A raid attacks no city.`) when only
+  `unit_bombard_refusal` gives `MissionRefusal::RaidWarCity` (`You can't attack cities in a raid war.`) when only
   cities of a raid war are in reach. `unit_air_strike_target` finds no target in the city, and
   `unit_range_strike_at_refusal` gives `RaidWarCity`. `unit_bombard_asks_war(u, plot)` is the city
   the bombard would hit were the unit's raid wars wars, when the raid war is all that refuses it
@@ -657,8 +656,8 @@ with every third team whenever either is in a raid war with it.
 pub enum RaidSide { None, Raider, Raided }             // other()
 pub enum WarKind { Peace, War, Raid }                  // name()
 pub enum RaidWarEnd { Peace, Quiet, Cap, Declared, Eliminated } // name()
-pub const RAID_NO_CITY: &str = "A raid attacks no city.";
-pub const RAID_NO_PILLAGE: &str = "A raid pillages no Trading Post.";
+pub const RAID_NO_CITY: &str = "You can't attack cities in a raid war.";
+pub const RAID_NO_PILLAGE: &str = "You can't pillage Trading Posts in a raid war.";
 
 impl Game {
     pub fn team_war_kind(&self, t: TeamId, other: TeamId) -> WarKind;
@@ -779,8 +778,7 @@ protocol in docs/HUMAN.md, "Raid wars"; shots in `docs/shots/raid-war/`, made by
   because the unit has no moves left is shown disabled with `Axeman has no moves left.`
   (`view::raid_war::refusal_shown`: with moves the order asks, so the moves are the reason told
   **(default)**).
-  A ranged or air strike with no target but such a city in reach is shown disabled with `A raid
-  attacks no city.` and asks nothing **(default)**: no unit in the data can strike (the units with
+  A ranged or air strike with no target but such a city in reach is shown disabled with `You can't attack cities in a raid war.` and asks nothing **(default)**: no unit in the data can strike (the units with
   an air range, the Eye and the Hawk, have no strength; none has an air bomb rate). Nobody gives
   an order in the passive cases (a unit's auto-raze on entering a plot, a forced attack, a unit set
   on a city by a spell, besieging), so they ask nothing and stay refused **(default)**. A Raid order, a field

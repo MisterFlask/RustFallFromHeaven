@@ -582,9 +582,9 @@ fn build(d: &GameData, u: UnitType) -> Built {
     }
     // (The Adventurer and the Manes keep the XP they earn for the unit they become.)
     let career = match (*no_experience, *no_promotions) {
-        (true, true) => "Gains no XP and learns no promotions",
+        (true, true) => "Gains no XP and can't learn promotions",
         (true, false) => "Gains no XP",
-        (false, true) => "Learns no promotions until it upgrades",
+        (false, true) => "Can't learn promotions until it upgrades",
         (false, false) => "",
     };
     if !career.is_empty() {
@@ -806,7 +806,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
     // Trade (docs/TRADE.md, 3.2): the Caravan.
     if d.ty::<UnitType>("UNIT_CARAVAN") == Some(u) {
         b.push_str(NEWLINE);
-        b.push_str("[ICON_BULLET]Establishes a [KW=KEYWORD_ROUTE]route[\\KW] from the city of yours it stands in, to a destination you choose. Takes no orders afterwards.");
+        b.push_str("[ICON_BULLET]Establishes a [KW=KEYWORD_ROUTE]route[\\KW] from the city of yours it stands in, to a destination you choose. Can't be given orders afterwards.");
         b.push_str(NEWLINE);
         b.push_str("[ICON_BULLET]No upkeep. Not an army unit.");
     }

@@ -51,7 +51,7 @@ pub fn plot_event_text(g: &Game, r: PlotEventRefusal) -> String {
 pub fn unit_event_text(g: &Game, r: UnitEventRefusal) -> String {
     let d = g.d;
     match r {
-        UnitEventRefusal::NoPromotion => "The unit can take no promotion.".to_string(),
+        UnitEventRefusal::NoPromotion => "The unit can't take a promotion.".to_string(),
         UnitEventRefusal::HasPromotion(p) => format!("The unit has {} already.", display(d, p)),
         UnitEventRefusal::CannotAttack => "The unit cannot attack.".to_string(),
     }

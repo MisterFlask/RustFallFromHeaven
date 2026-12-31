@@ -149,7 +149,7 @@ pub fn unit_panel(v: &Viewer, u: UnitId) -> Json {
     for a in g.route_slot_escorts(r, slot as u8) {
         lines.push(format!("Escort: {}.", g.armies[a].name));
     }
-    lines.push("A caravan in a route takes no orders.".to_string());
+    lines.push("A caravan on a route can't be given orders.".to_string());
     crate::jobj! { "route" => r, "lines" => lines }
 }
 

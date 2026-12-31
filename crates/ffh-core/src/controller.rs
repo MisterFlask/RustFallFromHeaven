@@ -368,7 +368,7 @@ impl CaptureVassalRefusal {
         match *self {
             CaptureVassalRefusal::Off => "Vassals are switched off in this game.".to_string(),
             CaptureVassalRefusal::NoCivilization => "The city has no civilization to be a vassal of.".to_string(),
-            CaptureVassalRefusal::CrusadeHost => "A crusade Host forms no vassal.".to_string(),
+            CaptureVassalRefusal::CrusadeHost => "Crusade Hosts can't make vassals.".to_string(),
             CaptureVassalRefusal::Recapture => "The city is retaken: nothing is lost.".to_string(),
             CaptureVassalRefusal::HasVassal => "A vassal of that civilization can be given the city.".to_string(),
             CaptureVassalRefusal::Carcosa => "Carcosa cannot be given away.".to_string(),

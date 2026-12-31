@@ -219,7 +219,7 @@ impl RouteRefusal {
             RouteRefusal::NoPath => "No path.".to_string(),
             RouteRefusal::AlreadyLinked => "A route already links these cities.".to_string(),
             RouteRefusal::CargoNotBuilt => "Cargo is not built yet.".to_string(),
-            RouteRefusal::CargoDomestic => "A domestic route carries no cargo.".to_string(),
+            RouteRefusal::CargoDomestic => "Domestic routes don't carry cargo.".to_string(),
             RouteRefusal::CargoNoCopy(b) => format!("No free copy of {} to send.", g.d.text.name(&g.d.bonuses[b].base.description)),
             RouteRefusal::CargoSame => "The two caravans carry different resources.".to_string(),
             RouteRefusal::NotInOrigin => "A refit is ordered in the route's origin.".to_string(),

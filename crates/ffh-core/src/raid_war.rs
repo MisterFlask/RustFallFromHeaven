@@ -100,9 +100,9 @@ impl RaidWarEnd {
 
 /// The refusal of an attack, an engagement, a bombardment or a ranged strike on a city of the
 /// other side of a raid war.
-pub const RAID_NO_CITY: &str = "A raid attacks no city.";
+pub const RAID_NO_CITY: &str = "You can't attack cities in a raid war.";
 /// The refusal of a pillage on the other side's land in a raid war.
-pub const RAID_NO_PILLAGE: &str = "A raid pillages no Trading Post.";
+pub const RAID_NO_PILLAGE: &str = "You can't pillage Trading Posts in a raid war.";
 
 impl Game {
     /// The kind of war between teams `t` and `other`: peace, a war of conquest, or a raid war.

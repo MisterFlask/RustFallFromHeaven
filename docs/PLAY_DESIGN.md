@@ -657,6 +657,10 @@ in clear, idiomatic strategy-game UI English (Civ IV/V, Slay the Spire, Into the
 - **Consistent voice and parallel phrasing:** Prefer active voice, keep verb forms parallel in
   lists (`started, canceled, or completed`, not `begins, is abandoned or completes`), and use the
   Oxford comma.
+- **Put the negative on the verb** (the owner, 2026-12-31): say what the player or unit can't or doesn't do,
+  `You can't attack cities in a raid war.`, `Outposts can't draft units.`; not on the noun after a general
+  subject (`A raid attacks no city.`, `An outpost drafts nothing.`), which reads as a proverb. Set phrases stay:
+  `costs no upkeep`, `takes no damage`, `needs no food`.
 
 ### 4.11 Affordances, not instructions
 

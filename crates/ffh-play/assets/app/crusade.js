@@ -126,7 +126,7 @@ addHelp({
   body: () => [
     h(
       "ul",
-      li("Lending declares no war. Each civilization your lent units fight, and its master, gains a casus belli against you, for a number of turns after the last fight."),
+      li("Lending units doesn't declare war. Each civilization your lent units fight, and its master, gains a casus belli against you, for a number of turns after the last fight."),
       li("You see what your lent units see."),
       li("Lent units join the Host where they stand. They cannot be recalled; when the crusade ends the survivors come home with their experience and promotions. A lent hero who falls escapes home instead of dying."),
       li("Only combat land units can be lent: not summoned units, not units aboard a ship or carrying others."),
@@ -171,7 +171,7 @@ addHelp({
     h(
       "ul",
       li("The units serve a general dedicated to the borrower's war, which neither side controls, until the loan ends. They cannot be recalled, and come home then."),
-      li("Lending declares no war. Each civilization the lent units fight, and its master, gains a casus belli against the lender. The lender sees what they see."),
+      li("Lending units doesn't declare war. Each civilization the lent units fight, and its master, gains a casus belli against the lender. The lender sees what they see."),
       li("The price is the rest of the deal: gold, gold per turn, technologies, resources. Anything paid every turn runs as long as the loan; cancelling it ends the loan."),
       li("A loan also ends early when the borrower makes peace with the enemy, the enemy is gone, or lender and borrower go to war."),
       li("The general's captures go to the borrower. When an AI asks you to lend, your advisor picks the units."),

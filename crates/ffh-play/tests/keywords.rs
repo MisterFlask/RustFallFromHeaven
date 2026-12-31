@@ -66,7 +66,7 @@ const FRAGMENTS: &[(&str, &[&str])] = &[
     // City guards (docs/SIEGES.md).
     ("KEYWORD_GUARD", &["every city has 5 guards", "set by its wall building", "defend when no other squad", "grow with city defence", "returns every 2 turns"]),
     // Mana (docs/PORTING.md, "Mana needs no node").
-    ("KEYWORD_MANA", &["counts for the owner of its plot", "needs no improvement and no route", "its plot takes no improvement"]),
+    ("KEYWORD_MANA", &["counts for the owner of its plot", "needs no improvement and no route", "its plot can't be improved"]),
     // Military State's armies (docs/MUSTER.md, section 5).
     ("KEYWORD_COMMISSION", &["dissolved back into squads at will", "do not count against the soldier allowance", "promoted automatically"]),
     // Auras (docs/PORTING.md, "Spells without micromanagement").

@@ -1602,7 +1602,7 @@ does nothing): `confirm raid_city {team, city, text}` (`You are in a raid war wi
 `declare_war: true` on **Escalate to full war**. Where anything else refuses too (no moves left), no question
 is asked: the order is refused, shown disabled with `Axeman has no moves left.` when no moves are
 left (with moves it asks). A strike whose only target is such a city is shown disabled with
-`A raid attacks no city.`. A **Pillage** of a Trading Post of theirs works the same, with
+`You can't attack cities in a raid war.`. A **Pillage** of a Trading Post of theirs works the same, with
 `confirm raid_pillage {team, text}` (`You are in a raid war with the Calabim. Pillaging their Trading Post turns it into a full war.`).
 **Messages**: the rules' lines reach both sides' logs as a war declaration's do
 (the declaration, the escalation, the cap's, the quiet end's with its truce, the treaty's); a raid
@@ -1679,8 +1679,7 @@ screen over a clear map: the limits line (`Routes: 1 of 2. This city: 0 of 1.`) 
 destination by pay (`Nubia (Calabim). 13 plots. 8.3 a turn. Passes Strait of Lorda: open.`, the
 sea's state as the Sea layer names it); a row under the pointer or the keyboard focus draws its
 path on the map (the preview line, gold); choosing one sends `establish_route`. A caravan in a route
-takes no orders: the unit panel shows its route, its state, `Plunder: 25 gold.` and `A caravan in a
-route takes no orders.`; the plot tooltip of any caravan you see adds `Caravan: Nubia to Thariss.
+takes no orders: the unit panel shows its route, its state, `Plunder: 25 gold.` and `A caravan on a route can't be given orders.`; the plot tooltip of any caravan you see adds `Caravan: Nubia to Thariss.
 Plunder: 42 gold.`; the attack preview on a plot holding caravans adds `Plunder: 18 gold (2
 caravans).`. **The Trade screen** (the menu's Trade, Shift+F5): the limits, one card per route of
 yours (its title, `Open.` or `Closed: no open borders with Calabim.`, `Pay: 2.5 a turn.` with the

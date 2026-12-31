@@ -29,7 +29,7 @@ addHelp({
   group: "Game options",
   title: "Governors",
   body: () => [
-    h("p", "Under City States and Aristocracy every city, the capital included, is run by a governor; adopting one hands every city over. Under any other government a city is run by hand until you hand it to a governor; you take it back at will, city by city, at no cost. Leaving City States or Aristocracy changes no city. A city gained is run by hand."),
+    h("p", "Under City States and Aristocracy every city, the capital included, is run by a governor; adopting one hands every city over. Under any other government a city is run by hand until you hand it to a governor; you take it back at will, city by city, at no cost. Cities stay as they are when you leave City States or Aristocracy. A city gained is run by hand."),
     h("h4", "Governed cities"),
     h(
       "ul",
@@ -317,7 +317,7 @@ export async function pickEmpireItem({ title = null } = {}) {
 
 /** "Warrior · 6 turns" for what a city builds now and would be delayed. */
 function displaced(x) {
-  if (!x.displaces) return h("span.dim", "builds nothing now");
+  if (!x.displaces) return h("span.dim", "not building anything now");
   return h("span", `${orderName(x.displaces.order, x.displaces.type)} +${turns(x.own_turns)}`);
 }
 

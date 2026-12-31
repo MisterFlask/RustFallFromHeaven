@@ -50,7 +50,7 @@ addHelp({
       h(
         "ul",
         h("li", "A Settler founds a city or, by its second action (Found outpost), an outpost. The site: where a city can be founded, next to the ocean, on another landmass than your capital's."),
-        h("li", `An outpost: ${q("outpost_max_pop", (v) => `population ${v} at most`, "a capped population")}; works and owns the 8 plots around it; builds nothing; no governor; no maintenance; not counted as a city for maintenance, civics or the city limit; never a capital. Its land is improved by workers from other cities. A player with outposts only is eliminated. Taken, it stays an outpost.`),
+        h("li", `An outpost: ${q("outpost_max_pop", (v) => `population ${v} at most`, "a capped population")}; works and owns the 8 plots around it; can't build anything; no governor; no maintenance; not counted as a city for maintenance, civics or the city limit; never a capital. Its land is improved by workers from other cities. A player with outposts only is eliminated. Taken, it stays an outpost.`),
         h("li", raiseOutpostLine(d.outpost_raise_cost)),
         h("li", "Its lane: over water in your range to the nearest of your cities that is not an outpost. While the lane is open the outpost's resources reach you and it trades; the Sea layer draws it."),
         h("li", `Cut (it crosses a sea an enemy holds) or no lane: the outpost is off your trade network, and the players holding that sea with ships on Patrol there share ${q("lane_raid_gold", (v) => `${v} gold`, "gold")} a turn. After ${q("lane_starve_turns", (v) => `${v} turns`, "some turns")} it starves: -1 population a turn (to 1), and it is no port.`),
@@ -509,7 +509,7 @@ function specialistSlots(c, task) {
     }
     const name = dname("SpecialistType", s.specialist);
     const slots = [];
-    for (let k = 0; k < s.free; k++) slots.push(h("span.slot.free", { tip: `A free ${name}: takes no citizen.` }, typeIcon("specialist", s.specialist, 16)));
+    for (let k = 0; k < s.free; k++) slots.push(h("span.slot.free", { tip: `A free ${name}: doesn't use a citizen.` }, typeIcon("specialist", s.specialist, 16)));
     for (let k = 0; k < s.count; k++) slots.push(h("button.slot.full", { disabled: !s.minus, "aria-label": s.minus ? `${name}: ${removeHint(c, s)}` : name, title: s.minus ? `${name}: click to ${removeHint(c, s)}` : name, onclick: () => task("TASK_CHANGE_SPECIALIST", s.specialist, -1) }, typeIcon("specialist", s.specialist, 16)));
     const open = unlimited ? 1 : Math.max(0, s.max - s.count);
     for (let k = 0; k < open; k++) slots.push(h("button.slot.open", { disabled: !s.plus, "aria-label": `Make a citizen ${withArticle(name)}`, title: s.plus ? `Click: a citizen becomes ${withArticle(name)}` : `No citizen to spare`, onclick: () => task("TASK_CHANGE_SPECIALIST", s.specialist, 1) }, "+"));
@@ -816,7 +816,7 @@ function summaryRow(c, { prompt = false } = {}) {
     h(
       "div.cs-gauge.production-gauge",
       { tip: prod.current ? `Production: ${prod.rate} a turn; ${prod.stored}/${prod.needed ?? "-"}` : "Nothing is being built" },
-      h("div.cs-top", ic("production", true), h("b.cs-big.prod", String(prod.rate)), h("span.cs-sub", prod.current ? productionName(c) : c.outpost ? "an outpost builds nothing" : prompt ? "a turn" : h("span.bad", "nothing to build"))),
+      h("div.cs-top", ic("production", true), h("b.cs-big.prod", String(prod.rate)), h("span.cs-sub", prod.current ? productionName(c) : c.outpost ? "outposts can't build" : prompt ? "a turn" : h("span.bad", "nothing to build"))),
       prod.current && prod.needed ? h("div.cs-top", barEl(prod.stored / prod.needed, "production", { w: 60, next: (prod.stored + prod.rate) / prod.needed }), h("span.when", c.queue[0]?.turns !== null && c.queue[0]?.turns !== undefined ? `in ${turns(c.queue[0].turns)}` : "")) : null,
     ),
   );
@@ -1248,7 +1248,7 @@ function outpostView(c, reload) {
   return h(
     "div.section.outpost",
     h("h4", "Outpost"),
-    h("p.dim", `Population ${o.max_pop} at most. Builds nothing, no governor, no maintenance. Its resources reach you while its lane is open.`),
+    h("p.dim", `Population ${o.max_pop} at most. Can't build anything, no governor, no maintenance. Its resources reach you while its lane is open.`),
     o.lines.map((line) => h("p.outpost-lane", line)),
     h(
       "button.raise-outpost",

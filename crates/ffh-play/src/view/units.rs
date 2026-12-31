@@ -230,7 +230,7 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
             if let Some(&f) = units.iter().find(|&&u| g.unit_founds_outposts(u)) {
                 let outpost = ffh_core::outposts::FOUND_OUTPOST;
                 let enabled = can(m, outpost, -1, false);
-                let rule = format!("Founds an outpost: on another landmass than your capital's, next to the ocean. Population {} at most, works the 8 plots around it, builds nothing, pays no maintenance; its resources reach you while its lane to a home port is open.", g.d.defines.outpost_max_pop);
+                let rule = format!("Founds an outpost: on another landmass than your capital's, next to the ocean. Population {} at most, works the 8 plots around it, can't build anything, pays no maintenance; its resources reach you while its lane to a home port is open.", g.d.defines.outpost_max_pop);
                 let help = match (enabled, g.unit_found_outpost_refusal(f, plot, false)) {
                     (false, Some(why)) => format!("{rule}[NEWLINE]{why}"),
                     _ => rule,
@@ -1146,7 +1146,7 @@ pub fn group(v: &Viewer, units: &[UnitId]) -> Result<Json, QueryErr> {
         "busy" => selection::is_busy(g, units),
         "actions" => Json::Arr(if units.iter().any(|&u| g.unit_in_route(u)) { Vec::new() } else { actions(v, units) }),
         // Trade (docs/TRADE.md, 4.1): a caravan in a route takes no orders.
-        "in_route" => units.iter().any(|&u| g.unit_in_route(u)).then_some("A caravan in a route takes no orders."),
+        "in_route" => units.iter().any(|&u| g.unit_in_route(u)).then_some("A caravan on a route can't be given orders."),
         // Squads (docs/ENGAGEMENTS.md, "Squads"): the human's squads on the selection's plot, for
         // the squad board (`view::squads::plot_squads`).
         "squads" => crate::view::squads::plot_squads(v, plot, None),

@@ -315,11 +315,11 @@ the living and the full count, each living guard's HP left, the growth, the must
   the city's next turn.`) and `No healing from the city. Guards do not heal or return.` (with an open harbour:
   `City healing and guard muster run at half rate while the harbor stays open.`).
 - **The guards as units**: a unit row's badge `guard`; selected, the card says `Thariss guards ·
-  4 units` and `City guards take no orders.`, and offers no action; the end-turn gate and the
+  4 units` and `City guards can't be given orders.`, and offers no action; the end-turn gate and the
   unit cycle skip them. The Squads dialog shows the guard squad read-only under `Thariss guards`.
   Refusals: `City guards cannot move.`, `City guards cannot be disbanded.`, `City guards cannot
   be upgraded.`, `City guards cannot join a group.`, `City guards hold their own squad.`, `City
-  guards cast no spells.`, `City guards take no orders.`
+  guards can't cast spells.`, `City guards can't be given orders.`
 - **The keyword Guard** (`KEYWORD_GUARD`, data/json/keywords.jsonc), its reminder a line a rule:
   `Every city has a guard squad matching its owner's squad size (up to 5). Their type is set by
   the first of these it has: Living Walls; Walls, a Wall of Stone, or a Free City Charter; a Palace;

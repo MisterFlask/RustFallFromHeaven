@@ -417,7 +417,7 @@ export function specials(f, ground, params = null) {
     notes.push(
       f.spell !== null && f.spell !== undefined
         ? `Casts ${spellName(f.spell)}: a full hit on its target and ${splash !== null ? splashText(splash) : "part of it"} on the target's neighbours. Spells bypass accuracy and use Magic against Magic Defense. Resistance to the damage type reduces the hit.`
-        : `Knows no damage spell, so it casts a magic bolt${bolt !== null ? `: ${bolt}% of a normal hit` : ", weaker than a spell"}. Spells bypass accuracy and use Magic against Magic Defense.`,
+        : `Has no damage spell, so it casts a magic bolt${bolt !== null ? `: ${bolt}% of a normal hit` : ", weaker than a spell"}. Spells bypass accuracy and use Magic against Magic Defense.`,
     );
   }
   if (typeof f.accuracy === "number" && f.accuracy !== 90 && !f.calc?.length) notes.push(`Accuracy ${f.accuracy}: its chance to hit, before the target's evasion.`);
