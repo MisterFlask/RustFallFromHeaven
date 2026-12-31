@@ -173,6 +173,7 @@ pub fn can_start_mission(g: &Game, units: &[UnitId], mission: MissionType, data1
             MissionType::MISSION_BOMBARD => g.unit_can_bombard(u, plot),
             MissionType::MISSION_RANGE_ATTACK => g.unit_can_range_strike_at(u, plot, data1, data2),
             MissionType::MISSION_PLUNDER => g.unit_can_plunder(u, plot, test_visible),
+            MissionType::MISSION_PILLAGE => g.unit_can_pillage(u, plot),
             MissionType::MISSION_SABOTAGE => g.unit_can_sabotage(u, plot, test_visible),
             MissionType::MISSION_DESTROY => g.unit_can_destroy(u, plot, test_visible),
             MissionType::MISSION_STEAL_PLANS => g.unit_can_steal_plans(u, plot, test_visible),

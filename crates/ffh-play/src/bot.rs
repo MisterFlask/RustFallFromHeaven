@@ -338,9 +338,9 @@ impl Bot {
                     },
                     (Confirm::DeclareWar { .. }, Command::Move { units, x, y, append, .. }) => Some(Command::Move { units, x, y, append, declare_war: Some(false), confirm_end_siege: false }),
                     (Confirm::LoadUnit { .. }, _) => None,
-                    // A raid war's question on an order (onto a city, a Bombard): the
+                    // A raid war's question on an order (onto a city, a Pillage, a Bombard): the
                     // bot declares no war it did not plan; the group then skips (no loop).
-                    (Confirm::RaidCity { .. }, _) => None,
+                    (Confirm::RaidCity { .. } | Confirm::RaidPillage { .. }, _) => None,
                     // (The bot ends the turn whatever is open, a raid war's cap included.)
                     (Confirm::EndTurn { .. } | Confirm::RaidCap { .. }, _) => Some(Command::EndTurn { force: true, declare_war: true }),
                     (_, Command::DoCommand { units, command, data1, data2, alt, .. }) => Some(Command::DoCommand { units, command, data1, data2, alt, confirmed: true }),

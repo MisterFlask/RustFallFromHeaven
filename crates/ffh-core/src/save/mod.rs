@@ -326,12 +326,14 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   who study there (`Game::take_civilization_gifts`).
 /// - 122: `Player::sidar` and `City::shades` (`crate::sidar`), empty in an older save: Shades settled
 ///   before it count as great people.
-/// - 123: pillaging is gone: `Unit::pillage_change`, and the mission (`MISSION_GONE_123`), which an
-///   older save's units skip instead.
+/// - 123: pillaging is gone: `Unit::pillage_change`, and the mission, which an
+///   older save's units skipped instead.
+/// - 124: the Pillage mission is back, for Trading Posts, with the number it had
+///   (`MISSION_NOT_IN_123`): only a format 123 save lacks it.
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 123;
+pub const FORMAT_VERSION: u32 = 124;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -453,8 +455,8 @@ const TYPES_NEW_120: [&str; 1] = ["TRAIT_EXILE"];
 /// The types format 121 added (docs/PORTING.md, the Grigori's Adventurers and the Illians' snow).
 const TYPES_NEW_121: [&str; 2] = ["PROMOTION_METTLE", "PROMOTION_WINTERS_WRATH"];
 
-/// The mission format 123 took out, and the number it had: Pillage.
-pub(crate) const MISSION_GONE_123: (usize, &str) = (18, "MISSION_PILLAGE");
+/// The mission format 123 alone lacks: Pillage.
+pub(crate) const MISSION_NOT_IN_123: MissionType = MissionType::MISSION_PILLAGE;
 
 /// The ritual format 107 took out, and the number it had: The Draw.
 const PROJECT_GONE_107: (usize, &str) = (14, "PROJECT_THE_DRAW");
@@ -503,9 +505,9 @@ fn data_fingerprint_at(d: &GameData, version: u32) -> Vec<FingerprintEntry> {
         let names: Vec<_> = d.reg.names_of(&e.0).iter().filter(|n| !added_since(d, n, version)).collect();
         (e.1, e.2) = (names.len() as u32, fnv1a(names.iter().map(|s| s.as_bytes())));
     }
-    for e in v.iter_mut().filter(|e| e.0 == MissionType::CLASS) {
+    for e in v.iter_mut().filter(|e| version == 123 && e.0 == MissionType::CLASS) {
         let mut names: Vec<&str> = d.reg.names_of(&e.0).iter().map(|s| &**s).collect();
-        names.insert(MISSION_GONE_123.0, MISSION_GONE_123.1);
+        names.remove(MISSION_NOT_IN_123.idx());
         (e.1, e.2) = (names.len() as u32, fnv1a(names.iter().map(|s| s.as_bytes())));
     }
     if version >= 107 {
@@ -2201,24 +2203,23 @@ mod tests {
         }
     }
 
-    /// Format 123 took out the Pillage mission: the missions after it move down, and one queued is skipped.
+    /// Format 123 alone lacks the Pillage mission: its later missions move up, an older save's stay.
     #[test]
-    fn a_format_122_save_keeps_its_missions_without_pillage() {
+    fn older_saves_keep_their_missions() {
         let mut g = small_game(5);
         let grp = g.groups.ids()[0];
         let mission = |mission_type| crate::structs::MissionData { mission_type, data1: 3, data2: 4, flags: 0, push_turn: 1 };
         let queue = [MissionType::MISSION_MOVE_TO, MissionType::MISSION_BOMBARD, MissionType::MISSION_SABOTAGE, MissionType::MISSION_BUILD].map(mission);
         g.groups[grp].mission_queue = queue.to_vec();
+        for version in [122, 123] {
+            let old = Game::load(g.d, &legacy_save(&g, version)).expect("an older save loads");
+            assert_eq!(old.groups[grp].mission_queue, queue, "{version}");
+            assert!(old.save() == g.save(), "nothing else changed");
+        }
+        // A Pillage queued before 123 is one again.
+        g.groups[grp].mission_queue = vec![mission(MissionType::MISSION_PILLAGE)];
         let old = Game::load(g.d, &legacy_save(&g, 122)).expect("an older save loads");
-        assert_eq!(old.groups[grp].mission_queue, queue);
-        assert!(old.save() == g.save(), "nothing else changed");
-        // The gone mission itself, as an older save wrote it.
-        let mut w = Writer::new();
-        mission(MissionType::from_usize(MISSION_GONE_123.0)).write(&mut w);
-        let bytes = w.into_bytes();
-        let mut r = Reader::new(&bytes);
-        r.version = 122;
-        assert_eq!(crate::structs::MissionData::read(&mut r).unwrap(), mission(MissionType::MISSION_SKIP));
+        assert_eq!(old.groups[grp].mission_queue, [mission(MissionType::MISSION_PILLAGE)]);
     }
 
     /// Format 122 added the Sidar's mist, their Shades due and a city's settled Shades: none before.
@@ -2344,7 +2345,7 @@ mod tests {
             data_fingerprint(d).into_iter().zip(data_fingerprint_at(d, 109)).filter(|(now, old)| now != old).map(|(now, _)| now.0).collect();
         let mut want = [
             UnitType::CLASS, UnitClassType::CLASS, PromotionType::CLASS, VictoryType::CLASS, KeywordType::CLASS,
-            BuildingType::CLASS, BuildingClassType::CLASS, SpellType::CLASS, TraitType::CLASS, MissionType::CLASS,
+            BuildingType::CLASS, BuildingClassType::CLASS, SpellType::CLASS, TraitType::CLASS,
         ];
         want.sort();
         let mut changed: Vec<&str> = changed.iter().map(|s| s.as_str()).collect();

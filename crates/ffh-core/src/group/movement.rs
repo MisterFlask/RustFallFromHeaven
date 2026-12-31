@@ -254,6 +254,7 @@ impl Game {
                 | MissionType::MISSION_AIRBOMB
                 | MissionType::MISSION_BOMBARD
                 | MissionType::MISSION_RANGE_ATTACK
+                | MissionType::MISSION_PILLAGE
                 | MissionType::MISSION_SABOTAGE
                 | MissionType::MISSION_DESTROY
                 | MissionType::MISSION_STEAL_PLANS

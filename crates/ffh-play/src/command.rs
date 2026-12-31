@@ -34,7 +34,7 @@ pub enum Command {
     /// Right-click move (`selectionListMove`). `declare_war`: `None` asks (DECLAREWARMOVE),
     /// `Some(true)` declares and moves, `Some(false)` is the popup's "no".
     Move { units: Vec<UnitId>, x: i32, y: i32, append: bool, declare_war: Option<bool>, confirm_end_siege: bool },
-    /// `declare_war` answers the raid war's question (docs/RAIDS.md, 13.14: a Bombard
+    /// `declare_war` answers the raid war's question (docs/RAIDS.md, 13.14: a Pillage or a Bombard
     /// the raid war alone refuses, or a go-to onto its city): `None` asks, `Some(true)` declares
     /// war then gives the order, `Some(false)` does nothing. A go-to that carries an answer is the
     /// `move` it is.
@@ -381,6 +381,11 @@ pub enum Confirm {
     /// becomes a war, then the order goes on). `text`: `Attacking Vallus declares war on the
     /// Bannor. A raid attacks no city.`
     RaidCity { team: TeamId, city: CityId, text: String, standing: Vec<String> },
+    /// Not in C++ (docs/RAIDS.md, 13.14): the Pillage is of a Trading Post of `team`, in a raid war
+    /// with the human: resend the `mission` with `declare_war: true` (the
+    /// raid war becomes a war, then the pillage goes on). `text`: `Pillaging here declares war on
+    /// the Bannor. A raid pillages no Trading Post.`
+    RaidPillage { team: TeamId, text: String, standing: Vec<String> },
 }
 
 /// Lines as a JSON array.
@@ -422,6 +427,7 @@ impl Confirm {
                 "standing" => lines_json(standing),
             },
             Confirm::RaidCity { team, city, text, standing } => crate::jobj! { "kind" => "raid_city", "team" => *team, "city" => *city, "text" => text.as_str(), "standing" => lines_json(standing) },
+            Confirm::RaidPillage { team, text, standing } => crate::jobj! { "kind" => "raid_pillage", "team" => *team, "text" => text.as_str(), "standing" => lines_json(standing) },
         }
     }
 }
@@ -1727,7 +1733,7 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
             let plot = mission_plot(g, team, units, *append);
             let mut war = None;
             if !selection::can_start_mission(g, units, *mission, *data1, *data2, plot, false) {
-                // The raid war (docs/RAIDS.md, 13.14): a Bombard it alone refuses
+                // The raid war (docs/RAIDS.md, 13.14): a Pillage or a Bombard it alone refuses
                 // asks to turn it into a war; with the war it goes on.
                 match raid_mission_order(g, h, units, *mission, plot, *declare_war)? {
                     RaidOrder::No => return Err(cannot(crate::view::reasons::mission_refusal(g, units, *mission, *data1, *data2, plot))),
@@ -3054,13 +3060,16 @@ fn raid_city_order(g: &Game, h: PlayerId, units: &[UnitId], plot: PlotIdx, decla
     raid_answer(g, h, team, declare_war, || Confirm::RaidCity { team, city, text: crate::view::raid_war::city_attack_text(g, city, team), standing: crate::view::casus_belli::declare_lines(g, h, team) })
 }
 
-/// A Bombard (`mission`) of `units` of human `h` from `plot` that the rules refuse
+/// A Pillage or a Bombard (`mission`) of `units` of human `h` from `plot` that the rules refuse
 /// (docs/RAIDS.md, 13.14), as `declare_war` answers the raid war's question when the raid war
 /// alone refuses it for one of the units ([`crate::view::raid_war::mission_asks_war`]). A refused
 /// declaration is the refusal.
 fn raid_mission_order(g: &Game, h: PlayerId, units: &[UnitId], mission: MissionType, plot: PlotIdx, declare_war: Option<bool>) -> Result<RaidOrder, CmdErr> {
     let Some((team, city)) = crate::view::raid_war::mission_asks_war(g, units, mission, plot) else { return Ok(RaidOrder::No) };
-    raid_answer(g, h, team, declare_war, || Confirm::RaidCity { team, city, text: crate::view::raid_war::bombard_text(g, city, team), standing: crate::view::casus_belli::declare_lines(g, h, team) })
+    raid_answer(g, h, team, declare_war, || match city {
+        Some(c) => Confirm::RaidCity { team, city: c, text: crate::view::raid_war::bombard_text(g, c, team), standing: crate::view::casus_belli::declare_lines(g, h, team) },
+        None => Confirm::RaidPillage { team, text: crate::view::raid_war::pillage_text(g, team), standing: crate::view::casus_belli::declare_lines(g, h, team) },
+    })
 }
 
 /// The raid war's question on `team` for human `h`, as `declare_war` answers it (`ask`: the

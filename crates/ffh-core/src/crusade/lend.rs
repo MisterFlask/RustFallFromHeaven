@@ -6,7 +6,7 @@
 //!   its strength at handover ([`LentRecord`] on the unit); the Host learns the lender's map. Lent
 //!   units cannot be recalled.
 //! - **No war by lending** (the owner, 2026-12-24): the lender stays at peace with the target.
-//!   Each team its units fight (a battle, a shot, a bombardment, a city taken) holds a
+//!   Each team its units fight (a battle, a shot, a bombardment, a pillage, a city taken) holds a
 //!   casus belli against it (`Game::team_lent_units_fought`, casus_belli.rs).
 //! - **Sight**: what a lent unit sees, its lender's team sees too, beside its Host
 //!   (`Game::plot_change_adjacent_sight`; the record is set through `Game::crusade_set_lent`).

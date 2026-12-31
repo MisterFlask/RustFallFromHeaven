@@ -527,6 +527,9 @@ pub struct ImprovementInfo {
     /// territory, whatever their culture (`claim_range`; 0: no claim). An improvement with a
     /// claim is built only outside all borders, the barbarians' included.
     pub claim_range: i32,
+    /// The most each of a pillage's two gold rolls can give, plus 1 (`pillage_gold`; 0: the Pillage
+    /// order leaves the improvement alone). Only the Trading Post has it (docs/RAIDS.md, section 7).
+    pub pillage_gold: i32,
     /// This game's (docs/RAIDS.md, section 2): fields, an improvement of the land a city works,
     /// which raids take through its city; so is what it grows into
     /// (`field`).
@@ -608,6 +611,7 @@ pub fn read_improvement(rd: &Rd) -> ImprovementInfo {
         improvement_bonus: improvement_bonuses(rd),
         engagement_attacker_first_round_percent: rd.int("engagement_attacker_first_round_percent"),
         claim_range: rd.int("claim_range"),
+        pillage_gold: rd.int("pillage_gold"),
         field: rd.bool("field"),
         min_city_distance: rd.int("min_city_distance"),
         engagement_defense: rd.int("engagement_defense"),

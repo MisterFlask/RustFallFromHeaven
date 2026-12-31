@@ -3,7 +3,7 @@
 //! and its state line, `Declare war` in a raid war, the trade screen's peace, the end-turn
 //! question when the cap would be crossed (on every path: the command forced or not, as the
 //! button and the keys send it), the question of an order onto a city of the other side and the
-//! war it declares, a Bombard offered with the war it declares and its question,
+//! war it declares, Pillage and Bombard offered with the war they declare and their question,
 //! the orders still refused, the messages; on the staged saves (`stage raid-war|
 //! raid-war-on|raid-war-over|raid-war-raided|raid-war-quiet`). Each text exactly as the player
 //! reads it, and none restating the keyword's reminder.
@@ -69,7 +69,7 @@ fn restates(g: &ffh_core::game::Game, t: &str) -> bool {
     let reminder = view::keywords::reminder(g.d, k).to_lowercase();
     let lower = t.to_lowercase();
     let sentences = reminder.lines().flat_map(|l| l.split(". ")).map(|s| s.trim_end_matches('.').to_string()).filter(|s| s.len() > 20);
-    let fragments = ["a limited border conflict", "escalates to full war", "no war weariness", "10-turn truce"].map(String::from);
+    let fragments = ["a limited border conflict", "escalates to full war", "pillages its trading post", "no war weariness", "10-turn truce"].map(String::from);
     sentences.chain(fragments).any(|f| lower.contains(&f))
 }
 
@@ -293,17 +293,47 @@ fn army_plot(s: &Session, st: &Json, i: usize) -> PlotIdx {
 }
 
 #[test]
-fn a_bombard_is_offered_saying_it_declares_war() {
+fn pillage_and_bombard_are_offered_saying_they_declare_war() {
     let (s, st) = staged("raid-war-on");
     let (_, them, _) = teams(&s, &st);
-    let units: Vec<UnitId> = army_units(&st, 0);
     let line = format!("Declares war on {}.", the(&s, them));
     assert!(!restates(&s.g, &line));
-    let a = mission_action(&s, &units, MissionType::MISSION_BOMBARD).expect("the bombard action");
-    assert_eq!(a.get("enabled").and_then(Json::as_bool), Some(true), "{a}");
-    assert_eq!(text(&a, "help"), line);
-    assert_eq!(a.get("war"), Some(&Json::from(them)));
-    assert_eq!(a.get("why"), None, "{a}");
+    // (The second army stands on a Trading Post, the first on a mine.)
+    for (army, m) in [(1, MissionType::MISSION_PILLAGE), (0, MissionType::MISSION_BOMBARD)] {
+        let a = mission_action(&s, &army_units(&st, army), m).unwrap_or_else(|| panic!("the {m:?} action"));
+        assert_eq!(a.get("enabled").and_then(Json::as_bool), Some(true), "{a}");
+        assert_eq!(text(&a, "help"), line);
+        assert_eq!(a.get("war"), Some(&Json::from(them)));
+        assert_eq!(a.get("why"), None, "{a}");
+    }
+    assert!(mission_action(&s, &army_units(&st, 0), MissionType::MISSION_PILLAGE).is_none(), "no pillage of a mine");
+}
+
+#[test]
+fn a_pillage_asks_then_declares_war_and_pillages() {
+    let (mut s, st) = staged("raid-war-on");
+    let (us, them, _) = teams(&s, &st);
+    let units: Vec<UnitId> = army_units(&st, 1);
+    let plot = army_plot(&s, &st, 1);
+    let post = Some(s.g.d.t::<ImprovementType>("IMPROVEMENT_TRADING_POST"));
+    assert_eq!(s.g.map.plots[plot].improvement_type, post);
+    let want = format!("Pillaging here declares war on {}. A raid pillages no Trading Post.", the(&s, them));
+    assert!(!restates(&s.g, &want));
+    match s.execute(&mission(&units, MissionType::MISSION_PILLAGE, None)) {
+        Ok(CmdOk::NeedsConfirm(Confirm::RaidPillage { team, text: t, standing })) => {
+            assert_eq!((team, t.as_str()), (them, want.as_str()));
+            assert_eq!(text(&Confirm::RaidPillage { team, text: t, standing }.to_json(), "kind"), "raid_pillage");
+        }
+        other => panic!("pillage -> {other:?}"),
+    }
+    // No: nothing.
+    assert!(matches!(s.execute(&mission(&units, MissionType::MISSION_PILLAGE, Some(false))), Ok(CmdOk::Applied { .. })));
+    assert!(s.g.team_in_raid_war(us, them));
+    assert_eq!(s.g.map.plots[plot].improvement_type, post);
+    // Yes: a war, and the post is pillaged.
+    assert!(matches!(s.execute(&mission(&units, MissionType::MISSION_PILLAGE, Some(true))), Ok(CmdOk::Applied { .. })));
+    assert!(s.g.team_at_full_war(us, them));
+    assert_eq!(s.g.map.plots[plot].improvement_type, None);
 }
 
 #[test]

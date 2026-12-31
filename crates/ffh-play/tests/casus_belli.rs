@@ -69,7 +69,7 @@ fn restates(g: &ffh_core::game::Game, t: &str) -> Option<String> {
             bad.extend(line.split(". ").map(|s| s.trim_end_matches('.').to_string()).filter(|s| s.len() > 20));
         }
     }
-    bad.extend(["a limited border conflict", "escalates to full war", "no war weariness", "10-turn truce"].map(String::from));
+    bad.extend(["a limited border conflict", "escalates to full war", "pillages its trading post", "no war weariness", "10-turn truce"].map(String::from));
     bad.extend(["a justified cause for war", "your defensive pacts stay intact", "pact partners do not join", "defending side always has"].map(String::from));
     bad.into_iter().find(|f| lower.contains(f.as_str()))
 }

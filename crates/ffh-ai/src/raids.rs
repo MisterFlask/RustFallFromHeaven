@@ -407,6 +407,35 @@ mod tests {
         assert_eq!(g.armies[b].station, Station::Raid(theirs));
     }
 
+    /// A spare stack pillages an enemy's Trading Post near by, and leaves a fort alone.
+    #[test]
+    fn a_spare_stack_pillages_a_trading_post() {
+        let (mut g, theirs) = raid_game();
+        // (Nothing to raid.)
+        g.cities[theirs].raid_stripped = 15;
+        let at = g.map.plot_xy(8, 5).unwrap();
+        for (name, pillaged) in [("IMPROVEMENT_FORT", false), ("IMPROVEMENT_TRADING_POST", true)] {
+            let (_, grp, u) = army(&mut g, "UNIT_AXEMAN", 7, 5, 2);
+            let imp = g.d.t::<ImprovementType>(name);
+            g.plot_set_owner(at, Some(PlayerId(1)), false, false);
+            g.plot_set_improvement_type(at, Some(imp));
+            let mut v = view(&g);
+            assert_eq!(crate::plunder::near(&mut g, &mut v, grp, u), pillaged, "{name}");
+            if g.map.plots[at].improvement_type.is_some() && pillaged {
+                // It arrived without moves: next turn.
+                assert_eq!(g.unit_plot(u), at);
+                for o in g.groups[grp].units.clone() {
+                    g.units[o].moves = 0;
+                }
+                crate::plunder::pillage_here(&mut g, &v, grp);
+            }
+            assert_eq!(g.map.plots[at].improvement_type, (!pillaged).then_some(imp), "{name}");
+            for o in g.players[PlayerId(0)].units.clone() {
+                g.unit_kill(o, false, None);
+            }
+        }
+    }
+
     /// A Host's stack that cannot take the city raids it, and goes on; its besiegers do not.
     #[test]
     fn a_host_beside_a_city_it_cannot_take_raids_it() {

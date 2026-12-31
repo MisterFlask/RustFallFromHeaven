@@ -173,7 +173,7 @@ pub fn effects(d: &GameData, i: ImprovementType) -> String {
     }
     if info.claim_range > 0 {
         let plots = (2 * info.claim_range + 1) * (2 * info.claim_range + 1) - 1;
-        lines.push(format!("[ICON_BULLET]Its tile and the {plots} tiles around it (land only) are its builder's territory, whatever the culture, until it is destroyed"));
+        lines.push(format!("[ICON_BULLET]Its tile and the {plots} tiles around it (land only) are its builder's territory, whatever the culture, until it is pillaged"));
     }
 
     // Not in FFH2 (`tech_research_bonus`, applied by `player_calculate_research_modifier`).

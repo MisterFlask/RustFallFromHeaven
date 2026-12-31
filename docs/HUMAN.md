@@ -319,6 +319,7 @@ XML (each button shows its key), and the global keys are Civ4's controls
 | `G` then click, `Alt+R` then click | go to a plot (Shift-clicks add waypoints, sent when Shift is released, as with right clicks) / build a route to it |
 | `R`, `I`, `M`, … | a worker's builds: road, farm, mine, … (`Shift+W` windmill, `Alt+C` chop) |
 | `L` / `U` / `Shift+U` | load / unload / unload all |
+| `Shift+P` | pillage a Trading Post |
 | `Del` / `Backspace` | delete the selected units (asks first) / cancel their orders |
 | `F1` `F2` `F3` `F4` `F6` `F7` | cities, finances (the sliders), civics, diplomacy, the tech tree, religion |
 | `F5` | armies (this game's armies: docs/ARMIES.md) |
@@ -1603,7 +1604,9 @@ Prespur declares war on the Calabim. A raid attacks no city.`); the client resen
 `declare_war: true` on **Declare war**. Where anything else refuses too (no moves left), no question
 is asked: the order is refused, shown disabled with `Axeman has no moves left.` when no moves are
 left (with moves it asks). A strike whose only target is such a city is shown disabled with
-`A raid attacks no city.`. **Messages**: the rules' lines reach both sides' logs as a war declaration's do
+`A raid attacks no city.`. A **Pillage** of a Trading Post of theirs works the same, with
+`confirm raid_pillage {team, text}` (`Pillaging here declares war on the Calabim. A raid pillages no Trading Post.`).
+**Messages**: the rules' lines reach both sides' logs as a war declaration's do
 (the declaration, the escalation, the cap's, the quiet end's with its truce, the treaty's); a raid
 war an AI declares on you opens its leader's declaration with `Raid war declared on you.` (the chip
 first); the turn report names a raid war (`raid war: team 1 and we`, `war: we and team 1 (was a raid
@@ -1627,7 +1630,7 @@ name. The row's fields, each null when nothing applies:
 - `declare_standing`: the war question's lines (below).
 
 **The questions that declare a war of conquest.** Foreign affairs' **Declare war**, the
-`declare_war` confirm of a move or an attack, and the raid war's `raid_city` and
+`declare_war` confirm of a move or an attack, and the raid war's `raid_city`, `raid_pillage` and
 `raid_cap` confirms (each with `standing: [lines]`) add these lines and the keyword's chip:
 - without a casus belli, `No casus belli: war weariness 100%.`, `Their defensive pact partners
   may join them.`, then `Your defensive pacts end.` when you hold a pact;
@@ -1979,7 +1982,7 @@ the battle tactics and their commands were removed on 2026-11-21 (docs/TACTICS.m
 | `set_plan {route, step, target, unit, goal, turns, garrison}` | the plan the AI holds to while it plays your slot (`autoplay`; docs/AI.md, "Orders from outside"), as the `plan` query lists the choices. All optional: a null `route` or `step` is the AI's own choice, and no members takes the orders back. `step`: `build_up`, `expand`, `secure`, or `spike`, a war on team `target` massing `unit` (null: the best you can train) for `goal` cities (1), prepared within `turns` (45 at Quick). `garrison`: `[{city, units}]`, the soldiers (1 to 10) each of these cities keeps besides its guards, whatever the step. `cannot` says why an order is refused |
 
 A command that needs a confirmation answers `{"confirm": {"kind": .., ..}}` and does nothing until it
-is resent with the member that answers it. The kinds: `declare_war`, `raid_city`,
+is resent with the member that answers it. The kinds: `declare_war`, `raid_city`, `raid_pillage`,
 `raid_cap`, `end_siege`, `command` (delete and its like), `cast_global`, `cast_war`
 (`teams` it declares war on, `may`: those a roll decides about), `load_unit` (which
 transport), `end_turn` (what is still open), `loan_counter` (Crusades).

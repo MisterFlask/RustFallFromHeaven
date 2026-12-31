@@ -8,7 +8,6 @@ use std::sync::Arc;
 use ffh_core::army::Station;
 use ffh_core::ids::*;
 use ffh_core::raid::Sally;
-use ffh_data::*;
 use ffh_play::command::{CmdErr, CmdOk, Command};
 use ffh_play::human::AdvisorAnswerer;
 use ffh_play::view::{self, Viewer};

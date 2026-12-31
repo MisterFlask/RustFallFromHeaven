@@ -129,12 +129,14 @@ order (a stripped city counts down first, section 6; a city with no raiders take
 So a city loses at most 5 turns of half its production and commerce in 20, and the same city is
 not farmed.
 
-## 7. No pillaging
+## 7. Only Trading Posts are pillaged
 
-Raiding replaced pillaging (the owner, 2026-12-31). No unit has a Pillage order: no improvement or road is
-destroyed for gold, on land or at sea, by civilizations or barbarians. (From 2026-11-21 until then only
-fields, section 2, were safe from it.) Improvements are still destroyed by events, by an air bomb, by the few
-units that raze the tile they enter (`auto_raze`), and by a Sabotage.
+Raiding replaced pillaging (the owner, 2026-12-31), but for the Trading Post (the owner, the same day), whose claim
+on the land nothing else could end. The Pillage order (`unit_pillage`, Shift+P) destroys an improvement with
+`pillage_gold` in the data, and the Trading Post alone has it. Any land unit that can attack may give it, on a post of
+an owner at war with it; it costs one move, gives 0 to 18 gold (two rolls of 0 to 9; the Raiders trait doubles it),
+and ends Hidden. In a raid war it asks to declare war (13.14). Ships pillage nothing, and roads, forts, mana nodes and
+sea improvements are safe from it. Events, air bombs, units with `auto_raze` and Sabotage still destroy improvements.
 
 ## 8. What the player sees
 
@@ -247,6 +249,8 @@ A rules change is not gated on the AI (CLAUDE.md, "AI changes"); what it does (`
   twice the force the city needs, 6 units at least (`campaign::most_wanted`). It raids another city, but goes on with a raid
   it already makes, the operation's target too. Once out it is called back only when the others hold less than
   one and a half times the need. Not under an ending.
+- **Trading Posts** (`plunder::pillage_here`, `post_walk`): a stack on an enemy's post pillages it with one unit, and
+  one that no operation needs and that has nothing to raid walks to a post within 2 turns.
 - **Crusade Hosts and Horde squads** (`raids::host_raid`): one beside a city it cannot take raids the countryside it
   stands on, unless that ends the city's investment. (They pillaged until 2026-12-31.)
 - No relief of a raided city beyond the defence against stacks on our land. The raid war, a war
@@ -590,7 +594,7 @@ Each refusal below applies against the other side.
 - **Besieging.** No unit besieges a city of the other side (`unit_is_besieger`,
   `city_invested_after_move`). A unit standing next to the city wears nothing down, invests
   nothing, and does not stop the city's healing or its guards' healing and muster.
-- **Destroying an improvement on the other side's land**: the auto-raze of a unit entering the plot and the
+- **Destroying an improvement on the other side's land**: the pillage of a Trading Post, the auto-raze of a unit entering the plot and the
   air bomb of an improvement **(default)** (`unit_on_raid_war_land`).
 - **Cards that attack or besiege a city** **(default)**: Powder Charge (the city's guards
   killed; its Sentinels breached until 2026-11-30) and Siege Lines (built next to an enemy city in its land) need a war of conquest.
@@ -654,6 +658,7 @@ pub enum RaidSide { None, Raider, Raided }             // other()
 pub enum WarKind { Peace, War, Raid }                  // name()
 pub enum RaidWarEnd { Peace, Quiet, Cap, Declared, Eliminated } // name()
 pub const RAID_NO_CITY: &str = "A raid attacks no city.";
+pub const RAID_NO_PILLAGE: &str = "A raid pillages no Trading Post.";
 
 impl Game {
     pub fn team_war_kind(&self, t: TeamId, other: TeamId) -> WarKind;
@@ -676,6 +681,7 @@ impl Game {
 }
 // MissionRefusal::RaidWarCity (text in ffh-play's reasons);
 // the question of a player's order (13.14):
+//     pub fn unit_pillage_asks_war(&self, u: UnitId, plot: PlotIdx) -> Option<TeamId>;
 //     pub fn unit_bombard_asks_war(&self, u: UnitId, plot: PlotIdx) -> Option<CityId>;
 ```
 
@@ -719,7 +725,7 @@ protocol in docs/HUMAN.md, "Raid wars"; shots in `docs/shots/raid-war/`, made by
 
 - **The keyword** `Raid war` (`KEYWORD_RAID_WAR`): `A limited border conflict with no war
   weariness.` / `Escalates to full war if either side attacks, enters, or bombards the other's
-  city, or ends a turn with more than 2 squads in its territory.` / `Ends via
+  city, pillages its Trading Post, or ends a turn with more than 2 squads in its territory.` / `Ends via
   peace treaty, or automatically after 8 turns with no squads in each other's territory (followed
   by a 10-turn truce).` / `Declaring without a Casus Belli grants the defender one until 20 turns
   after the raid war ends.` (one bullet a line). A test checks its numbers against the defines. Every place that names a raid war shows
@@ -767,7 +773,10 @@ protocol in docs/HUMAN.md, "Raid wars"; shots in `docs/shots/raid-war/`, made by
   (`declare_war: false`: nothing). A question is asked only where the raid war is all that refuses: with no moves or
   no attack left, in boats or as cargo the ordinary refusal stands, and no war is declared, so a yes never
   declares war and then fails to give the order.
-- **Refused orders**: a Bombard the raid war refuses where no question can be asked
+- **Pillage** of a Trading Post of the other side works as the Bombard does (`unit_pillage_asks_war`): offered with the
+  same line, it asks `confirm raid_pillage {team, text}`: `Pillaging here declares war on the Calabim. A raid pillages
+  no Trading Post.`
+- **Refused orders**: a Pillage or a Bombard the raid war refuses where no question can be asked
   because the unit has no moves left is shown disabled with `Axeman has no moves left.`
   (`view::raid_war::refusal_shown`: with moves the order asks, so the moves are the reason told
   **(default)**).
@@ -948,7 +957,7 @@ from the rules.
     (raided): war weariness 50%`, `Defending: war weariness 50%`.
 - **The questions that declare a war of conquest** add their lines and the keyword's chip:
   Foreign affairs' `Declare war`, a move's or an attack's `Declare war?`, and the raid war's
-  questions (`raid_city`, `raid_cap`; several wars at the cap prefix each line
+  questions (`raid_city`, `raid_pillage`, `raid_cap`; several wars at the cap prefix each line
   with the team).
   - Without a casus belli: `No casus belli: war weariness 100%.`, `Their defensive pact partners
     may join them.`, then `Your defensive pacts end.` when the human holds a pact.

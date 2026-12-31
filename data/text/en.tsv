@@ -1929,7 +1929,7 @@ TXT_KEY_BUILDING_ACADEMY_PEDIA	[TAB]An academy is a school for advanced learning
 TXT_KEY_BUILDING_ACADEMY_STRATEGY	[COLOR_BUILDING_TEXT]Academies[COLOR_REVERT] increase a city's scientific research as well as its cultural output.
 TXT_KEY_BUILDING_ADJUST_COMM_RATE	[ICON_BULLET]Can Adjust %F1_CmrcIcon Rate
 TXT_KEY_BUILDING_ADULARIA_CHAMBER	Adularia Chamber
-TXT_KEY_BUILDING_ADULARIA_CHAMBER_HELP	[ICON_BULLET]Grants every golem built in the city the [LINK=PROMOTION_HIDDEN]Hidden[\LINK] promotion, which makes them invisible until they fight or cast a spell.
+TXT_KEY_BUILDING_ADULARIA_CHAMBER_HELP	[ICON_BULLET]Grants every golem built in the city the [LINK=PROMOTION_HIDDEN]Hidden[\LINK] promotion, which makes them invisible until they fight, pillage, or cast a spell.
 TXT_KEY_BUILDING_ADVENTURERS_GUILD	Adventurers' Guild
 TXT_KEY_BUILDING_AIRLIFT	[ICON_BULLET]Gate Travel: %d1_Num Land [NUM1:Unit:Units] per Turn
 TXT_KEY_BUILDING_AIRPORT	Airport
@@ -10066,6 +10066,8 @@ TXT_KEY_MISSION_PARADROP	Paradrop
 TXT_KEY_MISSION_PARADROP_HELP	Paradrops to a specified location. The mission is subject to interception.
 TXT_KEY_MISSION_PATROL_TO_HELP	Set your unit to patrol (repeats a goto path indefinitely)
 TXT_KEY_MISSION_PERFORM_ESPIONAGE	Perform Espionage Mission
+TXT_KEY_MISSION_PILLAGE	Pillage
+TXT_KEY_MISSION_PILLAGE_HELP	Destroys the enemy Trading Post on the unit's tile, which ends its claim. Yields gold.
 TXT_KEY_MISSION_PLUNDER	Patrol
 TXT_KEY_MISSION_PLUNDER_HELP	The ship patrols its sea: its strength counts for who holds the sea, and it intercepts enemies that enter it. Ends when the ship moves.
 TXT_KEY_MISSION_RECON	Recon
@@ -11156,7 +11158,7 @@ TXT_KEY_PROMOTION_RANGE2	Range II
 TXT_KEY_PROMOTION_RECRUITER	Recruiter
 TXT_KEY_PROMOTION_REGENERATION	Regeneration
 TXT_KEY_PROMOTION_REMOVED_BY_CASTING	[ICON_BULLET]Removed by casting spells or using special abilities
-TXT_KEY_PROMOTION_REMOVED_BY_COMBAT	[ICON_BULLET]Removed after combat
+TXT_KEY_PROMOTION_REMOVED_BY_COMBAT	[ICON_BULLET]Removed after combat or pillaging
 TXT_KEY_PROMOTION_REMOVED_WHEN_HEALED	[ICON_BULLET]Removed when the unit is fully healed
 TXT_KEY_PROMOTION_RESIST	[ICON_BULLET]%D1% to resist spells
 TXT_KEY_PROMOTION_RESIST_COLD_TEXT	[ICON_BULLET]%D1_Bonus%% vs Cold Damage
@@ -11702,7 +11704,7 @@ TXT_KEY_SPELL_INSPIRATION	Inspiration
 TXT_KEY_SPELL_INSPIRATION_HELP	[ICON_BULLET]Inspires the people of the city it is cast in (+2 Research, +1 Sage GPP)
 TXT_KEY_SPELL_INSPIRATION_PEDIA	[TAB]"What reason is there to wait? If you and I are to dance, why do we remain still? If you and I are to kill, what stays our hand? Why you have come to this place, is irrelevant. When you move on, is inconsequential. Whose illusions could you prefer, when you might create your own? Why play at life, when you could live it instead?"[PARAGRAPH:2]-High priest Sunn Lao to his would-be assassin, his student thereafter.
 TXT_KEY_SPELL_INTO_THE_MIST	Into the Mist
-TXT_KEY_SPELL_INTO_THE_MIST_HELP	[ICON_BULLET]All of your units gain the [LINK=PROMOTION_HIDDEN]Hidden[\LINK] promotion: invisible outside your own cities until they fight or cast a spell[NEWLINE][ICON_BULLET]For 10 turns, your units that did not attack or cast a spell last turn become Hidden again at the start of each turn, inside or outside your borders
+TXT_KEY_SPELL_INTO_THE_MIST_HELP	[ICON_BULLET]All of your units gain the [LINK=PROMOTION_HIDDEN]Hidden[\LINK] promotion: invisible outside your own cities until they fight, pillage, or cast a spell[NEWLINE][ICON_BULLET]For 10 turns, your units that did not attack or cast a spell last turn become Hidden again at the start of each turn, inside or outside your borders
 TXT_KEY_SPELL_IN_BORDERS_AND_CITY_ONLY	[ICON_BULLET]Can only be cast in cities you own
 TXT_KEY_SPELL_IN_BORDERS_ONLY	[ICON_BULLET]Can only be cast within your civilizations borders
 TXT_KEY_SPELL_IN_CITY_ONLY	[ICON_BULLET]Can only be cast in cities
@@ -12762,7 +12764,7 @@ TXT_KEY_TRAIT_PERK_SMITHS_3	Smiths III
 TXT_KEY_TRAIT_PERMANENT	[SPACE][SPACE](permanent)
 TXT_KEY_TRAIT_PHILOSOPHICAL	Philosophical
 TXT_KEY_TRAIT_PHILOSOPHICAL_SHORT	Phi
-TXT_KEY_TRAIT_RAID_GOLD_HELP	[NEWLINE][SPACE][SPACE][ICON_BULLET]%D1% gold from raiding cities
+TXT_KEY_TRAIT_RAID_GOLD_HELP	[NEWLINE][SPACE][SPACE][ICON_BULLET]%D1% gold from raiding cities and pillaging Trading Posts
 TXT_KEY_TRAIT_PLAYER_UNKNOWN	Unknown
 TXT_KEY_TRAIT_PRODUCTION_MODIFIER	[NEWLINE][SPACE][SPACE][ICON_BULLET]%d1%% Faster Production of[SPACE]
 TXT_KEY_TRAIT_PRODUCTIVE	Productive
@@ -13861,7 +13863,7 @@ TXT_KEY_UNIT_RATHA_PEDIA	Now available with underbody neon lighting, spinner rim
 TXT_KEY_UNIT_RATHA_STRATEGY	Two advantages over Chariots: no building required, and it can see invisible units. Its innate spell is Sunburst. Requires the Empyrean as state religion and in the city.
 TXT_KEY_UNIT_RATHUS	Rathus Denmora
 TXT_KEY_UNIT_RATHUS_PEDIA	The once-elves startled at the alarm. Even the obsidian-clad Perditioners broke their stoic watch to look toward the vortex. The ever-night was gone, light tore through the curtain that contained the veil and blinded the warriors who had never seen sunlight before.[PARAGRAPH:1]Rathus moved through the once-elves massed at the city's edge. He moved among them unnoticed, an easy feat for a shade who often found it more challenging to be recognized or remembered by those he knew. After decades spent like this, you become something other than mortal, the world is as much a ghost to you as you are a ghost to the world. And you pay close attention to anything that stands out from that haze. [PARAGRAPH:1]Which is why Rathus was here instead of under that light. His friends, if he hadn't slipped from their memory by now, fled the city to escape Haerlond's edict. Their fate was their own now; Rathus meant to use the distraction to check out what the elves called the Malachite Palace, a dark ziggurat with a portal at its summit. [PARAGRAPH:1]The Perditioners were more observant than most and could see even into the ethereal world, which allowed them to keep watch on anything coming through the portal. They might have seen him coming; fortunately, whatever magic was being used in the battle provided all the cover Rathus needed and he slipped up and through the portal. He felt as if he awoke, senses and memories that had long been lost to him by his state were now restored. He was reborn. [PARAGRAPH:1]A blue skinned angel stood before him, the angel was male but he appeared to be both young and old at once, as if he was a blue man in every stage of a full life, all in one unchanging form. He carried a set of chains in one hand and a key in the other, and there was a sword lying at his feet. [PARAGRAPH:1]"Any whose soul is unclaimed may enter my lord's domain, but there you will remain until creation is ended. Is that your desire?"[PARAGRAPH:1]Rathus was confused by the memories; it was becoming harder to focus on the present as the memories become more and more vivid, harder to tell if he was in this moment or another. But he managed an answer. [PARAGRAPH:1]"No, I came to see. To pledge service to Arawn in creation if he would have use of me."[PARAGRAPH:1]"Arawn cares not for creation, his dominion is here; let the other lords bicker over the transient." [PARAGRAPH:1]Rathus focused on the Angel, he had been well trained for this task, even to the point of being able to ignore pain and he used those skills now. For better or worse, he perceived the angel in all of his memories and held this conversation with him in each of them. Each of the angel's thoughts was highlighted in different parts of his life, the bickering in the declaration of war by different religious factions, creation in the abundance of life, good and evil, and the transience in the eventual passing of everything he once considered permanent. [PARAGRAPH:1]"There are those that wield death as if they were Arawn himself."[PARAGRAPH:1]The angel smiled. "The underworld is full of their victims. Holy or unholy, the path of these men is always the same, masses killed to further their goals or the goals of those leading them; lives cut short while theirs are extended beyond the appointed time. If you seek retribution, to thin humanity of those that monopolize it, my lord will not help, but I will."[PARAGRAPH:1]The angel stepped back from the sword at his feet and motioned for Rathus to pick it up. The blade was lighter than steel and had green runes carved in its blade; the runes were unfamiliar to Rathus. It felt real to hands long separated from the sensation of touch. [PARAGRAPH:1]"Retribution?"[PARAGRAPH:1]"No," the angel answered, "Balance. This is the Nether Blade; it will strike strongest against those whom the angels have favored most. Those who no longer fear death will fear you." [PARAGRAPH:1]With that Rathus turned and left the portal. The Perditioners were set to receive him, pikes at the ready. Rathus assumed they would still be distracted by the escape; he would later discover that nearly a year had passed from the time he stepped into and out of the portal. [PARAGRAPH:1]Once outside the portal the world reverted back to the grey haze Rathus's shade nature made it. Only the portal behind him and the Nether Blade seemed truly real to his senses. The blade's green runes glowed as he raised the sword and the Perditioners shrunk back before him.
-TXT_KEY_UNIT_RATHUS_STRATEGY	Rathus Denmora has the same special abilities as the Sidar Ghosts: The ability to become invisible until he fights or casts a spell, and the accuracy and crit chance of the Marksman promotion. He does not have a low defensive strength, though, and he starts with a unique piece of equipment, the Netherblade, which gives a large bonus against other hero units.
+TXT_KEY_UNIT_RATHUS_STRATEGY	Rathus Denmora has the same special abilities as the Sidar Ghosts: The ability to become invisible until he fights, pillages, or casts a spell, and the accuracy and crit chance of the Marksman promotion. He does not have a low defensive strength, though, and he starts with a unique piece of equipment, the Netherblade, which gives a large bonus against other hero units.
 TXT_KEY_UNIT_RAVEN	Raven
 TXT_KEY_UNIT_RAVENOUS_WEREWOLF	Ravenous Werewolf
 TXT_KEY_UNIT_RELIGION	Religion: %s1_religion
@@ -14863,7 +14865,7 @@ TXT_KEY_KEYWORD_FORCE_REMINDER	A unit's Force equals max(base ATK, base DEF) × 
 TXT_KEY_KEYWORD_THREAT	Threat
 TXT_KEY_KEYWORD_THREAT_REMINDER	Compares an enemy stack's Force to your strongest stack within 3 tiles (an undefended city counts as 0).\n3: at least 2× yours. 2: at least equal. 1: at least half.\nIgnores walls, terrain, and formations.
 TXT_KEY_KEYWORD_RAID_WAR	Raid war
-TXT_KEY_KEYWORD_RAID_WAR_REMINDER	A limited border conflict with no war weariness.\nEscalates to full war if either side attacks, enters, or bombards the other's city, or ends a turn with more than 2 squads in its territory (4 for Raiders leaders).\nEnds via peace treaty, or automatically after 8 turns with no squads in each other's territory and no ships on Patrol in a sea with the other's ports (followed by a 10-turn truce).\nDeclaring without a Casus Belli grants the defender one until 20 turns after the raid war ends.
+TXT_KEY_KEYWORD_RAID_WAR_REMINDER	A limited border conflict with no war weariness.\nEscalates to full war if either side attacks, enters, or bombards the other's city, pillages its Trading Post, or ends a turn with more than 2 squads in its territory (4 for Raiders leaders).\nEnds via peace treaty, or automatically after 8 turns with no squads in each other's territory and no ships on Patrol in a sea with the other's ports (followed by a 10-turn truce).\nDeclaring without a Casus Belli grants the defender one until 20 turns after the raid war ends.
 TXT_KEY_KEYWORD_CASUS_BELLI	Casus belli
 TXT_KEY_KEYWORD_CASUS_BELLI_REMINDER	A justified cause for war against a civilization.\nWith Casus Belli: 50% war weariness, your defensive pacts stay intact, and the target's pact partners do not join.\nWithout Casus Belli: full war weariness, your defensive pacts break, and the target's pact partners join.\nThe defending side always has 50% war weariness.
 TXT_KEY_KEYWORD_BAND	Band

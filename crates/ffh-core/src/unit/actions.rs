@@ -1,6 +1,6 @@
 //! CvUnit commands and actions: `canDoCommand`/`doCommand`, automation, scrap/gift,
 //! hold/sleep/fortify/patrol/heal (and heal rates), airlift, nuke, recon, paradrop, air bomb,
-//! bombard, plunder and blockades.
+//! bombard, pillage, plunder and blockades.
 //!
 //! `docs/porting/unit.md` lists the C++ functions in this file with their CvUnit.cpp line
 //! ranges; all of them are ported. Interface-only code (messages, entity missions/animations,
@@ -1553,6 +1553,81 @@ impl Game {
         }
         // FfH: End Add
 
+        true
+    }
+
+    /// Whether unit `u` may pillage `plot` ([`Game::unit_pillage_refusal`]).
+    pub fn unit_can_pillage(&self, u: UnitId, plot: PlotIdx) -> bool {
+        self.unit_pillage_refusal(u, plot).is_none()
+    }
+
+    /// Why unit `u` cannot pillage `plot`: its first failing check. The Pillage order destroys only an
+    /// improvement with `pillage_gold` (the Trading Post), of an owner at war with the unit, and any land
+    /// unit that can attack may give it; everything else is raided (docs/RAIDS.md, section 7).
+    pub fn unit_pillage_refusal(&self, u: UnitId, plot: PlotIdx) -> Option<MissionRefusal> {
+        self.unit_pillage_refusal_as(u, plot, true)
+    }
+
+    /// `raid_rule`: nothing on the land of the other side of a raid war is pillaged (section 13).
+    fn unit_pillage_refusal_as(&self, u: UnitId, plot: PlotIdx, raid_rule: bool) -> Option<MissionRefusal> {
+        if self.unit_get_domain_type(u) != DomainType::DOMAIN_LAND || !self.unit_can_attack(u) {
+            return Some(MissionRefusal::NotPillager);
+        }
+        if !self.map.plots[plot].improvement_type.is_some_and(|i| self.d.improvements[i].pillage_gold > 0) {
+            return Some(MissionRefusal::NothingToPillage);
+        }
+        if !self.unit_is_enemy(u, self.plot_get_team(plot), Some(plot)) {
+            return Some(MissionRefusal::PillageNotAtWar);
+        }
+        (raid_rule && self.unit_on_raid_war_land(u, plot)).then_some(MissionRefusal::RaidWarPillage)
+    }
+
+    /// The team a declaration of war on would let unit `u`'s pillage of `plot` go through: the plot
+    /// owner's, when the raid war (docs/RAIDS.md, section 13) is all that refuses it and the unit can
+    /// move (else the pillage, given, would do nothing). `None` otherwise.
+    pub fn unit_pillage_asks_war(&self, u: UnitId, plot: PlotIdx) -> Option<TeamId> {
+        if !self.unit_on_raid_war_land(u, plot) || !self.unit_can_move(u) || self.unit_pillage_refusal_as(u, plot, false).is_some() {
+            return None;
+        }
+        self.plot_get_team(plot)
+    }
+
+    /// Unit `u` pillages the improvement it stands on: destroyed, for the gold of two rolls of
+    /// `pillage_gold`, raised by its owner's `raid_gold_modifier`, and one move.
+    pub fn unit_pillage(&mut self, u: UnitId) -> bool {
+        let d = self.d;
+        let plot = self.unit_plot(u);
+        if !self.unit_can_pillage(u, plot) {
+            return false;
+        }
+        let Some(improvement) = self.map.plots[plot].improvement_type else { return false };
+        if let Some(t) = self.plot_get_team(plot) {
+            self.crusade_on_fought(u, t);
+        }
+        let owner = self.units[u].owner;
+        let most = d.improvements[improvement].pillage_gold;
+        let mut gold = self.soren_rand_num(most, "Pillage Gold 1");
+        gold += self.soren_rand_num(most, "Pillage Gold 2");
+        gold += gold * self.players[owner].raid_gold_modifier / 100;
+        self.players[owner].gold += gold;
+        let turn = self.game_turn();
+        self.log.msg(turn, Some(owner), || format!("Pillaged {} gold from the {}", gold, d.text.name(&d.improvements[improvement].base.description)));
+        self.plot_set_improvement_type(plot, d.improvements[improvement].improvement_pillage);
+        // (The claim's end can move the unit: its land changes owner.)
+        if !self.units.contains(u) {
+            return true;
+        }
+        self.unit_change_moves(u, d.defines.move_denominator);
+        for promotion in d.promotions.keys() {
+            if self.units[u].has_promotion[promotion] && d.promotions[promotion].removed_by_combat {
+                self.unit_set_has_promotion(u, promotion, false);
+                // Losing PROMOTION_HIDDEN beside an enemy withdraws the unit, or deletes it when no
+                // plot is free.
+                if !self.units.contains(u) {
+                    return true;
+                }
+            }
+        }
         true
     }
 

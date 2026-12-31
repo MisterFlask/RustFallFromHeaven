@@ -309,13 +309,18 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   gives +50% production (+100%). The Standing Stones take Ivory instead of Incense, which came too
   late to help, and the Heron Throne takes Fish beside Marble. The interface shows which of them the
   player has connected or in its borders.
+- **Trading Posts can be pillaged, and nothing else** (2026-12-31, the owner's request after the entry below;
+  docs/RAIDS.md, section 7). The Pillage mission is back for an improvement with `pillage_gold`, which only the Trading
+  Post has (10, as before): it ends the post's claim. Any land unit that can attack gives it (there is no `pillage` flag
+  on units), against an owner at war; in a raid war it declares war, after a question. FFH2 pillaged any improvement
+  or road. Save format 124.
 - **No pillaging** (2026-12-31, the owner's request: raiding was meant to replace it; docs/RAIDS.md, section 7). The
   Pillage mission is gone, with its gold (`pillage_gold`, the promotions' `pillage_change`), the units' `pillage`
   flag, the patrolling ships' interception of a pillager, and the raid war's question about it. So ships no longer
   destroy sea improvements (they Patrol), barbarians wreck no roads or forts, the Scorched Host's pillaging ignites
-  no Flames, and an enemy cannot end a Trading Post's claim by pillaging it. Hidden still ends with a fight or a spell.
+  no Flames, and Hidden still ends with a fight or a spell.
   Events, air bombs, Sabotage, and units with `auto_raze` still destroy improvements. The traits' `pillaging_gold` is
-  `raid_gold_modifier`: the gold of raids. A saved game loads; a Pillage under way is skipped.
+  `raid_gold_modifier`: the gold of raids. A saved game loads.
 - **Raids pay double** (2026-12-31, the owner's request; `RAID_GOLD_PERCENT` 200, docs/RAIDS.md, section 5). The
   raiders gain 2 gold for each production and commerce the city loses, not 1; the city loses no more than
   before, and the Raiders trait doubles it again. Why: an average city at turn 100 paid about 13 gold a turn, little

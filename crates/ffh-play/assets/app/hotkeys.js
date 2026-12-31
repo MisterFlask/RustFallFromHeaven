@@ -8,7 +8,7 @@
 // actions bound to the key, the one with the highest hotkey priority is taken, ties in the
 // action list's order (iOrderPriority, highest first). F fortifies or sleeps (both are bound to
 // F; a unit offers one of them), S is sentry, B founds a city (priority 1) before bombard or a
-// range attack, R builds a road (a worker) or recons, Alt+R routes to, G is
+// range attack, R builds a road (a worker) or recons, Shift+P pillages, Alt+R routes to, G is
 // go-to, Space skips, Del deletes, Backspace cancels, L loads, U unloads.
 //
 // W A S D are ffh-play's map scroll keys (`scrollKey`) and Q E its zoom keys (`zoomKey`), not

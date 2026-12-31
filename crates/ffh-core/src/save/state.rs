@@ -314,12 +314,13 @@ impl Persist for Station {
 
 persist_struct!(XYCoords { x, y });
 persist_struct!(OrderData { order_type, data1, data2, save, empire, muster });
-// Written by hand: format 123 took out the Pillage mission, which an older save's units skip instead.
+// Written by hand: format 123 alone lacks the Pillage mission.
 impl Persist for MissionData {
     fn write(&self, w: &mut Writer) {
         let MissionData { mission_type, data1, data2, flags, push_turn } = self;
         let now = mission_type.idx();
-        MissionType::from_usize(if w.before(123) { now + usize::from(now >= super::MISSION_GONE_123.0) } else { now }).write(w);
+        let lacks = w.before(124) && !w.before(123);
+        MissionType::from_usize(now - usize::from(lacks && now > super::MISSION_NOT_IN_123.idx())).write(w);
         data1.write(w);
         data2.write(w);
         flags.write(w);
@@ -328,9 +329,8 @@ impl Persist for MissionData {
 
     fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
         let mut mission_type: MissionType = Persist::read(r)?;
-        if r.before(123) {
-            let (gone, old) = (super::MISSION_GONE_123.0, mission_type.idx());
-            mission_type = if old == gone { MissionType::MISSION_SKIP } else { MissionType::from_usize(old - usize::from(old > gone)) };
+        if r.before(124) && !r.before(123) && mission_type.idx() >= super::MISSION_NOT_IN_123.idx() {
+            mission_type = MissionType::from_usize(mission_type.idx() + 1);
         }
         Ok(MissionData { mission_type, data1: Persist::read(r)?, data2: Persist::read(r)?, flags: Persist::read(r)?, push_turn: Persist::read(r)? })
     }

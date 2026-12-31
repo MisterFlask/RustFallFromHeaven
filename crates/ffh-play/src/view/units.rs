@@ -194,7 +194,7 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
                     }
                     push("mission", enabled, mission_cmd(units, m, -1, -1), extra);
                 } else if let Some((t, _)) = crate::view::raid_war::mission_asks_war(g, units, m, plot) {
-                    // The raid war (docs/RAIDS.md, 13.14): a Bombard it alone refuses
+                    // The raid war (docs/RAIDS.md, 13.14): a Pillage or a Bombard it alone refuses
                     // is offered, saying that it declares war (the order asks first); disabled,
                     // with the reason, when the declaration itself is refused.
                     let us = g.players[v.h].team;
@@ -204,6 +204,14 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
                         extra.set("why", crate::view::reasons::war_refusal_text(g, us, t, r));
                     }
                     push("mission", refusal.is_none(), mission_cmd(units, m, -1, -1), extra);
+                } else if m == MissionType::MISSION_PILLAGE {
+                    // A pillage the raid war refuses when no question can be asked (docs/RAIDS.md, 13.14:
+                    // no moves left) is shown disabled, with its reason; refused otherwise, not shown.
+                    use ffh_core::unit::order_refusal::MissionRefusal;
+                    if let Some(u) = units.iter().copied().find(|&u| g.unit_pillage_refusal(u, plot) == Some(MissionRefusal::RaidWarPillage)) {
+                        let why = crate::view::reasons_orders::mission_refusal_text(g, u, plot, None, crate::view::raid_war::refusal_shown(g, u, MissionRefusal::RaidWarPillage));
+                        push("mission", false, mission_cmd(units, m, -1, -1), crate::jobj! { "mission" => Json::idx(m), "why" => why });
+                    }
                 } else if m == MissionType::MISSION_BOMBARD {
                     // The raid war (docs/RAIDS.md, 13.14): a bombard refused because the only city in
                     // reach is a raid war's, when no question can be asked, is shown disabled: with

@@ -160,8 +160,8 @@ workers the human then moved by hand. Section 6 answers the second half.
 
 ### 5.1 Kept from what was built since
 
-- **Fields are raided through their city** (docs/RAIDS.md, sections 2 and 7), and since 2026-12-31 nothing is
-  pillaged. **Decided**: "pillaging has always been annoying". The raid rules do not depend on who improves the land: a
+- **Fields are raided through their city** (docs/RAIDS.md, sections 2 and 7), and since 2026-12-31 only a
+  Trading Post is pillaged. **Decided**: "pillaging has always been annoying". The raid rules do not depend on who improves the land: a
   field is an improvement marked `field` in `improvements.jsonc`, or what such an improvement grows
   into (docs/WORKS.md, "Fields").
 
@@ -350,7 +350,7 @@ full):
 - **The cap is counted at the end of a side's turn,** and the side over it is the side that
   declared the war. The player is asked before ending such a turn (`Declare war`, `Cancel`).
 - **The orders a raid war does not allow** are attacking, entering or bombarding a city of the
-  other side. Each is offered and says that it declares war; giving it
+  other side, and pillaging its Trading Post. Each is offered and says that it declares war; giving it
   asks (`Declare war`, `Cancel`), and on yes the raid war becomes a war and the order is carried
   out. The question is asked only when the raid war is all that stands in the order's way.
   With no moves left a Bombard is shown disabled

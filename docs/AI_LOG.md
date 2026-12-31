@@ -21,6 +21,12 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## Trading Posts pillaged (2026-12-31, kept)
+
+The rules let the Trading Post alone be pillaged. A stack that stands on an enemy's post pillages it
+(`plunder::pillage_here`), and a spare one with nothing to raid walks to a post within 2 turns (`plunder::post_walk`),
+whatever its gold: what it takes is the enemy's claim. Tested on built situations; not measured in games.
+
 ## No pillaging (2026-12-31, kept)
 
 The rules lost it (docs/PORTING.md), so the AI's uses went with it: the stacks' pillage on their way and beside a raid

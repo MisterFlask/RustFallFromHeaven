@@ -169,6 +169,14 @@ pub enum MissionRefusal {
     NoTarget,
     /// The target is out of sight.
     NoLineOfSight,
+    /// The unit cannot attack, so it does not pillage.
+    NotPillager,
+    /// No improvement here that the Pillage order destroys.
+    NothingToPillage,
+    /// The unit is not at war with the owner of what it would pillage.
+    PillageNotAtWar,
+    /// A raid pillages nothing (on the land of the other side of a raid war).
+    RaidWarPillage,
     /// The unit cannot act from this plot.
     Domain,
     /// A raid attacks no city (a bombardment or ranged strike at a city of the other side of a

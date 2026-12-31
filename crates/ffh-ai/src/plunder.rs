@@ -7,8 +7,64 @@ use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_data::*;
 
-use crate::units::{alive, move_to};
+use crate::units::{alive, move_to, push};
 use crate::view::{defense_power, View};
+
+/// Whether a unit of `grp` may pillage plot `q` (the rules': an enemy's Trading Post) for a civilization we
+/// are at war with.
+fn pillage_target(g: &Game, v: &View, grp: GroupId, q: PlotIdx) -> bool {
+    g.map.plots[q].owner.is_some_and(|o| v.civ_enemies.contains(&g.players[o].team)) && g.groups[grp].units.iter().any(|&u| g.unit_can_pillage(u, q))
+}
+
+/// A stack on an enemy's Trading Post pillages it, before its orders and after them, with the unit that has
+/// the most moves left: taken out of the group and back in it after, so the rest keep their moves.
+pub fn pillage_here(g: &mut Game, v: &View, grp: GroupId) {
+    if !alive(g, grp) || v.barbarian {
+        return;
+    }
+    let Some(q) = g.group_get_head_unit(grp).map(|u| g.unit_plot(u)) else { return };
+    if !pillage_target(g, v, grp, q) {
+        return;
+    }
+    let ready = |&u: &UnitId| g.unit_moves_left(u) > 0 && g.unit_can_pillage(u, q);
+    let Some(u) = g.groups[grp].units.iter().copied().filter(ready).max_by_key(|&u| (g.unit_moves_left(u), std::cmp::Reverse(u))) else { return };
+    let alone = g.groups[grp].units.len() == 1;
+    if !alone {
+        g.unit_join_group(u, None, true);
+    }
+    let Some(ng) = g.units.contains(u).then(|| g.units[u].group).flatten() else { return };
+    crate::trace!(g, v.p, "plunder: stack {:?} pillages the post at {:?}", grp, g.map.xy(q));
+    push(g, ng, MissionType::MISSION_PILLAGE, -1, -1, 0, false);
+    if !alone && g.units.contains(u) && alive(g, grp) && g.units[u].group != Some(grp) {
+        g.unit_join_group(u, Some(grp), false);
+    }
+}
+
+/// How far a stack walks to an enemy's Trading Post, in turns. Ad hoc.
+const POST_TURNS: i32 = 2;
+
+/// The stack walks to the nearest enemy Trading Post within [`POST_TURNS`] on a plot whose danger is well
+/// under its defense, and pillages it if it gets there this turn. True if it acted. (Not weighed by its
+/// gold: what the pillage takes is the enemy's claim on the land around.)
+fn post_walk(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
+    let posts = &g.d.claim_improvements;
+    if !v.civ_enemies.iter().any(|&t| g.player_ids().any(|p| g.players[p].team == t && posts.iter().any(|&i| g.players[p].improvement_count[i] > 0))) {
+        return false;
+    }
+    let defense: i32 = g.groups[grp].units.iter().map(|&o| defense_power(g, o)).sum::<i32>().max(1);
+    let reach = v.flood.run(g, u, POST_TURNS, false);
+    let mut posts: Vec<(i32, PlotIdx)> =
+        reach.iter().filter(|r| pillage_target(g, v, grp, r.plot) && v.danger_at(r.plot) * 3 < defense * 2).map(|r| (r.turns, r.plot)).collect();
+    posts.sort();
+    let Some(q) = posts.into_iter().map(|(_, q)| q).find(|&q| crate::naval::has_way(g, grp, q)) else { return false };
+    crate::trace!(g, v.p, "plunder: stack {:?} goes to the post at {:?}", grp, g.map.xy(q));
+    move_to(g, grp, q, 0);
+    pillage_here(g, v, grp);
+    if alive(g, grp) && g.group_ready_to_move(grp, true) {
+        crate::units::skip(g, grp);
+    }
+    true
+}
 
 /// How far a stack no operation needs looks for a city to raid before its other jobs, in turns of walking
 /// (what the search costs; what the raid must pay decides, [`NEAR_RATE`]).
@@ -19,7 +75,7 @@ const NEAR_RATE: i32 = 5;
 /// A stack no operation needs, at war, plunders what is near and worth it (docs/RAIDS.md, section 9): an
 /// army on the countryside of a city it may raid takes the Raid order there (`raids::at_hold`); else it
 /// walks to the raid that pays best for the whole trip ([`raid_spot`]) within [`NEAR_TURNS`], if that is
-/// [`NEAR_RATE`] or more. True if the stack acted. (The Raiders trait and the Doviello's research are in the gold: no leader is asked for.)
+/// [`NEAR_RATE`] or more; else to an enemy's Trading Post ([`post_walk`]). True if the stack acted. (The Raiders trait and the Doviello's research are in the gold: no leader is asked for.)
 pub fn near(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     if v.barbarian || v.civ_enemies.is_empty() || !crate::campaign::may_attack(g, v.team) {
         return false;
@@ -29,7 +85,7 @@ pub fn near(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
         return false;
     }
     let least = asks(g, grp, NEAR_RATE);
-    raid_walk(g, v, grp, u, NEAR_TURNS, least, &|g: &Game, v: &View, c: CityId| crate::raids::raidable(g, v, c))
+    raid_walk(g, v, grp, u, NEAR_TURNS, least, &|g: &Game, v: &View, c: CityId| crate::raids::raidable(g, v, c)) || post_walk(g, v, grp, u)
 }
 
 /// The gold a turn, in hundredths, that `percent` of the production cost of group `grp` makes: what the

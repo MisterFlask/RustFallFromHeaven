@@ -2,6 +2,7 @@
 //! situation built by hand. The cards are techs; a test gives its team the card (and every other
 //! tech it needs).
 
+use ffh_core::unit::order_refusal::MissionRefusal;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::setup::GameSetup;
@@ -356,7 +357,7 @@ fn agares_well_gives_the_chosen_mana_and_moves_the_counter() {
 }
 
 #[test]
-fn a_trading_post_claims_its_plots_until_it_is_destroyed() {
+fn a_trading_post_claims_its_plots_until_it_is_pillaged() {
     let (mut g, p, c) = game();
     let d = g.d;
     card(&mut g, p, "TECH_CARD_TRADING_POST");
@@ -406,9 +407,33 @@ fn a_trading_post_claims_its_plots_until_it_is_destroyed() {
             }
         }
     }
-    // Destroyed, the claim ends.
-    g.plot_set_improvement_type(site, None);
+    // Its owner's units, a unit at peace with it, and one that cannot attack do not pillage it.
+    let own = unit(&mut g, p, "UNIT_WARRIOR", sx, sy);
+    assert_eq!(g.unit_pillage_refusal(own, site), Some(MissionRefusal::PillageNotAtWar));
+    let enemy = g.player_ids().find(|&q| g.players[q].alive && !g.player_is_barbarian(q) && g.players[q].team != g.players[p].team).expect("another player");
+    for u in [own, w] {
+        g.unit_kill(u, false, None);
+    }
+    let raider = unit(&mut g, enemy, "UNIT_WARRIOR", sx, sy);
+    let (ours, theirs) = (g.players[p].team, g.players[enemy].team);
+    g.team_meet(theirs, ours, false);
+    assert_eq!(g.unit_pillage_refusal(raider, site), Some(MissionRefusal::PillageNotAtWar));
+    g.team_declare_war(theirs, ours, false, None);
+    // Nothing else is pillaged: not a fort, not a field, not a road.
+    g.plot_set_route_type(site, Some(d.t::<RouteType>("ROUTE_ROAD")), false);
+    for i in d.improvements.keys() {
+        let info = &d.improvements[i];
+        assert_eq!(info.pillage_gold > 0, i == post, "{}", info.base.type_);
+    }
+    let worker = unit(&mut g, enemy, "UNIT_WORKER", sx, sy);
+    assert_eq!(g.unit_pillage_refusal(worker, site), Some(MissionRefusal::NotPillager));
+    // Pillaged, the claim ends.
+    let gold = g.players[enemy].gold;
+    assert!(g.unit_pillage(raider));
+    assert_eq!(g.map.plots[site].improvement_type, None);
     assert_eq!(g.map.plots[site].owner, None, "unowned again");
+    assert!((0..=18).contains(&(g.players[enemy].gold - gold)));
+    assert_eq!(g.unit_pillage_refusal(raider, site), Some(MissionRefusal::NothingToPillage), "the road stays");
 }
 
 #[test]

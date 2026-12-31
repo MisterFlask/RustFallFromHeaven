@@ -838,7 +838,7 @@ pub enum JobKind {
     /// hostile stack, a lair or a barbarian or empty enemy city (its lairs are 6.1's `ClearLair`,
     /// which 3b separates).
     Intercept,
-    /// A stack no operation needs walks to raid near by (`plunder::near`). Not in 6.1: a
+    /// A stack no operation needs walks to raid, or to pillage a Trading Post, near by (`plunder::near`). Not in 6.1: a
     /// leader trait's use of spare stacks, for section 8's extension points.
     NearRaid,
     /// 6.1's `RelieveSiege` beyond the allocator's reach, for a stack with nothing nearer to do: a
@@ -1035,9 +1035,11 @@ fn garrison_fill(g: &mut Game, v: &mut View, u: UnitId, here: PlotIdx) -> bool {
     true
 }
 
-/// [`JobKind::Merge`]: the other stacks on the plot that fit join the group ([`merge_here`]). True only when the group is gone.
+/// [`JobKind::Merge`]: the other stacks on the plot that fit join the group ([`merge_here`]), which then
+/// pillages the Trading Post it stands on (`plunder::pillage_here`). True only when the group is gone.
 fn merge(g: &mut Game, v: &mut View, grp: GroupId, here: PlotIdx) -> bool {
     merge_here(g, v, grp, here);
+    crate::plunder::pillage_here(g, v, grp);
     !alive(g, grp)
 }
 

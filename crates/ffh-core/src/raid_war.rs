@@ -7,14 +7,15 @@
 //!   `unit_is_besieger`, `city_investment_besiegers`; no city changes hands);
 //! - at most `RAID_WAR_SQUADS` squads of each side stand on the other side's land at the end of
 //!   one of its players' turns; more makes it a war declared by that side;
-//! - no improvement on the other side's land is destroyed by a unit (an air bomb, an auto-raze);
+//! - no improvement on the other side's land is destroyed by a unit (a pillage, an air bomb, an
+//!   auto-raze);
 //! - no war weariness accrues;
 //! - it ends by peace, or by itself after `RAID_WAR_QUIET_TURNS` quiet turns, with a truce of
 //!   `RAID_WAR_TRUCE_TURNS`.
 //!
 //! The rules keep refusing these orders while it is a raid war (the AI reads the refusals). For a
-//! player's order the client asks instead (docs/RAIDS.md, 13.14): `unit_bombard_asks_war`
-//! says when the raid war alone refuses a bombard, and of which city; the move or attack onto a city asks the
+//! player's order the client asks instead (docs/RAIDS.md, 13.14): `unit_pillage_asks_war` and
+//! `unit_bombard_asks_war` say when the raid war alone refuses a pillage or a bombard; the move or attack onto a city asks the
 //! same way (`plot_raid_war_city`).
 //!
 //! The state is `Team::raid_war` (which side) and `Team::raid_quiet` (the quiet turns), both
@@ -100,6 +101,8 @@ impl RaidWarEnd {
 /// The refusal of an attack, an engagement, a bombardment or a ranged strike on a city of the
 /// other side of a raid war.
 pub const RAID_NO_CITY: &str = "A raid attacks no city.";
+/// The refusal of a pillage on the other side's land in a raid war.
+pub const RAID_NO_PILLAGE: &str = "A raid pillages no Trading Post.";
 
 impl Game {
     /// The kind of war between teams `t` and `other`: peace, a war of conquest, or a raid war.

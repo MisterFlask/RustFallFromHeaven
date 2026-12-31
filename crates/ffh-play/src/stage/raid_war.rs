@@ -138,6 +138,11 @@ pub fn raid_war(dir: &Path, kind: &str) -> Result<Json, String> {
                 units.extend(u);
                 at.push(g.map.xy(q));
             }
+            if n > 1 {
+                // The second army stands on a Trading Post of the rival's.
+                let post = g.d.t::<ImprovementType>("IMPROVEMENT_TRADING_POST");
+                g.plot_set_improvement_type(sites[1], Some(post));
+            }
             if kind == "raid-war-quiet" {
                 // Neither side on the other's land; the counter one turn short, then its step.
                 let quiet = g.d.defines.raid_war_quiet_turns;

@@ -2083,7 +2083,7 @@ fn observe(s: &Scene, focus: (&str, &str)) -> Obs {
             unit_can_sea_patrol, unit_can_heal, unit_heal_refusal, unit_can_sentry, unit_sentry_refusal,
             unit_heal_rate, unit_heal_turns, unit_can_airlift, unit_can_nuke, unit_can_paradrop, unit_can_air_bomb,
             unit_bombard_target, unit_can_bombard, unit_bombard_refusal, unit_bombard_asks_war,
-            unit_air_strike_target,
+            unit_can_pillage, unit_pillage_refusal, unit_pillage_asks_war, unit_air_strike_target,
             unit_can_air_strike, unit_at_plot, unit_sabotage_cost, unit_destroy_cost, unit_steal_plans_cost,
             unit_can_discover, unit_discover_refusal, unit_get_hurry_production, unit_get_trade_gold,
             unit_get_great_work_culture, unit_can_great_work, unit_great_work_refusal, unit_get_declare_war_move,
