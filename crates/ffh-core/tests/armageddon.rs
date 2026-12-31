@@ -569,6 +569,22 @@ fn with_no_infernals_alive_at_100_new_ones_are_given_carcosa() {
     assert_eq!(g.cities[carcosa(&g)].owner, infernals(&g));
 }
 
+/// The Mercurians share their team's victory: a side that wins only the demonic way cannot call them.
+#[test]
+fn the_demonic_side_cannot_build_the_mercurian_gate() {
+    use ffh_core::city::refusal::PyConstructRefusal;
+    let mut g = game(&[SHEAIM, BANNOR], 2);
+    let d = g.d;
+    let gate = d.t::<BuildingType>("BUILDING_MERCURIAN_GATE");
+    let refusal = |g: &Game, p: i32| g.py_construct_refusal(g.players[PlayerId(p as _)].cities[1], gate, false, false, false);
+    assert_eq!(refusal(&g, 0), Some(PyConstructRefusal::DemonicSide));
+    assert_eq!(refusal(&g, 1), None);
+    // Hyborem's Contract puts its civilization on that side.
+    let t = team(&g, 1);
+    g.team_change_project_count(t, d.t::<ProjectType>("PROJECT_HYBOREMS_CONTRACT"), 1);
+    assert_eq!(refusal(&g, 1), Some(PyConstructRefusal::DemonicSide));
+}
+
 #[test]
 fn hyborems_contract_is_the_demonic_side_only_and_razes_its_own_cities() {
     let mut g = game(&[BANNOR, ELVES], 3);

@@ -385,6 +385,10 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   squad. They no longer turn Enraged over time.
 - **A patrol keeps a raid war going** (2026-12-23; docs/RAIDS.md, 13.8): a ship on Patrol in a sea
   on which the other side has a port counts as a squad on its land does for the quiet end.
+- **The demonic side cannot build the Mercurian Gate** (the owner's decision, 2026-12-31): not the
+  Infernals, the Republic of Ash, the Sheaim, nor the civilization of Hyborem's Contract, beside FFH2's ban
+  under the Ashen Veil. The Mercurians share their team's victory, so the Sheaim, who win only the demonic
+  way, won the Mortal victory through them (2 of 63 AI games).
 - **The Mercurians always come through a finished Mercurian Gate** (2026-12-23). FFH2 brought nobody,
   and the wonder was spent, when no tile beside the city was free; now they come, and the city's units
   stay in it. Likewise the City Split and Sovereign City events, which did nothing without a free

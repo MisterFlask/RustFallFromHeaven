@@ -108,6 +108,11 @@ impl Game {
                     return Some(PyConstructRefusal::StateReligion(veil));
                 }
             }
+            // The Mercurians share their team's victory: not for a side that wins only the demonic
+            // way (the Infernals, the Republic of Ash, the Sheaim, Hyborem's Contract).
+            if self.team_sides(player.team).demonic {
+                return Some(PyConstructRefusal::DemonicSide);
+            }
             if self.city_is_capital(c) {
                 return Some(PyConstructRefusal::Capital);
             }

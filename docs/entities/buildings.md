@@ -1307,7 +1307,7 @@ from the city (neither Take spell has `allow_ai`, `casting::castable_spells`).
 
 ### Mercurian Gate (`BUILDING_MERCURIAN_GATE`)
 *World wonder · 600 hammers · Fanaticism, not in the capital, not with Ashen Veil as state
-religion · every civilization*
+religion · not the Infernals, the Republic of Ash, the Sheaim, or the civilization of Hyborem's Contract*
 
 **What it does.** On completion the units in the city are moved out (they stay if no tile beside it
 is free) and a new player appears on

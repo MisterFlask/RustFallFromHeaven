@@ -131,7 +131,8 @@ Defaults, by the owner's leave (2026-12-06), open to change when they play badly
 
 - **Mortal victory.** Hold at least one lifeboat when the timer runs out.
   - Only the holder wins. Allies do not.
-  - The Mercurians are always on a team, and their teammate shares their victory.
+  - The Mercurians are always on a team, and their teammate shares their victory. So no civilization that wins
+    only the demonic way can build the Mercurian Gate (the owner's ruling, 2026-12-31).
   - A lifeboat held as a Kuriotates settlement counts.
 - **Demonic victory.** The timer runs out and no civilization that can win the mortal victory
   holds a lifeboat (the owner's ruling, 2026-12-08). Every civilization that can win the demonic
