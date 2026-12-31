@@ -897,7 +897,7 @@ function howToPlay() {
     "Choose research when asked; the research button in the top bar changes it.",
     `Choose what each city builds when asked; ${touch ? "tap" : "click"} a city to open its screen.`,
     touch ? "End turn ends the turn. A unit waiting for orders is selected first." : "End turn (Enter) ends the turn. While a unit waits for orders, Enter selects it instead.",
-    "The advisors are on the rail at the left of the map (on a phone: in the ☰ menu): research, techs, cities, civics, religion, military, governors, diplomacy.",
+    "The advisors are on the rail at the right of the map (on a phone: in the ☰ menu): research, techs, cities, civics, religion, military, governors, diplomacy.",
     "The top bar: the turn; gold and its change per turn; research, its progress and the turns left; the Inspired techs; the commerce rates; the Armageddon counter; mana; the score, your share of the world.",
     touch ? "Every number and button has a tooltip." : "Point at a number, a button or a tile for its tooltip.",
     "A dialog's (i) button opens the help at its topic.",

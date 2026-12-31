@@ -150,7 +150,7 @@ fn an_overrun_city_shows_its_raid_to_both_sides_and_its_owner_sets_the_posture()
     assert_eq!(text(sally, "posture"), "Favoured");
     let opts = arr(sally, "options");
     let labels: Vec<&str> = opts.iter().map(|o| text(o, "label")).collect();
-    assert_eq!(labels, ["Never", "When favoured", "Always"]);
+    assert_eq!(labels, ["Never", "When favored", "Always"]);
     assert_eq!(text(&opts[1], "text"), "A squad sallies when it has at least 60% to win the battle.");
     assert_eq!(text(sally, "rule"), "A sally is a battle between one of the city's squads and a raider squad, each turn. The squad does not leave the city. Guards do not sally.");
     // The take reached the owner as a message (with its map position).

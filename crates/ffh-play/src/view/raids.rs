@@ -77,7 +77,7 @@ fn posture_text(v: &Viewer, s: Sally) -> (&'static str, String) {
         Sally::Favoured => {
             let odds = v.g.d.defines.raid_sally_odds;
             let pct = if odds % 10 == 0 { format!("{}", odds / 10) } else { format!("{}.{}", odds / 10, odds % 10) };
-            ("When favoured", format!("A squad sallies when it has at least {pct}% to win the battle."))
+            ("When favored", format!("A squad sallies when it has at least {pct}% to win the battle."))
         }
         Sally::Always => ("Always", "A squad sallies whenever one can fight.".to_string()),
     }
