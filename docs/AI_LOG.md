@@ -29,7 +29,47 @@ the other leaders of their civilizations, worse in all five. The owner: remove t
 calculations should count the edge by themselves. They did not: the power rating took a unit's type alone. Now
 `Game::unit_power` counts every promotion, for everyone, and `view::attack_power` and `defense_power` the stats a unit's
 promotions change (or a tenth a level, if more). `diplomacy::best_trainable_attack` counts the promotions a new unit
-starts with, and `city_best_defense` those the defenders have.
+starts with, and `city_best_defense` those the defenders have. Aggressive leaders in the paired games below won 14 of 43
+before and 17 after; the pairs carry every change of the day, so nothing is attributed to this one.
+
+## The Amurites, Grigori, Illians, and Philosophical leaders (2026-12-31; rules and AI, kept)
+
+Rules in docs/PORTING.md: studying casters, callings, snow, and a free specialist in a Philosophical leader's first
+city. Their AI: the Amurites keep a caster in every city and research Knowledge of the Ether first (without it their
+first Mage Guild came on turn 117); an Adventurer takes its calling at once (`units::choose_calling`); the governors count
+a free specialist as any other.
+
+55 paired games (fresh seeds 90216-90647 with at least two of the three civilizations, 7 civilizations, Standard, Marches), b47c7da3
+against the whole day's work (the Doviello's smaller bonus and the entry above included):
+
+| | Wins before | Wins after | |
+|---|---|---|---|
+| Amurites | 6 of 46 | 10 of 46 | commerce at turn 150: 1.17 -> 1.28 of the average |
+| Grigori | 5 of 32 | 8 of 32 | technologies at turn 100: 0.94 -> 1.19; fewer cities at turn 150 (0.86 -> 0.80) |
+| Illians | 7 of 35 | 9 of 35 | production at turn 100: 0.75 -> 1.04; power at turn 200: 0.64 -> 1.11 |
+| Philosophical | 11 of 74 | 21 of 74 | Great People by turn 100: 2.35 -> 4.14 (Dain and Cassiel are also in the rows above) |
+
+Citizens who are specialists, free ones included, all civilizations: 7% at turn 100, 17% at 200, 21% at 250. At turn 100 a
+civilization has 3.7 specialist places.
+
+## The Sheaim, second round (2026-12-31; rules and AI, kept; still weak)
+
+After the entry below: wild gates call squads; the demonic side fights every lifeboat's owner at once, makes no peace
+with one, and marches without waiting for a clear edge; a civilization becomes a vassal only by losing a war; the Infernals get
+a legion and a free army while they hold Carcosa, and never arrive on Sea Ice; the Republic of Ash rises on its own island;
+the demonic side cannot build the Mercurian Gate.
+
+84 fresh games with the Sheaim (seeds 90216-90431, chosen after the changes), before all of it against b47c7da3:
+
+| | Before | After |
+|---|---|---|
+| Won by the Sheaim | 4 | 6 |
+| Won by a demonic victory (any civilization) | 4 | 7 |
+| Lifeboats of others standing at the end, Carcosa aside | 2.43 | 2.46 |
+| Games ending with one or none | 15 | 13 |
+| Hyborem's Infernals alive at the end | 80 of 85 | 83 of 84 |
+
+The lifeboats still stand: the demonic side goes to more wars and razes no more of them.
 
 ## The Sheaim's gates open in the world (2026-12-31; rules, kept; the win rate did not move)
 
@@ -56,7 +96,8 @@ of 6 to 13. So the gates harass, and the army still walks.
 
 What the trace exposed, fixed with it: the demonic side made peace with a lifeboat's owner 7 turns before the
 end (`ending::no_peace` now refuses it), and it chose its rival by distance from its cities alone
-(`ending::rival` counts its gates). Not fixed: it fights one lifeboat's owner at a time.
+(`ending::rival` counts its gates). It fought one lifeboat's owner at a time until
+the second round, above.
 
 ## Cheaper Warriors and Slingers, and full squads (2026-12-30; rules, kept)
 
