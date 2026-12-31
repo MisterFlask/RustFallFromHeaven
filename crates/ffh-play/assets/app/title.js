@@ -86,6 +86,8 @@ export function initTitle(handlers) {
       hideTitle();
     }
   });
+  // The ring of the menu's own focus shows from the first key on.
+  el.addEventListener("keydown", () => el.querySelectorAll("[data-auto]").forEach((b) => delete b.dataset.auto), true);
   showTitle({ loading: true });
 }
 
@@ -98,6 +100,14 @@ export function titleArt() {
   logo.replaceChildren(span);
   logo.classList.remove("pending");
   renderMenu();
+}
+
+/** The status line's text while the menu is up ("" for none): the map still getting ready. */
+let note = "";
+export function titleNote(text) {
+  note = text;
+  const status = el?.querySelector(".title-status");
+  if (status && el.querySelector(".title-item")) status.textContent = note;
 }
 
 /** Whether the title screen is up. */
@@ -190,7 +200,7 @@ function renderMenu() {
     if (status) status.textContent = "Preparing the world"; // style.css animates the dots
     return;
   }
-  if (status) status.textContent = "";
+  if (status) status.textContent = note;
   // With no game the menu waits for the newest save (a moment), so Continue does not appear
   // above the other items after they are up and move them under the pointer.
   if (mode === "menu" && !savesAsked) {
@@ -231,9 +241,13 @@ function renderMenu() {
   items.push(menuButton("Options", { id: "title-options", title: "The map renderer, the player options and the music" }, () => actions?.options()));
   items.push(menuButton("How to play", { id: "title-keys", title: "How to play, the keys, the rules" }, () => actions?.keys()));
   const had = nav.contains(document.activeElement);
+  const auto = !had || document.activeElement.dataset.auto !== undefined;
   nav.replaceChildren(...items);
   // The first item takes the keys (Enter), unless a dialog over the screen has them.
-  if ((had || document.activeElement === document.body) && !document.querySelector("#modals .backdrop")) items[0]?.focus({ preventScroll: true });
+  if ((had || document.activeElement === document.body) && !document.querySelector("#modals .backdrop") && !window.matchMedia?.("(pointer: coarse)").matches) {
+    if (auto) items[0].dataset.auto = "";
+    items[0].focus({ preventScroll: true });
+  }
 }
 
 /** Forgets the newest save (a game was saved or started): Continue asks again next time. */

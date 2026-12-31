@@ -207,6 +207,16 @@ export async function busy(f) {
   }
 }
 
+/** A slider (`h`'s `props`: `min` and `max`, then `value`): --v holds the knob's place, 0 to 1,
+ *  for the skin's filled groove (hd2d.css). A value set by code needs `el.fill()` after it. */
+export function slider(tag, props) {
+  const el = h(tag, { type: "range", ...props });
+  el.fill = () => el.style.setProperty("--v", String((Number(el.value) - Number(el.min)) / (Number(el.max) - Number(el.min) || 1)));
+  el.addEventListener("input", el.fill);
+  el.fill();
+  return el;
+}
+
 /** Formats a signed number: +3, -2, 0. */
 export function signed(n) {
   return n > 0 ? `+${n}` : `${n}`;

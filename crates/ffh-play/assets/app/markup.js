@@ -148,18 +148,19 @@ export function plain(text) {
 }
 
 /** The CSS colour of a COLOR_ tag: the palette colours docs/ART.md 11.2 gives Civ4's text
- *  colours (highlight vellum, positive lichen, negative scarlet, warning amber, links sand,
- *  Somnium frost, the rest bone); `COLOR_CIV_RULE`, a rule only the player's own civilization has. */
+ *  colours (highlight vellum, positive lichen, negative scarlet, warning amber, names and links
+ *  sand, Somnium frost, the rest bone), each a custom property a skin sets to a tone that reads on
+ *  its panels (hd2d.css); `COLOR_CIV_RULE`, a rule only the player's own civilization has. */
 export function colorOf(name) {
   if (name === "COLOR_CIV_RULE") return "#7cc7ff";
-  if (/WARNING|YELLOW/.test(name)) return "#e2913c";
-  if (/NEGATIVE|RED/.test(name)) return "#b33a3a";
-  if (/POSITIVE|GREEN/.test(name)) return "#6c724a";
-  if (/HIGHLIGHT/.test(name)) return "#ddcfb4";
-  if (/UNIT|BUILDING|LINK/.test(name)) return "#8c8068";
-  if (/SOMNIUM/.test(name)) return "#717f86";
-  if (/ALT|GREY|GRAY/.test(name)) return "#7d7366";
-  return "#b3a28c";
+  if (/WARNING|YELLOW/.test(name)) return "var(--mk-warn, #e2913c)";
+  if (/NEGATIVE|RED/.test(name)) return "var(--mk-bad, #b33a3a)";
+  if (/POSITIVE|GREEN/.test(name)) return "var(--mk-good, #6c724a)";
+  if (/HIGHLIGHT/.test(name)) return "var(--mk-strong, #ddcfb4)";
+  if (/UNIT|BUILDING|LINK|TECH|PROJECT/.test(name)) return "var(--mk-name, #8c8068)";
+  if (/SOMNIUM/.test(name)) return "var(--mk-somnium, #717f86)";
+  if (/ALT|GREY|GRAY/.test(name)) return "var(--mk-grey, #7d7366)";
+  return "var(--mk-text, #b3a28c)";
 }
 
 /** The tokens' lines ([PARAGRAPH] ends one and leaves an empty one), each `{toks, level, empty}`:

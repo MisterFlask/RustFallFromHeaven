@@ -155,13 +155,13 @@ html.iso.hd2d .modal[data-scene] > .modal-head h2::after {
   content: ""; display: block; width: 100%; height: 1px; margin: 7px 0 -8px;
   background: linear-gradient(90deg, var(--hd-gold-mid), transparent);
 }
-html.iso.hd2d .modal[data-scene] > .modal-head :is(.close,.info) { top: 12px; width: 29px; height: 29px; }
-html.iso.hd2d .modal[data-scene] > .modal-head .info { right: 50px; }
+@media (pointer: fine) and (min-width: 761px) { html.iso.hd2d .modal[data-scene] { --head-btn: 29px; } }
+html.iso.hd2d .modal[data-scene] > .modal-head :is(.close,.info) { top: 12px; }
 html.iso.hd2d .modal[data-scene] > .modal-buttons:not(:empty) {
   border-top: 1px solid var(--hd-faint); background: #080d18ab; gap: 9px;
 }
 html.iso.hd2d .modal[data-scene] .modal-buttons button { min-width: 94px; }
-html.iso.hd2d .modal[data-scene] table.scores { width: 100%; font-variant-numeric: lining-nums tabular-nums; }
+html.iso.hd2d .modal[data-scene] table.scores { width: 100%; font-variant-numeric: tabular-nums; }
 html.iso.hd2d .modal[data-scene] table.scores th {
   font-size: 14px; font-weight: 600; color: var(--hd-gold-mid); padding-block: 6px;
 }
@@ -170,15 +170,16 @@ html.iso.hd2d .modal[data-scene] table.scores tr:nth-child(even) { background: #
 html.iso.hd2d .modal[data-scene] table.scores tr.clickable:hover { background: #71521926; }
 html.iso.hd2d .modal[data-scene] .dim { color: #aebbd0; }
 @media (max-height: 660px), (max-width: 760px) {
-  html.iso.hd2d .modal[data-scene] > .modal-head { padding: 10px 88px 10px 14px; min-height: 62px; }
+  html.iso.hd2d .modal[data-scene] > .modal-head { padding: 10px 56px 10px 14px; min-height: 62px; }
+  html.iso.hd2d .modal[data-scene] > .modal-head:has(> .info) { padding-right: 98px; }
   html.iso.hd2d .modal[data-scene] > .modal-head h2 { font-size: 21px; }
-  html.iso.hd2d .modal[data-scene] > .modal-head :is(.close,.info) { width: 34px; height: 34px; top: 9px; }
   html.iso.hd2d .modal[data-scene] .modal-body { padding-inline: 11px; }
   html.iso.hd2d .modal[data-scene] .modal-buttons { padding-inline: 10px; }
 }
 @media (max-height: 470px) {
+  html.iso.hd2d .modal[data-scene] { --head-btn: 34px; }
   html.iso.hd2d .modal[data-scene] > .modal-head { min-height: 45px; padding-block: 5px; }
-  html.iso.hd2d .modal[data-scene] > .modal-head :is(.close,.info) { top: 4px; }
+  html.iso.hd2d .modal[data-scene] > .modal-head :is(.close,.info) { top: 5px; }
 }
 
 /* Foreign affairs. The nameplate and the full audience use the same landscape. */
@@ -286,7 +287,7 @@ html.iso.hd2d .trade-item button.small:first-child { flex: none; min-width: 28px
 
 
 /* Shared numeric cells should align as cells even though HUD numbers are inline flex. */
-html.iso.hd2d .modal[data-scene] table :is(th, td).num { display: table-cell; text-align: right; }
+html.iso.hd2d .modal[data-scene] table :is(th, td).num { text-align: right; }
 html.iso.hd2d .modal[data-scene] table.diplo .actions { width: 282px; }
 html.iso.hd2d .trade-item { overflow-wrap: anywhere; }
 html.iso.hd2d .trade-item :is(img, canvas) { flex: none; }
@@ -622,6 +623,7 @@ html.iso.hd2d .ti-sidebar .ti-head-row .ti-mobile-close {
 @media (max-width: 960px), (max-height: 600px) {
   html.iso.hd2d .modal.techtree > .modal-head { min-height: 42px; padding-block: 5px; }
   html.iso.hd2d .modal.techtree > .modal-head h2 { font-size: 21px; }
+  html.iso.hd2d .modal.techtree { --head-btn: 32px; }
   html.iso.hd2d .modal.techtree > .modal-head .close { top: 4px; }
   html.iso.hd2d .techtree .research-head { padding: 5px 10px; gap: 5px 10px; }
   html.iso.hd2d .techtree .research-bar-left { gap: 4px 8px; flex: 1 1 auto; justify-content: space-between; }

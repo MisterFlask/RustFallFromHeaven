@@ -220,7 +220,7 @@ export async function openVassals({ centerOn } = {}) {
                 const city = r.transferable_cities.find((c) => c.id === cid);
                 if (!city) return;
                 const yes = await ask("Give city to vassal", `Give ${city.name} (size ${city.size}) intact to ${v.name}? Your units in the city stay yours.`, [
-                  { label: "Give city", value: true, primary: true },
+                  { label: "Give city", value: true, primary: true, careful: true },
                   { label: "Cancel", value: null },
                 ]);
                 if (yes) await act({ c: "vassal_transfer_city", vassal: v.id, city: cid });
@@ -351,7 +351,7 @@ export async function openFormVassal() {
 /** Asks before forming (it cannot be undone), then forms the vassal and closes the picker. */
 async function confirmForm(r, cities, m) {
   const yes = await ask("Form a vassal", r.confirm, [
-    { label: r.button, value: true, primary: true },
+    { label: r.button, value: true, primary: true, careful: true },
     { label: "Cancel", value: null },
   ], { tag: "form-vassal-confirm" });
   if (!yes) return;
