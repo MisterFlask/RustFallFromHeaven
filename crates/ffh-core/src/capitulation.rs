@@ -155,7 +155,7 @@ impl Game {
     }
 
     /// The turns team `them`'s capital must be held before it can be made to capitulate.
-    fn team_capitulation_need(&self, them: TeamId) -> i32 {
+    pub fn team_capitulation_need(&self, them: TeamId) -> i32 {
         let d = &self.d.defines;
         d.capitulation_hold_turns + d.capitulation_hold_turns_per_city * self.teams[them].num_cities
     }
@@ -170,10 +170,17 @@ impl Game {
     /// Why `them` cannot be made to capitulate to `us`, whatever `us` holds; `None` when a hold can
     /// do it.
     pub fn team_capitulation_bar(&self, them: TeamId, us: TeamId) -> Option<CapitulationBar> {
-        let free = |t: TeamId| self.team_is_alive(t) && !self.team_is_barbarian(t) && !self.team_is_crusade_host(t) && !self.team_is_a_vassal(t);
         if them == us || !self.team_at_full_war(them, us) {
             Some(CapitulationBar::NoWar)
-        } else if self.is_option(GameOptionType::GAMEOPTION_NO_VASSAL_STATES) {
+        } else {
+            self.team_capitulation_bar_in_war(them, us)
+        }
+    }
+
+    /// [`Game::team_capitulation_bar`] as it would be were the two in a war of conquest.
+    pub fn team_capitulation_bar_in_war(&self, them: TeamId, us: TeamId) -> Option<CapitulationBar> {
+        let free = |t: TeamId| self.team_is_alive(t) && !self.team_is_barbarian(t) && !self.team_is_crusade_host(t) && !self.team_is_a_vassal(t);
+        if self.is_option(GameOptionType::GAMEOPTION_NO_VASSAL_STATES) {
             Some(CapitulationBar::Off)
         } else if self.options_bar_peace(us, them).is_some() || self.teams[us].permanent_war_peace[them] || self.teams[them].permanent_war_peace[us] {
             Some(CapitulationBar::WarOption)

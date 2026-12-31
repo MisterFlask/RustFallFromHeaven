@@ -179,6 +179,29 @@ fn a_capitulation_into_the_puppet_says_so_and_does_it() {
     assert!(!players.contains(&format!("\"id\":{},", enemy.0)) || players.contains("\"alive\":false"));
 }
 
+/// Another civilization's capital says what holding it does, in a war and before one; nobody else's city does.
+#[test]
+fn a_capital_not_held_says_what_holding_it_does() {
+    let (mut s, st, _asked, _dir) = load("capital-target", "keep");
+    let enemy = PlayerId(int(&st, "enemy") as u8);
+    let (h, them) = (s.human, s.g.players[enemy].team);
+    let us = s.g.players[h].team;
+    let capital = s.g.player_get_capital_city(enemy).unwrap();
+    let need = s.g.team_capitulation_need(them);
+    for war in [true, false] {
+        if !war {
+            s.g.team_make_peace(us, them, false);
+        }
+        let mark = ffh_play::view::capitulation::city(&s.g, h, capital);
+        assert_eq!(mark.get("state").and_then(Json::as_str), Some("target"));
+        let text = if war { format!("Hold it {need} turns to force their capitulation.") } else { format!("In a war of conquest, hold it {need} turns to force their capitulation.") };
+        assert_eq!(mark.get("lines").unwrap().to_string(), format!("[\"{text}\"]"));
+        for c in s.g.cities.iter().map(|(c, _)| c).filter(|&c| c != capital).collect::<Vec<_>>() {
+            assert!(matches!(ffh_play::view::capitulation::city(&s.g, h, c), Json::Null));
+        }
+    }
+}
+
 /// Foreign affairs' line on the enemy's capital, the demand refused until it is due, and done.
 #[test]
 fn a_capital_held_long_enough_lets_you_demand_capitulation() {

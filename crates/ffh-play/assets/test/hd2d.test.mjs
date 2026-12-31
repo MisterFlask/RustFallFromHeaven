@@ -661,11 +661,11 @@ test("resource pins meet the painted top of a deposit, including on hills and wr
 
 test("a garrison clears the city plate, its capital star and its Wonder ribbon", async () => {
   const { cityPlateLayout } = await import("../app/r3d/hud.js");
-  for (const city of [{}, { capital: true }, { wonder: 0 }, { capital: true, wonder: 1 }, { winter: "x" }, { capital: true, wonder: 1, winter: "x" }, { capital: true, hold: {} }, { wonder: 1, hold: {} }]) {
+  for (const city of [{}, { capital: true }, { wonder: 0 }, { capital: true, wonder: 1 }, { winter: "x" }, { capital: true, wonder: 1, winter: "x" }, { capital: true, hold: { state: "target" } }, { wonder: 1, hold: { state: "held" } }]) {
     for (const fs of [10, 12, 15]) {
       const plate = cityPlateLayout(city, fs, 110, 120);
       assert.ok(plate.centre - plate.h / 2 - plate.above >= 122 - 1e-6);
-      assert.equal(plate.wfs > 0, city.wonder != null || !!city.winter || !!city.hold);
+      assert.equal(plate.wfs > 0, city.wonder != null || !!city.winter || city.hold?.state === "held");
       if (city.wonder != null && (city.winter || city.hold)) assert.ok(plate.above >= 2 * (plate.wfs + 7), "a ribbon each");
       if (city.capital) assert.ok(plate.above >= fs * 0.77);
       assert.equal(cityPlateLayout(city, fs, 110, 32).centre, 110);

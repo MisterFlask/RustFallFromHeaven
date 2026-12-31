@@ -429,9 +429,11 @@ reason until it is due; it asks first. When it falls due you are told once: `You
 capitulation of the Bannor.`
 
 **On the map** (the owner, 2026-12-31; the city view's `hold`, `assets/app/plates.js`, `r3d/hud.js`)
-the war capital's plate wears a crowned ribbon: grey `Hold 9 turns` while you do not hold it; violet
+a capital's plate wears a gold crown. Another civilization's says in its tooltip what holding it does
+(`Hold it 9 turns to force their capitulation.`; `In a war of conquest, hold it 9 turns ...` while you are
+not in one) and the calculation. Once you hold the war capital its plate has a crowned ribbon: violet
 with a segment a turn needed and `3/9` while you do; grey `3/9 · Paused` while it is invested; bright
-`Demand capitulation` once due, which opens the prompt. Its tooltip has the title, the state and the
+`Demand capitulation` once due, which opens the prompt. Its tooltip has the state and the
 calculation. HD-2D only.
 
 **The prompt** (`pending.capitulations`, `diplo.js` `openCapitulation`) opens by itself in the turn's
@@ -442,6 +444,6 @@ hold the end of the turn.
 The text view's `At war with` line says the same. No line warns a
 human loser, as no AI can force one.
 
-**The AI**: docs/AI.md, "Vassal states". Stages `capital-held` and `capital-due`; screenshots
-`docs/shots/capture-vassal/capital-held.png`, `capital-due.png`, `demand.png`, `hold-*.png` and
+**The AI**: docs/AI.md, "Vassal states". Stages `capital-target`, `capital-held` and `capital-due`; screenshots
+`docs/shots/capture-vassal/capital-held.png`, `capital-due.png`, `demand.png`, `hold-*.png`, `capital-crown.png` and
 `prompt.png` (`tools/capture-vassal-shots.mjs`).
