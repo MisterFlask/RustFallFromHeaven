@@ -19,7 +19,7 @@
 import { h } from "./dom.js";
 import { withCalc } from "./calc.js";
 import { initialState, applyEvent, leaderReactions, verdictReactions, logLines, viewerSide, resultWords, fates, headOf, uname, ambushBy, sideIdentity, bannerTone, PRESS_ON } from "./battle_log.js";
-import { loadArt, loadLeaderFaces, setLeaderFaces, unitXY, cellXY, pic, idlePic, deadPic, faceFlip, animated, keyPoses, unitCard, unitShot, figOf, pixGlyph, GLYPH, btn, add, partsEl, sidePanel, CHUNK, CAM_1X, WATCH_ZOOM, WATCH_BAND, watchCam, camLerp } from "./battle_stage.js";
+import { loadArt, loadLeaderFaces, setLeaderFaces, unitXY, cellXY, pic, idlePic, deadPic, faceFlip, animated, keyPoses, unitCard, unitShot, figOf, pixGlyph, GLYPH, btn, add, partsEl, sidePanel, CHUNK, CAM_1X, FRAME_W, FRAME_H, WATCH_ZOOM, WATCH_BAND, watchCam, camLerp } from "./battle_stage.js";
 import { Snap, breath, LEAD, zoomLimits } from "./battle_snap.js";
 import { darken } from "./banner.js";
 import { AMBUSH, LIT, MARKED, ambushAt, crossing, lunge, drawAmbush } from "./battle_ambush.js";
@@ -102,10 +102,17 @@ function snapEnv(ctx, log) {
 function panelLimits() {
   // On a tall screen the panels sit outside the field and use their own scale.
   if (W.ctx.ui.closest(".bt-stacked")) return zoomLimits(W.cam, WATCH_BAND.bottom, WATCH_BAND.top);
-  const panels = (sel) => [...W.ctx.ui.querySelectorAll(sel)];
-  const low = panels(".bt-bl, .bt-br").map((el) => el.offsetTop).filter((t) => t > 0);
-  const high = panels(".bt-tl, .bt-tr").map((el) => el.offsetTop + el.offsetHeight + 6);
-  return zoomLimits(W.cam, low.length ? Math.min(...low) : 502, Math.max(84, ...high));
+  const field = W.ctx.stage.canvas.getBoundingClientRect();
+  const k = field.height / FRAME_H;
+  const y = (at) => (at - field.top) / k;
+  const panels = (sel) => [...W.ctx.ui.querySelectorAll(sel)].map((el) => el.getBoundingClientRect());
+  const low = panels(".bt-bl, .bt-br").map((r) => y(r.top)).filter((t) => t > 0);
+  const high = panels(".bt-tl, .bt-tr").map((r) => y(r.bottom) + 6);
+  const [bottom, top] = [low.length ? Math.min(...low) : 502, Math.max(84, ...high)];
+  if (!W.ctx.ui.closest(".bt-short")) return zoomLimits(W.cam, bottom, top);
+  // A phone on its side: the panels stand beside the field, and only the plaque is over its middle.
+  const right = (Math.max(...panels(".bt-tl, .bt-bl").map((r) => r.right)) - field.left) / k;
+  return zoomLimits(W.cam, bottom, top, { left: right, right: FRAME_W - right, mid: 84 });
 }
 
 /** The camera at replay time `now`: from the whole field at 1x to the watch's, eased, over
@@ -568,7 +575,7 @@ function scrollLog() {
   for (const li of lines) li.style.display = "";
   if (el.closest(".bt-ticker")) {
     const top = el.scrollHeight - el.clientHeight;
-    const cut = lines.filter((li) => li !== el.lastElementChild && li.offsetTop < top);
+    const cut = lines.filter((li) => li !== el.lastElementChild && li.offsetTop < top - 1);
     for (const li of cut) li.style.display = "none";
   }
   el.scrollTop = el.scrollHeight;

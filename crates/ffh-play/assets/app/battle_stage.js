@@ -204,13 +204,22 @@ export function watchCam(G, city = false) {
   return { z: city ? WATCH_ZOOM_CITY : WATCH_ZOOM, cx: G.cx + (city ? 60 : 0), cy: (top + bottom) / 2, fx: FRAME_W / 2, fy: (WATCH_BAND.top + WATCH_BAND.bottom) / 2 };
 }
 
+/** A phone on its side (`battleLayout`): the plan's field across, and a corner panel (iso.css
+ *  `.bt-short`), in px. */
+const SHORT = { field: 826, panel: 283 };
+
 /** Fit the board and the panels together on wide screens. A tall screen can use a separate
  *  scale for the controls, with the board between the two stacks of panels. The plan and
  *  report can crop the outer scenery. The replay needs the full width for its close-ups. */
 export function battleLayout(w, h, { watch = false, city = false } = {}) {
   if (w > h) {
     const scale = Math.min(2.5, w / FRAME_W, h / FRAME_H);
-    return { stacked: false, width: FRAME_W, height: FRAME_H, scale, field: 1 };
+    if (scale >= 0.7 || w < 1.9 * h) return { stacked: false, short: false, width: FRAME_W, height: FRAME_H, scale, field: 1, panel: 1 };
+    // A phone on its side: the frame reaches the screen's edges, the field in its middle. The
+    // corner panels, `SHORT.panel` px wide, stand beside the field, enlarged to fill the room there.
+    const width = w / scale;
+    const room = (width - SHORT.field) / 2 - 16;
+    return { stacked: false, short: true, width, height: FRAME_H, scale, field: 1, panel: Math.max(1.2, Math.min(1.7, room / SHORT.panel)) };
   }
   // A column fits a pair of leaders, the odds, the field, reserves and orders.
   // On a tablet fill the available width until the panels reach comfortable limits.
@@ -221,7 +230,7 @@ export function battleLayout(w, h, { watch = false, city = false } = {}) {
   // at most 41% of the vertical space. Its shaded margins can extend under panels.
   const span = watch ? FRAME_W : city ? 1176 : 1000;
   const field = Math.min(width / span, (height * 0.41) / FRAME_H);
-  return { stacked: true, width, height, scale, field };
+  return { stacked: true, short: false, width, height, scale, field, panel: 1 };
 }
 
 /** The canvas's supersampling for zoom `z` on a screen of `px` device px a frame px: a whole
@@ -803,7 +812,7 @@ function sceneryOf(G, plot, from, sides) {
 /** A hill's outcrops in its half's wing: px out from the rear column's edge, how far down the
  *  field (0 its top edge, 1 its bottom one), px wide. They leave the standard's place (the middle
  *  of the field) and the board clear. */
-const BLUFFS = [[96, 0.02, 150], [214, 0.24, 186], [196, 0.86, 168], [92, 1.04, 128]];
+const BLUFFS = [[96, 0.02, 150], [166, 0.27, 180], [140, 0.84, 160], [72, 1.06, 120]];
 
 const TREE_PAD = 24;
 const TREE_FADE = 200;
@@ -822,6 +831,8 @@ export class Stage {
     this.boardKey = "";
     this.model = null;
     this.stacked = false;
+    /** A phone on its side (`battleLayout`). */
+    this.short = false;
     this.planning = false;
     this.G = geom([2, 2]);
     this.scenery = [];
@@ -869,9 +880,9 @@ export class Stage {
   }
 
   /** How much larger the words over the field are drawn: a phone's canvas is shown at a third of
-   *  its size. */
+   *  its size, at half of it on its side. */
   get textScale() {
-    return this.stacked ? 1.8 : 1;
+    return this.stacked ? 1.8 : this.short ? 1.4 : 1;
   }
 
   /** The dark over the whole field (0..1), for the painted ground that goes on round the canvas on
@@ -1040,7 +1051,7 @@ export class Stage {
     g.save();
     // a phone's watch shows the whole frame small: the names grow as its camera moves in
     const close = Math.max(0, Math.min(1, (this.cam.z - 1) * 3));
-    g.font = `600 ${(this.stacked ? 24 + 12 * close : 17) / this.cam.z}px Vollkorn, Georgia, serif`;
+    g.font = `600 ${(this.stacked ? 24 + 12 * close : this.short ? 24 : 17) / this.cam.z}px Vollkorn, Georgia, serif`;
     g.textAlign = "center";
     g.textBaseline = "middle";
     for (const side of [0, 1])
@@ -1212,7 +1223,7 @@ export class Stage {
       const width = tw + sk + 10;
       const above = this.stacked && this.G.L <= 3;
       // A dense four- or five-lane plan still needs the badge beside the bar.
-      const scale = above ? 1.75 : this.stacked ? 1.35 : 1;
+      const scale = above ? 1.75 : this.stacked || this.short ? 1.35 : 1;
       if (above) g.translate(x + (w - width * scale) / 2, y - 15 - 7 * scale);
       else g.translate(x + w + 4, y + 3 - 7 * scale);
       g.scale(scale, scale);

@@ -395,12 +395,13 @@ export const ZOOM = { H: 100, HL: 135, HW: 22, HWL: 35, TOP: 135, X0: 40, X1: 12
 /** The close-up's limits (`ZOOM`'s X0, X1, TOP, LOW, LX0, LX1, NUM: frame px) as field (world)
  *  coordinates under camera `cam` (battle_stage.js), with the bottom panels' top at frame px `low`
  *  (the watch screen's ticker is lower than the plan's panels); the figures' sizes stay `ZOOM`'s
- *  (art px). Without a camera, `ZOOM` itself. */
-export function zoomLimits(cam = null, low = ZOOM.LOW, high = ZOOM.NUM) {
+ *  (art px). `left`, `right`: the side panels' inner edges; `mid`: how high a number may stand
+ *  between them, when that is not `high`. Without a camera, `ZOOM` itself. */
+export function zoomLimits(cam = null, low = ZOOM.LOW, high = ZOOM.NUM, { left = ZOOM.LX0, right = ZOOM.LX1, mid = high } = {}) {
   if (!cam) return { ...ZOOM, LOW: low, NUM: high };
   const X = (x) => camToWorld(cam, [x, 0])[0];
   const Y = (y) => camToWorld(cam, [0, y])[1];
-  return { ...ZOOM, X0: X(ZOOM.X0), X1: X(ZOOM.X1), LX0: X(ZOOM.LX0), LX1: X(ZOOM.LX1), TOP: Y(ZOOM.TOP), NUM: Y(high), LOW: Y(low) };
+  return { ...ZOOM, X0: X(ZOOM.X0), X1: X(ZOOM.X1), LX0: X(left), LX1: X(right), TOP: Y(ZOOM.TOP), NUM: Y(high), MID: Y(mid), LOW: Y(low) };
 }
 
 /** Whether plan `P` is a close-up: a melee crit or kill, never under reduced motion (`reduced`). */
@@ -583,8 +584,10 @@ export class Snap {
   constructor(env) {
     this.env = env;
     this.cur = null;
-    /** The dark laid over the field by the last `drawOver`, at the frame's top and bottom edges. */
+    /** The dark laid over the field by the last `drawOver`, where the ground goes on
+     *  beyond the frame: over and under it on a `tall` screen, else beside it. */
     this.dim = 0;
+    this.tall = false;
   }
 
   /** Nothing staged (a seek, a replay from the start). */
@@ -651,6 +654,7 @@ export class Snap {
    *  the blow's marks, the numbers. `now` replay time, `wall` the page's (the breathing). */
   drawOver(stage, now, wall) {
     this.dim = 0;
+    this.tall = stage.stacked;
     this.drawStaged(stage, now, wall);
     stage.setDim(this.dim);
   }
@@ -999,8 +1003,9 @@ export class Snap {
     const gr = g.createRadialGradient(cx + sx, cy + sy, from, cx + sx, cy + sy, to);
     for (const [u, a] of SHADE) gr.addColorStop(u, `rgba(5, 4, 14, ${a * ph.k})`);
     // the ground beyond the canvas takes the shade its edges have
-    const edge = clamp((Math.hypot(FRAME_W / 2 - cx, FRAME_H / 2) - from) / (to - from), 0, 1);
-    this.dim = ph.k * shadeAt(edge);
+    const over = Math.hypot(FRAME_W / 2 - cx, FRAME_H / 2);
+    const edge = (d) => shadeAt(clamp((d - from) / (to - from), 0, 1));
+    this.dim = ph.k * (this.tall ? edge(over) : (edge(cx) + edge(FRAME_W - cx)) / 2);
     g.fillStyle = gr;
     g.fillRect(0, 0, FRAME_W, FRAME_H);
   }
@@ -1375,12 +1380,13 @@ export class Snap {
       let ty = qy - lift - 10 * ph.c + C.dir[1] * dr;
       // The same panel limits apply to an ordinary dodge or hit and a close-up.
       const L = C.L ?? ZOOM;
-      ty = Math.max(ty, L.NUM + size * pop);
       g.save();
       g.globalAlpha = alpha;
       g.font = `700 ${size}px ${FONT}`;
       const half = (g.measureText(text).width * pop) / 2;
       const tx = clamp(qx + C.dir[0] * dr, L.X0 + half, L.X1 - half);
+      const between = tx - half > L.LX0 && tx + half < L.LX1;
+      ty = Math.max(ty, (between ? L.MID ?? L.NUM : L.NUM) + size * pop);
       g.translate(Math.round(tx), Math.round(ty));
       g.scale(pop, pop);
       g.lineWidth = 6;

@@ -1086,7 +1086,7 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
 #battle.bt-stacked .bt-ui > .bt-pnl.bt-bl { grid-row: 4; max-height: 166px; }
 #battle.bt-stacked .bt-ui > .bt-pnl.bt-br { grid-row: 5; }
 #battle.bt-stacked .bt-ui:has(.bt-banner) .bt-phase { display: none; }
-#battle.bt-stacked .bt-ui .bt-tip {
+#battle:is(.bt-stacked, .bt-short) .bt-ui .bt-tip {
   left: 50% !important; top: 50% !important; transform: translate(-50%, -50%);
   width: calc(100% - 20px); max-width: 520px;
 }
@@ -1095,14 +1095,14 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
 #battle.bt-stacked .bt-bench { flex-shrink: 0; }
 /* Continue the edges of the two ground paintings into the space above and below a
    wide battle. The actual combat still uses just the one canvas and its camera. */
-#battle.bt-stacked .bt-frame::before, #battle.bt-stacked .bt-frame::after {
+#battle:is(.bt-stacked, .bt-short) .bt-frame::before, #battle:is(.bt-stacked, .bt-short) .bt-frame::after {
   content: ""; grid-area: 3 / 1 / 4 / -1; z-index: -1; pointer-events: none; margin: -7px;
   background: var(--bt-from, none) center / cover;
   /* --bt-dim: the shade the canvas lays over its own ground (battle_stage.js `setDim`) */
   filter: brightness(calc(.75 * var(--bt-dim, 1))); --bt-edge: linear-gradient(#0008, black 23%, black 77%, #0007);
   mask-image: var(--bt-edge), linear-gradient(to right, black 49%, transparent 58%); mask-composite: intersect;
 }
-#battle.bt-stacked .bt-frame::after {
+#battle:is(.bt-stacked, .bt-short) .bt-frame::after {
   background-image: var(--bt-plot, none);
   mask-image: var(--bt-edge), linear-gradient(to left, black 49%, transparent 58%);
 }
@@ -1112,6 +1112,24 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
   mask-composite: intersect;
 }
 #battle.bt-stacked[data-screen="watch"] .bt-ui > .bt-pnl.bt-col { max-height: 270px; }
+
+/* A phone on its side (battle_stage.js `battleLayout`): the frame reaches the screen's edges, the
+   field stands in its middle, and the corner panels stand beside it, --bt-panel times larger. */
+#battle.bt-short :is(canvas.bt-stage, .bt-ov) { left: calc(50% - 640px); right: auto; width: 1280px; }
+#battle.bt-short canvas.bt-stage {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+}
+#battle.bt-short .bt-frame::before, #battle.bt-short .bt-frame::after { position: absolute; inset: 0; }
+#battle.bt-short .bt-ui > .bt-pnl { zoom: var(--bt-panel); }
+#battle.bt-short .bt-ui > .bt-pnl:is(.bt-mid, .bt-banner) { left: 50%; zoom: 1.25; }
+/* clear of the top lane's chances to fall */
+#battle.bt-short .bt-ui > .bt-plan-head { zoom: 1.1; top: 3px; }
+#battle.bt-short #bt-logpnl .bt-row > .dim { display: none; }
+#battle.bt-short .bt-ui > .bt-pnl:is(.bt-tl, .bt-tr, .bt-bl, .bt-br) { width: 283px; min-width: 0; }
+#battle.bt-short .bt-ui > .bt-pnl:is(.bt-bl, .bt-br) { max-height: 280px; }
+#battle.bt-short .bt-side { margin-bottom: 4px; }
+#battle.bt-short .bt-ui > .bt-col { height: 250px; }
 
 /* --- phones (dom.js `compactScreen`: up to 760 px wide, or up to 520 px high) -------------- */
 /* The map takes the screen; the interface keeps to its edges. The top bar is one row: the menu

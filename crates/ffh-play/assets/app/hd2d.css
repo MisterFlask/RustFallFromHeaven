@@ -1196,22 +1196,22 @@ html.iso.hd2d #battle .bt-br-foot { border-top: 1px solid var(--hd-faint); }
 html.iso.hd2d #battle .bt-head { border-radius: 4px; background-color: #101728; outline: 1px solid var(--hd-line); }
 html.iso.hd2d #battle table.bt-rows { font-size: 13px; line-height: 17px; }
 html.iso.hd2d #battle .bt-tip { border-image: var(--iso-tip); border-width: var(--iso-tip-w); }
-html.iso.hd2d #battle.bt-stacked .bt-sidepnl { padding: 6px 7px; gap: 6px; display: block; }
-html.iso.hd2d #battle.bt-stacked .bt-badge { float: left; margin: 0 8px 3px 0; }
-html.iso.hd2d #battle.bt-stacked .right .bt-badge { float: right; margin: 0 0 3px 8px; }
-html.iso.hd2d #battle.bt-stacked canvas.bt-flag { display: none; }
-html.iso.hd2d #battle.bt-stacked .bt-meta-row { clear: both; }
-html.iso.hd2d #battle.bt-stacked .bt-role { font-size: 11px; padding: 1px 4px; letter-spacing: 0.05em; }
-html.iso.hd2d #battle.bt-stacked .bt-you-tag { font-size: 10px; padding: 1px 4px; }
-html.iso.hd2d #battle.bt-stacked .bt-leader { font-size: 18px; line-height: 21px; }
-html.iso.hd2d #battle.bt-stacked .bt-leader-row { row-gap: 0; }
+html.iso.hd2d #battle:is(.bt-stacked, .bt-short) .bt-sidepnl { padding: 6px 7px; gap: 6px; display: block; }
+html.iso.hd2d #battle:is(.bt-stacked, .bt-short) .bt-badge { float: left; margin: 0 8px 3px 0; }
+html.iso.hd2d #battle:is(.bt-stacked, .bt-short) .right .bt-badge { float: right; margin: 0 0 3px 8px; }
+html.iso.hd2d #battle:is(.bt-stacked, .bt-short) canvas.bt-flag { display: none; }
+html.iso.hd2d #battle:is(.bt-stacked, .bt-short) .bt-meta-row { clear: both; }
+html.iso.hd2d #battle:is(.bt-stacked, .bt-short) .bt-role { font-size: 11px; padding: 1px 4px; letter-spacing: 0.05em; }
+html.iso.hd2d #battle:is(.bt-stacked, .bt-short) .bt-you-tag { font-size: 10px; padding: 1px 4px; }
+html.iso.hd2d #battle:is(.bt-stacked, .bt-short) .bt-leader { font-size: 18px; line-height: 21px; }
+html.iso.hd2d #battle:is(.bt-stacked, .bt-short) .bt-leader-row { row-gap: 0; }
 html.iso.hd2d #battle.bt-stacked .bt-btn { min-height: 44px; font-size: 17px; }
 html.iso.hd2d #battle.bt-stacked .bt-btn.sm { min-height: 36px; font-size: 16px; }
-html.iso.hd2d #battle.bt-stacked .bt-end .bt-btn { flex: 1; }
+html.iso.hd2d #battle:is(.bt-stacked, .bt-short) .bt-end .bt-btn { flex: 1; }
 html.iso.hd2d #battle.bt-stacked[data-screen="plan"] .bt-br { max-height: 260px; }
 html.iso.hd2d #battle.bt-stacked[data-screen="plan"] .bt-br .bt-end:last-child .bt-btn { min-height: 49px; }
 html.iso.hd2d #battle.bt-stacked[data-screen="report"] .bt-br { max-height: 340px; }
-html.iso.hd2d #battle.bt-stacked .bt-waiting { flex-wrap: wrap; }
+html.iso.hd2d #battle:is(.bt-stacked, .bt-short) .bt-waiting { flex-wrap: wrap; }
 html.iso.hd2d #battle.bt-stacked .bt-squad-note { margin-top: 0; }
 html.iso.hd2d #battle.bt-stacked[data-screen="plan"] .bt-bl { width: 100%; max-height: 184px; }
 html.iso.hd2d #battle.bt-stacked .bt-benchlist .bt-bench { flex: 1 0 82px; }
@@ -1219,6 +1219,10 @@ html.iso.hd2d #battle.bt-stacked[data-screen="watch"] .bt-ticker { height: 136px
 html.iso.hd2d #battle.bt-stacked[data-screen="watch"] .bt-ticker ol.bt-log { flex-basis: 66px; }
 html.iso.hd2d #battle.bt-stacked[data-screen="watch"] ol.bt-log { font-size: 17px; line-height: 22px; }
 html.iso.hd2d #battle.bt-stacked #bt-ctl .bt-btn { min-height: 49px; font-size: 19px; }
+html.iso.hd2d #battle.bt-short .bt-plan-head { box-shadow: none; }
+html.iso.hd2d #battle.bt-short .bt-btn { min-height: 40px; padding-inline: 6px; }
+html.iso.hd2d #battle.bt-short .bt-btn.sm { min-height: 32px; }
+html.iso.hd2d #battle.bt-short[data-screen="plan"] .bt-bl { width: 283px; }
 html.iso.hd2d #battle.bt-stacked .bt-phase { font-size: 18px; line-height: 24px; }
 /* the round's plaque and the result that takes its place are one height: the field stays put */
 html.iso.hd2d #battle.bt-stacked[data-screen="watch"] .bt-phase:not(:empty) { display: flex; align-items: center; justify-content: center; }

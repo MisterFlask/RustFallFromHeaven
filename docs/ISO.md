@@ -401,6 +401,8 @@ flinch and death strips instead. The rest of the motion is procedural.
 
 On a screen taller than wide the frame is laid out anew (`battleLayout`): the two leaders, the
 odds, the field, the reserves and the orders in one column, the controls at a scale of their own.
+On a phone held sideways (`.bt-short`) the frame widens to the screen, the paintings go on beside
+the canvas, and the corner panels, enlarged, stand beside the field.
 
 The look (the aesthetic pass of 2026-11-21, and the pass of 2026-11-29, the owner's pick from a
 spike with before/after clips: the side-by-side battlefield and the snap's punch pack, docs/HUMAN.md,

@@ -755,9 +755,19 @@ test("a tall forecast separates the badges from the next fighter without shiftin
 });
 
 test("landscape controls fit the viewport even below the old 512 by 320 minimum", () => {
-  for (const [w, h] of [[480, 288], [844, 390], [1280, 800], [1920, 1080]]) {
+  for (const [w, h] of [[480, 288], [667, 375], [1280, 800], [1920, 1080], [3440, 1440]]) {
     const view = battleLayout(w, h);
-    assert.deepEqual(view, { stacked: false, width: 1280, height: 800, scale: Math.min(w / 1280, h / 800), field: 1 });
+    assert.deepEqual(view, { stacked: false, short: false, width: 1280, height: 800, scale: Math.min(w / 1280, h / 800), field: 1, panel: 1 });
+  }
+});
+
+test("a phone on its side fills its screen, with larger panels beside the field", () => {
+  for (const [w, h] of [[740, 360], [844, 390], [844, 340], [932, 430]]) {
+    const view = battleLayout(w, h);
+    assert.equal(view.short, true);
+    assert.ok(Math.abs(view.width * view.scale - w) < 0.01 && Math.abs(view.height * view.scale - h) < 0.01);
+    assert.ok(view.panel > 1.3, "the panels' text grows");
+    assert.ok(8 * view.panel + 283 * view.panel <= (view.width - 826) / 2, "no corner panel covers the plan's field");
   }
 });
 
