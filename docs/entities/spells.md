@@ -2121,9 +2121,9 @@ once it has attacked, and letting Blitz units attack again was flat.
 ### Worldbreak (`SPELL_WORLDBREAK`)
 *World spell, Sheaim · with each completion of Ritual: Worldbreak (cost 150) · Sorcery · any Sheaim unit · AI weight 300*
 
-**What it does.** Target: a city with the Ashen Veil that the Sheaim have seen, whoever owns it, without a wild gate. It opens a wild gate of the Sheaim there (`ffh/wild_gate.rs`; "Planar Gate" in docs/entities/buildings.md). Its creatures arrive beside a city of others, or in one of the Sheaim's own. While the Sheaim may enter that land neither by war nor by open borders, the gate only stores charge, as much as the creatures it supports cost. It closes when the city is destroyed or loses the Ashen Veil. Replaces FFH2's strike on every foreign city and forest (fire damage by the Armageddon counter) since 2026-12-30.
+**What it does.** Target: a city with the Ashen Veil that the Sheaim have seen, whoever owns it, without a wild gate. It opens a wild gate of the Sheaim there (`ffh/wild_gate.rs`; "Planar Gate" in docs/entities/buildings.md). Its creatures arrive beside a city of others, or in one of the Sheaim's own. While the Sheaim may enter that land neither by war nor by open borders, the gate only stores charge, for 2 calls. It closes when the city is destroyed or loses the Ashen Veil. Replaces FFH2's strike on every foreign city and forest (fire damage by the Armageddon counter) since 2026-12-30.
 
-**Playing it well.** Spread the Ashen Veil to the rivals who will hold the lifeboats, open the gate before the war, and declare when it has stored its charge: its creatures come one a turn. During Armageddon it calls Minotaurs.
+**Playing it well.** Spread the Ashen Veil to the rivals who will hold the lifeboats, open the gate before the war, and declare when it has stored its charge. During Armageddon each call is 5 Minotaurs.
 
 **AI: Directed.** The ritual starts for a foreign Ashen Veil city within 8 tiles of a lifeboat the Sheaim want gone; the first one also from a counter of 60, or at war with the city's owner (`wild_gates::worth_a_ritual`). The cast goes to the city nearest such a lifeboat, then to an enemy's and the leader's (`gate_target`). The gate's creatures gather there and strike from it (`wild_gates::act`).
 

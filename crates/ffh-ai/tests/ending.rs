@@ -159,6 +159,25 @@ fn the_holder_keeps_its_lifeboat_and_the_others_come_for_it() {
     assert_eq!(ending::rival(&g, h), Some(BANNOR));
 }
 
+/// The demonic side goes to war with the owners of all the lifeboats at once; a seeker does not.
+#[test]
+fn the_demonic_side_fights_every_lifeboats_owner_at_once() {
+    let mut g = game();
+    legendary_capital(&mut g);
+    begin(&mut g);
+    give_carcosa(&mut g, BANNOR);
+    let team = |g: &Game, p: PlayerId| g.players[p].team;
+    let (bannor, elves, sheaim) = (team(&g, BANNOR), team(&g, ELVES), team(&g, SHEAIM));
+    assert!(ending::wars_at_once(&g, SHEAIM).is_empty(), "not met yet");
+    for t in [bannor, elves] {
+        g.team_meet(sheaim, t, false);
+    }
+    assert_eq!(ending::wars_at_once(&g, SHEAIM), vec![bannor, elves]);
+    assert!(ending::wars_at_once(&g, ELVES).is_empty());
+    g.team_declare_war(sheaim, elves, false, None);
+    assert_eq!(ending::wars_at_once(&g, SHEAIM), vec![bannor]);
+}
+
 #[test]
 fn a_captured_lifeboat_is_kept_by_mortals_and_razed_by_the_demonic_side() {
     let mut g = game();

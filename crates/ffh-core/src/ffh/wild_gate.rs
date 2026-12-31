@@ -3,10 +3,12 @@
 //! one in the Ashen Veil city that Worldbreak names ([`WildGateKind::Cult`],
 //! `ffh::world_ritual_spells::sheaim`).
 //!
-//! A wild gate charges like the gates in the Sheaim's cities ([`Game::planar_gate_rate`]) and calls
-//! Chaos Marauders, or Minotaurs once Armageddon has begun. It supports its own few creatures,
-//! which count toward no other gate's limit, and calls one a turn at most: at the limit, or while
-//! its owner may not enter the land around it, it stores the charge of as many as it supports. A
+//! A wild gate charges like the gates in the Sheaim's cities ([`Game::planar_gate_rate`]) and calls a
+//! Chaos Marauder each time, or a squad of five Minotaurs at once when Armageddon has begun
+//! ([`Game::wild_gate_squad`]), for the charge of one creature. It supports its own few creatures,
+//! which count toward no other gate's limit, and calls once a turn at most, when it has room for all it
+//! calls: without room, or while its owner may not enter the land around it, it stores the charge of as
+//! many calls as it supports. A
 //! seal's gate closes when a combat unit of another team stands on it alone at the end of a turn; a
 //! cult's when its city is gone or has lost the Ashen Veil. Nothing here draws a random number.
 
@@ -23,7 +25,9 @@ const CREATURE: &str = "UNIT_CHAOS_MARAUDER";
 const ARMAGEDDON_CREATURE: &str = "UNIT_MINOTAUR";
 /// The creatures a wild gate supports, and from the start of Armageddon on.
 const LIMIT: i32 = 2;
-const ARMAGEDDON_LIMIT: i32 = 4;
+const ARMAGEDDON_LIMIT: i32 = 10;
+/// The creatures a wild gate calls at once from the start of Armageddon on: a full squad.
+const ARMAGEDDON_SQUAD: i32 = 5;
 
 /// Where a wild gate opened, which decides how it closes.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -61,7 +65,17 @@ impl Game {
         if self.armageddon_began() { ARMAGEDDON_LIMIT } else { LIMIT }
     }
 
-    /// Turns until wild gate `i` holds the charge of its next creature.
+    /// The creatures a wild gate calls at once.
+    pub fn wild_gate_squad(&self) -> i32 {
+        if self.armageddon_began() { ARMAGEDDON_SQUAD } else { 1 }
+    }
+
+    /// Has wild gate `i` room for all it calls at once?
+    pub fn wild_gate_has_room(&self, i: usize) -> bool {
+        self.wild_gates[i].units.len() as i32 + self.wild_gate_squad() <= self.wild_gate_limit()
+    }
+
+    /// Turns until wild gate `i` holds the charge of its next call.
     pub fn wild_gate_turns(&self, i: usize) -> i32 {
         let rate = self.planar_gate_rate().max(1);
         ((self.d.units[self.wild_gate_creature()].gate_charge - self.wild_gates[i].charge + rate - 1) / rate).max(1)
@@ -154,22 +168,27 @@ impl Game {
 
     fn wild_gate_charges(&mut self, i: usize) {
         let d = self.d;
-        let (unit, limit) = (self.wild_gate_creature(), self.wild_gate_limit());
+        let (unit, squad) = (self.wild_gate_creature(), self.wild_gate_squad());
         let cost = d.units[unit].gate_charge;
-        let charge = (self.wild_gates[i].charge + self.planar_gate_rate()).min(cost * limit);
+        let charge = (self.wild_gates[i].charge + self.planar_gate_rate()).min(cost * self.wild_gate_limit() / squad);
         self.wild_gates[i].charge = charge;
-        if charge < cost || self.wild_gates[i].units.len() as i32 >= limit {
+        if charge < cost || !self.wild_gate_has_room(i) {
             return;
         }
         let Some(q) = self.wild_gate_exit(i) else { return };
         let p = self.wild_gates[i].owner;
         let (x, y) = self.map.xy(q);
-        let new = self.player_init_unit(p, unit, x, y, None, Some(DirectionType::DIRECTION_SOUTH));
         self.wild_gates[i].charge = charge - cost;
-        self.wild_gates[i].units.push(new);
+        for _ in 0..squad {
+            let new = self.player_init_unit(p, unit, x, y, None, Some(DirectionType::DIRECTION_SOUTH));
+            self.wild_gates[i].units.push(new);
+        }
         let turn = self.game_turn();
         let name = d.text.name(&d.units[unit].base.description).to_string();
-        self.log.msg_to_at(turn, Audience::Players(vec![p]), (x, y), LogMark::Event, || format!("{name} arrived through a wild gate."));
+        self.log.msg_to_at(turn, Audience::Players(vec![p]), (x, y), LogMark::Event, || match squad {
+            1 => format!("{name} arrived through a wild gate."),
+            n => format!("{n} x {name} arrived through a wild gate."),
+        });
     }
 
     /// `u` dies: its wild gate has room for another.
@@ -192,8 +211,12 @@ impl Game {
         let info = &d.units[self.wild_gate_creature()];
         let w = &self.wild_gates[i];
         let name = d.text.name(&info.base.description);
+        let calls = match self.wild_gate_squad() {
+            1 => name.to_string(),
+            n => format!("{n} x {name}"),
+        };
         vec![
-            format!("Calls: {name} ({} charge).", info.gate_charge),
+            format!("Calls: {calls} ({} charge).", info.gate_charge),
             format!("Charge: {}, +{} per turn.", w.charge, self.planar_gate_rate()),
             format!("Creatures: {} of {}.", w.units.len(), self.wild_gate_limit()),
         ]
@@ -305,12 +328,29 @@ mod tests {
     }
 
     #[test]
-    fn armageddon_brings_minotaurs_and_more_of_them() {
+    fn armageddon_brings_squads_of_minotaurs() {
         let (mut g, site) = game();
         g.open_wild_gate(US, site, WildGateKind::Seal);
         let before = g.planar_gate_rate();
         g.armageddon.began = Some(g.game_turn());
-        assert_eq!((g.wild_gate_creature(), g.wild_gate_limit()), (g.d.t::<UnitType>("UNIT_MINOTAUR"), 4));
+        assert_eq!((g.wild_gate_creature(), g.wild_gate_limit()), (g.d.t::<UnitType>("UNIT_MINOTAUR"), 10));
         assert_eq!(g.planar_gate_rate(), before * 2);
+        let calls = |g: &mut Game| {
+            while g.wild_gate_turns(0) > 1 {
+                g.wild_gates_do_turn();
+            }
+            let had = g.wild_gates[0].units.len();
+            g.wild_gates_do_turn();
+            (had, g.wild_gates[0].units.len())
+        };
+        assert_eq!(calls(&mut g), (0, 5), "a squad at once");
+        assert_eq!(calls(&mut g), (5, 10));
+        // With room for less than a squad it stores the charge of two calls.
+        let u = g.wild_gates[0].units[0];
+        g.unit_kill(u, false, None);
+        for _ in 0..60 {
+            g.wild_gates_do_turn();
+        }
+        assert_eq!((g.wild_gates[0].units.len(), g.wild_gates[0].charge), (9, 480));
     }
 }

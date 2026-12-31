@@ -7,8 +7,9 @@
 //!   the cities of our enemies and of the best score. A second gate, at twice the price, is only for
 //!   a city at or near a lifeboat.
 //! - **The gate's creatures** ([`act`], a link of `military::army`'s chain): they gather on the gate
-//!   until it supports no more, guarding it meanwhile, and strike from there: a lifeboat first, then
-//!   the nearest city of an enemy that the forecast says they take. With none, a gate on the campaign's
+//!   until it supports no more (a squad of Armageddon's does not wait), guarding it meanwhile, and strike
+//!   from there: a lifeboat first, then the nearest city of an enemy that the forecast says they take, or
+//!   wear down from beside it: the gate replaces them for nothing. With none, a gate on the campaign's
 //!   landmass lends them to the campaign.
 //! - **Rivals** ([`close`]): a stack with nothing better to do closes a gate at a seal's site near
 //!   its cities.
@@ -118,7 +119,8 @@ pub(crate) fn act(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     let p = v.p;
     let Some(i) = gate_of(g, grp) else { return false };
     let (gate, here) = (g.wild_gates[i].plot, g.unit_plot(u));
-    let full = g.groups[grp].units.len() as i32 >= g.wild_gate_limit().min(g.wild_gates[i].units.len() as i32 + 1);
+    let squad = g.wild_gate_squad();
+    let full = g.groups[grp].units.len() as i32 >= if squad > 1 { squad } else { g.wild_gate_limit() };
     // The cities within its reach: a lifeboat we want gone first, then the nearest.
     let boats = crate::ending::targets(g, p);
     let mut cities: Vec<(bool, i32, PlotIdx)> = g
@@ -134,7 +136,8 @@ pub(crate) fn act(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     cities.sort();
     for (_, d, q) in cities.into_iter().take(STRIKES_ASKED) {
         // (Until the gate is full, only what stands beside it.)
-        if (full || d <= 2) && crate::military::go_for(g, v, grp, u, q, STRIKE_TURNS, false) {
+        let strikes = (full || d <= 2) && crate::military::go_for(g, v, grp, u, q, STRIKE_TURNS, false);
+        if strikes || full && d <= 1 && crate::military::go_for(g, v, grp, u, q, 1, true) {
             g.tel_decision(p, "wild_gate", "strike", "go", d as i64, String::new);
             return true;
         }

@@ -120,8 +120,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 - **The Sheaim's gates open in the world** (2026-12-30, the owner's design; save format 119). They win only
   if nobody else does, by razing every lifeboat however far, and won 2% of 84 games where the average
   civilization won 32% (docs/AI_LOG.md).
-  - A seal that a Sheaim unit breaks leaves a wild gate at its site, which calls a few creatures there
-    until a rival's unit stands on it alone (`ffh/wild_gate.rs`; docs/entities/buildings.md, "Planar
+  - A seal that a Sheaim unit breaks leaves a wild gate at its site, which calls creatures there, a full
+    squad of Minotaurs at once during Armageddon, until a rival's unit stands on it alone (`ffh/wild_gate.rs`; docs/entities/buildings.md, "Planar
     Gate").
   - Worldbreak opens one in any city with the Ashen Veil, and needs Sorcery. FFH2's Worldbreak burned
     every foreign city and forest by the Armageddon counter, at any time after the first turn it moved.

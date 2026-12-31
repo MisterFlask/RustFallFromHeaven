@@ -211,6 +211,25 @@ pub fn no_peace(g: &Game, p: PlayerId, enemy: TeamId) -> bool {
     stance(g, p) == Stance::Destroy && targets(g, p).into_iter().any(|c| g.city_is_lifeboat(c) && g.players[g.cities[c].owner].team == enemy)
 }
 
+/// The teams the demonic side declares war on at once, one war at a time or not: it loses while any
+/// lifeboat stands, so every owner of one it wants gone ([`targets`]) that it can declare on. None while the
+/// Endless Winter's city comes first ([`throne`]).
+pub fn wars_at_once(g: &Game, p: PlayerId) -> Vec<TeamId> {
+    if stance(g, p) != Stance::Destroy || throne(g, p).is_some() {
+        return Vec::new();
+    }
+    let team = g.players[p].team;
+    let mut out: Vec<TeamId> = targets(g, p)
+        .into_iter()
+        .filter(|&c| g.city_is_lifeboat(c) && !g.player_is_barbarian(g.cities[c].owner))
+        .map(|c| g.players[g.cities[c].owner].team)
+        .filter(|&t| g.team_can_declare_war(team, t))
+        .collect();
+    out.sort();
+    out.dedup();
+    out
+}
+
 /// The civilization to go to war with for the ending: the Endless Winter's within reach; else the
 /// owner of the target nearest our cities and wild gates (ties to the lower city id). None while the only targets
 /// are the neutral garrison's.

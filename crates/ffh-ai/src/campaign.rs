@@ -535,6 +535,10 @@ fn candidates(g: &Game, p: PlayerId, ways: &mut Ways) -> (Vec<Cand>, bool) {
             out.push(Cand { city: c, plot: cp, civ, n_def, visible, value: city_value(g, p, c, dist, &plan), dist });
         }
     }
+    // The demonic side has the ending's timer for every lifeboat: no other city while one is in reach.
+    if crate::ending::stance(g, p) == crate::ending::Stance::Destroy && out.iter().any(|c| lifeboats.contains(&c.city)) {
+        out.retain(|c| lifeboats.contains(&c.city));
+    }
     (out, civ)
 }
 

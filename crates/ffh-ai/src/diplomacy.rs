@@ -640,6 +640,18 @@ pub fn manage(g: &mut Game, v: &View) {
         return;
     }
 
+    // The demonic side fights the owners of all the lifeboats at once (`ending::wars_at_once`): there is no
+    // time for one war after another.
+    for target in crate::ending::wars_at_once(g, p) {
+        // (An earlier declaration may have brought it in, or barred this one.)
+        if !g.team_can_declare_war(team, target) {
+            continue;
+        }
+        crate::trace!(g, p, "declares war on team {:?}: its lifeboat stands", target);
+        g.tel_war_reason(team, target, || "a lifeboat of theirs stands".to_string());
+        g.team_declare_war(team, target, true, Some(WarPlanType::WARPLAN_TOTAL));
+    }
+
     // A prepared war: declare when the army is ready, or give up when the target is gone.
     if let Some(target) = preparing_target(g, team) {
         // Reachable by land (a shared landmass, and a way over it) or by sea (an overseas city we can

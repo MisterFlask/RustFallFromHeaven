@@ -711,9 +711,10 @@ charge. The charge costs the city no production.
 
 **Wild gates** (`ffh/wild_gate.rs`) are Sheaim gates outside their cities. One opens at the site of each
 seal a Sheaim unit breaks, and one in the city Worldbreak names. A wild gate charges at the rate above
-and calls a Chaos Marauder, or a Minotaur once Armageddon has begun. It supports 2 creatures of its own
-(4 during Armageddon), which take no room of the city gates', and stores the charge of as many. It calls
-one a turn at most, onto its tile or beside it, only where its owner may enter. A gate at a seal's site
+and calls a Chaos Marauder (60 charge), or 5 Minotaurs at once when Armageddon has begun (240 for the
+five). It supports 2 creatures of its own (10 during Armageddon), which take no room of the city gates'.
+It calls once a turn at most, onto its tile or beside it, only where its owner may enter and when it has
+room for all it calls; until then it stores the charge of 2 calls. A gate at a seal's site
 closes when a combat unit of another civilization ends the turn on it with none of the Sheaim's; one in
 a city when the city is destroyed or loses the Ashen Veil. Everyone who has seen the tile sees the gate.
 

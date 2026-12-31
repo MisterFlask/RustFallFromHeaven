@@ -5380,6 +5380,8 @@ seal squad", "The breakers' seal squads"). Tests: in the module.
 - **Wild gates** (`wild_gates.rs`, `JobKind::WildGate`): the creatures of a Sheaim gate gather on it and strike
   from it, a lifeboat first; Worldbreak goes to an Ashen Veil city near one; a rival's spare stack closes a gate
   at a seal's site near its cities.
+- **The demonic side** (2026-12-31) declares war on the owners of all the lifeboats at once
+  (`ending::wars_at_once`), and while a lifeboat is in reach its operations take no other city.
 - **Wearing guards down** (`Rule::Wear` in `military.rs`): with turns to spare, a stack also attacks a site
   when the battle is expected to kill at least half a unit and twice what it loses, though it does not
   clear the site that turn.
