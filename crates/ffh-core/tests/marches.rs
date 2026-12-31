@@ -316,3 +316,38 @@ fn a_marches_game_plays_turns() {
     }
     assert_eq!(g.game_turn(), end, "20 turns in {updates} updates");
 }
+
+/// Card: The Falling of the Wings. The Republic of Ash raises an island from empty sea, joined to a major
+/// landmass by a bridge alone, with room for its Settlers' cities; Carcosa still finds water after it.
+#[test]
+fn the_republic_of_ash_raises_an_island() {
+    use ffh_core::ffh::cards::new_civs_2 as nc;
+    for seed in 1..=6 {
+        let (mut g, _) = game("WORLDSIZE_STANDARD", 7, seed, &[]);
+        let before: Vec<bool> = g.map.plot_ids().map(|q| g.plot_is_water(q)).collect();
+        let used: Vec<bool> = g.map.plot_ids().map(|q| g.map.plots[q].owner.is_some() || g.map.plots[q].bonus_type.is_some()).collect();
+        let at = g.map.plot_ids().filter(|&q| !g.plot_is_water(q)).nth(300).unwrap();
+        let sariel = nc::fire_scorched_host(&mut g, at).expect("it descends");
+        let bridges = g.armageddon.bridges.clone();
+        let island: Vec<PlotIdx> = g.map.plot_ids().filter(|&q| before[q.idx()] && !g.plot_is_water(q) && !bridges.contains(&q)).collect();
+        let host = g.units[sariel].owner;
+        let capital = g.city_plot(g.players[host].cities[0]);
+        eprintln!("seed {seed}: {} tiles, bridge {}", island.len(), bridges.len());
+        assert!(island.len() >= nc::ASH_ISLAND_MIN && island.contains(&capital), "seed {seed}: {}", island.len());
+        assert!(island.iter().all(|q| !used[q.idx()]), "seed {seed}: empty sea");
+        // Land beside it is its own or the bridge's.
+        for &q in &island {
+            let (x, y) = g.map.xy(q);
+            for n in (-1..=1).flat_map(|dx| (-1..=1).map(move |dy| (dx, dy))).filter_map(|(dx, dy)| g.plot_xy(x, y, dx, dy)) {
+                assert!(before[n.idx()], "seed {seed}: it touches land");
+            }
+        }
+        let area = g.map.plots[capital].area.unwrap();
+        assert!(!bridges.is_empty() && g.map.areas[area].num_tiles as usize > island.len() + bridges.len() + 20, "seed {seed}: joined to a major landmass");
+        // Sites left for its Settlers.
+        assert!(island.iter().filter(|&&q| ffh_core::ffh::cards::world::free_site(&g, q, Some(host))).count() > 0, "seed {seed}");
+        g.carcosa_rise();
+        assert!(g.armageddon.bridges.len() > bridges.len(), "seed {seed}: Carcosa rises from the sea, joined by its own bridges");
+        assert!(bridges.iter().all(|&b| g.plot_is_raised_bridge(b)));
+    }
+}

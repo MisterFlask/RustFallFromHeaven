@@ -1880,8 +1880,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
       establishes a trading court. Foreign routes give the partner city a House of Silk at
       20% growth. The Court gains bonuses for distinct customers. The Seamstress and Black
       Widow exploit poison in formation battles.
-    - *The Falling of the Wings* (60). The Republic of Ash brings a gunpowder expedition to the
-      Pyre. Its Arsenal supplies food and powder. Officers drill mortal infantry. The first time
+    - *The Falling of the Wings* (60). The Republic of Ash brings a gunpowder expedition to an
+      island it raises from the sea near the Pyre. Its Arsenal supplies food and powder. Officers drill mortal infantry. The first time
       the Republic keeps a conquered city, it raises a levy there.
       Rivals learn part of Blasting Powder from captured arms. The Republic retains its Pyre,
       religious purges, Flames, diplomacy and demonic victory condition.

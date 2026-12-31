@@ -77,6 +77,12 @@ in this battle. Poison immunity blocks that bonus. Widow's Feast heals her after
 
 ## Republic of Ash
 
+**The island** (the owner's decision, 2026-12-31; `new_civs_2::raise_ash_island`). By 60 the good land is taken:
+in 37 Republics of the 2026-12-31 games two more Settlers brought no more cities, and 25 had one. So it raises an
+island from the sea nearest the Pyre: up to 37 tiles of grassland, a quarter of them hills, out of water with no
+owner, resource or improvement that touches no land. A bridge one tile wide, which ships may enter (as Carcosa's),
+joins it to the nearest major landmass. Without 18 such tiles together it is founded on the free site nearest the Pyre, as before.
+
 **AC 60, Pyre of the Seraphic.** Sariel brings Blasting Powder and its prerequisites,
 300 gold, three Settlers (one until 2026-12-31) and two Workers. The size-five capital starts with Walls, a National
 Armory and a Siege Workshop. The Promethean Arsenal supplies two Gunpowder and two Fire

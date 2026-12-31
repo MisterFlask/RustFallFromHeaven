@@ -150,9 +150,9 @@ fn at_100_the_timer_starts_carcosa_rises_and_the_counter_stops() {
     assert!(!g.armageddon.bridges.is_empty());
     for &b in &g.armageddon.bridges {
         assert!(!g.plot_is_water(b));
-        assert!(g.plot_is_carcosa_bridge(b));
+        assert!(g.plot_is_raised_bridge(b));
     }
-    assert!(!g.plot_is_carcosa_bridge(plot));
+    assert!(!g.plot_is_raised_bridge(plot));
     // A ship beside a bridge may enter it; other land it may not.
     let d = g.d;
     let (bridge, sea) = g

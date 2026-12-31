@@ -258,7 +258,8 @@ with its own 30 turns, so this one card is half the tally.
 - *Failed:* the Godslayer stays there, for whoever takes it.
 - *Defiler:* takes the Godslayer.
 
-**The Falling of the Wings.** Sariel founds the Republic of Ash beside the Pyre of the Seraphic.
+**The Falling of the Wings.** Sariel founds the Republic of Ash on an island he raises from the sea near the Pyre of the Seraphic
+(on land without the room; docs/ARMAGEDDON_CIVS.md).
 Two Cinder Angels, eight infantry and two cannons accompany him.
 - *Failed:* Sariel is still alive after 30 turns.
 - *Defiler (at the Pyre):* research.

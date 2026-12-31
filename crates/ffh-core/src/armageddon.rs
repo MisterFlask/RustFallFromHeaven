@@ -116,7 +116,8 @@ pub struct Armageddon {
     /// The timer's length in turns from its start; a late lifeboat lengthens it
     /// ([`Game::armageddon_respite_turns`]).
     pub timer: i32,
-    /// The land bridges raised to Carcosa (land plots ships may enter), in plot order.
+    /// The land bridges raised to Carcosa and to the Republic of Ash's island (land plots ships may
+    /// enter), in plot order.
     pub bridges: Vec<PlotIdx>,
     /// The counter has passed [`HYBOREM_COUNTER`] and Hyborem has arrived.
     pub hyborem_done: bool,
@@ -313,9 +314,9 @@ impl Game {
         mastery_towers(self.d).into_iter().filter(|&bc| self.players[p].building_class_count[bc] > 0).collect()
     }
 
-    /// Is `p` a land bridge to Carcosa (land that ships may enter)?
+    /// Is `p` a land bridge to Carcosa or to the Republic of Ash's island (land that ships may enter)?
     #[inline]
-    pub fn plot_is_carcosa_bridge(&self, p: PlotIdx) -> bool {
+    pub fn plot_is_raised_bridge(&self, p: PlotIdx) -> bool {
         !self.armageddon.bridges.is_empty() && self.armageddon.bridges.binary_search(&p).is_ok()
     }
 
@@ -679,7 +680,7 @@ impl Game {
     // ------------------------------------------------------------------ Carcosa
 
     /// The land areas joined to Carcosa: those of [`MAJOR_LANDMASS_TILES`] tiles or more.
-    fn major_landmasses(&self) -> Vec<AreaId> {
+    pub(crate) fn major_landmasses(&self) -> Vec<AreaId> {
         let mut out: Vec<AreaId> = self.map.areas.iter().filter(|(_, a)| !a.water && a.num_tiles >= MAJOR_LANDMASS_TILES).map(|(id, _)| id).collect();
         out.sort();
         out
@@ -757,6 +758,58 @@ impl Game {
         }
     }
 
+    /// The water plots of a bridge from land plot `target` to `site`, step by step: each the plot nearest
+    /// `site`, up to `island` around it.
+    pub(crate) fn bridge_between(&self, target: PlotIdx, site: PlotIdx, island: &[PlotIdx]) -> Vec<PlotIdx> {
+        let (sx, sy) = self.map.xy(site);
+        let mut out = Vec::new();
+        let mut at = target;
+        for _ in 0..(self.map.plots.len()) {
+            let (ax, ay) = self.map.xy(at);
+            let next = (0..DirectionType::NUM)
+                .filter_map(|i| {
+                    let n = self.plot_direction(ax, ay, DirectionType::from_usize(i))?;
+                    let (nx, ny) = self.map.xy(n);
+                    Some((self.plot_distance(nx, ny, sx, sy), i, n))
+                })
+                .min();
+            let Some((_, _, next)) = next else { break };
+            if next == site || island.contains(&next) {
+                break;
+            }
+            if self.plot_is_water(next) && !out.contains(&next) {
+                out.push(next);
+            }
+            at = next;
+        }
+        out
+    }
+
+    /// Turns the water of `island` and `bridges` to land; ships may enter the bridges.
+    pub(crate) fn raise_island(&mut self, island: &[PlotIdx], bridges: &[PlotIdx]) {
+        let mut rising = vec![false; self.map.plots.len()];
+        for &q in island.iter().chain(bridges) {
+            rising[q.idx()] = true;
+        }
+        for &q in island.iter().chain(bridges) {
+            self.raise_land(q, &rising);
+        }
+        self.armageddon.bridges.extend_from_slice(bridges);
+        self.armageddon.bridges.sort();
+        self.armageddon.bridges.dedup();
+    }
+
+    /// Every living team sees `plots`.
+    pub(crate) fn reveal_to_everyone(&mut self, plots: &[PlotIdx]) {
+        for t in self.team_ids().collect::<Vec<_>>() {
+            if self.team_is_alive(t) {
+                for &q in plots {
+                    self.plot_set_revealed(q, t, true, false, None, true);
+                }
+            }
+        }
+    }
+
     /// Carcosa rises: its site and the water around it become a small landmass, joined by land
     /// bridges one tile wide (which ships may enter) to the nearest major landmasses; the city is
     /// founded there for the Infernals (a new Infernal player when none live), with a garrison,
@@ -797,42 +850,17 @@ impl Game {
             targets.sort();
             targets.truncate(CARCOSA_BRIDGES);
 
-            // The bridge plots: from each target, step by step toward the site.
             let mut bridges: Vec<PlotIdx> = Vec::new();
             for &(_, target) in &targets {
-                let mut at = target;
-                for _ in 0..(self.map.plots.len()) {
-                    let (ax, ay) = self.map.xy(at);
-                    let mut best: Option<(i32, usize, PlotIdx)> = None;
-                    for i in 0..DirectionType::NUM {
-                        if let Some(n) = self.plot_direction(ax, ay, DirectionType::from_usize(i)) {
-                            let (nx, ny) = self.map.xy(n);
-                            let key = (self.plot_distance(nx, ny, sx, sy), i, n);
-                            if best.map_or(true, |b| (key.0, key.1) < (b.0, b.1)) {
-                                best = Some(key);
-                            }
-                        }
+                for q in self.bridge_between(target, site, &island) {
+                    if !bridges.contains(&q) {
+                        bridges.push(q);
                     }
-                    let Some((_, _, next)) = best else { break };
-                    if island.contains(&next) {
-                        break;
-                    }
-                    if self.plot_is_water(next) && !bridges.contains(&next) {
-                        bridges.push(next);
-                    }
-                    at = next;
                 }
             }
             bridges.sort();
 
-            let mut rising = vec![false; self.map.plots.len()];
-            for &q in island.iter().chain(&bridges) {
-                rising[q.idx()] = true;
-            }
-            for &q in island.iter().chain(&bridges) {
-                self.raise_land(q, &rising);
-            }
-            self.armageddon.bridges = bridges;
+            self.raise_island(&island, &bridges);
         }
 
         // The city, the Infernals': their garrison holds it until somebody takes it.
@@ -867,13 +895,7 @@ impl Game {
 
         // Everyone sees where it is.
         let shown: Vec<PlotIdx> = island.iter().chain(&self.armageddon.bridges).copied().collect();
-        for t in self.team_ids().collect::<Vec<_>>() {
-            if self.team_is_alive(t) {
-                for &q in &shown {
-                    self.plot_set_revealed(q, t, true, false, None, true);
-                }
-            }
-        }
+        self.reveal_to_everyone(&shown);
         let turn = self.game_turn();
         self.log.msg_to_at(turn, Audience::Everyone, (sx, sy), LogMark::City, || {
             format!("Carcosa rises{}. It is a lifeboat, held by the Infernals. It cannot be razed.", if water { " from the sea" } else { "" })

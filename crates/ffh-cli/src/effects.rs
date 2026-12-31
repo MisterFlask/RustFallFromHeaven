@@ -2114,7 +2114,7 @@ fn observe(s: &Scene, focus: (&str, &str)) -> Obs {
             continue;
         }
         ask!(o, g, &who, (q), [
-            lifeboat_holder, plot_is_carcosa_bridge, plot_siege_turns, engage_arms_attacker_first_round,
+            lifeboat_holder, plot_is_raised_bridge, plot_siege_turns, engage_arms_attacker_first_round,
             plot_engagement_defense, plot_claim_owner, plot_is_land_bridge, plot_is_canal, plot_is_strait,
             plot_canal_connected, lair_explore_kind, plot_is_sea_ice, plot_storm_strikes, plot_delve_end,
             plot_land_mana, plot_water_area, plot_second_water_area, plot_is_adjacent_to_land,
