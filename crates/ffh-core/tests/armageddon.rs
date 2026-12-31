@@ -629,6 +629,26 @@ fn hyborem_arrives_at_25_and_only_then() {
 
 /// The Infernals arrive where a city can stand, so their Settlers can found one; with no
 /// such plot left they still arrive.
+/// The land farthest from every capital is often the ice at a pole, where no city can stand: they came there in most
+/// games and founded none.
+#[test]
+fn the_infernals_never_arrive_on_sea_ice() {
+    let site = |g: &mut Game| {
+        g.armageddon.hyborem_done = true;
+        g.armageddon_summon_hyborem();
+        let h = infernals(g);
+        let settler = g.d.t::<UnitType>("UNIT_SETTLER");
+        let u = g.players[h].units.iter().copied().find(|&u| g.units[u].unit_type == settler).unwrap();
+        (g.unit_plot(u), g.unit_can_found(u, g.unit_plot(u), false))
+    };
+    let (first, _) = site(&mut game(&[BANNOR, ELVES], 2));
+    let mut g = game(&[BANNOR, ELVES], 2);
+    g.map.plots[first].sea_ice = true;
+    let (second, can_found) = site(&mut g);
+    assert_ne!(first, second);
+    assert!(can_found);
+}
+
 #[test]
 fn the_infernals_arrive_where_they_can_found_a_city() {
     let d = ffh_data::global();

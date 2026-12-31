@@ -1916,7 +1916,9 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
       go FFH2's patron (its technologies, its wars, +4 attitude) and its offer to play as the
       Infernals. They know the technologies at least half of the teams know (no cards), are at war
       with nobody and at peace with the barbarians, and arrive as far as possible from every capital
-      where a city can stand (`world::free_site`; any open land when there is none). The one
+      where a city can stand (`world::free_site`; any open land when there is none; not on Sea Ice since
+      2026-12-31: until then they mostly came to a frozen pole and founded nothing, and had no city at turn 200
+      in 80% of games). The one
       exception stands: with no Infernals alive at 100, new ones are given Carcosa
       (docs/ARMAGEDDON_ENDING.md).
     - **Hyborem's Contract needs the Infernal Pact** (2026-12-24): the technology's part in the

@@ -216,12 +216,12 @@ pub fn counter_change_for_points(g: &Game, points: i32) -> i32 {
 // City sites (the new civilizations' and the cards' own cities).
 
 /// Can a card's city be founded on `plot`: land a city can stand on (`player_can_found`'s
-/// terrain, feature, peak, permanent improvement and mana rules), no unit and no city on it, no
+/// terrain, Sea Ice, feature, peak, permanent improvement and mana rules), no unit and no city on it, no
 /// city within `MIN_CITY_RANGE`, and unowned (or owned by `owner`).
 pub fn free_site(g: &Game, plot: PlotIdx, owner: Option<PlayerId>) -> bool {
     let d = g.d;
     let pl = &g.map.plots[plot];
-    if g.plot_is_water(plot) || g.plot_is_impassable(plot) || pl.plot_city.is_some() || !pl.units.is_empty() {
+    if g.plot_is_water(plot) || pl.sea_ice || g.plot_is_impassable(plot) || pl.plot_city.is_some() || !pl.units.is_empty() {
         return false;
     }
     if pl.owner.is_some() && pl.owner != owner {
