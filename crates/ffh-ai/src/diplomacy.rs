@@ -1220,10 +1220,6 @@ fn demand_gold(g: &mut Game, p: PlayerId, other: PlayerId) {
     if g.players[other].human || g.teams[ot].vassal[team] || g.teams[team].vassal[ot] || preparing_target(g, team) == Some(ot) || g.demand_pause(other, p) > 0 {
         return;
     }
-    // One about to offer itself as our vassal is worth more than its gold.
-    if crate::vassals::hopeless_vassal(g, other, team).is_some() {
-        return;
-    }
     let Ok(most) = max_extorted(g, other, p) else { return };
     // (The payer counts the gold at its worth to us when that is more than its own cost.)
     let worth = most as i64 * 100 / crate::trade::gold_trade_value_percent(g, p).max(1) as i64;
@@ -1867,8 +1863,7 @@ pub fn judge_offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData
             match (has(we_give, TradeableItem::TRADE_SURRENDER), yes) {
                 (true, true) => "losing the war to you",
                 (true, false) => "capitulation requires losing the war to you",
-                (false, true) => "hopelessly behind you",
-                (false, false) => "vassalage requires being hopelessly behind you",
+                (false, _) => "only a lost war makes us a vassal",
             },
         );
     }

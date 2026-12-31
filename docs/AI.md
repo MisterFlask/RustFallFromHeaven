@@ -31,8 +31,8 @@ and the AI was only ever measured against itself.
 - **The AI plays the way an expert human would** (the owner's decision, 2026-10-21). In broad
   strokes its strategy and tactics are the ones a strong player would conceptualize and could
   explain: settle good land while it is free, defend what it holds, fight when it has the edge and
-  make peace when it does not, use every tool its civilization has, give up independence when
-  hopelessly behind. Flavor and fun override this where a rule below says so.
+  make peace when it does not, use every tool its civilization has, give up independence only when
+  crushed in a war. Flavor and fun override this where a rule below says so.
 - **It is an opponent for a human.** What matters is how it stands against a player who does
   what it does not: masses an army, rushes, turtles. A result that holds only among copies of
   itself (a defender is cheaper to rebuild than to keep, when no neighbour has an army) is a fact
@@ -46,11 +46,10 @@ and the AI was only ever measured against itself.
   they keep looking for the easiest way to grow -- a settler site or a weaker nearby civ's
   cities -- and take it, again and again, whether or not it raises their win rate ("Victory
   pursuit" below).
-- **Hopeless civilizations become vassals** (the owner's decision, 2026-10-21). A civilization
-  that has fallen hopelessly behind (in technology, power and its share of the world) offers to
-  become the vassal of a much stronger neighbour it is at least decently aligned with (no
-  good/evil opposition, an attitude its leader's pride accepts), and agrees when asked. One being
-  crushed in a war capitulates to the conqueror, whatever it thinks of it ("Vassal states" below).
+- **A civilization becomes a vassal only by losing a war** (the owner's decision, 2026-12-31, replacing that of
+  2026-10-21 that one hopelessly behind asked a stronger neighbour for protection). One being crushed in a
+  war capitulates to the conqueror, whatever it thinks of it ("Vassal states" below). In peace it neither asks
+  nor agrees, however far behind: a vassal cannot win.
 - **The AI prepares a lifeboat of its own when one is within reach** (the owner's decision,
   2026-12-14, replacing that of 2026-10-21 that it pursue neither the Tower nor the Altar: they
   were solitaire victories then, and are lifeboat wonders since 2026-12-06): the Tower of
@@ -2205,25 +2204,18 @@ but not yet a measurable protection: the gating (late Honor, peace with everyone
 threatened civs from signing. Levers if it should bite: research Honor when threatened, or a
 rules change to the trading prerequisite.
 
-**Vassal states (`vassals.rs`).** The owner's decision, 2026-10-21 ("AI changes" above):
-what an expert does once the game has gone against it. The rules (Code of Laws for the master
+**Vassal states (`vassals.rs`).** The owner's decision, 2026-12-31 ("AI changes" above): a lost war is
+the only way a civilization becomes a vassal. The rules (Code of Laws for the master
 since 2026-11-28, Feudalism before; permanent, docs/VASSALS.md; a
 vassal joins its master's wars and the master its vassal's, a capitulation makes peace) were
 ported; the judgement is here. Only what a human could see is read.
 
-- **Hopelessly behind** a neighbour (cities within 14 plots): the neighbour has 3x our power, knows
-  6 more technologies and 40% more than we do, and our share of the world is under half an
-  average civilization's. Then we offer to become its vassal, if the two are at least decently
-  aligned: no good/evil opposition, and an attitude at or above the leader's
-  `iVassalRefuseAttitudeThreshold`. That threshold is one step more willing than FfH's AI, which
-  refuses at it, so pride still varies by leader. We never pick a neighbour whose wars would set
-  us against a stronger civ next door. Checked every 5 turns; the strongest such neighbour is
-  asked first.
 - **Crushed in a war:** at war for 10 turns, the enemy has twice our power, and its war success
   exceeds ours by three captured cities' worth (two when we have three cities or fewer left).
   Then we capitulate to the enemy doing the most damage, whatever we think of it. This comes
   after the peace offer that turn failed.
-- **Asked** to become someone's vassal (by a human or an AI): we agree when the same tests hold.
+- **Asked** to become someone's vassal (by a human or an AI): we agree to capitulate when the same tests hold,
+  and never to a vassalage in peace.
 - **During the ending** none of these: "The Armageddon ending" below.
 - **As the master:** a vassal is taken unless its wars would drag us into one against a stronger
   civ, a friend or a treaty partner. A capitulation is taken unless the loser has two cities or
@@ -2284,9 +2276,8 @@ supremacy before the culture race ends, as Civ4's vassal empires snowball. This 
 behaviour, kept under the expert-play rule; the shift in outcomes is the game's balance, worth
 the owner's eye.
 
-Peaceful vassalage stays rare. About one civ per game meets the three "hopeless" tests against
-the strongest civ after turn 300 (12 development games: 13 of 219 civ-snapshots), and the
-technology gap is the binding test. A vassal never leaves its master on its own initiative, even
+(That includes the offers in peace of a civilization hopelessly behind, about one a game, which were dropped on
+2026-12-31.) A vassal never leaves its master on its own initiative, even
 after it recovers. One vassal was released in the 24 fresh games; telemetry records releases as
 `vassal.freed`.
 
