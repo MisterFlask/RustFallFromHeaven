@@ -9,7 +9,7 @@ import { h, errorText, compactScreen } from "./dom.js";
 import { openModal } from "./modals.js";
 import { confirmLeave } from "./screens.js";
 import { select } from "./units.js";
-import { unitRows, placesOf, unitChoices, choicesFrom } from "./debug_view.js";
+import { unitRows, placesOf, unitChoices, choicesFrom, averageRows } from "./debug_view.js";
 
 const KEY = "ffh.debug";
 
@@ -67,9 +67,43 @@ export function openDebugMenu() {
       choices[key] = types;
       keep(choices);
       draw();
+      average();
     };
     pick.addEventListener("change", () => pick.value && change([...choices[key], pick.value]));
     return { el: h("div.debug-side", h("h5", title, count), rows, pick), draw };
+  };
+
+  // What battles between these squads come to, before one is watched: asked for anew when the
+  // squads or the tile change (the last change's answer is the one shown).
+  const averages = h("div.debug-averages", { "aria-live": "polite" });
+  let asked = 0;
+  let waiting = null;
+  const average = () => {
+    const ask = ++asked;
+    clearTimeout(waiting);
+    averages.classList.add("old");
+    if (!choices.attackers.length || !choices.defenders.length) {
+      averages.replaceChildren();
+      return;
+    }
+    waiting = setTimeout(async () => {
+      let shown;
+      try {
+        const battle = { attackers: choices.attackers, defenders: choices.defenders, ground: choices.ground };
+        const avg = (await api.session("debug_averages", { battle })).r;
+        shown = h(
+          "table",
+          h("caption", `Average of ${avg.runs} battles`),
+          h("thead", h("tr", h("th"), h("th", { scope: "col" }, "Damage dealt"), h("th", { scope: "col" }, "Casualties"))),
+          h("tbody", averageRows(avg).map(([side, ...cells]) => h("tr", h("th", { scope: "row" }, side), cells.map((c) => h("td", c))))),
+        );
+      } catch (e) {
+        shown = h("p.error", errorText(e));
+      }
+      if (ask !== asked) return;
+      averages.classList.remove("old");
+      averages.replaceChildren(shown);
+    }, 250);
   };
 
   const fight = async (m) => {
@@ -93,6 +127,7 @@ export function openDebugMenu() {
   ground.addEventListener("change", () => {
     choices.ground = ground.value;
     keep(choices);
+    average();
   });
 
   const seal = h("select#debug-seal", { "aria-label": "Which seal" }, lists.seals.map((s) => h("option", { value: s.type, selected: s.type === choices.seal }, `${s.name} (Armageddon ${s.threshold})`)));
@@ -134,13 +169,14 @@ export function openDebugMenu() {
   attackers.draw();
   defenders.draw();
   sync();
+  average();
   const modal = openModal({
     title: "Debug",
     tag: "debug",
     wide: true,
     className: "debug-menu",
     body: [
-      h("section", h("h4", "Watch a battle"), h("div.debug-sides", attackers.el, defenders.el), h("div.debug-row", h("label.field", h("span", "Defenders' tile"), ground), fightBtn)),
+      h("section", h("h4", "Watch a battle"), h("div.debug-sides", attackers.el, defenders.el), h("div.debug-battle", h("label.field", h("span", "Defenders' tile"), ground), averages, fightBtn)),
       h("section", h("h4", "Start a game where…"), h("div.debug-checks", checks), h("div.debug-row", startBtn)),
       err,
     ],

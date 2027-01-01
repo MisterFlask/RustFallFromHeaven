@@ -1885,7 +1885,10 @@ takes 2), on grassland, forest, hills or in a city. It is fought by the rules on
 its own, with a new seed each time, and shown on the battle screens; closing them returns to the
 two squads. A game being played is not touched. A unit has only its type's own promotions: no race,
 no leader's traits. Invisible defenders are seen. The attackers' list leaves out the units that
-cannot attack.
+cannot attack. Before it is watched, a table gives each side's average damage dealt and casualties
+over 200 such battles, worked out again when the squads or the tile change. Damage is what the hits
+took off, the strikes before the battle and the summons' hits included; casualties are the squad's
+own units that fell (not its summons, nor units that withdrew).
 
 **Start a game where...** A game at turn 4 on a Small map (the human is the Bannor) with the chosen
 situations under way, each with a civilization of its own, and built with the rules' own calls:
@@ -2296,6 +2299,7 @@ Session operations (`op`):
 | `new {setup, name?}` | a new game (`setup` as `--setup`; `name`: its directory, default `game-<seed>`; not `auto`, which names autosaves) |
 | `war_start {setup, name?}` | the debug start at war (see "Start at war" above; `name` default `war-<seed>`): answered once the search found a start, `{game, war: {player, turn, battle, confirmed, rejected, attacker_name, player_name}}` (`battle`: the AI game's, `confirmed`: the check's, each `{turn, attacker, defender, x, y, attacker_stack, defender_stack}`), or `cannot` when no battle came in 500 turns; meanwhile the published status carries `war_search: {turn}` |
 | `debug_battle {battle}` | the Debug menu's battle (see "The Debug menu" below): `battle` is `{attackers: [UNIT_X, ..], defenders: [..], ground?: open\|forest\|hills\|city, seed?}`, 1 to 5 places a side; answers `{log}`, as the query `battle_log` does. Needs no game and changes none |
+| `debug_averages {battle}` | the averages of 200 such battles: `{runs, sides: [attackers, defenders]}`, a side `{damage, lost, units}` (damage dealt in centi-HP, its units fallen x100, its units). Needs no game and changes none |
 | `debug_game {scenario, name?}` | the Debug menu's game: `scenario` is `{with: [vassal\|trade\|raid\|raided\|seal, ..], seal?: "DOOM_X:STAGE"}` (`seal` is needed with `seal`); answers `{game, situations: [{what, text, x, y, units}]}`, saved as `debug/start` |
 | `load {name}` | a save by name: `NAME`, `auto/NAME` or `flags/NAME` in the current game's directory, `GAME/NAME`, `GAME/auto/NAME` or `GAME/flags/NAME` in another game's (as the `saves` query and operation list them); nothing outside the saves directory. An AI-only save is observed |
 | `take_over {player, name}` | take over slot `player` of an AI-only save (debugging) |

@@ -1,7 +1,7 @@
 // The Debug menu's choices (app/debug_view.js).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { unitRows, placesOf, unitChoices, choicesFrom } from "../app/debug_view.js";
+import { unitRows, placesOf, unitChoices, choicesFrom, averageRows } from "../app/debug_view.js";
 
 const units = [
   { type: "UNIT_WARRIOR", name: "Warrior", places: 1, attacks: true },
@@ -20,6 +20,11 @@ test("a side's rows and places", () => {
 
 test("units of one name are told apart", () => {
   assert.deepEqual(unitChoices(units).map((u) => u.label), ["Archer (archer elf)", "Archer (archer)", "Giant", "Guard", "Warrior"]);
+});
+
+test("the averages, a row a side", () => {
+  const avg = { runs: 200, sides: [{ damage: 11250, lost: 40, units: 3 }, { damage: 6004, lost: 100, units: 1 }] };
+  assert.deepEqual(averageRows(avg), [["Attackers", "112.5 HP", "0.4 of 3 units"], ["Defenders", "60.0 HP", "1.0 of 1 unit"]]);
 });
 
 test("the choices kept are those the lists still have", () => {

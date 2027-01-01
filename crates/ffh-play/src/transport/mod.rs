@@ -97,6 +97,8 @@ pub enum SessionOp {
     /// The Debug menu's battle ([`crate::debug::battle`]): `battle` is its squads and ground. The
     /// answer is its log; the current game, if any, is not touched.
     DebugBattle { battle: Json },
+    /// The averages of many such battles: each side's damage and losses.
+    DebugAverages { battle: Json },
     /// The Debug menu's game ([`crate::debug::scenario`]): `scenario` is its situations; `name`:
     /// the game's directory, default `debug`.
     DebugGame { scenario: Json, name: Option<String> },
@@ -181,7 +183,7 @@ impl Request {
                 let op = j.req_str("op")?;
                 let fields: &[&str] = match op {
                     "new" | "war_start" => &["op", "setup", "name"],
-                    "debug_battle" => &["op", "battle"],
+                    "debug_battle" | "debug_averages" => &["op", "battle"],
                     "debug_game" => &["op", "scenario", "name"],
                     "load" | "save" => &["op", "name"],
                     "take_over" => &["op", "player", "name"],
@@ -189,7 +191,7 @@ impl Request {
                     "follow" => &["op", "player"],
                     "flag" => &["op", "x", "y", "note"],
                     "quit" | "saves" | "flags" => &["op"],
-                    other => return Err(ProtoErr::invalid(format!("unknown session op {other:?} (new, war_start, debug_battle, debug_game, load, save, take_over, debug, follow, flag, flags, quit, saves)"))),
+                    other => return Err(ProtoErr::invalid(format!("unknown session op {other:?} (new, war_start, debug_battle, debug_averages, debug_game, load, save, take_over, debug, follow, flag, flags, quit, saves)"))),
                 };
                 only(fields)?;
                 let object = |key: &str| match j.opt_value(key)? {
@@ -208,6 +210,7 @@ impl Request {
                         if op == "new" { SessionOp::New { setup, name } } else { SessionOp::WarStart { setup, name } }
                     }
                     "debug_battle" => SessionOp::DebugBattle { battle: object("battle")? },
+                    "debug_averages" => SessionOp::DebugAverages { battle: object("battle")? },
                     "debug_game" => SessionOp::DebugGame { scenario: object("scenario")?, name: j.opt("name")? },
                     "load" => SessionOp::Load { name: j.req("name")? },
                     "save" => SessionOp::Save { name: j.req("name")? },
@@ -708,6 +711,10 @@ impl Host {
             SessionOp::DebugBattle { battle } => {
                 let log = crate::debug::battle::DebugBattle::from_json(ffh_data::global(), &battle)?.fight().map_err(|e| ProtoErr::new("cannot", e))?;
                 Ok((crate::jobj! { "log" => log }, After::Nothing))
+            }
+            SessionOp::DebugAverages { battle } => {
+                let avg = crate::debug::battle::DebugBattle::from_json(ffh_data::global(), &battle)?.averages().map_err(|e| ProtoErr::new("cannot", e))?;
+                Ok((avg, After::Nothing))
             }
             SessionOp::DebugGame { scenario, name } => self.debug_game(&scenario, name.as_deref()),
             SessionOp::Load { name } => {

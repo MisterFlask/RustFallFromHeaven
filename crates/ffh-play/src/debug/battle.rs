@@ -7,6 +7,7 @@
 
 use ffh_core::army::{SquadBody, SquadDest};
 use ffh_core::defs::MOVE_DIRECT_ATTACK;
+use ffh_core::engagement::report::{BattleReport, CastEffect, LogEvent, LogFate};
 use ffh_core::engagement::WarTest;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
@@ -22,6 +23,9 @@ const GROUNDS: [(&str, &str); 4] = [("open", "Grassland"), ("forest", "Forest"),
 
 /// The two sides' civilizations (their banners and colours, red and blue).
 const SIDES: [&str; 2] = ["CIVILIZATION_BANNOR", "CIVILIZATION_AMURITES"];
+
+/// The battles the averages are of ([`DebugBattle::averages`]).
+const RUNS: u32 = 200;
 
 /// A battle to fight.
 #[derive(Clone, Debug, PartialEq)]
@@ -88,6 +92,41 @@ impl DebugBattle {
 
     /// Fights it: the battle's log as the query `battle_log` answers it.
     pub fn fight(&self) -> Result<Json, String> {
+        let (mut g, group, to) = self.stand_off()?;
+        let id = clash(&mut g, group, to, self.seed)?.id;
+        battles::battle_log(&Viewer::new(&g, PlayerId(0), false), id).map_err(|e| format!("the battle's log: {e:?}"))
+    }
+
+    /// The averages of [`RUNS`] battles, each fought as [`DebugBattle::fight`] fights it with a seed
+    /// of its own: `{runs, sides: [attackers, defenders]}`, a side `{damage, lost, units}`: the HP of
+    /// damage it deals and its units that fall, each in hundredths, and its units.
+    pub fn averages(&self) -> Result<Json, String> {
+        self.averages_of(RUNS)
+    }
+
+    fn averages_of(&self, runs: u32) -> Result<Json, String> {
+        let (mut ready, group, to) = self.stand_off()?;
+        // The log is kept for the defenders' sake: a human attacker's would hold a forecast, which
+        // takes far longer than the battle.
+        ready.players[PlayerId(0)].human = false;
+        ready.players[PlayerId(1)].human = true;
+        let mut sum = [[0i64; 2]; 2];
+        for i in 0..runs {
+            let mut g = ready.scratch_copy();
+            let t = tally(clash(&mut g, group, to, self.seed.wrapping_add(i))?)?;
+            for s in 0..2 {
+                sum[s][0] += t[s].0;
+                sum[s][1] += t[s].1;
+            }
+        }
+        let n = i64::from(runs.max(1));
+        let side = |s: usize, units: usize| crate::jobj! { "damage" => (sum[s][0] + n / 2) / n, "lost" => (sum[s][1] * 100 + n / 2) / n, "units" => units };
+        Ok(crate::jobj! { "runs" => runs, "sides" => crate::jarr![side(0, self.attackers.len()), side(1, self.defenders.len())] })
+    }
+
+    /// The two squads facing each other, before the battle: the attackers' group and the defended
+    /// tile.
+    fn stand_off(&self) -> Result<(Game, GroupId, PlotIdx), String> {
         let (mut g, from, to) = self.world()?;
         let (att, def) = (PlayerId(0), PlayerId(1));
         let mut first = None;
@@ -110,14 +149,10 @@ impl DebugBattle {
         if let Some(&u) = g.map.plots[from].units.iter().find(|u| !able.contains(u)) {
             return Err(format!("{} cannot attack there.", names::display(g.d, g.units[u].unit_type)));
         }
-        g.soren_rand.reseed(self.seed);
         let group = first.and_then(|u| g.units[u].group).ok_or("The attackers have no group.")?;
         // (A human's group attacks only what it saw as its move began.)
         g.groups[group].last_plot_visible = true;
-        let (x, y) = g.map.xy(to);
-        g.group_attack_force(group, x, y, MOVE_DIRECT_ATTACK, None)?;
-        let id = g.battle_reports_of(att).map(|r| r.id).max().ok_or("No battle was fought.")?;
-        battles::battle_log(&Viewer::new(&g, att, false), id).map_err(|e| format!("the battle's log: {e:?}"))
+        Ok((g, group, to))
     }
 
     /// A duel map with the two players at war, and two tiles side by side: the attackers' and the
@@ -172,6 +207,35 @@ impl DebugBattle {
         }
         Ok((g, from, to))
     }
+}
+
+/// `group` attacks `to` with the dice of `seed`: the battle's report.
+fn clash(g: &mut Game, group: GroupId, to: PlotIdx, seed: u32) -> Result<&BattleReport, String> {
+    g.soren_rand.reseed(seed);
+    let (x, y) = g.map.xy(to);
+    g.group_attack_force(group, x, y, MOVE_DIRECT_ATTACK, None)?;
+    g.battle_reports_of(PlayerId(0)).max_by_key(|r| r.id).ok_or_else(|| "No battle was fought.".into())
+}
+
+/// Each side's damage dealt (centi-HP: the strikes and spells before the battle too, and what the units it
+/// called in dealt) and its units that fell (not those called in).
+fn tally(r: &BattleReport) -> Result<[(i64, i64); 2], String> {
+    let log = r.log.as_deref().ok_or("The battle has no log.")?;
+    let mut t = [(0, 0); 2];
+    for f in &log.fighters {
+        let s = &mut t[f.side.index()];
+        s.0 += i64::from(f.dealt);
+        s.1 += i64::from(f.summoner.is_none() && matches!(f.fate, Some(LogFate::Fell { .. })));
+    }
+    for e in &log.events {
+        let (by, dmg) = match e {
+            LogEvent::DefStrike { striker, dmg, .. } => (*striker, i64::from(*dmg)),
+            LogEvent::Cast { caster, effect: CastEffect::Damage(hits), .. } => (*caster, hits.iter().map(|h| i64::from(h.1)).sum()),
+            _ => continue,
+        };
+        t[log.fighters[by as usize].side.index()].0 += dmg;
+    }
+    Ok(t)
 }
 
 /// New units of `types` for `p` on `at`, standing in as few squads as hold them: the army units in
@@ -241,6 +305,40 @@ mod tests {
             let log = battle(&att, &def, ground).unwrap();
             assert!(fighters(&log) >= 8, "{ground}: {log}");
             assert_eq!(log, battle(&att, &def, ground).unwrap());
+        }
+    }
+
+    /// The averages are of the battles that are watched: one battle's are its log's own numbers.
+    #[test]
+    fn the_averages_are_of_the_battles_watched() {
+        let d = ffh_data::global();
+        let names = |l: &[&str]| l.iter().map(|n| d.t::<UnitType>(n)).collect::<Vec<_>>();
+        let n = |j: &Json, k: &str| j.get(k).and_then(Json::as_i64).unwrap();
+        for (ground, _) in GROUNDS {
+            for seed in 1..6 {
+                let b = DebugBattle {
+                    attackers: names(&["UNIT_AXEMAN", "UNIT_ARCHER", "UNIT_ADEPT", "UNIT_DONAL"]),
+                    defenders: names(&["UNIT_LONGBOWMAN", "UNIT_CHAMPION", "UNIT_WARRIOR"]),
+                    ground: ground.into(),
+                    seed,
+                };
+                let log = b.fight().unwrap();
+                let avg = b.averages_of(1).unwrap();
+                let fighters = log.get("fighters").and_then(Json::as_arr).unwrap();
+                // (The opening is round 0: a fighter's `dealt` is of the rounds after it.)
+                let opening = |s: i64| -> i64 {
+                    let by = |e: &&Json| n(e, "round") == 0 && e.get("actor").and_then(Json::as_i64).is_some_and(|a| n(&fighters[a as usize], "side") == s);
+                    let hits = |e: &Json| e.get("hits").and_then(Json::as_arr).map_or(0, |h| h.iter().map(|h| n(h, "dmg")).sum::<i64>());
+                    log.get("events").and_then(Json::as_arr).unwrap().iter().filter(by).map(hits).sum()
+                };
+                for (s, side) in avg.get("sides").and_then(Json::as_arr).unwrap().iter().enumerate() {
+                    let mine = || fighters.iter().filter(|f| n(f, "side") == s as i64);
+                    let dealt: i64 = mine().map(|f| n(f, "dealt")).sum();
+                    assert_eq!(n(side, "damage"), dealt + opening(s as i64), "{ground} seed {seed} side {s}: {avg}");
+                    let fell = mine().filter(|f| f.get("summoner").is_none_or(|x| *x == Json::Null) && f.get("fate").and_then(|x| x.get("kind")).and_then(Json::as_str) == Some("Fell")).count();
+                    assert_eq!(n(side, "lost"), 100 * fell as i64, "{ground} seed {seed} side {s}: {avg}");
+                }
+            }
         }
     }
 

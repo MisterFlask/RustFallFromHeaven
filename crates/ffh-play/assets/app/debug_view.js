@@ -24,6 +24,13 @@ export function unitChoices(units) {
   return units.map((u) => ({ ...u, label: same.get(u.name) > 1 ? `${u.name} (${words(u.type)})` : u.name })).sort((a, b) => a.label.localeCompare(b.label) || a.type.localeCompare(b.type));
 }
 
+/** The averages of a battle (`debug_averages`) as a table's rows, a row a side:
+ *  `[side, damage dealt, casualties]`. */
+export function averageRows({ sides }) {
+  const num = (x100) => (x100 / 100).toFixed(1);
+  return sides.map((s, i) => [["Attackers", "Defenders"][i], `${num(s.damage)} HP`, `${num(s.lost)} of ${s.units} unit${s.units === 1 ? "" : "s"}`]);
+}
+
 /** What was chosen last, or the first choices; what the lists no longer have is left out. */
 export function choicesFrom(saved, lists) {
   const keep = (types, attack) => {
