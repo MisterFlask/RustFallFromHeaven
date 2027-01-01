@@ -68,9 +68,17 @@ pub(crate) fn go_home(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bo
     let Some(a) = army_of(g, grp) else { return false };
     let p = v.p;
     let here = g.unit_plot(u);
+    // (One that walks on water is at sea, not on a landmass without a city of ours.)
+    if g.plot_is_water(here) {
+        return false;
+    }
     let area = g.map.plots[here].area;
     if g.army_is_recon_only(a) || has_city_on(g, p, area) || war_target_on(g, v, area) {
         return false;
+    }
+    // (On an island on its way to a city of ours: it goes on to that city, not to the nearest one.)
+    if crate::reserves::keep_on(g, v, grp, u) {
+        return true;
     }
     if board(g, grp, u, here, "idle") {
         return true;
@@ -243,6 +251,34 @@ fn pickup_point(g: &Game, u: UnitId, q: PlotIdx, seas: &[AreaId]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A stack on an island on its way to a city of ours goes on to that city, and one without such a goal to
+    /// the nearest, which it then keeps.
+    #[test]
+    fn an_army_on_an_island_keeps_its_goal() {
+        let us = PlayerId(0);
+        for sent in [true, false] {
+            let mut g = crate::testkit::island_in_the_strait(5);
+            let near = g.player_init_city(us, 8, 5, true, true);
+            let far = g.player_init_city(us, 13, 5, true, true);
+            let u = g.player_init_unit(us, g.d.t::<UnitType>("UNIT_AXEMAN"), 10, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+            g.army_form(us, &[u]).unwrap();
+            let grp = g.units[u].group.unwrap();
+            if sent {
+                g.group_ai_set_mission_ai(grp, Some(MissionAIType::MISSIONAI_GUARD_CITY), Some(g.city_plot(far)), None);
+            }
+            let to = g.city_plot(if sent { far } else { near });
+            for x in if sent { [11, 12] } else { [9, 8] } {
+                let mut v = View::new(&g, us);
+                g.units[u].moves = 0;
+                g.group_clear_mission_queue(grp);
+                // (As `units::play` asks: the goal first.)
+                assert!(crate::reserves::at_sea(&mut g, &v, grp, u) || go_home(&mut g, &mut v, grp, u), "sent: {sent}");
+                assert_eq!(g.map.xy(g.unit_plot(u)).0, x, "sent: {sent}");
+                assert!(g.unit_plot(u) == to || g.group_ai_get_mission_ai_plot(grp) == Some(to), "sent: {sent}");
+            }
+        }
+    }
 
     /// A stranded army goes to a port it has a way to, not to the one nearest home behind mountains it
     /// has not seen.
