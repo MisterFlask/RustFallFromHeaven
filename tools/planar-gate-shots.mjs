@@ -6,7 +6,7 @@
 //   node tools/planar-gate-shots.mjs --bin <built>/ffh-play [--out docs/shots/planar-gate]
 //                                    [--assets crates/ffh-play/assets] [--gpu]
 //
-//   gate.png    the section as staged; gate-2.png after another creature was chosen
+//   gate.png    the section as staged; gate-calc.png its calculation; gate-2.png after another creature was chosen
 //   wild.png    a wild gate on the map: its tag, and its tile's tooltip
 //   break-seal.png   the Break seal order of a unit on a site, with what it gives the gates
 
@@ -161,6 +161,14 @@ async function main() {
         await crop(page, [sec], name, { maxW: 900 });
       };
       await show("gate.png");
+      const line = `${sec} .gate-calc`;
+      const l = await box(line);
+      await page.mouse.move(l.x0 + 40, (l.y0 + l.y1) / 2 - 2);
+      await page.mouse.move(l.x0 + 42, (l.y0 + l.y1) / 2);
+      await until(async () => !!(await box(".tooltip:not([hidden])")), "the calculation", 30000);
+      await sleep(600);
+      await crop(page, [line, ".tooltip:not([hidden])"], "gate-calc.png", { maxW: 900 });
+      await page.mouse.move(5, 755);
       await page.evaluate((s) => document.querySelector(`${s} .gate-option:not(.on):not([disabled])`).click(), sec);
       await until(() => page.evaluate((s) => /Chaos Marauder/.test(document.querySelector(`${s} .gate-next`)?.textContent ?? ""), sec), "the new creature", 30000);
       await show("gate-2.png");
