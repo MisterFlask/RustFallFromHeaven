@@ -195,7 +195,7 @@ mod tests {
         for part in ["World Project (1 Allowed)", "Requires Illians civilization"] {
             assert!(ascension.contains(part), "{part}: {ascension}");
         }
-        let routes = ["RELIGIOUS_LAW", "IRON_WORKING", "SORCERY"].map(|t| format!("[LINK=TECH_{t}]{}[\\LINK]", display(ffh_data::global(), ffh_data::global().t::<TechType>(&format!("TECH_{t}")))));
+        let routes = ["RELIGIOUS_LAW", "MITHRIL_WORKING", "SORCERY"].map(|t| format!("[LINK=TECH_{t}]{}[\\LINK]", display(ffh_data::global(), ffh_data::global().t::<TechType>(&format!("TECH_{t}")))));
         assert!(ascension.contains(&format!("[ICON_BULLET]Requires {}, {}, or {}", routes[0], routes[1], routes[2])), "{ascension}");
         // Not a world project: no instance line.
         let elegy = project("PROJECT_ELEGY_OF_THE_SHEAIM");

@@ -2176,7 +2176,7 @@ function armyLine({ patrol = false } = {}) {
   const fleet = a.domain === "sea";
   const places = a.places ?? n;
   const cap = a.commission_places ?? null;
-  const overCap = a.commissioned && cap !== null && places > cap;
+  const overCap = a.commissioned && cap !== null && (a.upkeep_places ?? places) > cap;
   // The skin's card has the army's name and its count as its title when the whole army is selected.
   const compact = isoSkin() && sel.length > 1 && selectionArmy(S.sel) === a.id;
   const kind = a.station?.kind;

@@ -113,11 +113,12 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 **This game's own systems**
 
 - **Three routes to Auric Ascended** (2027-01-01, the owner's request: options, not one forced beeline). Any one of
-  Religious Law, Iron Working, and Sorcery allows the Ascension (Religious Law alone until then). From nothing they cost
-  4,400, 4,810, and 3,960 research, and each has something else for the Illians: High Priests of Winter, Wilboman and
-  Champions, or Mages with the Palace's Ice mana. Before, a player who went for Wilboman paid 9,210 to reach both: the
-  two ways share no tech. Its 1650 hammers and the Endless Winter are unchanged (`alternative_techs` in
-  `projects.jsonc`, `ProjectInfo::techs`). Not Divine Essence: its way goes through Religious Law.
+  Religious Law, Mithril Working, and Sorcery allows the Ascension (Religious Law alone until then). From nothing they
+  cost 4,400, 16,630, and 3,960 research. Each way has something else for the Illians: High Priests of Winter; Wilboman and
+  Champions at Iron Working, then mithril; or Mages with the Palace's Ice mana. The war route was Iron Working (4,810) for
+  its first hours; the owner moved it one tech on, since Wilboman is payoff enough there. From Iron Working it is 11,820
+  more, so the other two stay the quicker ways to Auric for anyone. Its 1650 hammers and the Endless Winter are unchanged
+  (`alternative_techs` in `projects.jsonc`, `ProjectInfo::techs`). Not Divine Essence: its way goes through Religious Law.
 - **The Sidar are ghosts** (2026-12-31, the owner's request; save format 122;
   `crates/ffh-core/src/sidar.rs`). Why: they were poorly ranked (docs/AI_LOG.md, the two leader
   censuses), and only their Ghosts and Rathus were ever Hidden outside a single cast of Into the Mist.
@@ -173,10 +174,11 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   with two 53%, with three 95% (docs/AI_LOG.md, "Cheaper Warriors and Slingers, and full squads").
 - **Each seal the Sheaim break makes their Planar Gates stronger** (2027-01-01, the owner's request): +5
   charge per turn and 1 more creature per gate for each seal the gates' owner broke with a unit of its
-  own (`Game::player_seals_broken`), as much as the Armageddon counter's steps at 50, 75, and 100 give, and
-  added to them. It counts from the first seal, at 20. The wild gates charge faster by it too; their
-  limits are as before. Why: how many creatures the gates call should follow from what the Sheaim
-  do about the seals, not only from a counter that everybody moves.
+  own (`Game::player_seals_broken`), added to what the Armageddon counter gives. The cut of the same day
+  (below, "about a third fewer") sets what a gate has without them: at counter 100, two broken seals
+  bring its limit back to what it was before the cut. The wild gates charge faster by it too; their
+  limits are as before. Why: how many creatures the gates call should follow from what the Sheaim do
+  about the seals, not only from a counter that everybody moves.
 - **The Sheaim's gates open in the world** (2026-12-30, the owner's design; save format 121). They win only
   if nobody else does, by razing every lifeboat however far, and won 2% of 84 games where the average
   civilization won 32% (docs/AI_LOG.md).
@@ -192,8 +194,17 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   1 to 4 of each kind per gate, and cost 300 hammers.
   - The gate now charges a fixed amount every turn and calls the creature its owner chose
     (`ffh/planar_gate.rs`; the table is in docs/entities/buildings.md, "Planar Gate"). The Armageddon
-    counter speeds it by the old ratios, and the limit is 2 to 5 creatures per gate, of all kinds
-    together. The Chaos Marauder needs no Carnival. The gate costs 150 hammers.
+    counter speeds it by the old ratios, and the limit is 2 or 3 creatures per gate (5 during
+    Armageddon), of all kinds together. The Chaos Marauder needs no Carnival. The gate costs 150 hammers.
+  - Its creatures cost no upkeep, as the National Guard does not (the owner, 2027-01-01; `no_upkeep`,
+    docs/MUSTER.md section 4). In 84 measured games a Sheaim empire had 51 of them at turn 250 on
+    average, and up to 93; the soldiers' curve charged it about 400 gold a turn, against 14 for
+    the others, and the strike disbanded its trained soldiers, as it cannot disband theirs.
+    They cost no supply outside the borders either.
+  - In exchange there are about a third fewer of them (the owner, the same day): each creature needs
+    half as much charge again (90, 180 or 360), a gate supports 2, 2, 3 and 3 of them at counter 0, 50,
+    75 and 100 and 5 during Armageddon (it was 2, 3, 4, 5 and 7), and a wild gate 7 during Armageddon
+    (it was 10). Most gates were at their limit from turn 175 on, so the limit is what counts.
   - The Mobius Witch no longer rolls sixteen spheres at 10% each: it arrives at level 4 with both of
     its spheres to pick.
   - The Succubus has Mind I as well as Mind II, so it opens each battle with Daze. Charm Person, its
@@ -520,7 +531,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     were level 6 at turns 150 to 180.
   - *Illian rituals:* Stir from Slumber at Fanaticism for 600 hammers (Divine Essence, 900), and it
     no longer needs a player eliminated by the builder; Ascension at Religious Law (Omniscience; since
-    2027-01-01 also at Iron Working or Sorcery) for 1650 (1200, after The Draw's 900: "The Endless Winter", below).
+    2027-01-01 also at Mithril Working or Sorcery) for 1650 (1200, after The Draw's 900: "The Endless Winter", below).
   - *Hyborem's Whisper* (the ritual): Way of the Wicked (Malevolent Designs).
   - *Wane:* from level 5 (6). Not 4: with Apprenticeship, Conquest, a Command Post, the Form of the
     Titan and Theocracy a new Warrior is level 4, and would be a great person for its hammers.
@@ -764,6 +775,10 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   - *The culture lifeboat* is the most cultured city at 100 of those at Influential culture or
     above (`armageddon::CULTURE_LIFEBOAT_LEVEL`; it was Legendary, ten times as much).
   - *`VICTORY_CULTURAL` is removed* (FFH2: three Legendary cities).
+  - *The demonic side gets a lifeboat only by conquest* (the owner's ruling, 2027-01-01): it cannot
+    build the Tower of Mastery or the final Altar, its cities are passed over for the culture
+    lifeboat, and no trade, gift, vote, revolt, or spell gives it one
+    (docs/ARMAGEDDON_ENDING.md, "Lifeboats").
 - **Quick is the default game speed** (the owner's decision, 2026-12-04): a new game, the
   new-game screen, `ffh` (`stats`, `autoplay`, `bench`), `ffh-stress` and the soak start at
   `GAMESPEED_QUICK` (FFH2's default was Normal) unless a speed is given (`--speed`, the screen's
@@ -1247,6 +1262,12 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   world spell be cast again, undoes one doubling of the ritual's cost and needs a completion
   (`Player::world_ritual_refunds`); `FEAT_GLOBAL_SPELL` is no longer read or written. Why: a world
   spell becomes a recurring decision with a price, which every player sees coming.
+- **Calabim: weaker vampires** (2027-01-01, the owner's design; save format 125). Vampirism gives no
+  attack or defense (FFH2: +10%; the +10% magic defense and +5 healing stay), and its units take 50%
+  more holy damage, as the Undead do. A Feast gives half the experience, rounded up: 1 for every 2 of
+  the city's remaining population above 2 (FFH2: 1 for each; `feast_experience`). Why: in 211
+  computer-played games the Calabim won 56% of theirs, more than any other civilization,
+  with armies that held 2.6 times the experience of the others' at turn 200.
 - **Calabim: The Tithe replaces River of Blood** (the owner's design, 2026-11-11; save format 38;
   `ffh/world_ritual_spells/small.rs`). River of Blood took 2 population from every city above 2 of
   every other civilization and gave 2 to each Calabim city, a blow with no target and no answer.

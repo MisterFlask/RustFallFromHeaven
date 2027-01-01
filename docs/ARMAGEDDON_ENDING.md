@@ -98,7 +98,7 @@ At a counter of 100, unless the final event starts (above); then, if that fails.
     they pay nothing for their units meanwhile (with one city they disbanded the legion as it came). Nobody else who holds it gets any.
   - **It can never be razed** (the owner's ruling, 2026-12-08), by anyone, the Infernals
     included; nor traded, given away, packed up or sunk. It changes hands by conquest (or a
-    culture flip).
+    culture flip, but not to the demonic side: "Lifeboats").
 
 ## Lifeboats
 
@@ -109,14 +109,32 @@ At a counter of 100, unless the final event starts (above); then, if that fails.
   of those at Influential culture or above (the owner's ruling, 2026-12-13; until then
   Legendary, ten times as much). The title is locked then (the owner's ruling, 2026-12-06): it
   never passes to another city, whether that city later overtakes it or the holder is razed.
-  If no city is Influential on that turn, the game has no culture lifeboat.
+  If no city is Influential on that turn, the game has no culture lifeboat. Cities of
+  civilizations that win only the demonic way are passed over (2027-01-01, below).
 
 A lifeboat is a city like others: it can be captured, and anyone can raze one as they could
 raze any other city, except Carcosa, which nobody can raze.
 
+**The demonic side gets a lifeboat only by conquest** (the owner's ruling, 2027-01-01). A
+civilization that can win only the demonic way (the Infernals, the Republic of Ash, the Sheaim, and
+Hyborem's Contract's) wins nothing by a lifeboat; in 23 of 84 measured games the Infernals' own city
+was the culture lifeboat, out of the mortals' race.
+
+- It cannot build the Tower of Mastery or the final Altar. The lesser towers and the first two altar
+  stages are no lifeboats, and keep their own rules.
+- Its cities are passed over for the culture lifeboat, which goes to the most cultured city of the
+  others.
+- No trade, gift, vote, liberation, culture revolt, spell (Disrupt, Purchase Charter, Cultural
+  Annexation, the conversions, Hyborem's Whisper), or secession (the Usurper's Crown, a city split)
+  gives it a lifeboat's city, nor is a vassal of that side formed of one or given one. A
+  civilization that capitulates with one stays a vassal instead of passing whole to its
+  conqueror's vassal of that side.
+- It can conquer one (a crusade's conquests, shared among those who lent it troops, count), and keeps one it had before Hyborem's Contract put it on that side. Carcosa still
+  rises as the Infernals' own.
+
 Defaults, by the owner's leave (2026-12-06), open to change when they play badly:
 
-- **A lifeboat can be given or traded** like any other city, during the timer too. A second
+- **A lifeboat can be given or traded** like any other city (not to the demonic side, above), during the timer too. A second
   lifeboat is worth nothing to hold, so a spare is what a holder can pay an ally with.
 - **A lifeboat a vassal holds counts as its master's.** The vassal itself still loses. A
   vassal of the demonic side only (the Infernals or the Sheaim as someone's vassal) keeps its lifeboat for
@@ -167,7 +185,7 @@ Defaults, by the owner's leave (2026-12-06), open to change when they play badly
   - Auric's death ends the winter for good, and so does the destruction of the city. His
     civilization can still win with an ordinary lifeboat. The city is not one by itself.
   - A vassal's winter does not win, nor that of the civilization of Hyborem's Contract.
-  - Any one of Religious Law, Iron Working, and Sorcery allows Ascension (2027-01-01).
+  - Any one of Religious Law, Mithril Working, and Sorcery allows Ascension (2027-01-01).
   - Ascension adds 20 to the counter, as the Tower of Mastery and the final Altar do, costs 1650
     hammers, and still arms one rival with the Godslayer. Everyone is told, and sees the city.
   - The Draw is gone (the ritual before Ascension: war with everyone, every city halved): a
@@ -362,7 +380,8 @@ last turn, and a completed Ascension beat everyone else's lifeboat on the spot.)
   two tiles from any coast, near a landmass; else any water; else unowned land; else owned land.
 - **A lifeboat is a place.** The Tower's and the final Altar's cities become lifeboat sites
   when the wonder is built and lifeboats at 100; a captured lifeboat stays one; a razed one is
-  gone. Lifeboats can change hands by any means cities can, trade included.
+  gone. Lifeboats can change hands by any means cities can, trade included, but come to a
+  civilization that wins only the demonic way by conquest alone (`Game::player_barred_from_lifeboat`).
 - **A vassal's lifeboat counts for its master**, unless the vassal wins only the demonic way. A
   lifeboat held by the barbarians counts for nobody. When the timer runs out with no mortal
   holder, the demonic side wins; with no demonic civilization alive either, nobody.

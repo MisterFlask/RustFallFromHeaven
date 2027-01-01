@@ -501,7 +501,7 @@ fn culture_in(g: &Game, c: CityId, turns: i64, from: i64, slider: i32, process: 
 }
 
 /// Our bid for the culture lifeboat, if one of our cities can be the most cultured in the world
-/// (a tenth above the best city of any other team at its rate of today; above what it reaches with
+/// (a tenth above the best city of any other team that can hold it, at its rate of today; above what it reaches with
 /// the culture slider at its most, where its owner may bid too) and Influential when the counter
 /// reaches 100 ([`turns_to_100_likely`]): the city, and the least effort that is enough in three
 /// quarters of those turns against the rivals' rates of today -- none, then building for culture,
@@ -527,7 +527,7 @@ pub fn culture_bid(g: &Game, p: PlayerId) -> Option<CultureBid> {
     // (`answer` is the most already, and has no margin: of two such rivals the better one bids.)
     let (mut rival, mut answer) = (0, 0);
     for o in g.player_ids() {
-        if g.player_is_barbarian(o) || g.players[o].team == team {
+        if g.player_is_barbarian(o) || g.player_demonic_only(o) || g.players[o].team == team {
             continue;
         }
         let bids = g.player_is_commerce_flexible(o, culture) && can_prepare(g, o);

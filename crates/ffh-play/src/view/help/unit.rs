@@ -474,6 +474,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
         armor,
         death_burst,
         gate_charge,
+        no_upkeep,
         armor_piercing,
         pursuit,
         heal_percent,
@@ -1033,6 +1034,10 @@ fn build(d: &GameData, u: UnitType) -> Built {
     if *gate_charge > 0 {
         b.push_str(NEWLINE);
         b.push_str(&format!("[ICON_BULLET]Planar Gate: {gate_charge} charge"));
+    }
+    if *no_upkeep {
+        b.push_str(NEWLINE);
+        b.push_str("[ICON_BULLET]No upkeep");
     }
     if *extra_cost != 0 {
         add(d, &mut b, "TXT_KEY_UNIT_EXTRA_COST", &[Arg::N(*extra_cost)]);

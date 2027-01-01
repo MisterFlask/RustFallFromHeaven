@@ -356,20 +356,21 @@ pub fn usurper_targets(g: &Game, p: PlayerId) -> Vec<PlayerId> {
         .into_iter()
         .filter(|&q| {
             let qt = g.players[q].team;
-            qt != team && g.teams[team].has_met[qt] && g.players[q].cities.len() >= USURPER_CITIES && g.player_get_capital_city(q).is_some()
+            qt != team && g.teams[team].has_met[qt] && g.players[q].cities.len() >= USURPER_CITIES && !usurper_cities(g, q).is_empty()
         })
         .collect()
 }
 
 /// The cities of `q` that secede: a third of them (at least [`USURPER_SECEDE_MIN`]), those
 /// farthest from its capital (plot distance; ties: the lower city id), the most populous first
-/// (ties: the lower city id): the first is the Usurper's capital.
+/// (ties: the lower city id): the first is the Usurper's capital. Of a civilization that wins only the
+/// demonic way, no lifeboat secedes: the Usurper, of the same civilization, conquered none.
 pub fn usurper_cities(g: &Game, q: PlayerId) -> Vec<CityId> {
     let Some(capital) = g.player_get_capital_city(q) else { return Vec::new() };
     let at = g.city_plot(capital);
     let n = (g.players[q].cities.len() / 3).max(USURPER_SECEDE_MIN);
     let mut far: Vec<(Reverse<i32>, CityId)> =
-        g.players[q].cities.iter().copied().filter(|&c| c != capital && g.cities.contains(c)).map(|c| (Reverse(dist(g, g.city_plot(c), at)), c)).collect();
+        g.players[q].cities.iter().copied().filter(|&c| c != capital && g.cities.contains(c) && !g.player_barred_from_lifeboat(q, c)).map(|c| (Reverse(dist(g, g.city_plot(c), at)), c)).collect();
     far.sort();
     let mut out: Vec<CityId> = far.into_iter().take(n).map(|(_, c)| c).collect();
     out.sort_by_key(|&c| (Reverse(g.cities[c].population), c));

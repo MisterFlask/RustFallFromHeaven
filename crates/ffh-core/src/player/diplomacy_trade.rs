@@ -363,7 +363,8 @@ impl Game {
                 let city_traded = player_city(self, p, item.data);
 
                 // Carcosa changes hands only by conquest (docs/ARMAGEDDON_ENDING.md).
-                if city_traded.is_some_and(|c| self.city_raze_protected(c)) {
+                // Nor does a lifeboat, to a civilization that wins only the demonic way.
+                if city_traded.is_some_and(|c| self.city_raze_protected(c) || self.player_barred_from_lifeboat(who_to, c)) {
                     return false;
                 }
 

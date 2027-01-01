@@ -158,8 +158,7 @@ pub fn capture_choice(g: &Game, p: PlayerId, c: CityId, q: &ConqueredCityQuestio
         None if q.form_vassal == CaptureVassalOffer::Offered => ConqueredCityChoice::FormVassal,
         None => return None,
     };
-    // (A vassal formed of it is of its old owner's civilization.)
-    if crate::city_plans::keeps(g, p, c, q, !g.player_sides(give.unwrap_or(g.cities[c].owner)).mortal) {
+    if crate::city_plans::keeps(g, p, c, q) {
         return None;
     }
     if tel {

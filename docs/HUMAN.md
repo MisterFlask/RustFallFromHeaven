@@ -2521,15 +2521,16 @@ docs/ARMAGEDDON_ENDING.md; `view/armageddon.rs`, staged saves `armageddon` and `
   Luonnotar, a line per civilization in the race, the human's own name marked, or the line that
   says nobody is (`none`).
   - *Most cultured city:* before 100 the city 100 would lock now, the most cultured one that is
-    Influential or higher (`Galveholm · 2540 culture`, `Locks at 100.`) or `No Influential city.
-    A city is Influential at 2500 culture.`; after, the city locked (`Galveholm · locked at
-    100`), `Razed.` or `No city was Influential at 100.`
+    Influential or higher and not the demonic side's (`Galveholm · 2540 culture`, `Locks when
+    Armageddon begins.`) or `No eligible city is Influential. A city is Influential at 2500
+    culture.`; after, the city locked (`Galveholm · locked`), `Razed.` or `No eligible city was
+    Influential when Armageddon began.`
   - *Tower of Mastery:* each standing Tower of Mastery (`Built · Cevedes`), then every other
     civilization with a lesser tower, against the two it needs (`1 of 2 towers: Divination`),
-    most towers first; `No towers built.`
+    most towers first; `No eligible civilization has a tower.` The demonic side, which cannot build it, has no such line.
   - *Altar of the Luonnotar:* each standing final altar (`Stage 3 of 3 (final) · Cevedes`), then
     every other civilization with an altar by its stage (`Stage 2 of 3 (consecrated)`), highest
-    first; `No altar built.`
+    first; `No eligible civilization has an altar.`
   - A completed wonder and the locked city are lifeboat sites, announced to everyone: their
     rows name the city and its holder and have the Show button, as the lifeboats' list does.
     In any other row a civilization the human has not met is `Unknown civilization`, and the

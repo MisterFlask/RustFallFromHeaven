@@ -216,7 +216,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 ### Brujah (`UNIT_BRUJAH`)
 *Melee, tier 4 · 240 hammers · HP 60, attack 110, defense 50, 1 move, collateral 40 (4 units, to 20%) · Fanaticism, Iron Working and a Training Yard · Calabim only, replaces the Berserker · national unit, 4 at the normal cost, then 500% each*
 
-**What it does.** A Berserker that is also a vampire: the same sheet, cleave and splash, plus Body I, Channeling I-II, Death I and the Vampire promotion (+10% attack, defense and magic defense, faster healing). It can Feast (in a Calabim city of size 3+, a citizen dies and it gains experience equal to the city's size before the cast less 3), Feed on Bloodpets, Gift Vampirism to level 6+ units (Moroi: level 4+) on its plot and cast Raise Skeleton; Body I gives the units on its tile the Haste aura. With magic 0 it has no spell rows, so it casts Body I's Quicken once as its innate charm as the battle opens (docs/ENGAGEMENTS.md, "Battle spells": since 2026-12-10 a unit with no spell rows casts its innate spell once as the battle opens, its damage at 15% of its attack as magic).
+**What it does.** A Berserker that is also a vampire: the same sheet, cleave and splash, plus Body I, Channeling I-II, Death I and the Vampire promotion (+10% magic defense, faster healing, +50% holy damage taken). It can Feast (in a Calabim city of size 3+, a citizen dies and it gains experience equal to half the city's size before the cast less 3, rounded up), Feed on Bloodpets, Gift Vampirism to level 6+ units (Moroi: level 4+) on its plot and cast Raise Skeleton; Body I gives the units on its tile the Haste aura. With magic 0 it has no spell rows, so it casts Body I's Quicken once as its innate charm as the battle opens (docs/ENGAGEMENTS.md, "Battle spells": since 2026-12-10 a unit with no spell rows casts its innate spell once as the battle opens, its damage at 15% of its attack as magic).
 
 **Playing it well.** Feast it to level fast in a city with unhappy citizens to spare, then lead stacks: the Haste aura on the march, cleave and splash on the defenders, and a Skeleton for the squad (one per unit with Death I and Channeling I), raised again when it is lost. Gift Vampirism makes veterans vampires. Past four each costs 500%; their low defense needs a defender in the stack.
 
@@ -480,7 +480,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 ### Vampire (`UNIT_VAMPIRE`)
 *Melee, tier 3 · 180 hammers · HP 60, attack 50, defense 50, 1 move · Bronze Working and a Governor's Manor · Calabim only, replaces the Champion*
 
-**What it does.** The Calabim's signature unit: attack and defense 50 (armor 3, resistance to mounted units) with the Vampire promotion (+10% attack, defense and magic defense, +5 healing), Body I, Channeling I-II and Death I. It Feasts (in a Calabim city of size 3+, a citizen dies, the city gets 3 turns of hurry anger, and the Vampire gains experience equal to the city's size before the cast less 3), Feeds on Bloodpets, Gifts Vampirism to level 6+ units (level 4+ Moroi) on its plot, casts Raise Skeleton, and gives the Haste aura (Body I) to the units on its tile. With no SPELL rows, it casts Body I's Quicken once as its innate spell as a battle opens (docs/ENGAGEMENTS.md, "Battle spells"). It upgrades to the Vampire Lord (level 4), the Brujah, Paladin, Eidolon and Knight.
+**What it does.** The Calabim's signature unit: attack and defense 50 (armor 3, resistance to mounted units) with the Vampire promotion (+10% magic defense, +5 healing, +50% holy damage taken), Body I, Channeling I-II and Death I. It Feasts (in a Calabim city of size 3+, a citizen dies, the city gets 3 turns of hurry anger, and the Vampire gains experience equal to half the city's size before the cast less 3, rounded up), Feeds on Bloodpets, Gifts Vampirism to level 6+ units (level 4+ Moroi) on its plot, casts Raise Skeleton, and gives the Haste aura (Body I) to the units on its tile. With no SPELL rows, it casts Body I's Quicken once as its innate spell as a battle opens (docs/ENGAGEMENTS.md, "Battle spells"). It upgrades to the Vampire Lord (level 4), the Brujah, Paladin, Eidolon and Knight.
 
 **Playing it well.** Feast in big cities with unhappy citizens to level vampires quickly, spread Vampirism to your veterans, and lead with Hasted, skeleton-screened stacks. Their power is experience, not their sheet: a level-10 vampire with a few skeletons is worth a stack.
 
@@ -1826,7 +1826,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 
 **Role.** Blood Hunter: reaper's rule (docs/PROMOTIONS.md, "Fixed roles").
 
-**What it does.** The Calabim's vampire hero: Vampirism (+10% attack and defense, +5% healing everywhere) and after each living unit she defeats she gains the Immortal promotion (she returns to the capital when killed). Spells: Feast (in our city: a citizen lost, experience for her), Feed (with a Bloodpet in the stack: it is sacrificed to heal her by 20%), Gift Vampirism (the Vampire promotion for every level-6+ unit, and level-4+ Moroi, on her plot), Raise Skeleton (Death I: a permanent skeleton, attack and defense 20 with 10 death attack and defense); Body I gives the units on her tile the Haste aura (since 2026-12-08 an aura, never cast). With no SPELL rows, she casts Body I's Quicken once as her innate spell as a battle opens (docs/ENGAGEMENTS.md, "Battle spells").
+**What it does.** The Calabim's vampire hero: Vampirism (+10% magic defense, +5% healing everywhere, +50% holy damage taken) and after each living unit she defeats she gains the Immortal promotion (she returns to the capital when killed). Spells: Feast (in our city: a citizen lost, experience for her), Feed (with a Bloodpet in the stack: it is sacrificed to heal her by 20%), Gift Vampirism (the Vampire promotion for every level-6+ unit, and level-4+ Moroi, on her plot), Raise Skeleton (Death I: a permanent skeleton, attack and defense 20 with 10 death attack and defense); Body I gives the units on her tile the Haste aura (since 2026-12-08 an aura, never cast). With no SPELL rows, she casts Body I's Quicken once as her innate spell as a battle opens (docs/ENGAGEMENTS.md, "Battle spells").
 
 **Playing it well.** Keep her killing living units so she is always immortal, feast in cities above their happiness cap to level her, gift vampirism to your veterans, and raise skeletons as siege fodder.
 
@@ -2810,7 +2810,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Not an AI choice.** Played by `units::barbarian` (see Ars Moriendi); the barbarians cast Rage by FfH's terms, which value its promotion as if on Buboes himself (`casting::ffh_value`).
 
 ### Chaos Marauder (`UNIT_CHAOS_MARAUDER`)
-*Melee, tier 2 · not trainable · HP 60, attack 40, defense 40, 1 move · Demon · 60 charge at a Sheaim Planar Gate, no other building*
+*Melee, tier 2 · not trainable · HP 60, attack 40, defense 40, 1 move · Demon · 90 charge at a Sheaim Planar Gate, no other building*
 
 **Role.** Ravager: more damage the more HP it has lost (docs/PROMOTIONS.md, "Fixed roles").
 
@@ -2960,7 +2960,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Directed.** `civs/infernal.rs` walks a lone Manes to the nearest of our cities that is not a full outpost (on from one, once its garrison can spare it) and casts Add to City with every Manes there that the city's garrison does not need (`units::garrison_quota`, which rises with danger); FfH's own value of the spell was negative, so Manes used to stay weak army units (attack 20 +10 unholy) all game (docs/AI.md, "Infernals"). Manes left over are army units and are upgraded by `units::upkeep` when gold allows.
 
 ### Manticore (`UNIT_MANTICORE`)
-*Beast, tier 4 · not trainable · HP 60, attack 120 +10 poison, defense 80, 3 moves, +25% against mounted · Cannibalize, Flying · 240 charge at a Sheaim Planar Gate in a city with a Grove*
+*Beast, tier 4 · not trainable · HP 60, attack 120 +10 poison, defense 80, 3 moves, +25% against mounted · Cannibalize, Flying · 360 charge at a Sheaim Planar Gate in a city with a Grove*
 
 **Role.** Man-Eater: hits the badly wounded harder, and attacks again after its first kill (docs/PROMOTIONS.md, "Fixed roles").
 
@@ -2998,7 +2998,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Incidental.** Recruited for a city that the enemies in sight outweigh, with gold past the reserve (`magic::mercenary_value`); the rules' AI gate also wants an enemy within one plot (docs/AI_ONLY_RULES.md, A2). Recruited mercenaries are army units (`military::army`).
 
 ### Minotaur (`UNIT_MINOTAUR`)
-*Melee, tier 4 · not trainable · HP 60, attack 80, defense 110, 1 move, +25% city defense · 240 charge at a Sheaim Planar Gate in a city with an Obsidian Gate*
+*Melee, tier 4 · not trainable · HP 60, attack 80, defense 110, 1 move, +25% city defense · 360 charge at a Sheaim Planar Gate in a city with an Obsidian Gate*
 
 **Role.** Gorer: drives the first enemy it hits to the back of its lane (docs/PROMOTIONS.md, "Fixed roles").
 
@@ -3009,7 +3009,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Incidental.** A Sheaim AI's gates call it when it is worth the most of the creatures its city unlocks (`code_effects.rs`, `gate_creature`).
 
 ### Mobius Witch (`UNIT_MOBIUS_WITCH`)
-*Arcane, tier 3 · not trainable · HP 35, attack 40, defense 20, 1 move · Channeling I-II, arrives at level 4 · 120 charge at a Sheaim Planar Gate in a city with a Mage Guild · upgrades to the Eater of Dreams (Sheaim)*
+*Arcane, tier 3 · not trainable · HP 35, attack 40, defense 20, 1 move · Channeling I-II, arrives at level 4 · 180 charge at a Sheaim Planar Gate in a city with a Mage Guild · upgrades to the Eater of Dreams (Sheaim)*
 
 **What it does.** The Planar Gate's caster (see Chaos Marauder), called in a city with a Mage Guild: it arrives at level 4 with 14 experience and no sphere, so its owner picks both of its spheres at once from the mana at hand, and Channeling II starts them at the second rank. It upgrades to the Eater of Dreams, the Sheaim's Archmage (for another owner, that civilization's own unit of the class).
 
@@ -3092,7 +3092,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Not an AI choice.** Barbarian ones are played by `units::barbarian`; a civilization's (from Duin) are army units (`UNITAI_ATTACK`).
 
 ### Revelers (`UNIT_REVELERS`)
-*Recon, tier 3 · not trainable · HP 60, attack 60 +10 poison, defense 60, 2 moves, 35% withdrawal · sees invisible land units · 120 charge at a Sheaim Planar Gate in a city with a Gambling House*
+*Recon, tier 3 · not trainable · HP 60, attack 60 +10 poison, defense 60, 2 moves, 35% withdrawal · sees invisible land units · 180 charge at a Sheaim Planar Gate in a city with a Gambling House*
 
 **Role.** Enticer: its first hit on an enemy behind the front pulls it forward and costs it an action (docs/PROMOTIONS.md, "Fixed roles").
 
@@ -3159,7 +3159,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Not an AI choice.** Played by `units::barbarian` (see Ars Moriendi); the captures happen in the rules.
 
 ### Succubus (`UNIT_SUCCUBUS`)
-*Melee, tier 3 · not trainable · HP 60, attack 40 +20 unholy, defense 40, 2 moves · Demon, Mind I-II · opens each battle with Daze · 120 charge at a Sheaim Planar Gate in a city with Public Baths*
+*Melee, tier 3 · not trainable · HP 60, attack 40 +20 unholy, defense 40, 2 moves · Demon, Mind I-II · opens each battle with Daze · 180 charge at a Sheaim Planar Gate in a city with Public Baths*
 
 **Role.** Temptress: opens each battle with Daze (docs/PROMOTIONS.md, "Fixed roles").
 
@@ -3179,7 +3179,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Directed.** The AI never explores lairs, so it gets one only by an event or a capture. Since 2026-12-23 `units::supplies` sends it to put up the building with the most hammers it can construct in a city of ours within 20 turns that it has a way to (the nearest on a tie); with none it holds. An event that offers Supplies is priced by that building, not as a great person (`events::free_unit_value`).
 
 ### Tar Demon (`UNIT_TAR_DEMON`)
-*Disciple, tier 3 · not trainable · HP 60, attack 20 +10 unholy, defense 70, 1 move, flat movement costs · Demon, Ashen Veil · splits in two when killed · 120 charge at a Sheaim Planar Gate in a city with a Temple of the Veil*
+*Disciple, tier 3 · not trainable · HP 60, attack 20 +10 unholy, defense 70, 1 move, flat movement costs · Demon, Ashen Veil · splits in two when killed · 180 charge at a Sheaim Planar Gate in a city with a Temple of the Veil*
 
 **Role.** Living Wall: takes 5 HP off each physical hit on it and 3 off those on allies behind it (docs/PROMOTIONS.md, "Fixed roles").
 

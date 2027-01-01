@@ -3330,14 +3330,15 @@
   },
   {
     "type": "PROMOTION_VAMPIRE",
-    "stat_changes": {"attack": {"percent": 10}, "defense": {"percent": 10}, "magic_defense": {"percent": 10}},
+    "stat_changes": {"magic_defense": {"percent": 10}},
     "description": "TXT_KEY_PROMOTION_VAMPIRE",
     "tech_prereq": "TECH_NEVER",
     "enemy_heal_change": 5,
     "neutral_heal_change": 5,
     "friendly_heal_change": 5,
     "button": "Art/Interface/Buttons/Promotions/Vampire.dds",
-    "min_level": -1
+    "min_level": -1,
+    "damage_type_resists": {"DAMAGE_HOLY": -50}
   },
   {
     "type": "PROMOTION_VILE_TOUCH",

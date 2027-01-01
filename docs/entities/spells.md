@@ -1921,7 +1921,8 @@ are not counted), and by a player of one city too, which most Mercurians are.
 other players that hold the Ashen Veil and are not capitals. The cities are ranked by population
 x100, a third of their culture, buildings x10, world wonders x100 and improved plots. The chosen
 city becomes the Infernals' (acquired, not conquered). The requirement is that a third such city
-exists anywhere in the world. A city whose stronghold holds a True Wonder is not offered. Under One
+exists anywhere in the world. A city whose stronghold holds a True Wonder is not offered, nor a
+lifeboat, which the Infernals can only conquer. Under One
 City Challenge a human with a city can neither cast it nor build its ritual.
 
 **Playing it well.** Prepare the ground: spread the Ashen Veil into rivals' big cities with Veil missionaries, and research Way of the Wicked. Then take the best city on offer, a developed city with its wonders, without a fight. If the rivals purge the Veil, or it reaches only their capitals, the spell has nothing to offer.
@@ -2324,14 +2325,14 @@ stay (changes from FFH2). Loki may enter any territory.
 ### Feast (`SPELL_FEAST`)
 *Vampire spell, Calabim · a unit with Vampirism, in our city of size 3 or more · costs one population*
 
-**What it does.** The city loses a citizen and gets 3 turns of hurry anger. The vampire gains experience equal to the city's population after that less 2 (its size before the cast less 3).
+**What it does.** The city loses a citizen and gets 3 turns of hurry anger. The vampire gains experience equal to half of the city's population after that above 2, rounded up (half since 2027-01-01): 1 from size 4 or 5, 2 from 6 or 7, 5 from 12.
 
 **Playing it well.** Grow vampires into high-level killers on surplus citizens. Feed in big cities
 above their happy cap, where the eaten citizen would only riot, and in cities that regrow fast. It
 pairs with Gift Vampirism, and with the experience Ritual: The Tithe gives every vampire. Never
 feast in a small city or in your best producer.
 
-**AI: Directed.** FfH's terms give it -50 for the lost citizen, so it was never cast. `civs/calabim.rs::spell_value` (`feast_value`) replaces that with 50 per experience point gained, for a unit below 30 experience in a city with a citizen above its happy cap and at least 3 experience to gain. The end-of-turn choice then casts it. `Calabim::turn` puts vampires back on `UNITAI_ATTACK`, so they fight in the army. Vampires are rare and late, so it fires little: 1-14 times a game in round 5 (docs/AI_LOG.md).
+**AI: Directed.** FfH's terms give it -50 for the lost citizen, so it was never cast. `civs/calabim.rs::spell_value` (`feast_value`) replaces that with 50 per experience point gained, for a unit below 30 experience in a city with a citizen above its happy cap and at least 2 experience to gain. The end-of-turn choice then casts it. `Calabim::turn` puts vampires back on `UNITAI_ATTACK`, so they fight in the army. Vampires are rare and late, so it fires little: 1-14 times a game in round 5 (docs/AI_LOG.md).
 
 ### Feed (`SPELL_FEED`)
 *Vampire spell · a unit with Vampirism, with our Bloodpet in its stack · AI weight 10*
@@ -2354,7 +2355,7 @@ feast in a small city or in your best producer.
 ### Gift Vampirism (`SPELL_GIFT_VAMPIRISM`)
 *Vampire spell · a unit with Vampirism · living units of ours of level 6 or more (a Moroi at level 4) on its plot*
 
-**What it does.** Every qualifying unit on the plot gains Vampirism: +10% attack, defense and magic defense, +5% healing a turn, and the vampire spells (Feast, Feed, Gift Vampirism). Units need level 6; Moroi need only level 4.
+**What it does.** Every qualifying unit on the plot gains Vampirism: +10% magic defense, +5% healing a turn, +50% holy damage taken, and the vampire spells (Feast, Feed, Gift Vampirism). Units need level 6; Moroi need only level 4.
 
 **Playing it well.** Make your best veterans vampires, so they can Feast on surplus citizens and keep levelling. Gather level-6 units with a vampire once, and convert them all in one cast.
 

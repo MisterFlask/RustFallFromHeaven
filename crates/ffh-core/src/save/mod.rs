@@ -330,10 +330,12 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   older save's units skipped instead.
 /// - 124: the Pillage mission is back, for Trading Posts, with the number it had
 ///   (`MISSION_NOT_IN_123`): only a format 123 save lacks it.
+/// - 125: the same layout. Vampirism gives no attack or defense and takes more holy damage: an
+///   older save's vampires are changed (`Game::weaken_old_vampires`).
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 124;
+pub const FORMAT_VERSION: u32 = 125;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -681,6 +683,9 @@ impl Game {
         if version < 121 {
             g.take_civilization_gifts();
         }
+        if version < 125 {
+            g.weaken_old_vampires();
+        }
         g.retire_feasting();
         Ok(g)
     }
@@ -877,6 +882,21 @@ impl Game {
         for c in self.cities.ids() {
             if self.city_caster_research(c) > 0 {
                 self.city_update_commerce(c, CommerceType::COMMERCE_RESEARCH);
+            }
+        }
+    }
+
+    /// Before format 125 Vampirism gave +10% attack and defense and no weakness to holy damage. (A
+    /// unit holds the sums of its promotions' effects.)
+    fn weaken_old_vampires(&mut self) {
+        let vampire = self.d.t::<PromotionType>("PROMOTION_VAMPIRE");
+        let mut gone = [ffh_data::StatChange::default(); StatType::NUM];
+        gone[StatType::Attack.idx()].percent = 10;
+        gone[StatType::Defense.idx()].percent = 10;
+        for u in self.units.ids() {
+            if self.units[u].has_promotion[vampire] {
+                self.unit_apply_stat_changes(u, &gone, -1);
+                self.unit_change_damage_type_resist(u, DamageType::DAMAGE_HOLY, -50);
             }
         }
     }
@@ -2900,6 +2920,31 @@ mod tests {
         assert_eq!(g.units[mage].stat_pct, ice);
         g.unit_set_has_promotion(u, duelist, false);
         assert_eq!((g.units[u].stat_flat, g.units[u].stat_pct), bare);
+    }
+
+    /// A vampire of format 124 held +10% attack and defense and no weakness to holy damage.
+    #[test]
+    fn saves_from_before_the_weaker_vampires_load() {
+        let mut g = small_game(5);
+        let d = g.d;
+        let p = PlayerId(0);
+        let at = (g.units[g.players[p].units[0]].x, g.units[g.players[p].units[0]].y);
+        let [vampire, warrior] = ["UNIT_VAMPIRE", "UNIT_WARRIOR"].map(|t| g.player_init_unit(p, d.t(t), at.0, at.1, None, None));
+        let held = |g: &Game| {
+            let unit = |u: crate::ids::UnitId| (g.units[u].stat_pct, g.units[u].extra_combat_percent, g.unit_get_damage_type_resist(u, DamageType::DAMAGE_HOLY));
+            (unit(vampire), unit(warrior), g.players[p].power)
+        };
+        let now = held(&g);
+        assert_eq!((now.0.2, now.1.2), (-50, 0));
+        let mut old = [ffh_data::StatChange::default(); StatType::NUM];
+        old[StatType::Attack.idx()].percent = 10;
+        old[StatType::Defense.idx()].percent = 10;
+        g.unit_apply_stat_changes(vampire, &old, 1);
+        g.unit_change_damage_type_resist(vampire, DamageType::DAMAGE_HOLY, 50);
+        assert!(g.players[p].power > now.2);
+        for version in [121, 124] {
+            assert_eq!(held(&Game::load(d, &legacy_save(&g, version)).unwrap()), now, "{version}");
+        }
     }
 
     /// The three spells and the promotion that went with Hidden Nationality: a save of format 102

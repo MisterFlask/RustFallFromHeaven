@@ -35,6 +35,9 @@ pub enum FormVassalRefusal {
     Capital,
     /// Carcosa, which changes hands only by conquest, is among the cities chosen.
     Carcosa,
+    /// A lifeboat's city is among the cities chosen, and the new civilization would win only the
+    /// demonic way (`Game::player_barred_from_lifeboat`).
+    Lifeboat,
     /// No leader is free (`player_get_split_empire_leaders` is empty).
     NoLeader,
 }
@@ -1028,7 +1031,16 @@ impl Game {
         if self.player_get_split_empire_leaders(p).is_empty() {
             return Some(FormVassalRefusal::NoLeader);
         }
+        if cities.iter().any(|&c| self.city_is_lifeboat_site(c)) && self.player_forms_demonic_vassal(p) {
+            return Some(FormVassalRefusal::Lifeboat);
+        }
         None
+    }
+
+    /// Would the vassal `p` forms now be a civilization that wins only the demonic way, which is given
+    /// no lifeboat?
+    pub fn player_forms_demonic_vassal(&self, p: PlayerId) -> bool {
+        self.player_preview_vassal_leader(p).is_some_and(|(civ, _)| self.civ_demonic_only(civ))
     }
 
     /// The civilization and leader a vassal formed by `p` would have (`CvPlayer::splitEmpire`'s

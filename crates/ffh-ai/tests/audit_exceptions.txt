@@ -198,6 +198,7 @@ flag | BattleMagic | familiar | a unit that binds to a caster of its stack | han
 # --- Units ---------------------------------------------------------------------------------------
 flag | UnitInfo | food_production | food: built with the city's surplus food (Settler, Worker, Pioneer, Slave) | safe | production turns come from city_production_difference; a city of ignore_food adds no food (the surplus counts from 0)
 flag | UnitInfo | military_support | support cost | safe | finance.rs least_valued and economy.rs marginal_unit_cost_x100 ask the rules' cost
+flag | UnitInfo | no_upkeep | unit, soldier and supply costs (gate creatures, the National Guard) | handled | armies.rs commission_saving, economy.rs commission_has_room and finance.rs is_field_soldier leave them out; every other cost is asked of the rules
 flag | UnitInfo | military_happiness | happiness from garrisons (Social Order) | handled | finance.rs least_valued keeps the two that calm a city
 flag | UnitInfo | military_production | Conquest's food, military production modifiers | safe | production turns come from the rules
 flag | UnitInfo | no_war_weariness immortal immune_to_defensive_strike first_strike_immune ignore_building_defense no_defensive_bonus no_capture large armor_piercing suicide bombard_besieges | one unit's battles | safe | battles are forecast by the rules themselves (forecast.rs), which read the unit
@@ -406,7 +407,7 @@ hard | deck/doom.rs | player_is_sheaim | handled | the wild gate a seal the Shea
 hard | deck/doom_cards.rs | blight_start doom_blights | safe | the Infernals are spared by the Blight: the AI reads the health a city has
 hard | deck/doom_cards.rs | scaled_kingdom | plain | the civilization that event brings
 hard | deck/mod.rs | wonder_barred_by_options | plain | Wonders the game's options leave without effect, for the placing of strongholds only
-hard | armageddon.rs | player_sides infernal_player infernals_ever armageddon_summon_hyborem carcosa_rise | handled | the ending's sides and Hyborem: ending.rs and victory.rs ask these functions (whether each reader of infernals_ever is right is check 5)
+hard | armageddon.rs | civ_demonic_only infernal_player infernals_ever armageddon_summon_hyborem carcosa_rise | handled | the ending's sides and Hyborem: ending.rs and victory.rs ask these functions, or `player_sides` and `player_demonic_only`, which read the first (whether each reader of infernals_ever is right is check 5)
 hard | ffh/events.rs | ev_city_built ev_city_acquired ev_infernal_city_buildings | handled | Infernal cities get the Veil, three citizens and the demonic buildings (an outpost: when raised): civs/infernal.rs
 hard | ffh/events.rs | player_cities_drop_religion | handled | which religions a civilization's cities lose each turn: no missionary goes there (units.rs abroad_city)
 hard | ffh/events.rs | ev_city_do_turn | safe | Infernal, Mercurian and Scorched Host cities lose or gain religions each turn; the AI reads the religions a city has

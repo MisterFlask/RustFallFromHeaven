@@ -21,6 +21,12 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## Feast at half the experience (Calabim, 2027-01-01, kept)
+
+The owner halved a Feast's experience (docs/PORTING.md, "Calabim: weaker vampires"). `feast_value` asked for 3
+experience or more, which would now take a city of 8; it asks for 2, so the AI still Feasts in the cities of 6 or
+more it did before, for 100 or more where it was 150. No games were measured.
+
 ## The audit of the whole AI (2027-01-01, kept)
 
 Sixteen readers each took a part of the AI (or the baseline's eight games) and looked for faults; a second reader tried to
@@ -151,7 +157,7 @@ Seen in the seed 2 game and not touched: a stack alternating between Idle and In
 
 ## Three techs allow the Ascension (2027-01-01; rules, kept)
 
-Any one of Religious Law, Iron Working, and Sorcery allows it (docs/PORTING.md). The Illians' plan still heads for
+Any one of Religious Law, Mithril Working, and Sorcery allows it (docs/PORTING.md). The Illians' plan still heads for
 Religious Law, whose way has The White Hand, The Deepening, and nearly Drifa, and `ritual` builds the Ascension as soon as
 any of the three is known. `own::needs` counts each tech as a piece of own content until one is known, then none.
 Tested on built situations; not measured in games.

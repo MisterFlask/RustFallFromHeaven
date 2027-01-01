@@ -585,6 +585,151 @@ fn the_demonic_side_cannot_build_the_mercurian_gate() {
     assert_eq!(refusal(&g, 1), Some(PyConstructRefusal::DemonicSide));
 }
 
+/// The owner's ruling, 2027-01-01: a side that wins only the demonic way builds no lifeboat wonder.
+#[test]
+fn the_demonic_side_cannot_build_a_lifeboat_wonder() {
+    use ffh_core::city::refusal::PyConstructRefusal;
+    let mut g = game(&[SHEAIM, BANNOR], 2);
+    let d = g.d;
+    let wonders: Vec<BuildingType> = d.buildings.keys().filter(|&b| d.buildings[b].lifeboat).collect();
+    assert_eq!(wonders.len(), 2, "the Tower of Mastery and the final Altar");
+    let refusal = |g: &Game, p: i32, b: BuildingType| g.py_construct_refusal(g.players[PlayerId(p as _)].cities[1], b, false, false, false);
+    for &b in &wonders {
+        assert_eq!(refusal(&g, 0, b), Some(PyConstructRefusal::DemonicSide));
+        assert_eq!(refusal(&g, 1, b), None);
+    }
+    // The lesser towers are no lifeboats.
+    assert_eq!(refusal(&g, 0, d.t("BUILDING_TOWER_OF_NECROMANCY")), None);
+    let t = team(&g, 1);
+    g.team_change_project_count(t, d.t::<ProjectType>("PROJECT_HYBOREMS_CONTRACT"), 1);
+    for &b in &wonders {
+        assert_eq!(refusal(&g, 1, b), Some(PyConstructRefusal::DemonicSide));
+    }
+}
+
+/// The culture lifeboat passes over the demonic side's cities.
+#[test]
+fn the_demonic_sides_cities_are_never_the_culture_lifeboat() {
+    let mut g = game(&[SHEAIM, BANNOR], 2);
+    let floor = g.d.t::<CultureLevelType>(ffh_core::armageddon::CULTURE_LIFEBOAT_LEVEL);
+    let at = g.culture_threshold(floor);
+    let (sheaim, bannor) = (g.players[PlayerId(0)].cities[0], g.players[PlayerId(1)].cities[0]);
+    g.city_set_culture(sheaim, PlayerId(0), at * 3, true, true);
+    assert_eq!(g.most_cultured_city(), None);
+    g.city_set_culture(bannor, PlayerId(1), at, true, true);
+    assert_eq!(g.most_cultured_city(), Some(bannor));
+    begin(&mut g);
+    assert!(g.city_is_lifeboat(bannor) && !g.city_is_lifeboat(sheaim));
+}
+
+/// A lifeboat's city comes to the demonic side by conquest alone.
+#[test]
+fn the_demonic_side_gets_a_lifeboat_only_by_conquest() {
+    use ffh_core::armageddon::LIFEBOAT_BY_CONQUEST;
+    use ffh_core::controller::CaptureVassalRefusal;
+    let (bannor, sheaim, elves) = (PlayerId(0), PlayerId(1), PlayerId(2));
+    let mut g = game(&[BANNOR, SHEAIM, ELVES], 3);
+    let d = g.d;
+    let c = g.players[bannor].cities[1];
+    let plot = g.city_plot(c);
+    for p in [sheaim, elves] {
+        let (a, b) = (g.players[bannor].team, g.players[p].team);
+        g.team_meet(a, b, false);
+    }
+    let item = ffh_core::structs::TradeData { item_type: TradeableItem::TRADE_CITIES, data: c.0 as i32, offering: false, hidden: false };
+    let traded = |g: &Game, to: PlayerId| g.player_can_trade_item(bannor, to, &item, false);
+    assert!(traded(&g, sheaim) && traded(&g, elves));
+    // By culture: the city and its tile are all `to`'s, and it has revolted often enough.
+    let revolt = |g: &Game, to: PlayerId| {
+        let mut g = fork(g);
+        g.plot_set_culture(plot, to, 1_000_000, true, true);
+        g.plot_set_culture(plot, bannor, 0, true, true);
+        g.map.plots[plot].culture_range_cities[to][CultureLevelType(0)] = 1;
+        g.cities[c].num_revolts[to] = 100;
+        for _ in 0..500 {
+            let Some(now) = g.map.plots[plot].plot_city.filter(|&now| g.cities[now].owner == bannor) else { break };
+            let left = g.cities[now].occupation_timer;
+            g.city_change_occupation_timer(now, -left);
+            g.plot_do_culture(plot);
+        }
+        g.cities[g.map.plots[plot].plot_city.unwrap()].owner
+    };
+    assert_eq!(revolt(&g, sheaim), sheaim);
+
+    g.armageddon_building_built(c, d.t::<BuildingType>("BUILDING_TOWER_OF_MASTERY"));
+    assert!(g.player_barred_from_lifeboat(sheaim, c) && !g.player_barred_from_lifeboat(elves, c));
+    assert!(!traded(&g, sheaim) && traded(&g, elves));
+    assert_eq!(revolt(&g, sheaim), bannor);
+    assert_eq!(revolt(&g, elves), elves);
+    // Most of its culture is the Sheaim's: it is not returned to them.
+    g.cities[c].culture[sheaim] = 10_000_000;
+    assert_ne!(g.city_liberation_player(c, false), Some(sheaim));
+    // Nor given to a vassal of that side.
+    let (master, vassal) = (team(&g, 0), team(&g, 1));
+    g.team_assign_vassal(master, vassal, false);
+    assert!(g.team_is_a_vassal(vassal));
+    assert_eq!(g.player_transfer_city_to_vassal_refusal(bannor, sheaim, c), Some(LIFEBOAT_BY_CONQUEST));
+    assert_eq!(g.player_transfer_city_to_vassal_refusal(bannor, sheaim, g.players[bannor].cities[2]), None);
+
+    // (A city that never grew is razed when taken.)
+    g.cities[c].highest_population = 5;
+    // Conquest takes it; whoever takes it back can form no Sheaim vassal of it.
+    g.player_acquire_city(sheaim, c, true, false, true);
+    let c = g.map.plots[plot].plot_city.unwrap();
+    assert_eq!(g.cities[c].owner, sheaim);
+    assert!(g.city_is_lifeboat_site(c));
+    g.cities[c].culture[bannor] = 0;
+    g.cities[c].culture[sheaim] = 1_000_000;
+    assert_eq!(g.player_capture_vassal_refusal(elves, c), Some(CaptureVassalRefusal::Lifeboat));
+}
+
+/// A civilization of the demonic side that conquered a lifeboat keeps it: it passes to no new or
+/// other civilization of that side.
+#[test]
+fn a_conquered_lifeboat_passes_to_no_other_demonic_civilization() {
+    use ffh_core::ffh::cards::new_civs_2::usurper_cities;
+    use ffh_core::player::turn::FormVassalRefusal;
+    let (sheaim, bannor) = (PlayerId(0), PlayerId(1));
+    let mut g = game(&[SHEAIM, BANNOR], 9);
+    let d = g.d;
+    let cities = g.players[sheaim].cities.clone();
+    // The leader drawn for a vassal of theirs is of their own civilization.
+    assert!(g.player_forms_demonic_vassal(sheaim));
+    let secede = usurper_cities(&g, sheaim);
+    let c = secede[0];
+    let mut three = vec![c];
+    three.extend(cities.iter().copied().filter(|&o| o != c && !g.city_is_capital(o)).take(2));
+    assert_eq!(g.player_form_vassal_refusal(sheaim, &three), None);
+
+    g.armageddon_building_built(c, d.t::<BuildingType>("BUILDING_TOWER_OF_MASTERY"));
+    assert!(g.city_is_lifeboat_site(c));
+    assert_eq!(g.player_form_vassal_refusal(sheaim, &three), Some(FormVassalRefusal::Lifeboat));
+    assert_eq!(g.player_form_vassal(sheaim, &three), None);
+    let left = usurper_cities(&g, sheaim);
+    assert!(!left.contains(&c) && left.len() == secede.len());
+
+    // The Bannor's own lifeboat secedes from them as any city does.
+    let b = usurper_cities(&g, bannor)[0];
+    g.armageddon_building_built(b, d.t::<BuildingType>("BUILDING_ALTAR_OF_THE_LUONNOTAR_FINAL"));
+    assert!(usurper_cities(&g, bannor).contains(&b));
+}
+
+/// A Sheaim civilization that capitulates to the master of a Sheaim vassal passes whole to it, but
+/// not with a lifeboat: then it stays a vassal of its own.
+#[test]
+fn a_capitulation_gives_the_demonic_side_no_lifeboat() {
+    let (master, puppet, loser) = (PlayerId(0), PlayerId(1), PlayerId(2));
+    let mut g = game(&[BANNOR, SHEAIM, SHEAIM], 3);
+    let d = g.d;
+    let (mt, pt) = (team(&g, 0), team(&g, 1));
+    g.team_assign_vassal(mt, pt, false);
+    g.players[puppet].parent = Some(master);
+    assert_eq!(g.player_capitulation_puppet(loser, mt), Some(puppet));
+    let c = g.players[loser].cities[1];
+    g.armageddon_building_built(c, d.t::<BuildingType>("BUILDING_TOWER_OF_MASTERY"));
+    assert_eq!(g.player_capitulation_puppet(loser, mt), None);
+}
+
 #[test]
 fn hyborems_contract_is_the_demonic_side_only_and_razes_its_own_cities() {
     let mut g = game(&[BANNOR, ELVES], 3);
@@ -1086,7 +1231,7 @@ fn winter_game() -> (Game, CityId, UnitId) {
     (g, throne, w.auric)
 }
 
-/// Any one of Religious Law, Iron Working, and Sorcery lets the Illians create the Ascension.
+/// Any one of Religious Law, Mithril Working, and Sorcery lets the Illians create the Ascension.
 #[test]
 fn each_of_three_techs_allows_the_ascension() {
     use ffh_core::city::refusal::{CreateRefusal, PlayerCreateRefusal};
@@ -1095,7 +1240,7 @@ fn each_of_three_techs_allows_the_ascension() {
     let c = g.player_get_capital_city(p).unwrap();
     let ascension = g.d.t::<ProjectType>("PROJECT_ASCENSION");
     let t = team(&g, 0);
-    let routes = ["TECH_RELIGIOUS_LAW", "TECH_IRON_WORKING", "TECH_SORCERY"].map(|name| g.d.t::<TechType>(name));
+    let routes = ["TECH_RELIGIOUS_LAW", "TECH_MITHRIL_WORKING", "TECH_SORCERY"].map(|name| g.d.t::<TechType>(name));
     assert_eq!(g.d.projects[ascension].techs().collect::<Vec<_>>(), routes);
     let set = |g: &mut Game, tech: TechType, has: bool| g.team_set_has_tech(t, tech, has, Some(p), false, false);
     for tech in routes {

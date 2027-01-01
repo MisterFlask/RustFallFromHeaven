@@ -666,7 +666,7 @@ export async function openArmies({ select, centerOn } = {}) {
       const n = a.units.length;
       const places = a.places ?? n;
       const cap = a.commission_places ?? null;
-      const overCap = a.commissioned && cap !== null && places > cap;
+      const overCap = a.commissioned && cap !== null && (a.upkeep_places ?? places) > cap;
       const kind = a.commissioned ? "army" : "group";
       const go = () => {
         if (a.x === null) return;

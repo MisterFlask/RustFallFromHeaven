@@ -399,7 +399,7 @@ fn the_ending_lists_the_progress_toward_each_lifeboat() {
     assert!(r.iter().all(|x| rows(x).is_empty()));
     let floor = d.t::<CultureLevelType>(ffh_core::armageddon::CULTURE_LIFEBOAT_LEVEL);
     let need = s.g.culture_threshold(floor);
-    assert_eq!(r.iter().map(|x| text(x, "none")).collect::<Vec<_>>(), [format!("No Influential city. A city is Influential at {need} culture."), "No towers built.".to_string(), "No altar built.".to_string()]);
+    assert_eq!(r.iter().map(|x| text(x, "none")).collect::<Vec<_>>(), [format!("No eligible city is Influential. A city is Influential at {need} culture."), "No eligible civilization has a tower.".to_string(), "No eligible civilization has an altar.".to_string()]);
 
     // The towers: the human's against the two the Tower of Mastery needs; the altar: the rival's
     // stage, unnamed while unmet, ahead of the human's first stage.

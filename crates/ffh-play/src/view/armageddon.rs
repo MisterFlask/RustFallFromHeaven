@@ -148,7 +148,7 @@ fn wonder_cities(g: &Game, b: Option<BuildingType>) -> Vec<CityId> {
     sites.filter_map(|l| g.map.plots[l.plot].plot_city.filter(|&c| g.cities.contains(c))).collect()
 }
 
-/// The most cultured city's race: before the ending the city it would lock now (its name and the Show
+/// The most cultured city's race, of the civilizations that can win by it: before the ending the city it would lock now (its name and the Show
 /// button only when it is on the human's map, as it is from [`CULTURE_SHOWN_COUNTER`] on, its holder named to all) or, with none, the culture a city needs to count
 /// (the level `CULTURE_LIFEBOAT_LEVEL`); after, the city locked (announced to everyone), razed,
 /// or that none was.
@@ -166,7 +166,7 @@ fn culture_race(v: &Viewer) -> Json {
                 Some(c) => rows.push(race_row(v, g.cities[c].owner, format!("{} · locked", crate::view::city_name(g, c)), Some(c), true)),
                 None => none = "Razed.".to_string(),
             },
-            None => none = format!("No city was {level} when Armageddon began."),
+            None => none = format!("No eligible city was {level} when Armageddon began."),
         }
     } else {
         match g.most_cultured_city() {
@@ -180,8 +180,8 @@ fn culture_race(v: &Viewer) -> Json {
             }
             None => {
                 none = match floor.map(|l| g.culture_threshold(l)) {
-                    Some(n) => format!("No {level} city. A city is {level} at {n} culture."),
-                    None => format!("No {level} city."),
+                    Some(n) => format!("No eligible city is {level}. A city is {level} at {n} culture."),
+                    None => format!("No eligible city is {level}."),
                 };
             }
         }
@@ -196,7 +196,7 @@ fn tower_short(d: &GameData, bc: BuildingClassType) -> String {
 }
 
 /// The Tower of Mastery's race: each standing Tower of Mastery's city and holder, then every
-/// other civilization with a lesser tower, against the two the Tower of Mastery needs
+/// other civilization with a lesser tower that could build it, against the two the Tower of Mastery needs
 /// (`1 of 2 towers: Divination`), most towers first.
 fn tower_race(v: &Viewer) -> Json {
     let g = v.g;
@@ -207,7 +207,8 @@ fn tower_race(v: &Viewer) -> Json {
     let mut rows: Vec<Json> = built.iter().map(|&c| race_row(v, g.cities[c].owner, format!("Built · {}", crate::view::city_name(g, c)), Some(c), true)).collect();
     let mut partial: Vec<(usize, PlayerId, String)> = Vec::new();
     for p in race_players(v) {
-        if built.iter().any(|&c| g.cities[c].owner == p) {
+        // (A civilization that wins only the demonic way cannot build it.)
+        if g.player_demonic_only(p) || built.iter().any(|&c| g.cities[c].owner == p) {
             continue;
         }
         let have = g.player_mastery_towers(p);
@@ -219,7 +220,7 @@ fn tower_race(v: &Viewer) -> Json {
     partial.sort_by_key(|&(n, ..)| std::cmp::Reverse(n));
     rows.extend(partial.into_iter().map(|(_, p, text)| race_row(v, p, text, None, false)));
     let label = mastery.map_or("Tower of Mastery".into(), |b| names::display(d, b));
-    crate::jobj! { "key" => "tower", "label" => label.to_string(), "rows" => Json::Arr(rows), "none" => "No towers built.", "note" => "" }
+    crate::jobj! { "key" => "tower", "label" => label.to_string(), "rows" => Json::Arr(rows), "none" => "No eligible civilization has a tower.", "note" => "" }
 }
 
 /// The Altar of the Luonnotar's race: each standing final altar's city and holder, then every
@@ -240,7 +241,8 @@ fn altar_race(v: &Viewer) -> Json {
     let mut rows: Vec<Json> = built.iter().map(|&c| race_row(v, g.cities[c].owner, format!("{} · {}", stage_text(total), crate::view::city_name(g, c)), Some(c), true)).collect();
     let mut partial: Vec<(usize, PlayerId)> = Vec::new();
     for p in race_players(v) {
-        if built.iter().any(|&c| g.cities[c].owner == p) {
+        // (A civilization that wins only the demonic way cannot build it.)
+        if g.player_demonic_only(p) || built.iter().any(|&c| g.cities[c].owner == p) {
             continue;
         }
         if let Some(n) = g.player_altar_stage(p) {
@@ -250,7 +252,7 @@ fn altar_race(v: &Viewer) -> Json {
     partial.sort_by_key(|&(n, _)| std::cmp::Reverse(n));
     rows.extend(partial.into_iter().map(|(n, p)| race_row(v, p, stage_text(n), None, false)));
     let label = stage_building(0).map_or("Altar of the Luonnotar".into(), |b| names::display(d, b));
-    crate::jobj! { "key" => "altar", "label" => label.to_string(), "rows" => Json::Arr(rows), "none" => "No altar built.", "note" => "" }
+    crate::jobj! { "key" => "altar", "label" => label.to_string(), "rows" => Json::Arr(rows), "none" => "No eligible civilization has an altar.", "note" => "" }
 }
 
 /// The progress toward the lifeboats civilizations make (`me.doom.ending.races`), in order the

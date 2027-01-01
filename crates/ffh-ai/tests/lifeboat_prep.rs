@@ -259,11 +259,15 @@ fn the_most_cultured_city_is_bid_for_until_the_counter_reaches_100() {
     assert_eq!(victory::culture_slider(&g, ELVES), bid.slider);
     g.city_set_culture(capital, ELVES, floor, true, true);
 
-    // A rival city twice as cultured: the Elves' is the lifeboat only with effort, or not at all.
-    let rival = g.player_get_capital_city(SHEAIM).unwrap();
-    g.city_set_culture(rival, SHEAIM, floor * 2, true, true);
-    assert!(victory::culture_bid(&g, ELVES).map_or(true, |b| b.build), "no free bid behind a rival");
+    // A city of the Sheaim twice as cultured is no rival: they can have no culture lifeboat.
+    let demonic = g.player_get_capital_city(SHEAIM).unwrap();
+    g.city_set_culture(demonic, SHEAIM, floor * 2, true, true);
+    assert!(victory::culture_bid(&g, ELVES).is_some_and(|b| !b.build), "still free");
     assert_eq!(victory::culture_bid(&g, SHEAIM), None, "the Sheaim cannot win by a lifeboat");
+    // The Bannor's is one: the Elves' is the lifeboat only with effort, or not at all.
+    let rival = g.player_get_capital_city(BANNOR).unwrap();
+    g.city_set_culture(rival, BANNOR, floor * 2, true, true);
+    assert!(victory::culture_bid(&g, ELVES).map_or(true, |b| b.build), "no free bid behind a rival");
 
     // The counter at 100: the city is locked, nothing to bid for.
     g.global_counter = g.global_counter_limit;

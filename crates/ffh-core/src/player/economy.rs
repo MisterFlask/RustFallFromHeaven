@@ -224,8 +224,8 @@ impl Game {
         //FfH: Added by Kael 06/20/2010
         for &u in &pl.units {
             // (This game's trade, docs/TRADE.md 3.2: a Caravan costs no upkeep either; nor does a
-            // city guard, docs/SIEGES.md.)
-            if self.units[u].duration > 0 || self.unit_is_caravan(u) || self.unit_is_city_guard(u) || self.unit_is_national_guard(u) {
+            // city guard, docs/SIEGES.md, or a unit without upkeep, docs/MUSTER.md.)
+            if self.units[u].duration > 0 || self.unit_is_caravan(u) || self.unit_is_city_guard(u) || self.unit_has_no_upkeep(u) {
                 free_units += 1;
             }
         }
@@ -246,7 +246,7 @@ impl Game {
             // Below the allowance we can stop at the last supported soldier. For larger
             // armies one tally supplies both the raw soldier count and the separate curve.
             let (slots, curve) = if pl.units.len() as i32 <= d.defines.soldier_allowance {
-                let n = pl.units.iter().filter(|&&u| self.unit_is_army_unit(u) && !self.unit_is_national_guard(u)).take(soldier_support_limit as usize).count();
+                let n = pl.units.iter().filter(|&&u| self.unit_is_army_unit(u) && !self.unit_has_no_upkeep(u)).take(soldier_support_limit as usize).count();
                 (n as i32, 0)
             } else {
                 let tally = self.player_soldier_tally(p);
@@ -328,11 +328,14 @@ impl Game {
         self.player_calculate_unit_supply_breakdown(p).supply
     }
 
-    /// C++ `CvPlayer::calculateUnitSupply(int& iPaidUnits, int& iBaseSupplyCost)`.
+    /// C++ `CvPlayer::calculateUnitSupply(int& iPaidUnits, int& iBaseSupplyCost)`. A unit without
+    /// upkeep costs no supply either (`UnitInfo::no_upkeep`).
     pub fn player_calculate_unit_supply_breakdown(&self, p: PlayerId) -> UnitSupplyBreakdown {
         let d = self.d;
 
-        let paid_units = 0.max(self.players[p].num_outside_units - d.defines.initial_free_outside_units);
+        let team = self.players[p].team;
+        let free = self.players[p].units.iter().filter(|&&u| self.unit_has_no_upkeep(u) && self.units[u].duration == 0 && self.plot_is_outside_borders_of(self.unit_plot(u), team)).count() as i32;
+        let paid_units = 0.max(self.players[p].num_outside_units - free - d.defines.initial_free_outside_units);
 
         let mut base_supply_cost = paid_units * d.defines.initial_outside_unit_gold_percent;
         base_supply_cost /= 100;

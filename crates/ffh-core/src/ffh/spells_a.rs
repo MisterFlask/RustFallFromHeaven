@@ -1111,6 +1111,7 @@ fn req_convert_city_basium(g: &Game, caster: UnitId, _call: &PyCall) -> Option<S
     let p = g.units[caster].owner;
     match caster_city(g, caster) {
         Some(c) if g.cities[c].owner == p => Some(SpellUnmet::InOwnCity),
+        Some(c) if g.player_barred_from_lifeboat(p, c) => Some(SpellUnmet::LifeboatByConquest),
         Some(_) => need(!g.player_barred_from_cities(p), ONE_CITY),
         None => None,
     }
@@ -1140,6 +1141,9 @@ fn req_convert_city_rantine(g: &Game, caster: UnitId, _call: &PyCall) -> Option<
     }
     if g.player_barred_from_cities(g.units[caster].owner) {
         return Some(ONE_CITY);
+    }
+    if g.player_barred_from_lifeboat(g.units[caster].owner, c) {
+        return Some(SpellUnmet::LifeboatByConquest);
     }
     let pl = g.unit_plot(caster);
     for &u in &g.map.plots[pl].units {
@@ -1498,11 +1502,13 @@ fn spell_disrupt(g: &mut Game, caster: UnitId, _call: &PyCall) {
     // Change from FFH2: the conversion is a flip from culture, so "No City Flipping From
     // Culture" stops it too (the culture loss and the anger stay; docs/PORTING.md). A True
     // Wonder stronghold never flips: it changes hands only by capture (docs/CARDS.md, section 1).
-    // Nor does any city to a human with a city under One City Challenge.
+    // Nor does any city to a human with a city under One City Challenge, or a lifeboat to a
+    // civilization that wins only the demonic way.
     if g.city_culture(c, p2) < 1
         && !g.is_option(GameOptionType::GAMEOPTION_NO_CITY_FLIPPING)
         && !g.city_is_stronghold(c)
         && !g.player_barred_from_cities(p)
+        && !g.player_barred_from_lifeboat(p, c)
     {
         g.player_acquire_city(p, c, false, false, true);
         g.players[p2].ai_attitude_extra[p] -= 4;
@@ -1775,10 +1781,16 @@ fn req_feast(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
     }
 }
 
+/// The experience a Feast gives in a city of `population`, counted before the cast takes its
+/// citizen. Change from FFH2: half, rounded up (docs/PORTING.md).
+pub fn feast_experience(population: i32) -> i32 {
+    (population - 2).max(0) / 2
+}
+
 /// `spellFeast(caster)`.
 fn spell_feast(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let Some(c) = caster_city(g, caster) else { return };
-    let xp = g.cities[c].population - 2;
+    let xp = feast_experience(g.cities[c].population + 1); // (the citizen is gone)
     g.unit_change_experience(caster, xp, -1, false, false, false);
     g.city_change_hurry_anger_timer(c, 3);
 }

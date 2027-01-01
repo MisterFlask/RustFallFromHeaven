@@ -889,6 +889,9 @@ pub struct UnitInfo {
     pub damage_vs_guards: i32,
     /// `gate_charge`: the charge a Planar Gate needs to call it (0: no gate does).
     pub gate_charge: i32,
+    /// `no_upkeep`: it costs its owner nothing and is no soldier to the upkeep curve
+    /// (docs/MUSTER.md, section 4).
+    pub no_upkeep: bool,
     /// `armor`: HP taken off each physical hit on it (at least 1 HP gets through).
     pub armor: i32,
     /// `death_burst`: fire damage (HP) to every enemy in the front row when it falls in battle.
@@ -1180,6 +1183,7 @@ pub fn read_unit(rd: &Rd) -> UnitInfo {
         damage_vs_guards: rd.int("damage_vs_guards"),
         death_burst: rd.int("death_burst"),
         gate_charge: rd.int("gate_charge"),
+        no_upkeep: rd.bool("no_upkeep"),
         armor: rd.int("armor"),
         armor_piercing: rd.bool("armor_piercing"),
         pursuit: rd.bool("pursuit"),

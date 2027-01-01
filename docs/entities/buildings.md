@@ -687,22 +687,22 @@ building; the rest need theirs in the same city.
 
 | Creature | Building | Charge | Its job |
 |---|---|---|---|
-| Chaos Marauder | none | 60 | cheap line soldier |
-| Revelers | Gambling House | 120 | scout that sees invisible units, shooter |
-| Mobius Witch | Mage Guild | 120 | caster: level 4, both spheres picked by the player |
-| Succubus | Public Baths | 120 | opens each battle with Daze |
-| Tar Demon | Temple of the Veil | 120 | blocker, splits when killed |
-| Manticore | Grove | 240 | flying attacker, 3 moves |
-| Minotaur | Obsidian Gate | 240 | defender |
+| Chaos Marauder | none | 90 | cheap line soldier |
+| Revelers | Gambling House | 180 | scout that sees invisible units, shooter |
+| Mobius Witch | Mage Guild | 180 | caster: level 4, both spheres picked by the player |
+| Succubus | Public Baths | 180 | opens each battle with Daze |
+| Tar Demon | Temple of the Veil | 180 | blocker, splits when killed |
+| Manticore | Grove | 360 | flying attacker, 3 moves |
+| Minotaur | Obsidian Gate | 360 | defender |
 
 | Armageddon counter | Charge per turn | Creatures per gate |
 |---|---|---|
 | 0 | 10 | 2 |
-| 50 | 15 | 3 |
-| 75 | 20 | 4 |
-| 100 | 25 | 5 |
+| 50 | 15 | 2 |
+| 75 | 20 | 3 |
+| 100 | 25 | 3 |
 | Each seal the owner broke | 5 more | 1 more |
-| Armageddon has begun | twice as much (50 at 100) | 2 more (7 at 100) |
+| Armageddon has begun | twice as much (50 at 100) | 2 more (5 at 100) |
 
 A seal counts for whoever broke it with a unit of its own (`Game::player_seals_broken`; since
 2027-01-01), the last one included, and for good. One that broke by itself or that another civilization
@@ -710,14 +710,16 @@ broke counts for nobody's gates but the breaker's. Armageddon doubles the seals'
 
 The limit is on gate creatures of all kinds together, over all the owner's gates. At the limit a gate
 fills and holds its charge, so a loss is replaced on the next turn. A change of creature keeps the
-charge. The charge costs the city no production.
+charge. The charge costs the city no production, and the creatures cost no upkeep and no supply
+(docs/MUSTER.md, section 4).
 
 **Wild gates** (`ffh/wild_gate.rs`) are Sheaim gates outside their cities. One opens at the site of each
 seal a Sheaim unit breaks, and one in the city Worldbreak names. A wild gate charges at the rate above
-and calls a Chaos Marauder (60 charge), or 5 Minotaurs at once when Armageddon has begun (240 for the
-five). It supports 2 creatures of its own (10 during Armageddon), which take no room of the city gates'.
+and calls a Chaos Marauder (90 charge), or 5 Minotaurs at once when Armageddon has begun (360 for the
+five). It supports 2 creatures of its own (7 during Armageddon), which take no room of the city gates'.
 It calls once a turn at most, onto its tile or beside it, only where its owner may enter and when it has
-room for all it calls; until then it stores the charge of 2 calls. A gate at a seal's site
+room for all it calls; until then it stores the charge of 2 calls (one
+during Armageddon, when it calls again once 2 or fewer are left). A gate at a seal's site
 closes when a combat unit of another civilization ends the turn on it with none of the Sheaim's; one in
 a city when the city is destroyed or loses the Ashen Veil. Everyone who has seen the tile sees the gate.
 
@@ -2448,7 +2450,7 @@ The 21 world rituals (`PROJECT_RITUAL_<NAME>`, since 2026-11-11) are entries of
 which casts none, included).
 
 ### Ascension (`PROJECT_ASCENSION`)
-*Illian ritual, one per game · 1650 hammers · Religious Law, Iron Working, or Sorcery*
+*Illian ritual, one per game · 1650 hammers · Religious Law, Mithril Working, or Sorcery*
 
 **What it does.** Auric Ascended (300 ATK, 300 DEF, 330 MAG and 300 cold damage, 3 moves, flying, the
 Avatar promotion) joins the builder in this city, the Armageddon counter rises by 20, and

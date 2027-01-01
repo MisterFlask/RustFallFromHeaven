@@ -23,7 +23,7 @@ const FRAGMENTS: &[(&str, &[&str])] = &[
     ("KEYWORD_ARMAGEDDON_COUNTER", &["100 over [turns=600]", "raised or lowered by"]),
     // The Armageddon ending (docs/ARMAGEDDON_ENDING.md).
     ("KEYWORD_ARMAGEDDON", &["the counter no longer changes", "a timer of [turns=100]", "held by a neutral garrison"]),
-    ("KEYWORD_LIFEBOAT", &["a city that survives armageddon", "a razed lifeboat is gone for good", "counts for its master"]),
+    ("KEYWORD_LIFEBOAT", &["a city that survives armageddon", "a razed lifeboat is gone for good", "only by conquest", "counts for its master"]),
     ("KEYWORD_ENDLESS_WINTER", &["where he ascended", "ends for good if", "wins alone"]),
     ("KEYWORD_ARMAGEDDON_CARD", &["up to eight in a game", "unless it is restored"]),
     ("KEYWORD_CLEANSE", &["for 3 turns: the seal holds"]),

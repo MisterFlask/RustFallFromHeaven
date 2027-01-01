@@ -2356,13 +2356,14 @@ pub fn beacon(dir: &Path) -> Result<Json, String> {
 }
 
 /// `stage armageddon` (docs/ARMAGEDDON_ENDING.md): a duel (seed 11, turn 4, the Sheaim: the
-/// demonic side, so their cities show Raze city) where the human's capital has Influential culture
-/// (the culture lifeboat's floor) and a second city beside it, the rival's capital has the Tower
-/// of Mastery, and the counter has just reached 100 with every event failed: Armageddon under way, Carcosa risen, the
-/// capital locked as the most cultured city. The human knows the techs of the Tower of Mastery
-/// and of the four lesser towers, so the capital's production list shows all five: the lesser
+/// demonic side, so their cities show Raze city) where the human's capital has the final Altar, as if
+/// it had been conquered with it, and a second city beside it, the rival's capital has the Tower
+/// of Mastery and Influential culture (the culture lifeboat's floor), and the counter has just reached
+/// 100 with every event failed: Armageddon under way, Carcosa risen, the rival's capital locked as the
+/// most cultured city. The human knows the techs of the Tower of Mastery
+/// and of the four lesser towers, so the capital's production list shows the four: the
 /// towers whose mana it has (two of a tower's four spheres, the Tower of Divination three), and
-/// the others and the Tower of Mastery (it needs two lesser towers) refused.
+/// the others refused. The Tower of Mastery is not listed: the Sheaim can never build it.
 /// `capital` and `second` are the human's cities, `carcosa` Carcosa's tile.
 pub fn armageddon(dir: &Path) -> Result<Json, String> {
     let d = ffh_data::global();
@@ -2387,12 +2388,17 @@ pub fn armageddon(dir: &Path) -> Result<Json, String> {
     let ((sx, sy), _) = site;
     let second = g.player_init_city(h, sx, sy, true, true);
     let floor = g.culture_threshold(d.t::<CultureLevelType>(ffh_core::armageddon::CULTURE_LIFEBOAT_LEVEL));
-    g.city_set_culture(capital, h, floor, true, true);
-    // The rival completed the Tower of Mastery: its capital is a lifeboat site.
+    // (The Sheaim cannot build a lifeboat; they can hold one they conquered.)
+    let altar = d.t::<BuildingType>("BUILDING_ALTAR_OF_THE_LUONNOTAR_FINAL");
+    g.city_set_num_real_building(capital, altar, 1);
+    g.armageddon_building_built(capital, altar);
+    // The rival completed the Tower of Mastery: its capital is a lifeboat site, and the most cultured city.
     let mastery = d.t::<BuildingType>("BUILDING_TOWER_OF_MASTERY");
     let rival = g.civ_player_ids().find(|&p| p != h && g.players[p].alive).and_then(|p| g.players[p].capital_city).ok_or("the rival has no capital")?;
     g.city_set_num_real_building(rival, mastery, 1);
     g.armageddon_building_built(rival, mastery);
+    let owner = g.cities[rival].owner;
+    g.city_set_culture(rival, owner, floor, true, true);
     g.global_counter = g.global_counter_limit;
     g.doom_end_quietly(ffh_core::deck::doom::DoomState::Failed);
     g.armageddon_do_turn();
@@ -2400,8 +2406,8 @@ pub fn armageddon(dir: &Path) -> Result<Json, String> {
         return Err("Armageddon did not begin".into());
     }
     let carcosa = g.armageddon.lifeboats.iter().find(|l| l.kind == ffh_core::armageddon::LifeboatKind::Carcosa).map(|l| g.map.xy(l.plot)).ok_or("Carcosa did not rise")?;
-    if !g.city_is_lifeboat(capital) {
-        return Err("the most cultured city, the capital, is no lifeboat".into());
+    if !g.city_is_lifeboat(capital) || g.armageddon.lifeboats.len() != 4 {
+        return Err("not the four lifeboats: Carcosa, the Tower's, the Altar's, and the most cultured city".into());
     }
     let paths = s.save("armageddon").map_err(|e| format!("save: {e:?}"))?;
     Ok(crate::jobj! { "stage" => "armageddon", "save" => paths.save.display().to_string(), "capital" => capital, "second" => second, "carcosa" => crate::jarr![carcosa.0, carcosa.1], "turn" => s.g.game_turn() })

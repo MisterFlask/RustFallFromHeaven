@@ -24,6 +24,7 @@ pub fn refusal_text(g: &Game, r: FormVassalRefusal) -> String {
         FormVassalRefusal::NoCapital => "Needs a capital.".to_string(),
         FormVassalRefusal::Capital => "The capital cannot be given.".to_string(),
         FormVassalRefusal::Carcosa => "Carcosa cannot be given away.".to_string(),
+        FormVassalRefusal::Lifeboat => ffh_core::armageddon::LIFEBOAT_BY_CONQUEST.to_string(),
         FormVassalRefusal::NoLeader => "No leader is free to rule it.".to_string(),
     }
 }
@@ -78,12 +79,19 @@ pub fn form_vassal(v: &Viewer, chosen: &[CityId]) -> Result<Json, crate::query::
     let d = g.d;
     check_cities(g, v.h, chosen).map_err(crate::query::invalid)?;
     let capital = g.player_get_capital_city(v.h);
+    let demonic = g.player_forms_demonic_vassal(v.h);
     let cities: Vec<Json> = g.players[v.h]
         .cities
         .iter()
         .map(|&c| {
             let is_capital = Some(c) == capital;
-            let barred = if is_capital { Some(FormVassalRefusal::Capital) } else { g.city_raze_protected(c).then_some(FormVassalRefusal::Carcosa) };
+            let barred = if is_capital {
+                Some(FormVassalRefusal::Capital)
+            } else if g.city_raze_protected(c) {
+                Some(FormVassalRefusal::Carcosa)
+            } else {
+                (demonic && g.city_is_lifeboat_site(c)).then_some(FormVassalRefusal::Lifeboat)
+            };
             crate::jobj! {
                 "id" => c,
                 "name" => city_name(g, c),
@@ -359,6 +367,7 @@ mod tests {
             FormVassalRefusal::NoCapital,
             FormVassalRefusal::Capital,
             FormVassalRefusal::Carcosa,
+            FormVassalRefusal::Lifeboat,
             FormVassalRefusal::NoLeader,
         ]
         .into_iter()
@@ -373,6 +382,7 @@ mod tests {
                 "Needs a capital.",
                 "The capital cannot be given.",
                 "Carcosa cannot be given away.",
+                "A civilization that can win only the Demonic victory can take a lifeboat only by conquest.",
                 "No leader is free to rule it.",
             ]
         );

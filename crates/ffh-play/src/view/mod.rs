@@ -308,7 +308,7 @@ pub fn gold_parts(g: &Game, h: PlayerId) -> Json {
         let paid = ub.paid_units + ub.supported_soldiers;
         Json::from(vec![
             format!("Soldier support · {cities} × {rate} per city = {} places.", ub.soldier_support_limit),
-            format!("{eligible} soldiers and {paid} ordinary charges before support. {} covered.", ub.supported_soldiers),
+            format!("{eligible} soldiers with upkeep and {paid} ordinary charges before support. {} covered.", ub.supported_soldiers),
             format!("Unit upkeep falls from {} to {units} gold per turn before inflation.", units + ub.soldier_support_saved),
             "Extra upkeep above the soldier allowance is unchanged.".to_string(),
         ])
