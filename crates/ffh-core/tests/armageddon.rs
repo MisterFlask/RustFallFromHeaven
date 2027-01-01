@@ -1089,7 +1089,7 @@ fn winter_game() -> (Game, CityId, UnitId) {
 /// Any one of Religious Law, Iron Working, and Sorcery lets the Illians create the Ascension.
 #[test]
 fn each_of_three_techs_allows_the_ascension() {
-    use ffh_core::city::refusal::PlayerCreateRefusal;
+    use ffh_core::city::refusal::{CreateRefusal, PlayerCreateRefusal};
     let p = PlayerId(0);
     let mut g = game(&[("CIVILIZATION_ILLIANS", "LEADER_AURIC"), ELVES], 1);
     let c = g.player_get_capital_city(p).unwrap();
