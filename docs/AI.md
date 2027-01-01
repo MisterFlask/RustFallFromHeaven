@@ -2559,10 +2559,11 @@ runs out. On its last turn a ready army declares without waiting to be staged.
 **Demands** (`demand_gold`, 2026-12-27): on the trade cadence a team leader demands gold of each AI
 leader it does not like (relation 0 or less) that would pay (`max_extorted`: 1.5 times its power, a city
 within 16 plots by land), as much as that one parts with, 25 gold or more, once in the rules' pause of
-10 turns. Never of a human, of its own bloc, or of a team it prepares a war on. A declaration of war
-asked of it, demanded or paid for, passes the same gates (`war_refusal`: one war at a time, a target it
-can reach, beat and does not like), is one a deal, and is in no peace treaty. The payer's relations fall
-by 1 for 30 turns. Telemetry: the `demand` decisions.
+10 turns. Never of a human, of its own bloc, or of a team it prepares a war on. The payer's relations
+fall by 1 for 30 turns. Telemetry: the `demand` decisions. A declaration of war demanded of an AI
+passes the same gates as one it is paid for (`war_refusal`: one war at a time, a target it can reach,
+can beat and does not like too well, for an asker it does not dislike); there is one a deal, and none
+in a peace treaty.
 
 **Re-check before declaring (`still_a_target`; once switch `WAR_RECHECK`).** More Naval AI's "last
 chance to change our mind" (`AI_doWar`): when a prepared war is about to be declared (the army
