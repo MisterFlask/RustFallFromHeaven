@@ -246,6 +246,7 @@ pub fn create_refusal_text(g: &Game, c: CityId, project: ProjectType, r: CreateR
             PlayerCreateRefusal::Barbarian => "Not for the barbarians.".to_string(),
             PlayerCreateRefusal::NoProductionCost => "No production cost: not created.".to_string(),
             PlayerCreateRefusal::Tech(t) => format!("Requires {}.", n(g, t)),
+            PlayerCreateRefusal::AnyTech(p) => format!("Requires {}.", or_list(&g.d.projects[p].techs().map(|t| n(g, t)).collect::<Vec<_>>())),
             PlayerCreateRefusal::VictoryInvalid(v) => format!("Victory off in this game: {}.", n(g, v)),
             PlayerCreateRefusal::MinorCiv => "Not for a minor civilization.".to_string(),
             PlayerCreateRefusal::VictoryCountdown(v) => format!("Countdown to {} started.", n(g, v)),

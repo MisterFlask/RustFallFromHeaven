@@ -603,9 +603,9 @@ pub fn is_tech_required_for_building(d: &GameData, tech: TechType, building: Bui
     false
 }
 
-/// C++ `isTechRequiredForProject`.
+/// C++ `isTechRequiredForProject`; also for one of several techs that allow it (`ProjectInfo::techs`).
 pub fn is_tech_required_for_project(d: &GameData, tech: TechType, project: ProjectType) -> bool {
-    d.projects[project].tech_prereq == Some(tech)
+    d.projects[project].techs().any(|t| t == tech)
 }
 
 /// C++ `isWorldUnitClass`: `getMaxGlobalInstances() != -1`.

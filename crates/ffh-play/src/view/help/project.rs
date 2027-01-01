@@ -16,8 +16,10 @@ pub fn effects(d: &GameData, p: ProjectType) -> String {
         base,
         victory_prereq,
         // C++ shows no tech line: a city offers only the projects its owner has the tech for, and
-        // the tech's help lists the projects it allows (`setTechHelp`, "Can Create").
+        // the tech's help lists the projects it allows (`setTechHelp`, "Can Create"). One that any of
+        // several techs allows names them: the tech it is read on says nothing of the others.
         tech_prereq: _,
+        alternative_techs,
         anyone_project_prereq,
         max_global_instances,
         max_team_instances,
@@ -106,6 +108,10 @@ pub fn effects(d: &GameData, p: ProjectType) -> String {
     if *modify_global_counter != 0 {
         line(&mut b, txt(d, "TXT_KEY_MESSAGE_MODIFY_GLOBAL_COUNTER", &[Arg::N(*modify_global_counter)]));
     }
+    if !alternative_techs.is_empty() {
+        let techs: Vec<String> = d.projects[p].techs().map(|t| format!("[LINK={}]{}[\\LINK]", d.type_name(t), display(d, t))).collect();
+        line(&mut b, format!("[ICON_BULLET]Requires {}", names::or_list(&techs)));
+    }
     if let Some(civ) = prereq_civilization {
         line(&mut b, txt(d, "TXT_KEY_IMPROVEMENT_PREREQ_CIVILIZATION", &[Arg::S(&display(d, *civ))]));
     }
@@ -189,6 +195,8 @@ mod tests {
         for part in ["World Project (1 Allowed)", "Requires Illians civilization"] {
             assert!(ascension.contains(part), "{part}: {ascension}");
         }
+        let routes = ["RELIGIOUS_LAW", "IRON_WORKING", "SORCERY"].map(|t| format!("[LINK=TECH_{t}]{}[\\LINK]", display(ffh_data::global(), ffh_data::global().t::<TechType>(&format!("TECH_{t}")))));
+        assert!(ascension.contains(&format!("[ICON_BULLET]Requires {}, {}, or {}", routes[0], routes[1], routes[2])), "{ascension}");
         // Not a world project: no instance line.
         let elegy = project("PROJECT_ELEGY_OF_THE_SHEAIM");
         assert!(!elegy.contains("Allowed") && elegy.contains("+5 to the Armageddon Counter") && elegy.contains("Sheaim"), "{elegy}");

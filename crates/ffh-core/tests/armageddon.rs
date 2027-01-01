@@ -1086,6 +1086,29 @@ fn winter_game() -> (Game, CityId, UnitId) {
     (g, throne, w.auric)
 }
 
+/// Any one of Religious Law, Iron Working, and Sorcery lets the Illians create the Ascension.
+#[test]
+fn each_of_three_techs_allows_the_ascension() {
+    use ffh_core::city::refusal::PlayerCreateRefusal;
+    let p = PlayerId(0);
+    let mut g = game(&[("CIVILIZATION_ILLIANS", "LEADER_AURIC"), ELVES], 1);
+    let c = g.player_get_capital_city(p).unwrap();
+    let ascension = g.d.t::<ProjectType>("PROJECT_ASCENSION");
+    let t = team(&g, 0);
+    let routes = ["TECH_RELIGIOUS_LAW", "TECH_IRON_WORKING", "TECH_SORCERY"].map(|name| g.d.t::<TechType>(name));
+    assert_eq!(g.d.projects[ascension].techs().collect::<Vec<_>>(), routes);
+    let set = |g: &mut Game, tech: TechType, has: bool| g.team_set_has_tech(t, tech, has, Some(p), false, false);
+    for tech in routes {
+        set(&mut g, tech, false);
+    }
+    assert_eq!(g.city_create_refusal(c, ascension, false, false), Some(CreateRefusal::Player(PlayerCreateRefusal::AnyTech(ascension))));
+    for tech in routes {
+        set(&mut g, tech, true);
+        assert_eq!(g.city_create_refusal(c, ascension, false, false), None, "{}", g.d.type_name(tech));
+        set(&mut g, tech, false);
+    }
+}
+
 /// Runs the timer out; the winners and the victory.
 fn outcome(g: &mut Game) -> (Vec<TeamId>, Option<VictoryType>) {
     run_out(g);
