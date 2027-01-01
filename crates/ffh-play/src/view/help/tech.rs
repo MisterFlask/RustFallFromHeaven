@@ -7,7 +7,7 @@ use ffh_core::ffh::events::religion_tech_gift;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::unit::training::promotion_pick_combats;
-use ffh_core::utils::{is_world_unit_class, is_world_wonder_class};
+use ffh_core::utils::{is_tech_required_for_project, is_world_unit_class, is_world_wonder_class};
 use ffh_data::*;
 
 use super::{changes_help, color, finish, list_help, txt, Arg, COMMERCE_ICONS, NEWLINE, YIELD_ICONS};
@@ -200,7 +200,7 @@ pub fn unlocks(g: &Game, p: PlayerId, t: TechType) -> Unlocks {
         .projects
         .keys()
         .filter(|&pr| {
-            d.projects[pr].tech_prereq == Some(t) && !never.project(pr) && !g.player_is_production_maxed_project(p, pr) && (known || !g.player_can_create(p, pr, false, true))
+            is_tech_required_for_project(d, t, pr) && !never.project(pr) && !g.player_is_production_maxed_project(p, pr) && (known || !g.player_can_create(p, pr, false, true))
         })
         .collect();
     // C++ `buildImprovementString`: a build without its own tech is allowed by its feature techs
@@ -303,7 +303,7 @@ fn card_unlocks(d: &GameData, t: TechType, b: &mut String) {
         list_help(b, &format!("{NEWLINE}{what}"), &items.iter().map(|x| color("COLOR_HIGHLIGHT_TEXT", x)).collect::<Vec<_>>());
     };
     list(&txt(d, "TXT_KEY_MISC_ENABLES", &[]), d.civics.keys().filter(|&x| d.civics[x].tech_prereq == Some(t)).map(|x| names::display(d, x).into_owned()).collect());
-    list(&txt(d, "TXT_KEY_TECH_CAN_CREATE", &[]), d.projects.keys().filter(|&x| d.projects[x].tech_prereq == Some(t)).map(|x| names::display(d, x).into_owned()).collect());
+    list(&txt(d, "TXT_KEY_TECH_CAN_CREATE", &[]), d.projects.keys().filter(|&x| is_tech_required_for_project(d, t, x)).map(|x| names::display(d, x).into_owned()).collect());
     list(&txt(d, "TXT_KEY_MISC_CAN_BUILD", &[]), d.processes.keys().filter(|&x| d.processes[x].tech_prereq == Some(t)).map(|x| names::display(d, x).into_owned()).collect());
     list(&txt(d, "TXT_KEY_MISC_ENABLES", &[]), d.promotions.keys().filter(|&x| d.promotions[x].tech_prereq == Some(t)).map(|x| names::display(d, x).into_owned()).collect());
     list("[ICON_BULLET]Enables spell ", d.spells.keys().filter(|&x| d.spells[x].tech_prereq == Some(t)).map(|x| names::display(d, x).into_owned()).collect());

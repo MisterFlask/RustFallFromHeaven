@@ -167,6 +167,7 @@ Defaults, by the owner's leave (2026-12-06), open to change when they play badly
   - Auric's death ends the winter for good, and so does the destruction of the city. His
     civilization can still win with an ordinary lifeboat. The city is not one by itself.
   - A vassal's winter does not win, nor that of the civilization of Hyborem's Contract.
+  - Any one of Religious Law, Iron Working, and Sorcery allows Ascension (2027-01-01).
   - Ascension adds 20 to the counter, as the Tower of Mastery and the final Altar do, costs 1650
     hammers, and still arms one rival with the Godslayer. Everyone is told, and sees the city.
   - The Draw is gone (the ritual before Ascension: war with everyone, every city halved): a

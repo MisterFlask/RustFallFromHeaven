@@ -21,6 +21,13 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## Three techs allow the Ascension (2027-01-01; rules, kept)
+
+Any one of Religious Law, Iron Working, and Sorcery allows it (docs/PORTING.md). The Illians' plan still heads for
+Religious Law, whose way has The White Hand, The Deepening, and nearly Drifa, and `ritual` builds the Ascension as soon as
+any of the three is known. `own::needs` counts each tech as a piece of own content until one is known, then none.
+Tested on built situations; not measured in games.
+
 ## Trading Posts pillaged (2026-12-31, kept)
 
 The rules let the Trading Post alone be pillaged. A stack that stands on an enemy's post pillages it

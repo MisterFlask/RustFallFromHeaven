@@ -283,6 +283,8 @@ pub enum PlayerCreateRefusal {
     /// `production_cost == -1`.
     NoProductionCost,
     Tech(TechType),
+    /// None of the techs any one of which allows this project (`ProjectInfo::techs`).
+    AnyTech(ProjectType),
     VictoryInvalid(VictoryType),
     MinorCiv,
     VictoryCountdown(VictoryType),
