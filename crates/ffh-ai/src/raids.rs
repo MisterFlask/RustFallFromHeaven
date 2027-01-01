@@ -347,6 +347,32 @@ mod tests {
         g.player_army_sync(PlayerId(1));
     }
 
+    /// An army that holds an investment sets out on no raid and takes no tag of one; one too small to
+    /// invest the city goes.
+    #[test]
+    fn an_investing_army_sets_out_on_no_raid() {
+        let p0 = PlayerId(0);
+        for n in [3, 2] {
+            let (mut g, theirs) = raid_game();
+            let other = g.player_init_city(PlayerId(1), 6, 8, true, true);
+            crate::testkit::remove_guards(&mut g);
+            let (a, grp, u) = army(&mut g, "UNIT_AXEMAN", 7, 7, n);
+            assert_eq!(g.city_siege_counts(other), n == 3);
+            assert_eq!(crate::stranded::holds_investment(&g, grp), n == 3);
+            let mut v = view(&g);
+            let to_theirs = |_: &Game, _: &View, c: CityId| c == theirs;
+            assert_eq!(crate::plunder::raid_spot(&g, &mut v, grp, u, a, 8, 0, &to_theirs).is_some(), n == 2);
+            assert_eq!(crate::plunder::raid_walk(&mut g, &mut v, grp, u, 8, 0, &to_theirs), n == 2);
+            assert_eq!(crate::plunder::raid_spot_tag(&g, grp).is_some(), n == 2);
+            // (Nor is it a raid war's party where its own land reaches there.)
+            let at = g.map.plot_xy(7, 7).unwrap();
+            if n == 3 {
+                g.plot_set_owner(at, Some(p0), false, false);
+                assert_eq!(crate::raid_wars::party_candidate(&g, p0), None);
+            }
+        }
+    }
+
     /// Player 0's view with no operation planned (the tests stage the stacks' situation).
     fn view(g: &Game) -> View {
         let mut v = View::new(g, PlayerId(0));
