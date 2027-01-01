@@ -1679,10 +1679,16 @@ fn hunt(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     }
     let hurt = badly_hurt(g, grp);
     let reach = v.flood.run(g, u, 6, true);
+    let going_home = walking_to(g, grp).is_some_and(|q| g.map.plots[q].plot_city.is_some_and(|c| g.cities[c].owner == v.p));
     let mut cands: Vec<(i32, usize, i32)> = Vec::new(); // (score, target index, turns)
     for (i, t) in v.targets.iter().enumerate() {
         let Some(r) = reach.iter().find(|r| r.plot == t.plot) else { continue };
         if v.target_claims.iter().any(|&(q, _)| q == t.plot) && !t.city {
+            continue;
+        }
+        // (On its way home it has just left such a target, or passed it by: the odds read from afar can
+        // be better than beside it, and it would go to and fro between the two. At home it looks again.)
+        if (t.city || t.lair) && t.units > 0 && going_home {
             continue;
         }
         // The operation's target is taken by the operation.
@@ -2355,6 +2361,31 @@ mod tests {
         let mut v = View::new(&g, US);
         army(&mut g, &mut v, grp, units[0]);
         assert!(g.battle_report_next > battles, "it attacks the raider beside it");
+    }
+
+    /// A stack on its way home sets out for no barbarian city again (the odds from afar can be better than
+    /// beside it, and it went to and fro); it still hunts what walks about.
+    #[test]
+    fn a_stack_going_home_hunts_only_what_moves() {
+        for (city, home, goes) in [(true, false, true), (true, true, false), (false, true, true)] {
+            let mut g = war_game(4);
+            let barb = g.barbarian_player();
+            if city {
+                g.player_init_city(barb, 10, 5, true, true);
+                crate::testkit::remove_guards(&mut g);
+            }
+            let (_, foe) = troop(&mut g, barb, "UNIT_WARRIOR", 1, 10, 5);
+            g.units[foe[0]].damage = 80;
+            troop(&mut g, US, "UNIT_WARRIOR", 1, 10, 6); // (sees it)
+            let (grp, units) = troop(&mut g, US, "UNIT_CHAMPION", 5, 7, 5);
+            if home {
+                let to = g.map.plot_xy(4, 5);
+                g.group_ai_set_mission_ai(grp, Some(WALK_TAG), to, None);
+            }
+            let mut v = View::new(&g, US);
+            assert!(v.targets.iter().any(|t| t.plot == g.unit_plot(foe[0]) && t.city == city), "{:?}", v.targets);
+            assert_eq!(hunt(&mut g, &mut v, grp, units[0]), goes, "city {city}, going home {home}");
+        }
     }
 
     /// An idle stack on its way to a city of ours goes on to it, though another is as near by now.

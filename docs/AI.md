@@ -1511,7 +1511,9 @@ These walks (the hunt, the defence of a city, an escort, a waypoint, a muster, g
 healing and the way home) go one turn at a time, as the campaign's do: the rest of the path is dropped
 (`military::walk`), and the stack decides again next turn. Where it goes is saved with its group
 (`walking_to`): an idle stack goes on to the city it set out for, and an event's site with a stack on its
-way draws no second one. Only crossings in boats keep their order.
+way draws no second one. On its way home it sets out for no barbarian city or held lair again before it is
+there: the odds read from afar can be better than beside the place, and a stack went to and fro between the
+two for 40 turns. Only crossings in boats keep their order.
 
 **Reserves** (`reserves.rs`, since 2026-12-27; decision `reserves`). At war, a stack that neither the
 operation nor anything near it wants:
