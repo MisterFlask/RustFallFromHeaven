@@ -1449,6 +1449,19 @@ mod tests {
         give(&mut g, p, plan);
         assert!(!g.players[p].grand_plan.at_war);
         assert!(crate::diplomacy::holds_ordered_war(&g, p, team, target));
+        // Nor the bare peace another war of conquest ends with after 80 turns.
+        let enemy = PlayerId(1);
+        let mut war = crate::testkit::copy_of(&g);
+        war.team_declare_war(team, target, true, None);
+        war.players[p].power = 1000;
+        for (a, b) in [(team, target), (target, team)] {
+            war.teams[a].ai_at_war_counter[b] = 80;
+        }
+        assert!(crate::diplomacy::press_conquest(&war, team, target));
+        let treaty = [ffh_core::structs::TradeData { item_type: TradeableItem::TRADE_PEACE_TREATY, data: 0, offering: false, hidden: false }];
+        assert!(!crate::diplomacy::consider_offer(&war, p, enemy, &treaty, &treaty));
+        war.players[p].grand_plan.order = PlanOrder::default();
+        assert!(crate::diplomacy::consider_offer(&war, p, enemy, &treaty, &treaty), "without the order");
         let plan = order(&g, p, &Orders { step: Some(Step::BuildUp), ..Default::default() }).unwrap();
         give(&mut g, p, plan);
         assert!(!crate::diplomacy::holds_ordered_war(&g, p, team, target));

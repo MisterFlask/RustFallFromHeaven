@@ -2177,7 +2177,8 @@ counted they hardly opened (2026-12-01).
 **Razing (`raze_conquered_city`).** The AI razes a conquest of size 2 or less more than 10 plots from
 its nearest other city, unless it is a holy city, holds a world wonder or a True Wonder (razing
 removes a True Wonder from the game, since 2026-12-19), or its leader keeps every conquest
-(Tolerant). A captured lifeboat follows "The Armageddon ending" below.
+(Tolerant), or it is the capital whose holding would force its owner's capitulation (ours or our
+master's; "Vassal states"). A captured lifeboat follows "The Armageddon ending" below.
 
 **Defensive pacts (`pacts.rs`).** A weaker civ's check against a stronger, warlike neighbour.
 A civ is threatened when a team within 16 plots by land has at least 120% of its defensive power
@@ -2212,7 +2213,8 @@ ported; the judgement is here. Only what a human could see is read.
 - **Forced capitulation** (docs/VASSALS.md, section 7; since 2026-12-31, in place of a hidden rule by
   which a civilization at half the enemy's power, three cities down, gave up by itself):
   - *Demanded* at the start of our turn whenever it is due (`vassals::demand`), but not of a loser with
-    two cities or fewer that we can press the conquest of; then we take the cities instead.
+    two cities or fewer that we can press the conquest of; then we take the cities instead, for 10
+    turns past that day, longer only while an operation against them is under way.
   - *Not sold*: a war in which we hold their capital is not ended for tribute, as one we press
     (`vassals::holds_capital`; it still ends when we are losing or after 80 turns).
   - *The capital keeps soldiers in a war*: two beside its guards, and so does a captured capital we hold
@@ -2376,7 +2378,10 @@ gold bought a city at peace. `trade()` (AI<->AI) and `offers.rs` (AI->human) buy
 most want of those we have none of, a neighbour can spare and sells us (`bonus_trade_denial`), and we
 can pay for (`trade::buy_resource_offer`): with a surplus of ours, with gold, or, to an AI, with gold
 a turn while that leaves us, at the peacetime research share, a surplus of a tenth of our commerce
-(`gold_per_turn_for_price`); only at peace with civs we like. A resource paid by the turn is given up after 20 turns when the gold
+(`gold_per_turn_for_price`); only at peace with civs we like. A human is offered what our own
+judgement of the deal would accept (`trade::payment_to_human`): a surplus or one-off gold worth at
+most what the resource is worth to us and at least three quarters of it, or nothing. A resource paid by
+the turn is given up after 20 turns when the gold
 costs over 1.5 times what losing it would (`keeps_paying`, in `reconsider_deals`). `trade()` also offers its
 map for theirs when theirs is worth at least 30 points to us (`trade::map_offer`:
 about 60 unseen land plots) and no less than ours is to them, with gold for the difference; the side
@@ -2405,13 +2410,16 @@ instead of a valueless white peace, and a
 losing AI whose bare peace the winner refuses *sweetens* it with tribute of its own, the whole gap or
 nothing (`trade::closing_tribute`; until 2026-12-27 it paid part of the gap to winners that would
 have taken the bare peace) -- converting military success into economy. A civ pursuing conquest/domination against that enemy presses on
-rather than cashing out (victory-pursuit override in both the offer and `consider_offer`), and so does
+rather than cashing out (victory-pursuit override in both the offer and `consider_offer`, and, through
+the one test `diplomacy::seeks_peace`, in the peace it offers a human), and so does
 a civ *overwhelmingly* winning any war (`press_conquest`: our power >= 200% of the enemy's defensive
 power) -- it takes cities instead of selling the war for a token tribute. The latter guard keys on the
 war's power edge, not the civ's victory goal, because an adversarial check of the first A/B found
 strong civs (2-5x power) tribute-farming weak victims for whole games instead of finishing them -- the
 primary (conquest) traded for a secondary tech. Below 2x the enemy's cities are not reliably stormable,
-so a tribute peace is a sensible outcome and the guard does not fire. The old
+so a tribute peace is a sensible outcome and the guard does not fire. What the rules of peace grant
+unweighed is the bare treaty alone: gold, a resource or maps we would give with it are set against what
+peace is worth to us, in a war of conquest too. The old
 willingness (take a bare peace unless clearly winning, and always past a 60-turn exhaustion floor)
 stays as the fallback, so even/stalemated wars still resolve and research is not starved.
 **Deliberate deviation from the C++ quirk:** `AI_doDiplo` adds tribute gold at *face* value because
@@ -2445,7 +2453,7 @@ us, the relative powers, a dogpile bonus when the target has no other wars, scal
 ages); `consider_offer` values an incoming bribe with the same function and runs the AI half of
 `AI_declareWarTrade` that ffh-core leaves open (one war at a time, the target not too strong even
 with our help, and the bribee's attitude to briber and target). Deterministic deviations from the
-C++: the target is the enemy the bribee most dislikes (`AI_getAttitudeWeight`) and the payment is
+C++: the target is the enemy the bribee most dislikes (`AI_getAttitudeWeight`; until 2027-01-01, by mistake, the one most fond of us) and the payment is
 gold (technology is in no deal since 2026-11-28; before, the costliest tech(s) came first), rather
 than the C++ random picks; a
 staggered period from the leader's `DeclareWarTradeRand` replaces the 1-in-N roll; and we never pay a
@@ -2548,11 +2556,13 @@ rule chose it again five turns later.)
 30 to its score, as much as the opposed alignment: the war costs half the weariness, and the casus belli
 runs out. On its last turn a ready army declares without waiting to be staged.
 
-**Demands** (`demand_gold`, 2026-12-27): on the trade cadence a team leader demands gold of each AI leader
-it does not like (relation 0 or less) that would pay (`max_extorted`: 1.5 times its power, a city within
-16 plots by land), as much as that one parts with, 25 gold or more, once in the rules' pause of 10
-turns. Never of a human, of its own bloc, or of a team it prepares a war on. The payer's relations fall by 1 for 30
-turns. Telemetry: the `demand` decisions.
+**Demands** (`demand_gold`, 2026-12-27): on the trade cadence a team leader demands gold of each AI
+leader it does not like (relation 0 or less) that would pay (`max_extorted`: 1.5 times its power, a city
+within 16 plots by land), as much as that one parts with, 25 gold or more, once in the rules' pause of
+10 turns. Never of a human, of its own bloc, or of a team it prepares a war on. A declaration of war
+asked of it, demanded or paid for, passes the same gates (`war_refusal`: one war at a time, a target it
+can reach, beat and does not like), is one a deal, and is in no peace treaty. The payer's relations fall
+by 1 for 30 turns. Telemetry: the `demand` decisions.
 
 **Re-check before declaring (`still_a_target`; once switch `WAR_RECHECK`).** More Naval AI's "last
 chance to change our mind" (`AI_doWar`): when a prepared war is about to be declared (the army
@@ -2575,7 +2585,8 @@ neutral civs) and Undercouncil (evil and neutral) meet every 10 and 15 turns onc
 their civic; members elect a head councilor, who proposes one resolution a session, and half the
 population-weighted votes pass it. Before, every AI abstained and never proposed, so both were
 inert. Now a member votes by what the resolution does to it (`council::value`): a war declared on
-our enemy, or on a civ our own gate would attack, is welcome, one on us or a neighbour we would
+our enemy, or on a civ our own gate would attack, is welcome, less what our own answer to the
+crusade it calls would cost us (`crusade::council_answer`; one we would refuse ourselves is unwelcome), one on us or a neighbour we would
 not choose is not; a forced peace is judged like the peace it makes (`want_peace`, the war
 values), stopping a winning front-runner and sparing a losing friend; an embargo against an
 enemy or a disliked civ; a mana ban hurts a full member whose capital has the mana and helps
@@ -3073,7 +3084,8 @@ nationality went with the promotion, 2026-12-23.) **Guarding**: the
 seas our open routes' paths cross are the warships' guard need after our ports' and our outposts'
 lanes (`warships::guard`).
 
-**Open borders** (`open_borders_why`): a trade-route reason is one attitude step (2 on
+**Open borders** (`open_borders_why`), never with a team we prepare a war on: a trade-route
+reason is one attitude step (2 on
 `diplomacy::relation`'s scale) toward open borders, for the side deciding (offering, answering, or
 keeping a deal). The reason holds when any of:
 - a route of ours to their cities would pay us more than our best domestic pair (with a route
@@ -5387,7 +5399,8 @@ seal squad", "The breakers' seal squads"). Tests: in the module.
   at a seal's site near its cities.
 - **The Sheaim** (2026-12-31) declare war on the owners of all the lifeboats at once (`ending::wars_now`);
   the Infernals and the Republic of Ash on one at a time, the nearest, without preparing the war (with 88
-  fighters the Infernals prepared one on somebody else for 38 of the ending's 66 turns). While a lifeboat is in reach the
+  fighters the Infernals prepared one on somebody else for 38 of the ending's 66 turns), whatever other war
+  they are in; a raid war with an owner becomes a war. While a lifeboat is in reach the
   operations of the whole demonic side take no other city, and march on it with as many as its defenders
   (they waited at home for a clear edge, 40 of 66 turns in a traced game). It makes no peace with the owner,
   nor with the owner's master, whose peace is the vassal's (`ending::no_peace`).
