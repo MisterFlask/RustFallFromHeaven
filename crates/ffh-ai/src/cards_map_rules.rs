@@ -823,12 +823,6 @@ mod tests {
     /// The largest group strikes under false colours, not the one of the first unit on the tile.
     #[test]
     fn false_colours_are_for_the_largest_group() {
-        for archer_first in [false, true] {
-            strike_under_false_colours(archer_first);
-        }
-    }
-
-    fn strike_under_false_colours(archer_first: bool) {
         let mut g = crate::testkit::one_landmass_game(49);
         let d = g.d;
         g.player_init_city(US, 4, 5, true, true);
@@ -837,23 +831,24 @@ mod tests {
         g.players[US].turn_active = true;
         g.team_meet(t0, t1, false);
         g.teams[t0].ai_war_plan[t1] = Some(WarPlanType::WARPLAN_PREPARING_LIMITED);
-        let archer = |g: &mut Game| g.player_init_unit(US, d.t::<UnitType>("UNIT_ARCHER"), 9, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
-        let first = archer_first.then(|| archer(&mut g));
+        // (A tile lists its strongest unit first.)
+        let lone = g.player_init_unit(US, d.t::<UnitType>("UNIT_CHAMPION"), 9, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
         let axes: Vec<UnitId> = (0..5).map(|_| g.player_init_unit(US, d.t::<UnitType>("UNIT_AXEMAN"), 9, 5, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
         let grp = g.units[axes[0]].group;
         for &u in &axes[1..] {
             g.unit_join_group(u, grp, false);
         }
-        let lone = first.unwrap_or_else(|| archer(&mut g));
         g.player_squad_sync(US);
         g.player_init_unit(US, d.t::<UnitType>("UNIT_MASKER"), 9, 5, None, None);
         g.player_init_unit(THEM, d.t::<UnitType>("UNIT_WARRIOR"), 10, 5, None, None);
+        assert_eq!(fighters_on(&g, US, g.unit_plot(lone))[0], lone);
         let before = g.battle_report_next;
         let v = View::new(&g, US);
         false_colours(&mut g, &v);
         assert!(g.at_war(t0, t1) && g.battle_report_next > before);
-        assert!(g.units.contains(lone) && !g.units[lone].made_attack, "the lone archer");
-        assert!(axes.iter().any(|&u| !g.units.contains(u) || g.units[u].made_attack), "the five");
+        // (Any soldier on the tile may fill up a squad; the group that was ordered takes the field.)
+        assert_eq!(g.units[lone].x, 9, "the lone guard");
+        assert!(axes.iter().all(|&u| !g.units.contains(u) || g.units[u].x == 10), "the five");
     }
 
     /// Three Axemen of our garrison, each alone, in our city at (4, 5), at war.
