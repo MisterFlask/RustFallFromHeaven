@@ -42,7 +42,7 @@
 tokens | food | *food_points civic_food worker_food_weight citizen_points growth_points growth_turns growth_room YIELD_FOOD city_food_* food_consumption_per_population food_surplus *food_kept* .food food_percent player_get_growth_threshold yields[0] y[0] yield_change[0] *YIELD_WEIGHTS YIELD_W YieldType::NUM *yields *yield_change* | plot_calculate_yield (ignore_food), city_food_consumption (food_consumption_per_population), governor_food_context (both); city_food_difference (0 under ignore_food); player_specialist_yield and plot_calculate_improvement_yield_change do not know ignore_food: ask `players[p].ignore_food`
 tokens | happiness | city_happy_level city_unhappy_level city_angry_population .happiness *_happiness *happiness_changes happiness_points | city_angry_population, city_unhappy_level (0 without unhappiness, so the margin is the happiness), city_is_no_unhappiness; valuation.rs happiness_points
 tokens | health | city_good_health city_bad_health city_health_rate .health extra_health area_health global_health civic_health health_points *health_changes | city_bad_health and city_health_rate (no_unhealthy_population); none knows that health is only food: valuation.rs health_points and events.rs health_w do
-tokens | specialists | *specialist_yield *specialist_commerce free_specialist* *specialist_count* city_is_specialist_valid player_is_specialist_valid specialist_extra_commerce specialist_valid specialist_population | city_is_specialist_valid and player_is_specialist_valid (slots a civic opens)
+tokens | specialists | *specialist_yield *specialist_commerce free_specialist* *specialist_count* city_specialist_slots city_is_specialist_valid player_is_specialist_valid specialist_extra_commerce specialist_valid specialist_population | city_is_specialist_valid, city_specialist_slots and player_is_specialist_valid (slots a civic opens)
 tokens | settlements | max_cities *sprawling player_full_cities player_get_num_settlements *settlement plot_radius NUM_CITY_PLOTS_RADIUS_2 | player_full_cities, player_new_city_is_settlement, city_num_city_plots, city_index_plot (the plots a city works)
 # core_value: the C++ AI's site and resource values, ported in ffh-core/src/found_value.rs, which
 # weigh food, happiness and health for those who use them.
@@ -82,13 +82,16 @@ flag | TraitInfo | short_description | - | plain | a text key, shown and never j
 
 # --- Civics --------------------------------------------------------------------------------------
 flag | CivicInfo | food_consumption_per_population | food: what a citizen eats (Sacrifice the Weak: 1, not 2) | handled | empire.rs city_value prices the change; under ignore_food, which eats nothing either way, civic_food_value is 0
-flag | CivicInfo | military_food_production | food: the surplus becomes hammers for units (Conquest) | handled | empire.rs city_value moves the surplus from food to hammers; a surplus below 0 counts 0, so it is right for ignore_food too
+flag | CivicInfo | city_food | food: of every city (Mercantilism) | handled | empire.rs city_value through civic_food_value, 0 under ignore_food
+flag | CivicInfo | growth_food_modifier | food: what a growth takes (Agrarianism) | handled | empire.rs city_value through valuation.rs civic_growth, 0 under ignore_food; the rules apply it in player_get_growth_threshold
+flag | CivicInfo | city_happiness | happiness: of every city (Mercantilism) | handled | empire.rs city_value through valuation.rs civic_happiness, which knows no_unhappiness
+flag | CivicInfo | specialist_slots | specialists: a slot for each type in every city (Mercantilism) | handled | empire.rs slot_value; elsewhere through city_is_specialist_valid and city_specialist_slots
 flag | CivicInfo | extra_health | health | handled | empire.rs city_value through valuation.rs health_points and old_value, both 0 under ignore_food
 flag | CivicInfo | largest_city_happiness state_religion_happiness happy_per_military_unit building_happiness_changes feature_happiness_changes | happiness | handled | empire.rs city_value through valuation.rs civic_happiness, which knows no_unhappiness
 flag | CivicInfo | free_specialist | specialists: free ones in every city, above the citizens | handled | empire.rs specialist_value prices each at the best specialist the city may run, before it asks for food
 flag | CivicInfo | specialist_valid | specialists: slots without limit (Guilds, Scholarship, Liberty, Theocracy) | handled | empire.rs specialist_value; a food shortage stops no job under ignore_food
 flag | CivicInfo | specialist_extra_commerce | specialists | handled | empire.rs city_value and specialist_value
-flag | CivicInfo | improvement_yield_changes | food: yields of an improvement (Agrarianism's farms) | handled | empire.rs city_value and old_value; a farm's food is worth 0 under ignore_food
+flag | CivicInfo | improvement_yield_changes | food: yields of an improvement (Arete's mines, Slavery's quarries) | handled | empire.rs city_value and old_value; a farm's food is worth 0 under ignore_food
 flag | CivicInfo | governed | the governor builds in the cities (docs/GOVERNORS.md) | handled | empire.rs values it at nothing: governed and hand-run cities were measured level (docs/AI_LOG.md, 2026-12-28); governor.rs plays governed cities
 flag | CivicInfo | commissions | armies are commissioned (Military State) | handled | empire.rs civic_value; armies.rs asks the rules
 flag | CivicInfo | no_war_weariness | war weariness | handled | cards_economy.rs civic_value
@@ -242,6 +245,7 @@ skip | decision_log.rs | the decision log (docs/AUDIT.md): it records what the c
 
 # --- Readers of food -----------------------------------------------------------------------------
 reader | food | empire.rs | specialist_value | handled | - | a food shortage stops no job under ignore_food
+reader | food | empire.rs | slot_value | handled | - | a food shortage stops no job under ignore_food
 reader | food | empire.rs | city_value | handled | - | its food goes through civic_food_value, 0 under ignore_food
 reader | food | empire.rs | civic_food_value | handled | - | 0 under ignore_food
 reader | food | empire.rs | old_value | handled | - | valuation.rs eaten_weights gives food no weight
@@ -259,7 +263,7 @@ reader | food | valuation.rs | civic_food | handled | - | food_points on the civ
 reader | food | valuation.rs | growth_points growth_room citizen_points | handled | - | no growth under ignore_food (growth_times)
 reader | food | valuation.rs | worker_food_weight | safe | - | asked only by workers.rs food_weight (its row)
 reader | food | valuation.rs | building_food | safe | - | the food a building adds, priced by food_points (its row)
-reader | food | valuation.rs | growth_times growth_turns food_kept_points border_points ring_gain | handled | - | growth_times has no growth under ignore_food, and the others read it
+reader | food | valuation.rs | growth_times_at growth_points_at civic_growth growth_turns food_kept_points border_points ring_gain | handled | - | growth_times has no growth under ignore_food, and the others read it
 reader | food | valuation.rs | eaten_weights | handled | - | the yield weights without food under ignore_food
 reader | food | valuation.rs | city_work | handled | - | no growth under ignore_food (growth_times)
 reader | food | valuation.rs | horizon yield_points weighted_yield_points specialist_points_at plot_points_at radius_points commerce_points points civic_gold_value building_to_worker_points victory_culture_points | safe | - | weight tables and sums over yields already granted: a plot of ignore_food has no food in them
@@ -341,6 +345,7 @@ reader | health | workers.rs | clearing_value | handled | - | a forest's health 
 
 # --- Readers of specialists ----------------------------------------------------------------------
 reader | specialists | empire.rs | specialist_value | handled | - | a food shortage stops no job under ignore_food; the slots a civic opens and the city has already are told apart
+reader | specialists | empire.rs | slot_value | handled | - | a food shortage stops no job under ignore_food; only types whose slots are full, and those not unlimited, are counted
 reader | specialists | empire.rs | city_value old_value | safe | - | the commerce a civic adds to the specialists the city has
 reader | specialists | events.rs | value | handled | - | valuation.rs eaten_weights gives food no weight
 reader | specialists | production.rs | free_specialists specialist_bonus | safe | - | a specialist the building gives needs no slot, and the bonus counts the specialists the cities have, free ones too

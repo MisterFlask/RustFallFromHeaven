@@ -317,7 +317,18 @@ impl Game {
         if old_civic != civic {
             // This game's military civic (docs/MUSTER.md, section 5): held before the change.
             let had_commissions = self.player_commission_civic(p).is_some();
+            let growth = |g: &Self| -> Vec<(CityId, i32)> { g.players[p].cities.iter().filter(|&&c| g.cities.contains(c)).map(|&c| (c, g.city_growth_threshold(c))).collect() };
+            let before = growth(self);
             self.players[p].civics[civic_option] = civic;
+            // A civic that changes the food a city needs (Agrarianism) leaves it as far on its way
+            // to growing as it was: no city grows at once by the change, or falls back.
+            for ((c, old), (_, new)) in before.into_iter().zip(growth(self)) {
+                if old != new {
+                    let city = &mut self.cities[c];
+                    city.food = city.food * new / old;
+                    city.food_kept = city.food_kept * new / old;
+                }
+            }
 
             if let Some(old_civic) = old_civic {
                 self.player_process_civics(p, old_civic, -1);
@@ -393,8 +404,6 @@ impl Game {
         self.players[p].gold_per_unit += info.gold_per_unit * change;
         self.players[p].gold_per_military_unit += info.gold_per_military_unit * change;
         self.player_change_happy_per_military_unit(p, info.happy_per_military_unit * change);
-        // changeMilitaryFoodProductionCount (+ UI dirty bit)
-        self.players[p].military_food_production_count += if info.military_food_production { change } else { 0 };
         // changeMaxConscript
         let max_conscript = self.get_world_size_max_conscript(civic);
         self.players[p].max_conscript += max_conscript * change;

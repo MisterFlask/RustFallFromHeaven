@@ -647,14 +647,6 @@ impl Cai {
         value += -(k.gold_per_unit * pl.num_units());
         value += -(k.gold_per_military_unit * num_military_units * warmonger_percent) / 200;
 
-        //FfH: Added by Kael 01/31/2009
-        if k.military_food_production {
-            if total_population < 30 {
-                value -= (30 - total_population) * 5;
-            }
-        }
-        //FfH: End Add
-
         value += g.get_world_size_max_conscript(civic) * (if war_plan { 20 + num_cities } else { (8 + num_cities) / 2 });
         value += if k.no_unhealthy_population { total_population / 3 } else { 0 };
         if war_plan {

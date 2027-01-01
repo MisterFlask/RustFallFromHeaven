@@ -352,7 +352,6 @@ City-update helpers, totals, unit cost/supply, inflation, gold, commerce, resear
 | `player_change_golden_age_turns` | `CvPlayer::changeGoldenAgeTurns` | 8633-8693 | 61 | **ported** |
 | `player_get_golden_age_length` | `CvPlayer::getGoldenAgeLength` | 8695-8698 | 4 | **ported** |
 | `player_change_happy_per_military_unit` | `CvPlayer::changeHappyPerMilitaryUnit` | 9275-9283 | 9 | **ported** |
-| `player_is_military_food_production` | `CvPlayer::isMilitaryFoodProduction` | 9292-9295 | 4 | **ported** |
 | `player_is_no_unhealthy_population` | `CvPlayer::isNoUnhealthyPopulation` | 9383-9386 | 4 | **ported** |
 | `player_change_no_unhealthy_population_count` | `CvPlayer::changeNoUnhealthyPopulationCount` | 9389-9398 | 10 | **ported** |
 | `player_is_building_only_healthy` | `CvPlayer::isBuildingOnlyHealthy` | 9423-9426 | 4 | **ported** |
@@ -629,7 +628,6 @@ use the field. `change*` = `+=` (C++ asserts on the sign are debug-only).
 | `getExtraUnitCost`, `changeExtraUnitCost` | `extra_unit_cost` |
 | `getNumMilitaryUnits`, `changeNumMilitaryUnits` | `num_military_units` |
 | `getHappyPerMilitaryUnit` | `happy_per_military_unit` |
-| `getMilitaryFoodProductionCount`, `changeMilitaryFoodProductionCount` | `military_food_production_count` |
 | `getHighestUnitLevel`, `setHighestUnitLevel` | `highest_unit_level` |
 | `getMaxConscript`, `changeMaxConscript` | `max_conscript` |
 | `getConscriptCount`, `setConscriptCount`, `changeConscriptCount` | `conscript_count` |

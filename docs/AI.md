@@ -864,7 +864,7 @@ whenever one is available; since 2026-12-27 an AI's city there trains no soldier
 carry and builds nothing that turn, and `finance::escape_tech` counts the hammers of such cities for the
 first process that makes gold or research); capping optional units at 12% of the commerce.
 
-**Conquest gets no XML weight (superseded 2026-12-07).** `civic_value` started from the civic's
+**Conquest gets no XML weight (superseded 2026-12-07; its food rule went 2027-01-01).** `civic_value` started from the civic's
 `iAIWeight` per city. Conquest's is 700, more than any economy civic's other terms, so at turn 300
 29 of 56 civs ran it (seeds 1-8; Agrarianism 12, Foreign Trade 4). Under Conquest
 (`bMilitaryFoodProduction`) a city training a military unit puts its whole food surplus into the
@@ -873,8 +873,7 @@ of the 107 Conquest cities training units showed food +0 over a positive raw sur
 turn into hammers), against none outside Conquest. The weight was dropped for such civics, which were
 then valued by their other terms like any civic (FfH's own `AI_civicValue` penalises the food rule
 only below 30 population; this AI's production ladder keeps the rule active far more often).
-Since 2026-12-07 the Economy civics are derived from the rules, Conquest's food rule priced as
-its food surplus lost in every city with one ("Civics derived one option at a time", below).
+Since 2026-12-07 the Economy civics are derived from the rules ("Civics derived one option at a time", below).
 
 Measured against the AI before it (6 civs, standard map; t is the paired t over seeds):
 
@@ -928,7 +927,9 @@ Labor, Economy, Cultural Values and Government are valued from the rules
 (`empire::derived_value`, `city_value`, `specialist_value`; civic points are building points over
 `valuation::CIVIC_POINT`), each option its own change, each guardrailed on seeds 1-24 against the
 base. City by city: the improvements worked (a yield stops at 0: `plot_change`), the yield
-modifiers, the food each citizen eats, Conquest's food surplus lost in every city with one, the
+modifiers, the food each citizen eats, a city's own food and happiness (Mercantilism), the growths that come
+sooner when they take less food (Agrarianism, `valuation::civic_growth`), a slot for each type of specialist at
+what it gives over the city's worst jobs, Great Person points included (Mercantilism, `slot_value`), the
 military production on the unit trained, that unit's price (Magocracy), the commerce percentages and the specialists' commerce,
 happiness and health (`valuation::civic_happiness` / `civic_health`; for Republic also the anger
 rivals under it cause us, which running it ends), free and newly valid

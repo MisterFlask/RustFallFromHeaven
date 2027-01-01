@@ -876,18 +876,10 @@ impl Game {
             && !(self.city_has_specialty(c, SETTLERS) && self.city_production_unit(c).is_some_and(|u| self.d.units[u].found))
     }
 
-    /// C++ `CvCity::isFoodProduction(UnitTypes)` (CvCity.cpp:2892-2908).
-    pub fn city_is_food_production_unit(&self, c: CityId, unit: UnitType) -> bool {
-        let info = &self.d.units[unit];
-        if info.food_production {
-            return true;
-        }
-
-        if self.player_is_military_food_production(self.cities[c].owner) && info.military_production {
-            return true;
-        }
-
-        false
+    /// C++ `CvCity::isFoodProduction(UnitTypes)` (CvCity.cpp:2892-2908): the unit's own, as no civic
+    /// makes the military's food production since 2027-01-01.
+    pub fn city_is_food_production_unit(&self, _c: CityId, unit: UnitType) -> bool {
+        self.d.units[unit].food_production
     }
 
     /// C++ `CvCity::getFirstUnitOrder` (CvCity.cpp:2911-2933). C++ -1 = `None`.

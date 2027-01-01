@@ -216,17 +216,15 @@ be resented; guarding with armies is the player's answer.
 
 ### 6.2 What the automation has to value
 
-Three civics change an improvement's yield. None touches the Cottage line.
+Two civics change an improvement's yield. None touches the Cottage line.
 The civics' `improvement_upgrade_rate_modifier` is read, and no data file sets it.
 
 | Civic | Category | Improvement | Change |
 |---|---|---|---|
-| Agrarianism | Economy | Farm | +1 food, -1 production |
 | Arete | Labor | Mine | +1 production |
 | Slavery | Labor | Quarry | +1 production |
 
-Agrarianism works with either City States or Aristocracy. Automated workers can build cottages
-under both governments.
+Automated workers can build cottages under both City States and Aristocracy.
 
 ### 6.3 No steering
 

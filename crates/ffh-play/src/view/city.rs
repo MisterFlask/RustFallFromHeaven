@@ -187,6 +187,7 @@ pub fn happy_parts(g: &ffh_core::game::Game, c: CityId) -> Vec<Part> {
     add_part(&mut out, "buildings", g.map.areas[g.city_area(c)].building_happiness[owner]);
     add_part(&mut out, "buildings", player.building_happiness);
     add_part(&mut out, "other", city.extra_happiness + player.extra_happiness);
+    add_part(&mut out, "civics", g.player_civic_city_happiness(owner));
     add_part(&mut out, "difficulty", g.d.handicaps[g.city_handicap_type(c)].happy_bonus);
     if city.happiness_timer > 0 {
         add_part(&mut out, &format!("past events ({} turns)", city.happiness_timer), g.d.defines.temp_happy);
@@ -245,6 +246,7 @@ pub fn unhappy_parts(g: &ffh_core::game::Game, c: CityId) -> Vec<Part> {
     step(&mut out, "buildings", None, -g.map.areas[g.city_area(c)].building_happiness[owner].min(0));
     step(&mut out, "buildings", None, -player.building_happiness.min(0));
     step(&mut out, "other", None, -(city.extra_happiness + player.extra_happiness).min(0));
+    step(&mut out, "civics", None, -g.player_civic_city_happiness(owner).min(0));
     step(&mut out, "difficulty", None, -d.handicaps[g.city_handicap_type(c)].happy_bonus.min(0));
     out
 }
@@ -351,7 +353,7 @@ pub fn city(v: &Viewer, c: CityId) -> Result<Json, QueryErr> {
             // What one gives here, the civics', wonders' and city perk's extras included.
             "yields" => all::<YieldType>(YieldType::NUM).map(|y| g.player_specialist_yield(city.owner, s, y)).collect::<Vec<i32>>(),
             "commerces" => all::<CommerceType>(CommerceType::NUM).map(|k| g.city_specialist_commerce(c, s, k)).collect::<Vec<i32>>(),
-            "max" => city.max_specialist_count[s],
+            "max" => g.city_specialist_slots(c, s),
             "can_add" => g.city_is_specialist_valid(c, s, 1),
             "plus" => plus,
             "minus" => minus,

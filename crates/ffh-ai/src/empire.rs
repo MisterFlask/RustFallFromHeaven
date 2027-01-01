@@ -309,9 +309,7 @@ fn old_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     let pl = &g.players[p];
     let n = pl.cities.len() as i32;
     let pop = pl.total_population;
-    // Conquest (`bMilitaryFoodProduction`) gets no XML weight here (700 a city outbid every other
-    // economy civic, and the cities of the civs that ran it stalled); derived, its food is priced.
-    let mut v = if info.military_food_production { 0 } else { info.ai_weight * n.max(1) };
+    let mut v = info.ai_weight * n.max(1);
     let mut log = dlog::Steps::new("civic", 0);
     log.at("ai_weight", v);
     let yw = crate::valuation::eaten_weights(g, p, crate::valuation::CIVIC_YIELD_MODIFIER_WEIGHTS);
@@ -488,7 +486,7 @@ fn war_weariness_value(g: &Game, p: PlayerId, info: &CivicInfo, held: bool) -> i
 const COMMERCE_TERMS: [&str; CommerceType::NUM] = ["gold", "research", "culture", "espionage"];
 
 /// What `civic` changes in city `c`, in civic points: the yields (the improvements worked, the
-/// yield modifiers, the food each citizen eats, Conquest's food into units), the military
+/// yield modifiers, the food each citizen eats, a city's own food, the food a growth takes), the military
 /// production on the unit trained and its price, the commerce modifiers, the specialists' commerce, the
 /// happiness and health, the specialists ([`specialist_value`]).
 fn city_value(g: &Game, c: CityId, civic: CivicType, state: Option<ReligionType>, held: bool, cw: &[i32; CommerceType::NUM]) -> i32 {
@@ -522,20 +520,15 @@ fn city_value(g: &Game, c: CityId, civic: CivicType, state: Option<ReligionType>
     if info.food_consumption_per_population != 0 {
         y[0] += (d.defines.food_consumption_per_population - info.food_consumption_per_population) * city.population;
     }
+    y[0] += info.city_food;
     let training = g.city_production_unit(c);
-    // Conquest (`military_food_production`): a city training a military unit puts its food
-    // surplus into the unit and stops growing. The food is lost in every city with a surplus, as
-    // the cities train units much of the time a civic is held (counted at the cities training one
-    // at the review, the rule looked free between wars, and a third of the civs ran Conquest and
-    // stopped growing); its hammers go to military power, which the derivation leaves out.
-    if info.military_food_production {
-        y[0] -= (g.city_yield_rate(c, YieldType::YIELD_FOOD) - g.city_food_consumption(c, false, 0)).max(0);
-    }
+    let growth = val::civic_growth(g, c, info.growth_food_modifier, held);
     let food = civic_food_value(g, c, y[0], held);
+    dlog::term("civic", "growth", growth);
     dlog::term("civic", "food", food);
     dlog::term("civic", "production", y[1] * wp);
     dlog::term("civic", "commerce_yield", y[2] * wc);
-    v += food + y[1] * wp + y[2] * wc;
+    v += growth + food + y[1] * wp + y[2] * wc;
     let mut log = dlog::Steps::new("civic", v);
     // Military production: the hammers it adds to the unit the city trains now.
     if training.is_some_and(|u| d.units[u].attack_rating() > 0) {
@@ -576,7 +569,7 @@ fn city_value(g: &Game, c: CityId, civic: CivicType, state: Option<ReligionType>
         happy += if Some(r) == state { info.state_religion_happiness } else { info.non_state_religion_happiness };
     }
     let (from_buildings, healthy_buildings) = civic_building_changes(g, c, info);
-    happy += from_buildings;
+    happy += from_buildings + info.city_happiness;
     let health = info.extra_health + healthy_buildings;
     if info.feature_happiness_changes.iter().any(|&x| x != 0) {
         for i in 0..NUM_CITY_PLOTS {
@@ -592,7 +585,7 @@ fn city_value(g: &Game, c: CityId, civic: CivicType, state: Option<ReligionType>
     dlog::term("civic", "happiness", happiness);
     let healthiness = val::civic_health(g, c, health, held);
     dlog::term("civic", "health", healthiness);
-    v + happiness + healthiness + specialist_value(g, c, info, held)
+    v + happiness + healthiness + specialist_value(g, c, info, held) + slot_value(g, c, info, held)
 }
 
 /// The happiness and the health civic `info` gives city `c` for the buildings it has, by the
@@ -612,8 +605,8 @@ fn civic_building_changes(g: &Game, c: CityId, info: &CivicInfo) -> (i32, i32) {
 }
 
 /// What a civic's `ch` to yield `i` of the improvement on plot `q` changes there: the rules keep a
-/// yield at 0 or more (`plot_calculate_yield`), so a farm without hammers loses none to
-/// Agrarianism's -1. For a civic `held` (its change in the plot's yield now), what dropping it
+/// yield at 0 or more (`plot_calculate_yield`), so an improvement without hammers loses none to
+/// a -1. For a civic `held` (its change in the plot's yield now), what dropping it
 /// would take away, or give back up to the plot's own yield.
 fn plot_change(g: &Game, q: PlotIdx, i: YieldType, ch: i32, held: bool, team: TeamId) -> i32 {
     if ch == 0 {
@@ -701,6 +694,55 @@ fn specialist_value(g: &Game, c: CityId, info: &CivicInfo, held: bool) -> i32 {
         v += best - pts;
     }
     log.at("unlimited_specialists", v);
+    v
+}
+
+/// What a civic's slots for each type of specialist (`specialist_slots`) are worth in city `c`, in
+/// civic points: in the types whose slots are full, the best of them for the city's citizens who work
+/// jobs worth less, worst first, while the city's food and the civic's holds. For a civic `held`, the
+/// specialists in its slots, each at what it gives over the best job left. A specialist's Great Person
+/// points count ([`crate::valuation::GREAT_PERSON_POINT`]), the point of a slot of each type.
+fn slot_value(g: &Game, c: CityId, info: &CivicInfo, held: bool) -> i32 {
+    use crate::valuation as val;
+    let d = g.d;
+    let city = &g.cities[c];
+    let p = city.owner;
+    if info.specialist_slots <= 0 || city.outpost {
+        return 0;
+    }
+    let great = g.city_total_great_people_rate_modifier(c).max(0);
+    let points = |s: SpecialistType| -> i32 {
+        let y: i32 = (0..YieldType::NUM).map(|i| g.player_specialist_yield(p, s, YieldType::from_usize(i)) * val::BUILDING_YIELD_WEIGHTS[i]).sum();
+        let cm: i32 = (0..CommerceType::NUM).map(|k| g.city_specialist_commerce(c, s, CommerceType::from_usize(k)) * val::BUILDING_COMMERCE_WEIGHTS[k]).sum();
+        y + cm + d.specialists[s].great_people_rate_change * great * val::GREAT_PERSON_POINT / val::CIVIC_POINT / 100
+    };
+    let job = |q: PlotIdx| -> i32 { (0..YieldType::NUM).map(|i| g.map.plots[q].yields[i] * val::BUILDING_YIELD_WEIGHTS[i]).sum() };
+    let plots = (0..g.city_num_city_plots(c).max(0) as usize).filter(|&i| i != CITY_HOME_PLOT).filter_map(|i| g.city_index_plot(c, i).map(|q| (i, q)));
+    let types = d.specialists.keys().filter(|&s| d.specialists[s].great_people_unit_class.is_some() && !g.city_specialist_unlimited(c, s));
+    let v = if held {
+        let default = opt_from_i32::<SpecialistType>(d.defines.default_specialist).map_or(0, points);
+        let alt = plots.filter(|&(i, q)| !city.working_plot[i] && g.city_can_work(c, q)).map(|(_, q)| job(q)).max().unwrap_or(0).max(default);
+        types.map(|s| (city.specialist_count[s] - city.max_specialist_count[s]).clamp(0, info.specialist_slots) * (points(s) - alt).max(0)).sum()
+    } else {
+        let mut slots: Vec<i32> = types.filter(|&s| !g.city_is_specialist_valid(c, s, 1)).flat_map(|s| std::iter::repeat(points(s)).take(info.specialist_slots as usize)).collect();
+        slots.sort_unstable_by(|a, b| b.cmp(a));
+        let mut jobs: Vec<(i32, i32)> = plots.filter(|&(i, _)| city.working_plot[i]).map(|(_, q)| (job(q), g.map.plots[q].yields[0])).collect();
+        for s in d.specialists.keys() {
+            jobs.extend(std::iter::repeat((points(s), g.player_specialist_yield(p, s, YieldType::YIELD_FOOD))).take(city.specialist_count[s].max(0) as usize));
+        }
+        jobs.sort_unstable();
+        let mut food = if g.players[p].ignore_food { i32::MAX / 2 } else { g.city_food_difference(c, true) + info.city_food };
+        let mut v = 0;
+        for (slot, (pts, f)) in slots.into_iter().zip(jobs) {
+            if pts >= slot || food - f < 0 {
+                break;
+            }
+            food -= f;
+            v += slot - pts;
+        }
+        v
+    };
+    dlog::term("civic", "specialist_slots", v);
     v
 }
 
@@ -1161,6 +1203,40 @@ mod tests {
         assert_eq!(civic_food_value(&g, c, 2, false), 2 * hammer);
         assert_eq!(civic_food_value(&g, c, -2, false), -2 * hammer);
         assert_eq!(civic_food_value(&g, c, 0, false), 0);
+    }
+
+    /// Cheaper growth (Agrarianism) is worth the citizens it brings sooner: nothing at the happiness
+    /// cap, nothing without a surplus to grow on, and about the same to drop as to adopt.
+    #[test]
+    fn cheaper_growth_is_worth_the_citizens_it_brings_sooner() {
+        let (mut g, c) = crate::valuation::tests::growing_city(9, 9);
+        let p = g.cities[c].owner;
+        assert!(g.city_food_difference(c, true) > 0);
+        let agrarianism = g.d.t::<CivicType>("CIVIC_AGRARIANISM");
+        let m = g.d.civics[agrarianism].growth_food_modifier;
+        let gain = crate::valuation::civic_growth(&g, c, m, false);
+        assert!(gain > 0);
+        g.player_set_civics(p, g.d.civics[agrarianism].civic_option_type.unwrap(), Some(agrarianism));
+        let kept = crate::valuation::civic_growth(&g, c, m, true);
+        assert!(kept > 0 && (kept - gain).abs() * 4 <= gain, "{gain} {kept}");
+        let (capped, c) = crate::valuation::tests::city_with_room(0, 4);
+        assert_eq!(crate::valuation::civic_growth(&capped, c, m, false), 0);
+    }
+
+    /// A slot for each type of specialist is worth the best of them over the worst jobs, to a city
+    /// with the food for it and no slots of its own.
+    #[test]
+    fn specialist_slots_are_worth_the_jobs_they_better() {
+        let (mut g, c) = crate::valuation::tests::city_with_room(8, 4);
+        g.city_set_population(c, 6);
+        g.city_assign_working_plots(c);
+        let info = &g.d.civics[g.d.t::<CivicType>("CIVIC_MERCANTILISM")];
+        let some = slot_value(&g, c, info, false);
+        assert!(some > 0);
+        for s in g.d.specialists.keys() {
+            g.cities[c].max_specialist_count[s] = 9;
+        }
+        assert_eq!(slot_value(&g, c, info, false), 0, "slots to spare already");
     }
 
     /// With Mysticism known and a capital that makes something, God King replaces Despotism.

@@ -1529,11 +1529,6 @@ impl Game {
         }
     }
 
-    /// C++ `CvPlayer::isMilitaryFoodProduction`.
-    pub fn player_is_military_food_production(&self, p: PlayerId) -> bool {
-        self.players[p].military_food_production_count > 0
-    }
-
     /// C++ `CvPlayer::isNoUnhealthyPopulation`.
     pub fn player_is_no_unhealthy_population(&self, p: PlayerId) -> bool {
         self.players[p].no_unhealthy_population_count > 0
@@ -1676,8 +1671,39 @@ impl Game {
 
     // ------------------------------------------------------------------ growth
 
-    /// C++ `CvPlayer::getGrowthThreshold(iPopulation)`: food needed to grow at `population`.
+    /// The sum of `f` over the civics of player `p`.
+    fn player_civic_sum(&self, p: PlayerId, f: impl Fn(&CivicInfo) -> i32) -> i32 {
+        self.players[p].civics.iter().flatten().map(|&c| f(&self.d.civics[c])).sum()
+    }
+
+    /// The food the civics of player `p` give each of its cities (Mercantilism).
+    pub fn player_civic_city_food(&self, p: PlayerId) -> i32 {
+        self.player_civic_sum(p, |i| i.city_food)
+    }
+
+    /// The happiness the civics of player `p` give each of its cities (Mercantilism).
+    pub fn player_civic_city_happiness(&self, p: PlayerId) -> i32 {
+        self.player_civic_sum(p, |i| i.city_happiness)
+    }
+
+    /// The slots the civics of player `p` give each of its cities for `specialist` (Mercantilism):
+    /// none for the default specialist and the settled great people, which take no slot.
+    pub fn player_civic_specialist_slots(&self, p: PlayerId, specialist: SpecialistType) -> i32 {
+        if self.d.specialists[specialist].great_people_unit_class.is_none() {
+            return 0;
+        }
+        self.player_civic_sum(p, |i| i.specialist_slots)
+    }
+
+    /// The food needed to grow at `population`: C++ `CvPlayer::getGrowthThreshold(iPopulation)`,
+    /// times the civics' `growth_food_modifier` (Agrarianism).
     pub fn player_get_growth_threshold(&self, p: PlayerId, population: i32) -> i32 {
+        let percent = (100 + self.player_civic_sum(p, |i| i.growth_food_modifier)).max(0);
+        1.max(self.player_growth_threshold_before_civics(p, population) * percent / 100)
+    }
+
+    /// [`Game::player_get_growth_threshold`] under civics that leave it as it is.
+    pub fn player_growth_threshold_before_civics(&self, p: PlayerId, population: i32) -> i32 {
         let d = self.d;
 
         let mut threshold = d.defines.base_city_growth_threshold + population * d.defines.city_growth_multiplier;

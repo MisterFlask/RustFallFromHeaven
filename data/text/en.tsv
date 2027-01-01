@@ -5057,7 +5057,6 @@ TXT_KEY_CIVIC_CITY_STATES	City States
 TXT_KEY_CIVIC_CITY_STATES_STRATEGY	With less culture, your cities are more likely to revolt to a neighbor.
 TXT_KEY_CIVIC_COASTAL_TRADE_ROUTES	[ICON_BULLET]%D1 Trade routes in coastal cities
 TXT_KEY_CIVIC_CONQUEST	Conquest
-TXT_KEY_CIVIC_CONQUEST_STRATEGY	+2 XP for new units, military units are produced with food as well as production
 TXT_KEY_CIVIC_CONSCRIPTION	[ICON_BULLET]Can Draft %d1_Num [NUM1:Unit:Units] per Turn
 TXT_KEY_CIVIC_CONSUMPTION	Consumption
 TXT_KEY_CIVIC_CONSUMPTION_STRATEGY	+20% Gold, +1 Happy from Market, Tavern, and Theatre
@@ -5080,7 +5079,6 @@ TXT_KEY_CIVIC_EXTRA_WAR_WEARINESS	[ICON_BULLET]%D1_WarWearMod%% War [ICON_UNHAPP
 TXT_KEY_CIVIC_FEATURE_HAPPINESS	[ICON_BULLET]%D1_Change%F2_HappOrUnhapp from[SPACE]
 TXT_KEY_CIVIC_FOOD_CONSUMPTION_PER_POPULATION	[ICON_BULLET]%d1 food consumed per population (instead of %d2)
 TXT_KEY_CIVIC_FOREIGN_TRADE	Foreign Trade
-TXT_KEY_CIVIC_FOREIGN_TRADE_STRATEGY	 +1 Trade routes per city, -10% Gold, +20% Culture
 TXT_KEY_CIVIC_FREEDOM_ANGER	[ICON_BULLET][ICON_UNHAPPY] Penalty for Civs without [LINK=literal]%s1_CivicName[\LINK]
 TXT_KEY_CIVIC_FREE_MARKET	Free Market
 TXT_KEY_CIVIC_FREE_MARKET_STRATEGY	Extra trade route in each city
@@ -5114,10 +5112,8 @@ TXT_KEY_CIVIC_LARGEST_CITIES_HAPPINESS	[ICON_BULLET]%D1_Change%F2_HappyOrUn in %
 TXT_KEY_CIVIC_LIBERTY	Liberty
 TXT_KEY_CIVIC_LIBERTY_STRATEGY	+100% Culture, +50% War Weariness, 1 free specialist in every city, Unlimited Bards
 TXT_KEY_CIVIC_MERCANTILISM	Mercantilism
-TXT_KEY_CIVIC_MERCANTILISM_STRATEGY	No foreign routes, except with teammates, your vassals, and your master; +20% gold in every city
 TXT_KEY_CIVIC_MILITARY_DISCIPLINE	Military Discipline
 TXT_KEY_CIVIC_MILITARY_DISCIPLINE_STRATEGY	+10% Military production
-TXT_KEY_CIVIC_MILITARY_FOOD	[ICON_BULLET]Military Units Produced with [ICON_FOOD]
 TXT_KEY_CIVIC_MILITARY_PRODUCTION	[ICON_BULLET]%D1_Mod%% Military Unit Production
 TXT_KEY_CIVIC_MILITARY_STATE	Military State
 TXT_KEY_CIVIC_MILITARY_STATE_STRATEGY	+15% Military production, -25% Culture, [KW=KEYWORD_COMMISSION]Armies[\KW]: 2 + 1 per 3 cities

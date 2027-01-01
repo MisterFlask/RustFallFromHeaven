@@ -289,15 +289,14 @@ fn old_saves_lose_only_the_old_farm_delta_once() {
     let (mut g, _, _) = world();
     let d = g.d;
     let farm = d.t("IMPROVEMENT_FARM");
-    adopt(&mut g, "CIVIC_AGRARIANISM");
-    assert_eq!(g.players[P].improvement_yield_change[farm], [1, -1, 0]);
-    // Old Aristocracy contributed [-1, 0, 2] on top of Agrarianism.
-    g.players[P].improvement_yield_change[farm] = [0, -1, 2];
+    assert_eq!(g.players[P].improvement_yield_change[farm], [0, 0, 0]);
+    // Old Aristocracy's.
+    g.players[P].improvement_yield_change[farm] = [-1, 0, 2];
     let mut loaded = Game::load(d, &g.save()).unwrap();
-    assert_eq!(loaded.players[P].improvement_yield_change[farm], [1, -1, 0]);
+    assert_eq!(loaded.players[P].improvement_yield_change[farm], [0, 0, 0]);
     assert_eq!(loaded.player_calculate_unit_cost_breakdown(P).soldier_support_limit, 4);
     let saved = loaded.save();
     assert_eq!(Game::load(d, &saved).unwrap().save(), saved);
     adopt(&mut loaded, "CIVIC_CITY_STATES");
-    assert_eq!(loaded.players[P].improvement_yield_change[farm], [1, -1, 0]);
+    assert_eq!(loaded.players[P].improvement_yield_change[farm], [0, 0, 0]);
 }

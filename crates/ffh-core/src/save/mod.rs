@@ -332,10 +332,13 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   (`MISSION_NOT_IN_123`): only a format 123 save lacks it.
 /// - 125: the same layout. Vampirism gives no attack or defense and takes more holy damage: an
 ///   older save's vampires are changed (`Game::weaken_old_vampires`).
+/// - 126: `Player::military_food_production_count` is gone. Agrarianism, Conquest, Foreign Trade and
+///   Mercantilism have new effects: an older save's players with one exchange the effects it gave
+///   them (`Game::exchange_old_economy_civics`).
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 125;
+pub const FORMAT_VERSION: u32 = 126;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -620,6 +623,10 @@ impl Game {
         if version < 118 {
             g.renumber_card_orders(version);
         }
+        // (Before the step below, which counts on the civics' yields of today.)
+        if version < 126 {
+            g.exchange_old_economy_civics();
+        }
         g.remove_old_aristocracy_yields();
         g.retire_magocracy_wonder();
         if version == 95 {
@@ -882,6 +889,43 @@ impl Game {
         for c in self.cities.ids() {
             if self.city_caster_research(c) > 0 {
                 self.city_update_commerce(c, CommerceType::COMMERCE_RESEARCH);
+            }
+        }
+    }
+
+    /// Before format 126 Agrarianism gave +1 health and farms +1 food and -1 production, Foreign Trade
+    /// -10% gold, Mercantilism +20% gold and Markets +1 happiness, and Conquest no military
+    /// production. (A player holds the sums of its civics' effects; the new ones of Agrarianism and
+    /// Mercantilism are read from the civic.)
+    fn exchange_old_economy_civics(&mut self) {
+        let d = self.d;
+        let gold = CommerceType::COMMERCE_GOLD;
+        for p in self.player_ids() {
+            for civic in self.players[p].civics.iter().flatten().copied().collect::<Vec<_>>() {
+                match d.civics[civic].base.type_.as_str() {
+                    "CIVIC_AGRARIANISM" => {
+                        let farm = d.t::<ImprovementType>("IMPROVEMENT_FARM");
+                        self.player_change_extra_health(p, -1);
+                        self.player_change_improvement_yield_change(p, farm, YieldType::YIELD_FOOD, -1);
+                        self.player_change_improvement_yield_change(p, farm, YieldType::YIELD_PRODUCTION, 1);
+                        for c in self.players[p].cities.clone() {
+                            let (new, old) = (self.city_growth_threshold(c), self.player_growth_threshold_before_civics(p, self.cities[c].population));
+                            let city = &mut self.cities[c];
+                            city.food = city.food * new / old;
+                            city.food_kept = city.food_kept * new / old;
+                        }
+                    }
+                    "CIVIC_CONQUEST" => self.players[p].military_production_modifier += d.civics[civic].military_production_modifier,
+                    "CIVIC_FOREIGN_TRADE" => self.player_change_commerce_rate_modifier(p, gold, 10),
+                    "CIVIC_MERCANTILISM" => {
+                        self.player_change_commerce_rate_modifier(p, gold, -20);
+                        let market = self.player_get_civilization_type(p).and_then(|civ| d.civ_building(civ, d.t("BUILDINGCLASS_MARKET")));
+                        if let Some(market) = market {
+                            self.player_change_extra_building_happiness(p, market, -1);
+                        }
+                    }
+                    _ => {}
+                }
             }
         }
     }
@@ -2949,6 +2993,51 @@ mod tests {
 
     /// The three spells and the promotion that went with Hidden Nationality: a save of format 102
     /// loads, its spells the same spells, and only the types that start with Ambush have it.
+    /// An older save's player holds the old effects of its Economy civic: the load leaves it as one
+    /// that adopted the civic today.
+    #[test]
+    fn saves_from_before_the_new_economy_civics_load() {
+        let d = ffh_data::global();
+        let farm = d.t::<ImprovementType>("IMPROVEMENT_FARM");
+        let gold = CommerceType::COMMERCE_GOLD.idx();
+        for name in ["CIVIC_AGRARIANISM", "CIVIC_CONQUEST", "CIVIC_FOREIGN_TRADE", "CIVIC_MERCANTILISM"] {
+            let mut g = small_game(5);
+            let p = PlayerId(0);
+            let (x, y) = (g.units[g.players[p].units[0]].x, g.units[g.players[p].units[0]].y);
+            let c = g.player_init_city(p, x, y, true, true);
+            let civic = d.t::<CivicType>(name);
+            g.player_set_civics(p, d.civics[civic].civic_option_type.unwrap(), Some(civic));
+            g.cities[c].food = 10;
+            let market = d.civ_building(g.player_get_civilization_type(p).unwrap(), d.t("BUILDINGCLASS_MARKET")).unwrap();
+            let held = |g: &Game| {
+                let pl = &g.players[p];
+                (pl.extra_health, pl.improvement_yield_change[farm], pl.commerce_rate_modifier[gold], pl.military_production_modifier, pl.extra_building_happiness[market], g.cities[c].food)
+            };
+            let now = held(&g);
+            assert_eq!(held(&Game::load(d, &g.save()).unwrap()), now, "{name}: a save of today keeps its effects");
+            let mut old = g.scratch_copy();
+            let pl = &mut old.players[p];
+            match name {
+                "CIVIC_AGRARIANISM" => {
+                    pl.extra_health += 1;
+                    pl.improvement_yield_change[farm] = [1, -1, 0];
+                    old.cities[c].food = 10 * old.player_growth_threshold_before_civics(p, old.cities[c].population) / old.city_growth_threshold(c);
+                }
+                "CIVIC_CONQUEST" => pl.military_production_modifier -= 25,
+                "CIVIC_FOREIGN_TRADE" => pl.commerce_rate_modifier[gold] -= 10,
+                _ => {
+                    pl.commerce_rate_modifier[gold] += 20;
+                    pl.extra_building_happiness[market] += 1;
+                }
+            }
+            let h = Game::load(d, &legacy_save(&old, 125)).unwrap();
+            let after = held(&h);
+            assert!((after.5 - now.5).abs() <= 1, "{name}: {} {}", after.5, now.5);
+            assert_eq!((after.0, after.1, after.2, after.3, after.4), (now.0, now.1, now.2, now.3, now.4), "{name}");
+            assert_eq!(Game::load(d, &h.save()).unwrap().save(), h.save());
+        }
+    }
+
     #[test]
     fn saves_from_before_the_end_of_hidden_nationality_load() {
         let mut g = small_game(5);

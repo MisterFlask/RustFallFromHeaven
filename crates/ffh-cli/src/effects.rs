@@ -1772,7 +1772,7 @@ fn observe(s: &Scene, focus: (&str, &str)) -> Obs {
             player_get_total_maintenance, player_is_research, player_get_current_research,
             player_is_current_research_repeat, player_is_no_research_available, player_is_golden_age,
             player_get_golden_age_length, player_is_no_foreign_trade, player_is_no_corporations,
-            player_is_no_foreign_corporations, player_is_military_food_production,
+            player_is_no_foreign_corporations,
             player_is_no_unhealthy_population, player_is_building_only_healthy,
             player_get_war_weariness_percent_anger, player_inspiration_next_turn, player_get_starting_plot,
             player_get_handicap_type, player_get_civilization_type, player_get_leader_type, player_is_barbarian,

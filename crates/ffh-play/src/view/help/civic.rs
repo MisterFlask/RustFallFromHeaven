@@ -87,7 +87,6 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
         state_religion_building_production_modifier,
         state_religion_free_experience,
         exp_in_border_modifier,
-        military_food_production,
         no_unhealthy_population,
         building_only_healthy,
         no_foreign_trade,
@@ -129,6 +128,10 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
         unit_rush_gold,
         governed,
         soldier_support_per_city,
+        growth_food_modifier,
+        city_food,
+        city_happiness,
+        specialist_slots,
         shared_training,
         commissions,
     } = &d.civics[c];
@@ -193,6 +196,20 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
             line(&mut b, if n <= -100 { txt(d, none_key, &[]) } else { txt(d, mod_key, &[Arg::N(n)]) });
         }
     }
+    // This game's (Agrarianism).
+    if *growth_food_modifier != 0 {
+        line(&mut b, format!("[ICON_BULLET]{growth_food_modifier:+}%[ICON_FOOD] needed for cities to grow"));
+    }
+    // This game's (Mercantilism).
+    changes_help(&mut b, "", "", &txt(d, "TXT_KEY_CIVIC_IN_ALL_CITIES", &[]), &[*city_food, 0, 0], &YIELD_ICONS, false, true);
+    if *city_happiness != 0 {
+        // (The health line's text: the number, then the face.)
+        line(&mut b, txt(d, "TXT_KEY_CIVIC_EXTRA_HEALTH", &[Arg::N(city_happiness.abs()), Arg::S(happy(*city_happiness))]));
+    }
+    if *specialist_slots != 0 {
+        let types: Vec<String> = d.specialists.keys().filter(|&s| d.specialists[s].great_people_unit_class.is_some()).map(|s| display(d, s).into_owned()).collect();
+        line(&mut b, format!("[ICON_BULLET]{specialist_slots:+} {} slot in All Cities", names::and_list(&types)));
+    }
     if *extra_health != 0 {
         line(&mut b, txt(d, "TXT_KEY_CIVIC_EXTRA_HEALTH", &[Arg::N(extra_health.abs()), Arg::S(healthy(*extra_health))]));
     }
@@ -233,9 +250,6 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
                 &[Arg::N(happy_per_military_unit.abs()), Arg::S(happy(*happy_per_military_unit))],
             ),
         );
-    }
-    if *military_food_production {
-        line(&mut b, txt(d, "TXT_KEY_CIVIC_MILITARY_FOOD", &[]));
     }
     // C++ `getWorldSizeMaxConscript`: the civic's number scaled by the world size's modifier.
     if *max_conscript != 0 {
@@ -529,11 +543,20 @@ mod tests {
         let caste_system = civic("CIVIC_CASTE_SYSTEM");
         assert!(caste_system.contains("[ICON_BULLET]+1[ICON_UNHAPPY] in 4-6 Largest Cities (by world size)"), "{caste_system}");
 
-        // Farms: +1 food, -1 production; +1 health.
+        // The Economy civics (docs/PORTING.md, "The Economy civics each have one use").
         let agrarianism = civic("CIVIC_AGRARIANISM");
-        assert!(agrarianism.contains("[ICON_BULLET]+1[ICON_HEALTHY] in All Cities"), "{agrarianism}");
-        assert!(agrarianism.contains("[ICON_BULLET]+1[ICON_FOOD] from[SPACE]Farm"), "{agrarianism}");
-        assert!(agrarianism.contains("[ICON_BULLET]-1[ICON_PRODUCTION] from[SPACE]Farm"), "{agrarianism}");
+        assert!(agrarianism.ends_with("[NEWLINE][ICON_BULLET]-50%[ICON_FOOD] needed for cities to grow"), "{agrarianism}");
+        let conquest = civic("CIVIC_CONQUEST");
+        assert!(conquest.contains("+2") && conquest.contains("+25%") && !conquest.contains("[ICON_FOOD]"), "{conquest}");
+        let mercantilism = civic("CIVIC_MERCANTILISM");
+        for phrase in ["[ICON_BULLET]+4[ICON_FOOD][SPACE]in All Cities", "[ICON_BULLET]+2[ICON_HAPPY] in All Cities", "[ICON_BULLET]+1 Priest, Bard, Sage, Merchant, and Engineer slot in All Cities", "No foreign routes"] {
+            assert!(mercantilism.contains(phrase), "{phrase}: {mercantilism}");
+        }
+        assert!(!mercantilism.contains("[ICON_GOLD]") && !mercantilism.contains("Market"), "{mercantilism}");
+        let foreign_trade = civic("CIVIC_FOREIGN_TRADE");
+        assert!(!foreign_trade.contains("[ICON_GOLD]") && foreign_trade.contains("+20%[ICON_CULTURE]"), "{foreign_trade}");
+        let arete = civic("CIVIC_ARETE");
+        assert!(arete.contains("[ICON_BULLET]+1[ICON_PRODUCTION] from[SPACE]Mine"), "{arete}");
 
         let overcouncil = civic("CIVIC_OVERCOUNCIL");
         assert!(overcouncil.contains("Unavailable to Evil Leaders"), "{overcouncil}");

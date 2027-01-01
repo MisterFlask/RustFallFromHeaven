@@ -525,7 +525,13 @@ impl Game {
 
     /// C++ `CvCity::getYieldRate` (CvCity.cpp:8094-8097).
     pub fn city_yield_rate(&self, c: CityId, yield_type: YieldType) -> i32 {
-        ((self.cities[c].base_yield_rate[yield_type.idx()] + if yield_type == YieldType::YIELD_FOOD && self.city_has_specialty(c, FOOD) { PERK_FOOD } else { 0 }) * self.city_base_yield_rate_modifier(c, yield_type, 0)) / 100
+        // This game's: the food of the city's perk and of its owner's civics (Mercantilism).
+        let extra = if yield_type == YieldType::YIELD_FOOD {
+            i32::from(self.city_has_specialty(c, FOOD)) * PERK_FOOD + self.player_civic_city_food(self.cities[c].owner)
+        } else {
+            0
+        };
+        ((self.cities[c].base_yield_rate[yield_type.idx()] + extra) * self.city_base_yield_rate_modifier(c, yield_type, 0)) / 100
     }
 
     /// C++ `CvCity::setBaseYieldRate` (CvCity.cpp:8100-8126).

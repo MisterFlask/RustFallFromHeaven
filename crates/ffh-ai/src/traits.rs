@@ -435,7 +435,7 @@ fn gp_city_score(g: &Game, c: CityId) -> i32 {
         if gpp <= 0 {
             continue;
         }
-        let slots = if g.city_specialist_unlimited(c, s) { staff } else { city.max_specialist_count[s] };
+        let slots = if g.city_specialist_unlimited(c, s) { staff } else { g.city_specialist_slots(c, s) };
         points += slots.min(staff) * gpp;
     }
     if points == 0 {

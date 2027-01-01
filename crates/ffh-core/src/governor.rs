@@ -497,7 +497,7 @@ impl Game {
 
         for s in self.d.specialists.keys() {
             if !self.city_is_specialist_valid(c, s, 0) {
-                let max = self.cities[c].max_specialist_count[s];
+                let max = self.city_specialist_slots(c, s);
                 if self.cities[c].specialist_count[s] > max {
                     self.city_set_specialist_count(c, s, max);
                 }
@@ -532,7 +532,7 @@ impl Game {
                     continue;
                 }
                 let mut count = self.cities[c].specialist_count[s];
-                let max = self.cities[c].max_specialist_count[s];
+                let max = self.city_specialist_slots(c, s);
                 let mut to_add = (initial_extra_specialists * forced + total_forced / 2) / total_forced;
                 if extra_specialists < to_add {
                     to_add = extra_specialists;
@@ -569,7 +569,7 @@ impl Game {
             // by hand keeps to its slots.)
             let default = s.i() == self.d.defines.default_specialist;
             let unlimited = default || self.city_specialist_unlimited(c, s);
-            let max_more = if unlimited { i32::MAX } else { (city.max_specialist_count[s] - city.specialist_count[s]).max(0) };
+            let max_more = if unlimited { i32::MAX } else { (self.city_specialist_slots(c, s) - city.specialist_count[s]).max(0) };
             if max_more == 0 {
                 continue;
             }
@@ -670,8 +670,9 @@ impl Game {
             || (self.city_ai_is_emphasize_avoid_angry_citizens(c) && happy_room <= 0)
             || (self.city_ai_is_emphasize_avoid_unhealthy_citizens(c) && health_room <= 0);
         // A city with room grows about every GROWTH_TURNS turns: the food a growth needs rises
-        // with size, so a fixed target left big cities nearly stalled at +1.
-        let pace = (self.city_growth_threshold(c) + GROWTH_TURNS - 1) / GROWTH_TURNS;
+        // with size, so a fixed target left big cities nearly stalled at +1. (Where a civic makes
+        // growth cheap the city keeps as much food for it, and grows faster.)
+        let pace = (self.player_growth_threshold_before_civics(owner, population) + GROWTH_TURNS - 1) / GROWTH_TURNS;
         FoodContext {
             population,
             growth_room,

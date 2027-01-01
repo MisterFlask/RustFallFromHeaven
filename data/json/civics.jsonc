@@ -391,8 +391,8 @@
     "anarchy_length": 1,
     "upkeep": "UPKEEP_MEDIUM",
     "ai_weight": 300,
-    "extra_health": 1,
-    "improvement_yield_changes": [{"improvement_type": "IMPROVEMENT_FARM", "improvement_yields": [1, -1, 0]}]
+    "growth_food_modifier": -50,
+    "improvement_yield_changes": ""
   },
   {
     "type": "CIVIC_CONQUEST",
@@ -405,7 +405,7 @@
     "upkeep": "UPKEEP_MEDIUM",
     "ai_weight": 700,
     "free_experience": 2,
-    "military_food_production": true,
+    "military_production_modifier": 25,
     "improvement_yield_changes": ""
   },
   {
@@ -418,8 +418,9 @@
     "anarchy_length": 1,
     "upkeep": "UPKEEP_LOW",
     "no_foreign_trade": true,
-    "commerce_modifiers": [20, 0, 0],
-    "building_happiness_changes": {"BUILDINGCLASS_MARKET": 1},
+    "city_food": 4,
+    "city_happiness": 2,
+    "specialist_slots": 1,
     "improvement_yield_changes": ""
   },
   {
@@ -432,7 +433,7 @@
     "anarchy_length": 1,
     "upkeep": "UPKEEP_LOW",
     "trade_routes": 1,
-    "commerce_modifiers": [-10, 0, 20],
+    "commerce_modifiers": [0, 0, 20],
     "improvement_yield_changes": "",
     "coastal_trade_routes": 1
   },

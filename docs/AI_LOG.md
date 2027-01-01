@@ -21,6 +21,16 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## The new Economy civics (2027-01-01, kept)
+
+The owner gave each Economy civic one use (docs/PORTING.md, "The Economy civics each have one use"), so
+`empire::city_value` prices what they do now: Agrarianism's cheaper growth by the citizens it brings sooner
+(`valuation::civic_growth`: nothing at a cap or without a surplus), Mercantilism's food and happiness as any
+civic's, and its slots by what a specialist gives over the worst jobs worked (`slot_value`), with Great Person
+points. Conquest's +25% counts, as before, only in the cities that train a soldier at the review. The governor
+keeps as much food for growth as it would without Agrarianism, or it would spend the cheaper growth on other
+yields.
+
 ## Feast at half the experience (Calabim, 2027-01-01, kept)
 
 The owner halved a Feast's experience (docs/PORTING.md, "Calabim: weaker vampires"). `feast_value` asked for 3

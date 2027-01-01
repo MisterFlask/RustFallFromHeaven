@@ -268,7 +268,6 @@ pub struct CivicInfo {
     pub state_religion_building_production_modifier: i32,
     pub state_religion_free_experience: i32,
     pub exp_in_border_modifier: i32,
-    pub military_food_production: bool,
     pub no_unhealthy_population: bool,
     pub building_only_healthy: bool,
     pub no_foreign_trade: bool,
@@ -335,6 +334,15 @@ pub struct CivicInfo {
     pub governed: bool,
     /// Ordinary unit charges covered per non-outpost city, up to the player's soldiers.
     pub soldier_support_per_city: i32,
+    /// The percent the food a city needs to grow changes by (Agrarianism).
+    pub growth_food_modifier: i32,
+    /// Food in every city (Mercantilism).
+    pub city_food: i32,
+    /// Happiness in every city (Mercantilism).
+    pub city_happiness: i32,
+    /// Slots in every city for each type of specialist that earns Great People points
+    /// (Mercantilism).
+    pub specialist_slots: i32,
     /// Building classes whose regular soldiers may be trained in other connected cities.
     pub shared_training: Vec<BuildingClassType>,
     /// This game's military civic (docs/MUSTER.md, section 5): it gives its player commissions
@@ -378,7 +386,6 @@ pub fn read_civic(rd: &Rd) -> CivicInfo {
         gold_per_unit: rd.int("gold_per_unit"),
         gold_per_military_unit: rd.int("gold_per_military_unit"),
         happy_per_military_unit: rd.int("happy_per_military_unit"),
-        military_food_production: rd.bool("military_food_production"),
         max_conscript: rd.int("max_conscript"),
         no_unhealthy_population: rd.bool("no_unhealthy_population"),
         building_only_healthy: rd.bool("building_only_healthy"),
@@ -430,6 +437,10 @@ pub fn read_civic(rd: &Rd) -> CivicInfo {
         unit_rush_gold: rd.int("unit_rush_gold"),
         governed: rd.bool("governed"),
         soldier_support_per_city: rd.int("soldier_support_per_city"),
+        growth_food_modifier: rd.int("growth_food_modifier"),
+        city_food: rd.int("city_food"),
+        city_happiness: rd.int("city_happiness"),
+        specialist_slots: rd.int("specialist_slots"),
         shared_training: rd.ref_list("shared_training"),
         commissions: rd.bool("commissions"),
     }

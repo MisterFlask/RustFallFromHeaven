@@ -444,6 +444,7 @@ impl Game {
             unhappiness -= self.map.areas[self.city_area(c)].building_happiness[owner].min(0);
             unhappiness -= player.building_happiness.min(0);
             unhappiness -= (city.extra_happiness + player.extra_happiness).min(0);
+            unhappiness -= self.player_civic_city_happiness(owner).min(0);
             unhappiness -= self.d.handicaps[self.city_handicap_type(c)].happy_bonus.min(0);
             unhappiness += self.city_vassal_unhappiness(c).max(0);
         }
@@ -470,6 +471,7 @@ impl Game {
         happiness += self.map.areas[self.city_area(c)].building_happiness[owner].max(0);
         happiness += player.building_happiness.max(0);
         happiness += (city.extra_happiness + player.extra_happiness).max(0);
+        happiness += self.player_civic_city_happiness(owner).max(0);
         happiness += self.d.handicaps[self.city_handicap_type(c)].happy_bonus.max(0);
         happiness += self.city_vassal_happiness(c).max(0);
 
@@ -1554,9 +1556,15 @@ impl Game {
     /// C++ `CvCity::isSpecialistValid` (CvCity.cpp:10026-10029). C++ default `iExtra = 0`.
     pub fn city_is_specialist_valid(&self, c: CityId, specialist: SpecialistType, extra: i32) -> bool {
         let city = &self.cities[c];
-        (city.specialist_count[specialist] + extra) <= city.max_specialist_count[specialist]
+        (city.specialist_count[specialist] + extra) <= self.city_specialist_slots(c, specialist)
             || self.city_specialist_unlimited(c, specialist)
             || specialist.i() == self.d.defines.default_specialist
+    }
+
+    /// The slots city `c` has for `specialist`: its own (C++ `CvCity::getMaxSpecialistCount`, its
+    /// buildings') and its owner's civics' (Mercantilism).
+    pub fn city_specialist_slots(&self, c: CityId, specialist: SpecialistType) -> i32 {
+        self.cities[c].max_specialist_count[specialist] + self.player_civic_specialist_slots(self.cities[c].owner, specialist)
     }
 
     /// C++ `CvCity::changeMaxSpecialistCount` (CvCity.cpp:10032-10043).

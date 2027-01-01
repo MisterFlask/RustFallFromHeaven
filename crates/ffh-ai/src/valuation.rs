@@ -178,14 +178,20 @@ pub fn growth_turns(g: &Game, c: CityId, j: i32, surplus: i32) -> Option<i32> {
 /// turn (more than 0) and `kept` percent of a growth's food kept after it ([`growth_turns`]'s
 /// steps, each growth's turn). None for an owner that ignores food: the rules skip `doGrowth`.
 fn growth_times(g: &Game, c: CityId, n: i32, surplus: i32, kept: i32) -> Vec<i32> {
+    growth_times_at(g, c, n, surplus, kept, 100)
+}
+
+/// [`growth_times`] with every growth, and the food stored for the next one, at `percent` of the food
+/// it takes now (a civic's `growth_food_modifier`: the rules scale the store with it).
+fn growth_times_at(g: &Game, c: CityId, n: i32, surplus: i32, kept: i32, percent: i32) -> Vec<i32> {
     let city = &g.cities[c];
     if g.players[city.owner].ignore_food {
         return Vec::new();
     }
-    let (mut food, mut turns) = (city.food, 0);
+    let (mut food, mut turns) = (city.food * percent / 100, 0);
     (0..n.max(0))
         .map(|k| {
-            let threshold = g.player_get_growth_threshold(city.owner, city.population + k);
+            let threshold = (g.player_get_growth_threshold(city.owner, city.population + k) * percent / 100).max(1);
             turns += ((threshold - food).max(0) + surplus - 1) / surplus;
             food = threshold * kept / 100;
             turns
@@ -272,6 +278,11 @@ fn growth_room(g: &Game, c: CityId) -> i32 {
 /// a citizen past the happiness cap is angry and does not work, one past the health cap eats a
 /// food more, as [`happiness_points`] and [`health_points`] price them.
 fn growth_points(g: &Game, c: CityId, surplus: i32, kept: i32) -> i32 {
+    growth_points_at(g, c, surplus, kept, 100)
+}
+
+/// [`growth_points`] with the growths at `percent` of the food they take now ([`growth_times_at`]).
+fn growth_points_at(g: &Game, c: CityId, surplus: i32, kept: i32, percent: i32) -> i32 {
     let room = growth_room(g, c);
     if surplus <= 0 || room <= 0 {
         return 0;
@@ -279,7 +290,7 @@ fn growth_points(g: &Game, c: CityId, surplus: i32, kept: i32) -> i32 {
     let h = horizon(g);
     let plots = plot_points(g, c, false);
     let (spec, eats) = (specialist_points(g, c), citizen_food_points(g, c));
-    let times = growth_times(g, c, room.min(h), surplus, kept);
+    let times = growth_times_at(g, c, room.min(h), surplus, kept, percent);
     times.iter().take_while(|&&t| t < h).enumerate().map(|(k, &t)| (plots.get(k).copied().unwrap_or(0).max(spec) - eats).max(0) * horizon_share(g, Some(t)) / 100).sum()
 }
 
@@ -772,6 +783,18 @@ pub fn civic_food(g: &Game, c: CityId, n: i32, held: bool) -> i32 {
     (if held { -food_points(g, c, -n) } else { food_points(g, c, n) }) / CIVIC_POINT
 }
 
+/// What a civic's `growth_food_modifier` of `m` percent is worth in city `c`, in civic points: the
+/// growths it brings sooner at the city's surplus now ([`growth_points`]). For a civic `held`, whose
+/// change is in the food a growth takes now, what dropping it would cost.
+pub fn civic_growth(g: &Game, c: CityId, m: i32, held: bool) -> i32 {
+    if m == 0 || m <= -100 {
+        return 0;
+    }
+    let (s, kept) = (g.city_food_difference(c, true), g.cities[c].max_food_kept_percent);
+    let now = growth_points(g, c, s, kept);
+    (if held { now - growth_points_at(g, c, s, kept, 100 * 100 / (100 + m)) } else { growth_points_at(g, c, s, kept, 100 + m) - now }) / CIVIC_POINT
+}
+
 /// What `added` culture (x100 a turn, less when negative) in city `c` is worth in civic points:
 /// the culture weight of [`BUILDING_COMMERCE_WEIGHTS`], or in a city a cultural victory needs the
 /// commerce the slider would spend for it ([`victory_culture_points`]).
@@ -1106,7 +1129,7 @@ pub(crate) mod tests {
 
     /// [`city_with_room`], every land plot of its work area a cottage on grassland (2 food, 1
     /// commerce: a grown citizen gives a commerce more than it eats), its citizens at work.
-    fn growing_city(happy: i32, health: i32) -> (Game, CityId) {
+    pub(crate) fn growing_city(happy: i32, health: i32) -> (Game, CityId) {
         let (mut g, c) = city_with_room(happy, health);
         let cottage = g.d.t::<ImprovementType>("IMPROVEMENT_COTTAGE");
         for i in 0..g.city_num_city_plots(c) as usize {

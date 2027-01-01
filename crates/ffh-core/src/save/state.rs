@@ -1024,7 +1024,7 @@ persist_struct!(Player {
     city_defense_modifier, num_nuke_units, num_outside_units, base_free_units,
     base_free_military_units, free_units_population_percent,
     free_military_units_population_percent, gold_per_unit, gold_per_military_unit, extra_unit_cost,
-    num_military_units, happy_per_military_unit, military_food_production_count, conscript_count,
+    num_military_units, happy_per_military_unit, [before 126: i32] conscript_count,
     max_conscript, highest_unit_level, overflow_research, no_unhealthy_population_count,
     exp_in_border_modifier, building_only_healthy_count, distance_maintenance_modifier,
     num_cities_maintenance_modifier, corporation_maintenance_modifier, total_maintenance,

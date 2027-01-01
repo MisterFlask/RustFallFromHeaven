@@ -1355,6 +1355,21 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   places) and each commissioned army up to 20 places. Measured on 48 AI games before it was fixed
   (the table in that section): no AI civilization passes 35 before turn 150, two to four in a
   hundred from turn 200.
+- **The Economy civics each have one use** (2027-01-01, the owner's design; save format 126). Before, computer
+  players held Agrarianism about 180 of a game's 278 turns, Conquest and Mercantilism 3 each, and forcing either
+  of those on an empire cost it 6 to 9% of its score over 45 turns.
+  - *Agrarianism*, for growing early: cities need half the food to grow (`growth_food_modifier` -50). It gave
+    farms +1 food and -1 production, and cities +1 health, which was worth having all game; faster growth is
+    worth nothing to a grown city. Adopting or leaving it scales each city's stored food with the food it
+    needs, so a change of civics grows no city by itself.
+  - *Conquest*, for war: +25% production of military units, in place of the surplus food that went into them
+    (`military_food_production`, now gone), which stopped the cities' growth and made no larger armies. New
+    units keep +2 experience.
+  - *Foreign Trade*, for living on trade: no longer -10% gold.
+  - *Mercantilism*, for an economy without foreign trade: every city gets +4 food, +2 happiness, and a slot for
+    each type of specialist that earns Great People points (`city_food`, `city_happiness`,
+    `specialist_slots`), in place of +20% gold (worth most to whoever researches least) and +1 happiness from
+    Markets. It still closes foreign routes.
 - **Military State is the military civic** (docs/MUSTER.md, section 5; 2026-12-01): it loses
   FFH2's `free_units_population_percent` 20 and gives **commissions**: 2, plus 1 per 3 cities
   (`COMMISSION_BASE`, `COMMISSION_CITIES`; the civics' flag `commissions`). Its owner gives a
