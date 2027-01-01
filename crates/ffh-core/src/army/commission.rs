@@ -69,7 +69,7 @@ impl Game {
     /// The armies of player `p` that adopting the civic commissions, in order: its land armies of
     /// two or more units that are not disbanding, the largest first (by places), then the older
     /// (`formed_turn`, then id). None for a crusade's Host.
-    fn player_commission_candidates(&self, p: PlayerId) -> Vec<ArmyId> {
+    pub fn player_commission_candidates(&self, p: PlayerId) -> Vec<ArmyId> {
         if self.player_is_barbarian(p) || self.player_is_crusade_host(p) {
             return Vec::new();
         }

@@ -88,6 +88,16 @@ impl Game {
     /// Player `p`'s soldiers as the upkeep curve counts them (module comment). The barbarians
     /// have none.
     pub fn player_soldier_tally(&self, p: PlayerId) -> SoldierTally {
+        self.soldier_tally(p, |a| self.armies[a].commissioned)
+    }
+
+    /// [`Self::player_soldier_tally`] were the armies `commissioned`, and no others, under a
+    /// commission: with the tally as it stands, what commissions save.
+    pub fn player_soldier_tally_with(&self, p: PlayerId, commissioned: &[ArmyId]) -> SoldierTally {
+        self.soldier_tally(p, |a| commissioned.contains(&a))
+    }
+
+    fn soldier_tally(&self, p: PlayerId, commissioned: impl Fn(ArmyId) -> bool) -> SoldierTally {
         let mut t = SoldierTally { allowance: self.d.defines.soldier_allowance, ..SoldierTally::default() };
         if self.player_is_barbarian(p) {
             return t;
@@ -107,7 +117,7 @@ impl Game {
             partial[1] += off;
             let size = (self.unit_squad_places(u), off);
             match self.units[u].army.filter(|&a| self.armies.contains(a)) {
-                Some(a) if self.armies[a].commissioned => armies.entry(a).or_default().push(size),
+                Some(a) if commissioned(a) => armies.entry(a).or_default().push(size),
                 Some(_) => {}
                 None => {
                     if let Some(c) = self.unit_garrison_city(u) {
