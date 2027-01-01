@@ -24,6 +24,9 @@ pub struct View {
     pub claimed: Vec<PlotIdx>,
     /// The city each caster with no other work goes to or stays in this turn (`casters::watch_city`).
     pub watch: Vec<(UnitId, PlotIdx)>,
+    /// The city each caster is sent to this turn to make a building there, and the spell that makes it
+    /// (`magic::support_target`).
+    pub city_spells: Vec<(UnitId, CityId, SpellType)>,
     /// The plots our workers build on or walk to under orders of an earlier turn, with the group
     /// that has the order (`workers::jobs`): `claimed` starts empty every turn.
     pub jobs: Vec<(GroupId, PlotIdx)>,
@@ -83,6 +86,12 @@ pub fn known_threat(g: &Game, p: PlayerId, u: UnitId) -> bool {
 pub fn sees_units(g: &Game, team: TeamId, q: PlotIdx) -> bool {
     g.plot_is_visible(q, team)
         || g.map.plots[q].revealed[team]
+}
+
+/// Does player `p` know of unit `u` wherever it stands: on land it has seen ([`sees_units`]), and not
+/// hidden from it ([`known_threat`])?
+pub fn known_unit(g: &Game, p: PlayerId, u: UnitId) -> bool {
+    g.unit_plot_opt(u).is_some_and(|q| sees_units(g, g.players[p].team, q)) && known_threat(g, p, u)
 }
 
 /// Rough attack power of a unit: attack rating x health x promotions. 0 for non-combatants.
@@ -158,6 +167,7 @@ impl View {
             danger: Vec::new(),
             claimed: Vec::new(),
             watch: Vec::new(),
+            city_spells: Vec::new(),
             jobs: Vec::new(),
             escort_requests: Vec::new(),
             roads: Vec::new(),
