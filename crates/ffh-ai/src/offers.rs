@@ -4,9 +4,11 @@
 //! deal is implemented as the AI's own deals are.
 //!
 //! * **Peace** (`CONTACT_PEACE_TREATY`): at war with a human team for more than 10 turns, when
-//!   the AI wants peace (`diplomacy::want_peace`: the war goes badly, or drags on).
+//!   the AI seeks peace (`diplomacy::seeks_peace`, as with another AI: the war goes badly, drags on,
+//!   is quiet, or is won and for sale).
 //! * **Resources** (`CONTACT_TRADE_BONUS`): at peace with a human it does not dislike, a resource
-//!   of the human's it wants, paid for with a surplus of its own or with gold, a deal the AI's own
+//!   of the human's it wants, paid for with a surplus of its own or with gold, at most what the
+//!   resource is worth to it and not much less (`trade::payment_to_human`): a deal the AI's own
 //!   `consider_offer` would accept. (Technology is in no deal: docs/PORTING.md "Changes from FFH2".)
 //!
 //! As in C++, only a team leader contacts, only a human team leader is contacted, and a human
@@ -68,24 +70,17 @@ pub fn to_humans(g: &mut Game, v: &View) {
 
 fn offer_peace(g: &mut Game, p: PlayerId, human: PlayerId) {
     let (team, their) = (g.players[p].team, g.players[human].team);
-    if g.teams[team].ai_at_war_counter[their] <= 10 || crate::ending::no_peace(g, p, their) || !contact_due(g, p, human, "CONTACT_PEACE_TREATY") {
+    if g.teams[team].ai_at_war_counter[their] <= 10 || !contact_due(g, p, human, "CONTACT_PEACE_TREATY") {
         return;
     }
-    let plan = crate::victory::plan_ours(g, p);
-    let our_want = crate::diplomacy::end_war_val_seen(g, team, their);
-    let their_want = crate::diplomacy::end_war_val_seen(g, their, team);
-    // When clearly winning (they want peace more than we do), initiate a peace that extracts
-    // reparations -- unless we are pursuing conquest/domination against them, in which case we press
-    // on. Otherwise offer only when we want peace (losing / stalemated), as before.
-    let victory_war = crate::victory::wants_conquest(&plan) || crate::victory::rival_team(g, &plan) == Some(their);
-    let winner_initiated = their_want > our_want && !victory_war;
-    let wanted = crate::diplomacy::want_peace(g, team, their, &plan);
-    let quiet = !wanted && crate::diplomacy::quiet_war(g, team, their);
-    if !wanted && !winner_initiated && !quiet {
-        return;
-    }
+    let plan = crate::victory::plan(g, p);
+    let Some(sought) = crate::diplomacy::seeks_peace(g, p, their, &plan) else { return };
+    let (our_want, their_want) = (sought.our_want, sought.their_want);
     let item = peace_item();
     if !g.player_can_trade_item(p, human, &item, true) || !g.player_can_trade_item(human, p, &item, true) {
+        return;
+    }
+    if crate::diplomacy::keeps_marching(g, p, their, &sought) {
         return;
     }
     let mut ours = vec![item.clone()];
@@ -94,7 +89,7 @@ fn offer_peace(g: &mut Game, p: PlayerId, human: PlayerId) {
         let tribute = crate::trade::peace_tribute(g, p, human, their_want - our_want);
         // Fight on when our army is at their next city and the tribute does not pay for it (as
         // `diplomacy::manage`).
-        if winner_initiated && !wanted && !quiet {
+        if sought.cash_out() {
             let at_gates = crate::diplomacy::end_war_val(g, team, their) - our_want;
             if at_gates > 0 && crate::trade::deal_val(g, p, human, &tribute, false, 1) < at_gates {
                 return;
@@ -127,5 +122,59 @@ fn offer_resource_trade(g: &mut Game, p: PlayerId, human: PlayerId) {
     crate::trace!(g, p, "offers to buy {} from the human {:?}", g.d.bonuses[got].base.type_, human);
     if g.controller(human).consider_offer(g, human, p, &ours, &theirs) {
         g.implement_deal(p, human, &ours, &theirs, false);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ffh_core::controller::Controller;
+    use std::sync::{Arc, Mutex};
+
+    /// A human's stand-in that writes down what it is offered and refuses it.
+    #[derive(Default)]
+    struct Asked(Mutex<Vec<Vec<TradeData>>>);
+
+    impl Controller for Asked {
+        fn consider_offer(&self, _g: &Game, _p: PlayerId, _from: PlayerId, they_give: &[TradeData], _we_give: &[TradeData]) -> bool {
+            self.0.lock().unwrap().push(they_give.to_vec());
+            false
+        }
+    }
+
+    /// The AI sells a human the wars it would sell an AI: not one it presses to the end, but that one
+    /// too when nothing happens in it, and any it is losing.
+    #[test]
+    fn a_human_is_offered_no_peace_in_a_war_the_ai_presses() {
+        for (edge, turns, losing, offered) in [(150, 12, false, true), (400, 12, false, false), (400, 20, false, true), (20, 12, true, true)] {
+            let mut g = crate::testkit::one_landmass_game(43);
+            let (ai, human) = (PlayerId(0), PlayerId(1));
+            let asked = Arc::new(Asked::default());
+            g.controllers[human] = asked.clone();
+            g.players[human].human = true;
+            g.player_init_city(ai, 4, 5, true, true);
+            g.player_init_city(human, 15, 5, true, true);
+            crate::testkit::remove_guards(&mut g);
+            let (ta, th) = (g.players[ai].team, g.players[human].team);
+            g.team_meet(ta, th, false);
+            g.team_declare_war(ta, th, true, None);
+            for (a, b) in [(ta, th), (th, ta)] {
+                g.teams[a].ai_at_war_counter[b] = turns;
+            }
+            g.players[human].power = 1000;
+            g.players[ai].power = 1000 * edge / 100;
+            if losing {
+                g.teams[th].ai_war_success[ta] = 100;
+            }
+            assert_eq!(crate::diplomacy::press_conquest(&g, ta, th), edge == 400);
+            let turn = (0..200).find(|&t| {
+                g.setup.game_turn = t;
+                contact_due(&g, ai, human, "CONTACT_PEACE_TREATY")
+            });
+            assert!(turn.is_some());
+            let v = View::new(&g, ai);
+            to_humans(&mut g, &v);
+            assert_eq!(!asked.0.lock().unwrap().is_empty(), offered, "power {edge}%, turn {turns} of the war");
+        }
     }
 }

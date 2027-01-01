@@ -1016,4 +1016,51 @@ mod tests {
             assert_eq!((g.players[us].ai_civic_timer, g.players[us].ai_religion_timer), (length - n, length - n));
         }
     }
+
+    /// Nothing but the bare treaty goes by rule in a war of conquest: the treasury, maps and the rest
+    /// are weighed, in a long war and in a lost one.
+    #[test]
+    fn a_war_of_conquest_is_not_ended_with_gifts() {
+        let (mut g, us, them) = game(67, &FOUR);
+        let (tu, tt) = (g.players[us].team, g.players[them].team);
+        g.team_declare_war(tu, tt, true, Some(WarPlanType::WARPLAN_TOTAL));
+        for (a, b) in [(tu, tt), (tt, tu)] {
+            g.teams[a].ai_at_war_counter[b] = 80;
+        }
+        g.players[us].power = 400;
+        g.players[them].power = 20;
+        g.teams[tu].ai_war_success[tt] = 100;
+        assert!(crate::diplomacy::press_conquest(&g, tu, tt));
+        for q in g.map.plot_ids().collect::<Vec<_>>() {
+            g.map.plots[q].revealed[tt] = false;
+        }
+        let treaty = td(TradeableItem::TRADE_PEACE_TREATY, 0);
+        let asked = |g: &Game, more: Option<TradeData>| {
+            let ours: Vec<TradeData> = std::iter::once(treaty.clone()).chain(more).collect();
+            judge_offer(g, us, them, std::slice::from_ref(&treaty), &ours, false)
+        };
+        assert!(asked(&g, None).accept, "80 turns: the bare peace");
+        let all = g.players[us].gold;
+        for more in [td(TradeableItem::TRADE_GOLD, all), td(TradeableItem::TRADE_GOLD, 1000), td(TradeableItem::TRADE_GOLD_PER_TURN, 50), td(TradeableItem::TRADE_MAPS, 0)] {
+            let v = asked(&g, Some(more.clone()));
+            assert!(!v.accept, "{more:?}: {v:?}");
+        }
+        // Losing a war of conquest: the capital of theirs we hold makes it one.
+        g.team_set_has_tech(tu, g.d.t::<TechType>("TECH_CODE_OF_LAWS"), true, Some(us), false, false);
+        let capital = g.player_get_capital_city(them).unwrap();
+        g.city_set_population(capital, 5);
+        g.player_init_city(them, 16, 8, true, true);
+        g.player_acquire_city(us, capital, true, false, true);
+        assert!(crate::vassals::holds_capital(&g, tu, tt));
+        g.players[us].power = 20;
+        g.players[them].power = 400;
+        g.teams[tu].ai_war_success[tt] = 0;
+        g.teams[tt].ai_war_success[tu] = 100;
+        assert_eq!(asked(&g, None).why.as_deref(), Some("losing the war"));
+        g.players[us].gold = 1_000_000;
+        let v = asked(&g, Some(td(TradeableItem::TRADE_GOLD, 1_000_000)));
+        assert!(!v.accept, "{v:?}");
+        let v = asked(&g, Some(td(TradeableItem::TRADE_GOLD, 10)));
+        assert!(v.accept, "a tribute within what peace is worth: {v:?}");
+    }
 }

@@ -1259,7 +1259,8 @@ Most map tries (982 of 1083) end without the gold for the difference, a median o
 
 **Left:** the ships' own explorer step may have the same fault. An offer to a human is dropped by the
 AI's own check whenever the payment is worth a point more than the resource, which rounding up makes
-usual, so humans are seldom offered resource deals. No map is offered to a human.
+usual, so humans are seldom offered resource deals (settled 2027-01-01: `trade::payment_to_human`). No
+map is offered to a human.
 
 ## Priests march with the armies; idle casters, Loki's tours, Call of the Grave (2026-12-27; the audit's casters)
 

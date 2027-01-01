@@ -283,6 +283,7 @@ reader | food | production.rs | is_unimproved_sea_resource | handled | - | wheth
 reader | food | production.rs | genesis_gain | handled | - | the food a warmer terrain gives counts for nothing under ignore_food
 reader | food | prices.rs | city_parts per_turn note | safe | - | a surplus below 0 counts 0
 reader | food | cards_world_spells_2.rs | tidecall_plots | safe | - | plot_calculate_yield applies ignore_food
+reader | food | crusade.rs | refusal_anger | safe | - | valuation.rs citizen_points of a citizen the city has: what it works, not what it eats
 reader | food | probes.rs | military_effect | safe | - | it reads the hammers only
 
 # --- Readers of happiness ------------------------------------------------------------------------
@@ -290,6 +291,7 @@ reader | happiness | valuation.rs | growth_room health_points | handled | - | as
 reader | happiness | valuation.rs | no_unhappiness_points | handled | - | 0 where city_is_no_unhappiness
 reader | happiness | valuation.rs | happiness_points | handled | - | asks city_is_no_unhappiness (ignore_food: the row under food)
 reader | happiness | valuation.rs | civic_happiness ring_gain city_work | safe | - | through happiness_points, or city_angry_population, which is 0 without unhappiness
+reader | happiness | crusade.rs | refusal_anger | handled | - | asks city_is_no_unhappiness: a refused council angers nobody there
 reader | happiness | draft.rs | turn | safe | - | city_angry_population excludes cities with no unhappiness from a Crusade's drafts for the field
 reader | happiness | draft.rs | perk_drafts | safe | - | city_angry_population is 0 in a city with no unhappiness: at peace its perk drafts no one
 reader | happiness | casting.rs | gold_price | handled | - | a converted guard loses no order where city_is_no_unhappiness
