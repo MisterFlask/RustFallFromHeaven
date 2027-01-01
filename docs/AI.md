@@ -164,11 +164,14 @@ units whose invisibility type hides them (`CvUnit::isInvisible`).
   here and below names a measurement switch since removed, its behaviour kept; `switches.rs` holds
   the current ones): the danger map (`View::danger`: settler and escort risk, workers fleeing, healing, explorers, casters,
   assembly plots), a city's local threat (`production::local_threat`: cities in peril,
-  emergency defenders, the garrison quota, settlers held at home, units kept from disbanding),
+  emergency defenders, the garrison quota, settlers held at home, units kept from disbanding; without
+  the guards of a running seal, who never leave its site, `Game::doom_unit_guards`),
   barbarians and civ enemies near a city (`production::barbarians_near`, `oracle::civ_enemy_near`),
   sorties (`oracle::sortie_ok`) and the enemy's forces near our cities when weighing peace
   (`diplomacy::front_forces`). FfH's hidden units (the Hidden and Invisible promotions,
-  assassins) stay hidden: stealth is how those units and
+  assassins) stay hidden, from the values of our spells and the cards' counts of enemy units too
+  (`view::known_unit`); only the rules' word that a cast would start a war (`casting::unplanned_war`)
+  holds one back for a unit we do not see: stealth is how those units and
   civilizations play.
 - **What we attack: fog included** (`view::sees_units`, once switch `FOG_ATTACK`): a city's garrison
   on any revealed plot (`combat_sim::visible_defenders`, the siege and amphibious planners, the
@@ -271,7 +274,9 @@ the Vampire's building, and the Grigori's Infirmary, the Medic's). The
 
 ## A turn (`play_turn`)
 
-`units::play` can be called more than once a turn; the empire's steps run on the first call only.
+`units::play` can be called more than once a turn; the empire's steps run on the first call only
+(`Ai::first_call`: also for a unit that began its turn a move short, under a Blizzard or in an enemy's
+Forest Paths; until 2027-01-01 such a unit made the AI skip its empire turn).
 Before them come the Khazad's tunnels (`ext::start_turn`) and, during the Armageddon ending, the
 razing of our own cities it asks for (`ending::raze_own`). A crusade's Host plays only
 `crusade::host_turn`; barbarians play only the view, units and end-of-turn steps.
@@ -292,7 +297,7 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
    unit of least value (field units outside our borders first, city defenders last, never one with
    experience); idle workers beyond the need while support holds research below its target. Last,
    `empire::hurry` buys production where a civic, or the city's rushing perk, allows it: a threatened city's fighter, a settler
-   or worker, a tier-2+ unit of a rush at war; with gold left above three times
+   or worker, a tier-2+ unit of a rush at war while one more unit's upkeep is affordable; with gold left above three times
    the reserve, anything within 4 turns of done. With population (Slavery) once the last anger has
    passed, at least 3 citizens left (`empire::citizens_to_spend`): at the happy cap one, or as many as
    are angry; up to 3 for a defender where the threat overwhelms the garrison.
@@ -324,7 +329,8 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
    vassals formed of our own cities (`vassals::form_own`).
 4. **View** (`view.rs`): enemies, a *danger map* (each visible enemy unit's attack power
    added to the plots it can reach next turn; animals only on unowned plots since they cannot
-   enter owned land; city garrisons ignored), field-army targets, cities in peril, the road
+   enter owned land; a ship only on water, canals and raised bridges, unless its class sends a
+   spell ashore, the Arcane Barge; a seal's guards only on their site; city garrisons ignored), field-army targets, cities in peril, the road
    plan, escort requests. O(enemy units x reach^2 + our cities). Built after diplomacy, since
    war declarations change it; steps 1-3 read only its header (`View::header`: who we are at
    war with), so the turn analyses it once (`View::analyze`).
@@ -369,8 +375,11 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
      the best goal as is safe (a multi-turn move gets no orders until it ends, and explorers
      walked on into the animals their first steps revealed; and until 2026-12-27 a goal behind a
      barbarian city's units kept them standing in front of it for dozens of turns); with nothing safe in reach while a
-     fifth of the home landmass is unknown (before turn 150) they wait in a city, then join the
-     army (joining at once had production train another explorer);
+     fifth of the home landmass is unknown (before turn 150), or while a raid war closes land to them, they
+     wait in a city, then join the army (joining at once had production train another explorer). A human's
+     explorers set to explore follow the same routine (`automation::explore`), but go to no plot where an
+     enemy stands or can strike, stay automated with nothing to explore, and leave each other's goals
+     alone (the goal is kept as the group's `MISSIONAI_EXPLORE` plot, saved with the game);
    - **great people**: a Great Prophet first builds the next stage of the Altar of the Luonnotar when
      the Altar is our lifeboat (`victory::altar_work`), then `victory::great_work` spends one on the
      goal (see Victory pursuit); then they build a shrine they can construct in a holy city of ours
@@ -390,7 +399,8 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
    - **missionaries** go to our cities without the state religion, and, once the shrine of our
      state religion stands, to foreign cities whose borders are open to us (cities without a
      religion first; see Diplomacy, "Missionaries abroad"), the best they have a way to
-     (`units::first_with_a_way`); **casters** go with the
+     (`units::first_with_a_way`), none to a city another is on his way to with the same religion
+     (`units::spreads`); **casters** go with the
      stack nearest an operation's target, to the units their blessings are for, the cities
      their city spells are for or the land they terraform (`magic::caster_target`), else each to
      a city to watch, by its threat and size, less for the casters already there or on their way
@@ -468,7 +478,8 @@ a True Wonder trains only its garrison back to its founding staff (`production::
    a time build a hero, so the first empty queue used to lock it in);
 9. the siege operation's force (`campaign::army_choice`, from `needed_force`: about two
    attackers per defender of its target, siege engines -- or the Siege Workshop that trains
-   them -- for walls or 3+ defenders; city attackers only if they have at least half the
+   them -- for walls or 3+ defenders; for a barbarian city its stacks stand against, past the cap of
+   10 attackers what the operation waits for and one more, while that is within 4 of the force; city attackers only if they have at least half the
    strength of the target's best defender; every other slot in peacetime); then the army
    target (larger for military-minded leaders, doubled at war or while preparing one; at war
    the attackers are chosen for strength against cities -- city attack bonus, first strikes,
@@ -501,7 +512,9 @@ a True Wonder trains only its garrison back to its founding staff (`production::
     `NATIONAL_UNIT_OVER_LIMIT_COST_PERCENT`, docs/PORTING.md "Changes from FFH2") that the city
     finishes within `ELITE_MAX_TURNS` (20): spare production as army quality rather than half
     its worth in gold;
-12. a process.
+12. a process: the city role's own commerce, and where gold and research are equal to it, what the
+    empire needs (`finance::process_commerce`): research once the slider is at its top, no gold is
+    lost without the processes' own, and the reserve is there; else gold.
 
 **The fortification demand** (`FortifyBuilding`, `fortify.rs`, registered in `ext.rs` as a
 defence demand; docs/AI_ARCHITECTURE.md 7.2, Phase 5b, 2026-12-07; docs/AI_LOG.md "The
@@ -620,7 +633,7 @@ refused them to every AI player: the old AI could not value them. The rules no l
 - Sacrifice Altar: a unit we disband anyway (finance, bankruptcy) standing in a Demon's Altar
   city is sacrificed first, for 10 + level squared research (once switch `SACRIFICE`);
 - Arena Battle (Balseraphs): an Arena city with an unhappy citizen and no games running sends a
-  slave, else a spare tier-1 melee or recon unit: +1 happiness for 3 turns, and the unit dies or
+  slave, else a spare tier-1 melee or recon unit (no hero and none of a limited class: Loki): +1 happiness for 3 turns, and the unit dies or
   gains 1-6 experience (a slave becomes a Warrior);
 - Wane (Sidar): at peace with no war prepared, one level-4+ unit a turn that its city's garrison
   can spare (not heroes, limited classes or casters, whose levels are their spheres) becomes a
@@ -677,7 +690,8 @@ many defenders beyond the barbarian and capital quotas our cities hold, and wher
   takeable by its best attacker; a cautious leader sparing a civ it likes. For each neighbour that
   passes the other tests (met, not a vassal or master, not already at war with us), the
   defensive power that keeps its ratio under its bar with a 10% margin. The largest shortfall
-  against our defensive power, divided by the power of the best defender we can train, is the
+  against our defensive power, divided by the power a new unit of our best defender has
+  (`Game::player_unit_power`: its race and promotions count), is the
   number of extra defenders, placed in the cities facing that neighbour (on its landmass, within
   16 plots of its cities), nearest first, one a city per round, at most three a city. No
   neighbour that would see an easy target: no extra defender, however close or hostile it is.
@@ -788,7 +802,9 @@ single hook tagged `bankruptcy-guard`:
   civic would win.
 - **Unit support** (`empire::disband`, `finance::disband_military`; once switch `KEEP_UNITS`): built
   units are kept, by More Naval AI's rule (C++ `CvPlayerAI::AI_doMilitary` /
-  `AI_disbandUnit`), brought back by the owner's decision. At peace, while costs take more than
+  `AI_disbandUnit`), brought back by the owner's decision. While a war is prepared, only an empire
+  with research at nothing that still loses gold does it, until it no longer does and never below
+  the army the war needs (`diplomacy::army_needed_for_war`). At peace, while costs take more than
   60% of the commerce (its "funded percent" below 40) and units cost gold, the military unit of
   least value goes, one at a time until that clears: only combat units with at most 1
   experience; value by cost, experience and level, three times in our territory, six times
@@ -1104,7 +1120,9 @@ points (t -3.1): the later Bronze Working did not make the standard AI easier to
 **City defense first (`research::defense_goal`).** Under military pressure 4+ (barbarians
 near our cities past turn 60, or a war) while the best city defender we could train is below
 an archer's (`type_city_defense`, the power production picks defenders by), the cheapest
-researchable tech that brings one (Archery) is researched next, whatever the plan says. Without it, civs that met the tier-2
+researchable tech that brings one (Archery) is researched next, whatever the plan says: `choose`
+returns it before the techs are scored. The barbarians counted are those we can know of, not hidden
+ones (`view::known_threat`). Without it, civs that met the tier-2
 goal without a city defender (Bronze Working without copper, Hunting, Horseback Riding, or a
 leader whose "military" favorite is Festivals) never researched Archery, and established civs
 fell to the barbarians mid-game (seeds 25-72: 9 civs with cities at turn 200 eliminated by
@@ -1265,13 +1283,14 @@ two hammers a turn, and the barbarians took such cities within a few turns of fo
   must still hold the visible threat), a second one when the best site needs more; never one out
   of another settler's group, nor one that cannot move (Held, entangled). Once per
   turn (`prepare_escorts`), while a site is left, a city 3 turns or less from a settler, or holding
-  one that waits, with no fighter to spare queues the cheapest unit that defends at least 70% as well as its
+  one that waits, with no fighter to spare trains, right behind the settler or, once one waits, first of the city's own orders, the cheapest unit that defends at least 70% as well as its
   best one (by the ratings alone, `city_defense_rating`: a Warrior will do where Archers can be trained), so both leave together; the escort becomes the new city's first garrison. Not a
   national unit at its limit (`production::national_full`): the Skirmisher, 550 to the Warrior's
   375, was otherwise the only candidate at 250 hammers, and civilizations held five by turn 150. Waiting
   settlers also ask single field units within 6 turns to come (`View::escort_requests`). A settler
   that waits in a city because its one escort does not cover the risk (its group marked
-  `MISSIONAI_FOUND` on that city) gets a second trained; with two it asks for no third.
+  `MISSIONAI_FOUND` on that city) gets a second trained; with two it asks for no third and takes none.
+  In a governed city the escort is an empire order, as the settler is, so that no wonder comes between them.
 - **An order without a site**: once per turn (`drop_settlers_without_a_site`), while there are more
   settlers, alive and in production, than sites, the orders furthest from done are taken off and
   their cities choose again. One with 3 turns or less to go is finished. The sites are counted at
@@ -1281,8 +1300,11 @@ two hammers a turn, and the barbarians took such cities within a few turns of fo
   waits there for a ship, shows that the next one would have no way either: that city trains none
   for the landmass (`shut_in`), and an order under way there goes once that settler is over 10 turns
   old. Other cities go on. A settler that holds calls for no escort.
-- **Risk**: each reachable site's risk is the worst danger on the straight line there, or
-  twice the danger at the site (the new city has to hold it). A settler goes only where its
+- **Risk**: each reachable site's risk is the worst danger on the way the rules' path finder takes there
+  (`way_danger`; until 2026-12-31 on the straight line, so a settler set out round a mountain or a bay into
+  a danger it had not counted, turned back, and set out again), or twice the danger at the site (the new city
+  has to hold it). A settler on its way counts only where it stands and where its turn ends, so it goes on while
+  the danger is far ahead; back in a city the whole way counts again. A settler goes only where its
   escort's defense covers the risk; with none it waits in the city (up to 10 turns, then it
   goes only where nothing can reach it; an escorted one then accepts twice its escort). A
   settler in the field whose sites all turned dangerous walks back to the nearest city it has a way to.
@@ -1290,7 +1312,7 @@ two hammers a turn, and the barbarians took such cities within a few turns of fo
   settler's landmass, are scored value / (turns + 3) and re-planned every turn; the site the
   settler was walking to (kept as the group's `MISSIONAI_FOUND` plot, saved with the game)
   scores 1.5x, so settlers no longer flip between sites of similar value. The best site must have a
-  way by the rules' path finder, danger aside (`drop_sites_without_a_way`): the flood walks over
+  way by the rules' path finder, danger aside (`best_with_a_way`): the flood walks over
   unrevealed land, where a mountain or a closed border may lie. A site without one is passed over for the next; with
   none left the settler goes overseas or holds.
 - **A poorer site** (since 2026-12-27): costs and war plans raise the lowest value of a site (600, up to
@@ -1354,7 +1376,10 @@ before the crews, restored:
   of those four cities from its most productive safe one of size 2 or more. Slaves work as workers
   (half a Worker's rate) and are not trained.
 - **Moving** (`workers::worker`, below), for the AI's workers and Slaves, none to a tile another worker
-  has orders to build on, chosen this turn or on an earlier one (`workers::jobs`); work boats improve
+  has orders to build on, chosen this turn or on an earlier one (`workers::jobs`), nor to one on whose way
+  the turn would end where the worker flees from (it takes its next job, or stays where it stands until the
+  danger passes; `workers::flees_on_the_way`). A build's time is what is left of it on that plot at the
+  worker's rate by the rules. Work boats improve
   their resources and are used up; the Lanun's boats cast the Pirate Cove (`civs/lanun.rs`); the
   Doviello turn into Beastmen only the workers beyond the `worker_target` of the land they are on (`civs/doviello.rs`); a
   Trading Post is a worker's job while we own the Frontier Charter (`cards_economy.rs`; for the land
@@ -1444,7 +1469,8 @@ own executor, `military::JobKind`, run in `military::army` in this order, the fu
 docs/AI_ARCHITECTURE.md, "Build status", 3a):
 
 1. follow through a group attack the rules queued (`ai_group_attack`);
-2. become the garrison of an undefended city of ours it stands in;
+2. become the garrison of an undefended city of ours it stands in: its weakest soldier does, never a
+   hero, nor a siege engine or a summon beside a soldier; a hero without a soldier holds the city that turn and stays in the army;
 3. merge the other stacks on its plot, each whole while they fit in 8, the largest first; in a city of
    ours, fill up from a stack no larger than itself (never from a larger one: stacks that had played
    were robbed by the next; nor from the main army or a commissioned one; a healing stack, an escort and
@@ -1455,7 +1481,7 @@ docs/AI_ARCHITECTURE.md, "Build status", 3a):
 4. take an enemy city at war, plan or not, that it reaches this turn and finds empty, or that is
    next to it and that it clearly takes: the siege estimate with the march reserve and odds the
    assault goes on with (`opportune`, once switch `CAPTURE`; More Naval AI's `AI_stackAttackCity(1,
-   160)`; the targets of our operations are left to their strikes);
+   160)`; the targets of our operations are left to their strikes while they are defended);
 5. attack an adjacent target worth it (never a civ city outside a war plan, nor the target of
    our siege operation, which is left to its strike);
 6. heal (`heal`, round 7f; More Naval AI's `AI_heal`, fitted to our small stacks; before it, a
@@ -1474,16 +1500,18 @@ docs/AI_ARCHITECTURE.md, "Build status", 3a):
    (it cannot heal);
 7. defend a city of ours: first the military allocator's jobs (`military_alloc.rs`), planned once a
    turn before any unit moves. A besieged
-   city (a besieger next to it) takes the stacks standing in it and the nearest groups offered
-   within 5 turns until its soldiers have twice the besiegers' force, and nothing when
+   city (a besieger next to it; not wild animals, which enter no owned land:
+   `military_alloc::besiegers`) takes the stacks standing in it and the nearest groups offered
+   within 5 turns until its soldiers (not the stacks about to march off on an operation, a raid, or to
+   a seal) have twice the besiegers' force, and nothing when
    everything in reach has less than that force (docs/AI_LOG.md, "Siege relief": where it fires
    the city was lost 7.0% of the time against 12.7%; two barbarian falls in three are of a
    city outmatched in reach). Then
    a city at Layer 1's alarm that draws field stacks, gathering operations' groups and garrison spares
    standing in it within 2 turns, the fewest that bring its `lost_with` under the bar; its
    groups go there and are not asked again below. Then the peril rule for the other stacks: a
-   city of ours in peril within 5 turns (a stack marching on a siege turns back only for a besieged
-   one). The allocator in
+   city of ours in peril within 5 turns, a besieged one first (a stack marching on a siege turns back
+   only for a besieged one). The allocator in
    place of the peril rule for the cities it priced lost more cities where it held stacks back
    (docs/AI_LOG.md, "The military allocator's defence job, bounded");
 8. escort a settler that asks for one (single units);
@@ -1497,11 +1525,19 @@ docs/AI_ARCHITECTURE.md, "Build status", 3a):
    lair destroys it; an empty enemy city at war within 2 turns is walked into, once switch `CAPTURE`);
 12. as a reserve (`reserves.rs`, "Reserves" below): relieve a besieged city of ours beyond the
     allocator's 5 turns, else cross to where the war is, else look for the enemy's cities;
-13. join a bigger stack within 3 turns, else at war the main army ("Armies" below), else walk to
+13. join a bigger stack within 3 turns (not one on land a raid war closes to it), else at war the main army ("Armies" below), else walk to
     raid an enemy city within 8 turns (docs/RAIDS.md, section 9), else raid the
     enemy city whose countryside it stands on ("Raids" below), else hold in the nearest city it has a
     way to, by land or in boats (`units::walk_to_a_city`, also for spare garrison units, waiting explorers, and idle
     workers and settlers; since 2026-12-23), or where it stands when there is none.
+
+These walks (the hunt, the defence of a city, an escort, a waypoint, a muster, gathering, the main army,
+healing and the way home) go one turn at a time, as the campaign's do: the rest of the path is dropped
+(`military::walk`), and the stack decides again next turn. Where it goes is saved with its group
+(`walking_to`): an idle stack goes on to the city it set out for, and an event's site with a stack on its
+way draws no second one. On its way home it sets out for no barbarian city or held lair again before it is
+there: the odds read from afar can be better than beside the place, and a stack went to and fro between the
+two for 40 turns. Only crossings in boats keep their order.
 
 **Reserves** (`reserves.rs`, since 2026-12-27; decision `reserves`). At war, a stack that neither the
 operation nor anything near it wants:
@@ -1521,7 +1557,8 @@ operation nor anything near it wants:
   of a city of ours, until a city shows and the campaign takes over. It reads only what the player
   has seen.
 
-At sea such a stack keeps its goal (its group's saved mission; `at_sea`), unless a warship comes in sight:
+At sea, in boats or walking on water, such a stack keeps its goal (its group's saved mission; `at_sea`), and on an
+island on its way too (`stranded::go_home`), unless a warship comes in sight:
 then it makes for the nearest city of ours (`naval::in_boats`).
 
 **Deciding an attack** (round 7g). Every attack in steps 1, 4, 5 and 10 and a landing's
@@ -1529,7 +1566,7 @@ assault (`naval.rs`) is decided on the simulation of the group attack
 (`military::field_sim`: `combat_sim::simulate` in the rules' own attacker order,
 `AI_getBestGroupAttacker` with its `AI_attackOdds`, against the defenders we see) as an expert
 decides (`military::field_go`): attack when the attacker the rules send has good odds (65%, 75%
-for a hurt stack); wear the defenders down at worse odds only when the stack clears the plot
+for a hurt stack, the hunt's target included); wear the defenders down at worse odds only when the stack clears the plot
 (every defender 80% sure to fall) and the kills are worth more than the expected losses
 (`gain`: `combat_sim::worth` = cost or 15 hammers a strength point, whichever is more, plus a tenth
 per experience point; raiders -- any enemy but animals -- on our land or within three plots of one
@@ -1556,7 +1593,8 @@ battle fields one squad (the order names none, so the strongest fights; docs/ENG
 of 4 before). Measured 2026-11-23, the gap this leaves is small (docs/AI_LOG.md, "Five wrong
 uses of this game's own rules", item 4). The same shape as round 7g, the bars meaning what they
 say (`military::field_rule`): attack at `p_take` 65% (`TAKE_BAR`; 75% for a hurt stack), or 50%
-(`TRADE_BAR`) when more of their units are expected to fall than ours, raiders near our cities counted four times (`RAIDER_KILL_PCT`); a city
+(`TRADE_BAR`) when more of their units are expected to fall than ours, raiders near our cities counted four times (`RAIDER_KILL_PCT`; not
+animals, nor the guards of a seal, who stay on its site); a city
 to capture at 65% (`CAPTURE_BAR`); `attack_adjacent`'s own bars (75% explorer, 80% sortie, 50%
 aggressive) read as `p_take`. Nothing to fight (the rules' defenders, where we see the plot): go. A
 hero or veteran of the pool whose chance to fall is above its `precious_bar` allowance holds the
@@ -1591,7 +1629,9 @@ group assault's next battles (the units the first battle left) are ordered by a 
 attack, out of its group: the group's own order did nothing once half of it had fought, while the
 forecast counted the reserve. Cost: a first look at 20 runs (`FAST_RUNS`), the full 60 only within
 20 points of a bar (`RECHECK_MARGIN`), the turn's cache, and no forecast when our attack power is
-under 25% of the defenders' (`HOPELESS_PCT`). The assault forecast costs 90-170 ms a call on a
+under 25% of the defenders' (`HOPELESS_PCT`). A group that holds siege engines bombards with them before its first battle, which a
+unit that is no engine orders alone (the rules turn the whole group's order into a bombard and end its
+head's turn: a hero at the head lost its attack). The assault forecast costs 90-170 ms a call on a
 large ring (its battle plans, not its runs: fewer runs did not save time), the waves 5-12 ms; on
 seeds 1-12 the strike's assault forecasts took 12 s of a 300-turn game, a third of the base's
 game time, most of it the phase's ring test, played every turn the ring stands next to the city
@@ -1656,7 +1696,10 @@ army decision of each `play_turn` call (nothing outside `Game` is remembered).
   longer than it walks: a march under half the 30 turns a war is given to take a city (`grand_plan::war_turns`), plus,
   before the declaration, what is left of the longest preparation (40; `longest_march`). Past that army the march must be
   as much shorter as there are too many soldiers. A war under way wants twice the army while the enemy has another city,
-  for a second operation (`split`). A stack already on its way is not counted as one too many. Against barbarians the
+  for a second operation (`split`). A stack already on its way is not counted as one too many. For a city the
+  ending wants taken (a lifeboat, the Endless Winter's city) the march may be as long as the ending's clock less 8 turns
+  for the siege (the winter's own clock for its city), and as the whole clock for a stack already on its way: the clock
+  decides the game, and 15 turns left the armies idle at home until it ran out. Against barbarians the
   nearest stacks until they hold twice the force needed (plus those already on their way).
 - *Phases*: **Gather** (the force falls short, or the war is not declared yet): at war the
   stacks wait in the rally city (of our 8 nearest the target, the one that costs the army the fewest turns of marching, the march on to the target counted twice: `campaign::rally_city`; a stack without a way there has other work); against a barbarian town they stay
@@ -1884,16 +1927,28 @@ odds turn bad, and moves in.
   and strikes when the field rule allows. A landed stack that cannot take the city, with no other force on
   its way or able to come, and no siege of it that counts, goes home (aboard a ship beside it, or in boats) when the forecast gives it no
   chance at all, else digs in (`assault_landed`). By the same rule a fleet neither sails nor lands an army
-  that has no chance and nobody to follow it (`landing_hopeless`): it unloads, or turns back to port.
+  that has no chance and nobody to follow it (`landing_hopeless`): it unloads, or turns back to port. Those
+  aboard the assault's ships count toward `need` (`assault_cargo`). At sea a ship lands its army at the target only
+  as the assault's fleet (its group's mission, `sails_for`) or with the whole force aboard; an army picked up overseas goes to
+  the staging port.
+
+  *A force of no use* (`gives_up`): at war, when neither a soldier of the force nor a ship of the assault is
+  younger than `FLEET_PATIENCE` (15) turns, no stack is committed if all that can come, wherever they stand, cannot make
+  the force in two trips or have no chance by the forecast; in boats, if nobody is across, they fall short of the required
+  force and the forecast gives them under `LAST_BAR` (50%). The stacks do other work; a new soldier or ship
+  calls them back.
 
   *In boats* (`Amph::boats`, 2026-12-27): when our ships cannot carry the whole force and its way over water
   to the target's coast takes at most `BOATS_ASSAULT` (6) turns, in our range, over no sea an enemy
   closes or contests, with no enemy warship in sight within 3 plots of either shore, the army crosses without ships
   (Sailing): it gathers in the staging port and leaves once the required force is there, or those in port take the
   city by the forecast (`invasion::BAR`), all of it the same turn (`boats_board`), and lands on one plot;
+  a force that has stopped growing, all of it in port, leaves at `LAST_BAR` (50%);
   a force the forecast gives no chance waits. No more than the target needs crosses: those landed and on
-  their way count toward `need` (`committed_groups`), and the other stacks stay for the land war. At sea each group keeps its target (its mission, the
-  assault on that plot: `crossing_to`). The port builds no transports for it.
+  their way count toward `need` (`committed_groups`), and the other stacks stay for the land war. On its way each group keeps its target (its mission, the
+  assault on that plot with one of its own units: `crossing_to`), at sea and over the land and islands the way crosses (`in_boats`); on land
+  it turns aside for bad wounds, a city of ours in danger, or an enemy warship in sight. A stack that waits a turn for a
+  unit without moves keeps its target too (`units::finalize`). The port builds no transports for it.
 
   *Measured* (`autopsy.py --sections naval`, 6 civs, standard map; switch off -> on; one binary):
 
@@ -2177,7 +2232,8 @@ counted they hardly opened (2026-12-01).
 **Razing (`raze_conquered_city`).** The AI razes a conquest of size 2 or less more than 10 plots from
 its nearest other city, unless it is a holy city, holds a world wonder or a True Wonder (razing
 removes a True Wonder from the game, since 2026-12-19), or its leader keeps every conquest
-(Tolerant). A captured lifeboat follows "The Armageddon ending" below.
+(Tolerant), or it is the capital whose holding would force its owner's capitulation (ours or our
+master's; "Vassal states"). A captured lifeboat follows "The Armageddon ending" below.
 
 **Defensive pacts (`pacts.rs`).** A weaker civ's check against a stronger, warlike neighbour.
 A civ is threatened when a team within 16 plots by land has at least 120% of its defensive power
@@ -2212,7 +2268,8 @@ ported; the judgement is here. Only what a human could see is read.
 - **Forced capitulation** (docs/VASSALS.md, section 7; since 2026-12-31, in place of a hidden rule by
   which a civilization at half the enemy's power, three cities down, gave up by itself):
   - *Demanded* at the start of our turn whenever it is due (`vassals::demand`), but not of a loser with
-    two cities or fewer that we can press the conquest of; then we take the cities instead.
+    two cities or fewer that we can press the conquest of; then we take the cities instead, for 10
+    turns past that day, longer only while an operation against them is under way.
   - *Not sold*: a war in which we hold their capital is not ended for tribute, as one we press
     (`vassals::holds_capital`; it still ends when we are losing or after 80 turns).
   - *The capital keeps soldiers in a war*: two beside its guards, and so does a captured capital we hold
@@ -2376,7 +2433,10 @@ gold bought a city at peace. `trade()` (AI<->AI) and `offers.rs` (AI->human) buy
 most want of those we have none of, a neighbour can spare and sells us (`bonus_trade_denial`), and we
 can pay for (`trade::buy_resource_offer`): with a surplus of ours, with gold, or, to an AI, with gold
 a turn while that leaves us, at the peacetime research share, a surplus of a tenth of our commerce
-(`gold_per_turn_for_price`); only at peace with civs we like. A resource paid by the turn is given up after 20 turns when the gold
+(`gold_per_turn_for_price`); only at peace with civs we like. A human is offered what our own
+judgement of the deal would accept (`trade::payment_to_human`): a surplus or one-off gold worth at
+most what the resource is worth to us and at least three quarters of it, or nothing. A resource paid by
+the turn is given up after 20 turns when the gold
 costs over 1.5 times what losing it would (`keeps_paying`, in `reconsider_deals`). `trade()` also offers its
 map for theirs when theirs is worth at least 30 points to us (`trade::map_offer`:
 about 60 unseen land plots) and no less than ours is to them, with gold for the difference; the side
@@ -2405,13 +2465,16 @@ instead of a valueless white peace, and a
 losing AI whose bare peace the winner refuses *sweetens* it with tribute of its own, the whole gap or
 nothing (`trade::closing_tribute`; until 2026-12-27 it paid part of the gap to winners that would
 have taken the bare peace) -- converting military success into economy. A civ pursuing conquest/domination against that enemy presses on
-rather than cashing out (victory-pursuit override in both the offer and `consider_offer`), and so does
+rather than cashing out (victory-pursuit override in both the offer and `consider_offer`, and, through
+the one test `diplomacy::seeks_peace`, in the peace it offers a human), and so does
 a civ *overwhelmingly* winning any war (`press_conquest`: our power >= 200% of the enemy's defensive
 power) -- it takes cities instead of selling the war for a token tribute. The latter guard keys on the
 war's power edge, not the civ's victory goal, because an adversarial check of the first A/B found
 strong civs (2-5x power) tribute-farming weak victims for whole games instead of finishing them -- the
 primary (conquest) traded for a secondary tech. Below 2x the enemy's cities are not reliably stormable,
-so a tribute peace is a sensible outcome and the guard does not fire. The old
+so a tribute peace is a sensible outcome and the guard does not fire. What the rules of peace grant
+unweighed is the bare treaty alone: gold, a resource or maps we would give with it are set against what
+peace is worth to us, in a war of conquest too. The old
 willingness (take a bare peace unless clearly winning, and always past a 60-turn exhaustion floor)
 stays as the fallback, so even/stalemated wars still resolve and research is not starved.
 **Deliberate deviation from the C++ quirk:** `AI_doDiplo` adds tribute gold at *face* value because
@@ -2445,7 +2508,7 @@ us, the relative powers, a dogpile bonus when the target has no other wars, scal
 ages); `consider_offer` values an incoming bribe with the same function and runs the AI half of
 `AI_declareWarTrade` that ffh-core leaves open (one war at a time, the target not too strong even
 with our help, and the bribee's attitude to briber and target). Deterministic deviations from the
-C++: the target is the enemy the bribee most dislikes (`AI_getAttitudeWeight`) and the payment is
+C++: the target is the enemy the bribee most dislikes (`AI_getAttitudeWeight`; until 2027-01-01, by mistake, the one most fond of us) and the payment is
 gold (technology is in no deal since 2026-11-28; before, the costliest tech(s) came first), rather
 than the C++ random picks; a
 staggered period from the leader's `DeclareWarTradeRand` replaces the 1-in-N roll; and we never pay a
@@ -2548,11 +2611,14 @@ rule chose it again five turns later.)
 30 to its score, as much as the opposed alignment: the war costs half the weariness, and the casus belli
 runs out. On its last turn a ready army declares without waiting to be staged.
 
-**Demands** (`demand_gold`, 2026-12-27): on the trade cadence a team leader demands gold of each AI leader
-it does not like (relation 0 or less) that would pay (`max_extorted`: 1.5 times its power, a city within
-16 plots by land), as much as that one parts with, 25 gold or more, once in the rules' pause of 10
-turns. Never of a human, of its own bloc, or of a team it prepares a war on. The payer's relations fall by 1 for 30
-turns. Telemetry: the `demand` decisions.
+**Demands** (`demand_gold`, 2026-12-27): on the trade cadence a team leader demands gold of each AI
+leader it does not like (relation 0 or less) that would pay (`max_extorted`: 1.5 times its power, a city
+within 16 plots by land), as much as that one parts with, 25 gold or more, once in the rules' pause of
+10 turns. Never of a human, of its own bloc, or of a team it prepares a war on. The payer's relations
+fall by 1 for 30 turns. Telemetry: the `demand` decisions. A declaration of war demanded of an AI
+passes the same gates as one it is paid for (`war_refusal`: one war at a time, a target it can reach,
+can beat and does not like too well, for an asker it does not dislike); there is one a deal, and none
+in a peace treaty.
 
 **Re-check before declaring (`still_a_target`; once switch `WAR_RECHECK`).** More Naval AI's "last
 chance to change our mind" (`AI_doWar`): when a prepared war is about to be declared (the army
@@ -2575,7 +2641,8 @@ neutral civs) and Undercouncil (evil and neutral) meet every 10 and 15 turns onc
 their civic; members elect a head councilor, who proposes one resolution a session, and half the
 population-weighted votes pass it. Before, every AI abstained and never proposed, so both were
 inert. Now a member votes by what the resolution does to it (`council::value`): a war declared on
-our enemy, or on a civ our own gate would attack, is welcome, one on us or a neighbour we would
+our enemy, or on a civ our own gate would attack, is welcome, less what our own answer to the
+crusade it calls would cost us (`crusade::council_answer`; one we would refuse ourselves is unwelcome), one on us or a neighbour we would
 not choose is not; a forced peace is judged like the peace it makes (`want_peace`, the war
 values), stopping a winning front-runner and sparing a losing friend; an embargo against an
 enemy or a disliked civ; a mana ban hurts a full member whose capital has the mana and helps
@@ -2605,7 +2672,8 @@ on the landmass. It almost never fires: the shrine comes late (after turn 300, a
 work), open borders are rare by then, and a building nearly always outscores a gold a turn.
 
 **Missionaries for our own cities (`production::missionary_home`, since 2026-12-27).** Weighed against
-the best building too: what the state religion opens in the city of ours without it that gains most
+the best building too, for the cities he can walk to (`production::cities_to_convert`: on his landmass,
+within 15 plots, no outpost; he himself sets out for one up to 25 turns away): what the state religion opens in the city of ours without it that gains most
 (its happiness, the shrine's gold, the best building of the religion, over his turns and the
 building's), at the odds of the spread. Before, one was asked for only when no building was left.
 
@@ -2649,6 +2717,10 @@ city to attack counts wars of conquest only (`team_at_full_war`):
 - the main army's war (`armies::war_team`), since 2026-12-27: until then a raid war sized a conquest army and
   placed orders for it.
 
+Nor does the AI fear for a city what a raid war forbids: its enemy's units are no part of an attack on
+a city (`forecast::raider`: the hold forecasts, the approach, the allocator's alarm; since 2027-01-01).
+They still count as a force near it (`production::local_threat`, the danger map).
+
 **No stack crosses the cap by accident.** A raid enemy's land is closed to every group of ours
 that stands in squads, except the raiding party (`raid_wars::off_limits`). Civilians may
 enter: the cap does not count them.
@@ -2660,6 +2732,7 @@ enter: the cap does not count them.
 - The adjacent attacks (`best_adjacent`) skip such a plot, since the winner would advance onto
   it, and so does the Raiders' walk (a countryside plot can be owned by another team than its
   city's).
+- Explorers choose no goal there and end no turn there (`kept_off`).
 - A group found there at the start of its turn walks to our nearest city (`raid_wars::leave`,
   `leave`). It was there when the raid war was declared, or was pushed over.
 Both sides follow these rules. The hunt and the defence fight a raid enemy's units on our own
@@ -2727,6 +2800,10 @@ raid wars it may join (`vassal_raid_offense`), within the bloc's squad cap. It p
 - On the enemy's land it counts `party` / `abroad` a turn.
 - It takes the Raid order where the sally force's forecast is under `RAID_SALLY_ODDS`, and keeps it as
   section 9 says.
+- When the plot it set out for fails (danger, a stronger defense) while it stands on a raid enemy's land, it
+  takes another city's only within a turn's walk, else goes home and keeps to that (the mission AI then holds our
+  city). Chosen anew, its target changed from one city to another as it came near each, and it
+  walked back and forth between them (2026-12-31).
 - With nothing it may raid it walks home (`party` / `goes_home`). With everyone home, the raid
   war lapses by the quiet rule.
 
@@ -2863,7 +2940,8 @@ marching recruits").
 - **The military civic** (docs/MUSTER.md, section 9; 2026-12-01, a rules change, not measured).
   `empire::civic_value`: while the soldiers' upkeep curve costs gold the commissions would lift
   (`armies::commission_saving`: the curve's cost less its cost with the largest land armies of two
-  or more units commissioned up to the cap; held, what the commissions lift now), the civic with
+  or more units commissioned up to the cap; held, what the commissions lift now; both by the
+  rules' tally, `Game::player_soldier_tally_with`, where a goblin is half a soldier), the civic with
   `commissions` (Military State) wins its Labor option outright (`valuation::COMMISSION_OUTRIGHT`
   plus the saving at the gold weight), so it is adopted at the next civics review and kept while it
   saves anything; otherwise it is valued by its other terms (nothing valued FFH2's free units it
@@ -2968,10 +3046,11 @@ not of recon units only) on a landmass without a city or settler of ours, with n
 there (`war_target_on`: no city of a team at war with us, barbarians included, a raid war left out, and not our
 amphibious assault's target), goes home:
 
+- on its way to a city of ours (its saved mission, `reserves.rs`), it goes on to that city;
 - it boards a transport of ours (no sea explorer, `naval::takes_army`) on its plot (a city), or steps onto one on a water plot beside it
   (units the ship has no room for are left in boats there and go home in boats);
 - else it walks home in boats when the way over water is in our range and no enemy warship it sees
-  is within 3 plots (`naval::walk_home_in_boats`, docs/NAVAL.md, section 8);
+  is within 3 plots (`naval::walk_home_in_boats`, docs/NAVAL.md, section 8), and keeps to the city it chose;
 - else it walks to the port nearest our nearest city that it and our ships may enter (a coastal
   city of another team, on a sea one of our ports is on: open borders or a vassal, not a barbarian
   city, which no ship of ours may enter), or, with no such port in reach (10 turns of the flood), to the
@@ -3073,7 +3152,8 @@ nationality went with the promotion, 2026-12-23.) **Guarding**: the
 seas our open routes' paths cross are the warships' guard need after our ports' and our outposts'
 lanes (`warships::guard`).
 
-**Open borders** (`open_borders_why`): a trade-route reason is one attitude step (2 on
+**Open borders** (`open_borders_why`), never with a team we prepare a war on: a trade-route
+reason is one attitude step (2 on
 `diplomacy::relation`'s scale) toward open borders, for the side deciding (offering, answering, or
 keeping a deal). The reason holds when any of:
 - a route of ours to their cities would pay us more than our best domestic pair (with a route
@@ -3203,7 +3283,7 @@ priorities, and the AI's empire orders.
 Two corrections the measurements asked for (`empire orders` placed by asking the ladder every
 turn): the ladder's fillers (`army_interleave`, `army`, `attacker`, `elite`) become empire orders
 only at the governor's choice point (`at_choice_point`: its own order not started, a process, or
-none), as a directly ruled city takes them only when it chooses its next build (asked every turn,
+none; never a ritual, started or not), as a directly ruled city takes them only when it chooses its next build (asked every turn,
 62% of the empire orders were `army_interleave`); and where the ladder names an ordinary building
 at that choice point, the wonder it ranks nearest goes ahead when it scores at least three
 quarters as much (`wonder_beside`: the governor builds the ordinary buildings in its own order, so
@@ -3575,7 +3655,8 @@ removed on 2026-12-08.)
 - **Casters in the force** (`CASTER_FORCE`, `magic::planned_soften`, `combat_sim::covers_with`): the
   estimates that decide when an operation's stacks march, step in and strike count the hit points
   the casters marching with them should take from the defenders (each its best damage spell or
-  temporary summon, each cast on the defenders as the casts before left them). They can make a
+  temporary summon still called on the map, each cast on the defenders as the casts before left them; the
+  battle spells and the battle summons act in the battle forecast instead). They can make a
   strike decisive, never a marginal one go a turn before the reinforcements: the strike phase they
   alone open is a probe (`Op::probe`) -- the casters cast, and the stacks attack only if the city is
   still covered with a reserve. (Counted in the marginal strike too, they sent a ring into a city
@@ -3587,7 +3668,9 @@ removed on 2026-12-08.)
   in sight stopped them).
 - **City spells under threat** (`CITY_SPELL_THREAT`, `magic::city_spell_threat`): a city spell's
   building is valued against the enemies in sight of the city, so a Wall of Stone (+25% defense)
-  goes up in a besieged city; valued as if the city were quiet, it was worth 3 and never cast.
+  goes up in a besieged city; valued as if the city were quiet, it was worth 3 and never cast. The caster
+  that keeps a building stays for what the city would have without it (`magic::upkeep_value`), and two
+  casters do not set out for the same one (`View::city_spells`).
 
 - **War with Mages** (`MAGIC_WAR`, `diplomacy::can_take_cities_at`): the war of expansion's test
   that a neighbour's weakest city can be taken counts our casters' damage on its defender: 10% of
@@ -4086,11 +4169,11 @@ training with a site left) trains that first, a city of any empire finishes the 
 rituals of 200 and 400 hammers), and a spell whose effect is gone in a few turns (Veil of Night, Warcry, March of the Trees) must come within 8 (`MOMENT_TURNS`). One city is enough when it has nowhere to found. A spell that
 defends our land from enemies on it (`world_spells::defends_now`: March of the Trees, Sanctuary) waits for neither the
 settlers nor the end of the peril. Nothing the AI queues goes in front
-of a ritual under way (`world_rituals::locked`; since 2026-11-12 any project with production at the
-head of its queue: every project is a ritual and loses its production off the head, docs/CARDS.md),
+of a ritual under way (`world_rituals::locked`; since 2026-11-12 any project at the
+head of its queue, from the turn it is ordered (`city_head_ritual`): every project is a ritual and loses its production off the head, docs/CARDS.md),
 unless an enemy force in reach has a 25% chance or more to take the city with the reinforcements that
-can arrive (`GIVE_UP_PERMILLE`, `oracle::city_holds`): then a defender goes first and the progress is
-lost. It never tries a gold hurry on a ritual (the rules refuse it); its
+can arrive (`GIVE_UP_PERMILLE`, `oracle::city_holds`; a city with nobody left in it falls): then a
+defender goes first and the progress is lost. It never tries a gold hurry on a ritual (the rules refuse it); its
 population hurries are for urgent units only (`empire::hurry`), as for any other build. The timing
 below decides when an untargeted spell's ritual starts. (The held casts of `civs/world_spell.rs` are
 gone.)
@@ -4104,7 +4187,8 @@ on or next to ours. All bars ad hoc:
 - **Into the Mist**: an army at an enemy's land, 12 fighting units, and no mist lasting (since 2026-12-31, when the
   Sidar began to fade at home by themselves; before: 20 fighting units not Hidden and a war or its preparation; or 60).
 - **March of the Trees**: enemies on our land as above, and 10 Forests or Ancient Forests to rise.
-- **Divine Retribution**: at war with 10 or more demons and undead, with twice the attack of our own team's,
+- **Divine Retribution**: at war with 10 or more demons and undead that we can know of (on
+  revealed land, not hidden), with twice the attack of our own team's,
   our master's and our vassals'.
 - **Raging Seas**: war with a civilization; a crusade's or horde's Host alone is none.
   **Sanctuary**: any war, a Host's too.
@@ -5174,7 +5258,14 @@ less 5 (`prep_turns`, `PREP_MARGIN`); the most cultured city is locked at 100.
   can do: production turned to culture (not in a governed city, whose governor chooses its
   builds) and the culture slider at 40%, both from the turn Drama is known. The bid is the least
   effort that is enough in three quarters of the turns -- none, building, the slider at 20 or
-  40% -- else everything.
+  40% -- else everything, against the rivals' rates of today. But a bid is made only above what a
+  rival that may bid too (Drama known, `can_prepare`) reaches with its own slider at 40%, no margin
+  asked: at today's rates alone two bidders took turns, each giving up as the other raised its
+  slider and coming back as it eased. The estimate moves with the slider itself, so a bid under way (the slider
+  set, or a city turning production to culture) is kept down to four fifths of the mark and eases its
+  slider only when the lesser effort is a tenth above it. It is due when we count on the counter
+  reaching 100 (`turns_to_100_likely`), but compared with the other goals by the doom clock's whole
+  count (`order_eta`), so that it does not take the plan from a Tower that stands a little later.
 - *Domination*: land at 78% - 2 per civ team ever alive (66% with 6 civs) and people 25 points
   above the runner-up's share; once we hold half the land needed, the cities still to take at
   30 turns each; off once the counter is at 100. *Conquest*: when our power is twice all the
@@ -5385,9 +5476,12 @@ seal squad", "The breakers' seal squads"). Tests: in the module.
 - **Wild gates** (`wild_gates.rs`, `JobKind::WildGate`): the creatures of a Sheaim gate gather on it and strike
   from it, a lifeboat first; Worldbreak goes to an Ashen Veil city near one; a rival's spare stack closes a gate
   at a seal's site near its cities.
+- **In a raid war** the enemy's land is closed: a stack is not sent to a site or a gate there, nor beside one
+  (`raid_wars::off_limits`, `raid_wars::closed`), and stays free for its other jobs.
 - **The Sheaim** (2026-12-31) declare war on the owners of all the lifeboats at once (`ending::wars_now`);
   the Infernals and the Republic of Ash on one at a time, the nearest, without preparing the war (with 88
-  fighters the Infernals prepared one on somebody else for 38 of the ending's 66 turns). While a lifeboat is in reach the
+  fighters the Infernals prepared one on somebody else for 38 of the ending's 66 turns), whatever other war
+  they are in; a raid war with an owner becomes a war. While a lifeboat is in reach the
   operations of the whole demonic side take no other city, and march on it with as many as its defenders
   (they waited at home for a clear edge, 40 of 66 turns in a traced game). It makes no peace with the owner,
   nor with the owner's master, whose peace is the vassal's (`ending::no_peace`).
@@ -5457,7 +5551,8 @@ What a target does, through the machinery that already stops a rival near victor
 
 - **The campaign** (`campaign::candidates`): a lifeboat is worth 6000 more than another city
   and is a candidate up to 40 tiles from our cities, and is not dropped for needing more than we
-  have. (Since 2026-12-08 Carcosa rises for the Infernals, so the mortals' first target is a
+  have. The stacks may march for as long as the clock allows ("Siege operations", *Commitment*).
+  (Since 2026-12-08 Carcosa rises for the Infernals, so the mortals' first target is a
   civilization's city: its holder is the plan's rival from the start.)
 - **Production**: a civilization with a target is on a war footing (`Ctx::at_war`), builds
   attackers whatever its treasury says, and builds toward up to 30 of them (16 against a

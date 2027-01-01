@@ -157,7 +157,8 @@ fn treants(g: &Game, p: PlayerId) -> i32 {
 
 /// Would Divine Retribution (half the health of every demon and undead unit in the world) hurt `p`'s
 /// enemies: [`RETRIBUTION_UNITS`] such units or more on the side at war with it (the barbarians aside),
-/// with twice the attack of its own team's and of those it shares a vassalage with?
+/// with twice the attack of its own team's and of those it shares a vassalage with? Of the enemy's
+/// only those it may know of: not hidden, and on land it has seen (docs/AI.md, "Fog of war").
 fn retribution_pays(g: &Game, p: PlayerId) -> bool {
     let (demon, undead) = (g.d.t::<PromotionType>("PROMOTION_DEMON"), g.d.t::<PromotionType>("PROMOTION_UNDEAD"));
     let team = g.players[p].team;
@@ -169,8 +170,9 @@ fn retribution_pays(g: &Game, p: PlayerId) -> bool {
         if !foe && t != team && !g.teams[t].vassal[team] && !g.teams[team].vassal[t] {
             continue;
         }
+        let known = |u: UnitId| g.unit_plot_opt(u).is_some_and(|q| crate::view::sees_units(g, team, q)) && crate::view::known_threat(g, p, u);
         for &u in &g.players[o].units {
-            if g.units.contains(u) && g.unit_attack_rating(u) > 0 && g.units[u].race.is_some_and(|r| r == demon || r == undead) {
+            if g.units.contains(u) && (!foe || known(u)) && g.unit_attack_rating(u) > 0 && g.units[u].race.is_some_and(|r| r == demon || r == undead) {
                 let power = crate::view::attack_power(g, u) as i64;
                 if foe {
                     n += 1;
@@ -364,6 +366,26 @@ mod tests {
         };
         demons(&mut g, THEM, 15);
         assert!(ready(&g, spell));
+        // Not for demons we cannot know of: hidden ones, nor any on land we have not seen.
+        let (at, team) = (g.map.plot_xy(15, 5).unwrap(), g.players[US].team);
+        g.plot_set_revealed(at, team, false, false, None, false);
+        assert!(!ready(&g, spell), "unrevealed land");
+        g.plot_set_revealed(at, team, true, false, None, false);
+        assert!(ready(&g, spell));
+        let invisible = g.d.t::<PromotionType>("PROMOTION_INVISIBLE");
+        let theirs: Vec<UnitId> = g.players[THEM].units.iter().copied().filter(|&u| g.units[u].race == Some(demon)).collect();
+        // (Their own city hides none.)
+        for &u in &theirs {
+            g.unit_set_xy(u, 15, 8, false);
+        }
+        assert!(ready(&g, spell));
+        for &u in &theirs {
+            g.unit_set_has_promotion(u, invisible, true);
+        }
+        assert!(!ready(&g, spell), "hidden");
+        for &u in &theirs {
+            g.unit_set_has_promotion(u, invisible, false);
+        }
         demons(&mut g, US, 4);
         assert!(!ready(&g, spell), "ours would suffer as much");
     }

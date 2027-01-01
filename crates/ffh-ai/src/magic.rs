@@ -384,7 +384,9 @@ fn ours_worth(g: &Game, v: &View, t: UnitId, pr: PromotionType) -> i32 {
 
 /// The effects of `spell` cast by `caster` on the units it reaches -- damage, promotions given
 /// and taken, immobility, dispel -- in hit points for us. `None`: it would hurt a third party (a
-/// spell's damage on a neutral's land declares war, C++ `doDamage`).
+/// spell's damage on a neutral's land declares war, C++ `doDamage`). A unit its stealth hides from us
+/// counts for nothing, here as in the scripted spells' values; whether the cast starts a war is asked
+/// of the rules (`casting::unplanned_war`).
 fn reached_value(g: &Game, caster: UnitId, spell: SpellType, ctx: Ctx) -> Option<i32> {
     let d = g.d;
     let info = &d.spells[spell];
@@ -406,7 +408,7 @@ fn reached_value(g: &Game, caster: UnitId, spell: SpellType, ctx: Ctx) -> Option
     for q in square(g, x, y, info.range) {
         let own_plot = q == here;
         for &t in &g.map.plots[q].units {
-            if g.units[t].death_delay || g.unit_is_immune_to_spell(t, caster, spell) {
+            if g.units[t].death_delay || g.unit_is_invisible(t, team, false) || g.unit_is_immune_to_spell(t, caster, spell) {
                 continue;
             }
             let s = side(g, t, team);
@@ -559,7 +561,7 @@ fn py_value(g: &Game, caster: UnitId, spell: SpellType, ctx: Ctx) -> Option<i32>
             let mut v = 0;
             for q in square(g, x, y, 1) {
                 for &t in &g.map.plots[q].units {
-                    if g.units[t].race != Some(undead) {
+                    if g.units[t].race != Some(undead) || g.unit_is_invisible(t, team, false) {
                         continue;
                     }
                     let dmg = expected_damage(g, caster, t, 30, 100, holy);
@@ -578,7 +580,7 @@ fn py_value(g: &Game, caster: UnitId, spell: SpellType, ctx: Ctx) -> Option<i32>
             let mut best: Option<(i32, UnitId)> = None;
             for q in square(g, x, y, 1) {
                 for &t in &g.map.plots[q].units {
-                    if !g.unit_is_alive(t) || g.units[t].death_delay || g.unit_is_city_guard(t) || side(g, t, team) != Side::Enemy {
+                    if !g.unit_is_alive(t) || g.units[t].death_delay || g.unit_is_city_guard(t) || g.unit_is_invisible(t, team, false) || side(g, t, team) != Side::Enemy {
                         continue;
                     }
                     let resist = g.unit_get_resist_chance(t, caster, spell);
@@ -762,7 +764,8 @@ pub(crate) fn call_of_the_grave_value(g: &Game, caster: UnitId, target: Option<P
     let mut value = 0;
     for q in square(g, x, y, 2) {
         let plot = &g.map.plots[q];
-        for &t in &plot.units {
+        let seen = || plot.units.iter().copied().filter(|&t| !g.unit_is_invisible(t, team, false));
+        for t in seen() {
             let of = g.unit_get_team(t);
             if g.at_war(team, of) {
                 let weight = match target {
@@ -776,7 +779,7 @@ pub(crate) fn call_of_the_grave_value(g: &Game, caster: UnitId, target: Option<P
                 value += g.units[t].damage / 2;
             }
         }
-        if target.is_none() && plot.improvement_type == Some(graveyard) && !plot.units.is_empty() {
+        if target.is_none() && plot.improvement_type == Some(graveyard) && seen().next().is_some() {
             value += wraiths;
         }
     }
@@ -797,7 +800,7 @@ fn hasturs_razor_value(g: &Game, caster: UnitId) -> Option<i32> {
     let (x, y) = g.map.xy(g.unit_plot(caster));
     let mut units: Vec<(Side, i32)> = Vec::new();
     for q in square(g, x, y, 1) {
-        for &t in &g.map.plots[q].units {
+        for &t in g.map.plots[q].units.iter().filter(|&&t| !g.unit_is_invisible(t, team, false)) {
             units.push((side(g, t, team), g.units[t].damage));
         }
     }
@@ -993,8 +996,8 @@ fn summon_fight_at(g: &Game, p: PlayerId, ut: UnitType, tp: PlotIdx, health: &dy
 /// (hit points, in `defs`' order), for the force estimates that decide when
 /// our stacks gather, close and strike (`campaign::covers`): an expert counts his Mages' Fireballs
 /// in the force he needs. Each caster that is no apprentice casts once, the spell taking most hit
-/// points of those it knows (damage on every defender, a temporary summon's fight with the
-/// defender the rules put up and its collateral damage), each cast on the defenders as the casts
+/// points of those it knows (damage on every defender, the fight of a temporary summon still called
+/// on the map with the defender the rules put up and its collateral damage), each cast on the defenders as the casts
 /// before it left them. The strike itself casts first and weighs what is left (`soften`).
 pub fn planned_soften(g: &Game, tp: PlotIdx, defs: &[UnitId], casters: &[UnitId]) -> Vec<i32> {
     let d = g.d;
@@ -1011,8 +1014,8 @@ pub fn planned_soften(g: &Game, tp: PlotIdx, defs: &[UnitId], casters: &[UnitId]
         for s in known(g, c) {
             let info = &d.spells[s];
             // (FfH's weighted spells -- the Balseraphs' puppets -- are cast for the weight; a
-            // battle spell is cast in the battle, not before it.)
-            if !info.allow_ai || info.global || info.ai_weight > 0 || info.battle_only {
+            // battle spell is cast in the battle, and a battle summon called in it, not before it.)
+            if !info.allow_ai || info.global || info.ai_weight > 0 || info.battle_only || info.battle_summon {
                 continue;
             }
             let mut after = cur.clone();
@@ -1316,6 +1319,10 @@ fn cast_phases(g: &mut Game, v: &View, tp: PlotIdx, attackers: &[UnitId], phases
                     }
                     let name = d.spells[s].base.type_.as_str();
                     dlog::nothing("spell", "attack", MIN_ATTACK_VALUE - 1);
+                    if crate::casting::unplanned_war(g, u, s) {
+                        dlog::refused("spell", "attack", name, "would start a war");
+                        continue;
+                    }
                     dlog::open("spell");
                     let value = attack_value(g, u, s, tp, attackers);
                     if value > HURTS_A_FRIEND {
@@ -1473,6 +1480,7 @@ pub fn support_target(g: &Game, v: &mut View, u: UnitId) -> Option<(PlotIdx, &'s
     if spells.is_empty() {
         return None;
     }
+    v.city_spells.retain(|&(o, _, _)| o != u);
     let here = g.unit_plot(u);
     // An apprentice works at home: its city spells and blessings in our cities, terraforming
     // where no enemy can come ([`apprentice`]).
@@ -1481,6 +1489,7 @@ pub fn support_target(g: &Game, v: &mut View, u: UnitId) -> Option<(PlotIdx, &'s
     // caster that keeps one stays unless twice as much waits elsewhere.
     let keep = upkeep_value(g, u, &spells);
     let mut best: Option<(i32, PlotIdx, &'static str)> = (keep > 0).then_some((keep * 10, here, "keep"));
+    let mut makes: Option<(CityId, SpellType)> = None;
     let reach = v.flood.run(g, u, 8, false);
     // The flood crosses unknown land the rules may refuse: a plot that would be the best so far is
     // asked for a way (after eight refusals no other is).
@@ -1519,8 +1528,10 @@ pub fn support_target(g: &Game, v: &mut View, u: UnitId) -> Option<(PlotIdx, &'s
             }
             let mut value = 0;
             let mut why = "bless";
+            let mut city = None;
             if let Some(b) = info.create_building_type {
-                if let Some(c) = g.map.plots[q].plot_city.filter(|&c| g.cities[c].owner == p && g.city_num_building(c, b) == 0 && !claimed_city_spell(g, u, c, s)) {
+                if let Some(c) = g.map.plots[q].plot_city.filter(|&c| g.cities[c].owner == p && g.city_num_building(c, b) == 0 && !claimed_city_spell(g, v, u, c, s)) {
+                    city = Some((c, s));
                     value += crate::production::building_value(g, c, b, city_spell_threat(g, c)) / 4;
                     why = "city spell";
                 }
@@ -1546,11 +1557,14 @@ pub fn support_target(g: &Game, v: &mut View, u: UnitId) -> Option<(PlotIdx, &'s
             let score = value * 10 / (r.turns + 2);
             if best.map_or(true, |(b, bq, _)| score > b || score == b && q < bq) && comes(q) {
                 best = Some((score, q, why));
+                makes = city;
             }
         }
     }
-    if let Some((_, q, "terraform")) = best {
-        v.claimed.push(q);
+    match best {
+        Some((_, q, "terraform")) => v.claimed.push(q),
+        Some((_, _, "city spell")) => v.city_spells.extend(makes.map(|(c, s)| (u, c, s))),
+        _ => {}
     }
     best.map(|(_, q, why)| (q, why))
 }
@@ -1566,27 +1580,22 @@ fn upkeep_value(g: &Game, u: UnitId, spells: &[SpellType]) -> i32 {
     for &s in spells {
         let Some(b) = d.spells[s].create_building_type.filter(|&b| d.buildings[b].requires_caster && g.city_num_building(c, b) > 0) else { continue };
         if !g.map.plots[here].units.iter().any(|&o| o != u && g.unit_keeps_building(o, s)) {
-            // What it saves shows only without it: maintenance, unhappiness.
+            // What it gives shows only without it: maintenance, unhappiness, the guards' type.
             let threat = city_spell_threat(g, c);
-            let info = &d.buildings[b];
-            value += if info.no_unhappiness || info.maintenance_modifier != 0 {
-                let mut without = g.scratch_copy();
-                let (owner, turn) = (g.cities[c].owner, g.game_turn());
-                without.city_set_num_real_building_timed(c, b, 0, false, Some(owner), turn);
-                crate::production::building_value(&without, c, b, threat) / 4
-            } else {
-                crate::production::building_value(g, c, b, threat) / 4
-            };
+            let mut without = g.scratch_copy();
+            let (owner, turn) = (g.cities[c].owner, g.game_turn());
+            without.city_set_num_real_building_timed(c, b, 0, false, Some(owner), turn);
+            value += crate::production::building_value(&without, c, b, threat) / 4;
         }
     }
     value
 }
 
 /// Does another caster of ours already in city `c` know `s` (it will make the building, or keeps
-/// it)?
-fn claimed_city_spell(g: &Game, u: UnitId, c: CityId, s: SpellType) -> bool {
+/// it), or is one sent there for it this turn?
+fn claimed_city_spell(g: &Game, v: &View, u: UnitId, c: CityId, s: SpellType) -> bool {
     let cp = g.city_plot(c);
-    g.map.plots[cp].units.iter().any(|&o| o != u && g.units[o].owner == g.units[u].owner && g.unit_keeps_building(o, s))
+    v.city_spells.iter().any(|&(o, oc, os)| o != u && (oc, os) == (c, s)) || g.map.plots[cp].units.iter().any(|&o| o != u && g.units[o].owner == g.units[u].owner && g.unit_keeps_building(o, s))
 }
 
 // ----------------------------------------------------------------------------
@@ -2756,5 +2765,107 @@ mod tests {
             g.player_init_unit(us, archer, 10, 5, None, None);
         }
         assert_eq!(target(&g), Some((there, "bless")));
+    }
+
+    /// The Adept that alone keeps a Wall of Stone stays for what the wall gives, valued as for a city
+    /// without it; a second Earth caster there frees it.
+    #[test]
+    fn the_keeper_of_a_wall_of_stone_stays() {
+        let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_ELOHIM", "CIVILIZATION_BANNOR"]);
+        let (d, us) = (g.d, PlayerId(0));
+        let here = g.player_init_city(us, 5, 5, true, true);
+        g.player_init_city(us, 8, 5, true, true);
+        let adept = earth_adept(&mut g, 5, 5);
+        let spell = d.t::<SpellType>("SPELL_WALL_OF_STONE");
+        let wall = d.spells[spell].create_building_type.unwrap();
+        let worth = crate::production::building_value(&g, here, wall, 0);
+        g.city_set_num_real_building(here, wall, 1);
+        assert_eq!(upkeep_value(&g, adept, &[spell]), worth / 4);
+        assert!(worth / 4 > 0);
+        assert_eq!(support_target(&g, &mut View::new(&g, us), adept), Some((g.city_plot(here), "keep")), "the other city's wall would cost this one");
+        earth_adept(&mut g, 5, 5);
+        assert_eq!(upkeep_value(&g, adept, &[spell]), 0, "another keeps it");
+    }
+
+    /// An Adept of ours at (x, y) that knows Wall of Stone.
+    fn earth_adept(g: &mut Game, x: i32, y: i32) -> UnitId {
+        let u = g.player_init_unit(PlayerId(0), g.d.t::<UnitType>("UNIT_ADEPT"), x, y, Some(UnitAIType::UNITAI_MAGE), None);
+        for name in ["PROMOTION_CHANNELING1", "PROMOTION_EARTH1"] {
+            g.unit_set_has_promotion(u, g.d.t::<PromotionType>(name), true);
+        }
+        u
+    }
+
+    /// Two Adepts go to two cities for their Walls of Stone, not both to the nearer; asked again, each
+    /// names the same one.
+    #[test]
+    fn two_casters_go_to_two_cities_for_their_buildings() {
+        let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_ELOHIM", "CIVILIZATION_BANNOR"]);
+        let us = PlayerId(0);
+        let cities = [(5, 5), (12, 5)].map(|(x, y)| {
+            let c = g.player_init_city(us, x, y, true, true);
+            g.city_plot(c)
+        });
+        let (a, b) = (earth_adept(&mut g, 8, 5), earth_adept(&mut g, 8, 5));
+        let mut v = View::new(&g, us);
+        let first = support_target(&g, &mut v, a).expect("a city to go to");
+        let second = support_target(&g, &mut v, b).expect("a city to go to");
+        assert_eq!((first.1, second.1), ("city spell", "city spell"));
+        assert!(first.0 != second.0 && cities.contains(&first.0) && cities.contains(&second.0));
+        assert_eq!(support_target(&g, &mut v, a), Some(first));
+    }
+
+    /// An Ice mage of ours at (8, 5) that knows Snowfall, and a Warrior of player 1's at (x, 5).
+    fn snowfall(x: i32) -> (Game, UnitId, SpellType, UnitId) {
+        let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_ELOHIM", "CIVILIZATION_BANNOR"]);
+        let d = g.d;
+        let (t0, t1) = (g.players[PlayerId(0)].team, g.players[PlayerId(1)].team);
+        g.team_meet(t0, t1, false);
+        let mage = g.player_init_unit(PlayerId(0), d.t::<UnitType>("UNIT_ARCHMAGE"), 8, 5, Some(UnitAIType::UNITAI_MAGE), None);
+        for name in ["PROMOTION_ICE1", "PROMOTION_ICE2", "PROMOTION_ICE3"] {
+            g.unit_set_has_promotion(mage, d.t::<PromotionType>(name), true);
+        }
+        let w = g.player_init_unit(PlayerId(1), d.t::<UnitType>("UNIT_WARRIOR"), x, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        (g, mage, d.t::<SpellType>("SPELL_SNOWFALL"), w)
+    }
+
+    /// An enemy its stealth hides draws no cast; seen, it does.
+    #[test]
+    fn a_hidden_enemy_draws_no_spell() {
+        let (mut g, mage, snow, w) = snowfall(9);
+        let (us, hidden) = (PlayerId(0), g.d.t::<PromotionType>("PROMOTION_HIDDEN"));
+        g.team_declare_war(g.players[us].team, g.players[PlayerId(1)].team, false, None);
+        assert!(g.unit_can_cast(mage, snow, false));
+        assert!(turn_value(&g, &View::new(&g, us), mage, snow) > Some(0), "a seen enemy");
+        g.unit_set_has_promotion(w, hidden, true);
+        assert!(g.unit_is_invisible(w, g.players[us].team, false));
+        assert!(turn_value(&g, &View::new(&g, us), mage, snow) <= Some(0), "a hidden one");
+    }
+
+    /// A hidden neutral on land of its own, where the spell would declare war on it, holds the cast before
+    /// an attack; on nobody's land it holds nothing.
+    #[test]
+    fn a_hidden_neutral_starts_no_war_before_an_attack() {
+        for own in [false, true] {
+            let (mut g, mage, snow, neutral) = snowfall(9);
+            let d = g.d;
+            let (us, them) = (PlayerId(0), PlayerId(1));
+            let (t0, t1) = (g.players[us].team, g.players[them].team);
+            g.unit_set_has_promotion(neutral, d.t::<PromotionType>("PROMOTION_HIDDEN"), true);
+            let at = g.unit_plot(neutral);
+            if own {
+                g.plot_set_owner(at, Some(them), false, false);
+            }
+            // (Barbarians: at war with us from the start.)
+            let wild = g.barbarian_player();
+            let foes: Vec<UnitId> = (0..3).map(|_| g.player_init_unit(wild, d.t::<UnitType>("UNIT_WARRIOR"), 8, 6, None, None)).collect();
+            let tp = g.unit_plot(foes[0]);
+            assert!(!g.at_war(t0, t1) && g.unit_can_cast(mage, snow, false));
+            let v = View::new(&g, us);
+            assert!(attack_value(&g, mage, snow, tp, &[]) >= MIN_ATTACK_VALUE, "the hidden unit vetoes nothing");
+            soften(&mut g, &v, tp, &[]);
+            assert_eq!(g.units[mage].has_casted, !own, "own land: {own}");
+            assert!(!g.at_war(t0, t1));
+        }
     }
 }

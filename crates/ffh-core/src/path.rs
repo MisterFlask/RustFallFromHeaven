@@ -440,6 +440,18 @@ impl PathFinder {
         None
     }
 
+    /// Every plot of the last path after its start, in order.
+    pub fn path_xys(&self) -> Vec<(i32, i32)> {
+        let mut out = Vec::new();
+        let mut node = self.last_node();
+        while let Some(n) = node.filter(|n| n.parent.is_some()) {
+            out.push((n.x, n.y));
+            node = self.parent_of(n);
+        }
+        out.reverse();
+        out
+    }
+
     /// C++ `*piPathTurns = pNode->m_iData2` after `CvSelectionGroup::generatePath`.
     pub fn path_turns(&self) -> Option<i32> {
         self.last_node().map(|n| n.data2)
@@ -1008,21 +1020,23 @@ impl Game {
     /// group's path may not use `plot`. A sea group in range: water out of its team's range (a
     /// group already out of range may cross any water, to come back). A land group:
     /// water any of its units would be at sea on (`unit_needs_boats`), unless the search allows
-    /// boats (`MOVE_BOATS`), and then only water in its team's range or a plot where every such
-    /// unit would board a ship of its team with room (boarding, not boats).
+    /// boats (`MOVE_BOATS`), and then only water in its team's range (any water for one already out of
+    /// range, as for a ship) or a plot where every such unit would board a ship of its team with room
+    /// (boarding, not boats).
     pub fn path_ai_sea_blocked(&self, group: GroupId, plot: PlotIdx, flags: i32) -> bool {
         if !self.plot_is_water(plot) {
             return false;
         }
         let Some(team) = self.group_get_head_team(group) else { return false };
+        let leaves_range = || !self.plot_in_sea_range(team, plot) && self.group_plot(group).is_some_and(|at| self.plot_in_sea_range(team, at));
         match self.group_get_domain_type(group) {
-            Some(DomainType::DOMAIN_SEA) => !self.plot_in_sea_range(team, plot) && self.group_plot(group).is_some_and(|at| self.plot_in_sea_range(team, at)),
+            Some(DomainType::DOMAIN_SEA) => leaves_range(),
             Some(DomainType::DOMAIN_LAND) => {
                 let units = &self.groups[group].units;
                 let at_sea = units.iter().any(|&u| self.unit_needs_boats(u, plot));
                 at_sea
                     && (flags & MOVE_BOATS == 0
-                        || (!self.plot_in_sea_range(team, plot) && !units.iter().all(|&u| !self.unit_needs_boats(u, plot) || self.unit_can_load(u, plot))))
+                        || (leaves_range() && !units.iter().all(|&u| !self.unit_needs_boats(u, plot) || self.unit_can_load(u, plot))))
             }
             _ => false,
         }
@@ -1505,10 +1519,12 @@ mod tests {
         assert_eq!(f.path_first_xy(), Some((1, 0)));
         assert_eq!(f.path_end_turn_xy(), Some((1, 0)));
         assert_eq!(f.path_turns(), Some(2));
+        assert_eq!((f.path_xys().first().copied(), f.path_xys().last().copied()), (f.path_first_xy(), f.last_node().map(|n| (n.x, n.y))));
         let mut g = finder_with_path();
         g.last_node = Some(0);
         assert_eq!(g.path_first_xy(), Some((0, 0)));
         assert_eq!(g.path_end_turn_xy(), Some((0, 0)));
+        assert!(g.path_xys().is_empty());
         g.last_node = None;
         assert_eq!(g.path_first_xy(), None);
     }

@@ -509,7 +509,7 @@ pub fn ffh_value(g: &Game, u: UnitId, spell: SpellType) -> i32 {
                     continue;
                 }
                 for &t in &g.map.plots[q].units {
-                    if g.unit_is_immune_to_spell(t, u, spell) {
+                    if g.unit_is_invisible(t, team, false) || g.unit_is_immune_to_spell(t, u, spell) {
                         continue;
                     }
                     let enemy = g.unit_is_enemy(t, Some(team), None);

@@ -552,7 +552,7 @@ pub fn ask(ai: &Ai, g: &Game, p: PlayerId) -> Vec<(CityId, Plan)> {
             Some("training")
         } else if !g.city_can_train(c, t, false, false, false, false) {
             Some("cannot_train")
-        } else if g.city_ritual_in_progress(c).is_some() {
+        } else if g.city_head_ritual(c).is_some() {
             Some("ritual")
         } else if !safe(g, p, c, t, quick) {
             Some("unsafe")
@@ -705,13 +705,18 @@ pub fn caravan(ai: &Ai, g: &mut Game, v: &View, grp: GroupId, u: UnitId) -> bool
     // (An origin the Caravan can walk to: the route's path may cross land the unit may not enter.)
     let reachable = |c: CityId| on_land(c) && (g.city_plot(c) == here || g.group_find_path(grp, here, g.city_plot(c), 0).is_some());
     let cost = g.caravan_unit_type().map_or(0, |t| g.player_get_production_needed_unit(p, t));
-    // The plan from here, if one of the plans is; else the best whose origin has no Caravan waiting
-    // and that it can walk to.
+    // Of the plans that repay it, the one from here, if any; else the best whose origin has no Caravan
+    // waiting and that it can walk to.
     let all = plan_all(ai, g, p);
     let waiting: Vec<PlotIdx> = idle_caravans(g, p).0.into_iter().filter(|&o| o != u).map(|o| g.unit_plot(o)).collect();
     let taken = |c: CityId| waiting.contains(&g.city_plot(c));
-    let plan = all.iter().find(|pl| g.city_plot(pl.origin) == here).or_else(|| all.iter().find(|pl| !taken(pl.origin) && reachable(pl.origin))).cloned();
-    let plan = plan.or_else(|| if all.is_empty() { None } else { plans(ai, g, p, &reachable).into_iter().next() }).filter(|pl| repays(g, pl.worth, cost, REPAY_TURNS));
+    let pays = |pl: &Plan| repays(g, pl.worth, cost, REPAY_TURNS);
+    let paying: Vec<&Plan> = all.iter().filter(|pl| pays(pl)).collect();
+    let plan = paying.iter().find(|pl| g.city_plot(pl.origin) == here).or_else(|| paying.iter().find(|pl| !taken(pl.origin) && reachable(pl.origin))).map(|&pl| pl.clone());
+    // (With a route free, the plans among fewer origins are worth no more than these: none to look for
+    // when none repays.)
+    let better = !paying.is_empty() || all.iter().any(|pl| pl.replaces.is_some() || pl.refits.is_some());
+    let plan = plan.or_else(|| if better { plans(ai, g, p, &reachable).into_iter().next().filter(pays) } else { None });
     let Some(plan) = plan else {
         crate::trace!(g, p, "caravan {:?} at {:?} waits: no plan it repays and walks to", u, g.map.xy(here));
         // Nothing worth a route: wait in the nearest city of ours it has a way to, deciding again
@@ -1586,4 +1591,31 @@ mod tests {
         assert_eq!(open_borders_why(&g, p0, p1), None);
     }
 
+    /// A Caravan in a city whose own route would not repay it goes to the city whose route does, and waits
+    /// while none does.
+    #[test]
+    fn a_caravan_leaves_a_city_whose_route_does_not_repay() {
+        let (mut g, p, [a, b, c]) = three_cities();
+        g.players[p].turn_active = true;
+        for (x, n) in [(a, 10), (b, 1), (c, 1)] {
+            g.city_set_population(x, n);
+        }
+        let u = caravan_at(&mut g, p, c);
+        let grp = g.units[u].group.unwrap();
+        let t = g.caravan_unit_type().unwrap();
+        let cost = g.player_get_production_needed_unit(p, t);
+        let plan = |origin: CityId, destination: CityId, worth: i32| Plan { worth, ..plans(&Ai::new(), &g, p, &|x| x == origin).into_iter().find(|pl| pl.offer.destination == destination).unwrap_or_else(|| plans(&Ai::new(), &g, p, &|x| x == origin).remove(0)) };
+        let least = (1..).find(|&w| repays(&g, w, cost, REPAY_TURNS)).unwrap();
+        let (poor, good) = (plan(c, b, least - 1), plan(a, b, least));
+        for (list, goes) in [(vec![good, poor.clone()], true), (vec![poor], false)] {
+            let mut g = g.scratch_copy();
+            let ai = Ai::new();
+            let k = key(&g, p);
+            ai.caravans.lock().unwrap().plans.insert(p, (k, list));
+            let v = View::new(&g, p);
+            assert!(caravan(&ai, &mut g, &v, grp, u));
+            assert!(!g.unit_in_route(u));
+            assert_eq!(g.units[u].x < 16, goes);
+        }
+    }
 }

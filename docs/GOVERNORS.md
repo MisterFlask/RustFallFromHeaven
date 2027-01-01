@@ -133,8 +133,9 @@ experience modifiers, there is no bench, and nothing is assigned.
    plots of the next border level where the citizens lack plots (since 2026-12-06: docs/AI_LOG.md,
    "Food and culture by what they grow"; before, a food 200, food kept `food_kept x food / 4`, and a
    border term no culture building reached);
-4. a missionary, for a role that weighs religion, while the state religion misses our cities;
-5. the process the role prefers (research, gold or culture).
+4. a missionary, for a role that weighs religion, while the state religion misses our cities he can walk to;
+5. the process the role prefers (research, gold or culture); between gold and research equal to the
+   role, what the empire needs (`finance::process_commerce`).
 
 It never builds a wonder, a palace, a ritual, a settler, a worker, a work boat or a unit for the
 field: those are empire orders (the workers since 2026-11-28, docs/WORKS.md). Under City States and

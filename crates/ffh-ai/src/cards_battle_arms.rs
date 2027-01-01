@@ -34,7 +34,7 @@ fn frontier(g: &Game, c: CityId) -> bool {
     })
 }
 
-/// The share (percent) of the units of the civs `p` is at war with (else of those it has met)
+/// The share (percent) of the units `p` knows of the civs it is at war with (else of those it has met)
 /// that resist damage type `dt` by half or more.
 fn resisted_pct(g: &Game, p: PlayerId, dt: DamageType) -> i32 {
     let team = g.players[p].team;
@@ -47,7 +47,7 @@ fn resisted_pct(g: &Game, p: PlayerId, dt: DamageType) -> i32 {
     let (mut all, mut resist) = (0, 0);
     for o in foes {
         for &u in &g.players[o].units {
-            if !g.units.contains(u) || g.unit_get_domain_type(u) != DomainType::DOMAIN_LAND || !g.unit_can_fight(u) {
+            if !g.units.contains(u) || !crate::view::known_unit(g, p, u) || g.unit_get_domain_type(u) != DomainType::DOMAIN_LAND || !g.unit_can_fight(u) {
                 continue;
             }
             all += 1;
@@ -220,5 +220,18 @@ mod tests {
         end_turn(&mut g, p0);
         assert!(guards.iter().all(|&u| g.units[u].damage > 0), "the guards are hit");
         assert!(g.city_is_besieged(theirs));
+    }
+
+    /// The enemies' resistance is that of the units we know of: one that hides is not counted.
+    #[test]
+    fn resistance_is_counted_on_the_enemies_we_see() {
+        let (mut g, _, _, _) = front();
+        let (p0, d) = (PlayerId(0), g.d);
+        crate::testkit::remove_guards(&mut g);
+        let elemental = g.player_init_unit(PlayerId(1), d.t::<UnitType>("UNIT_FIRE_ELEMENTAL"), 9, 5, None, None);
+        let fire = d.t::<DamageType>("DAMAGE_FIRE");
+        assert_eq!(resisted_pct(&g, p0, fire), 100);
+        g.unit_set_has_promotion(elemental, d.t::<PromotionType>("PROMOTION_HIDDEN"), true);
+        assert_eq!(resisted_pct(&g, p0, fire), 0);
     }
 }

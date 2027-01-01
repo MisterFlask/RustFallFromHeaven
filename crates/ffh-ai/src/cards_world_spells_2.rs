@@ -226,26 +226,38 @@ fn ritual(g: &Game, p: PlayerId, name: &str) -> Option<ProjectType> {
     g.team_is_has_tech(g.players[p].team, g.d.projects[pr].tech_prereq).then_some(pr)
 }
 
-/// Is ritual `pr` in a queue of `p`'s, or charged in one of its cities?
+/// Is `o` the order of ritual `pr`?
+fn orders_ritual(o: &ffh_core::structs::OrderData, pr: ProjectType) -> bool {
+    o.order_type == OrderType::ORDER_CREATE && o.data1 == pr.i()
+}
+
+/// Is ritual `pr` the build of a city of `p`'s, or charged in one? One that waits behind another order
+/// has no production (a ritual loses it there): another city may start it.
 fn ritual_pending(g: &Game, p: PlayerId, pr: ProjectType) -> bool {
     g.players[p].cities.iter().any(|&c| {
         let city = &g.cities[c];
-        city.ritual_charges.contains(&pr) || city.order_queue.iter().any(|o| o.order_type == OrderType::ORDER_CREATE && o.data1 == pr.i())
+        city.ritual_charges.contains(&pr) || city.order_queue.first().is_some_and(|o| orders_ritual(o, pr))
     })
 }
 
 /// Starts ritual `pr` at the front of city `c`'s queue if it may build it within
-/// `RITUAL_MAX_TURNS` turns; true if started.
+/// `RITUAL_MAX_TURNS` turns; true if started. An order of it that waits in another city goes.
 fn start_ritual(g: &mut Game, c: CityId, pr: ProjectType, why: &str) -> bool {
     if !g.city_can_create(c, pr, false, false) || g.city_production_turns_left_project(c, pr, 0) > RITUAL_MAX_TURNS {
         return false;
     }
-    // (A field unit ordered for the army stays at the head of the queue; a world ritual under
-    // way too.)
-    if g.cities[c].order_queue.first().is_some_and(|o| crate::armies::is_army_order(g, o)) || crate::world_rituals::locked(g, c) {
+    // (An empire order stays at the head of the queue; a world ritual under way too. And where it
+    // waits already, it keeps its place.)
+    let queue = &g.cities[c].order_queue;
+    if queue.first().is_some_and(|o| o.empire) || queue.iter().any(|o| orders_ritual(o, pr)) || crate::world_rituals::locked(g, c) {
         return false;
     }
     let p = g.cities[c].owner;
+    for o in g.players[p].cities.clone() {
+        if let Some(i) = g.cities[o].order_queue.iter().position(|x| orders_ritual(x, pr)) {
+            crate::production_alloc::pop(g, crate::production_alloc::Writer::CardRitual, o, i as i32, false, false);
+        }
+    }
     crate::trace!(g, p, "card ritual {} in {} ({})", g.d.projects[pr].base.type_, g.cities[c].name, why);
     crate::production_alloc::push(g, crate::production_alloc::Writer::CardRitual, c, OrderType::ORDER_CREATE, pr.i(), -1, false, false, false, false);
     true
@@ -650,5 +662,41 @@ mod tests {
         let sky = g.d.t::<BuildingType>("BUILDING_SECOND_SKY");
         assert!(building_value(&g, c, sky, 0) > 0);
         assert_eq!(building_value(&g, c, g.d.t::<BuildingType>("BUILDING_GRANARY"), 0), 0);
+    }
+
+    /// A card ritual goes to the front city whose queue an empire order does not lead, and one parked
+    /// behind such an order, with no production in it, is started there instead.
+    #[test]
+    fn a_ritual_starts_where_it_is_built_next() {
+        let mut g = one_landmass_game(53);
+        learn(&mut g, US, "TECH_CARD_WEATHER_ENGINE");
+        let d = g.d;
+        let civic = d.t::<CivicType>("CIVIC_ARISTOCRACY");
+        g.player_set_civics(US, d.civics[civic].civic_option_type.unwrap(), Some(civic));
+        let first = g.player_init_city(US, 9, 3, true, true);
+        g.player_init_city(THEM, 12, 5, true, true);
+        war(&mut g);
+        // (It sees the enemy city.)
+        unit(&mut g, US, "UNIT_SCOUT", 11, 5);
+        let (pr, warrior) = (g.d.t::<ProjectType>("PROJECT_WEATHER_ENGINE"), g.d.t::<UnitType>("UNIT_WARRIOR"));
+        let v = View::new(&g, US);
+        let ready = |g: &mut Game, c: CityId| {
+            g.cities[c].base_yield_rate[YieldType::YIELD_PRODUCTION.idx()] = 200;
+            g.city_clear_order_queue(c);
+        };
+        ready(&mut g, first);
+        assert!(start_ritual(&mut g, first, pr, "test") && ritual_pending(&g, US, pr));
+        // An empire order comes ahead of it.
+        g.city_push_empire_order(US, first, OrderType::ORDER_TRAIN, warrior.i(), UnitAIType::UNITAI_ATTACK.i()).unwrap();
+        assert!(g.cities[first].order_queue[0].empire && !ritual_pending(&g, US, pr), "parked");
+        rituals(&mut g, &v);
+        assert!(!ritual_pending(&g, US, pr), "no other city");
+        let second = g.player_init_city(US, 9, 7, true, true);
+        ready(&mut g, second);
+        let v = View::new(&g, US);
+        rituals(&mut g, &v);
+        let orders = |g: &Game, c: CityId| g.cities[c].order_queue.iter().filter(|o| orders_ritual(o, pr)).count();
+        assert_eq!((orders(&g, first), orders(&g, second)), (0, 1));
+        assert!(ritual_pending(&g, US, pr));
     }
 }

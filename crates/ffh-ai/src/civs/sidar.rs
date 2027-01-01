@@ -52,9 +52,8 @@ fn wane(g: &mut Game, v: &View) {
             continue;
         }
         let info = &d.units[g.units[u].unit_type];
-        let limited = info.unit_class_type.is_some_and(|k| d.unit_classes[k].max_global_instances > 0 || d.unit_classes[k].max_player_instances > 0);
         let caster = d.ty::<UnitCombatType>("UNITCOMBAT_ADEPT").is_some_and(|a| info.unit_combat_type == Some(a));
-        if limited || caster || info.default_unit_ai_type == Some(UnitAIType::UNITAI_HERO) {
+        if caster || super::hero_or_limited(d, info) {
             continue;
         }
         let plot = g.unit_plot(u);

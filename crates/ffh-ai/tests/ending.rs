@@ -413,3 +413,127 @@ fn ascension_under_way_is_everyones_target() {
     }
     assert_eq!(ending::rival(&g, BANNOR), Some(ELVES));
 }
+
+/// The Infernals' army costs nothing while they hold Carcosa: one more soldier is free, however far
+/// past the soldiers' allowance they are. With Carcosa lost he is not.
+#[test]
+fn the_infernals_price_no_soldier_while_they_hold_carcosa() {
+    use ffh_ai::economy::{can_afford_unit, field_soldier_cost_x100, marginal_unit_cost_x100};
+    let mut g = game();
+    begin(&mut g);
+    let h = infernals(&g);
+    let at = g.city_plot(carcosa(&g));
+    let (x, y) = g.map.xy(at);
+    let beast = g.d.t::<UnitType>("UNIT_PIT_BEAST");
+    while g.player_soldier_tally(h).over < 10 {
+        g.player_init_unit(h, beast, x, y, Some(UnitAIType::UNITAI_ATTACK), None);
+    }
+    assert!(g.player_army_is_free(h));
+    assert_eq!((field_soldier_cost_x100(&g, h), marginal_unit_cost_x100(&g, h, true)), (0, 0));
+    assert!(can_afford_unit(&g, h, true, false));
+    give_carcosa(&mut g, BANNOR);
+    assert!(!g.player_army_is_free(h) && field_soldier_cost_x100(&g, h) > 0);
+}
+
+/// The demonic side declares on a lifeboat's owner whatever else it fights: a raid war with that owner
+/// becomes a war, and a war with somebody else does not wait for its end.
+#[test]
+fn a_lifeboats_owner_is_declared_on_beside_another_war() {
+    use ffh_ai::view::View;
+    let team = |g: &Game, p: PlayerId| g.players[p].team;
+    let begun = || {
+        let mut g = game();
+        legendary_capital(&mut g);
+        begin(&mut g);
+        let ours = team(&g, infernals(&g));
+        for p in [ELVES, BANNOR] {
+            g.team_meet(ours, team(&g, p), false);
+        }
+        g
+    };
+    // The Infernals in a raid war with the owner.
+    let mut g = begun();
+    let h = infernals(&g);
+    let (ours, elves, bannor) = (team(&g, h), team(&g, ELVES), team(&g, BANNOR));
+    g.team_declare_raid(ours, elves, true);
+    assert!(g.team_in_raid_war(ours, elves));
+    let v = View::new(&g, h);
+    ffh_ai::diplomacy::manage(&mut g, &v);
+    assert!(g.team_at_full_war(ours, elves), "the raid war becomes a war");
+    assert!(ending::wars_now(&g, h).is_empty(), "once");
+    // The Infernals at war with a civilization without one.
+    let mut g = begun();
+    g.team_declare_war(ours, bannor, false, None);
+    let v = View::new(&g, h);
+    ffh_ai::diplomacy::manage(&mut g, &v);
+    assert!(g.team_at_full_war(ours, elves));
+    // The Sheaim at war with one owner, when another lifeboat rises.
+    let sheaim = team(&g, SHEAIM);
+    for t in [elves, bannor] {
+        g.team_meet(sheaim, t, false);
+    }
+    g.team_declare_war(sheaim, elves, false, None);
+    give_carcosa(&mut g, BANNOR);
+    let v = View::new(&g, SHEAIM);
+    ffh_ai::diplomacy::manage(&mut g, &v);
+    assert!(g.team_at_full_war(sheaim, bannor) && g.team_at_full_war(sheaim, elves));
+}
+
+/// A human is told what peace would lose the AI: the lifeboat its side holds, or the Endless Winter.
+#[test]
+fn the_refusal_of_peace_names_its_reason() {
+    for winter_runs in [false, true] {
+        let mut g = game();
+        if winter_runs {
+            winter(&mut g);
+        } else {
+            begin(&mut g);
+            give_carcosa(&mut g, BANNOR);
+        }
+        let (bannor, sheaim) = (g.players[BANNOR].team, g.players[SHEAIM].team);
+        g.team_meet(sheaim, bannor, false);
+        g.team_declare_war(sheaim, bannor, false, None);
+        g.teams[sheaim].ai_at_war_counter[bannor] = 20;
+        assert!(ending::no_peace(&g, SHEAIM, bannor));
+        let treaty = [TradeData { item_type: TradeableItem::TRADE_PEACE_TREATY, data: 0, offering: false, hidden: false }];
+        let v = ffh_ai::diplomacy::judge_offer(&g, SHEAIM, BANNOR, &treaty, &treaty, false);
+        let want = if winter_runs { "no peace while the Endless Winter would win you the game" } else { "no peace while your side holds a lifeboat" };
+        assert_eq!((v.accept, v.why.as_deref()), (false, Some(want)));
+    }
+}
+
+/// A human that is about to win by its lifeboat is offered no peace for sale.
+#[test]
+fn a_rival_is_sold_no_peace() {
+    use ffh_core::controller::Controller;
+    use std::sync::{atomic::{AtomicUsize, Ordering}, Arc};
+    #[derive(Default)]
+    struct Asked(AtomicUsize);
+    impl Controller for Asked {
+        fn consider_offer(&self, _: &Game, _: PlayerId, _: PlayerId, _: &[TradeData], _: &[TradeData]) -> bool {
+            self.0.fetch_add(1, Ordering::Relaxed);
+            false
+        }
+    }
+    let mut g = game();
+    begin(&mut g);
+    give_carcosa(&mut g, BANNOR);
+    let asked = Arc::new(Asked::default());
+    g.controllers[BANNOR] = asked.clone();
+    g.players[BANNOR].human = true;
+    let (bannor, elves) = (g.players[BANNOR].team, g.players[ELVES].team);
+    g.team_meet(elves, bannor, false);
+    g.team_declare_war(elves, bannor, false, None);
+    for (a, b) in [(elves, bannor), (bannor, elves)] {
+        g.teams[a].ai_at_war_counter[b] = 12;
+    }
+    g.players[BANNOR].power = 10_000;
+    g.players[ELVES].power = 15_000;
+    assert_eq!(victory::rival_team(&g, &victory::plan(&g, ELVES)), Some(bannor));
+    let v = ffh_ai::view::View::new(&g, ELVES);
+    for turn in 20..220 {
+        g.setup.game_turn = turn;
+        ffh_ai::offers::to_humans(&mut g, &v);
+    }
+    assert_eq!(asked.0.load(Ordering::Relaxed), 0);
+}

@@ -224,6 +224,17 @@ impl Game {
         })
     }
 
+    /// Every plot of the way [`Game::group_find_path`] finds, the first step to the destination
+    /// (none when the group stands on it).
+    pub fn group_path_plots(&self, g: GroupId, from: PlotIdx, to: PlotIdx, flags: i32) -> Option<Vec<PlotIdx>> {
+        self.with_finder(FinderKind::Path, |finder| {
+            finder.set_group(Some(g));
+            let (from_x, from_y) = self.map.xy(from);
+            let (to_x, to_y) = self.map.xy(to);
+            finder.generate_path(self, from_x, from_y, to_x, to_y, false, flags).then(|| finder.path_xys().into_iter().filter_map(|(x, y)| self.map.plot_soren(x, y)).collect())
+        })
+    }
+
     /// C++ `CvSelectionGroup::lastMissionPlot`: target of the last queued move mission, else
     /// the group's plot (non-const in C++, read-only).
     pub fn group_last_mission_plot(&self, g: GroupId) -> Option<PlotIdx> {
@@ -1122,7 +1133,6 @@ impl Game {
 
     /// C++ `CvSelectionGroup::groupBuild`: returns true if the build should continue.
     pub fn group_build(&mut self, g: GroupId, build: BuildType) -> bool {
-        let d = self.d;
         let mut cont = false;
 
         let Some(plot) = self.group_plot(g) else {
@@ -1130,24 +1140,8 @@ impl Game {
             return false;
         };
 
-        if let Some(improvement) = d.builds[build].improvement {
-            if self.group_ai_is_controlled(g) {
-                let owner = self.groups[g].owner;
-                if self.players[owner].options[PlayerOptionType::PLAYEROPTION_SAFE_AUTOMATION] {
-                    let plot_improvement = self.map.plots[plot].improvement_type;
-                    if plot_improvement.is_some() && plot_improvement != opt_from_i32::<ImprovementType>(d.defines.ruins_improvement) {
-                        let bonus = self.plot_get_non_obsolete_bonus_type(plot, self.players[owner].team);
-                        if bonus.map_or(true, |bonus| !d.improvements[improvement].improvement_bonus[bonus].bonus_trade)
-                            && d.improvements[improvement].improvement_pillage.is_some()
-                        {
-                            return false;
-                        }
-                    }
-                }
-                // C++: an `AI_getMissionAIType() == MISSION_BUILD` best-build check is commented out.
-            }
-        }
-
+        // (C++ let an automated worker replace no improvement under `PLAYEROPTION_SAFE_AUTOMATION`:
+        // nothing sets that option here.)
         for u in units_snapshot(self, g) {
             if !is_group_member(self, u, g) {
                 continue;

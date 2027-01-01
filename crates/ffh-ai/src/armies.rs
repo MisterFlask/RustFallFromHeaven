@@ -271,14 +271,14 @@ pub fn reinforce(g: &mut Game, p: PlayerId, leaving: &[GroupId]) {
 /// that may muster: units are trained into it. How many picks were placed.
 ///
 /// - An ordinary army (docs/MUSTER.md, section 3): in a city that can spare its production
-///   ([`can_spare`]), with no ritual under way and no empire order or muster pick queued there (one
+///   ([`can_spare`]), with no ritual at the head of its queue and no empire order or muster pick queued there (one
 ///   at a time, as for empire orders), the unit it would order there ([`reinforcement_unit`])
 ///   becomes a muster pick, so it joins the army when trained. A governed city and a city run by
 ///   hand alike.
 /// - A commissioned army (the pool, section 6): [`pool_muster`]. Every city pays, so neither
 ///   [`can_spare`] nor "one at a time" applies.
 ///
-/// Not an army passing through (its group has a mission queued). The army's own movement is
+/// Not an army passing through (its group has a mission queued, or walks on next turn: `military::walking_to`). The army's own movement is
 /// untouched: its group's activity is what it was (the rules put a mustering army to sleep), and
 /// when the campaign moves it, the rules end the muster and withdraw the picks.
 fn muster(g: &mut Game, p: PlayerId, a: ArmyId, short: i32) -> i32 {
@@ -288,13 +288,13 @@ fn muster(g: &mut Game, p: PlayerId, a: ArmyId, short: i32) -> i32 {
         return 0;
     }
     let Some(grp) = g.armies[a].group.filter(|&grp| g.groups.contains(grp)) else { return 0 };
-    if !g.groups[grp].mission_queue.is_empty() {
+    if !g.groups[grp].mission_queue.is_empty() || crate::military::walking_to(g, grp).is_some() {
         return 0;
     }
     if g.armies[a].commissioned {
         return pool_muster(g, p, a, c, grp, short);
     }
-    if g.cities[c].order_queue.iter().any(|o| o.empire) || g.city_ritual_in_progress(c).is_some() || !can_spare(g, c) {
+    if g.cities[c].order_queue.iter().any(|o| o.empire) || g.city_head_ritual(c).is_some() || !can_spare(g, c) {
         return 0;
     }
     let Some((unit, role)) = reinforcement_unit(g, c, a) else { return 0 };
@@ -494,8 +494,8 @@ pub fn order_cities(g: &Game, p: PlayerId, a: ArmyId, slots: usize) -> Vec<(City
     let (ax, ay) = g.map.xy(at);
     let mut cands: Vec<(i32, CityId, UnitType, UnitAIType, i32)> = Vec::new();
     for &c in &g.players[p].cities {
-        // (Not a city whose ritual is under way: an empire order does not go ahead of it.)
-        if !g.city_is_governed(c) || g.map.plots[g.city_plot(c)].area != area || !open[g.city_plot(c).idx()] || g.cities[c].order_queue.iter().any(|o| o.empire) || g.city_ritual_in_progress(c).is_some() || !can_spare(g, c) {
+        // (Not a city with a ritual at the head of its queue, begun or not: nothing goes ahead of it.)
+        if !g.city_is_governed(c) || g.map.plots[g.city_plot(c)].area != area || !open[g.city_plot(c).idx()] || g.cities[c].order_queue.iter().any(|o| o.empire) || g.city_head_ritual(c).is_some() || !can_spare(g, c) {
             continue;
         }
         let Some((unit, role)) = unit_for(g, c, siege) else { continue };
@@ -709,42 +709,15 @@ pub(crate) fn commission_saving(g: &Game, p: PlayerId) -> i32 {
         return 0;
     }
     let t = g.player_soldier_tally(p);
-    let cost = |counted: i32| {
-        let over = (counted - t.allowance).max(0);
-        over * (over + 1) / 2
-    };
     if g.player_commission_civic(p).is_some() {
-        return cost(t.counted + t.commissioned_free) - cost(t.counted);
+        return g.player_soldier_tally_with(p, &[]).cost - t.cost;
     }
     if t.over <= 0 {
         return 0;
     }
-    let d = &g.d.defines;
-    let cap = (d.commission_base + g.players[p].cities.len() as i32 / d.commission_cities.max(1)).max(0) as usize;
-    let places = g.player_commission_places(p);
-    // The soldiers each army would leave out of the count (the fewest places first, as the rules).
-    let mut freed: Vec<i32> = g.players[p]
-        .armies
-        .iter()
-        .copied()
-        .filter(|&a| g.armies.contains(a) && !g.army_is_fleet(a) && g.armies[a].disband_to.is_none() && g.army_units(a).len() >= 2)
-        .map(|a| {
-            let mut sizes: Vec<i32> = g.army_units(a).into_iter().filter(|&u| g.unit_is_army_unit(u)).map(|u| g.unit_squad_places(u)).collect();
-            sizes.sort_unstable();
-            let (mut used, mut n) = (0, 0);
-            for size in sizes {
-                if used + size > places {
-                    break;
-                }
-                used += size;
-                n += 1;
-            }
-            n
-        })
-        .collect();
-    freed.sort_unstable_by(|x, y| y.cmp(x));
-    let freed: i32 = freed.into_iter().take(cap).sum();
-    cost(t.counted) - cost(t.counted - freed)
+    let mut given = g.player_commission_candidates(p);
+    given.truncate(g.player_commissions_on_adoption(p).max(0) as usize);
+    t.cost - g.player_soldier_tally_with(p, &given).cost
 }
 
 /// What a commissioned main army's group does with its turn when nothing more pressing moved it
@@ -1279,6 +1252,49 @@ mod tests {
         assert!(crate::empire::civic_value(&g, p0, ms) > best_other(&g));
     }
 
+    /// What commissions save counts as the rules count: a goblin for half a soldier. Ten of them,
+    /// commissioned beside thirty soldiers, save nothing under an allowance of 35; and before the
+    /// civic the saving is what its adoption then takes off the curve.
+    #[test]
+    fn commissioned_goblins_save_half_a_soldier_each() {
+        let game = || {
+            let mut g = crate::testkit::one_landmass_game_with(4, &["CIVILIZATION_CLAN_OF_EMBERS"]);
+            g.player_init_city(PlayerId(0), 4, 5, true, true);
+            g
+        };
+        let p0 = PlayerId(0);
+        let goblins = |g: &mut Game, n: usize, x: i32| {
+            let goblin = g.d.t::<UnitType>("UNIT_GOBLIN_BRAWLER");
+            let units: Vec<UnitId> = (0..n).map(|_| g.player_init_unit(p0, goblin, x, 4, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
+            assert_eq!(g.unit_soldier_percent(units[0]), 50);
+            g.army_form(p0, &units).unwrap()
+        };
+        let mut g = game();
+        adopt_military_state(&mut g, p0);
+        let a = goblins(&mut g, 10, 8);
+        g.army_commission(p0, a).unwrap();
+        let (x, y) = (12, 4);
+        let soldiers: Vec<UnitId> = (0..30).map(|_| g.player_init_unit(p0, g.d.t::<UnitType>("UNIT_WARRIOR"), x, y, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
+        g.army_form(p0, &soldiers).unwrap();
+        let t = g.player_soldier_tally(p0);
+        assert_eq!((t.counted, t.commissioned_free, t.allowance), (30, 10, 35));
+        assert_eq!(commission_saving(&g, p0), 0);
+
+        let mut g = game();
+        learn_military_state(&mut g, p0);
+        goblins(&mut g, 14, 8);
+        warriors(&mut g, p0, 16, 12, 4, UnitAIType::UNITAI_ATTACK);
+        for x in [13, 14, 15] {
+            warriors(&mut g, p0, 10, x, 6, UnitAIType::UNITAI_ATTACK);
+        }
+        let before = g.player_soldier_tally(p0);
+        assert!(before.over > 0);
+        let saving = commission_saving(&g, p0);
+        adopt_military_state(&mut g, p0);
+        assert!(g.player_commissions(p0) > 0 && saving > 0);
+        assert_eq!(saving, before.cost - g.player_soldier_tally(p0).cost);
+    }
+
     /// Under the civic the main army is commissioned first: with the cap full (the rules gave the
     /// two largest armies one on adoption), the smallest gives its one up; a lone unit gets none;
     /// the cap holds.
@@ -1502,5 +1518,30 @@ mod tests {
         assert_eq!(g.army_muster_city(a), Some(c));
         assert!(!g.armies[a].muster_picks.is_empty(), "pool muster placed after movement");
     }
-}
 
+    /// A ritual ordered this turn, with no production in it yet, is not put behind the army's unit: no
+    /// muster pick, no empire order.
+    #[test]
+    fn a_ritual_ordered_this_turn_stays_first() {
+        let order = |g: &mut Game, c: CityId| {
+            let ritual = g.d.t::<ProjectType>("PROJECT_RITUAL_SANCTUARY");
+            g.city_clear_order_queue(c);
+            g.city_push_order(c, OrderType::ORDER_CREATE, ritual.i(), -1, false, false, false, true);
+            assert!(g.city_head_ritual(c).is_some() && g.city_ritual_in_progress(c).is_none());
+        };
+        for governed in [false, true] {
+            let (mut g, c, a) = muster_game(governed);
+            order(&mut g, c);
+            turn(&mut g, PlayerId(0));
+            assert!(g.armies[a].target_size > 2, "short of its target");
+            assert_eq!(g.cities[c].order_queue.len(), 1, "governed {governed}");
+            assert!(g.city_head_ritual(c).is_some());
+        }
+        let (mut g, cities, a) = army_game();
+        let picked = |g: &Game| order_cities(g, PlayerId(0), a, 9).iter().map(|&(c, ..)| c).collect::<Vec<_>>();
+        let c = picked(&g)[0];
+        assert!(cities.contains(&c));
+        order(&mut g, c);
+        assert!(!picked(&g).contains(&c));
+    }
+}

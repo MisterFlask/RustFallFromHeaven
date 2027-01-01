@@ -104,7 +104,7 @@ flag | CivicInfo | hidden | the civic is not shown to rivals (Undercouncil) | sa
 flag | CivicInfo | hurry | what may be hurried, for gold or for citizens | unclear | UNTRIAGED: empire.rs hurry asks city_can_hurry, but derived_value says it does not price hurrying, so a labour civic is not chosen for it
 flag | CivicInfo | enslavement_chance | slaves from won battles (Slavery) | unhandled | UNTRIAGED: not priced (derived_value's comment says so)
 flag | CivicInfo | civic_percent_anger | happiness: anger in every civilization without the civic (Republic) | handled | empire.rs city_value counts the anger adopting the civic ends, or dropping it brings back; the anger itself is in city_unhappy_level
-flag | CivicInfo | max_conscript | drafting (Military State) | unhandled | UNTRIAGED: only the Bannor AI drafts (civs/bannor.rs uses city_draft), and the civic's value leaves it out
+flag | CivicInfo | max_conscript | drafting (Military State) | unhandled | UNTRIAGED: draft.rs drafts for any civilization (cities in peril, city perks, the Bannor's Crusade); the civic's value (empire.rs) still leaves the drafts out
 flag | CivicInfo | free_units_population_percent | units without support cost (Crusade) | unclear | UNTRIAGED: finance.rs reads today's cost from the rules, but civic_expenses_x100 does not count what the civic would save
 flag | CivicInfo | state_religion | whether the player has a state religion | handled | empire.rs derived_value; player_get_state_religion elsewhere
 flag | CivicInfo | state_religion_free_experience state_religion_unit_production_modifier military_production_modifier free_experience worker_speed_modifier war_weariness_modifier capital_yield_modifier commerce_modifier capital_commerce_modifier distance_maintenance_modifier num_cities_maintenance_modifier upkeep anarchy_length great_people_rate_modifier state_religion_great_people_rate_modifier | plain modifiers | plain | added up by the rules for everyone; what the AI makes of each is for the checks that measure a value
@@ -283,6 +283,7 @@ reader | food | production.rs | is_unimproved_sea_resource | handled | - | wheth
 reader | food | production.rs | genesis_gain | handled | - | the food a warmer terrain gives counts for nothing under ignore_food
 reader | food | prices.rs | city_parts per_turn note | safe | - | a surplus below 0 counts 0
 reader | food | cards_world_spells_2.rs | tidecall_plots | safe | - | plot_calculate_yield applies ignore_food
+reader | food | crusade.rs | refusal_anger | safe | - | valuation.rs citizen_points of a citizen the city has: what it works, not what it eats
 reader | food | probes.rs | military_effect | safe | - | it reads the hammers only
 
 # --- Readers of happiness ------------------------------------------------------------------------
@@ -290,6 +291,7 @@ reader | happiness | valuation.rs | growth_room health_points | handled | - | as
 reader | happiness | valuation.rs | no_unhappiness_points | handled | - | 0 where city_is_no_unhappiness
 reader | happiness | valuation.rs | happiness_points | handled | - | asks city_is_no_unhappiness (ignore_food: the row under food)
 reader | happiness | valuation.rs | civic_happiness ring_gain city_work | safe | - | through happiness_points, or city_angry_population, which is 0 without unhappiness
+reader | happiness | crusade.rs | refusal_anger | handled | - | asks city_is_no_unhappiness: a refused council angers nobody there
 reader | happiness | draft.rs | turn | safe | - | city_angry_population excludes cities with no unhappiness from a Crusade's drafts for the field
 reader | happiness | draft.rs | perk_drafts | safe | - | city_angry_population is 0 in a city with no unhappiness: at peace its perk drafts no one
 reader | happiness | casting.rs | gold_price | handled | - | a converted guard loses no order where city_is_no_unhappiness

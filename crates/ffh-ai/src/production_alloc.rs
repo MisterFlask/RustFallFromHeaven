@@ -130,6 +130,14 @@ pub fn pop(g: &mut Game, w: Writer, c: CityId, num: i32, finish: bool, choose: b
     record(g, w, "pop", c, before, |_| String::new());
 }
 
+/// `Game::city_order_first` by `w`: the own order at `index` goes to the front of the city's own orders.
+pub fn order_first(g: &mut Game, w: Writer, c: CityId, index: usize) -> bool {
+    let before = before(g, c);
+    let r = g.city_order_first(c, index);
+    record(g, w, "order_first", c, before, |_| String::new());
+    r
+}
+
 /// City `c`'s own orders popped by `w`, one by one behind its empire orders (the lead orders,
 /// `Game::city_lead_orders`; what was put into them stays with each item, as the rules keep it).
 pub fn clear_own(g: &mut Game, w: Writer, c: CityId) {

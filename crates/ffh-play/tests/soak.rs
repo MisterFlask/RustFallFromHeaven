@@ -61,8 +61,8 @@ fn soak_resumes_exactly_from_an_autosave() {
 }
 
 /// The human-only option sets: the one-city challenge, and the FfH challenges, whose High to Low
-/// moves a leading human to the last civ at turn 50 (`reassignPlayerAdvanced`): the session
-/// follows the human wherever it goes.
+/// moves a leading human to the last civ from turn 50 (`reassignPlayerAdvanced`), twice at most, and
+/// so perhaps back to where it began: the session follows the human wherever it goes.
 #[test]
 fn human_only_options() {
     let d = ffh_data::global();
@@ -70,12 +70,20 @@ fn human_only_options() {
         let mut g = game(seed, "WORLDSIZE_TINY", 60);
         g.ng.civ = Some(d.t("CIVILIZATION_KURIOTATES"));
         g.ng.options.extend(soak::parse_options(d, set).unwrap());
-        let o = play(&g, &RunOptions::default());
+        let dir = TempDir::new(&format!("soak-{set}"));
+        let o = play(&g, &RunOptions { saves: Some(dir.0.clone()), ..RunOptions::default() });
         assert_eq!(o.end, End::Turns, "{set}");
         if set == "occ" {
             assert!(o.human_cities <= 1, "one city: {}", o.human_cities);
-        } else if o.session.reassigned > 0 {
-            assert_ne!(o.human, ffh_core::ids::PlayerId(0), "the session follows the human");
+        } else {
+            eprintln!("{set}: moved {} times, now {:?}", o.session.reassigned, o.human);
+            let (save, sidecar) = ffh_play::save::read_bundle(&soak::latest_autosave(&dir.0).unwrap()).unwrap();
+            let g2 = Game::load(d, &save).unwrap();
+            assert_eq!(sidecar.unwrap().human, o.human);
+            assert!(g2.setup.players[o.human.0 as usize].human && g2.num_human_players() == 1, "the session follows the human");
+            if o.session.reassigned == 1 {
+                assert_ne!(o.human, ffh_core::ids::PlayerId(0), "moved once");
+            }
         }
     }
 }

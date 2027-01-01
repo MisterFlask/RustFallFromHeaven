@@ -67,7 +67,7 @@ fn small_armies(g: &Game, p: PlayerId) -> Vec<ArmyId> {
 /// ours. A group takes its orders from its head's role: one led by another unit (the settler an
 /// army escorts, a hero of no army) or by a unit of another role (a city defender holds its
 /// city) never reaches the raid walk; a held army leaves its city only to attack
-/// (docs/SIEGES.md). Counted 2026-12-05 (docs/AI_LOG.md, "The raiding party's walk"): such
+/// (docs/SIEGES.md), and one that keeps a city beside it invested stays there. Counted 2026-12-05 (docs/AI_LOG.md, "The raiding party's walk"): such
 /// parties never set out.
 fn ready_at_home(g: &Game, p: PlayerId, a: ArmyId) -> bool {
     let Some(grp) = g.armies[a].group else { return false };
@@ -75,6 +75,7 @@ fn ready_at_home(g: &Game, p: PlayerId, a: ArmyId) -> bool {
         && crate::raids::stack_army(g, grp) == Some(a)
         && g.group_get_head_unit(grp).is_some_and(|u| crate::units::plays_as_army(g, u))
         && g.group_siege_hold(grp).is_none()
+        && !crate::stranded::holds_investment(g, grp)
 }
 
 /// The army of player `p` at home that would be the raiding party: the first small land army
@@ -198,8 +199,14 @@ pub(crate) fn is_party(g: &Game, p: PlayerId, grp: GroupId) -> bool {
 /// Whether plot `q` is closed to group `grp` of player `p`: a raid enemy's land, and the group
 /// stands in squads and is not the raiding party.
 pub(crate) fn off_limits(g: &Game, p: PlayerId, grp: GroupId, q: PlotIdx) -> bool {
+    raid_land(g, g.players[p].team, q) && kept_off(g, p, grp)
+}
+
+/// Whether a raid war closes land to group `grp` of player `p` ([`off_limits`], before the plot is
+/// known: for a search over many).
+pub(crate) fn kept_off(g: &Game, p: PlayerId, grp: GroupId) -> bool {
     let team = g.players[p].team;
-    raid_land(g, team, q) && alive(g, grp) && counts(g, grp) && !is_party(g, p, grp)
+    g.team_ids().any(|o| g.team_in_raid_war(team, o)) && alive(g, grp) && counts(g, grp) && !is_party(g, p, grp)
 }
 
 /// Where a move of group `grp` of player `p` to `dest` goes while its team is in a raid war
@@ -247,6 +254,13 @@ pub(crate) fn step(g: &Game, p: PlayerId, grp: GroupId, dest: PlotIdx, flags: i3
         Some(q) if path.turns > 1 && q == here => Step::Closed,
         _ => Step::Go,
     }
+}
+
+/// Does [`crate::units::move_to`] refuse group `grp` of player `p` the move to `dest` with `flags` now
+/// ([`Step::Closed`])? It would hold the group there for the turn: asked before a job gives the order, so
+/// that the group stays free for another.
+pub(crate) fn closed(g: &Game, p: PlayerId, grp: GroupId, dest: PlotIdx, flags: i32) -> bool {
+    matches!(step(g, p, grp, dest, flags), Step::Closed)
 }
 
 /// A group of ours that stands in squads, found on a raid enemy's land at the start of its turn
@@ -320,8 +334,14 @@ pub(crate) fn party_turn(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) ->
         let Some((to, _)) = crate::units::city_with_a_way(g, grp, here) else { return false };
         crate::trace!(g, v.p, "raid war: the party {:?} goes home to {:?} (nothing it may raid)", grp, g.map.xy(to));
         g.tel_decision(v.p, "raid_war", "party", "goes_home", 1, String::new);
+        let gave_up = crate::plunder::raid_spot_tag(g, grp).is_some();
         move_to_unchecked(g, grp, to, 0);
         finish(g, grp);
+        // (A party whose target failed stays on its way home: chosen anew at every step, the target
+        // changed from one city to another and back, `plunder::raid_spot`.)
+        if gave_up {
+            crate::plunder::raid_tag(g, grp, to);
+        }
         return true;
     }
     false
@@ -586,5 +606,99 @@ mod tests {
         g.unit_ai_set_unit_ai_type(u, UnitAIType::UNITAI_ATTACK);
         g.player_army_sync(p0);
         assert_eq!(party(&g, p0), Some(a));
+    }
+
+    /// A scout beside a raid enemy's land, which is closed to it, goes to the unknown land elsewhere; with
+    /// none elsewhere it waits and stays an explorer.
+    #[test]
+    fn a_scout_explores_past_a_raid_enemys_land() {
+        let p0 = PlayerId(0);
+        for elsewhere in [true, false] {
+            let mut g = raid_war_game();
+            let team = g.players[p0].team;
+            // (Dark land out of sight from outside their borders.)
+            let u = g.player_init_unit(p0, g.d.t::<UnitType>("UNIT_SCOUT"), 9, 5, Some(UnitAIType::UNITAI_EXPLORE), None);
+            for q in g.map.plot_ids().collect::<Vec<_>>() {
+                let (x, y) = g.map.xy(q);
+                let dark = (x, y) == (12, 5) || elsewhere && (6..=7).contains(&x) && y == 8;
+                g.plot_set_revealed(q, team, !dark, false, None, false);
+            }
+            let grp = g.units[u].group.unwrap();
+            assert!(kept_off(&g, p0, grp));
+            let mut v = View::new(&g, p0);
+            v.campaign.built = true;
+            let goal = crate::units::explore_step(&g, &mut v, grp, u);
+            assert_eq!(goal.is_some(), elsewhere, "{goal:?}");
+            if let Some((goal, step)) = goal {
+                assert!(!raid_land(&g, team, goal) && !raid_land(&g, team, step) && g.map.xy(step) != (9, 5));
+            }
+            crate::units::play(&crate::Ai::new(), &mut g, &mut v);
+            assert_eq!(g.units[u].ai_type, Some(UnitAIType::UNITAI_EXPLORE));
+            assert_ne!((g.units[u].x, g.units[u].y), (9, 5), "it goes, or waits in a city");
+            assert!(!raid_land(&g, team, g.unit_plot(u)));
+        }
+    }
+
+    /// A party whose target fails, with only a poor city behind it some turns away, goes home and keeps
+    /// to that.
+    #[test]
+    fn a_party_that_gives_up_its_target_goes_home() {
+        let (p0, p1) = (PlayerId(0), PlayerId(1));
+        let mut g = crate::testkit::one_landmass_game(7);
+        g.player_init_city(p0, 3, 5, true, true);
+        for (x, take) in [(15, 20), (7, 10)] {
+            let c = g.player_init_city(p1, x, 5, true, true);
+            g.city_change_base_yield_rate(c, YieldType::YIELD_PRODUCTION, take);
+            g.city_change_base_yield_rate(c, YieldType::YIELD_COMMERCE, take);
+        }
+        crate::testkit::remove_guards(&mut g);
+        for q in g.map.plot_ids() {
+            if g.map.plots[q].plot_city.is_none() {
+                let (x, _) = g.map.xy(q);
+                g.plot_set_owner(q, if x >= 5 { Some(p1) } else { Some(p0) }, false, false);
+            }
+        }
+        for q in g.map.plot_ids() {
+            g.plot_update_working_city(q);
+        }
+        let (t0, t1) = (g.players[p0].team, g.players[p1].team);
+        g.team_meet(t0, t1, false);
+        g.team_declare_raid(t0, t1, false);
+        g.players[p0].turn_active = true;
+        let (_, u) = stack(&mut g, 12, 5);
+        g.army_form(p0, &[u]).unwrap();
+        g.player_army_sync(p0);
+        let grp = g.units[u].group.unwrap();
+        let target = g.map.plot_xy(13, 5).unwrap();
+        for danger in [0, 1_000_000] {
+            crate::plunder::raid_tag(&mut g, grp, target);
+            let mut v = View::new(&g, p0);
+            for q in g.map.plot_ids() {
+                if g.map.xy(q).0 >= 13 {
+                    v.danger[q.idx()] = danger;
+                }
+            }
+            let a = g.units[u].army.unwrap();
+            let team = g.players[p0].team;
+            let any = move |g: &Game, _: &View, c: CityId| g.team_in_raid_war(team, g.players[g.cities[c].owner].team);
+            let spot = crate::plunder::raid_spot(&g, &mut v, grp, u, a, 8, 0, &any);
+            assert_eq!(spot.map(|s| s.plot), (danger == 0).then_some(target), "danger {danger}");
+        }
+        let mut last = 12;
+        for turn in 0..2 {
+            g.group_clear_mission_queue(grp);
+            g.group_set_activity_type(grp, ActivityType::ACTIVITY_AWAKE);
+            g.units[u].moves = 0;
+            let mut v = View::new(&g, p0);
+            v.campaign.built = true;
+            if turn == 0 {
+                v.danger.fill(1_000_000);
+            }
+            assert!(party_turn(&mut g, &mut v, grp, u));
+            let tag = crate::plunder::raid_spot_tag(&g, grp).expect("still marked");
+            assert_eq!(g.map.plots[tag].owner, Some(p0), "turn {turn}: home");
+            assert!(g.units[u].x < last, "turn {turn}");
+            last = g.units[u].x;
+        }
     }
 }

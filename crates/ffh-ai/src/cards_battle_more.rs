@@ -1,14 +1,14 @@
 //! The AI of the batch "battle more" (docs/CARDS.md). Ad hoc, as CLAUDE.md asks of a card's
 //! content. The generic AI trains the batch's fighting units by their stats (the Runeguard, the
-//! Witch-Hunter, the Gryphon Riders and the Automatons as attackers; the Cairn Golem as a defender
-//! too) and takes its promotions by their `ai_weight`. Here:
+//! Witch-Hunter, the Gryphon Riders and the Automatons as attackers), not the Bastion and the Cairn
+//! Golem, and takes its promotions by their `ai_weight`. Here:
 //!
 //! - **Training** ([`turn`]): at war or planning one, one order a turn (`cards_battle_magic::order_unit`) for the unit that answers
 //!   the enemy: a War Drummer for an army that fills a squad, two against an enemy with Fear units, Witch-Hunters and Runeguards against
 //!   an enemy with casters, Dawnbringers against demons, the undead or invisible units, the Bastion
 //!   for the main army, two Gryphon Riders against an enemy with a back line (casters, archers,
 //!   engines); and a Cairn Golem while a frontier hill waits for a Cairn on the landmass of the city
-//!   that trains it.
+//!   that trains it, one Cairn for each foreign city.
 //! - **Buildings** ([`building_value`], production's building value): Sanctified Steel in a city
 //!   that trains, more when a civ we meet fields demons or undead; the Gilded Legion in a productive
 //!   city once a civ we met has units of its own.
@@ -17,7 +17,8 @@
 //!   ship near sea monsters or great warships.
 //! - **Units** ([`turn`]): a Gilded Legion city chooses the civilization it met with the most units
 //!   of its own we could train, and waits while there is none; a Cairn Golem walks to the nearest
-//!   free hill near a foreign city that it can reach and raises its Cairn there; the Bastion joins our largest stack.
+//!   free hill near a foreign city that it can reach and raises its Cairn there, unless it is all that
+//!   defends the city of ours it stands in; the Bastion joins our largest stack.
 
 use std::sync::OnceLock;
 
@@ -105,9 +106,9 @@ fn foes(g: &Game, p: PlayerId) -> Vec<PlayerId> {
     }
 }
 
-/// How many land units of `p`'s foes satisfy `f`.
+/// How many of the land units of its foes that `p` knows of (`view::known_unit`) satisfy `f`.
 fn foe_units(g: &Game, p: PlayerId, f: impl Fn(UnitId) -> bool) -> usize {
-    foes(g, p).iter().flat_map(|&o| g.players[o].units.iter().copied()).filter(|&u| g.units.contains(u) && g.unit_get_domain_type(u) == DomainType::DOMAIN_LAND && f(u)).count()
+    foes(g, p).iter().flat_map(|&o| g.players[o].units.iter().copied()).filter(|&u| g.units.contains(u) && g.unit_get_domain_type(u) == DomainType::DOMAIN_LAND && crate::view::known_unit(g, p, u) && f(u)).count()
 }
 
 /// Whether unit `u` is a demon or undead.
@@ -271,20 +272,28 @@ fn legion_choices(g: &mut Game, p: PlayerId) {
     }
 }
 
+/// Is a unit of this type used up to raise a Cairn? Trained here alone, one at a time: as the army's
+/// soldier or a garrison's each one was spent and ordered anew.
+pub(crate) fn raises_cairn(d: &GameData, info: &UnitInfo) -> bool {
+    types(d).cairn_golem.is_some_and(|t| info.unit_class_type == d.units[t].unit_class_type)
+}
+
 /// The free hills where `p` would raise a Cairn: a hill of its own or nobody's that can take one,
 /// without a resource it knows of (a Cairn is permanent: the resource could never be worked), within
-/// [`CAIRN_FRONTIER`] plots of a foreign city (not a teammate's, not the barbarians'), two
-/// plots or more from another Cairn; in plot order.
+/// [`CAIRN_FRONTIER`] plots of a foreign city (not a teammate's, not the barbarians') with no Cairn
+/// that near yet, two plots or more from another Cairn; in plot order.
 fn cairn_sites(g: &Game, p: PlayerId) -> Vec<PlotIdx> {
     let d = g.d;
     let Some(cairn) = types(d).cairn else { return Vec::new() };
     let team = g.players[p].team;
+    let cairns: Vec<(i32, i32)> = g.map.plot_ids().filter(|&q| g.map.plots[q].improvement_type == Some(cairn) && g.map.plots[q].revealed[team]).map(|q| g.map.xy(q)).collect();
     let foreign: Vec<(i32, i32)> = g
         .player_ids()
         .filter(|&o| o != p && g.players[o].alive && g.players[o].team != team && !g.player_is_barbarian(o))
         .flat_map(|o| g.players[o].cities.iter().copied())
         .filter(|&c| g.cities.contains(c) && g.map.plots[g.city_plot(c)].revealed[team])
         .map(|c| (g.cities[c].x, g.cities[c].y))
+        .filter(|&(fx, fy)| !cairns.iter().any(|&(x, y)| g.plot_distance(x, y, fx, fy) <= CAIRN_FRONTIER))
         .collect();
     if foreign.is_empty() {
         return Vec::new();
@@ -305,7 +314,8 @@ fn cairn_sites(g: &Game, p: PlayerId) -> Vec<PlotIdx> {
 }
 
 /// Each Cairn Golem of `p` (module comment): it raises its Cairn where it stands on a site, else
-/// walks to the nearest site it can walk to (not one over the sea or behind closed borders).
+/// walks to the nearest site it can walk to (not one over the sea or behind closed borders). One that is
+/// all that defends our city (its guards aside) stays.
 fn cairn_golems(g: &mut Game, p: PlayerId) {
     let tt = types(g.d);
     let (Some(golem), Some(spell)) = (tt.cairn_golem, tt.raise_cairn) else { return };
@@ -323,7 +333,8 @@ fn cairn_golems(g: &mut Game, p: PlayerId) {
             crate::magic::cast(g, u, spell, "raise_cairn", 0);
             continue;
         }
-        if !g.unit_can_move(u) {
+        let defended = || g.map.plots[here].units.iter().any(|&o| o != u && g.units[o].owner == p && !g.unit_is_city_guard(o) && g.unit_can_defend(o, Some(here)));
+        if !g.unit_can_move(u) || g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == p) && !defended() {
             continue;
         }
         let (x, y) = g.map.xy(here);
@@ -361,8 +372,8 @@ fn fighters_on(g: &Game, p: PlayerId, plot: PlotIdx) -> Vec<UnitId> {
     g.map.plots[plot].units.iter().copied().filter(|&u| g.units[u].owner == p && g.unit_can_attack(u) && g.unit_get_domain_type(u) == DomainType::DOMAIN_LAND).collect()
 }
 
-/// The Bastion of `p` (module comment): on a plot with three or more of our fighters it joins their
-/// group; elsewhere it walks to the plot of our largest stack outside a city (at least three
+/// The Bastion of `p` (module comment): where a stack of ours stands it joins that
+/// (`cards_map_rules::stack_on`: not a city's garrison); elsewhere it walks to the plot of our largest stack outside a city (at least three
 /// fighters) that it has a way to, nearest first.
 fn bastions(g: &mut Game, p: PlayerId) {
     let Some(bastion) = types(g.d).bastion else { return };
@@ -371,13 +382,7 @@ fn bastions(g: &mut Game, p: PlayerId) {
             continue;
         }
         let here = g.unit_plot(u);
-        let local = fighters_on(g, p, here);
-        if local.len() >= 3 {
-            if let Some(grp) = local.iter().filter_map(|&f| g.units[f].group).max_by_key(|&grp| (g.groups[grp].units.len(), std::cmp::Reverse(grp))) {
-                if g.units[u].group != Some(grp) {
-                    g.unit_join_group(u, Some(grp), true);
-                }
-            }
+        if crate::cards_map_rules::join_stack(g, u) {
             continue;
         }
         if !g.unit_can_move(u) {
@@ -706,5 +711,71 @@ mod tests {
         let b = g.player_init_unit(PlayerId(0), archer, x, y, None, None);
         assert!(promotion_value(&g, a, shield, 0) > 0);
         assert!(promotion_value(&g, b, shield, 0) < 0);
+    }
+
+    /// One Cairn for a foreign city: with it no second hill there is a site. And a golem that is all
+    /// that defends our city stays.
+    #[test]
+    fn a_foreign_city_gets_one_cairn() {
+        let (mut g, ours, theirs) = front();
+        let p0 = PlayerId(0);
+        let d = g.d;
+        g.players[p0].turn_active = true;
+        let (x, y) = (g.cities[theirs].x, g.cities[theirs].y);
+        let hills = [(x - 2, y + 2), (x + 2, y - 2)].map(|(x, y)| g.map.plot_xy(x, y).unwrap());
+        for q in hills {
+            g.map.plots[q].plot_type = PlotType::PLOT_HILLS;
+            g.plot_set_owner(q, None, false, false);
+        }
+        assert!(hills.iter().all(|q| cairn_sites(&g, p0).contains(q)));
+        crate::testkit::remove_guards(&mut g);
+        let u = g.player_init_unit(p0, d.t::<UnitType>("UNIT_CAIRN_GOLEM"), g.cities[ours].x, g.cities[ours].y, None, None);
+        cairn_golems(&mut g, p0);
+        assert_eq!(g.unit_plot(u), g.city_plot(ours), "the city's only defender");
+        g.player_init_unit(p0, d.t::<UnitType>("UNIT_WARRIOR"), g.cities[ours].x, g.cities[ours].y, None, None);
+        cairn_golems(&mut g, p0);
+        assert_ne!(g.unit_plot(u), g.city_plot(ours), "on its way");
+        g.map.plots[hills[0]].improvement_type = Some(d.t::<ImprovementType>("IMPROVEMENT_CAIRN"));
+        assert!(cairn_sites(&g, p0).is_empty(), "that city has its Cairn");
+    }
+
+    /// Only the enemies we know of are counted: not one our sight does not reach, not one its stealth
+    /// hides.
+    #[test]
+    fn enemies_we_do_not_see_are_not_counted() {
+        let (mut g, _, _) = front();
+        let (p0, d) = (PlayerId(0), g.d);
+        let team = g.players[p0].team;
+        let all = |g: &Game| foe_units(g, p0, |_| true);
+        let u = g.player_init_unit(PlayerId(1), d.t::<UnitType>("UNIT_WARRIOR"), 9, 5, None, None);
+        let q = g.unit_plot(u);
+        let seen = all(&g);
+        assert!(seen > 0 && g.plot_is_visible(q, team));
+        g.unit_set_has_promotion(u, d.t::<PromotionType>("PROMOTION_HIDDEN"), true);
+        assert_eq!(all(&g), seen - 1, "hidden");
+        g.unit_set_has_promotion(u, d.t::<PromotionType>("PROMOTION_HIDDEN"), false);
+        let far = g.map.plot_xy(17, 8).unwrap();
+        g.plot_set_revealed(far, team, false, false, None, false);
+        g.unit_set_xy(u, 17, 8, false);
+        assert!(!g.plot_is_visible(far, team));
+        assert_eq!(all(&g), seen - 1, "on land we never saw");
+    }
+
+    /// The Bastion in our city stands with the army gathered there, and joins no garrison.
+    #[test]
+    fn the_bastion_joins_the_army_and_not_the_garrison() {
+        for army in [false, true] {
+            let (mut g, _, _) = front();
+            let (p0, d) = (PlayerId(0), g.d);
+            let role = if army { UnitAIType::UNITAI_ATTACK } else { UnitAIType::UNITAI_CITY_DEFENSE };
+            let axes: Vec<UnitId> = (0..3).map(|_| g.player_init_unit(p0, d.t::<UnitType>("UNIT_AXEMAN"), 8, 5, Some(role), None)).collect();
+            let grp = g.units[axes[0]].group;
+            for &u in &axes[1..] {
+                g.unit_join_group(u, grp, false);
+            }
+            let bastion = g.player_init_unit(p0, d.t::<UnitType>("UNIT_BASTION"), 8, 5, None, None);
+            bastions(&mut g, p0);
+            assert_eq!(g.units[bastion].group == grp, army);
+        }
     }
 }

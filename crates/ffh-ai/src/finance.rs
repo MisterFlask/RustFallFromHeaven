@@ -195,10 +195,14 @@ pub(crate) fn civic_expenses_x100(g: &Game, p: PlayerId, civic: CivicType) -> i3
     cost
 }
 
+/// A civic's own upkeep, gold per turn (x100, inflated, as the rules inflate all costs).
+pub(crate) fn civic_upkeep_x100(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
+    g.player_get_single_civic_upkeep(p, Some(civic), true) * (100 + g.player_calculate_inflation_rate(p).max(0))
+}
+
 /// Gold per turn (x100, inflated) attributable to a civic, including its own upkeep.
 pub(crate) fn civic_cost_x100(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
-    let upkeep = g.player_get_single_civic_upkeep(p, Some(civic), true) * (100 + g.player_calculate_inflation_rate(p).max(0));
-    upkeep + civic_expenses_x100(g, p, civic)
+    civic_upkeep_x100(g, p, civic) + civic_expenses_x100(g, p, civic)
 }
 
 /// A structural deficit, outside the 10-turn civics cadence: is some civic cheaper
@@ -233,6 +237,22 @@ pub fn civics_due(g: &Game, p: PlayerId) -> bool {
         }
     }
     false
+}
+
+/// The commerce a hammer of city `c` is better turned into when its process could make gold or
+/// research alike. While the slider can still rise, gold is as good as research (it pays for a higher
+/// step); research once the slider is at its top and the empire, without the gold its cities' processes
+/// make (or their choice would turn with itself), loses none and has its reserve and what it saves for.
+pub(crate) fn process_commerce(g: &Game, c: CityId) -> CommerceType {
+    let p = g.cities[c].owner;
+    let pl = &g.players[p];
+    let (gold, research, culture) = (CommerceType::COMMERCE_GOLD, CommerceType::COMMERCE_RESEARCH, CommerceType::COMMERCE_CULTURE);
+    if g.player_is_commerce_flexible(p, research) && pl.commerce_percent[research.idx()] + pl.commerce_percent[culture.idx()] < 100 {
+        return gold;
+    }
+    let made: i32 = pl.cities.iter().filter_map(|&o| g.city_production_process(o).map(|pr| g.city_yield_rate(o, YieldType::YIELD_PRODUCTION) * g.d.processes[pr].production_to_commerce_modifier[gold.idx()])).sum();
+    let keep = crate::empire::treasury_reserve(g, p).max(crate::ext::gold_target(g, p));
+    if g.player_calculate_gold_rate(p) * 100 >= made && pl.gold >= keep { research } else { gold }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -311,18 +331,27 @@ pub fn economy_army_full(g: &Game, p: PlayerId) -> bool {
     economy_vassal(g, p) && g.player_vassal_field_soldiers(p) >= ECONOMY_FIELD_SOLDIERS
 }
 
+/// Has a war in preparation bankrupted `p`: research at nothing, and gold still lost every turn? (With
+/// these `diplomacy` begins to prepare none.)
+fn bankrupt(g: &Game, p: PlayerId) -> bool {
+    crate::production::financial_trouble(g, p) && crate::economy::spend_pct(g, p) == 0 && g.player_calculate_gold_rate(p) < 0
+}
+
 /// More Naval AI's disbanding (C++
 /// `CvPlayerAI::AI_doMilitary`): at peace, while costs take more than 60% of the commerce
 /// (`AI_isFinancialTrouble`: funded below 40%) and units cost gold, disband the military unit of
 /// least value ([`least_valued`]). Nothing else disbands military units for their upkeep, and
 /// nothing here reads the threats in sight: what was trained is kept and research pays for it;
 /// the build side keeps the army from growing past the need (docs/AI.md, "Finance"). A vassal under
-/// the Economy mandate also sheds its field soldiers beyond [`ECONOMY_FIELD_SOLDIERS`].
+/// the Economy mandate also sheds its field soldiers beyond [`ECONOMY_FIELD_SOLDIERS`]. While a war
+/// is prepared, only a [`bankrupt`] empire disbands, until it loses no more gold, and never the army
+/// the war needs (`diplomacy::army_needed_for_war`), which it would train again.
 pub fn disband_military(g: &mut Game, p: PlayerId) {
-    if g.player_is_barbarian(p) || at_war(g, p) || crate::ext::keeps_army(g, p) {
+    if g.player_is_barbarian(p) || crate::production::civ_enemies_at_war(g, p) || crate::ext::keeps_army(g, p) {
         return;
     }
     let team = g.players[p].team;
+    let preparing = crate::diplomacy::preparing_target(g, team);
     let mandate = g.team_is_a_vassal(team).then(|| g.teams[team].vassal_mandate);
     // Mobilized vassals hold their field armies during peace for an upcoming war.
     if mandate == Some(ffh_core::vassals::VassalMandate::Mobilize) {
@@ -330,6 +359,9 @@ pub fn disband_military(g: &mut Game, p: PlayerId) {
     }
     let trim_economy = economy_vassal(g, p);
     for _ in 0..g.players[p].units.len() {
+        if preparing.is_some_and(|t| !bankrupt(g, p) || crate::diplomacy::army_size(g, p) <= crate::diplomacy::army_needed_for_war(g, p, t)) {
+            break;
+        }
         let budget_tight = funded_percent(g, p) < 40 && g.player_calculate_unit_cost(p) > 0;
         let economy_excess = trim_economy && g.player_vassal_field_soldiers(p) > ECONOMY_FIELD_SOLDIERS;
         if !budget_tight && !economy_excess {
@@ -596,4 +628,43 @@ pub fn city_affordable(g: &Game, p: PlayerId) -> bool {
     let cost = (f.maintenance * 3 / 2 + f.civics / 2) * (100 + f.inflation.max(0)) / 100;
     let gain = f.commerce / 2 * (100 - f.target) / 100;
     f.gold_at_target * n + gain >= cost * (1 + settlers)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// While it prepares a war an empire disbands soldiers only once it is bankrupt, and never the army
+    /// the war needs.
+    #[test]
+    fn a_bankrupt_empire_sheds_the_army_its_war_does_not_need() {
+        let mut g = crate::testkit::one_landmass_game(4);
+        let (d, p, foe) = (g.d, PlayerId(0), PlayerId(1));
+        for x in [3, 7] {
+            g.player_init_city(p, x, 5, true, true);
+        }
+        g.player_init_city(foe, 15, 5, true, true);
+        g.players[p].base_free_units -= 30; // (so that each costs gold)
+        let (t, o) = (g.players[p].team, g.players[foe].team);
+        g.team_meet(t, o, false);
+        for _ in 0..40 {
+            g.player_init_unit(p, d.t::<UnitType>("UNIT_WARRIOR"), 5, 7, Some(UnitAIType::UNITAI_ATTACK), None);
+        }
+        g.teams[t].ai_war_plan[o] = Some(WarPlanType::WARPLAN_PREPARING_LIMITED);
+        assert_eq!(crate::diplomacy::preparing_target(&g, t), Some(o));
+        let army = |g: &Game| crate::diplomacy::army_size(g, p);
+        let needed = crate::diplomacy::army_needed_for_war(&g, p, o);
+        assert!(army(&g) > needed + 3 && funded_percent(&g, p) < 40, "{} for {needed}", army(&g));
+        g.players[p].gold_per_turn = -500;
+        g.player_set_commerce_percent(p, CommerceType::COMMERCE_RESEARCH, 60);
+        disband_military(&mut g, p);
+        assert_eq!(army(&g), 40, "research is not at nothing");
+        g.player_set_commerce_percent(p, CommerceType::COMMERCE_RESEARCH, 0);
+        disband_military(&mut g, p);
+        assert_eq!(army(&g), needed);
+        g.team_declare_war(t, o, false, None);
+        g.players[p].gold_per_turn = -900;
+        disband_military(&mut g, p);
+        assert_eq!(army(&g), needed, "none in a war");
+    }
 }

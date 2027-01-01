@@ -35,8 +35,12 @@ pub fn marginal_unit_cost_x100(g: &Game, p: PlayerId, military: bool) -> i32 {
 }
 
 /// `raw` gold a turn of unit support as player `p` pays it, x100: at the handicap's percentages
-/// (`Game::player_unit_cost_with_soldier_support`) and with inflation.
+/// (`Game::player_unit_cost_with_soldier_support`) and with inflation. Nothing while its army is free
+/// (the Infernals holding Carcosa).
 fn charged_x100(g: &Game, p: PlayerId, raw: i32) -> i32 {
+    if g.player_army_is_free(p) {
+        return 0;
+    }
     let mut cost = raw * 100;
     if let Some(level) = g.player_get_handicap_type(p) {
         cost = cost * g.d.handicaps[level].unit_cost_percent / 100;
