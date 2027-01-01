@@ -1,87 +1,13 @@
-// Music is off by default. When enabled, stream only the active recording or schedule the
-// chosen Web Audio score on the first user gesture. The title screen has its own recording.
+// Music is off by default. When enabled, stream only the active recording, from the
+// first user gesture on. The title screen has its own recording.
 // See docs/MUSIC.md. Failures must never prevent playing the game.
 
 import { createDeck, playlists, TITLE_TRACK } from "./music_tracks.js";
-import { PIECES, compile } from "./music_score.js";
-import { createOrchestra, settingsFor } from "./music_synth.js";
 
 const PREFS_KEY = "ffh.music";
-/** How far ahead of the clock notes are handed to the orchestra, and how often. The map can hold
- *  the page for a second or two (a new game's first frame): the music must already be scheduled. */
-const AHEAD = 4;
-const TICK_MS = 400;
 /** Seconds: the fade in at the start, the fade when the music is switched off or on. */
 const FADE_IN = 3;
 const FADE = 0.6;
-
-/** Hands out a looping piece's notes in windows of the context's time: `take(now, until)` gives,
- *  in order, the notes that start before `until`, with `t` in the context's seconds. A playing is
- *  followed by `gap` seconds of silence and the next one (`pass` counts them: music_score.js
- *  `compile`). When the page stalled and a note's time has passed, the music does not skip or
- *  bunch up: everything from that note on moves later by the time lost. */
-export class Conductor {
-  constructor(piece, { gap = piece.gap ?? 8, lead = 0.25 } = {}) {
-    this.piece = piece;
-    this.gap = gap;
-    this.lead = lead;
-    this.pass = 0;
-    this.origin = null;
-    this.score = null;
-    this.next = 0;
-  }
-
-  take(now, until) {
-    if (this.origin === null) {
-      this.origin = now + this.lead;
-      this.score = compile(this.piece, this.pass);
-    }
-    const out = [];
-    for (;;) {
-      if (this.next >= this.score.events.length) {
-        if (!this.score.events.length) break;
-        this.origin += this.score.seconds + this.gap;
-        this.pass += 1;
-        this.score = compile(this.piece, this.pass);
-        this.next = 0;
-        continue;
-      }
-      const e = this.score.events[this.next];
-      if (this.origin + e.t >= until) break;
-      if (this.origin + e.t < now + 0.02) this.origin += now + this.lead - (this.origin + e.t);
-      out.push({ ...e, t: this.origin + e.t });
-      this.next += 1;
-    }
-    return out;
-  }
-}
-
-/** One playing of a piece rendered to a buffer (an OfflineAudioContext: faster than real time and
- *  the same nodes as the page's): what the measurements read (tools/music-demo.mjs, docs/MUSIC.md).
- *  `only`: the voices to keep; `mix`: other levels than the piece's own; `hall`: another level for
- *  the hall (0: the dry sound alone). */
-export async function renderPiece(piece, { sampleRate = 44100, pass = 0, tail = 7, only = null, mix, hall } = {}) {
-  const score = compile(piece, pass);
-  const total = score.seconds + tail;
-  const ctx = new OfflineAudioContext(2, Math.ceil(total * sampleRate), sampleRate);
-  const orchestra = createOrchestra(ctx, { ...settingsFor(piece), ...(mix ? { mix } : {}), ...(hall !== undefined ? { hall } : {}) });
-  const events = score.events.filter((e) => !only || only.includes(e.voice));
-  const lead = 0.1;
-  const step = 2;
-  let next = 0;
-  // Notes are handed over a window at a time, as the page does it, so the graph stays small.
-  const fill = (until) => {
-    for (; next < events.length && events[next].t + lead < until; next++) orchestra.play({ ...events[next], t: events[next].t + lead });
-  };
-  fill(step + 1);
-  for (let t = step; t < total; t += step) {
-    ctx.suspend(t).then(() => {
-      fill(t + step + 1);
-      ctx.resume();
-    });
-  }
-  return ctx.startRendering();
-}
 
 // ---------------------------------------------------------------------------------------------
 // The player
@@ -101,20 +27,18 @@ const state = {
   deck: null,
   piece: DEFAULT_PIECE,
   ctx: null,
+  /** The recording at hand; null before the first gesture and after a recording failed. */
   player: null,
-  conductor: null,
-  timer: null,
   /** A timer that suspends the context once the fade out is over. */
   resting: null,
-  /** A timer that lets the old orchestra go and starts the chosen piece once the old one has
-   *  faded (`setPiece`). While it runs nothing is scheduled and nothing fades. */
+  /** A timer that lets the old recording go and starts the chosen piece once the old one has
+   *  faded (`setPiece`). While it runs nothing else fades. */
   swap: null,
   inited: false,
   error: null,
 };
 
-const choices = [...playlists, ...Object.values(PIECES)];
-const isPiece = (id) => choices.some((p) => p.id === id);
+const isPiece = (id) => playlists.some((p) => p.id === id);
 
 function loadPrefs() {
   try {
@@ -136,41 +60,34 @@ function savePrefs() {
   }
 }
 
-/** On a media failure use the local score without changing the player's preference.
- *  Never walk through the rest of the playlist trying to find a working URL. */
-function startPiece(fallback = false) {
-  const list = state.title ? [TITLE_TRACK] : playlists.find((p) => p.id === state.piece)?.tracks;
-  if (list && !fallback) {
-    try {
-      state.deck ??= createDeck(state.ctx);
-      const advance = list.length === 1 ? null : () => {
-        if (state.swap) return;
-        state.index = (state.index + 1) % list.length;
-        swapNow();
-      };
-      state.player = state.deck.select(list[state.title ? 0 : state.index], advance, () => swapNow(true));
-    } catch {
-      // No HTML media support: the synthesized pieces still work.
-    }
-  }
-  if (!state.player) {
-    const piece = list ? PIECES.vigil : PIECES[state.piece];
-    state.player = createOrchestra(state.ctx, settingsFor(piece));
-    state.conductor = new Conductor(piece);
-  }
+/** Hands the chosen recording to the deck. Its URL is requested when it is resumed. */
+function startPiece() {
+  const list = state.title ? [TITLE_TRACK] : playlists.find((p) => p.id === state.piece).tracks;
+  state.deck ??= createDeck(state.ctx);
+  const advance = list.length === 1 ? null : () => {
+    if (state.swap) return;
+    state.index = (state.index + 1) % list.length;
+    swapNow();
+  };
+  state.player = state.deck.select(list[state.title ? 0 : state.index], advance, drop);
   state.player.out.gain.value = 0;
 }
 
-function swapNow(fallback = false) {
+/** A recording that cannot be played leaves silence, not a walk through the rest of the playlist
+ *  looking for a working URL. It is tried again when the player switches the music on or chooses
+ *  another piece, when the title screen comes or goes, and on a return to the tab; not on every
+ *  click. */
+function drop() {
+  state.player?.close();
+  state.player = null;
+}
+
+function swapNow() {
   try {
     state.swap = null;
-    clearInterval(state.timer);
-    state.timer = null;
-    state.player?.close();
-    state.player = null;
-    state.conductor = null;
+    drop();
     if (!state.ctx) return;
-    startPiece(fallback);
+    startPiece();
     if (state.on && state.ctx.state === "running" && !state.resting && !globalThis.document?.hidden) {
       sound(FADE);
     }
@@ -183,7 +100,7 @@ function changeMusic() {
   try {
     if (!state.ctx) return;
     clearTimeout(state.swap);
-    if (state.on && state.ctx.state === "running" && !state.resting && !globalThis.document?.hidden) {
+    if (state.player && state.on && state.ctx.state === "running" && !state.resting && !globalThis.document?.hidden) {
       ramp(state.player.out.gain, 0, SWAP_FADE);
       state.swap = setTimeout(swapNow, SWAP_FADE * 1000);
     } else {
@@ -197,25 +114,12 @@ function changeMusic() {
 /** The volume as a gain: the slider's middle should sound like half. */
 const gainOf = (volume) => volume * volume;
 
-function tick() {
-  try {
-    const { ctx, player, conductor } = state;
-    if (!ctx || ctx.state !== "running" || state.swap || !conductor) return;
-    const now = ctx.currentTime;
-    for (const e of conductor.take(now, now + AHEAD)) player.play(e);
-  } catch (e) {
-    fail(e);
-  }
-}
-
 /** A context's suspend, resume and close answer with promises: one refused is no one's error. */
 const quiet = () => {};
 
 function fail(e) {
   state.error = e;
   console.warn("music: stopped:", e);
-  clearInterval(state.timer);
-  state.timer = null;
   clearTimeout(state.swap);
   state.swap = null;
   try {
@@ -248,12 +152,7 @@ function ramp(g, level, seconds) {
 function sound(fade) {
   if (state.swap) return;
   fadeTo(gainOf(state.volume), fade);
-  if (state.conductor) {
-    if (!state.timer) state.timer = setInterval(tick, TICK_MS);
-    tick();
-  } else {
-    state.player.resume();
-  }
+  state.player.resume();
 }
 
 /** Starts or resumes on a gesture, or when returning to a previously activated tab. */
@@ -264,8 +163,8 @@ function play() {
   const first = !state.ctx;
   if (first) {
     state.ctx = new AudioCtx({ latencyHint: "playback" });
-    startPiece();
   }
+  if (!state.player) startPiece();
   state.ctx.resume().catch(quiet);
   sound(first ? FADE_IN : FADE);
 }
@@ -277,9 +176,7 @@ function rest() {
   clearTimeout(state.resting);
   state.resting = setTimeout(() => {
     state.resting = null;
-    clearInterval(state.timer);
-    state.timer = null;
-    state.player?.pause?.();
+    state.player?.pause();
     state.ctx?.suspend().catch(quiet);
   }, FADE * 1000 + 100);
 }
@@ -292,7 +189,8 @@ function allowed() {
 function onGesture() {
   try {
     if (!state.on || !allowed() || globalThis.document?.hidden) return;
-    if (state.ctx?.state === "running" && (state.timer || state.player?.paused === false)) return;
+    if (state.ctx && !state.player) return; // The recording failed (`drop`).
+    if (state.ctx?.state === "running" && state.player?.paused === false) return;
     play();
   } catch (e) {
     fail(e);
@@ -303,9 +201,7 @@ function onVisibility() {
   try {
     if (!state.ctx) return;
     if (globalThis.document.hidden) {
-      clearInterval(state.timer);
-      state.timer = null;
-      state.player?.pause?.();
+      state.player?.pause();
       state.ctx.suspend().catch(quiet);
     } else if (state.on) {
       play();
@@ -331,7 +227,7 @@ export const music = {
   },
   /** Whether it is sounding now. */
   get playing() {
-    return !!state.ctx && state.ctx.state === "running" && !state.resting;
+    return !!state.player && state.ctx?.state === "running" && !state.resting;
   },
 
   /** Reads the remembered choice and waits for the first key or click (main.js, once). */
@@ -368,7 +264,7 @@ export const music = {
     return state.piece;
   },
   get pieces() {
-    return choices.map(({ id, title, style }) => ({ id, title, style: style ?? "" }));
+    return playlists.map(({ id, title }) => ({ id, title }));
   },
 
   setPiece(id) {

@@ -74,4 +74,20 @@ test("no recording until a gesture and only the current one, including after a s
   music.setOn(true);
   assert.equal(loaded.at(-1), "morn-came-and-went.webm");
   assert.equal(music.piece, "after-the-drums-of-time");
+  // A recording that fails: silence, no request per click, and another try on the next choice.
+  audio.onerror();
+  assert.equal(music.playing, false);
+  const before = loaded.length;
+  listeners.keydown();
+  listeners.pointerup();
+  assert.equal(loaded.length, before, "no retry on a click");
+  music.setVolume(0.4);
+  music.setTitle(false);
+  assert.equal(loaded.at(-1), "after-the-drums-of-time.webm");
+  assert.equal(music.playing, true);
+  audio.onerror();
+  music.setOn(false);
+  music.setOn(true);
+  assert.equal(loaded.length, before + 2, "switching the music on tries again");
+  assert.equal(music.available, true);
 });

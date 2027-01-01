@@ -1056,8 +1056,8 @@ by this browser: "Battles fought against you": Watch, the default, Report, or Tu
 renderer: HD-2D, the default, or flat; where the HD-2D map cannot run, a line says that the
 isometric map is drawn in its place, and why), **Screen** (on a phone only; below) and
 **Sound**. Music is off until you enable it. The browser remembers the switch, volume and
-in-game selection. Choose the electro swing mix, instrumentals only, a single recording or
-a synthesized piece. The title screen has its own music. Browsers without Web Audio show
+in-game selection. Choose the electro swing mix, instrumentals only or a single recording.
+The title screen has its own music. Browsers without Web Audio show
 disabled controls. See [Music](MUSIC.md). Options ends with **Debug tools…**, the only way
 to the Tools dialog.
 
