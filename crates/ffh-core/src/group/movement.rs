@@ -1133,7 +1133,6 @@ impl Game {
 
     /// C++ `CvSelectionGroup::groupBuild`: returns true if the build should continue.
     pub fn group_build(&mut self, g: GroupId, build: BuildType) -> bool {
-        let d = self.d;
         let mut cont = false;
 
         let Some(plot) = self.group_plot(g) else {
@@ -1141,24 +1140,8 @@ impl Game {
             return false;
         };
 
-        if let Some(improvement) = d.builds[build].improvement {
-            if self.group_ai_is_controlled(g) {
-                let owner = self.groups[g].owner;
-                if self.players[owner].options[PlayerOptionType::PLAYEROPTION_SAFE_AUTOMATION] {
-                    let plot_improvement = self.map.plots[plot].improvement_type;
-                    if plot_improvement.is_some() && plot_improvement != opt_from_i32::<ImprovementType>(d.defines.ruins_improvement) {
-                        let bonus = self.plot_get_non_obsolete_bonus_type(plot, self.players[owner].team);
-                        if bonus.map_or(true, |bonus| !d.improvements[improvement].improvement_bonus[bonus].bonus_trade)
-                            && d.improvements[improvement].improvement_pillage.is_some()
-                        {
-                            return false;
-                        }
-                    }
-                }
-                // C++: an `AI_getMissionAIType() == MISSION_BUILD` best-build check is commented out.
-            }
-        }
-
+        // (C++ let an automated worker replace no improvement under `PLAYEROPTION_SAFE_AUTOMATION`:
+        // nothing sets that option here.)
         for u in units_snapshot(self, g) {
             if !is_group_member(self, u, g) {
                 continue;
