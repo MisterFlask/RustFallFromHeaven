@@ -1467,8 +1467,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
         }
     }
     if let Some(r) = g.player_get_state_religion(p) {
-        let missing = pl.cities.iter().filter(|&&cc| !g.cities[cc].has_religion[r]).count() as i32;
-        if missing > 0 && missionaries_of(g, p, r) == 0 {
+        if missionaries_of(g, p, r) == 0 && !cities_to_convert(g, c, r).is_empty() {
             if let Some(u) = best_missionary(g, c, r) {
                 return Some((Choice::Train(u, UnitAIType::UNITAI_MISSIONARY), "missionary"));
             }
@@ -1497,15 +1496,16 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
             return Some((Choice::Train(u, UnitAIType::UNITAI_ATTACK), "elite"));
         }
     }
-    // 12. Convert production to research (else gold).
-    let mut best_process: Option<(ProcessType, i32)> = None;
+    // 12. Convert production to research or gold, on a tie what the empire needs.
+    let needed = crate::finance::process_commerce(g, c);
+    let mut best_process: Option<(ProcessType, (i32, bool))> = None;
     for pr in d.processes.keys() {
         if !g.city_can_maintain(c, pr, false) {
             continue;
         }
         let m = &d.processes[pr].production_to_commerce_modifier;
         let v = m[CommerceType::COMMERCE_RESEARCH.idx()] * 2 + m[CommerceType::COMMERCE_GOLD.idx()] * 2 + m[CommerceType::COMMERCE_CULTURE.idx()];
-        let v = v + crate::ext::process_terms(g, c, pr); // Muster (docs/CARDS.md)
+        let v = (v + crate::ext::process_terms(g, c, pr), m[needed.idx()] > 0); // Muster (docs/CARDS.md)
         if best_process.map_or(true, |(_, s)| v > s) {
             best_process = Some((pr, v));
         }
@@ -1968,7 +1968,8 @@ pub(crate) fn enabler_building(g: &Game, c: CityId, threat: i32) -> Option<Build
         let info = &d.units[u];
         let Some(b) = unit_building(d, civ, info) else { continue };
         let Some(bc) = d.buildings[b].building_class_type else { continue };
-        if info.domain_type != Some(DomainType::DOMAIN_LAND) || g.city_is_has_building_class(c, bc) {
+        // (A unit with a least level comes by upgrade only: no city trains it.)
+        if info.domain_type != Some(DomainType::DOMAIN_LAND) || info.min_level > 0 || g.city_is_has_building_class(c, bc) {
             continue;
         }
         if !g.city_offers_unit(c, u) || !g.player_offers_unit(p, u) || !g.player_can_train(p, u, false, false, false) {
@@ -1993,9 +1994,10 @@ pub(crate) fn enabler_building(g: &Game, c: CityId, threat: i32) -> Option<Build
             continue;
         }
         let cost = info.production_cost as i64;
-        let gain = if role_ok(d, info, Role::Defense) { better(type_city_defense(d, info), cost, cur_def) } else { 0 }
-            .max(if role_ok(d, info, Role::Attack) { better(attack_role_power(d, u), cost, cur_att) } else { 0 })
-            .max(if role_ok(d, info, Role::CityAttack) { better(city_attack_role_power(d, u), cost, cur_city) } else { 0 });
+        let ok = |role: Role| role_ok(d, info, role) && (!harms_its_city(g, c, u) || may_harm(g, c, role));
+        let gain = if ok(Role::Defense) { better(type_city_defense(d, info), cost, cur_def) } else { 0 }
+            .max(if ok(Role::Attack) { better(attack_role_power(d, u), cost, cur_att) } else { 0 })
+            .max(if ok(Role::CityAttack) { better(city_attack_role_power(d, u), cost, cur_city) } else { 0 });
         if gain < 133 {
             continue;
         }
@@ -2354,6 +2356,22 @@ fn abroad_targets(g: &Game, p: PlayerId, c: CityId, r: ReligionType) -> bool {
     })
 }
 
+/// The cities of `c`'s owner a missionary of `r` from `c` converts (`units::missionary`): no outpost,
+/// without `r`, on `c`'s landmass within 15 plots; none where our cities drop `r`.
+pub(crate) fn cities_to_convert(g: &Game, c: CityId, r: ReligionType) -> Vec<CityId> {
+    let p = g.cities[c].owner;
+    if g.player_cities_drop_religion(p, r) {
+        return Vec::new();
+    }
+    let area = g.map.plots[g.city_plot(c)].area;
+    let (x, y) = (g.cities[c].x, g.cities[c].y);
+    let wants = |&o: &CityId| {
+        let city = &g.cities[o];
+        !city.has_religion[r] && !city.outpost && g.map.plots[g.city_plot(o)].area == area && g.plot_distance(x, y, city.x, city.y) <= 15
+    };
+    g.players[p].cities.iter().copied().filter(wants).collect()
+}
+
 /// The missionary city `c` trains for the city of ours without the state religion that gains most by
 /// it, on its landmass within 15 plots, and his score as a building's (value per turn of
 /// production, step 9 of `decide`). `None` while one of ours lives or is in training. The city
@@ -2365,17 +2383,7 @@ fn missionary_home(g: &Game, c: CityId) -> Option<(UnitType, i32)> {
     let d = g.d;
     let p = g.cities[c].owner;
     let r = g.player_get_state_religion(p)?;
-    let area = g.map.plots[g.city_plot(c)].area;
-    let (x, y) = (g.cities[c].x, g.cities[c].y);
-    let without: Vec<CityId> = g.players[p]
-        .cities
-        .iter()
-        .copied()
-        .filter(|&o| {
-            let city = &g.cities[o];
-            !city.has_religion[r] && !city.outpost && g.map.plots[g.city_plot(o)].area == area && g.plot_distance(x, y, city.x, city.y) <= 15
-        })
-        .collect();
+    let without = cities_to_convert(g, c, r);
     if without.is_empty() || missionaries_of(g, p, r) > 0 {
         return None;
     }
@@ -4053,5 +4061,76 @@ mod tests {
         assert_eq!(best_unit(&g, c, Role::Attack), Some(d.t::<UnitType>("UNIT_HUNTER")));
         all_but_built(&mut g, c, yard);
         assert_eq!(enabler_building(&g, c, 1), Some(yard));
+    }
+
+    /// The temple that opens the Beast of Agares is no better soldiers in a capital, which never trains
+    /// one; in another city it is, and in an Infernal one.
+    #[test]
+    fn no_temple_for_the_beast_a_city_will_not_train() {
+        let mut g = crate::testkit::one_landmass_game_with(46, &["CIVILIZATION_SHEAIM"]);
+        let (d, p) = (g.d, PlayerId(0));
+        let (veil, temple) = (d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL"), d.t::<BuildingType>("BUILDING_TEMPLE_OF_THE_VEIL"));
+        g.team_set_has_tech(g.players[p].team, d.t::<TechType>("TECH_MALEVOLENT_DESIGNS"), true, Some(p), false, false);
+        g.team_set_has_tech(g.players[p].team, d.t::<TechType>("TECH_CORRUPTION_OF_SPIRIT"), true, Some(p), false, false);
+        let capital = g.player_init_city(p, 4, 5, true, true);
+        let other = g.player_init_city(p, 12, 5, true, true);
+        g.players[p].last_state_religion = Some(veil);
+        for c in [capital, other] {
+            g.city_set_population(c, 8);
+            g.city_set_has_religion(c, veil, true, false, false);
+            all_but_built(&mut g, c, temple);
+            assert!(g.city_can_construct(c, temple, false, false, false));
+        }
+        // (Under a threat only a quick build counts.)
+        assert_ne!(enabler_building(&g, capital, 1), Some(temple));
+        assert_eq!(enabler_building(&g, other, 1), Some(temple));
+        g.players[p].assimilation = true;
+        g.cities[capital].civ = Some(d.t::<CivilizationType>("CIVILIZATION_INFERNAL"));
+        assert!(!harms_its_city(&g, capital, d.t("UNIT_BEAST_OF_AGARES")));
+    }
+
+    /// A unit that comes by upgrade only (the Immortal, level 6) is no reason for a Training Yard: a city
+    /// that trains its Axemen through another city's yard (Aristocracy) wants none of its own for it; one
+    /// without Axemen does want the yard.
+    #[test]
+    fn no_facility_for_a_unit_that_comes_by_upgrade() {
+        let mut g = crate::testkit::one_landmass_game_with(33, &["CIVILIZATION_BANNOR"]);
+        let (d, p) = (g.d, PlayerId(0));
+        let (yard, axeman) = (d.t::<BuildingType>("BUILDING_TRAINING_YARD"), d.t::<UnitType>("UNIT_AXEMAN"));
+        let home = g.player_init_city(p, 4, 5, true, true);
+        let c = g.player_init_city(p, 8, 5, true, true);
+        g.city_set_num_real_building(home, yard, 1);
+        for t in ["TECH_BRONZE_WORKING", "TECH_DIVINE_ESSENCE"] {
+            g.team_set_has_tech(g.players[p].team, d.t::<TechType>(t), true, Some(p), false, false);
+        }
+        all_but_built(&mut g, c, yard);
+        assert!(g.city_can_construct(c, yard, false, false, false) && g.player_can_train(p, d.t("UNIT_IMMORTAL"), false, false, false));
+        assert_eq!(enabler_building(&g, c, 1), Some(yard), "for the Axeman");
+        g.players[p].civics[d.t::<CivicOptionType>("CIVICOPTION_GOVERNMENT")] = Some(d.t("CIVIC_ARISTOCRACY"));
+        for x in 4..=8 {
+            let q = g.map.plot_xy(x, 5).unwrap();
+            g.plot_set_route_type(q, Some(d.t("ROUTE_ROAD")), true);
+        }
+        assert_eq!(g.city_training_source(c, axeman), Some(home));
+        assert_eq!(enabler_building(&g, c, 1), None);
+    }
+
+    /// A missionary is trained for a city of ours he can walk to only, however far on our landmass: not
+    /// for one overseas, an outpost, or a religion our cities drop.
+    #[test]
+    fn missionaries_are_for_the_cities_they_reach() {
+        let mut g = crate::testkit::two_landmass_game_with(43, &["CIVILIZATION_BANNOR"]);
+        let (d, p) = (g.d, PlayerId(0));
+        let c = g.player_init_city(p, 3, 5, true, true);
+        let overseas = g.player_init_city(p, 14, 5, true, true);
+        let order = d.t::<ReligionType>("RELIGION_THE_ORDER");
+        g.city_set_has_religion(c, order, true, false, false);
+        assert!(!g.cities[overseas].has_religion[order]);
+        assert!(cities_to_convert(&g, c, order).is_empty(), "overseas");
+        let near = g.player_init_city(p, 8, 5, true, true);
+        g.city_set_has_religion(near, order, false, false, false);
+        assert_eq!(cities_to_convert(&g, c, order), [near]);
+        g.cities[near].outpost = true;
+        assert!(cities_to_convert(&g, c, order).is_empty(), "an outpost");
     }
 }

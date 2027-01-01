@@ -1928,12 +1928,16 @@ pub(crate) fn abroad_city(g: &Game, p: PlayerId, c: CityId, r: ReligionType) -> 
     !g.player_is_no_non_state_religion_spread(owner) || g.player_get_state_religion(owner) == Some(r)
 }
 
+/// The turns a missionary travels at most to a city of ours: one is trained for any on the landmass
+/// within 15 plots (`production::cities_to_convert`), most of a move a turn over rough ground.
+const MISSIONARY_TURNS: i32 = 25;
+
 pub(crate) fn missionary(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     let p = v.p;
     let ut = g.units[u].unit_type;
     let religions: Vec<ReligionType> = g.d.units[ut].religion_spreads.iter_enumerated().filter(|(_, &n)| n > 0).map(|(r, _)| r).collect();
     let abroad = abroad_religion(g, p).filter(|r| religions.contains(r));
-    let reach = v.flood.run(g, u, if abroad.is_some() { 15 } else { 10 }, false);
+    let reach = v.flood.run(g, u, MISSIONARY_TURNS, false);
     // Our own cities first (score 1000+), then foreign cities without a religion (an almost sure
     // spread: the chance rises with every religion a city lacks), then the rest.
     // Of each the best that he has a way to.
@@ -1948,8 +1952,10 @@ pub(crate) fn missionary(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
             continue;
         }
         let Some(&rel) = religions.iter().find(|&&rel| !g.cities[c].has_religion[rel]) else { continue };
-        let Some(r) = reach.iter().find(|r| r.plot == cp && r.turns <= 10) else { continue };
-        found.push((1000 + g.cities[c].population * 10 - r.turns * 5, cp, rel));
+        let Some(r) = reach.iter().find(|r| r.plot == cp) else { continue };
+        // (An outpost only where no city is left: none is trained for it, `production::cities_to_convert`.)
+        let base = if g.cities[c].outpost { 500 } else { 1000 };
+        found.push((base + g.cities[c].population * 10 - r.turns * 5, cp, rel));
     }
     let mut best = best_of(g, found).map(|(q, rel, flags)| (q, rel, flags, false));
     if let Some(rel) = abroad.filter(|_| best.is_none()) {
@@ -1963,7 +1969,7 @@ pub(crate) fn missionary(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
                 if v.is_claimed(cp) || !abroad_city(g, p, c, rel) || !g.unit_can_spread(u, cp, Some(rel), false) {
                     continue;
                 }
-                let Some(r) = reach.iter().find(|r| r.plot == cp) else { continue };
+                let Some(r) = reach.iter().find(|r| r.plot == cp && r.turns <= 15) else { continue };
                 let none = g.city_religion_count(c) == 0;
                 let score = if none { 500 } else { 0 } + g.cities[c].population * 10 - r.turns * 5;
                 found.push((score, cp, rel));
@@ -3333,5 +3339,28 @@ mod tests {
         upkeep(&mut g, ship);
         assert!(g.units.contains(ship) && g.units[ship].unit_type == frigate);
         assert!(!g.players[us].units.iter().any(|&u| g.units[u].unit_type == airship));
+    }
+
+    /// A missionary sets out for a city of ours 12 plots away without a road, which production trains him
+    /// for, and for a city before an outpost.
+    #[test]
+    fn a_missionary_sets_out_for_a_far_city() {
+        let d = ffh_data::global();
+        let us = PlayerId(0);
+        let order = d.t::<ReligionType>("RELIGION_THE_ORDER");
+        let mut g = crate::testkit::one_landmass_game_with(41, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+        let home = g.player_init_city(us, 3, 5, true, true);
+        let far = g.player_init_city(us, 16, 5, true, true);
+        let outpost = g.player_init_city(us, 6, 8, true, true);
+        g.cities[outpost].outpost = true;
+        g.city_set_has_religion(home, order, true, false, false);
+        assert_eq!(crate::production::cities_to_convert(&g, home, order), [far]);
+        g.players[us].turn_active = true;
+        let u = g.player_init_unit(us, d.t::<UnitType>("UNIT_DISCIPLE_THE_ORDER"), 3, 5, Some(UnitAIType::UNITAI_MISSIONARY), None);
+        let grp = g.units[u].group.unwrap();
+        let mut v = View::new(&g, us);
+        missionary(&mut g, &mut v, grp, u);
+        assert!(v.is_claimed(g.city_plot(far)));
+        assert!(g.units[u].x > 3, "on his way");
     }
 }
