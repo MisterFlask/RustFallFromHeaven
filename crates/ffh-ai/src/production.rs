@@ -4088,24 +4088,30 @@ mod tests {
         assert!(!harms_its_city(&g, capital, d.t("UNIT_BEAST_OF_AGARES")));
     }
 
-    /// A unit that comes by upgrade only (the Immortal, level 6) is no reason for a Training Yard; the
-    /// Axeman is.
+    /// A unit that comes by upgrade only (the Immortal, level 6) is no reason for a Training Yard: a city
+    /// that trains its Axemen through another city's yard (Aristocracy) wants none of its own for it; one
+    /// without Axemen does want the yard.
     #[test]
     fn no_facility_for_a_unit_that_comes_by_upgrade() {
-        let yard = ffh_data::global().t::<BuildingType>("BUILDING_TRAINING_YARD");
-        for (tech, wants) in [("TECH_DIVINE_ESSENCE", None), ("TECH_BRONZE_WORKING", Some(yard))] {
-            let (mut g, c) = training_city(&[tech], &[]);
-            all_but_built(&mut g, c, yard);
-            // (The yard may be built without the Axeman's tech: its building prerequisites aside.)
-            let (d, p) = (g.d, PlayerId(0));
-            for t in d.buildings[yard].prereq_and_tech.into_iter().chain(d.buildings[yard].prereq_and_techs.iter().flatten().copied()) {
-                g.team_set_has_tech(g.players[p].team, t, true, Some(p), false, false);
-            }
-            assert!(g.city_can_construct(c, yard, false, false, false), "{tech}");
-            if d.units[d.t::<UnitType>("UNIT_AXEMAN")].prereq_and_tech.is_some_and(|t| g.team_is_has_tech(g.players[p].team, Some(t))) == wants.is_some() {
-                assert_eq!(enabler_building(&g, c, 1), wants, "{tech}");
-            }
+        let mut g = crate::testkit::one_landmass_game_with(33, &["CIVILIZATION_BANNOR"]);
+        let (d, p) = (g.d, PlayerId(0));
+        let (yard, axeman) = (d.t::<BuildingType>("BUILDING_TRAINING_YARD"), d.t::<UnitType>("UNIT_AXEMAN"));
+        let home = g.player_init_city(p, 4, 5, true, true);
+        let c = g.player_init_city(p, 8, 5, true, true);
+        g.city_set_num_real_building(home, yard, 1);
+        for t in ["TECH_BRONZE_WORKING", "TECH_DIVINE_ESSENCE"] {
+            g.team_set_has_tech(g.players[p].team, d.t::<TechType>(t), true, Some(p), false, false);
         }
+        all_but_built(&mut g, c, yard);
+        assert!(g.city_can_construct(c, yard, false, false, false) && g.player_can_train(p, d.t("UNIT_IMMORTAL"), false, false, false));
+        assert_eq!(enabler_building(&g, c, 1), Some(yard), "for the Axeman");
+        g.players[p].civics[d.t::<CivicOptionType>("CIVICOPTION_GOVERNMENT")] = Some(d.t("CIVIC_ARISTOCRACY"));
+        for x in 4..=8 {
+            let q = g.map.plot_xy(x, 5).unwrap();
+            g.plot_set_route_type(q, Some(d.t("ROUTE_ROAD")), true);
+        }
+        assert_eq!(g.city_training_source(c, axeman), Some(home));
+        assert_eq!(enabler_building(&g, c, 1), None);
     }
 
     /// A missionary is trained for a city of ours he can walk to only, however far on our landmass: not

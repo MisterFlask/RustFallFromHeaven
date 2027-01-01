@@ -1022,7 +1022,7 @@ mod tests {
         g.setup.game_turn = 400;
         g.elapsed_game_turns = 400;
         let c = g.players[p].cities[0];
-        g.city_set_population(c, 20);
+        g.city_set_population(c, 100); // (enough citizens that the civics cost gold)
         g.players[p].gold_per_turn = 5000; // (the weight of gold stays the same)
         g.players[p].inflation_modifier = 1000;
         let values = |g: &Game| d.civics.keys().map(|k| (civic_value(g, p, k), crate::finance::civic_cost_x100(g, p, k), civic_gold_weight(g, p, is_derived(d, k)))).collect::<Vec<_>>();
@@ -1030,6 +1030,7 @@ mod tests {
         assert!(g.player_calculate_inflation_rate(p) >= 50, "{}", g.player_calculate_inflation_rate(p));
         g.players[p].inflation_modifier = -1000;
         assert_eq!(g.player_calculate_inflation_rate(p), 0);
+        assert!(d.civics.keys().any(|k| g.player_get_single_civic_upkeep(p, Some(k), true) > 0));
         let mut dearer = 0;
         for (k, ((v, cost, w), (v0, cost0, w0))) in d.civics.keys().zip(inflated.into_iter().zip(values(&g))) {
             assert_eq!(w, w0);

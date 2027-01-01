@@ -1766,6 +1766,9 @@ pub(crate) mod tests {
         let plan = &mut g.players[p].grand_plan;
         (plan.step, plan.target, plan.unit, plan.goal, plan.since, plan.until) = (Step::Spike, Some(theirs), Some(d.t("UNIT_CATAPULT")), 2, 69, 200);
         let (archery, construction) = (d.t::<TechType>("TECH_ARCHERY"), d.t::<TechType>("TECH_CONSTRUCTION"));
+        // (A beaker short of it, and Archery far off: what a tech is worth is divided by its turns.)
+        g.team_set_research_progress(team, archery, -5000, p);
+        g.team_set_research_progress(team, construction, g.team_get_research_cost(team, construction) - 1, p);
         let ctx = make_ctx(&g, p);
         assert!(ctx.siege_want);
         assert!(crate::grand_plan::techs(&g, p).contains(&construction));
