@@ -1252,28 +1252,15 @@ fn explore(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     if !alive(g, grp) || !g.units.contains(u) {
         return;
     }
-    // One turn at a time, ending where no enemy we see can reach: a multi-turn move gets no orders
-    // until it ends, and explorers walked on into the animals the first steps revealed (nearly
-    // every scout died, most a few turns out). A goal with a safe way to it comes before a better
-    // one without, a far one too; with none, as near the best goal as is safe.
-    let bound = safe_goal(g, v, u).or_else(|| {
-        let plot = explore_target(g, v, u)?;
-        Some((plot, safe_step(g, v, grp, u, plot)))
-    });
-    match bound {
+    match explore_step(g, v, grp, u) {
         Some((plot, step)) => {
             v.claimed.push(plot);
-            move_to(g, grp, step, 0);
-            if alive(g, grp) && !g.groups[grp].mission_queue.is_empty() && !g.group_ready_to_move(grp, false) {
-                g.group_clear_mission_queue(grp);
-            }
-            if alive(g, grp) && g.group_ready_to_move(grp, false) {
-                skip(g, grp);
-            }
+            explore_move(g, grp, step);
         }
-        None if g.game_turn() < 150 && home_unexplored(g, v.p) => {
-            // Nothing safe in reach today, but the land is not known yet: wait in a city
-            // rather than become an army unit (production would only train another explorer).
+        None if g.game_turn() < 150 && home_unexplored(g, v.p) || crate::raid_wars::kept_off(g, v.p, grp) => {
+            // Nothing safe in reach today, but the land is not known yet (or a raid war closes
+            // some of it for a while): wait in a city rather than become an army unit
+            // (production would only train another explorer).
             let here = g.unit_plot(u);
             if g.map.plots[here].plot_city.is_none() {
                 walk_to_a_city(g, grp, here);
@@ -1292,11 +1279,40 @@ fn explore(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     }
 }
 
+/// Where land explorer `u` (group `grp`) is bound for, and where it ends this turn. One turn at a
+/// time, ending where no enemy we see can reach: a multi-turn move gets no orders until it ends, and
+/// explorers walked on into the animals the first steps revealed (nearly every scout died, most a few
+/// turns out). A goal with a safe way to it comes before a better one without, a far one too
+/// ([`safe_goal`]); with none, as near the best goal as is safe ([`safe_step`]).
+pub(crate) fn explore_step(g: &Game, v: &mut View, grp: GroupId, u: UnitId) -> Option<(PlotIdx, PlotIdx)> {
+    safe_goal(g, v, u).or_else(|| {
+        let plot = explore_target(g, v, u)?;
+        Some((plot, safe_step(g, v, grp, u, plot)))
+    })
+}
+
+/// The explorer moves to `step` ([`explore_step`]) and is asked again next turn.
+pub(crate) fn explore_move(g: &mut Game, grp: GroupId, step: PlotIdx) {
+    move_to(g, grp, step, 0);
+    end_move(g, grp);
+}
+
+/// Ends the turn of a group just sent somewhere, with no orders left for the next one.
+pub(crate) fn end_move(g: &mut Game, grp: GroupId) {
+    if alive(g, grp) && !g.groups[grp].mission_queue.is_empty() && !g.group_ready_to_move(grp, false) {
+        g.group_clear_mission_queue(grp);
+    }
+    if alive(g, grp) && g.group_ready_to_move(grp, false) {
+        skip(g, grp);
+    }
+}
+
 /// Where an explorer bound for `target` ends this turn: the target if it gets there today, else
 /// where the way there ends today when no enemy we see can reach that plot (a way round a bay or a
 /// mountain first leads away from the target), else the plot it reaches today that no enemy we see
 /// can reach, nearest the target (more unrevealed plots around it first on a tie); the target itself
-/// when every such plot is unsafe.
+/// when every such plot is unsafe. A raid enemy's land closed to the group (`raid_wars.rs`) is no
+/// place to end it either: with nothing else, the explorer stays.
 fn safe_step(g: &Game, v: &mut View, grp: GroupId, u: UnitId, target: PlotIdx) -> PlotIdx {
     let team = v.team;
     let (tx, ty) = g.map.xy(target);
@@ -1305,7 +1321,8 @@ fn safe_step(g: &Game, v: &mut View, grp: GroupId, u: UnitId, target: PlotIdx) -
         return target;
     }
     let p = v.p;
-    let unsafe_end = |v: &View, q: PlotIdx| v.danger_at(q) > 0 || g.map.plots[q].plot_city.is_some_and(|c| g.cities[c].owner != p);
+    let shut = crate::raid_wars::kept_off(g, p, grp);
+    let unsafe_end = |v: &View, q: PlotIdx| v.danger_at(q) > 0 || shut && crate::raid_wars::raid_land(g, team, q) || g.map.plots[q].plot_city.is_some_and(|c| g.cities[c].owner != p);
     let here = g.unit_plot(u);
     let on_the_way = g.group_find_path(grp, here, target, MOVE_IGNORE_DANGER).and_then(|path| path.end_turn_plot);
     if let Some(e) = on_the_way.filter(|&e| e != here && !unsafe_end(v, e)) {
@@ -1330,7 +1347,7 @@ fn safe_step(g: &Game, v: &mut View, grp: GroupId, u: UnitId, target: PlotIdx) -
             best = Some((key, r.plot));
         }
     }
-    best.map_or(target, |(_, q)| q)
+    best.map_or(if shut { here } else { target }, |(_, q)| q)
 }
 
 /// Is a fifth or more of our capital's landmass still unrevealed (production's reason to train
@@ -1370,10 +1387,11 @@ const EXPLORE_FAR_TURNS: i32 = 24;
 fn safe_goal(g: &Game, v: &mut View, u: UnitId) -> Option<(PlotIdx, PlotIdx)> {
     let here = g.unit_plot(u);
     let reach = v.flood.run(g, u, EXPLORE_FAR_TURNS, false);
-    // The plots a safe way may pass: no danger, and no foreign city.
+    // The plots a safe way may pass: no danger, no foreign city, no land a raid war closes to it.
+    let shut = g.units[u].group.is_some_and(|grp| crate::raid_wars::kept_off(g, v.p, grp));
     let mut safe = vec![false; g.map.num_plots()];
     for r in &reach {
-        safe[r.plot.idx()] = v.danger_at(r.plot) == 0 && !g.map.plots[r.plot].plot_city.is_some_and(|c| g.cities[c].owner != v.p);
+        safe[r.plot.idx()] = v.danger_at(r.plot) == 0 && !g.map.plots[r.plot].plot_city.is_some_and(|c| g.cities[c].owner != v.p) && !(shut && shut_goal(g, v.team, r));
     }
     safe[here.idx()] = true;
     let from_here = steps_over(g, &safe, here);
@@ -1421,17 +1439,34 @@ fn steps_over(g: &Game, safe: &[bool], from: PlotIdx) -> Vec<i32> {
     steps
 }
 
+/// Whether the plot is a raid enemy's land as far as team `team` knows; for one it can enter today, as it
+/// is (the rules would refuse the move: `raid_wars::step`).
+fn shut_goal(g: &Game, team: TeamId, r: &Reached) -> bool {
+    if r.turns == 0 {
+        return crate::raid_wars::raid_land(g, team, r.plot);
+    }
+    g.map.plots[r.plot].revealed_owner[team].is_some_and(|o| g.team_in_raid_war(team, g.players[o].team))
+}
+
 /// The best goal of [`explore_target`]'s kind among the plots of `reach`: the highest `score` of a
-/// plot and its worth (10 a plot it would reveal, 600 a goody hut), `None` for a plot not to consider.
+/// plot and its worth (10 a plot it would reveal, 600 a goody hut), `None` for a plot not to consider. Not one on land a raid war closes to it, nor,
+/// for a human's automated explorer, one where an enemy stands or can strike (the AI's may stand a
+/// danger it matches).
 fn explore_goal(g: &Game, v: &View, u: UnitId, reach: &[Reached], score: impl Fn(&Reached, i32) -> Option<i32>) -> Option<PlotIdx> {
     let team = v.team;
     let sight = g.d.defines.unit_visibility_range + g.units[u].extra_visibility_range;
+    let shut = g.units[u].group.is_some_and(|grp| crate::raid_wars::kept_off(g, v.p, grp));
+    let human = g.players[v.p].human;
+    let stands = if human { 0 } else { attack_power(g, u) };
     let mut goals: Vec<(i32, Reached)> = Vec::new();
     for r in reach {
         if r.turns == 0 && r.plot == g.unit_plot(u) {
             continue;
         }
-        if v.danger_at(r.plot) > attack_power(g, u) || v.is_claimed(r.plot) {
+        if v.danger_at(r.plot) > stands || v.is_claimed(r.plot) || shut && shut_goal(g, team, r) {
+            continue;
+        }
+        if human && g.plot_is_visible_enemy_unit_for_unit(r.plot, u) {
             continue;
         }
         let (x, y) = g.map.xy(r.plot);
@@ -1932,12 +1967,38 @@ pub(crate) fn abroad_city(g: &Game, p: PlayerId, c: CityId, r: ReligionType) -> 
 /// within 15 plots (`production::cities_to_convert`), most of a move a turn over rough ground.
 const MISSIONARY_TURNS: i32 = 25;
 
+/// The spreads player `p`'s missionaries have orders for: the group, the plot its moves before the
+/// spread end on, and the religion. One on his way for some turns is not asked again, so without these
+/// a second one would walk to the same city for the same religion (as `workers::jobs` for the workers).
+fn spreads(g: &Game, p: PlayerId) -> Vec<(GroupId, PlotIdx, ReligionType)> {
+    let mut out = Vec::new();
+    for &grp in &g.players[p].groups {
+        let Some(mut at) = g.group_plot(grp).filter(|_| !g.groups[grp].mission_queue.is_empty()) else { continue };
+        for m in &g.groups[grp].mission_queue {
+            match m.mission_type {
+                MissionType::MISSION_MOVE_TO => at = g.map.plot_xy(m.data1, m.data2).unwrap_or(at),
+                MissionType::MISSION_SPREAD => {
+                    if let Some(r) = usize::try_from(m.data1).ok().filter(|&i| i < g.d.religions.len()) {
+                        out.push((grp, at, ReligionType::from_usize(r)));
+                    }
+                    break;
+                }
+                _ => {}
+            }
+        }
+    }
+    out
+}
+
 pub(crate) fn missionary(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     let p = v.p;
     let ut = g.units[u].unit_type;
     let religions: Vec<ReligionType> = g.d.units[ut].religion_spreads.iter_enumerated().filter(|(_, &n)| n > 0).map(|(r, _)| r).collect();
     let abroad = abroad_religion(g, p).filter(|r| religions.contains(r));
     let reach = v.flood.run(g, u, MISSIONARY_TURNS, false);
+    // (Another missionary of ours takes that religion there.)
+    let spreads = spreads(g, p);
+    let sent = |cp: PlotIdx, rel: ReligionType| spreads.iter().any(|&(o, q, r)| o != grp && q == cp && r == rel);
     // Our own cities first (score 1000+), then foreign cities without a religion (an almost sure
     // spread: the chance rises with every religion a city lacks), then the rest.
     // Of each the best that he has a way to.
@@ -1948,10 +2009,7 @@ pub(crate) fn missionary(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     let mut found: Vec<(i32, PlotIdx, ReligionType)> = Vec::new();
     for &c in &g.players[p].cities {
         let cp = g.city_plot(c);
-        if v.is_claimed(cp) {
-            continue;
-        }
-        let Some(&rel) = religions.iter().find(|&&rel| !g.cities[c].has_religion[rel]) else { continue };
+        let Some(&rel) = religions.iter().find(|&&rel| !g.cities[c].has_religion[rel] && !sent(cp, rel)) else { continue };
         let Some(r) = reach.iter().find(|r| r.plot == cp) else { continue };
         // (An outpost only where no city is left: none is trained for it, `production::cities_to_convert`.)
         let base = if g.cities[c].outpost { 500 } else { 1000 };
@@ -1966,7 +2024,7 @@ pub(crate) fn missionary(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
             }
             for &c in &g.players[q].cities {
                 let cp = g.city_plot(c);
-                if v.is_claimed(cp) || !abroad_city(g, p, c, rel) || !g.unit_can_spread(u, cp, Some(rel), false) {
+                if sent(cp, rel) || !abroad_city(g, p, c, rel) || !g.unit_can_spread(u, cp, Some(rel), false) {
                     continue;
                 }
                 let Some(r) = reach.iter().find(|r| r.plot == cp && r.turns <= 15) else { continue };
@@ -2412,6 +2470,37 @@ mod tests {
             let claimed = [near, far].map(|c| v.is_claimed(g.city_plot(c)));
             assert_eq!(claimed, [!open, open], "open borders: {open}");
             assert_ne!((g.units[u].x, g.units[u].y), (4, 5), "open borders: {open}: on his way");
+        }
+    }
+
+    /// A missionary leaves a city to the one on his way there with the same religion, not to one with
+    /// another.
+    #[test]
+    fn missionaries_share_the_cities_out() {
+        let d = ffh_data::global();
+        let us = PlayerId(0);
+        let order = "UNIT_DISCIPLE_THE_ORDER";
+        for (second, same) in [(order, true), ("UNIT_DISCIPLE_EMPYREAN", false)] {
+            let mut g = crate::testkit::one_landmass_game_with(41, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+            let home = g.player_init_city(us, 4, 5, true, true);
+            let near = g.player_init_city(us, 9, 5, true, true);
+            g.player_init_city(us, 14, 5, true, true);
+            g.city_change_population(near, 8);
+            for r in ["RELIGION_THE_ORDER", "RELIGION_THE_EMPYREAN"] {
+                g.city_set_has_religion(home, d.t(r), true, false, false);
+            }
+            g.players[us].turn_active = true;
+            let mut goals = Vec::new();
+            for unit in [order, second] {
+                let u = g.player_init_unit(us, d.t::<UnitType>(unit), 4, 5, Some(UnitAIType::UNITAI_MISSIONARY), None);
+                let grp = g.units[u].group.unwrap();
+                // (A view of its own for each, as a human's automated groups get.)
+                let mut v = View::new(&g, us);
+                missionary(&mut g, &mut v, grp, u);
+                goals.push(spreads(&g, us).into_iter().find(|s| s.0 == grp).expect("a spread ordered").1);
+            }
+            assert_eq!(goals[0], g.city_plot(near));
+            assert_eq!(goals[0] != goals[1], same, "{second}");
         }
     }
 

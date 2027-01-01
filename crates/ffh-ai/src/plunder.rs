@@ -132,13 +132,23 @@ fn trip_rate(g: &Game, c: CityId, gold: i32, walk: i32) -> i32 {
 /// countryside plot within `turns` turns of the city `city_ok` accepts whose raid pays
 /// most a turn of the whole trip ([`trip_rate`]), `least` or more (not stripped; a plot where the danger is well under the stack's defense and that holds
 /// no enemy unit it sees, two plots or more from the city where there is one; not a raid enemy's
-/// land closed to the group), the city of the plot it stands on left out. In the land of a team we
+/// land closed to the group; not one that ends an investment the stack holds), the city of the plot it stands on left out. In the land of a team we
 /// are at war with, only a plot the rules find the group a way to. (The land of a team we do not yet
-/// raid is closed until the declaration, `diplomacy.rs`: no way can be asked for there.)
+/// raid is closed until the declaration, `diplomacy.rs`: no way can be asked for there.) A raid war's
+/// party away from our land whose target fails takes another only within a turn or so, and else goes home
+/// (`raid_wars::party_turn`): each of two cities on either side of it failed from close by, and it walked
+/// back and forth between them.
 pub(crate) fn raid_spot(g: &Game, v: &mut View, grp: GroupId, u: UnitId, a: ArmyId, turns: i32, least: i32, city_ok: &dyn Fn(&Game, &View, CityId) -> bool) -> Option<RaidSpot> {
     let here = g.unit_plot(u);
     let defense: i32 = g.groups[grp].units.iter().map(|&o| defense_power(g, o)).sum::<i32>().max(1);
     let here_city = g.map.plots[here].working_city.filter(|&c| g.plot_in_countryside(here, c) && city_ok(g, v, c));
+    let tag = raid_spot_tag(g, grp);
+    let away = g.map.plots[here].owner != Some(v.p);
+    // On its way home, its target given up.
+    if away && crate::raid_wars::raid_land(g, v.team, here) && tag.is_some_and(|q| g.map.plots[q].owner == Some(v.p)) {
+        return None;
+    }
+    let holds = crate::stranded::holds_investment(g, grp);
     let reach = v.flood.run(g, u, turns, false);
     let mut plots: Vec<(CityId, bool, i32, PlotIdx)> = Vec::new();
     for r in &reach {
@@ -154,18 +164,28 @@ pub(crate) fn raid_spot(g: &Game, v: &mut View, grp: GroupId, u: UnitId, a: Army
         if crate::raid_wars::off_limits(g, v.p, grp, q) {
             continue;
         }
+        // (`units::move_to` would hold the stack where it is, and its turn would be lost.)
+        if holds && !crate::stranded::may_leave_investment(g, grp, q) {
+            continue;
+        }
         plots.push((c, near_enemy_city(g, v, q), r.turns, q));
     }
     plots.sort_by_key(|&(c, near, turns, q)| (c, near, turns, q));
     let comes = |c: CityId, q: PlotIdx| !g.at_war(v.team, g.players[g.cities[c].owner].team) || crate::naval::has_way(g, grp, q);
     // The plot the stack set out for on an earlier turn, while it still passes: kept (the danger
     // map changes a little each turn, and a stack choosing again walked back and forth).
-    if let Some(q) = raid_spot_tag(g, grp) {
+    if let Some(q) = tag {
         if let Some(&(c, _, t, _)) = plots.iter().find(|x| x.3 == q && comes(x.0, q)) {
             let gold = crate::raids::forecast_take(g, a, c);
             if gold >= 1 {
                 return Some(RaidSpot { city: c, plot: q, gold, turns: t });
             }
+        }
+        // (A target that is stripped or not raidable any more did not fail: the next city is free.)
+        let stands = g.map.plots[q].working_city.is_some_and(|c| city_ok(g, v, c) && !matches!(g.city_raid_state(c), ffh_core::raid::RaidState::Stripped(_)));
+        if away && stands && crate::raid_wars::raid_land(g, v.team, q) {
+            crate::trace!(g, v.p, "plunder: party {:?} at {:?} gives up its target at {:?} (danger {}, defense {})", grp, g.map.xy(here), g.map.xy(q), v.danger_at(q), defense);
+            plots.retain(|&(_, _, t, _)| t <= 1);
         }
     }
     let mut best: Option<RaidSpot> = None;
@@ -239,7 +259,7 @@ pub(crate) fn raid_set_out(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, 
 }
 
 /// Tags group `grp` as walking to raid from `plot` ([`RAID_TAG`]).
-fn raid_tag(g: &mut Game, grp: GroupId, plot: PlotIdx) {
+pub(crate) fn raid_tag(g: &mut Game, grp: GroupId, plot: PlotIdx) {
     if alive(g, grp) {
         let (x, y) = g.map.xy(plot);
         let gr = &mut g.groups[grp];

@@ -373,8 +373,11 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
      the best goal as is safe (a multi-turn move gets no orders until it ends, and explorers
      walked on into the animals their first steps revealed; and until 2026-12-27 a goal behind a
      barbarian city's units kept them standing in front of it for dozens of turns); with nothing safe in reach while a
-     fifth of the home landmass is unknown (before turn 150) they wait in a city, then join the
-     army (joining at once had production train another explorer);
+     fifth of the home landmass is unknown (before turn 150), or while a raid war closes land to them, they
+     wait in a city, then join the army (joining at once had production train another explorer). A human's
+     explorers set to explore follow the same routine (`automation::explore`), but go to no plot where an
+     enemy stands or can strike, stay automated with nothing to explore, and leave each other's goals
+     alone (the goal is kept as the group's `MISSIONAI_EXPLORE` plot, saved with the game);
    - **great people**: a Great Prophet first builds the next stage of the Altar of the Luonnotar when
      the Altar is our lifeboat (`victory::altar_work`), then `victory::great_work` spends one on the
      goal (see Victory pursuit); then they build a shrine they can construct in a holy city of ours
@@ -394,7 +397,8 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
    - **missionaries** go to our cities without the state religion, and, once the shrine of our
      state religion stands, to foreign cities whose borders are open to us (cities without a
      religion first; see Diplomacy, "Missionaries abroad"), the best they have a way to
-     (`units::first_with_a_way`); **casters** go with the
+     (`units::first_with_a_way`), none to a city another is on his way to with the same religion
+     (`units::spreads`); **casters** go with the
      stack nearest an operation's target, to the units their blessings are for, the cities
      their city spells are for or the land they terraform (`magic::caster_target`), else each to
      a city to watch, by its threat and size, less for the casters already there or on their way
@@ -1276,13 +1280,14 @@ two hammers a turn, and the barbarians took such cities within a few turns of fo
   must still hold the visible threat), a second one when the best site needs more; never one out
   of another settler's group, nor one that cannot move (Held, entangled). Once per
   turn (`prepare_escorts`), while a site is left, a city 3 turns or less from a settler, or holding
-  one that waits, with no fighter to spare queues the cheapest unit that defends at least 70% as well as its
+  one that waits, with no fighter to spare trains, right behind the settler or, once one waits, first of the city's own orders, the cheapest unit that defends at least 70% as well as its
   best one (by the ratings alone, `city_defense_rating`: a Warrior will do where Archers can be trained), so both leave together; the escort becomes the new city's first garrison. Not a
   national unit at its limit (`production::national_full`): the Skirmisher, 550 to the Warrior's
   375, was otherwise the only candidate at 250 hammers, and civilizations held five by turn 150. Waiting
   settlers also ask single field units within 6 turns to come (`View::escort_requests`). A settler
   that waits in a city because its one escort does not cover the risk (its group marked
-  `MISSIONAI_FOUND` on that city) gets a second trained; with two it asks for no third.
+  `MISSIONAI_FOUND` on that city) gets a second trained; with two it asks for no third and takes none.
+  In a governed city the escort is an empire order, as the settler is, so that no wonder comes between them.
 - **An order without a site**: once per turn (`drop_settlers_without_a_site`), while there are more
   settlers, alive and in production, than sites, the orders furthest from done are taken off and
   their cities choose again. One with 3 turns or less to go is finished. The sites are counted at
@@ -1292,8 +1297,11 @@ two hammers a turn, and the barbarians took such cities within a few turns of fo
   waits there for a ship, shows that the next one would have no way either: that city trains none
   for the landmass (`shut_in`), and an order under way there goes once that settler is over 10 turns
   old. Other cities go on. A settler that holds calls for no escort.
-- **Risk**: each reachable site's risk is the worst danger on the straight line there, or
-  twice the danger at the site (the new city has to hold it). A settler goes only where its
+- **Risk**: each reachable site's risk is the worst danger on the way the rules' path finder takes there
+  (`way_danger`; until 2026-12-31 on the straight line, so a settler set out round a mountain or a bay into
+  a danger it had not counted, turned back, and set out again), or twice the danger at the site (the new city
+  has to hold it). A settler on its way counts only where it stands and where its turn ends, so it goes on while
+  the danger is far ahead; back in a city the whole way counts again. A settler goes only where its
   escort's defense covers the risk; with none it waits in the city (up to 10 turns, then it
   goes only where nothing can reach it; an escorted one then accepts twice its escort). A
   settler in the field whose sites all turned dangerous walks back to the nearest city it has a way to.
@@ -1301,7 +1309,7 @@ two hammers a turn, and the barbarians took such cities within a few turns of fo
   settler's landmass, are scored value / (turns + 3) and re-planned every turn; the site the
   settler was walking to (kept as the group's `MISSIONAI_FOUND` plot, saved with the game)
   scores 1.5x, so settlers no longer flip between sites of similar value. The best site must have a
-  way by the rules' path finder, danger aside (`drop_sites_without_a_way`): the flood walks over
+  way by the rules' path finder, danger aside (`best_with_a_way`): the flood walks over
   unrevealed land, where a mountain or a closed border may lie. A site without one is passed over for the next; with
   none left the settler goes overseas or holds.
 - **A poorer site** (since 2026-12-27): costs and war plans raise the lowest value of a site (600, up to
@@ -1365,7 +1373,10 @@ before the crews, restored:
   of those four cities from its most productive safe one of size 2 or more. Slaves work as workers
   (half a Worker's rate) and are not trained.
 - **Moving** (`workers::worker`, below), for the AI's workers and Slaves, none to a tile another worker
-  has orders to build on, chosen this turn or on an earlier one (`workers::jobs`); work boats improve
+  has orders to build on, chosen this turn or on an earlier one (`workers::jobs`), nor to one on whose way
+  the turn would end where the worker flees from (it takes its next job, or stays where it stands until the
+  danger passes; `workers::flees_on_the_way`). A build's time is what is left of it on that plot at the
+  worker's rate by the rules. Work boats improve
   their resources and are used up; the Lanun's boats cast the Pirate Cove (`civs/lanun.rs`); the
   Doviello turn into Beastmen only the workers beyond the `worker_target` of the land they are on (`civs/doviello.rs`); a
   Trading Post is a worker's job while we own the Frontier Charter (`cards_economy.rs`; for the land
@@ -2689,6 +2700,7 @@ enter: the cap does not count them.
 - The adjacent attacks (`best_adjacent`) skip such a plot, since the winner would advance onto
   it, and so does the Raiders' walk (a countryside plot can be owned by another team than its
   city's).
+- Explorers choose no goal there and end no turn there (`kept_off`).
 - A group found there at the start of its turn walks to our nearest city (`raid_wars::leave`,
   `leave`). It was there when the raid war was declared, or was pushed over.
 Both sides follow these rules. The hunt and the defence fight a raid enemy's units on our own
@@ -2756,6 +2768,10 @@ raid wars it may join (`vassal_raid_offense`), within the bloc's squad cap. It p
 - On the enemy's land it counts `party` / `abroad` a turn.
 - It takes the Raid order where the sally force's forecast is under `RAID_SALLY_ODDS`, and keeps it as
   section 9 says.
+- When the plot it set out for fails (danger, a stronger defense) while it stands on a raid enemy's land, it
+  takes another city's only within a turn's walk, else goes home and keeps to that (the mission AI then holds our
+  city). Chosen anew, its target changed from one city to another as it came near each, and it
+  walked back and forth between them (2026-12-31).
 - With nothing it may raid it walks home (`party` / `goes_home`). With everyone home, the raid
   war lapses by the quiet rule.
 

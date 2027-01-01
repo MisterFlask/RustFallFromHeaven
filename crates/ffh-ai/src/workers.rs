@@ -229,7 +229,8 @@ pub fn road_plan(g: &Game, p: PlayerId) -> Vec<(PlotIdx, i32)> {
             if plot.owner != Some(p) || plot.plot_city.is_some() || g.plot_is_water(q) {
                 continue;
             }
-            let (Some(bonus), Some(imp)) = (plot.bonus_type, plot.improvement_type) else { continue };
+            // (A resource we have not revealed is none: nobody knows that a mine stands on iron.)
+            let (Some(bonus), Some(imp)) = (g.plot_get_bonus_type(q, Some(team)), plot.improvement_type) else { continue };
             // Mana counts with no route (`ffh_core::mana`): a Wellspring's node or a unique site
             // on it needs no road.
             if d.bonuses[bonus].tech_free.is_some() || !d.improvements[imp].improvement_bonus[bonus].bonus_trade {
@@ -589,6 +590,17 @@ fn refuge(g: &Game, v: &mut View, u: UnitId) -> Option<PlotIdx> {
 /// How many jobs without a way to them a worker passes over in each range before it gives up.
 const REFUSED_JOBS: usize = 8;
 
+/// Whether the AI's worker group `grp`, sent from `here` to `plot`, would end its turn where it flees
+/// from at the start of the next ([`worker_in_danger`], read by `units::play`): it went out, fled
+/// back to the same city, and set out again, for as long as the enemy stayed. (A human's automated
+/// worker is asked again on its way only when an enemy can really reach it, which the rules' path
+/// finder avoids already.) False for a move the rules refuse: the worker waits for that one.
+fn flees_on_the_way(g: &Game, v: &View, grp: GroupId, here: PlotIdx, plot: PlotIdx, flags: i32) -> bool {
+    !g.players[v.p].human
+        && !worker_in_danger(g, v, here)
+        && g.group_find_path(grp, here, plot, flags).and_then(|path| path.end_turn_plot).is_some_and(|q| worker_in_danger(g, v, q))
+}
+
 /// The best (plot, build, score) for worker `u` among the plots it reaches, but for the `refused`
 /// ones.
 #[allow(clippy::too_many_arguments)]
@@ -605,7 +617,7 @@ fn best_build(
     refused: &[PlotIdx],
 ) -> Option<(PlotIdx, BuildType, i64)> {
     let p = v.p;
-    let work_rate = g.d.units[g.units[u].unit_type].work_rate.max(1);
+    let work_rate = g.unit_work_rate(u, true).max(1);
     let mut best: Option<(PlotIdx, BuildType, i64)> = None;
     dlog::begin(g, p, "improvement", "");
     for r in reach {
@@ -663,8 +675,10 @@ fn best_build(
             if !bans.allowed(g, q, b) || !allow(g, q, b) || !g.unit_can_build(u, q, b, false) {
                 continue;
             }
-            // The build's time on this plot (a feature to clear first takes longer).
-            let time = g.plot_get_build_time(q, b).max(1) / work_rate;
+            // The build's time on this plot (a feature to clear first takes longer), less what was
+            // done there before, at the rate the rules let the worker build.
+            let left = (g.plot_get_build_time(q, b) - pl.build_progress[b]).max(1);
+            let time = (left + work_rate - 1) / work_rate;
             dlog::nothing("improvement", "", 0);
             dlog::open("improvement");
             let value = build_value(g, v, p, q, b, r.turns + time, cx);
@@ -687,7 +701,7 @@ pub fn worker(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, sea: bool) {
 }
 
 /// [`worker`] considering only the builds `allow` accepts on a plot (automated workers of
-/// human players: network only, one city, safe automation).
+/// human players: network only, one city).
 pub fn worker_with(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, sea: bool, allow: &dyn Fn(&Game, PlotIdx, BuildType) -> bool) {
     let p = v.p;
     let here = g.unit_plot(u);
@@ -730,6 +744,8 @@ pub fn worker_with(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, sea: boo
     let mut best: Option<(PlotIdx, BuildType, i32)> = None;
     let mut refused: Vec<PlotIdx> = Vec::new();
     let mut reach_len = 0;
+    // A job passed over because the way there ends today where the worker would flee from tomorrow.
+    let mut waits = false;
     'ranges: for range in [8, 25] {
         let reach = v.flood.run(g, u, range, false);
         reach_len = reach.len();
@@ -737,14 +753,28 @@ pub fn worker_with(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, sea: boo
             let Some((plot, build, _)) = best_build(g, v, u, sea, &reach, &builds, &bans, &mut cx, allow, &refused) else { break };
             let way = if plot == here { Some(0) } else { route_flags(g, grp, plot) };
             if let Some(flags) = way {
+                if !sea && plot != here && flees_on_the_way(g, v, grp, here, plot, flags) {
+                    crate::trace!(g, p, "worker {:?} at {:?}: the way to {:?} leads into danger", u, g.map.xy(here), g.map.xy(plot));
+                    waits = true;
+                    refused.push(plot);
+                    continue;
+                }
                 best = Some((plot, build, flags));
                 break 'ranges;
             }
             crate::trace!(g, p, "worker {:?} at {:?}: no way to {:?}", u, g.map.xy(here), g.map.xy(plot));
             refused.push(plot);
         }
+        if waits {
+            break; // (The danger passes: no march to a far city for a poorer job.)
+        }
     }
     let Some((plot, build, flags)) = best else {
+        if waits {
+            dlog::close("improvement", "", "the way to every job leads into danger");
+            hold(g, grp);
+            return;
+        }
         dlog::close("improvement", "", "nothing worth building");
         crate::trace!(g, p, "worker {:?} at {:?}: nothing to build ({} plots in reach)", u, g.map.xy(here), reach_len);
         // Nothing to do: wait in a city.
@@ -1272,5 +1302,82 @@ mod tests {
         assert!(clears(false));
         assert!(!clears(true));
     }
-}
 
+    /// A mine on iron that its player has not revealed calls for no road; revealed, it does.
+    #[test]
+    fn no_road_to_a_resource_nobody_knows_of() {
+        let (mut g, _) = game();
+        let d = g.d;
+        let team = g.players[P0].team;
+        let iron = d.t::<BonusType>("BONUS_IRON");
+        let q = g.map.plot_xy(5, 3).unwrap();
+        g.map.plots[q].owner = Some(P0);
+        g.map.plots[q].bonus_type = Some(iron);
+        g.map.plots[q].improvement_type = Some(d.t::<ImprovementType>("IMPROVEMENT_MINE"));
+        for known in [false, true] {
+            g.team_set_has_tech(team, d.bonuses[iron].tech_reveal.unwrap(), known, Some(P0), false, false);
+            assert_eq!(road_plan(&g, P0).iter().any(|&(at, value)| at == q && value == 95), known);
+        }
+    }
+
+    /// A build's time counts the work already done on the plot and the worker's rate by the rules.
+    #[test]
+    fn a_builds_time_is_the_rules_time() {
+        let (mut g, _) = game();
+        let d = g.d;
+        let farm = d.t::<BuildType>("BUILD_FARM");
+        let (a, b) = (g.map.plot_xy(5, 4).unwrap(), g.map.plot_xy(5, 6).unwrap());
+        for q in [a, b] {
+            g.plot_set_bonus_type(q, Some(d.t::<BonusType>("BONUS_CORN")));
+        }
+        let w = g.player_init_unit(P0, d.t::<UnitType>("UNIT_WORKER"), 5, 5, Some(UnitAIType::UNITAI_WORKER), None);
+        let pick = |g: &Game, plots: &[PlotIdx]| {
+            let reach: Vec<_> = plots.iter().map(|&plot| crate::reach::Reached { plot, turns: 1 }).collect();
+            best_build(g, &View::new(g, P0), w, false, &reach, &[farm], &BuildBans::new(g, P0), &mut ValueCx::new(g, P0), &|_, _, _| true, &[]).expect("a farm")
+        };
+        let plain = pick(&g, &[a]).2;
+        assert!(pick(&g, &[b]).2 <= plain, "not the better plot anyway");
+        g.map.plots[b].build_progress[farm] = g.plot_get_build_time(b, farm) - 1;
+        assert_eq!(pick(&g, &[a, b]).0, b, "nearly done");
+        g.players[P0].worker_speed_modifier += 100;
+        assert!(pick(&g, &[a]).2 > plain, "twice as fast");
+    }
+
+    /// A worker in a city does not set out for a job when its turn would end where it flees from: it takes
+    /// another, and with none it stays, turn after turn.
+    #[test]
+    fn a_worker_does_not_set_out_to_flee() {
+        for second in [false, true] {
+            let (mut g, _) = game();
+            let d = g.d;
+            g.players[P0].turn_active = true;
+            let w = g.player_init_unit(P0, d.t::<UnitType>("UNIT_WORKER"), 5, 5, Some(UnitAIType::UNITAI_WORKER), None);
+            let (far, near) = (g.map.plot_xy(11, 5).unwrap(), g.map.plot_xy(4, 5).unwrap());
+            g.plot_set_route_type(far, None, true);
+            for turn in 0..4 {
+                let grp = g.units[w].group.unwrap();
+                g.group_clear_mission_queue(grp);
+                g.group_set_activity_type(grp, ActivityType::ACTIVITY_AWAKE);
+                g.units[w].moves = 0;
+                let mut v = View::new(&g, P0);
+                v.roads = vec![(far, 200)];
+                if second {
+                    v.roads.push((near, 50));
+                }
+                let calm = turn == 3;
+                for q in g.map.plot_ids() {
+                    v.danger[q.idx()] = if !calm && (6..=9).contains(&g.map.xy(q).0) { 1000 } else { 0 };
+                }
+                worker_with(&mut g, &mut v, grp, w, false, &|g, _, b| g.d.builds[b].route.is_some() && g.d.builds[b].improvement.is_none());
+                if calm {
+                    assert!(v.is_claimed(far) || second, "the way is free again");
+                } else if second {
+                    assert!(v.is_claimed(near) && g.units[w].x <= 5, "turn {turn}");
+                    break;
+                } else {
+                    assert_eq!((g.units[w].x, g.units[w].y), (5, 5), "turn {turn}");
+                }
+            }
+        }
+    }
+}

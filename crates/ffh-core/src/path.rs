@@ -440,6 +440,18 @@ impl PathFinder {
         None
     }
 
+    /// Every plot of the last path after its start, in order.
+    pub fn path_xys(&self) -> Vec<(i32, i32)> {
+        let mut out = Vec::new();
+        let mut node = self.last_node();
+        while let Some(n) = node.filter(|n| n.parent.is_some()) {
+            out.push((n.x, n.y));
+            node = self.parent_of(n);
+        }
+        out.reverse();
+        out
+    }
+
     /// C++ `*piPathTurns = pNode->m_iData2` after `CvSelectionGroup::generatePath`.
     pub fn path_turns(&self) -> Option<i32> {
         self.last_node().map(|n| n.data2)
@@ -1505,10 +1517,12 @@ mod tests {
         assert_eq!(f.path_first_xy(), Some((1, 0)));
         assert_eq!(f.path_end_turn_xy(), Some((1, 0)));
         assert_eq!(f.path_turns(), Some(2));
+        assert_eq!((f.path_xys().first().copied(), f.path_xys().last().copied()), (f.path_first_xy(), f.last_node().map(|n| (n.x, n.y))));
         let mut g = finder_with_path();
         g.last_node = Some(0);
         assert_eq!(g.path_first_xy(), Some((0, 0)));
         assert_eq!(g.path_end_turn_xy(), Some((0, 0)));
+        assert!(g.path_xys().is_empty());
         g.last_node = None;
         assert_eq!(g.path_first_xy(), None);
     }

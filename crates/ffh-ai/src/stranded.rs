@@ -39,6 +39,17 @@ pub fn may_leave_investment(g: &Game, grp: GroupId, to: PlotIdx) -> bool {
     true
 }
 
+/// Whether the investment of a city beside group `grp` ends when it goes away.
+pub(crate) fn holds_investment(g: &Game, grp: GroupId) -> bool {
+    let Some(here) = g.group_plot(grp) else { return false };
+    let (x, y) = g.map.xy(here);
+    g.cities.iter().any(|(c, city)| {
+        g.plot_distance(x, y, city.x, city.y) == 1
+            && g.city_siege_counts(c)
+            && g.map.plot_ids().find(|&q| dist(g, q, g.city_plot(c)) > 1).is_some_and(|away| !g.city_invested_after_move(c, &g.groups[grp].units, away))
+    })
+}
+
 /// The army the group's head belongs to (an AI army of a player that is no barbarian).
 pub(crate) fn army_of(g: &Game, grp: GroupId) -> Option<ArmyId> {
     let head = g.group_get_head_unit(grp)?;
