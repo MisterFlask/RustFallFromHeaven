@@ -224,6 +224,17 @@ impl Game {
         })
     }
 
+    /// Every plot of the way [`Game::group_find_path`] finds, the first step to the destination
+    /// (none when the group stands on it).
+    pub fn group_path_plots(&self, g: GroupId, from: PlotIdx, to: PlotIdx, flags: i32) -> Option<Vec<PlotIdx>> {
+        self.with_finder(FinderKind::Path, |finder| {
+            finder.set_group(Some(g));
+            let (from_x, from_y) = self.map.xy(from);
+            let (to_x, to_y) = self.map.xy(to);
+            finder.generate_path(self, from_x, from_y, to_x, to_y, false, flags).then(|| finder.path_xys().into_iter().filter_map(|(x, y)| self.map.plot_soren(x, y)).collect())
+        })
+    }
+
     /// C++ `CvSelectionGroup::lastMissionPlot`: target of the last queued move mission, else
     /// the group's plot (non-const in C++, read-only).
     pub fn group_last_mission_plot(&self, g: GroupId) -> Option<PlotIdx> {
