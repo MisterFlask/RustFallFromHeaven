@@ -116,6 +116,18 @@ fn taken(g: &Game, p: PlayerId, grp: GroupId, q: PlotIdx, beside: bool) -> bool 
     })
 }
 
+/// Was a stack other than `grp` sent to `q` this turn, and is still on its way (a move cut to one turn
+/// leaves no mission, `raid_wars::step`; one that stands beside `q` has fought for it)?
+fn sent(g: &Game, v: &View, grp: GroupId, q: PlotIdx) -> bool {
+    let (x, y) = g.map.xy(q);
+    v.target_claims.iter().any(|&(at, o)| {
+        at == q && o != grp && g.groups.contains(o) && g.group_plot(o).is_some_and(|p| {
+            let (ox, oy) = g.map.xy(p);
+            g.plot_distance(x, y, ox, oy) > 1
+        })
+    })
+}
+
 /// The combat units of other teams on `q` that `p` knows of: those it is at war with, and one it is
 /// at peace with.
 fn occupants(g: &Game, p: PlayerId, q: PlotIdx) -> (Vec<UnitId>, Option<UnitId>) {
@@ -205,7 +217,7 @@ fn see_to(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, i: usize) -> bool
         let Some(&prey) = g.doom.slots[i].units.first() else { return false };
         let Some(q) = g.unit_plot_opt(prey) else { return false };
         let known = crate::view::sees_units(g, v.team, q) && known_threat(g, p, prey) && g.at_war(v.team, g.unit_get_team(prey));
-        return known && !taken(g, p, grp, q, false) && fight(g, v, grp, u, i, q, left);
+        return known && !crate::raid_wars::off_limits(g, p, grp, q) && !taken(g, p, grp, q, false) && !sent(g, v, grp, q) && fight(g, v, grp, u, i, q, left);
     }
     let here = g.unit_plot(u);
     if here == site {
@@ -217,7 +229,8 @@ fn see_to(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, i: usize) -> bool
         return true;
     }
     let act = g.doom_act_turns(i);
-    if left <= act || taken(g, p, grp, site, false) {
+    // (A raid enemy's land is closed: the stack stays free for its other jobs.)
+    if left <= act || crate::raid_wars::off_limits(g, p, grp, site) || taken(g, p, grp, site, false) || sent(g, v, grp, site) {
         return false;
     }
     let (enemies, neutral) = occupants(g, p, site);
@@ -228,6 +241,10 @@ fn see_to(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, i: usize) -> bool
         return fight(g, v, grp, u, i, site, left - act);
     }
     let Some(turns) = v.flood.arrival(g, u, REACH_TURNS.min(left - act), site) else { return false };
+    if crate::raid_wars::closed(g, p, grp, site, 0) {
+        return false;
+    }
+    v.target_claims.push((site, grp));
     crate::trace!(g, p, "stack {:?} goes to {:?} {}: {turns} turns", grp, want, g.doom_slot_name(i));
     g.tel_decision(p, "doom_site", if want == Wish::Cleanse { "cleanse" } else { "defile" }, "go", i as i64, String::new);
     move_to(g, grp, site, 0);
@@ -425,9 +442,16 @@ fn next_seal(g: &Game, v: &View, grp: GroupId, here: PlotIdx, home: bool) -> Opt
         } else {
             site
         };
+        // (A raid enemy's land is closed.)
+        if crate::raid_wars::off_limits(g, v.p, grp, goal) {
+            continue;
+        }
         let (enemies, neutral) = occupants(g, v.p, goal);
         let beside = waits || !enemies.is_empty() || neutral.is_some();
         let Some((to, flags, walk)) = way(g, v, grp, here, goal, beside) else { continue };
+        if to != here && crate::raid_wars::closed(g, v.p, grp, to, flags) {
+            continue;
+        }
         let in_time = if waits { !home || turns <= walk + LEAD_TURNS } else { walk + if goal == site { g.doom_act_turns(i) } else { 0 } <= turns };
         if in_time {
             return Some((i, goal, (to != here).then_some((to, flags))));
@@ -711,5 +735,33 @@ mod tests {
         assert_eq!((g.units[u].x, g.units[u].y), (8, 5), "it holds");
         let site = g.map.plot_xy(9, 6).unwrap();
         assert!(site_value(&g, US, site, 1000) > 1000 && site_value(&g, THEM, site, 1000) == 1000);
+    }
+
+    /// We and player 1 at raid war, his land at the site's plot.
+    fn raid(g: &mut Game, i: usize) {
+        let (t0, t1) = (g.players[US].team, g.players[THEM].team);
+        g.team_meet(t0, t1, false);
+        g.team_declare_raid(t0, t1, false);
+        g.plot_set_owner(g.doom.slots[i].site.unwrap(), Some(THEM), false, false);
+    }
+
+    /// A site on a raid enemy's land is closed: the stack is left for its other jobs, not held, and so is
+    /// the seal squad. One on open land draws one stack of two.
+    #[test]
+    fn a_site_on_a_raid_enemys_land_holds_no_stack() {
+        let (mut g, i) = game("CIVILIZATION_ELOHIM", "DOOM_BLIGHT");
+        raid(&mut g, i);
+        let (grp, u) = stack(&mut g, 6, 5);
+        let mut v = View::new(&g, US);
+        assert!(!act(&mut g, &mut v, grp, u, true));
+        assert!(g.groups[grp].mission_queue.is_empty() && g.groups[grp].activity_type == ActivityType::ACTIVITY_AWAKE && g.units[u].x == 6);
+        let (squad_grp, head) = squad_at_home(&mut g);
+        assert!(!squad(&mut g, &mut v, squad_grp, head));
+
+        g.plot_set_owner(g.doom.slots[i].site.unwrap(), None, false, false);
+        let (other, o) = stack(&mut g, 6, 5);
+        let mut v = View::new(&g, US);
+        assert!(act(&mut g, &mut v, grp, u, true));
+        assert!(!act(&mut g, &mut v, other, o, true), "one stack is enough");
     }
 }

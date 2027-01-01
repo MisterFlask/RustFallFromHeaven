@@ -249,6 +249,13 @@ pub(crate) fn step(g: &Game, p: PlayerId, grp: GroupId, dest: PlotIdx, flags: i3
     }
 }
 
+/// Does [`crate::units::move_to`] refuse group `grp` of player `p` the move to `dest` with `flags` now
+/// ([`Step::Closed`])? It would hold the group there for the turn: asked before a job gives the order, so
+/// that the group stays free for another.
+pub(crate) fn closed(g: &Game, p: PlayerId, grp: GroupId, dest: PlotIdx, flags: i32) -> bool {
+    matches!(step(g, p, grp, dest, flags), Step::Closed)
+}
+
 /// A group of ours that stands in squads, found on a raid enemy's land at the start of its turn
 /// (it was there when the raid was declared, or was pushed over): it walks to our nearest city it has
 /// a way to. True if it was ordered.
