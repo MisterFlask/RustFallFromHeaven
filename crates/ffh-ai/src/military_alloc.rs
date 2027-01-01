@@ -636,7 +636,7 @@ fn go(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx, cp: PlotIdx, what: &'
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// Our city on (5, 5) without guards and one warrior in it, three enemy warriors two plots
@@ -646,7 +646,7 @@ mod tests {
         game_at(7)
     }
 
-    fn game_at(ex: i32) -> (Game, CityId, Vec<UnitId>, UnitId) {
+    pub(crate) fn game_at(ex: i32) -> (Game, CityId, Vec<UnitId>, UnitId) {
         let mut g = crate::testkit::one_landmass_game(4);
         let (p0, p1) = (PlayerId(0), PlayerId(1));
         let a = g.player_init_city(p0, 5, 5, true, true);

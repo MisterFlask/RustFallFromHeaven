@@ -85,6 +85,16 @@ pub fn sees_units(g: &Game, team: TeamId, q: PlotIdx) -> bool {
         || g.map.plots[q].revealed[team]
 }
 
+/// Is `u` a ship that can hurt nobody ashore: it cannot enter land (the rules' sea domain), and its
+/// class casts no spell that sends a unit there (the Arcane Barge's Fireball)? What it carries
+/// counts by itself.
+fn stays_afloat(g: &Game, u: UnitId) -> bool {
+    let class = g.d.units[g.units[u].unit_type].unit_class_type;
+    g.unit_get_domain_type(u) == DomainType::DOMAIN_SEA
+        && !g.unit_can_move_all_terrain(u)
+        && !g.d.spells.keys().map(|s| &g.d.spells[s]).any(|s| s.create_unit_type.is_some() && s.unit_class_prereq.is_some() && s.unit_class_prereq == class)
+}
+
 /// Rough attack power of a unit: attack rating x health x promotions. 0 for non-combatants.
 pub fn attack_power(g: &Game, u: UnitId) -> i32 {
     let unit = &g.units[u];
@@ -238,11 +248,16 @@ impl View {
                 }
                 // Animals cannot enter owned land.
                 let animal = g.d.units[unit.unit_type].animal;
-                let range = (g.d.units[unit.unit_type].moves.max(1) + 1).min(4);
+                // A seal's guard never leaves its site.
+                let range = if g.doom_unit_guards(u) { 0 } else { (g.d.units[unit.unit_type].moves.max(1) + 1).min(4) };
+                let afloat = stays_afloat(g, u);
                 for dx in -range..=range {
                     for dy in -range..=range {
                         if let Some(q) = g.plot_xy(unit.x, unit.y, dx, dy) {
                             if animal && g.map.plots[q].owner.is_some() {
+                                continue;
+                            }
+                            if afloat && !g.plot_is_water(q) && !g.plot_is_canal(q) && !g.plot_is_raised_bridge(q) {
                                 continue;
                             }
                             self.danger[q.idx()] += power;
@@ -264,5 +279,33 @@ impl View {
 
     pub fn is_claimed(&self, p: PlotIdx) -> bool {
         self.claimed.contains(&p)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A warship makes the water round it dangerous, not the land it cannot enter: a worker ashore
+    /// keeps its job. Soldiers aboard, or the Arcane Barge's Fireball, do threaten the shore.
+    #[test]
+    fn a_warship_is_no_danger_ashore() {
+        for (ship, aboard, ashore) in [("UNIT_TRIREME", false, false), ("UNIT_TRIREME", true, true), ("UNIT_ARCANE_BARGE", false, true)] {
+            let mut g = crate::testkit::one_landmass_game(25);
+            let (us, them) = (PlayerId(0), PlayerId(1));
+            g.player_init_city(us, 4, 5, true, true);
+            g.player_init_city(them, 16, 5, true, true);
+            let (t0, t1) = (g.players[us].team, g.players[them].team);
+            g.team_meet(t0, t1, false);
+            g.team_declare_war(t0, t1, false, None);
+            g.player_init_unit(them, g.d.t(ship), 9, 2, None, None);
+            if aboard {
+                g.player_init_unit(them, g.d.t("UNIT_WARRIOR"), 9, 2, Some(UnitAIType::UNITAI_ATTACK), None);
+            }
+            let v = View::new(&g, us);
+            let (shore, sea) = (g.map.plot_xy(9, 3).unwrap(), g.map.plot_xy(10, 2).unwrap());
+            assert!(v.danger_at(sea) > 0, "{ship}");
+            assert_eq!(crate::workers::worker_in_danger(&g, &v, shore), ashore, "{ship}, soldiers aboard: {aboard}");
+        }
     }
 }

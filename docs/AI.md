@@ -164,7 +164,8 @@ units whose invisibility type hides them (`CvUnit::isInvisible`).
   here and below names a measurement switch since removed, its behaviour kept; `switches.rs` holds
   the current ones): the danger map (`View::danger`: settler and escort risk, workers fleeing, healing, explorers, casters,
   assembly plots), a city's local threat (`production::local_threat`: cities in peril,
-  emergency defenders, the garrison quota, settlers held at home, units kept from disbanding),
+  emergency defenders, the garrison quota, settlers held at home, units kept from disbanding; without
+  the guards of a running seal, who never leave its site, `Game::doom_unit_guards`),
   barbarians and civ enemies near a city (`production::barbarians_near`, `oracle::civ_enemy_near`),
   sorties (`oracle::sortie_ok`) and the enemy's forces near our cities when weighing peace
   (`diplomacy::front_forces`). FfH's hidden units (the Hidden and Invisible promotions,
@@ -271,7 +272,9 @@ the Vampire's building, and the Grigori's Infirmary, the Medic's). The
 
 ## A turn (`play_turn`)
 
-`units::play` can be called more than once a turn; the empire's steps run on the first call only.
+`units::play` can be called more than once a turn; the empire's steps run on the first call only
+(`Ai::first_call`: also for a unit that began its turn a move short, under a Blizzard or in an enemy's
+Forest Paths; until 2027-01-01 such a unit made the AI skip its empire turn).
 Before them come the Khazad's tunnels (`ext::start_turn`) and, during the Armageddon ending, the
 razing of our own cities it asks for (`ending::raze_own`). A crusade's Host plays only
 `crusade::host_turn`; barbarians play only the view, units and end-of-turn steps.
@@ -324,7 +327,8 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
    vassals formed of our own cities (`vassals::form_own`).
 4. **View** (`view.rs`): enemies, a *danger map* (each visible enemy unit's attack power
    added to the plots it can reach next turn; animals only on unowned plots since they cannot
-   enter owned land; city garrisons ignored), field-army targets, cities in peril, the road
+   enter owned land; a ship only on water, canals and raised bridges, unless its class sends a
+   spell ashore, the Arcane Barge; a seal's guards only on their site; city garrisons ignored), field-army targets, cities in peril, the road
    plan, escort requests. O(enemy units x reach^2 + our cities). Built after diplomacy, since
    war declarations change it; steps 1-3 read only its header (`View::header`: who we are at
    war with), so the turn analyses it once (`View::analyze`).
@@ -677,7 +681,8 @@ many defenders beyond the barbarian and capital quotas our cities hold, and wher
   takeable by its best attacker; a cautious leader sparing a civ it likes. For each neighbour that
   passes the other tests (met, not a vassal or master, not already at war with us), the
   defensive power that keeps its ratio under its bar with a 10% margin. The largest shortfall
-  against our defensive power, divided by the power of the best defender we can train, is the
+  against our defensive power, divided by the power a new unit of our best defender has
+  (`Game::player_unit_power`: its race and promotions count), is the
   number of extra defenders, placed in the cities facing that neighbour (on its landmass, within
   16 plots of its cities), nearest first, one a city per round, at most three a city. No
   neighbour that would see an easy target: no extra defender, however close or hostile it is.
@@ -1556,7 +1561,8 @@ battle fields one squad (the order names none, so the strongest fights; docs/ENG
 of 4 before). Measured 2026-11-23, the gap this leaves is small (docs/AI_LOG.md, "Five wrong
 uses of this game's own rules", item 4). The same shape as round 7g, the bars meaning what they
 say (`military::field_rule`): attack at `p_take` 65% (`TAKE_BAR`; 75% for a hurt stack), or 50%
-(`TRADE_BAR`) when more of their units are expected to fall than ours, raiders near our cities counted four times (`RAIDER_KILL_PCT`); a city
+(`TRADE_BAR`) when more of their units are expected to fall than ours, raiders near our cities counted four times (`RAIDER_KILL_PCT`; not
+animals, nor the guards of a seal, who stay on its site); a city
 to capture at 65% (`CAPTURE_BAR`); `attack_adjacent`'s own bars (75% explorer, 80% sortie, 50%
 aggressive) read as `p_take`. Nothing to fight (the rules' defenders, where we see the plot): go. A
 hero or veteran of the pool whose chance to fall is above its `precious_bar` allowance holds the
@@ -2649,6 +2655,10 @@ city to attack counts wars of conquest only (`team_at_full_war`):
 - the main army's war (`armies::war_team`), since 2026-12-27: until then a raid war sized a conquest army and
   placed orders for it.
 
+Nor does the AI fear for a city what a raid war forbids: its enemy's units are no part of an attack on
+a city (`forecast::raider`: the hold forecasts, the approach, the allocator's alarm; since 2027-01-01).
+They still count as a force near it (`production::local_threat`, the danger map).
+
 **No stack crosses the cap by accident.** A raid enemy's land is closed to every group of ours
 that stands in squads, except the raiding party (`raid_wars::off_limits`). Civilians may
 enter: the cap does not count them.
@@ -2863,7 +2873,8 @@ marching recruits").
 - **The military civic** (docs/MUSTER.md, section 9; 2026-12-01, a rules change, not measured).
   `empire::civic_value`: while the soldiers' upkeep curve costs gold the commissions would lift
   (`armies::commission_saving`: the curve's cost less its cost with the largest land armies of two
-  or more units commissioned up to the cap; held, what the commissions lift now), the civic with
+  or more units commissioned up to the cap; held, what the commissions lift now; both by the
+  rules' tally, `Game::player_soldier_tally_with`, where a goblin is half a soldier), the civic with
   `commissions` (Military State) wins its Labor option outright (`valuation::COMMISSION_OUTRIGHT`
   plus the saving at the gold weight), so it is adopted at the next civics review and kept while it
   saves anything; otherwise it is valued by its other terms (nothing valued FFH2's free units it
@@ -4089,8 +4100,8 @@ settlers nor the end of the peril. Nothing the AI queues goes in front
 of a ritual under way (`world_rituals::locked`; since 2026-11-12 any project with production at the
 head of its queue: every project is a ritual and loses its production off the head, docs/CARDS.md),
 unless an enemy force in reach has a 25% chance or more to take the city with the reinforcements that
-can arrive (`GIVE_UP_PERMILLE`, `oracle::city_holds`): then a defender goes first and the progress is
-lost. It never tries a gold hurry on a ritual (the rules refuse it); its
+can arrive (`GIVE_UP_PERMILLE`, `oracle::city_holds`; a city with nobody left in it falls): then a
+defender goes first and the progress is lost. It never tries a gold hurry on a ritual (the rules refuse it); its
 population hurries are for urgent units only (`empire::hurry`), as for any other build. The timing
 below decides when an untargeted spell's ritual starts. (The held casts of `civs/world_spell.rs` are
 gone.)

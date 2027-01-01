@@ -296,4 +296,29 @@ mod tests {
         g.players[us].world_ritual_completions = 1;
         assert!(!started(&mut g), "twice the price for one city");
     }
+
+    /// A ritual under way is kept while the garrison holds the enemy beside the city, and given up
+    /// when nobody is left in the city to hold it.
+    #[test]
+    fn an_empty_city_beside_an_enemy_gives_its_ritual_up() {
+        let (mut g, c, ours, _) = crate::military_alloc::tests::game_at(6);
+        let d = g.d;
+        let us = PlayerId(0);
+        for u in ours {
+            g.unit_kill(u, false, None);
+        }
+        let pr = d.projects.keys().find(|&pr| g.project_is_ritual(pr)).expect("a ritual");
+        g.city_clear_order_queue(c);
+        g.cities[c].order_queue.push(ffh_core::structs::OrderData { order_type: OrderType::ORDER_CREATE, data1: pr.i(), data2: -1, save: false, empire: false, muster: None });
+        g.cities[c].project_production[pr] = 5;
+        assert!(g.city_ritual_in_progress(c).is_some());
+        let guards: Vec<UnitId> = (0..4).map(|_| g.player_init_unit(us, d.t::<UnitType>("UNIT_CHAMPION"), 5, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None)).collect();
+        assert!(!in_danger(&g, c) && locked(&g, c), "four champions hold three warriors");
+        let cp = g.city_plot(c);
+        for u in g.map.plots[cp].units.clone() {
+            g.unit_kill(u, false, None);
+        }
+        assert!(guards.iter().all(|&u| !g.units.contains(u)));
+        assert!(in_danger(&g, c) && !locked(&g, c), "nobody holds it");
+    }
 }

@@ -430,7 +430,8 @@ pub fn local_threat(g: &Game, p: PlayerId, plot: PlotIdx, range: i32) -> i32 {
                 if g.d.units[g.units[u].unit_type].animal {
                     continue;
                 }
-                if their_team != team && g.at_war(team, their_team) {
+                // (A seal's guard stays on its site.)
+                if their_team != team && g.at_war(team, their_team) && !g.doom_unit_guards(u) {
                     // Nearer units weigh more (distance 1: full, 3: a third).
                     let dist = dx.abs().max(dy.abs()).max(1);
                     threat += crate::view::attack_power(g, u) * (range + 1 - dist) / range;
@@ -458,8 +459,8 @@ pub fn barbarians_near(g: &Game, p: PlayerId, plot: PlotIdx, range: i32) -> bool
             if pl.revealed[team] && pl.improvement_type.is_some_and(|i| g.d.improvements[i].spawn_unit_type.is_some_and(|u| !g.d.units[u].animal)) {
                 return true;
             }
-            // Units: fog included (`view::known_threat`).
-            if pl.units.iter().any(|&u| g.unit_is_barbarian(u) && !g.d.units[g.units[u].unit_type].animal && crate::view::known_threat(g, p, u)) {
+            // Units: fog included (`view::known_threat`), a seal's guards on their site left out.
+            if pl.units.iter().any(|&u| g.unit_is_barbarian(u) && !g.d.units[g.units[u].unit_type].animal && crate::view::known_threat(g, p, u) && !g.doom_unit_guards(u)) {
                 return true;
             }
         }

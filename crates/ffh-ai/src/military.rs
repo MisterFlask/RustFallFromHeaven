@@ -112,7 +112,7 @@ pub(crate) fn assess(g: &Game, grp: GroupId, q: PlotIdx) -> Option<Assessment> {
 /// (`combat_sim::simulate`, [`Order::Group`](crate::combat_sim::Order::Group)): the attackers
 /// that can attack there, against the defenders we see. Raiders on our land
 /// or within three plots of one of our cities (any enemy but animals, which stay out of our
-/// borders) count four times what they are worth: left alone they take the city. (Valued at face
+/// borders, and a seal's guards, which stay on its site: [`kill_pct`]) count four times what they are worth: left alone they take the city. (Valued at face
 /// value, the stacks let them be, and more of our cities fell to the barbarians: docs/AI.md,
 /// round 7g.)
 pub(crate) fn field_sim(g: &Game, grp: GroupId, q: PlotIdx) -> Option<crate::combat_sim::Sim> {
@@ -121,13 +121,8 @@ pub(crate) fn field_sim(g: &Game, grp: GroupId, q: PlotIdx) -> Option<crate::com
         return None;
     }
     let p = g.groups[grp].owner;
-    let team = g.players[p].team;
-    let defs = crate::combat_sim::visible_defenders(g, team, q);
-    let animals = !defs.is_empty() && defs.iter().all(|&d| g.d.units[g.units[d].unit_type].animal);
-    let ours = g.map.plots[q].owner.is_some_and(|o| g.players[o].team == team);
-    let (x, y) = g.map.xy(q);
-    let near_city = ours || g.players[p].cities.iter().any(|&c| g.plot_distance(x, y, g.cities[c].x, g.cities[c].y) <= 3);
-    let kill_pct = if !animals && near_city { 400 } else { 100 };
+    let defs = crate::combat_sim::visible_defenders(g, g.players[p].team, q);
+    let kill_pct = kill_pct(g, p, &defs, q) as i64;
     // (A city's defence grows its guards only: `combat_sim::pair`.)
     Some(crate::combat_sim::simulate(g, q, &defs, &atts, 0, crate::combat_sim::Order::Group, kill_pct, 200))
 }
@@ -186,14 +181,15 @@ pub(crate) fn forecast_on(g: &Game, p: PlayerId) -> bool {
 }
 
 /// The percent the enemy units on `q` count in a trade for `p` ([`RAIDER_KILL_PCT`] for raiders
-/// near our cities, else 100): `field_sim`'s weight of round 7g.
+/// near our cities, else 100: animals, and a seal's guards, which never leave its site): `field_sim`'s
+/// weight of round 7g.
 fn kill_pct(g: &Game, p: PlayerId, defs: &[UnitId], q: PlotIdx) -> i32 {
     let team = g.players[p].team;
-    let animals = !defs.is_empty() && defs.iter().all(|&d| g.d.units[g.units[d].unit_type].animal);
+    let harmless = !defs.is_empty() && defs.iter().all(|&d| g.d.units[g.units[d].unit_type].animal || g.doom_unit_guards(d));
     let ours = g.map.plots[q].owner.is_some_and(|o| g.players[o].team == team);
     let (x, y) = g.map.xy(q);
     let near_city = ours || g.players[p].cities.iter().any(|&c| g.plot_distance(x, y, g.cities[c].x, g.cities[c].y) <= 3);
-    if !animals && near_city {
+    if !harmless && near_city {
         RAIDER_KILL_PCT
     } else {
         100

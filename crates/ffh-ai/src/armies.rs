@@ -709,42 +709,15 @@ pub(crate) fn commission_saving(g: &Game, p: PlayerId) -> i32 {
         return 0;
     }
     let t = g.player_soldier_tally(p);
-    let cost = |counted: i32| {
-        let over = (counted - t.allowance).max(0);
-        over * (over + 1) / 2
-    };
     if g.player_commission_civic(p).is_some() {
-        return cost(t.counted + t.commissioned_free) - cost(t.counted);
+        return g.player_soldier_tally_with(p, &[]).cost - t.cost;
     }
     if t.over <= 0 {
         return 0;
     }
-    let d = &g.d.defines;
-    let cap = (d.commission_base + g.players[p].cities.len() as i32 / d.commission_cities.max(1)).max(0) as usize;
-    let places = g.player_commission_places(p);
-    // The soldiers each army would leave out of the count (the fewest places first, as the rules).
-    let mut freed: Vec<i32> = g.players[p]
-        .armies
-        .iter()
-        .copied()
-        .filter(|&a| g.armies.contains(a) && !g.army_is_fleet(a) && g.armies[a].disband_to.is_none() && g.army_units(a).len() >= 2)
-        .map(|a| {
-            let mut sizes: Vec<i32> = g.army_units(a).into_iter().filter(|&u| g.unit_is_army_unit(u)).map(|u| g.unit_squad_places(u)).collect();
-            sizes.sort_unstable();
-            let (mut used, mut n) = (0, 0);
-            for size in sizes {
-                if used + size > places {
-                    break;
-                }
-                used += size;
-                n += 1;
-            }
-            n
-        })
-        .collect();
-    freed.sort_unstable_by(|x, y| y.cmp(x));
-    let freed: i32 = freed.into_iter().take(cap).sum();
-    cost(t.counted) - cost(t.counted - freed)
+    let mut given = g.player_commission_candidates(p);
+    given.truncate(g.player_commissions_on_adoption(p).max(0) as usize);
+    t.cost - g.player_soldier_tally_with(p, &given).cost
 }
 
 /// What a commissioned main army's group does with its turn when nothing more pressing moved it
@@ -1277,6 +1250,49 @@ mod tests {
         assert_eq!(g.player_soldier_tally(p0).over, 0);
         assert_eq!(commission_saving(&g, p0), 15);
         assert!(crate::empire::civic_value(&g, p0, ms) > best_other(&g));
+    }
+
+    /// What commissions save counts as the rules count: a goblin for half a soldier. Ten of them,
+    /// commissioned beside thirty soldiers, save nothing under an allowance of 35; and before the
+    /// civic the saving is what its adoption then takes off the curve.
+    #[test]
+    fn commissioned_goblins_save_half_a_soldier_each() {
+        let game = || {
+            let mut g = crate::testkit::one_landmass_game_with(4, &["CIVILIZATION_CLAN_OF_EMBERS"]);
+            g.player_init_city(PlayerId(0), 4, 5, true, true);
+            g
+        };
+        let p0 = PlayerId(0);
+        let goblins = |g: &mut Game, n: usize, x: i32| {
+            let goblin = g.d.t::<UnitType>("UNIT_GOBLIN_BRAWLER");
+            let units: Vec<UnitId> = (0..n).map(|_| g.player_init_unit(p0, goblin, x, 4, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
+            assert_eq!(g.unit_soldier_percent(units[0]), 50);
+            g.army_form(p0, &units).unwrap()
+        };
+        let mut g = game();
+        adopt_military_state(&mut g, p0);
+        let a = goblins(&mut g, 10, 8);
+        g.army_commission(p0, a).unwrap();
+        let (x, y) = (12, 4);
+        let soldiers: Vec<UnitId> = (0..30).map(|_| g.player_init_unit(p0, g.d.t::<UnitType>("UNIT_WARRIOR"), x, y, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
+        g.army_form(p0, &soldiers).unwrap();
+        let t = g.player_soldier_tally(p0);
+        assert_eq!((t.counted, t.commissioned_free, t.allowance), (30, 10, 35));
+        assert_eq!(commission_saving(&g, p0), 0);
+
+        let mut g = game();
+        learn_military_state(&mut g, p0);
+        goblins(&mut g, 14, 8);
+        warriors(&mut g, p0, 16, 12, 4, UnitAIType::UNITAI_ATTACK);
+        for x in [13, 14, 15] {
+            warriors(&mut g, p0, 10, x, 6, UnitAIType::UNITAI_ATTACK);
+        }
+        let before = g.player_soldier_tally(p0);
+        assert!(before.over > 0);
+        let saving = commission_saving(&g, p0);
+        adopt_military_state(&mut g, p0);
+        assert!(g.player_commissions(p0) > 0 && saving > 0);
+        assert_eq!(saving, before.cost - g.player_soldier_tally(p0).cost);
     }
 
     /// Under the civic the main army is commissioned first: with the cap full (the rules gave the

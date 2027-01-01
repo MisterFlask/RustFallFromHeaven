@@ -178,6 +178,14 @@ pub fn deterrence(g: &Game, p: PlayerId) -> Option<Deterrence> {
     best
 }
 
+/// How many new units of type `unit` of `p` add `shortfall` power (at the 1 a unit without any, or
+/// none at all, counts for): each at what it starts with (`Game::player_unit_power`), the measure the
+/// shortfall is in.
+fn defenders_for(g: &Game, p: PlayerId, unit: Option<UnitType>, shortfall: i64) -> i64 {
+    let power = unit.map_or(1, |u| g.player_unit_power(p, u).max(1)) as i64;
+    (shortfall + power - 1) / power
+}
+
 /// The defenders that close the shortfall of [`deterrence`]: its power in our best defender,
 /// placed in the cities facing that neighbour (on its landmass, its cities within [`REACH`]),
 /// nearest first, one a city per round, at most [`MAX_EXTRA`] a city.
@@ -186,8 +194,7 @@ fn deterrence_defenders(g: &Game, p: PlayerId) -> BTreeMap<CityId, i32> {
     let Some(det) = deterrence(g, p) else { return out };
     let cities = &g.players[p].cities;
     let Some(capital) = g.players[p].capital_city.filter(|&c| g.cities.contains(c)).or_else(|| cities.first().copied()) else { return out };
-    let power = crate::production::best_unit(g, capital, crate::production::Role::Defense).map_or(1, |u| g.d.units[u].power_value.max(1)) as i64;
-    let mut n = (det.shortfall + power - 1) / power;
+    let mut n = defenders_for(g, p, crate::production::best_unit(g, capital, crate::production::Role::Defense), det.shortfall);
     // The cities facing the neighbour, nearest first.
     let mut front: Vec<(i32, CityId)> = Vec::new();
     for &c in cities {
@@ -273,4 +280,23 @@ pub fn all_rival_defenders(g: &Game, p: PlayerId) -> BTreeMap<CityId, i32> {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A power shortfall is closed by units counted at the power the rules give them: a Doviello
+    /// fighter, Pack-Hardened, is worth more than its type.
+    #[test]
+    fn a_shortfall_is_counted_in_the_power_new_units_have() {
+        let g = crate::testkit::one_landmass_game_with(21, &["CIVILIZATION_DOVIELLO"]);
+        let p = PlayerId(0);
+        let axeman = g.d.t::<UnitType>("UNIT_AXEMAN");
+        let (each, plain) = (g.player_unit_power(p, axeman) as i64, g.d.units[axeman].power_value as i64);
+        assert!(each > plain, "{each} against {plain}");
+        let shortfall = 10 * each + 1;
+        assert_eq!(defenders_for(&g, p, Some(axeman), shortfall), 11);
+        assert!((shortfall + plain - 1) / plain > 11);
+    }
 }

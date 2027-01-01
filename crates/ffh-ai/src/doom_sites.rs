@@ -384,7 +384,7 @@ pub(crate) fn squad(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool
 /// May the stack `grp` in our city `here` become the squad: free, fresh, in no danger, and with those
 /// beside it enough?
 fn may_form(g: &Game, v: &View, grp: GroupId, here: PlotIdx) -> bool {
-    let free = |o: GroupId| crate::campaign::army_group(g, o) && v.alloc.job_of(g, o).is_none() && g.groups[o].units.iter().all(|&u| !g.unit_has_moved(u));
+    let free = |o: GroupId| crate::campaign::army_group(g, o) && v.alloc.job_of(g, o).is_none() && g.groups[o].units.iter().all(|&u| !crate::units::spent_moves(g, u));
     if !g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == v.p && g.city_besiegers(c).is_empty()) || !free(grp) || !v.peril.is_empty() {
         return false;
     }
@@ -711,5 +711,41 @@ mod tests {
         assert_eq!((g.units[u].x, g.units[u].y), (8, 5), "it holds");
         let site = g.map.plot_xy(9, 6).unwrap();
         assert!(site_value(&g, US, site, 1000) > 1000 && site_value(&g, THEM, site, 1000) == 1000);
+    }
+
+    /// The guards of a running event stay on its site: they threaten no city and no plot but their
+    /// own. Once it is over they are raiders like any other.
+    #[test]
+    fn a_seals_guards_threaten_only_their_site() {
+        use crate::production::{barbarians_near, local_threat};
+        let mut g = one_landmass_game_with(23, &["CIVILIZATION_ELOHIM", "CIVILIZATION_BANNOR"]);
+        for i in 0..g.doom.slots.len() {
+            g.doom.slots[i] = Default::default();
+        }
+        g.doom.slots.clear();
+        let city = g.player_init_city(US, 7, 5, true, true);
+        g.player_init_city(THEM, 15, 5, true, true);
+        crate::testkit::remove_guards(&mut g);
+        g.player_init_unit(US, g.d.t::<UnitType>("UNIT_WARRIOR"), 7, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        let (site, beside) = (g.map.plot_xy(9, 5).unwrap(), g.map.plot_xy(9, 4).unwrap());
+        g.doom_put("DOOM_APOCALYPSE", 0, g.map.plot_xy(9, 8).unwrap());
+        let i = g.doom_put("DOOM_HELLFIRE", 0, site);
+        g.doom_start(i);
+        let guards = g.doom.slots[i].guards.clone();
+        assert!(!guards.is_empty());
+        let cp = g.city_plot(city);
+        for running in [true, false] {
+            if !running {
+                g.doom.slots[i].state = DoomState::Cleansed;
+            }
+            assert!(guards.iter().all(|&u| g.doom_unit_guards(u) == running));
+            let v = View::new(&g, US);
+            assert!(guards.iter().all(|&u| crate::forecast::raider(&g, US, u) != running));
+            assert_eq!(local_threat(&g, US, cp, 3) == 0, running);
+            assert_eq!(barbarians_near(&g, US, cp, 3), !running);
+            assert_eq!(v.peril.is_empty(), running);
+            assert_eq!(v.danger_at(beside) == 0, running);
+            assert!(v.danger_at(site) > 0);
+        }
     }
 }

@@ -413,3 +413,24 @@ fn ascension_under_way_is_everyones_target() {
     }
     assert_eq!(ending::rival(&g, BANNOR), Some(ELVES));
 }
+
+/// The Infernals' army costs nothing while they hold Carcosa: one more soldier is free, however far
+/// past the soldiers' allowance they are. With Carcosa lost he is not.
+#[test]
+fn the_infernals_price_no_soldier_while_they_hold_carcosa() {
+    use ffh_ai::economy::{can_afford_unit, field_soldier_cost_x100, marginal_unit_cost_x100};
+    let mut g = game();
+    begin(&mut g);
+    let h = infernals(&g);
+    let at = g.city_plot(carcosa(&g));
+    let (x, y) = g.map.xy(at);
+    let beast = g.d.t::<UnitType>("UNIT_PIT_BEAST");
+    while g.player_soldier_tally(h).over < 10 {
+        g.player_init_unit(h, beast, x, y, Some(UnitAIType::UNITAI_ATTACK), None);
+    }
+    assert!(g.player_army_is_free(h));
+    assert_eq!((field_soldier_cost_x100(&g, h), marginal_unit_cost_x100(&g, h, true)), (0, 0));
+    assert!(can_afford_unit(&g, h, true, false));
+    give_carcosa(&mut g, BANNOR);
+    assert!(!g.player_army_is_free(h) && field_soldier_cost_x100(&g, h) > 0);
+}
