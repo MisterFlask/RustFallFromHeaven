@@ -1446,7 +1446,7 @@ docs/AI_ARCHITECTURE.md, "Build status", 3a):
 
 1. follow through a group attack the rules queued (`ai_group_attack`);
 2. become the garrison of an undefended city of ours it stands in: its weakest soldier does, never a
-   hero or a siege engine; a hero alone holds the city that turn and stays in the army;
+   hero, nor a siege engine or a summon beside a soldier; a hero without a soldier holds the city that turn and stays in the army;
 3. merge the other stacks on its plot, each whole while they fit in 8, the largest first; in a city of
    ours, fill up from a stack no larger than itself (never from a larger one: stacks that had played
    were robbed by the next; nor from the main army or a commissioned one; a healing stack, an escort and

@@ -1066,7 +1066,8 @@ fn queued_attack(g: &mut Game, v: &View, grp: GroupId) -> bool {
 /// [`JobKind::GarrisonFill`]: an undefended city of ours (no soldier and no guard at half its HP or
 /// more, [`crate::production::guard_counts`]: typically one just conquered, its squad weak) takes
 /// a unit of the stack as its first garrison: its weakest soldier, never a hero (who would leave the
-/// army for good) nor a siege engine. A hero with no soldier holds the city this turn and stays one.
+/// army for good), and no siege engine nor summon of a few turns beside one. A hero with no soldier holds
+/// the city this turn and stays one.
 fn garrison_fill(g: &mut Game, v: &mut View, u: UnitId, here: PlotIdx) -> bool {
     let p = v.p;
     let Some(c) = g.map.plots[here].plot_city.filter(|&c| g.cities[c].owner == p) else { return false };
@@ -1078,7 +1079,7 @@ fn garrison_fill(g: &mut Game, v: &mut View, u: UnitId, here: PlotIdx) -> bool {
     let info = |o: UnitId| &g.d.units[g.units[o].unit_type];
     let hero = |o: UnitId| g.units[o].ai_type == Some(UnitAIType::UNITAI_HERO) || g.unit_is_hero(o) || crate::production::is_hero(g.d, info(o));
     let units = &g.groups[grp].units;
-    let soldier = units.iter().copied().filter(|&o| is_army_unit(g, o) && !hero(o) && !crate::production::siege_engine(info(o))).min_by_key(|&o| (defense_power(g, o), o));
+    let soldier = units.iter().copied().filter(|&o| is_army_unit(g, o) && g.units[o].duration == 0 && !hero(o) && !crate::production::siege_engine(info(o))).min_by_key(|&o| (defense_power(g, o), o));
     if soldier.is_none() && units.iter().any(|&o| hero(o)) {
         hold(g, grp);
         return true;
@@ -2504,8 +2505,8 @@ mod tests {
         }
     }
 
-    /// An undefended city of ours takes a soldier of a hero's stack for its garrison, never the hero; a
-    /// hero alone holds it for the turn and stays one.
+    /// An undefended city of ours takes a soldier of a hero's stack for its garrison, never the hero nor a
+    /// summon, though weaker; a hero with no soldier holds it for the turn and stays one.
     #[test]
     fn a_hero_is_never_made_a_garrison() {
         for soldiers in [2, 0] {
@@ -2517,12 +2518,16 @@ mod tests {
                 let (_, u) = troop(&mut g, US, "UNIT_AXEMAN", 1, 5, 5);
                 g.unit_join_group(u[0], Some(grp), true);
             }
+            let (_, summon) = troop(&mut g, US, "UNIT_WARRIOR", 1, 5, 5);
+            g.units[summon[0]].duration = 3;
+            g.unit_join_group(summon[0], Some(grp), true);
             assert_eq!(g.group_get_head_unit(grp), Some(hero));
             let mut v = View::new(&g, US);
             v.garrison.clear();
             let here = g.group_plot(grp).unwrap();
             assert!(garrison_fill(&mut g, &mut v, hero, here));
             assert_eq!(g.units[hero].ai_type, Some(UnitAIType::UNITAI_HERO));
+            assert_eq!(g.units[summon[0]].ai_type, Some(UnitAIType::UNITAI_ATTACK));
             let guards = g.players[US].units.iter().filter(|&&u| g.units[u].ai_type == Some(UnitAIType::UNITAI_CITY_DEFENSE)).count();
             assert_eq!(guards, usize::from(soldiers > 0));
             assert_eq!(g.group_ready_to_move(grp, false), soldiers > 0, "the rest goes on; the lone hero holds");
