@@ -387,9 +387,10 @@ pub fn route_json(v: &Viewer, r: RouteId) -> Json {
     }
 }
 
-/// A route of another player into one of the human's cities: `{id, owner, origin, destination,
+/// A route of another player into one of the human's cities: `{id, owner, civ, origin, destination,
 /// open, text, pay_x100, pay, silk, brings, segments}` (`From Ithralia (Lanun) to Vallus: 1.4 a
-/// turn.`; `segments`: its path, closed or open, over the plots the human has revealed).
+/// turn.`; `civ`: the owner as the text names it; `segments`: its path over the plots the human has
+/// revealed, none while it is closed).
 fn into_json(v: &Viewer, r: RouteId) -> Json {
     let g = v.g;
     let route = &g.routes[r];
@@ -400,6 +401,7 @@ fn into_json(v: &Viewer, r: RouteId) -> Json {
     crate::jobj! {
         "id" => r,
         "owner" => route.owner,
+        "civ" => who.as_str(),
         "origin" => city_ref(v, route.origin),
         "destination" => city_ref(v, route.destination),
         "open" => route.is_open(),

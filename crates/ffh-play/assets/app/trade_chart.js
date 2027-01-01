@@ -87,6 +87,17 @@ export function outlines(cols, rows, inside) {
   return loops;
 }
 
+/** The tiles of the straight line from (ax, ay) to (bx, by), the short way round a wrapping map. */
+export function straight([ax, ay], [bx, by], map) {
+  let dx = bx - ax;
+  if (map?.wrap_x && Math.abs(dx) > map.w / 2) dx -= Math.sign(dx) * map.w;
+  const n = Math.max(1, Math.abs(dx), Math.abs(by - ay));
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const x = Math.round(ax + (dx * i) / n);
+    return [map?.wrap_x ? mod(x, map.w) : x, Math.round(ay + ((by - ay) * i) / n)];
+  });
+}
+
 /** A steady number in [0, 1) for a tile or a corner: the hand of the drawing, the same each time. */
 export function jitter(x, y, k = 0) {
   let n = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(k + 1, 1274126177);
@@ -124,6 +135,15 @@ export function routeLines(routes, frame, gap = 5) {
       on.get(k).push(r.id);
     }
   }
+  // Each route's way over its tiles: on a shared road all take their side from the first's, so that
+  // their lines keep apart round its bends, whichever way each runs.
+  const ways = new Map();
+  const wayAt = (l, i) => {
+    const [a, b] = [l[Math.max(0, i - 1)], l[Math.min(l.length - 1, i + 1)]];
+    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    return [-(b.y - a.y) / len, (b.x - a.x) / len];
+  };
+  const broken = new Map();
   const out = new Map();
   for (const r of routes) {
     const lines = [];
@@ -140,23 +160,23 @@ export function routeLines(routes, frame, gap = 5) {
       }
       lines.push(run);
     }
+    broken.set(r.id, lines.filter((l) => l.length > 1));
+    ways.set(r.id, new Map(broken.get(r.id).flatMap((l) => l.map((p, i) => [key(p.t), wayAt(l, i)]))));
+  }
+  for (const r of routes) {
     out.set(
       r.id,
-      lines
-        .filter((l) => l.length > 1)
-        .map((l) =>
-          l.map((p, i) => {
-            const share = on.get(key(p.t));
-            if (share.length < 2) return { x: p.x, y: p.y };
-            const [a, b] = [l[Math.max(0, i - 1)], l[Math.min(l.length - 1, i + 1)]];
-            const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-            let [nx, ny] = [-(b.y - a.y) / len, (b.x - a.x) / len];
-            // One side for both directions of travel.
-            if (nx < -1e-6 || (Math.abs(nx) <= 1e-6 && ny < 0)) [nx, ny] = [-nx, -ny];
-            const off = (share.indexOf(r.id) - (share.length - 1) / 2) * gap;
-            return { x: p.x + nx * off, y: p.y + ny * off };
-          }),
-        ),
+      broken.get(r.id).map((l) =>
+        l.map((p, i) => {
+          const share = on.get(key(p.t));
+          if (share.length < 2) return { x: p.x, y: p.y };
+          let [nx, ny] = wayAt(l, i);
+          const lead = ways.get(share[0]).get(key(p.t)) ?? [nx, ny];
+          if (nx * lead[0] + ny * lead[1] < 0) [nx, ny] = [-nx, -ny];
+          const off = (share.indexOf(r.id) - (share.length - 1) / 2) * gap;
+          return { x: p.x + nx * off, y: p.y + ny * off };
+        }),
+      ),
     );
   }
   return out;

@@ -17,7 +17,7 @@
 // The words come from the server (the view's `trade`); trade_view.js shapes them (tested).
 
 import * as api from "./api.js";
-import { S, me, isBarbarian, info, playerName } from "./state.js";
+import { S, me, isBarbarian, info } from "./state.js";
 import { h, fill, toast, errorText } from "./dom.js";
 import { openModal, ask } from "./modals.js";
 import { addHelp } from "./help.js";
@@ -27,7 +27,7 @@ import { isoSkin, isoIconFor } from "./isoui.js";
 import * as T from "./tiles.js";
 import { OWN_COLOR, unwrapSegment, drawLine } from "./linedraw.js";
 import { tradeLines as linesOf, caravanLine, routeTone, cargoPay, payText, choicePremiums, choiceRefusal, choiceWarnings, firstRoute } from "./trade_view.js";
-import { tradeMap, chartRoutes } from "./trade_map.js";
+import { tradeMap, chartRoutes, routeColor } from "./trade_map.js";
 
 addHelp({
   id: "trade",
@@ -388,11 +388,11 @@ export function openTradeScreen() {
     fill(card, r ? (r.mine ? routeCard(r) : intoCard(r)) : h("p.dim", "No routes. A Caravan in one of your cities establishes one."));
     // The lines on the map and whose they are.
     const key = (color, text, tone = "") => h(`span.trade-key${tone}`, h("i", { style: { borderColor: color } }), text);
-    const owners = [...new Set(routes.filter((x) => !x.mine && x.open).map((x) => x.owner))];
+    const others = new Map(routes.filter((x) => !x.mine && x.open).map((x) => [x.owner, x]));
     fill(
       legend,
       routes.some((x) => x.mine && x.open) ? key(OWN_COLOR, "Your routes") : null,
-      owners.map((p) => key(T.playerColor(p, isBarbarian(p)), `${S.owners.get(p)?.civ ?? playerName(p)} routes into your cities`)),
+      [...others.values()].map((x) => key(routeColor(x), `${x.civ} routes into your cities`, ".into")),
       routes.some((x) => !x.open) ? key("", "Closed", ".closed") : null,
     );
     map.update(picked);

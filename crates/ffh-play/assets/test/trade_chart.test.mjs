@@ -39,6 +39,27 @@ test("routes on one road stand apart whichever way they run; a straight line bet
   assert.equal(m.get(3)[0].length, 2);
 });
 
+test("routes on one road keep their sides round its bends", () => {
+  const road = [[10, 10], [11, 10], [12, 9], [13, 8], [14, 8], [14, 7], [13, 6], [14, 5], [15, 6], [16, 7], [17, 7]];
+  const f = C.frameOf(road, world, 800, 500);
+  const m = C.routeLines([{ id: 1, segments: [road] }, { id: 2, segments: [[...road].reverse()] }], f, 6);
+  const [a, b] = [m.get(1)[0], [...m.get(2)[0]].reverse()];
+  const sides = a.slice(1, -1).map((p, i) => {
+    const [u, v] = [f.at(...road[i]), f.at(...road[i + 2])];
+    return Math.sign((v.x - u.x) * (b[i + 1].y - p.y) - (v.y - u.y) * (b[i + 1].x - p.x));
+  });
+  assert.equal(new Set(sides).size, 1, sides.join());
+});
+
+test("the straight line of a closed route goes the short way, and the cut stays off it", () => {
+  const line = C.straight([38, 5], [12, 5], world);
+  assert.equal(line.length, 15);
+  assert.deepEqual([line[0], line[2], line.at(-1)], [[38, 5], [0, 5], [12, 5]]);
+  assert.deepEqual(C.straight([3, 3], [3, 3], flat), [[3, 3], [3, 3]]);
+  const f = C.frameOf([...line, [25, 5]], world, 800, 500);
+  assert.equal(C.routeLines([{ id: 0, segments: [line] }], f).get(0).length, 1);
+});
+
 test("a route round the whole world is broken at the frame's cut", () => {
   const ring = Array.from({ length: 40 }, (_, i) => [(i + 20) % 40, 10]);
   const f = C.frameOf(ring, world, 800, 500);

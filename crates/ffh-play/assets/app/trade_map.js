@@ -12,7 +12,7 @@ import * as T from "./tiles.js";
 import { isoSkin, isoIconFor, unitFigure } from "./isoui.js";
 import { OWN_COLOR } from "./linedraw.js";
 import { payText, routeTone } from "./trade_view.js";
-import { frameOf, outlines, jitter, rounded, routeLines, along, placeLabels } from "./trade_chart.js";
+import { frameOf, outlines, straight, jitter, rounded, routeLines, along, placeLabels } from "./trade_chart.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -222,9 +222,12 @@ export function chartRoutes(trade) {
   return [...(trade?.routes ?? []).map((r) => ({ ...r, mine: true })), ...(trade?.into ?? []).map((r) => ({ ...r, mine: false }))];
 }
 
-/** A route's line colour: yours the interface's vellum, another's its owner's. */
+/** A route's line colour: yours the interface's vellum, another's its owner's, a dark one lightened
+ *  to show on the map and on the panel. */
 export function routeColor(r) {
-  return r.mine ? OWN_COLOR : colorOf(r.owner);
+  if (r.mine) return OWN_COLOR;
+  const c = colorOf(r.owner);
+  return dark(c) ? `rgb(${mix(rgb(c), [255, 255, 255], 0.45).map(Math.round).join(", ")})` : c;
 }
 
 /**
@@ -243,14 +246,14 @@ export function tradeMap(onPick) {
     const [W, H] = [el.clientWidth, el.clientHeight];
     const map = S.map;
     if (!W || !H || !map) return;
-    const routes = chartRoutes(S.view?.trade).map((r) => ({ ...r, segments: pathOf(r) }));
+    const routes = chartRoutes(S.view?.trade).map((r) => ({ ...r, segments: pathOf(r, map) }));
     const mine = me()?.player;
     const cities = [...S.cities.values()];
     const ends = new Set(routes.flatMap((r) => [r.origin, r.destination]).filter((c) => c.id !== null).map((c) => c.id));
     const points = [...routes.flatMap((r) => r.segments.flat()), ...cities.filter((c) => (routes.length ? ends.has(c.id) : c.owner === mine)).map((c) => [c.x, c.y])];
     const frame = frameOf(points, map, W, H);
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const key = [map.turn, S.view?.turn, W, H, dpr, frame.x0, frame.y0, frame.s].join();
+    const key = [map.map_rev, S.view?.turn, W, H, dpr, frame.x0, frame.y0, frame.s].join();
     if (key !== drawn) {
       drawGround(ground, map, frame, W, H, dpr);
       drawn = key;
@@ -316,9 +319,8 @@ export function tradeMap(onPick) {
         taken.push({ x: x - cart / 2, y: p.y - up - cart / 2, w: cart, h: cart });
       });
     }
-    const tags = routes
-      .map((r) => ({ r, node: tag(r) }))
-      .sort((a, b) => (b.r.id === selected) - (a.r.id === selected));
+    // (In the routes' order, whichever is picked: a tag stays where it is when it is chosen.)
+    const tags = routes.map((r) => ({ r, node: tag(r) }));
     for (const t of tags) marks.append(t.node);
     for (const l of labels) marks.append(l.node);
     const size = (n) => ({ w: n.offsetWidth, h: n.offsetHeight });
@@ -380,10 +382,10 @@ function toneOf(r) {
 }
 
 /** A route's path over the tiles you have revealed, else the straight line between its cities. */
-function pathOf(r) {
+function pathOf(r, map) {
   if (r.segments?.length) return r.segments;
   const ends = [r.origin, r.destination].filter((c) => c.x !== null && c.x !== undefined);
-  return ends.length === 2 ? [ends.map((c) => [c.x, c.y])] : [];
+  return ends.length === 2 ? [straight([ends[0].x, ends[0].y], [ends[1].x, ends[1].y], map)] : [];
 }
 
 /** A route's caravans on the map: yours from the view, another's the ones you see. */

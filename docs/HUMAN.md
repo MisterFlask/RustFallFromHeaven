@@ -1692,8 +1692,9 @@ caravans).`. **The Trade screen** (the menu's Trade, Shift+F5): the limits and a
 request): the part of the world that holds your routes and others' into your cities, drawn from the
 tiles you have revealed (coasts, terrain, peaks, hills, woods, borders), each route a line along its
 path with a tag of its pay (`33.1`; `6.2 1 lost` with a caravan lost; `Closed`), yours in vellum,
-others' in their owner's colour, a closed one dotted red (straight between its cities when it has no path), routes
-on one road side by side; the cities at the routes' ends with their name and size, the others
+others' dashed in their owner's colour (a dark one lightened), a closed one dotted red and
+straight between its cities, routes
+on one road side by side; the cities at the routes' ends with their name, and their size while you see them, the others
 where there is room; each caravan where it is, over the city when it is in one. A line or a tag picks
 its route: its card stands beside the map (below it on a phone). The screen opens on the first route of yours that
 is closed or has lost a caravan, else on the one that pays most. The card: the
