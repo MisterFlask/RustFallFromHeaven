@@ -124,7 +124,7 @@ fn gate_creatures_cost_no_upkeep() {
     // Outside the borders: only the others cost supply.
     let out = w.g.map.plot_ids().find(|&q| w.g.map.plots[q].owner.is_none() && !w.g.plot_is_water(q) && w.g.map.plots[q].units.is_empty()).unwrap();
     let (x, y) = w.g.map.xy(out);
-    let paid = |g: &Game| g.player_calculate_unit_supply_breakdown(P0).paid_units;
+    let paid = |g: &ffh_core::game::Game| g.player_calculate_unit_supply_breakdown(P0).paid_units;
     for _ in 0..10 {
         w.g.player_init_unit(P0, d.t::<UnitType>("UNIT_WARRIOR"), x, y, None, None);
     }
