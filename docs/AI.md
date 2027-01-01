@@ -292,7 +292,7 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
    unit of least value (field units outside our borders first, city defenders last, never one with
    experience); idle workers beyond the need while support holds research below its target. Last,
    `empire::hurry` buys production where a civic, or the city's rushing perk, allows it: a threatened city's fighter, a settler
-   or worker, a tier-2+ unit of a rush at war; with gold left above three times
+   or worker, a tier-2+ unit of a rush at war while one more unit's upkeep is affordable; with gold left above three times
    the reserve, anything within 4 turns of done. With population (Slavery) once the last anger has
    passed, at least 3 citizens left (`empire::citizens_to_spend`): at the happy cap one, or as many as
    are angry; up to 3 for a defender where the threat overwhelms the garrison.
@@ -501,7 +501,9 @@ a True Wonder trains only its garrison back to its founding staff (`production::
     `NATIONAL_UNIT_OVER_LIMIT_COST_PERCENT`, docs/PORTING.md "Changes from FFH2") that the city
     finishes within `ELITE_MAX_TURNS` (20): spare production as army quality rather than half
     its worth in gold;
-12. a process.
+12. a process: the city role's own commerce, and where gold and research are equal to it, what the
+    empire needs (`finance::process_commerce`): research once the slider is at its top, no gold is
+    lost without the processes' own, and the reserve is there; else gold.
 
 **The fortification demand** (`FortifyBuilding`, `fortify.rs`, registered in `ext.rs` as a
 defence demand; docs/AI_ARCHITECTURE.md 7.2, Phase 5b, 2026-12-07; docs/AI_LOG.md "The
@@ -788,7 +790,9 @@ single hook tagged `bankruptcy-guard`:
   civic would win.
 - **Unit support** (`empire::disband`, `finance::disband_military`; once switch `KEEP_UNITS`): built
   units are kept, by More Naval AI's rule (C++ `CvPlayerAI::AI_doMilitary` /
-  `AI_disbandUnit`), brought back by the owner's decision. At peace, while costs take more than
+  `AI_disbandUnit`), brought back by the owner's decision. While a war is prepared, only an empire
+  with research at nothing that still loses gold does it, until it no longer does and never below
+  the army the war needs (`diplomacy::army_needed_for_war`). At peace, while costs take more than
   60% of the commerce (its "funded percent" below 40) and units cost gold, the military unit of
   least value goes, one at a time until that clears: only combat units with at most 1
   experience; value by cost, experience and level, three times in our territory, six times
@@ -1104,7 +1108,9 @@ points (t -3.1): the later Bronze Working did not make the standard AI easier to
 **City defense first (`research::defense_goal`).** Under military pressure 4+ (barbarians
 near our cities past turn 60, or a war) while the best city defender we could train is below
 an archer's (`type_city_defense`, the power production picks defenders by), the cheapest
-researchable tech that brings one (Archery) is researched next, whatever the plan says. Without it, civs that met the tier-2
+researchable tech that brings one (Archery) is researched next, whatever the plan says: `choose`
+returns it before the techs are scored. The barbarians counted are those we can know of, not hidden
+ones (`view::known_threat`). Without it, civs that met the tier-2
 goal without a city defender (Bronze Working without copper, Hunting, Horseback Riding, or a
 leader whose "military" favorite is Festivals) never researched Archery, and established civs
 fell to the barbarians mid-game (seeds 25-72: 9 civs with cities at turn 200 eliminated by
@@ -2605,7 +2611,8 @@ on the landmass. It almost never fires: the shrine comes late (after turn 300, a
 work), open borders are rare by then, and a building nearly always outscores a gold a turn.
 
 **Missionaries for our own cities (`production::missionary_home`, since 2026-12-27).** Weighed against
-the best building too: what the state religion opens in the city of ours without it that gains most
+the best building too, for the cities he can walk to (`production::cities_to_convert`: on his landmass,
+within 15 plots, no outpost; he himself sets out for one up to 25 turns away): what the state religion opens in the city of ours without it that gains most
 (its happiness, the shrine's gold, the best building of the religion, over his turns and the
 building's), at the odds of the spread. Before, one was asked for only when no building was left.
 
@@ -3203,7 +3210,7 @@ priorities, and the AI's empire orders.
 Two corrections the measurements asked for (`empire orders` placed by asking the ladder every
 turn): the ladder's fillers (`army_interleave`, `army`, `attacker`, `elite`) become empire orders
 only at the governor's choice point (`at_choice_point`: its own order not started, a process, or
-none), as a directly ruled city takes them only when it chooses its next build (asked every turn,
+none; never a ritual, started or not), as a directly ruled city takes them only when it chooses its next build (asked every turn,
 62% of the empire orders were `army_interleave`); and where the ladder names an ordinary building
 at that choice point, the wonder it ranks nearest goes ahead when it scores at least three
 quarters as much (`wonder_beside`: the governor builds the ordinary buildings in its own order, so
@@ -4086,8 +4093,8 @@ training with a site left) trains that first, a city of any empire finishes the 
 rituals of 200 and 400 hammers), and a spell whose effect is gone in a few turns (Veil of Night, Warcry, March of the Trees) must come within 8 (`MOMENT_TURNS`). One city is enough when it has nowhere to found. A spell that
 defends our land from enemies on it (`world_spells::defends_now`: March of the Trees, Sanctuary) waits for neither the
 settlers nor the end of the peril. Nothing the AI queues goes in front
-of a ritual under way (`world_rituals::locked`; since 2026-11-12 any project with production at the
-head of its queue: every project is a ritual and loses its production off the head, docs/CARDS.md),
+of a ritual under way (`world_rituals::locked`; since 2026-11-12 any project at the
+head of its queue, from the turn it is ordered (`city_head_ritual`): every project is a ritual and loses its production off the head, docs/CARDS.md),
 unless an enemy force in reach has a 25% chance or more to take the city with the reinforcements that
 can arrive (`GIVE_UP_PERMILLE`, `oracle::city_holds`): then a defender goes first and the progress is
 lost. It never tries a gold hurry on a ritual (the rules refuse it); its
@@ -4104,7 +4111,8 @@ on or next to ours. All bars ad hoc:
 - **Into the Mist**: an army at an enemy's land, 12 fighting units, and no mist lasting (since 2026-12-31, when the
   Sidar began to fade at home by themselves; before: 20 fighting units not Hidden and a war or its preparation; or 60).
 - **March of the Trees**: enemies on our land as above, and 10 Forests or Ancient Forests to rise.
-- **Divine Retribution**: at war with 10 or more demons and undead, with twice the attack of our own team's,
+- **Divine Retribution**: at war with 10 or more demons and undead that we can know of (on
+  revealed land, not hidden), with twice the attack of our own team's,
   our master's and our vassals'.
 - **Raging Seas**: war with a civilization; a crusade's or horde's Host alone is none.
   **Sanctuary**: any war, a Host's too.
@@ -5174,7 +5182,14 @@ less 5 (`prep_turns`, `PREP_MARGIN`); the most cultured city is locked at 100.
   can do: production turned to culture (not in a governed city, whose governor chooses its
   builds) and the culture slider at 40%, both from the turn Drama is known. The bid is the least
   effort that is enough in three quarters of the turns -- none, building, the slider at 20 or
-  40% -- else everything.
+  40% -- else everything, against the rivals' rates of today. But a bid is made only above what a
+  rival that may bid too (Drama known, `can_prepare`) reaches with its own slider at 40%, no margin
+  asked: at today's rates alone two bidders took turns, each giving up as the other raised its
+  slider and coming back as it eased. The estimate moves with the slider itself, so a bid under way (the slider
+  set, or a city turning production to culture) is kept down to four fifths of the mark and eases its
+  slider only when the lesser effort is a tenth above it. It is due when we count on the counter
+  reaching 100 (`turns_to_100_likely`), but compared with the other goals by the doom clock's whole
+  count (`order_eta`), so that it does not take the plan from a Tower that stands a little later.
 - *Domination*: land at 78% - 2 per civ team ever alive (66% with 6 civs) and people 25 points
   above the runner-up's share; once we hold half the land needed, the cities still to take at
   30 turns each; off once the counter is at 100. *Conquest*: when our power is twice all the
