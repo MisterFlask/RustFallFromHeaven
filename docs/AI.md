@@ -1545,7 +1545,8 @@ operation nor anything near it wants:
   of a city of ours, until a city shows and the campaign takes over. It reads only what the player
   has seen.
 
-At sea such a stack keeps its goal (its group's saved mission; `at_sea`), unless a warship comes in sight:
+At sea, in boats or walking on water, such a stack keeps its goal (its group's saved mission; `at_sea`), and on an
+island on its way too (`stranded::go_home`), unless a warship comes in sight:
 then it makes for the nearest city of ours (`naval::in_boats`).
 
 **Deciding an attack** (round 7g). Every attack in steps 1, 4, 5 and 10 and a landing's
@@ -1909,16 +1910,28 @@ odds turn bad, and moves in.
   and strikes when the field rule allows. A landed stack that cannot take the city, with no other force on
   its way or able to come, and no siege of it that counts, goes home (aboard a ship beside it, or in boats) when the forecast gives it no
   chance at all, else digs in (`assault_landed`). By the same rule a fleet neither sails nor lands an army
-  that has no chance and nobody to follow it (`landing_hopeless`): it unloads, or turns back to port.
+  that has no chance and nobody to follow it (`landing_hopeless`): it unloads, or turns back to port. Those
+  aboard the assault's ships count toward `need` (`assault_cargo`). At sea a ship lands its army at the target only
+  as the assault's fleet (its group's mission, `sails_for`) or with the whole force aboard; an army picked up overseas goes to
+  the staging port.
+
+  *A force of no use* (`gives_up`): at war, when neither a soldier of the force nor a ship of the assault is
+  younger than `FLEET_PATIENCE` (15) turns, no stack is committed if all that can come, wherever they stand, cannot make
+  the force in two trips or have no chance by the forecast; in boats, if nobody is across, they fall short of the required
+  force and the forecast gives them under `LAST_BAR` (50%). The stacks do other work; a new soldier or ship
+  calls them back.
 
   *In boats* (`Amph::boats`, 2026-12-27): when our ships cannot carry the whole force and its way over water
   to the target's coast takes at most `BOATS_ASSAULT` (6) turns, in our range, over no sea an enemy
   closes or contests, with no enemy warship in sight within 3 plots of either shore, the army crosses without ships
   (Sailing): it gathers in the staging port and leaves once the required force is there, or those in port take the
   city by the forecast (`invasion::BAR`), all of it the same turn (`boats_board`), and lands on one plot;
+  a force that has stopped growing, all of it in port, leaves at `LAST_BAR` (50%);
   a force the forecast gives no chance waits. No more than the target needs crosses: those landed and on
-  their way count toward `need` (`committed_groups`), and the other stacks stay for the land war. At sea each group keeps its target (its mission, the
-  assault on that plot: `crossing_to`). The port builds no transports for it.
+  their way count toward `need` (`committed_groups`), and the other stacks stay for the land war. On its way each group keeps its target (its mission, the
+  assault on that plot with one of its own units: `crossing_to`), at sea and over the land and islands the way crosses (`in_boats`); on land
+  it turns aside for bad wounds, a city of ours in danger, or an enemy warship in sight. A stack that waits a turn for a
+  unit without moves keeps its target too (`units::finalize`). The port builds no transports for it.
 
   *Measured* (`autopsy.py --sections naval`, 6 civs, standard map; switch off -> on; one binary):
 
@@ -3016,10 +3029,11 @@ not of recon units only) on a landmass without a city or settler of ours, with n
 there (`war_target_on`: no city of a team at war with us, barbarians included, a raid war left out, and not our
 amphibious assault's target), goes home:
 
+- on its way to a city of ours (its saved mission, `reserves.rs`), it goes on to that city;
 - it boards a transport of ours (no sea explorer, `naval::takes_army`) on its plot (a city), or steps onto one on a water plot beside it
   (units the ship has no room for are left in boats there and go home in boats);
 - else it walks home in boats when the way over water is in our range and no enemy warship it sees
-  is within 3 plots (`naval::walk_home_in_boats`, docs/NAVAL.md, section 8);
+  is within 3 plots (`naval::walk_home_in_boats`, docs/NAVAL.md, section 8), and keeps to the city it chose;
 - else it walks to the port nearest our nearest city that it and our ships may enter (a coastal
   city of another team, on a sea one of our ports is on: open borders or a vassal, not a barbarian
   city, which no ship of ours may enter), or, with no such port in reach (10 turns of the flood), to the

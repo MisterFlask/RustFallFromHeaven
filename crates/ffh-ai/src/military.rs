@@ -1041,7 +1041,7 @@ fn merge(g: &mut Game, v: &mut View, grp: GroupId, here: PlotIdx) -> bool {
 
 /// Whether a unit of the stack is over 35% damage: it attacks a plot next to it only at the hurt
 /// bar ([`attack_adjacent`]).
-fn badly_hurt(g: &Game, grp: GroupId) -> bool {
+pub(crate) fn badly_hurt(g: &Game, grp: GroupId) -> bool {
     let max_hp = g.d.defines.max_hit_points.max(1);
     g.groups[grp].units.iter().any(|&o| g.units[o].damage * 100 / max_hp > 35)
 }

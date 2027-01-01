@@ -116,7 +116,7 @@ fn go(g: &mut Game, grp: GroupId, here: PlotIdx, to: PlotIdx, flags: i32, kind: 
 /// Ends the stack's turn on its way to `to`: one turn of the move at a time, as the campaign's march (a
 /// group on a move of many turns is asked nothing until it ends, whatever comes in sight), and the goal
 /// saved last (an order clears it).
-fn end_turn(g: &mut Game, grp: GroupId, to: PlotIdx, kind: MissionAIType) {
+pub(crate) fn end_turn(g: &mut Game, grp: GroupId, to: PlotIdx, kind: MissionAIType) {
     if !g.groups[grp].mission_queue.is_empty() && !g.group_ready_to_move(grp, false) {
         g.group_clear_mission_queue(grp);
     }
@@ -286,11 +286,13 @@ fn edge(g: &Game, p: PlayerId, foes: &[TeamId], area: Option<AreaId>) -> Vec<Plo
 
 /// A field stack in boats on its way to a city of ours ([`reinforce`], [`relieve_far`]) keeps to it,
 /// until an enemy warship is in sight near it or the city is lost: then the nearest city of ours
-/// (`naval::in_boats`). True: its turn is over.
+/// (`naval::in_boats`). So does one that walks on water. True: its turn is over.
 pub(crate) fn at_sea(g: &mut Game, v: &View, grp: GroupId, u: UnitId) -> bool {
-    if v.barbarian || !g.unit_is_in_boats(u) {
-        return false;
-    }
+    !v.barbarian && g.plot_is_water(g.unit_plot(u)) && g.unit_get_domain_type(u) == DomainType::DOMAIN_LAND && !g.unit_is_cargo(u) && keep_on(g, v, grp, u)
+}
+
+/// [`at_sea`], for a stack on any plot of its way: an island it crosses too (`stranded::go_home`).
+pub(crate) fn keep_on(g: &mut Game, v: &View, grp: GroupId, u: UnitId) -> bool {
     let Some(to) = goal(g, grp, MissionAIType::MISSIONAI_GUARD_CITY) else { return false };
     let here = g.unit_plot(u);
     if !g.map.plots[to].plot_city.is_some_and(|c| g.cities[c].owner == v.p) || crate::naval::enemy_warship_near(g, v.team, here, WARSHIP_PLOTS) {
@@ -300,7 +302,7 @@ pub(crate) fn at_sea(g: &mut Game, v: &View, grp: GroupId, u: UnitId) -> bool {
     if g.group_find_path(grp, here, to, flags).is_none() {
         return false;
     }
-    crate::trace!(g, v.p, "reserves: {:?} in boats at {:?} goes on to {:?}", grp, g.map.xy(here), g.map.xy(to));
+    crate::trace!(g, v.p, "reserves: {:?} crossing at {:?} goes on to {:?}", grp, g.map.xy(here), g.map.xy(to));
     move_to(g, grp, to, flags);
     if alive(g, grp) {
         end_turn(g, grp, to, MissionAIType::MISSIONAI_GUARD_CITY);
@@ -338,14 +340,19 @@ mod tests {
 
     /// Our army on the western landmass, the war on the eastern one, where we hold a city: it crosses in
     /// boats to that city, not to the nearer one of ours behind it once at sea; without Sailing it stays.
+    /// So does a stack led by, or made of, units that walk on water.
     #[test]
     fn an_army_crosses_to_our_city_on_the_landmass_of_the_war() {
-        for sailing in [true, false] {
+        for (sailing, walkers) in [(true, 0), (false, 0), (true, 1), (true, 4)] {
             let mut g = two_landmass_game(5);
             let home = g.player_init_city(US, 9, 5, true, true);
             let bridgehead = g.player_init_city(US, 12, 3, true, true);
             g.player_init_city(THEM, 16, 7, true, true);
-            let (grp, units) = stack(&mut g, US, 4, 9, 5);
+            let units: Vec<UnitId> = (0..4)
+                .map(|i| g.player_init_unit(US, g.d.t::<UnitType>(if i < walkers { "UNIT_STYGIAN_GUARD" } else { "UNIT_AXEMAN" }), 9, 5, Some(UnitAIType::UNITAI_ATTACK), None))
+                .collect();
+            let a = g.army_form(US, &units).unwrap();
+            let grp = g.armies[a].group.unwrap();
             war(&mut g);
             g.team_set_has_tech(g.players[US].team, g.d.t::<TechType>("TECH_SAILING"), sailing, Some(US), false, false);
             let goal_plot = g.city_plot(bridgehead);
@@ -357,10 +364,12 @@ mod tests {
                 assert_eq!(g.group_plot(grp), Some(here));
                 continue;
             }
-            assert!(units.iter().all(|&u| g.unit_is_in_boats(u)));
+            assert_eq!(units.iter().filter(|&&u| g.unit_is_in_boats(u)).count(), 4 - walkers);
+            let lead = g.group_get_head_unit(grp).unwrap();
+            assert_eq!(g.unit_is_in_boats(lead), walkers == 0, "the walkers lead");
             assert_eq!(goal(&g, grp, MissionAIType::MISSIONAI_GUARD_CITY), Some(goal_plot));
             for _ in 0..6 {
-                if !g.unit_is_in_boats(units[0]) {
+                if !g.plot_is_water(g.unit_plot(lead)) {
                     break;
                 }
                 assert!(g.groups[grp].mission_queue.is_empty(), "one turn of the way at a time");
@@ -368,7 +377,8 @@ mod tests {
                     g.units[u].moves = 0;
                 }
                 let v = View::new(&g, US);
-                assert!(at_sea(&mut g, &v, grp, units[0]));
+                let head = g.group_get_head_unit(grp).unwrap();
+                assert!(at_sea(&mut g, &v, grp, head));
             }
             assert!(g.map.xy(g.group_plot(grp).unwrap()).0 >= 11, "ashore on the far side");
             let v = planned(&g);
