@@ -101,6 +101,10 @@ impl Game {
         if self.city_raze_protected(c) {
             return Some(CaptureVassalRefusal::Carcosa);
         }
+        // (The new vassal would be given it: it conquered nothing.)
+        if self.city_is_lifeboat_site(c) && self.civ_demonic_only(civ) {
+            return Some(CaptureVassalRefusal::Lifeboat);
+        }
         // (default: with a vassal of that civilization, Give is the option: fewer, larger vassals.)
         if !self.team_vassals_of_civ(team, civ, Some(o)).is_empty() {
             return Some(CaptureVassalRefusal::HasVassal);
@@ -124,15 +128,15 @@ impl Game {
     }
 
     /// The vassals `p` may give city `c` to at its conquest: each living vassal of `p`'s team of
-    /// the old owner's civilization, in player order (none for a crusade Host, for Carcosa, or
-    /// when the old owner is the barbarians or has no civilization).
+    /// the old owner's civilization, in player order (none for a crusade Host, for Carcosa, for a
+    /// lifeboat and a vassal that wins only the demonic way, or when the old owner is the barbarians or has no civilization).
     pub fn player_conquered_city_vassals(&self, p: PlayerId, c: CityId) -> Vec<PlayerId> {
         let o = self.cities[c].owner;
         if self.player_is_crusade_host(p) || self.player_is_barbarian(o) || self.city_raze_protected(c) {
             return Vec::new();
         }
         let Some(civ) = self.player_get_civilization_type(o) else { return Vec::new() };
-        self.team_vassals_of_civ(self.players[p].team, civ, Some(o)).into_iter().filter(|&q| q != p).collect()
+        self.team_vassals_of_civ(self.players[p].team, civ, Some(o)).into_iter().filter(|&q| q != p && !self.player_barred_from_lifeboat(q, c)).collect()
     }
 
     /// The building that `building` becomes in a city `p` acquires whose version of a class is
@@ -322,7 +326,7 @@ impl Game {
                 continue;
             }
             let Some(civ) = self.player_get_civilization_type(q) else { continue };
-            let Some(puppet) = self.team_puppet_of(master, civ, Some(q)) else { continue };
+            let Some(puppet) = self.player_capitulation_puppet(q, master) else { continue };
             let cities = self.players[q].cities.clone();
             if cities.is_empty() {
                 continue;
@@ -386,9 +390,10 @@ impl Game {
     }
 
     /// What a capitulation of player `q` to team `master` would do (the surrender item's text):
-    /// the puppet its cities would pass to, or `None` when it would become a vassal as before.
+    /// the puppet its cities would pass to, or `None` when it would become a vassal as before (also
+    /// when one of them is a lifeboat and the puppet wins only the demonic way: it conquered none).
     pub fn player_capitulation_puppet(&self, q: PlayerId, master: TeamId) -> Option<PlayerId> {
         let civ = self.player_get_civilization_type(q)?;
-        self.team_puppet_of(master, civ, Some(q))
+        self.team_puppet_of(master, civ, Some(q)).filter(|&v| !self.players[q].cities.iter().any(|&c| self.player_barred_from_lifeboat(v, c)))
     }
 }

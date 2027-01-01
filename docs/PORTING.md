@@ -182,6 +182,10 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     (`ffh/planar_gate.rs`; the table is in docs/entities/buildings.md, "Planar Gate"). The Armageddon
     counter speeds it by the old ratios, and the limit is 2 to 5 creatures per gate, of all kinds
     together. The Chaos Marauder needs no Carnival. The gate costs 150 hammers.
+  - Its creatures cost no upkeep, as the National Guard does not (the owner, 2027-01-01; `no_upkeep`,
+    docs/MUSTER.md section 4). In 84 measured games a Sheaim empire had 51 of them at turn 250 on
+    average, and up to 93; the soldiers' curve charged it about 400 gold a turn, against 14 for
+    the others, and the strike disbanded its trained soldiers, as it cannot disband theirs.
   - The Mobius Witch no longer rolls sixteen spheres at 10% each: it arrives at level 4 with both of
     its spheres to pick.
   - The Succubus has Mind I as well as Mind II, so it opens each battle with Daze. Charm Person, its
@@ -752,6 +756,10 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   - *The culture lifeboat* is the most cultured city at 100 of those at Influential culture or
     above (`armageddon::CULTURE_LIFEBOAT_LEVEL`; it was Legendary, ten times as much).
   - *`VICTORY_CULTURAL` is removed* (FFH2: three Legendary cities).
+  - *The demonic side gets a lifeboat only by conquest* (the owner's ruling, 2027-01-01): it cannot
+    build the Tower of Mastery or the final Altar, its cities are passed over for the culture
+    lifeboat, and no trade, gift, vote, revolt, or spell gives it one
+    (docs/ARMAGEDDON_ENDING.md, "Lifeboats").
 - **Quick is the default game speed** (the owner's decision, 2026-12-04): a new game, the
   new-game screen, `ffh` (`stats`, `autoplay`, `bench`), `ffh-stress` and the soak start at
   `GAMESPEED_QUICK` (FFH2's default was Normal) unless a speed is given (`--speed`, the screen's

@@ -984,7 +984,8 @@ fn do_city_feud_start3(g: &mut Game, _event: EventType, data: &EventTriggeredDat
 /// breakaway leader of the parent's civilization. A new civilization gets a new player slot.
 fn can_trigger_city_split(g: &Game, _trigger: EventTriggerType, p: PlayerId, c: CityId) -> bool {
     let d = g.d;
-    if g.city_is_capital(c) {
+    // (The new empire is of `p`'s civilization: a demonic one is given no lifeboat.)
+    if g.city_is_capital(c) || g.player_barred_from_lifeboat(p, c) {
         return false;
     }
     // `CyGame().getWBMapScript()` is always false.

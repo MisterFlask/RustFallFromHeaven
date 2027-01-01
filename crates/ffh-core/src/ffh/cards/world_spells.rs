@@ -358,6 +358,7 @@ pub fn purchase_charter_eligible(g: &Game, caster: UnitId, c: CityId) -> bool {
     their != team
         // (One City Challenge: a human with a city gets no other.)
         && !g.player_barred_from_cities(p)
+        && !g.player_barred_from_lifeboat(p, c)
         && !g.player_is_barbarian(owner)
         && g.teams[team].has_met[their]
         && !g.at_war(team, their)
@@ -418,8 +419,9 @@ pub fn cultural_annexation_ok(g: &Game, caster: UnitId, c: CityId) -> bool {
     if g.is_option(GameOptionType::GAMEOPTION_NO_CITY_FLIPPING) || g.player_barred_from_cities(p) {
         return false;
     }
-    // A True Wonder stronghold changes hands only by capture (docs/CARDS.md, section 1).
-    if g.city_is_stronghold(c) {
+    // A True Wonder stronghold changes hands only by capture (docs/CARDS.md, section 1); a lifeboat
+    // comes to a civilization that wins only the demonic way no other way either.
+    if g.city_is_stronghold(c) || g.player_barred_from_lifeboat(p, c) {
         return false;
     }
     if !within_range_of_borders(g, p, plot, ANNEX_RANGE) {

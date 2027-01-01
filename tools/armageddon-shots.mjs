@@ -19,11 +19,11 @@
 // `stage doom:DOOM_X[:STAGE]` for each event (`--only events`, or `--only DOOM_X[:STAGE],...`):
 // - event-<name>.png: the dialog the event opens when it starts;
 // - event-<name>-map.png: its site and what it has named on the map, the top bar over it.
-// `stage armageddon` (the Sheaim, the counter just at 100, the capital the most cultured city):
+// `stage armageddon` (the Sheaim, the counter just at 100, the final Altar in the capital):
 // - counter.png: the top bar's counter with the turns left, and its tooltip (the timer, the
 //   lifeboats standing, the next card);
 // - screen.png: the Armageddon screen (the timer, the lifeboats and their holders, the lifeboat
-//   progress with the locked most cultured city and the rival's Tower of Mastery, every card played);
+//   progress with the rival's locked most cultured city and Tower of Mastery, every card played);
 // - city.png: the capital's Armageddon section (its lifeboat line, Raze city);
 // - tower-mastery.png, tower-lesser.png, tower-divination.png, tower-elements.png: the production
 //   entries of the Tower of Mastery (it needs two lesser towers), of a lesser tower whose mana

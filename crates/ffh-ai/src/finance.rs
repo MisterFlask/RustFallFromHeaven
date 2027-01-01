@@ -353,12 +353,13 @@ pub fn disband_military(g: &mut Game, p: PlayerId) {
     }
 }
 
-/// Is `u` a soldier `Game::player_vassal_field_soldiers` counts: an army unit, and not of a garrison
+/// Is `u` a soldier `Game::player_vassal_field_soldiers` counts: an army unit with upkeep, and not of a garrison
 /// that fits in its city's free squad?
 fn is_field_soldier(g: &Game, u: UnitId) -> bool {
     g.unit_is_army_unit(u)
+        && !g.unit_has_no_upkeep(u)
         && g.unit_garrison_city(u).is_none_or(|c| {
-            let places: i32 = g.city_garrison_units(c).iter().map(|&o| g.unit_squad_places(o)).sum();
+            let places: i32 = g.city_garrison_units(c).iter().filter(|&&o| !g.unit_has_no_upkeep(o)).map(|&o| g.unit_squad_places(o)).sum();
             places > g.player_squad_places(g.units[u].owner)
         })
 }

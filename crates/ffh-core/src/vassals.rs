@@ -597,6 +597,9 @@ impl Game {
         if self.city_raze_protected(city) {
             return Some("Carcosa cannot be given away.");
         }
+        if self.player_barred_from_lifeboat(vassal, city) {
+            return Some(crate::armageddon::LIFEBOAT_BY_CONQUEST);
+        }
         None
     }
 
@@ -650,8 +653,10 @@ impl Game {
     pub fn player_vassal_military_status(&self, v: PlayerId) -> VassalMilitaryStatus {
         let vt = self.players[v].team;
         let mandate = self.teams[vt].vassal_mandate;
-        let field_soldiers = self.player_vassal_field_soldiers(v);
+        let paid_soldiers = self.player_vassal_field_soldiers(v);
         let target_soldiers = self.player_vassal_field_target(v);
+        // Soldiers without upkeep are no part of its army's cost, but they fight.
+        let field_soldiers = paid_soldiers + self.players[v].units.iter().filter(|&&u| self.unit_is_army_unit(u) && self.unit_has_no_upkeep(u) && self.unit_garrison_city(u).is_none()).count() as i32;
 
         let inflation = self.player_calculate_inflation_rate(v).max(0);
         let raw_unit_cost = self.player_calculate_unit_cost(v) + self.player_calculate_unit_supply(v);
@@ -667,10 +672,10 @@ impl Game {
         };
 
         let unit_share_pct = if gross_commerce > 0 { (unit_cost * 100) / gross_commerce } else { 0 };
-        let overweight_by_budget = field_soldiers > 0 && (unit_share_pct >= 35 || (research_pct < 35 && unit_cost >= 6));
+        let overweight_by_budget = paid_soldiers > 0 && (unit_share_pct >= 35 || (research_pct < 35 && unit_cost >= 6));
         let overweight_by_mandate = match mandate {
-            VassalMandate::Economy => field_soldiers > 2,
-            VassalMandate::Steady => field_soldiers > target_soldiers + 4 && unit_cost > 0,
+            VassalMandate::Economy => paid_soldiers > 2,
+            VassalMandate::Steady => paid_soldiers > target_soldiers + 4 && unit_cost > 0,
             VassalMandate::Mobilize => false,
         };
 
@@ -693,7 +698,7 @@ impl Game {
 
         let status_line = match readiness {
             VassalReadiness::Overweight if mandate == VassalMandate::Economy => {
-                format!("Trimming excess field units ({field_soldiers} field soldiers).")
+                format!("Trimming excess field units ({paid_soldiers} field soldiers).")
             }
             VassalReadiness::Overweight => {
                 format!("Heavy military upkeep ({unit_cost} gold per turn; {unit_share_pct}% of commerce). Ready to fight or stand down.")

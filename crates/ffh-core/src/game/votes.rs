@@ -487,6 +487,10 @@ impl Game {
                 return false;
             };
 
+            if city.is_some_and(|c| self.player_barred_from_lifeboat(other, c)) {
+                return false;
+            }
+
             let team = self.players[p].team;
             let other_team = self.players[other].team;
             if other_team == team {
@@ -754,7 +758,7 @@ impl Game {
 
                 if let Some(city) = city {
                     if let Some(other) = data.vote_option.other_player {
-                        if other != self.cities[city].owner {
+                        if other != self.cities[city].owner && !self.player_barred_from_lifeboat(other, city) {
                             self.player_acquire_city(other, city, false, true, true);
                         }
                     }

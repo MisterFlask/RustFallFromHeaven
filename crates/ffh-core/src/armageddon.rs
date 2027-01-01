@@ -47,6 +47,9 @@ pub const CULTURE_LIFEBOAT_LEVEL: &str = "CULTURELEVEL_INFLUENTIAL";
 /// The timer is the doom clock's length divided by this (100 turns at Normal), and the turn
 /// limit the clock's length plus the timer (700 at Normal).
 pub const TIMER_DIVISOR: i32 = 6;
+/// Why a civilization that wins only the demonic way is not given a lifeboat
+/// ([`Game::player_barred_from_lifeboat`]).
+pub const LIFEBOAT_BY_CONQUEST: &str = "A civilization that can win only the Demonic victory can take a lifeboat only by conquest.";
 /// Carcosa's population when it rises (above 1: a city that never grew is razed when taken).
 pub const CARCOSA_POPULATION: i32 = 6;
 /// Carcosa's garrison, the Infernals': this many of the best land unit in the world.
@@ -267,8 +270,15 @@ impl Game {
         self.armageddon.lifeboats.iter().any(|l| !l.razed && l.kind == LifeboatKind::Carcosa && l.plot == plot)
     }
 
+    /// May player `p` not get city `c` without conquering it: a lifeboat's site, and `p` can win only
+    /// the demonic way (the owner's ruling, 2027-01-01)? Every hand-over that is no conquest asks
+    /// it: trades, gifts, votes, revolts, spells.
+    pub fn player_barred_from_lifeboat(&self, p: PlayerId, c: CityId) -> bool {
+        self.city_is_lifeboat_site(c) && self.player_demonic_only(p)
+    }
+
     /// A city nobody can raze, destroy, move, trade or give away: Carcosa. It changes hands only
-    /// by conquest (or a culture flip).
+    /// by conquest (or a culture flip, to a civilization that can win by it).
     pub fn city_raze_protected(&self, c: CityId) -> bool {
         self.city_is_carcosa(c)
     }
@@ -291,7 +301,8 @@ impl Game {
     }
 
     /// The most cultured city now: among the cities at [`CULTURE_LIFEBOAT_LEVEL`] or higher, the
-    /// one with the most of its owner's culture (ties: the lower city id), the barbarians' aside.
+    /// one with the most of its owner's culture (ties: the lower city id), the barbarians' and those
+    /// of civilizations that win only the demonic way aside.
     /// It is locked as a lifeboat when the ending begins ([`Game::armageddon_begin`]);
     /// `None` while no city is at that level.
     pub fn most_cultured_city(&self) -> Option<CityId> {
@@ -299,7 +310,7 @@ impl Game {
         self.cities
             .ids()
             .into_iter()
-            .filter(|&c| self.cities[c].culture_level >= Some(floor) && !self.player_is_barbarian(self.cities[c].owner))
+            .filter(|&c| self.cities[c].culture_level >= Some(floor) && !self.player_is_barbarian(self.cities[c].owner) && !self.player_demonic_only(self.cities[c].owner))
             .max_by_key(|&c| (self.city_culture(c, self.cities[c].owner), std::cmp::Reverse(c)))
     }
 
@@ -454,15 +465,24 @@ impl Game {
     /// Sheaim and a civilization of Hyborem's Contract the demonic way only, everyone else the
     /// mortal way only.
     pub fn player_sides(&self, p: PlayerId) -> Sides {
-        let d = self.d;
-        let c = self.player_get_civilization_type(p);
-        if c.is_some() && ["CIVILIZATION_INFERNAL", "CIVILIZATION_SCORCHED_HOST", "CIVILIZATION_SHEAIM"].into_iter().any(|name| c == civ(d, name)) {
+        if self.player_get_civilization_type(p).is_some_and(|c| self.civ_demonic_only(c)) {
             return Sides { mortal: false, demonic: true };
         }
         if self.team_has_contract(self.players[p].team) {
             return Sides { mortal: false, demonic: true };
         }
         Sides { mortal: true, demonic: false }
+    }
+
+    /// Can civilization `civ` win only the demonic way, whoever plays it?
+    pub fn civ_demonic_only(&self, c: CivilizationType) -> bool {
+        ["CIVILIZATION_INFERNAL", "CIVILIZATION_SCORCHED_HOST", "CIVILIZATION_SHEAIM"].into_iter().any(|name| Some(c) == civ(self.d, name))
+    }
+
+    /// Can player `p` win only the demonic way ([`Game::player_sides`])?
+    pub fn player_demonic_only(&self, p: PlayerId) -> bool {
+        let s = self.player_sides(p);
+        s.demonic && !s.mortal
     }
 
     /// Can team `t` win anything: alive, a civilization (not a minor one), and nobody's vassal

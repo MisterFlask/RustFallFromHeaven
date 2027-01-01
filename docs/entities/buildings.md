@@ -705,7 +705,8 @@ building; the rest need theirs in the same city.
 
 The limit is on gate creatures of all kinds together, over all the owner's gates. At the limit a gate
 fills and holds its charge, so a loss is replaced on the next turn. A change of creature keeps the
-charge. The charge costs the city no production.
+charge. The charge costs the city no production, and the creatures cost no upkeep
+(docs/MUSTER.md, section 4).
 
 **Wild gates** (`ffh/wild_gate.rs`) are Sheaim gates outside their cities. One opens at the site of each
 seal a Sheaim unit breaks, and one in the city Worldbreak names. A wild gate charges at the rate above

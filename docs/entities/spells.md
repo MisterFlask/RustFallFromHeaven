@@ -1921,7 +1921,8 @@ are not counted), and by a player of one city too, which most Mercurians are.
 other players that hold the Ashen Veil and are not capitals. The cities are ranked by population
 x100, a third of their culture, buildings x10, world wonders x100 and improved plots. The chosen
 city becomes the Infernals' (acquired, not conquered). The requirement is that a third such city
-exists anywhere in the world. A city whose stronghold holds a True Wonder is not offered. Under One
+exists anywhere in the world. A city whose stronghold holds a True Wonder is not offered, nor a
+lifeboat, which the Infernals can only conquer. Under One
 City Challenge a human with a city can neither cast it nor build its ritual.
 
 **Playing it well.** Prepare the ground: spread the Ashen Veil into rivals' big cities with Veil missionaries, and research Way of the Wicked. Then take the best city on offer, a developed city with its wonders, without a fight. If the rivals purge the Veil, or it reaches only their capitals, the spell has nothing to offer.

@@ -729,7 +729,7 @@ pub(crate) fn commission_saving(g: &Game, p: PlayerId) -> i32 {
         .copied()
         .filter(|&a| g.armies.contains(a) && !g.army_is_fleet(a) && g.armies[a].disband_to.is_none() && g.army_units(a).len() >= 2)
         .map(|a| {
-            let mut sizes: Vec<i32> = g.army_units(a).into_iter().filter(|&u| g.unit_is_army_unit(u)).map(|u| g.unit_squad_places(u)).collect();
+            let mut sizes: Vec<i32> = g.army_units(a).into_iter().filter(|&u| g.unit_is_army_unit(u) && !g.unit_has_no_upkeep(u)).map(|u| g.unit_squad_places(u)).collect();
             sizes.sort_unstable();
             let (mut used, mut n) = (0, 0);
             for size in sizes {

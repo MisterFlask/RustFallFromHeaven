@@ -70,7 +70,7 @@ pub fn field_soldier_cost_x100(g: &Game, p: PlayerId) -> i32 {
 fn commission_has_room(g: &Game, p: PlayerId) -> bool {
     let places = g.player_commission_places(p);
     g.players[p].armies.iter().any(|&a| {
-        g.armies.contains(a) && g.armies[a].commissioned && !g.army_is_fleet(a) && g.army_units(a).into_iter().filter(|&u| g.unit_is_army_unit(u)).map(|u| g.unit_squad_places(u)).sum::<i32>() < places
+        g.armies.contains(a) && g.armies[a].commissioned && !g.army_is_fleet(a) && g.army_units(a).into_iter().filter(|&u| g.unit_is_army_unit(u) && !g.unit_has_no_upkeep(u)).map(|u| g.unit_squad_places(u)).sum::<i32>() < places
     })
 }
 

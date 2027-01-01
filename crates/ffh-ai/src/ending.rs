@@ -62,8 +62,7 @@ pub const THRONE_WAIT: i32 = 12;
 
 /// Is `p` one that wins only the demonic way?
 fn demonic_only(g: &Game, p: PlayerId) -> bool {
-    let s = g.player_sides(p);
-    s.demonic && !s.mortal
+    g.player_demonic_only(p)
 }
 
 /// The standing lifeboats' cities with the team each counts for (none: the neutral garrison).

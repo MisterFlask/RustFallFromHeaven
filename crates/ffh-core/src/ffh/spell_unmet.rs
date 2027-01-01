@@ -69,6 +69,9 @@ pub enum SpellUnmet {
     ClassLimit(UnitClassType, i32),
 
     // The plot and its city.
+    /// The city is a lifeboat, which the caster's owner, winning only the demonic way, can only
+    /// conquer (`Game::player_barred_from_lifeboat`).
+    LifeboatByConquest,
     /// Cast in a city.
     NotInCity,
     /// Not cast in a city.

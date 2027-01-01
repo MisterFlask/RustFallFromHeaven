@@ -497,7 +497,7 @@ fn culture_in(g: &Game, c: CityId, turns: i64, from: i64, slider: i32, process: 
 }
 
 /// Our bid for the culture lifeboat, if one of our cities can be the most cultured in the world
-/// (a tenth above the best city of any other team, each at its rate of today) and Influential
+/// (a tenth above the best city of any other team that can hold it, each at its rate of today) and Influential
 /// when the counter reaches 100 ([`turns_to_100_likely`]): the city, and the least effort that
 /// is enough in three quarters of those turns -- none, then building for culture, then the
 /// culture slider's steps -- else everything; production turned to culture and the slider count
@@ -519,7 +519,7 @@ pub fn culture_bid(g: &Game, p: PlayerId) -> Option<CultureBid> {
         .into_iter()
         .filter(|&c| {
             let o = g.cities[c].owner;
-            !g.player_is_barbarian(o) && g.players[o].team != team
+            !g.player_is_barbarian(o) && !g.player_demonic_only(o) && g.players[o].team != team
         })
         .map(|c| turns * g.city_commerce_rate_times100(c, culture).max(0) as i64 + g.cities[c].culture[g.cities[c].owner] as i64)
         .max()

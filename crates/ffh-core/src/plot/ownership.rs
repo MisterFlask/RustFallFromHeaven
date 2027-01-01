@@ -422,6 +422,8 @@ impl Game {
                 if Some(self.players[cultural_owner].team) != self.plot_get_team(p)
                     && !self.city_is_occupation(city)
                     && !self.city_is_stronghold(city)
+                    // (A barbarian city that cannot flip: its garrison would be thrown out for nothing.)
+                    && !(self.city_is_barbarian(city) && self.player_barred_from_lifeboat(cultural_owner, city))
                 {
                     let roll = self.soren_rand_num(100, "Revolt #1");
                     if roll < self.city_revolt_test_probability(city) {
@@ -446,11 +448,13 @@ impl Game {
                                 }
                             }
 
-                            let flips = self.city_is_barbarian(city)
-                                || (!self.is_option(GameOptionType::GAMEOPTION_NO_CITY_FLIPPING)
-                                    && (self.is_option(GameOptionType::GAMEOPTION_FLIPPING_AFTER_CONQUEST)
-                                        || !self.cities[city].ever_owned[cultural_owner])
-                                    && self.cities[city].num_revolts[cultural_owner] >= self.d.defines.num_warning_revolts);
+                            // (A lifeboat never flips to a civilization that wins only the demonic way.)
+                            let flips = !self.player_barred_from_lifeboat(cultural_owner, city)
+                                && (self.city_is_barbarian(city)
+                                    || (!self.is_option(GameOptionType::GAMEOPTION_NO_CITY_FLIPPING)
+                                        && (self.is_option(GameOptionType::GAMEOPTION_FLIPPING_AFTER_CONQUEST)
+                                            || !self.cities[city].ever_owned[cultural_owner])
+                                        && self.cities[city].num_revolts[cultural_owner] >= self.d.defines.num_warning_revolts));
 
                             if flips {
                                 if self.is_option(GameOptionType::GAMEOPTION_ONE_CITY_CHALLENGE) && self.players[cultural_owner].human && !self.city_raze_protected(city) {

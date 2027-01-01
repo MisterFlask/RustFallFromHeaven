@@ -133,9 +133,12 @@ For every player, the AI included. The barbarians pay none.
   to its commission's squads (`COMMISSION_SQUADS`, 4 squads: 12 / 16 / 20 places). Within a
   garrison or an army the units that
   fill the fewest places are left out first **(default)**, so the most units are left out.
-- **National Guard** of the [Republic of Ash](ARMAGEDDON_CIVS.md) are volunteers. They use
-  formation places and can muster normally. The upkeep tally excludes them before assigning
-  garrison, commission and Aristocracy allowances. Upgrading to Fusilier ends this exemption.
+- **Units without upkeep** (`no_upkeep` in `units.jsonc`): the National Guard of the
+  [Republic of Ash](ARMAGEDDON_CIVS.md), who are volunteers, and the creatures of the Sheaim's Planar
+  Gates (the owner, 2027-01-01), whose number the gates limit. They pay no ordinary upkeep either. They
+  use formation places and can muster normally. The upkeep tally excludes them before assigning
+  garrison, commission and Aristocracy allowances. Upgrading a National Guard to Fusilier ends its
+  exemption. Units outside the borders cost supply, these included.
 - **A goblin counts as half** (`soldier_percent` of its race, 2026-12-27): of the soldiers not left
   out, the halves are summed and the sum is rounded up. In garrisons and armies it takes a whole place.
 - **The allowance** is flat: `SOLDIER_ALLOWANCE` (35). It does not grow with population.
@@ -145,7 +148,8 @@ For every player, the AI included. The barbarians pay none.
   per full city, using all soldiers including those in garrisons and commissioned armies.
   The curve still uses the counted soldiers above. Difficulty scales the combined bill.
 - `Game::player_soldier_tally(p)` is the count; the finance screen and the Military screen show
-  its lines (`Game::player_soldier_upkeep_calc`: `Soldiers: 58.`, `In garrisons (5 places per
+  its lines (`Game::player_soldier_upkeep_calc`: `Soldiers: 58.`, for units without upkeep
+  `No upkeep: 20.`, `In garrisons (5 places per
   city): 12.`, `In armies (20 places each): 5.`, for goblins `Goblins (each counts
   as half): 9 − 4 = 5.`, `Counted: 58 − 12 − 5 = 41.`,
   `Allowance: 35.`, `Past it: 6. Upkeep: 1 + 2 + … + 6 = 21 gold per turn.`).

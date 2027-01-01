@@ -383,6 +383,8 @@ fn army_json(v: &Viewer, a: ArmyId, screen: bool) -> Json {
     j.set("commissioned", army.commissioned);
     if army.commissioned {
         j.set("commission_places", g.player_commission_places(army.owner));
+        // The places the upkeep curve counts in it: not those of its units without upkeep.
+        j.set("upkeep_places", g.army_units(a).into_iter().filter(|&u| !g.unit_has_no_upkeep(u)).map(|u| g.unit_squad_places(u)).sum::<i32>());
     }
     j.set("commission", commission_json(v, a));
     army_waypoint_fields(v, a, &mut j);

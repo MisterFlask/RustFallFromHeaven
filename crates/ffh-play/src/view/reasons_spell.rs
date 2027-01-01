@@ -67,6 +67,7 @@ pub fn spell_unmet_text(g: &Game, u: UnitId, _spell: SpellType, r: SpellUnmet) -
         SpellUnmet::SummonerCannotEnter => "The summoner cannot move onto this tile.".to_string(),
         SpellUnmet::ClassLimit(c, n) => format!("Limit reached: {n} {}.", display(d, c)),
 
+        SpellUnmet::LifeboatByConquest => ffh_core::armageddon::LIFEBOAT_BY_CONQUEST.to_string(),
         SpellUnmet::NotInCity => "Cast in a city.".to_string(),
         SpellUnmet::InCity => "Not cast in a city.".to_string(),
         SpellUnmet::InOwnCity => "Not cast in a city of yours.".to_string(),
@@ -391,6 +392,7 @@ mod tests {
             SpellUnmet::NoSummoner,
             SpellUnmet::SummonerCannotEnter,
             SpellUnmet::ClassLimit(lich, 4),
+            SpellUnmet::LifeboatByConquest,
             SpellUnmet::NotInCity,
             SpellUnmet::InCity,
             SpellUnmet::InOwnCity,
@@ -488,6 +490,7 @@ mod tests {
             | SpellUnmet::NoSummoner
             | SpellUnmet::SummonerCannotEnter
             | SpellUnmet::ClassLimit(..)
+            | SpellUnmet::LifeboatByConquest
             | SpellUnmet::NotInCity
             | SpellUnmet::InCity
             | SpellUnmet::InOwnCity

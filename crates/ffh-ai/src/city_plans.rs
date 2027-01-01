@@ -169,7 +169,7 @@ impl Books {
         // A victory is what the whole empire's output is for: the city our bid for one is under way
         // in is worth that too.
         let empire: i64 = books.cities.iter().map(|h| h.worth).sum();
-        let altar = crate::victory::altar_city(g, p);
+        let altar = crate::victory::altar_city(g, p).filter(|_| g.player_sides(p).mortal);
         for h in &mut books.cities {
             if altar == Some(h.city) || crate::victory::culture_city(g, h.city) {
                 h.worth += empire;
@@ -314,14 +314,10 @@ pub fn hand_over(g: &Game, p: PlayerId, least: usize) -> Option<Vec<CityId>> {
     (score > keep).then(|| out[..n].iter().map(|h| h.city).collect())
 }
 
-/// Does conqueror `p` do better to keep city `c` than to hand it to a vassal? `demonic`: the vassal
-/// could win the demonic way only, so a lifeboat it holds counts for nobody (`lifeboat_holder`).
-pub fn keeps(g: &Game, p: PlayerId, c: CityId, q: &ConqueredCityQuestion, demonic: bool) -> bool {
+/// Does conqueror `p` do better to keep city `c` than to hand it to a vassal?
+pub fn keeps(g: &Game, p: PlayerId, c: CityId, q: &ConqueredCityQuestion) -> bool {
     let Some(books) = Books::new(g, p) else { return true };
-    let mut new = books.conquered(g, c, q);
-    if demonic && g.city_is_lifeboat_site(c) && g.player_sides(p).mortal {
-        new.worth += books.cities.iter().map(|h| h.worth).sum::<i64>();
-    }
+    let new = books.conquered(g, c, q);
     let without: Vec<&Holding> = books.cities.iter().collect();
     let with: Vec<&Holding> = without.iter().copied().chain([&new]).collect();
     let best = |kept: &[&Holding], gone: &[&Holding], governments: &[Government]| governments.iter().map(|gov| books.score(g, gov, kept, gone)).max().unwrap_or(i64::MIN);

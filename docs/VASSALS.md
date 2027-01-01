@@ -78,6 +78,9 @@ costs", "three cities be the minimum".
   5. `The capital cannot be given.`
   6. `Carcosa cannot be given away.` (2026-12-28; docs/ARMAGEDDON_ENDING.md)
   7. `No leader is free to rule it.` (`player_get_split_empire_leaders` is empty)
+  8. `A civilization that can win only the Demonic victory can take a lifeboat only by conquest.`
+     (2027-01-01: a lifeboat's city is among them and the leader picked is of such a civilization;
+     docs/ARMAGEDDON_ENDING.md, "Lifeboats")
 
   A city that is gone, not the player's, or listed twice makes the command invalid, not refused.
   A colony's cities had no other condition (outposts, disorder, occupation: none), so none is
@@ -182,7 +185,9 @@ when offered.
   (`Recapture`); the conqueror's team has a living vassal of that civilization (`HasVassal`:
   Give is the option, fewer and larger vassals) **(default)**.
 - Shown, refused: `Carcosa cannot be given away.` (2026-12-28; checked before the living
-  vassal of that civilization, and Carcosa is not offered to one either, 5.3); `A vassal cannot form a vassal.` (the conqueror's team is a vassal); `No leader
+  vassal of that civilization, and Carcosa is not offered to one either, 5.3); `A civilization that can
+  win only the Demonic victory can take a lifeboat only by conquest.` (2027-01-01: the city is a
+  lifeboat and the old owner's civilization such a one; docs/ARMAGEDDON_ENDING.md, "Lifeboats"); `A vassal cannot form a vassal.` (the conqueror's team is a vassal); `No leader
   of the Bannor is free to rule it.` (no leader would be free for a new civilization of the old
   owner's civilization, by the Sundering's order: `sundering::faction_leader`, a preferred minor
   leader, then a major, then a legacy minor, none ever in play).
@@ -218,7 +223,8 @@ Telemetry: `vassal` `formed_capture` (value: the cities) and `formed_at` on the 
 
 For each living vassal of the conqueror's team whose civilization is the old owner's (the old
 owner itself, at war, is not one), in player order: an option (`player_conquered_city_vassals`;
-none for a crusade Host, a barbarian old owner, or Carcosa). Offered whatever Form's answer, a recapture
+none for a crusade Host, a barbarian old owner, or Carcosa; no lifeboat to a vassal that wins only the
+demonic way). Offered whatever Form's answer, a recapture
 included **(default)**. The city passes at once and intact (`city_pass_intact`: as a trade passes
 a city, no citizen lost, no building rolled, no occupation turns; its guard squad passes on as it
 stood), with the old owner's culture in it as in 5.2. Message: `Vallus passes to Sabathiel of the Bannor, your vassal.` Telemetry:
@@ -366,7 +372,7 @@ All controls live on `Team` (`vassal_mandate`, `vassal_war_offense`, `vassal_rai
   city). Stale waypoints auto-clear when the target city falls, changes bloc, or the supported army
   is disbanded or destroyed (`vassals_clean_waypoints`). An AI vassal's stack follows `Defend` and
   `Support` only with a way there; without one it has its other work (`military::vassal_waypoint`).
-- **Give city** (`player_transfer_city_to_vassal`): transfers any city of the master but the capital and Carcosa
+- **Give city** (`player_transfer_city_to_vassal`): transfers any city of the master but the capital and Carcosa, and no lifeboat to a vassal that wins only the demonic way,
   intact to a living vassal (`city_pass_intact`; master's units stay the master's).
 - **Military readiness & economic weight** (`player_vassal_military_status`): reports `Unready`
   (below 75% of mandate target and at least 2 soldiers short), `Ready` (on target within sustainable

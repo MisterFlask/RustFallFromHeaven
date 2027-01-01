@@ -118,6 +118,11 @@ impl Game {
             }
             // AI-only branch (evil AIs may not build it) omitted: AI policy.
         }
+        // A lifeboat wonder wins nothing for a civilization that wins only the demonic way: it may
+        // take one, not build one (the owner's ruling, 2027-01-01).
+        if d.buildings[building].lifeboat && self.player_demonic_only(owner) {
+            return Some(PyConstructRefusal::DemonicSide);
+        }
         let altars: Vec<Option<BuildingType>> = [
             "BUILDING_ALTAR_OF_THE_LUONNOTAR",
             "BUILDING_ALTAR_OF_THE_LUONNOTAR_CONSECRATED",

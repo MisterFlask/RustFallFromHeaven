@@ -2235,8 +2235,7 @@ ported; the judgement is here. Only what a human could see is read.
   governments and courthouses open now or under research count as gold on its way, and gold is
   priced as strained only in a deficit that outlasts the units (`Finance::structural`). A city new
   to us grows into a typical one of ours over 50 Quick turns; one our bid for a cultural or Altar
-  lifeboat is under way in is worth the empire's whole output too, as is a lifeboat a demonic
-  vassal would take out of our count. Not priced: a vassal's soldiers, civic upkeep and free units, a courthouse still under research in a city just conquered.
+  lifeboat is under way in is worth the empire's whole output too. Not priced: a vassal's soldiers, civic upkeep and free units, a courthouse still under research in a city just conquered.
   - *Its own cities* (`form_own`, docs/VASSALS.md section 4): a vassal is formed of the cities the
     best plan hands over, at least 3, never the capital or Carcosa; almost never, as nearly every
     city makes several times its maintenance.
@@ -5170,7 +5169,7 @@ less 5 (`prep_turns`, `PREP_MARGIN`); the most cultured city is locked at 100.
   altar's research (Righteousness) and its 1200 hammers in the altar's city, as for the Tower.
   The two stages before are Great Prophets' work (`altar_work`, below).
 - *Culture* (`culture_bid`): a city of ours that is Influential and a tenth above the best
-  city of any other team when the counter reaches 100, each at its rate of today, with all we
+  city of any other team that can win by it when the counter reaches 100, each at its rate of today, with all we
   can do: production turned to culture (not in a governed city, whose governor chooses its
   builds) and the culture slider at 40%, both from the turn Drama is known. The bid is the least
   effort that is enough in three quarters of the turns -- none, building, the slider at 20 or
