@@ -71,7 +71,7 @@
   "ORDER_SPAWN_CHANCE": 75,
   "PIRATE_COVE_IMPROVEMENT": "IMPROVEMENT_PIRATE_COVE",
   // This game's own (docs/PORTING.md): the charge a Planar Gate gains a turn, and the gate creatures
-  // its owner may have per gate, before the Armageddon counter raises both.
+  // its owner may have per gate, before the Armageddon counter and the seals its owner broke raise both.
   "PLANAR_GATE_CHARGE": 10,
   "PLANAR_GATE_LIMIT": 2,
   "POISONED_PROMOTION": "PROMOTION_POISONED",

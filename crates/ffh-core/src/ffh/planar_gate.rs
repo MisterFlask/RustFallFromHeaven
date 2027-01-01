@@ -1,7 +1,8 @@
 //! The Sheaim's Planar Gate (docs/PORTING.md, "Changes from FFH2"): the gate calls the creature its
-//! owner chose for it, once its charge is full. The Armageddon counter speeds the charge and raises
-//! how many gate creatures the owner may have, and Armageddon itself does so once more. The gates
-//! outside the Sheaim's cities are `ffh::wild_gate`'s. Nothing here draws a random number.
+//! owner chose for it, once its charge is full. The Armageddon counter and every seal the owner broke
+//! with a unit of its own speed the charge and raise how many gate creatures the owner may have, and
+//! Armageddon itself does so once more. The gates outside the Sheaim's cities are `ffh::wild_gate`'s.
+//! Nothing here draws a random number.
 
 use ffh_data::*;
 
@@ -20,7 +21,9 @@ pub const PLANAR_GATE_SUMMONS: [(Option<&str>, &str, &str); 7] = [
     (Some("BUILDING_OBSIDIAN_GATE"), "UNITCLASS_MINOTAUR", "UNIT_MINOTAUR"),
 ];
 
-/// The Armageddon counter values at which every gate gets stronger.
+/// The Armageddon counter values at which every gate gets stronger by a step: half of
+/// `PLANAR_GATE_CHARGE` more a turn, and a creature more per gate. Each seal its owner broke
+/// ([`Game::player_seals_broken`]) is a step too.
 pub const PLANAR_GATE_STEPS: [i32; 3] = [50, 75, 100];
 
 /// Once Armageddon has begun: what multiplies every gate's charge a turn, and the creatures more a
@@ -59,20 +62,33 @@ impl Game {
         PLANAR_GATE_STEPS.iter().filter(|&&at| counter >= at).count() as i32
     }
 
-    /// The charge a turn before Armageddon's part: half of `PLANAR_GATE_CHARGE` more per step.
-    fn planar_gate_counter_rate(&self) -> i32 {
-        self.d.defines.planar_gate_charge * (2 + self.planar_gate_step()) / 2
+    /// What `steps` steps add to a gate's charge a turn.
+    fn planar_gate_step_charge(&self, steps: i32) -> i32 {
+        self.d.defines.planar_gate_charge * steps / 2
     }
 
-    /// The charge each gate gains a turn: [`ARMAGEDDON_GATE_RATE`] times as much once Armageddon has
-    /// begun.
-    pub fn planar_gate_rate(&self) -> i32 {
-        self.planar_gate_counter_rate() * if self.armageddon_began() { ARMAGEDDON_GATE_RATE } else { 1 }
+    /// The charge a turn of player `p`'s gates before Armageddon's part.
+    fn planar_gate_base_rate(&self, p: PlayerId) -> i32 {
+        self.d.defines.planar_gate_charge + self.planar_gate_step_charge(self.planar_gate_step() + self.player_seals_broken(p))
     }
 
-    /// The gate creatures a player may have per gate, of all kinds together.
-    pub fn planar_gate_limit(&self) -> i32 {
-        self.d.defines.planar_gate_limit + self.planar_gate_step() + if self.armageddon_began() { ARMAGEDDON_GATE_CREATURES } else { 0 }
+    /// The charge each gate of player `p` gains a turn, the wild ones too: [`ARMAGEDDON_GATE_RATE`]
+    /// times as much once Armageddon has begun.
+    pub fn planar_gate_rate(&self, p: PlayerId) -> i32 {
+        self.planar_gate_base_rate(p) * if self.armageddon_began() { ARMAGEDDON_GATE_RATE } else { 1 }
+    }
+
+    /// The gate creatures player `p` may have per gate, of all kinds together.
+    pub fn planar_gate_limit(&self, p: PlayerId) -> i32 {
+        self.d.defines.planar_gate_limit + self.planar_gate_step() + self.player_seals_broken(p) + if self.armageddon_began() { ARMAGEDDON_GATE_CREATURES } else { 0 }
+    }
+
+    /// What a seal that player `p` breaks adds to each of its gates: the charge a turn as it is now
+    /// (doubled during Armageddon), and the creatures.
+    pub fn planar_gate_seal_gain(&self, p: PlayerId) -> (i32, i32) {
+        let now = self.planar_gate_step() + self.player_seals_broken(p);
+        let more = self.planar_gate_step_charge(now + 1) - self.planar_gate_step_charge(now);
+        (more * if self.armageddon_began() { ARMAGEDDON_GATE_RATE } else { 1 }, 1)
     }
 
     pub fn city_has_planar_gate(&self, c: CityId) -> bool {
@@ -90,7 +106,7 @@ impl Game {
 
     /// The most gate creatures player `p`'s gates call: past it they hold their charge.
     pub fn player_gate_creature_limit(&self, p: PlayerId) -> i32 {
-        self.planar_gate_limit() * self.player_planar_gates(p)
+        self.planar_gate_limit(p) * self.player_planar_gates(p)
     }
 
     /// Why city `c`'s gate cannot call `unit`; `None`: it can.
@@ -119,7 +135,7 @@ impl Game {
     /// Turns until city `c`'s gate holds the charge of `unit`, from what it holds now.
     pub fn city_gate_turns(&self, c: CityId, unit: UnitType) -> i32 {
         let missing = self.d.units[unit].gate_charge - self.cities[c].planar_gate.charge;
-        let rate = self.planar_gate_rate().max(1);
+        let rate = self.planar_gate_rate(self.cities[c].owner).max(1);
         ((missing + rate - 1) / rate).max(1)
     }
 
@@ -141,24 +157,29 @@ impl Game {
         let (step, counter) = (self.planar_gate_step(), self.get_global_counter());
         let p = self.cities[c].owner;
         let gates = self.player_planar_gates(p);
-        let line = |what: &str, base: i32, bonus: String, total: i32| {
+        let seals = self.player_seals_broken(p);
+        let line = |what: &str, base: i32, of: &dyn Fn(i32) -> String, total: i32| {
+            let mut sum = format!("{what}: {base}");
             if step > 0 {
-                format!("{what}: {base} + {bonus} (Armageddon counter {counter}) = {total}.")
-            } else {
-                format!("{what}: {base}.")
+                sum.push_str(&format!(" + {} (Armageddon counter {counter})", of(step)));
             }
+            if seals > 0 {
+                sum.push_str(&format!(" + {} ({seals} {} you broke)", of(seals), if seals == 1 { "seal" } else { "seals" }));
+            }
+            if step + seals > 0 { format!("{sum} = {total}.") } else { format!("{sum}.") }
         };
-        let mut out = vec![line("Charge per turn", defines.planar_gate_charge, format!("{}%", 50 * step), self.planar_gate_counter_rate())];
-        let supported = defines.planar_gate_limit + step;
-        let creatures = line("Creatures per gate", defines.planar_gate_limit, step.to_string(), supported);
+        let base_rate = self.planar_gate_base_rate(p);
+        let mut out = vec![line("Charge per turn", defines.planar_gate_charge, &|steps| format!("{}%", 50 * steps), base_rate)];
+        let supported = defines.planar_gate_limit + step + seals;
+        let creatures = line("Creatures per gate", defines.planar_gate_limit, &|steps| steps.to_string(), supported);
         if self.armageddon_began() {
-            out.push(format!("During Armageddon: {} × {ARMAGEDDON_GATE_RATE} = {}.", self.planar_gate_counter_rate(), self.planar_gate_rate()));
+            out.push(format!("During Armageddon: {} × {ARMAGEDDON_GATE_RATE} = {}.", base_rate, self.planar_gate_rate(p)));
             out.push(creatures);
-            out.push(format!("During Armageddon: {supported} + {ARMAGEDDON_GATE_CREATURES} = {}.", self.planar_gate_limit()));
+            out.push(format!("During Armageddon: {supported} + {ARMAGEDDON_GATE_CREATURES} = {}.", self.planar_gate_limit(p)));
         } else {
             out.push(creatures);
         }
-        out.push(format!("Limit: {} × {gates} {} = {}.", self.planar_gate_limit(), if gates == 1 { "gate" } else { "gates" }, self.player_gate_creature_limit(p)));
+        out.push(format!("Limit: {} × {gates} {} = {}.", self.planar_gate_limit(p), if gates == 1 { "gate" } else { "gates" }, self.player_gate_creature_limit(p)));
         out
     }
 
@@ -171,7 +192,7 @@ impl Game {
         let cost = d.units[unit].gate_charge;
         let held = self.cities[c].planar_gate.charge;
         // A charge saved for a dearer creature is kept, not added to, while a cheaper one is set.
-        let charge = (held + self.planar_gate_rate()).min(cost.max(held));
+        let charge = (held + self.planar_gate_rate(p)).min(cost.max(held));
         self.cities[c].planar_gate.charge = charge;
         if charge < cost || self.player_gate_creatures(p) >= self.player_gate_creature_limit(p) {
             return;
@@ -252,21 +273,61 @@ mod tests {
     #[test]
     fn the_armageddon_counter_speeds_the_gate_and_raises_its_limit() {
         let (mut g, c) = gate_city();
+        let p = PlayerId(0);
         g.global_counter_limit = 100;
         for (percent, rate, limit) in [(0, 10, 2), (49, 10, 2), (50, 15, 3), (75, 20, 4), (100, 25, 5)] {
             g.global_counter = percent;
             assert_eq!(g.get_global_counter(), percent);
-            assert_eq!((g.planar_gate_rate(), g.planar_gate_limit()), (rate, limit), "at {percent}");
+            assert_eq!((g.planar_gate_rate(p), g.planar_gate_limit(p)), (rate, limit), "at {percent}");
         }
         // Armageddon doubles the charge and makes room for two more.
         g.armageddon.began = Some(g.game_turn());
-        assert_eq!((g.planar_gate_rate(), g.planar_gate_limit()), (50, 7));
+        assert_eq!((g.planar_gate_rate(p), g.planar_gate_limit(p)), (50, 7));
         assert_eq!(
             g.city_gate_calc(c),
             [
                 "Charge per turn: 10 + 150% (Armageddon counter 100) = 25.",
                 "During Armageddon: 25 × 2 = 50.",
                 "Creatures per gate: 2 + 3 (Armageddon counter 100) = 5.",
+                "During Armageddon: 5 + 2 = 7.",
+                "Limit: 7 × 1 gate = 7.",
+            ]
+        );
+    }
+
+    /// Only the seals its owner broke with a unit of its own: not another's, nor one that broke by
+    /// itself, nor one the owner restored.
+    #[test]
+    fn each_seal_its_owner_broke_speeds_the_gate_and_raises_its_limit() {
+        use crate::deck::doom::DoomState;
+        let (mut g, c) = gate_city();
+        let (p, other) = (PlayerId(0), PlayerId(1));
+        g.global_counter_limit = 100;
+        g.global_counter = 0;
+        for (i, (state, by)) in [(DoomState::Failed, Some(other)), (DoomState::Failed, None), (DoomState::Cleansed, Some(p))].into_iter().enumerate() {
+            (g.doom.slots[i].state, g.doom.slots[i].by) = (state, by);
+        }
+        assert_eq!((g.player_seals_broken(p), g.planar_gate_rate(p), g.planar_gate_limit(p)), (0, 10, 2));
+        assert_eq!((g.planar_gate_rate(other), g.planar_gate_limit(other)), (15, 3));
+        for (i, rate, limit) in [(3, 15, 3), (4, 20, 4)] {
+            assert_eq!(g.planar_gate_seal_gain(p), (5, 1));
+            (g.doom.slots[i].state, g.doom.slots[i].by) = (DoomState::Failed, Some(p));
+            assert_eq!((g.planar_gate_rate(p), g.planar_gate_limit(p)), (rate, limit));
+        }
+        assert_eq!(
+            g.city_gate_calc(c),
+            ["Charge per turn: 10 + 100% (2 seals you broke) = 20.", "Creatures per gate: 2 + 2 (2 seals you broke) = 4.", "Limit: 4 × 1 gate = 4."]
+        );
+        // Both parts at once, and Armageddon on top.
+        g.global_counter = 50;
+        g.armageddon.began = Some(g.game_turn());
+        assert_eq!((g.planar_gate_rate(p), g.planar_gate_limit(p), g.planar_gate_seal_gain(p)), (50, 7, (10, 1)));
+        assert_eq!(
+            g.city_gate_calc(c),
+            [
+                "Charge per turn: 10 + 50% (Armageddon counter 50) + 100% (2 seals you broke) = 25.",
+                "During Armageddon: 25 × 2 = 50.",
+                "Creatures per gate: 2 + 1 (Armageddon counter 50) + 2 (2 seals you broke) = 5.",
                 "During Armageddon: 5 + 2 = 7.",
                 "Limit: 7 × 1 gate = 7.",
             ]

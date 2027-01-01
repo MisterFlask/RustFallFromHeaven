@@ -345,10 +345,10 @@ pub(crate) fn combat_share(g: &Game, c: CityId, combat: UnitCombatType) -> i32 {
 
 /// What a gate set to `unit` for good brings a turn: the unit's hammers as often as the gate
 /// charges it, or, past the owner's limit, as often as one of the gate's share dies ([`UNIT_LIFE`]).
-fn gate_income(g: &Game, unit: UnitType) -> i32 {
+fn gate_income(g: &Game, p: PlayerId, unit: UnitType) -> i32 {
     let info = &g.d.units[unit];
     let worth = unit_hammers(g.d, info) * HAMMER;
-    (worth * g.planar_gate_rate() / info.gate_charge.max(1)).min(worth * g.planar_gate_limit() / UNIT_LIFE)
+    (worth * g.planar_gate_rate(p) / info.gate_charge.max(1)).min(worth * g.planar_gate_limit(p) / UNIT_LIFE)
 }
 
 /// What a Planar Gate in city `c` brings: its best creature's [`gate_income`], and half of what a
@@ -358,7 +358,7 @@ fn summons_value(g: &Game, c: CityId, extra: Option<BuildingType>) -> i32 {
     let d = g.d;
     let (mut now, mut soon, mut with) = (0, 0, 0);
     for (building, _, unit) in PLANAR_GATE_SUMMONS {
-        let v = gate_income(g, d.t::<UnitType>(unit));
+        let v = gate_income(g, g.cities[c].owner, d.t::<UnitType>(unit));
         match building.map(|b| d.t::<BuildingType>(b)) {
             Some(b) if g.city_num_building(c, b) <= 0 => {
                 if extra == Some(b) {
@@ -388,7 +388,7 @@ pub(crate) fn gate_creature(g: &Game, c: CityId) -> Option<UnitType> {
         .filter(|&(_, u)| g.city_gate_creature_refusal(c, u).is_none())
         .max_by_key(|&(class, u)| {
             let info = &d.units[u];
-            let calls_x100 = (100 * (g.cities[c].planar_gate.charge + GATE_AHEAD * g.planar_gate_rate()) / info.gate_charge.max(1)).min(100 * g.planar_gate_limit());
+            let calls_x100 = (100 * (g.cities[c].planar_gate.charge + GATE_AHEAD * g.planar_gate_rate(p)) / info.gate_charge.max(1)).min(100 * g.planar_gate_limit(p));
             (unit_hammers(d, info) * calls_x100 * 4 / (4 + g.players[p].unit_class_count[class]), std::cmp::Reverse(u))
         })
         .map(|(_, u)| u)

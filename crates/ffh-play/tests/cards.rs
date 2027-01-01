@@ -347,6 +347,13 @@ fn an_armageddon_event_starts_for_everyone_and_its_unit_orders_cleanse_or_defile
     let list = orders(&s);
     assert_eq!(list.iter().map(|a| text(a, "label")).collect::<Vec<_>>(), ["Restore seal (3 turns)", "Break seal (3 turns)"]);
     assert!(list.iter().all(|a| flag(a, "enabled") && !text(a, "help").is_empty() && arr(a, "reminders").len() == 1));
+    // What a broken seal adds to Planar Gates is told to whoever has one, at that order alone.
+    let gates = "Your Planar Gates: +5 charge per turn and +1 creature each.";
+    assert!(list.iter().all(|a| !text(a, "help").contains(gates)));
+    let (capital, gate) = (s.g.players[h].capital_city.unwrap(), s.g.d.t::<BuildingType>("BUILDING_PLANAR_GATE"));
+    s.g.city_set_num_real_building(capital, gate, 1);
+    assert_eq!(orders(&s).iter().map(|a| text(a, "help").contains(gates)).collect::<Vec<_>>(), [false, true]);
+    s.g.city_set_num_real_building(capital, gate, 0);
     let r = s.execute(&Command::DoomAct { unit: u, defile: false });
     assert!(matches!(r, Ok(CmdOk::Applied { .. })), "{r:?}");
     assert_eq!(s.g.unit_doom_acting(u).map(|(j, a)| (j, a.defile, a.left)), Some((i, false, 3)));

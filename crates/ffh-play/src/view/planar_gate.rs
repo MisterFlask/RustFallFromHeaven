@@ -45,7 +45,7 @@ pub fn city(v: &Viewer, c: CityId) -> Json {
         "creature" => Json::idx(creature),
         "charge" => charge.min(cost),
         "cost" => cost,
-        "rate" => g.planar_gate_rate(),
+        "rate" => g.planar_gate_rate(owner),
         "turns" => if charge >= cost && creatures >= limit { 0 } else { g.city_gate_turns(c, creature) },
         "creatures" => creatures,
         "limit" => limit,

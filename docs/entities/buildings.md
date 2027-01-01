@@ -701,7 +701,12 @@ building; the rest need theirs in the same city.
 | 50 | 15 | 3 |
 | 75 | 20 | 4 |
 | 100 | 25 | 5 |
+| Each seal the owner broke | 5 more | 1 more |
 | Armageddon has begun | twice as much (50 at 100) | 2 more (7 at 100) |
+
+A seal counts for whoever broke it with a unit of its own (`Game::player_seals_broken`; since
+2027-01-01), the last one included, and for good. One that broke by itself or that another civilization
+broke counts for nobody's gates but the breaker's. Armageddon doubles the seals' charge too.
 
 The limit is on gate creatures of all kinds together, over all the owner's gates. At the limit a gate
 fills and holds its charge, so a loss is replaced on the next turn. A change of creature keeps the
@@ -717,7 +722,8 @@ closes when a combat unit of another civilization ends the turn on it with none 
 a city when the city is destroyed or loses the Ashen Veil. Everyone who has seen the tile sees the gate.
 
 **Playing it well.** Under the limit the cheap creatures come fastest; at it only quality counts, so
-unlock the dear ones and let the Marauders die first. The Armageddon counter raises both numbers.
+unlock the dear ones and let the Marauders die first. The Armageddon counter raises both numbers,
+and so does every seal you break yourself: take the sites early, before the counter does its part.
 
 **AI: Valued.** `code_effects.rs` values a gate by the best creature its city can call
 (`summons_value`) and a building by what its creature adds; a Sheaim AI sets every gate each turn

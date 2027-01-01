@@ -27,7 +27,8 @@ An event's own name (Volcanic Spring, Blight) is what its failing seal lets loos
   by the lifeboats or the demons, 1 by the Endless Winter, none averted.)
 - The Elohim get half a golden age for each seal their own unit restores, the Sheaim and the Infernals for each their own
   unit breaks. A seal the Sheaim break also leaves a wild gate of theirs at its site (2026-12-30;
-  `ffh/wild_gate.rs`, docs/entities/buildings.md, "Planar Gate").
+  `ffh/wild_gate.rs`, docs/entities/buildings.md, "Planar Gate"), and makes every Planar Gate of its
+  breaker stronger for good: +5 charge per turn and 1 more creature per gate (2027-01-01).
 
 - Every Armageddon event can be acted on.
 - If enough events are **cleansed**, Armageddon is averted: no Carcosa and no lifeboats. The final

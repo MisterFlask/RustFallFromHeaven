@@ -159,6 +159,16 @@ fn golden_age_line(g: &Game, p: PlayerId, threshold: i32, end: DoomState) -> Opt
     Some(format!("[COLOR_CIV_RULE]{civ}: you get a golden age of {} turns.[COLOR_REVERT]", g.doom_golden_age_turns(p)))
 }
 
+/// What breaking a seal adds to each of `p`'s Planar Gates (`Game::planar_gate_seal_gain`), in the same
+/// colour: for the Sheaim, and whoever else holds a gate.
+fn gate_line(g: &Game, p: PlayerId, end: DoomState) -> Option<String> {
+    if end != DoomState::Failed || !(g.player_is_sheaim(p) || g.player_planar_gates(p) > 0) {
+        return None;
+    }
+    let (charge, creatures) = g.planar_gate_seal_gain(p);
+    Some(format!("[COLOR_CIV_RULE]Your Planar Gates: +{charge} charge per turn and +{creatures} creature each.[COLOR_REVERT]"))
+}
+
 /// What a seal's restorer or breaker gets of slot `i`'s event, but a golden age: what its card says for
 /// a broken one (`_DEFILED`), and the research ([`Game::doom_end_research`]), worked out for `p` while
 /// the seal can still end that way. Empty: nothing.
@@ -173,10 +183,10 @@ pub fn end_reward(g: &Game, p: Option<PlayerId>, i: usize, end: DoomState) -> St
     card.into_iter().chain(research).collect::<Vec<_>>().join("\n")
 }
 
-/// [`end_reward`] under its label, then the golden age; `None`: nothing.
+/// [`end_reward`] under its label, then the golden age and the gates' gain; `None`: nothing.
 pub fn reward_lines(g: &Game, p: PlayerId, i: usize, end: DoomState) -> Option<String> {
     let reward = Some(end_reward(g, Some(p), i, end)).filter(|r| !r.is_empty()).map(|r| format!("Your reward: {r}"));
-    let lines: Vec<String> = reward.into_iter().chain(golden_age_line(g, p, g.doom.slots[i].threshold, end)).collect();
+    let lines: Vec<String> = reward.into_iter().chain(golden_age_line(g, p, g.doom.slots[i].threshold, end)).chain(gate_line(g, p, end)).collect();
     (!lines.is_empty()).then(|| lines.join("\n"))
 }
 

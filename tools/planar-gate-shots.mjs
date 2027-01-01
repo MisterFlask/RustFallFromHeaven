@@ -8,6 +8,7 @@
 //
 //   gate.png    the section as staged; gate-2.png after another creature was chosen
 //   wild.png    a wild gate on the map: its tag, and its tile's tooltip
+//   break-seal.png   the Break seal order of a unit on a site, with what it gives the gates
 
 import fs from "node:fs";
 import path from "node:path";
@@ -128,6 +129,28 @@ async function main() {
       const clip = { x, y, width: Math.min(VIEW.width, Math.ceil(Math.max(p.x + 150, b.x1 + 8))) - x, height: Math.min(VIEW.height, Math.ceil(Math.max(p.y + 100, b.y1 + 8))) - y };
       await page.screenshot({ path: path.join(OUT, "wild.png"), clip, timeout: 300000 });
       console.log(`wild.png: ${b.text}`);
+      // What breaking a seal gives: the order of the Champion on the third site.
+      await page.evaluate((id) => window.ffh.units.select([id], { center: false }), st.champion);
+      const order = '#unit-panel button.action[data-kind="doom"][data-type="defile"]';
+      const box = (q) => page.evaluate((s) => {
+        const e = document.querySelector(s)?.getBoundingClientRect();
+        return e && { x0: e.left, y0: e.top, x1: e.right, y1: e.bottom };
+      }, q);
+      await until(() => box(order), "the Break seal order", 60000);
+      await sleep(1500);
+      const o = await box(order);
+      await page.mouse.move((o.x0 + o.x1) / 2 - 3, (o.y0 + o.y1) / 2);
+      await page.mouse.move((o.x0 + o.x1) / 2, (o.y0 + o.y1) / 2);
+      await until(async () => /Planar Gates/.test((await box(".tooltip:not([hidden])")) ? (await tip()).text : ""), "the order's tooltip", 60000, 500);
+      await sleep(600);
+      const t = await box(".tooltip:not([hidden])");
+      const [ox, oy] = [Math.max(0, Math.floor(Math.min(o.x0, t.x0) - 8)), Math.max(0, Math.floor(Math.min(o.y0, t.y0) - 8))];
+      await page.screenshot({
+        path: path.join(OUT, "break-seal.png"),
+        clip: { x: ox, y: oy, width: Math.min(VIEW.width, Math.ceil(Math.max(o.x1, t.x1) + 8)) - ox, height: Math.min(VIEW.height, Math.ceil(Math.max(o.y1, t.y1) + 8)) - oy },
+        timeout: 300000,
+      });
+      console.log(`break-seal.png: ${(await tip()).text}`);
       await page.mouse.move(5, 755);
       await page.evaluate(async (city) => void (await import("/app/city.js")).openCity(city), st.city);
       const sec = "section.planar-gate";

@@ -100,7 +100,7 @@ const LIST: &[Achievement] = &[
     a("world_spell", MAGIC, "Heard Around the World", "Cast your world spell.", 1, Count(|g, h| g.players[h].world_spell_casts)),
 
     a("seal_cleansed", DOOM, "Hold the Line", "Restore a [KW=KEYWORD_ARMAGEDDON_CARD]seal[\\KW].", 1, Count(|g, h| seals(g, h, DoomState::Cleansed))),
-    a("seal_defiled", DOOM, "Let It Burn", "Break a [KW=KEYWORD_ARMAGEDDON_CARD]seal[\\KW].", 1, Count(|g, h| seals(g, h, DoomState::Failed))),
+    a("seal_defiled", DOOM, "Let It Burn", "Break a [KW=KEYWORD_ARMAGEDDON_CARD]seal[\\KW].", 1, Count(|g, h| g.player_seals_broken(h))),
     a("armageddon", DOOM, "Erebus Goes to Hell", "Be alive when Armageddon begins.", 1, Is(|g, h| g.armageddon_began() && g.players[h].alive)),
     a("lifeboat", DOOM, "Room for One More", "Own a [KW=KEYWORD_LIFEBOAT]lifeboat[\\KW] during Armageddon.", 1, Is(|g, h| own_cities(g, h).any(|c| g.city_is_lifeboat(c)))),
 

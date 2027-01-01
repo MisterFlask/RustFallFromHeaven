@@ -165,6 +165,12 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   the Goblin at 15. With squads a force needs several soldiers before it does anything: a starting
   squad takes a capital held by its three Palace Guards 1% of the time, with one more Warrior 11%,
   with two 53%, with three 95% (docs/AI_LOG.md, "Cheaper Warriors and Slingers, and full squads").
+- **Each seal the Sheaim break makes their Planar Gates stronger** (2027-01-01, the owner's request): +5
+  charge per turn and 1 more creature per gate for each seal the gates' owner broke with a unit of its
+  own (`Game::player_seals_broken`), as much as the Armageddon counter's steps at 50, 75, and 100 give, and
+  added to them. It counts from the first seal, at 20. The wild gates charge faster by it too; their
+  limits are as before. Why: how many creatures the gates call should follow from what the Sheaim
+  do about the seals, not only from a counter that everybody moves.
 - **The Sheaim's gates open in the world** (2026-12-30, the owner's design; save format 121). They win only
   if nobody else does, by razing every lifeboat however far, and won 2% of 84 games where the average
   civilization won 32% (docs/AI_LOG.md).

@@ -388,6 +388,18 @@ impl Game {
         elohim.is_some() && self.player_get_civilization_type(p) == elohim && !self.player_is_crusade_host(p)
     }
 
+    /// Is `p`'s civilization the Sheaim (whose broken seals stay open as wild gates)?
+    pub fn player_is_sheaim(&self, p: PlayerId) -> bool {
+        let sheaim = self.d.ty::<CivilizationType>("CIVILIZATION_SHEAIM");
+        sheaim.is_some() && self.player_get_civilization_type(p) == sheaim && !self.player_is_crusade_host(p)
+    }
+
+    /// The seals that `p` broke with a unit of its own, the last one included. Its Planar Gates are
+    /// the stronger for each (`ffh::planar_gate`).
+    pub fn player_seals_broken(&self, p: PlayerId) -> i32 {
+        self.doom.slots.iter().filter(|s| s.state == DoomState::Failed && s.by == Some(p)).count() as i32
+    }
+
     /// The end that `p` gets a golden age for bringing about with a unit of its own (at the site, or
     /// by the kill): the Elohim for a seal restored, the Sheaim and the Infernals for one broken.
     pub fn doom_end_golden_age(&self, p: PlayerId) -> Option<DoomState> {
@@ -597,8 +609,7 @@ impl Game {
         }
         // A seal that the Sheaim break stays open as a gate of theirs.
         if let (DoomState::Failed, Some(p), Some(site)) = (state, by, self.doom.slots[i].site) {
-            let sheaim = self.d.ty::<CivilizationType>("CIVILIZATION_SHEAIM");
-            if sheaim.is_some() && self.player_get_civilization_type(p) == sheaim && !self.player_is_crusade_host(p) {
+            if self.player_is_sheaim(p) {
                 self.open_wild_gate(p, site, crate::ffh::wild_gate::WildGateKind::Seal);
             }
         }

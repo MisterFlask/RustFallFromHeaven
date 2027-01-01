@@ -77,7 +77,7 @@ impl Game {
 
     /// Turns until wild gate `i` holds the charge of its next call.
     pub fn wild_gate_turns(&self, i: usize) -> i32 {
-        let rate = self.planar_gate_rate().max(1);
+        let rate = self.planar_gate_rate(self.wild_gates[i].owner).max(1);
         ((self.d.units[self.wild_gate_creature()].gate_charge - self.wild_gates[i].charge + rate - 1) / rate).max(1)
     }
 
@@ -170,7 +170,7 @@ impl Game {
         let d = self.d;
         let (unit, squad) = (self.wild_gate_creature(), self.wild_gate_squad());
         let cost = d.units[unit].gate_charge;
-        let charge = (self.wild_gates[i].charge + self.planar_gate_rate()).min(cost * self.wild_gate_limit() / squad);
+        let charge = (self.wild_gates[i].charge + self.planar_gate_rate(self.wild_gates[i].owner)).min(cost * self.wild_gate_limit() / squad);
         self.wild_gates[i].charge = charge;
         if charge < cost || !self.wild_gate_has_room(i) {
             return;
@@ -217,7 +217,7 @@ impl Game {
         };
         vec![
             format!("Calls: {calls} ({} charge).", info.gate_charge),
-            format!("Charge: {}, +{} per turn.", w.charge, self.planar_gate_rate()),
+            format!("Charge: {}, +{} per turn.", w.charge, self.planar_gate_rate(w.owner)),
             format!("Creatures: {} of {}.", w.units.len(), self.wild_gate_limit()),
         ]
     }
@@ -331,10 +331,10 @@ mod tests {
     fn armageddon_brings_squads_of_minotaurs() {
         let (mut g, site) = game();
         g.open_wild_gate(US, site, WildGateKind::Seal);
-        let before = g.planar_gate_rate();
+        let before = g.planar_gate_rate(US);
         g.armageddon.began = Some(g.game_turn());
         assert_eq!((g.wild_gate_creature(), g.wild_gate_limit()), (g.d.t::<UnitType>("UNIT_MINOTAUR"), 10));
-        assert_eq!(g.planar_gate_rate(), before * 2);
+        assert_eq!(g.planar_gate_rate(US), before * 2);
         let calls = |g: &mut Game| {
             while g.wild_gate_turns(0) > 1 {
                 g.wild_gates_do_turn();
