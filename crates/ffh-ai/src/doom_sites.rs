@@ -111,7 +111,7 @@ fn taken(g: &Game, p: PlayerId, grp: GroupId, q: PlotIdx, beside: bool) -> bool 
         if o == grp || !g.groups.contains(o) || !g.groups[o].units.iter().any(|&u| crate::campaign::fights(g, u)) {
             return false;
         }
-        let going = !g.groups[o].mission_queue.is_empty() && g.group_last_mission_plot(o).is_some_and(near);
+        let going = !g.groups[o].mission_queue.is_empty() && g.group_last_mission_plot(o).is_some_and(near) || crate::military::walking_to(g, o).is_some_and(near);
         going || g.groups[o].units.iter().any(|&u| g.unit_doom_acting(u).is_some()) && g.group_plot(o) == Some(q) || beside && g.group_plot(o).is_some_and(near)
     })
 }
@@ -385,7 +385,7 @@ pub(crate) fn squad(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool
 /// beside it enough?
 fn may_form(g: &Game, v: &View, grp: GroupId, here: PlotIdx) -> bool {
     let free = |o: GroupId| crate::campaign::army_group(g, o) && v.alloc.job_of(g, o).is_none() && g.groups[o].units.iter().all(|&u| !g.unit_has_moved(u));
-    if !g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == v.p && g.city_besiegers(c).is_empty()) || !free(grp) || !v.peril.is_empty() {
+    if !g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == v.p && crate::military_alloc::besiegers(g, c).is_empty()) || !free(grp) || !v.peril.is_empty() {
         return false;
     }
     let mut there: Vec<GroupId> = g.map.plots[here].units.iter().filter(|&&u| g.units[u].owner == v.p).filter_map(|&u| g.units[u].group).collect();

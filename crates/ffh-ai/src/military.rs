@@ -9,6 +9,7 @@
 //! attackers remain for how many defenders, make the assault worth it (C++
 //! `AI_groupAttack`/`AI_attackCityMove` follow-through).
 
+use ffh_core::defs::{MOVE_BOATS, MOVE_IGNORE_DANGER};
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_data::*;
@@ -431,10 +432,14 @@ fn assault_forecast(g: &mut Game, v: &View, grp: GroupId, q: PlotIdx, wear: bool
         }
         crate::predict::field2(g, Some(&v.forecasts), p, from, q, city, first.go, "assault");
     }
+    let mut engines = false;
     if first.go {
         let atts = attackers(g, grp);
         crate::magic::before_attack(g, v, q, &atts);
+        engines = bombard_first(g, grp, q);
     }
+    let city_there = g.map.plots[q].plot_city;
+    let (mut acted, mut last) = (engines, None);
     for _ in 0..12 {
         if !alive(g, grp) {
             break;
@@ -457,18 +462,25 @@ fn assault_forecast(g: &mut Game, v: &View, grp: GroupId, q: PlotIdx, wear: bool
         // The first battle is the group's order; the next ones (the reserve the formation left)
         // are ordered by a unit of the pool that can still attack, out of its group: a group
         // whose other units have attacked cannot start a move (before, the forecast counted the
-        // reserve and the group's order then did nothing).
-        let launcher = if !fought {
+        // reserve and the group's order then did nothing). Also the first one after the group's engines
+        // bombarded, and never by an engine whose order the rules would turn into a bombard.
+        let mut stack = None;
+        let launcher = if !fought && !engines {
             Some(grp)
         } else {
-            pool.iter().copied().max_by_key(|&o| (g.units[o].group == Some(grp), g.units[o].combat_limit, attack_power(g, o), std::cmp::Reverse(o))).and_then(|o| {
-                if g.units[o].group.is_some_and(|og| g.groups[og].units.len() > 1) {
+            let orders = |o: UnitId| !city_there.is_some_and(|c| g.cities.contains(c) && crate::campaign::attack_would_bombard(g, o, c));
+            pool.iter().copied().filter(|&o| orders(o)).max_by_key(|&o| (g.units[o].group == Some(grp), g.units[o].combat_limit, attack_power(g, o), std::cmp::Reverse(o))).and_then(|o| {
+                if let Some(og) = g.units[o].group.filter(|&og| g.groups[og].units.len() > 1) {
+                    // (It rejoins its stack after the first battle, as in the strike: the later ones
+                    // are the same squad's.)
+                    stack = (!fought).then_some((o, og));
                     g.unit_join_group(o, None, true);
                 }
                 g.units[o].group
             })
         };
         let Some(lg) = launcher else { break };
+        last = Some(lg);
         if g.telemetry.on() {
             if let Some(b) = g.group_ai_get_best_group_attacker(lg, q, false, false, false).0 {
                 let odds = g.plot_get_best_defender(q, None, Some(p), Some(b), false, false, false).map_or(1000, |d| g.get_combat_odds(b, d));
@@ -480,9 +492,16 @@ fn assault_forecast(g: &mut Game, v: &View, grp: GroupId, q: PlotIdx, wear: bool
         let battles = g.battle_report_next;
         // (A later battle of an assault on a city needs no moves: `units::attack_move`.)
         crate::units::attack_move(g, lg, q);
-        fought = true;
+        acted = true;
+        fought |= g.battle_report_next != battles;
         if alive(g, lg) {
             g.groups[lg].ai_group_attack = false;
+        }
+        if let Some((o, og)) = stack.filter(|&(_, og)| alive(g, og) && g.group_plot(og) == Some(from)) {
+            if g.units.contains(o) && !g.unit_is_dead(o) && g.unit_plot(o) == from && g.units[o].group != Some(og) {
+                g.unit_join_group(o, Some(og), false);
+                g.player_army_sync(p);
+            }
         }
         if !alive(g, grp) {
             break;
@@ -495,13 +514,39 @@ fn assault_forecast(g: &mut Game, v: &View, grp: GroupId, q: PlotIdx, wear: bool
     }
     if alive(g, grp) {
         g.groups[grp].ai_group_attack = false;
-        if let Some(head) = g.group_get_head_unit(grp) {
-            if g.unit_plot(head) != q && !g.plot_is_visible_enemy_unit_for_unit(q, head) && g.unit_moves_left(head) > 0 && g.group_can_move_into(grp, q, false) {
-                move_to(g, grp, q, 0);
-            }
+    }
+    // The defenders are gone: the stack moves in, else the unit that ordered the last battle alone.
+    for o in std::iter::once(grp).chain(last.filter(|&l| l != grp)) {
+        if !alive(g, o) {
+            continue;
+        }
+        let Some(head) = g.group_get_head_unit(o) else { continue };
+        if g.unit_plot(head) == q {
+            break;
+        }
+        if !g.plot_is_visible_enemy_unit_for_unit(q, head) && g.unit_moves_left(head) > 0 && g.group_can_move_into(o, q, false) {
+            move_to(g, o, q, 0);
+            break;
         }
     }
-    fought
+    acted
+}
+
+/// Before the assault of `grp` on the enemy city on `q`, its siege engines bombard, when the rules would
+/// turn the whole group's attack order into a bombard (`Game::group_attack_force`: they end the head's
+/// turn with it, and a hero at the head lost its attack so). True when they would.
+fn bombard_first(g: &mut Game, grp: GroupId, q: PlotIdx) -> bool {
+    let Some(c) = g.map.plots[q].plot_city.filter(|_| alive(g, grp)) else { return false };
+    let Some(team) = g.groups.get(grp).map(|x| g.players[x.owner].team) else { return false };
+    if !g.at_war(team, g.players[g.cities[c].owner].team) || !(1..8).contains(&g.group_get_bombard_turns(grp, c)) {
+        return false;
+    }
+    for u in g.groups[grp].units.clone() {
+        if g.units.contains(u) && g.unit_can_bombard(u, g.unit_plot(u)) {
+            g.unit_bombard(u);
+        }
+    }
+    true
 }
 
 /// Attack plot `q` with the group until it falls or the odds turn bad. True if we fought.
@@ -1020,7 +1065,8 @@ fn queued_attack(g: &mut Game, v: &View, grp: GroupId) -> bool {
 
 /// [`JobKind::GarrisonFill`]: an undefended city of ours (no soldier and no guard at half its HP or
 /// more, [`crate::production::guard_counts`]: typically one just conquered, its squad weak) takes
-/// the unit as its first garrison.
+/// a unit of the stack as its first garrison: its weakest soldier, never a hero (who would leave the
+/// army for good) nor a siege engine. A hero with no soldier holds the city this turn and stays one.
 fn garrison_fill(g: &mut Game, v: &mut View, u: UnitId, here: PlotIdx) -> bool {
     let p = v.p;
     let Some(c) = g.map.plots[here].plot_city.filter(|&c| g.cities[c].owner == p) else { return false };
@@ -1028,6 +1074,16 @@ fn garrison_fill(g: &mut Game, v: &mut View, u: UnitId, here: PlotIdx) -> bool {
         return false;
     }
     *v.garrison.entry(c).or_insert(0) += 1;
+    let Some(grp) = g.units[u].group else { return false };
+    let info = |o: UnitId| &g.d.units[g.units[o].unit_type];
+    let hero = |o: UnitId| g.units[o].ai_type == Some(UnitAIType::UNITAI_HERO) || g.unit_is_hero(o) || crate::production::is_hero(g.d, info(o));
+    let units = &g.groups[grp].units;
+    let soldier = units.iter().copied().filter(|&o| is_army_unit(g, o) && !hero(o) && !crate::production::siege_engine(info(o))).min_by_key(|&o| (defense_power(g, o), o));
+    if soldier.is_none() && units.iter().any(|&o| hero(o)) {
+        hold(g, grp);
+        return true;
+    }
+    let u = soldier.unwrap_or(u);
     g.unit_ai_set_unit_ai_type(u, UnitAIType::UNITAI_CITY_DEFENSE);
     if let Some(ng) = g.units[u].group {
         hold(g, ng);
@@ -1043,8 +1099,8 @@ fn merge(g: &mut Game, v: &mut View, grp: GroupId, here: PlotIdx) -> bool {
     !alive(g, grp)
 }
 
-/// Whether a unit of the stack is over 35% damage: it attacks a plot next to it only at the hurt
-/// bar ([`attack_adjacent`]).
+/// Whether a unit of the stack is over 35% damage: it attacks only at the hurt bar ([`attack_adjacent`],
+/// [`hunt`], [`go_for`]).
 fn badly_hurt(g: &Game, grp: GroupId) -> bool {
     let max_hp = g.d.defines.max_hit_points.max(1);
     g.groups[grp].units.iter().any(|&o| g.units[o].damage * 100 / max_hp > 35)
@@ -1080,18 +1136,19 @@ fn attack_adjacent(g: &mut Game, v: &mut View, grp: GroupId, here: PlotIdx, hurt
     !alive(g, grp)
 }
 
-/// [`JobKind::DefendCity`]: a city of ours in peril within a few turns: defend it (unless the
-/// stack is on its way to a siege, campaign.rs, and no city in peril is besieged). The groups the
+/// [`JobKind::DefendCity`]: a city of ours in peril within a few turns: defend it, a besieged one
+/// first (a stack on its way to a siege, campaign.rs, only a besieged one). The groups the
 /// military allocator sends have gone to their city one link earlier (`military_alloc::defend`).
 fn defend_city(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, here: PlotIdx) -> bool {
     let p = v.p;
-    let urgent_siege = v.peril.iter().any(|&(q, _)| g.map.plots[q].plot_city.is_some_and(|c| g.city_siege_counts(c)));
-    if v.peril.is_empty() || crate::campaign::on_the_move(v, grp) && !urgent_siege {
+    let besieged = |q: PlotIdx| g.map.plots[q].plot_city.is_some_and(|c| g.city_siege_counts(c));
+    let committed = crate::campaign::on_the_move(v, grp);
+    if !v.peril.iter().any(|&(q, _)| !committed || besieged(q)) {
         return false;
     }
     let reach = v.flood.run(g, u, 5, false);
-    let mut cities: Vec<crate::reach::Reached> = v.peril.iter().filter(|&&(q, _)| !urgent_siege || g.map.plots[q].plot_city.is_some_and(|c| g.city_siege_counts(c))).filter_map(|&(q, _)| reach.iter().find(|r| r.plot == q).copied()).collect();
-    cities.sort_by_key(|r| (r.turns, r.plot));
+    let mut cities: Vec<crate::reach::Reached> = v.peril.iter().filter(|&&(q, _)| !committed || besieged(q)).filter_map(|&(q, _)| reach.iter().find(|r| r.plot == q).copied()).collect();
+    cities.sort_by_key(|r| (!besieged(r.plot), r.turns, r.plot));
     let Some(r) = cities.into_iter().find(|r| has_way(g, grp, r.plot)) else {
         return false;
     };
@@ -1104,8 +1161,7 @@ fn defend_city(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, here: PlotId
     if r.plot == here {
         hold(g, grp);
     } else {
-        move_to(g, grp, r.plot, 0);
-        finish(g, grp);
+        walk(g, grp, r.plot);
     }
     true
 }
@@ -1123,9 +1179,10 @@ fn escort(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, here: PlotIdx) ->
     };
     v.escort_requests.remove(i);
     if r.plot != here {
-        move_to(g, grp, r.plot, 0);
+        walk(g, grp, r.plot);
+    } else {
+        finish(g, grp);
     }
-    finish(g, grp);
     true
 }
 
@@ -1147,8 +1204,7 @@ fn vassal_waypoint(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx) -> bool 
     if target_plot == here {
         hold(g, grp);
     } else if has_way(g, grp, target_plot) {
-        move_to(g, grp, target_plot, 0);
-        finish(g, grp);
+        walk(g, grp, target_plot);
     } else {
         return false;
     }
@@ -1169,8 +1225,7 @@ fn muster_hold(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx) -> bool {
         Some(crate::armies::CommissionedMove::WalkTo(q)) => {
             crate::trace!(g, p, "stack {:?} walks to {:?} to muster", grp, g.map.xy(q));
             g.tel_decision(p, "muster", "walk", "pool", 0, String::new);
-            move_to(g, grp, q, 0);
-            finish(g, grp);
+            walk(g, grp, q);
             true
         }
         None => false,
@@ -1204,10 +1259,15 @@ fn gather(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, here: PlotIdx) ->
     }
     // (Stable: of equal scores the first the flood reached.)
     stacks.sort_by_key(|&(_, score)| std::cmp::Reverse(score));
-    let Some((q, _)) = stacks.into_iter().find(|&(q, _)| has_way(g, grp, q)) else { return false };
-    move_to(g, grp, q, 0);
-    finish(g, grp);
+    let Some((q, _)) = stacks.into_iter().find(|&(q, _)| has_way(g, grp, q) && !closed(g, p, grp, q)) else { return false };
+    walk(g, grp, q);
     true
+}
+
+/// Would the raid war's closed land stop the stack's move to `q` today (`raid_wars::step`: a stack
+/// beside the raiding party there, say)? It spent its turn at home on such a move, turn after turn.
+fn closed(g: &Game, p: PlayerId, grp: GroupId, q: PlotIdx) -> bool {
+    matches!(crate::raid_wars::step(g, p, grp, q, 0), crate::raid_wars::Step::Closed)
 }
 
 /// [`JobKind::JoinMainArmy`]: at war (or preparing one), a stack with nothing else to do joins the
@@ -1218,8 +1278,7 @@ fn to_main_army(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx) -> bool {
     let p = v.p;
     let Some(q) = crate::armies::join_main_army(g, p, grp).filter(|&q| has_way(g, grp, q)) else { return false };
     crate::trace!(g, p, "stack {:?} ({} units) at {:?} joins the main army at {:?}", grp, g.groups[grp].units.len(), g.map.xy(here), g.map.xy(q));
-    move_to(g, grp, q, 0);
-    finish(g, grp);
+    walk(g, grp, q);
     !alive(g, grp) || !g.group_ready_to_move(grp, false)
 }
 
@@ -1231,10 +1290,23 @@ fn raid_at_hold(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, here: PlotI
 }
 
 /// [`JobKind::Idle`]: hold in the city of ours the stack stands in, else walk to the nearest
-/// it has a way to, and hold where there is none.
+/// it has a way to, and hold where there is none. One on its way to a city of ours goes on to it: the
+/// way round a mountain may pass nearer to another, from which the first is the nearest again.
 fn idle(g: &mut Game, grp: GroupId, here: PlotIdx) {
-    if walk_to_a_city(g, grp, here) {
-        finish(g, grp);
+    let p = g.groups[grp].owner;
+    let our_city = |q: PlotIdx| g.map.plots[q].plot_city.is_some_and(|c| g.cities[c].owner == p);
+    let going = walking_to(g, grp).filter(|&q| !our_city(here) && our_city(q) && g.group_find_path(grp, here, q, MOVE_IGNORE_DANGER).is_some());
+    if let Some(q) = going {
+        let flags = crate::units::route_flags(g, grp, q).unwrap_or(0);
+        move_to(g, grp, q, flags);
+        end_walk(g, grp, here, q);
+    } else if walk_to_a_city(g, grp, here) {
+        // (A crossing in boats keeps its order: `naval::in_boats` reads it.)
+        let boats = g.groups.get(grp).and_then(|x| x.mission_queue.first()).is_some_and(|m| m.flags & MOVE_BOATS != 0);
+        match g.groups.contains(grp).then(|| g.group_last_mission_plot(grp)).flatten().filter(|_| !boats) {
+            Some(q) => end_walk(g, grp, here, q),
+            None => finish(g, grp),
+        }
     } else {
         hold(g, grp);
     }
@@ -1385,8 +1457,7 @@ fn heal(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> Healed {
     if let Some(r) = city.or_else(land) {
         crate::trace!(g, p, "stack {:?} ({} units) goes to heal at {:?}", grp, n, g.map.xy(r.plot));
         g.tel_decision(p, "military", "heal_retreat", "heal", n as i64, String::new);
-        move_to(g, grp, r.plot, 0);
-        finish(g, grp);
+        walk(g, grp, r.plot);
         return Healed::Done;
     }
     g.tel_decision(p, "military", "heal_skipped", "poor_healing", 1, String::new);
@@ -1400,10 +1471,44 @@ fn finish(g: &mut Game, grp: GroupId) {
     }
 }
 
+/// The saved mission of a stack on a walk of several turns, with where it goes ([`walk`]): no other AI
+/// order uses it.
+const WALK_TAG: MissionAIType = MissionAIType::MISSIONAI_ATTACK_SPY;
+
+/// The stack moves towards `q`, one turn of it, and its turn ends: the rest of the path is dropped, so it
+/// decides again next turn, as the campaign's marches do (`campaign::march`: a group on a move of many
+/// turns is asked nothing until it ends, whatever comes beside it, and the plot was chosen for an enemy
+/// that has moved since).
+fn walk(g: &mut Game, grp: GroupId, q: PlotIdx) {
+    let Some(from) = g.group_plot(grp) else { return };
+    move_to(g, grp, q, 0);
+    end_walk(g, grp, from, q);
+}
+
+/// Ends the turn of a stack that set out from `from` to `q`, where it goes saved last (an order clears
+/// it).
+fn end_walk(g: &mut Game, grp: GroupId, from: PlotIdx, q: PlotIdx) {
+    if !alive(g, grp) {
+        return;
+    }
+    if !g.groups[grp].mission_queue.is_empty() && !g.group_can_all_move(grp) {
+        g.group_clear_mission_queue(grp);
+    }
+    finish(g, grp);
+    if g.group_plot(grp).is_some_and(|at| at != from && at != q) {
+        g.group_ai_set_mission_ai(grp, Some(WALK_TAG), Some(q), None);
+    }
+}
+
+/// Where the stack is on its way to since its last turn ([`walk`]).
+pub(crate) fn walking_to(g: &Game, grp: GroupId) -> Option<PlotIdx> {
+    (g.groups[grp].ai_mission_ai_type == Some(WALK_TAG)).then(|| g.group_ai_get_mission_ai_plot(grp)).flatten()
+}
+
 /// Opportunistic captures: an enemy city at war (a civ's or the barbarians')
 /// that the stack can walk into this turn because it is empty, or one next to it whose defenders
 /// it takes when the simulation of the group attack says the city falls ([`field_go`]) -- even
-/// when no operation targets it (the targets of our operations are left to their strikes). An
+/// when no operation targets it (the defended targets of our operations are left to their strikes). An
 /// expert takes the city the enemy has left open, wherever his army stands. Before, a stack next
 /// to an empty enemy city walked on: the plan named another city, and the hunt only went for
 /// visible units. True if the stack acted.
@@ -1416,17 +1521,17 @@ fn opportune(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
         return false;
     }
     // Enemy cities around (two plots: as far as a unit with two moves gets this turn).
-    let mut cities: Vec<(i32, CityId, PlotIdx)> = Vec::new();
+    let mut cities: Vec<(i32, CityId, PlotIdx, bool)> = Vec::new();
     for dx in -2..=2 {
         for dy in -2..=2 {
             let Some(q) = g.plot_xy(x, y, dx, dy) else { continue };
             let Some(c) = g.map.plots[q].plot_city else { continue };
             let owner_team = g.players[g.cities[c].owner].team;
-            if owner_team == team || !g.team_at_full_war(team, owner_team) || !crate::view::sees_units(g, team, q) || v.campaign.ops.iter().any(|o| o.plot == q) {
+            if owner_team == team || !g.team_at_full_war(team, owner_team) || !crate::view::sees_units(g, team, q) {
                 continue;
             }
             let (qx, qy) = g.map.xy(q);
-            cities.push((g.plot_distance(x, y, qx, qy), c, q));
+            cities.push((g.plot_distance(x, y, qx, qy), c, q, v.campaign.ops.iter().any(|o| o.plot == q)));
         }
     }
     if cities.is_empty() {
@@ -1434,7 +1539,7 @@ fn opportune(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     }
     cities.sort();
     let mut reach: Option<Vec<crate::reach::Reached>> = None;
-    for (d, c, q) in cities {
+    for (d, c, q, op) in cities {
         let defs = crate::combat_sim::visible_defenders(g, team, q);
         let name = g.cities[c].name.clone();
         if defs.is_empty() {
@@ -1451,7 +1556,7 @@ fn opportune(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
             move_to(g, grp, q, 0);
             return true;
         }
-        if d != 1 {
+        if d != 1 || op {
             continue;
         }
         // When the simulation of the group attack says the city falls (`field_go` with
@@ -1572,6 +1677,7 @@ fn hunt(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     if n_att == 0 {
         return false;
     }
+    let hurt = badly_hurt(g, grp);
     let reach = v.flood.run(g, u, 6, true);
     let mut cands: Vec<(i32, usize, i32)> = Vec::new(); // (score, target index, turns)
     for (i, t) in v.targets.iter().enumerate() {
@@ -1583,8 +1689,9 @@ fn hunt(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
         if t.city && v.campaign.ops.iter().any(|o| o.plot == t.plot) {
             continue;
         }
-        // Rough feasibility before exact odds: their strongest defender against our stack.
-        let their: i32 = g.map.plots[t.plot].units.iter().filter(|&&e| g.units[e].owner != v.p).map(|&e| defense_power(g, e)).max().unwrap_or(0);
+        // Rough feasibility before exact odds: their strongest defender against our stack
+        // (of those the exact check fights: none we do not see, none at peace with us).
+        let their: i32 = crate::combat_sim::visible_defenders(g, v.team, t.plot).into_iter().map(|e| defense_power(g, e)).max().unwrap_or(0);
         if their > 0 && their * t.units.max(1) > power * 2 {
             continue;
         }
@@ -1617,12 +1724,12 @@ fn hunt(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
                 continue;
             }
             let attacks: crate::forecast::Attacks = if from == here { pool_attack(g, v.p, here, t.plot) } else { vec![(atts, from)] };
-            let rule = Rule::Field { city: t.city, capture: false, fought: false, hurt: false };
-            if !field_call(g, v, v.p, &attacks, t.plot, rule, Some("hunt"), || old_field(g, grp, t.plot, t.city, false, false, false, true)).go {
+            let rule = Rule::Field { city: t.city, capture: false, fought: false, hurt };
+            if !field_call(g, v, v.p, &attacks, t.plot, rule, Some("hunt"), || old_field(g, grp, t.plot, t.city, false, false, hurt, true)).go {
                 continue;
             }
         } else if t.units > 0 {
-            if !field_sim(g, grp, t.plot).is_some_and(|s| field_go(&s, t.city, false, false, false)) {
+            if !field_sim(g, grp, t.plot).is_some_and(|s| field_go(&s, t.city, false, false, hurt)) {
                 continue;
             }
             if precious_holds(g, grp, t.plot).is_some() {
@@ -1643,6 +1750,9 @@ fn hunt(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
         if !adjacent && (if t.units == 0 { !has_way(g, grp, t.plot) } else { staging.is_none() }) {
             continue;
         }
+        if !adjacent && closed(g, v.p, grp, staging.unwrap_or(t.plot)) {
+            continue;
+        }
         v.target_claims.push((t.plot, grp));
         crate::trace!(g, v.p, "stack {:?} ({} units) hunts {:?} (value {}, units {}, lair {}, city {})", grp, g.groups[grp].units.len(), g.map.xy(t.plot), t.value, t.units, t.lair, t.city);
         if adjacent {
@@ -1652,11 +1762,13 @@ fn hunt(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
             if t.city {
                 g.tel_decision(v.p, "military", "capture_empty_hunt", "capture", 1, String::new);
             }
-            move_to(g, grp, t.plot, 0);
+            walk(g, grp, t.plot);
         } else if let Some(q) = staging {
-            move_to(g, grp, q, 0);
+            walk(g, grp, q);
         }
-        finish(g, grp);
+        if adjacent {
+            finish(g, grp);
+        }
         return true;
     }
     false
@@ -1676,8 +1788,9 @@ pub(crate) fn go_for(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, q: Plo
     }
     let attacks: crate::forecast::Attacks = if adjacent { pool_attack(g, v.p, here, q) } else { vec![(atts, from)] };
     let city = g.map.plots[q].plot_city.is_some();
-    let rule = if wear { Rule::Wear } else { Rule::Field { city, capture: false, fought: false, hurt: false } };
-    if !field_call(g, v, v.p, &attacks, q, rule, Some("hunt"), || old_field(g, grp, q, city, false, false, false, true)).go {
+    let hurt = badly_hurt(g, grp);
+    let rule = if wear { Rule::Wear } else { Rule::Field { city, capture: false, fought: false, hurt } };
+    if !field_call(g, v, v.p, &attacks, q, rule, Some("hunt"), || old_field(g, grp, q, city, false, false, hurt, true)).go {
         return false;
     }
     v.target_claims.push((q, grp));
@@ -1687,10 +1800,10 @@ pub(crate) fn go_for(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, q: Plo
         } else {
             assault(g, v, grp, q);
         }
+        finish(g, grp);
     } else {
-        move_to(g, grp, from, 0);
+        walk(g, grp, from);
     }
-    finish(g, grp);
     true
 }
 
@@ -1760,7 +1873,7 @@ pub fn find_targets(g: &Game, v: &View) -> Vec<Target> {
             if !in_ours && !caravan && !near(unit.x, unit.y, if city.is_some() { 10 } else { 6 }) {
                 continue;
             }
-            let n = g.map.plots[q].units.iter().filter(|&&o| g.units[o].owner == unit.owner).count() as i32;
+            let n = g.map.plots[q].units.iter().filter(|&&o| g.units[o].owner == unit.owner && !g.unit_is_invisible(o, v.team, false)).count() as i32;
             let lair = g.map.plots[q].improvement_type.is_some_and(|i| g.d.improvements[i].spawn_unit_type.is_some());
             let mut value = 150 + 30 * n;
             if in_ours {
@@ -2151,5 +2264,268 @@ mod tests {
         // A bar of its own.
         assert!(field_rule(&est(800, 0, 0), 100, Rule::Bar(800)));
         assert!(!field_rule(&est(799, 0, 500), 100, Rule::Bar(800)));
+    }
+
+    const US: PlayerId = PlayerId(0);
+    const THEM: PlayerId = PlayerId(1);
+
+    /// Ours and theirs, met and at war, our city at (`x`, 5) without guards and theirs at (16, 8).
+    fn war_game(x: i32) -> Game {
+        let mut g = crate::testkit::one_landmass_game(21);
+        g.player_init_city(US, x, 5, true, true);
+        g.player_init_city(THEM, 16, 8, true, true);
+        crate::testkit::remove_guards(&mut g);
+        let (ours, theirs) = (g.players[US].team, g.players[THEM].team);
+        g.team_meet(ours, theirs, false);
+        g.team_declare_war(ours, theirs, false, None);
+        g.players[US].turn_active = true;
+        g
+    }
+
+    /// `n` units of a type at (`x`, `y`) in one group, with their moves.
+    fn troop(g: &mut Game, p: PlayerId, ty: &str, n: usize, x: i32, y: i32) -> (GroupId, Vec<UnitId>) {
+        let t = g.d.t::<UnitType>(ty);
+        let units: Vec<UnitId> = (0..n).map(|_| g.player_init_unit(p, t, x, y, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
+        let grp = g.units[units[0]].group.unwrap();
+        for &u in &units {
+            g.units[u].moves = 0;
+            g.unit_join_group(u, Some(grp), true);
+        }
+        (grp, units)
+    }
+
+    fn op(g: &Game, city: CityId, phase: crate::campaign::Phase, groups: Vec<GroupId>) -> crate::campaign::Op {
+        crate::campaign::Op { city, plot: g.city_plot(city), civ: true, phase, groups, rally: None, assembly: None, staging: None, struck: false, at_war: true, need: 1, have: 3, probe: false }
+    }
+
+    /// While a city out of reach is besieged, a loose stack still goes to another in peril near it, or
+    /// holds in it; a stack marching on a siege turns back for neither.
+    #[test]
+    fn a_far_siege_does_not_keep_a_stack_from_a_city_in_peril() {
+        let game = |x: i32| {
+            let mut g = war_game(5);
+            let far = g.player_init_city(US, 14, 5, true, true);
+            crate::testkit::remove_guards(&mut g);
+            troop(&mut g, THEM, "UNIT_WARRIOR", 3, 15, 5);
+            let (grp, units) = troop(&mut g, US, "UNIT_AXEMAN", 2, x, 5);
+            assert!(g.city_siege_counts(far) && !g.city_siege_counts(g.players[US].cities[0]));
+            let mut v = View::new(&g, US);
+            v.peril = vec![(g.map.plot_xy(5, 5).unwrap(), 1), (g.city_plot(far), 1)];
+            (g, v, grp, units[0], far)
+        };
+        for (x, to) in [(7, 6), (5, 5)] {
+            let (mut g, mut v, grp, u, _) = game(x);
+            let here = g.unit_plot(u);
+            assert!(defend_city(&mut g, &mut v, grp, u, here), "from x {x}");
+            assert_eq!(g.units[u].x, to);
+        }
+        let (mut g, mut v, grp, u, far) = game(7);
+        let (here, target) = (g.unit_plot(u), g.players[THEM].cities[0]);
+        v.campaign.ops.push(op(&g, target, crate::campaign::Phase::March, vec![grp]));
+        assert!(!defend_city(&mut g, &mut v, grp, u, here), "marching on a siege");
+        // The besieged one first, when both are in reach.
+        let (mut g, mut v, grp, u, _) = game(10);
+        let here = g.unit_plot(u);
+        assert!(defend_city(&mut g, &mut v, grp, u, here) && g.cities.contains(far));
+        assert_eq!(g.units[u].x, 11, "towards the besieged city");
+    }
+
+    /// A stack hunting a raider some turns off walks one turn of the way and decides again on the next:
+    /// it attacks the one that has come beside it since.
+    #[test]
+    fn a_hunting_stack_decides_again_each_turn() {
+        let mut g = war_game(3);
+        let (_, raider) = troop(&mut g, THEM, "UNIT_WARRIOR", 1, 9, 5);
+        let (grp, units) = troop(&mut g, US, "UNIT_AXEMAN", 3, 4, 5);
+        let (theirs, team) = (g.unit_plot(raider[0]), g.players[US].team);
+        g.plot_set_revealed(theirs, team, true, false, None, false);
+        let mut v = View::new(&g, US);
+        assert!(v.targets.iter().any(|t| t.plot == theirs), "{:?}", v.targets);
+        assert!(hunt(&mut g, &mut v, grp, units[0]));
+        assert_eq!(g.map.xy(g.group_plot(grp).unwrap()).0, 5, "one turn of the way");
+        assert!(g.groups[grp].mission_queue.is_empty(), "the rest is dropped");
+        assert!(walking_to(&g, grp).is_some_and(|q| { let (x, y) = g.map.xy(q); g.plot_distance(x, y, 9, 5) == 1 }), "where it goes is saved");
+        let (x, y) = g.map.xy(g.group_plot(grp).unwrap());
+        troop(&mut g, THEM, "UNIT_WARRIOR", 1, x + 1, y);
+        for &u in &units {
+            g.units[u].moves = 0;
+        }
+        g.group_set_activity_type(grp, ActivityType::ACTIVITY_AWAKE);
+        let battles = g.battle_report_next;
+        let mut v = View::new(&g, US);
+        army(&mut g, &mut v, grp, units[0]);
+        assert!(g.battle_report_next > battles, "it attacks the raider beside it");
+    }
+
+    /// An idle stack on its way to a city of ours goes on to it, though another is as near by now.
+    #[test]
+    fn an_idle_stack_goes_on_to_the_city_it_set_out_for() {
+        for tagged in [false, true] {
+            let mut g = war_game(3);
+            let far = g.player_init_city(US, 12, 5, true, true);
+            let (grp, units) = troop(&mut g, US, "UNIT_AXEMAN", 1, 7, 5);
+            if tagged {
+                let to = g.city_plot(far);
+                g.group_ai_set_mission_ai(grp, Some(WALK_TAG), Some(to), None);
+            }
+            let here = g.group_plot(grp).unwrap();
+            idle(&mut g, grp, here);
+            assert_eq!(g.units[units[0]].x, if tagged { 8 } else { 6 });
+            assert!(g.groups[grp].mission_queue.is_empty());
+            assert_eq!(walking_to(&g, grp).map(|q| g.map.xy(q).0), Some(if tagged { 12 } else { 3 }));
+        }
+    }
+
+    /// A hero at the head of a stack with an engine fights the city's garrison; the engine bombards
+    /// first. (The group's order was a bombard, and the hero's turn went with it.)
+    #[test]
+    fn a_hero_with_an_engine_fights_the_garrison() {
+        let (mut g, c, _) = crate::combat_sim::tests::walled_city();
+        g.players[US].turn_active = true;
+        for u in g.city_guard_units(c) {
+            g.units[u].damage = 80;
+        }
+        let (grp, units) = troop(&mut g, US, "UNIT_CHAMPION", 5, 11, 5);
+        let hero = units[0];
+        g.unit_set_has_promotion(hero, g.d.t("PROMOTION_HERO"), true);
+        let cat = g.player_init_unit(US, g.d.t::<UnitType>("UNIT_CATAPULT"), 11, 5, Some(UnitAIType::UNITAI_ATTACK_CITY), None);
+        g.units[cat].moves = 0;
+        g.unit_join_group(cat, Some(grp), true);
+        assert!((1..8).contains(&g.group_get_bombard_turns(grp, c)));
+        let q = g.city_plot(c);
+        let battles = g.battle_report_next;
+        let v = View::new(&g, US);
+        assert!(assault(&mut g, &v, grp, q));
+        assert!(g.battle_report_next > battles, "a battle, not only a bombard");
+        assert!(!g.units.contains(cat) || !g.unit_has_attack_left(cat), "the engine bombarded");
+    }
+
+    /// The hunt holds a hurt stack to the hurt bar, as the attack on what stands next to it does.
+    #[test]
+    fn a_hurt_stack_hunts_at_the_hurt_bar() {
+        let mut tried = 0;
+        for theirs in (0..90).step_by(3) {
+            let mut g = war_game(4);
+            let (_, foe) = troop(&mut g, THEM, "UNIT_CHAMPION", 1, 10, 5);
+            g.units[foe[0]].damage = theirs;
+            let (grp, units) = troop(&mut g, US, "UNIT_WARRIOR", 4, 9, 5);
+            g.units[units[3]].damage = 40;
+            let mut v = View::new(&g, US);
+            let (here, q) = (g.group_plot(grp).unwrap(), g.unit_plot(foe[0]));
+            let call = |hurt: bool| field_call(&g, &v, US, &pool_attack(&g, US, here, q), q, Rule::Field { city: false, capture: false, fought: false, hurt }, None, || None);
+            if !call(false).go || call(true).go {
+                continue;
+            }
+            tried += 1;
+            assert!(v.targets.iter().any(|t| t.plot == q));
+            let battles = g.battle_report_next;
+            assert!(!hunt(&mut g, &mut v, grp, units[0]), "damage {theirs}");
+            assert!(!go_for(&mut g, &mut v, grp, units[0], q, 3, false));
+            assert_eq!(g.battle_report_next, battles);
+        }
+        assert!(tried > 0, "no forecast between the bars");
+    }
+
+    /// A unit we cannot see changes nothing for the hunt: neither the target nor the stack's choice.
+    #[test]
+    fn a_hidden_unit_does_not_warn_off_the_hunt() {
+        let run = |hidden: bool| {
+            let mut g = war_game(5);
+            let (_, foe) = troop(&mut g, THEM, "UNIT_WARRIOR", 1, 8, 5);
+            if hidden {
+                let (_, h) = troop(&mut g, THEM, "UNIT_CHAMPION", 1, 8, 5);
+                g.unit_set_has_promotion(h[0], g.d.t("PROMOTION_HIDDEN"), true);
+                assert!(g.unit_is_invisible(h[0], g.players[US].team, false));
+            }
+            let (grp, units) = troop(&mut g, US, "UNIT_AXEMAN", 1, 5, 5);
+            let q = g.unit_plot(foe[0]);
+            let mut v = View::new(&g, US);
+            let t = *v.targets.iter().find(|t| t.plot == q).expect("the warrior is a target");
+            (t.units, t.value, hunt(&mut g, &mut v, grp, units[0]), g.units[units[0]].x)
+        };
+        assert_eq!(run(true), run(false));
+        assert!(run(false).2);
+    }
+
+    /// A stack that reaches an operation's target this turn and sees it empty walks in; one that is
+    /// defended is left to the strike.
+    #[test]
+    fn an_operations_empty_target_is_walked_into() {
+        for (guard, x) in [(false, 10), (true, 11)] {
+            let (mut g, c, _) = crate::combat_sim::tests::culture_city();
+            g.players[US].turn_active = true;
+            if guard {
+                troop(&mut g, THEM, "UNIT_WARRIOR", 1, 12, 5);
+            }
+            let (grp, units) = troop(&mut g, US, "UNIT_HORSEMAN", 3, x, 5);
+            for x in 9..=12 {
+                let q = g.map.plot_xy(x, 5).unwrap();
+                g.map.plots[q].route_type = Some(g.d.t::<RouteType>("ROUTE_ROAD"));
+            }
+            let mut v = View::new(&g, US);
+            v.campaign.built = true;
+            v.campaign.ops.push(op(&g, c, crate::campaign::Phase::StepIn, vec![grp]));
+            let plot = g.city_plot(c);
+            let battles = g.battle_report_next;
+            assert_eq!(opportune(&mut g, &mut v, grp, units[0]), !guard);
+            assert_eq!(g.map.plots[plot].plot_city.is_none_or(|c| g.cities[c].owner == US), !guard);
+            assert_eq!(g.battle_report_next, battles);
+        }
+    }
+
+    /// An undefended city of ours takes a soldier of a hero's stack for its garrison, never the hero; a
+    /// hero alone holds it for the turn and stays one.
+    #[test]
+    fn a_hero_is_never_made_a_garrison() {
+        for soldiers in [2, 0] {
+            let mut g = war_game(5);
+            let hero = g.player_init_unit(US, g.d.t::<UnitType>("UNIT_BAMBUR"), 5, 5, Some(UnitAIType::UNITAI_HERO), None);
+            g.units[hero].moves = 0;
+            let grp = g.units[hero].group.unwrap();
+            for _ in 0..soldiers {
+                let (_, u) = troop(&mut g, US, "UNIT_AXEMAN", 1, 5, 5);
+                g.unit_join_group(u[0], Some(grp), true);
+            }
+            assert_eq!(g.group_get_head_unit(grp), Some(hero));
+            let mut v = View::new(&g, US);
+            v.garrison.clear();
+            let here = g.group_plot(grp).unwrap();
+            assert!(garrison_fill(&mut g, &mut v, hero, here));
+            assert_eq!(g.units[hero].ai_type, Some(UnitAIType::UNITAI_HERO));
+            let guards = g.players[US].units.iter().filter(|&&u| g.units[u].ai_type == Some(UnitAIType::UNITAI_CITY_DEFENSE)).count();
+            assert_eq!(guards, usize::from(soldiers > 0));
+            assert_eq!(g.group_ready_to_move(grp, false), soldiers > 0, "the rest goes on; the lone hero holds");
+        }
+    }
+
+    /// A stack at home does not spend its turn on a move to the raiding party, on land closed to it: it
+    /// joins another stack, or goes on to its other work.
+    #[test]
+    fn a_stack_does_not_gather_on_a_raid_enemys_land() {
+        for other in [true, false] {
+            let mut g = crate::testkit::one_landmass_game_of(7, 2);
+            g.player_init_city(US, 3, 5, true, true);
+            g.player_init_city(THEM, 12, 5, true, true);
+            for q in g.map.plot_ids().collect::<Vec<_>>() {
+                let (x, y) = g.map.xy(q);
+                if g.map.plots[q].plot_city.is_none() {
+                    g.plot_set_owner(q, ((x - 12).abs() <= 2 && (y - 5).abs() <= 2).then_some(THEM), false, false);
+                }
+            }
+            let (ours, theirs) = (g.players[US].team, g.players[THEM].team);
+            g.team_meet(ours, theirs, false);
+            g.team_declare_raid(ours, theirs, false);
+            g.players[US].turn_active = true;
+            troop(&mut g, US, "UNIT_AXEMAN", 5, 10, 5);
+            if other {
+                troop(&mut g, US, "UNIT_AXEMAN", 3, 5, 5);
+            }
+            let (grp, units) = troop(&mut g, US, "UNIT_AXEMAN", 1, 8, 5);
+            let mut v = View::new(&g, US);
+            let here = g.group_plot(grp).unwrap();
+            assert!(closed(&g, US, grp, g.map.plot_xy(10, 5).unwrap()));
+            assert_eq!(gather(&mut g, &mut v, grp, units[0], here), other);
+            assert_eq!(g.units[units[0]].x, if other { 7 } else { 8 });
+        }
     }
 }
