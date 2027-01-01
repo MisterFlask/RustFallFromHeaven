@@ -1057,6 +1057,7 @@ differences are noise):
   for a need of 11) and no more, where the branch sent 25.
 - **Open**: a force that stops short of its need in port waits without end (seed 8: 26 of 29 from turn 220 to past 256;
   seed 4: 23 needed, from turn 154 to 187). Boats have no patience as fleets have (`FLEET_PATIENCE`).
+  Since 2027-01-01 a force that has stopped growing leaves or gives up (`gives_up`); one that grows slowly still waits.
 
 ## Wars judged by one bar, the ending's wars first, and demands among the AI (2026-12-27)
 

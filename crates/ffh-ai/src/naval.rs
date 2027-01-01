@@ -2021,8 +2021,11 @@ pub fn transport(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
             }
             transport_assault(g, v, grp, u, &amph, &cargo);
             if alive(g, grp) && !crate::invasion::on(g, p) {
-                // (The fleet keeps its target, as `sail_to` does under the switch.)
-                g.group_ai_set_mission_ai(grp, Some(MissionAIType::MISSIONAI_ASSAULT), Some(amph.plot), None);
+                // (The fleet keeps its target while it carries its army, as `sail_to` does under the switch:
+                // an empty one may take a stranded army aboard.)
+                let loaded = g.groups[grp].units.iter().any(|&t| army_aboard(g, t) > 0);
+                let (kind, to) = if loaded { (Some(MissionAIType::MISSIONAI_ASSAULT), Some(amph.plot)) } else { (None, None) };
+                g.group_ai_set_mission_ai(grp, kind, to, None);
             }
             return;
         }
@@ -3204,6 +3207,21 @@ mod tests {
             transport(&Ai::new(), &mut g, &mut v, fleet, ship);
             assert_eq!(bound_for(&g, ship, amph.staging_plot), !fleet_of_it);
             assert_eq!(sails_for(&g, fleet, &amph), fleet_of_it, "the fleet keeps its target");
+            if fleet_of_it {
+                // Once it has landed its army it has no target: one it then takes aboard goes home.
+                let beside = |q: PlotIdx, to: PlotIdx| g.plot_distance(g.map.xy(q).0, g.map.xy(q).1, g.map.xy(to).0, g.map.xy(to).1) == 1;
+                let shore = g.map.plot_ids().find(|&q| g.plot_is_water(q) && landing_ground(&g, amph.plot).iter().any(|&l| beside(q, l))).unwrap();
+                let (x, y) = g.map.xy(shore);
+                g.group_clear_mission_queue(fleet);
+                g.unit_set_xy(ship, x, y, true);
+                g.group_ai_set_mission_ai(fleet, Some(MissionAIType::MISSIONAI_ASSAULT), Some(amph.plot), None);
+                for u in g.unit_get_cargo_units(ship) {
+                    g.units[u].moves = 0; // (A new turn: the sailing took them.)
+                }
+                transport(&Ai::new(), &mut g, &mut v, fleet, ship);
+                assert_eq!(army_aboard(&g, ship), 0, "landed");
+                assert!(!sails_for(&g, fleet, &amph));
+            }
         }
     }
 
