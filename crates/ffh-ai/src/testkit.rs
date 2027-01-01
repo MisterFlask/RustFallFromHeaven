@@ -203,3 +203,10 @@ pub(crate) fn two_landmass_game_with(seed: u32, civs: &[&str]) -> Game {
     g.update_plot_groups();
     g
 }
+
+/// The same game again (saved and loaded, with its controllers), to try two things from one position.
+pub fn copy_of(g: &Game) -> Game {
+    let mut c = Game::load(g.d, &g.save()).expect("a saved game loads");
+    c.controllers = g.controllers.clone();
+    c
+}

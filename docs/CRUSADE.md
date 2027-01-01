@@ -171,7 +171,11 @@ war, or the payment is cancelled.
   garrisons each city it holds. Stacks re-decide every turn.
 - **Pledge** (`pledge`): value of lending S = expected spoils + goal value - expected losses -
   homeland risk - the standing a shortfall still costs, kept apart in `LendValue` (traced with
-  `FFH_AI_TRACE`); it steps S up from 0 to what it can spare and pledges the best (0 = refuse).
+  `FFH_AI_TRACE`); it steps S up from 0 to what it can spare, tries the obligation itself too, and
+  pledges the best (0 = refuse). The standing a council call costs is the work of the citizens the
+  defiance anger would idle (`refusal_anger`: nothing while a city has happiness to spare; on top of
+  a running timer and of refusals not settled yet; a shortfall its share) and 150 for the loyal
+  membership. A council member reads the same value when it votes on the war (`council_answer`).
   The terms are rough gold equivalents: spoils = the target's cities the force can expect to take
   times S's share; goal = at war with the target already (+150), the target is the rival for our
   victory (+300) or disliked (+100); losses = half of S at production cost; risk grows with the

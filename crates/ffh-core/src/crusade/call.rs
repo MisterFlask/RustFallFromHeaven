@@ -225,11 +225,10 @@ impl Game {
 }
 
 impl Game {
-    /// A passed council war resolution against `target` (docs/CRUSADE.md, "Call sources"): the
-    /// voting members outside the target's bloc are called to a Host that fights until the term ends.
-    pub fn crusade_call_council(&mut self, vote_source: VoteSourceType, target: TeamId) -> Option<CrusadeId> {
-        let called: Vec<PlayerId> = self
-            .civ_player_ids()
+    /// The civs a council war resolution of `vote_source` against `target` calls: its voting members
+    /// outside the target's bloc.
+    pub fn crusade_council_called(&self, vote_source: VoteSourceType, target: TeamId) -> Vec<PlayerId> {
+        self.civ_player_ids()
             .filter(|&p| {
                 let team = self.players[p].team;
                 self.players[p].alive
@@ -239,7 +238,14 @@ impl Game {
                     && !self.teams[target].vassal[team]
                     && !self.teams[team].vassal[target]
             })
-            .collect();
+            .collect()
+    }
+
+    /// A passed council war resolution against `target` (docs/CRUSADE.md, "Call sources"): the
+    /// voting members outside the target's bloc ([`Game::crusade_council_called`]) are called to a Host
+    /// that fights until the term ends.
+    pub fn crusade_call_council(&mut self, vote_source: VoteSourceType, target: TeamId) -> Option<CrusadeId> {
+        let called = self.crusade_council_called(vote_source, target);
         let rules = self.crusade_rules();
         let (term, deadline) = (speed_turns(self, rules.term), speed_turns(self, rules.pledge_deadline));
         self.crusade_call(CrusadeKind::Council(vote_source), target, None, Objective::Term, term, deadline, &called)

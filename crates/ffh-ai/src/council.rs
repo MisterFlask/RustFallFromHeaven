@@ -8,18 +8,18 @@
 //! every member votes on it, weighted by population, and half the votes pass it. Before this module
 //! every AI abstained and never proposed, so both councils were inert.
 //!
-//! A member votes by what the resolution does to it ([`value`]): a war declared on its enemy is
-//! welcome and one on itself is defied, a forced peace is judged like the peace it would make, a
-//! banned mana is a loss for the full members who hold it and a blow to the rivals among them who
-//! do (it binds nobody outside the council), a forced civic is
-//! weighed against our own choice, trade routes, free units, embargoes, pacts and open borders by
-//! who they bind us to. Positive: yes, negative: no, nothing at stake: abstain. A resolution that
-//! would cost us dearly (a war on us, one of our cities given away) is defied: the rules let a
-//! member veto a resolution at the price of unrest and its loyalty. For the head councilor's seat
-//! we vote for ourselves when we stand, else for the candidate we get on with best, never our
-//! victory rival or the world's clear leader. The head councilor proposes the resolution that
-//! gains it the most among those our model of the members' votes says will pass (or, for one in
-//! force that hurts us, will fail and so be repealed).
+//! A member votes by what the resolution does to it ([`value`]): a crusade called on its enemy is
+//! welcome, less what its own answer to the call would cost it, and one on itself is defied, a
+//! forced peace is judged like the peace it would make, a banned mana is a loss for the full
+//! members who hold it and a blow to the rivals among them who do (it binds nobody outside the
+//! council), a forced civic is weighed against our own choice, trade routes, free units, embargoes,
+//! pacts and open borders by who they bind us to. Positive: yes, negative: no, nothing at stake:
+//! abstain. A resolution that would cost us dearly (a crusade on us, one of our cities given away)
+//! is defied: the rules let a member veto a resolution at the price of unrest and its loyalty. For
+//! the head councilor's seat we vote for ourselves when we stand, else for the candidate we get on
+//! with best, never our victory rival or the world's clear leader. The head councilor proposes the
+//! resolution that gains it the most among those our model of the members' votes says will pass
+//! (or, for one in force that hurts us, will fail and so be repealed).
 //!
 //! Deterministic: no rolls (the C++ AI's defiance and proposal dice are not reproduced), pure
 //! functions of the game state; nothing is stored.
@@ -92,8 +92,28 @@ fn peace_with(g: &Game, s: &Seen, enemy: TeamId) -> i32 {
     }
 }
 
-/// Every member declares war on team `t`.
+/// The members are called to a crusade against team `t` (docs/CRUSADE.md): each owes its Host a share
+/// of its strength, or defies the council. What the war is worth to us, less what our own answer to the
+/// call would cost (`crusade::council_answer`).
 fn force_war(g: &Game, s: &Seen, t: TeamId, vs: VoteSourceType) -> i32 {
+    let v = war_on(g, s, t, vs);
+    if v <= 0 {
+        return v;
+    }
+    match crate::crusade::council_answer(g, s.p, vs, t, &s.plan) {
+        None => v,
+        // No call that we would refuse ourselves.
+        Some((_, true)) => WAR_UNWANTED,
+        // (A point of value here is a gold there. Dear, but not defied.)
+        Some((gold, false)) => (v as i64 + gold.min(0)).max(WAR_UNWANTED as i64) as i32,
+    }
+}
+
+/// A war resolution on a civ we have no reason to fight.
+const WAR_UNWANTED: i32 = -40;
+
+/// What a crusade against team `t` is worth to us, whoever pays for it.
+fn war_on(g: &Game, s: &Seen, t: TeamId, vs: VoteSourceType) -> i32 {
     let team = s.team;
     if t == team || g.teams[team].vassal[t] || g.teams[t].vassal[team] {
         return -1000;
@@ -104,7 +124,7 @@ fn force_war(g: &Game, s: &Seen, t: TeamId, vs: VoteSourceType) -> i32 {
     if s.preparing == Some(t) {
         return 150;
     }
-    // We declare too: a war we would choose, or a coalition that dwarfs the front-runner.
+    // A coalition that dwarfs the front-runner, or a civ we would fight ourselves.
     if s.front_runner(t) {
         let coalition: i64 = members(g, t, vs).iter().map(|&m| g.team_get_power(m, false) as i64).sum();
         if coalition * 100 >= crate::diplomacy::defensive_power(g, t).max(1) * 150 {
@@ -118,7 +138,7 @@ fn force_war(g: &Game, s: &Seen, t: TeamId, vs: VoteSourceType) -> i32 {
     if crate::diplomacy::reach_distance(g, team, t).is_some_and(|d| d <= 16) {
         -100
     } else {
-        -40
+        WAR_UNWANTED
     }
 }
 
@@ -343,7 +363,7 @@ pub(crate) fn value(g: &Game, s: &Seen, data: &VoteSelectionSubData, vs: VoteSou
     v
 }
 
-/// A resolution worth this little to us (a war on us, our city given away) is defied.
+/// A resolution worth this little to us (a crusade on us, our city given away) is defied.
 const DEFY: i32 = -300;
 
 /// Our vote for the head councilor: ourselves when we stand, our master, else the candidate we
