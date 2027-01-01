@@ -1902,7 +1902,8 @@ pub(crate) fn siege_engine(info: &UnitInfo) -> bool {
 
 fn role_ok(d: &GameData, info: &UnitInfo, role: Role) -> bool {
     let has = |a: UnitAIType| info.unit_ai_type[a];
-    let fighter = info.attack_rating() > 0 && !info.found && !is_hero(d, info) && info.default_unit_ai_type != Some(UnitAIType::UNITAI_MAGE);
+    // (Not the Cairn Golem: it is used up on a hill, and `cards_battle_more::train` orders the one for it.)
+    let fighter = info.attack_rating() > 0 && !info.found && !is_hero(d, info) && info.default_unit_ai_type != Some(UnitAIType::UNITAI_MAGE) && !crate::cards_battle_more::raises_cairn(d, info);
     match role {
         // (Not the Bastion: its bonus is for the army whose plot is attacked, so it marches with the
         // army, and `cards_battle_more::train` orders the one a player may have.)
@@ -3041,6 +3042,11 @@ mod tests {
             }
         }
         assert!(!role_ok(d, &d.units[d.t::<UnitType>("UNIT_WARRIOR")], Role::Worker));
+        // The Cairn Golem is used up on a hill: no soldier and no garrison.
+        let golem = &d.units[d.t::<UnitType>("UNIT_CAIRN_GOLEM")];
+        for role in [Role::Defense, Role::Attack, Role::CityAttack] {
+            assert!(golem.attack_rating() > 0 && !role_ok(d, golem, role));
+        }
     }
 
     /// A capital whose Palace alone was destroyed builds it again; no other city does, which would

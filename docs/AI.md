@@ -169,7 +169,9 @@ units whose invisibility type hides them (`CvUnit::isInvisible`).
   barbarians and civ enemies near a city (`production::barbarians_near`, `oracle::civ_enemy_near`),
   sorties (`oracle::sortie_ok`) and the enemy's forces near our cities when weighing peace
   (`diplomacy::front_forces`). FfH's hidden units (the Hidden and Invisible promotions,
-  assassins) stay hidden: stealth is how those units and
+  assassins) stay hidden, from the values of our spells and the cards' counts of enemy units too
+  (`view::known_unit`); only the rules' word that a cast would start a war (`casting::unplanned_war`)
+  holds one back for a unit we do not see: stealth is how those units and
   civilizations play.
 - **What we attack: fog included** (`view::sees_units`, once switch `FOG_ATTACK`): a city's garrison
   on any revealed plot (`combat_sim::visible_defenders`, the siege and amphibious planners, the
@@ -630,7 +632,7 @@ refused them to every AI player: the old AI could not value them. The rules no l
 - Sacrifice Altar: a unit we disband anyway (finance, bankruptcy) standing in a Demon's Altar
   city is sacrificed first, for 10 + level squared research (once switch `SACRIFICE`);
 - Arena Battle (Balseraphs): an Arena city with an unhappy citizen and no games running sends a
-  slave, else a spare tier-1 melee or recon unit: +1 happiness for 3 turns, and the unit dies or
+  slave, else a spare tier-1 melee or recon unit (no hero and none of a limited class: Loki): +1 happiness for 3 turns, and the unit dies or
   gains 1-6 experience (a slave becomes a Warrior);
 - Wane (Sidar): at peace with no war prepared, one level-4+ unit a turn that its city's garrison
   can spare (not heroes, limited classes or casters, whose levels are their spheres) becomes a
@@ -3622,7 +3624,8 @@ removed on 2026-12-08.)
 - **Casters in the force** (`CASTER_FORCE`, `magic::planned_soften`, `combat_sim::covers_with`): the
   estimates that decide when an operation's stacks march, step in and strike count the hit points
   the casters marching with them should take from the defenders (each its best damage spell or
-  temporary summon, each cast on the defenders as the casts before left them). They can make a
+  temporary summon still called on the map, each cast on the defenders as the casts before left them; the
+  battle spells and the battle summons act in the battle forecast instead). They can make a
   strike decisive, never a marginal one go a turn before the reinforcements: the strike phase they
   alone open is a probe (`Op::probe`) -- the casters cast, and the stacks attack only if the city is
   still covered with a reserve. (Counted in the marginal strike too, they sent a ring into a city
@@ -3634,7 +3637,9 @@ removed on 2026-12-08.)
   in sight stopped them).
 - **City spells under threat** (`CITY_SPELL_THREAT`, `magic::city_spell_threat`): a city spell's
   building is valued against the enemies in sight of the city, so a Wall of Stone (+25% defense)
-  goes up in a besieged city; valued as if the city were quiet, it was worth 3 and never cast.
+  goes up in a besieged city; valued as if the city were quiet, it was worth 3 and never cast. The caster
+  that keeps a building stays for what the city would have without it (`magic::upkeep_value`), and two
+  casters do not set out for the same one (`View::city_spells`).
 
 - **War with Mages** (`MAGIC_WAR`, `diplomacy::can_take_cities_at`): the war of expansion's test
   that a neighbour's weakest city can be taken counts our casters' damage on its defender: 10% of
@@ -5440,6 +5445,8 @@ seal squad", "The breakers' seal squads"). Tests: in the module.
 - **Wild gates** (`wild_gates.rs`, `JobKind::WildGate`): the creatures of a Sheaim gate gather on it and strike
   from it, a lifeboat first; Worldbreak goes to an Ashen Veil city near one; a rival's spare stack closes a gate
   at a seal's site near its cities.
+- **In a raid war** the enemy's land is closed: a stack is not sent to a site or a gate there, nor beside one
+  (`raid_wars::off_limits`, `raid_wars::closed`), and stays free for its other jobs.
 - **The Sheaim** (2026-12-31) declare war on the owners of all the lifeboats at once (`ending::wars_now`);
   the Infernals and the Republic of Ash on one at a time, the nearest, without preparing the war (with 88
   fighters the Infernals prepared one on somebody else for 38 of the ending's 66 turns), whatever other war

@@ -1705,7 +1705,7 @@ pub(crate) fn staging_beside(g: &Game, v: &mut View, grp: GroupId, u: UnitId, ta
         g.plot_distance(x, y, tx, ty) == 1 && g.map.plots[r.plot].plot_city.map_or(true, |c| g.cities[c].owner == v.p)
     });
     beside.sort_by_key(|r| (r.turns, std::cmp::Reverse(g.plot_defense_modifier(r.plot, Some(v.team), true)), r.plot));
-    beside.into_iter().map(|r| r.plot).find(|&q| has_way(g, grp, q))
+    beside.into_iter().map(|r| r.plot).find(|&q| has_way(g, grp, q) && !crate::raid_wars::closed(g, v.p, grp, q, 0))
 }
 
 /// Targets for field armies near our lands: enemy units outside civ cities, lairs, barbarian

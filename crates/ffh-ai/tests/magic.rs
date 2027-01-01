@@ -474,6 +474,9 @@ fn the_force_estimate_counts_the_mages_damage_spells() {
     assert_eq!(magic::planned_soften(&g, tp, &defs, &[mage]).iter().sum::<i32>(), 0);
     give(&mut g, mage, &["PROMOTION_FIRE1", "PROMOTION_FIRE2", "PROMOTION_AIR1", "PROMOTION_AIR2"]);
     assert_eq!(magic::planned_soften(&g, tp, &defs, &[mage]).iter().sum::<i32>(), 0);
+    // Nor with Death II: its Skeletons and Spectres are called in the battle.
+    give(&mut g, mage, &["PROMOTION_DEATH1", "PROMOTION_DEATH2"]);
+    assert_eq!(magic::planned_soften(&g, tp, &defs, &[mage]).iter().sum::<i32>(), 0);
     give(&mut g, mage, &["PROMOTION_ICE1", "PROMOTION_ICE2", "PROMOTION_ICE3"]);
     let soften = magic::planned_soften(&g, tp, &defs, &[mage, mage]);
     assert_eq!(soften.len(), defs.len());
