@@ -8,7 +8,7 @@
 //! step 6), its gathering ones are, as today's `DefendCity` link takes them.
 //!
 //! Its second job is the siege ([`Job::RelieveSiege`], [`relieve`]; docs/AI_LOG.md, "Siege
-//! relief"): a city of ours with a besieger next to it (the rules' `city_besiegers`) takes the
+//! relief"): a city of ours with a besieger next to it ([`besiegers`]) takes the
 //! stacks standing in it and the nearest groups offered that stand in it within
 //! [`RELIEF_TURNS`], until our soldiers there have [`RELIEF_FORCE_PCT`] of the besiegers' force,
 //! and nothing when everything in reach has less than [`RELIEF_MIN_PCT`] of it. It is made
@@ -103,7 +103,7 @@ pub const RELIEF_MIN_PCT: i32 = 100;
 pub enum Job {
     /// A city of ours at Layer 1's alarm, defended with units from elsewhere.
     DefendCity(CityId),
-    /// A besieged city of ours (the rules' `city_besiegers`), relieved with units from elsewhere
+    /// A besieged city of ours ([`besiegers`]), relieved with units from elsewhere
     /// until the besiegers are gone.
     RelieveSiege(CityId),
 }
@@ -391,6 +391,13 @@ fn force(g: &Game, units: &[UnitId]) -> i32 {
     units.iter().map(|&u| g.crusade_unit_force(u)).sum()
 }
 
+/// The units beside our city `c` that may attack it: the rules' `city_besiegers` but wild animals, which
+/// enter no owned land, not even to attack. (A pride on a den beside a city held a dozen soldiers in it
+/// for 90 turns.)
+pub(crate) fn besiegers(g: &Game, c: CityId) -> Vec<UnitId> {
+    g.city_besiegers(c).into_iter().filter(|&u| !g.unit_is_wild_animal(u)).collect()
+}
+
 /// The relief jobs ([`Job::RelieveSiege`]): each besieged city of ours, the one with the most
 /// besiegers first, takes the stacks standing in it and the nearest groups offered that stand in
 /// it within [`RELIEF_TURNS`], until our soldiers there have [`RELIEF_FORCE_PCT`] of the
@@ -399,7 +406,7 @@ fn force(g: &Game, units: &[UnitId]) -> i32 {
 /// gathers the force that makes that forecast pass, and lasts while a besieger stands.
 fn relieve(g: &Game, v: &mut View, cities: &[CityId], struck: &[CityId], taken: &mut BTreeSet<GroupId>, sent: &mut BTreeMap<CityId, i32>) {
     let p = v.p;
-    let mut sieges: Vec<(CityId, i32)> = cities.iter().filter_map(|&c| Some((c, force(g, &g.city_besiegers(c)))).filter(|&(_, f)| f > 0)).collect();
+    let mut sieges: Vec<(CityId, i32)> = cities.iter().filter_map(|&c| Some((c, force(g, &besiegers(g, c)))).filter(|&(_, f)| f > 0)).collect();
     if sieges.is_empty() {
         return;
     }
@@ -408,13 +415,18 @@ fn relieve(g: &Game, v: &mut View, cities: &[CityId], struck: &[CityId], taken: 
     let mut held: Vec<CityId> = struck.to_vec();
     held.extend(sieges.iter().map(|&(c, _)| c));
     let tel = g.telemetry.on();
+    // The groups with business elsewhere: an operation's past gathering, a raiding party, the seal squad.
+    // They are only passing through a city they stand in.
+    let raiding = crate::raid_wars::groups_out(g, p);
+    let leaves = |ops: &crate::campaign::Plan, grp: GroupId| ops.op_of(grp).is_some_and(|i| ops.ops[i].phase != crate::campaign::Phase::Gather) || raiding.contains(&grp) || crate::doom_sites::is_squad(g, grp);
     for &(c, enemy) in &sieges {
         let cp = g.city_plot(c);
         let others: Vec<CityId> = held.iter().copied().filter(|&o| o != c).collect();
         let cands = candidates(g, p, &v.campaign, &mut v.flood, cp, &others, false, RELIEF_TURNS, true);
-        // Its soldiers that are not a stack's (a stack in the city is a candidate at 0 turns).
+        // Its soldiers that are not a stack's (a stack in the city is a candidate at 0 turns), nor about
+        // to march off.
         let in_stacks: BTreeSet<UnitId> = cands.iter().filter(|x| x.at == cp).flat_map(|x| x.units.iter().copied()).collect();
-        let inside: Vec<UnitId> = g.map.plots[cp].units.iter().copied().filter(|&u| g.units[u].owner == p && defender(g, u) && !in_stacks.contains(&u)).collect();
+        let inside: Vec<UnitId> = g.map.plots[cp].units.iter().copied().filter(|&u| g.units[u].owner == p && defender(g, u) && !in_stacks.contains(&u) && !g.units[u].group.is_some_and(|grp| leaves(&v.campaign, grp))).collect();
         let need = enemy * RELIEF_FORCE_PCT / 100;
         let mut have = force(g, &inside);
         let mut room: BTreeMap<CityId, i32> = BTreeMap::new();
@@ -460,7 +472,7 @@ fn relieve(g: &Game, v: &mut View, cities: &[CityId], struck: &[CityId], taken: 
                     .i("x", x as i64)
                     .i("y", y as i64)
                     .i("enemy", enemy as i64)
-                    .b("barb", g.city_besiegers(c).iter().all(|&u| g.player_is_barbarian(g.units[u].owner)))
+                    .b("barb", besiegers(g, c).iter().all(|&u| g.player_is_barbarian(g.units[u].owner)))
                     .i("here", force(g, &g.map.plots[cp].units.iter().copied().filter(|&u| g.units[u].owner == p && defender(g, u)).collect::<Vec<_>>()) as i64)
                     .i("inside", force(g, &inside) as i64)
                     .i("have", have as i64)
@@ -794,5 +806,56 @@ pub(crate) mod tests {
         let mut v = crate::view::View::new(&g, PlayerId(0));
         plan(&g, &mut v);
         assert!(v.alloc.jobs.is_empty());
+    }
+
+    /// Lions on a den beside the city besiege nothing (they enter no owned land): no stack is held for
+    /// them, and the one in the city may leave it. One barbarian soldier among them does.
+    #[test]
+    fn wild_animals_beside_a_city_are_no_siege() {
+        for soldier in [false, true] {
+            let (mut g, a, ours, _lone) = game();
+            for u in g.players[PlayerId(1)].units.clone() {
+                g.unit_kill(u, false, None);
+            }
+            let barb = g.barbarian_player();
+            for _ in 0..3 {
+                g.player_init_unit(barb, g.d.t::<UnitType>("UNIT_LION"), 6, 5, Some(UnitAIType::UNITAI_ANIMAL), None);
+            }
+            if soldier {
+                g.player_init_unit(barb, g.d.t::<UnitType>("UNIT_WARRIOR"), 6, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+            }
+            assert!(!g.city_besiegers(a).is_empty(), "the rules count them: the city heals nobody");
+            assert_eq!(besiegers(&g, a).len(), usize::from(soldier));
+            let mut v = crate::view::View::new(&g, PlayerId(0));
+            plan(&g, &mut v);
+            assert_eq!(v.alloc.jobs.iter().any(|j| j.job == Job::RelieveSiege(a)), soldier, "{} at ours {:?}", soldier, ours);
+        }
+    }
+
+    /// A stack marching on its operation's target through a besieged city is not counted as its soldiers:
+    /// the free stack near by is sent. Still gathering, the stack in the city is the one that stays.
+    #[test]
+    fn a_stack_passing_through_does_not_relieve_the_city() {
+        use crate::campaign::{Op, Phase};
+        for phase in [Phase::March, Phase::Gather] {
+            let (mut g, a, free, _lone) = game_at(6);
+            let p = PlayerId(0);
+            let w = g.d.t::<UnitType>("UNIT_WARRIOR");
+            let passing: Vec<UnitId> = (0..5).map(|_| g.player_init_unit(p, w, 5, 5, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
+            let grp = g.units[passing[0]].group.unwrap();
+            for &u in &passing {
+                g.units[u].moves = 0;
+                g.unit_join_group(u, Some(grp), true);
+            }
+            let mut v = crate::view::View::new(&g, p);
+            let city = g.players[PlayerId(1)].cities[0];
+            v.campaign.built = true;
+            v.campaign.ops.push(Op { city, plot: g.city_plot(city), civ: true, phase, groups: vec![grp], rally: None, assembly: None, staging: None, struck: false, at_war: true, need: 1, have: 5, probe: false });
+            plan(&g, &mut v);
+            let job = v.alloc.jobs.iter().find(|j| j.job == Job::RelieveSiege(a)).expect("a relief job");
+            let marching = phase == Phase::March;
+            assert_eq!(job.units.iter().any(|u| free.contains(u)), marching, "{phase:?}: {:?}", job.units);
+            assert_eq!(job.units.iter().any(|u| passing.contains(u)), !marching, "{phase:?}: {:?}", job.units);
+        }
     }
 }

@@ -846,10 +846,24 @@ pub(crate) fn passage_wanted(g: &Game, p: PlayerId, other: PlayerId) -> bool {
 /// The longest march, in turns, worth a soldier's while in a war against `cand`, a civilization's city, that
 /// is short of soldiers: he fights in it for longer than he walks. A war is given
 /// [`crate::grand_plan::war_turns`] to take a city; what is left of its preparation he walks for nothing.
+/// For a city the ending wants taken ([`ending_clock`]), up to the last turn that leaves
+/// [`ENDING_SIEGE_TURNS`] to take it.
 fn longest_march(g: &Game, p: PlayerId, cand: &Cand) -> i32 {
     let (team, foe) = (g.players[p].team, g.players[g.cities[cand.city].owner].team);
     let wait = if g.at_war(team, foe) { 0 } else { (crate::diplomacy::longest_wait(g, p, foe) - g.teams[team].ai_war_plan_state_counter[foe]).max(0) };
-    crate::grand_plan::war_turns(g) / 2 + wait
+    (crate::grand_plan::war_turns(g) / 2 + wait).max(ending_clock(g, p, cand.city).map_or(0, |t| t - ENDING_SIEGE_TURNS))
+}
+
+/// The turns an army needs at a city the ending wants taken, before the clock runs out.
+const ENDING_SIEGE_TURNS: i32 = 8;
+
+/// The turns left to take `c`, when the ending wants it taken (`ending::is_target`): its clock decides the
+/// game, whatever a war is usually given. The Endless Winter's city has the winter's own.
+fn ending_clock(g: &Game, p: PlayerId, c: CityId) -> Option<i32> {
+    if !crate::ending::is_target(g, p, c) {
+        return None;
+    }
+    if g.winter_city() == Some(c) { g.winter_turns_left() } else { g.armageddon_turns_left() }
 }
 
 /// Is a stack that walks `march` turns worth sending to a war that wants `want` soldiers, with `nearer` before
@@ -888,6 +902,8 @@ fn op_groups(g: &Game, p: PlayerId, cand: &Cand, need: i32, ways: &mut Ways) -> 
     if cand.civ {
         found.sort();
         let longest = longest_march(g, p, cand);
+        // (One on its way to an ending's target marches on while it can still come in time.)
+        let on_its_way = longest.max(ending_clock(g, p, cand.city).unwrap_or(0));
         // An army for each operation the war may run: a second one ([`split`]) once it is declared and
         // they have another city.
         let foe = g.players[g.cities[cand.city].owner].team;
@@ -895,7 +911,7 @@ fn op_groups(g: &Game, p: PlayerId, cand: &Cand, need: i32, ways: &mut Ways) -> 
         let want = need.max(crate::diplomacy::army_needed_for_war(g, p, foe)) * operations;
         let mut nearer = 0;
         found.retain(|&(march, _, grp)| {
-            let goes = worth_the_march(march, longest, want, if tagged(g, grp) == Some(tp) { 0 } else { nearer });
+            let goes = if tagged(g, grp) == Some(tp) { worth_the_march(march, on_its_way, want, 0) } else { worth_the_march(march, longest, want, nearer) };
             if goes {
                 nearer += stack_units(g, grp);
             }
@@ -1615,7 +1631,7 @@ fn lone_bombard_turns(g: &Game, u: UnitId, c: CityId) -> i32 {
 /// bombard? `Game::group_attack_force`: an AI group's attack on an enemy city bombards instead
 /// (and ends the group's moves) while its bombard turns are 1 to 7. Such a siege engine waits in
 /// the strike: there is a wall left to batter.
-fn attack_would_bombard(g: &Game, u: UnitId, c: CityId) -> bool {
+pub(crate) fn attack_would_bombard(g: &Game, u: UnitId, c: CityId) -> bool {
     let team = g.unit_get_team(u);
     !g.players[g.units[u].owner].human && g.plot_get_team(g.city_plot(c)).is_some_and(|t| g.teams[team].at_war[t]) && (1..8).contains(&lone_bombard_turns(g, u, c))
 }
@@ -2235,9 +2251,12 @@ pub struct Force {
 /// The force the operation of `p` wants (what production builds toward), from the cheap
 /// estimate of its target (the city our stacks are committed to, else the best value for its
 /// cost): about two attackers per defender, siege engines when the city has walls or several
-/// defenders.
+/// defenders. For a barbarian city our stacks stand against, at least what the operation waits for
+/// ([`need_for`]) and one more: with the flat cap alone, an army one unit short waited beside a city for a
+/// hundred turns while production had what it was told to build.
 pub fn needed_force(g: &Game, p: PlayerId) -> Option<Force> {
-    let (cands, civ) = candidates(g, p, &mut Ways::default());
+    let mut ways = Ways::default();
+    let (cands, civ) = candidates(g, p, &mut ways);
     let c = cands.iter().max_by_key(|c| (committed_units(g, p, c.plot) > 0, rough_score(c), std::cmp::Reverse(c.city)))?;
     let walls = g.city_defense_modifier(c.city, false);
     let mut attackers = rough_need(c.n_def);
@@ -2246,6 +2265,14 @@ pub fn needed_force(g: &Game, p: PlayerId) -> Option<Force> {
     // (A lifeboat is worth everything we can build: `ending.rs`.)
     attackers = attackers.min(if crate::ending::is_target(g, p, c.city) { crate::ending::FORCE_CAP } else if civ { 16 } else { 10 });
     let team = g.players[p].team;
+    if !civ && c.visible && !crate::ending::is_target(g, p, c.city) && committed_units(g, p, c.plot) > 0 {
+        let force = force_for(g, p, c, &mut ways);
+        let need = need_for(g, team, c, &force);
+        // (As far as the target is kept: [`choose_target`].)
+        if need <= force.len() as i32 + 4 {
+            attackers = attackers.max(need + 1 - siege);
+        }
+    }
     let defense = visible_defenders(g, team, c.plot).iter().map(|&d| g.unit_max_combat_str(d, Some(c.plot), None, None)).max().unwrap_or(0);
     let target = Some(g.players[g.cities[c.city].owner].team);
     Some(Force { attackers, siege, defense, target })
@@ -2754,5 +2781,103 @@ mod tests {
         assert_eq!(siege_building(&g, c), Some(workshop));
         g.city_set_num_real_building(c, workshop, 1);
         assert_eq!(best_unit(&g, c, Role::Siege), Some(d.t::<UnitType>("UNIT_CATAPULT")));
+    }
+
+    /// Peaks with gaps at alternate ends make the way to a city 11 plots off one of more than 15 turns:
+    /// too long for an ordinary war, not for a lifeboat with the ending's clock running, nor for the
+    /// Endless Winter's city with its own.
+    #[test]
+    fn an_army_marches_on_an_endings_target_while_the_clock_allows() {
+        use ffh_core::armageddon::{Lifeboat, LifeboatKind, Winter};
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        let game = || {
+            let mut g = one_landmass_game(21);
+            g.player_init_city(us, 3, 5, true, true);
+            for (x, gap) in [(5, 3), (7, 8), (9, 3), (11, 8), (13, 3)] {
+                for y in (3..=8).filter(|&y| y != gap) {
+                    let q = g.map.plot_xy(x, y).unwrap();
+                    g.plot_set_plot_type(q, PlotType::PLOT_PEAK, false);
+                }
+            }
+            let city = g.player_init_city(them, 15, 5, true, true);
+            let (ours, theirs) = (g.players[us].team, g.players[them].team);
+            g.team_meet(ours, theirs, false);
+            g.team_declare_war(ours, theirs, false, None);
+            for q in g.map.plot_ids().collect::<Vec<_>>() {
+                g.plot_set_revealed(q, ours, true, false, None, false);
+            }
+            let u = g.player_init_unit(us, g.d.t::<UnitType>("UNIT_AXEMAN"), 3, 6, Some(UnitAIType::UNITAI_ATTACK), None);
+            (g, city, u)
+        };
+        let goes = |g: &Game, city: CityId| {
+            let mut ways = Ways::default();
+            let (cands, _) = candidates(g, us, &mut ways);
+            let cand = *cands.iter().find(|c| c.city == city).expect("a candidate");
+            !op_groups(g, us, &cand, 2, &mut ways).is_empty()
+        };
+        let (mut g, city, u) = game();
+        let march = Ways::default().march(&g, g.units[u].group.unwrap(), city).expect("a way");
+        assert!(march > 16, "{march} turns");
+        assert!(!goes(&g, city), "an ordinary war");
+        let (now, plot) = (g.game_turn(), g.city_plot(city));
+        g.armageddon.began = Some(now);
+        g.armageddon.timer = 66;
+        assert!(!goes(&g, city), "the ending, but no lifeboat");
+        g.armageddon.lifeboats.push(Lifeboat { kind: LifeboatKind::Culture, building: None, plot, razed: false });
+        assert!(crate::ending::is_target(&g, us, city));
+        assert!(goes(&g, city), "a lifeboat");
+        // With little time left, only a stack already on its way goes on.
+        g.armageddon.timer = march + 3;
+        assert!(!goes(&g, city), "too late to set out");
+        g.group_ai_set_mission_ai(g.units[u].group.unwrap(), Some(MissionAIType::MISSIONAI_ASSAULT), Some(plot), None);
+        assert!(goes(&g, city), "it can still come in time");
+
+        let (mut g, city, u) = game();
+        let plot = g.city_plot(city);
+        g.armageddon.winter = Some(Winter { auric: u, plot, ends: g.game_turn() + 66, over: false });
+        assert!(g.armageddon_turns_left().is_none() && crate::ending::is_target(&g, us, city));
+        assert!(goes(&g, city), "the winter's own clock");
+    }
+
+    /// An army that stands against a barbarian city one unit short is reinforced, past the cap on what
+    /// such a city is given; one that covers it is not.
+    #[test]
+    fn production_completes_the_force_a_barbarian_city_needs() {
+        let p = PlayerId(0);
+        let mut short = 0;
+        for n_def in 4..=12 {
+            let mut g = one_landmass_game(21);
+            let homes = [(4, 5), (4, 8)].map(|(x, y)| g.player_init_city(p, x, y, true, true));
+            let barb = g.barbarian_player();
+            let city = g.player_init_city(barb, 12, 5, true, true);
+            crate::testkit::remove_guards(&mut g);
+            let (axe, team) = (g.d.t::<UnitType>("UNIT_AXEMAN"), g.players[p].team);
+            for t in g.d.techs.keys().filter(|&t| g.d.techs[t].card.is_none()) {
+                g.team_set_has_tech(team, t, true, Some(p), false, false);
+            }
+            for _ in 0..n_def {
+                g.player_init_unit(barb, axe, 12, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+            }
+            let tp = g.city_plot(city);
+            for _ in 0..14 {
+                let u = g.player_init_unit(p, axe, 10, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+                g.group_ai_set_mission_ai(g.units[u].group.unwrap(), Some(MissionAIType::MISSIONAI_ASSAULT), Some(tp), None);
+            }
+            let (cand, need, feasible) = match choose_target(&g, p, &mut Ways::default()) {
+                Some(t) => t,
+                None => continue,
+            };
+            assert_eq!((cand.city, cand.civ, cand.visible), (city, false, true));
+            let f = needed_force(&g, p).unwrap();
+            assert!(f.attackers + f.siege > need, "{f:?} for a need of {need}");
+            if feasible {
+                continue;
+            }
+            short += 1;
+            // (Peace builds the army every other turn in a city, by its number.)
+            let trains = homes.iter().any(|&c| army_choice(&g, c, 14 - f.siege, f.siege, true).is_some());
+            assert!(trains, "short at {n_def} defenders (need {need}): {f:?}");
+        }
+        assert!(short > 0, "no garrison that the fourteen fall just short of");
     }
 }

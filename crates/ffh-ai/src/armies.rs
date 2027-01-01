@@ -278,7 +278,7 @@ pub fn reinforce(g: &mut Game, p: PlayerId, leaving: &[GroupId]) {
 /// - A commissioned army (the pool, section 6): [`pool_muster`]. Every city pays, so neither
 ///   [`can_spare`] nor "one at a time" applies.
 ///
-/// Not an army passing through (its group has a mission queued). The army's own movement is
+/// Not an army passing through (its group has a mission queued, or walks on next turn: `military::walking_to`). The army's own movement is
 /// untouched: its group's activity is what it was (the rules put a mustering army to sleep), and
 /// when the campaign moves it, the rules end the muster and withdraw the picks.
 fn muster(g: &mut Game, p: PlayerId, a: ArmyId, short: i32) -> i32 {
@@ -288,7 +288,7 @@ fn muster(g: &mut Game, p: PlayerId, a: ArmyId, short: i32) -> i32 {
         return 0;
     }
     let Some(grp) = g.armies[a].group.filter(|&grp| g.groups.contains(grp)) else { return 0 };
-    if !g.groups[grp].mission_queue.is_empty() {
+    if !g.groups[grp].mission_queue.is_empty() || crate::military::walking_to(g, grp).is_some() {
         return 0;
     }
     if g.armies[a].commissioned {
