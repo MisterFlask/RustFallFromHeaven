@@ -468,7 +468,8 @@ a True Wonder trains only its garrison back to its founding staff (`production::
    a time build a hero, so the first empty queue used to lock it in);
 9. the siege operation's force (`campaign::army_choice`, from `needed_force`: about two
    attackers per defender of its target, siege engines -- or the Siege Workshop that trains
-   them -- for walls or 3+ defenders; city attackers only if they have at least half the
+   them -- for walls or 3+ defenders; for a barbarian city its stacks stand against, past the cap of
+   10 attackers what the operation waits for and one more, while that is within 4 of the force; city attackers only if they have at least half the
    strength of the target's best defender; every other slot in peacetime); then the army
    target (larger for military-minded leaders, doubled at war or while preparing one; at war
    the attackers are chosen for strength against cities -- city attack bonus, first strikes,
@@ -1444,7 +1445,8 @@ own executor, `military::JobKind`, run in `military::army` in this order, the fu
 docs/AI_ARCHITECTURE.md, "Build status", 3a):
 
 1. follow through a group attack the rules queued (`ai_group_attack`);
-2. become the garrison of an undefended city of ours it stands in;
+2. become the garrison of an undefended city of ours it stands in: its weakest soldier does, never a
+   hero or a siege engine; a hero alone holds the city that turn and stays in the army;
 3. merge the other stacks on its plot, each whole while they fit in 8, the largest first; in a city of
    ours, fill up from a stack no larger than itself (never from a larger one: stacks that had played
    were robbed by the next; nor from the main army or a commissioned one; a healing stack, an escort and
@@ -1455,7 +1457,7 @@ docs/AI_ARCHITECTURE.md, "Build status", 3a):
 4. take an enemy city at war, plan or not, that it reaches this turn and finds empty, or that is
    next to it and that it clearly takes: the siege estimate with the march reserve and odds the
    assault goes on with (`opportune`, once switch `CAPTURE`; More Naval AI's `AI_stackAttackCity(1,
-   160)`; the targets of our operations are left to their strikes);
+   160)`; the targets of our operations are left to their strikes while they are defended);
 5. attack an adjacent target worth it (never a civ city outside a war plan, nor the target of
    our siege operation, which is left to its strike);
 6. heal (`heal`, round 7f; More Naval AI's `AI_heal`, fitted to our small stacks; before it, a
@@ -1474,16 +1476,18 @@ docs/AI_ARCHITECTURE.md, "Build status", 3a):
    (it cannot heal);
 7. defend a city of ours: first the military allocator's jobs (`military_alloc.rs`), planned once a
    turn before any unit moves. A besieged
-   city (a besieger next to it) takes the stacks standing in it and the nearest groups offered
-   within 5 turns until its soldiers have twice the besiegers' force, and nothing when
+   city (a besieger next to it; not wild animals, which enter no owned land:
+   `military_alloc::besiegers`) takes the stacks standing in it and the nearest groups offered
+   within 5 turns until its soldiers (not the stacks about to march off on an operation, a raid, or to
+   a seal) have twice the besiegers' force, and nothing when
    everything in reach has less than that force (docs/AI_LOG.md, "Siege relief": where it fires
    the city was lost 7.0% of the time against 12.7%; two barbarian falls in three are of a
    city outmatched in reach). Then
    a city at Layer 1's alarm that draws field stacks, gathering operations' groups and garrison spares
    standing in it within 2 turns, the fewest that bring its `lost_with` under the bar; its
    groups go there and are not asked again below. Then the peril rule for the other stacks: a
-   city of ours in peril within 5 turns (a stack marching on a siege turns back only for a besieged
-   one). The allocator in
+   city of ours in peril within 5 turns, a besieged one first (a stack marching on a siege turns back
+   only for a besieged one). The allocator in
    place of the peril rule for the cities it priced lost more cities where it held stacks back
    (docs/AI_LOG.md, "The military allocator's defence job, bounded");
 8. escort a settler that asks for one (single units);
@@ -1497,11 +1501,17 @@ docs/AI_ARCHITECTURE.md, "Build status", 3a):
    lair destroys it; an empty enemy city at war within 2 turns is walked into, once switch `CAPTURE`);
 12. as a reserve (`reserves.rs`, "Reserves" below): relieve a besieged city of ours beyond the
     allocator's 5 turns, else cross to where the war is, else look for the enemy's cities;
-13. join a bigger stack within 3 turns, else at war the main army ("Armies" below), else walk to
+13. join a bigger stack within 3 turns (not one on land a raid war closes to it), else at war the main army ("Armies" below), else walk to
     raid an enemy city within 8 turns (docs/RAIDS.md, section 9), else raid the
     enemy city whose countryside it stands on ("Raids" below), else hold in the nearest city it has a
     way to, by land or in boats (`units::walk_to_a_city`, also for spare garrison units, waiting explorers, and idle
     workers and settlers; since 2026-12-23), or where it stands when there is none.
+
+These walks (the hunt, the defence of a city, an escort, a waypoint, a muster, gathering, the main army,
+healing and the way home) go one turn at a time, as the campaign's do: the rest of the path is dropped
+(`military::walk`), and the stack decides again next turn. Where it goes is saved with its group
+(`walking_to`): an idle stack goes on to the city it set out for, and an event's site with a stack on its
+way draws no second one. Only crossings in boats keep their order.
 
 **Reserves** (`reserves.rs`, since 2026-12-27; decision `reserves`). At war, a stack that neither the
 operation nor anything near it wants:
@@ -1529,7 +1539,7 @@ assault (`naval.rs`) is decided on the simulation of the group attack
 (`military::field_sim`: `combat_sim::simulate` in the rules' own attacker order,
 `AI_getBestGroupAttacker` with its `AI_attackOdds`, against the defenders we see) as an expert
 decides (`military::field_go`): attack when the attacker the rules send has good odds (65%, 75%
-for a hurt stack); wear the defenders down at worse odds only when the stack clears the plot
+for a hurt stack, the hunt's target included); wear the defenders down at worse odds only when the stack clears the plot
 (every defender 80% sure to fall) and the kills are worth more than the expected losses
 (`gain`: `combat_sim::worth` = cost or 15 hammers a strength point, whichever is more, plus a tenth
 per experience point; raiders -- any enemy but animals -- on our land or within three plots of one
@@ -1591,7 +1601,9 @@ group assault's next battles (the units the first battle left) are ordered by a 
 attack, out of its group: the group's own order did nothing once half of it had fought, while the
 forecast counted the reserve. Cost: a first look at 20 runs (`FAST_RUNS`), the full 60 only within
 20 points of a bar (`RECHECK_MARGIN`), the turn's cache, and no forecast when our attack power is
-under 25% of the defenders' (`HOPELESS_PCT`). The assault forecast costs 90-170 ms a call on a
+under 25% of the defenders' (`HOPELESS_PCT`). A group that holds siege engines bombards with them before its first battle, which a
+unit that is no engine orders alone (the rules turn the whole group's order into a bombard and end its
+head's turn: a hero at the head lost its attack). The assault forecast costs 90-170 ms a call on a
 large ring (its battle plans, not its runs: fewer runs did not save time), the waves 5-12 ms; on
 seeds 1-12 the strike's assault forecasts took 12 s of a 300-turn game, a third of the base's
 game time, most of it the phase's ring test, played every turn the ring stands next to the city
@@ -1656,7 +1668,10 @@ army decision of each `play_turn` call (nothing outside `Game` is remembered).
   longer than it walks: a march under half the 30 turns a war is given to take a city (`grand_plan::war_turns`), plus,
   before the declaration, what is left of the longest preparation (40; `longest_march`). Past that army the march must be
   as much shorter as there are too many soldiers. A war under way wants twice the army while the enemy has another city,
-  for a second operation (`split`). A stack already on its way is not counted as one too many. Against barbarians the
+  for a second operation (`split`). A stack already on its way is not counted as one too many. For a city the
+  ending wants taken (a lifeboat, the Endless Winter's city) the march may be as long as the ending's clock less 8 turns
+  for the siege (the winter's own clock for its city), and as the whole clock for a stack already on its way: the clock
+  decides the game, and 15 turns left the armies idle at home until it ran out. Against barbarians the
   nearest stacks until they hold twice the force needed (plus those already on their way).
 - *Phases*: **Gather** (the force falls short, or the war is not declared yet): at war the
   stacks wait in the rally city (of our 8 nearest the target, the one that costs the army the fewest turns of marching, the march on to the target counted twice: `campaign::rally_city`; a stack without a way there has other work); against a barbarian town they stay
@@ -5457,7 +5472,8 @@ What a target does, through the machinery that already stops a rival near victor
 
 - **The campaign** (`campaign::candidates`): a lifeboat is worth 6000 more than another city
   and is a candidate up to 40 tiles from our cities, and is not dropped for needing more than we
-  have. (Since 2026-12-08 Carcosa rises for the Infernals, so the mortals' first target is a
+  have. The stacks may march for as long as the clock allows ("Siege operations", *Commitment*).
+  (Since 2026-12-08 Carcosa rises for the Infernals, so the mortals' first target is a
   civilization's city: its holder is the plan's rival from the start.)
 - **Production**: a civilization with a target is on a war footing (`Ctx::at_war`), builds
   attackers whatever its treasury says, and builds toward up to 30 of them (16 against a
