@@ -202,7 +202,7 @@ pub fn own_tech(g: &Game, p: PlayerId) -> Option<TechType> {
             best = Some(piece);
         }
     }
-    let reach = g.player_calculate_research_rate(p, None).max(1) as i64 * RESEARCH_TURNS;
+    let reach = crate::tech_plan::base_rate(g, p) as i64 * RESEARCH_TURNS;
     best.filter(|&(cost, _)| cost <= reach).map(|(_, t)| t)
 }
 

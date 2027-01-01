@@ -211,7 +211,7 @@ fn veil_open(g: &Game, p: PlayerId) -> bool {
     if g.players[p].has_religion_count[r] > 0 {
         return true;
     }
-    let rate = g.player_calculate_research_rate(p, None).max(1) as i64;
+    let rate = crate::tech_plan::base_rate(g, p) as i64;
     let near = |t: TechType| crate::tech_plan::path(g, p, t).is_some_and(|x| x.techs.iter().map(|&t| crate::tech_plan::effective_left(g, p, t)).sum::<i64>() <= rate * scaled(g, SPIKE_TECH_TURNS as i32) as i64);
     g.religion_game_turn_founded[r] == -1 && g.d.religions[r].tech_prereq.is_some_and(near)
 }
@@ -248,7 +248,7 @@ fn faith_techs(g: &Game, p: PlayerId) -> Vec<TechType> {
     };
     let Some(path) = goal.filter(|&t| !g.team_is_has_tech(g.players[p].team, Some(t))).and_then(|t| crate::tech_plan::path(g, p, t)) else { return Vec::new() };
     let left: i64 = path.techs.iter().map(|&t| crate::tech_plan::effective_left(g, p, t)).sum();
-    let rate = g.player_calculate_research_rate(p, None).max(1) as i64;
+    let rate = crate::tech_plan::base_rate(g, p) as i64;
     if left <= rate * scaled(g, SPIKE_TECH_TURNS as i32) as i64 { path.techs } else { Vec::new() }
 }
 
@@ -347,7 +347,7 @@ struct Arm {
 /// The attackers `p` can mass within [`SPIKE_TECH_TURNS`]: the best it trains now, and every one a
 /// clear step above it ([`SPIKE_STEP_PCT`]).
 fn arms(g: &Game, p: PlayerId) -> Vec<Arm> {
-    let rate = g.player_calculate_research_rate(p, None).max(1) as i64;
+    let rate = crate::tech_plan::base_rate(g, p) as i64;
     let all: Vec<(UnitType, i64)> = g.d.units.keys().filter_map(|u| crate::probes::attacker_strength(g, p, u).map(|s| (u, s))).filter(|&(u, _)| crate::probes::has_unit_resources(g, p, u)).collect();
     let mut now: Option<(UnitType, i64)> = None;
     let mut later = Vec::new();
@@ -377,7 +377,7 @@ fn arms(g: &Game, p: PlayerId) -> Vec<Arm> {
 
 /// The strength of the best city defender `q` can train in `turns` turns, at its research now.
 fn best_defender(g: &Game, q: PlayerId, defenders: &[(UnitType, i64, i64)], turns: i64) -> i64 {
-    let rate = g.player_calculate_research_rate(q, None).max(1) as i64;
+    let rate = crate::tech_plan::base_rate(g, q) as i64;
     defenders.iter().filter(|d| d.2 <= rate * turns).map(|d| d.1).max().unwrap_or(0)
 }
 

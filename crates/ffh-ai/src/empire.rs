@@ -39,6 +39,9 @@ fn hurry(g: &mut Game, p: PlayerId) {
     // civics' gold), then the population hurries.
     hurries.sort_by_key(|&h| (d.hurries[h].gold_per_production == 0, d.hurries[h].gold_per_production, h));
     let at_war = crate::production::civ_enemies_at_war(g, p) || crate::diplomacy::preparing_target(g, g.players[p].team).is_some();
+    // (A field unit is bought only while the empire can pay one more: the gold spent on it is what
+    // an empire whose costs outrun its commerce lives on.)
+    let afford = mercenary || crate::economy::can_afford_unit(g, p, true, at_war);
     let reserve = 30 + 5 * g.players[p].cities.len() as i32;
     // Gold a civilization keeps (the Khazad's vault level) is not spent; it comes on top, once.
     let floor = crate::ext::gold_floor(g, p);
@@ -52,7 +55,7 @@ fn hurry(g: &mut Game, p: PlayerId) {
                 let threatened = crate::production::local_threat(g, p, plot, 2) > crate::production::garrison(g, p, plot).1;
                 // A unit bought at the rush rate is worth its gold when it fights, past the first
                 // tier (a new city's Warriors are not): at war, or always for the Free Companies.
-                let cheap = info.attack_rating() > 0 && info.tier >= 2 && (at_war || mercenary) && hurries.iter().any(|&h| g.city_unit_rush_gold(c, h).is_some());
+                let cheap = afford && info.attack_rating() > 0 && info.tier >= 2 && (at_war || mercenary) && hurries.iter().any(|&h| g.city_unit_rush_gold(c, h).is_some());
                 info.found || info.work_rate > 0 && info.attack_rating() == 0 || threatened && info.attack_rating() > 0 || cheap
             }
             // A lifeboat wonder of our own (victory.rs): with citizens only (it is a ritual).
@@ -347,7 +350,7 @@ fn old_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     log.at("worker_speed_and_military_production", v);
     v += war_weariness_value(g, p, info, held);
     log.at("war_weariness", v);
-    v -= g.player_get_single_civic_upkeep(p, Some(civic), true) * gold_w;
+    v -= crate::finance::civic_upkeep_x100(g, p, civic) * gold_w / 100;
     log.at("upkeep", v);
     v -= crate::finance::civic_expenses_x100(g, p, civic) * gold_w / 100; // bankruptcy-guard
     log.at("expenses", v);
@@ -442,7 +445,7 @@ fn derived_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     }
     log.skip(v);
     // Gold: civic upkeep, city maintenance and ordinary support for soldiers.
-    v -= g.player_get_single_civic_upkeep(p, Some(civic), true) * gold_w;
+    v -= crate::finance::civic_upkeep_x100(g, p, civic) * gold_w / 100;
     log.at("upkeep", v);
     v -= crate::finance::civic_expenses_x100(g, p, civic) * gold_w / 100;
     log.at("expenses", v);
@@ -934,6 +937,12 @@ fn religion(g: &mut Game, p: PlayerId) {
     }
 }
 
+/// The gold the sliders keep in the treasury of `p`: gold a civilization keeps (the Khazad's vault
+/// level) does not pay a deficit either.
+pub(crate) fn treasury_reserve(g: &Game, p: PlayerId) -> i32 {
+    20 + 5 * g.players[p].cities.len() as i32 + crate::ext::gold_floor(g, p)
+}
+
 /// Highest research rate that keeps the treasury from running dry. A cultural victory first
 /// sets the culture slider (`victory::culture_slider`), lowered in steps when even no research
 /// leaves the treasury short. Saving gold to upgrade the army at war was measured and reverted
@@ -943,8 +952,7 @@ fn sliders(g: &mut Game, p: PlayerId) {
         return;
     }
     let gold = g.players[p].gold;
-    // Gold a civilization keeps (the Khazad's vault level) does not pay a deficit either.
-    let reserve = 20 + 5 * g.players[p].cities.len() as i32 + crate::ext::gold_floor(g, p);
+    let reserve = treasury_reserve(g, p);
     // A civilization that saves (the Khazad's vaults) keeps a gold rate that reaches its target
     // in about 20 turns, but never below 30% research for it.
     let target = crate::ext::gold_target(g, p);
@@ -1004,6 +1012,66 @@ mod tests {
         };
         assert_eq!(gains(&[]), [30, 20], "compare against the best available rival, count a tie once");
         assert_eq!(gains(&[now, next]), [20], "a better prerequisite civic removes the benefit");
+    }
+
+    /// A civic's upkeep is charged as the rules charge it, inflation included.
+    #[test]
+    fn a_civics_upkeep_is_inflated() {
+        let mut g = crate::research::tests::cities_of([("CIVILIZATION_BANNOR", "LEADER_SABATHIEL"), ("CIVILIZATION_ELOHIM", "LEADER_EINION")]);
+        let (d, p) = (g.d, PlayerId(0));
+        g.setup.game_turn = 400;
+        g.elapsed_game_turns = 400;
+        let c = g.players[p].cities[0];
+        g.city_set_population(c, 20);
+        g.players[p].gold_per_turn = 5000; // (the weight of gold stays the same)
+        g.players[p].inflation_modifier = 1000;
+        let values = |g: &Game| d.civics.keys().map(|k| (civic_value(g, p, k), crate::finance::civic_cost_x100(g, p, k), civic_gold_weight(g, p, is_derived(d, k)))).collect::<Vec<_>>();
+        let inflated = values(&g);
+        assert!(g.player_calculate_inflation_rate(p) >= 50, "{}", g.player_calculate_inflation_rate(p));
+        g.players[p].inflation_modifier = -1000;
+        assert_eq!(g.player_calculate_inflation_rate(p), 0);
+        let mut dearer = 0;
+        for (k, ((v, cost, w), (v0, cost0, w0))) in d.civics.keys().zip(inflated.into_iter().zip(values(&g))) {
+            assert_eq!(w, w0);
+            assert!(((v0 - v) - (cost - cost0) * w / 100).abs() <= 2, "{}: {v0} to {v}, cost {cost0} to {cost}", d.civics[k].base.type_);
+            dearer += i32::from((cost - cost0) * w / 100 > 2);
+        }
+        assert!(dearer > 0);
+    }
+
+    /// At war a field unit of the second tier is bought at the rush rate only while the empire can pay
+    /// one more; a threatened city's is bought whatever it costs.
+    #[test]
+    fn no_field_unit_is_bought_that_the_empire_cannot_pay() {
+        for (income, threatened, bought) in [(500, false, true), (-500, false, false), (-500, true, true)] {
+            let mut g = crate::testkit::one_landmass_game_with(33, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+            let (d, p, foe) = (g.d, PlayerId(0), PlayerId(1));
+            let c = g.player_init_city(p, 4, 5, true, true);
+            g.player_init_city(foe, 15, 5, true, true);
+            crate::testkit::remove_guards(&mut g);
+            let (t, o) = (g.players[p].team, g.players[foe].team);
+            g.team_meet(t, o, false);
+            g.team_declare_war(t, o, false, None);
+            g.players[p].civics[d.t::<CivicOptionType>("CIVICOPTION_ECONOMY")] = Some(d.t("CIVIC_GOLD_STANDARD"));
+            let (warrior, axeman) = (d.t::<UnitType>("UNIT_WARRIOR"), d.t::<UnitType>("UNIT_AXEMAN"));
+            // (Enough soldiers that one more costs gold.)
+            for _ in 0..30 {
+                g.player_init_unit(p, warrior, 8, 7, Some(UnitAIType::UNITAI_ATTACK), None);
+            }
+            g.player_init_unit(p, warrior, 4, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+            if threatened {
+                for _ in 0..4 {
+                    g.player_init_unit(foe, axeman, 5, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+                }
+            }
+            g.city_clear_order_queue(c);
+            g.city_push_order(c, OrderType::ORDER_TRAIN, axeman.i(), UnitAIType::UNITAI_CITY_DEFENSE.i(), false, false, false, true);
+            assert!(g.city_production_turns_left(c) > 4, "not bought as nearly done");
+            g.players[p].gold = 400;
+            g.players[p].gold_per_turn = income;
+            hurry(&mut g, p);
+            assert_eq!(g.players[p].gold < 400, bought, "income {income}, threatened {threatened}");
+        }
     }
 
     /// A favourite civic adds what a switch asks, no more.

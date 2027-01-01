@@ -186,7 +186,7 @@ fn field_ctx(g: &Game, p: PlayerId) -> Ctx {
         if g.d.units[unit.unit_type].animal {
             continue;
         }
-        if pl.cities.iter().any(|&c| g.plot_distance(unit.x, unit.y, g.cities[c].x, g.cities[c].y) <= 8) {
+        if pl.cities.iter().any(|&c| g.plot_distance(unit.x, unit.y, g.cities[c].x, g.cities[c].y) <= 8) && crate::view::known_threat(g, p, u) {
             seen += 1;
         }
     }
@@ -201,7 +201,7 @@ fn field_ctx(g: &Game, p: PlayerId) -> Ctx {
         best_attack: 0,
         pressure,
         civics: Default::default(),
-        rate: g.player_calculate_research_rate(p, None).max(1),
+        rate: crate::tech_plan::base_rate(g, p),
         home_full: false,
         overseas: Default::default(),
         has_transport: false,
@@ -319,15 +319,6 @@ const GOAL_TECH_TURNS: i64 = 15;
 
 pub fn choose(g: &Game, p: PlayerId) -> Option<TechType> {
     let team = g.players[p].team;
-    if g.players[p].cities.is_empty() {
-        // FfH: AI_chooseTech returns Agriculture before the first city.
-        if let Some(t) = g.d.ty::<TechType>("TECH_AGRICULTURE") {
-            if !g.team_is_has_tech(team, Some(t)) && g.player_can_research(p, t) {
-                dlog::forced(g, p, "tech", "", &g.d.techs[t].base.type_, "before the first city");
-                return Some(t);
-            }
-        }
-    }
     // A Rush probe researches toward a stronger attacker (probes.rs).
     if let Some(t) = crate::ext::research(g, p) {
         dlog::forced(g, p, "tech", "", &g.d.techs[t].base.type_, "override");
@@ -335,16 +326,22 @@ pub fn choose(g: &Game, p: PlayerId) -> Option<TechType> {
     }
     let ctx = make_ctx(g, p);
     let trace_tech = crate::trace_on(p) && std::env::var("FFH_AI_TRACE_TECH").is_ok();
-    let defense = defense_goal(g, p, &ctx);
+    // City defense before all else, whatever the plan or a goal's bonus says.
+    if let Some(t) = defense_goal(g, p, &ctx) {
+        crate::trace!(g, p, "research {} (defense goal: pressure {}, best defender {})", g.d.techs[t].base.type_, ctx.pressure, ctx.best_defense);
+        g.tel_decision(p, "research", &g.d.techs[t].base.type_, "defense_goal", 0, String::new);
+        dlog::forced(g, p, "tech", "", &g.d.techs[t].base.type_, "defense_goal");
+        return Some(t);
+    }
     dlog::begin(g, p, "tech", ""); // (the goals below name their bonuses)
-    let bonus = goal_bonus(g, p, &ctx, defense, trace_tech);
+    let bonus = goal_bonus(g, p, &ctx, trace_tech);
     // victory-pursuit: the techs our victory goal needs (victory.rs), beelined on top of the plan.
     let victory_plan = crate::victory::plan_ours(g, p);
     let goal_techs = crate::victory::goal_techs(g, p, &victory_plan);
     // A lifeboat of our own has a date (the timer's end), and its estimate counts all our
     // research on its path: nothing else is researched meanwhile but a defender for cities in
-    // danger, the cheapest technology of the path first.
-    if crate::victory::prepares(&victory_plan) && defense.is_none() {
+    // danger (above), the cheapest technology of the path first.
+    if crate::victory::prepares(&victory_plan) {
         let next = goal_techs.iter().copied().filter(|&t| g.player_can_research(p, t)).min_by_key(|&t| (crate::tech_plan::effective_left(g, p, t), t));
         if let Some(t) = next {
             crate::trace!(g, p, "research {} (our lifeboat's path)", g.d.techs[t].base.type_);
@@ -397,7 +394,7 @@ pub fn choose(g: &Game, p: PlayerId) -> Option<TechType> {
         // Once the ending has a known date, prefer techs that can still pay off.
         // The special victory and emergency orders keep their own priorities.
         if let Some(limit) = g.armageddon_turns_left() {
-            if !goal_techs.contains(&t) && left > i64::from(limit) * i64::from(ctx.rate) && defense != Some(t) {
+            if !goal_techs.contains(&t) && left > i64::from(limit) * i64::from(ctx.rate) {
                 value /= 8;
             }
         }
@@ -448,12 +445,8 @@ const SECOND_GOAL_PCT: i64 = 50;
 const DEFENSE_PRESSURE: i64 = 4;
 /// ... while the best city defender we could train is below this (`unit_defense`: an archer,
 /// DEF 30 x5/3 for shooting, +25% in cities and a first strike, is 687; warriors 375, axemen 400,
-/// javelin throwers 550) ...
+/// javelin throwers 550), the cheapest researchable tech that brings one is researched next.
 const DEFENSE_MIN: i64 = 600;
-/// ... the cheapest researchable tech that brings one gets this score whatever its cost (plan
-/// steps score a few hundred thousand), so it is researched next.
-const DEFENSE_SCORE: i64 = 3_000_000;
-
 /// The tech to research first for city defense ([`DEFENSE_PRESSURE`], [`DEFENSE_MIN`]): usually
 /// Archery. The plan's tier-2 military goal can be satisfied without a city defender (Bronze
 /// Working without copper, Hunting, Horseback Riding; some leaders' favorite is Festivals), and
@@ -479,9 +472,9 @@ fn defense_goal(g: &Game, p: PlayerId, ctx: &Ctx) -> Option<TechType> {
 }
 
 /// Siege comes after [`defense_goal`] but before the economy plan for a civ that can contemplate
-/// offense ([`siege_offense`]): like [`DEFENSE_SCORE`], its score is what the nearest step toward
+/// offense ([`siege_offense`]): its score is what the nearest step toward
 /// our siege engine is worth whatever its cost, so the civ beelines it -- below defense (survival
-/// first), above ordinary economy techs. Half of [`DEFENSE_SCORE`].
+/// first), above ordinary economy techs (plan steps score a few hundred thousand).
 const SIEGE_SCORE: i64 = 1_500_000;
 
 /// The grand plan's techs (a spike's attacker, the peak's, its faith's): as siege.
@@ -570,18 +563,10 @@ fn siege_step_tech(g: &Game, p: PlayerId) -> Option<TechType> {
 /// whole path would; a cheap gateway (Ancient Chants before Education) inherits the goal's value
 /// per turn. The plan's part is at least [`PLAN_FLOOR_PER_TURN`] per turn of the step. The
 /// situational terms of `tech_value` (military pressure, transports, processes) are not scaled
-/// down: they still win when they are large. A [`defense_goal`] comes first.
-fn goal_bonus(g: &Game, p: PlayerId, ctx: &Ctx, defense: Option<TechType>, trace: bool) -> Vec<(TechType, i64)> {
+/// down: they still win when they are large. ([`choose`] asks [`defense_goal`] first.)
+fn goal_bonus(g: &Game, p: PlayerId, ctx: &Ctx, trace: bool) -> Vec<(TechType, i64)> {
     let rate = ctx.rate as i64;
     let mut out: Vec<(TechType, i64)> = Vec::new();
-    if let Some(t) = defense {
-        let turns = crate::tech_plan::effective_left(g, p, t) / rate;
-        out.push((t, DEFENSE_SCORE * (turns + 4) / 1000));
-        dlog::ahead("tech", "", &g.d.techs[t].base.type_, "defense_goal", DEFENSE_SCORE * (turns + 4) / 1000);
-        if trace {
-            crate::trace!(g, p, "  defense goal {} (pressure {}, best defender {})", g.d.techs[t].base.type_, ctx.pressure, ctx.best_defense);
-        }
-    }
     // Guns vs butter (contextual, the user's hunch): a civ that can contemplate offense beelines
     // its siege engine (below defense, above the economy plan). military_value misses siege, so
     // this routes the civ toward it one researchable step at a time; a defensive or weaker civ
@@ -1687,8 +1672,6 @@ pub(crate) mod tests {
         assert_eq!(defense_goal(&g, p, &ctx), None, "no defense goal at low pressure");
         ctx.pressure = DEFENSE_PRESSURE;
         assert_eq!(defense_goal(&g, p, &ctx), Some(archery));
-        // It leads the research choice whatever its cost.
-        assert!(goal_bonus(&g, p, &ctx, defense_goal(&g, p, &ctx), false).iter().any(|&(t, v)| t == archery && v >= DEFENSE_SCORE * 4 / 1000));
         // Archers known: no defense goal.
         g.team_set_has_tech(team, archery, true, Some(p), false, false);
         let mut ctx = make_ctx(&g, p);
@@ -1752,5 +1735,87 @@ pub(crate) mod tests {
             assert_eq!(siege_step_tech(&g, p), None, "{p:?}");
         }
         assert!(!is_siege_unit(&d.units[d.t::<UnitType>("UNIT_BERSERKER")]) && is_siege_unit(&d.units[d.t::<UnitType>("UNIT_CATAPULT")]));
+    }
+
+    /// The defense goal is researched next whatever else pulls: here a spike's Catapult and the siege
+    /// goal on one tech.
+    #[test]
+    fn the_defense_goal_comes_before_every_other_goal() {
+        use ffh_core::player::grand_plan::Step;
+        let mut g = crate::testkit::one_landmass_game_with(36, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+        let d = g.d;
+        let (p, foe) = (PlayerId(0), PlayerId(1));
+        g.player_init_city(p, 4, 5, true, true);
+        g.player_init_city(foe, 12, 5, true, true);
+        let (team, theirs) = (g.players[p].team, g.players[foe].team);
+        for name in ["TECH_CRAFTING", "TECH_MASONRY", "TECH_MINING", "TECH_HUNTING", "TECH_ANCIENT_CHANTS"] {
+            g.team_set_has_tech(team, d.t::<TechType>(name), true, Some(p), false, false);
+        }
+        let warrior = d.t::<UnitType>("UNIT_WARRIOR");
+        for _ in 0..80 {
+            g.player_init_unit(p, warrior, 4, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        }
+        for _ in 0..3 {
+            g.player_init_unit(foe, warrior, 12, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        }
+        g.team_meet(team, theirs, false);
+        g.team_declare_war(team, theirs, false, None);
+        g.setup.game_turn = 70;
+        g.elapsed_game_turns = 70;
+        g.plot_set_revealed(g.map.plot_xy(12, 5).unwrap(), team, true, false, None, false);
+        let plan = &mut g.players[p].grand_plan;
+        (plan.step, plan.target, plan.unit, plan.goal, plan.since, plan.until) = (Step::Spike, Some(theirs), Some(d.t("UNIT_CATAPULT")), 2, 69, 200);
+        let (archery, construction) = (d.t::<TechType>("TECH_ARCHERY"), d.t::<TechType>("TECH_CONSTRUCTION"));
+        let ctx = make_ctx(&g, p);
+        assert!(ctx.siege_want);
+        assert!(crate::grand_plan::techs(&g, p).contains(&construction));
+        let pull = |t: TechType| goal_bonus(&g, p, &ctx, false).iter().filter(|b| b.0 == t).map(|b| b.1).sum::<i64>();
+        assert!(pull(construction) > pull(archery));
+        assert_eq!(defense_goal(&g, p, &ctx), Some(archery));
+        assert_eq!(choose(&g, p), Some(archery));
+    }
+
+    /// Hidden wild units near a city are no pressure on research; those in the open are.
+    #[test]
+    fn hidden_wild_units_are_no_pressure() {
+        let mut g = crate::testkit::one_landmass_game(36);
+        let (d, p) = (g.d, PlayerId(0));
+        g.player_init_city(p, 4, 5, true, true);
+        g.setup.game_turn = 70;
+        let wild = g.wild_players()[0];
+        let alone = field_ctx(&g, p).pressure;
+        for (name, more) in [("UNIT_MISTFORM", 0), ("UNIT_WARRIOR", 2)] {
+            for _ in 0..4 {
+                g.player_init_unit(wild, d.t::<UnitType>(name), 7, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+            }
+            assert_eq!(field_ctx(&g, p).pressure - alone, more, "{name}");
+        }
+    }
+
+    /// What a religion is worth does not move with the tech being researched now, an Inspired one (twice
+    /// the rate) or another.
+    #[test]
+    fn a_faith_is_worth_the_same_whatever_is_researched() {
+        let mut g = cities_of([("CIVILIZATION_SHEAIM", "LEADER_OS-GABELLA"), ("CIVILIZATION_ELOHIM", "LEADER_EINION")]);
+        let (d, p) = (g.d, PlayerId(0));
+        let veil = d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL");
+        let c = g.players[p].cities[0];
+        g.city_set_has_religion(c, veil, true, false, false);
+        g.city_change_free_specialist_count(c, d.t::<SpecialistType>("SPECIALIST_GREAT_SCIENTIST"), 10);
+        let open: Vec<TechType> = d.techs.keys().filter(|&t| g.player_can_research(p, t) && g.player_tech_research_bonus_percent(p, t) == 0).collect();
+        let (ordinary, inspired) = (open[0], open[1]);
+        g.players[p].inspired = vec![inspired];
+        assert!(g.player_tech_research_bonus_percent(p, inspired) >= 50);
+        g.player_clear_research_queue(p);
+        let (rate, worth) = (crate::tech_plan::base_rate(&g, p), faith_value(&g, p, veil));
+        assert!(worth > 0);
+        for t in [ordinary, inspired] {
+            g.player_clear_research_queue(p);
+            g.player_push_research(p, t, true);
+            assert_eq!(g.player_get_current_research(p), Some(t));
+            assert!((crate::tech_plan::base_rate(&g, p) - rate).abs() <= 1, "{}", d.techs[t].base.type_);
+            assert!((faith_value(&g, p, veil) - worth).abs() * 20 <= worth, "{}", d.techs[t].base.type_);
+        }
+        assert!(g.player_calculate_research_rate(p, None) > rate * 3 / 2, "the rules' rate is doubled");
     }
 }
