@@ -11624,7 +11624,7 @@ TXT_KEY_SPELL_EXPLORE_LAIR	Explore Lair
 TXT_KEY_SPELL_EXPLORE_LAIR_HELP	[ICON_BULLET]Explores the lair: choose one of two random results. Some results destroy the lair[NEWLINE][ICON_BULLET]Ends the unit's moves, and gives it 1 experience[NEWLINE][ICON_BULLET]Cannot be used by temporary summons, siege units, birds, and units that can only defend[NEWLINE][ICON_BULLET]On land: only at war with the barbarians
 TXT_KEY_SPELL_FAIR_WINDS	Fair Winds
 TXT_KEY_SPELL_FEAST	Feast
-TXT_KEY_SPELL_FEAST_HELP	[ICON_BULLET]The city loses 1 population and gains 3 turns of hurry anger[NEWLINE][ICON_BULLET]The caster gains XP equal to the city's remaining population minus 2[NEWLINE][ICON_BULLET]The city's population must be at least 3
+TXT_KEY_SPELL_FEAST_HELP	[ICON_BULLET]The city loses 1 population and gains 3 turns of hurry anger[NEWLINE][ICON_BULLET]The caster gains 1 XP for every 2 of the city's remaining population above 2, rounded up[NEWLINE][ICON_BULLET]The city's population must be at least 3
 TXT_KEY_SPELL_FEAST_PEDIA	[TAB]Awaken to darkness, arise from the earth,[PARAGRAPH:1]One vampire's bite brings another one's birth.[PARAGRAPH:1]A vampire wakes with a passionate need[PARAGRAPH:1]To hunt those alive to capture and feed[PARAGRAPH:1]He stalks in the night like a primitive beast,[PARAGRAPH:1]And what once was alive will soon be deceased.[PARAGRAPH:1]So when the sunlight disappears from the sky,[PARAGRAPH:1]Watch well the shadows if you don't want to die."[PARAGRAPH:2]-Victoria Boatwright
 TXT_KEY_SPELL_FEATURE2_PREREQ	[ICON_BULLET]Requires a [LINK=literal]%s1_feature[\LINK] or a [LINK=literal]%s2_feature[\LINK] in the casters tile
 TXT_KEY_SPELL_FEATURE_PREREQ	[ICON_BULLET]Requires a [LINK=literal]%s1_feature[\LINK] in the casters tile

@@ -1781,10 +1781,16 @@ fn req_feast(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
     }
 }
 
+/// The experience a Feast gives in a city of `population`, counted before the cast takes its
+/// citizen. Change from FFH2: half, rounded up (docs/PORTING.md).
+pub fn feast_experience(population: i32) -> i32 {
+    (population - 2).max(0) / 2
+}
+
 /// `spellFeast(caster)`.
 fn spell_feast(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let Some(c) = caster_city(g, caster) else { return };
-    let xp = g.cities[c].population - 2;
+    let xp = feast_experience(g.cities[c].population + 1); // (the citizen is gone)
     g.unit_change_experience(caster, xp, -1, false, false, false);
     g.city_change_hurry_anger_timer(c, 3);
 }

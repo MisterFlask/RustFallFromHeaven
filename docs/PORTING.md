@@ -1254,6 +1254,12 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   world spell be cast again, undoes one doubling of the ritual's cost and needs a completion
   (`Player::world_ritual_refunds`); `FEAT_GLOBAL_SPELL` is no longer read or written. Why: a world
   spell becomes a recurring decision with a price, which every player sees coming.
+- **Calabim: weaker vampires** (2027-01-01, the owner's design; save format 125). Vampirism gives no
+  attack or defense (FFH2: +10%; the +10% magic defense and +5 healing stay), and its units take 50%
+  more holy damage, as the Undead do. A Feast gives half the experience, rounded up: 1 for every 2 of
+  the city's remaining population above 2 (FFH2: 1 for each; `feast_experience`). Why: in 211
+  computer-played games the Calabim won 56% of theirs, more than any other civilization,
+  with armies that held 2.6 times the experience of the others' at turn 200.
 - **Calabim: The Tithe replaces River of Blood** (the owner's design, 2026-11-11; save format 38;
   `ffh/world_ritual_spells/small.rs`). River of Blood took 2 population from every city above 2 of
   every other civilization and gave 2 to each Calabim city, a blow with no target and no answer.
