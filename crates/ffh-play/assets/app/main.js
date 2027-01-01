@@ -34,6 +34,7 @@ import { initGamepad } from "./gamepad.js";
 import { initOrientation, orientState } from "./orient.js";
 import * as screens from "./screens.js";
 import * as title from "./title.js";
+import { openDebugMenu, showSituations } from "./debug_menu.js";
 import { showDecision, modalOpen, closeTag, closeAll, onEscape, openTags, openModal } from "./modals.js";
 import { renderTop, renderBottom, setTab, currentTab } from "./hud.js";
 import { ritualAlerts, openRitualsPanel } from "./rituals.js";
@@ -853,6 +854,7 @@ function wire() {
     const b = war?.confirmed;
     startAt = b ? { x: b.x, y: b.y } : null;
     if (b) toast(`You are ${war.player_name}. A stack of ${b.attacker_stack} units of ${war.attacker_name} is about to attack your ${b.defender_stack} units at (${b.x}, ${b.y}).`, "info", 15000);
+    showSituations(opts?.situations);
     if (opts?.spectate) tools.startSpectating({ newGame: true });
     else if (tools.spectating()) tools.dropSpectating();
     closeAll();
@@ -930,6 +932,7 @@ async function boot() {
     keys: () => screens.keysHelp(),
     options: () => tools.openOptions(),
     achievements: () => openAchievements(),
+    debug: () => openDebugMenu(),
     loadSave: async (name) => {
       try {
         await api.session("load", { name });

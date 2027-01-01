@@ -1874,6 +1874,34 @@ cargo build --release
   builds when Syliven's Perfect Lyre was taken out of a city and dropped again is not ported as
   an assertion: `Game::is_building_class_maxed_out`.)
 
+## The Debug menu
+
+Debug, on the title menu, is for looking at the game's screens (`crates/ffh-play/src/debug/`; the
+page: `assets/app/debug_menu.js`). What it offers comes with the query `setup` (`debug`). The
+choices are kept in the browser.
+
+**Watch a battle.** Two squads of any land units that fight, up to 5 places a side (a large unit
+takes 2), on grassland, forest, hills or in a city. It is fought by the rules on a small world of
+its own, with a new seed each time, and shown on the battle screens; closing them returns to the
+two squads. A game being played is not touched. A unit has only its type's own promotions: no race,
+no leader's traits. Invisible defenders are seen. The attackers' list leaves out the units that
+cannot attack.
+
+**Start a game where...** A game at turn 4 on a Small map (the human is the Bannor) with the chosen
+situations under way, each with a civilization of its own, and built with the rules' own calls:
+
+| Situation | What is there |
+|---|---|
+| You have a vassal | a vassal with a second city and an army near yours |
+| You have trade routes | one to another civilization's city and one between your two cities, both running, its route to your capital, and a new Caravan in your second city with a third route free |
+| You are raiding a city | a raid war, and your army raiding the city |
+| A city of yours is being raided | a raid war declared on you, an army raiding your second city, and an army of yours there |
+| A seal is failing | the seal picked, near your capital, its guards gone and your Champion on it. It can start breaking it at once (3 turns), or restoring it, unless it is one restored by killing what came out of it |
+
+A list beside the map names the situations; each entry shows its place and
+selects your units there. Tests build every seal with
+every other situation, and a battle with every unit.
+
 ## The session (library API)
 
 ```rust
@@ -2267,6 +2295,8 @@ Session operations (`op`):
 |---|---|
 | `new {setup, name?}` | a new game (`setup` as `--setup`; `name`: its directory, default `game-<seed>`; not `auto`, which names autosaves) |
 | `war_start {setup, name?}` | the debug start at war (see "Start at war" above; `name` default `war-<seed>`): answered once the search found a start, `{game, war: {player, turn, battle, confirmed, rejected, attacker_name, player_name}}` (`battle`: the AI game's, `confirmed`: the check's, each `{turn, attacker, defender, x, y, attacker_stack, defender_stack}`), or `cannot` when no battle came in 500 turns; meanwhile the published status carries `war_search: {turn}` |
+| `debug_battle {battle}` | the Debug menu's battle (see "The Debug menu" below): `battle` is `{attackers: [UNIT_X, ..], defenders: [..], ground?: open\|forest\|hills\|city, seed?}`, 1 to 5 places a side; answers `{log}`, as the query `battle_log` does. Needs no game and changes none |
+| `debug_game {scenario, name?}` | the Debug menu's game: `scenario` is `{with: [vassal\|trade\|raid\|raided\|seal, ..], seal?: "DOOM_X:STAGE"}` (`seal` is needed with `seal`); answers `{game, situations: [{what, text, x, y, units}]}`, saved as `debug/start` |
 | `load {name}` | a save by name: `NAME`, `auto/NAME` or `flags/NAME` in the current game's directory, `GAME/NAME`, `GAME/auto/NAME` or `GAME/flags/NAME` in another game's (as the `saves` query and operation list them); nothing outside the saves directory. An AI-only save is observed |
 | `take_over {player, name}` | take over slot `player` of an AI-only save (debugging) |
 | `save {name}` | save the game in its directory (`[A-Za-z0-9_.-]`, 1-64, not starting with a dot) |

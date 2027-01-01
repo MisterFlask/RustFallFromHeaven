@@ -94,6 +94,12 @@ pub enum SessionOp {
     /// The debug start at war ([`crate::war_start`]): `setup` as `New`'s; `name`: the game's
     /// directory, default `war-<seed>`. Answered once the search is done (seconds).
     WarStart { setup: Json, name: Option<String> },
+    /// The Debug menu's battle ([`crate::debug::battle`]): `battle` is its squads and ground. The
+    /// answer is its log; the current game, if any, is not touched.
+    DebugBattle { battle: Json },
+    /// The Debug menu's game ([`crate::debug::scenario`]): `scenario` is its situations; `name`:
+    /// the game's directory, default `debug`.
+    DebugGame { scenario: Json, name: Option<String> },
     /// Loads a save of the saves root by name (see [`Host::resolve_save`]).
     Load { name: String },
     /// Saves the game as `name` in its directory.
@@ -175,15 +181,22 @@ impl Request {
                 let op = j.req_str("op")?;
                 let fields: &[&str] = match op {
                     "new" | "war_start" => &["op", "setup", "name"],
+                    "debug_battle" => &["op", "battle"],
+                    "debug_game" => &["op", "scenario", "name"],
                     "load" | "save" => &["op", "name"],
                     "take_over" => &["op", "player", "name"],
                     "debug" => &["op", "reveal"],
                     "follow" => &["op", "player"],
                     "flag" => &["op", "x", "y", "note"],
                     "quit" | "saves" | "flags" => &["op"],
-                    other => return Err(ProtoErr::invalid(format!("unknown session op {other:?} (new, war_start, load, save, take_over, debug, follow, flag, flags, quit, saves)"))),
+                    other => return Err(ProtoErr::invalid(format!("unknown session op {other:?} (new, war_start, debug_battle, debug_game, load, save, take_over, debug, follow, flag, flags, quit, saves)"))),
                 };
                 only(fields)?;
+                let object = |key: &str| match j.opt_value(key)? {
+                    Some(s) if s.as_obj().is_some() => Ok(s.clone()),
+                    Some(s) => Err(FieldError::wrong(key, "an object", s)),
+                    None => Err(FieldError::missing(key)),
+                };
                 Request::Session(match op {
                     "new" | "war_start" => {
                         let setup = match j.opt_value("setup")? {
@@ -194,6 +207,8 @@ impl Request {
                         let name = j.opt("name")?;
                         if op == "new" { SessionOp::New { setup, name } } else { SessionOp::WarStart { setup, name } }
                     }
+                    "debug_battle" => SessionOp::DebugBattle { battle: object("battle")? },
+                    "debug_game" => SessionOp::DebugGame { scenario: object("scenario")?, name: j.opt("name")? },
                     "load" => SessionOp::Load { name: j.req("name")? },
                     "save" => SessionOp::Save { name: j.req("name")? },
                     "take_over" => SessionOp::TakeOver { player: j.req("player")?, name: j.req("name")? },
@@ -690,6 +705,11 @@ impl Host {
                 Ok((crate::jobj! { "game" => dir.map(|d| d.display().to_string()) }, After::Advance))
             }
             SessionOp::WarStart { setup, name } => self.war_start(&setup, name.as_deref()),
+            SessionOp::DebugBattle { battle } => {
+                let log = crate::debug::battle::DebugBattle::from_json(ffh_data::global(), &battle)?.fight().map_err(|e| ProtoErr::new("cannot", e))?;
+                Ok((crate::jobj! { "log" => log }, After::Nothing))
+            }
+            SessionOp::DebugGame { scenario, name } => self.debug_game(&scenario, name.as_deref()),
             SessionOp::Load { name } => {
                 let (path, dir) = self.resolve_save(&name)?;
                 let (bytes, sidecar) = read_save(&path)?;
@@ -798,6 +818,26 @@ impl Host {
         Ok((crate::jobj! { "game" => dir.map(|d| d.display().to_string()), "war" => ws.to_json() }, After::Advance))
     }
 
+    /// The Debug menu's game ([`crate::debug::scenario`]) in a new directory `<root>/<name>`
+    /// (`debug` by default), its opening saved there as `start`; the session is that save loaded.
+    fn debug_game(&mut self, scenario: &Json, name: Option<&str>) -> Result<(Json, After), ProtoErr> {
+        let sc = crate::debug::scenario::Scenario::from_json(scenario)?;
+        let base = Host::game_name(name, "debug".into())?;
+        let (built, notes) = sc.build().map_err(|e| ProtoErr::new("cannot", e))?;
+        let (bytes, sidecar) = built.save_bytes().map_err(play_err)?;
+        let sidecar = save::Sidecar { assisted: true, ..sidecar };
+        let dir = self.make_game_dir(&base)?;
+        let origin = match &dir {
+            None => None,
+            Some(dir) => Some(save::write_bundle(dir, DEBUG_SAVE, &bytes, &sidecar).map_err(|e| ProtoErr::new("cannot", format!("{}: {e}", dir.display())))?.save),
+        };
+        // The old session goes first (its journal is closed).
+        self.session = None;
+        let s = Session::load(&bytes, Some(&sidecar), self.answerer.clone(), self.session_options(dir.clone())).map_err(play_err)?;
+        self.install(s, dir.clone(), origin);
+        Ok((crate::jobj! { "game" => dir.map(|d| d.display().to_string()), "situations" => notes }, After::Advance))
+    }
+
     /// A new game in a new directory `<root>/<name>` (`game-<seed>` by default; `-2`, `-3`, ..
     /// appended when taken). The settings are checked before the directory is made.
     fn new_game(&mut self, setup: &Json, name: Option<&str>) -> Result<Option<PathBuf>, ProtoErr> {
@@ -886,6 +926,9 @@ const AUTO: &str = "auto";
 /// The save of a war start's game directory: the start itself (`GAME/war-start` loads it again).
 pub const WAR_START_SAVE: &str = "war-start";
 
+/// The save of a Debug menu game's opening (`GAME/start` loads it again).
+pub const DEBUG_SAVE: &str = "start";
+
 /// The game directory of a save: its directory, or the one above for an autosave in `auto/` or a
 /// flag's save in `flags/`.
 pub fn game_dir_of(save: &Path) -> PathBuf {
@@ -932,6 +975,10 @@ mod tests {
             Ok(Request::Session(SessionOp::WarStart { setup: crate::jobj! { "seed" => 4 }, name: Some("w".into()) }))
         );
         assert_eq!(
+            Request::parse(r#"{"k":"session","op":"debug_game","scenario":{"with":["trade"]}}"#).1,
+            Ok(Request::Session(SessionOp::DebugGame { scenario: crate::jobj! { "with" => vec!["trade".to_string()] }, name: None }))
+        );
+        assert_eq!(
             Request::parse(r#"{"k":"session","op":"take_over","player":2,"name":"g/auto/T0010"}"#).1,
             Ok(Request::Session(SessionOp::TakeOver { player: PlayerId(2), name: "g/auto/T0010".into() }))
         );
@@ -943,6 +990,7 @@ mod tests {
             ("{\"k\":\"answer\",\"decision\":1,\"option\":0,\"advisor\":true}", "either `option`"),
             ("{\"k\":\"answer\",\"decision\":-1,\"option\":0}", "field `decision`"),
             ("{\"k\":\"session\",\"op\":\"new\",\"setup\":3}", "field `setup`"),
+            ("{\"k\":\"session\",\"op\":\"debug_battle\"}", "field `battle`"),
             ("{\"k\":\"session\",\"op\":\"dance\"}", "unknown session op"),
             ("{\"k\":\"session\",\"op\":\"take_over\",\"player\":300,\"name\":\"x\"}", "field `player`"),
             // Misspelt members are refused (P4 review).

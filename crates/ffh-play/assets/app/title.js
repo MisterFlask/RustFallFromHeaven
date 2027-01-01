@@ -53,7 +53,7 @@ const TITLE = "Erebus Goes To Hell";
 const SUBTITLE = "A reconstruction of Fall From Heaven II";
 let visible = false;
 
-/** Callbacks of the menu (main.js): `newGame()`, `load()`, `keys()`, `options()`, `achievements()`, `loadSave(name)`. */
+/** Callbacks of the menu (main.js): `newGame()`, `load()`, `keys()`, `options()`, `achievements()`, `debug()`, `loadSave(name)`. */
 export function initTitle(handlers) {
   actions = handlers;
   el = document.getElementById("title-screen");
@@ -240,6 +240,7 @@ function renderMenu() {
   items.push(menuButton("Achievements", { id: "title-achievements", sub: achievementsCount() }, () => actions?.achievements()));
   items.push(menuButton("Options", { id: "title-options", title: "The map renderer, the player options and the music" }, () => actions?.options()));
   items.push(menuButton("How to play", { id: "title-keys", title: "How to play, the keys, the rules" }, () => actions?.keys()));
+  items.push(menuButton("Debug", { id: "title-debug", title: "Watch a battle between any units, or start a game with chosen situations under way" }, () => actions?.debug()));
   const had = nav.contains(document.activeElement);
   const auto = !had || document.activeElement.dataset.auto !== undefined;
   nav.replaceChildren(...items);

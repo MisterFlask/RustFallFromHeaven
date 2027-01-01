@@ -98,6 +98,11 @@ fn duel_with(dir: &Path, seed: u32, turn: i32, civ: Option<&str>, options: &[Gam
 
 /// [`duel_with`] with `opponents` AI civilizations on a world of size `world` (a type name).
 fn game_with(dir: &Path, seed: u32, turn: i32, opponents: usize, world: &str, civ: Option<&str>, options: &[GameOptionType]) -> Result<Session, String> {
+    played_game(Some(dir.to_path_buf()), seed, turn, opponents, world, civ, options)
+}
+
+/// [`game_with`], its saves in `dir` (`None`: it cannot be saved by name).
+pub(crate) fn played_game(dir: Option<PathBuf>, seed: u32, turn: i32, opponents: usize, world: &str, civ: Option<&str>, options: &[GameOptionType]) -> Result<Session, String> {
     let d = ffh_data::global();
     let mut ng = NewGame::new(d, seed);
     ng.opponents = opponents;
@@ -106,7 +111,7 @@ fn game_with(dir: &Path, seed: u32, turn: i32, opponents: usize, world: &str, ci
     ng.options.extend_from_slice(options);
     // Only the staged save goes to `dir`: no journal, no autosave ring (which would overwrite and
     // prune the autosaves of a game kept there).
-    let opts = SessionOptions { saves_dir: Some(dir.to_path_buf()), autosave_keep: 0, journal: false, ..Default::default() };
+    let opts = SessionOptions { saves_dir: dir, autosave_keep: 0, journal: false, ..Default::default() };
     let mut s = Session::new_game(&ng, Arc::new(AdvisorAnswerer), opts).map_err(|e| format!("new game: {e:?}"))?;
     let advance = |s: &mut Session| match s.advance(&mut |_| {}) {
         Stop::Human => Ok(()),

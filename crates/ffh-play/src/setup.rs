@@ -391,6 +391,8 @@ pub fn setup_lists(d: &GameData) -> Json {
         "options" => list_help::<GameOptionType>(d, |o| d.game_options[o].visible, |o| xml(&d.game_options[o].base.help)),
         "victories" => list_help::<VictoryType>(d, |_| true, |v| xml(&d.victories[v].base.help)),
         "max_opponents" => MAX_CIV_PLAYERS - 1,
+        // The title screen's Debug menu.
+        "debug" => crate::debug::lists(d),
         "defaults" => screen_defaults(d).to_json(),
     }
 }

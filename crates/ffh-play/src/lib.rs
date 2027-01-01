@@ -26,12 +26,15 @@
 //! * [`stage`]: saves at staged situations for testing the clients (`ffh-play stage`).
 //! * [`war_start`]: the debug start at war (an AI-only game played until a battle, the attacked
 //!   civilization taken over just before it; session op `war_start`).
+//! * [`debug`]: the title screen's Debug menu: a battle between any two squads, and a game that
+//!   opens with chosen situations under way (session ops `debug_battle`, `debug_game`).
 //! * [`site`]: the static site's client files and data pack (`ffh-play export-site`; the engine
 //!   runs in the page: [`transport::web`], `crates/ffh-web`).
 
 pub mod bench;
 pub mod bot;
 pub mod command;
+pub mod debug;
 pub mod decision;
 pub mod flag;
 pub mod human;
