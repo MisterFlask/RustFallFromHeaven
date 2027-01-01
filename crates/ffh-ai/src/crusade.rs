@@ -697,8 +697,8 @@ fn merge_stacks(g: &mut Game, p: PlayerId) {
     }
 }
 
-/// The Host's whole turn.
-pub fn host_turn(g: &mut Game, p: PlayerId) {
+/// The Host's whole turn (`first_call`: as `Ai::play_turn` tells the first call of the turn).
+pub fn host_turn(g: &mut Game, p: PlayerId, first_call: bool) {
     let Some(idx) = g.crusade_of_host(p) else { return };
     let id = g.crusades[idx].id;
     let rules = g.crusade_rules().clone();
@@ -710,7 +710,6 @@ pub fn host_turn(g: &mut Game, p: PlayerId) {
     }
     // The state machine moves once a turn, on the first call (the rules call again while units
     // still move).
-    let first_call = !units.iter().any(|&u| g.unit_has_moved(u));
     merge_stacks(g, p);
     let v = View::new(g, p);
 

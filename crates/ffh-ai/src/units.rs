@@ -150,6 +150,16 @@ pub fn hold(g: &mut Game, grp: GroupId) {
     skip(g, grp);
 }
 
+/// Has `u` spent moves this turn? `Game::unit_has_moved` is also true of a unit that began its turn a
+/// move short (an enemy's Forest Paths, a Blizzard: `Game::unit_turn_moves_at`) and has not stirred.
+/// (A unit that walked onto such ground with exactly that much reads as fresh.)
+pub(crate) fn spent_moves(g: &Game, u: UnitId) -> bool {
+    match g.unit_plot_opt(u) {
+        Some(q) => g.units[u].moves > g.unit_max_moves(u) - g.unit_turn_moves_at(u, q),
+        None => g.unit_has_moved(u),
+    }
+}
+
 pub(crate) fn alive(g: &Game, grp: GroupId) -> bool {
     g.groups.contains(grp) && !g.groups[grp].units.is_empty()
 }
@@ -379,11 +389,11 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
         let adrift = !v.barbarian
             && matches!(role, Role::Naval | Role::Transport | Role::SeaExplore)
             && (!g.groups[grp].mission_queue.is_empty() || g.groups[grp].activity_type != ActivityType::ACTIVITY_AWAKE)
-            && g.groups[grp].units.iter().all(|&o| !g.unit_has_moved(o))
+            && g.groups[grp].units.iter().all(|&o| !spent_moves(g, o))
             && g.groups[grp].units.iter().any(|&o| g.unit_is_out_of_sea_range(o));
         // A group of ours on a raid enemy's land decides again: it leaves (raid_wars.rs).
         let raid_land = !v.barbarian
-            && g.groups[grp].units.iter().all(|&o| !g.unit_has_moved(o))
+            && g.groups[grp].units.iter().all(|&o| !spent_moves(g, o))
             && g.group_get_head_unit(grp).is_some_and(|h| crate::raid_wars::off_limits(g, p, grp, g.unit_plot(h)));
         // A group the military allocator sends to a city decides again: one walking under an
         // order is not asked otherwise (military_alloc.rs).
