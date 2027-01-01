@@ -21,6 +21,134 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## The audit of the whole AI (2027-01-01, kept)
+
+Sixteen readers each took a part of the AI (or the baseline's eight games) and looked for faults; a second reader tried to
+refute every finding against the rules. 92 findings: 88 stood, 4 fell. With 10 more that the second readers found, 98 were
+fixed in seven lanes, one of them in part. Each section below is one lane's account, with what to watch.
+
+**Checked in games only for something massive:** the autopsy on seeds 1-8 (6 civilizations, 300 turns), before -> after.
+Nothing broke: cities, population, techs by turn 100, 150, and 200, gold, and time per turn stay in the same range.
+
+| | before | after |
+|---|---|---|
+| cities lost to civilizations | 213 | 265 |
+| of these empty / outclassed / army away / thin | 49 / 113 / 46 / 5 | 62 / 124 / 67 / 12 |
+| cities lost to barbarians | 21 | 14 |
+| battles | 5846 | 6294 |
+| games ended by a Mortal victory / at the turn limit | 5 / 2 | 2 / 5 |
+
+Eight games cannot tell these from chance (the count of captures has swung as much between other builds). **To watch:**
+cities lost while their army is away, and whether the ending is now harder to win, as armies march on lifeboats from
+farther off.
+
+**Not fixed:** a siege of a barbarian city that stays short of its force is still never given up (it needs a saved counter).
+
+### Armies
+
+**Stacks that did not look up.** A hunt, a walk to defend a city, gathering and the way home were orders of several turns, and a group on such an order is asked nothing until it ends. They now go one turn at a time, as the campaign's marches do; where the stack is heading is saved with its group. A traced game showed the price: a stack beside a barbarian city went to and fro for 40 turns, because the odds read from two tiles off were better than beside it. A stack on its way home now leaves barbarian cities and held lairs alone until it is there.
+
+**Cities.** One besieged city, however far, kept every stack from other cities in peril. Lions on a den beside a city counted as a siege and held armies inside. Stacks about to march off counted as the city's defenders. A hero in an empty city became its garrison for good. All four are corrected; the garrison is now the stack's weakest real soldier, not a hero, an engine or a summon about to vanish.
+
+**Attacks.** A hero leading siege engines lost his attack, since the whole group's order became a bombardment; the engines now fire first and another unit orders the battle. The hunt holds a badly hurt stack to the stricter bar and no longer reads hidden units. An operation's target that stands empty is walked into. Stacks no longer gather on land a raid war closes to them.
+
+**The ending.** No army set out for a lifeboat or the Endless Winter's city more than 15 turns away. The march may now take the ending's clock less 8 turns.
+
+**Barbarian cities.** Production stopped at 10 attackers while the operation waited for more. It now trains what is missing, up to 4 units beyond the force. Giving up a siege that stays short is not done: it needs a saved counter.
+
+**To watch.**
+- Stacks turn round more often: in two traced games (seeds 5 and 7, 150 turns) about 65 returns to a tile just left, against about 20 with most of the fixes off. Those looked at were mostly chases of moving raiders, and an operation switching between gathering and marching while a city of ours was in and out of peril.
+- The odds still differ between afar and beside a city, probably because the forecast from afar forms fresh squads (not confirmed). A stack can still walk out, decline, go home and try again. Making the two forecasts agree is the real cure.
+- Win rates and the time of the extra decisions were not measured.
+
+### Crossings by sea
+
+Crossings that were forgotten. A stack that left for a city across the water was known as crossing only while its first unit sat in a boat. Once its way led over land or an island, or a water walker led it, the next stacks did not count it and it took other work. It now keeps its target until it arrives; on land it turns aside only for bad wounds, a city of ours in danger or an enemy warship near. A stack with one unit out of moves also lost its target at the end of the turn; it now keeps it. In a played game (seed 8) such a stack went on and landed beside the target city.
+
+Forces that waited in port for good. Stacks short of the needed force had no limit to their wait. Now, when no soldier of the force is younger than 15 turns, it leaves if its chance is at least even; otherwise its stacks go back to other work. Soldiers already aboard the ships count, and an army put ashore as too weak is not boarded again the next turn.
+
+Armies picked up elsewhere. A ship that took a stranded army aboard could land it alone beside the target. It now takes it to the staging port unless the whole force is aboard. A fleet drops its target once its army has landed, so the next army it takes aboard goes home too.
+
+Relief stacks on islands. The go-home rule sent a stack on an island to the nearest city, even when it was on its way to relieve another. It now goes on to the city it was sent to.
+
+Groups stuck at sea. A group in boats without a way home stood still every turn. It now tries more cities, then the nearest shore. A land group at sea out of range may cross any water to come back, as ships could. This is in the AI's path rule in ffh-core; no rule of play changed.
+
+What to watch. A force that keeps growing slowly still waits (seed 4: 27 turns with 15 to 18 of 27 units), because each new soldier restarts the patience; so does a full force the forecast gives no chance. If that looks bad, limit the whole wait. The end-of-turn change covers every group with a unit out of moves, not only crossings. The landing on the nearest shore and the picked-up army rule were checked only by tests. Leaving at an even chance and turning aside have no test. No win rates were measured.
+
+### Empire turns, threats, and prices
+
+**Empire turns skipped.** The AI makes its empire decisions on the first call of its turn, and took any unit with moves used as proof of a later call. The rules start a unit a move short under a Blizzard or in an enemy's Forest Paths, so one such unit cost the AI its whole empire turn. The audit saw this in games, early in wars with the Forest Paths holder. `units::spent_moves` now asks whether the unit spent moves itself, and `Ai::first_call` uses it for civilizations and for the crusade and horde Hosts. Watch: after a mid-turn resume with a fresh AI, a unit that walked onto such ground with exactly one move reads as fresh.
+
+**Who threatens a city.** Raid-war enemies may not attack a city, and a seal's guards never leave their site, but both were forecast as taking cities. `forecast::raider` now leaves both out. Seal guards are also out of the local threat and the barbarians-near test, endanger only their own tile, and lose the fourfold raider weight in a trade. Raid-war enemies still count as a force nearby, so `peril` can still fire for them. Watch: a raider that escalates and attacks on the same turn, and guards turning raiders when an event ends. The sortie test still counts guards.
+
+**The hold forecast.** Reinforcements counted one turn late; they now count from the turn they stand in the city. A city with nobody left in it read as safe and kept its ritual locked; it now reads as falling unless help comes in time. The ledger's `holds2` and `holds3` answers shift with this (docs/CALIBRATION.md).
+
+**Ships and the danger map.** Enemy warships made land up to four tiles away dangerous, so workers fled. A ship now endangers only water, canals and raised bridges. Soldiers aboard count by themselves, and the Arcane Barge still threatens the shore. Land units still make water dangerous.
+
+**Prices.** The Infernals' army is free while they hold Carcosa, but the AI priced each soldier on the full upkeep curve and refused to train. The price is now 0; their valuation of Military State still ignores the free army. What commissions save counted goblins as whole soldiers and included volunteers; it is now the difference between two of the rules' own tallies (`Game::player_soldier_tally_with`). Deterrence divided a shortfall in promoted power by a unit's bare type power; it now uses a new unit's starting power, so the Doviello ask for fewer defenders and the Clan for more.
+
+All of this was checked with constructed situations; no games were played to measure it.
+
+### Peace, deals, councils, and wars
+
+Checked by situation tests only; no games were played.
+
+*Peace.* In a war of conquest that was lost or 80 turns old, the AI accepted any treaty, whatever it had to give: its treasury, maps, even a declaration of war. Only the bare treaty goes by rule now; anything else it gives is weighed. A war it was ordered to fight no longer ends that way. Humans were offered peace in wars the AI would not sell to another AI; both now use `seeks_peace`. A refusal names the lifeboat when that is the reason, not the Endless Winter.
+
+*Deals.* A demand for a declaration of war skipped the checks a paid one passes; both now go through `war_refusal`. War bribes named the enemy fondest of us; they now name the one the bribee dislikes most. Many resource offers to humans were dropped by the AI's own fairness check. They are now made at a price it would sign, about three quarters of the resource's worth to it or more. No open borders with a team it prepares a war on. A resource sold for gold is no longer ended as an unpaid demand.
+
+*Wars.* The Infernals took a raid war with a lifeboat's owner for the war itself, and any other war put off the declaration on owners. Both are corrected. An enemy capital whose holding forces a capitulation is not razed. A capitulation that is due is put off for the last two cities for 10 turns, longer only with an operation under way.
+
+*Councils and crusades.* Refusing a call was priced at 150 gold plus 40 a city, against some 20 turns of anger in every city. The price is now the work of the citizens it would idle, plus 150 for the membership: near nothing with happiness to spare, high at the happiness cap. The exact obligation is always weighed. A member votes on a war resolution by what its own answer would cost, and wants none it would refuse itself.
+
+*Watch:* human players should see more resource offers and fewer peace offers. Council crusades should be joined more often by civilizations at their happiness cap, refused more by those below it, and voted for less. Watch whether armies lent this way leave homes too weak, and whether the Infernals spread themselves too thin over several wars. The 10 turns, the three quarters and the 150 are first guesses.
+
+### Production, research, the culture bid, and rituals
+
+**Production.** Cities with nothing to build always made gold, because gold won the tie with research. They now make research once the slider is at its top, no gold is lost without the processes, and the reserve is there. Facilities are no longer built for units the city refuses to train or that come by upgrade only. Missionaries are trained only for cities of ours they can walk to, and set out for ones up to 25 turns away. A governor's queued ritual no longer counts as a free choice. Watch: gold reserves late in the game.
+
+**Economy and research.** Civic upkeep is charged with inflation, like the other gold terms. The current tech's bonus no longer counts as the general research rate, which had moved the value of religions and the grand plan's horizon. The defense tech is returned before scoring, since other goals could add up to more. Hidden barbarians no longer raise research pressure. An empire bankrupted by preparing a war now disbands, down to the army the war needs, and field units are bought at the rush rate only when one more is affordable. Watch: wars prepared and then not declared.
+
+**Culture bid.** The bid came and went every other turn. The review blamed the bid's own slider. A replay of seed 1 from turn 131 showed a larger cause: two civilizations were bidding, and each gave up when the other raised its slider and returned when it eased. A rival that may bid too (Drama known, can prepare a lifeboat) is now counted at what a 40% slider gives it, so the better one bids, and a bid under way is kept down to four fifths of the mark. Culture goal changes in 250 turns went from 32 to 16 (seed 1), 40 to 10 (seed 3) and 48 to 2 (seed 6), with all of this lane's fixes in. The estimate also follows the rules now: the Culture specialty's half is counted, and the culture modifier is not applied to the process. The bid is due when we count on the counter reaching 100, so guards come in time; goals are still ordered by the whole clock. Watch: fewer civilizations may bid, as a rival bound for a Tower is also counted at its most; a gold shortage or anarchy can still drop a bid for a turn.
+
+**Rituals.** A ritual was protected only once it had production, so on its first turn the army's unit went ahead and the next turn's emergency deleted it. It is protected from the turn it is ordered, unless the city is in danger. Divine Retribution counts only enemy demons and undead on revealed land that are not hidden.
+
+### Settlers, workers, scouts, and raids
+
+**Settlers.** The risk of a site was the danger on the straight line to it. A settler set out round a mountain or a bay, met danger it had not counted, turned back and set out again. It now uses the way the path finder gives; on its way it counts only where it stands, where its turn ends, and the site. A waiting settler also took more escorts every turn: now two in all. Its escort could stand behind a long building, or in a governed city behind the next wonder. It now goes to the front of the city's own orders once the settler waits, and is an empire order in governed cities. A wonder ordered there before the escort still comes first. Watch: settlers that wait longer in a city because the whole way counts.
+
+**Workers.** An AI worker set out for a job, ended its turn in an enemy's reach, fled home and set out again. It now takes another job, or stays until the danger passes. Build times ignored work already done and the worker's real rate; both count now. Roads and network-only automation no longer react to resources the player has not revealed. The safe-automation option, which nothing could set, is no longer read. Watch: workers standing in a city beside a lasting danger. In one 150-turn game (seed 2) the longest such wait was 9 turns in all.
+
+**Explorers and missionaries.** A human's automated explorer had a move of many turns and walked on into enemies. It now goes a turn at a time like the AI's own, never to a plot an enemy can strike, and several share the goals out. Explorers no longer pick goals on land known to be closed by a raid war; with nothing else to explore they wait instead of becoming soldiers. A second missionary no longer walks to a city another is on his way to with the same religion.
+
+**Raids.** An army that kept a city invested could choose a raid, was refused the move and lost its turn. It now chooses none and is not made a raid war's party. A party whose target failed on enemy land chose another city and walked back and forth. It now takes another only within a turn's walk, else goes home. Watch: parties that go home early, and one that, back on our own land, chooses the same city again.
+
+Seen in the seed 2 game and not touched: a stack alternating between Idle and Intercept beside a border, and two besieging stacks moving between two plots.
+
+### Spells, cards, civilizations, and raid-war sites
+
+**Content audit: spells, cards, civilizations, raid-war sites.** Found by reading the code and checked with built situations, not in played games.
+
+**Spells.** The Adept keeping a Wall of Stone was valued with the wall standing, so it left for the next city and the wall fell. It is now valued by what the city would lose. Two casters no longer set out for the same city's building. Battle summons (Death I and II) no longer count as softening before the battle. Units hidden by stealth draw no spell and block none; a cast that would start a war on a hidden neutral is held back.
+
+**Card rituals and the Bazaar.** A ritual queued behind an empire order never started, yet counted as under way. It now goes to a city where it is built next, and the governor's fillers no longer go ahead of it. The Bazaar of Wonders likewise passes over a city an empire order leads.
+
+**Card units.** Familiars walk to a caster of their own and leave other stacks for it. Cairn Golems are trained only for a Cairn, one for each foreign city, and never leave a city undefended. Powder Charges, Maskers and Bastions no longer join a garrison. Under False Colours the largest group strikes, and the odds count only that group.
+
+**What we know.** The cards' counts of enemies, resistances and enemies near a city leave out hidden units; the first two also leave out units on land never seen. Trading Posts ignore resources not yet revealed.
+
+**Civilizations.** Loki is no longer sent into the Arena. A Caravan in a city whose route does not repay goes to one whose route does.
+
+**Raid wars.** Stacks were sent to doom sites and wild gates on a raid enemy's land, refused, and held there every turn. Such sites are now skipped and the stack stays free; one stack is sent to each site.
+
+**To watch.**
+- Powder Charges, Maskers and Bastions may wait in a city when no group of three army units forms.
+- Familiars may walk alone to reach a caster.
+- A Cairn Golem trained in a city with no other soldier waits until one comes.
+- Casters stay longer in cities whose buildings they keep, and each such keeper costs one copy of the game a turn.
+- A seal squad whose way is closed by a raid war now stands down instead of waiting, and forms again later.
+- False Colours may fire less often, since one group must be strong enough by itself. It still asks no battle forecast.
+
 ## Three techs allow the Ascension (2027-01-01; rules, kept)
 
 Any one of Religious Law, Iron Working, and Sorcery allows it (docs/PORTING.md). The Illians' plan still heads for
