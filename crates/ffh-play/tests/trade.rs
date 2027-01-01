@@ -215,6 +215,9 @@ fn the_trade_screen_rows_the_cities_and_the_caravans() {
     assert_eq!(into[0].get("id"), Some(&Json::from(theirs)));
     assert_eq!(text(&into[0], "text"), format!("From {fname} ({civ}) to {cn}."));
     assert_eq!(text(&into[0], "pay"), format!("{} per turn to {cn}.", view::trade::pay_text(s.g.routes[theirs].dest_pay_x100)));
+    // Its path, for the Trade screen's map: from the rival's city to the capital.
+    let path: Vec<Json> = arr(&into[0], "segments").iter().flat_map(|q| q.as_arr().unwrap().to_vec()).collect();
+    assert!(path.len() >= 2, "{path:?}");
     // The map's lines: every open route, the rival's too.
     let lines: Vec<Json> = arr(&t, "lines");
     let ids: Vec<&Json> = lines.iter().map(|l| l.get("route").unwrap()).collect();

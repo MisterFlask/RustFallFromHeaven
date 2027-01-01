@@ -847,7 +847,7 @@ html.iso.hd2d .role-card .role-card-head {
 html.iso.hd2d .role-card-head button.link { font-size: 18px; }
 html.iso.hd2d .trade-route.closed { border-color: var(--c-rust); }
 html.iso.hd2d .trade-route.lost { border-color: var(--c-amber); }
-html.iso.hd2d .trade-route-title { font-size: 17px; font-weight: 600; }
+html.iso.hd2d .trade-route-title { font: 600 17px/1.3 var(--iso-font); color: #ffedc2; letter-spacing: 0; text-transform: none; }
 html.iso.hd2d .muster-option { border: 1px solid var(--hd-faint); border-radius: 5px; background: #060b158c; padding: 3px 5px 3px 8px; }
 html.iso.hd2d .role-card .role-orders { padding: 6px 0 6px 16px; }
 html.iso.hd2d .rituals-panel .ritual-entry {

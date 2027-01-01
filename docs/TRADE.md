@@ -341,12 +341,13 @@ built (CLAUDE.md, "Show UI changes in a screenshot").
   per caravan a cargo selector with the result (`Gems: Lanun has none. +150%.` /
   `Silk: Lanun has it. +50%.` / `Your only copy: your cities lose Gems.`); the routes left
   (`Routes: 2 of 3. This city: 1 of 1.`).
-- **A Trade screen**: one card per route: the cities, the reason when it is closed
+- **A Trade screen**: a map of the routes, the player's and others' into their cities, each a line
+  with its pay (docs/HUMAN.md, "Trade"), and the card of the route picked on it: the cities, the reason when it is closed
   (`Closed: no open borders with Lanun.`), the pay with its length and terms as a calculation's
   tooltip, growth (`Growth: +24% of 50%`), each caravan (`On the road: tile 7 of 17.` / `Lost on turn 112 to
   the barbarians. Re-forms in 6 turns.`) and its cargo (`Gems: delivered. Premium +150%.` /
-  `Gems: Lanun now has its own. +50%.`); Dissolve. A second list: routes of others into the
-  player's cities and what each brings.
+  `Gems: Lanun now has its own. +50%.`); Dissolve; for a route of another's, its pay to the
+  player's city and what it brings.
 - **On the map** (a Trade layer, on by itself with a caravan selected): each route of the player
   as a line along its path in its colour; the routes of others over the plots the player has
   revealed. A caravan's tooltip: `Caravan: Ithralia to Vallus. Cargo: Gems.
@@ -366,7 +367,8 @@ the units' `caravan`, the unit panel's lines, the city query's `routes`, the att
 `plunder`, the Establish action, the `route_offers` query, the help lines), the commands
 `establish_route` and `dissolve_route` (`command.rs`), the stages `trade-ready|trade-routes|
 trade-closed|trade-raid` (`src/stage/trade.rs`), `tests/trade.rs`; `assets/app/trade.js` (the layer,
-the dialog, the screen) and `trade_view.js` (pure, `test/trade.test.mjs`); the keyword Route
+the dialog, the screen), `trade_map.js` and `trade_chart.js` (the screen's map and its geometry) and
+`trade_view.js` (pure, `test/trade.test.mjs`); the keyword Route
 (`keywords.jsonc`). Then (the same day) cargo, refit and escorts: the offers' `cargo` selectors
 and `refits`, the command `refit_route`, each caravan's cargo line and escorts, others' routes'
 `Brings:`, `army_station` with `escort_caravan` for a land army or a fleet, the Escort actions and

@@ -815,14 +815,80 @@ button.trade-offer { display: block; width: 100%; text-align: left; padding: 6px
 button.trade-offer:hover, button.trade-offer:focus { outline: 2px solid var(--c-glow); outline-offset: -2px; }
 /* The Establish dialog stands at the foot of the screen over a clear map: the preview line shows. */
 #modals .backdrop:has(> .modal.trade-establish) { place-items: end center !important; background: transparent !important; padding-bottom: 24px; }
-.trade-list { display: grid; gap: 8px; max-width: 46em; }
+/* The Trade screen: the map of the routes (trade_map.js) and the picked route's card beside it. */
+#modals .modal.trade-screen { width: min(1240px, 100%); }
+.trade-cols { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 14px; align-items: start; }
+.trade-map {
+  position: relative; overflow: hidden; height: clamp(300px, 100dvh - 320px, 620px); background: #0b1120;
+  border: 1px solid var(--c-ochre); border-radius: 4px; box-shadow: inset 0 0 0 3px #0b1120;
+}
+.trade-map > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tm-marks { pointer-events: none; }
+.tm-marks > * { position: absolute; }
+.tm-route { cursor: pointer; }
+.tm-route path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.tm-route .case { stroke: rgba(8, 8, 14, 0.8); stroke-width: 6; }
+.tm-route .line { stroke: var(--route); stroke-width: 3; }
+.tm-route .glow { stroke: none; stroke-width: 14; }
+.tm-route .hit { stroke: transparent; stroke-width: 20; }
+.tm-route.closed .line { stroke: var(--c-scarlet); stroke-dasharray: 2 8; }
+.tm-route:hover .line, .tm-route.on .line { stroke-width: 4; }
+.tm-route:hover .case, .tm-route.on .case { stroke-width: 7.5; }
+.tm-route.on .glow { stroke: rgba(255, 214, 110, 0.45); }
+.tm-city {
+  width: 9px; height: 9px; transform: translate(-50%, -50%); border-radius: 50%; border: 1px solid #0a0d16;
+  color: #10131c; font: 700 12px/20px system-ui, sans-serif; text-align: center;
+}
+.tm-city.end { width: 23px; height: 23px; border: 1.5px solid #0a0d16; box-shadow: 0 0 0 1.5px var(--c-vellum), 0 2px 5px #000a; }
+.tm-city.dark { color: #fff; }
+.tm-city.end, .tm-name, .tm-pay { z-index: 1; }
+.tm-name { font-size: 12px; line-height: 15px; color: #d8d0bd; white-space: nowrap; text-shadow: 0 0 3px #05070d, 0 0 3px #05070d, 0 1px 4px #05070d; }
+.tm-name.end { font-size: 15px; line-height: 18px; font-weight: 700; color: var(--c-vellum); }
+.tm-caravan {
+  display: grid; place-items: center; width: 26px; height: 26px; transform: translate(-50%, -50%); border-radius: 50%;
+  background: #141b2c; border: 2px solid; box-shadow: 0 2px 5px #000a;
+}
+.tm-caravan.small { width: 20px; height: 20px; border-width: 1.5px; }
+.tm-caravan.on { box-shadow: 0 0 0 2px rgba(255, 214, 110, 0.6), 0 2px 5px #000a; }
+#modals .trade-map button.tm-pay {
+  display: inline-flex; align-items: center; gap: 4px; pointer-events: auto; min-height: 0; min-width: 0; margin: 0; padding: 0 9px 0 5px; height: 26px;
+  border: 2px solid; border-radius: 13px; background: #121a2b; color: var(--c-vellum); font-size: 15px; line-height: 22px; font-weight: 700; white-space: nowrap;
+  box-shadow: 0 2px 5px #000a; text-shadow: none;
+}
+/* A finger's target round the small tag. */
+.tm-pay::after { content: ""; position: absolute; inset: -9px -5px; }
+#modals .trade-map button.tm-pay:hover { background: #2b3858; }
+#modals .trade-map button.tm-pay.on { background: #6b4d17; color: #fff; box-shadow: 0 0 0 2px rgba(255, 214, 110, 0.65), 0 2px 5px #000a; }
+#modals .trade-map button.tm-pay:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#modals .trade-map button.tm-pay.closed { border-color: var(--c-scarlet); color: #ffb3a6; padding-left: 9px; }
+#modals .trade-map .tm-pay.on { z-index: 2; }
+.tm-lost { color: var(--c-amber); font-size: 13px; }
+.trade-legend { display: flex; flex-wrap: wrap; gap: 3px 18px; margin-top: 7px; font-size: 13px; color: var(--dim); }
+.trade-key { display: inline-flex; align-items: center; gap: 7px; }
+.trade-key i { width: 20px; border-top: 3px solid; border-radius: 2px; }
+.trade-key.closed i { border-top: 3px dotted var(--c-scarlet); }
+.trade-picked p { margin: 0; }
+/* A small map: smaller names and tags. */
+.trade-map.small .tm-name { font-size: 11px; line-height: 13px; }
+.trade-map.small .tm-name.end { font-size: 13px; line-height: 15px; }
+.trade-map.small .tm-city.end { width: 20px; height: 20px; line-height: 17px; font-size: 11px; }
+#modals .trade-map.small button.tm-pay { height: 22px; padding: 0 7px; font-size: 13px; line-height: 18px; border-width: 1.5px; }
+.trade-map.small .tm-pay > :is(img, canvas) { display: none; }
+@media (max-width: 900px) {
+  .trade-cols { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .trade-map { height: clamp(220px, 44dvh, 460px); }
+}
+@media (min-width: 620px) and (max-height: 520px) {
+  .trade-cols { grid-template-columns: minmax(0, 1fr) 270px; }
+  .trade-map { height: max(190px, 100dvh - 170px); }
+}
 .trade-route { border: 1px solid var(--c-iron); padding: 6px 8px; }
 .trade-route.closed { border-color: var(--c-rust); }
 .trade-route.lost { border-color: var(--c-amber); }
 .trade-route-head { display: flex; gap: 4px 10px; align-items: center; justify-content: space-between; padding-bottom: 5px; border-bottom: 1px solid var(--line); }
 .trade-route-head .trade-dissolve { flex: none; }
 .trade-screen .modal-body { overflow-x: hidden; }
-.trade-route, .trade-state, .trade-caravans li, .trade-into { overflow-wrap: anywhere; white-space: normal; }
+.trade-route, .trade-state, .trade-caravans li { overflow-wrap: anywhere; white-space: normal; }
 .trade-cargo.delivering { color: var(--c-lichen); }
 .trade-cargo.lost, .trade-cargo.closed, .trade-cargo.no_copy { color: var(--c-amber); }
 .trade-brings { color: var(--c-lichen); }
@@ -836,15 +902,15 @@ select.cargo-select { max-width: 100%; }
 .cargo-pay { font-weight: bold; }
 .cargo-go { justify-self: start; }
 .trade-refit-line { margin: 2px 0 6px; }
-.trade-route-title { font-weight: bold; text-align: left; }
+.trade-route-title { margin: 0; font-weight: bold; }
 .trade-state, .trade-pay { margin: 6px 0; }
 .trade-pay { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; }
 .trade-amount b { font-size: 17px; }
 .trade-amount :is(img, canvas) { vertical-align: -3px; margin-right: 5px; }
-ul.trade-caravans, ul.trade-into-list { list-style: none; margin: 2px 0; padding: 0; }
-.trade-caravan, .trade-into { font-size: 14px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; padding: 3px 0; }
-.trade-caravan > :first-child, .trade-into > :first-child { margin-right: auto; text-align: left; }
-.trade-caravan > :is(.trade-cargo, .trade-escorts), .trade-into > .trade-growth { flex-basis: 100%; }
+ul.trade-caravans { list-style: none; margin: 2px 0; padding: 0; }
+.trade-caravan { font-size: 14px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; padding: 3px 0; }
+.trade-caravan > :first-child { margin-right: auto; text-align: left; }
+.trade-caravan > :is(.trade-cargo, .trade-escorts) { flex-basis: 100%; }
 li.trade-caravan.lost { color: var(--c-amber); }
 li.trade-caravan.waiting { color: var(--dim); }
 .tip-caravan { color: var(--c-sand); }

@@ -10,14 +10,15 @@
 //   of yours): one row per destination, by pay, from the `route_offers` query; a row under the
 //   pointer or the focus draws its path on the map (the preview line); choosing one sends
 //   `establish_route`.
-// - The Trade screen (`openTradeScreen`, the menu's Trade): your routes with their state, pay and
-//   terms, growth and caravans, Dissolve (asked first); the routes of others into your cities.
+// - The Trade screen (`openTradeScreen`, the menu's Trade): a map of your routes and of others' into
+//   your cities (trade_map.js), and the card of the one picked: its state, pay and terms, growth and
+//   caravans, Dissolve (asked first).
 //
 // The words come from the server (the view's `trade`); trade_view.js shapes them (tested).
 
 import * as api from "./api.js";
-import { S, me, isBarbarian, info } from "./state.js";
-import { h, toast, errorText } from "./dom.js";
+import { S, me, isBarbarian, info, playerName } from "./state.js";
+import { h, fill, toast, errorText } from "./dom.js";
 import { openModal, ask } from "./modals.js";
 import { addHelp } from "./help.js";
 import { run } from "./commands.js";
@@ -25,7 +26,8 @@ import { withCalc } from "./calc.js";
 import { isoSkin, isoIconFor } from "./isoui.js";
 import * as T from "./tiles.js";
 import { OWN_COLOR, unwrapSegment, drawLine } from "./linedraw.js";
-import { tradeLines as linesOf, caravanLine, routeTone, cargoPay, payText, choicePremiums, choiceRefusal, choiceWarnings } from "./trade_view.js";
+import { tradeLines as linesOf, caravanLine, routeTone, cargoPay, payText, choicePremiums, choiceRefusal, choiceWarnings, firstRoute } from "./trade_view.js";
+import { tradeMap, chartRoutes } from "./trade_map.js";
 
 addHelp({
   id: "trade",
@@ -308,79 +310,102 @@ export async function openRefit(unit, route) {
 // ---------------------------------------------------------------------------------------------
 // The Trade screen
 
-/** The Trade screen (the view's `trade`). */
+/** The Trade screen (the view's `trade`): a map of the routes, yours and others' into your cities
+ *  (trade_map.js), and beside it (below it on a phone) the card of the route picked on it. */
 export function openTradeScreen() {
-  const draw = () => {
-    const t = S.view?.trade ?? { routes: [], into: [], limits: { text: "" } };
-    const go = (x, y) => {
-      if (x === null || x === undefined) return;
-      hooks.centerOn?.(x, y);
-    };
-    const dissolve = async (r) => {
-      const v = await ask("Dissolve the route?", `Dissolve the route ${title(r)}? Its caravans are removed and its growth is lost. A new route starts at growth 0.`, [
-        { label: "Dissolve", value: true, primary: true, danger: true },
-        { label: "Cancel", value: null },
-      ]);
-      if (!v) return;
-      await run({ c: "dissolve_route", route: r.id });
-    };
-    const title = (r) => r.title.replace(/\.$/, "");
-    // A pay (in hundredths) with the commerce icon.
-    const payEl = (x100) => {
-      const icon = isoSkin() ? isoIconFor("icon8/commerce", { title: "Commerce" }) : null;
-      return h("span.trade-amount", icon, h("b", payText(x100)), icon ? " per turn" : " commerce per turn");
-    };
-    const routeCard = (r) =>
+  let picked = null;
+  const map = tradeMap((id) => pick(id));
+  const limits = h("p.trade-limits");
+  const legend = h("div.trade-legend");
+  const card = h("div.trade-picked", { "aria-live": "polite" });
+  const pick = (id) => {
+    picked = id;
+    draw();
+  };
+  // The map under the dialog, at a place of the route.
+  const show = (x, y) => {
+    m.close(null);
+    hooks.centerOn?.(x, y);
+  };
+  const title = (r) => r.title.replace(/\.$/, "");
+  const dissolve = async (r) => {
+    const v = await ask("Dissolve the route?", `Dissolve the route ${title(r)}? Its caravans are removed and its growth is lost. A new route starts at growth 0.`, [
+      { label: "Dissolve", value: true, primary: true, danger: true },
+      { label: "Cancel", value: null },
+    ]);
+    if (!v) return;
+    await run({ c: "dissolve_route", route: r.id });
+  };
+  // A pay (in hundredths) with the commerce icon.
+  const payEl = (x100) => {
+    const icon = isoSkin() ? isoIconFor("icon8/commerce", { title: "Commerce" }) : null;
+    return h("span.trade-amount", icon, h("b", payText(x100)), icon ? " per turn" : " commerce per turn");
+  };
+  const routeCard = (r) =>
+    h(
+      `div.trade-route.${routeTone(r)}`,
+      { "data-route": r.id },
+      h("div.trade-route-head", h("h3.trade-route-title", title(r)), h("button.small.danger.trade-dissolve", { onclick: () => dissolve(r), title: "End the route: its caravans are removed" }, "Dissolve")),
+      // Said when there is more to say than that the route is open.
+      r.open && r.arrived ? null : h(`div.trade-state${r.open ? "" : ".warn"}`, r.state),
       h(
-        `div.trade-route.${routeTone(r)}`,
-        { "data-route": r.id },
-        h(
-          "div.trade-route-head",
-          h("button.link.trade-route-title", { onclick: () => go(r.origin.x, r.origin.y), title: "Show the origin on the map" }, title(r)),
-          h("button.small.danger.trade-dissolve", { onclick: () => dissolve(r), title: "End the route: its caravans are removed" }, "Dissolve"),
-        ),
-        // Said when there is more to say than that the route is open.
-        r.open && r.arrived ? null : h(`div.trade-state${r.open ? "" : ".warn"}`, r.state),
-        h(
-          "div.trade-pay",
-          withCalc(payEl(r.pay_x100), r.terms),
-          h("span.dim", `${r.destination.name} gets ${payText(r.dest_pay_x100)} per turn`),
-          h("span.trade-growth.dim", r.growth_text.replace(/^([^.]*)\.$/, "$1")),
-        ),
-        h(
-          "ul.trade-caravans",
-          (r.caravans ?? []).map((c) =>
-            h(
-              `li.trade-caravan.${c.state}`,
-              { "data-slot": c.slot },
-              c.x !== null && c.x !== undefined ? h("button.link", { onclick: () => go(c.x, c.y), title: "Show the caravan on the map" }, caravanLine(c)) : h("span", caravanLine(c)),
-              c.plunder ? h("span.trade-plunder.small.dim", `Plunder: ${c.plunder} gold`) : null,
-              // Cargo (docs/TRADE.md, section 5) and the escorts (4.4).
-              c.cargo_text && (c.cargo_state ?? "none") !== "none" ? h(`div.trade-cargo.small.${c.cargo_state}`, c.cargo_text) : null,
-              c.escorts?.length ? h("div.trade-escorts.small", `Escort: ${c.escorts.map((e) => e.name).join(", ")}.`) : null,
-            ),
+        "div.trade-pay",
+        withCalc(payEl(r.pay_x100), r.terms),
+        h("span.dim", `${r.destination.name} gets ${payText(r.dest_pay_x100)} per turn`),
+        h("span.trade-growth.dim", r.growth_text.replace(/^([^.]*)\.$/, "$1")),
+      ),
+      h(
+        "ul.trade-caravans",
+        (r.caravans ?? []).map((c) =>
+          h(
+            `li.trade-caravan.${c.state}`,
+            { "data-slot": c.slot },
+            c.x !== null && c.x !== undefined ? h("button.link", { onclick: () => show(c.x, c.y), title: "Go to the caravan" }, caravanLine(c)) : h("span", caravanLine(c)),
+            c.plunder ? h("span.trade-plunder.small.dim", `Plunder: ${c.plunder} gold`) : null,
+            // Cargo (docs/TRADE.md, section 5) and the escorts (4.4).
+            c.cargo_text && (c.cargo_state ?? "none") !== "none" ? h(`div.trade-cargo.small.${c.cargo_state}`, c.cargo_text) : null,
+            c.escorts?.length ? h("div.trade-escorts.small", `Escort: ${c.escorts.map((e) => e.name).join(", ")}.`) : null,
           ),
         ),
-      );
-    const intoRow = (r) =>
-      h(
-        `li.trade-into${r.open ? "" : ".dim"}`,
-        { "data-route": r.id },
-        h("button.link", { onclick: () => go(r.destination.x, r.destination.y), title: "Show the city on the map" }, r.text.replace(/\.$/, "")),
-        payEl(r.pay_x100),
-        r.brings ? h("span.trade-brings", r.brings) : null,
-        r.open ? null : h("span.warn", "Closed."),
-        r.silk ? h("div.trade-growth.small", r.silk) : null,
-      );
-    return [
-      h("p.trade-limits", t.limits?.text ?? ""),
-      h("h4", `Your routes (${t.routes.length})`),
-      t.routes.length ? h("div.trade-list", t.routes.map(routeCard)) : h("p.dim", "None. A Caravan in one of your cities establishes one."),
-      h("h4", `Routes of others into your cities (${t.into.length})`),
-      t.into.length ? h("ul.trade-into-list", t.into.map(intoRow)) : h("p.dim", "None."),
-    ];
+      ),
+    );
+  const intoCard = (r) =>
+    h(
+      `div.trade-route.into${r.open ? "" : ".closed"}`,
+      { "data-route": r.id },
+      h("div.trade-route-head", h("h3.trade-route-title", r.text.replace(/\.$/, ""))),
+      r.open ? null : h("div.trade-state.warn", "Closed."),
+      r.open ? h("div.trade-pay", payEl(r.pay_x100)) : null,
+      r.brings ? h("div.trade-brings", r.brings) : null,
+      r.silk ? h("div.trade-growth.small", r.silk) : null,
+    );
+  const draw = () => {
+    const t = S.view?.trade;
+    const routes = chartRoutes(t);
+    if (!routes.some((r) => r.id === picked)) picked = firstRoute(t);
+    const r = routes.find((x) => x.id === picked) ?? null;
+    limits.textContent = t?.limits?.text ?? "";
+    fill(card, r ? (r.mine ? routeCard(r) : intoCard(r)) : h("p.dim", "No routes. A Caravan in one of your cities establishes one."));
+    // The lines on the map and whose they are.
+    const key = (color, text, tone = "") => h(`span.trade-key${tone}`, h("i", { style: { borderColor: color } }), text);
+    const owners = [...new Set(routes.filter((x) => !x.mine && x.open).map((x) => x.owner))];
+    fill(
+      legend,
+      routes.some((x) => x.mine && x.open) ? key(OWN_COLOR, "Your routes") : null,
+      owners.map((p) => key(T.playerColor(p, isBarbarian(p)), `${S.owners.get(p)?.civ ?? playerName(p)} routes into your cities`)),
+      routes.some((x) => !x.open) ? key("", "Closed", ".closed") : null,
+    );
+    map.update(picked);
   };
-  const m = openModal({ title: "Trade", tag: "trade-screen", className: "trade-screen", help: "trade", body: draw(), buttons: [{ label: "Close", value: null }] });
+  const m = openModal({
+    title: "Trade",
+    tag: "trade-screen",
+    className: "trade-screen",
+    help: "trade",
+    body: [limits, h("div.trade-cols", h("div.trade-chart", map.el, legend), card)],
+    buttons: [{ label: "Close", value: null }],
+  });
+  draw();
   screen = { m, draw };
   setOpen("trade-screen", true);
   m.done.then(() => {
@@ -390,10 +415,10 @@ export function openTradeScreen() {
   return m;
 }
 
-/** The open Trade screen (`{m, draw}`), re-read when the view changes. */
+/** The open Trade screen (`{m, draw}`), drawn again when the view changes. */
 let screen = null;
 
 /** The view changed (main.js): the open Trade screen shows it. */
 export function viewChanged() {
-  if (screen && !screen.m.closed) screen.m.setBody(...screen.draw());
+  if (screen && !screen.m.closed) screen.draw();
 }

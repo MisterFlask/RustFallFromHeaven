@@ -388,7 +388,8 @@ pub fn route_json(v: &Viewer, r: RouteId) -> Json {
 }
 
 /// A route of another player into one of the human's cities: `{id, owner, origin, destination,
-/// text, pay_x100, pay, silk}` (`From Ithralia (Lanun) to Vallus: 1.4 a turn.`).
+/// open, text, pay_x100, pay, silk, brings, segments}` (`From Ithralia (Lanun) to Vallus: 1.4 a
+/// turn.`; `segments`: its path, closed or open, over the plots the human has revealed).
 fn into_json(v: &Viewer, r: RouteId) -> Json {
     let g = v.g;
     let route = &g.routes[r];
@@ -407,6 +408,7 @@ fn into_json(v: &Viewer, r: RouteId) -> Json {
         "pay" => format!("{} per turn to {}.", pay_text(pay), name(v, route.destination)),
         "silk" => silk_progress(v, r),
         "brings" => (!brought.is_empty()).then(|| format!("Brings: {}.", brought.join(", "))),
+        "segments" => segments(v, &route.path),
     }
 }
 

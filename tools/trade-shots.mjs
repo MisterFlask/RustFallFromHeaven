@@ -248,7 +248,7 @@ async function shotsRoutes(browser, bin, saves) {
     await page.evaluate(() => window.ffh.openScreen("trade"));
     await until(() => page.evaluate(() => !!document.querySelector('.modal[data-tag="trade-screen"] .trade-route')), "the Trade screen", 20000);
     await sleep(800);
-    await crop(page, ['.modal[data-tag="trade-screen"]'], "trade-screen.png", { maxW: 900, maxH: 1200 });
+    await crop(page, ['.modal[data-tag="trade-screen"]'], "trade-screen.png", { maxW: 1240, maxH: 1200 });
     await page.keyboard.press("Escape");
     await sleep(500);
     // The Trade layer on the map: the routes' lines.
@@ -322,7 +322,7 @@ async function shotsClosed(browser, bin, saves) {
     await page.evaluate(() => window.ffh.openScreen("trade"));
     await until(() => page.evaluate(() => !!document.querySelector('.modal[data-tag="trade-screen"] .trade-route.closed')), "the closed route", 20000);
     await sleep(800);
-    await crop(page, ['.modal[data-tag="trade-screen"] .trade-route.closed'], "trade-screen-closed.png", { maxW: 820 });
+    await crop(page, ['.modal[data-tag="trade-screen"] .trade-cols'], "trade-screen-closed.png", { maxW: 1240 });
   });
 }
 

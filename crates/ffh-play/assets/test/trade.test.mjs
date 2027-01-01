@@ -89,3 +89,13 @@ test("an Escort of a caravan in the stations' selectors", () => {
 test("the tooltip's caravan lines carry the cargo", () => {
   assert.deepEqual(V.caravanTipLines({ caravan: { text: "Caravan: A to B.", cargo_text: "Cargo: Gems.", plunder_text: "Plunder: 42 gold." } }), ["Caravan: A to B.", "Cargo: Gems.", "Plunder: 42 gold."]);
 });
+
+test("the Trade screen opens on a route that needs a look, else on the best of yours", () => {
+  const r = (id, pay_x100, open = true, state = "road") => ({ id, pay_x100, open, caravans: [{ state }] });
+  assert.equal(V.firstRoute({ routes: [r(1, 300), r(2, 500)], into: [{ id: 9 }] }), 2);
+  assert.equal(V.firstRoute({ routes: [r(1, 300), r(2, 500), r(3, 0, false)] }), 3);
+  assert.equal(V.firstRoute({ routes: [r(1, 300, true, "lost"), r(2, 500)] }), 1);
+  assert.equal(V.firstRoute({ routes: [], into: [{ id: 9 }] }), 9);
+  assert.equal(V.firstRoute({ routes: [], into: [] }), null);
+  assert.equal(V.firstRoute(null), null);
+});

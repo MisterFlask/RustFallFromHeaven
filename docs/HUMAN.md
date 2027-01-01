@@ -1687,14 +1687,23 @@ sea's state as the Sea layer names it); a row under the pointer or the keyboard 
 path on the map (the preview line, gold); choosing one sends `establish_route`. A caravan in a route
 takes no orders: the unit panel shows its route, its state, `Plunder: 25 gold.` and `A caravan on a route can't be given orders.`; the plot tooltip of any caravan you see adds `Caravan: Nubia to Thariss.
 Plunder: 42 gold.`; the attack preview on a plot holding caravans adds `Plunder: 18 gold (2
-caravans).`. **The Trade screen** (the menu's Trade, Shift+F5): the limits, one card per route of
-yours (its title; its state when it is closed, `Closed: no open borders with Calabim.`, or does not pay
+caravans).`. **The Trade screen** (the menu's Trade, Shift+F5): the limits and a map of the trade
+(`trade_map.js`, its geometry `trade_chart.js`; a list of cards until 2026-12-31, a map at the owner's
+request): the part of the world that holds your routes and others' into your cities, drawn from the
+tiles you have revealed (coasts, terrain, peaks, hills, woods, borders), each route a line along its
+path with a tag of its pay (`33.1`; `6.2 1 lost` with a caravan lost; `Closed`), yours in vellum,
+others' in their owner's colour, a closed one dotted red (straight between its cities when it has no path), routes
+on one road side by side; the cities at the routes' ends with their name and size, the others
+where there is room; each caravan where it is, over the city when it is in one. A line or a tag picks
+its route: its card stands beside the map (below it on a phone). The screen opens on the first route of yours that
+is closed or has lost a caravan, else on the one that pays most. The card: the
+title; the state when the route is closed, `Closed: no open borders with Calabim.`, or does not pay
 yet; the pay, `2.5 per turn` with the commerce icon and its terms in the calculation's tooltip; the
 destination's share; `Growth: +8% of 50%`; each caravan: `On the road: tile 3 of
 7, bound for Nubia.` / `Lost on turn 4 to the barbarians. Re-forms in 10 turns.` / `Waits in
-Gereth Minar: the route is closed.`, its plunder), **Dissolve** (asked first, `dissolve_route`); a
-title or a caravan centres the map on it; then the routes of others into your cities with what each
-brings. **The Trade layer** (the fifth map layer, Ctrl+5; on by itself while a Caravan is selected or
+Gereth Minar: the route is closed.`, its plunder; **Dissolve** (asked first, `dissolve_route`); a
+caravan's line closes the screen and centres the map on it. The card of another's route: what it
+pays your city and what it brings. **The Trade layer** (the fifth map layer, Ctrl+5; on by itself while a Caravan is selected or
 the screen or the dialog is open, and back to the layer before after, as the Sea layer's switch):
 each open route's line along its path, yours in vellum, others' in their owner's colour over the
 plots you have revealed, drawn by the shared line code (`app/linedraw.js`) on all three maps (an overlay: no shader, mesh or

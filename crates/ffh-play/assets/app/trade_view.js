@@ -66,6 +66,14 @@ export function routeTone(r) {
   return "open";
 }
 
+/** The route the Trade screen opens on (its id, null for none): the first of yours that is closed or
+ *  has lost a caravan, else the one of yours that pays most, else the first into your cities. */
+export function firstRoute(trade) {
+  const mine = trade?.routes ?? [];
+  const r = mine.find((x) => routeTone(x) !== "open") ?? [...mine].sort((a, b) => b.pay_x100 - a.pay_x100)[0] ?? trade?.into?.[0];
+  return r?.id ?? null;
+}
+
 /** The pay a turn to the owner with the chosen cargos (docs/TRADE.md 5 and 6.1, the rules'
  *  `route_pay`): each caravan's half x (100 + its cargo's premium) / 100, rounded down as the rules
  *  do, summed; `halves` the two halves in hundredths (the server's `cargo.halves`), `premiums` the
