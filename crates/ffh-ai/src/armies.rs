@@ -271,7 +271,7 @@ pub fn reinforce(g: &mut Game, p: PlayerId, leaving: &[GroupId]) {
 /// that may muster: units are trained into it. How many picks were placed.
 ///
 /// - An ordinary army (docs/MUSTER.md, section 3): in a city that can spare its production
-///   ([`can_spare`]), with no ritual under way and no empire order or muster pick queued there (one
+///   ([`can_spare`]), with no ritual at the head of its queue and no empire order or muster pick queued there (one
 ///   at a time, as for empire orders), the unit it would order there ([`reinforcement_unit`])
 ///   becomes a muster pick, so it joins the army when trained. A governed city and a city run by
 ///   hand alike.
@@ -294,7 +294,7 @@ fn muster(g: &mut Game, p: PlayerId, a: ArmyId, short: i32) -> i32 {
     if g.armies[a].commissioned {
         return pool_muster(g, p, a, c, grp, short);
     }
-    if g.cities[c].order_queue.iter().any(|o| o.empire) || g.city_ritual_in_progress(c).is_some() || !can_spare(g, c) {
+    if g.cities[c].order_queue.iter().any(|o| o.empire) || g.city_head_ritual(c).is_some() || !can_spare(g, c) {
         return 0;
     }
     let Some((unit, role)) = reinforcement_unit(g, c, a) else { return 0 };
@@ -494,8 +494,8 @@ pub fn order_cities(g: &Game, p: PlayerId, a: ArmyId, slots: usize) -> Vec<(City
     let (ax, ay) = g.map.xy(at);
     let mut cands: Vec<(i32, CityId, UnitType, UnitAIType, i32)> = Vec::new();
     for &c in &g.players[p].cities {
-        // (Not a city whose ritual is under way: an empire order does not go ahead of it.)
-        if !g.city_is_governed(c) || g.map.plots[g.city_plot(c)].area != area || !open[g.city_plot(c).idx()] || g.cities[c].order_queue.iter().any(|o| o.empire) || g.city_ritual_in_progress(c).is_some() || !can_spare(g, c) {
+        // (Not a city with a ritual at the head of its queue, begun or not: nothing goes ahead of it.)
+        if !g.city_is_governed(c) || g.map.plots[g.city_plot(c)].area != area || !open[g.city_plot(c).idx()] || g.cities[c].order_queue.iter().any(|o| o.empire) || g.city_head_ritual(c).is_some() || !can_spare(g, c) {
             continue;
         }
         let Some((unit, role)) = unit_for(g, c, siege) else { continue };
@@ -1502,5 +1502,30 @@ mod tests {
         assert_eq!(g.army_muster_city(a), Some(c));
         assert!(!g.armies[a].muster_picks.is_empty(), "pool muster placed after movement");
     }
-}
 
+    /// A ritual ordered this turn, with no production in it yet, is not put behind the army's unit: no
+    /// muster pick, no empire order.
+    #[test]
+    fn a_ritual_ordered_this_turn_stays_first() {
+        let order = |g: &mut Game, c: CityId| {
+            let ritual = g.d.t::<ProjectType>("PROJECT_RITUAL_SANCTUARY");
+            g.city_clear_order_queue(c);
+            g.city_push_order(c, OrderType::ORDER_CREATE, ritual.i(), -1, false, false, false, true);
+            assert!(g.city_head_ritual(c).is_some() && g.city_ritual_in_progress(c).is_none());
+        };
+        for governed in [false, true] {
+            let (mut g, c, a) = muster_game(governed);
+            order(&mut g, c);
+            turn(&mut g, PlayerId(0));
+            assert!(g.armies[a].target_size > 2, "short of its target");
+            assert_eq!(g.cities[c].order_queue.len(), 1, "governed {governed}");
+            assert!(g.city_head_ritual(c).is_some());
+        }
+        let (mut g, cities, a) = army_game();
+        let picked = |g: &Game| order_cities(g, PlayerId(0), a, 9).iter().map(|&(c, ..)| c).collect::<Vec<_>>();
+        let c = picked(&g)[0];
+        assert!(cities.contains(&c));
+        order(&mut g, c);
+        assert!(!picked(&g).contains(&c));
+    }
+}

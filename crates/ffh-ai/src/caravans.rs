@@ -552,7 +552,7 @@ pub fn ask(ai: &Ai, g: &Game, p: PlayerId) -> Vec<(CityId, Plan)> {
             Some("training")
         } else if !g.city_can_train(c, t, false, false, false, false) {
             Some("cannot_train")
-        } else if g.city_ritual_in_progress(c).is_some() {
+        } else if g.city_head_ritual(c).is_some() {
             Some("ritual")
         } else if !safe(g, p, c, t, quick) {
             Some("unsafe")

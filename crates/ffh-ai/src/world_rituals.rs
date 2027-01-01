@@ -44,12 +44,13 @@ const EXPANDED_CITIES: usize = 4;
 /// a ritual's progress, so the bar is well under an even chance.
 pub const GIVE_UP_PERMILLE: i32 = 250;
 
-/// Is city `c` building a ritual (any project) with production in it (the AI puts nothing in
-/// front of it: that would lose its production)? Not while an enemy force in reach is a credible
+/// Is a ritual (any project, a lifeboat building) the first build of city `c` (the AI puts nothing in
+/// front of it: that would lose its production; one ordered this turn, with none yet, would wait
+/// behind unit after unit)? Not while an enemy force in reach is a credible
 /// threat to take the city ([`GIVE_UP_PERMILLE`]): a unit in sight that the garrison holds does
 /// not interrupt the ritual.
 pub fn locked(g: &Game, c: CityId) -> bool {
-    g.city_ritual_in_progress(c).is_some() && !in_danger(g, c)
+    g.city_head_ritual(c).is_some() && !in_danger(g, c)
 }
 
 /// Is an enemy force in reach a credible threat to take city `c` ([`GIVE_UP_PERMILLE`])?
@@ -295,5 +296,33 @@ mod tests {
         assert!(trains_settler(&g, c));
         g.players[us].world_ritual_completions = 1;
         assert!(!started(&mut g), "twice the price for one city");
+    }
+
+    /// A ritual ordered this turn, with no production in it yet, is kept by the emergency switch's
+    /// clearing of the queue, but gives way to a defender once an enemy force can take the city.
+    #[test]
+    fn a_ritual_ordered_this_turn_is_kept_while_the_city_holds() {
+        let mut g = crate::testkit::one_landmass_game_with(36, &["CIVILIZATION_ELOHIM", "CIVILIZATION_BANNOR"]);
+        let d = g.d;
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        let c = g.player_init_city(us, 4, 5, true, true);
+        g.player_init_city(them, 15, 5, true, true);
+        crate::testkit::remove_guards(&mut g);
+        g.player_init_unit(us, d.t::<UnitType>("UNIT_WARRIOR"), 4, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        let ritual = d.t::<ProjectType>("PROJECT_RITUAL_SANCTUARY");
+        g.city_clear_order_queue(c);
+        g.city_push_order(c, OrderType::ORDER_CREATE, ritual.i(), -1, false, false, false, true);
+        assert!(g.city_ritual_in_progress(c).is_none() && locked(&g, c));
+        crate::production::clear_own_orders(&mut g, c, crate::production_alloc::Writer::Emergency);
+        assert!(g.city_head_ritual(c).is_some(), "kept");
+        let (a, b) = (g.players[us].team, g.players[them].team);
+        g.team_meet(a, b, false);
+        g.team_declare_war(a, b, false, None);
+        for _ in 0..8 {
+            g.player_init_unit(them, d.t::<UnitType>("UNIT_CHAMPION"), 5, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        }
+        assert!(in_danger(&g, c) && !locked(&g, c));
+        crate::production::emergency(&Ai::new(), &mut g, us);
+        assert!(g.city_head_ritual(c).is_none(), "a defender first");
     }
 }
