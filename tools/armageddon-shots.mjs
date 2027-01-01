@@ -25,8 +25,8 @@
 // - screen.png: the Armageddon screen (the timer, the lifeboats and their holders, the lifeboat
 //   progress with the rival's locked most cultured city and Tower of Mastery, every card played);
 // - city.png: the capital's Armageddon section (its lifeboat line, Raze city);
-// - tower-mastery.png, tower-lesser.png, tower-divination.png, tower-elements.png: the production
-//   entries of the Tower of Mastery (it needs two lesser towers), of a lesser tower whose mana
+// - tower-lesser.png, tower-divination.png, tower-elements.png: the production entries (the Tower of
+//   Mastery has none: the demonic side can never build it) of a lesser tower whose mana
 //   the city lacks (two of its four), of the Tower of Divination (three of its four) and of the
 //   Tower of the Elements (its four guardians), each with its tooltip;
 // - raze.png: the Raze city question;
@@ -393,7 +393,6 @@ async function main() {
     await shoot(page, await boxOf(page, [".section.ending"], 10), "city.png");
     console.log(await page.evaluate(() => document.querySelector(".section.ending").innerText));
     // The towers in the production list (docs/ARMAGEDDON_ENDING.md, "The lifeboats within reach").
-    await buildTip(page, "Tower of Mastery", "tower-mastery.png");
     const lesser = await page.evaluate(() => {
       const names = ["Tower of Alteration", "Tower of Divination", "Tower of Necromancy", "Tower of the Elements"];
       const off = [...document.querySelectorAll(".modal.city-screen .builds button.build:disabled")].flatMap((e) => [...e.querySelectorAll(":scope > span")].map((s) => s.textContent));

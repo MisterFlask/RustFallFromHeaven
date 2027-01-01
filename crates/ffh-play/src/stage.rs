@@ -2361,9 +2361,9 @@ pub fn beacon(dir: &Path) -> Result<Json, String> {
 /// of Mastery and Influential culture (the culture lifeboat's floor), and the counter has just reached
 /// 100 with every event failed: Armageddon under way, Carcosa risen, the rival's capital locked as the
 /// most cultured city. The human knows the techs of the Tower of Mastery
-/// and of the four lesser towers, so the capital's production list shows all five: the lesser
+/// and of the four lesser towers, so the capital's production list shows the four: the
 /// towers whose mana it has (two of a tower's four spheres, the Tower of Divination three), and
-/// the others and the Tower of Mastery (it needs two lesser towers) refused.
+/// the others refused. The Tower of Mastery is not listed: the Sheaim can never build it.
 /// `capital` and `second` are the human's cities, `carcosa` Carcosa's tile.
 pub fn armageddon(dir: &Path) -> Result<Json, String> {
     let d = ffh_data::global();
