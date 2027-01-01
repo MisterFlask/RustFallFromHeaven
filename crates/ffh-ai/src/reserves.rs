@@ -136,9 +136,9 @@ fn reserve(g: &Game, v: &View, grp: GroupId) -> bool {
     crate::campaign::army_group(g, grp) && v.campaign.op_of(grp).is_none() && v.alloc.job_of(g, grp).is_none() && !g.group_plot(grp).is_some_and(|q| besieged(g, q))
 }
 
-/// Does an enemy besiege the city on `q`? (The stack in it does not leave it for another.)
+/// Does an enemy besiege the city on `q` (`military_alloc::besiegers`)? (The stack in it does not leave it for another.)
 fn besieged(g: &Game, q: PlotIdx) -> bool {
-    g.map.plots[q].plot_city.is_some_and(|c| !g.city_besiegers(c).is_empty())
+    g.map.plots[q].plot_city.is_some_and(|c| !crate::military_alloc::besiegers(g, c).is_empty())
 }
 
 /// [`crate::military::JobKind::RelieveFar`]: the nearest besieged city of ours that still lacks twice
@@ -157,7 +157,7 @@ pub(crate) fn relieve_far(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx) -
         if cp == here {
             continue;
         }
-        let enemy = force(g, &g.city_besiegers(c));
+        let enemy = force(g, &crate::military_alloc::besiegers(g, c));
         if enemy <= 0 {
             continue;
         }
