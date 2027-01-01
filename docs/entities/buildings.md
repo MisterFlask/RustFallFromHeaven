@@ -2444,7 +2444,7 @@ The 21 world rituals (`PROJECT_RITUAL_<NAME>`, since 2026-11-11) are entries of
 which casts none, included).
 
 ### Ascension (`PROJECT_ASCENSION`)
-*Illian ritual, one per game · 1650 hammers · Religious Law*
+*Illian ritual, one per game · 1650 hammers · Religious Law, Iron Working, or Sorcery*
 
 **What it does.** Auric Ascended (300 ATK, 300 DEF, 330 MAG and 300 cold damage, 3 moves, flying, the
 Avatar promotion) joins the builder in this city, the Armageddon counter rises by 20, and

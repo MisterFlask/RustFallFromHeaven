@@ -637,6 +637,9 @@ pub struct ProjectInfo {
     pub base: InfoBase,
     pub victory_prereq: Option<VictoryType>,
     pub tech_prereq: Option<TechType>,
+    /// This game's (`alternative_techs`): techs any one of which does in place of `tech_prereq`
+    /// (the Ascension's three routes). Empty for none.
+    pub alternative_techs: Vec<TechType>,
     /// `getAnyoneProjectPrereq()` (XML `AnyonePrereqProject`)
     pub anyone_project_prereq: Option<ProjectType>,
     /// -1 = unlimited. C++ passes no default, so an absent tag gives 0; the XML
@@ -679,6 +682,14 @@ pub struct ProjectInfo {
     pub world_ritual: bool,
 }
 
+impl ProjectInfo {
+    /// The techs any one of which allows it: `tech_prereq`, then the alternatives. Empty when it
+    /// needs none.
+    pub fn techs(&self) -> impl Iterator<Item = TechType> + '_ {
+        self.tech_prereq.into_iter().chain(self.alternative_techs.iter().copied())
+    }
+}
+
 /// C++ `CvProjectInfo::read` + `readPass2` (`PrereqProjects`, `AnyonePrereqProject`)
 /// + `readPass3` (`PrereqCivilization`).
 pub fn read_project(rd: &Rd) -> ProjectInfo {
@@ -691,6 +702,7 @@ pub fn read_project(rd: &Rd) -> ProjectInfo {
         base: InfoBase::read(rd),
         victory_prereq: rd.rf("victory_prereq"),
         tech_prereq: rd.rf("tech_prereq"),
+        alternative_techs: rd.ref_list("alternative_techs"),
         max_global_instances: rd.int("max_global_instances"),
         max_team_instances: rd.int("max_team_instances"),
         production_cost: rd.int("cost"),

@@ -365,6 +365,13 @@ impl Game {
         }
     }
 
+    /// Does team `t` know a tech that allows `project` (any one of `ProjectInfo::techs`; true when
+    /// it needs none)?
+    pub fn team_has_project_tech(&self, t: TeamId, project: ProjectType) -> bool {
+        let info = &self.d.projects[project];
+        info.tech_prereq.is_none() || info.techs().any(|tech| self.teams[t].has_tech[tech])
+    }
+
     /// C++ `CvTeam::setHasTech`. C++ returns immediately for NO_TECH, so callers holding an
     /// optional tech skip the call. `player = None` (C++ `NO_PLAYER`) means the team leader.
     ///

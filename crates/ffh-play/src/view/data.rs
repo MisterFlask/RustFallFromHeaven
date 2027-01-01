@@ -398,6 +398,10 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
             if let Some(t) = p.tech_prereq {
                 j.set("tech", Json::idx(t));
             }
+            // Techs any one of which does in place of `tech`.
+            if !p.alternative_techs.is_empty() {
+                j.set("or_techs", Json::Arr(p.alternative_techs.iter().map(|&t| Json::idx(t)).collect()));
+            }
             // The only civilization that may make it.
             if let Some(civ) = p.prereq_civilization {
                 j.set("civ", Json::idx(civ));
@@ -673,6 +677,8 @@ mod tests {
         assert_eq!(int("CivicType", d.t::<CivicType>("CIVIC_CRUSADE").idx(), "civ"), civ("CIVILIZATION_BANNOR"));
         for p in d.projects.keys() {
             assert_eq!(int("ProjectType", p.idx(), "civ"), d.projects[p].prereq_civilization.map(|c| c.idx() as i64), "{}", d.type_name(p));
+            let others = row("ProjectType", p.idx()).get("or_techs").and_then(|v| v.as_arr()).map_or(0, |a| a.len());
+            assert_eq!(others, d.projects[p].alternative_techs.len(), "{}", d.type_name(p));
         }
         for (name, listed) in [("PROMOTION_CITY_RAIDER1", false), ("PROMOTION_SUBDUE_ANIMAL", false), ("PROMOTION_MOBILITY1", true), ("PROMOTION_SPELLBREAKER", true)] {
             assert_eq!(int("PromotionType", d.t::<PromotionType>(name).idx(), "tech").is_some(), listed, "{name}");

@@ -179,7 +179,7 @@ export function techUnlocksFromData(techId, tables, civId, liveUnlocks = null) {
     .filter((i) => i >= 0);
   const projects = liveUnlocks
     ? [...(liveUnlocks.projects ?? [])]
-    : (tables?.ProjectType ?? []).map((p, i) => (p && p.tech === techId && ours(p) ? i : -1)).filter((i) => i >= 0);
+    : (tables?.ProjectType ?? []).map((p, i) => (p && (p.tech === techId || (p.or_techs ?? []).includes(techId)) && ours(p) ? i : -1)).filter((i) => i >= 0);
   const promotions = (tables?.PromotionType ?? []).map((p, i) => (p && p.tech === techId ? i : -1)).filter((i) => i >= 0);
   const spells = (tables?.SpellType ?? []).map((s, i) => (s && s.tech === techId && ours(s) ? i : -1)).filter((i) => i >= 0);
   return { religions, units, buildings, builds, civics, bonuses, connects, projects, promotions, spells };
@@ -434,7 +434,8 @@ export function entityRefs(kind, id, tables, civId, techById = null) {
     if (has(e.create_building)) push("Creates building", [{ kind: "BuildingType", id: e.create_building }]);
     if (has(e.add_promotion)) push("Grants promotion", [{ kind: "PromotionType", id: e.add_promotion }]);
   } else if (kind === "ProjectType") {
-    if (has(e.tech)) push("Unlocked by", [{ kind: "TechType", id: e.tech }]);
+    const techs = [...(has(e.tech) ? [e.tech] : []), ...(e.or_techs ?? [])];
+    push(techs.length > 1 ? "Unlocked by (any one of)" : "Unlocked by", techs.map((i) => ({ kind: "TechType", id: i })));
   }
 
   return groups;

@@ -560,7 +560,7 @@ impl Game {
         // created: its technology is known and nobody has taken it.
         if let Some(project) = info.prereq_project {
             if self.teams[team].project_count[project] == 0 {
-                let open = !self.is_project_maxed_out(project, 0) && self.team_is_has_tech(team, d.projects[project].tech_prereq);
+                let open = !self.is_project_maxed_out(project, 0) && self.team_has_project_tech(team, project);
                 if !test_visible || !open {
                     return Some(PlayerTrainRefusal::Project(project));
                 }
@@ -1188,10 +1188,8 @@ impl Game {
             return Some(PlayerCreateRefusal::NoProductionCost);
         }
 
-        if let Some(tech) = info.tech_prereq {
-            if !self.team_is_has_tech(team, Some(tech)) {
-                return Some(PlayerCreateRefusal::Tech(tech));
-            }
+        if let Some(tech) = info.tech_prereq.filter(|_| !self.team_has_project_tech(team, project)) {
+            return Some(if info.alternative_techs.is_empty() { PlayerCreateRefusal::Tech(tech) } else { PlayerCreateRefusal::AnyTech(project) });
         }
 
         if let Some(victory_prereq) = info.victory_prereq {

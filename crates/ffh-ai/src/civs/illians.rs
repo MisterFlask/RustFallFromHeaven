@@ -5,8 +5,9 @@
 //! - **Ritual projects** (`projects.jsonc`, effects in `ffh/events.rs`): The White Hand
 //!   (Philosophy: three Priests of Winter), Samhain (a golden age, 20 turns of happiness, and
 //!   barbarian Frostlings loosed on the world), The Deepening (Priesthood: snow and tundra spread), Stir
-//!   from Slumber (Fanaticism: Drifa, a dragon) and the Ascension (Religious Law: Auric Ascended,
-//!   attack 300, and the Endless Winter, a victory of our own; docs/ARMAGEDDON_ENDING.md). The
+//!   from Slumber (Fanaticism: Drifa, a dragon) and the Ascension (any one of Religious Law, Iron
+//!   Working, and Sorcery: Auric Ascended, attack 300, and the Endless Winter, a victory of our own;
+//!   docs/ARMAGEDDON_ENDING.md; the plan heads for Religious Law, whose way has the others). The
 //!   generic AI reaches projects only when no building has any value left, and skips most of these.
 //!   Our two most productive cities build them in the order of [`RITUALS`], one each, as soon as
 //!   they can (not while broke or in danger of falling, `world_rituals::in_danger`: a lair's guards
@@ -409,6 +410,11 @@ mod tests {
         assert!(g.team_is_a_vassal(team));
         assert_eq!(ritual(&g, c), None, "a vassal");
         g.teams[team].vassal[master] = false;
+        assert_eq!(ritual(&g, c), Some(Choice::Create(project("PROJECT_ASCENSION"))));
+        // Iron Working alone allows it as well.
+        g.team_set_has_tech(team, d.t::<TechType>("TECH_RELIGIOUS_LAW"), false, Some(US), false, false);
+        assert_eq!(ritual(&g, c), None);
+        learn(&mut g, "TECH_IRON_WORKING");
         assert_eq!(ritual(&g, c), Some(Choice::Create(project("PROJECT_ASCENSION"))));
     }
 

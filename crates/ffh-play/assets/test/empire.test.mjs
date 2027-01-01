@@ -327,6 +327,15 @@ test("the inspector lists a civic, ritual or spell of one civilization only for 
   assert.equal(techMatchesSearch({ tech: 2 }, "upgrade archer", tables, 1), true);
 });
 
+test("a ritual any of several techs allows is listed on each, and lists them all", () => {
+  const tables = { ...INSPECTOR_TABLES, ProjectType: [...INSPECTOR_TABLES.ProjectType, { name: "Ascension", tech: 2, or_techs: [1] }] };
+  assert.deepEqual(techUnlocksFromData(1, tables, 0).projects, [1]);
+  assert.deepEqual(techUnlocksFromData(2, tables, 0).projects, [0, 1]);
+  const refs = (id) => entityRefs("ProjectType", id, tables, 0).map((g) => [g.title, g.items.map((i) => i.id)]);
+  assert.deepEqual(refs(0), [["Unlocked by", [2]]]);
+  assert.deepEqual(refs(1), [["Unlocked by (any one of)", [2, 1]]]);
+});
+
 test("the server's unlocks are the inspector's lists, rituals too", () => {
   // Genesis has no civilization of its own: only the server knows whom the rules bar from it.
   assert.deepEqual(techUnlocksFromData(2, INSPECTOR_TABLES, 0, { units: [0], buildings: [], projects: [] }).projects, []);

@@ -112,6 +112,12 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
+- **Three routes to Auric Ascended** (2027-01-01, the owner's request: options, not one forced beeline). Any one of
+  Religious Law, Iron Working, and Sorcery allows the Ascension (Religious Law alone until then). From nothing they cost
+  4,400, 4,810, and 3,960 research, and each has something else for the Illians: High Priests of Winter, Wilboman and
+  Champions, or Mages with the Palace's Ice mana. Before, a player who went for Wilboman paid 9,210 to reach both: the
+  two ways share no tech. Its 1650 hammers and the Endless Winter are unchanged (`alternative_techs` in
+  `projects.jsonc`, `ProjectInfo::techs`). Not Divine Essence: its way goes through Religious Law.
 - **The Sidar are ghosts** (2026-12-31, the owner's request; save format 122;
   `crates/ffh-core/src/sidar.rs`). Why: they were poorly ranked (docs/AI_LOG.md, the two leader
   censuses), and only their Ghosts and Rathus were ever Hidden outside a single cast of Into the Mist.
@@ -516,8 +522,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     Skuld, Ogre Warchief, Luonnotar, Eater of Dreams, Valkyrie. Three units in 17 civilizations
     were level 6 at turns 150 to 180.
   - *Illian rituals:* Stir from Slumber at Fanaticism for 600 hammers (Divine Essence, 900), and it
-    no longer needs a player eliminated by the builder; Ascension at Religious Law (Omniscience) for
-    1650 (1200, after The Draw's 900: "The Endless Winter", below).
+    no longer needs a player eliminated by the builder; Ascension at Religious Law (Omniscience; since
+    2027-01-01 also at Iron Working or Sorcery) for 1650 (1200, after The Draw's 900: "The Endless Winter", below).
   - *Hyborem's Whisper* (the ritual): Way of the Wicked (Malevolent Designs).
   - *Wane:* from level 5 (6). Not 4: with Apprenticeship, Conquest, a Command Post, the Form of the
     Titan and Theocracy a new Warrior is level 4, and would be a great person for its hammers.
