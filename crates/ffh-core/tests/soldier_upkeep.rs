@@ -97,7 +97,7 @@ fn a_commissioned_army_is_left_out_up_to_its_places() {
 }
 
 /// The creatures a Planar Gate calls cost nothing: no ordinary upkeep, no soldier's place on the
-/// curve, no other unit's free place (the owner, 2027-01-01).
+/// curve, no other unit's free place, and no supply outside the borders (the owner, 2027-01-01).
 #[test]
 fn gate_creatures_cost_no_upkeep() {
     let mut w = world();
@@ -120,4 +120,18 @@ fn gate_creatures_cost_no_upkeep() {
     assert_eq!(w.g.player_calculate_unit_cost(P0), cost);
     let calc = w.g.player_soldier_upkeep_calc(P0);
     assert!(calc.starts_with(&["Soldiers: 106.".to_string(), "No upkeep: 70.".to_string(), "Counted: 106 − 70 = 36.".to_string()]), "{calc:?}");
+
+    // Outside the borders: only the others cost supply.
+    let out = w.g.map.plot_ids().find(|&q| w.g.map.plots[q].owner.is_none() && !w.g.plot_is_water(q) && w.g.map.plots[q].units.is_empty()).unwrap();
+    let (x, y) = w.g.map.xy(out);
+    let paid = |g: &Game| g.player_calculate_unit_supply_breakdown(P0).paid_units;
+    for _ in 0..10 {
+        w.g.player_init_unit(P0, d.t::<UnitType>("UNIT_WARRIOR"), x, y, None, None);
+    }
+    let before = paid(&w.g);
+    assert!(before > 0);
+    for _ in 0..10 {
+        w.g.player_init_unit(P0, creatures[0], x, y, None, None);
+    }
+    assert_eq!(paid(&w.g), before);
 }

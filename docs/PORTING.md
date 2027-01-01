@@ -180,12 +180,17 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   1 to 4 of each kind per gate, and cost 300 hammers.
   - The gate now charges a fixed amount every turn and calls the creature its owner chose
     (`ffh/planar_gate.rs`; the table is in docs/entities/buildings.md, "Planar Gate"). The Armageddon
-    counter speeds it by the old ratios, and the limit is 2 to 5 creatures per gate, of all kinds
-    together. The Chaos Marauder needs no Carnival. The gate costs 150 hammers.
+    counter speeds it by the old ratios, and the limit is 2 or 3 creatures per gate (5 during
+    Armageddon), of all kinds together. The Chaos Marauder needs no Carnival. The gate costs 150 hammers.
   - Its creatures cost no upkeep, as the National Guard does not (the owner, 2027-01-01; `no_upkeep`,
     docs/MUSTER.md section 4). In 84 measured games a Sheaim empire had 51 of them at turn 250 on
     average, and up to 93; the soldiers' curve charged it about 400 gold a turn, against 14 for
     the others, and the strike disbanded its trained soldiers, as it cannot disband theirs.
+    They cost no supply outside the borders either.
+  - In exchange there are about a third fewer of them (the owner, the same day): each creature needs
+    half as much charge again (90, 180 or 360), a gate supports 2, 2, 3 and 3 of them at counter 0, 50,
+    75 and 100 and 5 during Armageddon (it was 2, 3, 4, 5 and 7), and a wild gate 7 during Armageddon
+    (it was 10). Most gates were at their limit from turn 175 on, so the limit is what counts.
   - The Mobius Witch no longer rolls sixteen spheres at 10% each: it arrives at level 4 with both of
     its spheres to pick.
   - The Succubus has Mind I as well as Mind II, so it opens each battle with Daze. Charm Person, its

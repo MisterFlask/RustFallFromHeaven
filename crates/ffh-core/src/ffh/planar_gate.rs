@@ -20,8 +20,10 @@ pub const PLANAR_GATE_SUMMONS: [(Option<&str>, &str, &str); 7] = [
     (Some("BUILDING_OBSIDIAN_GATE"), "UNITCLASS_MINOTAUR", "UNIT_MINOTAUR"),
 ];
 
-/// The Armageddon counter values at which every gate gets stronger.
+/// The Armageddon counter values at which every gate charges faster.
 pub const PLANAR_GATE_STEPS: [i32; 3] = [50, 75, 100];
+/// The Armageddon counter value from which a city's gate supports one creature more.
+pub const PLANAR_GATE_LIMIT_AT: i32 = 75;
 
 /// Once Armageddon has begun: what multiplies every gate's charge a turn, and the creatures more a
 /// city's gate supports.
@@ -70,9 +72,14 @@ impl Game {
         self.planar_gate_counter_rate() * if self.armageddon_began() { ARMAGEDDON_GATE_RATE } else { 1 }
     }
 
+    /// The creatures more a gate supports by the Armageddon counter.
+    fn planar_gate_limit_step(&self) -> i32 {
+        (self.get_global_counter() >= PLANAR_GATE_LIMIT_AT) as i32
+    }
+
     /// The gate creatures a player may have per gate, of all kinds together.
     pub fn planar_gate_limit(&self) -> i32 {
-        self.d.defines.planar_gate_limit + self.planar_gate_step() + if self.armageddon_began() { ARMAGEDDON_GATE_CREATURES } else { 0 }
+        self.d.defines.planar_gate_limit + self.planar_gate_limit_step() + if self.armageddon_began() { ARMAGEDDON_GATE_CREATURES } else { 0 }
     }
 
     pub fn city_has_planar_gate(&self, c: CityId) -> bool {
@@ -138,19 +145,19 @@ impl Game {
     /// The gate's charge a turn and the creature limit, a line each.
     pub fn city_gate_calc(&self, c: CityId) -> Vec<String> {
         let defines = &self.d.defines;
-        let (step, counter) = (self.planar_gate_step(), self.get_global_counter());
+        let (step, more, counter) = (self.planar_gate_step(), self.planar_gate_limit_step(), self.get_global_counter());
         let p = self.cities[c].owner;
         let gates = self.player_planar_gates(p);
         let line = |what: &str, base: i32, bonus: String, total: i32| {
-            if step > 0 {
+            if total > base {
                 format!("{what}: {base} + {bonus} (Armageddon counter {counter}) = {total}.")
             } else {
                 format!("{what}: {base}.")
             }
         };
         let mut out = vec![line("Charge per turn", defines.planar_gate_charge, format!("{}%", 50 * step), self.planar_gate_counter_rate())];
-        let supported = defines.planar_gate_limit + step;
-        let creatures = line("Creatures per gate", defines.planar_gate_limit, step.to_string(), supported);
+        let supported = defines.planar_gate_limit + more;
+        let creatures = line("Creatures per gate", defines.planar_gate_limit, more.to_string(), supported);
         if self.armageddon_began() {
             out.push(format!("During Armageddon: {} × {ARMAGEDDON_GATE_RATE} = {}.", self.planar_gate_counter_rate(), self.planar_gate_rate()));
             out.push(creatures);
@@ -232,16 +239,16 @@ mod tests {
         let (mut g, c) = gate_city();
         let p = PlayerId(0);
         let marauder = unit(&g, "UNIT_CHAOS_MARAUDER");
-        assert_eq!((g.city_gate_creature(c), g.city_gate_turns(c, marauder)), (marauder, 6));
-        for turn in 1..=12 {
-            assert_eq!(g.player_gate_creatures(p), (turn - 1) / 6);
+        assert_eq!((g.city_gate_creature(c), g.city_gate_turns(c, marauder)), (marauder, 9));
+        for turn in 1..=18 {
+            assert_eq!(g.player_gate_creatures(p), (turn - 1) / 9);
             g.city_do_planar_gate(c);
         }
         assert_eq!((g.player_gate_creatures(p), g.player_gate_creature_limit(p)), (2, 2));
         for _ in 0..20 {
             g.city_do_planar_gate(c);
         }
-        assert_eq!((g.player_gate_creatures(p), g.cities[c].planar_gate.charge), (2, 60));
+        assert_eq!((g.player_gate_creatures(p), g.cities[c].planar_gate.charge), (2, 90));
         // Room again: the full gate calls one at once.
         let lost = g.players[p].units.iter().copied().find(|&u| g.units[u].unit_type == marauder).unwrap();
         g.unit_kill(lost, false, None);
@@ -253,24 +260,27 @@ mod tests {
     fn the_armageddon_counter_speeds_the_gate_and_raises_its_limit() {
         let (mut g, c) = gate_city();
         g.global_counter_limit = 100;
-        for (percent, rate, limit) in [(0, 10, 2), (49, 10, 2), (50, 15, 3), (75, 20, 4), (100, 25, 5)] {
+        for (percent, rate, limit) in [(0, 10, 2), (49, 10, 2), (50, 15, 2), (75, 20, 3), (100, 25, 3)] {
             g.global_counter = percent;
             assert_eq!(g.get_global_counter(), percent);
             assert_eq!((g.planar_gate_rate(), g.planar_gate_limit()), (rate, limit), "at {percent}");
         }
         // Armageddon doubles the charge and makes room for two more.
         g.armageddon.began = Some(g.game_turn());
-        assert_eq!((g.planar_gate_rate(), g.planar_gate_limit()), (50, 7));
+        assert_eq!((g.planar_gate_rate(), g.planar_gate_limit()), (50, 5));
         assert_eq!(
             g.city_gate_calc(c),
             [
                 "Charge per turn: 10 + 150% (Armageddon counter 100) = 25.",
                 "During Armageddon: 25 × 2 = 50.",
-                "Creatures per gate: 2 + 3 (Armageddon counter 100) = 5.",
-                "During Armageddon: 5 + 2 = 7.",
-                "Limit: 7 × 1 gate = 7.",
+                "Creatures per gate: 2 + 1 (Armageddon counter 100) = 3.",
+                "During Armageddon: 3 + 2 = 5.",
+                "Limit: 5 × 1 gate = 5.",
             ]
         );
+        g.armageddon.began = None;
+        g.global_counter = 50;
+        assert_eq!(g.city_gate_calc(c), ["Charge per turn: 10 + 50% (Armageddon counter 50) = 15.", "Creatures per gate: 2.", "Limit: 2 × 1 gate = 2."]);
     }
 
     #[test]
@@ -283,7 +293,7 @@ mod tests {
         g.city_do_planar_gate(c);
         g.city_set_num_real_building(c, grove, 1);
         assert_eq!(g.player_set_gate_creature(p, c, manticore), Ok(()));
-        assert_eq!((g.city_gate_creature(c), g.cities[c].planar_gate.charge, g.city_gate_turns(c, manticore)), (manticore, 10, 23));
+        assert_eq!((g.city_gate_creature(c), g.cities[c].planar_gate.charge, g.city_gate_turns(c, manticore)), (manticore, 10, 35));
         // Without the Grove the gate calls Chaos Marauders again.
         g.city_set_num_real_building(c, grove, 0);
         assert_eq!(g.city_gate_creature(c), unit(&g, "UNIT_CHAOS_MARAUDER"));
@@ -296,7 +306,7 @@ mod tests {
         let (witch, guild) = (unit(&g, "UNIT_MOBIUS_WITCH"), g.d.t::<BuildingType>("BUILDING_MAGE_GUILD"));
         g.city_set_num_real_building(c, guild, 1);
         g.player_set_gate_creature(p, c, witch).unwrap();
-        g.cities[c].planar_gate.charge = 110;
+        g.cities[c].planar_gate.charge = 170;
         g.city_do_planar_gate(c);
         let u = g.players[p].units.iter().copied().find(|&u| g.units[u].unit_type == witch).expect("a witch");
         assert_eq!(g.units[u].level, 4);

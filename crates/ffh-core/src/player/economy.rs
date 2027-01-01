@@ -328,11 +328,14 @@ impl Game {
         self.player_calculate_unit_supply_breakdown(p).supply
     }
 
-    /// C++ `CvPlayer::calculateUnitSupply(int& iPaidUnits, int& iBaseSupplyCost)`.
+    /// C++ `CvPlayer::calculateUnitSupply(int& iPaidUnits, int& iBaseSupplyCost)`. A unit without
+    /// upkeep costs no supply either (`UnitInfo::no_upkeep`).
     pub fn player_calculate_unit_supply_breakdown(&self, p: PlayerId) -> UnitSupplyBreakdown {
         let d = self.d;
 
-        let paid_units = 0.max(self.players[p].num_outside_units - d.defines.initial_free_outside_units);
+        let team = self.players[p].team;
+        let free = self.players[p].units.iter().filter(|&&u| self.unit_has_no_upkeep(u) && self.units[u].duration == 0 && self.plot_is_outside_borders_of(self.unit_plot(u), team)).count() as i32;
+        let paid_units = 0.max(self.players[p].num_outside_units - free - d.defines.initial_free_outside_units);
 
         let mut base_supply_cost = paid_units * d.defines.initial_outside_unit_gold_percent;
         base_supply_cost /= 100;

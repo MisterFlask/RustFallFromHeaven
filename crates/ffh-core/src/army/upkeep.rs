@@ -64,8 +64,8 @@ impl Game {
         1 + self.d.units[self.units[u].unit_type].large as i32
     }
 
-    /// Does unit `u` cost its owner nothing: neither the ordinary unit cost nor a soldier's place on
-    /// the curve (`UnitInfo::no_upkeep`)? It takes up space in a squad like any other.
+    /// Does unit `u` cost its owner nothing: neither the ordinary unit cost, nor supply outside the
+    /// borders, nor a soldier's place on the curve (`UnitInfo::no_upkeep`)? It takes up space in a squad like any other.
     pub fn unit_has_no_upkeep(&self, u: UnitId) -> bool {
         self.d.units[self.units[u].unit_type].no_upkeep
     }

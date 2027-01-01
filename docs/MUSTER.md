@@ -138,7 +138,7 @@ For every player, the AI included. The barbarians pay none.
   Gates (the owner, 2027-01-01), whose number the gates limit. They pay no ordinary upkeep either. They
   use formation places and can muster normally. The upkeep tally excludes them before assigning
   garrison, commission and Aristocracy allowances. Upgrading a National Guard to Fusilier ends its
-  exemption. Units outside the borders cost supply, these included.
+  exemption. Units outside the borders cost supply, but not these.
 - **A goblin counts as half** (`soldier_percent` of its race, 2026-12-27): of the soldiers not left
   out, the halves are summed and the sum is rounded up. In garrisons and armies it takes a whole place.
 - **The allowance** is flat: `SOLDIER_ALLOWANCE` (35). It does not grow with population.

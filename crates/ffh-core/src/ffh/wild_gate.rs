@@ -8,7 +8,7 @@
 //! ([`Game::wild_gate_squad`]), for the charge of one creature. It supports its own few creatures,
 //! which count toward no other gate's limit, and calls once a turn at most, when it has room for all it
 //! calls: without room, or while its owner may not enter the land around it, it stores the charge of as
-//! many calls as it supports. A
+//! many calls as it supports (one, once Armageddon has begun). A
 //! seal's gate closes when a combat unit of another team stands on it alone at the end of a turn; a
 //! cult's when its city is gone or has lost the Ashen Veil. Nothing here draws a random number.
 
@@ -25,7 +25,7 @@ const CREATURE: &str = "UNIT_CHAOS_MARAUDER";
 const ARMAGEDDON_CREATURE: &str = "UNIT_MINOTAUR";
 /// The creatures a wild gate supports, and from the start of Armageddon on.
 const LIMIT: i32 = 2;
-const ARMAGEDDON_LIMIT: i32 = 10;
+const ARMAGEDDON_LIMIT: i32 = 7;
 /// The creatures a wild gate calls at once from the start of Armageddon on: a full squad.
 const ARMAGEDDON_SQUAD: i32 = 5;
 
@@ -170,7 +170,7 @@ impl Game {
         let d = self.d;
         let (unit, squad) = (self.wild_gate_creature(), self.wild_gate_squad());
         let cost = d.units[unit].gate_charge;
-        let charge = (self.wild_gates[i].charge + self.planar_gate_rate()).min(cost * self.wild_gate_limit() / squad);
+        let charge = (self.wild_gates[i].charge + self.planar_gate_rate()).min(cost * (self.wild_gate_limit() / squad));
         self.wild_gates[i].charge = charge;
         if charge < cost || !self.wild_gate_has_room(i) {
             return;
@@ -269,15 +269,15 @@ mod tests {
     fn a_wild_gate_calls_up_to_its_own_limit_and_replaces_the_dead() {
         let (mut g, site) = game();
         g.open_wild_gate(US, site, WildGateKind::Seal);
-        assert_eq!((g.wild_gate_turns(0), g.wild_gate_limit()), (6, 2));
-        for turn in 1..=12 {
-            assert_eq!(g.wild_gates[0].units.len(), (turn - 1) / 6);
+        assert_eq!((g.wild_gate_turns(0), g.wild_gate_limit()), (9, 2));
+        for turn in 1..=18 {
+            assert_eq!(g.wild_gates[0].units.len(), (turn - 1) / 9);
             g.wild_gates_do_turn();
         }
-        for _ in 0..30 {
+        for _ in 0..40 {
             g.wild_gates_do_turn();
         }
-        assert_eq!((g.wild_gates[0].units.len(), g.wild_gates[0].charge), (2, 120));
+        assert_eq!((g.wild_gates[0].units.len(), g.wild_gates[0].charge), (2, 180));
         // They fill no city gate's limit.
         assert_eq!(g.player_gate_creatures(US), 0);
         let u = g.wild_gates[0].units[0];
@@ -285,7 +285,7 @@ mod tests {
         g.unit_kill(u, false, None);
         assert_eq!(g.wild_gates[0].units.len(), 1);
         g.wild_gates_do_turn();
-        assert_eq!((g.wild_gates[0].units.len(), g.wild_gates[0].charge), (2, 60));
+        assert_eq!((g.wild_gates[0].units.len(), g.wild_gates[0].charge), (2, 90));
     }
 
     #[test]
@@ -310,10 +310,10 @@ mod tests {
         let veil = g.d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL");
         g.city_set_has_religion(c, veil, true, false, false);
         g.open_wild_gate(US, site, WildGateKind::Cult);
-        for _ in 0..30 {
+        for _ in 0..40 {
             g.wild_gates_do_turn();
         }
-        assert_eq!((g.wild_gates[0].units.len(), g.wild_gates[0].charge), (0, 120), "at peace it only stores charge");
+        assert_eq!((g.wild_gates[0].units.len(), g.wild_gates[0].charge), (0, 180), "at peace it only stores charge");
         war(&mut g);
         g.wild_gates_do_turn();
         g.wild_gates_do_turn();
@@ -333,7 +333,7 @@ mod tests {
         g.open_wild_gate(US, site, WildGateKind::Seal);
         let before = g.planar_gate_rate();
         g.armageddon.began = Some(g.game_turn());
-        assert_eq!((g.wild_gate_creature(), g.wild_gate_limit()), (g.d.t::<UnitType>("UNIT_MINOTAUR"), 10));
+        assert_eq!((g.wild_gate_creature(), g.wild_gate_limit()), (g.d.t::<UnitType>("UNIT_MINOTAUR"), 7));
         assert_eq!(g.planar_gate_rate(), before * 2);
         let calls = |g: &mut Game| {
             while g.wild_gate_turns(0) > 1 {
@@ -344,13 +344,18 @@ mod tests {
             (had, g.wild_gates[0].units.len())
         };
         assert_eq!(calls(&mut g), (0, 5), "a squad at once");
-        assert_eq!(calls(&mut g), (5, 10));
-        // With room for less than a squad it stores the charge of two calls.
-        let u = g.wild_gates[0].units[0];
-        g.unit_kill(u, false, None);
+        // With room for less than a squad it stores the charge of a call.
+        let lose = |g: &mut Game, n: usize| {
+            for u in g.wild_gates[0].units[..n].to_vec() {
+                g.unit_kill(u, false, None);
+            }
+        };
+        lose(&mut g, 2);
         for _ in 0..60 {
             g.wild_gates_do_turn();
         }
-        assert_eq!((g.wild_gates[0].units.len(), g.wild_gates[0].charge), (9, 480));
+        assert_eq!((g.wild_gates[0].units.len(), g.wild_gates[0].charge), (3, 360));
+        lose(&mut g, 1);
+        assert_eq!(calls(&mut g), (2, 7), "room for a squad again");
     }
 }
