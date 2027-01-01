@@ -1231,7 +1231,7 @@ fn winter_game() -> (Game, CityId, UnitId) {
     (g, throne, w.auric)
 }
 
-/// Any one of Religious Law, Iron Working, and Sorcery lets the Illians create the Ascension.
+/// Any one of Religious Law, Mithril Working, and Sorcery lets the Illians create the Ascension.
 #[test]
 fn each_of_three_techs_allows_the_ascension() {
     use ffh_core::city::refusal::{CreateRefusal, PlayerCreateRefusal};
@@ -1240,7 +1240,7 @@ fn each_of_three_techs_allows_the_ascension() {
     let c = g.player_get_capital_city(p).unwrap();
     let ascension = g.d.t::<ProjectType>("PROJECT_ASCENSION");
     let t = team(&g, 0);
-    let routes = ["TECH_RELIGIOUS_LAW", "TECH_IRON_WORKING", "TECH_SORCERY"].map(|name| g.d.t::<TechType>(name));
+    let routes = ["TECH_RELIGIOUS_LAW", "TECH_MITHRIL_WORKING", "TECH_SORCERY"].map(|name| g.d.t::<TechType>(name));
     assert_eq!(g.d.projects[ascension].techs().collect::<Vec<_>>(), routes);
     let set = |g: &mut Game, tech: TechType, has: bool| g.team_set_has_tech(t, tech, has, Some(p), false, false);
     for tech in routes {

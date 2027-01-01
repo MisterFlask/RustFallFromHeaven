@@ -157,7 +157,7 @@ Seen in the seed 2 game and not touched: a stack alternating between Idle and In
 
 ## Three techs allow the Ascension (2027-01-01; rules, kept)
 
-Any one of Religious Law, Iron Working, and Sorcery allows it (docs/PORTING.md). The Illians' plan still heads for
+Any one of Religious Law, Mithril Working, and Sorcery allows it (docs/PORTING.md). The Illians' plan still heads for
 Religious Law, whose way has The White Hand, The Deepening, and nearly Drifa, and `ritual` builds the Ascension as soon as
 any of the three is known. `own::needs` counts each tech as a piece of own content until one is known, then none.
 Tested on built situations; not measured in games.

@@ -322,7 +322,11 @@ mod tests {
         let mut waiting: Vec<String> = Vec::new();
         for civ in d.civilizations.keys().filter(|&c| d.civilizations[c].ai_playable) {
             let units = super::super::unique_units(d, civ).iter().filter(|&&u| d.units[u].prereq_religion.is_none()).map(|&u| (d.type_name(u), super::super::unit_techs(d, &d.units[u])));
-            let projects = d.projects.keys().filter(|&pr| d.projects[pr].prereq_civilization == Some(civ)).map(|pr| (d.type_name(pr), d.projects[pr].techs().collect()));
+            let projects = d.projects.keys().filter(|&pr| d.projects[pr].prereq_civilization == Some(civ)).map(|pr| {
+                // (Any one of its techs will do: a late one is no wait beside one that is not.)
+                let techs: Vec<TechType> = d.projects[pr].techs().collect();
+                (d.type_name(pr), if techs.iter().all(|t| late.contains(t)) { techs } else { Vec::new() })
+            });
             let buildings = unique_buildings(d, civ).iter().map(|&b| (d.type_name(b), d.buildings[b].prereq_and_tech.into_iter().collect()));
             for (name, techs) in units.chain(projects).chain(buildings) {
                 waiting.extend(techs.iter().filter(|t| late.contains(t)).map(|&t| format!("{}: {name} needs {}", d.type_name(civ), d.type_name(t))));
