@@ -557,7 +557,10 @@ order starts or ends (built for the Escort of a caravan: docs/TRADE.md, section 
 A rules change is not gated on the AI (CLAUDE.md): it does something reasonable with each rule.
 
 - Ships path only through water in range, and go to port when wear is above half its maximum
-  (built, phase 1).
+  (built, phase 1). Units in boats path only through water in range too; a group already out of range,
+  of ships or in boats, may cross any water to come back (`path_ai_sea_blocked`).
+- A group in boats with no way to a city of ours steps onto land near that it may enter, away from enemies
+  (`naval::nearest_shore`), else waits.
 - A land army does not use boats on its own initiative, except: to come home when stranded
   overseas (built, phase 1); to reach a war target it has no land path to, when the way is in
   range and crosses no sea closed to it or patrolled by an enemy it sees: to a city of ours on the

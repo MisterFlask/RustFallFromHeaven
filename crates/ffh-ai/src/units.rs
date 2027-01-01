@@ -86,7 +86,7 @@ pub(crate) fn route_flags(g: &Game, grp: GroupId, plot: PlotIdx) -> Option<i32> 
 }
 
 /// How many goals without a way to them [`first_with_a_way`] passes over before it gives up.
-const REFUSED_GOALS: usize = 8;
+pub(crate) const REFUSED_GOALS: usize = 8;
 
 /// The first of `ranked` (best first) that group `grp` stands on or has a way to, with the flags of
 /// the way ([`route_flags`]). The flood that offers the goals crosses land the rules may refuse, and
@@ -453,8 +453,8 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
         if role == Role::Army && crate::reserves::at_sea(g, v, grp, head) {
             continue;
         }
-        // The sea (docs/NAVAL.md, section 8): a group in boats goes on home; a ship out of range,
-        // or worn and empty, makes for port (`warships::to_port`).
+        // The sea (docs/NAVAL.md, section 8): a group on its way to an assault across the water goes
+        // on to it, one in boats goes on home; a ship out of range, or worn and empty, makes for port (`warships::to_port`).
         if crate::naval::in_boats(ai, g, v, grp, head) || crate::warships::to_port(g, v, grp, head) {
             continue;
         }
@@ -530,7 +530,12 @@ pub fn finalize(g: &mut Game, p: PlayerId) {
         if alive(g, grp) && g.group_ready_to_move(grp, true) {
             // (An order clears the seal squad's tag.)
             let site = if crate::doom_sites::is_squad(g, grp) { g.group_ai_get_mission_ai_plot(grp) } else { None };
+            // (So does a stack asked nothing since a unit of it cannot move this turn: it keeps its goal.)
+            let goal = (!g.group_can_all_move(grp)).then(|| (g.groups[grp].ai_mission_ai_type, g.group_ai_get_mission_ai_plot(grp), g.group_ai_get_mission_ai_unit(grp)));
             skip(g, grp);
+            if let Some((kind, plot, unit)) = goal.filter(|_| g.groups.contains(grp)) {
+                g.group_ai_set_mission_ai(grp, kind, plot, unit);
+            }
             if let Some(site) = site {
                 crate::doom_sites::tag_squad(g, grp, site);
             }
