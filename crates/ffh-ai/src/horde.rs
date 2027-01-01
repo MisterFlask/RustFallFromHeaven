@@ -25,12 +25,12 @@ pub(crate) fn worth_calling(g: &Game, p: PlayerId) -> bool {
     g.horde_can_muster(p) && g.horde_muster_cities(p).len() >= SQUADS_WORTH_A_RITUAL
 }
 
-/// The whole turn of the horde's host `p`.
-pub(crate) fn host_turn(g: &mut Game, p: PlayerId) {
+/// The whole turn of the horde's host `p` (`first_call`: as `Ai::play_turn` tells the first call of
+/// the turn).
+pub(crate) fn host_turn(g: &mut Game, p: PlayerId, first_call: bool) {
     let Some(idx) = g.horde_of_host(p) else { return };
     let squads = g.hordes[idx].squads.clone();
     let mine = |g: &Game, u: UnitId| g.units.contains(u) && g.units[u].owner == p && !g.units[u].death_delay && g.unit_plot_opt(u).is_some();
-    let first_call = !g.players[p].units.iter().any(|&u| g.units.contains(u) && g.unit_has_moved(u));
     let v = View::new(g, p);
     for squad in &squads {
         // (A battle may have parted it.)

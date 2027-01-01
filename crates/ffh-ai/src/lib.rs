@@ -151,6 +151,17 @@ impl Ai {
         Ai::default()
     }
 
+    /// Is this the first `play_turn` of player `p`'s turn (and the next one not)? The empire
+    /// decisions are made on it, and a Host's state moves. A controller that did not see the earlier
+    /// calls (a game saved mid-turn, resumed with a fresh AI) recognises them from the game state: the
+    /// rules call again within a turn only while some unit is still moving, i.e. has spent moves this
+    /// turn (`units::spent_moves`: a unit that began the turn a move short has not).
+    fn first_call(&self, g: &Game, p: PlayerId) -> bool {
+        let turn = g.game_turn();
+        let seen = self.played.lock().unwrap().insert(p, turn) == Some(turn);
+        !seen && !g.players[p].units.iter().any(|&u| g.units.contains(u) && units::spent_moves(g, u))
+    }
+
     /// Player `p`'s forecast cache for this game turn (`forecast::Cache`), to lend to its view.
     fn lend_forecasts(&self, g: &Game, p: PlayerId) -> forecast::Cache {
         self.forecasts.lock().unwrap().remove(&p).unwrap_or_default().for_turn(g.game_turn())
@@ -183,24 +194,18 @@ impl Controller for Ai {
         if !g.players[p].alive {
             return;
         }
+        let first_call = self.first_call(g, p);
         // A crusade Host (docs/CRUSADE.md) plays only its war.
         // So does the host of a horde.
         if g.player_is_crusade_host(p) {
             if g.horde_of_host(p).is_some() {
-                horde::host_turn(g, p);
+                horde::host_turn(g, p, first_call);
             } else {
-                crusade::host_turn(g, p);
+                crusade::host_turn(g, p, first_call);
             }
             squads::turn(g, p);
             return;
         }
-        let turn = g.game_turn();
-        // The empire decisions are made on the first call of the player's turn. A controller
-        // that did not see the earlier calls (a game saved mid-turn, resumed with a fresh AI)
-        // recognises them from the game state: the rules call again within a turn only while
-        // some unit is still moving, i.e. has spent moves this turn.
-        let seen = self.played.lock().unwrap().insert(p, turn) == Some(turn);
-        let first_call = !seen && !g.players[p].units.iter().any(|&u| g.units.contains(u) && g.unit_has_moved(u));
         if first_call {
             armies::from_garrisons(g, p); // the field stacks in our cities are armies again
             ext::start_turn(g, p); // units take the Khazad's tunnels before they play
@@ -466,4 +471,43 @@ fn telemetry_intents(g: &Game, p: PlayerId) {
     let team = g.players[p].team;
     g.tel_intent(p, "war_prep", || diplomacy::preparing_target(g, team).map_or_else(|| "none".to_string(), |t| format!("team {}", t.0)));
     ext::intents(g, p);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ffh_core::structs::{AreaEffect, AreaEffectKind};
+
+    /// A unit that begins its turn a move short, under a Blizzard or in an enemy's Forest Paths, has
+    /// not moved: the turn's first call is still the first, the second is not, and a fresh controller
+    /// reads a unit that did move as a turn under way.
+    #[test]
+    fn a_unit_slowed_at_turn_start_hides_no_first_call() {
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        for forest in [false, true] {
+            let mut g = testkit::one_landmass_game(25);
+            g.player_init_city(us, 4, 5, true, true);
+            g.player_init_city(them, 15, 5, true, true);
+            let rider = g.player_init_unit(us, g.d.t("UNIT_HORSEMAN"), 9, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+            let at = g.unit_plot(rider);
+            if forest {
+                let (t0, t1) = (g.players[us].team, g.players[them].team);
+                g.team_meet(t0, t1, false);
+                g.team_declare_war(t0, t1, false, None);
+                g.team_set_has_tech(t1, g.d.t("TECH_CARD_FOREST_PATHS"), true, Some(them), false, false);
+                g.plot_set_feature_type(at, Some(g.d.t("FEATURE_FOREST")));
+                g.map.plots[at].owner = Some(them);
+            } else {
+                let until = g.game_turn() + 3;
+                g.area_effects.push(AreaEffect { kind: AreaEffectKind::Blizzard, owner: them, plot: at, radius: 1, until, moved: -1 });
+            }
+            g.unit_do_turn(rider);
+            assert!(g.unit_has_moved(rider) && !units::spent_moves(&g, rider), "a move short");
+            let ai = Ai::new();
+            assert!(ai.first_call(&g, us), "forest: {forest}");
+            assert!(!ai.first_call(&g, us), "called again");
+            g.units[rider].moves += g.d.defines.move_denominator;
+            assert!(!Ai::new().first_call(&g, us), "resumed after it moved");
+        }
+    }
 }

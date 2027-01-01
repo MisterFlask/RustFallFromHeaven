@@ -359,6 +359,14 @@ pub fn effective_left(g: &Game, p: PlayerId, t: TechType) -> i64 {
     left * 100 / (100 + g.player_tech_research_bonus_percent(p, t) as i64)
 }
 
+/// `p`'s research a turn on a tech without a modifier of its own, what [`effective_left`] is divided
+/// by: the rules' rate is the one on the tech being researched now, which carries that tech's bonuses
+/// (`player_calculate_research_modifier`), so what was within reach moved with the tech.
+pub fn base_rate(g: &Game, p: PlayerId) -> i32 {
+    let modifier = g.player_calculate_research_modifier(p, g.player_get_current_research(p)).max(1);
+    (g.player_calculate_research_rate(p, None) * 100 / modifier).max(1)
+}
+
 /// The unknown techs `p` needs for `goal` and their research left, or `None` if some needed
 /// tech can never be researched.
 pub fn path(g: &Game, p: PlayerId, goal: TechType) -> Option<Path> {

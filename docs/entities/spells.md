@@ -2671,7 +2671,7 @@ Enchantment (Keen Edge), Death (a Skeleton for each unit). Then stack him with a
 
 **Playing it well.** Feed the arena with slaves: a slave that wins becomes a Warrior with experience, one that loses was a 60-hammer worker, and the happiness comes either way. Use it in a city one face short, and to promote a melee unit only when losing it costs little.
 
-**AI: Directed.** Having no `allow_ai` keeps it from the generic casting (`casting::castable_spells`); `civs/balseraphs.rs::arena` casts it each turn in every Arena city with an unhappy citizen and no games running (happiness timer 0): a Slave first, else the cheapest tier-1 unit that cannot defend or that the garrison can spare (`units::garrison_quota`).
+**AI: Directed.** Having no `allow_ai` keeps it from the generic casting (`casting::castable_spells`); `civs/balseraphs.rs::arena` casts it each turn in every Arena city with an unhappy citizen and no games running (happiness timer 0): a Slave first, else the cheapest tier-1 unit (no hero, none of a limited class) that cannot defend or that the garrison can spare (`units::garrison_quota`).
 
 ### Breathe Fire (`SPELL_BREATH_FIRE`)
 *Ability · caster: a dragon (Dragon promotion: Abashi, Eurabatres, Drifa; not Acheron, who is Held) · summons a Meteor for one attack*

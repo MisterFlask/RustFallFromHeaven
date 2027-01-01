@@ -437,9 +437,9 @@ fn bazaar_of_wonders(g: &mut Game, v: &View, spell: SpellType) {
     let d = g.d;
     let mut best: Option<(i32, CityId, BuildingType)> = None;
     for &c in &g.players[p].cities {
-        // (A field unit ordered for the army stays at the head of the queue: the wonder would not
-        // be; a world ritual under way is not set aside.)
-        if g.cities[c].order_queue.first().is_some_and(|o| crate::armies::is_army_order(g, o)) || crate::world_rituals::locked(g, c) {
+        // (An empire order stays at the head of the queue: the wonder would not be, and only the head
+        // is bought; a world ritual under way is not set aside.)
+        if g.cities[c].order_queue.first().is_some_and(|o| o.empire) || crate::world_rituals::locked(g, c) {
             continue;
         }
         for b in d.buildings.keys() {
@@ -658,5 +658,38 @@ mod tests {
         assert!(g.players[US].once_spells.contains(&spell));
         let bought = g.map.plot_xy(8, 5).and_then(|q| g.map.plots[q].plot_city).unwrap();
         assert_eq!(g.cities[bought].owner, US, "the larger of the two");
+    }
+
+    /// An empire order leads the best city's queue, and stays there: the wonder is bought in the next.
+    #[test]
+    fn bazaar_of_wonders_passes_over_a_city_an_empire_order_leads() {
+        let mut g = one_landmass_game(46);
+        let d = g.d;
+        let spell = learn(&mut g, US, "SPELL_BAZAAR_OF_WONDERS");
+        let cities = [(5, 5), (11, 5)].map(|(x, y)| g.player_init_city(US, x, y, true, true));
+        unit(&mut g, US, "UNIT_WARRIOR", 5, 5);
+        unit(&mut g, US, "UNIT_WARRIOR", 11, 5);
+        let team = g.players[US].team;
+        let wonder = |b: BuildingType| d.buildings[b].building_class_type.is_some_and(|k| ffh_core::utils::is_world_wonder_class(d, k)) && d.buildings[b].production_cost > 0;
+        for b in d.buildings.keys().filter(|&b| wonder(b)) {
+            if let Some(t) = d.buildings[b].prereq_and_tech.filter(|&t| !g.teams[team].has_tech[t]) {
+                g.team_set_has_tech(team, t, true, Some(US), false, false);
+            }
+        }
+        g.players[US].gold = 1_000_000;
+        let bought = |g: &Game, c: CityId| d.buildings.keys().any(|b| wonder(b) && g.cities[c].num_real_building[b] > 0);
+        let civic = d.t::<CivicType>("CIVIC_ARISTOCRACY");
+        g.player_set_civics(US, d.civics[civic].civic_option_type.unwrap(), Some(civic));
+        let worker = d.t::<UnitType>("UNIT_WORKER");
+        for (led, other) in [(cities[0], cities[1]), (cities[1], cities[0])] {
+            let mut g = g.scratch_copy();
+            for c in cities {
+                g.city_clear_order_queue(c);
+            }
+            g.city_push_empire_order(US, led, OrderType::ORDER_TRAIN, worker.i(), UnitAIType::UNITAI_WORKER.i()).unwrap();
+            play(&mut g);
+            assert!(g.players[US].once_spells.contains(&spell));
+            assert!(bought(&g, other) && !bought(&g, led));
+        }
     }
 }

@@ -62,6 +62,7 @@ mod tests {
             "ALIGNMENT" => d.ty::<AlignmentType>(name).is_some(),
             "CIVIC" => d.ty::<CivicType>(name).is_some(),
             "CIVICOPTION" => d.ty::<CivicOptionType>(name).is_some(),
+            "DAMAGE" => d.ty::<DamageType>(name).is_some(),
             "FEATURE" => d.ty::<FeatureType>(name).is_some(),
             "RELIGION" => d.ty::<ReligionType>(name).is_some(),
             "TERRAIN" => d.ty::<TerrainType>(name).is_some(),

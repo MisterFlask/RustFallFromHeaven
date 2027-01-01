@@ -477,16 +477,20 @@ fn culture_rate(g: &Game, c: CityId, slider: i32, process: bool) -> i64 {
     let i = CommerceType::COMMERCE_CULTURE.idx();
     let rate = g.city_commerce_rate_times100(c, CommerceType::COMMERCE_CULTURE) as i64;
     let modifier = g.city_total_commerce_rate_modifier(c, CommerceType::COMMERCE_CULTURE) as i64;
+    // (As `city_update_commerce`: the modifier is on the slider's commerce only, the Culture
+    // specialty's half on all of it.)
     let by_slider = g.city_yield_rate(c, YieldType::YIELD_COMMERCE).max(0) as i64 * (slider - g.players[p].commerce_percent[i]) as i64 * modifier / 100;
     // (A governed city's governor chooses its builds: no process there on our word.)
     let by_process = match s.culture_process {
         Some(pr) if !g.city_is_governed(c) && process != (g.city_production_process(c) == Some(pr)) => {
-            let made = g.city_yield_rate(c, YieldType::YIELD_PRODUCTION).max(0) as i64 * g.d.processes[pr].production_to_commerce_modifier[i] as i64 * modifier / 100;
+            let made = g.city_yield_rate(c, YieldType::YIELD_PRODUCTION).max(0) as i64 * g.d.processes[pr].production_to_commerce_modifier[i] as i64;
             if process { made } else { -made }
         }
         _ => 0,
     };
-    (rate + by_slider + by_process).max(0)
+    let change = by_slider + by_process;
+    let change = if g.city_has_specialty(c, ffh_core::city::specialties::CULTURE) { change * 3 / 2 } else { change };
+    (rate + change).max(0)
 }
 
 /// City `c`'s culture (x100) in `turns` turns: at no effort until `from`, then at the effort
@@ -497,13 +501,17 @@ fn culture_in(g: &Game, c: CityId, turns: i64, from: i64, slider: i32, process: 
 }
 
 /// Our bid for the culture lifeboat, if one of our cities can be the most cultured in the world
-/// (a tenth above the best city of any other team that can hold it, each at its rate of today) and Influential
-/// when the counter reaches 100 ([`turns_to_100_likely`]): the city, and the least effort that
-/// is enough in three quarters of those turns -- none, then building for culture, then the
-/// culture slider's steps -- else everything; production turned to culture and the slider count
-/// from the turn their technology (Drama) is known, researched first. `None` when even
-/// everything is not enough, the counter is at 100 (the city is locked), or we prepare no
-/// lifeboat ([`can_prepare`]).
+/// (a tenth above the best city of any other team that can hold it, at its rate of today; above what it reaches with
+/// the culture slider at its most, where its owner may bid too) and Influential when the counter
+/// reaches 100 ([`turns_to_100_likely`]): the city, and the least effort that is enough in three
+/// quarters of those turns against the rivals' rates of today -- none, then building for culture,
+/// then the culture slider's steps -- else everything; production turned to culture and the slider
+/// count from the turn their technology (Drama) is known, researched first. The estimate moves with
+/// the effort itself (the citizens are put to work anew for another slider), so a bid under way (the
+/// slider set, or a city run by hand turning production to culture) is kept down to four fifths of
+/// the mark, and eases its slider only for an effort a tenth above it. `None` when even everything
+/// is not enough, the counter is at 100 (the city is locked), or we prepare no lifeboat
+/// ([`can_prepare`]).
 pub fn culture_bid(g: &Game, p: PlayerId) -> Option<CultureBid> {
     if g.armageddon_began() || !can_prepare(g, p) {
         return None;
@@ -513,18 +521,27 @@ pub fn culture_bid(g: &Game, p: PlayerId) -> Option<CultureBid> {
     let turns = turns_to_100_likely(g).max(1) as i64;
     let team = g.players[p].team;
     let culture = CommerceType::COMMERCE_CULTURE;
-    let rival = g
-        .cities
-        .ids()
-        .into_iter()
-        .filter(|&c| {
-            let o = g.cities[c].owner;
-            !g.player_is_barbarian(o) && !g.player_demonic_only(o) && g.players[o].team != team
-        })
-        .map(|c| turns * g.city_commerce_rate_times100(c, culture).max(0) as i64 + g.cities[c].culture[g.cities[c].owner] as i64)
-        .max()
-        .unwrap_or(0);
+    // The best of the rivals' cities at its rate of today, and at the most its owner can give it: one
+    // that may bid too answers a bid with its culture slider. At today's rates alone we bid, its
+    // slider went up, we gave up, it eased, and we bid again, every other turn.
+    // (`answer` is the most already, and has no margin: of two such rivals the better one bids.)
+    let (mut rival, mut answer) = (0, 0);
+    for o in g.player_ids() {
+        if g.player_is_barbarian(o) || g.player_demonic_only(o) || g.players[o].team == team {
+            continue;
+        }
+        let bids = g.player_is_commerce_flexible(o, culture) && can_prepare(g, o);
+        let most = CULTURE_SLIDERS.iter().fold(g.players[o].commerce_percent[culture.idx()], |a, &s| a.max(s));
+        for &c in &g.players[o].cities {
+            let now = g.cities[c].culture[o] as i64;
+            let runs = g.city_production_process(c).is_some() && g.city_production_process(c) == s.culture_process;
+            let today = now + turns * g.city_commerce_rate_times100(c, culture).max(0) as i64;
+            rival = rival.max(today);
+            answer = answer.max(if bids { now + turns * culture_rate(g, c, most, runs) } else { today * 11 / 10 });
+        }
+    }
     let need = floor.max(rival * 11 / 10 + 1);
+    let need_most = floor.max(answer + 1);
     // The effort counts from the turn its technology is known (never, if it cannot be).
     let techs = tech_path(g, team, &s.culture_techs);
     let from = if techs.iter().all(|&t| g.player_can_ever_research(p, t)) { research_turns(g, p, &techs) } else { turns };
@@ -533,7 +550,10 @@ pub fn culture_bid(g: &Game, p: PlayerId) -> Option<CultureBid> {
     // Within reach at all: everything we can do, for all the turns we count on.
     let all = *CULTURE_SLIDERS.last()?;
     let (have, std::cmp::Reverse(city)) = reach(turns, true, all)?;
-    if have < need {
+    let slider_now = g.players[p].commerce_percent[culture.idx()];
+    let makes_culture = |&c: &CityId| !g.city_is_governed(c) && s.culture_process.is_some() && g.city_production_process(c) == s.culture_process;
+    let under_way = slider_now > 0 || g.players[p].cities.iter().any(makes_culture);
+    if if under_way { have * 5 < need_most * 4 } else { have < need_most } {
         return None;
     }
     // The least effort that is enough in three quarters of them: a bid at the least effort
@@ -543,7 +563,7 @@ pub fn culture_bid(g: &Game, p: PlayerId) -> Option<CultureBid> {
     efforts.extend(CULTURE_SLIDERS.iter().map(|&s| (true, s)));
     for (build, slider) in efforts {
         if let Some((have, std::cmp::Reverse(city))) = reach(turns * 3 / 4, build, slider) {
-            if have >= need {
+            if if slider < slider_now { have * 10 >= need * 11 } else { have >= need } {
                 return Some(bid(city, build, slider));
             }
         }
@@ -722,7 +742,7 @@ pub fn races(g: &Game, p: PlayerId) -> Vec<Race> {
 /// when it prepares none, [`can_prepare`]): the Tower of Mastery and the final Altar when they
 /// can stand [`PREP_MARGIN`] turns before the end ([`prep_turns`]; a Tower begun,
 /// [`tower_begun`], with half again as long), the culture lifeboat when a city of ours can be
-/// the one ([`culture_bid`]; due when the counter reaches 100).
+/// the one ([`culture_bid`]; due when we count on the counter reaching 100).
 pub fn prep_races(g: &Game, p: PlayerId) -> Vec<Race> {
     let mut out = Vec::new();
     if !can_prepare(g, p) {
@@ -737,9 +757,16 @@ pub fn prep_races(g: &Game, p: PlayerId) -> Vec<Race> {
         }
     }
     if culture_bid(g, p).is_some() {
-        out.push(Race { goal: Goal::Culture, eta: turns_to_100(g) });
+        out.push(Race { goal: Goal::Culture, eta: turns_to_100_likely(g) });
     }
     out
+}
+
+/// What the goals are compared by, nearest first: the estimate, but for the culture lifeboat the doom
+/// clock's whole count. Its bid stands or falls with an estimate of every rival's culture, and no
+/// bid takes the plan (and the research) from a Tower under way that stands a little after 100.
+fn order_eta(g: &Game, r: &Race) -> i32 {
+    if r.goal == Goal::Culture { turns_to_100(g) } else { r.eta }
 }
 
 /// The victory `p` is nearest to (fewest turns, ties by goal order).
@@ -817,7 +844,7 @@ pub fn plan_ours(g: &Game, p: PlayerId) -> Plan {
         Route::BuildLifeboat => conquest(r),
         _ => false,
     };
-    let ours = races(g, p).into_iter().filter(|r| r.eta <= left).chain(prep_races(g, p)).min_by_key(|r| (off_route(r), r.eta, r.goal));
+    let ours = races(g, p).into_iter().filter(|r| r.eta <= left).chain(prep_races(g, p)).min_by_key(|r| (off_route(r), order_eta(g, r), r.goal));
     Plan { ours, rival: None }
 }
 
@@ -842,7 +869,7 @@ pub fn plan(g: &Game, p: PlayerId) -> Plan {
             continue;
         }
         let Some(r) = best_race(g, q) else { continue };
-        if r.eta > horizon || r.eta > left || ours.is_some_and(|o| o.eta <= r.eta) {
+        if r.eta > horizon || r.eta > left || ours.is_some_and(|o| order_eta(g, &o) <= r.eta) {
             continue;
         }
         if rival.map_or(true, |(rq, rr)| (r.eta, q) < (rr.eta, rq)) {
@@ -1093,5 +1120,45 @@ pub fn rival_city_bonus(g: &Game, plan: &Plan, c: CityId) -> i32 {
         // Preparing a lifeboat makes nobody a rival before 100; from 100 on a lifeboat is valued
         // for every lifeboat alike (`ending::city_bonus`, in the campaign).
         Goal::Tower | Goal::Culture | Goal::Altar | Goal::Lifeboat => 0,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The culture a city is counted on at another slider or with its production turned to culture is
+    /// what the rules then give, in a city with the Culture specialty and with a culture modifier too.
+    #[test]
+    fn the_culture_rate_is_the_rules() {
+        let culture = CommerceType::COMMERCE_CULTURE;
+        for (specialty, modifier) in [(false, 0), (true, 0), (false, 50), (true, 50)] {
+            let mut g = crate::testkit::one_landmass_game(4);
+            let (d, p) = (g.d, PlayerId(0));
+            let c = g.player_init_city(p, 5, 5, true, true);
+            g.city_clear_order_queue(c);
+            g.city_set_base_yield_rate(c, YieldType::YIELD_COMMERCE, 60);
+            g.city_set_base_yield_rate(c, YieldType::YIELD_PRODUCTION, 20);
+            if specialty {
+                g.cities[c].specialty = Some(ffh_core::city::specialties::CULTURE);
+            }
+            assert_eq!(g.city_has_specialty(c, ffh_core::city::specialties::CULTURE), specialty);
+            g.cities[c].commerce_rate_modifier[culture.idx()] += modifier;
+            g.city_update_commerces(c);
+            let expected = [(0, false), (40, false), (40, true), (0, true)].map(|(s, pr)| culture_rate(&g, c, s, pr));
+            let rate = |g: &Game| g.city_commerce_rate_times100(c, culture) as i64;
+            let check = |g: &Game, i: usize, s: i32, pr: bool| {
+                assert!((rate(g) - expected[i]).abs() <= 2, "specialty {specialty}, modifier {modifier}, slider {s}, process {pr}: {} for {}", expected[i], rate(g));
+                // And back: the rate without the effort under way.
+                assert!((culture_rate(g, c, 0, false) - expected[0]).abs() <= 2);
+            };
+            check(&g, 0, 0, false);
+            g.player_set_commerce_percent(p, culture, 40);
+            check(&g, 1, 40, false);
+            g.city_push_order(c, OrderType::ORDER_MAINTAIN, d.t::<ProcessType>("PROCESS_CULTURE").i(), -1, false, false, false, true);
+            check(&g, 2, 40, true);
+            g.player_set_commerce_percent(p, culture, 0);
+            check(&g, 3, 0, true);
+        }
     }
 }

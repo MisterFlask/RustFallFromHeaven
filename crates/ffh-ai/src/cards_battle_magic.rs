@@ -12,7 +12,8 @@
 //!   no heal, a Spellsword's spell and a Homunculus's spell by their battle output, Contingency's
 //!   recall for a caster that is hard to replace, its strike for the others).
 //! - **Familiars** ([`turn`]): a familiar binds to the best caster in its stack, joins its group
-//!   when they share a plot, and walks to it otherwise.
+//!   when they share a plot, and leaves its stack to walk to it otherwise; one without a caster walks
+//!   to the nearest that no familiar serves, and binds there.
 
 use std::sync::OnceLock;
 
@@ -57,8 +58,8 @@ pub fn turn(g: &mut Game, v: &crate::view::View) {
 }
 
 /// `p`'s casters (units with magic, not familiars), which a familiar may bind to.
-fn casters(g: &Game, p: PlayerId) -> usize {
-    g.players[p].units.iter().filter(|&&u| !g.unit_is_familiar(u) && g.unit_stat(u, StatType::Magic) > 0 && g.unit_engages_on_land(u)).count()
+fn casters(g: &Game, p: PlayerId) -> impl Iterator<Item = UnitId> + '_ {
+    g.players[p].units.iter().copied().filter(|&u| !g.unit_is_familiar(u) && g.unit_stat(u, StatType::Magic) > 0 && g.unit_engages_on_land(u))
 }
 
 /// How many more units of type `t` `p` wants now (0 when it cannot train it).
@@ -69,7 +70,7 @@ fn wanted(g: &Game, p: PlayerId, t: UnitType, war: bool) -> i32 {
     let limit = d.unit_classes[class].max_player_instances;
     let have = g.player_get_unit_class_count_plus_making(p, class);
     let want = if Some(t) == tt.familiar {
-        (casters(g, p) as i32).min(limit)
+        (casters(g, p).count() as i32).min(limit)
     } else if war {
         limit
     } else {
@@ -140,11 +141,31 @@ fn best_city(g: &Game, p: PlayerId, ok: impl Fn(CityId) -> bool) -> Option<CityI
     g.players[p].cities.iter().copied().filter(|&c| ok(c)).max_by_key(|&c| (g.city_yield_rate(c, YieldType::YIELD_PRODUCTION), std::cmp::Reverse(c)))
 }
 
+/// The caster familiar `f` of `p` without one walks to: the nearest on its land that no other familiar
+/// serves (`served`) and that it has a way to (ties: the lower id).
+fn caster_to_serve(g: &Game, p: PlayerId, f: UnitId, served: &[UnitId]) -> Option<UnitId> {
+    let (here, grp) = (g.unit_plot_opt(f)?, g.units[f].group?);
+    let (x, y) = g.map.xy(here);
+    let mut near: Vec<(i32, UnitId)> = casters(g, p)
+        .filter(|c| !served.contains(c) && !g.unit_is_dead(*c) && !g.unit_is_cargo(*c))
+        .filter_map(|c| g.unit_plot_opt(c).filter(|&q| g.map.plots[q].area == g.map.plots[here].area).map(|q| (c, g.map.xy(q))))
+        .map(|(c, (cx, cy))| (g.plot_distance(x, y, cx, cy), c))
+        .collect();
+    near.sort_unstable();
+    near.into_iter().map(|(_, c)| c).take(8).find(|&c| {
+        let q = g.unit_plot(c);
+        q == here || g.group_find_path(grp, here, q, 0).is_some()
+    })
+}
+
 /// Each familiar of `p`: it binds to the best caster in its stack, joins its caster's group on a
-/// shared plot, and walks to its caster elsewhere.
+/// shared plot, and walks to its caster elsewhere, out of its stack; without a living caster it walks to
+/// one ([`caster_to_serve`]).
 fn familiars(g: &mut Game, p: PlayerId) {
     let tt = types(g.d);
     let (Some(familiar), Some(bind)) = (tt.familiar, tt.bind) else { return };
+    let living = |g: &Game, f: UnitId| g.units[f].summoner.filter(|&c| g.units.contains(c) && !g.unit_is_dead(c));
+    let mut served: Vec<UnitId> = g.players[p].units.iter().filter(|&&f| g.unit_is_familiar(f)).filter_map(|&f| living(g, f)).collect();
     for f in g.players[p].units.clone() {
         if !g.units.contains(f) || g.units[f].unit_type != familiar {
             continue;
@@ -152,16 +173,32 @@ fn familiars(g: &mut Game, p: PlayerId) {
         if g.unit_can_cast(f, bind, false) {
             crate::magic::cast(g, f, bind, "familiar", 0);
         }
-        let Some(c) = g.units[f].summoner.filter(|&c| g.units.contains(c) && !g.unit_is_dead(c)) else { continue };
+        let bound = living(g, f);
+        let Some(c) = bound.or_else(|| caster_to_serve(g, p, f, &served)) else { continue };
+        served.push(c);
         let (Some(fp), Some(cp)) = (g.unit_plot_opt(f), g.unit_plot_opt(c)) else { continue };
         if fp == cp {
             let cg = g.units[c].group;
-            if cg.is_some() && g.units[f].group != cg {
+            if bound.is_some() && cg.is_some() && g.units[f].group != cg {
                 g.unit_join_group(f, cg, false);
             }
-        } else if let Some(fg) = g.units[f].group.filter(|&fg| g.groups.contains(fg) && g.groups[fg].units.len() == 1) {
+        } else if let Some(fg) = g.units[f].group.filter(|&fg| g.groups.contains(fg) && !g.unit_is_cargo(f) && g.unit_can_move(f)) {
+            // (It leaves its stack only for a way it has: with none it marches on with it.)
+            let fg = if g.groups[fg].units.len() == 1 {
+                fg
+            } else if g.group_find_path(fg, fp, cp, 0).is_some() {
+                g.unit_join_group(f, None, true);
+                let Some(own) = g.units[f].group else { continue };
+                own
+            } else {
+                continue;
+            };
             if g.group_ready_to_move(fg, false) {
                 crate::units::move_to(g, fg, cp, 0);
+                // (Bound at once where it came to a caster, who may move on this turn.)
+                if g.units.contains(f) && g.unit_plot_opt(f) == Some(cp) && g.unit_can_cast(f, bind, false) {
+                    crate::magic::cast(g, f, bind, "familiar", 0);
+                }
             }
         }
     }
@@ -224,4 +261,68 @@ pub fn promotion_value(g: &Game, u: UnitId, promo: PromotionType, v: i32) -> i32
         value += if precious { 50 } else { 90 };
     }
     value.max(1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const US: PlayerId = PlayerId(0);
+
+    fn unit(g: &mut Game, name: &str, x: i32) -> UnitId {
+        g.player_init_unit(US, g.d.t::<UnitType>(name), x, 5, Some(UnitAIType::UNITAI_ATTACK), None)
+    }
+
+    /// Our turns, familiars alone: the moves come back.
+    fn turns(g: &mut Game, n: usize) {
+        for _ in 0..n {
+            for u in g.players[US].units.clone() {
+                g.units[u].moves = 0;
+                g.units[u].has_casted = false;
+            }
+            for grp in g.players[US].groups.clone() {
+                g.group_clear_mission_queue(grp);
+                g.group_set_activity_type(grp, ActivityType::ACTIVITY_AWAKE);
+            }
+            familiars(g, US);
+        }
+    }
+
+    fn game() -> Game {
+        let mut g = crate::testkit::one_landmass_game(4);
+        g.players[US].turn_active = true;
+        g
+    }
+
+    /// Familiars walk to the mages no other serves, one each, and bind there.
+    #[test]
+    fn familiars_walk_to_casters_of_their_own() {
+        let mut g = game();
+        let familiars = [unit(&mut g, "UNIT_FAMILIAR", 9), unit(&mut g, "UNIT_FAMILIAR", 9)];
+        let mages = [unit(&mut g, "UNIT_MAGE", 6), unit(&mut g, "UNIT_MAGE", 13)];
+        turns(&mut g, 5);
+        let mut served: Vec<UnitId> = familiars.iter().filter_map(|&f| g.units[f].summoner).collect();
+        served.sort();
+        assert_eq!(served, mages);
+        turns(&mut g, 1);
+        for f in familiars {
+            assert_eq!(g.units[f].group, g.units[g.units[f].summoner.unwrap()].group);
+        }
+    }
+
+    /// A bound familiar leaves the stack it stands in for its caster elsewhere.
+    #[test]
+    fn a_bound_familiar_leaves_another_stack_for_its_caster() {
+        let mut g = game();
+        let (f, mage, axe) = (unit(&mut g, "UNIT_FAMILIAR", 9), unit(&mut g, "UNIT_MAGE", 9), unit(&mut g, "UNIT_AXEMAN", 9));
+        turns(&mut g, 1);
+        assert_eq!(g.units[f].summoner, Some(mage));
+        g.unit_join_group(mage, None, true);
+        g.unit_set_xy(mage, 6, 5, false);
+        let stack = g.units[axe].group;
+        g.unit_join_group(f, stack, true);
+        turns(&mut g, 4);
+        assert_eq!((g.units[f].x, g.units[axe].x), (6, 9));
+        assert_eq!(g.units[f].group, g.units[mage].group);
+    }
 }

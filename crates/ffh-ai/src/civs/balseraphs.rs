@@ -15,7 +15,8 @@
 //!   gets 3 turns of +1 happiness (`TEMP_HAPPY`); half the time the unit dies, else it gains 1-6
 //!   experience (a slave becomes a Warrior). [`arena`] stages one in a city with an unhappy
 //!   citizen and no games running, with a slave if one is there, else the cheapest melee or recon
-//!   unit the garrison can spare (tier 1: arena fodder an expert would gamble).
+//!   unit the garrison can spare (tier 1: arena fodder an expert would gamble; never a hero or a unit
+//!   of a limited class: Loki is tier 1 too).
 //! - **Freak Show** (+1 happiness, +2 culture, an artist's great-person point): cities cannot build
 //!   it, a Freak gives its life for it ([`freak_show`]). At peace [`show_freak`] trains a Freak in
 //!   a city without one, a city at a time.
@@ -160,7 +161,8 @@ fn loki(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
 }
 
 /// Arena Battle in each Arena city with an unhappy citizen and no games running (see the module
-/// doc): a slave first, else a tier-1 melee or recon unit the garrison can spare.
+/// doc): a slave first, else a tier-1 melee or recon unit, no hero or limited one, the garrison can
+/// spare.
 fn arena(g: &mut Game, v: &View) {
     let d = g.d;
     let p = v.p;
@@ -183,7 +185,7 @@ fn arena(g: &mut Game, v: &View) {
             .filter(|&u| g.unit_can_cast(u, spell, false))
             .filter(|&u| {
                 let info = &d.units[g.units[u].unit_type];
-                info.unit_class_type == slave || (info.tier <= 1 && (spare || !g.unit_can_defend(u, Some(plot))))
+                info.unit_class_type == slave || (info.tier <= 1 && !super::hero_or_limited(d, info) && (spare || !g.unit_can_defend(u, Some(plot))))
             })
             .min_by_key(|&u| (d.units[g.units[u].unit_type].unit_class_type != slave, d.units[g.units[u].unit_type].production_cost, u));
         let Some(u) = pick else { continue };
@@ -349,5 +351,29 @@ mod tests {
         let v = View::new(&g, us);
         arena(&mut g, &v);
         assert!(g.cities[c].happiness_timer > 0, "the arena's games");
+    }
+
+    /// Loki, of the lowest tier too, is no fodder for the games: a Warrior goes, or nobody.
+    #[test]
+    fn loki_does_not_fight_in_the_arena() {
+        let d = ffh_data::global();
+        let mut g = one_landmass_game_with(9, &["CIVILIZATION_BALSERAPHS", "CIVILIZATION_MALAKIM"]);
+        let us = PlayerId(0);
+        g.player_found(us, 4, 5);
+        let c = g.players[us].cities[0];
+        g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_ARENA"), 1);
+        g.city_set_population(c, 14);
+        for _ in 0..4 {
+            g.player_init_unit(us, d.t::<UnitType>("UNIT_ARCHER"), 4, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        }
+        let loki = g.player_init_unit(us, d.t::<UnitType>("UNIT_LOKI"), 4, 5, None, None);
+        let spell = d.t::<SpellType>("SPELL_ARENA_BATTLE");
+        assert!(g.unit_can_cast(loki, spell, false), "the rules let him");
+        let v = View::new(&g, us);
+        arena(&mut g, &v);
+        assert_eq!(g.cities[c].happiness_timer, 0);
+        g.player_init_unit(us, d.t::<UnitType>("UNIT_WARRIOR"), 4, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        arena(&mut g, &v);
+        assert!(g.cities[c].happiness_timer > 0 && g.units.contains(loki) && !g.units[loki].has_casted);
     }
 }

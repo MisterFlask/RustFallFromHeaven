@@ -46,10 +46,18 @@ pub fn holds_capital(g: &Game, team: TeamId, enemy: TeamId) -> bool {
     g.team_capitulation_bar(enemy, team).is_none() && g.team_capital_hold(enemy, team).is_some_and(|h| h.city.is_some())
 }
 
-/// Would `team` rather take the last cities of `enemy` than its capitulation: two or fewer, and it can
-/// (`diplomacy::press_conquest`)?
-fn conquers_instead(g: &Game, team: TeamId, enemy: TeamId) -> bool {
-    g.teams[enemy].num_cities <= 2 && crate::diplomacy::press_conquest(g, team, enemy)
+/// The turns past the day a capitulation fell due in which we would rather take the loser's last cities
+/// whether or not an army is on its way ([`conquers_instead`]).
+const CONQUEST_GRACE: i32 = 10;
+
+/// Would `p` rather take the last cities of `enemy` than its capitulation: two or fewer, it can
+/// (`diplomacy::press_conquest`), and it is soon: [`CONQUEST_GRACE`] turns past the day the capitulation
+/// fell due, longer only while an operation against them is under way?
+fn conquers_instead(g: &Game, p: PlayerId, enemy: TeamId) -> bool {
+    let team = g.players[p].team;
+    g.teams[enemy].num_cities <= 2
+        && crate::diplomacy::press_conquest(g, team, enemy)
+        && (g.team_capital_hold(enemy, team).is_none_or(|h| h.turns - h.need < CONQUEST_GRACE) || crate::campaign::under_way(g, p, enemy).is_some())
 }
 
 /// Demands every capitulation due to `p`'s team (`ffh_core::capitulation`; once per turn, before the
@@ -63,7 +71,7 @@ pub fn demand(g: &mut Game, p: PlayerId) {
     let due: Vec<TeamId> = g.civ_team_ids().filter(|&e| g.team_capitulation_due(e, team)).collect();
     for e in due {
         let Some(loser) = team_leader(g, e) else { continue };
-        let take = !conquers_instead(g, team, e);
+        let take = !conquers_instead(g, p, e);
         g.tel_decision(p, "capitulation", if take { "demanded" } else { "conquer_instead" }, "capital_held", e.0 as i64, String::new);
         if take {
             crate::trace!(g, p, "demands the capitulation of team {:?}", e);
@@ -114,7 +122,7 @@ pub fn accept_master(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeDa
                 break;
             }
         }
-    } else if conquers_instead(g, team, them) {
+    } else if conquers_instead(g, p, them) {
         yes = false;
         why = "conquer_instead";
     }
@@ -281,9 +289,20 @@ mod tests {
         assert!(crate::diplomacy::press_conquest(&g, ts, tw));
         demand(&mut g, strong);
         assert!(g.at_war(ts, tw));
-        g.players[strong].power = 150;
-        demand(&mut g, strong);
-        assert!(g.teams[tw].vassal[ts] && g.teams[tw].capitulated && !g.at_war(ts, tw));
+        // Not for ever: with no army on its way, the capitulation is taken some turns later; nor by a
+        // captor that cannot take them.
+        for (power, held) in [(600, need + CONQUEST_GRACE), (150, need)] {
+            let mut g = crate::testkit::copy_of(&g);
+            g.players[strong].power = power;
+            if power == 600 {
+                g.teams[tw].war_capitals.0[0].held = held - 1;
+                demand(&mut g, strong);
+                assert!(g.at_war(ts, tw), "a turn short of the grace");
+            }
+            g.teams[tw].war_capitals.0[0].held = held;
+            demand(&mut g, strong);
+            assert!(g.teams[tw].vassal[ts] && g.teams[tw].capitulated && !g.at_war(ts, tw));
+        }
     }
 
     /// Seven cities of player 0 (the first its capital), each making 15 hammers, on one landmass,

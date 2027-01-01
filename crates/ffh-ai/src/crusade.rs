@@ -14,9 +14,12 @@
 //!   shortfall still costs, kept as separate terms ([`LendValue`]) so they can be tuned and
 //!   traced. It lends in increments while the next adds value, keeping a home-defence floor;
 //!   pledging the best amount or refusing outright, whichever costs less, falls out of the same
-//!   maximum (refusing is the value at 0). Pledged units are delivered on its turns
-//!   ([`deliver`]): army units, strongest first, the last one the weakest that covers the rest;
-//!   garrisons and a home-defence floor are kept.
+//!   maximum (refusing is the value at 0). Refusing a council costs what the rules make of it: the
+//!   work of the citizens its defiance anger idles ([`refusal_anger`]) and the loyal membership. How
+//!   a member votes on the resolution that would make the call reads the same value
+//!   ([`council_answer`]). Pledged units are delivered on its turns ([`deliver`]): army units,
+//!   strongest first, the last one the weakest that covers the rest; garrisons and a home-defence
+//!   floor are kept.
 //! - **Draft**: cities near our own are worth more; one on another landmass, or more than twice
 //!   [`FAR_CITY`] plots from our cities, is more burden than prize and left for wealth.
 //! - **Loans**: a lender accepts when payment plus goal value beat losses and risk, and counters
@@ -43,12 +46,18 @@ const LOSS_PERCENT: i64 = 50;
 const PEACE_RISK_PERCENT: i64 = 50;
 /// Share of our strength always kept home (more when the target borders us).
 const HOME_FLOOR_PERCENT: i64 = 35;
+/// Gold a hammer is worth here (the army's cost, a citizen's work).
+const GOLD_PER_HAMMER: i64 = 2;
+/// Gold value of the loyal membership of a council, which a refused call loses and a call met
+/// gives back.
+const MEMBERSHIP_GOLD: i64 = 150;
 
 // ----------------------------------------------------------------------------
 // Valuation
 // ----------------------------------------------------------------------------
 
-/// Gold value of one strength point of `p`'s army (production cost per strength, x2 for gold).
+/// Gold value, in hundredths, of one strength point of `p`'s army (production cost per strength, at
+/// [`GOLD_PER_HAMMER`]).
 fn gold_per_strength_x100(g: &Game, p: PlayerId) -> i64 {
     let (mut cost, mut strength) = (0i64, 0i64);
     for &u in &g.players[p].units {
@@ -60,7 +69,7 @@ fn gold_per_strength_x100(g: &Game, p: PlayerId) -> i64 {
     if strength <= 0 {
         return 30; // (no army: 0.3 gold a strength point, 30 a strength-1 unit)
     }
-    (cost * 2 * 100 / strength).max(10)
+    (cost * GOLD_PER_HAMMER * 100 / strength).max(10)
 }
 
 /// Military strength of team `t` (its alive players' lendable strength, which is every combat
@@ -99,7 +108,56 @@ impl LendValue {
     }
 }
 
-/// What `p` knows about crusade `idx` for valuing its share.
+/// What the defiance anger of one more refused call of council `vs` would cost `p`, in gold. Each city
+/// the council angers gets the rules' timer of anger (`city_change_defy_resolution_anger_timer`), on top of
+/// what is left of a running one after `wait` turns (when the call is settled) and of those of the calls
+/// `p` has refused and that are not settled yet: every length begun is another
+/// `defy_resolution_pop_anger` of unhappiness. Over the turns it lasts, the citizens it angers that were
+/// content (none while the city's happiness covers it) at what one works
+/// (`valuation::citizen_points`).
+pub(crate) fn refusal_anger(g: &Game, p: PlayerId, vs: VoteSourceType, wait: i32) -> i64 {
+    let hammer = crate::valuation::BUILDING_YIELD_WEIGHTS[YieldType::YIELD_PRODUCTION.idx()] as i64 * 10;
+    let step = g.d.defines.defy_resolution_pop_anger;
+    let angered = |vs: VoteSourceType, c: CityId| g.vote_source_religions[vs].is_none_or(|r| g.cities[c].has_religion[r]);
+    // The councils whose refusal is not settled yet.
+    let pending: Vec<VoteSourceType> = g
+        .crusades
+        .iter()
+        .filter(|c| c.calls.iter().any(|x| x.player == p && !x.settled && x.answer == Some(Pledge::Refuse)))
+        .filter_map(|c| match c.kind {
+            CrusadeKind::Council(s) => Some(s),
+            _ => None,
+        })
+        .collect();
+    let mut points = 0i64;
+    for &c in &g.players[p].cities {
+        if g.city_is_no_unhappiness(c) || !angered(vs, c) {
+            continue;
+        }
+        let length = g.city_flat_defy_resolution_anger_length(c).max(1);
+        let begun = |timer: i32| (timer.max(0) + length - 1) / length;
+        let timer = g.cities[c].defy_resolution_anger_timer;
+        let before = (timer - wait.max(0)).max(0) + length * pending.iter().filter(|&&s| angered(s, c)).count() as i32;
+        let (base, happy, pop) = (g.city_unhappy_level(c, 0) - begun(timer) * step, g.city_happy_level(c), g.cities[c].population);
+        let angry = |lengths: i32| (base + lengths * step - happy).clamp(0, pop) as i64;
+        let turns: i64 = (0..before + length).map(|t| angry(begun(before + length - t)) - angry(begun(before - t))).sum();
+        points += turns * crate::valuation::citizen_points(g, c, false) as i64;
+    }
+    points * GOLD_PER_HAMMER / hammer
+}
+
+/// A call to a crusade, made ([`call_of`]) or expected ([`council_answer`]).
+struct CallTerms {
+    target: TeamId,
+    obligation: i32,
+    /// Strength the other participants are expected to bring.
+    others: i64,
+    /// The council that calls, when one does, and the turns until the call is settled.
+    council: Option<(VoteSourceType, i32)>,
+    draft: bool,
+}
+
+/// What `p` knows about a crusade it is called to, for valuing its share.
 struct Outlook {
     /// Strength the other participants are expected to bring.
     others: i64,
@@ -109,8 +167,11 @@ struct Outlook {
     /// Value of the target's defeat for `p`'s own goals.
     goal: i64,
     obligation: i64,
-    /// Full standing lost by refusing.
-    refusal: i64,
+    /// The defiance anger of a full refusal ([`refusal_anger`]); a shortfall gives its share.
+    anger: i64,
+    /// What a refusal loses of the council's membership, and what falling short does (a member out of
+    /// favour is not taken back).
+    membership: (i64, i64),
     gold_per_strength: i64,
     /// Homeland exposure per strength lent (gold per strength point x100).
     risk_per_strength: i64,
@@ -119,11 +180,9 @@ struct Outlook {
     draft: bool,
 }
 
-fn outlook(g: &Game, p: PlayerId, idx: usize) -> Outlook {
+/// The terms on which `p` is called to crusade `idx`.
+fn call_of(g: &Game, p: PlayerId, idx: usize) -> CallTerms {
     let c = &g.crusades[idx];
-    let target = c.target;
-    let team = g.players[p].team;
-    let obligation = c.calls.iter().find(|x| x.player == p).map_or(0, |x| x.obligation) as i64;
     let others: i64 = c
         .calls
         .iter()
@@ -135,6 +194,22 @@ fn outlook(g: &Game, p: PlayerId, idx: usize) -> Outlook {
         })
         .sum::<i64>()
         + c.lenders.iter().filter(|l| l.player != p).map(|l| l.delivered as i64).sum::<i64>();
+    CallTerms {
+        target: c.target,
+        obligation: c.calls.iter().find(|x| x.player == p).map_or(0, |x| x.obligation),
+        others,
+        council: match c.kind {
+            CrusadeKind::Council(vs) => Some((vs, c.deadline_turn - g.game_turn())),
+            _ => None,
+        },
+        draft: !matches!(c.kind, CrusadeKind::Loan { .. }),
+    }
+}
+
+fn outlook(g: &Game, p: PlayerId, call: &CallTerms, plan: &crate::victory::Plan) -> Outlook {
+    let target = call.target;
+    let team = g.players[p].team;
+    let (obligation, others) = (call.obligation as i64, call.others);
     let target_strength = team_strength(g, target).max(1);
     let cities: Vec<CityId> = g.player_ids().filter(|&q| g.players[q].alive && g.players[q].team == target).flat_map(|q| g.players[q].cities.clone()).collect();
     let city_values: i64 = cities.iter().map(|&x| g.crusade_city_value(x) as i64).sum();
@@ -146,7 +221,6 @@ fn outlook(g: &Game, p: PlayerId, idx: usize) -> Outlook {
     if g.at_war(team, target) {
         goal += 150; // we fight it anyway: a second army helps
     }
-    let plan = crate::victory::plan(g, p);
     if plan.rival.is_some_and(|(r, _)| g.players[r].team == target) {
         goal += 300; // the rival for our victory
     }
@@ -155,9 +229,9 @@ fn outlook(g: &Game, p: PlayerId, idx: usize) -> Outlook {
             goal += 100;
         }
     }
-    let refusal = match c.kind {
-        CrusadeKind::Council(_) => 150 + 40 * g.players[p].cities.len() as i64,
-        _ => 0,
+    let (anger, membership) = match call.council {
+        Some((vs, wait)) => (refusal_anger(g, p, vs, wait), (MEMBERSHIP_GOLD, if g.players[p].loyal_member[vs] { 0 } else { MEMBERSHIP_GOLD })),
+        None => (0, (0, 0)),
     };
     let our_strength = g.crusade_military_strength(p) as i64;
     let gps = gold_per_strength_x100(g, p);
@@ -172,12 +246,13 @@ fn outlook(g: &Game, p: PlayerId, idx: usize) -> Outlook {
         pool,
         goal,
         obligation,
-        refusal,
+        anger,
+        membership,
         gold_per_strength: gps,
         risk_per_strength,
         our_strength,
         at_war: g.at_war(team, target),
-        draft: !matches!(c.kind, CrusadeKind::Loan { .. }),
+        draft: call.draft,
     }
 }
 
@@ -187,7 +262,13 @@ fn lend_value(o: &Outlook, s: i64) -> LendValue {
     let goal = if o.obligation > 0 { o.goal * s.min(o.obligation) / o.obligation } else if s > 0 { o.goal / 2 } else { 0 };
     let losses = s * LOSS_PERCENT / 100 * o.gold_per_strength / 100;
     let risk = s * o.risk_per_strength / 100 + if s > 0 && !o.at_war { o.risk_per_strength * o.our_strength / 1000 } else { 0 };
-    let standing = if o.obligation > 0 { o.refusal * (o.obligation - s).max(0) / o.obligation } else if s == 0 { o.refusal } else { 0 };
+    let standing = if s == 0 {
+        o.anger + o.membership.0
+    } else if s < o.obligation {
+        o.anger * (o.obligation - s) / o.obligation + o.membership.1
+    } else {
+        0
+    };
     LendValue { spoils, goal, losses, risk, standing }
 }
 
@@ -202,26 +283,59 @@ pub fn pledge(g: &Game, p: PlayerId, id: CrusadeId) -> Option<Pledge> {
     if g.crusade_can_lend(id, p).is_err() {
         return Some(Pledge::Refuse);
     }
-    let o = outlook(g, p, idx);
+    let o = outlook(g, p, &call_of(g, p, idx), &crate::victory::plan(g, p));
     let max = lendable_strength(g, p);
+    let (_, best) = best_pledge(&o, max);
+    crate::trace!(g, p, "crusade {} pledge: obligation {} lendable {} best {} ({:?})", id.0, o.obligation, max, best, lend_value(&o, best));
+    if best == 0 {
+        Some(Pledge::Refuse)
+    } else {
+        Some(Pledge::Strength(best as i32))
+    }
+}
+
+/// The best strength to lend of at most `max`, with its value (0: refuse).
+fn best_pledge(o: &Outlook, max: i64) -> (i64, i64) {
     let step = (o.obligation / 4).max(100).max(max / 8);
-    let mut best = (lend_value(&o, 0).total(), 0i64);
+    let mut best = (lend_value(o, 0).total(), 0i64);
     let mut s = 0;
     // Increments while the next one adds value (the value is not concave in general: keep the
     // best seen up to the floor).
     while s + step <= max {
         s += step;
-        let v = lend_value(&o, s).total();
+        let v = lend_value(o, s).total();
         if v > best.0 {
             best = (v, s);
         }
     }
-    crate::trace!(g, p, "crusade {} pledge: obligation {} lendable {} best {} ({:?})", id.0, o.obligation, max, best.1, lend_value(&o, best.1));
-    if best.1 == 0 {
-        Some(Pledge::Refuse)
-    } else {
-        Some(Pledge::Strength(best.1 as i32))
+    // What the call asks, to the point: the steps pass it by, and a little short of it is no
+    // call met.
+    if (1..=max).contains(&o.obligation) {
+        let v = lend_value(o, o.obligation).total();
+        if v >= best.0 {
+            best = (v, o.obligation);
+        }
     }
+    best
+}
+
+/// How `p` would answer a call of council `vs` against `target`, were the war resolution passed now: the
+/// value of its best answer (gold; losses are negative) and whether that is a refusal. `None` when it would
+/// not be called.
+pub(crate) fn council_answer(g: &Game, p: PlayerId, vs: VoteSourceType, target: TeamId, plan: &crate::victory::Plan) -> Option<(i64, bool)> {
+    let called = g.crusade_council_called(vs, target);
+    if !called.contains(&p) {
+        return None;
+    }
+    let call = CallTerms {
+        target,
+        obligation: g.crusade_obligation(p, target),
+        others: called.iter().filter(|&&q| q != p).map(|&q| g.crusade_obligation(q, target) as i64 / 2).sum(),
+        council: Some((vs, ffh_core::crusade::speed_turns(g, g.crusade_rules().pledge_deadline))),
+        draft: true,
+    };
+    let (value, best) = best_pledge(&outlook(g, p, &call, plan), lendable_strength(g, p));
+    Some((value, best == 0))
 }
 
 // ----------------------------------------------------------------------------
@@ -229,8 +343,8 @@ pub fn pledge(g: &Game, p: PlayerId, id: CrusadeId) -> Option<Pledge> {
 // ----------------------------------------------------------------------------
 
 /// `p`'s units it can lend without baring its cities: lendable units except one defender per
-/// city (two in the capital and in cities the target borders), city-defense units in cities,
-/// casters and units in danger of being cut off.
+/// city (two in the capital), city-defense units, casters, and what the home-defence floor
+/// ([`HOME_FLOOR_PERCENT`]) still lacks.
 pub fn spare_units(g: &Game, p: PlayerId) -> Vec<UnitId> {
     let mut keep_in_city: std::collections::BTreeMap<PlotIdx, i32> = std::collections::BTreeMap::new();
     for &c in &g.players[p].cities {
@@ -697,8 +811,8 @@ fn merge_stacks(g: &mut Game, p: PlayerId) {
     }
 }
 
-/// The Host's whole turn.
-pub fn host_turn(g: &mut Game, p: PlayerId) {
+/// The Host's whole turn (`first_call`: as `Ai::play_turn` tells the first call of the turn).
+pub fn host_turn(g: &mut Game, p: PlayerId, first_call: bool) {
     let Some(idx) = g.crusade_of_host(p) else { return };
     let id = g.crusades[idx].id;
     let rules = g.crusade_rules().clone();
@@ -710,7 +824,6 @@ pub fn host_turn(g: &mut Game, p: PlayerId) {
     }
     // The state machine moves once a turn, on the first call (the rules call again while units
     // still move).
-    let first_call = !units.iter().any(|&u| g.unit_has_moved(u));
     merge_stacks(g, p);
     let v = View::new(g, p);
 
@@ -1046,5 +1159,133 @@ mod tests {
         assert_eq!(g.units[us[2]].group, Some(grp), "one stack");
         assert_ne!(g.units[us[0]].group, Some(grp), "without the Held unit");
         assert!(g.group_can_all_move(grp));
+    }
+
+    /// A call met to the point is always among the answers weighed, though no step of the search lands on it
+    /// (seed 21: 9627 owed of 25064 lendable, 9399 pledged).
+    #[test]
+    fn the_obligation_itself_is_weighed() {
+        let o = Outlook { others: 0, pool: 0, goal: 0, obligation: 9627, anger: 5000, membership: (150, 0), gold_per_strength: 30, risk_per_strength: 0, our_strength: 40_000, at_war: true, draft: true };
+        assert_eq!(best_pledge(&o, 25_064).1, 9627);
+        assert!(best_pledge(&o, 9000).1 < 9627, "no more than it has");
+        // With nothing lost by refusing, refused.
+        assert_eq!(best_pledge(&Outlook { anger: 0, membership: (0, 0), ..o }, 25_064).1, 0);
+    }
+
+    /// Three civilizations, the first two members of the Overcouncil: us with `n` cities of eight citizens at
+    /// their happiness cap and `axes` axemen at home, a fellow member, and a target far away. All met.
+    fn council_of(n: i32, axes: i32) -> (Game, PlayerId, TeamId, VoteSourceType) {
+        let mut g = crate::testkit::one_landmass_game_of(37, 3);
+        let d = g.d;
+        let (us, fellow, them) = (PlayerId(0), PlayerId(1), PlayerId(2));
+        for i in 0..n {
+            let c = g.player_init_city(us, 2 + 2 * (i % 5), 3 + 2 * (i / 5), true, true);
+            g.city_set_population(c, 8);
+        }
+        g.player_init_city(fellow, 13, 8, true, true);
+        for y in [3, 6] {
+            g.player_init_city(them, 17, y, true, true);
+        }
+        let vs = d.t::<VoteSourceType>("DIPLOVOTE_OVERCOUNCIL");
+        let civic = d.vote_sources[vs].civic.expect("the council's civic");
+        for p in [us, fellow] {
+            g.player_set_civics(p, d.civics[civic].civic_option_type.expect("its option"), Some(civic));
+            g.player_set_loyal_member(p, vs, true);
+        }
+        for (a, b) in [(us, fellow), (us, them), (fellow, them)] {
+            g.team_meet(g.players[a].team, g.players[b].team, false);
+        }
+        let axe = d.t::<UnitType>("UNIT_AXEMAN");
+        for (p, count) in [(us, axes), (them, 10)] {
+            let (x, y) = g.map.xy(g.city_plot(g.players[p].cities[0]));
+            for _ in 0..count {
+                g.player_init_unit(p, axe, x, y, Some(UnitAIType::UNITAI_ATTACK), None);
+            }
+        }
+        happy_room(&mut g, us, 0);
+        let target = g.players[them].team;
+        (g, us, target, vs)
+    }
+
+    /// Every city of `p` has `room` more happiness than unhappiness.
+    fn happy_room(g: &mut Game, p: PlayerId, room: i32) {
+        for c in g.players[p].cities.clone() {
+            for _ in 0..3 {
+                g.cities[c].extra_happiness += room - (g.city_happy_level(c) - g.city_unhappy_level(c, 0));
+            }
+            assert_eq!(g.city_happy_level(c) - g.city_unhappy_level(c, 0), room);
+        }
+    }
+
+    /// Refusing a council costs the work of the citizens its anger idles: an empire at its happiness cap
+    /// meets the call, one with happiness to spare refuses it; a call refused before makes the next dearer.
+    #[test]
+    fn a_refusal_costs_the_work_of_the_citizens_it_angers() {
+        let (mut g, us, target, vs) = council_of(15, 100);
+        let answer = |g: &Game| {
+            let mut g = crate::testkit::copy_of(g);
+            let id = g.crusade_call_council(vs, target).expect("a crusade");
+            let call = g.crusade(id).unwrap().calls.iter().find(|x| x.player == us).unwrap().clone();
+            (call.answer.expect("the AI answers at once"), call.obligation)
+        };
+        let (a, owed) = answer(&g);
+        assert!(matches!(a, Pledge::Strength(s) if s >= owed), "{a:?} of {owed}");
+        let price = refusal_anger(&g, us, vs, 0);
+        // A running timer: the two stack.
+        let c = g.players[us].cities[0];
+        let length = g.city_flat_defy_resolution_anger_length(c);
+        let mut angry = crate::testkit::copy_of(&g);
+        happy_room(&mut angry, us, 5);
+        assert_eq!(refusal_anger(&angry, us, vs, 0), 0, "room for one refusal");
+        for c in angry.players[us].cities.clone() {
+            angry.cities[c].defy_resolution_anger_timer = length;
+        }
+        assert!(refusal_anger(&angry, us, vs, 0) > 0, "not for two");
+        assert_eq!(refusal_anger(&angry, us, vs, length), 0, "over by the time the call is settled");
+        // A refusal not settled yet counts as the timer it will be.
+        let mut refused = crate::testkit::copy_of(&g);
+        happy_room(&mut refused, us, 5);
+        let id = refused.crusade_call_council(vs, target).expect("a crusade");
+        let i = refused.crusade_index(id).unwrap();
+        let k = refused.crusades[i].calls.iter().position(|x| x.player == us).unwrap();
+        refused.crusades[i].calls[k].answer = Some(Pledge::Strength(1));
+        assert_eq!(refusal_anger(&refused, us, vs, 0), 0);
+        refused.crusades[i].calls[k].answer = Some(Pledge::Refuse);
+        assert!(refusal_anger(&refused, us, vs, 0) > 0);
+        // Happiness to spare everywhere: only the membership is lost.
+        happy_room(&mut g, us, 20);
+        assert!(price > 0 && refusal_anger(&g, us, vs, 0) == 0);
+        assert_eq!(answer(&g).0, Pledge::Refuse);
+    }
+
+    /// A member wants no crusade it would refuse to join, nor one that costs it more than the war is worth;
+    /// one it gains by it votes for. It never defies the council over the price.
+    #[test]
+    fn a_war_resolution_is_worth_its_call_less_our_answer() {
+        let (mut g, us, target, vs) = council_of(3, 120);
+        let d = g.d;
+        let team = g.players[us].team;
+        g.team_declare_war(team, target, true, None);
+        let leader = g.team_get_leader_id(target).unwrap();
+        let vote = d.votes.keys().find(|&v| d.votes[v].force_war).expect("the war resolution");
+        let data = ffh_core::structs::VoteSelectionSubData { vote, player: Some(leader), city: None, other_player: None, text: String::new() };
+        let worth = |g: &Game| crate::council::value(g, &crate::council::seen(g, us), &data, vs);
+        let mine = |g: &Game| council_answer(g, us, vs, target, &crate::victory::plan(g, us)).expect("a member is called");
+        // Happiness to spare: it would refuse, and keep its army.
+        happy_room(&mut g, us, 20);
+        assert!(mine(&g).1, "{:?}", mine(&g));
+        assert!(worth(&g) < 0);
+        // At the cap it would pay rather than refuse: dear all the same.
+        happy_room(&mut g, us, 0);
+        let (gold, refuses) = mine(&g);
+        assert!(!refuses && gold < -200, "{gold}");
+        assert!((-100..0).contains(&worth(&g)), "{}", worth(&g));
+        // Rich cities to share out: worth it.
+        for c in g.players[leader].cities.clone() {
+            g.city_set_population(c, 200);
+        }
+        let (gold, refuses) = mine(&g);
+        assert!(!refuses && gold > 0, "{gold}");
+        assert_eq!(worth(&g), 200);
     }
 }

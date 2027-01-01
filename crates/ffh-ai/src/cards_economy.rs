@@ -131,10 +131,7 @@ fn post_site_value(g: &Game, p: PlayerId, site: PlotIdx) -> i32 {
             if q == site {
                 continue;
             }
-            let Some(b) = pl.bonus_type else { continue };
-            if d.bonuses[b].tech_reveal.is_some_and(|t| !g.team_is_has_tech(team, Some(t))) {
-                continue;
-            }
+            let Some(b) = g.plot_get_bonus_type(q, Some(team)) else { continue };
             if crate::mana::is_mana(d, b) || d.bonuses[b].base.type_ == "BONUS_MANA" {
                 v += if g.player_has_bonus(p, b) || crate::mana::outlawed(g, p, b) { 100 } else { 300 };
             } else if improvable(g, p, q, b).is_some() {
@@ -250,7 +247,7 @@ fn trading_posts(g: &mut Game, v: &View) {
             if q == site {
                 continue;
             }
-            let Some(b) = g.map.plots[q].bonus_type else { continue };
+            let Some(b) = g.plot_get_bonus_type(q, Some(team)) else { continue };
             if g.player_has_bonus(p, b) {
                 continue;
             }
@@ -572,5 +569,47 @@ mod tests {
         assert!(g.map.plots[corn].owner.is_none());
         assert!(post_site_value(&g, p, g.map.plot_xy(11, 5).unwrap()) >= 100);
         assert_eq!(post_site_value(&g, p, corn), 0);
+    }
+
+    /// Iron nobody knows of yet makes no Trading Post site, and a worker is not sent to mine it.
+    #[test]
+    fn a_trading_post_knows_no_hidden_resource() {
+        let mut g = crate::testkit::one_landmass_game_with(35, &["CIVILIZATION_BANNOR"]);
+        let (d, p) = (g.d, PlayerId(0));
+        g.player_init_city(p, 4, 5, true, true);
+        let team = g.players[p].team;
+        for t in ["TECH_MINING", "TECH_CRAFTING"] {
+            g.team_set_has_tech(team, d.t::<TechType>(t), true, Some(p), false, false);
+        }
+        let (iron, site) = (g.map.plot_xy(10, 5).unwrap(), g.map.plot_xy(11, 5).unwrap());
+        g.plot_set_plot_type(iron, PlotType::PLOT_HILLS, false);
+        let metal = d.t::<BonusType>("BONUS_IRON");
+        g.plot_set_bonus_type(iron, Some(metal));
+        assert!(g.plot_get_bonus_type(iron, Some(team)).is_none());
+        assert_eq!(post_site_value(&g, p, site), 0);
+        // A unique feature makes it a site all the same: the worker mines the iron once it is known.
+        g.team_set_has_tech(team, d.t::<TechType>("TECH_CARD_TRADING_POST"), true, Some(p), false, false);
+        let feature = d.improvements.keys().find(|&i| d.improvements[i].unique).unwrap();
+        let q = g.map.plot_xy(12, 5).unwrap();
+        g.map.plots[q].improvement_type = Some(feature);
+        g.players[p].turn_active = true;
+        while g.game_turn() % 10 != 0 {
+            g.set_game_turn(g.game_turn() + 1);
+        }
+        for known in [false, true] {
+            let mut g = g.scratch_copy();
+            if known {
+                g.team_set_has_tech(team, d.bonuses[metal].tech_reveal.unwrap(), true, Some(p), false, false);
+            }
+            assert!(post_site_value(&g, p, site) > 0);
+            let workers: Vec<UnitId> = (0..4).map(|_| g.player_init_unit(p, d.t::<UnitType>("UNIT_WORKER"), 4, 5, Some(UnitAIType::UNITAI_WORKER), None)).collect();
+            let mut v = View::new(&g, p);
+            v.analyze(&g);
+            trading_posts(&mut g, &v);
+            let sent: Vec<UnitId> = workers.into_iter().filter(|&u| g.units[u].x > 4).collect();
+            assert!(!sent.is_empty(), "a worker sets out");
+            let mines = sent.iter().any(|&u| g.groups[g.units[u].group.unwrap()].mission_queue.iter().any(|m| m.mission_type == MissionType::MISSION_MOVE_TO && (m.data1, m.data2) == (10, 5)));
+            assert_eq!(mines, known);
+        }
     }
 }

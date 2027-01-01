@@ -70,7 +70,8 @@ fn defenders(g: &Game, p: PlayerId, plot: PlotIdx) -> Vec<UnitId> {
         .collect()
 }
 
-/// The land combat units of teams at war with `p`'s within 2 plots of `plot`.
+/// The land combat units of teams at war with `p`'s within 2 plots of `plot`, but for those its stealth
+/// hides from `p`.
 fn enemies_near(g: &Game, p: PlayerId, plot: PlotIdx) -> i32 {
     let team = g.players[p].team;
     let (x, y) = g.map.xy(plot);
@@ -80,7 +81,7 @@ fn enemies_near(g: &Game, p: PlayerId, plot: PlotIdx) -> i32 {
             let Some(q) = g.plot_xy(x, y, dx, dy) else { continue };
             for &u in &g.map.plots[q].units {
                 let o = g.units[u].owner;
-                if g.at_war(team, g.players[o].team) && g.unit_get_domain_type(u) == DomainType::DOMAIN_LAND && g.d.units[g.units[u].unit_type].attack_rating() > 0 {
+                if g.at_war(team, g.players[o].team) && g.unit_get_domain_type(u) == DomainType::DOMAIN_LAND && g.d.units[g.units[u].unit_type].attack_rating() > 0 && crate::view::known_threat(g, p, u) {
                     n += 1;
                 }
             }
@@ -163,5 +164,30 @@ mod tests {
         assert!(g.city_guard_units(c).contains(&first));
         g.team_set_has_tech(g.players[p].team, d.t::<TechType>("TECH_CARD_FREE_CITY_CHARTER"), true, Some(p), false, false);
         assert_eq!(caster(&g, p, d.t::<SpellType>("SPELL_FREE_CITY_CHARTER")), Some(warrior));
+    }
+
+    /// The army that is to take a city is counted by what we see of it: a hidden unit releases none.
+    #[test]
+    fn a_hidden_enemy_releases_no_city() {
+        let mut g = crate::testkit::one_landmass_game(61);
+        let d = g.d;
+        let (p, them) = (PlayerId(0), PlayerId(1));
+        for x in [3, 7, 12] {
+            g.player_init_city(p, x, 5, true, true);
+            g.player_init_unit(p, d.t::<UnitType>("UNIT_WARRIOR"), x, 5, None, None);
+        }
+        crate::testkit::remove_guards(&mut g);
+        let (t0, t1) = (g.players[p].team, g.players[them].team);
+        g.team_set_has_tech(t0, d.t::<TechType>("TECH_CARD_FREE_CITY_CHARTER"), true, Some(p), false, false);
+        g.team_meet(t0, t1, false);
+        g.team_declare_war(t0, t1, false, None);
+        let foes: Vec<UnitId> = (0..3).map(|_| g.player_init_unit(them, d.t::<UnitType>("UNIT_AXEMAN"), 14, 5, None, None)).collect();
+        let hidden = d.t::<PromotionType>("PROMOTION_HIDDEN");
+        g.unit_set_has_promotion(foes[0], hidden, true);
+        free_city(&mut g, p);
+        assert_eq!(g.players[p].cities.len(), 3, "two in sight");
+        g.unit_set_has_promotion(foes[0], hidden, false);
+        free_city(&mut g, p);
+        assert_eq!(g.players[p].cities.len(), 2, "three in sight");
     }
 }

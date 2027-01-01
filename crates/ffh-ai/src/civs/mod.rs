@@ -277,6 +277,13 @@ pub(crate) fn wanted_army_unit(g: &Game, p: PlayerId) -> Option<UnitType> {
     }
 }
 
+/// Is a unit of this type a hero or of a class of which only so many may stand? Never one to spend (the
+/// Arena's fodder, the Shades).
+fn hero_or_limited(d: &GameData, info: &UnitInfo) -> bool {
+    info.default_unit_ai_type == Some(UnitAIType::UNITAI_HERO)
+        || info.unit_class_type.is_some_and(|k| d.unit_classes[k].max_global_instances > 0 || d.unit_classes[k].max_player_instances > 0)
+}
+
 /// Whether the civilization keeps casters at any size ([`unique_casters`]) that need a building,
 /// the Mage Guild (the Clan's and the Doviello's Shamans need none).
 pub(crate) fn keeps_casters(g: &Game, p: PlayerId) -> bool {

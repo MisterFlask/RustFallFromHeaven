@@ -180,6 +180,8 @@ pub(crate) fn close(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool
         .iter()
         .filter(|w| w.kind == WildGateKind::Seal && !g.team_is_friendly_territory(v.team, Some(g.players[w.owner].team)))
         .map(|w| w.plot)
+        // (A raid enemy's land is closed.)
+        .filter(|&q| !crate::raid_wars::off_limits(g, p, grp, q))
         .filter(|&q| g.map.plots[q].revealed[v.team] && ours.iter().any(|&c| distance(g, c, q) <= CLOSE_TILES))
         .map(|q| (distance(g, here, q), q))
         .collect();
@@ -205,7 +207,12 @@ pub(crate) fn close(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool
             }
             continue;
         }
-        if v.flood.arrival(g, u, CLOSE_TURNS, q).is_some() {
+        // (A move cut to one turn leaves no mission, `raid_wars::step`: the claim tells of it.)
+        if v.target_claims.iter().any(|&(at, o)| at == q && o != grp && g.groups.contains(o)) {
+            continue;
+        }
+        if v.flood.arrival(g, u, CLOSE_TURNS, q).is_some() && !crate::raid_wars::closed(g, p, grp, q, 0) {
+            v.target_claims.push((q, grp));
             g.tel_decision(p, "wild_gate", "close", "go", d as i64, String::new);
             move_to(g, grp, q, 0);
             return true;
@@ -240,5 +247,26 @@ mod tests {
         assert!(!worth_a_ritual(&g, US));
         g.team_declare_war(team, g.players[THEM].team, false, None);
         assert!(worth_a_ritual(&g, US));
+    }
+
+    /// A seal's gate on a raid enemy's land draws no stack; on open land it does.
+    #[test]
+    fn a_gate_on_a_raid_enemys_land_holds_no_stack() {
+        for theirs in [true, false] {
+            let mut g = one_landmass_game_with(31, &["CIVILIZATION_ELOHIM", "CIVILIZATION_BANNOR"]);
+            g.player_init_city(US, 4, 5, true, true);
+            g.player_init_city(THEM, 15, 5, true, true);
+            let (t0, t1) = (g.players[US].team, g.players[THEM].team);
+            g.team_meet(t0, t1, false);
+            g.team_declare_raid(t0, t1, false);
+            let gate = g.map.plot_xy(7, 5).unwrap();
+            g.plot_set_owner(gate, theirs.then_some(THEM), false, false);
+            g.wild_gates.push(ffh_core::ffh::wild_gate::WildGate { kind: WildGateKind::Seal, plot: gate, owner: g.barbarian_player(), charge: 0, units: Vec::new() });
+            let u = g.player_init_unit(US, g.d.t::<UnitType>("UNIT_CHAMPION"), 5, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+            let grp = g.units[u].group.unwrap();
+            let mut v = View::new(&g, US);
+            assert_eq!(close(&mut g, &mut v, grp, u), !theirs);
+            assert_eq!(g.units[u].x > 5, !theirs);
+        }
     }
 }

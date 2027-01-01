@@ -190,6 +190,38 @@ pub(crate) fn two_landmass_game(seed: u32) -> Game {
     two_landmass_game_with(seed, &[])
 }
 
+/// A [`two_landmass_game`] whose strait is three plots wide (x 9..=11), ice between its shores but for
+/// an island at (10, 5) (open water north and south of the landmasses), all of it seen by player 0, who has Sailing and has its turn.
+pub(crate) fn island_in_the_strait(seed: u32) -> Game {
+    let mut g = two_landmass_game(seed);
+    let (coast, ice, sailing) = (g.d.t::<TerrainType>("TERRAIN_COAST"), g.d.t::<FeatureType>("FEATURE_ICE"), g.d.t::<TechType>("TECH_SAILING"));
+    for y in 3..=8 {
+        for x in [9, 11] {
+            let q = g.map.plot_xy(x, y).unwrap();
+            g.plot_set_plot_type(q, PlotType::PLOT_OCEAN, false);
+            g.plot_set_terrain_type(q, coast, false);
+        }
+    }
+    let island = g.map.plot_xy(10, 5).unwrap();
+    g.plot_set_plot_type(island, PlotType::PLOT_LAND, false);
+    g.plot_set_terrain_type(island, g.d.t("TERRAIN_GRASS"), false);
+    for q in g.map.plot_ids().collect::<Vec<_>>() {
+        if g.map.xy(q).0 == 10 && (3..=8).contains(&g.map.xy(q).1) && q != island {
+            g.plot_set_feature_type(q, Some(ice));
+        }
+    }
+    g.map_recalculate_areas();
+    g.update_plot_groups();
+    let us = PlayerId(0);
+    let team = g.players[us].team;
+    g.team_set_has_tech(team, sailing, true, Some(us), false, false);
+    for q in g.map.plot_ids().collect::<Vec<_>>() {
+        g.plot_set_revealed(q, team, true, false, None, false);
+    }
+    g.players[us].turn_active = true;
+    g
+}
+
 /// [`two_landmass_game`] with the first players' civilizations given.
 pub(crate) fn two_landmass_game_with(seed: u32, civs: &[&str]) -> Game {
     let mut g = one_landmass_game_with(seed, civs);
@@ -202,4 +234,11 @@ pub(crate) fn two_landmass_game_with(seed: u32, civs: &[&str]) -> Game {
     g.map_recalculate_areas();
     g.update_plot_groups();
     g
+}
+
+/// The same game again (saved and loaded, with its controllers), to try two things from one position.
+pub fn copy_of(g: &Game) -> Game {
+    let mut c = Game::load(g.d, &g.save()).expect("a saved game loads");
+    c.controllers = g.controllers.clone();
+    c
 }

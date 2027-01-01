@@ -7,8 +7,6 @@ use ffh_data::*;
 
 /// Per-type static values.
 pub struct StaticValues {
-    /// Rough military strength of a unit type (combat x mobility x extras), 0 for non-combat.
-    pub unit_power: IdxVec<UnitType, i32>,
     /// Rough economic value of a building type, independent of the city.
     pub building_value: IdxVec<BuildingType, i32>,
     /// The part of `building_value` a player that ignores food has no use for: food, its modifier,
@@ -24,22 +22,8 @@ pub struct StaticValues {
 pub struct TechUnlocks {
     pub units: Vec<UnitType>,
     pub buildings: Vec<BuildingType>,
-    pub builds: Vec<BuildType>,
     pub civics: Vec<CivicType>,
     pub religion: Option<ReligionType>,
-    /// Best unit power unlocked (for military research weighting).
-    pub best_unit_power: i32,
-}
-
-fn unit_power(u: &UnitInfo) -> i32 {
-    if u.attack_rating() <= 0 {
-        return 0;
-    }
-    let mut p = u.attack_rating() * 10;
-    p += p * (u.moves.max(1) - 1) / 4;
-    p += p * (u.first_strikes * 2 + u.chance_first_strikes) / 20;
-    p += p * u.withdrawal_probability / 200;
-    p
 }
 
 /// [`StaticValues::building_food_value`] (`research/unlocks.rs` takes it off).
@@ -75,7 +59,6 @@ fn building_value(b: &BuildingInfo) -> i32 {
 
 impl StaticValues {
     fn build(d: &GameData) -> StaticValues {
-        let unit_power = IdxVec::from_fn(d.units.len(), |u: UnitType| unit_power(&d.units[u]));
         let building_value = IdxVec::from_fn(d.buildings.len(), |b: BuildingType| building_value(&d.buildings[b]));
         let building_food_value = IdxVec::from_fn(d.buildings.len(), |b: BuildingType| building_food_value(&d.buildings[b]));
         let mut tech_unlocks: IdxVec<TechType, TechUnlocks> = IdxVec::from_elem(TechUnlocks::default(), d.techs.len());
@@ -85,7 +68,6 @@ impl StaticValues {
             for t in info.prereq_and_tech.into_iter().chain(info.prereq_and_techs.iter().copied()) {
                 let tu = &mut tech_unlocks[t];
                 if !tu.units.contains(&u) { tu.units.push(u); }
-                tu.best_unit_power = tu.best_unit_power.max(unit_power[u]);
             }
         }
         for (b, info) in d.buildings.iter_enumerated() {
@@ -104,11 +86,6 @@ impl StaticValues {
                 tech_unlocks[t].civics.push(c);
             }
         }
-        for (b, info) in d.builds.iter_enumerated() {
-            if let Some(t) = info.tech_prereq {
-                tech_unlocks[t].builds.push(b);
-            }
-        }
         let mut tech_children: IdxVec<TechType, Vec<TechType>> = IdxVec::from_elem(Vec::new(), d.techs.len());
         for (t, info) in d.techs.iter_enumerated() {
             for &pre in info.prereq_and_techs.iter().chain(info.prereq_or_techs.iter()) {
@@ -117,7 +94,7 @@ impl StaticValues {
                 }
             }
         }
-        StaticValues { unit_power, building_value, building_food_value, tech_unlocks, tech_children }
+        StaticValues { building_value, building_food_value, tech_unlocks, tech_children }
     }
 }
 
@@ -135,11 +112,6 @@ mod tests {
     fn values_are_sane() {
         let d = ffh_data::global();
         let v = values(d);
-        let warrior = d.t::<UnitType>("UNIT_WARRIOR");
-        let axe = d.t::<UnitType>("UNIT_AXEMAN");
-        assert!(v.unit_power[axe] > v.unit_power[warrior]);
-        let worker = d.t::<UnitType>("UNIT_WORKER");
-        assert_eq!(v.unit_power[worker], 0);
         assert!(v.tech_unlocks.iter().any(|t| t.religion.is_some()));
     }
 }

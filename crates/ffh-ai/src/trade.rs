@@ -487,12 +487,33 @@ fn wanted_resources(g: &Game, p: PlayerId, other: PlayerId) -> Vec<(BonusType, i
     wanted
 }
 
+/// What `p` offers the human `other` for its resource `get`, worth `want` to `p`: the surplus
+/// resource (`spare`, with its worth to them) worth the most to them, or else one-off gold, of at most
+/// `want` by `p`'s own judgement (`give_val`: a point more and `p` would refuse its own offer) and
+/// at least three quarters of it, so that no human is asked for a bad bargain. (Gold is rounded down, which
+/// may take it a little lower.)
+fn payment_to_human(g: &Game, p: PlayerId, other: PlayerId, get: BonusType, want: i32, spare: &[(i32, BonusType)]) -> Option<TradeData> {
+    let fair = |v: i64, of: i64| v * 4 >= of * 3;
+    let swap = spare.iter().filter(|&&(v, b)| b != get && v <= want && fair(v as i64, want as i64)).max_by_key(|&&(v, b)| (v, std::cmp::Reverse(b)));
+    if let Some(&(_, b)) = swap {
+        return Some(bonus_item(b));
+    }
+    let rem = g.d.defines.diplomacy_value_remainder.max(1);
+    let full = (want as i64 * 100 / gold_trade_value_percent(g, other).max(1) as i64).min(i32::MAX as i64) as i32;
+    let gold = full.min(gold_affordable(g, p, want as i64));
+    let paid = gold - gold.rem_euclid(rem);
+    let pays = paid > 0 && fair(paid as i64, (full - full.rem_euclid(rem)) as i64) && g.player_can_trade_item(p, other, &gold_item(paid), true);
+    tel_gold_give(g, p, "resource_buy", full, if pays { paid } else { 0 });
+    pays.then(|| gold_item(paid))
+}
+
 /// Build a deal for `p` to acquire a resource from `other`: of those `p` wants and `other` would
 /// sell ([`wanted_resources`]), the most wanted one that `p` can pay for. The payment is the
 /// cheapest surplus resource of ours they would take for it (a balanced swap), or -- failing that --
 /// gold at the least price that clears their valuation, when it costs `p` no more than the
 /// resource is worth to it ([`gold_for_price`]), or gold per turn out of a surplus
-/// ([`gold_per_turn_for_price`]; not to a human, who is asked only for deals settled at once).
+/// ([`gold_per_turn_for_price`]). A human judges for itself: it is offered what `p` would pay
+/// ([`payment_to_human`]).
 /// Returns `(we_give, they_give)`, or `None` when there is nothing worth acquiring (or no
 /// affordable payment). Deterministic. The caller gates (peace, liking, contact cadence)
 /// and runs `consider_offer` / `implement_deal`; `other`'s own `consider_offer` is the fairness
@@ -515,6 +536,12 @@ pub fn buy_resource_offer(g: &Game, p: PlayerId, other: PlayerId) -> Option<(Vec
     let mut dearest = 0;
     for &(get, want) in &wanted {
         let theirs = vec![bonus_item(get)];
+        if g.players[other].human {
+            if let Some(pay) = payment_to_human(g, p, other, get, want, &spare) {
+                return Some((vec![pay], theirs));
+            }
+            continue;
+        }
         if let Some(&(_, give)) = spare.iter().find(|&&(v, b)| b != get && v >= want) {
             return Some((vec![bonus_item(give)], theirs));
         }
@@ -523,11 +550,9 @@ pub fn buy_resource_offer(g: &Game, p: PlayerId, other: PlayerId) -> Option<(Vec
             tel_gold_give(g, p, "resource_buy", gold, paid);
             return Some((vec![gold_item(paid)], theirs));
         }
-        if !g.players[other].human {
-            if let Some(gpt) = gold_per_turn_for_price(g, p, other, want) {
-                tel_gold_give(g, p, "resource_buy_per_turn", gpt, gpt);
-                return Some((vec![gold_per_turn_item(gpt)], theirs));
-            }
+        if let Some(gpt) = gold_per_turn_for_price(g, p, other, want) {
+            tel_gold_give(g, p, "resource_buy_per_turn", gpt, gpt);
+            return Some((vec![gold_per_turn_item(gpt)], theirs));
         }
         dearest = dearest.max(gold);
     }

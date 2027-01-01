@@ -108,8 +108,7 @@ pub fn decide(g: &Game, c: CityId) -> Option<(Choice, &'static str)> {
     // 4. A zealot spreads the state religion to our cities without it.
     if weight("FLAVOR_RELIGION") >= 3 {
         if let Some(r) = g.player_get_state_religion(p) {
-            let missing = g.players[p].cities.iter().any(|&o| !g.cities[o].has_religion[r]);
-            if missing && prod::missionaries_of(g, p, r) == 0 {
+            if prod::missionaries_of(g, p, r) == 0 && !prod::cities_to_convert(g, c, r).is_empty() {
                 if let Some(u) = prod::best_missionary(g, c, r) {
                     return Some((Choice::Train(u, UnitAIType::UNITAI_MISSIONARY), "governor_missionary"));
                 }
@@ -117,15 +116,18 @@ pub fn decide(g: &Game, c: CityId) -> Option<(Choice, &'static str)> {
         }
     }
 
-    // 5. The process the profile prefers: research, gold or culture.
+    // 5. The process the profile prefers: research, gold or culture; on a tie of research and gold
+    // what the empire needs.
+    let needed = crate::finance::process_commerce(g, c);
     let (w_r, w_g, w_c) = (2 + weight("FLAVOR_SCIENCE"), 2 + weight("FLAVOR_GOLD"), 1 + weight("FLAVOR_CULTURE"));
-    let mut best_process: Option<(ProcessType, i32)> = None;
+    let mut best_process: Option<(ProcessType, (i32, bool))> = None;
     for pr in d.processes.keys() {
         if !g.city_can_maintain(c, pr, false) {
             continue;
         }
         let m = &d.processes[pr].production_to_commerce_modifier;
         let v = m[CommerceType::COMMERCE_RESEARCH.idx()] * w_r + m[CommerceType::COMMERCE_GOLD.idx()] * w_g + m[CommerceType::COMMERCE_CULTURE.idx()] * w_c;
+        let v = (v, m[needed.idx()] > 0);
         if best_process.map_or(true, |(_, s)| v > s) {
             best_process = Some((pr, v));
         }
@@ -323,7 +325,7 @@ pub fn choose_governance(g: &mut Game, p: PlayerId) {
 /// governed cities, [`EMPIRE_CITIES`] in all (ties: the older city). Not a city with a ritual under way:
 /// nothing goes in front of that, so the next city takes its place.
 pub(crate) fn empire_cities(g: &Game, p: PlayerId) -> Vec<CityId> {
-    let ok = |c: CityId| g.cities.contains(c) && g.cities[c].owner == p && g.city_is_governed(c) && g.city_ritual_in_progress(c).is_none();
+    let ok = |c: CityId| g.cities.contains(c) && g.cities[c].owner == p && g.city_is_governed(c) && g.city_head_ritual(c).is_none();
     let capital = g.players[p].capital_city.filter(|&c| ok(c));
     let mut rest: Vec<CityId> = g.players[p].cities.iter().copied().filter(|&c| ok(c) && Some(c) != capital).collect();
     rest.sort_by_key(|&c| (std::cmp::Reverse(g.city_yield_rate(c, YieldType::YIELD_PRODUCTION)), c));
@@ -366,7 +368,7 @@ fn place_empire_orders(ai: &Ai, g: &mut Game, p: PlayerId) {
     // Any safe governed coastal city (not only the top 4 production cities) can train Work Boats
     // for unimproved sea resources reachable on its water body.
     for c in g.players[p].cities.clone() {
-        if !g.cities.contains(c) || !g.city_is_governed(c) || g.cities[c].order_queue.iter().any(|o| o.empire) || g.city_ritual_in_progress(c).is_some() {
+        if !g.cities.contains(c) || !g.city_is_governed(c) || g.cities[c].order_queue.iter().any(|o| o.empire) || g.city_head_ritual(c).is_some() {
             continue;
         }
         let plot = g.city_plot(c);
@@ -398,7 +400,7 @@ fn place_empire_orders(ai: &Ai, g: &mut Game, p: PlayerId) {
                 .iter()
                 .copied()
                 .filter(|&c| g.city_is_governed(c) && g.cities[c].population >= 2 && land.holds(g, g.city_plot(c)))
-                .filter(|&c| !g.cities[c].order_queue.iter().any(|o| o.empire) && g.city_ritual_in_progress(c).is_none() && safe(c))
+                .filter(|&c| !g.cities[c].order_queue.iter().any(|o| o.empire) && g.city_head_ritual(c).is_none() && safe(c))
                 .max_by_key(|&c| (g.city_yield_rate(c, YieldType::YIELD_PRODUCTION), std::cmp::Reverse(c)));
             let Some(c) = city else { continue };
             dlog::production_starts();
@@ -493,7 +495,7 @@ fn takes_order(g: &Game, c: CityId) -> bool {
     let p = g.cities[c].owner;
     let plot = g.city_plot(c);
     !g.cities[c].order_queue.iter().any(|o| o.empire)
-        && g.city_ritual_in_progress(c).is_none()
+        && g.city_head_ritual(c).is_none()
         && at_choice_point(g, c)
         && prod::local_threat(g, p, plot, 3) * 2 <= prod::garrison(g, p, plot).1
         && !defender_first(g, c)
@@ -568,7 +570,8 @@ const FILLERS: [&str; 4] = ["army_interleave", "army", "attacker", "elite"];
 
 /// Whether governed city `c` is where a directly ruled city would choose its next build: its
 /// governor's own order (behind the empire orders) is none, a process, or one not
-/// yet started (no production in it: chosen at the end of the last turn).
+/// yet started (no production in it: chosen at the end of the last turn). Not a ritual, started or
+/// not: nothing goes ahead of one (`world_rituals::locked`).
 fn at_choice_point(g: &Game, c: CityId) -> bool {
     let city = &g.cities[c];
     match prod::own_order(g, c) {
@@ -576,6 +579,7 @@ fn at_choice_point(g: &Game, c: CityId) -> bool {
         Some(o) => match o.order_type {
             OrderType::ORDER_CONSTRUCT => city.building_production[BuildingType::from_usize(o.data1 as usize)] == 0,
             OrderType::ORDER_TRAIN => city.unit_production[UnitType::from_usize(o.data1 as usize)] == 0,
+            OrderType::ORDER_CREATE => false,
             _ => true,
         },
     }
@@ -979,6 +983,12 @@ mod tests {
         assert!(at_choice_point(&g, c), "not started");
         g.cities[c].building_production[b] = 5;
         assert!(!at_choice_point(&g, c), "under way");
+        // A ritual, begun or not, is no choice point: nothing goes ahead of it.
+        g.city_clear_order_queue(c);
+        let ritual = g.d.t::<ProjectType>("PROJECT_RITUAL_SANCTUARY");
+        g.city_push_order(c, OrderType::ORDER_CREATE, ritual.i(), -1, false, false, false, true);
+        assert_eq!(g.cities[c].project_production[ritual], 0);
+        assert!(!at_choice_point(&g, c) && !takes_order(&g, c) && empire_cities(&g, P0).is_empty(), "a ritual");
     }
 
     /// A governed city without a defender drops its empire order, and its governor trains the
@@ -1535,5 +1545,88 @@ mod tests {
             assert_eq!(wonder, !guild_in_the_four && !caster_due, "guild in the four {guild_in_the_four}, caster due {caster_due}: {queue:?}");
             assert_eq!(ordered(&g, fifth, adept), caster_due);
         }
+    }
+
+    /// A governed city with nothing left to build turns its hammers to research while the slider is at
+    /// its top and gold comes in, and to gold while the slider could rise or gold is short; asked again
+    /// with the process running it chooses the same.
+    #[test]
+    fn spare_hammers_go_to_what_the_empire_needs() {
+        let (mut g, cities) = governed(&[(4, 5)]);
+        let (c, d) = (cities[0], g.d);
+        for t in ["TECH_MATHEMATICS", "TECH_WRITING"] {
+            g.team_set_has_tech(g.players[P0].team, d.t::<TechType>(t), true, Some(P0), false, false);
+        }
+        let process = |n: &str| d.t::<ProcessType>(n);
+        let (wealth, research) = (process("PROCESS_WEALTH"), process("PROCESS_RESEARCH"));
+        let role = |g: &mut Game, r: &str| {
+            g.player_set_city_role(P0, c, d.t::<CityRoleType>(r)).unwrap();
+            g.city_clear_order_queue(c);
+            for _ in 0..300 {
+                match decide(g, c) {
+                    Some((Choice::Construct(b), _)) => g.city_set_num_real_building(c, b, 1),
+                    Some((Choice::Train(_, UnitAIType::UNITAI_CITY_DEFENSE), _)) => defenders(g, c, 1),
+                    _ => break,
+                }
+            }
+        };
+        let slider = |g: &mut Game, pct: i32| g.player_set_commerce_percent(P0, CommerceType::COMMERCE_RESEARCH, pct);
+        g.city_set_base_yield_rate(c, YieldType::YIELD_PRODUCTION, 20);
+        role(&mut g, "ROLE_GROWTH");
+        let picks = |g: &mut Game| {
+            g.city_clear_order_queue(c);
+            let Some((Choice::Maintain(pr), _)) = decide(g, c) else { panic!("{:?}", decide(g, c)) };
+            g.city_push_order(c, OrderType::ORDER_MAINTAIN, pr.i(), -1, false, false, false, false);
+            assert_eq!(g.city_production_process(c), Some(pr));
+            assert_eq!(decide(g, c), Some((Choice::Maintain(pr), "governor_process")), "asked again");
+            pr
+        };
+        g.players[P0].gold = 1000;
+        g.players[P0].gold_per_turn = 200;
+        slider(&mut g, 100);
+        assert_eq!(picks(&mut g), research);
+        slider(&mut g, 60);
+        assert_eq!(picks(&mut g), wealth, "gold lets the slider rise");
+        slider(&mut g, 100);
+        g.players[P0].gold = 0;
+        assert_eq!(picks(&mut g), wealth, "no reserve");
+        g.players[P0].gold = 1000;
+        // (A little less than the process makes is lost each turn without it.)
+        g.city_clear_order_queue(c);
+        let rate = g.player_calculate_gold_rate(P0);
+        g.players[P0].gold_per_turn -= rate + 2;
+        assert_eq!(picks(&mut g), wealth, "gold is lost without it");
+        // A role that leans on one of them keeps it.
+        g.players[P0].gold_per_turn += 200;
+        role(&mut g, "ROLE_COMMERCE");
+        assert_eq!(picks(&mut g), wealth);
+        slider(&mut g, 60);
+        role(&mut g, "ROLE_RESEARCH");
+        assert_eq!(picks(&mut g), research);
+    }
+
+    /// The only city without the state religion lies overseas: no missionary for it.
+    #[test]
+    fn no_missionary_for_a_city_overseas() {
+        let mut g = crate::testkit::two_landmass_game_with(4, &["CIVILIZATION_SHEAIM"]);
+        let d = g.d;
+        let (c, overseas) = (g.player_init_city(P0, 4, 5, true, true), g.player_init_city(P0, 14, 5, true, true));
+        let veil = d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL");
+        g.team_set_has_tech(g.players[P0].team, d.t::<TechType>("TECH_CORRUPTION_OF_SPIRIT"), true, Some(P0), false, false);
+        g.city_set_has_religion(c, veil, true, false, false);
+        g.player_set_last_state_religion(P0, Some(veil));
+        g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_TEMPLE_OF_THE_VEIL"), 1);
+        g.cities[c].direct_rule = false;
+        g.player_set_city_role(P0, c, d.t::<CityRoleType>("ROLE_CULTURE")).unwrap();
+        g.city_clear_order_queue(c);
+        assert!(!g.cities[overseas].has_religion[veil] && prod::best_missionary(&g, c, veil).is_some());
+        for _ in 0..300 {
+            match decide(&g, c) {
+                Some((Choice::Construct(b), _)) => g.city_set_num_real_building(c, b, 1),
+                Some((Choice::Train(_, UnitAIType::UNITAI_CITY_DEFENSE), _)) => defenders(&mut g, c, 1),
+                _ => break,
+            }
+        }
+        assert!(!matches!(decide(&g, c), Some((_, "governor_missionary"))), "{:?}", decide(&g, c));
     }
 }

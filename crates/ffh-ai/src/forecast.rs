@@ -498,16 +498,18 @@ struct Stack {
 
 /// Can enemy unit `u` take part in an attack on our city (as `p` sees it)? A unit we see, of a
 /// team at war with us, a land unit able to attack, not an animal (animals do not enter owned
-/// land), not a garrison staying in its own city.
+/// land), not a garrison staying in its own city nor a seal's guard on its site
+/// (`Game::doom_unit_guards`), and not one whose team is only in a raid war with ours: it may not
+/// attack, besiege or enter our cities (docs/RAIDS.md, 13.6).
 pub(crate) fn raider(g: &Game, p: PlayerId, u: UnitId) -> bool {
     let team = g.players[p].team;
     let unit = &g.units[u];
     let their = g.players[unit.owner].team;
-    if their == team || !g.at_war(team, their) || !crate::view::known_threat(g, p, u) {
+    if their == team || !g.at_war(team, their) || g.team_in_raid_war(team, their) || !crate::view::known_threat(g, p, u) {
         return false;
     }
     let info = &g.d.units[unit.unit_type];
-    if info.animal || g.unit_get_domain_type(u) != DomainType::DOMAIN_LAND || !g.unit_can_attack(u) {
+    if info.animal || g.unit_get_domain_type(u) != DomainType::DOMAIN_LAND || !g.unit_can_attack(u) || g.doom_unit_guards(u) {
         return false;
     }
     let at = g.unit_plot(u);
@@ -565,9 +567,10 @@ pub fn soonest_stack(g: &Game, flood: &mut Flood, city: CityId, radius: i32, str
     stacks_near(g, flood, p, g.city_plot(city), false, radius, strike_turns).first().map(|s| s.turns)
 }
 
-/// The city of ours `city` against the enemy stacks near it (module comment, [`Hold`]).
+/// The city of ours `city` against the enemy stacks near it (module comment, [`Hold`]); one with
+/// nobody in it to defend it falls ([`HoldAsk::empty_falls`]) unless reinforcements come in time.
 pub fn holds(g: &Game, cache: Option<&Cache>, flood: &mut Flood, city: CityId) -> Hold {
-    holds_in(g, cache, None, flood, city, HoldAsk::default())
+    holds_in(g, cache, None, flood, city, HoldAsk { empty_falls: true, ..HoldAsk::default() })
 }
 
 /// What a defensive forecast ([`holds_ask`]) plays.
@@ -599,7 +602,8 @@ pub struct HoldAsk<'a> {
     /// A city with nothing of ours on it that can defend (its guards killed, no soldier in it) has
     /// nobody for the rules' battle to fight, so its forecast is refused: with this set it reads as
     /// falling (an enemy stack next to it walks in) instead of holding. Layer 1's prices of the
-    /// military allocator (`oracle::lost_with`, `oracle::lost_reaches`).
+    /// military allocator (`oracle::lost_with`, `oracle::lost_reaches`) and the plain question
+    /// ([`holds`], [`holds_pressing`]: the lock of a ritual).
     pub empty_falls: bool,
 }
 
@@ -622,7 +626,7 @@ pub fn holds_bands(g: &Game, cache: Option<&Cache>, flood: &mut Flood, city: Cit
 /// `ENGAGEMENT_ASSAULT_BATTLES` battles a turn) instead of each unit once in the auto formation
 /// ([`forecast_turn`]): the ledger's `holds3_*` beside `holds2_*` (docs/CALIBRATION.md, "P4").
 pub fn holds_pressing(g: &Game, cache: Option<&Cache>, flood: &mut Flood, city: CityId) -> Hold {
-    holds_in(g, cache, None, flood, city, HoldAsk { pressing: true, ..HoldAsk::default() })
+    holds_in(g, cache, None, flood, city, HoldAsk { pressing: true, empty_falls: true, ..HoldAsk::default() })
 }
 
 fn holds_in(g: &Game, cache: Option<&Cache>, copies: Option<&ForecastCopies>, flood: &mut Flood, city: CityId, ask: HoldAsk) -> Hold {
@@ -664,9 +668,8 @@ fn holds_in(g: &Game, cache: Option<&Cache>, copies: Option<&ForecastCopies>, fl
     near.truncate(REINFORCE_K);
     let mut arrive: Vec<(UnitId, i32)> = ask.with.map(|w| w.to_vec()).unwrap_or_default();
     for &(_, u) in &near {
-        let r = flood.run_until(g, u, last, false, |r| r.plot == cp);
-        if let Some(r) = r.last().filter(|r| r.plot == cp) {
-            arrive.push((u, r.turns));
+        if let Some(t) = flood.arrival(g, u, last, cp) {
+            arrive.push((u, t));
         }
     }
     let by = |t: i32| -> Vec<UnitId> { arrive.iter().filter(|&&(_, at)| at <= t).map(|&(u, _)| u).collect() };
@@ -786,5 +789,40 @@ mod tests {
         g.units[guards[1]].damage = 0;
         g.units[guards[0]].damage = 30;
         assert_ne!(after, fingerprint(&g, &[cat], tp), "which guard is hurt counts");
+    }
+
+    /// Three enemy warriors two plots from our city of one warrior threaten it in a war of conquest;
+    /// in a raid war they may not touch it, and nobody reads them as coming for it.
+    #[test]
+    fn raid_war_enemies_take_no_city() {
+        use ffh_core::raid_war::RaidSide;
+        let (mut g, a, _, _) = crate::military_alloc::tests::game_at(7);
+        let (p0, p1) = (PlayerId(0), PlayerId(1));
+        let read = |g: &Game| {
+            let mut flood = Flood::default();
+            let approach = crate::threat::Approach::of(g, &mut flood, p0);
+            (approach.stacks.len(), crate::oracle::lost_bounds(g, &approach, a), holds(g, None, &mut flood, a).threat)
+        };
+        let (stacks, lost, threat) = read(&g);
+        assert!(stacks > 0 && threat && lost.eta.is_some() && lost.ceiling >= crate::military_alloc::BAR, "{lost:?}");
+        let (t0, t1) = (g.players[p0].team, g.players[p1].team);
+        g.teams[t1].raid_war[t0] = RaidSide::Raider;
+        g.teams[t0].raid_war[t1] = RaidSide::Raided;
+        let (stacks, lost, threat) = read(&g);
+        assert!(stacks == 0 && !threat && lost.eta.is_none(), "{lost:?}");
+        // (The raiders are still near: what protects units in the open counts them.)
+        assert!(crate::production::local_threat(&g, p0, g.city_plot(a), 3) > 0);
+    }
+
+    /// An enemy stack next to our city strikes on its next turn; our soldier of one move next to it
+    /// too walks in this turn, in time. With its move spent it comes too late.
+    #[test]
+    fn a_soldier_beside_the_city_is_there_for_the_next_attack() {
+        let (mut g, a, ours, _) = crate::military_alloc::tests::game_at(6);
+        assert_eq!(g.unit_max_moves(ours[0]), g.d.defines.move_denominator);
+        g.units[ours[1]].moves = g.unit_max_moves(ours[1]);
+        let h = holds(&g, None, &mut Flood::default(), a);
+        assert_eq!(h.turns, 0);
+        assert!(h.reinforcements.contains(&ours[0]) && !h.reinforcements.contains(&ours[1]), "{:?}", h.reinforcements);
     }
 }

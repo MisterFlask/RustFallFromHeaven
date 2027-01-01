@@ -209,7 +209,7 @@ pub fn no_peace(g: &Game, p: PlayerId, enemy: TeamId) -> bool {
 /// The teams the demonic side declares war on now, with no war prepared first: it loses while any
 /// lifeboat stands. The Sheaim: every owner of one they want gone ([`targets`]) that they can declare on, one
 /// war at a time or not. The others, who are too small for that: one, the [`rival`], while they fight no owner
-/// of one. None while the Endless Winter's city comes first ([`throne`]).
+/// of one (a raid war does not count: the declaration makes it a war). None while the Endless Winter's city comes first ([`throne`]).
 pub fn wars_now(g: &Game, p: PlayerId) -> Vec<TeamId> {
     if stance(g, p) != Stance::Destroy || throne(g, p).is_some() {
         return Vec::new();
@@ -223,7 +223,8 @@ pub fn wars_now(g: &Game, p: PlayerId) -> Vec<TeamId> {
     owners.sort();
     owners.dedup();
     if g.player_get_civilization_type(p) != g.d.ty::<ffh_data::CivilizationType>("CIVILIZATION_SHEAIM") {
-        if owners.iter().any(|&t| g.at_war(team, t)) {
+        // (A raid war takes no city: it is made a war.)
+        if owners.iter().any(|&t| g.team_at_full_war(team, t)) {
             return Vec::new();
         }
         let first = rival(g, p).map(|q| g.players[q].team);

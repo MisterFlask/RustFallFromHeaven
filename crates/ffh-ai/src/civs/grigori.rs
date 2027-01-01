@@ -84,7 +84,7 @@ pub(super) fn infirmary(g: &Game, c: CityId) -> Option<BuildingType> {
     let site = |cities: Vec<CityId>| {
         cities
             .into_iter()
-            .filter(|&o| g.city_offers_unit(o, unit) && g.city_ritual_in_progress(o).is_none() && g.cities[o].population >= 2 && g.city_can_construct(o, inf, false, false, false) && g.city_production_turns_left_building(o, inf, 0) <= INFIRMARY_TURNS)
+            .filter(|&o| g.city_offers_unit(o, unit) && g.city_head_ritual(o).is_none() && g.cities[o].population >= 2 && g.city_can_construct(o, inf, false, false, false) && g.city_production_turns_left_building(o, inf, 0) <= INFIRMARY_TURNS)
             .max_by_key(|&o| (g.city_yield_rate(o, YieldType::YIELD_PRODUCTION), std::cmp::Reverse(o)))
     };
     let best = if !pl.human && pl.cities.iter().any(|&o| g.city_is_governed(o)) {

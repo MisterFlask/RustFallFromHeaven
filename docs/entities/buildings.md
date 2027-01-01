@@ -126,7 +126,7 @@ and the happiness covers a city at its cap; do not send units you cannot afford 
 Swordsman's 440 against cities is well over a third above a Warrior's 300), or before Writing as
 `production::fallback`'s quickest building. Arena Battle has no `allow_ai` and is kept from the
 generic casting, but `civs/balseraphs.rs::arena` stages games in each Arena city with an unhappy
-citizen: a slave first, else a spare tier-1 unit.
+citizen: a slave first, else a spare tier-1 unit (never Loki or another hero).
 
 ### Asylum (`BUILDING_ASYLUM`)
 *Religious building, Octopus Overlords · 150 hammers · Mind Stapling, the Overlords in the city and as state religion*

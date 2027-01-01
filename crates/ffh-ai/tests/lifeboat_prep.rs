@@ -228,7 +228,7 @@ fn the_most_cultured_city_is_bid_for_until_the_counter_reaches_100() {
     assert_eq!(victory::plan_ours(&g, ELVES).goal(), Some(Goal::Culture));
     assert_eq!(victory::culture_slider(&g, ELVES), 0);
     assert!(!victory::culture_city(&g, capital), "nothing to build for it");
-    assert_eq!(victory::guard(&g, capital), if victory::turns_to_100(&g) <= victory::threat_horizon(&g) + 30 { 2 } else { 0 });
+    assert_eq!(victory::guard(&g, capital), if victory::turns_to_100_likely(&g) <= victory::threat_horizon(&g) + 30 { 2 } else { 0 });
     assert_eq!(victory::culture_bid(&g, BANNOR), None, "the Bannor cannot catch up");
 
     // A little short of it at today's rate: production turned to culture and the culture slider
@@ -278,6 +278,69 @@ fn the_most_cultured_city_is_bid_for_until_the_counter_reaches_100() {
     for p in [BANNOR, ELVES, SHEAIM] {
         assert_eq!(victory::culture_bid(&g, p), None, "{p:?}");
     }
+}
+
+/// A culture bid under way stays while its estimate is a little under the mark that would start one
+/// (the slider itself moves the estimate), and ends when it falls well below.
+#[test]
+fn a_culture_bid_under_way_is_kept() {
+    let mut g = game();
+    let capital = g.player_get_capital_city(ELVES).unwrap();
+    let floor = g.culture_threshold(g.d.t::<CultureLevelType>(ffh_core::armageddon::CULTURE_LIFEBOAT_LEVEL));
+    give_techs(&mut g, ELVES, &["TECH_DRAMA"]);
+    let under = (1..floor).rev().find(|&c| {
+        g.city_set_culture(capital, ELVES, c, true, true);
+        victory::culture_bid(&g, ELVES).is_none()
+    });
+    let under = under.expect("a culture too low for a bid");
+    g.player_set_commerce_percent(ELVES, CommerceType::COMMERCE_CULTURE, 40);
+    assert_eq!(victory::culture_bid(&g, ELVES).map(|b| (b.city, b.slider)), Some((capital, 40)), "at {under} of {floor}");
+    g.city_set_culture(capital, ELVES, under / 2, true, true);
+    assert_eq!(victory::culture_bid(&g, ELVES), None, "far below the mark");
+}
+
+/// Of two players that may both bid, one does, and whether the other's culture slider is up or down
+/// changes nothing for the first: they do not take turns in starting and giving up a bid.
+#[test]
+fn two_players_do_not_take_turns_at_the_culture_bid() {
+    let mut g = game();
+    for (p, commerce) in [(ELVES, 60), (BANNOR, 100)] {
+        give_techs(&mut g, p, &["TECH_DRAMA"]);
+        let c = g.player_get_capital_city(p).unwrap();
+        g.city_change_base_yield_rate(c, YieldType::YIELD_COMMERCE, commerce);
+    }
+    let bids = |g: &Game| [ELVES, BANNOR].map(|p| victory::culture_bid(g, p).is_some());
+    let down = bids(&g);
+    assert_eq!(down, [false, true], "the better one");
+    g.player_set_commerce_percent(BANNOR, CommerceType::COMMERCE_CULTURE, 40);
+    assert_eq!(bids(&g), down, "its slider up");
+}
+
+/// A culture bid is due when we count on the counter reaching 100, not at the end of the doom clock;
+/// a Tower under way that stands a little later keeps the plan.
+#[test]
+fn a_culture_bid_does_not_take_the_plan_from_a_tower() {
+    let mut g = game();
+    let capital = g.player_get_capital_city(BANNOR).unwrap();
+    give_techs(&mut g, BANNOR, &TOWER_TECHS);
+    for name in ["BUILDING_TOWER_OF_DIVINATION", "BUILDING_TOWER_OF_THE_ELEMENTS"] {
+        let b = building(&g, name);
+        g.city_set_num_real_building(capital, b, 1);
+    }
+    g.players[BANNOR].grand_plan.route = Route::BuildLifeboat;
+    g.global_counter = g.global_counter_limit / 2;
+    let (likely, clock) = (victory::turns_to_100_likely(&g), victory::turns_to_100(&g));
+    let found = (1..=400).rev().any(|hammers| {
+        let now = g.city_yield_rate(capital, YieldType::YIELD_PRODUCTION);
+        g.city_change_base_yield_rate(capital, YieldType::YIELD_PRODUCTION, hammers - now);
+        victory::tower_eta(&g, BANNOR).is_some_and(|eta| eta > likely && eta < clock && eta <= victory::prep_turns(&g) - 5)
+    });
+    assert!(found, "no production gives a Tower between {likely} and {clock} turns away");
+    let floor = g.culture_threshold(g.d.t::<CultureLevelType>(ffh_core::armageddon::CULTURE_LIFEBOAT_LEVEL));
+    g.city_set_culture(capital, BANNOR, floor, true, true);
+    let bid = victory::prep_races(&g, BANNOR).into_iter().find(|r| r.goal == Goal::Culture).expect("a culture bid");
+    assert_eq!(bid.eta, likely);
+    assert_eq!(victory::plan_ours(&g, BANNOR).goal(), Some(Goal::Tower));
 }
 
 /// A Great Bard goes to the culture bid's city, but one on an island with no way there is left to
