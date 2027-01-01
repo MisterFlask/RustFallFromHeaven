@@ -278,28 +278,49 @@ fn own_group(g: &mut Game, u: UnitId) -> Option<GroupId> {
     g.units[u].group
 }
 
-/// Joins `u` to the group on its plot with the most of our fighters (it marches with that
-/// stack), if it is not in one already.
-fn join_stack(g: &mut Game, u: UnitId) {
-    let p = g.units[u].owner;
-    let here = g.unit_plot(u);
-    let mut best: Option<(usize, GroupId)> = None;
-    for f in fighters_on(g, p, here) {
-        let Some(grp) = g.units[f].group else { continue };
-        let n = g.groups[grp].units.iter().filter(|&&o| g.unit_can_attack(o)).count();
-        if best.map_or(true, |(m, b)| n > m || n == m && grp < b) {
-            best = Some((n, grp));
-        }
+/// The stack of `p`'s on `plot` that a unit without a part in the battle line marches with: the group with
+/// the most of the units `counts` accepts (ties: the lower id), and how many.
+fn largest_group(g: &Game, p: PlayerId, plot: PlotIdx, counts: impl Fn(UnitId) -> bool) -> Option<(usize, GroupId)> {
+    let mut groups: Vec<GroupId> = g.map.plots[plot].units.iter().filter(|&&u| g.units[u].owner == p && counts(u)).filter_map(|&u| g.units[u].group).collect();
+    groups.sort_unstable();
+    groups.dedup();
+    groups.into_iter().map(|grp| (g.groups[grp].units.iter().filter(|&&o| counts(o)).count(), grp)).max_by_key(|&(n, grp)| (n, std::cmp::Reverse(grp)))
+}
+
+/// The stack of `p`'s that stands on `plot`, for a unit to march with: three fighters or more there, and
+/// of their groups the one with the most. In a city of ours only a group with three units of the army or more:
+/// its garrison never marches, and soldiers waiting there for the army would no longer be taken in with
+/// such a unit beside them (`military::merge_here`).
+pub(crate) fn stack_on(g: &Game, p: PlayerId, plot: PlotIdx) -> Option<GroupId> {
+    if g.map.plots[plot].plot_city.is_some_and(|c| g.cities[c].owner == p) {
+        return largest_group(g, p, plot, |u| crate::military::is_army_unit(g, u)).filter(|&(n, _)| n >= 3).map(|(_, grp)| grp);
     }
-    if let Some((_, grp)) = best {
-        if g.units[u].group != Some(grp) {
-            g.unit_join_group(u, Some(grp), true);
-        }
+    if fighters_on(g, p, plot).len() < 3 {
+        return None;
+    }
+    largest_group(g, p, plot, |u| g.unit_can_attack(u)).map(|(_, grp)| grp)
+}
+
+/// Joins `u` to the stack on its plot ([`stack_on`]), if there is one and it is not in it already.
+/// Whether there is one.
+pub(crate) fn join_stack(g: &mut Game, u: UnitId) -> bool {
+    let Some(grp) = stack_on(g, g.units[u].owner, g.unit_plot(u)) else { return false };
+    if g.units[u].group != Some(grp) {
+        g.unit_join_group(u, Some(grp), true);
+    }
+    true
+}
+
+/// `u`, with no stack to go to, waits alone in our city: in the group of a soldier there it would keep him
+/// from the army.
+fn wait_alone(g: &mut Game, u: UnitId) {
+    if g.map.plots[g.unit_plot(u)].plot_city.is_some_and(|c| g.cities[c].owner == g.units[u].owner) {
+        own_group(g, u);
     }
 }
 
-/// The plot of our largest land stack (at least `min` fighters), nearest to `from`, that `near` takes.
-fn nearest_stack(g: &Game, p: PlayerId, from: PlotIdx, min: usize, near: impl Fn(PlotIdx) -> bool) -> Option<PlotIdx> {
+/// The plot of our largest land stack ([`stack_on`]), nearest to `from`, that `near` takes.
+fn nearest_stack(g: &Game, p: PlayerId, from: PlotIdx, near: impl Fn(PlotIdx) -> bool) -> Option<PlotIdx> {
     let (fx, fy) = g.map.xy(from);
     let mut best: Option<(i32, i32, PlotIdx)> = None;
     let mut seen: Vec<PlotIdx> = Vec::new();
@@ -310,7 +331,7 @@ fn nearest_stack(g: &Game, p: PlayerId, from: PlotIdx, min: usize, near: impl Fn
         }
         seen.push(q);
         let n = fighters_on(g, p, q).len();
-        if n < min || !near(q) {
+        if n < 3 || stack_on(g, p, q).is_none() || !near(q) {
             continue;
         }
         let (x, y) = g.map.xy(q);
@@ -332,8 +353,9 @@ fn walled_enemy_next_to(g: &Game, team: TeamId, plot: PlotIdx) -> bool {
     })
 }
 
-/// Powder Charges: blow the walls the stack beside them besieges; else join the nearest stack
-/// that is near a walled enemy city.
+/// Powder Charges: blow the walls the stack beside them besieges; else march with the stack they stand
+/// with in the field, or go from our city to the nearest stack that is near a walled enemy city, or with
+/// none wait with the army there.
 fn powder_charges(g: &mut Game, v: &View) {
     let p = v.p;
     let Some(charge) = ty::<UnitType>(g, "UNIT_POWDER_CHARGE") else { return };
@@ -348,21 +370,23 @@ fn powder_charges(g: &mut Game, v: &View) {
             crate::magic::cast(g, u, spell, "powder_charge", 0);
             continue;
         }
-        if fighters_on(g, p, here).len() >= 3 {
-            join_stack(g, u);
+        let home = g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == p);
+        if !home && join_stack(g, u) || !g.unit_can_move(u) {
             continue;
         }
-        if !g.unit_can_move(u) {
-            continue;
-        }
-        let Some(target) = nearest_stack(g, p, here, 3, |q| {
+        let Some(target) = nearest_stack(g, p, here, |q| {
             let (x, y) = g.map.xy(q);
             (-3..=3).any(|dx| (-3..=3).any(|dy| g.plot_xy(x, y, dx, dy).is_some_and(|r| walled_enemy_next_to(g, team, r))))
                 && g.units[u].group.is_some_and(|grp| g.group_find_path(grp, here, q, MOVE_IGNORE_DANGER).is_some())
         }) else {
+            if !join_stack(g, u) {
+                wait_alone(g, u);
+            }
             continue;
         };
-        if target != here {
+        if target == here {
+            join_stack(g, u);
+        } else {
             if let Some(grp) = own_group(g, u) {
                 move_to(g, grp, target, MOVE_IGNORE_DANGER);
             }
@@ -443,8 +467,9 @@ fn false_colours_target(g: &Game, team: TeamId) -> Option<TeamId> {
     crate::diplomacy::preparing_target(g, team).filter(|&t| g.team_false_colours_may_strike(team, t))
 }
 
-/// False Colours: a Masker in a stack next to units of the civ we prepare war on strikes first;
-/// else it joins our largest stack.
+/// False Colours: a Masker in a stack next to units of the civ we prepare war on strikes first, with the
+/// largest group there after it took in the others it may (one battle has the surprise); else it joins our
+/// largest stack.
 fn false_colours(g: &mut Game, v: &View) {
     let p = v.p;
     let Some(masker) = ty::<UnitType>(g, "UNIT_MASKER") else { return };
@@ -456,6 +481,7 @@ fn false_colours(g: &mut Game, v: &View) {
         }
         let here = g.unit_plot(u);
         let ours = fighters_on(g, p, here);
+        let ready = |g: &Game, u: UnitId| g.unit_can_attack(u) && g.unit_can_move(u) && g.unit_get_domain_type(u) == DomainType::DOMAIN_LAND;
         if let Some(t) = target_team {
             // The weakest plot of theirs next to us that our stack outnumbers twice.
             let (x, y) = g.map.xy(here);
@@ -470,16 +496,22 @@ fn false_colours(g: &mut Game, v: &View) {
                     best = Some((theirs, q));
                 }
             }
-            if let Some((_, q)) = best {
+            // The one group that attacks is strong enough by itself.
+            if best.is_some() {
+                if let Some((_, grp)) = largest_group(g, p, here, |a| ready(g, a)) {
+                    crate::military::merge_here(g, v, grp, here);
+                }
+            }
+            let launcher = largest_group(g, p, here, |a| ready(g, a));
+            if let Some(((_, q), (_, grp))) = best.zip(launcher).filter(|&((theirs, _), (n, _))| n >= 3 && n >= 2 * theirs) {
                 if g.unit_can_cast(u, spell, false) {
                     crate::magic::cast(g, u, spell, "false_colours", 0);
                 }
-                if let Some(&a) = ours.iter().find(|&&a| g.units.contains(a) && g.unit_has_false_colours(a)) {
-                    if let Some(grp) = g.units[a].group {
-                        let (qx, qy) = g.map.xy(q);
-                        crate::trace!(g, p, "False Colours: strikes team {:?} at ({qx},{qy})", t);
-                        let _ = g.group_attack_force(grp, qx, qy, MOVE_DIRECT_ATTACK, None);
-                    }
+                let strikes = |a: UnitId| ready(g, a) && g.unit_can_move_or_attack_into(a, q, false);
+                if alive(g, grp) && g.group_false_colours_team(grp, q) == Some(t) && g.groups[grp].units.iter().any(|&a| strikes(a)) {
+                    let (qx, qy) = g.map.xy(q);
+                    crate::trace!(g, p, "False Colours: strikes team {:?} at ({qx},{qy})", t);
+                    let _ = g.group_attack_force(grp, qx, qy, MOVE_DIRECT_ATTACK, None);
                 }
                 continue;
             }
@@ -488,14 +520,10 @@ fn false_colours(g: &mut Game, v: &View) {
         if !g.units.contains(u) {
             continue;
         }
-        if ours.len() >= 3 {
-            join_stack(g, u);
+        if join_stack(g, u) || !g.unit_can_move(u) {
             continue;
         }
-        if !g.unit_can_move(u) {
-            continue;
-        }
-        if let Some(target) = nearest_stack(g, p, here, 3, |q| {
+        if let Some(target) = nearest_stack(g, p, here, |q| {
             // (It cannot fight: without the flag the rules refuse it a plot an enemy can strike.)
             q == here || g.units[u].group.is_some_and(|grp| g.group_find_path(grp, here, q, MOVE_IGNORE_DANGER).is_some())
         }) {
@@ -504,6 +532,8 @@ fn false_colours(g: &mut Game, v: &View) {
                     move_to(g, grp, target, MOVE_IGNORE_DANGER);
                 }
             }
+        } else {
+            wait_alone(g, u);
         }
     }
 }
@@ -788,5 +818,85 @@ mod tests {
         assert!(g.team_at_full_war(t0, t1));
         let war = worth(&g);
         assert!(war[0] > peace[0] && war[1] > peace[1] && war[2] == raid[2], "{peace:?} {war:?}");
+    }
+
+    /// The largest group strikes under false colours, not the one of the first unit on the tile.
+    #[test]
+    fn false_colours_are_for_the_largest_group() {
+        for archer_first in [false, true] {
+            strike_under_false_colours(archer_first);
+        }
+    }
+
+    fn strike_under_false_colours(archer_first: bool) {
+        let mut g = crate::testkit::one_landmass_game(49);
+        let d = g.d;
+        g.player_init_city(US, 4, 5, true, true);
+        g.player_init_city(THEM, 14, 5, true, true);
+        let (t0, t1) = (g.players[US].team, g.players[THEM].team);
+        g.players[US].turn_active = true;
+        g.team_meet(t0, t1, false);
+        g.teams[t0].ai_war_plan[t1] = Some(WarPlanType::WARPLAN_PREPARING_LIMITED);
+        let archer = |g: &mut Game| g.player_init_unit(US, d.t::<UnitType>("UNIT_ARCHER"), 9, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        let first = archer_first.then(|| archer(&mut g));
+        let axes: Vec<UnitId> = (0..5).map(|_| g.player_init_unit(US, d.t::<UnitType>("UNIT_AXEMAN"), 9, 5, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
+        let grp = g.units[axes[0]].group;
+        for &u in &axes[1..] {
+            g.unit_join_group(u, grp, false);
+        }
+        let lone = first.unwrap_or_else(|| archer(&mut g));
+        g.player_squad_sync(US);
+        g.player_init_unit(US, d.t::<UnitType>("UNIT_MASKER"), 9, 5, None, None);
+        g.player_init_unit(THEM, d.t::<UnitType>("UNIT_WARRIOR"), 10, 5, None, None);
+        let before = g.battle_report_next;
+        let v = View::new(&g, US);
+        false_colours(&mut g, &v);
+        assert!(g.at_war(t0, t1) && g.battle_report_next > before);
+        assert!(g.units.contains(lone) && !g.units[lone].made_attack, "the lone archer");
+        assert!(axes.iter().any(|&u| !g.units.contains(u) || g.units[u].made_attack), "the five");
+    }
+
+    /// Three Axemen of our garrison, each alone, in our city at (4, 5), at war.
+    fn garrisoned() -> (Game, Vec<UnitId>) {
+        let mut g = crate::testkit::one_landmass_game(49);
+        let d = g.d;
+        g.player_init_city(US, 4, 5, true, true);
+        g.player_init_city(THEM, 14, 5, true, true);
+        let (t0, t1) = (g.players[US].team, g.players[THEM].team);
+        g.team_meet(t0, t1, false);
+        g.team_declare_war(t0, t1, false, None);
+        g.players[US].turn_active = true;
+        let axes = (0..3).map(|_| g.player_init_unit(US, d.t::<UnitType>("UNIT_AXEMAN"), 4, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None)).collect();
+        (g, axes)
+    }
+
+    /// A Powder Charge leaves the garrison it was trained beside for the stack at the enemy's walls; with
+    /// none there it waits alone.
+    #[test]
+    fn a_powder_charge_goes_from_its_city_to_the_siege() {
+        for siege in [false, true] {
+            let (mut g, axes) = garrisoned();
+            let d = g.d;
+            let u = g.player_init_unit(US, d.t::<UnitType>("UNIT_POWDER_CHARGE"), 4, 5, None, None);
+            if siege {
+                for _ in 0..3 {
+                    g.player_init_unit(US, d.t::<UnitType>("UNIT_AXEMAN"), 12, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+                }
+            }
+            let v = View::new(&g, US);
+            powder_charges(&mut g, &v);
+            assert_eq!(g.units[u].x > 4, siege);
+            assert!(axes.iter().all(|&a| g.units[a].group != g.units[u].group));
+        }
+    }
+
+    /// A Masker waits in no defender's group.
+    #[test]
+    fn a_masker_joins_no_garrison() {
+        let (mut g, axes) = garrisoned();
+        let u = g.player_init_unit(US, g.d.t::<UnitType>("UNIT_MASKER"), 4, 5, None, None);
+        let v = View::new(&g, US);
+        false_colours(&mut g, &v);
+        assert!(axes.iter().all(|&a| g.units[a].group != g.units[u].group));
     }
 }

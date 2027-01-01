@@ -567,8 +567,9 @@ fn wonder_beside(g: &Game, c: CityId, best: Option<BuildingType>, keep: impl Fn(
 const FILLERS: [&str; 4] = ["army_interleave", "army", "attacker", "elite"];
 
 /// Whether governed city `c` is where a directly ruled city would choose its next build: its
-/// governor's own order (behind the empire orders) is none, a process, or one not
-/// yet started (no production in it: chosen at the end of the last turn).
+/// governor's own order (behind the empire orders) is none, a process, or a unit or building not
+/// yet started (no production in it: chosen at the end of the last turn). A ritual is its build from the
+/// order on.
 fn at_choice_point(g: &Game, c: CityId) -> bool {
     let city = &g.cities[c];
     match prod::own_order(g, c) {
@@ -576,6 +577,9 @@ fn at_choice_point(g: &Game, c: CityId) -> bool {
         Some(o) => match o.order_type {
             OrderType::ORDER_CONSTRUCT => city.building_production[BuildingType::from_usize(o.data1 as usize)] == 0,
             OrderType::ORDER_TRAIN => city.unit_production[UnitType::from_usize(o.data1 as usize)] == 0,
+            // (A ritual gets production only at the head of the queue, and loses it behind another
+            // order: a filler put ahead of it each time would keep it from ever starting.)
+            OrderType::ORDER_CREATE => false,
             _ => true,
         },
     }
@@ -979,6 +983,12 @@ mod tests {
         assert!(at_choice_point(&g, c), "not started");
         g.cities[c].building_production[b] = 5;
         assert!(!at_choice_point(&g, c), "under way");
+        // A ritual is under way from its order on: behind another order it would never start.
+        g.city_clear_order_queue(c);
+        g.team_set_has_tech(g.players[P0].team, g.d.t::<TechType>("TECH_CARD_WEATHER_ENGINE"), true, Some(P0), false, false);
+        let pr = g.d.t::<ProjectType>("PROJECT_WEATHER_ENGINE");
+        g.city_push_order(c, OrderType::ORDER_CREATE, pr.i(), -1, false, false, false, true);
+        assert!(!g.cities[c].order_queue.is_empty() && !at_choice_point(&g, c), "a ritual");
     }
 
     /// A governed city without a defender drops its empire order, and its governor trains the
