@@ -558,6 +558,17 @@ fn scaled_start(g: &mut Game, i: usize) {
 const SCALED_BOOST_TRAIT: &str = "TRAIT_DEFENDER";
 const SCALED_BOOST: [(&str, usize); 2] = [("UNIT_MEDJAY", 2), ("UNIT_SOLAR_PRIEST", 1)];
 
+/// The trait a civilization gains when the seal that brought it is corrupted: the units made for it from
+/// then on are mutated.
+pub const CORRUPTED_TRAIT: &str = "TRAIT_CORRUPTED";
+
+/// Slot `i`'s seal, if it was corrupted, leaves its mark on player `p`, whom it brought.
+fn corrupt_civ(g: &mut Game, i: usize, p: PlayerId) {
+    if g.doom.slots[i].corrupted {
+        g.player_set_has_trait(p, g.d.t::<TraitType>(CORRUPTED_TRAIT), true);
+    }
+}
+
 /// Player `p` gains trait `name` and, in each of `cities`, `troops`.
 fn strengthen(g: &mut Game, p: PlayerId, name: &str, cities: &[CityId], troops: &[(&str, usize)]) {
     g.player_set_has_trait(p, g.d.t::<TraitType>(name), true);
@@ -589,6 +600,7 @@ fn scaled_end(g: &mut Game, i: usize, _: Option<UnitId>) {
                 g.team_set_open_borders(t, nt, true);
             }
         }
+        corrupt_civ(g, i, np);
         let cities = g.players[np].cities.clone();
         strengthen(g, np, SCALED_BOOST_TRAIT, &cities, &SCALED_BOOST);
     }
@@ -627,6 +639,7 @@ fn brood_end(g: &mut Game, i: usize, _: Option<UnitId>) {
         }
         let np = new_civs_2::fire_brood(g, at);
         if let Some(np) = np.filter(|_| defiler(g, i).is_some()) {
+            corrupt_civ(g, i, np);
             let capital: Vec<CityId> = g.player_get_capital_city(np).into_iter().collect();
             strengthen(g, np, BROOD_BOOST_TRAIT, &capital, &BROOD_BOOST);
         }
@@ -870,6 +883,7 @@ fn wings_end(g: &mut Game, i: usize, _: Option<UnitId>) {
         return;
     }
     if let Some(np) = seal_civ(g, i) {
+        corrupt_civ(g, i, np);
         let capital: Vec<CityId> = g.player_get_capital_city(np).into_iter().collect();
         strengthen(g, np, WINGS_BOOST_TRAIT, &capital, &WINGS_BOOST);
     }
@@ -1684,6 +1698,38 @@ mod tests {
             for g in [&timed, &broken] {
                 let t = g.players[seal_civ(g, i).unwrap()].team;
                 assert!(civ_players(g).iter().all(|&q| !g.at_war(t, g.players[q].team)), "{key}: no war");
+            }
+        }
+    }
+
+    /// A corrupted seal is a broken one, and its civilization is Corrupted besides: what it makes from
+    /// then on is mutated. One that is only broken leaves it as it was.
+    #[test]
+    fn a_corrupted_seal_corrupts_the_civilization_it_brought() {
+        for key in [SCALED_KINGDOM, BROOD, SCORCHED_HOST] {
+            for corrupts in [false, true] {
+                let mut g = game(2);
+                let d = g.d;
+                let p0 = civ(&g, 0);
+                let land = open_land(&g);
+                city_at(&mut g, p0, land[0], 3);
+                if corrupts {
+                    g.players[p0].last_state_religion = Some(d.t::<ReligionType>(crate::deck::doom::CORRUPTION_RELIGION));
+                    let tech = d.t::<TechType>(crate::deck::doom::CORRUPTION_TECH);
+                    g.team_set_has_tech(g.players[p0].team, tech, true, Some(p0), false, false);
+                }
+                let i = start(&mut g, key, 0, land[land.len() / 2]);
+                fail(&mut g, i, Some(p0));
+                let np = seal_civ(&g, i).unwrap();
+                assert_eq!(g.players[np].traits[d.t::<TraitType>(CORRUPTED_TRAIT)], corrupts, "{key}");
+                let boost = [SCALED_BOOST_TRAIT, BROOD_BOOST_TRAIT, WINGS_BOOST_TRAIT].iter().filter(|t| g.players[np].traits[d.t::<TraitType>(t)]).count();
+                assert!(boost >= 1, "{key}: the strength of a broken seal's too");
+                let at = g.city_plot(g.player_get_capital_city(np).unwrap());
+                let mutated = d.t::<PromotionType>("PROMOTION_MUTATED");
+                for name in ["UNIT_WARRIOR", "UNIT_WORKER", "UNIT_PEOPLES_CANNON"] {
+                    let made = unit_at(&mut g, np, name, at);
+                    assert_eq!(g.units[made].has_promotion[mutated], corrupts, "{key}: {name}");
+                }
             }
         }
     }

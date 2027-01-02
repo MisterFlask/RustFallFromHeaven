@@ -408,14 +408,13 @@ fn standing(g: &Game, p: PlayerId) -> String {
 /// The take-control popup of the Mercurian Gate (TXT_KEY_POPUP_CONTROL_MERCURIANS), Hyborem's
 /// Contract and a broken seal: yes (button 0) or no (button 1).
 pub fn take_control(g: &Game, p: PlayerId, new: PlayerId, advisor_takes: bool) -> Decision {
-    let name = crate::view::player_name(g, new);
     let mut yes = DecisionOption::new("yes", "Yes");
-    yes.tip = format!("You play {name} from now on; the AI plays your current civilization.");
+    yes.tip = "You play the new civilization from now on; the AI plays your current one.".into();
     // The popup's text by the civilization that appeared (CvEventManager.py).
     let civ = g.player_get_civilization_type(new).map(|c| g.d.type_name(c));
     let text = match civ {
         Some("CIVILIZATION_MERCURIANS") => names::text(g.d, "TXT_KEY_POPUP_CONTROL_MERCURIANS").to_string(),
-        Some("CIVILIZATION_INFERNAL") => format!("You have completed Hyborem's Contract. You may play {} instead of your civilization.", g.player_nation(new)),
+        Some("CIVILIZATION_INFERNAL") => "You have completed Hyborem's Contract. You may play the Infernals instead of your civilization.".into(),
         _ => format!("You have broken the seal. You may play the {} instead of your civilization.", names::resolve_keys(g.d, &g.player_get_civilization_description(new))),
     };
     let war = g.at_war(g.players[p].team, g.players[new].team);

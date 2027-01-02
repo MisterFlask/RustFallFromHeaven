@@ -311,6 +311,47 @@ fn a_mutated_unit_returns_without_new_mutations() {
     }
 }
 
+/// A Corrupted player's units are mutated as they are made, once: an upgrade, a change of owner or a
+/// return from the dead brings no new mutations, and mutates no veteran from before the trait.
+#[test]
+fn a_corrupted_players_unit_is_mutated_only_as_it_is_made() {
+    let (mut g, p, c) = game();
+    let d = g.d;
+    let mutated = d.t::<PromotionType>("PROMOTION_MUTATED");
+    let veteran = add(&mut g, p, c, "UNIT_WARRIOR");
+    let mut donal = add(&mut g, p, c, "UNIT_DONAL");
+    let hero = g.units[donal].unit_type;
+    g.player_set_has_trait(p, d.t::<TraitType>("TRAIT_CORRUPTED"), true);
+    assert!(mutations(&g, veteran).is_empty() && !g.units[veteran].has_promotion[mutated]);
+    let drawn = (0..20).filter(|_| {
+        let made = add(&mut g, p, c, "UNIT_WARRIOR");
+        let some = !mutations(&g, made).is_empty();
+        g.unit_kill(made, false, None);
+        some
+    });
+    assert!(drawn.count() > 0, "the units made draw mutations");
+    for _ in 0..6 {
+        for from in [veteran, add(&mut g, p, c, "UNIT_WARRIOR")] {
+            let (had, was) = (mutations(&g, from), g.units[from].has_promotion[mutated]);
+            assert_eq!(was, from != veteran);
+            for name in ["UNIT_WARRIOR", "UNIT_AXEMAN"] {
+                let to = add(&mut g, p, c, name);
+                assert!(g.units[to].has_promotion[mutated]);
+                g.unit_convert(to, from);
+                assert_eq!((mutations(&g, to), g.units[to].has_promotion[mutated]), (had.clone(), was), "{name}");
+                g.units[from].death_delay = false;
+                g.unit_kill(to, false, None);
+            }
+        }
+        kill_by_harm(&mut g, donal);
+        let back = g.players[p].recovering[0].returns;
+        g.set_game_turn(back);
+        g.player_do_fallen(p);
+        donal = heroes_of(&g, p, hero)[0];
+        assert!(mutations(&g, donal).is_empty() && !g.units[donal].has_promotion[mutated], "the hero as he was");
+    }
+}
+
 /// A unit immortal by its type and by the promotion is replaced, not doubled, when it is made
 /// again.
 #[test]

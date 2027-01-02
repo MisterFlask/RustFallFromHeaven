@@ -67,6 +67,7 @@ fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, perman
         barbarian_ally,
         ignore_food,
         insane,
+        mutates_units,
         // Whether the Adaptive trait may pick it: not what the trait does.
         selectable: _,
         sprawling,
@@ -226,6 +227,7 @@ fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, perman
         (*barbarian_ally, "TXT_KEY_TRAIT_BARBARIAN_ALLY_HELP"),
         (*ignore_food, "TXT_KEY_TRAIT_IGNORE_FOOD_HELP"),
         (*insane, "TXT_KEY_TRAIT_INSANE_HELP"),
+        (*mutates_units, "TXT_KEY_TRAIT_MUTATES_UNITS_HELP"),
         (*sprawling, "TXT_KEY_TRAIT_SPRAWLING_HELP"),
     ] {
         if has {

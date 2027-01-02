@@ -262,6 +262,9 @@ Two extra Lizardman Rangers guard the Tomb for the first half of the event.
 - *Broken by a civilization*, not by itself: the Court also has the Financial trait and two more Caravans.
 - *Defiler:* research. A human may play the Court from then on.
 
+(The Second Sun, the Court and the Republic gain the Corrupted trait too when their seal is corrupted: all their
+new units are Mutated.)
+
 **Volcanic Spring.** *Start:* a hill by each of the six largest cities is marked on the map, as now.
 - *Failed:* they erupt, as now.
 - *Defiler:* the hills by your cities do no harm, and still give their food.

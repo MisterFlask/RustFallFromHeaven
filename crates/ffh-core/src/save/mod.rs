@@ -363,10 +363,11 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   cities: an older save's players with it take that (`Game::take_courts_of_social_order`).
 /// - 137: the ritual The Raising of Carcosa, at the end of the game's own (the cards' move up past it),
 ///   and the keyword Corrupt. `DoomSlot::corrupted` and `Armageddon::carcosa_raised`, false in an older save.
+/// - 138: `TRAIT_CORRUPTED`, after Exile and before the cards' traits: nobody has it in an older save.
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 137;
+pub const FORMAT_VERSION: u32 = 138;
 
 /// The stats [`CAREERS_BEFORE_134`] lists.
 const GROWN_BEFORE_134: [StatType; 5] = [StatType::Hp, StatType::Attack, StatType::Defense, StatType::Magic, StatType::MagicDefense];
@@ -588,6 +589,9 @@ pub(crate) const PROJECT_ADDED_137: usize = 38;
 /// The types format 137 added.
 const TYPES_NEW_137: [&str; 2] = [crate::armageddon::CARCOSA_RITUAL, "KEYWORD_CORRUPT"];
 
+/// The trait format 138 added.
+const TYPES_NEW_138: [&str; 1] = ["TRAIT_CORRUPTED"];
+
 /// The mission format 123 alone lacks: Pillage.
 pub(crate) const MISSION_NOT_IN_123: MissionType = MissionType::MISSION_PILLAGE;
 
@@ -613,7 +617,8 @@ pub(crate) const ROLES_ADDED_109: (usize, usize) = (339, 21);
 fn added_since(d: &GameData, name: &str, version: u32) -> bool {
     // (The roles came in two formats: 111's follow the Goblin race.)
     let role = |first| name.starts_with("PROMOTION_ROLE_") && d.t::<PromotionType>(name).idx() + PROMOTIONS_GONE_131.len() >= first;
-    version < 137 && TYPES_NEW_137.contains(&name)
+    version < 138 && TYPES_NEW_138.contains(&name)
+        || version < 137 && TYPES_NEW_137.contains(&name)
         || version < 121 && (TYPES_NEW_121.contains(&name) || name == "KEYWORD_WILD_GATE")
         || version < 120 && TYPES_NEW_120.contains(&name)
         || version < 118 && TYPES_NEW_118.contains(&name)
@@ -627,7 +632,7 @@ fn added_since(d: &GameData, name: &str, version: u32) -> bool {
 const UPKEEPS_GONE_128: (&str, [&str; 3]) = ("UpkeepInfo", ["UPKEEP_LOW", "UPKEEP_MEDIUM", "UPKEEP_HIGH"]);
 
 /// The fingerprint a save of format `version` has with this data: the names later formats changed,
-/// as they were (137: the Raising of Carcosa; 123: Pillage; 121: Mettle, Winter's Wrath, and the wild gates; 120: Exile; 118: the event civilizations; 116: the Armageddon events; 111 and 109: the roles;
+/// as they were (138: Corrupted; 137: the Raising of Carcosa; 123: Pillage; 121: Mettle, Winter's Wrath, and the wild gates; 120: Exile; 118: the event civilizations; 116: the Armageddon events; 111 and 109: the roles;
 /// 110: the goblins; 107: The Draw and the Endless Winter; 103: Hidden Nationality's end).
 fn data_fingerprint_at(d: &GameData, version: u32) -> Vec<FingerprintEntry> {
     let mut v = data_fingerprint(d);
@@ -2650,13 +2655,16 @@ mod tests {
         let d = g.d;
         let p = PlayerId(0);
         let exile = d.t::<TraitType>("TRAIT_EXILE");
-        assert_eq!(io::types_added::<TraitType>(), [(120, exile.idx(), 1)]);
+        // (Format 138 put Corrupted after it, where nobody had it.)
+        assert_eq!(io::types_added::<TraitType>(), [(120, exile.idx(), 1), (138, d.t::<TraitType>(TYPES_NEW_138[0]).idx(), 1)]);
         let card = d.traits.keys().last().unwrap();
         assert!(card > exile);
         g.setup.players[0].leader = Some(d.t::<LeaderHeadType>("LEADER_DECIUS"));
         g.player_set_has_trait(p, exile, false);
         g.player_set_has_trait(p, card, true);
         g.players[p].card_traits.push(card);
+        let now = Game::load(d, &legacy_save(&g, 137)).expect("loads");
+        assert!(now.save() == g.save(), "nothing else changed in 138");
         for version in [118, 119] {
             let h = Game::load(d, &legacy_save(&g, version)).expect("loads");
             assert_eq!(h.players[p].traits.len(), d.traits.len());

@@ -135,6 +135,12 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   Republic of Ash gains Organized, and 2 National Guards, 3 Fusiliers and a People's Cannon in its capital. The Court
   of Silk, which exists only when its seal fails, has Financial and 2 more Caravans when someone broke the seal. The
   traits and the troops are defaults, not measured.
+- **The Corrupted trait** (the owner's request, 2027-01-02; save format 138). A civilization whose seal is corrupted
+  (the three above) gains it beside what a broken seal gives: every unit made for it from then on, by any means and
+  of any type, is Mutated (`mutates_units`, `Game::unit_init`). Those it has already are not, and a unit that is
+  upgraded, changes hands or comes back from the dead is the same unit and draws no new mutations
+  (`Game::unit_undo_birth_mutation`). No leader has it, and the Adaptive and Insane traits cannot pick it. That it comes
+  on top of the other gains is a reading of the request.
 - **Civilization names** (the owner's decision, 2027-01-02): each civilization has a nation, an
   adjective and a people (Hell, Infernal, Infernals; Hippus, Hippian, Hippians; Illiand, Illian,
   Illians), where FFH2 used the people's name for all three. `short_description`, `adjective` and

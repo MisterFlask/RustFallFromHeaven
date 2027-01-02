@@ -705,5 +705,15 @@
     "max_anarchy": -1,
     "max_cities": -1,
     "capital_golden_age_civilizations": {"CIVILIZATION_BANNOR": true, "CIVILIZATION_CALABIM": true, "CIVILIZATION_MALAKIM": true}
+  },
+  {
+    // This game's (the owner's request, 2027-01-02): a civilization whose seal was corrupted has it
+    // (`deck/doom_cards.rs`), no leader.
+    "type": "TRAIT_CORRUPTED",
+    "description": "TXT_KEY_TRAIT_CORRUPTED",
+    "short_description": "TXT_KEY_TRAIT_CORRUPTED_SHORT",
+    "max_anarchy": -1,
+    "max_cities": -1,
+    "mutates_units": true
   }
 ]

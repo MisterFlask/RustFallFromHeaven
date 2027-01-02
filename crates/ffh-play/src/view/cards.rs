@@ -189,6 +189,13 @@ fn corruption_gift(g: &Game) -> String {
     format!("A {}.", names::display(d, d.t::<UnitType>(ffh_core::deck::doom::CORRUPTION_GIFT)))
 }
 
+/// What corrupting slot `i`'s seal does to the civilization it brings (`doom_cards::CORRUPTED_TRAIT`).
+fn corrupted_civ_line(g: &Game, i: usize) -> Option<String> {
+    let civ = ffh_core::deck::doom_cards::seal_civ_type(g, i)?;
+    let name = names::text(g.d, &g.d.civilizations[civ].base.description);
+    Some(format!("The {name} gains the {} trait: all its new units are Mutated.", names::display(g.d, g.d.t::<TraitType>(ffh_core::deck::doom_cards::CORRUPTED_TRAIT))))
+}
+
 /// That whoever breaks slot `i`'s seal may play its civilization (`Game::doom_offers_control`).
 fn control_line(g: &Game, p: PlayerId, i: usize, end: DoomState) -> Option<String> {
     let civ = g.doom_offers_control(p, i).filter(|_| end == DoomState::Failed)?;
@@ -201,7 +208,8 @@ pub fn reward_lines(g: &Game, p: PlayerId, i: usize, end: DoomState) -> Option<S
     let gift = (end == DoomState::Failed && g.player_can_corrupt(p)).then(|| corruption_gift(g));
     let parts: Vec<String> = Some(end_reward(g, Some(p), i, end)).filter(|r| !r.is_empty()).into_iter().chain(gift).collect();
     let reward = (!parts.is_empty()).then(|| format!("Your reward: {}", parts.join(" ")));
-    let lines: Vec<String> = reward.into_iter().chain(golden_age_line(g, p, g.doom.slots[i].threshold, end)).chain(gate_line(g, p, end)).chain(control_line(g, p, i, end)).collect();
+    let corrupted = corrupted_civ_line(g, i).filter(|_| end == DoomState::Failed && g.player_can_corrupt(p));
+    let lines: Vec<String> = reward.into_iter().chain(golden_age_line(g, p, g.doom.slots[i].threshold, end)).chain(gate_line(g, p, end)).chain(corrupted).chain(control_line(g, p, i, end)).collect();
     (!lines.is_empty()).then(|| lines.join("\n"))
 }
 
@@ -233,6 +241,9 @@ fn doom_json_for(g: &Game, viewer: Option<PlayerId>, known: impl Fn(usize) -> bo
         j.set("act_turns", g.doom_act_turns(i));
         for (field, suffix) in [("help", "HELP"), ("cleansed", "CLEANSED"), ("failed", "FAILED")] {
             j.set(field, names::text(d, &format!("TXT_KEY_{}_{suffix}", c.key)).to_string());
+        }
+        if let Some(line) = corrupted_civ_line(g, i).filter(|_| s.corrupted) {
+            j.set("failed", format!("{}\n{line}", names::text(d, &format!("TXT_KEY_{}_FAILED", c.key))));
         }
         let gift = s.corrupted.then(|| corruption_gift(g));
         let reward = Some(end_reward(g, viewer, i, DoomState::Failed)).filter(|r| !r.is_empty());

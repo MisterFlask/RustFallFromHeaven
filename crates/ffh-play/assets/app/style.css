@@ -1832,6 +1832,8 @@ button.action canvas.ui-px { margin-right: 2px; }
 
 /* A page's text (events, votes, decisions) with its illuminated initial. */
 .page-text { display: flow-root; font-size: 15px; }
+/* A decision's lines stay apart (the offer of a civilization compares two). */
+.decision .page-text { white-space: pre-line; }
 .page-text canvas.initial { float: left; margin: 2px calc(var(--u) * 4) 2px 0; }
 
 /* The menu button and the side panel's fold: small screens only (below). */

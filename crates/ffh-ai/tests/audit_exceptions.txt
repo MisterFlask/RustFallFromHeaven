@@ -59,6 +59,7 @@ flag | TraitInfo | assimilation | civ_table: captured cities build and train as 
 flag | TraitInfo | barbarian_ally | war with the barbarians: at peace from the start | safe | every test of war goes through at_war or unit_is_enemy; production.rs barbarians_near counts allied barbarians on purpose (its comment)
 flag | TraitInfo | adaptive selectable | a leader's trait changed by event every so many turns | handled | events.rs adaptive_trait values the selectable traits
 flag | TraitInfo | insane | traits rerolled by event | safe | an event without a choice; the AI reads the traits the player has at each decision
+flag | TraitInfo | mutates_units | the units made for its player are mutated | safe | nothing to decide: no one chooses the trait, and the AI judges each unit by the promotions it has
 flag | TraitInfo | max_anarchy | turns of anarchy (Spiritual: none) | handled | traits.rs civic_cadence reviews civics more often without anarchy; prices.rs and empire.rs ask player_get_civic_anarchy_length
 flag | TraitInfo | maintenance_modifier | city maintenance (Organized) | safe | in the player's two maintenance modifiers, which the rules and finance.rs read; events.rs trait_value prices the trait
 flag | TraitInfo | extra_yield_threshold | plot yields at the threshold | handled | workers.rs PlotYields adds the point where a plot reaches the threshold
@@ -424,7 +425,7 @@ hard | deck/doom.rs | player_is_elohim | handled | who knows every Armageddon ev
 hard | deck/doom.rs | doom_end_golden_age | handled | the golden age of the Elohim for restoring a seal and of the Sheaim and the Infernals for breaking one: doom_sites.rs already has them end it that way
 hard | deck/doom.rs | player_is_sheaim | handled | the wild gate a seal the Sheaim break leaves (doom_end): wild_gates.rs gathers its creatures and strikes from it, and rivals close it
 hard | deck/doom_cards.rs | blight_start doom_blights | safe | the Infernals are spared by the Blight: the AI reads the health a city has
-hard | deck/doom_cards.rs | scaled_kingdom | plain | the civilization that event brings
+hard | deck/doom_cards.rs | brood_start scaled_start seal_civ_type wings_start | plain | the civilization that event brings
 hard | deck/mod.rs | wonder_barred_by_options | plain | Wonders the game's options leave without effect, for the placing of strongholds only
 hard | armageddon.rs | civ_demonic_only infernal_player infernals_ever infernals_enter carcosa_rise | handled | the ending's sides and Hyborem: ending.rs and victory.rs ask these functions, or `player_sides` and `player_demonic_only`, which read the first (whether each reader of infernals_ever is right is check 5)
 hard | ffh/events.rs | ev_city_built ev_city_acquired ev_infernal_city_buildings | handled | Infernal cities get the Veil, three citizens and the demonic buildings (an outpost: when raised): civs/infernal.rs
