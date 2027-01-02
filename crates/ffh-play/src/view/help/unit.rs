@@ -665,7 +665,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
         // (Not those `PrereqCiv` keeps from training it: the Demagog's class is open to eleven others.)
         let fields = |c: CivilizationType| civ_unit(c) == Some(u) && Some(c) != random && prereq_civ.is_none_or(|p| p == c);
         for c in d.civilizations.keys().filter(|&c| fields(c)) {
-            add(d, &mut b, "TXT_KEY_UNIQUE_UNIT", &[Arg::S(&display(d, c))]);
+            add(d, &mut b, "TXT_KEY_UNIQUE_UNIT", &[Arg::S(&display(d, c)), Arg::S(d.civ_article(c))]);
             civs.push(c);
         }
         // (A unit no civilization fields, the Polar Bear, replaces nothing.)
@@ -676,7 +676,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
     // ffh-play's: `PrereqCiv` (CvCity::canTrain) when the lines above do not name it (the class
     // is open to every civilization: the Angel, the Priest of Winter, two barbarian units).
     if let Some(c) = prereq_civ.filter(|c| !civs.contains(c)) {
-        add(d, &mut b, "TXT_KEY_UNIQUE_UNIT", &[Arg::S(&display(d, c))]);
+        add(d, &mut b, "TXT_KEY_UNIQUE_UNIT", &[Arg::S(&display(d, c)), Arg::S(d.civ_article(c))]);
         civs.push(c);
     }
     if let Some(c) = class {

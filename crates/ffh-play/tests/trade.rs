@@ -253,7 +253,7 @@ fn a_closed_route_names_its_reason_and_draws_no_line() {
     let foreign: RouteId = st.req("foreign").unwrap();
     let rival: PlayerId = st.req("rival").unwrap();
     let port: CityId = st.req("port").unwrap();
-    let civ = s.g.player_get_civilization_short_description(rival);
+    let civ = s.g.player_nation(rival);
     let f = route_row(&s, foreign);
     assert_eq!(f.get("open"), Some(&Json::from(false)));
     assert_eq!(text(&f, "state"), format!("Closed: no open borders with {civ}."));
@@ -291,7 +291,7 @@ fn the_attack_preview_names_the_plunder() {
     assert_eq!(lines, [want]);
     // At war the foreign routes are closed.
     let foreign: RouteId = st.req("foreign").unwrap();
-    let civ = s.g.player_get_civilization_short_description(st.req("rival").unwrap());
+    let civ = s.g.player_nation(st.req("rival").unwrap());
     assert_eq!(text(&route_row(&s, foreign), "state"), format!("Closed: at war with {civ}."));
     std::fs::remove_dir_all(root).ok();
 }
@@ -373,7 +373,7 @@ fn cargo_in_the_establish_dialog_and_its_order() {
     let (port, far): (CityId, CityId) = (st.req("port").unwrap(), st.req("far").unwrap());
     let d = s.g.d;
     let (fur, gems, dye) = (d.t::<BonusType>("BONUS_FUR"), d.t::<BonusType>("BONUS_GEMS"), d.t::<BonusType>("BONUS_DYE"));
-    let civ = s.g.player_get_civilization_short_description(st.req("rival").unwrap());
+    let civ = s.g.player_nation(st.req("rival").unwrap());
     let o = offers(&s, u);
     let rows = arr(&o, "offers");
     let foreign = find(&rows, "city", &Json::from(far));

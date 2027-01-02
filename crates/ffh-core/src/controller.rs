@@ -376,7 +376,7 @@ impl CaptureVassalRefusal {
             CaptureVassalRefusal::Carcosa => "Carcosa cannot be given away.".to_string(),
             CaptureVassalRefusal::Lifeboat => crate::armageddon::LIFEBOAT_BY_CONQUEST.to_string(),
             CaptureVassalRefusal::AVassal => "A vassal cannot form a Dominion.".to_string(),
-            CaptureVassalRefusal::NoLeader(civ) => format!("No leader of the {} is free to rule it.", d.text.name(&d.civilizations[civ].short_description_key)),
+            CaptureVassalRefusal::NoLeader(civ) => format!("No leader of the {} is free to rule it.", d.civ_people(civ)),
         }
     }
 }

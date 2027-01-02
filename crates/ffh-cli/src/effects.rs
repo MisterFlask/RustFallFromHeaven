@@ -1777,7 +1777,7 @@ fn observe(s: &Scene, focus: (&str, &str)) -> Obs {
             player_get_war_weariness_percent_anger, player_inspiration_next_turn, player_get_starting_plot,
             player_get_handicap_type, player_get_civilization_type, player_get_leader_type, player_is_barbarian,
             player_is_minor_civ, player_get_name, player_get_civilization_description,
-            player_get_civilization_short_description, player_get_civilization_adjective, player_is_pirate,
+            player_get_civilization_short_description, player_get_civilization_adjective, player_nation, player_nation_named, player_people, player_people_named, player_is_pirate,
             player_has_auto_unit, player_is_turn_done, player_get_real_population,
             player_units_required_for_golden_age, player_units_golden_age_ready,
             player_get_domestic_great_general_rate_modifier, player_can_pop_rush,
@@ -1841,7 +1841,7 @@ fn observe(s: &Scene, focus: (&str, &str)) -> Obs {
         ask!(o, g, &who, (t), [
             team_has_contract, team_sides, team_squad_places, team_is_crusade_host, team_peak_movement,
             team_strait_crossing, is_civ_team_slot, team_sea_exempt, team_sea_range, team_has_sailing,
-            raid_war_team_name, team_label, team_has_met_human, team_is_a_vassal, team_is_alive, team_is_ever_alive,
+            team_people, team_label, team_has_met_human, team_is_a_vassal, team_is_alive, team_is_ever_alive,
             team_is_human, team_is_barbarian, team_is_minor_civ, team_get_leader_id, team_get_secretary_id,
             team_get_handicap_type, team_get_name, team_is_turn_active, team_get_assets, team_get_defensive_power,
             team_get_enemy_power, team_get_num_nuke_units, team_count_total_culture, team_is_map_trading,

@@ -71,7 +71,7 @@ impl Game {
         }
         let d = self.d;
         let p = self.cities[c].owner;
-        let civ = self.player_get_civilization_short_description(p);
+        let civ = crate::log::capital(&self.player_nation(p));
         let name = match ritual {
             Ritual::Project(p) => &d.projects[p].base.description,
             Ritual::Building(b) => &d.buildings[b].base.description,

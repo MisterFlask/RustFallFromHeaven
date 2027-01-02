@@ -559,7 +559,7 @@ pub fn war_parties(g: &Game, t: TeamId, other: TeamId, gone: Option<TeamId>, kin
     (against, join)
 }
 
-/// The players of `teams` as the screens name a party (by its civilization, `the Svartalfar`, or
+/// The players of `teams` as the screens name a party (by its people, `the Svartalfar`, or
 /// the name it took, `Malakim`), alive, in player order.
 pub fn party_labels(g: &Game, teams: &[TeamId]) -> Json {
     Json::Arr(g.player_ids().into_iter().filter(|&p| g.players[p].alive && teams.contains(&g.players[p].team)).map(|p| Json::from(party_label(g, p))).collect())
@@ -570,7 +570,7 @@ fn party_label(g: &Game, p: PlayerId) -> String {
     let short = g.player_get_civilization_short_description(p);
     let own = &g.setup.players[p.idx()].civ_description;
     if own.is_empty() || *own == short {
-        format!("the {short}")
+        format!("the {}", g.player_people(p))
     } else {
         own.clone()
     }

@@ -198,12 +198,12 @@ impl Game {
         targets.sort();
         targets.dedup();
         let count = |t: PlayerId| sent.iter().filter(|&&q| q == t).count();
-        let name = |g: &Game, q: PlayerId| g.player_get_civilization_description(q);
+        let name = |g: &Game, q: PlayerId| g.player_nation_named(q);
         let lines: Vec<String> = targets.iter().map(|&t| format!("{} against {}", count(t), name(self, t))).collect();
         self.log.msg_to(turn, Audience::Players(vec![summoner]), || format!("Squads of the Horde set out: {}.", lines.join(", ")));
         for t in targets {
             let (n, caller) = (count(t), name(self, summoner));
-            self.log.msg_to(turn, Audience::Players(vec![t]), || format!("{caller} called out the Horde: {n} {} against you.", if n == 1 { "squad marches" } else { "squads march" }));
+            self.log.msg_to(turn, Audience::Players(vec![t]), || format!("{} called out the Horde: {n} {} against you.", crate::log::capital(&caller), if n == 1 { "squad marches" } else { "squads march" }));
             let team = self.players[t].team;
             for q in self.civ_player_ids().filter(|&q| self.players[q].alive && self.players[q].team == team).collect::<Vec<_>>() {
                 self.player_add_memory(q, summoner, MemoryType::MEMORY_EVENT_BAD_TO_US);

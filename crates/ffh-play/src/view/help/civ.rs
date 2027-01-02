@@ -322,7 +322,7 @@ pub fn player_leader_help(g: &Game, p: PlayerId) -> Option<String> {
     };
     let alignment = pl.alignment.map(|a| display(g.d, a).into_owned());
     let mut help = leader_lines(g.d, l, g.player_get_civilization_type(p), alignment, &|t| pl.traits[t], &kept);
-    let claimed: Vec<String> = pl.capitals_claimed.0.iter().map(|&c| g.d.text.name(&g.d.civilizations[c].adjective_key).to_string()).collect();
+    let claimed: Vec<String> = pl.capitals_claimed.0.iter().map(|&c| g.d.text.name(&g.d.civilizations[c].short_description_key).to_string()).collect();
     if !claimed.is_empty() {
         help.push_str(&format!("{NEWLINE}Golden Ages gained from capitals: {}", claimed.join(", ")));
     }
@@ -1004,7 +1004,7 @@ mod tests {
             let page = civ_help(d, c);
             let line = format!("[SPACE][SPACE][ICON_BULLET]{}", display(d, palace));
             assert_eq!(page.split(NEWLINE).filter(|l| *l == line).count(), 1, "{page}");
-            assert!(!page.contains("(Bannor Palace)"), "{page}");
+            assert!(!page.contains("(Bannorian Palace)"), "{page}");
             n += 1;
         }
         assert!(n > 20, "{n}");
@@ -1056,7 +1056,7 @@ mod tests {
             assert!(help("TRAIT_RAIDERS").contains(line), "{}", help("TRAIT_RAIDERS"));
         }
         assert!(help("TRAIT_ARCANE").contains("[ICON_BULLET]+4 [ICON_COMMERCE] on tiles with mana"), "{}", help("TRAIT_ARCANE"));
-        let line = "[ICON_BULLET]Capturing the Bannor, Malakim, or Calabim capital starts a Golden Age (once per civilization)";
+        let line = "[ICON_BULLET]Capturing the Bannorian, Malakimite, or Calabimite capital starts a Golden Age (once per civilization)";
         assert!(help("TRAIT_EXILE").contains(line), "{}", help("TRAIT_EXILE"));
         assert!(help("TRAIT_ARCANE").contains("[ICON_BULLET]Starts the game with 1 Adept"), "{}", help("TRAIT_ARCANE"));
         assert!(!help("TRAIT_ARCANE").contains("Potency"), "{}", help("TRAIT_ARCANE"));
@@ -1227,7 +1227,7 @@ mod tests {
             ("CIVILIZATION_AMURITES", &["Cave of Ancestors", "Spellstaff", "Govannon", "Wellspring"][..]),
             ("CIVILIZATION_CALABIM", &["Feast", "Gift Vampirism", "Governor's Manor", "Elder Councils"][..]),
             ("CIVILIZATION_CLAN_OF_EMBERS", &["Warrens", "Barbarians", "Orcish"][..]),
-            ("CIVILIZATION_GRIGORI", &["Adventurers", "cannot adopt a state religion", "Grigori Tavern"][..]),
+            ("CIVILIZATION_GRIGORI", &["Adventurers", "cannot adopt a state religion", "Grigorite Tavern"][..]),
             ("CIVILIZATION_HIPPUS", &["Horses", "Horselord", "+1 Movement Range"][..]),
             ("CIVILIZATION_KHAZAD", &["Overflowing", "+40%", "+20% Defense in all cities"][..]),
             ("CIVILIZATION_LANUN", &["+1[ICON_FOOD] on all water tiles", "Pirate Cove", "Seafaring"][..]),

@@ -610,7 +610,7 @@ fn a_save_keeps_the_raid_war() {
 #[test]
 fn the_messages_name_the_civilizations() {
     let mut w = world();
-    let names: Vec<String> = w.p.iter().map(|&p| w.g.player_get_civilization_short_description(p)).collect();
+    let names: Vec<String> = w.p.iter().map(|&p| w.g.player_people(p)).collect();
     w.raid();
     assert!(w.logged(&format!("The {} declared a raid war on the {}.", names[0], names[1])), "{:?}", w.g.log.entries.last());
     w.g.team_declare_war(w.t[0], w.t[1], false, None);

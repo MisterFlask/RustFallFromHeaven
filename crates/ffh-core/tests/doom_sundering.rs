@@ -127,7 +127,7 @@ fn a_civilization_of_eight_cities_loses_its_two_farthest_to_a_faction_of_its_own
     let capital = g.player_get_capital_city(np).expect("a capital");
     let city = d.text.name(&g.cities[capital].name).to_string();
     assert!(!city.starts_with("TXT_KEY"));
-    assert_eq!(g.player_get_civilization_description(np), format!("Bannor of {city}"), "named for its capital");
+    assert_eq!(g.player_get_civilization_description(np), format!("Bannorians of {city}"), "named for its capital");
     for &q in &plots {
         assert_eq!(g.map.plots[q].plot_city.map(|c| g.cities[c].owner), Some(np), "the far cities secede");
     }

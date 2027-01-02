@@ -79,7 +79,7 @@ pub fn spell_unmet_text(g: &Game, u: UnitId, _spell: SpellType, r: SpellUnmet) -
         SpellUnmet::StrongerBarbarianOnPlot => format!("A barbarian unit on the tile is stronger than {name}."),
         SpellUnmet::CityPopulationBelow(n) => format!("The city's population must be at least {n}."),
         SpellUnmet::CityHasReligion(r) => format!("The city has {} already.", display(d, r)),
-        SpellUnmet::CityCivilization(c) => format!("Cast in a city of {}.", the(&display(d, c))),
+        SpellUnmet::CityCivilization(c) => format!("Cast in a city of {}.", the(d.civ_people(c))),
         SpellUnmet::NotInSettlement => "Cast in a settlement.".to_string(),
         SpellUnmet::CannotPackUp => "Not for a capital, a holy city or an outpost.".to_string(),
         SpellUnmet::OnWater => "Not cast on water.".to_string(),
@@ -102,7 +102,7 @@ pub fn spell_unmet_text(g: &Game, u: UnitId, _spell: SpellType, r: SpellUnmet) -
         SpellUnmet::VisibleEnemyOnPlot => "An enemy unit is in view on the tile.".to_string(),
         SpellUnmet::PlotSpent => "Cast on this tile already.".to_string(),
 
-        SpellUnmet::Civilization(c) => format!("Only {} cast it.", the(&display(d, c))),
+        SpellUnmet::Civilization(c) => format!("Only {} cast it.", the(d.civ_people(c))),
         SpellUnmet::Civic(c) => format!("Requires {}.", display(d, c)),
         SpellUnmet::NoStateReligion => "Requires a state religion.".to_string(),
         SpellUnmet::NoStateReligionAbroad => "Requires a state religion in a city not yours.".to_string(),

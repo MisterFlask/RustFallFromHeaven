@@ -112,7 +112,7 @@ fn a_raid_is_declared_from_foreign_affairs_with_its_rules_and_cascade() {
         other => panic!("declare_raid -> {other:?}"),
     }
     assert!(s.g.team_in_raid_war(us, them) && s.g.teams[us].at_war[them]);
-    let line = format!("The {} declared a raid war on the {}.", s.g.raid_war_team_name(us), s.g.raid_war_team_name(them));
+    let line = format!("The {} declared a raid war on the {}.", s.g.team_people(us), s.g.team_people(them));
     assert!(messages(&s).contains(&line), "{:?}", messages(&s));
     let r = row(&s, rival);
     assert_eq!(r.get("war").and_then(Json::as_bool), Some(true));
@@ -214,7 +214,7 @@ fn ending_the_turn_over_the_cap_asks_first_on_every_path() {
     }
     s.advance(&mut |_| {});
     assert!(s.g.team_at_full_war(us, them));
-    let msg = format!("The {} have 3 squads on the land of the {} (a raid allows {cap}). The raid war is now a war.", s.g.raid_war_team_name(us), s.g.raid_war_team_name(them));
+    let msg = format!("The {} have 3 squads on the land of the {} (a raid allows {cap}). The raid war is now a war.", s.g.team_people(us), s.g.team_people(them));
     assert!(messages(&s).contains(&msg), "{:?}", messages(&s));
 }
 
@@ -439,7 +439,7 @@ fn a_go_to_with_the_answer_is_the_move() {
 fn a_raid_declared_on_the_human_reaches_it_with_its_leader_and_the_row() {
     let (s, st) = staged("raid-war-raided");
     let (us, them, rival) = teams(&s, &st);
-    let line = format!("The {} declared a raid war on the {}.", s.g.raid_war_team_name(them), s.g.raid_war_team_name(us));
+    let line = format!("The {} declared a raid war on the {}.", s.g.team_people(them), s.g.team_people(us));
     assert!(messages(&s).contains(&line), "{:?}", messages(&s));
     // The leader's declaration (the moment a war declared on you opens).
     assert!(s.message_store().moments_total() >= 1);
@@ -457,7 +457,7 @@ fn a_raid_declared_on_the_human_reaches_it_with_its_leader_and_the_row() {
 fn the_quiet_end_says_the_truce_and_the_row_reads_peace() {
     let (s, st) = staged("raid-war-quiet");
     let (us, them, rival) = teams(&s, &st);
-    let (a, b) = (s.g.raid_war_team_name(us), s.g.raid_war_team_name(them));
+    let (a, b) = (s.g.team_people(us), s.g.team_people(them));
     let d = &s.g.d.defines;
     let end = format!("The raid war between the {a} and the {b} ends: no squad on the other's land and no patrol off its ports for {} turns. Truce for {} turns.", d.raid_war_quiet_turns, d.raid_war_truce_turns);
     let ms = messages(&s);
@@ -492,7 +492,7 @@ fn the_cascade_draws_the_targets_vassal_in_as_a_raid_war_and_the_war_escalates_i
     g.team_meet(them, vt, false);
     g.team_assign_vassal(them, vt, false);
     assert!(g.teams[vt].vassal[them]);
-    let label = format!("the {}", g.player_get_civilization_short_description(v));
+    let label = format!("the {}", g.player_people(v));
     let label = if g.setup.players[v.idx()].civ_description.is_empty() || g.setup.players[v.idx()].civ_description == g.player_get_civilization_short_description(v) { label } else { g.setup.players[v.idx()].civ_description.clone() };
     let raid = row(&s, rival).get("raid_declare").unwrap().clone();
     assert_eq!(text(&raid, "drawn"), format!("Drawn in, as raid wars: {label}."));

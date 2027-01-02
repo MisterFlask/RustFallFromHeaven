@@ -3,7 +3,7 @@
 // modes (go-to, route-to, range attack: pick a plot), grouping, and cycling over the ready groups.
 
 import * as api from "./api.js";
-import { S, emit, on, dname, unitLabel, tname, tidx, me, unitsAt, ownUnitsAt, cityAt, plotClickStep, immobileUnits, playerName, readyGroups, selectableGroups, nextSelectableGroup, cycleGroups, selectableGroupsOnPlot, option, moves, turns, info, observing, eventKind, pricedHelp } from "./state.js";
+import { S, emit, on, dname, civPeople, unitLabel, tname, tidx, me, unitsAt, ownUnitsAt, cityAt, plotClickStep, immobileUnits, playerName, readyGroups, selectableGroups, nextSelectableGroup, cycleGroups, selectableGroupsOnPlot, option, moves, turns, info, observing, eventKind, pricedHelp } from "./state.js";
 import * as K from "./hotkeys.js";
 import { h, fill, toast, toastNode, coarse, errorText } from "./dom.js";
 import { ask, openModal } from "./modals.js";
@@ -50,7 +50,7 @@ addHelp({
     // The civilizations whose units in boats move more (`embarked_moves_change`: the Lanun).
     const civs = S.data?.tables?.CivilizationType ?? [];
     const more = civs.map((c, i) => [i, c.embarked_moves_change]).filter(([, m]) => m);
-    const boatsMore = more.map(([i, m]) => ` (the ${dname("CivilizationType", i)}: ${m === 1 ? "one" : m} more)`).join("");
+    const boatsMore = more.map(([i, m]) => ` (the ${civPeople(i)}: ${m === 1 ? "one" : m} more)`).join("");
     return [
       h("h4", "Range"),
       h(

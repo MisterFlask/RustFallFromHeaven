@@ -43,9 +43,9 @@ fn player_name(v: &Viewer, p: PlayerId) -> String {
     if p == v.h {
         "you".to_string()
     } else if g.player_is_barbarian(p) {
-        format!("the {}", if p == g.barbarian_player() { "barbarians".to_string() } else { g.player_get_civilization_short_description(p) })
+        if p == g.barbarian_player() { "the barbarians".to_string() } else { g.player_nation(p) }
     } else {
-        g.player_get_civilization_short_description(p)
+        g.player_nation(p)
     }
 }
 
@@ -397,7 +397,7 @@ fn into_json(v: &Viewer, r: RouteId) -> Json {
     // What it brings: the resources its caravans deliver to the human (docs/TRADE.md, 9).
     let brought: Vec<String> = route.slots.iter().filter_map(|s| s.delivering.filter(|&(p, _)| p == v.h).map(|(_, b)| bonus_name(g, b))).collect();
     let pay = route.dest_pay_x100;
-    let who = player_name(v, route.owner);
+    let who = civ(g, route.owner);
     crate::jobj! {
         "id" => r,
         "owner" => route.owner,
@@ -447,7 +447,7 @@ pub fn cargo_json(v: &Viewer, origin: CityId, dest: CityId, route: Option<RouteI
     if !g.cities.contains(dest) || g.cities[dest].owner == v.h {
         return Json::Null;
     }
-    let rec = civ(g, g.cities[dest].owner);
+    let rec = g.player_nation(g.cities[dest].owner);
     let new_pct = g.d.defines.trade_cargo_new_percent;
     let opts = g.route_cargo_options(v.h, origin, dest, route);
     let options: Vec<Json> = opts
@@ -560,7 +560,7 @@ pub fn city(v: &Viewer, c: CityId) -> Json {
         .map(|r| {
             let route = &g.routes[r];
             let pay = route.dest_pay_x100;
-            let who = if route.owner == v.h { String::new() } else { format!(" ({})", player_name(v, route.owner)) };
+            let who = if route.owner == v.h { String::new() } else { format!(" ({})", civ(g, route.owner)) };
             crate::jobj! { "route" => r, "pay_x100" => pay, "text" => format!("From {}{who}: {} per turn.", name(v, route.origin), pay_text(pay)) }
         })
         .collect();

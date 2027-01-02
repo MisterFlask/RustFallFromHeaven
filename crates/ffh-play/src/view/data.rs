@@ -480,6 +480,8 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
             // The sea's help (units.js): the water plots more a turn its units in boats move.
             let civ = CivilizationType::from_usize(i);
             let c = &d.civilizations[civ];
+            // Its people, plural: what "the ..." takes (state.js civPeople).
+            j.set("people", d.civ_people(civ));
             if let Some(race) = c.default_race.filter(|&p| d.promotions[p].race) {
                 j.set("default_race", Json::idx(race));
             }
@@ -750,7 +752,7 @@ mod tests {
             ("IMPROVEMENT_CAIRN", &["In battles on this tile: +7.5 DEF for the defender's units", "+2 to unit visibility range"]),
             ("IMPROVEMENT_TRENCH", &["In battles on this tile: the attacker's hits", "deal 80%"]),
             ("IMPROVEMENT_TRADING_POST", &["Built only outside all borders", "its builder's territory", "or more from every city"]),
-            ("IMPROVEMENT_ENCLAVE", &["Requires Kuriotates civilization"]),
+            ("IMPROVEMENT_ENCLAVE", &["Requires the Kuriotate"]),
             ("IMPROVEMENT_LUMBERMILL", &["+1[ICON_PRODUCTION]", "+1[ICON_COMMERCE] next to a river"]),
             ("IMPROVEMENT_FARM", &["+1[ICON_FOOD] if irrigated"]),
         ];

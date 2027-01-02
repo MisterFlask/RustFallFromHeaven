@@ -1756,7 +1756,7 @@ impl Game {
         // replay message.
         let turn = self.game_turn();
         let to = self.audience_revealed_city(c);
-        let (from, new) = (self.player_get_civilization_short_description(owner), self.player_get_civilization_short_description(player));
+        let (from, new) = (self.player_people(owner), self.player_people(player));
         self.log.msg_to(turn, to, || format!("The {from} gave {} to the {new}.", d.text.name(&self.cities[c].name)));
 
         self.player_acquire_city_as(player, c, false, true, true, crate::city::guards::OwnerChange::HandOver);

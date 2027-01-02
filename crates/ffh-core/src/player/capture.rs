@@ -16,11 +16,6 @@ use crate::log::{LogMark, LogTag};
 use crate::utils::is_world_wonder_class;
 use ffh_data::*;
 
-/// The short name of civilization `civ` (`Bannor`).
-fn civ_short(d: &GameData, civ: CivilizationType) -> String {
-    d.text.name(&d.civilizations[civ].short_description_key).to_string()
-}
-
 impl Game {
     // ------------------------------------------------------------------ the question
 
@@ -263,7 +258,7 @@ impl Game {
     pub(crate) fn player_give_conquered_city(&mut self, p: PlayerId, v: PlayerId, c: CityId, old_owner: PlayerId) {
         if self.log.enabled {
             let turn = self.game_turn();
-            let (name, leader, civ) = (self.d.text.name(&self.cities[c].name).to_string(), self.player_get_name(v), self.player_get_civilization_short_description(v));
+            let (name, leader, civ) = (self.d.text.name(&self.cities[c].name).to_string(), self.player_get_name(v), self.player_people(v));
             let at = (self.cities[c].x, self.cities[c].y);
             self.log.msg_marked(turn, Some(p), at, LogMark::City, LogTag::None, || format!("{name} passes to {leader} of the {civ}, your Dominion."));
         }
@@ -291,7 +286,7 @@ impl Game {
         );
         if self.log.enabled {
             let turn = self.game_turn();
-            let (leader_name, civ_name) = (d.text.name(&d.leader_heads[leader].base.description).to_string(), civ_short(d, civ));
+            let (leader_name, civ_name) = (d.text.name(&d.leader_heads[leader].base.description).to_string(), d.civ_people(civ).to_string());
             self.log.msg_marked(turn, Some(p), at, LogMark::City, LogTag::None, || format!("{name} passes to {leader_name} of the {civ_name}, your new Dominion."));
         }
         Some(v)

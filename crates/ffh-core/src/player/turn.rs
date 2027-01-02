@@ -183,6 +183,36 @@ impl Game {
         }
     }
 
+    /// Player `p`'s nation as a sentence names it (not C++): `Hell`, `the Kuriotate`, and a wild
+    /// faction by its name, `the Animals`. A label uses
+    /// [`Self::player_get_civilization_short_description`].
+    pub fn player_nation(&self, p: PlayerId) -> String {
+        if self.player_is_barbarian(p) && p != self.barbarian_player() {
+            return format!("the {}", self.player_get_civilization_description(p));
+        }
+        self.player_get_civilization_type(p).map_or_else(String::new, |c| self.d.civ_nation(c))
+    }
+
+    /// Player `p` by the name it took (`Bannorian Usurpers`), else its nation
+    /// ([`Self::player_nation`]).
+    pub fn player_nation_named(&self, p: PlayerId) -> String {
+        if self.setup.players[p.idx()].civ_description.is_empty() { self.player_nation(p) } else { self.player_get_civilization_description(p) }
+    }
+
+    /// Player `p`'s people (not C++), plural, without an article: `Infernals`; a wild faction by
+    /// its name, `Animals`. "The {people} have", never "{people} has".
+    pub fn player_people(&self, p: PlayerId) -> String {
+        if self.player_is_barbarian(p) && p != self.barbarian_player() {
+            return self.player_get_civilization_description(p);
+        }
+        self.player_get_civilization_type(p).map_or_else(String::new, |c| self.d.civ_people(c).to_string())
+    }
+
+    /// Player `p`'s people, or the name it took (`Bannorians of Torrolerial`).
+    pub fn player_people_named(&self, p: PlayerId) -> String {
+        if self.setup.players[p.idx()].civ_description.is_empty() { self.player_people(p) } else { self.player_get_civilization_description(p) }
+    }
+
     /// C++ `CvPlayer::isPirate` (FFH/BETTER AI: civilization is CIVILIZATION_LANUN).
     pub fn player_is_pirate(&self, p: PlayerId) -> bool {
         opt_to_i32(self.player_get_civilization_type(p)) == self.d.defines.civilization_lanun
@@ -944,7 +974,7 @@ impl Game {
         // alive player.
         if self.log.enabled {
             let turn = self.game_turn();
-            let civ = self.player_get_civilization_description(p);
+            let civ = self.player_people_named(p);
             self.log.msg(turn, Some(p), || format!("The {} have launched their spaceship", civ));
         }
     }
@@ -1108,7 +1138,7 @@ impl Game {
         if self.log.enabled {
             let turn = self.game_turn();
             let name = self.player_get_name(p);
-            let civ_name = d.text.name(&d.civilizations[civ].short_description_key).to_string();
+            let civ_name = d.civ_people(civ).to_string();
             let leader_name = d.text.name(&d.leader_heads[leader].base.description).to_string();
             let n = cities.len();
             self.log.msg(turn, Some(p), || format!("{name} forms a Dominion of {n} cities: {leader_name} of the {civ_name} rules it"));

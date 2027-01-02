@@ -202,6 +202,10 @@ pub struct CivilizationInfo {
     pub short_description_key: String,
     /// C++ `getAdjectiveKey()` (text key).
     pub adjective_key: String,
+    /// This game's: its people, plural, without an article (`Hippians`; text key).
+    pub people_key: String,
+    /// This game's: its name takes "the" in a sentence (`the Kuriotate`).
+    pub article: bool,
     /// C++ `isPlayable()` as read. FfH: the getter also returns false for a
     /// `bGraphicalOnly` civ once the game is fully initialized.
     pub playable: bool,
@@ -328,6 +332,8 @@ pub fn read_civilization(rd: &Rd) -> CivilizationInfo {
         base: InfoBase::read(rd),
         short_description_key: rd.string("short_description"),
         adjective_key: rd.string("adjective"),
+        people_key: rd.string("people"),
+        article: rd.bool("article"),
         playable: rd.bool("playable"),
         ai_playable: rd.bool("ai_playable"),
         city_names: rd.string_list("cities"),

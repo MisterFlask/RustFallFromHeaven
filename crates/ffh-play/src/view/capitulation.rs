@@ -62,7 +62,7 @@ pub fn refusal(g: &Game, us: TeamId, t: TeamId) -> Option<String> {
 fn question(g: &Game, t: TeamId) -> Vec<String> {
     let Some(p) = g.team_leader_player(t) else { return Vec::new() };
     vec![
-        format!("The {} become your Tributary: they keep their technologies and pay {}% of their commerce.", g.player_get_civilization_short_description(p), ffh_core::vassals::VASSAL_TRIBUTE_PERCENT),
+        format!("The {} become your Tributary: they keep their technologies and pay {}% of their commerce.", g.player_people(p), ffh_core::vassals::VASSAL_TRIBUTE_PERCENT),
         crate::command::VASSAL_PERMANENT.to_string(),
         "The war ends.".to_string(),
     ]
@@ -111,7 +111,7 @@ pub fn city(g: &Game, h: PlayerId, c: CityId) -> Json {
         lines.push("Only before the Armageddon Counter reaches 100.".into());
     }
     let when = if owner == t && g.city_is_capital(c) { "" } else { " when the war began" };
-    let title = g.team_leader_player(t).map(|p| format!("Capital of the {}{when}", g.player_get_civilization_short_description(p)));
+    let title = g.team_leader_player(t).map(|p| format!("Capital of the {}{when}", g.player_people(p)));
     crate::jobj! {
         "team" => t, "state" => state, "turns" => turns, "need" => need, "title" => title,
         "lines" => Json::Arr(lines.into_iter().map(Json::from).collect()),
@@ -125,7 +125,7 @@ pub struct Due {
     pub team: TeamId,
     /// The capital held.
     pub city: CityId,
-    /// `You hold Vallus, the capital of the Bannor. They must capitulate if you demand it.`
+    /// `You hold Vallus, the capital of the Bannorians. They must capitulate if you demand it.`
     pub text: String,
     /// What the capitulation does ([`question`]).
     pub lines: Vec<String>,
@@ -138,7 +138,7 @@ pub fn due(g: &Game, h: PlayerId) -> Vec<Due> {
         .filter(|&t| g.team_capitulation_due(t, us))
         .filter_map(|t| {
             let city = g.team_capital_hold(t, us)?.city?;
-            let civ = g.player_get_civilization_short_description(g.team_leader_player(t)?);
+            let civ = g.player_people(g.team_leader_player(t)?);
             let text = format!("You hold {}, the capital of the {civ}. They must capitulate if you demand it.", crate::view::city_name(g, city));
             Some(Due { team: t, city, text, lines: question(g, t) })
         })

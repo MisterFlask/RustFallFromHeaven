@@ -231,7 +231,7 @@ fn confirm(save: &[u8], p: PlayerId, o: &WarStartOptions) -> Result<(Battle, [St
         let notes = s.g.combat_notes.as_mut().map(std::mem::take).unwrap_or_default();
         let g = &s.g;
         if let Some(b) = notes.iter().filter_map(|n| Battle::of(g, n, o.min_stack)).find(|b| g.players[b.defender].team == team) {
-            let name = |q: PlayerId| format!("{} of the {}", crate::view::player_name(g, q), g.player_get_civilization_short_description(q));
+            let name = |q: PlayerId| format!("{} of the {}", crate::view::player_name(g, q), g.player_people(q));
             return Ok((b.clone(), [name(b.attacker), name(p)]));
         }
         if s.g.game_turn() >= first + o.confirm_turns {

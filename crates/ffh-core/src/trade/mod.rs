@@ -200,7 +200,7 @@ pub enum RouteRefusal {
 impl RouteRefusal {
     /// The bare reason (docs/TRADE.md, section 9).
     pub fn text(self, g: &Game) -> String {
-        let civ = |p: PlayerId| g.player_get_civilization_short_description(p);
+        let civ = |p: PlayerId| g.player_nation(p);
         match self {
             RouteRefusal::NotACaravan => "Only a Caravan establishes a route.".to_string(),
             RouteRefusal::InRoute => "This caravan already carries a route.".to_string(),

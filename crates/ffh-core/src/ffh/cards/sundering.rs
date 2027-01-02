@@ -178,7 +178,7 @@ pub fn secede(g: &mut Game, named: &[PlotIdx], spared: Option<PlayerId>) {
         let mut b = Birth::wild(civ, leader);
         b.parent = Some(q);
         let city = g.d.text.name(&g.cities[capital].name).to_string();
-        b.description = Some(format!("{} of {}", g.player_get_civilization_short_description(q), city));
+        b.description = Some(format!("{} of {}", g.player_people(q), city));
         b.release = cities;
         b.parent_attitude = GRUDGE;
         let np = world::birth(g, &b);
@@ -199,7 +199,7 @@ pub fn secede(g: &mut Game, named: &[PlotIdx], spared: Option<PlayerId>) {
         }
         let n = g.players[np].cities.len();
         let defected = defect_units(g, np, q, cities_before, n);
-        let (name, by) = (g.player_get_civilization_description(np), g.player_get_civilization_description(q));
+        let (name, by) = (g.player_get_civilization_description(np), g.player_nation_named(q));
         let to = g.audience_met(g.players[q].team);
         g.log.msg_to(turn, to, || format!("The Sundering: {n} cities of {by} secede as {name}. Units defected: {defected}."));
     }

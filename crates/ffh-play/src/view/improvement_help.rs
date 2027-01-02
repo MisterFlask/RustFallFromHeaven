@@ -24,7 +24,7 @@ fn python_effect(name: &str) -> Option<&'static str> {
         // `at_range_guardian`: once, while the plot is empty, for a non-barbarian unit.
         "atRangeGuardian" => "[ICON_BULLET]Three Gargoyles awaken when a unit first comes next to it (not in the game's first 20 turns)",
         // `on_move_letum_frigus`: human players only, then the plot's Python is off.
-        "onMoveLetumFrigus" => "[ICON_BULLET]Your first unit to enter it brings the Letum Frigus event, once per game (Illians: may gain the Aggressive trait; Amurites: may start a Golden Age; others: no effect)",
+        "onMoveLetumFrigus" => "[ICON_BULLET]Your first unit to enter it brings the Letum Frigus event, once per game (Illiand: may gain the Aggressive trait; Amuria: may start a Golden Age; others: no effect)",
         // `on_move_maelstrom`: `rand(100) <= 25` sinks; else an ocean plot, unowned first, damage 25.
         "onMoveMaelstrom" => "[ICON_BULLET]A ship that enters it sinks (26%) or is flung to a random ocean tile at 75% health",
         // The improvement's help names all four cures.
@@ -107,7 +107,7 @@ pub fn effects(d: &GameData, i: ImprovementType) -> String {
         lines.push(txt(d, "TXT_KEY_IMPROVEMENT_UNIQUE", &[]));
     }
     if let Some(c) = info.prereq_civilization {
-        lines.push(txt(d, "TXT_KEY_IMPROVEMENT_PREREQ_CIVILIZATION", &[Arg::S(&names::display(d, c))]));
+        lines.push(txt(d, "TXT_KEY_IMPROVEMENT_PREREQ_CIVILIZATION", &[Arg::S(&d.civ_nation(c))]));
     }
     if info.heal_rate_change != 0 {
         lines.push(txt(d, "TXT_KEY_IMPROVEMENT_HEAL_RATE_CHANGE", &[Arg::N(info.heal_rate_change)]));
@@ -326,7 +326,7 @@ mod tests {
             assert!(e.contains("a great reward that destroys the site"), "{name}: {e}");
         }
         let letum = effects_of("IMPROVEMENT_LETUM_FRIGUS");
-        for part in ["Illians: may gain the Aggressive trait", "Amurites: may start a Golden Age", "others: no effect"] {
+        for part in ["Illiand: may gain the Aggressive trait", "Amuria: may start a Golden Age", "others: no effect"] {
             assert!(letum.contains(part), "{part}: {letum}");
         }
         let lines = effects_of("IMPROVEMENT_SIEGE_LINES");

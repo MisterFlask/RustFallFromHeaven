@@ -55,7 +55,7 @@ pub fn civic_refusal_text(g: &Game, r: CivicRefusal) -> String {
         CivicRefusal::War => "Only while at war".to_string(),
         CivicRefusal::BlockedAlignment(a) => format!("Not for {} civilizations", display(d, a)),
         CivicRefusal::Alignment(a) => format!("Only for {} civilizations", display(d, a)),
-        CivicRefusal::Civilization(c) => format!("Only for {}", the(&display(d, c))),
+        CivicRefusal::Civilization(c) => format!("Only for {}", the(d.civ_people(c))),
         CivicRefusal::Religion(r) => format!("Requires {} as state religion", display(d, r)),
         CivicRefusal::Script => "Refused by the rules' civic script".to_string(),
     }
@@ -168,13 +168,13 @@ pub fn ever_research_text(g: &Game, p: PlayerId, tech: TechType, r: EverResearch
     let t = display(d, tech);
     match r {
         EverResearchRefusal::Disabled => format!("{t} is disabled."),
-        EverResearchRefusal::Civilization(c) => format!("{t}: not for {}.", the(&display(d, c))),
+        EverResearchRefusal::Civilization(c) => format!("{t}: not for {}.", the(d.civ_people(c))),
         EverResearchRefusal::StateReligion(r) => format!("{t} requires {} as state religion.", display(d, r)),
         // The checks of the rules' `cannotResearch` (ffh-core's `py_cannot_research`).
         EverResearchRefusal::Script => {
             let agnostic = d.ty::<TraitType>("TRAIT_AGNOSTIC").is_some_and(|tr| g.players[p].traits[tr]);
             if d.ty::<TechType>("TECH_SEAFARING") == Some(tech) {
-                format!("{t}: for the Lanun only.")
+                format!("{t}: for the Lanunese only.")
             } else if agnostic {
                 format!("{t}: agnostic leaders can't research religion techs.")
             } else {
@@ -212,7 +212,7 @@ pub fn event_refusal_text(g: &Game, p: PlayerId, r: EventRefusal) -> String {
         EventRefusal::QuestDone => "The quest is done already.".to_string(),
         EventRefusal::Alignment(a) => format!("Only for {} civilizations.", display(d, a)),
         EventRefusal::Bonus(b) => format!("Requires {}.", display(d, b)),
-        EventRefusal::Civilization(c) => format!("Only for {}.", the(&display(d, c))),
+        EventRefusal::Civilization(c) => format!("Only for {}.", the(d.civ_people(c))),
         EventRefusal::Corporation(c) => format!("The city must have {}.", display(d, c)),
         EventRefusal::Religion(r) => format!("The city must have {}.", display(d, r)),
         EventRefusal::StateReligion(r) => format!("Requires {} as state religion.", display(d, r)),
@@ -249,7 +249,7 @@ pub fn spell_refusal_text(g: &Game, u: UnitId, spell: SpellType, r: SpellRefusal
         SpellRefusal::UnitCombat(c) => format!("Only {} unit casts it.", with_article(&display(d, c))),
         SpellRefusal::Building(b) => format!("Cast in a city with {}.", display(d, b)),
         SpellRefusal::BuildingOwned(c) => format!("Requires {}.", display(d, c)),
-        SpellRefusal::Civilization(c) => format!("Only {} cast it.", the(&display(d, c))),
+        SpellRefusal::Civilization(c) => format!("Only {} cast it.", the(d.civ_people(c))),
         SpellRefusal::Corporation(c) => format!("Cast in a city with {}.", display(d, c)),
         SpellRefusal::Improvement(i) => format!("Cast on {}.", display(d, i)),
         SpellRefusal::UnitReligion(r) => format!("The caster must follow {}.", display(d, r)),

@@ -306,9 +306,14 @@ export function teamName(t) {
   return names.length ? names.join(" & ") : `Team ${t}`;
 }
 
-/** Another team by its civilizations, as the server's sentences name it: "the Calabim". */
+/** Civilization `civ`'s people, plural, for "the ...": "Calabimites" (its nation is `dname`). */
+export function civPeople(civ) {
+  return info("CivilizationType", civ)?.people ?? dname("CivilizationType", civ);
+}
+
+/** Another team by its civilizations, as the server's sentences name it: "the Calabimites". */
 export function teamCivs(t) {
-  const civs = [...S.players.values()].filter((p) => p.team === t && p.civ !== null && p.civ !== undefined).map((p) => `the ${dname("CivilizationType", p.civ)}`);
+  const civs = [...S.players.values()].filter((p) => p.team === t && p.civ !== null && p.civ !== undefined).map((p) => `the ${civPeople(p.civ)}`);
   return civs.length ? new Intl.ListFormat("en").format([...new Set(civs)]) : teamName(t);
 }
 

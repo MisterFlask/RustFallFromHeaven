@@ -56,7 +56,7 @@ fn capture(s: &mut Session, st: &Json, asked: &Asked) -> Decision {
 fn civ_names(g: &Game, p: PlayerId) -> (String, String) {
     let d = g.d;
     let civ = g.player_get_civilization_type(p).unwrap();
-    (d.text.name(&d.civilizations[civ].adjective_key).to_string(), d.text.name(&d.civilizations[civ].short_description_key).to_string())
+    (d.text.name(&d.civilizations[civ].adjective_key).to_string(), d.civ_people(civ).to_string())
 }
 
 #[test]

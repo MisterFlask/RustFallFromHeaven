@@ -113,7 +113,7 @@ pub fn effects(d: &GameData, p: ProjectType) -> String {
         line(&mut b, format!("[ICON_BULLET]Requires {}", names::or_list(&techs)));
     }
     if let Some(civ) = prereq_civilization {
-        line(&mut b, txt(d, "TXT_KEY_IMPROVEMENT_PREREQ_CIVILIZATION", &[Arg::S(&display(d, *civ))]));
+        line(&mut b, txt(d, "TXT_KEY_IMPROVEMENT_PREREQ_CIVILIZATION", &[Arg::S(&d.civ_nation(*civ))]));
     }
     if *prereq_global_counter != 0 {
         line(&mut b, req(d, "TXT_KEY_UNIT_PREREQ_GLOBAL_COUNTER", &[Arg::N(*prereq_global_counter)]));
@@ -192,7 +192,7 @@ mod tests {
         let genesis = project("PROJECT_GENESIS");
         assert_eq!(genesis, "[ICON_BULLET]World Project (1 Allowed)[NEWLINE][ICON_BULLET]Double Production Speed with [LINK=literal]Nature Mana[\\LINK]");
         let ascension = project("PROJECT_ASCENSION");
-        for part in ["World Project (1 Allowed)", "Requires Illians civilization"] {
+        for part in ["World Project (1 Allowed)", "Requires Illiand"] {
             assert!(ascension.contains(part), "{part}: {ascension}");
         }
         let routes = ["RELIGIOUS_LAW", "MITHRIL_WORKING", "SORCERY"].map(|t| format!("[LINK=TECH_{t}]{}[\\LINK]", display(ffh_data::global(), ffh_data::global().t::<TechType>(&format!("TECH_{t}")))));

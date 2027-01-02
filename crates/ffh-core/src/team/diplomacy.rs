@@ -461,10 +461,10 @@ impl Game {
                     let turn = self.game_turn();
                     let to = self.audience_met_both(t, other);
                     if raid {
-                        let (a, b) = (self.raid_war_team_name(t), self.raid_war_team_name(other));
+                        let (a, b) = (self.team_people(t), self.team_people(other));
                         self.log.msg_to(turn, to, || format!("The {a} declared a raid war on the {b}."));
                     } else {
-                        let (a, b) = (self.team_label(t), self.team_label(other));
+                        let (a, b) = (self.team_people(t), self.team_people(other));
                         self.log.msg_to(turn, to, || format!("The {a} declared war on the {b}."));
                     }
                 }
@@ -625,7 +625,7 @@ impl Game {
         if self.final_initialized && self.log.enabled && !self.team_is_barbarian(t) && !self.team_is_barbarian(other) {
             let turn = self.game_turn();
             let to = self.audience_met_both(t, other);
-            let (a, b) = (self.raid_war_team_name(t), self.raid_war_team_name(other));
+            let (a, b) = (self.team_people(t), self.team_people(other));
             self.log.msg_to(turn, to, || format!("The {a} turned their raid war on the {b} into a war."));
         }
 
@@ -775,10 +775,10 @@ impl Game {
             let to = self.audience_met_both(t, other);
             // (A raid war's quiet end has its own line, with the truce: `team_raid_war_quiet_step`.)
             if was_raid && cause != RaidWarEnd::Quiet {
-                let (a, b) = (self.raid_war_team_name(t), self.raid_war_team_name(other));
+                let (a, b) = (self.team_people(t), self.team_people(other));
                 self.log.msg_to(turn, to, || format!("The {a} and the {b} ended their raid war."));
             } else if !was_raid {
-                let (a, b) = (self.team_label(t), self.team_label(other));
+                let (a, b) = (self.team_people(t), self.team_people(other));
                 self.log.msg_to(turn, to, || format!("The {a} and the {b} made peace."));
             }
 
@@ -1386,7 +1386,7 @@ impl Game {
                     // TXT_KEY_MISC_CAPITULATE_AGREEMENT / TXT_KEY_MISC_VASSAL_AGREEMENT replay message,
                     // also sent to every alive player who has met both teams.
                     let kind = if capitulated { "capitulated to" } else { "became a vassal of" };
-                    let (a, b) = (self.team_label(t), self.team_label(master));
+                    let (a, b) = (self.team_people(t), self.team_people(master));
                     let turn = self.game_turn();
                     let to = self.audience_met_both(t, master);
                     self.log.msg_to(turn, to, || format!("The {a} {kind} the {b}."));
@@ -1398,7 +1398,7 @@ impl Game {
                 if self.final_initialized && self.team_is_alive(t) && self.team_is_alive(master) {
                     let turn = self.game_turn();
                     let to = self.audience_met_both(t, master);
-                    let (a, b) = (self.team_label(t), self.team_label(master));
+                    let (a, b) = (self.team_people(t), self.team_people(master));
                     self.log.msg_to(turn, to, || format!("The {a} are no longer a vassal of the {b}."));
                 }
 

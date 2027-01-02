@@ -577,7 +577,7 @@ pub fn birth(g: &mut Game, b: &Birth) -> PlayerId {
         g.players[p].alignment_attitude[alignment] += change;
     }
     let turn = g.game_turn();
-    let name = g.player_get_civilization_description(p);
+    let name = crate::log::capital(&g.player_nation_named(p));
     match b.parent.or(b.founder) {
         Some(by) => {
             // To its founder; without one, to those who know the civilization it came from.
@@ -585,7 +585,7 @@ pub fn birth(g: &mut Game, b: &Birth) -> PlayerId {
                 Some(_) => Audience::Players(Vec::new()),
                 None => g.audience_met(g.players[by].team),
             };
-            let by = g.player_get_civilization_description(by);
+            let by = g.player_nation_named(by);
             match b.founder {
                 Some(f) => g.log.msg(turn, Some(f), || format!("{name} is born of {by}")),
                 None => g.log.msg_to(turn, to, || format!("{name} is born of {by}")),
