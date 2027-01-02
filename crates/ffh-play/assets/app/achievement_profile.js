@@ -3,13 +3,12 @@
 // view's `achievements`), and its place in localStorage. No DOM: tested by
 // assets/test/achievements.test.mjs.
 //
-// The profile: `{v: 1, earned: {id: ms since 1970}, across: {id: [keys]}}`. `across` holds the
-// different keys won games added to an achievement counted across games.
+// The profile: `{v: 1, earned: {id: ms since 1970}}`.
 
 const KEY = "ffh.achievements";
 
 export function emptyProfile() {
-  return { v: 1, earned: {}, across: {} };
+  return { v: 1, earned: {} };
 }
 
 /** A profile as read back: anything that is not one is an empty profile. */
@@ -18,7 +17,6 @@ export function readProfile(text) {
   try {
     const j = JSON.parse(text ?? "null");
     for (const [id, at] of Object.entries(j?.earned ?? {})) if (Number.isFinite(at)) p.earned[id] = at;
-    for (const [id, keys] of Object.entries(j?.across ?? {})) if (Array.isArray(keys)) p.across[id] = keys.filter((k) => typeof k === "string");
   } catch {
     /* broken: empty */
   }
@@ -32,18 +30,9 @@ export function takeProgress(profile, list, progress, now) {
   const earned = [];
   let changed = false;
   if (!Array.isArray(progress) || !list) return { profile, earned, changed };
-  const next = { v: 1, earned: { ...profile.earned }, across: { ...profile.across } };
+  const next = { v: 1, earned: { ...profile.earned } };
   list.forEach((a, i) => {
-    let have = progress[i];
-    if (a.across) {
-      const keys = next.across[a.id] ?? [];
-      if (typeof have === "string" && !keys.includes(have)) {
-        next.across[a.id] = [...keys, have];
-        changed = true;
-      }
-      have = next.across[a.id]?.length ?? 0;
-    }
-    if (have >= a.goal && !Object.hasOwn(next.earned, a.id)) {
+    if (progress[i] >= a.goal && !Object.hasOwn(next.earned, a.id)) {
       next.earned[a.id] = now;
       earned.push(a);
       changed = true;
@@ -53,11 +42,11 @@ export function takeProgress(profile, list, progress, now) {
 }
 
 /** How far `list[i]` has come: `{done, at, have, goal}`; `have` is this game's count (0 without
- *  one), or the count across games. */
+ *  one). */
 export function standing(profile, list, progress, i) {
   const a = list[i];
   const done = Object.hasOwn(profile.earned, a.id);
-  const now = a.across ? (profile.across[a.id]?.length ?? 0) : Number(progress?.[i] ?? 0);
+  const now = Number(progress?.[i] ?? 0);
   return { done, at: done ? profile.earned[a.id] : null, have: done ? a.goal : Math.min(now, a.goal), goal: a.goal };
 }
 

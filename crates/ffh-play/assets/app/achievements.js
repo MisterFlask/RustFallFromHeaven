@@ -64,6 +64,7 @@ function next() {
       h("span.ach-popup-head", one ? "Achievement unlocked" : "Achievements unlocked"),
       h("span.ach-name", one ? a.name : `${some.length} achievements`),
       h("span.ach-text", one ? markup(a.text) : some.map((x) => x.name).join(", ")),
+      one && a.flavor ? h("span.ach-flavor", a.flavor) : null,
     ),
   );
   let left = false;
@@ -97,6 +98,7 @@ function card(profile, a, i) {
       "div.ach-card-text",
       h("div.ach-name", a.name, s.done ? null : h("span.ui-sr", " (locked)")),
       h("div.ach-text", markup(a.text)),
+      a.flavor ? h("div.ach-flavor", a.flavor) : null,
       s.done
         ? h("div.ach-date", `Unlocked ${new Date(s.at).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}`)
         : s.goal > 1

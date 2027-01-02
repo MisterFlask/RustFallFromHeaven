@@ -1304,6 +1304,14 @@ impl Game {
         self.set_trophy_value(name, v);
     }
 
+    /// Player `p` has done the feat `name`: remembered (once) when `p` is human. The client's
+    /// achievements read some (`ffh-play`'s `view/achievements.rs`).
+    pub fn player_earn_trophy(&mut self, p: PlayerId, name: &str) {
+        if self.players[p].human && !self.is_has_trophy(name) {
+            self.change_trophy_value(name, 1);
+        }
+    }
+
     /// C++ `CvGame::isReligionDisabled(iReligion)`: GAMEOPTION_NO_RELIGION_0..6 by religion index.
     pub fn is_religion_disabled(&self, religion: ReligionType) -> bool {
         const OPTIONS: [GameOptionType; 7] = [

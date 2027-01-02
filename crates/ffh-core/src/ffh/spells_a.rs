@@ -275,13 +275,6 @@ fn init_unit(g: &mut Game, p: PlayerId, unit: UnitType, x: i32, y: i32) -> UnitI
     g.player_init_unit(p, unit, x, y, None, Some(DirectionType::DIRECTION_SOUTH))
 }
 
-/// `if pPlayer.isHuman(): t = ...; if not CyGame().isHasTrophy(t): CyGame().changeTrophyValue(t, 1)`.
-fn trophy_if_human(g: &mut Game, p: PlayerId, t: &str) {
-    if g.players[p].human && !g.is_has_trophy(t) {
-        g.change_trophy_value(t, 1);
-    }
-}
-
 /// `for iTrait in range(gc.getNumTraitInfos()): [if iTrait != keep:] if pPlayer.hasTrait(iTrait):
 /// pPlayer.setHasTrait(iTrait, False)`.
 fn remove_traits(g: &mut Game, p: PlayerId, keep: Option<TraitType>) {
@@ -458,7 +451,7 @@ fn post_combat_mimic(g: &mut Game, caster: UnitId, opponent: UnitId, _call: &PyC
     }
     if count >= 20 {
         let owner = g.units[caster].owner;
-        trophy_if_human(g, owner, "TROPHY_FEAT_MIMIC_20");
+        g.player_earn_trophy(owner, "TROPHY_FEAT_MIMIC_20");
     }
 }
 
@@ -468,7 +461,7 @@ fn post_combat_acheron(g: &mut Game, caster: UnitId, opponent: UnitId, _call: &P
         return;
     }
     let p = g.units[opponent].owner;
-    trophy_if_human(g, p, "TROPHY_DEFEATED_ACHERON");
+    g.player_earn_trophy(p, "TROPHY_DEFEATED_ACHERON");
 }
 
 /// `postCombatArs(pCaster, pOpponent)`.
@@ -477,7 +470,7 @@ fn post_combat_ars(g: &mut Game, caster: UnitId, opponent: UnitId, _call: &PyCal
         return;
     }
     let p = g.units[opponent].owner;
-    trophy_if_human(g, p, "TROPHY_DEFEATED_ARS");
+    g.player_earn_trophy(p, "TROPHY_DEFEATED_ARS");
 }
 
 /// `postCombatAuricAscendedLost(pCaster, pOpponent)`.
@@ -489,7 +482,7 @@ fn post_combat_auric_ascended_lost(g: &mut Game, caster: UnitId, opponent: UnitI
     remove_traits(g, p, None);
     if g.units[opponent].has_promotion[g.d.t::<PromotionType>("PROMOTION_GODSLAYER")] {
         let opp_owner = g.units[opponent].owner;
-        trophy_if_human(g, opp_owner, "TROPHY_FEAT_GODSLAYER");
+        g.player_earn_trophy(opp_owner, "TROPHY_FEAT_GODSLAYER");
     }
 }
 
@@ -503,7 +496,7 @@ fn post_combat_auric_ascended_won(g: &mut Game, caster: UnitId, opponent: UnitId
         remove_traits(g, p, None);
         let opp_owner = g.units[opponent].owner;
         g.unit_kill(caster, true, Some(opp_owner));
-        trophy_if_human(g, opp_owner, "TROPHY_FEAT_GODSLAYER");
+        g.player_earn_trophy(opp_owner, "TROPHY_FEAT_GODSLAYER");
     }
 }
 
@@ -516,7 +509,7 @@ fn post_combat_basium(g: &mut Game, caster: UnitId, opponent: UnitId, _call: &Py
         let p = g.units[caster].owner;
         remove_traits(g, p, None);
         let opp_owner = g.units[opponent].owner;
-        trophy_if_human(g, opp_owner, "TROPHY_DEFEATED_BASIUM");
+        g.player_earn_trophy(opp_owner, "TROPHY_DEFEATED_BASIUM");
     }
 }
 
@@ -530,7 +523,7 @@ fn post_combat_brigit_held(g: &mut Game, caster: UnitId, opponent: UnitId, _call
         g.plot_set_improvement_type(pl, None);
     }
     let p = g.units[opponent].owner;
-    trophy_if_human(g, p, "TROPHY_FEAT_RESCUE_BRIGIT");
+    g.player_earn_trophy(p, "TROPHY_FEAT_RESCUE_BRIGIT");
 }
 
 /// `postCombatBuboes(pCaster, pOpponent)`.
@@ -539,7 +532,7 @@ fn post_combat_buboes(g: &mut Game, caster: UnitId, opponent: UnitId, _call: &Py
         return;
     }
     let p = g.units[opponent].owner;
-    trophy_if_human(g, p, "TROPHY_DEFEATED_BUBOES");
+    g.player_earn_trophy(p, "TROPHY_DEFEATED_BUBOES");
 }
 
 /// `postCombatHyborem(pCaster, pOpponent)`.
@@ -552,7 +545,7 @@ fn post_combat_hyborem(g: &mut Game, caster: UnitId, opponent: UnitId, _call: &P
         let fallow = g.d.t::<TraitType>("TRAIT_FALLOW");
         remove_traits(g, p, Some(fallow));
         let opp_owner = g.units[opponent].owner;
-        trophy_if_human(g, opp_owner, "TROPHY_DEFEATED_HYBOREM");
+        g.player_earn_trophy(opp_owner, "TROPHY_DEFEATED_HYBOREM");
     }
 }
 
@@ -562,7 +555,7 @@ fn post_combat_leviathan(g: &mut Game, caster: UnitId, opponent: UnitId, _call: 
         return;
     }
     let p = g.units[opponent].owner;
-    trophy_if_human(g, p, "TROPHY_DEFEATED_LEVIATHAN");
+    g.player_earn_trophy(p, "TROPHY_DEFEATED_LEVIATHAN");
 }
 
 /// `postCombatOrthus(pCaster, pOpponent)`.
@@ -571,7 +564,7 @@ fn post_combat_orthus(g: &mut Game, caster: UnitId, opponent: UnitId, _call: &Py
         return;
     }
     let p = g.units[opponent].owner;
-    trophy_if_human(g, p, "TROPHY_DEFEATED_ORTHUS");
+    g.player_earn_trophy(p, "TROPHY_DEFEATED_ORTHUS");
 }
 
 /// `postCombatStephanos(pCaster, pOpponent)`.
@@ -580,7 +573,7 @@ fn post_combat_stephanos(g: &mut Game, caster: UnitId, opponent: UnitId, _call: 
         return;
     }
     let p = g.units[opponent].owner;
-    trophy_if_human(g, p, "TROPHY_DEFEATED_STEPHANOS");
+    g.player_earn_trophy(p, "TROPHY_DEFEATED_STEPHANOS");
 }
 
 /// `postCombatTreant(pCaster, pOpponent)`.
@@ -598,7 +591,7 @@ fn post_combat_yersinia(g: &mut Game, caster: UnitId, opponent: UnitId, _call: &
         return;
     }
     let p = g.units[opponent].owner;
-    trophy_if_human(g, p, "TROPHY_DEFEATED_YERSINIA");
+    g.player_earn_trophy(p, "TROPHY_DEFEATED_YERSINIA");
 }
 
 /// `postCombatReduceCombat1(pCaster, pOpponent)`.
@@ -773,7 +766,7 @@ fn spell_add_to_flesh_golem(g: &mut Game, caster: UnitId, _call: &PyCall) {
         g.unit_set_has_promotion(golem, bronze, false);
     }
     if g.unit_attack_rating(golem) >= 150 {
-        trophy_if_human(g, p, "TROPHY_FEAT_FLESH_GOLEM_15");
+        g.player_earn_trophy(p, "TROPHY_FEAT_FLESH_GOLEM_15");
     }
 }
 
