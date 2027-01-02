@@ -12,9 +12,10 @@
 //!   screen, `cf.addPopup`, `sf.addPopupWB`), `CyEngine` landmarks and effects,
 //!   `CvTopCivs.turnChecker`, the `CvAdvisorUtils` nags and city advice, and `CvUtil.pyPrint`
 //!   debug output. `CyInterface().addMessage` texts go to the game log (`ev_msg`).
-//! - Human-only popup choice without an AI branch: after the Mercurian Gate and the Infernal
-//!   Pact a human founder is offered control of the new player (`reassignPlayer`); there is
-//!   no controller hook for it, so it is not ported.
+//! - Human-only popup choice without an AI branch: after the Mercurian Gate a human founder is
+//!   offered control of the new player (`reassignPlayer`; `ev_offer_control`). FFH2 did so after the
+//!   Infernal Pact too; here Hyborem's Contract and the breaking of a seal that brings a
+//!   civilization offer it (docs/PORTING.md).
 //! - AI policy (docs/PORTING.md, "Changes from FFH2"): `cf.warScript` (onBeginPlayerTurn)
 //!   and the Sephi UNITAI choice for AI-built adepts, devouts and priests of leaves
 //!   (onUnitBuilt) are left to the new AI. AI bookkeeping applied to every player (player
@@ -1549,10 +1550,42 @@ impl Game {
     /// The human-only "take control" popup of the Mercurian Gate
     /// (BUTTONPOPUP_PYTHON with `CvScreensInterface.reassignPlayer`): on "yes" (the controller's
     /// `take_control`), `reassignPlayerAdvanced(player, new, -1)`. C++ moves the human when the
-    /// popup is answered; here at once, at the end of the event.
-    fn ev_offer_control(&mut self, player: PlayerId, new: PlayerId) {
-        if self.players[player].human && self.controller(player).take_control(self, player, new) {
+    /// popup is answered; here at once, at the end of the event. This game's: also for the
+    /// Infernals, by Hyborem's Contract, and for a broken seal's civilization; never for one that
+    /// [`Self::player_can_take_over`] refuses.
+    pub(crate) fn ev_offer_control(&mut self, player: PlayerId, new: PlayerId) {
+        if self.player_can_take_over(player, new) && self.controller(player).take_control(self, player, new) {
             crate::player::turn::reassign_player_advanced(self, player, new, -1);
+        }
+    }
+
+    /// Is `player` a human in a place of its own (not one it holds for a few turns by Impersonate
+    /// Leader, whose end would move it again)?
+    pub fn player_may_change_seat(&self, player: PlayerId) -> bool {
+        let pl = &self.players[player];
+        pl.human && pl.alive && pl.temp_player_timer == 0
+    }
+
+    /// Can the human `player` be offered to play `new` instead of its civilization: a living
+    /// civilization of the AI, no crusade's Host, and nobody's vassal (but a teammate may be one)?
+    pub fn player_can_take_over(&self, player: PlayerId, new: PlayerId) -> bool {
+        let pl = &self.players[new];
+        self.player_may_change_seat(player)
+            && new != player
+            && pl.alive
+            && !pl.human
+            && !self.player_is_barbarian(new)
+            && !self.player_is_crusade_host(new)
+            && (pl.team == self.players[player].team || !self.team_is_a_vassal(pl.team))
+    }
+
+    /// `p` has completed `project`, and its team's count has it: Hyborem's Contract offers a human the
+    /// Infernals.
+    pub(crate) fn ev_project_counted(&mut self, p: PlayerId, project: ProjectType) {
+        if self.contract_project() == Some(project) {
+            if let Some(new) = self.infernal_player() {
+                self.ev_offer_control(p, new);
+            }
         }
     }
 

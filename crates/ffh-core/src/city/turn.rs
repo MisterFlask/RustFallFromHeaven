@@ -957,6 +957,7 @@ impl Game {
                     // FfH: End Add
 
                     self.team_change_project_count(team, project, 1);
+                    self.ev_project_counted(self.cities[c].owner, project);
 
                     // (the project's Python and its effects can remove the city)
                     if !self.cities.contains(c) {

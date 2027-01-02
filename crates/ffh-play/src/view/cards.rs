@@ -189,12 +189,19 @@ fn corruption_gift(g: &Game) -> String {
     format!("A {}.", names::display(d, d.t::<UnitType>(ffh_core::deck::doom::CORRUPTION_GIFT)))
 }
 
-/// [`end_reward`] (and a corruptor's Great Bard) under its label, then the golden age and the gates' gain; `None`: nothing.
+/// That whoever breaks slot `i`'s seal may play its civilization (`Game::doom_offers_control`).
+fn control_line(g: &Game, p: PlayerId, i: usize, end: DoomState) -> Option<String> {
+    let civ = g.doom_offers_control(p, i).filter(|_| end == DoomState::Failed)?;
+    let name = names::text(g.d, &g.d.civilizations[civ].base.description);
+    Some(format!("You may play the {name} instead of your civilization, for the rest of the game."))
+}
+
+/// [`end_reward`] (and a corruptor's Great Bard) under its label, then the golden age, the gates' gain and the offer of the seal's civilization; `None`: nothing.
 pub fn reward_lines(g: &Game, p: PlayerId, i: usize, end: DoomState) -> Option<String> {
     let gift = (end == DoomState::Failed && g.player_can_corrupt(p)).then(|| corruption_gift(g));
     let parts: Vec<String> = Some(end_reward(g, Some(p), i, end)).filter(|r| !r.is_empty()).into_iter().chain(gift).collect();
     let reward = (!parts.is_empty()).then(|| format!("Your reward: {}", parts.join(" ")));
-    let lines: Vec<String> = reward.into_iter().chain(golden_age_line(g, p, g.doom.slots[i].threshold, end)).chain(gate_line(g, p, end)).collect();
+    let lines: Vec<String> = reward.into_iter().chain(golden_age_line(g, p, g.doom.slots[i].threshold, end)).chain(gate_line(g, p, end)).chain(control_line(g, p, i, end)).collect();
     (!lines.is_empty()).then(|| lines.join("\n"))
 }
 

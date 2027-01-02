@@ -194,6 +194,9 @@ Defaults, by the owner's leave (2026-12-06), open to change when they play badly
 - **The Sheaim** win the demonic way only (the owner's ruling, 2026-12-27; until then either way).
   Taking one lifeboat was easier than keeping every lifeboat from the mortals, so their demonic side
   was never worth playing, and a lifeboat they held cost the Infernals the demonic victory.
+- **Hyborem's Contract offers the Infernals** (the owner's design, 2027-01-02): a human who completes it may play
+  them from then on, and the AI plays the civilization of the Contract, still on the demonic side. Not while the
+  Infernals are a vassal.
 - **Hyborem's Contract** (the owner's ruling, 2026-12-06) is a ritual, not a wonder: it
   belongs to the civilization that completed it, cannot be captured, and cannot be undone. That
   civilization wins the demonic victory only, never the mortal one, when the timer runs out

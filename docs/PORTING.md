@@ -119,6 +119,22 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   (Mind Stapling, 1,200 hammers, one in the world) has Carcosa rise as its own city, under Stygian Guards.
   Armageddon then finds Carcosa risen, and the Infernals' legion comes to their capital. Carcosa costs no city
   maintenance, whoever holds it, and does not count for the other cities'. Save format 137.
+  maintenance, whoever holds it, and does not count for the other cities'. Save format 136.
+- **Taking over a civilization** (the owner's design, 2027-01-02). A human who completes Hyborem's Contract is
+  offered the Infernals, and one who breaks (or corrupts) the seal of the Kingdom of the Second Sun, the Court of
+  Silk or the Republic of Ash is offered that civilization, to play instead of its own for the rest of the game;
+  the AI plays the old one, which keeps what it has, the Contract too (`Game::ev_offer_control`, the popup of the
+  Mercurian Gate). The popup compares the two: cities, land combat units, technologies, and the victory each can
+  win when Armageddon ends. No offer for a seal that is restored or that breaks by itself, nor to the AI. Defaults
+  the owner has not ruled on: none for a civilization that is a vassal (of another team than the human's), and none
+  while the human holds another's place by Impersonate Leader (`Game::player_can_take_over`; both apply to the
+  Mercurian Gate too).
+- **A failed seal strengthens its civilization** (the owner's decision, 2027-01-02: "instead of failure or breakage
+  resulting in war declaration"). The Kingdom of the Second Sun no longer declares war on its nearest neighbour. When
+  its seal fails, broken or by itself, it gains the Defender trait, and 2 Medjay and a Solar Priest in each city; the
+  Republic of Ash gains Organized, and 2 National Guards, 3 Fusiliers and a People's Cannon in its capital. The Court
+  of Silk, which exists only when its seal fails, has Financial and 2 more Caravans when someone broke the seal. The
+  traits and the troops are defaults, not measured.
 - **Civilization names** (the owner's decision, 2027-01-02): each civilization has a nation, an
   adjective and a people (Hell, Infernal, Infernals; Hippus, Hippian, Hippians; Illiand, Illian,
   Illians), where FFH2 used the people's name for all three. `short_description`, `adjective` and

@@ -251,13 +251,16 @@ dry land. Guards: three Drowns.
 favoring jungle and marsh. The Kingdom divides the pyramids of Dawn, Zenith and Dusk among them.
 Two extra Lizardman Rangers guard the Tomb for the first half of the event.
 - *Cleansed:* the Kingdom remains, a neutral civilization like any other.
-- *Failed:* it declares war on its nearest neighbor.
-- *Defiler:* the Kingdom offers you peace and open borders, and you get research.
+- *Failed:* it gains the Defender trait, and 2 Medjay and a Solar Priest in each city. (Until 2027-01-02 it declared
+  war on its nearest neighbor.)
+- *Defiler:* the Kingdom offers you peace and open borders, and you get research. A human may play the Kingdom from
+  then on.
 
 **The Court of Silk.** A Spider Nest covers Yggdrasil. Three Giant Spiders guard it.
 - On failure, the Spider Queen founds the Court at the nest or the nearest free site. Its two
   Caravans can establish foreign routes that open Houses of Silk in other civilizations' cities.
-- *Defiler:* research.
+- *Broken by a civilization*, not by itself: the Court also has the Financial trait and two more Caravans.
+- *Defiler:* research. A human may play the Court from then on.
 
 **Volcanic Spring.** *Start:* a hill by each of the six largest cities is marked on the map, as now.
 - *Failed:* they erupt, as now.
@@ -281,8 +284,9 @@ with its own 30 turns, so this one card is half the tally.
 **The Falling of the Wings.** Sariel founds the Republic of Ash on an island he raises from the sea near the Pyre of the Seraphic
 (on land without the room; docs/ARMAGEDDON_CIVS.md).
 Two Cinder Angels, eight infantry and two cannons accompany him.
-- *Failed:* Sariel is still alive after 30 turns.
-- *Defiler (at the Pyre):* research.
+- *Failed:* Sariel is still alive after 30 turns, or the seal is broken at the Pyre. The Republic gains the Organized
+  trait, and 2 National Guards, 3 Fusiliers and a People's Cannon in its capital.
+- *Defiler (at the Pyre):* research. A human may play the Republic from then on.
 
 **The Long Night.** At the start, -1 food on every tile and units heal only in cities.
 - The Kingdom of the Second Sun is exempt while it holds all three pyramids.

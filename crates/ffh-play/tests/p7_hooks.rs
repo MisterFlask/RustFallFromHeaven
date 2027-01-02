@@ -419,6 +419,74 @@ fn the_mercurian_gate_offers_control_of_the_mercurians() {
     }
 }
 
+/// Whether the take-control popup came up, for whom, and that the session follows the answer.
+fn offered(s: &mut Session, script: &Shared, h: PlayerId, new: PlayerId, take: bool) -> Decision {
+    let asked: Vec<Decision> = asked(script).into_iter().filter(|a| matches!(a.kind, DecisionKind::TakeControl { .. })).collect();
+    assert_eq!(asked.len(), 1, "{asked:?}");
+    assert!(matches!(asked[0].kind, DecisionKind::TakeControl { player } if player == new));
+    ok_or_moved(s);
+    assert_eq!((s.human, s.phase()), if take { (new, Phase::Human(new)) } else { (h, Phase::Human(h)) });
+    assert_eq!((s.g.players[new].human, s.g.players[h].human), (take, !take));
+    asked[0].clone()
+}
+
+/// Hyborem's Contract offers its maker the Infernals, once the Contract counts: the popup says that
+/// both civilizations can win only the Demonic victory now.
+#[test]
+fn hyborems_contract_offers_control_of_the_infernals() {
+    for take in [false, true] {
+        let (mut s, script) = session(39, 2, "WORLDSIZE_SMALL", Some("CIVILIZATION_BANNOR"));
+        to_turn(&mut s, 2);
+        let h = s.human;
+        let infernals = s.g.infernals_new_player();
+        let site = city_site(&s.g, h, (0, 0), 0);
+        s.g.player_init_city(infernals, site.0, site.1, true, true);
+        answer(&script, "take_control", if take { "yes" } else { "no" });
+        asked(&script);
+        let city = s.g.player_get_capital_city(h).unwrap();
+        let contract = s.g.contract_project().unwrap();
+        s.g.city_push_order(city, OrderType::ORDER_CREATE, contract.0 as i32, -1, false, false, false, true);
+        s.g.city_pop_order(city, 0, true, false);
+        assert!(s.g.team_has_contract(s.g.players[h].team));
+        let asked = offered(&mut s, &script, h, infernals, take);
+        assert!(asked.text.contains("Hyborem's Contract") && asked.text.contains("1 city"), "{}", asked.text);
+        assert_eq!(asked.text.matches("Demonic victory only").count(), 2, "{}", asked.text);
+    }
+}
+
+/// Whoever breaks the seal of a civilization is offered it, at the turn's end: the session follows.
+#[test]
+fn a_broken_seal_offers_control_of_its_civilization() {
+    for (key, take) in [("DOOM_SCALED_KINGDOM", true), ("DOOM_SCALED_KINGDOM", false), ("DOOM_BROOD", true), ("DOOM_SCORCHED_HOST", true)] {
+        let (mut s, script) = session(40, 2, "WORLDSIZE_SMALL", Some("CIVILIZATION_BANNOR"));
+        to_turn(&mut s, 2);
+        let h = s.human;
+        let (x, y) = city_site(&s.g, h, (0, 0), 0);
+        let site = s.g.map.plot_xy(x, y).unwrap();
+        let i = s.g.doom_put(key, 0, site);
+        s.g.doom_start(i);
+        for u in s.g.map.plots[site].units.clone() {
+            s.g.unit_kill(u, false, None);
+        }
+        let warrior = s.g.d.t::<UnitType>("UNIT_WARRIOR");
+        let breaker = s.g.player_init_unit(h, warrior, x, y, None, None);
+        s.g.unit_doom_act(breaker, true).expect("it starts");
+        for a in s.g.doom.slots[i].acts.iter_mut() {
+            a.left = 1;
+        }
+        answer(&script, "take_control", if take { "yes" } else { "no" });
+        asked(&script);
+        ok(&mut s, Command::EndTurn { force: true, declare_war: false });
+        assert_eq!(s.advance(&mut |_| {}), Stop::Human);
+        let new = ffh_core::deck::doom_cards::seal_civ(&s.g, i).expect("its civilization");
+        assert_eq!(s.g.doom.slots[i].by, Some(h));
+        let asked = offered(&mut s, &script, h, new, take);
+        assert!(asked.text.contains("You have broken the seal."), "{}", asked.text);
+        let demonic = usize::from(key == "DOOM_SCORCHED_HOST");
+        assert_eq!(asked.text.matches("Demonic victory only").count(), demonic, "{}", asked.text);
+    }
+}
+
 /// `doResearch`'s `AI_chooseResearch` call (empty research after turn 4) is the advisor's pick
 /// through `ai_choose_research`, and the research popup (`chooseTech`) is deferred: the old
 /// "research mark" rule is gone, the counts are the same.

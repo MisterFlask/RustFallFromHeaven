@@ -493,7 +493,7 @@
     "TXT_KEY_DOOM_BROOD": "The Court of Silk",
     "TXT_KEY_DOOM_BROOD_HELP": "A Spider Nest covers Yggdrasil, guarded by 3 Giant Spiders.",
     "TXT_KEY_DOOM_BROOD_CLEANSED": "The nest is gone.",
-    "TXT_KEY_DOOM_BROOD_FAILED": "The Spider Queen founds the Court of Silk at the nest. Foreign routes with the Court earn +100% pay.",
+    "TXT_KEY_DOOM_BROOD_FAILED": "The Spider Queen founds the Court of Silk at the nest. Foreign routes with the Court earn +100% pay.\nIf a civilization broke the seal, the Court also has the Financial trait and 2 more Caravans.",
     "TXT_KEY_IMPROVEMENT_SPIDER_NEST": "Spider Nest",
     "TXT_KEY_IMPROVEMENT_SPIDER_NEST_PEDIA": "Webs from tree to tree, and under them the eggs.",
     "TXT_KEY_UNIT_BROOD_SPIDER_PEDIA": "The palace weavers remember a time when these great spiders spun their own cradles. Now the Court pays them by the yard.",

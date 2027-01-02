@@ -692,6 +692,25 @@ impl Game {
         } else if !locked && self.doom_locked() {
             self.log.msg_doom(turn, None, DoomNews::Failed, || "Armageddon can no longer be averted.".to_string());
         }
+        // Last of all, as it may move the human to another player: who broke the seal may take over the
+        // civilization it brought.
+        if let (DoomState::Failed, Some(p)) = (state, by) {
+            if let Some(new) = crate::deck::doom_cards::seal_civ(self, i) {
+                self.ev_offer_control(p, new);
+            }
+        }
+    }
+
+    /// The civilization player `p` is offered to play if it breaks slot `i`'s seal
+    /// ([`Game::player_can_take_over`]); none for an AI.
+    pub fn doom_offers_control(&self, p: PlayerId, i: usize) -> Option<CivilizationType> {
+        let civ = crate::deck::doom_cards::seal_civ_type(self, i)?;
+        let free = match crate::deck::doom_cards::seal_civ(self, i) {
+            Some(new) => self.player_can_take_over(p, new),
+            // The Court of Silk is founded as its seal breaks; the others are in the game, or gone.
+            None => self.doom_slot_card(i)?.0.key == crate::deck::doom_cards::BROOD && self.player_may_change_seat(p),
+        };
+        free.then_some(civ)
     }
 
     /// What corrupting a seal adds to breaking it: what the seal let loose is mutated, and the

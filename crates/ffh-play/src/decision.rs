@@ -383,8 +383,30 @@ pub fn disband_city(g: &Game, p: PlayerId, c: CityId, advisor_disbands: bool) ->
     }
 }
 
-/// FfH's take-control popup (TXT_KEY_POPUP_CONTROL_MERCURIANS): yes (button 0) or
-/// no (button 1).
+/// One civilization's line in the take-control popup: its cities, its army (the units that fight on
+/// land, without the cities' guards), its technologies, and how it can win when Armageddon ends.
+fn standing(g: &Game, p: PlayerId) -> String {
+    let pl = &g.players[p];
+    let army = pl.units.iter().filter(|&&u| {
+        !g.units[u].death_delay && g.unit_can_fight(u) && !g.unit_is_city_guard(u) && g.unit_get_domain_type(u) == DomainType::DOMAIN_LAND
+    });
+    let techs = g.teams[pl.team].has_tech.raw.iter().filter(|&&t| t).count();
+    let count = |n: usize, one: &str, many: &str| format!("{n} {}", if n == 1 { one } else { many });
+    let mut s = format!(
+        "{}: {}, {}, {}.",
+        names::resolve_keys(g.d, &g.player_get_civilization_description(p)),
+        count(pl.cities.len(), "city", "cities"),
+        count(army.count(), "land combat unit", "land combat units"),
+        count(techs, "technology", "technologies"),
+    );
+    if !g.is_option(GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER) {
+        s.push_str(if g.player_demonic_only(p) { " When Armageddon ends: Demonic victory only." } else { " When Armageddon ends: Mortal victory only." });
+    }
+    s
+}
+
+/// The take-control popup of the Mercurian Gate (TXT_KEY_POPUP_CONTROL_MERCURIANS), Hyborem's
+/// Contract and a broken seal: yes (button 0) or no (button 1).
 pub fn take_control(g: &Game, p: PlayerId, new: PlayerId, advisor_takes: bool) -> Decision {
     let name = crate::view::player_name(g, new);
     let mut yes = DecisionOption::new("yes", "Yes");
@@ -393,8 +415,16 @@ pub fn take_control(g: &Game, p: PlayerId, new: PlayerId, advisor_takes: bool) -
     let civ = g.player_get_civilization_type(new).map(|c| g.d.type_name(c));
     let text = match civ {
         Some("CIVILIZATION_MERCURIANS") => names::text(g.d, "TXT_KEY_POPUP_CONTROL_MERCURIANS").to_string(),
-        _ => format!("{name} have entered the world. Would you like to abandon your civilization and play as them instead?"),
+        Some("CIVILIZATION_INFERNAL") => format!("You have completed Hyborem's Contract. You may play {} instead of your civilization.", g.player_nation(new)),
+        _ => format!("You have broken the seal. You may play the {} instead of your civilization.", names::resolve_keys(g.d, &g.player_get_civilization_description(new))),
     };
+    let war = g.at_war(g.players[p].team, g.players[new].team);
+    let text = format!(
+        "{text}\n\n{}\n\n{}{}\n\nIf you accept, the AI plays your civilization for the rest of the game.",
+        standing(g, new),
+        standing(g, p),
+        if war { "\n\nThe two are at war." } else { "" },
+    );
     Decision {
         id: 0,
         player: p,

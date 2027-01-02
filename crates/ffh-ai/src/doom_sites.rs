@@ -52,8 +52,8 @@ fn civs(g: &Game) -> impl Iterator<Item = PlayerId> + '_ {
 }
 
 /// How much event `i` failing would hurt `p`, against the others' (no unit): its cities that the
-/// event has named; for one that hurts everyone, its cities; for a hostile civilization or one that
-/// attacks its neighbour, whether `p` is the nearest to the site.
+/// event has named; for one that hurts everyone, its cities; for a civilization that the seal's
+/// failure founds or strengthens, whether `p` is the nearest to the site.
 fn harm(g: &Game, p: PlayerId, i: usize) -> i64 {
     let Some((c, _)) = g.doom_slot_card(i) else { return 0 };
     let slot = &g.doom.slots[i];
