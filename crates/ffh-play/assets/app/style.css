@@ -2534,12 +2534,94 @@ td > .casus-belli-line, td > .war-standing, td > .capital-hold { font-size: 0.92
 /* The Debug menu (debug_menu.js) and its game's list of situations. */
 .debug-menu section + section { margin-top: 14px; }
 .debug-menu h4, .debug-menu h5 { margin: 0 0 6px; }
-.debug-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; }
-.debug-side select { width: 100%; }
-.debug-units { display: grid; gap: 4px; margin-bottom: 6px; }
-.debug-unit { display: flex; align-items: center; gap: 6px; }
-.debug-unit > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.debug-unit button { min-width: 36px; }
+.debug-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.debug-title h4 { margin: 0; }
+/* The two squads facing each other: rear, middle, front | front, middle, rear; a lane a line. */
+.debug-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 30px repeat(3, minmax(0, 1fr)); grid-template-rows: auto auto repeat(3, 70px); gap: 4px; }
+.debug-grid h5 { margin: 0; }
+.debug-row-name { text-align: center; font-size: 12px; opacity: 0.75; }
+.debug-versus { display: grid; place-items: center; opacity: 0.6; }
+.debug-grid .sq-cell { display: grid; place-items: center; }
+.debug-grid .sq-cell[role="button"] { cursor: pointer; }
+.debug-grid .sq-cell[role="button"]:is(:hover, :focus-visible) { border-color: var(--sq-lit); background: rgba(233, 191, 85, 0.14); }
+.sq-board.debug-grid.picking .sq-unit:not(.picked) { opacity: 0.75; }
+.debug-plus { font-size: 22px; opacity: 0.45; pointer-events: none; }
+.debug-seals { position: absolute; left: 2px; bottom: 2px; display: grid; justify-items: center; font-size: 11px; line-height: 13px; pointer-events: none; text-shadow: 0 0 2px #000; }
+.debug-picked { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 48px; margin-top: 6px; }
+.debug-picked-name { flex: 1 1 220px; min-width: 0; display: grid; }
+.debug-picked-name > span { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; font-size: 14px; opacity: 0.85; }
+@media (max-width: 700px) {
+  .debug-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) 8px repeat(3, minmax(0, 1fr)); grid-template-rows: auto auto repeat(3, 64px); gap: 3px; }
+  .debug-versus { visibility: hidden; }
+  .debug-grid .sq-unit { padding-left: 14px; }
+}
+@media (max-height: 520px) { .debug-grid { grid-template-rows: auto auto repeat(3, 54px); } .debug-seals { grid-auto-flow: column; align-items: center; } .debug-picked { margin-top: 2px; } }
+/* The glossary and the promotions (debug_units.js). */
+html .modal.wide.debug-menu.debug-wide { width: min(1120px, 100%); }
+.debug-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.debug-tools input[type="search"] { flex: 1 1 160px; min-width: 0; }
+.debug-glossary { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; }
+.debug-list, .debug-glossary .debug-card { overflow: auto; height: min(560px, calc(100dvh - 250px)); }
+.debug-list { border: 1px solid var(--hd-line, var(--line)); border-radius: 6px; }
+.debug-list table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+html .modal .debug-list thead th { position: sticky; top: 0; z-index: 1; padding: 0; }
+.debug-list th span { display: block; background: #141b2d; padding: 7px 8px; cursor: pointer; text-align: right; font-weight: 600; white-space: nowrap; }
+.debug-list th span:is(:hover, :focus-visible) { text-decoration: underline; }
+.debug-list th[aria-sort="ascending"] span::after { content: " ▲"; font-size: 10px; }
+.debug-list th[aria-sort="descending"] span::after { content: " ▼"; font-size: 10px; }
+.debug-list td { padding: 2px 8px; height: 34px; text-align: right; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.debug-list td.c-combat { white-space: nowrap; }
+.debug-list :is(td, th):is(.c-label, .c-combat), .debug-list :is(th.c-label, th.c-combat) span { text-align: left; }
+.debug-list tr { cursor: pointer; }
+.debug-list tbody tr:is(:hover, :focus-visible) { background: rgba(255, 255, 255, 0.06); outline: none; }
+.debug-list tbody tr.on { background: rgba(214, 170, 80, 0.24); }
+.debug-name { display: flex; align-items: center; gap: 8px; }
+.debug-fig { flex: none; display: grid; place-items: end center; width: 32px; height: 30px; }
+html .modal .debug-card .unit-card { width: auto; max-width: 100%; min-width: 0; }
+html .modal .debug-card .uc-stats { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+html .modal .debug-card .uc-sections.multi { columns: 1; }
+.debug-editor { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 18px; }
+.debug-numbers table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.debug-numbers :is(th, td) { padding: 2px 4px; border-top: 1px solid rgba(255, 255, 255, 0.08); text-align: right; font-weight: 400; }
+.debug-numbers th { text-align: left; }
+.debug-numbers td.was { opacity: 0.55; }
+.debug-numbers td.up { color: #8fd694; font-weight: 700; }
+.debug-numbers td.down { color: #f0907f; font-weight: 700; }
+.debug-who { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.debug-notes { display: grid; gap: 4px; margin-top: 8px; font-size: 14px; }
+.debug-choices section + section { margin-top: 12px; }
+.debug-level { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.debug-menu .debug-level h5 { margin: 0; }
+.debug-step { display: inline-flex; align-items: center; gap: 6px; }
+.debug-step button { min-width: 36px; }
+.debug-step input { width: 62px; text-align: center; }
+.debug-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.debug-chip { display: inline-flex; align-items: center; gap: 5px; }
+.debug-chip.on { box-shadow: inset 0 0 0 2px var(--hd-gold-lt, #f2c74b); background: rgba(214, 170, 80, 0.3); }
+.debug-does { margin-top: 5px; font-size: 14px; }
+.debug-promotions { max-height: 300px; overflow: auto; border: 1px solid var(--hd-line, var(--line)); border-radius: 6px; }
+.debug-promotions > p { padding: 0 10px; }
+.debug-promotion { display: grid; grid-template-columns: 22px 20px 150px minmax(0, 1fr); gap: 8px; align-items: center; padding: 5px 8px; font-size: 14px; cursor: pointer; }
+.debug-promotion + .debug-promotion { border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.debug-promotion.on { background: rgba(214, 170, 80, 0.18); }
+.debug-promotion b { font-weight: 600; }
+@media (max-width: 1000px) {
+  .debug-list :is(.c-tier, .c-combat, .c-magic_defense, .c-speed) { display: none; }
+  .debug-glossary { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); }
+}
+@media (max-height: 520px) and (min-width: 701px) { .debug-list, .debug-glossary .debug-card { height: calc(100dvh - 178px); } .debug-editor { grid-template-columns: 200px minmax(0, 1fr); } }
+@media (max-width: 700px) {
+  .debug-glossary, .debug-editor { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .debug-glossary .debug-card { display: none; }
+  html .modal .debug-card .uc-stats { grid-template-columns: repeat(5, 1fr); }
+  .debug-numbers tbody { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 14px; }
+  .debug-numbers tr { display: flex; gap: 6px; }
+  .debug-numbers th { flex: 1; }
+  .debug-numbers :is(th, td) { padding: 1px 0; border: 0; font-size: 14px; }
+  .debug-numbers td.was { display: none; }
+  .debug-promotion { grid-template-columns: 22px 20px minmax(0, 1fr); }
+  .debug-promotion small { grid-column: 3; }
+}
 .debug-row { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-top: 10px; }
 .debug-battle { display: grid; gap: 10px 20px; justify-items: start; margin-top: 10px; }
 @media (min-width: 620px) {

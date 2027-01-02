@@ -302,7 +302,15 @@ impl Game {
         self.unit_set_promotion_ready(u, !self.unit_promotion_options(u).is_empty());
     }
 
-    pub(crate) fn learn_sphere(&mut self, u: UnitId, first: PromotionType) {
+    /// Unit `u` gains promotion `p`; a career's sphere with the ranks its Channeling allows.
+    pub fn unit_train(&mut self, u: UnitId, p: PromotionType) {
+        self.unit_set_has_promotion(u, p, true);
+        if let Some(first) = self.d.promotions[p].training.and_then(Training::sphere) {
+            self.learn_sphere(u, first);
+        }
+    }
+
+    fn learn_sphere(&mut self, u: UnitId, first: PromotionType) {
         let d = self.d;
         let mut rank = first;
         for channel in ["PROMOTION_CHANNELING1", "PROMOTION_CHANNELING2", "PROMOTION_CHANNELING3"] {

@@ -1,5 +1,6 @@
 // The title screen's Debug menu (docs/HUMAN.md, "The Debug menu"): a battle between any two squads,
-// watched on the battle screens (session op `debug_battle`; no game is needed, and a game being
+// set up on a formation board (debug_board.js) from the unit glossary, with any levels and promotions
+// (debug_units.js), watched on the battle screens (session op `debug_battle`; no game is needed, and a game being
 // played is not touched), and a game that opens with chosen situations under way (`debug_game`).
 // The lists come with the new-game lists (`S.setup.debug`).
 
@@ -9,7 +10,9 @@ import { h, errorText, compactScreen } from "./dom.js";
 import { openModal } from "./modals.js";
 import { confirmLeave } from "./screens.js";
 import { select } from "./units.js";
-import { unitRows, placesOf, unitChoices, choicesFrom, averageRows } from "./debug_view.js";
+import { unitChoices, choicesFrom, averageRows, refusal, withUnit } from "./debug_view.js";
+import { formationBoard } from "./debug_board.js";
+import { openGlossary, openPromotions } from "./debug_units.js";
 
 const KEY = "ffh.debug";
 
@@ -37,40 +40,48 @@ export function openDebugMenu() {
   if (!lists) return null;
   choices ??= choicesFrom(load(), lists);
   const units = unitChoices(lists.units);
+  const label = (type) => units.find((u) => u.type === type).label;
   const err = h("p.error", { role: "alert" });
 
-  const side = (key, title, list) => {
-    const rows = h("div.debug-units");
-    const count = h("span.dim");
-    const pick = h("select", { "aria-label": `Add a unit: ${title}` });
-    const draw = () => {
-      const types = choices[key];
-      const used = placesOf(types, lists.units);
-      const free = lists.places - used;
-      count.textContent = ` ${used}/${lists.places} places`;
-      rows.replaceChildren(
-        ...unitRows(types).map(({ type, n }) => {
-          const u = units.find((x) => x.type === type);
-          return h(
-            "div.debug-unit",
-            h("span", n > 1 ? `${u.label} ×${n}` : u.label),
-            h("button", { type: "button", title: `Remove one: ${u.label}`, "aria-label": `Remove one: ${u.label}`, onclick: () => change(types.toSpliced(types.lastIndexOf(type), 1)) }, "−"),
-            h("button", { type: "button", title: `Add one: ${u.label}`, "aria-label": `Add one: ${u.label}`, disabled: u.places > free, onclick: () => change([...types, type]) }, "+"),
-          );
-        }),
-      );
-      pick.disabled = free < 1;
-      pick.replaceChildren(h("option", { value: "" }, "Add a unit…"), ...list.map((u) => h("option", { value: u.type, disabled: u.places > free }, u.places > 1 ? `${u.label} (${u.places} places)` : u.label)));
-      fightBtn.disabled = !choices.attackers.length || !choices.defenders.length;
-    };
-    const change = (types) => {
-      choices[key] = types;
-      keep(choices);
-      draw();
-      average();
-    };
-    pick.addEventListener("change", () => pick.value && change([...choices[key], pick.value]));
-    return { el: h("div.debug-side", h("h5", title, count), rows, pick), draw };
+  const change = (sides) => {
+    Object.assign(choices, { attackers: sides.attackers, defenders: sides.defenders });
+    keep(choices);
+    board.draw();
+    fightBtn.disabled = !choices.attackers.length || !choices.defenders.length;
+    average();
+  };
+  const fresh = (type) => ({ type, level: 1, promotions: [], places: lists.units.find((u) => u.type === type).places });
+  const refused = (side, u) => refusal(lists.units, choices[side], side, lists.places, u);
+  const put = (side, u, cell) => change({ ...choices, [side]: withUnit(lists.units, choices[side], u, cell) });
+  const adding = (side, cell = null) => ({
+    label: `Add to ${side}`,
+    refusal: (type) => refused(side, fresh(type)),
+    run: (type) => {
+      put(side, fresh(type), cell);
+      return cell !== null;
+    },
+  });
+  const board = formationBoard({
+    lists,
+    label,
+    state: () => choices,
+    change,
+    add: (side, cell) => openGlossary({ units: side === "attackers" ? units.filter((u) => u.attacks) : units, adds: [adding(side, cell)] }),
+    edit: (side, i) =>
+      openPromotions({
+        unit: choices[side][i],
+        name: label(choices[side][i].type),
+        side: side === "attackers" ? "Attackers" : "Defenders",
+        maxLevel: lists.max_level,
+        change: (u) => change({ ...choices, [side]: choices[side].with(i, { ...u, cell: choices[side][i].cell }) }),
+      }),
+    copy: (side, i) => put(side, choices[side][i], null),
+    canCopy: (side, i) => refused(side, choices[side][i]),
+  });
+  const glossary = h("button#debug-glossary", { type: "button", onclick: () => openGlossary({ units, adds: [adding("defenders"), adding("attackers")] }) }, "Unit glossary");
+  const battleOf = () => {
+    const side = (list) => list.map(({ type, level, promotions, cell }) => ({ type, level, promotions, cell }));
+    return { attackers: side(choices.attackers), defenders: side(choices.defenders), ground: choices.ground };
   };
 
   // What battles between these squads come to, before one is watched: asked for anew when the
@@ -89,8 +100,8 @@ export function openDebugMenu() {
     waiting = setTimeout(async () => {
       let shown;
       try {
-        const battle = { attackers: choices.attackers, defenders: choices.defenders, ground: choices.ground };
-        const avg = (await api.session("debug_averages", { battle })).r;
+        const avg = (await api.session("debug_averages", { battle: battleOf() })).r;
+        if (ask === asked) board.setSummons(avg.sides.map((s) => s.summons));
         shown = h(
           "table",
           h("caption", `Average of ${avg.runs} battles`),
@@ -109,7 +120,7 @@ export function openDebugMenu() {
   const fight = async (m) => {
     err.textContent = "";
     try {
-      const battle = { attackers: choices.attackers, defenders: choices.defenders, ground: choices.ground, seed: Math.floor(Math.random() * 1e9) };
+      const battle = { ...battleOf(), seed: Math.floor(Math.random() * 1e9) };
       const { log } = (await api.session("debug_battle", { battle })).r;
       const { openBattleLog } = await import("./battle.js");
       m.close("battle");
@@ -120,8 +131,6 @@ export function openDebugMenu() {
     }
   };
   const fightBtn = h("button#debug-fight.primary", { type: "button", onclick: () => modal.run(fight) }, "Watch battle");
-  const attackers = side("attackers", "Attackers", units.filter((u) => u.attacks));
-  const defenders = side("defenders", "Defenders", units);
 
   const ground = h("select#debug-ground", lists.grounds.map((g) => h("option", { value: g.type, selected: g.type === choices.ground }, g.name)));
   ground.addEventListener("change", () => {
@@ -166,8 +175,8 @@ export function openDebugMenu() {
   };
   const startBtn = h("button#debug-start.primary", { type: "button", onclick: () => modal.run(start) }, "Start game");
 
-  attackers.draw();
-  defenders.draw();
+  board.draw();
+  fightBtn.disabled = !choices.attackers.length || !choices.defenders.length;
   sync();
   average();
   const modal = openModal({
@@ -176,11 +185,12 @@ export function openDebugMenu() {
     wide: true,
     className: "debug-menu",
     body: [
-      h("section", h("h4", "Watch a battle"), h("div.debug-sides", attackers.el, defenders.el), h("div.debug-battle", h("label.field", h("span", "Defenders' tile"), ground), averages, fightBtn)),
+      h("section", h("div.debug-title", h("h4", "Watch a battle"), glossary), board.el, h("div.debug-battle", h("label.field", h("span", "Defenders' tile"), ground), averages, fightBtn)),
       h("section", h("h4", "Start a game where…"), h("div.debug-checks", checks), h("div.debug-row", startBtn)),
       err,
     ],
     buttons: [{ label: "Close", value: null }],
+    onEscape: () => board.putDown(),
   });
   return modal;
 }
