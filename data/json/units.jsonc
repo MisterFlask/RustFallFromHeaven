@@ -1053,8 +1053,8 @@
   },
   {
     "type": "UNIT_ARCHER",
-    "stats": {"hp": 42, "attack": 42, "defense": 30, "magic": 0, "magic_defense": 30, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
-    "battle_stats": {"attack": 30, "defense": 6, "magic": 0, "magic_defense": 7, "attack_growth": 100},
+    "stats": {"hp": 60, "attack": 42, "defense": 30, "magic": 0, "magic_defense": 30, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
+    "battle_stats": {"attack": 25, "defense": 6, "magic": 0, "magic_defense": 7, "attack_growth": 100},
     "engage_rows": [{"action": "SHOOT", "count": 1}, {"action": "SHOOT", "count": 2}, {"action": "SHOOT", "count": 2}],
     "engage_row_order": ["MIDDLE", "REAR", "FRONT"],
     "damage_vs": {"UNITCOMBAT_MELEE": 30},
@@ -1093,8 +1093,8 @@
     // roots"): no tech, no building, none of the Archer's extras (speed, city and hills
     // defence, first-round bonus).
     "type": "UNIT_SLINGER",
-    "stats": {"hp": 36, "attack": 25, "defense": 20, "magic": 0, "magic_defense": 18, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 4},
-    "battle_stats": {"attack": 21, "defense": 6, "magic": 0, "magic_defense": 6, "attack_growth": 70},
+    "stats": {"hp": 55, "attack": 25, "defense": 20, "magic": 0, "magic_defense": 18, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 4},
+    "battle_stats": {"attack": 18, "defense": 6, "magic": 0, "magic_defense": 6, "attack_growth": 70},
     "engage_rows": [{"action": "SHOOT", "count": 1}, {"action": "SHOOT", "count": 3}, {"action": "SHOOT", "count": 3}],
     "engage_row_order": ["MIDDLE", "REAR", "FRONT"],
     "damage_vs": {"UNITCOMBAT_MELEE": 30},
@@ -1125,8 +1125,8 @@
   },
   {
     "type": "UNIT_ARCHER_SCORPION_CLAN",
-    "stats": {"hp": 42, "attack": 42, "defense": 30, "magic": 0, "magic_defense": 30, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
-    "battle_stats": {"attack": 30, "defense": 6, "magic": 0, "magic_defense": 7, "attack_growth": 100},
+    "stats": {"hp": 60, "attack": 42, "defense": 30, "magic": 0, "magic_defense": 30, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
+    "battle_stats": {"attack": 25, "defense": 6, "magic": 0, "magic_defense": 7, "attack_growth": 100},
     "engage_rows": [{"action": "SHOOT", "count": 1}, {"action": "SHOOT", "count": 2}, {"action": "SHOOT", "count": 2}],
     "engage_row_order": ["MIDDLE", "REAR", "FRONT"],
     "damage_vs": {"UNITCOMBAT_MELEE": 30},
@@ -1164,8 +1164,8 @@
   },
   {
     "type": "UNIT_DWARVEN_SLINGER",
-    "stats": {"hp": 42, "attack": 42, "defense": 30, "magic": 0, "magic_defense": 30, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
-    "battle_stats": {"attack": 24, "defense": 6, "magic": 0, "magic_defense": 7, "attack_growth": 70},
+    "stats": {"hp": 60, "attack": 42, "defense": 30, "magic": 0, "magic_defense": 30, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
+    "battle_stats": {"attack": 21, "defense": 6, "magic": 0, "magic_defense": 7, "attack_growth": 70},
     "engage_rows": [{"action": "SHOOT", "count": 1}, {"action": "SHOOT", "count": 3}, {"action": "SHOOT", "count": 3}],
     "engage_row_order": ["MIDDLE", "REAR", "FRONT"],
     "damage_vs": {"UNITCOMBAT_MELEE": 30},
@@ -1202,8 +1202,8 @@
   },
   {
     "type": "UNIT_JAVELIN_THROWER",
-    "stats": {"hp": 38, "attack": 56, "defense": 24, "magic": 0, "magic_defense": 24, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
-    "battle_stats": {"attack": 33, "defense": 6, "magic": 0, "magic_defense": 7, "attack_growth": 100},
+    "stats": {"hp": 60, "attack": 56, "defense": 24, "magic": 0, "magic_defense": 24, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
+    "battle_stats": {"attack": 27, "defense": 6, "magic": 0, "magic_defense": 7, "attack_growth": 100},
     "engage_rows": [{"action": "SHOOT", "count": 1}, {"action": "SHOOT", "count": 2}, {"action": "SHOOT", "count": 2}],
     "engage_row_order": ["MIDDLE", "REAR", "FRONT"],
     "damage_vs": {"UNITCOMBAT_MELEE": 30},
@@ -1320,7 +1320,7 @@
   },
   {
     "type": "UNIT_ARQUEBUS",
-    "stats": {"hp": 54, "attack": 100, "defense": 60, "magic": 0, "magic_defense": 60, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 4},
+    "stats": {"hp": 90, "attack": 100, "defense": 60, "magic": 0, "magic_defense": 60, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 4},
     "battle_stats": {"attack": 50, "defense": 8, "magic": 0, "magic_defense": 10, "attack_growth": 150},
     "engage_rows": [{"action": "SHOOT", "count": 1}, {"action": "SHOOT", "count": 1}, {"action": "SHOOT", "count": 1}],
     "engage_row_order": ["MIDDLE", "REAR", "FRONT"],
@@ -1398,8 +1398,8 @@
   },
   {
     "type": "UNIT_ARTHENDAIN",
-    "stats": {"hp": 55, "attack": 90, "defense": 54, "magic": 0, "magic_defense": 54, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
-    "battle_stats": {"attack": 40, "defense": 6, "magic": 0, "magic_defense": 8, "attack_growth": 100},
+    "stats": {"hp": 90, "attack": 90, "defense": 54, "magic": 0, "magic_defense": 54, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
+    "battle_stats": {"attack": 32, "defense": 6, "magic": 0, "magic_defense": 8, "attack_growth": 100},
     "engage_rows": [{"action": "SHOOT", "count": 1}, {"action": "SHOOT", "count": 2}, {"action": "SHOOT", "count": 2}],
     "engage_row_order": ["MIDDLE", "REAR", "FRONT"],
     "class": "UNITCLASS_ARTHENDAIN",
@@ -3873,7 +3873,7 @@
   },
   {
     "type": "UNIT_CROSSBOWMAN",
-    "stats": {"hp": 60, "attack": 90, "defense": 78, "magic": 0, "magic_defense": 78, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
+    "stats": {"hp": 90, "attack": 90, "defense": 78, "magic": 0, "magic_defense": 78, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
     "battle_stats": {"attack": 47, "defense": 8, "magic": 0, "magic_defense": 10, "attack_growth": 150},
     "engage_rows": [{"action": "SHOOT", "count": 1}, {"action": "SHOOT", "count": 1}, {"action": "SHOOT", "count": 1}],
     "engage_row_order": ["MIDDLE", "REAR", "FRONT"],
@@ -3916,8 +3916,8 @@
   },
   {
     "type": "UNIT_FLURRY",
-    "stats": {"hp": 61, "attack": 120, "defense": 72, "magic": 0, "magic_defense": 72, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
-    "battle_stats": {"attack": 38, "defense": 6, "magic": 0, "magic_defense": 8, "attack_growth": 70},
+    "stats": {"hp": 90, "attack": 120, "defense": 72, "magic": 0, "magic_defense": 72, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
+    "battle_stats": {"attack": 31, "defense": 6, "magic": 0, "magic_defense": 8, "attack_growth": 70},
     "engage_rows": [{"action": "SHOOT", "count": 1}, {"action": "SHOOT", "count": 3}, {"action": "SHOOT", "count": 3}],
     "engage_row_order": ["MIDDLE", "REAR", "FRONT"],
     "armor_piercing": true,
@@ -4168,9 +4168,9 @@
   },
   {
     "type": "UNIT_DISCIPLE_OF_ACHERON",
-    "stats": {"hp": 20, "attack": 30, "defense": 15, "magic": 33, "magic_defense": 37, "accuracy": 90, "evasion": 5, "crit": 5, "speed": 3},
-    "battle_stats": {"attack": 34, "defense": 16, "magic": 29, "magic_defense": 20, "attack_growth": 150},
-    "engage_rows": [{"action": "STRIKE", "count": 1}, {"action": "SPELL", "count": 1}, {"action": "SPELL", "count": 1}],
+    "stats": {"hp": 36, "attack": 30, "defense": 15, "magic": 33, "magic_defense": 37, "accuracy": 90, "evasion": 5, "crit": 5, "speed": 3},
+    "battle_stats": {"attack": 26, "defense": 2, "magic": 29, "magic_defense": 10, "attack_growth": 100},
+    "engage_rows": [{"action": "STRIKE", "count": 1}, {"action": "SPELL", "count": 1}, {"action": "SPELL", "count": 2}],
     "engage_row_order": ["REAR", "MIDDLE", "FRONT"],
     "class": "UNITCLASS_DISCIPLE_OF_ACHERON",
     "unit_combat": "UNITCOMBAT_ADEPT",
@@ -5388,8 +5388,8 @@
   },
   {
     "type": "UNIT_FROSTLING_ARCHER",
-    "stats": {"hp": 38, "attack": 20, "defense": 24, "magic": 0, "magic_defense": 24, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
-    "battle_stats": {"attack": 23, "defense": 6, "magic": 0, "magic_defense": 7, "attack_growth": 100},
+    "stats": {"hp": 60, "attack": 20, "defense": 24, "magic": 0, "magic_defense": 24, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
+    "battle_stats": {"attack": 20, "defense": 6, "magic": 0, "magic_defense": 7, "attack_growth": 100},
     "engage_rows": [{"action": "SHOOT", "count": 1}, {"action": "SHOOT", "count": 2}, {"action": "SHOOT", "count": 2}],
     "engage_row_order": ["MIDDLE", "REAR", "FRONT"],
     "class": "UNITCLASS_FROSTLING_ARCHER",
@@ -5663,8 +5663,8 @@
   },
   {
     "type": "UNIT_GILDEN",
-    "stats": {"hp": 46, "attack": 50, "defense": 36, "magic": 0, "magic_defense": 36, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
-    "battle_stats": {"attack": 32, "defense": 6, "magic": 0, "magic_defense": 7, "attack_growth": 100},
+    "stats": {"hp": 60, "attack": 50, "defense": 36, "magic": 0, "magic_defense": 36, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
+    "battle_stats": {"attack": 27, "defense": 6, "magic": 0, "magic_defense": 7, "attack_growth": 100},
     "engage_rows": [{"action": "SHOOT", "count": 1}, {"action": "SHOOT", "count": 2}, {"action": "SHOOT", "count": 2}],
     "engage_row_order": ["MIDDLE", "REAR", "FRONT"],
     "class": "UNITCLASS_GILDEN",
@@ -7971,8 +7971,8 @@
   },
   {
     "type": "UNIT_FIREBOW",
-    "stats": {"hp": 40, "attack": 50, "defense": 24, "magic": 0, "magic_defense": 24, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
-    "battle_stats": {"attack": 32, "defense": 6, "magic": 0, "magic_defense": 7, "attack_growth": 100},
+    "stats": {"hp": 72, "attack": 50, "defense": 24, "magic": 0, "magic_defense": 24, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
+    "battle_stats": {"attack": 27, "defense": 6, "magic": 0, "magic_defense": 7, "attack_growth": 100},
     "engage_rows": [{"action": "SHOOT", "count": 1}, {"action": "SHOOT", "count": 2, "pattern": "VOLLEY"}, {"action": "SHOOT", "count": 2, "pattern": "VOLLEY"}],
     "engage_row_order": ["MIDDLE", "REAR", "FRONT"],
     "damage_vs": {"UNITCOMBAT_MELEE": 25, "UNITCOMBAT_MOUNTED": 50},
@@ -8051,8 +8051,8 @@
   },
   {
     "type": "UNIT_LONGBOWMAN",
-    "stats": {"hp": 46, "attack": 50, "defense": 36, "magic": 0, "magic_defense": 36, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
-    "battle_stats": {"attack": 32, "defense": 6, "magic": 0, "magic_defense": 7, "attack_growth": 100},
+    "stats": {"hp": 72, "attack": 50, "defense": 36, "magic": 0, "magic_defense": 36, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
+    "battle_stats": {"attack": 27, "defense": 6, "magic": 0, "magic_defense": 7, "attack_growth": 100},
     "engage_rows": [{"action": "SHOOT", "count": 1}, {"action": "SHOOT", "count": 2, "pattern": "VOLLEY"}, {"action": "SHOOT", "count": 2, "pattern": "VOLLEY"}],
     "engage_row_order": ["MIDDLE", "REAR", "FRONT"],
     "damage_vs": {"UNITCOMBAT_MELEE": 25, "UNITCOMBAT_MOUNTED": 50},
@@ -8564,8 +8564,8 @@
   },
   {
     "type": "UNIT_MARKSMAN",
-    "stats": {"hp": 59, "attack": 110, "defense": 66, "magic": 0, "magic_defense": 66, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
-    "battle_stats": {"attack": 43, "defense": 6, "magic": 0, "magic_defense": 8, "attack_growth": 100},
+    "stats": {"hp": 90, "attack": 110, "defense": 66, "magic": 0, "magic_defense": 66, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
+    "battle_stats": {"attack": 35, "defense": 6, "magic": 0, "magic_defense": 8, "attack_growth": 100},
     "engage_rows": [{"action": "SHOOT", "count": 1}, {"action": "SHOOT", "count": 2}, {"action": "SHOOT", "count": 2}],
     "engage_row_order": ["MIDDLE", "REAR", "FRONT"],
     "target_preference": ["UNITCOMBAT_ADEPT", "UNITCOMBAT_DISCIPLE"],
@@ -9126,8 +9126,8 @@
   },
   {
     "type": "UNIT_NIGHTWATCH",
-    "stats": {"hp": 37, "attack": 30, "defense": 18, "magic": 0, "magic_defense": 18, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
-    "battle_stats": {"attack": 26, "defense": 6, "magic": 0, "magic_defense": 6, "attack_growth": 100},
+    "stats": {"hp": 72, "attack": 30, "defense": 18, "magic": 0, "magic_defense": 18, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
+    "battle_stats": {"attack": 22, "defense": 6, "magic": 0, "magic_defense": 6, "attack_growth": 100},
     "engage_rows": [{"action": "SHOOT", "count": 1}, {"action": "SHOOT", "count": 2}, {"action": "SHOOT", "count": 2}],
     "engage_row_order": ["MIDDLE", "REAR", "FRONT"],
     "class": "UNITCLASS_NIGHTWATCH",
@@ -11786,8 +11786,8 @@
   },
   {
     "type": "UNIT_TEUTORIX",
-    "stats": {"hp": 61, "attack": 120, "defense": 72, "magic": 0, "magic_defense": 72, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 4},
-    "battle_stats": {"attack": 44, "defense": 6, "magic": 0, "magic_defense": 8, "attack_growth": 100},
+    "stats": {"hp": 90, "attack": 120, "defense": 72, "magic": 0, "magic_defense": 72, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 4},
+    "battle_stats": {"attack": 36, "defense": 6, "magic": 0, "magic_defense": 8, "attack_growth": 100},
     "engage_rows": [{"action": "SHOOT", "count": 1}, {"action": "SHOOT", "count": 2}, {"action": "SHOOT", "count": 2}],
     "engage_row_order": ["MIDDLE", "REAR", "FRONT"],
     "class": "UNITCLASS_TEUTORIX",
@@ -12831,8 +12831,8 @@
   {
     // This game's: the Clan of Embers' Slinger, a goblin (docs/PORTING.md, "The Clan's goblins").
     "type": "UNIT_GOBLIN_SLINGER",
-    "stats": {"hp": 37, "attack": 25, "defense": 20, "magic": 0, "magic_defense": 18, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 4},
-    "battle_stats": {"attack": 21, "defense": 5, "magic": 0, "magic_defense": 5, "attack_growth": 70},
+    "stats": {"hp": 55, "attack": 25, "defense": 20, "magic": 0, "magic_defense": 18, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 4},
+    "battle_stats": {"attack": 18, "defense": 5, "magic": 0, "magic_defense": 5, "attack_growth": 70},
     "engage_rows": [{"action": "SHOOT", "count": 1}, {"action": "SHOOT", "count": 3}, {"action": "SHOOT", "count": 3}],
     "engage_row_order": ["MIDDLE", "REAR", "FRONT"],
     "damage_vs": {"UNITCOMBAT_MELEE": 30},
@@ -12866,8 +12866,8 @@
   {
     // This game's: the Clan of Embers' Archer, a goblin (docs/PORTING.md, "The Clan's goblins").
     "type": "UNIT_GOBLIN_ARCHER",
-    "stats": {"hp": 44, "attack": 42, "defense": 30, "magic": 0, "magic_defense": 30, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
-    "battle_stats": {"attack": 30, "defense": 5, "magic": 0, "magic_defense": 6, "attack_growth": 100},
+    "stats": {"hp": 60, "attack": 42, "defense": 30, "magic": 0, "magic_defense": 30, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
+    "battle_stats": {"attack": 25, "defense": 5, "magic": 0, "magic_defense": 6, "attack_growth": 100},
     "engage_rows": [{"action": "SHOOT", "count": 1}, {"action": "SHOOT", "count": 2}, {"action": "SHOOT", "count": 2}],
     "engage_row_order": ["MIDDLE", "REAR", "FRONT"],
     "damage_vs": {"UNITCOMBAT_MELEE": 30},

@@ -22,7 +22,7 @@ DEF = [
     (r'PHALANX|WAR_TORTOISE|MAROS|NULLSTONE', 20), (r'TAR_DEMON|IRON_GOLEM|BONE_GOLEM|MITHRIL', 18),
     (r'IMMORTAL|STONESKIN|VERDANDI|OGRE_WARCHIEF|SKULD|VAMPIRE_LORD|BASIUM|HYBOREM|PALADIN|REPENTANT', 16),
     (r'CHAMPION|BATTLEMASTER|DRAGON_SLAYER|BOARDING|MIMIC|^OGRE$|^VAMPIRE$|STYGIAN|GARGOYLE|RADIANT_GUARD|PALACE_GUARD|MINOTAUR|CLOCKWORK|EARTH_ELEM|TREANT', 14),
-    (r'ABASHI|ACHERON|DRIFA|EURABATRES', 16),
+    (r'ABASHI|^ACHERON|DRIFA|EURABATRES', 16),
     (r'CHARIOT|CENTAUR_CHARGER|KNIGHT|BISON|HORNGUARD|ROYAL|WOOD_GOLEM|CRUSADER|PARAMANDER', 12),
     (r'BERSERKER|BRUJAH|URD|LUNATIC|^BALOR|GOBLIN|SKELETON|SATYR', 5),
     (r'^MONK$|WARRIOR|BEASTMAN|BLOODPET|FREAK|MILITIA|TOWN_GUARD|PALISADE_GUARD|WALL_GUARD', 8), (r'CROSSBOW|ARQUEBUS', 8),
@@ -30,8 +30,13 @@ DEF = [
 ]
 DEF_CLASS = {'ADEPT': 2, 'DISCIPLE': 4, 'RECON': 8, 'ARCHER': 6, 'SIEGE': 2, 'MOUNTED': 8, 'ANIMAL': 8, 'BEAST': 12, 'MELEE': 10, 'NAVAL': 10}
 
+# Archers are as tough as the line in front of them, so that two lines of archers do not shoot each
+# other down at once; a city's guards keep their own.
+ARCHER_HP = {1: 55, 2: 60, 3: 72, 4: 90}
+ARCHER_BLOW = .75  # what they pay for it, of a blow on an even enemy (not one-shot archers)
+
 # One big blow, or many small ones; the rest keep their two.
-HEAVY = r'CATAPULT|TREBUCHET|CANNON|CHARIOT|CENTAUR_CHARGER|KNIGHT$|BISON|HORNGUARD|LANCER|WAR_TORTOISE|WAR_ELEPHANT|^ELEPHANT|GOLEM|OGRE|GIANT$|ARQUEBUS|CROSSBOW|TREANT|MINOTAUR|WILBOMAN|BARNAXUS|ABASHI|ACHERON|DRIFA|EURABATRES|EARTH_ELEM'
+HEAVY = r'CATAPULT|TREBUCHET|CANNON|CHARIOT|CENTAUR_CHARGER|KNIGHT$|BISON|HORNGUARD|LANCER|WAR_TORTOISE|WAR_ELEPHANT|^ELEPHANT|GOLEM|OGRE|GIANT$|ARQUEBUS|CROSSBOW|TREANT|MINOTAUR|WILBOMAN|BARNAXUS|ABASHI|^ACHERON|DRIFA|EURABATRES|EARTH_ELEM'
 FLURRY = r'SLINGER|WOLF|GOBLIN$|GOBLIN_BRAWLER|GOBLIN_SCORPION|HORSE_ARCHER|CAMEL|CENTAUR_ARCHER|FYRDWELL|NYXKIN|FLURRY|BERSERKER|BRUJAH|URD|LUNATIC|^MONK|SATYR|LION_PRIDE|BABY_SPIDER|SKELETON'
 
 # The damage of each blow to an even enemy, against a two-blow unit's (tier 1 to 3, tier 4): one big
@@ -40,7 +45,7 @@ PER_HIT = {1: (1.5, 1.25), 2: (1, 1), 3: (.7, .8)}
 
 # Careers by rule: (ATK points a level, HP % a level, DEF once, MDEF once). MAG is for spheres.
 CAREER = {
-    'JUGGERNAUT': (1, 20, 0, 0), 'BULWARK': (1, 15, 5, 0), 'DUELIST': (1.5, 15, 2, 0), 'MAULER': (2, 14, 0, 0),
+    'JUGGERNAUT': (1, 20, 0, 0), 'BULWARK': (1, 15, 5, 0), 'DUELIST': (1.5, 15, 0, 0), 'MAULER': (2, 14, 0, 0),
     'HARPOONIST': (1.5, 12, 0, 0), 'ABDUCTOR': (1.5, 14, 0, 0), 'WITCH_HUNTER': (1.5, 15, 0, 6), 'PIKEMAN': (1.5, 15, 2, 0),
     'BERSERKER': (2.5, 18, -3, 0), 'MARKSMAN': (2.5, 10, 0, 0), 'SKIRMISHER': (1.5, 16, 0, 0), 'BREACHER': (1.5, 13, 0, 0),
     'REAPER': (2, 11, 0, 0), 'FUSILLADE': (1.5, 12, 0, 0), 'PHYSICIAN': (1, 18, 0, 4), 'OWN': (1.5, 15, 0, 0), 'SPHERE': (1, 12, 0, 0),
@@ -95,12 +100,18 @@ def sheet(u):
     atk = BASE_DEF + 40 * s['attack'] / (s['attack'] + rank) * grow * per_hit
     dealt = max(40 * rank / (rank + s['defense']) - u.get('armor', 0), 4)
     hp = s['hp'] * max(BASE_DEF + EVEN * grow - d, 5) / dealt
+    if cls == 'ARCHER' and not u.get('city_guard'):
+        hp_new = max(hp, ARCHER_HP[u['tier']])
+        if style > 1:
+            atk = BASE_DEF + (atk - BASE_DEF) * ARCHER_BLOW
+    else:
+        hp_new = hp
     mag = BASE_MDEF + 40 * s['magic'] / (s['magic'] + rank * .75) * grow if s['magic'] else 0
     caster = .825 * rank
     spell = 40 * caster / (caster + s['magic_defense']) / s['hp'] * hp
     mdef = BASE_MDEF + 40 * .825 / (.825 + .75) * grow - spell
     new = {1: {2: 1}, 3: {2: 3}, 2: {}}[style]
-    return dict(hp=round(hp), attack=round(atk), defense=d, magic=round(mag), magic_defense=min(30, max(0, round(mdef))),
+    return dict(hp=round(hp_new), attack=round(atk), defense=d, magic=round(mag), magic_defense=min(30, max(0, round(mdef))),
                 attack_growth={1: 150, 2: 100, 3: 70}[style]), new, style
 
 

@@ -44,7 +44,7 @@ const JUGGERNAUT_CAP: i32 = 3000;
 /// Bulwark: what its cover takes off each physical hit on an ally behind it in its lane, centi-HP.
 const COVER: i32 = 300;
 /// Duelist: evasion against melee attacks (strikes, charges, stabs).
-const PARRY: i32 = 12;
+const PARRY: i32 = 20;
 /// Skirmisher: accuracy each enemy it hits loses for the battle, once.
 const HARASSED: i32 = 35;
 /// Abductor: the damage of the blow that seizes an enemy, percent.
