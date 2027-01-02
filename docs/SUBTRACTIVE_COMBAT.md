@@ -60,7 +60,7 @@ Body and Nature give 8 points more HP a level. Accuracy, evasion and crit growth
 
 `ffh battles`, old rules against new; net HP% is the enemy's HP lost less one's own.
 
-- 190 squad-against-squad cells within a tier: correlation 0.85, mean difference 5.5 points. Units
+- 235 squad-against-squad cells within a tier: correlation 0.85, mean difference 5.5 points. Units
   lost per battle by tier: 26, 28, 26, 41% before; 26, 27, 25, 41% now.
 - One tier ahead, 5 against 5: Axemen on Warriors +12 (was +12), Champions on Axemen +33 (+33),
   Immortals on Champions +35 (+28).
