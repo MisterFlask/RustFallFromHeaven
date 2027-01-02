@@ -118,7 +118,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   and the Pillar of Chains, razed cities (`RAZE_COST_*`), the deaths of good and evil civilizations, eleven heroes and demons (Basium, the Beast of
   Agares, Eidolon, Hyborem, Mardero, Meshabber, Rosier, Sariel, Sphener, Valin, Wrath), the Republic of Ash's arrival and the holy
   cities it purges or razes, the War item's kills, Rob Graveyard, Sanctify, a destroyed Necrototem, Purge the Unfaithful, Agares's Well, and the random
-  events (already in no game). Everything else these do is as it was. Left for the owner's ruling: the Tower of Mastery, the final Altar and Ascension
+  events (already in no game). Everything else these do is as it was. A saved game keeps the
+  points its living heroes and standing wonders had added. Left for the owner's ruling: the Tower of Mastery, the final Altar and Ascension
   (+20 each), the Prophecy of Ragnarok, the Elegy, the Hallowing, and Corlindale's Peace. AI games reach 100 at turn 335 at
   Normal at the median (285 before) and 229 at Quick (191).
 - **Civilization names** (the owner's decision, 2027-01-02): each civilization has a nation, an

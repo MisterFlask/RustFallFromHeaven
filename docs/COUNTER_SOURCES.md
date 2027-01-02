@@ -59,6 +59,19 @@ here says which ending is better balanced; the samples are small for that.
 | Corlindale's Peace | -10 | Cut; he still ends every war. The owner set the 10 on 2026-12-31, so it was not touched |
 | Mammon's Bargain | +10 | Leave. An exiled card: it is in no game (docs/EXILED_CARDS.md) |
 
+**Rulings these proposals would overturn.**
+
+- The +20 of the Tower and the final Altar is in the ending's rules (docs/ARMAGEDDON_ENDING.md, "Before the counter
+  reaches 100"), and Ascension's is part of the Endless Winter (2026-12-26).
+- The Hallowing: "the Elohim keep their unique exception on lowering the counter for now" (docs/RESOURCE_TECHS.md, rule 6).
+- The Elohim's turn-limit win: 2026-12-06 and 2026-12-23.
+- Corlindale's 10 points: 2026-12-31.
+- The clock's 600 turns: 2026-12-22.
+
+**The +20s and the rate are one decision.** The cuts took away about 31 points a game and moved 100 by only 50 turns,
+because the later end left time for more Towers and Altars. While they stay, when they are finished sets the end
+as much as the clock does.
+
 **The Elohim's turn-limit win.** They win at turn 700 if the counter is below 100. None of the 80 games came near
 it. On a pure clock it cannot happen: the counter is at 100 on turn 600. Proposed: drop it, with the
 AI's `HoldBack` and `Outlast` routes, and leave the Elohim the seals.
@@ -107,6 +120,8 @@ Points per game are net, before the cuts, Normal / Quick. A dash: not seen in th
 | Purge the Unfaithful | +3 | - | The AI never builds it |
 | Agares's Well | +3 | - | An exiled card: it is in no game |
 | 26 event choices, 2 mana flares, 2 signs | -10 to +10 | - | In no game: random events are gone (docs/PORTING.md, "No random events") |
+
+The Republic of Ash's three changes were this game's own design, not FFH2's. They can come back on their own.
 
 On City Ruins with no hell terrain beside them, Sanctify now only removes the ruins.
 
