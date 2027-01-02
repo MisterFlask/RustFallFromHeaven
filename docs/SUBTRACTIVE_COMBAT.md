@@ -71,7 +71,10 @@ archers keep theirs): fewer fall in an archer mirror: 30% of Archers (52% before
 
 ## Measured
 
-The figures below are from before the archers and the Duelist were changed.
+As merged, the squad cells have correlation 0.80 with the old rules, mean difference 6.1 points; units lost
+per battle by tier are 24, 26, 24, 36% (26, 28, 26, 41% before). Against their tier's field, Flurries gain
+20 points and Knights with Phalanxes 7; Berserkers with Phalanxes lose 9 and Monks 7. The figures below
+are from before the archers and the Duelist were changed.
 
 `ffh battles`, old rules against new; net HP% is the enemy's HP lost less one's own.
 
