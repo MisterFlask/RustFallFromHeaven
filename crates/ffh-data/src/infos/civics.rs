@@ -341,7 +341,7 @@ pub struct CivicInfo {
     /// The percent the production of rituals (every project) changes by (Arete, Conquest).
     pub ritual_production_modifier: i32,
     /// The building classes each of whose buildings gives its city `guild_building_yield` and
-    /// `guild_building_commerce` (Guilds; Magocracy's Mage Guilds).
+    /// `guild_building_commerce` (Guilds; Magocracy's Mage Guilds; Social Order's courts).
     pub guild_buildings: Vec<BuildingClassType>,
     pub guild_building_yield: [i32; YieldType::NUM],
     pub guild_building_commerce: [i32; CommerceType::NUM],
@@ -355,6 +355,8 @@ pub struct CivicInfo {
     /// Commerce in a city for each luxury it has, before the city's percentages (Consumption;
     /// `is_luxury` in ffh-core).
     pub luxury_commerce: [i32; CommerceType::NUM],
+    /// Percentage points of defence in every city, as a building's (Social Order).
+    pub all_city_defense_modifier: i32,
     /// The percent the yields of a city change by while its owner's state religion is the only
     /// religion there (Theocracy).
     pub one_faith_yield_modifier: [i32; YieldType::NUM],
@@ -474,6 +476,7 @@ pub fn read_civic(rd: &Rd) -> CivicInfo {
         free_specialists: rd.pair_list_int("free_specialists"),
         city_great_people: rd.pair_list_int("city_great_people_rates"),
         luxury_commerce: rd.commerces("luxury_commerces"),
+        all_city_defense_modifier: rd.int("all_city_defense"),
         one_faith_yield_modifier: rd.yields("one_faith_yield_modifiers"),
         peace_commerce_modifier: rd.int("peace_commerce_modifier"),
         no_religious_war_weariness: rd.bool("no_religious_war_weariness"),

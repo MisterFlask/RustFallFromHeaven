@@ -93,6 +93,7 @@ flag | CivicInfo | no_religious_war_weariness | war weariness: none against othe
 flag | CivicInfo | unit_combat_experience | experience of new units (Theocracy's disciples) | handled | empire.rs city_value, on the unit in training
 flag | CivicInfo | priest_spells | spells its priests cast without the promotion (Theocracy: Inquisition) | handled | one_faith.rs inquisitor; the rules' unit_casts_by_civic
 flag | CivicInfo | guild_buildings guild_building_yield guild_building_commerce | - | handled | empire.rs city_value for the civic; production.rs building_value and economy_value for the buildings, through the rules' player_civic_building_yield and player_civic_building_commerce
+flag | CivicInfo | all_city_defense_modifier | defence in every city (Social Order) | handled | empire.rs city_value, as a building's defence; the battles the AI works out read the city's own
 flag | CivicInfo | building_production_modifier wonder_production_modifier ritual_production_modifier | - | plain | percentages on what a city makes: empire.rs city_value prices them on the building or ritual in production
 flag | CivicInfo | extra_health | health | handled | empire.rs city_value through valuation.rs health_points and old_value, both 0 under ignore_food
 flag | CivicInfo | largest_city_happiness state_religion_happiness happy_per_military_unit building_happiness_changes feature_happiness_changes | happiness | handled | empire.rs city_value through valuation.rs civic_happiness, which knows no_unhappiness

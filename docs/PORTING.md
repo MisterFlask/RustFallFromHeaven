@@ -1469,9 +1469,13 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   - *Liberty*, for culture: each city's free specialist is a Bard (`free_specialists`), not one of any type. It still
     allows unlimited Bards and gives +100% culture.
   - *Scholarship*, for cities full of specialists: +2 research per specialist (was +1), beside +10% research.
-  - *Social Order*, for a large empire under the Order: -25% city maintenance
-    (`distance_maintenance_modifier`, `num_cities_maintenance_modifier`). It comes with Orders from Heaven, the
-    Order's own technology, in place of Religious Law.
+  - *Social Order*, for a settled empire under the Order, with courts and defended cities: +3 production and +3 gold
+    from each Courthouse and Basilica (`guild_buildings`; a Governor's Manor is a Courthouse), and +50% defense in
+    every city (`all_city_defense`), which the HP of its guards follow (docs/SIEGES.md). It keeps its happiness from
+    garrisons, Courthouses, and Basilicas. It comes with Orders from Heaven, the Order's own technology, in place of
+    Religious Law. For a few hours (save format 135) it gave -25% city maintenance instead: still no empire ran it in
+    eight games, and a larger cut would have taken the use of City States and Aristocracy. The defense is not one more
+    guard, since cities had 4 to 4.75 of their 5 by the time an empire followed the Order. Save format 136.
   - *Pacifism*, for Great People early: every city gives 2 Great People points a turn toward a Great Prophet
     (`city_great_people_rates`), before the civic's +50%, which alone did nothing in a city without specialists.
   - *Consumption*, for an empire rich in resources: +1 gold in each city for each luxury it has (`luxury_commerces`,

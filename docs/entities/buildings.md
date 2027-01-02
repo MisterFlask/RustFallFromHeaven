@@ -151,8 +151,8 @@ Champion). Nothing keeps the AI from training its army there.
 ### Basilica (`BUILDING_BASILICA`)
 *Religious building, the Order · 200 hammers · Religious Law, the Order in the city and as state religion*
 
-**What it does.** -40% maintenance in the city, +1 Great Commander point; +1 happy
-with Social Order. It stacks with the Courthouse.
+**What it does.** -40% maintenance in the city, +1 Great Commander point; +1 happy,
++3 production, and +3 gold with Social Order. It stacks with the Courthouse.
 
 **Playing it well.** An Order state's second courthouse: worth it in the far, costly cities of a
 wide empire, where 40% of the maintenance is several gold a turn, and not in the capital.
@@ -262,7 +262,7 @@ AI's Great Commanders do not construct it (`units::great_person_build` construct
 ### Courthouse (`BUILDING_COURTHOUSE`)
 *City building · 120 hammers · Code of Laws · every civilization but the Calabim (Governor's Manor) · -40% maintenance*
 
-**What it does.** -40% maintenance in the city, +1 happy with Social Order. Organized
+**What it does.** -40% maintenance in the city; +1 happy, +3 production, and +3 gold with Social Order. Organized
 leaders build it at double speed.
 
 **Playing it well.** The answer to FfH's high city maintenance: build it first in distant and
@@ -381,7 +381,7 @@ own (`council::value`).
 
 **What it does.** -20% maintenance, -25% war weariness, +1 hammer for each
 unhappiness in the city, even if happiness offsets it (this does not stack with the Pillar of
-Chains, and gives nothing while the city runs a process), +1 unhappiness, +1 happy with Social Order; needed to train Vampires. Organized leaders
+Chains, and gives nothing while the city runs a process), +1 unhappiness; +1 happy, +3 production, and +3 gold with Social Order; needed to train Vampires. Organized leaders
 build it at double speed.
 
 **Playing it well.** Every citizen makes at least 1 unhappiness, so the Manor gives about a hammer a

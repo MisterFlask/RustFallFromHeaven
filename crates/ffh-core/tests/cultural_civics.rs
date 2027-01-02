@@ -120,16 +120,41 @@ fn consumption_pays_for_luxuries() {
     fresh(&mut g);
 }
 
-/// Social Order: a quarter off both parts of city maintenance. Scholarship: 2 research a specialist.
+/// Social Order: 3 production and 3 gold from each Courthouse and Basilica, whether it stood before
+/// the civic or comes under it, and 50 points of defence in each city, which its guards' HP follow.
 #[test]
-fn social_order_and_scholarship() {
-    let (mut g, c, _) = cities();
-    let m = |g: &Game| [g.players[P].distance_maintenance_modifier, g.players[P].num_cities_maintenance_modifier];
-    let was = m(&g);
+fn social_order_pays_for_courts_and_defends_cities() {
+    let (mut g, c, o) = cities();
+    let d = g.d;
+    let gold = CommerceType::COMMERCE_GOLD;
+    let guard = g.city_guard_units(c)[0];
+    // [production, gold, defence, a guard's HP, the other player's defence]
+    let has = |g: &Game| [g.cities[c].base_yield_rate[YieldType::YIELD_PRODUCTION.idx()], g.city_base_commerce_rate_times100(c, gold) / 100, g.city_guard_defense(c), g.unit_engage_max_hp(guard), g.city_guard_defense(o)];
+    g.city_set_num_real_building(c, d.t("BUILDING_COURTHOUSE"), 1);
+    let was = has(&g);
+    let hp = was[3] * 100 / (100 + was[2]);
     adopt(&mut g, P, "CIVIC_SOCIAL_ORDER");
-    assert_eq!(m(&g), was.map(|x| x - 25));
+    let now = has(&g);
+    assert_eq!([now[0], now[1], now[2], now[4]], [was[0] + 3, was[1] + 3, was[2] + 50, was[4]]);
+    assert!((now[3] - was[3] - hp / 2).abs() <= 1, "{} HP, {} under the civic", was[3], now[3]);
+    // (The Basilica needs the Order in the city and as the state religion.)
+    let order = d.t::<ReligionType>("RELIGION_THE_ORDER");
+    g.city_set_has_religion(c, order, true, false, false);
+    g.player_set_last_state_religion(P, Some(order));
+    let before = has(&g);
+    g.city_set_num_real_building(c, d.t("BUILDING_BASILICA"), 1);
+    let after = has(&g);
+    assert_eq!([after[0] - before[0], after[1] - before[1]], [3, 3]);
+    adopt(&mut g, P, "CIVIC_NATIONHOOD");
+    let dropped = has(&g);
+    assert_eq!([after[0] - dropped[0], after[1] - dropped[1], after[2] - dropped[2]], [6, 6, 50]);
+}
+
+/// Scholarship: 2 research a specialist.
+#[test]
+fn scholarship_pays_for_specialists() {
+    let (mut g, c, _) = cities();
     adopt(&mut g, P, "CIVIC_SCHOLARSHIP");
-    assert_eq!(m(&g), was);
     let sage = g.d.t::<SpecialistType>("SPECIALIST_SCIENTIST");
     let base = |g: &Game| g.city_base_commerce_rate_times100(c, CommerceType::COMMERCE_RESEARCH);
     let before = base(&g);

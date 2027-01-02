@@ -397,6 +397,7 @@ impl Game {
         self.players[p].worker_speed_modifier += info.worker_speed_modifier * change;
         self.players[p].improvement_upgrade_rate_modifier += info.improvement_upgrade_rate_modifier * change;
         self.players[p].military_production_modifier += info.military_production_modifier * change;
+        self.players[p].city_defense_modifier += info.all_city_defense_modifier * change;
         self.players[p].base_free_units += info.base_free_units * change;
         self.players[p].base_free_military_units += info.base_free_military_units * change;
         self.players[p].free_units_population_percent += info.free_units_population_percent * change;
