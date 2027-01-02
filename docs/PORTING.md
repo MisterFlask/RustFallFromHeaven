@@ -196,6 +196,11 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   owner's decision; it did from 2026-11-28). The capitulator becomes a Tributary beside it. Why: no
   exception in the rules. `Player::absorbed_by` is gone.
 
+- **Lairs hold back their worst longer on slower speeds** (2027-01-02, the owner's decision). The early grace
+  period, in which an explored lair's big results leave out their strongest entries, is 60 turns at Normal speed
+  times the number of handicaps + 1 - the game's own, as before, and now scales by the game speed's
+  `growth_percent` (40, 60, 90 and 180 on Quick, Normal, Epic and Marathon). FFH2 counted by the speed's index:
+  80 on Quick, 60 on Normal, 40 on Epic, 20 on Marathon. On Quick, dangerous guardians now appear earlier.
 - **The Deepening lasts longer on slower speeds** (2027-01-02, the owner's decision). It cools each tile for
   10 to 89 turns at Normal speed, as before, and both ends now scale by the game speed's `growth_percent`:
   6 to 59 turns on Quick, 15 to 133 on Epic, 30 to 267 on Marathon. FFH2 counted by the speed's index, which

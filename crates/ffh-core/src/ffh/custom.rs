@@ -240,8 +240,8 @@ impl Game {
         }
     }
 
-    /// `grace()`: true during the early-game grace period, `20 * (speed + 1) * (number of
-    /// handicaps + 1 - handicap)` turns plus a random 0..that (one RNG draw per call).
+    /// `grace()`: true during the early-game grace period, `60 * (number of handicaps + 1 -
+    /// handicap)` turns, scaled by the game speed, plus a random 0..that (one RNG draw per call).
     pub fn cf_grace(&mut self) -> bool {
         let mut grace = self.grace_bound();
         grace = self.soren_rand_num(grace, "grace") + grace;
@@ -1680,16 +1680,21 @@ mod tests {
     #[test]
     fn grace_period() {
         let d = ffh_data::global();
-        let mut g = Game::new(d, GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 1));
-        let base = 20 * (g.game_speed_type().i() + 1) * (d.handicaps.len() as i32 + 1 - g.handicap.i());
-        let mut rng = g.soren_rand.clone();
-        let roll = rng.get_i(base, "grace");
-        g.setup.game_turn = base + roll - 1;
-        assert!(g.cf_grace());
-        assert_eq!(g.soren_rand, rng);
-        let roll = rng.get_i(base, "grace");
-        g.setup.game_turn = base + roll;
-        assert!(!g.cf_grace());
-        assert_eq!(g.soren_rand, rng);
+        // Longer on slower speeds, in percent of Normal's.
+        for (speed, percent) in [("GAMESPEED_QUICK", 67), ("GAMESPEED_NORMAL", 100), ("GAMESPEED_EPIC", 150), ("GAMESPEED_MARATHON", 300)] {
+            let mut setup = GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 1);
+            setup.game_speed = d.t::<GameSpeedType>(speed);
+            let mut g = Game::new(d, setup);
+            let base = 60 * (d.handicaps.len() as i32 + 1 - g.handicap.i()) * percent / 100;
+            let mut rng = g.soren_rand.clone();
+            let roll = rng.get_i(base, "grace");
+            g.setup.game_turn = base + roll - 1;
+            assert!(g.cf_grace(), "{speed}");
+            assert_eq!(g.soren_rand, rng);
+            let roll = rng.get_i(base, "grace");
+            g.setup.game_turn = base + roll;
+            assert!(!g.cf_grace(), "{speed}");
+            assert_eq!(g.soren_rand, rng);
+        }
     }
 }
