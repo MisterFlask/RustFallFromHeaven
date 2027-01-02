@@ -272,7 +272,7 @@ fn tier_1_roots() {
     let ut = |n: &str| d.t::<UnitType>(n);
     // (unit, class, display name, unit combat, cost, building class prereq, sheet: HP, ATK, DEF, MAG, MDEF, ACC, EVA, CRIT, SPD, upgrades)
     let roots: [(&str, &str, &str, &str, i32, Option<&str>, [i32; 9], &[&str]); 3] = [
-        ("UNIT_SLINGER", "UNITCLASS_SLINGER", "Slinger", "UNITCOMBAT_ARCHER", 20, None, [40, 25, 20, 0, 18, 95, 5, 10, 4], &["UNITCLASS_ARCHER"]),
+        ("UNIT_SLINGER", "UNITCLASS_SLINGER", "Slinger", "UNITCOMBAT_ARCHER", 20, None, [55, 25, 20, 0, 18, 95, 5, 10, 4], &["UNITCLASS_ARCHER"]),
         (
             "UNIT_APPRENTICE",
             "UNITCLASS_APPRENTICE",
@@ -280,7 +280,7 @@ fn tier_1_roots() {
             "UNITCOMBAT_ADEPT",
             30,
             Some("BUILDINGCLASS_ELDER_COUNCIL"),
-            [35, 30, 15, 33, 37, 90, 5, 5, 5],
+            [33, 30, 15, 33, 37, 90, 5, 5, 5],
             &["UNITCLASS_ADEPT"],
         ),
         (
@@ -290,7 +290,7 @@ fn tier_1_roots() {
             "UNITCOMBAT_DISCIPLE",
             30,
             Some("BUILDINGCLASS_HERBALIST"),
-            [35, 20, 10, 0, 25, 90, 5, 5, 3],
+            [27, 20, 10, 0, 25, 90, 5, 5, 3],
             &[
                 "UNITCLASS_DISCIPLE_EMPYREAN",
                 "UNITCLASS_DISCIPLE_FELLOWSHIP_OF_LEAVES",
@@ -325,7 +325,7 @@ fn tier_1_roots() {
     assert_eq!(militia.unit_class_type, Some(class("UNITCLASS_MILITIA")));
     assert_eq!(militia.unit_combat_type, Some(d.t::<UnitCombatType>("UNITCOMBAT_MELEE")));
     assert_eq!((militia.tier, militia.production_cost, militia.moves, militia.city_guard), (1, -1, 1, 0));
-    assert_eq!(militia.stats, Some([60, 20, 20, 0, 15, 90, 0, 10, 4]));
+    assert_eq!(militia.stats, Some([48, 20, 20, 0, 15, 90, 0, 10, 4]));
     assert_eq!(set_names(&militia.upgrade_unit_class), ["UNITCLASS_WARRIOR"]);
     // The Slinger has none of the Archer's extras.
     let slinger = unit("UNIT_SLINGER");

@@ -4,7 +4,7 @@
 //! `CvPediaPromotion.placePrereqs` and `placeUnitGroups`; the rules: C++
 //! `CvUnit::canAcquirePromotion`).
 
-use ffh_core::engagement::stats::{change_x100, points_change, MATCHUP_PER_PERCENT};
+use ffh_core::engagement::stats::{change_x100, points_change, MATCHUP_PER_PERCENT, POINT_PER_FLAT};
 use ffh_data::*;
 
 use super::{finish, pattern_mark, req, txt, Arg, NEWLINE};
@@ -169,7 +169,7 @@ pub(super) fn by_percent(d: &GameData, per: &IdxVec<UnitCombatType, i32>) -> Vec
 
 /// The typed attack (`damage_type_attack`) the help names: in a land battle 5 of its points are 1.
 pub(super) fn typed_points(n: i32, land: bool) -> i32 {
-    if land { n * ffh_core::engagement::stats::POINT_PER_FLAT / 100 } else { n }
+    if land { n * POINT_PER_FLAT / 100 } else { n }
 }
 
 /// A matchup's percent in points of attack: "+6".
@@ -229,7 +229,7 @@ fn stat_lines(b: &mut String, d: &GameData, changes: &[StatChange; StatType::NUM
         let rated: Vec<String> =
             d.units.keys().filter(|&u| d.units[u].unit_combat_type == combat && d.units[u].stats.is_some()).map(|u| display(d, u).into_owned()).collect();
         if !rated.is_empty() {
-            b.push_str(&format!(" ({}: {attack:+} Attack and Defense)", and_list(&rated)));
+            b.push_str(&format!(" ({}: {} Attack and Defense)", and_list(&rated), points_change(attack * POINT_PER_FLAT)));
         }
     }
     for s in StatType::ALL {

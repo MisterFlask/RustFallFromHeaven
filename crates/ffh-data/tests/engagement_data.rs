@@ -134,13 +134,13 @@ fn the_tier_1_roots_rows() {
         assert_eq!(d.engage_row_order(t(name)), [1, 2, 0], "{name}");
         assert_eq!(u(name).heal_percent, Some(45), "{name}");
     }
-    // The Scout and every other tier-1 Scout-class unit with the Scout's rows hunt casters and
-    // healers: +75% damage, and they go for them first.
+    // The Scout and every other tier-1 Scout-class unit that acts as it does from each row hunt
+    // casters and healers: +75% (15 ATK), and they go for them first.
     let scout = d.t::<UnitClassType>("UNITCLASS_SCOUT");
     let mut hunters = Vec::new();
     for s in d.units.keys().filter(|&s| d.units[s].unit_class_type == Some(scout) && d.units[s].tier == 1 && d.units[s].engage_rows.is_some()) {
         let info = &d.units[s];
-        if d.engage_rows(s) != d.engage_rows(t("UNIT_SCOUT")) {
+        if d.engage_rows(s).map(|r| r.kind) != d.engage_rows(t("UNIT_SCOUT")).map(|r| r.kind) {
             continue;
         }
         hunters.push(d.type_name(s));
@@ -442,8 +442,8 @@ fn recon_units_fight_from_any_row_and_prefer_the_middle() {
             assert_eq!(d.engage_rows(u), [row(Shoot, 1); 3]);
             assert_eq!(d.engage_row_order(u), [1, 2, 0]);
         } else {
-            // (The Satyr's many small blows: docs/SUBTRACTIVE_COMBAT.md.)
-            let strikes = if u == d.t::<UnitType>("UNIT_SATYR") { 3 } else { 2 };
+            // (Goblins and the Satyr strike many small blows: docs/SUBTRACTIVE_COMBAT.md.)
+            let strikes = if ["UNIT_SATYR", "UNIT_GOBLIN", "UNIT_GOBLIN_SCORPION_CLAN"].contains(&d.type_name(u)) { 3 } else { 2 };
             assert_eq!(d.engage_rows(u), [row(Strike, strikes), row(Shoot, 1), row(Shoot, 1)], "{}", d.type_name(u));
             assert_eq!(d.engage_row_order(u), [1, 0, 2], "{}", d.type_name(u));
         }
@@ -524,7 +524,7 @@ fn engagement_defines() {
     assert_eq!(x.engagement_rounds, 1);
     assert_eq!((x.engagement_extra_action_tier, x.engagement_extra_actions), (4, 1));
     assert_eq!((x.engagement_shoot_miss_percent, x.engagement_bombard_miss_percent), (10, 15));
-    assert_eq!((x.engagement_crit_damage_percent, x.engagement_charge_bonus), (150, 50));
+    assert_eq!((x.engagement_crit_damage_percent, x.engagement_charge_bonus), (150, 10));
     // Once-a-battle hits weigh twice against halved HP: a missile 25% of a hit, a ship's shot 50% of
     // a SHOOT hit.
     assert_eq!((x.engagement_missile_percent, x.engagement_shore_fire_percent), (25, 50));

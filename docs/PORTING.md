@@ -119,6 +119,10 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   give ATK and HP, and an archetype's DEF comes once. A Duelist has 20 more evasion against melee (12 before),
   archers have a melee unit's HP, city guards grow in HP only, and no attack misses more than 75% of the time
   (95% before). Ships' duels are unchanged.
+- **The Deepening lasts longer on slower speeds** (2027-01-02, the owner's decision). It cools each tile for
+  10 to 89 turns at Normal speed, as before, and both ends now scale by the game speed's `growth_percent`:
+  6 to 59 turns on Quick, 15 to 133 on Epic, 30 to 267 on Marathon. FFH2 counted by the speed's index, which
+  runs from Marathon to Quick, so it was longest on Quick (10 to 109) and shortest on Marathon (10 to 49).
 - **No first-shot bonus for the Archer** (2027-01-01, the owner's decision). The Archer, its Scorpion Clan
   form, the Goblin Archer, the Dwarven Slinger, the Javelin Thrower and the Dawnbringer dealt 130% in a
   battle's first pass (`pass_percent`, left from battles of several rounds); their shots are all alike now and
@@ -899,7 +903,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     happiness or the barbarians' density;
   - the no-defender anger (`city_no_military_percent_anger`) ends with a living guard **(default)**;
   - guards fight last: a squad made only of guards defends only when no other squad on the plot
-    can fight; their HP, defence and magic defence grow with the city's defence;
+    can fight; their HP grows with the city's defence;
   - bombard: each guard takes the bombard rate, less the walls' bombard defence and
     `guard_ranged_resist`, with no floor, so a bombard can kill a guard (soldiers as before, never
     below 50%);

@@ -1414,7 +1414,18 @@ impl<'a> Sentence<'a> {
         if digits.is_none() {
             return;
         }
+        // "110 HP, 50 ATK, 12 DEF" (not "4 soldiers of 30 HP each", nor a unit healed to 1 HP).
+        // (The 5 of "+2.5 ATK" is no number of its own.)
+        let after = match next {
+            _ if one == "." || number(one).is_some() => None,
+            "hp" if m > 10 && self.at(i + 2) != "each" => Some("hp"),
+            "atk" => Some("attack"),
+            "def" => Some("defense"),
+            "mag" if one != "every" && one != "per" => Some("magic"),
+            _ => None,
+        };
         let stat = match one {
+            _ if after.is_some() => after,
             "hp" | "attack" | "magic" | "speed" if next != "damage" => Some(one),
             "defence" | "defense" => Some("defense"),
             "tier" => Some("tier"),

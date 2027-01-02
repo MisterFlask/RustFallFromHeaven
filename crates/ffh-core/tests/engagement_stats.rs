@@ -170,7 +170,7 @@ fn formation_values_by_unit() {
     assert_eq!(w.g.unit_engage_actions(axeman), [r(Strike, 3), r(Strike, 1), r(Strike, 1)]);
     // A siege engine's front row stays without an action.
     let catapult = w.unit(p0, "UNIT_CATAPULT", from);
-    assert_eq!(values(&w.g, catapult), (1, 0, 10, 2, false));
+    assert_eq!(values(&w.g, catapult), (1, 0, 10, 1, false));
     assert_eq!(w.g.unit_engage_actions(catapult), [r(None, 0), r(Bombard, 1), r(Bombard, 1)]);
 }
 
@@ -274,11 +274,11 @@ fn knight_against_a_formation_axeman() {
     let axeman = w.unit(p1, "UNIT_AXEMAN", to);
     w.promote(axeman, "PROMOTION_FORMATION");
     let (attack, back) = w.both_ways(knight, axeman);
-    // The Knight's 53, less 10 for Formation's resistance to mounted units (50%); the axeman's 10 with Formation's +10% defence and +40% against mounted
-    // units, on the Dv it shows the knight.
+    // The Knight's 53, less 10 for Formation's resistance to mounted units (50%); the axeman's 10 with
+    // Formation's +10% defence and +40% against mounted units, on the Dv it shows the knight.
     assert_eq!(ad(attack), (4300, axe_dv(50)));
-    // Back: the axeman's A with +40% against mounted, the knight's Dv.
-    assert_eq!(ad(back), (axe_a(40), 1200));
+    // Back: the axeman's A with +40% against mounted and its own matchup (+50%, 10), the knight's Dv.
+    assert_eq!(ad(back), (axe_a(40) + 1000, 1200));
 }
 
 #[test]

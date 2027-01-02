@@ -514,7 +514,7 @@ mod tests {
         assert_eq!(rows(d, &mage)[2].crit, Some(23));
         mage.primary = Some(Archetype::Enchantment);
         let forged = rows(d, &mage)[2].dmg.unwrap();
-        assert_eq!(forged, base.map(|hp| hp + (mage.magic / 100) as i64));
+        assert_eq!(forged, base.map(|hp| hp + (mage.magic / 100 / 8) as i64));
         assert!(rows(d, &mage)[2].crit.is_none());
         mage.primary = Some(Archetype::Entropy);
         assert!(rows(d, &mage)[2].dmg.unwrap()[1] > base[1]);

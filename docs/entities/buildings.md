@@ -2667,8 +2667,9 @@ excluded from `best_project`. A Tolerant leader's captured Illian city builds it
 *Illian ritual, one per game · 600 hammers · Priesthood*
 
 **What it does.** Cools the world for a while (`ev_the_deepening`): about a quarter of the land
-plots change for 10 to 89 turns at normal speed (tundra to snow, grassland, marsh and plains to
-tundra, desert to plains), and a few of them get a Blizzard.
+plots change for 10 to 89 turns at Normal speed, scaled by the game speed's `growth_percent` (6 to 59
+on Quick, 15 to 133 on Epic, 30 to 267 on Marathon): tundra to snow, grassland, marsh and plains to
+tundra, desert to plains. A few of them get a Blizzard.
 
 **Playing it well.** Snow and tundra cost every civilization food, while snow gives the Illians 2
 food: build it when rivals are growing, ideally with Samhain's frostlings out, to slow everyone but

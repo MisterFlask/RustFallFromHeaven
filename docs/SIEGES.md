@@ -66,7 +66,7 @@ as any unit, and defends. It never leaves the city. A unit type is a guard type 
 
 | Type | Rank | City has | HP | ATK | DEF | MDEF | Rows (front / middle / rear) | Row order |
 |---|---|---|---|---|---|---|---|---|
-| Town Guard (`UNIT_TOWN_GUARD`) | 1 | no building that grants guards | 48 | 24 | 8 | 6 | STRIKE 2 / 1 / 1 | front, middle, rear |
+| Town Guard (`UNIT_TOWN_GUARD`) | 1 | no building that grants guards | 48 | 22 | 6 | 6 | STRIKE 2 / 1 / 1 | front, middle, rear |
 | Palisade Guard (`UNIT_PALISADE_GUARD`) | 2 | a Palisade | 59 | 27 | 8 | 6 | STRIKE 2 / 1 / 1 | front, middle, rear |
 | Palace Guard (`UNIT_PALACE_GUARD`) | 3 | a Palace | 43 | 28 | 14 | 13 | STRIKE 2 / 1 / 1 | front, middle, rear |
 | Wall Guard (`UNIT_WALL_GUARD`) | 4 | Walls or a Wall of Stone | 58 | 27 | 8 | 9 | SHOOT 1 / 2 / 2 | middle, rear, front |
@@ -322,7 +322,7 @@ the living and the full count, each living guard's HP left, the growth, the must
   `Every city has a guard squad matching its owner's squad size (up to 5). Their type is set by
   the first of these it has: Living Walls; Walls, a Wall of Stone, or a Free City Charter; a Palace;
   a Palisade.` / `Cannot leave the city. No upkeep.` / `Defend when no other
-  squad in the city can.` / `HP, defence, and magic defence grow with city defence.` / `A fallen
+  squad in the city can.` / `HP grows with city defence.` / `A fallen
   guard returns every 2 turns at 25% HP unless the city is besieged.` / `Killing a guard gives no battle
   experience and creates no unit.` / `A conquered city gets a full
   squad at 10% HP.` / `A city that revolts or changes sides by a spell, card, vote, or event gets a

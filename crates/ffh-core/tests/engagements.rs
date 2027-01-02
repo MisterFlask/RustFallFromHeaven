@@ -745,13 +745,13 @@ fn unit_attack_is_a_forced_engagement() {
     let mut w = world();
     let (p0, p1, from, to) = (w.p0, w.p1, w.from, w.to);
     let d = w.unit(p1, "UNIT_AXEMAN", to);
+    // (Each battle is the defender's, so it stays; nobody falls.)
     w.g.units[d].stat_pct[StatType::Defense.idx()] = 100_000;
-    w.g.units[d].stat_pct[StatType::Hp.idx()] = 1000;
     let taunted = w.units(p0, "UNIT_WARRIOR", from, 3);
     for &u in &taunted {
         w.g.units[u].made_attack = true;
         w.g.units[u].attacks_made = 1;
-        w.g.units[u].stat_pct[StatType::Defense.idx()] = 100_000;
+        w.g.units[u].stat_pct[StatType::Hp.idx()] = 1000;
     }
     let mut f = w.fork(1);
     for &u in &taunted {

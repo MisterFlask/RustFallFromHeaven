@@ -1768,7 +1768,7 @@ mod tests {
             ("UNIT_SOLAR_PRIEST", "Sunburst replaces Flare"),
             ("UNIT_BLACK_WIDOW", "poison attack"),
             ("UNIT_FUSILIER", "same lane"),
-            ("UNIT_CINDER_ANGEL", "+15 Magic Defense"),
+            ("UNIT_CINDER_ANGEL", "+3 MDEF"),
             ("UNIT_ASHEN_SERAPH", "Cannons"),
         ] {
             let c = card(d, d.t(unit));
@@ -1792,7 +1792,7 @@ mod tests {
         assert_eq!(warrior.sections.first().map(|(s, _)| *s), Some(Section::Bonuses), "{:?}", warrior.sections);
         // The battle section without "In battle: "; the builds by their short names.
         let catapult = card(d, d.t::<UnitType>("UNIT_CATAPULT"));
-        assert!(section_of(&catapult, Section::Battle).iter().any(|l| l == "+100% damage to large units"), "{:?}", catapult.sections);
+        assert!(section_of(&catapult, Section::Battle).iter().any(|l| l == "+20 ATK and MAG against large units"), "{:?}", catapult.sections);
         assert!(!section_of(&catapult, Section::Battle).iter().any(|l| l.contains("Collateral damage splashes")), "{:?}", catapult.sections);
         // No unit builds a mana node: a caster has no builds line.
         let mage = card(d, d.t::<UnitType>("UNIT_MAGE"));

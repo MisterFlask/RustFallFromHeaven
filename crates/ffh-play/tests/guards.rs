@@ -197,7 +197,7 @@ fn the_wall_buildings_and_the_guard_types_name_the_keyword() {
     let palisade = row("BuildingType", "BUILDING_PALISADE");
     assert!(text(&palisade, "effects").contains("[KW=KEYWORD_GUARD]Guards[\\KW]: Palisade Guard (59 HP, 27 ATK, 8 DEF)"), "{palisade}");
     let palace = row("BuildingType", "BUILDING_PALACE_BANNOR");
-    assert!(text(&palace, "effects").contains("[KW=KEYWORD_GUARD]Guards[\\KW]: Palace Guard (HP 60, attack 35, defence 35)"), "{palace}");
+    assert!(text(&palace, "effects").contains("[KW=KEYWORD_GUARD]Guards[\\KW]: Palace Guard (43 HP, 28 ATK, 14 DEF)"), "{palace}");
     for (ty, of) in [
         ("UNIT_TOWN_GUARD", "of a city with no Palace or wall building"),
         ("UNIT_PALISADE_GUARD", "of a city with a Palisade"),

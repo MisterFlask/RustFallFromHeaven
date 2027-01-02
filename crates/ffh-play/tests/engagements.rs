@@ -606,7 +606,8 @@ fn republican_drill_is_visible_in_the_plan_and_the_replay() {
     assert!(arr(&supported, "calc")[0].as_str().unwrap().contains("same lane"));
 
     cmd(&mut s, &format!(r#"{{"c":"engage","army":{army},"to":{to}}}"#)).unwrap();
-    let played = fusilier(q(&s, r#"{"q":"battle_log","report":0}"#));
+    let report = s.g.battle_reports.last().expect("a report").id;
+    let played = fusilier(q(&s, &format!(r#"{{"q":"battle_log","report":{report}}}"#)));
     assert_eq!(int(&played, "speed"), int(&supported, "speed"));
     for key in ["accuracy", "md_x100", "calc"] {
         assert_eq!(supported.get(key), played.get(key), "{key}");

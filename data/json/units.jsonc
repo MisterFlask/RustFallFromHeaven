@@ -12698,7 +12698,7 @@
   {
     "type": "UNIT_TOWN_GUARD",
     "stats": {"hp": 48, "attack": 20, "defense": 20, "magic": 0, "magic_defense": 15, "accuracy": 90, "evasion": 0, "crit": 10, "speed": 4},
-    "battle_stats": {"attack": 24, "defense": 8, "magic": 0, "magic_defense": 6, "attack_growth": 100},
+    "battle_stats": {"attack": 22, "defense": 6, "magic": 0, "magic_defense": 6, "attack_growth": 100},
     "engage_rows": [{"action": "STRIKE", "count": 2}, {"action": "STRIKE", "count": 1}, {"action": "STRIKE", "count": 1}],
     "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
     "class": "UNITCLASS_TOWN_GUARD",

@@ -3223,7 +3223,6 @@ mod tests {
     #[test]
     fn a_band_attacks_a_city_held_by_town_guards() {
         let (mut g, c, band) = band_at_city(31, false);
-        { let b = g.barbarian_player(); let mut v = View::new(&g, b); v.analyze(&g); eprintln!("FC {:?}", crate::forecast::forecast(&g, Some(&v.forecasts), &band, g.unit_plot(band[0]), g.city_plot(c), &[], 200, ffh_core::engagement::ForecastTurn::Now)); eprintln!("hp {:?}", g.city_guard_units(c).iter().map(|&u| g.unit_engage_max_hp(u)).collect::<Vec<_>>()); }
         assert!(band_would_attack(&g, c, &band));
         let health = |g: &Game| -> i32 { g.city_guard_units(c).iter().chain(&band).filter(|&&u| g.units.contains(u)).map(|&u| g.units[u].damage).sum::<i32>() };
         let (before, guards) = (health(&g), g.city_guard_units(c).len());
