@@ -155,7 +155,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   of any type, is Mutated (`mutates_units`, `Game::unit_init`). Those it has already are not, and a unit that is
   upgraded, changes hands or comes back from the dead is the same unit and draws no new mutations
   (`Game::unit_undo_birth_mutation`). Its cities have the Octopus Overlords from the start, and each has +2 happiness
-  while they are its state religion, and only then (the owner's request, 2027-01-02; `faith_happiness`). The Republic of
+  while they are its state religion, and only then (the owner's request, 2027-01-02; `faith_happiness`).
+  The keyword Corrupted says what the trait does (save format 141). The Republic of
   Ash, whose leader is an Iconoclast, can have no state religion and so never gets the happiness. No leader has it, and the Adaptive and Insane traits cannot pick it. That it comes
   on top of the other gains is a reading of the request.
 - **Prophesied Heroes** (the owner's design, 2027-01-02; save format 140; docs/ARMAGEDDON_EVENTS.md, "Prophesied

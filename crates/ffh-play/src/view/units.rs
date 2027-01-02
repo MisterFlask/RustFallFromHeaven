@@ -609,16 +609,19 @@ fn doom_actions(v: &Viewer, units: &[UnitId]) -> Vec<(bool, Json, Json)> {
                 false if g.player_follows_prophecy(g.units[first].owner) => (&["KEYWORD_CLEANSE", crate::view::cards::PROPHECY_KEYWORD][..], "Restore seal"),
                 false => (&["KEYWORD_CLEANSE"][..], "Restore seal"),
             };
+            let help = if defile {
+                let reward = [gains(DoomState::Failed), Some(format!("The seal breaks: {}", text("FAILED")))];
+                reward.into_iter().flatten().collect::<Vec<_>>().join("\n")
+            } else {
+                [Some(text("CLEANSED")), gains(DoomState::Cleansed)].into_iter().flatten().collect::<Vec<_>>().join("\n")
+            };
+            // The order's own keywords, then those its text marks.
+            let keywords = keywords.iter().map(|k| d.t::<KeywordType>(k)).chain(crate::view::keywords::in_text(d, &help));
             let mut extra = crate::jobj! {
                 "doom" => if defile { "defile" } else { "cleanse" },
                 "label" => format!("{label} ({turns} turns)"),
-                "help" => if defile {
-                    let reward = [gains(DoomState::Failed), Some(format!("The seal breaks: {}", text("FAILED")))];
-                    reward.into_iter().flatten().collect::<Vec<_>>().join("\n")
-                } else {
-                    [Some(text("CLEANSED")), gains(DoomState::Cleansed)].into_iter().flatten().collect::<Vec<_>>().join("\n")
-                },
-                "reminders" => crate::view::keywords::reminders(d, keywords.iter().map(|k| d.t::<KeywordType>(k))),
+                "reminders" => crate::view::keywords::reminders(d, keywords),
+                "help" => help,
             };
             if let Some(why) = &refusal {
                 extra.set("why", why.clone());

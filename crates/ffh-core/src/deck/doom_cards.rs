@@ -1733,9 +1733,12 @@ mod tests {
                 let overlords = d.t::<ReligionType>(crate::deck::doom::CORRUPTION_RELIGION);
                 assert!(g.players[np].cities.iter().all(|&c| g.cities[c].has_religion[overlords] == corrupts), "{key}: the religion in its cities");
                 // Happier only while it follows them, whatever else the state religion gives.
-                for faith in [None, Some(d.t::<ReligionType>("RELIGION_THE_ORDER")), Some(overlords)] {
+                // (The Republic's Iconoclast leader has no state religion.)
+                let faiths = [None, Some(d.t::<ReligionType>("RELIGION_THE_ORDER")), Some(overlords)];
+                let count = std::mem::replace(&mut g.players[np].state_religion_count, 1);
+                for faith in faiths.into_iter().filter(|f| f.is_none() || key != SCORCHED_HOST) {
                     g.players[np].last_state_religion = faith;
-                    let want = if corrupts && faith == Some(overlords) && !g.players[np].agnostic { 2 } else { 0 };
+                    let want = if corrupts && faith == Some(overlords) { 2 } else { 0 };
                     assert_eq!(g.player_faith_happiness(np), want, "{key}");
                     let with = g.city_happy_level(capital);
                     g.players[np].traits[d.t::<TraitType>(CORRUPTED_TRAIT)] = false;
@@ -1743,6 +1746,7 @@ mod tests {
                     g.players[np].traits[d.t::<TraitType>(CORRUPTED_TRAIT)] = corrupts;
                 }
                 g.players[np].last_state_religion = None;
+                g.players[np].state_religion_count = count;
                 let at = g.city_plot(capital);
                 let mutated = d.t::<PromotionType>("PROMOTION_MUTATED");
                 for name in ["UNIT_WARRIOR", "UNIT_WORKER", "UNIT_PEOPLES_CANNON"] {

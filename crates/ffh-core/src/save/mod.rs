@@ -369,10 +369,11 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   it; what it had added to the city's stored totals, and the marks to the counter, stays.
 /// - 140: `TRAIT_PROPHESIED_HEROES` after Corrupted, its keyword, `DoomSlot::prophesied` and `Doom::slain`: nobody has
 ///   restored a seal as a follower of the Order in an older save.
+/// - 141: the same layout. The keyword Corrupted.
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 140;
+pub const FORMAT_VERSION: u32 = 141;
 
 /// The stats [`CAREERS_BEFORE_134`] lists.
 const GROWN_BEFORE_134: [StatType; 5] = [StatType::Hp, StatType::Attack, StatType::Defense, StatType::Magic, StatType::MagicDefense];
@@ -617,6 +618,9 @@ const TYPES_NEW_138: [&str; 1] = ["TRAIT_CORRUPTED"];
 /// The trait and the keyword format 140 added.
 const TYPES_NEW_140: [&str; 2] = [crate::deck::doom::PROPHECY_TRAIT, "KEYWORD_PROPHESIED_HEROES"];
 
+/// The keyword format 141 added.
+const TYPES_NEW_141: [&str; 1] = ["KEYWORD_CORRUPTED"];
+
 /// The mission format 123 alone lacks: Pillage.
 pub(crate) const MISSION_NOT_IN_123: MissionType = MissionType::MISSION_PILLAGE;
 
@@ -642,7 +646,8 @@ pub(crate) const ROLES_ADDED_109: (usize, usize) = (339, 21);
 fn added_since(d: &GameData, name: &str, version: u32) -> bool {
     // (The roles came in two formats: 111's follow the Goblin race.)
     let role = |first| name.starts_with("PROMOTION_ROLE_") && d.t::<PromotionType>(name).idx() + PROMOTIONS_GONE.len() >= first;
-    version < 140 && TYPES_NEW_140.contains(&name)
+    version < 141 && TYPES_NEW_141.contains(&name)
+        || version < 140 && TYPES_NEW_140.contains(&name)
         || version < 138 && TYPES_NEW_138.contains(&name)
         || version < 137 && TYPES_NEW_137.contains(&name)
         || version < 121 && (TYPES_NEW_121.contains(&name) || name == "KEYWORD_WILD_GATE")
@@ -658,7 +663,7 @@ fn added_since(d: &GameData, name: &str, version: u32) -> bool {
 const UPKEEPS_GONE_128: (&str, [&str; 3]) = ("UpkeepInfo", ["UPKEEP_LOW", "UPKEEP_MEDIUM", "UPKEEP_HIGH"]);
 
 /// The fingerprint a save of format `version` has with this data: the names later formats changed,
-/// as they were (140: Prophesied Heroes; 138: Corrupted; 137: the Raising of Carcosa; 123: Pillage; 121: Mettle, Winter's Wrath, and the wild gates; 120: Exile; 118: the event civilizations; 116: the Armageddon events; 111 and 109: the roles;
+/// as they were (141: the keyword Corrupted; 140: Prophesied Heroes; 138: Corrupted; 137: the Raising of Carcosa; 123: Pillage; 121: Mettle, Winter's Wrath, and the wild gates; 120: Exile; 118: the event civilizations; 116: the Armageddon events; 111 and 109: the roles;
 /// 110: the goblins; 107: The Draw and the Endless Winter; 103: Hidden Nationality's end).
 fn data_fingerprint_at(d: &GameData, version: u32) -> Vec<FingerprintEntry> {
     let mut v = data_fingerprint(d);

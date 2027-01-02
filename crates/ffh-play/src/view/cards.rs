@@ -203,17 +203,15 @@ fn corruption_gift(g: &Game) -> String {
     format!("A {}.", names::display(d, d.t::<UnitType>(ffh_core::deck::doom::CORRUPTION_GIFT)))
 }
 
-/// What corrupting slot `i`'s seal does to the civilization it brings (`doom_cards::CORRUPTED_TRAIT`).
+/// What corrupting slot `i`'s seal does to the civilization it brings. The trait
+/// (`doom_cards::CORRUPTED_TRAIT`) is a keyword: its reminder says what it does.
 fn corrupted_civ_line(g: &Game, i: usize) -> Option<String> {
-    let civ = ffh_core::deck::doom_cards::seal_civ_type(g, i)?;
     let d = g.d;
+    let civ = ffh_core::deck::doom_cards::seal_civ_type(g, i)?;
     let name = names::text(d, &d.civilizations[civ].base.description);
-    let (t, r) = (d.t::<TraitType>(ffh_core::deck::doom_cards::CORRUPTED_TRAIT), d.t::<ReligionType>(ffh_core::deck::doom::CORRUPTION_RELIGION));
-    let (of, faith) = (names::display(d, t), names::display(d, r));
-    // (An agnostic leader's civilization never has a state religion: the Republic of Ash.)
-    let agnostic = d.leader_heads.keys().any(|l| d.civilizations[civ].leaders[l] && d.leader_heads[l].traits.iter().any(|&t| d.traits[t].agnostic));
-    let happier = if agnostic { String::new() } else { format!(", and {:+}[ICON_HAPPY]/City while the {faith} are its state religion", d.traits[t].faith_happiness[r]) };
-    Some(format!("The {name} gains the {of} trait: all its new units are Mutated{happier}. The {faith} spread to all its cities."))
+    let faith = names::display(d, d.t::<ReligionType>(ffh_core::deck::doom::CORRUPTION_RELIGION));
+    let of = crate::view::keywords::name(d, d.t::<KeywordType>("KEYWORD_CORRUPTED"));
+    Some(format!("The {name} gains the [KW=KEYWORD_CORRUPTED]{of}[\\KW] trait. The {faith} spread to all its cities."))
 }
 
 /// That whoever breaks slot `i`'s seal may play its civilization (`Game::doom_offers_control`).
@@ -304,8 +302,9 @@ fn doom_json_for(g: &Game, viewer: Option<PlayerId>, known: impl Fn(usize) -> bo
     let calc = Json::Arr(g.doom_clock_calc().into_iter().map(Json::from).collect());
     // (Corrupt: for who can, and once somebody has.)
     let corrupt = (corrupts || g.doom_corrupted() > 0).then_some("KEYWORD_CORRUPT");
+    let trait_ = corrupt.map(|_| "KEYWORD_CORRUPTED");
     let prophecy = viewer.is_some_and(|p| g.player_follows_prophecy(p)).then_some(PROPHECY_KEYWORD);
-    let keys = ["KEYWORD_ARMAGEDDON_COUNTER", "KEYWORD_ARMAGEDDON_CARD", "KEYWORD_CLEANSE", "KEYWORD_DEFILE"].into_iter().chain(corrupt).chain(prophecy).chain(["KEYWORD_AVERTED"]);
+    let keys = ["KEYWORD_ARMAGEDDON_COUNTER", "KEYWORD_ARMAGEDDON_CARD", "KEYWORD_CLEANSE", "KEYWORD_DEFILE"].into_iter().chain(corrupt).chain(trait_).chain(prophecy).chain(["KEYWORD_AVERTED"]);
     let reminders = crate::view::keywords::reminders(d, keys.map(|k| d.t::<KeywordType>(k)));
     let (cleansed, failed) = g.doom_tally();
     crate::jobj! {

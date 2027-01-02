@@ -254,6 +254,12 @@
     "description": "TXT_KEY_KEYWORD_CORRUPT",
     "reminder": "TXT_KEY_KEYWORD_CORRUPT_REMINDER"
   },
+  // The trait of a civilization whose seal was corrupted (TRAIT_CORRUPTED, traits.jsonc).
+  {
+    "type": "KEYWORD_CORRUPTED",
+    "description": "TXT_KEY_TRAIT_CORRUPTED",
+    "reminder": "TXT_KEY_KEYWORD_CORRUPTED_REMINDER"
+  },
   {
     "type": "KEYWORD_AVERTED",
     "description": "TXT_KEY_KEYWORD_AVERTED",
