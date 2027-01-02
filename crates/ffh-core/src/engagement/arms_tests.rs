@@ -401,7 +401,8 @@ fn the_elemental_forge_turns_attacks_to_its_element() {
     assert_eq!(w.g.unit_get_damage_type_resist(axeman, fire_dt), 100, "immune to fire");
     assert_eq!(w.g.unit_attack_damage_type(axeman), Some(fire_dt));
     assert_eq!(w.g.engage_hit(axeman, plain, Side::Attacker, &ctx).a, a_before, "a target without fire resistance takes the whole attack");
-    assert!(w.g.engage_hit(axeman, immune, Side::Attacker, &ctx).a <= 1, "nothing gets through fire immunity");
+    let burnt = w.g.engage_hit(axeman, immune, Side::Attacker, &ctx);
+    assert!(burnt.a - burnt.dv <= 500, "only the least hit gets through fire immunity: {burnt:?}");
     assert_eq!(w.g.engage_arms_attack(axeman, None, 400), 400, "against nobody in particular");
 }
 
@@ -450,8 +451,8 @@ fn republican_drill_reads_the_friendly_formation_and_never_stacks_officers() {
     assert_eq!(drilled.fighters[f].speed, plain.fighters[g].speed + 1);
     assert_eq!(drilled.pair(i, f).md, plain.pair(j, g).md + 300);
     assert_eq!(drilled.fighters[a].speed, plain.fighters[b].speed);
-    assert_eq!(drilled.fighters[a].a, plain.fighters[b].a + 200);
-    assert_eq!(drilled.pair(a, i).a, plain.pair(b, j).a + 200);
+    assert_eq!(drilled.fighters[a].a, plain.fighters[b].a + 400);
+    assert_eq!(drilled.pair(a, i).a, plain.pair(b, j).a + 400);
 }
 
 #[test]

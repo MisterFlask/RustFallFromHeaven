@@ -3310,9 +3310,8 @@ mod tests {
         let new = (g.units[u].stat_flat, g.units[u].stat_pct);
         let ice = g.units[mage].stat_pct;
         // What a Duelist of level 5 held in format 101: +15 evasion, then 2 a level, and 8% defense.
-        for s in GROWN_BEFORE_134 {
-            g.units[u].stat_pct[s.idx()] = bare.1[s.idx()];
-        }
+        // (Its other stats grew as in format 133.)
+        hold_old_growth(&mut g, u);
         hold_old_growth(&mut g, mage);
         g.units[u].stat_flat[StatType::Evasion.idx()] = bare.0[StatType::Evasion.idx()] + 15 + 4 * 2;
         g.units[u].stat_pct[StatType::Defense.idx()] = bare.1[StatType::Defense.idx()] + 4 * 8;

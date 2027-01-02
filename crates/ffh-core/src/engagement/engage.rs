@@ -1505,7 +1505,7 @@ mod tests {
 
     /// A missile strikes at a quarter of a hit (Q11; `ENGAGEMENT_MISSILE_PERCENT`, halved with
     /// one-round battles' halved HP), the plot's own defence (here the hills) in its target's Dv,
-    /// and no ground rule (on hills a formation battle's attacker deals 85%).
+    /// and no ground rule (on hills a formation battle's attacker has less ATK).
     #[test]
     fn a_missile_strikes_at_a_quarter_of_a_hit() {
         let (mut g, from, to) = world(&["UNIT_FIREBALL"], &["UNIT_WARRIOR"]);
@@ -1528,7 +1528,8 @@ mod tests {
         let (a, dv) = (pair.a as i64, pair.dv as i64);
         let expected = ((a - dv).max(500) * 25 / 100) as i32;
         assert_eq!(f.missile_expected(0, 1), expected);
-        assert!(f.expected(0, 1, ActionKind::Strike, 1, false) < 4 * expected, "a field strike takes the hills' 85%");
+        assert!(f.expected(0, 1, ActionKind::Strike, 1, false) < 4 * expected, "a field strike loses ATK on the hills");
+        assert!(expected > 125, "a Fireball has an attack of its own: {a} against {dv}");
         let hit = missile_hit(&f, 0, &mut crate::rng::Rng::new(7)).expect("a hit");
         assert_eq!((hit.target, hit.expected), (1, expected));
         assert!(hit.dmg >= expected * 80 / 100 && hit.dmg <= expected * 120 / 100, "{hit:?}");

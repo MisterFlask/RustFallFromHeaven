@@ -171,7 +171,7 @@ impl Sheet {
         let promos = || d.promotions.keys().filter(|&p| free[p]).map(|p| &d.promotions[p]);
         let extra_withdrawal: i32 = promos().map(|p| p.withdrawal_change).sum();
         let limit = promos().map(|p| p.combat_limit).filter(|&v| v != 0).fold(info.combat_limit, i32::min);
-        let rated = |s: StatType| CombatTerms { base: stats::battle_base_x100(d, t, s, &flat) + typed * stats::POINT_PER_FLAT, modifier: pct[s.idx()], points: true }.strength();
+        let rated = |s: StatType| CombatTerms { base: stats::battle_base_x100(d, t, s, &flat) + stats::typed_base_x100(d, t, typed * 100, s == StatType::Attack), modifier: pct[s.idx()], points: true }.strength();
         Some(Sheet {
             // A role that comes with the type (docs/PROMOTIONS.md, "Fixed roles").
             primary: d.promotions.keys().filter(|&p| info.free_promotions[p]).find_map(|p| match d.promotions[p].training {

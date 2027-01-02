@@ -1026,6 +1026,10 @@ fn build(d: &GameData, u: UnitType) -> Built {
         if n != 0 && stats.is_none() {
             // A ship's typed points add to its attack and defence: in strength, as the ship is shown.
             b.push_str(&format!("{NEWLINE}[ICON_BULLET]{} Strength ({})", super::promotion::ship_strength(n), display(d, dt)));
+        } else if n != 0 && stats.is_some_and(|s| s[StatType::Attack.idx()] == 0) {
+            // Its only attack: that of a unit of this strength (a Fireball).
+            let points = |attack| ffh_core::engagement::stats::typed_base_x100(d, u, n * 100, attack) / 100;
+            b.push_str(&format!("{NEWLINE}[ICON_BULLET]{:+} {1} attack and {2:+} {1} defense", points(true), display(d, dt), points(false)));
         } else if n != 0 {
             add(d, &mut b, "TXT_KEY_DAMAGE_TYPE_COMBAT", &[Arg::N(super::promotion::typed_points(n, land)), Arg::S(&display(d, dt))]);
         }

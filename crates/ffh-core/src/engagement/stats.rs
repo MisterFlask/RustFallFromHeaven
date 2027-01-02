@@ -213,6 +213,20 @@ pub fn battle_base_x100(d: &GameData, t: UnitType, s: StatType, flat: &StatSheet
     d.units[t].battle_stats[i] * 100 + flat[s.idx()] * POINT_PER_FLAT
 }
 
+/// The attack (`attack`) or defence x100 that `typed` points (x100, less the target's resistance) of
+/// attack of the damage types give a unit of type `t`: [`POINT_PER_FLAT`] each. A type with no other
+/// attack (a Fireball, a Meteor, a Lightning Elemental) has the attack of a unit of that strength,
+/// by the share its target does not resist.
+pub fn typed_base_x100(d: &GameData, t: UnitType, typed: i32, attack: bool) -> i32 {
+    let info = &d.units[t];
+    let own: i32 = info.damage_type_attack.iter().sum();
+    if !attack || own <= 0 || info.stats.is_none_or(|s| s[StatType::Attack.idx()] != 0) {
+        return typed * POINT_PER_FLAT / 100;
+    }
+    let (first, more) = (typed.clamp(0, own * 100), (typed - own * 100).max(0));
+    (attack_of_strength_x100(own * 10) as i64 * first as i64 / (own as i64 * 100)) as i32 + more * POINT_PER_FLAT / 100
+}
+
 /// The magic (`magic`) or magic defence of a unit of type `t` holding the promotions `has`
 /// accepts, with its own points `flat` and percentages `pct` (module comment, "Magic per hit"):
 /// its sheet's plus its points, x10, under its own percentage; and the stat read (a Spellsword
@@ -640,7 +654,7 @@ impl Game {
             }
         }
         // (`typed`: points x100.)
-        own + typed * POINT_PER_FLAT / 100
+        own + typed_base_x100(self.d, unit.unit_type, typed, attack)
     }
 
     /// [`StrMode::EngageAttack`] (`attack`) and [`StrMode::EngageDefense`]: the terms of `u`'s
@@ -826,8 +840,8 @@ mod tests {
         };
         assert_eq!(d.defines.engagement_innate_magic_percent, 15);
         assert_eq!(line(0), ["MAG: 32 ATK × 15% = 4.8."]);
-        assert_eq!(line(-30), ["MAG: 29 ATK × 15% = 4.3."]);
-        assert_eq!(line(50), ["MAG: 37 ATK × 15% = 5.5."]);
+        assert_eq!(line(-30), ["MAG: 29 ATK × 15% = 4.4."]);
+        assert_eq!(line(50), ["MAG: 37 ATK × 15% = 5.6."]);
     }
 
     /// Over many units, opponents and plots (with and without a known approach, a missile's

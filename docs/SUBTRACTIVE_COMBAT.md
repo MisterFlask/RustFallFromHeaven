@@ -15,6 +15,7 @@ Bonuses add to ATK (or MAG) or DEF before the subtraction:
 |---|---|
 | Each 10% of attack or defence (fortification, city defence, promotions) | 1 point |
 | 10 points on the old sheet (Bronze Weapons) | 2 ATK |
+| 10 points of a damage type's attack | 2 ATK and 2 DEF; an attack that is all of a damage type (Fireball, Meteor, Lightning Elemental) has the ATK of a unit of its strength (30, 34, 27), less the target's resistance |
 | A matchup's +30% damage | +6 ATK |
 | A charge; attacking uphill; a defender's shot from hills; a stab in a forest | +10; -5; +5; +10 ATK |
 | A large unit on open ground; in rough | +4; -5 ATK |
