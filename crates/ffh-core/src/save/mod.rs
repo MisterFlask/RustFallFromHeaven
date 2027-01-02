@@ -370,10 +370,11 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 140: `TRAIT_PROPHESIED_HEROES` after Corrupted, its keyword, `DoomSlot::prophesied` and `Doom::slain`: nobody has
 ///   restored a seal as a follower of the Order in an older save.
 /// - 141: the same layout. The keyword Corrupted.
+/// - 142: `Unit::wonder_promotion_spent` (false in older saves).
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 141;
+pub const FORMAT_VERSION: u32 = 142;
 
 /// The stats [`CAREERS_BEFORE_134`] lists.
 const GROWN_BEFORE_134: [StatType; 5] = [StatType::Hp, StatType::Attack, StatType::Defense, StatType::Magic, StatType::MagicDefense];

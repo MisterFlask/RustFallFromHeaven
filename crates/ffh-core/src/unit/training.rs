@@ -249,7 +249,7 @@ impl Game {
         }
         let d = self.d;
         let unit = &self.units[u];
-        if d.card_promotions.iter().any(|&p| unit.has_promotion[p]) {
+        if unit.wonder_promotion_spent || d.card_promotions.iter().any(|&p| unit.has_promotion[p]) {
             return Vec::new();
         }
         let class = self.unit_get_unit_combat_type(u).unwrap();

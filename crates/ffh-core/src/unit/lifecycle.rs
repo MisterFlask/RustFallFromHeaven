@@ -318,6 +318,7 @@ impl Game {
         self.units[u].bound_summon = self.units[from].bound_summon;
         self.units[u].summon_released = self.units[from].summon_released;
         self.units[u].summon_lost = self.units[from].summon_lost;
+        self.units[u].wonder_promotion_spent = self.units[from].wonder_promotion_spent;
         let info = &d.units[self.units[u].unit_type];
 
         // FfH: Modified by Kael 08/21/2008 (replaces the plain copy of every promotion)

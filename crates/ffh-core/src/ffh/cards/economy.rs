@@ -262,10 +262,15 @@ impl Game {
 
 impl Game {
     /// Card: Maponos's Cradle (`free_unit_turns`, `free_unit_classes`): every `free_unit_turns`
-    /// turns after the building was built, city `c` makes a free unit of the first of its classes
-    /// it may (a unit that founds cities only while a site on its landmass within
-    /// [`FREE_UNIT_SITE_RANGE`] plots is free). The city loses no population.
+    /// turns after the building was built (or captured), city `c` makes a free unit of the first
+    /// of its classes it may (a unit that founds cities only while a site on its landmass within
+    /// [`FREE_UNIT_SITE_RANGE`] plots is free). The city loses no population. Barbarian strongholds
+    /// do not spawn free units.
     pub fn city_do_free_units(&mut self, c: CityId) {
+        let owner = self.cities[c].owner;
+        if self.player_is_barbarian(owner) {
+            return;
+        }
         let d = self.d;
         for b in d.buildings.keys() {
             let info = &d.buildings[b];
@@ -280,7 +285,6 @@ impl Game {
             if age <= 0 || age % info.free_unit_turns != 0 {
                 continue;
             }
-            let owner = self.cities[c].owner;
             let civ = self.city_civilization_type(c);
             let unit = info.free_unit_classes.iter().filter_map(|&k| d.civ_unit(civ, k)).find(|&u| !d.units[u].found || self.city_free_site_near(c, FREE_UNIT_SITE_RANGE));
             if let Some(unit) = unit {

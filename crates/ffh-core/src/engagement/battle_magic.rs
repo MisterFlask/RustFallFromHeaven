@@ -184,6 +184,9 @@ impl Game {
                 let pm = &d.promotions[p].magic;
                 if (recalled && pm.death_recall) || (opened && pm.opening_cast) {
                     self.unit_set_has_promotion(u, p, false);
+                    if self.units.contains(u) {
+                        self.units[u].wonder_promotion_spent = true;
+                    }
                 }
             }
         }
@@ -487,13 +490,29 @@ mod tests {
         let cap = g.player_init_city(PlayerId(1), hx, hy, false, true);
         assert_eq!(g.player_get_capital_city(PlayerId(1)), Some(cap));
         let recall = d.t::<PromotionType>("PROMOTION_CONTINGENCY_RECALL");
+        let contingency = d.t::<TechType>("TECH_CARD_CONTINGENCY");
+        let t1 = g.players[PlayerId(1)].team;
+        g.team_set_has_tech(t1, contingency, true, Some(PlayerId(1)), false, false);
+        // Give the mage both career picks so Wonder promotions would be offered if unspent.
+        let primary = d.training_promotions.iter().copied().find(|&p| matches!(d.promotions[p].training, Some(Training::Sphere(..)))).unwrap();
+        let secondary = d.training_promotions.iter().copied().find(|&p| matches!(d.promotions[p].training, Some(Training::SecondSphere(..)))).unwrap();
+        g.unit_set_has_promotion(mage, primary, true);
+        g.unit_set_has_promotion(mage, secondary, true);
+        assert!(g.unit_promotion_options(mage).contains(&recall), "Contingency is offered before firing");
+
         g.unit_set_has_promotion(mage, recall, true);
         g.units[mage].damage = 95;
         let r = g.engage(order(from, to)).expect("an engagement");
         assert!(g.units.contains(mage) && !g.unit_is_dead(mage), "{r:?}");
         assert_eq!(g.unit_plot_opt(mage), Some(home));
         assert!(!g.units[mage].has_promotion[recall]);
+        assert!(g.units[mage].wonder_promotion_spent, "Contingency spent its Wonder promotion");
+        assert!(g.unit_promotion_options(mage).is_empty(), "cannot re-pick Contingency for free");
         assert_eq!(g.units[mage].damage, damage_from_hp(100, g.unit_engage_max_hp(mage)));
+
+        let loaded = Game::load(d, &g.save()).expect("save/load");
+        assert!(loaded.units[mage].wonder_promotion_spent);
+        assert!(loaded.unit_promotion_options(mage).is_empty());
     }
 
     /// A familiar bound to a mage stands in the mage's lane in the auto formation, and guards it.

@@ -126,11 +126,6 @@ pub fn stronghold_tier(band: i32) -> StrongholdTier {
     }
 }
 
-/// The archers FfH's `onCityBuilt` gives every barbarian city as `UNITAI_CITY_DEFENSE`
-/// (`Game::ev_city_built`): part of a stronghold's staff (the test
-/// `stronghold_garrison_equals_staff` holds the two together).
-pub const BARBARIAN_FOUNDING_ARCHERS: i32 = 2;
-
 /// The default (starting, tech-free) civic of `option`, used to revert a player's civic when
 /// their team loses the True Wonder that enabled it.
 fn default_civic_for_option(d: &GameData, option: CivicOptionType) -> Option<CivicType> {
@@ -147,12 +142,11 @@ impl Game {
     }
 
     /// The staff of city `c` as a True Wonder stronghold, the garrison map generation gives it:
-    /// its tier's defenders ([`stronghold_tier`]), the handicap's `barbarian_initial_defenders`
-    /// (`player_found`) and the archers every barbarian city is founded with
-    /// ([`BARBARIAN_FOUNDING_ARCHERS`]). `None` when `c` holds no True Wonder.
+    /// its tier's defenders ([`stronghold_tier`]) and the handicap's `barbarian_initial_defenders`
+    /// (`player_found`). `None` when `c` holds no True Wonder.
     pub fn city_stronghold_staff(&self, c: CityId) -> Option<i32> {
         let wonder = self.cities[c].wonder?;
-        Some(stronghold_tier(wonder_band(self.d, wonder)).num_defenders() + self.d.handicaps[self.handicap].barbarian_initial_defenders + BARBARIAN_FOUNDING_ARCHERS)
+        Some(stronghold_tier(wonder_band(self.d, wonder)).num_defenders() + self.d.handicaps[self.handicap].barbarian_initial_defenders)
     }
 
     /// Whether city `c` is a stronghold: a barbarian city that holds a True Wonder. It changes
@@ -268,13 +262,21 @@ impl Game {
         d.techs.keys().filter(|&t| is_true_wonder(d, t) && wonder_band(d, t) == band && !self.wonder_placed(t) && !self.wonder_barred_by_options(t)).collect()
     }
 
+    /// Founds and staffs a barbarian True Wonder stronghold at `(x, y)` housing `wonder` of tier
+    /// `band`.
+    pub(crate) fn found_wonder_stronghold(&mut self, x: i32, y: i32, wonder: TechType, band: i32) -> Option<CityId> {
+        let barbarian = self.barbarian_player();
+        let c = self.player_found_stronghold(barbarian, x, y, wonder)?;
+        self.staff_wonder_stronghold(c, band);
+        Some(c)
+    }
+
     /// Places fully-staffed barbarian strongholds housing True Wonders across the map during
     /// `set_initial_items` (skipped under `GAMEOPTION_NO_BARBARIANS`).
     pub fn place_wonder_strongholds(&mut self) {
         if self.is_option(GameOptionType::GAMEOPTION_NO_BARBARIANS) {
             return;
         }
-        let barbarian = self.barbarian_player();
         let civs = self.civ_player_ids().filter(|&p| self.players[p].alive).count();
         if civs == 0 {
             return;
@@ -296,11 +298,7 @@ impl Game {
                 let pick = self.soren_rand_num(pool.len() as i32, "Wonder Stronghold Pick") as usize;
                 let wonder = pool[pick];
                 let (x, y) = self.map.xy(plot);
-                self.player_found(barbarian, x, y);
-                if let Some(c) = self.map.plots[plot].plot_city {
-                    self.cities[c].wonder = Some(wonder);
-                    self.staff_wonder_stronghold(c, band);
-                }
+                self.found_wonder_stronghold(x, y, wonder, band);
             }
         }
     }
@@ -314,7 +312,7 @@ impl Game {
             _ => (11, 6),
         };
         self.find_wonder_stronghold_plot_with(band, min_start, min_city)
-            .or_else(|| self.find_wonder_stronghold_plot_with(band, min_start.max(8), 4))
+            .or_else(|| self.find_wonder_stronghold_plot_with(band, min_start.min(8), 4))
     }
 
     fn find_wonder_stronghold_plot_with(&mut self, band: i32, min_start_dist: i32, min_city_dist: i32) -> Option<PlotIdx> {
@@ -343,8 +341,10 @@ impl Game {
             }
             let (x, y) = self.map.xy(p);
 
-            // Enforce minimum distance from every civ's starting plot.
+            // Enforce minimum distance from every civ's starting plot and record the two nearest
+            // starts so Band 1/2 favour genuinely contested mid-ground between civilizations.
             let mut nearest_start = i32::MAX;
+            let mut second_start = i32::MAX;
             let mut too_close = false;
             for &s in &starts {
                 let (sx, sy) = self.map.xy(s);
@@ -353,7 +353,12 @@ impl Game {
                     too_close = true;
                     break;
                 }
-                nearest_start = nearest_start.min(dist);
+                if dist < nearest_start {
+                    second_start = nearest_start;
+                    nearest_start = dist;
+                } else if dist < second_start {
+                    second_start = dist;
+                }
             }
             if too_close {
                 continue;
@@ -371,11 +376,13 @@ impl Game {
             if value <= 0 {
                 continue;
             }
-            // Band 1/2 favour contested mid-ground; Band 3 favours remote wilderness.
+            // Band 1/2 favour contested mid-ground (near two civs' starts); Band 3 favours remote
+            // wilderness.
             if nearest_start < i32::MAX {
+                let contest = if second_start < i32::MAX { (14 - (second_start - nearest_start)).max(0) * 12 } else { 0 };
                 value += match band {
-                    1 => (14 - (nearest_start - 8).abs()).max(0) * 15,
-                    2 => (16 - (nearest_start - 11).abs()).max(0) * 15,
+                    1 => (14 - (nearest_start - 8).abs()).max(0) * 15 + contest,
+                    2 => (16 - (nearest_start - 11).abs()).max(0) * 15 + contest,
                     _ => nearest_start.min(24) * 12,
                 };
             }
@@ -527,13 +534,18 @@ mod tests {
             let wonder = d.techs.keys().find(|&t| is_true_wonder(d, t) && wonder_band(d, t) == band && !g.wonder_placed(t)).expect("a free wonder");
             let plot = free_plot(&g);
             let (x, y) = g.map.xy(plot);
-            g.player_found(barbarian, x, y);
-            let c = g.map.plots[plot].plot_city.expect("founded");
-            g.cities[c].wonder = Some(wonder);
-            g.staff_wonder_stronghold(c, band);
+            let c = g.found_wonder_stronghold(x, y, wonder, band).expect("founded");
             let staff = g.city_stronghold_staff(c).unwrap();
-            assert_eq!(staff, stronghold_tier(band).num_defenders() + d.handicaps[g.handicap].barbarian_initial_defenders + BARBARIAN_FOUNDING_ARCHERS);
+            assert_eq!(staff, stronghold_tier(band).num_defenders() + d.handicaps[g.handicap].barbarian_initial_defenders);
             assert_eq!(g.city_stronghold_garrison(c), staff, "band {band}");
+            // No stray roaming Orc Warrior or Weak Orc Archers from ev_city_built.
+            let weak = d.t::<PromotionType>("PROMOTION_WEAK");
+            for &u in &g.map.plots[plot].units {
+                if g.units[u].owner == barbarian && !g.unit_is_city_guard(u) {
+                    assert_eq!(g.units[u].ai_type, Some(UnitAIType::UNITAI_CITY_DEFENSE), "band {band}: no roaming attacker");
+                    assert!(!g.units[u].has_promotion[weak], "band {band}: no Weak Orc Archers");
+                }
+            }
         }
     }
 
@@ -652,11 +664,15 @@ mod tests {
     /// A barbarian True Wonder stronghold founded and staffed by hand (band 1).
     fn found_stronghold(g: &mut Game) -> CityId {
         let d = g.d;
-        let c = found_barbarian_city(g);
+        let barbarian = g.barbarian_player();
+        let plot = g
+            .map
+            .plot_ids()
+            .find(|&t| !g.plot_is_water(t) && !g.plot_is_impassable(t) && g.player_can_found(barbarian, g.map.xy(t).0, g.map.xy(t).1, false))
+            .expect("a free land plot");
+        let (x, y) = g.map.xy(plot);
         let wonder = d.techs.keys().find(|&t| is_true_wonder(d, t) && wonder_band(d, t) == 1 && !g.wonder_placed(t)).expect("a free wonder");
-        g.cities[c].wonder = Some(wonder);
-        g.staff_wonder_stronghold(c, 1);
-        c
+        g.found_wonder_stronghold(x, y, wonder, 1).expect("founded")
     }
 
     /// Gives player `p` the plot's culture by far, within its culture range.
@@ -797,10 +813,7 @@ mod tests {
             .find(|&t| g.map.plots[t].improvement_type.is_none() && g.player_can_found(barbarian, g.map.xy(t).0, g.map.xy(t).1, false))
             .expect("land");
         let (x, y) = g.map.xy(plot);
-        g.player_found(barbarian, x, y);
-        let barb_city = g.map.plots[plot].plot_city.unwrap();
-        g.cities[barb_city].wonder = Some(sky);
-        g.staff_wonder_stronghold(barb_city, 1);
+        let barb_city = g.found_wonder_stronghold(x, y, sky, 1).expect("founded");
         assert_eq!(g.city_num_building(barb_city, sky_bldg), 1, "pre-built in stronghold");
 
         // The conqueror is not told he loses it (the entity audit, F570).
@@ -817,6 +830,153 @@ mod tests {
         let any_site = g.map.plot_ids().find(|&q| crate::ffh::cards::world_spells_2::is_site(&g, q));
         if let Some(site) = any_site {
             assert!(g.map.plots[site].revealed[t0], "capturing The Second Sky reveals sites");
+        }
+    }
+
+    /// Barbarian strongholds housing empire-wide or periodic Wonder buildings do not grant those
+    /// benefits to the barbarians, and Maponos's Cradle starts its 20-turn timer on capture.
+    #[test]
+    fn barbarian_strongholds_do_not_activate_empire_wonder_buildings() {
+        let mut g = game();
+        let d = g.d;
+        let barbarian = g.barbarian_player();
+        let p0 = PlayerId(0);
+
+        let free_plot = |g: &Game| {
+            g.map
+                .plot_ids()
+                .find(|&t| !g.plot_is_water(t) && !g.plot_is_impassable(t) && g.player_can_found(barbarian, g.map.xy(t).0, g.map.xy(t).1, false))
+                .expect("a free land plot")
+        };
+
+        for (wonder_name, band) in [
+            ("TECH_CARD_WALL_OF_THE_KINGS", 2),
+            ("TECH_CARD_PRIZE_COURTS", 2),
+            ("TECH_CARD_HALL_OF_JUDGMENT", 2),
+            ("TECH_CARD_MAPONOS_CRADLE", 1),
+        ] {
+            let w = d.t::<TechType>(wonder_name);
+            if !g.wonder_placed(w) {
+                let plot = free_plot(&g);
+                let (x, y) = g.map.xy(plot);
+                g.found_wonder_stronghold(x, y, w, band).expect("founded");
+            }
+        }
+
+        assert!(!g.player_border_stops_enemies(barbarian), "Wall of the Kings inactive for barbarians");
+        assert_eq!(g.player_naval_capture_percent(barbarian), 0, "Prize Courts inactive for barbarians");
+        assert!(!g.player_conquest_keeps_all(barbarian), "Hall of Judgment inactive for barbarians");
+
+        let cradle_tech = d.t::<TechType>("TECH_CARD_MAPONOS_CRADLE");
+        let cradle_bldg = d.t::<BuildingType>("BUILDING_MAPONOS_CRADLE");
+        let cradle_city = g.cities.iter().find_map(|(id, c)| (c.wonder == Some(cradle_tech)).then_some(id)).unwrap();
+        let cradle_plot = g.city_plot(cradle_city);
+        let barb_units_before = g.players[barbarian].units.len();
+        g.set_game_turn(20);
+        g.city_do_free_units(cradle_city);
+        assert_eq!(g.players[barbarian].units.len(), barb_units_before, "Maponos's Cradle spawns no barbarian units");
+
+        // Capturing Maponos's Cradle on turn 19 resets its timer to turn 19 (not firing on turn 20).
+        g.set_game_turn(19);
+        g.player_acquire_city(p0, cradle_city, true, false, true);
+        let c0 = g.map.plots[cradle_plot].plot_city.unwrap();
+        assert_eq!(g.cities[c0].building_original_time[cradle_bldg], 19);
+        let p0_units_before = g.players[p0].units.len();
+        g.set_game_turn(20);
+        g.city_do_free_units(c0);
+        assert_eq!(g.players[p0].units.len(), p0_units_before, "timer starts from capture turn");
+        g.set_game_turn(39);
+        g.city_do_free_units(c0);
+        assert_eq!(g.players[p0].units.len(), p0_units_before + 1, "fires 20 turns after capture");
+    }
+
+    /// Razing (including One City Challenge auto-raze) a stronghold does not grant its Wonder tech,
+    /// spread its religion, or reveal map sites.
+    #[test]
+    fn auto_razing_a_stronghold_grants_no_wonder_effects() {
+        let mut g = game();
+        let d = g.d;
+        let barbarian = g.barbarian_player();
+        let p0 = PlayerId(0);
+        let t0 = g.players[p0].team;
+        g.players[p0].human = true;
+        g.setup.options[GameOptionType::GAMEOPTION_ONE_CITY_CHALLENGE] = true;
+
+        // Give p0 a home city so we can verify religion does not spread to it.
+        let home_plot = g.player_get_starting_plot(p0).unwrap();
+        let (hx, hy) = g.map.xy(home_plot);
+        let home = g.player_init_city(p0, hx, hy, false, true);
+
+        let free_plot = |g: &Game| {
+            g.map
+                .plot_ids()
+                .find(|&t| !g.plot_is_water(t) && !g.plot_is_impassable(t) && g.player_can_found(barbarian, g.map.xy(t).0, g.map.xy(t).1, false))
+                .expect("a free land plot")
+        };
+
+        // Case 1: Faith wonder (Junil's Hall of Mercy -> The Order).
+        let hall = d.t::<TechType>("TECH_CARD_HALL_OF_JUDGMENT");
+        let order = d.t::<ReligionType>("RELIGION_THE_ORDER");
+        let existing_hall = g.cities.iter().find_map(|(id, c)| (c.wonder == Some(hall)).then_some(id));
+        let hall_city = existing_hall.unwrap_or_else(|| {
+            let plot = free_plot(&g);
+            let (x, y) = g.map.xy(plot);
+            g.found_wonder_stronghold(x, y, hall, 2).expect("founded")
+        });
+        g.log.enabled = true;
+        g.log.entries.clear();
+        g.player_acquire_city(p0, hall_city, true, false, true);
+        assert!(!g.teams[t0].has_tech[hall], "razed stronghold grants no tech");
+        assert!(!g.cities[home].has_religion[order], "razed stronghold spreads no religion");
+        assert!(!g.log.entries.iter().any(|e| e.text.contains("Wonder gained")), "no spurious gain log: {:?}", g.log.entries);
+
+        // Case 2: Dome of the Second Sky (reveals sites).
+        let sky = d.t::<TechType>("TECH_CARD_SECOND_SKY");
+        let existing_sky = g.cities.iter().find_map(|(id, c)| (c.wonder == Some(sky)).then_some(id));
+        let sky_city = existing_sky.unwrap_or_else(|| {
+            let plot = free_plot(&g);
+            let (x, y) = g.map.xy(plot);
+            g.found_wonder_stronghold(x, y, sky, 1).expect("founded")
+        });
+        let hidden_site = g
+            .map
+            .plot_ids()
+            .find(|&q| crate::ffh::cards::world_spells_2::is_site(&g, q) && !g.map.plots[q].revealed[t0]);
+        g.player_acquire_city(p0, sky_city, true, false, true);
+        assert!(!g.teams[t0].has_tech[sky], "razed Second Sky grants no tech");
+        if let Some(site) = hidden_site {
+            assert!(!g.map.plots[site].revealed[t0], "razed Second Sky reveals no sites");
+        }
+    }
+
+    /// Fallback placement relaxes band 2 (9 -> 8) and band 3 (11 -> 8) start distance rather than
+    /// keeping it at 9/11 via `.max(8)`.
+    #[test]
+    fn placement_fallback_relaxes_start_distance_for_band_2_and_3() {
+        let mut g = game();
+        let d = g.d;
+        let barbarian = g.barbarian_player();
+        let starts: Vec<PlotIdx> = g.civ_player_ids().filter(|&p| g.players[p].alive).filter_map(|p| g.player_get_starting_plot(p)).collect();
+        // Disable founding everywhere except plots whose nearest start distance is exactly 8.
+        let mut allowed_at_8 = 0;
+        for p in g.map.plot_ids() {
+            let (x, y) = g.map.xy(p);
+            let nearest = starts.iter().map(|&s| g.plot_distance(x, y, g.map.xy(s).0, g.map.xy(s).1)).min().unwrap_or(99);
+            if nearest != 8 {
+                g.map.plots[p].found_disabled = true;
+            } else if !g.plot_is_water(p)
+                && !g.plot_is_impassable(p)
+                && !g.plot_is_city(p, false, None)
+                && g.map.plots[p].improvement_type.is_none()
+                && !g.map.plots[p].found_disabled
+                && g.player_ai_found_value(barbarian, x, y, d.defines.min_barbarian_city_starting_distance, false, &[]) > 0
+            {
+                allowed_at_8 += 1;
+            }
+        }
+        if allowed_at_8 > 0 {
+            assert!(g.find_wonder_stronghold_plot(2).is_some(), "band 2 fallback accepts distance 8");
+            assert!(g.find_wonder_stronghold_plot(3).is_some(), "band 3 fallback accepts distance 8");
         }
     }
 }

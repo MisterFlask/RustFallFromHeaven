@@ -432,7 +432,9 @@ impl Game {
         }
         self.ev_infernal_city_buildings(c);
 
-        if self.player_get_civilization_type(p) == Some(d.t::<CivilizationType>("CIVILIZATION_BARBARIAN")) {
+        // A barbarian True Wonder stronghold receives its own tiered garrison in
+        // `staff_wonder_stronghold` rather than a roaming Orc Warrior and two Weak Orc Archers.
+        if self.player_get_civilization_type(p) == Some(d.t::<CivilizationType>("CIVILIZATION_BARBARIAN")) && !self.city_is_stronghold(c) {
             let barbarian_team = self.players[self.barbarian_player()].team;
             let tech = |name: &str| Some(d.t::<TechType>(name));
             let (x, y) = (self.cities[c].x, self.cities[c].y);

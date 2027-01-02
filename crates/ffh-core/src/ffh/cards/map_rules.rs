@@ -263,8 +263,10 @@ impl Game {
     // The buildings' owners.
 
     /// Wall of the Kings: whether `p` holds a building that stops enemies at its borders.
+    /// Barbarians guard strongholds without claiming their empire-wide benefits (docs/CARDS.md).
     pub fn player_border_stops_enemies(&self, p: PlayerId) -> bool {
-        rules(self.d).border_stop_classes.iter().any(|&c| self.players[p].building_class_count[c] > 0)
+        !self.player_is_barbarian(p)
+            && rules(self.d).border_stop_classes.iter().any(|&c| self.players[p].building_class_count[c] > 0)
     }
 
     /// Wall of the Kings: whether land unit `u` moving from `from` to `to` enters the borders of a
@@ -295,13 +297,19 @@ impl Game {
     }
 
     /// Hall of Judgment: whether `p`'s conquests keep every building and their population.
+    /// Barbarians guard strongholds without claiming their empire-wide benefits (docs/CARDS.md).
     pub fn player_conquest_keeps_all(&self, p: PlayerId) -> bool {
-        rules(self.d).conquest_keep_classes.iter().any(|&c| self.players[p].building_class_count[c] > 0)
+        !self.player_is_barbarian(p)
+            && rules(self.d).conquest_keep_classes.iter().any(|&c| self.players[p].building_class_count[c] > 0)
     }
 
     /// Prize Courts: `p`'s ships' chance to capture a ship they defeat, in percent (the most any
-    /// of its buildings gives).
+    /// of its buildings gives). Barbarians guard strongholds without claiming their empire-wide
+    /// benefits (docs/CARDS.md).
     pub fn player_naval_capture_percent(&self, p: PlayerId) -> i32 {
+        if self.player_is_barbarian(p) {
+            return 0;
+        }
         rules(self.d).naval_capture.iter().filter(|(c, _)| self.players[p].building_class_count[*c] > 0).map(|&(_, pct)| pct).max().unwrap_or(0)
     }
 

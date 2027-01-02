@@ -609,6 +609,9 @@ pub struct Unit {
     pub summon_released: bool,
     /// Not in C++: its summon fell in a battle; it is back at its owner's next turn.
     pub summon_lost: bool,
+    /// Not in C++: it spent its one Wonder promotion (Contingency: Strike or Recall fired and
+    /// removed itself), so it cannot take another Wonder promotion for free.
+    pub wonder_promotion_spent: bool,
 }
 
 impl Unit {
@@ -797,6 +800,7 @@ impl Unit {
             bound_summon: None,
             summon_released: false,
             summon_lost: false,
+            wonder_promotion_spent: false,
         }
     }
 }

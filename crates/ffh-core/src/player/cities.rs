@@ -589,7 +589,6 @@ impl Game {
         if let Some(w) = wonder {
             self.cities[new_city].wonder = Some(w);
             self.team_sync_wonder(old_team, w, Some(old_owner), &name, Some((city_x, city_y)));
-            self.team_sync_wonder(team, w, Some(p), &name, Some((city_x, city_y)));
         }
 
         //FfH: Added by Kael 07/05/2008
@@ -653,19 +652,22 @@ impl Game {
 
                     // C++ calls this even when nothing is captured (`iNum == 0`).
                     let new_value = (self.cities[new_city].num_real_building[new_building] + num).min(d.defines.city_max_num_buildings);
+                    // A prebuilt periodic-unit Wonder building (Maponos's Cradle) starts its
+                    // cycle from when the city changes hands, not from turn 0.
+                    let original_time = if is_wonder_bldg && num > 0 && d.buildings[new_building].free_unit_turns > 0 {
+                        self.game_turn()
+                    } else {
+                        building_original_time[building]
+                    };
                     self.city_set_num_real_building_timed(
                         new_city,
                         new_building,
                         new_value,
                         false,
                         building_original_owner[building],
-                        building_original_time[building],
+                        original_time,
                     );
                     if is_wonder_bldg && num > 0 && !self.team_is_barbarian(team) {
-                        // True Wonder: The Second Sky reveals all sites to the new owner's team.
-                        if d.buildings[new_building].reveals_sites {
-                            crate::ffh::cards::world_spells_2::team_reveal_sites(self, team);
-                        }
                         // True Wonder: The Gilded Legion resets its chosen civ for the conqueror.
                         self.cities[new_city].legion_civ = None;
                     }
@@ -845,6 +847,20 @@ impl Game {
                 self.player_form_capture_vassal(p, new_city, old_owner);
             }
         }
+
+        // True Wonder (docs/CARDS.md): grant the wonder's tech, faith spread, and site reveal
+        // only when `p` actually keeps the city (not after raze, auto-raze, gift, Horde, or
+        // vassal hand-over).
+        if let Some(w) = wonder {
+            if self.cities.contains(new_city) && self.cities[new_city].owner == p {
+                self.team_sync_wonder(team, w, Some(p), &name, Some((city_x, city_y)));
+                if !self.team_is_barbarian(team)
+                    && wonder_bldg.is_some_and(|b| self.city_num_building(new_city, b) > 0 && d.buildings[b].reveals_sites)
+                {
+                    crate::ffh::cards::world_spells_2::team_reveal_sites(self, team);
+                }
+            }
+        }
     }
 
     /// C++ `CvPlayer::killCities`.
@@ -969,16 +985,29 @@ impl Game {
     /// C++ `CvPlayer::found(iX, iY)`: founds a city (barbarian defenders,
     /// advanced-start Creative culture, Python `cityBuilt`).
     pub fn player_found(&mut self, p: PlayerId, x: i32, y: i32) {
+        self.player_found_as(p, x, y, None);
+    }
+
+    /// Founds a barbarian True Wonder stronghold at `(x, y)`, marking its `wonder` before
+    /// `ev_city_built` so it does not also receive plain barbarian founding units (docs/CARDS.md).
+    pub(crate) fn player_found_stronghold(&mut self, p: PlayerId, x: i32, y: i32, wonder: TechType) -> Option<CityId> {
+        self.player_found_as(p, x, y, Some(wonder))
+    }
+
+    fn player_found_as(&mut self, p: PlayerId, x: i32, y: i32, wonder: Option<TechType>) -> Option<CityId> {
         let d = self.d;
 
         if !self.player_can_found(p, x, y, false) {
-            return;
+            return None;
         }
 
         let first = !self.players[p].founded_first_city;
         let city = self.player_init_city(p, x, y, true, true);
         if first {
             self.city_give_first_specialists(city);
+        }
+        if let Some(w) = wonder {
+            self.cities[city].wonder = Some(w);
         }
         if self.telemetry.on() {
             self.tel_found(p, city);
@@ -1007,6 +1036,7 @@ impl Game {
         }
 
         self.ev_city_built(city);
+        Some(city)
     }
 
     /// The free specialists the leader's traits give the first city it founds (`first_city_specialists`;

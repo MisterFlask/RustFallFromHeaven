@@ -228,8 +228,30 @@ pub struct Slots {
 /// declaration order). `write` destructures the struct with no `..` and `read` builds it with
 /// a struct literal, so a field missing from the list is a compile error. `[before 103: u8] f`:
 /// formats before 103 had a field here, of that type, that is gone; it is read and dropped.
+macro_rules! persist_field_write {
+    ($f:expr, $w:expr,) => {
+        $crate::save::Persist::write($f, $w);
+    };
+    ($f:expr, $w:expr, $s:literal) => {
+        if !$w.before($s) {
+            $crate::save::Persist::write($f, $w);
+        }
+    };
+}
+pub(crate) use persist_field_write;
+
+macro_rules! persist_field_read {
+    ($r:expr,) => {
+        $crate::save::Persist::read($r)?
+    };
+    ($r:expr, $s:literal) => {
+        if $r.before($s) { Default::default() } else { $crate::save::Persist::read($r)? }
+    };
+}
+pub(crate) use persist_field_read;
+
 macro_rules! persist_struct {
-    ($t:ident { $($([before $v:literal : $old:ty])* $f:ident),* $(,)? }) => {
+    ($t:ident { $($([before $v:literal : $old:ty])* $([since $s:literal])? $f:ident),* $(,)? }) => {
         impl $crate::save::Persist for $t {
             fn write(&self, w: &mut $crate::save::Writer) {
                 let $t { $($f),* } = self;
@@ -237,7 +259,7 @@ macro_rules! persist_struct {
                     $( if w.before($v) {
                         $crate::save::Persist::write(&<$old>::default(), w);
                     } )*
-                    $crate::save::Persist::write($f, w);
+                    $crate::save::io::persist_field_write!($f, w, $($s)?);
                 )*
             }
             fn read(r: &mut $crate::save::Reader<'_>) -> Result<Self, $crate::save::LoadError> {
@@ -246,7 +268,7 @@ macro_rules! persist_struct {
                     $( if r.before($v) {
                         <$old as $crate::save::Persist>::read(r)?;
                     } )*
-                    $crate::save::Persist::read(r)?
+                    $crate::save::io::persist_field_read!(r, $($s)?)
                 }),* })
             }
             fn grow(&mut self, slots: &$crate::save::Slots) {
