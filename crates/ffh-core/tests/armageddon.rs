@@ -317,7 +317,7 @@ fn no_vassal_is_formed_of_carcosa_or_given_it() {
     let q = g.player_conquered_city_question(p, c);
     assert_eq!(q.form_vassal, CaptureVassalOffer::Refused(CaptureVassalRefusal::Carcosa));
     assert!(q.give_to.is_empty());
-    // With an Infernal vassal to give it to, no more so.
+    // With an Infernal Dominion to give it to, no more so.
     let infernal = g.player_get_civilization_type(h).unwrap();
     let leader = ffh_core::ffh::cards::sundering::faction_leader(&g, infernal, &[]).expect("a free leader");
     let v = g.add_player(leader, infernal);
@@ -325,8 +325,9 @@ fn no_vassal_is_formed_of_carcosa_or_given_it() {
     g.player_init_city(v, x, y, true, true);
     let (master, vassal) = (team(&g, 0), g.players[v].team);
     g.team_assign_vassal(master, vassal, false);
-    assert_eq!(g.team_vassals_of_civ(master, infernal, Some(h)), [v]);
-    assert!(g.player_conquered_city_vassals(p, c).is_empty());
+    g.team_make_dominion(master, vassal);
+    assert_eq!(g.team_dominions_of_civ(master, infernal, Some(h)), [v]);
+    assert!(g.player_conquered_city_dominions(p, c).is_empty());
     // Taken, it stays its conqueror's, who cannot part with it either.
     g.player_acquire_city(p, c, true, false, true);
     let c = g.map.plots[plot].plot_city.unwrap();
@@ -712,22 +713,6 @@ fn a_conquered_lifeboat_passes_to_no_other_demonic_civilization() {
     let b = usurper_cities(&g, bannor)[0];
     g.armageddon_building_built(b, d.t::<BuildingType>("BUILDING_ALTAR_OF_THE_LUONNOTAR_FINAL"));
     assert!(usurper_cities(&g, bannor).contains(&b));
-}
-
-/// A Sheaim civilization that capitulates to the master of a Sheaim vassal passes whole to it, but
-/// not with a lifeboat: then it stays a vassal of its own.
-#[test]
-fn a_capitulation_gives_the_demonic_side_no_lifeboat() {
-    let (master, puppet, loser) = (PlayerId(0), PlayerId(1), PlayerId(2));
-    let mut g = game(&[BANNOR, SHEAIM, SHEAIM], 3);
-    let d = g.d;
-    let (mt, pt) = (team(&g, 0), team(&g, 1));
-    g.team_assign_vassal(mt, pt, false);
-    g.players[puppet].parent = Some(master);
-    assert_eq!(g.player_capitulation_puppet(loser, mt), Some(puppet));
-    let c = g.players[loser].cities[1];
-    g.armageddon_building_built(c, d.t::<BuildingType>("BUILDING_TOWER_OF_MASTERY"));
-    assert_eq!(g.player_capitulation_puppet(loser, mt), None);
 }
 
 #[test]

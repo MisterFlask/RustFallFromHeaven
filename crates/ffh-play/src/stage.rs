@@ -1,5 +1,5 @@
 //! Staged situations for testing the clients (`ffh-play stage
-//! capture|attack|automoves|load|trade|breakaway|diplomacy|automate|workers|armies|governors|governors-mixed|engagement|election|corrupt|crusade|cards|sea|outpost|rituals|rituals-pending|tithe|ritual-civ:CIVILIZATION_X|ritual-due:CIVILIZATION_X|ritual-notech:CIVILIZATION_X|ice|trade-ready|trade-routes|trade-closed|trade-raid|capture-vassal|capture-vassal-give|capture-vassal-noleader|capture-vassal-carcosa|capitulate-puppet|capital-target|capital-held|capital-due|raid-war|raid-war-on|raid-war-over|raid-war-raided|raid-war-quiet|casus-belli-raided|casus-belli-raider|casus-belli-war|casus-belli-defending|casus-belli-lent|muster|muster-civic DIR`,
+//! capture|attack|automoves|load|trade|breakaway|diplomacy|automate|workers|armies|governors|governors-mixed|engagement|election|corrupt|crusade|cards|sea|outpost|rituals|rituals-pending|tithe|ritual-civ:CIVILIZATION_X|ritual-due:CIVILIZATION_X|ritual-notech:CIVILIZATION_X|ice|trade-ready|trade-routes|trade-closed|trade-raid|capture-vassal|capture-vassal-give|capture-vassal-noleader|capture-vassal-carcosa|capital-target|capital-held|capital-due|raid-war|raid-war-on|raid-war-over|raid-war-raided|raid-war-quiet|casus-belli-raided|casus-belli-raider|casus-belli-war|casus-belli-defending|casus-belli-lent|muster|muster-civic DIR`,
 //! and the transports' tests): a saved game at a human control point arranged with rules calls,
 //! so that a client can be tried on a situation a fresh game reaches only by chance (a captured
 //! city's keep/raze decision, an attack, the AutoMoves rule between commands, the transport
@@ -1923,7 +1923,7 @@ pub fn summons(dir: &Path) -> Result<Json, String> {
 }
 
 /// Vassals (docs/VASSALS.md, section 4): a duel (seed 11, turn 4) where the human holds five
-/// cities (its capital and four more on the best free sites), for the Form a vassal picker.
+/// cities (its capital and four more on the best free sites), for the Form a Dominion picker.
 pub fn vassals(dir: &Path) -> Result<Json, String> {
     use ffh_core::ffh::cards::world;
 

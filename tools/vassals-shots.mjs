@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Screenshots of the Form a vassal picker (docs/VASSALS.md, section 4; docs/HUMAN.md, "Vassals";
+// Screenshots of the Form a Dominion picker (docs/VASSALS.md, section 4; docs/HUMAN.md, "Vassals";
 // CLAUDE.md, "Show UI changes in a screenshot"): phone-readable crops at deviceScaleFactor 2 on the
 // HD-2D map (`?renderer=hd2d&force3d=1`; SwiftShader here unless --gpu).
 //
 //   node tools/vassals-shots.mjs --bin <built>/ffh-play [--out docs/shots/vassals]
 //                                [--assets crates/ffh-play/assets] [--gpu]
 //
-// On `stage vassals` (the human with five cities), opened from the Cities list's Form a vassal…:
+// On `stage vassals` (the human with five cities), opened from the Cities list's Form a Dominion…:
 // vassal-too-few.png (two cities chosen: the limit, the refusal in red, the button disabled),
 // vassal-enough.png (three chosen: the count, the ruler, the effect, the button enabled) and
 // vassal-confirm.png (the question asked before it is done); then formed, vassal-deal-row.png
@@ -115,6 +115,7 @@ async function openStagedPage(browser, server) {
     await sleep(200);
   }
   await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()));
+  await page.addStyleTag({ content: ".ach-popup, #ach-popups { display: none !important; }" });
   return page;
 }
 
@@ -132,8 +133,8 @@ async function main() {
       try {
         const page = await openStagedPage(browser, server);
         await page.evaluate(() => void window.ffh.openScreen("cities"));
-        await until(() => page.evaluate(() => [...document.querySelectorAll('.modal[data-tag="cities"] button')].some((b) => b.textContent === "Form a vassal…")), "the Cities list's button", 20000);
-        await page.evaluate(() => [...document.querySelectorAll('.modal[data-tag="cities"] button')].find((b) => b.textContent === "Form a vassal…").click());
+        await until(() => page.evaluate(() => [...document.querySelectorAll('.modal[data-tag="cities"] button')].some((b) => b.textContent === "Form a Dominion…")), "the Cities list's button", 20000);
+        await page.evaluate(() => [...document.querySelectorAll('.modal[data-tag="cities"] button')].find((b) => b.textContent === "Form a Dominion…").click());
         await until(() => page.evaluate(() => !!document.querySelector('.modal[data-tag="form-vassal"] .vassal-chosen')), "the picker", 20000);
         const others = st.cities.filter((c) => c !== st.capital);
         await tick(page, others[0], "Cities chosen: 1. Needs at least 3.");
@@ -177,6 +178,9 @@ async function main() {
         await until(() => page.evaluate(() => document.querySelectorAll('.modal[data-tag="vassals"] .vassal-card').length === 3), "three vassal cards", 20000);
         await sleep(500);
         await crop(page, '.modal[data-tag="vassals"]', "vassals-screen.png");
+        await page.evaluate((v) => document.querySelector(`.vassal-card[data-vassal="${v}"]`).scrollIntoView({ block: "end" }), st.vassals[2]);
+        await sleep(300);
+        await crop(page, `.vassal-card[data-vassal="${st.vassals[2]}"]`, "vassals-dominion.png");
         await page.keyboard.press("Escape");
         await sleep(300);
 

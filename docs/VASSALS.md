@@ -1,12 +1,38 @@
 # Vassals
 
-This game's rules for vassal states, as built (the owner's decisions of 2026-11-28 and 2026-12-01,
-docs/EMPIRE.md section 7). FFH2's vassals are the base: a vassal joins its master's wars and the
-master its vassal's; techs are not shared; commerce tribute, automatic spare resources/mana,
-diplomatic bloc rules, and coarse control levers are in section 6. Marked **(default)**: a rule
-chosen for a gap, open to change when it plays badly.
+This game's rules for vassal states, as built (the owner's decisions of 2026-11-28, 2026-12-01 and
+2027-01-02, docs/EMPIRE.md section 7). FFH2's vassals are the base: a vassal joins its master's wars
+and the master its vassal's. Automatic spare resources/mana, diplomatic bloc rules, and coarse
+control levers are in section 6. Marked **(default)**: a rule chosen for a gap, open to change when
+it plays badly.
 
-## 1. When
+## 1. Dominions and Tributaries; when
+
+The owner's design (2027-01-02; `crates/ffh-core/src/dominion.rs`, `Team::dominion`, save format
+132), so that "vassalage [is] a reasonable way of projecting power". There are two kinds of vassal.
+Every rule here that says *vassal* holds for both.
+
+| | Dominion | Tributary |
+|---|---|---|
+| Who | a civilization its master founded: of its own cities (4), of a city it captured (5), or by a card that founds a vassal (the Free Companies, the Hill Clans, and their like) | a civilization that was its own: a capitulation (7), a vassal agreement, an Oath of Fealty |
+| Technologies | one tech tree, its master's | its own |
+| Research | goes into its master's current technology | its own |
+| Gold | its own | its own |
+| Tribute | none | 10% of its commerce; 0% on `Mobilize` (6.3) |
+
+- **One tech tree.** What either learns or loses, by research or any other way, both do
+  (`team_set_has_tech`). Cost, progress, what can be researched, the research modifier and Inspiration
+  are the master's. A stronghold's Wonder stays its holder's alone, and the world technologies
+  Carcosa's holder learns are not learned by a Dominion **(default)**.
+- **Research.** A Dominion has no research queue and chooses nothing. What its own research slider
+  makes, times the research modifier, is part of its master's research each turn
+  (`player_dominions_research`). Its AI sets its slider and saves gold as any AI does, and its gold
+  never goes to the master. Dominions do not count among the civilizations that know a technology
+  (the discount for known technologies): they and their master are one.
+- **A Dominion stays one** for the rest of the game. When the bond ends (section 2), it keeps the
+  technologies and researches for itself.
+- **Older saves** (`found_old_dominions`): a vassal its master founded becomes a Dominion, with its
+  master's technologies and no others, so loading gives the master none; any other is a Tributary.
 
 - **Code of Laws** opens vassal agreements and capitulation (`vassal_trading` on `TECH_CODE_OF_LAWS`,
   cost 320; FFH2: Feudalism, cost 1400, retired on 2026-12-20: docs/PORTING.md). The master must
@@ -61,7 +87,7 @@ chosen for a gap, open to change when it plays badly.
   unchanged; only the technology it needs moved. What it does with a vassal of its own cities:
   section 4. It no longer weighs the revolt: no vassal deal can be cancelled.
 
-## 4. A vassal of your own cities
+## 4. A Dominion of your own cities
 
 Replaces FFH2's colonies (`CvPlayer::splitEmpire`: a vassal of a player's cities on a landmass
 other than its capital's, where it held at least two, one a landmass). The owner on 2026-11-28:
@@ -69,10 +95,10 @@ other than its capital's, where it held at least two, one a landmass). The owner
 costs", "three cities be the minimum".
 
 - **The rule** (`player_form_vassal_refusal`, `player_form_vassal`, `player/turn.rs`): a player
-  forms a vassal of the cities it picks. No technology, no landmass condition. Refused, checked in
+  forms a Dominion of the cities it picks. No technology, no landmass condition. Refused, checked in
   this order, with these texts:
   1. `Vassals are switched off in this game.` (the No Vassal States option)
-  2. `A vassal cannot form a vassal.`
+  2. `A vassal cannot form a Dominion.`
   3. `Needs at least 3 cities.` (`VASSAL_MIN_CITIES` = 3, `rules_defines.jsonc`)
   4. `Needs a capital.` (as built: a colony needed its owner's capital) **(default: the text)**
   5. `The capital cannot be given.`
@@ -90,8 +116,9 @@ costs", "three cities be the minimum".
   (`player_pick_vassal_leader`: a free preferred minor leader of the player's own civilization
   first, else a civilization not in the game; +1000 for the player's own civilization, a
   graphical-only leader and its derivative civilization, plus a draw of 1-100 each); `parent` the
-  player (the liberation rule, `city_liberation_player`, reads it, unchanged); every tech of the
-  player's team (not its Wonders, which go with the cities that house them); the player's vassal (`team_assign_vassal`, `TRADE_VASSAL`: permanent, section 2);
+  player (the liberation rule, `city_liberation_player`, reads it, unchanged); the player's
+  Dominion (section 1; `team_assign_vassal`, `team_make_dominion`, `TRADE_VASSAL`: permanent, section 2);
+  Wonders go with the cities that house them;
   each city passes as a trade does with its culture, and `COLONY_NUM_FREE_DEFENDERS` conscripts;
   each city's guard squad passes on as it stood (a hand-over, docs/SIEGES.md "A change of owner");
   the map the player has revealed. No gold (as built).
@@ -104,22 +131,23 @@ costs", "three cities be the minimum".
     once (2026-12-23); ships in port stay the player's. A colony's units stayed the player's (and were pushed out of
     the cities), which would make the effect text false;
   - a human's vassal is played by the game's AI; an AI's by its own controller (as built).
-- **The screen** (`crates/ffh-play`): the Cities list (`F1`) has `Form a vassal…`, which opens the
+- **The screen** (`crates/ffh-play`): the Cities list (`F1`) has `Form a Dominion…`, which opens the
   picker (`assets/app/vassals.js`, the `form_vassal` query, `view/vassals.rs`): the player's cities
   with a checkbox each, the capital disabled with `The capital cannot be given.`;
   `Cities chosen: 2. Needs at least 3.` while short, `Cities chosen: 3.` when enough;
   `Ruler: <leader>, <civilization>.` (previewed on a copy of the game's generator: forming then
   draws the same ruler); `Effect: these cities and the land units in them pass to a new
   civilization, except heroes and units that need a state religion or civic it does not have. It is
-  your vassal for the rest of the game.`; the button `Form vassal`, disabled with the first
-  failing reason in red above it. It asks first: `Form a vassal of 3 cities? This cannot be
-  undone.` with `Form vassal` and `Cancel`, then sends the `form_vassal` command.
+  your Dominion for the rest of the game: it shares your technologies, and its research is added to
+  yours. Its gold is its own.`; the button `Form Dominion`, disabled with the first
+  failing reason in red above it. It asks first: `Form a Dominion of 3 cities? This cannot be
+  undone.` with `Form Dominion` and `Cancel`, then sends the `form_vassal` command.
   Not shown: the maintenance of the cities chosen. The rules have no maintenance calculation to
   show (no `*_calc` read, docs/PLAY_DESIGN.md 4.9), so the line is left out.
   Screenshots: `docs/shots/vassals/` (`tools/vassals-shots.mjs`, `ffh-play stage vassals`): the
   picker short of cities and with enough, the confirmation, and Foreign affairs' row of the vassal
   formed with its permanent deal.
-- **The AI** (`ffh-ai/src/vassals.rs`, `form_own`): forms a vassal of the cities, at least 3, that
+- **The AI** (`ffh-ai/src/vassals.rs`, `form_own`): forms a Dominion of the cities, at least 3, that
   its best plan for the empire hands over, weighed against another government, courthouses, and
   keeping them all (`city_plans.rs`, docs/AI.md "Vassal states"; until 2026-12-28 its 3 costliest
   cities whenever it was in financial trouble), once a turn, after its diplomacy. Never a human's
@@ -129,19 +157,18 @@ costs", "three cities be the minimum".
   formed (159 cities); all 53 alive at turn 300 and still vassals, with 217 cities (25 lost: 17 to
   civilizations, 8 to barbarians; 41 founded, 42 taken); median age 60 turns. Not yet judged as a
   behaviour (docs/AI.md, "The improvement scheme"). The stats counted each city handed over as
-  `captured civ<-civ` then; they now count it as `handed_over` (section 5.4). The FFH2 C++ AI's colony
+  `captured civ<-civ` then; they now count it as `handed_over`. The FFH2 C++ AI's colony
   split (`AI_doSplit`, in the benchmark crate) does nothing now.
 
-## 5. A captured city and the puppets
+## 5. A captured city
 
 The owner's rules (2026-11-28). A conqueror keeps, razes or returns a city it takes, gives it to
-a vassal of its own of the old owner's civilization, or forms such a vassal of it at once; and a
-civilization that capitulates to a master with such a vassal passes whole to it. "Puppet states
-are thematic." (A first version held the captured city, dead, until the war ended and then formed
+a Dominion of its own of the old owner's civilization, or forms such a Dominion of it at once.
+"Puppet states are thematic." (A first version held the captured city, dead, until the war ended and then formed
 the vassal; it was built and dropped the same day: a held city made nothing for a median of 20
 turns and needed a pile of edge rules, and Give already passed a city mid-war.) Code:
 `player/capture.rs`, `player_acquire_city` (`player/cities.rs`), `player_found_vassal`
-(`player/turn.rs`), `implement_deal` (`game/turn.rs`).
+(`player/turn.rs`).
 
 ### 5.1 One question, before anything is lost
 
@@ -158,23 +185,23 @@ moves FFH2's question, asked after the citizen was taken and the buildings rolle
   `player_conquered_city_gift_to`, `city_liberation_player_as`) behave as in FFH2, with the
   conquest's losses (Keep: a citizen, each building kept at its `conquest_probability`, the
   occupation turns).
-- **Form a vassal** (5.2) and **Give to <vassal>** (5.3) lose nothing.
+- **Form a Dominion** (5.2) and **Give to <Dominion>** (5.3) lose nothing.
 - Who is asked: a human whenever more than Keep is shown; an AI only when Form is offered or a
-  vassal could be given the city, and of an AI's answer only Form and Give are taken: its raze
+  Dominion could be given the city, and of an AI's answer only Form and Give are taken: its raze
   decision stays where it was (`raze_conquered_city`, after the losses). An answer not offered keeps
   the city. An auto-razed city (`player_conquest_is_auto_raze`: size 1 at its largest, a city
   elimination limit, One City Challenge for a human conqueror) asks nothing.
 - What the question carries for a screen: `can_raze`, `gift_to`, `form_vassal`
   (`CaptureVassalOffer`: offered, refused with its `CaptureVassalRefusal`, or hidden), `give_to`
-  (the vassals), `keep_losses` (`KeepLosses`: the population lost, the buildings at risk with their
+  (the Dominions), `keep_losses` (`KeepLosses`: the population lost, the buildings at risk with their
   percent kept, the buildings no capture keeps, those the conqueror's civilization has no version
   of (`no_version`: always lost by Keep and Return), the occupation turns). A stronghold's own Wonder
   building always survives, so it is in none of these lists.
 - ffh-play's `keep_city` decision lists, in this order, `keep`, `raze`, `gift`, `form`, then
-  `give:<player>` per vassal; the new options follow FFH2's, so a journal's option index for keep,
+  `give:<player>` per Dominion; the new options follow FFH2's, so a journal's option index for keep,
   raze and gift is unchanged. Its labels and texts: 5.6.
 
-### 5.2 Form a vassal
+### 5.2 Form a Dominion
 
 `Game::player_capture_vassal_refusal(p, city)`: the first failing check, in this order; `None`
 when offered.
@@ -182,12 +209,13 @@ when offered.
 - Not offered, and not shown: the game option No Vassal States (`Off`); the old owner is the
   barbarians or has no civilization (`NoCivilization`); the conqueror is a crusade Host
   (`CrusadeHost`); a recapture: the conqueror's team has the most culture in the city
-  (`Recapture`); the conqueror's team has a living vassal of that civilization (`HasVassal`:
-  Give is the option, fewer and larger vassals) **(default)**.
+  (`Recapture`); the conqueror's team has a living Dominion of that civilization
+  (`HasDominion`: Give is the option, fewer and larger Dominions) **(default)**. A Tributary of that
+  civilization changes nothing.
 - Shown, refused: `Carcosa cannot be given away.` (2026-12-28; checked before the living
-  vassal of that civilization, and Carcosa is not offered to one either, 5.3); `A civilization that can
+  Dominion of that civilization, and Carcosa is not offered to one either, 5.3); `A civilization that can
   win only the Demonic victory can take a lifeboat only by conquest.` (2027-01-01: the city is a
-  lifeboat and the old owner's civilization such a one; docs/ARMAGEDDON_ENDING.md, "Lifeboats"); `A vassal cannot form a vassal.` (the conqueror's team is a vassal); `No leader
+  lifeboat and the old owner's civilization such a one; docs/ARMAGEDDON_ENDING.md, "Lifeboats"); `A vassal cannot form a Dominion.` (the conqueror's team is a vassal); `No leader
   of the Bannor is free to rule it.` (no leader would be free for a new civilization of the old
   owner's civilization, by the Sundering's order: `sundering::faction_leader`, a preferred minor
   leader, then a major, then a legacy minor, none ever in play).
@@ -195,10 +223,10 @@ when offered.
 Taken (`player_form_capture_vassal`): the conqueror acquires the city intact (no citizen lost,
 every building that can be captured kept, also one the conqueror has no version of, a
 `never_capture` building lost as in any capture, no occupation turns; the capture's gold as in any conquest **(default)**), and at the end of the
-acquisition it passes to a new vassal (`player_found_vassal`, shared with section 4):
+acquisition it passes to a new Dominion (`player_found_vassal`, shared with section 4):
 
 - a new player slot (`add_player`), played by the conqueror's controller (an AI's) or the game's AI
-  (a human's); `parent` the conqueror; the conqueror's permanent vassal (`team_assign_vassal`); the
+  (a human's); `parent` the conqueror; the conqueror's permanent Dominion (section 1); the
   conqueror's revealed map; `COLONY_NUM_FREE_DEFENDERS` conscripts in the city; its first city takes
   its civilization's palace; the city's guard squad passes on as it stood (the conquest's weak
   guards, docs/SIEGES.md "A change of owner");
@@ -206,8 +234,7 @@ acquisition it passes to a new vassal (`player_found_vassal`, shared with sectio
   (`sundering::choose_faction_leader`: a random free preferred minor leader, then the first free
   major, then the first legacy minor). If none is free any more at that moment, the city stays the
   conqueror's, intact **(default)**;
-- **techs: the old owner's team's**, not the conqueror's **(default)**, and not its Wonders, which go
-  with their cities;
+- **techs: the conqueror's**, not the old owner's (the owner, 2027-01-02: there is one tech tree);
 - **culture**: the old owner's culture in the city, on its plot and on the plots of its radius it
   works or that no other city works becomes the vassal's, and the old owner's there becomes 0 (no
   foreign-culture unhappiness, no flip back); the conqueror's own culture on those plots and the 8
@@ -216,73 +243,44 @@ acquisition it passes to a new vassal (`player_found_vassal`, shared with sectio
 - one city is enough. As any vassal, it joins its master's wars, the war with the old owner
   included.
 
-Message to the conqueror, at the city: `Vallus passes to Sabathiel of the Bannor, your new vassal.`
+Message to the conqueror, at the city: `Vallus passes to Sabathiel of the Bannor, your new Dominion.`
 Telemetry: `vassal` `formed_capture` (value: the cities) and `formed_at` on the new player.
 
-### 5.3 Give to an existing vassal
+### 5.3 Give to an existing Dominion
 
-For each living vassal of the conqueror's team whose civilization is the old owner's (the old
-owner itself, at war, is not one), in player order: an option (`player_conquered_city_vassals`;
+For each living Dominion of the conqueror's team whose civilization is the old owner's (the old
+owner itself, at war, is not one), in player order: an option (`player_conquered_city_dominions`;
 none for a crusade Host, a barbarian old owner, or Carcosa; no lifeboat to a vassal that wins only the
 demonic way). Offered whatever Form's answer, a recapture
 included **(default)**. The city passes at once and intact (`city_pass_intact`: as a trade passes
 a city, no citizen lost, no building rolled, no occupation turns; its guard squad passes on as it
-stood), with the old owner's culture in it as in 5.2. Message: `Vallus passes to Sabathiel of the Bannor, your vassal.` Telemetry:
+stood), with the old owner's culture in it as in 5.2. Message: `Vallus passes to Sabathiel of the Bannor, your Dominion.` A
+Tributary gets a city only by `Give city…` (6.4). Telemetry:
 `vassal` `given`.
 
-### 5.4 A capitulation into the puppet
+### 5.4 A capitulation beside a Dominion
 
-When a civilization capitulates (a deal holding `TRADE_SURRENDER`) to a master whose team has a
-living vassal of the capitulator's civilization (the puppet: `team_puppet_of`, the one with the
-most cities, ties to the lower id; any vassal of that civilization, formed at a capture or not
-**(default)**), it does not stay a vassal (`team_absorb_capitulation`):
-
-- every city of it passes, intact, to the puppet, with its culture (`city_pass_intact`);
-- the puppet gets the techs the capitulator's team has and it lacks **(default)**, and its Wonders with
-  the cities that house them;
-- the capitulator's land units standing in those cities pass with them; the rest are lost with it
-  **(default)**;
-- it is then eliminated (no city and no unit left: `player_verify_alive`), which ends its vassal
-  deal and its wars; `Player::absorbed_by` names the puppet (save format 74).
-- A capitulating team of several players: each player by its own civilization **(default)**. A
-  player without a puppet stays a vassal, as before; so does a capitulation to a master with none.
-
-**Where and why there**: at the end of `implement_deal`, once the deal's trades are done (its
-peace made, the vassalage set), not inside them; a city already changes hands inside a deal
-(`TRADE_CITIES` through `TASK_GIFT`), so passing cities after it is as safe, and it leaves no window
-in which the capitulator, cityless, still fights. The AI that capitulated stops its turn there
-(ffh-ai `play_turn`).
-
-**Told before it agrees**: the capitulation item's text, where a human sees it (the trade screen's
-item, the AI's offer dialog): for the master `Capitulation: their cities pass to Sabathiel of the
-Bannor, your vassal.`; for a human who would capitulate `Capitulation: your cities pass to
-Sabathiel of the Bannor. Your game ends.` A human may still choose it **(default)**.
-
-**Messages**: to the master `The Bannor capitulate: their cities pass to Sabathiel of the Bannor,
-your vassal.`; to the others who have met both `The Bannor capitulate to the Calabim: their cities
-pass to Sabathiel of the Bannor.` Telemetry: `vassal` `absorbed` on the master and `absorbed_into`
-on the puppet (value: the cities), so eliminations can be read with and without it; `ffh stats`
-counts those cities as `handed_over`, not as captures (`captured_civ`).
-
-When a capitulation can be demanded is section 7's. The AI does not look at the puppet when it
-demands one.
+A civilization that capitulates becomes a Tributary, whether its master has a Dominion of its
+civilization or not: the two stand side by side (the owner, 2027-01-02: "the capitulated civ still
+becomes a tributary and simply exists alongside your existing Dominion made out of its old civ [...]
+we don't have a weird exception in the rules around this"). From 2026-11-28 until then its cities,
+technologies and units passed whole to that vassal and it was eliminated.
 
 ### 5.5 Checks, telemetry, the AI
 
 - The rules check their own result (`player/capture.rs`): a vassal formed at a capture is a vassal
-  of the conqueror's team and of the old owner's civilization; an absorbed civilization is dead with
-  no city. The harness (`ffh-harness/src/check.rs`) checks that no player is alive in a dead team
-  and no living team is the vassal of a dead one.
-- Telemetry (docs/TELEMETRY.md): `vassal` `formed_capture`, `given`, `absorbed`, `absorbed_into`.
+  of the conqueror's team and of the old owner's civilization. The harness
+  (`ffh-harness/src/check.rs`) checks that no player is alive in a dead team, no living team is the
+  vassal of a dead one, and each Dominion has its master's technologies and no research queue.
+- Telemetry (docs/TELEMETRY.md): `vassal` `formed_capture`, `given`.
 - The AI (docs/AI.md, "Vassal states"): `vassals::capture_choice`.
 
 ### 5.6 Screens
 
-The texts as the game prints them (`crates/ffh-play/src/decision.rs` `keep_city` and `offer`,
-`src/view/vassals.rs` `capitulation_text`, `src/view/diplo.rs`; the page: `assets/app/modals.js`,
-`decision_view.js`, `state.js` `tradeItemLabel`). Bannor, Vallus and Sabathiel stand for the
+The texts as the game prints them (`crates/ffh-play/src/decision.rs` `keep_city`; the page:
+`assets/app/modals.js`, `decision_view.js`). Bannor, Vallus and Sabathiel stand for the
 names of the game. Screenshots: `docs/shots/capture-vassal/` (`tools/capture-vassal-shots.mjs`;
-stages `capture-vassal`, `capture-vassal-give`, `capture-vassal-noleader`, `capture-vassal-carcosa`, `capitulate-puppet`).
+stages `capture-vassal`, `capture-vassal-give`, `capture-vassal-noleader`, `capture-vassal-carcosa`).
 
 - **The question**, title `Captured city`; the text `You have captured Vallus (size 5).` with its
   buildings; each option's effect under its label:
@@ -292,16 +290,13 @@ stages `capture-vassal`, `capture-vassal-give`, `capture-vassal-noleader`, `capt
     `Lost: 1 population, Alchemy Lab.`);
   - `Raze`: `The city is destroyed.`;
   - `Return it to <player>`: the same losses as Keep;
-  - `Form a Bannor vassal`: `Nothing is lost. Passes now to a new Bannor vassal of yours.`
+  - `Form a Bannor Dominion`: `Nothing is lost. Passes now to a new Bannor Dominion of yours.`
     (`Lost in any capture: Palace.` in place of `Nothing is lost.` when a `never_capture` building
     is there); refused, it is disabled and its reason comes first, in red (`DecisionOption::reason`);
-  - `Give to Sabathiel of the Bannor`: `Nothing is lost. Passes to this vassal now.` (or the
+  - `Give to Sabathiel of the Bannor`: `Nothing is lost. Passes to this Dominion now.` (or the
     `never_capture` line first);
   - the advisor's pick is marked as for any decision.
-- **The capitulation item** (5.4): its text in place of the item's name, on the trade screen and
-  in the AI's offer dialog (`They give: Capitulation: their cities pass to ..., your vassal. You
-  give: nothing.`).
-- **Messages** (5.2, 5.3, 5.4) are marked at the city: they are in the messages with a jump to it.
+- **Messages** (5.2, 5.3) are marked at the city: they are in the messages with a jump to it.
 
 ## 6. Vassal control, tribute, resources, and the diplomatic bloc
 
@@ -341,9 +336,11 @@ no path to victory, directed through coarse levers rather than micromanagement. 
 
 ### 6.3 Commerce tribute (10% / 0%)
 
+Tributaries only: a Dominion pays none (section 1).
+
 - **10% under Economy or Steady, 0% under Mobilize** (`VASSAL_TRIBUTE_PERCENT = 10`,
-  `VassalMandate::tribute_percent`): a vassal that is not on a military buildup (`Economy` or
-  `Steady`) sends 10% of its gold and research commerce per turn to its master; a vassal on
+  `VassalMandate::tribute_percent`): a Tributary that is not on a military buildup (`Economy` or
+  `Steady`) sends 10% of its gold and research commerce per turn to its master; one on
   `Mobilize` pays 0% so it keeps its full commerce to fund a military buildup.
 - Deducted from the vassal's `player_get_commerce_rate` and added at empire level to the master's
   `player_get_commerce_rate`, split by the master's Research/Gold sliders (not multiplied by
@@ -356,10 +353,10 @@ All controls live on `Team` (`vassal_mandate`, `vassal_war_offense`, `vassal_rai
 `vassal_waypoint`; save format 84) and are always accepted without refusal:
 
 - **Mandate** (`VassalMandate`, default `Steady`):
-  - `Economy` (10% tribute): field soldier target is 0; skips campaign/siege training and trims
+  - `Economy`: field soldier target is 0; skips campaign/siege training and trims
     excess field soldiers (>2) during peace.
-  - `Steady` (10% tribute): normal peacetime standing force.
-  - `Mobilize` (0% tribute): builds up to a wartime field force even during peace, rallies units
+  - `Steady`: normal peacetime standing force.
+  - `Mobilize`: builds up to a wartime field force even during peace, rallies units
     into its main army at peace, and suppresses peacetime disbanding (down to a 35% research floor).
 - **War and raid participation**:
   - `Conquest wars` (`vassal_war_offense`, default on): `Fight` vs. `Hold home`. When off (or on
@@ -388,17 +385,17 @@ All controls live on `Team` (`vassal_mandate`, `vassal_war_offense`, `vassal_rai
 ### 6.5 Screens and screenshots
 
 - **Vassals screen** (`F8`, HD-2D left rail, `assets/app/vassals.js`, `vassals` query): bloc
-  summary (vassal count, total field soldiers, readiness counts, total commerce tribute with calc
+  summary (Dominions and Tributaries, total field soldiers, readiness counts, the Dominions' research, the Tributaries' tribute with calc
   tooltip, auto-flowing resources & mana chips), bloc-wide quick switches (set all vassals' mandate
   or waypoint in one click), and per-vassal cards (portrait, readiness badge with calc tooltip,
-  1-line status, current research, Mandate segmented buttons, Conquest/Raids offense toggles,
-  Waypoint picker with Show/Clear, tribute with calc tooltip, flowing chips, `Give city…` transfer
-  control, and `Form a vassal…`).
+  1-line status, its kind, a Tributary's current research, Mandate segmented buttons, Conquest/Raids offense toggles,
+  Waypoint picker with Show/Clear, a Dominion's `Research: +12 per turn` or a Tributary's tribute, with calc tooltip, flowing chips, `Give city…` transfer
+  control, and `Form a Dominion…`).
 - **Map city tile panel** (`assets/app/units.js`): when you hold at least one vassal, selecting
   any city tile offers direct-on-map `Vassals waypoint` buttons (`Defend <city>` for bloc cities,
   `Assault <city>` and `Raid <city>` for rival cities).
 - Screenshots: `docs/shots/vassals/` (`tools/vassals-shots.mjs`; stages `vassals` and
-  `vassals-control`): `vassals-screen.png`, `vassals-finance.png`, `vassals-diplo-blob.png`,
+  `vassals-control`): `vassals-screen.png`, `vassals-dominion.png`, `vassals-finance.png`, `vassals-diplo-blob.png`,
   `vassals-map-pin.png`.
 
 ## 7. Forced capitulation
@@ -424,8 +421,8 @@ has. You may then demand its capitulation, and it cannot refuse.**
 - **No way out**: while an enemy holds its capital towards a capitulation, a civilization becomes
   nobody else's vassal (`team_capital_is_held`). Peace with the captor still ends the war.
 - **There is no other capitulation.** The deal's item (`TRADE_SURRENDER`) exists only once the demand is
-  due; the AI no longer offers one. What follows is as before: a vassal, or its cities to the puppet
-  (5.4).
+  due; the AI no longer offers one. What follows: it is a Tributary
+  (sections 1 and 5.4).
 
 **Screens** (`crates/ffh-play/src/view/capitulation.rs`, `assets/app/diplo.js`). The enemy's row in
 Foreign affairs, once its capital is revealed: `Their capital: Vallus. Hold it 9 turns to demand

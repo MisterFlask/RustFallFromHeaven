@@ -1,6 +1,6 @@
 //! A captured city and the vassals of the old owner's civilization (docs/VASSALS.md, section 5):
 //! the question asked before the conquest's losses, Form a vassal and its hidden and refused cases,
-//! Give, a capitulation into a puppet and one without, and saving; on situations built by hand (no
+//! Give, and a capitulation beside a Dominion; on situations built by hand (no
 //! test here relies on how a seeded game goes).
 
 use std::sync::{Arc, Mutex};
@@ -259,8 +259,8 @@ fn form_passes_the_city_at_once_to_a_new_vassal() {
     for &(q, cu) in &ring {
         assert_eq!((w.g.map.plots[q].culture[v], w.g.map.plots[q].culture[P1]), (cu, 0), "the land's culture too");
     }
-    assert!(w.g.team_is_has_tech(vt, Some(theirs)), "the old owner's techs");
-    assert!(!w.g.team_is_has_tech(vt, Some(ours)), "not the conqueror's");
+    assert!(w.g.team_is_has_tech(vt, Some(ours)), "its master's techs");
+    assert!(!w.g.team_is_has_tech(vt, Some(theirs)), "not the old owner's");
     assert!(w.g.units.contains(warrior) && w.g.units[warrior].owner == P0 && !w.g.units[warrior].death_delay, "the conqueror's units stay");
     // A city just conquered, handed on: the conquest's weak guards, the new vassal's.
     assert_guards(&w.g, c, d.defines.guard_conquest_hp_percent);
@@ -268,7 +268,7 @@ fn form_passes_the_city_at_once_to_a_new_vassal() {
     let name = d.text.name(&w.g.cities[c].name).to_string();
     let leader_name = d.text.name(&d.leader_heads[w.g.player_get_leader_type(v).unwrap()].base.description).to_string();
     let short = d.text.name(&d.civilizations[civ1].short_description_key).to_string();
-    assert_eq!(last_message(&w.g, P0), format!("{name} passes to {leader_name} of the {short}, your new vassal."));
+    assert_eq!(last_message(&w.g, P0), format!("{name} passes to {leader_name} of the {short}, your new Dominion."));
 }
 
 #[test]
@@ -299,7 +299,7 @@ fn form_hidden_and_refused() {
     let (t0, t2) = (w.g.players[P0].team, w.g.players[P2].team);
     w.g.team_assign_vassal(t2, t0, false);
     assert_eq!(w.g.player_capture_vassal_offer(P0, w.target), CaptureVassalOffer::Refused(CaptureVassalRefusal::AVassal));
-    assert_eq!(CaptureVassalRefusal::AVassal.text(d), "A vassal cannot form a vassal.");
+    assert_eq!(CaptureVassalRefusal::AVassal.text(d), "A vassal cannot form a Dominion.");
 
     // No leader free: shown, refused; an AI is not asked, and keeps.
     let mut w = world(ConqueredCityChoice::FormVassal);
@@ -313,9 +313,10 @@ fn form_hidden_and_refused() {
     assert!(w.asker.seen.lock().unwrap().is_empty());
 }
 
-/// A vassal of that civilization already: Form is not offered, Give is.
+/// A Dominion of that civilization already: Form is not offered, Give is. A Tributary of it changes
+/// nothing.
 #[test]
-fn with_a_vassal_of_that_civilization_give_is_the_option() {
+fn with_a_dominion_of_that_civilization_give_is_the_option() {
     let mut w = world(ConqueredCityChoice::Keep);
     let civ1 = w.g.player_get_civilization_type(P1).unwrap();
     let l = sundering::faction_leader(&w.g, civ1, &[]).expect("a free leader");
@@ -324,7 +325,10 @@ fn with_a_vassal_of_that_civilization_give_is_the_option() {
     let (t0, vt) = (w.g.players[P0].team, w.g.players[v].team);
     w.g.team_meet(t0, vt, false);
     w.g.team_assign_vassal(t0, vt, false);
-    assert_eq!(w.g.player_capture_vassal_refusal(P0, w.target), Some(CaptureVassalRefusal::HasVassal));
+    assert_eq!(w.g.player_capture_vassal_refusal(P0, w.target), None, "a Tributary");
+    assert_eq!(w.g.player_conquered_city_question(P0, w.target).give_to, vec![]);
+    w.g.team_make_dominion(t0, vt);
+    assert_eq!(w.g.player_capture_vassal_refusal(P0, w.target), Some(CaptureVassalRefusal::HasDominion));
     let q = w.g.player_conquered_city_question(P0, w.target);
     assert_eq!(q.form_vassal, CaptureVassalOffer::Hidden);
     assert_eq!(q.give_to, vec![v]);
@@ -340,100 +344,28 @@ fn with_a_vassal_of_that_civilization_give_is_the_option() {
     assert_guards(&w.g, c, w.g.d.defines.guard_conquest_hp_percent);
     let name = w.g.d.text.name(&w.g.cities[c].name).to_string();
     let (leader, short) = (w.g.player_get_name(v), w.g.player_get_civilization_short_description(v));
-    assert_eq!(last_message(&w.g, P0), format!("{name} passes to {leader} of the {short}, your vassal."));
+    assert_eq!(last_message(&w.g, P0), format!("{name} passes to {leader} of the {short}, your Dominion."));
 }
 
-/// Player 1 capitulates to player 0, whose vassal (formed at a capture) is of its civilization:
-/// every city passes, intact, to the puppet, with the techs and the land units in them; player 1
-/// is gone, no deal of it is left, its war is over.
+/// A civilization that capitulates to the master of a Dominion of its civilization becomes a
+/// Tributary beside it: its cities and its techs stay its own.
 #[test]
-fn a_capitulation_passes_to_the_puppet() {
+fn a_capitulation_stands_beside_the_dominion() {
     let mut w = world(ConqueredCityChoice::FormVassal);
-    let d = w.g.d;
     conquer(&mut w.g, P0, w.target);
     let v = PlayerId((w.g.num_players() - 1) as u8);
     let (t0, t1, vt) = (w.g.players[P0].team, w.g.players[P1].team, w.g.players[v].team);
-    assert!(w.g.teams[vt].vassal[t0]);
-    // Player 1: its capital, a second city, a tech the puppet lacks, a warrior in its capital and
-    // one in the field.
-    let second = w.g.player_init_city(P1, 30, 7, true, true);
-    w.g.city_set_population(second, 3);
-    let tech = d.techs.keys().find(|&x| !w.g.teams[t1].has_tech[x] && !w.g.teams[vt].has_tech[x]).unwrap();
+    let cities = w.g.players[v].cities.len();
+    let tech = w.g.d.techs.keys().find(|&x| w.g.d.techs[x].card.is_none() && !w.g.teams[t1].has_tech[x] && !w.g.teams[t0].has_tech[x]).unwrap();
     w.g.team_set_has_tech(t1, tech, true, Some(P1), false, false);
-    let warrior = d.t::<UnitType>("UNIT_WARRIOR");
-    let (cx, cy) = (w.g.cities[w.p1_capital].x, w.g.cities[w.p1_capital].y);
-    w.g.player_init_unit(P1, warrior, cx, cy, None, None);
-    let field = w.g.player_init_unit(P1, warrior, 20, 12, None, None);
-    let plots = [w.g.city_plot(w.p1_capital), w.g.city_plot(second)];
-    let puppet_units = w.g.players[v].units.len();
-    let puppet_cities = w.g.players[v].cities.len();
-    assert_eq!(w.g.player_capitulation_puppet(P1, t0), Some(v));
     let item = set_trade_item(TradeableItem::TRADE_SURRENDER, 0);
     w.g.implement_deal(P1, P0, &[item], &[], true);
-    assert!(!w.g.players[P1].alive, "eliminated");
-    assert_eq!(w.g.players[P1].absorbed_by, Some(v));
-    assert!(!w.g.team_is_alive(t1));
-    for plot in plots {
-        assert_eq!(w.g.cities[city_at(&w.g, plot)].owner, v);
-    }
-    assert_eq!(w.g.players[v].cities.len(), puppet_cities + 2);
-    assert_eq!(w.g.cities[city_at(&w.g, plots[0])].population, 5, "intact");
-    assert!(w.g.team_is_has_tech(vt, Some(tech)), "its techs");
-    assert!(w.g.players[v].units.len() > puppet_units, "the land units in its cities pass");
-    assert!(!w.g.units.contains(field) || w.g.units[field].death_delay, "the rest are lost");
-    assert!(!w.g.deals.ids().into_iter().any(|dl| w.g.deals[dl].first_player == P1 || w.g.deals[dl].second_player == P1), "no deal of it left");
-    assert!(w.g.teams[vt].vassal[t0], "the puppet stays the vassal");
-    for plot in plots {
-        assert_guards(&w.g, city_at(&w.g, plot), 100);
-    }
-    let short = w.g.player_get_civilization_short_description(v);
-    let name = w.g.player_get_name(v);
-    assert_eq!(last_message(&w.g, P0), format!("The {short} capitulate: their cities pass to {name} of the {short}, your vassal."));
-}
-
-/// The Wonders of an absorbed civilization come with the cities that house them, and are announced
-/// (the entity audit, F1847).
-#[test]
-fn a_capitulations_wonders_come_with_their_cities() {
-    let mut w = world(ConqueredCityChoice::FormVassal);
-    conquer(&mut w.g, P0, w.target);
-    let v = PlayerId((w.g.num_players() - 1) as u8);
-    let (t1, vt) = (w.g.players[P1].team, w.g.players[v].team);
-    let wonder = w.g.d.t::<TechType>("TECH_CARD_MOUNTAINEERING");
-    w.g.cities[w.p1_capital].wonder = Some(wonder);
-    w.g.team_sync_wonder(t1, wonder, Some(P1), "a stronghold", None);
-    assert!(w.g.teams[t1].has_tech[wonder] && !w.g.teams[vt].has_tech[wonder]);
-    let item = set_trade_item(TradeableItem::TRADE_SURRENDER, 0);
-    w.g.implement_deal(P1, P0, &[item], &[], true);
-    assert!(w.g.teams[vt].has_tech[wonder]);
-    assert!(w.g.log.entries.iter().any(|e| e.player == Some(v.0) && e.text.starts_with("Wonder gained with ")), "the puppet is told");
-}
-
-/// Without a puppet, a capitulation makes a vassal as before.
-#[test]
-fn a_capitulation_without_a_puppet_is_as_before() {
-    let mut w = world(ConqueredCityChoice::Keep);
-    let (t0, t1) = (w.g.players[P0].team, w.g.players[P1].team);
-    assert_eq!(w.g.player_capitulation_puppet(P1, t0), None);
-    let item = set_trade_item(TradeableItem::TRADE_SURRENDER, 0);
-    w.g.implement_deal(P1, P0, &[item], &[], true);
-    assert!(w.g.players[P1].alive);
-    assert!(w.g.teams[t1].vassal[t0]);
-    assert_eq!(w.g.players[P1].absorbed_by, None);
-    assert_eq!(w.g.cities[w.target].owner, P1);
-}
-
-#[test]
-fn save_and_load_keep_the_absorption() {
-    let mut w = world(ConqueredCityChoice::FormVassal);
-    conquer(&mut w.g, P0, w.target);
-    let v = PlayerId((w.g.num_players() - 1) as u8);
-    let item = set_trade_item(TradeableItem::TRADE_SURRENDER, 0);
-    w.g.implement_deal(P1, P0, &[item], &[], true);
-    let bytes = w.g.save();
-    let h = Game::load(w.g.d, &bytes).expect("loads");
-    assert_eq!(h.players[P1].absorbed_by, Some(v));
-    assert_eq!(h.players[v].cities.len(), w.g.players[v].cities.len());
+    assert!(w.g.players[P1].alive && w.g.teams[t1].vassal[t0]);
+    assert!(!w.g.player_is_dominion(P1) && w.g.player_is_dominion(v));
+    assert_eq!(w.g.cities[w.p1_capital].owner, P1);
+    assert_eq!(w.g.players[v].cities.len(), cities);
+    assert!(w.g.teams[t1].has_tech[tech] && !w.g.teams[t0].has_tech[tech] && !w.g.teams[vt].has_tech[tech], "its techs stay its own");
+    ffh_harness::check::check(&w.g);
 }
 
 /// The raid war (docs/RAIDS.md, 13.3): a vassal formed at a capture while its master is in a raid
@@ -451,21 +383,3 @@ fn a_vassal_formed_at_a_capture_joins_its_masters_raid_war_as_one() {
     ffh_harness::check::check(&w.g);
 }
 
-/// A civilization absorbed into a puppet (docs/VASSALS.md, 5.4) while in a raid war leaves no raid
-/// war state behind (docs/RAIDS.md, 13.8); the harness's invariants hold.
-#[test]
-fn a_civilization_absorbed_in_a_raid_war_leaves_no_raid_state() {
-    let mut w = world(ConqueredCityChoice::FormVassal);
-    conquer(&mut w.g, P0, w.target);
-    let (t0, t1, t2) = (w.g.players[P0].team, w.g.players[P1].team, w.g.players[P2].team);
-    w.g.team_declare_raid(t1, t2, false);
-    assert!(w.g.team_in_raid_war(t1, t2));
-    let item = set_trade_item(TradeableItem::TRADE_SURRENDER, 0);
-    w.g.implement_deal(P1, P0, &[item], &[], true);
-    assert!(!w.g.players[P1].alive, "absorbed");
-    for t in w.g.team_ids() {
-        assert!(!w.g.team_in_raid_war(t1, t) && !w.g.team_in_raid_war(t, t1));
-    }
-    let _ = t0;
-    ffh_harness::check::check(&w.g);
-}

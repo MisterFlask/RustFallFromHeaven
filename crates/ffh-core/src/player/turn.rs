@@ -19,7 +19,7 @@ use crate::utils::{get_land_plots_asset, get_land_plots_score, get_population_as
 use ffh_data::*;
 use crate::rng::Rng;
 
-/// Why a player cannot form a vassal of the cities it chose (`Game::player_form_vassal_refusal`,
+/// Why a player cannot form a Dominion of the cities it chose (`Game::player_form_vassal_refusal`,
 /// docs/VASSALS.md section 4), in the order the rule checks them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FormVassalRefusal {
@@ -1005,7 +1005,7 @@ impl Game {
 
     // ------------------------------------------------------------------ a vassal of one's own cities
 
-    /// Why player `p` cannot form a vassal of `cities` (docs/VASSALS.md, section 4), the first
+    /// Why player `p` cannot form a Dominion of `cities` (docs/VASSALS.md, section 4), the first
     /// check that fails, in this order; `None` when it can. `cities` are `p`'s, each once (the
     /// command checks that: anything else is an invalid command, not a refusal). This replaces
     /// FFH2's colonies (`CvPlayer::canSplitEmpire` / `canSplitArea`): no landmass condition, no
@@ -1111,18 +1111,17 @@ impl Game {
             let civ_name = d.text.name(&d.civilizations[civ].short_description_key).to_string();
             let leader_name = d.text.name(&d.leader_heads[leader].base.description).to_string();
             let n = cities.len();
-            self.log.msg(turn, Some(p), || format!("{name} forms a vassal of {n} cities: {leader_name} of the {civ_name} rules it"));
+            self.log.msg(turn, Some(p), || format!("{name} forms a Dominion of {n} cities: {leader_name} of the {civ_name} rules it"));
         }
 
-        let team = self.players[p].team;
-        Some(self.player_found_vassal(p, civ, leader, &chosen, team, p, true, "formed"))
+        Some(self.player_found_vassal(p, civ, leader, &chosen, p, true, "formed"))
     }
 
     /// The new vassal of `holder` made of `cities` (its own, each once), under `leader` of `civ`:
     /// what [`Self::player_form_vassal`] and a vassal formed at a capture (docs/VASSALS.md,
     /// sections 4 and 5) share. A new player slot (`Game::add_player`) played by `holder`'s
-    /// controller (an AI's) or the game's AI (a human's); `parent` `holder`; the techs of team
-    /// `techs_from` but its Wonders; `holder`'s vassal for the rest of the game; `holder`'s revealed map. Each city
+    /// controller (an AI's) or the game's AI (a human's); `parent` `holder`; `holder`'s Dominion
+    /// (`crate::dominion`: one tech tree) for the rest of the game; `holder`'s revealed map. Each city
     /// passes as a trade does, with `COLONY_NUM_FREE_DEFENDERS` conscripts; the culture of
     /// `culture_from` in it, on its plot and on the plots it works (`working_city`) becomes the
     /// new player's, and `culture_from`'s there becomes 0 (in the city too when `culture_from` is
@@ -1131,7 +1130,7 @@ impl Game {
     /// player at once (`unit_type_stays_with`). `tel_kind`: the telemetry key.
     /// Each city is a hand-over (docs/SIEGES.md): its guard squad passes on as it stood.
     #[allow(clippy::too_many_arguments)]
-    pub(crate) fn player_found_vassal(&mut self, holder: PlayerId, civ: CivilizationType, leader: LeaderHeadType, cities: &[CityId], techs_from: TeamId, culture_from: PlayerId, units_pass: bool, tel_kind: &'static str) -> PlayerId {
+    pub(crate) fn player_found_vassal(&mut self, holder: PlayerId, civ: CivilizationType, leader: LeaderHeadType, cities: &[CityId], culture_from: PlayerId, units_pass: bool, tel_kind: &'static str) -> PlayerId {
         let d = self.d;
         let p = holder;
         let chosen = cities;
@@ -1148,14 +1147,12 @@ impl Game {
 
         let team = self.players[p].team;
         let new_team = self.players[new_player].team;
-        for tech in d.techs.keys() {
-            // A stronghold's Wonder stays with its holder (docs/STRONGHOLD_WONDERS.md); a city of
-            // `cities` that houses one brings it (`team_sync_wonder`).
-            if self.team_is_has_tech(techs_from, Some(tech)) && d.techs[tech].card.is_none() {
-                self.team_set_has_tech(new_team, tech, true, Some(new_player), false, false);
-            }
-        }
+        // Its master's techs, but a stronghold's Wonder, which stays with its holder
+        // (docs/STRONGHOLD_WONDERS.md); a city of `cities` that houses one brings it
+        // (`team_sync_wonder`).
+        self.team_sync_dominion(team, new_team);
         self.team_assign_vassal(team, new_team, false);
+        self.team_make_dominion(team, new_team);
         self.tel_vassal_formed(p, new_player, chosen.len(), tel_kind);
 
         // The plots' culture that goes: the cities' own plots and the plots each works or would
