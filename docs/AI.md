@@ -3774,8 +3774,8 @@ goals, so while a hand-written beeline is open the economy's techs come before i
 worth at least its cost back in 30 turns in a city that builds it within 20, or 40 for the empire's
 first of a kind (`building_floor`), unless the estimate finds it harmful (a loss of more than a
 hammer a turn) or the player is human. Beside it, the content that needs an order of its own: the Illians' ritual chain in their two best cities (`civs/illians.rs`), the Balseraphs' Freak
-Shows (`civs/balseraphs.rs`), and the Sheaim's Elegy and the Elohim's Hallowing, once a game
-(`own::first_ritual`). A test keeps every own unit, building and ritual off the techs few games
+Shows (`civs/balseraphs.rs`), and the Sheaim's Elegy and the Elohim's Hallowing, at most one for each seal that
+starts to fail, when it will be done in time (`own::seal_ritual`). A test keeps every own unit, building and ritual off the techs few games
 reach (`own_content_needs_no_late_tech`). What the games showed, on the 47 seeds of
 the audit that asked for this (six civilizations, to a decision, ending around turn 219): the mean
 share of a civilization's games in which one of its own units, buildings, or rituals appears rose
@@ -5125,11 +5125,11 @@ Quick and scale with the speed.
 | `BuildLifeboat` | 40 to 70 by how early `victory::prep_races` has one ready, +15 once begun | the planner starts at three quarters of its start turn and prefers it |
 | `SeizeLifeboat` | everyone, 30 to 45 by power | from 40 turns before the counter reaches 100 the army target is half again as large and research goes to the best attacker in reach |
 | `Doom` | 100 for those who win only the demonic way; an evil civilization with the Ashen Veil in reach 38, less for power, +8 with the Veil as its state religion | the Ashen Veil, then Hyborem's Contract; the demonic side spares each other |
-| `HoldBack`, `Outlast` | 75: the Elohim, and the highest score beside them, when `counter_at_limit` is under 100 | no lifeboat of their own (+20 each), peace with each other; the Elohim repeat their Hallowing |
 
 With the counter switched off (`GAMEOPTION_NO_GLOBAL_COUNTER`) Armageddon never comes: nobody takes
 `SeizeLifeboat`, `Doom`, or `BuildLifeboat`, the demonic side has the other routes too and no
-partners in doom, and `counter_at_limit` is the counter as it stands.
+partners in doom. (`HoldBack` and `Outlast`, the routes to the turn limit, went on 2027-01-02: no game ever chose them, and
+on the clock alone the counter reaches 100 first.)
 
 **Religion.** What a religion gives its followers, and the leader's liking for it, are counted by
 "The state religion"; the route adds its part (`faith_bias`, 100 points, a leader's strongest
@@ -5229,10 +5229,8 @@ game and its cultural victory, kept as history.
 demonic side alone, not a vassal), in a game whose counter can rise, whose team has no lifeboat
 site yet (one is enough: every further one is another city the others come for).
 
-**By when.** The counter reaches 100 in about a third of the doom clock's turns
-(`turns_to_100_likely`: 24 Quick games, every twentieth turn from 140 to 220, the turns it really
-took were 0.26 to 0.36 of the clock's at the median, 0.08 to 0.25 at the tenth percentile; from
-turn 60 to 100, 0.44 to 0.49; the same on 23 seeds not used to choose it). It was half until 2026-12-22, while the clock ran twice as fast. A
+**By when.** The counter reaches 100 when the doom clock says, as nothing else moves it since 2027-01-02
+(`turns_to_100`; until then the AI counted on a third of the clock's turns). A
 lifeboat wonder may be finished during the timer too, so it has those turns and the timer's,
 less 5 (`prep_turns`, `PREP_MARGIN`); the most cultured city is locked at 100.
 
@@ -5265,9 +5263,8 @@ less 5 (`prep_turns`, `PREP_MARGIN`); the most cultured city is locked at 100.
   asked: at today's rates alone two bidders took turns, each giving up as the other raised its
   slider and coming back as it eased. The estimate moves with the slider itself, so a bid under way (the slider
   set, or a city turning production to culture) is kept down to four fifths of the mark and eases its
-  slider only when the lesser effort is a tenth above it. It is due when we count on the counter
-  reaching 100 (`turns_to_100_likely`), but compared with the other goals by the doom clock's whole
-  count (`order_eta`), so that it does not take the plan from a Tower that stands a little later.
+  slider only when the lesser effort is a tenth above it. It is due when the counter
+  reaches 100 (`turns_to_100`).
 - *Domination*: land at 78% - 2 per civ team ever alive (66% with 6 civs) and people 25 points
   above the runner-up's share; once we hold half the land needed, the cities still to take at
   30 turns each; off once the counter is at 100. *Conquest*: when our power is twice all the

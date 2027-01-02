@@ -2440,20 +2440,20 @@ feast in a small city or in your best producer.
 ### Peace (`SPELL_PEACE`)
 *Hero spell · Corlindale (Elohim) · while at war with a civilization · the caster dies · AI weight 0*
 
-**What it does.** The player makes peace with every civilization it is at war with (not the barbarians, nor a crusade's Host, which makes none), and the Armageddon counter falls by 10. Corlindale dies. It needs one war it can end, and is not possible under Permanent War or Peace. Under Always War it does not end a war between a human (or a human's vassal) and an AI, which would be declared again at once.
+**What it does.** The player makes peace with every civilization it is at war with (not the barbarians, nor a crusade's Host, which makes none). Corlindale dies. It needs one war it can end, and is not possible under Permanent War or Peace. Under Always War it does not end a war between a human (or a human's vassal) and an AI, which would be declared again at once.
 
-**Playing it well.** An emergency exit from a war you are losing on several fronts, and a way to push back Armageddon. It costs a 300-hammer hero, so use it when the war would cost more. A lost war ended this way still leaves the enemy free to declare again later.
+**Playing it well.** An emergency exit from a war you are losing on several fronts. It costs a 300-hammer hero, so use it when the war would cost more. A lost war ended this way still leaves the enemy free to declare again later.
 
-**AI: Directed.** `casting::corlindales_peace`: cast at the end of the turn when the AI is losing a war (`diplomacy::losing_war`: the enemy hits harder and is stronger) to a civilization with a way to its cities by land, and wants peace in every war the cast would end (`diplomacy::want_peace`). A war that only drags on is left to diplomacy. The Armageddon counter is not weighed.
+**AI: Directed.** `casting::corlindales_peace`: cast at the end of the turn when the AI is losing a war (`diplomacy::losing_war`: the enemy hits harder and is stronger) to a civilization with a way to its cities by land, and wants peace in every war the cast would end (`diplomacy::want_peace`). A war that only drags on is left to diplomacy.
 
 ### Peace (`SPELL_PEACE_SEVEN_PINES`)
 *Improvement spell · any unit on the Seven Pines, in our borders · while at war with a civilization · once · AI weight 0*
 
-**What it does.** As Peace (`SPELL_PEACE`), with the same conditions: peace with every civilization we are at war with, but the Armageddon counter stays as it is (FFH2 halves it). The caster survives, and the Seven Pines lose this power after one cast.
+**What it does.** As Peace (`SPELL_PEACE`), with the same conditions: peace with every civilization we are at war with. The caster survives, and the Seven Pines lose this power after one cast.
 
-**Playing it well.** If the Seven Pines lie in your land, keep a unit there and use it when a war turns bad, or to slow Armageddon.
+**Playing it well.** If the Seven Pines lie in your land, keep a unit there and use it when a war turns bad.
 
-**AI: Incidental.** A unit of ours that ends the turn on the Seven Pines casts it when the AI wants peace in every war the cast would end (`casting::seven_pines_peace`, `diplomacy::want_peace`). Nothing sends a unit there, and the Armageddon counter is not weighed.
+**AI: Incidental.** A unit of ours that ends the turn on the Seven Pines casts it when the AI wants peace in every war the cast would end (`casting::seven_pines_peace`, `diplomacy::want_peace`). Nothing sends a unit there.
 
 ### Pillar of Fire (`SPELL_PILLAR_OF_FIRE`)
 *Hero spell · Chalid Astrakein (Empyrean hero) · range 2 · AI weight 0*

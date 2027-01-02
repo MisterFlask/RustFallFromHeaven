@@ -146,29 +146,18 @@ pub fn start_turn(g: &Game) -> i32 {
 /// A lifeboat wonder must stand this many turns before the timer runs out.
 const PREP_MARGIN: i32 = 5;
 
-/// Turns until the counter reaches 100 by the doom clock alone: an upper bound, since cards,
-/// rituals and wonders raise it too. 0 once it has.
+/// Turns until the counter reaches 100: the doom clock's, as nothing else moves it. 0 once it has.
 pub fn turns_to_100(g: &Game) -> i32 {
     if g.armageddon_began() {
         return 0;
     }
-    let limit = g.global_counter_limit.max(1) as i64;
-    ((limit - g.global_counter as i64).max(0) * g.doom_clock_turns() as i64 / limit) as i32
+    g.doom_turns_until(ffh_core::armageddon::ARMAGEDDON_COUNTER)
 }
 
-/// Turns we count on before the counter reaches 100: a third of the clock's (24 Quick games,
-/// every twentieth turn from 140 to 220: the turns it really took were 0.26 to 0.36 of the
-/// clock's at the median, 0.44 to 0.49 from turn 60 to 100). It was half while the clock ran twice
-/// as fast (0.50 to 0.64); counted too long, a culture bid finds itself short at 100.
-/// Checked again once most other sources were cut (2027-01-02, docs/COUNTER_SOURCES.md): 0.24 to 0.49.
-pub fn turns_to_100_likely(g: &Game) -> i32 {
-    turns_to_100(g) / 3
-}
-
-/// Turns left to finish a lifeboat wonder: the timer's once it runs, else the turns we count on
+/// Turns left to finish a lifeboat wonder: the timer's once it runs, else the turns
 /// before 100 and the whole timer (a wonder finished during the timer is a lifeboat at once).
 pub fn prep_turns(g: &Game) -> i32 {
-    g.armageddon_turns_left().unwrap_or_else(|| turns_to_100_likely(g) + g.armageddon_timer_turns())
+    g.armageddon_turns_left().unwrap_or_else(|| turns_to_100(g) + g.armageddon_timer_turns())
 }
 
 /// Does `p`'s team have a lifeboat of its own already: a city of the team with a lifeboat
@@ -193,8 +182,6 @@ pub fn can_prepare(g: &Game, p: PlayerId) -> bool {
         && g.player_sides(p).mortal
         && !g.team_is_a_vassal(pl.team)
         && !has_lifeboat(g, p)
-        // (Each raises the counter by 20, which the turn limit's winners hold down.)
-        && (g.armageddon_began() || !matches!(crate::grand_plan::route(g, p), Route::HoldBack | Route::Outlast))
 }
 
 // ----------------------------------------------------------------------------
@@ -504,7 +491,8 @@ fn culture_in(g: &Game, c: CityId, turns: i64, from: i64, slider: i32, process: 
 /// Our bid for the culture lifeboat, if one of our cities can be the most cultured in the world
 /// (a tenth above the best city of any other team that can hold it, at its rate of today; above what it reaches with
 /// the culture slider at its most, where its owner may bid too) and Influential when the counter
-/// reaches 100 ([`turns_to_100_likely`]): the city, and the least effort that is enough in three
+/// reaches 100 ([`turns_to_100`]; not looked at before the last third of the doom clock, as no
+/// estimate of every rival's culture holds longer): the city, and the least effort that is enough in three
 /// quarters of those turns against the rivals' rates of today -- none, then building for culture,
 /// then the culture slider's steps -- else everything; production turned to culture and the slider
 /// count from the turn their technology (Drama) is known, researched first. The estimate moves with
@@ -519,7 +507,10 @@ pub fn culture_bid(g: &Game, p: PlayerId) -> Option<CultureBid> {
     }
     let s = statics(g.d);
     let floor = g.culture_threshold(s.lifeboat_level?) as i64 * 100;
-    let turns = turns_to_100_likely(g).max(1) as i64;
+    let turns = turns_to_100(g).max(1) as i64;
+    if turns * 3 > g.doom_clock_turns() as i64 {
+        return None;
+    }
     let team = g.players[p].team;
     let culture = CommerceType::COMMERCE_CULTURE;
     // The best of the rivals' cities at its rate of today, and at the most its owner can give it: one
@@ -743,7 +734,7 @@ pub fn races(g: &Game, p: PlayerId) -> Vec<Race> {
 /// when it prepares none, [`can_prepare`]): the Tower of Mastery and the final Altar when they
 /// can stand [`PREP_MARGIN`] turns before the end ([`prep_turns`]; a Tower begun,
 /// [`tower_begun`], with half again as long), the culture lifeboat when a city of ours can be
-/// the one ([`culture_bid`]; due when we count on the counter reaching 100).
+/// the one ([`culture_bid`]; due when the counter reaches 100).
 pub fn prep_races(g: &Game, p: PlayerId) -> Vec<Race> {
     let mut out = Vec::new();
     if !can_prepare(g, p) {
@@ -758,16 +749,9 @@ pub fn prep_races(g: &Game, p: PlayerId) -> Vec<Race> {
         }
     }
     if culture_bid(g, p).is_some() {
-        out.push(Race { goal: Goal::Culture, eta: turns_to_100_likely(g) });
+        out.push(Race { goal: Goal::Culture, eta: turns_to_100(g) });
     }
     out
-}
-
-/// What the goals are compared by, nearest first: the estimate, but for the culture lifeboat the doom
-/// clock's whole count. Its bid stands or falls with an estimate of every rival's culture, and no
-/// bid takes the plan (and the research) from a Tower under way that stands a little after 100.
-fn order_eta(g: &Game, r: &Race) -> i32 {
-    if r.goal == Goal::Culture { turns_to_100(g) } else { r.eta }
 }
 
 /// The victory `p` is nearest to (fewest turns, ties by goal order).
@@ -845,7 +829,7 @@ pub fn plan_ours(g: &Game, p: PlayerId) -> Plan {
         Route::BuildLifeboat => conquest(r),
         _ => false,
     };
-    let ours = races(g, p).into_iter().filter(|r| r.eta <= left).chain(prep_races(g, p)).min_by_key(|r| (off_route(r), order_eta(g, r), r.goal));
+    let ours = races(g, p).into_iter().filter(|r| r.eta <= left).chain(prep_races(g, p)).min_by_key(|r| (off_route(r), r.eta, r.goal));
     Plan { ours, rival: None }
 }
 
@@ -870,7 +854,7 @@ pub fn plan(g: &Game, p: PlayerId) -> Plan {
             continue;
         }
         let Some(r) = best_race(g, q) else { continue };
-        if r.eta > horizon || r.eta > left || ours.is_some_and(|o| order_eta(g, &o) <= r.eta) {
+        if r.eta > horizon || r.eta > left || ours.is_some_and(|o| o.eta <= r.eta) {
             continue;
         }
         if rival.map_or(true, |(rq, rr)| (r.eta, q) < (rr.eta, rq)) {

@@ -20,10 +20,6 @@ pub enum Route {
     SeizeLifeboat,
     /// The demonic victory: no mortal holds a lifeboat at the end.
     Doom,
-    /// The Elohim's: the turn limit before the counter reaches 100.
-    HoldBack,
-    /// The same end for the highest score beside them.
-    Outlast,
 }
 
 /// What a player is doing now.

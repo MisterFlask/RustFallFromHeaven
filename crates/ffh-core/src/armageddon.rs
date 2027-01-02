@@ -1,8 +1,8 @@
 //! The Armageddon ending and the lifeboats (docs/ARMAGEDDON_ENDING.md; not in FFH2).
 //!
 //! - **Before the counter reaches 100:** conquest and domination win as before. The
-//!   Tower of Mastery and the final Altar of the Luonnotar win nothing: completing one adds
-//!   [`LIFEBOAT_COUNTER`] to the counter and makes its city a lifeboat site. Hyborem and
+//!   Tower of Mastery and the final Altar of the Luonnotar win nothing: completing one
+//!   makes its city a lifeboat site. Hyborem and
 //!   the Infernals arrive at [`HYBOREM_COUNTER`], and nothing else brings them before 100.
 //! - **At 100** the counter stops, and the Armageddon events decide (docs/ARMAGEDDON_EVENTS.md,
 //!   `deck/doom.rs`): with enough of them cleansed the final event starts, and Armageddon is averted
@@ -14,8 +14,9 @@
 //! - **The Endless Winter** ([`Winter`]): the Illians' own ending, from the ritual Ascension on, with a clock
 //!   of its own.
 //! - **The end** ([`Game::armageddon_test_victory`]): when the Endless Winter's clock runs out, its
-//!   holder alone ([`Game::winter_holder`]). When Armageddon is averted, or at the turn limit with the
-//!   counter below 100, the Elohim and the highest score beside them ([`Game::averted_winners`]).
+//!   holder alone ([`Game::winter_holder`]). When Armageddon is averted, the Elohim and the highest
+//!   score beside them ([`Game::averted_winners`]). At a turn limit with the counter below 100 (only the
+//!   options bring one), the highest score ([`Game::limit_winners`]).
 //!   When the timer runs out, the mortal victory to every team that holds a lifeboat; if none does,
 //!   the demonic victory to the demonic side.
 //!
@@ -34,8 +35,6 @@ pub const WINTER_DIVISOR: i32 = 2;
 pub const ARMAGEDDON_COUNTER: i32 = 100;
 /// The counter at which Hyborem and the Infernals arrive.
 pub const HYBOREM_COUNTER: i32 = 25;
-/// The counter points completing a lifeboat wonder, or the Ascension, adds.
-pub const LIFEBOAT_COUNTER: i32 = 20;
 /// A lifeboat wonder completed with less than this percent of the timer's length left puts the timer back up to it (30 turns at Normal, 20 at Quick): the others have that
 /// long to answer.
 pub const RESPITE_PERCENT: i32 = 30;
@@ -331,22 +330,20 @@ impl Game {
         !self.armageddon.bridges.is_empty() && self.armageddon.bridges.binary_search(&p).is_ok()
     }
 
-    /// A lifeboat wonder (`BuildingInfo::lifeboat`) was completed in city `c`: the counter rises
-    /// by [`LIFEBOAT_COUNTER`] and the city's plot is a lifeboat site.
+    /// A lifeboat wonder (`BuildingInfo::lifeboat`) was completed in city `c`: the city's plot
+    /// is a lifeboat site.
     pub fn armageddon_building_built(&mut self, c: CityId, building: BuildingType) {
         if !self.d.buildings[building].lifeboat {
             return;
         }
         let plot = self.city_plot(c);
         self.armageddon.lifeboats.push(Lifeboat { kind: LifeboatKind::Wonder, building: Some(building), plot, razed: false });
-        let change = world::counter_change_for_points(self, LIFEBOAT_COUNTER);
-        self.change_global_counter(change);
         let turn = self.game_turn();
         let name = self.cities[c].name.clone();
         let wonder = self.d.text.name(&self.d.buildings[building].base.description).to_string();
         let at = (self.cities[c].x, self.cities[c].y);
         self.log.msg_to_at(turn, Audience::Everyone, at, LogMark::Event, || {
-            format!("{wonder} is complete in {name}: the Armageddon counter rises by {LIFEBOAT_COUNTER}, and {name} is a lifeboat if Armageddon comes.")
+            format!("{wonder} is complete in {name}: {name} is a lifeboat if Armageddon comes.")
         });
         self.armageddon_respite(self.cities[c].owner, building, plot);
     }
@@ -374,12 +371,10 @@ impl Game {
 
     // ------------------------------------------------------------------ the Endless Winter
 
-    /// Auric has ascended in the city on `plot`: the counter rises by [`LIFEBOAT_COUNTER`], the
-    /// Endless Winter begins, and everyone learns of it and sees where the city is.
+    /// Auric has ascended in the city on `plot`: the Endless Winter begins, and everyone learns
+    /// of it and sees where the city is.
     pub(crate) fn armageddon_auric_ascended(&mut self, auric: UnitId, plot: PlotIdx) {
         self.armageddon.winter = Some(Winter { auric, plot, ends: self.game_turn() + self.winter_turns(), over: false });
-        let change = world::counter_change_for_points(self, LIFEBOAT_COUNTER);
-        self.change_global_counter(change);
         for t in self.team_ids().collect::<Vec<_>>() {
             if self.team_is_alive(t) {
                 self.plot_set_revealed(plot, t, true, false, None, true);
@@ -391,7 +386,7 @@ impl Game {
         let who = self.player_get_name(owner);
         let turns = self.winter_turns();
         self.log.msg_to_at(turn, Audience::Everyone, self.map.xy(plot), LogMark::Event, || {
-            format!("Auric ascends in {city}: the Armageddon counter rises by {LIFEBOAT_COUNTER}, and the Endless Winter begins. If Auric Ascended is alive and {who} holds {city} in {turns} turns, {who} alone wins.")
+            format!("Auric ascends in {city}: the Endless Winter begins. If Auric Ascended is alive and {who} holds {city} in {turns} turns, {who} alone wins.")
         });
     }
 
@@ -940,14 +935,27 @@ impl Game {
         self.civ_team_ids().filter(|&t| self.team_can_win(t) && !self.team_is_crusade_host(t) && self.team_sides(t).demonic).collect()
     }
 
-    /// The teams that win when Armageddon is averted, or when the turn limit comes before it, in team
-    /// order: the Elohim's, and the highest score's among the others (every team tied for it). Never
+    /// The teams that win when Armageddon is averted, in team order: the Elohim's, and the
+    /// highest score's among the others (every team tied for it). Never
     /// a crusade's Host, nor a team that can win the demonic way only.
     pub fn averted_winners(&self) -> Vec<TeamId> {
-        let can: Vec<TeamId> = self.civ_team_ids().filter(|&t| self.team_can_win(t) && !self.team_is_crusade_host(t) && self.team_sides(t).mortal).collect();
+        let can = self.mortal_teams();
         let is_elohim = |t: TeamId| self.civ_player_ids().any(|p| self.players[p].alive && self.players[p].team == t && self.player_is_elohim(p));
         let best = can.iter().filter(|&&t| !is_elohim(t)).map(|&t| self.team_score[t]).max();
         can.into_iter().filter(|&t| is_elohim(t) || Some(self.team_score[t]) == best).collect()
+    }
+
+    /// The teams that win at a turn limit that comes before Armageddon: the highest score of those
+    /// that can win the mortal way (every team tied for it).
+    pub fn limit_winners(&self) -> Vec<TeamId> {
+        let can = self.mortal_teams();
+        let best = can.iter().map(|&t| self.team_score[t]).max();
+        can.into_iter().filter(|&t| Some(self.team_score[t]) == best).collect()
+    }
+
+    /// The teams that can win the mortal way, in team order, never a crusade's Host.
+    fn mortal_teams(&self) -> Vec<TeamId> {
+        self.civ_team_ids().filter(|&t| self.team_can_win(t) && !self.team_is_crusade_host(t) && self.team_sides(t).mortal).collect()
     }
 
     /// The unit of Carcosa's garrison: the best defender among the ordinary land units a living
@@ -1018,7 +1026,7 @@ impl Game {
         }
         if !self.armageddon.reached && self.max_turns() > 0 && self.elapsed_game_turns >= self.max_turns() {
             if let Some(v) = self.ending_victory(|i| i.end_score) {
-                let winners = self.averted_winners();
+                let winners = self.limit_winners();
                 self.set_winners(winners, v);
             }
         }

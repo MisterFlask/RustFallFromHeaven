@@ -20,6 +20,9 @@ pub fn planar_gate(dir: &Path) -> Result<Json, String> {
     for b in ["BUILDING_PLANAR_GATE", "BUILDING_MAGE_GUILD", "BUILDING_GROVE"] {
         g.city_set_num_real_building(c, d.t(b), 1);
     }
+    // The Elegy of the Sheaim, for the failing seal below.
+    let team = g.players[h].team;
+    g.team_set_has_tech(team, d.t("TECH_WAY_OF_THE_WICKED"), true, Some(h), false, false);
     g.player_set_gate_creature(h, c, d.t("UNIT_MANTICORE")).map_err(|e| format!("{e:?}"))?;
     g.cities[c].planar_gate.charge = 170;
     let (x, y) = (g.cities[c].x, g.cities[c].y);
@@ -34,7 +37,6 @@ pub fn planar_gate(dir: &Path) -> Result<Json, String> {
     });
     let wild = wild.ok_or("no tile for the wild gate")?;
     let (wx, wy) = g.map.xy(wild);
-    let team = g.players[h].team;
     g.plot_set_revealed(wild, team, true, false, None, false);
     let guard = g.player_init_unit(h, d.t("UNIT_CHAOS_MARAUDER"), wx, wy, None, None);
     g.wild_gates.push(WildGate { kind: WildGateKind::Seal, plot: wild, owner: h, charge: 30, units: vec![guard] });

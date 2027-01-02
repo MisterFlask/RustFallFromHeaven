@@ -171,8 +171,8 @@ Heroic Gesture 2, Great Mediator 2 (`ffh/random_events_b.rs`: `do_heroic_gesture
 - `cannotResearch` (religion techs the leader dislikes; Stirrups for the Clan and the Luchuirp),
   `cannotTrain` (scout, demagog, settler, worker and adept caps, no Warriors once better units are
   trainable, no Airship or Lightbringer, early caps on some units, no Privateers once two teams
-  have Optics and Iron Working), `cannotConstruct` (no Mercurian Gate for evil AIs, Prophecy of
-  Ragnarok only for evil AIs), `cannotCreate` (never Purge the Unfaithful, no Samhain under 4
+  have Optics and Iron Working), `cannotConstruct` (no Mercurian Gate for evil AIs; the Prophecy of
+  Ragnarok, only for evil AIs, is gone), `cannotCreate` (never Purge the Unfaithful, no Samhain under 4
   cities, no projects early or in weak cities): not applied anywhere, but that `ffh-ai` upgrades no
   Frigate to an Airship (`units::upkeep`). For the religion techs,
   `ffh-ai` counts no founding for a religion the leader refuses (`empire::refuses_religion`), but may

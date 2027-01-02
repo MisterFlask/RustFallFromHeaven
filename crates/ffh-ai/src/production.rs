@@ -2575,12 +2575,12 @@ pub fn building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> i32 
 /// hammers: 6 a hammer up to 15, as a second free promotion counts, for the share of the city's units
 /// whose unit combat may have it; 3 for one that helps against some unit combats only (the Demons'
 /// Altar's Scourge). Nothing for what the cards price (an element: `cards_battle_arms`; Blessed and
-/// Demon Slaying: `cards_battle_more`) and for the Prophecy Mark, which only moves the counter.
+/// Demon Slaying: `cards_battle_more`).
 fn free_promotion_points(g: &Game, c: CityId, info: &BuildingInfo, prod: i32) -> i32 {
     let d = g.d;
     let Some(pr) = info.free_promotion.filter(|_| prod > 0) else { return 0 };
     let promo = &d.promotions[pr];
-    if promo.attack_damage_type.is_some() || crate::cards_battle_more::slays(d, pr) || promo.modify_global_counter != 0 {
+    if promo.attack_damage_type.is_some() || crate::cards_battle_more::slays(d, pr) {
         return 0;
     }
     let weight = if promo.unit_combat_modifier_percent.iter().any(|&m| m != 0) { 3 } else { 6 };
@@ -3564,7 +3564,7 @@ mod tests {
 
     /// The promotion a building gives the units trained there counts by the hammers, for the units
     /// that may have it: Sentry in full for Warriors, Scourge at half, none for casters. What the
-    /// cards price (the Altar's Blessed) and the Prophecy Mark are not counted here.
+    /// cards price (the Altar's Blessed) is not counted here.
     #[test]
     fn a_buildings_free_promotion_counts_for_the_units_that_take_it() {
         let (mut g, c, _) = two_busy_cities();
@@ -3583,7 +3583,6 @@ mod tests {
         assert_eq!(points(&g, "BUILDING_WAYFARERS_CAIRN"), 6 * 15);
         assert_eq!(points(&g, "BUILDING_DEMONS_ALTAR"), 3 * 15);
         assert_eq!(points(&g, "BUILDING_ALTAR_OF_THE_LUONNOTAR_FINAL"), 0, "cards_battle_more prices it");
-        assert_eq!(points(&g, "BUILDING_PROPHECY_OF_RAGNAROK"), 0);
         assert_eq!(points(&g, "BUILDING_SECOND_SKY"), 0, "for scouts only");
         g.unit_kill(warrior, false, None);
         g.player_init_unit(p, d.t("UNIT_ADEPT"), 6, 5, None, None);

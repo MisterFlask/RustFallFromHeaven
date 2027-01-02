@@ -2662,25 +2662,6 @@
     "equipment": true
   },
   {
-    "type": "PROMOTION_PROPHECY_MARK",
-    "description": "TXT_KEY_PROMOTION_PROPHECY_MARK",
-    "help": "TXT_KEY_PROMOTION_PROPHECY_MARK_PEDIA",
-    "tech_prereq": "TECH_NEVER",
-    "unit_combats": {
-      "UNITCOMBAT_ADEPT": true,
-      "UNITCOMBAT_ANIMAL": true,
-      "UNITCOMBAT_ARCHER": true,
-      "UNITCOMBAT_BEAST": true,
-      "UNITCOMBAT_DISCIPLE": true,
-      "UNITCOMBAT_MELEE": true,
-      "UNITCOMBAT_MOUNTED": true,
-      "UNITCOMBAT_RECON": true
-    },
-    "button": "Art/Interface/Buttons/Promotions/ProphecyMark.dds",
-    "min_level": -1,
-    "modify_global_counter": 1
-  },
-  {
     "type": "PROMOTION_PUPPET",
     "stat_changes": {"attack": {"percent": -20}, "defense": {"percent": -20}, "magic": {"percent": -10}, "magic_defense": {"percent": -20}},
     "description": "TXT_KEY_PROMOTION_PUPPET",

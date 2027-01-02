@@ -341,8 +341,8 @@ fn projects() {
 
     let elegy = pj("PROJECT_ELEGY_OF_THE_SHEAIM");
     assert_eq!(elegy.max_global_instances, -1);
-    assert_eq!(elegy.modify_global_counter, 5);
-    assert_eq!(pj("PROJECT_HALLOWING_OF_THE_ELOHIM").modify_global_counter, -5);
+    assert_eq!(elegy.seal_turns, -10);
+    assert_eq!(pj("PROJECT_HALLOWING_OF_THE_ELOHIM").seal_turns, 10);
 
     assert!(d().projects.iter().all(|p| p.projects_needed.len() == d().projects.len()
         && p.victory_threshold.len() == d().victories.len()

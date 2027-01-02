@@ -1,5 +1,5 @@
-//! Elohim: FfH's research beeline (`tech_goals`), and the Hallowing of the Elohim (the Armageddon
-//! counter falls by 5) once a game (`own::first_ritual`). Corlindale (a hero of strength 0, Channeling III) is
+//! Elohim: FfH's research beeline (`tech_goals`), and the Hallowing of the Elohim (a
+//! failing seal breaks later), one for each seal (`own::seal_ritual`). Corlindale (a hero of strength 0, Channeling III) is
 //! trained as a hero and moves as a caster (`production::role_ok`, `units::role_of`); before, no
 //! Elohim trained him.
 //!
@@ -24,6 +24,6 @@ impl CivPlay for Elohim {
     }
 
     fn production(&self, _ai: &Ai, g: &Game, c: CityId, _threat: i32) -> Option<Choice> {
-        super::own::first_ritual(g, c, "PROJECT_HALLOWING_OF_THE_ELOHIM")
+        super::own::seal_ritual(g, c, "PROJECT_HALLOWING_OF_THE_ELOHIM")
     }
 }

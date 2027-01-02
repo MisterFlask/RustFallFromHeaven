@@ -1418,8 +1418,7 @@ through a spell (Spells section) or a death hook (U5).
   `PROMOTION_DRAGONS_HORDE`, `PROMOTION_HEALING_SALVE` (Healing Salve spell),
   `PROMOTION_INFERNAL_GRIMOIRE`, `PROMOTION_PIECES_OF_BARNAXUS`, `PROMOTION_POTION_OF_INVISIBILITY`,
   `PROMOTION_POTION_OF_RESTORATION`, `PROMOTION_SYLIVENS_PERFECT_LYRE`, `PROMOTION_SPELLSTAFF`.
-- **Markers, spell gates and map effects (9):** `PROMOTION_CENTAUR` (race; Sprint),
+- **Markers, spell gates and map effects (8):** `PROMOTION_CENTAUR` (race; Sprint),
   `PROMOTION_DIVINE` (divine spells), `PROMOTION_INQUISITOR` (Inquisition), `PROMOTION_MUTATED` (one
-  Mutation per unit), `PROMOTION_PROPHECY_MARK` (+1 Armageddon counter while held),
-  `PROMOTION_RECRUITER` (Recruit), `PROMOTION_SPIRIT_GUIDE` (hands half its XP on when it dies, U5),
+  Mutation per unit), `PROMOTION_RECRUITER` (Recruit), `PROMOTION_SPIRIT_GUIDE` (hands half its XP on when it dies, U5),
   `PROMOTION_STEALTH` (the Hide ability), `PROMOTION_WEREWOLF` (marker).

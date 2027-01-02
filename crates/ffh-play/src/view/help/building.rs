@@ -597,7 +597,7 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
     }
     // The Armageddon ending (docs/ARMAGEDDON_ENDING.md): the rule is the keyword's reminder.
     if *lifeboat {
-        add(&mut h, "TXT_KEY_BUILDING_LIFEBOAT", &[Arg::N(ffh_core::armageddon::LIFEBOAT_COUNTER)]);
+        add(&mut h, "TXT_KEY_BUILDING_LIFEBOAT", &[]);
     }
     if *doom_sight > 0 {
         h.push_str(NEWLINE);

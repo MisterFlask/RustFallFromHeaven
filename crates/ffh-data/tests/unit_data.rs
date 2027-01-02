@@ -58,10 +58,10 @@ fn table_sizes() {
     // "Summons"), and this game's PROMOTION_WOUNDED (a hero's Wounds, docs/PORTING.md), and the
     // three caravan guards (docs/TRADE.md), the Doviello's Pack-Hardened, the Illians'
     // Winter's Wrath, the Adventurer's Mettle, and the
-    // Goblin race (docs/PORTING.md); less Keen Sight and Precision.
+    // Goblin race (docs/PORTING.md); less Keen Sight, Precision and the Prophecy Mark.
     // Two career choices, the seven fixed roles, 18 primary/secondary sphere pairs and eight Chaos II mutations.
     assert_eq!(d.training_promotions.len(), 15 + 7 + 15 + 2 * 18 + 66);
-    assert_eq!(own(d.promotions.len(), "promotions"), 266 + d.training_promotions.len());
+    assert_eq!(own(d.promotions.len(), "promotions"), 265 + d.training_promotions.len());
     // 267 and this game's SPELL_FIREBALL_BARGE, 40 sphere spells in battle and Wonder's 10
     // outcomes (docs/ENGAGEMENTS.md, "Battle spells").
     // (Less Mother Lode, River of Blood, Wild Hunt, Gifts of Nantosuelta and Arcane Lacuna, and

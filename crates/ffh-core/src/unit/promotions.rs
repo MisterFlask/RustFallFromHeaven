@@ -1927,7 +1927,6 @@ impl Game {
             self.unit_change_twincast(u, flag(info.twincast));
             self.unit_change_water_walking(u, flag(info.water_walking));
             self.unit_change_work_rate_modify(u, info.work_rate_modify * change);
-            self.change_global_counter(info.modify_global_counter * change);
             if info.combat_limit != 0 {
                 self.unit_calc_combat_limit(u);
             }

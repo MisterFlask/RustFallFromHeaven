@@ -112,16 +112,20 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
-- **Few things beside the clock move the Armageddon counter** (2027-01-02; the owner is considering stripping out most
-  things that alter it, since Armageddon is averted by restoring seals; the sizes and the measurements are in
-  docs/COUNTER_SOURCES.md). Gone: the changes by founding and spreading the Ashen Veil and the Octopus Overlords, their shrines
-  and the Pillar of Chains, razed cities (`RAZE_COST_*`), the deaths of good and evil civilizations, eleven heroes and demons (Basium, the Beast of
-  Agares, Eidolon, Hyborem, Mardero, Meshabber, Rosier, Sariel, Sphener, Valin, Wrath), the Republic of Ash's arrival and the holy
-  cities it purges or razes, the War item's kills, Rob Graveyard, Sanctify, a destroyed Necrototem, Purge the Unfaithful, Agares's Well, and the random
-  events (already in no game). Everything else these do is as it was. A saved game keeps the
-  points its living heroes and standing wonders had added. Left for the owner's ruling: the Tower of Mastery, the final Altar and Ascension
-  (+20 each), the Prophecy of Ragnarok, the Elegy, the Hallowing, and Corlindale's Peace. AI games reach 100 at turn 335 at
-  Normal at the median (285 before) and 229 at Quick (191).
+- **Only the doom clock moves the Armageddon counter** (the owner's decision, 2027-01-02; save format 137; the sizes, the
+  measurements and the details are in docs/COUNTER_SOURCES.md). It reaches 100 at turn 600 at Normal and 402 at Quick, where AI
+  games reached it at 285 and 191.
+  - *Gone with no replacement:* the changes by founding and spreading the Ashen Veil and the Octopus Overlords, their shrines
+    and the Pillar of Chains, razed cities (`RAZE_COST_*`), the deaths of good and evil civilizations, eleven heroes and demons (Basium, the Beast of
+    Agares, Eidolon, Hyborem, Mardero, Meshabber, Rosier, Sariel, Sphener, Valin, Wrath), the Republic of Ash's arrival and the holy
+    cities it purges or razes, the War item's kills, Rob Graveyard, Sanctify, a destroyed Necrototem, Purge the Unfaithful, Agares's Well, the random
+    events (already in no game), the Tower of Mastery, the final Altar and Ascension (+20 each), and Corlindale's Peace.
+    Everything else these do is as it was.
+  - *The Prophecy of Ragnarok* and its Prophecy Mark are gone.
+  - *The Elegy of the Sheaim* (+5 before) makes the failing seal closest to breaking break 10 turns sooner, and *the Hallowing of
+    the Elohim* (-5 before) 10 turns later (6 at Quick).
+  - *The Elohim* no longer win at a turn limit that comes before 100: the highest score does, alone.
+  - A saved game keeps the points already added.
 - **Civilization names** (the owner's decision, 2027-01-02): each civilization has a nation, an
   adjective and a people (Hell, Infernal, Infernals; Hippus, Hippian, Hippians; Illiand, Illian,
   Illians), where FFH2 used the people's name for all three. `short_description`, `adjective` and
@@ -435,8 +439,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   saved before it keep the Potency they have, and no Adept is added to it.
 - **The Seven Pines' Peace no longer halves the Armageddon Counter** (2026-12-30, the owner's request): they
   are the last seal's site, and it still ends the wars.
-- **Corlindale's Peace lowers the Armageddon Counter by 10 points** of its 100 (2026-12-31, the owner's
-  request), not by half: at 90 that undid most of the way to Armageddon.
+- **Corlindale's Peace no longer halves the Armageddon Counter** (by 10 points from 2026-12-31, not at all since
+  2027-01-02).
 - **The last seal takes 10 turns to restore or break** (6 on Quick; the others 3), and another unit of the
   player's on the site goes on when the one at work dies (2026-12-30, the owner's request for a showdown;
   docs/ARMAGEDDON_EVENTS.md).
@@ -793,11 +797,10 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   win by a lifeboat too until 2026-12-27; until 2026-12-08: when the last lifeboat was razed,
   at once); vassals never win; a game can end with no winner. Hyborem comes at 25
   (until 2026-12-24: at 75, if the first Infernal Pact had not brought him), once. The Tower
-  and the final Altar each add 20 to the counter when built.
+  and the final Altar each added 20 to the counter when built until 2027-01-02.
   The Infernals, the Sheaim and the Contract's civilization can raze their own cities. The turn
   limit is the doom clock plus the timer (700 turns at Normal, 469 Quick; FFH2: 690 and 480),
-  and at it the Elohim win if in the game, and the highest score among the others with them (until
-  2026-12-23 only without the Elohim). The AI plays the ending
+  and at it the highest score wins (until 2027-01-02 the Elohim too, if in the game). The AI plays the ending
   since 2026-12-07 (`ffh-ai` `ending.rs`; docs/AI.md, "The Armageddon ending").
 - **Armageddon can be averted** (docs/ARMAGEDDON_EVENTS.md; the owner's design, built 2026-12-29).
   FFH2's Armageddon events struck and were over. Here each of the eight events (20 to 90) runs for 30
@@ -2900,8 +2903,8 @@ that no player chooses):
     conquered city's early.
   - *The Godslayer* lying on the map is visible, as every other item is, so whoever reaches it takes it. FFH2
     hid it from every enemy, and nobody could win it from The Blade Returns or a fallen bearer.
-  - *The Endless Winter* (2026-12-26; docs/ARMAGEDDON_ENDING.md, "Winning"): Ascension adds 20 to the
-    Armageddon counter and begins a victory of its own. If Auric Ascended is alive and his civilization
+  - *The Endless Winter* (2026-12-26; docs/ARMAGEDDON_ENDING.md, "Winning"): Ascension
+    begins a victory of its own. If Auric Ascended is alive and his civilization
     holds the city he ascended in 50 turns later (Normal; since 2026-12-29 a clock of its own, until then
     when Armageddon's timer ran out), it alone wins. In FFH2 he was only a
     unit. *The Draw* (war with every team, every city and unit halved, no diplomacy with enemies) is

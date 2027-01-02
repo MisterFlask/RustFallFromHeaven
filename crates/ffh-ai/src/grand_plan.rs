@@ -12,12 +12,9 @@
 //! - *SeizeLifeboat*: everyone else. The army peaks as the counter reaches 100 ([`peak`]).
 //! - *Doom*: the civilizations that win only the demonic way, and the evil ones that can come to
 //!   it by the Ashen Veil and Hyborem's Contract ([`veil_open`], [`contract`]).
-//! - *HoldBack* (the Elohim) and *Outlast* (the highest score beside them): the turn limit before
-//!   the counter reaches 100, when [`counter_at_limit`] says that it can happen. They win together,
-//!   so they spare each other ([`partners`]), and neither builds a lifeboat (+20 each).
 //!
 //! With the counter switched off (`GAMEOPTION_NO_GLOBAL_COUNTER`) Armageddon never comes and the
-//! turn limit decides: SeizeLifeboat and Doom are not offered, and the others are open to the
+//! highest score wins at the turn limit: SeizeLifeboat and Doom are not offered, and the others are open to the
 //! demonic side too.
 //!
 //! A route also leans on the state religion ([`faith_bias`]): Doom needs the Ashen Veil.
@@ -109,41 +106,13 @@ fn counter_off(g: &Game) -> bool {
     g.is_option(GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER)
 }
 
-/// The counter (percent) to expect at the turn limit: today's, and for the turns left the clock's
-/// rise and three quarters again for what the civilizations add (the clock made 57 of the 100
-/// points in 47 games: docs/AI_LOG.md, "The doom clock at half its rate"). Switched off, it stays.
-pub fn counter_at_limit(g: &Game) -> i32 {
-    if g.armageddon.reached || g.max_turns() <= 0 {
-        return 100;
-    }
-    if counter_off(g) {
-        return g.get_global_counter();
-    }
-    let left = (g.max_turns() - g.elapsed_game_turns).max(0);
-    g.get_global_counter() + left * 175 / g.doom_clock_turns()
-}
-
-fn is_elohim(g: &Game, p: PlayerId) -> bool {
-    g.d.ty::<CivilizationType>("CIVILIZATION_ELOHIM").is_some_and(|c| g.player_get_civilization_type(p) == Some(c))
-}
-
-/// Would `p` win at the turn limit without Armageddon, by the scores of today?
-fn wins_at_limit(g: &Game, p: PlayerId) -> bool {
-    g.averted_winners().contains(&g.players[p].team)
-}
-
-/// Do `p` and `other` win together: at the turn limit, one of them working for it (`p`, or an AI
-/// `other`), or the demonic way, neither with a lifeboat?
+/// Do `p` and `other` win together: the demonic way, neither with a lifeboat?
 pub fn partners(g: &Game, p: PlayerId, other: PlayerId) -> bool {
     let doomed = |q: PlayerId| {
         let s = g.player_sides(q);
         s.demonic && !s.mortal && !crate::victory::has_lifeboat(g, q)
     };
-    if !counter_off(g) && route(g, p) == Route::Doom && g.players[p].team != g.players[other].team && doomed(p) && doomed(other) {
-        return true;
-    }
-    let waits = |q: PlayerId| matches!(route(g, q), Route::HoldBack | Route::Outlast);
-    (waits(p) || waits(other)) && g.players[p].team != g.players[other].team && wins_at_limit(g, p) && wins_at_limit(g, other)
+    !counter_off(g) && route(g, p) == Route::Doom && g.players[p].team != g.players[other].team && doomed(p) && doomed(other)
 }
 
 /// The routes open to `p`, each with its score (0 to 100). None to a lifeboat or to the demonic
@@ -171,14 +140,11 @@ fn routes(g: &Game, p: PlayerId) -> Vec<(Route, i64)> {
     if g.armageddon_began() {
         return out;
     }
-    let left = crate::victory::turns_to_100_likely(g);
+    let left = crate::victory::turns_to_100(g);
     let close = [crate::victory::domination_eta(g, p), crate::victory::conquest_eta(g, p)].into_iter().flatten().any(|eta| eta <= left);
     let late = if left < scaled(g, 20) && !close { 40 } else { 0 };
     let drive = if crate::campaign::conqueror(g, p) { 38 } else { 10 };
     out.push((Route::Domination, drive + (strength / 5).min(25) + if close { 40 } else { 0 } - late));
-    if counter_at_limit(g) < 100 && wins_at_limit(g, p) {
-        out.push((if is_elohim(g, p) { Route::HoldBack } else { Route::Outlast }, 75));
-    }
     // (Before half the planner's start its estimates are of an empire that does not exist yet.)
     if g.game_turn() >= crate::victory::start_turn(g) / 2 {
         let deadline = crate::victory::prep_turns(g).max(1) as i64;
@@ -298,7 +264,7 @@ fn end_order(g: &Game, p: PlayerId, plan: &mut GrandPlan, why: &str) {
 
 /// Does the army of `p` peak now: it means to take a lifeboat, and the counter is close to 100?
 pub fn peak(g: &Game, p: PlayerId) -> bool {
-    route(g, p) == Route::SeizeLifeboat && !g.armageddon_began() && crate::victory::turns_to_100_likely(g) <= scaled(g, PEAK_TURNS)
+    route(g, p) == Route::SeizeLifeboat && !g.armageddon_began() && crate::victory::turns_to_100(g) <= scaled(g, PEAK_TURNS)
 }
 
 // ----------------------------------------------------------------------------
@@ -508,8 +474,7 @@ fn choose_spike(g: &Game, p: PlayerId) -> Option<Spike> {
             let goal = if total { cities } else { ((cities + 1) / 2).max(1) };
             // What the route wants of a victim.
             let aim = match route {
-                Route::Outlast | Route::HoldBack if !counter_off(g) && g.player_sides(other).demonic => 40,
-                Route::SeizeLifeboat | Route::Doom | Route::Outlast | Route::HoldBack if crate::victory::has_lifeboat(g, other) => 60,
+                Route::SeizeLifeboat | Route::Doom if crate::victory::has_lifeboat(g, other) => 60,
                 _ => 0,
             };
             let score = edge.min(200) + ratio.min(250) / 2 + cities as i64 * 10 - dist as i64 * 6 - turns * 3 - crate::diplomacy::relation(g, p, other) as i64 * 15 + aim;
@@ -1067,7 +1032,7 @@ pub fn army_target(g: &Game, p: PlayerId, standard: i32, least: i32) -> i32 {
 
 /// Every route and step by the name [`route_name`] and [`step_name`] give it.
 pub fn route_named(name: &str) -> Option<Route> {
-    [Route::Domination, Route::BuildLifeboat, Route::SeizeLifeboat, Route::Doom, Route::HoldBack, Route::Outlast].into_iter().find(|&r| route_name(r) == name)
+    [Route::Domination, Route::BuildLifeboat, Route::SeizeLifeboat, Route::Doom].into_iter().find(|&r| route_name(r) == name)
 }
 
 pub fn step_named(name: &str) -> Option<Step> {
@@ -1081,8 +1046,6 @@ pub fn route_name(r: Route) -> &'static str {
         Route::BuildLifeboat => "build_lifeboat",
         Route::SeizeLifeboat => "seize_lifeboat",
         Route::Doom => "doom",
-        Route::HoldBack => "hold_back",
-        Route::Outlast => "outlast",
     }
 }
 
@@ -1171,7 +1134,7 @@ mod tests {
         settle(&mut g, p);
         g.players[p].grand_plan.route = Route::Doom;
         assert!(faith_bias(&g, p, veil) > 0);
-        g.players[p].grand_plan.route = Route::Outlast;
+        g.players[p].grand_plan.route = Route::SeizeLifeboat;
         assert_eq!(faith_bias(&g, p, veil), 0);
     }
 
@@ -1198,17 +1161,6 @@ mod tests {
         assert!(faith_techs(&g, p).is_empty(), "the Contract is taken");
     }
 
-    /// At the start the clock alone brings Armageddon before the turn limit; near the limit with
-    /// a low counter it does not.
-    #[test]
-    fn the_turn_limit_is_in_reach_only_with_a_low_counter() {
-        let mut g = one_landmass_game(3);
-        assert!(counter_at_limit(&g) >= 100);
-        g.elapsed_game_turns = g.max_turns() - 10;
-        g.global_counter = g.global_counter_limit / 2;
-        assert!(counter_at_limit(&g) < 100);
-    }
-
     /// With the counter switched off nobody plans for Armageddon, the demonic side no more than the
     /// others: the turn limit decides, and two of the demonic side are no partners.
     #[test]
@@ -1228,7 +1180,6 @@ mod tests {
         assert!(partners(&g, p, q));
 
         g.setup.options[GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER] = true;
-        assert_eq!(counter_at_limit(&g), g.get_global_counter());
         assert!(!partners(&g, p, q));
         for mortal in [false, true] {
             if mortal {

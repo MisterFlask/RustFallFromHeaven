@@ -460,10 +460,9 @@ fn next_seal(g: &Game, v: &View, grp: GroupId, here: PlotIdx, home: bool) -> Opt
     None
 }
 
-/// About how many turns until seal `i` starts to fail, as far as the counter's rise tells.
+/// How many turns until seal `i` starts to fail.
 fn due_in(g: &Game, i: usize) -> i32 {
-    // (A third of the clock's turns, as `victory::turns_to_100_likely`.)
-    (g.doom.slots[i].threshold - g.get_global_counter()).max(0) * g.doom_clock_turns() / 300
+    g.doom_turns_until(g.doom.slots[i].threshold)
 }
 
 /// The way of `grp` from `here` to `goal`, or to the best plot `beside` it: the plot, the move's flags,

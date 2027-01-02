@@ -93,7 +93,8 @@
     "cost": 600,
     "button": "Art/Interface/Buttons/Projects/Elegy of the Sheaim.dds",
     "prereq_civilization": "CIVILIZATION_SHEAIM",
-    "modify_global_counter": 5
+    // A failing seal breaks this many turns later (fewer than 0: sooner), at Normal speed.
+    "seal_turns": -10
   },
   {
     "type": "PROJECT_HALLOWING_OF_THE_ELOHIM",
@@ -106,8 +107,7 @@
     "cost": 600,
     "button": "Art/Interface/Buttons/Projects/Hallowing of the Elohim.dds",
     "prereq_civilization": "CIVILIZATION_ELOHIM",
-    "prereq_global_counter": 1,
-    "modify_global_counter": -5
+    "seal_turns": 10
   },
   {
     "type": "PROJECT_PURGE_THE_UNFAITHFUL",

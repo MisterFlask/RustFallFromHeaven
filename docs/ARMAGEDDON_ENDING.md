@@ -38,19 +38,18 @@ each player needs, in place of everyone attacking whoever is ahead.
 
 - **Victories.** Conquest and domination win the game. There is no cultural
   victory (the owner's ruling, 2026-12-13: see "The lifeboats within reach"), no religious
-  victory and no score victory; the turn limit ends a game without Armageddon ("Turn 700 without
-  Armageddon", below).
+  victory and no score victory. The turn limit ends only a game whose counter does not rise ("The turn
+  limit", below).
 - **The Tower of Mastery and the Altar of the Luonnotar** do not win the game. Each gives its
   owner a bonus (the Tower one of every mana sphere, the owner's ruling, 2026-12-13; the final
-  Altar its own effects: "The lifeboats within reach"), and completing either raises the
-  Armageddon counter by 20. Each is limited to one per player, not one in the world, so several
+  Altar its own effects: "The lifeboats within reach"). (Completing either added 20 to the counter until
+  2027-01-02.) Each is limited to one per player, not one in the world, so several
   can stand. Their cities are lifeboats once the counter reaches 100 (below).
 - **The counter.** The doom clock stands (the owner's ruling, 2026-12-06; docs/PORTING.md,
   "The doom clock"): the clock alone brings the counter to 100 by turn 600 at Normal speed (300
   until 2026-12-22, when the owner halved its rate; the timer kept its length). It replaces
-  this brief's first rule, a rise of 1 every fourth turn with nothing forcing 100. Most of the
-  mechanics that raised or lowered the counter were cut on 2027-01-02 (docs/COUNTER_SOURCES.md). The Elohim may lower it as far as
-  they are able, until it reaches 100.
+  this brief's first rule, a rise of 1 every fourth turn with nothing forcing 100. Nothing else
+  moves the counter since 2027-01-02 (the owner's ruling; docs/COUNTER_SOURCES.md).
 - **Hyborem** and the Infernals arrive when the counter reaches 25, whatever else is happening, and
   nothing else brings them before 100 (the owner's ruling, 2026-12-24). He is the ending's spoiler,
   so the time he has to grow must not hang on when somebody researches a technology. Until then the
@@ -67,9 +66,10 @@ each player needs, in place of everyone attacking whoever is ahead.
   the eight events cleansed, the counter's 100 starts a final event and not Armageddon. Cleansed, it
   ends the game: the Elohim win, and the highest score among the others that can win the mortal way.
   Everything below about the counter at 100 is what happens otherwise, or when the final event fails.
-- **Turn 700 without Armageddon.** If turn 700 comes and the counter has not reached 100: the
-  Elohim win, if the Elohim are in the game, and so does the highest score among the others
-  (the owner, 2026-12-23; never a vassal: see Vassals). If the counter reaches 100 on turn 700 itself, Armageddon resolves first. A final event under way
+- **The turn limit** (700 at Normal). The counter reaches 100 first, at turn 600, so it ends only a game with the
+  counter switched off or a shorter limit set by hand: the highest score wins (never a vassal: see
+  Vassals). Until 2027-01-02, when other things moved the counter, the Elohim won there too. If the counter
+  reaches 100 on the limit's turn itself, Armageddon resolves first. A final event under way
   is played out first.
 
 ## When Armageddon begins
@@ -186,8 +186,7 @@ Defaults, by the owner's leave (2026-12-06), open to change when they play badly
     civilization can still win with an ordinary lifeboat. The city is not one by itself.
   - A vassal's winter does not win, nor that of the civilization of Hyborem's Contract.
   - Any one of Religious Law, Mithril Working, and Sorcery allows Ascension (2027-01-01).
-  - Ascension adds 20 to the counter, as the Tower of Mastery and the final Altar do, costs 1650
-    hammers, and still arms one rival with the Godslayer. Everyone is told, and sees the city.
+  - Ascension costs 1650 hammers and still arms one rival with the Godslayer. Everyone is told, and sees the city.
   - The Draw is gone (the ritual before Ascension: war with everyone, every city halved): a
     winter that nobody else can win beside sets everyone against the Illians by itself.
 - **Conquest** (every other civilization eliminated or a vassal) wins at any time, during the
@@ -259,10 +258,10 @@ The owner's ruling, 2026-12-06, after vassals became permanent and subordinate
 
 ## How the civilizations fit
 
-- **The Sheaim** drive the counter up and win only with the demonic side: Carcosa is best left to the
+- **The Sheaim** break the seals, and win only with the demonic side: Carcosa is best left to the
   Infernals, and every other lifeboat razed or taken.
-- **The Elohim** hold the counter down, win at turn 700 if they keep it from 100, and are well
-  suited to holding one city if they do not.
+- **The Elohim** restore the seals, win when that averts Armageddon, and are well suited to holding one
+  city if it does not.
 - **The Illians** have a victory of their own that shuts out everyone else's, the Endless Winter
   ("Winning"), so everyone comes for Auric and his city.
 - **Culture civilizations** (the Kuriotates, the Sidar and others) race for the most cultured
@@ -336,10 +335,6 @@ last turn, and a completed Ascension beat everyone else's lifeboat on the spot.)
 
 ## Open
 
-0. **Reaching the turn limit without Armageddon** (the Elohim's win, shared with the highest score
-   since 2026-12-23) needs the counter lowered by more than the clock and every other source raise
-   it, for the whole game; what in the game lowers it today is a few single effects, so the result
-   needs a repeatable way to lower the counter.
 1. **The AI** plays the ending after 100 (docs/AI.md, "The Armageddon ending") and, since
    2026-12-14, prepares a lifeboat of its own when one is within reach (docs/AI.md, "Victory
    pursuit": the towers and the Tower of Mastery, the Altar's stages with its Great Prophets and
@@ -353,7 +348,7 @@ last turn, and a completed Ascension beat everyone else's lifeboat on the spot.)
    is Influential by 100 without effort in 23 games of 24. Not done: it never completes
    Hyborem's Contract, and does not cross the sea for a lifeboat it has no land route to.
 2. **The bonuses of the Tower and the Altar:** ruled 2026-12-13 ("The lifeboats within
-   reach"). Still open: a wonder finished after 100 costs no +20 (the counter no longer moves),
+   reach"). Still open: a wonder is a lifeboat whenever it is finished, before 100 or during the timer,
    so the bonus is the only reason to finish one earlier. Considered for the Tower and not
    taken: a gate from its city to every mana deposit on the map; a strike on the enemy's rear
    row before every battle of its owner's.
@@ -362,8 +357,7 @@ last turn, and a completed Ascension beat everyone else's lifeboat on the spot.)
    tiles or more within 8 tiles; ships pass through a bridge tile. Narrow bridges favour the
    holder strongly.
 5. **The timer's length:** whether it also scales with player count.
-6. **Tuning:** the Elohim's draining against a world that raises the counter; the size of
-   Carcosa's garrison.
+6. **Tuning:** the size of Carcosa's garrison.
 
 ## As built: the choices not in the rulings
 
@@ -388,9 +382,8 @@ last turn, and a completed Ascension beat everyone else's lifeboat on the spot.)
 - **Hyborem at 25** arrives on unowned land far from the capitals, at war with nobody. With
   the counter switched off
   by its option there is no Armageddon, and the turn limit decides.
-- **The turn limit** without Armageddon: the Elohim win if they are in the game and not a
-  vassal, and the highest score among the others wins with them (ties win together; the owner,
-  2026-12-23).
+- **The turn limit** is only reached with the counter switched off, or a shorter limit set by hand: the
+  highest score wins (ties win together). Until 2027-01-02 the Elohim won with it.
 - **Razing one's own city** (the Infernals, the Republic of Ash, the Sheaim, the Contract's
   civilization): not the last city, never Carcosa, not with city razing off.
 - **The victories are tested when the timer runs out** (at the end of the game turn): the mortal one,

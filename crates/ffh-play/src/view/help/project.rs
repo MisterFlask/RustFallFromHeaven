@@ -37,7 +37,8 @@ pub fn effects(d: &GameData, p: ProjectType) -> String {
         allows_nukes,
         // AI weight.
         ai_weight: _,
-        modify_global_counter,
+        // Its `_STRATEGY` text says it, with the turns at this game's speed.
+        seal_turns: _,
         prereq_civilization,
         prereq_global_counter,
         bonus_production_modifier,
@@ -105,9 +106,6 @@ pub fn effects(d: &GameData, p: ProjectType) -> String {
         }
     }
     // FfH.
-    if *modify_global_counter != 0 {
-        line(&mut b, txt(d, "TXT_KEY_MESSAGE_MODIFY_GLOBAL_COUNTER", &[Arg::N(*modify_global_counter)]));
-    }
     if !alternative_techs.is_empty() {
         let techs: Vec<String> = d.projects[p].techs().map(|t| format!("[LINK={}]{}[\\LINK]", d.type_name(t), display(d, t))).collect();
         line(&mut b, format!("[ICON_BULLET]Requires {}", names::or_list(&techs)));
@@ -199,7 +197,7 @@ mod tests {
         assert!(ascension.contains(&format!("[ICON_BULLET]Requires {}, {}, or {}", routes[0], routes[1], routes[2])), "{ascension}");
         // Not a world project: no instance line.
         let elegy = project("PROJECT_ELEGY_OF_THE_SHEAIM");
-        assert!(!elegy.contains("Allowed") && elegy.contains("+5 to the Armageddon Counter") && elegy.contains("Sheaim"), "{elegy}");
+        assert!(!elegy.contains("Allowed") && elegy.contains("Sheaim"), "{elegy}");
         let hand = project("PROJECT_THE_WHITE_HAND");
         assert!(hand.contains("[ICON_BULLET]Allows training ") && hand.contains("Priest of Winter"), "{hand}");
         let bane = project("PROJECT_BANE_DIVINE");

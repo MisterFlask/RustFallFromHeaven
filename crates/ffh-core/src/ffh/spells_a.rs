@@ -2563,15 +2563,9 @@ fn make_peace_with_all(g: &mut Game, caster: UnitId) {
     }
 }
 
-/// The points Corlindale's Peace takes off the Armageddon counter's percentage (FFH2 halved it).
-const CORLINDALE_COUNTER: i32 = 10;
-
-/// `spellPeace(caster)`: Corlindale's, which lowers the Armageddon counter too.
+/// `spellPeace(caster)`: Corlindale's (FFH2 halved the Armageddon counter too).
 fn spell_peace(g: &mut Game, caster: UnitId, _call: &PyCall) {
     make_peace_with_all(g, caster);
-    // (The Last Days option doubles it, as every change.)
-    let change = crate::ffh::cards::world::counter_change_for_points(g, -CORLINDALE_COUNTER);
-    g.change_global_counter(change);
 }
 
 /// `reqPeaceSevenPines(caster)`.
@@ -3201,23 +3195,18 @@ mod tests {
         assert_eq!(req_impersonate_leader(&g, gibbon, &call("reqImpersonateLeader")), Some(SpellUnmet::BarbarianCity));
     }
 
-    /// Corlindale's Peace lowers the counter by 10 of its 100 points, whatever its limit, and never below
-    /// 0; the Seven Pines' leaves it alone.
+    /// Neither Peace moves the Armageddon counter.
     #[test]
-    fn corlindales_peace_lowers_the_armageddon_counter_by_ten() {
-        for (limit, percent, after) in [(200, 40, 30), (146, 90, 80), (62, 56, 46), (146, 4, 0)] {
-            let (mut g, at) = started_game();
-            let (x, y) = g.map.xy(at);
-            let warrior = g.d.t::<UnitType>("UNIT_WARRIOR");
-            let caster = init_unit(&mut g, PlayerId(0), warrior, x, y);
-            g.global_counter_limit = limit;
-            g.global_counter = (percent * limit + 99) / 100;
-            assert_eq!(g.get_global_counter(), percent);
-            spell_peace_seven_pines(&mut g, caster, &call("spellPeaceSevenPines"));
-            assert_eq!(g.get_global_counter(), percent);
-            spell_peace(&mut g, caster, &call("spellPeace"));
-            assert_eq!(g.get_global_counter(), after, "limit {limit}");
-        }
+    fn no_peace_moves_the_armageddon_counter() {
+        let (mut g, at) = started_game();
+        let (x, y) = g.map.xy(at);
+        let warrior = g.d.t::<UnitType>("UNIT_WARRIOR");
+        let caster = init_unit(&mut g, PlayerId(0), warrior, x, y);
+        g.global_counter = g.global_counter_limit / 2;
+        let before = g.global_counter;
+        spell_peace_seven_pines(&mut g, caster, &call("spellPeaceSevenPines"));
+        spell_peace(&mut g, caster, &call("spellPeace"));
+        assert_eq!(g.global_counter, before);
     }
 
     /// Both Peace spells need a war that can end: neither is cast in a game of permanent war or peace.

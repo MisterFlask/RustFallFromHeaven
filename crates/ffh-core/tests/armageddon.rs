@@ -3,7 +3,7 @@
 //! sets the counter, and asks the rules.
 
 use ffh_core::city::refusal::PyCreateRefusal;
-use ffh_core::armageddon::{LifeboatKind, RazeOwnRefusal, LIFEBOAT_COUNTER};
+use ffh_core::armageddon::{LifeboatKind, RazeOwnRefusal};
 use ffh_core::ffh::cards::world;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
@@ -245,7 +245,7 @@ fn several_holders_win_together_and_nobody_wins_with_no_holder() {
     let tower_city = g.players[PlayerId(0)].cities[1];
     let before = g.get_global_counter();
     g.armageddon_building_built(tower_city, tower);
-    assert_eq!(g.get_global_counter(), before + LIFEBOAT_COUNTER);
+    assert_eq!(g.get_global_counter(), before);
     assert!(g.city_is_lifeboat_site(tower_city) && !g.city_is_lifeboat(tower_city));
     begin(&mut g);
     assert!(g.city_is_lifeboat(tower_city));
@@ -828,7 +828,7 @@ fn the_infernals_arrive_where_they_can_found_a_city() {
 }
 
 #[test]
-fn at_the_turn_limit_without_armageddon_the_elohim_and_the_highest_score_win() {
+fn averting_it_the_elohim_and_the_highest_score_win_at_the_turn_limit_the_highest_score_alone() {
     let mut g = game(&[BANNOR, ELVES, ELOHIM], 2);
     assert_eq!(g.max_turns(), g.armageddon_turn_limit(), "the doom clock's turns and the timer's");
     set_score(&mut g, 0, 500);
@@ -837,6 +837,9 @@ fn at_the_turn_limit_without_armageddon_the_elohim_and_the_highest_score_win() {
     assert_eq!(g.averted_winners(), vec![team(&g, 1), team(&g, 2)], "the highest score, and the Elohim whatever theirs");
     set_score(&mut g, 2, 1000);
     assert_eq!(g.averted_winners(), vec![team(&g, 1), team(&g, 2)], "the Elohim's own score takes nobody's place");
+    assert_eq!(g.limit_winners(), vec![team(&g, 2)], "theirs is the highest");
+    set_score(&mut g, 2, 100);
+    assert_eq!(g.limit_winners(), vec![team(&g, 1)]);
 
     let mut no_elohim = game(&[BANNOR, ELVES, SHEAIM], 2);
     set_score(&mut no_elohim, 0, 500);
@@ -847,6 +850,7 @@ fn at_the_turn_limit_without_armageddon_the_elohim_and_the_highest_score_win() {
     let (master, vassal) = (team(&no_elohim, 2), team(&no_elohim, 1));
     no_elohim.team_assign_vassal(master, vassal, false);
     assert_eq!(no_elohim.averted_winners(), vec![team(&no_elohim, 0)]);
+    assert_eq!(no_elohim.limit_winners(), vec![team(&no_elohim, 0)]);
 }
 
 #[test]
@@ -1112,7 +1116,7 @@ fn the_altar_has_two_prophet_stages_and_the_final() {
     g.city_set_num_real_building(c, last, 1);
     g.ev_building_built(c, last);
     assert_eq!((g.city_num_building(c, second), g.city_num_building(c, last)), (0, 1));
-    assert_eq!(g.get_global_counter(), before + LIFEBOAT_COUNTER);
+    assert_eq!(g.get_global_counter(), before);
     assert!(g.city_is_lifeboat_site(c));
 }
 
@@ -1139,37 +1143,78 @@ fn the_tower_of_mastery_gives_one_of_every_mana_sphere() {
     assert_eq!(spheres.iter().map(|&s| g.city_num_bonuses(c, s)).collect::<Vec<_>>(), before);
 }
 
-/// The Elegy and the Hallowing only move the counter: neither is made while nothing can move it
-/// (the entity audit, F894).
+/// The Elegy and the Hallowing move the failing seal closest to breaking: neither is made with no
+/// seal failing, nor once the counter has reached 100, and no Hallowing gives a seal more turns than
+/// it starts with.
 #[test]
-fn the_counter_rituals_are_refused_once_the_counter_is_fixed() {
+fn the_seal_rituals_move_the_failing_seal_closest_to_breaking() {
     use ffh_core::city::refusal::{CreateRefusal, PyCreateRefusal};
+    use ffh_core::deck::doom::DoomState;
     let mut g = game(&[SHEAIM, ELOHIM], 2);
     let d = g.d;
     let rituals = [(0, "PROJECT_ELEGY_OF_THE_SHEAIM"), (1, "PROJECT_HALLOWING_OF_THE_ELOHIM")];
-    g.global_counter = g.global_counter_limit / 2;
     for (p, name) in rituals {
         let t = team(&g, p);
         let project = d.t::<ProjectType>(name);
-        let tech = d.projects[project].tech_prereq.expect("a tech");
-        g.team_set_has_tech(t, tech, true, Some(PlayerId(p)), false, false);
+        g.team_set_has_tech(t, d.projects[project].tech_prereq.expect("a tech"), true, Some(PlayerId(p)), false, false);
         let c = g.players[PlayerId(p)].cities[0];
-        assert_eq!(g.city_create_refusal(c, project, false, false), None, "{name}");
+        assert_eq!(g.city_create_refusal(c, project, false, false), Some(CreateRefusal::Py(PyCreateRefusal::NoFailingSeal)), "{name}");
+        assert_eq!(g.city_create_refusal(c, project, false, true), None, "{name}: listed");
     }
+
+    let (run, now) = (g.doom_event_turns(), g.game_turn());
+    let slots: Vec<usize> = (0..g.doom.slots.len()).filter(|&i| g.doom.slots[i].ordinary()).take(2).collect();
+    let (late, soon) = (slots[0], slots[1]);
+    for (i, left) in [(late, run), (soon, run - 2)] {
+        g.doom.slots[i].state = DoomState::Running;
+        g.doom.slots[i].ends = Some(now + left - 1);
+    }
+    let complete = |g: &mut Game, (p, name): (u8, &str)| {
+        let c = g.players[PlayerId(p)].cities[0];
+        let project = d.t::<ProjectType>(name);
+        assert_eq!(g.city_create_refusal(c, project, false, false), None, "{name}");
+        let before = g.global_counter;
+        g.city_push_order(c, OrderType::ORDER_CREATE, project.idx() as i32, -1, false, false, true, true);
+        let last = g.cities[c].order_queue.len() as i32 - 1;
+        g.city_pop_order(c, last, true, false);
+        assert_eq!(g.global_counter, before, "{name}: the counter stays");
+        (g.doom_turns_left(late).unwrap(), g.doom_turns_left(soon).unwrap())
+    };
+    let step = g.project_seal_turns(d.t(rituals[1].1));
+    assert_eq!(step, run / 3);
+    assert_eq!(g.project_seal_turns(d.t(rituals[0].1)), -step);
+    assert_eq!(complete(&mut g, rituals[1]), (run, run), "no more than it starts with");
+    g.doom.slots[soon].ends = Some(now + step + 1);
+    assert_eq!(complete(&mut g, rituals[0]), (run, 2));
+    assert_eq!(complete(&mut g, rituals[1]), (run, 2 + step));
+    g.doom.slots[soon].ends = Some(now + 1);
+    assert_eq!(complete(&mut g, rituals[0]), (run, 1), "at the end of this turn at the soonest");
 
     let mut without = fork(&g);
     without.setup.options[GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER] = true;
     let c = without.players[PlayerId(0)].cities[0];
-    let elegy = d.t::<ProjectType>(rituals[0].1);
     let option = PyCreateRefusal::GameOption(GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER);
-    assert_eq!(without.city_create_refusal(c, elegy, false, false), Some(CreateRefusal::Py(option)));
+    assert_eq!(without.city_create_refusal(c, d.t(rituals[0].1), false, false), Some(CreateRefusal::Py(option)));
 
-    begin(&mut g);
+    g.armageddon.reached = true;
     for (p, name) in rituals {
         let c = g.players[PlayerId(p)].cities[0];
-        let project = d.t::<ProjectType>(name);
-        assert_eq!(g.city_create_refusal(c, project, false, false), Some(CreateRefusal::Py(PyCreateRefusal::CounterFixed)), "{name}");
+        assert_eq!(g.city_create_refusal(c, d.t(name), false, false), Some(CreateRefusal::Py(PyCreateRefusal::CounterAtLimit)), "{name}");
     }
+}
+
+/// The clock alone moves the counter: it reaches each threshold on its turn, and 100 at the clock's end.
+#[test]
+fn the_turns_until_a_threshold_are_the_clocks() {
+    let mut g = game(&[BANNOR, ELVES], 1);
+    let clock = g.doom_clock_turns();
+    assert_eq!((g.global_counter, g.doom_turns_until(0), g.doom_turns_until(100)), (0, 0, clock));
+    for (option, turns) in [(false, clock), (true, (clock + 1) / 2)] {
+        g.setup.options[GameOptionType::GAMEOPTION_DOUBLE_GLOBAL_COUNTER] = option;
+        assert_eq!(g.doom_turns_until(100), turns);
+    }
+    g.global_counter = g.global_counter_limit;
+    assert_eq!(g.doom_turns_until(100), 0);
 }
 
 /// Without the Armageddon counter, Hyborem's Contract gives no victory: it is not made (the entity
@@ -1206,7 +1251,7 @@ fn winter_game() -> (Game, CityId, UnitId) {
     let ascension = g.d.t::<ProjectType>("PROJECT_ASCENSION");
     let before = g.get_global_counter();
     g.ev_project_built(throne, ascension);
-    assert_eq!(g.get_global_counter(), before + LIFEBOAT_COUNTER);
+    assert_eq!(g.get_global_counter(), before);
     let w = g.winter().expect("the winter began").clone();
     assert_eq!(w.plot, g.city_plot(throne));
     assert_eq!(g.units[w.auric].unit_type, g.d.t::<UnitType>("UNIT_AURIC_ASCENDED"));

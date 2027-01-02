@@ -25580,36 +25580,6 @@
   "prompt": "prompts/assets/ui_icons09.txt",
   "anchors": []
  },
- "ui_building_prophecy_of_ragnarok": {
-  "kind": "ui_icon",
-  "file": "ui/ui_building_prophecy_of_ragnarok.png",
-  "size": [
-   96,
-   96
-  ],
-  "sheet": "icons09",
-  "round": "mf1",
-  "variant": "1",
-  "pixel": 0,
-  "fit": 88,
-  "prompt": "prompts/assets/ui_icons09.txt",
-  "anchors": []
- },
- "ui_building_prophecy_of_ragnarok_s": {
-  "kind": "ui_icon",
-  "file": "ui/ui_building_prophecy_of_ragnarok_s.png",
-  "size": [
-   64,
-   64
-  ],
-  "sheet": "icons09",
-  "round": "mf1",
-  "variant": "1",
-  "pixel": 0,
-  "fit": 60,
-  "prompt": "prompts/assets/ui_icons09.txt",
-  "anchors": []
- },
  "ui_building_ride_of_the_nine_kings": {
   "kind": "ui_icon",
   "file": "ui/ui_building_ride_of_the_nine_kings.png",
@@ -28118,36 +28088,6 @@
  "ui_building_the_nexus_s": {
   "kind": "ui_icon",
   "file": "ui/ui_building_the_nexus_s.png",
-  "size": [
-   64,
-   64
-  ],
-  "sheet": "icons23",
-  "round": "mf1",
-  "variant": "1",
-  "pixel": 0,
-  "fit": 60,
-  "prompt": "prompts/assets/ui_icons23.txt",
-  "anchors": []
- },
- "ui_promo_prophecy_mark": {
-  "kind": "ui_icon",
-  "file": "ui/ui_promo_prophecy_mark.png",
-  "size": [
-   96,
-   96
-  ],
-  "sheet": "icons23",
-  "round": "mf1",
-  "variant": "1",
-  "pixel": 0,
-  "fit": 88,
-  "prompt": "prompts/assets/ui_icons23.txt",
-  "anchors": []
- },
- "ui_promo_prophecy_mark_s": {
-  "kind": "ui_icon",
-  "file": "ui/ui_promo_prophecy_mark_s.png",
   "size": [
    64,
    64

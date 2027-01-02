@@ -537,14 +537,6 @@
     "default_building": "BUILDING_GREAT_LIGHTHOUSE"
   },
   {
-    "type": "BUILDINGCLASS_PROPHECY_OF_RAGNAROK",
-    "description": "TXT_KEY_BUILDING_PROPHECY_OF_RAGNAROK",
-    "max_global_instances": 1,
-    "max_team_instances": -1,
-    "max_player_instances": -1,
-    "default_building": "BUILDING_PROPHECY_OF_RAGNAROK"
-  },
-  {
     "type": "BUILDINGCLASS_TEMPLE_OF_TEMPORENCE",
     "description": "TXT_KEY_BUILDING_TEMPLE_OF_TEMPORENCE",
     "max_global_instances": 1,

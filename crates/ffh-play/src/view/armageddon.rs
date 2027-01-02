@@ -291,9 +291,9 @@ pub fn ending_json(v: &Viewer) -> Json {
             if !a.hyborem_done {
                 lines.push(format!("At {HYBOREM_COUNTER}: Hyborem and the Infernals enter the game."));
             }
-            if g.max_turns() > 0 && !a.reached {
+            if g.max_turns() > 0 && !a.reached && g.elapsed_game_turns + g.doom_turns_until(ARMAGEDDON_COUNTER) > g.max_turns() {
                 let limit = g.game_turn() - g.elapsed_game_turns + g.max_turns();
-                lines.push(format!("Turn limit: turn {limit}. If the counter is still below {ARMAGEDDON_COUNTER}, the Elohimites win, and so does the highest score among the others (not the demonic side)."));
+                lines.push(format!("Turn limit: turn {limit}. If the counter is still below {ARMAGEDDON_COUNTER}, the highest score wins (not the demonic side)."));
             }
         }
     }

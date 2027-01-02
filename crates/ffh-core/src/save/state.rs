@@ -947,7 +947,20 @@ impl Persist for VassalWaypoint {
     }
 }
 
-persist_enum!(PlanRoute { 0 => None, 1 => Domination, 2 => BuildLifeboat, 3 => SeizeLifeboat, 4 => Doom, 5 => HoldBack, 6 => Outlast });
+const PLAN_ROUTES: [PlanRoute; 5] = [PlanRoute::None, PlanRoute::Domination, PlanRoute::BuildLifeboat, PlanRoute::SeizeLifeboat, PlanRoute::Doom];
+// Written by hand: before format 137 there were two routes to the turn limit (tags 5 and 6), which
+// read as none chosen.
+impl Persist for PlanRoute {
+    fn write(&self, w: &mut Writer) {
+        w.u8(PLAN_ROUTES.iter().position(|r| r == self).expect("every route") as u8);
+    }
+    fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
+        match r.u8()? {
+            5 | 6 if r.before(137) => Ok(PlanRoute::None),
+            b => PLAN_ROUTES.get(b as usize).copied().ok_or_else(|| LoadError::Corrupt(format!("PlanRoute tag {b}"))),
+        }
+    }
+}
 persist_enum!(PlanStep { 0 => BuildUp, 1 => Expand, 2 => Spike, 3 => Secure, 4 => Survive });
 // Written by hand: a save from before format 115 holds no garrisons.
 impl Persist for PlanOrder {

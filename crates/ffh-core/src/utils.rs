@@ -1662,7 +1662,7 @@ mod tests {
         // The game's own classes (the cards' come after them, docs/CARDS.md).
         let own = d.building_classes.len() - ffh_data::card_entry_count("building_classes");
         let count = |f: fn(&GameData, BuildingClassType) -> bool| d.building_classes.keys().filter(|&c| c.idx() < own && f(d, c)).count();
-        assert_eq!((count(is_world_wonder_class), count(is_team_wonder_class), count(is_national_wonder_class)), (42, 0, 16));
+        assert_eq!((count(is_world_wonder_class), count(is_team_wonder_class), count(is_national_wonder_class)), (41, 0, 16));
 
         let bane = d.t::<ProjectType>("PROJECT_BANE_DIVINE");
         assert!(is_world_project(d, bane) && !is_team_project(d, bane) && is_limited_project(d, bane));
@@ -1726,8 +1726,9 @@ mod tests {
         // +1 pair and +676 in all: Mettle, free on the Adventurer, and Winter's Wrath, which no unit
         // combat allows, docs/PORTING.md.
         // -64: Keen Sight and Precision are gone, and ships take no Drill I and II.
+        // -279: the Prophecy Mark is gone.
         // 96 training entries add class matches (-15: siege engines left three archetypes), and the roles one per unit (+35). A unit can only pick its own offers.
-        assert_eq!((n, own_promotions * own_units), (27059 + 5750 + 58 + 512 + 3541 + 1 - 64, 405 * 338));
+        assert_eq!((n, own_promotions * own_units), (27059 + 5750 + 58 + 512 + 3541 + 1 - 64 - 279, 404 * 338));
     }
 
     #[test]

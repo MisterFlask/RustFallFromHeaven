@@ -658,7 +658,6 @@ impl Game {
         }
         for promotion in d.promotions.keys() {
             if self.units[u].has_promotion[promotion] {
-                self.change_global_counter(-d.promotions[promotion].modify_global_counter);
                 if d.promotions[promotion].equipment {
                     for equipment_unit in d.units.keys() {
                         if d.units[equipment_unit].equipment_promotion == Some(promotion) {

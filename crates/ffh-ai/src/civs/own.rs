@@ -210,17 +210,38 @@ pub fn own_tech(g: &Game, p: PlayerId) -> Option<TechType> {
 /// Most turns our best city spends on [`first_ritual`].
 const RITUAL_TURNS: i32 = 30;
 
-/// The civilization's repeatable ritual project `name` once a game, though it has no weight for
+/// The civilization's ritual `name` that moves a failing seal (the Elegy, the Hallowing:
+/// `ProjectInfo::seal_turns`), by [`ritual`], at most one for each seal that has started to fail:
+/// it must be done before the seal breaks by itself and move it by at least half of what it can. Not
+/// for a seal that a unit of ours stands at: ending it there is better, and pays.
+pub fn seal_ritual(g: &Game, c: CityId, name: &str) -> Option<crate::production::Choice> {
+    let pr = g.d.ty::<ProjectType>(name)?;
+    let i = g.doom_next_to_break()?;
+    if g.doom.slots[i].holders.contains(&g.cities[c].owner) {
+        return None;
+    }
+    let most = g.doom.slots.iter().filter(|s| s.ordinary() && s.state != ffh_core::deck::doom::DoomState::Waiting).count();
+    let choice = ritual(g, c, name, most as i32)?;
+    let left = g.doom_turns_left(i)? - g.city_production_turns_left_project(c, pr, 0);
+    let change = g.project_seal_turns(pr);
+    let moved = if change > 0 { (g.doom_event_turns() - left).min(change) } else { left.min(-change) };
+    (left > 0 && moved * 2 >= change.abs()).then_some(choice)
+}
+
+/// The ritual project `name` once a game ([`ritual`]).
+pub fn first_ritual(g: &Game, c: CityId, name: &str) -> Option<crate::production::Choice> {
+    ritual(g, c, name, 1)
+}
+
+/// The ritual project `name`, one at a time and `most` a game, though it has no weight for
 /// the generic AI (`production::best_project`): in the most productive of our cities that can make
 /// it (a Tolerant leader's captured city makes its founder's), at peace, not in danger of falling,
 /// not broke, within [`RITUAL_TURNS`].
-pub fn first_ritual(g: &Game, c: CityId, name: &str) -> Option<crate::production::Choice> {
+fn ritual(g: &Game, c: CityId, name: &str, most: i32) -> Option<crate::production::Choice> {
     let p = g.cities[c].owner;
     let team = g.players[p].team;
     let pr = g.d.ty::<ProjectType>(name)?;
-    // (The Elohim hold the counter down with every Hallowing they can make, one at a time.)
-    let again = crate::grand_plan::route(g, p) == ffh_core::player::grand_plan::Route::HoldBack;
-    if g.teams[team].project_making[pr] > 0 || !again && g.teams[team].project_count[pr] > 0 {
+    if g.teams[team].project_making[pr] > 0 || g.teams[team].project_count[pr] >= most {
         return None;
     }
     if super::world_spell::war_or_preparing(g, p) || crate::production::financial_trouble(g, p) {
@@ -297,7 +318,10 @@ mod tests {
         let name = "PROJECT_HALLOWING_OF_THE_ELOHIM";
         let pr = d.t::<ProjectType>(name);
         g.team_set_has_tech(g.players[p].team, d.t::<TechType>("TECH_WAY_OF_THE_WISE"), true, Some(p), false, false);
-        g.global_counter = g.global_counter_limit / 2;
+        let site = g.city_plot(home);
+        let seal = g.doom_put("DOOM_BLIGHT", 0, site);
+        g.doom.slots[seal].state = ffh_core::deck::doom::DoomState::Running;
+        g.doom.slots[seal].ends = Some(g.game_turn() + g.doom_event_turns() - 1);
         g.players[p].commerce_percent[CommerceType::COMMERCE_RESEARCH.idx()] = 100;
         g.city_change_base_yield_rate(home, YieldType::YIELD_PRODUCTION, 100);
         g.city_change_base_yield_rate(captured, YieldType::YIELD_PRODUCTION, 300);
@@ -305,6 +329,38 @@ mod tests {
         assert!(g.city_can_create(home, pr, false, false) && !g.city_can_create(captured, pr, false, false));
         assert_eq!(first_ritual(&g, captured, name), None);
         assert_eq!(first_ritual(&g, home, name), Some(crate::production::Choice::Create(pr)));
+    }
+
+    /// The Hallowing for a seal that fails, in time and worth it: one a seal, not with none failing,
+    /// nor for one that has all its turns left when it is done, nor where a unit of ours stands.
+    #[test]
+    fn the_hallowing_is_made_in_time_for_a_failing_seal() {
+        use ffh_core::deck::doom::DoomState;
+        let (mut g, home, _) = crate::testkit::tolerant_game(38, "CIVILIZATION_LJOSALFAR");
+        let (d, p) = (g.d, PlayerId(0));
+        let name = "PROJECT_HALLOWING_OF_THE_ELOHIM";
+        let pr = d.t::<ProjectType>(name);
+        let team = g.players[p].team;
+        g.team_set_has_tech(team, d.t::<TechType>("TECH_WAY_OF_THE_WISE"), true, Some(p), false, false);
+        g.players[p].commerce_percent[CommerceType::COMMERCE_RESEARCH.idx()] = 100;
+        g.city_change_base_yield_rate(home, YieldType::YIELD_PRODUCTION, 1000);
+        assert_eq!(seal_ritual(&g, home, name), None, "no seal fails");
+        let i = g.doom_put("DOOM_BLIGHT", 0, g.city_plot(home));
+        g.doom.slots[i].state = DoomState::Running;
+        let build = g.city_production_turns_left_project(home, pr, 0);
+        let (run, now) = (g.doom_event_turns(), g.game_turn());
+        assert!(build < run / 2, "the fixture: {build} turns");
+        let create = Some(crate::production::Choice::Create(pr));
+        for (left, want) in [(build, None), (build + 1, create), (build + run, None)] {
+            g.doom.slots[i].ends = Some(now + left - 1);
+            assert_eq!(seal_ritual(&g, home, name), want, "{left} turns left, {build} to build");
+        }
+        g.doom.slots[i].ends = Some(now + build);
+        g.doom.slots[i].holders = vec![p];
+        assert_eq!(seal_ritual(&g, home, name), None, "our unit is at the site");
+        g.doom.slots[i].holders.clear();
+        g.teams[team].project_count[pr] = 1;
+        assert_eq!(seal_ritual(&g, home, name), None, "one for each seal");
     }
 
     /// No civilization's own content waits for a tech few games reach (docs/PORTING.md, "A

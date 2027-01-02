@@ -326,9 +326,8 @@ Every candidate tech and tier effect is checked against these rules (1 to 8 esta
    them off (e.g. rejected draining guard muster at foreign Caravan destinations).
 5. **No build-finish / hurry-method bonuses** (**decided**): never grant a unit bonus for being
    gold-rushed or hurried, because optimal play becomes building to 99% and rushing the last turn.
-6. **No repeatable Armageddon-counter drops or repeatable forced truces** (**decided**): the Elohim
-   keep their unique exception on lowering the counter for now. (Sanctify, the Necrototem, Sphener,
-   Valin and an evil civilization's death lowered it a little too until 2027-01-02: docs/COUNTER_SOURCES.md.)
+6. **No repeatable Armageddon-counter drops or repeatable forced truces** (**decided**): since
+   2027-01-02 nothing lowers the counter at all, the Elohim's Hallowing included (docs/COUNTER_SOURCES.md).
 7. **No ad-hoc exclusions** (**decided**): never patch an unbalanced interaction with a special-case
    asterisk (e.g. "except Hallowing of the Elohim"); redesign the underlying rule instead.
 8. **Bare, calculated UI text** (`CLAUDE.md`, `docs/PLAY_DESIGN.md` §4.9): tooltips state exact
@@ -719,7 +718,7 @@ Not drafted and fit as fuel by count (4 copies on a Standard map): Dye, Cotton.
 - **Free unit upgrades** (Gold 75% first draft): rejected: spamming cheap Warriors and upgrading to
   tier-4 units for zero gold breaks production curves.
 - **Repeatable AC drops / forced truces, and ad-hoc civ exclusions** (Incense first draft):
-  rejected: the Elohim keep their AC-lowering niche without special-case exceptions elsewhere.
+  rejected: the Elohim then kept their AC-lowering niche without special-case exceptions elsewhere.
 - **Hex-cleansing on Priest heals** (Incense second draft): too niche/late in one-round battles and
   overlaps the `Abjurer` card (`docs/CARDS.md`).
 

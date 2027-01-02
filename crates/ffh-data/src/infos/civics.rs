@@ -711,7 +711,9 @@ pub struct ProjectInfo {
     pub allows_nukes: bool,
     // FfH
     pub ai_weight: i32,
-    pub modify_global_counter: i32,
+    /// Completing it makes the failing seal closest to breaking break this many turns later (below 0:
+    /// sooner), at Normal speed (`Game::doom_move_seal`; not in FFH2).
+    pub seal_turns: i32,
     pub prereq_civilization: Option<CivilizationType>,
     pub prereq_global_counter: i32,
     // arrays
@@ -770,7 +772,7 @@ pub fn read_project(rd: &Rd) -> ProjectInfo {
         victory_delay_percent: rd.int("victory_delay_percent"),
         success_rate: rd.int("success_rate"),
         ai_weight: rd.int("ai_weight"),
-        modify_global_counter: rd.int("modify_global_counter"),
+        seal_turns: rd.int("seal_turns"),
         prereq_civilization: rd.rf("prereq_civilization"),
         prereq_global_counter: rd.int("prereq_global_counter"),
         // readPass2 in C++ (references other projects)

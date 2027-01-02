@@ -21,13 +21,22 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## The doom clock alone moves the counter (2027-01-02; a rules change the AI answered)
+
+The owner's rulings of docs/COUNTER_SOURCES.md. What the AI lost: the routes `HoldBack` and `Outlast` with
+`counter_at_limit` (never chosen in any game), `turns_to_100_likely` (now `turns_to_100`, which is exact) and `order_eta`, which
+told the two apart. `doom_sites::due_in` is exact too. What it gained: `own::seal_ritual` in place of one Elegy or
+Hallowing a game.
+
+@@MEASURED@@
+
 ## The counter's lesser sources are gone (2027-01-02; a rules change the AI answered)
 
 With the rules (docs/COUNTER_SOURCES.md, which has the measurements). The AI no longer prices what these did to the
 counter: `magic::sanctify_value` lost its 10 points for City Ruins or a Graveyard, `grand_plan::faith_bias` no longer
 has `HoldBack` and `Outlast` shun the Veil and the Overlords, and event choices have no counter term.
 
-The two estimates of the rise were checked and kept. `victory::turns_to_100_likely` counts on a third of
+The two estimates of the rise were checked and kept (and went the same day, above). `victory::turns_to_100_likely` counts on a third of
 the clock's turns: what was left was 0.24 to 0.49 of them at the median from turn 60 to 200 at Quick (0.25 to 0.39
 before), and 0.28 to 0.48 at Normal. `grand_plan::counter_at_limit` takes the clock for 57 of the 100 points: it is 55. Both
 must change if the +20 of the Tower of Mastery and the final Altar goes, or the clock's rate does.
