@@ -10824,7 +10824,7 @@ TXT_KEY_PROJECT_TEAM_NUM_ALLOWED	[ICON_BULLET]Team Project (%d1_Num Allowed)
 TXT_KEY_PROJECT_TEAM_NUM_LEFT	[SPACE](Team Project: %d1_Num Left)
 TXT_KEY_PROJECT_TECH_SHARE	[ICON_BULLET]Grants all Technologies acquired by any %d1_Num Known [NUM1:Civilization:Civilizations]
 TXT_KEY_PROJECT_THE_DEEPENING	The Deepening
-TXT_KEY_PROJECT_THE_DEEPENING_STRATEGY	On completion: Each land tile in the world has a 25% chance to cool temporarily (10 to [SPEED=cooling:89] turns):[NEWLINE][ICON_BULLET]Desert becomes plains.[NEWLINE][ICON_BULLET]Grassland, marsh, and plains become tundra.[NEWLINE][ICON_BULLET]Tundra becomes snow.[NEWLINE]A few of the cold tiles gain a [LINK=literal]Blizzard[\LINK].
+TXT_KEY_PROJECT_THE_DEEPENING_STRATEGY	On completion: Each land tile in the world has a 25% chance to cool temporarily ([SPEED=growth:10] to [SPEED=growth:89] turns):[NEWLINE][ICON_BULLET]Desert becomes plains.[NEWLINE][ICON_BULLET]Grassland, marsh, and plains become tundra.[NEWLINE][ICON_BULLET]Tundra becomes snow.[NEWLINE]A few of the cold tiles gain a [LINK=literal]Blizzard[\LINK].
 TXT_KEY_PROJECT_THE_INTERNET	The Internet
 TXT_KEY_PROJECT_THE_INTERNET_STRATEGY	Grants the builder all technologies that are already discovered by 2 known civilizations.
 TXT_KEY_PROJECT_THE_WHITE_HAND	The White Hand
