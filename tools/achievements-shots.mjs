@@ -5,7 +5,8 @@
 //
 //   node tools/achievements-shots.mjs --bin <built>/ffh-play --out DIR
 //
-// - popup.png: the popup of the first city; popup-many.png: that of several at once.
+// - popup.png: the popup of the first city; popup-flavor.png: one with a flavor line;
+//   popup-many.png: that of several at once.
 // - screen.png, screen-off.png: the screen, then in a game a debug tool was used in.
 // - menu.png: the top bar's buttons; phone.png: the screen and popup on a phone; title.png.
 
@@ -70,23 +71,30 @@ try {
   // A profile further on, and several at once.
   await page.evaluate(() => {
     const at = Date.now() - 86400000;
-    localStorage.setItem("ffh.achievements", JSON.stringify({ v: 1, earned: { first_city: at, battle: at, capture_city: at, hero: at, cities_5: at, level_6: at, win: at, win_prince: at }, across: { win_civs: ["CIVILIZATION_BANNOR", "CIVILIZATION_KHAZAD"] } }));
+    localStorage.setItem("ffh.achievements", JSON.stringify({ v: 1, earned: { first_city: at, capture_city: at, hero_lost: at, cities_5: at, win: at, win_prince: at } }));
   });
   await sleep(500);
   await page.evaluate(() => document.getElementById("btn-achievements").click());
   await sleep(500);
   await crop(page, ".modal.achievements", "screen.png");
   await page.keyboard.press("Escape");
-  await page.evaluate(async () => {
+  const earn = (some) => page.evaluate(async (some) => {
     const { achievementsChanged } = await import("./app/achievements.js");
     const { S } = window.ffh;
     const list = S.data.achievements;
     const real = S.view.achievements;
-    const some = ["gold_1000", "wonder", "vassal", "flawless", "archmage"];
     S.view.achievements = list.map((a, i) => (some.includes(a.id) ? a.goal : real[i]));
     achievementsChanged();
     S.view.achievements = real;
-  });
+  }, some);
+  await earn(["stronghold"]);
+  await page.waitForSelector(".ach-popup:not(.leaving)");
+  await sleep(700);
+  await crop(page, ".ach-popup", "popup-flavor.png", 60);
+  await page.evaluate(() => document.querySelector(".ach-popup").click());
+  await until(() => page.evaluate(() => !document.querySelector(".ach-popup")), "the popup gone");
+  await page.keyboard.press("Escape");
+  await earn(["wonder", "vassal", "holy_city", "baboon", "routes_3"]);
   await page.waitForSelector(".ach-popup:not(.leaving)");
   await sleep(700);
   await crop(page, ".ach-popup", "popup-many.png", 60);

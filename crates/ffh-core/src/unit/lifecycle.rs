@@ -644,6 +644,9 @@ impl Game {
         // This game's (unit/fallen.rs): a hero killed by harm returns later; another unit is
         // remembered for Resurrection. Read before its equipment drops.
         let mut fallen = if quiet { None } else { self.unit_fallen_record(u) };
+        if let Some((p, _)) = fallen.as_ref().filter(|_| self.unit_is_hero(u)) {
+            self.player_earn_trophy(*p, "TROPHY_FEAT_HERO_LOST");
+        }
         // This game's (sidar.rs): a Sidar veteran comes back as a Shade, out of Resurrection's reach.
         if let Some(p) = if quiet { None } else { self.unit_returns_as_shade(u) } {
             fallen = None;

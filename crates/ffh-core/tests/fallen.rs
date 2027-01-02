@@ -582,3 +582,35 @@ fn a_dead_hero_does_not_keep_an_auras_promotion() {
         assert_eq!(g.units[hero].has_promotion[blade], own, "its own: {own}");
     }
 }
+
+/// What the client's achievements read: a human's hero killed by harm, and a city lost within 10
+/// turns of its founding. A hero used up, another unit, a city handed over and an AI's losses are not.
+#[test]
+fn a_humans_lost_hero_and_lost_new_city_are_remembered() {
+    const HERO: &str = "TROPHY_FEAT_HERO_LOST";
+    const CITY: &str = "TROPHY_FEAT_NEW_CITY_LOST";
+    let (mut g, p, c) = game();
+    let warrior = add(&mut g, p, c, "UNIT_WARRIOR");
+    kill_by_harm(&mut g, warrior);
+    let donal = add(&mut g, p, c, "UNIT_DONAL");
+    kill_by_harm(&mut g, donal);
+    assert!(!g.is_has_trophy(HERO), "an AI's hero");
+    g.players[p].human = true;
+    let donal = add(&mut g, p, c, "UNIT_DONAL");
+    g.unit_kill(donal, false, None);
+    let warrior = add(&mut g, p, c, "UNIT_WARRIOR");
+    kill_by_harm(&mut g, warrior);
+    assert!(!g.is_has_trophy(HERO), "disbanded; no hero");
+    let donal = add(&mut g, p, c, "UNIT_DONAL");
+    kill_by_harm(&mut g, donal);
+    assert!(g.is_has_trophy(HERO));
+
+    for (age, trade, lost) in [(11, false, false), (10, true, false), (10, false, true)] {
+        let (mut g, p, c) = game();
+        g.players[p].human = true;
+        let turn = g.cities[c].game_turn_founded + age;
+        g.set_game_turn(turn);
+        g.player_acquire_city(PlayerId(1), c, !trade, trade, true);
+        assert_eq!(g.is_has_trophy(CITY), lost, "age {age}, trade {trade}");
+    }
+}
