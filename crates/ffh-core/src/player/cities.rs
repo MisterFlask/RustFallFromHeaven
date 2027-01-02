@@ -420,6 +420,12 @@ impl Game {
             }
         }
 
+        // Taken or turned within 10 turns of its founding by the same player; not handed over.
+        let lost = conquest || (!trade && owner_change != OwnerChange::HandOver);
+        if lost && original_owner == old_owner && self.game_turn() - self.cities[old_city].game_turn_founded <= 10 {
+            self.player_earn_trophy(old_owner, "TROPHY_FEAT_NEW_CITY_LOST");
+        }
+
         // changeCitiesLost
         if original_owner == old_owner {
             self.players[original_owner].cities_lost += 1;

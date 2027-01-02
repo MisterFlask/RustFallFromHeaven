@@ -2076,12 +2076,7 @@ fn spell_wonder(g: &mut Game, caster: UnitId, _call: &PyCall) {
                     }
                 }
                 // (`setUnitArtStyleType(UNIT_ARTSTYLE_BABOON)`: graphics.)
-                if g.players[p].human {
-                    let trophy = "TROPHY_FEAT_BABOON";
-                    if !g.is_has_trophy(trophy) {
-                        g.change_trophy_value(trophy, 1);
-                    }
-                }
+                g.player_earn_trophy(p, "TROPHY_FEAT_BABOON");
             }
             61 => {
                 // (EFFECT_SPELL1 and sound: graphics.)
