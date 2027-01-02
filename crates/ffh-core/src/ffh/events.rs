@@ -156,6 +156,9 @@ pub const TOWER_OF_THE_ELEMENTS_GUARDIANS: [&str; 4] = ["UNIT_AIR_ELEMENTAL", "U
 /// Grimoire (FFH2 rolls 0 to 20 of 100). The AI's value reads it (`ffh_ai::code_effects`).
 pub const INFERNAL_GRIMOIRE_BALOR_PERCENT: i32 = 21;
 
+/// How long The Deepening cools a tile, shortest and longest, in turns at Normal speed.
+const DEEPENING_TURNS: [i32; 2] = [10, 89];
+
 impl Game {
     /// `onGameStart` (`gameStart`; FfH also calls it at the end of `regenerateMap`):
     /// GAMEOPTION_THAW temporary terrain, unique improvements revealed to human Elohim, the
@@ -1685,7 +1688,8 @@ impl Game {
     }
 
     /// onProjectBuilt, The Deepening: a quarter of the land cools for a while (tundra -> snow,
-    /// grass/marsh/plains -> tundra, desert -> plains); cold plots may get a blizzard.
+    /// grass/marsh/plains -> tundra, desert -> plains), each tile for [`DEEPENING_TURNS`] at the
+    /// game's speed; cold plots may get a blizzard.
     fn ev_the_deepening(&mut self) {
         let d = self.d;
         let desert = d.t::<TerrainType>("TERRAIN_DESERT");
@@ -1695,7 +1699,9 @@ impl Game {
         let snow = d.t::<TerrainType>("TERRAIN_SNOW");
         let tundra = d.t::<TerrainType>("TERRAIN_TUNDRA");
         let blizzard = d.t::<FeatureType>("FEATURE_BLIZZARD");
-        let timer = 40 + self.game_speed_type().i() * 20;
+        // Each end is scaled by itself, as the text's two numbers are.
+        let [shortest, longest] = DEEPENING_TURNS.map(|turns| crate::crusade::speed_turns(self, turns));
+        let range = longest - shortest + 1;
         for plot in self.map.plot_ids() {
             let mut valid = false;
             if !self.plot_is_water(plot) && self.soren_rand_num(100, "The Deepening") < 25 {
@@ -1704,22 +1710,22 @@ impl Game {
                     valid = true;
                 }
                 if terrain == Some(tundra) {
-                    let turns = self.soren_rand_num(timer, "Bob") + 10;
+                    let turns = self.soren_rand_num(range, "Bob") + shortest;
                     self.plot_set_temp_terrain_type(plot, snow, turns);
                     valid = true;
                 }
                 if terrain == Some(grass) || terrain == Some(marsh) {
-                    let turns = self.soren_rand_num(timer, "Bob") + 10;
+                    let turns = self.soren_rand_num(range, "Bob") + shortest;
                     self.plot_set_temp_terrain_type(plot, tundra, turns);
                     valid = true;
                 }
                 if terrain == Some(plains) {
-                    let turns = self.soren_rand_num(timer, "Bob") + 10;
+                    let turns = self.soren_rand_num(range, "Bob") + shortest;
                     self.plot_set_temp_terrain_type(plot, tundra, turns);
                     valid = true;
                 }
                 if terrain == Some(desert) {
-                    let turns = self.soren_rand_num(timer, "Bob") + 10;
+                    let turns = self.soren_rand_num(range, "Bob") + shortest;
                     self.plot_set_temp_terrain_type(plot, plains, turns);
                 }
                 if valid && self.soren_rand_num(750, "The Deepening") < 10 {
@@ -2080,6 +2086,39 @@ mod tests {
     use super::*;
     use crate::player::Player;
     use crate::setup::GameSetup;
+
+    /// The Deepening cools a tile for 10 to 89 turns at Normal speed, longer on slower speeds and
+    /// shorter on Quick, whatever its terrain; both ends are rolled, and they are the text's numbers
+    /// (`[SPEED=growth:n]`, which the page scales by `growth_percent`, rounded down).
+    #[test]
+    fn the_deepening_lasts_by_the_game_speed() {
+        let d = ffh_data::global();
+        let text = include_str!("../../../../data/text/en.tsv").lines().find(|l| l.starts_with("TXT_KEY_PROJECT_THE_DEEPENING_STRATEGY\t")).unwrap();
+        let [shortest, longest] = DEEPENING_TURNS;
+        assert!(text.contains(&format!("([SPEED=growth:{shortest}] to [SPEED=growth:{longest}] turns)")), "{text}");
+        let land = ["TERRAIN_TUNDRA", "TERRAIN_GRASS", "TERRAIN_MARSH", "TERRAIN_PLAINS", "TERRAIN_DESERT"].map(|t| d.t::<TerrainType>(t));
+        for (speed, range) in [("GAMESPEED_QUICK", (6, 59)), ("GAMESPEED_NORMAL", (10, 89)), ("GAMESPEED_EPIC", (15, 133)), ("GAMESPEED_MARATHON", (30, 267))] {
+            let mut setup = GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 7);
+            setup.game_speed = d.t::<GameSpeedType>(speed);
+            let mut g = Game::new(d, setup);
+            g.game_init();
+            let plots: Vec<PlotIdx> = g.map.plot_ids().filter(|&p| !g.plot_is_water(p)).collect();
+            for (i, &terrain) in land.iter().enumerate() {
+                let mut turns = Vec::new();
+                // Enough tiles that both ends of Marathon's 238 lengths come up.
+                while turns.len() < 5000 {
+                    for &p in &plots {
+                        let plot = &mut g.map.plots[p];
+                        (plot.terrain_type, plot.real_terrain_type, plot.temp_terrain_timer) = (Some(terrain), None, 0);
+                    }
+                    g.ev_the_deepening();
+                    turns.extend(plots.iter().map(|&p| g.map.plots[p].temp_terrain_timer).filter(|&t| t > 0));
+                }
+                let rolled = (*turns.iter().min().unwrap(), *turns.iter().max().unwrap());
+                assert_eq!(rolled, range, "{speed}, terrain {i}");
+            }
+        }
+    }
 
     /// A game whose first `n` slots hold freshly reset players (not `player_init`ed), alive on
     /// their own teams; the map is empty.

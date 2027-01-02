@@ -215,7 +215,7 @@ fn no_text_gives_a_number_for_the_normal_speed() {
     let rows = tsv.lines().filter(|l| !KEPT.iter().any(|k| l.starts_with(k)));
     let bad: Vec<&str> = rows.clone().filter(|l| l.to_lowercase().contains("normal speed")).map(|l| l.split('\t').next().unwrap()).collect();
     assert!(bad.is_empty(), "{bad:?}");
-    const KINDS: [&str; 13] = ["hurry", "anger", "growth", "construct", "train", "discover", "great_work", "great_people", "golden_age", "band", "chance", "adaptive", "cooling"];
+    const KINDS: [&str; 12] = ["hurry", "anger", "growth", "construct", "train", "discover", "great_work", "great_people", "golden_age", "band", "chance", "adaptive"];
     for text in rows.chain([data.as_str()]) {
         for tag in text.split("[SPEED=").skip(1) {
             let (kind, n) = tag.split(']').next().unwrap().split_once(':').unwrap();

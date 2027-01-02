@@ -112,6 +112,10 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
+- **The Deepening lasts longer on slower speeds** (2027-01-02, the owner's decision). It cools each tile for
+  10 to 89 turns at Normal speed, as before, and both ends now scale by the game speed's `growth_percent`:
+  6 to 59 turns on Quick, 15 to 133 on Epic, 30 to 267 on Marathon. FFH2 counted by the speed's index, which
+  runs from Marathon to Quick, so it was longest on Quick (10 to 109) and shortest on Marathon (10 to 49).
 - **No first-shot bonus for the Archer** (2027-01-01, the owner's decision). The Archer, its Scorpion Clan
   form, the Goblin Archer, the Dwarven Slinger, the Javelin Thrower and the Dawnbringer dealt 130% in a
   battle's first pass (`pass_percent`, left from battles of several rounds); their shots are all alike now and
