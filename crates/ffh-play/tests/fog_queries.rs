@@ -65,6 +65,10 @@ fn check(g: &Game, h: PlayerId, fought: &[UnitId], what: &str, j: &Json) -> usiz
                 if (k == "events" || k == "after") && what.starts_with("battle_log") {
                     continue;
                 }
+                // A draft's choices name unit types (`Json::idx`), not units.
+                if k == "unit" && what == "city.draft.choices" {
+                    continue;
+                }
                 match (k.as_str(), v) {
                     ("player" | "owner" | "with", Json::Int(p)) if *p >= 0 => {
                         n += 1;
