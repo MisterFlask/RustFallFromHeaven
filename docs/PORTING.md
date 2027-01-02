@@ -1410,6 +1410,20 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     them) and of rituals (`building_production_modifier`, `ritual_production_modifier`).
   - C++ kept a building's or a project's own modifier (`getProductionModifier`) at 0 or more, which would have made
     that penalty nothing in most cities; the city's total is what stops at 0 now.
+- **Three governments worth their technologies** (2027-01-02, the owner's design; save format 132). Theocracy,
+  Magocracy, and Republic come late and were almost never adopted. Aristocracy is unchanged.
+  - *Theocracy*, for an empire of one faith: a city where the state religion is the only religion gives +20%
+    production and commerce (`one_faith_yield_modifiers`). Wars against empires with another state religion cause no
+    war weariness unhappiness (`no_religious_war_weariness`; an empire with no state religion is not one of them).
+    New Disciple units get +4 experience (`unit_combat_experience`), beside the +2 every unit gets in a city with the
+    state religion. A priest (a Disciple unit with Channeling II) casts Inquisition without the Inquisitor promotion
+    (`priest_spells`), which since the class careers no land unit can pick: otherwise nothing could remove the other
+    religions. A holy city keeps its religion, so another religion's holy city never gets the bonus.
+  - *Magocracy*, for mages: +5 research from each Mage Guild and from each worked tile with mana (`guild_buildings`,
+    `guild_building_commerces`, `mana_tile_research`; before the city's percentages), in place of +10% research in
+    every city. Adepts still cost half, other units 25% more.
+  - *Republic*, for peace: +10% commerce while at peace (`peace_commerce_modifier`). A raid war is not a war here
+    (`Game::team_at_peace`).
 - **Slavery's rush turns food into production** (2027-01-02, the owner's design; save format 130). Rushing with
   population gives 45 production a citizen (was 30), on an item with no production yet too (FFH2 gave a third less
   there, and still asks 50% more gold), and its unhappiness does not stack: each use sets the city's timer to 10
@@ -1919,8 +1933,9 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     lairs, Aeron's Chosen, alignment picks) still fire. Crime, which only enabled random
     events, is gone: the global and city crime, the crime of buildings, votes and events, and the
     triggers' crime thresholds (a new city no longer draws two random numbers for it).
-  - **Magocracy** (2026-12-19) is a Government civic that Sorcery opens: +10% research in every
-    city, arcane units at half cost, other units at +25%. It is in no stronghold (it was a card,
+  - **Magocracy** (2026-12-19) is a Government civic that Sorcery opens: arcane units at half cost,
+    other units at +25%, and research from Mage Guilds and mana tiles (+10% research in every city
+    until 2027-01-02; "Three governments worth their technologies" above). It is in no stronghold (it was a card,
     then a Wonder). FFH2 has no such civic.
   - **The Wonders' rules** (the name on the map; numbers and requirements in
     docs/STRONGHOLD_WONDERS.md and the card files, the data keys in docs/CARDS.md section 2). "The

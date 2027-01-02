@@ -3023,19 +3023,21 @@ Hammer at 0 for units in our own cities, so the garrisons left the hammers to be
 **AI: Unused.** No `allow_ai`.
 
 ### Inquisition (`SPELL_INQUISITION`)
-*Ability · caster: a unit with the Inquisitor promotion (the Grigori Luonnotar, from birth) · in a city of the same state religion · takes 3 turns · purges the other religions*
+*Ability · caster: a unit with the Inquisitor promotion (the Grigori Luonnotar, from birth), or a priest under Theocracy · in a city of the same state religion · takes 3 turns · purges the other religions*
 
 **What it does.** In a city whose owner shares the caster's state religion (`reqInquisition`), every
 other religion present, except one whose holy city it is, is removed, with all its buildings
 (temples, monasteries and the rest whose religion it is); the city then suffers hurry anger for 0-3
 turns (one less under the Order) plus one per religion removed (`spellInquisition`). A caster with
 no state religion can purge every non-holy religion in its own cities. Since the class careers
-(2026-12-20) no land unit picks the Inquisitor promotion at a level, so only the Luonnotar has it.
+(2026-12-20) no land unit picks the Inquisitor promotion at a level, so only the Luonnotar has it;
+since 2027-01-02 a priest (a Disciple unit with Channeling II) casts it without under Theocracy.
 
 **Playing it well.** Cleans a conquered city of a rival religion and its buildings and leaves your state religion alone there: for a city that should feed your faith (its shrine income, its units and civics) rather than a rival's. The cost is the purged buildings and the anger, so it is for cities whose other temples you do not need.
 
-**AI: Unused.** No term of `casting::ffh_value` applies and its weight is 0, so its value is 0 and
-it is never cast; no hook names it.
+**AI: Under Theocracy only.** `one_faith::inquisitor`: one priest at a time goes to the empire's
+cities with other religions and purges them, but not a holy city or one where another religion's
+world or national wonder stands.
 
 ### Join Commander (`SPELL_COMMANDER_JOIN`)
 *Ability · caster: a unit, not a temporary one, in a stack with its owner's Great Commander (who has not cast) · the caster gains the Great Commander promotion (+10 attack and defense, +1 experience for each unit it kills); the Commander is consumed*

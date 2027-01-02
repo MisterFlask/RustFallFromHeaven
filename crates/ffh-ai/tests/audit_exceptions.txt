@@ -86,6 +86,12 @@ flag | CivicInfo | city_food | food: of every city (Mercantilism) | handled | em
 flag | CivicInfo | growth_food_modifier | food: what a growth takes (Agrarianism) | handled | empire.rs city_value through valuation.rs civic_growth, 0 under ignore_food; the rules apply it in player_get_growth_threshold
 flag | CivicInfo | city_happiness | happiness: of every city (Mercantilism) | handled | empire.rs city_value through valuation.rs civic_happiness, which knows no_unhappiness
 flag | CivicInfo | specialist_slots | specialists: a slot for each type in every city (Mercantilism) | handled | empire.rs slot_value; elsewhere through city_is_specialist_valid and city_specialist_slots
+flag | CivicInfo | mana_tile_research | research: on worked mana tiles (Magocracy) | handled | empire.rs city_value, a tile the city may work at half; the governor counts it (governor_tile_commerce)
+flag | CivicInfo | one_faith_yield_modifier | plot yields: production and commerce where the state religion is alone (Theocracy) | handled | empire.rs city_value through one_faith.rs share; one_faith.rs sends missionaries and an inquisitor
+flag | CivicInfo | peace_commerce_modifier | commerce: in peace (Republic) | handled | empire.rs city_value, while the rules' team_at_peace holds; a declaration of war does not price its loss
+flag | CivicInfo | no_religious_war_weariness | war weariness: none against other faiths (Theocracy) | handled | empire.rs war_weariness_value, the anger it ends by player_calculate_war_weariness_percent_anger
+flag | CivicInfo | unit_combat_experience | experience of new units (Theocracy's disciples) | handled | empire.rs city_value, on the unit in training
+flag | CivicInfo | priest_spells | spells its priests cast without the promotion (Theocracy: Inquisition) | handled | one_faith.rs inquisitor; the rules' unit_casts_by_civic
 flag | CivicInfo | guild_buildings guild_building_yield guild_building_commerce | - | handled | empire.rs city_value for the civic; production.rs building_value and economy_value for the buildings, through the rules' player_civic_building_yield and player_civic_building_commerce
 flag | CivicInfo | building_production_modifier wonder_production_modifier ritual_production_modifier | - | plain | percentages on what a city makes: empire.rs city_value prices them on the building or ritual in production
 flag | CivicInfo | extra_health | health | handled | empire.rs city_value through valuation.rs health_points and old_value, both 0 under ignore_food
@@ -249,6 +255,7 @@ reader | food | empire.rs | specialist_value | handled | - | a food shortage sto
 reader | food | empire.rs | slot_value | handled | - | a food shortage stops no job under ignore_food
 reader | food | empire.rs | rush_gain surplus_without enslavement_value | handled | - | rush_gain is 0 where nothing regrows (growth_turns is None under ignore_food), and rush_value with it; enslavement_value reads the yields' weight for production only
 reader | food | empire.rs | city_value | handled | - | its food goes through civic_food_value, 0 under ignore_food
+reader | food | one_faith.rs | modifiers pays city_points | handled | - | the modifier of food is 0 (Theocracy raises production and commerce), and any would multiply it
 reader | food | empire.rs | civic_food_value | handled | - | 0 under ignore_food
 reader | food | empire.rs | old_value | handled | - | valuation.rs eaten_weights gives food no weight
 reader | food | empire.rs | derived_value plot_change | safe | - | hammers and commerce, or a yield by index for city_value

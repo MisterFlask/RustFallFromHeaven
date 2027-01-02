@@ -137,6 +137,12 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
         guild_buildings,
         guild_building_yield,
         guild_building_commerce,
+        mana_tile_research,
+        one_faith_yield_modifier,
+        peace_commerce_modifier,
+        no_religious_war_weariness,
+        unit_combat_experience,
+        priest_spells,
         shared_training,
         commissions,
     } = &d.civics[c];
@@ -292,6 +298,18 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
     if *no_war_weariness {
         line(&mut b, txt(d, "TXT_KEY_CIVIC_NO_WAR_WEARINESS", &[]));
     }
+    // This game's (Theocracy).
+    if *no_religious_war_weariness {
+        line(&mut b, "[ICON_BULLET]No War [ICON_UNHAPPY] against empires with another state [ICON_RELIGION]".to_string());
+    }
+    for &(k, n) in unit_combat_experience {
+        if n != 0 {
+            line(&mut b, format!("[ICON_BULLET]{n:+} Experience Points for new {}", display(d, k)));
+        }
+    }
+    for &s in priest_spells {
+        line(&mut b, format!("[ICON_BULLET]Priests can use {}", display(d, s)));
+    }
     // This game's (Magocracy): the unit combats with a cost of their own, then every other unit.
     for &(k, n) in unit_combat_cost_modifiers {
         if n != 0 {
@@ -425,6 +443,17 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
         let given: Vec<String> = given.filter(|(&n, _)| n != 0).map(|(n, icon)| format!("{n:+}{icon}")).collect();
         let classes: Vec<String> = guild_buildings.iter().map(|&k| display(d, k).into_owned()).collect();
         line(&mut b, format!("[ICON_BULLET]{} from each {}", given.join(", "), names::and_list(&classes)));
+    }
+    // This game's (Magocracy, Theocracy, Republic).
+    if *mana_tile_research != 0 {
+        line(&mut b, format!("[ICON_BULLET]{mana_tile_research:+}[ICON_RESEARCH] from each worked mana tile"));
+    }
+    let given: Vec<String> = one_faith_yield_modifier.iter().zip(&YIELD_ICONS).filter(|(&n, _)| n != 0).map(|(n, icon)| format!("{n:+}%{icon}")).collect();
+    if !given.is_empty() {
+        line(&mut b, format!("[ICON_BULLET]{} in cities where the state [ICON_RELIGION] is the only [ICON_RELIGION]", given.join(", ")));
+    }
+    if *peace_commerce_modifier != 0 {
+        line(&mut b, format!("[ICON_BULLET]{peace_commerce_modifier:+}%{} while at peace (raid wars do not count as war)", YIELD_ICONS[YieldType::YIELD_COMMERCE.idx()]));
     }
     // Without a player C++ names the building class (the same key for health).
     for class in d.building_classes.keys() {
@@ -615,9 +644,16 @@ mod tests {
         }
         assert!(slavery.contains("Sacrifice Population") && slavery.contains("+25% chance to create a slave"), "{slavery}");
         assert!(civic("CIVIC_ARETE").contains("Reqs [LINK=literal]Runes of Kilmorph"));
-        assert!(civic("CIVIC_THEOCRACY").contains("[ICON_BULLET]Unlimited[SPACE]Priest"));
+        let theocracy = civic("CIVIC_THEOCRACY");
+        for phrase in ["[ICON_BULLET]Unlimited[SPACE]Priest", "+20%[ICON_PRODUCTION], +20%[ICON_COMMERCE] in cities where the state [ICON_RELIGION] is the only", "No War [ICON_UNHAPPY] against empires with another state", "+4 Experience Points for new Disciple Units", "Priests can use Inquisition"] {
+            assert!(theocracy.contains(phrase), "{phrase}: {theocracy}");
+        }
+        assert!(civic("CIVIC_REPUBLIC").contains("+10%[ICON_COMMERCE] while at peace"));
         let magocracy = civic("CIVIC_MAGOCRACY");
-        assert!(magocracy.contains("+10%[ICON_RESEARCH][SPACE]in All Cities"), "{magocracy}");
+        for phrase in ["[ICON_BULLET]+5[ICON_RESEARCH] from each Mage Guild", "[ICON_BULLET]+5[ICON_RESEARCH] from each worked mana tile", "-50% production cost of"] {
+            assert!(magocracy.contains(phrase), "{phrase}: {magocracy}");
+        }
+        assert!(!magocracy.contains("+10%"), "{magocracy}");
         assert!(civic("CIVIC_SACRIFICE_THE_WEAK").contains("[ICON_BULLET]1 food consumed per population (instead of 2)"));
     }
 

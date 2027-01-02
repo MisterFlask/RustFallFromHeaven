@@ -685,6 +685,13 @@ impl Game {
         }
     }
 
+    /// What tile `q` gives city `c` beside its yields (Magocracy's research on mana).
+    fn governor_tile_commerce(&self, c: CityId, q: PlotIdx) -> [i32; CommerceType::NUM] {
+        let mut out = [0; CommerceType::NUM];
+        out[CommerceType::COMMERCE_RESEARCH.idx()] = self.city_tile_research(c, q);
+        out
+    }
+
     /// Current food surplus of `c` from what it works now (production-food included).
     fn governor_surplus(&self, c: CityId) -> i32 {
         self.city_yield_rate(c, YieldType::YIELD_FOOD) - self.city_food_consumption(c, false, 0)
@@ -702,7 +709,7 @@ impl Game {
                 if !self.city_can_work(c, plot) {
                     continue;
                 }
-                tiles.push(TileOption { city_plot: i, yields: self.map.plots[plot].yields, commerce: [0; CommerceType::NUM] });
+                tiles.push(TileOption { city_plot: i, yields: self.map.plots[plot].yields, commerce: self.governor_tile_commerce(c, plot) });
             }
         }
         let input = GovernorInput {
@@ -762,7 +769,7 @@ impl Game {
                 continue;
             }
             let Some(plot) = self.city_index_plot(c, i) else { continue };
-            let v = self.governor_item_value(&w, &f, surplus, &self.map.plots[plot].yields, &[0; CommerceType::NUM], 0);
+            let v = self.governor_item_value(&w, &f, surplus, &self.map.plots[plot].yields, &self.governor_tile_commerce(c, plot), 0);
             if worst_tile.map_or(true, |(_, b)| v < b) {
                 worst_tile = Some((i, v));
             }
@@ -815,7 +822,7 @@ impl Game {
                 if let Some(loop_plot) = self.city_index_plot(c, i) {
                     if self.city_can_work(c, loop_plot) {
                         let y = self.map.plots[loop_plot].yields;
-                        let value = (non_food_value(&w, &y, &[0; CommerceType::NUM], 0) + food_value(&w, &f, surplus, y[0])).max(1);
+                        let value = (non_food_value(&w, &y, &self.governor_tile_commerce(c, loop_plot), 0) + food_value(&w, &f, surplus, y[0])).max(1);
                         if value > best_plot_value {
                             best_plot_value = value;
                             best_plot = Some(i);
@@ -898,7 +905,7 @@ impl Game {
                 continue;
             }
             if let Some(loop_plot) = self.city_index_plot(c, i) {
-                let value = citizen_value(&w, &self.map.plots[loop_plot].yields, &[0; CommerceType::NUM], 0);
+                let value = citizen_value(&w, &self.map.plots[loop_plot].yields, &self.governor_tile_commerce(c, loop_plot), 0);
                 if value < worst_value {
                     worst_value = value;
                     worst_specialist = None;

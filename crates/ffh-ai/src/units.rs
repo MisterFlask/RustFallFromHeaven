@@ -2068,6 +2068,10 @@ pub(crate) fn missionary(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
 fn caster(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     let p = v.p;
     let here = g.unit_plot(u);
+    // Inquisitions (Theocracy).
+    if crate::one_faith::inquisitor(g, v, grp, u) {
+        return;
+    }
     // Caster roles (casters.rs).
     if crate::casters::play(g, v, grp, u) {
         return;

@@ -21,6 +21,19 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## Three governments (2027-01-02, kept)
+
+With the rules (docs/PORTING.md, "Three governments worth their technologies"). In saved games at turn 220, 31% of the
+cities of empires with a state religion had it alone, 6% had others beside it, and 62% did not have it; an empire had
+1.4 Mage Guilds and worked 0.3 mana tiles. So an AI that only read what it has would seldom use either civic.
+
+- `empire::city_value` prices what a civic could give: one faith in full where it holds and by half where a missionary
+  or an inquisitor can bring it, a Mage Guild the city may build and a mana tile it may work by half.
+- `one_faith.rs` (new): while one faith pays, missionaries are trained one for every three cities without the religion,
+  one more than before (`production::missionary_home`, which adds the city's bonus to their value), and one priest
+  is trained and sent from city to city to cast Inquisition. It spares a city with another religion's wonder.
+- `governor_tile_commerce` and the citizens count a mana tile's research, and the building values the Mage Guild's.
+
 ## Rushing with population (2027-01-02, kept)
 
 With the rule (docs/PORTING.md, "Slavery's rush turns food into production"). The AI rushed only at the happiness

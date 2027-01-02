@@ -520,8 +520,12 @@ fn derived_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
 fn war_weariness_value(g: &Game, p: PlayerId, info: &CivicInfo, held: bool) -> i32 {
     use crate::valuation as val;
     let m = info.war_weariness_modifier;
+    // (Theocracy: the anger of wars against other faiths, which the civic ends.)
+    let holy = if info.no_religious_war_weariness && !g.player_no_war_weariness(p) { g.player_calculate_war_weariness_percent_anger(p, false) - g.player_calculate_war_weariness_percent_anger(p, true) } else { 0 };
     g.players[p].cities.iter().map(|&c| {
         let calmed = if held { -val::war_weariness_ended(g, c, -m) } else { val::war_weariness_ended(g, c, m) };
+        let modifier = (g.cities[c].war_weariness_modifier + g.players[p].war_weariness_modifier + 100).max(0);
+        let calmed = calmed + holy * modifier / 100 * g.cities[c].population / g.d.defines.percent_anger_divisor;
         val::civic_happiness(g, c, calmed, held)
     }).sum()
 }
@@ -556,8 +560,14 @@ fn city_value(g: &Game, c: CityId, civic: CivicType, state: Option<ReligionType>
             }
         }
     }
+    // What holds as things stand (`Game::city_civic_yield_modifier`): one faith, peace.
+    let one_faith = if info.one_faith_yield_modifier == [0; YieldType::NUM] { 0 } else { state.map_or(0, |r| crate::one_faith::share(g, c, r)) };
+    let peace = info.peace_commerce_modifier != 0 && g.team_at_peace(g.players[city.owner].team);
     for i in 0..YieldType::NUM {
-        let m = info.yield_modifier[i] + if capital { info.capital_yield_modifier[i] } else { 0 };
+        let m = info.yield_modifier[i]
+            + if capital { info.capital_yield_modifier[i] } else { 0 }
+            + info.one_faith_yield_modifier[i] * one_faith / 100
+            + if peace && i == YieldType::YIELD_COMMERCE.idx() { info.peace_commerce_modifier } else { 0 };
         y[i] += m * city.base_yield_rate[i] / 100;
     }
     // A civic's food per citizen replaces the default each citizen eats (`city_food_consumption`).
@@ -567,6 +577,11 @@ fn city_value(g: &Game, c: CityId, civic: CivicType, state: Option<ReligionType>
     y[0] += info.city_food;
     // The buildings a civic makes give more (Guilds).
     let guild: i32 = if info.guild_buildings.is_empty() { 0 } else { d.buildings.keys().filter(|&b| d.buildings[b].building_class_type.is_some_and(|k| info.guild_buildings.contains(&k))).map(|b| g.city_num_active_building(c, b)).sum() };
+    // (Magocracy is run to study: a Mage Guild the city may build, a mana tile it may work, counts
+    // half, what it takes to have them. Guilds' buildings are built whatever the civic: those
+    // standing.)
+    let study = info.mana_tile_research != 0;
+    let to_build = if study { d.buildings.keys().filter(|&b| d.buildings[b].building_class_type.is_some_and(|k| info.guild_buildings.contains(&k)) && g.city_num_building(c, b) == 0 && g.city_can_construct(c, b, false, false, false)).count() as i32 } else { 0 };
     for i in 0..YieldType::NUM {
         y[i] += guild * info.guild_building_yield[i];
     }
@@ -593,6 +608,12 @@ fn city_value(g: &Game, c: CityId, civic: CivicType, state: Option<ReligionType>
         v += m * g.city_yield_rate(c, YieldType::YIELD_PRODUCTION) * wp / 100;
         log.at("military_production", v);
     }
+    // The experience of the unit in training (Theocracy's disciples), at the same premium.
+    if let Some(k) = training.and_then(|u| d.units[u].unit_combat_type) {
+        let n: i32 = info.unit_combat_experience.iter().filter(|&&(c, _)| c == k).map(|&(_, n)| n).sum();
+        v += n * g.city_yield_rate(c, YieldType::YIELD_PRODUCTION).min(15) * 4 / val::CIVIC_POINT;
+        log.at("combat_experience", v);
+    }
     // The production of the building (Conquest, Arete's wonders) or the ritual the city makes now.
     let m = if let Some(b) = g.city_production_building(c) {
         let wonder = d.buildings[b].building_class_type.is_some_and(|k| ffh_core::utils::is_limited_wonder_class(d, k));
@@ -615,10 +636,17 @@ fn city_value(g: &Game, c: CityId, civic: CivicType, state: Option<ReligionType>
     }
     // Commerce: the percentages on the city's base commerce, the specialists' extra commerce.
     let specialists: i32 = d.specialists.keys().map(|s| city.specialist_count[s] + city.free_specialist_count[s]).sum();
+    let team = g.players[city.owner].team;
+    // (Twice: a tile with mana worked 2, one that may be worked 1.)
+    let mana: i32 = if !study {
+        0
+    } else {
+        (0..NUM_CITY_PLOTS).filter_map(|i| g.city_index_plot(c, i).map(|q| (i, q))).filter(|&(_, q)| g.plot_get_bonus_type(q, Some(team)).is_some_and(|b| ffh_core::mana::is_mana(d, b))).map(|(i, q)| if city.working_plot[i] { 2 } else { i32::from(g.city_can_work(c, q)) }).sum()
+    };
     for k in 0..CommerceType::NUM {
         let m = info.commerce_modifier[k] + if capital { info.capital_commerce_modifier[k] } else { 0 };
         let added = m * g.city_base_commerce_rate_times100(c, CommerceType::from_usize(k)) / 100;
-        let extra = (info.specialist_extra_commerce[k] * specialists + info.guild_building_commerce[k] * guild) * 100;
+        let extra = (info.specialist_extra_commerce[k] * specialists + info.guild_building_commerce[k] * guild) * 100 + info.guild_building_commerce[k] * to_build * 50 + if k == CommerceType::COMMERCE_RESEARCH.idx() { info.mana_tile_research * mana * 50 } else { 0 };
         v += if k == CommerceType::COMMERCE_CULTURE.idx() { val::civic_culture(g, c, added) + val::civic_culture(g, c, extra) } else { added * cw[k] / 100 + extra * cw[k] / 100 };
         log.at(COMMERCE_TERMS[k], v);
     }
