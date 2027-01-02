@@ -349,10 +349,12 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   reports' defensive strikes (an older save's are read past), the promotions Keen Sight and
 ///   Precision and the keyword First strike. First strikes are Speed: an older save's units get
 ///   the Speed of the promotions they hold (`Game::first_strikes_as_speed`).
+/// - 132: the same layout. Magocracy, Republic and Theocracy have new effects: an older save's
+///   players with one take them (`Game::take_new_governments`).
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 131;
+pub const FORMAT_VERSION: u32 = 132;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -683,6 +685,9 @@ impl Game {
         }
         if version < 130 {
             g.offer_for_useless_rush_perks();
+        }
+        if version < 132 {
+            g.take_new_governments();
         }
         g.remove_old_aristocracy_yields();
         g.retire_magocracy_wonder();
@@ -1409,6 +1414,28 @@ impl Game {
             if self.players[p].improvement_yield_change[farm] == old {
                 self.players[p].improvement_yield_change[farm] = expected;
                 self.player_update_yield(p);
+            }
+        }
+    }
+
+    /// Before format 132 Magocracy gave +10% research, and nothing for Mage Guilds and mana; Republic
+    /// gave nothing for peace; Theocracy nothing for one faith, and no content in a holy war.
+    fn take_new_governments(&mut self) {
+        let d = self.d;
+        for p in self.player_ids() {
+            for civic in self.players[p].civics.iter().flatten().copied().collect::<Vec<_>>() {
+                match d.civics[civic].base.type_.as_str() {
+                    "CIVIC_MAGOCRACY" => {
+                        self.players[p].commerce_rate_modifier[CommerceType::COMMERCE_RESEARCH.idx()] -= 10;
+                        self.player_process_civic_buildings(p, civic, 1);
+                        self.player_update_commerce(p);
+                    }
+                    "CIVIC_REPUBLIC" | "CIVIC_THEOCRACY" => {
+                        self.player_update_commerce(p);
+                        self.player_update_war_weariness_percent_anger(p);
+                    }
+                    _ => {}
+                }
             }
         }
     }
@@ -3244,6 +3271,35 @@ mod tests {
             let after = held(&h);
             assert!((after.5 - now.5).abs() <= 1, "{name}: {} {}", after.5, now.5);
             assert_eq!((after.0, after.1, after.2, after.3, after.4), (now.0, now.1, now.2, now.3, now.4), "{name}");
+            assert_eq!(Game::load(d, &h.save()).unwrap().save(), h.save());
+        }
+    }
+
+    /// The same for the governments of format 131: what Magocracy, Republic and Theocracy held.
+    #[test]
+    fn saves_from_before_the_new_governments_load() {
+        let d = ffh_data::global();
+        let research = CommerceType::COMMERCE_RESEARCH.idx();
+        for name in ["CIVIC_MAGOCRACY", "CIVIC_REPUBLIC", "CIVIC_THEOCRACY"] {
+            let mut g = small_game(5);
+            let p = PlayerId(0);
+            let (x, y) = (g.units[g.players[p].units[0]].x, g.units[g.players[p].units[0]].y);
+            let c = g.player_init_city(p, x, y, true, true);
+            g.city_set_num_real_building(c, d.t("BUILDING_MAGE_GUILD"), 1);
+            g.player_set_civics(p, d.t("CIVICOPTION_GOVERNMENT"), Some(d.t(name)));
+            let held = |g: &Game| (g.players[p].commerce_rate_modifier, g.cities[c].building_commerce, g.cities[c].commerce_rate, g.players[p].commerce_rate);
+            let now = held(&g);
+            assert_eq!(held(&Game::load(d, &g.save()).unwrap()), now, "{name}: a save of today keeps its effects");
+            let mut old = g.scratch_copy();
+            if name == "CIVIC_MAGOCRACY" {
+                assert_eq!(now.1[research], 5);
+                old.players[p].commerce_rate_modifier[research] += 10;
+                old.cities[c].building_commerce[research] -= 5;
+            }
+            old.cities[c].commerce_rate[research] += 100;
+            old.players[p].commerce_rate[research] += 100;
+            let h = Game::load(d, &legacy_save(&old, 131)).unwrap();
+            assert_eq!(held(&h), now, "{name}");
             assert_eq!(Game::load(d, &h.save()).unwrap().save(), h.save());
         }
     }

@@ -676,7 +676,8 @@ and removed: mana spheres are fixed). The faith is the one a Wonder spreads when
 | B11 The Unconquered City (`bard_unconquered_city`) | II | trimmed |  |
 
 **Magocracy** (G19, `sage_magocracy`) is a Government civic any civilization can adopt with Sorcery,
-since 2026-12-19: +10% research in all its cities, adepts at half cost, other units +25%.
+since 2026-12-19: +5 research from each Mage Guild and each worked mana tile (+10% research in all its
+cities until 2027-01-02), adepts at half cost, other units +25%.
 
 **Armageddon cards (16).** FFH2's five (Blight 30, the Four Horsemen 40-70, Hellfire 80, Wrath 90,
 Apocalypse 100) and eleven of this game's:

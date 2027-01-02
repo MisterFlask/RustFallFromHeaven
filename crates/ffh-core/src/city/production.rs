@@ -753,6 +753,7 @@ impl Game {
         if let Some(unit) = unit {
             if let Some(unit_combat) = d.units[unit].unit_combat_type {
                 experience += city.unit_combat_free_experience[unit_combat];
+                experience += self.player_civic_combat_experience(city.owner, unit_combat);
                 if city.specialty == Some(CLASS_XP) && city.specialty_class == Some(unit_combat) { experience += PERK_CLASS_XP; }
             }
             experience += city.domain_free_experience[unit_domain_of(d, unit).idx()];

@@ -180,45 +180,23 @@ fn arcane_gives_each_city_two_research() {
 }
 
 #[test]
-fn magocracy_adds_ten_percent_research_only_for_the_adopter() {
+fn magocracy_pays_its_adopter_for_a_mage_guild_once_across_reloads() {
     let (mut g, p, c) = game();
     let d = g.d;
     let gov = d.t::<CivicOptionType>("CIVICOPTION_GOVERNMENT");
     let old = g.players[p].civics[gov];
-    let v = PlayerId(1);
-    g.team_set_vassal(g.players[v].team, g.players[p].team, true, false);
     let research = CommerceType::COMMERCE_RESEARCH;
-    g.player_change_free_city_commerce(p, research, 20);
-    let rate = |g: &Game| g.cities[c].commerce_rate[research.idx()];
-    let modifier = |g: &Game| g.city_total_commerce_rate_modifier(c, research);
-    let (before, original) = (rate(&g), modifier(&g));
-    let vassal = g.players[v].commerce_rate_modifier;
-    let base = g.city_base_commerce_rate_times100(c, research);
-    assert!(base > 0);
+    g.city_set_num_real_building(c, d.t("BUILDING_MAGE_GUILD"), 1);
+    let base = |g: &Game| g.city_base_commerce_rate_times100(c, research);
+    let original = base(&g);
     g.player_set_civics(p, gov, Some(d.t("CIVIC_MAGOCRACY")));
-    assert_eq!(modifier(&g), original + 10);
-    assert_eq!(rate(&g), base * (original + 10) / 100);
-    assert!(rate(&g) > before);
-    assert_eq!(g.players[v].commerce_rate_modifier, vassal);
-    g.player_set_civics(p, gov, old);
-    assert_eq!((rate(&g), modifier(&g)), (before, original));
-}
-
-#[test]
-fn magocracy_keeps_exactly_one_research_bonus_across_reloads() {
-    let (mut g, p, c) = game();
-    let gov = g.d.t::<CivicOptionType>("CIVICOPTION_GOVERNMENT");
-    let old = g.players[p].civics[gov];
-    let research = CommerceType::COMMERCE_RESEARCH;
-    let original = g.city_total_commerce_rate_modifier(c, research);
-    g.player_set_civics(p, gov, Some(g.d.t("CIVIC_MAGOCRACY")));
-
-    let restored = Game::load(g.d, &g.save()).unwrap();
-    assert_eq!(restored.city_total_commerce_rate_modifier(c, research), original + 10);
-    let mut reloaded = Game::load(g.d, &restored.save()).unwrap();
-    assert_eq!(reloaded.city_total_commerce_rate_modifier(c, research), original + 10);
+    assert_eq!(base(&g), original + 500);
+    let restored = Game::load(d, &g.save()).unwrap();
+    assert_eq!(base(&restored), original + 500);
+    let mut reloaded = Game::load(d, &restored.save()).unwrap();
+    assert_eq!(base(&reloaded), original + 500);
     reloaded.player_set_civics(p, gov, old);
-    assert_eq!(reloaded.city_total_commerce_rate_modifier(c, research), original);
+    assert_eq!(base(&reloaded), original);
 }
 
 #[test]

@@ -831,11 +831,11 @@ function productionName(c) {
 
 /** Where the commerce goes: the city's commerce, split by the empire's rates into a bar, then each
  *  commerce's total with its parts (the split's share, specialists, buildings, religions, the
- *  empire's own, processes, casters, the modifier, the city perk's multiplier). */
+ *  empire's own, processes, casters, mana tiles, the modifier, the city perk's multiplier). */
 function commerceView(c) {
   const raw = (c.yields.find((v) => v.yield === 2) ?? { rate: 0 }).rate;
   // (Espionage only when it counts: with espionage off its parts are culture's, server side.)
-  const ks = c.commerces.filter((k) => (k.commerce === 3 ? k.rate !== 0 : k.rate || k.rates || k.specialists || k.buildings || k.religions || k.empire || k.process || k.casters || k.percent > 0));
+  const ks = c.commerces.filter((k) => (k.commerce === 3 ? k.rate !== 0 : k.rate || k.rates || k.specialists || k.buildings || k.religions || k.empire || k.process || k.casters || k.mana || k.percent > 0));
   const split = ks.filter((k) => k.rates > 0);
   const total = split.reduce((a, k) => a + k.rates, 0);
   const bar = h(
@@ -859,6 +859,7 @@ function commerceView(c) {
     add(k.empire, ic("civics"), "From the empire (its traits and civics)");
     add(k.process, ic("production"), "Production turned to it");
     add(k.casters, ic("mana"), "From casters in the city");
+    add(k.mana, ic("mana"), "From worked mana tiles (Magocracy)");
     if (k.modifier) parts.push(h("span.part", { title: "Buildings, wonders and the empire's bonuses" }, ` ${k.modifier > 0 ? "+" : "−"}${Math.abs(k.modifier)}%`));
     if (k.perk_percent && k.perk_percent !== 100) parts.push(h("span.part", { title: "The city perk multiplies the result" }, ` ×${k.perk_percent / 100}`));
     return h(
@@ -882,23 +883,24 @@ function commerceView(c) {
  *  plot gives and, for a plot to work, who leaves their place for it (`next_worker`). */
 function plotTipNodes(p, mine, c) {
   const line = (...xs) => h("div.ptip-line", xs);
-  const gives = (y, sign = 1) => h("span.gives", (y ?? []).map((v, j) => (v ? h("span.give", ic(["food", "production", "commerce"][j]), signed(sign * v)) : null)));
+  const gives = (y, sign = 1, research = 0) =>
+    h("span.gives", (y ?? []).map((v, j) => (v ? h("span.give", ic(["food", "production", "commerce"][j]), signed(sign * v)) : null)), research ? h("span.give", ic("research"), signed(sign * research)) : null);
   const state = plotState(p, mine);
   const dflt = defaultSpecialist();
   switch (state) {
     case "home":
-      return [h("b", "The city's own tile"), line("Always worked, by nobody: it is free."), p.yields ? line(gives(p.yields)) : null, line(h("span.dim", "Let the governor pick the citizens"))];
+      return [h("b", "The city's own tile"), line("Always worked, by nobody: it is free."), p.yields ? line(gives(p.yields, 1, p.research)) : null, line(h("span.dim", "Let the governor pick the citizens"))];
     case "hidden":
       return [h("b", "Unexplored")];
     case "worked":
       return [
         h("b", "Worked"),
-        line(gives(p.yields)),
+        line(gives(p.yields, 1, p.research)),
         line(h("span.dim", "Take the citizen off it")),
         dflt !== null ? line(token("spec", typeIcon("specialist", dflt, 16)), ` ${withArticle(dname("SpecialistType", dflt))}`, specialistGives(c, dflt)) : null,
       ];
     case "other":
-      return [h("b", `Worked by ${S.cities.get(p.worked_by)?.name ?? "another city"}`), line(gives(p.yields)), p.owner === mine ? line(h("span.dim", "Take it for this city")) : null];
+      return [h("b", `Worked by ${S.cities.get(p.worked_by)?.name ?? "another city"}`), line(gives(p.yields, 1, p.research)), p.owner === mine ? line(h("span.dim", "Take it for this city")) : null];
     case "free": {
       const w = c.next_worker;
       let from = null;
@@ -906,12 +908,12 @@ function plotTipNodes(p, mine, c) {
       else if (w?.specialist !== undefined) from = line(token("spec", typeIcon("specialist", w.specialist, 16)), ` the ${dname("SpecialistType", w.specialist)} leaves`, specialistGives(c, w.specialist, -1));
       else if (w?.plot !== undefined) {
         const q = c.plots.find((x) => x.i === w.plot);
-        from = line(token(""), " moves off a tile:", gives(q?.yields, -1));
+        from = line(token(""), " moves off a tile:", gives(q?.yields, -1, q?.research));
       } else from = line(h("span.bad", "No citizen to spare"));
-      return [h("b", "Work this tile"), line(token("ghost"), gives(p.yields)), from];
+      return [h("b", "Work this tile"), line(token("ghost"), gives(p.yields, 1, p.research)), from];
     }
     default:
-      return [h("b", p.owner === mine ? "Cannot be worked now" : "Not your tile"), p.yields ? line(gives(p.yields)) : null];
+      return [h("b", p.owner === mine ? "Cannot be worked now" : "Not your tile"), p.yields ? line(gives(p.yields, 1, p.research)) : null];
   }
 }
 

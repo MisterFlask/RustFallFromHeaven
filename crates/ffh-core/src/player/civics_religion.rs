@@ -473,8 +473,16 @@ impl Game {
             self.player_change_feature_happiness(p, feature, info.feature_happiness_changes[feature] * change);
         }
 
-        // This game's (Guilds).
+        // This game's (Guilds, Magocracy).
         self.player_process_civic_buildings(p, civic, change);
+        // What a civic gives as things stand (`city_civic_yield_modifier`, `city_mana_research`,
+        // `player_content_in_holy_wars`): worked out anew.
+        if info.mana_tile_research != 0 || info.peace_commerce_modifier != 0 || info.one_faith_yield_modifier != [0; YieldType::NUM] {
+            self.player_update_commerce(p);
+        }
+        if info.no_religious_war_weariness {
+            self.player_update_war_weariness_percent_anger(p);
+        }
 
         for hurry in d.hurries.keys() {
             self.player_change_hurry_count(p, hurry, if info.hurry[hurry] { change } else { 0 });
@@ -754,6 +762,7 @@ impl Game {
             self.player_update_maintenance(p);
             self.player_update_religion_happiness(p);
             self.player_update_religion_commerce(p);
+            self.player_update_commerce(p); // (one faith: Theocracy)
 
             game_ai_make_assign_work_dirty(self);
 
@@ -783,6 +792,7 @@ impl Game {
             self.player_update_maintenance(p);
             self.player_update_religion_happiness(p);
             self.player_update_religion_commerce(p);
+            self.player_update_commerce(p); // (one faith: Theocracy)
 
             self.update_secretary_general();
 

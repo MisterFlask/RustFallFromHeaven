@@ -68,6 +68,7 @@ pub mod military;
 pub mod military_alloc;
 pub mod naval;
 pub mod offers;
+pub mod one_faith;
 pub mod oracle;
 pub mod outposts;
 pub mod pacts;
