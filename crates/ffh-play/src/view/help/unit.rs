@@ -614,8 +614,11 @@ fn build(d: &GameData, u: UnitType) -> Built {
         b.push_str(&format!("[ICON_BULLET]In battle: {damage_vs_guards:+}% damage to city guards"));
     }
     if let Some(h) = heal_percent {
+        // (The card's attack table has the amount.)
+        mark!(None);
         b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]In battle: heals {}% of a hit", h));
+        b.push_str(&format!("[ICON_BULLET]In battle: heals {} HP", super::spell::heal_hp(d, *h)));
+        mark!(battle);
     }
     // The great-person cards' keys (docs/CARDS.md, section 2).
     if let Some((k, p)) = engage_first_pass {
@@ -1755,6 +1758,7 @@ mod tests {
         let starts = starts.strip_prefix("[ICON_BULLET]").unwrap_or(&starts).to_string();
         first
             || l.starts_with("In battle: HP ")
+            || l.starts_with("In battle: heals ")
             || ["front", "middle", "rear"].iter().any(|r| l.starts_with(&format!("In battle, {r} row: ")))
             || l.starts_with(&starts)
             || (l.starts_with(pre) && l.ends_with(post))

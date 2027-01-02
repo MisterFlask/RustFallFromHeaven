@@ -597,7 +597,7 @@ mod tests {
             ("SPELL_FIREBOLT", "[ICON_BULLET]Battle spell: cast by the caster's spell actions in a battle; Fire damage, power 120%, one target"),
             ("SPELL_KEEN_EDGE", "[ICON_BULLET]Battle spell: own front row, for the battle: +20% damage dealt; cast as the battle opens, at no action (a unit casts one charm or hex at most: its highest tier's; a caster casts none of a lower tier than its damage spell)"),
             ("SPELL_CHILL", "[ICON_BULLET]Battle spell: enemy front row, for the battle: +5% damage taken, -15 evasion, -3 speed; cast as the battle opens, at no action (a unit casts one charm or hex at most: its highest tier's; a caster casts none of a lower tier than its damage spell)"),
-            ("SPELL_HEALING_LIGHT", "[ICON_BULLET]Battle spell: [KW=KEYWORD_HEAL]heals[\\KW] 80% of a hit with [KW=KEYWORD_SWEEP]Sweep[\\KW]; cast in place of the caster's damage spell when an ally lacks half of it or more"),
+            ("SPELL_HEALING_LIGHT", "[ICON_BULLET]Battle spell: [KW=KEYWORD_HEAL]heals[\\KW] 32 HP with [KW=KEYWORD_SWEEP]Sweep[\\KW]; cast in place of the caster's damage spell when an ally lacks half of it or more"),
         ] {
             let text = of(spell);
             assert!(text.contains(line), "{spell}: {text}");
@@ -663,7 +663,7 @@ mod tests {
     #[test]
     fn a_wonders_outcomes_ask_no_promotion_and_are_not_opening_charms() {
         assert!(of("SPELL_WONDER_BACKFIRE").contains("[ICON_BULLET]Battle spell: own side, for the battle: -15 accuracy[NEWLINE][ICON_BULLET]Cast only as an outcome of Wonder"));
-        assert!(of("SPELL_WONDER_RENEWAL").contains("120% of a hit with [KW=KEYWORD_SWEEP]Sweep[\\KW][NEWLINE][ICON_BULLET]Cast only as an outcome of Wonder"));
+        assert!(of("SPELL_WONDER_RENEWAL").contains("48 HP with [KW=KEYWORD_SWEEP]Sweep[\\KW][NEWLINE][ICON_BULLET]Cast only as an outcome of Wonder"));
         assert!(of("SPELL_WONDER_BUTTERFLIES").contains("[ICON_BULLET]Battle spell: no effect[NEWLINE]"));
         let d = ffh_data::global();
         for s in d.spells.keys().filter(|&s| d.spells[s].wonder_outcome) {
@@ -902,6 +902,12 @@ mod tests {
     }
 }
 
+/// The HP a heal of `percent` restores before its healer's bonuses: that share of the rules' base
+/// damage (`ENGAGEMENT_BASE_DAMAGE`), the same whoever heals.
+pub(super) fn heal_hp(d: &GameData, percent: i32) -> i32 {
+    d.defines.engagement_base_damage.max(0) * percent.max(0) / 100
+}
+
 /// The battle line of a spell (bare rule text): its damage, pattern, heal or charm. `cast`: when
 /// and by whom a damage spell is cast. `outcome`: a Wonder's outcome, whose charm or heal is cast
 /// as the Wonder rolls it (the help's next line says so), not at an ordinary charm's or heal's time.
@@ -945,7 +951,7 @@ fn battle_line(d: &GameData, outcome: bool, cast: &str, damage_type: &Option<Dam
         // Whom it heals is the Heal keyword's reminder (and a sweep's, Sweep's): marked, not restated.
         let sweep = if pattern == Some(AttackPattern::Sweep) { " with [KW=KEYWORD_SWEEP]Sweep[\\KW]" } else { "" };
         let when = if outcome { "" } else { "; cast in place of the caster's damage spell when an ally lacks half of it or more" };
-        return format!("[ICON_BULLET]Battle spell: [KW=KEYWORD_HEAL]heals[\\KW] {heal}% of a hit{sweep}{when}");
+        return format!("[ICON_BULLET]Battle spell: [KW=KEYWORD_HEAL]heals[\\KW] {} HP{sweep}{when}", heal_hp(d, heal));
     }
     let power = if power > 0 { power } else { 100 };
     match damage_type {
