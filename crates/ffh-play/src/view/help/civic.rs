@@ -138,6 +138,7 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
         guild_building_yield,
         guild_building_commerce,
         mana_tile_research,
+        all_city_defense_modifier,
         city_great_people,
         luxury_commerce,
         one_faith_yield_modifier,
@@ -443,12 +444,15 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
         let start = |n: i32| format!("{NEWLINE}{}", txt(d, "TXT_KEY_CIVIC_IMPROVEMENT_YIELD_CHANGE", &[Arg::N(n), Arg::S(YIELD_ICONS[y])]));
         grouped_help(&mut b, &start, d.improvements.keys().map(|imp| (improvement_yield_changes[imp][y], display(d, imp).into_owned())));
     }
-    // This game's (Guilds).
+    // This game's (Guilds, Social Order).
     if !guild_buildings.is_empty() {
         let given = guild_building_yield.iter().zip(&YIELD_ICONS).chain(guild_building_commerce.iter().zip(&COMMERCE_ICONS));
         let given: Vec<String> = given.filter(|(&n, _)| n != 0).map(|(n, icon)| format!("{n:+}{icon}")).collect();
         let classes: Vec<String> = guild_buildings.iter().map(|&k| display(d, k).into_owned()).collect();
         line(&mut b, format!("[ICON_BULLET]{} from each {}", given.join(", "), names::and_list(&classes)));
+    }
+    if *all_city_defense_modifier != 0 {
+        line(&mut b, txt(d, "TXT_KEY_BUILDING_DEFENSE_MOD_ALL_CITIES", &[Arg::N(*all_city_defense_modifier)]));
     }
     // This game's (Consumption).
     let given: Vec<String> = luxury_commerce.iter().zip(&COMMERCE_ICONS).filter(|(&n, _)| n != 0).map(|(n, icon)| format!("{n:+}{icon}")).collect();
@@ -663,7 +667,8 @@ mod tests {
         for (name, phrase) in [
             ("CIVIC_LIBERTY", "[ICON_BULLET]+1 Free Bard per City"),
             ("CIVIC_SCHOLARSHIP", "+2[ICON_RESEARCH] per Specialist"),
-            ("CIVIC_SOCIAL_ORDER", "-25% Maintenance Costs from Number of Cities"),
+            ("CIVIC_SOCIAL_ORDER", "+3[ICON_PRODUCTION], +3[ICON_GOLD] from each Courthouse and Basilica"),
+            ("CIVIC_SOCIAL_ORDER", "+50% Defense in All Cities"),
             ("CIVIC_PACIFISM", "+2[ICON_GREATPEOPLE] toward a Great Prophet in All Cities"),
             ("CIVIC_CONSUMPTION", "+1[ICON_GOLD] in each city for each luxury it has"),
         ] {

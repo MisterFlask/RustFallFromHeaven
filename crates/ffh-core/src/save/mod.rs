@@ -359,10 +359,12 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   new scale (`Game::rescale_old_battle_logs`).
 /// - 135: the same layout. Liberty, Scholarship, Social Order, Pacifism and Consumption have new
 ///   effects: an older save's players with one take them (`Game::take_new_cultural_values`).
+/// - 136: the same layout. Social Order pays for courts and defends cities, in place of cheaper
+///   cities: an older save's players with it take that (`Game::take_courts_of_social_order`).
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 135;
+pub const FORMAT_VERSION: u32 = 136;
 
 /// The stats [`CAREERS_BEFORE_134`] lists.
 const GROWN_BEFORE_134: [StatType; 5] = [StatType::Hp, StatType::Attack, StatType::Defense, StatType::Magic, StatType::MagicDefense];
@@ -767,6 +769,9 @@ impl Game {
         }
         if version < 135 {
             g.take_new_cultural_values();
+        }
+        if version < 136 {
+            g.take_courts_of_social_order(version == 135);
         }
         g.remove_old_aristocracy_yields();
         g.retire_magocracy_wonder();
@@ -1566,8 +1571,7 @@ impl Game {
     }
 
     /// Before format 135 Liberty gave a free specialist of any type, Scholarship +1 research a
-    /// specialist, Social Order no cheaper cities, Pacifism no Great People points, and Consumption
-    /// +20% gold. (What Consumption gives now is not held: the commerce is worked out anew.)
+    /// specialist, Pacifism no Great People points, and Consumption +20% gold. (What Consumption gives now is not held: the commerce is worked out anew.)
     fn take_new_cultural_values(&mut self) {
         let d = self.d;
         for p in self.player_ids() {
@@ -1575,10 +1579,6 @@ impl Game {
                 match d.civics[civic].base.type_.as_str() {
                     "CIVIC_LIBERTY" => self.player_change_free_specialist(p, -1),
                     "CIVIC_SCHOLARSHIP" => self.player_change_specialist_extra_commerce(p, CommerceType::COMMERCE_RESEARCH, 1),
-                    "CIVIC_SOCIAL_ORDER" => {
-                        self.player_change_distance_maintenance_modifier(p, -25);
-                        self.player_change_num_cities_maintenance_modifier(p, -25);
-                    }
                     "CIVIC_PACIFISM" => {}
                     "CIVIC_CONSUMPTION" => {
                         self.players[p].commerce_rate_modifier[CommerceType::COMMERCE_GOLD.idx()] -= 20;
@@ -1590,6 +1590,24 @@ impl Game {
                     self.city_process_civic(c, civic, 1);
                 }
             }
+        }
+    }
+
+    /// Before format 136 Social Order gave nothing for a Courthouse or a Basilica and no defence;
+    /// in format 135 alone it took 25% off both parts of city maintenance (`cheaper_cities`).
+    fn take_courts_of_social_order(&mut self, cheaper_cities: bool) {
+        let d = self.d;
+        let civic = d.t::<CivicType>("CIVIC_SOCIAL_ORDER");
+        for p in self.player_ids() {
+            if !self.players[p].civics.iter().any(|&c| c == Some(civic)) {
+                continue;
+            }
+            if cheaper_cities {
+                self.player_change_distance_maintenance_modifier(p, 25);
+                self.player_change_num_cities_maintenance_modifier(p, 25);
+            }
+            self.players[p].city_defense_modifier += d.civics[civic].all_city_defense_modifier;
+            self.player_process_civic_buildings(p, civic, 1);
         }
     }
 
@@ -3523,7 +3541,7 @@ mod tests {
     fn saves_from_before_the_new_cultural_values_load() {
         let d = ffh_data::global();
         let (gold, research) = (CommerceType::COMMERCE_GOLD, CommerceType::COMMERCE_RESEARCH.idx());
-        for name in ["CIVIC_LIBERTY", "CIVIC_SCHOLARSHIP", "CIVIC_SOCIAL_ORDER", "CIVIC_PACIFISM", "CIVIC_CONSUMPTION"] {
+        for name in ["CIVIC_LIBERTY", "CIVIC_SCHOLARSHIP", "CIVIC_PACIFISM", "CIVIC_CONSUMPTION"] {
             let mut g = small_game(5);
             let p = PlayerId(0);
             let (x, y) = (g.units[g.players[p].units[0]].x, g.units[g.players[p].units[0]].y);
@@ -3547,10 +3565,6 @@ mod tests {
             match name {
                 "CIVIC_LIBERTY" => old.players[p].free_specialist += 1,
                 "CIVIC_SCHOLARSHIP" => old.players[p].specialist_extra_commerce[research] -= 1,
-                "CIVIC_SOCIAL_ORDER" => {
-                    old.players[p].distance_maintenance_modifier += 25;
-                    old.players[p].num_cities_maintenance_modifier += 25;
-                }
                 "CIVIC_CONSUMPTION" => {
                     old.players[p].commerce_rate_modifier[gold.idx()] += 20;
                     old.cities[c].commerce_rate[gold.idx()] -= 50;
@@ -3561,6 +3575,37 @@ mod tests {
             assert_ne!(held(&old), now);
             let h = Game::load(d, &legacy_save(&old, 134)).unwrap();
             assert_eq!(held(&h), now, "{name}");
+            assert_eq!(Game::load(d, &h.save()).unwrap().save(), h.save());
+        }
+    }
+
+    /// The same for the Social Order of formats 134 (happiness alone) and 135 (cheaper cities).
+    #[test]
+    fn saves_from_before_the_courts_of_social_order_load() {
+        let d = ffh_data::global();
+        let civic = d.t::<CivicType>("CIVIC_SOCIAL_ORDER");
+        for (version, cheaper) in [(134, 0), (135, 25)] {
+            let mut g = small_game(5);
+            let p = PlayerId(0);
+            let (x, y) = (g.units[g.players[p].units[0]].x, g.units[g.players[p].units[0]].y);
+            let c = g.player_init_city(p, x, y, true, true);
+            g.city_set_num_real_building(c, d.t("BUILDING_COURTHOUSE"), 1);
+            g.player_set_civics(p, d.t("CIVICOPTION_CULTURAL_VALUES"), Some(civic));
+            g.city_update_commerces(c);
+            let held = |g: &Game| {
+                let (pl, city) = (&g.players[p], &g.cities[c]);
+                ((pl.city_defense_modifier, pl.distance_maintenance_modifier, pl.num_cities_maintenance_modifier), (city.base_yield_rate, city.building_commerce, city.commerce_rate), pl.commerce_rate)
+            };
+            let now = held(&g);
+            assert_eq!(held(&Game::load(d, &g.save()).unwrap()), now, "a save of today keeps its effects");
+            let mut old = g.scratch_copy();
+            old.players[p].city_defense_modifier -= 50;
+            old.players[p].distance_maintenance_modifier -= cheaper;
+            old.players[p].num_cities_maintenance_modifier -= cheaper;
+            old.city_change_base_yield_rate(c, YieldType::YIELD_PRODUCTION, -3);
+            assert_ne!(held(&old), now);
+            let h = Game::load(d, &legacy_save(&old, version)).unwrap();
+            assert_eq!(held(&h), now, "format {version}");
             assert_eq!(Game::load(d, &h.save()).unwrap().save(), h.save());
         }
     }

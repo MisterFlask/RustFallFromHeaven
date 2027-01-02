@@ -544,7 +544,7 @@ const COMMERCE_TERMS: [&str; CommerceType::NUM] = ["gold", "research", "culture"
 /// What `civic` changes in city `c`, in civic points: the yields (the improvements worked, the
 /// yield modifiers, the food each citizen eats, a city's own food, the food a growth takes), the military
 /// production on the unit trained and its price, the commerce modifiers, the specialists' commerce, the
-/// happiness and health, the specialists ([`specialist_value`]).
+/// happiness and health, the defence, the specialists ([`specialist_value`]).
 fn city_value(g: &Game, c: CityId, civic: CivicType, state: Option<ReligionType>, held: bool, cw: &[i32; CommerceType::NUM]) -> i32 {
     use crate::valuation as val;
     let d = g.d;
@@ -585,13 +585,13 @@ fn city_value(g: &Game, c: CityId, civic: CivicType, state: Option<ReligionType>
     y[0] += info.city_food;
     // The buildings a civic makes give more (Guilds).
     let guild: i32 = if info.guild_buildings.is_empty() { 0 } else { d.buildings.keys().filter(|&b| d.buildings[b].building_class_type.is_some_and(|k| info.guild_buildings.contains(&k))).map(|b| g.city_num_active_building(c, b)).sum() };
-    // (Magocracy is run to study: a Mage Guild the city may build, a mana tile it may work, counts
-    // half, what it takes to have them. Guilds' buildings are built whatever the civic: those
-    // standing.)
+    // (Magocracy is run to study, Social Order to keep courts: a Mage Guild, a Courthouse or a
+    // Basilica the city may build, a mana tile it may work, counts half, what it takes to have
+    // them. Guilds' buildings are built whatever the civic: those standing.)
     let study = info.mana_tile_research != 0;
-    let to_build = if study { d.buildings.keys().filter(|&b| d.buildings[b].building_class_type.is_some_and(|k| info.guild_buildings.contains(&k)) && g.city_num_building(c, b) == 0 && g.city_can_construct(c, b, false, false, false)).count() as i32 } else { 0 };
+    let to_build = if study || info.prereq_religion.is_some() && !info.guild_buildings.is_empty() { d.buildings.keys().filter(|&b| d.buildings[b].building_class_type.is_some_and(|k| info.guild_buildings.contains(&k)) && g.city_num_building(c, b) == 0 && g.city_can_construct(c, b, false, false, false)).count() as i32 } else { 0 };
     for i in 0..YieldType::NUM {
-        y[i] += guild * info.guild_building_yield[i];
+        y[i] += guild * info.guild_building_yield[i] + to_build * info.guild_building_yield[i] / 2;
     }
     let training = g.city_production_unit(c);
     let growth = val::civic_growth(g, c, info.growth_food_modifier, held);
@@ -680,9 +680,17 @@ fn city_value(g: &Game, c: CityId, civic: CivicType, state: Option<ReligionType>
     happy += g.player_get_civic_percent_anger(city.owner, civic, true) * city.population / d.defines.percent_anger_divisor;
     let happiness = val::civic_happiness(g, c, happy, held);
     dlog::term("civic", "happiness", happiness);
+    // The city's defence (Social Order), at a building's (`production::building_value`).
+    let defense = if info.all_city_defense_modifier == 0 {
+        0
+    } else {
+        let threat = crate::production::local_threat(g, city.owner, g.city_plot(c), 3);
+        info.all_city_defense_modifier * if threat > 0 { 6 } else { 1 } / 2 / val::CIVIC_POINT
+    };
+    dlog::term("civic", "defense", defense);
     let healthiness = val::civic_health(g, c, health, held);
     dlog::term("civic", "health", healthiness);
-    v + happiness + healthiness + specialist_value(g, c, info, held) + slot_value(g, c, info, held) + rush_value(g, c, info)
+    v + happiness + defense + healthiness + specialist_value(g, c, info, held) + slot_value(g, c, info, held) + rush_value(g, c, info)
 }
 
 /// The happiness and the health civic `info` gives city `c` for the buildings it has, by the

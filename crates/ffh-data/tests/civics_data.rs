@@ -230,6 +230,11 @@ fn civics_labor_economy_and_ffh_fields() {
     assert_eq!((arete.wonder_production_modifier, arete.ritual_production_modifier, arete.building_production_modifier), (40, 40, 0));
     assert_eq!((conquest.military_production_modifier, conquest.building_production_modifier, conquest.ritual_production_modifier), (25, -25, -25));
 
+    let order = civic("CIVIC_SOCIAL_ORDER");
+    assert_eq!(order.guild_buildings, ["BUILDINGCLASS_COURTHOUSE", "BUILDINGCLASS_BASILICA"].map(|b| d().t::<BuildingClassType>(b)));
+    assert_eq!((order.guild_building_yield, order.guild_building_commerce), ([0, 3, 0], [3, 0, 0, 0]));
+    assert_eq!((order.all_city_defense_modifier, order.distance_maintenance_modifier, order.num_cities_maintenance_modifier), (50, 0, 0));
+
     let guardian = civic("CIVIC_GUARDIAN_OF_NATURE");
     assert_eq!(guardian.building_happiness_changes[d().t::<BuildingClassType>("BUILDINGCLASS_GROVE")], 2);
     assert_eq!(guardian.feature_happiness_changes[d().t::<FeatureType>("FEATURE_FOREST")], 1);

@@ -2102,7 +2102,7 @@ TXT_KEY_BUILDING_CUSTOM_HOUSE_STRATEGY	The [COLOR_BUILDING_TEXT]Customs House[CO
 TXT_KEY_BUILDING_DANCING_BEAR	Dancing Bear
 TXT_KEY_BUILDING_DANCING_BEAR_PEDIA	[TAB]The Dancing Bear is a popular source of amusement for the people of Erebus, be they Veil Ritualists or Order Acolytes. Dancing Bears can't be built: a Bear must be captured or trained at a Beast Market, taken to a city, and turned into a Dancing Bear. A Carnival is not needed to build the dancing bear, and in fact they dislike the competition.
 TXT_KEY_BUILDING_DEFENSE_MOD	[ICON_BULLET]%D1_Mod%% city defence
-TXT_KEY_BUILDING_DEFENSE_MOD_ALL_CITIES	[ICON_BULLET]%d1_Mod%% Defense in All Cities
+TXT_KEY_BUILDING_DEFENSE_MOD_ALL_CITIES	[ICON_BULLET]%D1_Mod%% Defense in All Cities
 TXT_KEY_BUILDING_DEMONIC_CITIZENS	Demonic Citizens
 TXT_KEY_BUILDING_DEMONIC_CITIZENS_HELP	Demonic Citizens cannot be built. Instead they are used to mark Infernal cities.
 TXT_KEY_BUILDING_DEMONS_ALTAR	Demons' Altar

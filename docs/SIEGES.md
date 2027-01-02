@@ -223,7 +223,7 @@ culture garrison, power, asset, XP values, upgrade or weapon tier.
 
 **They grow with the city's defence** (the owner's rule for the Sentinels, kept): a guard's max HP is
 times (100 + D) / 100, D the total defence of the city it stands in
-(`city_total_defense`: buildings, culture level, the player's modifier, FfH's range defence; never
+(`city_total_defense`: buildings, culture level, the player's modifier (Social Order's +50), FfH's range defence; never
 below 0), through `unit_engage_max_hp`. (Its defence and magic defence grew too until 2027-01-02, when
 damage became ATK - DEF.) A unit's damage is a percent of its max HP, so a change of defence scales a
 guard's HP without healing it. No fortification, hills, feature or terrain term applies to a guard.
