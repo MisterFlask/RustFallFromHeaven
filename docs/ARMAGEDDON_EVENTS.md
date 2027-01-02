@@ -16,6 +16,7 @@ acts, and that the place matters because the seal is there.
 | seal; a seal is failing | Armageddon event; it is under way (`DoomState::Running`) |
 | restore; restored | cleanse; cleansed (`DoomState::Cleansed`) |
 | break; broken | defile, or fail when its turns run out (`DoomState::Failed`) |
+| corrupt; corrupted | defile, by a follower of the Octopus Overlords (`DoomSlot::corrupted`; section 2, "Corruption") |
 | the last seal | the final event |
 
 An event's own name (Volcanic Spring, Blight) is what its failing seal lets loose.
@@ -84,6 +85,24 @@ otherwise win by losing. Without the Elohim, the highest score wins alone.
 | The demonic side | it to come, and no mortal in a lifeboat |
 
 The leader and the Elohim are natural allies, and an overtaken leader changes sides.
+
+### Corruption
+
+The owner's design, 2027-01-02: breaking a seal with a different label, and a perk for being the Overlords'.
+
+- A civilization with the **Octopus Overlords** as its state religion that knows **Message from the Deep**
+  *corrupts* a seal where another breaks one (`Game::player_can_corrupt`). It is the same order and takes the
+  same turns; it has no plain Break beside it. What counts is who ends the act, when it ends.
+- A corrupted seal is a broken one in everything: its harm, what its breaker is spared and gets (the research,
+  the Godslayer, a golden age, a wild gate), and the tally.
+- In addition (`Game::doom_corrupt`), **what the seal let loose is Mutated**: the units it holds, its guards,
+  and every unit its end brings for the wild factions or for a civilization it brings. The
+  corruptor's own units are not (default).
+- And the corruptor gets a **Great Bard** for every seal, the last one too. It appears in the capital;
+  with no city, beside the unit (default). It does not make the next great person dearer (default).
+- A seal that breaks by itself is not corrupted.
+- **Two corrupted seals in the world**, whoever corrupted them, open the ritual The Raising of Carcosa
+  (docs/ARMAGEDDON_ENDING.md, "The Raising of Carcosa").
 
 ## 3. The counter
 
@@ -317,7 +336,8 @@ timer, so the Winter has a clock of its own:
 The AI has a reasonable part in each event (docs/AI.md, "Armageddon events"); it is not tuned or
 measured (CLAUDE.md).
 
-- **Which way:** the Elohim always cleanse, the Sheaim and the Infernals always defile. The leader on score cleanses.
+- **Which way:** the Elohim always cleanse, the Sheaim and the Infernals always defile, and so does who can corrupt
+  a seal. The leader on score cleanses.
   The rest of the demonic side defiles. Everyone else
   cleanses an event that would hurt it more than most, and otherwise defiles if it can get there first.
   Once Armageddon is locked in, everyone weighs only the harm and the reward.
@@ -342,6 +362,7 @@ An event was at first only a line in the messages and a tint on the map. How the
 - **Something happens:** an alert when anyone begins or stops cleansing or defiling, when an event
   ends and how, and when Armageddon can no longer be averted. Each is in Messages too.
 - **At the site:** the orders `Restore seal (3 turns)` and `Break seal (3 turns)` (more at the last seal), each with its result.
+  Who corrupts has `Corrupt seal` in place of `Break seal`, and sees a corrupted seal and the count of them named.
 - **The counter:** its tooltip has the tally, the events under way, and when the next one comes.
 - **The Armageddon screen:** the tally and what it still takes, then each event with its threshold,
   site, results, and end; unknown ones say only their threshold.

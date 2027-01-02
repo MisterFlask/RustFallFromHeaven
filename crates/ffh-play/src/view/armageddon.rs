@@ -255,12 +255,32 @@ fn altar_race(v: &Viewer) -> Json {
     crate::jobj! { "key" => "altar", "label" => label.to_string(), "rows" => Json::Arr(rows), "none" => "No eligible civilization has an altar.", "note" => "" }
 }
 
+/// The Raising of Carcosa's race, until Carcosa has risen: the corrupted seals in the world against those the
+/// ritual needs, once one is corrupted or the human follows the religion that corrupts them.
+fn carcosa_race(v: &Viewer) -> Option<Json> {
+    let g = v.g;
+    let d = g.d;
+    let ritual = g.carcosa_ritual()?;
+    let have = g.doom_corrupted();
+    let follower = g.player_get_state_religion(v.h).is_some_and(|r| d.type_name(r) == ffh_core::deck::doom::CORRUPTION_RELIGION);
+    if g.carcosa_risen() || g.armageddon_began() || have == 0 && !follower {
+        return None;
+    }
+    Some(crate::jobj! {
+        "key" => "carcosa",
+        "label" => names::display(d, ritual).to_string(),
+        "rows" => Json::Arr(Vec::new()),
+        "none" => format!("Corrupted seals in the world: {have} of {}.", ffh_core::armageddon::CORRUPTED_SEALS_NEEDED),
+        "note" => "",
+    })
+}
+
 /// The progress toward the lifeboats civilizations make (`me.doom.ending.races`), in order the
-/// most cultured city, the Tower of Mastery and the Altar of the Luonnotar: each `{key, label,
+/// most cultured city, the Tower of Mastery, the Altar of the Luonnotar and the Raising of Carcosa: each `{key, label,
 /// rows, none, note}`, with `rows` of `{who, text, mine, x, y}` ([`race_row`]), `none` the line
 /// shown with no row and `note` a rule about the race (or empty).
 pub fn races_json(v: &Viewer) -> Json {
-    Json::Arr(vec![culture_race(v), tower_race(v), altar_race(v)])
+    Json::Arr([culture_race(v), tower_race(v), altar_race(v)].into_iter().chain(carcosa_race(v)).collect())
 }
 
 /// The ending for the counter's tooltip (`me.doom.ending`): `began`, `turns_left` and `timer`

@@ -4,6 +4,8 @@
 //! checked": a rules change gets something reasonable).
 //!
 //! - **Which way.** The Elohim restore every seal and the Sheaim and the Infernals break every one, for the golden age.
+//!   A follower of the Octopus Overlords that can corrupt a seal breaks every one, for its Great Bard and
+//!   the Raising of Carcosa.
 //!   Whoever would win an averted Armageddon today (the Elohim, and the best score
 //!   beside them) cleanses while it can still be averted. The demonic side defiles. Everyone else
 //!   cleanses an event that would hurt it more than most, and defiles the others for the reward.
@@ -82,6 +84,9 @@ pub fn wish(g: &Game, p: PlayerId, i: usize) -> Wish {
         Some(DoomState::Cleansed) => return Wish::Cleanse,
         Some(DoomState::Failed) => return Wish::Defile,
         _ => {}
+    }
+    if g.player_can_corrupt(p) {
+        return Wish::Defile;
     }
     let sides = g.player_sides(p);
     if sides.demonic && !sides.mortal {

@@ -75,3 +75,14 @@ test("the map's notes at a site and at a tile it has named", () => {
   assert.deepEqual(plotNotes(1, 1, view), ["Volcanic Spring: the seal breaks in 1 turn."]);
   assert.deepEqual(plotNotes(4, 4, view), ["Volcanic Spring: strikes here if the seal breaks, in 3 turns."]);
 });
+
+test("a corrupted seal is named so, and who corrupts is told to", () => {
+  const s = { state: "failed", by: "Hannah", corrupted: true, failed: "Blight.", defiled: "A Great Bard." };
+  assert.equal(stateText(s), "corrupted by Hannah");
+  assert.deepEqual(resultRows(s).map((r) => [r.label, r.text]), [["Corrupted", "Blight."], ["Reward", "A Great Bard."]]);
+  const running = { state: "running", place: "the Pool of Tears", act_turns: 3, corrupts: true, cleansed: "c", failed: "f", defile_reward: "Your reward: A Great Bard." };
+  const row = resultRows(running).find((r) => r.cls === "defile");
+  assert.equal(row.label, "To corrupt");
+  assert.match(row.how.join(""), /order Corrupt seal/);
+  assert.deepEqual(actLines({ acts: [{ who: "Hannah", defile: true, corrupt: true, left: 2 }] }), ["Hannah: corrupting, 2 turns."]);
+});

@@ -250,6 +250,11 @@
     "reminder": "TXT_KEY_KEYWORD_DEFILE_REMINDER"
   },
   {
+    "type": "KEYWORD_CORRUPT",
+    "description": "TXT_KEY_KEYWORD_CORRUPT",
+    "reminder": "TXT_KEY_KEYWORD_CORRUPT_REMINDER"
+  },
+  {
     "type": "KEYWORD_AVERTED",
     "description": "TXT_KEY_KEYWORD_AVERTED",
     "reminder": "TXT_KEY_KEYWORD_AVERTED_REMINDER"

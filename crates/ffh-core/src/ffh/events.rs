@@ -1232,6 +1232,10 @@ impl Game {
             self.ev_ascension(p, x, y);
         }
 
+        if self.carcosa_ritual() == Some(project) {
+            self.carcosa_raised(p);
+        }
+
         if is("PROJECT_PACT_OF_THE_NILHORN") {
             let giant = d.t::<UnitType>("UNIT_HILL_GIANT");
             for name in ["Larry", "Curly", "Moe"] {
@@ -1478,9 +1482,11 @@ impl Game {
     }
 
     /// The Infernals arrive at `plot` (`armageddon_summon_hyborem`) as a new player, which this
-    /// returns ([`Self::infernals_new_player`]), with Hyborem and his host.
+    /// returns ([`Self::infernals_new_player`]), with Hyborem and his host; the host alone where
+    /// Infernals have been before (there is one Hyborem, and one Gela).
     pub fn infernals_arrive(&mut self, plot: PlotIdx) -> PlayerId {
         let d = self.d;
+        let hyborem_came = self.infernals_ever();
         let infernal_player = self.infernals_new_player();
 
         let (x, y) = self.map.xy(plot);
@@ -1500,7 +1506,7 @@ impl Game {
             ("UNIT_SETTLER", &["PROMOTION_STARTING_SETTLER", "PROMOTION_DEMON"]),
             ("UNIT_SETTLER", &["PROMOTION_STARTING_SETTLER", "PROMOTION_DEMON"]),
         ];
-        for (i, (unit, promotions)) in units.into_iter().enumerate() {
+        for (i, (unit, promotions)) in units.into_iter().enumerate().skip(usize::from(hyborem_came)) {
             let new_unit = self.player_init_unit(infernal_player, d.t::<UnitType>(unit), x, y, None, north);
             for &name in promotions {
                 self.unit_set_has_promotion(new_unit, promotion(name), true);

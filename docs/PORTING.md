@@ -112,6 +112,13 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
+- **Corrupted seals and the Raising of Carcosa** (2027-01-02, the owner's design; docs/ARMAGEDDON_EVENTS.md,
+  "Corruption", docs/ARMAGEDDON_ENDING.md, "The Raising of Carcosa"). A civilization with the Octopus Overlords as
+  state religion that knows Message from the Deep corrupts the seals it breaks: what they let loose is
+  Mutated, and it gets a Great Bard. With two corrupted seals in the world, its ritual The Raising of Carcosa
+  (Mind Stapling, 1,200 hammers, one in the world) has Carcosa rise as its own city, under Stygian Guards.
+  Armageddon then finds Carcosa risen, and the Infernals' legion comes to their capital. Carcosa costs no city
+  maintenance, whoever holds it, and does not count for the other cities'. Save format 137.
 - **Civilization names** (the owner's decision, 2027-01-02): each civilization has a nation, an
   adjective and a people (Hell, Infernal, Infernals; Hippus, Hippian, Hippians; Illiand, Illian,
   Illians), where FFH2 used the people's name for all three. `short_description`, `adjective` and

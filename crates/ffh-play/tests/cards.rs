@@ -605,3 +605,42 @@ fn the_endless_winter_is_shown_to_everyone() {
     assert!(flag(w, "over"));
     assert_eq!(text(w, "text"), "Auric Ascended is dead.");
 }
+
+/// A corruptor's order, screen and ritual (`ffh-play stage corruption`): Corrupt in place of Break with its
+/// keyword and Great Bard, the corrupted seals counted, and the Raising of Carcosa refused by the count,
+/// then open; raised, the count is gone and the city costs no maintenance.
+#[test]
+fn a_follower_of_the_overlords_corrupts_seals_and_raises_carcosa() {
+    let dir = common::TempDir::new("stage-corruption");
+    let text = |j: &Json, k: &str| j.get(k).and_then(Json::as_str).unwrap_or_default().to_string();
+    let doom = |s: &Session| s.query(&Query::View).unwrap().get("me").and_then(|m| m.get("doom")).cloned().unwrap();
+    let race = |s: &Session| arr(doom(s).get("ending").unwrap(), "races").iter().find(|r| text(r, "key") == "carcosa").map(|r| (text(r, "label"), text(r, "none")));
+    let load = |raised| {
+        let st = ffh_play::stage::corruption(&dir.0, raised).expect("staged");
+        let (bytes, sidecar) = ffh_play::save::read_bundle(std::path::Path::new(&text(&st, "save"))).unwrap();
+        let opts = SessionOptions { journal: false, ..SessionOptions::default() };
+        (Session::load(&bytes, sidecar.as_ref(), Arc::new(AdvisorAnswerer), opts).unwrap(), UnitId(st.get("champion").and_then(Json::as_i64).unwrap() as u32))
+    };
+    let (mut s, champion) = load(false);
+    let r = s.query(&Query::Group { units: vec![champion] }).unwrap();
+    let orders: Vec<Json> = arr(&r, "actions").iter().filter(|a| text(a, "kind") == "doom").cloned().collect();
+    assert_eq!(orders.iter().map(|a| text(a, "label")).collect::<Vec<_>>(), ["Restore seal (3 turns)", "Corrupt seal (3 turns)"]);
+    assert!(text(&orders[1], "help").starts_with("Your reward: ") && text(&orders[1], "help").contains("A Great Bard."), "{}", orders[1]);
+    assert!(!text(&orders[0], "help").contains("Great Bard"));
+    let j = doom(&s);
+    let slot = |t: i64| arr(&j, "slots").iter().find(|x| x.get("threshold").and_then(Json::as_i64) == Some(t)).cloned().unwrap();
+    assert!(flag(&slot(30), "corrupted") && text(&slot(30), "defiled").ends_with("A Great Bard.") && !flag(&slot(20), "corrupted"));
+    assert!(flag(&slot(40), "corrupts"));
+    assert_eq!(race(&s), Some(("The Raising of Carcosa".to_string(), "Corrupted seals in the world: 1 of 2.".to_string())));
+    let (h, ritual) = (s.human, s.g.carcosa_ritual().unwrap());
+    let capital = s.g.players[h].capital_city.unwrap();
+    let why = |s: &Session| s.g.city_create_refusal(capital, ritual, false, false).map(|r| ffh_play::view::refusal::create_refusal_text(&s.g, capital, ritual, r));
+    assert_eq!(why(&s).as_deref(), Some("Corrupted seals in the world: 1 of 2."));
+    for slot in s.g.doom.slots.iter_mut().filter(|x| x.threshold == 20) {
+        slot.corrupted = true;
+    }
+    assert_eq!(why(&s), None);
+    let (s, _) = load(true);
+    assert_eq!(race(&s), None);
+    assert_eq!(why(&s).as_deref(), Some("Carcosa has risen."));
+}

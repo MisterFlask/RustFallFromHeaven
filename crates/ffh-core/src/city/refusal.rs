@@ -323,10 +323,18 @@ pub enum PyCreateRefusal {
     InQueueElsewhere(CityId),
     /// The Tithe without a living named rival.
     NoTitheRival,
-    /// Hyborem's Contract without this state religion (the Ashen Veil).
+    /// Hyborem's Contract or the Raising of Carcosa without this state religion.
     StateReligion(ReligionType),
     /// Hyborem's Contract with no living Infernals.
     NoInfernals,
+    /// The Raising of Carcosa once Carcosa has risen.
+    CarcosaRisen,
+    /// The Raising of Carcosa by a civilization that wins only the demonic way.
+    DemonicSide,
+    /// The Raising of Carcosa by a vassal.
+    Vassal,
+    /// The Raising of Carcosa with too few corrupted seals in the world.
+    CorruptedSeals { have: usize, need: usize },
     /// The Elegy or the Hallowing, whose only effect is the Armageddon counter, once Armageddon
     /// has begun: nothing moves the counter then.
     CounterFixed,

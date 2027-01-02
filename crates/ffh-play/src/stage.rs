@@ -743,6 +743,48 @@ pub fn cards(dir: &Path) -> Result<StagedCards, String> {
     })
 }
 
+/// `stage corruption` (docs/ARMAGEDDON_EVENTS.md, "Corruption"): [`stage_event`]'s duel, whose human
+/// follows the Octopus Overlords and knows their technologies: its `champion` on the failing seal at
+/// `site` can corrupt it. The seal at 30 was corrupted by the human; with `raised` the one at 20 too, and
+/// the `capital` has completed the Raising of Carcosa (`carcosa`, its tile; else null).
+pub fn corruption(dir: &Path, raised: bool) -> Result<Json, String> {
+    let d = ffh_data::global();
+    let mut s = duel_as(dir, 11, 4, Some("CIVILIZATION_HIPPUS"))?;
+    let h = s.human;
+    let g = &mut s.g;
+    let team = g.players[h].team;
+    for t in [ffh_core::deck::doom::CORRUPTION_TECH, "TECH_MIND_STAPLING"] {
+        g.team_set_has_tech(team, d.t::<TechType>(t), true, Some(h), false, false);
+    }
+    let religion = d.t::<ReligionType>(ffh_core::deck::doom::CORRUPTION_RELIGION);
+    let capital = g.players[h].capital_city.ok_or("no capital")?;
+    g.city_set_has_religion(capital, religion, true, false, false);
+    g.player_set_last_state_religion(h, Some(religion));
+    if !g.player_can_corrupt(h) {
+        return Err("the human cannot corrupt seals".into());
+    }
+    let (champion, site) = stage_event(g, h)?;
+    for slot in g.doom.slots.iter_mut().filter(|x| x.card.is_some() && (x.threshold == 30 || raised && x.threshold == 20)) {
+        slot.state = ffh_core::deck::doom::DoomState::Failed;
+        slot.by = Some(h);
+        slot.corrupted = true;
+    }
+    if raised {
+        g.ev_project_built(capital, g.carcosa_ritual().ok_or("no ritual")?);
+    }
+    let carcosa = g.armageddon.lifeboats.first().map(|l| g.map.xy(l.plot));
+    if raised != carcosa.is_some() {
+        return Err("Carcosa is not as staged".into());
+    }
+    let kind = if raised { "corruption-raised" } else { "corruption" };
+    let turn = g.game_turn();
+    let paths = s.save(kind).map_err(|e| format!("save: {e:?}"))?;
+    Ok(crate::jobj! {
+        "stage" => kind, "save" => paths.save.display().to_string(), "champion" => champion, "site" => crate::jarr![site.0, site.1],
+        "capital" => capital, "carcosa" => carcosa.map(|(x, y)| crate::jarr![x, y]), "turn" => turn,
+    })
+}
+
 /// A saved game at a human control point (turn 4 of a duel, seed 11) with waypoints
 /// (docs/ARMIES.md): the human's `capital` (no waypoint), a second city `city` 5 to 7 plots away
 /// whose waypoint is `army`, two warriors standing in the field 3 plots from the capital, and

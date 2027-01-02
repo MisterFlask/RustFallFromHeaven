@@ -163,6 +163,7 @@ pub type Demand = fn(&Ai, &Game, &CityAsk) -> Option<Choice>;
 const CITY_DEMAND: &[(Demand, &str)] = &[
     (|ai, g, a| crate::civs::production(ai, g, a.c, a.threat), "civ_mechanics"),
     (|_, g, a| crate::grand_plan::contract(g, a.c), "contract"),
+    (|_, g, a| crate::grand_plan::raise_carcosa(g, a.c), "raise_carcosa"),
     (|_, g, a| crate::traits::production(g, a.c, a.threat), "trait_play"),
     (|_, g, a| crate::cards_economy::production(g, a.c, a.threat, a.at_war), "card_economy"),
 ];

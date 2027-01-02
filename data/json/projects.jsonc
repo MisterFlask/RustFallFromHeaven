@@ -486,5 +486,17 @@
     "prereq_civilization": "CIVILIZATION_SHEAIM",
     "repeat_cost_percent": 200,
     "world_ritual": true
+  },
+  // The Octopus Overlords' way to a lifeboat (docs/ARMAGEDDON_ENDING.md): Carcosa rises for its owner.
+  // Its conditions are code (`py_create_refusal`). Last of the game's own: older saves lack it (`save`).
+  {
+    "type": "PROJECT_RAISING_OF_CARCOSA",
+    "description": "TXT_KEY_PROJECT_RAISING_OF_CARCOSA",
+    "help": "TXT_KEY_PROJECT_RAISING_OF_CARCOSA_HELP",
+    "tech_prereq": "TECH_MIND_STAPLING",
+    "max_global_instances": 1,
+    "max_team_instances": -1,
+    "cost": 1200,
+    "button": "Art/Interface/Buttons/TechTree/Mindstapling.dds"
   }
 ]

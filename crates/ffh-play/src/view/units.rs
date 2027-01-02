@@ -594,6 +594,7 @@ fn doom_actions(v: &Viewer, units: &[UnitId]) -> Vec<(bool, Json, Json)> {
     let text = |suffix: &str| crate::names::text(d, &format!("TXT_KEY_{}_{suffix}", c.key)).to_string();
     use ffh_core::deck::doom::DoomState;
     let turns = slot.map_or(0, |i| g.doom_act_turns(i));
+    let corrupts = g.player_can_corrupt(g.units[first].owner);
     let gains = |end| slot.and_then(|i| crate::view::cards::reward_lines(g, g.units[first].owner, i, end));
     [false, true]
         .into_iter()
@@ -602,17 +603,21 @@ fn doom_actions(v: &Viewer, units: &[UnitId]) -> Vec<(bool, Json, Json)> {
             let acting = able.iter().copied().find(|&u| g.unit_doom_acting(u).is_some_and(|(_, a)| a.defile == defile));
             let u = acting.or_else(|| able.iter().copied().find(|&u| doom_act_refusal(g, u, defile).is_none())).unwrap_or(first);
             let refusal = doom_act_refusal(g, u, defile);
-            let keyword = d.t::<KeywordType>(if defile { "KEYWORD_DEFILE" } else { "KEYWORD_CLEANSE" });
+            let (keywords, label) = match defile {
+                true if corrupts => (&["KEYWORD_CORRUPT", "KEYWORD_DEFILE"][..], "Corrupt seal"),
+                true => (&["KEYWORD_DEFILE"][..], "Break seal"),
+                false => (&["KEYWORD_CLEANSE"][..], "Restore seal"),
+            };
             let mut extra = crate::jobj! {
                 "doom" => if defile { "defile" } else { "cleanse" },
-                "label" => format!("{} ({turns} turns)", if defile { "Break seal" } else { "Restore seal" }),
+                "label" => format!("{label} ({turns} turns)"),
                 "help" => if defile {
                     let reward = [gains(DoomState::Failed), Some(format!("The seal breaks: {}", text("FAILED")))];
                     reward.into_iter().flatten().collect::<Vec<_>>().join("\n")
                 } else {
                     [Some(text("CLEANSED")), gains(DoomState::Cleansed)].into_iter().flatten().collect::<Vec<_>>().join("\n")
                 },
-                "reminders" => crate::view::keywords::reminders(d, [keyword]),
+                "reminders" => crate::view::keywords::reminders(d, keywords.iter().map(|k| d.t::<KeywordType>(k))),
             };
             if let Some(why) = &refusal {
                 extra.set("why", why.clone());

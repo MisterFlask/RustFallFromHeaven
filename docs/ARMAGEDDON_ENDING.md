@@ -90,6 +90,7 @@ At a counter of 100, unless the final event starts (above); then, if that fails.
   - **It rises for the Infernals** (the owner's ruling, 2026-12-08), with a garrison of theirs.
     If no Infernals are alive, a new Infernal civilization is created and given it. The mortals
     take it from the demons, which makes the Infernals everyone's enemy at the end.
+  - **Unless it has risen already:** see "The Raising of Carcosa".
   - **Its legion** (2026-12-31, the owner's decision: the Infernals were as strong as a civilization of the
     middle of the game and razed nothing). As Carcosa rises the Infernals learn the world's techs (those at
     least half of the teams know), and three squads arrive in the city beside its garrison: a Pit Beast, a Tar
@@ -100,6 +101,30 @@ At a counter of 100, unless the final event starts (above); then, if that fails.
     included; nor traded, given away, packed up or sunk. It changes hands by conquest (or a
     culture flip, but not to the demonic side: "Lifeboats").
 
+## The Raising of Carcosa
+
+The owner's design, 2027-01-02. A follower of the Octopus Overlords can have Carcosa rise for itself,
+before Armageddon (`Game::carcosa_raised`, `Game::py_create_refusal`).
+
+- **The ritual** The Raising of Carcosa needs Mind Stapling, the Octopus Overlords as state religion, and two
+  corrupted seals in the world, whoever corrupted them (docs/ARMAGEDDON_EVENTS.md, "Corruption"). One in the
+  world. Everyone sees it under way, as the other rituals that give a lifeboat. 1,200 hammers (default: as
+  the Tower of Mastery and the final Altar).
+- **It does not change the Armageddon counter** (the owner's ruling).
+- **Not once Carcosa has risen** (the owner's ruling); not for a vassal, nor for a civilization that wins only the
+  demonic way, which gets a lifeboat only by conquest.
+- **Carcosa rises** as the city of the ritual's owner, on the site it would have at 100, with its bridges. Its
+  garrison is 4 Stygian Guards, and 2 more for each corrupted seal after the second (default numbers). It is a lifeboat
+  once Armageddon begins, and anyone can conquer it before or after. It cannot be razed, traded or given.
+- **At 100 it does not rise again.** The Infernals learn the world's techs all the same, and their legion, the
+  first three squads and those that follow, comes to their capital: for as long as they live (with no capital, to
+  their first city; with no city, beside their units). They pay nothing for their units meanwhile. Where no
+  Infernals live they arrive as at 25 (without Hyborem, who came once), with their squads. (All defaults but the capital.)
+
+**Carcosa costs no city maintenance,** whoever holds it and however it rose (the owner's ruling). Nor does it
+count among its owner's cities for the maintenance of the others (default).
+
+## Lifeboats
 ## Lifeboats
 
 - Carcosa.

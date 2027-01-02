@@ -794,6 +794,7 @@ fn cmd_stage(args: &[String]) {
         "armageddon" => ffh_play::stage::armageddon(dir),
         k if k.starts_with("doom:") => ffh_play::stage::doom_event(dir, &k["doom:".len()..]),
         "winter" => ffh_play::stage::winter(dir),
+        kind @ ("corruption" | "corruption-raised") => ffh_play::stage::corruption(dir, kind == "corruption-raised"),
         "beacon" => ffh_play::stage::beacon(dir),
         "inspiration" => ffh_play::stage::inspiration(dir),
         k if k.starts_with("ritual-civ:") => ffh_play::stage::ritual_civ(dir, &k["ritual-civ:".len()..]).map(|s| s.to_json()),

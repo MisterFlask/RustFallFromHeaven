@@ -545,14 +545,19 @@ impl Game {
         self.cities[c].maintenance / 100
     }
 
+    /// Does city `c` cost no maintenance: this game's outposts (docs/NAVAL.md, 9.2), and Carcosa
+    /// (docs/ARMAGEDDON_ENDING.md)? Nor does it count for the other cities'.
+    pub fn city_is_free_of_maintenance(&self, c: CityId) -> bool {
+        self.cities[c].outpost || self.city_is_carcosa(c)
+    }
+
     /// C++ `CvCity::updateMaintenance` (CvCity.cpp:5776-5800).
     pub fn city_update_maintenance(&mut self, c: CityId) {
         let old_maintenance = self.cities[c].maintenance;
 
         let mut new_maintenance = 0;
 
-        // This game's outposts (docs/NAVAL.md, 9.2) pay no maintenance.
-        if !self.city_is_disorder(c) && !self.cities[c].we_love_the_king_day && self.cities[c].population > 0 && !self.cities[c].outpost {
+        if !self.city_is_disorder(c) && !self.cities[c].we_love_the_king_day && self.cities[c].population > 0 && !self.city_is_free_of_maintenance(c) {
             new_maintenance = (self.city_calculate_base_maintenance_times100(c) * std::cmp::max(0, self.cities[c].maintenance_modifier + 100)) / 100;
         }
 
@@ -580,7 +585,7 @@ impl Game {
     pub fn city_calculate_distance_maintenance_times100_with(&self, c: CityId, center: Option<CityId>) -> i32 {
         let city = &self.cities[c];
         // FfH: Added by Kael 11/18/2008 (settlements paid none either: they pay now)
-        if city.outpost {
+        if self.city_is_free_of_maintenance(c) {
             return 0;
         }
         self.player_distance_maintenance_times100(city.owner, city.x, city.y, city.population, center)
@@ -628,13 +633,14 @@ impl Game {
     pub fn city_calculate_num_cities_maintenance_times100(&self, c: CityId) -> i32 {
         let city = &self.cities[c];
         // FfH: Added by Kael 11/18/2008 (settlements paid none either: they pay now)
-        if city.outpost {
+        if self.city_is_free_of_maintenance(c) {
             return 0;
         }
         // FfH: Modified by Kael 03/29/2009 (settlements did not count; they count now, outposts do not)
         // This game: a master's vassal cities are not counted (BTS added them, split among the
         // master team's members); vassals cost their master nothing.
-        let n = self.players[city.owner].num_cities() - self.player_get_num_outposts(city.owner);
+        let carcosa = self.players[city.owner].cities.iter().filter(|&&o| self.city_is_carcosa(o)).count() as i32;
+        let n = self.players[city.owner].num_cities() - self.player_get_num_outposts(city.owner) - carcosa;
         self.player_num_cities_maintenance_times100(city.owner, city.population, n)
     }
 

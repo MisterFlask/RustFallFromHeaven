@@ -40,6 +40,11 @@
 // - beacon-map.png: the rival's city with its ritual's beam; beacon-row.png: the top bar's rituals;
 // - beacon-list.png: the rituals' full list.
 // `--only beacon` shoots these alone.
+// `stage corruption` and `corruption-raised` (`--only corruption`; the human follows the Octopus Overlords):
+// - corrupt-order.png: the Champion's Corrupt seal order and its tooltip;
+// - corrupt-screen.png: the Armageddon screen with a corrupted seal and the Raising of Carcosa's count;
+// - corrupt-ritual-tip.png: the ritual in the capital's production, one seal short;
+// - corrupt-carcosa.png: Carcosa, the human's, on the map.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -312,6 +317,45 @@ async function beaconShots(browser, bin, saves) {
   }
 }
 
+/** Corrupting a seal and the Raising of Carcosa. */
+async function corruptionShots(browser, bin, saves) {
+  const st = await stage(bin, "corruption", path.join(saves, "corruption"));
+  const { page, server } = await openGame(browser, bin, saves, st);
+  try {
+    await page.addStyleTag({ content: ".ach-popup { display: none !important; }" });
+    await page.evaluate((id) => window.ffh.units.select([id], { center: false }), st.champion);
+    const order = '#unit-panel button.action[data-kind="doom"][data-type="defile"]';
+    await until(() => page.evaluate((q) => !!document.querySelector(q), order), "the Corrupt seal order", 60000);
+    await sleep(1000);
+    const b = await boxOf(page, [order], 0);
+    await page.mouse.move(b.x + b.w / 2 - 3, b.y + b.h / 2);
+    await page.mouse.move(b.x + b.w / 2, b.y + b.h / 2);
+    await until(() => page.evaluate(() => !!document.querySelector(".tooltip:not([hidden])")), "the order's tooltip", 30000, 250);
+    await sleep(800);
+    await shoot(page, await boxOf(page, [order, ".tooltip:not([hidden])", ".tip-side:not([hidden])"], 8), "corrupt-order.png");
+    console.log(await tipText(page));
+    await page.mouse.move(2, 500);
+    await openScreen(page, "corrupt-screen.png");
+    await page.keyboard.press("Escape");
+    await sleep(400);
+    await page.evaluate((id) => window.ffh.emit("open-city", id), st.capital);
+    await until(() => page.evaluate(() => !!document.querySelector(".modal.city-screen .builds button.build")), "the city screen", 60000);
+    await buildTip(page, "The Raising of Carcosa", "corrupt-ritual-tip.png");
+    await page.close();
+  } finally {
+    await server.stop();
+  }
+  const raised = await stage(bin, "corruption-raised", path.join(saves, "corruption-raised"));
+  const game = await openGame(browser, bin, saves, raised);
+  try {
+    for (let i = 0; i < 2; i++) await center(game.page, ...raised.carcosa);
+    await shoot(game.page, { x: VIEW.width / 2 - 300, y: VIEW.height / 2 - 260, w: 600, h: 480 }, "corrupt-carcosa.png");
+    await game.page.close();
+  } finally {
+    await game.server.stop();
+  }
+}
+
 async function main() {
   const pw = await loadPlaywright();
   if (!pw) return skipped("playwright is not installed");
@@ -320,6 +364,7 @@ async function main() {
   const browser = await pw.chromium.launch(chromiumLaunch(!!args.gpu));
   const only = args.only ?? null;
   if (!only || only === "winter") await winterShots(browser, bin, saves);
+  if (!only || only === "corruption") await corruptionShots(browser, bin, saves);
   if (!only || only === "beacon") await beaconShots(browser, bin, saves);
   const events = !only || only === "events" ? EVENTS : only.startsWith("DOOM_") ? only.split(",") : [];
   for (const key of events) await eventShots(browser, bin, saves, key);

@@ -36,13 +36,18 @@ impl Game {
         self.d.buildings[building].lifeboat
     }
 
-    /// Is `ritual` one whose holder can win the Armageddon ending by completing it: Ascension, or a
-    /// lifeboat building?
-    pub fn ritual_decides_the_ending(&self, ritual: Ritual) -> bool {
+    /// Does completing `ritual` give a lifeboat: a lifeboat building, or the Raising of Carcosa?
+    pub fn ritual_gives_a_lifeboat(&self, ritual: Ritual) -> bool {
         match ritual {
-            Ritual::Project(p) => self.d.projects[p].base.type_ == "PROJECT_ASCENSION",
+            Ritual::Project(p) => self.carcosa_ritual() == Some(p),
             Ritual::Building(b) => self.building_is_ritual(b),
         }
+    }
+
+    /// Is `ritual` one whose holder can win the Armageddon ending by completing it: Ascension, or one
+    /// that gives a lifeboat?
+    pub fn ritual_decides_the_ending(&self, ritual: Ritual) -> bool {
+        matches!(ritual, Ritual::Project(p) if self.d.projects[p].base.type_ == "PROJECT_ASCENSION") || self.ritual_gives_a_lifeboat(ritual)
     }
 
     /// Are `ritual`'s start and abandonment news to every player?

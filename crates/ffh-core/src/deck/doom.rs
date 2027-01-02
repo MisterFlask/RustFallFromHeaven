@@ -11,6 +11,8 @@
 //!   [`ACT_TURNS`] turns ([`FINAL_ACT_TURNS`] for the final event) cleanses the event for everyone, or defiles it: the event fails at once,
 //!   and the defiler is rewarded. Some events are cleansed by killing what came out of the site.
 //!   An event that nobody ended in [`Game::doom_event_turns`] turns fails.
+//! - **Corruption** ([`Game::player_can_corrupt`]): a follower of the Octopus Overlords defiles a seal
+//!   by *corrupting* it: all that defiling is, and more ([`Game::doom_corrupt`]).
 //! - **The tally:** with more than half of the ordinary events cleansed, the final event starts
 //!   once the counter has reached 100 and the others have ended; cleansed, it averts Armageddon.
 //!   Otherwise the Apocalypse strikes and the ending begins (`armageddon.rs`).
@@ -64,6 +66,13 @@ pub const ACT_TURNS: i32 = 3;
 /// The same for the final event, at Normal speed (scaled as [`EVENT_TURNS`]): long enough for the
 /// others to come and fight for the site.
 pub const FINAL_ACT_TURNS: i32 = 10;
+
+/// The state religion and the technology that make breaking a seal corrupting it
+/// ([`Game::player_can_corrupt`]).
+pub const CORRUPTION_RELIGION: &str = "RELIGION_OCTOPUS_OVERLORDS";
+pub const CORRUPTION_TECH: &str = "TECH_MESSAGE_FROM_THE_DEEP";
+/// What corrupting a seal gives: a Great Bard.
+pub const CORRUPTION_GIFT: &str = "UNIT_ARTIST";
 
 /// The research for ending an event with a unit of one's own: this for the first slot's, twice this
 /// for the second's, and so on, at every game speed. Little on purpose: most civilizations end an
@@ -128,6 +137,8 @@ pub struct DoomSlot {
     pub holders: Vec<PlayerId>,
     /// Who is cleansing or defiling it (one unit a team).
     pub acts: Vec<SiteAct>,
+    /// It was defiled by corrupting it ([`Game::player_can_corrupt`]).
+    pub corrupted: bool,
 }
 
 /// Units that never attack a player (a defiler's reward).
@@ -400,6 +411,24 @@ impl Game {
         self.doom.slots.iter().filter(|s| s.state == DoomState::Failed && s.by == Some(p)).count() as i32
     }
 
+    /// Does `p` corrupt the seals it breaks: the Octopus Overlords its state religion, and Message from
+    /// the Deep known? There is no breaking one without corrupting it then.
+    pub fn player_can_corrupt(&self, p: PlayerId) -> bool {
+        let d = self.d;
+        let overlords = d.ty::<ReligionType>(CORRUPTION_RELIGION);
+        let tech = d.ty::<TechType>(CORRUPTION_TECH);
+        overlords.is_some()
+            && self.player_get_state_religion(p) == overlords
+            && tech.is_some_and(|t| self.team_is_has_tech(self.players[p].team, Some(t)))
+            && !self.player_is_barbarian(p)
+            && !self.player_is_crusade_host(p)
+    }
+
+    /// The seals of this game that were corrupted, whoever did it.
+    pub fn doom_corrupted(&self) -> usize {
+        self.doom.slots.iter().filter(|s| s.corrupted).count()
+    }
+
     /// The end that `p` gets a golden age for bringing about with a unit of its own (at the site, or
     /// by the kill): the Elohim for a seal restored, the Sheaim and the Infernals for one broken.
     pub fn doom_end_golden_age(&self, p: PlayerId) -> Option<DoomState> {
@@ -597,9 +626,14 @@ impl Game {
         let Some((c, _)) = self.doom_slot_card(i) else { return };
         let locked = self.doom_locked();
         let started = self.doom.slots[i].running();
+        let corruptor = by.filter(|&p| state == DoomState::Failed && self.player_can_corrupt(p));
+        // What the seal lets loose, for its corruption: what came out of it before, and what comes now.
+        let before = corruptor.map(|_| (self.units.ids(), self.player_ids().filter(|&p| self.players[p].alive).collect::<Vec<_>>()));
+        let mut released = self.doom.slots[i].units.clone();
         let slot = &mut self.doom.slots[i];
         slot.state = state;
         slot.by = by;
+        slot.corrupted = corruptor.is_some();
         slot.ends = None;
         slot.acts.clear();
         (c.end)(self, i, unit);
@@ -630,6 +664,10 @@ impl Game {
             if self.units.contains(u) && !self.units[u].death_delay && self.units[u].ai_type == Some(UnitAIType::UNITAI_CITY_DEFENSE) {
                 self.unit_ai_set_unit_ai_type(u, UnitAIType::UNITAI_ATTACK);
             }
+            released.push(u);
+        }
+        if let (Some(p), Some((units, players))) = (corruptor, before) {
+            self.doom_corrupt(p, released, &units, &players, unit);
         }
         let turn = self.game_turn();
         let (name, seal) = (self.doom_slot_name(i), self.doom_seal_name(i));
@@ -642,6 +680,7 @@ impl Game {
                 match (state, who) {
                     (DoomState::Cleansed, Some(who)) => format!("{who} restored {seal}."),
                     (DoomState::Cleansed, None) => format!("The{} is restored.", &seal[3..]),
+                    (_, Some(who)) if corruptor.is_some() => format!("{who} corrupted {seal}."),
                     (_, Some(who)) => format!("{who} broke {seal}."),
                     (_, None) => format!("The{} broke.", &seal[3..]),
                 }
@@ -652,6 +691,34 @@ impl Game {
             self.log.msg_doom(turn, None, news, || if averted { "Armageddon is averted.".to_string() } else { format!("{name} strikes.") });
         } else if !locked && self.doom_locked() {
             self.log.msg_doom(turn, None, DoomNews::Failed, || "Armageddon can no longer be averted.".to_string());
+        }
+    }
+
+    /// What corrupting a seal adds to breaking it: what the seal let loose is mutated, and the
+    /// corruptor `p` gets a Great Bard in its capital (with no city, beside `unit`). `released` came out
+    /// of the seal or guarded it; so did every unit that was not among `units` (in id order) and is the
+    /// wild factions' or of a civilization that was not among the living `players`.
+    fn doom_corrupt(&mut self, p: PlayerId, released: Vec<UnitId>, units: &[UnitId], players: &[PlayerId], unit: Option<UnitId>) {
+        let mutated = self.d.t::<PromotionType>("PROMOTION_MUTATED");
+        let known: std::collections::BTreeSet<UnitId> = units.iter().copied().collect();
+        let team = self.players[p].team;
+        let mut out = released;
+        out.extend(self.units.ids().into_iter().filter(|u| {
+            let owner = self.units[*u].owner;
+            !known.contains(u) && (self.player_is_barbarian(owner) || !players.contains(&owner))
+        }));
+        out.sort();
+        out.dedup();
+        for u in out {
+            if self.units.contains(u) && !self.units[u].death_delay && self.unit_get_team(u) != team {
+                self.unit_set_has_promotion(u, mutated, true);
+            }
+        }
+        let capital = self.player_get_capital_city(p).map(|c| (self.cities[c].x, self.cities[c].y));
+        let at = capital.or_else(|| unit.filter(|&u| self.units.contains(u)).map(|u| (self.units[u].x, self.units[u].y)));
+        if let Some((x, y)) = at {
+            let bard = self.d.t::<UnitType>(CORRUPTION_GIFT);
+            self.player_create_great_people(p, bard, false, false, x, y);
         }
     }
 
@@ -725,7 +792,11 @@ impl Game {
         }
         let (turn, seal, who) = (self.game_turn(), self.doom_seal_name(i), self.player_get_name(self.units[u].owner));
         let xy = self.map.xy(site);
-        let verb = if defile { "break" } else { "restore" };
+        let verb = match defile {
+            true if self.player_can_corrupt(self.units[u].owner) => "corrupt",
+            true => "break",
+            false => "restore",
+        };
         self.log.msg_doom(turn, Some(xy), DoomNews::Act, || format!("{who} begins to {verb} {seal}: {turns} turns."));
         Ok(())
     }
@@ -766,7 +837,12 @@ impl Game {
         let (turn, seal) = (self.game_turn(), self.doom_seal_name(i));
         let who = self.units.get(u).map(|unit| unit.owner).map(|p| self.player_get_name(p)).unwrap_or_default();
         let xy = self.doom.slots[i].site.map_or((-1, -1), |q| self.map.xy(q));
-        let verb = if a.defile { "breaks" } else { "restores" };
+        let corrupts = self.units.get(u).is_some_and(|unit| self.player_can_corrupt(unit.owner));
+        let verb = match a.defile {
+            true if corrupts => "corrupts",
+            true => "breaks",
+            false => "restores",
+        };
         self.log.msg_doom(turn, Some(xy), DoomNews::Act, || format!("{who} no longer {verb} {seal}."));
     }
 
@@ -1210,5 +1286,94 @@ mod tests {
         assert!(g.doom.slots[last].guards.len() >= 2);
         g.doom_end(last, DoomState::Cleansed, Some(PlayerId(0)), None);
         assert!(g.doom_averted() && g.doom_over());
+    }
+
+    /// A follower of the Octopus Overlords that knows Message from the Deep.
+    fn cultist(g: &mut Game, p: PlayerId) {
+        let (religion, tech) = (g.d.t::<ReligionType>(CORRUPTION_RELIGION), g.d.t::<TechType>(CORRUPTION_TECH));
+        g.players[p].last_state_religion = Some(religion);
+        let t = g.players[p].team;
+        g.team_set_has_tech(t, tech, true, Some(p), false, false);
+        let (x, y) = g.players[p].units.iter().map(|&u| (g.units[u].x, g.units[u].y)).next().unwrap();
+        g.player_init_city(p, x, y, true, true);
+    }
+
+    fn bards(g: &Game, p: PlayerId) -> usize {
+        let bard = g.d.t::<UnitType>(CORRUPTION_GIFT);
+        g.players[p].units.iter().filter(|&&u| g.units[u].unit_type == bard).count()
+    }
+
+    #[test]
+    fn corrupting_takes_both_the_religion_and_its_technology() {
+        let mut g = game();
+        let p = PlayerId(0);
+        let t = g.players[p].team;
+        let (religion, tech) = (g.d.t::<ReligionType>(CORRUPTION_RELIGION), g.d.t::<TechType>(CORRUPTION_TECH));
+        assert!(!g.player_can_corrupt(p));
+        g.players[p].last_state_religion = Some(religion);
+        assert!(!g.player_can_corrupt(p), "the technology is missing");
+        g.team_set_has_tech(t, tech, true, Some(p), false, false);
+        assert!(g.player_can_corrupt(p));
+        g.players[p].last_state_religion = None;
+        assert!(!g.player_can_corrupt(p), "the religion is missing");
+    }
+
+    /// Corrupting is breaking, and more: the same state, breaker and tally; what the seal let loose is
+    /// mutated, and the corruptor gets a Great Bard. Broken by another, or by its turns, it is neither.
+    #[test]
+    fn a_corrupted_seal_is_a_broken_one_with_mutants_and_a_great_bard() {
+        let (p0, p1) = (PlayerId(0), PlayerId(1));
+        for by in [Some(p0), Some(p1), None] {
+            let mut g = game();
+            cultist(&mut g, p0);
+            let mutated = g.d.t::<PromotionType>("PROMOTION_MUTATED");
+            let i = g.doom.slots.iter().position(|s| s.threshold == 30).unwrap();
+            let site = g.doom.slots[i].site.unwrap();
+            let i = g.doom_put("DOOM_BLIGHT", 0, site);
+            g.doom_start(i);
+            assert_eq!(g.doom.slots[i].guards.len(), 3);
+            let old: Vec<UnitId> = g.units.ids();
+            let ours = g.players[p0].units.clone();
+            let before = bards(&g, p0);
+            g.doom_end(i, DoomState::Failed, by, None);
+            let corrupted = by == Some(p0);
+            assert_eq!((g.doom.slots[i].state, g.doom.slots[i].by, g.doom.slots[i].corrupted), (DoomState::Failed, by, corrupted));
+            assert_eq!((g.doom_corrupted(), g.doom_tally().1), (usize::from(corrupted), 1));
+            assert_eq!(bards(&g, p0) - before, usize::from(corrupted));
+            assert_eq!(bards(&g, p1), 0);
+            let corpse = g.d.t::<UnitType>("UNIT_DISEASED_CORPSE");
+            let loose: Vec<UnitId> = g.units.ids().into_iter().filter(|&u| !old.contains(&u) && g.units[u].unit_type == corpse).collect();
+            assert_eq!(loose.len(), 3, "the guards roam");
+            assert!(loose.iter().all(|&u| g.units[u].has_promotion[mutated] == corrupted));
+            assert!(ours.iter().all(|&u| !g.units[u].has_promotion[mutated]), "not the corruptor's own");
+        }
+    }
+
+    /// Every card can be corrupted, the last seal too: each gives the Bard, and its units still there
+    /// are mutated.
+    #[test]
+    fn every_seal_can_be_corrupted() {
+        let p = PlayerId(0);
+        let mutated = ffh_data::global().t::<PromotionType>("PROMOTION_MUTATED");
+        let mut skipped = Vec::new();
+        for c in CARDS {
+            let mut g = game();
+            cultist(&mut g, p);
+            let i = (0..SLOTS.len()).find(|&i| SLOTS[i] == c.stages[0]).unwrap();
+            let site = g.doom.slots[i].site.unwrap();
+            let i = g.doom_put(c.key, 0, site);
+            g.doom_start(i);
+            if !g.doom.slots[i].running() {
+                skipped.push(c.key);
+                continue;
+            }
+            let units = g.doom.slots[i].units.clone();
+            let before = bards(&g, p);
+            g.doom_end(i, DoomState::Failed, Some(p), None);
+            assert_eq!(bards(&g, p) - before, 1, "{}", c.key);
+            assert!(units.iter().filter(|&&u| g.units.contains(u) && !g.units[u].death_delay).all(|&u| g.units[u].has_promotion[mutated]), "{}", c.key);
+        }
+        println!("not started in this game: {skipped:?} of {}", CARDS.len());
+        assert!(skipped.len() * 4 < CARDS.len(), "{skipped:?}");
     }
 }

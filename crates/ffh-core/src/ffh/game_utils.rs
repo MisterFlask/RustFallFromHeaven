@@ -268,9 +268,13 @@ impl Game {
 
     /// Does a script bar `project` from the cities of civilization `civ` (its own
     /// `prereq_civilization` apart)? Genesis from the Illians; Hyborem's Contract from the
-    /// Infernals and the Sheaim, who are on the demonic side already.
+    /// Infernals and the Sheaim, who are on the demonic side already; the Raising of Carcosa from
+    /// those who win only the demonic way.
     pub fn project_barred_to(&self, project: ProjectType, civ: CivilizationType) -> bool {
         let d = self.d;
+        if self.carcosa_ritual() == Some(project) && self.civ_demonic_only(civ) {
+            return true;
+        }
         [
             ("PROJECT_GENESIS", "CIVILIZATION_ILLIANS"),
             ("PROJECT_HYBOREMS_CONTRACT", "CIVILIZATION_INFERNAL"),
@@ -282,11 +286,12 @@ impl Game {
 
     /// The game option that bars `project` for the whole game: without the Armageddon counter, the
     /// rituals that do nothing then. Hyborem's Contract gives only its side of the ending, which
-    /// never comes; the Elegy and the Hallowing only move the counter.
+    /// never comes; the Elegy and the Hallowing only move the counter; no seal is ever corrupted for the
+    /// Raising of Carcosa.
     pub fn project_barring_option(&self, project: ProjectType) -> Option<GameOptionType> {
         let option = GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER;
         let barred = self.is_option(option)
-            && ["PROJECT_HYBOREMS_CONTRACT", "PROJECT_ELEGY_OF_THE_SHEAIM", "PROJECT_HALLOWING_OF_THE_ELOHIM"]
+            && ["PROJECT_HYBOREMS_CONTRACT", "PROJECT_ELEGY_OF_THE_SHEAIM", "PROJECT_HALLOWING_OF_THE_ELOHIM", crate::armageddon::CARCOSA_RITUAL]
                 .into_iter()
                 .any(|name| self.d.ty::<ProjectType>(name) == Some(project));
         barred.then_some(option)
@@ -326,6 +331,28 @@ impl Game {
                 self.players[q].alive && !self.player_is_crusade_host(q) && infernal.is_some() && self.player_get_civilization_type(q) == infernal
             }) {
                 return Some(PyCreateRefusal::NoInfernals);
+            }
+        }
+        // The Raising of Carcosa (docs/ARMAGEDDON_ENDING.md): a follower of the Overlords that can win
+        // by a lifeboat, enough corrupted seals, and Carcosa not risen. (Listed while only seals are missing.)
+        if self.carcosa_ritual() == Some(project) {
+            if self.carcosa_risen() {
+                return Some(PyCreateRefusal::CarcosaRisen);
+            }
+            if let Some(overlords) = d.ty::<ReligionType>(crate::deck::doom::CORRUPTION_RELIGION) {
+                if self.player_get_state_religion(owner) != Some(overlords) {
+                    return Some(PyCreateRefusal::StateReligion(overlords));
+                }
+            }
+            if self.player_demonic_only(owner) {
+                return Some(PyCreateRefusal::DemonicSide);
+            }
+            if self.team_is_a_vassal(self.players[owner].team) {
+                return Some(PyCreateRefusal::Vassal);
+            }
+            let (have, need) = (self.doom_corrupted(), crate::armageddon::CORRUPTED_SEALS_NEEDED);
+            if have < need && !test_visible {
+                return Some(PyCreateRefusal::CorruptedSeals { have, need });
             }
         }
         // This game's: the two rituals that only move the Armageddon counter, once nothing can.

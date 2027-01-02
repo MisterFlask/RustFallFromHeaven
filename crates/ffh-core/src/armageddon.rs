@@ -11,6 +11,9 @@
 //!   timer starts, the most cultured city is locked as a lifeboat, and Carcosa rises.
 //!   Only conquest stays of the other victories. Carcosa rises for the Infernals (created if none
 //!   live) and can never be razed.
+//! - **The Raising of Carcosa** ([`Game::carcosa_ritual`]): a ritual of the Octopus Overlords' followers,
+//!   once [`CORRUPTED_SEALS_NEEDED`] seals were corrupted, raises the city for its owner before that. It
+//!   does not rise again: the Infernals' legion comes to their capital ([`Game::legion_owner`]).
 //! - **The Endless Winter** ([`Winter`]): the Illians' own ending, from the ritual Ascension on, with a clock
 //!   of its own.
 //! - **The end** ([`Game::armageddon_test_victory`]): when the Endless Winter's clock runs out, its
@@ -61,6 +64,14 @@ pub const LEGION_SQUAD: [&str; 4] = ["UNIT_PIT_BEAST", "UNIT_TAR_DEMON", "UNIT_L
 pub const LEGION_FIRST: usize = 3;
 /// The timer's length over the turns between two squads (10 turns at Normal).
 pub const LEGION_DIVISOR: i32 = 10;
+/// The ritual that raises Carcosa.
+pub const CARCOSA_RITUAL: &str = "PROJECT_RAISING_OF_CARCOSA";
+/// The corrupted seals in the world that ritual needs.
+pub const CORRUPTED_SEALS_NEEDED: usize = 2;
+/// The garrison of a Carcosa raised by the ritual: this many Stygian Guards, and
+/// [`RITUAL_GARRISON_A_SEAL`] more for each corrupted seal beyond [`CORRUPTED_SEALS_NEEDED`].
+pub const RITUAL_GARRISON: usize = 4;
+pub const RITUAL_GARRISON_A_SEAL: usize = 2;
 /// Carcosa is joined to at most this many landmasses.
 pub const CARCOSA_BRIDGES: usize = 4;
 /// A landmass of at least this many tiles is joined to Carcosa.
@@ -129,6 +140,8 @@ pub struct Armageddon {
     /// The lifeboat wonders that have put the timer back up, with who completed them: each does
     /// so once for each player, so razing and rebuilding one never delays the end again.
     pub respites: Vec<(PlayerId, BuildingType)>,
+    /// The ritual raised Carcosa ([`Game::carcosa_raised`]), not the ending.
+    pub carcosa_raised: bool,
 }
 
 /// How a civilization can win the ending.
@@ -558,8 +571,8 @@ impl Game {
         } else if !self.armageddon_began() && counter >= CULTURE_SHOWN_COUNTER {
             self.show_most_cultured_city();
         } else if self.armageddon.began.is_some_and(|b| self.game_turn() > b && (self.game_turn() - b) % self.legion_turns() == 0) {
-            if let Some(c) = self.infernal_carcosa() {
-                self.legion_arrives(c, 1);
+            if let Some((p, at)) = self.legion_owner().and_then(|p| Some((p, self.legion_plot(p)?))) {
+                self.legion_arrives(p, at, 1);
             }
         }
     }
@@ -577,26 +590,49 @@ impl Game {
         (!self.player_is_crusade_host(p) && self.player_get_civilization_type(p) == civ(self.d, "CIVILIZATION_INFERNAL")).then_some(c)
     }
 
-    /// Does player `p` pay nothing for its units: the Infernals, while they hold Carcosa? One city could
-    /// not pay for its legion.
-    pub fn player_army_is_free(&self, p: PlayerId) -> bool {
-        self.infernal_carcosa().is_some_and(|c| self.cities[c].owner == p)
+    /// Whom the legion joins once the ending has begun: the Infernals, while they hold Carcosa; where
+    /// the ritual raised it, while they live.
+    pub fn legion_owner(&self) -> Option<PlayerId> {
+        if !self.armageddon_began() {
+            None
+        } else if self.armageddon.carcosa_raised {
+            self.infernal_player()
+        } else {
+            self.infernal_carcosa().map(|c| self.cities[c].owner)
+        }
     }
 
-    /// `n` squads of the legion arrive in city `c`, Carcosa, for its owner. They have Mobility I, as
-    /// Hyborem's first troops do.
-    fn legion_arrives(&mut self, c: CityId, n: usize) {
+    /// Where the legion of `p` arrives: in Carcosa; where the ritual raised it, in `p`'s capital (without
+    /// one, in its first city; without a city, beside its first unit).
+    fn legion_plot(&self, p: PlayerId) -> Option<PlotIdx> {
+        if !self.armageddon.carcosa_raised {
+            return self.infernal_carcosa().map(|c| self.city_plot(c));
+        }
+        let city = self.player_get_capital_city(p).or_else(|| self.players[p].cities.first().copied());
+        city.map(|c| self.city_plot(c)).or_else(|| self.players[p].units.iter().find_map(|&u| self.unit_plot_opt(u)))
+    }
+
+    /// Does player `p` pay nothing for its units: the one the legion joins ([`Game::legion_owner`])?
+    /// One city could not pay for it.
+    pub fn player_army_is_free(&self, p: PlayerId) -> bool {
+        self.legion_owner() == Some(p)
+    }
+
+    /// `n` squads of the legion arrive on `plot` for `p`. They have Mobility I, as Hyborem's first
+    /// troops do.
+    fn legion_arrives(&mut self, p: PlayerId, plot: PlotIdx, n: usize) {
         let d = self.d;
         let mobility = d.t::<PromotionType>("PROMOTION_MOBILITY1");
-        let (p, x, y) = (self.cities[c].owner, self.cities[c].x, self.cities[c].y);
+        let (x, y) = self.map.xy(plot);
+        let place = self.map.plots[plot].plot_city.map(|c| format!(" in {}", self.cities[c].name)).unwrap_or_default();
         for name in LEGION_SQUAD.iter().cycle().take(n * LEGION_SQUAD.len()) {
             let u = self.player_init_unit(p, d.t::<UnitType>(name), x, y, Some(UnitAIType::UNITAI_ATTACK_CITY), None);
             self.unit_set_has_promotion(u, mobility, true);
         }
         let turn = self.game_turn();
         self.log.msg_to_at(turn, Audience::Players(vec![p]), (x, y), LogMark::Event, || match n {
-            1 => "A squad of demons arrived in Carcosa.".to_string(),
-            n => format!("{n} squads of demons arrived in Carcosa."),
+            1 => format!("A squad of demons arrived{place}."),
+            n => format!("{n} squads of demons arrived{place}."),
         });
     }
 
@@ -659,19 +695,24 @@ impl Game {
     /// on unowned land as far as possible from every capital, or on owned land if there is none,
     /// knowing the world's techs.
     pub fn armageddon_summon_hyborem(&mut self) {
-        if self.infernals_ever() {
-            return;
+        if !self.infernals_ever() {
+            self.infernals_enter(HYBOREM_COUNTER);
         }
+    }
+
+    /// Hyborem and the Infernals (without him, if they came before) arrive at `counter` ([`Game::armageddon_summon_hyborem`]'s place).
+    fn infernals_enter(&mut self, counter: i32) {
         if civ(self.d, "CIVILIZATION_INFERNAL").is_none() {
             return;
         }
         let free = self.farthest_from_capitals(self.map.plot_ids().filter(|&q| world::free_site(self, q, None)));
         let open = |g: &Game, q: PlotIdx| !g.plot_is_water(q) && !g.plot_is_impassable(q) && g.map.plots[q].plot_city.is_none() && g.map.plots[q].units.is_empty();
         let Some(site) = free.or_else(|| self.farthest_from_capitals(self.map.plot_ids().filter(|&q| open(self, q)))) else { return };
+        let who = if self.infernals_ever() { "The Infernals" } else { "Hyborem and the Infernals" };
         self.infernals_arrive(site);
         let turn = self.game_turn();
         let (x, y) = self.map.xy(site);
-        self.log.msg_to_at(turn, Audience::Everyone, (x, y), LogMark::Event, || format!("Armageddon {HYBOREM_COUNTER}: Hyborem and the Infernals enter the game."));
+        self.log.msg_to_at(turn, Audience::Everyone, (x, y), LogMark::Event, || format!("Armageddon {counter}: {who} enter the game."));
     }
 
     /// Armageddon comes: the timer starts, the most cultured city is locked, and Carcosa rises.
@@ -694,10 +735,69 @@ impl Game {
             self.log.msg_to_at(turn, Audience::Everyone, at, LogMark::Event, || format!("{name}, the most cultured city, is a lifeboat."));
         }
 
-        self.carcosa_rise();
+        if self.carcosa_risen() {
+            self.legion_without_carcosa();
+        } else {
+            self.carcosa_rise();
+        }
+    }
+
+    /// The ending begins with Carcosa risen already: the Infernals' first squads come to their capital.
+    /// Where none live they arrive as at [`HYBOREM_COUNTER`] (without Hyborem), the squads with them.
+    fn legion_without_carcosa(&mut self) {
+        let living = self.infernal_player();
+        if living.is_none() {
+            self.infernals_enter(ARMAGEDDON_COUNTER);
+        }
+        let Some(p) = living.or_else(|| self.infernal_player()) else { return };
+        self.learn_the_worlds_techs(p);
+        if let Some(at) = self.legion_plot(p) {
+            self.legion_arrives(p, at, LEGION_FIRST);
+        }
     }
 
     // ------------------------------------------------------------------ Carcosa
+
+    /// The ritual that raises Carcosa.
+    pub fn carcosa_ritual(&self) -> Option<ProjectType> {
+        self.d.ty::<ProjectType>(CARCOSA_RITUAL)
+    }
+
+    /// Has Carcosa risen, by the ritual or with the ending?
+    pub fn carcosa_risen(&self) -> bool {
+        self.armageddon.lifeboats.iter().any(|l| l.kind == LifeboatKind::Carcosa)
+    }
+
+    /// `p` has completed the ritual: Carcosa rises for it, guarded by Stygian Guards.
+    pub(crate) fn carcosa_raised(&mut self, p: PlayerId) {
+        if self.carcosa_risen() {
+            return;
+        }
+        let Some((c, water, shown)) = self.carcosa_found(|_| Some(p)) else { return };
+        self.armageddon.carcosa_raised = true;
+        let more = self.doom_corrupted().saturating_sub(CORRUPTED_SEALS_NEEDED);
+        self.carcosa_guard(c, self.d.t::<UnitType>("UNIT_STYGIAN_GUARD"), RITUAL_GARRISON + more * RITUAL_GARRISON_A_SEAL);
+        let who = self.player_get_name(p);
+        self.carcosa_shown(c, &shown, water, who);
+    }
+
+    /// `n` units of type `unit` hold Carcosa, the city `c`.
+    fn carcosa_guard(&mut self, c: CityId, unit: UnitType, n: usize) {
+        let (p, x, y) = (self.cities[c].owner, self.cities[c].x, self.cities[c].y);
+        for _ in 0..n {
+            self.player_init_unit(p, unit, x, y, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        }
+    }
+
+    /// The Infernals `p` know the world's techs (not as a Dominion: its techs are its master's).
+    fn learn_the_worlds_techs(&mut self, p: PlayerId) {
+        let team = self.players[p].team;
+        for tech in world::world_techs(self) {
+            if !self.player_is_dominion(p) && !self.team_is_has_tech(team, Some(tech)) {
+                self.team_set_has_tech(team, tech, true, Some(p), false, false);
+            }
+        }
+    }
 
     /// The land areas joined to Carcosa: those of [`MAJOR_LANDMASS_TILES`] tiles or more.
     pub(crate) fn major_landmasses(&self) -> Vec<AreaId> {
@@ -830,12 +930,46 @@ impl Game {
         }
     }
 
-    /// Carcosa rises: its site and the water around it become a small landmass, joined by land
-    /// bridges one tile wide (which ships may enter) to the nearest major landmasses; the city is
-    /// founded there for the Infernals (a new Infernal player when none live), with a garrison,
-    /// and shown to everyone.
+    /// Carcosa rises with the ending: for the Infernals (a new Infernal player when none live), with a
+    /// garrison and a legion.
     pub fn carcosa_rise(&mut self) {
-        let Some((site, water)) = self.carcosa_site() else { return };
+        let infernals = |g: &mut Game| g.infernal_player().or_else(|| civ(g.d, "CIVILIZATION_INFERNAL").map(|_| g.infernals_new_player()));
+        let Some((c, water, shown)) = self.carcosa_found(infernals) else { return };
+        let holder = self.cities[c].owner;
+        if let Some(unit) = self.carcosa_garrison_unit() {
+            self.carcosa_guard(c, unit, CARCOSA_GARRISON);
+        }
+        // The Infernals know the world's techs again (their first were those of the counter at
+        // [`HYBOREM_COUNTER`]), and march out with a legion.
+        self.learn_the_worlds_techs(holder);
+        self.legion_arrives(holder, self.city_plot(c), LEGION_FIRST);
+        self.carcosa_shown(c, &shown, water, "the Infernals".to_string());
+    }
+
+    /// Carcosa's city `c`, held and guarded now: it chooses its production, and everyone sees where it
+    /// is (`shown`) and learns that `who` holds it.
+    fn carcosa_shown(&mut self, c: CityId, shown: &[PlotIdx], water: bool, who: String) {
+        // Founded outside its owner's turn: a governed city chooses its production at once, so
+        // that it never reaches a turn's end without (as `city_governance_acquired`).
+        let holder = self.cities[c].owner;
+        if self.city_is_governed(c) && !self.players[holder].turn_active && self.cities[c].order_queue.is_empty() {
+            self.city_choose_production(c, None, None, None, false, false);
+        }
+        self.reveal_to_everyone(shown);
+        let turn = self.game_turn();
+        let at = (self.cities[c].x, self.cities[c].y);
+        self.log.msg_to_at(turn, Audience::Everyone, at, LogMark::City, || {
+            let (from, when) = (if water { " from the sea" } else { "" }, if self.armageddon.began.is_some() { "" } else { " if Armageddon comes" });
+            format!("Carcosa rises{from}. It is a lifeboat{when}, held by {who}. It cannot be razed.")
+        });
+    }
+
+    /// Carcosa is founded: its site and the water around it become a small landmass, joined by land
+    /// bridges one tile wide (which ships may enter) to the nearest major landmasses, and the city
+    /// stands on it for `holder` (asked once the land is there). The city, whether it came out of
+    /// water, and the land to show.
+    fn carcosa_found(&mut self, holder: impl FnOnce(&mut Game) -> Option<PlayerId>) -> Option<(CityId, bool, Vec<PlotIdx>)> {
+        let (site, water) = self.carcosa_site()?;
         let (sx, sy) = self.map.xy(site);
         let mut island: Vec<PlotIdx> = vec![site];
         if water {
@@ -883,44 +1017,18 @@ impl Game {
             self.raise_island(&island, &bridges);
         }
 
-        // The city, the Infernals': their garrison holds it until somebody takes it.
-        let Some(holder) = self.infernal_player().or_else(|| civ(self.d, "CIVILIZATION_INFERNAL").map(|_| self.infernals_new_player())) else { return };
+        let holder = holder(self)?;
         let c = self.player_init_city(holder, sx, sy, true, true);
         if !self.cities.contains(c) {
-            return;
+            return None;
         }
         self.cities[c].name = "Carcosa".to_string();
         self.city_set_population(c, CARCOSA_POPULATION);
         self.armageddon.lifeboats.push(Lifeboat { kind: LifeboatKind::Carcosa, building: None, plot: site, razed: false });
-        let unit = self.carcosa_garrison_unit();
-        if let Some(unit) = unit {
-            for _ in 0..CARCOSA_GARRISON {
-                self.player_init_unit(holder, unit, sx, sy, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
-            }
-        }
-        // The Infernals know the world's techs again (their first were those of the counter at
-        // [`HYBOREM_COUNTER`]), and march out with a legion.
-        // (Not as a Dominion: its techs are its master's.)
-        let team = self.players[holder].team;
-        for tech in world::world_techs(self) {
-            if !self.player_is_dominion(holder) && !self.team_is_has_tech(team, Some(tech)) {
-                self.team_set_has_tech(team, tech, true, Some(holder), false, false);
-            }
-        }
-        self.legion_arrives(c, LEGION_FIRST);
-        // Founded outside its owner's turn: a governed city chooses its production at once, so
-        // that it never reaches a turn's end without (as `city_governance_acquired`).
-        if self.cities.contains(c) && self.city_is_governed(c) && !self.players[holder].turn_active && self.cities[c].order_queue.is_empty() {
-            self.city_choose_production(c, None, None, None, false, false);
-        }
-
-        // Everyone sees where it is.
-        let shown: Vec<PlotIdx> = island.iter().chain(&self.armageddon.bridges).copied().collect();
-        self.reveal_to_everyone(&shown);
-        let turn = self.game_turn();
-        self.log.msg_to_at(turn, Audience::Everyone, (sx, sy), LogMark::City, || {
-            format!("Carcosa rises{}. It is a lifeboat, held by the Infernals. It cannot be razed.", if water { " from the sea" } else { "" })
-        });
+        // (It costs no maintenance, and counts for no other city's, from now on.)
+        self.player_update_maintenance(holder);
+        let shown = island.iter().chain(&self.armageddon.bridges).copied().collect();
+        Some((c, water, shown))
     }
 
     // ------------------------------------------------------------------ the end

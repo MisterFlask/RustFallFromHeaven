@@ -361,10 +361,12 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   effects: an older save's players with one take them (`Game::take_new_cultural_values`).
 /// - 136: the same layout. Social Order pays for courts and defends cities, in place of cheaper
 ///   cities: an older save's players with it take that (`Game::take_courts_of_social_order`).
+/// - 137: the ritual The Raising of Carcosa, at the end of the game's own (the cards' move up past it),
+///   and the keyword Corrupt. `DoomSlot::corrupted` and `Armageddon::carcosa_raised`, false in an older save.
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 136;
+pub const FORMAT_VERSION: u32 = 137;
 
 /// The stats [`CAREERS_BEFORE_134`] lists.
 const GROWN_BEFORE_134: [StatType; 5] = [StatType::Hp, StatType::Attack, StatType::Defense, StatType::Magic, StatType::MagicDefense];
@@ -581,6 +583,11 @@ const TYPES_NEW_120: [&str; 1] = ["TRAIT_EXILE"];
 /// The types format 121 added (docs/PORTING.md, the Grigori's Adventurers and the Illians' snow).
 const TYPES_NEW_121: [&str; 2] = ["PROMOTION_METTLE", "PROMOTION_WINTERS_WRATH"];
 
+/// The number of the ritual format 137 added, the first after the game's own before it.
+pub(crate) const PROJECT_ADDED_137: usize = 38;
+/// The types format 137 added.
+const TYPES_NEW_137: [&str; 2] = [crate::armageddon::CARCOSA_RITUAL, "KEYWORD_CORRUPT"];
+
 /// The mission format 123 alone lacks: Pillage.
 pub(crate) const MISSION_NOT_IN_123: MissionType = MissionType::MISSION_PILLAGE;
 
@@ -606,7 +613,8 @@ pub(crate) const ROLES_ADDED_109: (usize, usize) = (339, 21);
 fn added_since(d: &GameData, name: &str, version: u32) -> bool {
     // (The roles came in two formats: 111's follow the Goblin race.)
     let role = |first| name.starts_with("PROMOTION_ROLE_") && d.t::<PromotionType>(name).idx() + PROMOTIONS_GONE_131.len() >= first;
-    version < 121 && (TYPES_NEW_121.contains(&name) || name == "KEYWORD_WILD_GATE")
+    version < 137 && TYPES_NEW_137.contains(&name)
+        || version < 121 && (TYPES_NEW_121.contains(&name) || name == "KEYWORD_WILD_GATE")
         || version < 120 && TYPES_NEW_120.contains(&name)
         || version < 118 && TYPES_NEW_118.contains(&name)
         || version < 116 && TYPES_NEW_116.contains(&name)
@@ -619,7 +627,7 @@ fn added_since(d: &GameData, name: &str, version: u32) -> bool {
 const UPKEEPS_GONE_128: (&str, [&str; 3]) = ("UpkeepInfo", ["UPKEEP_LOW", "UPKEEP_MEDIUM", "UPKEEP_HIGH"]);
 
 /// The fingerprint a save of format `version` has with this data: the names later formats changed,
-/// as they were (123: Pillage; 121: Mettle, Winter's Wrath, and the wild gates; 120: Exile; 118: the event civilizations; 116: the Armageddon events; 111 and 109: the roles;
+/// as they were (137: the Raising of Carcosa; 123: Pillage; 121: Mettle, Winter's Wrath, and the wild gates; 120: Exile; 118: the event civilizations; 116: the Armageddon events; 111 and 109: the roles;
 /// 110: the goblins; 107: The Draw and the Endless Winter; 103: Hidden Nationality's end).
 fn data_fingerprint_at(d: &GameData, version: u32) -> Vec<FingerprintEntry> {
     let mut v = data_fingerprint(d);
@@ -633,7 +641,7 @@ fn data_fingerprint_at(d: &GameData, version: u32) -> Vec<FingerprintEntry> {
     // (Only the tables that grew: the other entries are not all tables of names.)
     for e in v.iter_mut().filter(|e| [
         UnitType::CLASS, UnitClassType::CLASS, PromotionType::CLASS, VictoryType::CLASS, KeywordType::CLASS,
-        BuildingType::CLASS, BuildingClassType::CLASS, SpellType::CLASS, TraitType::CLASS,
+        BuildingType::CLASS, BuildingClassType::CLASS, SpellType::CLASS, TraitType::CLASS, ProjectType::CLASS,
     ].contains(&e.0.as_str())) {
         let names: Vec<_> = names_with_the_gone(d, &e.0, version).into_iter().filter(|n| !added_since(d, n, version)).collect();
         (e.1, e.2) = (names.len() as u32, fnv1a(names.iter().map(|s| s.as_bytes())));
@@ -748,7 +756,7 @@ impl Game {
         if setup_version < 117 {
             g.split_the_barbarians();
         }
-        if version < 118 {
+        if version < 137 {
             g.renumber_card_orders(version);
         }
         // (Before the step below, which counts on the civics' yields of today.)
@@ -1214,7 +1222,7 @@ impl Game {
         }
     }
 
-    /// Units and buildings in a production queue are plain integers, outside their typed
+    /// Units, buildings and projects in a production queue are plain integers, outside their typed
     /// identifiers' migrations. Account for *all* changes since the saved format.
     fn renumber_card_orders(&mut self, version: u32) {
         for c in self.cities.ids() {
@@ -1223,6 +1231,11 @@ impl Game {
                 o.data1 = match o.order_type {
                     OrderType::ORDER_TRAIN => io::type_index_since::<UnitType>(old, |v| version < v) as i32,
                     OrderType::ORDER_CONSTRUCT => io::type_index_since::<BuildingType>(old, |v| version < v) as i32,
+                    // (The Draw's place, before format 107, is taken out after this: `retire_the_draw`.)
+                    OrderType::ORDER_CREATE => {
+                        let draw = usize::from(version < 107 && old > PROJECT_GONE_107.0);
+                        (io::type_index_since::<ProjectType>(old - draw, |v| version < v) + draw) as i32
+                    }
                     _ => continue,
                 };
             }
@@ -2796,7 +2809,7 @@ mod tests {
             data_fingerprint(d).into_iter().zip(data_fingerprint_at(d, 109).into_iter().filter(|e| e.0 != UPKEEPS_GONE_128.0)).filter(|(now, old)| now != old).map(|(now, _)| now.0).collect();
         let mut want = [
             UnitType::CLASS, UnitClassType::CLASS, PromotionType::CLASS, VictoryType::CLASS, KeywordType::CLASS,
-            BuildingType::CLASS, BuildingClassType::CLASS, SpellType::CLASS, TraitType::CLASS,
+            BuildingType::CLASS, BuildingClassType::CLASS, SpellType::CLASS, TraitType::CLASS, ProjectType::CLASS,
         ];
         want.sort();
         let mut changed: Vec<&str> = changed.iter().map(|s| s.as_str()).collect();
@@ -3133,7 +3146,8 @@ mod tests {
         // The Draw's order has its old number in an old save: here, the projects' orders as they were.
         let order = |old: usize| crate::structs::OrderData { order_type: OrderType::ORDER_CREATE, data1: old as i32, data2: -1, save: false, empire: false, muster: None };
         let now = g.cities[c].order_queue.clone();
-        g.cities[c].order_queue = [stir.idx(), PROJECT_GONE_107.0, ascension.idx() + 1, last.idx() + 1].map(order).to_vec();
+        let last_then = io::type_index_before::<ProjectType>(last.idx(), |_| true) + 1;
+        g.cities[c].order_queue = [stir.idx(), PROJECT_GONE_107.0, ascension.idx() + 1, last_then].map(order).to_vec();
         for version in [95, 102, 103, 105, 106] {
             let h = Game::load(d, &legacy_save(&g, version)).unwrap();
             assert_eq!(h.cities[c].project_production, g.cities[c].project_production, "{version}");
@@ -3150,6 +3164,37 @@ mod tests {
         g.ev_project_built(c, ascension);
         let h = Game::load(d, &g.save()).unwrap();
         assert!(h.winter().is_some() && h.armageddon == g.armageddon);
+        assert_eq!(h.save(), g.save());
+    }
+
+    /// Format 137 added the Raising of Carcosa before the cards' rituals, and what a corrupted seal and
+    /// a raised Carcosa leave.
+    #[test]
+    fn an_older_save_has_no_raising_of_carcosa() {
+        let mut g = small_game(5);
+        let d = g.d;
+        let raising = d.t::<ProjectType>(crate::armageddon::CARCOSA_RITUAL);
+        assert_eq!(raising.idx(), PROJECT_ADDED_137);
+        let card = d.t::<ProjectType>("PROJECT_PILLAR_OF_DAWN");
+        assert!(card.idx() > raising.idx());
+        let p = PlayerId(0);
+        let (x, y) = (g.units[g.players[p].units[0]].x, g.units[g.players[p].units[0]].y);
+        let c = g.player_init_city(p, x, y, true, true);
+        g.cities[c].project_production[card] = 7;
+        g.players[p].world_ritual_pending = Some(card);
+        let order = |data1| crate::structs::OrderData { order_type: OrderType::ORDER_CREATE, data1, data2: -1, save: false, empire: false, muster: None };
+        g.cities[c].order_queue = vec![order(card.i() - 1)];
+        g.doom.slots[0].corrupted = true;
+        g.armageddon.carcosa_raised = true;
+        for version in [107, 121, 135, 136] {
+            let h = Game::load(d, &legacy_save(&g, version)).unwrap();
+            assert_eq!((h.cities[c].project_production[card], h.cities[c].project_production[raising]), (7, 0), "{version}");
+            assert_eq!(h.players[p].world_ritual_pending, Some(card));
+            assert_eq!(h.cities[c].order_queue[0].data1, card.i());
+            assert!(!h.doom.slots[0].corrupted && !h.armageddon.carcosa_raised);
+        }
+        let h = Game::load(d, &g.save()).unwrap();
+        assert!(h.doom.slots[0].corrupted && h.armageddon.carcosa_raised);
         assert_eq!(h.save(), g.save());
     }
 

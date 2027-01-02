@@ -551,6 +551,8 @@ pub(crate) fn types_added<I: 'static>() -> &'static [(u32, usize, usize)] {
         &[(116, 6, 1)]
     } else if i == TypeId::of::<ffh_data::TraitType>() {
         &[(120, 71, 1)]
+    } else if i == TypeId::of::<ffh_data::ProjectType>() {
+        &[(137, super::PROJECT_ADDED_137, 1)]
     } else {
         &[]
     }

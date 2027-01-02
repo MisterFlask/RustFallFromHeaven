@@ -2614,7 +2614,7 @@ the human ends the turn. Screenshots: `tools/armageddon-shots.mjs --only cards` 
   (`LogTag::Doom`: the report's kind `doom` with its `verb`).
 - **The map** marks a known site with the event's name and turns left, and tints the tiles it has named;
   their tooltips say what will happen there.
-- **A unit on a site** has the orders `Restore seal` and `Break seal` (commands `doom_act`), with the result in
+- **A unit on a site** has the orders `Restore seal` and `Break seal` (`Corrupt seal` for who corrupts them; commands `doom_act`), with the result in
   their tooltips, a badge and a status line while it acts.
 - **The counter's tooltip and the Armageddon screen** have the tally (`Restored 3, Broken 1`), what is
   still needed or that Armageddon can no longer be averted, the events under way, those known ahead,

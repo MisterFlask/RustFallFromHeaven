@@ -5466,8 +5466,8 @@ Given with the rules (docs/ARMAGEDDON_EVENTS.md) on 2026-12-29, under "a rules c
 reasonable"; the Elohim's part was counted in played games on 2026-12-30 (docs/AI_LOG.md, "The Elohim's
 seal squad", "The breakers' seal squads"). Tests: in the module.
 
-- **Which way** (`wish`): the Elohim always cleanse and the Sheaim and the Infernals always defile, for the golden age. Of
-  the others the leader on score cleanses; the demonic side defiles; anyone
+- **Which way** (`wish`): the Elohim always cleanse and the Sheaim and the Infernals always defile, for the golden age; who can
+  corrupt a seal (the Octopus Overlords' followers) defiles every one. Of the others the leader on score cleanses; the demonic side defiles; anyone
   else cleanses what would hurt it and otherwise defiles for the reward. Once Armageddon can no longer
   be averted everyone weighs only the harm and the reward.
 - **Acting:** a unit that stands on a site begins the act the civilization wishes and holds
@@ -5493,6 +5493,9 @@ seal squad", "The breakers' seal squads"). Tests: in the module.
   clear the site that turn.
 - **The Elohim** know the sites: city sites near them score higher (`site_value`), and a stack waits
   beside one whose event is about to start.
+- **The Raising of Carcosa** (`grand_plan::raise_carcosa`): built once it is allowed, in the most productive city
+  that can finish it within 30 turns, at peace, not in danger and not broke (`civs::own::first_ritual`, the gates of
+  every such ritual). Nobody plans for it: no civilization takes the religion or a seal to get it.
 - **The seal squad** (`squad`): the Elohim, the Sheaim and the Infernals, whom a golden age pays for the
   seals, have one group each, known by its saved mission (`SQUAD_TAG`), that no operation and no defence
   plan counts. It forms in a city of theirs with at least 4 free fighters, no city in peril, when it is

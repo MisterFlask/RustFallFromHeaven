@@ -50,7 +50,7 @@ fn ritual_reminders(d: &GameData, ritual: Ritual) -> Json {
     )
 }
 
-/// The rituals that decide the ending (Ascension, the Tower of Mastery, the final Altar) under
+/// The rituals that decide the ending (Ascension, the Raising of Carcosa, the Tower of Mastery, the final Altar) under
 /// way, first in the view's `rituals`: rows as a world ritual's with `ending` true and no
 /// `completed` or `next_cost`. Another player's shows once production goes into it.
 fn ending_rituals(v: &Viewer) -> Vec<Json> {
@@ -67,6 +67,7 @@ fn ending_rituals(v: &Viewer) -> Vec<Json> {
         let met = v.player_met(p);
         let cost = g.city_production_needed(c);
         let note = match r {
+            Ritual::Project(_) if g.ritual_gives_a_lifeboat(r) => "On completion: Carcosa rises as this civilization's city, a [KW=KEYWORD_LIFEBOAT]lifeboat[\\KW].",
             Ritual::Project(_) => "On completion: begins the [KW=KEYWORD_ENDLESS_WINTER]Endless Winter[\\KW].",
             Ritual::Building(_) => "On completion: its city is a [KW=KEYWORD_LIFEBOAT]lifeboat[\\KW].",
         };

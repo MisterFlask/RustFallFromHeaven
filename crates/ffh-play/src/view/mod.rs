@@ -583,7 +583,7 @@ pub fn unit_json(v: &Viewer, u: UnitId) -> Json {
         // What it does at a failing seal's site (`Restoring the seal (Blight): 2 turns.`).
         if let Some((i, a)) = g.unit_doom_acting(u) {
             let left = if a.left == 1 { "1 turn".to_string() } else { format!("{} turns", a.left) };
-            j.set("doom_act", format!("{} the seal ({}): {left}.", if a.defile { "Breaking" } else { "Restoring" }, g.doom_slot_name(i)));
+            j.set("doom_act", format!("{} the seal ({}): {left}.", match a.defile { true if g.player_can_corrupt(g.units[u].owner) => "Corrupting", true => "Breaking", false => "Restoring" }, g.doom_slot_name(i)));
         }
     }
     // Engagement combat: its role, A, Dv and max HP (`hp` / `max_hp` stay the duel's percent).
