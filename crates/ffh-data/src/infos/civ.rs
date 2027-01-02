@@ -35,6 +35,9 @@ pub struct TraitInfo {
     pub barbarian_ally: bool,
     pub ignore_food: bool,
     pub insane: bool,
+    /// This game's (Corrupted): every unit made for its player has the Mutated promotion, and so
+    /// draws its mutations.
+    pub mutates_units: bool,
     pub selectable: bool,
     pub sprawling: bool,
     /// C++ `getFreeXPFromCombat()`.
@@ -146,6 +149,7 @@ pub fn read_trait(rd: &Rd) -> TraitInfo {
         barbarian_ally: rd.bool("barbarian_ally"),
         ignore_food: rd.bool("ignore_food"),
         insane: rd.bool("insane"),
+        mutates_units: rd.bool("mutates_units"),
         selectable: rd.bool("selectable"),
         sprawling: rd.bool("sprawling"),
         free_xp_from_combat: rd.int("free_xp_from_combat"),

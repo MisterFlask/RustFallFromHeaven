@@ -36,13 +36,16 @@ export function nextEventLine(next) {
 export const tallyText = (t) => `Restored ${t?.cleansed ?? 0}, Broken ${t?.failed ?? 0}`;
 
 /** What is being done at an event's site: `Ethne: restoring, 2 turns.`, one each. */
-export const actLines = (s) => (s.acts ?? []).map((a) => `${a.who}: ${a.defile ? "breaking" : "restoring"}, ${turns(a.left)}.`);
+export const actLines = (s) => (s.acts ?? []).map((a) => `${a.who}: ${a.corrupt ? "corrupting" : a.defile ? "breaking" : "restoring"}, ${turns(a.left)}.`);
 
-/** An event's tag: `breaks in 12 turns`, `restored by Ethne`. */
+/** An event's tag: `breaks in 12 turns`, `restored by Ethne`, `corrupted by Hannah`. */
 export function stateText(s) {
   if (s.state === "running") return `breaks in ${turns(s.turns_left)}`;
   if (s.state === "cleansed") return s.by ? `restored by ${s.by}` : "restored";
-  if (s.state === "failed") return s.by ? `broken by ${s.by}` : "broken";
+  if (s.state === "failed") {
+    const broken = s.corrupted ? "corrupted" : "broken";
+    return s.by ? `${broken} by ${s.by}` : broken;
+  }
   return STATE_LABEL[s.state] ?? s.state;
 }
 
@@ -54,12 +57,12 @@ export function resultRows(s) {
   const order = (name, more = "") => (s.place ? ["Move a land combat unit to ", s.place, ` and order ${name}. It takes ${turns(s.act_turns)}${more}.`] : null);
   let rows;
   if (s.state === "cleansed") rows = [row("cleanse", "Restored", s.cleansed)];
-  else if (s.state === "failed") rows = [row("fail", "Broken", s.failed), ...(s.by ? [row("defile", "Reward", s.defiled)] : [])];
+  else if (s.state === "failed") rows = [row("fail", s.corrupted ? "Corrupted" : "Broken", s.failed), ...(s.by ? [row("defile", "Reward", s.defiled)] : [])];
   else
     rows = [
       row("cleanse", "To restore", [s.cleansed, s.cleanse_reward].filter(Boolean).join("\n"), s.kill ? null : order("Restore seal")),
       row("fail", "If it breaks", s.failed),
-      row("defile", "To break", s.defile_reward ?? (s.defiled && `Your reward: ${s.defiled}`), order("Break seal", ", then the seal breaks at once")),
+      row("defile", s.corrupts ? "To corrupt" : "To break", s.defile_reward ?? (s.defiled && `Your reward: ${s.defiled}`), order(s.corrupts ? "Corrupt seal" : "Break seal", ", then the seal breaks at once")),
     ];
   return rows.filter((r) => r.text);
 }

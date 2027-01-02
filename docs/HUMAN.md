@@ -1183,7 +1183,9 @@ you play the Hippus with two cities, the capital building Ritual: Warcry (37% do
 civilizations three are met (one building its ritual, one with its cast pending, one idle with one
 completion, its cost doubled) and one is not (building its ritual); the log holds the `began`
 messages. `ffh-play stage rituals-pending DIR` is the same with your Warcry pending and
-no ritual queued. `ffh-play stage tithe DIR`: you play the Calabim (two cities, two Vampires, no
+no ritual queued. `ffh-play stage offer-seal DIR` and
+`offer-contract` are the offers to play another civilization: a seal about to be corrupted, and Hyborem's
+Contract complete this turn (shots: `tools/take-over-shots.mjs`). `ffh-play stage tithe DIR`: you play the Calabim (two cities, two Vampires, no
 rival named), three civilizations met (two at peace, one at war), one not. `ffh-play stage
 ritual-civ:CIVILIZATION_X DIR`: a duel as X with its ritual's tech, a charge held when its ritual
 leaves one, and its ritual actions offered (the Lanun's storm raised, a Khazad tunnel with a warrior
@@ -2614,7 +2616,7 @@ the human ends the turn. Screenshots: `tools/armageddon-shots.mjs --only cards` 
   (`LogTag::Doom`: the report's kind `doom` with its `verb`).
 - **The map** marks a known site with the event's name and turns left, and tints the tiles it has named;
   their tooltips say what will happen there.
-- **A unit on a site** has the orders `Restore seal` and `Break seal` (commands `doom_act`), with the result in
+- **A unit on a site** has the orders `Restore seal` and `Break seal` (`Corrupt seal` for who corrupts them; commands `doom_act`), with the result in
   their tooltips, a badge and a status line while it acts.
 - **The counter's tooltip and the Armageddon screen** have the tally (`Restored 3, Broken 1`), what is
   still needed or that Armageddon can no longer be averted, the events under way, those known ahead,

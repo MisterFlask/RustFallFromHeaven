@@ -16,6 +16,7 @@ acts, and that the place matters because the seal is there.
 | seal; a seal is failing | Armageddon event; it is under way (`DoomState::Running`) |
 | restore; restored | cleanse; cleansed (`DoomState::Cleansed`) |
 | break; broken | defile, or fail when its turns run out (`DoomState::Failed`) |
+| corrupt; corrupted | defile, by a follower of the Octopus Overlords (`DoomSlot::corrupted`; section 2, "Corruption") |
 | the last seal | the final event |
 
 An event's own name (Volcanic Spring, Blight) is what its failing seal lets loose.
@@ -84,6 +85,24 @@ otherwise win by losing. Without the Elohim, the highest score wins alone.
 | The demonic side | it to come, and no mortal in a lifeboat |
 
 The leader and the Elohim are natural allies, and an overtaken leader changes sides.
+
+### Corruption
+
+The owner's design, 2027-01-02: breaking a seal with a different label, and a perk for being the Overlords'.
+
+- A civilization with the **Octopus Overlords** as its state religion that knows **Message from the Deep**
+  *corrupts* a seal where another breaks one (`Game::player_can_corrupt`). It is the same order and takes the
+  same turns; it has no plain Break beside it. What counts is who ends the act, when it ends.
+- A corrupted seal is a broken one in everything: its harm, what its breaker is spared and gets (the research,
+  the Godslayer, a golden age, a wild gate), and the tally.
+- In addition (`Game::doom_corrupt`), **what the seal let loose is Mutated**: the units it holds, its guards,
+  and every unit its end brings for the wild factions or for a civilization it brings. The
+  corruptor's own units are not (default).
+- And the corruptor gets a **Great Bard** for every seal, the last one too. It appears in the capital;
+  with no city, beside the unit (default). It does not make the next great person dearer (default).
+- A seal that breaks by itself is not corrupted.
+- **Two corrupted seals in the world**, whoever corrupted them, open the ritual The Raising of Carcosa
+  (docs/ARMAGEDDON_ENDING.md, "The Raising of Carcosa").
 
 ## 3. The counter
 
@@ -225,13 +244,19 @@ dry land. Guards: three Drowns.
 favoring jungle and marsh. The Kingdom divides the pyramids of Dawn, Zenith and Dusk among them.
 Two extra Lizardman Rangers guard the Tomb for the first half of the event.
 - *Cleansed:* the Kingdom remains, a neutral civilization like any other.
-- *Failed:* it declares war on its nearest neighbor.
-- *Defiler:* the Kingdom offers you peace and open borders, and you get research.
+- *Failed:* it gains the Defender trait, and 2 Medjay and a Solar Priest in each city. (Until 2027-01-02 it declared
+  war on its nearest neighbor.)
+- *Defiler:* the Kingdom offers you peace and open borders, and you get research. A human may play the Kingdom from
+  then on.
 
 **The Court of Silk.** A Spider Nest covers Yggdrasil. Three Giant Spiders guard it.
 - On failure, the Spider Queen founds the Court at the nest or the nearest free site. Its two
   Caravans can establish foreign routes that open Houses of Silk in other civilizations' cities.
-- *Defiler:* research.
+- *Broken by a civilization*, not by itself: the Court also has the Financial trait and two more Caravans.
+- *Defiler:* research. A human may play the Court from then on.
+
+(The Second Sun, the Court and the Republic gain the Corrupted trait too when their seal is corrupted: all their
+new units are Mutated.)
 
 **Volcanic Spring.** *Start:* a hill by each of the six largest cities is marked on the map, as now.
 - *Failed:* they erupt, as now.
@@ -255,8 +280,9 @@ with its own 30 turns, so this one card is half the tally.
 **The Falling of the Wings.** Sariel founds the Republic of Ash on an island he raises from the sea near the Pyre of the Seraphic
 (on land without the room; docs/ARMAGEDDON_CIVS.md).
 Two Cinder Angels, eight infantry and two cannons accompany him.
-- *Failed:* Sariel is still alive after 30 turns.
-- *Defiler (at the Pyre):* research.
+- *Failed:* Sariel is still alive after 30 turns, or the seal is broken at the Pyre. The Republic gains the Organized
+  trait, and 2 National Guards, 3 Fusiliers and a People's Cannon in its capital.
+- *Defiler (at the Pyre):* research. A human may play the Republic from then on.
 
 **The Long Night.** At the start, -1 food on every tile and units heal only in cities.
 - The Kingdom of the Second Sun is exempt while it holds all three pyramids.
@@ -309,7 +335,8 @@ timer, so the Winter has a clock of its own:
 The AI has a reasonable part in each event (docs/AI.md, "Armageddon events"); it is not tuned or
 measured (CLAUDE.md).
 
-- **Which way:** the Elohim always cleanse, the Sheaim and the Infernals always defile. The leader on score cleanses.
+- **Which way:** the Elohim always cleanse, the Sheaim and the Infernals always defile, and so does who can corrupt
+  a seal. The leader on score cleanses.
   The rest of the demonic side defiles. Everyone else
   cleanses an event that would hurt it more than most, and otherwise defiles if it can get there first.
   Once Armageddon is locked in, everyone weighs only the harm and the reward.
@@ -333,6 +360,7 @@ An event was at first only a line in the messages and a tint on the map. How the
 - **Something happens:** an alert when anyone begins or stops cleansing or defiling, when an event
   ends and how, and when Armageddon can no longer be averted. Each is in Messages too.
 - **At the site:** the orders `Restore seal (3 turns)` and `Break seal (3 turns)` (more at the last seal), each with its result.
+  Who corrupts has `Corrupt seal` in place of `Break seal`, and sees a corrupted seal and the count of them named.
 - **The counter:** its tooltip has the tally, the events under way, and when the next one comes.
 - **The Armageddon screen:** the tally and what it still takes, then each event with its threshold,
   site, results, and end; unknown ones say only their threshold.

@@ -131,6 +131,13 @@ impl Game {
             }
         }
 
+        // This game's (the Corrupted trait): every unit made for its player, but for the items.
+        if info.equipment_promotion.is_none() && d.traits.keys().any(|t| self.players[owner].traits[t] && d.traits[t].mutates_units) {
+            if let Some(mutated) = opt_from_i32(d.defines.mutated_promotion) {
+                self.unit_set_has_promotion(u, mutated, true);
+            }
+        }
+
         if let Some(unit_combat) = self.unit_promotion_combat_type(u) {
             for promotion in d.promotions.keys() {
                 if self.player_is_free_promotion_unit_combat(owner, unit_combat, promotion) {
@@ -232,6 +239,22 @@ impl Game {
             })
     }
 
+    /// Takes from unit `u`, just made to take the place of one it is, the mutations it drew at its
+    /// making: those the old unit lacks (`had`), and the Mutated promotion itself unless its type is
+    /// born so. What it has for another reason stays.
+    pub(crate) fn unit_undo_birth_mutation(&mut self, u: UnitId, had: impl Fn(PromotionType) -> bool) {
+        let d = self.d;
+        let Some(mutated) = opt_from_i32::<PromotionType>(d.defines.mutated_promotion).filter(|&m| self.units[u].has_promotion[m]) else { return };
+        for p in d.promotions.keys().filter(|&p| d.promotions[p].mutation) {
+            if self.units[u].has_promotion[p] && !had(p) && !self.unit_given_at_birth(u, p) {
+                self.unit_set_has_promotion(u, p, false);
+            }
+        }
+        if !had(mutated) && !d.units[self.units[u].unit_type].free_promotions[mutated] {
+            self.unit_set_has_promotion(u, mutated, false);
+        }
+    }
+
     /// Whether player `p` has what a unit of type `unit_type` needs to stay in its service: always,
     /// but for the types that abandon a civilization without their civic (not asked in anarchy) or
     /// their state religion (`UnitInfo::abandon`).
@@ -315,20 +338,14 @@ impl Game {
             .collect();
         // This game's: a unit made again as the same type (a change of owner) is the same unit. It
         // brings no second copy of an item its type starts with and `from` has lost, no such
-        // promotion `from` has used up (`used_up`), no new mutations (a type born mutated,
-        // the Freak, has just rolled some), and only the free pick `from` has left; and it counts
+        // promotion `from` has used up (`used_up`), no new mutations (below), and only the free pick `from` has left; and it counts
         // once among the units ever made. Before the loop below, which takes the items off `from`.
         if same_type {
-            let born_mutated = opt_from_i32::<PromotionType>(d.defines.mutated_promotion).is_some_and(|m| info.free_promotions[m]);
             for promotion in d.promotions.keys() {
                 if !self.units[u].has_promotion[promotion] || self.units[from].has_promotion[promotion] {
                     continue;
                 }
-                let p = &d.promotions[promotion];
-                if p.equipment
-                    || used_up.contains(&promotion)
-                    || (born_mutated && p.mutation && !self.unit_given_at_birth(u, promotion))
-                {
+                if d.promotions[promotion].equipment || used_up.contains(&promotion) {
                     self.unit_set_has_promotion(u, promotion, false);
                 }
             }
@@ -336,6 +353,12 @@ impl Game {
             let unit_type = self.units[u].unit_type;
             self.unit_created_count[unit_type] -= 1;
             self.unit_class_created_count[info_unit_class(info)] -= 1;
+        }
+        // No new mutations for the same unit: one of a type born mutated (the Freak) has just drawn some
+        // (it keeps them when `from` was of another type), and so has every unit of a Corrupted player.
+        if same_type || !opt_from_i32::<PromotionType>(d.defines.mutated_promotion).is_some_and(|m| info.free_promotions[m]) {
+            let had = self.units[from].has_promotion.clone();
+            self.unit_undo_birth_mutation(u, |p| had[p]);
         }
         // Its Wounds go with it (unit/fallen.rs): set first, as the Wounded promotion copied below
         // applies once per Wound.

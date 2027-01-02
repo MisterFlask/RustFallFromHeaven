@@ -21,7 +21,6 @@
 //! is everyone's target at once. A wonder's is one for the demonic side and for a seeker, after the
 //! lifeboats that stand: the war begun now finds the lifeboat finished, and worth holding.
 
-use ffh_core::ffh::rituals::Ritual;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 
@@ -105,7 +104,7 @@ fn under_way(g: &Game, p: PlayerId) -> Vec<CityId> {
             continue;
         }
         let Some(r) = g.city_ending_ritual(c) else { continue };
-        let wonder = matches!(r, Ritual::Building(_));
+        let wonder = g.ritual_gives_a_lifeboat(r);
         // (A vassal's Ascension wins nothing; its lifeboat is its master's.)
         if if wonder { wonders } else { wants_to_win(g, owner) } {
             out.push((wonder, c));
@@ -255,7 +254,7 @@ pub fn rival(g: &Game, p: PlayerId) -> Option<PlayerId> {
 
 /// Is `c` a target only for the lifeboat wonder it is still building?
 fn wonder_only(g: &Game, c: CityId) -> bool {
-    !g.city_is_lifeboat(c) && g.winter_city() != Some(c) && matches!(g.city_ending_ritual(c), Some(Ritual::Building(_)))
+    !g.city_is_lifeboat(c) && g.winter_city() != Some(c) && g.city_ending_ritual(c).is_some_and(|r| g.ritual_gives_a_lifeboat(r))
 }
 
 /// Extra campaign value of city `c` for `p`.

@@ -68,7 +68,7 @@ pub const CARDS: &[DoomCard] = &[
     DoomCard { key: WEREWOLF_MOON, stages: &[40], site: "IMPROVEMENT_STANDING_STONES", kill: true, valid: Some(barbarians_on), start: moon_start, end: moon_end, ..CARD },
     DoomCard { key: FOUR_HORSEMEN, stages: &[40, 50, 60, 70], site: "IMPROVEMENT_BROKEN_SEPULCHER", kill: true, breaks_for_research: true, start: horseman_start, end: horseman_end, ..CARD },
     DoomCard { key: BLADE_RETURNS, stages: &[50], site: "IMPROVEMENT_LETUM_FRIGUS", valid: Some(barbarians_on), start: blade_start, end: blade_end, ..CARD },
-    DoomCard { key: SCORCHED_HOST, stages: &[60], site: "IMPROVEMENT_PYRE_OF_THE_SERAPHIC", kill: true, breaks_for_research: true, start: wings_start, ..CARD },
+    DoomCard { key: SCORCHED_HOST, stages: &[60], site: "IMPROVEMENT_PYRE_OF_THE_SERAPHIC", kill: true, breaks_for_research: true, start: wings_start, end: wings_end, ..CARD },
     DoomCard { key: LONG_NIGHT, stages: &[70], site: "IMPROVEMENT_MIRROR_OF_HEAVEN", start: night_start, end: night_end, ..CARD },
     DoomCard { key: HELLFIRE, stages: &[80], site: "IMPROVEMENT_BRADELINES_WELL", breaks_for_research: true, start: hellfire_start, end: hellfire_end, turn: Some(hellfire_turn), ..CARD },
     DoomCard { key: SKY_FALLS, stages: &[80], site: "IMPROVEMENT_RING_OF_CARCER", start: sky_start, end: sky_end, ..CARD },
@@ -544,12 +544,6 @@ fn move_to_nearest(g: &mut Game, u: UnitId, avoid: &[bool], water: bool) {
 // ---------------------------------------------------------------------------------------------
 // The Scaled Kingdom (30), at the Tomb of Sucellus.
 
-/// The living player of the Scaled Kingdom.
-fn scaled_kingdom(g: &Game) -> Option<PlayerId> {
-    let civ = g.d.ty::<CivilizationType>("CIVILIZATION_SCALED_KINGDOM")?;
-    civ_players(g).into_iter().find(|&p| g.player_get_civilization_type(p) == Some(civ))
-}
-
 /// The Kingdom rises near the Tomb, and two of its Lizardman Rangers hold the Tomb.
 fn scaled_start(g: &mut Game, i: usize) {
     let at = site(g, i);
@@ -560,14 +554,39 @@ fn scaled_start(g: &mut Game, i: usize) {
     }
 }
 
-/// Failed: the Kingdom declares war on the civilization nearest it (not the defiler, who gets
-/// peace and open borders).
+/// The trait the Kingdom gains when its seal fails, and the troops each of its cities gets then.
+const SCALED_BOOST_TRAIT: &str = "TRAIT_DEFENDER";
+const SCALED_BOOST: [(&str, usize); 2] = [("UNIT_MEDJAY", 2), ("UNIT_SOLAR_PRIEST", 1)];
+
+/// The trait a civilization gains when the seal that brought it is corrupted: the units made for it from
+/// then on are mutated.
+pub const CORRUPTED_TRAIT: &str = "TRAIT_CORRUPTED";
+
+/// Slot `i`'s seal, if it was corrupted, leaves its mark on player `p`, whom it brought.
+fn corrupt_civ(g: &mut Game, i: usize, p: PlayerId) {
+    if g.doom.slots[i].corrupted {
+        g.player_set_has_trait(p, g.d.t::<TraitType>(CORRUPTED_TRAIT), true);
+    }
+}
+
+/// Player `p` gains trait `name` and, in each of `cities`, `troops`.
+fn strengthen(g: &mut Game, p: PlayerId, name: &str, cities: &[CityId], troops: &[(&str, usize)]) {
+    g.player_set_has_trait(p, g.d.t::<TraitType>(name), true);
+    for &c in cities {
+        let at = g.city_plot(c);
+        for &(unit, n) in troops {
+            place(g, p, unit, n, at, None);
+        }
+    }
+}
+
+/// Failed: the Kingdom is strengthened, and makes peace and opens its borders with the defiler.
 fn scaled_end(g: &mut Game, i: usize, _: Option<UnitId>) {
     if cleansed(g, i) {
         return;
     }
     let by = defiler(g, i);
-    if let Some(np) = scaled_kingdom(g) {
+    if let Some(np) = seal_civ(g, i) {
         let nt = g.players[np].team;
         if let Some(p) = by.filter(|&p| g.players[p].team != nt) {
             let t = g.players[p].team;
@@ -581,21 +600,9 @@ fn scaled_end(g: &mut Game, i: usize, _: Option<UnitId>) {
                 g.team_set_open_borders(t, nt, true);
             }
         }
-        let friend = by.map(|p| g.players[p].team);
-        let homes: Vec<PlotIdx> = g.players[np].cities.iter().map(|&c| g.city_plot(c)).collect();
-        let foe = g
-            .cities
-            .iter()
-            .filter_map(|(c, city)| {
-                let t = g.players[city.owner].team;
-                let near = homes.iter().map(|&h| dist(g, h, g.city_plot(c))).min()?;
-                (t != nt && Some(t) != friend && g.team_can_declare_war(nt, t) && !g.player_is_barbarian(city.owner)).then_some((near, t))
-            })
-            .min()
-            .map(|(_, t)| t);
-        if let Some(foe) = foe {
-            g.team_declare_war(nt, foe, true, None);
-        }
+        corrupt_civ(g, i, np);
+        let cities = g.players[np].cities.clone();
+        strengthen(g, np, SCALED_BOOST_TRAIT, &cities, &SCALED_BOOST);
     }
 }
 
@@ -612,8 +619,12 @@ fn brood_start(g: &mut Game, i: usize) {
     post_guards(g, i, "UNIT_GIANT_SPIDER", 3);
 }
 
-/// The nest is gone; failed, the Brood is born there (or on the nearest free site). Yggdrasil
-/// stands again, unless their city is on it.
+/// What the Court gains when its seal is broken, beside what it is founded with.
+const BROOD_BOOST_TRAIT: &str = "TRAIT_FINANCIAL";
+const BROOD_BOOST: [(&str, usize); 1] = [("UNIT_CARAVAN", 2)];
+
+/// The nest is gone; failed, the Brood is born there (or on the nearest free site), the stronger when
+/// someone broke the seal. Yggdrasil stands again, unless their city is on it.
 fn brood_end(g: &mut Game, i: usize, _: Option<UnitId>) {
     let at = site(g, i);
     if g.map.plots[at].plot_city.is_none() {
@@ -626,7 +637,12 @@ fn brood_end(g: &mut Game, i: usize, _: Option<UnitId>) {
                 g.unit_remove_quietly(u);
             }
         }
-        new_civs_2::fire_brood(g, at);
+        let np = new_civs_2::fire_brood(g, at);
+        if let Some(np) = np.filter(|_| defiler(g, i).is_some()) {
+            corrupt_civ(g, i, np);
+            let capital: Vec<CityId> = g.player_get_capital_city(np).into_iter().collect();
+            strengthen(g, np, BROOD_BOOST_TRAIT, &capital, &BROOD_BOOST);
+        }
     }
     if g.map.plots[at].plot_city.is_none() {
         let tree = g.d.ty::<ImprovementType>("IMPROVEMENT_YGGDRASIL");
@@ -855,6 +871,43 @@ fn wings_start(g: &mut Game, i: usize) {
         }
     }
     guard(g, i, "UNIT_FIRE_ELEMENTAL", KILL_GUARDS);
+}
+
+/// What the Republic gains when its seal fails: a trait, and a squad in its capital.
+const WINGS_BOOST_TRAIT: &str = "TRAIT_ORGANIZED";
+const WINGS_BOOST: [(&str, usize); 3] = [("UNIT_NATIONAL_GUARD", 2), ("UNIT_FUSILIER", 3), ("UNIT_PEOPLES_CANNON", 1)];
+
+/// Failed: the Republic is strengthened (Sariel alone among the Devils gains nothing).
+fn wings_end(g: &mut Game, i: usize, _: Option<UnitId>) {
+    if cleansed(g, i) {
+        return;
+    }
+    if let Some(np) = seal_civ(g, i) {
+        corrupt_civ(g, i, np);
+        let capital: Vec<CityId> = g.player_get_capital_city(np).into_iter().collect();
+        strengthen(g, np, WINGS_BOOST_TRAIT, &capital, &WINGS_BOOST);
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The civilizations of seals.
+
+/// The civilization slot `i`'s seal brings into the game: the Kingdom and the Republic as the event
+/// starts, the Court when the seal fails.
+pub fn seal_civ_type(g: &Game, i: usize) -> Option<CivilizationType> {
+    let name = match g.doom_slot_card(i)?.0.key {
+        SCALED_KINGDOM => "CIVILIZATION_SCALED_KINGDOM",
+        BROOD => "CIVILIZATION_BROOD",
+        SCORCHED_HOST => "CIVILIZATION_SCORCHED_HOST",
+        _ => return None,
+    };
+    g.d.ty::<CivilizationType>(name)
+}
+
+/// The living player of [`seal_civ_type`].
+pub fn seal_civ(g: &Game, i: usize) -> Option<PlayerId> {
+    let civ = seal_civ_type(g, i)?;
+    civ_players(g).into_iter().find(|&p| g.player_get_civilization_type(p) == Some(civ))
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1594,6 +1647,119 @@ mod tests {
         assert!(ground(pit).hills);
         let team = g.players[p0].team;
         assert_eq!(g.plot_see_from_level(pit, team), g.plot_see_from_level(hill, team));
+    }
+
+    /// The units of type `name` player `p` has.
+    fn has(g: &Game, p: PlayerId, name: &str) -> usize {
+        let unit = g.d.t::<UnitType>(name);
+        g.players[p].units.iter().filter(|&&u| g.units[u].unit_type == unit && !g.units[u].death_delay).count()
+    }
+
+    /// A failed seal strengthens the civilization it brought, and the Kingdom declares war on nobody;
+    /// restored, it gains nothing. The Court gains only from a seal someone broke: one that broke by
+    /// itself founds it as it is.
+    #[test]
+    fn a_failed_seal_strengthens_the_civilization_it_brought() {
+        for (key, name, troops) in [
+            (SCALED_KINGDOM, SCALED_BOOST_TRAIT, &SCALED_BOOST[..]),
+            (BROOD, BROOD_BOOST_TRAIT, &BROOD_BOOST[..]),
+            (SCORCHED_HOST, WINGS_BOOST_TRAIT, &WINGS_BOOST[..]),
+        ] {
+            let mut g = game(2);
+            let gains = g.d.t::<TraitType>(name);
+            let p0 = civ(&g, 0);
+            let land = open_land(&g);
+            city_at(&mut g, p0, land[0], 3);
+            let i = start(&mut g, key, 0, land[land.len() / 2]);
+            let saved = g.save();
+            let before = seal_civ(&g, i);
+            assert_eq!(before.is_none(), key == BROOD, "{key}");
+            let counts = |g: &Game| seal_civ(g, i).map(|p| troops.iter().map(|&(u, _)| has(g, p, u)).collect::<Vec<_>>());
+
+            cleanse(&mut g, i);
+            assert!(seal_civ(&g, i).is_none_or(|p| !g.players[p].traits[gains]), "{key}");
+
+            let mut timed = Game::load(g.d, &saved).unwrap();
+            let start_troops = counts(&timed);
+            fail(&mut timed, i, None);
+            let mut broken = Game::load(g.d, &saved).unwrap();
+            fail(&mut broken, i, Some(p0));
+            let np = seal_civ(&broken, i).expect("its civilization");
+            assert!(broken.players[np].traits[gains], "{key}");
+            assert_eq!(timed.players[seal_civ(&timed, i).unwrap()].traits[gains], key != BROOD, "{key}");
+            // (Against the Court founded by a seal that broke by itself; the others, before the seal failed.)
+            let base = start_troops.or_else(|| counts(&timed)).unwrap();
+            let cities = if key == SCALED_KINGDOM { broken.players[np].cities.len() } else { 1 };
+            let want: Vec<usize> = base.iter().zip(troops).map(|(&b, &(_, n))| b + n * cities).collect();
+            assert_eq!(counts(&broken), Some(want.clone()), "{key}");
+            if key != BROOD {
+                assert_eq!(counts(&timed), Some(want), "{key}");
+            }
+            for g in [&timed, &broken] {
+                let t = g.players[seal_civ(g, i).unwrap()].team;
+                assert!(civ_players(g).iter().all(|&q| !g.at_war(t, g.players[q].team)), "{key}: no war");
+            }
+        }
+    }
+
+    /// A corrupted seal is a broken one, and its civilization is Corrupted besides: what it makes from
+    /// then on is mutated. One that is only broken leaves it as it was.
+    #[test]
+    fn a_corrupted_seal_corrupts_the_civilization_it_brought() {
+        for key in [SCALED_KINGDOM, BROOD, SCORCHED_HOST] {
+            for corrupts in [false, true] {
+                let mut g = game(2);
+                let d = g.d;
+                let p0 = civ(&g, 0);
+                let land = open_land(&g);
+                city_at(&mut g, p0, land[0], 3);
+                if corrupts {
+                    g.players[p0].last_state_religion = Some(d.t::<ReligionType>(crate::deck::doom::CORRUPTION_RELIGION));
+                    let tech = d.t::<TechType>(crate::deck::doom::CORRUPTION_TECH);
+                    g.team_set_has_tech(g.players[p0].team, tech, true, Some(p0), false, false);
+                }
+                let i = start(&mut g, key, 0, land[land.len() / 2]);
+                fail(&mut g, i, Some(p0));
+                let np = seal_civ(&g, i).unwrap();
+                assert_eq!(g.players[np].traits[d.t::<TraitType>(CORRUPTED_TRAIT)], corrupts, "{key}");
+                let boost = [SCALED_BOOST_TRAIT, BROOD_BOOST_TRAIT, WINGS_BOOST_TRAIT].iter().filter(|t| g.players[np].traits[d.t::<TraitType>(t)]).count();
+                assert!(boost >= 1, "{key}: the strength of a broken seal's too");
+                let at = g.city_plot(g.player_get_capital_city(np).unwrap());
+                let mutated = d.t::<PromotionType>("PROMOTION_MUTATED");
+                for name in ["UNIT_WARRIOR", "UNIT_WORKER", "UNIT_PEOPLES_CANNON"] {
+                    let made = unit_at(&mut g, np, name, at);
+                    assert_eq!(g.units[made].has_promotion[mutated], corrupts, "{key}: {name}");
+                }
+            }
+        }
+    }
+
+    /// Who may be offered the seal's civilization: a human in its own place, and no vassal is offered.
+    #[test]
+    fn a_seals_civilization_is_offered_to_a_human_only_and_never_a_vassal() {
+        let mut g = game(3);
+        let (p0, p1) = (civ(&g, 0), civ(&g, 1));
+        let land = open_land(&g);
+        city_at(&mut g, p0, land[0], 3);
+        city_at(&mut g, p1, land[land.len() - 1], 3);
+        let i = start(&mut g, SCALED_KINGDOM, 0, land[land.len() / 2]);
+        let np = seal_civ(&g, i).unwrap();
+        assert_eq!(g.doom_offers_control(p0, i), None, "an AI");
+        g.setup.players[p0.idx()].human = true;
+        g.players[p0].human = true;
+        assert_eq!(g.doom_offers_control(p0, i), seal_civ_type(&g, i));
+        // Not while it sits in another's place for some turns.
+        g.players[p0].temp_player_timer = 3;
+        assert!(!g.player_can_take_over(p0, np));
+        g.players[p0].temp_player_timer = 0;
+        let (t1, nt) = (g.players[p1].team, g.players[np].team);
+        g.team_set_vassal(nt, t1, true, false);
+        assert_eq!(g.doom_offers_control(p0, i), None, "a vassal");
+        // A seal that brings no civilization offers none; the Court is not there yet, and is offered.
+        let b = start(&mut g, BLIGHT, 0, land[land.len() / 3]);
+        assert_eq!(g.doom_offers_control(p0, b), None);
+        let c = g.doom_put(BROOD, 0, land[land.len() / 4]);
+        assert!(g.doom_offers_control(p0, c).is_some());
     }
 
     /// The guards are the Seal Guardians', whom the Infernals and a barbarian ally must fight too, and

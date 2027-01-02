@@ -223,6 +223,11 @@ pub fn contract(g: &Game, c: CityId) -> Option<crate::production::Choice> {
     crate::civs::own::first_ritual(g, c, "PROJECT_HYBOREMS_CONTRACT")
 }
 
+/// The Raising of Carcosa in our most productive city, as soon as it can be begun.
+pub fn raise_carcosa(g: &Game, c: CityId) -> Option<crate::production::Choice> {
+    crate::civs::own::first_ritual(g, c, ffh_core::armageddon::CARCOSA_RITUAL)
+}
+
 fn choose_route(g: &Game, p: PlayerId, plan: &mut GrandPlan) {
     let open = routes(g, p);
     // A route is kept for a while though it looks closed (an estimate of a lifeboat's turns goes

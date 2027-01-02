@@ -170,7 +170,8 @@ pub trait Controller: Send + Sync {
 
     /// FfH's "take control" popup (Python `CvEventManager` with the `reassignPlayer` callback of
     /// `CvScreensInterface`): human `p`
-    /// built the Mercurian Gate, and the new civilization `new` appeared; true = play it from
+    /// built the Mercurian Gate, completed Hyborem's Contract (`new`: the Infernals) or broke the seal
+    /// that brought `new` (`Game::ev_offer_control`); true = play it from
     /// now on (`reassignPlayerAdvanced(p, new, -1)`, button 0), false = keep playing `p`. Only
     /// humans are asked. Default: false.
     fn take_control(&self, _g: &Game, _p: PlayerId, _new: PlayerId) -> bool {

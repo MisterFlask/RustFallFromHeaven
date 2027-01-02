@@ -310,13 +310,10 @@ impl Game {
                 self.unit_set_has_promotion(u, pr, false);
             }
         }
-        // Nor new mutations: a type born mutated (the Freak) has just rolled some.
+        // Nor new mutations: a type born mutated (the Freak) has just drawn some, and so has every unit of
+        // a Corrupted player.
         let mutated = d.defines.mutated_promotion;
-        for pr in d.promotions.keys() {
-            if d.promotions[pr].mutation && self.units[u].has_promotion[pr] && !rec.promotions.contains(&pr) && !d.units[rec.unit_type].free_promotions[pr] {
-                self.unit_set_has_promotion(u, pr, false);
-            }
-        }
+        self.unit_undo_birth_mutation(u, |p| rec.promotions.contains(&p));
         if !rec.name.is_empty() {
             self.unit_set_name(u, rec.name.clone());
             self.units[u].sex = rec.sex;

@@ -183,10 +183,33 @@ pub fn end_reward(g: &Game, p: Option<PlayerId>, i: usize, end: DoomState) -> St
     card.into_iter().chain(research).collect::<Vec<_>>().join("\n")
 }
 
-/// [`end_reward`] under its label, then the golden age and the gates' gain; `None`: nothing.
+/// What corrupting a seal gives beside what breaking it does.
+fn corruption_gift(g: &Game) -> String {
+    let d = g.d;
+    format!("A {}.", names::display(d, d.t::<UnitType>(ffh_core::deck::doom::CORRUPTION_GIFT)))
+}
+
+/// What corrupting slot `i`'s seal does to the civilization it brings (`doom_cards::CORRUPTED_TRAIT`).
+fn corrupted_civ_line(g: &Game, i: usize) -> Option<String> {
+    let civ = ffh_core::deck::doom_cards::seal_civ_type(g, i)?;
+    let name = names::text(g.d, &g.d.civilizations[civ].base.description);
+    Some(format!("The {name} gains the {} trait: all its new units are Mutated.", names::display(g.d, g.d.t::<TraitType>(ffh_core::deck::doom_cards::CORRUPTED_TRAIT))))
+}
+
+/// That whoever breaks slot `i`'s seal may play its civilization (`Game::doom_offers_control`).
+fn control_line(g: &Game, p: PlayerId, i: usize, end: DoomState) -> Option<String> {
+    let civ = g.doom_offers_control(p, i).filter(|_| end == DoomState::Failed)?;
+    let name = names::text(g.d, &g.d.civilizations[civ].base.description);
+    Some(format!("You may play the {name} instead of your civilization, for the rest of the game."))
+}
+
+/// [`end_reward`] (and a corruptor's Great Bard) under its label, then the golden age, the gates' gain and the offer of the seal's civilization; `None`: nothing.
 pub fn reward_lines(g: &Game, p: PlayerId, i: usize, end: DoomState) -> Option<String> {
-    let reward = Some(end_reward(g, Some(p), i, end)).filter(|r| !r.is_empty()).map(|r| format!("Your reward: {r}"));
-    let lines: Vec<String> = reward.into_iter().chain(golden_age_line(g, p, g.doom.slots[i].threshold, end)).chain(gate_line(g, p, end)).collect();
+    let gift = (end == DoomState::Failed && g.player_can_corrupt(p)).then(|| corruption_gift(g));
+    let parts: Vec<String> = Some(end_reward(g, Some(p), i, end)).filter(|r| !r.is_empty()).into_iter().chain(gift).collect();
+    let reward = (!parts.is_empty()).then(|| format!("Your reward: {}", parts.join(" ")));
+    let corrupted = corrupted_civ_line(g, i).filter(|_| end == DoomState::Failed && g.player_can_corrupt(p));
+    let lines: Vec<String> = reward.into_iter().chain(golden_age_line(g, p, g.doom.slots[i].threshold, end)).chain(gate_line(g, p, end)).chain(corrupted).chain(control_line(g, p, i, end)).collect();
     (!lines.is_empty()).then(|| lines.join("\n"))
 }
 
@@ -200,6 +223,7 @@ fn doom_json_for(g: &Game, viewer: Option<PlayerId>, known: impl Fn(usize) -> bo
         return Json::Null;
     }
     let d = g.d;
+    let corrupts = viewer.is_some_and(|p| g.player_can_corrupt(p));
     let slots = g.doom.slots.iter().enumerate().map(|(i, s)| {
         let state = match s.state {
             DoomState::Waiting if s.card.is_none() && (known(i) || g.armageddon.reached || g.get_global_counter() >= s.threshold) => "none",
@@ -218,7 +242,14 @@ fn doom_json_for(g: &Game, viewer: Option<PlayerId>, known: impl Fn(usize) -> bo
         for (field, suffix) in [("help", "HELP"), ("cleansed", "CLEANSED"), ("failed", "FAILED")] {
             j.set(field, names::text(d, &format!("TXT_KEY_{}_{suffix}", c.key)).to_string());
         }
-        j.set("defiled", end_reward(g, viewer, i, DoomState::Failed));
+        if let Some(line) = corrupted_civ_line(g, i).filter(|_| s.corrupted) {
+            j.set("failed", format!("{}\n{line}", names::text(d, &format!("TXT_KEY_{}_FAILED", c.key))));
+        }
+        let gift = s.corrupted.then(|| corruption_gift(g));
+        let reward = Some(end_reward(g, viewer, i, DoomState::Failed)).filter(|r| !r.is_empty());
+        j.set("defiled", reward.into_iter().chain(gift).collect::<Vec<_>>().join(" "));
+        j.set("corrupted", s.corrupted);
+        j.set("corrupts", corrupts);
         if matches!(s.state, DoomState::Waiting | DoomState::Running) {
             for (field, end) in [("cleanse_reward", DoomState::Cleansed), ("defile_reward", DoomState::Failed)] {
                 j.set(field, viewer.and_then(|p| reward_lines(g, p, i, end)));
@@ -238,7 +269,8 @@ fn doom_json_for(g: &Game, viewer: Option<PlayerId>, known: impl Fn(usize) -> bo
                     j.set("risk", line);
                 }
                 let acts = s.acts.iter().filter(|a| g.units.contains(a.unit)).map(|a| {
-                    crate::jobj! { "who" => crate::view::player_name(g, g.units[a.unit].owner), "defile" => a.defile, "left" => a.left }
+                    let p = g.units[a.unit].owner;
+                    crate::jobj! { "who" => crate::view::player_name(g, p), "defile" => a.defile, "corrupt" => a.defile && g.player_can_corrupt(p), "left" => a.left }
                 });
                 j.set("acts", Json::Arr(acts.collect()));
             }
@@ -250,10 +282,10 @@ fn doom_json_for(g: &Game, viewer: Option<PlayerId>, known: impl Fn(usize) -> bo
         j
     });
     let calc = Json::Arr(g.doom_clock_calc().into_iter().map(Json::from).collect());
-    let reminders = crate::view::keywords::reminders(
-        d,
-        ["KEYWORD_ARMAGEDDON_COUNTER", "KEYWORD_ARMAGEDDON_CARD", "KEYWORD_CLEANSE", "KEYWORD_DEFILE", "KEYWORD_AVERTED"].map(|k| d.t::<KeywordType>(k)),
-    );
+    // (Corrupt: for who can, and once somebody has.)
+    let corrupt = (corrupts || g.doom_corrupted() > 0).then_some("KEYWORD_CORRUPT");
+    let keys = ["KEYWORD_ARMAGEDDON_COUNTER", "KEYWORD_ARMAGEDDON_CARD", "KEYWORD_CLEANSE", "KEYWORD_DEFILE"].into_iter().chain(corrupt).chain(["KEYWORD_AVERTED"]);
+    let reminders = crate::view::keywords::reminders(d, keys.map(|k| d.t::<KeywordType>(k)));
     let (cleansed, failed) = g.doom_tally();
     crate::jobj! {
         "counter" => g.get_global_counter(),

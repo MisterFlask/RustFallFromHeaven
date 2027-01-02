@@ -4,6 +4,8 @@
 //! checked": a rules change gets something reasonable).
 //!
 //! - **Which way.** The Elohim restore every seal and the Sheaim and the Infernals break every one, for the golden age.
+//!   A follower of the Octopus Overlords that can corrupt a seal breaks every one, for its Great Bard and
+//!   the Raising of Carcosa.
 //!   Whoever would win an averted Armageddon today (the Elohim, and the best score
 //!   beside them) cleanses while it can still be averted. The demonic side defiles. Everyone else
 //!   cleanses an event that would hurt it more than most, and defiles the others for the reward.
@@ -50,8 +52,8 @@ fn civs(g: &Game) -> impl Iterator<Item = PlayerId> + '_ {
 }
 
 /// How much event `i` failing would hurt `p`, against the others' (no unit): its cities that the
-/// event has named; for one that hurts everyone, its cities; for a hostile civilization or one that
-/// attacks its neighbour, whether `p` is the nearest to the site.
+/// event has named; for one that hurts everyone, its cities; for a civilization that the seal's
+/// failure founds or strengthens, whether `p` is the nearest to the site.
 fn harm(g: &Game, p: PlayerId, i: usize) -> i64 {
     let Some((c, _)) = g.doom_slot_card(i) else { return 0 };
     let slot = &g.doom.slots[i];
@@ -82,6 +84,9 @@ pub fn wish(g: &Game, p: PlayerId, i: usize) -> Wish {
         Some(DoomState::Cleansed) => return Wish::Cleanse,
         Some(DoomState::Failed) => return Wish::Defile,
         _ => {}
+    }
+    if g.player_can_corrupt(p) {
+        return Wish::Defile;
     }
     let sides = g.player_sides(p);
     if sides.demonic && !sides.mortal {

@@ -12645,6 +12645,8 @@ TXT_KEY_TRAIT_CIVIC_LEVEL_MODIFIER	[NEWLINE][SPACE][SPACE][ICON_BULLET]%D1%% XP 
 TXT_KEY_TRAIT_MAINTENANCE_MODIFIER	[NEWLINE][SPACE][SPACE][ICON_BULLET]%D1%% City Maintenance
 TXT_KEY_TRAIT_COMMERCE_CHANGES	[NEWLINE][SPACE][SPACE][ICON_BULLET]%D1%F2_commerce/City
 TXT_KEY_TRAIT_COMMERCE_MODIFIERS	[NEWLINE][SPACE][SPACE][ICON_BULLET]%D1%% %F2_commerce
+TXT_KEY_TRAIT_CORRUPTED	Corrupted
+TXT_KEY_TRAIT_CORRUPTED_SHORT	Cor
 TXT_KEY_TRAIT_CREATIVE	Creative
 TXT_KEY_TRAIT_CREATIVE_SHORT	Cre
 TXT_KEY_TRAIT_CUNNING	Cunning
@@ -12695,6 +12697,7 @@ TXT_KEY_TRAIT_ISOLATIONIST_SHORT	Iso
 TXT_KEY_TRAIT_MAGIC_RESISTANT	Magic Resistant
 TXT_KEY_TRAIT_MAGIC_RESISTANT_SHORT	Mag
 TXT_KEY_TRAIT_MAX_ANARCHY	[NEWLINE][SPACE][SPACE][ICON_BULLET]Max %d1 [NUM1:Turn:Turns] of Anarchy
+TXT_KEY_TRAIT_MUTATES_UNITS_HELP	[NEWLINE][SPACE][SPACE][ICON_BULLET]All new units are [LINK=PROMOTION_MUTATED]Mutated[\LINK]
 TXT_KEY_TRAIT_MAX_CITIES_HELP	[NEWLINE][SPACE][SPACE][ICON_BULLET]%d1 Maximum Full Cities
 TXT_KEY_TRAIT_NATIONAL_WONDER_PRODUCTION_MODIFIER	[NEWLINE][SPACE][SPACE][ICON_BULLET]%D1%% National Wonder Production
 TXT_KEY_TRAIT_NAVAL	Naval
@@ -14854,17 +14857,19 @@ TXT_KEY_VICTORY_DEMONIC_PEDIA	Armageddon's timer runs out and nobody wins a Mort
 TXT_KEY_VICTORY_WINTER	Endless Winter
 TXT_KEY_VICTORY_WINTER_PEDIA	Win the [KW=KEYWORD_ENDLESS_WINTER]Endless Winter[\KW] when its clock runs out.
 TXT_KEY_KEYWORD_LIFEBOAT	Lifeboat
-TXT_KEY_KEYWORD_LIFEBOAT_REMINDER	A city that survives Armageddon.\nLifeboats: Carcosa, the Tower of Mastery's city, the final Altar of the Luonnotar's city, and the most cultured city outside the demonic side when Armageddon begins, if it is Influential or higher.\nThe demonic side cannot build a lifeboat, and gets one other than Carcosa only by conquest.\nA civilization that holds a lifeboat when the timer runs out wins a Mortal victory, unless it is on the demonic side. A vassal's lifeboat counts for its master.\nA razed lifeboat is gone for good. Carcosa cannot be razed.\nIf nobody wins a Mortal victory, the demonic side wins.
+TXT_KEY_KEYWORD_LIFEBOAT_REMINDER	A city that survives Armageddon.\nLifeboats: Carcosa, the Tower of Mastery's city, the final Altar of the Luonnotar's city, and the most cultured city outside the demonic side when Armageddon begins, if it is Influential or higher.\nThe demonic side cannot build a lifeboat, and gets one other than Carcosa only by conquest.\nA civilization that holds a lifeboat when the timer runs out wins a Mortal victory, unless it is on the demonic side. A vassal's lifeboat counts for its master.\nA razed lifeboat is gone for good. Carcosa cannot be razed, and costs no city maintenance.\nIf nobody wins a Mortal victory, the demonic side wins.
 TXT_KEY_KEYWORD_ENDLESS_WINTER	Endless Winter
 TXT_KEY_KEYWORD_ENDLESS_WINTER_REMINDER	Begins when a civilization completes the ritual Ascension, with a clock of [TURNS=50] turns.\nIf Auric Ascended is alive and his civilization holds the city where he ascended when the clock runs out, that civilization wins alone.\nA vassal or the civilization of Hyborem's Contract cannot win this way.\nEnds for good if Auric Ascended dies, the city is destroyed, or the clock runs out without a winner. Until then the city can be lost and retaken.
 TXT_KEY_KEYWORD_ARMAGEDDON	Armageddon
-TXT_KEY_KEYWORD_ARMAGEDDON_REMINDER	Begins when the Armageddon counter has reached 100 and no seal is still failing, unless it is averted.\nA timer of [TURNS=100] turns starts.\nCompleting the Tower of Mastery or the final Altar of the Luonnotar puts the timer back up to at least [TURNS=30] turns, once per civilization for each, if that civilization can win by it.\nCarcosa rises: a lifeboat held by the Infernals (a new Infernal civilization if none is alive). It cannot be razed, traded, or given away.\nThe Infernals learn the technologies (except cards) that at least half of the teams know. 3 squads of demons arrive for them in Carcosa, and another every [TURNS=10] turns while they hold it. Their units cost no upkeep while they hold it.\nDomination is off. Conquest stays on.
+TXT_KEY_KEYWORD_ARMAGEDDON_REMINDER	Begins when the Armageddon counter has reached 100 and no seal is still failing, unless it is averted.\nA timer of [TURNS=100] turns starts.\nCompleting the Tower of Mastery or the final Altar of the Luonnotar puts the timer back up to at least [TURNS=30] turns, once per civilization for each, if that civilization can win by it.\nCarcosa rises, unless The Raising of Carcosa has raised it: a lifeboat held by the Infernals (a new Infernal civilization if none is alive). It cannot be razed, traded, or given away.\nThe Infernals learn the technologies (except cards) that at least half of the teams know. 3 squads of demons arrive for them in Carcosa, and another every [TURNS=10] turns while they hold it. Their units cost no upkeep while they hold it. If the ritual raised Carcosa, the squads arrive in the Infernals' capital instead, and their units cost no upkeep.\nDomination is off. Conquest stays on.
 TXT_KEY_VICTORY_AVERTED	Armageddon averted
 TXT_KEY_VICTORY_AVERTED_PEDIA	[KW=KEYWORD_AVERTED]Avert[\KW] Armageddon.\nThe Elohimites win if they are in the game. The highest score among the other civilizations wins too.\nNot for a vassal, the Infernals, the Republic of Ash, the Sheaimites, or a civilization of Hyborem's Contract.
 TXT_KEY_KEYWORD_CLEANSE	Restore
 TXT_KEY_KEYWORD_CLEANSE_REMINDER	A land combat unit stands on the seal's site for 3 turns (longer at the last seal): the seal holds, for everyone.\nSome seals are restored only by killing the unit that came out of the site.\nIf it dies, another unit of its player there continues.\nStops if the unit leaves, or if a combat unit of another civilization is on the site.
 TXT_KEY_KEYWORD_DEFILE	Break
 TXT_KEY_KEYWORD_DEFILE_REMINDER	A land combat unit stands on the seal's site for 3 turns (longer at the last seal): the seal breaks at once, and its player gets a reward.\nA seal that nobody restores breaks by itself, without a reward.\nIf it dies, another unit of its player there continues.\nStops if the unit leaves, or if a combat unit of another civilization is on the site.
+TXT_KEY_KEYWORD_CORRUPT	Corrupt
+TXT_KEY_KEYWORD_CORRUPT_REMINDER	Breaks the seal, with all that breaking it does and gives. In addition, the units the seal lets loose are [LINK=PROMOTION_MUTATED]Mutated[\LINK], a civilization that the seal brought gains the Corrupted trait, and its player gets a [LINK=UNIT_ARTIST]Great Bard[\LINK].\nReplaces Break for a civilization with the [LINK=RELIGION_OCTOPUS_OVERLORDS]Octopus Overlords[\LINK] as state religion that knows [LINK=TECH_MESSAGE_FROM_THE_DEEP]Message from the Deep[\LINK].
 TXT_KEY_KEYWORD_WILD_GATE	Wild Gate
 TXT_KEY_KEYWORD_WILD_GATE_REMINDER	A Planar Gate outside its owner's cities. It charges as fast as those in their cities and calls a Chaos Marauder, or 5 Minotaurs at once during Armageddon.\nSupports 2 creatures of its own, or 7 during Armageddon, and calls only with room for all it calls at once.\nCreatures arrive at the gate, or beside it in another civilization's city. While its owner may not enter that land, it only stores charge.\nAt a seal's site: closes when a combat unit of another civilization ends the turn there with none of its owner's.\nIn a city: closes when the city is destroyed or loses the Ashen Veil.
 TXT_KEY_KEYWORD_AVERTED	Averted
@@ -14873,7 +14878,9 @@ TXT_KEY_BUILDING_COMMERCE_LOST_IF_CAPTURED	[ICON_BULLET]No %s1_Commerce from thi
 TXT_KEY_BUILDING_FREE_MANA_SPHERES	[ICON_BULLET]Provides 1 of every mana sphere except Ice
 TXT_KEY_BUILDING_LIFEBOAT	[ICON_BULLET]Its city is a [KW=KEYWORD_LIFEBOAT]lifeboat[\KW]
 TXT_KEY_PROJECT_HYBOREMS_CONTRACT	Hyborem's Contract
-TXT_KEY_PROJECT_HYBOREMS_CONTRACT_HELP	Requires the Ashen Veil as state religion and the Infernals in the game. Not for the Infernals or the Sheaimites.\nOn completion, permanently:\n[ICON_BULLET]When the timer runs out, you can win only the Demonic victory, with the Infernals, the Republic of Ash, and the Sheaimites. You win if nobody wins a Mortal victory.\n[ICON_BULLET]You cannot win by holding a [KW=KEYWORD_LIFEBOAT]lifeboat[\KW].\n[ICON_BULLET]You can raze your own cities.
+TXT_KEY_PROJECT_HYBOREMS_CONTRACT_HELP	Requires the Ashen Veil as state religion and the Infernals in the game. Not for the Infernals or the Sheaimites.[NEWLINE]On completion, permanently:[NEWLINE][ICON_BULLET]When the timer runs out, you can win only the Demonic victory, with the Infernals, the Republic of Ash, and the Sheaimites. You win if nobody wins a Mortal victory.[NEWLINE][ICON_BULLET]You cannot win by holding a [KW=KEYWORD_LIFEBOAT]lifeboat[\KW].[NEWLINE][ICON_BULLET]You can raze your own cities.[NEWLINE]You may also play the Infernals instead of your civilization, for the rest of the game. Not offered while the Infernals are a vassal.
+TXT_KEY_PROJECT_RAISING_OF_CARCOSA	The Raising of Carcosa
+TXT_KEY_PROJECT_RAISING_OF_CARCOSA_HELP	Requires the Octopus Overlords as state religion, and 2 [KW=KEYWORD_CORRUPT]corrupted[\KW] seals in the world, whoever corrupted them. Not once Carcosa has risen. Not for a vassal, or a civilization that can win only the Demonic victory.[NEWLINE]On completion:[NEWLINE][ICON_BULLET]Carcosa rises as your city, far from every capital: a [KW=KEYWORD_LIFEBOAT]lifeboat[\KW] if Armageddon comes.[NEWLINE][ICON_BULLET]Its garrison is 4 [LINK=UNIT_STYGIAN_GUARD]Stygian Guards[\LINK], and 2 more for each corrupted seal after the second.[NEWLINE][ICON_BULLET]It does not rise for the Infernals when Armageddon begins. Their squads of demons arrive in their capital.
 TXT_KEY_BUILDING_STANDING_STONES	The Standing Stones
 TXT_KEY_BUILDING_PATRIAN_KILN	The Patrian Kiln
 TXT_KEY_BUILDING_FIRST_HEARTH	The First Hearth

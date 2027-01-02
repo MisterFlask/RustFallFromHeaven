@@ -193,7 +193,7 @@ answers at the next control point), **Blocking** (a `Decision` for the Answerer,
 | `choose_free_tech` | CHOOSETECH with `iDiscover > 0` | **Blocking** (`FreeTech`). |
 | `conquered_city_choice` (`raze_conquered_city` for a caller without the question) | RAZECITY | **Blocking** (`KeepCity`): Keep, Raze, Return, Form a vassal, Give to a vassal. |
 | `disband_acquired_city` | DISBANDCITY | **Blocking** (`DisbandCity`): Keep, Disband. |
-| `take_control` | the founder's popup after the Mercurian Gate | **Blocking** (`TakeControl`). |
+| `take_control` | the popup after the Mercurian Gate, Hyborem's Contract, and a broken seal that brought a civilization | **Blocking** (`TakeControl`). |
 | `choose_event` | EVENT popup queued (C++ `trigger`) | **Deferred.** Returns `None` (F7); ffh-core then queues an `EventPopup` in `Player::event_popups`. |
 | `diplo_vote`, `choose_election` | DIPLOVOTE, CHOOSEELECTION | **Deferred.** The vote is `NO_PLAYER_VOTE`; ffh-core keeps a human secretary's selection. |
 | `consider_offer` | diplomacy screen | **Blocking** (`Offer`). |

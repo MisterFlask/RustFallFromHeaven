@@ -112,7 +112,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
-- **Only the doom clock moves the Armageddon counter** (the owner's decision, 2027-01-02; save format 137; the sizes, the
+- **Only the doom clock moves the Armageddon counter** (the owner's decision, 2027-01-02; save format 139; the sizes, the
   measurements and the details are in docs/COUNTER_SOURCES.md). It reaches 100 at turn 600 at Normal and 402 at Quick, where AI
   games reached it at 285 and 191.
   - *Gone with no replacement:* the changes by founding and spreading the Ashen Veil and the Octopus Overlords, their shrines
@@ -126,6 +126,35 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     the Elohim* (-5 before) 10 turns later (6 at Quick).
   - *The Elohim* no longer win at a turn limit that comes before 100: the highest score does, alone.
   - A saved game keeps the points already added.
+- **Corrupted seals and the Raising of Carcosa** (2027-01-02, the owner's design; docs/ARMAGEDDON_EVENTS.md,
+  "Corruption", docs/ARMAGEDDON_ENDING.md, "The Raising of Carcosa"). A civilization with the Octopus Overlords as
+  state religion that knows Message from the Deep corrupts the seals it breaks: what they let loose is
+  Mutated, and it gets a Great Bard. With two corrupted seals in the world, its ritual The Raising of Carcosa
+  (Mind Stapling, 1,200 hammers, one in the world) has Carcosa rise as its own city, under Stygian Guards.
+  Armageddon then finds Carcosa risen, and the Infernals' legion comes to their capital. Carcosa costs no city
+  maintenance, whoever holds it, and does not count for the other cities'. Save format 137.
+  maintenance, whoever holds it, and does not count for the other cities'. Save format 136.
+- **Taking over a civilization** (the owner's design, 2027-01-02). A human who completes Hyborem's Contract is
+  offered the Infernals, and one who breaks (or corrupts) the seal of the Kingdom of the Second Sun, the Court of
+  Silk or the Republic of Ash is offered that civilization, to play instead of its own for the rest of the game;
+  the AI plays the old one, which keeps what it has, the Contract too (`Game::ev_offer_control`, the popup of the
+  Mercurian Gate). The popup compares the two: cities, land combat units, technologies, and the victory each can
+  win when Armageddon ends. No offer for a seal that is restored or that breaks by itself, nor to the AI. Defaults
+  the owner has not ruled on: none for a civilization that is a vassal (of another team than the human's), and none
+  while the human holds another's place by Impersonate Leader (`Game::player_can_take_over`; both apply to the
+  Mercurian Gate too).
+- **A failed seal strengthens its civilization** (the owner's decision, 2027-01-02: "instead of failure or breakage
+  resulting in war declaration"). The Kingdom of the Second Sun no longer declares war on its nearest neighbour. When
+  its seal fails, broken or by itself, it gains the Defender trait, and 2 Medjay and a Solar Priest in each city; the
+  Republic of Ash gains Organized, and 2 National Guards, 3 Fusiliers and a People's Cannon in its capital. The Court
+  of Silk, which exists only when its seal fails, has Financial and 2 more Caravans when someone broke the seal. The
+  traits and the troops are defaults, not measured.
+- **The Corrupted trait** (the owner's request, 2027-01-02; save format 138). A civilization whose seal is corrupted
+  (the three above) gains it beside what a broken seal gives: every unit made for it from then on, by any means and
+  of any type, is Mutated (`mutates_units`, `Game::unit_init`). Those it has already are not, and a unit that is
+  upgraded, changes hands or comes back from the dead is the same unit and draws no new mutations
+  (`Game::unit_undo_birth_mutation`). No leader has it, and the Adaptive and Insane traits cannot pick it. That it comes
+  on top of the other gains is a reading of the request.
 - **Civilization names** (the owner's decision, 2027-01-02): each civilization has a nation, an
   adjective and a people (Hell, Infernal, Infernals; Hippus, Hippian, Hippians; Illiand, Illian,
   Illians), where FFH2 used the people's name for all three. `short_description`, `adjective` and

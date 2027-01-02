@@ -8,7 +8,7 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 | [World wonders](#world-wonders) | 34 |  | 23 | 8 | 3 |  |  |
 | [National wonders and limited buildings](#national-wonders-and-limited-buildings) | 34 | 6 | 6 | 1 |  |  | 21 |
 | [Buildings no city can build (palaces, granted and spell-made)](#buildings-no-city-can-build-palaces-granted-and-spell-made) | 34 | 25 | 1 | 5 |  | 1 | 2 |
-| [Projects and rituals](#projects-and-rituals) | 17 | 9 | 1 | 2 |  | 5 |  |
+| [Projects and rituals](#projects-and-rituals) | 18 | 10 | 1 | 2 |  | 5 |  |
 
 **Currency (2026-12-21, `06751890`).** The list of entries and every header (cost, technology) were
 checked against `data/json/buildings.jsonc` and `projects.jsonc`; the effects, the unit figures
@@ -2499,6 +2499,18 @@ does not wait for a war.
 the way to Doom that can still win only the mortal way and holds no lifeboat. It has no `ai_weight`,
 so `production::best_project` never takes it. `ending.rs` plays a civilization that has completed it
 as the demonic side.
+
+### The Raising of Carcosa (`PROJECT_RAISING_OF_CARCOSA`)
+*Ritual, one in the world · 1200 hammers · Mind Stapling, the Octopus Overlords as state religion, 2 corrupted seals in the world · not for a vassal or who wins only the demonic way*
+
+**What it does.** Carcosa rises as its builder's city, with 4 Stygian Guards and 2 more for each corrupted seal after
+the second (2027-01-02, docs/ARMAGEDDON_ENDING.md): a lifeboat once Armageddon begins. Armageddon does not raise it for
+the Infernals then. Not once Carcosa has risen. It leaves the Armageddon counter as it is.
+
+**Playing it well.** It counts the world's corrupted seals, so another cult may use yours. Carcosa rises far from
+every capital and everyone sees where: have an army, or a fleet, on its way.
+
+**AI: Directed.** `grand_plan::raise_carcosa` builds it as soon as it can, in the most productive city, at peace.
 
 ### Elegy of the Sheaim (`PROJECT_ELEGY_OF_THE_SHEAIM`)
 *Sheaim ritual, repeatable · 600 hammers · Way of the Wicked · a failing seal breaks sooner*

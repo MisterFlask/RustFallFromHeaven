@@ -1422,3 +1422,163 @@ fn from_75_everyone_sees_the_most_cultured_city() {
         assert_eq!(g.map.plots[plot].revealed[us], seen, "at {counter}");
     }
 }
+
+/// Player `p` follows the Octopus Overlords and knows their technologies, and `n` seals are corrupted.
+fn overlords(g: &mut Game, p: u8, n: usize) -> ProjectType {
+    let d = g.d;
+    let p = PlayerId(p);
+    g.players[p].last_state_religion = Some(d.t::<ReligionType>("RELIGION_OCTOPUS_OVERLORDS"));
+    let t = g.players[p].team;
+    for tech in ["TECH_MESSAGE_FROM_THE_DEEP", "TECH_MIND_STAPLING"] {
+        g.team_set_has_tech(t, d.t::<TechType>(tech), true, Some(p), false, false);
+    }
+    for (i, s) in g.doom.slots.iter_mut().enumerate() {
+        s.corrupted = i < n;
+    }
+    g.carcosa_ritual().expect("the ritual")
+}
+
+fn raising_refusal(g: &Game, p: u8) -> Option<PyCreateRefusal> {
+    let c = g.player_get_capital_city(PlayerId(p)).unwrap();
+    g.py_create_refusal(c, g.carcosa_ritual().unwrap(), false, false)
+}
+
+/// City `c` completes `project` through its queue.
+fn complete(g: &mut Game, c: CityId, project: ProjectType) {
+    g.cities[c].order_queue.clear();
+    let order = ffh_core::structs::OrderData { order_type: OrderType::ORDER_CREATE, data1: project.i(), data2: -1, save: false, empire: false, muster: None };
+    g.cities[c].order_queue.push(order);
+    let t = g.cities[c].owner;
+    let t = g.players[t].team;
+    g.teams[t].project_making[project] += 1;
+    g.city_pop_order(c, 0, true, false);
+}
+
+/// Carcosa raised by player 0 through its city's queue.
+fn raised(civs: &[(&str, &str)], corrupted: usize) -> (Game, CityId) {
+    let mut g = game(civs, 1);
+    let ritual = overlords(&mut g, 0, corrupted);
+    let c = g.player_get_capital_city(PlayerId(0)).unwrap();
+    assert!(g.city_can_create(c, ritual, false, false), "{:?}", g.city_create_refusal(c, ritual, false, false));
+    complete(&mut g, c, ritual);
+    let carcosa = carcosa(&g);
+    (g, carcosa)
+}
+
+#[test]
+fn the_raising_of_carcosa_needs_the_overlords_and_two_corrupted_seals() {
+    let d = ffh_data::global();
+    let mut g = game(&[BANNOR, SHEAIM, ELVES], 1);
+    let ritual = overlords(&mut g, 0, 1);
+    assert_eq!(d.projects[ritual].production_cost, 1200);
+    assert_eq!(raising_refusal(&g, 0), Some(PyCreateRefusal::CorruptedSeals { have: 1, need: 2 }));
+    let c = g.player_get_capital_city(PlayerId(0)).unwrap();
+    assert!(g.city_can_create(c, ritual, false, true), "listed while only seals are missing");
+    // Whoever corrupted them.
+    for s in g.doom.slots.iter_mut().take(2) {
+        s.corrupted = true;
+        s.by = Some(PlayerId(2));
+    }
+    assert_eq!(raising_refusal(&g, 0), None);
+    let overlords_religion = d.t::<ReligionType>("RELIGION_OCTOPUS_OVERLORDS");
+    assert_eq!(raising_refusal(&g, 2), Some(PyCreateRefusal::StateReligion(overlords_religion)));
+    overlords(&mut g, 1, 2);
+    assert!(matches!(raising_refusal(&g, 1), Some(PyCreateRefusal::Civilization(_))), "the Sheaim win only the demonic way");
+    // The holder of Hyborem's Contract, and a vassal.
+    let mut h = fork(&g);
+    let (t, contract) = (team(&h, 0), h.contract_project().unwrap());
+    h.teams[t].project_count[contract] = 1;
+    assert_eq!(raising_refusal(&h, 0), Some(PyCreateRefusal::DemonicSide));
+    let mut h = fork(&g);
+    let (t, master) = (team(&h, 0), team(&h, 2));
+    h.team_set_vassal(t, master, true, false);
+    assert_eq!(raising_refusal(&h, 0), Some(PyCreateRefusal::Vassal));
+    // Once Carcosa has risen.
+    begin(&mut g);
+    assert_eq!(raising_refusal(&g, 0), Some(PyCreateRefusal::CarcosaRisen));
+}
+
+#[test]
+fn the_raising_gives_carcosa_to_its_owner_with_stygian_guards() {
+    for (corrupted, guards) in [(2, 4), (3, 6), (5, 10)] {
+        let (mut g, c) = raised(&[BANNOR, ELVES], corrupted);
+        let p = PlayerId(0);
+        assert_eq!(g.cities[c].owner, p);
+        let guard = g.d.t::<UnitType>("UNIT_STYGIAN_GUARD");
+        let plot = g.city_plot(c);
+        assert_eq!(g.map.plots[plot].units.iter().filter(|&&u| g.units[u].unit_type == guard).count(), guards);
+        assert!(g.armageddon.carcosa_raised && g.carcosa_risen() && g.infernal_player().is_none());
+        assert!(g.city_raze_protected(c) && !g.city_is_lifeboat(c) && g.city_is_lifeboat_site(c));
+        assert!(g.team_ids().filter(|&t| g.team_is_alive(t)).all(|t| g.map.plots[plot].revealed[t]));
+        // It costs nothing, and the other cities no more than without it.
+        let capital = g.player_get_capital_city(p).unwrap();
+        assert!(g.cities[c].maintenance == 0 && g.cities[capital].maintenance > 0);
+        let n = g.players[p].num_cities() - 1;
+        assert_eq!(g.city_calculate_num_cities_maintenance_times100(capital), g.player_num_cities_maintenance_times100(p, g.cities[capital].population, n));
+        // Armageddon: a lifeboat, and its holder wins.
+        begin(&mut g);
+        assert!(g.city_is_lifeboat(c));
+        run_out(&mut g);
+        g.test_victory();
+        assert!(g.victory == victory(&g, "VICTORY_MORTAL") && g.mortal_winners().contains(&team(&g, 0)));
+    }
+}
+
+#[test]
+fn the_raising_leaves_the_armageddon_counter_alone() {
+    let mut g = game(&[BANNOR, ELVES], 1);
+    let ritual = overlords(&mut g, 0, 2);
+    let c = g.player_get_capital_city(PlayerId(0)).unwrap();
+    let before = g.global_counter;
+    complete(&mut g, c, ritual);
+    assert_eq!(g.global_counter, before);
+}
+
+#[test]
+fn at_100_carcosa_does_not_rise_twice_and_the_legion_comes_to_the_infernals() {
+    // The Infernals live, never came, or came and were destroyed.
+    for (came, alive) in [(true, true), (false, false), (true, false)] {
+        let (mut g, c) = raised(&[BANNOR, ELVES], 2);
+        let mut first_ones = None;
+        if came {
+            g.armageddon_summon_hyborem();
+            let p = infernals(&g);
+            first_ones = Some(p);
+            if alive {
+                cities(&mut g, p, 1);
+            } else {
+                for u in g.players[p].units.clone() {
+                    if g.units.contains(u) {
+                        g.unit_kill(u, false, None);
+                    }
+                }
+                g.player_set_alive(p, false);
+            }
+        }
+        begin(&mut g);
+        assert_eq!(g.armageddon.lifeboats.iter().filter(|l| l.kind == LifeboatKind::Carcosa).count(), 1);
+        assert_eq!(g.cities[c].owner, PlayerId(0));
+        let p = infernals(&g);
+        assert_eq!(first_ones == Some(p), alive);
+        let hyborem = g.d.t::<UnitType>("UNIT_HYBOREM");
+        assert_eq!(g.players[p].units.iter().filter(|&&u| g.units[u].unit_type == hyborem).count(), usize::from(alive || !came), "one Hyborem a game");
+        // (One in each squad.)
+        let beast = g.d.t::<UnitType>("UNIT_PIT_BEAST");
+        let squads = |g: &Game| g.players[p].units.iter().filter(|&&u| g.units[u].unit_type == beast).copied().collect::<Vec<_>>();
+        let first = squads(&g);
+        assert_eq!(first.len(), 3);
+        assert!(g.player_army_is_free(p) && !g.player_army_is_free(PlayerId(0)));
+        if !alive {
+            assert!(g.players[p].cities.is_empty(), "the first squads beside their host");
+            cities(&mut g, p, 1);
+        }
+        let home = g.city_plot(g.players[p].cities[0]);
+        assert!(!alive || first.iter().all(|&u| g.unit_plot(u) == home));
+        // And another squad there as the timer runs.
+        g.setup.game_turn = g.armageddon.began.unwrap() + g.legion_turns();
+        g.armageddon_do_turn();
+        let all = squads(&g);
+        assert_eq!(all.len(), 4);
+        assert!(all.iter().filter(|u| !first.contains(u)).all(|&u| g.unit_plot(u) == home));
+    }
+}

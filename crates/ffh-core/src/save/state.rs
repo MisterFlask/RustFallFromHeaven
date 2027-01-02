@@ -133,15 +133,18 @@ impl Persist for crate::sidar::SettledShades {
     }
 }
 
-/// Format 107 took a ritual out of the table: older numbers move down past it.
+/// Format 107 took a ritual out of the table: older numbers move down past it. Format 137 added one
+/// before the cards'.
 impl Persist for ProjectType {
     fn write(&self, w: &mut Writer) {
-        let old = if w.before(107) { super::project_index_before_107(self.idx()) } else { self.idx() };
+        let old = super::io::type_index_before::<Self>(self.idx(), |v| w.before(v));
+        let old = if w.before(107) { super::project_index_before_107(old) } else { old };
         ProjectType::from_usize(old).0.write(w);
     }
     fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
         let p = ProjectType(Persist::read(r)?);
-        Ok(if r.before(107) { ProjectType::from_usize(super::project_index_since_107(p.idx())) } else { p })
+        let i = if r.before(107) { super::project_index_since_107(p.idx()) } else { p.idx() };
+        Ok(ProjectType::from_usize(super::io::type_index_since::<Self>(i, |v| r.before(v))))
     }
 }
 
@@ -690,7 +693,7 @@ impl Persist for Doom {
 /// reads as failed (`Game::deal_the_events` puts the deck right).
 impl Persist for DoomSlot {
     fn write(&self, w: &mut Writer) {
-        let DoomSlot { threshold, card, state, site, ends, by, units, guards, targets, until, holders, acts } = self;
+        let DoomSlot { threshold, card, state, site, ends, by, units, guards, targets, until, holders, acts, corrupted } = self;
         threshold.write(w);
         card.write(w);
         if w.before(116) {
@@ -710,6 +713,9 @@ impl Persist for DoomSlot {
         until.write(w);
         holders.write(w);
         acts.write(w);
+        if !w.before(137) {
+            corrupted.write(w);
+        }
     }
     fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
         let (threshold, card) = (Persist::read(r)?, Persist::read(r)?);
@@ -731,6 +737,7 @@ impl Persist for DoomSlot {
             until: Persist::read(r)?,
             holders: Persist::read(r)?,
             acts: Persist::read(r)?,
+            corrupted: if r.before(137) { false } else { Persist::read(r)? },
         })
     }
 }
@@ -756,10 +763,10 @@ impl Persist for Winter {
 }
 
 /// Format 107 added `winter`, 108 `respites`, 116 `reached` (`Game::deal_the_events` sets an older
-/// save's): none in older saves.
+/// save's), 137 `carcosa_raised`: none in older saves.
 impl Persist for Armageddon {
     fn write(&self, w: &mut Writer) {
-        let Armageddon { lifeboats, reached, began, timer, bridges, hyborem_done, winter, respites } = self;
+        let Armageddon { lifeboats, reached, began, timer, bridges, hyborem_done, winter, respites, carcosa_raised } = self;
         lifeboats.write(w);
         began.write(w);
         timer.write(w);
@@ -774,6 +781,9 @@ impl Persist for Armageddon {
         if !w.before(116) {
             reached.write(w);
         }
+        if !w.before(137) {
+            carcosa_raised.write(w);
+        }
     }
     fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
         Ok(Armageddon {
@@ -785,6 +795,7 @@ impl Persist for Armageddon {
             winter: if r.before(107) { None } else { Persist::read(r)? },
             respites: if r.before(108) { Vec::new() } else { Persist::read(r)? },
             reached: if r.before(116) { false } else { Persist::read(r)? },
+            carcosa_raised: if r.before(137) { false } else { Persist::read(r)? },
         })
     }
 }
@@ -948,7 +959,7 @@ impl Persist for VassalWaypoint {
 }
 
 const PLAN_ROUTES: [PlanRoute; 5] = [PlanRoute::None, PlanRoute::Domination, PlanRoute::BuildLifeboat, PlanRoute::SeizeLifeboat, PlanRoute::Doom];
-// Written by hand: before format 137 there were two routes to the turn limit (tags 5 and 6), which
+// Written by hand: before format 139 there were two routes to the turn limit (tags 5 and 6), which
 // read as none chosen.
 impl Persist for PlanRoute {
     fn write(&self, w: &mut Writer) {
@@ -956,7 +967,7 @@ impl Persist for PlanRoute {
     }
     fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
         match r.u8()? {
-            5 | 6 if r.before(137) => Ok(PlanRoute::None),
+            5 | 6 if r.before(139) => Ok(PlanRoute::None),
             b => PLAN_ROUTES.get(b as usize).copied().ok_or_else(|| LoadError::Corrupt(format!("PlanRoute tag {b}"))),
         }
     }
