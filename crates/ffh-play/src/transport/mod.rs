@@ -99,6 +99,8 @@ pub enum SessionOp {
     DebugBattle { battle: Json },
     /// The averages of many such battles: each side's damage and losses.
     DebugAverages { battle: Json },
+    /// One unit of such a battle: its numbers with the level and promotions chosen, and what it can have.
+    DebugUnit { unit: Json },
     /// The Debug menu's game ([`crate::debug::scenario`]): `scenario` is its situations; `name`:
     /// the game's directory, default `debug`.
     DebugGame { scenario: Json, name: Option<String> },
@@ -184,6 +186,7 @@ impl Request {
                 let fields: &[&str] = match op {
                     "new" | "war_start" => &["op", "setup", "name"],
                     "debug_battle" | "debug_averages" => &["op", "battle"],
+                    "debug_unit" => &["op", "unit"],
                     "debug_game" => &["op", "scenario", "name"],
                     "load" | "save" => &["op", "name"],
                     "take_over" => &["op", "player", "name"],
@@ -191,7 +194,7 @@ impl Request {
                     "follow" => &["op", "player"],
                     "flag" => &["op", "x", "y", "note"],
                     "quit" | "saves" | "flags" => &["op"],
-                    other => return Err(ProtoErr::invalid(format!("unknown session op {other:?} (new, war_start, debug_battle, debug_averages, debug_game, load, save, take_over, debug, follow, flag, flags, quit, saves)"))),
+                    other => return Err(ProtoErr::invalid(format!("unknown session op {other:?} (new, war_start, debug_battle, debug_averages, debug_unit, debug_game, load, save, take_over, debug, follow, flag, flags, quit, saves)"))),
                 };
                 only(fields)?;
                 let object = |key: &str| match j.opt_value(key)? {
@@ -211,6 +214,7 @@ impl Request {
                     }
                     "debug_battle" => SessionOp::DebugBattle { battle: object("battle")? },
                     "debug_averages" => SessionOp::DebugAverages { battle: object("battle")? },
+                    "debug_unit" => SessionOp::DebugUnit { unit: object("unit")? },
                     "debug_game" => SessionOp::DebugGame { scenario: object("scenario")?, name: j.opt("name")? },
                     "load" => SessionOp::Load { name: j.req("name")? },
                     "save" => SessionOp::Save { name: j.req("name")? },
@@ -716,6 +720,10 @@ impl Host {
                 let avg = crate::debug::battle::DebugBattle::from_json(ffh_data::global(), &battle)?.averages().map_err(|e| ProtoErr::new("cannot", e))?;
                 Ok((avg, After::Nothing))
             }
+            SessionOp::DebugUnit { unit } => {
+                let u = crate::debug::battle::unit_json(ffh_data::global(), &unit)?.map_err(|e| ProtoErr::new("cannot", e))?;
+                Ok((u, After::Nothing))
+            }
             SessionOp::DebugGame { scenario, name } => self.debug_game(&scenario, name.as_deref()),
             SessionOp::Load { name } => {
                 let (path, dir) = self.resolve_save(&name)?;
@@ -998,6 +1006,7 @@ mod tests {
             ("{\"k\":\"answer\",\"decision\":-1,\"option\":0}", "field `decision`"),
             ("{\"k\":\"session\",\"op\":\"new\",\"setup\":3}", "field `setup`"),
             ("{\"k\":\"session\",\"op\":\"debug_battle\"}", "field `battle`"),
+            ("{\"k\":\"session\",\"op\":\"debug_unit\"}", "field `unit`"),
             ("{\"k\":\"session\",\"op\":\"dance\"}", "unknown session op"),
             ("{\"k\":\"session\",\"op\":\"take_over\",\"player\":300,\"name\":\"x\"}", "field `player`"),
             // Misspelt members are refused (P4 review).

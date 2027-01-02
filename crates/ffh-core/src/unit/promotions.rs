@@ -172,7 +172,6 @@ impl Game {
         let is_leader = promotion.map_or(false, |p| d.promotions[p].leader);
 
         // FfH Units: Modified by Kael 08/04/2007 (also requires no free promotion pick)
-        let training = promotion.and_then(|p| d.promotions[p].training);
         if !self.unit_uses_training(u) && !is_leader && self.units[u].free_promotion_pick == 0 {
             self.unit_change_level(u, 1);
             let damage = self.units[u].damage;
@@ -188,10 +187,7 @@ impl Game {
         // C++ quirk: `setHasPromotion(NO_PROMOTION, true)` would index the promotion arrays with
         // -1; with no promotion there is nothing to set.
         if let Some(promotion) = promotion {
-            self.unit_set_has_promotion(u, promotion, true);
-            if let Some(first) = training.and_then(Training::sphere) {
-                self.learn_sphere(u, first);
-            }
+            self.unit_train(u, promotion);
             // C++ keeps using `this`; a promotion effect that killed the unit (an invisibility
             // change withdrawing it with nowhere to go) would be a use-after-free there.
             if !self.units.contains(u) {
