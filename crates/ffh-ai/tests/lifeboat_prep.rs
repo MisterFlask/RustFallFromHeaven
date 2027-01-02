@@ -221,11 +221,11 @@ fn the_most_cultured_city_is_bid_for_until_the_counter_reaches_100() {
     let mut g = game();
     let d = g.d;
     let floor = g.culture_threshold(d.t::<CultureLevelType>(ffh_core::armageddon::CULTURE_LIFEBOAT_LEVEL));
+    last_third(&mut g);
     // Nobody is near Influential.
     for p in [BANNOR, ELVES, SHEAIM] {
         assert_eq!(victory::culture_bid(&g, p), None, "{p:?}");
     }
-    last_third(&mut g);
 
     // The Elves' capital is Influential and far ahead: theirs without effort, and their goal.
     let capital = g.player_get_capital_city(ELVES).unwrap();

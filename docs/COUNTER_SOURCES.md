@@ -68,12 +68,15 @@ defaults, not rulings:
 
 - They move the failing seal closest to breaking, never the last seal at the Seven Pines.
 - The Elegy can make it break at the end of the turn at the soonest.
-- The Hallowing never leaves it more turns than a seal starts with (30, 18 at Quick), so Hallowings do not add up.
+- The Hallowing never leaves it more turns than a seal starts with (30, 20 at Quick), so Hallowings do not add up.
 - Neither can be made with no seal failing, nor once the counter has reached 100: otherwise a chain of
   Hallowings could put off the ending, which waits for the last failing seal.
 - Everyone is told.
 - The AI makes at most one for each seal that has started to fail, when it will be done in time
   (`civs::own::seal_ritual`).
+
+**An older save** loses the Prophecy of Ragnarok and the marks, but keeps what they had added: the counter's points,
+and the city's culture, Priest slot and Great Prophet points (Claude's default).
 
 **The turn limit** still ends a game where the counter does not rise: with the counter switched off, or a
 shorter limit set by hand. The highest score wins it, alone (Claude's default).

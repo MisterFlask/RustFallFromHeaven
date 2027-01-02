@@ -10791,7 +10791,7 @@ TXT_KEY_PROJECT_BUILDS_FASTER_WITH	Builds %d1_Mod%% Faster with [LINK=literal]%s
 TXT_KEY_PROJECT_CHANCE_INTERCEPT_NUKES	[ICON_BULLET]%D1_Mod%% Chance of Intercepting Nukes
 TXT_KEY_PROJECT_DOUBLE_SPEED_WITH	Double Production Speed with [LINK=literal]%s1_Bonus[\LINK]
 TXT_KEY_PROJECT_ELEGY_OF_THE_SHEAIM	Elegy of the Sheaim
-TXT_KEY_PROJECT_ELEGY_OF_THE_SHEAIM_STRATEGY	On completion, the failing seal closest to breaking breaks [TURNS=10] turns sooner.\nRequires a failing seal, other than the last one.\nNot once the Armageddon counter has reached 100.
+TXT_KEY_PROJECT_ELEGY_OF_THE_SHEAIM_STRATEGY	[ICON_BULLET]On completion: the failing seal closest to breaking breaks [TURNS=10] turns sooner.[NEWLINE][ICON_BULLET]Requires a failing seal (not the last one).[NEWLINE][ICON_BULLET]Cannot be made once the Armageddon counter has reached 100.
 TXT_KEY_PROJECT_ENABLES_NUKES	[ICON_BULLET]Enables Nuclear Attacks (For all Players)
 TXT_KEY_PROJECT_ENABLES_SPECIAL	[ICON_BULLET]Enables %s1_Name (For all Players)
 TXT_KEY_PROJECT_GENESIS	Genesis
@@ -10799,7 +10799,7 @@ TXT_KEY_PROJECT_GENESIS_STRATEGY	On completion, in your borders:[NEWLINE][ICON_B
 TXT_KEY_PROJECT_GLORY_EVERLASTING	Glory Everlasting
 TXT_KEY_PROJECT_GLORY_EVERLASTING_STRATEGY	On completion: destroys every Demon and Undead unit in the world, yours included. [LINK=PROMOTION_IMMORTAL]Immortal[\LINK] units are reborn in their capital instead. Your opponents can build more afterward, so time its creation well.
 TXT_KEY_PROJECT_HALLOWING_OF_THE_ELOHIM	Hallowing of the Elohim
-TXT_KEY_PROJECT_HALLOWING_OF_THE_ELOHIM_STRATEGY	On completion, the failing seal closest to breaking breaks [TURNS=10] turns later. It never has more than [TURNS=30] turns left.\nRequires a failing seal, other than the last one.\nNot once the Armageddon counter has reached 100.
+TXT_KEY_PROJECT_HALLOWING_OF_THE_ELOHIM_STRATEGY	[ICON_BULLET]On completion: the failing seal closest to breaking breaks [TURNS=10] turns later, [TURNS=30] turns from now at most.[NEWLINE][ICON_BULLET]Requires a failing seal (not the last one).[NEWLINE][ICON_BULLET]Cannot be made once the Armageddon counter has reached 100.
 TXT_KEY_PROJECT_MANHATTAN_PROJECT	The Manhattan Project
 TXT_KEY_PROJECT_MANHATTAN_PROJECT_STRATEGY	Enables [COLOR_UNIT_TEXT]ICBMs[COLOR_REVERT] and [COLOR_BUILDING_TEXT]Bomb Shelters[COLOR_REVERT] for all players.
 TXT_KEY_PROJECT_NATURES_REVOLT	Nature's Revolt

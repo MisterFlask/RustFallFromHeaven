@@ -34,8 +34,8 @@ The Tower of Mastery and the final Altar have no such limit, so more civilizatio
 
 Seven whole Quick games (Standard, six civilizations, seeds 1-6, seed 4 twice) followed the clock exactly. Seeds 2, 3, 5 and 6 ended with the
 timer on turn 468, seed 4 on 488 after a fight for the last seal, and seed 1 by the Endless Winter on 192. The rituals
-are rare: in three small games with the Sheaim and the Elohim one Elegy was made and no Hallowing. They cost 402 hammers at Quick, and a seal
-fails for 18 turns.
+are rare: in six small games with the Sheaim and the Elohim one Elegy was made (turn 205) and one Hallowing (290). They cost 402 hammers at Quick, and a seal
+fails for 20 turns.
 
 ## The counter's lesser sources are gone (2027-01-02; a rules change the AI answered)
 

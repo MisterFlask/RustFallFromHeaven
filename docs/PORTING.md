@@ -124,8 +124,9 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   - *The Prophecy of Ragnarok* and its Prophecy Mark are gone.
   - *The Elegy of the Sheaim* (+5 before) makes the failing seal closest to breaking break 10 turns sooner, and *the Hallowing of
     the Elohim* (-5 before) 10 turns later (6 at Quick).
-  - *The Elohim* no longer win at a turn limit that comes before 100: the highest score does, alone.
-  - A saved game keeps the points already added.
+  - *The Elohim* no longer win at a turn limit that comes before 100: the highest score does, alone (a default, not the owner's words).
+  - A saved game keeps the points already added. One with a Prophecy of Ragnarok loses it, but its city keeps the culture, the
+    Priest slot and the Great Prophet points it gave (a default).
 - **Corrupted seals and the Raising of Carcosa** (2027-01-02, the owner's design; docs/ARMAGEDDON_EVENTS.md,
   "Corruption", docs/ARMAGEDDON_ENDING.md, "The Raising of Carcosa"). A civilization with the Octopus Overlords as
   state religion that knows Message from the Deep corrupts the seals it breaks: what they let loose is
