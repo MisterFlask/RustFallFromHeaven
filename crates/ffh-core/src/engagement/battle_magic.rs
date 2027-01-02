@@ -99,11 +99,10 @@ impl Game {
         let (fm, pm) = stat(StatType::MagicDefense);
         let a = self.engage_combat_terms(u, None, ctx, side, true, &mut crate::unit::TermLog::none());
         let dv = self.engage_combat_terms(u, None, ctx, side, false, &mut crate::unit::TermLog::none());
-        let a_bare = crate::unit::CombatTerms { base: a.base - (fa + typed) * 10, modifier: a.modifier - pa }.strength();
-        let dv_bare = crate::unit::CombatTerms { base: dv.base - (fd + typed) * 10, modifier: dv.modifier - pd }.strength();
+        let a_bare = crate::unit::CombatTerms { base: a.base - (fa + typed) * 20 - pa * 10, modifier: 0 }.strength();
+        let dv_bare = crate::unit::CombatTerms { base: dv.base - (fd + typed) * 20 - pd * 10, modifier: 0 }.strength();
         let md_with = self.engage_magic_x100(u, false);
-        let md_base = d.units[unit.unit_type].stats.map_or(0, |sheet| sheet[StatType::MagicDefense.idx()]) + unit.stat_flat[StatType::MagicDefense.idx()] - fm;
-        let md_bare = 1.max(apply_combat_modifier(md_base * 10, unit.stat_pct[StatType::MagicDefense.idx()] - pm + self.unit_guard_growth(u)));
+        let md_bare = (md_with - fm * 20 - pm * 10).max(1);
         Some(Bare {
             a_pct: pct(a.strength(), a_bare),
             dv_pct: pct(dv.strength(), dv_bare),

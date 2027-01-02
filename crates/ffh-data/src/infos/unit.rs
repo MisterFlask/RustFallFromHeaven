@@ -18,7 +18,7 @@
 use crate::enums::*;
 use crate::idx::IdxVec;
 use crate::infos::{
-    read_battle_charm, read_battle_illusions, read_battle_kit, read_battle_magic, BattleIllusions, BattleKit, BattleMagic, read_engage_patterns, read_engage_row_order, read_engage_rows, read_pass_percent, read_stat_changes, read_stats, AttackPattern, BattleCharm,
+    read_battle_charm, read_battle_illusions, read_battle_kit, read_battle_magic, BattleIllusions, BattleKit, BattleMagic, read_engage_patterns, read_engage_row_order, read_engage_rows, read_pass_percent, read_stat_changes, read_battle_stats, read_stats, AttackPattern, BattleCharm,
     ActionKind, InfoBase, RowActions, StatChange,
     StatSheet, StatType, ROWS,
 };
@@ -852,6 +852,8 @@ pub struct UnitInfo {
     /// Its battle numbers (`stats`; docs/UNIT_STATS.md); `None` for a type that never fights a land
     /// battle (ships, air units).
     pub stats: Option<StatSheet>,
+    /// Attack, defence, magic and magic defence per hit, in HP (`battle_stats`).
+    pub battle_stats: [i32; 5],
     /// `bLarge`: a large unit in a formation battle (giants, elephants, dragons, golems,
     /// treants, ...): it fills two cells side by side in one row and two slots, and has
     /// its own HP (its stat sheet).
@@ -1153,6 +1155,7 @@ pub fn read_unit(rd: &Rd) -> UnitInfo {
         // ---- This game's own: engagement combat ----
         large: rd.bool("large"),
         stats: read_stats(rd, &rd.string("type")),
+        battle_stats: read_battle_stats(rd),
         engage_rows: read_engage_rows(rd, &rd.string("type")),
         engage_row_order: read_engage_row_order(rd, &rd.string("type")),
         engage_patterns: read_engage_patterns(rd, &rd.string("type")),

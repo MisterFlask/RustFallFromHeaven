@@ -179,6 +179,27 @@ pub fn magic_spell(m: &BattleMagic, sp: &mut Spell) {
     }
 }
 
+/// Centi-HP of attack or defence for each percent of a modifier: 10% is 1 point.
+pub const POINT_PER_PERCENT: i32 = 10;
+/// Centi-HP for each rating point a promotion adds: +10 rating is +2 points.
+pub const POINT_PER_FLAT: i32 = 20;
+/// Whether a city guard's defence and magic defence grow with its city's defence, besides its HP.
+pub const GUARD_DEFENSE_GROWS: bool = false;
+/// Centi-HP of attack for each percent of a matchup's damage: +30% is +6 attack.
+pub const MATCHUP_PER_PERCENT: i32 = 20;
+
+/// The battle value x100 of stat `s` (attack, defence, magic or magic defence) of type `t` with its
+/// own points `flat`, before its percentages.
+pub fn battle_base_x100(d: &GameData, t: UnitType, s: StatType, flat: &StatSheet) -> i32 {
+    let i = match s {
+        StatType::Attack => 0,
+        StatType::Defense => 1,
+        StatType::Magic => 2,
+        _ => 3,
+    };
+    d.units[t].battle_stats[i] * 100 + flat[s.idx()] * POINT_PER_FLAT
+}
+
 /// The magic (`magic`) or magic defence of a unit of type `t` holding the promotions `has`
 /// accepts, with its own points `flat` and percentages `pct` (module comment, "Magic per hit"):
 /// its sheet's plus its points, x10, under its own percentage; and the stat read (a Spellsword
@@ -190,9 +211,9 @@ pub fn magic_terms_of(d: &GameData, t: UnitType, has: impl Fn(PromotionType) -> 
     if half {
         s = StatType::Attack;
     }
-    let base = d.units[t].stats.map_or(0, |sheet| sheet[s.idx()]) + flat[s.idx()];
+    let base = battle_base_x100(d, t, s, flat);
     let base = if half { base / 2 } else { base };
-    (CombatTerms { base: base * 10, modifier: pct[s.idx()] }, s)
+    (CombatTerms { base: base + pct[s.idx()] * POINT_PER_PERCENT, modifier: 0 }, s)
 }
 
 /// The innate spell of a unit of type `t` holding the promotions `has` accepts, of religion
@@ -214,7 +235,8 @@ pub fn innate_spell_of(d: &GameData, t: UnitType, has: impl Fn(PromotionType) ->
 pub fn innate_magic_terms_of(d: &GameData, t: UnitType, flat: &StatSheet, pct: &StatSheet) -> CombatTerms {
     let s = StatType::Attack;
     let attack = d.units[t].stats.map_or(0, |sheet| sheet[s.idx()]) + flat[s.idx()];
-    CombatTerms { base: attack * 10 * d.defines.engagement_innate_magic_percent / 100, modifier: pct[s.idx()] }
+    let _ = attack;
+    CombatTerms { base: battle_base_x100(d, t, s, flat) * d.defines.engagement_innate_magic_percent / 100, modifier: pct[s.idx()] }
 }
 
 /// [`innate_magic_terms_of`] for people, a line on the stat sheet's scale (the total rounded as
@@ -428,18 +450,26 @@ impl Game {
             // The creature supplies the base strength (including mana affinity). The
             // wizard's earned MAG progression applies once, to physical and magical orders.
             let growth = self.unit_career(c).primary.map_or(0, |p| self.d.promotions[p].growth[StatType::Magic.idx()].percent);
-            attack = apply_combat_modifier(attack, growth * (self.units[c].level - 1).max(0));
+            attack += POINT_PER_PERCENT * growth * (self.units[c].level - 1).max(0);
             magic = magic.max(attack);
         }
         let unmake = |value| super::formation::training::effective_defense(primary, value);
         let bonus = self.specialty_bonus(hitter, target, hitter_side, target_side, ctx);
+        let pct = self.engage_pair_pct(hitter, target) * (100 + bonus) / 100;
+        // Armour is defence; a piercing hit or a Breacher ignores half of the defence.
+        let mut defense = unmake(dv.strength()) + self.unit_engage_armor(target).max(0) * 100;
+        if self.unit_engage_piercing(hitter) {
+            defense /= 2;
+        }
+        // A matchup is attack: +30% damage is +6.
+        attack = (attack + (pct - 100) * MATCHUP_PER_PERCENT).max(1);
         Pair {
             a: attack,
-            dv: unmake(dv.strength()),
+            dv: defense,
             ma: magic,
             md: unmake(self.engage_magic_x100(target, false)),
             spell_pct: self.engage_spell_pct(hitter, Some(target)),
-            pct: self.engage_pair_pct(hitter, target) * (100 + bonus) / 100,
+            pct: if pct == 0 { 0 } else { 100 },
         }
     }
 
@@ -529,8 +559,8 @@ impl Game {
             self.engage_own_percent_terms(u, s, terms.modifier, log);
         }
         // A city guard's magic defence grows with its city's defence (docs/SIEGES.md).
-        if !magic {
-            terms.modifier += self.unit_guard_growth_term(u, log);
+        if !magic && GUARD_DEFENSE_GROWS {
+            terms.base += POINT_PER_PERCENT * self.unit_guard_growth_term(u, log);
         }
         terms
     }
@@ -590,7 +620,7 @@ impl Game {
         let unit = &self.units[u];
         let s = if attack { StatType::Attack } else { StatType::Defense };
         let own = match self.d.units[unit.unit_type].stats {
-            Some(sheet) => (sheet[s.idx()] + unit.stat_flat[s.idx()]) * 10,
+            Some(_) => battle_base_x100(self.d, unit.unit_type, s, &unit.stat_flat),
             None => self.unit_own_rating(u, s) * 10,
         };
         // Card: Elemental Forge (docs/CARDS.md): an attack of a damage type is cut by its resistance.
@@ -604,7 +634,7 @@ impl Game {
             }
         }
         // Typed points are on the sheet's scale (ten a strength point): x100 / 10.
-        own + typed / 10
+        own + typed / 5
     }
 
     /// [`StrMode::EngageAttack`] (`attack`) and [`StrMode::EngageDefense`]: the terms of `u`'s
@@ -638,6 +668,11 @@ impl Game {
             self.engage_own_percent_terms(u, stat, own, log);
         }
         modifier += own;
+        if attack {
+            // A level's attack counts on each blow, so it is scaled by how many the type strikes.
+            let level = self.unit_career(u).primary.map_or(0, |p| self.d.promotions[p].growth[stat.idx()].percent) * (unit.level - 1).max(0);
+            modifier += level * self.d.units[unit.unit_type].battle_stats[4] / 100 - level;
+        }
         modifier += log.push(in_borders, || TermSource::InBorders);
         modifier += log.push(self.unit_global_counter_modifier(u), || TermSource::GlobalCounter);
 
@@ -696,7 +731,7 @@ impl Game {
             }
             // A city guard grows with its city's defence (docs/SIEGES.md); against a missile its
             // city's defence is already in the plot's own defence above (once, not twice).
-            if !(side == Side::Defender && ctx.cover) {
+            if GUARD_DEFENSE_GROWS && !(side == Side::Defender && ctx.cover) {
                 modifier += self.unit_guard_growth_term(u, log);
             }
         }
@@ -711,7 +746,7 @@ impl Game {
             det.modifier_total = modifier;
             det.base_combat_str = base / 100;
         });
-        CombatTerms { base, modifier }
+        CombatTerms { base: base + modifier * POINT_PER_PERCENT, modifier: 0 }
     }
 
     /// The defensive terms that are unit `u`'s own on the defended plot `p` (spec 1.6): its

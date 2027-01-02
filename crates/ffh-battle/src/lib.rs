@@ -787,22 +787,31 @@ impl Formation {
         if g.forest && shot_or_stone {
             x.mul(p.forest_ranged_pct);
         }
+    }
+
+    /// What the ground adds to the attack of a hit of `kind` by `h`, centi-HP.
+    fn ground_attack(&self, h: usize, kind: ActionKind) -> i32 {
+        let (p, g) = (&self.params, &self.ground);
+        let attacker = self.fighters[h].side == Side::Attacker;
+        let shot_or_stone = matches!(kind, ActionKind::Shoot | ActionKind::Bombard);
+        let mut pct = 0;
         if g.hills && attacker {
-            x.mul(p.hills_attacker_pct);
+            pct += p.hills_attacker_pct - 100;
         }
         if g.hills && !attacker && shot_or_stone {
-            x.mul(p.hills_defender_ranged_pct);
+            pct += p.hills_defender_ranged_pct - 100;
         }
         if g.forest && kind == ActionKind::Stab {
-            x.mul(p.forest_stab_pct);
+            pct += p.forest_stab_pct - 100;
         }
         if self.fighters[h].large {
             if g.open {
-                x.mul(p.open_large_pct);
+                pct += p.open_large_pct - 100;
             } else if g.forest || g.marsh {
-                x.mul(p.rough_large_pct);
+                pct += p.rough_large_pct - 100;
             }
         }
+        pct * BONUS_PER_PERCENT
     }
 
     /// The ground's first-round percentage on a hit by `h` in round `round` (the Trench),
@@ -853,7 +862,9 @@ impl Formation {
         let ma = magic.map_or(p.ma, |m| m.max(1));
         // A spell is the caster's magic against the target's magic defence (docs/UNIT_STATS.md).
         let (a, dv) = if kind == ActionKind::Spell { (ma as i64, p.md as i64) } else { (p.a as i64, p.dv as i64) };
-        let mean = mean_damage(self.params.base_damage, a, dv);
+        let charge = kind == ActionKind::Charge && round == 1 && self.flanks(h) && !(self.ground.hills && self.fighters[h].side == Side::Attacker);
+        let bonus = self.ground_attack(h, kind) + if charge { self.params.charge_bonus * BONUS_PER_PERCENT } else { 0 };
+        let mean = mean_damage(self.params.base_damage, a + bonus as i64, dv);
         let mut x = Pcts { num: mean as i128, den: 1 };
         if kind == ActionKind::Spell {
             x.mul(power);
@@ -861,10 +872,6 @@ impl Formation {
         }
         self.ground_pcts(h, t, kind, &mut x);
         self.ground_round_pcts(h, round, &mut x);
-        // Card: a charge that reaches anywhere (more_cards.rs). No bonus charging uphill.
-        if kind == ActionKind::Charge && round == 1 && self.flanks(h) && !(self.ground.hills && self.fighters[h].side == Side::Attacker) {
-            x.mul(100 + self.params.charge_bonus);
-        }
         x.mul(p.pct);
         self.arms_taken(t, kind, &mut x);
         // Card: a shield bearer (more_cards.rs).
@@ -937,10 +944,16 @@ impl Formation {
     }
 }
 
+/// The least a hit deals before its halvings, centi-HP.
+pub const MIN_DAMAGE: i64 = 500;
+/// Centi-HP of attack for each percent of a ground or charge bonus: +50% is +10 attack.
+const BONUS_PER_PERCENT: i32 = 20;
+
 /// The mean of a hit of `a` against `dv` (both x100), in centi-HP: `base_damage x 100 x A / (A +
 /// Dv)`, before its percentages ([`Formation::expected_power`]). `a + dv` must not be 0.
 pub fn mean_damage(base_damage: i32, a: i64, dv: i64) -> i64 {
-    base_damage.max(0) as i64 * 100 * a / (a + dv)
+    let _ = base_damage;
+    (a - dv).max(MIN_DAMAGE)
 }
 
 /// The chance to hit of a physical action of `kind` whose hitter's accuracy less the target's
