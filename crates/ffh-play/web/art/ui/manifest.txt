@@ -75,12 +75,12 @@ map promotion sphere=SUN -> icon16/promo_sphere_sun remap=#L
 map promotion sphere=WATER -> icon16/promo_sphere_water remap=#N
 map promotion line=COMBAT|SHOCK|CITY_RAIDER|COMMANDO|BLITZ|DEXTEROUS|STRONG|CANNIBALIZE|VILE_TOUCH|DANCE_OF_BLADES -> icon16/promo_offense remap=#6
 map promotion line=COVER|FORMATION|CITY_GARRISON|DEFENSIVE|GUARDSMAN|DRILL|STONESKIN|SHIELD_OF_FAITH|HEAVY -> icon16/promo_defense remap=#6
-map promotion line=ACCURACY|BARRAGE|MARKSMAN|PRECISION|FLAMING_ARROWS -> icon16/promo_ranged remap=#6
+map promotion line=ACCURACY|BARRAGE|MARKSMAN|FLAMING_ARROWS -> icon16/promo_ranged remap=#6
 map promotion line=MOBILITY|MARCH|FLANKING|NAVIGATION|FAIR_WINDS|HASTED|NOMAD|HORSELORD|FLYING|AMPHIBIOUS|WATER_WALKING|NIGHTMARE -> icon16/promo_mobility remap=#6
 map promotion line=WOODSMAN|GUERILLA|HOMELAND|WINTERBORN -> icon16/promo_terrain remap=#6
 map promotion line=MEDIC|REGENERATION -> icon16/promo_medic remap=#6
 map promotion line=COMMAND|LOYALTY|MORALE|RECRUITER|VALOR|COURAGE|WARCRY|FEAR|SPIRIT_GUIDE -> icon16/promo_command remap=#6
-map promotion line=KEEN_SIGHT|PERFECT_SIGHT|SENTRY|LIGHT -> icon16/promo_sight remap=#6
+map promotion line=PERFECT_SIGHT|SENTRY|LIGHT -> icon16/promo_sight remap=#6
 map promotion line=HIDDEN|INVISIBLE|STEALTH|HIDDEN_NATIONALITY|BLUR|SINISTER|SHADOWWALK -> icon16/promo_stealth remap=#6
 map promotion line=CHANNELING|EMPOWER|SPELLSTAFF|TWINCAST|EXTENSION|POTENCY|SUMMONER|ILLUSIONIST|MAGIC_RESISTANCE|MAGIC_IMMUNE|ENCHANTED_BLADE|SHEUT_STONE|CROWN_OF_BRILLANCE -> icon16/promo_arcane remap=#P
 map promotion line=COLD_RESISTANCE|FIRE_RESISTANCE|POISON_RESISTANCE|LIGHTNING_RESISTANCE|IMMUNE_COLD|IMMUNE_FIRE|IMMUNE_LIGHTNING|IMMUNE_DISEASE -> icon16/promo_ward remap=#6

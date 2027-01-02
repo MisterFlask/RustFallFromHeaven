@@ -100,7 +100,6 @@ const CONCEPTS: &[(&str, &str)] = &[
     ("sage gpp", "great people"),
     ("experience point", "experience"),
     ("distance cost", "distance maintenance"),
-    ("first strike", "first strike"),
     ("city attack", "city attack"),
     ("attacking city", "city attack"),
     ("city defense", "city defence"),
@@ -819,13 +818,11 @@ impl World {
         match ability {
             "collateral damage" => num(row, "collateral_damage") > 0 || promotion(&["collateral_damage_change"]),
             "withdrawal" => num(row, "withdrawal_prob") > 0 || promotion(&["withdrawal_change"]),
-            "first strike" => num(row, "first_strikes") > 0 || promotion(&["first_strikes_change", "chance_first_strikes_change"]),
             "see invisible" => {
                 row.get("see_invisible").and_then(Value::as_arr).is_some_and(|a| !a.is_empty())
                     || self.any_promotion(unit, &|p| is_true(p, "see_invisible"))
             }
             "bombard" => num(row, "bombard_rate") > 0 || self.lines(unit).iter().any(|l| has_word(l, "bombard")),
-            "defensive strike" => num(row, "defensive_strike_chance") > 0 || promotion(&["defensive_strike_chance"]),
             _ => panic!("no such ability: {ability}"),
         }
     }

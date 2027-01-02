@@ -59,7 +59,7 @@ All values are integers on a x10 scale: an Axeman (strength 4) has Attack 40.
 | Accuracy | ACC | the hitter's hit chance before the target's Evasion | 90 (the old 10% base miss) |
 | Evasion | EVA | subtracted from a physical hitter's chance to hit it | the role's dodge (Flanker 10, Assassin 15, else 0) |
 | Crit | CRIT | its chance to crit on STRIKE, CHARGE, STAB, SHOOT | 10 + the role's crit bonus (Assassin 25) |
-| Speed | SPD | turn order in a pass; first strikes add to it as now | the role's speed |
+| Speed | SPD | turn order in a pass | the role's speed |
 
 **Roles stayed, then went.** At first they still defined rows and actions, the home row, the
 auto-pick order and anti-flank. Their A%, Dv%, HP, speed, dodge and crit were the values the
@@ -148,7 +148,7 @@ the old values back for the code that wants them):
 | `iExtraCombatStr` | 17 (Bronze Weapons +1, Godslayer +3, ...) | ATK flat x10 |
 | `iExtraCombatDefense` | 16 (Bronze/Iron/Mithril Weapons, Heroic Defense, ...) | DEF flat x10 |
 | `iSpellDamageModify` | 10 (Combat I–V +5, Metamagic) | MAG % in battles (the content pass gave Combat +10%); `spell_damage_modify` outside them, unchanged |
-| `iFirstStrikesChange`, `iChanceFirstStrikesChange` | 8 (Drill, Dance of Blades, Stoneskin, ...) | stay: SPD in battle, as before |
+| `iFirstStrikesChange`, `iChanceFirstStrikesChange` | 8 (Drill, Dance of Blades, Stoneskin, ...) | SPD in battle; plain SPD in the data since 2027-01-01 (+2 a first strike, +1 a chance one) |
 | Formation (the Screen role) | the Screen's Dv 110% and speed 3 | DEF % and MDEF % +10, SPD -1 |
 
 **Situational modifiers keep their own fields.** Where each one counts:

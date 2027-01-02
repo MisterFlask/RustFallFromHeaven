@@ -126,11 +126,10 @@ still for two turns, unless another unit on the tile is casting Bloom already
 (`casting::feature_pending`): the tile takes one forest. Nothing sends a priest anywhere to plant; `spell_worth` 0.
 
 ### Blur (`SPELL_BLUR`)
-*Sphere spell, Shadow I (with Channeling I) · Wonder's only, no unit casts it · the caster's stack becomes immune to first strikes and defensive strikes · about half a chance a turn to wear off*
+*Sphere spell, Shadow I (with Channeling I) · Wonder's only, no unit casts it · +20 evasion to the caster's stack · about half a chance a turn to wear off*
 
 **What it does.** Since 2026-12-08 Wonder's only (the owner's decision; docs/PORTING.md, "Spells without micromanagement"): a battle charm or hex replaced it (Shadow Veil, "Battle spells" below), so no unit casts it (`wonder_only`; `unit_can_cast` refuses it), and the map's Wonder still does when its roll draws it. The effect: Every unit in the caster's tile of a listed combat type (adept, animal, archer,
-beast, disciple, melee, mounted, naval, recon) gains Blur: immune to first strikes (nothing in a
-formation battle, where first strikes are speed) and to defensive strikes. Each turn it has a 51%
+beast, disciple, melee, mounted, naval, recon) gains Blur: +20 evasion. Each turn it has a 51%
 chance to wear off.
 
 **Playing it well.** Nothing to plan: it comes only from a Wonder cast on the map. Its sphere's battle spell, Shadow Veil, does its job in a battle.
@@ -173,11 +172,11 @@ spell: until Exaltation a pure Spirit caster fights with the magic bolt.
 reached only by upgrade (`min_level` 6).
 
 ### Dance of Blades (`SPELL_DANCE_OF_BLADES`)
-*Sphere spell, Chaos I (with Channeling I) · Wonder's only, no unit casts it · +1 first strike to the caster's stack until the next turn · adepts with Chaos I, Loki, Gaelan*
+*Sphere spell, Chaos I (with Channeling I) · Wonder's only, no unit casts it · +2 speed to the caster's stack until the next turn · adepts with Chaos I, Loki, Gaelan*
 
 **What it does.** Since 2026-12-08 Wonder's only (the owner's decision; docs/PORTING.md, "Spells without micromanagement"): a battle charm or hex replaced it (Wild Edge, "Battle spells" below), so no unit casts it (`wonder_only`; `unit_can_cast` refuses it), and the map's Wonder still does when its roll draws it. The effect: Every unit in the caster's tile of a listed type (adept, animal, archer, beast,
-disciple, melee, mounted, recon) that lacks it gains one extra first strike (+2 speed in a
-formation battle); the promotion always wears off at the start of the caster's next turn.
+disciple, melee, mounted, recon) that lacks it gains +2 speed in a
+formation battle; the promotion always wears off at the start of the caster's next turn.
 
 **Playing it well.** Nothing to plan: it comes only from a Wonder cast on the map. Its sphere's battle spell, Wild Edge, does its job in a battle.
 
@@ -666,16 +665,15 @@ quarter of the yield gain as a turn of building value on a tile one of our citie
 an enemy's plains is never valued. `spell_worth` 20.
 
 ### Shadowwalk (`SPELL_SHADOWWALK`)
-*Sphere spell, Shadow II · aura, never cast · the caster's stack ignores city building defense when attacking, immune to defensive strikes · a quarter chance a turn to wear off · mages with Shadow II*
+*Sphere spell, Shadow II · aura, never cast · the caster's stack ignores city building defense when attacking · a quarter chance a turn to wear off · mages with Shadow II*
 
 **What it does.** Since 2026-12-08 an aura (the owner's decision; docs/PORTING.md, "Spells without micromanagement"): it is never cast. At the start of its owner's turn, after its units heal and their promotions expire, every caster that knows it gives its promotion to each unit of its owner on its tile that the spell would affect, until the next turn (`Game::player_sync_auras`, `unit/auras.rs`); a promotion from elsewhere is never taken back. The effect, as the spell gave it: Every unit in the caster's tile of a listed type (adept, animal, archer, beast,
 disciple, melee, mounted, recon) that lacks it gains Shadowwalk: it ignores the defense of walls
 and other buildings when it attacks a city (in a formation battle a city's building defense counts
-only against a missile's strike; its bombard ignores the walls' bombard defense), and is immune to
-defensive strikes. It has a 26%
+only against a missile's strike; its bombard ignores the walls' bombard defense). It has a 26%
 chance to wear off each turn.
 
-**Playing it well.** Nothing to cast: keep the caster in the stack that needs it, since every unit of yours on its tile at the start of your turn has it until your next turn. A Shadow II caster with an attack stack spares its attackers the defenders' defensive strikes that open a battle.
+**Playing it well.** Nothing to cast: keep the caster in the stack that needs it, since every unit of yours on its tile at the start of your turn has it until your next turn.
 
 **AI: Partial.** Never cast, so `magic.rs`' and FfH's casting choices (through `unit_can_cast`) no longer reach it: the rules give the aura to our units that share a caster's tile, wherever the caster stands (a combat caster with the operation's stack, `magic::caster_target`; `magic::support_target` walks no caster to the units it would help, as it skips promotions that wear off or end when healed). The AI gets it through the sphere promotion, valued by `magic::spell_worth` only at its promotion's `ai_weight` / 10, since it adds no attack or defense.
 
@@ -734,9 +732,9 @@ worked tile, 52 otherwise, `magic::terraform_value`); while such tiles exist one
 terraformer role (`casters.rs`) and `magic::terraform_target` walks it to the best of them. Putting out fires is not valued. `spell_worth` 20.
 
 ### Stoneskin (`SPELL_STONESKIN`)
-*Sphere spell, Earth II · Wonder's only, no unit casts it · the caster gains Stoneskin: +20 defense, +3 first strikes, 50% elemental resistance · removed after combat · mages with Earth II*
+*Sphere spell, Earth II · Wonder's only, no unit casts it · the caster gains Stoneskin: +20 defense, +6 speed, 50% elemental resistance · removed after combat · mages with Earth II*
 
-**What it does.** Since 2026-12-08 Wonder's only (the owner's decision; docs/PORTING.md, "Spells without micromanagement"): a battle charm or hex replaced it (Stone Ward, "Battle spells" below), so no unit casts it (`wonder_only`; `unit_can_cast` refuses it), and the map's Wonder still does when its roll draws it. The effect: The caster gains Stoneskin: +20 defense, three first strikes (+6 speed in a formation battle),
+**What it does.** Since 2026-12-08 Wonder's only (the owner's decision; docs/PORTING.md, "Spells without micromanagement"): a battle charm or hex replaced it (Stone Ward, "Battle spells" below), so no unit casts it (`wonder_only`; `unit_can_cast` refuses it), and the map's Wonder still does when its roll draws it. The effect: The caster gains Stoneskin: +20 defense, +6 speed,
 and 50% resistance to cold, death, fire, holy, lightning, poison and unholy damage, until its next combat.
 
 **Playing it well.** Nothing to plan: it comes only from a Wonder cast on the map. Its sphere's battle spell, Stone Ward, does its job in a battle.
@@ -1529,7 +1527,7 @@ less the target's death resistance), one target; it never misses or crits. Never
 Since 2026-12-20 no sphere gives it (`taught_only`); a unit knows it only when a promotion or its
 own row teaches it: the Homunculus, whose one spell is chosen when it is trained (the Homunculus
 Vats card), and the Spellsword card, whose melee units of level 3 or more cast it in place of their
-first strike with half their attack as magic.
+first Strike action each round with half their attack as magic.
 
 **Playing it well.** Death damage on one target; living units without death resistance take it in full, undead resist it.
 
@@ -1936,11 +1934,11 @@ cities: missionaries spread the state religion only in our own.
 ### Into the Mist (`SPELL_INTO_THE_MIST`)
 *World spell, Sidar · with each completion of Ritual: Into the Mist (cost 100) · any Sidar unit · AI weight 300*
 
-**What it does.** Every unit the Sidar have at that moment gets the Hidden promotion: invisible to other teams, and +1 first strike. A unit loses it when it fights, casts or uses an ability. For 10 turns, a unit that starts its turn anywhere without having attacked or cast in the last one is Hidden again; without the mist it fades so only in the Sidar's borders.
+**What it does.** Every unit the Sidar have at that moment gets the Hidden promotion: invisible to other teams, and +2 speed. A unit loses it when it fights, casts or uses an ability. For 10 turns, a unit that starts its turn anywhere without having attacked or cast in the last one is Hidden again; without the mist it fades so only in the Sidar's borders.
 
 **Playing it well.** Cast it with the army at the enemy's border. Strike, rest a turn, and strike again from hiding. Hidden raiders cannot be sallied against, but take only 10%.
 
-**AI: Directed.** The ritual is started with an army in or next to an enemy's land and 12 fighting units, when it completes within 8 turns, and not while an earlier mist lasts (`world_spells::ready_for_ritual`). Nothing keeps the units out of fights to stay hidden, or picks targets that gain from the first strike.
+**AI: Directed.** The ritual is started with an army in or next to an enemy's land and 12 fighting units, when it completes within 8 turns, and not while an earlier mist lasts (`world_spells::ready_for_ritual`). Nothing keeps the units out of fights to stay hidden, or picks targets that gain from the speed.
 
 ### Legends (`SPELL_LEGENDS`)
 *World spell, Kuriotates · with each completion of Ritual: Legends (cost 100) · any Kuriotates unit · AI weight 300*
@@ -2429,7 +2427,7 @@ feast in a small city or in your best producer.
 
 **What it does.** It creates an illusion copy of the caster on its plot. The copy has the same type, promotions (not equipment), damage, level and experience, plus Illusion (not alive, immune to death and poison, heals fully for each living unit it kills, deals at most 90% damage when it attacks). It has already cast, and it is gone at the start of our next turn.
 
-**Playing it well.** A free duplicate fighter every turn: let the copy make the risky attack (losing it costs nothing), or keep it on the plot as an extra defender through the enemies' turn. With Alazkan's poison and first strike, his copy hurts.
+**Playing it well.** A free duplicate fighter every turn: let the copy make the risky attack (losing it costs nothing), or keep it on the plot as an extra defender through the enemies' turn. With Alazkan's poison and speed, his copy hurts.
 
 **AI: Partial.** Its Python effect is not modelled, so it keeps FfH's flat weight of 50, and Alazkan casts it at the end of nearly every turn. Created then, the copy never acts: it only stands as an extra defender on his plot until our next turn. Nothing uses it to attack.
 
@@ -2593,11 +2591,11 @@ Enchantment (Keen Edge), Death (a Skeleton for each unit). Then stack him with a
 ### Whiteout (`SPELL_WHITEOUT`)
 *Recon spell, Illians · an Illian Assassin on snow · caster only · AI weight 50*
 
-**What it does.** The Assassin gains Hidden: invisible, +1 first strike, lost when it fights or casts. It needs a snow plot and must not be hidden already.
+**What it does.** The Assassin gains Hidden: invisible, +2 speed, lost when it fights or casts. It needs a snow plot and must not be hidden already.
 
-**Playing it well.** The Illians' stealth: hide assassins in the snow around your lands, then strike wounded units or scouts with the extra first strike, or slip through enemy lines unseen.
+**Playing it well.** The Illians' stealth: hide assassins in the snow around your lands, then strike wounded units or scouts with the extra speed, or slip through enemy lines unseen.
 
-**AI: Partial.** `magic.rs` models the promotion on the caster, and the turn value adds its flat `ai_weight` of 50 (`magic::turn_value`). So an Illian Assassin standing on snow casts it at the end of the turn, for that weight more than for the small first-strike gain. Research heads for the Assassin's tech as the Illians' own content, and a city with a Hunting Lodge trains one when they have none (`civs/own.rs`, `own_caster`). Nothing uses the invisibility: assassins are not sent to snow, and hidden units are played like any other.
+**AI: Partial.** `magic.rs` models the promotion on the caster, and the turn value adds its flat `ai_weight` of 50 (`magic::turn_value`). So an Illian Assassin standing on snow casts it at the end of the turn, for that weight more than for the small speed gain. Research heads for the Assassin's tech as the Illians' own content, and a city with a Hunting Lodge trains one when they have none (`civs/own.rs`, `own_caster`). Nothing uses the invisibility: assassins are not sent to snow, and hidden units are played like any other.
 
 ## Abilities
 
@@ -2676,9 +2674,9 @@ Enchantment (Keen Edge), Death (a Skeleton for each unit). Then stack him with a
 ### Breathe Fire (`SPELL_BREATH_FIRE`)
 *Ability · caster: a dragon (Dragon promotion: Abashi, Eurabatres, Drifa; not Acheron, who is Held) · summons a Meteor for one attack*
 
-**What it does.** Summons a Meteor (`UNIT_METEOR`) on the dragon's plot: attack 0 +60 fire, flying, immune to first strikes, collateral damage on up to 4 more units (100, to 60% at most), and it explodes in its attack (suicide). Its death causes no war weariness. Any unit with the Dragon promotion can cast it once a turn: Abashi (Sheaim), Eurabatres (Kuriotates), and the Illians' Drifa (Stir from Slumber). The barbarians' Acheron has the promotion too, but is Held and never casts.
+**What it does.** Summons a Meteor (`UNIT_METEOR`) on the dragon's plot: attack 0 +60 fire, flying, collateral damage on up to 4 more units (100, to 60% at most), and it explodes in its attack (suicide). Its death causes no war weariness. Any unit with the Dragon promotion can cast it once a turn: Abashi (Sheaim), Eurabatres (Kuriotates), and the Illians' Drifa (Stir from Slumber). The barbarians' Acheron has the promotion too, but is Held and never casts.
 
-**Playing it well.** Free collateral every turn: breathe on the enemy stack or city before the dragon and the army attack, so every defender is softened; the Meteor ignores first strikes, so it is good against archers in cities. Against fire-immune or fire-resistant defenders it does little.
+**Playing it well.** Free collateral every turn: breathe on the enemy stack or city before the dragon and the army attack, so every defender is softened. Against fire-immune or fire-resistant defenders it does little.
 
 **AI: Valued.** By the hit points the Meteor's fight takes, collateral damage included, as any summon that attacks at once (`magic::summon_value`; the one ability `magic::understood` takes). Before a strike the dragon next to the target breathes first (`magic::cast_phases`); at the end of the turn, and in the barrage before the units move, the same fight counts four fifths, and the Meteor attacks at once the target where its odds are best, at 5% or better (`casting::summons_attack`). The dragons are trained as heroes (`production::role_ok`, Hero).
 
@@ -2973,7 +2971,7 @@ Hammer at 0 for units in our own cities, so the garrisons left the hammers to be
 ### Hide (`SPELL_HIDE`)
 *Ability · caster: a unit with Stealth (the Sidar's Ghost, Rathus, the Kraken) · not after attacking this turn · the Hidden promotion · no `allow_ai`*
 
-**What it does.** The caster becomes Hidden (`reqHide`: not already hidden, has not attacked this turn): invisible to other teams and +1 first strike, until it fights or casts (removed by combat and by casting).
+**What it does.** The caster becomes Hidden (`reqHide`: not already hidden, has not attacked this turn): invisible to other teams and +2 speed, until it fights or casts (removed by combat and by casting).
 
 **Playing it well.** The Sidar's assassins and Rathus vanish after moving next to their target and strike first from hiding; scouts hide to watch an enemy's stacks. Hide again each turn you do not attack.
 
@@ -2982,9 +2980,9 @@ Hammer at 0 for units in our own cities, so the garrisons left the hammers to be
 ### Hire Archer (`SPELL_HIRE_ARCHER`)
 *Ability · any unit on a Goblin Fort, at peace with the barbarians · Archery · 60 gold · a Scorpion Clan Archer · no `allow_ai`*
 
-**What it does.** Creates a Scorpion Clan Archer at the fort (HP 40, attack 30 +10 poison, defense 30, a first strike, +25% city defense, Orcish; `spellHireArcher`). The Scorpion Clan hire spells need the caster's team at peace with the barbarians (`reqHireScorpionClan`), which in practice means the Clan of Embers (Barbarian trait); one hire per unit and turn.
+**What it does.** Creates a Scorpion Clan Archer at the fort (HP 40, attack 30 +10 poison, defense 30, more speed, +25% city defense, Orcish; `spellHireArcher`). The Scorpion Clan hire spells need the caster's team at peace with the barbarians (`reqHireScorpionClan`), which in practice means the Clan of Embers (Barbarian trait); one hire per unit and turn.
 
-**Playing it well.** For the Clan, a Goblin Fort near home is a gold-to-units converter: 60 gold for an archer (defense 30, +25% in a city) with a first strike, without hammers, in the turn you need it. Buy defenders when a war starts and hammers are committed elsewhere.
+**Playing it well.** For the Clan, a Goblin Fort near home is a gold-to-units converter: 60 gold for an archer (defense 30, +25% in a city) with more speed, without hammers, in the turn you need it. Buy defenders when a war starts and hammers are committed elsewhere.
 
 **AI: Unused.** No `allow_ai` (`unit_can_cast`). AI armies at war with the barbarians destroy Goblin Forts by walking in (`unit/lifecycle.rs`, `military::find_targets`); the Clan, at peace with them, leaves the forts standing but never hires.
 
@@ -3111,17 +3109,17 @@ measured it at +23% score in 23 games, the largest lever of its set (docs/AI.md,
 ### Potion of Invisibility (`SPELL_POTION_OF_INVISIBILITY`)
 *Item ability · the holder of a Potion of Invisibility, which is used up · `allow_ai`, `ai_weight` 0*
 
-**What it does.** The holder drinks the potion and becomes Hidden: invisible to other teams and +1
-first strike, until it fights or casts. Nothing in a normal game creates the potion: the two lair
+**What it does.** The holder drinks the potion and becomes Hidden: invisible to other teams and +2
+speed, until it fights or casts. Nothing in a normal game creates the potion: the two lair
 results that would give one are never put in the explore-lair list and the Treasure Chest's list
 lacks them (FFH2 Python dead code, kept in `ffh/custom.rs` and `spells_b.rs`).
 
 **Playing it well.** It would be a scouting and assassination tool: drink it to slip a hero or an
-assassin past a border stack, then strike with the extra first strike; the first fight ends it.
+assassin past a border stack, then strike with the extra speed; the first fight ends it.
 
 **AI: Partial.** Moot, since no potion appears, but the code would cast it at the end of the turn
 after the potion was taken, wherever the holder stood: FfH's terms give Hidden's promotion value (its
-weight 50 and 30 for the first strike) minus the potion's (1), 79 (`casting::ffh_value`;
+weight 50 and 10 for the speed) minus the potion's (1), 59 (`casting::ffh_value`;
 `magic::understood` excludes abilities). Nothing times it to a move that needs stealth.
 
 ### Potion of Restoration (`SPELL_POTION_OF_RESTORATION`)
@@ -3668,7 +3666,7 @@ death attack, +80% against heroes.
 **What it does.** As Take Athame (promotion), for Orthus's Axe, the barbarian hero Orthus's: blitz
 (two attacks a turn) and +10 fire attack and defense.
 
-**Playing it well.** Blitz is worth most on a strong attacker with high withdrawal or first strikes,
+**Playing it well.** Blitz is worth most on a strong attacker with high withdrawal or speed,
 which can attack twice a turn.
 
 **AI: Incidental.** Value 50, under the rules' gate.
@@ -3899,7 +3897,7 @@ attacks can still win, so taunt only with a defender that beats what is next to 
 Archery · free · `allow_ai`, `ai_weight` 300*
 
 **What it does.** The Goblin (attack 20 +10 poison, defense 20; Goblin Forts spawn them) becomes an Archer (attack 30 +10
-poison, defense 30, a first strike, +25% city defense), keeping its promotions and experience. Only the
+poison, defense 30, more speed, +25% city defense), keeping its promotions and experience. Only the
 barbarian player can cast it; the barbarians gain the techs the civilizations know.
 
 **Playing it well.** Against it: clear Goblin Forts before the barbarians know Archery, while they

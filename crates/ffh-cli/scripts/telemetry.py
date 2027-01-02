@@ -224,7 +224,6 @@ def section_engagements(groups, top):
         ('  attackers withdrew', lambda g: per(g, c(g, 'engage_withdrew', 'att'))),
         ('  defenders withdrew', lambda g: per(g, c(g, 'engage_withdrew', 'def'))),
         ('  sat out (fear)', lambda g: per(g, c(g, 'engage_satout', 'att') + c(g, 'engage_satout', 'def'))),
-        ('  with defensive strikes', lambda g: per(g, c(g, 'engage_strike', 'n'))),
         ('missile strikes', lambda g: per(g, sum(v[0] for v in g.counts['engage_missile'].values()))),
         ('defenses (engagements)', lambda g: per(g, sum(v[0] for v in g.counts['engage_def'].values()))),
     ]

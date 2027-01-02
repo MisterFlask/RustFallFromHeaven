@@ -127,7 +127,7 @@
     },
     {
       "type": "UNIT_SLITHERKING",
-      "stats": {"hp": 30, "attack": 90, "defense": 18, "magic": 0, "magic_defense": 18, "accuracy": 85, "evasion": 20, "crit": 10, "speed": 7},
+      "stats": {"hp": 30, "attack": 90, "defense": 18, "magic": 0, "magic_defense": 18, "accuracy": 85, "evasion": 20, "crit": 10, "speed": 9},
       "engage_rows": [{"action": "STAB", "count": 1}, {"action": "STAB", "count": 2}, {"action": "STAB", "count": 1}],
       "engage_row_order": ["MIDDLE", "REAR", "FRONT"],
       "target_preference": ["UNITCOMBAT_ADEPT", "UNITCOMBAT_DISCIPLE"],
@@ -144,7 +144,6 @@
       "military_happiness": true,
       "military_support": true,
       "military_production": true,
-      "first_strike_immune": true,
       "unit_ais": {"UNITAI_ATTACK": true, "UNITAI_COUNTER": true},
       "cost": -1,
       "advanced_start_cost": -1,
@@ -154,13 +153,11 @@
       "combat_limit": 100,
       "xp_value_attack": 32,
       "xp_value_defense": 16,
-      "first_strikes": 1,
       "city_attack": -50,
       "city_defense": -50,
       "asset": 14,
       "power": 28,
       "free_promotions": {"PROMOTION_ROLE_SERPENT_KING": true, "PROMOTION_MARKSMAN": true, "PROMOTION_LIZARDMAN": true, "PROMOTION_HERO": true},
-      "immune_to_defensive_strike": true,
       "tier": 4,
       "damage_type_attacks": {"DAMAGE_POISON": 10}
     }

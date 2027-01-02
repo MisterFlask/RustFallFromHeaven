@@ -97,8 +97,6 @@ test("the timing plan by kind (ms at 1x): a dash-in for melee, a hit-stop by the
   // the knock: 5 + 14 x the blow, 5 more on a crit, 4 on a kill
   assert.equal(P(ev("Strike", [hit({ dmg: 6000 })])).kn, 12);
   assert.equal(P(ev("Strike", [hit({ dmg: 6000, crit: true, killed: true })])).kn, 21);
-  // a defensive strike is staged as a shot
-  assert.equal(S.planOf({ round: 0, pass: 0, kind: "DefStrike", actor: 5, target: 1, hits: [hit()] }).kind, "Shoot");
   // the contact frame comes after the dash-in for melee (a melee miss dashes too), after a still
   // frame for the rest; a unit's own card strikes from its cell, without one
   const K = P(ev("Strike", [hit({ killed: true })]));
@@ -155,7 +153,6 @@ test("the roles an event stages: the actor, the target, the splash", () => {
   assert.deepEqual(kinds(ev("Bombard", [hit({ withdrew: true })])), { 0: "bombard", 1: "escape*" });
   assert.deepEqual(kinds(ev("Spell", [hit(), hit({ target: 2 }), hit({ target: 3, killed: true })])), { 0: "spell", 1: "hit*", 2: "hit", 3: "kill" });
   assert.deepEqual(kinds(HEAL), { 0: "healer", 1: "healed*" });
-  assert.deepEqual(kinds({ round: 0, pass: 0, kind: "DefStrike", actor: 5, target: 1, hits: [hit()] }), { 5: "shoot", 1: "hit*" });
   const kn = S.rolesOf(ev("Strike", [hit({ crit: true })], { knocked: { unit: 1, from: 0, to: 1 } }));
   assert.equal(kn.get(1).knock, true);
   assert.equal(S.rolesOf(ev("Strike", [], { note: "NoTarget" })).size, 0);
@@ -190,9 +187,9 @@ test("where they stand: a melee attacker before its target on the target's lane,
   assert.ok(s.dir[0] > 0 && s.dir[1] > 0.5, "the shot's line runs from the shooter to the target");
   assert.ok(dist(s.roles.get(0).off, [0, 0]) <= 4.01, "the shooter recoils on its cell");
   for (const b of [1, 3]) assert.ok(dist(s.roles.get(b).off, [0, 0]) <= 5.01, "the struck snap together where they stand");
-  // a striker off the field (the reserve) is not staged; its shot is, from where it stands
+  // a unit off the field (the reserve) is not staged; its shot is, from where it stands
   const reserve = (b) => (b === 9 ? { x: 200, y: 250, field: false } : at(b));
-  const off = S.stageOf({ round: 0, pass: 0, kind: "DefStrike", actor: 9, target: 1, hits: [hit()] }, reserve, 1);
+  const off = S.stageOf({ round: 0, pass: 0, kind: "Shoot", actor: 9, target: 1, hits: [hit()] }, reserve, 1);
   assert.deepEqual([...off.roles.keys()], [1]);
   assert.deepEqual(off.A, [200, 250]);
   // the same action draws the same sparks
@@ -352,7 +349,7 @@ test("a horse archer holds the resolved attack through the approach, impact and 
   // Same horse and rider. A charge grounded by terrain or a city comes through as Strike.
   for (const [kind, pose, card] of [
     ["Charge", "charge", null], ["Strike", "melee", null], ["Stab", "melee", null],
-    ["Shoot", "attack", "arrows"], ["DefStrike", "attack", "arrows"],
+    ["Shoot", "attack", "arrows"],
     ["Spell", "cast", "spell_fire"], ["Cast", "cast", "spell_fire"],
   ]) {
     const P = snap.begin(ev(kind, [hit({ miss: true })], { fx: "fire" }), 0, 1);
@@ -404,7 +401,7 @@ test("captions: the attack's name over the field for all but a plain strike or s
   assert.equal(S.captionOf(ev("Charge", [hit()])), "Charge");
   assert.equal(S.captionOf(ev("Bombard", [hit()])), "Bombard");
   assert.equal(S.captionOf(ev("Stab", [hit()])), "Stab");
-  for (const k of ["Strike", "Shoot", "DefStrike"]) assert.equal(S.captionOf(ev(k, [hit()])), null, k);
+  for (const k of ["Strike", "Shoot"]) assert.equal(S.captionOf(ev(k, [hit()])), null, k);
   // a charm's name is over the units it lands on instead
   assert.equal(S.captionOf(ev("Spell", [], { charm: { enemy: false }, charmed: [1] })), null);
 });

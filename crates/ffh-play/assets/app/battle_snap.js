@@ -90,9 +90,9 @@ const stillCard = (card) => typeof card === "string" && card.startsWith("spell_"
 const DIRECTED_CARDS = new Set(["hawk", "arrows", "javelin", "sling", "musket", "ram", ...MISSILES]);
 
 /** The caption over the field while event `e` acts: the attack's name, or null for a plain strike or
- *  shot (a defensive strike is a shot) and for a charm (its name is over the units it lands on). */
+ *  shot and for a charm (its name is over the units it lands on). */
 export function captionOf(e) {
-  if (!e || e.kind === "DefStrike" || isCharm(e)) return null;
+  if (!e || isCharm(e)) return null;
   const k = stagedKind(e);
   if (k === "Spell") return spellName(e.spell);
   return k === "Strike" || k === "Shoot" || k === "None" ? null : k;
@@ -136,8 +136,8 @@ export function breath(b, side, wall) {
 // ---------------------------------------------------------------------------------------------
 // The plan of an action
 
-/** A defensive strike is a shot, even when its striker stands in reserve. */
-export const stagedKind = (e) => (e.kind === "DefStrike" ? "Shoot" : e.kind === "Cast" ? "Spell" : kindKey(e.kind));
+/** The action kind event `e` is staged as: a cast before the battle is a spell. */
+export const stagedKind = (e) => (e.kind === "Cast" ? "Spell" : kindKey(e.kind));
 
 /** How event `e` plays at 1x (ms); `card`: the actor's own impact card (its blows land as it,
  *  from its cell: staged as ranged, timed as its kind); `max`: the primary target's maximum HP

@@ -21,7 +21,7 @@ export function setUnitTypeCard(f) {
 export function effectsOf(kind, i) {
   const e = info(kind, i);
   const base = e?.effects || e?.help || "";
-  // Engagement combat (docs/ENGAGEMENTS.md): what a unit's or promotion's first strikes,
+  // Engagement combat (docs/ENGAGEMENTS.md): what a unit's or promotion's
   // withdrawal, collateral, Blitz and combat limit mean in a battle (the data's
   // `effects_engagement`).
   const battle = e?.effects_engagement ?? null;

@@ -1387,16 +1387,6 @@ impl Cai {
             }
         }
 
-        if pi.immune_to_first_strikes && !g.unit_immune_to_first_strikes(u) {
-            if is(A::UNITAI_ATTACK_CITY) {
-                value += 12;
-            } else if is(A::UNITAI_ATTACK) {
-                value += 8;
-            } else {
-                value += 4;
-            }
-        }
-
         temp = pi.visibility_change;
         if is(A::UNITAI_EXPLORE_SEA) || is(A::UNITAI_EXPLORE) {
             value += temp * 40;
@@ -1449,24 +1439,6 @@ impl Cai {
             value += temp * 3;
         } else {
             value += temp / 10;
-        }
-
-        temp = pi.first_strikes_change * 2;
-        temp += pi.chance_first_strikes_change;
-        if is(A::UNITAI_RESERVE)
-            || is(A::UNITAI_COUNTER)
-            || is(A::UNITAI_CITY_DEFENSE)
-            || is(A::UNITAI_CITY_COUNTER)
-            || is(A::UNITAI_CITY_SPECIAL)
-            || is(A::UNITAI_ATTACK)
-        {
-            temp *= 8;
-            extra = unit.extra_chance_first_strikes + unit.extra_first_strikes * 2;
-            temp *= 100 + extra * 15;
-            temp /= 100;
-            value += temp;
-        } else {
-            value += temp * 5;
         }
 
         temp = pi.withdrawal_change;
@@ -1816,12 +1788,6 @@ impl Cai {
         }
 
         //FfH: Added by Kael 07/30/2007
-        temp = pi.defensive_strike_chance + pi.defensive_strike_damage;
-        temp /= 2;
-        if is(A::UNITAI_CITY_DEFENSE) || is(A::UNITAI_CITY_COUNTER) || is(A::UNITAI_COUNTER) {
-            temp *= 2;
-        }
-        value += temp;
         value += pi.ai_weight;
         //FfH: End Add
 

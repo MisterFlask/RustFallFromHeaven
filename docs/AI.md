@@ -482,7 +482,7 @@ a True Wonder trains only its garrison back to its founding staff (`production::
    10 attackers what the operation waits for and one more, while that is within 4 of the force; city attackers only if they have at least half the
    strength of the target's best defender; every other slot in peacetime); then the army
    target (larger for military-minded leaders, doubled at war or while preparing one; at war
-   the attackers are chosen for strength against cities -- city attack bonus, first strikes,
+   the attackers are chosen for strength against cities -- city attack bonus, speed,
    collateral -- not mobility), a third of it siege engines at war, and a couple of siege
    engines whenever a stack is camped at a city it cannot take; at war the army comes before
    buildings, in peacetime one choice in three is army while it is short of its target. The target
@@ -1576,7 +1576,7 @@ per experience point; raiders -- any enemy but animals -- on our land or within 
 of our cities count four times their worth, since left alone they take the city); a city to
 capture (an opportune capture, a landing) when it falls. Before: `assess`/`attack_ok`, the best odds of 65%, or every attacker's
 odds against the best defender at full health plus a third of a kill for each lost fight,
-whatever the defender's strength or first strikes -- it sent four Warriors at a Griffon at 1% and
+whatever the defender's strength -- it sent four Warriors at a Griffon at 1% and
 six units at an Elephant at 0.2%. A pure trade rule (attack whenever the kills are worth more)
 lost units early, and the same rule with raiders at face value lost cities to the barbarians;
 both were replaced (docs/AI_LOG.md, round 7g).
@@ -1665,9 +1665,9 @@ army decision of each `play_turn` call (nothing outside `Game` is remembered).
   (docs/CARDS.md, section 1). Without that stickiness the target changed whenever a stack came close
   enough to see a garrison, and stacks walked back and forth between two or three cities.
 - *Force* (`combat_sim::simulate`, round 7g): the strike is played out in expected values with
-  the rules' odds (fortification, city defense, first strikes, the attacker's health) as it will
+  the rules' odds (fortification, city defense, the attacker's health) as it will
   be fought: the attackers in the strike's own order, each against the defender the rules put up
-  against it; a lost fight still wounds (the rounds won before dying, first strikes counted),
+  against it; a lost fight still wounds (the rounds won before dying),
   a siege engine's win leaves the defender at its combat limit, collateral damage hits the
   other defenders. Until 2026-11-30 the city's defence modifier stood in for its Sentinels, by
   `combat_sim::wall_cut` (the modifier in proportion to the HP the least damaged Sentinel kept
@@ -1722,9 +1722,7 @@ army decision of each `play_turn` call (nothing outside `Game` is remembered).
   damage it is expected to deal (C++ `AI_getBestGroupSacrifice` weighs strength; round 7f), never
   one that would deal under a tenth of a defender's hit points -- while the attackers left still
   cover the defenders left (or the defenders are down to half their health and outnumbered). Up to
-  three units follow the victor into the city. The expected damage of a lost fight, in the strike's
-  simulation and its sacrifices, counts first strikes (`fight`, round 7f): in the rounds a
-  side has first strikes left it cannot be hurt. Heroes and veterans (once switch `PRECIOUS`; More
+  three units follow the victor into the city. Heroes and veterans (once switch `PRECIOUS`; More
   Naval AI's `AI_getBestGroupAttacker`) below their odds (`campaign::precious_bar`) -- a hero's 60%
   plus 1% a level and 5% a Wound (at most 90%; More Naval AI's 85% until fallen heroes returned
   Wounded), a unit above level 4 at 70% plus 3% a level (at most 95%) -- attack last in a strike:
@@ -3403,7 +3401,7 @@ turn, to move casters and to promote them:
   would take none; one about to expire also takes worse odds, below); lasting blessings on our
   units that lack them; short ones by what
   they add to our defense in the enemies' turn, before they wear off (in full where an enemy we see
-  can strike, a quarter elsewhere: Dance of Blades' first strike; Haste's move adds nothing);
+  can strike, a quarter elsewhere: Dance of Blades' speed; Haste's move adds nothing);
   healing; terraforming; city spells. World spells, abilities (equipment, crews, cages) and
   Python-only spells keep FfH's terms (and world spells their timing, `world_spells.rs`); the
   civilizations keep their say (`civs::spell_value`). A unit for which nothing is worth casting by
@@ -3988,10 +3986,10 @@ buildings among them whose effects are in the rules' code are valued (`code_effe
   43001-43048 against its logic off: win 27.1% -> 31.2% (7 / 5), share@end +244 (t 1.19),
   legacy@end +418 (t 1.75); its neighbours pay for it (see "Spells FfH kept from its AI").
 - **Sidar**: Into the Mist (every unit gets `PROMOTION_HIDDEN`: invisible to other teams outside
-  our cities and +1 first strike, until it fights or casts; units trained later do not get it)
+  our cities and +2 speed, until it fights or casts; units trained later do not get it)
   was cast the first turn the default timing (40 units) allowed, usually at peace, and the army
   lost it against barbarians before any war. It is held for a war: cast when at war with a
-  civilization or preparing one, so the army marches unseen and opens with an extra first strike;
+  civilization or preparing one, so the army marches unseen and acts sooner;
   with no war, once it has 60 units. Development: win 5.0% -> 7.5% (1 / 0), share@end +74
   (t 0.94); fresh: the hold changes the cast in 15 of 64 games, share@end +126 (t 1.81).
 
@@ -4587,7 +4585,7 @@ The owner's request: fix the strike simulation and run it for every attack. Two 
 on (the code and its forks: "Siege operations" and "Deciding an attack" under Field armies).
 - `SIM_FAITHFUL` (`campaign::simulate_in_order`, `Order::Strike`): the strike played as it will
   be fought -- the attackers in the strike's own order, each against the defender the rules put
-  up against it (strength against that attacker, first strikes, a world unit halved); a siege
+  up against it (strength against that attacker, a world unit halved); a siege
   engine's win leaves the defender at its combat limit; a lost fight deals at most a round short
   of a kill; a defender has fallen when it is 90% sure to be dead (70% once positioned), in place
   of an eighth of its expected health and a reserve fifth of the force. Fork (seed 26001, saved

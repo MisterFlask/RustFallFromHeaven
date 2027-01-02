@@ -1,6 +1,6 @@
 //! CvUnit promotions, experience and levels, leaders (great generals), upgrades, and the unit
 //! characteristics they modify: promotion-driven counters (`changeBlitzCount`, `changeExtraMoves`,
-//! ...), hit points and base strength, combat modifiers, first strikes, XP values, interception,
+//! ...), hit points and base strength, combat modifiers, XP values, interception,
 //! fortification and the queries derived from the unit info (`getDomainType`, `isAnimal`, ...).
 //!
 //! `docs/porting/unit.md` lists the C++ functions in this file with their CvUnit.cpp line
@@ -1064,39 +1064,6 @@ impl Game {
         max_value
     }
 
-    /// C++ `CvUnit::firstStrikes` (CvUnit.cpp:10132-10135).
-    pub fn unit_first_strikes(&self, u: UnitId) -> i32 {
-        // Card: The Fey Court Awakens (docs/CARDS.md): the Glamour's first strikes in forest.
-        let fey = crate::ffh::cards::new_civs::glamour_first_strikes(self, u);
-        // This game's (docs/NAVAL.md, 3.2): none in boats.
-        if self.unit_is_in_boats(u) {
-            return 0;
-        }
-        std::cmp::max(0, self.d.units[self.units[u].unit_type].first_strikes + self.units[u].extra_first_strikes + fey)
-    }
-
-    /// C++ `CvUnit::chanceFirstStrikes` (CvUnit.cpp:10138-10141).
-    pub fn unit_chance_first_strikes(&self, u: UnitId) -> i32 {
-        // This game's (docs/NAVAL.md, 3.2): none in boats.
-        if self.unit_is_in_boats(u) {
-            return 0;
-        }
-        std::cmp::max(
-            0,
-            self.d.units[self.units[u].unit_type].chance_first_strikes + self.units[u].extra_chance_first_strikes,
-        )
-    }
-
-    /// C++ `CvUnit::maxFirstStrikes` (CvUnit.cpp:10144-10147).
-    pub fn unit_max_first_strikes(&self, u: UnitId) -> i32 {
-        self.unit_first_strikes(u) + self.unit_chance_first_strikes(u)
-    }
-
-    /// C++ `CvUnit::immuneToFirstStrikes` (CvUnit.cpp:10171-10174).
-    pub fn unit_immune_to_first_strikes(&self, u: UnitId) -> bool {
-        self.d.units[self.units[u].unit_type].first_strike_immune || self.units[u].immune_to_first_strikes_count > 0
-    }
-
     /// C++ `CvUnit::noDefensiveBonus` (CvUnit.cpp:10177-10180).
     pub fn unit_no_defensive_bonus(&self, u: UnitId) -> bool {
         self.d.units[self.units[u].unit_type].no_defensive_bonus
@@ -1431,11 +1398,6 @@ impl Game {
         self.units[u].hills_double_move_count += change;
     }
 
-    /// C++ `CvUnit::changeImmuneToFirstStrikesCount` (CvUnit.cpp:12088-12092).
-    pub fn unit_change_immune_to_first_strikes_count(&mut self, u: UnitId, change: i32) {
-        self.units[u].immune_to_first_strikes_count += change;
-    }
-
     /// C++ `CvUnit::changeExtraMoves` (CvUnit.cpp:12119-12123).
     /// Can become negative (Sephi 0.41k: mutations).
     pub fn unit_change_extra_moves(&mut self, u: UnitId, change: i32) {
@@ -1460,16 +1422,6 @@ impl Game {
     /// C++ `CvUnit::changeExtraEvasion` (CvUnit.cpp:12163-12166).
     pub fn unit_change_extra_evasion(&mut self, u: UnitId, change: i32) {
         self.units[u].extra_evasion += change;
-    }
-
-    /// C++ `CvUnit::changeExtraFirstStrikes` (CvUnit.cpp:12173-12177).
-    pub fn unit_change_extra_first_strikes(&mut self, u: UnitId, change: i32) {
-        self.units[u].extra_first_strikes += change;
-    }
-
-    /// C++ `CvUnit::changeExtraChanceFirstStrikes` (CvUnit.cpp:12184-12188).
-    pub fn unit_change_extra_chance_first_strikes(&mut self, u: UnitId, change: i32) {
-        self.units[u].extra_chance_first_strikes += change;
     }
 
     /// C++ `CvUnit::changeExtraWithdrawal` (CvUnit.cpp:12197-12201).
@@ -1904,7 +1856,6 @@ impl Game {
             self.unit_change_enemy_route_count(u, flag(info.enemy_route));
             self.unit_change_always_heal_count(u, flag(info.always_heal));
             self.unit_change_hills_double_move_count(u, flag(info.hills_double_move));
-            self.unit_change_immune_to_first_strikes_count(u, flag(info.immune_to_first_strikes));
 
             self.unit_change_extra_visibility_range(u, info.visibility_change * change);
             self.unit_change_extra_moves(u, info.moves_change * change);
@@ -1912,8 +1863,6 @@ impl Game {
             self.unit_change_extra_air_range(u, info.air_range_change * change);
             self.unit_change_extra_intercept(u, info.intercept_change * change);
             self.unit_change_extra_evasion(u, info.evasion_change * change);
-            self.unit_change_extra_first_strikes(u, info.first_strikes_change * change);
-            self.unit_change_extra_chance_first_strikes(u, info.chance_first_strikes_change * change);
             self.unit_change_extra_withdrawal(u, info.withdrawal_change * change);
             self.unit_change_extra_collateral_damage(u, info.collateral_damage_change * change);
             self.unit_change_extra_bombard_rate(u, info.bombard_rate_change * change);
@@ -1956,8 +1905,6 @@ impl Game {
             self.unit_change_combat_heal_percent(u, info.combat_heal_percent * change);
             self.unit_change_combat_percent_in_borders(u, info.combat_percent_in_borders * change);
             self.unit_change_combat_percent_global_counter(u, info.combat_percent_global_counter * change);
-            self.unit_change_defensive_strike_chance(u, info.defensive_strike_chance * change);
-            self.unit_change_defensive_strike_damage(u, info.defensive_strike_damage * change);
             self.unit_change_double_fortify_bonus(u, flag(info.double_fortify_bonus));
             self.unit_change_fear(u, flag(info.fear));
             self.unit_change_flying(u, flag(info.flying));
@@ -1966,7 +1913,6 @@ impl Game {
             self.unit_change_ignore_building_defense(u, flag(info.ignore_building_defense));
             self.unit_change_immortal(u, flag(info.immortal));
             self.unit_change_immune_to_capture(u, flag(info.immune_to_capture));
-            self.unit_change_immune_to_defensive_strike(u, flag(info.immune_to_defensive_strike));
             self.unit_change_immune_to_fear(u, flag(info.immune_to_fear));
             self.unit_change_immune_to_magic(u, flag(info.immune_to_magic));
             self.unit_change_invisible_from_promotion(u, flag(info.invisible));
@@ -2142,18 +2088,6 @@ mod tests {
         assert_eq!(g.unit_get_unit_combat_type(archer), info.unit_combat_type);
         assert_eq!(g.unit_get_civilization_type(archer), d.t::<CivilizationType>("CIVILIZATION_BANNOR"));
         assert!(!g.unit_is_human(archer) && !g.unit_is_barbarian(archer));
-
-        // First strikes: info + promotions, floored at 0.
-        assert_eq!(g.unit_first_strikes(archer), info.first_strikes);
-        g.units[archer].extra_first_strikes = 2;
-        g.units[archer].extra_chance_first_strikes = 1;
-        assert_eq!(g.unit_first_strikes(archer), info.first_strikes + 2);
-        assert_eq!(g.unit_max_first_strikes(archer), info.first_strikes + 2 + info.chance_first_strikes + 1);
-        g.units[archer].extra_first_strikes = -10;
-        assert_eq!(g.unit_first_strikes(archer), 0);
-        assert!(!g.unit_immune_to_first_strikes(archer));
-        g.units[archer].immune_to_first_strikes_count = 1;
-        assert!(g.unit_immune_to_first_strikes(archer));
 
         // Combat modifiers add the promotion counters to the unit info values.
         g.units[archer].extra_city_defense_percent = 10;

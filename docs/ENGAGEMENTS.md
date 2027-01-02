@@ -36,8 +36,8 @@ spell, below); the Abjurer ends the enemy's charms at the start of the second
 pass (round 2); `round_percent` is `pass_percent` (the same values, by pass); the Templar heals 10
 HP after the first pass (20 at each round's end); `ENGAGEMENT_MISSILE_PERCENT` 50 -> 25 and a
 ship's shore fire half a SHOOT hit (the once-a-battle hits that scale with base damage; those that
-are a percent of max HP are unchanged: the defensive strike, the Thunderhead Tower's 30%, the
-Halo). Unchanged: base damage (40), heals, armor, first strikes, Wardance, the Spellsword, the
+are a percent of max HP are unchanged: the Thunderhead Tower's 30%, the
+Halo). Unchanged: base damage (40), heals, armor, Wardance, the Spellsword, the
 Sentinels' rule (their HP is `UNIT_SENTINEL`'s sheet, 50 now, grown by the city's defence).
 (2026-11-30: the Sentinels were replaced by city guards, real units: docs/SIEGES.md.)
 
@@ -301,10 +301,8 @@ archer 4, siege 1, arcane and divine 3; evasion 10 for flankers and 15 for assas
 
 Units of tier `ENGAGEMENT_EXTRA_ACTION_TIER` (4) and above and heroes get
 `ENGAGEMENT_EXTRA_ACTIONS` (1) more actions in their best row, the row with the most (the first
-such). The Fusillade career gives one more there too. Speed is the unit's (below)
-plus `ENGAGEMENT_FIRST_STRIKE_SPEED` (2) per first strike and per
-chance first strike rolled at the battle's start (first strikes are speed now; immunity to first
-strikes has no effect in an engagement).
+such). The Fusillade career gives one more there too. Speed is the unit's (below).
+There are no first strikes and no defensive strikes (2027-01-01: docs/PORTING.md).
 
 **Republican drill** ([Armageddon civilizations](ARMAGEDDON_CIVS.md)). At deployment
 an angel officer gives gunpowder infantry in the squad +15 Accuracy, +15 Magic Defense and
@@ -313,8 +311,7 @@ An Ashen Seraph adds 20% to the attack of the squad's People's Cannons. Each bon
 once. The formation of the committed fighters sets these bonuses before an ambush, a pull
 or a death. The forecast and battle use the same rule. The plan and replay send each
 fighter's contributions in `calc`. The headlines include drill. The underlying attack and
-magic defense breakdowns keep the unit's own terms. Only the replay includes the results
-of the rolls for chance first strikes.
+magic defense breakdowns keep the unit's own terms.
 
 **Per-unit values** (the owner's requests, 2026-10-31 and 2026-11-06; docs/UNIT_STATS.md).
 Promotions change a unit's stats (`stat_changes`); a missing or out-of-range value warns. One
@@ -821,7 +818,7 @@ The squad rules are in `engagement/summons.rs` and the command resolver is in
   on the plot (`Game::calling_summons`): it captures no city or unit, pushes no unit out and pops no
   goody, even where its caster stands among enemies it coexists with (a hidden, invisible Giant
   Spider in an enemy city: its Baby Spider took the city once). It is committed like any unit: the
-  morale check, the opening's defensive strikes, its own stats and rows. Its caster sets
+  morale check, its own stats and rows. Its caster sets
   the number and timing of commands. It shares no battle XP.
 - **After the battle** (`apply.rs`, after the per-kill and per-engagement steps): the summons that
   did not fall leave the game (`Game::engage_dismiss_summons`, telemetry cause `dismissed`); the
@@ -946,11 +943,7 @@ transport counts: an amphibious attack) and `to` is land. The rule is applied at
    immune roll today's check; one that fails sits out (its attack spent, its cell empty: it never
    acts). Then a Fear attacker that did not sit out does the same to the committed defenders,
    which stay on the plot but do not fight.
-3. **Opening.** Defensive strikes (Q5): for each committed attacker that did not sit out, every unit
-   on the plot with a strike chance, at war and not used up, committed or in reserve, rolls; the
-   best success strikes with today's damage, never past 95%, and is used up unless it has Blitz.
-   It never kills. (The round model's collateral step is gone: splash, above.) Then phase 7's
-   opening hook, on the set-up with its HP after the strikes.
+3. **Opening.** Phase 7's opening hook (the charms, hexes and buildings that act before the battle).
 4. **The battle**: the committed units that did not sit out, with their HP after the opening, on
    the formation resolver (`formation::resolve`) on the game's sync RNG.
 5. **After the battle** (`apply.rs`, G2): damage written back; battle
@@ -1022,9 +1015,7 @@ choice reads that hit.
 
 **RNG**, in this order and nowhere else: an ambush's swap, one draw ("Ambush"), as the
 battle begins; the morale rolls ("Im afeared!", attackers then
-defenders); per committed attacker that did not sit out its defensive strike's roll and damage
-("Defensive Strike"); then the resolver's (`ffh-battle/src/lib.rs`'s module comment): per battle, each
-fighter with chance first strikes in fighter order ("Engagement first strikes", `0..=chance`); per
+defenders); then the resolver's (`ffh-battle/src/lib.rs`'s module comment): per
 pass each mover's coin in fighter order ("Engagement order"); per action a Wonder's outcome
 ("Engagement wonder"), a Crazed unit's attack its wild roll ("Engagement wild") and, when it goes wild
 and several of its side are equally near, whom it hits ("Engagement wild target"), a physical one's miss ("Engagement miss"), if it lands the crit roll of strike, charge, stab and shoot ("Engagement
@@ -1040,12 +1031,12 @@ post-battle steps' (combat-apply, poison, the per-kill effects' own rolls, the f
 
 **The resolver's API** (`engagement::formation`, pure: nothing of `Game`): `Formation::new(params,
 ground, lanes, fighters, pair)` (each `Fighter`'s side, tag, lane, row, large, max HP and HP, its
-speed, first strikes and chance first strikes, actions per row, A against nobody, accuracy, evasion, crit,
+speed, actions per row, A against nobody, accuracy, evasion, crit,
 anti-flank, flanker, withdrawal chance, combat limit, collateral limit, extra and protection,
 spell), `Formation::validate`
 (inside the grid, one unit a cell), `Params` (from the defines: `formation::params_from_defines`), `Ground` and `Ground::rules`;
 `resolve(&formation, rng)` / `resolve_quiet` give an `Outcome`: each fighter's `End` (HP, final row,
-speed, the first strikes it rolled, its fate: standing, fell by whom in which round, withdrew in
+speed, its fate: standing, fell by whom in which round, withdrew in
 which round; damage dealt, taken, healed), the kills in order, the damage matrix (`dealt(h, t)`,
 battle XP's shares), the rounds begun, which sides were cleared, and the events (`Event`: round,
 pass, actor, kind as fought, spell, target, hits `{target, dmg, expected, r, crit, miss, killed,
@@ -1062,13 +1053,12 @@ either side, or a human team sees the plot), `report::BattleLog`:
 - the fighters (`LogFighter`): the committed units first in the engagement's order (sat-out ones in
   their place), then the reserves on both plots (no cell): the unit, its name, unit type, owner and
   shown owner, side, cell `(lane, row)`, large, level, XP, hero, max HP, HP before the opening
-  and when the battle began, its speed in the battle, first strikes, their chance and what it
-  rolled, actions per row, the spell it casts, accuracy, evasion, crit, anti-flank, flanker, withdrawal
-  chance, combat limit, collateral limit, defensive strike, immunities, Fear, A and Dv with their
+  and when the battle began, its speed in the battle, actions per row, the spell it casts, accuracy, evasion, crit, anti-flank, flanker, withdrawal
+  chance, combat limit, collateral limit, immunities, Fear, A and Dv with their
   parts, its fate (standing, fell by whom in which round, withdrew in which round, sat out) and the
   damage it dealt, took and healed;
 - the events in resolution order (`LogEvent`): the stages (pre-battle, morale, opening, battle,
-  post), the morale rolls and the units that sat out, the defensive strikes, every action of the
+  post), the morale rolls and the units that sat out, every action of the
   battle (`Action`: the resolver's `Event` with fighters as log indices and a spell as its
   `SpellType` index: `{round, pass, actor, kind, spell, target, hits: [{target, dmg, expected, r,
   crit, miss, killed, withdrew, splash}], heal, knocked: {unit, from, to}, note}`), the end (the
@@ -1081,7 +1071,7 @@ either side, or a human team sees the plot), `report::BattleLog`:
 
 The view (`ffh-play`'s `view/battles.rs`) shapes it as JSON for the battle screens (the contract is
 `crates/ffh-play/assets/app/battle_log.js`'s header; docs/HUMAN.md, `battle_log`): `events` are what
-the battle shows (the opening's units that sat out, defensive strikes and charms and hexes at round
+the battle shows (the opening's units that sat out, charms and hexes at round
 0, then the actions), `after` the post-battle steps; the stages, the morale rolls that passed and the
 end are left out (the outcome says how it ended). `params` (the log's and the preview's) carries the
 rule values the screens word, among them `rounds`, the rules' rounds a battle (1):
@@ -1102,7 +1092,7 @@ that defends (`def_squad`, as the real fight picks it) and its formation, and th
 declare; and the forecast.
 
 - **The forecast** plays `ENGAGEMENT_PREVIEW_RUNS` (200) battles of the real fight's code on that
-  set-up: the morale check and the defensive strikes as the same pure rolls the real fight makes,
+  set-up: the morale check as the same pure rolls the real fight makes,
   then the formation resolver, on a private RNG seeded from the plan (both formations, sorted, the
   plots, the turn). The same plan always shows the same numbers whatever the game's RNGs hold, and
   the game's RNG is never drawn (test `the_preview_is_a_function_of_its_inputs_and_changes_nothing`).
@@ -1131,7 +1121,7 @@ declare; and the forecast.
 
 `engage*` counts and the `engagement` event (docs/TELEMETRY.md): the result (`taken`, `cleared`,
 `repulsed`, `held`), the rounds, the slots, the committed attackers and the fallen by kind, the
-withdrawals, the morale failures, the defensive strikes, the missiles; the per-unit `attack` /
+withdrawals, the morale failures, the missiles; the per-unit `attack` /
 `defend` counts stay comparable with the duel's; each kill, a missile strike's too, counts as a
 combat won (`kill_by`, the war's kills, a summon's kills). `telemetry.py`'s combat section prints
 them.
@@ -1229,7 +1219,7 @@ the squad round robin below):
   while it costs ten times as much.
 - **Mounted armies are the strongest pure army of every era in the open** (8 Horsemen and 8 Horse
   Archers top their eras' round robins); 68-74% of their damage is the charge (+100% in
-  the first round, any target, the most threatening first), with speed 6 plus first strikes,
+  the first round, any target, the most threatening first), with speed 8,
   evasion 15 and 25-35% withdrawal. A forest, a city or Formation takes most of it away (8 Horsemen
   on 8 Axemen: 1.5 lost to 5.1 in the open, 1.7 to 2.6 in a forest, 2.3 to 3.6 against Formation).
 - **The auto formation puts the second charger behind the strikers**: strikers are placed first
@@ -1265,7 +1255,7 @@ the squad round robin below):
   Catapults lose more against a walled city than 16 Axemen (3.1 units to 2.5). Their bombard on
   the map is not in this battery; with it, they take walled cities (below).
 - **Chariots** (120) are the worst early army: a Horseman's role at twice its cost, with less
-  defence and no first strike.
+  defence and 2 less speed.
 
 **Squads by tech level** (measured before one-round battles, 2026-11-29: three rounds, twice the
 HP; the change is known to move the mounted squads' edge, which came from the first-round charge,
@@ -1330,15 +1320,14 @@ of HP, the mean of attacking and defending.
 
 The spec (the owner's, revision 4) holds; these were left open and are decided so:
 
-- Sat-out attackers are not struck by defensive strikes (they never close in); the Fear source on
+- The Fear source on
   the attacking side must itself fight. A sat-out defender stays on the plot: the plot does not
   fall while it is there (outside a city a lost battle pushes it back with the others).
-- A defensive strike that does no damage is still a strike: the striker is used up, as today.
 - Battle XP is shared equally per kill (docs/SIEGES.md, "XP"; until 2026-11-04 it was shared by
   the damage dealt). Withdrawal XP takes the enemy side's least restrictive XP cap.
 - `unit_attack` is forced: the unit given, whatever its moves and attacks this turn, if it is alive,
   can attack and fights land battles, in the auto formation.
-- The fighters' order (the resolver's draw order for first strikes and coins) is the engagement's:
+- The fighters' order (the resolver's draw order for coins) is the engagement's:
   the attacker's formation by lane then row, then the defender's; so the same formation is the same
   battle however the order lists it.
 - A large unit's HP is in its stat sheet (150% of its old role's when the sheets were derived).

@@ -11,8 +11,7 @@
 //!
 //! **The log's events** are the engine's in order, as the battle screens fold them
 //! (`assets/app/battle_log.js`'s header is the contract): `events`, the opening at round 0 and
-//! pass 0 (`{kind: "Afraid", actor: the Fear unit, target}` for a unit that sat out,
-//! `{kind: "DefStrike", actor, target, hits: [{target, dmg, miss}]}` for a defensive strike), then
+//! pass 0 (`{kind: "Afraid", actor: the Fear unit, target}` for a unit that sat out), then
 //! every action of the battle as `{round, pass, actor, kind (an action kind: "Strike", ...), spell,
 //! target, hits: [{target, dmg, expected, r, crit, miss, killed, withdrew, splash, guarded}], heal: {target,
 //! amount, r}, knocked: {unit, swap, from, to}, note, fx, charm, charmed}` (fighters by their index in
@@ -134,14 +133,13 @@ fn ground_json(g: &ffh_core::engagement::Ground, rules: &[GroundRule]) -> Json {
 
 /// The rule values the screens word (the tooltips' and the rules' sentences): the rounds of a
 /// battle (`ENGAGEMENT_ROUNDS`), the magic bolt's power, a splash on each neighbour (percent of the
-/// hit on the target), the speed a first strike adds.
+/// hit on the target).
 fn params_json(d: &GameData) -> Json {
     let x = &d.defines;
     crate::jobj! {
         "rounds" => x.engagement_rounds,
         "bolt_pct" => x.engagement_bolt_percent,
         "splash_pct" => x.engagement_splash_percent,
-        "first_strike_speed" => x.engagement_first_strike_speed,
         // A type of this tier or above, and a hero, get `extra_actions` more in its best row.
         "extra_action_tier" => x.engagement_extra_action_tier,
         "extra_actions" => x.engagement_extra_actions,
@@ -296,7 +294,6 @@ fn plot_now(v: &Viewer, p: PlotIdx, river_crossing: bool) -> Json {
 /// fighter as the engagement writes it (`engagement::sink`), at the unit's HP now, in cell
 /// `place`.
 fn plan_fighter(g: &Game, u: UnitId, side: Side, place: Option<(u8, u8)>, in_city: bool, ctx: &HitCtx) -> LogFighter {
-    let d = g.d;
     let unit = &g.units[u];
     let max_hp = g.unit_engage_max_hp(u);
     let withdraw_pct = match side {
@@ -304,9 +301,8 @@ fn plan_fighter(g: &Game, u: UnitId, side: Side, place: Option<(u8, u8)>, in_cit
         Side::Defender if in_city => 0,
         Side::Defender => g.unit_get_withdrawl_prob_defensive(u),
     };
-    let immune = Immunities::default().with(Immunities::DEF_STRIKE, g.unit_is_immune_to_defensive_strike(u)).with(Immunities::FEAR, g.unit_is_immune_to_fear(u));
+    let immune = Immunities::default().with(Immunities::FEAR, g.unit_is_immune_to_fear(u));
     let hp = ffh_core::engagement::hp_from_damage(unit.damage, max_hp);
-    let first_strikes = g.unit_first_strikes(u);
     LogFighter {
         unit: u,
         unit_type: unit.unit_type,
@@ -322,10 +318,7 @@ fn plan_fighter(g: &Game, u: UnitId, side: Side, place: Option<(u8, u8)>, in_cit
         max_hp,
         hp_start: hp,
         hp_battle: hp,
-        speed: g.unit_engage_speed(u) + d.defines.engagement_first_strike_speed * first_strikes.max(0),
-        first_strikes,
-        chance_first_strikes: g.unit_chance_first_strikes(u),
-        rolled_first_strikes: 0,
+        speed: g.unit_engage_speed(u),
         actions: g.unit_engage_actions(u),
         spell: g.unit_engage_spell(u),
         accuracy: g.unit_engage_accuracy(u),
@@ -336,7 +329,6 @@ fn plan_fighter(g: &Game, u: UnitId, side: Side, place: Option<(u8, u8)>, in_cit
         withdraw_pct,
         combat_limit: if side == Side::Attacker { unit.combat_limit } else { 100 },
         collateral_limit: (g.unit_collateral_damage(u) > 0).then(|| g.unit_collateral_damage_limit(u)),
-        def_strike: (unit.defensive_strike_chance > 0).then_some((unit.defensive_strike_chance, unit.defensive_strike_damage)),
         immune,
         fear: g.unit_is_fear(u),
         a: g.engage_stat(u, None, side, true, ctx),
@@ -398,7 +390,7 @@ fn fighter_json(g: &Game, b: usize, fighters: &[LogFighter], owner: PlayerId, pr
     // keep the fighter's own terms. The headlines include the squad bonuses.
     let accuracy = f.accuracy + if preview { drill.accuracy() } else { 0 };
     let name = if f.name.is_empty() || owner != f.owner { names::display(d, f.unit_type).into_owned() } else { names::text(d, &f.name).to_string() };
-    let immune: Vec<Json> = [(Immunities::DEF_STRIKE, "DefStrike"), (Immunities::FEAR, "Fear")].into_iter().filter(|&(bit, _)| f.immune.has(bit)).map(|(_, n)| Json::from(n)).collect();
+    let immune: Vec<Json> = [(Immunities::FEAR, "Fear")].into_iter().filter(|&(bit, _)| f.immune.has(bit)).map(|(_, n)| Json::from(n)).collect();
     crate::jobj! {
         "b" => b,
         "unit" => f.unit,
@@ -425,9 +417,6 @@ fn fighter_json(g: &Game, b: usize, fighters: &[LogFighter], owner: PlayerId, pr
         "hp_start" => f.hp_start,
         "hp_battle" => f.hp_battle,
         "speed" => f.speed + if preview { drill.speed() } else { 0 },
-        "first_strikes" => f.first_strikes,
-        "chance_first_strikes" => f.chance_first_strikes,
-        "rolled_first_strikes" => f.rolled_first_strikes,
         "actions" => actions_json(&f.actions),
         "bonus_action" => d.engage_extra_actions(f.unit_type, f.hero) > 0,
         "spell" => Json::opt_idx(f.spell),
@@ -441,7 +430,6 @@ fn fighter_json(g: &Game, b: usize, fighters: &[LogFighter], owner: PlayerId, pr
         "combat_limit" => f.combat_limit,
         "collateral_limit" => f.collateral_limit,
         "splash" => f.collateral_limit.is_some(),
-        "def_strike" => f.def_strike.map(|(c, dmg)| crate::jarr![c, dmg]),
         "immune" => Json::Arr(immune),
         "fear" => f.fear,
         "a_x100" => drill.attack_x100(f.a.total_x100),
@@ -490,7 +478,6 @@ fn xp_source_json(s: &XpSource) -> Json {
     match s {
         XpSource::Kill { victim, share_permille } => crate::jobj! { "kind" => "Kill", "victim" => *victim, "share_permille" => *share_permille },
         XpSource::Withdrew => crate::jobj! { "kind" => "Withdrew" },
-        XpSource::DefStrike => crate::jobj! { "kind" => "DefStrike" },
     }
 }
 
@@ -644,7 +631,7 @@ fn opening_json(kind: &str) -> Json {
 }
 
 /// The log's events as the screens read them (module comment): `events`, what the battle shows
-/// in order (the opening's units that sat out afraid and its defensive strikes, at round 0 and
+/// in order (the opening's units that sat out afraid, at round 0 and
 /// pass 0, then every action), and `after`, what the battle did after it (XP, heals, kill
 /// effects, flight, the move in). The stages, the morale rolls that passed and the battle's end
 /// are the log's bookkeeping (the outcome has the end): left out. Phase 7's casts go with their
@@ -665,10 +652,6 @@ fn log_events(g: &Game, log: &[LogEvent]) -> (Vec<Json>, Vec<Json>) {
             LogEvent::SatOut { unit, why: SatOutWhy::Afraid } => {
                 let actor = afraid_of.iter().rev().find(|(u, _)| u == unit).map(|&(_, s)| s);
                 events.push(opening_json("Afraid").with("actor", actor).with("target", *unit));
-            }
-            LogEvent::DefStrike { striker, target, chance, roll, pct, dmg, .. } => {
-                let hit = crate::jobj! { "target" => *target, "dmg" => *dmg, "miss" => *dmg == 0 };
-                events.push(opening_json("DefStrike").with("actor", *striker).with("target", *target).with("hits", crate::jarr![hit]).with("chance", *chance).with("roll", *roll).with("pct", *pct));
             }
             LogEvent::Cast { caster, spell, targets, effect } => {
                 let j = if post { k("Cast") } else { opening_json("Cast") };
@@ -1226,7 +1209,7 @@ fn could_engage(g: &Game, u: UnitId, plot: PlotIdx) -> bool {
 /// card reads it (`view::unit_card`): what it does from each row and its rank preference (the rows
 /// front 0, middle 1, rear 2 in the order the auto formation tries them), its A before the bonuses
 /// of a plot it attacks (its own percentages: as it hits back), its Dv where it stands, both x100,
-/// its max HP, its speed before first strikes, its dodge and crit bonus, whether it is large, and
+/// its max HP, its speed, its dodge and crit bonus, whether it is large, and
 /// each row's hits against the reference defences. Nothing for a sea or air unit.
 pub fn unit_fields(g: &Game, u: UnitId, j: &mut Json) {
     if !g.unit_engages_on_land(u) {
@@ -1289,7 +1272,7 @@ mod tests {
 
     /// The log's events as the screens read them, from a hand-built log with every event of the
     /// opening and after: an afraid unit's actor is the Fear unit of its failed roll (not of
-    /// another unit's, nor of its passed one); a defensive strike that did no harm is a miss; a
+    /// another unit's, nor of its passed one); a
     /// cast before the battle goes to `events` at round 0, one after it to `after`; the stages,
     /// the passed roll and the end stay out.
     #[test]
@@ -1323,21 +1306,19 @@ mod tests {
             LogEvent::Morale { unit: 1, source: 7, chance: 20, roll: 5, passed: false },
             LogEvent::SatOut { unit: 1, why: SatOutWhy::Afraid },
             LogEvent::Stage { stage: Stage::Opening },
-            LogEvent::DefStrike { striker: 5, target: 0, rolled: 1, chance: 30, roll: 40, pct: 10, dmg: 0 },
-            LogEvent::DefStrike { striker: 6, target: 0, rolled: 2, chance: 30, roll: 10, pct: 10, dmg: 1200 },
             LogEvent::Stage { stage: Stage::Battle },
             LogEvent::Action(action),
             LogEvent::Action(heal),
             LogEvent::End { rounds: 3, down: [false, true] },
             LogEvent::Stage { stage: Stage::Post },
             LogEvent::Cast { caster: 4, spell, targets: vec![4], effect: CastEffect::Mod { a_pct: 10, dv_pct: 0 } },
-            LogEvent::Xp { unit: 0, amount: 3, from: vec![XpSource::Kill { victim: 3, share_permille: 1000 }, XpSource::DefStrike] },
+            LogEvent::Xp { unit: 0, amount: 3, from: vec![XpSource::Kill { victim: 3, share_permille: 1000 }] },
         ];
         let (events, after) = log_events(&g, &log);
         let int = |j: &Json, k: &str| j.get(k).and_then(Json::as_i64);
         let str_ = |j: &Json, k: &str| j.get(k).and_then(Json::as_str).map(str::to_owned);
         let kinds: Vec<String> = events.iter().map(|e| str_(e, "kind").unwrap()).collect();
-        assert_eq!(kinds, ["Cast", "Afraid", "Afraid", "DefStrike", "DefStrike", "Strike", "Heal"], "{events:?}");
+        assert_eq!(kinds, ["Cast", "Afraid", "Afraid", "Strike", "Heal"], "{events:?}");
         // the cast before the battle: round 0, pass 0, its damage as hits
         let cast = &events[0];
         assert_eq!((int(cast, "round"), int(cast, "pass"), int(cast, "actor")), (Some(0), Some(0), Some(4)));
@@ -1347,22 +1328,14 @@ mod tests {
         assert_eq!((int(&events[1], "actor"), int(&events[1], "target")), (Some(6), Some(2)));
         assert_eq!((int(&events[2], "actor"), int(&events[2], "target")), (Some(7), Some(1)));
         assert_eq!((int(&events[1], "round"), int(&events[1], "pass")), (Some(0), Some(0)));
-        // the defensive strikes: the harmless one a miss, the other its damage
-        let strike = |e: &Json| {
-            let h = &e.get("hits").and_then(Json::as_arr).unwrap()[0];
-            (int(e, "actor"), int(e, "target"), int(h, "target"), int(h, "dmg"), h.get("miss").and_then(Json::as_bool))
-        };
-        assert_eq!(strike(&events[3]), (Some(5), Some(0), Some(0), Some(0), Some(true)));
-        assert_eq!(strike(&events[4]), (Some(6), Some(0), Some(0), Some(1200), Some(false)));
-        assert_eq!((int(&events[4], "chance"), int(&events[4], "roll"), int(&events[4], "pct")), (Some(30), Some(10), Some(10)));
         // the action as fought
-        let a = &events[5];
+        let a = &events[3];
         assert_eq!((int(a, "round"), int(a, "pass"), int(a, "actor"), int(a, "target")), (Some(1), Some(2), Some(0), Some(3)));
         let hit = &a.get("hits").and_then(Json::as_arr).unwrap()[0];
         assert_eq!((int(hit, "dmg"), hit.get("crit").and_then(Json::as_bool), hit.get("miss").and_then(Json::as_bool)), (Some(1800), Some(true), Some(false)));
         assert_eq!(a.get("knocked").map(|k| (int(k, "unit"), int(k, "from"), int(k, "to"))), Some((Some(3), Some(0), Some(1))));
         assert!(a.get("heal").is_some_and(Json::is_null) && a.get("note").is_some_and(Json::is_null), "{a:?}");
-        let h = &events[6];
+        let h = &events[4];
         assert_eq!(h.get("heal").map(|x| (int(x, "target"), int(x, "amount"), int(x, "r"))), Some((Some(0), Some(900), Some(110))));
         assert_eq!(h.get("hits").and_then(Json::as_arr).map(<[Json]>::len), Some(0));
         // after the battle: the cast (no round), then the XP
@@ -1371,7 +1344,7 @@ mod tests {
         assert!(after[0].get("round").is_none(), "{:?}", after[0]);
         assert_eq!(after[0].get("effect").and_then(|e| str_(e, "kind")).as_deref(), Some("Mod"));
         assert_eq!((int(&after[1], "unit"), int(&after[1], "amount")), (Some(0), Some(3)));
-        assert_eq!(after[1].get("from").and_then(Json::as_arr).map(<[Json]>::len), Some(2));
+        assert_eq!(after[1].get("from").and_then(Json::as_arr).map(<[Json]>::len), Some(1));
     }
 
     /// An ambush is an event of the opening: its ambusher, or the spell or the building, and the pair.
@@ -1417,7 +1390,7 @@ mod tests {
         let promo = |n: &str| crate::view::help::engagement_notes(d, "PromotionType", d.t::<PromotionType>(n).idx());
         assert!(unit("UNIT_HORSEMAN").is_some_and(|t| t.contains("Withdrawal is rolled when a hit would kill it")), "{:?}", unit("UNIT_HORSEMAN"));
         assert_eq!(unit("UNIT_WARRIOR"), None);
-        assert!(promo("PROMOTION_DRILL1").is_some_and(|t| t.contains("First strikes are speed")));
+        assert_eq!(promo("PROMOTION_DRILL1"), None);
         assert!(promo("PROMOTION_BLITZ").is_some_and(|t| t.contains("one more battle")));
         assert_eq!(crate::view::help::engagement_notes(d, "TechType", 0), None);
     }

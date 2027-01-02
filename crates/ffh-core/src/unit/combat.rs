@@ -1,7 +1,7 @@
 //! CvUnit combat: strength (`maxCombatStr` & co., `isBetterDefenderThan`, attack/defend tests,
 //! air strength and damage) and resolution (land and air combat, collateral and flanking damage,
 //! interception, air and range strikes, combat state), plus the FfH combat additions
-//! (`combatWon`, defensive strikes).
+//! (`combatWon`).
 //!
 //! `docs/porting/unit.md` lists the C++ functions in this file with their CvUnit.cpp line
 //! ranges; all of them are ported.
@@ -68,48 +68,15 @@ pub(crate) fn attack_move_cost(game: &Game, u: UnitId, plot: PlotIdx) -> i32 {
     game.d.defines.move_denominator.max(game.plot_movement_cost(plot, u, from))
 }
 
-/// The roll of a defensive strike ([`Game::unit_defensive_strike_roll`]): the striker, if one
-/// succeeded, with its chance and roll; how many units rolled.
-#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct DefStrikeRoll {
-    pub best: Option<UnitId>,
-    pub chance: i32,
-    pub roll: i32,
-    pub rolled: i32,
-}
-
-/// A declaration of war a pure roll assumes made (a declare-war plan's,
-/// `engagement::WarTest::DeclareWar`): the declaring team and its wars after it
-/// ([`Game::team_wars_after_declaring`]).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Declared {
-    pub team: TeamId,
-    pub at_war: IdxVec<TeamId, bool>,
-}
-
-/// The unit state a pure defensive strike or collateral roll reads in place of the game's (plan
-/// 15 item 2: an engagement's preview plays many openings on one unchanged game): the damage the
-/// rolls so far dealt, the strikers they used up, and the war a plan
-/// that declares it assumes made. Empty, it reads the game as it is.
+/// The damage of units a pure collateral roll or a sampled battle reads in place of the game's (plan
+/// 15 item 2: an engagement's preview plays many battles on one unchanged game). Empty, it reads
+/// the game as it is.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct UnitOverlay {
     damage: Vec<(UnitId, i32)>,
-    used: Vec<UnitId>,
-    declared: Option<Declared>,
 }
 
 impl UnitOverlay {
-    /// The overlay that reads the game as it is but assumes `declared` made (`None`: the wars as
-    /// they are).
-    pub fn with_declared(declared: Option<&Declared>) -> UnitOverlay {
-        UnitOverlay { declared: declared.cloned(), ..UnitOverlay::default() }
-    }
-
-    /// Whether teams `a` and `b` are at war: now, or once the overlay's declaration is made.
-    pub fn at_war(&self, g: &Game, a: TeamId, b: TeamId) -> bool {
-        g.at_war(a, b) || self.declared.as_ref().is_some_and(|w| (a == w.team && w.at_war[b]) || (b == w.team && w.at_war[a]))
-    }
-
     /// `u`'s damage field.
     pub fn damage(&self, g: &Game, u: UnitId) -> i32 {
         self.damage.iter().find(|(x, _)| *x == u).map_or(g.units[u].damage, |&(_, d)| d)
@@ -121,25 +88,6 @@ impl UnitOverlay {
             None => self.damage.push((u, damage)),
         }
     }
-
-    /// Whether `u` has made an attack (or a strike in this overlay used it up).
-    pub fn made_attack(&self, g: &Game, u: UnitId) -> bool {
-        g.units[u].made_attack || self.used.contains(&u)
-    }
-
-    pub fn use_up(&mut self, u: UnitId) {
-        if !self.used.contains(&u) {
-            self.used.push(u);
-        }
-    }
-}
-
-/// A defensive strike's damage ([`Game::unit_defensive_strike_damage`]): whether the striker is
-/// used up, and the damage dealt (percent; 0: none).
-#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct DefStrikeHit {
-    pub used_up: bool,
-    pub damage: i32,
 }
 
 /// How [`Game::unit_combat_won_as`] runs: the duel's whole `combatWon`, or an engagement's
@@ -461,7 +409,7 @@ impl Game {
 
         loop {
             if self.soren_rand_num(d.defines.combat_die_sides, "Combat") < defender_odds {
-                if self.units[u].combat_first_strikes == 0 {
+                {
                     if self.units[u].damage + attacker_damage >= self.unit_max_hit_points(u)
                         && self.soren_rand_num(100, "Withdrawal") < self.unit_withdrawal_probability(u)
                     {
@@ -488,9 +436,9 @@ impl Game {
 
                     self.unit_change_damage(u, attacker_damage, Some(defender_owner));
 
-                    // UI: battle definition first strikes / ranged damage; `combatLogHit` event.
+                    // UI: battle definition ranged damage; `combatLogHit` event.
                 }
-            } else if self.units[defender].combat_first_strikes == 0 {
+            } else {
                 // FfH: defensive withdrawal (outside cities)
                 if self.units[defender].damage + defender_damage >= self.unit_max_hit_points(defender)
                     && !self.plot_is_city(plot, false, None) && self.soren_rand_num(100, "Withdrawal") < self.unit_get_withdrawl_prob_defensive(defender)
@@ -519,15 +467,7 @@ impl Game {
 
                 self.unit_change_damage(defender, defender_damage, Some(owner));
 
-                // UI: battle definition first strikes / ranged damage; `combatLogHit` event.
-            }
-
-            if self.units[u].combat_first_strikes > 0 {
-                self.unit_change_combat_first_strikes(u, -1);
-            }
-
-            if self.units[defender].combat_first_strikes > 0 {
-                self.unit_change_combat_first_strikes(defender, -1);
+                // UI: battle definition ranged damage; `combatLogHit` event.
             }
 
             if self.unit_is_dead(u) || self.unit_is_dead(defender) {
@@ -649,9 +589,6 @@ impl Game {
         let mut log_odds: Option<i32> = None;
 
         // FfH: Added by Kael 07/30/2007
-        if !self.unit_is_immune_to_defensive_strike(u) {
-            self.unit_do_defensive_strike(defender, u);
-        }
         if self.unit_is_fear(defender) && !self.unit_is_immune_to_fear(u) {
             let mut chance = (self.unit_rating(u) - self.unit_rating(defender)) / 10 + 20 + self.units[u].level - self.units[defender].level;
             if chance < 4 {
@@ -982,7 +919,6 @@ impl Game {
 
         // C++ evaluates both strengths on this unit's plot.
         let our_plot = self.unit_plot_opt(u);
-        let first_strike_damage = (d.defines.combat_damage * 2) / 5;
 
         let mut our_defense = self.unit_curr_combat_str(u, our_plot, attacker, None);
         if is_world_unit_class(d, self.unit_get_unit_class_type(u)) {
@@ -1001,19 +937,7 @@ impl Game {
                     our_defense /= 100;
                 }
             }
-            Some(a) => {
-                if !self.unit_immune_to_first_strikes(a) {
-                    our_defense *=
-                        ((self.unit_first_strikes(u) * 2) + self.unit_chance_first_strikes(u)) * first_strike_damage + 100;
-                    our_defense /= 100;
-                }
-
-                if self.unit_immune_to_first_strikes(u) {
-                    our_defense *=
-                        ((self.unit_first_strikes(a) * 2) + self.unit_chance_first_strikes(a)) * first_strike_damage + 100;
-                    our_defense /= 100;
-                }
-            }
+            Some(_) => {}
         }
 
         let mut asset_value = 1.max(d.units[self.units[u].unit_type].asset_value);
@@ -1040,20 +964,7 @@ impl Game {
                     their_defense /= 100;
                 }
             }
-            Some(a) => {
-                if !self.unit_immune_to_first_strikes(a) {
-                    their_defense *= ((self.unit_first_strikes(defender) * 2) + self.unit_chance_first_strikes(defender))
-                        * first_strike_damage
-                        + 100;
-                    their_defense /= 100;
-                }
-
-                if self.unit_immune_to_first_strikes(defender) {
-                    their_defense *=
-                        ((self.unit_first_strikes(a) * 2) + self.unit_chance_first_strikes(a)) * first_strike_damage + 100;
-                    their_defense /= 100;
-                }
-            }
+            Some(_) => {}
         }
 
         asset_value = 1.max(d.units[self.units[defender].unit_type].asset_value);
@@ -1903,15 +1814,8 @@ impl Game {
         self.units[u].combat_timer += change;
     }
 
-    /// C++ `CvUnit::changeCombatFirstStrikes` (CvUnit.cpp:11961-11964).
-    pub fn unit_change_combat_first_strikes(&mut self, u: UnitId, change: i32) {
-        // C++ `setCombatFirstStrikes(getCombatFirstStrikes() + iChange)`.
-        self.units[u].combat_first_strikes += change;
-    }
-
     /// C++ `CvUnit::setCombatUnit` (CvUnit.cpp:12838-12909).
-    /// Draws the "First Strike" sync rand when a combat starts. Combat focus / siege tower /
-    /// combat logging are interface-only.
+    /// Combat focus / siege tower / combat logging are interface-only.
     pub fn unit_set_combat_unit(&mut self, u: UnitId, combat_unit: Option<UnitId>, attacking: bool) {
         // UI: combat focus; for an attacker the cheat-level combat log and the siege tower flag.
         let _ = attacking;
@@ -1920,20 +1824,12 @@ impl Game {
             Some(c) => {
                 // (C++ FAssert(getCombatUnit() == NULL), FAssert(!plot()->isFighting()))
                 self.units[u].combat_unit = Some(c);
-                let first_strikes = if self.unit_immune_to_first_strikes(c) {
-                    0
-                } else {
-                    let chance = self.unit_chance_first_strikes(u);
-                    self.unit_first_strikes(u) + self.soren_rand_num(chance + 1, "First Strike")
-                };
-                self.units[u].combat_first_strikes = first_strikes;
             }
             None => {
                 // C++ quirk: a combat unit that no longer exists is not cleared (`getCombatUnit()`
                 // is already NULL then).
                 if combat_unit_of(self, u).is_some() {
                     self.units[u].combat_unit = None;
-                    self.units[u].combat_first_strikes = 0;
                     // UI: info pane / plot list dirty bits, siege tower.
                 }
             }
@@ -1943,120 +1839,14 @@ impl Game {
         // UI: info bar dirty, combat focus.
     }
 
-    /// C++ `CvUnit::doDefensiveStrike` (CvUnit.cpp:16206-16259).
-    /// FfH: `u` is the defender; its stack may strike the attacker before combat.
-    /// Split in two for engagement combat (plan 6.4, Q5: `Game::unit_defensive_strike_roll` and
-    /// `Game::unit_defensive_strike_apply`); the duel calls both, in today's order.
-    pub fn unit_do_defensive_strike(&mut self, u: UnitId, attacker: UnitId) {
-        let plot = self.unit_plot(u);
-        let roll = self.unit_defensive_strike_roll(plot, attacker);
-        if let Some(best) = roll.best {
-            self.unit_defensive_strike_apply(best, attacker);
-        }
-    }
-
     /// Runs `f` on the game with its sync RNG (`soren_rand`) lent out, so a pure roll
-    /// ([`Game::unit_defensive_strike_roll_on`] and the like) draws from it exactly as the
+    /// draws from it exactly as the
     /// `&mut` versions do.
     pub(crate) fn with_sync_rng<T>(&mut self, f: impl FnOnce(&Game, &mut crate::rng::Rng) -> T) -> T {
         let mut rng = self.soren_rand.clone();
         let out = f(self, &mut rng);
         self.soren_rand = rng;
         out
-    }
-
-    /// The roll part of `doDefensiveStrike`: every unit on `plot` with a strike chance, at war
-    /// with `attacker`'s team and not used up (Blitz, or no attack made) rolls in plot order
-    /// ("Defensive Strike"); the striker is the success with the most strike damage (the first in
-    /// plot order on a tie).
-    pub(crate) fn unit_defensive_strike_roll(&mut self, plot: PlotIdx, attacker: UnitId) -> DefStrikeRoll {
-        self.with_sync_rng(|g, rng| g.unit_defensive_strike_roll_on(&g.map.plots[plot].units, attacker, &UnitOverlay::default(), rng))
-    }
-
-    /// [`Game::unit_defensive_strike_roll`] over the units `on_plot` (the plot's, or those an
-    /// attacker sees), reading `ov` (its damage, its used-up strikers, its wars), drawing from
-    /// `rng`. Changes nothing.
-    pub(crate) fn unit_defensive_strike_roll_on(&self, on_plot: &[UnitId], attacker: UnitId, ov: &UnitOverlay, rng: &mut impl BattleRng) -> DefStrikeRoll {
-        let mut out = DefStrikeRoll::default();
-        let mut best_damage = 0;
-        let attacker_team = self.unit_get_team(attacker);
-
-        for &loop_unit in on_plot {
-            if self.units[loop_unit].defensive_strike_chance > 0
-                && !self.unit_is_in_boats(loop_unit)
-                && ov.at_war(self, self.unit_get_team(loop_unit), attacker_team) && (self.unit_is_blitz(loop_unit) || !ov.made_attack(self, loop_unit))
-            {
-                let chance = self.units[loop_unit].defensive_strike_chance;
-                out.rolled += 1;
-                let roll = rng.rand(100, "Defensive Strike");
-                if roll < chance && self.units[loop_unit].defensive_strike_damage > best_damage {
-                    best_damage = self.units[loop_unit].defensive_strike_damage;
-                    out.best = Some(loop_unit);
-                    out.chance = chance;
-                    out.roll = roll;
-                }
-            }
-        }
-        out
-    }
-
-    /// The strike part of `doDefensiveStrike`: `best` strikes `attacker` (two rolls of its strike
-    /// damage, less twice the attacker's defense strength and its level, never past 95% damage),
-    /// is used up unless it has Blitz and gains 1 XP. Returns the damage dealt (percent).
-    pub(crate) fn unit_defensive_strike_apply(&mut self, best: UnitId, attacker: UnitId) -> i32 {
-        let hit = self.with_sync_rng(|g, rng| g.unit_defensive_strike_damage(best, attacker, &UnitOverlay::default(), rng));
-        self.unit_defensive_strike_write(best, attacker, hit);
-        hit.damage
-    }
-
-    /// The rolls of [`Game::unit_defensive_strike_apply`] ("Defensive Strike 1" and "2"),
-    /// reading the attacker's damage from `ov`, drawing from `rng`. Changes nothing.
-    pub(crate) fn unit_defensive_strike_damage(&self, best: UnitId, attacker: UnitId, ov: &UnitOverlay, rng: &mut impl BattleRng) -> DefStrikeHit {
-        let mut out = DefStrikeHit::default();
-        if self.units[best].defensive_strike_damage > 0 {
-            out.used_up = !self.unit_is_blitz(best);
-            let strike_damage = self.units[best].defensive_strike_damage;
-            let mut damage = 0;
-            damage += rng.rand(strike_damage, "Defensive Strike 1");
-            damage += rng.rand(strike_damage, "Defensive Strike 2");
-            // FfH: 2 x the attacker's defence strength; its defence rating / 5 (docs/PORTING.md).
-            damage -= self.unit_defense_rating(attacker) / 5;
-            damage -= self.units[attacker].level;
-            let attacker_damage = ov.damage(self, attacker);
-            if damage + attacker_damage > 95 {
-                damage = 95 - attacker_damage;
-            }
-            out.damage = damage.max(0);
-        }
-        out
-    }
-
-    /// The writes of strike `hit` of `best` on `attacker` ([`Game::unit_defensive_strike_damage`]):
-    /// the striker used up, the damage, the message, the striker's 1 XP.
-    pub(crate) fn unit_defensive_strike_write(&mut self, best: UnitId, attacker: UnitId, hit: DefStrikeHit) {
-        let d = self.d;
-        if hit.used_up {
-            self.units[best].made_attack = true;
-        }
-        let damage = hit.damage;
-        if damage > 0 {
-            let best_owner = self.units[best].owner;
-            self.unit_change_damage(attacker, damage, Some(best_owner));
-
-            let turn = self.game_turn();
-            let attacker_owner = self.units[attacker].owner;
-            let (attacker_type, best_type) = (self.units[attacker].unit_type, self.units[best].unit_type);
-            self.log.msg(turn, Some(attacker_owner), || {
-                format!(
-                    "{} hit by a defensive strike from {} ({} damage)",
-                    unit_type_name(d, attacker_type),
-                    unit_type_name(d, best_type),
-                    damage
-                )
-            });
-
-            self.unit_change_experience(best, 1, 100, true, false, false);
-        }
     }
 
     /// The gold player `p`'s traits give for each enemy unit that is no animal its units kill (the
@@ -2377,13 +2167,13 @@ impl Game {
         if collateral_strength == 0 {
             return hit;
         }
-        let possible_targets = self.unit_collateral_target_count(u, plot, on_plot, engagement, ov);
+        let possible_targets = self.unit_collateral_target_count(u, plot, on_plot, engagement);
 
         // C++ `std::map<CvUnit*, int> mapUnitDamage`: ordered by heap address in C++, which is
         // not reproducible; plot order here (it only decides exact ties of the rolled values).
         let mut unit_damage: Vec<(UnitId, i32)> = Vec::new();
         for &loop_unit in on_plot {
-            if Some(loop_unit) != skip_unit && self.unit_collateral_can_hit(u, loop_unit, plot, ov) {
+            if Some(loop_unit) != skip_unit && self.unit_collateral_can_hit(u, loop_unit, plot) {
                 let mut value = 1 + rng.rand(10000, "Collateral Damage");
 
                 value *= self.unit_max_hit_points(loop_unit) - ov.damage(self, loop_unit);
@@ -2433,20 +2223,19 @@ impl Game {
 
     /// How many units `u`'s collateral on `plot` hits at most (`collateralCombat`): the visible
     /// enemy defenders among `on_plot` (`plot_get_num_visible_enemy_defenders` over that list),
-    /// less the duel's own defender unless `engagement`, at most its maximum. Enemies at war as
-    /// `ov` has it (a declare-war plan's: once declared).
-    pub(crate) fn unit_collateral_target_count(&self, u: UnitId, plot: PlotIdx, on_plot: &[UnitId], engagement: bool, ov: &UnitOverlay) -> i32 {
+    /// less the duel's own defender unless `engagement`, at most its maximum.
+    pub(crate) fn unit_collateral_target_count(&self, u: UnitId, plot: PlotIdx, on_plot: &[UnitId], engagement: bool) -> i32 {
         let visible_defenders = if on_plot.is_empty() {
             0
         } else {
             let team = self.unit_get_team(u);
             let always_hostile = self.unit_is_always_hostile(u, Some(plot));
-            // `PUF_canDefendEnemy` with `ov`'s wars.
+            // `PUF_canDefendEnemy`.
             on_plot
                 .iter()
                 .filter(|&&x| {
                     self.unit_can_defend(x, None)
-                        && self.unit_is_enemy_of_with(x, team, always_hostile, |a, b| ov.at_war(self, a, b))
+                        && self.unit_is_enemy_of_with(x, team, always_hostile, |a, b| self.at_war(a, b))
                         && self.unit_is_visible_to(x, team)
                 })
                 .count() as i32
@@ -2454,12 +2243,12 @@ impl Game {
         (visible_defenders - if engagement { 0 } else { 1 }).min(self.unit_collateral_damage_max_units(u))
     }
 
-    /// Whether `u`'s collateral on `plot` can hit `target` (`collateralCombat`): an enemy (at war
-    /// as `ov` has it), not invisible to `u`'s team, able to defend.
-    pub(crate) fn unit_collateral_can_hit(&self, u: UnitId, target: UnitId, plot: PlotIdx, ov: &UnitOverlay) -> bool {
+    /// Whether `u`'s collateral on `plot` can hit `target` (`collateralCombat`): an enemy,
+    /// not invisible to `u`'s team, able to defend.
+    pub(crate) fn unit_collateral_can_hit(&self, u: UnitId, target: UnitId, plot: PlotIdx) -> bool {
         let (team, target_team) = (self.unit_get_team(u), self.unit_get_team(target));
-        // `isEnemy` is "always hostile, or at war"; `ov` adds only wars.
-        (self.unit_is_enemy(u, Some(target_team), Some(plot)) || ov.at_war(self, team, target_team)) && !self.unit_is_invisible(target, team, true) && self.unit_can_defend(target, None)
+        // `isEnemy` is "always hostile, or at war".
+        (self.unit_is_enemy(u, Some(target_team), Some(plot)) || self.at_war(team, target_team)) && !self.unit_is_invisible(target, team, true) && self.unit_can_defend(target, None)
     }
 
     /// The city whose air modifier scales `u`'s collateral on `plot`: an air unit's target city.
@@ -3056,20 +2845,18 @@ mod tests {
         let rng = g.soren_rand.clone();
 
         g.units[u].combat_unit = Some(enemy);
-        g.units[u].combat_first_strikes = 2;
         g.units[u].combat_timer = 3;
         g.unit_set_combat_unit(u, None, false);
         assert_eq!(g.units[u].combat_unit, None);
-        assert_eq!((g.units[u].combat_first_strikes, g.units[u].combat_timer), (0, 0));
+        assert_eq!(g.units[u].combat_timer, 0);
 
         // C++ quirk: a vanished opponent is not cleared (only the timer is reset).
         let gone = g.units.next_id();
         g.units[u].combat_unit = Some(gone);
-        g.units[u].combat_first_strikes = 1;
         g.units[u].combat_timer = 2;
         g.unit_set_combat_unit(u, None, false);
         assert_eq!(g.units[u].combat_unit, Some(gone));
-        assert_eq!((g.units[u].combat_first_strikes, g.units[u].combat_timer), (1, 0));
+        assert_eq!(g.units[u].combat_timer, 0);
         assert!(!g.unit_is_fighting(u));
 
         assert_eq!(g.soren_rand, rng, "clearing draws no rand");
@@ -3150,54 +2937,6 @@ mod tests {
         if info.air_combat == 0 {
             assert_eq!(g.unit_air_max_combat_str(u, None), 0);
         }
-    }
-
-    #[test]
-    fn defensive_strike_rolls() {
-        let mut g = test_game();
-        let (p0, p1) = (PlayerId(0), PlayerId(1));
-        declare_war(&mut g, p0, p1);
-
-        let attacker = add_unit(&mut g, p0, "UNIT_WARRIOR", 1, 1);
-        let defender = add_unit(&mut g, p1, "UNIT_WARRIOR", 2, 1);
-        // Stack: a unit without defensive strikes (no roll), a striker that already attacked (no
-        // roll), and a certain striker.
-        let idle = add_unit(&mut g, p1, "UNIT_WARRIOR", 2, 1);
-        let tired = add_unit(&mut g, p1, "UNIT_WARRIOR", 2, 1);
-        let striker = add_unit(&mut g, p1, "UNIT_WARRIOR", 2, 1);
-        g.units[idle].defensive_strike_chance = 0;
-        g.units[defender].defensive_strike_chance = 0;
-        g.units[tired].defensive_strike_chance = 100;
-        g.units[tired].defensive_strike_damage = 30;
-        g.units[tired].made_attack = true;
-        g.units[striker].defensive_strike_chance = 100;
-        g.units[striker].defensive_strike_damage = 10;
-
-        // The attacker's defence absorbs any strike (200 / 5 > 2 * (10 - 1)), so no damage and no
-        // experience change.
-        let def = g.unit_defense_rating(attacker);
-        g.unit_change_defense_points(attacker, 200 - def);
-
-        let mut rng = g.soren_rand.clone();
-        assert!(rng.get_i(100, "Defensive Strike") < 100);
-        rng.get_i(10, "Defensive Strike 1");
-        rng.get_i(10, "Defensive Strike 2");
-
-        g.unit_do_defensive_strike(defender, attacker);
-        assert_eq!(g.soren_rand, rng, "one chance roll for the striker, then two damage rolls");
-        assert!(g.units[striker].made_attack, "a striker without blitz has made its attack");
-        assert_eq!(g.units[attacker].damage, 0);
-
-        // Not at war: no rolls at all.
-        let mut g2 = test_game();
-        let attacker = add_unit(&mut g2, p0, "UNIT_WARRIOR", 1, 1);
-        let defender = add_unit(&mut g2, p1, "UNIT_WARRIOR", 2, 1);
-        g2.units[defender].defensive_strike_chance = 100;
-        g2.units[defender].defensive_strike_damage = 50;
-        let rng = g2.soren_rand.clone();
-        g2.unit_do_defensive_strike(defender, attacker);
-        assert_eq!(g2.soren_rand, rng);
-        assert!(!g2.units[defender].made_attack);
     }
 
     /// A Hidden attacker that wins loses Hidden (removed by combat) in `combatWon`, turns visible

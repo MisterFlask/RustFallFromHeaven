@@ -76,7 +76,6 @@ the naval facts (the `sea*`, `ship_built*` and `hammers` counts; the `naval_firs
 | `engage_force` | a committed attacker's kind (the action of the row it prefers: `STRIKE`, `SHOOT`, `CHARGE`, `SPELL`, `HEAL`, `BOMBARD`, `STAB`) | – |
 | `engage_lost_kind` | a killed fighter's kind (its owner's count) | – |
 | `engage_withdrew` / `engage_satout` | `att`, `def`: fighters that withdrew / failed the morale check | – |
-| `engage_strike` | `n`: engagements with defensive strikes that hit | strikes that hit |
 | `engage_missile` | `hit`, `kill`, `miss`: missile strikes (Fireball, Meteor) | – |
 | `raid` | `order` (an army took the Raid order: docs/RAIDS.md), `driven_off` (a sally drove it off), counted for the raider; `stripped` (a countryside stripped), counted for the city's owner | – |
 | `raid_end` | why a Raid order ended (`a move order`, `an attack`, `its order`, `a muster order`, `driven off`, `the war ended`, `the group left the countryside`, `the group is gone`, `a fleet does not raid`, `the city is gone`, `the city changed hands`, `the countryside is stripped`), counted for the raider | – |
@@ -111,7 +110,7 @@ The `died` causes are:
 - `trade`: a caravan lost (docs/TRADE.md);
 - `other`.
 
-Combat odds are the rules' `getCombatOdds` as the battle begins, after defensive strikes. That is
+Combat odds are the rules' `getCombatOdds` as the battle begins. That is
 the true chance, not the AI's own estimate. Ranged, air and collateral damage are not counted as
 combats.
 

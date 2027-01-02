@@ -892,8 +892,6 @@ pub fn promotion_value(g: &Game, u: UnitId, promo: PromotionType) -> i32 {
     log.at("city_defense", v);
     v += info.city_attack_percent * if defender { 0 } else { 3 };
     log.at("city_attack", v);
-    v += info.first_strikes_change * 30 + info.chance_first_strikes_change * 15;
-    log.at("first_strikes", v);
     v += info.moves_change * if defender { 5 } else { 60 };
     log.at("moves", v);
     v += cargo_value(g, u, info.cargo_change);
@@ -3304,14 +3302,13 @@ mod tests {
         let promo = |name: &str| d.t::<PromotionType>(name);
         g.unit_set_experience(ship, 10, -1);
         g.unit_test_promotion_ready(ship);
-        for name in ["PROMOTION_COMBAT1", "PROMOTION_FLANKING1", "PROMOTION_DRILL1"] {
+        for name in ["PROMOTION_COMBAT1", "PROMOTION_FLANKING1"] {
             assert!(g.unit_can_promote(ship, Some(promo(name)), None), "{name}");
         }
         // Strength on both sides: twice the percentage. Withdrawal: twice the points.
         assert_eq!(promotion_value(&g, ship, promo("PROMOTION_COMBAT1")), 40);
         assert_eq!(promotion_value(&g, ship, promo("PROMOTION_FLANKING1")), 40);
-        // The chance of a first strike alone.
-        assert_eq!(promotion_value(&g, ship, promo("PROMOTION_DRILL1")), 15);
+        assert!(!g.unit_can_promote(ship, Some(promo("PROMOTION_DRILL1")), None), "Drill does nothing for a duel");
         assert_eq!(best_promotion(&g, ship), Some(promo("PROMOTION_COMBAT1")));
         // A hero ship's 10 points on a rating of 100 (strength 10), over the promotion's weight of 20.
         let hero = g.player_init_unit(us, d.t::<UnitType>("UNIT_BLACK_WIND"), 1, 6, Some(UnitAIType::UNITAI_ATTACK_SEA), None);

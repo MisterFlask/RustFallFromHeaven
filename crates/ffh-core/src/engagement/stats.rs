@@ -285,9 +285,9 @@ impl Game {
     // and its type's own rows. The
     // resolver's fighters, the auto formation, the preview, the view and the client read these.
 
-    /// Unit `u`'s speed in a formation battle before first strikes.
+    /// Unit `u`'s speed in a formation battle, with the Fey Glamour's in forest.
     pub fn unit_engage_speed(&self, u: UnitId) -> i32 {
-        self.unit_stat(u, StatType::Speed)
+        self.unit_stat(u, StatType::Speed) + crate::ffh::cards::new_civs::glamour_speed(self, u)
     }
 
     /// Unit `u`'s accuracy: its chance to hit with a physical action, before the target's evasion.

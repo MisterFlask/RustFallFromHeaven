@@ -88,7 +88,7 @@ fn world() -> World {
 
 impl World {
     fn order(&self, to: PlotIdx, squad: Option<SquadId>, log: bool) -> EngageOrder {
-        EngageOrder { p: self.p0, from: self.from, to, launcher: None, squad, forced: None, log: Some(log), surprise: false }
+        EngageOrder { p: self.p0, from: self.from, to, launcher: None, squad, forced: None, log: Some(log) }
     }
 
     fn fight(&mut self, squad: Option<SquadId>) -> EngageOutcome {
@@ -206,7 +206,7 @@ fn no_assault_outside_a_city_a_forced_attack_or_a_sally() {
     let ctx = HitCtx::sally(to, from);
     let slots = w.g.engage_slots(&ctx);
     let places = w.g.engage_auto_formation(&guard, Side::Attacker, &slots, &ctx);
-    let ord = EngageOrder { p: p1, from: to, to: from, launcher: None, squad: None, forced: None, log: Some(false), surprise: false };
+    let ord = EngageOrder { p: p1, from: to, to: from, launcher: None, squad: None, forced: None, log: Some(false) };
     let out = w.g.engage_as(ord, Some(SallyForce { squad: None, places })).expect("a sally");
     assert!(!out.press_on);
     for &u in guard.iter().filter(|&&u| w.g.units.contains(u)) {

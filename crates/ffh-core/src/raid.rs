@@ -646,7 +646,7 @@ impl Game {
                 }
                 // The posture decides; a refusal ends the sallies against this plot this turn.
                 let Some(sq) = self.raid_sally_decides(c, plot) else { break };
-                let ord = EngageOrder { p: owner, from: city_plot, to: plot, launcher: None, squad: sq.squad, forced: None, log: None, surprise: false };
+                let ord = EngageOrder { p: owner, from: city_plot, to: plot, launcher: None, squad: sq.squad, forced: None, log: None };
                 let Ok(out) = self.engage_as(ord, Some(SallyForce { squad: sq.squad, places: sq.places })) else { break };
                 fought.insert(plot);
                 if self.telemetry.on() {

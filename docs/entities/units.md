@@ -444,11 +444,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 ### Stoneskin Ogre (`UNIT_STONESKIN_OGRE`)
 *Melee, tier 4 · 240 hammers · HP 60, attack 140, defense 140, 1 move, +25% city attack · Iron Working, Engineering and a Training Yard · Clan of Embers (and the barbarians), replaces the Phalanx · national unit, 4 at the normal cost, then 500% each*
 
-**What it does.** The Clan's Phalanx, stronger (attack and defense 140, armor 3, Formation), and starting with Stoneskin (+20 defense, +3 first strikes, which are +6 speed in a battle, half damage from every damage type) until its first battle removes it.
+**What it does.** The Clan's Phalanx, stronger (attack and defense 140, armor 3, Formation), and starting with Stoneskin (+20 defense, +6 speed, half damage from every damage type) until its first battle removes it.
 
 **Playing it well.** The strongest melee unit any civilization can train: put it in the front row of the first battle while Stoneskin's speed and defense still hold, then heal. Upgrade promoted Ogres into it.
 
-**AI: Valued.** Defense and Attack roles (`production::role_ok`), by its 140 (`best_unit`; Stoneskin's first strikes and defense are not counted, as promotions never are); Ogres upgrade into it first (`units::upkeep`). It fights in the siege operations (`campaign.rs`).
+**AI: Valued.** Defense and Attack roles (`production::role_ok`), by its 140 (`best_unit`; Stoneskin's speed and defense are not counted, as promotions never are); Ogres upgrade into it first (`units::upkeep`). It fights in the siege operations (`campaign.rs`).
 
 ### Stygian Guard (`UNIT_STYGIAN_GUARD`)
 *Melee, tier 3 · 120 hammers · HP 60, attack 50 +20 unholy, defense 50, 1 move · Fanaticism, a Temple of the Overlords, Octopus Overlords as state religion and in the city · every civilization · upgrades to the Eidolon*
@@ -516,34 +516,34 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 ## Archery
 
 ### Archer (`UNIT_ARCHER`)
-*Archery, tier 2 · 60 hammers · HP 40, attack 30, defense 30, 1 move, 1 first strike, +25% city and hills defense · Archery and an Archery Range in the city · every civilization but the Luchuirp, Khazad (Dwarven Slinger), Doviello and Illians (Javelin Thrower)*
+*Archery, tier 2 · 60 hammers · HP 40, attack 30, defense 30, 1 move, speed 6, +25% city and hills defense · Archery and an Archery Range in the city · every civilization but the Luchuirp, Khazad (Dwarven Slinger), Doviello and Illians (Javelin Thrower)*
 
-**What it does.** The archer line's first real unit: it shoots from the middle and rear rows (2 shots each, 1 from the front) with attack 30 against defense 30 on 40 HP, accuracy 95 and evasion 5, deals 30% more damage to melee units and 130% in the battle's first pass, and has a first strike (+2 speed), +25% defense in cities and on hills, and a defensive strike (a 20% chance to strike each attacker for 10% damage as a battle on its plot opens). It needs no resource, draws its career from the archer pool (Harpoonist, Witch Hunter, Marksman, Skirmisher, Fusillade), and upgrades to the Longbowman, the Crossbowman or the Horse Archer.
+**What it does.** The archer line's first real unit: it shoots from the middle and rear rows (2 shots each, 1 from the front) with attack 30 against defense 30 on 40 HP, accuracy 95 and evasion 5, deals 30% more damage to melee units and 130% in the battle's first pass, and has speed 6, +25% defense in cities and on hills. It needs no resource, draws its career from the archer pool (Harpoonist, Witch Hunter, Marksman, Skirmisher, Fusillade), and upgrades to the Longbowman, the Crossbowman or the Horse Archer.
 
 **Playing it well.** Two per border city as soon as barbarians or neighbours stir, fortified on a hill city where possible, behind a front row of melee: it shoots the Warriors, Axemen and Horsemen that attack while they reach only the front. In the field it is the back row of a squad, not its front, so pair it with Axemen or Horsemen. Build the Archery Range in a few cities only and move the archers out; upgrade the veterans to Longbowmen rather than training new ones once Bowyers is in.
 
-**AI: Valued.** The AI's standard defender: it passes the Defense role only (`production::role_ok`: `CITY_DEFENSE`/`CITY_COUNTER`), where its city defense power is 687 (defense 30, x5/3 for shooting from the back rows, +25%, the first strike: `production::type_city_defense`) against the Warrior's 375 and the Axeman's 400, so `best_unit`'s power squared per turn picks it over the Warrior everywhere, and over the Longbowman (825 for twice the hammers) in cities making under about 20 hammers. `production::enabler_building` builds the Archery Range for it (183% of a Warrior). Research makes Archery the defense goal under pressure (`research::defense_goal`), by the same power. It garrisons (`units::garrison_unit`), takes the career its stack lacks and its defense gains most from (`units::promotion_value`), and upgrades by city defense power to the Crossbowman, else the Longbowman (`units::upkeep`). The defensive strike is not counted in production; the battle forecasts play it.
+**AI: Valued.** The AI's standard defender: it passes the Defense role only (`production::role_ok`: `CITY_DEFENSE`/`CITY_COUNTER`), where its city defense power is 687 (defense 30, x5/3 for shooting from the back rows, +25%, the speed: `production::type_city_defense`) against the Warrior's 375 and the Axeman's 400, so `best_unit`'s power squared per turn picks it over the Warrior everywhere, and over the Longbowman (825 for twice the hammers) in cities making under about 20 hammers. `production::enabler_building` builds the Archery Range for it (183% of a Warrior). Research makes Archery the defense goal under pressure (`research::defense_goal`), by the same power. It garrisons (`units::garrison_unit`), takes the career its stack lacks and its defense gains most from (`units::promotion_value`), and upgrades by city defense power to the Crossbowman, else the Longbowman (`units::upkeep`).
 
 ### Arquebus (`UNIT_ARQUEBUS`)
 *Archery, tier 4 · 180 hammers · HP 40, attack 100, defense 60, 1 move · Blasting Powder and Gunpowder, no building · 13 civilizations (not the Mercurians, Ljosalfar, Hippus, Doviello, Calabim, Svartalfar, Infernal, Clan of Embers)*
 
-**What it does.** A gunpowder shooter at attack 100 and defense 60 on 40 HP (the archer rows: 2 shots from the middle and the rear), whose shots ignore armor, with a defensive strike (30% for 15%). It ignores building defenses (`ignore_building_defense`), which now matters only to a missile's cover: in a formation battle a city's walls and culture give its defenders nothing (they grow its guards: docs/SIEGES.md), so against a walled city it fights as any shooter does. It needs no Archery Range, and the Longbowman and Firebow upgrade into it.
+**What it does.** A gunpowder shooter at attack 100 and defense 60 on 40 HP (the archer rows: 2 shots from the middle and the rear), whose shots ignore armor,. It ignores building defenses (`ignore_building_defense`), which now matters only to a missile's cover: in a formation battle a city's walls and culture give its defenders nothing (they grow its guards: docs/SIEGES.md), so against a walled city it fights as any shooter does. It needs no Archery Range, and the Longbowman and Firebow upgrade into it.
 
 **Playing it well.** The late back row: attack 100 for 180 hammers out-shoots every earlier archer, and armor piercing makes it the answer to golems, Champions and Phalanxes; put a front row of melee before it and siege engines for the guards. Defense 60 makes it a poor front-row unit. Secure Gunpowder early; without the resource there is no Arquebus at all.
 
 **AI: Valued.** It passes Defense and Attack/CityAttack (`role_ok`: `ATTACK`, `CITY_DEFENSE`), with 1000 in each (`best_unit`; the city defense power has no bonus to add), which makes it a good war pick per hammer (the Knight's CityAttack power is 1100 for 240 hammers) and, in productive cities, a garrison choice once the four Crossbowmen are in. Its building-defense rule is in neither `best_unit` nor the AI's duel simulation (`combat_sim::fight`, which leaves a city's defence to its guards, as a battle does), and it changes nothing in a battle; its armor piercing is not in its power. Research values Blasting Powder by it (`research::military_value`): at a third while we have no Gunpowder, which the same tech reveals (`research/unlocks.rs::prospected`), in full once we have it.
 
 ### Crossbowman (`UNIT_CROSSBOWMAN`)
-*Archery, tier 4 · 240 hammers · HP 40, attack 90, defense 78, 1 move, 1 first strike, +25% city and hills defense · Machinery and an Archery Range · national unit (4) · every civilization but the Mercurians and the Ljosalfar (Flurry)*
+*Archery, tier 4 · 240 hammers · HP 40, attack 90, defense 78, 1 move, speed 6, +25% city and hills defense · Machinery and an Archery Range · national unit (4) · every civilization but the Mercurians and the Ljosalfar (Flurry)*
 
-**What it does.** The best ordinary city defender: defense 78 and attack 90 with a first strike, +25% defense in cities and on hills, defensive strikes (40% for 20%), and bronze and iron weapons; its shots ignore armor and deal 75% more damage to mounted units. Four per player at the normal cost; while four are alive each further one costs 500% (docs/PORTING.md, "A national unit's limit is a price"), and the gold to upgrade into it follows that cost.
+**What it does.** The best ordinary city defender: defense 78 and attack 90 with speed 6, +25% defense in cities and on hills, and bronze and iron weapons; its shots ignore armor and deal 75% more damage to mounted units. Four per player at the normal cost; while four are alive each further one costs 500% (docs/PORTING.md, "A national unit's limit is a price"), and the gold to upgrade into it follows that cost.
 
 **Playing it well.** Put one in each city that matters (capital, wonder city, the border fortress); behind a front row and the city's guards it makes the city a siege project. Upgrade veteran Archers and Longbowmen into the four at the normal cost rather than building fresh ones, and back them with Marksmen or assassins against the stack-killers that target weak units.
 
 **AI: Valued.** The strongest pick of the Defense role (city defense power 1787 for 240 hammers against the Longbowman's 825 for 120: `best_unit` takes it while fewer than four are alive or in production in other cities; past that `production::national_turns` counts its turns at the 500% price), and the first target of a garrison's upgrade (`units::upkeep` picks the upgrade with the most city defense). It also passes Attack (990), but the four at the normal cost usually go to garrisons first (the Defense steps come earlier in `production::decide`). It garrisons. Research values Machinery for it as a specialist, by what it adds over the defenders the empire has, where a city could train it (`research::unlocks`, since 2026-12-19).
 
 ### Dwarven Slinger (`UNIT_DWARVEN_SLINGER`)
-*Archery, tier 2 · 60 hammers · HP 40, attack 30, defense 30, 1 move, 1 first strike, +25% city and hills defense · Archery and an Archery Range · Luchuirp and Khazad (replaces the Archer)*
+*Archery, tier 2 · 60 hammers · HP 40, attack 30, defense 30, 1 move, speed 6, +25% city and hills defense · Archery and an Archery Range · Luchuirp and Khazad (replaces the Archer)*
 
 **What it does.** The dwarven Archer: the same numbers, plus the Dwarven race (double moves on hills, 25% poison resistance). It upgrades to the Crossbowman (the dwarves have no Longbowman).
 
@@ -552,7 +552,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Valued.** As the Archer (`role_ok` Defense only, power 687; garrison). Its Archery Range is the case `production::enabler_building` was written for: by strength alone the Luchuirp built Sculptor's Studios for Wood Golems and never the Range (docs/AI.md, "Unique units"); the rule compares per hammer as well, and at 687 against a Warrior's 375, or a Wood Golem's 600 for 90 hammers, the Range clears its third. It counts as a unique unit for research (`civs::unique_unit_tech_value`: Archery). Its only upgrade is the Crossbowman, so a garrison upgrades when the gold allows, at a price that follows the 500% cost while four are alive.
 
 ### Firebow (`UNIT_FIREBOW`)
-*Archery, tier 3 · 120 hammers · HP 40, attack 50, defense 24, 1 move, 1 first strike, +25% city and hills defense · Bowyers and an Archery Range · Amurites (replaces the Longbowman)*
+*Archery, tier 3 · 120 hammers · HP 40, attack 50, defense 24, 1 move, speed 6, +25% city and hills defense · Bowyers and an Archery Range · Amurites (replaces the Longbowman)*
 
 **What it does.** The Amurite longbowman has the Longbowman's sheet but defense 24 instead of 36 (the Longbowman's volleys and +25% against melee, +50% against mounted), and starts with Channeling II and Fire I. It casts nothing on the map from birth (Fire I's Blaze also needs Channeling I, which it lacks), and with no magic on its sheet it has no spell rows: in a battle it shoots, after casting Fire I's Firebolt once as its innate spell as the battle opens (docs/ENGAGEMENTS.md, "Battle spells": since 2026-12-10 a unit with no spell rows casts its innate spell once as the battle opens, its damage at 15% of its attack as magic). Its career is an archer's, so it never learns Fire II or another sphere. It upgrades to the Crossbowman, Marksman or Arquebus.
 
@@ -561,45 +561,45 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Incidental.** The AI almost never trains it: it passes only the Defense role, where the Amurite Archer (687 for 60 hammers) beats it (550 for 120). It comes by the upgrade of Archers when no Crossbowman slot is open (`units::upkeep` ranks the upgrades by city defense: 1787, 550, then the Horse Archer's 528).
 
 ### Flurry (`UNIT_FLURRY`)
-*Archery, tier 4 · 240 hammers · HP 40, attack 120, defense 72, 2 moves, 1 first strike, Blitz · Engineering, Bowyers and an Archery Range · national unit (4) · Ljosalfar (replaces the Crossbowman)*
+*Archery, tier 4 · 240 hammers · HP 40, attack 120, defense 72, 2 moves, speed 6, Blitz · Engineering, Bowyers and an Archery Range · national unit (4) · Ljosalfar (replaces the Crossbowman)*
 
-**What it does.** The elven crossbowman is a strike unit, not a defender: attack 120 (defense 72), armor-piercing shots with 75% more damage to mounted units, 2 moves, a first strike, defensive strikes (40% for 20%), and Blitz from birth, so it can fight a second battle in a turn. It has no city defense bonus.
+**What it does.** The elven crossbowman is a strike unit, not a defender: attack 120 (defense 72), armor-piercing shots with 75% more damage to mounted units, 2 moves, speed 6, and Blitz from birth, so it can fight a second battle in a turn. It has no city defense bonus.
 
 **Playing it well.** The clean-up unit: after an Archmage or catapults have wounded a stack, Flurries in the back row of a squad fight it twice in a turn, and their 2 moves let them strike from a forest two plots away and stay safe. Keep it with the stack, take Marksman or Fusillade (the Ljosalfar's favored careers), and do not waste it as a city garrison.
 
-**AI: Partial.** Production sees its attack: it passes Defense and Attack/CityAttack (`role_ok`), with an Attack power of 1650 (attack, the second move, the first strike), among the highest of its time, and it fights as an army unit (`military::army`, `campaign.rs`). Blitz is not used: the strike takes each attacker once (`campaign::strike_forecast`: `made_attack` filters it out; only a city assault's further battles reuse it), and letting Blitz units attack again in a strike measured flat (civs/hippus.rs, docs/AI_LOG.md "Hippus Blitz units"). Research heads for its techs as the Ljosalfar's own content (`civs::own::own_tech`) and values them as a specialist's (`research::unlocks`).
+**AI: Partial.** Production sees its attack: it passes Defense and Attack/CityAttack (`role_ok`), with an Attack power of 1650 (attack, the second move, the speed), among the highest of its time, and it fights as an army unit (`military::army`, `campaign.rs`). Blitz is not used: the strike takes each attacker once (`campaign::strike_forecast`: `made_attack` filters it out; only a city assault's further battles reuse it), and letting Blitz units attack again in a strike measured flat (civs/hippus.rs, docs/AI_LOG.md "Hippus Blitz units"). Research heads for its techs as the Ljosalfar's own content (`civs::own::own_tech`) and values them as a specialist's (`research::unlocks`).
 
 ### Javelin Thrower (`UNIT_JAVELIN_THROWER`)
-*Archery, tier 2 · 90 hammers · HP 40, attack 40, defense 24, 1 move, 1 first strike, +25% city and hills defense · Archery, no building · Doviello and Illians (replaces the Archer)*
+*Archery, tier 2 · 90 hammers · HP 40, attack 40, defense 24, 1 move, speed 6, +25% city and hills defense · Archery, no building · Doviello and Illians (replaces the Archer)*
 
-**What it does.** A harder-hitting, weaker-defending archer that needs no Archery Range: attack 40 and defense 24, the Archer's rows, +30% against melee and 130% in the first pass, a first strike, +25% defense in cities and on hills, defensive strikes (20% for 10%). It upgrades to the Longbowman, Crossbowman or Horse Archer.
+**What it does.** A harder-hitting, weaker-defending archer that needs no Archery Range: attack 40 and defense 24, the Archer's rows, +30% against melee and 130% in the first pass, speed 6, +25% defense in cities and on hills. It upgrades to the Longbowman, Crossbowman or Horse Archer.
 
 **Playing it well.** Its point is the missing building: every new city can train its own garrison at once, which suits the Doviello and Illians' fast, building-light expansion. It is a weaker defender than an Archer for 50% more hammers, so build an Archery Range later in one or two cities for the Longbowmen and upgrade the throwers there.
 
 **AI: Valued.** The Doviello and Illians' early defender: Defense role only (`role_ok`), power 550 for 90 hammers against the Warrior's 375 for 20, so it wins the Defense pick in cities making about 8 hammers or more. Once Bowyers is in, the Longbowman (825) is a 150% gain and `production::enabler_building` builds the Archery Range for it in up to half the cities. It counts as a unique unit for research (`civs::unique_unit_tech_value`). Garrisons are upgraded by city defense power (`units::upkeep`).
 
 ### Longbowman (`UNIT_LONGBOWMAN`)
-*Archery, tier 3 · 120 hammers · HP 40, attack 50, defense 36, 1 move, 1 first strike, +25% city and hills defense · Bowyers and an Archery Range · every civilization but the Luchuirp, Khazad and Amurites (Firebow)*
+*Archery, tier 3 · 120 hammers · HP 40, attack 50, defense 36, 1 move, speed 6, +25% city and hills defense · Bowyers and an Archery Range · every civilization but the Luchuirp, Khazad and Amurites (Firebow)*
 
-**What it does.** The mid-game archer: attack 50 and defense 36, its shots from the middle and rear rows volleying (each also hits the backmost unit of the lanes beside the target), 25% more damage to melee and 50% more to mounted units, a first strike, +25% defense in cities and on hills, defensive strikes (30% for 15%), and bronze and iron weapons. It upgrades to the Crossbowman, Marksman (at level 6) or Arquebus.
+**What it does.** The mid-game archer: attack 50 and defense 36, its shots from the middle and rear rows volleying (each also hits the backmost unit of the lanes beside the target), 25% more damage to melee and 50% more to mounted units, speed 6, +25% defense in cities and on hills, and bronze and iron weapons. It upgrades to the Crossbowman, Marksman (at level 6) or Arquebus.
 
 **Playing it well.** The mid-game garrison: two in every threatened city, iron for the weapon bonus. Upgrading Archers is cheaper than training fresh Longbowmen. It needs a front row, so a siege still needs melee and mounted units.
 
 **AI: Valued.** Defense role only (`role_ok`), power 825, above the Champion's 600 for the same 120 hammers. `best_unit`'s power squared per production turn (+4) prefers the Archer (687 for half the hammers) in cities making under about 20 hammers a turn, so low-production cities keep training Archers after Bowyers and productive ones train Longbowmen. Garrisons upgrade into it when the gold does not reach a Crossbowman, dearer once four are alive (`units::upkeep`), and its Archery Range is the Archer's. Research values Bowyers by its defense, more under military pressure (`research::military_value`).
 
 ### Marksman (`UNIT_MARKSMAN`)
-*Archery, tier 4 · 240 hammers · HP 40, attack 110, defense 66, 1 move, 1 first strike · Precision and an Archery Range · only by upgrade from a level 6 unit · national unit (4) · every civilization but the Mercurians, Luchuirp, Khazad and Doviello*
+*Archery, tier 4 · 240 hammers · HP 40, attack 110, defense 66, 1 move, speed 6 · Precision and an Archery Range · only by upgrade from a level 6 unit · national unit (4) · every civilization but the Mercurians, Luchuirp, Khazad and Doviello*
 
-**What it does.** A veteran sniper: attack 110 (defense 66), a first strike, defensive strikes (40% for 20%), Can See Stealth, and the Marksman promotion (+10 accuracy, +20 crit); in a battle it shoots the enemy's arcane and disciple units first, wherever they stand. It cannot be built, only upgraded from a level-6 Assassin-class unit or Longbowman-class archer.
+**What it does.** A veteran sniper: attack 110 (defense 66), speed 6, Can See Stealth, and the Marksman promotion (+10 accuracy, +20 crit); in a battle it shoots the enemy's arcane and disciple units first, wherever they stand. It cannot be built, only upgraded from a level-6 Assassin-class unit or Longbowman-class archer.
 
 **Playing it well.** Keep your best Longbowmen and Assassins alive to level 6 for this upgrade: a Marksman kills the mages, priests and wounded units an enemy hides in its stacks, and it sees invisible units. Escort it; it is one unit of four with nothing to replace it.
 
 **AI: Incidental.** It cannot be trained (`min_level` 6; no production role passes, `role_ok` sees only `UNITAI_RESERVE`). It comes by `units::upkeep`: a level-6 garrison upgrades to it when the gold does not reach a Crossbowman, dearer once four are alive (its city defense power 1210 beats the Arquebus's 1000), a level-6 Assassin when the Marksman's attack power beats the Shadow's. It fights by its AI type (Garrison or Army); its targeting is the battle's own, which the battle forecasts play.
 
 ### Nightwatch (`UNIT_NIGHTWATCH`)
-*Archery, tier 3 · 120 hammers · HP 40, attack 30 +20 poison, defense 18, 1 move, 1 first strike · Ambush free · Bowyers, Council of Esus in the city and as state religion · every civilization*
+*Archery, tier 3 · 120 hammers · HP 40, attack 30 +20 poison, defense 18, 1 move, speed 6 · Ambush free · Bowyers, Council of Esus in the city and as state religion · every civilization*
 
-**What it does.** The Council of Esus's archer: attack 30 plus 20 poison (defense 18), the archer rows, a first strike and defensive strikes (30% for 15%). Ambush (docs/ENGAGEMENTS.md, "Ambush": when its squad attacks outside a city, two enemy units swap places). It needs no building, never goes obsolete and upgrades to the Assassin or the Shadowrider.
+**What it does.** The Council of Esus's archer: attack 30 plus 20 poison (defense 18), the archer rows, speed 6. Ambush (docs/ENGAGEMENTS.md, "Ambush": when its squad attacks outside a city, two enemy units swap places). It needs no building, never goes obsolete and upgrades to the Assassin or the Shadowrider.
 
 **Playing it well.** One in each attacking squad's back rows, for its Ambush; between wars it spreads the Council to the cities you mean to attack. As a garrison it is weaker than an Archer for twice the hammers. It upgrades to the Shadowrider: keep a few and level them.
 
@@ -608,7 +608,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 ### Slinger (`UNIT_SLINGER`)
 *Archery, tier 1 · 20 hammers · HP 40, attack 25, defense 20, 1 move · no tech or building · this game's, not FFH2's · every civilization but the Mercurians (the barbarians too) · upgrades to the Archer (the Khazad's and the Luchuirp's Dwarven Slinger)*
 
-**What it does.** The archer line's root: it shoots from the middle and rear rows (1 shot from the front, 2 from either back row) with ATK 25, DEF 20, MDEF 18, ACC 95, EVA 5, CRIT 10 and speed 4 on 40 HP, and does 30% more damage to melee units. None of the Archer's extras: no first strike, no city or hills defence, no defensive strike, no first-pass bonus.
+**What it does.** The archer line's root: it shoots from the middle and rear rows (1 shot from the front, 2 from either back row) with ATK 25, DEF 20, MDEF 18, ACC 95, EVA 5, CRIT 10 and speed 4 on 40 HP, and does 30% more damage to melee units. None of the Archer's extras: speed 4, no city or hills defence, no first-pass bonus.
 
 **Playing it well.** Two behind three Warriors make the first squad that fights in depth: the Warriors hold the front of each lane and the Slingers shoot over them, and early enemies (warriors, animals, barbarians) cannot reach them while the front stands. It is a poor garrison (no city defence); upgrade it to the Archer once an Archery Range stands.
 
@@ -628,36 +628,36 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 ### Boar Rider (`UNIT_BOAR_RIDER`)
 *Mounted, tier 2 · 60 hammers · HP 50, attack 44, defense 32, 2 moves, 25% withdrawal, +40% against archery units · Horseback Riding, a Stable and Pig in the city · Luchuirp and Khazad (replaces the Horseman)*
 
-**What it does.** The dwarven horseman rides a pig: the Horseman's sheet (attack 44, defense 32, evasion 15, speed 6) and charge, one move less, no first strike, the same 25% withdrawal and +40% against archers, plus the Dwarven race (double moves on hills, 25% poison resistance). It needs Pig instead of Horse, and upgrades to the Chariot.
+**What it does.** The dwarven horseman rides a pig: the Horseman's sheet (attack 44, defense 32, evasion 15) and charge, speed 6 to its 8, one move less, the same 25% withdrawal and +40% against archers, plus the Dwarven race (double moves on hills, 25% poison resistance). It needs Pig instead of Horse, and upgrades to the Chariot.
 
 **Playing it well.** A mediocre unit, as its own text says. Use it for what 2 moves and withdrawal give you: raiding, catching workers, finishing wounded units, and hitting archers in the open where its +40% matters. For real attacks the dwarves have better options (Axemen for the Khazad, golems for the Luchuirp).
 
 **AI: Valued.** It passes Defense and Attack/CityAttack (`role_ok`); its Attack power (618: attack, the second move, withdrawal) beats a Warrior's 300 and the Axeman's 400 in peacetime Attack steps, in cities with Pig and a Stable, which `production::enabler_building` builds when it opens a unit a third stronger by that power (618 against 300 or 400). In the measurement of that rule, Luchuirp games with a Boar Rider fell from 40% to 10% (docs/AI.md, "Unique units"). The bonus against archers counts only in the battle forecasts its attacks are decided on.
 
 ### Camel Archer (`UNIT_CAMEL_ARCHER`)
-*Mounted, tier 3 · 150 hammers · HP 50, attack 66, defense 48, 3 moves, 1 first strike, immune to first strikes, 25% withdrawal · Stirrups, Archery and a Stable, no resource · Malakim (replaces the Horse Archer)*
+*Mounted, tier 3 · 150 hammers · HP 50, attack 66, defense 48, 3 moves, speed 8, 25% withdrawal · Stirrups, Archery and a Stable, no resource · Malakim (replaces the Horse Archer)*
 
-**What it does.** The Malakim horse archer is a Horse Archer that needs no horses: attack 66, defense 48, 3 moves, a charge from the front row and shots from the middle and rear (2 and 1), a first strike (+2 speed; its immunity to first strikes does nothing in a battle), 25% withdrawal and a defensive strike (20% for 10%). It cannot fortify; it upgrades to the Knight.
+**What it does.** The Malakim horse archer is a Horse Archer that needs no horses: attack 66, defense 48, 3 moves, a charge from the front row and shots from the middle and rear (2 and 1), speed 8, 25% withdrawal. It cannot fortify; it upgrades to the Knight.
 
 **Playing it well.** As the Horse Archer: the fastest useful attacker of the middle game, for picking off units in the open, raiding, and wearing down defenders thanks to its withdrawal. In the desert, where horses are rare, it is the Malakim's mobile army; keep a few as a reaction force between cities.
 
-**AI: Valued.** As the Horse Archer: Defense and Attack/CityAttack (`role_ok`), Attack power 1225 for 150 hammers (attack, two extra moves, the first strike, the withdrawal), the best per hammer of its time, so peacetime army steps and the war's CityAttack steps (726 there) pick it wherever a Stable stands (`production::enabler_building`). Without the horse requirement the Malakim can train it in every such city. Research values Stirrups by it (`research::military_value`) and as a unique unit (`civs::unique_unit_tech_value`). It fights as an army unit (`military::army`, `campaign.rs`).
+**AI: Valued.** As the Horse Archer: Defense and Attack/CityAttack (`role_ok`), Attack power 1225 for 150 hammers (attack, two extra moves, the speed, the withdrawal), the best per hammer of its time, so peacetime army steps and the war's CityAttack steps (726 there) pick it wherever a Stable stands (`production::enabler_building`). Without the horse requirement the Malakim can train it in every such city. Research values Stirrups by it (`research::military_value`) and as a unique unit (`civs::unique_unit_tech_value`). It fights as an army unit (`military::army`, `campaign.rs`).
 
 ### Centaur (`UNIT_CENTAUR`)
 *Mounted, tier 2 · 60 hammers · HP 50, attack 44, defense 32, 3 moves, 25% withdrawal, +40% against archery units · Horseback Riding, no building or resource · Kuriotates (replaces the Horseman)*
 
-**What it does.** The Kuriotate horseman without the Horseman's needs: no Stable, no horses, and it can fortify (its terrain and city defense counts only against missiles). It has the Centaur race and Sprint (+1 move for the turn, not while Fatigued). No first strike, unlike the Horseman; in a battle it has the Horseman's sheet and charge. It upgrades to the Centaur Archer or Centaur Charger; no other unit can upgrade into it.
+**What it does.** The Kuriotate horseman without the Horseman's needs: no Stable, no horses, and it can fortify (its terrain and city defense counts only against missiles). It has the Centaur race and Sprint (+1 move for the turn, not while Fatigued). In a battle it has the Horseman's sheet and charge, at speed 6 to the Horseman's 8. It upgrades to the Centaur Archer or Centaur Charger; no other unit can upgrade into it.
 
 **Playing it well.** Every Kuriotate city can train it at once, so it is the early answer to barbarians across a spread-out empire: a mobile defender that fortifies on a hill or in a settlement, and a raider with 3 moves (4 with Sprint) that catches workers and settlers. Use withdrawal against strong defenders and the +40% against archers.
 
 **AI: Partial.** Production trains it for its attack: Defense and Attack/CityAttack (`role_ok`), Attack power 742 for 60 hammers, the Kuriotates' best early attacker since it needs no building. It fights as an army unit. Sprint is never cast: the spell is `allow_ai` off. The fortifying it can do is not part of `production::type_city_defense`, nor of anything in the field logic.
 
 ### Centaur Archer (`UNIT_CENTAUR_ARCHER`)
-*Mounted, tier 3 · 150 hammers · HP 50, attack 66, defense 48, 3 moves, 1 first strike, immune to first strikes, 25% withdrawal · Stirrups and Archery, no building or resource · Kuriotates (replaces the Horse Archer)*
+*Mounted, tier 3 · 150 hammers · HP 50, attack 66, defense 48, 3 moves, speed 8, 25% withdrawal · Stirrups and Archery, no building or resource · Kuriotates (replaces the Horse Archer)*
 
-**What it does.** A Horse Archer without the Stable and horses, which can fortify and has Sprint: attack 66, defense 48, 3 moves, the Horse Archer's charge and shots, a first strike (+2 speed; first-strike immunity does nothing in a battle), 25% withdrawal, a defensive strike (20% for 10%). It upgrades to the Knight class (the Centaur Lancer).
+**What it does.** A Horse Archer without the Stable and horses, which can fortify and has Sprint: attack 66, defense 48, 3 moves, the Horse Archer's charge and shots, speed 8, 25% withdrawal. It upgrades to the Knight class (the Centaur Lancer).
 
-**Playing it well.** The core of a Kuriotate army and a fine mobile defender: fortified in a settlement it defends with its first strike, and it can ride out to kill raiders in the same turn. Sprint gives the reach to strike from four plots away.
+**Playing it well.** The core of a Kuriotate army and a fine mobile defender: fortified in a settlement it acts before the line, and it can ride out to kill raiders in the same turn. Sprint gives the reach to strike from four plots away.
 
 **AI: Partial.** Its attack is valued: Defense and Attack/CityAttack (`role_ok`), Attack power 1225 for 150 hammers, which wins most army steps from Stirrups on (the Kuriotates fielded 9.7 to 11.2 a game in the measurement of docs/AI.md, "Foreign units through `UpgradeCiv`"). Sprint is `allow_ai` off, so it is never cast, and the AI does not fortify it on purpose.
 
@@ -693,7 +693,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 
 **What it does.** The Infernal knight: attack 88 plus 20 death and 20 unholy (which demons and the undead resist), defense 32, a trampling charge, 3 moves, 35% withdrawal, and free Channeling I and II, Death I and the Demon race. It casts Raise Skeleton (a permanent Skeleton, one per unit with Death I and Channeling I). Its career is a mounted unit's, so it never reaches Death II or another sphere.
 
-**Playing it well.** A caster that rides with the army: keep one Skeleton per Death Knight, raise another when one is lost, and put them in the front row of the first squad at a city to soak its guards' hits and defensive strikes. Its defense of 32 makes it fragile in the open, so keep it in the stack, and remember that undead and demons resist its death and unholy damage.
+**Playing it well.** A caster that rides with the army: keep one Skeleton per Death Knight, raise another when one is lost, and put them in the front row of the first squad at a city to soak its guards' hits. Its defense of 32 makes it fragile in the open, so keep it in the stack, and remember that undead and demons resist its death and unholy damage.
 
 **AI: Valued.** The strongest Attack-role power of its class (2256: attack 128 with the damage types, the moves, the withdrawal), so the Infernals train their four wherever a Stable stands (`production::enabler_building`), and research heads for its techs as the Infernals' own content (`civs::own::own_tech`). In the field it is an army unit that also casts: Raise Skeleton is a modelled lasting summon (`magic::summon_value`: worth its attack rating while at war or in danger), cast at the end of every such turn, and the skeletons fight in the stacks it raises them in.
 
@@ -707,31 +707,31 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Valued.** Attack power 1938 for 240 hammers (`best_unit`), the Khazad's and Luchuirp's best field attacker. Its Stable (`PrereqBuilding`) is built by `production::enabler_building` (`production::unit_building` reads `PrereqBuilding`, and the comment there names the Hornguard), and research heads for its techs, the Stable's included, as the civilization's own content (`civs::own::own_tech`). Before both, no Hornguard was ever trained: a Khazad-only Stable rule got none because research never valued its tech, then Warhorses (civs/khazad.rs, docs/AI_LOG.md "Siege Workshop and Stable for the Khazad"). It fights as an army unit (`military::army`, `campaign.rs`).
 
 ### Fyrdwell (`UNIT_FYRDWELL`)
-*Mounted, tier 3 · 150 hammers · HP 50, attack 66, defense 48, 3 moves, 1 first strike, immune to first strikes, 25% withdrawal · Stirrups, Archery, a Stable and Deer in the city · Ljosalfar (replaces the Horse Archer)*
+*Mounted, tier 3 · 150 hammers · HP 50, attack 66, defense 48, 3 moves, speed 8, 25% withdrawal · Stirrups, Archery, a Stable and Deer in the city · Ljosalfar (replaces the Horse Archer)*
 
-**What it does.** The elven horse archer rides deer instead of horses; otherwise it is the Horse Archer (attack 66, defense 48, 3 moves, a charge and shots, first strike, 25% withdrawal, a defensive strike), with the Elven race (+10% attack in forest, double moves in forest, -25% cold resistance). It upgrades to the Knight.
+**What it does.** The elven horse archer rides deer instead of horses; otherwise it is the Horse Archer (attack 66, defense 48, 3 moves, a charge and shots, speed 8, 25% withdrawal), with the Elven race (+10% attack in forest, double moves in forest, -25% cold resistance). It upgrades to the Knight.
 
 **Playing it well.** As the Horse Archer, in forests: elven lands are wooded, and double moves there make the Fyrdwell the fastest unit on its own ground. Secure Deer early; without it the Ljosalfar have no horse archer at all.
 
 **AI: Valued.** As the Horse Archer (`role_ok` Defense and Attack/CityAttack, Attack power 1225), in the cities that have Deer and a Stable (`production::enabler_building` checks the resource before building the Stable). Research values Stirrups by it (`research::military_value`) and as a unique unit (`civs::unique_unit_tech_value`). It fights as an army unit; forest movement is used only as far as the rules' path finder uses it.
 
 ### Horse Archer (`UNIT_HORSE_ARCHER`)
-*Mounted, tier 3 · 150 hammers · HP 50, attack 66, defense 48, 3 moves, 1 first strike, immune to first strikes, 25% withdrawal · Stirrups, Archery, a Stable and Horse or Nightmare · 14 civilizations (the Malakim, Kuriotates, Ljosalfar, Svartalfar have their own; not the Luchuirp, Khazad, Clan of Embers)*
+*Mounted, tier 3 · 150 hammers · HP 50, attack 66, defense 48, 3 moves, speed 8, 25% withdrawal · Stirrups, Archery, a Stable and Horse or Nightmare · 14 civilizations (the Malakim, Kuriotates, Ljosalfar, Svartalfar have their own; not the Luchuirp, Khazad, Clan of Embers)*
 
-**What it does.** The middle game's mobile attacker: attack 66, defense 48, 3 moves; it charges from the front row (+50% where flanking works) and shoots from the middle (2) and the rear (1), with a first strike (+2 speed; its immunity to first strikes does nothing in a battle), 25% withdrawal and a defensive strike (20% for 10%). It cannot fortify. Horsemen and Archers upgrade into it, and it upgrades to the Knight.
+**What it does.** The middle game's mobile attacker: attack 66, defense 48, 3 moves; it charges from the front row (+50% where flanking works) and shoots from the middle (2) and the rear (1), with speed 8, 25% withdrawal. It cannot fortify. Horsemen and Archers upgrade into it, and it upgrades to the Knight.
 
 **Playing it well.** The flexible core of a classical army: picks off units in the open, raids improvements, catches invaders anywhere in your land in a turn, and shoots from a squad's back rows when a city's guards hold the front. Pair it with Axemen or Champions to hold the plot it ends on, since it cannot fortify.
 
-**AI: Valued.** The best Attack-role pick per hammer of its time: power 1225 for 150 hammers (`best_unit` counts its two extra moves, the first strike and the withdrawal), and even in war's CityAttack role (726) it edges out the Champion (600 for 120) by its first strike. The Stable comes through `production::enabler_building`. It fights as an army unit (`military::army`, `campaign.rs`); its withdrawal and shots are played by the battle forecasts its attacks are decided on. Where a city has a Stable, the Defense role can make it a garrison (528, under an Archer's 687 but above a Warrior's 375), and `production::type_city_defense` does not know it cannot fortify there.
+**AI: Valued.** The best Attack-role pick per hammer of its time: power 1225 for 150 hammers (`best_unit` counts its two extra moves, the speed and the withdrawal), and even in war's CityAttack role (726) it edges out the Champion (600 for 120) by its speed. The Stable comes through `production::enabler_building`. It fights as an army unit (`military::army`, `campaign.rs`); its withdrawal and shots are played by the battle forecasts its attacks are decided on. Where a city has a Stable, the Defense role can make it a garrison (528, under an Archer's 687 but above a Warrior's 375), and `production::type_city_defense` does not know it cannot fortify there.
 
 ### Horseman (`UNIT_HORSEMAN`)
-*Mounted, tier 2 · 60 hammers · HP 50, attack 44, defense 32, 3 moves, 1 first strike, 25% withdrawal, +40% against archery units · Horseback Riding, a Stable and Horse or Nightmare · every civilization but the Luchuirp, Khazad (Boar Rider), Kuriotates (Centaur) and Clan of Embers (Wolf Rider)*
+*Mounted, tier 2 · 60 hammers · HP 50, attack 44, defense 32, 3 moves, speed 8, 25% withdrawal, +40% against archery units · Horseback Riding, a Stable and Horse or Nightmare · every civilization but the Luchuirp, Khazad (Boar Rider), Kuriotates (Centaur) and Clan of Embers (Wolf Rider)*
 
-**What it does.** The first mounted unit: attack 44, defense 32, evasion 15 and speed 6 on 50 HP; it charges from the front row (where flanking works, at any enemy on the field for 50% more damage) and deals 50% more damage to arcane, disciple and siege units; 3 moves, a first strike, 25% withdrawal and +40% against archers, but it cannot fortify. Scouts and Goblins upgrade into it; it upgrades to the Horse Archer or the Chariot.
+**What it does.** The first mounted unit: attack 44, defense 32, evasion 15 and speed 6 on 50 HP; it charges from the front row (where flanking works, at any enemy on the field for 50% more damage) and deals 50% more damage to arcane, disciple and siege units; 3 moves, speed 8, 25% withdrawal and +40% against archers, but it cannot fortify. Scouts and Goblins upgrade into it; it upgrades to the Horse Archer or the Chariot.
 
 **Playing it well.** Early mobility: kill barbarian archers in the open, escort settlers, raid and grab workers in a war, and react to invaders anywhere in the empire. In a city its charge is a plain strike (no flanking there), so leave sieges to Axemen and catapults; upgrade to Horse Archers at Stirrups.
 
-**AI: Valued.** Attack power 816 for 60 hammers (`best_unit`: the moves, first strike and withdrawal) makes it the AI's favourite peacetime army unit before Stirrups: it outscores the Axeman (400) in every Attack step, and the Stable is built for it once it is a third stronger than the city's best attacker by that power (816 against a Warrior's 300 or an Axeman's 400, `production::enabler_building`). In war's CityAttack role it edges the Axeman (484 against 440). It fights as an army unit, hunting barbarians and animals near our land (`military::hunt`), and upgrades to the Horse Archer by attack power (`units::upkeep`).
+**AI: Valued.** Attack power 816 for 60 hammers (`best_unit`: the moves, speed and withdrawal) makes it the AI's favourite peacetime army unit before Stirrups: it outscores the Axeman (400) in every Attack step, and the Stable is built for it once it is a third stronger than the city's best attacker by that power (816 against a Warrior's 300 or an Axeman's 400, `production::enabler_building`). In war's CityAttack role it edges the Axeman (484 against 440). It fights as an army unit, hunting barbarians and animals near our land (`military::hunt`), and upgrades to the Horse Archer by attack power (`units::upkeep`).
 
 ### Knight (`UNIT_KNIGHT`)
 *Mounted, tier 4 · 240 hammers · HP 50, attack 121, defense 56, 3 moves, 35% withdrawal · Warhorses, a Stable and Horse or Nightmare · national unit (4) · 13 civilizations (the Doviello, Kuriotates, Luchuirp, Khazad, Infernal and Lanun have their own; the Mercurians and the Clan of Embers none)*
@@ -743,7 +743,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Valued.** Attack power 2132 for 240 hammers (`best_unit`), among the best of most civilizations' rosters, so the four at the normal cost come quickly once a Stable stands (`production::enabler_building` reads its `PrereqBuilding`), and Horse Archers upgrade into it by attack power (`units::upkeep`). It fights as an army unit (`military::army`, `campaign.rs`). Research values Warhorses for it as a specialist where horses and a Stable would let a city field it, more with Horse Archers to upgrade (`research::unlocks`, since 2026-12-19).
 
 ### Nyxkin (`UNIT_NYXKIN`)
-*Mounted, tier 3 · 150 hammers · HP 50, attack 66, defense 48, 3 moves, 1 first strike, immune to first strikes, 25% withdrawal · Stirrups, Archery and a Stable, no resource · Svartalfar (replaces the Horse Archer)*
+*Mounted, tier 3 · 150 hammers · HP 50, attack 66, defense 48, 3 moves, speed 8, 25% withdrawal · Stirrups, Archery and a Stable, no resource · Svartalfar (replaces the Horse Archer)*
 
 **What it does.** The Svartalfar horse archer: the Horse Archer's numbers without the horse requirement, with the Elven race (+10% attack and double moves in forest). It upgrades to the Knight.
 
@@ -770,9 +770,9 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Incidental.** It passes Defense and Attack (`role_ok`: its `UnitAIs` hold `UNITAI_ATTACK`), but its Defense power (640 for 180 hammers) loses to the Archer and Longbowman per hammer and its Attack power (660) to every horse unit, so it is trained only as a garrison where no Archery Range stands. As a garrison (its default AI) it casts Hope at the end of the turn in a city that lacks the building (`magic::turn_value`: a quarter of the building's value), and it stays as long as the garrison holds. Bodyguard is not valued, and the civic choice (`empire::civic_value`) does not count the guards that would leave.
 
 ### Shadowrider (`UNIT_SHADOWRIDER`)
-*Mounted, tier 4 · 240 hammers · HP 50, attack 99 +20 poison, defense 72, 3 moves, 35% withdrawal, immune to defensive strikes · Warhorses, the Council of Esus in the city and as state religion, Horse or Nightmare · national unit (4) · every civilization · leaves if Esus is dropped*
+*Mounted, tier 4 · 240 hammers · HP 50, attack 99 +20 poison, defense 72, 3 moves, 35% withdrawal · Warhorses, the Council of Esus in the city and as state religion, Horse or Nightmare · national unit (4) · every civilization · leaves if Esus is dropped*
 
-**What it does.** The Council of Esus's knight: attack 99 plus 20 poison, defense 72, 3 moves, 35% withdrawal, immunity to defensive strikes, the full weapon range, Ambush (docs/ENGAGEMENTS.md, "Ambush": when its squad attacks outside a city, two enemy units swap places), and +10 attack and defense for each Shadow mana its owner has (affinity). Nightwatch upgrade into it.
+**What it does.** The Council of Esus's knight: attack 99 plus 20 poison, defense 72, 3 moves, 35% withdrawal, the full weapon range, Ambush (docs/ENGAGEMENTS.md, "Ambush": when its squad attacks outside a city, two enemy units swap places), and +10 attack and defense for each Shadow mana its owner has (affinity). Nightwatch upgrade into it.
 
 **Playing it well.** Put one in each attacking squad: one ambusher is enough, and the swap may put an archer or a mage in front. Best against a careful formation in the open. Stack Shadow mana for its affinity.
 
@@ -799,7 +799,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 ### Wolf Rider (`UNIT_WOLF_RIDER`)
 *Mounted, tier 2 · 60 hammers · HP 50, attack 44, defense 32, 3 moves, 10% withdrawal, +40% against archery units · Horseback Riding, no building or resource · Clan of Embers and the barbarians (replaces the Horseman)*
 
-**What it does.** A goblin on a wolf: the Horseman's sheet (attack 44, defense 32) less the goblin race's 20%, its charge, 3 moves, +40% against archers, but only 10% withdrawal and no first strike. It needs no Stable (the Clan has none). A Goblin that kills a Wolf or Wolf Pack turns into one. It upgrades to the Chariot.
+**What it does.** A goblin on a wolf: the Horseman's sheet (attack 44, defense 32) less the goblin race's 20%, its charge, 3 moves, +40% against archers, but only 10% withdrawal and speed 6. It needs no Stable (the Clan has none). A Goblin that kills a Wolf or Wolf Pack turns into one. It upgrades to the Chariot.
 
 **Playing it well.** The Clan's fast raiders: steal workers, raid, and take cities left with weak defenders. Its low withdrawal makes it a poor siege softener, so use it for speed rather than attack, and turn Goblins into it by sending them against wolves early.
 
@@ -808,16 +808,16 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 ## Recon
 
 ### Assassin (`UNIT_ASSASSIN`)
-*Recon, tier 3 · 120 hammers · HP 30, attack 60 +10 poison, defense 18, 2 moves, 1 first strike, immune to first strikes and defensive strikes, -50% city attack and defense · Poisons and a Hunting Lodge · every civilization but the Elohim, Sidar, Amurites, Balseraphs and Clan of Embers (who have their own)*
+*Recon, tier 3 · 120 hammers · HP 30, attack 60 +10 poison, defense 18, 2 moves, speed 9, -50% city attack and defense · Poisons and a Hunting Lodge · every civilization but the Elohim, Sidar, Amurites, Balseraphs and Clan of Embers (who have their own)*
 
-**What it does.** A back-line killer: in a battle it stabs from the middle row (2 stabs; 1 from the front or the rear) at any enemy on the field, the arcane and disciple units first, with 50% more damage to them and to archers and siege units (50% less to melee), at speed 7 and evasion 20 on 30 HP; it starts with Marksman (+10 accuracy, +20 crit), and has a first strike (+2 speed), immunity to defensive strikes and 2 moves. -50% attack and defense in cities. Illian assassins also have Whiteout (on snow: the assassin becomes invisible, +1 first strike, until it fights or casts). It upgrades to the Shadow or, at level 6, the Marksman.
+**What it does.** A back-line killer: in a battle it stabs from the middle row (2 stabs; 1 from the front or the rear) at any enemy on the field, the arcane and disciple units first, with 50% more damage to them and to archers and siege units (50% less to melee), at speed 7 and evasion 20 on 30 HP; it starts with Marksman (+10 accuracy, +20 crit), and has speed 9 and 2 moves. -50% attack and defense in cities. Illian assassins also have Whiteout (on snow: the assassin becomes invisible, +2 speed, until it fights or casts). It upgrades to the Shadow or, at level 6, the Marksman.
 
 **Playing it well.** Kill the mages, priests, wounded units and siege engines hiding in a stack, before your main army attacks it; it is wasted on a lone strong defender and useless against cities. Keep it moving with the army, out of reach of counterattacks (defense 18), and level it toward the Marksman upgrade.
 
-**AI: Partial.** By its power, production can train it only in Attack steps (`production::role_ok`: its default AI `UNITAI_EXPLORE` keeps it out of the Defense role, and its `UnitAIs` lack `EXPLORE`), with a power of 962 (attack 70 with the poison, the second move, the first strike) that beats a Champion's 600 for the same price but loses to the Horse Archer, and only 385 in war's CityAttack role. The Hunting Lodge comes through `production::enabler_building` when it is a third stronger than the city's best attacker, by the same power (160% of a Champion). It is an army unit (production trains it `UNITAI_ATTACK`); its reach to the casters is the battle's own, which the forecasts its attacks are decided on play, but nothing sends it after casters on purpose. An Illian assassin casts Whiteout at the end of a turn on snow (`magic.rs` values the promotion on the caster, plus the spell's AI weight 50), and the Illians count Poisons and the Hunting Lodge's tech as own content for it (`civs/own.rs`) and keep one Assassin, trained at war and at peace whatever its power in the role (`own::own_caster`).
+**AI: Partial.** By its power, production can train it only in Attack steps (`production::role_ok`: its default AI `UNITAI_EXPLORE` keeps it out of the Defense role, and its `UnitAIs` lack `EXPLORE`), with a power of 962 (attack 70 with the poison, the second move, the speed) that beats a Champion's 600 for the same price but loses to the Horse Archer, and only 385 in war's CityAttack role. The Hunting Lodge comes through `production::enabler_building` when it is a third stronger than the city's best attacker, by the same power (160% of a Champion). It is an army unit (production trains it `UNITAI_ATTACK`); its reach to the casters is the battle's own, which the forecasts its attacks are decided on play, but nothing sends it after casters on purpose. An Illian assassin casts Whiteout at the end of a turn on snow (`magic.rs` values the promotion on the caster, plus the spell's AI weight 50), and the Illians count Poisons and the Hunting Lodge's tech as own content for it (`civs/own.rs`) and keep one Assassin, trained at war and at peace whatever its power in the role (`own::own_caster`).
 
 ### Assassin (`UNIT_LIZARDMAN_ASSASSIN`)
-*Recon, tier 3 · 120 hammers · HP 30, attack 60 +10 poison, defense 18, 2 moves, 1 first strike, -50% city attack and defense · Poisons and a Hunting Lodge · Clan of Embers and the barbarians (replaces the Assassin)*
+*Recon, tier 3 · 120 hammers · HP 30, attack 60 +10 poison, defense 18, 2 moves, speed 9, -50% city attack and defense · Poisons and a Hunting Lodge · Clan of Embers and the barbarians (replaces the Assassin)*
 
 **What it does.** The Clan's assassin: the Assassin (`UNIT_ASSASSIN`) with the Lizardman race (amphibious attacks, double moves and +10% in marsh, 10% poison resistance).
 
@@ -844,7 +844,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Partial.** As the Beastmaster (`UNIT_BEASTMASTER`): trained in Attack steps (power 1750) once `production::enabler_building` builds a Grove, an army unit, no Hawks.
 
 ### Chanter (`UNIT_CHANTER`)
-*Recon, tier 3 · 120 hammers · HP 30, attack 60 +10 poison, defense 18, 2 moves, 1 first strike, immune to first strikes and defensive strikes, -50% city attack and defense · Poisons and a Hunting Lodge · Amurites (replaces the Assassin)*
+*Recon, tier 3 · 120 hammers · HP 30, attack 60 +10 poison, defense 18, 2 moves, speed 9, -50% city attack and defense · Poisons and a Hunting Lodge · Amurites (replaces the Assassin)*
 
 **What it does.** The Amurite assassin: the Assassin's sheet, stabs and Marksman, plus Escape, which teleports it to its capital (the rules keep an AI from casting it at 50 or more damage).
 
@@ -853,7 +853,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Partial.** As the Assassin (`UNIT_ASSASSIN`): Attack steps only (power 962), an army unit, its reach to casters the battle's, not sought. Escape is never cast: it is a Python-only spell `magic.rs` does not model, and FfH's terms give it nothing (`casting::ffh_value`: no term applies and its AI weight is 0).
 
 ### Courtesan (`UNIT_COURTESAN`)
-*Recon, tier 4 · 240 hammers · HP 30, attack 96 +20 poison, defense 42, 2 moves, 1 first strike, immune to first strikes and defensive strikes, -25% city attack and defense · Guilds and the Council of Esus in the city · national unit (4, the Shadow class) · Balseraphs (replaces the Shadow)*
+*Recon, tier 4 · 240 hammers · HP 30, attack 96 +20 poison, defense 42, 2 moves, speed 9, -25% city attack and defense · Guilds and the Council of Esus in the city · national unit (4, the Shadow class) · Balseraphs (replaces the Shadow)*
 
 **What it does.** The Balseraph shadow: Ambush (docs/ENGAGEMENTS.md, "Ambush": when its squad attacks outside a city, two enemy units swap places), attack 96 plus 20 poison with one stab from any row at speed 7, explores rival territory, and 25% of its victories over non-animals produce a slave. As a Council of Esus unit it can Steal equipment where it stands while Esus is its owner's state religion (each item a 21% chance of war).
 
@@ -862,9 +862,9 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Partial.** Attack steps only (`role_ok`; power 1595), which it wins against most units but the Knight class and the Beastmaster, in Esus cities; research does not see it unless Esus is the state religion (`civs::unique_unit_tech_value` counts it only then, and `research::unlocks` prices it as a specialist only for a city that could train it). It is an army unit; Ambush works through the rules, not by choice, and the slaves it takes join the workers (their default AI). Steal (AI weight 50) is cast whenever its rare condition holds, but only if we are at war with the victim or plan it (`casting::unplanned_war`).
 
 ### Devout (`UNIT_DEVOUT`)
-*Recon, tier 3 · 120 hammers · HP 60, attack 50, defense 50, 2 moves, immune to defensive strikes, -50% city attack and defense · Poisons and a Hunting Lodge · Elohim (replaces the Assassin)*
+*Recon, tier 3 · 120 hammers · HP 60, attack 50, defense 50, 2 moves, -50% city attack and defense · Poisons and a Hunting Lodge · Elohim (replaces the Assassin)*
 
-**What it does.** The Elohim's assassin is a pilgrim: attack and defense 50 with the recon rows (2 strikes from the middle, a shot from the front and the rear), without the poison, first strike, stabs or Marksman, but with Channeling I and Life I and the Sanctify spell, and it explores rival territory without open borders. Sanctify removes City Ruins or a Graveyard on its plot (each -1 to the Armageddon counter; a Graveyard also gives an Einherjar) and clears the hell plot counters within one plot. With no SPELL rows, it casts Life I's Mend (heal 68) once as its innate spell as a battle opens (docs/ENGAGEMENTS.md, "Battle spells"). It upgrades to the Shadow or one of four priests (Confessor, Stonewarden, Priest of Leaves, Vicar).
+**What it does.** The Elohim's assassin is a pilgrim: attack and defense 50 with the recon rows (2 strikes from the middle, a shot from the front and the rear), without the poison, stabs or Marksman, but with Channeling I and Life I and the Sanctify spell, and it explores rival territory without open borders. Sanctify removes City Ruins or a Graveyard on its plot (each -1 to the Armageddon counter; a Graveyard also gives an Einherjar) and clears the hell plot counters within one plot. With no SPELL rows, it casts Life I's Mend (heal 68) once as its innate spell as a battle opens (docs/ENGAGEMENTS.md, "Battle spells"). It upgrades to the Shadow or one of four priests (Confessor, Stonewarden, Priest of Leaves, Vicar).
 
 **Playing it well.** The Elohim's tool against the Armageddon counter: send Devouts to the ruins of razed cities and graveyards, even in foreign lands, and sanctify them; clean hell terrain around your cities. As a fighter it is ordinary; keep it for the spell.
 
@@ -880,7 +880,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Partial.** As the Hunter: trained as the explorer (`role_ok` Explore, power 220) or in Attack steps (500), explores one safe step a turn (`units::explore`) and later joins the army. Sever Soul is never cast: the Severed Soul has no attack, so `magic::summon_value` finds no fight for it and FfH's summon term is 0, and Call Form is `allow_ai` off.
 
 ### Dwarven Shadow (`UNIT_DWARVEN_SHADOW`)
-*Recon, tier 4 · 240 hammers · HP 30, attack 96 +20 poison, defense 42, 2 moves, 1 first strike, immune to first strikes and defensive strikes, collateral damage 40 (to 50%), -25% city attack and defense · Guilds and the Council of Esus in the city · national unit (4, the Shadow class) · Luchuirp and Khazad (replaces the Shadow)*
+*Recon, tier 4 · 240 hammers · HP 30, attack 96 +20 poison, defense 42, 2 moves, speed 9, collateral damage 40 (to 50%), -25% city attack and defense · Guilds and the Council of Esus in the city · national unit (4, the Shadow class) · Luchuirp and Khazad (replaces the Shadow)*
 
 **What it does.** The dwarven shadow adds collateral damage to the Shadow: Ambush, explores rival territory, and its stab (one, from any row) splashes the target's neighbours in the enemy squad for half a hit (never below 50% of their HP), with the Dwarven race. Under an Esus state religion it can Steal equipment (21% chance of war per item).
 
@@ -898,9 +898,9 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Valued.** It passes Defense and Attack/CityAttack (`role_ok`: `UNITAI_ATTACK`, `UNITAI_COUNTER`), with 400 as a defender and 500 as an attacker (attack and the second move) for 90 hammers, so it is trained where no Archery Range or better attacker is available; research values it only as a specialist (`research::unlocks`). Woodsman counts only in the battle forecasts its attacks are decided on. Fawns that reach level 4 become Satyrs by `units::upkeep`.
 
 ### Ghost (`UNIT_GHOST`)
-*Recon, tier 3 · 120 hammers · HP 30, attack 60 +10 poison, defense 18, 2 moves, 1 first strike, immune to first strikes and defensive strikes, -50% city attack and defense · Poisons and a Hunting Lodge · Sidar (replaces the Assassin)*
+*Recon, tier 3 · 120 hammers · HP 30, attack 60 +10 poison, defense 18, 2 moves, speed 9, -50% city attack and defense · Poisons and a Hunting Lodge · Sidar (replaces the Assassin)*
 
-**What it does.** The Sidar assassin (the Assassin's sheet and stabs) starts Hidden (invisible, +1 first strike, lost when it fights or casts) with Marksman and Stealth, and Hide makes it invisible again in any turn it has not attacked. It keeps Hide when it upgrades to the Marksman.
+**What it does.** The Sidar assassin (the Assassin's sheet and stabs) starts Hidden (invisible, +2 speed, lost when it fights or casts) with Marksman and Stealth, and Hide makes it invisible again in any turn it has not attacked. It keeps Hide when it upgrades to the Marksman.
 
 **Playing it well.** Approach unseen, stab the casters of a stack, then Hide again next turn; Ghosts are the best assassins for surviving the retaliation. Hide also turns it into a perfect scout.
 
@@ -1006,7 +1006,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Directed.** The explorer the production list asks for (`production::decide`, explorer step: the capital trains one while a fifth of the home landmass is unknown, between turns 5 and 150, one at a time, within 10 turns; `role_ok` Explore, power 170). `units::explore` moves it one safe step a turn toward the plot that reveals most (goody huts count extra) and attacks an adjacent enemy only at 75% odds; with nothing safe in reach it waits in a city, and when the land is known it becomes an army unit. Stepping to plots no seen enemy can reach cut scouts killed from 94 to 82 and trained from 87 to 65 in six 150-turn games (docs/AI.md, round 6). It upgrades to the Hunter or Horseman when gold allows (`units::upkeep`).
 
 ### Shadow (`UNIT_SHADOW`)
-*Recon, tier 4 · 240 hammers · HP 30, attack 96 +20 poison, defense 42, 2 moves, 1 first strike, immune to first strikes and defensive strikes, -25% city attack and defense · Guilds and the Council of Esus in the city · national unit (4) · every civilization but the Luchuirp, Khazad and Balseraphs (who have their own)*
+*Recon, tier 4 · 240 hammers · HP 30, attack 96 +20 poison, defense 42, 2 moves, speed 9, -25% city attack and defense · Guilds and the Council of Esus in the city · national unit (4) · every civilization but the Luchuirp, Khazad and Balseraphs (who have their own)*
 
 **What it does.** The top assassin: Ambush (docs/ENGAGEMENTS.md, "Ambush": when its squad attacks outside a city, two enemy units swap places), attack 96 plus 20 poison with one stab from any row (any enemy, at speed 7), explores rival territory, and under an Esus state religion can Steal equipment (21% chance of war per item). Assassins and the other assassin-class units upgrade into it.
 
@@ -1015,13 +1015,13 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Partial.** Attack steps only (`role_ok`; power 1595), in Esus cities, where it loses to the Knight class and the Beastmaster but beats most else; research values it only as a specialist, by what it adds over the troops we have where a city could field it (`research::unlocks`). It fights as an army unit; its Ambush and reach to the back rows work only through the rules (and the battle forecasts), never as a hunt for casters. Steal (AI weight 50) is cast whenever its rare condition holds, but only if we are at war with the victim or plan it (`casting::unplanned_war`).
 
 ### Taskmaster (`UNIT_TASKMASTER`)
-*Recon, tier 3 · 120 hammers · HP 30, attack 60 +10 poison, defense 18, 2 moves, immune to defensive strikes, -50% city attack and defense · Poisons and a Hunting Lodge · Balseraphs (replaces the Assassin)*
+*Recon, tier 3 · 120 hammers · HP 30, attack 60 +10 poison, defense 18, 2 moves, -50% city attack and defense · Poisons and a Hunting Lodge · Balseraphs (replaces the Assassin)*
 
-**What it does.** The Balseraph assassin (the Assassin's sheet and stabs) trades the first strike and its immunity for slaving: Marksman, and 25% of its victories over non-animal units produce a Slave (a worker at half speed, which Balseraphs can also put in their Freak Show or sell).
+**What it does.** The Balseraph assassin (the Assassin's sheet and stabs) trades 2 speed (7) for slaving: Marksman, and 25% of its victories over non-animal units produce a Slave (a worker at half speed, which Balseraphs can also put in their Freak Show or sell).
 
-**Playing it well.** Stab the casters and archers of a stack and turn the dead into slaves: workers for the Balseraph economy, or bodies for the Freak Show. Without a first strike it acts later than other assassins; attack only at good odds.
+**Playing it well.** Stab the casters and archers of a stack and turn the dead into slaves: workers for the Balseraph economy, or bodies for the Freak Show. At speed 7 it acts later than other assassins later than other assassins; attack only at good odds.
 
-**AI: Partial.** Attack steps only (`role_ok`; power 875 for 120 hammers, below the other assassins for lacking the first strike), an army unit; the slaves it takes arrive with the worker AI and join the workers (`workers::worker`, counted by production as workers). Its reach to casters is the battle's, not sought.
+**AI: Partial.** Attack steps only (`role_ok`; power 962 for 120 hammers, as the other assassins), an army unit; the slaves it takes arrive with the worker AI and join the workers (`workers::worker`, counted by production as workers). Its reach to casters is the battle's, not sought.
 
 ## Siege
 
@@ -1530,7 +1530,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 ## Beasts
 
 ### Acheron the Red Dragon (`UNIT_ACHERON`)
-*Beast, tier 4 · HP 90, attack 190, defense 190, 3 moves, 1 first strike · barbarian only · world unit, one at most*
+*Beast, tier 4 · HP 90, attack 190, defense 190, 3 moves, speed 6 · barbarian only · world unit, one at most*
 
 **Role.** Colossus: juggernaut's rule (docs/PROMOTIONS.md, "Fixed roles").
 
@@ -1554,11 +1554,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 ## Heroes
 
 ### Abashi the Black Dragon (`UNIT_ABASHI`)
-*Hero (beast), tier 4 · 480 hammers · HP 90, attack 210, defense 210, 3 moves, 1 first strike · Religious Law, Fanaticism · Sheaim · world unit · Dragon, Magic Immune, Sentry free*
+*Hero (beast), tier 4 · 480 hammers · HP 90, attack 210, defense 210, 3 moves, speed 6 · Religious Law, Fanaticism · Sheaim · world unit · Dragon, Magic Immune, Sentry free*
 
 **Role.** City-Burner: breacher's rule (docs/PROMOTIONS.md, "Fixed roles").
 
-**What it does.** The Sheaim dragon: attack and defense 210, 90 HP, 3 moves that ignore terrain and impassable plots, a first strike, immune to spells cast on the map and to auras (and half resistant to cold, death, fire and lightning damage), +1 sight, but it cannot fortify. Dragon gives Fear (before a battle it fights in, enemies without fear immunity may sit it out). Two abilities: Breathe Fire summons a Meteor (60 fire attack and defense, flying, a suicide attacker with collateral damage 100 on up to 4 units, to at most 60%, and 15% bombard), and Roar is a fear attack on every enemy unit next to it (resistable; units that fail flee).
+**What it does.** The Sheaim dragon: attack and defense 210, 90 HP, 3 moves that ignore terrain and impassable plots, speed 6, immune to spells cast on the map and to auras (and half resistant to cold, death, fire and lightning damage), +1 sight, but it cannot fortify. Dragon gives Fear (before a battle it fights in, enemies without fear immunity may sit it out). Two abilities: Breathe Fire summons a Meteor (60 fire attack and defense, flying, a suicide attacker with collateral damage 100 on up to 4 units, to at most 60%, and 15% bombard), and Roar is a fear attack on every enemy unit next to it (resistable; units that fail flee).
 
 **Playing it well.** A one-unit army from the late game: breathe fire on a stack or a city before it attacks, then kill the weakened defender; roar to scatter what stands next to it. Spells cast on the map do nothing to it, but battle spells hit it (cold, death, fire and lightning at half damage); strong melee and Dragon Slayers are the main threat. Do not leave it alone on open ground where several attackers can reach it.
 
@@ -1574,26 +1574,26 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Valued.** `units::choose_calling` takes a calling as soon as it can, in the order Axeman, Archer, Horseman, Hunter, Adept (an Axeman instead while its mana gives an Adept no spell worth having). Fighters join the army as attackers and an Adept takes a caster's role.
 
 ### Alazkan the Assassin (`UNIT_ALAZKAN`)
-*Hero (recon), tier 3 · 120 hammers · HP 30, attack 72 +20 poison, defense 24, 2 moves, 1 first strike, -50% city attack and defense · Poisons · Svartalfar · world unit · Black Mirror, Elven, Hero, Ambush, Marksman free*
+*Hero (recon), tier 3 · 120 hammers · HP 30, attack 72 +20 poison, defense 24, 2 moves, speed 9, -50% city attack and defense · Poisons · Svartalfar · world unit · Black Mirror, Elven, Hero, Ambush, Marksman free*
 
 **Role.** Nightblade: reaper's rule (docs/PROMOTIONS.md, "Fixed roles").
 
-**What it does.** The Svartalfar assassin: a fast, poisonous recon hero that is immune to first strikes (which does nothing in a formation battle) and to defensive strikes, has Marksman (+10 accuracy, +20 crit in a battle) and Ambush (docs/ENGAGEMENTS.md, "Ambush": when his squad attacks outside a city, two enemy units swap places). His Black Mirror lets him cast Mirror (not while an enemy is on his plot and not if he is immune to magic): an illusory copy of himself, with his promotions (not the mirror) and damage, that lasts one turn and, as an illusion, cannot kill when attacking. As a Svartalfar recon unit he could also Kidnap great people (`allow_ai` off).
+**What it does.** The Svartalfar assassin: a fast, poisonous recon hero that is has Marksman (+10 accuracy, +20 crit in a battle) and Ambush (docs/ENGAGEMENTS.md, "Ambush": when his squad attacks outside a city, two enemy units swap places). His Black Mirror lets him cast Mirror (not while an enemy is on his plot and not if he is immune to magic): an illusory copy of himself, with his promotions (not the mirror) and damage, that lasts one turn and, as an illusion, cannot kill when attacking. As a Svartalfar recon unit he could also Kidnap great people (`allow_ai` off).
 
 **Playing it well.** An assassin of rival stacks' casters and of lone workers and settlers. Before attacking a stack, cast Mirror: the copy attacks first and wounds the defender, then Alazkan finishes it. Keep him out of cities, where his -50% is crippling.
 
 **AI: Partial.** The hero step trains him (`production::best_unit`, role Hero) and research gets 1500 for Poisons (`civs::unique_unit_tech_value`); he then fights as an army unit. At the end of every turn he casts Mirror by FfH's weight of 50 when he can (`casting::ffh_value`: `magic.rs` sees no effect in it), so a copy stands in his stack through the enemies' turn and vanishes before it could attack; it is never cast before an attack, where it would help (`magic::cast_phases` values it at 0).
 
 ### Arthendain (`UNIT_ARTHENDAIN`)
-*Hero (archery), tier 4 · 180 hammers · HP 40, attack 90, defense 54, 1 move, 1 first strike · Medicine, the Runes of Kilmorph as state religion · every civilization · world unit; leaves a civilization without the religion · Divine, Dwarven, Hero, Immune to Disease, Life II, Medic I-II free*
+*Hero (archery), tier 4 · 180 hammers · HP 40, attack 90, defense 54, 1 move, speed 6 · Medicine, the Runes of Kilmorph as state religion · every civilization · world unit; leaves a civilization without the religion · Divine, Dwarven, Hero, Immune to Disease, Life II, Medic I-II free*
 
 **Role.** Chain-Bolt: harpoonist's rule (docs/PROMOTIONS.md, "Fixed roles").
 
-**What it does.** Kilmorph's healer-archer: attack 90, defense 54, a first strike, a 40% chance of a defensive strike (+20% damage) on units attacking his stack, immune to disease, Medic II for his plot, Life II's Healing Light in a battle (with no SPELL rows he casts it once as his innate spell as the battle opens: heal 80 on the most hurt ally and part of it on the other hurt allies in that row (docs/ENGAGEMENTS.md, "Battle spells")), and two map spells: Cure Disease (his plot) and Destroy Undead (30 holy damage on every undead unit within 1, no limit; an AI casts it only on undead of a team it is at war with).
+**What it does.** Kilmorph's healer-archer: attack 90, defense 54, speed 6, immune to disease, Medic II for his plot, Life II's Healing Light in a battle (with no SPELL rows he casts it once as his innate spell as the battle opens: heal 80 on the most hurt ally and part of it on the other hurt allies in that row (docs/ENGAGEMENTS.md, "Battle spells")), and two map spells: Cure Disease (his plot) and Destroy Undead (30 holy damage on every undead unit within 1, no limit; an AI casts it only on undead of a team it is at war with).
 
-**Playing it well.** The anchor of a Kilmorph defense and the counter to undead armies (Calabim skeletons, Sheaim and Ashen Veil necromancy): stand him on a hill with the army, let the defensive strikes and his first strike punish attackers, and burn undead stacks next to him.
+**Playing it well.** The anchor of a Kilmorph defense and the counter to undead armies (Calabim skeletons, Sheaim and Ashen Veil necromancy): stand him on a hill with the army and burn undead stacks next to him.
 
-**AI: Valued.** The hero step trains him once the Runes are the state religion and Medicine is known, and he fights as an army unit. Destroy Undead is one of the Python spells `magic.rs` models (`Py::DestroyUndead`), cast before strikes and at the end of the turn on undead enemies within 1; Cure Disease when his plot holds a diseased unit. The defensive strike is not counted in his power.
+**AI: Valued.** The hero step trains him once the Runes are the state religion and Medicine is known, and he fights as an army unit. Destroy Undead is one of the Python spells `magic.rs` models (`Py::DestroyUndead`), cast before strikes and at the end of the turn on undead enemies within 1; Cure Disease when his plot holds a diseased unit.
 
 ### Auric Ascended (`UNIT_AURIC_ASCENDED`)
 *Hero (avatar), tier 4 · not trainable · HP 60, attack 300 +300 cold, defense 300, 3 moves, flying · the Illians' Ascension ritual · world unit · Avatar, Flying, Sentry I-II free*
@@ -1700,22 +1700,22 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Directed.** The hero step trains him; `civs/bannor.rs` casts Recruit at the start of our turn in the first city of ours giving two or more recruits, or as many as our best (`magic::recruit_value`; FfH's terms gave it nothing and none of 20 Donals recruited), so every Donal recruits once (9 of 9 on the census seeds, docs/AI.md). Afterwards he is an army unit; regaining Recruit through kills is incidental (nothing hunts demons for it), and Hope is valued as a city spell when he stands in a city.
 
 ### Drifa the White Dragon (`UNIT_DRIFA`)
-*Hero (beast), tier 4 · not trainable · HP 90, attack 140 +70 cold, defense 140, 3 moves, 1 first strike · the Illians' Stir from Slumber ritual · world unit · Dragon, Immune to Cold, Magic Immune, Sentry, Vulnerable to Fire free*
+*Hero (beast), tier 4 · not trainable · HP 90, attack 140 +70 cold, defense 140, 3 moves, speed 6 · the Illians' Stir from Slumber ritual · world unit · Dragon, Immune to Cold, Magic Immune, Sentry, Vulnerable to Fire free*
 
 **Role.** City-Burner: breacher's rule (docs/PROMOTIONS.md, "Fixed roles").
 
-**What it does.** The Illians' dragon, woken by Stir from Slumber (Fanaticism, 600 hammers): attack 140 +70 cold, the dragons' movement, first strike, fear and magic immunity, +10% on tundra and +50% on snow, immune to cold; Vulnerable to Fire cancels the 50% fire resistance of Magic Immune, so fire does normal damage. Breathe Fire and Roar as the other dragons.
+**What it does.** The Illians' dragon, woken by Stir from Slumber (Fanaticism, 600 hammers): attack 140 +70 cold, the dragons' movement, fear and magic immunity, +10% on tundra and +50% on snow, immune to cold; Vulnerable to Fire cancels the 50% fire resistance of Magic Immune, so fire does normal damage. Breathe Fire and Roar as the other dragons.
 
 **Playing it well.** An Illian spearhead in their snowy lands.
 
 **AI: Valued.** The Illians build Stir from Slumber in their most productive city as soon as the rules allow (`civs/illians.rs`), a Tolerant leader in a captured Illian city (`captured_ritual`); the dragon is then an army unit (`UNITAI_HERO`). Breathe Fire and Roar as for Abashi.
 
 ### Eurabatres the Gold Dragon (`UNIT_EURABATRES`)
-*Hero (beast), tier 4 · 480 hammers · HP 90, attack 230, defense 230, 3 moves, 1 first strike · Religious Law, Fanaticism · Kuriotates · world unit · Dragon, Magic Immune, Sentry free*
+*Hero (beast), tier 4 · 480 hammers · HP 90, attack 230, defense 230, 3 moves, speed 6 · Religious Law, Fanaticism · Kuriotates · world unit · Dragon, Magic Immune, Sentry free*
 
 **Role.** City-Burner: breacher's rule (docs/PROMOTIONS.md, "Fixed roles").
 
-**What it does.** The strongest dragon, attack and defense 230, with the dragons' movement, first strike, fear and magic immunity, Breathe Fire and Roar.
+**What it does.** The strongest dragon, attack and defense 230, with the dragons' movement, fear and magic immunity, Breathe Fire and Roar.
 
 **Playing it well.** As Abashi: the Kuriotates' late-game hammer; let him take the hardest defender and breathe fire on stacks.
 
@@ -1740,15 +1740,15 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Partial.** The hero step trains him once Esus is the state religion, in a city with the religion even outside the four that take empire orders (`governor::place_empire_orders`); with his caster's sheet (attack 50) and `UNITAI_HERO` he is an army unit, not a caster (`units::role_of`), so he fights and travels with stacks. His spheres are chosen by the spells they open and cast by `magic.rs`; the AI does not count that his summons cannot kill (`magic::summon_fight`). Impersonate Leader is refused to AIs, and his rival-territory movement is not used.
 
 ### Gilden Silveric (`UNIT_GILDEN`)
-*Hero (archery), tier 2 · 120 hammers · HP 40, attack 50, defense 36, 1 move, 1 first strike, +25% city defense · Archery · Ljosalfar · world unit · Dexterous, Elven, Hero free*
+*Hero (archery), tier 2 · 120 hammers · HP 40, attack 50, defense 36, 1 move, speed 6, +25% city defense · Archery · Ljosalfar · world unit · Dexterous, Elven, Hero free*
 
 **Role.** Master Archer: marksman's rule (docs/PROMOTIONS.md, "Fixed roles").
 
-**What it does.** The Ljosalfar's early hero: an archer of attack 50 and defense 36 (Dexterous adds to it), a first strike (+2 speed in a battle), +25% in cities and on hills, a 30% chance of a defensive strike (+15% damage) on attackers of his stack, and the elves' double moves in forests and +10% attack there.
+**What it does.** The Ljosalfar's early hero: an archer of attack 50 and defense 36 (Dexterous adds to it), speed 6, +25% in cities and on hills, and the elves' double moves in forests and +10% attack there.
 
 **Playing it well.** One of the earliest heroes: hold the capital or a border hill fort with him against early rushes, then take him on offensives in forest country, where he moves and fights best.
 
-**AI: Partial.** The hero step trains him (role Hero, scored by attack power: 750, from attack 50, the first strike and an `ai_weight` of 200) and research gets 1500 for Archery (`civs::unique_unit_tech_value`); trained as `UNITAI_HERO` he is a field army unit (`military::army`), although his data (`CITY_DEFENSE`, `CITY_COUNTER`, +25% city defense) makes him a defender. He garrisons only when he happens to stand in an undefended city of ours or defends a city in peril with the stack.
+**AI: Partial.** The hero step trains him (role Hero, scored by attack power: 750, from attack 50, the speed and an `ai_weight` of 200) and research gets 1500 for Archery (`civs::unique_unit_tech_value`); trained as `UNITAI_HERO` he is a field army unit (`military::army`), although his data (`CITY_DEFENSE`, `CITY_COUNTER`, +25% city defense) makes him a defender. He garrisons only when he happens to stand in an undefended city of ours or defends a city in peril with the stack.
 
 ### Govannon (`UNIT_GOVANNON`)
 *Hero (arcane), tier 4 · 480 hammers · HP 35, attack 50, defense 25, 1 move, work rate 400 · Arcane Lore · Amurites · world unit · Channeling I-III, Hero free*
@@ -1802,15 +1802,15 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Not an AI choice.** The rules create him (`ffh/events.rs`). He is an army unit (`UNITAI_HERO`) with no care for his traits. Ritual: Hyborem's Whisper is started once Way of the Wicked is known and three Ashen Veil cities qualify (`world_rituals::civ_gate`), the spell takes effect without him, and the event's city is chosen by `events::choose`.
 
 ### Kithra Kyriel (`UNIT_KITHRA`)
-*Hero (mounted), tier 3 · 180 hammers · HP 50, attack 88, defense 64, 3 moves, 1 first strike, 35% withdrawal · Feral Bond, the Fellowship of Leaves as state religion · every civilization · world unit; leaves a civilization without the religion · Elven, Hero free*
+*Hero (mounted), tier 3 · 180 hammers · HP 50, attack 88, defense 64, 3 moves, speed 8, 35% withdrawal · Feral Bond, the Fellowship of Leaves as state religion · every civilization · world unit; leaves a civilization without the religion · Elven, Hero free*
 
 **Role.** Forest Lancer: duelist's rule (docs/PROMOTIONS.md, "Fixed roles").
 
-**What it does.** The Fellowship's mounted hero (melee: he charges and strikes, and does not shoot): attack 88, defense 64, 3 moves, a first strike, immune to first strikes (which does nothing in a formation battle), a 35% withdrawal chance, sees stealthy units, the elves' forest movement, no fortifying.
+**What it does.** The Fellowship's mounted hero (melee: he charges and strikes, and does not shoot): attack 88, defense 64, 3 moves, speed 8, a 35% withdrawal chance, sees stealthy units, the elves' forest movement, no fortifying.
 
 **Playing it well.** A fast striker and hunter of hidden units (assassins, shadows); pick off wounded stragglers and withdraw.
 
-**AI: Valued.** The hero step trains him once the Fellowship is the state religion, scored with moves, first strike and withdrawal; he fights as an army unit. His stealth detection and elven movement are not used on purpose.
+**AI: Valued.** The hero step trains him once the Fellowship is the state religion, scored with moves, speed and withdrawal; he fights as an army unit. His stealth detection and elven movement are not used on purpose.
 
 ### Loki (`UNIT_LOKI`)
 *Hero, tier 1 · 180 hammers · HP 60, attack 20, defense 20, 2 moves, defends only, 100% defensive withdrawal · no tech · Balseraphs · world unit · Channeling I-II, Chaos I, Magic Immune, Mind I free*
@@ -1848,7 +1848,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 
 **Role.** Raider Lord: reaper's rule (docs/PROMOTIONS.md, "Fixed roles").
 
-**What it does.** The Hippus warlord: attack 121, defense 88, 4 moves, a 50% withdrawal chance, Commando (uses enemy roads, a chance of a first strike), Courage, no fortifying, bronze to mithril weapons. Hire Units (in our cities: an event to hire units, `allow_ai` off).
+**What it does.** The Hippus warlord: attack 121, defense 88, 4 moves, a 50% withdrawal chance, Commando (uses enemy roads, a chance of speed 6), Courage, no fortifying, bronze to mithril weapons. Hire Units (in our cities: an event to hire units, `allow_ai` off).
 
 **Playing it well.** The best raider of his time: strike deep, withdraw from bad odds, and finish wounded stacks. Hire mercenaries at the front when the war needs numbers fast.
 
@@ -1914,7 +1914,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 
 **Role.** Ghost Blade: witch hunter's rule (docs/PROMOTIONS.md, "Fixed roles").
 
-**What it does.** The Sidar ghost-hero: invisible (Hidden: other teams cannot see him, and +1 first strike, until he fights or casts), Marksman (+10 accuracy, +20 crit in a battle), immune to defensive strikes, +50% against melee, better results from villages, and the Nether Blade (+80% against heroes, +20 death attack and defense). Hide makes him invisible again (`allow_ai` off).
+**What it does.** The Sidar ghost-hero: invisible (Hidden: other teams cannot see him, and +2 speed, until he fights or casts), Marksman (+10 accuracy, +20 crit in a battle), +50% against melee, better results from villages, and the Nether Blade (+80% against heroes, +20 death attack and defense). Hide makes him invisible again (`allow_ai` off).
 
 **Playing it well.** A hero-killer and assassin: walk unseen to an enemy hero or a valuable weak unit, strike, then hide again next turn.
 
@@ -1967,7 +1967,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 
 **Role.** Siegebreaker: breacher's rule (docs/PROMOTIONS.md, "Fixed roles").
 
-**What it does.** The Malakim's siege hero: attack 120, defense 72, ignoring the defense of city buildings (`ignore_building_defense`, which now matters only to a missile's cover: in a formation battle a city's walls grow its guards and give its defenders nothing, docs/SIEGES.md), +25% attack and defense in desert, Nomad (+20% more there and double moves on desert), and a 30% chance of a defensive strike (+25% damage) on units attacking his stack.
+**What it does.** The Malakim's siege hero: attack 120, defense 72, ignoring the defense of city buildings (`ignore_building_defense`, which now matters only to a missile's cover: in a formation battle a city's walls grow its guards and give its defenders nothing, docs/SIEGES.md), +25% attack and defense in desert, Nomad (+20% more there and double moves on desert).
 
 **Playing it well.** A strong back-row shooter for sieges and the field; in the desert he is nearly unbeatable. Against a walled city he fights as any shooter does, so bring siege engines for the guards.
 
@@ -2174,7 +2174,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 ### Fireball (`UNIT_FIREBALL`)
 *Summon, tier 3 · HP 60, attack 0 +40 fire, defense 0, 1 move, flying, collateral 50 (up to 4 units, to 30%), bombards 10% · Fireball (the Arcane Barge's) or Wonder, for one turn*
 
-**What it does.** A flying missile: it ignores terrain, is immune to first strikes, does collateral damage, and dies in the attack (suicide). It cannot capture, and its death causes no war weariness; it can also bombard a city (10%), which destroys it too.
+**What it does.** A flying missile: it ignores terrain, does collateral damage, and dies in the attack (suicide). It cannot capture, and its death causes no war weariness; it can also bombard a city (10%), which destroys it too.
 
 **Playing it well.** Since Fire II's Fireball became a battle spell (2026-11-05), only the Arcane Barge and Wonder make this missile: send the Barge's Fireballs at a coastal city or shore stack right before your real attack.
 
@@ -2228,7 +2228,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 ### Meteor (`UNIT_METEOR`)
 *Summon, tier 4 · HP 60, attack 0 +60 fire, defense 0, 1 move, flying, collateral 100 (up to 4 units, to 60%), bombards 15% · Breathe Fire (a dragon's ability), for one turn*
 
-**What it does.** A dragon's breath: a suicide flying missile (attacking or bombarding destroys it) with 60 fire attack and defense and heavy collateral damage, immune to first strikes, causing no war weariness. Drifa and the other dragons cast it (Acheron, Held, never does).
+**What it does.** A dragon's breath: a suicide flying missile (attacking or bombarding destroys it) with 60 fire attack and defense and heavy collateral damage, causing no war weariness. Drifa and the other dragons cast it (Acheron, Held, never does).
 
 **Playing it well.** A dragon breathes before it attacks: the Meteor's collateral wounds the whole stack the dragon is about to hit.
 
@@ -2464,11 +2464,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 ### Potion of Invisibility (`EQUIPMENT_POTION_OF_INVISIBILITY`)
 *Item · not trainable · carried as the Potion of Invisibility promotion, drunk for Hidden · from nothing in a normal game*
 
-**What it does.** An item (see Athame), single use: drinking it (`SPELL_POTION_OF_INVISIBILITY`) removes the potion and gives the Hidden promotion: invisible to other teams and +1 first strike, until the unit fights or casts. Nothing in a normal game creates one: FFH2's lair and Treasure Chest lists never include it.
+**What it does.** An item (see Athame), single use: drinking it (`SPELL_POTION_OF_INVISIBILITY`) removes the potion and gives the Hidden promotion: invisible to other teams and +2 speed, until the unit fights or casts. Nothing in a normal game creates one: FFH2's lair and Treasure Chest lists never include it.
 
-**Playing it well.** Drink it to slip a unit past a defensive line, to scout a city, or to move a hero to the front unseen; the first strike (+2 speed) also helps its first battle, after which it is gone.
+**Playing it well.** Drink it to slip a unit past a defensive line, to scout a city, or to move a hero to the front unseen; the +2 speed also helps its first battle, after which it is gone.
 
-**AI: Not an AI choice.** An AI gets one only by capturing it (it never explores lairs, A4). Its bearer drinks it at the end of the first turn it holds it, wherever it is, because Hidden is worth its weight and first strike to `units::promotion_value` (`casting::ffh_value`, also `casting::buff_cast`); nothing times it before a move or an attack.
+**AI: Not an AI choice.** An AI gets one only by capturing it (it never explores lairs, A4). Its bearer drinks it at the end of the first turn it holds it, wherever it is, because Hidden is worth its weight and speed to `units::promotion_value` (`casting::ffh_value`, also `casting::buff_cast`); nothing times it before a move or an attack.
 
 ### Potion of Restoration (`EQUIPMENT_POTION_OF_RESTORATION`)
 *Item · not trainable · carried as the Potion of Restoration promotion, drunk to cast again in the same turn · from nothing in a normal game*
@@ -2578,7 +2578,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Not an AI choice.** For the barbarians `units::barbarian` does nothing with it but wander (its attack power is 0, so it neither attacks nor hunts). An AI's captured elephant is upgraded to the War Elephant when the rules allow it and gold suffices (`units::upkeep`, the best upgrade by attack power); before that it waits in a city (`units::play`).
 
 ### Giant Spider (`UNIT_GIANT_SPIDER`)
-*Animal · not trainable · HP 60, attack 40 +10 poison, defense 40, 1 move, 1 first strike, -25% city attack, invisible · native to jungle and forests · 5% chance to spawn a Baby Spider on a win*
+*Animal · not trainable · HP 60, attack 40 +10 poison, defense 40, 1 move, speed 6, -25% city attack, invisible · native to jungle and forests · 5% chance to spawn a Baby Spider on a win*
 
 **Role.** Venomous: skirmisher's rule (docs/PROMOTIONS.md, "Fixed roles").
 
@@ -2664,11 +2664,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Not an AI choice.** As the Bear (see Bear): only the barbarians' cast Create Den.
 
 ### Scorpion (`UNIT_SCORPION`)
-*Animal · not trainable · HP 60, attack 40 +10 poison, defense 40, 1 move, 1 first strike, -25% city attack · native to desert*
+*Animal · not trainable · HP 60, attack 40 +10 poison, defense 40, 1 move, speed 6, -25% city attack · native to desert*
 
 **Role.** Venomous: skirmisher's rule (docs/PROMOTIONS.md, "Fixed roles").
 
-**What it does.** A desert animal with poison and a first strike, harder than its attack of 40 suggests for early units. Lair exploration can call one as the monster or a henchman.
+**What it does.** A desert animal with poison and speed 6, harder than its attack of 40 suggests for early units. Lair exploration can call one as the monster or a henchman.
 
 **Playing it well.** Bring two units or a hunter into the desert early; poison-immune units ignore its extra damage.
 
@@ -2728,7 +2728,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Not an AI choice.** The rules hand them out; the AI plays them as army units (`units::role_of`: `UNITAI_ATTACK`, `military::army`) and upgrades them when gold allows (`units::upkeep`), choosing the upgrade with the highest attack rating (`view::type_attack_power`): the Repentant Angel (190) where allowed, else the Ophanim (173), Seraph (170), Herald (160), Angel of Death (126), Valkyrie (90). It never sacrifices them (Sacrifice is `allow_ai` off), and no Mercurian logic keeps Angels out of fights until they level (`civs/mercurians.rs` handles only their settler).
 
 ### Angel of Death (`UNIT_ANGEL_OF_DEATH`)
-*Recon, tier 4 · upgrade only (min level 4, Guilds), national limit 4 · HP 30, attack 96 +30 holy, defense 36, 2 moves, 1 first strike, immune to first strikes · Invisible, Marksman, Vile Touch · Mercurians*
+*Recon, tier 4 · upgrade only (min level 4, Guilds), national limit 4 · HP 30, attack 96 +30 holy, defense 36, 2 moves, speed 9 · Invisible, Marksman, Vile Touch · Mercurians*
 
 **Role.** Executioner: reaper's rule (docs/PROMOTIONS.md, "Fixed roles").
 
@@ -2736,10 +2736,10 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 
 **Playing it well.** Use it to pick off workers, lone defenders and wounded units deep in enemy land, and to shrink cities before a siege: each win over a defender costs the city a citizen. It is fragile on defense (36, 30 HP), so end turns out of reach or inside stacks.
 
-**AI: Incidental.** It comes only as an Angel's upgrade (`units::upkeep`), chosen by attack rating (126) only when the Repentant Angel, Ophanim, Seraph and Herald are not available. It keeps the Angel's `UNITAI_ATTACK` and fights as an army unit (`military::army`); its invisibility, targeting and population loss are not part of any decision, and its power for the AI counts only its attack rating and first strike.
+**AI: Incidental.** It comes only as an Angel's upgrade (`units::upkeep`), chosen by attack rating (126) only when the Repentant Angel, Ophanim, Seraph and Herald are not available. It keeps the Angel's `UNITAI_ATTACK` and fights as an army unit (`military::army`); its invisibility, targeting and population loss are not part of any decision, and its power for the AI counts only its attack rating and speed.
 
 ### Archer (`UNIT_ARCHER_SCORPION_CLAN`)
-*Archery, tier 2 · not trainable · HP 40, attack 30 +10 poison, defense 30, 1 move, 1 first strike, +25% city and hills defense, defensive strike · Orcish · the Scorpion Clan's archer (barbarian)*
+*Archery, tier 2 · not trainable · HP 40, attack 30 +10 poison, defense 30, 1 move, speed 6, +25% city and hills defense · Orcish · the Scorpion Clan's archer (barbarian)*
 
 **What it does.** The Scorpion Clan (the goblins of the Goblin Forts) version of the Archer, with a point of poison and the Orcish race (+10% attack in jungle, -10% work rate, 25% fire resistance). At the start of the game every Goblin Fort gets one (`ffh/events.rs`, unless No Barbarians); a barbarian Scorpion Goblin can become one (Upgrade Archer, barbarians only, needs Archery); and a player not at war with the barbarians can hire one at a Goblin Fort for 60 gold (Hire Archer).
 
@@ -2848,7 +2848,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Not an AI choice.** A barbarian unit. `cf_add_unit` creates the Samhain units as `UNITAI_ATTACK`, played by `units::barbarian` (see Ars Moriendi). The Illian AI performs Samhain at peace once it has three cities (`civs/illians.rs`, `ritual`).
 
 ### Frostling Archer (`UNIT_FROSTLING_ARCHER`)
-*Archery, tier 2 · not trainable · HP 40, attack 20, defense 24, 1 move, 1 first strike, +25% city defense · Frostling race · barbarian, from Samhain*
+*Archery, tier 2 · not trainable · HP 40, attack 20, defense 24, 1 move, speed 6, +25% city defense · Frostling race · barbarian, from Samhain*
 
 **What it does.** A Frostling archer, one per Samhain wave; lair exploration on snow can call one.
 
@@ -3139,7 +3139,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Not an AI choice.** A barbarian caster, played as the Disciple of Acheron (`units::caster`, FfH's summon terms).
 
 ### Spiderkin (`UNIT_SPIDERKIN`)
-*Recon, tier 4 · not trainable, national limit 4 · HP 60, attack 120 +20 poison, defense 120, 2 moves, 1-3 first strikes, -20% city attack, +50% against animals · a random result of Wonder, for one turn*
+*Recon, tier 4 · not trainable, national limit 4 · HP 60, attack 120 +20 poison, defense 120, 2 moves, speed 8, -20% city attack, +50% against animals · a random result of Wonder, for one turn*
 
 **What it does.** One of the 67 random results of Wonder (a Chaos III spell with three to five results a cast, `spells_b.rs::spell_wonder`): a Spiderkin for one turn. It sits in the Beastmaster's class, but no civilization trains it.
 

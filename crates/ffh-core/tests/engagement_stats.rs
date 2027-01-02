@@ -149,7 +149,7 @@ fn formation_values_by_unit() {
     // An assassin (tier 3): its sheet's evasion, its crit with its free Marksman's (10 + 20), best
     // from the middle, no extra action.
     let assassin = w.unit(p0, "UNIT_ASSASSIN", from);
-    assert_eq!(values(&w.g, assassin), (7, 20, 30, 1, false));
+    assert_eq!(values(&w.g, assassin), (9, 20, 30, 1, false));
     assert_eq!(w.g.unit_engage_actions(assassin), [r(Stab, 1), r(Stab, 2), r(Stab, 1)]);
     // An axeman: two strikes in front; Formation slows it (its speed -1); a hero acts once more
     // from its best row.

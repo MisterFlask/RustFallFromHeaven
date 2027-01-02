@@ -34,8 +34,7 @@
 //     the attacker's hits deal pct); each rule's `units` says whose hits it changes: "all", "large" or "not_river";
 //     the ground's `open`, `marsh` and `crossing` flags too; empty: open ground, no bonus
 //   params: {bolt_pct (the magic bolt's power, ENGAGEMENT_BOLT_PERCENT), splash_pct (a splash on each neighbour, in
-//     percent of the hit on the target, ENGAGEMENT_SPLASH_PERCENT), first_strike_speed (speed a first strike adds,
-//     ENGAGEMENT_FIRST_STRIKE_SPEED), extra_action_tier and extra_actions (a type of that tier or above, and a hero,
+//     percent of the hit on the target, ENGAGEMENT_SPLASH_PERCENT), extra_action_tier and extra_actions (a type of that tier or above, and a hero,
 //     act extra_actions more times in its best row: ENGAGEMENT_EXTRA_ACTION_TIER, ENGAGEMENT_EXTRA_ACTIONS), rounds (the
 //     rules' number of rounds a battle: 1; absent: more than one, as in the dev
 //     fixture)}: the rule values the screens word (absent: the words leave the numbers out; a one-round battle is
@@ -64,13 +63,11 @@
 //      calc (squad bonuses at deployment, already included in accuracy, speed, a_x100 and md_x100), evasion
 //      (taken off a physical hitter's chance to hit it), crit (its crit chance),
 //      anti_flank, withdraw_pct, combat_limit (100: none), splash (collateral damage: its damaging hits splash
-//      the target's neighbours; a known spell's splash is the spell's, `spell` says it), first_strikes}
+//      the target's neighbours; a known spell's splash is the spell's, `spell` says it)}
 //   ActionKind: "Strike" | "Charge" | "Stab" | "Shoot" | "Spell" | "Bombard" | "Heal" | "None"
 //   events, in order:
 //     the opening (round 0, pass 0):
 //       {round: 0, pass: 0, kind: "Afraid", actor (the Fear unit, or null), target}: the target sits out the battle
-//       {round: 0, pass: 0, kind: "DefStrike", actor (a defender, in the line or not), target, hits: [{target, dmg,
-//        miss (true: the strike did no harm)}]}
 //       {round: 0, pass: 0, kind: "Cast", actor, spell (SpellType), hits: [{target, dmg}]}: a charm or a hex cast as
 //        the battle opens
 //       {round: 0, pass: 0, kind: "Building", building (BuildingType), hits: [{target, dmg}]}: the defended city's
@@ -426,10 +423,6 @@ export function specials(f, ground, params = null) {
   if (f.withdraw_pct) notes.push(`Withdrawal ${f.withdraw_pct}%: a blow that would kill it is instead escaped ${f.withdraw_pct}% of the time, and it leaves the battle.`);
   if (f.combat_limit !== undefined && f.combat_limit !== null && f.combat_limit < 100) notes.push(`Never takes a target below ${100 - f.combat_limit}% of its HP.`);
   if (f.splash) notes.push(`Collateral damage: its hits splash the units beside, in front of and behind the target for ${splash !== null ? splashText(splash) : "part of the damage"}.`);
-  if (f.first_strikes) {
-    const fs = num("first_strike_speed");
-    notes.push(`First strike${f.first_strikes > 1 ? "s" : ""}: ${fs !== null ? `+${fs * f.first_strikes} speed` : `it acts sooner (its speed counts ${f.first_strikes > 1 ? "them" : "it"})`}.`);
-  }
   if (f.bonus_action) {
     const tier = num("extra_action_tier");
     const more = num("extra_actions");
@@ -966,13 +959,6 @@ export function logLines(log) {
       parts.push(who(e.target), t(" is afraid"));
       if (e.actor !== null && e.actor !== undefined) parts.push(t(" of "), who(e.actor));
       parts.push(t(" and sits out the battle."));
-      out.push({ i, parts, speed: null });
-      return;
-    }
-    if (e.kind === "DefStrike") {
-      const h = e.hits?.[0];
-      parts.push(who(e.actor), t(" strikes the arriving "), who(e.target));
-      parts.push(...(h?.miss || !h?.dmg ? [t(", to no effect", "dim")] : [t(" "), t(dmgText(h.dmg), "bt-n")]), t("."));
       out.push({ i, parts, speed: null });
       return;
     }

@@ -117,8 +117,6 @@ pub struct PromotionInfo {
     pub cargo_change: i32,
     pub collateral_damage_change: i32,
     pub bombard_rate_change: i32,
-    pub first_strikes_change: i32,
-    pub chance_first_strikes_change: i32,
     pub enemy_heal_change: i32,
     pub neutral_heal_change: i32,
     pub friendly_heal_change: i32,
@@ -145,7 +143,6 @@ pub struct PromotionInfo {
     pub enemy_route: bool,
     pub always_heal: bool,
     pub hills_double_move: bool,
-    pub immune_to_first_strikes: bool,
     /// C++ `getTerrainAttackPercent(i)` (`<TerrainAttacks>`).
     pub terrain_attack_percent: IdxVec<TerrainType, i32>,
     /// C++ `getTerrainDefensePercent(i)` (`<TerrainDefenses>`).
@@ -178,7 +175,6 @@ pub struct PromotionInfo {
     pub ignore_building_defense: bool,
     pub immortal: bool,
     pub immune_to_capture: bool,
-    pub immune_to_defensive_strike: bool,
     pub immune_to_fear: bool,
     pub immune_to_magic: bool,
     pub invisible: bool,
@@ -197,7 +193,7 @@ pub struct PromotionInfo {
     pub water_walking: bool,
     /// This game's (docs/CARDS.md, False Colours): the unit may attack units of a civ its team
     /// is at peace with, without a declaration; the war follows at the battle, whose defenders
-    /// get no defensive strikes and no fortification.
+    /// get no fortification.
     pub false_colours: bool,
     /// This game's (docs/ENGAGEMENTS.md, "Ambush"): when its unit's squad attacks
     /// outside a city, two enemy units swap places.
@@ -248,8 +244,6 @@ pub struct PromotionInfo {
     pub spell_damage_modify: i32,
     pub combat_percent_global_counter: i32,
     pub combat_percent_in_borders: i32,
-    pub defensive_strike_chance: i32,
-    pub defensive_strike_damage: i32,
     pub expire_chance: i32,
     /// C++ `getFreeXPPerTurn()`.
     pub free_xp_per_turn: i32,
@@ -344,7 +338,6 @@ pub fn read_promotion(rd: &Rd) -> PromotionInfo {
         enemy_route: rd.bool("enemy_route"),
         always_heal: rd.bool("always_heal"),
         hills_double_move: rd.bool("hills_double_move"),
-        immune_to_first_strikes: rd.bool("immune_to_first_strikes"),
         visibility_change: rd.int("visibility_change"),
         moves_change: rd.int("moves_change"),
         move_discount_change: rd.int("move_discount_change"),
@@ -355,8 +348,6 @@ pub fn read_promotion(rd: &Rd) -> PromotionInfo {
         cargo_change: rd.int("cargo_change"),
         collateral_damage_change: rd.int("collateral_damage_change"),
         bombard_rate_change: rd.int("bombard_rate_change"),
-        first_strikes_change: rd.int("first_strikes_change"),
-        chance_first_strikes_change: rd.int("chance_first_strikes_change"),
         enemy_heal_change: rd.int("enemy_heal_change"),
         neutral_heal_change: rd.int("neutral_heal_change"),
         friendly_heal_change: rd.int("friendly_heal_change"),
@@ -393,7 +384,6 @@ pub fn read_promotion(rd: &Rd) -> PromotionInfo {
         ignore_building_defense: rd.bool("ignore_building_defense"),
         immortal: rd.bool("immortal"),
         immune_to_capture: rd.bool("immune_to_capture"),
-        immune_to_defensive_strike: rd.bool("immune_to_defensive_strike"),
         immune_to_fear: rd.bool("immune_to_fear"),
         immune_to_magic: rd.bool("immune_to_magic"),
         invisible: rd.bool("invisible"),
@@ -436,8 +426,6 @@ pub fn read_promotion(rd: &Rd) -> PromotionInfo {
         spell_damage_modify: rd.int("spell_damage_modify"),
         combat_percent_global_counter: rd.int("combat_percent_global_counter"),
         combat_percent_in_borders: rd.int("combat_percent_in_borders"),
-        defensive_strike_chance: rd.int("defensive_strike_chance"),
-        defensive_strike_damage: rd.int("defensive_strike_damage"),
         expire_chance: rd.int("expire_chance"),
         free_xp_per_turn: rd.int("free_xp_per_turn"),
         free_xp_from_combat: rd.int("free_xp_from_combat"),
@@ -626,7 +614,6 @@ pub struct UnitInfo {
     pub found_outpost: bool,
     pub golden_age: bool,
     pub invisible: bool,
-    pub first_strike_immune: bool,
     pub no_defensive_bonus: bool,
     pub ignore_building_defense: bool,
     pub can_move_impassable: bool,
@@ -732,8 +719,6 @@ pub struct UnitInfo {
     pub xp_value_attack: i32,
     /// C++ `getXPValueDefense()`.
     pub xp_value_defense: i32,
-    pub first_strikes: i32,
-    pub chance_first_strikes: i32,
     pub interception_probability: i32,
     pub evasion_probability: i32,
     /// C++ `getWithdrawalProbability()` (`<iWithdrawalProb>`).
@@ -804,14 +789,11 @@ pub struct UnitInfo {
     /// C++ `isFreeXP()`.
     pub free_xp: bool,
     pub immortal: bool,
-    pub immune_to_defensive_strike: bool,
     pub never_obsolete: bool,
     pub no_war_weariness: bool,
     /// A ship's defence strength (`strength_defense`; C++ `getCombatDefense()`); 0 for land units,
     /// as [`Self::strength`].
     pub strength_defense: i32,
-    pub defensive_strike_chance: i32,
-    pub defensive_strike_damage: i32,
     pub duration_from_combat: i32,
     pub enslavement_chance: i32,
     pub free_promotion_pick: i32,
@@ -1017,7 +999,6 @@ pub fn read_unit(rd: &Rd) -> UnitInfo {
         found_outpost: rd.bool("found_outpost"),
         golden_age: rd.bool("golden_age"),
         invisible: rd.bool("invisible"),
-        first_strike_immune: rd.bool("first_strike_immune"),
         no_defensive_bonus: rd.bool("no_defensive_bonus"),
         ignore_building_defense: rd.bool("ignore_building_defense"),
         can_move_impassable: rd.bool("can_move_impassable"),
@@ -1089,8 +1070,6 @@ pub fn read_unit(rd: &Rd) -> UnitInfo {
         air_combat_limit: rd.int("air_combat_limit"),
         xp_value_attack: rd.int("xp_value_attack"),
         xp_value_defense: rd.int("xp_value_defense"),
-        first_strikes: rd.int("first_strikes"),
-        chance_first_strikes: rd.int("chance_first_strikes"),
         interception_probability: rd.int("interception_probability"),
         evasion_probability: rd.int("evasion_probability"),
         withdrawal_probability: rd.int("withdrawal_prob"),
@@ -1136,12 +1115,9 @@ pub fn read_unit(rd: &Rd) -> UnitInfo {
         disable_upgrade_to: rd.bool("disable_upgrade_to"),
         free_xp: rd.bool("free_xp"),
         immortal: rd.bool("immortal"),
-        immune_to_defensive_strike: rd.bool("immune_to_defensive_strike"),
         never_obsolete: rd.bool("never_obsolete"),
         no_war_weariness: rd.bool("no_war_weariness"),
         strength_defense: rd.int("strength_defense"),
-        defensive_strike_chance: rd.int("defensive_strike_chance"),
-        defensive_strike_damage: rd.int("defensive_strike_damage"),
         duration_from_combat: rd.int("duration_from_combat"),
         enslavement_chance: rd.int("enslavement_chance"),
         free_promotion_pick: rd.int("free_promotion_pick"),

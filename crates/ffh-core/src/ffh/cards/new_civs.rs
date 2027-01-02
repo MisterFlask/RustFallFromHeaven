@@ -5,7 +5,7 @@
 //! the Mirror Gate). The specs are in docs/DECKS_ROUND8.md (amended by its C.4) and docs/DECKS.md.
 //!
 //! The rules the new civilizations bring that are not callbacks are hooked where their rule
-//! lives: [`on_unit_built`] (`ev_unit_built`), [`glamour_first_strikes`] (`unit_first_strikes`),
+//! lives: [`on_unit_built`] (`ev_unit_built`), [`glamour_speed`] (`unit_engage_speed`),
 //! [`dawn_vow_heal`] (the engagement's result), the civilizations' `unit_promotion` (`unit_init`),
 //! the Condottieri's `unit_rush_gold` (the hurry rules) and the Free City Charter's
 //! `defender_defense` (the defence terms of an engagement).
@@ -28,8 +28,8 @@ pub const CONDOTTIERI_RANGE: i32 = 8;
 pub const PATRIA_RANGE: i32 = 4;
 /// The fewest forest plots of the region the Fey Court awakens in.
 pub const FEY_FOREST_PLOTS: usize = 12;
-/// The Fey Glamour's first strikes where it gives its feature defence (in forest).
-pub const GLAMOUR_FIRST_STRIKES: i32 = 2;
+/// The Fey Glamour's Speed where it gives its feature defence (in forest).
+pub const GLAMOUR_SPEED: i32 = 4;
 /// The level the casters the Patrians train start at.
 pub const PATRIAN_CASTER_LEVEL: i32 = 3;
 /// A new civilization's attitude modifier toward its founder or its alignment (FFH's scale).
@@ -408,9 +408,9 @@ pub fn on_unit_built(g: &mut Game, _c: CityId, u: UnitId) {
     }
 }
 
-/// P19: the first strikes unit `u` gets from the Fey Glamour where it stands: [`GLAMOUR_FIRST_STRIKES`]
+/// P19: the speed unit `u` gets from the Fey Glamour where it stands: [`GLAMOUR_SPEED`]
 /// on a plot whose feature the Glamour gives defence in (forest), else 0.
-pub fn glamour_first_strikes(g: &Game, u: UnitId) -> i32 {
+pub fn glamour_speed(g: &Game, u: UnitId) -> i32 {
     static GLAMOUR: OnceLock<Option<PromotionType>> = OnceLock::new();
     let Some(glamour) = *GLAMOUR.get_or_init(|| g.d.ty::<PromotionType>("PROMOTION_FEY_GLAMOUR")) else { return 0 };
     if !g.units[u].has_promotion[glamour] {
@@ -418,7 +418,7 @@ pub fn glamour_first_strikes(g: &Game, u: UnitId) -> i32 {
     }
     let Some(plot) = g.unit_plot_opt(u) else { return 0 };
     match g.map.plots[plot].feature_type {
-        Some(f) if g.d.promotions[glamour].feature_defense_percent[f] > 0 => GLAMOUR_FIRST_STRIKES,
+        Some(f) if g.d.promotions[glamour].feature_defense_percent[f] > 0 => GLAMOUR_SPEED,
         _ => 0,
     }
 }

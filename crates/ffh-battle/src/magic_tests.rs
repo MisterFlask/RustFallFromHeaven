@@ -149,7 +149,7 @@ fn the_lullaby_makes_the_rear_row_skip() {
 
 /// A Spellsword casts its spell in place of its first strike each round, then strikes.
 #[test]
-fn a_spellsword_casts_with_its_first_strike_each_round() {
+fn a_spellsword_casts_in_place_of_its_first_action_each_round() {
     let mut sword = frontline(Side::Attacker, 1, 0);
     sword.speed = 9;
     sword.magic.strike_spell = true;

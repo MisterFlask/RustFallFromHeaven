@@ -817,14 +817,6 @@ impl Cai {
 
         if !air {
             // BETTER_BTS_AI_MOD 10/30/09 Mongoose & jdog5000 (From Mongoose SDK)
-            if !g.unit_immune_to_first_strikes(defender) {
-                needed_rounds_us -= ((base_odds * g.unit_first_strikes(u)) + ((base_odds * g.unit_chance_first_strikes(u)) / 2)) / 100;
-            }
-            if !g.unit_immune_to_first_strikes(u) {
-                needed_rounds_them -= (((100 - base_odds) * g.unit_first_strikes(defender))
-                    + (((100 - base_odds) * g.unit_chance_first_strikes(defender)) / 2))
-                    / 100;
-            }
             needed_rounds_us = 1.max(needed_rounds_us);
             needed_rounds_them = 1.max(needed_rounds_them);
         }

@@ -35,7 +35,7 @@ impl Writer {
     /// ([`types_added`]).
     fn legacy_lacks<I: 'static>(&self, i: usize) -> bool {
         // (Back through the additions: each position is in the table as that one left it.)
-        let mut i = i;
+        let mut i = with_the_gone::<I>(i, |v| self.before(v));
         for &(v, at, n) in types_added::<I>().iter().rev() {
             if !self.before(v) {
                 continue;
@@ -128,6 +128,11 @@ impl<'a> Reader<'a> {
         Ok(b)
     }
 
+    /// The next byte, not read yet.
+    pub(crate) fn peek(&self) -> Option<u8> {
+        self.buf.get(self.pos).copied()
+    }
+
     pub fn bytes(&mut self, n: usize) -> Result<&'a [u8], LoadError> {
         if n > self.remaining() {
             return Err(LoadError::Truncated);
@@ -186,6 +191,13 @@ impl<'a> Reader<'a> {
 pub trait Persist: Sized {
     fn write(&self, w: &mut Writer);
     fn read(r: &mut Reader<'_>) -> Result<Self, LoadError>;
+
+    /// An element of a list: `None` for one of a kind the game no longer has (read past, and left
+    /// out; `persist_enum!`'s `gone`).
+    #[inline]
+    fn read_item(r: &mut Reader<'_>) -> Result<Option<Self>, LoadError> {
+        Self::read(r).map(Some)
+    }
 
     /// Grows every per-player and per-team array in this value to `slots` (the game's new
     /// numbers of player and team slots); the new entries are [`Persist::fresh`]. An empty array
@@ -269,8 +281,18 @@ pub(crate) use persist_newtype;
 /// `tag => Variant { a, b }`; `write` matches exhaustively, so a new variant fails to compile
 /// until it is listed. Tags are the encoding: never reuse one for another variant.
 macro_rules! persist_enum {
-    ($t:ident { $( $tag:literal => $v:ident $( ( $($tf:ident),* ) )? $( { $($sf:ident),* } )? ),* $(,)? }) => {
+    ($t:ident { $( $tag:literal => $v:ident $( ( $($tf:ident),* ) )? $( { $($sf:ident),* } )? ),* $(,)? } $(gone before $gv:literal: $gtag:literal => $old:ty)?) => {
         impl $crate::save::Persist for $t {
+            $(
+                fn read_item(r: &mut $crate::save::Reader<'_>) -> Result<Option<Self>, $crate::save::LoadError> {
+                    if r.before($gv) && r.peek() == Some($gtag) {
+                        r.u8()?;
+                        <$old as $crate::save::Persist>::read(r)?;
+                        return Ok(None);
+                    }
+                    <Self as $crate::save::Persist>::read(r).map(Some)
+                }
+            )?
             fn write(&self, w: &mut $crate::save::Writer) {
                 match self {
                     $( $t::$v $( ( $($tf),* ) )? $( { $($sf),* } )? => {
@@ -440,7 +462,7 @@ impl<T: Persist> Persist for Vec<T> {
         // bounded amount so a corrupt length gives `Truncated`/`Corrupt`, not a huge allocation.
         let mut v = Vec::with_capacity(n.min(1024));
         for _ in 0..n {
-            v.push(T::read(r)?);
+            v.extend(T::read_item(r)?);
         }
         Ok(v)
     }
@@ -534,14 +556,33 @@ pub(crate) fn types_added<I: 'static>() -> &'static [(u32, usize, usize)] {
     }
 }
 
-/// The number now of the type that was number `old` before the formats `before` accepts.
+/// The types later formats took out of the tables by `I`: (format, the number it had just before),
+/// in order. Each is later than every addition ([`types_added`]).
+pub(crate) fn types_gone<I: 'static>() -> &'static [(u32, usize)] {
+    use std::any::TypeId;
+    if TypeId::of::<I>() == TypeId::of::<ffh_data::PromotionType>() {
+        &[(131, super::PROMOTIONS_GONE_131[0].0), (131, super::PROMOTIONS_GONE_131[1].0)]
+    } else {
+        &[]
+    }
+}
+
+/// The number type `now` had while the tables still held the types gone since the formats `before`
+/// accepts.
+fn with_the_gone<I: 'static>(now: usize, before: impl Fn(u32) -> bool) -> usize {
+    types_gone::<I>().iter().filter(|g| before(g.0)).fold(now, |i, &(_, at)| if i >= at { i + 1 } else { i })
+}
+
+/// The number now of the type that was number `old` before the formats `before` accepts. (A type
+/// gone since reads as the one after it: no unit could hold either.)
 pub(crate) fn type_index_since<I: 'static>(old: usize, before: impl Fn(u32) -> bool) -> usize {
-    types_added::<I>().iter().filter(|a| before(a.0)).fold(old, |i, &(_, at, n)| if i >= at { i + n } else { i })
+    let i = types_added::<I>().iter().filter(|a| before(a.0)).fold(old, |i, &(_, at, n)| if i >= at { i + n } else { i });
+    i - types_gone::<I>().iter().filter(|g| before(g.0) && i > g.1).count()
 }
 
 /// The number type `now` had before the formats `before` accepts.
 pub(crate) fn type_index_before<I: 'static>(now: usize, before: impl Fn(u32) -> bool) -> usize {
-    types_added::<I>().iter().rev().filter(|a| before(a.0)).fold(now, |i, &(_, at, n)| if i >= at + n { i - n } else { i })
+    types_added::<I>().iter().rev().filter(|a| before(a.0)).fold(with_the_gone::<I>(now, &before), |i, &(_, at, n)| if i >= at + n { i - n } else { i })
 }
 
 /// What format 107 did to the tables by `I`.
@@ -584,7 +625,16 @@ fn write_before_107<I: 'static, T: Persist>(raw: &[&T], w: &mut Writer) {
 impl<I: Idx + 'static, T: Persist> Persist for IdxVec<I, T> {
     fn write(&self, w: &mut Writer) {
         // (The migration fixtures': the types later formats added are left out.)
-        let raw: Vec<&T> = self.raw.iter().enumerate().filter(|&(i, _)| !w.legacy_lacks::<I>(i)).map(|(_, v)| v).collect();
+        let mut raw: Vec<&T> = self.raw.iter().enumerate().filter(|&(i, _)| !w.legacy_lacks::<I>(i)).map(|(_, v)| v).collect();
+        let gone: Vec<(usize, T)> = types_gone::<I>()
+            .iter()
+            .filter(|g| w.before(g.0))
+            .filter_map(|&(_, at)| Some((at, T::fresh(self.raw.first())?)))
+            .collect();
+        for (at, v) in gone.iter().filter(|g| g.0 <= self.raw.len()) {
+            // (Every one gone so far came before the types the formats added.)
+            raw.insert(*at, v);
+        }
         if w.before(107) && !raw.is_empty() {
             return write_before_107::<I, T>(&raw, w);
         }
@@ -610,6 +660,11 @@ impl<I: Idx + 'static, T: Persist> Persist for IdxVec<I, T> {
                     added.extend(T::fresh(raw.last()));
                 }
                 raw.splice(at..at, added);
+            }
+        }
+        for &(_, at) in types_gone::<I>().iter().rev().filter(|g| r.before(g.0)) {
+            if at < raw.len() {
+                raw.remove(at);
             }
         }
         Ok(IdxVec::from_vec(raw))
@@ -666,6 +721,14 @@ impl<K: Persist + Ord, V: Persist> Persist for BTreeMap<K, V> {
     }
     fn fresh(_: Option<&Self>) -> Option<Self> {
         Some(BTreeMap::new())
+    }
+}
+
+/// Nothing (the payload of a dropped kind: `persist_enum!`'s `gone`).
+impl Persist for () {
+    fn write(&self, _: &mut Writer) {}
+    fn read(_: &mut Reader<'_>) -> Result<Self, LoadError> {
+        Ok(())
     }
 }
 

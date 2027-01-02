@@ -31,12 +31,12 @@ fighting in formation nothing (docs/SIEGES.md, docs/ENGAGEMENTS.md).
 
 **What it does.** Nothing for the city itself: every unit with the Golem promotion finished in the
 city gets the Hidden promotion (`ev_unit_built` in `crates/ffh-core/src/ffh/events.rs`): invisible
-to other teams, +1 first strike, lost as soon as the unit fights or casts. It never captures
+to other teams, +2 speed, lost as soon as the unit fights or casts. It never captures
 (`never_capture`).
 
 **Playing it well.** Worth it only in the one city that trains the Luchuirp's golems, and only
 when a Shadow node feeds that city. Hidden golems walk up to a target unseen and open with an
-extra first strike: a stack of Wood or Iron Golems can arrive next to a city before the defender
+extra 2 speed: a stack of Wood or Iron Golems can arrive next to a city before the defender
 reacts, and a hidden Clockwork Golem lands its collateral first. It pairs with the Blasting
 Workshop and the Pallens Engine in the same city. Elsewhere it is 180 hammers for nothing.
 
@@ -92,7 +92,7 @@ is the building with the most hammers they can put up (`units::supplies`).
 *City building · 100 hammers · Archery · every civilization · +10% defense, opens the archer line*
 
 **What it does.** +10% city defense and the right to train the archer line in the city: Archers (30
-ATK, 30 DEF, 40 HP, first strike, +25% city defense), Longbowmen, Crossbowmen and Marksmen, and
+ATK, 30 DEF, 40 HP, speed 6, +25% city defense), Longbowmen, Crossbowmen and Marksmen, and
 their civilization versions (Dwarven Slinger, Firebow, Flurry). Defender leaders build it at double
 speed; Supplies can build it. The Slinger needs no building.
 
@@ -864,7 +864,7 @@ Supplies can build it. Nothing else.
 siege, raid and catch withdrawing enemies; Horse Archers and Knights are the mid-game strike force.
 
 **AI: Valued.** Value 0; it comes through `production::enabler_building` where it opens an attacker
-a third better than the city's best by the Attack role's power, which counts moves, first strikes and
+a third better than the city's best by the Attack role's power, which counts moves, speed and
 withdrawal (a Horseman's 816 against an Axeman's 400, a Horse Archer's 1225 against a Champion's 600) and the city has the horse the unit needs, in at most half
 the cities; research counts the Hornguard and Bison Rider once the Stable's tech is in
 (`research::unit_available`). Before Writing it can also be `production::fallback`'s quickest

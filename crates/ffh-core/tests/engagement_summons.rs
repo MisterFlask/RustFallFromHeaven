@@ -152,9 +152,16 @@ fn an_attacking_caster_calls_its_summon_and_it_is_gone_after() {
     assert_eq!(fighters(&w.g, r, "UNIT_AIR_ELEMENTAL", Side::Attacker), 1, "the summon fights beside its caster");
     // (Each kill of the Air Elemental's own adds a Lightning Elemental without a place in the squad.)
     let sparked = w.g.d.t::<UnitType>("UNIT_LIGHTNING_ELEMENTAL");
-    let sparks = r.log.as_ref().unwrap().fighters.iter().filter(|f| f.unit_type == sparked).count();
-    assert_eq!(r.sides[0].committed as usize, 3 + sparks, "the mage, the axeman and the summon");
     let log = r.log.as_ref().unwrap();
+    let sparks: usize = log
+        .events
+        .iter()
+        .map(|e| match e {
+            ffh_core::engagement::report::LogEvent::Action(a) => a.entered.iter().filter(|x| log.fighters[x.unit as usize].unit_type == sparked).count(),
+            _ => 0,
+        })
+        .sum();
+    assert_eq!(r.sides[0].committed as usize, 3 + sparks, "the mage, the axeman and the summon");
     let actions = log.events.iter().filter_map(|e| match e {
         ffh_core::engagement::report::LogEvent::Action(a) => Some(a),
         _ => None,

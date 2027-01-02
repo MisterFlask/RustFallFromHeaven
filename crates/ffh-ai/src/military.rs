@@ -137,7 +137,7 @@ pub(crate) fn field_sim(g: &Game, grp: GroupId, q: PlotIdx) -> Option<crate::com
 /// landing): when it falls; once the fighting has started, also on good odds or a winning trade.
 /// (Before round 7g -- switch `FIELD_SIM` off, removed once kept -- `attack_ok`, which counted a
 /// third of a kill for every lost fight whatever the odds,
-/// the defender's strength or its first strikes -- it sent four Warriors at a Griffon at 1% -- and
+/// the defender's strength -- it sent four Warriors at a Griffon at 1% -- and
 /// took the odds against a defender at full health for each attacker. Measured first as a pure
 /// trade of what kills and losses are worth, the stacks traded lone units at 35-50% odds and the
 /// player fell behind in units by turn 100: docs/AI.md, round 7g.)

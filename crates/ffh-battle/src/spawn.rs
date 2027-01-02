@@ -59,7 +59,7 @@ mod tests {
         fn rand(&mut self, n: i32, label: &'static str) -> i32 {
             match label {
                 "Engagement hit" => 20,
-                "Engagement order" | "Engagement first strikes" => 0,
+                "Engagement order" => 0,
                 "Engagement create" => self.create.clamp(0, n - 1),
                 _ => n - 1,
             }

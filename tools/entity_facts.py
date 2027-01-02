@@ -539,7 +539,7 @@ def unit_facts(u):
     dmg = pairs(e, "damage_type_attacks")
     if dmg:
         s += ", typed attack " + ", ".join(f"{b} {a}" for a, b in dmg)
-    for tag, label in [("first_strikes", "first strikes"), ("chance_first_strikes", "chance first strikes"), ("withdrawal_prob", "withdraw %"), ("collateral_damage", "collateral"), ("bombard_rate", "bombard"), ("city_attack", "city attack %"), ("city_defense", "city defense %"), ("cargo", "cargo"), ("work_rate", "work rate")]:
+    for tag, label in [("withdrawal_prob", "withdraw %"), ("collateral_damage", "collateral"), ("bombard_rate", "bombard"), ("city_attack", "city attack %"), ("city_defense", "city defense %"), ("cargo", "cargo"), ("work_rate", "work rate")]:
         if num(e, tag):
             s += f", {label} {num(e, tag)}"
     lines.append(s)

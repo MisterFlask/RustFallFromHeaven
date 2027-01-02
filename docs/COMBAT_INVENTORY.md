@@ -24,8 +24,8 @@ volleys, up to 40 rounds, stances, and targeting by role were never kept.
 |---|---|---|
 | 1, 2, U1 | Strength percentages, flat strength, defence strength | `stat_changes` on the stat sheet: attack and defence apart, magic and magic defence too (Q1) |
 | 3 | Damage types and resistances | Typed points in A and Dv, scaled by the opponent's resistance (Q2); resistances also cut battle spells |
-| 4 | First strikes | +2 speed each (`ENGAGEMENT_FIRST_STRIKE_SPEED`); no volleys, and immunity to first strikes does nothing |
-| 5 | Defensive strike | Kept in the opening, reserve archers included; never past 95% damage (Q5) |
+| 4 | First strikes | Gone (2027-01-01): plain Speed, +2 each, in the units' and promotions' data |
+| 5 | Defensive strike | Kept in the opening (Q5) until 2027-01-01, then removed |
 | 6 | Withdrawal | In place of a killing hit, rolled at each such hit; never for a city's defenders (Q3); a hit of a unit with `pursuit` allows none (no data uses it) |
 | 7 | Collateral damage | A splash of 50% on the target's neighbours at each hit, within the unit's limit; the pre-battle step is gone (Q4) |
 | 8 | Flanking strikes | Not in engagements; no FfH unit has one |

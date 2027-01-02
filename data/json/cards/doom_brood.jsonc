@@ -101,7 +101,7 @@
     // The Brood's own Giant Spider (the class's default is the wild one, which nobody trains).
     {
       "type": "UNIT_BROOD_SPIDER",
-      "stats": {"hp": 60, "attack": 40, "defense": 40, "magic": 0, "magic_defense": 24, "accuracy": 90, "evasion": 5, "crit": 10, "speed": 4},
+      "stats": {"hp": 60, "attack": 40, "defense": 40, "magic": 0, "magic_defense": 24, "accuracy": 90, "evasion": 5, "crit": 10, "speed": 6},
       "engage_rows": [{"action": "STRIKE", "count": 2}, {"action": "STRIKE", "count": 1}, {"action": "STRIKE", "count": 1}],
       "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
       "class": "UNITCLASS_GIANT_SPIDER",
@@ -130,7 +130,6 @@
       "combat_limit": 100,
       "xp_value_attack": 8,
       "xp_value_defense": 4,
-      "first_strikes": 1,
       "city_attack": -25,
       "culture_garrison": 3,
       "asset": 4,
@@ -140,7 +139,7 @@
     },
     {
       "type": "UNIT_SPIDER_QUEEN",
-      "stats": {"hp": 80, "attack": 90, "defense": 70, "magic": 0, "magic_defense": 50, "accuracy": 90, "evasion": 5, "crit": 10, "speed": 4},
+      "stats": {"hp": 80, "attack": 90, "defense": 70, "magic": 0, "magic_defense": 50, "accuracy": 90, "evasion": 5, "crit": 10, "speed": 6},
       "engage_rows": [{"action": "STRIKE", "count": 2}, {"action": "STRIKE", "count": 1}, {"action": "STRIKE", "count": 1}],
       "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
       "class": "UNITCLASS_SPIDER_QUEEN",
@@ -169,7 +168,6 @@
       "combat_limit": 100,
       "xp_value_attack": 32,
       "xp_value_defense": 16,
-      "first_strikes": 1,
       "culture_garrison": 6,
       "asset": 18,
       "power": 36,

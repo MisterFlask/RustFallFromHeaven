@@ -16,7 +16,7 @@
 //!   ([`worth_the_march`]: the turns they walk against the turns they would fight, and how many stand nearer); against barbarians the
 //!   nearest stacks until they hold twice the force the city needs.
 //! - **Force** ([`crate::combat_sim::simulate`]): the strike played out in expected values with the rules' combat
-//!   odds (fortification, city defense, first strikes) as it will be fought -- the attackers in
+//!   odds (fortification, city defense) as it will be fought -- the attackers in
 //!   the strike's own order, each against the defender the rules put up against it; every fight
 //!   takes the defender's expected health and its chance to be alive down (a lost fight still
 //!   wounds), collateral damage hits the other defenders. The force covers the city when every

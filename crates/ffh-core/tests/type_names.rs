@@ -23,6 +23,8 @@ const NOT_TYPES: &[&str] = &[
     "PROMOTION_HIDDEN_NATIONALITY", "SPELL_DECLARE_NATIONALITY", "SPELL_MASK", "SPELL_REVEAL",
     // Gone since save format 107.
     "PROJECT_THE_DRAW",
+    // Gone since save format 131.
+    "PROMOTION_KEEN_SIGHT", "PROMOTION_PRECISION", "KEYWORD_FIRST_STRIKE",
 ];
 
 fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {

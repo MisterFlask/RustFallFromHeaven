@@ -8,7 +8,7 @@
 //! the ground and its rules.
 //!
 //! **The forecast**: `ENGAGEMENT_PREVIEW_RUNS` battles of the real fight's own code on that
-//! set-up ([`Game::engage_setup`]): the morale check and the opening's defensive strikes as pure
+//! set-up ([`Game::engage_setup`]): the morale check as pure
 //! rolls ([`Game::engage_morale_rolls`], [`Game::engage_opening_rolls`]), then the formation
 //! resolver, all on an [`Rng`] seeded from the plan (both formations, the plots, the turn), so
 //! the same plan always shows the same numbers. A move that declares war previews the battle after
@@ -37,7 +37,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use crate::ids::*;
 use crate::rng::Rng;
-use crate::unit::{Declared, UnitOverlay};
+use crate::unit::UnitOverlay;
 
 /// What a preview is of.
 #[derive(Copy, Clone, Debug)]
@@ -162,16 +162,6 @@ pub struct EngagePreview {
     pub deserters: i32,
 }
 
-/// What the attacker knows of the defense: the defender's candidates, the units on the plot its
-/// opening reads (strikers), and the war its opening assumes (a declare-war plan's: once declared;
-/// `None`: the wars now).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct DefView {
-    pub candidates: Vec<UnitId>,
-    pub on_plot: Vec<UnitId>,
-    pub declared: Option<Declared>,
-}
-
 /// A fighter's fate in one sampled battle.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 enum SampleFate {
@@ -216,7 +206,8 @@ struct Plan {
     formation: Vec<Place>,
     auto: Vec<Place>,
     def_formation: Vec<Place>,
-    view: DefView,
+    /// The defender's candidates.
+    candidates: Vec<UnitId>,
     setup: Setup,
     scratch: Option<Rc<Game>>,
     summons: Vec<SummonCall>,
@@ -310,7 +301,7 @@ impl Game {
         let plan = self.engage_preview_plan(inp)?;
         let runs = self.d.defines.engagement_preview_runs.max(1);
         let g = plan.scratch.as_deref().unwrap_or(self);
-        let mut forecast = g.engage_forecast_sampled(&plan.setup, &plan.view, runs);
+        let mut forecast = g.engage_forecast_sampled(&plan.setup, runs);
         let s = &plan.setup;
         // The summons, which have no unit in this game, apart from the units.
         let summons: Vec<PreviewSummon> = (0..s.units.len())
@@ -347,7 +338,7 @@ impl Game {
             formation,
             auto: plan.auto.clone(),
             reserve,
-            defenders: plan.view.candidates.clone(),
+            defenders: plan.candidates.clone(),
             def_formation: plan.def_formation.clone(),
             def_reserve: s.def_reserve(),
             summons,
@@ -359,17 +350,6 @@ impl Game {
             deserters: self.engage_deserters(inp.to, inp.player, inp.war).len() as i32,
             assault: self.engage_assault_battle(&plan.formation.iter().map(|q| q.unit).collect::<Vec<_>>(), inp.to).map(|n| (n, self.engage_assault_battles())),
         })
-    }
-
-    /// What `p`'s team knows of the defense of `to` against `force` (module comment): the
-    /// defender's candidates (as the real fight finds them: invisible units are never
-    /// candidates), the units on the plot it can see and the war `war` assumes.
-    pub(crate) fn engage_def_view(&self, p: PlayerId, to: PlotIdx, force: &[UnitId], war: WarTest) -> DefView {
-        let team = self.players[p].team;
-        let candidates = self.engage_defenders(to, p, force, war);
-        let deserters = self.engage_deserters(to, p, war);
-        let on_plot = self.map.plots[to].units.iter().copied().filter(|u| !deserters.contains(u)).filter(|&u| !self.unit_is_invisible(u, team, true)).collect();
-        DefView { candidates, on_plot, declared: self.engage_declaration(team, war) }
     }
 
     fn engage_preview_plan(&self, inp: &PreviewInput) -> Result<Plan, &'static str> {
@@ -405,9 +385,9 @@ impl Game {
             return Err("you cannot see that plot");
         }
         let force: Vec<UnitId> = formation.iter().map(|q| q.unit).collect();
-        let view = self.engage_def_view(p, to, &force, inp.war);
+        let candidates = self.engage_defenders(to, p, &force, inp.war);
         let slots = self.engage_squad_slots_of(p);
-        let mut plan = self.engage_plan_finish(ctx, slots, pool, formation, auto, view, None)?;
+        let mut plan = self.engage_plan_finish(ctx, slots, pool, formation, auto, candidates, None)?;
         plan.setup.squads[Side::Attacker.index()] = field.get(squad).and_then(|f| f.squad);
         plan.squads = squads;
         plan.squad = squad;
@@ -418,17 +398,17 @@ impl Game {
     /// known: the defender's formation, the summons (in a copy of the game) and the battle's
     /// set-up. Shared by the preview and the hypothetical forecast ([`Game::engage_forecast_if`]);
     /// a forecast of several battles passes its `copies` (the copy of the summons it already made).
-    fn engage_plan_finish(&self, ctx: HitCtx, slots: Slots, pool: Vec<UnitId>, formation: Vec<Place>, auto: Vec<Place>, view: DefView, copies: Option<&RefCell<SummonCopies>>) -> Result<Plan, &'static str> {
+    fn engage_plan_finish(&self, ctx: HitCtx, slots: Slots, pool: Vec<UnitId>, formation: Vec<Place>, auto: Vec<Place>, candidates: Vec<UnitId>, copies: Option<&RefCell<SummonCopies>>) -> Result<Plan, &'static str> {
         // The defender's squad against this formation, in its cells (squads.rs).
-        let def_plan = self.engage_def_plan(&ctx, slots, &formation, &view.candidates)?;
+        let def_plan = self.engage_def_plan(&ctx, slots, &formation, &candidates)?;
         let def_formation = def_plan.def.clone();
         let def_number = def_plan.number;
         // The summons (summons.rs) are made for the battle: the plan makes them in a copy of the
         // game, as the real fight will (the same units, the same ids), and is that copy's.
         let summons = self.engage_summon_calls(&ctx, &formation, &def_plan);
         if summons.is_empty() {
-            let setup = self.engage_setup_plan(ctx, def_plan, formation.clone(), view.candidates.clone(), &[])?;
-            return Ok(Plan { def_number, squads: Vec::new(), squad: 0, pool, formation, auto, def_formation, view, setup, scratch: None, summons });
+            let setup = self.engage_setup_plan(ctx, def_plan, formation.clone(), candidates.clone(), &[])?;
+            return Ok(Plan { def_number, squads: Vec::new(), squad: 0, pool, formation, auto, def_formation, candidates, setup, scratch: None, summons });
         }
         // Found: the copy becomes the most recently used.
         let kept = copies.and_then(|c| {
@@ -457,8 +437,8 @@ impl Game {
                 (scratch, made)
             }
         };
-        let setup = scratch.engage_setup_plan(ctx, def_plan, formation.clone(), view.candidates.clone(), &made)?;
-        Ok(Plan { def_number, squads: Vec::new(), squad: 0, pool, formation, auto, def_formation, view, setup, scratch: Some(scratch), summons })
+        let setup = scratch.engage_setup_plan(ctx, def_plan, formation.clone(), candidates.clone(), &made)?;
+        Ok(Plan { def_number, squads: Vec::new(), squad: 0, pool, formation, auto, def_formation, candidates, setup, scratch: Some(scratch), summons })
     }
 
     /// Whether every one of `units` would be pushed back somewhere by a lost battle outside a city
@@ -485,29 +465,22 @@ impl Game {
         seed_of(&words)
     }
 
-    /// One battle of `setup` sampled on `rng` (the real fight's morale check, opening and battle):
-    /// the opening over the units `view.on_plot`, reading and updating `ov` (the units' damage).
+    /// One battle of `setup` sampled on `rng` (the real fight's morale check, opening and battle) from
+    /// the units' damage in `ov`.
     /// Each fighter's fate (set-up index), HP at the end, who sat out and which lines went down.
     /// `pressed`: an attacker of the formation fought an earlier battle of its assault on the city
     /// in this forecast ([`Game::engage_forecast_assault`]), so the city's buildings do not strike
     /// (assault.rs), as for one that did in the game.
-    fn engage_sample_battle(&self, setup: &Setup, view: &DefView, pre: &[BattleEffect], ov: &mut UnitOverlay, rng: &mut Rng, pressed: bool) -> SampledBattle {
+    fn engage_sample_battle(&self, setup: &Setup, pre: &[BattleEffect], ov: &UnitOverlay, rng: &mut Rng, pressed: bool) -> SampledBattle {
         // An ambush: this battle's swap of two defenders (ambush.rs).
         let setup = &*setup.for_battle(rng);
         let n = setup.units.len();
         let n_att = setup.n_att;
         let mut sat = setup.initial_sat_out();
-        let hp_now = |ov: &UnitOverlay| -> Vec<i32> { (0..n).map(|i| hp_from_damage(ov.damage(self, setup.units[i]), setup.fighters[i].max_hp)).collect() };
         // The HP when the engagement begins (who lost counts from it).
-        let start = hp_now(ov);
+        let start: Vec<i32> = (0..n).map(|i| hp_from_damage(ov.damage(self, setup.units[i]), setup.fighters[i].max_hp)).collect();
         self.engage_morale_rolls(&setup.units, n_att, &mut sat, rng);
-        // The units seen on the plot that this game still holds. A plan's scratch copy (a save
-        // and load, then the battle's summons) keeps every unit the view read from the game: the
-        // summons capture nothing where they are made (`Game::calling_summons`; they once took a
-        // settler alone on the plot, and a city: a dangling `CityId` in the copy). Kept as a check.
-        let on_plot: Vec<UnitId> = view.on_plot.iter().copied().filter(|&u| self.units.contains(u)).collect();
-        self.engage_opening_rolls(&setup.units, n_att, &sat, &on_plot, ov, rng);
-        let mut hp = hp_now(ov);
+        let mut hp = start.clone();
         let mut effects = pre.to_vec();
         effects.extend(self.engage_opening_spells(setup, &hp));
         // Card: Thunderhead Tower (docs/CARDS.md), as the real fight.
@@ -544,13 +517,11 @@ impl Game {
     }
 
     /// `runs` battles of `setup` (the real fight's morale check, opening and battle) on a private
-    /// RNG seeded from the set-up, the opening over the units `view.on_plot` (what the attacker
-    /// sees there) at war as `view` has it.
-    pub(crate) fn engage_forecast_sampled(&self, setup: &Setup, view: &DefView, runs: i32) -> Forecast {
+    /// RNG seeded from the set-up.
+    pub(crate) fn engage_forecast_sampled(&self, setup: &Setup, runs: i32) -> Forecast {
         let n = setup.units.len();
         let mut rng = Rng::new(self.engage_forecast_seed(setup));
         let pre = self.engage_pre_battle(setup);
-        let fresh = UnitOverlay::with_declared(view.declared.as_ref());
         // The plot falls when the defenders lost and none is left: in a city their line wiped out
         // with none in reserve and none that sat out (withdrawn defenders flee); elsewhere the
         // survivors are pushed back, so when each of them has somewhere to go.
@@ -560,8 +531,7 @@ impl Game {
         let mut fell = vec![0i64; n];
         let mut escaped = vec![0i64; n];
         for _ in 0..runs {
-            let mut ov = fresh.clone();
-            let b = self.engage_sample_battle(setup, view, &pre, &mut ov, &mut rng, false);
+            let b = self.engage_sample_battle(setup, &pre, &UnitOverlay::default(), &mut rng, false);
             for i in 0..n {
                 match b.fate[i] {
                     SampleFate::Fell => fell[i] += 1,
@@ -620,7 +590,7 @@ impl Game {
         let plan = self.engage_preview_plan_with(&inp, Some(formation)).ok()?;
         let runs = self.d.defines.engagement_preview_runs.max(1);
         let g = plan.scratch.as_deref().unwrap_or(self);
-        Some(g.engage_forecast_sampled(&plan.setup, &plan.view, runs))
+        Some(g.engage_forecast_sampled(&plan.setup, runs))
     }
 
     /// The forecast of a battle that is not on the board yet (the AI's estimator,
@@ -651,7 +621,7 @@ impl Game {
     pub fn engage_forecast_if(&self, attackers: &[UnitId], from: PlotIdx, target: PlotIdx, extra_defenders: &[UnitId], runs: i32, sight: ForecastSight, when: ForecastTurn) -> Result<Forecast, &'static str> {
         let plan = self.engage_forecast_if_plan(attackers, from, target, extra_defenders, sight, when)?;
         let g = plan.scratch.as_deref().unwrap_or(self);
-        let mut forecast = g.engage_forecast_sampled(&plan.setup, &plan.view, runs.max(1));
+        let mut forecast = g.engage_forecast_sampled(&plan.setup, runs.max(1));
         forecast.per.retain(|x| !g.units[x.unit].battle_summon);
         Ok(forecast)
     }
@@ -667,9 +637,9 @@ impl Game {
             return Err("no unit can attack there");
         }
         let force: Vec<UnitId> = auto.iter().map(|q| q.unit).collect();
-        let view = self.engage_forecast_view(p, target, &force, extra_defenders, WarTest::AtWar);
+        let candidates = self.engage_forecast_defenders(p, target, &force, extra_defenders, WarTest::AtWar);
         let slots = self.engage_squad_slots_of(p);
-        self.engage_plan_finish(ctx, slots, pool, auto.clone(), auto, view, None)
+        self.engage_plan_finish(ctx, slots, pool, auto.clone(), auto, candidates, None)
     }
 
     /// [`Game::engage_forecast_if`]'s battle as the prediction ledger scores an attack
@@ -680,20 +650,18 @@ impl Game {
     pub fn engage_forecast_if_verdicts(&self, attackers: &[UnitId], from: PlotIdx, target: PlotIdx, extra_defenders: &[UnitId], runs: i32, sight: ForecastSight, when: ForecastTurn) -> Result<AttackVerdicts, &'static str> {
         let plan = self.engage_forecast_if_plan(attackers, from, target, extra_defenders, sight, when)?;
         let g = plan.scratch.as_deref().unwrap_or(self);
-        let (setup, view) = (&plan.setup, &plan.view);
+        let setup = &plan.setup;
         let runs = runs.max(1);
         // As `engage_forecast_sampled`: the same seed, one battle a run on a fresh overlay.
         let mut rng = Rng::new(g.engage_forecast_seed(setup));
         let pre = g.engage_pre_battle(setup);
-        let fresh = UnitOverlay::with_declared(view.declared.as_ref());
         let reserve = !setup.def_reserve().is_empty();
         let pushable = !setup.in_city && g.engage_all_pushable(&setup.candidates, setup.ctx.from);
         let att: Vec<usize> = setup.of(Side::Attacker).filter(|&i| !g.units[setup.units[i]].battle_summon && !setup.is_on_kill(i)).collect();
         let (mut won, mut repulsed) = (0i64, 0i64);
         let mut per = vec![(0i64, 0i64); att.len()];
         for _ in 0..runs {
-            let mut ov = fresh.clone();
-            let b = g.engage_sample_battle(setup, view, &pre, &mut ov, &mut rng, false);
+            let b = g.engage_sample_battle(setup, &pre, &UnitOverlay::default(), &mut rng, false);
             let defenders_lost = b.loser == Some(Side::Defender);
             let sat_def = setup.of(Side::Defender).any(|i| b.sat[i]);
             let emptied = if setup.in_city { b.down[1] && !reserve && !sat_def } else { b.down[1] && !reserve && !sat_def || pushable };
@@ -729,11 +697,11 @@ impl Game {
         }
         let ctx = HitCtx::sally(from, to);
         let force: Vec<UnitId> = att.iter().map(|q| q.unit).collect();
-        let view = self.engage_def_view(p, to, &force, WarTest::AtWar);
+        let candidates = self.engage_defenders(to, p, &force, WarTest::AtWar);
         let slots = self.engage_squad_slots_of(p);
-        let plan = self.engage_plan_finish(ctx, slots, force, att.clone(), att, view, None)?;
+        let plan = self.engage_plan_finish(ctx, slots, force, att.clone(), att, candidates, None)?;
         let g = plan.scratch.as_deref().unwrap_or(self);
-        let mut forecast = g.engage_forecast_sampled(&plan.setup, &plan.view, runs.max(1));
+        let mut forecast = g.engage_forecast_sampled(&plan.setup, runs.max(1));
         forecast.per.retain(|x| !g.units[x.unit].battle_summon);
         Ok(forecast)
     }
@@ -788,22 +756,21 @@ impl Game {
         pool
     }
 
-    /// The defense a hypothetical attack meets (`engage_forecast_if`): the real fight's view, and
+    /// The defense a hypothetical attack meets (`engage_forecast_if`): the real fight's candidates, and
     /// the extra defenders it would meet as if they stood on `target`.
-    fn engage_forecast_view(&self, p: PlayerId, target: PlotIdx, force: &[UnitId], extra_defenders: &[UnitId], war: WarTest) -> DefView {
+    fn engage_forecast_defenders(&self, p: PlayerId, target: PlotIdx, force: &[UnitId], extra_defenders: &[UnitId], war: WarTest) -> Vec<UnitId> {
         let team = self.players[p].team;
-        let mut view = self.engage_def_view(p, target, force, war);
+        let mut candidates = self.engage_defenders(target, p, force, war);
         let declared = self.engage_declared(team, war);
         for &d in extra_defenders {
-            if !self.units.contains(d) || view.candidates.contains(&d) || self.unit_plot_opt(d) == Some(target) {
+            if !self.units.contains(d) || candidates.contains(&d) || self.unit_plot_opt(d) == Some(target) {
                 continue;
             }
             if self.engage_meets(d, target, team, force, declared.as_ref()) && self.engage_can_defend(d, target) {
-                view.candidates.push(d);
-                view.on_plot.push(d);
+                candidates.push(d);
             }
         }
-        view
+        candidates
     }
 
     /// The forecast of the battles that follow one another on `target` in a turn
@@ -895,46 +862,44 @@ impl Game {
             return Err("no unit can attack there");
         }
         let force: Vec<UnitId> = waves[0].formation.iter().map(|q| q.unit).collect();
-        let view0 = self.engage_forecast_view(p, target, &force, extra_defenders, war);
+        let defenders = self.engage_forecast_defenders(p, target, &force, extra_defenders, war);
         let own_copies = SummonCopies::new(FORECAST_MAX_ASSAULT_COPIES);
         let made_copies = shared.map_or(&own_copies, |s| &s.memo);
-        // The plan of battle `w` against the defenders `alive` (in `view0`'s order); `None`:
+        // The plan of battle `w` against the defenders `alive` (in `defenders`'s order); `None`:
         // nobody to fight.
-        let plan_of = |w: usize, alive: &[UnitId], gone: &[UnitId]| -> Option<(Plan, Vec<BattleEffect>)> {
+        let plan_of = |w: usize, alive: &[UnitId]| -> Option<(Plan, Vec<BattleEffect>)> {
             let wave = &waves[w];
-            let view = DefView { candidates: alive.to_vec(), on_plot: view0.on_plot.iter().copied().filter(|u| !gone.contains(u)).collect(), declared: view0.declared.clone() };
             let slots = self.engage_squad_slots_of(p);
-            let plan = self.engage_plan_finish(wave.ctx, slots, wave.pool.clone(), wave.formation.clone(), wave.formation.clone(), view, Some(made_copies)).ok()?;
+            let plan = self.engage_plan_finish(wave.ctx, slots, wave.pool.clone(), wave.formation.clone(), wave.formation.clone(), alive.to_vec(), Some(made_copies)).ok()?;
             let pre = plan.scratch.as_deref().unwrap_or(self).engage_pre_battle(&plan.setup);
             Some((plan, pre))
         };
-        let first = plan_of(0, &view0.candidates, &[]).ok_or("there is nobody to fight there")?;
+        let first = plan_of(0, &defenders).ok_or("there is nobody to fight there")?;
         let seed = seed_of(&[self.engage_forecast_seed(&first.0.setup), waves.len() as u32, 0x5741_5645]);
         let mut plans: std::collections::BTreeMap<(usize, Vec<UnitId>), Option<(Plan, Vec<BattleEffect>)>> = std::collections::BTreeMap::new();
-        plans.insert((0, view0.candidates.clone()), Some(first));
+        plans.insert((0, defenders.clone()), Some(first));
         let mut rng = Rng::new(seed);
         // Per unit: (side, fell, escaped, committed in some run).
         let mut stat: std::collections::BTreeMap<UnitId, (Side, i64, i64)> = std::collections::BTreeMap::new();
         let (mut wiped, mut falls, mut repulsed, mut won) = (0i64, 0i64, 0i64, 0i64);
         let mut out: Vec<Forecast> = Vec::new();
         for played in 1..=total {
-            let mut ov = UnitOverlay::with_declared(view0.declared.as_ref());
-            let mut alive: Vec<UnitId> = view0.candidates.clone();
-            let mut gone: Vec<UnitId> = Vec::new();
+            let mut ov = UnitOverlay::default();
+            let mut alive: Vec<UnitId> = defenders.clone();
             let mut last = [false, false];
             let mut last_won = false;
             let mut fell_plot = false;
             for w in 0..waves.len() {
                 let key = (w, alive.clone());
                 if !plans.contains_key(&key) {
-                    let made = plan_of(w, &alive, &gone);
+                    let made = plan_of(w, &alive);
                     plans.insert(key.clone(), made);
                 }
                 let Some((plan, pre)) = plans[&key].as_ref() else { break };
                 let g = plan.scratch.as_deref().unwrap_or(self);
                 let s = &plan.setup;
                 let n = s.units.len();
-                let b = g.engage_sample_battle(s, &plan.view, pre, &mut ov, &mut rng, false);
+                let b = g.engage_sample_battle(s, pre, &ov, &mut rng, false);
                 for i in 0..n {
                     let u = s.units[i];
                     if g.units[u].battle_summon || b.fate[i] == SampleFate::Off {
@@ -956,7 +921,6 @@ impl Game {
                     if side == Side::Defender {
                         if leaves {
                             alive.retain(|&x| x != u);
-                            gone.push(u);
                         } else {
                             ov.set_damage(u, damage_from_hp(b.end_hp[i], s.fighters[i].max_hp));
                         }
@@ -995,7 +959,7 @@ impl Game {
                 let r = played as i64;
                 let per_mille = |k: i64| (k * 1000 / r) as i32;
                 let side_sum = |side: Side, k: usize| -> i32 { (stat.values().filter(|e| e.0 == side).map(|e| if k == 1 { e.1 } else { e.2 }).sum::<i64>() * 100 / r) as i32 };
-                let order = waves.iter().flat_map(|w| w.formation.iter().map(|q| q.unit)).chain(view0.candidates.iter().copied());
+                let order = waves.iter().flat_map(|w| w.formation.iter().map(|q| q.unit)).chain(defenders.iter().copied());
                 let per = order.filter_map(|u| stat.get(&u).map(|e| PreviewFighter { unit: u, side: e.0, fall_pct: (e.1 * 100 / r) as i32, escape_pct: (e.2 * 100 / r) as i32 })).collect();
                 let f = Forecast {
                     runs: played,
@@ -1134,20 +1098,18 @@ impl Game {
             return Err("no unit can attack there");
         }
         let force: Vec<UnitId> = form0.iter().map(|q| q.unit).collect();
-        let view0 = self.engage_forecast_view(p, target, &force, extra_defenders, war);
+        let defenders = self.engage_forecast_defenders(p, target, &force, extra_defenders, war);
         let made_copies = SummonCopies::new(FORECAST_MAX_ASSAULT_COPIES);
         // The plan of a battle of entry `k` in `formation` against the defenders `alive` (in
-        // `view0`'s order); `None`: nobody to fight.
+        // `defenders`'s order); `None`: nobody to fight.
         let plan_of = |k: usize, formation: &[Place], alive: &[UnitId]| -> Option<(Plan, Vec<BattleEffect>)> {
-            let on_plot = view0.on_plot.iter().copied().filter(|u| alive.contains(u) || !view0.candidates.contains(u)).collect();
-            let view = DefView { candidates: alive.to_vec(), on_plot, declared: view0.declared.clone() };
             let slots = self.engage_squad_slots_of(p);
             let pool: Vec<UnitId> = formation.iter().map(|q| q.unit).collect();
-            let plan = self.engage_plan_finish(ctxs[k], slots, pool, formation.to_vec(), formation.to_vec(), view, Some(&made_copies)).ok()?;
+            let plan = self.engage_plan_finish(ctxs[k], slots, pool, formation.to_vec(), formation.to_vec(), alive.to_vec(), Some(&made_copies)).ok()?;
             let pre = plan.scratch.as_deref().unwrap_or(self).engage_pre_battle(&plan.setup);
             Some((plan, pre))
         };
-        let first = plan_of(k0, &form0, &view0.candidates).ok_or("there is nobody to fight there")?;
+        let first = plan_of(k0, &form0, &defenders).ok_or("there is nobody to fight there")?;
         let seed = seed_of(&[self.engage_forecast_seed(&first.0.setup), attacks.len() as u32, units.len() as u32, 0x4153_4c54]);
         // Plans by (entry, formation, the defenders left): units able that the formation leaves
         // out (a reserve that fell, say) do not change the battle.
@@ -1156,7 +1118,7 @@ impl Game {
         // The battles past the bound on plans with summons (their plan is not made).
         let mut past_bound: std::collections::BTreeSet<Key> = std::collections::BTreeSet::new();
         let (mut built, mut copies) = (1usize, first.0.scratch.is_some() as usize);
-        plans.insert((k0, form0, view0.candidates.clone()), Some(first));
+        plans.insert((k0, form0, defenders.clone()), Some(first));
         let mut rng = Rng::new(seed);
         let n = units.len();
         // Over the runs counted (not cut short by a bound), per attacker (index into `units`) and
@@ -1168,8 +1130,8 @@ impl Game {
         for played in 1..=total {
             // The run needed a battle past the bounds: it is left out of the forecast.
             let mut cut = false;
-            let mut ov = UnitOverlay::with_declared(view0.declared.as_ref());
-            let mut alive: Vec<UnitId> = view0.candidates.clone();
+            let mut ov = UnitOverlay::default();
+            let mut alive: Vec<UnitId> = defenders.clone();
             let (mut left, mut begun) = (left0.clone(), begun0.clone());
             let (mut dead, mut withdrew, mut fought) = (vec![false; n], vec![false; n], vec![false; n]);
             // This run's defenders: (fought, fell, withdrew).
@@ -1215,7 +1177,7 @@ impl Game {
                 let s = &plan.setup;
                 let index = |u: UnitId| units.iter().position(|&x| x == u);
                 let pressed = key.1.iter().any(|q| index(q.unit).is_some_and(|i| begun[i]));
-                let b = g.engage_sample_battle(s, &plan.view, pre, &mut ov, &mut rng, pressed);
+                let b = g.engage_sample_battle(s, pre, &ov, &mut rng, pressed);
                 battles += 1;
                 for i in 0..s.units.len() {
                     let u = s.units[i];
@@ -1315,7 +1277,7 @@ impl Game {
                 let per: Vec<PreviewFighter> = (0..n)
                     .filter(|&j| att_in[j])
                     .map(|j| PreviewFighter { unit: units[j], side: Side::Attacker, fall_pct: x100(att_fell[j]), escape_pct: x100(att_esc[j]) })
-                    .chain(view0.candidates.iter().filter_map(|&u| def_stat.get(&u).map(|e| PreviewFighter { unit: u, side: Side::Defender, fall_pct: x100(e.0), escape_pct: x100(e.1) })))
+                    .chain(defenders.iter().filter_map(|&u| def_stat.get(&u).map(|e| PreviewFighter { unit: u, side: Side::Defender, fall_pct: x100(e.0), escape_pct: x100(e.1) })))
                     .collect();
                 let f = Forecast {
                     runs: played,

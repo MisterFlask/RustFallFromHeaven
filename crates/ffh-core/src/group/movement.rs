@@ -130,14 +130,6 @@ fn ai_attack_odds(g: &Game, u: UnitId, plot: PlotIdx, potential_enemy: bool) -> 
 
     if !air {
         // BETTER_BTS_AI_MOD 10/30/09 Mongoose & jdog5000 (from Mongoose SDK)
-        if !g.unit_immune_to_first_strikes(defender) {
-            needed_rounds_us -= ((base_odds * g.unit_first_strikes(u)) + ((base_odds * g.unit_chance_first_strikes(u)) / 2)) / 100;
-        }
-        if !g.unit_immune_to_first_strikes(u) {
-            needed_rounds_them -= (((100 - base_odds) * g.unit_first_strikes(defender))
-                + (((100 - base_odds) * g.unit_chance_first_strikes(defender)) / 2))
-                / 100;
-        }
         needed_rounds_us = 1.max(needed_rounds_us);
         needed_rounds_them = 1.max(needed_rounds_them);
     }
@@ -566,9 +558,9 @@ impl Game {
         let Some(from) = self.group_plot(g) else { return Ok(Some((false, false))) };
         // Card: False Colours (docs/CARDS.md): an attack under false colours on units of a civ at
         // peace declares the war at the battle, and takes the defenders by surprise.
-        let surprise = self.group_false_colours_team(g, dest).is_some()
-            && !(human && squad.is_none() && !self.groups[g].last_plot_visible)
-            && self.group_false_colours_strike(g, dest);
+        if self.group_false_colours_team(g, dest).is_some() && !(human && squad.is_none() && !self.groups[g].last_plot_visible) {
+            self.group_false_colours_strike(g, dest);
+        }
         let members = units_snapshot(self, g);
         let missiles = !members.is_empty() && members.iter().all(|&u| self.unit_is_suicide(u));
         let test: Vec<UnitId> = if missiles { members.clone() } else { self.engage_attackers(owner, from, dest, crate::engagement::WarTest::AtWar) };
@@ -603,7 +595,7 @@ impl Game {
         } else {
             squad
         };
-        let order = crate::engagement::engage::EngageOrder { p: owner, from, to: dest, launcher: Some(g), squad, forced: None, log: None, surprise };
+        let order = crate::engagement::engage::EngageOrder { p: owner, from, to: dest, launcher: Some(g), squad, forced: None, log: None };
         self.engage(order)?;
         Ok(Some((true, false)))
     }

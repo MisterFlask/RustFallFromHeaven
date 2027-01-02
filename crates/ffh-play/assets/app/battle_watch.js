@@ -166,7 +166,7 @@ const shown = (ms) => (ms * Math.min(W.speed, 2)) / W.speed;
 // folded in then), shows its fates when the pair is back, and rests
 
 /** Fighter `b`'s feet now (its cell after the knock-backs so far), or, for one not in the line
- *  (a defensive strike from the reserve), behind its side's rear row. */
+ *  (a caster of the reserve), behind its side's rear row. */
 function feet(b) {
   const f = W.F[b];
   const pos = W.st.pos[b];

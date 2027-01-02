@@ -91,7 +91,7 @@ fn unit_defense(d: &GameData, info: &UnitInfo) -> i64 {
         return 0;
     }
     // (Production's gauge, so a city trains the defender we research: FfH's strength x (100 + city
-    // defense), with the first strikes and an archer's shooting.)
+    // defense), with the speed and an archer's shooting.)
     crate::production::type_city_defense(d, info)
 }
 
@@ -444,7 +444,7 @@ const SECOND_GOAL_PCT: i64 = 50;
 /// cities after turn 60, or a war)...
 const DEFENSE_PRESSURE: i64 = 4;
 /// ... while the best city defender we could train is below this (`unit_defense`: an archer,
-/// DEF 30 x5/3 for shooting, +25% in cities and a first strike, is 687; warriors 375, axemen 400,
+/// DEF 30 x5/3 for shooting, +25% in cities and speed 6, is 687; warriors 375, axemen 400,
 /// javelin throwers 550), the cheapest researchable tech that brings one is researched next.
 const DEFENSE_MIN: i64 = 600;
 /// The tech to research first for city defense ([`DEFENSE_PRESSURE`], [`DEFENSE_MIN`]): usually

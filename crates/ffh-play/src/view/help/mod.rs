@@ -76,8 +76,8 @@ pub fn effects_of(d: &GameData, kind: &str, i: usize) -> Option<String> {
     (!t.is_empty()).then_some(t)
 }
 
-/// What a unit's or a promotion's first strikes, withdrawal, collateral damage, Blitz and combat
-/// limit mean in a formation battle under engagement combat (docs/ENGAGEMENTS.md: speed, a
+/// What a unit's or a promotion's withdrawal, collateral damage, Blitz and combat
+/// limit mean in a formation battle under engagement combat (docs/ENGAGEMENTS.md: a
 /// withdrawal in place of a killing hit, a splash, one more battle a turn, a limit per target on
 /// attack), as lines
 /// the page appends to the entry's `effects` when engagements are on (the data's
@@ -97,7 +97,7 @@ pub fn engagement_notes(d: &GameData, kind: &str, i: usize) -> Option<String> {
 /// help says what it does), and a ship fights no formation battle.
 pub(crate) fn engagement_note_lines(d: &GameData, kind: &str, i: usize) -> Vec<(&'static str, String)> {
     const BOTH: &str = "TXT_KEY_ENGAGE_HELP_WITHDRAWAL";
-    let (first_strikes, withdrawal, collateral, blitz, limit) = match kind {
+    let (withdrawal, collateral, blitz, limit) = match kind {
         "UnitType" => {
             let u = &d.units[UnitType::from_usize(i)];
             // Ships fight duels at sea, never a formation battle (docs/NAVAL.md).
@@ -115,11 +115,11 @@ pub(crate) fn engagement_note_lines(d: &GameData, kind: &str, i: usize) -> Vec<(
             };
             let limited = u.combat_limit < d.defines.max_hit_points && u.attack_rating() > 0 && !u.only_defensive;
             let blitz = u.free_promotions.iter_enumerated().any(|(p, &free)| free && d.promotions[p].blitz);
-            (u.first_strikes + u.chance_first_strikes > 0, withdrawal, u.collateral_damage > 0 && !u.suicide, blitz, limited)
+            (withdrawal, u.collateral_damage > 0 && !u.suicide, blitz, limited)
         }
         "PromotionType" => {
             let p = &d.promotions[PromotionType::from_usize(i)];
-            (p.first_strikes_change + p.chance_first_strikes_change > 0, (p.withdrawal_change > 0).then_some(BOTH), p.collateral_damage_change > 0, p.blitz, p.combat_limit != 0)
+            ((p.withdrawal_change > 0).then_some(BOTH), p.collateral_damage_change > 0, p.blitz, p.combat_limit != 0)
         }
         _ => return Vec::new(),
     };
@@ -128,7 +128,6 @@ pub(crate) fn engagement_note_lines(d: &GameData, kind: &str, i: usize) -> Vec<(
     let splash = if patterned { "TXT_KEY_ENGAGE_HELP_COLLATERAL_PATTERN" } else { "TXT_KEY_ENGAGE_HELP_COLLATERAL" };
     let mut lines = Vec::new();
     for (has, key, args) in [
-        (first_strikes, "TXT_KEY_ENGAGE_HELP_FIRST_STRIKES", vec![Arg::N(d.defines.engagement_first_strike_speed)]),
         (withdrawal.is_some(), withdrawal.unwrap_or(BOTH), Vec::new()),
         (collateral, splash, Vec::new()),
         (blitz, "TXT_KEY_ENGAGE_HELP_BLITZ", Vec::new()),

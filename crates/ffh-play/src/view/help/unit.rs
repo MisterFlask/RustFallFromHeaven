@@ -57,8 +57,7 @@ fn requires_list(d: &GameData, b: &mut String, what: &str) {
 /// A group of the unit card's lines ([`sections`]), in the card's order.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum Section {
-    /// What it does in a battle beyond its rows and stats: the levers, first strikes, defensive
-    /// strike, withdrawal, combat limit, collateral damage; then the engagement notes.
+    /// What it does in a battle beyond its rows and stats: the levers, withdrawal, combat limit, collateral damage; then the engagement notes.
     Battle,
     /// Its percentage modifiers, targets, bombard rates and typed damage.
     Bonuses,
@@ -172,7 +171,7 @@ pub fn card(d: &GameData, u: UnitType) -> Card {
             by[s as usize].push(card_form(&b, s, l));
         }
     }
-    // Of the engagement notes, Blitz: first strikes, withdrawal, collateral damage and a combat
+    // Of the engagement notes, Blitz: withdrawal, collateral damage and a combat
     // limit are keywords of its battle sheet (`view::unit_card`).
     for (key, l) in super::engagement_note_lines(d, "UnitType", u.idx()) {
         if key == "TXT_KEY_ENGAGE_HELP_BLITZ" {
@@ -279,7 +278,6 @@ fn build(d: &GameData, u: UnitType) -> Built {
         found_outpost,
         golden_age,
         invisible,
-        first_strike_immune,
         no_defensive_bonus,
         // Read by the rules only; C++'s help leaves them out.
         ignore_building_defense: _,
@@ -363,8 +361,6 @@ fn build(d: &GameData, u: UnitType) -> Built {
         air_combat_limit: _,
         xp_value_attack: _,
         xp_value_defense: _,
-        first_strikes,
-        chance_first_strikes,
         interception_probability,
         evasion_probability,
         withdrawal_probability,
@@ -414,13 +410,10 @@ fn build(d: &GameData, u: UnitType) -> Built {
         disable_upgrade_to: _,
         free_xp,
         immortal,
-        immune_to_defensive_strike,
         // Read by the rules only; FfH2's help leaves it out.
         never_obsolete: _,
         no_war_weariness,
         strength_defense,
-        defensive_strike_chance,
-        defensive_strike_damage,
         // Read by the rules only; FfH2's help leaves it out.
         duration_from_combat: _,
         enslavement_chance,
@@ -838,43 +831,6 @@ fn build(d: &GameData, u: UnitType) -> Built {
         add(d, &mut b, "TXT_KEY_UNIT_EXPOSE_SPIES", &[]);
     }
     mark!(battle);
-    if first_strikes + chance_first_strikes > 0 {
-        if *chance_first_strikes == 0 {
-            if *first_strikes == 1 {
-                add(d, &mut b, "TXT_KEY_UNIT_ONE_FIRST_STRIKE", &[]);
-            } else {
-                add(d, &mut b, "TXT_KEY_UNIT_NUM_FIRST_STRIKES", &[Arg::N(*first_strikes)]);
-            }
-        } else {
-            add(
-                d,
-                &mut b,
-                "TXT_KEY_UNIT_FIRST_STRIKE_CHANCES",
-                &[Arg::N(*first_strikes), Arg::N(first_strikes + chance_first_strikes)],
-            );
-        }
-    }
-    if *first_strike_immune {
-        // In a land battle a first strike is speed and immunity to them does nothing
-        // (docs/ENGAGEMENTS.md): the card of a type with a stat sheet leaves the line out.
-        if stats.is_some() {
-            mark!(None);
-        }
-        add(d, &mut b, "TXT_KEY_UNIT_IMMUNE_FIRST_STRIKES", &[]);
-        mark!(battle);
-    }
-    // FfH.
-    if *defensive_strike_chance > 0 {
-        add(
-            d,
-            &mut b,
-            "TXT_KEY_UNIT_DEFENSIVE_STRIKE",
-            &[Arg::N(*defensive_strike_chance), Arg::N(*defensive_strike_damage)],
-        );
-    }
-    if *immune_to_defensive_strike {
-        add(d, &mut b, "TXT_KEY_PROMOTION_IMMUNE_TO_DEFENSIVE_STRIKE_PEDIA", &[]);
-    }
     mark!(traits);
     for (has, key) in [
         (*no_defensive_bonus, "TXT_KEY_UNIT_NO_DEFENSE_BONUSES"),
@@ -1493,8 +1449,7 @@ mod tests {
     }
 
     /// The battle lines say this game's rules: a bombard wounds the guards and soldiers, a type's
-    /// withdrawal chance is one side's, a missile strikes once and is gone, and a defensive strike
-    /// is reduced by the attacker's defense and level.
+    /// withdrawal chance is one side's, and a missile strikes once and is gone.
     #[test]
     fn battle_lines_say_the_formation_rules() {
         let d = ffh_data::global();
@@ -1519,11 +1474,6 @@ mod tests {
             assert!(t.contains("strikes one defender once, then deals collateral damage to up to 4 defenders on the tile, and is destroyed. Bombarding a city also destroys it"), "{t}");
             assert!(!notes(n).contains("splashes its hits"), "{}", notes(n));
         }
-        let archer = &d.units[d.t::<UnitType>("UNIT_ARCHER")];
-        let strike = format!("Defensive Strike: {}% chance to deal about {}% damage to a unit attacking this stack, reduced by 1% per 5 Defense and 1% per level", archer.defensive_strike_chance, archer.defensive_strike_damage);
-        assert!(archer.defensive_strike_chance > 0 && help("UNIT_ARCHER").contains(&strike), "{}", help("UNIT_ARCHER"));
-        let drill = super::super::promotion::effects(d, d.t::<PromotionType>("PROMOTION_DRILL1"));
-        assert!(drill.contains("Defensive Strike chance, +") && drill.contains("% Defensive Strike damage"), "{drill}");
     }
 
     #[test]
@@ -1744,13 +1694,8 @@ mod tests {
 
     /// A line the card leaves out of its sections: those it shows by its structure (the strength
     /// and moves line (the first), the stat sheet, the row patterns, "Starts with", the ability
-    /// lines and "Upgrades To"), and a land type's (`sheet`) immunity to first strikes, which does
-    /// nothing in a land battle.
-    fn structural(d: &GameData, first: bool, sheet: bool, l: &str) -> bool {
-        let immune = txt(d, "TXT_KEY_UNIT_IMMUNE_FIRST_STRIKES", &[]);
-        if sheet && l == immune.strip_prefix("[ICON_BULLET]").unwrap_or(&immune) {
-            return true;
-        }
+    /// lines and "Upgrades To").
+    fn structural(d: &GameData, first: bool, l: &str) -> bool {
         let ability = txt(d, "TXT_KEY_UNIT_SPELL_ABILITY", &[Arg::S("\u{1}")]);
         let (pre, post) = ability.split_once('\u{1}').unwrap();
         let pre = pre.strip_prefix("[ICON_BULLET]").unwrap_or(pre);
@@ -1778,7 +1723,7 @@ mod tests {
             let got = lines(&b);
             assert_eq!(got.iter().map(|(_, l)| l.clone()).collect::<Vec<_>>(), all, "{name}");
             for (k, (sec, l)) in got.iter().enumerate() {
-                assert_eq!(sec.is_none(), structural(d, k == 0, d.units[u].stats.is_some(), l), "{name}: {sec:?} {l}");
+                assert_eq!(sec.is_none(), structural(d, k == 0, l), "{name}: {sec:?} {l}");
             }
             let c = card(d, u);
             let mut expect: Vec<(Section, Vec<String>)> = Vec::new();

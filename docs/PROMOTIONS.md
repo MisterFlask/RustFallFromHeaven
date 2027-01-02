@@ -141,7 +141,7 @@ counterpart where available. See the [art guide](ART_STYLE_AUDIT.md) for the
 outlines, dye regions and equipment. Recruits and specialists of both sexes have
 separate drawings in `assets/app/pose/` for their supported attacks, hits
 and dodges. A healer can mend an ally, cast a learned spell or strike in
-melee. A defensive strike uses the shooting pose. The tests resolve the
+melee. The tests resolve the
 attacks of each eligible unit with its primary, including units from cards
 and bodies gained through conversion. They also check the portrait, idle
 strip and metal tint regions for every figure.

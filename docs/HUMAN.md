@@ -1227,7 +1227,7 @@ lanes. In the browser:
   Messages with their links, and the map markers stay). With more than one queued, the battle and
   report screens say "Battle 2 of 5" and offer **Skip the rest** (this one closes, the rest count
   as shown and stay in the turn report). A battle whose log cannot be loaded says so in a toast
-  ("Battle at X could not be loaded. It is listed in the turn report."). The other messages of an attack (a defensive strike, the city captured) wait
+  ("Battle at X could not be loaded. It is listed in the turn report."). The other messages of an attack (the city captured) wait
   until the screens close, so they do not tell the end before the replay does; a city's
   keep-or-raze question still comes at once, as the engine asks it while the attack is made.
   After a load or a reload, the battles of the turn so far are not shown again by themselves; nor
@@ -1272,18 +1272,18 @@ lanes. In the browser:
     when a row casts. Under 600 px there is no room for the attack's column: a row takes two
     lines, its attack over its numbers.
   - *Sections*, a label and its lines each, in two columns on a wide window: `In battle` (its
-    damage against kinds of unit, target preference, first strikes, withdrawal chance, combat
+    damage against kinds of unit, target preference, withdrawal chance, combat
     limit, collateral damage), `Bonuses`, `Traits`, `Availability`, `Requirements`, `Production`,
     then `Abilities` (its spells, as chips), `Upgrades to` and `Starts with` (a type's free
     promotions). A unit on the map shows only its type's battle lines, labelled `Its type in
     battle` (the tiles and the table are the unit's own, its promotions counted; these lines are
-    not: a promoted unit's withdrawal chance or first strikes may differ), and its own
+    not: a promoted unit's withdrawal chance may differ), and its own
     `Promotions`.
   - A unit's state as chips (army, activity, squad), the caller's lines, a type's strategy text (three lines of it at most), and what a click does.
 
   What an action reaches and what a pattern does are never written in the card: they are its
   keywords (Strike, Charge, Stab, Shoot, Spell, Bombard, Heal; Volley, Pierce, Sweep, Cleave,
-  Trample, Splash; First strike, Withdrawal, Combat limit; Large), whose reminders stand in the
+  Trample, Splash; Withdrawal, Combat limit; Large), whose reminders stand in the
   boxes beside it (below it under 600 px).
 
   The server computes every number (`src/view/unit_card.rs`): the same battle sheet members flat
@@ -1295,8 +1295,7 @@ lanes. In the browser:
   spell: its magic, times the spell's power) against `card_ref_defenses` (the data's `defines`),
   before the 80-120% roll, a crit, the ground and the pair's percentages. The type's lines come
   from the one builder of its help text (`view/help/unit.rs`: `effects` for the other screens,
-  `card` for the card's `sections`, `abilities` and `upgrades_to`). A land unit's "Immune to
-  First Strikes" is left out of its card (it does nothing in a land battle).
+  `card` for the card's `sections`, `abilities` and `upgrades_to`).
   `node tools/unit-card-shots.mjs --bin <built>/ffh-play` takes the shots in
   `docs/shots/unit-card/` and fails when a unit type's card does not fit a 1366 x 768 window (a
   hover tooltip cannot scroll). That part runs over the isometric map in the HD-2D map's dress

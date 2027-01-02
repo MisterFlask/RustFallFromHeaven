@@ -25,7 +25,7 @@ use ffh_data::*;
 
 use super::arrange::Place;
 use super::engage::{damage_from_hp, Eng, Fought, Setup};
-use super::formation::{Bare, Fighter, IllusionSpell, Pair, Params, Side, Spell, WonderOutcome};
+use super::formation::{Bare, Fighter, IllusionSpell, Pair, Side, Spell, WonderOutcome};
 use super::stats::{magic_spell, HitCtx};
 use crate::game::Game;
 use crate::ids::*;
@@ -39,7 +39,7 @@ impl Game {
     }
 
     /// Unit `u`'s battle magic on its fighter `f` of side `side` (module comment).
-    pub(crate) fn engage_fighter_magic(&self, u: UnitId, side: Side, f: &mut Fighter, ctx: &HitCtx, params: &Params) {
+    pub(crate) fn engage_fighter_magic(&self, u: UnitId, side: Side, f: &mut Fighter, ctx: &HitCtx) {
         let m = self.unit_battle_magic(u);
         let casts = f.actions.iter().any(|r| r.kind == ActionKind::Spell);
         // Spellsword: its strike spell, with half its attack as its magic (`engage_magic_x100`).
@@ -68,7 +68,7 @@ impl Game {
         f.magic.damage_vs_summons = m.damage_vs_summons;
         f.magic.opening_cast = m.opening_cast && side == Side::Defender && casts;
         f.magic.recall = m.death_recall && self.player_get_capital_city(self.units[u].owner).is_some();
-        f.magic.bare = self.engage_bare(u, side, ctx, params);
+        f.magic.bare = self.engage_bare(u, side, ctx);
         if casts {
             if let Some(s) = self.unit_engage_battle_spells(u).illusions {
                 if let Some(i) = self.d.spells[s].battle_illusions {
@@ -81,8 +81,8 @@ impl Game {
     /// What unit `u` (on side `side` of `ctx`) loses while dispelled (Spellbreaker): its A, Dv
     /// and magic defence against nobody in particular without its dispellable promotions' attack,
     /// defence, magic defence (points and percentages) and typed strength, in percent of them with
-    /// those promotions, and the speed of their first strikes. `None` without one.
-    fn engage_bare(&self, u: UnitId, side: Side, ctx: &HitCtx, params: &Params) -> Option<Bare> {
+    /// those promotions, and their speed. `None` without one.
+    fn engage_bare(&self, u: UnitId, side: Side, ctx: &HitCtx) -> Option<Bare> {
         let d = self.d;
         let unit = &self.units[u];
         let held: Vec<PromotionType> = d.promotions.keys().filter(|&p| unit.has_promotion[p] && d.promotions[p].dispellable).collect();
@@ -108,7 +108,7 @@ impl Game {
             a_pct: pct(a.strength(), a_bare),
             dv_pct: pct(dv.strength(), dv_bare),
             md_pct: pct(md_with, md_bare),
-            speed: -params.first_strike_speed * sum(&|i| i.first_strikes_change).max(0),
+            speed: -stat(StatType::Speed).0.max(0),
         })
     }
 
@@ -324,7 +324,7 @@ mod tests {
     }
 
     fn order(from: PlotIdx, to: PlotIdx) -> EngageOrder {
-        EngageOrder { p: PlayerId(0), from, to, launcher: None, squad: None, forced: None, log: Some(true), surprise: false }
+        EngageOrder { p: PlayerId(0), from, to, launcher: None, squad: None, forced: None, log: Some(true) }
     }
 
     fn give(g: &mut Game, u: UnitId, names: &[&str]) {
@@ -341,8 +341,7 @@ mod tests {
         let axe = att[0];
         give(&mut g, axe, &["PROMOTION_BLESSED"]);
         let ctx = HitCtx::new(from, to);
-        let params = crate::engagement::formation::params_from_defines(&g.d.defines);
-        let bare = g.engage_bare(axe, Side::Attacker, &ctx, &params).expect("Bless can be dispelled");
+        let bare = g.engage_bare(axe, Side::Attacker, &ctx).expect("Bless can be dispelled");
         let sheet = g.d.units[g.units[axe].unit_type].stats.unwrap();
         for (s, got) in [(StatType::Attack, bare.a_pct), (StatType::Defense, bare.dv_pct)] {
             let own = sheet[s.idx()] + g.units[axe].stat_flat[s.idx()];
@@ -364,8 +363,7 @@ mod tests {
         assert_eq!(g.unit_guard_city(guard), Some(c));
         assert!(g.unit_guard_growth(guard) > 0);
         give(&mut g, guard, &["PROMOTION_LOYALTY"]);
-        let params = crate::engagement::formation::params_from_defines(&g.d.defines);
-        let bare = g.engage_bare(guard, Side::Defender, &HitCtx::new(from, to), &params).expect("Loyalty can be dispelled");
+        let bare = g.engage_bare(guard, Side::Defender, &HitCtx::new(from, to)).expect("Loyalty can be dispelled");
         assert_eq!(bare.md_pct, 100);
     }
 

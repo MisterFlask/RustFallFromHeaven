@@ -246,7 +246,7 @@ mod tests {
             let ambusher = *g.players[PlayerId(0)].units.last().unwrap();
             let s = setup(&g, from, to);
             assert!(s.ambush);
-            let order = crate::engagement::engage::EngageOrder { p: PlayerId(0), from, to, launcher: None, squad: None, forced: None, log: Some(true), surprise: false };
+            let order = crate::engagement::engage::EngageOrder { p: PlayerId(0), from, to, launcher: None, squad: None, forced: None, log: Some(true) };
             let r = g.engage(order).expect("a battle");
             let log = g.battle_report(r.report).expect("a report").log.clone().expect("a log");
             let LogEvent::Ambush { by: source, units: [a, b] } = log.events[0] else { panic!("{:?}", log.events[0]) };
@@ -281,7 +281,7 @@ mod tests {
         }
         let cells = |g: &Game| -> Vec<_> { g.players[PlayerId(1)].units.iter().map(|&u| (u, g.units[u].squad_cell)).collect() };
         let before = cells(&g);
-        let order = crate::engagement::engage::EngageOrder { p: PlayerId(0), from, to, launcher: None, squad: None, forced: None, log: Some(true), surprise: false };
+        let order = crate::engagement::engage::EngageOrder { p: PlayerId(0), from, to, launcher: None, squad: None, forced: None, log: Some(true) };
         g.engage(order).expect("a battle");
         for (u, c) in cells(&g) {
             assert!(before.contains(&(u, c)), "{u:?} moved to {c:?}");

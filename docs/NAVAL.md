@@ -84,7 +84,7 @@ Ferries follow their own rules.
   `embarked_moves_change` (the Lanun +1: two water plots a turn) **(default)**. Stepping from
   water onto land ends its moves.
 - **Strength.** A unit in boats defends with strength `EMBARKED_STRENGTH` (1), with no modifier of
-  any kind (no promotions, terrain, fortification, first strikes or withdrawal). A fight on a
+  any kind (no promotions, terrain, fortification or withdrawal). A fight on a
   water plot is the duel, as naval combat is.
 - **It cannot attack.** A unit in boats cannot enter a plot that holds an enemy unit or an enemy
   city, on water or on land, and a land unit on land cannot attack onto a water plot. It lands on
@@ -128,7 +128,7 @@ Where the code is:
 - The boats rules where the unit code decides: `unit_can_move_into` (entering water, no attack,
   no enemy plot or city), `plot_movement_cost` (the embarked step), `unit_can_defend` and the
   duel's strength terms (`duel_combat_terms`: strength 1, no modifier; the wear term
-  `TermSource::SeaWear`), first strikes, defensive withdrawal and defensive strikes (none in
+  `TermSource::SeaWear`), defensive withdrawal (none in
   boats), `unit_heal_rate` and `unit_do_turn` (no healing, no fortify turns), `unit_can_fortify`,
   `unit_can_cast`, `unit_can_found`, `unit_can_bombard`, `unit_can_range_strike`,
   `group_can_start_mission` and `unit_can_do_command` (the actions left), `unit_visibility_range`
@@ -160,8 +160,7 @@ Choices made where this spec was silent (each open to change):
   plots' sight counts would not be undone; gaining or losing flight or water walking re-applies
   it).
 - **What a unit in boats may do**: the missions move, move to a unit, skip, sleep and sentry; the
-  commands wake, cancel, stop automation, delete, load, promote. No first strikes, no withdrawal,
-  no defensive strike.
+  commands wake, cancel, stop automation, delete, load, promote. No withdrawal.
 - **Capture**: a unit in boats is never captured (nor a land beast by Leviathan Harpoons); a non-combatant in boats (a settler) dies when an
   enemy takes its plot.
 - **Wear**: a warship is a sea unit that can fight (`unit_can_fight`), not an animal; its count

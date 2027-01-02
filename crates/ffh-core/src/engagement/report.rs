@@ -7,7 +7,7 @@
 //! [`ReportSide`] each, with its real and shown owner), how many each side committed, lost, saw
 //! escape and kept standing, and the [`Outcome`] (whether the plot fell). Its [`BattleLog`] is the
 //! full record the client replays: the fighters on their grids, the ground and its rules, the
-//! slots and lanes, every event in order (the morale check and the defensive strikes, every
+//! slots and lanes, every event in order (the morale check, every
 //! action of the battle as the resolver fought it, the end, the post-battle steps) and the pairs
 //! that hit. The engagement writes a log only for a battle a human could see; the log stays for
 //! every report of the current and the previous turn and for the last
@@ -321,12 +321,8 @@ pub struct LogFighter {
     pub max_hp: i32,
     pub hp_start: i32,
     pub hp_battle: i32,
-    /// Its speed in the battle (the unit's, with first strikes and the chance first strikes it
-    /// rolled), its first strikes, their chance and what it rolled.
+    /// Its speed in the battle.
     pub speed: i32,
-    pub first_strikes: i32,
-    pub chance_first_strikes: i32,
-    pub rolled_first_strikes: i32,
     /// What it does from each row (front, middle, rear), with its extra actions.
     pub actions: [RowActions; ROWS],
     /// The damage spell it casts with SPELL actions (`None`: the magic bolt, or it casts none).
@@ -343,8 +339,6 @@ pub struct LogFighter {
     pub combat_limit: i32,
     /// It splashes its hits, never past this damage (percent).
     pub collateral_limit: Option<i32>,
-    /// Defensive strike: (chance, damage percent).
-    pub def_strike: Option<(i32, i32)>,
     pub immune: Immunities,
     pub fear: bool,
     /// Against an ordinary opponent (the card's headline).
@@ -376,7 +370,7 @@ impl LogFighter {
 pub struct Immunities(pub u8);
 
 impl Immunities {
-    pub const DEF_STRIKE: u8 = 2;
+    // (2 was defensive strikes, gone with save format 131.)
     pub const FEAR: u8 = 4;
 
     pub fn has(self, bit: u8) -> bool {
@@ -493,9 +487,6 @@ pub enum LogEvent {
     /// Fear (Q8): the roll out of 40.
     Morale { unit: FighterIdx, source: FighterIdx, chance: i32, roll: i32, passed: bool },
     SatOut { unit: FighterIdx, why: SatOutWhy },
-    /// A defensive strike (Q5) on an attacker before the battle. `rolled`: the strikers that
-    /// rolled.
-    DefStrike { striker: FighterIdx, target: FighterIdx, rolled: i32, chance: i32, roll: i32, pct: i32, dmg: i32 },
     /// One action of the battle as the resolver fought it (fighters by log index; a spell by its
     /// `SpellType` index): `{round, pass, actor, kind, spell, target, hits, heal, knocked, note}`.
     Action(Event),
@@ -561,7 +552,6 @@ pub enum XpSource {
     /// A kill it helped: its share of the damage the victim took (per mille).
     Kill { victim: FighterIdx, share_permille: i32 },
     Withdrew,
-    DefStrike,
 }
 
 /// A per-kill effect (G2), with the unit type it creates where it creates one.
