@@ -134,7 +134,6 @@ LeaderHeadInfo.different_religion_attitude_*
 LeaderHeadInfo.dogpile_war_rand
 LeaderHeadInfo.economy_tech_value
 LeaderHeadInfo.espionage_weight
-LeaderHeadInfo.favorite_civic_attitude_*
 LeaderHeadInfo.favorite_early_*
 LeaderHeadInfo.favorite_late_wonder
 LeaderHeadInfo.favorite_religion
@@ -206,7 +205,6 @@ BuildingInfo.doom_sight
 because: script: a leader's Civ4 personality, as above; only an AI's or nobody's question reads it in ffh-core
 LeaderHeadInfo.arcane_tower_victory
 LeaderHeadInfo.demand_rebuked_sneak_prob
-LeaderHeadInfo.favorite_civic
 LeaderHeadInfo.religion_opportunist
 
 # ---- read by a rule, which the scan cannot tell ----

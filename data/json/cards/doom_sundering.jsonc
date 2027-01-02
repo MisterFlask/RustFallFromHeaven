@@ -57,7 +57,6 @@
       "permanent_alliance_refuse_attitude_threshold": "ATTITUDE_PLEASED",
       "vassal_refuse_attitude_threshold": "ATTITUDE_CAUTIOUS",
       "vassal_power_modifier": 20,
-      "favorite_civic": "CIVIC_MERCANTILISM",
       "traits": {"TRAIT_INDUSTRIOUS": true, "TRAIT_ORGANIZED": true},
       "flavors": {"FLAVOR_GOLD": 10, "FLAVOR_MILITARY": 20, "FLAVOR_PRODUCTION": 20},
       "contact_rands": {
@@ -230,7 +229,6 @@
       "permanent_alliance_refuse_attitude_threshold": "ATTITUDE_CAUTIOUS",
       "vassal_refuse_attitude_threshold": "ATTITUDE_ANNOYED",
       "vassal_power_modifier": 20,
-      "favorite_civic": "CIVIC_LIBERTY",
       "traits": {"TRAIT_EXPANSIVE": true, "TRAIT_ORGANIZED": true},
       "flavors": {
         "FLAVOR_CULTURE": 5,
@@ -412,7 +410,6 @@
       "permanent_alliance_refuse_attitude_threshold": "ATTITUDE_PLEASED",
       "vassal_refuse_attitude_threshold": "ATTITUDE_PLEASED",
       "vassal_power_modifier": 20,
-      "favorite_civic": "CIVIC_ARISTOCRACY",
       "traits": {"TRAIT_CREATIVE": true, "TRAIT_DEFENDER": true},
       "flavors": {
         "FLAVOR_CULTURE": 10,
@@ -581,7 +578,6 @@
       "permanent_alliance_refuse_attitude_threshold": "ATTITUDE_PLEASED",
       "vassal_refuse_attitude_threshold": "ATTITUDE_PLEASED",
       "vassal_power_modifier": 20,
-      "favorite_civic": "CIVIC_CONSUMPTION",
       "traits": {"TRAIT_DEFENDER": true, "TRAIT_FINANCIAL": true},
       "flavors": {"FLAVOR_GOLD": 20, "FLAVOR_MILITARY": 20, "FLAVOR_PRODUCTION": 10, "FLAVOR_SCIENCE": -20},
       "contact_rands": {
@@ -750,7 +746,6 @@
       "permanent_alliance_refuse_attitude_threshold": "ATTITUDE_PLEASED",
       "vassal_refuse_attitude_threshold": "ATTITUDE_CAUTIOUS",
       "vassal_power_modifier": 20,
-      "favorite_civic": "CIVIC_FOREIGN_TRADE",
       "traits": {"TRAIT_EXPANSIVE": true, "TRAIT_RAIDERS": true},
       "flavors": {"FLAVOR_GOLD": 10, "FLAVOR_MILITARY": 40, "FLAVOR_SCIENCE": -5},
       "contact_rands": {
@@ -912,7 +907,6 @@
       "permanent_alliance_refuse_attitude_threshold": "ATTITUDE_PLEASED",
       "vassal_refuse_attitude_threshold": "ATTITUDE_PLEASED",
       "vassal_power_modifier": 50,
-      "favorite_civic": "CIVIC_MILITARY_STATE",
       "traits": {"TRAIT_DEFENDER": true, "TRAIT_SPIRITUAL": true},
       "flavors": {"FLAVOR_MILITARY": 40, "FLAVOR_PRODUCTION": 10, "FLAVOR_SCIENCE": -5},
       "contact_rands": {

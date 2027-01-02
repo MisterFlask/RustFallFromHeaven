@@ -1194,9 +1194,6 @@ impl Cai {
                             value += 2400.min((2400 * (new_civic_value - current_civic_value)) / current_civic_value.max(1));
                         }
 
-                        if Some(current) == leader.favorite_civic {
-                            value += 600;
-                        }
                     }
                 }
             }
@@ -1541,7 +1538,6 @@ impl Cai {
         attitude += self.player_ai_get_rival_defensive_pact_attitude(g, p, player);
         attitude += self.player_ai_get_rival_vassal_attitude(g, p, player);
         attitude += self.player_ai_get_share_war_attitude(g, p, player);
-        attitude += self.player_ai_get_favorite_civic_attitude(g, p, player);
         attitude += self.player_ai_get_trade_attitude(g, p, player);
         attitude += self.player_ai_get_rival_trade_attitude(g, p, player);
 
@@ -1817,27 +1813,6 @@ impl Cai {
                 let change = g.teams[t].ai_share_war_counter[their] / leader.share_war_attitude_divisor;
                 let limit = leader.share_war_attitude_change_limit.abs();
                 attitude += range(change, -limit, limit);
-            }
-        }
-
-        attitude
-    }
-
-    /// C++ `int CvPlayerAI::AI_getFavoriteCivicAttitude(PlayerTypes ePlayer) const` (CvPlayerAI.cpp:5860-5883)
-    pub fn player_ai_get_favorite_civic_attitude(&self, g: &Game, p: PlayerId, player: PlayerId) -> i32 {
-        let leader = lh(g, p);
-        let mut attitude = 0;
-
-        if let Some(favorite) = leader.favorite_civic {
-            if g.player_is_civic(p, favorite) && g.player_is_civic(player, favorite) {
-                attitude += leader.favorite_civic_attitude_change;
-
-                if leader.favorite_civic_attitude_divisor != 0 {
-                    let counter = counter_of(self, g, p, player, |s| &s.favorite_civic_counter);
-                    let change = counter / leader.favorite_civic_attitude_divisor;
-                    let limit = leader.favorite_civic_attitude_change_limit.abs();
-                    attitude += range(change, -limit, limit);
-                }
             }
         }
 

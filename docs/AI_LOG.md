@@ -21,6 +21,12 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## No favorite civics (2027-01-02, kept)
+
+The owner removed the leaders' favorite civics (docs/PORTING.md, "No favorite civics"). `civic_value` added
+`empire::switch_gain` for one, so a favorite won any close choice and was adopted on a tie. Not measured: the order
+was about the rule. Entries below that name a leader's favorite describe the game before this.
+
 ## No civic upkeep (2027-01-02, kept)
 
 The owner removed civic upkeep (docs/PORTING.md, "No civic upkeep"). The term is gone from `civic_value`, the

@@ -262,7 +262,6 @@
       "permanent_alliance_refuse_attitude_threshold": "ATTITUDE_PLEASED",
       "vassal_refuse_attitude_threshold": "ATTITUDE_CAUTIOUS",
       "vassal_power_modifier": 20,
-      "favorite_civic": "CIVIC_NATIONHOOD",
       "traits": {"TRAIT_DEFENDER": true, "TRAIT_RAIDERS": true},
       "flavors": {"FLAVOR_GROWTH": 10, "FLAVOR_MILITARY": 30, "FLAVOR_PRODUCTION": 10, "FLAVOR_SCIENCE": -5},
       "contact_rands": {

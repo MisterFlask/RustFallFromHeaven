@@ -998,8 +998,8 @@ mod tests {
         disable();
     }
 
-    /// Every civic's value is the same with the log on, and its named terms leave nothing over; the
-    /// leader's favourite civic holds the term of that name (Hyborem, with a city of size 5).
+    /// Every civic's value is the same with the log on, and its named terms leave nothing over
+    /// (Hyborem, with a city of size 5).
     #[test]
     fn civic_values_do_not_change() {
         const P0: PlayerId = PlayerId(0);
@@ -1008,7 +1008,6 @@ mod tests {
         g.city_change_population(c, 4);
         let d: &'static GameData = g.d;
         let civics: Vec<CivicType> = d.civics.keys().collect();
-        let favourite = g.players[P0].personality_type.and_then(|l| d.leader_heads[l].favorite_civic).expect("a favourite civic");
         disable();
         let off: Vec<i32> = civics.iter().map(|&c| crate::empire::civic_value(&g, P0, c)).collect();
         enable();
@@ -1026,7 +1025,6 @@ mod tests {
             holders.into_iter().flatten().collect()
         };
         assert!(with(OTHER).is_empty(), "civics whose terms do not add up: {:?}", with(OTHER));
-        assert_eq!(with("favourite_civic"), vec![d.civics[favourite].base.type_.as_str()]);
         disable();
     }
 }

@@ -2281,7 +2281,7 @@ All of it is the player's own governors and Unrest, so it passes the self-contai
 
 ### 8.4 Open points
 
-- **The AI's personality after a succession.** Today the leader's flavors, favourite civic and
+- **The AI's personality after a succession.** Today the leader's flavors and
   alignment steer the AI. The heir's governor profile has flavors, so the AI could follow the
   heir. Alignment stays the civilization's.
 - **The successor's name and portrait.** Governors have no names (since 2026-11-18). Leader

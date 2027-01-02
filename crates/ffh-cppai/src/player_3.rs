@@ -1181,11 +1181,6 @@ impl Cai {
         }
 
         let lh = leader(g, p);
-        if let Some(favorite) = lh.favorite_civic {
-            if g.player_is_civic(p, favorite) && option == g.d.civics[favorite].civic_option_type {
-                return Some(DenialType::DENIAL_FAVORITE_CIVIC);
-            }
-        }
 
         if let (Some(civ), Some(opt)) = (g.player_get_civilization_type(p), option) {
             if g.d.civilizations[civ].civilization_initial_civics[opt] == Some(civic) {

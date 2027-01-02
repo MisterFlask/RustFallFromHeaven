@@ -201,7 +201,6 @@
       "permanent_alliance_refuse_attitude_threshold": "ATTITUDE_CAUTIOUS",
       "vassal_refuse_attitude_threshold": "ATTITUDE_ANNOYED",
       "vassal_power_modifier": 20,
-      "favorite_civic": "CIVIC_LIBERTY",
       "traits": {"TRAIT_DEFENDER": true, "TRAIT_FINANCIAL": true},
       "flavors": {
         "FLAVOR_CULTURE": 5,

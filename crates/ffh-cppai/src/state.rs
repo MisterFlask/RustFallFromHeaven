@@ -44,7 +44,6 @@ pub struct PlayerAi {
     /// By player id (sized on first use to `MAX_PLAYERS`-like bounds: see [`PlayerAi::new`]).
     pub same_religion_counter: Vec<i32>,
     pub different_religion_counter: Vec<i32>,
-    pub favorite_civic_counter: Vec<i32>,
     pub bonus_trade_counter: Vec<i32>,
     /// `m_iExpansionX/Y` (BETTER AI naval): -1 = none.
     pub expansion_x: i32,
@@ -82,7 +81,6 @@ impl PlayerAi {
             upgrade_units_cached_gold: 0,
             same_religion_counter: vec![0; num_players],
             different_religion_counter: vec![0; num_players],
-            favorite_civic_counter: vec![0; num_players],
             bonus_trade_counter: vec![0; num_players],
             expansion_x: -1,
             expansion_y: -1,
@@ -192,7 +190,6 @@ impl State {
             for p in &mut self.players {
                 p.same_religion_counter.resize(n, 0);
                 p.different_religion_counter.resize(n, 0);
-                p.favorite_civic_counter.resize(n, 0);
                 p.bonus_trade_counter.resize(n, 0);
                 p.close_borders_attitude_cache.resize(n, 0);
                 p.contact_timer.resize(n, vec![0; ContactType::NUM]);

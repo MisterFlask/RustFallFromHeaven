@@ -947,9 +947,8 @@ citizens (Slavery, `rush_value`: at a happy cap with food to spare, the hammers 
 anger idles), slaves (`enslavement_value`: the workers still needed), Guilds' buildings, and the production of the
 building or ritual a city makes at the review (Conquest, Arete).
 A civic's free experience keeps its old constant; its war weariness is priced by the citizens it
-angers or calms today, none at peace (`war_weariness_value`); the leader's favourite adds
-`empire::switch_gain`, the gain a review asks before a change (until 2026-12-23 300 + 50 a
-city, which kept favourites the rules price as a loss).
+angers or calms today, none at peace (`war_weariness_value`). Leaders have no favourite civic
+(2027-01-02; it added `empire::switch_gain`, and 300 + 50 a city until 2026-12-23).
 Ordinary soldier support counts as gold (Aristocracy's two free soldiers a city,
 `finance::civic_expenses_x100`). Nationhood and Crusade keep the old value (their point is military
 power; Nationhood's happiness from Training Yards counts as a derived civic's does), and Military

@@ -78,7 +78,6 @@ impl Cai {
                 let o = &mut st.players[other];
                 o.same_religion_counter[p.idx()] = 0;
                 o.different_religion_counter[p.idx()] = 0;
-                o.favorite_civic_counter[p.idx()] = 0;
                 o.bonus_trade_counter[p.idx()] = 0;
                 for v in o.contact_timer[p.idx()].iter_mut() {
                     *v = 0;

@@ -9726,7 +9726,6 @@ TXT_KEY_MISC_ENEMY_UNIT_FLED	A %s1_EnUName has fled from combat with your %s2_Un
 TXT_KEY_MISC_ENEMY_UNIT_WITHDRAW	A %s1_EnUName has withdrawn from combat with your %s2_UnitName!
 TXT_KEY_MISC_EXIT_INTERFACE_MODE	Exit %s1_IMName
 TXT_KEY_MISC_EXTRA_MOVES	[ICON_BULLET]%D1_Change Extra Moves for %s2_Name
-TXT_KEY_MISC_FAVORITE_CIVIC	Favorite Civic:
 TXT_KEY_MISC_FAVORITE_WONDER	Favorite Wonder:
 TXT_KEY_MISC_FEATURES	Features
 TXT_KEY_MISC_FEATURE_GROWN_NEAR_CITY	A %s1_FeatName has grown near %s2_CityName!

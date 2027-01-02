@@ -217,13 +217,6 @@ pub fn civic_value(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
     let derived = is_derived(d, civic);
     let gold_w = civic_gold_weight(g, p, derived);
     let v = if derived { derived_value(g, p, civic, gold_w) } else { old_value(g, p, civic, gold_w) };
-    // The leader's favourite wins what is close: the gain a review asks before it changes a civic.
-    let favourite = g.players[p].personality_type.is_some_and(|l| d.leader_heads[l].favorite_civic == Some(civic));
-    let taste = if favourite { switch_gain(g, p) } else { 0 };
-    if favourite {
-        dlog::term("civic", "favourite_civic", taste);
-    }
-    let v = v + taste;
     let v = crate::ext::civic_value(g, p, civic, v); // the cards (docs/CARDS.md), civ-mechanics
     // The military civic (docs/MUSTER.md, section 9): the gold of the soldiers' upkeep curve its
     // commissions would lift (or lift now, held).
@@ -1169,19 +1162,6 @@ mod tests {
             hurry(&mut g, p);
             assert_eq!(g.players[p].gold < 400, bought, "income {income}, threatened {threatened}");
         }
-    }
-
-    /// A favourite civic adds what a switch asks, no more.
-    #[test]
-    fn a_favourite_only_tips_the_scale() {
-        let mut g = crate::research::tests::cities_of([("CIVILIZATION_BANNOR", "LEADER_SABATHIEL"), ("CIVILIZATION_ELOHIM", "LEADER_EINION")]);
-        let d = g.d;
-        // (The same leader's favourite and not: another leader's personality on the same empire.)
-        let p = PlayerId(0);
-        let favourite = d.leader_heads[g.players[p].personality_type.unwrap()].favorite_civic.unwrap();
-        let liked = civic_value(&g, p, favourite);
-        g.players[p].personality_type = None;
-        assert_eq!(liked - civic_value(&g, p, favourite), switch_gain(&g, p));
     }
 
     /// The choice of a state religion counts what each religion alone allows (the Ashen Veil's

@@ -333,7 +333,6 @@
       "permanent_alliance_refuse_attitude_threshold": "ATTITUDE_PLEASED",
       "vassal_refuse_attitude_threshold": "ATTITUDE_CAUTIOUS",
       "vassal_power_modifier": 20,
-      "favorite_civic": "CIVIC_THEOCRACY",
       "traits": {"TRAIT_CHARISMATIC": true, "TRAIT_ORGANIZED": true},
       "flavors": {
         "FLAVOR_GROWTH": 5,

@@ -479,7 +479,6 @@ fn leader_sabathiel_personality() {
     assert_eq!(traits, ["TRAIT_ORGANIZED", "TRAIT_CHARISMATIC"]);
     assert_eq!(l.alignment, Some(AlignmentType::ALIGNMENT_GOOD));
     assert!(!l.female);
-    assert_eq!(l.favorite_civic, Some(d().t::<CivicType>("CIVIC_THEOCRACY")));
     assert_eq!(l.favorite_religion, None);
     assert_eq!(l.favorite_wonder, Some(bt("BUILDING_AQUAE_SUCELLUS")));
     assert_eq!(l.favorite_unit_combat, Some(d().t::<UnitCombatType>("UNITCOMBAT_MELEE")));
@@ -543,7 +542,6 @@ fn leader_read_defaults() {
     assert_eq!(random_good.at_war_attitude_divisor, 10);
     assert_eq!(random_good.ai_patrol_group_size, 100);
     assert_eq!(random_good.ai_value_mage, 100);
-    assert_eq!(random_good.favorite_civic, Some(d().t::<CivicType>("CIVIC_FOREIGN_TRADE")));
     assert_eq!(random_good.vassal_power_modifier, 20);
     let decius = leader("LEADER_DECIUS");
     assert_eq!(decius.economy_tech_value, 100);

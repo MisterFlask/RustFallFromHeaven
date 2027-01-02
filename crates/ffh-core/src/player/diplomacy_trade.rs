@@ -40,10 +40,6 @@ pub enum DiploEvent {
     Convert,
     /// C++ `DIPLOEVENT_NO_CONVERT`
     NoConvert,
-    /// C++ `DIPLOEVENT_REVOLUTION`
-    Revolution,
-    /// C++ `DIPLOEVENT_NO_REVOLUTION`
-    NoRevolution,
     /// C++ `DIPLOEVENT_JOIN_WAR` (data1 = target team)
     JoinWar,
     /// C++ `DIPLOEVENT_NO_JOIN_WAR`
@@ -203,26 +199,6 @@ impl Game {
 
             DiploEvent::NoConvert => {
                 ai_change_memory_count(self, p, other, MemoryType::MEMORY_DENIED_RELIGION, 1);
-            }
-
-            DiploEvent::Revolution => {
-                ai_change_memory_count(self, p, other, MemoryType::MEMORY_ACCEPTED_CIVIC, 1);
-
-                let mut new_civics = self.players[other].civics.clone();
-
-                // C++ FAsserts that the leader has a favorite civic and indexes with it unchecked.
-                let favorite = self.players[p].personality_type.and_then(|l| self.d.leader_heads[l].favorite_civic);
-                if let Some(favorite) = favorite {
-                    if let Some(option) = self.d.civics[favorite].civic_option_type {
-                        new_civics[option] = Some(favorite);
-                    }
-                }
-
-                self.player_revolution(other, &new_civics, true);
-            }
-
-            DiploEvent::NoRevolution => {
-                ai_change_memory_count(self, p, other, MemoryType::MEMORY_DENIED_CIVIC, 1);
             }
 
             DiploEvent::JoinWar => {
@@ -591,7 +567,7 @@ impl Game {
             }
 
             TradeableItem::TRADE_CIVIC => {
-                // AI: AI_civicTrade(eCivic, eWhoTo) -- civic anger, favorite civic, initial civics,
+                // AI: AI_civicTrade(eCivic, eWhoTo) -- civic anger, initial civics,
                 // attitude threshold (human players: NO_DENIAL).
                 return None;
             }

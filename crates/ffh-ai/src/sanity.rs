@@ -889,7 +889,6 @@ fn favourite(s: &Sit, table: &str, id: usize) -> bool {
     let d = s.g.d;
     let Some(leader) = s.g.players[US].personality_type.map(|l| &d.leader_heads[l]) else { return false };
     match table {
-        "civics" => leader.favorite_civic == Some(CivicType::from_usize(id)),
         "buildings" => {
             let b = BuildingType::from_usize(id);
             let class = d.buildings[b].building_class_type;

@@ -464,23 +464,6 @@ impl Cai {
                     }
                 }
 
-                if g.players[i].human && is_team_leader(g, p) && !g.teams[team_of(g, p)].vassal[team_of(g, i)] {
-                    if let Some(favorite_civic) = lh.favorite_civic {
-                        if g.player_is_civic(p, favorite_civic) {
-                            if g.player_can_do_civics(i, Some(favorite_civic)) && !g.player_is_civic(i, favorite_civic) {
-                                if g.player_can_revolution(i, None) {
-                                    if self.player_ai_get_contact_timer(g, p, i, ContactType::CONTACT_CIVIC_PRESSURE) == 0 {
-                                        if self.rand(contact_rand(ContactType::CONTACT_CIVIC_PRESSURE), "AI Diplo Civic Pressure") == 0 {
-                                            // AI_DIPLOCOMMENT_CIVIC_PRESSURE
-                                            human_contact(self, g, p, i, &mut contacted, Some(ContactType::CONTACT_CIVIC_PRESSURE));
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
                 if g.players[i].human && is_team_leader(g, p) {
                     if g.players[p].ai_memory_count[i][MemoryType::MEMORY_DECLARED_WAR] == 0
                         && g.players[p].ai_memory_count[i][MemoryType::MEMORY_HIRED_WAR_ALLY] == 0
@@ -1935,12 +1918,6 @@ impl Cai {
 
         value += if crate::defs::AGGRESSIVE_AI { -3 } else { 0 };
 
-        let favorite_civic = leader_of(g, p).and_then(|l| l.favorite_civic);
-        if let Some(civic) = favorite_civic {
-            if d.civics[civic].no_non_state_religion_spread {
-                value -= 3;
-            }
-        }
 
         let num_cities = g.players[p].cities.len() as i32;
 
@@ -2182,12 +2159,6 @@ impl Cai {
                     missionary += self.player_ai_get_flavor_value(g, p, AI_FLAVOR_CULTURE) * 4; // up to 40
                     missionary += self.player_ai_get_flavor_value(g, p, AI_FLAVOR_RELIGION) * 6; // up to 60
 
-                    let favorite_civic = leader_of(g, p).and_then(|l| l.favorite_civic);
-                    if let Some(civic) = favorite_civic {
-                        if d.civics[civic].no_non_state_religion_spread {
-                            missionary += 20;
-                        }
-                    }
                     missionary += (holy_city_count - 1) * 5;
                     missionary += met_count * 7;
                     for i in g.player_ids() {

@@ -831,14 +831,6 @@ impl Cai {
             value += temp_value / 2;
         }
 
-        if leader.favorite_civic == Some(civic) {
-            if !k.state_religion || highest_religion_count > 0 {
-                value *= 5;
-                value /= 4;
-                value += 6 * num_cities;
-                value += 20;
-            }
-        }
 
         if culture_victory2 && k.no_non_state_religion_spread {
             value /= 10;
@@ -1064,16 +1056,6 @@ impl Cai {
         pai(self, g, p, |s| s.different_religion_counter[index.idx()] += change);
     }
 
-    /// C++ `int CvPlayerAI::AI_getFavoriteCivicCounter(PlayerTypes eIndex) const` (CvPlayerAI.cpp:11629-11634)
-    pub fn player_ai_get_favorite_civic_counter(&self, g: &Game, p: PlayerId, index: PlayerId) -> i32 {
-        pai(self, g, p, |s| s.favorite_civic_counter[index.idx()])
-    }
-
-    /// C++ `void CvPlayerAI::AI_changeFavoriteCivicCounter(PlayerTypes eIndex, int iChange)` (CvPlayerAI.cpp:11637-11643)
-    pub fn player_ai_change_favorite_civic_counter(&self, g: &mut Game, p: PlayerId, index: PlayerId, change: i32) {
-        pai(self, g, p, |s| s.favorite_civic_counter[index.idx()] += change);
-    }
-
     /// C++ `int CvPlayerAI::AI_getBonusTradeCounter(PlayerTypes eIndex) const` (CvPlayerAI.cpp:11646-11651)
     pub fn player_ai_get_bonus_trade_counter(&self, g: &Game, p: PlayerId, index: PlayerId) -> i32 {
         pai(self, g, p, |s| s.bonus_trade_counter[index.idx()])
@@ -1206,13 +1188,6 @@ impl Cai {
                             self.player_ai_change_different_religion_counter(g, p, other, -1);
                         }
 
-                        if let Some(favorite_civic) = leader.favorite_civic {
-                            if g.player_is_civic(p, favorite_civic) && g.player_is_civic(other, favorite_civic) {
-                                self.player_ai_change_favorite_civic_counter(g, p, other, 1);
-                            } else if self.player_ai_get_favorite_civic_counter(g, p, other) > 0 {
-                                self.player_ai_change_favorite_civic_counter(g, p, other, -1);
-                            }
-                        }
 
                         let bonus_imports = g.player_get_num_trade_bonus_imports(p, other);
 

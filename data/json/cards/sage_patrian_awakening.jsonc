@@ -255,7 +255,6 @@
       "permanent_alliance_refuse_attitude_threshold": "ATTITUDE_PLEASED",
       "vassal_refuse_attitude_threshold": "ATTITUDE_CAUTIOUS",
       "vassal_power_modifier": 20,
-      "favorite_civic": "CIVIC_APPRENTICESHIP",
       "traits": {"TRAIT_ARCANE": true, "TRAIT_ORGANIZED": true},
       "flavors": {"FLAVOR_GROWTH": 10, "FLAVOR_MILITARY": 30, "FLAVOR_SCIENCE": 10},
       "contact_rands": {

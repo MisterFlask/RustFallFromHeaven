@@ -1385,6 +1385,10 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     them) and of rituals (`building_production_modifier`, `ritual_production_modifier`).
   - C++ kept a building's or a project's own modifier (`getProductionModifier`) at 0 or more, which would have made
     that penalty nothing in most cities; the city's total is what stops at 0 now.
+- **No favorite civics** (2027-01-02, the owner's order). Every leader had a favorite civic, which its AI
+  preferred whatever the civic did for the empire. The field is gone from every leader, with the attitude it gave
+  in FFH2 to those who ran it and the demand that another empire adopt it (this game's AI used neither). An AI
+  now picks civics only by what they do.
 - **No civic upkeep** (2027-01-02, the owner's order; save format 128). A civic cost gold by its level (low,
   medium, high), the population, and the number of cities. All of an empire's civics together took 7 to 8% of its
   commerce around turns 100 to 140 and 5% at turn 240, and a high civic only about 2% more than a low one, so the
@@ -2074,8 +2078,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     - **Hyborem's Contract needs the Infernal Pact** (2026-12-24): the technology's part in the
       ending, beside Sacrifice the Weak, now that it does not bring the Infernals.
     - **The Infernals know Guilds** (2026-12-23): they know `TECH_GUILDS`
-      beside the world's techs, and Hyborem's favourite civic is Guilds (it was
-      Apprenticeship). They need no food, so every citizen can be a specialist.
+      beside the world's techs, and can run that civic. They need no food, so every citizen can be a specialist.
     - **The Infernals know Sailing** (2026-12-25, the owner's decision), whatever the world knows: they often come to a
       small island, and with Sailing their Settlers can leave it in boats (docs/NAVAL.md, 3.2).
 

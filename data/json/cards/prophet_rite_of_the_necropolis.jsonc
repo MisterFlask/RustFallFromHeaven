@@ -281,7 +281,6 @@
         "CONTACT_TRADE_BONUS": 20,
         "CONTACT_TRADE_MAP": 50
       },
-      "favorite_civic": "CIVIC_GOD_KING",
       "traits": {"TRAIT_ARCANE": true, "TRAIT_AGGRESSIVE": true},
       "flavors": {"FLAVOR_MILITARY": 8, "FLAVOR_RELIGION": 2, "FLAVOR_PRODUCTION": 4},
       "favorite_early_religion": "RELIGION_THE_ASHEN_VEIL",

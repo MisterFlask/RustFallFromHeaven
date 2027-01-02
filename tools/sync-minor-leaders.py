@@ -108,8 +108,6 @@ def definitions():
             elif civ["civilization"] == "CIVILIZATION_INFERNAL":
                 # Every Infernal city purges The Order each turn, whoever leads it.
                 info.setdefault("religion_weight_modifiers", {})["RELIGION_THE_ORDER"] = -100
-            if concept["alignment"] == "Good" and info.get("favorite_civic") == "CIVIC_SLAVERY":
-                info["favorite_civic"] = "CIVIC_LIBERTY"
             militant = bool(traits.intersection({"TRAIT_AGGRESSIVE", "TRAIT_RAIDERS"}))
             info["base_peace_weight"] = {"Good": 8, "Neutral": 5, "Evil": 2}[concept["alignment"]]
             info["base_attitude"] = {"Good": 1, "Neutral": 0, "Evil": -1}[concept["alignment"]]

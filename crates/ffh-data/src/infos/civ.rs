@@ -496,12 +496,6 @@ pub struct LeaderHeadInfo {
     pub share_war_attitude_divisor: i32,
     /// Default 2.
     pub share_war_attitude_change_limit: i32,
-    /// Default 2.
-    pub favorite_civic_attitude_change: i32,
-    /// Default 30.
-    pub favorite_civic_attitude_divisor: i32,
-    /// Default 2.
-    pub favorite_civic_attitude_change_limit: i32,
     pub demand_tribute_attitude_threshold: Option<AttitudeType>,
     pub no_give_help_attitude_threshold: Option<AttitudeType>,
     pub tech_refuse_attitude_threshold: Option<AttitudeType>,
@@ -521,7 +515,6 @@ pub struct LeaderHeadInfo {
     pub vassal_refuse_attitude_threshold: Option<AttitudeType>,
     pub vassal_power_modifier: i32,
     pub freedom_appreciation: i32,
-    pub favorite_civic: Option<CivicType>,
     pub favorite_religion: Option<ReligionType>,
     /// This game's own (The Sundering, docs/CARDS.md section 4): a minor leader of this
     /// civilization, which no civilization lists and no game starts with. The Sundering may
@@ -640,9 +633,6 @@ pub fn read_leader_head(rd: &Rd) -> LeaderHeadInfo {
         share_war_attitude_change: rd.int_or("share_war_attitude_change", 2),
         share_war_attitude_divisor: rd.int_or("share_war_attitude_divisor", 10),
         share_war_attitude_change_limit: rd.int_or("share_war_attitude_change_limit", 2),
-        favorite_civic_attitude_change: rd.int_or("favorite_civic_attitude_change", 2),
-        favorite_civic_attitude_divisor: rd.int_or("favorite_civic_attitude_divisor", 30),
-        favorite_civic_attitude_change_limit: rd.int_or("favorite_civic_attitude_change_limit", 2),
         vassal_power_modifier: rd.int("vassal_power_modifier"),
         freedom_appreciation: rd.int("freedom_appreciation"),
         demand_tribute_attitude_threshold: rd.rf("demand_tribute_attitude_threshold"),
@@ -662,7 +652,6 @@ pub fn read_leader_head(rd: &Rd) -> LeaderHeadInfo {
         defensive_pact_refuse_attitude_threshold: rd.rf("defensive_pact_refuse_attitude_threshold"),
         permanent_alliance_refuse_attitude_threshold: rd.rf("permanent_alliance_refuse_attitude_threshold"),
         vassal_refuse_attitude_threshold: rd.rf("vassal_refuse_attitude_threshold"),
-        favorite_civic: rd.rf("favorite_civic"),
         favorite_religion: rd.rf("favorite_religion"),
         minor_leader_of: rd.rf("minor_leader_of"),
         preferred_breakaway: rd.bool("preferred_breakaway"),
@@ -819,11 +808,10 @@ mod tests {
             l.bonus_trade_attitude_divisor, l.bonus_trade_attitude_change_limit, l.open_borders_attitude_divisor,
             l.open_borders_attitude_change_limit, l.defensive_pact_attitude_divisor,
             l.defensive_pact_attitude_change_limit, l.share_war_attitude_change, l.share_war_attitude_divisor,
-            l.share_war_attitude_change_limit, l.favorite_civic_attitude_change, l.favorite_civic_attitude_divisor,
-            l.favorite_civic_attitude_change_limit, l.ai_patrol_group_size, l.ai_patrol_group_mage,
+            l.share_war_attitude_change_limit, l.ai_patrol_group_size, l.ai_patrol_group_mage,
             l.ai_value_defense, l.ai_value_mage, l.economy_tech_value,
         ];
-        let want = [50, 25, 10, 10, 5, 30, 5, -30, -5, 30, 1, 30, 1, 50, 2, 2, 10, 2, 2, 30, 2, 100, 100, 100, 100, 100];
+        let want = [50, 25, 10, 10, 5, 30, 5, -30, -5, 30, 1, 30, 1, 50, 2, 2, 10, 2, 100, 100, 100, 100, 100];
         assert_eq!(got, want);
         assert_eq!((l.wonder_construct_rand, l.raze_city_prob, l.at_war_attitude_change_limit), (0, 0, 0));
         assert_eq!(l.demand_tribute_attitude_threshold, None);
