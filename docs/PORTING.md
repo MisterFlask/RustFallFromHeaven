@@ -112,6 +112,11 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
+- **No first-shot bonus for the Archer** (2027-01-01, the owner's decision). The Archer, its Scorpion Clan
+  form, the Goblin Archer, the Dwarven Slinger, the Javelin Thrower and the Dawnbringer dealt 130% in a
+  battle's first pass (`pass_percent`, left from battles of several rounds); their shots are all alike now and
+  their attack is 40% higher (30 -> 42, 40 -> 56, 36 -> 50), which keeps their damage and kills about as they
+  were in the lab. The Berserkers keep their rising damage.
 - **No first strikes and no defensive strikes** (2027-01-01, the owner's decision; save format 131).
   Defensive strikes are gone with nothing in their place. First strikes were Speed in a land battle and are
   plain Speed in the data now: +2 for each and +1 for each chance one, on 41 units (the Archer 4 -> 6,

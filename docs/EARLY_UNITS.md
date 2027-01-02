@@ -103,7 +103,7 @@ was added for starting squads (docs/START.md) and is never trained. The internal
 instance limit.
 
 - **Slinger.** None of the Archer's extras: no first strike, no city or hills defence, no defensive
-  strike, no first-pass bonus (`pass_percent`). The Warrior keeps both its upgrades (Archer,
+  strike. The Warrior keeps both its upgrades (Archer,
   Axeman), and the Scout its own (Hunter, Horseman). The Khazad's and the Luchuirp's Archer is the
   Dwarven Slinger, so their Slinger upgrades to it (two "Slinger" names on one line: the unit card
   names the Dwarven Slinger as the upgrade).

@@ -518,7 +518,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 ### Archer (`UNIT_ARCHER`)
 *Archery, tier 2 · 60 hammers · HP 40, attack 30, defense 30, 1 move, speed 6, +25% city and hills defense · Archery and an Archery Range in the city · every civilization but the Luchuirp, Khazad (Dwarven Slinger), Doviello and Illians (Javelin Thrower)*
 
-**What it does.** The archer line's first real unit: it shoots from the middle and rear rows (2 shots each, 1 from the front) with attack 30 against defense 30 on 40 HP, accuracy 95 and evasion 5, deals 30% more damage to melee units and 130% in the battle's first pass, and has speed 6, +25% defense in cities and on hills. It needs no resource, draws its career from the archer pool (Harpoonist, Witch Hunter, Marksman, Skirmisher, Fusillade), and upgrades to the Longbowman, the Crossbowman or the Horse Archer.
+**What it does.** The archer line's first real unit: it shoots from the middle and rear rows (2 shots each, 1 from the front) with attack 42 against defense 30 on 40 HP, accuracy 95 and evasion 5, deals 30% more damage to melee units, and has speed 6, +25% defense in cities and on hills. It needs no resource, draws its career from the archer pool (Harpoonist, Witch Hunter, Marksman, Skirmisher, Fusillade), and upgrades to the Longbowman, the Crossbowman or the Horse Archer.
 
 **Playing it well.** Two per border city as soon as barbarians or neighbours stir, fortified on a hill city where possible, behind a front row of melee: it shoots the Warriors, Axemen and Horsemen that attack while they reach only the front. In the field it is the back row of a squad, not its front, so pair it with Axemen or Horsemen. Build the Archery Range in a few cities only and move the archers out; upgrade the veterans to Longbowmen rather than training new ones once Bowyers is in.
 
@@ -572,7 +572,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 ### Javelin Thrower (`UNIT_JAVELIN_THROWER`)
 *Archery, tier 2 · 90 hammers · HP 40, attack 40, defense 24, 1 move, speed 6, +25% city and hills defense · Archery, no building · Doviello and Illians (replaces the Archer)*
 
-**What it does.** A harder-hitting, weaker-defending archer that needs no Archery Range: attack 40 and defense 24, the Archer's rows, +30% against melee and 130% in the first pass, speed 6, +25% defense in cities and on hills. It upgrades to the Longbowman, Crossbowman or Horse Archer.
+**What it does.** A harder-hitting, weaker-defending archer that needs no Archery Range: attack 56 and defense 24, the Archer's rows, +30% against melee, speed 6, +25% defense in cities and on hills. It upgrades to the Longbowman, Crossbowman or Horse Archer.
 
 **Playing it well.** Its point is the missing building: every new city can train its own garrison at once, which suits the Doviello and Illians' fast, building-light expansion. It is a weaker defender than an Archer for 50% more hammers, so build an Archery Range later in one or two cities for the Longbowmen and upgrade the throwers there.
 

@@ -120,7 +120,7 @@ fn the_tier_1_roots_rows() {
     assert_eq!(d.engage_row_order(t("UNIT_SLINGER")), [1, 2, 0]);
     assert_eq!(u("UNIT_SLINGER").damage_vs[c("UNITCOMBAT_MELEE")], 30);
     assert_eq!(u("UNIT_SLINGER").pass_percent, [100; 3]);
-    assert_eq!(u("UNIT_ARCHER").pass_percent, [130, 100, 100]);
+    assert_eq!(u("UNIT_ARCHER").pass_percent, [100; 3]);
     // The Apprentice: the Adept's rows, rank order and resistance.
     assert_eq!(d.engage_rows(t("UNIT_APPRENTICE")), d.engage_rows(t("UNIT_ADEPT")));
     assert_eq!(d.engage_rows(t("UNIT_APPRENTICE")), [row(Strike, 1), row(Spell, 1), row(Spell, 2)]);

@@ -196,7 +196,7 @@ fn archer_in_a_walled_hill_city_fortified() {
     assert_eq!(attack.a, apply(400, 10));
     // Hitting back: the place bonuses count on both sides (docs/UNIT_STATS.md), so the archer's
     // A has its fortification, city and hills defense, and the axeman's Dv its city attack.
-    assert_eq!(ad(back), (apply(300, 25 + 25 + 25), apply(400, 10)));
+    assert_eq!(ad(back), (apply(420, 25 + 25 + 25), apply(400, 10)));
 
     // The duel puts all of it on the archer's defence rating (its sheet's DEF 30, ten a strength
     // point: docs/UNIT_STATS.md, "Ratings").

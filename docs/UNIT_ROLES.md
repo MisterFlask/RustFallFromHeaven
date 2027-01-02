@@ -298,7 +298,7 @@ default unit's, a stat change to the default unit only):
 
 | Unit (class) | Change |
 |---|---|
-| Archer (class) | damage +30% Melee; damage by pass (`pass_percent`) 130%/100%/100% |
+| Archer (class) | damage +30% Melee (130% in the first pass until 2027-01-01) |
 | Horseman (class) | damage +50% Adept, +50% Disciple, +50% Siege, +25% Archer |
 | Hunter (class) | damage +75% Mounted, +50% Beast, +50% Animal, -25% Melee |
 | Chariot (class) | cost 100; rows charge 2 trample / strike 1 / strike 1; resistance +50% Archer; armor 2 |
