@@ -28,9 +28,9 @@ test("a specialist's output is the city's own row, the data's where it has none"
   assert.equal(specialistOutput(c, 5, null), null);
 });
 
-test("the price of raising an outpost is the Normal speed's", () => {
+test("the price of raising an outpost is the game speed's", () => {
   // Quick, the default speed, asks for less (F1885).
-  assert.equal(raiseOutpostLine(150), "Raise to city: 150 gold at Normal speed (less on Quick, more on slower speeds). From then on it is a city.");
+  assert.equal(raiseOutpostLine(150), "Raise to city: 150 gold. From then on it is a city.");
   assert.equal(raiseOutpostLine(undefined), "Raise to city: gold. From then on it is a city.");
 });
 

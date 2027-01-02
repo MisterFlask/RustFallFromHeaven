@@ -859,7 +859,7 @@ mod tests {
         let help = leader_help(d, d.t::<LeaderHeadType>("LEADER_CARDITH"), None);
         assert!(help.contains(&marked("TRAIT_EXPANSIVE")), "{help}");
         assert!(!help.contains(&marked("TRAIT_PHILOSOPHICAL")), "{help}");
-        assert!(help.contains("Turn 95 and every 100 turns after"), "{help}");
+        assert!(help.contains("Every [SPEED=adaptive:100] turns: choose a trait"), "{help}");
         for l in d.leader_heads.keys().filter(|&l| !d.leader_heads[l].has_trait[d.t::<TraitType>("TRAIT_ADAPTIVE")]) {
             assert!(!leader_help(d, l, None).contains("(permanent)"), "{}", crate::names::name(d, l));
         }

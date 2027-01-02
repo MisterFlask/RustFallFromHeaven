@@ -719,7 +719,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
         }
     }
     if *base_discover > 0 || *discover_multiplier > 0 {
-        // `unit_get_discover_research`, as at Normal speed (`unit_discover_percent` 100).
+        // `unit_get_discover_research`: the page shows the game speed's numbers (`[SPEED=..]`).
         if *discover_multiplier > 0 {
             add(d, &mut b, "TXT_KEY_UNIT_DISCOVER_TECH_POPULATION", &[Arg::N(*base_discover), Arg::N(*discover_multiplier)]);
         } else {
@@ -732,8 +732,8 @@ fn build(d: &GameData, u: UnitType) -> Built {
     if *base_trade > 0 || *trade_multiplier > 0 {
         add(d, &mut b, "TXT_KEY_UNIT_TRADE_MISSION", &[]);
     }
-    // C++ scales these two by the game speed's `getUnitGreatWorkPercent`, unknown before the game:
-    // as at Normal speed (100%), as the text says.
+    // C++ scales these two by the game speed's `getUnitGreatWorkPercent`: so does the
+    // page (`[SPEED=great_work:n]`).
     if *great_work_culture > 0 {
         add(d, &mut b, "TXT_KEY_UNIT_GREAT_WORK", &[Arg::N(*great_work_culture)]);
     }
@@ -1453,7 +1453,7 @@ mod tests {
             &p,
             &[
                 "[ICON_BULLET]Can Start a Golden Age",
-                "[ICON_BULLET]Can add 1000 [ICON_RESEARCH], plus 2 per population of your team, to a technology at Normal speed (consumes the unit)",
+                "[ICON_BULLET]Can add [SPEED=discover:1000] [ICON_RESEARCH], plus [SPEED=discover:2] per population of your team, to a technology (consumes the unit)",
                 "[ICON_BULLET]Can Join City as ",
                 "[ICON_BULLET]Can Construct ",
                 "[ICON_BULLET]Cannot attack",
@@ -1463,13 +1463,13 @@ mod tests {
         has(&settler, &["[ICON_BULLET]Can Found a New City", "production speed for"]);
     }
 
-    /// The culture of a Great Work is the Normal speed's, and the line says so (the entity audit,
+    /// The culture of a Great Work is the game speed's (the entity audit,
     /// F1756).
     #[test]
     fn a_great_work_names_its_game_speed() {
         for (u, line) in [
-            ("UNIT_ARTIST", "Can Create a Great Work (+4000[ICON_CULTURE] at Normal speed, consumes the unit)"),
-            ("UNIT_DISCIPLE_THE_ORDER", "Can Create a Great Work (+20[ICON_CULTURE] at Normal speed, consumes the unit)"),
+            ("UNIT_ARTIST", "Can Create a Great Work (+[SPEED=great_work:4000][ICON_CULTURE], consumes the unit)"),
+            ("UNIT_DISCIPLE_THE_ORDER", "Can Create a Great Work (+[SPEED=great_work:20][ICON_CULTURE], consumes the unit)"),
         ] {
             has(&help(u), &[line]);
         }
@@ -1673,8 +1673,8 @@ mod tests {
     /// discovers the tech (the audit's F1402).
     #[test]
     fn a_discovery_says_the_research_it_adds() {
-        has(&help("UNIT_DISCIPLE_THE_ASHEN_VEIL"), &["[ICON_BULLET]Can add 15 [ICON_RESEARCH] to a technology at Normal speed (consumes the unit)"]);
-        has(&help("UNIT_SCIENTIST"), &["[ICON_BULLET]Can add 1500 [ICON_RESEARCH], plus 3 per population of your team, to a technology at Normal speed (consumes the unit)"]);
+        has(&help("UNIT_DISCIPLE_THE_ASHEN_VEIL"), &["[ICON_BULLET]Can add [SPEED=discover:15] [ICON_RESEARCH] to a technology (consumes the unit)"]);
+        has(&help("UNIT_SCIENTIST"), &["[ICON_BULLET]Can add [SPEED=discover:1500] [ICON_RESEARCH], plus [SPEED=discover:3] per population of your team, to a technology (consumes the unit)"]);
     }
 
     /// Where a unit's city must be: a landmass for the Airship, the coast for a ship, nothing for

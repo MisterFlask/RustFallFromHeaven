@@ -610,7 +610,7 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
     // The cards (docs/CARDS.md).
     for t in train_units {
         h.push_str(NEWLINE);
-        h.push_str(&format!("[ICON_BULLET]Can train {} ({}{} at Normal speed)", highlight(&display(d, t.unit)), t.cost, YIELD_ICONS[YieldType::YIELD_PRODUCTION.idx()]));
+        h.push_str(&format!("[ICON_BULLET]Can train {} ([SPEED=train:{}]{})", highlight(&display(d, t.unit)), t.cost, YIELD_ICONS[YieldType::YIELD_PRODUCTION.idx()]));
         if let Some(bonus) = t.bonus {
             h.push_str(&format!(" with {}", display(d, bonus)));
         }
@@ -1588,7 +1588,7 @@ mod tests {
             let help = effects(d, b);
             assert!(!d.buildings[b].train_units.is_empty(), "{name}");
             for t in &d.buildings[b].train_units {
-                assert!(help.contains(&format!("({}[ICON_PRODUCTION] at Normal speed)", t.cost)), "{help}");
+                assert!(help.contains(&format!("([SPEED=train:{}][ICON_PRODUCTION])", t.cost)), "{help}");
             }
         }
     }

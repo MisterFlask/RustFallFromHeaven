@@ -1406,21 +1406,22 @@ impl Game {
         modifier
     }
 
-    /// C++ `CvCity::hurryCost` (CvCity.cpp:5035-5038).
+    /// C++ `CvCity::hurryCost` (CvCity.cpp:5035-5038). `extra`: a rush with population, which (a
+    /// change from FFH2) costs no more for an item with no production yet; a rush with gold does.
     pub fn city_hurry_cost(&self, c: CityId, extra: bool) -> i32 {
-        self.city_hurry_cost_raw(c, extra, self.city_production_left(c), self.city_hurry_cost_modifier(c, false), self.city_production_modifier(c))
+        self.city_hurry_cost_raw(c, extra, self.city_production_left(c), self.city_hurry_cost_modifier(c, extra), self.city_production_modifier(c))
     }
 
     /// C++ `CvCity::getHurryCost(bool, UnitTypes, bool)` (CvCity.cpp:5040-5045).
     pub fn city_hurry_cost_unit(&self, c: CityId, extra: bool, unit: UnitType, ignore_new: bool) -> i32 {
         let production_left = self.city_production_needed_unit(c, unit) - self.cities[c].unit_production[unit];
-        self.city_hurry_cost_raw(c, extra, production_left, self.city_hurry_cost_modifier_unit(c, unit, ignore_new), self.city_production_modifier_unit(c, unit))
+        self.city_hurry_cost_raw(c, extra, production_left, self.city_hurry_cost_modifier_unit(c, unit, ignore_new || extra), self.city_production_modifier_unit(c, unit))
     }
 
     /// C++ `CvCity::getHurryCost(bool, BuildingTypes, bool)` (CvCity.cpp:5047-5052).
     pub fn city_hurry_cost_building(&self, c: CityId, extra: bool, building: BuildingType, ignore_new: bool) -> i32 {
         let production_left = self.city_production_needed_building(c, building) - self.cities[c].building_production[building];
-        self.city_hurry_cost_raw(c, extra, production_left, self.city_hurry_cost_modifier_building(c, building, ignore_new), self.city_production_modifier_building(c, building))
+        self.city_hurry_cost_raw(c, extra, production_left, self.city_hurry_cost_modifier_building(c, building, ignore_new || extra), self.city_production_modifier_building(c, building))
     }
 
     /// C++ `CvCity::getHurryCost(bool, int, int, int)` (CvCity.cpp:5054-5071).
@@ -1505,7 +1506,7 @@ impl Game {
     pub fn city_hurry_production(&self, c: CityId, hurry: HurryType) -> i32 {
         if self.d.hurries[hurry].production_per_population > 0 {
             let extra = self.city_hurry_population(c, hurry) * self.city_production_per_population(c, hurry);
-            (100 * self.city_extra_production_difference(c, extra)) / self.city_hurry_cost_modifier(c, false).max(1)
+            (100 * self.city_extra_production_difference(c, extra)) / self.city_hurry_cost_modifier(c, true).max(1)
         } else {
             self.city_production_left(c)
         }

@@ -666,6 +666,11 @@ in clear, idiomatic strategy-game UI English (Civ IV/V, Slay the Spire, Into the
   subject (`A raid attacks no city.`, `An outpost drafts nothing.`), which reads as a proverb. Set phrases stay:
   `costs no upkeep`, `takes no damage`, `needs no food`.
 
+- **This game's number, never "at Normal speed"** (the owner, 2027-01-02): where the game speed changes a
+  number, show what it is in the current game. A text built before the game knows its speed marks the
+  Normal number, `[TURNS=30]` or `[SPEED=hurry:45]` (`markup.js`; the kinds are `speed_percents` in
+  `view/mod.rs`), and the page fills in this game's. `tests/keywords.rs` rejects "Normal speed".
+
 ### 4.11 Affordances, not instructions
 
 The interface shows what a control does; it does not say it (the owner's rule, 2026-12-24). A

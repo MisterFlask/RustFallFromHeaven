@@ -5,7 +5,8 @@
 // Tags: [NEWLINE], [PARAGRAPH:n], [TAB], [SPACE], [ICON_X], [LINK=target]..[\LINK], [COLOR_X]..
 // [COLOR_REVERT] (also [\COLOR]), [BOLD]..[\BOLD], [H1]..[\H1], and this game's keyword mark
 // [KW=KEYWORD_X]..[\KW] (docs/PLAY_DESIGN.md, "Keywords and reminder text": drawn as `.kw`), and
-// [TURNS=n]: a number of turns at Normal speed, shown as this game's speed makes it (`setTurnPercent`).
+// [TURNS=n]: a number of turns at Normal speed, shown as this game's speed makes it (`setTurnPercent`), and
+// [SPEED=kind:n]: any other number the speed changes (`setSpeed`; the kinds are the view's `speed`).
 
 /** Icon glyphs; an unknown icon shows its humanized name in brackets. */
 export const ICONS = {
@@ -47,6 +48,24 @@ let turnPercent = 100;
 /** The length of the game's turn counts, in percent of Normal speed's (the view's `turn_percent`). */
 export function setTurnPercent(percent) {
   turnPercent = percent || 100;
+}
+
+let speed = {};
+
+/** What each kind of number is at the game's speed, in percent of Normal speed's (the view's `speed`). */
+export function setSpeed(percents) {
+  speed = percents ?? {};
+}
+
+/** The kinds the speed divides: a shorter game gives less for a citizen, and a higher chance a turn. */
+const INVERSE = new Set(["hurry", "chance"]);
+
+/** `n`, a number of `kind` at Normal speed, at this game's: whole (rounded down, as the rules do) from
+ *  10 up and for what is counted, and to one decimal for a rate. */
+export function atSpeed(kind, n) {
+  const percent = speed[kind] || 100;
+  const v = INVERSE.has(kind) ? (n * 100) / percent : (n * percent) / 100;
+  return (kind === "chance" || kind === "discover") && v < 10 ? Math.round(v * 10) / 10 : Math.max(1, Math.floor(v));
 }
 
 /** The tokens of a text: `{t: "text", s}`, `br`, `para`, `tab`, `{t: "icon", name}`,
@@ -96,6 +115,10 @@ function tagToken(name, arg) {
       return { t: "/link" };
     case "TURNS":
       return /^\d+$/.test(arg ?? "") ? { t: "text", s: String(Math.max(1, Math.floor((Number(arg) * turnPercent) / 100))) } : null;
+    case "SPEED": {
+      const m = /^([a-z_]+):(\d+)$/.exec(arg ?? "");
+      return m ? { t: "text", s: String(atSpeed(m[1], Number(m[2]))) } : null;
+    }
     case "KW":
       return arg !== undefined ? { t: "kw", key: arg } : null;
     case "\\KW":

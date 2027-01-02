@@ -192,7 +192,7 @@ pub fn effects(d: &GameData, r: ReligionType) -> String {
         line(
             &mut b,
             format!(
-                "[ICON_BULLET]With it as state religion: each {} in your borders has a {}% chance per turn (Normal speed) to become {}",
+                "[ICON_BULLET]With it as state religion: each {} in your borders has a [SPEED=chance:{}]% chance per turn to become {}",
                 display(d, f),
                 d.defines.feature_upgrade_chance,
                 super::with_article(&display(d, to))
@@ -346,7 +346,7 @@ mod tests {
         let leaves = religion("RELIGION_FELLOWSHIP_OF_LEAVES");
         assert!(leaves.contains("Alignment: Neutral") && !leaves.contains("leaders become"), "{leaves}");
         // The forests that turn ancient under it (the entity audit, F1712).
-        assert!(leaves.contains("[ICON_BULLET]With it as state religion: each Forest in your borders has a 3% chance per turn (Normal speed) to become an Ancient Forest"), "{leaves}");
+        assert!(leaves.contains("[ICON_BULLET]With it as state religion: each Forest in your borders has a [SPEED=chance:3]% chance per turn to become an Ancient Forest"), "{leaves}");
         assert!(!order.contains("Ancient Forest") && !leaves.contains("chance of a"), "{order}{leaves}");
     }
 

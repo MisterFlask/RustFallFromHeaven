@@ -4,7 +4,7 @@
 
 import { humanize, plotIndex, setPlayerColors } from "./tiles.js";
 import { assignColors } from "./flags.js";
-import { setTurnPercent } from "./markup.js";
+import { setSpeed, setTurnPercent } from "./markup.js";
 
 export const S = {
   /** `/api/data`: `{kinds, tables: {Kind: [{type, name, ...}]}}`. */
@@ -125,6 +125,7 @@ export function plotKey(x, y) {
 export function setView(view) {
   S.view = view;
   setTurnPercent(view?.turn_percent);
+  setSpeed(view?.speed);
   S.units = new Map();
   S.groups = new Map();
   S.cities = new Map();

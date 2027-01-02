@@ -637,8 +637,8 @@ mod tests {
         for part in [
             format!("{}% faster", defs.inspiration_percent),
             format!("draws {} Inspired techs", defs.inspiration_count),
-            format!("on turn {} ", defs.inspiration_first_turn),
-            format!("every {} turns", defs.inspiration_window_turns),
+            format!("on turn [SPEED=growth:{}] ", defs.inspiration_first_turn),
+            format!("every [SPEED=growth:{}] turns", defs.inspiration_window_turns),
         ] {
             assert!(text.contains(&part), "{part:?} not in {text:?}");
         }

@@ -14,6 +14,7 @@
 // health). The player never sees the number, only shares: of what a call asks, or of the army you
 // could lend.
 
+import { atSpeed } from "./markup.js";
 import * as api from "./api.js";
 import { S, me, dname, unitLabel, teamName, playerName, teamLeader, cityAt } from "./state.js";
 import { h, toast, errorText } from "./dom.js";
@@ -96,11 +97,11 @@ function show(m, at) {
 
 const GROUP = "Crusades";
 
-/** " for some 20 turns (at normal speed)": the unhappiness of defying the council, from the served
+/** " for some 20 turns": the unhappiness of defying the council, from the served
  *  define (`defy_resolution_anger_divisor`); "" when it is not served. */
 function defyTurns() {
   const v = S.data?.defines?.defy_resolution_anger_divisor;
-  return typeof v === "number" ? ` for some ${v} turns (at normal speed)` : "";
+  return typeof v === "number" ? ` for some ${atSpeed("anger", v)} turns` : "";
 }
 const li = (...parts) => h("li", ...parts);
 

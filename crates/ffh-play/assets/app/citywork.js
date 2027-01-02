@@ -7,6 +7,7 @@
 // on a dark plate, full on the worked plots and faded on the others. The HD-2D overlay keeps
 // the whole plate within a plot by counting repeated yields at lower zoom steps.
 
+import { atSpeed } from "./markup.js";
 import { me } from "./state.js";
 import { SPRITES } from "./iso/sprites.js";
 
@@ -14,10 +15,10 @@ const YIELD_KEYS = ["ui_food_s", "ui_production_s", "ui_commerce_s"];
 /** A plot's yield drawn as single icons up to this many points; past it, one icon and the number. */
 const PIPS_MAX = 5;
 
-/** The help's line on raising an outpost: `cost` is the served define, the Normal speed's price
- *  (the rules scale it by the game speed: `outpost_raise_cost`), or undefined. */
+/** The help's line on raising an outpost: `cost` is the served define (the Normal
+ *  speed's price), or undefined. */
 export function raiseOutpostLine(cost) {
-  const price = typeof cost === "number" ? `${cost} gold at Normal speed (less on Quick, more on slower speeds)` : "gold";
+  const price = typeof cost === "number" ? `${atSpeed("construct", cost)} gold` : "gold";
   return `Raise to city: ${price}. From then on it is a city.`;
 }
 

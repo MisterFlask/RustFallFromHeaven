@@ -827,7 +827,7 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         }
         b.push_str(NEWLINE);
         b.push_str(&format!(
-            "[ICON_BULLET]Killed: returns to its capital after {HERO_RECOVERY_TURNS} turns (normal speed), with its promotions and experience, at {}% health, with one more Wound. A ship returns to a coastal city",
+            "[ICON_BULLET]Killed: returns to its capital after [SPEED=growth:{HERO_RECOVERY_TURNS}] turns, with its promotions and experience, at {}% health, with one more Wound. A ship returns to a coastal city",
             100 - HERO_RETURN_DAMAGE * 100 / d.defines.max_hit_points.max(1)
         ));
     }
@@ -1060,7 +1060,7 @@ mod tests {
         let hero = of("PROMOTION_HERO");
         // (No free XP: a dead hero returns instead, ffh_core::unit::fallen.)
         assert!(!hero.contains("XP per turn"), "{hero}");
-        assert!(hero.contains("[ICON_BULLET]Killed: returns to its capital after 15 turns"), "{hero}");
+        assert!(hero.contains("[ICON_BULLET]Killed: returns to its capital after [SPEED=growth:15] turns"), "{hero}");
         assert!(hero.contains("[ICON_BULLET]+20% to resist spells"), "{hero}");
         assert!(hero.contains("[ICON_BULLET]In land battles: +1 action in its best row (units of tier 4 or above already have it)"), "{hero}");
         assert!(!hero.contains("Requires") && !hero.contains("Available To"), "{hero}");

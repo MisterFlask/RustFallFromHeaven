@@ -101,8 +101,7 @@ fn the_unhappiness_of_rushes_does_not_stack() {
         g.city_push_order(c, OrderType::ORDER_TRAIN, warrior.i(), -1, false, false, false, true);
         let (spent, made) = (g.city_hurry_population(c, pop), g.city_hurry_production(c, pop));
         assert!(g.city_can_hurry(c, pop, false), "{spent} of {} for {made}", g.cities[c].population);
-        // (A third less: nothing was made of it yet.)
-        assert_eq!(made, spent * g.at_hurry_speed(45) * 100 / (100 + d.defines.new_hurry_modifier), "{made} for {spent}");
+        assert_eq!(made, spent * g.at_hurry_speed(45), "{made} for {spent}");
         g.city_hurry(c, pop);
         assert_eq!(g.cities[c].population, 12 - spent);
         g.city_pop_order(c, 0, false, false);

@@ -59,7 +59,7 @@ const FRAGMENTS: &[(&str, &[&str])] = &[
     ("KEYWORD_THREAT", &["undefended city counts as 0", "at least 2× yours"]),
     // The raid war (docs/RAIDS.md, section 13).
     // Barbarian bands (docs/BARBARIANS.md).
-    ("KEYWORD_BAND", &["spawn together and fight as one squad", "every 40 turns (normal speed)"]),
+    ("KEYWORD_BAND", &["spawn together and fight as one squad", "every [speed=band:40] turns"]),
     ("KEYWORD_RAID_WAR", &["a limited border conflict", "escalates to full war", "pillages its trading post", "no war weariness", "10-turn truce"]),
     // Casus belli (docs/RAIDS.md, section 14).
     ("KEYWORD_CASUS_BELLI", &["a justified cause for war", "your defensive pacts stay intact", "pact partners do not join", "defending side always has"]),
@@ -175,17 +175,16 @@ fn the_guard_reminder_holds_the_defines_numbers() {
     assert_eq!(ffh_play::view::keywords::name(d, k), "Guard");
 }
 
-/// The Band reminder's numbers are the BARBARIAN_BAND_* defines (at Normal speed, whose
-/// `barb_percent` is 100), and a lair of non-animals names the keyword where an animal den does not.
+/// The Band reminder's numbers are the BARBARIAN_BAND_* defines (the page shows the game
+/// speed's), and a lair of non-animals names the keyword where an animal den does not.
 #[test]
 fn the_band_reminder_holds_the_defines_numbers() {
     let d = ffh_data::global();
     let k = d.t::<KeywordType>("KEYWORD_BAND");
     let r = ffh_play::view::keywords::reminder(d, k);
     let df = &d.defines;
-    assert_eq!(d.game_speeds[d.t::<GameSpeedType>("GAMESPEED_NORMAL")].barb_percent, 100);
     assert!(r.contains(&format!("Starts at {} units", df.barbarian_band_size)), "{r}");
-    assert!(r.contains(&format!("+1 every {} turns (Normal speed)", df.barbarian_band_turns)), "{r}");
+    assert!(r.contains(&format!("+1 every [SPEED=band:{}] turns", df.barbarian_band_turns)), "{r}");
     assert!(r.contains(&format!("up to {}.", df.barbarian_band_max.min(df.engagement_squad_places))), "{r}");
     assert_eq!(ffh_play::view::keywords::name(d, k), "Band");
     let data = ffh_play::view::data::data(d);
@@ -204,4 +203,24 @@ fn the_band_reminder_holds_the_defines_numbers() {
         }
     }
     assert!(lairs > 0);
+}
+
+/// Text shows the current game's numbers, never "at Normal speed" (docs/PLAY_DESIGN.md, 4.10), by tags
+/// the page knows: its kinds are the view's `speed`.
+#[test]
+fn no_text_gives_a_number_for_the_normal_speed() {
+    // (The speeds' own names and help, the new game's options, and a list of another game's changes.)
+    const KEPT: [&str; 6] = ["TXT_KEY_GAMESPEED_", "TXT_KEY_GAME_OPTION_CHALLENGE_", "TXT_KEY_BTS_RULES_CHANGES_", "TXT_KEY_MISC_SWITCH_TO_NORMAL", "TXT_KEY_REPLAY_NORMAL_SPEED", "TXT_KEY_UNIT_SLAVE_STRATEGY"];
+    let tsv = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/text/en.tsv")).unwrap();
+    let data = ffh_play::view::data::data(ffh_data::global()).to_string();
+    let rows = tsv.lines().filter(|l| !KEPT.iter().any(|k| l.starts_with(k)));
+    let bad: Vec<&str> = rows.clone().filter(|l| l.to_lowercase().contains("normal speed")).map(|l| l.split('\t').next().unwrap()).collect();
+    assert!(bad.is_empty(), "{bad:?}");
+    const KINDS: [&str; 13] = ["hurry", "anger", "growth", "construct", "train", "discover", "great_work", "great_people", "golden_age", "band", "chance", "adaptive", "cooling"];
+    for text in rows.chain([data.as_str()]) {
+        for tag in text.split("[SPEED=").skip(1) {
+            let (kind, n) = tag.split(']').next().unwrap().split_once(':').unwrap();
+            assert!(KINDS.contains(&kind) && (n.starts_with("%d") || n.parse::<u32>().is_ok()), "[SPEED={kind}:{n}]");
+        }
+    }
 }
