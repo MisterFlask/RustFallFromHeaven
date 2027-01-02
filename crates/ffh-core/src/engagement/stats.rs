@@ -226,7 +226,9 @@ pub fn magic_terms_of(d: &GameData, t: UnitType, has: impl Fn(PromotionType) -> 
     }
     let base = battle_base_x100(d, t, s, flat);
     let base = if half { base / 2 } else { base };
-    (CombatTerms { base, modifier: pct[s.idx()], points: true }, s)
+    // (A percentage gives no magic to a unit that has none.)
+    let modifier = if magic && base == 0 { 0 } else { pct[s.idx()] };
+    (CombatTerms { base, modifier, points: true }, s)
 }
 
 /// The innate spell of a unit of type `t` holding the promotions `has` accepts, of religion
@@ -568,7 +570,7 @@ impl Game {
         log.reset(self, u);
         let unit = &self.units[u];
         let (terms, s) = magic_terms_of(self.d, unit.unit_type, |p| unit.has_promotion[p], &unit.stat_flat, &unit.stat_pct, magic);
-        if log.listing() {
+        if log.listing() && terms.base != 0 {
             self.engage_own_percent_terms(u, s, terms.modifier, log);
         }
         terms
