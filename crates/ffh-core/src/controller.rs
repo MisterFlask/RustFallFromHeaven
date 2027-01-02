@@ -76,7 +76,7 @@ pub trait Controller: Send + Sync {
     /// FFH2's BUTTONPOPUP_RAZECITY, `CvDLLButtonPopup::launchRazeCityPopup` / `OnOkClicked`).
     /// Asked once, before anything is lost: `c` is still its old owner's, with its full
     /// population and buildings; `q` holds the options offered and what Keep would cost. A
-    /// human is asked whenever more than Keep is offered; an AI only when Form a vassal is offered or a
+    /// human is asked whenever more than Keep is offered; an AI only when Form a Dominion is offered or a
     /// vassal could be given the city, and of its answer only Form and Give are taken (its raze
     /// decision stays [`Controller::raze_conquered_city`], after the losses). An answer that is
     /// not offered keeps the city. Default: raze when `q.can_raze` and
@@ -323,7 +323,7 @@ pub enum ConqueredCityChoice {
     GiveTo(PlayerId),
 }
 
-/// Whether Form a vassal is offered for a conquered city ([`Game::player_capture_vassal_offer`]).
+/// Whether Form a Dominion is offered for a conquered city ([`Game::player_capture_vassal_offer`]).
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum CaptureVassalOffer {
     /// Not offered, and not shown.
@@ -334,7 +334,7 @@ pub enum CaptureVassalOffer {
     Refused(CaptureVassalRefusal),
 }
 
-/// Why Form a vassal is not offered for a conquered city ([`Game::player_capture_vassal_refusal`]),
+/// Why Form a Dominion is not offered for a conquered city ([`Game::player_capture_vassal_refusal`]),
 /// in the order the rule checks.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum CaptureVassalRefusal {
@@ -346,9 +346,9 @@ pub enum CaptureVassalRefusal {
     CrusadeHost,
     /// The conqueror's team has the most culture in the city: nothing is lost anyway (hidden).
     Recapture,
-    /// The conqueror's team has a living vassal of that civilization: Give is the option
+    /// The conqueror's team has a living Dominion of that civilization: Give is the option
     /// (hidden).
-    HasVassal,
+    HasDominion,
     /// The city is Carcosa, which changes hands only by conquest (shown, refused).
     Carcosa,
     /// The city is a lifeboat, and the civilization wins only the demonic way (shown, refused).
@@ -369,13 +369,13 @@ impl CaptureVassalRefusal {
     pub fn text(&self, d: &GameData) -> String {
         match *self {
             CaptureVassalRefusal::Off => "Vassals are switched off in this game.".to_string(),
-            CaptureVassalRefusal::NoCivilization => "The city has no civilization to be a vassal of.".to_string(),
+            CaptureVassalRefusal::NoCivilization => "The city has no civilization to be a Dominion of.".to_string(),
             CaptureVassalRefusal::CrusadeHost => "Crusade Hosts can't make vassals.".to_string(),
             CaptureVassalRefusal::Recapture => "The city is retaken: nothing is lost.".to_string(),
-            CaptureVassalRefusal::HasVassal => "A vassal of that civilization can be given the city.".to_string(),
+            CaptureVassalRefusal::HasDominion => "A Dominion of that civilization can be given the city.".to_string(),
             CaptureVassalRefusal::Carcosa => "Carcosa cannot be given away.".to_string(),
             CaptureVassalRefusal::Lifeboat => crate::armageddon::LIFEBOAT_BY_CONQUEST.to_string(),
-            CaptureVassalRefusal::AVassal => "A vassal cannot form a vassal.".to_string(),
+            CaptureVassalRefusal::AVassal => "A vassal cannot form a Dominion.".to_string(),
             CaptureVassalRefusal::NoLeader(civ) => format!("No leader of the {} is free to rule it.", d.text.name(&d.civilizations[civ].short_description_key)),
         }
     }
@@ -407,9 +407,9 @@ pub struct ConqueredCityQuestion {
     /// Return is offered, to this player (the liberation player: the city's highest culture, a
     /// teammate, open-borders partner or vassal of ours).
     pub gift_to: Option<PlayerId>,
-    /// Form a vassal: offered, refused with a reason, or hidden.
+    /// Form a Dominion: offered, refused with a reason, or hidden.
     pub form_vassal: CaptureVassalOffer,
-    /// The vassals of ours of the old owner's civilization the city may be given to.
+    /// The Dominions of ours of the old owner's civilization the city may be given to.
     pub give_to: Vec<PlayerId>,
     /// What Keep would cost.
     pub keep_losses: KeepLosses,

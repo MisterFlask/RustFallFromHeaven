@@ -351,10 +351,13 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   the Speed of the promotions they hold (`Game::first_strikes_as_speed`).
 /// - 132: the same layout. Magocracy, Republic and Theocracy have new effects: an older save's
 ///   players with one take them (`Game::take_new_governments`).
+/// - 133: vassals are Dominions or Tributaries (`Team::dominion`): an older save's vassals founded by
+///   their master become Dominions, with its techs and no others (`Game::found_old_dominions`).
+///   `Player::absorbed_by` is gone.
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 132;
+pub const FORMAT_VERSION: u32 = 133;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -760,6 +763,9 @@ impl Game {
         }
         if version < 131 {
             g.first_strikes_as_speed(1);
+        }
+        if version < 133 {
+            g.found_old_dominions();
         }
         g.retire_feasting();
         Ok(g)
@@ -3550,5 +3556,34 @@ mod tests {
                 result => panic!("expected the other table's mismatch, got {:?}", result.err()),
             }
         }
+    }
+
+    /// Format 133: an older save's vassals founded by their master become Dominions, with its techs
+    /// and no others; a civilization that became a vassal is a Tributary and keeps its own.
+    #[test]
+    fn an_older_saves_founded_vassals_become_dominions() {
+        let d = ffh_data::global();
+        let mut g = Game::new(d, crate::setup::GameSetup::standard(d, 3, "WORLDSIZE_SMALL", 5));
+        g.game_init();
+        let p: Vec<PlayerId> = g.civ_player_ids().collect();
+        let plots: Vec<_> = g.map.plot_ids().filter(|&q| !g.plot_is_water(q)).collect();
+        for (i, &q) in p.iter().enumerate() {
+            let (x, y) = g.map.xy(plots[plots.len() / 4 * (i + 1)]);
+            g.player_init_city(q, x, y, true, true);
+        }
+        let t: Vec<_> = p.iter().map(|&q| g.players[q].team).collect();
+        g.team_assign_vassal(t[0], t[1], false);
+        g.team_assign_vassal(t[0], t[2], false);
+        g.players[p[1]].parent = Some(p[0]);
+        let mut unknown = d.techs.keys().filter(|&x| d.techs[x].card.is_none() && t.iter().all(|&t| !g.teams[t].has_tech[x])).collect::<Vec<_>>().into_iter();
+        let (ours, theirs) = (unknown.next().unwrap(), unknown.next().unwrap());
+        g.team_set_has_tech(t[0], ours, true, Some(p[0]), false, false);
+        g.team_set_has_tech(t[1], theirs, true, Some(p[1]), false, false);
+        g.team_set_has_tech(t[2], theirs, true, Some(p[2]), false, false);
+        let h = Game::load(d, &legacy_save(&g, 132)).expect("loads");
+        assert!(h.player_is_dominion(p[1]) && !h.player_is_dominion(p[2]));
+        assert!(h.teams[t[1]].has_tech[ours] && !h.teams[t[1]].has_tech[theirs]);
+        assert!(!h.teams[t[0]].has_tech[theirs], "no free tech for the master");
+        assert!(h.teams[t[2]].has_tech[theirs] && !h.teams[t[2]].has_tech[ours]);
     }
 }

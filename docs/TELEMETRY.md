@@ -84,13 +84,12 @@ the naval facts (the `sea*`, `ship_built*` and `hammers` counts; the `naval_firs
 | `died` | cause | – |
 | `casters` | `unit_turns`, `idle_castable` | – |
 | `intent_changes` | intent kind | – |
-| `vassal` / `vassal_master` | `became`, `capitulated`, `freed`, `formed` (a vassal of one's own cities), `formed_capture` (of a city one captured), `formed_at` (on the new player), `given` (a captured city given to a vassal), `absorbed` (on the master: a civilization that capitulated passed whole to its puppet, docs/VASSALS.md 5.4), `absorbed_into` (on the puppet) / `gained`, `lost` | `formed`, `formed_capture`, `given`, `absorbed`, `absorbed_into`: the cities; `formed_at`: the turn |
+| `vassal` / `vassal_master` | `became`, `capitulated`, `freed`, `formed` (a vassal of one's own cities), `formed_capture` (of a city one captured), `formed_at` (on the new player), `given` (a captured city given to a vassal) / `gained`, `lost` | `formed`, `formed_capture`, `given`: the cities; `formed_at`: the turn |
 | `vote_passed` / `vote_failed` | council resolution (vote type), counted once, on the head councilor's leader (else the first voting member) | – |
 | `trade_route` / `trade_route_turn` / `trade_cargo_turn` / `trade_premium_turn` / `trade_caravan_lost_by` / `trade_caravan_lost_at` / `trade_plunder` | trade routes and caravans (docs/TRADE.md, section 10): a route established (`domestic` / `foreign`); each route-turn `open` or the closing reason; each delivering slot's cargo class and premium level (`new` / `cargo`) per turn; a caravan lost by cause (`war`, `hidden`, `barbarians`, `other`) and where (`own`, `foreign`, `unowned`, `water`, `other`); a plunder's `gold` | – / the premium percent / the gold |
 
 `ffh stats` (not telemetry) counts cities by the change of a plot's owner from turn to turn; a
-city passed to a vassal without a capture (a vassal of one's own cities, docs/VASSALS.md section 4;
-a capitulation into a puppet, `Player::absorbed_by`, section 5.4) is `handed_over` in its JSON, not
+city passed to a vassal without a capture (a vassal of one's own cities, docs/VASSALS.md section 4) is `handed_over` in its JSON, not
 `captured_civ`.
 
 The `died` causes are:
@@ -174,7 +173,7 @@ and **whys** (`whys.<kind>.<rule> = count`) record which rule made it.
 - `trained` (a city trained a unit, from its queue or for the muster pool: `city` its id, `unit`,
   `res` 1 when the resources the unit asks for were there at that moment, else 0);
 - `vassal`, `vassal_formed` (`new`, `cities`) and `vassal_count` (`key`, `n`: the `vassal` counts
-  `given`, `absorbed`, `absorbed_into`), and `vote` (a council result: the vote type, its text and
+  `given`), and `vote` (a council result: the vote type, its text and
   whether it passed);
 - `trade` (each trade count above: `cat`, `key`, `value`);
 - `waypoint` (`how` sent / arrived / ended; docs/ARMIES.md, "Waypoints");

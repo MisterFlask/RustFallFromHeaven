@@ -21,6 +21,18 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## Dominions: what a city handed over still brings (2027-01-02, kept)
+
+With the rule (docs/PORTING.md, "Dominions and Tributaries"). `city_plans` priced a city handed to a vassal at 10% of
+its gold and research, the tribute. A Dominion pays none, and its research is ours, so the price is now the city's gold
+and research at the share a Dominion's AI makes as research (`dominion_research`). Measured in 12 games of 300 turns
+(seeds 1-12), 15 Dominions, 561 Dominion-turns: research was 82% of the gold and research they made, and the slider's
+median 90% (a small realm has few costs), so the share is 80%. Those games were played with a guess of 60%.
+
+A Dominion's research was a median 19% of its master's whole rate in them. Thirteen of the 15 were formed of one
+captured city and two of three cities of the master's own, nearly all after turn 200. Not priced: the palace a new
+Dominion gets, which makes a lone city's research more than the estimate. A Dominion's AI chooses no technology; its
+slider and its savings are any AI's. Not judged against the rules before.
 ## Three governments (2027-01-02, kept)
 
 With the rules (docs/PORTING.md, "Three governments worth their technologies"). In saved games at turn 220, 31% of the

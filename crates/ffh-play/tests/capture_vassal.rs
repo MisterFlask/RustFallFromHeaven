@@ -1,7 +1,6 @@
-//! Captured cities and puppets on screen (docs/VASSALS.md, 5.9), on the staged saves (`ffh-play
-//! stage capture-vassal*|capitulate-puppet`, hand-built): the capture's question (title, labels,
-//! effects, order, Form refused, Give), Form taken, and the capitulation item's text and its
-//! effect.
+//! Captured cities and Dominions on screen (docs/VASSALS.md, 5.9), on the staged saves (`ffh-play
+//! stage capture-vassal*|capital-target`, hand-built): the capture's question (title, labels,
+//! effects, order, Form refused, Give), Form taken, and what holding a capital does.
 
 mod common;
 use std::sync::{Arc, Mutex};
@@ -72,10 +71,10 @@ fn the_question_offers_to_form_a_vassal_and_forms_it() {
     let keys: Vec<&str> = d.options.iter().map(|o| o.key.as_str()).collect();
     assert_eq!(keys, ["keep", "raze", "form"]);
     let labels: Vec<&str> = d.options.iter().map(|o| o.label.as_str()).collect();
-    assert_eq!(labels, ["Keep".to_string(), "Raze".to_string(), format!("Form {} {adj} vassal", if adj.starts_with(['A', 'E', 'I', 'O', 'U']) { "an" } else { "a" })]);
+    assert_eq!(labels, ["Keep".to_string(), "Raze".to_string(), format!("Form {} {adj} Dominion", if adj.starts_with(['A', 'E', 'I', 'O', 'U']) { "an" } else { "a" })]);
     assert!(d.options[0].help.starts_with("Lost: 1 population") && d.options[0].help.contains(". May be lost: "), "{}", d.options[0].help);
     assert_eq!(d.options[1].help, "The city is destroyed.");
-    assert_eq!(d.options[2].help, format!("Nothing is lost. Passes now to a new {adj} vassal of yours."));
+    assert_eq!(d.options[2].help, format!("Nothing is lost. Passes now to a new {adj} Dominion of yours."));
     assert!(d.options.iter().all(|o| o.enabled && o.reason.is_empty()));
     // Formed: the city is the new vassal's, intact; the message names it.
     let plot = s.g.map.plot_xy(int(&st, "x") as i32, int(&st, "y") as i32).unwrap();
@@ -86,7 +85,7 @@ fn the_question_offers_to_form_a_vassal_and_forms_it() {
     assert!(s.g.teams[s.g.players[v].team].vassal[s.g.players[s.human].team]);
     let name = ffh_play::view::city_name(&s.g, c);
     let leader = s.g.player_get_name(v);
-    assert!(s.messages().iter().any(|m| m.text == format!("{name} passes to {leader} of the {short}, your new vassal.")), "{:?}", s.messages().iter().map(|m| &m.text).collect::<Vec<_>>());
+    assert!(s.messages().iter().any(|m| m.text == format!("{name} passes to {leader} of the {short}, your new Dominion.")), "{:?}", s.messages().iter().map(|m| &m.text).collect::<Vec<_>>());
 }
 
 /// A building the captor's civilization has no version of is said to be lost, not at risk (the
@@ -112,7 +111,7 @@ fn with_a_vassal_of_that_civilization_give_replaces_form() {
     assert_eq!(keys, ["keep".to_string(), "raze".to_string(), format!("give:{}", v.0)]);
     let give = d.options.last().unwrap();
     assert_eq!(give.label, format!("Give to {name} of the {short}"));
-    assert_eq!(give.help, "Nothing is lost. Passes to this vassal now.");
+    assert_eq!(give.help, "Nothing is lost. Passes to this Dominion now.");
 }
 
 #[test]
@@ -144,39 +143,6 @@ fn carcosa_is_kept_and_form_says_why() {
     let plot = s.g.map.plot_xy(int(&st, "x") as i32, int(&st, "y") as i32).unwrap();
     let c = s.g.map.plots[plot].plot_city.unwrap();
     assert_eq!(s.g.cities[c].owner, s.human);
-}
-
-/// The capitulation item says where the cities go before the deal; the deal passes the
-/// capitulator whole to the puppet and the human hears it.
-#[test]
-fn a_capitulation_into_the_puppet_says_so_and_does_it() {
-    let (mut s, st, _asked, _dir) = load("capitulate-puppet", "keep");
-    let enemy = PlayerId(int(&st, "enemy") as u8);
-    let v = PlayerId(int(&st, "vassal") as u8);
-    let h = s.human;
-    let (_, short) = civ_names(&s.g, v);
-    let name = s.g.player_get_name(v);
-    let trade = s.query(&Query::Trade { with: enemy }).unwrap();
-    let text = trade.to_string();
-    assert!(text.contains(&format!("Capitulation: their cities pass to {name} of the {short}, your vassal.")), "{text}");
-    // What the capitulator would read.
-    assert_eq!(
-        ffh_play::view::vassals::capitulation_text(&s.g, enemy, h, enemy),
-        Some(format!("Capitulation: your cities pass to {name} of the {short}. Your game ends."))
-    );
-    let item = ffh_core::utils::set_trade_item(TradeableItem::TRADE_SURRENDER, 0);
-    // The AI's offer dialog says the same.
-    let offer = ffh_play::decision::offer(&s.g, h, enemy, &[item.clone()], &[], true);
-    assert_eq!(offer.text, format!("They give: Capitulation: their cities pass to {name} of the {short}, your vassal. You give: nothing."));
-    match s.execute(&Command::ProposeDeal { to: enemy, give: vec![], get: vec![item] }) {
-        Ok(_) => {}
-        Err(e) => panic!("{e:?}"),
-    }
-    assert!(!s.g.players[enemy].alive, "absorbed");
-    assert_eq!(s.g.players[enemy].absorbed_by, Some(v));
-    assert!(s.messages().iter().any(|m| m.text == format!("The {short} capitulate: their cities pass to {name} of the {short}, your vassal.")), "{:?}", s.messages().iter().map(|m| &m.text).collect::<Vec<_>>());
-    let players = s.query(&Query::Players).unwrap().to_string();
-    assert!(!players.contains(&format!("\"id\":{},", enemy.0)) || players.contains("\"alive\":false"));
 }
 
 /// Another civilization's capital says what holding it does, in a war and before one; nobody else's city does.

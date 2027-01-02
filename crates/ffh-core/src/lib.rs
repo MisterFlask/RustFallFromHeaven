@@ -17,6 +17,7 @@ pub mod crusade;
 pub mod horde;
 pub mod deal;
 pub mod deck;
+pub mod dominion;
 pub mod defs;
 pub mod engagement;
 pub mod ffh;

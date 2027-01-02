@@ -386,8 +386,7 @@ impl Game {
         }
     }
 
-    /// The raid wars of team `t`, eliminated (its last player gone: an absorption into a puppet,
-    /// a conquest), end: their state clears (telemetry `eliminated`); the war flags stay, as a dead
+    /// The raid wars of team `t`, eliminated (its last player gone), end: their state clears (telemetry `eliminated`); the war flags stay, as a dead
     /// team's do.
     pub(crate) fn team_end_raid_wars(&mut self, t: TeamId) {
         for o in self.team_ids() {

@@ -51,8 +51,7 @@ pub enum OwnerChange {
     /// Taken by military action: the full squad at `GUARD_CONQUEST_HP_PERCENT` of their HP.
     Conquest,
     /// Passed on by its owner or by the rules that hold it (a gift, a deal's city, a liberation,
-    /// a master's transfer to its vassal, a vassal formed of one's own cities, a capitulation
-    /// into a puppet, a crusade's dissolution or a loan general's spoils, and every hand-over at
+    /// a master's transfer to its vassal, a vassal formed of one's own cities, a crusade's dissolution or a loan general's spoils, and every hand-over at
     /// a capture): the old squad as it stood ([`OldSquad`]).
     HandOver,
     /// Changed sides by culture or other peaceful means it was not handed over by (a culture

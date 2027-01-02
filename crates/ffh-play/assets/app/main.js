@@ -455,7 +455,7 @@ function citiesList() {
         : h("p.dim", "No cities yet."),
     ],
     // Vassals (docs/VASSALS.md): a vassal of your own cities, an empire-wide action.
-    buttons: [{ label: "Form a vassal…", onClick: () => (closeTag("cities"), openFormVassal()) }, { label: "Close", value: null }],
+    buttons: [{ label: "Form a Dominion…", onClick: () => (closeTag("cities"), openFormVassal()) }, { label: "Close", value: null }],
   });
 }
 

@@ -65,7 +65,7 @@ fn ai_conquer_city(g: &mut Game, p: PlayerId, c: CityId) {
 /// The conqueror's question (docs/VASSALS.md, section 5; FFH2's BUTTONPOPUP_RAZECITY,
 /// `launchRazeCityPopup`), asked once about city `c` as it stands, before the conquest's losses:
 /// the answer, with the player a Return gives the city to. `None`: not asked (an auto-razed
-/// city; a human offered nothing but Keep; an AI offered neither Form a vassal nor a vassal to give the
+/// city; a human offered nothing but Keep; an AI offered neither Form a Dominion nor a vassal to give the
 /// city to, or answering anything else: it decides as before, `ai_conquer_city`). An answer that
 /// is not offered keeps the city.
 fn ask_conquered_city(g: &mut Game, p: PlayerId, c: CityId) -> Option<(ConqueredCityChoice, Option<PlayerId>)> {

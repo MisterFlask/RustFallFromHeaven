@@ -1783,7 +1783,8 @@ fn observe(s: &Scene, focus: (&str, &str)) -> Obs {
             player_get_domestic_great_general_rate_modifier, player_can_pop_rush,
             player_get_improvement_upgrade_rate, player_raid_wars_over_cap, player_route_limit,
             player_coastal_route_extra, player_routes_used, player_routes, player_master, player_vassals,
-            player_vassal_resources_sent, player_vassal_resources_received, player_vassal_tribute_percent,
+            player_vassal_resources_sent, player_vassal_resources_received, player_vassal_tribute_percent, player_is_dominion,
+            player_tech_root, player_dominion_research_calc,
             player_vassal_tribute_total_sent_x100, player_vassal_tribute_total_received_x100,
             player_vassal_single_tribute_calc, player_vassal_tribute_calc, player_vassal_field_target,
             player_vassal_field_soldiers, player_vassal_military_status, player_workers_automated,
@@ -2584,7 +2585,7 @@ const STATE: &[&str] = &[
     "researching_tech", "alignment", "great_people_created", "strike_turns", "sanctuary_timer", "temp_player_timer", "disable_production",
     "disable_research", "disable_spellcasting", "feat_accomplished", "ai_memory_count", "ai_attitude_extra", "alive", "civics", "traits",
     "last_state_religion", "cities", "research_progress", "has_tech", "tech_count", "project_count", "at_war", "war_weariness", "has_met",
-    "open_borders",
+    "open_borders", "dominion",
     // A city's.
     "population", "food", "food_kept", "culture", "occupation_timer", "hurry_anger_timer", "happiness_timer", "espionage_health_counter",
     "defense_damage", "num_real_building", "has_religion", "free_specialist_count", "great_people_progress", "unit_production",

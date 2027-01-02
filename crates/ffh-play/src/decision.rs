@@ -254,8 +254,8 @@ pub fn keep_city(g: &Game, p: PlayerId, c: CityId, q: &ConqueredCityQuestion, ad
     match q.form_vassal {
         CaptureVassalOffer::Hidden => {}
         CaptureVassalOffer::Offered | CaptureVassalOffer::Refused(_) => {
-            let mut o = DecisionOption::new("form", format!("Form {} vassal", crate::view::help::with_article(&adjective)));
-            o.help = format!("{} Passes now to a new {adjective} vassal of yours.", intact_text(g, &q.keep_losses));
+            let mut o = DecisionOption::new("form", format!("Form {} Dominion", crate::view::help::with_article(&adjective)));
+            o.help = format!("{} Passes now to a new {adjective} Dominion of yours.", intact_text(g, &q.keep_losses));
             if let CaptureVassalOffer::Refused(r) = q.form_vassal {
                 o.enabled = false;
                 o.reason = r.text(d);
@@ -266,7 +266,7 @@ pub fn keep_city(g: &Game, p: PlayerId, c: CityId, q: &ConqueredCityQuestion, ad
     for &v in &q.give_to {
         let vciv = g.player_get_civilization_type(v).map(|x| d.text.name(&d.civilizations[x].short_description_key).to_string()).unwrap_or_default();
         let mut o = DecisionOption::new(format!("give:{}", v.0), format!("Give to {} of the {vciv}", g.player_get_name(v)));
-        o.help = format!("{} Passes to this vassal now.", intact_text(g, &q.keep_losses));
+        o.help = format!("{} Passes to this Dominion now.", intact_text(g, &q.keep_losses));
         options.push(o);
     }
     let key = match advisor {
@@ -410,18 +410,13 @@ pub fn take_control(g: &Game, p: PlayerId, new: PlayerId, advisor_takes: bool) -
 
 /// A deal offered to the human.
 pub fn offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData], we_give: &[TradeData], advisor_accepts: bool) -> Decision {
-    // A capitulation that passes the capitulator to a puppet says so (docs/VASSALS.md, 5.4).
-    let text = |t: &TradeData, giver: PlayerId, to: PlayerId| match t.item_type {
-        TradeableItem::TRADE_SURRENDER => crate::view::vassals::capitulation_text(g, giver, to, p).map(|x| x.trim_end_matches('.').to_string()).unwrap_or_else(|| trade_item_text(g, t)),
-        _ => trade_item_text(g, t),
-    };
-    let items = |v: &[TradeData], giver: PlayerId, to: PlayerId| if v.is_empty() { "nothing".to_string() } else { v.iter().map(|t| text(t, giver, to)).collect::<Vec<_>>().join(", ") };
+    let items = |v: &[TradeData]| if v.is_empty() { "nothing".to_string() } else { v.iter().map(|t| trade_item_text(g, t)).collect::<Vec<_>>().join(", ") };
     Decision {
         id: 0,
         player: p,
         kind: DecisionKind::Offer { from },
         title: format!("Offer from {}", crate::view::player_name(g, from)),
-        text: format!("They give: {}. You give: {}.", items(they_give, from, p), items(we_give, p, from)),
+        text: format!("They give: {}. You give: {}.", items(they_give), items(we_give)),
         options: vec![DecisionOption::new("accept", "Accept"), DecisionOption::new("refuse", "Refuse")],
         advisor: Some(if advisor_accepts { 0 } else { 1 }),
         context: DecisionContext { other_player: Some(from), ..Default::default() },
@@ -604,8 +599,8 @@ fn trade_item_text(g: &Game, t: &TradeData) -> String {
         TradeableItem::TRADE_DEFENSIVE_PACT => "a defensive pact".into(),
         TradeableItem::TRADE_PERMANENT_ALLIANCE => "a permanent alliance".into(),
         TradeableItem::TRADE_MAPS => "the world map".into(),
-        TradeableItem::TRADE_VASSAL => "vassal status".into(),
-        TradeableItem::TRADE_SURRENDER => "capitulation (vassal status)".into(),
+        TradeableItem::TRADE_VASSAL => "Tributary status".into(),
+        TradeableItem::TRADE_SURRENDER => "capitulation (Tributary status)".into(),
         _ => {
             let name = TradeableItem::NAMES.get(t.item_type.0 as usize).copied().unwrap_or("TRADE_?");
             format!("{} {}", name.trim_start_matches("TRADE_").to_lowercase().replace('_', " "), t.data)

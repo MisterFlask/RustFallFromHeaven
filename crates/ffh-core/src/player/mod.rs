@@ -429,9 +429,6 @@ pub struct Player {
     /// Not in C++: its units other than heroes that died in the last
     /// [`crate::unit::fallen::RESURRECTION_TURNS`] turns, the Resurrection spell's targets.
     pub fallen: Vec<crate::unit::fallen::FallenUnit>,
-    /// Not in C++ (docs/VASSALS.md, 5.4): the puppet this player passed to whole when it
-    /// capitulated (`team_absorb_capitulation`); it is dead then.
-    pub absorbed_by: Option<PlayerId>,
     /// Not in C++ (`crate::vassals`): the master player currently receiving automatic spare
     /// resources and spare non-palace mana from this vassal.
     pub vassal_bonus_to: Option<PlayerId>,
@@ -713,7 +710,6 @@ impl Player {
             world_ritual_pending: None,
             recovering: Vec::new(),
             fallen: Vec::new(),
-            absorbed_by: None,
             vassal_bonus_to: None,
             vassal_bonus_sent: IdxVec::from_elem(0, d.bonuses.len()),
             capitals_claimed: CapitalsClaimed::default(),

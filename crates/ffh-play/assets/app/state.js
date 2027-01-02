@@ -558,8 +558,7 @@ export function loadUnitCommand(units, transport) {
  *  resource, city (by its name), team, civic or religion it names, or the item's own
  *  name; gold with its amount. */
 export function tradeItemLabel(it) {
-  // The view's own text for an item (a capitulation into a puppet, docs/VASSALS.md 5.4; a raid
-  // war's peace).
+  // The view's own text for an item (a raid war's peace).
   if (it.label) return it.label;
   const type = tname("TradeableItem", it.item) ?? "";
   const n = it.data ?? 0;
@@ -654,7 +653,7 @@ export function goldBreakdown(gp) {
   const citiesGold = Math.max(0, gp.income - vassalGold);
   const income = [["from your cities' commerce", citiesGold]];
   if (vassalGold > 0 || (gp.vassal_tribute_x100 ?? 0) > 0) {
-    income.push(["from vassal tribute", vassalGold, gp.vassal_tribute_calc ?? null]);
+    income.push(["from Tributaries", vassalGold, gp.vassal_tribute_calc ?? null]);
   }
   if (gp.deals > 0) income.push(["from deals", gp.deals]);
   const costs = [];

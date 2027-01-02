@@ -679,10 +679,10 @@ fn cross_check(g: &Game, report: &dyn Fn(&'static str, String)) {
     }
 
     kind.set("dead-teams");
-    // Captured cities and puppets (docs/VASSALS.md, section 5): a vassal formed at a capture is
-    // the conqueror's and of the old owner's civilization, and an absorbed civilization is gone
-    // (both asserted where the rules do them, `player/capture.rs`); here, no living civilization
-    // of a dead team, and no living team that is the vassal of a dead one.
+    // Captured cities and Dominions (docs/VASSALS.md, section 5): a vassal formed at a capture is
+    // the conqueror's and of the old owner's civilization (asserted where the rules do it,
+    // `player/capture.rs`); here, no living civilization of a dead team, and no living team that is
+    // the vassal of a dead one. A Dominion has its master's techs and no research queue.
     for p in g.player_ids() {
         let pl = &g.players[p];
         if pl.alive && !g.team_is_alive(pl.team) {
@@ -696,6 +696,20 @@ fn cross_check(g: &Game, report: &dyn Fn(&'static str, String)) {
         for m in g.team_ids() {
             if m != t && g.teams[t].vassal[m] && !g.team_is_alive(m) {
                 fail(format!("team {} is the vassal of dead team {}", t.0, m.0));
+            }
+        }
+        if g.teams[t].dominion.0 {
+            let Some(m) = g.team_dominion_master(t) else {
+                fail(format!("team {} is a Dominion without a master", t.0));
+                continue;
+            };
+            for tech in g.d.techs.keys() {
+                if g.d.techs[tech].card.is_none() && g.teams[t].has_tech[tech] != g.teams[m].has_tech[tech] {
+                    fail(format!("Dominion {} and its master {} differ in {}", t.0, m.0, g.d.techs[tech].base.type_));
+                }
+            }
+            if g.player_ids().any(|p| g.players[p].team == t && !g.players[p].research_queue.is_empty()) {
+                fail(format!("Dominion {} has a research queue", t.0));
             }
         }
     }

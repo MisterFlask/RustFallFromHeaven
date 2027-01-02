@@ -391,9 +391,8 @@ impl Game {
         });
     }
 
-    /// Vassals and captured cities (docs/VASSALS.md, section 5): `given` (a city given to a vassal
-    /// at its capture), `absorbed` (on the master: a capitulated civilization passed whole to its
-    /// puppet; value: the cities), `absorbed_into` (on the puppet); counted as `vassal` `key`.
+    /// Vassals and captured cities (docs/VASSALS.md, section 5): `given` (a city given to a Dominion
+    /// at its capture); counted as `vassal` `key`.
     pub(crate) fn tel_vassal_count(&self, p: PlayerId, key: &'static str, n: i64) {
         if !self.telemetry.on() {
             return;
