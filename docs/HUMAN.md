@@ -1876,11 +1876,26 @@ page: `assets/app/debug_menu.js`). What it offers comes with the query `setup` (
 choices are kept in the browser.
 
 **Watch a battle.** Two squads of any land units that fight, up to 5 places a side (a large unit
-takes 2), on grassland, forest, hills or in a city. It is fought by the rules on a small world of
+takes 2, and a caster its bound summon's places too), on grassland, forest, hills or in a city. It is fought by the rules on a small world of
 its own, with a new seed each time, and shown on the battle screens; closing them returns to the
-two squads. A game being played is not touched. A unit has only its type's own promotions: no race,
-no leader's traits. Invisible defenders are seen. The attackers' list leaves out the units that
-cannot attack. Before it is watched, a table gives each side's average damage dealt and casualties
+two squads. A game being played is not touched. A unit has its type's own promotions (no race, no
+leader's traits) and those chosen for it. Invisible defenders are seen.
+
+- *The board* (`debug_board.js`) is laid out as the battle screen: each side's 3 rows by 3 lanes,
+  the fronts facing. A click on an empty cell adds a unit there from the glossary; a click on a unit
+  picks it (Promotions…, Copy, Remove) and lights the cells it can go to, on either side; a drag moves
+  it, or trades places with a unit of its size. Each unit fights from its cell, in the battle watched
+  and in the averages.
+- *The unit glossary* (`debug_units.js`): every unit that fights on land, searched by name, filtered
+  by type and tier, sorted by any number, each with its unit card. From an attackers' cell it leaves
+  out the units that cannot attack.
+- *Promotions…*: the unit's level (1 to 30), its archetype and specialty (a caster's two spheres;
+  a type with a role keeps it), and any other promotion, with its numbers before and after. The
+  choice is free: no three offers, no prerequisites or mana. The other promotions listed are those a
+  unit of the type can come to have: what it picks at a level-up, equipment, weapons up to its
+  type's, and what is given to its class or to any unit; "Show all" lists the rest.
+
+Before it is watched, a table gives each side's average damage dealt and casualties
 over 200 such battles, worked out again when the squads or the tile change. Damage is what the hits
 took off, the strikes before the battle and the summons' hits included; casualties are the squad's
 own units that fell (not its summons, nor units that withdrew).
@@ -2293,8 +2308,9 @@ Session operations (`op`):
 |---|---|
 | `new {setup, name?}` | a new game (`setup` as `--setup`; `name`: its directory, default `game-<seed>`; not `auto`, which names autosaves) |
 | `war_start {setup, name?}` | the debug start at war (see "Start at war" above; `name` default `war-<seed>`): answered once the search found a start, `{game, war: {player, turn, battle, confirmed, rejected, attacker_name, player_name}}` (`battle`: the AI game's, `confirmed`: the check's, each `{turn, attacker, defender, x, y, attacker_stack, defender_stack}`), or `cannot` when no battle came in 500 turns; meanwhile the published status carries `war_search: {turn}` |
-| `debug_battle {battle}` | the Debug menu's battle (see "The Debug menu" below): `battle` is `{attackers: [UNIT_X, ..], defenders: [..], ground?: open\|forest\|hills\|city, seed?}`, 1 to 5 places a side; answers `{log}`, as the query `battle_log` does. Needs no game and changes none |
-| `debug_averages {battle}` | the averages of 200 such battles: `{runs, sides: [attackers, defenders]}`, a side `{damage, lost, units}` (damage dealt in centi-HP, its units fallen x100, its units). Needs no game and changes none |
+| `debug_battle {battle}` | the Debug menu's battle (see "The Debug menu" below): `battle` is `{attackers: [{type: UNIT_X, level?, promotions?: [PROMOTION_X, ..], cell}, ..], defenders: [..], ground?: open\|forest\|hills\|city, seed?}`, 1 to 5 places a side, `cell` being `row * 3 + lane` (row 0 the front; a large unit's first cell); answers `{log}`, as the query `battle_log` does. Needs no game and changes none |
+| `debug_averages {battle}` | the averages of 200 such battles: `{runs, sides: [attackers, defenders]}`, a side `{damage, lost, units, summons}` (damage dealt in centi-HP, its units fallen x100, its units, where its bound summons stand: `[{type, cell}]`). Needs no game and changes none |
+| `debug_unit {unit}` | one unit of such a battle (`{type, level?, promotions?}`): `{battle, base, places, held, role, caster, primary, secondary, others}`: its battle sheet and a new unit's of its type, the places it takes, the promotions it has, and what it can have (`DebugUnit::describe`). Needs no game and changes none |
 | `debug_game {scenario, name?}` | the Debug menu's game: `scenario` is `{with: [vassal\|trade\|raid\|raided\|seal, ..], seal?: "DOOM_X:STAGE"}` (`seal` is needed with `seal`); answers `{game, situations: [{what, text, x, y, units}]}`, saved as `debug/start` |
 | `load {name}` | a save by name: `NAME`, `auto/NAME` or `flags/NAME` in the current game's directory, `GAME/NAME`, `GAME/auto/NAME` or `GAME/flags/NAME` in another game's (as the `saves` query and operation list them); nothing outside the saves directory. An AI-only save is observed |
 | `take_over {player, name}` | take over slot `player` of an AI-only save (debugging) |
