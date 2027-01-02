@@ -101,7 +101,7 @@ FFH2 ships only the XML files it changes; everything else was inherited from Bey
 3.19. The inherited files the data was vendored from:
 
 - the attitude, denial, domain, calendar, season and month infos (`Basicinfos/`)
-- `yields.jsonc`, `upkeeps.jsonc`, `climates.jsonc`, `sea_levels.jsonc` (byte-identical across the
+- `yields.jsonc`, `climates.jsonc`, `sea_levels.jsonc` (byte-identical across the
   vanilla/Warlords/BTS copies -> stock)
 - `hurries.jsonc` from the vanilla copy (30 production per pop, 3 gold per production). Both BTS
   copies in the reference repo carry mod edits (90/1 and 120/3).

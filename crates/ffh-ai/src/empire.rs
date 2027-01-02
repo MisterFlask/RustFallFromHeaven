@@ -389,8 +389,6 @@ fn old_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     log.at("worker_speed_and_military_production", v);
     v += war_weariness_value(g, p, info, held);
     log.at("war_weariness", v);
-    v -= crate::finance::civic_upkeep_x100(g, p, civic) * gold_w / 100;
-    log.at("upkeep", v);
     v -= crate::finance::civic_expenses_x100(g, p, civic) * gold_w / 100; // bankruptcy-guard
     log.at("expenses", v);
     // Happiness from garrisons (FfH God King / BtS Hereditary Rule), worth most to capped cities.
@@ -482,9 +480,7 @@ fn derived_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
         v += city_value(g, c, civic, state, held, &cw); // (names its own terms)
     }
     log.skip(v);
-    // Gold: civic upkeep, city maintenance and ordinary support for soldiers.
-    v -= crate::finance::civic_upkeep_x100(g, p, civic) * gold_w / 100;
-    log.at("upkeep", v);
+    // Gold: city maintenance and ordinary support for soldiers.
     v -= crate::finance::civic_expenses_x100(g, p, civic) * gold_w / 100;
     log.at("expenses", v);
     // Trade routes (docs/TRADE.md): their commerce, while the routes fill their limit.
@@ -1114,30 +1110,30 @@ mod tests {
         assert_eq!(gains(&[now, next]), [20], "a better prerequisite civic removes the benefit");
     }
 
-    /// A civic's upkeep is charged as the rules charge it, inflation included.
+    /// What a civic does to the costs is priced as the rules charge them, inflation included.
     #[test]
-    fn a_civics_upkeep_is_inflated() {
+    fn a_civics_expenses_are_inflated() {
         let mut g = crate::research::tests::cities_of([("CIVILIZATION_BANNOR", "LEADER_SABATHIEL"), ("CIVILIZATION_ELOHIM", "LEADER_EINION")]);
         let (d, p) = (g.d, PlayerId(0));
         g.setup.game_turn = 400;
         g.elapsed_game_turns = 400;
         let c = g.players[p].cities[0];
-        g.city_set_population(c, 100); // (enough citizens that the civics cost gold)
+        g.city_set_population(c, 100); // (a city that costs gold)
         g.players[p].gold_per_turn = 5000; // (the weight of gold stays the same)
         g.players[p].inflation_modifier = 1000;
-        let values = |g: &Game| d.civics.keys().map(|k| (civic_value(g, p, k), crate::finance::civic_cost_x100(g, p, k), civic_gold_weight(g, p, is_derived(d, k)))).collect::<Vec<_>>();
+        let values = |g: &Game| d.civics.keys().map(|k| (civic_value(g, p, k), crate::finance::civic_expenses_x100(g, p, k), civic_gold_weight(g, p, is_derived(d, k)))).collect::<Vec<_>>();
         let inflated = values(&g);
         assert!(g.player_calculate_inflation_rate(p) >= 50, "{}", g.player_calculate_inflation_rate(p));
         g.players[p].inflation_modifier = -1000;
         assert_eq!(g.player_calculate_inflation_rate(p), 0);
-        assert!(d.civics.keys().any(|k| g.player_get_single_civic_upkeep(p, Some(k), true) > 0));
-        let mut dearer = 0;
+        assert!(d.civics.keys().any(|k| crate::finance::civic_expenses_x100(&g, p, k) != 0));
+        let mut changed = 0;
         for (k, ((v, cost, w), (v0, cost0, w0))) in d.civics.keys().zip(inflated.into_iter().zip(values(&g))) {
             assert_eq!(w, w0);
             assert!(((v0 - v) - (cost - cost0) * w / 100).abs() <= 2, "{}: {v0} to {v}, cost {cost0} to {cost}", d.civics[k].base.type_);
-            dearer += i32::from((cost - cost0) * w / 100 > 2);
+            changed += i32::from(((cost - cost0) * w / 100).abs() > 2);
         }
-        assert!(dearer > 0);
+        assert!(changed > 0);
     }
 
     /// At war a field unit of the second tier is bought at the rush rate only while the empire can pay

@@ -60,7 +60,7 @@ flag | TraitInfo | barbarian_ally | war with the barbarians: at peace from the s
 flag | TraitInfo | adaptive selectable | a leader's trait changed by event every so many turns | handled | events.rs adaptive_trait values the selectable traits
 flag | TraitInfo | insane | traits rerolled by event | safe | an event without a choice; the AI reads the traits the player has at each decision
 flag | TraitInfo | max_anarchy | turns of anarchy (Spiritual: none) | handled | traits.rs civic_cadence reviews civics more often without anarchy; prices.rs and empire.rs ask player_get_civic_anarchy_length
-flag | TraitInfo | upkeep_modifier | civic upkeep | safe | read through player_get_single_civic_upkeep and player_get_civic_upkeep
+flag | TraitInfo | maintenance_modifier | city maintenance (Organized) | safe | in the player's two maintenance modifiers, which the rules and finance.rs read; events.rs trait_value prices the trait
 flag | TraitInfo | extra_yield_threshold | plot yields at the threshold | handled | workers.rs PlotYields adds the point where a plot reaches the threshold
 flag | TraitInfo | summon_multiplier | summons per cast (Summoner: two) | safe | magic.rs asks unit_summon_count
 flag | TraitInfo | unit_rush_gold | gold hurry of units without the civic | handled | empire.rs hurry
@@ -112,11 +112,10 @@ flag | CivicInfo | civic_percent_anger | happiness: anger in every civilization 
 flag | CivicInfo | max_conscript | drafting (Military State) | unhandled | UNTRIAGED: draft.rs drafts for any civilization (cities in peril, city perks, the Bannor's Crusade); the civic's value (empire.rs) still leaves the drafts out
 flag | CivicInfo | free_units_population_percent | units without support cost (Crusade) | unclear | UNTRIAGED: finance.rs reads today's cost from the rules, but civic_expenses_x100 does not count what the civic would save
 flag | CivicInfo | state_religion | whether the player has a state religion | handled | empire.rs derived_value; player_get_state_religion elsewhere
-flag | CivicInfo | state_religion_free_experience state_religion_unit_production_modifier military_production_modifier free_experience worker_speed_modifier war_weariness_modifier capital_yield_modifier commerce_modifier capital_commerce_modifier distance_maintenance_modifier num_cities_maintenance_modifier upkeep anarchy_length great_people_rate_modifier state_religion_great_people_rate_modifier | plain modifiers | plain | added up by the rules for everyone; what the AI makes of each is for the checks that measure a value
+flag | CivicInfo | state_religion_free_experience state_religion_unit_production_modifier military_production_modifier free_experience worker_speed_modifier war_weariness_modifier capital_yield_modifier commerce_modifier capital_commerce_modifier distance_maintenance_modifier num_cities_maintenance_modifier anarchy_length great_people_rate_modifier state_religion_great_people_rate_modifier | plain modifiers | plain | added up by the rules for everyone; what the AI makes of each is for the checks that measure a value
 flag | CivicInfo | civic_option_type ai_weight we_love_the_king | - | plain | the civic's place, the C++ AI's weight, a text key
 flag | CivicInfo | attitude_share_mod | - | unread | the C++ AI's attitude: no rule reads it
 flag | CivicInfo | no_unhealthy_population building_only_healthy no_corporations no_foreign_corporations great_general_rate_modifier domestic_great_general_rate_modifier corporation_maintenance_modifier improvement_upgrade_rate_modifier base_free_units base_free_military_units free_military_units_population_percent gold_per_unit gold_per_military_unit non_state_religion_happiness state_religion_building_production_modifier exp_in_border_modifier prereq_alignment yield_modifier trade_yield_modifier building_health_changes special_building_not_required | - | dormant | no civic sets one
-flag | CivicOptionInfo | trait_no_upkeep | civic upkeep of an option free for a trait | safe | no option sets it, and upkeep is read through player_get_single_civic_upkeep
 flag | VoteInfo | force_civic | civics forced by a resolution | handled | council.rs value
 
 # --- Civilizations -------------------------------------------------------------------------------

@@ -167,7 +167,7 @@ def summarize(results, at):
             'lead_share': mean_range([x[0] for x in lead], '%.1f'), 'lead_ratio': mean_range([x[1] for x in lead], '%.2f'),
             'fair_share': mean_range([x[2] for x in lead], '%.1f'),
             'legacy': ('%.1f [%d-%d]' % (sum(legacy) / len(legacy), min(legacy), max(legacy))) if legacy else '-',
-            'civ_upkeep': stat('civ_upkeep'), 'commerce': stat('commerce'), 'gold': stat('gold'), 'overseas': stat('overseas'), 'ships': stat('ships'),
+            'commerce': stat('commerce'), 'gold': stat('gold'), 'overseas': stat('overseas'), 'ships': stat('ships'),
             'alone': stat('cities', [c for c in alive if c.get('area_civs') == 0]),
             'shared': stat('cities', [c for c in alive if c.get('area_civs', 0) > 0]),
             'goals': goal_counts(alive),
@@ -201,8 +201,8 @@ def print_report(results, at, label='', cached=()):
             row['mil'], row['workers'], row['impr'], row['research'], row['prod'], row['barb_units'], row['barb_cities']))
         print('          score: leader %s%% of the world (fair share %s%%), x%s the runner-up | legacy score %s' % (
             row['lead_share'], row['fair_share'], row['lead_ratio'], row['legacy']))
-        print('          slider %s | commerce %s | maint %s | units %s | civics %s | gold %s' % (
-            row['pct'], row['commerce'], row['maint'], row['ucost'], row['civ_upkeep'], row['gold']))
+        print('          slider %s | commerce %s | maint %s | units %s | gold %s' % (
+            row['pct'], row['commerce'], row['maint'], row['ucost'], row['gold']))
         print('          overseas %s | ships %s | cities alone %s, shared %s | religions founded %s' % (
             row['overseas'], row['ships'], row['alone'], row['shared'], row['religions']))
         if row['goals'] != '-':

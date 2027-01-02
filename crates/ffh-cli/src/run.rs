@@ -737,11 +737,10 @@ pub fn report(g: &Game) -> String {
             pl.units.len()
         );
         out += &format!(
-            "     costs: units {} supply {} maintenance {} civics {} inflation {}% -> {}; commerce gold {} research {}\n",
+            "     costs: units {} supply {} maintenance {} inflation {}% -> {}; commerce gold {} research {}\n",
             g.player_calculate_unit_cost(p),
             g.player_calculate_unit_supply(p),
             g.player_get_total_maintenance(p),
-            g.player_get_civic_upkeep(p, None, false),
             g.player_calculate_inflation_rate(p),
             g.player_calculate_inflated_costs(p),
             g.player_get_commerce_rate(p, CommerceType::COMMERCE_GOLD),

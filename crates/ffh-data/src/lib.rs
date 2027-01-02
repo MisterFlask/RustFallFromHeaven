@@ -197,7 +197,6 @@ game_data! {
     game_options: GameOptionType => GameOptionInfo, game::read_game_option;
     goodies: GoodyType => GoodyInfo, game::read_goody;
     hurries: HurryType => HurryInfo, game::read_hurry;
-    upkeeps: UpkeepType => UpkeepInfo, game::read_upkeep;
     culture_levels: CultureLevelType => CultureLevelInfo, game::read_culture_level;
     victories: VictoryType => VictoryInfo, game::read_victory;
     processes: ProcessType => ProcessInfo, game::read_process;

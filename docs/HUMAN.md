@@ -101,7 +101,7 @@ screen, score (your share of the world, docs/SCORE.md, with the fair share in it
 number has a tooltip naming it and an accessible name ("Research rate 100%", "Armageddon counter
 0", "Mana 3", "Score: 66.7% of the world"); the gold's tooltip gives where the gold rate comes from
 (the cities' commerce, deals; units with the free ones, units outside the borders, city
-maintenance, civic upkeep, inflation); beside them the empire's own actions, a row of buttons that
+maintenance, inflation); beside them the empire's own actions, a row of buttons that
 belong to no unit: your world spell while its cast is pending ("World rituals" below; its tooltip
 has its effects and the unit it is cast through, one that can cast it now and loses no promotion by
 casting, picked for you, placed by your nearest city ("Cast by your Adept near Prespur", "in
@@ -924,7 +924,7 @@ at a tech, or selecting it, lights its whole path and the techs it leads to and 
 rest. Each tech has its tooltip. **Civics** (`F3`): each civic option with its
 civics (the current ones marked, the ones you cannot adopt greyed, their tooltip saying why: the
 tech, a war, an alignment, a state religion); pick civics and the screen shows the
-revolution's anarchy and upkeep (computed by the rules) and, when the change adopts or leaves a
+revolution's anarchy (computed by the rules) and, when the change adopts or leaves a
 civic that governs every city, "Your 3 cities will be run by governors." or "Your cities stay
 governed until you take them back.";
 then "Revolution!" (with anarchy, it asks first: `Start the revolution? 2 turns of anarchy.`).

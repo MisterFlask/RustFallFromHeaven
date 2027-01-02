@@ -772,13 +772,13 @@ expert keeps going while there is room, not for a measured gain.
 
 ## Finance (`finance.rs`)
 
-The zero-research death spiral: an empire whose costs (city maintenance, civic upkeep, unit
+The zero-research death spiral: an empire whose costs (city maintenance, unit
 support, inflated) eat its commerce pushes the slider down to pay them, and at zero research
 never reaches the techs that cut those costs (City States: Cartography; Aristocracy and
 Courthouses: Code of Laws), so it stays there for the rest of the game. `finance::state`
 reads the empire's finances from the rules' numbers (no cache): the gold rate at the
 research share we want to keep (60% at peace, 40% at war), the cost breakdown, whether the
-deficit is **structural** (maintenance and civic upkeep alone eat what that share leaves for
+deficit is **structural** (city maintenance alone eats what that share leaves for
 gold) or temporary (unit support), and the turns of reserve left. The responses, each a
 single hook tagged `bankruptcy-guard`:
 
@@ -934,7 +934,7 @@ military production on the unit trained, that unit's price (Magocracy), the comm
 happiness and health (`valuation::civic_happiness` / `civic_health`; for Republic also the anger
 rivals under it cause us, which running it ends), free and newly valid
 specialists; a civic's food is worth at least a hammer a food (`civic_food_value`: at a happy cap
-the citizens trade the food for other yields). For the empire: upkeep and maintenance at the
+the citizens trade the food for other yields). For the empire: city maintenance at the
 building scale's gold (strained as the finance state says), the trade routes a civic adds while
 the routes fill their limit, less the foreign routes it closes, ours and those into our cities
 (`caravans::civic_route_commerce_x100`), worker speed. The XML weight
@@ -2296,7 +2296,7 @@ ported; the judgement is here. Only what a human could see is read.
   governments and courthouses open now or under research count as gold on its way, and gold is
   priced as strained only in a deficit that outlasts the units (`Finance::structural`). A city new
   to us grows into a typical one of ours over 50 Quick turns; one our bid for a cultural or Altar
-  lifeboat is under way in is worth the empire's whole output too. Not priced: a vassal's soldiers, civic upkeep and free units, a courthouse still under research in a city just conquered.
+  lifeboat is under way in is worth the empire's whole output too. Not priced: a vassal's soldiers and free units, a courthouse still under research in a city just conquered.
   - *Its own cities* (`form_own`, docs/VASSALS.md section 4): a vassal is formed of the cities the
     best plan hands over, at least 3, never the capital or Carcosa; almost never, as nearly every
     city makes several times its maintenance.
@@ -3338,7 +3338,7 @@ the Armageddon counter by alignment, religion conversions, attitude, follow-up a
 Permanent changes count 50 turns. No random draws: `rand(iAIValue)` is its mean, the final +0-20% is
 dropped. Python callback effects are 0 as in C++, except a short table of frequent clear ones
 (hostile spawns, the Iron Orb's free tech, a seceding city) and the Adaptive trait choice, valued
-from the trait's data (`trait_value`: extra yield at the threshold on worked plots, civic upkeep,
+from the trait's data (`trait_value`: extra yield at the threshold on worked plots, city maintenance,
 commerce per city, capped happiness and health, great people rate, wonder production, free
 promotions, raid gold at war with a civilization, no anarchy; a held trait without its own effect in
 the numbers, a permanent or a card's trait 0). An event that would declare a war we are not in is never chosen.
@@ -4416,7 +4416,7 @@ earlier cast is the first thing to measure.
 
 The rules apply every trait's effect by themselves (free promotions, cheaper civics, more health,
 ...), and the generic AI already profits where it reads numbers a trait changes: wonder turns
-(Industrious), civic upkeep (Organized), upgrade prices (Ingenuity), combat odds (the free
+(Industrious), city maintenance (Organized), upgrade prices (Ingenuity), combat odds (the free
 promotions). What it did not do was play to them. `traits.rs` adds the decisions a trait calls for
 (the owner's decision, 2026-10-26: this is flavour as much as strength, so a trait's play is kept
 whatever the win rate does, and a drop is investigated as a flaw to fix). The hooks are registered
@@ -5876,7 +5876,7 @@ only, against opponents without it, and reports that player's wins and share.
   - economy: `prod` (hammers/turn), `food`, `food_surplus` (sum of city food differences),
     `yield_commerce` (gross commerce), `commerce` (gold + research commerce), `commerce_total`
     (net of expenses, plus culture and espionage), `gold`, `gold_commerce`, `gold_rate` (net
-    gold/turn), `maint`, `ucost` (unit cost + supply), `civ_upkeep`, `culture` (total, /100),
+    gold/turn), `maint`, `ucost` (unit cost + supply), `culture` (total, /100),
     `culture_rate`, `espionage_rate`, `max_culture_level`, `legendary_cities`,
     `golden_age_turns`, `anarchy_turns`, `impr` (worked improved plots);
   - trade (docs/TRADE.md): `trade_yield` (the cities' trade, commerce), `routes_domestic`,

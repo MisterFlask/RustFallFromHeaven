@@ -954,7 +954,6 @@ def collect(directory):
             'pct': round(snap_avg(t, 'pct'), 1),
             'maint': round(snap_avg(t, 'maint'), 1),
             'ucost': round(snap_avg(t, 'ucost'), 1),
-            'civ_upkeep': round(snap_avg(t, 'civ_upkeep'), 1),
             'commerce': round(snap_avg(t, 'commerce'), 1),
             'unhappy_cities': round(snap_avg(t, 'unhappy_cities'), 2),
             'governed_pct': round(snap_pct(t, lambda r: r.get('governed')), 1),

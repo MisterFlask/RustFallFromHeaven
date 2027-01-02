@@ -629,8 +629,6 @@ impl Cai {
 
         value += -(k.anarchy_length * num_cities);
 
-        value += -g.player_get_single_civic_upkeep(p, Some(civic), true);
-
         value += (k.great_people_rate_modifier * num_cities) / 10;
         value += (k.great_general_rate_modifier * num_military_units) / 50;
         value += (k.domestic_great_general_rate_modifier * num_military_units) / 100;

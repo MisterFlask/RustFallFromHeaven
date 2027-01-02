@@ -903,8 +903,6 @@ UnitCombatType);
 define_idx!(/// C++ `UnitTypes`
 UnitType);
 
-define_idx!(/// C++ `UpkeepTypes`
-UpkeepType);
 
 define_idx!(/// C++ `VictoryTypes`
 VictoryType);

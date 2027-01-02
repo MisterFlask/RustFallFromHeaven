@@ -337,10 +337,13 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   them (`Game::exchange_old_economy_civics`).
 /// - 127: the same layout. Arete, Caste System and Guilds have new effects: an older save's players
 ///   with one exchange the effects it gave them (`Game::exchange_old_labor_civics`).
+/// - 128: civic upkeep is gone (`Player::upkeep_modifier`, `no_civic_upkeep_count`, `upkeep_count`,
+///   and the table `UpkeepInfo`). An older save's Organized players get the trait's -25% city
+///   maintenance (`Game::give_organized_cheaper_cities`).
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 127;
+pub const FORMAT_VERSION: u32 = 128;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -496,6 +499,9 @@ fn added_since(d: &GameData, name: &str, version: u32) -> bool {
         || version < 109 && role(ROLES_ADDED_109.0)
 }
 
+/// The table of civic upkeeps that formats before 128 had after the hurries.
+const UPKEEPS_GONE_128: (&str, [&str; 3]) = ("UpkeepInfo", ["UPKEEP_LOW", "UPKEEP_MEDIUM", "UPKEEP_HIGH"]);
+
 /// The fingerprint a save of format `version` has with this data: the names later formats changed,
 /// as they were (123: Pillage; 121: Mettle, Winter's Wrath, and the wild gates; 120: Exile; 118: the event civilizations; 116: the Armageddon events; 111 and 109: the roles;
 /// 110: the goblins; 107: The Draw and the Endless Winter; 103: Hidden Nationality's end).
@@ -503,6 +509,10 @@ fn data_fingerprint_at(d: &GameData, version: u32) -> Vec<FingerprintEntry> {
     let mut v = data_fingerprint(d);
     if version >= FORMAT_VERSION {
         return v;
+    }
+    if version < 128 {
+        let at = v.iter().position(|e| e.0 == HurryType::CLASS).expect("the hurries") + 1;
+        v.insert(at, (UPKEEPS_GONE_128.0.to_string(), 3, fnv1a(UPKEEPS_GONE_128.1.iter().map(|s| s.as_bytes()))));
     }
     // (Only the tables that grew: the other entries are not all tables of names.)
     for e in v.iter_mut().filter(|e| [
@@ -631,6 +641,9 @@ impl Game {
         }
         if version < 127 {
             g.exchange_old_labor_civics();
+        }
+        if version < 128 {
+            g.give_organized_cheaper_cities();
         }
         g.remove_old_aristocracy_yields();
         g.retire_magocracy_wonder();
@@ -963,6 +976,15 @@ impl Game {
                     _ => {}
                 }
             }
+        }
+    }
+
+    /// Before format 128 the trait Organized halved civic upkeep and left city maintenance alone.
+    fn give_organized_cheaper_cities(&mut self) {
+        for p in self.player_ids() {
+            let change: i32 = self.d.traits.keys().filter(|&t| self.players[p].traits[t]).map(|t| self.d.traits[t].maintenance_modifier).sum();
+            self.player_change_distance_maintenance_modifier(p, change);
+            self.player_change_num_cities_maintenance_modifier(p, change);
         }
     }
 
@@ -2275,7 +2297,14 @@ mod tests {
         w.bytes(MAGIC);
         w.bytes(&version.to_le_bytes());
         data_fingerprint_at(g.d, version).write(&mut w);
-        write_game(g, &mut w);
+        // (Before 128 Organized left city maintenance alone.)
+        let mut old = g.scratch_copy();
+        for p in old.player_ids().into_iter().filter(|_| version < 128) {
+            let change: i32 = old.d.traits.keys().filter(|&t| old.players[p].traits[t]).map(|t| old.d.traits[t].maintenance_modifier).sum();
+            old.player_change_distance_maintenance_modifier(p, -change);
+            old.player_change_num_cities_maintenance_modifier(p, -change);
+        }
+        write_game(&old, &mut w);
         w.into_bytes()
     }
 
@@ -2442,7 +2471,7 @@ mod tests {
     fn an_older_fingerprint_changes_only_the_tables_that_changed() {
         let d = ffh_data::global();
         let changed: Vec<String> =
-            data_fingerprint(d).into_iter().zip(data_fingerprint_at(d, 109)).filter(|(now, old)| now != old).map(|(now, _)| now.0).collect();
+            data_fingerprint(d).into_iter().zip(data_fingerprint_at(d, 109).into_iter().filter(|e| e.0 != UPKEEPS_GONE_128.0)).filter(|(now, old)| now != old).map(|(now, _)| now.0).collect();
         let mut want = [
             UnitType::CLASS, UnitClassType::CLASS, PromotionType::CLASS, VictoryType::CLASS, KeywordType::CLASS,
             BuildingType::CLASS, BuildingClassType::CLASS, SpellType::CLASS, TraitType::CLASS,
@@ -3122,6 +3151,24 @@ mod tests {
             assert_eq!(held(&h), now, "{name}");
             assert_eq!(Game::load(d, &h.save()).unwrap().save(), h.save());
         }
+    }
+
+    /// Format 128 ended civic upkeep; Organized leaders of older saves pay less for their cities.
+    #[test]
+    fn saves_from_before_the_end_of_civic_upkeep_load() {
+        let mut g = small_game(5);
+        let (d, p) = (g.d, PlayerId(0));
+        let organized = d.t::<TraitType>("TRAIT_ORGANIZED");
+        g.player_set_has_trait(p, organized, true);
+        let now = |g: &Game| (g.players[p].distance_maintenance_modifier, g.players[p].num_cities_maintenance_modifier);
+        let was = now(&g);
+        assert_eq!(now(&Game::load(d, &g.save()).unwrap()), was);
+        for version in [126, 127] {
+            let h = Game::load(d, &legacy_save(&g, version)).unwrap();
+            assert_eq!(now(&h), was, "{version}");
+        }
+        g.player_set_has_trait(p, organized, false);
+        assert_eq!(now(&g), (was.0 + 25, was.1 + 25));
     }
 
     #[test]

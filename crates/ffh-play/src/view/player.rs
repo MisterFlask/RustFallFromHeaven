@@ -293,7 +293,6 @@ pub fn civics(v: &Viewer, with: &[CivicType]) -> Json {
             "valid" => valid,
             "why" => why,
             "anarchy" => if changed { g.player_get_civic_anarchy_length(h, &set) } else { 0 },
-            "upkeep" => g.player_get_civic_upkeep(h, Some(&set), false),
             // `governed`: every city will be run by a governor; `stay`: a governed civic is left
             // and every city stays as it is; null: no change of who runs them. `cities`: the
             // human's cities (outposts not counted).
@@ -382,7 +381,6 @@ fn civics_screen(v: &Viewer) -> Json {
                 // has them all).
                 "help" => crate::view::help::civic::effects_without_requirements(d, c),
                 "soldier_support" => soldier_support(g, h, d.civics[c].soldier_support_per_city),
-                "upkeep" => g.player_get_single_civic_upkeep(h, Some(c), false),
                 "anarchy" => if pl.civics[o] == Some(c) { 0 } else { g.player_get_civic_anarchy_length(h, &changed) },
             }
         });
@@ -393,7 +391,6 @@ fn civics_screen(v: &Viewer) -> Json {
         "can_revolution" => g.player_can_revolution(h, None),
         "revolution_timer" => pl.revolution_timer,
         "anarchy" => pl.anarchy_turns,
-        "upkeep" => g.player_get_civic_upkeep(h, None, false),
     }
 }
 

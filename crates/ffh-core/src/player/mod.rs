@@ -131,7 +131,6 @@ pub struct Player {
     /// C++ `m_iTotalMaintenance`, stored x100 (`getTotalMaintenance()` divides by 100,
     /// see `player_get_total_maintenance`; `changeTotalMaintenance` adds raw x100 values).
     pub total_maintenance: i32,
-    pub upkeep_modifier: i32,
     pub level_experience_modifier: i32,
     pub extra_health: i32,
     pub building_good_health: i32,
@@ -288,12 +287,10 @@ pub struct Player {
     pub hurry_count: IdxVec<HurryType, i32>,
     pub special_building_not_required_count: IdxVec<SpecialBuildingType, i32>,
     pub has_civic_option_count: IdxVec<CivicOptionType, i32>,
-    pub no_civic_upkeep_count: IdxVec<CivicOptionType, i32>,
     pub has_religion_count: IdxVec<ReligionType, i32>,
     /// C++ `m_paiHasCorporationCount` (raw; `getHasCorporationCount` checks
     /// `isActiveCorporation`, see `player_get_has_corporation_count`).
     pub has_corporation_count: IdxVec<CorporationType, i32>,
-    pub upkeep_count: IdxVec<UpkeepType, i32>,
     pub specialist_valid_count: IdxVec<SpecialistType, i32>,
     pub researching_tech: IdxVec<TechType, bool>,
     /// C++ `m_pabLoyalMember` (set through `player_set_loyal_member`).
@@ -528,7 +525,6 @@ impl Player {
             num_cities_maintenance_modifier: 0,
             corporation_maintenance_modifier: 0,
             total_maintenance: 0,
-            upkeep_modifier: 0,
             level_experience_modifier: 0,
             extra_health: 0,
             building_good_health: 0,
@@ -653,10 +649,8 @@ impl Player {
             hurry_count: IdxVec::from_elem(0, d.hurries.len()),
             special_building_not_required_count: IdxVec::from_elem(0, d.special_buildings.len()),
             has_civic_option_count: IdxVec::from_elem(0, n_copt),
-            no_civic_upkeep_count: IdxVec::from_elem(0, n_copt),
             has_religion_count: IdxVec::from_elem(0, d.religions.len()),
             has_corporation_count: IdxVec::from_elem(0, d.corporations.len()),
-            upkeep_count: IdxVec::from_elem(0, d.upkeeps.len()),
             specialist_valid_count: IdxVec::from_elem(0, n_spec),
             researching_tech: IdxVec::from_elem(false, d.techs.len()),
             loyal_member: IdxVec::from_elem(true, d.vote_sources.len()),

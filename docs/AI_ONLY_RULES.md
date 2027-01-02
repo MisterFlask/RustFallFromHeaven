@@ -96,7 +96,7 @@ moving them needs the same conditions in the AI (as for the world spells), which
 
 The handicap tables give AI players their own percentages: train, construct and create costs
 (`player/units.rs`, `player_get_production_needed_*`), growth, unit cost and supply, inflation, war weariness
-(`player/economy.rs`), civic upkeep, upgrade price, work rate, free XP (`city/turn.rs`, `city_apply_build_effects`), the animal and barbarian
+(`player/economy.rs`), upgrade price, work rate, free XP (`city/turn.rs`, `city_apply_build_effects`), the animal and barbarian
 combat bonuses (`unit/combat.rs`, `combat_handicap_terms`), starting units
 (`player/start.rs`), free techs (`game/setup_init.rs`, `init_free_state`) and the starting-plot pick order. At the
 standard handicap (Noble, which AI-only games use) the AI already gets construct 85%, unit supply

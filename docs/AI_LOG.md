@@ -21,6 +21,12 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## No civic upkeep (2027-01-02, kept)
+
+The owner removed civic upkeep (docs/PORTING.md, "No civic upkeep"). The term is gone from `civic_value`, the
+finance state, and `civics_due`, which now compare only what a civic does to city maintenance and unit support.
+`trait_value` prices Organized by the city maintenance it saves.
+
 ## The Labor civics (2027-01-01, kept)
 
 The owner gave each Labor civic one use and Conquest a price (docs/PORTING.md, "The Labor civics each have one

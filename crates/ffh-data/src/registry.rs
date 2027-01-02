@@ -65,7 +65,6 @@ info_ids! {
     VoteSourceType => "VoteSourceInfo",
     WorldSizeType => "WorldInfo",
     HurryType => "HurryInfo",
-    UpkeepType => "UpkeepInfo",
     ClimateType => "ClimateInfo",
     SeaLevelType => "SeaLevelInfo",
     RouteType => "RouteInfo",

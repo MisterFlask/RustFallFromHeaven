@@ -511,7 +511,6 @@ fn snapshot(g: &Game, civ_events: &BTreeMap<PlayerId, CivEvents>, detail: bool) 
         let pct = pl.commerce_percent[CommerceType::COMMERCE_RESEARCH.idx()];
         let maint = if barbarian { 0 } else { g.player_get_total_maintenance(p) };
         let ucost = if barbarian { 0 } else { g.player_calculate_unit_cost(p) + g.player_calculate_unit_supply(p) };
-        let civ_upkeep = if barbarian { 0 } else { g.player_get_civic_upkeep(p, None, false) };
         let gold_commerce = g.player_get_commerce_rate(p, CommerceType::COMMERCE_GOLD);
         let research_commerce = g.player_get_commerce_rate(p, CommerceType::COMMERCE_RESEARCH);
         let commerce = gold_commerce + research_commerce;
@@ -565,7 +564,6 @@ fn snapshot(g: &Game, civ_events: &BTreeMap<PlayerId, CivEvents>, detail: bool) 
             .int("overseas", overseas as i64)
             .int("ships", ships as i64)
             .int("ucost", ucost)
-            .int("civ_upkeep", civ_upkeep)
             .int("commerce", commerce)
             // Identity.
             .int("team", team.0)

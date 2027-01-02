@@ -454,7 +454,7 @@ Civics/revolution/upkeep, anarchy, state religion and conversion, holy cities, c
 | `player_get_state_religion` | `CvPlayer::getStateReligion` | 11002-11005 | 4 | **ported** |
 | `player_set_last_state_religion` | `CvPlayer::setLastStateReligion` | 11008-11075 | 68 | **ported** |
 | `player_is_has_civic_option` | `CvPlayer::isHasCivicOption` | 12140-12143 | 4 | **ported** |
-| `player_is_no_civic_upkeep` | `CvPlayer::isNoCivicUpkeep` | 12163-12166 | 4 | **ported** |
+| — | `CvPlayer::isNoCivicUpkeep` | 12163-12166 | 4 | removed (civic upkeep is gone) |
 | `player_count_total_has_religion` | `CvPlayer::countTotalHasReligion` | 12195-12208 | 14 | **ported** |
 | `player_get_has_corporation_count` | `CvPlayer::getHasCorporationCount` | 12210-12218 | 9 | **ported** |
 | — | `CvPlayer::countTotalHasCorporation` | 12221-12231 | 11 | removed (no callers) |
@@ -463,8 +463,8 @@ Civics/revolution/upkeep, anarchy, state religion and conversion, holy cities, c
 | `player_change_has_religion_count` | `CvPlayer::changeHasReligionCount` | 12271-12285 | 15 | **ported** |
 | `player_change_has_corporation_count` | `CvPlayer::changeHasCorporationCount` | 12288-12302 | 15 | **ported** |
 | `player_set_loyal_member` | `CvPlayer::setLoyalMember` | 12395-12408 | 14 | **ported** |
-| `player_get_single_civic_upkeep` | `CvPlayer::getSingleCivicUpkeep` | 12418-12478 | 61 | **ported** |
-| `player_get_civic_upkeep` | `CvPlayer::getCivicUpkeep` | 12481-12499 | 19 | **ported** |
+| — | `CvPlayer::getSingleCivicUpkeep` | 12418-12478 | 61 | removed (civic upkeep is gone) |
+| — | `CvPlayer::getCivicUpkeep` | 12481-12499 | 19 | removed (civic upkeep is gone) |
 | `player_set_civics` | `CvPlayer::setCivics` | 12502-12571 | 70 | **ported** |
 | `player_process_civics` | `CvPlayer::processCivics` | 16468-16581 | 114 | **ported** |
 | `player_get_vote` | `CvPlayer::getVote` | 21069-21080 | 12 | **ported** |
@@ -639,7 +639,6 @@ use the field. `change*` = `+=` (C++ asserts on the sign are debug-only).
 | `getNumCitiesMaintenanceModifier` | `num_cities_maintenance_modifier` |
 | `getCorporationMaintenanceModifier` | `corporation_maintenance_modifier` |
 | `changeTotalMaintenance` | `total_maintenance (x100)` |
-| `getUpkeepModifier`, `changeUpkeepModifier` | `upkeep_modifier` |
 | `getLevelExperienceModifier`, `changeLevelExperienceModifier` | `level_experience_modifier` |
 | `getExtraHealth` | `extra_health` |
 | `getBuildingGoodHealth` | `building_good_health` |
@@ -716,7 +715,6 @@ use the field. `change*` = `+=` (C++ asserts on the sign are debug-only).
 | `getHurryCount` | `hurry_count[h]` |
 | `getSpecialBuildingNotRequiredCount`, `changeSpecialBuildingNotRequiredCount` | `special_building_not_required_count[sb]` |
 | `getHasCivicOptionCount`, `changeHasCivicOptionCount` | `has_civic_option_count[o]` |
-| `getNoCivicUpkeepCount`, `changeNoCivicUpkeepCount` | `no_civic_upkeep_count[o]` |
 | `getHasReligionCount` | `has_religion_count[r]` |
 | `getUpkeepCount`, `changeUpkeepCount` | `upkeep_count[u]` |
 | `getSpecialistValidCount` | `specialist_valid_count[s]` |

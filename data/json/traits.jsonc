@@ -83,7 +83,7 @@
     "description": "TXT_KEY_TRAIT_ORGANIZED",
     "short_description": "TXT_KEY_TRAIT_ORGANIZED_SHORT",
     "max_anarchy": -1,
-    "upkeep_modifier": -50,
+    "maintenance_modifier": -25,
     "city_perk_level_change": -1,
     "selectable": true,
     "max_cities": -1

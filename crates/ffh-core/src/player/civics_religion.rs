@@ -599,91 +599,9 @@ impl Game {
         range(anarchy_length, 1, pl.max_anarchy_turns)
     }
 
-    /// C++ `CvPlayer::getSingleCivicUpkeep(eCivic, bIgnoreAnarchy = false)`.
-    pub fn player_get_single_civic_upkeep(&self, p: PlayerId, civic: Option<CivicType>, ignore_anarchy: bool) -> i32 {
-        let d = self.d;
-
-        let Some(civic) = civic else {
-            return 0;
-        };
-
-        let info = &d.civics[civic];
-        let civic_option = civic_option_of(d, civic);
-
-        if self.player_is_no_civic_upkeep(p, civic_option) {
-            return 0;
-        }
-
-        let Some(upkeep) = info.upkeep else {
-            return 0;
-        };
-
-        let pl = &self.players[p];
-
-        if !ignore_anarchy {
-            if self.player_is_anarchy(p) {
-                return 0;
-            }
-
-            //FfH: Added by Kael 10/03/2008
-            if pl.disable_production > 0 {
-                return 0;
-            }
-            //FfH: End Add
-        }
-
-        let upkeep_info = &d.upkeeps[upkeep];
-
-        let mut upkeep_value = 0;
-
-        upkeep_value += (std::cmp::max(0, pl.total_population + d.defines.upkeep_population_offset - civic_option.i())
-            * upkeep_info.population_percent)
-            / 100;
-
-        //FfH: Modified by Kael 11/18/2007 (settlements were not counted; now only outposts are not)
-        upkeep_value += (std::cmp::max(
-            0,
-            (pl.num_cities() - self.player_get_num_outposts(p)) + d.defines.upkeep_city_offset + civic_option.i()
-                - (d.civic_options.len() as i32 / 2),
-        ) * upkeep_info.city_percent)
-            / 100;
-        //FfH: End Modify
-
-        upkeep_value *= std::cmp::max(0, pl.upkeep_modifier + 100);
-        upkeep_value /= 100;
-
-        let handicap = self.player_get_handicap_type(p).expect("CvPlayer::getSingleCivicUpkeep: player without a handicap");
-        upkeep_value *= d.handicaps[handicap].civic_upkeep_percent;
-        upkeep_value /= 100;
-
-        if !pl.human && !self.player_is_barbarian(p) {
-            let game_handicap = &d.handicaps[self.handicap];
-
-            upkeep_value *= game_handicap.ai_civic_upkeep_percent;
-            upkeep_value /= 100;
-        }
-
-        std::cmp::max(0, upkeep_value)
-    }
-
-    /// C++ `CvPlayer::getCivicUpkeep(paeCivics = NULL, bIgnoreAnarchy = false)` (None = current civics).
-    pub fn player_get_civic_upkeep(&self, p: PlayerId, civics: Option<&IdxVec<CivicOptionType, Option<CivicType>>>, ignore_anarchy: bool) -> i32 {
-        let civics = civics.unwrap_or(&self.players[p].civics);
-        let mut total_upkeep = 0;
-        for civic_option in self.d.civic_options.keys() {
-            total_upkeep += self.player_get_single_civic_upkeep(p, civics[civic_option], ignore_anarchy);
-        }
-        total_upkeep
-    }
-
     /// C++ `CvPlayer::isHasCivicOption`.
     pub fn player_is_has_civic_option(&self, p: PlayerId, civic_option: CivicOptionType) -> bool {
         self.players[p].has_civic_option_count[civic_option] > 0
-    }
-
-    /// C++ `CvPlayer::isNoCivicUpkeep`.
-    pub fn player_is_no_civic_upkeep(&self, p: PlayerId, civic_option: CivicOptionType) -> bool {
-        self.players[p].no_civic_upkeep_count[civic_option] > 0
     }
 
     /// C++ `CvPlayer::canSeeCivic(iCivic)` (FFH: hidden civics are only visible to their holder).
@@ -1763,7 +1681,7 @@ impl Game {
     // ------------------------------------------------------------------ traits (FFH)
 
     /// C++ `CvPlayer::setHasTrait(eTrait, bNewValue)` (FFH scriptable leader traits): applies
-    /// or removes the trait's health, happiness, modifiers, commerce, civic upkeep, FFH flags
+    /// or removes the trait's health, happiness, modifiers, commerce, city maintenance, FFH flags
     /// (adaptive, agnostic, barbarian ally, ...), max cities and gold/summon modifiers.
     pub fn player_set_has_trait(&mut self, p: PlayerId, trait_type: TraitType, new_value: bool) {
         let d = self.d;
@@ -1785,9 +1703,12 @@ impl Game {
             self.player_change_extra_building_happiness(p, building, d.buildings[building].happiness_traits[trait_type] * change);
         }
 
-        // changeUpkeepModifier .. changeMaxPlayerBuildingProductionModifier: plain changes.
+        // This game's (Organized): city maintenance, both parts.
+        self.player_change_distance_maintenance_modifier(p, info.maintenance_modifier * change);
+        self.player_change_num_cities_maintenance_modifier(p, info.maintenance_modifier * change);
+
+        // changeLevelExperienceModifier .. changeMaxPlayerBuildingProductionModifier: plain changes.
         let pl = &mut self.players[p];
-        pl.upkeep_modifier += info.upkeep_modifier * change;
         pl.level_experience_modifier += info.level_experience_modifier * change;
         pl.great_people_rate_modifier += info.great_people_rate_modifier * change;
         pl.great_general_rate_modifier += info.great_general_rate_modifier * change;
@@ -1805,14 +1726,6 @@ impl Game {
             let commerce = CommerceType::from_usize(c);
             self.player_change_free_city_commerce(p, commerce, info.commerce_change[c] * change);
             self.player_change_commerce_rate_modifier(p, commerce, info.commerce_modifier[c] * change);
-        }
-
-        for civic_option in d.civic_options.keys() {
-            if d.civic_options[civic_option].trait_no_upkeep[trait_type] {
-                // changeNoCivicUpkeepCount (+ UI dirty bit)
-                self.players[p].no_civic_upkeep_count[civic_option] += change;
-                debug_assert!(self.players[p].no_civic_upkeep_count[civic_option] >= 0);
-            }
         }
 
         // setAdaptive .. setSprawling, CvTeam::setBarbarianAlly: plain stores.
@@ -2204,24 +2117,5 @@ mod tests {
         // a favorite is kept (no more draws)
         g.player_ai_do_favorite_religion(p);
         assert_eq!(g.soren_rand, rng);
-    }
-
-    #[test]
-    fn single_civic_upkeep_early_outs() {
-        let mut g = game(&[("CIVILIZATION_BANNOR", "LEADER_SABATHIEL")]);
-        let d = g.d;
-        let p = PlayerId(0);
-        let slavery = d.t::<CivicType>("CIVIC_SLAVERY");
-        assert!(d.civics[slavery].upkeep.is_some());
-
-        assert_eq!(g.player_get_single_civic_upkeep(p, None, false), 0);
-        g.players[p].anarchy_turns = 1;
-        assert_eq!(g.player_get_single_civic_upkeep(p, Some(slavery), false), 0);
-        g.players[p].anarchy_turns = 0;
-        g.players[p].disable_production = 1;
-        assert_eq!(g.player_get_single_civic_upkeep(p, Some(slavery), false), 0);
-        g.players[p].disable_production = 0;
-        g.players[p].no_civic_upkeep_count[d.civics[slavery].civic_option_type.unwrap()] = 1;
-        assert_eq!(g.player_get_single_civic_upkeep(p, Some(slavery), true), 0);
     }
 }

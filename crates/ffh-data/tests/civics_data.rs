@@ -60,7 +60,6 @@ fn table_sizes_and_types() {
     assert_eq!(c.specialist_valid.len(), d.specialists.len());
     assert_eq!(c.special_building_not_required.len(), d.special_buildings.len());
     assert_eq!(c.improvement_yield_changes.len(), d.improvements.len());
-    assert_eq!(d.civic_options[CivicOptionType(0)].trait_no_upkeep.len(), d.traits.len());
     assert_eq!(d.techs[TechType(0)].terrain_trade.len(), d.terrains.len());
     assert_eq!(d.techs[TechType(0)].domain_extra_moves.len(), DomainType::NUM);
     assert_eq!(d.techs[TechType(0)].flavor_value.len(), d.reg.count::<FlavorType>());
@@ -177,8 +176,6 @@ fn civics_government() {
     let despotism = civic("CIVIC_DESPOTISM");
     assert_eq!(despotism.civic_option_type, d().ty::<CivicOptionType>("CIVICOPTION_GOVERNMENT"));
     assert!(despotism.civic_option_type.is_some());
-    assert_eq!(despotism.upkeep, d().ty::<UpkeepType>("UPKEEP_LOW"));
-    assert!(despotism.upkeep.is_some());
     assert_eq!(despotism.tech_prereq, None);
     assert_eq!(despotism.ai_weight, -1000);
     assert_eq!(despotism.num_cities_maintenance_modifier, 40);
@@ -202,7 +199,6 @@ fn civics_government() {
     assert!(d().civics.iter().filter(|c| c.base.type_ != "CIVIC_ARISTOCRACY").all(|c| c.soldier_support_per_city == 0 && c.shared_training.is_empty()));
 
     let god_king = civic("CIVIC_GOD_KING");
-    assert_eq!(god_king.upkeep, d().ty::<UpkeepType>("UPKEEP_HIGH"));
     assert_eq!(god_king.capital_yield_modifier, [0, 50, 0]);
     assert_eq!(god_king.capital_commerce_modifier, [50, 0, 0, 0]);
     assert_eq!(god_king.yield_modifier, [0, 0, 0]);
@@ -263,7 +259,6 @@ fn civic_options() {
             "CIVICOPTION_MEMBERSHIP"
         ]
     );
-    assert!(d.civic_options.iter().all(|o| o.trait_no_upkeep.iter().all(|&b| !b)));
 }
 
 #[test]

@@ -1,12 +1,12 @@
 //! Finance: avoid and escape the zero-research death spiral (docs/AI.md, "Finance").
 //!
-//! An empire whose costs (city maintenance, civic upkeep, unit support, all inflated) eat its
+//! An empire whose costs (city maintenance, unit support, all inflated) eat its
 //! commerce pushes the research slider down to pay them; with research at zero it never
 //! reaches the techs that would cut those costs (City States, Aristocracy, Courthouses), so it
 //! stays there for the rest of the game. [`state`] reads the empire's finances from the rules'
 //! own numbers (C++ `calculateInflatedCosts` and its parts, the commerce rates): the gold rate
 //! at the research share we want to keep (60% at peace, 40% at war), the cost breakdown,
-//! whether the deficit is *structural* (maintenance and civic upkeep alone eat what that share
+//! whether the deficit is *structural* (city maintenance alone eats what that share
 //! leaves for gold) or *temporary* (unit support, which can be shed), and the turns of reserve
 //! left. The responses, each behind a single hook in a shared module:
 //! - **civics** (`empire::civic_value`, `empire::civics`): upkeep and maintenance are valued as
@@ -37,9 +37,8 @@ use ffh_data::*;
 pub struct Finance {
     /// Gold + research commerce at the current sliders.
     pub commerce: i32,
-    /// City maintenance, civic upkeep and unit cost + supply (before inflation).
+    /// City maintenance and unit cost + supply (before inflation).
     pub maintenance: i32,
-    pub civics: i32,
     pub units: i32,
     /// Inflation, percent.
     pub inflation: i32,
@@ -69,7 +68,7 @@ impl Finance {
         self.units * (100 + self.inflation.max(0)) / 100
     }
 
-    /// The deficit outlives every paid unit: maintenance and civic upkeep alone eat what the
+    /// The deficit outlives every paid unit: city maintenance alone eats what the
     /// target research share leaves for gold.
     pub fn structural(&self) -> bool {
         self.flexible && self.gold_at_target + self.unit_costs() < 0
@@ -124,7 +123,6 @@ pub fn state(g: &Game, p: PlayerId) -> Finance {
     Finance {
         commerce,
         maintenance: g.player_get_total_maintenance(p),
-        civics: g.player_get_civic_upkeep(p, None, false),
         units: g.player_calculate_unit_cost(p) + g.player_calculate_unit_supply(p),
         inflation: g.player_calculate_inflation_rate(p),
         costs: g.player_calculate_inflated_costs(p),
@@ -183,7 +181,7 @@ pub fn civic_maintenance_x100(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
     (v * (100 + g.player_calculate_inflation_rate(p).max(0)) as i64 / 100) as i32
 }
 
-/// Maintenance less the ordinary upkeep this civic would actually save on today's army.
+/// Gold per turn (x100, inflated) attributable to a civic: maintenance less the ordinary unit upkeep it would actually save on today's army.
 /// Unused slots are worth nothing. The rules apply the two difficulty multipliers first.
 pub(crate) fn civic_expenses_x100(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
     let rate = g.d.civics[civic].soldier_support_per_city;
@@ -193,16 +191,6 @@ pub(crate) fn civic_expenses_x100(g: &Game, p: PlayerId, civic: CivicType) -> i3
         cost -= saving * (100 + g.player_calculate_inflation_rate(p).max(0));
     }
     cost
-}
-
-/// A civic's own upkeep, gold per turn (x100, inflated, as the rules inflate all costs).
-pub(crate) fn civic_upkeep_x100(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
-    g.player_get_single_civic_upkeep(p, Some(civic), true) * (100 + g.player_calculate_inflation_rate(p).max(0))
-}
-
-/// Gold per turn (x100, inflated) attributable to a civic, including its own upkeep.
-pub(crate) fn civic_cost_x100(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
-    civic_upkeep_x100(g, p, civic) + civic_expenses_x100(g, p, civic)
 }
 
 /// A structural deficit, outside the 10-turn civics cadence: is some civic cheaper
@@ -218,13 +206,13 @@ pub fn civics_due(g: &Game, p: PlayerId) -> bool {
     let current = &g.players[p].civics;
     for opt in d.civic_options.keys() {
         let Some(cur) = current[opt] else { continue };
-        let cur_cost = civic_cost_x100(g, p, cur);
+        let cur_cost = civic_expenses_x100(g, p, cur);
         let mut cur_value = None;
         for c in d.civics.keys() {
             if c == cur || d.civics[c].civic_option_type != Some(opt) || !g.player_can_do_civics(p, Some(c)) {
                 continue;
             }
-            if civic_cost_x100(g, p, c) + 200 > cur_cost {
+            if civic_expenses_x100(g, p, c) + 200 > cur_cost {
                 continue;
             }
             let cur_v = *cur_value.get_or_insert_with(|| crate::empire::civic_value(g, p, cur));
@@ -527,7 +515,7 @@ pub fn escape_tech(g: &Game, p: PlayerId) -> Option<TechType> {
         choices.improvements(t, &path.techs, |c, old, _| {
             let Some(opt) = d.civics[c].civic_option_type else { return };
             let (Some(cur), Some(old)) = (g.players[p].civics[opt], old) else { return };
-            let saved = civic_cost_x100(g, p, cur).min(civic_cost_x100(g, p, old)) - civic_cost_x100(g, p, c);
+            let saved = civic_expenses_x100(g, p, cur).min(civic_expenses_x100(g, p, old)) - civic_expenses_x100(g, p, c);
             if saved >= 300 {
                 add(t, saved);
             }
@@ -610,8 +598,7 @@ pub fn escape_research(g: &mut Game, p: PlayerId) -> bool {
 
 /// Can the empire carry one more city and still research at the target share? A new city
 /// costs about one and a half times the average city's maintenance (its own, plus the
-/// number-of-cities part it adds to every other city) and half the average civic upkeep per
-/// city; it brings half an average city's commerce, of which the gold share counts. Settlers
+/// number-of-cities part it adds to every other city); it brings half an average city's commerce, of which the gold share counts. Settlers
 /// already on their way count as cities. For the settler logic; not wired in yet (measured
 /// wired into `production::settler_choice` on seeds 1-12: one civ at 20% research or less at
 /// turn 200, none at turn 300, minimum techs 11 at turn 300, but 7% fewer cities and no better
@@ -626,7 +613,7 @@ pub fn city_affordable(g: &Game, p: PlayerId) -> bool {
         return true;
     }
     let settlers = crate::production::count_ai(g, p, UnitAIType::UNITAI_SETTLE);
-    let cost = (f.maintenance * 3 / 2 + f.civics / 2) * (100 + f.inflation.max(0)) / 100;
+    let cost = f.maintenance * 3 / 2 * (100 + f.inflation.max(0)) / 100;
     let gain = f.commerce / 2 * (100 - f.target) / 100;
     f.gold_at_target * n + gain >= cost * (1 + settlers)
 }

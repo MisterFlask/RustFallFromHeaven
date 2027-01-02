@@ -339,7 +339,6 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
         "CivicType" => {
             let c = &d.civics[CivicType::from_usize(i)];
             j.set("option", Json::opt_idx(c.civic_option_type));
-            j.set("upkeep", Json::opt_idx(c.upkeep));
             j.set("anarchy", c.anarchy_length);
             j.set("tech", Json::opt_idx(c.tech_prereq));
             // The only civilization that may run it.

@@ -665,7 +665,6 @@ export function goldBreakdown(gp) {
   if (curve) costs.push(["soldiers past the allowance", curve, gp.soldiers_calc ?? null]);
   if (gp.supply) costs.push([`supply of ${gp.supply_units} unit${gp.supply_units === 1 ? "" : "s"} outside your borders`, gp.supply]);
   if (gp.maintenance) costs.push(["city maintenance", gp.maintenance]);
-  if (gp.civics) costs.push(["civic upkeep", gp.civics]);
   if (gp.deals < 0) costs.push(["deals", -gp.deals]);
   if (gp.inflation) costs.push([`inflation (+${gp.inflation_rate}% on the costs)`, gp.inflation]);
   const sum = (l) => l.reduce((n, [, g]) => n + g, 0);

@@ -649,7 +649,7 @@ Where the code is:
   `maintain`/hurry/conscript (as settlements), `city_do_production` (nothing), `city_do_growth` and
   `city_set_population` (the cap), `city_update_culture_level` (level 1 at most),
   `city_num_city_plots`/`plot_city`/`plot_update_working_city`/`city_set_plot_radius` (radius 1),
-  maintenance (none; not counted in the number-of-cities maintenance), civic upkeep and anarchy (not
+  maintenance (none; not counted in the number-of-cities maintenance) and anarchy (not
   counted), the Kuriotates' city limit, `city_is_governed`, `player_find_new_capital`,
   `player_verify_alive`, `city_is_port` and the range field (a
   starved outpost is no port), `player_acquire_city` (the flag kept, the lane traced),
@@ -681,7 +681,7 @@ Choices made where this spec was silent (each open to change):
 - **What it is.** The borders: the city's culture level is held at 1 (so its city defence from
   culture too). Population above the cap (none in practice) is kept, never added to. A player
   whose last city that is not an outpost falls is eliminated with its outposts, as a player with no
-  city. Anarchy length and civic upkeep do not count outposts; free unit support still does. Score
+  city. Anarchy length does not count outposts; free unit support still does. Score
   counts its population and land as any city's.
 - **Raising** costs `OUTPOST_RAISE_COST` times the game speed's `construct_percent` / 100; the city
   takes its radius, its free buildings (an Infernal city's six too) and its governor at once (a Kuriotates city beyond its limit

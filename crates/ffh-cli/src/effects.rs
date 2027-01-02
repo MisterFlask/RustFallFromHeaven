@@ -1820,7 +1820,6 @@ fn observe(s: &Scene, focus: (&str, &str)) -> Obs {
             }
         }
         o.put(&who, "civics allowed()", &|| type_list(d, d.civics.keys().filter(|&c| g.player_can_do_civics(p, Some(c)))));
-        o.put(&who, "civic upkeep()", &|| format!("{:?}", d.civics.keys().map(|c| g.player_get_single_civic_upkeep(p, Some(c), true)).collect::<Vec<_>>()));
         o.put(&who, "civic anger()", &|| format!("{:?}", d.civics.keys().map(|c| g.player_get_civic_percent_anger(p, c, false)).collect::<Vec<_>>()));
         o.put(&who, "research allowed()", &|| type_list(d, d.techs.keys().filter(|&t| g.player_can_research(p, t))));
         o.put(&who, "research costs()", &|| format!("{:?}", d.techs.keys().map(|t| g.team_get_research_cost(g.players[p].team, t)).collect::<Vec<_>>()));
@@ -2241,7 +2240,6 @@ fn observe_entity(o: &mut Obs, s: &Scene, (table, name): (&str, &str)) {
                 ask!(o, g, &who, (p, c), [
             py_cannot_do_civic, player_is_civic, player_civic_refusal, player_civic_refusals, player_can_see_civic,
                 ]);
-                ask!(o, g, &who, (p, Some(c), true), [player_get_single_civic_upkeep]);
                 // The anarchy of adopting it from nothing, and of dropping it.
                 if let Some(k) = d.civics[c].civic_option_type {
                     let mut civics = g.players[p].civics.clone();

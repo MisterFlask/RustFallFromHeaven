@@ -156,7 +156,7 @@ fn the_city_screen_buttons_are_the_commands() {
 }
 
 /// `civics {with}` proposes the revolution `update_civics` would make: valid exactly when the
-/// command is applied, with the anarchy and upkeep of the merged set.
+/// command is applied, with the anarchy of the merged set.
 #[test]
 fn the_civics_screen_proposes_what_the_command_does() {
     let (mut s, _) = duel(3);

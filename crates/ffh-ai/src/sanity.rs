@@ -59,7 +59,7 @@ const KEYS: &[(&str, Kind, &str)] = &[
     ("civics", Bad, "distance_maintenance_modifier growth_food_modifier num_cities_maintenance_modifier unit_combat_cost_modifiers unit_cost_modifier war_weariness_modifier no_foreign_trade"),
     ("civics", Fixed, "unit_rush_gold"),
     ("civics", Other, "civic_percent_anger food_consumption_per_population governed no_diplomacy_with_enemies no_non_state_religion_spread state_religion"),
-    ("civics", Keep, "anarchy_length block_alignment button civic_option_type civilopedia description hidden prereq_civilization prereq_religion prereq_war strategy tech_prereq type upkeep we_love_the_king"),
+    ("civics", Keep, "anarchy_length block_alignment button civic_option_type civilopedia description hidden prereq_civilization prereq_religion prereq_war strategy tech_prereq type we_love_the_king"),
     ("buildings", Good, "ai_weight airlift all_city_defense apply_free_promotion_on_move area_happiness area_health blocks_enemy_ships bombard_defense bonus_happiness_changes bonus_health_changes bonus_yield_modifiers border_stops_enemies coastal_trade_routes commerce_changes commerce_happinesses commerce_modifiers conquest_keeps_all defender_defense defense domain_free_experiences domain_production_modifiers doom_sight extra_free_promotion food_kept foreign_trade_route_modifier free_bonus free_bonus2 free_bonus3 free_bonus_choices free_building free_mana_spheres free_promotion free_promotion_choices free_promotion_pick free_specialist_counts free_techs free_unit_classes global_counter_commerces global_experience global_happiness global_health global_population_change global_religion_commerce global_resist_modify global_sea_plot_yield_changes global_trade_routes golden_age great_people_rate_change great_people_rate_modifier guard_muster_change guard_ranged_resist guard_unit happiness heal_rate_change health ambush_in_own_lands hold_melee_passes last_stand_damage military_production_modifier naval_capture_percent never_lost_damage no_civic_anger no_unhappiness no_unhealthy_population num_free_bonuses obsolete_safe_commerce_changes plot_radius pre_battle_damage rebirth_promotion rebirth_range religion_changes remove_promotion resist_magic reveals_sites sea_plot_yield_changes see_invisible specialist_commerce_changes specialist_counts specialist_extra_commerces specialist_yield_changes state_religion_commerces trade_route_modifier trade_routes unhappy_production unit_combat_free_experiences worker_speed_modifier yield_changes yield_modifiers"),
     ("buildings", Bad, "global_resist_enemy_modify global_war_weariness_modifier legion_cost_percent maintenance_modifier war_weariness_modifier"),
     ("buildings", Fixed, "train_units"),
@@ -86,7 +86,7 @@ const KEYS: &[(&str, Kind, &str)] = &[
     ("events", Keep, "button clear_events description max_num_religions pick_city pick_other_player_city prereq_alignment prereq_bonus prereq_civilization prereq_religion prereq_state_religion prereq_tech python_can_do python_help quest tech_flavors tech_min_turns_left type unit_name world_news_texts"),
     ("traits", Good, "commerce_changes commerce_modifiers great_people_rate_modifier happiness health max_global_building_production_modifier max_player_building_production_modifier max_team_building_production_modifier raid_gold_modifier starting_gold summon_multiplier free_promotions gold_from_kill mana_tile_commerce capital_golden_age_civilizations"),
     ("traits", Fixed, "unit_rush_gold"),
-    ("traits", Bad, "city_perk_level_change level_experience_modifier upgrade_cost_modifier upkeep_modifier"),
+    ("traits", Bad, "city_perk_level_change level_experience_modifier upgrade_cost_modifier maintenance_modifier"),
     ("traits", Other, "adaptive agnostic assimilation barbarian_ally extra_yield_thresholds ignore_food insane first_city_specialists max_anarchy max_cities raid_war_squads sprawling starting_unit_class"),
     ("traits", Keep, "description free_promotion_unit_combats house_commerce_modifier house_distance_maintenance_modifier house_free_experience house_great_people_rate_modifier house_num_cities_maintenance_modifier house_perk_family house_perk_tier house_requires_coastal house_ritual_production_modifier house_unit_combat_free_experience house_unit_combat_free_promotions house_unit_combat_production_modifier house_wonder_production_modifier house_yield_modifier selectable short_description type"),
     ("religions", Good, "free_units global_religion_commerces holy_city_commerces spread_factor state_religion_commerces religion_hero1 religion_hero2 religion_tech1 religion_tech2 free_unit_class"),
@@ -990,7 +990,6 @@ fn stripped(files: &Files, rows: &Rows, sits: &mut [Sit], findings: &mut Finding
 /// entries that differ in one do not have the same effects.
 fn scope(table: &str) -> &'static [&'static str] {
     match table {
-        "civics" => &["upkeep"],
         "events" => &["pick_city", "pick_other_player_city", "clear_events", "tech_flavors", "tech_min_turns_left"],
         "spells" => &["ability", "allow_ai", "battle_only", "buff_caster_only", "global", "wonder_only"],
         _ => &[],

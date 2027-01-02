@@ -21,7 +21,6 @@
       "button": "Art/Interface/Buttons/Civics/Statefundededucation.dds",
       "tech_prereq": "TECH_SORCERY",
       "anarchy_length": 1,
-      "upkeep": "UPKEEP_MEDIUM",
       "commerce_modifiers": [0, 10, 0],
       "unit_cost_modifier": 25,
       "unit_combat_cost_modifiers": {"UNITCOMBAT_ADEPT": -50}

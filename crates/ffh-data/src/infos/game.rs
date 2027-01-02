@@ -1,5 +1,5 @@
 //! Info classes: CommerceInfo, GameSpeedInfo, WorldInfo, ClimateInfo, SeaLevelInfo,
-//! HandicapInfo, GameOptionInfo, GoodyInfo, HurryInfo, UpkeepInfo, CultureLevelInfo,
+//! HandicapInfo, GameOptionInfo, GoodyInfo, HurryInfo, CultureLevelInfo,
 //! VictoryInfo, ProcessInfo, EmphasizeInfo, DiplomacyInfo.
 //! Port of the corresponding `Cv*Info::read(CvXMLLoadUtility*)` functions in CvInfos.cpp.
 //! None of these classes has a `readPass2`/`readPass3`.
@@ -281,7 +281,6 @@ pub struct HandicapInfo {
     pub colony_maintenance_percent: i32,
     pub max_colony_maintenance: i32,
     pub corporation_maintenance_percent: i32,
-    pub civic_upkeep_percent: i32,
     pub inflation_percent: i32,
     pub health_bonus: i32,
     pub happy_bonus: i32,
@@ -334,8 +333,6 @@ pub struct HandicapInfo {
     pub ai_create_percent: i32,
     /// C++ `getAIWorldCreatePercent()`
     pub ai_world_create_percent: i32,
-    /// C++ `getAICivicUpkeepPercent()`
-    pub ai_civic_upkeep_percent: i32,
     /// C++ `getAIUnitCostPercent()`
     pub ai_unit_cost_percent: i32,
     /// C++ `getAIUnitSupplyPercent()`
@@ -389,7 +386,6 @@ pub fn read_handicap(rd: &Rd) -> HandicapInfo {
         colony_maintenance_percent: rd.int("colony_maintenance_percent"),
         max_colony_maintenance: rd.int("max_colony_maintenance"),
         corporation_maintenance_percent: rd.int("corporation_maintenance_percent"),
-        civic_upkeep_percent: rd.int("civic_upkeep_percent"),
         inflation_percent: rd.int("inflation_percent"),
         health_bonus: rd.int("health_bonus"),
         happy_bonus: rd.int("happy_bonus"),
@@ -424,7 +420,6 @@ pub fn read_handicap(rd: &Rd) -> HandicapInfo {
         ai_world_construct_percent: rd.int("ai_world_construct_percent"),
         ai_create_percent: rd.int("ai_create_percent"),
         ai_world_create_percent: rd.int("ai_world_create_percent"),
-        ai_civic_upkeep_percent: rd.int("ai_civic_upkeep_percent"),
         ai_unit_cost_percent: rd.int("ai_unit_cost_percent"),
         ai_unit_supply_percent: rd.int("ai_unit_supply_percent"),
         ai_unit_upgrade_percent: rd.int("ai_unit_upgrade_percent"),
@@ -541,27 +536,6 @@ pub fn read_hurry(rd: &Rd) -> HurryInfo {
         gold_per_production: rd.int("gold_per_production"),
         production_per_population: rd.int("production_per_population"),
         anger: rd.bool("anger"),
-    }
-}
-
-// ---------------------------------------------------------------------------------------------
-// UpkeepInfo
-// ---------------------------------------------------------------------------------------------
-
-/// C++ `CvUpkeepInfo` (upkeeps.jsonc)
-#[derive(Debug, Clone, Default)]
-pub struct UpkeepInfo {
-    pub base: InfoBase,
-    pub population_percent: i32,
-    pub city_percent: i32,
-}
-
-/// C++ `CvUpkeepInfo::read`.
-pub fn read_upkeep(rd: &Rd) -> UpkeepInfo {
-    UpkeepInfo {
-        base: InfoBase::read(rd),
-        population_percent: rd.int("population_percent"),
-        city_percent: rd.int("city_percent"),
     }
 }
 

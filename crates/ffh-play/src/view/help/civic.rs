@@ -52,7 +52,6 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
         // The civics screen shows what a switch costs in anarchy and upkeep (`view::player`, the
         // data's `anarchy` and `upkeep`); C++ has no line for them here.
         anarchy_length: _,
-        upkeep: _,
         // AI weight.
         ai_weight: _,
         great_people_rate_modifier,
@@ -655,7 +654,6 @@ mod tests {
             x.base = InfoBase::default();
             x.civic_option_type = None;
             x.anarchy_length = 0;
-            x.upkeep = None;
             x.ai_weight = 0;
             x.we_love_the_king.clear();
             x.attitude_share_mod = 0;

@@ -370,7 +370,6 @@ impl Game {
         self.player_calculate_unit_cost(p)
             + self.player_calculate_unit_supply(p)
             + self.player_get_total_maintenance(p)
-            + self.player_get_civic_upkeep(p, None, false)
             + extra_cost
     }
 

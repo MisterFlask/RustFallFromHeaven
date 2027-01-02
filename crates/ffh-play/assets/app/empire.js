@@ -1131,7 +1131,7 @@ export async function openTechTree({ popup = false } = {}) {
 // Civics (F3).
 
 /** The civics screen: each civic option with its civics (the current one marked, those not
- *  available greyed); clicking civics picks a new set, whose anarchy and upkeep the server
+ *  available greyed); clicking civics picks a new set, whose anarchy the server
  *  computes (`civics {with}`); Revolution sends `update_civics`. */
 /** The civics preview's line of who will run the cities (this game's governors): adopting a civic
  *  that governs every city, or leaving one. */
@@ -1148,7 +1148,7 @@ export function workersChangeLine(p) {
 }
 
 /** The two bills affected by soldier support and the cities gaining or losing each unit.
- * Civic upkeep and anarchy are quoted separately in the same panel. */
+ * Anarchy is quoted separately in the same panel. */
 function supportPreview(s) {
   const delta = s.new_maintenance + s.new_units - s.maintenance - s.units;
   const cost = delta ? `${Math.abs(delta)} gold ${delta < 0 ? "less" : "more"} per turn` : "unchanged";
@@ -1197,21 +1197,22 @@ export async function openCivics() {
                 load();
               },
             },
-            // Its own icon under the HD-2D skin, beside its name and upkeep.
+            // Its own icon under the HD-2D skin, beside its name.
             isoSkin() ? isoCivicIcon(x.civic, { px: 32, cls: "civic-icon" }) : null,
             h(
               "span.civic-text",
               h("span", dname("CivicType", x.civic)),
-              h("span.dim", `${x.upkeep} gold${x.current ? " · now" : ""}`),
+              x.current ? h("span.dim", "Current") : null,
             ),
           );
         }),
       ),
     );
+    const state = [c.anarchy ? `Anarchy: ${turns(c.anarchy)}.` : "", c.revolution_timer ? `Next revolution in ${turns(c.revolution_timer)}.` : ""].filter(Boolean).join(" ");
     const summary = p
       ? h(
           "div.civic-summary",
-          p.valid ? h("span", `Revolution: ${p.anarchy ? `${turns(p.anarchy)} of anarchy` : "no anarchy"}, upkeep ${p.upkeep} gold per turn.`) : (p.changed ? h("span.warn", p.why ?? "") : h("span.warn", "No change.")),
+          p.valid ? h("span", `Revolution: ${p.anarchy ? `${turns(p.anarchy)} of anarchy` : "no anarchy"}.`) : (p.changed ? h("span.warn", p.why ?? "") : h("span.warn", "No change.")),
           // This game's governors: a governed civic governs every city; leaving one changes none.
           p.rule_change ? h("div.civic-rule-change", ruleChangeLine(p)) : null,
           p.rule_change ? h("div.civic-rule-change.workers", workersChangeLine(p)) : null,
@@ -1219,7 +1220,7 @@ export async function openCivics() {
           p.commission_change ? h("div.civic-rule-change.commissions", p.commission_change) : null,
           p.support_change ? supportPreview(p.support_change) : null,
         )
-      : h("div.civic-summary.dim", `Upkeep ${c.upkeep} gold per turn.${c.anarchy ? ` Anarchy: ${turns(c.anarchy)}.` : ""}${c.revolution_timer ? ` Next revolution in ${turns(c.revolution_timer)}.` : ""}`);
+      : state ? h("div.civic-summary.dim", state) : null;
     m.setBody(h("div.civics", columns), summary);
     const revolutionIcon = isoSkin() ? isoIcon("revolution", { px: 16 }) : null;
     m.setButtons([
@@ -1248,7 +1249,7 @@ export async function openCivics() {
 }
 
 /** The rich tooltip of civic `x` of the `civics` query: why it cannot be adopted now, what it
- *  does, its upkeep and the anarchy of switching to it alone. */
+ *  does, and the anarchy of switching to it alone. */
 function civicTip(x) {
   const e = info("CivicType", x.civic);
   // The row's help leaves out the requirements, which `requires` lists when one is not met.
@@ -1259,7 +1260,7 @@ function civicTip(x) {
     does ? h("div.tip-effects", markup(does)) : null,
     x.soldier_support ? h("div.tip-hint", x.soldier_support) : null,
     e?.strategy ? h("div.tip-strategy", markup(e.strategy)) : null,
-    h("div.tip-hint", `Upkeep ${x.upkeep} gold${x.anarchy ? `; ${turns(x.anarchy)} of anarchy alone` : ""}`),
+    x.anarchy ? h("div.tip-hint", `${turns(x.anarchy)} of anarchy alone`) : null,
     // The reminders of the keywords its text marks (Military State's Army): side boxes.
     remindersNode(e?.reminders),
   ];

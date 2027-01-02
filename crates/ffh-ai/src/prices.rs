@@ -509,7 +509,7 @@ pub fn civic_parts(g: &Game, p: PlayerId, civic: CivicType) -> ChangeParts {
     let drop = cur.map_or(0, |_| (value_cur - value_new).max(0) as i64);
     let loss = if gap > 0 { drop * CIVIC_SWING_PCT * output as i64 * d.defines.peace_treaty_length as i64 / (100 * gap) } else { 0 };
     let costlier_in_trouble = crate::production::financial_trouble(g, p)
-        && cur.is_some_and(|c| crate::finance::civic_cost_x100(g, p, civic) > crate::finance::civic_cost_x100(g, p, c));
+        && cur.is_some_and(|c| crate::finance::civic_expenses_x100(g, p, civic) > crate::finance::civic_expenses_x100(g, p, c));
     ChangeParts {
         value_cur,
         value_new,
@@ -695,7 +695,7 @@ mod tests {
         }
         assert!(lost > 0, "some civic is a loss");
         // Financial trouble: research pushed under 40%.
-        let cost = |c: CivicType| crate::finance::civic_cost_x100(&g, us, c);
+        let cost = |c: CivicType| crate::finance::civic_expenses_x100(&g, us, c);
         let costlier = d.civics.keys().find(|&c| {
             d.civics[c].civic_option_type.is_some_and(|o| g.players[us].civics[o].is_some_and(|cur| cost(c) > cost(cur))) && g.player_can_do_civics(us, Some(c))
         });

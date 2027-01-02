@@ -26,7 +26,6 @@
       "button": "Art/Interface/Buttons/Civics/Mercantilism.dds",
       "tech_prereq": "TECH_CARD_GOLD_STANDARD",
       "anarchy_length": 1,
-      "upkeep": "UPKEEP_MEDIUM",
       "commerce_modifiers": [0, -20, 0],
       "unit_rush_gold": 2
     }

@@ -529,7 +529,6 @@ export function entityStats(kind, id, techById, live = null) {
     if (e.cost > 0) stats.push(["Cost", `${now(e.cost)}`]);
   } else if (kind === "CivicType") {
     if (has(e.option)) stats.push(["Category", dname("CivicOptionType", e.option)]);
-    if (has(e.upkeep)) stats.push(["Upkeep", dname("UpkeepType", e.upkeep)]);
     if (has(e.anarchy)) stats.push(["Anarchy", `${now(e.anarchy)}t`]);
   } else if (kind === "ReligionType") {
     if (has(e.alignment)) stats.push(["Alignment", dname("AlignmentType", e.alignment)]);
@@ -575,7 +574,7 @@ export function unlockMeta(kind, id, live = null) {
     return [e.cost > 0 ? `${cost} Prod` : null, e.wonder === 1 ? "World Wonder" : e.wonder === 2 ? "National Wonder" : null].filter(Boolean).join(" · ");
   }
   if (kind === "CivicType") {
-    return [has(e.option) ? dname("CivicOptionType", e.option) : null, has(e.upkeep) ? dname("UpkeepType", e.upkeep) : null].filter(Boolean).join(" · ");
+    return has(e.option) ? dname("CivicOptionType", e.option) : "";
   }
   if (kind === "ReligionType") return "First to discover founds religion";
   if (kind === "BuildType") {

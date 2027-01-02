@@ -289,8 +289,8 @@ pub fn me(v: &Viewer) -> Json {
 
 /// Where the gold rate comes from (the financial advisor): the gold of the cities' commerce and of
 /// deals, and the costs C++ `calculateInflatedCosts` takes: units (with the free ones), units
-/// outside the borders, city maintenance, civic upkeep and the inflation on those. `income +
-/// deals - units - supply - maintenance - civics - inflation` is `calculateBaseNetGold`,
+/// outside the borders, city maintenance and the inflation on those. `income +
+/// deals - units - supply - maintenance - inflation` is `calculateBaseNetGold`,
 /// the gold rate while research is flexible (else `research_fixed`: the rules take the shortfall of
 /// both).
 pub fn gold_parts(g: &Game, h: PlayerId) -> Json {
@@ -298,7 +298,6 @@ pub fn gold_parts(g: &Game, h: PlayerId) -> Json {
     let units = g.player_calculate_unit_cost(h);
     let supply = g.player_calculate_unit_supply(h);
     let maintenance = g.player_get_total_maintenance(h);
-    let civics = g.player_get_civic_upkeep(h, None, false);
     let inflated = g.player_calculate_inflated_costs(h);
     let ub = g.player_calculate_unit_cost_breakdown(h);
     let support_calc = if ub.soldier_support_limit > 0 && !g.player_is_anarchy(h) && pl.disable_production <= 0 {
@@ -339,8 +338,7 @@ pub fn gold_parts(g: &Game, h: PlayerId) -> Json {
         "supply" => supply,
         "supply_units" => g.player_calculate_unit_supply_breakdown(h).paid_units,
         "maintenance" => maintenance,
-        "civics" => civics,
-        "inflation" => inflated - (units + supply + maintenance + civics),
+        "inflation" => inflated - (units + supply + maintenance),
         "inflation_rate" => g.player_calculate_inflation_rate(h),
         "research_fixed" => !g.player_is_commerce_flexible(h, CommerceType::COMMERCE_RESEARCH),
         // The soldiers' upkeep curve (docs/MUSTER.md, section 4): its share of `units` (after the

@@ -377,7 +377,7 @@ fn adaptive_trait(d: &GameData, e: EventType) -> Option<TraitType> {
 }
 
 /// Gold per turn a trait is worth to player `p` now, from the trait's data: extra yield on plots
-/// at the threshold (Financial), civic upkeep (Organized), commerce per city (Creative), health
+/// at the threshold (Financial), city maintenance (Organized), commerce per city (Creative), health
 /// and happiness per city (Expansive, Charismatic), great people (Philosophical), wonders
 /// (Industrious), free promotions (Aggressive, Raiders, Arcane, Spiritual), raid gold while at
 /// war with a civilization (Raiders) and no anarchy (Spiritual). A trait the leader has for good
@@ -410,13 +410,11 @@ pub fn trait_value(g: &Game, p: PlayerId, tr: TraitType) -> i64 {
         }
         v += count * YIELD_W[y];
     }
-    if info.upkeep_modifier != 0 {
-        let mut upkeep = g.player_get_civic_upkeep(p, None, true) as i64;
-        if held {
-            let percent = 100 + pl.upkeep_modifier;
-            upkeep = upkeep * (percent - info.upkeep_modifier) as i64 / percent.max(1) as i64;
-        }
-        v -= upkeep * info.upkeep_modifier as i64 / 100;
+    if info.maintenance_modifier != 0 {
+        // (About: the distance and the number of cities may have modifiers of their own.)
+        let now = if held { (100 + pl.num_cities_maintenance_modifier).max(1) } else { 100 + pl.num_cities_maintenance_modifier.max(-99) };
+        let without = if held { now - info.maintenance_modifier } else { now };
+        v -= pl.total_maintenance as i64 * without as i64 / now as i64 * info.maintenance_modifier as i64 / without.max(1) as i64 / 100;
     }
     for k in 0..CommerceType::NUM {
         v += n * info.commerce_change[k] as i64 * COMMERCE_W[k];

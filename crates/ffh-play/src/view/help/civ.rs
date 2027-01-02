@@ -53,7 +53,7 @@ fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, perman
         health,
         happiness,
         max_anarchy,
-        upkeep_modifier,
+        maintenance_modifier,
         level_experience_modifier,
         great_people_rate_modifier,
         great_general_rate_modifier,
@@ -132,8 +132,8 @@ fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, perman
             add(&mut b, "TXT_KEY_TRAIT_MAX_ANARCHY", &[Arg::N(*max_anarchy)]);
         }
     }
-    if *upkeep_modifier != 0 {
-        add(&mut b, "TXT_KEY_TRAIT_CIVIC_UPKEEP_MODIFIER", &[Arg::N(*upkeep_modifier)]);
+    if *maintenance_modifier != 0 {
+        add(&mut b, "TXT_KEY_TRAIT_MAINTENANCE_MODIFIER", &[Arg::N(*maintenance_modifier)]);
     }
     if *level_experience_modifier != 0 {
         add(&mut b, "TXT_KEY_TRAIT_CIVIC_LEVEL_MODIFIER", &[Arg::N(*level_experience_modifier)]);
@@ -192,9 +192,6 @@ fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, perman
         for uc in d.unit_combats.keys().filter(|&uc| free_promotion_unit_combat[uc]) {
             b.push_str(&format!("{NEWLINE}[SPACE][SPACE][SPACE][SPACE][ICON_BULLET]{}", display(d, uc)));
         }
-    }
-    for o in d.civic_options.keys().filter(|&o| d.civic_options[o].trait_no_upkeep[t]) {
-        add(&mut b, "TXT_KEY_TRAIT_NO_UPKEEP", &[Arg::S(&display(d, o))]);
     }
     // The units and buildings it builds faster, grouped by the speed-up.
     let speed = |n: i32| {

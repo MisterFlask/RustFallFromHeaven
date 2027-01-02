@@ -1385,6 +1385,14 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     them) and of rituals (`building_production_modifier`, `ritual_production_modifier`).
   - C++ kept a building's or a project's own modifier (`getProductionModifier`) at 0 or more, which would have made
     that penalty nothing in most cities; the city's total is what stops at 0 now.
+- **No civic upkeep** (2027-01-02, the owner's order; save format 128). A civic cost gold by its level (low,
+  medium, high), the population, and the number of cities. All of an empire's civics together took 7 to 8% of its
+  commerce around turns 100 to 140 and 5% at turn 240, and a high civic only about 2% more than a low one, so the
+  screen made much of a cost that decided nothing. What a civic costs is its technologies, its own drawbacks, and the
+  anarchy of a change.
+  The table `upkeeps.jsonc`, the civics' `upkeep`, and the handicaps' two percentages are gone. The trait Organized
+  took -50% off it; it gives -25% city maintenance now (`TraitInfo::maintenance_modifier`, both the distance and the
+  number of cities).
 - **Military State is the military civic** (docs/MUSTER.md, section 5; 2026-12-01): it loses
   FFH2's `free_units_population_percent` 20 and gives **commissions**: 2, plus 1 per 3 cities
   (`COMMISSION_BASE`, `COMMISSION_CITIES`; the civics' flag `commissions`). Its owner gives a

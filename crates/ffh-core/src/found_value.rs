@@ -269,7 +269,7 @@ impl Game {
                 if pl.traits[t] {
                     // Greedy founding means getting the best possible sites - fitting maximum
                     // resources into the fat cross.
-                    greed += d.traits[t].upkeep_modifier / 2;
+                    greed += d.traits[t].maintenance_modifier;
                     greed += 20 * d.traits[t].commerce_change[CommerceType::COMMERCE_CULTURE.idx()];
                 }
             }

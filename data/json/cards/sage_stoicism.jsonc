@@ -25,7 +25,6 @@
       "button": ",Art/Interface/Buttons/Civics/Nationhood.dds,Art/Interface/Buttons/Civics_Civilizations_Religions_Atlas.dds,1,2",
       "tech_prereq": "TECH_CARD_STOICISM",
       "anarchy_length": 1,
-      "upkeep": "UPKEEP_LOW",
       "no_war_weariness": true,
       "commerce_modifiers": [0, 0, -15]
     }

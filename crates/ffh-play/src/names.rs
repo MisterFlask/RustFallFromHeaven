@@ -280,7 +280,6 @@ kinds! {
         GameOptionType => game_options,
         GoodyType => goodies,
         HurryType => hurries,
-        UpkeepType => upkeeps,
         CultureLevelType => culture_levels,
         VictoryType => victories,
         ProcessType => processes,

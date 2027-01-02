@@ -25,7 +25,6 @@ fn table_sizes() {
     assert_eq!(d.game_options.len(), GameOptionType::NUM);
     assert_eq!(d.goodies.len() - ffh_data::card_entry_count("goodies"), 54);
     assert_eq!(d.hurries.len() - ffh_data::card_entry_count("hurries"), 2);
-    assert_eq!(d.upkeeps.len(), 3);
     assert_eq!(d.culture_levels.len(), 7);
     assert_eq!(d.victories.len(), 7);
     assert_eq!(d.processes.len() - ffh_data::card_entry_count("processes"), 3);
@@ -118,7 +117,7 @@ fn handicap_noble() {
     let h = &d.handicaps[d.t::<HandicapType>("HANDICAP_NOBLE")];
     assert_eq!((h.starting_location_percent, h.animal_attack_prob, h.free_units), (40, 85, 8));
     assert_eq!((h.num_cities_maintenance_percent, h.max_num_cities_maintenance), (75, 5));
-    assert_eq!((h.inflation_percent, h.civic_upkeep_percent), (65, 80));
+    assert_eq!(h.inflation_percent, 65);
     assert_eq!((h.health_bonus, h.happy_bonus, h.attitude_change), (2, 4, -1));
     assert_eq!((h.unowned_water_tiles_per_barbarian_unit, h.barbarian_city_creation_prob), (1100, 6));
     assert_eq!((h.barbarian_combat_modifier, h.ai_barbarian_combat_modifier), (0, -25));
@@ -213,15 +212,12 @@ fn goodies() {
 }
 
 #[test]
-fn hurries_and_upkeeps() {
+fn hurries() {
     let d = d();
     let pop = &d.hurries[d.t::<HurryType>("HURRY_POPULATION")];
     assert_eq!((pop.gold_per_production, pop.production_per_population, pop.anger), (0, 30, true));
     let gold = &d.hurries[d.t::<HurryType>("HURRY_GOLD")];
     assert_eq!((gold.gold_per_production, gold.production_per_population, gold.anger), (3, 0, false));
-
-    let upkeeps: Vec<(i32, i32)> = d.upkeeps.iter().map(|u| (u.population_percent, u.city_percent)).collect();
-    assert_eq!(upkeeps, vec![(8, 40), (12, 50), (16, 60)]);
 }
 
 #[test]

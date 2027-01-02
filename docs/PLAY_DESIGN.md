@@ -743,7 +743,7 @@ isometric map that followed is deprecated, and draws only where HD-2D cannot run
 **Empire**
 * **Top bar:** gold and rate, research and turns, sliders, turn, **Armageddon counter**, **mana counts**, anarchy and golden age, Stasis flags.
 * Research chooser, queue and tech tree.
-* Civics (current choice, availability, upkeep, anarchy, revolution).
+* Civics (current choice, availability, anarchy, revolution).
 * Religion (state religion, convert, holy cities).
 * Commerce sliders.
 

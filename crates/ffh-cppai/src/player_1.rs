@@ -880,7 +880,7 @@ impl Cai {
                         if raze_value > 0 {
                             for trait_type in g.d.traits.keys() {
                                 if g.players[p].traits[trait_type] {
-                                    raze_value *= 100 - g.d.traits[trait_type].upkeep_modifier;
+                                    raze_value *= 100 - g.d.traits[trait_type].maintenance_modifier * 2;
                                     raze_value /= 100;
                                 }
                             }

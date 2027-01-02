@@ -45,7 +45,7 @@ persist_newtype!(
     ProcessType, ReligionType, RouteType, SeaLevelType, SeasonType,
     SpecialBuildingType, SpecialUnitType, SpecialistType, TaskType, TechType,
     TerrainType, TradeableItem, UnitAIType, UnitArtStyleType,
-    UnitCombatType, UpkeepType, VictoryType, VoteSourceType, VoteType, WarPlanType,
+    UnitCombatType, VictoryType, VoteSourceType, VoteType, WarPlanType,
     WorldSizeType, YieldType, CityRoleType,
 );
 
@@ -1028,7 +1028,7 @@ persist_struct!(Player {
     max_conscript, highest_unit_level, overflow_research, no_unhealthy_population_count,
     exp_in_border_modifier, building_only_healthy_count, distance_maintenance_modifier,
     num_cities_maintenance_modifier, corporation_maintenance_modifier, total_maintenance,
-    upkeep_modifier, level_experience_modifier, extra_health, building_good_health,
+    [before 128: i32] level_experience_modifier, extra_health, building_good_health,
     building_bad_health, extra_happiness, building_happiness, largest_city_happiness,
     war_weariness_percent_anger, war_weariness_modifier, free_specialist, no_foreign_trade_count,
     no_corporations_count, no_foreign_corporations_count, coastal_trade_routes, trade_routes,
@@ -1053,8 +1053,8 @@ persist_struct!(Player {
     script_data, bonus_export, bonus_import, land_mana, land_mana_attached, improvement_count, free_building_count,
     extra_building_happiness, extra_building_health, feature_happiness, unit_class_count,
     unit_class_making, building_class_count, building_class_making, hurry_count,
-    special_building_not_required_count, has_civic_option_count, no_civic_upkeep_count,
-    has_religion_count, has_corporation_count, upkeep_count, specialist_valid_count,
+    special_building_not_required_count, has_civic_option_count, [before 128: Vec<i32>]
+    has_religion_count, has_corporation_count, [before 128: Vec<i32>] specialist_valid_count,
     researching_tech, loyal_member, civics, specialist_extra_yield, improvement_yield_change,
     triggers_fired, group_cycle, research_queue, city_names, plot_groups, cities, units, groups,
     events_triggered, next_triggered_id, event_popups, events_occured, event_countdown,

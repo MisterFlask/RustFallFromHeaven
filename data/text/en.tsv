@@ -5033,7 +5033,6 @@ TXT_KEY_CIVICOPTION_LABOR	Labor
 TXT_KEY_CIVICOPTION_LEGAL	Legal
 TXT_KEY_CIVICOPTION_MEMBERSHIP	Membership
 TXT_KEY_CIVICOPTION_RELIGION	Religion
-TXT_KEY_CIVICS_SCREEN_NO_UPKEEP	No Upkeep
 TXT_KEY_CIVICS_SCREEN_TITLE	Civics
 TXT_KEY_CIVIC_AGRARIANISM	Agrarianism
 TXT_KEY_CIVIC_APPRENTICESHIP	Apprenticeship
@@ -5164,7 +5163,6 @@ TXT_KEY_CIVIC_SACRIFICE_THE_WEAK_PEDIA	[NEWLINE][COLOR_WARNING_TEXT]Reqs[COLOR_R
 TXT_KEY_CIVIC_SACRIFICE_THE_WEAK_STRATEGY	The food it saves helps make up for the lack of health on hell terrain.
 TXT_KEY_CIVIC_SCHOLARSHIP	Scholarship
 TXT_KEY_CIVIC_SCHOLARSHIP_STRATEGY	+1 Happy per library, +10% research, +20% War weariness, Unlimited Sages
-TXT_KEY_CIVIC_SCREEN_UPKEEP	Upkeep: %d1[ICON_GOLD] per turn
 TXT_KEY_CIVIC_SERFDOM	Serfdom
 TXT_KEY_CIVIC_SERFDOM_STRATEGY	Workers build improvements faster
 TXT_KEY_CIVIC_SLAVERY	Slavery
@@ -5926,7 +5924,6 @@ TXT_KEY_DROP_VOTE_WAIT_TITLE	The players have chosen to continue to wait.
 TXT_KEY_ECON_ACADEMY	Academy of Economics
 TXT_KEY_ECON_AMOUNT_MONEY_AFTER_INFLATION	Increase of Expenses due to Inflation
 TXT_KEY_ECON_AMOUNT_MONEY_CITY_MAINT	The Amount of Money Spent on City Maintenance
-TXT_KEY_ECON_AMOUNT_MONEY_CIVIC_UPKEEP	The Amount of Money Spent on Civics
 TXT_KEY_ECON_AMOUNT_MONEY_FOREIGN	Income collected from other civilizations
 TXT_KEY_ECON_AMOUNT_MONEY_UNITS_ENEMY_TERRITORY	The Amount of Money Spent on Units in Enemy Territory
 TXT_KEY_ECON_GOLD_RESERVE	Amount of Money in Your Gold Reserves
@@ -7725,7 +7722,6 @@ TXT_KEY_FINAL_FRONTIER_INTRO	Communications with Earth have gone silent. Schedul
 TXT_KEY_FINAL_FRONTIER_TITLE	Final Frontier
 TXT_KEY_FINAL_FRONTIER_WB_DESC	Communications with Earth have gone silent. Scheduled cargo ships have not arrived as expected, nor have any sent in the last two months returned. At this point we have no answers. We can only assume that something serious has occurred on Earth. It is up to you, commander, to determine how we should proceed.[NEWLINE]- Colonial Congress Briefing Report, January 8th, 2302 AD[NEWLINE][NEWLINE]Features:[NEWLINE][NEWLINE]Civilization: Intergalactic[NEWLINE]A dozen new units, thirty new buildings and a completely unique tech tree make this more than a mod. It's a whole new game of Civ![NEWLINE][NEWLINE]Bold New Setting[NEWLINE]Battle your enemies across star fields, black holes, nebulae and asteroids fields. Settle your colonies across entire star systems. Envelop yourself in the history of a future Earth through an engrossing backstory penned by designer Jon Shafer.
 TXT_KEY_FINANCE_ADVISOR_CITY_MAINT_COST	[NEWLINE]%d1[ICON_GOLD]: Distance Maintenance[NEWLINE]%d2[ICON_GOLD]: Number of Cities Maintenance[NEWLINE]%d3[ICON_GOLD]: Colony Expenses[NEWLINE]%d4[ICON_GOLD]: Corporation Payments[NEWLINE]------------------------[NEWLINE]------------------------[NEWLINE]TOTAL CITY MAINTENANCE COST: %d5[ICON_GOLD]
-TXT_KEY_FINANCE_ADVISOR_CIVIC_UPKEEP_COST	%s1[NEWLINE]------------------------[NEWLINE]TOTAL CIVIC UPKEEP: %d2[ICON_GOLD]
 TXT_KEY_FINANCE_ADVISOR_FOREIGN_INCOME	%s1[NEWLINE]------------------------[NEWLINE]TOTAL FOREIGN INCOME: %d2[ICON_GOLD]
 TXT_KEY_FINANCE_ADVISOR_HANDICAP_COST	[NEWLINE]%d1[ICON_GOLD]: Handicap cost
 TXT_KEY_FINANCE_ADVISOR_INFLATION	[NEWLINE]Total costs before Inflation = %d1[ICON_GOLD][NEWLINE]Inflation Rate = %d2%%[NEWLINE]Cost due to Inflation (%d3%% of %d4[ICON_GOLD]) = %d5[ICON_GOLD]
@@ -7734,7 +7730,6 @@ TXT_KEY_FINANCE_ADVISOR_UNIT_COST	[NEWLINE]%d3[ICON_GOLD]: Unit cost for %d1 uni
 TXT_KEY_FINANCE_ADVISOR_UNIT_COST_2	[NEWLINE]%d3[ICON_GOLD]: Military Unit cost for %d1 units (free support for %d2)
 TXT_KEY_FINANCE_ADVISOR_UNIT_COST_3	[NEWLINE]%d1[ICON_GOLD]: Extra Unit cost
 TXT_KEY_FINANCE_ADVISOR_UNIT_COST_4	[NEWLINE]------------------------[NEWLINE]TOTAL COST: %d1[ICON_GOLD]
-TXT_KEY_FINANCIAL_ADVISOR_CIVICS	Civic Upkeep
 TXT_KEY_FINANCIAL_ADVISOR_COST_PER_TURN	Net Foreign Expenses
 TXT_KEY_FINANCIAL_ADVISOR_EXPENSES	Total Expenses
 TXT_KEY_FINANCIAL_ADVISOR_EXPENSES_HEADER	Expenses
@@ -12651,7 +12646,7 @@ TXT_KEY_TRAIT_CAN_BUILD	[NEWLINE][SPACE][SPACE][ICON_BULLET]Can build[SPACE]
 TXT_KEY_TRAIT_CHARISMATIC	Charismatic
 TXT_KEY_TRAIT_CHARISMATIC_SHORT	Chm
 TXT_KEY_TRAIT_CIVIC_LEVEL_MODIFIER	[NEWLINE][SPACE][SPACE][ICON_BULLET]%D1%% XP Needed for Unit Promotions
-TXT_KEY_TRAIT_CIVIC_UPKEEP_MODIFIER	[NEWLINE][SPACE][SPACE][ICON_BULLET]%D1%% Civic Upkeep
+TXT_KEY_TRAIT_MAINTENANCE_MODIFIER	[NEWLINE][SPACE][SPACE][ICON_BULLET]%D1%% City Maintenance
 TXT_KEY_TRAIT_COMMERCE_CHANGES	[NEWLINE][SPACE][SPACE][ICON_BULLET]%D1%F2_commerce/City
 TXT_KEY_TRAIT_COMMERCE_MODIFIERS	[NEWLINE][SPACE][SPACE][ICON_BULLET]%D1%% %F2_commerce
 TXT_KEY_TRAIT_CREATIVE	Creative
@@ -12709,7 +12704,6 @@ TXT_KEY_TRAIT_NATIONAL_WONDER_PRODUCTION_MODIFIER	[NEWLINE][SPACE][SPACE][ICON_B
 TXT_KEY_TRAIT_NAVAL	Naval
 TXT_KEY_TRAIT_NAVAL_SHORT	Nav
 TXT_KEY_TRAIT_NO_ANARCHY	[NEWLINE][SPACE][SPACE][ICON_BULLET]No Anarchy
-TXT_KEY_TRAIT_NO_UPKEEP	[NEWLINE][SPACE][SPACE][ICON_BULLET]No Upkeep Costs for %s1
 TXT_KEY_TRAIT_ORGANIZED	Organized
 TXT_KEY_TRAIT_ORGANIZED_SHORT	Org
 TXT_KEY_TRAIT_PEDIA	[NEWLINE][SPACE][SPACE][ICON_BULLET]%D1
@@ -14129,9 +14123,6 @@ TXT_KEY_UNIT_ZULU_IMPI_STRATEGY	This powerful melee combat unit (the Zulu replac
 TXT_KEY_UNKNOWN	Unknown
 TXT_KEY_UN_VOTE_FORCE_NO_TRADE	Council Trade Embargo
 TXT_KEY_UN_VOTE_FORCE_WAR	Council War Resolution
-TXT_KEY_UPKEEP_HIGH	High Upkeep
-TXT_KEY_UPKEEP_LOW	Low Upkeep
-TXT_KEY_UPKEEP_MEDIUM	Medium Upkeep
 TXT_KEY_USER_GAMENAME	's Game
 TXT_KEY_VASSAL_DEMAND_TRIBUTE	Demand tribute from %s1_player
 TXT_KEY_VASSAL_GRANT_TRIBUTE	The %s1_civ (%s2_player) demands a tribute of %s3_resource. Will you comply?

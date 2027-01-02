@@ -214,13 +214,11 @@ pub fn read_corporation(rd: &Rd) -> CorporationInfo {
 #[derive(Debug, Clone, Default)]
 pub struct CivicOptionInfo {
     pub base: InfoBase,
-    /// `getTraitNoUpkeep(i)` (XML `TraitNoUpkeeps`)
-    pub trait_no_upkeep: IdxVec<TraitType, bool>,
 }
 
 /// C++ `CvCivicOptionInfo::read`.
 pub fn read_civic_option(rd: &Rd) -> CivicOptionInfo {
-    CivicOptionInfo { base: InfoBase::read(rd), trait_no_upkeep: rd.pairs_bool("trait_no_upkeeps") }
+    CivicOptionInfo { base: InfoBase::read(rd) }
 }
 
 // ---------------------------------------------------------------------------
@@ -233,8 +231,6 @@ pub struct CivicInfo {
     pub base: InfoBase,
     pub civic_option_type: Option<CivicOptionType>,
     pub anarchy_length: i32,
-    /// `getUpkeep()`: an `UpkeepTypes` value (XML `Upkeep`).
-    pub upkeep: Option<UpkeepType>,
     pub ai_weight: i32,
     pub great_people_rate_modifier: i32,
     pub great_general_rate_modifier: i32,
@@ -376,7 +372,6 @@ pub fn read_civic(rd: &Rd) -> CivicInfo {
         civic_option_type: rd.rf("civic_option_type"),
         tech_prereq: rd.rf("tech_prereq"),
         anarchy_length: rd.int("anarchy_length"),
-        upkeep: rd.rf("upkeep"),
         ai_weight: rd.int("ai_weight"),
         great_people_rate_modifier: rd.int("great_people_rate_modifier"),
         great_general_rate_modifier: rd.int("great_general_rate_modifier"),

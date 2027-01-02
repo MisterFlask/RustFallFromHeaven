@@ -14,7 +14,7 @@
 //! each other 50 Quick turns after their capture, and a half of what their citizens would make
 //! elsewhere at first (docs/AI_LOG.md, 2026-12-28; [`Books::grown`]).
 //!
-//! Not priced: the soldiers a vassal sends to our wars, and the civic upkeep and free units that go
+//! Not priced: the soldiers a vassal sends to our wars, and the free units that go
 //! with a city's citizens. A conquered city's courthouse counts once its technology is known, not
 //! while it is under research.
 

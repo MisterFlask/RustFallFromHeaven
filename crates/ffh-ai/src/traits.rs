@@ -1,7 +1,7 @@
 //! Leader traits (item `trait-play`): the decisions a leader's traits call for. The rules apply
 //! every trait's effect by themselves (free promotions, cheaper civics, more health, ...), and the
 //! generic AI already profits from some of them where it reads numbers the trait changes (wonder
-//! turns, civic upkeep, upgrade prices). What it did not do is *play* to them; here a leader does:
+//! turns, city maintenance, upgrade prices). What it did not do is *play* to them; here a leader does:
 //!
 //! - **Spiritual** (no anarchy): civics are reconsidered every 2 turns at two fifths of the gain others need, who do
 //!   every 10, and a change of state religion carries no anarchy weight ([`civic_cadence`],
