@@ -95,7 +95,7 @@ const KEYS: &[(&str, Kind, &str)] = &[
     ("projects", Good, "ai_weight"),
     ("projects", Other, "modify_global_counter world_ritual"),
     ("projects", Keep, "alternative_techs anyone_prereq_project bonus_production_modifiers button civilopedia cost description help max_global_instances max_team_instances prereq_civilization prereq_global_counter repeat_cost_percent strategy tech_prereq type"),
-    ("units", Good, "ai_weight armor bombard_range bombard_rate cargo city_attack city_defense collateral_damage collateral_damage_limit collateral_damage_max_units damage_type_attacks damage_vs damage_vs_guards damage_vs_large free_promotion_pick heal_percent hills_defense moves resist_vs stats strength strength_defense tier unit_combat_mods weapon_tier withdrawal_prob work_rate"),
+    ("units", Good, "ai_weight bombard_range bombard_rate cargo city_attack city_defense collateral_damage collateral_damage_limit collateral_damage_max_units damage_type_attacks damage_vs damage_vs_guards damage_vs_large free_promotion_pick heal_percent hills_defense moves resist_vs stats strength strength_defense tier unit_combat_mods weapon_tier withdrawal_prob work_rate"),
 ];
 
 fn kind_of(table: &str, key: &str) -> Option<Kind> {

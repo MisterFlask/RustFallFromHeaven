@@ -244,6 +244,8 @@ fn guard_of(d: &GameData, u: UnitType) -> String {
 /// until it is listed).
 fn build(d: &GameData, u: UnitType) -> Built {
     let UnitInfo {
+        // (The unit card shows them.)
+        battle_stats,
         base,
         unit_class_type,
         special_unit_type,
@@ -464,7 +466,6 @@ fn build(d: &GameData, u: UnitType) -> Built {
         resist_vs,
         damage_vs_large,
         damage_vs_guards,
-        armor,
         death_burst,
         gate_charge,
         no_upkeep,
@@ -530,7 +531,15 @@ fn build(d: &GameData, u: UnitType) -> Built {
 
     // ---- This game's own: its stat sheet in a land battle (docs/UNIT_STATS.md) ----
     if let Some(sheet) = stats {
-        let parts: Vec<String> = StatType::ALL.iter().map(|&s| format!("{} {}", super::promotion::stat_name(s), sheet[s.idx()])).collect();
+        // What a hit takes and stops (docs/SUBTRACTIVE_COMBAT.md); the sheet's own are its rating.
+        let value = |s: StatType| match s {
+            StatType::Attack => battle_stats[0],
+            StatType::Defense => battle_stats[1],
+            StatType::Magic => battle_stats[2],
+            StatType::MagicDefense => battle_stats[3],
+            _ => sheet[s.idx()],
+        };
+        let parts: Vec<String> = StatType::ALL.iter().map(|&s| format!("{} {}", super::promotion::stat_name(s), value(s))).collect();
         b.push_str(NEWLINE);
         b.push_str(&format!("[ICON_BULLET]In battle: {}", parts.join(", ")));
     }
@@ -544,7 +553,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
         }
     }
     mark!(battle);
-    super::promotion::lever_lines(&mut b, d, damage_vs, resist_vs, *armor, *armor_piercing, *pursuit);
+    super::promotion::lever_lines(&mut b, d, damage_vs, resist_vs, *armor_piercing, *pursuit);
     if *death_burst > 0 {
         b.push_str(NEWLINE);
         b.push_str(&format!("[ICON_BULLET]Killed in battle: {death_burst} fire damage to every enemy in the front row"));
@@ -600,11 +609,11 @@ fn build(d: &GameData, u: UnitType) -> Built {
     mark!(battle);
     if *damage_vs_large != 0 {
         b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]In battle: {damage_vs_large:+}% damage to large units"));
+        b.push_str(&format!("[ICON_BULLET]In battle: {} ATK and MAG against large units", super::promotion::matchup(*damage_vs_large)));
     }
     if *damage_vs_guards != 0 {
         b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]In battle: {damage_vs_guards:+}% damage to city guards"));
+        b.push_str(&format!("[ICON_BULLET]In battle: {} ATK and MAG against city guards", super::promotion::matchup(*damage_vs_guards)));
     }
     if let Some(h) = heal_percent {
         // (The card's attack table has the amount.)
@@ -871,11 +880,13 @@ fn build(d: &GameData, u: UnitType) -> Built {
         }
     }
     mark!(bonuses);
+    let land = d.units[u].stats.is_some();
+    let strength_line = |b: &mut String, key: &str, n: i32, args: &[Arg]| super::promotion::strength_line(b, d, key, n, args, land);
     // A modifier for attack and defence: one "Strength" line when they are equal, else each.
     let strength_or_each = |b: &mut String, attack: i32, defense: i32, both: &str, att: &str, def: &str, what: &str, defense_first: bool| {
         if attack == defense {
             if attack != 0 {
-                add(d, b, both, &[Arg::N(attack), Arg::S(what)]);
+                strength_line(b, both, attack, &[Arg::N(attack), Arg::S(what)]);
             }
             return;
         }
@@ -885,7 +896,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
         }
         for (n, key) in lines {
             if n != 0 {
-                add(d, b, key, &[Arg::N(n), Arg::S(what)]);
+                strength_line(b, key, n, &[Arg::N(n), Arg::S(what)]);
             }
         }
     };
@@ -900,7 +911,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
         false,
     );
     if *animal_combat_modifier != 0 {
-        add(d, &mut b, "TXT_KEY_UNIT_ANIMAL_COMBAT_MOD", &[Arg::N(*animal_combat_modifier)]);
+        strength_line(&mut b, "TXT_KEY_UNIT_ANIMAL_COMBAT_MOD", *animal_combat_modifier, &[Arg::N(*animal_combat_modifier)]);
     }
     if *drop_range > 0 {
         mark!(traits);
@@ -945,12 +956,12 @@ fn build(d: &GameData, u: UnitType) -> Built {
     }
     for (uc, &n) in unit_combat_modifier.iter_enumerated() {
         if n != 0 {
-            add(d, &mut b, "TXT_KEY_UNIT_MOD_VS_TYPE", &[Arg::N(n), Arg::S(&display(d, uc))]);
+            strength_line(&mut b, "TXT_KEY_UNIT_MOD_VS_TYPE", n, &[Arg::N(n), Arg::S(&display(d, uc))]);
         }
     }
     for (dom, &n) in domain_modifier.iter_enumerated() {
         if n != 0 {
-            add(d, &mut b, "TXT_KEY_UNIT_MOD_VS_TYPE_NO_LINK", &[Arg::N(n), Arg::S(&display(d, dom))]);
+            strength_line(&mut b, "TXT_KEY_UNIT_MOD_VS_TYPE_NO_LINK", n, &[Arg::N(n), Arg::S(&display(d, dom))]);
         }
     }
     // The classes and unit combats it attacks or defends first, and flanks.
@@ -1016,7 +1027,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
             // A ship's typed points add to its attack and defence: in strength, as the ship is shown.
             b.push_str(&format!("{NEWLINE}[ICON_BULLET]{} Strength ({})", super::promotion::ship_strength(n), display(d, dt)));
         } else if n != 0 {
-            add(d, &mut b, "TXT_KEY_DAMAGE_TYPE_COMBAT", &[Arg::N(n), Arg::S(&display(d, dt))]);
+            add(d, &mut b, "TXT_KEY_DAMAGE_TYPE_COMBAT", &[Arg::N(super::promotion::typed_points(n, land)), Arg::S(&display(d, dt))]);
         }
     }
     // One line per value, naming its resources (the Djinn has an affinity for every mana).
@@ -1371,14 +1382,14 @@ mod tests {
     fn melee_units_say_their_battle_numbers_and_bonuses() {
         let w = help("UNIT_WARRIOR");
         assert!(w.starts_with("1[ICON_MOVES] (Melee Units)"), "{w}");
-        has(&w, &["[ICON_BULLET]+25% City Defense", "[ICON_BULLET]Unit can use Bronze weapons.", "Upgrades To: ", "Axeman"]);
+        has(&w, &["[ICON_BULLET]+2.5 City Defense", "[ICON_BULLET]Unit can use Bronze weapons.", "Upgrades To: ", "Axeman"]);
         assert!(!w.contains("Replaced by"), "{w}");
         let a = help("UNIT_AXEMAN");
         assert!(a.starts_with("1[ICON_MOVES] (Melee Units)"), "{a}");
-        assert!(a.contains("Attack 40") && !a.contains("[ICON_STRENGTH]"), "{a}");
-        has(&a, &["[ICON_BULLET]+10% City Attack", "[ICON_BULLET]Unit can use Bronze, Iron and Mithril weapons.", "Requires Bronze Working", "Requires Training Yard"]);
+        assert!(a.contains("Attack 30") && !a.contains("[ICON_STRENGTH]"), "{a}");
+        has(&a, &["[ICON_BULLET]+1 City Attack", "[ICON_BULLET]Unit can use Bronze, Iron and Mithril weapons.", "Requires Bronze Working", "Requires Training Yard"]);
         let c = help("UNIT_CHAMPION");
-        has(&c, &["[ICON_BULLET]+25% vs. [LINK=literal]Melee Units[\\LINK]", "Requires Iron Working"]);
+        has(&c, &["[ICON_BULLET]+2.5 vs. [LINK=literal]Melee Units[\\LINK]", "Requires Iron Working"]);
         let archer = help("UNIT_ARCHER");
         assert!(archer.starts_with("1[ICON_MOVES] (Archery Units)"), "{archer}");
     }
@@ -1486,7 +1497,7 @@ mod tests {
         // A ship's typed attack is in strength, as the ship is; a land unit's in points.
         let dirge = help("UNIT_SAILORS_DIRGE");
         assert!(dirge.contains("8[ICON_STRENGTH]") && dirge.contains("[ICON_BULLET]+1 Strength (Death)") && !dirge.contains("Death attack"), "{dirge}");
-        assert!(help("UNIT_ASSASSIN").contains("[ICON_BULLET]+10 Poison attack and defense"), "{}", help("UNIT_ASSASSIN"));
+        assert!(help("UNIT_ASSASSIN").contains("[ICON_BULLET]+2 Poison attack and defense"), "{}", help("UNIT_ASSASSIN"));
         let galley = help("UNIT_GALLEY");
         assert!(galley.starts_with("5[ICON_STRENGTH], 3[ICON_MOVES] (Naval Units)"), "{galley}");
         // Range at sea replaces the Galley's ocean ban (docs/NAVAL.md, 3.1).
@@ -1770,7 +1781,7 @@ mod tests {
         let d = ffh_data::global();
         let axe = card(d, d.t::<UnitType>("UNIT_AXEMAN"));
         assert!(section_of(&axe, Section::Requires).iter().any(|l| l.contains("Requires Bronze Working")), "{:?}", axe.sections);
-        assert!(section_of(&axe, Section::Bonuses).iter().any(|l| l == "+10% City Attack"), "{:?}", axe.sections);
+        assert!(section_of(&axe, Section::Bonuses).iter().any(|l| l == "+1 City Attack"), "{:?}", axe.sections);
         assert!(axe.sections.iter().all(|(_, ls)| ls.iter().all(|l| !l.starts_with("In battle: HP"))));
         let donal = card(d, d.t::<UnitType>("UNIT_DONAL"));
         assert!(section_of(&donal, Section::Availability).iter().any(|l| l.starts_with("World Unit (")), "{:?}", donal.sections);

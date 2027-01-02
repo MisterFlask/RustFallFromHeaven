@@ -456,7 +456,7 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
     // Movement rules granted by research and cards.
     for (gives, line) in [
         (t == d.t("TECH_SAILING"), "Land units can cross water in small boats without a transport"),
-        (info.peak_movement, "Your land units can enter peaks (3 moves); on a peak they get +50% defence and sight 3"),
+        (info.peak_movement, "Your land units can enter peaks (3 moves); on a peak they get +5 DEF and sight 3"),
         (info.strait_crossing, "Your land units can enter a one-tile strait (a water tile with land on two opposite sides) as if it were land"),
         (
             !info.forest_paths.is_empty(),

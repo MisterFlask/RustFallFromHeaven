@@ -554,8 +554,6 @@ impl Game {
         }
         let ty = &self.d.units[self.units[u].unit_type];
         f.patterns = ty.engage_patterns;
-        // Armour is part of the pair's defence (`engage_hit_on`).
-        f.armor = 0;
         f.death_burst = self.d.units[self.units[u].unit_type].death_burst.max(0) * 100;
         f.pierce = self.unit_engage_piercing(u);
         f.pursuit = self.unit_engage_pursuit(u);
@@ -1524,11 +1522,11 @@ mod tests {
         let hills = g.plot_defense_modifier(to, Some(team), false);
         assert!(hills > 0);
         // The warrior's Dv: its base under the hills' defence (the field's Dv has none of it).
-        assert_eq!(pair.dv, field.dv * (100 + hills) / 100);
+        assert_eq!(pair.dv, field.dv + hills * crate::unit::POINT_PER_PERCENT);
         let hp: Vec<i32> = setup.fighters.iter().map(|f| f.hp).collect();
         let (f, _) = setup.battle(&[false, false], &hp);
         let (a, dv) = (pair.a as i64, pair.dv as i64);
-        let expected = (d.defines.engagement_base_damage as i64 * 100 * a / (a + dv) * 25 / 100) as i32;
+        let expected = ((a - dv).max(500) * 25 / 100) as i32;
         assert_eq!(f.missile_expected(0, 1), expected);
         assert!(f.expected(0, 1, ActionKind::Strike, 1, false) < 4 * expected, "a field strike takes the hills' 85%");
         let hit = missile_hit(&f, 0, &mut crate::rng::Rng::new(7)).expect("a hit");

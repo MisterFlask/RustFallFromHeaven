@@ -152,7 +152,7 @@ fn bramblehide_retaliates_per_hit_including_secondary_hits_without_reflecting_it
     for k in [K::Strike, K::Shoot, K::Spell] {
         let mut hitter = trained(strikes(frontline(Us, 0, 0), k, 2), Nature);
         let out = fight(vec![hitter.clone(), trained(idle(Them, 0, 0), Nature)]);
-        assert_eq!(out.fighters[0].taken, 800);
+        assert_eq!(out.fighters[0].taken, 1000);
         assert_eq!(out.events.iter().filter(|e| e.note == Some(Note::Bramblehide)).count(), 2);
         hitter.skills.poison_resist = 100;
         let out = fight(vec![hitter, trained(idle(Them, 0, 0), Nature)]);
@@ -162,7 +162,7 @@ fn bramblehide_retaliates_per_hit_including_secondary_hits_without_reflecting_it
     hitter.patterns = [AttackPattern::Cleave; ROWS];
     let out = fight(vec![hitter, idle(Them, 0, 0), trained(idle(Them, 1, 0), Nature)]);
     assert!(out.events[0].hits[1].splash);
-    assert_eq!(out.fighters[0].taken, 400);
+    assert_eq!(out.fighters[0].taken, 500);
 }
 
 #[test]
@@ -199,7 +199,7 @@ fn physical_guard_spell_guard_and_damage_cap_are_different() {
 
 #[test]
 fn offensive_passives_change_the_damage_of_only_their_owner() {
-    for (skill, dmg) in [(Fire, 2500), (Enchantment, 2400), (Fusillade, EVEN), (Sun, 2600)] {
+    for (skill, dmg) in [(Fire, 2500), (Enchantment, 2500), (Fusillade, EVEN), (Sun, 2600)] {
         let unit = trained(strikes(frontline(Us, 0, 0), K::Strike, 1), skill);
         let mut victim = idle(Them, 0, 0);
         victim.evasion = 50;
@@ -460,9 +460,7 @@ fn guards(out: &crate::Outcome) -> Vec<(FighterIdx, Option<FighterIdx>)> {
 
 #[test]
 fn a_bodyguard_takes_a_killing_hit_for_the_ally_behind_it() {
-    // The hit is worked out against the bodyguard: its armor counts.
-    let mut b = guard(Them, 0, 0);
-    b.armor = 500;
+    let b = guard(Them, 0, 0);
     let mut ally = hurt(idle(Them, 0, 1), 1500);
     ally.withdraw_pct = 100;
     let out = fight(vec![archer(1), ally.clone(), b.clone()]);
@@ -470,7 +468,7 @@ fn a_bodyguard_takes_a_killing_hit_for_the_ally_behind_it() {
     assert_eq!((out.events[0].target, hit.target, hit.guarded), (Some(1), 2, Some(1)));
     assert_eq!(out.fighters[1].fate, Fate::Standing, "no withdrawal is rolled for the ally");
     assert_eq!(out.fighters[1].hp, 1500);
-    assert_eq!((hit.dmg, out.fighters[2].taken), (EVEN - 500, EVEN - 500));
+    assert_eq!((hit.dmg, out.fighters[2].taken), (EVEN, EVEN));
     assert_eq!(out.dealt(0, 2), hit.dmg);
 
     // Across an empty cell too.

@@ -64,19 +64,19 @@ stands on the city's plot, shows in every list of the plot's units, is hit by sp
 as any unit, and defends. It never leaves the city. A unit type is a guard type when its
 `city_guard` (`UnitInfo::city_guard`, a rank) is above 0 (`Game::unit_is_city_guard`).
 
-| Type | Rank | City has | HP | Attack | Defence | Magic defence | Rows (front / middle / rear) | Row order |
+| Type | Rank | City has | HP | ATK | DEF | MDEF | Rows (front / middle / rear) | Row order |
 |---|---|---|---|---|---|---|---|---|
-| Town Guard (`UNIT_TOWN_GUARD`) | 1 | no building that grants guards | 60 | 20 | 20 | 15 | STRIKE 2 / 1 / 1 | front, middle, rear |
-| Palisade Guard (`UNIT_PALISADE_GUARD`) | 2 | a Palisade | 60 | 30 | 30 | 22 | STRIKE 2 / 1 / 1 | front, middle, rear |
-| Palace Guard (`UNIT_PALACE_GUARD`) | 3 | a Palace | 60 | 35 | 35 | 28 | STRIKE 2 / 1 / 1 | front, middle, rear |
-| Wall Guard (`UNIT_WALL_GUARD`) | 4 | Walls or a Wall of Stone | 60 | 30 | 30 | 30 | SHOOT 1 / 2 / 2 | middle, rear, front |
-| Treant Guard (`UNIT_TREANT_GUARD`) | 5 | the Living Walls (a True Wonder) | 90 | 100 | 30 | 30 | STRIKE 1 / 1 / 1 | front, middle, rear |
-| Citizen Guard (`UNIT_CITIZEN_GUARD`) | 6 | the National Armory | 40 | 45 | 30 | 30 | SHOOT 1 / 1 / 1 | middle, rear, front |
-| Royal Mummy (`UNIT_ROYAL_MUMMY`) | 7 | the Tomb of the Living King | 80 | 50 | 65 | 65 | STRIKE 2 / 1 / 1 | front, middle, rear |
+| Town Guard (`UNIT_TOWN_GUARD`) | 1 | no building that grants guards | 48 | 24 | 8 | 6 | STRIKE 2 / 1 / 1 | front, middle, rear |
+| Palisade Guard (`UNIT_PALISADE_GUARD`) | 2 | a Palisade | 59 | 27 | 8 | 6 | STRIKE 2 / 1 / 1 | front, middle, rear |
+| Palace Guard (`UNIT_PALACE_GUARD`) | 3 | a Palace | 43 | 28 | 14 | 13 | STRIKE 2 / 1 / 1 | front, middle, rear |
+| Wall Guard (`UNIT_WALL_GUARD`) | 4 | Walls or a Wall of Stone | 58 | 27 | 8 | 9 | SHOOT 1 / 2 / 2 | middle, rear, front |
+| Treant Guard (`UNIT_TREANT_GUARD`) | 5 | the Living Walls (a True Wonder) | 63 | 39 | 14 | 14 | STRIKE 1 / 1 / 1 | front, middle, rear |
+| Citizen Guard (`UNIT_CITIZEN_GUARD`) | 6 | the National Armory | 38 | 31 | 8 | 9 | SHOOT 1 / 1 / 1 | middle, rear, front |
+| Royal Mummy (`UNIT_ROYAL_MUMMY`) | 7 | the Tomb of the Living King | 97 | 32 | 16 | 13 | STRIKE 2 / 1 / 1 | front, middle, rear |
 
 The Palisade Guard has the Warrior's sheet; the Palace Guard (added 2026-12-01, the owner's
 decision) sits above Palisade Guard and below Wall Guard; the Wall Guard has the Archer's
-(accuracy 95, evasion 5) with HP 60 in place of the Archer's 40. Every guard type is
+(accuracy 95, evasion 5). Every guard type is
 `DOMAIN_IMMOBILE` with 0 moves, `only_defensive`, `no_defensive_bonus`, `no_experience`,
 `UNITAI_CITY_DEFENSE`, cost -1 (never trained), and has no military support, military happiness,
 culture garrison, power, asset, XP values, upgrade or weapon tier.
@@ -105,7 +105,7 @@ culture garrison, power, asset, XP values, upgrade or weapon tier.
   by how the city changed hands (`OwnerChange`):
   - **a conquest** (`OwnerChange::Conquest`): its **full squad** (`city_guard_cap` of its new
     owner), every guard at `GUARD_CONQUEST_HP_PERCENT` (10) of its HP (6 of a Town Guard's 60, 9 of
-    a walled city's grown 87), its muster progress at 0. They heal by the usual rule
+    a walled city's grown 84), its muster progress at 0. They heal by the usual rule
     (`unit_heal_rate`): none while the city is besieged, else as any unit in its own city (its
     occupation leaves `CITY_HEAL_RATE` and no building's heal: about 20% a turn);
   - **a flip** (`OwnerChange::Flip`: the city changes sides by culture or other peaceful means it
@@ -221,16 +221,14 @@ culture garrison, power, asset, XP values, upgrade or weapon tier.
   with an open harbour: `PORT_SIEGE_HEAL_PERCENT` of what it would heal), otherwise as any unit in
   its own city.
 
-**They grow with the city's defence** (the owner's rule for the Sentinels, kept): a guard's max HP,
-defence and magic defence are times (100 + D) / 100, D the total defence of the city it stands in
+**They grow with the city's defence** (the owner's rule for the Sentinels, kept): a guard's max HP is
+times (100 + D) / 100, D the total defence of the city it stands in
 (`city_total_defense`: buildings, culture level, the player's modifier, FfH's range defence; never
-below 0). For defence and magic defence it is one more term of the summed percentage
-(`TermSource::CityDefense`, shown in the battle log and the preview); for HP it goes through
-`unit_engage_max_hp`. A unit's damage is a percent of its max HP, so a change of defence scales a
+below 0), through `unit_engage_max_hp`. (Its defence and magic defence grew too until 2027-01-02, when
+damage became ATK - DEF.) A unit's damage is a percent of its max HP, so a change of defence scales a
 guard's HP without healing it. No fortification, hills, feature or terrain term applies to a guard.
-Worked example: a Developing city with Walls (D 45) has Wall Guards of 87 HP (60 x 145%), defence
-43.5 and magic defence 43.5. A city without walls grows its Town Guards by its culture defence the
-same way.
+Worked example: a Developing city with Walls (D 45) has Wall Guards of 84 HP (58 x 145%). A city
+without walls grows its Town Guards by its culture defence the same way.
 
 ## Deserters
 
@@ -304,7 +302,7 @@ the living and the full count, each living guard's HP left, the growth, the must
   one. A besieged city's plate is ringed in red, as before. The plot tooltip says `Guards 4/5`
   after the city's size and lists the guards with the other units; the stack tag's Force counts
   them, each grown by the city's defence (`Base 30 × 125% city defence = 38.`).
-- **The city screen**: a chip `Guards 4/5 · Wall Guard` (orange while a guard is missing). Its tooltip: `Wall Guard: 4 of 5.`, the growth's calculation (`HP: 60 × 125% = 75.`,
+- **The city screen**: a chip `Guards 4/5 · Wall Guard` (orange while a guard is missing). Its tooltip: `Wall Guard: 4 of 5.`, the growth's calculation (`HP: 58 × 125% = 72.`,
   `Defence: 30 × 125% = 37.5.`, `Magic defence: 30 × 125% = 37.5.`), then the muster: `Next
   guard: 2 turns.`, `No muster while besieged.`, `Half muster: besieged with an open harbor. Next
   guard: N turns.` or `No muster during occupation.` (nothing when the squad is full), with the
@@ -331,7 +329,7 @@ the living and the full count, each living guard's HP left, the growth, the must
   full squad at full HP.` / `A city given, traded, liberated, or passed to a vassal keeps its
   guards as they are.` (the numbers are the
   defines'; `crates/ffh-play/tests/keywords.rs` compares them).
-- **The wall buildings' help**: `Guards: Wall Guard (HP 60, attack 30, defence 30)` (the type's
+- **The wall buildings' help**: `Guards: Wall Guard (58 HP, 27 ATK, 8 DEF)` (the type's
   sheet), `+25% city defence`, `-25% bombard damage to this city (not from gunpowder units)`; a
   building with a muster bonus `Guard muster: +50% per turn`. A guard type's help: `Guard of a
   city with a Palisade` (`with no Palace or wall building`; `with a Palace`; `with a Wall of
@@ -572,10 +570,10 @@ A Palisade holds against every band of four and usually against five Skeletons; 
 against Axemen and Archers, not against Horsemen (the Wall Guards shoot from the middle and rear
 rows, and five Horsemen reach them).
 
-**Why HP 60** (the lab of 2026-11-30, stand-in units before the rules were built: the old Sentinel
+**Why HP 60, before damage became ATK - DEF** (the sheets above replaced it; the lab of 2026-11-30, stand-in units before the rules were built: the old Sentinel
 type with the Town Guard's numbers): four Skeletons took the city 41% with HP 60, 70% with HP 50
-and 98% with HP 40, so the Town Guard has the Warrior's 60 HP. With the Archer's 40 HP the Wall
-Guards did worse than the Palisade Guards against melee, so every guard type has 60 HP. The rules
+and 98% with HP 40, so the Town Guard had the Warrior's 60 HP. With the Archer's 40 HP the Wall
+Guards did worse than the Palisade Guards against melee, so every guard type had 60 HP. The rules
 as built hold somewhat better than the stand-ins did (four Skeletons 23% against 41%, four
 Warriors 12% against 27%); the cause was not traced (the stand-in type had no unit combat class).
 

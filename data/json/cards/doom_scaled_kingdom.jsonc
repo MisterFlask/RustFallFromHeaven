@@ -31,7 +31,8 @@
   "units": [
     {
       "type": "UNIT_MEDJAY",
-      "stats": {"hp": 65, "attack": 40, "defense": 50, "magic": 0, "magic_defense": 25, "accuracy": 90, "evasion": 0, "crit": 10, "speed": 3},
+      "stats": {"hp": 66, "attack": 40, "defense": 50, "magic": 0, "magic_defense": 25, "accuracy": 90, "evasion": 0, "crit": 10, "speed": 3},
+      "battle_stats": {"attack": 30, "defense": 14, "magic": 0, "magic_defense": 6, "attack_growth": 100},
       "engage_rows": [{"action": "STRIKE", "count": 2}, {"action": "STRIKE", "count": 1}, {"action": "STRIKE", "count": 1}],
       "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
       "class": "UNITCLASS_AXEMAN",
@@ -60,14 +61,14 @@
       "combat_limit": 100,
       "tier": 2,
       "free_promotions": {"PROMOTION_LIZARDMAN": true, "PROMOTION_MEDJAY_GUARD": true},
-      "armor": 2,
       "damage_vs": {"UNITCOMBAT_MOUNTED": 25},
       "unit_class_upgrades": {"UNITCLASS_CHAMPION": true},
       "never_obsolete": true
     },
     {
       "type": "UNIT_SOLAR_PRIEST",
-      "stats": {"hp": 35, "attack": 45, "defense": 20, "magic": 0, "magic_defense": 60, "accuracy": 90, "evasion": 5, "crit": 5, "speed": 5},
+      "stats": {"hp": 36, "attack": 45, "defense": 20, "magic": 0, "magic_defense": 60, "accuracy": 90, "evasion": 5, "crit": 5, "speed": 5},
+      "battle_stats": {"attack": 31, "defense": 4, "magic": 0, "magic_defense": 15, "attack_growth": 100},
       "engage_rows": [{"action": "STRIKE", "count": 1}, {"action": "SHOOT", "count": 2}, {"action": "SHOOT", "count": 2}],
       "engage_row_order": ["MIDDLE", "REAR", "FRONT"],
       "class": "UNITCLASS_SOLAR_PRIEST",
@@ -101,7 +102,8 @@
     },
     {
       "type": "UNIT_ROYAL_MUMMY",
-      "stats": {"hp": 80, "attack": 50, "defense": 65, "magic": 0, "magic_defense": 65, "accuracy": 90, "evasion": 0, "crit": 10, "speed": 2},
+      "stats": {"hp": 97, "attack": 50, "defense": 65, "magic": 0, "magic_defense": 65, "accuracy": 90, "evasion": 0, "crit": 10, "speed": 2},
+      "battle_stats": {"attack": 32, "defense": 16, "magic": 0, "magic_defense": 13, "attack_growth": 100},
       "engage_rows": [{"action": "STRIKE", "count": 2}, {"action": "STRIKE", "count": 1}, {"action": "STRIKE", "count": 1}],
       "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
       "class": "UNITCLASS_ROYAL_MUMMY",
@@ -122,12 +124,12 @@
       "combat_limit": 100,
       "tier": 3,
       "free_promotions": {"PROMOTION_UNDEAD": true, "PROMOTION_EMBALMED": true},
-      "city_guard": 7,
-      "armor": 4
+      "city_guard": 7
     },
     {
       "type": "UNIT_SLITHERKING",
-      "stats": {"hp": 30, "attack": 90, "defense": 18, "magic": 0, "magic_defense": 18, "accuracy": 85, "evasion": 20, "crit": 10, "speed": 9},
+      "stats": {"hp": 32, "attack": 90, "defense": 18, "magic": 0, "magic_defense": 18, "accuracy": 85, "evasion": 20, "crit": 10, "speed": 9},
+      "battle_stats": {"attack": 40, "defense": 5, "magic": 0, "magic_defense": 6, "attack_growth": 100},
       "engage_rows": [{"action": "STAB", "count": 1}, {"action": "STAB", "count": 2}, {"action": "STAB", "count": 1}],
       "engage_row_order": ["MIDDLE", "REAR", "FRONT"],
       "target_preference": ["UNITCOMBAT_ADEPT", "UNITCOMBAT_DISCIPLE"],
@@ -513,7 +515,7 @@
     "TXT_KEY_UNIT_SOLAR_PRIEST_STRATEGY": "Opens with Flare. With all three pyramids, opens with Sunburst. +10 Sun affinity.",
     "TXT_KEY_UNIT_SOLAR_PRIEST": "Solar Priest",
     "TXT_KEY_UNIT_MEDJAY_PEDIA": "When the flood rises, a wall of crocodile shields rises with it.",
-    "TXT_KEY_UNIT_MEDJAY_STRATEGY": "Intercepts flanking attacks. +25% damage against mounted units.",
+    "TXT_KEY_UNIT_MEDJAY_STRATEGY": "Intercepts flanking attacks. +5 ATK against mounted units.",
     "TXT_KEY_UNIT_MEDJAY": "Medjay",
     "TXT_KEY_PROMOTION_MEDJAY_GUARD": "Shield of the Delta",
     "TXT_KEY_PROMOTION_DAWN_BLESSING": "Blessing of Dawn",
@@ -531,7 +533,7 @@
     "TXT_KEY_CIV_SCALED_KINGDOM_DESC": "The Kingdom of the Second Sun",
     "TXT_KEY_CIV_SCALED_KINGDOM_SHORT_DESC": "Second Sun",
     "TXT_KEY_CIV_SCALED_KINGDOM_ADJECTIVE": "Solar",
-    "TXT_KEY_CIV_SCALED_KINGDOM_HELP": "[ICON_BULLET]Its land units have double movement in jungle and marsh, and +50% defense in jungle, marsh, and shallows.[NEWLINE][ICON_BULLET]Each of its three pyramids passes to whoever takes its city. Dawn gives new land troops +1 Speed, Zenith gives 2 Sun Mana, and Dusk adds 50 percentage points to guard muster in all cities.[NEWLINE][ICON_BULLET]With all three, the Kingdom ignores the Long Night, its capital has +25% military production, and its Solar Priests open battle with Sunburst instead of Flare.[NEWLINE][ICON_BULLET]Hero: the Slitherking. His death gives the capital a tomb guarded by Royal Mummies.",
+    "TXT_KEY_CIV_SCALED_KINGDOM_HELP": "[ICON_BULLET]Its land units have double movement in jungle and marsh, and +5 ATK and DEF when defending in jungle, marsh, and shallows.[NEWLINE][ICON_BULLET]Each of its three pyramids passes to whoever takes its city. Dawn gives new land troops +1 Speed, Zenith gives 2 Sun Mana, and Dusk adds 50 percentage points to guard muster in all cities.[NEWLINE][ICON_BULLET]With all three, the Kingdom ignores the Long Night, its capital has +25% military production, and its Solar Priests open battle with Sunburst instead of Flare.[NEWLINE][ICON_BULLET]Hero: the Slitherking. His death gives the capital a tomb guarded by Royal Mummies.",
     "TXT_KEY_CIV_SCALED_KINGDOM_PEDIA": "For centuries the lizardmen watched the sun from the reeds. When the priests calculated the date of its death, the three cities of the flood agreed to build another.",
     "TXT_KEY_CITY_SCALED_KINGDOM_1": "Per-Atum",
     "TXT_KEY_CITY_SCALED_KINGDOM_2": "The Golden Stair",

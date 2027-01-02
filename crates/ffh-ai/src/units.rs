@@ -3,8 +3,10 @@
 //! (`pushMission`), so the AI can only do what a human could.
 
 use ffh_core::defs::*;
+use ffh_core::engagement::stats::POINT_PER_FLAT;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
+use ffh_core::unit::POINT_PER_PERCENT;
 use ffh_data::*;
 
 use crate::decision_log as dlog;
@@ -903,11 +905,11 @@ pub fn promotion_value(g: &Game, u: UnitId, promo: PromotionType) -> i32 {
     v += info.damage_type_attack.iter().sum::<i32>() * 4;
     log.at("damage_types", v);
     // The battle levers (docs/UNIT_ROLES.md): damage against and resistance to unit combats at
-    // about a quarter of their percentage (they work against some enemies), armor, pursuit and bodyguard.
+    // about a quarter of their percentage (they work against some enemies), piercing, pursuit and bodyguard.
     v += (info.damage_vs.iter().sum::<i32>() + info.resist_vs.iter().sum::<i32>()) / 4;
     log.at("against_unit_types", v);
-    v += info.armor * 5 + i32::from(info.armor_piercing) * 10 + i32::from(info.pursuit) * 10 + i32::from(info.bodyguard) * 10;
-    log.at("armor_and_pursuit", v);
+    v += i32::from(info.armor_piercing) * 10 + i32::from(info.pursuit) * 10 + i32::from(info.bodyguard) * 10;
+    log.at("piercing_and_pursuit", v);
     if caster {
         v += info.spell_caster_xp * 3;
     }
@@ -933,11 +935,12 @@ fn cargo_value(g: &Game, u: UnitId, change: i32) -> i32 {
 }
 
 /// What a promotion's battle stat changes are worth to unit `u` (docs/UNIT_STATS.md): each change
-/// as a percentage of the unit's own stat (points count against what it has), weighted by what the
-/// unit does with the stat. Its attack and defence as before stats (a defender the defence, the
+/// of attack, defence, magic or magic defence as the percentage it makes of the damage dealt or
+/// taken (a hit is ATK less DEF, so a point against what gets through a usual one), HP as its
+/// percentage, weighted by what the unit does with the stat. Its attack and defence as before stats (a defender the defence, the
 /// others both), magic for a unit that fights by it alone ([`fights_by_magic`]), magic defence at a quarter (a third on the front
 /// line), each point of accuracy or evasion about a percent of damage dealt or taken, a crit point
-/// half that, HP as its percentage, a point of speed 5. A ship counts only what the naval duel reads.
+/// half that, a point of speed 5. A ship counts only what the naval duel reads.
 fn stat_changes_value(g: &Game, u: UnitId, changes: &[StatChange; StatType::NUM], caster: bool, defender: bool) -> i32 {
     // Ships fight the naval duel, never the formation battle: it reads the attack percentage as
     // strength, attacking and defending (`Game::unit_apply_stat_changes`), attack and defence
@@ -949,9 +952,17 @@ fn stat_changes_value(g: &Game, u: UnitId, changes: &[StatChange; StatType::NUM]
             + defense.flat * 100 / g.unit_defense_rating(u).max(10);
     }
     let front = g.unit_engages_on_land(u) && g.unit_engage_row_order(u)[0] == 0;
+    // (A usual defence is 8, and a usual hit takes 20.)
+    let sheet = g.d.units[g.units[u].unit_type].battle_stats;
     let pct = |s: StatType| {
         let c = changes[s.idx()];
-        c.percent + c.flat * 100 / g.unit_stat(u, s).max(10)
+        let usual = match s {
+            StatType::Attack => (sheet[0] - 8).max(8),
+            StatType::Magic => (sheet[2] - 8).max(8),
+            StatType::Defense | StatType::MagicDefense => 20,
+            _ => return c.percent + c.flat * 100 / g.unit_stat(u, s).max(10),
+        };
+        (c.percent * POINT_PER_PERCENT + c.flat * POINT_PER_FLAT) / usual
     };
     let points = |s: StatType| changes[s.idx()].flat;
     let mut v = 0;
@@ -3212,6 +3223,7 @@ mod tests {
     #[test]
     fn a_band_attacks_a_city_held_by_town_guards() {
         let (mut g, c, band) = band_at_city(31, false);
+        { let b = g.barbarian_player(); let mut v = View::new(&g, b); v.analyze(&g); eprintln!("FC {:?}", crate::forecast::forecast(&g, Some(&v.forecasts), &band, g.unit_plot(band[0]), g.city_plot(c), &[], 200, ffh_core::engagement::ForecastTurn::Now)); eprintln!("hp {:?}", g.city_guard_units(c).iter().map(|&u| g.unit_engage_max_hp(u)).collect::<Vec<_>>()); }
         assert!(band_would_attack(&g, c, &band));
         let health = |g: &Game| -> i32 { g.city_guard_units(c).iter().chain(&band).filter(|&&u| g.units.contains(u)).map(|&u| g.units[u].damage).sum::<i32>() };
         let (before, guards) = (health(&g), g.city_guard_units(c).len());

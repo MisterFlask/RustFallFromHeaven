@@ -35,10 +35,10 @@ fn the_rows_of_the_seven_kinds() {
     type Want = (&'static str, [RowActions; 3], [usize; 3], ActionKind);
     let want: [Want; 7] = [
         ("UNIT_AXEMAN", [row(Strike, 2), row(Strike, 1), row(Strike, 1)], [0, 1, 2], Strike),
-        ("UNIT_KNIGHT", [row(Charge, 2), row(Strike, 1), row(Strike, 1)], [0, 1, 2], Charge),
+        ("UNIT_KNIGHT", [row(Charge, 1), row(Strike, 1), row(Strike, 1)], [0, 1, 2], Charge),
         ("UNIT_ASSASSIN", [row(Stab, 1), row(Stab, 2), row(Stab, 1)], [1, 2, 0], Stab),
         ("UNIT_ARCHER", [row(Shoot, 1), row(Shoot, 2), row(Shoot, 2)], [1, 2, 0], Shoot),
-        ("UNIT_CATAPULT", [row(None, 0), row(Bombard, 1), row(Bombard, 2)], [2, 1, 0], Bombard),
+        ("UNIT_CATAPULT", [row(None, 0), row(Bombard, 1), row(Bombard, 1)], [2, 1, 0], Bombard),
         ("UNIT_ADEPT", [row(Strike, 1), row(Spell, 1), row(Spell, 2)], [2, 1, 0], Spell),
         ("UNIT_PRIEST_OF_LEAVES", [row(Strike, 1), row(Heal, 2), row(Heal, 2)], [1, 2, 0], Heal),
     ];
@@ -66,7 +66,7 @@ fn tier_4_units_and_heroes_act_once_more_in_their_best_row() {
         // two rows with two: the first such
         ("UNIT_ARCHER", 1, [row(Shoot, 1), row(Shoot, 3), row(Shoot, 2)]),
         // the front row stays without an action
-        ("UNIT_CATAPULT", 2, [row(None, 0), row(Bombard, 1), row(Bombard, 3)]),
+        ("UNIT_CATAPULT", 1, [row(None, 0), row(Bombard, 2), row(Bombard, 1)]),
         ("UNIT_ADEPT", 2, [row(Strike, 1), row(Spell, 1), row(Spell, 3)]),
         // two rows with two: the first such (the healers' rows, docs/UNIT_ROLES.md)
         ("UNIT_PRIEST_OF_LEAVES", 1, [row(Strike, 1), row(Heal, 3), row(Heal, 2)]),
@@ -78,7 +78,7 @@ fn tier_4_units_and_heroes_act_once_more_in_their_best_row() {
     }
 }
 
-/// The battle levers' spot checks (docs/UNIT_ROLES.md): patterns, type multipliers, armor,
+/// The battle levers' spot checks (docs/UNIT_ROLES.md): patterns, type multipliers,
 /// piercing, heal power, target preference, round damage, Formation's.
 #[test]
 fn the_unit_roles() {
@@ -92,7 +92,6 @@ fn the_unit_roles() {
     assert_eq!(u("UNIT_DISCIPLE_THE_ORDER").engage_patterns[2], AttackPattern::Sweep);
     assert_eq!(u("UNIT_HUNTER").damage_vs[c("UNITCOMBAT_MOUNTED")], 75);
     assert_eq!(u("UNIT_CHAMPION").resist_vs[c("UNITCOMBAT_MOUNTED")], 40);
-    assert_eq!((u("UNIT_CHAMPION").armor, u("UNIT_PHALANX").armor), (3, 3));
     assert!(u("UNIT_CROSSBOWMAN").armor_piercing && !u("UNIT_ARCHER").armor_piercing);
     assert_eq!((u("UNIT_DISCIPLE_THE_ORDER").heal_percent, u("UNIT_AXEMAN").heal_percent), (Some(60), None));
     assert_eq!(u("UNIT_ASSASSIN").target_preference, [c("UNITCOMBAT_ADEPT"), c("UNITCOMBAT_DISCIPLE")]);
@@ -115,8 +114,8 @@ fn the_tier_1_roots_rows() {
     let t = |n: &str| d.t::<UnitType>(n);
     let u = |n: &str| &d.units[t(n)];
     let c = |n: &str| d.t::<UnitCombatType>(n);
-    // The Slinger: the Archer's rows and its +30% against melee, nothing else of the Archer's.
-    assert_eq!(d.engage_rows(t("UNIT_SLINGER")), [row(Shoot, 1), row(Shoot, 2), row(Shoot, 2)]);
+    // The Slinger: the Archer's rows with a shot more, and its +30% against melee.
+    assert_eq!(d.engage_rows(t("UNIT_SLINGER")), [row(Shoot, 1), row(Shoot, 3), row(Shoot, 3)]);
     assert_eq!(d.engage_row_order(t("UNIT_SLINGER")), [1, 2, 0]);
     assert_eq!(u("UNIT_SLINGER").damage_vs[c("UNITCOMBAT_MELEE")], 30);
     assert_eq!(u("UNIT_SLINGER").pass_percent, [100; 3]);
@@ -443,7 +442,9 @@ fn recon_units_fight_from_any_row_and_prefer_the_middle() {
             assert_eq!(d.engage_rows(u), [row(Shoot, 1); 3]);
             assert_eq!(d.engage_row_order(u), [1, 2, 0]);
         } else {
-            assert_eq!(d.engage_rows(u), [row(Strike, 2), row(Shoot, 1), row(Shoot, 1)], "{}", d.type_name(u));
+            // (The Satyr's many small blows: docs/SUBTRACTIVE_COMBAT.md.)
+            let strikes = if u == d.t::<UnitType>("UNIT_SATYR") { 3 } else { 2 };
+            assert_eq!(d.engage_rows(u), [row(Strike, strikes), row(Shoot, 1), row(Shoot, 1)], "{}", d.type_name(u));
             assert_eq!(d.engage_row_order(u), [1, 0, 2], "{}", d.type_name(u));
         }
     }
@@ -514,12 +515,12 @@ fn withered_and_puppet_lower_defence_too() {
 fn engagement_defines() {
     let x = &d().defines;
     assert_eq!((x.engagement_squad_places_base, x.engagement_squad_places, x.engagement_defense_pick_runs), (3, 5, 6));
-    assert_eq!((x.engagement_forest_stab_percent, x.engagement_open_large_percent, x.engagement_rough_large_percent, x.engagement_wading_speed_penalty), (150, 120, 75, 6));
+    assert_eq!((x.engagement_forest_stab_attack, x.engagement_open_large_attack, x.engagement_rough_large_attack, x.engagement_wading_speed_penalty), (10, 4, -5, 6));
     // Sieges (docs/SIEGES.md).
     assert_eq!((x.guard_muster_percent, x.siege_bombard_floor_percent, x.city_guards), (50, 50, 5));
     // The owner's choice: an even-strength hit takes 20 HP (three kill a frontline unit: one round
     // and every unit's HP halved since 2026-11-29).
-    assert_eq!((x.engagement_base_damage, x.engagement_damage_rand_min, x.engagement_damage_rand_max), (40, 80, 120));
+    assert_eq!((x.engagement_heal_base, x.engagement_damage_rand_min, x.engagement_damage_rand_max), (40, 80, 120));
     assert_eq!(x.engagement_rounds, 1);
     assert_eq!((x.engagement_extra_action_tier, x.engagement_extra_actions), (4, 1));
     assert_eq!((x.engagement_shoot_miss_percent, x.engagement_bombard_miss_percent), (10, 15));
@@ -532,7 +533,7 @@ fn engagement_defines() {
     let patterns = (x.engagement_volley_percent, x.engagement_pierce_percent, x.engagement_sweep_percent, x.engagement_cleave_percent, x.engagement_trample_percent);
     assert_eq!(patterns, (50, 50, 50, 60, 60));
     assert_eq!((x.engagement_city_attacker_shot_percent, x.engagement_forest_ranged_percent), (50, 50));
-    assert_eq!((x.engagement_hills_attacker_percent, x.engagement_hills_defender_ranged_percent), (75, 125));
+    assert_eq!((x.engagement_hills_attacker_attack, x.engagement_hills_defender_ranged_attack), (-5, 5));
     assert_eq!(x.engagement_auto_min_hp_percent, 50);
     assert_eq!((x.engagement_reports_kept, x.engagement_report_logs_kept), (128, 32));
     // The round model's own constants are no longer defines, nor is the range at which recon units

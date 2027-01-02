@@ -44,8 +44,9 @@
   "units": [
     {
       "type": "UNIT_ERLKING",
+      "battle_stats": {"attack": 43, "defense": 14, "magic": 0, "magic_defense": 12, "attack_growth": 100},
       "stats": {
-        "hp": 80,
+        "hp": 110,
         "attack": 110,
         "defense": 100,
         "magic": 0,
@@ -386,7 +387,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_FEY_COURT": "The Fey Court Awakens",
-    "TXT_KEY_TECH_CARD_FEY_COURT_HELP": "[ICON_BULLET]World spell, once: the Fey Court is born as your vassal, of the Fellowship of Leaves.[NEWLINE][ICON_BULLET]With No Vassal States, or while you are a vassal: open borders and a defensive pact with you instead.[NEWLINE][ICON_BULLET]Needs an unowned forest region of 12 or more forest plots; its two cities stand in it.[NEWLINE][ICON_BULLET]It starts with two Satyrs, two Fawns, two Treants and the Erlking, a hero (large, tier 4, HP 80, attack 110).[NEWLINE][ICON_BULLET]Its units have +4 speed and +50% defence in forest.",
+    "TXT_KEY_TECH_CARD_FEY_COURT_HELP": "[ICON_BULLET]World spell, once: the Fey Court is born as your vassal, of the Fellowship of Leaves.[NEWLINE][ICON_BULLET]With No Vassal States, or while you are a vassal: open borders and a defensive pact with you instead.[NEWLINE][ICON_BULLET]Needs an unowned forest region of 12 or more forest plots; its two cities stand in it.[NEWLINE][ICON_BULLET]It starts with two Satyrs, two Fawns, two Treants and the Erlking, a hero (large, tier 4, 110 HP, 43 ATK).[NEWLINE][ICON_BULLET]Its units have +4 speed and +5 ATK and DEF when defending in forest.",
     "TXT_KEY_TECH_CARD_FEY_COURT_PEDIA": "Where the old woods are deepest, the fey still hold court.[NEWLINE][NEWLINE]Expert: wake them in the forest between you and a rival; under the trees nobody fights them well.",
     "TXT_KEY_SPELL_FEY_COURT": "The Fey Court Awakens",
     "TXT_KEY_SPELL_FEY_COURT_HELP": "[ICON_BULLET]The Fey Court is born as your vassal, in two cities of the largest unowned forest region (12 forest plots or more).[NEWLINE][ICON_BULLET]With No Vassal States, or while you are a vassal: open borders and a defensive pact with you instead.[NEWLINE][ICON_BULLET]It starts with two Satyrs, two Fawns, two Treants and the Erlking.[NEWLINE][ICON_BULLET]Once per game.",
@@ -399,7 +400,7 @@
     "TXT_KEY_CIV_FEY_COURT_DESC": "The Fey Court",
     "TXT_KEY_CIV_FEY_COURT_SHORT_DESC": "Fey Court",
     "TXT_KEY_CIV_FEY_COURT_ADJECTIVE": "Fey",
-    "TXT_KEY_CIV_FEY_COURT_HELP": "[ICON_BULLET]Its units: +4 speed and +50% defence in forest.[NEWLINE][ICON_BULLET]State religion: the Fellowship of Leaves.[NEWLINE][ICON_BULLET]Hero: the Erlking.",
+    "TXT_KEY_CIV_FEY_COURT_HELP": "[ICON_BULLET]Its units: +4 speed and +5 ATK and DEF when defending in forest.[NEWLINE][ICON_BULLET]State religion: the Fellowship of Leaves.[NEWLINE][ICON_BULLET]Hero: the Erlking.",
     "TXT_KEY_CIV_FEY_COURT_PEDIA": "The Fey Court is the old people of the deep woods: satyrs, fawns and the walking trees, ruled from halls no axe has found.",
     "TXT_KEY_CITY_FEY_COURT_1": "Thornhall",
     "TXT_KEY_CITY_FEY_COURT_2": "Gloaming",

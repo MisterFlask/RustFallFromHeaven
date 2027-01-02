@@ -22,12 +22,12 @@
 //   plot, from: PlotSnap {x, y, terrain, feature, hills, river_crossing, city: {id, name, owner, size, defense_pct} | null}
 //     (`plot` as it was at the battle, `from` as the viewer sees it now)
 //   ground: {city, forest, hills, flanking (bool each: flanking is false in a city, a forest or a jungle),
-//     rules: [{kind, pct, speed?, side, kinds, first_round}]} (each rule's reach from the engine: side 0 or 1, null both; the action kinds, null all; first round only: in a one-round battle, the whole battle; `pct` null for a rule that changes speed, not damage) with kind "CityShots" (the attacker's Shoot deals pct), "ForestRanged" (Shoot and
-//     Bombard deal pct on both sides), "HillsAttacker" (every attacker hit deals pct), "HillsDefenderRanged" (the
-//     defender's Shoot and Bombard deal pct), "ChargeFirstRound" (where flanking works: a Charge in the first round
-//     deals pct on both sides, 100 + ENGAGEMENT_CHARGE_BONUS; absent when that is 100), "Uphill" (hills where flanking
-//     works: only the defender's first-round charges deal pct), "ForestStab" (Stab deals pct on both sides),
-//     "LargeDealt" (a large unit's hits deal pct: open ground more, a forest, jungle or marsh less), "Wading" (across a
+//     rules: [{kind, attack, pct, speed?, side, kinds, first_round}]} (each rule's reach from the engine: side 0 or 1, null both; the action kinds, null all; first round only: in a one-round battle, the whole battle; `attack`: the points it adds to a hit's attack, `pct`: the percent of its damage it leaves; null when it changes none) with kind "CityShots" (the attacker's Shoot deals pct), "ForestRanged" (Shoot and
+//     Bombard deal pct on both sides), "HillsAttacker" (every attacker hit: attack), "HillsDefenderRanged" (the
+//     defender's Shoot and Bombard: attack), "ChargeFirstRound" (where flanking works: a Charge in the first round
+//     has attack on both sides, ENGAGEMENT_CHARGE_BONUS; absent when that is 0), "Uphill" (hills where flanking
+//     works: only the defender's first-round charges: attack), "ForestStab" (Stab on both sides: attack),
+//     "LargeDealt" (a large unit's hits: attack, open ground more, a forest, jungle or marsh less), "Wading" (across a
 //     river: the attacker's units that do not cross rivers freely act at `speed` more speed, a negative number, the
 //     whole battle: {speed, pct: null, side: 0, units: "not_river", first_round: false}; saved reports of earlier
 //     battles carry its old shape, {pct, first_round: true}: in round 1 those units deal pct), "Trench" (in round 1
@@ -239,7 +239,7 @@ export function reachText(kind, ground, params = null) {
     case "Charge": {
       if (ground?.flanking === false) return `the front unit of any lane ${NEAR}; no flanking here`;
       const c = chargeRule(ground);
-      return `the most dangerous enemy for its HP left, anywhere${c ? `; ${damageText(c.pct)}${oneRound(params) ? "" : " in the first round"}` : ""}`;
+      return `the most dangerous enemy for its HP left, anywhere${c ? `; ${attackText(c.attack)}${oneRound(params) ? "" : " in the first round"}` : ""}`;
     }
     case "Stab":
       return `any enemy ${NEAR}`;
@@ -272,8 +272,8 @@ export const dmgText = (centi) => (centi > 0 ? String(Math.max(1, Math.round(cen
 /** A x100 value as a short decimal: 1500 -> "15", 440 -> "4.4". */
 export const x100 = (v) => (v % 100 === 0 ? String(v / 100) : (v / 100).toFixed(1));
 
-/** A battle stat from its x100 value, on its sheet's scale (docs/UNIT_STATS.md): 440 -> "44". */
-export const stat = (v) => String(Math.round((v ?? 0) / 10));
+/** A battle stat from its x100 value, on its sheet's scale (docs/UNIT_STATS.md): 4400 -> "44". */
+export const stat = (v) => String(Math.round((v ?? 0) / 100));
 
 /** Whether a battle's rules have one round (`params`: the log's or the preview's; no `rounds`:
  *  more than one). A one-round battle is worded in passes: its first round is the whole battle. */
@@ -404,7 +404,7 @@ export function specials(f, ground, params = null) {
     const how =
       ground?.flanking === false
         ? "No flanking in a city, forest or jungle: its charges hit the front unit of a lane."
-        : `Flanks: its charges ride round the line to the enemy with the highest threat for its HP left, wherever it stands${c ? `, and its ${oneRound(params) ? "" : "first-round "}charges deal ${damageText(c.pct)}` : ""}.`;
+        : `Flanks: its charges ride round the line to the enemy with the highest threat for its HP left, wherever it stands${c ? `, and its ${oneRound(params) ? "" : "first-round "}charges have ${attackText(c.attack)}` : ""}.`;
     notes.push(`${how} Anti-flanking units in its reach come first.`);
   }
   const g = groundNote(f, ground, params);
@@ -418,7 +418,7 @@ export function specials(f, ground, params = null) {
     );
   }
   if (typeof f.accuracy === "number" && f.accuracy !== 90 && !f.calc?.length) notes.push(`Accuracy ${f.accuracy}: its chance to hit, before the target's evasion.`);
-  if (f.evasion) notes.push(`Evasion ${f.evasion}: physical attacks on it hit ${f.evasion} points less often.`);
+  if (f.evasion) notes.push(`Evasion ${f.evasion}: physical attacks on it hit ${f.evasion} points less often, but never less than 25% of the time.`);
   if (typeof f.crit === "number" && f.crit !== 10) notes.push(`Crit ${f.crit}%.`);
   if (f.withdraw_pct) notes.push(`Withdrawal ${f.withdraw_pct}%: a blow that would kill it is instead escaped ${f.withdraw_pct}% of the time, and it leaves the battle.`);
   if (f.combat_limit !== undefined && f.combat_limit !== null && f.combat_limit < 100) notes.push(`Never takes a target below ${100 - f.combat_limit}% of its HP.`);
@@ -435,21 +435,23 @@ export function specials(f, ground, params = null) {
 // ---------------------------------------------------------------------------------------------
 // The ground
 
-/** What the ground's rules make of a hit of `kind` by side `side`, in percent (the rules' own
- *  percents multiplied); `firstRound`: a hit of the first round (the charge's rule counts; every
- *  hit of a one-round battle). Each rule carries its reach from the engine: `side` (null: both),
- *  `kinds` (null: all) and `first_round`; a rule without a percent (Wading's speed) is not one of
- *  damage. */
-export function groundPct(ground, side, kind, { firstRound = false, large = false, river = false } = {}) {
+/** What the ground's rules make of a hit of `kind` by side `side`: `{attack, pct}`, the points they
+ *  add to its attack and the percent of its damage they leave (the rules' own multiplied);
+ *  `firstRound`: a hit of the first round (the charge's rule counts; every hit of a one-round
+ *  battle). Each rule carries its reach from the engine: `side` (null: both), `kinds` (null: all)
+ *  and `first_round`; Wading's speed is neither. */
+export function groundHit(ground, side, kind, { firstRound = false, large = false, river = false } = {}) {
   let pct = 100;
+  let attack = 0;
   const k = kindKey(kind);
   for (const r of ground?.rules ?? []) {
-    if (typeof r.pct !== "number" || (r.first_round && !firstRound) || (r.side !== null && r.side !== undefined && r.side !== side) || (Array.isArray(r.kinds) && !r.kinds.includes(k))) continue;
+    if ((r.first_round && !firstRound) || (r.side !== null && r.side !== undefined && r.side !== side) || (Array.isArray(r.kinds) && !r.kinds.includes(k))) continue;
     // Whose hits (`units`): every unit's, a large unit's, those of units that do not cross rivers.
     if ((r.units === "large" && !large) || (r.units === "not_river" && river)) continue;
-    pct = (pct * r.pct) / 100;
+    attack += r.attack ?? 0;
+    pct = (pct * (r.pct ?? 100)) / 100;
   }
-  return Math.round(pct);
+  return { attack, pct: Math.round(pct) };
 }
 
 /** The ground's charge rule where flanking works and it changes anything, or null:
@@ -458,11 +460,11 @@ export function groundPct(ground, side, kind, { firstRound = false, large = fals
 export function chargeRule(ground, side = null) {
   if (ground?.flanking === false) return null;
   const rules = ground?.rules ?? [];
-  return rules.find((r) => r.kind === "ChargeFirstRound" && r.pct !== 100) ?? (side === 1 ? rules.find((r) => r.kind === "Uphill" && r.pct !== 100) : null) ?? null;
+  return rules.find((r) => r.kind === "ChargeFirstRound" && r.attack) ?? (side === 1 ? rules.find((r) => r.kind === "Uphill" && r.attack) : null) ?? null;
 }
 
-/** A hit's damage in percent, in words: "double damage", "150% damage". */
-const damageText = (p) => (p === 200 ? "double damage" : `${p}% damage`);
+/** Points of attack in words: "+10 ATK", "−5 ATK". */
+const attackText = (n) => `${signed(n)} ATK`;
 /** A part of a hit in percent, in words: "half damage", "40% of the damage". */
 const splashText = (p) => (p === 50 ? "half damage" : `${p}% of the damage`);
 
@@ -472,26 +474,25 @@ const splashText = (p) => (p === 50 ? "half damage" : `${p}% of the damage`);
 export function groundNote(f, ground, params = null) {
   const one = oneRound(params);
   const kinds = [...new Set([0, 1, 2].map((r) => actionAt(f, r).kind))].filter((k) => k !== "None" && k !== "Heal");
+  const words = ({ attack, pct }) => [attack ? `have ${attackText(attack)}` : null, pct !== 100 ? `deal ${half(pct)}` : null].filter(Boolean).join(" and ");
   const parts = [];
   for (const k of kinds) {
-    const p = groundPct(ground, f.side, k, { firstRound: one, large: !!f.large });
-    if (p === 100) continue;
-    const first = k === "Charge" && !one ? groundPct(ground, f.side, k, { firstRound: true, large: !!f.large }) : p;
-    parts.push(`${KINDS[k].nouns} deal ${p}%${first !== p ? ` (${first}% in the first round)` : ""}`);
+    const all = words(groundHit(ground, f.side, k, { firstRound: one, large: !!f.large }));
+    const first = k === "Charge" && !one ? words(groundHit(ground, f.side, k, { firstRound: true, large: !!f.large })) : all;
+    if (all) parts.push(`${KINDS[k].nouns} ${all}${first !== all ? ` (${first.replace(/^have /, "")} in the first round)` : ""}`);
   }
-  return parts.length ? `Here its ${parts.join(", ")} of normal damage.` : "";
+  return parts.length ? `Here its ${parts.join(", ")}.` : "";
 }
 
-const half = (p) => (p === 50 ? "half damage" : `${p}%`);
-const less = (p) => (p < 100 ? `${100 - p}% less` : `${p - 100}% more`);
+const half = (p) => (p === 50 ? "half damage" : `${p}% damage`);
 /** Flanking where it works, in words, with the charge's first-round damage (on hills: the
  *  defender's only, `Uphill`; a one-round battle's, `params`, is the whole battle's). */
 function flankText(ground, params = null) {
   const first = oneRound(params) ? "" : "first-round ";
   const c = chargeRule(ground);
-  if (c) return `cavalry flanks, and its ${first}charges deal ${damageText(c.pct)}`;
+  if (c) return `cavalry flanks, and its ${first}charges have ${attackText(c.attack)}`;
   const up = (ground?.rules ?? []).find((r) => r.kind === "Uphill");
-  if (up) return `cavalry flanks; no charge bonus for the attacker${up.pct !== 100 ? `; the defenders' ${first}charges deal ${damageText(up.pct)}` : ""}`;
+  if (up) return `cavalry flanks; no charge bonus for the attacker${up.attack ? `; the defenders' ${first}charges have ${attackText(up.attack)}` : ""}`;
   return "cavalry flanks";
 }
 
@@ -507,7 +508,7 @@ export function groundRules(ground, plot, params = null) {
   const out = [];
   // A large unit's damage: said once, with the ground it comes from.
   const lg = rule("LargeDealt");
-  const largeText = lg ? `large units deal ${lg.pct}%` : null;
+  const largeText = lg ? `large units have ${attackText(lg.attack)}` : null;
   let largeSaid = false;
   const c = rule("CityShots");
   if (ground?.city || c) out.push(`City: ${c ? `the attackers' arrows deal ${half(c.pct)}` : "no change to damage"}; no flanking.`);
@@ -517,7 +518,7 @@ export function groundRules(ground, plot, params = null) {
     const name = plot?.feature !== null && plot?.feature !== undefined ? tyLabel("FeatureType", plot.feature) : "Forest";
     const parts = [];
     if (f) parts.push(`arrows and stones deal ${half(f.pct)} on both sides`);
-    if (fs) parts.push(`stabs deal ${fs.pct}%`);
+    if (fs) parts.push(`stabs have ${attackText(fs.attack)}`);
     if (largeText) parts.push(largeText);
     largeSaid = !!largeText;
     out.push(`${name}: ${parts.length ? parts.join("; ") : "no change to damage"}; no flanking.`);
@@ -530,8 +531,8 @@ export function groundRules(ground, plot, params = null) {
   const hd = rule("HillsDefenderRanged");
   if (ground?.hills || ha || hd) {
     const parts = [];
-    if (ha) parts.push(`the attackers deal ${less(ha.pct)} damage`);
-    if (hd) parts.push(`the defenders' arrows and stones deal ${less(hd.pct)}`);
+    if (ha) parts.push(`the attackers have ${attackText(ha.attack)}`);
+    if (hd) parts.push(`the defenders' arrows and stones have ${attackText(hd.attack)}`);
     if (!parts.length) parts.push("no change to damage");
     // (a city's or a forest's sentence says already that there is no flanking)
     if (ground?.flanking !== false) parts.push(flankText(ground, params));

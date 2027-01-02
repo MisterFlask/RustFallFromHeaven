@@ -81,6 +81,12 @@ impl StatType {
     }
 
     /// Its short name (HP, ATK, DEF, MAG, MDEF, ACC, EVA, CRIT, SPD).
+    /// Attack, defence, magic and magic defence: in a battle a promotion's change of one is points
+    /// (docs/UNIT_STATS.md).
+    pub fn is_battle_points(self) -> bool {
+        matches!(self, StatType::Attack | StatType::Defense | StatType::Magic | StatType::MagicDefense)
+    }
+
     pub fn abbr(self) -> &'static str {
         match self {
             StatType::Hp => "HP",

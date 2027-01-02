@@ -2432,7 +2432,7 @@ mod tests {
     #[test]
     fn a_hurt_stack_hunts_at_the_hurt_bar() {
         let mut tried = 0;
-        for theirs in (0..90).step_by(3) {
+        for theirs in 0..90 {
             let mut g = war_game(4);
             let (_, foe) = troop(&mut g, THEM, "UNIT_CHAMPION", 1, 10, 5);
             g.units[foe[0]].damage = theirs;

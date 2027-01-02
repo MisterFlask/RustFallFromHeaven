@@ -73,7 +73,8 @@ this game's speed (`setTurnPercent` in `app/markup.js`, by the view's `turn_perc
 `sea_names.jsonc` (docs/NAVAL.md) and `tech_lanes.jsonc` (the tech tree's bands: layout only).
 
 **Battle stats.** A land unit's `stats` sheet and a promotion's `stat_changes` are this game's own
-(docs/UNIT_STATS.md).
+(docs/UNIT_STATS.md), as is its `battle_stats`: attack, defense, magic and magic defense in battles,
+and the share of a career's ATK growth it takes (docs/SUBTRACTIVE_COMBAT.md).
 
 **Adding a field.** Add the key to the entries that need it and read it in the table's reader
 (`crates/ffh-data/src/infos/*.rs`) with its default; entries without it are unchanged.

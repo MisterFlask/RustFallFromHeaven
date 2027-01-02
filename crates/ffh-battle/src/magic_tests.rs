@@ -4,7 +4,7 @@ use super::*;
 use crate::types::{ActionKind as K, BattleCharm, Presence};
 
 /// A = Dv: an even hit.
-const EQ: Pair = Pair { a: 400, dv: 400, ma: 400, md: 400, spell_pct: 100, pct: 100 };
+const EQ: Pair = Pair { a: 3000, dv: 1000, ma: 3000, md: 1000, spell_pct: 100, pct: 100 };
 
 fn row(kind: K, count: i32) -> RowActions {
     RowActions { kind, count }
@@ -262,8 +262,8 @@ fn a_spellbreakers_hit_dispels() {
     assert_eq!(run.s.dmg_mod[1], 0, "its charm ended");
     assert_eq!(run.s.speed[1], speed - 2);
     assert_eq!(before, 100);
-    // Its A halved: 200 / (200 + 400) of 400 / 800, in percent.
-    assert_eq!(run.magic_hit_pct(1, 0, K::Strike), 100i64 * 200 * 800 / (400 * 600));
+    // Its A halved: 15 - 10, the least, of 30 - 10, in percent.
+    assert_eq!(run.magic_hit_pct(1, 0, K::Strike), 25);
 }
 
 /// Contingency's recall: a killing hit takes the fighter out of the battle, even a defender in a
@@ -299,7 +299,7 @@ fn an_opening_cast_comes_before_the_first_round() {
 #[test]
 fn an_innate_damage_spell_is_cast_once_as_the_battle_opens() {
     let mut bow = archer(Side::Attacker, 1, 2);
-    bow.innate = Some(Innate::Damage(Spell::battle(5, 120, Some(AttackPattern::Single)).at_magic(200)));
+    bow.innate = Some(Innate::Damage(Spell::battle(5, 120, Some(AttackPattern::Single)).at_magic(2000)));
     let f = battle(vec![bow, frontline(Side::Attacker, 1, 0), frontline(Side::Defender, 1, 0), archer(Side::Defender, 1, 2)]);
     let out = run(&f, 4);
     let casts: Vec<&Event> = out.events.iter().filter(|e| e.actor == 0 && e.kind == K::Spell).collect();
@@ -307,9 +307,9 @@ fn an_innate_damage_spell_is_cast_once_as_the_battle_opens() {
     let c = casts[0];
     assert_eq!((c.round, c.pass, c.spell), (0, 0, Some(5)));
     assert_eq!(out.events[0], *c, "the opening's first event");
-    // Its magic (200) against the target's magic defence (400), not the pair's magic (400).
+    // Its magic (20) against the target's magic defence (10), not the pair's magic (30).
     let hit = &c.hits[0];
-    assert_eq!(hit.expected, f.expected_magic(0, hit.target as usize, K::Spell, 0, 0, Extra::Target, 120, Some(200)));
+    assert_eq!(hit.expected, f.expected_magic(0, hit.target as usize, K::Spell, 0, 0, Extra::Target, 120, Some(2000)));
     assert!(hit.expected < f.expected_at(0, hit.target as usize, K::Spell, 0, 0, Extra::Target, 120), "{hit:?}");
     // After the opening it shoots, as its rows say.
     assert!(out.events.iter().filter(|e| e.actor == 0 && e.round > 0).all(|e| e.kind == K::Shoot), "{:?}", out.events);

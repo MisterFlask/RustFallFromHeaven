@@ -82,10 +82,13 @@ pub fn healing_percent(primary: Option<A>) -> i32 {
     }
 }
 
+/// MAG for each point of damage a sphere adds to a hit (Enchantment) or returns (Nature).
+const MAG_PER_DAMAGE: i32 = 8;
+
 /// Extra centi-HP on a direct hit. Magic is in stat points.
 pub fn direct_bonus(primary: Option<A>, magic: i32) -> i32 {
     if primary == Some(A::Enchantment) {
-        (magic / 10).saturating_mul(100)
+        (magic / MAG_PER_DAMAGE).saturating_mul(100)
     } else {
         0
     }
@@ -467,7 +470,7 @@ impl Run<'_> {
     }
 
     fn thorns(&mut self, h: usize, t: usize, rng: &mut impl BattleRng) {
-        let raw = (self.f.fighters[h].skills.magic / 10).max(1) * (100 - self.f.fighters[t].skills.poison_resist).max(0);
+        let raw = (self.f.fighters[h].skills.magic / MAG_PER_DAMAGE).max(1) * (100 - self.f.fighters[t].skills.poison_resist).max(0);
         self.effect_damage(h, t, raw, Note::Bramblehide, rng);
     }
 
@@ -657,7 +660,7 @@ impl Run<'_> {
             let expected = |x: usize| {
                 let pair = f.pair(h, x);
                 let defense = if kind.physical() { pair.dv } else { pair.md };
-                let base = super::mean_damage(f.params.base_damage, pair.ma.max(1) as i64, defense.max(0) as i64);
+                let base = super::mean_damage(pair.ma.max(1) as i64, defense.max(0) as i64);
                 let resist = if m == Venom { f.fighters[x].skills.poison_resist } else { 0 };
                 (base * power as i64 * pct as i64 * (100 - resist).max(0) as i64 / 1_000_000) as i32
             };

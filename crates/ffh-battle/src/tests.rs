@@ -8,9 +8,11 @@ mod training;
 use super::*;
 use crate::types::ActionKind as K;
 
-/// A = Dv: an even hit's expected damage is `40 x 100 / 2` = 2000 centi-HP (20 HP).
-const EQ: Pair = Pair { a: 400, dv: 400, ma: 400, md: 400, spell_pct: 100, pct: 100 };
+/// 30 attack on 10 defence: an even hit's expected damage is 2000 centi-HP (20 HP).
+const EQ: Pair = Pair { a: 3000, dv: 1000, ma: 3000, md: 1000, spell_pct: 100, pct: 100 };
 const EVEN: i32 = 2000;
+/// The least a hit deals: 5 HP.
+const MIN: i32 = 500;
 
 fn row(kind: K, count: i32) -> RowActions {
     RowActions { kind, count }
@@ -312,15 +314,15 @@ fn the_charge_and_its_first_round_bonus_only_where_flanking_works() {
     use Side::*;
     let fs = vec![flanker(Attacker, 0, 0), frontline(Defender, 0, 0)];
     let b = battle(OPEN, fs.clone());
-    assert_eq!(b.expected(0, 1, K::Charge, 1, false), 2 * EVEN, "doubled in the first round");
+    assert_eq!(b.expected(0, 1, K::Charge, 1, false), EVEN + 1000, "10 attack more in the first round");
     assert_eq!(b.expected(0, 1, K::Charge, 2, false), EVEN);
     assert_eq!(b.expected(0, 1, K::Strike, 1, false), EVEN);
-    // Played: the first round's charges are charges and deal double (r 100).
+    // Played: the first round's charges are charges, with the bonus (r 100).
     let out = play(&one_round(b.clone()), &mut rigged(sure));
     let charges: Vec<&Event> = out.events.iter().filter(|e| e.actor == 0).collect();
     assert_eq!(charges.len(), 2);
     for e in charges {
-        assert_eq!((e.kind, e.hits[0].dmg), (K::Charge, 2 * EVEN));
+        assert_eq!((e.kind, e.hits[0].dmg), (K::Charge, EVEN + 1000));
     }
     // In a forest or a city it is a strike: front reach, no bonus.
     for g in [FOREST, CITY] {
@@ -363,7 +365,7 @@ fn the_ground() {
         (CITY, [EVEN / 2, EVEN, EVEN, EVEN, EVEN, EVEN, EVEN]),
         (FOREST, [EVEN / 2, EVEN / 2, EVEN, EVEN, EVEN / 2, EVEN / 2, EVEN]),
         (HILLS, [1500, 1500, 1500, 1500, 2500, 2500, EVEN]),
-        // several multiply: 2000 x 50% x 75% = 750; 2000 x 50% x 125% = 1250
+        // several count: (20 - 5) x 50% = 7.5; (20 + 5) x 50% = 12.5
         (Ground { forest: true, hills: true, city: false, open: false, marsh: false, crossing: false, trench_pct: 0 }, [750, 750, 1500, 1500, 1250, 1250, EVEN]),
         (Ground { city: true, hills: true, forest: false, open: false, marsh: false, crossing: false, trench_pct: 0 }, [750, 1500, 1500, 1500, 2500, 2500, EVEN]),
     ] {
@@ -384,15 +386,16 @@ fn the_ground() {
     assert_eq!(b.expected(3, 6, K::Spell, 1, true), EVEN / 2);
     b.fighters[3].spell = Spell::bolt(&b.params);
     assert_eq!(b.expected(3, 6, K::Spell, 1, false), EVEN * 60 / 100);
-    // A and Dv: 600 against 200 is 40 x 100 x 600 / 800.
-    let b = Formation::new(Params::default(), OPEN, [4, 4], fs, |h, _| if h == 2 { Pair::physical(600, 200) } else { EQ });
-    assert_eq!(b.expected(2, 6, K::Strike, 1, false), 3000);
+    // Attack less defence, at least 5, whatever the ground's points make of it.
+    let hit = |g: Ground, a: i32, dv: i32| Formation::new(Params::default(), g, [4, 4], fs.clone(), |_, _| Pair::physical(a, dv)).expected(2, 6, K::Strike, 1, false);
+    assert_eq!([hit(OPEN, 4200, 1250), hit(OPEN, 1600, 1000), hit(OPEN, 1400, 1000), hit(OPEN, 0, 9000)], [2950, 600, MIN, MIN]);
+    assert_eq!([hit(HILLS, 2100, 1000), hit(HILLS, 1400, 1000)], [600, MIN]);
 }
 
 /// `GroundRule::reach` (what the host serves the screens with each rule) says what the resolver
 /// applies: on every ground, for each side, action kind, round and kind of unit (large or not,
-/// crossing rivers freely or not), a hit's expected damage is the even hit times the percentages of
-/// the ground's rules whose reach takes it in.
+/// crossing rivers freely or not), a hit's expected damage is the even hit's with the points and the
+/// percentages of the ground's rules whose reach takes it in.
 #[test]
 fn ground_rules_reach_what_the_resolver_applies() {
     use Side::*;
@@ -413,7 +416,8 @@ fn ground_rules_reach_what_the_resolver_applies() {
             for (h, t, side) in [(0, 1, Attacker), (1, 0, Defender)] {
                 for kind in ActionKind::ALL {
                     for round in 1..=3 {
-                        let mut num: i64 = EVEN as i64;
+                        let mut num: i64 = 1;
+                        let mut points: i64 = 0;
                         let mut den: i64 = 1;
                         for r in rules.iter().filter(|r| {
                             let reach = r.reach();
@@ -424,10 +428,11 @@ fn ground_rules_reach_what_the_resolver_applies() {
                             };
                             units && reach.touches(side, kind, round)
                         }) {
+                            points += r.attack().unwrap_or(0) as i64 * 100;
                             num *= r.pct().unwrap_or(100) as i64;
                             den *= 100;
                         }
-                        let want = (num / den) as i32;
+                        let want = ((EVEN as i64 + points) * num / den) as i32;
                         assert_eq!(bt.expected(h, t, kind, round, false), want, "{g:?} large {large} river {river} {side:?} {kind:?} round {round}");
                     }
                 }
@@ -439,15 +444,15 @@ fn ground_rules_reach_what_the_resolver_applies() {
     for r in [
         GroundRule::CityShots { pct: 0 },
         GroundRule::ForestRanged { pct: 0 },
-        GroundRule::HillsAttacker { pct: 0 },
-        GroundRule::HillsDefenderRanged { pct: 0 },
-        GroundRule::Charge { pct: 0 },
+        GroundRule::HillsAttacker { attack: 0 },
+        GroundRule::HillsDefenderRanged { attack: 0 },
+        GroundRule::Charge { attack: 0 },
         GroundRule::NoFlanking,
-        GroundRule::ForestStab { pct: 0 },
-        GroundRule::LargeDealt { pct: 0 },
+        GroundRule::ForestStab { attack: 0 },
+        GroundRule::LargeDealt { attack: 0 },
         GroundRule::Wading { speed: 0 },
         GroundRule::Trench { pct: 0 },
-        GroundRule::Uphill { pct: 0 },
+        GroundRule::Uphill { attack: 0 },
     ] {
         assert!(seen.contains(&std::mem::discriminant(&r)), "{r:?}");
     }
@@ -489,12 +494,12 @@ fn misses_and_crits() {
         vec![frontline(Attacker, 0, 0), assassin(Attacker, 1, 1), frontline(Defender, 0, 0), flanker(Defender, 1, 0), assassin(Defender, 2, 0), big_dodge],
     );
     // (kind, target) -> miss chance: 100 less the hitter's accuracy (90) less the target's evasion
-    // and the kind's (shoot 10, bombard 15), at most MAX_CHANCE.
+    // and the kind's (shoot 10, bombard 15), at most MAX_MISS (75).
     assert_eq!(b.miss_chance(K::Strike, 0, 2), 10);
     assert_eq!(b.miss_chance(K::Strike, 0, 3), 20);
     assert_eq!(b.miss_chance(K::Shoot, 0, 4), 35);
     assert_eq!(b.miss_chance(K::Bombard, 0, 4), 40);
-    assert_eq!(b.miss_chance(K::Shoot, 0, 5), MAX_CHANCE);
+    assert_eq!([b.miss_chance(K::Shoot, 0, 5), b.miss_chance(K::Strike, 0, 5)], [75, 75]);
     // A sharper eye hits more: accuracy 105 against evasion 15 hits a shot 80%.
     let mut b2 = b.clone();
     b2.fighters[0].accuracy = 105;
@@ -937,12 +942,12 @@ fn random_battle(seed: u32) -> Formation {
             if r(8) == 0 {
                 f.actions[f.actions.iter().position(|a| a.count == f.actions.iter().map(|a| a.count).max().unwrap()).unwrap()].count += 1;
             }
-            f.a = 100 + r(1000);
+            f.a = 1500 + r(4500);
             f.tag = fighters.len() as u32;
             fighters.push(f);
         }
     }
-    let strength: Vec<(i32, i32)> = (0..fighters.len()).map(|_| (100 + r(900), 100 + r(900))).collect();
+    let strength: Vec<(i32, i32)> = (0..fighters.len()).map(|_| (1200 + r(3800), 200 + r(2000))).collect();
     let b = Formation::new(Params::default(), ground, lanes, fighters, |h, t| Pair::physical(strength[h].0, strength[t].1));
     assert_eq!(b.validate(), Ok(()));
     b
@@ -1345,8 +1350,10 @@ fn proto_scenario(key: &str) -> (Formation, Vec<String>) {
     }
     let dv = |u: &Proto| u.def * PROTO_ROLES[u.role].1 * (100 + 10 * (u.level - 1)) / 100;
     // The prototype fought three rounds (the game two since 2026-11-21); its numbers are of three.
-    let params = Params { rounds: 3, ..Params::default() };
-    let b = Formation::new(params, ground, lanes, fighters.clone(), |h, t| Pair::physical(fighters[h].a, dv(&units[t])));
+    // Its damage was 40 x A / (A + Dv), and a charge's double: each pair's attack is that hit's damage,
+    // against no defence, and a charge adds an even hit's.
+    let params = Params { rounds: 3, charge_bonus: 20, ..Params::default() };
+    let b = Formation::new(params, ground, lanes, fighters.clone(), |h, t| Pair::physical(4000 * fighters[h].a / (fighters[h].a + dv(&units[t])), 0));
     assert_eq!(b.validate(), Ok(()));
     (b, shown)
 }
@@ -1503,34 +1510,14 @@ fn attack_patterns() {
     assert_eq!(out.events[0].hits.iter().map(|h| h.target).collect::<Vec<_>>(), [2, 5]);
 }
 
-/// Armor takes HP off each physical hit (at least 1 centi-HP gets through), not off a spell's;
-/// piercing ignores it. Pursuit denies the withdrawal.
+/// Pursuit denies the withdrawal. (Piercing: `training.rs`, a Bulwark's cover.)
 #[test]
-fn armor_piercing_and_pursuit() {
+fn pursuit() {
     use Side::*;
     let mut axe = frontline(Attacker, 0, 0);
     axe.speed = 9;
     axe.actions[0].count = 1;
-    let mut target = frontline(Defender, 0, 0);
-    target.armor = 500;
-    let b = one_round(battle(OPEN, vec![axe.clone(), target.clone()]));
-    let out = play(&b, &mut rigged(sure));
-    assert_eq!(out.events[0].hits[0].dmg, EVEN - 500);
-    let mut b2 = b.clone();
-    b2.fighters[1].armor = 100_000;
-    let out = play(&b2, &mut rigged(sure));
-    assert_eq!(out.events[0].hits[0].dmg, 1, "at least 1 gets through");
-    let mut b3 = b.clone();
-    b3.fighters[0].pierce = true;
-    let out = play(&b3, &mut rigged(sure));
-    assert_eq!(out.events[0].hits[0].dmg, EVEN);
-    let mut mage = caster(Attacker, 0, 2, Spell::known(1));
-    mage.speed = 9;
-    mage.actions[2].count = 1;
-    let b4 = one_round(battle(OPEN, vec![mage, target]));
-    let out = play(&b4, &mut rigged(sure));
-    assert_eq!(out.events[0].hits[0].dmg, EVEN, "a spell is not physical");
-    // Pursuit: a killing hit on a unit that would withdraw (every withdrawal roll succeeds).
+    // A killing hit on a unit that would withdraw (every withdrawal roll succeeds).
     let mut runner = hurt(frontline(Defender, 0, 0), 1000);
     runner.withdraw_pct = 100;
     let flee = |label: &'static str, n: i32| if label == "Engagement withdraw" { 0 } else { sure(label, n) };

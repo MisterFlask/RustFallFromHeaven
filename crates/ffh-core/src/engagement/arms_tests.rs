@@ -448,10 +448,10 @@ fn republican_drill_reads_the_friendly_formation_and_never_stacks_officers() {
     assert_eq!(drilled.fighters[f].accuracy, base(gun) + 15 + 10);
     assert_eq!(drilled.fighters[World::index(&drilled, other)].accuracy, base(other) + 15);
     assert_eq!(drilled.fighters[f].speed, plain.fighters[g].speed + 1);
-    assert_eq!(drilled.pair(i, f).md, plain.pair(j, g).md + 150);
+    assert_eq!(drilled.pair(i, f).md, plain.pair(j, g).md + 300);
     assert_eq!(drilled.fighters[a].speed, plain.fighters[b].speed);
-    assert_eq!(drilled.fighters[a].a, plain.fighters[b].a * 120 / 100);
-    assert_eq!(drilled.pair(a, i).a, plain.pair(b, j).a * 120 / 100);
+    assert_eq!(drilled.fighters[a].a, plain.fighters[b].a + 200);
+    assert_eq!(drilled.pair(a, i).a, plain.pair(b, j).a + 200);
 }
 
 #[test]

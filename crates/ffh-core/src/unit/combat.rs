@@ -1207,7 +1207,7 @@ impl Game {
         // strength `EMBARKED_STRENGTH` with no modifier of any kind.
         if plot.or(self.unit_plot_opt(u)).is_some_and(|p| self.unit_in_boats_at(u, p)) {
             log.set(|det| det.base_combat_str = d.defines.embarked_strength);
-            return Some(CombatTerms { base: d.defines.embarked_strength.max(1) * 100, modifier: 0 });
+            return Some(CombatTerms { base: d.defines.embarked_strength.max(1) * 100, modifier: 0, points: false });
         }
 
         let team = self.unit_get_team(u);
@@ -1309,7 +1309,7 @@ impl Game {
         }
         // FfH: End Modify
 
-        Some(CombatTerms { base, modifier })
+        Some(CombatTerms { base, modifier, points: false })
     }
 
     // ---- The terms, shared by the duel and engagements (`unit_combat_terms`) ----

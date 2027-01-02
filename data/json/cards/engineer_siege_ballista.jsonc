@@ -32,7 +32,8 @@
   "units": [
     {
       "type": "UNIT_SIEGE_BALLISTA",
-      "stats": {"hp": 40, "attack": 55, "defense": 18, "magic": 0, "magic_defense": 13, "accuracy": 90, "evasion": 0, "crit": 10, "speed": 1},
+      "stats": {"hp": 41, "attack": 55, "defense": 18, "magic": 0, "magic_defense": 13, "accuracy": 90, "evasion": 0, "crit": 10, "speed": 1},
+      "battle_stats": {"attack": 33, "defense": 2, "magic": 0, "magic_defense": 0, "attack_growth": 100},
       "engage_rows": [
         {"action": "NONE"},
         {"action": "BOMBARD", "count": 1, "pattern": "PIERCE"},

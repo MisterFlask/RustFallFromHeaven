@@ -223,7 +223,6 @@ pub struct PromotionInfo {
     /// kill the ally behind it (docs/ENGAGEMENTS.md, "Bodyguard").
     pub damage_vs: IdxVec<UnitCombatType, i32>,
     pub resist_vs: IdxVec<UnitCombatType, i32>,
-    pub armor: i32,
     pub armor_piercing: bool,
     pub pursuit: bool,
     pub bodyguard: bool,
@@ -415,7 +414,6 @@ pub fn read_promotion(rd: &Rd) -> PromotionInfo {
         anti_flank: rd.bool("anti_flank"),
         damage_vs: rd.pairs_int::<UnitCombatType>("damage_vs", 0),
         resist_vs: rd.pairs_int::<UnitCombatType>("resist_vs", 0),
-        armor: rd.int("armor"),
         armor_piercing: rd.bool("armor_piercing"),
         pursuit: rd.bool("pursuit"),
         bodyguard: rd.bool("bodyguard"),
@@ -879,11 +877,9 @@ pub struct UnitInfo {
     /// `no_upkeep`: it costs its owner nothing and is no soldier to the upkeep curve
     /// (docs/MUSTER.md, section 4).
     pub no_upkeep: bool,
-    /// `armor`: HP taken off each physical hit on it (at least 1 HP gets through).
-    pub armor: i32,
     /// `death_burst`: fire damage (HP) to every enemy in the front row when it falls in battle.
     pub death_burst: i32,
-    /// `armor_piercing`: its hits ignore armor.
+    /// `armor_piercing`: its hits ignore half of the target's defence, and a Bulwark's cover.
     pub armor_piercing: bool,
     /// `pursuit`: a hit of it cannot be withdrawn from.
     pub pursuit: bool,
@@ -1166,7 +1162,6 @@ pub fn read_unit(rd: &Rd) -> UnitInfo {
         death_burst: rd.int("death_burst"),
         gate_charge: rd.int("gate_charge"),
         no_upkeep: rd.bool("no_upkeep"),
-        armor: rd.int("armor"),
         armor_piercing: rd.bool("armor_piercing"),
         pursuit: rd.bool("pursuit"),
         heal_percent: rd.has("heal_percent").then(|| rd.int("heal_percent")),

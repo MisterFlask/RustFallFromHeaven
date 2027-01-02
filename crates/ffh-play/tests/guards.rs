@@ -76,10 +76,8 @@ fn a_city_sends_its_guard_squad() {
     assert_eq!(text(&full, "text"), format!("Palace Guard: {of} of {of}."));
     let calc: Vec<&str> = full.get("calc").and_then(Json::as_arr).unwrap().iter().filter_map(Json::as_str).collect();
     let pct = 100 + g.city_guard_defense(c);
-    assert_eq!(calc.len(), 3, "{calc:?}");
-    assert!(calc[0].starts_with(&format!("HP: 60 × {pct}% = ")), "{calc:?}");
-    assert!(calc[1].starts_with(&format!("Defence: 35 × {pct}% = ")), "{calc:?}");
-    assert!(calc[2].starts_with(&format!("Magic defence: 28 × {pct}% = ")), "{calc:?}");
+    assert_eq!(calc.len(), 1, "{calc:?}");
+    assert!(calc[0].starts_with(&format!("HP: 43 × {pct}% = ")), "{calc:?}");
     assert!(calc.iter().all(|l| l.ends_with('.')), "{calc:?}");
     let keys: Vec<&str> = full.get("reminders").and_then(Json::as_arr).unwrap().iter().filter_map(|r| r.get("key").and_then(Json::as_str)).collect();
     assert_eq!(keys, ["KEYWORD_GUARD"]);
@@ -194,10 +192,10 @@ fn the_wall_buildings_and_the_guard_types_name_the_keyword() {
     let keys = |e: &Json| -> Vec<String> { e.get("reminders").and_then(Json::as_arr).map(|a| a.iter().filter_map(|r| r.get("key").and_then(Json::as_str).map(String::from)).collect()).unwrap_or_default() };
     let walls = row("BuildingType", "BUILDING_WALLS");
     let effects = text(&walls, "effects");
-    assert!(effects.contains("[ICON_BULLET][KW=KEYWORD_GUARD]Guards[\\KW]: Wall Guard (HP 60, attack 30, defence 30)"), "{effects}");
+    assert!(effects.contains("[ICON_BULLET][KW=KEYWORD_GUARD]Guards[\\KW]: Wall Guard (58 HP, 27 ATK, 8 DEF)"), "{effects}");
     assert!(keys(&walls).contains(&"KEYWORD_GUARD".to_string()), "{walls}");
     let palisade = row("BuildingType", "BUILDING_PALISADE");
-    assert!(text(&palisade, "effects").contains("[KW=KEYWORD_GUARD]Guards[\\KW]: Palisade Guard (HP 60, attack 30, defence 30)"), "{palisade}");
+    assert!(text(&palisade, "effects").contains("[KW=KEYWORD_GUARD]Guards[\\KW]: Palisade Guard (59 HP, 27 ATK, 8 DEF)"), "{palisade}");
     let palace = row("BuildingType", "BUILDING_PALACE_BANNOR");
     assert!(text(&palace, "effects").contains("[KW=KEYWORD_GUARD]Guards[\\KW]: Palace Guard (HP 60, attack 35, defence 35)"), "{palace}");
     for (ty, of) in [

@@ -40,7 +40,8 @@
   "units": [
     {
       "type": "UNIT_TREANT_GUARD",
-      "stats": {"hp": 90, "attack": 100, "defense": 30, "magic": 0, "magic_defense": 30, "accuracy": 90, "evasion": 0, "crit": 10, "speed": 4},
+      "stats": {"hp": 63, "attack": 100, "defense": 30, "magic": 0, "magic_defense": 30, "accuracy": 90, "evasion": 0, "crit": 10, "speed": 4},
+      "battle_stats": {"attack": 39, "defense": 14, "magic": 0, "magic_defense": 14, "attack_growth": 100},
       "engage_rows": [{"action": "STRIKE", "count": 1}, {"action": "STRIKE", "count": 1}, {"action": "STRIKE", "count": 1}],
       "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
       "class": "UNITCLASS_TREANT_GUARD",
@@ -83,7 +84,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_LIVING_WALLS": "Living Walls",
-    "TXT_KEY_TECH_CARD_LIVING_WALLS_HELP": "[ICON_BULLET]Its city's guards are Treant Guards (HP 90, attack 100).",
+    "TXT_KEY_TECH_CARD_LIVING_WALLS_HELP": "[ICON_BULLET]Its city's guards are Treant Guards (63 HP, 39 ATK).",
     "TXT_KEY_TECH_CARD_LIVING_WALLS_PEDIA": "The druids sing the old oaks into the walls, and the walls remember how to fight.",
     "TXT_KEY_BUILDING_LIVING_WALLS": "Living Walls",
     "TXT_KEY_UNIT_TREANT_GUARD": "Treant Guard",

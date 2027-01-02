@@ -174,7 +174,7 @@ mod tests {
     use super::super::*;
     use crate::types::ActionKind as K;
 
-    const EQ: Pair = Pair { a: 400, dv: 400, ma: 400, md: 400, spell_pct: 100, pct: 100 };
+    const EQ: Pair = Pair { a: 3000, dv: 1000, ma: 3000, md: 1000, spell_pct: 100, pct: 100 };
     const OPEN: Ground = Ground { city: false, forest: false, hills: false, open: false, marsh: false, crossing: false, trench_pct: 0 };
     const CITY: Ground = Ground { city: true, forest: false, hills: false, open: false, marsh: false, crossing: false, trench_pct: 0 };
     const FOREST: Ground = Ground { city: false, forest: true, hills: false, open: false, marsh: false, crossing: false, trench_pct: 0 };
@@ -278,7 +278,7 @@ mod tests {
         let s = State::new(&b);
         assert_eq!(b.reach(&s, 0, K::Charge), vec![2, 3]);
         assert_eq!(b.choose(&s, 0, K::Charge, 1, &[2, 3]), Some(3), "the highest threat for its HP");
-        assert_eq!(b.expected(0, 3, K::Charge, 1, false), 2 * b.expected(0, 3, K::Charge, 2, false), "the first round's bonus");
+        assert_eq!(b.expected(0, 3, K::Charge, 1, false), b.expected(0, 3, K::Charge, 2, false) + 1000, "the first round's bonus");
         let out = resolve(&b, &mut Mid);
         let first = out.events.iter().find(|e| e.actor == 0).expect("the gryphon acts");
         assert_eq!((first.kind, first.target), (K::Charge, Some(3)));

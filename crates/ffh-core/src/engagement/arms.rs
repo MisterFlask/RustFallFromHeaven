@@ -40,8 +40,10 @@ pub struct AshDrill {
 impl AshDrill {
     const OFFICER_ACCURACY: i32 = 15;
     const LANE_ACCURACY: i32 = 10;
-    const MAGIC_DEFENSE: i32 = 15;
-    const BATTERY_PERCENT: i32 = 20;
+    /// Points of magic defence.
+    const MAGIC_DEFENSE: i32 = 3;
+    /// Points of attack.
+    const BATTERY: i32 = 4;
 
     pub fn accuracy(self) -> i32 {
         Self::OFFICER_ACCURACY * i32::from(self.officer) + Self::LANE_ACCURACY * i32::from(self.same_lane)
@@ -52,18 +54,18 @@ impl AshDrill {
     }
 
     pub fn magic_defense_x100(self, base: i32) -> i32 {
-        base + Self::MAGIC_DEFENSE * 10 * i32::from(self.officer)
+        base + Self::MAGIC_DEFENSE * 100 * i32::from(self.officer)
     }
 
     pub fn attack_x100(self, base: i32) -> i32 {
-        if self.battery { base * (100 + Self::BATTERY_PERCENT) / 100 } else { base }
+        base + Self::BATTERY * 100 * i32::from(self.battery)
     }
 
     /// Explain the battle values, after both the unit's own modifiers and drill.
     pub fn calc(self, accuracy: i32) -> Vec<String> {
         if self.battery {
             return vec![
-                format!("An Ashen Seraph directs the battery (+{}% Attack).", Self::BATTERY_PERCENT),
+                format!("An Ashen Seraph directs the battery (+{} ATK).", Self::BATTERY),
                 format!("Accuracy {accuracy} before evasion and the bombardment penalty."),
             ];
         }

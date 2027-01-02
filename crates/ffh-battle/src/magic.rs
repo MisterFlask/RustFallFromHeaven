@@ -428,16 +428,13 @@ impl<'a> Run<'a> {
         let a2 = match bare_h {
             Some(b) if kind != ActionKind::Spell => a * b.a_pct.max(1) as i64 / 100,
             _ => a,
-        }
-        .max(1);
+        };
         let dv2 = match bare_t {
             Some(b) if kind == ActionKind::Spell => dv * b.md_pct.max(1) as i64 / 100,
             Some(b) => dv * b.dv_pct.max(1) as i64 / 100,
             None => dv,
-        }
-        .max(1);
-        // (a2 / (a2 + dv2)) / (a / (a + dv)), in percent.
-        100 * a2 * (a + dv) / (a * (a2 + dv2)).max(1)
+        };
+        100 * super::mean_damage(a2, dv2) / super::mean_damage(a, dv)
     }
 
     /// A hit on `t` of `kind` landed (`dmg` its damage before the target's HP caps it):

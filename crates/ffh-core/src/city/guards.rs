@@ -358,15 +358,8 @@ impl Game {
         use crate::engagement::stats::stat_value;
         let t = self.city_guard_type(c);
         let pct = 100 + self.city_guard_defense(c);
-        let base = |s| stat_value(self.d, t, s, 0, 0);
-        let hp = base(StatType::Hp);
-        let hundredths = |x: i64| if x % 100 == 0 { format!("{}", x / 100) } else { format!("{:.2}", x as f64 / 100.0).trim_end_matches('0').to_string() };
-        let mut out = vec![format!("HP: {hp} × {pct}% = {}.", hp as i64 * pct as i64 / 100)];
-        for (label, s) in [("Defence", StatType::Defense), ("Magic defence", StatType::MagicDefense)] {
-            let v = base(s);
-            out.push(format!("{label}: {v} × {pct}% = {}.", hundredths(v as i64 * pct as i64)));
-        }
-        out
+        let hp = stat_value(self.d, t, StatType::Hp, 0, 0);
+        vec![format!("HP: {hp} × {pct}% = {}.", hp as i64 * pct as i64 / 100)]
     }
 
     /// Removes unit `u` without any kill effect: no `ev_unit_killed`, no capture, no fallen record

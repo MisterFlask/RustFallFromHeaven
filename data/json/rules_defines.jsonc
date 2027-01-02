@@ -101,9 +101,9 @@
   // DEFENSE_PICK_RUNS: battles the defender's choice of squad plays per squad it can field (on a
   //      private RNG; the squad with the best result for the defender fights)
   "ENGAGEMENT_DEFENSE_PICK_RUNS": 6,
-  // BASE_DAMAGE: B in a hit's expected damage B x A / (A + Dv), in HP, before the action's
-  //      percentages (an even hit takes 20 HP; three of them kill a frontline unit)
-  "ENGAGEMENT_BASE_DAMAGE": 40,
+  // HEAL_BASE: the HP a heal of 100% restores (a hit's damage is its attack less the target's
+  //      defence, at least 5: docs/UNIT_STATS.md)
+  "ENGAGEMENT_HEAL_BASE": 40,
   // r: a hit deals its expected damage x r, r drawn in RAND_MIN..=RAND_MAX percent
   "ENGAGEMENT_DAMAGE_RAND_MIN": 80,
   "ENGAGEMENT_DAMAGE_RAND_MAX": 120,
@@ -126,9 +126,9 @@
   //      crit stat, at most 95; a melee crit also knocks the target back a row when the cells behind
   //      it are free)
   "ENGAGEMENT_CRIT_DAMAGE_PERCENT": 150,
-  // CHARGE_BONUS: percent a flanker's charge adds to its damage in the first round (with one
+  // CHARGE_BONUS: points a flanker's charge adds to its attack in the first round (with one
   //      round: the battle), where flanking works (no city, no forest or jungle)
-  "ENGAGEMENT_CHARGE_BONUS": 50,
+  "ENGAGEMENT_CHARGE_BONUS": 10,
   // SPLASH_PERCENT: a splash (collateral damage, a spell's) hits each of the target's neighbours
   //      for this percent of a hit on it
   "ENGAGEMENT_SPLASH_PERCENT": 50,
@@ -161,17 +161,17 @@
   "ENGAGEMENT_SHORE_FIRE_PERCENT": 50,
   // The ground (the defended plot's; multiplied together): in a city the attacker's SHOOT deals
   //      CITY_ATTACKER_SHOT_PERCENT; in a forest or jungle SHOOT and BOMBARD deal FOREST_RANGED_PERCENT on
-  //      both sides; on hills every attacker hit deals HILLS_ATTACKER_PERCENT and the defender's SHOOT
-  //      and BOMBARD HILLS_DEFENDER_RANGED_PERCENT
+  //      both sides; on hills every attacker hit has HILLS_ATTACKER_ATTACK more attack (points)
+  //      and the defender's SHOOT and BOMBARD HILLS_DEFENDER_RANGED_ATTACK
   "ENGAGEMENT_CITY_ATTACKER_SHOT_PERCENT": 50,
   "ENGAGEMENT_FOREST_RANGED_PERCENT": 50,
-  "ENGAGEMENT_HILLS_ATTACKER_PERCENT": 75,
-  "ENGAGEMENT_HILLS_DEFENDER_RANGED_PERCENT": 125,
-  // the ground's lines (docs/ENGAGEMENTS.md, "The ground"): STAB in a forest or jungle; a large
+  "ENGAGEMENT_HILLS_ATTACKER_ATTACK": -5,
+  "ENGAGEMENT_HILLS_DEFENDER_RANGED_ATTACK": 5,
+  // the ground's lines (docs/ENGAGEMENTS.md, "The ground"): points of attack for STAB in a forest or jungle; for a large
   //      unit's hits on open flat land, and in a forest, jungle or marsh
-  "ENGAGEMENT_FOREST_STAB_PERCENT": 150,
-  "ENGAGEMENT_OPEN_LARGE_PERCENT": 120,
-  "ENGAGEMENT_ROUGH_LARGE_PERCENT": 75,
+  "ENGAGEMENT_FOREST_STAB_ATTACK": 10,
+  "ENGAGEMENT_OPEN_LARGE_ATTACK": 4,
+  "ENGAGEMENT_ROUGH_LARGE_ATTACK": -5,
   // WADING_SPEED_PENALTY: the speed an attacker crossing a river loses for the battle, for each
   //      of its units that does not cross rivers freely (bRiver); never below 0
   "ENGAGEMENT_WADING_SPEED_PENALTY": 6,

@@ -2,7 +2,8 @@
 // screens"): the formation-battle prototype's engine (fixtures/proto/engine.js and scenarios.js,
 // copied from the owner's prototype of phase 6 revision 4) plays its sample armies, and its set-up,
 // forecasts and battle logs are converted to the protocol's shapes (app/battle_log.js lists them).
-// The numbers are the prototype's, not the engine's. Type-valued fields hold type names where the
+// The numbers are the prototype's, not the engine's (its damage is the old ratio of attack to
+// defence; the ground's rules are worded in today's points). Type-valued fields hold type names where the
 // protocol sends indices (the screens take either).
 //
 //   node crates/ffh-play/assets/test/make_battle_fixtures.mjs
@@ -124,13 +125,13 @@ function groundOf(g, city = CITY) {
   const forest = g.feature === "forest" || g.feature === "jungle";
   // Each rule with its reach as the host sends it (the rules' `GroundRule::reach`): the side
   // (null: both), the action kinds (null: all), the first round only.
-  const rule = (kind, pct, side, kinds, first_round = false) => ({ kind, pct, side, kinds, first_round });
+  const rule = (kind, by, side, kinds, first_round = false) => ({ kind, attack: null, pct: null, ...by, side, kinds, first_round });
   const rules = [];
-  if (g.city) rules.push(rule("CityShots", 50, 0, ["Shoot"]));
-  if (forest) rules.push(rule("ForestRanged", 50, null, ["Shoot", "Bombard"]));
-  if (g.hills) rules.push(rule("HillsAttacker", 75, 0, null), rule("HillsDefenderRanged", 125, 1, ["Shoot", "Bombard"]));
+  if (g.city) rules.push(rule("CityShots", { pct: 50 }, 0, ["Shoot"]));
+  if (forest) rules.push(rule("ForestRanged", { pct: 50 }, null, ["Shoot", "Bombard"]));
+  if (g.hills) rules.push(rule("HillsAttacker", { attack: -5 }, 0, null), rule("HillsDefenderRanged", { attack: 5 }, 1, ["Shoot", "Bombard"]));
   // The cavalry's charge in the field (the prototype's chargePct): where flanking works.
-  if (fr.ground.flanking && En.CHARGE() !== 0) rules.push(rule("ChargeFirstRound", 100 + En.CHARGE(), null, ["Charge"], true));
+  if (fr.ground.flanking && En.CHARGE() !== 0) rules.push(rule("ChargeFirstRound", { attack: 10 }, null, ["Charge"], true));
   const plot = { x: 31, y: 18, terrain, feature: forest ? `FEATURE_${g.feature.toUpperCase()}` : null, hills: !!g.hills, river_crossing: false, city: g.city ? city : null };
   return {
     fr,
@@ -173,8 +174,8 @@ function fighterOf(u, side, b, unit, owner) {
     row: null,
     max_hp: max,
     hp_start: max * 100,
-    a_x100: Math.round(strA(u) * 100),
-    dv_x100: Math.round(dvOf(u) * 100),
+    a_x100: Math.round(strA(u) * 1000),
+    dv_x100: Math.round(dvOf(u) * 1000),
     speed: En.speedOf(u),
     actions,
     bonus_action: (u.tier ?? 0) >= 4 || !!u.hero,

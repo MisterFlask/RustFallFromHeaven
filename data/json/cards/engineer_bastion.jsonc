@@ -1,6 +1,6 @@
 // Bastion (docs/DECKS.md, section 3.3; 9.1: a walking fortress): national unit, 1 (hard). A large
 // walking fortress that cannot attack (`only_defensive`). When its plot is attacked, the defender's
-// units there have +50% defence (`battle_defender_defense`; the larger of it and an improvement's
+// units there have +5 DEF (`battle_defender_defense`; the larger of it and an improvement's
 // `engagement_defense`). Not when its stack attacks: a fortress that cannot attack does not enter
 // the plot its stack attacks.
 {
@@ -33,7 +33,8 @@
   "units": [
     {
       "type": "UNIT_BASTION",
-      "stats": {"hp": 120, "attack": 50, "defense": 130, "magic": 0, "magic_defense": 100, "accuracy": 85, "evasion": 0, "crit": 5, "speed": 2},
+      "stats": {"hp": 190, "attack": 50, "defense": 130, "magic": 0, "magic_defense": 100, "accuracy": 85, "evasion": 0, "crit": 5, "speed": 2},
+      "battle_stats": {"attack": 31, "defense": 22, "magic": 0, "magic_defense": 12, "attack_growth": 100},
       "engage_rows": [
         {"action": "STRIKE", "count": 2},
         {"action": "STRIKE", "count": 1},
@@ -41,7 +42,6 @@
       ],
       "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
       "large": true,
-      "armor": 5,
       "battle_defender_defense": 50,
       "class": "UNITCLASS_BASTION",
       "unit_combat": "UNITCOMBAT_MELEE",
@@ -77,10 +77,10 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_BASTION": "Bastion Workshop",
-    "TXT_KEY_TECH_CARD_BASTION_HELP": "[ICON_BULLET]Can train the Bastion (one per player, 300 [ICON_PRODUCTION] at Normal speed): large, tier 4, HP 120, defence 130, armor 5; it cannot attack.[NEWLINE][ICON_BULLET]When its plot is attacked, the defender's units have +50% defence.",
+    "TXT_KEY_TECH_CARD_BASTION_HELP": "[ICON_BULLET]Can train the Bastion (one per player, 300 [ICON_PRODUCTION] at Normal speed): large, tier 4, 190 HP, 22 DEF; it cannot attack.[NEWLINE][ICON_BULLET]When its plot is attacked, the defender's units have +5 DEF.",
     "TXT_KEY_TECH_CARD_BASTION_PEDIA": "The workshop gates open wide enough for a gatehouse on rollers. A hundred hands push it to the front.",
     "TXT_KEY_UNIT_BASTION": "Bastion",
     "TXT_KEY_UNIT_BASTION_PEDIA": "A walking fortress: two wall sections and a tower, with the army camped in their lee.",
-    "TXT_KEY_UNIT_BASTION_STRATEGY": "March it with the main army: the units that defend its plot have +50% defence."
+    "TXT_KEY_UNIT_BASTION_STRATEGY": "March it with the main army: the units that defend its plot have +5 DEF."
   }
 }

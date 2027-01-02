@@ -5352,7 +5352,7 @@ TXT_KEY_CIV_LESBOS_DESC	Lesbos
 TXT_KEY_CIV_LESBOS_SHORT_DESC	Lesbos
 TXT_KEY_CIV_LJOSALFAR_ADJECTIVE	Ljosalfar
 TXT_KEY_CIV_LJOSALFAR_DESC	Ljosalfar
-TXT_KEY_CIV_LJOSALFAR_HELP	Can build improvements on Forest tiles without clearing them.[NEWLINE]Archery units start [LINK=PROMOTION_DEXTEROUS]Dexterous[\LINK] (+10 Attack); late-game [LINK=UNIT_FLURRY]Flurries[\LINK] start with Blitz.[NEWLINE]Cannot build Siege Workshops or train Catapults, Cannons, Chariots, Arquebuses, or Berserkers.
+TXT_KEY_CIV_LJOSALFAR_HELP	Can build improvements on Forest tiles without clearing them.[NEWLINE]Archery units start [LINK=PROMOTION_DEXTEROUS]Dexterous[\LINK] (+2 Attack); late-game [LINK=UNIT_FLURRY]Flurries[\LINK] start with Blitz.[NEWLINE]Cannot build Siege Workshops or train Catapults, Cannons, Chariots, Arquebuses, or Berserkers.
 TXT_KEY_CIV_LJOSALFAR_PEDIA	Civilization Trait: Dexterous (DEX)[NEWLINE][NEWLINE][TAB]The elven god was killed and the elves were nearly wiped out as a result during the Age of Ice. With his resurrection (or, more importantly, the promotion of Cernunnos to be the new god of nature) they are coming back from the few hidden groves they still control.
 TXT_KEY_CIV_LJOSALFAR_SHORT_DESC	Ljosalfar
 TXT_KEY_CIV_LUCHUIRP_ADJECTIVE	Luchuirp
@@ -5431,7 +5431,7 @@ TXT_KEY_CIV_SUMERIA_DESC	Sumerian Empire
 TXT_KEY_CIV_SUMERIA_SHORT_DESC	Sumeria
 TXT_KEY_CIV_SVARTALFAR_ADJECTIVE	Svartalfar
 TXT_KEY_CIV_SVARTALFAR_DESC	Svartalfar
-TXT_KEY_CIV_SVARTALFAR_HELP	Can build improvements on Forest tiles without clearing them.[NEWLINE]Recon units start [LINK=PROMOTION_SINISTER]Sinister[\LINK] (+10 Attack); [LINK=UNIT_ILLUSIONIST]Illusionists[\LINK] summon temporary Illusions; [LINK=SPELL_KIDNAP]Kidnap[\LINK] steals rival settled Great People; hero [LINK=UNIT_ALAZKAN]Alazkan[\LINK] carries the Black Mirror.[NEWLINE]Cannot build Siege Workshops or train Catapults, Cannons, Chariots, Arquebuses, or Berserkers.
+TXT_KEY_CIV_SVARTALFAR_HELP	Can build improvements on Forest tiles without clearing them.[NEWLINE]Recon units start [LINK=PROMOTION_SINISTER]Sinister[\LINK] (+2 Attack); [LINK=UNIT_ILLUSIONIST]Illusionists[\LINK] summon temporary Illusions; [LINK=SPELL_KIDNAP]Kidnap[\LINK] steals rival settled Great People; hero [LINK=UNIT_ALAZKAN]Alazkan[\LINK] carries the Black Mirror.[NEWLINE]Cannot build Siege Workshops or train Catapults, Cannons, Chariots, Arquebuses, or Berserkers.
 TXT_KEY_CIV_SVARTALFAR_PEDIA	Civilization Trait: Sinister (SIN)[NEWLINE][NEWLINE][TAB]During the Age of Magic, the elves were ruled by two separate courts. The Seelie court (the fairer and more spiritual) ruled during the spring and summer, and the Unseelie court (the more arcane and malevolent) ruled during the autumn and winter. When Sucellus died, the elven prayers went unanswered. Because the Unseelie court was in power when it happened, they decreed that the elven deity was gone and that Esus would be adopted in his place. Normally, the Seelie court would wait for spring and then reverse the ruling, but spring never came as the Age of Ice began. The Unseelie court saw this as a symbol of their dominance and began to punish elves that refused to stop worshipping Sucellus. This caused a bloody civil war within the elven nation during a time when their numbers were already hard-hit. The Age of Ice eventually stopped the war as bands were separated by expanses they couldn't cross. Now that the Age of Ice is over, they are free to reach out and begin their war anew.
 TXT_KEY_CIV_SVARTALFAR_SHORT_DESC	Svartalfar
 TXT_KEY_CIV_THEBES_ADJECTIVE	Theban
@@ -11543,12 +11543,12 @@ TXT_KEY_SPELL_CREATE_IMPROVEMENT	[ICON_BULLET]Creates a [LINK=literal]%s1_improv
 TXT_KEY_SPELL_CREATE_PUPPET	Create Puppet
 TXT_KEY_SPELL_CREATE_UNIT_PROMOTION	[ICON_BULLET]Summoned units start with the [LINK=literal]%s1_promotion[\LINK] promotion
 TXT_KEY_SPELL_CREW_BUCCANEERS	Buccaneer Crew
-TXT_KEY_SPELL_CREW_BUCCANEERS_HELP	[ICON_BULLET]+1 strength (Airship: +10 Attack and Defense) and -1 movement
+TXT_KEY_SPELL_CREW_BUCCANEERS_HELP	[ICON_BULLET]+1 strength (Airship: +2 Attack and Defense) and -1 movement
 TXT_KEY_SPELL_CREW_LONGSHOREMEN	Longshoremen Crew
 TXT_KEY_SPELL_CREW_LONGSHOREMEN_HELP	[ICON_BULLET]+1 movement and -1 cargo space[NEWLINE][ICON_BULLET]Requires a free cargo space
 TXT_KEY_SPELL_CREW_NORMAL_CREW	Crew Normally
 TXT_KEY_SPELL_CREW_SKELETON_CREW	Skeleton Crew
-TXT_KEY_SPELL_CREW_SKELETON_CREW_HELP	[ICON_BULLET]+1 cargo space and -1 strength (Airship: -10 Attack and Defense)
+TXT_KEY_SPELL_CREW_SKELETON_CREW_HELP	[ICON_BULLET]+1 cargo space and -1 strength (Airship: -2 Attack and Defense)
 TXT_KEY_SPELL_CROWN_OF_BRILLANCE	Crown of Brilliance
 TXT_KEY_SPELL_CRUSH	Crush
 TXT_KEY_SPELL_CRUSH_HELP	[ICON_BULLET]Does about 50% physical damage to all units in a single tile, to a limit of 75% damage[NEWLINE][ICON_BULLET]Targets the tile within range with the most enemy units, among tiles whose units are all at war with you
@@ -11899,7 +11899,7 @@ TXT_KEY_SPELL_TECH_PREREQ	[ICON_BULLET]Requires the [LINK=literal]%s1_tech[\LINK
 TXT_KEY_SPELL_TRAIN_BATTLEMASTER	Train Battlemaster
 TXT_KEY_SPELL_TRAIN_BATTLEMASTER_HELP	[ICON_BULLET]A Battlemaster must be in the tile for this ability to be used
 TXT_KEY_SPELL_TREETOP_DEFENCE	Treetop Defense
-TXT_KEY_SPELL_TREETOP_DEFENCE_HELP	[ICON_BULLET]Fully fortifies all your units in the tile (+25% defense)
+TXT_KEY_SPELL_TREETOP_DEFENCE_HELP	[ICON_BULLET]Fully fortifies all your units in the tile (+2.5 DEF)
 TXT_KEY_SPELL_TREETOP_DEFENCE_PEDIA	[TAB]"Fools don't know that the forest is a living, breathing being. They don't know its rhythms, can't sense its moods, can't feel its textures. There is no respect for the unending continuity of life. They don't-"[PARAGRAPH:1]I interrupted the druid as I notched an arrow; "They don't look up."
 TXT_KEY_SPELL_TRUST	Trust
 TXT_KEY_SPELL_TRUST_HELP	[ICON_BULLET]Cast once a game, by any of your units[NEWLINE][ICON_BULLET]Permanently raises other leaders' attitudes towards you (+2)
@@ -11925,7 +11925,7 @@ TXT_KEY_SPELL_WALL_OF_STONE_PEDIA	[TAB]"You won't believe this one. So, I send a
 TXT_KEY_SPELL_WANE	Wane
 TXT_KEY_SPELL_WANE_HELP	[ICON_BULLET]Cannot be used by Animals, Beasts, or immortal units[NEWLINE][ICON_BULLET]You can have at most 4 unsettled [LINK=UNIT_SHADE]Shades[\LINK] at a time
 TXT_KEY_SPELL_WARCRY	Warcry
-TXT_KEY_SPELL_WARCRY_HELP	[ICON_BULLET]All your units with a unit combat type gain the [LINK=PROMOTION_WARCRY]Warcry[\LINK] promotion (+10 Attack, +10 Defense, +1 [ICON_MOVES], Blitz; 5% chance to expire each turn)
+TXT_KEY_SPELL_WARCRY_HELP	[ICON_BULLET]All your units with a unit combat type gain the [LINK=PROMOTION_WARCRY]Warcry[\LINK] promotion (+2 Attack, +2 Defense, +1 [ICON_MOVES], Blitz; 5% chance to expire each turn)
 TXT_KEY_SPELL_WATER_WALKING	Water Walking
 TXT_KEY_SPELL_WATER_WALKING_PEDIA	[TAB]"The magic helps, sure. But the real trick is to not look down."[PARAGRAPH:2]- Falamar
 TXT_KEY_SPELL_WHITEOUT	Whiteout
@@ -12926,13 +12926,13 @@ TXT_KEY_UNIT_ARCANE_BARGE_STRATEGY	Use the Arcane Barge's fireballs to destroy o
 TXT_KEY_UNIT_ARCHER	Archer
 TXT_KEY_UNIT_ARCHER_II	Archer II
 TXT_KEY_UNIT_ARCHER_PEDIA	A bow is a simple, yet effective, weapon, and, with a bit of training, an archer can become a serious hazard to those of an unfriendly disposition. Because of the need of specialized weaponry and some rudimentary training, most archer companies form part of semi-professional militias under the command of lords, guilds or cities. By their very nature, archers do their best work on the defensive, hiding under cover until the opportune time, then unleashing a hellish fury of whistling shafts on the heads of their assailants. Few things cripple an attack better than volley upon volley of random and uncaring death.
-TXT_KEY_UNIT_ARCHER_STRATEGY	With no resource requirement and +25% city defense and hills defense, archers allow even the most frugal of empires to properly defend their cities. They shoot from the middle and rear rows.
+TXT_KEY_UNIT_ARCHER_STRATEGY	With no resource requirement and +2.5 ATK and DEF when defending a city or hills, archers allow even the most frugal of empires to properly defend their cities. They shoot from the middle and rear rows.
 TXT_KEY_UNIT_ARCHMAGE	Archmage
 TXT_KEY_UNIT_ARCHMAGE_PEDIA	Power corrupts, and absolute power corrupts absolutely. The saying springs to mind quickly when considering the vaguely disturbing figure that is the Archmage. Even among the fortunate few laypersons they deign to interact with, it is hard to avoid a creeping feeling of fear mingled with awe.[PARAGRAPH:1]Archmages have reached the point where their magical prowess is so great the mere threat of their magic is enough to keep possible competitors and enemies in line. As such, many are satisfied to spend their time on more theoretical and scholarly pursuits. Be not fooled by these seemingly placid activities: Foolish people who move them to anger quickly regret it.[PARAGRAPH:1]Because of the enormous amount of work involved in getting to the apex of wizardry, Archmages are a select elite within each civilization. Most practitioners of magic are satisfied with being the less specialized mages.
 TXT_KEY_UNIT_ARCHMAGE_STRATEGY	The game's most powerful spellcaster. An archmage can learn rank 3 sorcery spells. A civilization can only have 4 Archmages at once. A Mage, or an Adept that can become one, has to be at least 6th level before it can be upgraded to an Archmage.
 TXT_KEY_UNIT_ARQUEBUS	Arquebus
 TXT_KEY_UNIT_ARQUEBUS_PEDIA	The secret of Gunpowder is Dwarven. They use it for traps and blasting paths through the uncooperative rock. It took many years for humans to coax the secret from the Sons of the Earth, but once it was done, it did not take long to put the secret to use as a weapon. Though heavy, inaccurate and woefully slow to reload, the Arquebusiers have two enormous advantages: shock and power. Arquebusiers can brush aside city walls as if they were made of paper.
-TXT_KEY_UNIT_ARQUEBUS_STRATEGY	Shoots from the middle and rear rows, and its shots ignore armor. Higher attack than the Longbowman. Requires Gunpowder, but no building.
+TXT_KEY_UNIT_ARQUEBUS_STRATEGY	Shoots from the middle and rear rows, and its shots ignore half of the target's DEF. Higher attack than the Longbowman. Requires Gunpowder, but no building.
 TXT_KEY_UNIT_ARS	Ars Moriendi
 TXT_KEY_UNIT_ARS_PEDIA	Parih stood unmoving, surrounded by the chaos of the battlefield. The screams and clash of weapons were only distant echoes to him. Soldiers fought and died for the ground he stood on, but he did not budge. They pushed through him, and he could not feel it.[PARAGRAPH:1]His broken body lay before him, covered with blood and indistinguishable from the corpses of enemies that lay around him. The Hippus had appeared so different to him, like another breed of men, before now. A lifetime of stories meant to turn hearts against them, extolling the differences in their culture and history. But now they looked the same, battered and bloody.[PARAGRAPH:1]The world faded around him, it would be as if Parih's vision grew worse except he felt so real and the world seemed to be nothing but a dream. The sounds of battle were replaced by the whispered prayers of the soldiers. A few requesting protection, most asking for the death of their enemies, all scared.[PARAGRAPH:1]"Are you prepared for death?"[PARAGRAPH:1]The words reached into Parih, seeking the answer, touching every dark thought he maintained. A man on a pale horse rode toward him and though Parih felt evil from the man he was unable to lie.[PARAGRAPH:1]"I'm scared."[PARAGRAPH:1]"Do not be afraid of death, you have been dead before. Do you believe that time began when you were born? Do you believe your soul to be immortal?"[PARAGRAPH:1]Parih was unable to answer. The demon smirked.[PARAGRAPH:1]"You are not the catalyst of creation, flesh is an unfit and temporary vessel for a soul. If you know that your soul exists after your life ends, shouldn't you believe that it existed before your birth? And if your soul existed in a place before your birth, why would it not return there after your death?"[PARAGRAPH:1]The demon paused, reading Parih's thoughts, making sure this was the correct moment.[PARAGRAPH:1]"Take my hand mortal and I will lead you to the afterlife."[PARAGRAPH:1]Parih reached out and took Ars skeletal hand. In that instant the memories of his life were lost and he was reborn as one of the mindless Mane legions of hell.[PARAGRAPH:1]"That soul was not yours to claim demon!"[PARAGRAPH:1]Ars turned to see a Valkyrie with her weapon drawn. She paled when she recognized him, instinctively stepping back even though he hadn't made any move towards her.[PARAGRAPH:1]"I am unbound, and claim any I choose."[PARAGRAPH:1]He rode forward and the Valkyrie moved out of his way.
 TXT_KEY_UNIT_ARTHENDAIN	Arthendain
@@ -13005,7 +13005,7 @@ TXT_KEY_UNIT_BATTLESHIP_STRATEGY	[COLOR_UNIT_TEXT]Battleships[COLOR_REVERT] are 
 TXT_KEY_UNIT_BEAR	Bear
 TXT_KEY_UNIT_BEAR_STRATEGY	Bears that wander into a terrain that will support a bear den may settle there and form a den. Dens will occasionally spawn new bears that will wander out into the world and settle new dens.
 TXT_KEY_UNIT_BEASTMAN	Beastman
-TXT_KEY_UNIT_BEASTMAN_STRATEGY	Beastmen gain +20% attacking cities, making them powerful early rush units.
+TXT_KEY_UNIT_BEASTMAN_STRATEGY	Beastmen gain +2 ATK and DEF attacking cities, making them powerful early rush units.
 TXT_KEY_UNIT_BEASTMASTER	Beastmaster
 TXT_KEY_UNIT_BEASTMASTER_STRATEGY	The top fighter of the Recon line. A Beastmaster combines his own strength with those of the animals that accompany him (and a bizarre crotch biting weasel). He deals bonus damage to animals and beasts, and can carry a Hawk. A Grove is required to train this national unit.
 TXT_KEY_UNIT_BEAST_OF_AGARES	Beast of Agares
@@ -13366,7 +13366,7 @@ TXT_KEY_UNIT_GILDEN_STRATEGY	The Ljosalfar hero is one of the earliest, allowing
 TXT_KEY_UNIT_GOBLIN	Goblin
 TXT_KEY_UNIT_GOBLIN_ARCHER	Goblin Archer
 TXT_KEY_UNIT_GOBLIN_ARCHER_PEDIA	Goblins make poor bows and worse arrows, and they make them by the cartload. Nobody has ever seen a goblin archer aim. Nobody who stood in front of forty of them has thought it mattered.
-TXT_KEY_UNIT_GOBLIN_ARCHER_STRATEGY	Archer role: shoots from the middle and rear rows. +30% damage to melee units. Cheap for its tier, and doubled by the Warrens.
+TXT_KEY_UNIT_GOBLIN_ARCHER_STRATEGY	Archer role: shoots from the middle and rear rows. +6 ATK against melee units. Cheap for its tier, and doubled by the Warrens.
 TXT_KEY_UNIT_GOBLIN_BRAWLER	Goblin Brawler
 TXT_KEY_UNIT_GOBLIN_BRAWLER_PEDIA	A pot for a helmet, a door for a shield, and somebody else's axe. Brawlers are what is left when the scouts, the wolf-tamers and the clever ones have been picked out, and the Clan has never yet run short of them.
 TXT_KEY_UNIT_GOBLIN_BRAWLER_STRATEGY	The cheapest tier 2 foot. It loses to an Axeman one against one, so bring more of them: the Warrens double them, and each counts as half a soldier for soldier upkeep.
@@ -13376,8 +13376,8 @@ TXT_KEY_UNIT_GOBLIN_CHARIOT_STRATEGY	A strong charge and a good chance to withdr
 TXT_KEY_UNIT_GOBLIN_PEDIA	It was originally thought that goblins were merely the runts of the Orc populations, but later it was confirmed that they are indeed a distinct species. What has been obvious from the first notice of these sad creatures is their dismal fate. They are kicked around by anyone above them in the Orc hierarchy, which is to say everyone. They get no respect from Orcs, Ogres, or Lizardmen, and even their Wolf mounts have been known to turn on goblins if they get a bit hungry. Some Goblins accept this fate, and they can be found doing the most menial tasks in the Barbarian villages. Most however channel this abuse into hatred for the outside world, and they are sent out ahead of Orc war bands to cause mayhem where ever they can. Woe to the worker or scout that is ambushed by a group of these goblins.
 TXT_KEY_UNIT_GOBLIN_SLINGER	Goblin Slinger
 TXT_KEY_UNIT_GOBLIN_SLINGER_PEDIA	Every goblin throws stones. The ones who hit what they throw at are given a sling, and stood behind something larger.
-TXT_KEY_UNIT_GOBLIN_SLINGER_STRATEGY	Archer role: shoots from the middle and rear rows. +30% damage to melee units. Doubled by the Warrens.
-TXT_KEY_UNIT_GOBLIN_STRATEGY	Goblins that defeat wolves in combat are automatically upgraded to Wolf Riders. +75% damage to adepts and disciples. Attacks them first.
+TXT_KEY_UNIT_GOBLIN_SLINGER_STRATEGY	Archer role: shoots from the middle and rear rows. +6 ATK against melee units. Doubled by the Warrens.
+TXT_KEY_UNIT_GOBLIN_STRATEGY	Goblins that defeat wolves in combat are automatically upgraded to Wolf Riders. +15 ATK against adepts and disciples. Attacks them first.
 TXT_KEY_UNIT_GOBLIN_WORKER	Goblin Worker
 TXT_KEY_UNIT_GOLDEN_AGE	[ICON_BULLET]Can Start a Golden Age
 TXT_KEY_UNIT_GOLD_FROM_COMBAT	[ICON_BULLET]%D1 gold for each unit it kills, except animals
@@ -13562,7 +13562,7 @@ TXT_KEY_UNIT_LOKI_PEDIA	[TAB]The animals in Keelyn's menagerie stirred uneasily 
 TXT_KEY_UNIT_LOKI_STRATEGY	Fun to play with, horrible to play against, most leaders would rather see a berserker horde wander into their lands than the clown prince. Loki can take gold from rival cities or cause unrest in the cities and flip them to the Balseraphs if their culture gets low enough.[PARAGRAPH:1]His innate spell is Daze, but his most frustrating ability is that he is the most difficult unit in the game to kill. When a hit would kill him while he defends outside a city, he flees to an open tile next to him instead. He dies if no tile is open, and he cannot flee while defending a city.
 TXT_KEY_UNIT_LONGBOWMAN	Longbowman
 TXT_KEY_UNIT_LONGBOWMAN_PEDIA	Longbowmen were highly skilled archers capable of firing up to six arrows a minute over long distances into massed enemy formations. Using bows constructed from a type of wood called Yew, they used arrows specifically designed to penetrate chainmail armor - even plate if close enough. Frequently they would comprise approximately four-fifths of an army, and their devastating attacks helped to reverse the dominance of knights in warfare. Only lightly-armored, they enjoyed a great mobility advantage should their opponents survive their barrages.
-TXT_KEY_UNIT_LONGBOWMAN_STRATEGY	Shoots volleys from the middle and rear rows. It has +25% city defense and hills defense, and bonus damage against melee and mounted units.
+TXT_KEY_UNIT_LONGBOWMAN_STRATEGY	Shoots volleys from the middle and rear rows. It has +2.5 ATK and DEF when defending a city or hills, and bonus ATK against melee and mounted units.
 TXT_KEY_UNIT_LOSHA	Losha Valas
 TXT_KEY_UNIT_LOSHA_PEDIA	Three generals sat in the antechamber, awaiting their summons to the throne room. One, a battle hardened veteran, sat cold and stoic while the second man, younger and newer to his position, fidgeted nervously. The woman yawned and gazed out the window. Soon the doors opened and they were ushered in and arrayed themselves before the dual thrones. The guards left, leaving the three alone with Alexis and Flauros.[PARAGRAPH:1]Alexis arose at once, walking swiftly towards them. You three were ordered to hold our new settlement of Pavu'nar! Yet before you even returned to me, like beaten dogs, my scouts have informed me that our city is ruined! Tell me what happened and why I shouldn't consume- -why I shouldn't have you killed." [PARAGRAPH:1]"Sheol, your report first," Flauros interjected. He still slouched on his throne but his gaze narrowed upon the younger man. [PARAGRAPH:1]"Yes Master, Mistress. We...on Perdion's orders we split our command into three upon reaching the town. I took charge of the hunters. We headed for the hills and forests, finding the enemy well before they neared Pavu'nar. My, um, I broke my units into small groups to harass the enemy as they marched, and dispatched the scouts with information on their numbers and makeup back to Losha and Perdion. I continued to pick off the enemy through the month as they laid siege to the town. Then, the gates of the town opened! I had not force enough to beat the enemy, Masters...I must report that it was Losha and Perdion that failed you."[PARAGRAPH:1]"You all failed, fool," Alexis snarled. She stomped back to her throne and sat, withering Sheol with her glare. [PARAGRAPH:1]"Perdion, pray continue the tale," Flauros said.[PARAGRAPH:1]"It is as Sheol said, Masters, though I must place the blame squarely on Losha's shoulders. I took the shock troops and left her the archers and the settlers to arrange defense of the town. She should easily have been able to hold out all season, though the number of the enemy turned out to be larger than we expected. I returned to nearby Acaia to gather more forces, and was on my way back when I received the news the settlement had been razed. I left my men garrisoned there and returned when summoned. So clearly Losha cost us the battle," the general finished, stepping back and bowing his head.[PARAGRAPH:1]Flauros smiled. Losha, it appears as I have often told my sister: the weaker sex lacks judgment as well as strength. But please, tell your story, and we shall see."[PARAGRAPH:1]Losha calmly began. It is as they say, my prince and princess, though they underestimate the numbers of your foes. They had many times the number we set out with. In a battle we might have taken them, but the deaths of our troops would have been a great loss. So I decided that the loss of the settlers was preferable to battle." [PARAGRAPH:1]"How dare you! You were ordered to hold the settlement!" [PARAGRAPH:1]"My Mistress, I have the orders here with me. It says, stop the invading army when they reach our town of Pavu'nar.' That is what I did." [PARAGRAPH:1]"Losha, you just said that you lost the settlers." [PARAGRAPH:1]"Oh did I forget to mention? Before I abandoned the town-and its annoying inhabitants-to the enemy, I poisoned the food stores, and the wine, and the water." [PARAGRAPH:1]Alexis blinked; Flauros sat upright in his throne. Sheol, Perdion, you may leave, your orders will be forthcoming. Losha, stay." The young man skittered out, and the older man followed, but not before giving Losha a cruel smile. [PARAGRAPH:1]"So have I angered my Masters?" Losha asked.[PARAGRAPH:1]"Dear Losha," Alexis said with a smile, you have redeemed yourself utterly. Come, we have a gift for you."
 TXT_KEY_UNIT_LOSHA_STRATEGY	Losha is the Calabim hero and a powerful vampire in her own right. But even beyond this she gains the Immortal promotion each time she defeats a living unit in combat, meaning she is very difficult to kill if she is kept fed.
@@ -13744,7 +13744,7 @@ TXT_KEY_UNIT_PERIA_IMMORTAL	Immortal
 TXT_KEY_UNIT_PERIA_IMMORTAL_STRATEGY	This mounted combat unit (the Persian replacement for the [COLOR_UNIT_TEXT]Chariot[COLOR_REVERT]) is more effective than the chariot against archery units.
 TXT_KEY_UNIT_PHALANX	Phalanx
 TXT_KEY_UNIT_PHALANX_PEDIA	Dedication does not begin to describe the men who make up a Phalanx unit. Their training begins when very young. War orphans often fill the ranks of their aspirants, for having no where else to go is one of few ways of maintaining motivation through the intense training. They drill day and night, marching in heavy armor until many have fallen from exhaustion-that day's drop-outs. The martial spirit is drilled into them as well. Orders are obeyed without thought, let alone hesitation, and each would die for his comrades. When the training is complete and these units are equipped, their nation has a squad capable to rushing into any fortified city, fighting a bloody battle to the last man, and emerging triumphant. And more importantly, willing to do so.
-TXT_KEY_UNIT_PHALANX_STRATEGY	High defense, armor, and Formation make them a strong front row in battle, and they have a bonus to city attack. Soften up the city with siege weapons or magic, then send them in.
+TXT_KEY_UNIT_PHALANX_STRATEGY	High defense and Formation make them a strong front row in battle, and they have a bonus to city attack. Soften up the city with siege weapons or magic, then send them in.
 TXT_KEY_UNIT_PIKEMAN	Pikeman
 TXT_KEY_UNIT_PIKEMAN_STRATEGY	This melee combat unit gets a big bonus when fighting mounted enemy units. 
 TXT_KEY_UNIT_PIRATE	Pirate
@@ -13893,7 +13893,7 @@ TXT_KEY_UNIT_SCIENTIST_9	Luciaqua
 TXT_KEY_UNIT_SCORPION	Scorpion
 TXT_KEY_UNIT_SCOUT	Scout
 TXT_KEY_UNIT_SCOUT_PEDIA	There are many reasons young men chose to risk their life exploring unknown lands. Some do it to prove their loyalty or prowess. Some are outlaws, serving penance for crimes. Many do it simply to satisfy a craving for adventure. It is a dangerous life, and few return from the wilderness, but the rewards are rich for the few who come back alive. Scouts who do return carry tales and bounty from the lost ruins of ancient cities, or the souvenirs of slain beasts, or knowledge of new land ripe for colonization. In exchange, they are lavished with gifts; women, land, titles, money, pardon for crimes committed. Some of the greatest noble families of the Fourth Age are the descendants of these early explorers.
-TXT_KEY_UNIT_SCOUT_STRATEGY	The earliest Recon unit. He can be upgraded to a hunter or a horseman and is best used to explore the early map. +75% damage to adepts and disciples. Attacks them first.
+TXT_KEY_UNIT_SCOUT_STRATEGY	The earliest Recon unit. He can be upgraded to a hunter or a horseman and is best used to explore the early map. +15 ATK against adepts and disciples. Attacks them first.
 TXT_KEY_UNIT_SEA_SERPENT	Sea Serpent
 TXT_KEY_UNIT_SEE_INVISIBLE	[ICON_BULLET]Can See %s1_Name
 TXT_KEY_UNIT_SERAPH	Seraph
@@ -13933,7 +13933,7 @@ TXT_KEY_UNIT_SLAVE_ORC	Orcish Slave
 TXT_KEY_UNIT_SLAVE_STRATEGY	A civilization with the Slavery civic has a 25% chance to turn each living unit it kills, except animals, into a slave unit. A slave acts like a worker, but builds at half the normal speed. Slaves can also be sacrificed to add a small amount of production to the building or ritual a city is making.
 TXT_KEY_UNIT_SLINGER	Slinger
 TXT_KEY_UNIT_SLINGER_PEDIA	Before a tribe has bowyers it has herders, and every herder can put a stone through a wolf's skull at forty paces. Slingers stand behind the warriors and are paid in whatever the dead were carrying.
-TXT_KEY_UNIT_SLINGER_STRATEGY	Archer role: shoots from the middle and rear rows. +30% damage to melee units.
+TXT_KEY_UNIT_SLINGER_STRATEGY	Archer role: shoots from the middle and rear rows. +6 ATK against melee units.
 TXT_KEY_UNIT_SOLDIER_OF_KILMORPH	Soldier of Kilmorph
 TXT_KEY_UNIT_SOLDIER_OF_KILMORPH_PEDIA	The Runes of Kilmorph special unit; they cost more than Axeman but don't require any resources, and can be sacrificed to add production to the building or ritual a city is making. They also start with the Dwarven promotion.
 TXT_KEY_UNIT_SOLDIER_OF_KILMORPH_STRATEGY	Soldiers of Kilmorph are useful for rushing buildings in new cities and for early defense if a player has rushed for the Runes of Kilmorph religion before being able to produce second tier units.
@@ -14781,7 +14781,7 @@ TXT_KEY_KEYWORD_ROUTE_REMINDER	A permanent trade link from one of your cities to
 TXT_KEY_KEYWORD_STRIKE	Strike
 TXT_KEY_KEYWORD_STRIKE_REMINDER	Hits the front unit of an enemy lane, preferring adjacent lanes. Crits knock the target back one row if the space behind it is empty.
 TXT_KEY_KEYWORD_CHARGE	Charge
-TXT_KEY_KEYWORD_CHARGE_REMINDER	On open ground (not a city, forest, jungle, or marsh): targets the highest-threat enemy for its remaining HP and deals +50% damage (no bonus when charging uphill).\nElsewhere, acts as a Strike. Crits knock the target back like Strike.
+TXT_KEY_KEYWORD_CHARGE_REMINDER	On open ground (not a city, forest, jungle, or marsh): targets the highest-threat enemy for its remaining HP with +10 ATK (no bonus when charging uphill).\nElsewhere, acts as a Strike. Crits knock the target back like Strike.
 TXT_KEY_KEYWORD_AMBUSH	Ambush
 TXT_KEY_KEYWORD_AMBUSH_REMINDER	When this unit's squad attacks outside a city, two random enemy units swap places at the start of the battle.\nThe forecast averages over many swaps.
 TXT_KEY_KEYWORD_STAB	Stab
@@ -14877,9 +14877,9 @@ TXT_KEY_PROMOTION_ARCHETYPE_HARPOONIST_HELP	Until its first pull, targets movabl
 TXT_KEY_PROMOTION_ARCHETYPE_ABDUCTOR	Abductor
 TXT_KEY_PROMOTION_ARCHETYPE_ABDUCTOR_HELP	Seeks enemies behind the front row until a hit pulls one to the front of its lane. That hit deals 40% less damage, and the enemy skips its next action. Anti-flank units can intercept a mounted Abductor.
 TXT_KEY_PROMOTION_ARCHETYPE_WITCH_HUNTER	Witch Hunter
-TXT_KEY_PROMOTION_ARCHETYPE_WITCH_HUNTER_HELP	Can reach arcane units in any row and prioritizes them. +50% damage against them.
+TXT_KEY_PROMOTION_ARCHETYPE_WITCH_HUNTER_HELP	Can reach arcane units in any row and prioritizes them. +10 ATK and MAG against them.
 TXT_KEY_PROMOTION_ARCHETYPE_PIKEMAN	Pikeman
-TXT_KEY_PROMOTION_ARCHETYPE_PIKEMAN_HELP	Intercepts flankers. Prioritizes mounted enemies and deals 30% more damage to them.
+TXT_KEY_PROMOTION_ARCHETYPE_PIKEMAN_HELP	Intercepts flankers. Prioritizes mounted enemies, with +6 ATK and MAG against them.
 TXT_KEY_PROMOTION_ARCHETYPE_BERSERKER	Berserker
 TXT_KEY_PROMOTION_ARCHETYPE_BERSERKER_HELP	Each 1% of missing HP grants +2% damage, up to +100%.
 TXT_KEY_PROMOTION_ARCHETYPE_MARKSMAN	Marksman
@@ -14887,7 +14887,7 @@ TXT_KEY_PROMOTION_ARCHETYPE_MARKSMAN_HELP	+10 critical chance. Ignores the targe
 TXT_KEY_PROMOTION_ARCHETYPE_SKIRMISHER	Skirmisher
 TXT_KEY_PROMOTION_ARCHETYPE_SKIRMISHER_HELP	Each enemy it hits loses 35 accuracy until the end of battle. Does not stack.
 TXT_KEY_PROMOTION_ARCHETYPE_BREACHER	Breacher
-TXT_KEY_PROMOTION_ARCHETYPE_BREACHER_HELP	Ignores physical armour. +40% damage against city guards. In a city assault its melee attacks [KW=KEYWORD_CLEAVE]Cleave[\KW], in place of their own pattern.
+TXT_KEY_PROMOTION_ARCHETYPE_BREACHER_HELP	Ignores half of the target's DEF. +8 ATK and MAG against city guards. In a city assault its melee attacks [KW=KEYWORD_CLEAVE]Cleave[\KW], in place of their own pattern.
 TXT_KEY_PROMOTION_ARCHETYPE_REAPER	Reaper
 TXT_KEY_PROMOTION_ARCHETYPE_REAPER_HELP	Attacks deal +20% damage to enemies below half HP. Its first kill in a battle gives it another attack, which cannot be a charge.
 TXT_KEY_PROMOTION_ARCHETYPE_FUSILLADE	Fusillade
@@ -14925,7 +14925,7 @@ TXT_KEY_PROMOTION_ROLE_DREAD_HERALD_HELP	Spreads [LINK=PROMOTION_FEAR]Fear[\LINK
 TXT_KEY_PROMOTION_ROLE_CURSEBEARER	Cursebearer
 TXT_KEY_PROMOTION_ROLE_CURSEBEARER_HELP	Attacks deal +20% damage to enemies below half HP. Its first kill in a battle gives it another attack.
 TXT_KEY_PROMOTION_ROLE_CITY_BURNER	City-Burner
-TXT_KEY_PROMOTION_ROLE_CITY_BURNER_HELP	Ignores physical armour. +40% damage against city guards. In a city assault its melee attacks [KW=KEYWORD_CLEAVE]Cleave[\KW], in place of their own pattern.
+TXT_KEY_PROMOTION_ROLE_CITY_BURNER_HELP	Ignores half of the target's DEF. +8 ATK and MAG against city guards. In a city assault its melee attacks [KW=KEYWORD_CLEAVE]Cleave[\KW], in place of their own pattern.
 TXT_KEY_PROMOTION_ROLE_COLOSSUS	Colossus
 TXT_KEY_PROMOTION_ROLE_COLOSSUS_HELP	+20% maximum HP. A single hit deals at most 30 damage to it.
 TXT_KEY_PROMOTION_ROLE_BRUTE	Brute
@@ -14943,7 +14943,7 @@ TXT_KEY_PROMOTION_ROLE_SOUL_REAPER_HELP	Attacks deal +20% damage to enemies belo
 TXT_KEY_PROMOTION_ROLE_CHAIN_BOLT	Chain-Bolt
 TXT_KEY_PROMOTION_ROLE_CHAIN_BOLT_HELP	Until its first pull, targets movable enemies behind the front row in its reach first. The first direct hit on one pulls it to the front of its lane, and that enemy takes +10% damage until the end of battle.
 TXT_KEY_PROMOTION_ROLE_RUNESMITH	Runesmith
-TXT_KEY_PROMOTION_ROLE_RUNESMITH_HELP	Ignores physical armour. +40% damage against city guards. In a city assault its melee attacks [KW=KEYWORD_CLEAVE]Cleave[\KW], in place of their own pattern.
+TXT_KEY_PROMOTION_ROLE_RUNESMITH_HELP	Ignores half of the target's DEF. +8 ATK and MAG against city guards. In a city assault its melee attacks [KW=KEYWORD_CLEAVE]Cleave[\KW], in place of their own pattern.
 TXT_KEY_PROMOTION_ROLE_LIVING_ENGINE	Living Engine
 TXT_KEY_PROMOTION_ROLE_LIVING_ENGINE_HELP	+20% maximum HP. A single hit deals at most 30 damage to it.
 TXT_KEY_PROMOTION_ROLE_AVENGER	Avenger
@@ -14985,23 +14985,23 @@ TXT_KEY_PROMOTION_ROLE_WARLORD_HELP	Drives the first movable enemy hit directly 
 TXT_KEY_PROMOTION_ROLE_CHIEFTAIN	Chieftain
 TXT_KEY_PROMOTION_ROLE_CHIEFTAIN_HELP	+20 evasion against melee attacks. The first melee attack against this unit must pass two accuracy checks.
 TXT_KEY_PROMOTION_ROLE_GHOST_BLADE	Ghost Blade
-TXT_KEY_PROMOTION_ROLE_GHOST_BLADE_HELP	Can reach arcane units in any row and prioritizes them. +50% damage against them.
+TXT_KEY_PROMOTION_ROLE_GHOST_BLADE_HELP	Can reach arcane units in any row and prioritizes them. +10 ATK and MAG against them.
 TXT_KEY_PROMOTION_ROLE_OATHBREAKER	Oathbreaker
-TXT_KEY_PROMOTION_ROLE_OATHBREAKER_HELP	Ignores physical armour. +40% damage against city guards. In a city assault its melee attacks [KW=KEYWORD_CLEAVE]Cleave[\KW], in place of their own pattern.
+TXT_KEY_PROMOTION_ROLE_OATHBREAKER_HELP	Ignores half of the target's DEF. +8 ATK and MAG against city guards. In a city assault its melee attacks [KW=KEYWORD_CLEAVE]Cleave[\KW], in place of their own pattern.
 TXT_KEY_PROMOTION_ROLE_WRECKER	Wrecker
 TXT_KEY_PROMOTION_ROLE_WRECKER_HELP	Drives the first movable enemy hit directly to the back of its lane.
 TXT_KEY_PROMOTION_ROLE_ARCHANGEL	Archangel
 TXT_KEY_PROMOTION_ROLE_ARCHANGEL_HELP	Heals are 50% stronger. Restores 10% of own maximum HP after each healing action.
 TXT_KEY_PROMOTION_ROLE_CONQUEROR	Conqueror
-TXT_KEY_PROMOTION_ROLE_CONQUEROR_HELP	Ignores physical armour. +40% damage against city guards. In a city assault its melee attacks [KW=KEYWORD_CLEAVE]Cleave[\KW], in place of their own pattern.
+TXT_KEY_PROMOTION_ROLE_CONQUEROR_HELP	Ignores half of the target's DEF. +8 ATK and MAG against city guards. In a city assault its melee attacks [KW=KEYWORD_CLEAVE]Cleave[\KW], in place of their own pattern.
 TXT_KEY_PROMOTION_ROLE_SIEGEBREAKER	Siegebreaker
-TXT_KEY_PROMOTION_ROLE_SIEGEBREAKER_HELP	Ignores physical armour. +40% damage against city guards.
+TXT_KEY_PROMOTION_ROLE_SIEGEBREAKER_HELP	Ignores half of the target's DEF. +8 ATK and MAG against city guards.
 TXT_KEY_PROMOTION_ROLE_BOAR_CHARGER	Boar Charger
 TXT_KEY_PROMOTION_ROLE_BOAR_CHARGER_HELP	Drives the first movable enemy hit directly to the back of its lane.
 TXT_KEY_PROMOTION_ROLE_KNIGHT_CHAMPION	Knight-Champion
 TXT_KEY_PROMOTION_ROLE_KNIGHT_CHAMPION_HELP	+20 evasion against melee attacks. The first melee attack against this unit must pass two accuracy checks.
 TXT_KEY_PROMOTION_ROLE_SIEGE_BEAST	Siege Beast
-TXT_KEY_PROMOTION_ROLE_SIEGE_BEAST_HELP	Ignores physical armour. +40% damage against city guards. In a city assault its melee attacks [KW=KEYWORD_CLEAVE]Cleave[\KW], in place of their own pattern.
+TXT_KEY_PROMOTION_ROLE_SIEGE_BEAST_HELP	Ignores half of the target's DEF. +8 ATK and MAG against city guards. In a city assault its melee attacks [KW=KEYWORD_CLEAVE]Cleave[\KW], in place of their own pattern.
 TXT_KEY_PROMOTION_ROLE_AVALANCHE	Avalanche
 TXT_KEY_PROMOTION_ROLE_AVALANCHE_HELP	Drives the first movable enemy hit directly to the back of its lane.
 TXT_KEY_PROMOTION_ROLE_WRATH_UNBOUND	Wrath Unbound
@@ -15019,41 +15019,41 @@ TXT_KEY_PROMOTION_ROLE_WILD_HUNTSMAN_HELP	Seeks enemies behind the front row unt
 TXT_KEY_PROMOTION_ROLE_GRAND_MARSHAL	Grand Marshal
 TXT_KEY_PROMOTION_ROLE_GRAND_MARSHAL_HELP	Reduces each physical hit by 5 HP, and by 3 HP on allies behind it in its lane. Cannot be displaced.
 TXT_KEY_PROMOTION_ROLE_SERPENT_KING	Serpent King
-TXT_KEY_PROMOTION_ROLE_SERPENT_KING_HELP	Can reach arcane units in any row and prioritizes them. +50% damage against them.
+TXT_KEY_PROMOTION_ROLE_SERPENT_KING_HELP	Can reach arcane units in any row and prioritizes them. +10 ATK and MAG against them.
 TXT_KEY_PROMOTION_ROLE_LANTERN_BEARER	Lantern-Bearer
 TXT_KEY_PROMOTION_ROLE_LANTERN_BEARER_HELP	+10 critical chance. Ignores the target’s evasion and can hit enemies in any row.
 TXT_KEY_PROMOTION_ROLE_MADDENER	Maddener
 TXT_KEY_PROMOTION_ROLE_MADDENER_HELP	In the first pass, the enemy with the highest attack hits its own side.
 TXT_KEY_PROMOTION_SPECIALTY_SWORDSMAN	Infantry Hunter
-TXT_KEY_PROMOTION_SPECIALTY_SWORDSMAN_HELP	+30% damage against melee units.
+TXT_KEY_PROMOTION_SPECIALTY_SWORDSMAN_HELP	+6 ATK and MAG against melee units.
 TXT_KEY_PROMOTION_SPECIALTY_HORSE	Horse Slayer
-TXT_KEY_PROMOTION_SPECIALTY_HORSE_HELP	+30% damage against mounted units.
+TXT_KEY_PROMOTION_SPECIALTY_HORSE_HELP	+6 ATK and MAG against mounted units.
 TXT_KEY_PROMOTION_SPECIALTY_BOW	Archer Hunter
-TXT_KEY_PROMOTION_SPECIALTY_BOW_HELP	+30% damage against archer units.
+TXT_KEY_PROMOTION_SPECIALTY_BOW_HELP	+6 ATK and MAG against archer units.
 TXT_KEY_PROMOTION_SPECIALTY_SCOUT	Scout Hunter
-TXT_KEY_PROMOTION_SPECIALTY_SCOUT_HELP	+30% damage against recon units.
+TXT_KEY_PROMOTION_SPECIALTY_SCOUT_HELP	+6 ATK and MAG against recon units.
 TXT_KEY_PROMOTION_SPECIALTY_MAGE	Mage Slayer
-TXT_KEY_PROMOTION_SPECIALTY_MAGE_HELP	+30% damage against arcane units.
+TXT_KEY_PROMOTION_SPECIALTY_MAGE_HELP	+6 ATK and MAG against arcane units.
 TXT_KEY_PROMOTION_SPECIALTY_PRIEST	Priest Hunter
-TXT_KEY_PROMOTION_SPECIALTY_PRIEST_HELP	+30% damage against disciple units.
+TXT_KEY_PROMOTION_SPECIALTY_PRIEST_HELP	+6 ATK and MAG against disciple units.
 TXT_KEY_PROMOTION_SPECIALTY_CITY_ASSAULT	City Assault
-TXT_KEY_PROMOTION_SPECIALTY_CITY_ASSAULT_HELP	+25% damage while attacking a city.
+TXT_KEY_PROMOTION_SPECIALTY_CITY_ASSAULT_HELP	+5 ATK and MAG while attacking a city.
 TXT_KEY_PROMOTION_SPECIALTY_WOODS	Woodsman
-TXT_KEY_PROMOTION_SPECIALTY_WOODS_HELP	+30% damage in forests and jungles.
+TXT_KEY_PROMOTION_SPECIALTY_WOODS_HELP	+6 ATK and MAG in forests and jungles.
 TXT_KEY_PROMOTION_SPECIALTY_HILLS	Highlander
-TXT_KEY_PROMOTION_SPECIALTY_HILLS_HELP	+30% damage on hills.
+TXT_KEY_PROMOTION_SPECIALTY_HILLS_HELP	+6 ATK and MAG on hills.
 TXT_KEY_PROMOTION_SPECIALTY_DESERT	Desert Fighter
-TXT_KEY_PROMOTION_SPECIALTY_DESERT_HELP	+35% damage in desert or burning sands.
+TXT_KEY_PROMOTION_SPECIALTY_DESERT_HELP	+7 ATK and MAG in desert or burning sands.
 TXT_KEY_PROMOTION_SPECIALTY_WINTER	Winter Fighter
-TXT_KEY_PROMOTION_SPECIALTY_WINTER_HELP	+35% damage in snow or tundra.
+TXT_KEY_PROMOTION_SPECIALTY_WINTER_HELP	+7 ATK and MAG in snow or tundra.
 TXT_KEY_PROMOTION_SPECIALTY_VETERAN_HUNTER	Veteran Hunter
-TXT_KEY_PROMOTION_SPECIALTY_VETERAN_HUNTER_HELP	+30% damage against higher-level enemies.
+TXT_KEY_PROMOTION_SPECIALTY_VETERAN_HUNTER_HELP	+6 ATK and MAG against higher-level enemies.
 TXT_KEY_PROMOTION_SPECIALTY_BULLY	Bully
-TXT_KEY_PROMOTION_SPECIALTY_BULLY_HELP	+20% damage against lower-level enemies.
+TXT_KEY_PROMOTION_SPECIALTY_BULLY_HELP	+4 ATK and MAG against lower-level enemies.
 TXT_KEY_PROMOTION_SPECIALTY_HERO_SLAYER	Hero Slayer
-TXT_KEY_PROMOTION_SPECIALTY_HERO_SLAYER_HELP	+45% damage against heroes.
+TXT_KEY_PROMOTION_SPECIALTY_HERO_SLAYER_HELP	+9 ATK and MAG against heroes.
 TXT_KEY_PROMOTION_SPECIALTY_BANISHMENT	Banishment
-TXT_KEY_PROMOTION_SPECIALTY_BANISHMENT_HELP	+35% damage against temporary summons, demons, undead, angels, and elementals.
+TXT_KEY_PROMOTION_SPECIALTY_BANISHMENT_HELP	+7 ATK and MAG against temporary summons, demons, undead, angels, and elementals.
 TXT_KEY_PROMOTION_PRIMARY_AIR	Air · Lightning Reflexes
 TXT_KEY_PROMOTION_PRIMARY_AIR_HELP	+6 speed during the first pass.
 TXT_KEY_PROMOTION_SECONDARY_AIR	Air · Secondary
@@ -15075,7 +15075,7 @@ TXT_KEY_PROMOTION_PRIMARY_EARTH_HELP	Reduces each physical hit by 5 HP. Cannot b
 TXT_KEY_PROMOTION_SECONDARY_EARTH	Earth · Secondary
 TXT_KEY_PROMOTION_SECONDARY_EARTH_HELP	Learns this sphere’s spells through the current Channeling rank.
 TXT_KEY_PROMOTION_PRIMARY_ENCHANTMENT	Enchantment · Spellforging
-TXT_KEY_PROMOTION_PRIMARY_ENCHANTMENT_HELP	Each direct hit adds 1 magic damage per 10 MAG.
+TXT_KEY_PROMOTION_PRIMARY_ENCHANTMENT_HELP	Each direct hit adds 1 magic damage per 8 MAG.
 TXT_KEY_PROMOTION_SECONDARY_ENCHANTMENT	Enchantment · Secondary
 TXT_KEY_PROMOTION_SECONDARY_ENCHANTMENT_HELP	Learns this sphere’s spells through the current Channeling rank.
 TXT_KEY_PROMOTION_PRIMARY_ENTROPY	Entropy · Unmaking
@@ -15107,7 +15107,7 @@ TXT_KEY_PROMOTION_PRIMARY_MIND_HELP	The first direct attack against this wizard 
 TXT_KEY_PROMOTION_SECONDARY_MIND	Mind · Secondary
 TXT_KEY_PROMOTION_SECONDARY_MIND_HELP	Learns this sphere’s spells through the current Channeling rank.
 TXT_KEY_PROMOTION_PRIMARY_NATURE	Nature · Bramblehide
-TXT_KEY_PROMOTION_PRIMARY_NATURE_HELP	+15% maximum HP. Each hit received returns 1 poison damage per 10 MAG to its source.
+TXT_KEY_PROMOTION_PRIMARY_NATURE_HELP	+15% maximum HP. Each hit received returns 1 poison damage per 8 MAG to its source.
 TXT_KEY_PROMOTION_SECONDARY_NATURE	Nature · Secondary
 TXT_KEY_PROMOTION_SECONDARY_NATURE_HELP	Learns this sphere’s spells through the current Channeling rank.
 TXT_KEY_PROMOTION_PRIMARY_SHADOW	Shadow · Incorporeal

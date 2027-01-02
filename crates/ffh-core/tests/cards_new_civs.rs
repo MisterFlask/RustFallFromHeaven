@@ -230,8 +230,9 @@ fn the_dawn_knights_found_a_fortress_near_the_casters_borders() {
     assert_eq!(knights.len(), 4);
     assert_eq!(d.units[d.t::<UnitType>("UNIT_DAWN_KNIGHT")].production_cost * 2, d.units[d.t::<UnitType>("UNIT_PALADIN")].production_cost, "half a Paladin's cost");
     let master = w.hero(np, "UNIT_GRAND_MASTER");
-    let (gm, paladin) = (d.units[w.g.units[master].unit_type].stats.unwrap(), d.units[d.t::<UnitType>("UNIT_PALADIN")].stats.unwrap());
-    assert!(gm[StatType::Attack.idx()] > paladin[StatType::Attack.idx()] && gm[StatType::Hp.idx()] > paladin[StatType::Hp.idx()]);
+    let sheet = |t: UnitType| (d.units[t].battle_stats[0], d.units[t].stats.unwrap()[StatType::Hp.idx()]);
+    let (gm, paladin) = (sheet(w.g.units[master].unit_type), sheet(d.t("UNIT_PALADIN")));
+    assert!(gm.0 > paladin.0 && gm.1 > paladin.1, "{gm:?} {paladin:?}");
     assert!(w.vassal(np));
     assert_eq!(w.g.players[np].alignment_attitude[AlignmentType::ALIGNMENT_GOOD], new_civs::ATTITUDE);
 

@@ -33,8 +33,9 @@
   "units": [
     {
       "type": "UNIT_WHISPERER",
+      "battle_stats": {"attack": 27, "defense": 4, "magic": 0, "magic_defense": 12, "attack_growth": 100},
       "stats": {
-        "hp": 35,
+        "hp": 31,
         "attack": 30,
         "defense": 15,
         "magic": 0,

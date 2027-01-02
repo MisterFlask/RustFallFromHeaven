@@ -908,9 +908,9 @@ mod tests {
 }
 
 /// The HP a heal of `percent` restores before its healer's bonuses: that share of the rules' base
-/// damage (`ENGAGEMENT_BASE_DAMAGE`), the same whoever heals.
+/// damage (`ENGAGEMENT_HEAL_BASE`), the same whoever heals.
 pub(super) fn heal_hp(d: &GameData, percent: i32) -> i32 {
-    d.defines.engagement_base_damage.max(0) * percent.max(0) / 100
+    d.defines.engagement_heal_base.max(0) * percent.max(0) / 100
 }
 
 /// The battle line of a spell (bare rule text): its damage, pattern, heal or charm. `cast`: when

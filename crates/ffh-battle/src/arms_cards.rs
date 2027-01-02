@@ -182,7 +182,7 @@ mod tests {
     use super::super::*;
     use crate::types::ActionKind as K;
 
-    const EQ: Pair = Pair { a: 400, dv: 400, ma: 400, md: 400, spell_pct: 100, pct: 100 };
+    const EQ: Pair = Pair { a: 3000, dv: 1000, ma: 3000, md: 1000, spell_pct: 100, pct: 100 };
     const OPEN: Ground = Ground { city: false, forest: false, hills: false, open: false, marsh: false, crossing: false, trench_pct: 0 };
     const CITY: Ground = Ground { city: true, forest: false, hills: false, open: false, marsh: false, crossing: false, trench_pct: 0 };
 

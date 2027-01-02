@@ -112,6 +112,13 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
+- **A hit deals ATK - DEF** (2027-01-02, the owner's decision; save format 133; docs/SUBTRACTIVE_COMBAT.md).
+  A hit in a land battle dealt `40 x ATK / (ATK + DEF)`; it deals ATK less DEF now, at least 5, and a spell MAG
+  less MDEF. Every land unit has a battle sheet of its own (`battle_stats`), bonuses add points in place of
+  multiplying (10% is 1 point, a matchup's 30% is 6 ATK, a charge is +10), and armor is part of DEF. Levels
+  give ATK and HP, and an archetype's DEF comes once. A Duelist has 20 more evasion against melee (12 before),
+  archers have a melee unit's HP, city guards grow in HP only, and no attack misses more than 75% of the time
+  (95% before). Ships' duels are unchanged.
 - **No first-shot bonus for the Archer** (2027-01-01, the owner's decision). The Archer, its Scorpion Clan
   form, the Goblin Archer, the Dwarven Slinger, the Javelin Thrower and the Dawnbringer dealt 130% in a
   battle's first pass (`pass_percent`, left from battles of several rounds); their shots are all alike now and

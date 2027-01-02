@@ -401,7 +401,7 @@ fn the_ordered_squad_is_the_one_fought() {
         assert_eq!(lf.place, Some((lane, row)), "{u:?}");
     }
     let g = log.fighters.iter().find(|lf| lf.unit == giant).unwrap();
-    assert!(g.large && g.max_hp == 75, "a large unit: two cells and its own HP, 150% of a frontline unit's ({})", g.max_hp);
+    assert!(g.large && g.max_hp == w.g.unit_engage_max_hp(giant) && g.max_hp > 60, "a large unit: two cells and its own HP, more than a frontline unit's ({})", g.max_hp);
     assert_eq!((r.sides[0].committed, r.sides[0].used), (4, 5));
     check_reach(log);
 
@@ -746,6 +746,7 @@ fn unit_attack_is_a_forced_engagement() {
     let (p0, p1, from, to) = (w.p0, w.p1, w.from, w.to);
     let d = w.unit(p1, "UNIT_AXEMAN", to);
     w.g.units[d].stat_pct[StatType::Defense.idx()] = 100_000;
+    w.g.units[d].stat_pct[StatType::Hp.idx()] = 1000;
     let taunted = w.units(p0, "UNIT_WARRIOR", from, 3);
     for &u in &taunted {
         w.g.units[u].made_attack = true;
@@ -1150,8 +1151,8 @@ fn target_hits(log: &BattleLog) -> Vec<(UnitId, UnitId, u8, ActionKind, i32, (i3
 /// The ground's rules in a fought battle (docs/ENGAGEMENTS.md, "The ground"): the log lists the
 /// rules of its ground (a forest's stab, ranged and large lines and no flanking; hills' uphill
 /// charge and the attacker's cut; open ground's large line and charge; a marsh's large line),
-/// and a large unit's hits in a forest are 75/120 of its hits on open ground, the same pair, the
-/// same round. Every battle.
+/// and a large unit's hits in a forest have 9 attack less than on open ground (-5 and +4), the same
+/// pair, the same round. Every battle.
 #[test]
 fn the_battle_log_lists_the_grounds_rules_and_a_large_unit_deals_them() {
     let params = ffh_core::engagement::formation::params_from_defines(&ffh_data::global().defines);
@@ -1159,28 +1160,28 @@ fn the_battle_log_lists_the_grounds_rules_and_a_large_unit_deals_them() {
     let d = w0.g.d;
     let forest = d.t::<FeatureType>("FEATURE_FOREST");
     let marsh = d.t::<TerrainType>("TERRAIN_MARSH");
-    let charge = 100 + params.charge_bonus;
+    let charge = params.charge_bonus;
     // (ground, rules it lists, rules it does not)
     let grounds: [(&str, Vec<GroundRule>, Vec<GroundRule>); 4] = [
-        ("open", vec![GroundRule::LargeDealt { pct: params.open_large_pct }, GroundRule::Charge { pct: charge }], vec![GroundRule::NoFlanking]),
+        ("open", vec![GroundRule::LargeDealt { attack: params.open_large_attack }, GroundRule::Charge { attack: charge }], vec![GroundRule::NoFlanking]),
         (
             "forest",
             vec![
                 GroundRule::ForestRanged { pct: params.forest_ranged_pct },
-                GroundRule::ForestStab { pct: params.forest_stab_pct },
-                GroundRule::LargeDealt { pct: params.rough_large_pct },
+                GroundRule::ForestStab { attack: params.forest_stab_attack },
+                GroundRule::LargeDealt { attack: params.rough_large_attack },
                 GroundRule::NoFlanking,
             ],
-            vec![GroundRule::Charge { pct: charge }],
+            vec![GroundRule::Charge { attack: charge }],
         ),
         (
             "hills",
-            vec![GroundRule::HillsAttacker { pct: params.hills_attacker_pct }, GroundRule::HillsDefenderRanged { pct: params.hills_defender_ranged_pct }, GroundRule::Uphill { pct: charge }],
-            vec![GroundRule::Charge { pct: charge }, GroundRule::NoFlanking],
+            vec![GroundRule::HillsAttacker { attack: params.hills_attacker_attack }, GroundRule::HillsDefenderRanged { attack: params.hills_defender_ranged_attack }, GroundRule::Uphill { attack: charge }],
+            vec![GroundRule::Charge { attack: charge }, GroundRule::NoFlanking],
         ),
-        ("marsh", vec![GroundRule::LargeDealt { pct: params.rough_large_pct }, GroundRule::NoFlanking], vec![GroundRule::Charge { pct: charge }]),
+        ("marsh", vec![GroundRule::LargeDealt { attack: params.rough_large_attack }, GroundRule::NoFlanking], vec![GroundRule::Charge { attack: charge }]),
     ];
-    assert_eq!((params.forest_stab_pct, params.rough_large_pct, params.open_large_pct), (150, 75, 120));
+    assert_eq!((params.forest_stab_attack, params.rough_large_attack, params.open_large_attack), (10, -5, 4));
     let mut logs: Vec<Vec<Box<BattleLog>>> = Vec::new();
     for (name, has, not) in &grounds {
         let mut w = world();
@@ -1194,7 +1195,7 @@ fn the_battle_log_lists_the_grounds_rules_and_a_large_unit_deals_them() {
         w.g.players[p1].human = true;
         let defs = w.units(p1, "UNIT_WARRIOR", to, 2);
         for &u in &defs {
-            w.g.units[u].stat_pct[StatType::Defense.idx()] = 400;
+            w.g.units[u].stat_pct[StatType::Defense.idx()] = 50;
         }
         w.army(p1, &defs);
         let giant = w.unit(p0, "UNIT_HILL_GIANT", from);
@@ -1223,7 +1224,7 @@ fn the_battle_log_lists_the_grounds_rules_and_a_large_unit_deals_them() {
         for (actor, target, round, kind, e, pair) in target_hits(wood) {
             if wood.fighters.iter().find(|f| f.unit == actor).is_some_and(|f| f.side == Side::Attacker) {
                 let Some(o) = open_hits.iter().find(|h| (h.0, h.1, h.2, h.3, h.5) == (actor, target, round, kind, pair)) else { continue };
-                assert!((e as i64 * 120 - o.4 as i64 * 75).abs() <= 120, "{kind:?} round {round}: forest {e}, open {}", o.4);
+                assert_eq!(o.4 - e, 900, "{kind:?} round {round}: forest {e}, open {}", o.4);
                 compared += 1;
             }
         }

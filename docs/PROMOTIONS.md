@@ -194,21 +194,21 @@ one. Each has an enemy it is wasted on ("Balance and roles" has the measurements
 
 | Primary | Ability | Growth per level |
 |---|---|---|
-| Juggernaut | +20% maximum HP. A single hit deals at most 30 damage to it. | +15% HP, +11% ATK, +7% DEF, +6% MAG, +8% MDEF |
-| Bulwark | Reduces each physical hit by 5 HP, and by 3 HP on allies behind it in its lane. Cannot be displaced. | +6% HP, +8% ATK, +17% DEF, +6% MAG, +9% MDEF |
-| Duelist | +12 evasion against melee attacks. The first melee attack against this unit must pass two accuracy checks. | +6% HP, +12% ATK, +11% DEF, +8% MAG, +8% MDEF, +1 ACC, +1 EVA |
-| Mauler | Drives the first movable enemy hit directly to the back of its lane. | +9% HP, +15% ATK, +9% DEF, +6% MAG, +7% MDEF, +1 CRIT |
-| Harpoonist | Until its first pull, targets movable enemies behind the front row in its reach first. The first direct hit on one pulls it to the front of its lane, and that enemy takes +10% damage until the end of battle. | +7% HP, +9% ATK, +8% DEF, +6% MAG, +9% MDEF, +2 ACC |
-| Abductor | Seeks enemies behind the front row until a hit pulls one to the front of its lane. That hit deals 40% less damage, and the enemy skips its next action. Anti-flank units can intercept a mounted Abductor. | +6% HP, +10% ATK, +8% DEF, +6% MAG, +8% MDEF, +1 ACC, +1 EVA |
-| Witch Hunter | Can reach arcane units in any row and prioritizes them. +50% damage against them. | +7% HP, +13% ATK, +8% DEF, +7% MAG, +17% MDEF, +3 ACC |
-| Pikeman | Intercepts flankers. Prioritizes mounted enemies and deals 30% more damage to them. | +8% HP, +11% ATK, +13% DEF, +7% MAG, +8% MDEF, +1 ACC |
-| Berserker | Each 1% of missing HP grants +2% damage, up to +100%. | +12% HP, +18% ATK, +7% DEF, +6% MAG, +6% MDEF, +1 CRIT |
-| Marksman | +10 critical chance. Ignores the target’s evasion and can hit enemies in any row. | +6% HP, +17% ATK, +7% DEF, +6% MAG, +8% MDEF, +2 ACC, +1 CRIT |
-| Skirmisher | Each enemy it hits loses 35 accuracy until the end of battle. Does not stack. | +8% HP, +14% ATK, +12% DEF, +6% MAG, +8% MDEF, +1 ACC, +2 EVA |
-| Breacher | Ignores physical armour. +40% damage against city guards. In a city assault its melee attacks Cleave, in place of their own pattern. | +8% HP, +16% ATK, +11% DEF, +6% MAG, +7% MDEF, +1 ACC |
-| Reaper | Attacks deal +20% damage to enemies below half HP. Its first kill in a battle gives it another attack, which cannot be a charge. | +7% HP, +13% ATK, +9% DEF, +6% MAG, +7% MDEF, +2 CRIT |
-| Fusillade | One extra attack in the best row. | +7% HP, +12% ATK, +8% DEF, +6% MAG, +8% MDEF, +1 ACC |
-| Physician | Heals are 50% stronger. Restores 10% of own maximum HP after each healing action. | +11% HP, +9% ATK, +13% DEF, +13% MAG, +13% MDEF |
+| Juggernaut | +20% maximum HP. A single hit deals at most 30 damage to it. | +20% HP, +1 ATK, +1 MAG |
+| Bulwark | +5 DEF. Reduces each physical hit on allies behind it in its lane by 3 HP. Cannot be displaced. | +15% HP, +1 ATK, +1 MAG |
+| Duelist | +20 evasion against melee attacks. The first melee attack against this unit must pass two accuracy checks. | +15% HP, +1.5 ATK, +1 MAG, +1 ACC, +1 EVA |
+| Mauler | Drives the first movable enemy hit directly to the back of its lane. | +14% HP, +2 ATK, +1 MAG, +1 CRIT |
+| Harpoonist | Until its first pull, targets movable enemies behind the front row in its reach first. The first direct hit on one pulls it to the front of its lane, and that enemy takes +10% damage until the end of battle. | +12% HP, +1.5 ATK, +1 MAG, +2 ACC |
+| Abductor | Seeks enemies behind the front row until a hit pulls one to the front of its lane. That hit deals 40% less damage, and the enemy skips its next action. Anti-flank units can intercept a mounted Abductor. | +14% HP, +1.5 ATK, +1 MAG, +1 ACC, +1 EVA |
+| Witch Hunter | Can reach arcane units in any row and prioritizes them. +6 MDEF. +10 ATK and MAG against them. | +15% HP, +1.5 ATK, +1 MAG, +3 ACC |
+| Pikeman | Intercepts flankers. Prioritizes mounted enemies with +6 ATK and MAG against them. +2 DEF. | +15% HP, +1.5 ATK, +1 MAG, +1 ACC |
+| Berserker | Each 1% of missing HP grants +2% damage, up to +100%. -3 DEF. | +18% HP, +2.5 ATK, +1 MAG, +1 CRIT |
+| Marksman | +10 critical chance. Ignores the target’s evasion and can hit enemies in any row. | +10% HP, +2.5 ATK, +1 MAG, +2 ACC, +1 CRIT |
+| Skirmisher | Each enemy it hits loses 35 accuracy until the end of battle. Does not stack. | +16% HP, +1.5 ATK, +1 MAG, +1 ACC, +2 EVA |
+| Breacher | Ignores half of the target's DEF. +8 ATK and MAG against city guards. In a city assault its melee attacks Cleave, in place of their own pattern. | +13% HP, +1.5 ATK, +1 MAG, +1 ACC |
+| Reaper | Attacks deal +20% damage to enemies below half HP. Its first kill in a battle gives it another attack, which cannot be a charge. | +11% HP, +2 ATK, +1 MAG, +2 CRIT |
+| Fusillade | One extra attack in the best row. | +12% HP, +1.5 ATK, +1 MAG, +1 ACC |
+| Physician | Heals are 50% stronger. Restores 10% of own maximum HP after each healing action. +4 MDEF. | +18% HP, +1 ATK, +1 MAG |
 
 Which unit combats draw which primaries (`unit_combats` in the data; `Game::training_fits_type`). Among
 disciples, those with a Heal action in one of their rows can draw Physician, and cannot draw Witch
@@ -256,7 +256,7 @@ occupant swaps places in the same action. A fixed defense, an anchored fighter o
 mismatched footprint can block the move. The victim uses its new row for subsequent
 actions. A successful displacement uses that fighter's move for the battle.
 A Bulwark's cover needs it on the field, in front of the ally and in its lane; two Bulwarks cover
-no more than one. Cover is armor: a hit that ignores armor ignores it.
+no more than one. A hit that ignores half of DEF ignores cover.
 
 ### Balance and roles
 
@@ -478,7 +478,8 @@ validation. `ffh-core/src/engagement/training.rs` prepares fighters and contextu
 bonuses. `ffh-battle/src/training.rs` resolves the mechanics for both play and forecasts.
 The game retains its one-round battle structure with multiple passes.
 
-Save format **102** gives trained units of older saves the growth in the table above
+Save format **133** exchanges the growth and stat changes of older saves' careers for the points above
+(`regrow_careers_before_133`). Save format **102** gives trained units of older saves the growth in the table above
 (`regrow_old_archetypes`). A later change to an archetype's `growth` or `stat_changes` needs the same.
 
 Save format **99** records each fighter’s name, sex, primary, race and weapon

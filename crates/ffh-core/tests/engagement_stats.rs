@@ -92,6 +92,14 @@ fn apply(base_x100: i32, modifier: i32) -> i32 {
 }
 
 
+/// An Axeman's attack and defence in a battle under `modifier`: 10% is a point (x100).
+fn axe_a(modifier: i32) -> i32 {
+    3000 + 10 * modifier
+}
+fn axe_dv(modifier: i32) -> i32 {
+    1000 + 10 * modifier
+}
+
 /// A pair's A and Dv (its magic is checked apart).
 fn ad(p: Pair) -> (i32, i32) {
     (p.a, p.dv)
@@ -107,11 +115,11 @@ fn kinds_and_hit_points() {
     let (p0, from) = (w.p0, w.from);
     for (name, expect, hp) in [
         ("UNIT_AXEMAN", ActionKind::Strike, 60),
-        ("UNIT_ARCHER", ActionKind::Shoot, 40),
-        ("UNIT_KNIGHT", ActionKind::Charge, 50),
+        ("UNIT_ARCHER", ActionKind::Shoot, 60),
+        ("UNIT_KNIGHT", ActionKind::Charge, 58),
         ("UNIT_ASSASSIN", ActionKind::Stab, 30),
-        ("UNIT_ADEPT", ActionKind::Spell, 35),
-        ("UNIT_FIRE_ELEMENTAL", ActionKind::Strike, 60),
+        ("UNIT_ADEPT", ActionKind::Spell, 34),
+        ("UNIT_FIRE_ELEMENTAL", ActionKind::Strike, 76),
     ] {
         let u = w.unit(p0, name, from);
         assert_eq!(w.g.unit_engage_kind(u), expect, "{name}");
@@ -144,8 +152,8 @@ fn formation_values_by_unit() {
     // A tier 4 flanker: the flanker's values, one more charge from the front.
     let knight = w.unit(p0, "UNIT_KNIGHT", from);
     assert_eq!(values(&w.g, knight), (6, 15, 10, 0, true));
-    assert_eq!(w.g.unit_engage_rows(knight), [r(Charge, 2), r(Strike, 1), r(Strike, 1)]);
-    assert_eq!(w.g.unit_engage_actions(knight), [r(Charge, 3), r(Strike, 1), r(Strike, 1)]);
+    assert_eq!(w.g.unit_engage_rows(knight), [r(Charge, 1), r(Strike, 1), r(Strike, 1)]);
+    assert_eq!(w.g.unit_engage_actions(knight), [r(Charge, 2), r(Strike, 1), r(Strike, 1)]);
     // An assassin (tier 3): its sheet's evasion, its crit with its free Marksman's (10 + 20), best
     // from the middle, no extra action.
     let assassin = w.unit(p0, "UNIT_ASSASSIN", from);
@@ -163,7 +171,7 @@ fn formation_values_by_unit() {
     // A siege engine's front row stays without an action.
     let catapult = w.unit(p0, "UNIT_CATAPULT", from);
     assert_eq!(values(&w.g, catapult), (1, 0, 10, 2, false));
-    assert_eq!(w.g.unit_engage_actions(catapult), [r(None, 0), r(Bombard, 1), r(Bombard, 2)]);
+    assert_eq!(w.g.unit_engage_actions(catapult), [r(None, 0), r(Bombard, 1), r(Bombard, 1)]);
 }
 
 #[test]
@@ -188,15 +196,15 @@ fn archer_in_a_walled_hill_city_fortified() {
     assert_eq!(plot_defense, d.defines.hills_extra_defense + city_defense);
     let (attack, back) = w.both_ways(axeman, archer);
 
-    // The archer's Dv: 5 x 60% (Archer) under its own terms only (revision 4: the plot's own
+    // The archer's Dv: its sheet's 6 under its own terms only (revision 4: the plot's own
     // defense, the hills and the city's walls, gives Dv nothing): fortification (5 turns x 5), its
     // own city defense (+25) and hills defense (+25).
-    assert_eq!(attack.dv, apply(5 * 60, 25 + 25 + 25));
-    // The axeman's A: 4 x 100% and its city attack (+10).
-    assert_eq!(attack.a, apply(400, 10));
+    assert_eq!(attack.dv, 600 + 750);
+    // The axeman's A: its sheet's 30 and its city attack (+10%: 1 point).
+    assert_eq!(attack.a, axe_a(10));
     // Hitting back: the place bonuses count on both sides (docs/UNIT_STATS.md), so the archer's
-    // A has its fortification, city and hills defense, and the axeman's Dv its city attack.
-    assert_eq!(ad(back), (apply(420, 25 + 25 + 25), apply(400, 10)));
+    // A (its 25 and +30% against melee, 6) has its fortification, city and hills defense, and the axeman's Dv its city attack.
+    assert_eq!(ad(back), (3100 + 750, axe_dv(10)));
 
     // The duel puts all of it on the archer's defence rating (its sheet's DEF 30, ten a strength
     // point: docs/UNIT_STATS.md, "Ratings").
@@ -205,7 +213,7 @@ fn archer_in_a_walled_hill_city_fortified() {
     // The breakdown lists the parts and they sum to the modifier.
     let stat = w.g.engage_stat(archer, Some(axeman), Side::Defender, false, &w.ctx());
     assert_eq!(stat.total_x100, attack.dv);
-    assert_eq!(stat.base_x100, 300); // its sheet's defence, 30
+    assert_eq!(stat.base_x100, 600); // its sheet's defence, 6
     let srcs: Vec<&TermSource> = stat.terms.iter().map(|t| &t.src).collect();
     for src in [TermSource::Fortify, TermSource::UnitCityDefense, TermSource::UnitHillsDefense] {
         assert!(srcs.contains(&&src), "{src:?} in {srcs:?}");
@@ -218,7 +226,7 @@ fn archer_in_a_walled_hill_city_fortified() {
     // Against nobody in particular: the archer's Dv against a hitter not known yet is the same
     // here; the axeman's A against the city plot keeps its city attack.
     assert_eq!(w.g.engage_job_defense(archer, &w.ctx()), attack.dv);
-    assert_eq!(w.g.engage_a_alone(axeman, Side::Attacker, &w.ctx()), apply(400, 10));
+    assert_eq!(w.g.engage_a_alone(axeman, Side::Attacker, &w.ctx()), axe_a(10));
 }
 
 /// A city's defense (its walls, its culture) gives the defenders' Dv nothing (revision 4): a unit
@@ -247,7 +255,7 @@ fn a_city_s_defense_costs_no_places_and_gives_dv_nothing() {
         w.g.cities[city].defense_damage = defense_damage;
         let ctx = w.ctx();
         for hitter in [cannon, axeman] {
-            assert_eq!(w.g.engage_hit(hitter, defender, Side::Attacker, &ctx).dv, 400, "{defense_damage}");
+            assert_eq!(w.g.engage_hit(hitter, defender, Side::Attacker, &ctx).dv, if hitter == axeman { 1000 } else { w.g.engage_job_defense(defender, &ctx) / if w.g.unit_engage_piercing(hitter) { 2 } else { 1 } }, "{defense_damage}");
             let stat = w.g.engage_stat(defender, Some(hitter), Side::Defender, false, &ctx);
             assert!(!stat.terms.iter().any(|t| t.src == TermSource::CityDefense && t.pct != 0), "{:?}", stat.terms);
         }
@@ -266,11 +274,11 @@ fn knight_against_a_formation_axeman() {
     let axeman = w.unit(p1, "UNIT_AXEMAN", to);
     w.promote(axeman, "PROMOTION_FORMATION");
     let (attack, back) = w.both_ways(knight, axeman);
-    // Knight 121 (its sheet: 11 x 110% as a Flanker); the screen axeman 40 with Formation's +10%
-    // defence and +40% against mounted units, on the Dv it shows the knight.
-    assert_eq!(ad(attack), (1210, apply(400, 50)));
-    // Back: the axeman's A with +40% against mounted, the knight's Dv 7 x 80%.
-    assert_eq!(ad(back), (apply(400, 40), 560));
+    // The Knight's 53, less 10 for Formation's resistance to mounted units (50%); the axeman's 10 with Formation's +10% defence and +40% against mounted
+    // units, on the Dv it shows the knight.
+    assert_eq!(ad(attack), (4300, axe_dv(50)));
+    // Back: the axeman's A with +40% against mounted, the knight's Dv.
+    assert_eq!(ad(back), (axe_a(40), 1200));
 }
 
 #[test]
@@ -282,19 +290,18 @@ fn typed_strength_is_scaled_by_the_opponent_resistance() {
     let immune = w.unit(p1, "UNIT_AXEMAN", to);
     w.promote(immune, "PROMOTION_IMMUNE_FIRE");
     let ctx = w.ctx();
-    // A Fire Elemental is 6 + 3 fire (Frontline, 100%): 9 against an axeman, 6 against a
-    // fire-immune one (Q2).
-    assert_eq!(w.g.engage_hit(elemental, plain, Side::Attacker, &ctx).a, 900);
-    assert_eq!(w.g.engage_hit(elemental, immune, Side::Attacker, &ctx).a, 600);
+    // A Fire Elemental's 3 fire strength is 6 points: lost against a fire-immune axeman (Q2).
+    assert_eq!(w.g.engage_hit(elemental, plain, Side::Attacker, &ctx).a, 4000);
+    assert_eq!(w.g.engage_hit(elemental, immune, Side::Attacker, &ctx).a, 3400);
     // Its Dv against them: its fire points scaled by the hitter's resistance.
-    assert_eq!(w.g.engage_hit(plain, elemental, Side::Defender, &ctx).dv, 900);
-    assert_eq!(w.g.engage_hit(immune, elemental, Side::Defender, &ctx).dv, 600);
-    // A promotion's points add to the sheet's (docs/UNIT_STATS.md): an archer's defence 30 and
-    // Bronze Weapons' +10.
+    assert_eq!(w.g.engage_hit(plain, elemental, Side::Defender, &ctx).dv, 1600);
+    assert_eq!(w.g.engage_hit(immune, elemental, Side::Defender, &ctx).dv, 1000);
+    // A promotion's points add to the sheet's (docs/UNIT_STATS.md): an archer's defence 6 and
+    // Bronze Weapons' +10, 2 points.
     let archer = w.unit(p1, "UNIT_ARCHER", to);
     w.promote(archer, "PROMOTION_BRONZE_WEAPONS");
     let axeman = w.unit(p0, "UNIT_AXEMAN", from);
-    assert_eq!(w.g.engage_hit(axeman, archer, Side::Attacker, &ctx).dv, 400);
+    assert_eq!(w.g.engage_hit(axeman, archer, Side::Attacker, &ctx).dv, 800);
 }
 
 #[test]
@@ -311,8 +318,8 @@ fn the_defense_percentage_goes_to_dv_and_the_attack_percentage_to_a() {
         w.promote(attacker, name);
         w.promote(defender, name);
         let (attack, back) = w.both_ways(attacker, defender);
-        assert_eq!(ad(attack), (apply(400, a_pct), apply(400, dv_pct)), "{name}");
-        assert_eq!(ad(back), (apply(400, a_pct), apply(400, dv_pct)), "{name}");
+        assert_eq!(ad(attack), (axe_a(a_pct), axe_dv(dv_pct)), "{name}");
+        assert_eq!(ad(back), (axe_a(a_pct), axe_dv(dv_pct)), "{name}");
         // The duel applies the attack percentage to both.
         assert_eq!(w.g.unit_max_combat_str(defender, Some(to), Some(attacker), None), apply(400, a_pct), "{name}");
     }
@@ -327,15 +334,15 @@ fn homeland_counts_where_the_unit_fights() {
     w.promote(attacker, "PROMOTION_HOMELAND");
     w.promote(defender, "PROMOTION_HOMELAND");
     // Outside their borders: nothing.
-    assert_eq!(ad2(w.both_ways(attacker, defender)), ((400, 400), (400, 400)));
-    // Each in its own borders: +10% on A and Dv.
+    assert_eq!(ad2(w.both_ways(attacker, defender)), ((3000, 1000), (3000, 1000)));
+    // Each in its own borders: +10% (a point) on A and Dv.
     w.g.map.plots[from].owner = Some(p0);
     w.g.map.plots[to].owner = Some(p1);
-    assert_eq!(ad2(w.both_ways(attacker, defender)), ((440, 440), (440, 440)));
+    assert_eq!(ad2(w.both_ways(attacker, defender)), ((3100, 1100), (3100, 1100)));
     // An estimate from an approach plot outside the attacker's borders: no Homeland for it.
     let elsewhere = w.g.map.plot_ids().find(|&p| !w.g.plot_is_water(p) && w.g.map.plots[p].owner.is_none()).unwrap();
     let ctx = HitCtx::new(elsewhere, to);
-    assert_eq!(ad(w.g.engage_hit(attacker, defender, Side::Attacker, &ctx)), (400, 440));
+    assert_eq!(ad(w.g.engage_hit(attacker, defender, Side::Attacker, &ctx)), (3000, 1100));
 }
 
 #[test]
@@ -351,10 +358,10 @@ fn stigmata_follows_the_armageddon_counter() {
     let per = d.promotions[d.t::<PromotionType>("PROMOTION_STIGMATA")].combat_percent_global_counter;
     let pct = w.g.get_global_counter() * per / 100;
     assert!(pct > 0);
-    assert_eq!(ad2(w.both_ways(attacker, defender)), ((apply(400, pct), apply(400, pct)), (apply(400, pct), apply(400, pct))));
+    assert_eq!(ad2(w.both_ways(attacker, defender)), ((axe_a(pct), axe_dv(pct)), (axe_a(pct), axe_dv(pct))));
     // The job strengths have it too (it does not depend on the opponent).
-    assert_eq!(w.g.engage_a_alone(attacker, Side::Attacker, &w.ctx()), apply(400, pct));
-    assert_eq!(w.g.engage_job_defense(defender, &w.ctx()), apply(400, pct));
+    assert_eq!(w.g.engage_a_alone(attacker, Side::Attacker, &w.ctx()), axe_a(pct));
+    assert_eq!(w.g.engage_job_defense(defender, &w.ctx()), axe_dv(pct));
 }
 
 #[test]
@@ -367,15 +374,15 @@ fn an_attack_from_water_costs_a_unless_amphibious() {
     let defender = w.unit(p1, "UNIT_AXEMAN", to);
     let ctx = HitCtx::new(water, to);
     assert_eq!(d.defines.amphib_attack_modifier, -50);
-    assert_eq!(ad(w.g.engage_hit(attacker, defender, Side::Attacker, &ctx)), (apply(400, -50), 400));
+    assert_eq!(ad(w.g.engage_hit(attacker, defender, Side::Attacker, &ctx)), (axe_a(-50), 1000));
     // The defender hitting back has no such term (it does not attack from water).
-    assert_eq!(ad(w.g.engage_hit(defender, attacker, Side::Defender, &ctx)), (400, 400));
+    assert_eq!(ad(w.g.engage_hit(defender, attacker, Side::Defender, &ctx)), (3000, 1000));
     w.promote(attacker, "PROMOTION_AMPHIBIOUS");
-    assert_eq!(w.g.engage_hit(attacker, defender, Side::Attacker, &ctx).a, 400);
+    assert_eq!(w.g.engage_hit(attacker, defender, Side::Attacker, &ctx).a, 3000);
     // An approach not known is by land.
     let unknown = HitCtx { from: None, ..ctx };
     w.g.unit_set_has_promotion(attacker, d.t::<PromotionType>("PROMOTION_AMPHIBIOUS"), false);
-    assert_eq!(w.g.engage_hit(attacker, defender, Side::Attacker, &unknown).a, 400);
+    assert_eq!(w.g.engage_hit(attacker, defender, Side::Attacker, &unknown).a, 3000);
 }
 
 #[test]
@@ -403,7 +410,7 @@ fn a_river_gives_the_defender_no_dv() {
     let team1 = w.g.players[p1].team;
     let plot_defense = w.g.plot_defense_modifier(to, Some(team1), false);
     let terrain_defense = 0; // no axeman terrain or feature defense
-    let expected_dv = apply(400, plot_defense + terrain_defense);
+    let expected_dv = axe_dv(plot_defense + terrain_defense);
     assert_eq!(w.g.engage_hit(attacker, defender, Side::Attacker, &ctx).dv, expected_dv);
     // The duel's defender has the river bonus on top.
     let mut det = Default::default();
@@ -428,12 +435,12 @@ fn the_handicap_keeps_the_duel_ratio_against_barbarians() {
     let ai = w.unit(p0, "UNIT_AXEMAN", from);
     let barb = w.unit(barbarian, "UNIT_AXEMAN", to);
     let (attack, back) = w.both_ways(ai, barb);
-    // The AI hits the barbarian: the barbarian's Dv / 1.25, as its duel strength defending.
-    assert_eq!(ad(attack), (400, apply(400, bonus)));
+    // The AI hits the barbarian: the barbarian's Dv less 2.5, as the handicap cuts its duel strength defending.
+    assert_eq!(ad(attack), (3000, axe_dv(bonus)));
     let duel_ratio = (w.g.unit_max_combat_str(ai, None, Some(barb), None), w.g.unit_max_combat_str(barb, Some(to), Some(ai), None));
-    assert_eq!(duel_ratio, (attack.a, attack.dv));
-    // The barbarian hits back: the AI's Dv x 1.25.
-    assert_eq!(ad(back), (400, apply(400, -bonus)));
+    assert_eq!(duel_ratio, (400, apply(400, bonus)));
+    // The barbarian hits back: the AI's Dv and 2.5.
+    assert_eq!(ad(back), (3000, axe_dv(-bonus)));
     // A barbarian attacking an AI city: the handicap's bonus still; the city's defense and its
     // barbarian defense give Dv nothing (revision 4: defended-plot terms).
     let (fx, fy) = w.g.map.xy(from);
@@ -444,7 +451,7 @@ fn the_handicap_keeps_the_duel_ratio_against_barbarians() {
     let pair = w.g.engage_hit(barb, defender, Side::Attacker, &ctx);
     assert!(w.g.cities.contains(city));
     assert!(w.g.d.defines.city_barbarian_defense_modifier != 0);
-    assert_eq!(pair.dv, apply(400, -bonus));
+    assert_eq!(pair.dv, axe_dv(-bonus));
 }
 
 #[test]
@@ -471,10 +478,10 @@ fn place_bonuses_count_on_both_sides() {
     let (attack, back) = w.both_ways(attacker, defender);
     // The attacker's A: its forest attack; the defender's Dv: its forest defense and its
     // fortification (the forest's own cover is the ground's rules now, not Dv).
-    assert_eq!(ad(attack), (apply(400, attack_bonus), apply(400, defense_bonus + 10)));
+    assert_eq!(ad(attack), (axe_a(attack_bonus), axe_dv(defense_bonus + 10)));
     // The defender hitting back keeps its forest defense and fortification; the attacker being
     // hit keeps its forest attack (not its own fortification: it left its plot to attack).
-    assert_eq!(ad(back), (apply(400, defense_bonus + 10), apply(400, attack_bonus)));
+    assert_eq!(ad(back), (axe_a(defense_bonus + 10), axe_dv(attack_bonus)));
 }
 
 /// Fire II's Fireball and Air II's Maelstrom are their caster's battle spells (the owner's

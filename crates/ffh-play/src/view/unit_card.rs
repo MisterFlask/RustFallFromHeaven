@@ -23,12 +23,12 @@
 //! it on each command of its caster instead (docs/ENGAGEMENTS.md, "Summons").
 //!
 //! `dmg` is the expected HP of one hit against each of the reference defences
-//! ([`CARD_REF_DEFENSES`], on the stat sheet's scale), before the 80-120% roll, a crit, the
+//! ([`CARD_REF_DEFENSES`]), before the 80-120% roll, a crit, the
 //! ground and the pair's percentages: a physical hit from `engage_attack`, a spell from
 //! `engage_magic` times the spell's power (an Evoker's +50% included), no resistance.
 
 use ffh_core::army::hero_promotion;
-use ffh_core::engagement::formation::{self, training, Params};
+use ffh_core::engagement::formation::{self, training};
 use ffh_core::engagement::stats;
 use ffh_core::engagement::{HitCtx, Side};
 use ffh_core::game::Game;
@@ -39,9 +39,9 @@ use ffh_data::*;
 use crate::json::Json;
 use crate::view::battles::{actions_json, kind_name};
 
-/// The reference defences of a card's `dmg` (on the stat sheet's scale: a Warrior's defence is
-/// 20): weak, middling and strong targets. Sent as the data's `card_ref_defenses`.
-pub const CARD_REF_DEFENSES: [i32; 3] = [20, 40, 80];
+/// The reference defences of a card's `dmg` (a soldier's defence is 10): robes
+/// and light troops, soldiers, heavy armor. Sent as the data's `card_ref_defenses`.
+pub const CARD_REF_DEFENSES: [i32; 3] = [5, 10, 15];
 
 /// What the battle sheet is made from: a unit's values, or a fresh unit's of a type.
 #[derive(Clone, Debug)]
@@ -148,7 +148,7 @@ impl Sheet {
         // `unit_change_damage_type_attack`): their points and percentages, summed.
         let mut flat: StatSheet = [0; StatType::NUM];
         let mut pct: StatSheet = [0; StatType::NUM];
-        let mut typed = 0;
+        let mut typed = info.damage_type_attack.iter().sum::<i32>();
         for p in d.promotions.keys().filter(|&p| free[p]) {
             let pi = &d.promotions[p];
             for s in StatType::ALL {
@@ -163,8 +163,7 @@ impl Sheet {
         let actions = rows_with_extra_actions(rows, d.engage_extra_actions(t, hero));
         let spells = if actions.iter().any(|r| r.kind == ActionKind::Spell) { d.engage_battle_spells(t, has, info.religion_type) } else { BattleSpells::default() };
         let innate = stats::innate_spell_of(d, t, has, info.religion_type, &actions);
-        // A and Dv against nobody, standing nowhere: the rating (sheet and typed points) plus the
-        // promotions' points, x10, under the own percentage (`Game::engage_combat_terms` with no
+        // A and Dv against nobody, standing nowhere: the sheet, the promotions' and the typed points (`Game::engage_combat_terms` with no
         // place term).
         // Withdrawal and the combat limit, as a unit has them once made: its type's
         // and its promotions' changes (`unit_withdrawal_probability`,
@@ -172,7 +171,7 @@ impl Sheet {
         let promos = || d.promotions.keys().filter(|&p| free[p]).map(|p| &d.promotions[p]);
         let extra_withdrawal: i32 = promos().map(|p| p.withdrawal_change).sum();
         let limit = promos().map(|p| p.combat_limit).filter(|&v| v != 0).fold(info.combat_limit, i32::min);
-        let rated = |rating: i32, s: StatType| CombatTerms { base: (rating + flat[s.idx()] + typed) * 10, modifier: pct[s.idx()] }.strength();
+        let rated = |s: StatType| CombatTerms { base: stats::battle_base_x100(d, t, s, &flat) + typed * stats::POINT_PER_FLAT, modifier: pct[s.idx()], points: true }.strength();
         Some(Sheet {
             // A role that comes with the type (docs/PROMOTIONS.md, "Fixed roles").
             primary: d.promotions.keys().filter(|&p| info.free_promotions[p]).find_map(|p| match d.promotions[p].training {
@@ -180,8 +179,8 @@ impl Sheet {
                 _ => None,
             }),
             row_order: d.engage_row_order(t),
-            attack: rated(info.attack_rating(), StatType::Attack),
-            defense: rated(info.defense_rating(), StatType::Defense),
+            attack: rated(StatType::Attack),
+            defense: rated(StatType::Defense),
             max_hp: stat(StatType::Hp),
             speed: stat(StatType::Speed),
             actions,
@@ -212,13 +211,9 @@ fn round_hp(centi: i64) -> i64 {
 }
 
 /// The expected hit of `a` against a target of `dv` (both x100), times `power` percent, in
-/// centi-HP (`formation::mean_damage`; 0 when both are 0).
-fn mean(p: &Params, a: i32, dv: i32, power: i32) -> i64 {
-    let (a, dv) = (a.max(0) as i64, dv.max(0) as i64);
-    if a + dv == 0 {
-        return 0;
-    }
-    formation::mean_damage(p.base_damage, a, dv) * power.max(0) as i64 / 100
+/// centi-HP (`formation::mean_damage`).
+fn mean(a: i32, dv: i32, power: i32) -> i64 {
+    formation::mean_damage(a.max(0) as i64, dv.max(0) as i64) * power.max(0) as i64 / 100
 }
 
 /// What one row of the sheet does, as the resolver would.
@@ -241,10 +236,10 @@ fn rows(d: &GameData, s: &Sheet) -> Vec<Row> {
     let mut spell = stats::engage_spell_of(d, s.spells.attack, &p);
     stats::magic_spell(&s.battle_magic, &mut spell);
     let wonder = s.spells.attack.is_some_and(|x| !d.spells[x].battle_wonder.is_empty());
-    let refs = CARD_REF_DEFENSES.map(|r| training::effective_defense(s.primary, r * 10));
+    let refs = CARD_REF_DEFENSES.map(|r| training::effective_defense(s.primary, r * 100));
     let hits = |strength, power| {
-        let bonus = training::direct_bonus(s.primary, s.magic / 10) as i64;
-        refs.map(|dv| round_hp(mean(&p, strength, dv, power) + bonus))
+        let bonus = training::direct_bonus(s.primary, s.magic / 100) as i64;
+        refs.map(|dv| round_hp(mean(strength, dv, power) + bonus))
     };
     (0..ROWS)
         .map(|i| {
@@ -259,7 +254,7 @@ fn rows(d: &GameData, s: &Sheet) -> Vec<Row> {
                 ActionKind::Heal => {
                     row.pattern = single(s.patterns[i]);
                     let pct = s.heal_pct.unwrap_or(p.heal_pct) * training::healing_percent(s.primary) / 100;
-                    row.heal = Some(round_hp(p.base_damage.max(0) as i64 * pct.max(0) as i64));
+                    row.heal = Some(round_hp(p.heal_base.max(0) as i64 * pct.max(0) as i64));
                 }
                 ActionKind::Spell if wonder => {
                     // Each cast rolls its outcome: no pattern, splash or damage of its own.
@@ -437,7 +432,7 @@ pub fn write(d: &GameData, s: &Sheet, j: &mut Json) {
             let power = stats::engage_spell_of(d, Some(x), &p).power;
             j.set("engage_innate_magic", s.innate_magic);
             j.set("engage_innate_calc", Json::Arr(s.innate_calc.iter().map(|l| Json::from(l.as_str())).collect()));
-            j.set("engage_innate_dmg", Json::Arr(CARD_REF_DEFENSES.map(|r| round_hp(mean(&p, s.innate_magic, r * 10, power))).iter().map(|&v| Json::from(v)).collect()));
+            j.set("engage_innate_dmg", Json::Arr(CARD_REF_DEFENSES.map(|r| round_hp(mean(s.innate_magic, r * 100, power))).iter().map(|&v| Json::from(v)).collect()));
         }
     }
 }
@@ -480,10 +475,9 @@ mod tests {
         j.as_obj().unwrap().iter().map(|(k, _)| k.as_str()).collect()
     }
 
-    /// The expected hit of attack `a` (the sheet's scale) against defence `dv`, to the nearest HP.
-    fn hp(a: f64, dv: f64) -> i64 {
-        let base = ffh_data::global().defines.engagement_base_damage as f64;
-        (base * a / (a + dv)).round() as i64
+    /// The expected hit of attack `a` against defence `dv`, in HP.
+    fn hp(a: i64, dv: i32) -> i64 {
+        (a - dv as i64).max(5)
     }
 
     /// A Doviello fighter's sheet has its Pack-Hardened: the build list shows what is built.
@@ -493,10 +487,11 @@ mod tests {
         let t = d.t::<UnitType>("UNIT_BEASTMAN");
         let p = d.t::<PromotionType>("PROMOTION_PACK_HARDENED");
         let (plain, hard) = (battle("UNIT_BEASTMAN"), type_battle_with(d, t, Some(p)).unwrap());
-        let up = |k: &str, s: StatType| assert_eq!(int(&hard, k), int(&plain, k) * i64::from(100 + d.promotions[p].stat_changes[s.idx()].percent) / 100, "{k}");
-        up("engage_max_hp", StatType::Hp);
-        up("engage_attack", StatType::Attack);
-        up("engage_defense", StatType::Defense);
+        let change = |s: StatType| &d.promotions[p].stat_changes[s.idx()];
+        assert_eq!(int(&hard, "engage_max_hp"), int(&plain, "engage_max_hp") * i64::from(100 + change(StatType::Hp).percent) / 100);
+        for (k, s) in [("engage_attack", StatType::Attack), ("engage_defense", StatType::Defense)] {
+            assert_eq!(int(&hard, k), int(&plain, k) + i64::from(stats::change_x100(change(s))), "{k}");
+        }
     }
 
     /// A creature that a spell binds makes its innate cast only when it is not bound.
@@ -552,8 +547,8 @@ mod tests {
         let plain = Sheet::of_unit(&g, mage, at);
         let power = stats::engage_spell_of(d, plain.spells.attack, &params).power;
         let hit = |s: &Sheet, power: i32| {
-            let bonus = training::direct_bonus(s.primary, s.magic / 10) as i64;
-            CARD_REF_DEFENSES.map(|r| round_hp(mean(&params, s.magic, training::effective_defense(s.primary, r * 10), power) + bonus))
+            let bonus = training::direct_bonus(s.primary, s.magic / 100) as i64;
+            CARD_REF_DEFENSES.map(|r| round_hp(mean(s.magic, training::effective_defense(s.primary, r * 100), power) + bonus))
         };
         let before = rows(d, &plain);
         assert_eq!(before[2].kind, ActionKind::Spell);
@@ -584,10 +579,10 @@ mod tests {
         assert_eq!(int(front, "hit"), 90);
         assert_eq!(int(front, "crit"), 10);
         let dmg: Vec<i64> = front.get("dmg").and_then(Json::as_arr).unwrap().iter().filter_map(Json::as_i64).collect();
-        let want: Vec<i64> = CARD_REF_DEFENSES.iter().map(|&r| hp(40.0, r as f64)).collect();
+        let want: Vec<i64> = CARD_REF_DEFENSES.iter().map(|&r| hp(30, r)).collect();
         assert_eq!(dmg, want);
         assert_eq!(keys(front), ["kind", "n", "hit", "crit", "dmg"]);
-        assert_eq!(int(&b, "engage_attack"), 400);
+        assert_eq!(int(&b, "engage_attack"), 3000);
         let kw: Vec<&str> = b.get("engage_keywords").and_then(Json::as_arr).unwrap().iter().filter_map(Json::as_str).collect();
         assert_eq!(kw, ["KEYWORD_STRIKE"]);
         let _ = d;
@@ -646,11 +641,11 @@ mod tests {
         let rear = row(&adept, 2);
         if rear.get("bolt").is_some() {
             assert_eq!(rear.get("pattern").and_then(Json::as_str), Some("Pierce"));
-            let m = int(&adept, "engage_magic") as f64 / 10.0;
+            let m = int(&adept, "engage_magic") / 100;
             let bolt = d.defines.engagement_bolt_percent as f64 / 100.0;
             let dmg: Vec<i64> = rear.get("dmg").and_then(Json::as_arr).unwrap().iter().filter_map(Json::as_i64).collect();
             for (k, &r) in CARD_REF_DEFENSES.iter().enumerate() {
-                assert!((dmg[k] as f64 - hp(m, r as f64) as f64 * bolt).abs() <= 1.0, "{dmg:?}");
+                assert!((dmg[k] as f64 - hp(m, r) as f64 * bolt).abs() <= 1.0, "{dmg:?}");
             }
         }
     }

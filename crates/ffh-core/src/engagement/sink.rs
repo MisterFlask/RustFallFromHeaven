@@ -6,7 +6,7 @@
 //! no state: it reads the game (`&Game`) and values the rules already computed.
 
 use super::engage::{hp_from_damage, Eng, Fought};
-use super::formation::{Event, FighterIdx, Formation, Outcome, Side};
+use super::formation::{mean_damage, Event, FighterIdx, Formation, Outcome, Side};
 use super::report::{AmbushBy, BattleLog, FrozenForecast, Immunities, LogEvent, LogFighter, LogPair, SatOutWhy, Stage, Term};
 use crate::game::Game;
 use crate::ids::*;
@@ -233,18 +233,17 @@ impl Sink {
                 let dv = g.engage_stat(e.units[t], Some(e.units[h]), side_t, false, e.ctx());
                 (extra(a.terms, &self.log.fighters[h].a.terms), extra(dv.terms, &self.log.fighters[t].dv.terms))
             };
-            let base = e.setup.params.base_damage.max(0) as i64 * 100;
             self.log.pairs.push(LogPair {
                 h: h as FighterIdx,
                 t: t as FighterIdx,
                 a_x100: pr.a,
                 dv_x100: pr.dv,
                 // The pair's type percentage (docs/UNIT_ROLES.md) is in both means.
-                mean: (base * pr.a as i64 / (pr.a as i64 + pr.dv as i64) * pr.pct as i64 / 100) as i32,
+                mean: (mean_damage(pr.a as i64, pr.dv as i64) * pr.pct as i64 / 100) as i32,
                 ma_x100: pr.ma,
                 md_x100: pr.md,
                 spell_pct: pr.spell_pct,
-                magic_mean: (base * pr.ma as i64 / (pr.ma as i64 + pr.md as i64) * pr.pct as i64 / 100) as i32,
+                magic_mean: (mean_damage(pr.ma as i64, pr.md as i64) * pr.pct as i64 / 100) as i32,
                 a_extra,
                 dv_extra,
             });

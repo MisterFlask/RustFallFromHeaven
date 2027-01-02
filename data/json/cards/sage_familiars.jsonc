@@ -32,8 +32,9 @@
   "units": [
     {
       "type": "UNIT_FAMILIAR",
+      "battle_stats": {"attack": 19, "defense": 3, "magic": 0, "magic_defense": 15, "attack_growth": 100},
       "stats": {
-        "hp": 20,
+        "hp": 18,
         "attack": 10,
         "defense": 15,
         "magic": 0,

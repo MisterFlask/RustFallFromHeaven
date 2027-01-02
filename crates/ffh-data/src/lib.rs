@@ -99,7 +99,7 @@ macro_rules! game_data {
             /// ([`GameData::battle_summons`] reads only these: a squad's places ask it per unit).
             pub battle_summon_spells: Vec<SpellType>,
             /// Derived at load: the promotions with a battle value the engagement reads per
-            /// fighter or per pair (`damage_vs`, `resist_vs`, `armor`, `armor_piercing`, `pursuit`,
+            /// fighter or per pair (`damage_vs`, `resist_vs`, `armor_piercing`, `pursuit`,
             /// `attack_damage_type`, `first_melee_pattern`, `heal_behind`, `damage_vs_guards`,
             /// `naval_damage_vs`), in id order. Those reads scan this short list instead of every
             /// promotion.
@@ -669,6 +669,9 @@ impl GameData {
             if info.stats.is_none() {
                 warnings.push(format!("{}: a land unit without stats", info.base.type_));
             }
+            if info.stats.is_some_and(|s| s[StatType::Attack.idx()] > 0 || s[StatType::Defense.idx()] > 0) && info.battle_stats[0] == 0 {
+                warnings.push(format!("{}: a unit that fights without battle_stats", info.base.type_));
+            }
             if info.engage_rows.is_none() {
                 warnings.push(format!("{}: a land unit without engage_rows", info.base.type_));
             }
@@ -855,7 +858,6 @@ impl GameData {
     fn is_battle_promotion(p: &PromotionInfo) -> bool {
         p.damage_vs.iter().any(|&v| v != 0)
             || p.resist_vs.iter().any(|&v| v != 0)
-            || p.armor != 0
             || p.armor_piercing
             || p.pursuit
             || p.bodyguard

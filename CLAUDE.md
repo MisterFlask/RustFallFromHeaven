@@ -39,7 +39,7 @@ Several run to hundreds of KB: list a doc's headings, then read the sections for
 | Core architecture & data format | `docs/ARCHITECTURE.md`, `docs/DATA.md` |
 | Porting status, FFH2 divergences & C++/Python conventions | `docs/PORTING.md` |
 | Combat, armies, muster, sieges, naval, raids | `docs/ENGAGEMENTS.md`, `docs/ARMIES.md`, `docs/MUSTER.md`, `docs/SIEGES.md`, `docs/NAVAL.md`, `docs/RAIDS.md`, `docs/COMBAT_INVENTORY.md` (removed systems, kept as records: `docs/TACTICS.md`, `docs/SUPPLY.md`) |
-| Unit design: stats, roles, promotions & careers, early units, perks | `docs/UNIT_STATS.md`, `docs/UNIT_ROLES.md`, `docs/PROMOTIONS.md`, `docs/EARLY_UNITS.md`, `docs/STATS_CONTENT.md`, `docs/ROLLED_PERKS.md` |
+| Unit design: stats, roles, promotions & careers, early units, perks | `docs/UNIT_STATS.md`, `docs/SUBTRACTIVE_COMBAT.md` (damage), `docs/UNIT_ROLES.md`, `docs/PROMOTIONS.md`, `docs/EARLY_UNITS.md`, `docs/STATS_CONTENT.md`, `docs/ROLLED_PERKS.md` |
 | Empire, governors, vassals, trade, works, crusades, cards, barbarians, start, mapgen | `docs/EMPIRE.md`, `docs/GOVERNORS.md`, `docs/VASSALS.md`, `docs/TRADE.md`, `docs/WORKS.md`, `docs/CRUSADE.md`, `docs/CARDS.md`, `docs/BARBARIANS.md`, `docs/START.md`, `docs/MAPGEN.md`, `docs/SCORE.md`, `docs/SPECIALTIES.md`, `docs/RESOURCE_TECHS.md` |
 | Stronghold Wonders, card decks and the Armageddon ending | `docs/CARDS.md`, `docs/STRONGHOLD_WONDERS.md`, `docs/EXILED_CARDS.md`, `docs/DECKS.md`, `docs/DECKS_ROUND8.md`, `docs/ARMAGEDDON_ENDING.md`, `docs/ARMAGEDDON_EVENTS.md` |
 | Entity inventory (every unit, building, spell: rules, play, AI use) | `docs/ENTITIES.md`, `docs/entities/` |

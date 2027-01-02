@@ -69,7 +69,7 @@ impl Game {
                 }
             }
             ships.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
-            out.extend(ships.into_iter().take(max).filter(|&(a, _)| a > 0).map(|(a, unit)| ShoreShip { unit, side, a }));
+            out.extend(ships.into_iter().take(max).filter(|&(a, _)| a > 0).map(|(a, unit)| ShoreShip { unit, side, a: super::stats::attack_of_strength_x100(a) }));
         }
         out
     }

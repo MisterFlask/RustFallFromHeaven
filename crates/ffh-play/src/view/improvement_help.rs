@@ -129,7 +129,7 @@ pub fn effects(d: &GameData, i: ImprovementType) -> String {
     }
     // A great-person card's key (docs/CARDS.md): the Cairn.
     if info.engagement_defense != 0 {
-        lines.push(format!("[ICON_BULLET]In battles on this tile: {:+}% defense for the defender's units", info.engagement_defense));
+        lines.push(format!("[ICON_BULLET]In battles on this tile: {} DEF for the defender's units", ffh_core::engagement::stats::points_change(info.engagement_defense * 10)));
     }
     if let Some(u) = info.spawn_unit_type {
         // This game's bands (docs/BARBARIANS.md): a lair of non-animals spawns a Band; an animal
