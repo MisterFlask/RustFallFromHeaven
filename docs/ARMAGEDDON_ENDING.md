@@ -114,7 +114,7 @@ before Armageddon (`Game::carcosa_raised`, `Game::py_create_refusal`).
 - **Not once Carcosa has risen** (the owner's ruling); not for a vassal, nor for a civilization that wins only the
   demonic way, which gets a lifeboat only by conquest.
 - **Carcosa rises** as the city of the ritual's owner, on the site it would have at 100, with its bridges. Its
-  garrison is 4 Stygian Guards, and 2 more for each corrupted seal after the second (default numbers). It is a lifeboat
+  garrison is 2 Stygian Guards per corrupted seal (a default number). It is a lifeboat
   once Armageddon begins, and anyone can conquer it before or after. It cannot be razed, traded or given.
 - **At 100 it does not rise again.** The Infernals learn the world's techs all the same, and their legion, the
   first three squads and those that follow, comes to their capital: for as long as they live (with no capital, to

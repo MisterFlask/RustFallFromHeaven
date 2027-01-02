@@ -67,9 +67,7 @@ pub const LEGION_DIVISOR: i32 = 10;
 pub const CARCOSA_RITUAL: &str = "PROJECT_RAISING_OF_CARCOSA";
 /// The corrupted seals in the world that ritual needs.
 pub const CORRUPTED_SEALS_NEEDED: usize = 2;
-/// The garrison of a Carcosa raised by the ritual: this many Stygian Guards, and
-/// [`RITUAL_GARRISON_A_SEAL`] more for each corrupted seal beyond [`CORRUPTED_SEALS_NEEDED`].
-pub const RITUAL_GARRISON: usize = 4;
+/// The Stygian Guards that hold the Carcosa the ritual raises, for each corrupted seal.
 pub const RITUAL_GARRISON_A_SEAL: usize = 2;
 /// Carcosa is joined to at most this many landmasses.
 pub const CARCOSA_BRIDGES: usize = 4;
@@ -770,8 +768,7 @@ impl Game {
         }
         let Some((c, water, shown)) = self.carcosa_found(|_| Some(p)) else { return };
         self.armageddon.carcosa_raised = true;
-        let more = self.doom_corrupted().saturating_sub(CORRUPTED_SEALS_NEEDED);
-        self.carcosa_guard(c, self.d.t::<UnitType>("UNIT_STYGIAN_GUARD"), RITUAL_GARRISON + more * RITUAL_GARRISON_A_SEAL);
+        self.carcosa_guard(c, self.d.t::<UnitType>("UNIT_STYGIAN_GUARD"), self.doom_corrupted() * RITUAL_GARRISON_A_SEAL);
         let who = self.player_get_name(p);
         self.carcosa_shown(c, &shown, water, who);
     }
