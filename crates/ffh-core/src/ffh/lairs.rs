@@ -190,6 +190,9 @@ fn ppt_to_ppm(ppt: i128) -> i64 {
 }
 
 const PPT: i128 = 1_000_000_000_000;
+/// The grace period's turns at Normal speed, per level of difficulty: the number of handicaps + 1 -
+/// the game's own (easier games have more).
+const GRACE_TURNS: i32 = 60;
 /// The most grace checks a list builder makes (big bad: 3).
 const MAX_GRACE_CALLS: u32 = 4;
 
@@ -197,9 +200,8 @@ impl Game {
     /// The bound of the grace check: `cf_grace` passes when `rand(bound) + bound` exceeds the
     /// game turn.
     pub fn grace_bound(&self) -> i32 {
-        let grace = 20 * (self.game_speed_type().i() + 1);
         let diff = self.d.handicaps.len() as i32 + 1 - self.handicap.i();
-        grace * diff
+        crate::crusade::speed_turns(self, GRACE_TURNS * diff)
     }
 
     /// How many of the `grace_bound()` values of the grace roll pass the check now.
