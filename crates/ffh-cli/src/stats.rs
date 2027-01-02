@@ -27,9 +27,7 @@ struct Events {
     /// Cities taken by a civ from another civ (a hand-over to a vassal left out).
     captured_civ: i32,
     /// Cities passed to a vassal without a capture (docs/VASSALS.md, sections 4 and 5): a plot
-    /// changing owner to a player whose team is the vassal of the old owner's team (a vassal of
-    /// one's own cities), or to the puppet the old owner was absorbed by
-    /// (`Player::absorbed_by`, a capitulation into a puppet).
+    /// changing owner to a player whose team is the vassal of the old owner's team.
     handed_over: i32,
     /// Cities taken by a civ from the barbarians.
     captured_from_barb: i32,
@@ -174,8 +172,7 @@ pub(crate) enum CityChange {
     Razed { old: PlayerId, razer: Option<PlayerId> },
     /// A new owner by capture (the barbarians' included).
     Captured { old: PlayerId, new: PlayerId },
-    /// A hand-over to a vassal, not a capture: a vassal of one's own cities, or a capitulation
-    /// into a puppet (docs/VASSALS.md, 5.4).
+    /// A hand-over to a vassal, not a capture (docs/VASSALS.md, sections 4 and 5).
     HandedOver,
 }
 
@@ -192,7 +189,7 @@ pub(crate) fn city_changes(g: &Game, before: &BTreeMap<PlotIdx, PlayerId>, now: 
             Some(&new) if new != old => {
                 let vassal = new != barb
                     && old != barb
-                    && (g.teams[g.players[new].team].vassal[g.players[old].team] || g.players[old].absorbed_by == Some(new));
+                    && g.teams[g.players[new].team].vassal[g.players[old].team];
                 out.push(if vassal { CityChange::HandedOver } else { CityChange::Captured { old, new } });
             }
             _ => {}

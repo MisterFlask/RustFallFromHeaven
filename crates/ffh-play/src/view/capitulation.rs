@@ -59,14 +59,13 @@ pub fn refusal(g: &Game, us: TeamId, t: TeamId) -> Option<String> {
 }
 
 /// The question's lines: what the capitulation does.
-fn question(g: &Game, h: PlayerId, t: TeamId) -> Vec<String> {
+fn question(g: &Game, t: TeamId) -> Vec<String> {
     let Some(p) = g.team_leader_player(t) else { return Vec::new() };
-    let mut v = match g.player_capitulation_puppet(p, g.players[h].team) {
-        Some(q) => vec![format!("Their cities pass to {} of the {}, your vassal.", g.player_get_name(q), g.player_get_civilization_short_description(q))],
-        None => vec![format!("The {} become your vassal.", g.player_get_civilization_short_description(p)), crate::command::VASSAL_PERMANENT.to_string()],
-    };
-    v.push("The war ends.".to_string());
-    v
+    vec![
+        format!("The {} become your Tributary: they keep their technologies and pay {}% of their commerce.", g.player_get_civilization_short_description(p), ffh_core::vassals::VASSAL_TRIBUTE_PERCENT),
+        crate::command::VASSAL_PERMANENT.to_string(),
+        "The war ends.".to_string(),
+    ]
 }
 
 /// The view's `hold` of city `c` (docs/VASSALS.md, section 7), for the map's marks: `{team, state,
@@ -141,7 +140,7 @@ pub fn due(g: &Game, h: PlayerId) -> Vec<Due> {
             let city = g.team_capital_hold(t, us)?.city?;
             let civ = g.player_get_civilization_short_description(g.team_leader_player(t)?);
             let text = format!("You hold {}, the capital of the {civ}. They must capitulate if you demand it.", crate::view::city_name(g, city));
-            Some(Due { team: t, city, text, lines: question(g, h, t) })
+            Some(Due { team: t, city, text, lines: question(g, t) })
         })
         .collect()
 }
@@ -156,7 +155,7 @@ pub fn relation(g: &Game, h: PlayerId, t: TeamId) -> Json {
         Json::Null
     } else {
         let why = refusal(g, us, t);
-        crate::jobj! { "enabled" => why.is_none(), "why" => why, "lines" => Json::Arr(question(g, h, t).into_iter().map(Json::from).collect()) }
+        crate::jobj! { "enabled" => why.is_none(), "why" => why, "lines" => Json::Arr(question(g, t).into_iter().map(Json::from).collect()) }
     };
     crate::jobj! { "text" => text, "calc" => Json::Arr(g.team_capitulation_need_calc(t).into_iter().map(Json::from).collect()), "demand" => demand }
 }

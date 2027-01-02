@@ -2289,10 +2289,11 @@ ported; the judgement is here. Only what a human could see is read.
 - **Keep a city, or part with it for good?** (`city_plans.rs`, since 2026-12-28; the owner: a
   vassal is one way among several to pay for an empire, and each way costs what the others would
   have brought.) A plan is a government, a courthouse in each city where one pays for itself, and
-  the cities handed to a vassal. Each is worth what the whole empire makes under it a turn, over
+  the cities handed to a Dominion. Each is worth what the whole empire makes under it a turn, over
   the turns left in the game: the output of the cities kept (production, gold, research, culture),
   less their maintenance as that plan leaves it, the change of government with its anarchy, the
-  courthouses' hammers, and the tribute of the cities handed over. So savings do not add up twice,
+  courthouses' hammers, and the research the cities handed over still bring us as a Dominion's
+  (`dominion_research`; their gold is lost to us). So savings do not add up twice,
   governments and courthouses open now or under research count as gold on its way, and gold is
   priced as strained only in a deficit that outlasts the units (`Finance::structural`). A city new
   to us grows into a typical one of ours over 50 Quick turns; one our bid for a cultural or Altar
@@ -2301,8 +2302,8 @@ ported; the judgement is here. Only what a human could see is read.
     best plan hands over, at least 3, never the capital or Carcosa; almost never, as nearly every
     city makes several times its maintenance.
   - *A conquered city* (`capture_choice`, docs/VASSALS.md section 5): kept unless the best plan
-    does without it; then it goes to the vassal of the old owner's civilization with the most
-    cities, else a new vassal is formed of it. The human's advisor suggests the same. Telemetry
+    does without it; then it goes to the Dominion of the old owner's civilization with the most
+    cities, else a new Dominion is formed of it. The human's advisor suggests the same. Telemetry
     decision `capture_vassal` (`give` / `form`, why `costs_more_than_it_makes`).
   - Until 2026-12-28 two fixed triggers decided: financial trouble, and seven cities or more, both
     under no governed civic (docs/AI_LOG.md, "A vassal is one plan among several").

@@ -193,6 +193,9 @@ pub struct Team {
     /// Not in C++ (`crate::capitulation`): the capital this team had when each of its wars of
     /// conquest began, and how long the enemy has held it. Written there alone.
     pub war_capitals: crate::capitulation::WarCapitals,
+    /// Not in C++ (`crate::dominion`): this vassal team is a Dominion, founded by its master (its
+    /// other vassals are Tributaries). Written by `team_make_dominion` and `team_set_vassal`.
+    pub dominion: crate::dominion::Dominion,
     /// Not in C++ (`crate::vassals`): this vassal team's standing mandate (Economy/Steady/Mobilize).
     pub vassal_mandate: crate::vassals::VassalMandate,
     /// Not in C++ (`crate::vassals`): whether this vassal conducts offensive operations in wars of conquest.
@@ -283,6 +286,7 @@ impl Team {
             casus_belli: IdxVec::from_elem(None, num_teams),
             war_standing: IdxVec::from_elem(crate::casus_belli::WarStanding::None, num_teams),
             war_capitals: Default::default(),
+            dominion: crate::dominion::Dominion::default(),
             vassal_mandate: crate::vassals::VassalMandate::Steady,
             vassal_war_offense: true,
             vassal_raid_offense: false,

@@ -112,13 +112,26 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
-- **A hit deals ATK - DEF** (2027-01-02, the owner's decision; save format 133; docs/SUBTRACTIVE_COMBAT.md).
+- **A hit deals ATK - DEF** (2027-01-02, the owner's decision; save format 134; docs/SUBTRACTIVE_COMBAT.md).
   A hit in a land battle dealt `40 x ATK / (ATK + DEF)`; it deals ATK less DEF now, at least 5, and a spell MAG
   less MDEF. Every land unit has a battle sheet of its own (`battle_stats`), bonuses add points in place of
   multiplying (10% is 1 point, a matchup's 30% is 6 ATK, a charge is +10), and armor is part of DEF. Levels
   give ATK and HP, and an archetype's DEF comes once. A Duelist has 20 more evasion against melee (12 before),
   archers have a melee unit's HP, city guards grow in HP only, and no attack misses more than 75% of the time
   (95% before). Ships' duels are unchanged.
+- **Dominions and Tributaries** (2027-01-02, the owner's design; docs/VASSALS.md section 1, save format
+  133). FFH2's vassals all keep their own technologies. Now a vassal its master founded (of its own
+  cities, of a captured city, or by a card) is a Dominion: it has one tech tree with its master, its
+  research goes into its master's technology, it keeps its gold and pays no tribute. A captured
+  city's Dominion therefore knows its conqueror's technologies, not its old owner's. A vassal that was
+  its own civilization (a capitulation, a vassal agreement, an Oath of Fealty) is a Tributary: its
+  technologies and research stay its own, and it pays the 10% tribute (0% on `Mobilize`). Why: handing
+  cities to a vassal cost their research for good, so it was no way to project power, while a
+  conquered civilization "was already doing its own thing".
+- **A capitulation no longer passes to the master's vassal of that civilization** (2027-01-02, the
+  owner's decision; it did from 2026-11-28). The capitulator becomes a Tributary beside it. Why: no
+  exception in the rules. `Player::absorbed_by` is gone.
+
 - **The Deepening lasts longer on slower speeds** (2027-01-02, the owner's decision). It cools each tile for
   10 to 89 turns at Normal speed, as before, and both ends now scale by the game speed's `growth_percent`:
   6 to 59 turns on Quick, 15 to 133 on Epic, 30 to 267 on Marathon. FFH2 counted by the speed's index, which
@@ -728,7 +741,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   - **a flip** (a culture revolt, a vote's Assign City, a spell, a card's or event's new
     civilization): the full squad, whole;
   - **a hand-over** (a gift, a deal's city, a liberation, a master's transfer to its vassal, a
-    vassal formed of one's own cities, a capitulation into a puppet, a crusade's dissolution or a
+    vassal formed of one's own cities, a crusade's dissolution or a
     loan general's spoils, and the hand-overs at a capture: Give and Form to a vassal, the Gift to
     its liberation player, a crusade's return to its victim or borrower) **(default,
     2026-12-07)**: the old squad as it stood, each guard keeping its damage, with its muster
@@ -1579,15 +1592,10 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 - **A captured city forms a vassal** (the owner's rule, 2026-11-28; docs/VASSALS.md 5.2-5.3): a
   conqueror may pass a captured city at once, intact (no citizen and no capturable building lost,
   no occupation turns; since 2026-12-23 also none that the conqueror's own civilization has no
-  version of), to a new vassal of the old owner's civilization (with the old owner's techs
-  and culture), or give it to an existing vassal of that civilization. Why (the owner): puppet
+  version of), to a new vassal of the old owner's civilization (with the old owner's culture), or
+  give it to an existing Dominion of that civilization. Why (the owner): puppet
   states are thematic. (A first version held the city until the war ended; built and dropped the
   same day.)
-- **A capitulation passes to the puppet** (the owner's decision, 2026-11-28; docs/VASSALS.md 5.4):
-  a civilization that capitulates to a master with a vassal of its civilization does not become a
-  vassal: its cities pass whole to that vassal, with its techs and the land units in its cities,
-  and it is eliminated. `Player::absorbed_by`, save format 74. Why (the owner): "if the old civ
-  capitulates the whole civ ends up with the new vassal instead of the old owner."
 - **A capitulation is forced by holding the capital** (the owner's decision, 2026-12-31;
   docs/VASSALS.md section 7, save format 119): whoever holds the capital an enemy had when their war
   began for 5 turns, plus 1 for each city it still has, may demand its capitulation, which cannot be
@@ -1597,8 +1605,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   capitulation instead of just vague diplomacy modifiers". Only until the Armageddon Counter reaches
   100 (the owner, 2026-12-31): a civilization with a lifeboat ready is not forced out of the ending.
 - **Vassal control, tribute, auto resources, palace mana, and diplomatic bloc** (the owner's
-  decisions, 2026-12-01; docs/VASSALS.md section 6, save format 84). Otherwise a vassal is FFH2's:
-  techs are not shared with its master.
+  decisions, 2026-12-01; docs/VASSALS.md section 6, save format 84). Dominions and Tributaries: the
+  entry at the top.
   - *Always AI, no victory, one diplomatic bloc*: vassals cannot win any victory, are always
     AI-controlled, never push back on mandates, and conduct no independent third-party diplomacy
     (`player_can_contact`, `player_can_trade_item`); open borders cascade across the bloc and the
@@ -1609,7 +1617,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     palace mana via vassals.
   - *Spare resources and spare map-node mana flow automatically* (`vassals_sync_resources`): each
     vassal keeps 1 copy and passes excess non-palace copies to its master automatically.
-  - *Commerce tribute (10% / 0%)*: vassals on `Economy` or `Steady` pay 10% of commerce per turn to
+  - *Commerce tribute (10% / 0%; since 2027-01-02 Tributaries only)*: vassals on `Economy` or `Steady` pay 10% of commerce per turn to
     their master (split at empire level by master's sliders); vassals on `Mobilize` pay 0% so they
     can fund a military buildup.
   - *Mandates, war/raid toggles, waypoints, and city transfer*: masters direct each vassal with

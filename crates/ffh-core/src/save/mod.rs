@@ -351,20 +351,23 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   the Speed of the promotions they hold (`Game::first_strikes_as_speed`).
 /// - 132: the same layout. Magocracy, Republic and Theocracy have new effects: an older save's
 ///   players with one take them (`Game::take_new_governments`).
-/// - 133: the same layout. A hit's damage is attack less defense: an older save's units take the
-///   new growth of their careers (`Game::regrow_careers_before_133`), and its battle reports the
+/// - 133: vassals are Dominions or Tributaries (`Team::dominion`): an older save's vassals founded by
+///   their master become Dominions, with its techs and no others (`Game::found_old_dominions`).
+///   `Player::absorbed_by` is gone.
+/// - 134: the same layout. A hit's damage is attack less defense: an older save's units take the
+///   new growth of their careers (`Game::regrow_careers_before_134`), and its battle reports the
 ///   new scale (`Game::rescale_old_battle_logs`).
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 133;
+pub const FORMAT_VERSION: u32 = 134;
 
-/// The stats [`CAREERS_BEFORE_133`] lists.
-const GROWN_BEFORE_133: [StatType; 5] = [StatType::Hp, StatType::Attack, StatType::Defense, StatType::Magic, StatType::MagicDefense];
+/// The stats [`CAREERS_BEFORE_134`] lists.
+const GROWN_BEFORE_134: [StatType; 5] = [StatType::Hp, StatType::Attack, StatType::Defense, StatType::Magic, StatType::MagicDefense];
 
-/// What each career gave with a level before format 133, in percent, by its rule (a role of its own
+/// What each career gave with a level before format 134, in percent, by its rule (a role of its own
 /// rules by its name).
-const CAREERS_BEFORE_133: [(&str, [i32; 5]); 39] = [
+const CAREERS_BEFORE_134: [(&str, [i32; 5]); 39] = [
     ("JUGGERNAUT", [15, 11, 7, 6, 8]),
     ("BULWARK", [6, 8, 17, 6, 9]),
     ("DUELIST", [6, 12, 11, 8, 8]),
@@ -406,7 +409,7 @@ const CAREERS_BEFORE_133: [(&str, [i32; 5]); 39] = [
     ("MADDENER", [11, 9, 13, 6, 13]),
 ];
 
-/// The points of attack that stand for a hit's percentage of damage before format 133.
+/// The points of attack that stand for a hit's percentage of damage before format 134.
 fn points_of_percent(pct: i32) -> i32 {
     (pct - 100) / 5
 }
@@ -419,12 +422,12 @@ fn rescale_old_rule(rule: &mut crate::engagement::formation::GroundRule) {
     }
 }
 
-fn growth_before_133(info: &PromotionInfo) -> Option<[i32; 5]> {
+fn growth_before_134(info: &PromotionInfo) -> Option<[i32; 5]> {
     let rule = match info.training?.primary()? {
         Archetype::Own => info.base.type_.strip_prefix("PROMOTION_ROLE_")?,
         a => a.key(),
     };
-    CAREERS_BEFORE_133.iter().find(|(name, _)| *name == rule).map(|&(_, growth)| growth)
+    CAREERS_BEFORE_134.iter().find(|(name, _)| *name == rule).map(|&(_, growth)| growth)
 }
 
 /// Why [`Game::load`] rejected a save.
@@ -780,8 +783,8 @@ impl Game {
         if version < 102 {
             g.regrow_old_archetypes();
         }
-        if version < 133 {
-            g.regrow_careers_before_133();
+        if version < 134 {
+            g.regrow_careers_before_134();
             g.rescale_old_battle_logs();
         }
         if version < 103 {
@@ -835,6 +838,9 @@ impl Game {
         }
         if version < 131 {
             g.first_strikes_as_speed(1);
+        }
+        if version < 133 {
+            g.found_old_dominions();
         }
         g.retire_feasting();
         Ok(g)
@@ -1355,17 +1361,17 @@ impl Game {
         }
     }
 
-    /// Before format 133 a career gave more of all five battle stats with each level. (A unit holds
+    /// Before format 134 a career gave more of all five battle stats with each level. (A unit holds
     /// the sums of its promotions' effects: each takes the difference.)
-    fn regrow_careers_before_133(&mut self) {
+    fn regrow_careers_before_134(&mut self) {
         let d = self.d;
         for u in self.units.ids() {
             let Some(p) = self.unit_career(u).primary else { continue };
             let info = &d.promotions[p];
-            let Some(old) = growth_before_133(info) else { continue };
+            let Some(old) = growth_before_134(info) else { continue };
             self.unit_change_stats(u, |unit| {
                 let levels = (unit.level - 1).max(0);
-                for (s, each) in GROWN_BEFORE_133.into_iter().zip(old) {
+                for (s, each) in GROWN_BEFORE_134.into_iter().zip(old) {
                     let i = s.idx();
                     // (What a career gives at once was the same, and no defense.)
                     let at_once = if matches!(s, StatType::Defense | StatType::MagicDefense) { info.stat_changes[i].percent } else { 0 };
@@ -1375,7 +1381,7 @@ impl Game {
         }
     }
 
-    /// Before format 133 a battle stat of 40 was 400 in a battle report, and the ground changed a
+    /// Before format 134 a battle stat of 40 was 400 in a battle report, and the ground changed a
     /// hit's damage, 5% for each point of attack it adds now.
     fn rescale_old_battle_logs(&mut self) {
         for log in self.battle_reports.iter_mut().filter_map(|r| r.log.as_deref_mut()) {
@@ -1393,7 +1399,7 @@ impl Game {
     }
 
     /// A unit stores what its career added to its stats. Before format 102 some archetypes added
-    /// other amounts than in format 132: give each unit the difference, so that losing the career
+    /// other amounts than in format 133: give each unit the difference, so that losing the career
     /// still takes off exactly what it holds.
     fn regrow_old_archetypes(&mut self) {
         use StatType::*;
@@ -1424,7 +1430,7 @@ impl Game {
                     let i = s.idx();
                     let (now, grow) = (info.stat_changes[i], info.growth[i]);
                     let had = at_once + each * levels;
-                    let percent = growth_before_133(info).zip(GROWN_BEFORE_133.iter().position(|&g| g == s)).map_or(0, |(g, k)| g[k]);
+                    let percent = growth_before_134(info).zip(GROWN_BEFORE_134.iter().position(|&g| g == s)).map_or(0, |(g, k)| g[k]);
                     let now_percent = if s == Defense { 0 } else { now.percent };
                     if matches!(s, Evasion | Crit) {
                         unit.stat_flat[i] += now.flat + grow.flat * levels - had;
@@ -3125,13 +3131,13 @@ mod tests {
         assert_eq!(h.cities[c].commerce_rate[CommerceType::COMMERCE_RESEARCH.idx()], rate);
     }
 
-    /// Gives unit `u` the growth of its career it held before format 133 (the reverse of
-    /// [`Game::regrow_careers_before_133`]).
+    /// Gives unit `u` the growth of its career it held before format 134 (the reverse of
+    /// [`Game::regrow_careers_before_134`]).
     fn hold_old_growth(g: &mut Game, u: crate::ids::UnitId) {
         let Some(info) = g.unit_career(u).primary.map(|p| &g.d.promotions[p]) else { return };
-        let Some(old) = growth_before_133(info) else { return };
+        let Some(old) = growth_before_134(info) else { return };
         let levels = g.units[u].level - 1;
-        for (s, each) in GROWN_BEFORE_133.into_iter().zip(old) {
+        for (s, each) in GROWN_BEFORE_134.into_iter().zip(old) {
             let i = s.idx();
             let at_once = if matches!(s, StatType::Defense | StatType::MagicDefense) { info.stat_changes[i].percent } else { 0 };
             g.units[u].stat_pct[i] -= at_once + (info.growth[i].percent - each) * levels;
@@ -3304,7 +3310,7 @@ mod tests {
         let new = (g.units[u].stat_flat, g.units[u].stat_pct);
         let ice = g.units[mage].stat_pct;
         // What a Duelist of level 5 held in format 101: +15 evasion, then 2 a level, and 8% defense.
-        for s in GROWN_BEFORE_133 {
+        for s in GROWN_BEFORE_134 {
             g.units[u].stat_pct[s.idx()] = bare.1[s.idx()];
         }
         hold_old_growth(&mut g, mage);
@@ -3317,7 +3323,7 @@ mod tests {
         assert_eq!((g.units[u].stat_flat, g.units[u].stat_pct), bare);
     }
 
-    /// A career's growth of format 132 becomes today's, and a battle report's numbers the new scale.
+    /// A career's growth of format 133 becomes today's, and a battle report's numbers the new scale.
     #[test]
     fn saves_from_before_attack_less_defense_load() {
         use crate::engagement::formation::GroundRule;
@@ -3334,21 +3340,23 @@ mod tests {
             (u, d.t::<PromotionType>(career), bare)
         });
         let new = units.map(|(u, ..)| (g.units[u].stat_flat, g.units[u].stat_pct));
-        // What four levels of each gave in format 132: HP, attack, defense, magic, magic defense.
+        // What four levels of each gave in format 133: HP, attack, defense, magic, magic defense.
         for ((u, _, bare), old) in units.into_iter().zip([[6, 8, 17, 6, 9], [12, 18, 7, 6, 6], [7, 8, 9, 14, 11]]) {
-            for (s, each) in GROWN_BEFORE_133.into_iter().zip(old) {
+            for (s, each) in GROWN_BEFORE_134.into_iter().zip(old) {
                 g.units[u].stat_pct[s.idx()] = bare.1[s.idx()] + 4 * each;
             }
         }
-        let mut loaded = Game::load(d, &legacy_save(&g, 132)).unwrap();
-        for ((u, career, bare), new) in units.into_iter().zip(new) {
-            assert_eq!((loaded.units[u].stat_flat, loaded.units[u].stat_pct), new);
-            loaded.unit_set_has_promotion(u, career, false);
-            assert_eq!((loaded.units[u].stat_flat, loaded.units[u].stat_pct), bare);
+        for version in [132, 133] {
+            let mut loaded = Game::load(d, &legacy_save(&g, version)).unwrap();
+            for ((u, career, bare), new) in units.into_iter().zip(new.clone()) {
+                assert_eq!((loaded.units[u].stat_flat, loaded.units[u].stat_pct), new);
+                loaded.unit_set_has_promotion(u, career, false);
+                assert_eq!((loaded.units[u].stat_flat, loaded.units[u].stat_pct), bare);
+            }
         }
         // Every career of today's data that grows has its old growth in the table.
         for info in d.promotions.iter().filter(|i| i.training.is_some_and(|t| t.primary().is_some()) && i.growth.iter().any(|c| c.percent != 0)) {
-            assert!(growth_before_133(info).is_some(), "{}", info.base.type_);
+            assert!(growth_before_134(info).is_some(), "{}", info.base.type_);
         }
         assert_eq!([75, 125, 150, 120].map(points_of_percent), [-5, 5, 10, 4]);
         let mut rule = GroundRule::HillsAttacker { attack: 75 };
@@ -3724,5 +3732,34 @@ mod tests {
                 result => panic!("expected the other table's mismatch, got {:?}", result.err()),
             }
         }
+    }
+
+    /// Format 133: an older save's vassals founded by their master become Dominions, with its techs
+    /// and no others; a civilization that became a vassal is a Tributary and keeps its own.
+    #[test]
+    fn an_older_saves_founded_vassals_become_dominions() {
+        let d = ffh_data::global();
+        let mut g = Game::new(d, crate::setup::GameSetup::standard(d, 3, "WORLDSIZE_SMALL", 5));
+        g.game_init();
+        let p: Vec<PlayerId> = g.civ_player_ids().collect();
+        let plots: Vec<_> = g.map.plot_ids().filter(|&q| !g.plot_is_water(q)).collect();
+        for (i, &q) in p.iter().enumerate() {
+            let (x, y) = g.map.xy(plots[plots.len() / 4 * (i + 1)]);
+            g.player_init_city(q, x, y, true, true);
+        }
+        let t: Vec<_> = p.iter().map(|&q| g.players[q].team).collect();
+        g.team_assign_vassal(t[0], t[1], false);
+        g.team_assign_vassal(t[0], t[2], false);
+        g.players[p[1]].parent = Some(p[0]);
+        let mut unknown = d.techs.keys().filter(|&x| d.techs[x].card.is_none() && t.iter().all(|&t| !g.teams[t].has_tech[x])).collect::<Vec<_>>().into_iter();
+        let (ours, theirs) = (unknown.next().unwrap(), unknown.next().unwrap());
+        g.team_set_has_tech(t[0], ours, true, Some(p[0]), false, false);
+        g.team_set_has_tech(t[1], theirs, true, Some(p[1]), false, false);
+        g.team_set_has_tech(t[2], theirs, true, Some(p[2]), false, false);
+        let h = Game::load(d, &legacy_save(&g, 132)).expect("loads");
+        assert!(h.player_is_dominion(p[1]) && !h.player_is_dominion(p[2]));
+        assert!(h.teams[t[1]].has_tech[ours] && !h.teams[t[1]].has_tech[theirs]);
+        assert!(!h.teams[t[0]].has_tech[theirs], "no free tech for the master");
+        assert!(h.teams[t[2]].has_tech[theirs] && !h.teams[t[2]].has_tech[ours]);
     }
 }

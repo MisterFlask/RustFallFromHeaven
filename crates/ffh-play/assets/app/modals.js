@@ -216,7 +216,7 @@ export function showDecision(d, answer) {
         // rules behind a choice (`tip`) are in the tooltip alone.
         { disabled: !o.enabled, tip: optionTip(o), "data-option": i, onclick: () => send(i) },
         d.advisor === i ? h("span.option-head", h("span", o.label), h("span.badge", "advisor's pick")) : h("span", o.label),
-        // Why a disabled option is refused (a captured city's Form a vassal): first, in red; then its effect.
+        // Why a disabled option is refused (a captured city's Form a Dominion): first, in red; then its effect.
         optionNotes(o).map((n) => h(n.warn ? "small.warn.option-reason" : "small", markup(n.text))),
       ),
     ),

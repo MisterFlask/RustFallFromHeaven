@@ -255,6 +255,7 @@ impl Game {
     /// C++ `CvTeam::getResearchCost`.
     pub fn team_get_research_cost(&self, t: TeamId, tech: TechType) -> i32 {
         let d = self.d;
+        let t = self.team_tech_root(t);
 
         let mut cost = d.techs[tech].research_cost;
 
@@ -303,13 +304,15 @@ impl Game {
     /// C++ `CvTeam::getResearchProgress`: 0 for NO_TECH (`tech = None`).
     pub fn team_get_research_progress(&self, t: TeamId, tech: Option<TechType>) -> i32 {
         match tech {
-            Some(tech) => self.teams[t].research_progress[tech],
+            Some(tech) => self.teams[self.team_tech_root(t)].research_progress[tech],
             None => 0,
         }
     }
 
     /// C++ `CvTeam::setResearchProgress` (grants the tech when complete).
     pub fn team_set_research_progress(&mut self, t: TeamId, tech: TechType, value: i32, player: PlayerId) {
+        // (A Dominion's research is its master's: `crate::dominion`.)
+        let (t, player) = (self.team_tech_root(t), self.player_tech_root(player));
         if self.team_get_research_progress(t, Some(tech)) != value {
             self.teams[t].research_progress[tech] = value;
             // FAssert(getResearchProgress(eIndex) >= 0) is disabled in FFH: progress can be
@@ -380,7 +383,23 @@ impl Game {
     /// researching the tech) founds it), corporations, the tech's free great person in the
     /// capital and its free techs (AI: `AI_chooseFreeTech` -> controller; humans:
     /// `player_choose_tech`).
+    ///
+    /// Not in C++ (`crate::dominion`): a Dominion and its master have one tech tree. A tech either
+    /// learns or loses is the master's, and then every Dominion's; a stronghold's Wonder alone is
+    /// its holder's.
     pub fn team_set_has_tech(&mut self, t: TeamId, tech: TechType, value: bool, player: Option<PlayerId>, first: bool, announce: bool) {
+        if self.d.techs[tech].card.is_some() {
+            return self.team_set_own_tech(t, tech, value, player, first, announce);
+        }
+        let root = self.team_tech_root(t);
+        self.team_set_own_tech(root, tech, value, player.map(|p| self.player_tech_root(p)), first, announce);
+        for v in self.team_dominions(root) {
+            self.team_sync_dominion_tech(root, v, tech);
+        }
+    }
+
+    /// [`Self::team_set_has_tech`] for team `t` alone.
+    pub(crate) fn team_set_own_tech(&mut self, t: TeamId, tech: TechType, value: bool, player: Option<PlayerId>, first: bool, announce: bool) {
         let d = self.d;
 
         if self.team_is_has_tech(t, Some(tech)) != value {

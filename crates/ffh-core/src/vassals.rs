@@ -1,13 +1,14 @@
 //! Vassal control, commerce tribute, automatic resource flow, palace mana protection,
 //! diplomatic blob rules, and military readiness (docs/VASSALS.md, section 6).
+//! The two kinds of vassal, Dominions and Tributaries: `crate::dominion`.
 //!
 //! A vassal is permanently AI-controlled with no path to victory and conducts no independent
 //! diplomacy with third parties (the master and its vassals form one diplomatic blob).
 //!
 //! The master directs each vassal with two coarse levers:
-//! - **Mandate** (`VassalMandate`): `Economy` (trim excess field soldiers, 10% commerce tribute),
-//!   `Steady` (normal peacetime force, 10% commerce tribute), or `Mobilize` (build up to a
-//!   wartime field force even during peace, 0% commerce tribute).
+//! - **Mandate** (`VassalMandate`): `Economy` (trim excess field soldiers),
+//!   `Steady` (normal peacetime force), or `Mobilize` (build up to a wartime field force even
+//!   during peace). A Tributary pays 10% commerce tribute, but 0% under `Mobilize`.
 //! - **War / Raid participation & Waypoint**: whether the vassal conducts offensive operations in
 //!   wars of conquest (`vassal_war_offense`, default true) and raids in raid wars
 //!   (`vassal_raid_offense`, default false), plus an optional map waypoint (`Assault`, `Defend`,
@@ -21,19 +22,19 @@ use crate::game::Game;
 use crate::ids::*;
 use ffh_data::*;
 
-/// Commerce tribute percent paid by a vassal that is not on a military buildup (`Economy` or
-/// `Steady`). A vassal on `Mobilize` pays 0%.
+/// Commerce tribute percent paid by a Tributary that is not on a military buildup (`Economy` or
+/// `Steady`). One on `Mobilize` pays 0%; a Dominion pays none (`crate::dominion`).
 pub const VASSAL_TRIBUTE_PERCENT: i32 = 10;
 
 /// A vassal's standing economic/military mandate, set by its master.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
 pub enum VassalMandate {
-    /// Trim excess field soldiers to garrisons and focus economy; pays 10% commerce tribute.
+    /// Trim excess field soldiers to garrisons and focus economy.
     Economy = 0,
-    /// Maintain a normal peacetime standing force; pays 10% commerce tribute.
+    /// Maintain a normal peacetime standing force.
     #[default]
     Steady = 1,
-    /// Build up a wartime field force even during peace; pays 0% commerce tribute.
+    /// Build up a wartime field force even during peace; a Tributary pays no tribute.
     Mobilize = 2,
 }
 
@@ -55,7 +56,7 @@ impl VassalMandate {
         }
     }
 
-    /// Commerce tribute percent paid to the master under this mandate.
+    /// Commerce tribute percent a Tributary pays its master under this mandate.
     pub fn tribute_percent(self) -> i32 {
         match self {
             Self::Economy | Self::Steady => VASSAL_TRIBUTE_PERCENT,
@@ -347,13 +348,13 @@ impl Game {
     // ------------------------------------------------------------------ commerce tribute
 
     /// Commerce tribute percent paid by player `v` to its master (`10` under Economy/Steady, `0`
-    /// under Mobilize or when not a living vassal).
+    /// under Mobilize, for a Dominion, or when not a living vassal).
     pub fn player_vassal_tribute_percent(&self, v: PlayerId) -> i32 {
         if !self.players[v].alive || self.players[v].disable_research > 0 {
             return 0;
         }
         let t = self.players[v].team;
-        if !self.team_is_a_vassal(t) {
+        if !self.team_is_a_vassal(t) || self.player_is_dominion(v) {
             return 0;
         }
         self.teams[t].vassal_mandate.tribute_percent()
@@ -417,7 +418,7 @@ impl Game {
         }
     }
 
-    /// Tooltip calculation lines for vassal `v`'s tribute payment.
+    /// Tooltip calculation lines for Tributary `v`'s tribute payment.
     pub fn player_vassal_single_tribute_calc(&self, v: PlayerId) -> Vec<String> {
         let vt = self.players[v].team;
         let mandate = self.teams[vt].vassal_mandate;
@@ -438,9 +439,9 @@ impl Game {
         }
     }
 
-    /// Tooltip calculation lines for master `m`'s total vassal commerce tribute.
+    /// Tooltip calculation lines for master `m`'s total commerce tribute from its Tributaries.
     pub fn player_vassal_tribute_calc(&self, m: PlayerId) -> Vec<String> {
-        let vassals = self.player_vassals(m);
+        let vassals: Vec<PlayerId> = self.player_vassals(m).into_iter().filter(|&v| !self.player_is_dominion(v)).collect();
         if vassals.is_empty() {
             return Vec::new();
         }

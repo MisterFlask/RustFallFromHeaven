@@ -186,6 +186,10 @@ fn disband(g: &mut Game, p: PlayerId) {
 }
 
 fn research(g: &mut Game, p: PlayerId) {
+    // (A Dominion's research is its master's choice: `ffh_core::dominion`.)
+    if g.player_is_dominion(p) {
+        return;
+    }
     let before = if dlog::on() { g.players[p].research_queue.first().copied() } else { None };
     if crate::finance::escape_research(g, p) { // bankruptcy-guard
         if let Some(t) = g.players[p].research_queue.first().copied().filter(|&t| dlog::on() && Some(t) != before) {

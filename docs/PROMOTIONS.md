@@ -478,8 +478,8 @@ validation. `ffh-core/src/engagement/training.rs` prepares fighters and contextu
 bonuses. `ffh-battle/src/training.rs` resolves the mechanics for both play and forecasts.
 The game retains its one-round battle structure with multiple passes.
 
-Save format **133** exchanges the growth and stat changes of older saves' careers for the points above
-(`regrow_careers_before_133`). Save format **102** gives trained units of older saves the growth in the table above
+Save format **134** exchanges the growth and stat changes of older saves' careers for the points above
+(`regrow_careers_before_134`). Save format **102** gives trained units of older saves the growth in the table above
 (`regrow_old_archetypes`). A later change to an archetype's `growth` or `stat_changes` needs the same.
 
 Save format **99** records each fighter’s name, sex, primary, race and weapon

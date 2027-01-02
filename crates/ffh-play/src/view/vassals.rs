@@ -1,4 +1,4 @@
-//! Forming a vassal of the human's own cities (docs/VASSALS.md, section 4): the `form_vassal`
+//! Forming a Dominion of the human's own cities (docs/VASSALS.md, section 4): the `form_vassal`
 //! query (the picker: the human's cities, the ruler, the effect, the refusal) and the texts the
 //! `form_vassal` command answers with. Rules text, bare (CLAUDE.md, "Rules text and tooltips").
 
@@ -10,40 +10,22 @@ use crate::json::Json;
 use crate::view::{city_name, Viewer};
 
 /// The picker's title and the button's label.
-pub const TITLE: &str = "Form a vassal";
-pub const BUTTON: &str = "Form vassal";
+pub const TITLE: &str = "Form a Dominion";
+pub const BUTTON: &str = "Form Dominion";
 /// What forming does.
-pub const EFFECT: &str = "Effect: these cities and the land units in them pass to a new civilization, except heroes and units that need a state religion or civic it does not have. It is your vassal for the rest of the game.";
+pub const EFFECT: &str = "Effect: these cities and the land units in them pass to a new civilization, except heroes and units that need a state religion or civic it does not have. It is your Dominion for the rest of the game: it shares your technologies, and its research is added to yours. Its gold is its own.";
 
 /// The player-facing reason for refusal `r`.
 pub fn refusal_text(g: &Game, r: FormVassalRefusal) -> String {
     match r {
         FormVassalRefusal::Off => "Vassals are switched off in this game.".to_string(),
-        FormVassalRefusal::AVassal => "A vassal cannot form a vassal.".to_string(),
+        FormVassalRefusal::AVassal => "A vassal cannot form a Dominion.".to_string(),
         FormVassalRefusal::TooFew => format!("Needs at least {} cities.", g.d.defines.vassal_min_cities),
         FormVassalRefusal::NoCapital => "Needs a capital.".to_string(),
         FormVassalRefusal::Capital => "The capital cannot be given.".to_string(),
         FormVassalRefusal::Carcosa => "Carcosa cannot be given away.".to_string(),
         FormVassalRefusal::Lifeboat => ffh_core::armageddon::LIFEBOAT_BY_CONQUEST.to_string(),
         FormVassalRefusal::NoLeader => "No leader is free to rule it.".to_string(),
-    }
-}
-
-/// The capitulation item's text (docs/VASSALS.md, 5.4) when `capitulator`'s capitulation to
-/// `master`'s team would pass it whole to a puppet of its civilization, as `viewer` reads it: the
-/// master's side `Capitulation: their cities pass to Sabathiel of the Bannor, your vassal.`, the
-/// capitulator `Capitulation: your cities pass to Sabathiel of the Bannor. Your game ends.`;
-/// `None` when it would make a vassal as before (or `viewer` is neither).
-pub fn capitulation_text(g: &Game, capitulator: PlayerId, master: PlayerId, viewer: PlayerId) -> Option<String> {
-    let mt = g.players[master].team;
-    let puppet = g.player_capitulation_puppet(capitulator, mt)?;
-    let (name, civ) = (g.player_get_name(puppet), g.player_get_civilization_short_description(puppet));
-    if g.players[viewer].team == mt {
-        Some(format!("Capitulation: their cities pass to {name} of the {civ}, your vassal."))
-    } else if viewer == capitulator {
-        Some(format!("Capitulation: your cities pass to {name} of the {civ}. Your game ends."))
-    } else {
-        None
     }
 }
 
@@ -65,7 +47,7 @@ pub fn check_cities(g: &Game, h: PlayerId, cities: &[CityId]) -> Result<(), Stri
 
 /// The confirmation's question for `n` cities.
 pub fn confirm_text(n: usize) -> String {
-    format!("Form a vassal of {n} cities? This cannot be undone.")
+    format!("Form a Dominion of {n} cities? This cannot be undone.")
 }
 
 /// `form_vassal {cities}`: the picker for the human, with `cities` chosen. `cities`: each of the
@@ -172,8 +154,8 @@ fn waypoint_json(g: &Game, wp: ffh_core::vassals::VassalWaypoint) -> Json {
 }
 
 /// `vassals`: the Vassals screen (docs/VASSALS.md, section 6): bloc summary, one card per living
-/// vassal (mandate, military readiness and economic weight, war/raid offense toggles, waypoint,
-/// commerce tribute, flowing spare resources/mana), transferable cities, and visible waypoint
+/// vassal (Dominion or Tributary, mandate, military readiness and economic weight, war/raid offense toggles, waypoint,
+/// a Dominion's research or a Tributary's tribute, flowing spare resources/mana), transferable cities, and visible waypoint
 /// targets.
 pub fn vassals(v: &Viewer) -> Json {
     use ffh_core::army::ArmyDomain;
@@ -219,7 +201,9 @@ pub fn vassals(v: &Viewer) -> Json {
             VassalReadiness::Overweight => overweight += 1,
         }
         let sent_x100 = g.player_vassal_tribute_total_sent_x100(vp);
-        let research = g.player_get_current_research(vp).map(|t| d.text.name(&d.techs[t].base.description).to_string());
+        let dominion = g.player_is_dominion(vp);
+        // (What a Dominion researches is the human's own choice, shown elsewhere.)
+        let research = if dominion { None } else { g.player_get_current_research(vp).map(|t| d.text.name(&d.techs[t].base.description).to_string()) };
         cards.push(crate::jobj! {
             "id" => vp,
             "team" => vt,
@@ -227,9 +211,13 @@ pub fn vassals(v: &Viewer) -> Json {
             "leader" => Json::opt_idx(g.player_get_leader_type(vp)),
             "civ" => Json::opt_idx(g.player_get_civilization_type(vp)),
             "cities" => g.players[vp].cities.len() as i32,
+            "dominion" => dominion,
+            "kind" => if dominion { "Dominion" } else { "Tributary" },
+            "dominion_research" => g.player_dominion_research(vp, None),
+            "dominion_research_calc" => if dominion { Json::from(g.player_dominion_research_calc(vp)) } else { Json::Null },
             "mandate" => mandate as u8 as i32,
             "mandate_name" => mandate.name(),
-            "tribute_percent" => mandate.tribute_percent(),
+            "tribute_percent" => g.player_vassal_tribute_percent(vp),
             "tribute_x100" => sent_x100,
             "tribute_text" => format_x100(sent_x100),
             "tribute_calc" => g.player_vassal_single_tribute_calc(vp),
@@ -252,6 +240,7 @@ pub fn vassals(v: &Viewer) -> Json {
         });
     }
 
+    let dominions = g.player_vassals(h).into_iter().filter(|&q| g.player_is_dominion(q)).count() as i32;
     let total_tribute = g.player_vassal_tribute_total_received_x100(h);
     let tribute_gold = g.player_vassal_tribute_in_x100(h, CommerceType::COMMERCE_GOLD);
     let tribute_research = g.player_vassal_tribute_in_x100(h, CommerceType::COMMERCE_RESEARCH);
@@ -325,6 +314,8 @@ pub fn vassals(v: &Viewer) -> Json {
     crate::jobj! {
         "summary" => crate::jobj! {
             "count" => cards.len() as i32,
+            "dominions" => dominions,
+            "dominion_research" => g.player_dominions_research(h, None),
             "total_field_soldiers" => total_field_soldiers,
             "ready" => ready,
             "unready" => unready,
@@ -377,7 +368,7 @@ mod tests {
             texts,
             [
                 "Vassals are switched off in this game.",
-                "A vassal cannot form a vassal.",
+                "A vassal cannot form a Dominion.",
                 "Needs at least 3 cities.",
                 "Needs a capital.",
                 "The capital cannot be given.",
@@ -386,6 +377,6 @@ mod tests {
                 "No leader is free to rule it.",
             ]
         );
-        assert_eq!(confirm_text(3), "Form a vassal of 3 cities? This cannot be undone.");
+        assert_eq!(confirm_text(3), "Form a Dominion of 3 cities? This cannot be undone.");
     }
 }

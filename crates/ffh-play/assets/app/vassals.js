@@ -2,7 +2,7 @@
 // - `openVassals`: the Vassals screen (F8): bloc summary, bloc-wide quick switches, per-vassal
 //   cards (mandate, military readiness & economic weight, conquest/raid offense toggles, map
 //   waypoint, commerce tribute, flowing spare resources/mana, city transfer).
-// - `openFormVassal`: forming a vassal of your own cities (reached from Cities F1 and Vassals F8).
+// - `openFormVassal`: forming a Dominion of your own cities (reached from Cities F1 and Vassals F8).
 // The client does no arithmetic and writes no rules text of its own beyond the server's readouts.
 
 import * as api from "./api.js";
@@ -20,12 +20,17 @@ addHelp({
   title: "Vassals",
   body: () => [
     h("p", "Vassals are permanent AI subjects with no path to victory. Other civilizations treat you and your vassals as one diplomatic bloc: war, peace, raid wars, and open borders are negotiated through you alone."),
+    h(
+      "ul",
+      h("li", "Dominion: a civilization you founded from your own or captured cities. You share one technology tree, and its research is added to yours. Its gold is its own."),
+      h("li", "Tributary: a civilization that capitulated or became your vassal. It keeps its own technologies and research, and pays 10% of its commerce."),
+    ),
     h("h4", "Mandates"),
     h(
       "ul",
-      h("li", "Economy (10% tribute): trims excess field soldiers to garrisons, focuses on economy, and sends 10% of commerce per turn."),
-      h("li", "Steady (10% tribute): maintains a normal peacetime standing force and sends 10% of commerce per turn."),
-      h("li", "Mobilize (0% tribute): builds up a wartime field force even during peace, stops peacetime disbanding, and keeps all commerce."),
+      h("li", "Economy: trims excess field soldiers to garrisons and focuses on economy."),
+      h("li", "Steady: maintains a normal peacetime standing force."),
+      h("li", "Mobilize: builds up a wartime field force even during peace and stops peacetime disbanding. A Tributary pays no tribute."),
     ),
     h("h4", "War, raids, and waypoints"),
     h(
@@ -44,10 +49,14 @@ addHelp({
 });
 
 const MANDATES = [
-  { id: 0, label: "Economy", sub: "10% tribute", tip: "Trim excess field soldiers to garrisons and send 10% of commerce per turn." },
-  { id: 1, label: "Steady", sub: "10% tribute", tip: "Maintain a peacetime standing force and send 10% of commerce per turn." },
-  { id: 2, label: "Mobilize", sub: "0% tribute", tip: "Build up a wartime field force even at peace; 0% commerce tribute." },
+  { id: 0, label: "Economy", tribute: "10%", tip: "Trim excess field soldiers to garrisons and focus on economy." },
+  { id: 1, label: "Steady", tribute: "10%", tip: "Maintain a peacetime standing force." },
+  { id: 2, label: "Mobilize", tribute: "0%", tip: "Build up a wartime field force even at peace." },
 ];
+
+/** A mandate button's label and tip; its tribute is a Tributary's alone. */
+const mandateLabel = (md, tributary) => (tributary ? `${md.label} (${md.tribute})` : md.label);
+const mandateTip = (md, tributary) => (tributary ? `${md.tip} Tribute: ${md.tribute} of commerce.` : md.tip);
 
 /** Builds the `<select>` options for assigning a vassal waypoint. */
 function waypointSelect(targets, current, onPick) {
@@ -115,7 +124,7 @@ export async function openVassals({ centerOn } = {}) {
     const s = r.summary;
     const buttons = [];
     if (r.can_form) {
-      buttons.push({ label: "Form a vassal…", onClick: () => openFormVassal().then(() => !m.closed && load()) });
+      buttons.push({ label: "Form a Dominion…", onClick: () => openFormVassal().then(() => !m.closed && load()) });
     }
     buttons.push({ label: "Close", value: null });
     m.setButtons(buttons);
@@ -123,7 +132,7 @@ export async function openVassals({ centerOn } = {}) {
     if (!r.vassals.length) {
       m.setBody(
         h("p", "You have no vassals."),
-        h("p.dim", "Form a vassal from 3 or more of your cities, puppet a conquered city, or accept a rival's vassalage or capitulation."),
+        h("p.dim", "Form a Dominion from 3 or more of your cities or from a captured city. A rival that capitulates becomes a Tributary."),
       );
       return;
     }
@@ -136,20 +145,27 @@ export async function openVassals({ centerOn } = {}) {
       .filter(Boolean)
       .join(", ");
 
-    const tributeNode = withCalc(
+    const tributaries = s.count - s.dominions;
+    const kinds = [
+      s.dominions ? `${s.dominions} Dominion${s.dominions === 1 ? "" : "s"}` : null,
+      tributaries ? `${tributaries} Tributar${tributaries === 1 ? "y" : "ies"}` : null,
+    ].filter(Boolean).join(", ");
+    const researchNode = s.dominions ? h("span.vassal-tribute-total", `Dominion research: +${s.dominion_research} per turn`) : null;
+    const tributeNode = tributaries ? withCalc(
       h(
         "span.vassal-tribute-total",
         `Tribute: +${s.tribute_commerce_text} commerce per turn`,
         s.tribute_commerce_x100 > 0 ? h("span.dim", ` (+${s.tribute_research_text} research, +${s.tribute_gold_text} gold)`) : null,
       ),
       s.tribute_calc,
-    );
+    ) : null;
 
     const summary = h(
       "div.vassals-summary",
       h(
         "div.vassals-summary-stats",
-        h("span", h("b", `${s.count} vassal${s.count === 1 ? "" : "s"}`), ` · ${s.total_field_soldiers} field soldiers`, readinessCounts ? ` (${readinessCounts})` : ""),
+        h("span", h("b", kinds), ` · ${s.total_field_soldiers} field soldiers`, readinessCounts ? ` (${readinessCounts})` : ""),
+        researchNode,
         tributeNode,
       ),
       h("div.vassals-summary-bonuses", h("span.dim", "Auto-flowing resources & mana: "), resourceChips(s.resources_received, "No spare resources flowing")),
@@ -161,10 +177,10 @@ export async function openVassals({ centerOn } = {}) {
             "button.small",
             {
               "data-bulk-mandate": md.id,
-              title: `Set every vassal to ${md.label} (${md.sub})`,
+              title: `Set every vassal to ${md.label}`,
               onclick: () => act({ c: "vassal_mandate", mandate: md.id }),
             },
-            `${md.label} (${md.sub.split(" ")[0]})`,
+            mandateLabel(md, tributaries > 0),
           ),
         ),
         h("span.dim.bulk-sep", "Waypoint:"),
@@ -184,10 +200,10 @@ export async function openVassals({ centerOn } = {}) {
           {
             "data-vassal-mandate": `${v.id}:${md.id}`,
             "aria-pressed": String(v.mandate === md.id),
-            title: md.tip,
+            title: mandateTip(md, !v.dominion),
             onclick: () => act({ c: "vassal_mandate", vassal: v.id, mandate: md.id }),
           },
-          `${md.label} (${md.sub.split(" ")[0]})`,
+          mandateLabel(md, !v.dominion),
         ),
       );
       const wpShow =
@@ -242,7 +258,7 @@ export async function openVassals({ centerOn } = {}) {
             leaderPortrait(v.leader, { size: PORTRAIT.medium }),
             h(
               "div",
-              h("div.vassal-title", h("b", v.name), h("span.dim", ` · ${dname("CivilizationType", v.civ)} · ${v.cities} cit${v.cities === 1 ? "y" : "ies"}`)),
+              h("div.vassal-title", h("b", v.name), h("span.dim", ` · ${v.kind} · ${dname("CivilizationType", v.civ)} · ${v.cities} cit${v.cities === 1 ? "y" : "ies"}`)),
               h("div.vassal-status-line", mil.status_line),
               v.research ? h("div.dim.small", `Researching: ${v.research}`) : null,
             ),
@@ -288,7 +304,10 @@ export async function openVassals({ centerOn } = {}) {
         ),
         h(
           "div.vassal-foot",
-          withCalc(
+          v.dominion ? withCalc(
+            h("span.vassal-tribute", `Research: +${v.dominion_research} per turn`),
+            v.dominion_research_calc,
+          ) : withCalc(
             h("span.vassal-tribute", v.tribute_percent > 0 ? `Tribute: +${v.tribute_text} commerce per turn (${v.tribute_percent}%)` : "Tribute: 0 (Mobilize)"),
             v.tribute_calc,
           ),
@@ -305,10 +324,10 @@ export async function openVassals({ centerOn } = {}) {
   return m.done;
 }
 
-/** The Form a vassal picker; resolves when it closes. */
+/** The Form a Dominion picker; resolves when it closes. */
 export async function openFormVassal() {
   const chosen = new Set();
-  const m = openModal({ title: "Form a vassal", body: [h("p.dim", "…")], tag: "form-vassal", buttons: [{ label: "Close", value: null }] });
+  const m = openModal({ title: "Form a Dominion", body: [h("p.dim", "…")], tag: "form-vassal", buttons: [{ label: "Close", value: null }] });
   const load = async () => {
     let r;
     try {
@@ -351,9 +370,9 @@ export async function openFormVassal() {
   return m.done;
 }
 
-/** Asks before forming (it cannot be undone), then forms the vassal and closes the picker. */
+/** Asks before forming (it cannot be undone), then forms the Dominion and closes the picker. */
 async function confirmForm(r, cities, m) {
-  const yes = await ask("Form a vassal", r.confirm, [
+  const yes = await ask("Form a Dominion", r.confirm, [
     { label: r.button, value: true, primary: true, careful: true },
     { label: "Cancel", value: null },
   ], { tag: "form-vassal-confirm" });

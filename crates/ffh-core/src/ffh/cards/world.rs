@@ -466,7 +466,7 @@ pub fn world_techs(g: &Game) -> Vec<TechType> {
 /// `b.techs`. It founds its cities (the first its capital) with their buildings and takes over the
 /// released cities, its state religion in every one; its units stand in their cities (or in its
 /// camp), its hero in the capital (or the camp). It has met its founder and its parent. As a
-/// vassal it is the founder's (ordinary vassal rules: it joins its master's wars); where vassals
+/// vassal it is the founder's Dominion (docs/VASSALS.md: it joins its master's wars); where vassals
 /// cannot be (No Vassal States, or the founder a vassal itself) it signs open borders and a
 /// defensive pact with the founder instead, a deal like any other. No other war or peace is forced (docs/DECKS.md, principle 27): its
 /// leanings are its attitude modifiers.
@@ -549,6 +549,7 @@ pub fn birth(g: &mut Game, b: &Birth) -> PlayerId {
         let ft = g.players[founder].team;
         if !g.is_option(GameOptionType::GAMEOPTION_NO_VASSAL_STATES) && !g.team_is_a_vassal(ft) {
             g.team_assign_vassal(ft, nt, false);
+            g.team_make_dominion(ft, nt);
         } else {
             // Open borders and a defensive pact, each held by its own standing deal (`data` 1, as
             // `CvDeal::startTeamTrade` records an agreement), so that the ordinary rules end them:

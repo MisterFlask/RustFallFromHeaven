@@ -1,6 +1,6 @@
 # Battle damage: ATK - DEF
 
-Status: in force since 2027-01-02 (the owner's decision; save format 133). It replaced
+Status: in force since 2027-01-02 (the owner's decision; save format 134). It replaced
 `40 x ATK / (ATK + DEF)`. The sheets are `battle_stats` in `data/json/units.jsonc`.
 
 ## The rule

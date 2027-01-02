@@ -92,6 +92,18 @@ impl Persist for crate::player::CapitalsClaimed {
     }
 }
 
+/// Whether a vassal is a Dominion, added by format 133 (`Game::found_old_dominions`).
+impl Persist for crate::dominion::Dominion {
+    fn write(&self, w: &mut Writer) {
+        if !w.before(133) {
+            self.0.write(w);
+        }
+    }
+    fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
+        Ok(Self(if r.before(133) { false } else { Persist::read(r)? }))
+    }
+}
+
 /// The Sidar's mist and Shades due, added by format 122: none in older saves.
 impl Persist for crate::sidar::SidarState {
     fn write(&self, w: &mut Writer) {
@@ -1066,7 +1078,7 @@ persist_struct!(Player {
     tributes, armies, army_count, muster_levy_percent, muster_pool,
     governor_priorities, once_spells, card_traits, alignment_attitude, inspired, inspired_window, inspired_before,
     world_ritual_completions, world_ritual_refunds, world_spell_casts, tithe_target,
-    world_ritual_pending, recovering, fallen, absorbed_by, vassal_bonus_to, vassal_bonus_sent,
+    world_ritual_pending, recovering, fallen, [before 133: Option<PlayerId>] vassal_bonus_to, vassal_bonus_sent,
     capitals_claimed, sidar,
 });
 
@@ -1087,7 +1099,7 @@ persist_struct!(Team {
     ai_war_plan_state_counter, ai_at_war_counter, ai_at_peace_counter, ai_has_met_counter,
     ai_open_borders_counter, ai_defensive_pact_counter, ai_share_war_counter, ai_war_success,
     ai_enemy_peacetime_trade_value, ai_enemy_peacetime_grant_value, ai_war_plan, truce_until, raid_war, raid_quiet,
-    casus_belli, war_standing, war_capitals, vassal_mandate, vassal_war_offense, vassal_raid_offense, vassal_waypoint,
+    casus_belli, war_standing, war_capitals, dominion, vassal_mandate, vassal_war_offense, vassal_raid_offense, vassal_waypoint,
 });
 
 persist_struct!(Plot {

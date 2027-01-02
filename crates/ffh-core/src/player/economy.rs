@@ -764,7 +764,7 @@ impl Game {
             }
         } else {
             // OnFocus: the research popup is cancelled while research is set or the game is over.
-            if self.player_get_current_research(p).is_some() || self.game_state == GameStateType::GAMESTATE_OVER {
+            if self.player_get_current_research(p).is_some() || self.player_is_dominion(p) || self.game_state == GameStateType::GAMESTATE_OVER {
                 return;
             }
 
@@ -798,14 +798,16 @@ impl Game {
     /// unique feature's and Inspiration's bonuses, each multiplying the whole.
     pub fn player_research_modifier_parts(&self, p: PlayerId, tech: TechType) -> ResearchModifierParts {
         let d = self.d;
+        let p = self.player_tech_root(p);
         let team = self.players[p].team;
 
         let mut known_count = 0;
         let mut possible_known_count = 0;
 
         for t in self.civ_team_ids() {
-            // (Not a crusade's Host: it is no civilization, and it knows no technology.)
-            if self.team_is_alive(t) && !self.team_is_crusade_host(t) {
+            // (Not a crusade's Host: it is no civilization, and it knows no technology. Nor a
+            // Dominion, whose techs are its master's.)
+            if self.team_is_alive(t) && !self.team_is_crusade_host(t) && self.team_tech_root(t) == t {
                 if self.teams[team].has_met[t] && self.team_is_has_tech(t, Some(tech)) {
                     known_count += 1;
                 }
@@ -853,8 +855,14 @@ impl Game {
             / 100
     }
 
-    /// C++ `CvPlayer::calculateResearchRate(eTech = NO_TECH)`.
+    /// C++ `CvPlayer::calculateResearchRate(eTech = NO_TECH)`, and not in C++ what the player's
+    /// Dominions add (`crate::dominion`).
     pub fn player_calculate_research_rate(&self, p: PlayerId, tech: Option<TechType>) -> i32 {
+        self.player_dominions_research(p, tech) + self.player_calculate_own_research_rate(p, tech)
+    }
+
+    /// [`Self::player_calculate_research_rate`] without the Dominions' part.
+    fn player_calculate_own_research_rate(&self, p: PlayerId, tech: Option<TechType>) -> i32 {
         if self.player_is_commerce_flexible(p, CommerceType::COMMERCE_RESEARCH) {
             self.player_calculate_base_net_research(p, tech)
         } else {
@@ -883,6 +891,8 @@ impl Game {
     /// check that fails; `None` when it can.
     pub fn player_ever_research_refusal(&self, p: PlayerId, tech: TechType) -> Option<EverResearchRefusal> {
         let d = self.d;
+        // (A Dominion's tree is its master's.)
+        let p = self.player_tech_root(p);
 
         if d.techs[tech].disable {
             return Some(EverResearchRefusal::Disabled);
@@ -918,6 +928,7 @@ impl Game {
         // FFH2); FFH2's CvGameUtils returns False anyway (= no override).
 
         let d = self.d;
+        let p = self.player_tech_root(p);
 
         if !self.player_is_research(p) {
             return false;
@@ -958,9 +969,9 @@ impl Game {
         true
     }
 
-    /// C++ `CvPlayer::getCurrentResearch` (head of the research queue).
+    /// C++ `CvPlayer::getCurrentResearch` (head of the research queue; a Dominion's is its master's).
     pub fn player_get_current_research(&self, p: PlayerId) -> Option<TechType> {
-        self.players[p].research_queue.first().copied()
+        self.players[self.player_tech_root(p)].research_queue.first().copied()
     }
 
     /// C++ `CvPlayer::isCurrentResearchRepeat`.
@@ -996,6 +1007,7 @@ impl Game {
 
     /// C++ `CvPlayer::getResearchTurnsLeftTimes100(eTech, bOverflow)` (MAX_INT if no research).
     pub fn player_get_research_turns_left_times100(&self, p: PlayerId, tech: TechType, overflow: bool) -> i32 {
+        let p = self.player_tech_root(p);
         let team = self.players[p].team;
 
         let mut research_rate = 0;
@@ -1092,6 +1104,11 @@ impl Game {
         let d = self.d;
         let team = self.players[p].team;
 
+        // (A Dominion has no queue of its own: `crate::dominion`.)
+        if self.player_is_dominion(p) {
+            return false;
+        }
+
         if self.team_is_has_tech(team, Some(tech)) || self.players[p].researching_tech[tech] {
             // We have this tech, no reason to add this to the pre-reqs
             return true;
@@ -1176,7 +1193,8 @@ impl Game {
     pub fn player_do_research(&mut self, p: PlayerId) {
         // Python doResearch(ePlayer): FFH2's CvGameUtils returns False, so the C++ default runs.
 
-        if self.player_is_research(p) {
+        // (A Dominion's research is part of its master's rate: `player_dominions_research`.)
+        if self.player_is_research(p) && !self.player_is_dominion(p) {
             let mut force_research_choice = false;
 
             if self.player_get_current_research(p).is_none() {

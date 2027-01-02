@@ -976,38 +976,34 @@ role marked proposed or overruled, the six roles as buttons with its own lit, th
 Granary, Market"), its empire
 orders with their turns (an empire order with a ✕) and what the governor builds.
 **Vassals** (`F8`, docs/VASSALS.md, sections 4 and 6): the Vassals screen shows your bloc summary
-(vassal count, total field soldiers, `Ready`/`Unready`/`Overweight` counts, total commerce tribute
-with its calculation tooltip, and auto-flowing spare resources & map-node mana), bloc-wide quick
+(Dominions and Tributaries, total field soldiers, `Ready`/`Unready`/`Overweight` counts, the
+Dominions' research, the Tributaries' tribute with its calculation tooltip, and auto-flowing spare resources & map-node mana), bloc-wide quick
 switches (set every vassal's mandate or waypoint at once), and a card per vassal: readiness badge
-with calculation tooltip, 1-line status, current research, Mandate (`Economy` 10%, `Steady` 10%,
-`Mobilize` 0%), Orders (`Conquest: Fight / Hold home`, `Raids: Active / Hold home`), Waypoint
-(`Home defense`, `Assault`, `Defend`, `Support`, `Raid` with `Show`/`Clear`), commerce tribute,
+with calculation tooltip, 1-line status, `Dominion` or `Tributary`, a Tributary's current
+research, Mandate (`Economy`, `Steady`, `Mobilize`; for a Tributary with its tribute: 10%, 10%, 0%), Orders (`Conquest: Fight / Hold home`, `Raids: Active / Hold home`), Waypoint
+(`Home defense`, `Assault`, `Defend`, `Support`, `Raid` with `Show`/`Clear`), a Dominion's research or a Tributary's tribute,
 flowing resources/mana chips, and `Give city…` (passes a city intact, any but the capital and Carcosa). When you have
 vassals, selecting any city tile on the map also shows `Vassals waypoint` quick-pin buttons
-(`Defend`, `Assault`, `Raid`). Finances (`F2`) breaks out `from vassal tribute` in the income
+(`Defend`, `Assault`, `Raid`). Finances (`F2`) breaks out `from Tributaries` in the income
 table, and Foreign Affairs (`F4`) marks rival vassals as `vassal of <Master>` / `via <Master>`.
-Both the Cities list (`F1`) and Vassals (`F8`) have `Form a vassal…`, which opens a picker of
+Both the Cities list (`F1`) and Vassals (`F8`) have `Form a Dominion…`, which opens a picker of
 your cities, a checkbox each (the capital disabled: `The capital cannot be given.`; Carcosa: `Carcosa cannot be given away.`), with
 `Cities chosen: 2. Needs at least 3.` (or `Cities chosen: 3.`), the ruler the new civilization
-would have (`Ruler: <leader>, <civilization>.`), the effect, and `Form vassal`, disabled with the
+would have (`Ruler: <leader>, <civilization>.`), the effect, and `Form Dominion`, disabled with the
 rule's first failing reason in red above it (the `form_vassal` query, asked again at each tick).
-It asks `Form a vassal of 3 cities? This cannot be undone.` before sending `form_vassal`.
+It asks `Form a Dominion of 3 cities? This cannot be undone.` before sending `form_vassal`.
 Screenshots: `docs/shots/vassals/`.
 **Captured cities** (docs/VASSALS.md, section 5): taking a city asks `Captured city` before
 anything is lost: `Keep` (its losses under it: `Lost: 1 population. May be lost: Library (kept
 25%). Occupation: 5 turns.`), `Raze` (`The city is destroyed.`), `Return it to <player>`, `Form a
-Bannor vassal` (`Nothing is lost. Passes now to a new Bannor vassal of yours.`; disabled, its
+Bannor Dominion` (`Nothing is lost. Passes now to a new Bannor Dominion of yours.`; disabled, its
 reason first in red, when refused: `No leader of the Bannor is free to rule it.`, `A vassal
-cannot form a vassal.`, or `Carcosa cannot be given away.`) or, with a vassal of yours of that civilization already, `Give to <leader>
-of the <civilization>` (`Nothing is lost. Passes to this vassal now.`). Formed, the city is the new
-vassal's at once: `Vallus passes to Sabathiel of the Bannor, your new vassal.` in the messages,
-with its jump to the city. A civilization's capitulation to you, when you have a vassal of its
-civilization, says so on the trade screen and in its offer (`Capitulation: their cities pass to
-Sabathiel of the Bannor, your vassal.`; asked of you: `Capitulation: your cities pass to Sabathiel
-of the Bannor. Your game ends.`); agreed, its cities pass to that vassal and it is gone (`The Bannor
-capitulate: their cities pass to Sabathiel of the Bannor, your vassal.`). Screenshots:
+cannot form a Dominion.`, or `Carcosa cannot be given away.`) or, with a Dominion of yours of that civilization already, `Give to <leader>
+of the <civilization>` (`Nothing is lost. Passes to this Dominion now.`). Formed, the city is the new
+Dominion's at once: `Vallus passes to Sabathiel of the Bannor, your new Dominion.` in the messages,
+with its jump to the city. A civilization that capitulates to you becomes your Tributary. Screenshots:
 `docs/shots/capture-vassal/` (`tools/capture-vassal-shots.mjs`; stages `capture-vassal`,
-`capture-vassal-give`, `capture-vassal-noleader`, `capture-vassal-carcosa`, `capitulate-puppet`).
+`capture-vassal-give`, `capture-vassal-noleader`, `capture-vassal-carcosa`).
 **Finances** (`F2`, or click the
 commerce split in the top bar): each commerce's share with `−`/`+` by Civ4's step (only the ones
 you may change; gold takes the rest), and the gold per turn by its parts, as in the gold's tooltip.
@@ -1832,7 +1828,7 @@ cargo build --release
   - other civilizations: `trade` (a civilization met at peace, Currency known and 100 gold each, so
     the trade tables hold gold), `diplomacy` (an AI leader's first contact and war declaration,
     shown as leader moments on load), `breakaway`, `vassals`, `vassals-control`, `capture-vassal`,
-    `capture-vassal-give`, `capture-vassal-noleader`, `capture-vassal-carcosa`, `capitulate-puppet`, `capital-held`, `capital-due`, `election`, `crusade`;
+    `capture-vassal-give`, `capture-vassal-noleader`, `capture-vassal-carcosa`, `capital-held`, `capital-due`, `election`, `crusade`;
   - the empire: `automate`, `workers`, `governors`, `governors-mixed`, `muster`, `muster-civic`,
     `outpost`, `specialties`, `specialties-details`, `wonder-resources`, `stronghold`, `stronghold-building`,
     `corrupt`, `tithe`, `mana`, `inspiration`, `trade-ready`, `trade-routes`, `trade-closed`,

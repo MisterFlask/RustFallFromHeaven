@@ -49,12 +49,12 @@ A sentence marked *Note* is Claude's reading of a rule or of its consequence, no
 | Vassals | at least three cities for a vassal made of own cities | built 2026-11-28 | 7 |
 | Vassals | vassal agreements and capitulation open at Code of Laws (Feudalism, retired since) | built 2026-11-28 | 7.2 |
 | Vassals | a separate team, or a member of the master's team | open | 7.5 |
-| Vassals | mandates (Economy/Steady 10% tribute, Mobilize 0%), war/raid toggles, waypoints, readiness, auto spare resources/mana, non-tradeable palace mana, diplomatic bloc | built 2026-12-01 | 7.6 |
+| Vassals | Dominions (one tech tree, their research is yours) and Tributaries (10% tribute, 0% on Mobilize), mandates, war/raid toggles, waypoints, readiness, auto spare resources/mana, non-tradeable palace mana, diplomatic bloc | built 2026-12-01 | 7.6 |
 | Wars | a "war" is a war of conquest; a raid is a limited war of at most 2 squads, without war weariness | built 2026-11-29 | 8 |
 | Wars | war weariness in full only for a war of conquest declared without a casus belli; being raided gives one | built 2026-11-29 | 8.5 |
 | Wars | defensive pacts answer only an attacker without a casus belli, and a war no longer ends them | built 2026-11-29 | 8.5 |
 | Captures | a captured city is taken, or forms a vassal of its old owner's civilization at once (none is held) | built 2026-11-29 | 9 |
-| Captures | a civilization that capitulates passes whole to the master's vassal of its civilization (a puppet state) | built 2026-11-29 | 9 |
+| Captures | a captured city forms or joins a Dominion of its old owner's civilization (a puppet state) | built 2026-11-29 | 9 |
 | Captures | the choice is made at once at capture, before the city's losses | built 2026-11-28 | 9.1 |
 | Captures | any number of cities may go to such a vassal; for later captures the player chooses | built 2026-11-29 | 9 |
 | Aristocracy | soldier support and shared training | built 2026-12-19 | 4.1 |
@@ -319,7 +319,10 @@ section 10 (no tech trading).
   raid-war cap, vassals never initiate wars/raids or escalate on their own).
 - **Palace mana** is non-tradeable and never flows from vassals; **spare resources and spare
   non-palace mana** flow automatically from each vassal to its master (vassal keeps 1 copy).
-- **Commerce tribute**: 10% of vassal commerce per turn under `Economy` or `Steady`, 0% under
+- **Dominions and Tributaries** (2027-01-02; docs/VASSALS.md, section 1): a vassal its master founded
+  shares the master's tech tree and adds its research to the master's; a vassal that was its own
+  civilization keeps its technologies and pays tribute.
+- **Commerce tribute** (Tributaries): 10% of their commerce per turn under `Economy` or `Steady`, 0% under
   `Mobilize` (added at empire level to the master, split by sliders).
 - **Coarse control and military visibility**: `Economy`/`Steady`/`Mobilize` mandates (no pushback),
   per-vassal `Conquest` and `Raid` offense toggles, map waypoints (`Assault`, `Defend`, `Support`,
@@ -502,29 +505,24 @@ thematic." docs/VASSALS.md, section 5, has the rules as built.
   civilization the conqueror already has.
 - **Form a vassal.** The city passes at once, intact, to a new vassal under a free leader of
   that civilization. One city is enough. No city is held waiting for a war's end.
-- **A capitulation goes to the puppet.** A civilization that capitulates to a master with a
-  vassal of its civilization does not become a vassal: all its cities pass to that vassal and it
-  is eliminated.
+- **A capitulation makes a Tributary** (2027-01-02), beside any Dominion of that civilization. Until
+  then the capitulator's cities passed whole to the master's vassal of its civilization and it was
+  eliminated.
 
 Built on defaults the owner has not confirmed, each marked **(default)** in docs/VASSALS.md,
 section 5:
 
-- **One puppet per civilization.** Form is offered only when the conqueror has no vassal of that
+- **One puppet per civilization.** Form is offered only when the conqueror has no Dominion of that
   civilization; with one, the option is Give.
-- **The new vassal** has the old owner's technologies; the old owner's culture in the city and on
+- **The new Dominion** has the conqueror's technologies (until 2027-01-02, the old owner's); the old owner's culture in the city and on
   its land becomes the vassal's. The conqueror's units stay the conqueror's. It is at war with
   its old owner from the start, as any vassal joins its master's wars.
 - **No leader free:** Form is shown refused. A conqueror that is itself a vassal forms none.
-- **The puppet** is any vassal of that civilization, formed at a capture or not; the largest
-  when there are several. It also gets the technologies the capitulating civilization has and
-  it lacks, and that civilization's land units standing in its cities; its other units are lost.
-- **A human may capitulate into a puppet** and is told first: `Capitulation: your cities pass to
-  Sabathiel of the Bannor. Your game ends.`
 - **The AI** forms a vassal or gives when the empire makes more without the city, whatever
   government it runs (since 2026-12-28; before, in financial trouble or with many cities, and not
-  under a governed civic). It does not weigh the puppet when it capitulates or accepts.
+  under a governed civic).
 
-Its games (64 seeds, 300 turns): 53 games play out exactly as before any of this was built, and
+Its games as first built (64 seeds, 300 turns): 53 games play out exactly as before any of this was built, and
 the 11 that differ are the ones where a rule fired. The AI formed 11 vassals at a capture (6 for
 financial trouble, 5 for its many cities) and gave 4 cities to a vassal it had. Ten of the 11
 were alive at turn 300, all still vassals, with 34 cities; one lost a city to conquest within 50
@@ -621,7 +619,7 @@ Kept: the minor leaders; the perk traits in the data.
 6. The raid war (8) was built on defaults: open only where one should change. Among them, the
    victim's escalation costs nothing beyond a declared war's memory, and the orders that ask to
    declare war are a bombardment beside those onto a city.
-7. Forming a vassal at a capture and the puppet's capitulation (9) were built on defaults: open
+7. Forming a Dominion at a capture (9) was built on defaults: open
    only where one should change. A vassal of another civilization is not offered.
 8. The research discount for technologies known civilizations hold (10): still in the rules, up to
    10%.

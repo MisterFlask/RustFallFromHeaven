@@ -52,11 +52,11 @@ fn text<'a>(j: &'a Json, k: &str) -> Option<&'a str> {
 fn the_picker_tells_the_limit_the_ruler_and_the_effect() {
     let (s, cities) = realm(21);
     let j = picker(&s, &cities[1..3]);
-    assert_eq!(text(&j, "title"), Some("Form a vassal"));
+    assert_eq!(text(&j, "title"), Some("Form a Dominion"));
     assert_eq!(text(&j, "chosen_line"), Some("Cities chosen: 2. Needs at least 3."));
     assert_eq!(text(&j, "refusal"), Some("Needs at least 3 cities."));
-    assert_eq!(text(&j, "effect"), Some("Effect: these cities and the land units in them pass to a new civilization, except heroes and units that need a state religion or civic it does not have. It is your vassal for the rest of the game."));
-    assert_eq!(text(&j, "button"), Some("Form vassal"));
+    assert_eq!(text(&j, "effect"), Some("Effect: these cities and the land units in them pass to a new civilization, except heroes and units that need a state religion or civic it does not have. It is your Dominion for the rest of the game: it shares your technologies, and its research is added to yours. Its gold is its own."));
+    assert_eq!(text(&j, "button"), Some("Form Dominion"));
     let ruler = text(&j, "ruler").expect("a ruler is free");
     assert!(ruler.starts_with("Ruler: ") && ruler.ends_with('.') && ruler.contains(", "), "{ruler}");
     // Every city of the human's, the capital disabled with its reason, the chosen ones marked.
@@ -69,7 +69,7 @@ fn the_picker_tells_the_limit_the_ruler_and_the_effect() {
     let j = picker(&s, &cities[1..4]);
     assert_eq!(text(&j, "chosen_line"), Some("Cities chosen: 3."));
     assert_eq!(j.get("refusal"), Some(&Json::Null));
-    assert_eq!(text(&j, "confirm"), Some("Form a vassal of 3 cities? This cannot be undone."));
+    assert_eq!(text(&j, "confirm"), Some("Form a Dominion of 3 cities? This cannot be undone."));
     let j = picker(&s, &cities[0..3]);
     assert_eq!(text(&j, "refusal"), Some("The capital cannot be given."));
     // The picker previews; it draws nothing.

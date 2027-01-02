@@ -69,6 +69,19 @@ fn vassals_query_and_commands_drive_mandates_offense_waypoints_tribute_and_trans
     s.g.players[v].commerce_rate[CommerceType::COMMERCE_GOLD.idx()] = 2000;
     s.g.players[v].commerce_rate[CommerceType::COMMERCE_RESEARCH.idx()] = 3000;
 
+    // A Dominion (docs/VASSALS.md, section 1): its research is the human's, and it pays nothing.
+    let q = s.query(&Query::Vassals).unwrap();
+    let adds = s.g.player_dominion_research(v, None);
+    assert!(adds >= 30);
+    let of = |j: &Json, k: &str| j.get(k).cloned();
+    let card = q.get("vassals").unwrap().as_arr().unwrap()[0].clone();
+    assert_eq!((of(&card, "kind"), of(&card, "tribute_percent")), (Some(Json::from("Dominion")), Some(Json::Int(0))));
+    assert_eq!(of(&card, "dominion_research"), Some(Json::Int(adds as i64)));
+    assert_eq!(of(q.get("summary").unwrap(), "dominion_research"), Some(Json::Int(adds as i64)));
+    assert_eq!(of(q.get("summary").unwrap(), "tribute_commerce_x100"), Some(Json::Int(0)));
+
+    // The same as a Tributary pays.
+    s.g.teams[vt].dominion.0 = false;
     // Query::Vassals returns summary + one card with tribute and readiness.
     let q = s.query(&Query::Vassals).unwrap();
     let summary = q.get("summary").unwrap();
