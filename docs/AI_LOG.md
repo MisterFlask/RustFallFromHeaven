@@ -21,6 +21,27 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## Five Cultural Values (2027-01-02, kept)
+
+With the rules (docs/PORTING.md, "Five Cultural Values with a use each"). New in the AI: Liberty's free Bard counts
+its Great Person points too, Pacifism's points count at each city's whole modifier under the civic, Consumption counts
+the luxuries each city has, and a luxury is worth its gold in a trade while it runs. Social Order's cheaper cities and
+Theocracy's earlier technology needed nothing.
+
+Eight whole games before and after (the same seeds, 56 empires; share of turns, then of turns after turn 200):
+Pacifism 4% to 25% (0% to 6%), Consumption 12% to 18% (28% to 28%), Liberty 9% to 11% (36% to 42%), Scholarship 9%
+to 6% (24% to 10%), Nationhood 24% to 14%, Social Order 0% in both. Theocracy went from 14 empires, the first on turn
+164, to 33, the first on turn 96.
+
+Scholarship doubled its research and was run less, so the civics were forced from saves at turn 220 (40 turns, the
+last 15 compared). Ten runs that gave up Liberty for another civic made 13% less production and commerce (2 to 23%)
+with the same research, and Scholarship in place of the pick had 66% less culture: the preference for Liberty is right.
+The Scholarship, Consumption and Liberty of one empire were otherwise within the noise of each other.
+
+Social Order is valued as it is: in 11 saved empires of the Order its cheaper cities were worth 1 to 34 gold a
+turn, where Consumption's luxuries paid about 27 to 45, and few of their cities were short of happiness, the rest of what it gives.
+It was the best legal choice in one of them, on turn 160.
+
 ## Dominions: what a city handed over still brings (2027-01-02, kept)
 
 With the rule (docs/PORTING.md, "Dominions and Tributaries"). `city_plans` priced a city handed to a vassal at 10% of
