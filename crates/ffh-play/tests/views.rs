@@ -1056,6 +1056,15 @@ fn achievements_follow_the_game_until_a_testing_aid_is_used() {
     assert_eq!(p[at("barbarians_25")].as_i64(), Some(25), "at most the goal");
     assert_eq!((p[at("win_conquest")].as_i64(), p[at("win_time")].as_i64()), (Some(1), Some(0)));
     assert_eq!(p[at("hero_lost")].as_i64(), Some(1));
+    // A vassal it founded (a Dominion) is no Tributary.
+    let other = s.g.player_ids().find(|&q| q != h && s.g.is_civ_player_slot(q) && s.g.players[q].alive).unwrap();
+    let vassal = s.g.players[other].team;
+    s.g.teams[vassal].vassal[team] = true;
+    for (dominion, have) in [(true, 0), (false, 1)] {
+        s.g.teams[vassal].dominion.0 = dominion;
+        assert_eq!(progress(&s).unwrap()[at("vassal")].as_i64(), Some(have), "dominion {dominion}");
+    }
+    s.g.teams[vassal].vassal[team] = false;
     // Averting Armageddon counts for the Elohim alone.
     s.g.victory = Some(s.g.d.t::<VictoryType>("VICTORY_AVERTED"));
     for (civ, have) in [("CIVILIZATION_BANNOR", 0), ("CIVILIZATION_ELOHIM", 1)] {

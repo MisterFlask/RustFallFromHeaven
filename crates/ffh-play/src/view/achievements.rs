@@ -73,7 +73,7 @@ const LIST: &[Achievement] = &[
     a("city_size_15", EMPIRE, "Vampire Snack", "Grow a city to size 15.", "", 15, Count(|g, h| own_cities(g, h).map(|c| g.cities[c].population).max().unwrap_or(0))),
     a("routes_3", EMPIRE, "Most of the Caravans", "Run 3 trade routes whose caravans have arrived.", "We don't talk about the other caravans.", 3, Count(|g, h| g.routes.iter().filter(|(_, r)| r.owner == h && r.arrived).count() as i32)),
     a("wonder", EMPIRE, "Mind the Scaffolding", "Own a world wonder.", "Dedicated to the workers, several of whom are load-bearing.", 1, Count(wonders)),
-    a("vassal", EMPIRE, "Under New Management", "Have a tributary.", "They keep the old flag for, you know, special occasions.", 1, Count(|g, h| g.player_vassals(h).len() as i32)),
+    a("vassal", EMPIRE, "Under New Management", "Have a Tributary.", "They keep the old flag for, you know, special occasions.", 1, Is(|g, h| g.player_vassals(h).into_iter().any(|v| !g.player_is_dominion(v)))),
     a("new_city_lost", EMPIRE, "We Hardly Knew Ye", "Lose a city within 10 turns of founding it.", "", 1, Is(|g, _| g.is_has_trophy("TROPHY_FEAT_NEW_CITY_LOST"))),
 
     a("capture_city", WAR, "Lightly Used City", "Take a city in battle.", "", 1, Battle(|_, _, r, s| took_city(r, s))),
