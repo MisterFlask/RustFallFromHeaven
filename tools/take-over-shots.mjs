@@ -115,7 +115,7 @@ async function main() {
       await page.hover(order);
       await page.waitForSelector(TIP, { timeout: 30000 });
       await sleep(700);
-      await crop(page, [".tooltip .reminder", TIP], "corrupt-seal.png");
+      await crop(page, [".tip-side", TIP], "corrupt-seal.png");
       await page.click(order);
       await offer(page, "offer-seal.png");
       await page.locator('.modal.decision [data-option="0"]').click();
@@ -128,7 +128,7 @@ async function main() {
       await page.hover(".my-traits");
       await page.waitForSelector(TIP, { timeout: 30000 });
       await sleep(700);
-      await crop(page, [".my-traits", TIP], "corrupted-trait.png");
+      await crop(page, [".my-traits", ".tip-side", TIP], "corrupted-trait.png");
     }), onStage(browser, bin, saves, "prophecy", async (page, st) => {
       await page.evaluate((id) => window.ffh.units.select([id], { center: true }), st.champion);
       const order = '#unit-panel button.action[data-kind="doom"][data-type="cleanse"]';
@@ -143,7 +143,7 @@ async function main() {
       await page.hover(".my-traits");
       await page.waitForSelector(TIP, { timeout: 30000 });
       await sleep(700);
-      await crop(page, [".my-traits", TIP], "prophecy-trait.png");
+      await crop(page, [".my-traits", ".tip-side", TIP], "prophecy-trait.png");
     }), onStage(browser, bin, saves, "offer-contract", async (page, st) => {
       await page.evaluate(async (c) => void (await import("/app/city.js")).openCity(c), st.city);
       await sleep(2500);
