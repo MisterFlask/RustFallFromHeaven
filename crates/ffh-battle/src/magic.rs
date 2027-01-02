@@ -440,17 +440,20 @@ impl<'a> Run<'a> {
         100 * a2 * (a + dv) / (a * (a2 + dv2)).max(1)
     }
 
-    /// A hit of `h` on `t` of `kind` landed (`dmg` its damage before the target's HP caps it):
-    /// a spell's hit on an illusion takes all its HP; a Spellbreaker's hit dispels its target.
-    pub(super) fn magic_landed(&mut self, h: usize, t: usize, kind: ActionKind, dmg: i32) -> i32 {
-        let f = self.f;
-        if f.fighters[h].magic.dispel && !self.s.mx.dispelled[t] {
-            self.dispel(t);
-        }
-        if kind == ActionKind::Spell && f.fighters[t].magic.illusion {
+    /// A hit on `t` of `kind` landed (`dmg` its damage before the target's HP caps it):
+    /// a spell's hit on an illusion takes all its HP.
+    pub(super) fn magic_landed(&self, t: usize, kind: ActionKind, dmg: i32) -> i32 {
+        if kind == ActionKind::Spell && self.f.fighters[t].magic.illusion {
             return self.s.hp[t];
         }
         dmg
+    }
+
+    /// A Spellbreaker's hit (`h`) dispels the fighter it lands on.
+    pub(super) fn magic_dispel_hit(&mut self, h: usize, t: usize) {
+        if self.f.fighters[h].magic.dispel && !self.s.mx.dispelled[t] {
+            self.dispel(t);
+        }
     }
 
     /// Dispels `t`: its charms end, and its dispellable promotions' speed goes.

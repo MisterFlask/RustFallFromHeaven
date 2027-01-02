@@ -14,7 +14,7 @@
 //! pass 0 (`{kind: "Afraid", actor: the Fear unit, target}` for a unit that sat out,
 //! `{kind: "DefStrike", actor, target, hits: [{target, dmg, miss}]}` for a defensive strike), then
 //! every action of the battle as `{round, pass, actor, kind (an action kind: "Strike", ...), spell,
-//! target, hits: [{target, dmg, expected, r, crit, miss, killed, withdrew, splash}], heal: {target,
+//! target, hits: [{target, dmg, expected, r, crit, miss, killed, withdrew, splash, guarded}], heal: {target,
 //! amount, r}, knocked: {unit, swap, from, to}, note, fx, charm, charmed}` (fighters by their index in
 //! `fighters`; `fx` a spell's look, `charm` and `charmed` a charm's or hex's numbers and the
 //! fighters it landed on: `action_json`); `after`,
@@ -529,6 +529,8 @@ fn hit_json(h: &Hit) -> Json {
         "killed" => h.killed,
         "withdrew" => h.withdrew,
         "splash" => h.splash,
+        // The ally the target took the hit for, as its bodyguard.
+        "guarded" => h.guarded,
     }
 }
 
@@ -1302,7 +1304,7 @@ mod tests {
             kind: ActionKind::Strike,
             spell: None,
             target: Some(3),
-            hits: vec![Hit { target: 3, dmg: 1800, expected: 2000, r: 90, crit: true, miss: false, killed: false, withdrew: false, splash: false }],
+            hits: vec![Hit { target: 3, dmg: 1800, expected: 2000, r: 90, crit: true, miss: false, killed: false, withdrew: false, splash: false, guarded: None }],
             heal: None,
             knocked: Some(Knock { unit: 3, swap: Some(4), from: 0, to: 1 }),
             note: None,

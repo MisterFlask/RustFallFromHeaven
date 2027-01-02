@@ -463,7 +463,7 @@ fn promo_effects(d: &GameData, p: PromotionType) -> Vec<String> {
 
 /// What civilization trait `t` does mechanically, as clean lines for `civ_help` (inlining any
 /// free promotion's effects so the player sees what Dexterous, Horselord, Sinister, Sundered, and
-/// Guardsman actually grant).
+/// Bodyguard actually grant).
 fn civ_trait_effects(d: &GameData, t: TraitType, c: CivilizationType) -> Vec<String> {
     let info = &d.traits[t];
     let mut out = Vec::new();

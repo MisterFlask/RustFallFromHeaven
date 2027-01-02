@@ -40,7 +40,7 @@ Personal traits are followed by inherited civilization traits. Alignment sets th
 
 ![Maereth Ashledger leaderhead portrait](portraits/maereth_ashledger.png)
 
-**Neutral · Personal traits:** Organized, Philosophical. **Inherited:** Guardsman.
+**Neutral · Personal traits:** Organized, Philosophical. **Inherited:** Bodyguard.
 
 *The free-land towns demand that noble Families prove their obligations as rigorously as common conscripts must.*
 
@@ -52,7 +52,7 @@ Maereth inherited a village muster book in which the same dead men had paid mili
 
 ![Odran Vale leaderhead portrait](portraits/odran_iron_mercy.png)
 
-**Neutral · Personal traits:** Spiritual, Defender. **Inherited:** Guardsman.
+**Neutral · Personal traits:** Spiritual, Defender. **Inherited:** Bodyguard.
 
 *A Bannor prison chaplain turns the promise of safety into permanent confinement and inherited suspicion.*
 
@@ -64,7 +64,7 @@ Odran tended prisoners who had survived demonic captivity, and came to believe t
 
 ![Sera Vell leaderhead portrait](portraits/sera_vell.png)
 
-**Good · Personal traits:** Expansive, Charismatic. **Inherited:** Guardsman.
+**Good · Personal traits:** Expansive, Charismatic. **Inherited:** Bodyguard.
 
 *Civilian settlement and citizenship outside the estates, led by a veteran who values the lives a crusade must eventually make possible.*
 
@@ -76,7 +76,7 @@ After three campaigns, Sera returned to find her free-land village serving an es
 
 ![Tovin Cinderwright leaderhead portrait](portraits/tovin_cinderwright.png)
 
-**Neutral · Personal traits:** Industrious, Ingenuity. **Inherited:** Guardsman.
+**Neutral · Personal traits:** Industrious, Ingenuity. **Inherited:** Bodyguard.
 
 *A military engineer makes reconstruction and salvage into an independent civic power.*
 
@@ -88,7 +88,7 @@ Tovin learned siegecraft by repairing the same border fortress after four differ
 
 ![Ysabet Renn leaderhead portrait](portraits/ysabet_last_witness.png)
 
-**Good · Personal traits:** Creative, Philosophical. **Inherited:** Guardsman.
+**Good · Personal traits:** Creative, Philosophical. **Inherited:** Bodyguard.
 
 *The Bannor memory of captivity becomes a public check on the cruelty of their own armies.*
 
@@ -100,7 +100,7 @@ Ysabet was trained to recite the names of the ancestors who escaped Hell, until 
 
 ![Leora Bellfound leaderhead portrait](portraits/leora_bellfound.png)
 
-**Good · Personal traits:** Industrious, Spiritual. **Inherited:** Guardsman.
+**Good · Personal traits:** Industrious, Spiritual. **Inherited:** Bodyguard.
 
 *Signal crews organize ruinously exposed marches into a league of mutual aid.*
 
@@ -112,7 +112,7 @@ Leora was recasting a cracked abbey bell when she realized that none of the vall
 
 ![Beren Halflight leaderhead portrait](portraits/beren_halflight.png)
 
-**Good · Personal traits:** Charismatic, Magic Resistant. **Inherited:** Guardsman.
+**Good · Personal traits:** Charismatic, Magic Resistant. **Inherited:** Bodyguard.
 
 *A veteran insists that surviving crusaders can decide where their service ends.*
 
@@ -124,7 +124,7 @@ Beren led a defeated column home through country its own quartermasters had stri
 
 ![Hamira Stoneford leaderhead portrait](portraits/hamira_stoneford.png)
 
-**Neutral · Personal traits:** Financial, Defender. **Inherited:** Guardsman.
+**Neutral · Personal traits:** Financial, Defender. **Inherited:** Bodyguard.
 
 *A border crossing buys its autonomy by charging both estate lords and the troops they send to collect.*
 
@@ -136,7 +136,7 @@ At flood season Hamira commandeered a noble's empty granary to keep the ford ope
 
 ![Cedric Stave leaderhead portrait](portraits/cedric_stave.png)
 
-**Neutral · Personal traits:** Aggressive, Organized. **Inherited:** Guardsman.
+**Neutral · Personal traits:** Aggressive, Organized. **Inherited:** Bodyguard.
 
 *A road marshal makes a strip of country into a hereditary military jurisdiction.*
 
@@ -148,7 +148,7 @@ Cedric's patrol brought back a holy banner from a road where three whole pilgrim
 
 ![Dalia Chalkwall leaderhead portrait](portraits/dalia_chalkwall.png)
 
-**Neutral · Personal traits:** Creative, Philosophical. **Inherited:** Guardsman.
+**Neutral · Personal traits:** Creative, Philosophical. **Inherited:** Bodyguard.
 
 *A barracks teacher gives common households the means to read the laws that bind them.*
 

@@ -133,7 +133,7 @@ it counted on one side only (DEF when the unit defended, ATK when it attacked).
 
 Not on this scale (their worth is outside battles, or narrow): Mobility I-II (moves); Sentry I-II
 (sight); Amphibious; Commando (enemy roads); Blitz; Navigation I-II; Bounty Hunter (gold); March
-(heals on the move); Command I-IV (captures); Fear; Guardsman; Keen Sight and Precision (archers'
+(heals on the move); Command I-IV (captures); Fear; Guardsman (Bodyguard); Keen Sight and Precision (archers'
 defensive strikes); Barrage I-III and Accuracy (siege); the elemental resistances (against that
 element); Cannibalize; Stigmata; Heroic Strength and Defense (heroes); Extension I-II and the
 spheres (casters).

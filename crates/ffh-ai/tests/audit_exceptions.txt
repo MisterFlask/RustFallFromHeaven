@@ -178,7 +178,7 @@ flag | SpecialBuildingInfo | production_traits | hammers for temples by trait (S
 flag | PromotionInfo | always_heal | healing while moving | safe | a unit heals by the rules whatever its orders; the AI rests it only where group_can_start_mission allows
 flag | PromotionInfo | not_alive prereq_alive | living units only: feasts, plagues, courage, experience from the dead | safe | asked as unit_is_alive, or by the rules that refuse the promotion
 flag | PromotionInfo | false_colours boarding | - | handled | capture at sea is the rules'
-flag | PromotionInfo | immortal immune_to_capture immune_to_defensive_strike immune_to_fear immune_to_first_strikes immune_to_magic fear flying target_weakest_unit target_weakest_unit_counter anti_flank double_fortify_bonus blitz river amphib ignore_building_defense | one unit's battles | safe | battles are forecast by the rules themselves (forecast.rs), which read the unit
+flag | PromotionInfo | immortal immune_to_capture immune_to_defensive_strike immune_to_fear immune_to_first_strikes immune_to_magic fear flying target_weakest_unit bodyguard anti_flank double_fortify_bonus blitz river amphib ignore_building_defense | one unit's battles | safe | battles are forecast by the rules themselves (forecast.rs), which read the unit
 flag | PromotionInfo | invisible see_invisible | who sees the unit | safe | asked as unit_is_invisible
 flag | PromotionInfo | enemy_route hills_double_move water_walking | one unit's movement | safe | paths and moves come from the rules
 flag | PromotionInfo | ai_control held only_defensive | a unit that will not obey, move or attack (Enraged, Held, Charmed) | safe | asked as unit_is_ai_control, unit_can_move and unit_can_attack
@@ -187,7 +187,7 @@ flag | PromotionInfo | dispellable removed_by_casting removed_by_combat removed_
 flag | PromotionInfo | armor_piercing | armour of large units pierced | handled | units.rs promotion_value
 flag | PromotionInfo | equipment mutation race validate state_religion_prereq | how a unit comes by the promotion | plain | the rules grant or refuse it
 flag | PromotionInfo | leader | promotions a leader gives | safe | no promotion sets it: no unit can be led
-flag | PromotionInfo | pursuit | - | dormant | no promotion sets it
+flag | PromotionInfo | pursuit target_weakest_unit_counter | - | dormant | no promotion sets it
 flag | PromotionInfo | prereq_promotion prereq_or_promotion1 prereq_or_promotion2 promotion_prereq_or3 promotion_prereq_and tech_prereq bonus_prereq unit_combat unit_classes | which units may take the promotion | safe | the rules offer only what the unit may take
 flag | PromotionInfo | training promotion_next_level | - | plain | what the promotion teaches, and the next one of its line
 flag | PromotionInfo | terrain_double_move feature_double_move | one unit's movement | safe | paths and moves come from the rules

@@ -131,7 +131,39 @@ persist_enum!(LogEvent {
 });
 persist_struct!(Event { round, pass, actor, kind, spell, target, hits, heal, knocked, note, entered, charmed });
 persist_struct!(Entry { unit, lane, row, hp });
-persist_struct!(Hit { target, dmg, expected, r, crit, miss, killed, withdrew, splash });
+impl super::Persist for Hit {
+    fn write(&self, w: &mut super::Writer) {
+        let Hit { target, dmg, expected, r, crit, miss, killed, withdrew, splash, guarded } = self;
+        target.write(w);
+        dmg.write(w);
+        expected.write(w);
+        r.write(w);
+        crit.write(w);
+        miss.write(w);
+        killed.write(w);
+        withdrew.write(w);
+        splash.write(w);
+        if !w.before(129) {
+            guarded.write(w);
+        }
+    }
+
+    fn read(r: &mut super::Reader<'_>) -> Result<Self, super::LoadError> {
+        use super::Persist;
+        Ok(Hit {
+            target: Persist::read(r)?,
+            dmg: Persist::read(r)?,
+            expected: Persist::read(r)?,
+            r: Persist::read(r)?,
+            crit: Persist::read(r)?,
+            miss: Persist::read(r)?,
+            killed: Persist::read(r)?,
+            withdrew: Persist::read(r)?,
+            splash: Persist::read(r)?,
+            guarded: if r.before(129) { None } else { Persist::read(r)? },
+        })
+    }
+}
 persist_struct!(Heal { target, amount, r });
 persist_struct!(Knock { unit, swap, from, to });
 persist_enum!(Note { 0 => NoTarget, 1 => NoOneHurt, 2 => Skipped, 3 => Ignition, 4 => Bramblehide, 5 => Mutation, 6 => Recovery, 7 => Frostbite, 10 => Held, 11 => Harassed, 12 => Exposed, 13 => Seized, 14 => Wild, 15 => Burst });
@@ -281,7 +313,7 @@ mod tests {
         };
         let stages = [Stage::PreBattle, Stage::Morale, Stage::Opening, Stage::Battle, Stage::Post];
         let mut events: Vec<LogEvent> = stages.into_iter().map(|stage| LogEvent::Stage { stage }).collect();
-        let hit = |target, dmg, crit, miss, killed, withdrew, splash| Hit { target, dmg, expected: 2000, r: 113, crit, miss, killed, withdrew, splash };
+        let hit = |target, dmg, crit, miss, killed, withdrew, splash| Hit { target, dmg, expected: 2000, r: 113, crit, miss, killed, withdrew, splash, guarded: killed.then_some(2) };
         events.extend([
             LogEvent::Cast { caster: 0, spell: SpellType(4), targets: vec![1, 2], effect: CastEffect::Mod { a_pct: 10, dv_pct: -5 } },
             LogEvent::Cast { caster: 0, spell: SpellType(4), targets: vec![1], effect: CastEffect::Damage(vec![(1, 1200), (2, 600)]) },

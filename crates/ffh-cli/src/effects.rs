@@ -2000,7 +2000,7 @@ fn observe(s: &Scene, focus: (&str, &str)) -> Obs {
             unit_engage_evasion, unit_engage_crit, unit_engage_rows, unit_engage_best_row, unit_engage_actions,
             unit_engage_flanks, unit_battle_spell, unit_battle_spells, unit_engage_spell, unit_innate_spell,
             engage_innate_magic_x100, unit_innate_magic_calc, unit_engage_battle_spells, unit_engage_armor,
-            unit_engage_piercing, unit_engage_pursuit, unit_guard_growth, unit_known_summons, unit_bound_summon,
+            unit_engage_piercing, unit_engage_pursuit, unit_engage_bodyguard, unit_guard_growth, unit_known_summons, unit_bound_summon,
             unit_command_count, unit_battle_summons, unit_summon_places, unit_is_familiar, familiar_bind_target,
             unit_legion_city_to_choose, unit_buy_out_price, unit_buy_out_targets, unit_has_false_colours,
             unit_powder_charge_city, unit_can_unpack, unit_in_pillar_of_dawn, unit_is_repair_target,

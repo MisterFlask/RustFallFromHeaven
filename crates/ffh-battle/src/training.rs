@@ -489,6 +489,7 @@ impl Run<'_> {
                 killed: false,
                 withdrew: false,
                 splash: false,
+                guarded: None,
             },
             rng,
         );
@@ -518,7 +519,7 @@ impl Run<'_> {
                     continue;
                 }
                 let splash = ev.is_some();
-                let hit = Hit { target: t as FighterIdx, dmg: raw, expected: raw, r: 100, crit: false, miss: false, killed: false, withdrew: false, splash };
+                let hit = Hit { target: t as FighterIdx, dmg: raw, expected: raw, r: 100, crit: false, miss: false, killed: false, withdrew: false, splash, guarded: None };
                 let hit = self.apply_hit(h, t, hit, rng);
                 if ev.is_none() {
                     ev = Some(self.event(h, t, ActionKind::Spell, Note::Burst));
@@ -632,6 +633,7 @@ impl Run<'_> {
                 killed: false,
                 withdrew: false,
                 splash: false,
+                guarded: None,
             });
             self.push(event);
             return;
@@ -651,12 +653,14 @@ impl Run<'_> {
         };
         let others = f.pattern_targets(&self.s, t, kind, pattern);
         for i in std::iter::once(t).chain(others) {
-            let pair = f.pair(h, i);
-            let defense = if kind.physical() { pair.dv } else { pair.md };
-            let base = super::mean_damage(f.params.base_damage, pair.ma.max(1) as i64, defense.max(0) as i64);
             let pct = if i == t { 100 } else { f.params.pattern_pct(pattern).unwrap_or(0) };
-            let resist = if m == Venom { f.fighters[i].skills.poison_resist } else { 0 };
-            let expected = (base * power as i64 * pct as i64 * (100 - resist).max(0) as i64 / 1_000_000) as i32;
+            let expected = |x: usize| {
+                let pair = f.pair(h, x);
+                let defense = if kind.physical() { pair.dv } else { pair.md };
+                let base = super::mean_damage(f.params.base_damage, pair.ma.max(1) as i64, defense.max(0) as i64);
+                let resist = if m == Venom { f.fighters[x].skills.poison_resist } else { 0 };
+                (base * power as i64 * pct as i64 * (100 - resist).max(0) as i64 / 1_000_000) as i32
+            };
             let crit = i == t && self.critical(h, i, kind, rng);
             let extra = if i == t { Extra::Target } else { Extra::Pattern(pct) };
             event

@@ -263,6 +263,13 @@ export function rolesOf(e, card = null) {
     const list = P.heal ? [{ target: e.heal.target, heal: e.heal.amount }] : e.hits;
     list.forEach((h, n) => {
       const kind = h.heal !== undefined ? "healed" : h.miss ? "miss" : h.withdrew ? "escape" : h.killed ? "kill" : "hit";
+      const was = roles.get(h.target);
+      if (was && !was.actor) {
+        // a bodyguard struck twice by one action (for an ally and for itself): one role, the sum of both
+        if (kind === "kill" || was.kind === "miss") was.kind = kind;
+        was.h = { ...was.h, dmg: (was.h.dmg ?? 0) + (h.dmg ?? 0), guarded: was.h.guarded ?? h.guarded, crit: was.h.crit || h.crit, killed: was.h.killed || h.killed };
+        return;
+      }
       roles.set(h.target, { b: h.target, kind, actor: false, primary: n === 0, knock: e.knocked?.unit === h.target, h });
     });
   }
@@ -1330,7 +1337,7 @@ export class Snap {
     g.restore();
   }
 
-  /** The numbers over the targets: the damage (CRITICAL, SLAIN under it), miss, escapes, a heal;
+  /** The numbers over the targets: the damage (CRITICAL, SLAIN, BODYGUARD under it), miss, escapes, a heal;
    *  under close-up `Z`, the primary's at its usual size over its scaled head, kept under the top
    *  panels. */
   drawTexts(g, ph, Z = null, k = 1) {
@@ -1366,6 +1373,8 @@ export class Snap {
         col = h.crit ? "#ffe58c" : h.killed ? "#ff8a78" : "#ffffff";
         if (h.crit) [size, tag, tagCol] = [r.primary ? 40 : 30, "CRITICAL", "#f6c650"];
         else if (h.killed) [tag, tagCol] = ["SLAIN", "#ff9a88"];
+        // a bodyguard that took the hit for an ally
+        if (h.guarded != null) [tag, tagCol] = [tag ? `BODYGUARD · ${tag}` : "BODYGUARD", tagCol ?? "#bfe3ff"];
         // the primary's grows with the blow
         if (r.primary && !h.crit) size = Math.round(24 + 16 * P.hurt);
       }

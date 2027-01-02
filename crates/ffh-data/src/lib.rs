@@ -851,13 +851,14 @@ impl GameData {
     }
 
     /// Whether promotion `p` has a value of [`Self::battle_promotions`]. Keep in step with the
-    /// nine per-fighter and per-pair battle reads of promotions: a new battle field is added here.
+    /// ten per-fighter and per-pair battle reads of promotions: a new battle field is added here.
     fn is_battle_promotion(p: &PromotionInfo) -> bool {
         p.damage_vs.iter().any(|&v| v != 0)
             || p.resist_vs.iter().any(|&v| v != 0)
             || p.armor != 0
             || p.armor_piercing
             || p.pursuit
+            || p.bodyguard
             || p.attack_damage_type.is_some()
             || p.first_melee_pattern.is_some()
             || p.heal_behind != 0

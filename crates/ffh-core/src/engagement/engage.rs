@@ -579,6 +579,7 @@ impl Game {
         f.death_burst = self.d.units[self.units[u].unit_type].death_burst.max(0) * 100;
         f.pierce = self.unit_engage_piercing(u);
         f.pursuit = self.unit_engage_pursuit(u);
+        f.bodyguard = self.unit_engage_bodyguard(u);
         f.heal_pct = ty.heal_percent;
         // An invested city; an Automaton away from a Forge (docs/CARDS.md).
         f.healing_blocked = self.unit_plot_opt(u).is_some_and(|p| self.plot_siege_turns(p) > 0 || !self.unit_heals_at(u, p));

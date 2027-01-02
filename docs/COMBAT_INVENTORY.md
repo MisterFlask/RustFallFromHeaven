@@ -35,7 +35,7 @@ volleys, up to 40 rounds, stances, and targeting by role were never kept.
 | 13 | Rivers and landings | A river: -6 speed for units without `bRiver` (Q9); a landing: -50% on the attacker's A without `bAmphib` |
 | 14, 15 | Bonuses against combats, classes, promotions | On A when hitting, Dv when hit; besides them `damage_vs` and `resist_vs` (docs/UNIT_ROLES.md) |
 | 16 | Homeland, Stigmata | Kept, on A and Dv |
-| 17 | Marksman, Guardsman, Channeling, Avatar | No targeting effect: an assassin's reach is its STAB action, some units have a `target_preference`; Marksman is +10 accuracy and +20 crit; the bodyguard is not built (Q6) |
+| 17 | Marksman, Guardsman, Channeling, Avatar | No targeting effect: an assassin's reach is its STAB action, some units have a `target_preference`; Marksman is +10 accuracy and +20 crit; Guardsman is Bodyguard since 2027-01-01: once per battle it takes a hit that would kill the ally behind it (docs/ENGAGEMENTS.md) |
 | 18 | Fear | The morale check before the battle, both ways; no rout (Q8) |
 | 19 | Combat limit | An attacker's hits stop at the limit, and targets at it are out of its reach |
 | 20, 22, 23, U5 | Kill effects: heals, capture, enslavement, gold, callbacks | Per kill, to the unit that made it, after the battle; battle XP is shared equally per kill |
@@ -1363,7 +1363,8 @@ answer is followed by what holds now, after the owner's revision 4 and later dec
    included. *Holds.*
 6. **Q6:** Marksman gives the Assassin targeting profile and is the Assassin role's default;
    Guardsman is a bodyguard that assassin-profile units must hit first. *Neither holds:* there are
-   no targeting profiles or roles, and the bodyguard is not built (docs/ENGAGEMENTS.md, "Open").
+   no targeting profiles or roles. The bodyguard is another rule (2027-01-01): once per battle it takes a
+   hit that would kill the ally behind it (docs/ENGAGEMENTS.md, "Bodyguard").
 7. **Q7:** Formation makes a frontline unit a Screen. *Holds as* `anti_flank` *on a striker* (no
    roles since 2026-11-06). Since 2026-12-20 the promotion comes free on a few units only, and the
    Pikeman career gives anti-flank to those a player trains (docs/PROMOTIONS.md).

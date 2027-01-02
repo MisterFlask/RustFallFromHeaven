@@ -330,6 +330,7 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         armor,
         armor_piercing,
         pursuit,
+        bodyguard,
         magic,
         kit,
         damage_vs_guards,
@@ -407,7 +408,8 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         // AI weight.
         ai_weight: _,
         betrayal_chance,
-        better_defender_than_percent,
+        // Only a duel on water reads it: no formation battle does.
+        better_defender_than_percent: _,
         caster_resist_modify,
         combat_capture_percent,
         combat_heal_percent,
@@ -734,10 +736,8 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
     if *combat_percent_in_borders != 0 {
         line(b, d, "TXT_KEY_PROMOTION_COMBAT_PERCENT_IN_BORDERS", &[Arg::N(*combat_percent_in_borders)]);
     }
-    if *better_defender_than_percent < 0 {
-        line(b, d, "TXT_KEY_PROMOTION_BETTER_DEFENDER_THAN_PERCENT_LESS", &[]);
-    } else if *better_defender_than_percent > 0 {
-        line(b, d, "TXT_KEY_PROMOTION_BETTER_DEFENDER_THAN_PERCENT_MORE", &[]);
+    if *bodyguard {
+        line(b, d, "TXT_KEY_PROMOTION_BODYGUARD", &[]);
     }
     if let Some(q) = promotion_combat_apply {
         // (The rules roll `rand(100) <= chance`: one point more than the define.)

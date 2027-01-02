@@ -496,6 +496,12 @@ impl Game {
         self.d.units[unit.unit_type].pursuit || self.d.battle_promotions.iter().any(|&p| unit.has_promotion[p] && self.d.promotions[p].pursuit)
     }
 
+    /// Once per battle unit `u` takes a hit that would kill the ally behind it (a promotion's `bodyguard`).
+    pub fn unit_engage_bodyguard(&self, u: UnitId) -> bool {
+        let unit = &self.units[u];
+        self.d.battle_promotions.iter().any(|&p| unit.has_promotion[p] && self.d.promotions[p].bodyguard)
+    }
+
     /// Unit `u`'s magic (`magic`) or magic defence in a battle, x100: its sheet's plus its own
     /// points, x10, under its own percentage (module comment, "Magic per hit").
     pub fn engage_magic_x100(&self, u: UnitId, magic: bool) -> i32 {

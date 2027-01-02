@@ -1613,8 +1613,7 @@
     "promotion_prereq": "PROMOTION_COMBAT4",
     "unit_combats": {"UNITCOMBAT_MELEE": true},
     "button": "Art/Interface/Buttons/Promotions/Guardsman.dds",
-    "target_weakest_unit_counter": true,
-    "better_defender_than_percent": 100
+    "bodyguard": true
   },
   {
     "type": "PROMOTION_GUERILLA1",

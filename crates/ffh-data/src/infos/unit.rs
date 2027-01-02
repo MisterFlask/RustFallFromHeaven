@@ -223,12 +223,14 @@ pub struct PromotionInfo {
     pub anti_flank: bool,
     /// This game's own (docs/UNIT_ROLES.md): `damage_vs` and `resist_vs` by unit combat (percent,
     /// added to its unit's), `armor` (HP off each physical hit on its unit), `armor_piercing` and
-    /// `pursuit` (as the unit keys).
+    /// `pursuit` (as the unit keys). `bodyguard`: once per battle its unit takes a hit that would
+    /// kill the ally behind it (docs/ENGAGEMENTS.md, "Bodyguard").
     pub damage_vs: IdxVec<UnitCombatType, i32>,
     pub resist_vs: IdxVec<UnitCombatType, i32>,
     pub armor: i32,
     pub armor_piercing: bool,
     pub pursuit: bool,
+    pub bodyguard: bool,
     /// This game's own (docs/CARDS.md, "New data keys"): its battle magic (the cards' spell,
     /// ward, presence, revive, dispel and contingency keys).
     pub magic: BattleMagic,
@@ -426,6 +428,7 @@ pub fn read_promotion(rd: &Rd) -> PromotionInfo {
         armor: rd.int("armor"),
         armor_piercing: rd.bool("armor_piercing"),
         pursuit: rd.bool("pursuit"),
+        bodyguard: rd.bool("bodyguard"),
         magic: read_battle_magic(rd, &rd.string("type")),
         kit: read_battle_kit(rd, &rd.string("type")),
         damage_vs_guards: rd.int("damage_vs_guards"),

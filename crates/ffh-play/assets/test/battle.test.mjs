@@ -640,3 +640,12 @@ test("replays keep given names short and include the unit type in details", () =
   assert.equal(L.uname(log, 0, { type: true }), "Thea · Axeman");
   assert.equal(L.uname(log, 1, { type: true }), "Axeman");
 });
+
+test("a bodyguard: the hit is its own, and the line says whom it was for", () => {
+  const fighter = (b, side, name, lane) => ({ b, unit: 900 + b, unit_type: "UNIT_AXEMAN", name, owner: side, side, large: false, lane, row: 0, max_hp: 60, hp_start: 6000, speed: 6, actions: [] });
+  const event = { round: 1, pass: 1, actor: 0, kind: "Strike", target: 1, hits: [{ target: 2, dmg: 2000, guarded: 1 }] };
+  const log = { viewer_side: 1, plot: { x: 1, y: 1, city: null }, fighters: [fighter(0, 0, "Warrior", 0), fighter(1, 1, "Adept", 0), fighter(2, 1, "Axeman", 1)], events: [event], outcome: { plot_taken: false, rounds: 1, defenders_left: 2 } };
+  assert.deepEqual(L.finalState(log).hp, [6000, 6000, 4000]);
+  const line = L.logLines(log).find((l) => !l.head).parts.map((p) => p.t ?? p.text ?? L.uname(log, p.b)).join("");
+  assert.match(line, /Axeman takes the killing blow for .*Adept/);
+});

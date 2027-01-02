@@ -340,10 +340,13 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 128: civic upkeep is gone (`Player::upkeep_modifier`, `no_civic_upkeep_count`, `upkeep_count`,
 ///   and the table `UpkeepInfo`). An older save's Organized players get the trait's -25% city
 ///   maintenance (`Game::give_organized_cheaper_cities`).
+/// - 129: a battle report's `Hit::guarded` (the ally a bodyguard took the hit for); none in an older
+///   save. Guardsman is Bodyguard, and the Bannor's archers no longer get it: those of an older
+///   save lose it (`Game::retire_archer_guardsmen`).
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 128;
+pub const FORMAT_VERSION: u32 = 129;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -711,6 +714,9 @@ impl Game {
         if version < 125 {
             g.weaken_old_vampires();
         }
+        if version < 129 {
+            g.retire_archer_guardsmen();
+        }
         g.retire_feasting();
         Ok(g)
     }
@@ -999,6 +1005,30 @@ impl Game {
             if self.units[u].has_promotion[vampire] {
                 self.unit_apply_stat_changes(u, &gone, -1);
                 self.unit_change_damage_type_resist(u, DamageType::DAMAGE_HOLY, -50);
+            }
+        }
+    }
+
+    /// Before format 129 Guardsman doubled its unit's rating as a duel's defender and kept assassins
+    /// off its stack, and the Bannor's archers had it too. (A unit holds the sums of its promotions'
+    /// effects.)
+    fn retire_archer_guardsmen(&mut self) {
+        let d = self.d;
+        let (guardsman, archer) = (d.t::<PromotionType>("PROMOTION_GUARDSMAN"), d.t::<UnitCombatType>("UNITCOMBAT_ARCHER"));
+        let archers = |t: UnitType| d.units[t].unit_combat_type == Some(archer);
+        for u in self.units.ids() {
+            if self.units[u].has_promotion[guardsman] {
+                self.unit_change_better_defender_than_percent(u, -100);
+                self.unit_change_target_weakest_unit_counter(u, -1);
+                if archers(self.units[u].unit_type) {
+                    self.unit_set_has_promotion(u, guardsman, false);
+                }
+            }
+        }
+        for p in self.player_ids() {
+            let player = &mut self.players[p];
+            for dead in player.recovering.iter_mut().chain(player.fallen.iter_mut()).filter(|f| archers(f.unit_type)) {
+                dead.promotions.retain(|&pr| pr != guardsman);
             }
         }
     }
@@ -3053,6 +3083,27 @@ mod tests {
         assert!(g.players[p].power > now.2);
         for version in [121, 124] {
             assert_eq!(held(&Game::load(d, &legacy_save(&g, version)).unwrap()), now, "{version}");
+        }
+    }
+
+    /// A Guardsman before format 129 was a duel's better defender, and the Bannor's archers were Guardsmen.
+    #[test]
+    fn saves_from_before_the_bodyguard_load() {
+        let mut g = small_game(5);
+        let d = g.d;
+        let p = PlayerId(0);
+        let guardsman = d.t::<PromotionType>("PROMOTION_GUARDSMAN");
+        let at = (g.units[g.players[p].units[0]].x, g.units[g.players[p].units[0]].y);
+        let units = ["UNIT_WARRIOR", "UNIT_ARCHER"].map(|t| g.player_init_unit(p, d.t(t), at.0, at.1, None, None));
+        for u in units {
+            g.unit_set_has_promotion(u, guardsman, true);
+            g.unit_change_better_defender_than_percent(u, 100);
+            g.unit_change_target_weakest_unit_counter(u, 1);
+        }
+        for version in [127, 128] {
+            let g = Game::load(d, &legacy_save(&g, version)).unwrap();
+            assert_eq!(units.map(|u| (g.units[u].has_promotion[guardsman], g.unit_engage_bodyguard(u))), [(true, true), (false, false)]);
+            assert_eq!(units.map(|u| (g.units[u].better_defender_than_percent, g.units[u].target_weakest_unit_counter)), [(100, 0); 2]);
         }
     }
 

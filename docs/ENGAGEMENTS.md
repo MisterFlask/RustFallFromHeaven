@@ -250,6 +250,7 @@ The battle levers (docs/UNIT_ROLES.md, built 2026-11-06), each optional:
 | `armor` | unit, promotion | HP off each physical hit it takes (at least 0.01 HP gets through) | 0 |
 | `armor_piercing` | unit, promotion | its hits ignore armor | no |
 | `pursuit` | unit, promotion | a hit of it cannot be withdrawn from | no |
+| `bodyguard` | promotion | once per battle it takes a hit that would kill the ally behind it ("Bodyguard" below) | no |
 | `heal_percent` | unit | its heal, in percent of a hit | `ENGAGEMENT_HEAL_PERCENT` |
 | `target_preference` | unit | unit combats it goes for first | none |
 | `pass_percent` | unit | its hits' damage in passes 1, 2 and 3 (and later), percent (`round_percent`, by round, until 2026-11-29) | 100 each |
@@ -557,6 +558,36 @@ getting through, unless the hitter has `armor_piercing`.
 `withdrawalProbability`; defenders: the defensive withdrawal) that a hit (a splash too) would kill
 rolls it; on a success the hit does nothing and the unit leaves the battle alive. Never a city's
 defenders (Q3; the resolver enforces it), and never from a hit of a unit with `pursuit`.
+
+**Bodyguard** (the owner's design, 2027-01-01; `bodyguard` of a promotion: Guardsman, called Bodyguard on
+screen). Once per battle, a unit with it takes a hit that would kill the ally behind it
+(`Run::bodyguard`; `Hit::guarded` names the ally).
+- *Any hit of an action*: a strike, a shot, a spell, a pattern's or a splash's extra hit. Not the damage that
+  follows one (Ignition, Bramblehide, an explosion) **(default)**.
+- *The damage* is worked out against the bodyguard (its defense, resistances, armor) with the hit's own roll
+  and crit, and the hit's other effects (a knock-back, a pull, Frostbite) land on it. It can die of it.
+- *Who*: the nearest ally behind it in its lane, an empty cell between them or not; another bodyguard too (the
+  owner's decision), but not an illusion **(default)**. A large unit behind two bodyguards has the one with the
+  most HP. No other bodyguard takes that hit for it **(default)**.
+- *First* what the ally's own career stops (Death's Door, Juggernaut); then the bodyguard, before any
+  withdrawal or Contingency is used **(default)**.
+
+Why only behind it (the owner's choice, 2027-01-01): the first version took a hit for any ally, and five
+Bodyguard Axemen lost 0.02 units a battle to five Axemen instead of 1.27, a hit spared for each of them. A cap of
+one a side would have been an exception to remember; the place in the formation limits it by itself.
+
+In the lab (`ffh battles`, 400 runs, open ground, one battle, 300 HP a side), a side's melee units without -> with
+Bodyguard, averages a battle:
+
+| Squad | Against | HP dealt | HP lost | Kills | Own losses |
+|---|---|---|---|---|---|
+| 3 Axemen, 2 Archers | the same | 139 -> 146 | 141 -> 141 | 2.03 -> 2.21 | 2.09 -> 1.80 |
+| 2 Axemen, 3 Archers | the same | 139 -> 145 | 139 -> 139 | 2.24 -> 2.49 | 2.27 -> 1.82 |
+| 3 Axemen, Archer, Adept | the same | 130 -> 131 | 130 -> 131 | 2.26 -> 2.29 | 2.25 -> 2.16 |
+| 5 Axemen | 3 Axemen, 2 Archers | 118 -> 120 | 160 -> 161 | 1.47 -> 1.50 | 1.95 -> 1.75 |
+| 5 Axemen | the same | 115 -> 115 | 115 -> 115 | 1.27 -> 1.27 | 1.27 -> 1.27 |
+
+Without "once per battle" the numbers are the same within the noise.
 
 **Explosions** (`death_burst` of a unit type, HP; the Pyre Zombie and the Azer, 4). A unit with one that
 is killed in the battle deals that much fire damage to every enemy on the field in the front row, less
@@ -1335,7 +1366,7 @@ The spec (the owner's, revision 4) holds; these were left open and are decided s
 - The summons' open points: Wonder's creatures and the Black Mirror's and Hall of Mirrors' copies
   are still map summons with a duration; the plan's figures do not show the summons (the forecast
   panel lists them); the barbarians' attack odds (the duel's) count none.
-- Phase 7: spells in combat phases, the Guardsman's bodyguard, commander auras. The three spell
+- Phase 7: spells in combat phases, commander auras. The three spell
   hooks, `engage_pre_battle`,
   `engage_opening_spells` and `engage_post_battle_spells` (`engage.rs`), are called at their places;
   no spell is cast through them yet (`engage_pre_battle` returns only the starvation of units in an

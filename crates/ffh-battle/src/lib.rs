@@ -37,6 +37,10 @@
 //! `(100 - limit)%` of its max HP, and such targets are not in its reach; a splash never takes a
 //! unit below its splasher's collateral limit either.
 //!
+//! **Bodyguard** ([`Fighter::bodyguard`]): once per battle it takes a hit that would kill the
+//! ally behind it, the damage worked out against itself with the hit's own r ([`Run::bodyguard`]); no withdrawal is
+//! rolled for the ally. It draws nothing.
+//!
 //! **RNG** ([`BattleRng`], the game's sync RNG in a real fight), in this order and nowhere else:
 //! per battle, each fighter with chance first strikes in fighter order ("Engagement first
 //! strikes", `0..=chance`); per pass, each mover in fighter order ("Engagement order", the coin,
@@ -587,6 +591,8 @@ pub struct Fighter {
     pub death_burst: i32,
     /// Its hits cannot be withdrawn from.
     pub pursuit: bool,
+    /// Once per battle it takes a hit that would kill the ally behind it.
+    pub bodyguard: bool,
     /// Its heal, in percent of a hit (`None`: the params').
     pub heal_pct: Option<i32>,
     /// This fighter cannot receive healing of any kind (Siege Hunger; an Automaton away from a Forge).
@@ -656,6 +662,7 @@ impl Fighter {
             pierce: false,
             death_burst: 0,
             pursuit: false,
+            bodyguard: false,
             heal_pct: None,
             healing_blocked: false,
             round_pct: [100; ROWS],
@@ -1107,6 +1114,8 @@ pub struct Hit {
     pub killed: bool,
     pub withdrew: bool,
     pub splash: bool,
+    /// The ally `target` took the hit for, as its bodyguard: the hit would have killed it.
+    pub guarded: Option<FighterIdx>,
 }
 
 /// A heal: `amount` centi-HP restored to `target` (r in percent).
@@ -1249,7 +1258,7 @@ pub fn missile_hit(f: &Formation, h: usize, rng: &mut impl BattleRng) -> Option<
     let r = p.rand_min + rng.rand(p.rand_max - p.rand_min + 1, "Engagement hit");
     let raw = (expected as i64 * r as i64 / 100).clamp(1, i32::MAX as i64) as i32;
     let dmg = raw.min((s.hp[t] - f.floor(h, t)).max(0));
-    Some(Hit { target: t as FighterIdx, dmg, expected, r, crit: false, miss: false, killed: dmg >= s.hp[t], withdrew: false, splash: false })
+    Some(Hit { target: t as FighterIdx, dmg, expected, r, crit: false, miss: false, killed: dmg >= s.hp[t], withdrew: false, splash: false, guarded: None })
 }
 
 /// A ship's shot into a battle on the coast (docs/NAVAL.md, 4.7): fighter `h` (alone on its side,
@@ -1267,7 +1276,7 @@ pub fn shore_shot(f: &Formation, h: usize, rng: &mut impl BattleRng) -> Option<H
     let r = p.rand_min + rng.rand(p.rand_max - p.rand_min + 1, "Engagement hit");
     let raw = (expected as i64 * r as i64 / 100).clamp(1, i32::MAX as i64) as i32;
     let dmg = raw.min((s.hp[t] - 100).max(0)).min((s.hp[t] - f.floor(h, t)).max(0));
-    Some(Hit { target: t as FighterIdx, dmg, expected, r, crit: false, miss: false, killed: false, withdrew: false, splash: false })
+    Some(Hit { target: t as FighterIdx, dmg, expected, r, crit: false, miss: false, killed: false, withdrew: false, splash: false, guarded: None })
 }
 
 struct Run<'a> {
@@ -1288,6 +1297,8 @@ struct Run<'a> {
     effects: training::Effects,
     /// Card: the speed each side's drums gave it for the battle's first pass (more_cards.rs).
     drummed: [i32; 2],
+    /// The bodyguards that have taken a hit for an ally.
+    guarded: Vec<bool>,
     /// The passes begun in the battle (the first pass is the battle's first: drums, madness; the
     /// second ends them, and an Abjurer ends the enemy's charms then).
     begun: u32,
@@ -1555,6 +1566,7 @@ impl<'a> Run<'a> {
             spell_now: None,
             effects: training::Effects::new(f),
             drummed: [0; 2],
+            guarded: vec![false; f.len()],
             begun: 0,
             spawned: Vec::new(),
             entered_now: Vec::new(),
@@ -1802,7 +1814,7 @@ impl<'a> Run<'a> {
         };
         ev.target = Some(c as FighterIdx);
         if self.first_dodge(h, c, kind, rng) || kind.physical() && rng.rand(100, "Engagement miss") < self.miss_chance(kind, h, c) {
-            ev.hits.push(Hit { target: c as FighterIdx, dmg: 0, expected: 0, r: 0, crit: false, miss: true, killed: false, withdrew: false, splash: false });
+            ev.hits.push(Hit { target: c as FighterIdx, dmg: 0, expected: 0, r: 0, crit: false, miss: true, killed: false, withdrew: false, splash: false, guarded: None });
             self.push(ev);
             return;
         }
@@ -1909,15 +1921,61 @@ impl<'a> Run<'a> {
         let power = self.spell_now.map_or(f.fighters[h].spell.power, |sp| sp.power);
         // An innate cast's own magic (`Spell::magic`), else the pair's.
         let magic = self.spell_now.and_then(|sp| sp.magic);
-        let expected = f.expected_magic(h, t, kind, self.round as i32, self.pass as i32, extra, power, magic);
-        self.roll_hit(h, t, kind, crit, extra, floor, expected, rng)
+        let (round, pass) = (self.round as i32, self.pass as i32);
+        self.roll_hit(h, t, kind, crit, extra, floor, |x| f.expected_magic(h, x, kind, round, pass, extra, power, magic), rng)
     }
 
+    /// A hit of `h` on `t`, `expected` its expected damage on any fighter: on `t`, or on the
+    /// bodyguard that takes it for `t` ([`Run::bodyguard`]), with the same r and crit.
     #[allow(clippy::too_many_arguments)]
-    fn roll_hit(&mut self, h: usize, t: usize, kind: ActionKind, crit: bool, extra: Extra, floor: i32, expected: i32, rng: &mut impl BattleRng) -> Hit {
+    fn roll_hit(&mut self, h: usize, t: usize, kind: ActionKind, crit: bool, extra: Extra, floor: i32, expected: impl Fn(usize) -> i32, rng: &mut impl BattleRng) -> Hit {
+        let p = &self.f.params;
+        let r = self.roll_floor(h, p.rand_min + rng.rand(p.rand_max - p.rand_min + 1, "Engagement hit"));
+        let mut dmg = self.hit_damage(h, t, kind, crit, extra, floor, expected(t), r);
+        // (What the target's own career stops is no killing hit.)
+        dmg = self.protected_damage(t, dmg);
+        let (mut target, mut guarded) = (t, None);
+        if dmg >= self.s.hp[t] {
+            if let Some(b) = self.bodyguard(h, t) {
+                self.guarded[b] = true;
+                // (A hit that kills `t` has no floor, so none on its bodyguard.)
+                dmg = self.hit_damage(h, b, kind, crit, extra, 0, expected(b), r);
+                (target, guarded) = (b, Some(t as FighterIdx));
+            }
+        }
+        // Card: a Spellbreaker's hit dispels whom it lands on.
+        self.magic_dispel_hit(h, target);
+        let hit = Hit { target: target as FighterIdx, dmg, expected: expected(target), r, crit, miss: false, killed: false, withdrew: false, splash: extra != Extra::Target, guarded };
+        self.apply_hit(h, target, hit, rng)
+    }
+
+    /// The fighter that takes a killing hit of `h` for `t`: the nearest ally in front of `t` in one of
+    /// its lanes, a bodyguard that has not done so in this battle (a large unit may have two: the one
+    /// with the most HP, ties: the first). None for an illusion. One hit is passed on once: no
+    /// bodyguard takes it for another.
+    fn bodyguard(&self, h: usize, t: usize) -> Option<usize> {
+        let (f, s) = (self.f, &self.s);
+        if f.fighters[t].magic.illusion {
+            return None;
+        }
+        let ahead = |lane: u8| {
+            (0..f.len())
+                .filter(|&b| s.on_field(b) && f.fighters[b].side == f.fighters[t].side && s.row[b] < s.row[t] && f.fighters[b].lanes().contains(&lane))
+                .max_by_key(|&b| s.row[b])
+        };
+        f.fighters[t]
+            .lanes()
+            .filter_map(ahead)
+            .filter(|&b| b != h && f.fighters[b].bodyguard && !self.guarded[b] && !f.fighters[b].magic.illusion)
+            .max_by_key(|&b| (s.hp[b], std::cmp::Reverse(b)))
+    }
+
+    /// The damage of a hit of `h` on `t` with the roll `r`, at most what takes `t` to `floor`
+    /// (before what `t`'s career stops, [`Run::protected_damage`]).
+    #[allow(clippy::too_many_arguments)]
+    fn hit_damage(&self, h: usize, t: usize, kind: ActionKind, crit: bool, extra: Extra, floor: i32, expected: i32, r: i32) -> i32 {
         let f = self.f;
         let p = &f.params;
-        let r = self.roll_floor(h, p.rand_min + rng.rand(p.rand_max - p.rand_min + 1, "Engagement hit"));
         let pct = if crit { p.crit_damage_pct.max(0) as i64 } else { 100 };
         // The charms and hexes: percent more damage dealt by the hitter and taken by the target.
         let mods = (100 + self.s.dmg_mod[h]).max(0) as i64 * (100 + self.s.taken_mod[t]).max(0) as i64;
@@ -1929,13 +1987,11 @@ impl<'a> Run<'a> {
         if kind.physical() && !f.fighters[h].pierce {
             raw = (raw - f.fighters[t].armor.max(0) - self.cover(t)).max(1);
         }
-        // Card: a spell's hit takes an illusion's HP; a Spellbreaker's hit dispels.
-        let raw = self.magic_landed(h, t, kind, raw.saturating_add(self.forged(h, extra)));
+        // Card: a spell's hit takes an illusion's HP.
+        let raw = self.magic_landed(t, kind, raw.saturating_add(self.forged(h, extra)));
         // Card: no spell damage on a fighter immune to spells (more_cards.rs).
         let raw = self.kit_landed(t, kind, raw);
-        let dmg = raw.min((self.s.hp[t] - floor).max(0));
-        let hit = Hit { target: t as FighterIdx, dmg, expected, r, crit, miss: false, killed: false, withdrew: false, splash: extra != Extra::Target };
-        self.apply_hit(h, t, hit, rng)
+        raw.min((self.s.hp[t] - floor).max(0))
     }
 
     fn apply_hit(&mut self, h: usize, t: usize, mut out: Hit, rng: &mut impl BattleRng) -> Hit {

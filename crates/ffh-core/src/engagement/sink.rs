@@ -44,6 +44,7 @@ fn renumber(mut ev: Event, map: &[usize]) -> Event {
     ev.target = ev.target.map(m);
     for h in ev.hits.iter_mut() {
         h.target = m(h.target);
+        h.guarded = h.guarded.map(m);
     }
     if let Some(h) = ev.heal.as_mut() {
         h.target = m(h.target);

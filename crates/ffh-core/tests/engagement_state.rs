@@ -192,7 +192,7 @@ fn report(g: &Game, c: CityId, logged: bool) -> BattleReport {
         summoner: None,
         on_kill: false,
     };
-    let hit = Hit { target: 1, dmg: 1800, expected: 1777, r: 101, crit: false, miss: false, killed: true, withdrew: false, splash: false };
+    let hit = Hit { target: 1, dmg: 1800, expected: 1777, r: 101, crit: false, miss: false, killed: true, withdrew: false, splash: false, guarded: None };
     let log = BattleLog {
         slots: [0, 1].map(|_| SideSlots { base: 8, changes: vec![SlotChange { src: SlotSource::Hills, delta: -2 }], total: 6, river_only: 0 }),
         lanes: [3, 3],

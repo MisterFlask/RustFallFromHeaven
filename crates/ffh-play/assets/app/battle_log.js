@@ -85,8 +85,8 @@
 //        "Ambush"); the fighters' lane and row are those before it. The first event of its battle
 //     then the actions, one unit at a time (round 1.., pass 1..):
 //       {round, pass, actor, kind (ActionKind), spell? (SpellType; null: the magic bolt), target (null: none),
-//        hits: [{target, dmg, crit?, miss?, killed?, withdrew?}] (the first on `target`, the rest its splash; `dmg`
-//        what the target lost), heal?: {target, amount}, knocked?: {unit, from, to} (rows), note?: "NoTarget" |
+//        hits: [{target, dmg, crit?, miss?, killed?, withdrew?, guarded?}] (the first on `target`, the rest its splash;
+//        `dmg` what the target lost; `guarded`: the ally a bodyguard took the hit for, the hit's target the bodyguard), heal?: {target, amount}, knocked?: {unit, from, to} (rows), note?: "NoTarget" |
 //        "NoOneHurt" | "Held" (a melee action spent: a card's Moat) | "Skipped" (the actor skips the action: a hex's
 //        skip), entered?: [{unit, lane, row, hp}] (the fighters that enter the field with it: illusions cast, which are
 //        fighters with no cell before, or a fighter brought back by a heal; docs/CARDS.md), fx? (a spell's look:
@@ -1069,6 +1069,7 @@ export function logLines(log) {
       }
       const fatesText = [];
       for (const h of e.hits) {
+        if (h.guarded != null) fatesText.push([who(h.target), t(" takes the killing blow for "), who(h.guarded)]);
         if (h.withdrew) fatesText.push([who(h.target), t(" escapes the blow and leaves the field")]);
         else if (h.killed) fatesText.push([who(h.target), t(" falls")]);
       }

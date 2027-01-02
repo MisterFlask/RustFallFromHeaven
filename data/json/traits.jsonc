@@ -254,7 +254,7 @@
     "max_anarchy": -1,
     "max_cities": -1,
     "free_promotions": {"PROMOTION_GUARDSMAN": true},
-    "free_promotion_unit_combats": {"UNITCOMBAT_ARCHER": true, "UNITCOMBAT_MELEE": true}
+    "free_promotion_unit_combats": {"UNITCOMBAT_MELEE": true}
   },
   {
     "type": "TRAIT_HORSELORD",

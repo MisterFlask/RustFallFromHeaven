@@ -440,3 +440,93 @@ fn widow_feeds_on_prior_poison_or_a_living_opponent_hit_by_venom_this_battle() {
     prey.skills.living = false;
     assert_eq!(fight(vec![widow, prey]).dealt(0, 1), EVEN * 2);
 }
+
+fn guard(side: Side, lane: u8, r: u8) -> Fighter {
+    let mut f = idle(side, lane, r);
+    f.bodyguard = true;
+    f
+}
+
+/// One archer that shoots `n` times before anyone else.
+fn archer(n: i32) -> Fighter {
+    let mut f = strikes(frontline(Us, 0, 0), K::Shoot, n);
+    f.speed = 20;
+    f
+}
+
+fn guards(out: &crate::Outcome) -> Vec<(FighterIdx, Option<FighterIdx>)> {
+    out.events.iter().flat_map(|e| &e.hits).map(|h| (h.target, h.guarded)).collect()
+}
+
+#[test]
+fn a_bodyguard_takes_a_killing_hit_for_the_ally_behind_it() {
+    // The hit is worked out against the bodyguard: its armor counts.
+    let mut b = guard(Them, 0, 0);
+    b.armor = 500;
+    let mut ally = hurt(idle(Them, 0, 1), 1500);
+    ally.withdraw_pct = 100;
+    let out = fight(vec![archer(1), ally.clone(), b.clone()]);
+    let hit = &out.events[0].hits[0];
+    assert_eq!((out.events[0].target, hit.target, hit.guarded), (Some(1), 2, Some(1)));
+    assert_eq!(out.fighters[1].fate, Fate::Standing, "no withdrawal is rolled for the ally");
+    assert_eq!(out.fighters[1].hp, 1500);
+    assert_eq!((hit.dmg, out.fighters[2].taken), (EVEN - 500, EVEN - 500));
+    assert_eq!(out.dealt(0, 2), hit.dmg);
+
+    // Across an empty cell too.
+    let out = fight(vec![archer(1), hurt(idle(Them, 0, 2), 1500), b.clone()]);
+    assert_eq!(guards(&out), [(2, Some(1))]);
+
+    // A hit the ally survives is its own, however low it leaves it.
+    let out = fight(vec![archer(1), hurt(idle(Them, 0, 1), EVEN + 1), b]);
+    assert_eq!((out.fighters[1].hp, out.fighters[2].taken), (1, 0));
+}
+
+#[test]
+fn a_bodyguard_does_not_guard_beside_ahead_or_past_another_unit() {
+    for b in [guard(Them, 1, 0), guard(Them, 1, 1)] {
+        let out = fight(vec![archer(1), hurt(idle(Them, 0, 1), EVEN), b]);
+        assert_eq!(guards(&out), [(1, None)]);
+    }
+    let mut striker = strikes(frontline(Us, 0, 0), K::Strike, 1);
+    striker.speed = 20;
+    let out = fight(vec![striker, hurt(idle(Them, 0, 0), 1500), guard(Them, 0, 1)]);
+    assert_eq!(guards(&out), [(1, None)]);
+    let out = fight(vec![archer(1), hurt(idle(Them, 0, 2), 1500), guard(Them, 0, 0), idle(Them, 0, 1)]);
+    assert_eq!(guards(&out), [(1, None)], "another unit stands between them");
+}
+
+#[test]
+fn a_bodyguard_guards_once_a_battle_and_can_die_of_it() {
+    let ally = hurt(idle(Them, 0, 2), 1500);
+    let out = fight(vec![archer(2), ally.clone(), guard(Them, 0, 0)]);
+    assert_eq!(guards(&out), [(2, Some(1)), (1, None)]);
+    assert!(matches!(out.fighters[1].fate, Fate::Fell { by: 0, .. }), "the second killing hit lands");
+
+    // It falls to a hit that kills it: the bodyguard ahead of it takes only hits aimed at it.
+    let out = fight(vec![archer(1), ally, hurt(guard(Them, 0, 1), 2000), guard(Them, 0, 0)]);
+    assert_eq!(guards(&out), [(2, Some(1))]);
+    assert!(matches!(out.fighters[2].fate, Fate::Fell { by: 0, .. }));
+    assert_eq!((out.fighters[1].hp, out.fighters[3].taken, out.kills.len()), (1500, 0, 1));
+
+    // Bodyguards guard each other.
+    let out = fight(vec![archer(1), hurt(guard(Them, 0, 1), 1500), guard(Them, 0, 0)]);
+    assert_eq!(guards(&out), [(2, Some(1))]);
+}
+
+#[test]
+fn a_bodyguard_takes_the_hits_of_a_pattern_and_leaves_what_a_career_stops() {
+    // Death's Door stops the killing hit itself: the bodyguard keeps its own for later.
+    let life = trained(hurt(idle(Them, 0, 1), 1500), Life);
+    let out = fight(vec![archer(1), life, guard(Them, 0, 0)]);
+    assert_eq!((out.fighters[1].hp, out.fighters[2].taken), (100, 0));
+
+    // A Volley's extra hit that would kill is passed on as its target's is.
+    let mut volley = archer(1);
+    volley.patterns = [crate::AttackPattern::Volley; ROWS];
+    let doomed = |lane| hurt(idle(Them, lane, 1), 100);
+    let out = fight(vec![volley, doomed(0), doomed(1), guard(Them, 0, 0), guard(Them, 1, 0)]);
+    let hits = &out.events[0].hits;
+    assert_eq!(hits.iter().filter(|h| h.guarded.is_some()).count(), 2, "{hits:?}");
+    assert!(hits[1].splash && out.fighters[1..3].iter().all(|x| x.hp == 100), "{hits:?}");
+}

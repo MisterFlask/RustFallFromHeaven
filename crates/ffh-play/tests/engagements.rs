@@ -75,7 +75,7 @@ const PLAN: &[&str] = &[
 const FORECAST: &[&str] = &["runs", "line_wiped_permille", "plot_falls_permille", "attackers_wiped_permille", "attackers_win_permille", "lost_x100", "escaped_x100", "per"];
 /// The members of a row of the unit card's `engage_rows`.
 const ROW: &[&str] = &["kind", "n", "pattern", "splash", "spell", "bolt", "hit", "crit", "dmg", "heal"];
-const HIT: &[&str] = &["target", "dmg", "expected", "r", "crit", "miss", "killed", "withdrew", "splash"];
+const HIT: &[&str] = &["target", "dmg", "expected", "r", "crit", "miss", "killed", "withdrew", "splash", "guarded"];
 /// The action kinds as the screens name them.
 const KINDS: &[&str] = &["Strike", "Charge", "Stab", "Shoot", "Spell", "Bombard", "Heal", "None"];
 /// Each event kind of `events` with its members (`kind` included; an action's `kind` is its

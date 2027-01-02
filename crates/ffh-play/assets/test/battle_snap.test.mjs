@@ -799,3 +799,9 @@ test("the breathing: a slow squash of 2% at most, out of step between units", ()
   for (let w = 0; w < 6000; w += 250) assert.ok(Math.abs(S.breath(3, 0, w) - 1) <= 0.02 + 1e-9);
   assert.notEqual(S.breath(1, 0, 1000), S.breath(2, 0, 1000));
 });
+
+test("a bodyguard struck twice by one action has one role, with both hits' damage", () => {
+  const roles = S.rolesOf({ round: 1, pass: 1, actor: 0, kind: "Strike", target: 1, hits: [{ target: 2, dmg: 2000, guarded: 1 }, { target: 2, dmg: 1200, splash: true }] });
+  assert.deepEqual([...roles.keys()], [0, 2]);
+  assert.deepEqual([roles.get(2).primary, roles.get(2).kind, roles.get(2).h.dmg], [true, "hit", 3200]);
+});

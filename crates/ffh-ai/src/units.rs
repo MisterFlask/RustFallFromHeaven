@@ -905,10 +905,10 @@ pub fn promotion_value(g: &Game, u: UnitId, promo: PromotionType) -> i32 {
     v += info.damage_type_attack.iter().sum::<i32>() * 4;
     log.at("damage_types", v);
     // The battle levers (docs/UNIT_ROLES.md): damage against and resistance to unit combats at
-    // about a quarter of their percentage (they work against some enemies), armor and pursuit.
+    // about a quarter of their percentage (they work against some enemies), armor, pursuit and bodyguard.
     v += (info.damage_vs.iter().sum::<i32>() + info.resist_vs.iter().sum::<i32>()) / 4;
     log.at("against_unit_types", v);
-    v += info.armor * 5 + i32::from(info.armor_piercing) * 10 + i32::from(info.pursuit) * 10;
+    v += info.armor * 5 + i32::from(info.armor_piercing) * 10 + i32::from(info.pursuit) * 10 + i32::from(info.bodyguard) * 10;
     log.at("armor_and_pursuit", v);
     if caster {
         v += info.spell_caster_xp * 3;
