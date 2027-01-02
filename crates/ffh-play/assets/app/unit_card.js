@@ -176,12 +176,11 @@ function battlePart(u) {
 }
 
 /** The type's sections (`[{key, title, lines}]`), each its label and its lines (markup), then
- *  the blocks `more` (abilities, upgrades, promotions); `keys` limits the sections (a unit on the
- *  map: its battle section only), `titles` renames some (by key). Two columns on a wide window, a
- *  block never split (the browser balances them: the lists fill the shorter column). */
-function sectionsPart(sections, keys = null, more = [], titles = {}) {
-  const list = (sections ?? []).filter((s) => s?.lines?.length && (!keys || keys.includes(s.key)));
-  const blocks = [...list.map((s) => h("div.uc-sec", { "data-section": s.key }, h("div.uc-label", titles[s.key] ?? s.title), s.lines.map((l) => h("div.uc-line", markup(l))))), ...more.filter(Boolean)];
+ *  the blocks `more` (abilities, upgrades, promotions). Two columns on a wide window, a block never
+ *  split (the browser balances them: the lists fill the shorter column). */
+function sectionsPart(sections, more = []) {
+  const list = (sections ?? []).filter((s) => s?.lines?.length);
+  const blocks = [...list.map((s) => h("div.uc-sec", { "data-section": s.key }, h("div.uc-label", s.title), s.lines.map((l) => h("div.uc-line", markup(l))))), ...more.filter(Boolean)];
   if (!blocks.length) return null;
   return h(`div.uc-sections${blocks.length > 1 ? ".multi" : ""}`, blocks);
 }
@@ -192,16 +191,29 @@ function namedChips(key, label, names) {
   return h("div.uc-sec.uc-list", { "data-section": key }, h("div.uc-label", label), h("div.uc-chips-line", names.map((n) => h("span.uc-chip", n))));
 }
 
-/** A labelled block of promotions (a unit's own under "Promotions", a type's free ones under
- *  "Starts with"): each its seal and its name; with `tips`, each its help as a tooltip (the card
- *  in a dialog: a tooltip cannot hold tooltips). */
-function promotionBlock(key, label, list, tips = false) {
-  if (!list?.length) return null;
+/** The promotions `list` as chips: each its seal and its name; with `tips`, each its help as a
+ *  tooltip (the card in a dialog: a tooltip cannot hold tooltips). */
+function promotionChips(list, tips = false) {
   const tag = (p) =>
     tips
       ? h("span.uc-chip.uc-promo-tag", { "data-promotion": p, tip: infoTip("PromotionType", p) }, promotionIcon(p, { u: 1 }), dname("PromotionType", p))
       : h("span.uc-chip.uc-promo-tag", promotionIcon(p, { u: 1, title: dname("PromotionType", p) }), dname("PromotionType", p));
-  return h("div.uc-sec.uc-list", { "data-section": key }, h("div.uc-label", label), h("div.uc-chips-line", list.map(tag)));
+  return h("div.uc-chips-line", list.map(tag));
+}
+
+/** What is in effect on a unit, under one label wherever it comes from (the owner's rule,
+ *  2027-01-01: a card says what a unit does and what is in effect on it, not why): the battle lines
+ *  of its type's `sections`, then its promotions. */
+function effectsPart(sections, promotions, tips) {
+  const lines = (sections ?? []).find((s) => s?.key === "battle")?.lines ?? [];
+  if (!lines.length && !promotions?.length) return null;
+  return h(
+    "div.uc-sec.uc-list",
+    { "data-section": "effects" },
+    h("div.uc-label", "Effects"),
+    lines.map((l) => h("div.uc-line", markup(l))),
+    promotions?.length ? promotionChips(promotions, tips) : null,
+  );
 }
 
 /** Whom unit `u` guards in its squad and who guards it (bodyguard.js): what the squad grid that
@@ -249,9 +261,7 @@ export function unitCard(u, { chips = [], hint = null, figure = null, inDialog =
         : null,
       battlePart(u),
       guardNote(u),
-      // The battle lines are its type's (the tiles and the table above are the unit's own, its
-      // promotions counted): the label says so, and its promotions stand beside them.
-      sectionsPart(t?.sections, ["battle"], [promotionBlock("promotions", "Promotions", u.promotions, inDialog)], { battle: "Its type in battle" }),
+      effectsPart(t?.sections, u.promotions, inDialog),
       allChips.length ? h("div.uc-chips", allChips) : null,
       hint ? h("div.uc-hint", hint) : null,
     ),
@@ -276,11 +286,11 @@ export function unitTypeCard(i, { hint = null, extra = null, title = null, effec
   const more = [
     namedChips("abilities", "Abilities", (t.abilities ?? []).map((s) => dname("SpellType", s))),
     namedChips("upgrades_to", "Upgrades to", ownUpgrades(t).map((u) => dname("UnitType", u))),
-    promotionBlock("starts_with", "Starts with", starts),
+    starts?.length ? h("div.uc-sec.uc-list", { "data-section": "starts_with" }, h("div.uc-label", "Starts with"), promotionChips(starts)) : null,
   ];
   // An older server: its `effects` as one block.
   const old = !t.sections && effects ? h("div.uc-sec", h("div.uc-line", markup(effects))) : null;
-  const sections = sectionsPart(t.sections, null, [old, ...more]);
+  const sections = sectionsPart(t.sections, [old, ...more]);
   return [
     h(
       "div.unit-card.type",

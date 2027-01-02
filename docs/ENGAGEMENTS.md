@@ -251,7 +251,7 @@ The battle levers (docs/UNIT_ROLES.md, built 2026-11-06), each optional:
 | `armor_piercing` | unit, promotion | its hits ignore armor | no |
 | `pursuit` | unit, promotion | a hit of it cannot be withdrawn from | no |
 | `bodyguard` | promotion | once per battle it takes a hit that would kill the ally behind it ("Bodyguard" below) | no |
-| `heal_percent` | unit | its heal, in percent of a hit | `ENGAGEMENT_HEAL_PERCENT` |
+| `heal_percent` | unit | its heal, in percent of `ENGAGEMENT_BASE_DAMAGE` (40; the game shows it in HP) | `ENGAGEMENT_HEAL_PERCENT` |
 | `target_preference` | unit | unit combats it goes for first | none |
 | `pass_percent` | unit | its hits' damage in passes 1, 2 and 3 (and later), percent (`round_percent`, by round, until 2026-11-29) | 100 each |
 

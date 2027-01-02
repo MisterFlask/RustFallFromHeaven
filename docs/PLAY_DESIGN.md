@@ -594,6 +594,10 @@ properties first, then the marks of its texts), the implied ones after the keywo
 them (`src/view/keywords.rs`). The client never works out which apply (`app/keywords.js`
 `remindersNode`, `keywordChips`; tips.js lays out the boxes; pure helpers in `app/keyword_view.js`).
 
+A unit's card says what the unit does (the attack table) and what is in effect on it (one `Effects`
+block: its battle lines, then its promotions), never where a property comes from; what the table
+shows is not said again, and a heal's amount is in HP (the owner's rule, 2027-01-01).
+
 A unit's battle keywords are attached by its properties too (`view/unit_card.rs` `keywords`: what
 its rows do, their patterns, Splash, First strike, Withdrawal, Combat limit, Large), so the Unit
 Card (docs/HUMAN.md) names an action or a pattern in its attack table and never says what it
