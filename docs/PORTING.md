@@ -141,6 +141,14 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   upgraded, changes hands or comes back from the dead is the same unit and draws no new mutations
   (`Game::unit_undo_birth_mutation`). No leader has it, and the Adaptive and Insane traits cannot pick it. That it comes
   on top of the other gains is a reading of the request.
+- **Prophesied Heroes** (the owner's design, 2027-01-02; save format 139; docs/ARMAGEDDON_EVENTS.md, "Prophesied
+  Heroes"). Who restores a seal with the Order as state religion gains this trait while it keeps the Order: +1
+  happiness in all its cities for each seal it restored so (up to 8), Demon Slaying for all its combat units, and the
+  most experienced unit of each squad that restored one becomes a Hero. It gets no research for a seal it breaks.
+  No leader has the trait, and the Adaptive and Insane traits cannot pick it.
+- **A seal restored by a kill in battle is the victor's** (a fix, 2027-01-02). A Horseman, the Alpha, Sariel, or the
+  Avatar killed in a battle restored the seal for nobody: no research, no golden age for the Elohim. The killer was
+  known only when the unit's death began, not when it was over (`Doom::slain`).
 - **Civilization names** (the owner's decision, 2027-01-02): each civilization has a nation, an
   adjective and a people (Hell, Infernal, Infernals; Hippus, Hippian, Hippians; Illiand, Illian,
   Illians), where FFH2 used the people's name for all three. `short_description`, `adjective` and

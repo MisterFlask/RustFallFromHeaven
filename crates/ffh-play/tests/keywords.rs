@@ -29,6 +29,7 @@ const FRAGMENTS: &[(&str, &[&str])] = &[
     ("KEYWORD_CLEANSE", &["for 3 turns: the seal holds"]),
     ("KEYWORD_DEFILE", &["for 3 turns: the seal breaks"]),
     ("KEYWORD_CORRUPT", &["the units the seal lets loose"]),
+    ("KEYWORD_PROPHESIED_HEROES", &["for each seal you restored this way"]),
     ("KEYWORD_WILD_GATE", &["it only stores charge", "creatures of its own", "loses the ashen veil"]),
     ("KEYWORD_AVERTED", &["more than half of the game's"]),
     // Trade (docs/TRADE.md, section 9).

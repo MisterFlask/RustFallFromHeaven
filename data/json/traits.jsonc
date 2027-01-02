@@ -715,5 +715,28 @@
     "max_anarchy": -1,
     "max_cities": -1,
     "mutates_units": true
+  },
+  {
+    // This game's (the owner's request, 2027-01-02): who restores a seal with the Order as state religion
+    // has it while it keeps that religion (`deck/doom.rs`), no leader.
+    "type": "TRAIT_PROPHESIED_HEROES",
+    "description": "TXT_KEY_TRAIT_PROPHESIED_HEROES",
+    "short_description": "TXT_KEY_TRAIT_PROPHESIED_HEROES_SHORT",
+    "max_anarchy": -1,
+    "max_cities": -1,
+    "seal_happiness": 1,
+    "free_promotions": {"PROMOTION_DEMON_SLAYING": true},
+    "free_promotion_unit_combats": {
+      "UNITCOMBAT_RECON": true,
+      "UNITCOMBAT_ARCHER": true,
+      "UNITCOMBAT_MOUNTED": true,
+      "UNITCOMBAT_MELEE": true,
+      "UNITCOMBAT_SIEGE": true,
+      "UNITCOMBAT_ADEPT": true,
+      "UNITCOMBAT_DISCIPLE": true,
+      "UNITCOMBAT_ANIMAL": true,
+      "UNITCOMBAT_NAVAL": true,
+      "UNITCOMBAT_BEAST": true
+    }
   }
 ]

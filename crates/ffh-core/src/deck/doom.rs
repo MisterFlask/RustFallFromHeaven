@@ -70,6 +70,10 @@ pub const FINAL_ACT_TURNS: i32 = 10;
 /// The state religion and the technology that make breaking a seal corrupting it
 /// ([`Game::player_can_corrupt`]).
 pub const CORRUPTION_RELIGION: &str = "RELIGION_OCTOPUS_OVERLORDS";
+/// The religion whose followers get [`PROPHECY_TRAIT`] for the seals they restore.
+pub const PROPHECY_RELIGION: &str = "RELIGION_THE_ORDER";
+/// The trait of who restored a seal as a follower of the Order, while it follows it (Prophesied Heroes).
+pub const PROPHECY_TRAIT: &str = "TRAIT_PROPHESIED_HEROES";
 pub const CORRUPTION_TECH: &str = "TECH_MESSAGE_FROM_THE_DEEP";
 /// What corrupting a seal gives: a Great Bard.
 pub const CORRUPTION_GIFT: &str = "UNIT_ARTIST";
@@ -139,6 +143,8 @@ pub struct DoomSlot {
     pub acts: Vec<SiteAct>,
     /// It was defiled by corrupting it ([`Game::player_can_corrupt`]).
     pub corrupted: bool,
+    /// It was cleansed by a follower of the Order ([`Game::player_prophecies`]).
+    pub prophesied: bool,
 }
 
 /// Units that never attack a player (a defiler's reward).
@@ -159,6 +165,9 @@ pub struct Doom {
     pub truces: Vec<DoomTruce>,
     /// Units that stay within [`doom_cards::LEASH`] tiles of a plot.
     pub leashed: Vec<(UnitId, PlotIdx)>,
+    /// The units of `DoomSlot::units` that are dead but not yet gone (`unit_kill`'s delay), and their
+    /// killers.
+    pub slain: Vec<(UnitId, PlayerId)>,
 }
 
 /// Why a unit cannot cleanse or defile an event ([`Game::unit_doom_act_refusal`]).
@@ -442,6 +451,101 @@ impl Game {
         }
     }
 
+    /// The end that `p` wants every event to have, whatever it does to others: the one it gets a golden
+    /// age for, else the cleansing for a follower of the Order ([`PROPHECY_TRAIT`]) that could win more
+    /// than the Demonic victory.
+    pub fn doom_stake(&self, p: PlayerId) -> Option<DoomState> {
+        let sides = self.player_sides(p);
+        self.doom_end_golden_age(p).or_else(|| (self.player_follows_prophecy(p) && !(sides.demonic && !sides.mortal)).then_some(DoomState::Cleansed))
+    }
+
+    // ------------------------------------------------------------------ Prophesied Heroes
+
+    /// Is the Order the state religion of `p`?
+    pub fn player_follows_prophecy(&self, p: PlayerId) -> bool {
+        let order = self.d.ty::<ReligionType>(PROPHECY_RELIGION);
+        order.is_some() && self.player_get_state_religion(p) == order && !self.player_is_barbarian(p) && !self.player_is_crusade_host(p)
+    }
+
+    /// The level of `p`'s [`PROPHECY_TRAIT`]: the ordinary seals it restored as a follower of the Order.
+    pub fn player_prophecies(&self, p: PlayerId) -> i32 {
+        self.doom.slots.iter().filter(|s| s.prophesied && s.by == Some(p)).count() as i32
+    }
+
+    /// The happiness of `p`'s cities from its traits that give it for each seal restored
+    /// (`TraitInfo::seal_happiness`).
+    pub fn player_seal_happiness(&self, p: PlayerId) -> i32 {
+        let per: i32 = self.d.traits.keys().filter(|&t| self.players[p].traits[t]).map(|t| self.d.traits[t].seal_happiness).sum();
+        if per == 0 { 0 } else { per * self.player_prophecies(p) }
+    }
+
+    /// [`PROPHECY_TRAIT`] comes and goes with the Order as `p`'s state religion, once it restored a seal
+    /// as its follower. As it comes, the units `p` has get the promotions it gives new ones.
+    pub(crate) fn player_update_prophecy(&mut self, p: PlayerId) {
+        let d = self.d;
+        let Some(t) = d.ty::<TraitType>(PROPHECY_TRAIT) else { return };
+        let has = self.player_prophecies(p) > 0 && self.player_follows_prophecy(p);
+        if self.players[p].traits[t] == has {
+            return;
+        }
+        self.player_set_has_trait(p, t, has);
+        if !has {
+            return;
+        }
+        let info = &d.traits[t];
+        for u in self.players[p].units.clone() {
+            if self.unit_promotion_combat_type(u).is_some_and(|c| info.free_promotion_unit_combat[c]) {
+                for promotion in d.promotions.keys().filter(|&q| info.free_promotion[q]) {
+                    self.unit_set_has_promotion(u, promotion, true);
+                }
+            }
+        }
+    }
+
+    /// `p`, a follower of the Order, restored a seal with the units of `squad`: the one with the most
+    /// experience that is no Hero yet becomes one (the first of several).
+    fn prophesied_hero(&mut self, p: PlayerId, squad: &[UnitId]) {
+        let Some(hero) = crate::army::hero_promotion(self.d).filter(|_| self.player_follows_prophecy(p)) else { return };
+        let fit = |u: UnitId| {
+            self.units.get(u).is_some_and(|unit| unit.owner == p && !unit.death_delay && unit.duration == 0 && !unit.battle_summon && unit.lent.is_none() && !unit.has_promotion[hero]) && !self.unit_is_city_guard(u)
+        };
+        let mut best: Option<UnitId> = None;
+        for &u in squad.iter().filter(|&&u| fit(u)) {
+            if best.map_or(true, |b| self.units[u].experience > self.units[b].experience) {
+                best = Some(u);
+            }
+        }
+        let Some(u) = best else { return };
+        self.unit_set_has_promotion(u, hero, true);
+        let (turn, xy, name) = (self.game_turn(), self.map.xy(self.unit_plot(u)), self.unit_get_name(u));
+        self.log.msg_doom(turn, Some(xy), DoomNews::Cleansed, || format!("{name} becomes a Hero."));
+    }
+
+    /// The running events that end with the death of one of `units`.
+    pub(crate) fn doom_hunts_of(&self, units: &[UnitId]) -> Vec<usize> {
+        (0..self.doom.slots.len()).filter(|&i| self.doom.slots[i].running() && self.doom.slots[i].units.iter().any(|u| units.contains(u))).collect()
+    }
+
+    /// A battle is over that killed units of `slots` ([`Self::doom_hunts_of`]), and `squad` won it: a
+    /// Hero for each event cleansed so by a follower of the Order.
+    pub(crate) fn doom_hunts_over(&mut self, slots: &[usize], squad: &[UnitId]) {
+        for &i in slots {
+            if let (DoomState::Cleansed, Some(p), true) = (self.doom.slots[i].state, self.doom.slots[i].by, self.doom.slots[i].prophesied) {
+                self.prophesied_hero(p, squad);
+            }
+        }
+    }
+
+    /// The units that battle together with `u` where it stands, `u` the first.
+    fn squad_mates(&self, u: UnitId) -> Vec<UnitId> {
+        let mut out = vec![u];
+        if let Some(at) = self.unit_plot_opt(u) {
+            let layouts = self.squad_layouts_at(self.units[u].owner, at);
+            out.extend(layouts.iter().map(|l| l.units()).find(|l| l.iter().any(|&(x, _)| x == u)).into_iter().flatten().map(|(x, _)| x).filter(|&x| x != u));
+        }
+        out
+    }
+
     /// The turns of [`Self::doom_end_golden_age`]'s golden age: half of one, added to one that runs.
     pub fn doom_golden_age_turns(&self, p: PlayerId) -> i32 {
         (self.player_get_golden_age_length(p) / 2).max(1)
@@ -464,7 +568,8 @@ impl Game {
             DoomState::Failed => card.breaks_for_research,
             _ => false,
         };
-        if !gives || self.player_is_barbarian(p) || self.player_is_crusade_host(p) {
+        // (A follower of the Order is paid for no seal it breaks.)
+        if !gives || state == DoomState::Failed && self.player_follows_prophecy(p) || self.player_is_barbarian(p) || self.player_is_crusade_host(p) {
             return None;
         }
         let team = self.players[p].team;
@@ -627,6 +732,7 @@ impl Game {
         let locked = self.doom_locked();
         let started = self.doom.slots[i].running();
         let corruptor = by.filter(|&p| state == DoomState::Failed && self.player_can_corrupt(p));
+        let prophet = by.filter(|&p| state == DoomState::Cleansed && self.doom.slots[i].ordinary() && self.player_follows_prophecy(p));
         // What the seal lets loose, for its corruption: what came out of it before, and what comes now.
         let before = corruptor.map(|_| (self.units.ids(), self.player_ids().filter(|&p| self.players[p].alive).collect::<Vec<_>>()));
         let mut released = self.doom.slots[i].units.clone();
@@ -634,6 +740,7 @@ impl Game {
         slot.state = state;
         slot.by = by;
         slot.corrupted = corruptor.is_some();
+        slot.prophesied = prophet.is_some();
         slot.ends = None;
         slot.acts.clear();
         (c.end)(self, i, unit);
@@ -685,6 +792,16 @@ impl Game {
                     (_, None) => format!("The{} broke.", &seal[3..]),
                 }
             });
+        }
+        if let Some(p) = prophet {
+            self.player_update_prophecy(p);
+            self.player_ai_make_assign_work_dirty(p);
+            let (level, name) = (self.player_prophecies(p), self.d.text.get(&self.d.traits[self.d.t::<TraitType>(PROPHECY_TRAIT)].base.description).to_string());
+            self.log.msg_to(turn, Audience::Players(vec![p]), || if level == 1 { format!("You gain the {name} trait.") } else { format!("{name}: {level} seals restored.") });
+            if let Some(u) = unit {
+                let squad = self.squad_mates(u);
+                self.prophesied_hero(p, &squad);
+            }
         }
         if last {
             let averted = state == DoomState::Cleansed;
@@ -895,8 +1012,19 @@ impl Game {
         }
     }
 
+    /// `killer` has killed `u`, which is gone only later (`unit_kill` with its delay: the killer is known
+    /// only now).
+    pub(crate) fn doom_unit_slain(&mut self, u: UnitId, killer: PlayerId) {
+        if self.doom.slots.iter().any(|s| s.units.contains(&u)) {
+            self.doom.slain.retain(|s| s.0 != u);
+            self.doom.slain.push((u, killer));
+        }
+    }
+
     /// `u` dies, killed by `killer`: an event whose last unit it was is cleansed.
     pub(crate) fn doom_unit_gone(&mut self, u: UnitId, killer: Option<PlayerId>) {
+        let killer = killer.or_else(|| self.doom.slain.iter().find(|s| s.0 == u).map(|s| s.1));
+        self.doom.slain.retain(|s| s.0 != u);
         self.doom.leashed.retain(|&(l, _)| l != u);
         for t in self.doom.truces.iter_mut() {
             t.units.retain(|&x| x != u);
@@ -1198,6 +1326,127 @@ mod tests {
             let turns = if golden { g.player_get_golden_age_length(PlayerId(0)) / 2 } else { 0 };
             assert_eq!(g.players[PlayerId(0)].golden_age_turns, turns, "{civ} {state:?} {by}");
         }
+    }
+
+    /// Player `p` takes up religion `name` (or none).
+    fn follow(g: &mut Game, p: PlayerId, name: Option<&str>) {
+        g.players[p].state_religion_count = g.players[p].state_religion_count.max(1);
+        let religion = name.map(|n| g.d.t::<ReligionType>(n));
+        g.player_set_last_state_religion(p, religion);
+    }
+
+    /// A seal running somewhere, in the slot at `threshold`, its guards gone.
+    fn another_seal(g: &mut Game, threshold: i32, site: PlotIdx) -> usize {
+        let i = g.doom.slots.iter().position(|s| s.threshold == threshold).unwrap();
+        g.doom.slots[i] = DoomSlot { threshold, card: Some(("DOOM_BLIGHT".to_string(), 0)), site: Some(site), state: DoomState::Running, ends: Some(1000), ..Default::default() };
+        i
+    }
+
+    #[test]
+    fn a_seal_restored_for_the_order_makes_prophesied_heroes() {
+        let mut g = game();
+        let d = g.d;
+        let (p, other) = (PlayerId(0), PlayerId(1));
+        let (t, slaying) = (d.t::<TraitType>(PROPHECY_TRAIT), d.t::<PromotionType>("PROMOTION_DEMON_SLAYING"));
+        let (i, site) = blight(&mut g);
+        let (x, y) = g.map.xy(site);
+        let old = warrior(&mut g, p, site);
+        let worker = g.player_init_unit(p, d.t::<UnitType>("UNIT_WORKER"), x, y, None, None);
+        // Without the Order, a seal is a seal.
+        g.doom_end(i, DoomState::Cleansed, Some(p), None);
+        assert!(!g.players[p].traits[t] && g.player_prophecies(p) == 0);
+        follow(&mut g, p, Some(PROPHECY_RELIGION));
+        assert!(!g.players[p].traits[t], "one restored before counts for nothing");
+
+        let i = another_seal(&mut g, 40, site);
+        g.doom_end(i, DoomState::Cleansed, Some(p), None);
+        assert!(g.players[p].traits[t] && !g.players[other].traits[t]);
+        assert_eq!((g.player_prophecies(p), g.player_seal_happiness(p), g.player_seal_happiness(other)), (1, 1, 0));
+        let new = warrior(&mut g, p, site);
+        let theirs = warrior(&mut g, other, site);
+        assert!([old, new].iter().all(|&u| g.units[u].has_promotion[slaying]) && ![worker, theirs].iter().any(|&u| g.units[u].has_promotion[slaying]));
+
+        // Each seal after that raises the happiness of its cities.
+        let c = g.player_init_city(p, x, y, true, true);
+        let before = g.city_happy_level(c);
+        let i = another_seal(&mut g, 50, site);
+        g.doom_end(i, DoomState::Cleansed, Some(p), None);
+        assert_eq!((g.player_seal_happiness(p), g.city_happy_level(c)), (2, before + 1));
+
+        // It stops with another religion, and comes back with the Order.
+        follow(&mut g, p, Some("RELIGION_RUNES_OF_KILMORPH"));
+        let late = warrior(&mut g, p, site);
+        assert!(!g.players[p].traits[t] && g.player_seal_happiness(p) == 0 && !g.units[late].has_promotion[slaying]);
+        follow(&mut g, p, Some(PROPHECY_RELIGION));
+        assert!(g.players[p].traits[t] && g.player_seal_happiness(p) == 2 && g.units[late].has_promotion[slaying]);
+        // So with the civic that allows none.
+        g.player_change_state_religion_count(p, -g.players[p].state_religion_count);
+        assert!(!g.players[p].traits[t]);
+    }
+
+    #[test]
+    fn a_follower_of_the_order_gets_no_research_for_a_broken_seal() {
+        let mut g = game();
+        let site = blight(&mut g).1;
+        let i = g.doom_put("DOOM_WILD_AWAKENS", 0, site);
+        g.doom_start(i);
+        let p = PlayerId(0);
+        g.players[p].research_queue = vec![g.d.t::<TechType>("TECH_SORCERY")];
+        assert!(g.doom_end_research(p, i, DoomState::Failed).is_some());
+        follow(&mut g, p, Some(PROPHECY_RELIGION));
+        assert!(g.doom_end_research(p, i, DoomState::Failed).is_none() && g.doom_end_research(p, i, DoomState::Cleansed).is_some());
+        assert_eq!(g.doom_stake(p), Some(DoomState::Cleansed));
+    }
+
+    #[test]
+    fn the_most_experienced_of_the_squad_becomes_a_hero() {
+        for order in [true, false] {
+            let mut g = game();
+            g.global_counter = 0;
+            let p = PlayerId(0);
+            g.setup.players[0].civ = g.d.ty::<CivilizationType>("CIVILIZATION_BANNOR");
+            let (i, site) = blight(&mut g);
+            let squad: Vec<UnitId> = [3, 9, 6].iter().map(|&xp| {
+                let u = warrior(&mut g, p, site);
+                g.units[u].experience = xp;
+                u
+            }).collect();
+            g.player_army_sync(p);
+            let first = g.units[squad[0]].army.unwrap();
+            g.army_join(p, &squad[1..], first).unwrap();
+            g.player_squad_sync(p);
+            let layouts = g.squad_layouts_at(p, site);
+            assert!(layouts.iter().any(|l| squad.iter().all(|&u| l.cell_of(u).is_some())), "one squad");
+            follow(&mut g, p, order.then_some(PROPHECY_RELIGION));
+            g.unit_doom_act(squad[0], false).unwrap();
+            for _ in 0..ACT_TURNS {
+                g.doom_do_turn();
+            }
+            assert_eq!(g.doom.slots[i].state, DoomState::Cleansed);
+            assert_eq!(squad.iter().map(|&u| g.unit_is_hero(u)).collect::<Vec<_>>(), [false, order, false]);
+            if order {
+                // The next time it is the best of those who are none.
+                g.prophesied_hero(p, &squad);
+                assert!(g.unit_is_hero(squad[2]) && !g.unit_is_hero(squad[0]));
+            }
+        }
+    }
+
+    /// A unit's death with a delay names its killer only at first: the event it ends is still the
+    /// killer's.
+    #[test]
+    fn a_seal_restored_by_a_delayed_death_is_the_killers() {
+        let mut g = game();
+        let site = blight(&mut g).1;
+        let i = g.doom_put("DOOM_FOUR_HORSEMEN", 0, site);
+        g.doom_start(i);
+        let rider = g.doom.slots[i].units[0];
+        let max = g.unit_max_hit_points(rider);
+        g.unit_set_damage(rider, max, Some(PlayerId(1)));
+        assert!(g.doom.slots[i].running());
+        assert!(g.unit_do_delayed_death(rider));
+        assert_eq!((g.doom.slots[i].state, g.doom.slots[i].by), (DoomState::Cleansed, Some(PlayerId(1))));
+        assert!(g.doom.slain.is_empty());
     }
 
     #[test]

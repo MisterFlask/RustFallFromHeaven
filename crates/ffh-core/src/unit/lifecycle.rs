@@ -629,6 +629,9 @@ impl Game {
         }
 
         if delay {
+            if let Some(killer) = player {
+                self.doom_unit_slain(u, killer);
+            }
             // `startDelayedDeath()`
             self.units[u].death_delay = true;
             return;

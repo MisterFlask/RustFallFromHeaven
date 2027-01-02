@@ -12766,6 +12766,10 @@ TXT_KEY_TRAIT_PRODUCTIVE	Productive
 TXT_KEY_TRAIT_PRODUCTIVE_SHORT	Prod
 TXT_KEY_TRAIT_PROTECTIVE	Scientific
 TXT_KEY_TRAIT_PROTECTIVE_SHORT	Sci
+TXT_KEY_TRAIT_PROPHESIED_HEROES	Prophesied Heroes
+TXT_KEY_TRAIT_PROPHESIED_HEROES_SHORT	Pro
+TXT_KEY_TRAIT_SEAL_HAPPINESS_HELP	[NEWLINE][SPACE][SPACE][ICON_BULLET]%D1[ICON_HAPPY]/City for each seal you restored with the Order as state religion[NEWLINE][SPACE][SPACE][ICON_BULLET]For each seal, the unit with the most XP in the squad that restored it, other than Heroes, becomes a [LINK=PROMOTION_HERO]Hero[\LINK][NEWLINE][SPACE][SPACE][ICON_BULLET]Only while the Order is your state religion
+TXT_KEY_TRAIT_FREE_PROMOTIONS_ALL	[NEWLINE][SPACE][SPACE][ICON_BULLET]All combat units have %s1
 TXT_KEY_TRAIT_RAIDERS	Raiders
 TXT_KEY_TRAIT_RAIDERS_SHORT	Rai
 TXT_KEY_TRAIT_REALIST	Realist
@@ -14878,6 +14882,7 @@ TXT_KEY_KEYWORD_DEFILE	Break
 TXT_KEY_KEYWORD_DEFILE_REMINDER	A land combat unit stands on the seal's site for 3 turns (longer at the last seal): the seal breaks at once, and its player gets a reward.\nA seal that nobody restores breaks by itself, without a reward.\nIf it dies, another unit of its player there continues.\nStops if the unit leaves, or if a combat unit of another civilization is on the site.
 TXT_KEY_KEYWORD_CORRUPT	Corrupt
 TXT_KEY_KEYWORD_CORRUPT_REMINDER	Breaks the seal, with all that breaking it does and gives. In addition, the units the seal lets loose are [LINK=PROMOTION_MUTATED]Mutated[\LINK], a civilization that the seal brought gains the Corrupted trait, and its player gets a [LINK=UNIT_ARTIST]Great Bard[\LINK].\nReplaces Break for a civilization with the [LINK=RELIGION_OCTOPUS_OVERLORDS]Octopus Overlords[\LINK] as state religion that knows [LINK=TECH_MESSAGE_FROM_THE_DEEP]Message from the Deep[\LINK].
+TXT_KEY_KEYWORD_PROPHESIED_HEROES_REMINDER	A trait gained by restoring a seal with [LINK=RELIGION_THE_ORDER]the Order[\LINK] as state religion:\n[ICON_BULLET]+1[ICON_HAPPY] in all your cities for each seal you restored this way.\n[ICON_BULLET]All your combat units have [LINK=PROMOTION_DEMON_SLAYING]Demon Slaying[\LINK].\n[ICON_BULLET]For each seal, the unit with the most XP in the squad that restored it, other than Heroes, becomes a [LINK=PROMOTION_HERO]Hero[\LINK].\nStops if you leave the Order, and resumes if you return. Heroes stay Heroes.
 TXT_KEY_KEYWORD_WILD_GATE	Wild Gate
 TXT_KEY_KEYWORD_WILD_GATE_REMINDER	A Planar Gate outside its owner's cities. It charges as fast as those in their cities and calls a Chaos Marauder, or 5 Minotaurs at once during Armageddon.\nSupports 2 creatures of its own, or 7 during Armageddon, and calls only with room for all it calls at once.\nCreatures arrive at the gate, or beside it in another civilization's city. While its owner may not enter that land, it only stores charge.\nAt a seal's site: closes when a combat unit of another civilization ends the turn there with none of its owner's.\nIn a city: closes when the city is destroyed or loses the Ashen Veil.
 TXT_KEY_KEYWORD_AVERTED	Averted

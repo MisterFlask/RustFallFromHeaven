@@ -21,6 +21,13 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## The followers of the Order restore seals (2027-01-02, kept)
+
+With the rules (docs/ARMAGEDDON_EVENTS.md, "Prophesied Heroes"). They always wish a seal restored, and keep one seal
+squad for it, as the Elohim do (`Game::doom_stake`, `doom_sites.rs`); the demonic-only civilizations among them go on
+breaking. Only checked in built situations. Few empires follow the Order (3 of 16 good ones in eight games), most of them
+late, so it will show seldom. The AI does not choose the religion for it, nor count Demon Slaying when it picks units.
+
 ## Social Order's courts (2027-01-02, kept)
 
 With the rules (docs/PORTING.md, "Five Cultural Values with a use each"). A Courthouse or Basilica the city has counts

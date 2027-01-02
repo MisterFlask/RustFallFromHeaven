@@ -188,6 +188,7 @@ pub fn happy_parts(g: &ffh_core::game::Game, c: CityId) -> Vec<Part> {
     add_part(&mut out, "buildings", player.building_happiness);
     add_part(&mut out, "other", city.extra_happiness + player.extra_happiness);
     add_part(&mut out, "civics", g.player_civic_city_happiness(owner));
+    add_part(&mut out, "Prophesied Heroes", g.player_seal_happiness(owner));
     add_part(&mut out, "difficulty", g.d.handicaps[g.city_handicap_type(c)].happy_bonus);
     if city.happiness_timer > 0 {
         add_part(&mut out, &format!("past events ({} turns)", city.happiness_timer), g.d.defines.temp_happy);

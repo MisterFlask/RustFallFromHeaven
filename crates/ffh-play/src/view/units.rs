@@ -606,6 +606,7 @@ fn doom_actions(v: &Viewer, units: &[UnitId]) -> Vec<(bool, Json, Json)> {
             let (keywords, label) = match defile {
                 true if corrupts => (&["KEYWORD_CORRUPT", "KEYWORD_DEFILE"][..], "Corrupt seal"),
                 true => (&["KEYWORD_DEFILE"][..], "Break seal"),
+                false if g.player_follows_prophecy(g.units[first].owner) => (&["KEYWORD_CLEANSE", crate::view::cards::PROPHECY_KEYWORD][..], "Restore seal"),
                 false => (&["KEYWORD_CLEANSE"][..], "Restore seal"),
             };
             let mut extra = crate::jobj! {

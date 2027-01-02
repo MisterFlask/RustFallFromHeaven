@@ -60,6 +60,7 @@ flag | TraitInfo | barbarian_ally | war with the barbarians: at peace from the s
 flag | TraitInfo | adaptive selectable | a leader's trait changed by event every so many turns | handled | events.rs adaptive_trait values the selectable traits
 flag | TraitInfo | insane | traits rerolled by event | safe | an event without a choice; the AI reads the traits the player has at each decision
 flag | TraitInfo | mutates_units | the units made for its player are mutated | safe | nothing to decide: no one chooses the trait, and the AI judges each unit by the promotions it has
+flag | TraitInfo | seal_happiness | happiness for each seal its player restored as a follower of the Order | handled | doom_sites.rs: a follower of the Order restores every seal, with a squad of its own (`Game::doom_stake`)
 flag | TraitInfo | max_anarchy | turns of anarchy (Spiritual: none) | handled | traits.rs civic_cadence reviews civics more often without anarchy; prices.rs and empire.rs ask player_get_civic_anarchy_length
 flag | TraitInfo | maintenance_modifier | city maintenance (Organized) | safe | in the player's two maintenance modifiers, which the rules and finance.rs read; events.rs trait_value prices the trait
 flag | TraitInfo | extra_yield_threshold | plot yields at the threshold | handled | workers.rs PlotYields adds the point where a plot reaches the threshold

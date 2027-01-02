@@ -454,11 +454,16 @@ impl Game {
                 }
             }
         }
+        let hunts = self.doom_hunts_of(&r.kills.iter().map(|k| e.units[k.victim]).collect::<Vec<_>>());
         for k in &r.kills {
             let v = e.units[k.victim];
             if self.units.contains(v) {
                 self.unit_kill(v, false, None);
             }
+        }
+        if !hunts.is_empty() {
+            let squad: Vec<UnitId> = (0..n).filter(|&i| r.survived(i)).map(|i| e.units[i]).filter(|&u| self.engage_alive(u)).collect();
+            self.doom_hunts_over(&hunts, &squad);
         }
         // Phase 7: the writes of the battle's `Cast` records (`b.effects`) go here.
 

@@ -38,6 +38,9 @@ pub struct TraitInfo {
     /// This game's (Corrupted): every unit made for its player has the Mutated promotion, and so
     /// draws its mutations.
     pub mutates_units: bool,
+    /// This game's (Prophesied Heroes): the happiness of each city for each seal its player restored as a
+    /// follower of the Order.
+    pub seal_happiness: i32,
     pub selectable: bool,
     pub sprawling: bool,
     /// C++ `getFreeXPFromCombat()`.
@@ -150,6 +153,7 @@ pub fn read_trait(rd: &Rd) -> TraitInfo {
         ignore_food: rd.bool("ignore_food"),
         insane: rd.bool("insane"),
         mutates_units: rd.bool("mutates_units"),
+        seal_happiness: rd.int("seal_happiness"),
         selectable: rd.bool("selectable"),
         sprawling: rd.bool("sprawling"),
         free_xp_from_combat: rd.int("free_xp_from_combat"),

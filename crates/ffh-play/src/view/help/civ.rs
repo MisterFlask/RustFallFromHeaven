@@ -68,6 +68,7 @@ fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, perman
         ignore_food,
         insane,
         mutates_units,
+        seal_happiness,
         // Whether the Adaptive trait may pick it: not what the trait does.
         selectable: _,
         sprawling,
@@ -188,7 +189,10 @@ fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, perman
         }
     }
     let promos: Vec<String> = d.promotions.keys().filter(|&p| free_promotion[p]).map(|p| display(d, p).into_owned()).collect();
-    if !promos.is_empty() {
+    // (A trait for every unit combat names none.)
+    if !promos.is_empty() && d.unit_combats.keys().all(|uc| free_promotion_unit_combat[uc]) {
+        add(&mut b, "TXT_KEY_TRAIT_FREE_PROMOTIONS_ALL", &[Arg::S(&promos.join(", "))]);
+    } else if !promos.is_empty() {
         add(&mut b, "TXT_KEY_TRAIT_FREE_PROMOTIONS", &[Arg::S(&promos.join(", "))]);
         for uc in d.unit_combats.keys().filter(|&uc| free_promotion_unit_combat[uc]) {
             b.push_str(&format!("{NEWLINE}[SPACE][SPACE][SPACE][SPACE][ICON_BULLET]{}", display(d, uc)));
@@ -241,6 +245,7 @@ fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, perman
     }
     for (n, key) in [
         (*free_xp_from_combat, "TXT_KEY_TRAIT_FREE_XP_FROM_COMBAT_HELP"),
+        (*seal_happiness, "TXT_KEY_TRAIT_SEAL_HAPPINESS_HELP"),
         (*raid_gold_modifier, "TXT_KEY_TRAIT_RAID_GOLD_HELP"),
         (if joins_late { 0 } else { *starting_gold }, "TXT_KEY_TRAIT_STARTING_GOLD_HELP"),
         (*summon_duration, "TXT_KEY_TRAIT_SUMMON_DURATION_HELP"),
@@ -327,6 +332,10 @@ pub fn player_leader_help(g: &Game, p: PlayerId) -> Option<String> {
     let claimed: Vec<String> = pl.capitals_claimed.0.iter().map(|&c| g.d.text.name(&g.d.civilizations[c].short_description_key).to_string()).collect();
     if !claimed.is_empty() {
         help.push_str(&format!("{NEWLINE}Golden Ages gained from capitals: {}", claimed.join(", ")));
+    }
+    let happy = g.player_seal_happiness(p);
+    if happy > 0 {
+        help.push_str(&format!("{NEWLINE}Seals restored with the Order: {} ({happy:+}[ICON_HAPPY]/City)", g.player_prophecies(p)));
     }
     Some(help)
 }

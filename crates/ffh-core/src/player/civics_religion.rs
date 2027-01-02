@@ -766,6 +766,7 @@ impl Game {
             self.player_update_religion_happiness(p);
             self.player_update_religion_commerce(p);
             self.player_update_commerce(p); // (one faith: Theocracy)
+            self.player_update_prophecy(p);
 
             game_ai_make_assign_work_dirty(self);
 
@@ -796,6 +797,7 @@ impl Game {
             self.player_update_religion_happiness(p);
             self.player_update_religion_commerce(p);
             self.player_update_commerce(p); // (one faith: Theocracy)
+            self.player_update_prophecy(p);
 
             self.update_secretary_general();
 

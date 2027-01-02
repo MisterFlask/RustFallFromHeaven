@@ -104,6 +104,25 @@ The owner's design, 2027-01-02: breaking a seal with a different label, and a pe
 - **Two corrupted seals in the world**, whoever corrupted them, open the ritual The Raising of Carcosa
   (docs/ARMAGEDDON_ENDING.md, "The Raising of Carcosa").
 
+### Prophesied Heroes
+
+The owner's design, 2027-01-02: a reward "specifically just for Order civs (who really are the only ones other
+than AV and OO who should give any shits about the seals)". Its demon slaying is for the lifeboats, where the
+demons come for everyone.
+
+- A civilization with **the Order** as its state religion that restores a seal, at the site or by the kill, gains
+  the trait **Prophesied Heroes** (`Game::player_prophecies`). The last seal does not count.
+- **+1 happiness in all its cities** for each seal it restored so: levels 1 to 8.
+- **All its combat units have Demon Slaying**: those it has when the trait comes (default), and every new one of any
+  unit combat.
+- **For each seal, the most experienced of the squad that restored it becomes a Hero.** Heroes are passed over
+  (default). At the site the squad is the one of the unit that did it; by the kill, who survived the battle. A
+  kill outside a battle (a spell) makes none.
+- The trait stops while another religion, or none, is the state religion, and comes back with the Order (default).
+  Heroes stay Heroes, and units keep their Demon Slaying.
+- A follower of the Order gets **no research for a seal it breaks** (default). The Elohim keep their golden age
+  beside all this.
+
 ## 3. The counter
 
 - It is the clock that brings the events. What raises or lowers it today stays, the Elohim's Hallowing
@@ -343,7 +362,7 @@ timer, so the Winter has a clock of its own:
 The AI has a reasonable part in each event (docs/AI.md, "Armageddon events"); it is not tuned or
 measured (CLAUDE.md).
 
-- **Which way:** the Elohim always cleanse, the Sheaim and the Infernals always defile, and so does who can corrupt
+- **Which way:** the Elohim and the followers of the Order always cleanse, the Sheaim and the Infernals always defile, and so does who can corrupt
   a seal. The leader on score cleanses.
   The rest of the demonic side defiles. Everyone else
   cleanses an event that would hurt it more than most, and otherwise defiles if it can get there first.
@@ -352,8 +371,8 @@ measured (CLAUDE.md).
   arrives in time. The final event is a target for the main army of both sides.
 - **Elohim:** city sites near the eight features score higher from turn 1. `HoldBack` and `Outlast` stay,
   for the road by the counter.
-- **The seal squad:** one squad each of the Elohim, the Sheaim and the Infernals serves only the seals, by
-  land or in boats. The Elohim's sets out before a seal starts to fail; the others learn of it then.
+- **The seal squad:** one squad each of the Elohim, the Sheaim, the Infernals and the followers of the Order
+  (`Game::doom_stake`) serves only the seals, by land or in boats. The Elohim's sets out before a seal starts to fail; the others learn of it then.
 - **War over a site:** only for the final event, at first.
 
 ## 9. What the player sees

@@ -472,6 +472,7 @@ impl Game {
         happiness += player.building_happiness.max(0);
         happiness += (city.extra_happiness + player.extra_happiness).max(0);
         happiness += self.player_civic_city_happiness(owner).max(0);
+        happiness += self.player_seal_happiness(owner).max(0);
         happiness += self.d.handicaps[self.city_handicap_type(c)].happy_bonus.max(0);
         happiness += self.city_vassal_happiness(c).max(0);
 

@@ -205,6 +205,7 @@ pub fn effects(d: &GameData, r: ReligionType) -> String {
     }
     if d.ty::<ReligionType>("RELIGION_THE_ORDER") == Some(r) {
         line(&mut b, "[ICON_BULLET]Infernal cities lose it each turn".to_string());
+        line(&mut b, "[ICON_BULLET]With it as state religion: restoring a seal gives you [KW=KEYWORD_PROPHESIED_HEROES]Prophesied Heroes[\\KW]; breaking one gives you no research".to_string());
     }
     let counter = |n: i32| txt(d, "TXT_KEY_MESSAGE_MODIFY_GLOBAL_COUNTER", &[Arg::N(n)]);
     if *global_counter_found != 0 {

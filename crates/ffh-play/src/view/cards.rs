@@ -159,6 +159,20 @@ fn golden_age_line(g: &Game, p: PlayerId, threshold: i32, end: DoomState) -> Opt
     Some(format!("[COLOR_CIV_RULE]{civ}: you get a golden age of {} turns.[COLOR_REVERT]", g.doom_golden_age_turns(p)))
 }
 
+/// What a follower of the Order gets for restoring slot `i`'s seal (`deck::doom::PROPHECY_TRAIT`), in the
+/// same colour.
+fn prophecy_line(g: &Game, p: PlayerId, i: usize, end: DoomState) -> Option<String> {
+    if end != DoomState::Cleansed || !g.doom.slots[i].ordinary() || !g.player_follows_prophecy(p) {
+        return None;
+    }
+    let (now, name) = (g.player_prophecies(p), names::display(g.d, g.d.t::<KeywordType>(PROPHECY_KEYWORD)));
+    let before = if now > 0 { format!(" (now {now:+})") } else { String::new() };
+    Some(format!("[COLOR_CIV_RULE]The Order: {name}, {:+}[ICON_HAPPY] in all your cities{before}, and a unit of the squad becomes a Hero.[COLOR_REVERT]", now + 1))
+}
+
+/// The keyword of [`prophecy_line`].
+pub const PROPHECY_KEYWORD: &str = "KEYWORD_PROPHESIED_HEROES";
+
 /// What breaking a seal adds to each of `p`'s Planar Gates (`Game::planar_gate_seal_gain`), in the same
 /// colour: for the Sheaim, and whoever else holds a gate.
 fn gate_line(g: &Game, p: PlayerId, end: DoomState) -> Option<String> {
@@ -209,7 +223,7 @@ pub fn reward_lines(g: &Game, p: PlayerId, i: usize, end: DoomState) -> Option<S
     let parts: Vec<String> = Some(end_reward(g, Some(p), i, end)).filter(|r| !r.is_empty()).into_iter().chain(gift).collect();
     let reward = (!parts.is_empty()).then(|| format!("Your reward: {}", parts.join(" ")));
     let corrupted = corrupted_civ_line(g, i).filter(|_| end == DoomState::Failed && g.player_can_corrupt(p));
-    let lines: Vec<String> = reward.into_iter().chain(golden_age_line(g, p, g.doom.slots[i].threshold, end)).chain(gate_line(g, p, end)).chain(corrupted).chain(control_line(g, p, i, end)).collect();
+    let lines: Vec<String> = reward.into_iter().chain(golden_age_line(g, p, g.doom.slots[i].threshold, end)).chain(prophecy_line(g, p, i, end)).chain(gate_line(g, p, end)).chain(corrupted).chain(control_line(g, p, i, end)).collect();
     (!lines.is_empty()).then(|| lines.join("\n"))
 }
 
@@ -284,7 +298,8 @@ fn doom_json_for(g: &Game, viewer: Option<PlayerId>, known: impl Fn(usize) -> bo
     let calc = Json::Arr(g.doom_clock_calc().into_iter().map(Json::from).collect());
     // (Corrupt: for who can, and once somebody has.)
     let corrupt = (corrupts || g.doom_corrupted() > 0).then_some("KEYWORD_CORRUPT");
-    let keys = ["KEYWORD_ARMAGEDDON_COUNTER", "KEYWORD_ARMAGEDDON_CARD", "KEYWORD_CLEANSE", "KEYWORD_DEFILE"].into_iter().chain(corrupt).chain(["KEYWORD_AVERTED"]);
+    let prophecy = viewer.is_some_and(|p| g.player_follows_prophecy(p)).then_some(PROPHECY_KEYWORD);
+    let keys = ["KEYWORD_ARMAGEDDON_COUNTER", "KEYWORD_ARMAGEDDON_CARD", "KEYWORD_CLEANSE", "KEYWORD_DEFILE"].into_iter().chain(corrupt).chain(prophecy).chain(["KEYWORD_AVERTED"]);
     let reminders = crate::view::keywords::reminders(d, keys.map(|k| d.t::<KeywordType>(k)));
     let (cleansed, failed) = g.doom_tally();
     crate::jobj! {
@@ -347,5 +362,22 @@ mod tests {
         assert_eq!(tally.get("line").and_then(Json::as_str), Some(format!("To avert Armageddon: restore {} of {events} seals, then the last seal.", events / 2 + 1).as_str()));
         g.doom_end_quietly(DoomState::Failed);
         assert_eq!(averted_line(&g), "Armageddon can no longer be averted.");
+    }
+
+    #[test]
+    fn a_follower_of_the_order_reads_what_a_restored_seal_gives_it() {
+        let mut g = game();
+        let p = PlayerId(0);
+        let i = g.doom.slots.iter().position(|s| s.ordinary() && s.card.is_some()).unwrap();
+        assert!(!reward_lines(&g, p, i, DoomState::Cleansed).unwrap_or_default().contains("The Order"));
+        g.players[p].state_religion_count = 1;
+        g.player_set_last_state_religion(p, Some(g.d.t::<ReligionType>(ffh_core::deck::doom::PROPHECY_RELIGION)));
+        let text = reward_lines(&g, p, i, DoomState::Cleansed).unwrap();
+        assert!(text.contains("The Order: Prophesied Heroes, +1[ICON_HAPPY] in all your cities, and"), "{text}");
+        let other = g.doom.slots.iter().rposition(|s| s.ordinary()).unwrap();
+        (g.doom.slots[other].prophesied, g.doom.slots[other].by) = (true, Some(p));
+        let text = reward_lines(&g, p, i, DoomState::Cleansed).unwrap();
+        assert!(text.contains("+2[ICON_HAPPY] in all your cities (now +1), and"), "{text}");
+        assert!(!reward_lines(&g, p, i, DoomState::Failed).unwrap_or_default().contains("The Order"));
     }
 }

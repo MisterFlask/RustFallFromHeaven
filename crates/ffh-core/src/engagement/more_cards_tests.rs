@@ -2,7 +2,7 @@
 //! battle's set-up and on the rules it changes, in a world built by hand.
 
 use super::*;
-use crate::engagement::engage::Setup;
+use crate::engagement::engage::{EngageOrder, Setup};
 use crate::engagement::formation::Side;
 use crate::engagement::pick::WarTest;
 use crate::engagement::stats::HitCtx;
@@ -423,4 +423,39 @@ fn the_gilded_legion_trains_a_chosen_civilizations_units() {
     assert!(w.g.unit_spell_targets(caster, spell).is_empty(), "the choice is made once");
     w.g.city_set_num_real_building(city, legion, 0);
     assert!(!w.g.city_offers_unit(city, unit), "without the building, nothing");
+}
+
+/// A Horseman dies in battle: his seal is restored by the attackers' player, and a follower of the Order
+/// has the most experienced of the squad for a Hero.
+#[test]
+fn a_seal_restored_in_battle_is_the_victors() {
+    let mut w = world();
+    let (p0, from, to) = (w.p0, w.from, w.to);
+    let g = &mut w.g;
+    let i = g.doom_put("DOOM_FOUR_HORSEMEN", 0, to);
+    g.doom_start(i);
+    for u in g.doom.slots[i].guards.clone() {
+        g.unit_kill(u, false, None);
+    }
+    let rider = g.doom.slots[i].units[0];
+    g.units[rider].damage = g.unit_max_hit_points(rider) - 1;
+    // (His Fear would hold them back.)
+    g.unit_set_has_promotion(rider, g.d.t::<PromotionType>("PROMOTION_FEAR"), false);
+    let at = g.unit_plot(rider);
+    if at != to {
+        let (x, y) = g.map.xy(to);
+        g.unit_set_xy(rider, x, y, false);
+    }
+    g.players[p0].state_religion_count = 1;
+    g.player_set_last_state_religion(p0, Some(g.d.t::<ReligionType>(crate::deck::doom::PROPHECY_RELIGION)));
+    let squad: Vec<UnitId> = (0..3).map(|_| w.unit(p0, "UNIT_CHAMPION", from)).collect();
+    w.g.units[squad[1]].experience = 90;
+    let first = w.g.units[squad[0]].army.unwrap();
+    w.g.army_join(p0, &squad[1..], first).unwrap();
+    w.g.player_squad_sync(p0);
+    let out = w.g.engage(EngageOrder { p: p0, from, to, launcher: None, squad: None, forced: None, log: Some(false) }).expect("a battle");
+    assert!(!w.g.units.contains(rider), "he fell: {out:?}");
+    assert_eq!((w.g.doom.slots[i].state, w.g.doom.slots[i].by), (crate::deck::doom::DoomState::Cleansed, Some(p0)));
+    assert_eq!(w.g.player_prophecies(p0), 1);
+    assert_eq!(squad.iter().filter(|&&u| w.g.units.contains(u) && w.g.unit_is_hero(u)).collect::<Vec<_>>(), [&squad[1]]);
 }

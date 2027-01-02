@@ -265,5 +265,10 @@
     "type": "KEYWORD_WILD_GATE",
     "description": "TXT_KEY_KEYWORD_WILD_GATE",
     "reminder": "TXT_KEY_KEYWORD_WILD_GATE_REMINDER"
+  },
+  {
+    "type": "KEYWORD_PROPHESIED_HEROES",
+    "description": "TXT_KEY_TRAIT_PROPHESIED_HEROES",
+    "reminder": "TXT_KEY_KEYWORD_PROPHESIED_HEROES_REMINDER"
   }
 ]

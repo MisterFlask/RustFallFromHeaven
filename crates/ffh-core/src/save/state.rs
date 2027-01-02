@@ -671,12 +671,15 @@ persist_struct!(DoomTruce { units, player, until });
 /// Format 116 made the cards events: `truces` and `leashed` are new.
 impl Persist for Doom {
     fn write(&self, w: &mut Writer) {
-        let Doom { dealt, slots, truces, leashed } = self;
+        let Doom { dealt, slots, truces, leashed, slain } = self;
         dealt.write(w);
         slots.write(w);
         if !w.before(116) {
             truces.write(w);
             leashed.write(w);
+        }
+        if !w.before(139) {
+            slain.write(w);
         }
     }
     fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
@@ -685,6 +688,7 @@ impl Persist for Doom {
             slots: Persist::read(r)?,
             truces: if r.before(116) { Vec::new() } else { Persist::read(r)? },
             leashed: if r.before(116) { Vec::new() } else { Persist::read(r)? },
+            slain: if r.before(139) { Vec::new() } else { Persist::read(r)? },
         })
     }
 }
@@ -693,7 +697,7 @@ impl Persist for Doom {
 /// reads as failed (`Game::deal_the_events` puts the deck right).
 impl Persist for DoomSlot {
     fn write(&self, w: &mut Writer) {
-        let DoomSlot { threshold, card, state, site, ends, by, units, guards, targets, until, holders, acts, corrupted } = self;
+        let DoomSlot { threshold, card, state, site, ends, by, units, guards, targets, until, holders, acts, corrupted, prophesied } = self;
         threshold.write(w);
         card.write(w);
         if w.before(116) {
@@ -715,6 +719,9 @@ impl Persist for DoomSlot {
         acts.write(w);
         if !w.before(137) {
             corrupted.write(w);
+        }
+        if !w.before(139) {
+            prophesied.write(w);
         }
     }
     fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
@@ -738,6 +745,7 @@ impl Persist for DoomSlot {
             holders: Persist::read(r)?,
             acts: Persist::read(r)?,
             corrupted: if r.before(137) { false } else { Persist::read(r)? },
+            prophesied: if r.before(139) { false } else { Persist::read(r)? },
         })
     }
 }

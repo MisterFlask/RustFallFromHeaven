@@ -7,6 +7,8 @@
 //
 //   corrupt-seal.png    the Corrupt seal order's tooltip; offer-seal.png the offer after it
 //   corrupted-trait.png the traits of the civilization taken over
+//   prophecy.png, prophecy-trait.png: Prophesied Heroes (docs/ARMAGEDDON_EVENTS.md), on the
+//                       stage `prophecy`: the Restore seal order, and the trait
 //   contract.png        the Contract's tooltip; offer-contract.png the offer when it is complete
 
 import fs from "node:fs";
@@ -127,6 +129,21 @@ async function main() {
       await page.waitForSelector(TIP, { timeout: 30000 });
       await sleep(700);
       await crop(page, [".my-traits", TIP], "corrupted-trait.png");
+    }), onStage(browser, bin, saves, "prophecy", async (page, st) => {
+      await page.evaluate((id) => window.ffh.units.select([id], { center: true }), st.champion);
+      const order = '#unit-panel button.action[data-kind="doom"][data-type="cleanse"]';
+      await page.waitForSelector(order, { timeout: 60000 });
+      await sleep(1500);
+      await page.hover(order);
+      await page.waitForSelector(TIP, { timeout: 30000 });
+      await sleep(700);
+      await crop(page, [".tip-side .reminder", TIP], "prophecy.png");
+      await page.mouse.move(5, 755);
+      await page.evaluate(async () => void (await import("/app/diplo.js")).openDiplomacy());
+      await page.hover(".my-traits");
+      await page.waitForSelector(TIP, { timeout: 30000 });
+      await sleep(700);
+      await crop(page, [".my-traits", TIP], "prophecy-trait.png");
     }), onStage(browser, bin, saves, "offer-contract", async (page, st) => {
       await page.evaluate(async (c) => void (await import("/app/city.js")).openCity(c), st.city);
       await sleep(2500);

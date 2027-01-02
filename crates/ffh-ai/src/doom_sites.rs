@@ -4,6 +4,7 @@
 //! checked": a rules change gets something reasonable).
 //!
 //! - **Which way.** The Elohim restore every seal and the Sheaim and the Infernals break every one, for the golden age.
+//!   A follower of the Order restores every one, for its Prophesied Heroes (`Game::doom_stake`).
 //!   A follower of the Octopus Overlords that can corrupt a seal breaks every one, for its Great Bard and
 //!   the Raising of Carcosa.
 //!   Whoever would win an averted Armageddon today (the Elohim, and the best score
@@ -13,8 +14,8 @@
 //!   forecast against what stands there says go (`military::go_for`). A stack of a campaign and an
 //!   army that musters go only for the final event.
 //! - **The Elohim** know the sites, and have a stack beside one before its event starts.
-//! - **The seal squad** ([`squad`]): one stack each of the Elohim, the Sheaim and the Infernals, whom a
-//!   golden age pays for the seals, serves only them, by land and in boats.
+//! - **The seal squad** ([`squad`]): one stack each of those with a reward of their own for the seals (the
+//!   Elohim, the Sheaim, the Infernals, and the followers of the Order) serves only them, by land and in boats.
 //! - **War** over a site only for the final event, on a civilization whose unit is on it and wants
 //!   it to end the other way ([`fight_for_the_final`]).
 
@@ -79,8 +80,9 @@ fn harm(g: &Game, p: PlayerId, i: usize) -> i64 {
 
 /// How `p` wants event `i` to end (module comment).
 pub fn wish(g: &Game, p: PlayerId, i: usize) -> Wish {
-    // (The golden age: the Elohim restore every seal, the Sheaim and the Infernals break every one.)
-    match g.doom_end_golden_age(p) {
+    // (The golden age: the Elohim restore every seal, the Sheaim and the Infernals break every one. The
+    // followers of the Order restore them all, for Prophesied Heroes.)
+    match g.doom_stake(p) {
         Some(DoomState::Cleansed) => return Wish::Cleanse,
         Some(DoomState::Failed) => return Wish::Defile,
         _ => {}
@@ -317,7 +319,7 @@ pub(crate) fn tag_squad(g: &mut Game, grp: GroupId, site: PlotIdx) {
 }
 
 /// Group `grp`'s turn if it is the seal squad of a civilization with a stake in the seals (the Elohim,
-/// the Sheaim, the Infernals: `Game::doom_end_golden_age`), or becomes it: one group that serves no
+/// the Sheaim, the Infernals, the followers of the Order: `Game::doom_stake`), or becomes it: one group that serves no
 /// war. It goes to the next seal it knows and can reach, by land or in boats, waits beside it, clears
 /// what guards it and restores or breaks it ([`wish`]), then goes on to the next. It is formed in a city of ours in no danger when
 /// it is time to set out for a seal, and serves as any stack while it waits at home. True when its turn
@@ -327,7 +329,7 @@ pub(crate) fn squad(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool
     if v.barbarian || g.groups[grp].ai_group_attack || !g.doom.dealt {
         return false;
     }
-    let Some(end) = g.doom_end_golden_age(p) else { return false };
+    let Some(end) = g.doom_stake(p) else { return false };
     let defile = end == DoomState::Failed;
     let here = g.unit_plot(u);
     let member = is_squad(g, grp);
@@ -439,7 +441,7 @@ fn next_seal(g: &Game, v: &View, grp: GroupId, here: PlotIdx, home: bool) -> Opt
     for (waits, _, turns, i) in seals {
         let site = g.doom.slots[i].site?;
         // (Whoever breaks a seal does it at the site, also where it is restored by a kill.)
-        let hunts = g.doom_end_golden_age(v.p) == Some(DoomState::Cleansed) && g.doom_slot_card(i).is_some_and(|(c, _)| c.kill);
+        let hunts = g.doom_stake(v.p) == Some(DoomState::Cleansed) && g.doom_slot_card(i).is_some_and(|(c, _)| c.kill);
         let goal = if !waits && hunts {
             let prey = g.doom.slots[i].units.first().copied().filter(|&u| known_threat(g, v.p, u) && g.at_war(v.team, g.unit_get_team(u)));
             let Some(q) = prey.and_then(|u| g.unit_plot_opt(u)) else { continue };
@@ -616,6 +618,19 @@ mod tests {
             assert!(g.doom_locked());
             assert_eq!(wish(&g, US, i), want);
         }
+    }
+
+    #[test]
+    fn a_follower_of_the_order_restores_every_seal_with_a_squad_of_its_own() {
+        let (mut g, i) = game("CIVILIZATION_LUCHUIRP", "DOOM_BLIGHT");
+        let last = g.doom_final().unwrap();
+        g.doom.slots[last].state = DoomState::Failed;
+        g.doom.slots[i].targets = vec![g.city_plot(g.players[THEM].cities[0]).0 as i32];
+        g.players[US].state_religion_count = 1;
+        g.player_set_last_state_religion(US, Some(g.d.t::<ReligionType>(ffh_core::deck::doom::PROPHECY_RELIGION)));
+        assert_eq!(wish(&g, US, i), Wish::Cleanse);
+        let (grp, u) = squad_at_home(&mut g);
+        assert!(walks_to_work(&mut g, i, grp, u, false));
     }
 
     /// Four Champions of ours in our city, one group, fresh.
