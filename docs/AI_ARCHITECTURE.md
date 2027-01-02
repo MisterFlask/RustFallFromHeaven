@@ -53,7 +53,8 @@ not kept. Open:
   first small one ready, not the strongest), parties overtaken by an escalation while walking, and
   parties that stop being the party.
 - The back row past tier 1: not kept. The tier-1 back row leaves out healers: kept.
-- The civic cliff: `COMMISSION_OUTRIGHT` measured three times without, not kept, so it stays. The
+- The civic cliff: `COMMISSION_OUTRIGHT` measured three times without, not kept; removed 2027-01-01 on the
+  owner's order, the saving priced by `COMMISSION_GROWTH`. The
   commerce percentages it exposed, priced 100 times too high, are fixed.
 - Vassal waypoints: Defend not kept, Raid not built (section 6.5).
 - The governor's yield to defense: kept.
@@ -220,11 +221,11 @@ On `6dd01b94`, with what has changed since:
   20 : 15 : 7 for buildings, 20 : 15 : 9 for civics, about 20 : 18 : 11 for workers, 30 : 25 : 12
   for static points, and gold 80 or 160 against 15 or 40, each switch a cliff. The tables are in
   `valuation.rs` now, partly replaced by derived values (5.3).
-- **`COMMISSION_OUTRIGHT = 100_000`** makes Military State win its option whenever the soldier
+- **`COMMISSION_OUTRIGHT = 100_000`** (removed 2027-01-01: docs/AI_LOG.md, "The Labor civics") made Military State win its option whenever the soldier
   upkeep curve binds. `civic_value` also feeds council votes (`council.rs`), civic deals
   (`prices::civic_parts`), research (`research::tech_value`) and the finance guard
   (`finance::civics_due`, `escape_tech`), so the cliff reaches them; counted, it changed 6 of 3,495
-  research choices and 4 escape techs, no deal, vote or early review. Still there (Phase 2).
+  research choices and 4 escape techs, no deal, vote or early review. Kept in Phase 2.
 - **Several modules called the rules' order API directly**: 10, with 14 writers, once counted.
   All go through `production_alloc.rs` now.
 - **Content reached in from everywhere**: 84 code lines in 17 modules into the content modules and
@@ -479,7 +480,7 @@ estimator fixes the decisions.
 ### 5.1 What it holds
 
 The yield weights of buildings, civics, workers and static points, the gold scales, the values
-derived from the rules (5.3), the civic hysteresis and `COMMISSION_OUTRIGHT`. Diplomatic prices
+derived from the rules (5.3), the civic hysteresis and `COMMISSION_GROWTH`. Diplomatic prices
 (`prices.rs`) value deal items and keep their own logic, reading gold's value from here.
 `research.rs` and `events.rs` keep their own weights (the module doc lists them).
 
@@ -552,7 +553,7 @@ term for effects that do not move the turn's yields (experience, war weariness, 
 bans), and weigh the sum against the anarchy.
 
 Phase 4b derived the civics term by term instead (5.3), so a new kind of civic effect still needs a
-term in `derived_value`. The review weighs the sum against the anarchy (`empire::anarchy_cost`). `COMMISSION_OUTRIGHT` stayed: on the
+term in `derived_value`. The review weighs the sum against the anarchy (`empire::anarchy_cost`). `COMMISSION_OUTRIGHT` stayed until 2027-01-01: on the
 derived values too, its removal cost gold and research, since the saving is a floor of the civic's
 worth. The counterfactual remains the way to R1 for civics if they are taken up again (open question
 4).
@@ -572,7 +573,7 @@ Each is named in `valuation.rs` (whose module doc has the detail) unless said ot
   and gold").
 - A lasting food flow where the horizon cannot price it: the flat building weight, and
   `FOOD_POINTS_AT_CAP` (100, half of it) at a cap.
-- `COMMISSION_OUTRIGHT`.
+- `COMMISSION_GROWTH`: what an army's growth adds to today's saving of Military State.
 
 The decision bars (probabilities) are in section 4.5.
 

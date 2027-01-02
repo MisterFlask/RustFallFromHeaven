@@ -1370,6 +1370,21 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     each type of specialist that earns Great People points (`city_food`, `city_happiness`,
     `specialist_slots`), in place of +20% gold (worth most to whoever researches least) and +1 happiness from
     Markets. It still closes foreign routes.
+- **The Labor civics each have one use** (2027-01-01, the owner's design; save format 127). Tribalism,
+  Apprenticeship, Slavery, and Military State keep their rules. Caste System and Guilds were both for
+  specialists, and a game's empires gained nothing measurable from most of the seven.
+  - *Arete*, for making a few exceptional things: +40% production of world, team, and national wonders and of
+    rituals (`wonder_production_modifier`, `ritual_production_modifier`), and mines give +2 production (were +1).
+  - *Caste System*, for living off the land: farms give +1 production and cities get -50% Great People birth rate.
+    It lost +1 research and +2 culture per specialist, and the unhappiness in the largest cities. Workers still
+    work 50% faster.
+  - *Guilds*, for built-up cities: each Market, Forge, Harbor, Inn, Tavern, and Theatre gives +2 production and +2
+    gold (`guild_buildings`, `guild_building_yields`, `guild_building_commerces`, before the city's percentages),
+    and military units take -15% production. It no longer lifts the limits on specialists.
+  - *Conquest* (Economy) pays for its +25% military production: -25% production of buildings (wonders with
+    them) and of rituals (`building_production_modifier`, `ritual_production_modifier`).
+  - C++ kept a building's or a project's own modifier (`getProductionModifier`) at 0 or more, which would have made
+    that penalty nothing in most cities; the city's total is what stops at 0 now.
 - **Military State is the military civic** (docs/MUSTER.md, section 5; 2026-12-01): it loses
   FFH2's `free_units_population_percent` 20 and gives **commissions**: 2, plus 1 per 3 cities
   (`COMMISSION_BASE`, `COMMISSION_CITIES`; the civics' flag `commissions`). Its owner gives a

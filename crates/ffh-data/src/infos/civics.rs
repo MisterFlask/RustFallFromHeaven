@@ -343,6 +343,17 @@ pub struct CivicInfo {
     /// Slots in every city for each type of specialist that earns Great People points
     /// (Mercantilism).
     pub specialist_slots: i32,
+    /// The percent the production of every building changes by, wonders included (Conquest).
+    pub building_production_modifier: i32,
+    /// The percent the production of wonders changes by: world, team and national (Arete).
+    pub wonder_production_modifier: i32,
+    /// The percent the production of rituals (every project) changes by (Arete, Conquest).
+    pub ritual_production_modifier: i32,
+    /// The building classes each of whose buildings gives its city `guild_building_yield` and
+    /// `guild_building_commerce` (Guilds).
+    pub guild_buildings: Vec<BuildingClassType>,
+    pub guild_building_yield: [i32; YieldType::NUM],
+    pub guild_building_commerce: [i32; CommerceType::NUM],
     /// Building classes whose regular soldiers may be trained in other connected cities.
     pub shared_training: Vec<BuildingClassType>,
     /// This game's military civic (docs/MUSTER.md, section 5): it gives its player commissions
@@ -441,6 +452,12 @@ pub fn read_civic(rd: &Rd) -> CivicInfo {
         city_food: rd.int("city_food"),
         city_happiness: rd.int("city_happiness"),
         specialist_slots: rd.int("specialist_slots"),
+        building_production_modifier: rd.int("building_production_modifier"),
+        wonder_production_modifier: rd.int("wonder_production_modifier"),
+        ritual_production_modifier: rd.int("ritual_production_modifier"),
+        guild_buildings: rd.ref_list("guild_buildings"),
+        guild_building_yield: rd.yields("guild_building_yields"),
+        guild_building_commerce: rd.commerces("guild_building_commerces"),
         shared_training: rd.ref_list("shared_training"),
         commissions: rd.bool("commissions"),
     }

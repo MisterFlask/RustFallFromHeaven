@@ -322,7 +322,8 @@ impl Game {
                 let yield_type = YieldType::from_usize(i);
                 self.city_change_sea_plot_yield(c, yield_type, info.sea_plot_yield_change[i] * change);
                 self.city_change_river_plot_yield(c, yield_type, info.river_plot_yield_change[i] * change);
-                let base_change = (info.yield_change[i] + self.city_building_yield_change(c, building_class, yield_type)) * change;
+                let civics = self.player_civic_building_yield(self.cities[c].owner, building_class, yield_type);
+                let base_change = (info.yield_change[i] + self.city_building_yield_change(c, building_class, yield_type) + civics) * change;
                 self.city_change_base_yield_rate(c, yield_type, base_change);
                 self.city_change_yield_rate_modifier(c, yield_type, info.yield_modifier[i] * change);
                 self.city_change_power_yield_rate_modifier(c, yield_type, info.power_yield_modifier[i] * change);

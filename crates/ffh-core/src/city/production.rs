@@ -1148,7 +1148,8 @@ impl Game {
             let base = self.city_base_yield_rate_modifier(c, YieldType::YIELD_PRODUCTION, 0);
             multiplier = (base + multiplier) * 3 / 2 - base;
         }
-        multiplier.max(0)
+        // (C++ kept it at 0 or more; a civic may slow buildings: Conquest.)
+        multiplier
     }
 
     /// C++ `CvCity::getProductionModifier(ProjectTypes)` (CvCity.cpp:3364-3385).
@@ -1168,7 +1169,8 @@ impl Game {
             }
         }
 
-        multiplier.max(0)
+        // (C++ kept it at 0 or more; a civic may slow rituals: Conquest.)
+        multiplier
     }
 
     /// C++ `CvCity::getProductionDifference` (CvCity.cpp:3388-3413): production per turn

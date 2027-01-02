@@ -21,6 +21,24 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## The Labor civics (2027-01-01, kept)
+
+The owner gave each Labor civic one use and Conquest a price (docs/PORTING.md, "The Labor civics each have one
+use"), and ordered that the AI stop taking Military State automatically. What the AI prices now:
+- **Military State without its outright.** `COMMISSION_OUTRIGHT` is gone; the saving is a term at the gold weight,
+  times `COMMISSION_GROWTH` (175%). Three earlier attempts without it were not kept: the civic lost to the XML weights
+  of the other Labor civics (none has one now), and one turn's saving understated it (15.3 gold a turn at the first
+  firing against the 26.6 the curve cost over the next 25 turns, hence the 175%).
+- **Slavery.** `rush_gain` is the hammers a citizen gives less the work of the one the anger idles, only at a happy
+  cap with food to spare, where the citizen grows back and would be angry; `rush_value` is that gain each time one
+  grows back, and `hurry` spends citizens on anything where it is positive, not only on what is urgent.
+  `enslavement_value` is the workers a slave saves, as many as the land still needs, at a battle won over a living
+  enemy every 100 soldier-turns (211 games had a kill in 64, beasts and undead among them).
+- **Guilds.** `city_value` counts its buildings, and the value of each such building holds what the civic adds, so an
+  empire under Guilds wants more of them.
+- **Conquest's -25% and Arete's +40%** count on the building or ritual a city makes at the review, as Conquest's +25%
+  does on the unit.
+
 ## The new Economy civics (2027-01-01, kept)
 
 The owner gave each Economy civic one use (docs/PORTING.md, "The Economy civics each have one use"), so

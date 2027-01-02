@@ -816,7 +816,8 @@ impl Game {
 
                 let num_active_building = self.city_num_active_building(c, building);
                 if num_active_building > 0 {
-                    total += (kb.commerce_change[i] + self.city_building_commerce_change(c, building_class(d, building), commerce)) * num_active_building;
+                    let class = building_class(d, building);
+                    total += (kb.commerce_change[i] + self.city_building_commerce_change(c, class, commerce) + self.player_civic_building_commerce(owner, class, commerce)) * num_active_building;
 
                     if let Some(religion) = kb.religion_type {
                         if Some(religion) == self.player_get_state_religion(owner) {

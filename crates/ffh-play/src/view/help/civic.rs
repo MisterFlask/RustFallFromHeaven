@@ -132,6 +132,12 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
         city_food,
         city_happiness,
         specialist_slots,
+        building_production_modifier,
+        wonder_production_modifier,
+        ritual_production_modifier,
+        guild_buildings,
+        guild_building_yield,
+        guild_building_commerce,
         shared_training,
         commissions,
     } = &d.civics[c];
@@ -233,6 +239,12 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
     }
     if *military_production_modifier != 0 {
         line(&mut b, txt(d, "TXT_KEY_CIVIC_MILITARY_PRODUCTION", &[Arg::N(*military_production_modifier)]));
+    }
+    // This game's (Conquest, Arete).
+    for (n, what) in [(building_production_modifier, "Building"), (wonder_production_modifier, "Wonder"), (ritual_production_modifier, "Ritual")] {
+        if *n != 0 {
+            line(&mut b, format!("[ICON_BULLET]{n:+}% {what} Production"));
+        }
     }
     // Without a player C++ says the support is lower, not how many units it pays for.
     if *base_free_units != 0 || *free_units_population_percent != 0 {
@@ -408,6 +420,13 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
         let start = |n: i32| format!("{NEWLINE}{}", txt(d, "TXT_KEY_CIVIC_IMPROVEMENT_YIELD_CHANGE", &[Arg::N(n), Arg::S(YIELD_ICONS[y])]));
         grouped_help(&mut b, &start, d.improvements.keys().map(|imp| (improvement_yield_changes[imp][y], display(d, imp).into_owned())));
     }
+    // This game's (Guilds).
+    if !guild_buildings.is_empty() {
+        let given = guild_building_yield.iter().zip(&YIELD_ICONS).chain(guild_building_commerce.iter().zip(&COMMERCE_ICONS));
+        let given: Vec<String> = given.filter(|(&n, _)| n != 0).map(|(n, icon)| format!("{n:+}{icon}")).collect();
+        let classes: Vec<String> = guild_buildings.iter().map(|&k| display(d, k).into_owned()).collect();
+        line(&mut b, format!("[ICON_BULLET]{} from each {}", given.join(", "), names::and_list(&classes)));
+    }
     // Without a player C++ names the building class (the same key for health).
     for class in d.building_classes.keys() {
         let n = building_happiness_changes[class];
@@ -541,13 +560,19 @@ mod tests {
 
         // A loss of happiness is a gain of unhappiness, not "-1[ICON_UNHAPPY]".
         let caste_system = civic("CIVIC_CASTE_SYSTEM");
-        assert!(caste_system.contains("[ICON_BULLET]+1[ICON_UNHAPPY] in 4-6 Largest Cities (by world size)"), "{caste_system}");
+        for phrase in ["[ICON_BULLET]+1[ICON_PRODUCTION] from[SPACE]Farm", "+50%", "-50%"] {
+            assert!(caste_system.contains(phrase), "{phrase}: {caste_system}");
+        }
+        let guilds = civic("CIVIC_GUILDS");
+        for phrase in ["[ICON_BULLET]+2[ICON_PRODUCTION], +2[ICON_GOLD] from each Market, Forge, Harbor, Inn, Tavern, and Theatre", "-15% Military Unit Production"] {
+            assert!(guilds.contains(phrase), "{phrase}: {guilds}");
+        }
 
         // The Economy civics (docs/PORTING.md, "The Economy civics each have one use").
         let agrarianism = civic("CIVIC_AGRARIANISM");
         assert!(agrarianism.ends_with("[NEWLINE][ICON_BULLET]-50%[ICON_FOOD] needed for cities to grow"), "{agrarianism}");
         let conquest = civic("CIVIC_CONQUEST");
-        assert!(conquest.contains("+2") && conquest.contains("+25%") && !conquest.contains("[ICON_FOOD]"), "{conquest}");
+        assert!(conquest.contains("+2") && conquest.contains("+25%") && conquest.contains("-25% Building Production") && conquest.contains("-25% Ritual Production") && !conquest.contains("[ICON_FOOD]"), "{conquest}");
         let mercantilism = civic("CIVIC_MERCANTILISM");
         for phrase in ["[ICON_BULLET]+4[ICON_FOOD][SPACE]in All Cities", "[ICON_BULLET]+2[ICON_HAPPY] in All Cities", "[ICON_BULLET]+1 Priest, Bard, Sage, Merchant, and Engineer slot in All Cities", "No foreign routes"] {
             assert!(mercantilism.contains(phrase), "{phrase}: {mercantilism}");
@@ -556,7 +581,9 @@ mod tests {
         let foreign_trade = civic("CIVIC_FOREIGN_TRADE");
         assert!(!foreign_trade.contains("[ICON_GOLD]") && foreign_trade.contains("+20%[ICON_CULTURE]"), "{foreign_trade}");
         let arete = civic("CIVIC_ARETE");
-        assert!(arete.contains("[ICON_BULLET]+1[ICON_PRODUCTION] from[SPACE]Mine"), "{arete}");
+        for phrase in ["[ICON_BULLET]+2[ICON_PRODUCTION] from[SPACE]Mine", "[ICON_BULLET]+40% Wonder Production", "[ICON_BULLET]+40% Ritual Production"] {
+            assert!(arete.contains(phrase), "{phrase}: {arete}");
+        }
 
         let overcouncil = civic("CIVIC_OVERCOUNCIL");
         assert!(overcouncil.contains("Unavailable to Evil Leaders"), "{overcouncil}");

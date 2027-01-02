@@ -1402,14 +1402,14 @@ impl Game {
             multiplier += pl.max_player_building_production_modifier;
         }
 
-        multiplier
+        multiplier + self.player_civic_building_production(p, is_limited_wonder_class(d, building_class))
     }
 
     /// C++ `CvPlayer::getProductionModifier(ProjectTypes)`: the player's modifier (the Celestial
     /// Compass) for every ritual, as the city's own (`city_production_modifier_project`); C++
-    /// kept it for spaceship projects, and there are none.
+    /// kept it for spaceship projects, and there are none. With the civics'.
     pub fn player_get_production_modifier_project(&self, p: PlayerId) -> i32 {
-        self.players[p].space_production_modifier
+        self.players[p].space_production_modifier + self.player_civic_ritual_production(p)
     }
 
     /// The classes among `building`'s `prereq_any_building_classes` of which player `p` has a

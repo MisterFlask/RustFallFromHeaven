@@ -21,7 +21,7 @@ pub fn manage(g: &mut Game, p: PlayerId) {
 /// grants it, docs/SPECIALTIES.md): a defender for a city
 /// under threat, a settler or worker, a lifeboat wonder; with gold well above the reserve, anything nearly done
 /// buys its last turns. Population only as [`citizens_to_spend`] says, once the anger from the last
-/// time has passed.
+/// time has passed: for what is urgent, and for anything where it pays ([`rush_gain`]).
 fn hurry(g: &mut Game, p: PlayerId) {
     let d = g.d;
     // Cards: the Condottieri Free State, Gold Standard (docs/CARDS.md): a player that buys units at
@@ -80,7 +80,7 @@ fn hurry(g: &mut Game, p: PlayerId) {
                 }
             } else if d.hurries[h].production_per_population > 0 {
                 let spent = g.city_hurry_population(c, h);
-                if urgent && g.cities[c].hurry_anger_timer == 0 && spent <= citizens_to_spend(g, c) {
+                if (urgent || rush_gain(g, c, h) > 0) && g.cities[c].hurry_anger_timer == 0 && spent <= citizens_to_spend(g, c) {
                     crate::trace!(g, p, "hurries {} with {} citizens", g.cities[c].name, spent);
                     g.city_hurry(c, h);
                     break;
@@ -108,6 +108,55 @@ fn citizens_to_spend(g: &Game, c: CityId) -> i32 {
         }
     }
     n.min(g.cities[c].population - 3)
+}
+
+/// What a citizen of city `c` spent by hurry `h` gains, in civic points times turns: the hammers, less
+/// the work of the citizen the anger idles until it passes. 0 unless the city is at its happy cap
+/// with a food surplus: there the citizen grows again, and would be angry.
+fn rush_gain(g: &Game, c: CityId, h: HurryType) -> i32 {
+    use crate::valuation as val;
+    let each = g.production_per_population(Some(h));
+    if each <= 0 || g.cities[c].population < 4 || g.city_is_no_unhappiness(c) || g.city_happy_level(c) - g.city_unhappy_level(c, 0) > 0 || g.city_food_difference(c, true) <= 0 {
+        return 0;
+    }
+    let hammers = g.city_extra_production_difference(c, each) * val::BUILDING_YIELD_WEIGHTS[YieldType::YIELD_PRODUCTION.idx()];
+    (hammers - g.city_hurry_anger_length(c, h) * val::citizen_points(g, c, false) / val::CIVIC_POINT).max(0)
+}
+
+/// What hurrying with citizens (Slavery) is worth in city `c`, in civic points: a citizen's
+/// [`rush_gain`] each time one grows back and the anger has passed.
+fn rush_value(g: &Game, c: CityId, info: &CivicInfo) -> i32 {
+    let v = g.d.hurries.keys().filter(|&h| info.hurry[h]).map(|h| {
+        let gain = rush_gain(g, c, h);
+        if gain == 0 {
+            return 0;
+        }
+        let regrown = g.city_growth_threshold(c) / g.city_food_difference(c, true).max(1);
+        gain / regrown.max(g.city_hurry_anger_length(c, h)).max(1)
+    }).max().unwrap_or(0);
+    dlog::term("civic", "citizens_hurried", v);
+    v
+}
+
+/// The soldier-turns to a battle won over a living enemy, about: 211 computer games had a kill in 64,
+/// beasts, undead and demons among them (docs/AI_LOG.md, "The Labor civics").
+const SOLDIER_TURNS_A_KILL: i32 = 100;
+
+/// What the slaves a civic takes in battle (`enslavement_chance`) are worth, in civic points: the
+/// workers they save training, as many as the land still needs, over the horizon.
+fn enslavement_value(g: &Game, p: PlayerId, info: &CivicInfo) -> i32 {
+    use crate::valuation as val;
+    let Some(&c) = g.players[p].cities.first() else { return 0 };
+    if info.enslavement_chance == 0 {
+        return 0;
+    }
+    let Some(worker) = crate::production::best_unit(g, c, crate::production::Role::Worker) else { return 0 };
+    let land = crate::production::Land::at(g, p, g.city_plot(c));
+    let needed = (crate::production::worker_target(g, p, &land) - crate::production::count_workers(g, p, &land)).max(0);
+    let h = val::horizon(g);
+    let taken_x100 = g.player_soldier_tally(p).soldiers * h * info.enslavement_chance / SOLDIER_TURNS_A_KILL;
+    let hammers = taken_x100.min(needed * 100) * g.player_get_production_needed_unit(p, worker) / 100;
+    hammers * val::BUILDING_YIELD_WEIGHTS[YieldType::YIELD_PRODUCTION.idx()] / h
 }
 
 /// Units the empire cannot pay for: idle workers while support keeps research below its target
@@ -176,19 +225,11 @@ pub fn civic_value(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
     }
     let v = v + taste;
     let v = crate::ext::civic_value(g, p, civic, v); // the cards (docs/CARDS.md), civ-mechanics
-    // The military civic (docs/MUSTER.md, section 9): while the soldiers' upkeep curve costs gold
-    // its commissions would lift (or lift now, held), it wins its category outright; otherwise it
-    // is valued by its other terms (its FFH2 free units are gone, and nothing here valued them).
-    if info.commissions {
-        let saving = crate::armies::commission_saving(g, p);
-        if saving > 0 {
-            dlog::term("civic", "commission_floor", v.max(0) - v);
-            dlog::term("civic", "commission_outright", crate::valuation::COMMISSION_OUTRIGHT);
-            dlog::term("civic", "commission_saving", saving * gold_w);
-            return v.max(0) + crate::valuation::COMMISSION_OUTRIGHT + saving * gold_w;
-        }
-    }
-    v
+    // The military civic (docs/MUSTER.md, section 9): the gold of the soldiers' upkeep curve its
+    // commissions would lift (or lift now, held).
+    let saving = if info.commissions { crate::armies::commission_saving(g, p).max(0) * gold_w * crate::valuation::COMMISSION_GROWTH / 100 } else { 0 };
+    dlog::term("civic", "commission_saving", saving);
+    v + saving
 }
 
 /// The same choices as a civic review, plus alternatives for which *only* a tech is
@@ -417,9 +458,8 @@ fn civic_state_religion(g: &Game, p: PlayerId, info: &CivicInfo) -> Option<Relig
 /// routes, the Great Person points it adds or takes, its worker speed. Kept from the old value: the XML weight of a council's
 /// membership, which is diplomacy, and the military's own judgment of free experience (section 5.3
 /// leaves military power out). A government has no weight for who runs its cities: hand-run and
-/// governed cities make as much (docs/AI_LOG.md, 2026-12-28). Not priced: hurrying (gold under Arete,
-/// Caste System, Guilds and Military State, population under Slavery; against Tribalism and
-/// Apprenticeship only), enslavement.
+/// governed cities make as much (docs/AI_LOG.md, 2026-12-28). Not priced: hurrying with gold (Arete,
+/// Caste System, Guilds and Military State; against Tribalism, Apprenticeship and Slavery only).
 /// For a civic held, what dropping it would cost; for any other, what adopting it would bring.
 fn derived_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     use crate::valuation as val;
@@ -465,6 +505,8 @@ fn derived_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     }).sum();
     v += great * val::GREAT_PERSON_POINT / val::CIVIC_POINT / 100;
     log.at("great_people", v);
+    v += enslavement_value(g, p, info);
+    log.at("enslavement", v);
     dlog::term("civic", "free_experience", info.free_experience * 15);
     let calm = war_weariness_value(g, p, info, held);
     dlog::term("civic", "war_weariness", calm);
@@ -521,6 +563,11 @@ fn city_value(g: &Game, c: CityId, civic: CivicType, state: Option<ReligionType>
         y[0] += (d.defines.food_consumption_per_population - info.food_consumption_per_population) * city.population;
     }
     y[0] += info.city_food;
+    // The buildings a civic makes give more (Guilds).
+    let guild: i32 = if info.guild_buildings.is_empty() { 0 } else { d.buildings.keys().filter(|&b| d.buildings[b].building_class_type.is_some_and(|k| info.guild_buildings.contains(&k))).map(|b| g.city_num_active_building(c, b)).sum() };
+    for i in 0..YieldType::NUM {
+        y[i] += guild * info.guild_building_yield[i];
+    }
     let training = g.city_production_unit(c);
     let growth = val::civic_growth(g, c, info.growth_food_modifier, held);
     let food = civic_food_value(g, c, y[0], held);
@@ -544,6 +591,17 @@ fn city_value(g: &Game, c: CityId, civic: CivicType, state: Option<ReligionType>
         v += m * g.city_yield_rate(c, YieldType::YIELD_PRODUCTION) * wp / 100;
         log.at("military_production", v);
     }
+    // The production of the building (Conquest, Arete's wonders) or the ritual the city makes now.
+    let m = if let Some(b) = g.city_production_building(c) {
+        let wonder = d.buildings[b].building_class_type.is_some_and(|k| ffh_core::utils::is_limited_wonder_class(d, k));
+        info.building_production_modifier + if wonder { info.wonder_production_modifier } else { 0 }
+    } else if g.city_production_project(c).is_some() {
+        info.ritual_production_modifier
+    } else {
+        0
+    };
+    v += m * g.city_yield_rate(c, YieldType::YIELD_PRODUCTION) * wp / 100;
+    log.at("building_production", v);
     // The price of the unit in training (Magocracy, `player_civic_unit_cost_modifier`): the same
     // hammers make fewer units at a higher price, more at a lower one.
     if let Some(u) = training {
@@ -558,7 +616,7 @@ fn city_value(g: &Game, c: CityId, civic: CivicType, state: Option<ReligionType>
     for k in 0..CommerceType::NUM {
         let m = info.commerce_modifier[k] + if capital { info.capital_commerce_modifier[k] } else { 0 };
         let added = m * g.city_base_commerce_rate_times100(c, CommerceType::from_usize(k)) / 100;
-        let extra = info.specialist_extra_commerce[k] * specialists * 100;
+        let extra = (info.specialist_extra_commerce[k] * specialists + info.guild_building_commerce[k] * guild) * 100;
         v += if k == CommerceType::COMMERCE_CULTURE.idx() { val::civic_culture(g, c, added) + val::civic_culture(g, c, extra) } else { added * cw[k] / 100 + extra * cw[k] / 100 };
         log.at(COMMERCE_TERMS[k], v);
     }
@@ -585,7 +643,7 @@ fn city_value(g: &Game, c: CityId, civic: CivicType, state: Option<ReligionType>
     dlog::term("civic", "happiness", happiness);
     let healthiness = val::civic_health(g, c, health, held);
     dlog::term("civic", "health", healthiness);
-    v + happiness + healthiness + specialist_value(g, c, info, held) + slot_value(g, c, info, held)
+    v + happiness + healthiness + specialist_value(g, c, info, held) + slot_value(g, c, info, held) + rush_value(g, c, info)
 }
 
 /// The happiness and the health civic `info` gives city `c` for the buildings it has, by the
@@ -1239,6 +1297,40 @@ mod tests {
         assert_eq!(slot_value(&g, c, info, false), 0, "slots to spare already");
     }
 
+    /// Guilds is worth the buildings it makes give more, about the same to drop as to adopt.
+    #[test]
+    fn guilds_is_worth_its_buildings() {
+        let (mut g, c) = crate::valuation::tests::city_with_room(8, 8);
+        let p = g.cities[c].owner;
+        let guilds = g.d.t::<CivicType>("CIVIC_GUILDS");
+        let bare = civic_value(&g, p, guilds);
+        for b in ["BUILDING_MARKET", "BUILDING_FORGE", "BUILDING_INN"] {
+            g.city_set_num_real_building(c, g.d.t(b), 1);
+        }
+        let worth = civic_value(&g, p, guilds);
+        assert!(worth > bare, "{bare} {worth}");
+        g.player_set_civics(p, g.d.civics[guilds].civic_option_type.unwrap(), Some(guilds));
+        let kept = civic_value(&g, p, guilds);
+        assert!((kept - worth).abs() * 10 <= worth, "{worth} {kept}");
+    }
+
+    /// Citizens are spent where they come back angry: at the happy cap with a food surplus.
+    #[test]
+    fn slavery_is_worth_the_citizens_that_would_be_angry() {
+        let d = ffh_data::global();
+        let h = d.t::<HurryType>("HURRY_POPULATION");
+        let slavery = &d.civics[d.t::<CivicType>("CIVIC_SLAVERY")];
+        let (g, c) = crate::valuation::tests::growing_city(9, 9);
+        assert!(g.city_food_difference(c, true) > 0);
+        assert_eq!((rush_gain(&g, c, h), rush_value(&g, c, slavery)), (0, 0), "room to grow");
+        let mut g = g;
+        g.cities[c].extra_happiness -= g.city_happy_level(c) - g.city_unhappy_level(c, 0);
+        g.city_set_population(c, g.cities[c].population.max(4));
+        let hammers = g.city_extra_production_difference(c, g.production_per_population(Some(h)));
+        assert!(rush_gain(&g, c, h) <= hammers * crate::valuation::BUILDING_YIELD_WEIGHTS[1]);
+        assert_eq!(rush_gain(&g, c, d.t("HURRY_GOLD")), 0, "gold takes no citizen");
+    }
+
     /// With Mysticism known and a capital that makes something, God King replaces Despotism.
     #[test]
     fn a_better_government_replaces_a_bad_one() {
@@ -1461,7 +1553,7 @@ mod tests {
         g.city_set_population(c, 6);
         g.player_update_yield(owner);
         g.city_assign_working_plots(c);
-        let info = &g.d.civics[g.d.t::<CivicType>("CIVIC_GUILDS")];
+        let info = &g.d.civics[g.d.t::<CivicType>("CIVIC_SCHOLARSHIP")];
         assert!(g.city_yield_rate(c, YieldType::YIELD_FOOD) < g.city_food_consumption(c, false, 0), "no food, and mouths to feed");
         assert_eq!(g.city_food_difference(c, true), 0, "which the rules do not count");
         assert!(specialist_value(&g, c, info, false) > 0);

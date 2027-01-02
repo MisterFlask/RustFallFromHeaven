@@ -314,8 +314,10 @@
     "upkeep": "UPKEEP_MEDIUM",
     "ai_weight": 300,
     "state_religion_great_people_rate_modifier": 20,
+    "wonder_production_modifier": 40,
+    "ritual_production_modifier": 40,
     "hurrys": {"HURRY_GOLD": true},
-    "improvement_yield_changes": [{"improvement_type": "IMPROVEMENT_MINE", "improvement_yields": [0, 1, 0]}],
+    "improvement_yield_changes": [{"improvement_type": "IMPROVEMENT_MINE", "improvement_yields": [0, 2, 0]}],
     "prereq_religion": "RELIGION_RUNES_OF_KILMORPH"
   },
   {
@@ -345,11 +347,10 @@
     "anarchy_length": 1,
     "upkeep": "UPKEEP_MEDIUM",
     "ai_weight": 300,
+    "great_people_rate_modifier": -50,
     "worker_speed_modifier": 50,
-    "largest_city_happiness": -1,
-    "specialist_extra_commerces": [0, 1, 2],
     "hurrys": {"HURRY_GOLD": true},
-    "improvement_yield_changes": ""
+    "improvement_yield_changes": [{"improvement_type": "IMPROVEMENT_FARM", "improvement_yields": [0, 1, 0]}]
   },
   {
     "type": "CIVIC_GUILDS",
@@ -361,13 +362,18 @@
     "anarchy_length": 1,
     "upkeep": "UPKEEP_MEDIUM",
     "ai_weight": 500,
+    "military_production_modifier": -15,
+    "guild_buildings": [
+      "BUILDINGCLASS_MARKET",
+      "BUILDINGCLASS_FORGE",
+      "BUILDINGCLASS_HARBOR",
+      "BUILDINGCLASS_INN",
+      "BUILDINGCLASS_TAVERN",
+      "BUILDINGCLASS_THEATRE"
+    ],
+    "guild_building_yields": [0, 2, 0],
+    "guild_building_commerces": [2, 0, 0],
     "hurrys": {"HURRY_GOLD": true},
-    "specialist_valids": {
-      "SPECIALIST_ARTIST": true,
-      "SPECIALIST_ENGINEER": true,
-      "SPECIALIST_MERCHANT": true,
-      "SPECIALIST_SCIENTIST": true
-    },
     "improvement_yield_changes": ""
   },
   {
@@ -406,6 +412,8 @@
     "ai_weight": 700,
     "free_experience": 2,
     "military_production_modifier": 25,
+    "building_production_modifier": -25,
+    "ritual_production_modifier": -25,
     "improvement_yield_changes": ""
   },
   {

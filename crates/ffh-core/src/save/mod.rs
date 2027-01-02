@@ -335,10 +335,12 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 126: `Player::military_food_production_count` is gone. Agrarianism, Conquest, Foreign Trade and
 ///   Mercantilism have new effects: an older save's players with one exchange the effects it gave
 ///   them (`Game::exchange_old_economy_civics`).
+/// - 127: the same layout. Arete, Caste System and Guilds have new effects: an older save's players
+///   with one exchange the effects it gave them (`Game::exchange_old_labor_civics`).
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 126;
+pub const FORMAT_VERSION: u32 = 127;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -626,6 +628,9 @@ impl Game {
         // (Before the step below, which counts on the civics' yields of today.)
         if version < 126 {
             g.exchange_old_economy_civics();
+        }
+        if version < 127 {
+            g.exchange_old_labor_civics();
         }
         g.remove_old_aristocracy_yields();
         g.retire_magocracy_wonder();
@@ -923,6 +928,37 @@ impl Game {
                         if let Some(market) = market {
                             self.player_change_extra_building_happiness(p, market, -1);
                         }
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+
+    /// Before format 127 Arete gave mines +1 production and not +2; Caste System gave specialists +1
+    /// research and +2 culture and the largest cities -1 happiness, and neither farms' production nor
+    /// fewer Great People; Guilds made four types of specialist unlimited, and gave neither its
+    /// buildings' yields nor slower military production.
+    fn exchange_old_labor_civics(&mut self) {
+        let d = self.d;
+        let production = YieldType::YIELD_PRODUCTION;
+        for p in self.player_ids() {
+            for civic in self.players[p].civics.iter().flatten().copied().collect::<Vec<_>>() {
+                match d.civics[civic].base.type_.as_str() {
+                    "CIVIC_ARETE" => self.player_change_improvement_yield_change(p, d.t("IMPROVEMENT_MINE"), production, 1),
+                    "CIVIC_CASTE_SYSTEM" => {
+                        self.player_change_improvement_yield_change(p, d.t("IMPROVEMENT_FARM"), production, 1);
+                        self.players[p].great_people_rate_modifier -= 50;
+                        self.player_change_largest_city_happiness(p, 1);
+                        self.player_change_specialist_extra_commerce(p, CommerceType::COMMERCE_RESEARCH, -1);
+                        self.player_change_specialist_extra_commerce(p, CommerceType::COMMERCE_CULTURE, -2);
+                    }
+                    "CIVIC_GUILDS" => {
+                        for s in ["SPECIALIST_ARTIST", "SPECIALIST_ENGINEER", "SPECIALIST_MERCHANT", "SPECIALIST_SCIENTIST"] {
+                            self.player_change_specialist_valid_count(p, d.t(s), -1);
+                        }
+                        self.players[p].military_production_modifier -= 15;
+                        self.player_process_civic_buildings(p, civic, 1);
                     }
                     _ => {}
                 }
@@ -3034,6 +3070,56 @@ mod tests {
             let after = held(&h);
             assert!((after.5 - now.5).abs() <= 1, "{name}: {} {}", after.5, now.5);
             assert_eq!((after.0, after.1, after.2, after.3, after.4), (now.0, now.1, now.2, now.3, now.4), "{name}");
+            assert_eq!(Game::load(d, &h.save()).unwrap().save(), h.save());
+        }
+    }
+
+    /// The same for the Labor civics of format 126.
+    #[test]
+    fn saves_from_before_the_new_labor_civics_load() {
+        let d = ffh_data::global();
+        let (farm, mine) = (d.t::<ImprovementType>("IMPROVEMENT_FARM"), d.t::<ImprovementType>("IMPROVEMENT_MINE"));
+        let sage = d.t::<SpecialistType>("SPECIALIST_SCIENTIST");
+        for name in ["CIVIC_ARETE", "CIVIC_CASTE_SYSTEM", "CIVIC_GUILDS"] {
+            let mut g = small_game(5);
+            let p = PlayerId(0);
+            let (x, y) = (g.units[g.players[p].units[0]].x, g.units[g.players[p].units[0]].y);
+            let c = g.player_init_city(p, x, y, true, true);
+            g.city_set_num_real_building(c, d.t("BUILDING_MARKET"), 1);
+            let civic = d.t::<CivicType>(name);
+            g.player_set_civics(p, d.civics[civic].civic_option_type.unwrap(), Some(civic));
+            let held = |g: &Game| {
+                let pl = &g.players[p];
+                (
+                    (pl.improvement_yield_change[farm], pl.improvement_yield_change[mine], pl.great_people_rate_modifier, pl.largest_city_happiness),
+                    (pl.specialist_extra_commerce, pl.specialist_valid_count[sage], pl.military_production_modifier),
+                    (g.cities[c].base_yield_rate, g.cities[c].building_commerce),
+                )
+            };
+            let now = held(&g);
+            assert_eq!(held(&Game::load(d, &g.save()).unwrap()), now, "{name}: a save of today keeps its effects");
+            let mut old = g.scratch_copy();
+            let pl = &mut old.players[p];
+            match name {
+                "CIVIC_ARETE" => pl.improvement_yield_change[mine][1] = 1,
+                "CIVIC_CASTE_SYSTEM" => {
+                    pl.improvement_yield_change[farm][1] = 0;
+                    pl.great_people_rate_modifier += 50;
+                    pl.largest_city_happiness -= 1;
+                    pl.specialist_extra_commerce[CommerceType::COMMERCE_RESEARCH.idx()] += 1;
+                    pl.specialist_extra_commerce[CommerceType::COMMERCE_CULTURE.idx()] += 2;
+                }
+                _ => {
+                    for s in ["SPECIALIST_ARTIST", "SPECIALIST_ENGINEER", "SPECIALIST_MERCHANT", "SPECIALIST_SCIENTIST"] {
+                        pl.specialist_valid_count[d.t::<SpecialistType>(s)] += 1;
+                    }
+                    pl.military_production_modifier += 15;
+                    old.cities[c].base_yield_rate[1] -= 2;
+                    old.cities[c].building_commerce[0] -= 2;
+                }
+            }
+            let h = Game::load(d, &legacy_save(&old, 126)).unwrap();
+            assert_eq!(held(&h), now, "{name}");
             assert_eq!(Game::load(d, &h.save()).unwrap().save(), h.save());
         }
     }

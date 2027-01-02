@@ -815,19 +815,12 @@ pub fn civic_culture(g: &Game, c: CityId, added: i32) -> i32 {
 /// (`empire::anarchy_cost`).
 pub const CIVIC_SWITCH_GAIN: i32 = 100;
 
-/// What the military civic (`commissions`: Military State) gains on top of its value while the
-/// soldiers' upkeep curve costs gold its commissions would lift (`armies::commission_saving`; then
-/// the saving is added at the civic gold rate): more than any other civic is worth, so it wins its
-/// option outright (`empire::civic_value`; docs/MUSTER.md, section 9). A cliff
-/// (docs/AI_ARCHITECTURE.md, section 1.3). Pricing the saving alone at the civic gold rate was
-/// measured and not kept (docs/AI_LOG.md, "The civic cliff"): `civic_value`'s commerce-modifier
-/// term then read `Player::commerce_rate`, stored x100, as plain commerce, so the civic's -25%
-/// culture outweighed its saving and the empires paid three times the curve's gold. That term is
-/// in plain commerce since 2026-12-06 (docs/AI_LOG.md, "Commerce percentages in plain commerce");
-/// measured again then and not kept (docs/AI_LOG.md, "Military State without its outright, the
-/// commerce term fixed"): the civic loses to the other Labor civics' XML weight (Arete and Caste
-/// System 300 a city, Guilds 500), and the empires paid nearly twice the curve's gold.
-pub const COMMISSION_OUTRIGHT: i32 = 100_000;
+/// What the military civic (`commissions`: Military State) saves over the turns it is held, in
+/// percent of what it would save today (`armies::commission_saving`): the army grows. Where the
+/// civic was first worth adopting its saving was 15 gold a turn, and the curve cost 27 a turn over
+/// the next 25 turns without it (docs/AI_LOG.md, "Military State without its outright, the commerce
+/// term fixed").
+pub const COMMISSION_GROWTH: i32 = 175;
 
 // ---------------------------------------------------------------------------------------------
 // Worker points (`workers::build_value`, `workers::clearing_value`)

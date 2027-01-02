@@ -220,15 +220,19 @@ fn civics_labor_economy_and_ffh_fields() {
     assert_eq!(slavery.we_love_the_king, "");
 
     let caste = civic("CIVIC_CASTE_SYSTEM");
-    assert_eq!(caste.specialist_extra_commerce, [0, 1, 2, 0]);
-    assert_eq!(caste.worker_speed_modifier, 50);
-    assert_eq!(caste.largest_city_happiness, -1);
+    assert_eq!(caste.improvement_yield_changes[d().t::<ImprovementType>("IMPROVEMENT_FARM")], [0, 1, 0]);
+    assert_eq!((caste.worker_speed_modifier, caste.great_people_rate_modifier), (50, -50));
+    assert_eq!(caste.specialist_extra_commerce, [0; 4]);
 
     let guilds = civic("CIVIC_GUILDS");
-    for s in ["SPECIALIST_ARTIST", "SPECIALIST_ENGINEER", "SPECIALIST_MERCHANT", "SPECIALIST_SCIENTIST"] {
-        assert!(guilds.specialist_valid[d().t::<SpecialistType>(s)], "{s}");
-    }
-    assert!(!guilds.specialist_valid[d().t::<SpecialistType>("SPECIALIST_PRIEST")]);
+    assert_eq!(guilds.guild_buildings.len(), 6);
+    assert_eq!((guilds.guild_building_yield, guilds.guild_building_commerce), ([0, 2, 0], [2, 0, 0, 0]));
+    assert_eq!(guilds.military_production_modifier, -15);
+    assert!(guilds.specialist_valid.iter().all(|&v| !v));
+
+    let (arete, conquest) = (civic("CIVIC_ARETE"), civic("CIVIC_CONQUEST"));
+    assert_eq!((arete.wonder_production_modifier, arete.ritual_production_modifier, arete.building_production_modifier), (40, 40, 0));
+    assert_eq!((conquest.military_production_modifier, conquest.building_production_modifier, conquest.ritual_production_modifier), (25, -25, -25));
 
     let guardian = civic("CIVIC_GUARDIAN_OF_NATURE");
     assert_eq!(guardian.building_happiness_changes[d().t::<BuildingClassType>("BUILDINGCLASS_GROVE")], 2);

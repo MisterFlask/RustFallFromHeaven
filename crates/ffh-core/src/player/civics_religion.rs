@@ -473,6 +473,9 @@ impl Game {
             self.player_change_feature_happiness(p, feature, info.feature_happiness_changes[feature] * change);
         }
 
+        // This game's (Guilds).
+        self.player_process_civic_buildings(p, civic, change);
+
         for hurry in d.hurries.keys() {
             self.player_change_hurry_count(p, hurry, if info.hurry[hurry] { change } else { 0 });
         }

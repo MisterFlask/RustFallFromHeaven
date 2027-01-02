@@ -1695,6 +1695,45 @@ impl Game {
         self.player_civic_sum(p, |i| i.specialist_slots)
     }
 
+    /// Yield `y` the civics of player `p` give a city for each of its buildings of class `class`
+    /// (Guilds). A city holds it in its base yield (`city_process_building`, `player_process_civics`).
+    pub fn player_civic_building_yield(&self, p: PlayerId, class: BuildingClassType, y: YieldType) -> i32 {
+        self.player_civic_sum(p, |i| if i.guild_buildings.contains(&class) { i.guild_building_yield[y.idx()] } else { 0 })
+    }
+
+    /// Commerce `k` the civics of player `p` give a city for each of its buildings of class `class`
+    /// (Guilds).
+    pub fn player_civic_building_commerce(&self, p: PlayerId, class: BuildingClassType, k: CommerceType) -> i32 {
+        self.player_civic_sum(p, |i| if i.guild_buildings.contains(&class) { i.guild_building_commerce[k.idx()] } else { 0 })
+    }
+
+    /// The percent the civics of player `p` change the production of a building by, a `wonder` or not
+    /// (Conquest, Arete).
+    pub fn player_civic_building_production(&self, p: PlayerId, wonder: bool) -> i32 {
+        self.player_civic_sum(p, |i| i.building_production_modifier + if wonder { i.wonder_production_modifier } else { 0 })
+    }
+
+    /// The percent the civics of player `p` change the production of rituals by (Conquest, Arete).
+    pub fn player_civic_ritual_production(&self, p: PlayerId) -> i32 {
+        self.player_civic_sum(p, |i| i.ritual_production_modifier)
+    }
+
+    /// Gives (`change` 1) or takes (-1) what `civic` gives the cities of player `p` for their
+    /// buildings (Guilds).
+    pub(crate) fn player_process_civic_buildings(&mut self, p: PlayerId, civic: CivicType, change: i32) {
+        let info = &self.d.civics[civic];
+        if info.guild_buildings.is_empty() {
+            return;
+        }
+        for c in self.players[p].cities.clone() {
+            let n: i32 = self.d.buildings.keys().filter(|&b| self.d.buildings[b].building_class_type.is_some_and(|k| info.guild_buildings.contains(&k))).map(|b| self.city_num_active_building(c, b)).sum();
+            for y in 0..YieldType::NUM {
+                self.city_change_base_yield_rate(c, YieldType::from_usize(y), info.guild_building_yield[y] * n * change);
+            }
+            self.city_update_building_commerce(c);
+        }
+    }
+
     /// The food needed to grow at `population`: C++ `CvPlayer::getGrowthThreshold(iPopulation)`,
     /// times the civics' `growth_food_modifier` (Agrarianism).
     pub fn player_get_growth_threshold(&self, p: PlayerId, population: i32) -> i32 {

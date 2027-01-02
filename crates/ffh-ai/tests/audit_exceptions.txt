@@ -86,12 +86,14 @@ flag | CivicInfo | city_food | food: of every city (Mercantilism) | handled | em
 flag | CivicInfo | growth_food_modifier | food: what a growth takes (Agrarianism) | handled | empire.rs city_value through valuation.rs civic_growth, 0 under ignore_food; the rules apply it in player_get_growth_threshold
 flag | CivicInfo | city_happiness | happiness: of every city (Mercantilism) | handled | empire.rs city_value through valuation.rs civic_happiness, which knows no_unhappiness
 flag | CivicInfo | specialist_slots | specialists: a slot for each type in every city (Mercantilism) | handled | empire.rs slot_value; elsewhere through city_is_specialist_valid and city_specialist_slots
+flag | CivicInfo | guild_buildings guild_building_yield guild_building_commerce | - | handled | empire.rs city_value for the civic; production.rs building_value and economy_value for the buildings, through the rules' player_civic_building_yield and player_civic_building_commerce
+flag | CivicInfo | building_production_modifier wonder_production_modifier ritual_production_modifier | - | plain | percentages on what a city makes: empire.rs city_value prices them on the building or ritual in production
 flag | CivicInfo | extra_health | health | handled | empire.rs city_value through valuation.rs health_points and old_value, both 0 under ignore_food
 flag | CivicInfo | largest_city_happiness state_religion_happiness happy_per_military_unit building_happiness_changes feature_happiness_changes | happiness | handled | empire.rs city_value through valuation.rs civic_happiness, which knows no_unhappiness
 flag | CivicInfo | free_specialist | specialists: free ones in every city, above the citizens | handled | empire.rs specialist_value prices each at the best specialist the city may run, before it asks for food
-flag | CivicInfo | specialist_valid | specialists: slots without limit (Guilds, Scholarship, Liberty, Theocracy) | handled | empire.rs specialist_value; a food shortage stops no job under ignore_food
+flag | CivicInfo | specialist_valid | specialists: slots without limit (Scholarship, Liberty, Theocracy) | handled | empire.rs specialist_value; a food shortage stops no job under ignore_food
 flag | CivicInfo | specialist_extra_commerce | specialists | handled | empire.rs city_value and specialist_value
-flag | CivicInfo | improvement_yield_changes | food: yields of an improvement (Arete's mines, Slavery's quarries) | handled | empire.rs city_value and old_value; a farm's food is worth 0 under ignore_food
+flag | CivicInfo | improvement_yield_changes | food: yields of an improvement (Arete's mines, Caste System's farms, Slavery's quarries) | handled | empire.rs city_value and old_value; a farm's food is worth 0 under ignore_food
 flag | CivicInfo | governed | the governor builds in the cities (docs/GOVERNORS.md) | handled | empire.rs values it at nothing: governed and hand-run cities were measured level (docs/AI_LOG.md, 2026-12-28); governor.rs plays governed cities
 flag | CivicInfo | commissions | armies are commissioned (Military State) | handled | empire.rs civic_value; armies.rs asks the rules
 flag | CivicInfo | no_war_weariness | war weariness | handled | cards_economy.rs civic_value
@@ -104,8 +106,8 @@ flag | CivicInfo | no_non_state_religion_spread | missionaries of other religion
 flag | CivicInfo | no_diplomacy_with_enemies | talks with enemies (Crusade) | safe | diplomacy.rs asks player_can_contact both ways
 flag | CivicInfo | prereq_war prereq_civilization prereq_religion block_alignment tech_prereq | who may adopt the civic | safe | every choice of civics asks player_can_do_civics
 flag | CivicInfo | hidden | the civic is not shown to rivals (Undercouncil) | safe | the AI does not judge others by their council
-flag | CivicInfo | hurry | what may be hurried, for gold or for citizens | unclear | UNTRIAGED: empire.rs hurry asks city_can_hurry, but derived_value says it does not price hurrying, so a labour civic is not chosen for it
-flag | CivicInfo | enslavement_chance | slaves from won battles (Slavery) | unhandled | UNTRIAGED: not priced (derived_value's comment says so)
+flag | CivicInfo | hurry | what may be hurried, for gold or for citizens | unclear | UNTRIAGED: empire.rs hurry asks city_can_hurry and rush_value prices the citizens, but derived_value does not price hurrying with gold
+flag | CivicInfo | enslavement_chance | slaves from won battles (Slavery) | handled | empire.rs enslavement_value, by the workers still needed
 flag | CivicInfo | civic_percent_anger | happiness: anger in every civilization without the civic (Republic) | handled | empire.rs city_value counts the anger adopting the civic ends, or dropping it brings back; the anger itself is in city_unhappy_level
 flag | CivicInfo | max_conscript | drafting (Military State) | unhandled | UNTRIAGED: draft.rs drafts for any civilization (cities in peril, city perks, the Bannor's Crusade); the civic's value (empire.rs) still leaves the drafts out
 flag | CivicInfo | free_units_population_percent | units without support cost (Crusade) | unclear | UNTRIAGED: finance.rs reads today's cost from the rules, but civic_expenses_x100 does not count what the civic would save
@@ -246,6 +248,7 @@ skip | decision_log.rs | the decision log (docs/AUDIT.md): it records what the c
 # --- Readers of food -----------------------------------------------------------------------------
 reader | food | empire.rs | specialist_value | handled | - | a food shortage stops no job under ignore_food
 reader | food | empire.rs | slot_value | handled | - | a food shortage stops no job under ignore_food
+reader | food | empire.rs | rush_gain rush_value enslavement_value | handled | - | 0 without a food surplus, so 0 under ignore_food; enslavement_value reads the yields' weight for production only
 reader | food | empire.rs | city_value | handled | - | its food goes through civic_food_value, 0 under ignore_food
 reader | food | empire.rs | civic_food_value | handled | - | 0 under ignore_food
 reader | food | empire.rs | old_value | handled | - | valuation.rs eaten_weights gives food no weight
@@ -310,6 +313,7 @@ reader | happiness | empire.rs | war_weariness_value | safe | - | through valuat
 reader | happiness | empire.rs | civic_building_changes | safe | - | counts the points of the buildings the city has, priced by valuation.rs civic_happiness in its callers
 reader | happiness | empire.rs | old_value | unhandled | no_unhappiness | UNTRIAGED: flat points a happiness; of the civics still valued here only Crusade gives any so (its state religion's), for the Bannor alone; Nationhood's, from its buildings, goes through valuation.rs civic_happiness
 reader | happiness | empire.rs | citizens_to_spend | safe | - | a citizen is spent only from size 4 in a city at its cap, where he may be angry and idle: a fair trade also where he does not grow back
+reader | happiness | empire.rs | rush_gain | handled | - | 0 where city_is_no_unhappiness
 reader | happiness | units.rs | cage_beasts | safe | - | picks the animal buildings worth an idle animal: each with happiness gives culture too, which a city without unhappiness has as well
 reader | happiness | events.rs | happy_w | handled | - | 0 in a city without unhappiness
 reader | happiness | events.rs | trait_value | safe | - | through happy_w (its row)

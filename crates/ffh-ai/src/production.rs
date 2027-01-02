@@ -2522,10 +2522,12 @@ fn economy_value(g: &Game, c: CityId, b: BuildingType) -> i32 {
             v += info.bonus_yield_modifier[bonus][ci] * comm * yw[ci] / 10;
         }
     }
+    // What the owner's civics add to its commerce (Guilds).
+    let civic_commerce = |i: usize| info.building_class_type.map_or(0, |k| g.player_civic_building_commerce(p, k, CommerceType::from_usize(i)));
     // GOLD and RESEARCH commerce (building_value's commerce block, those columns only).
     for i in [CommerceType::COMMERCE_GOLD.idx(), CommerceType::COMMERCE_RESEARCH.idx()] {
         let rate = g.city_commerce_rate(c, CommerceType::from_usize(i)).max(0);
-        v += (info.commerce_change[i] + info.obsolete_safe_commerce_change[i]) * cw[i] * 10;
+        v += (info.commerce_change[i] + info.obsolete_safe_commerce_change[i] + civic_commerce(i)) * cw[i] * 10;
         v += info.commerce_modifier[i] * rate * cw[i] / 10;
         v += info.global_commerce_modifier[i] * rate * cw[i] * n_cities.min(8) / 20;
         v += info.global_counter_commerce[i] * (g.get_global_counter() / 10 + 2) * cw[i] * 10;
@@ -2592,7 +2594,8 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
     for i in 0..YieldType::NUM {
         // The city's own food is priced below, by the citizens it grows.
         if i != fi {
-            v += info.yield_change[i] * yw[i] * 10;
+            // (With what the owner's civics add: Guilds.)
+            v += (info.yield_change[i] + info.building_class_type.map_or(0, |k| g.player_civic_building_yield(p, k, YieldType::from_usize(i)))) * yw[i] * 10;
             v += info.yield_modifier[i] * rates[i] * yw[i] / 10;
             // On the water plots the citizens work (the Heron Throne).
             if info.sea_plot_yield_change[i] != 0 {
@@ -2609,9 +2612,11 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
     v += crate::valuation::food_kept_points(g, c, info.food_kept);
     log.at("food_kept", v);
     let cw = crate::valuation::BUILDING_COMMERCE_WEIGHTS;
+    // What the owner's civics add to its commerce (Guilds).
+    let civic_commerce = |i: usize| info.building_class_type.map_or(0, |k| g.player_civic_building_commerce(p, k, CommerceType::from_usize(i)));
     for i in 0..CommerceType::NUM {
         let rate = g.city_commerce_rate(c, CommerceType::from_usize(i)).max(0);
-        v += (info.commerce_change[i] + info.obsolete_safe_commerce_change[i]) * cw[i] * 10;
+        v += (info.commerce_change[i] + info.obsolete_safe_commerce_change[i] + civic_commerce(i)) * cw[i] * 10;
         v += info.commerce_modifier[i] * rate * cw[i] / 10;
         v += info.global_commerce_modifier[i] * rate * cw[i] * n_cities.min(8) / 20;
         // Commerce per 10 points of the Armageddon counter (the Orrery of Ceridwen,
@@ -3749,18 +3754,25 @@ mod tests {
         assert_eq!(sick_elsewhere(g, c, o), 0, "across the sea");
     }
 
-    /// Specialist slots a civic makes unlimited anyway are worth nothing: a Market's Merchant under
-    /// Guilds.
+    /// Specialist slots a civic makes unlimited anyway are worth nothing: a Library's Sage under
+    /// Scholarship. A Market is worth more under Guilds, which adds to it.
     #[test]
     fn slots_of_an_unlimited_specialist_count_for_nothing() {
         let (mut g, c) = crate::valuation::tests::city_with_room(12, 12);
         let p = g.cities[c].owner;
         let d = g.d;
-        let market = &d.buildings[d.t::<BuildingType>("BUILDING_MARKET")];
-        assert_eq!(new_slots(&g, c, market), 1);
-        let guilds = d.t::<CivicType>("CIVIC_GUILDS");
-        g.player_set_civics(p, d.civics[guilds].civic_option_type.unwrap(), Some(guilds));
-        assert_eq!(new_slots(&g, c, market), 0);
+        let library = &d.buildings[d.t::<BuildingType>("BUILDING_LIBRARY")];
+        assert_eq!(new_slots(&g, c, library), 1);
+        let adopt = |g: &mut Game, name: &str| {
+            let civic = d.t::<CivicType>(name);
+            g.player_set_civics(p, d.civics[civic].civic_option_type.unwrap(), Some(civic));
+        };
+        adopt(&mut g, "CIVIC_SCHOLARSHIP");
+        assert_eq!(new_slots(&g, c, library), 0);
+        let market = d.t::<BuildingType>("BUILDING_MARKET");
+        let plain = generic_building_value(&g, c, market, 0);
+        adopt(&mut g, "CIVIC_GUILDS");
+        assert!(generic_building_value(&g, c, market, 0) > plain);
     }
 
     /// A port builds a ship for a settler that waits there for one, not for any settler in it.

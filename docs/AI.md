@@ -942,7 +942,10 @@ stays only for a council's membership (Membership, not derived). A government ha
 2026-12-28: cities run by hand and by governors were measured to make as much (docs/AI_LOG.md, "A
 vassal is one plan among several"), so its rules alone decide. A civic's
 Great Person points are priced as a building's (`valuation::GREAT_PERSON_POINT`, since 2026-12-27).
-Hurrying and enslavement are not priced; Slavery and Arete lost their XML weight too.
+Hurrying with gold is not priced. Since 2027-01-01 (docs/AI_LOG.md, "The Labor civics") these are: spending
+citizens (Slavery, `rush_value`: at a happy cap with food to spare, the hammers a citizen gives less the work the
+anger idles), slaves (`enslavement_value`: the workers still needed), Guilds' buildings, and the production of the
+building or ritual a city makes at the review (Conquest, Arete).
 A civic's free experience keeps its old constant; its war weariness is priced by the citizens it
 angers or calms today, none at peace (`war_weariness_value`); the leader's favourite adds
 `empire::switch_gain`, the gain a review asks before a change (until 2026-12-23 300 + 50 a
@@ -950,7 +953,7 @@ city, which kept favourites the rules price as a loss).
 Ordinary soldier support counts as gold (Aristocracy's two free soldiers a city,
 `finance::civic_expenses_x100`). Nationhood and Crusade keep the old value (their point is military
 power; Nationhood's happiness from Training Yards counts as a derived civic's does), and Military
-State wins its category outright while its commissions would lift the soldiers' upkeep (`valuation::COMMISSION_OUTRIGHT`, docs/MUSTER.md, section 9). Labor and
+State adds what its commissions would lift of the soldiers' upkeep (`valuation::COMMISSION_GROWTH`, docs/MUSTER.md, section 9). Labor and
 Government are flat over 24 seeds; Economy is slightly down at turn 300 (population -7%, t -1.8);
 Cultural Values is mixed (turn 200 techs +9%, turn 300 research -14%, culture +65%); the four
 together are up at turn 200 (techs +7.6%, t 1.7) and flat at turn 300 (techs -0.3%), with culture
@@ -2942,10 +2945,9 @@ marching recruits").
   (`armies::commission_saving`: the curve's cost less its cost with the largest land armies of two
   or more units commissioned up to the cap; held, what the commissions lift now; both by the
   rules' tally, `Game::player_soldier_tally_with`, where a goblin is half a soldier), the civic with
-  `commissions` (Military State) wins its Labor option outright (`valuation::COMMISSION_OUTRIGHT`
-  plus the saving at the gold weight), so it is adopted at the next civics review and kept while it
-  saves anything; otherwise it is valued by its other terms (nothing valued FFH2's free units it
-  lost). Pricing the saving as an ordinary term without the outright was measured and not kept
+  `commissions` (Military State) is worth that saving at the gold weight, times `valuation::COMMISSION_GROWTH`
+  for the army's growth while it is held, on top of its other terms. Until 2027-01-01 it won its Labor option
+  outright (`COMMISSION_OUTRIGHT`); the owner ordered that removed (docs/AI_LOG.md, "The Labor civics"). Pricing the saving as an ordinary term without the outright was measured and not kept
   (docs/AI_LOG.md, "The civic cliff"): the civic then lost to its -25% culture, which
   `civic_value`'s commerce-modifier term charged at 100 times its commerce (it read
   `Player::commerce_rate`, stored x100, until 2026-12-06), and the empires paid three times the
