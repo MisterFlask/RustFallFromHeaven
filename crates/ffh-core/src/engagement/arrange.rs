@@ -14,7 +14,9 @@
 //! its side against nobody in particular, with its promotions; a large unit's counts double), then
 //! the lower unit id; while the slots last (a large unit needs 2; units without `bRiver` at most
 //! the ordinary slots, Q9). Then the large units are placed first, each unit in the first row of
-//! its rank preference (`engage_row_order`) with room, the lanes nearest the centre first. Deterministic, no RNG, the same for humans and the AI. Heroes are not held
+//! its rank preference (`engage_row_order`) with room, the lanes nearest the centre first; then the middle and
+//! rear rows' units change lanes, each in its row, where that puts more of them behind a bodyguard.
+//! Deterministic, no RNG, the same for humans and the AI. Heroes are not held
 //! back. It arranges every Auto squad, auto-sort's squads, a forced attack and units in no squad;
 //! a battle otherwise fights each side's squad in its cells (docs/ENGAGEMENTS.md, "Squads";
 //! `squads.rs`).
@@ -84,6 +86,7 @@ impl Game {
                 river: side == Side::Defender || self.unit_is_river(u),
                 // Its battle summons stand in its squad's places (summons.rs).
                 reserve: self.unit_summon_places(u),
+                bodyguard: self.unit_engage_bodyguard(u),
             });
             units.push(u);
         }

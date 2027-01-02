@@ -8,6 +8,7 @@ import { h, toast, padMode } from "./dom.js";
 import { uname, ROWS, actionAt, actionText, reachText, specials, oneRound, slotSum, placeOf, slotsUsed, stat, hpOf, tyLabel, assaultLine, sideIdentity } from "./battle_log.js";
 import { loadArt, unitXY, figBox, idlePic, faceFlip, headChip, uiIcon, btn, add, groundLine, roleBadge, sidePanel, FRAME_W, FRAME_H } from "./battle_stage.js";
 import { roman } from "./squads.js";
+import { guardPairs, guardLines } from "./bodyguard.js";
 import { calcLines } from "./calc.js";
 import { battleChoices } from "./engagements.js";
 import { keywordChips } from "./keywords.js";
@@ -228,6 +229,12 @@ function defSquadLine() {
 /** Where fighter `b` stands (in its side's line), or null. */
 const posOf = (b) => (P.F[b].side === me ? P.place.get(b) : P.def.get(b)) ?? null;
 
+/** Side `side`'s bodyguards and whom they guard, in the lines shown (bodyguard.js). */
+function pairsOf(side) {
+  const at = side === me ? P.place : P.def;
+  return guardPairs(P.F.filter((f) => at.has(f.b)).map((f) => ({ id: f.b, ...at.get(f.b), large: f.large, guard: !!f.bodyguard })));
+}
+
 function scene(now) {
   const sides = P.pv.sides;
   const G = P.ctx.stage.G;
@@ -254,7 +261,13 @@ function scene(now) {
       box: figBox(f, x, y),
     });
   }
-  return { figs };
+  // (At the figures' waists: clear of the bars and odds of the lane in front.)
+  const waist = (b) => {
+    const [x, y] = unitXY(G, P.F[b], posOf(b));
+    return [x, y - 34];
+  };
+  const guards = [0, 1].flatMap((side) => pairsOf(side).map((p) => [waist(p.guard), waist(p.ally)]));
+  return { figs, guards };
 }
 
 export function frame(ctx, _dt, now) {
@@ -326,6 +339,7 @@ export function unitInfo(pv, f, { pos, fc } = {}) {
       "ul.bt-notes",
       calcLines(f.calc).map((n) => h("li", n)),
       specials(f, pv.ground, pv.params).map((n) => h("li", n)),
+      pos ? guardLines(pairsOf(f.side), f.b, (b) => uname(pv, b, { type: true })).map((n) => h("li", n)) : null,
     ),
     per ? h("div.small", "In the forecast it falls in ", h("b", `${per.fall_pct}%`), " of battles", per.escape_pct ? ` and escapes a killing blow in ${per.escape_pct}%` : "", ".") : null,
     pos ? null : h("div.small.dim", f.side === me ? "Not in the line: no slot left for it." : "Not in their line: waiting on the tile."),

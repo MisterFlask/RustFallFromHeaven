@@ -117,7 +117,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   their melee units only (archery units had it too), so their front line protects the archers and casters behind it;
   Donal Lugh and the Royal Guard keep it. Why: it raised the chance to be the one defender of a stack and kept
   assassins off it, and a formation battle has neither, so the Bannor's trait did nothing on land. The help no
-  longer says that Channeling lowers that chance or that Avatar raises it: only a duel on water reads it.
+  longer says that Channeling lowers that chance or that Avatar raises it: only a duel on water reads it. The
+  auto formation stands middle and rear units behind bodyguards, where changing lanes within their rows can.
 - **Three routes to Auric Ascended** (2027-01-01, the owner's request: options, not one forced beeline). Any one of
   Religious Law, Mithril Working, and Sorcery allows the Ascension (Religious Law alone until then). From nothing they
   cost 4,400, 16,630, and 3,960 research. Each way has something else for the Illians: High Priests of Winter; Wilboman and

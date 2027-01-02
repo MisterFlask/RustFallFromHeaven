@@ -1169,7 +1169,7 @@ fn order_from(home: u8) -> [u8; ROWS] {
 }
 
 fn cand(pick_order: i32, home_row: u8, value: i64) -> Candidate {
-    Candidate { pick_order, row_order: order_from(home_row), large: false, value, healthy: true, river: true, reserve: 0 }
+    Candidate { pick_order, row_order: order_from(home_row), large: false, value, healthy: true, river: true, reserve: 0, bodyguard: false }
 }
 
 #[test]
@@ -1330,7 +1330,7 @@ fn proto_scenario(key: &str) -> (Formation, Vec<String>) {
             .iter()
             .map(|u| {
                 let r = &PROTO_ROLES[u.role];
-                Candidate { pick_order: r.8, row_order: order_from(r.9), large: u.large, value: (u.str_ * (100 + 10 * (u.level - 1))) as i64, healthy: true, river: true, reserve: 0 }
+                Candidate { pick_order: r.8, row_order: order_from(r.9), large: u.large, value: (u.str_ * (100 + 10 * (u.level - 1))) as i64, healthy: true, river: true, reserve: 0, bodyguard: false }
             })
             .collect();
         let tag = if side == Side::Attacker { "att" } else { "def" };
@@ -1640,7 +1640,7 @@ fn the_auto_formation_places_each_unit_once_inside_the_grid() {
                 value: 1 + r(100) as i64,
                 healthy: r(100) < 80,
                 river: r(100) < 80,
-                reserve: 0,
+                reserve: 0, bodyguard: false,
             })
             .collect();
         let lanes = 2 + r(5) as u8;
@@ -1855,4 +1855,25 @@ fn siege_hunger_blocks_direct_and_sweeping_battle_healing() {
     let out = play(&b, &mut rigged(sure));
     assert_eq!(out.fighters[1].was_healed, 0, "a sweeping heal cannot bypass Hunger");
     assert!(out.fighters[2].was_healed > 0);
+}
+
+/// The auto formation puts the units of the middle and rear rows behind bodyguards, without leaving
+/// their rows, and moves nobody where it gains nothing.
+#[test]
+fn the_auto_formation_stands_units_behind_bodyguards() {
+    let at = |c: &[Candidate]| auto_arrange(c, 3, 5, 5).iter().map(|p| (p.lane, p.row)).collect::<Vec<_>>();
+    let guard = |value| Candidate { bodyguard: true, ..cand(2, 0, value) };
+    // Two in front, an archer behind the first: the archer moves behind the second, so that the caster
+    // behind it has the first to itself.
+    let squad = [guard(50), guard(40), cand(3, 1, 30), cand(5, 2, 20)];
+    assert_eq!(at(&squad), [(1, 0), (0, 0), (0, 1), (1, 2)]);
+    let plain = squad.map(|c| Candidate { bodyguard: false, ..c });
+    assert_eq!(at(&plain), [(1, 0), (0, 0), (1, 1), (1, 2)]);
+    // One bodyguard, not in the centre: the archer goes behind it, the front stays.
+    let one = [cand(2, 0, 50), guard(40), cand(3, 1, 30)];
+    assert_eq!(at(&one), [(1, 0), (0, 0), (0, 1)]);
+    // No bodyguard ahead to gain: nobody moves. A large bodyguard covers both its lanes.
+    let big = [Candidate { large: true, ..guard(50) }, cand(3, 1, 30), cand(3, 1, 20)];
+    let p = at(&big);
+    assert!(p[1..].iter().all(|&(l, r)| r == 1 && (p[0].0..=p[0].0 + 1).contains(&l)), "{p:?}");
 }

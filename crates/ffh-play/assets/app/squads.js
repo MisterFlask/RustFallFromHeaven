@@ -23,6 +23,7 @@ import { unitFigure } from "./isoui.js";
 import { promotionBadge, readyToPromote } from "./promotions.js";
 import { addHelp } from "./help.js";
 import { hide as hideTip } from "./tips.js";
+import { squadPairs, guardMarks, guardLines, guardPairs, squadUnits, cellsAfter, shieldEl } from "./bodyguard.js";
 
 addHelp({
   id: "squads",
@@ -44,6 +45,7 @@ addHelp({
       h("li", "Among the squads that have fought the fewest battles this turn, the one with the best matchup against the attacker defends."),
       h("li", "Squads… in the tile panel shows another player’s squads."),
       h("li", "Two units of the same size can trade places."),
+      h("li", "A shield between two units: the front one is a Bodyguard and takes, once per battle, a hit that would kill the one behind it. While you move a unit, a shield marks the cells where it would be guarded or would guard."),
       h("li", "A promotion goes to one unit, not to its whole squad."),
     ),
   ],
@@ -155,6 +157,21 @@ export function moveTargets(squads, id, unitOf, army = inArmy) {
   return out;
 }
 
+/** What unit `id` would be to a bodyguard once moved to `t` in squad `s` (`moveTargets`): "guarded",
+ *  "guards" an ally, or null. */
+export function guardAt(s, id, t, unitOf) {
+  const units = squadUnits({ ...s, cells: cellsAfter(s.cells, id, t), summons: (s.summons ?? []).filter((m) => m.caster !== id) }, unitOf);
+  const pairs = guardPairs(units);
+  return pairs.some((p) => p.ally === id) ? "guarded" : pairs.some((p) => p.guard === id) ? "guards" : null;
+}
+
+/** The name of a squad's unit in a pair (a summon's id is `summon:<cell>`). */
+const pairName = (s, unitOf) => (id) => {
+  const m = typeof id === "string" ? (s.summons ?? []).find((x) => `summon:${x.cell}` === id) : null;
+  const u = m ? null : unitOf(id);
+  return m ? dname("UnitType", m.type) : u ? unitLabel(u) : `#${id}`;
+};
+
 /** The tooltip of a unit on the board: units.js sets the unit card (unit_card.js). */
 let unitTip = (u) => unitLabel(u);
 
@@ -253,11 +270,13 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false, army = f
       // (A cell under a unit is that unit's to light.)
       const on = !!t && token === (t.swap !== null);
       const row = acts?.[Math.floor(cell / LANES)];
-      light(el, on, on ? `${token ? "trade places, " : ""}${rowWords(row)}` : null);
-      el.querySelectorAll(":scope > :is(.sq-pips, .sq-swap)").forEach((x) => x.remove());
+      const guard = on ? guardAt(squads.find((s) => s.id === Number(el.dataset.squad)), id, t, unitOf) : null;
+      light(el, on, on ? `${token ? "trade places, " : ""}${rowWords(row)}${guard ? `, ${guard === "guards" ? "guards an ally" : guard}` : ""}` : null);
+      el.querySelectorAll(":scope > :is(.sq-pips, .sq-swap, .sq-guarded)").forEach((x) => x.remove());
       if (!on) continue;
       lit++;
       if (token) el.append(h("span.sq-swap", { "aria-hidden": "true" }, "⇄"));
+      if (guard) el.append(shieldEl("sq-guarded"));
       if (acts) el.append(h("span.sq-pips", { "aria-hidden": "true" }, row?.n ? Array.from({ length: row.n }, () => h("i")) : "–"));
     }
     for (const el of root.querySelectorAll(".sq-unit:not(.ro)")) {
@@ -316,6 +335,8 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false, army = f
     // The units, each once (a large unit over its two cells).
     const seen = new Set();
     const tokens = [];
+    const pairs = squadPairs(s, unitOf);
+    const said = (id) => guardLines(pairs, id, pairName(s, unitOf));
     s.cells.forEach((id, c) => {
       if (id === null || id === undefined || seen.has(id)) return;
       seen.add(id);
@@ -337,11 +358,12 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false, army = f
             role: "button",
             "aria-pressed": "false",
             "aria-label": `${name}, ${ROWS[row].toLowerCase()}, lane ${(c % LANES) + 1}${badge ? ", promotion ready" : ""}${off ? `. ${off}` : ""}`,
+            "aria-description": said(id).join(" ") || null,
             class: span > 1 ? "large" : "",
             style: pos,
             // The card with the board's squad and cell (the card's row plan and its line for a
             // unit outside its best row read them).
-            tip: () => held === null && unitTip({ ...u, squad: { id: s.id, num: s.num, cell: c, auto: s.auto, hero: s.hero } }),
+            tip: () => held === null && unitTip({ ...u, squad: { id: s.id, num: s.num, cell: c, auto: s.auto, hero: s.hero, guard: said(id) } }),
           },
           u.type !== null ? unitFigure(u.type, u.owner, span > 1 ? 40 : 30, undefined, u.look) ?? h("span.sq-abbr", name.slice(0, 2)) : h("span.sq-abbr", "?"),
           u.level !== undefined ? h("span.sq-lv", String(u.level)) : null,
@@ -353,7 +375,7 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false, army = f
         tokens.push(badge);
       }
     });
-    tokens.push(...summonTokens(s, unitOf));
+    tokens.push(...summonTokens(s, unitOf), ...guardMarks(pairs));
     const labels = ROWS.map((r, i) => h("div.sq-rlab", { style: { gridRow: String(i + 1), gridColumn: "1" } }, r));
     return h(
       `div.sq-card${ticked.has(s.id) ? ".sel" : ""}`,
@@ -487,6 +509,8 @@ export function readOnlyGrid(s, unitOf, chip = null) {
   }
   const seen = new Set();
   const tokens = [];
+  const pairs = squadPairs(s, unitOf);
+  const said = (id) => guardLines(pairs, id, pairName(s, unitOf));
   s.cells.forEach((id, c) => {
     if (id === null || id === undefined || seen.has(id)) return;
     seen.add(id);
@@ -500,6 +524,7 @@ export function readOnlyGrid(s, unitOf, chip = null) {
       const button = tile.querySelector(".unit-chip") ?? tile;
       Object.assign(tile.style, pos);
       button.setAttribute("aria-label", `${name}, ${ROWS[row].toLowerCase()}, lane ${(c % LANES) + 1}.${readyToPromote(u) ? " Promotion ready." : ""} Open unit card.`);
+      if (said(id).length) button.setAttribute("aria-description", said(id).join(" "));
       button.classList.toggle("hero", id === s.hero);
       tokens.push(tile);
       return;
@@ -513,9 +538,10 @@ export function readOnlyGrid(s, unitOf, chip = null) {
           "data-cell": c,
           tabIndex: 0,
           "aria-label": `${name}${u.level !== undefined ? `, level ${u.level}` : ""}, ${ROWS[row].toLowerCase()}, lane ${(c % LANES) + 1}`,
+          "aria-description": said(id).join(" ") || null,
           class: span > 1 ? "large" : "",
           style: pos,
-          tip: () => unitTip({ ...u, squad: { id: s.id, num: s.num, cell: c, auto: s.auto, hero: s.hero, dealt: s.dealt } }),
+          tip: () => unitTip({ ...u, squad: { id: s.id, num: s.num, cell: c, auto: s.auto, hero: s.hero, dealt: s.dealt, guard: said(id) } }),
         },
         u.type !== null ? unitFigure(u.type, u.owner, span > 1 ? 40 : 30, undefined, u.look) ?? h("span.sq-abbr", name.slice(0, 2)) : h("span.sq-abbr", "?"),
         u.level !== undefined ? h("span.sq-lv", String(u.level)) : null,
@@ -523,7 +549,7 @@ export function readOnlyGrid(s, unitOf, chip = null) {
     );
   });
   const labels = ROWS.map((r, i) => h("div.sq-rlab", { style: { gridRow: String(i + 1), gridColumn: "1" } }, r));
-  tokens.push(...summonTokens(s, unitOf));
+  tokens.push(...summonTokens(s, unitOf), ...guardMarks(pairs));
   return h("div.sq-grid", labels, cells, tokens);
 }
 

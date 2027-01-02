@@ -62,6 +62,8 @@ pub struct Sheet {
     pub evasion: i32,
     pub crit: i32,
     pub large: bool,
+    /// Once per battle it takes a hit that would kill the ally behind it.
+    pub bodyguard: bool,
     /// Its type's attack pattern from each row.
     pub patterns: [AttackPattern; ROWS],
     /// The battle spells it casts with its SPELL actions (none when no row casts).
@@ -107,6 +109,7 @@ impl Sheet {
             evasion: g.unit_engage_evasion(u),
             crit: g.unit_engage_crit(u),
             large: g.unit_engage_large(u),
+            bodyguard: g.unit_engage_bodyguard(u),
             patterns: g.d.engage_patterns(t),
             spells: g.unit_engage_battle_spells(u),
             battle_magic: g.unit_battle_magic(u),
@@ -192,6 +195,7 @@ impl Sheet {
             evasion: stat(StatType::Evasion),
             crit: stat(StatType::Crit),
             large: info.large,
+            bodyguard: promos().any(|p| p.bodyguard),
             patterns: info.engage_patterns,
             spells,
             battle_magic: d.unit_battle_magic(t, has),
@@ -418,6 +422,7 @@ pub fn write(d: &GameData, s: &Sheet, j: &mut Json) {
     j.set("engage_evasion", s.evasion);
     j.set("engage_crit", s.crit);
     j.set("engage_large", s.large);
+    j.set("engage_bodyguard", s.bodyguard);
     // (Every visible unit, every sync: its rows are worked out once, its keywords named.)
     let rows = rows(d, s);
     j.set("engage_rows", rows_json(&rows));

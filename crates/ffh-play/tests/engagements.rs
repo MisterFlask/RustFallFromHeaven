@@ -56,7 +56,7 @@ const LOG: &[&str] = &[
 ];
 const SIDE: &[&str] = &["player", "civ", "leader", "leader_name", "label", "lanes", "ordered"];
 const FIGHTER: &[&str] = &[
-    "b", "unit", "illusion", "summoner", "on_kill", "unit_type", "look", "name", "owner", "side", "lane", "row", "large", "level", "xp", "hero", "promotions", "max_hp", "hp_start", "hp_battle", "speed",
+    "b", "unit", "illusion", "summoner", "on_kill", "unit_type", "look", "name", "owner", "side", "lane", "row", "large", "level", "xp", "hero", "promotions", "bodyguard", "max_hp", "hp_start", "hp_battle", "speed",
     "first_strikes", "chance_first_strikes", "rolled_first_strikes", "actions", "bonus_action", "spell", "accuracy", "calc", "evasion", "crit", "anti_flank", "flanker", "withdraw_pct",
     "combat_limit", "collateral_limit", "splash", "def_strike", "immune", "fear", "a_x100", "dv_x100", "ma_x100", "md_x100", "a", "dv", "mag", "mdef", "fate", "dealt", "taken", "healed",
 ];
@@ -544,7 +544,7 @@ fn a_unit_types_battle_sheet_is_a_fresh_units() {
         };
         let mut same = vec![
             "engage_row_order", "engage_max_hp", "engage_speed", "engage_actions", "engage_magic", "engage_magic_defense", "engage_accuracy", "engage_evasion", "engage_crit",
-            "engage_large", "engage_keywords", "engage_charms", "engage_heal_spell", "engage_innate", "engage_innate_magic", "engage_innate_calc", "engage_innate_dmg",
+            "engage_large", "engage_bodyguard", "engage_keywords", "engage_charms", "engage_heal_spell", "engage_innate", "engage_innate_magic", "engage_innate_calc", "engage_innate_dmg",
         ];
         if own_only(true) {
             same.extend(["engage_attack", "engage_rows"]);

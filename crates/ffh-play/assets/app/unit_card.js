@@ -20,6 +20,7 @@ import { promotionIcon } from "./look.js";
 import { unitFigure } from "./isoui.js";
 import { remindersNode } from "./keywords.js";
 import { engageStats, battleHp, rowPlan, cardRows, squadLine, keywordReminders } from "./engagements.js";
+import { guardPairs, guardLines, shieldEl } from "./bodyguard.js";
 import { setUnitTypeCard, infoTip } from "./infotips.js";
 import { withCalc } from "./calc.js";
 
@@ -203,6 +204,21 @@ function promotionBlock(key, label, list, tips = false) {
   return h("div.uc-sec.uc-list", { "data-section": key }, h("div.uc-label", label), h("div.uc-chips-line", list.map(tag)));
 }
 
+/** Whom unit `u` guards in its squad and who guards it (bodyguard.js): what the squad grid that
+ *  shows it says (`squad.guard`), else from the view's units of its squad. */
+function guardNote(u) {
+  let lines = u.squad?.guard;
+  if (!lines && Number.isInteger(u.squad?.cell) && !u.squad.dealt) {
+    const units = [...S.units.values()].filter((x) => x.squad?.id === u.squad.id && Number.isInteger(x.squad.cell));
+    const at = units.map((x) => ({ id: x.id, lane: x.squad.cell % 3, row: Math.floor(x.squad.cell / 3), large: !!x.engage_large, guard: !!x.engage_bodyguard }));
+    // Their bound summons stand between units too.
+    const calls = units.flatMap((x) => (x.summon_figures ?? []).map((m) => ({ id: `summon:${m.stand.cell}`, type: m.type, lane: m.stand.cell % 3, row: Math.floor(m.stand.cell / 3), large: !!m.stand.large, guard: false })));
+    const nameOf = (id) => (S.units.has(id) ? unitLabel(S.units.get(id)) : dname("UnitType", calls.find((m) => m.id === id)?.type));
+    lines = guardLines(guardPairs([...at, ...calls]), u.id, nameOf);
+  }
+  return lines?.length ? h("div.uc-sec.uc-guard", shieldEl("uc-shield"), h("div", lines.map((x) => h("div", x)))) : null;
+}
+
 /** The card of unit `u` (a unit of the view, with the `group` query's details when it has them):
  *  `chips` its state (army, status, ... as badges from units.js), `hint` what a click does,
  *  `figure` its portrait (else its map figure); `inDialog` the card in a dialog (units.js
@@ -232,6 +248,7 @@ export function unitCard(u, { chips = [], hint = null, figure = null, inDialog =
           )
         : null,
       battlePart(u),
+      guardNote(u),
       // The battle lines are its type's (the tiles and the table above are the unit's own, its
       // promotions counted): the label says so, and its promotions stand beside them.
       sectionsPart(t?.sections, ["battle"], [promotionBlock("promotions", "Promotions", u.promotions, inDialog)], { battle: "Its type in battle" }),

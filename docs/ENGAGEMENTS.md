@@ -589,6 +589,14 @@ Bodyguard, averages a battle:
 
 Without "once per battle" the numbers are the same within the noise.
 
+- *Auto* stands units behind bodyguards: once the auto formation has placed a squad, its middle and rear rows'
+  units change lanes, each in its row, where that guards more of them (those that are no bodyguards first, then the
+  fewest moved; `behind_bodyguards`). The front row and everyone's row stay.
+- *On screen* (`assets/app/bodyguard.js`; the owner's choice, 2027-01-01) each pair is tied by a shield: on every
+  squad grid and on the battle plan's field. While a unit is picked up on the squad board, the cells where it would
+  be guarded, or would guard someone, bear the shield too. The unit card says `Guards: ...` and `Guarded by: ...`.
+  In the battle a hit taken for an ally has the shield beside its number.
+
 **Explosions** (`death_burst` of a unit type, HP; the Pyre Zombie and the Azer, 4). A unit with one that
 is killed in the battle deals that much fire damage to every enemy on the field in the front row, less
 its fire resistance, right after the action that killed it (`Run::finish_bursts`, `Note::Burst`). It

@@ -20,6 +20,7 @@ import { SPRITES } from "./iso/sprites.js";
 import { CIV_BODIES, UNIT_ALIASES, unitSpriteKeys, ISO_TABLES } from "./iso.js";
 import { tyName, tyIdx, ROWS, groundTags, sideIdentity } from "./battle_log.js";
 import { KEY_POSES } from "./key_poses.js";
+import { drawShield } from "./bodyguard.js";
 import { FX } from "./battle_spellfx.js";
 import { unitStyle, paintUnit } from "./unit_art.js";
 import { bannerIn, ownerColor, darken, rgbOf, BANNER_FOOT, sideBadge, sideLeader } from "./banner.js";
@@ -1094,6 +1095,8 @@ export class Stage {
     // the remains of the fallen lie on the ground, under their rings
     for (const f of figs) if (f.pic && (f.fallen || f.dissolve !== undefined)) drawRemains(g, f.pic, f.x + (f.dx || 0), f.y, { flip: f.flip, alpha: f.fallen ? 1 : f.dissolve });
     for (const f of figs) if (f.ring !== false) this.ring(f);
+    // a bodyguard's line to the ally behind it, behind the figures; its shield over them
+    for (const e of sc.guards ?? []) this.guardLine(e);
     const items = [...this.scenery.map((s) => ({ s, base: s.base })), ...figs.filter((f) => !f.fallen).map((f) => ({ f, base: f.y }))];
     items.sort((a, b) => a.base - b.base);
     for (const it of items) {
@@ -1103,9 +1106,26 @@ export class Stage {
         if (im) g.drawImage(darkImage(it.s.key, im, it.s.dark), it.s.x, it.s.y + 128 - im.height - (it.s.city ? 10 : 0));
       } else this.fig(it.f);
     }
+    for (const [a, b] of sc.guards ?? []) drawShield(g, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 24);
     this.labels();
     if (sc.bars !== false) for (const f of figs) this.bar(f);
     for (const e of sc.fx ?? []) drawFx(g, e, this.textScale);
+  }
+
+  /** The line from a bodyguard to the ally behind it. */
+  guardLine([a, b]) {
+    const g = this.g;
+    g.save();
+    g.lineCap = "round";
+    for (const [w, col] of [[6, "rgba(5, 9, 18, 0.7)"], [3, "#bfe3ff"]]) {
+      g.lineWidth = w;
+      g.strokeStyle = col;
+      g.beginPath();
+      g.moveTo(...a);
+      g.lineTo(...b);
+      g.stroke();
+    }
+    g.restore();
   }
 
   /** A side's standard (`buildScenery`): its player's banner, planted behind its rear rank on a

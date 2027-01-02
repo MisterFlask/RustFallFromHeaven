@@ -2092,6 +2092,8 @@ pub struct Candidate {
     /// Places it keeps free beyond its own cells for the units it brings into the battle (a
     /// caster's summons); the selection counts them, at most the slots less its own size.
     pub reserve: i32,
+    /// It takes a hit that would kill the ally behind it ([`Fighter::bodyguard`]).
+    pub bodyguard: bool,
 }
 
 impl Candidate {
@@ -2212,7 +2214,8 @@ impl Grid {
 /// needs 2; the river rule).
 ///
 /// **Placement.** Large units first, each in the first row of its rank preference with room, the
-/// lanes nearest the centre first.
+/// lanes nearest the centre first; then the units of the middle and rear rows change lanes, each in
+/// its row, where that puts more of them behind a bodyguard ([`behind_bodyguards`]).
 pub fn auto_arrange_around(cands: &[Candidate], lanes: u8, slots: i32, ordinary: i32, blocked: &[(u8, u8)]) -> Vec<Placement> {
     let mut seq = arrange_select(cands, slots, ordinary);
     let mut grid = Grid::new(lanes, blocked);
@@ -2220,8 +2223,54 @@ pub fn auto_arrange_around(cands: &[Candidate], lanes: u8, slots: i32, ordinary:
     // Stable: large units first, each in the order taken.
     seq.sort_by_key(|&i| !cands[i].large);
     grid.place_in_rows(&mut out, cands, &seq, |c| c.row_order);
+    behind_bodyguards(&mut out, cands, lanes, blocked);
     out.sort_by_key(|p| p.unit);
     out
+}
+
+/// Changes the lanes of the middle and rear rows' units, each in its row, so that as many as can
+/// stand behind a bodyguard (the nearest unit ahead in a lane is one): first those that are no
+/// bodyguards themselves, then all, then with the fewest units moved. Nothing moves without a gain.
+fn behind_bodyguards(out: &mut [Placement], cands: &[Candidate], lanes: u8, blocked: &[(u8, u8)]) {
+    if !out.iter().any(|p| cands[p.unit].bodyguard) {
+        return;
+    }
+    let cells = |p: &Placement| p.lane..=p.lane + cands[p.unit].large as u8;
+    let score = |at: &[Placement]| {
+        let guarded = |t: &Placement| cells(t).any(|l| at.iter().filter(|b| b.row < t.row && cells(b).contains(&l)).max_by_key(|b| b.row).is_some_and(|b| cands[b.unit].bodyguard));
+        let (own, others) = at.iter().filter(|t| guarded(t)).fold((0, 0), |(a, b), t| if cands[t.unit].bodyguard { (a + 1, b) } else { (a, b + 1) });
+        (others, own + others)
+    };
+    let start = out.to_vec();
+    let moved = |at: &[Placement]| at.iter().zip(&start).filter(|(a, b)| a.lane != b.lane).count();
+    // Every way the movable units stand in their rows, one unit after another.
+    let movable: Vec<usize> = (0..out.len()).filter(|&i| out[i].row > 0).collect();
+    let mut best = (score(&start), std::cmp::Reverse(0));
+    let mut ways: Vec<Vec<u8>> = vec![Vec::new()];
+    while let Some(way) = ways.pop() {
+        let mut at = start.clone();
+        for (&i, &l) in movable.iter().zip(&way) {
+            at[i].lane = l;
+        }
+        if way.len() == movable.len() {
+            let new = (score(&at), std::cmp::Reverse(moved(&at)));
+            if new > best {
+                best = new;
+                out.copy_from_slice(&at);
+            }
+            continue;
+        }
+        let u = at[movable[way.len()]];
+        for lane in (0..lanes).rev() {
+            let p = Placement { lane, ..u };
+            let clear = |l: u8| {
+                l < lanes && !blocked.contains(&(l, u.row)) && movable[..way.len()].iter().all(|&i| at[i].row != u.row || !cells(&at[i]).contains(&l))
+            };
+            if cells(&p).all(clear) {
+                ways.push(way.iter().copied().chain([lane]).collect());
+            }
+        }
+    }
 }
 
 /// The auto formation's selection (see [`auto_arrange_around`]): the candidates that fight, in

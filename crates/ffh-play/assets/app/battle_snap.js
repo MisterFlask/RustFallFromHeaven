@@ -58,6 +58,7 @@
 
 import { kindOf, kindKey, dmgText, spellName } from "./battle_log.js";
 import { drawPicX, leanTurn, silhouette, impactPic, spellPic, camToWorld, STRIKE_HIT, FRAME_W, FRAME_H, SPELL_CARDS, MISSILES, MUTATION_SHOT } from "./battle_stage.js";
+import { drawShield } from "./bodyguard.js";
 import { WIND, fxOf, isCharm, charmEffect, windOf, handOf, ring, orb, gather, flight, impact, charmMark } from "./battle_spellfx.js";
 
 /** ms of stillness before a ranged action's or a heal's contact frame (the snap needs a still
@@ -1337,7 +1338,8 @@ export class Snap {
     g.restore();
   }
 
-  /** The numbers over the targets: the damage (CRITICAL, SLAIN, BODYGUARD under it), miss, escapes, a heal;
+  /** The numbers over the targets: the damage (CRITICAL, SLAIN under it; a shield beside
+   *  it when a bodyguard took the hit for an ally), miss, escapes, a heal;
    *  under close-up `Z`, the primary's at its usual size over its scaled head, kept under the top
    *  panels. */
   drawTexts(g, ph, Z = null, k = 1) {
@@ -1373,8 +1375,6 @@ export class Snap {
         col = h.crit ? "#ffe58c" : h.killed ? "#ff8a78" : "#ffffff";
         if (h.crit) [size, tag, tagCol] = [r.primary ? 40 : 30, "CRITICAL", "#f6c650"];
         else if (h.killed) [tag, tagCol] = ["SLAIN", "#ff9a88"];
-        // a bodyguard that took the hit for an ally
-        if (h.guarded != null) [tag, tagCol] = [tag ? `BODYGUARD · ${tag}` : "BODYGUARD", tagCol ?? "#bfe3ff"];
         // the primary's grows with the blow
         if (r.primary && !h.crit) size = Math.round(24 + 16 * P.hurt);
       }
@@ -1403,6 +1403,7 @@ export class Snap {
       g.strokeText(text, 0, 0);
       g.fillStyle = col;
       g.fillText(text, 0, 0);
+      if (r.kind !== "healed" && h?.guarded != null) drawShield(g, -g.measureText(text).width / 2 - size * 0.55, -size * 0.34, size * 0.95);
       if (tag) {
         const s = tag.split("").join(" ");
         g.font = `700 ${10 * k}px ${FONT}`;

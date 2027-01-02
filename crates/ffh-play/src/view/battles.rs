@@ -420,6 +420,7 @@ fn fighter_json(g: &Game, b: usize, fighters: &[LogFighter], owner: PlayerId, pr
         "xp" => f.xp,
         "hero" => f.hero,
         "promotions" => Json::Arr(fighter_promotions(g, f).into_iter().map(Json::idx).collect()),
+        "bodyguard" => fighter_promotions(g, f).into_iter().any(|p| d.promotions[p].bodyguard),
         "max_hp" => f.max_hp,
         "hp_start" => f.hp_start,
         "hp_battle" => f.hp_battle,
