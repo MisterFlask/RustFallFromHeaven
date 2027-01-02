@@ -1890,9 +1890,6 @@ impl Game {
                 if promotion_info.free_xp_from_combat != 0 {
                     self.unit_change_experience(u, promotion_info.free_xp_from_combat, -1, false, false, false);
                 }
-                if promotion_info.modify_global_counter_on_combat != 0 && self.unit_is_alive(loser) {
-                    self.change_global_counter(promotion_info.modify_global_counter_on_combat);
-                }
                 if duel && promotion_info.removed_by_combat {
                     self.unit_set_has_promotion(u, promotion, false);
                     // C++ quirk: losing an invisible promotion (Hidden is removed by combat) on a

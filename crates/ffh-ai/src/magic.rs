@@ -717,22 +717,16 @@ pub(crate) fn without_shared_hire(g: &Game, u: UnitId, castable: &[SpellType]) -
 }
 
 /// `spellSanctify` where the caster stands: a Graveyard's Einherjar as any lasting summon
-/// ([`summon_value`]), 10 for the point off the Armageddon counter that City Ruins or a Graveyard
-/// give, and 5 for each hell plot of ours within one (hell terrain yields what the terrain it
-/// replaces does: only its spread stops). An Ashen Veil player wants the counter and the hell
-/// terrain, so only the Einherjar counts for it.
+/// ([`summon_value`]), and 5 for each hell plot of ours within one (hell terrain yields what the terrain it
+/// replaces does: only its spread stops). An Ashen Veil player wants the hell terrain, so only the Einherjar counts for it.
 fn sanctify_value(g: &Game, caster: UnitId) -> i32 {
     let d = g.d;
     let p = g.units[caster].owner;
     let here = g.unit_plot(caster);
-    let improvement = g.map.plots[here].improvement_type;
-    let graveyard = improvement == Some(d.t::<ImprovementType>("IMPROVEMENT_GRAVEYARD"));
-    let mut value = if graveyard { d.units[d.t::<UnitType>("UNIT_EINHERJAR")].attack_rating() / 10 * 10 } else { 0 };
+    let graveyard = g.map.plots[here].improvement_type == Some(d.t::<ImprovementType>("IMPROVEMENT_GRAVEYARD"));
+    let value = if graveyard { d.units[d.t::<UnitType>("UNIT_EINHERJAR")].attack_rating() / 10 * 10 } else { 0 };
     if g.player_get_state_religion(p) == Some(d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL")) {
         return value;
-    }
-    if graveyard || improvement == Some(d.t::<ImprovementType>("IMPROVEMENT_CITY_RUINS")) {
-        value += 10;
     }
     let hell_terrains = ["TERRAIN_BROKEN_LANDS", "TERRAIN_BURNING_SANDS", "TERRAIN_FIELDS_OF_PERDITION", "TERRAIN_SHALLOWS"].map(|t| d.t::<TerrainType>(t));
     let by_terrain = g.is_option(GameOptionType::GAMEOPTION_NO_PLOT_COUNTER);

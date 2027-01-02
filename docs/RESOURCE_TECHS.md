@@ -327,8 +327,8 @@ Every candidate tech and tier effect is checked against these rules (1 to 8 esta
 5. **No build-finish / hurry-method bonuses** (**decided**): never grant a unit bonus for being
    gold-rushed or hurried, because optimal play becomes building to 99% and rushing the last turn.
 6. **No repeatable Armageddon-counter drops or repeatable forced truces** (**decided**): the Elohim
-   keep their unique exception on lowering the counter for now. (As built others lower it a
-   little too: Sanctify, the Necrototem, Sphener, Valin, an evil civilization's death.)
+   keep their unique exception on lowering the counter for now. (Sanctify, the Necrototem, Sphener,
+   Valin and an evil civilization's death lowered it a little too until 2027-01-02: docs/COUNTER_SOURCES.md.)
 7. **No ad-hoc exclusions** (**decided**): never patch an unbalanced interaction with a special-case
    asterisk (e.g. "except Hallowing of the Elohim"); redesign the underlying rule instead.
 8. **Bare, calculated UI text** (`CLAUDE.md`, `docs/PLAY_DESIGN.md` §4.9): tooltips state exact

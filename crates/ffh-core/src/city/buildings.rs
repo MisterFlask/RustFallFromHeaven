@@ -246,9 +246,6 @@ impl Game {
                 }
             }
 
-            // Not in C++ (2026-10-28): multiplied by `change`, so removing the building undoes it
-            // (C++ moved the counter the same way again).
-            self.change_global_counter(info.modify_global_counter * change);
             if info.resist_magic != 0 {
                 // changeResistMagic
                 self.cities[c].resist_magic += info.resist_magic * change;

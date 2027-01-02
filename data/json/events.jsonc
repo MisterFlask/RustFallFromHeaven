@@ -205,8 +205,7 @@
     "building_extra_healths": "",
     "max_num_religions": -1,
     "button": ",Art/Interface/Buttons/Process/Blank.dds,Art/Interface/Buttons/Beyond_the_Sword_Atlas.dds,8,5",
-    "ai_value": 1000,
-    "global_counter": -2
+    "ai_value": 1000
   },
   {
     "type": "EVENT_ANGELIC_PROCESSION_2",
@@ -219,7 +218,6 @@
     "max_num_religions": -1,
     "button": ",Art/Interface/Buttons/Process/Blank.dds,Art/Interface/Buttons/Beyond_the_Sword_Atlas.dds,8,5",
     "ai_value": 1000,
-    "global_counter": -2,
     "prereq_civilization": "CIVILIZATION_ELOHIM"
   },
   {
@@ -1211,8 +1209,7 @@
     "building_extra_happies": "",
     "building_extra_healths": "",
     "max_num_religions": -1,
-    "button": ",Art/Interface/Buttons/Process/Blank.dds,Art/Interface/Buttons/Beyond_the_Sword_Atlas.dds,8,5",
-    "global_counter": 5
+    "button": ",Art/Interface/Buttons/Process/Blank.dds,Art/Interface/Buttons/Beyond_the_Sword_Atlas.dds,8,5"
   },
   {
     "type": "EVENT_DEMONIC_TOME_2",
@@ -1222,8 +1219,7 @@
     "building_extra_happies": "",
     "building_extra_healths": "",
     "max_num_religions": -1,
-    "button": ",Art/Interface/Buttons/Process/Blank.dds,Art/Interface/Buttons/Beyond_the_Sword_Atlas.dds,8,5",
-    "global_counter": -5
+    "button": ",Art/Interface/Buttons/Process/Blank.dds,Art/Interface/Buttons/Beyond_the_Sword_Atlas.dds,8,5"
   },
   {
     "type": "EVENT_DISSENT_1",
@@ -1418,8 +1414,7 @@
     "building_extra_healths": "",
     "max_num_religions": -1,
     "button": ",Art/Interface/Buttons/Process/Blank.dds,Art/Interface/Buttons/Beyond_the_Sword_Atlas.dds,8,5",
-    "ai_value": 1000,
-    "global_counter": -3
+    "ai_value": 1000
   },
   {
     "type": "EVENT_ELOHIM_HALLOWING_2",
@@ -1442,8 +1437,7 @@
     "building_extra_healths": "",
     "max_num_religions": -1,
     "button": ",Art/Interface/Buttons/Process/Blank.dds,Art/Interface/Buttons/Beyond_the_Sword_Atlas.dds,8,5",
-    "ai_value": 1000,
-    "global_counter": 3
+    "ai_value": 1000
   },
   {
     "type": "EVENT_ENCHANTER_1",
@@ -2278,8 +2272,7 @@
     "building_extra_healths": "",
     "max_num_religions": -1,
     "button": ",Art/Interface/Buttons/Process/Blank.dds,Art/Interface/Buttons/Beyond_the_Sword_Atlas.dds,8,5",
-    "ai_value": 1000,
-    "global_counter": -5
+    "ai_value": 1000
   },
   {
     "type": "EVENT_HOLY_CHILD_2",
@@ -2294,8 +2287,7 @@
     "health": 1,
     "max_num_religions": -1,
     "button": ",Art/Interface/Buttons/Process/Blank.dds,Art/Interface/Buttons/Beyond_the_Sword_Atlas.dds,8,5",
-    "ai_value": 1000,
-    "global_counter": -10
+    "ai_value": 1000
   },
   {
     "type": "EVENT_HOLY_CHILD_3",
@@ -2309,8 +2301,7 @@
     "max_num_religions": -1,
     "population_change": -2,
     "button": ",Art/Interface/Buttons/Process/Blank.dds,Art/Interface/Buttons/Beyond_the_Sword_Atlas.dds,8,5",
-    "ai_value": 1000,
-    "global_counter": 10
+    "ai_value": 1000
   },
   {
     "type": "EVENT_HOLY_CHILD_4",
@@ -3496,8 +3487,7 @@
     "max_num_religions": -1,
     "python_can_do": "canApplyNoOrder",
     "button": ",Art/Interface/Buttons/Process/Blank.dds,Art/Interface/Buttons/Beyond_the_Sword_Atlas.dds,8,5",
-    "ai_value": 1000,
-    "global_counter": 5
+    "ai_value": 1000
   },
   {
     "type": "EVENT_MYSTIC_TREE_2",
@@ -3511,8 +3501,7 @@
     "max_num_religions": -1,
     "python_can_do": "canApplyNoOrder",
     "button": ",Art/Interface/Buttons/Process/Blank.dds,Art/Interface/Buttons/Beyond_the_Sword_Atlas.dds,8,5",
-    "ai_value": 1000,
-    "global_counter": -5
+    "ai_value": 1000
   },
   {
     "type": "EVENT_MYSTIC_TREE_3",
@@ -3665,7 +3654,6 @@
     "population_change": -1,
     "button": ",Art/Interface/Buttons/Process/Blank.dds,Art/Interface/Buttons/Beyond_the_Sword_Atlas.dds,8,5",
     "ai_value": 1000,
-    "global_counter": -2,
     "prereq_bonus": "BONUS_MANA_LIFE"
   },
   {
@@ -3682,7 +3670,6 @@
     "population_change": -1,
     "button": ",Art/Interface/Buttons/Process/Blank.dds,Art/Interface/Buttons/Beyond_the_Sword_Atlas.dds,8,5",
     "ai_value": 1000,
-    "global_counter": 2,
     "prereq_bonus": "BONUS_MANA_DEATH"
   },
   {
@@ -4275,8 +4262,7 @@
     "building_extra_healths": "",
     "max_num_religions": -1,
     "button": ",Art/Interface/Buttons/Process/Blank.dds,Art/Interface/Buttons/Beyond_the_Sword_Atlas.dds,8,5",
-    "ai_value": 1000,
-    "global_counter": 3
+    "ai_value": 1000
   },
   {
     "type": "EVENT_SHEAIM_ELEGY_2",
@@ -4299,8 +4285,7 @@
     "building_extra_healths": "",
     "max_num_religions": -1,
     "button": ",Art/Interface/Buttons/Process/Blank.dds,Art/Interface/Buttons/Beyond_the_Sword_Atlas.dds,8,5",
-    "ai_value": 1000,
-    "global_counter": -3
+    "ai_value": 1000
   },
   {
     "type": "EVENT_SICKNESS_1",
@@ -4621,7 +4606,6 @@
     "max_num_religions": -1,
     "button": ",Art/Interface/Buttons/Process/Blank.dds,Art/Interface/Buttons/Beyond_the_Sword_Atlas.dds,8,5",
     "ai_value": 1000,
-    "global_counter": -2,
     "prereq_bonus": "BONUS_MANA_SPIRIT"
   },
   {
@@ -5106,8 +5090,7 @@
     "building_extra_healths": "",
     "max_num_religions": -1,
     "button": ",Art/Interface/Buttons/Process/Blank.dds,Art/Interface/Buttons/Beyond_the_Sword_Atlas.dds,8,5",
-    "ai_value": 1000,
-    "global_counter": -2
+    "ai_value": 1000
   },
   {
     "type": "EVENT_TWO_HEADED_COW_2",
@@ -5118,8 +5101,7 @@
     "building_extra_healths": "",
     "max_num_religions": -1,
     "button": ",Art/Interface/Buttons/Process/Blank.dds,Art/Interface/Buttons/Beyond_the_Sword_Atlas.dds,8,5",
-    "ai_value": 1000,
-    "global_counter": 2
+    "ai_value": 1000
   },
   {
     "type": "EVENT_UNDERCOUNCIL_GIFT_1",
@@ -5229,8 +5211,7 @@
     "building_extra_healths": "",
     "max_num_religions": -1,
     "button": ",Art/Interface/Buttons/Process/Blank.dds,Art/Interface/Buttons/Beyond_the_Sword_Atlas.dds,8,5",
-    "ai_value": 1000,
-    "global_counter": -2
+    "ai_value": 1000
   },
   {
     "type": "EVENT_WAR_GAMES_2",
@@ -5469,7 +5450,6 @@
     "max_num_religions": -1,
     "button": ",Art/Interface/Buttons/Process/Blank.dds,Art/Interface/Buttons/Beyond_the_Sword_Atlas.dds,8,5",
     "ai_value": 1000,
-    "global_counter": 5,
     "prereq_religion": "RELIGION_THE_ASHEN_VEIL"
   },
   {
@@ -5486,7 +5466,6 @@
     "max_num_religions": -1,
     "button": ",Art/Interface/Buttons/Process/Blank.dds,Art/Interface/Buttons/Beyond_the_Sword_Atlas.dds,8,5",
     "ai_value": 1000,
-    "global_counter": 5,
     "prereq_religion": "RELIGION_FELLOWSHIP_OF_LEAVES"
   },
   {
@@ -6545,8 +6524,7 @@
     "building_extra_healths": "",
     "max_num_religions": -1,
     "button": ",Art/Interface/Buttons/Process/Blank.dds,Art/Interface/Buttons/Beyond_the_Sword_Atlas.dds,8,5",
-    "ai_value": 1000,
-    "global_counter": 1
+    "ai_value": 1000
   },
   {
     "type": "EVENT_SHRINE_CAMULOS_2",
@@ -6558,8 +6536,7 @@
     "max_num_religions": -1,
     "python_callback": "applyShrineCamulos2",
     "button": ",Art/Interface/Buttons/Process/Blank.dds,Art/Interface/Buttons/Beyond_the_Sword_Atlas.dds,8,5",
-    "ai_value": 1000,
-    "global_counter": -3
+    "ai_value": 1000
   },
   {
     "type": "EVENT_SHRINE_CAMULOS_3",
@@ -6571,7 +6548,6 @@
     "max_num_religions": -1,
     "button": ",Art/Interface/Buttons/Process/Blank.dds,Art/Interface/Buttons/Beyond_the_Sword_Atlas.dds,8,5",
     "ai_value": 1000,
-    "global_counter": 3,
     "prereq_alignment": "ALIGNMENT_EVIL"
   },
   {
@@ -6678,8 +6654,7 @@
     "building_extra_healths": "",
     "max_num_religions": -1,
     "button": ",Art/Interface/Buttons/Process/Blank.dds,Art/Interface/Buttons/Beyond_the_Sword_Atlas.dds,8,5",
-    "ai_value": 1000,
-    "global_counter": 2
+    "ai_value": 1000
   },
   {
     "type": "EVENT_IRON_ORB_3",
@@ -6693,8 +6668,7 @@
     "max_num_religions": -1,
     "python_callback": "applyIronOrb3",
     "button": ",Art/Interface/Buttons/Process/Blank.dds,Art/Interface/Buttons/Beyond_the_Sword_Atlas.dds,8,5",
-    "ai_value": 1000,
-    "global_counter": -1
+    "ai_value": 1000
   },
   {
     "type": "EVENT_ANCIENT_CITY_1",

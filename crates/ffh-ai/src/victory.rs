@@ -160,6 +160,7 @@ pub fn turns_to_100(g: &Game) -> i32 {
 /// every twentieth turn from 140 to 220: the turns it really took were 0.26 to 0.36 of the
 /// clock's at the median, 0.44 to 0.49 from turn 60 to 100). It was half while the clock ran twice
 /// as fast (0.50 to 0.64); counted too long, a culture bid finds itself short at 100.
+/// Checked again once most other sources were cut (2027-01-02, docs/COUNTER_SOURCES.md): 0.24 to 0.49.
 pub fn turns_to_100_likely(g: &Game) -> i32 {
     turns_to_100(g) / 3
 }

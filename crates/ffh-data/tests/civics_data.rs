@@ -281,7 +281,7 @@ fn religions() {
 
     let veil = &d().religions[d().t::<ReligionType>("RELIGION_THE_ASHEN_VEIL")];
     assert_eq!(veil.tech_prereq, Some(tech("TECH_CORRUPTION_OF_SPIRIT")));
-    assert_eq!((veil.global_counter_found, veil.global_counter_spread, veil.spread_factor), (5, 1, 150));
+    assert_eq!(veil.spread_factor, 150);
 
     let esus = &d().religions[d().t::<ReligionType>("RELIGION_COUNCIL_OF_ESUS")];
     assert!(esus.hidden && esus.sneak_attack && esus.update_sight);

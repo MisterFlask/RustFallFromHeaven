@@ -20,8 +20,7 @@
 //! turn limit decides: SeizeLifeboat and Doom are not offered, and the others are open to the
 //! demonic side too.
 //!
-//! A route also leans on the state religion ([`faith_bias`]): Doom needs the Ashen Veil, and those
-//! who hold the counter down shun a religion that raises it.
+//! A route also leans on the state religion ([`faith_bias`]): Doom needs the Ashen Veil.
 //!
 //! **Steps** ([`review`]): *Survive* while a war is being lost; *Secure* with a lifeboat to hold;
 //! *Expand* while good land is free; *Spike*, a war with a named victim, attacker, date and number
@@ -220,14 +219,10 @@ fn veil_open(g: &Game, p: PlayerId) -> bool {
 /// as a leader's strongest liking).
 const FAITH_BIAS: i32 = 100;
 
-/// The route's part in `empire::religion_value` of `r`: the way to Doom is the Ashen Veil, and
-/// those who hold the counter down shun a religion that raises it (not one switched off). What a religion gives its
-/// followers, and the leader's own liking (the elves' for the Fellowship), are counted there.
+/// The route's part in `empire::religion_value` of `r`: the way to Doom is the Ashen Veil. What a religion gives its followers, and the leader's own liking (the elves' for the Fellowship), are counted there.
 pub fn faith_bias(g: &Game, p: PlayerId, r: ReligionType) -> i32 {
-    let info = &g.d.religions[r];
     match route(g, p) {
         Route::Doom if veil(g) == Some(r) => FAITH_BIAS,
-        Route::HoldBack | Route::Outlast if !counter_off(g) && (info.global_counter_found > 0 || info.global_counter_spread > 0) => -FAITH_BIAS,
         _ => 0,
     }
 }
@@ -1168,7 +1163,7 @@ mod tests {
         assert!(plans(g, p));
     }
 
-    /// The Ashen Veil is the way to Doom, and shunned by whoever holds the counter down.
+    /// The Ashen Veil is the way to Doom, and nothing to the other routes.
     #[test]
     fn the_veil_follows_the_route() {
         let mut g = one_landmass_game(3);
@@ -1177,7 +1172,7 @@ mod tests {
         g.players[p].grand_plan.route = Route::Doom;
         assert!(faith_bias(&g, p, veil) > 0);
         g.players[p].grand_plan.route = Route::Outlast;
-        assert!(faith_bias(&g, p, veil) < 0);
+        assert_eq!(faith_bias(&g, p, veil), 0);
     }
 
     /// The Infernal Pact is rushed for Hyborem's Contract, so not once somebody has completed it.
@@ -1231,7 +1226,6 @@ mod tests {
         }
         assert_eq!(routes(&g, p), vec![(Route::Doom, 100)]);
         assert!(partners(&g, p, q));
-        let veil = g.d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL");
 
         g.setup.options[GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER] = true;
         assert_eq!(counter_at_limit(&g), g.get_global_counter());
@@ -1252,8 +1246,6 @@ mod tests {
         plan.route_since = g.game_turn();
         choose_route(&g, p, &mut plan);
         assert_ne!(plan.route, Route::Doom);
-        g.players[p].grand_plan.route = Route::Outlast;
-        assert_eq!(faith_bias(&g, p, veil), 0, "no counter to hold down");
     }
 
     /// A spike looks for a victim it has a way to, not only a near one.

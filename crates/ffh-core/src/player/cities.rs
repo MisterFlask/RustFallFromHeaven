@@ -1097,21 +1097,6 @@ impl Game {
             self.log.msg_to_at(turn, to, at, LogMark::City, || format!("{name} was razed by the {civ}"));
         }
 
-        //FfH Global Counter: Added by Kael 08/11/2007
-        let mut valid = true;
-        for religion in d.religions.keys() {
-            if self.cities[city].has_religion[religion] && d.religions[religion].global_counter_spread > 0 {
-                valid = false;
-            }
-        }
-        if valid {
-            let population = self.cities[city].population;
-            let mut cost = d.defines.raze_cost_base;
-            if (population - d.defines.raze_cost_per_population_over) > 0 {
-                cost += (population - d.defines.raze_cost_per_population_over) * d.defines.raze_cost_per_population;
-            }
-            self.change_global_counter(cost);
-        }
         let (x, y) = (self.cities[city].x, self.cities[city].y);
         for building in d.buildings.keys() {
             if self.cities[city].num_real_building[building] > 0 && d.buildings[building].equipment {

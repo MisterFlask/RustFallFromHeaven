@@ -1958,11 +1958,6 @@ impl Game {
             }
         }
 
-        // FfH: Added by Kael 02/23/2008
-        if k_event.global_counter != 0 {
-            self.change_global_counter(k_event.global_counter);
-        }
-        // FfH: End Add
 
         if !k_event.python_callback.is_empty() {
             self.py_event_callback(event, &data);

@@ -925,7 +925,6 @@ fn req_rob_grave(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet>
 /// `spellRobGrave(caster)`.
 fn spell_rob_grave(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let d = g.d;
-    g.change_global_counter(1);
     let plot = g.unit_plot(caster);
     g.plot_set_improvement_type(plot, None);
     let p = g.units[caster].owner;
@@ -1052,11 +1051,9 @@ fn spell_sanctify(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let plot = g.unit_plot(caster);
     if g.map.plots[plot].improvement_type == Some(d.t::<ImprovementType>("IMPROVEMENT_CITY_RUINS")) {
         g.plot_set_improvement_type(plot, None);
-        g.change_global_counter(-1);
     }
     if g.map.plots[plot].improvement_type == Some(d.t::<ImprovementType>("IMPROVEMENT_GRAVEYARD")) {
         g.plot_set_improvement_type(plot, None);
-        g.change_global_counter(-1);
         let p = g.units[caster].owner;
         let (x, y) = g.map.xy(plot);
         g.player_init_unit(p, d.t::<UnitType>("UNIT_EINHERJAR"), x, y, None, SOUTH);

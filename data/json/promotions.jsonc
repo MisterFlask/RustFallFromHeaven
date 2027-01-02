@@ -3326,7 +3326,6 @@
     "tech_prereq": "TECH_NEVER",
     "button": "Art/Interface/Buttons/Equipment/War.dds",
     "equipment": true,
-    "modify_global_counter_on_combat": 1,
     "damage_type_attacks": {"DAMAGE_UNHOLY": 30}
   },
   {

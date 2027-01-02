@@ -116,8 +116,6 @@ pub struct ReligionInfo {
     /// This game's: half the guards of a foreign city that has it desert when a follower attacks
     /// the city (ffh-core/src/council.rs).
     pub betrayal: bool,
-    pub global_counter_found: i32,
-    pub global_counter_spread: i32,
     pub alignment: Option<AlignmentType>,
     pub alignment_best: Option<AlignmentType>,
     pub alignment_worst: Option<AlignmentType>,
@@ -149,8 +147,6 @@ pub fn read_religion(rd: &Rd) -> ReligionInfo {
         update_sight: rd.bool("update_sight"),
         deniable_raids: rd.bool("deniable_raids"),
         betrayal: rd.bool("betrayal"),
-        global_counter_found: rd.int("global_counter_found"),
-        global_counter_spread: rd.int("global_counter_spread"),
         alignment: rd.rf("alignment"),
         alignment_best: rd.rf("alignment_best"),
         alignment_worst: rd.rf("alignment_worst"),

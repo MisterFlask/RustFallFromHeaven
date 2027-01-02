@@ -330,7 +330,6 @@ pub struct BuildingInfo {
     pub free_bonus3: Option<BonusType>,
     pub global_resist_enemy_modify: i32,
     pub global_resist_modify: i32,
-    pub modify_global_counter: i32,
     pub plot_radius: i32,
     /// C++ `getPrereqCiv()`: always `None`.
     ///
@@ -579,7 +578,6 @@ pub fn read_building(rd: &Rd) -> BuildingInfo {
         free_bonus3: rd.rf("free_bonus3"),
         global_resist_enemy_modify: rd.int("global_resist_enemy_modify"),
         global_resist_modify: rd.int("global_resist_modify"),
-        modify_global_counter: rd.int("modify_global_counter"),
         plot_radius: rd.int("plot_radius"),
         // C++ quirk: readPass3 never runs for buildings (see the field docs).
         prereq_civ: None,

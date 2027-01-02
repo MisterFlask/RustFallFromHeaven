@@ -285,7 +285,6 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
         free_bonus3,
         global_resist_enemy_modify,
         global_resist_modify,
-        modify_global_counter,
         plot_radius,
         // Never set (C++ quirk, see the field) and the XML value is never applied: the
         // civilizations come from their unique buildings (the "Unique Building for" lines).
@@ -485,9 +484,6 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
     // FfH.
     if *free_promotion_pick > 0 {
         add(&mut h, "TXT_KEY_BUILDING_FREE_PROMOTION_PICK", &[Arg::N(*free_promotion_pick)]);
-    }
-    if *modify_global_counter != 0 {
-        add(&mut h, "TXT_KEY_MESSAGE_MODIFY_GLOBAL_COUNTER", &[Arg::N(*modify_global_counter)]);
     }
     if let Some(p) = *remove_promotion {
         add(&mut h, "TXT_KEY_BUILDING_REMOVE_PROMOTION", &[Arg::S(&display(d, p))]);

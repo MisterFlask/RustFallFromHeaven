@@ -88,8 +88,7 @@ Walls (left to the AI, they were disbanded: bare land was worth no city to it). 
 300 gold, three Settlers (one until 2026-12-31) and two Workers. The size-five capital starts with Walls, a National
 Armory and a Siege Workshop. The Promethean Arsenal supplies two Gunpowder and two Fire
 Mana. Its ovens supply +4 Food in the capital, enough to feed two healthy citizens even
-if the Pyre leaves little farmland. Arrival ignites nearby eligible land and adds five
-counter points, plus five while Sariel lives.
+if the Pyre leaves little farmland. Arrival ignites nearby eligible land.
 
 [The Republic on the map](shots/armageddon-civs/republic-map.png) ·
 [Fusilier](shots/armageddon-civs/fusilier.png) ·
@@ -137,8 +136,7 @@ and immortal escapes grant no research.
 **The Pyre.** Any city razed gives the capital one Cinder Angel per three population
 rounded down, at least one, plus one if the Republic razed it and one per destroyed holy
 city. Killing a non-summoned Demon or Angel in battle gives one Cinder Angel. Pillaging,
-winning a field battle or razing ignites Flames. The Republic purges religions. Each holy
-city it purges or razes adds two counter points. Its cities grow normally and it wins the
+winning a field battle or razing ignites Flames. The Republic purges religions. Its cities grow normally and it wins the
 Armageddon ending on the demonic side. Iconoclast and Charismatic remain Sariel's traits.
 The AI's displayed attitude modifiers are -3 with the Infernals and Mercurians, -2 toward
 Good civilizations and +1 with the Clan of Embers.

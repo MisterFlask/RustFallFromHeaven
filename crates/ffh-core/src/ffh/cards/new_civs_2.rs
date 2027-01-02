@@ -70,10 +70,6 @@ const SCORCHED_SETTLERS: usize = 3;
 pub const SCORCHED_CAPITAL_POP: i32 = 5;
 /// Starting population of its other cities on the island.
 const SCORCHED_CITY_POP: i32 = 2;
-/// Armageddon counter points added when the Scorched Host descends.
-pub const SCORCHED_ARRIVAL_COUNTER: i32 = 5;
-/// Armageddon counter points added per holy city purged or razed by the Scorched Host.
-pub const SCORCHED_HOLY_PURGE_COUNTER: i32 = 2;
 /// Population per Cinder Angel spawned from a razed city (minimum 1).
 pub const SCORCHED_PYRE_POP_DIVISOR: i32 = 3;
 /// Mutual attitude modifier between the Scorched Host and the Infernals.
@@ -741,8 +737,7 @@ pub fn scorched_spawn_cinder_angels(g: &mut Game, host: PlayerId, count: usize) 
 
 /// Card: The Falling of the Wings (The Pyre). Called from `ev_city_razed` while city `c` still
 /// exists: every living Scorched Host with a city gains `max(1, pop / 3)` Cinder Angels in its
-/// capital, `+1` extra if it was the razer, and `+1` per holy city destroyed; if the Scorched Host
-/// was the razer, each destroyed holy city also raises the Armageddon counter by 2.
+/// capital, `+1` extra if it was the razer, and `+1` per holy city destroyed.
 pub fn scorched_on_city_razed(g: &mut Game, c: CityId, razer: PlayerId) {
     let hosts = living_scorched_hosts(g);
     if hosts.is_empty() {
@@ -751,19 +746,12 @@ pub fn scorched_on_city_razed(g: &mut Game, c: CityId, razer: PlayerId) {
     let pop = g.cities[c].population;
     let base = (pop / SCORCHED_PYRE_POP_DIVISOR).max(1) as usize;
     let holy_count = g.d.religions.keys().filter(|&r| g.get_holy_city(r) == Some(c)).count();
-    let razer_is_host = is_scorched_host(g, razer);
     for host in hosts {
         let mut count = base + holy_count;
         if host == razer {
             count += 1;
         }
         scorched_spawn_cinder_angels(g, host, count);
-    }
-    if razer_is_host && holy_count > 0 {
-        let change = world::counter_change_for_points(g, SCORCHED_HOLY_PURGE_COUNTER * holy_count as i32);
-        if change != 0 {
-            g.change_global_counter(change);
-        }
     }
 }
 
@@ -780,8 +768,8 @@ pub fn scorched_after_raze(g: &mut Game, plot: PlotIdx, razer: PlayerId) {
 }
 
 /// Card: The Falling of the Wings (Iconoclasm). Purges every religion from city `c` when owned by
-/// the Scorched Host. Any purged holy city loses its holy status, spawns 1 Cinder Angel in the
-/// Host's capital, and raises the Armageddon counter by 2.
+/// the Scorched Host. Any purged holy city loses its holy status, and spawns 1 Cinder Angel in the
+/// Host's capital.
 pub fn scorched_purge_city_religions(g: &mut Game, c: CityId) {
     if !g.cities.contains(c) {
         return;
@@ -804,10 +792,6 @@ pub fn scorched_purge_city_religions(g: &mut Game, c: CityId) {
         g.city_set_has_religion(c, r, false, true, true);
     }
     if holy_purged > 0 {
-        let change = world::counter_change_for_points(g, SCORCHED_HOLY_PURGE_COUNTER * holy_purged as i32);
-        if change != 0 {
-            g.change_global_counter(change);
-        }
         scorched_spawn_cinder_angels(g, owner, holy_purged);
     }
 }
@@ -949,8 +933,7 @@ fn raise_ash_island(g: &mut Game, at: PlotIdx) -> Option<Vec<PlotIdx>> {
 
 /// The Republic of Ash descends on an island it raises from the sea near `at` ([`raise_ash_island`]), or
 /// without the room for one, on the free site nearest `at`. Its initial force is
-/// sized for a field stack at AC 60. Sariel himself accounts for another five points
-/// on the counter while alive. Returns Sariel, or `None` without a free site.
+/// sized for a field stack at AC 60. Returns Sariel, or `None` without a free site.
 pub fn fire_scorched_host(g: &mut Game, at: PlotIdx) -> Option<UnitId> {
     let d = g.d;
     let scorched = scorched_civ(d)?;
@@ -998,10 +981,6 @@ pub fn fire_scorched_host(g: &mut Game, at: PlotIdx) -> Option<UnitId> {
         if safe_owner && no_rivals {
             ignite_flames(g, q);
         }
-    }
-    let change = world::counter_change_for_points(g, SCORCHED_ARRIVAL_COUNTER);
-    if change != 0 {
-        g.change_global_counter(change);
     }
     let turn = g.game_turn();
     let xy = g.map.xy(site);

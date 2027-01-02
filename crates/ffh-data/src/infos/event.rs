@@ -122,7 +122,6 @@ pub struct EventInfo {
     pub ai_value: i32,
 
     // FfH additions
-    pub global_counter: i32,
     pub prereq_alignment: Option<AlignmentType>,
     pub prereq_bonus: Option<BonusType>,
     pub prereq_civilization: Option<CivilizationType>,
@@ -272,7 +271,6 @@ pub fn read_event(rd: &Rd) -> EventInfo {
         space_production_modifier: rd.int("space_production_mod"),
         ai_value: rd.int("ai_value"),
 
-        global_counter: rd.int("global_counter"),
         prereq_alignment: rd.rf("prereq_alignment"),
         prereq_bonus: rd.rf("prereq_bonus"),
         prereq_civilization: rd.rf("prereq_civilization"),

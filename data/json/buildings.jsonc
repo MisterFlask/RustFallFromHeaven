@@ -2764,7 +2764,6 @@
     "flavors": {"FLAVOR_GOLD": 5, "FLAVOR_GROWTH": 2},
     "no_civic_anger": true,
     "unhappy_production": true,
-    "modify_global_counter": 4,
     "specialist_commerce_changes": ""
   },
   {
@@ -3080,7 +3079,6 @@
     "specialist_yield_changes": "",
     "bonus_yield_modifiers": "",
     "flavors": {"FLAVOR_RELIGION": 10},
-    "modify_global_counter": 5,
     "specialist_commerce_changes": ""
   },
   {
@@ -3411,7 +3409,6 @@
     "specialist_yield_changes": "",
     "bonus_yield_modifiers": "",
     "flavors": {"FLAVOR_RELIGION": 10},
-    "modify_global_counter": 3,
     "specialist_commerce_changes": ""
   },
   {

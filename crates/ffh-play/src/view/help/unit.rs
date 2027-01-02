@@ -426,7 +426,6 @@ fn build(d: &GameData, u: UnitType) -> Built {
         min_level,
         // Read by the rules only; FfH2's help leaves it out.
         miscast_chance: _,
-        modify_global_counter,
         diplo_vote_type,
         equipment_promotion,
         prereq_alignment,
@@ -1062,9 +1061,6 @@ fn build(d: &GameData, u: UnitType) -> Built {
     }
     if *gold_from_combat != 0 {
         add(d, &mut b, "TXT_KEY_UNIT_GOLD_FROM_COMBAT", &[Arg::N(*gold_from_combat)]);
-    }
-    if *modify_global_counter != 0 {
-        add(d, &mut b, "TXT_KEY_MESSAGE_MODIFY_GLOBAL_COUNTER", &[Arg::N(*modify_global_counter)]);
     }
     if let Some(x) = unit_convert_from_combat {
         add(

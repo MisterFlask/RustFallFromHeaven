@@ -87,8 +87,8 @@ The leader and the Elohim are natural allies, and an overtaken leader changes si
 
 ## 3. The counter
 
-- It is the clock that brings the events. What raises or lowers it today stays, the Elohim's Hallowing
-  included.
+- It is the clock that brings the events. Few things beside the clock still move it, the Elohim's
+  Hallowing among them (docs/COUNTER_SOURCES.md).
 - **Armageddon comes only if the counter reaches 100.** If it has not by the turn limit (700 Normal,
   469 Quick), the Elohim and the highest score among the others win, as now (the owner's rulings of
   2026-12-06 and 2026-12-23), with the same exclusions as in section 2. Events that never started

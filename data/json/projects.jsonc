@@ -119,8 +119,7 @@
     "max_team_instances": -1,
     "cost": 350,
     "button": "Art/Interface/Buttons/Projects/Purge the Unfaithful.dds",
-    "ai_weight": 100,
-    "modify_global_counter": 3
+    "ai_weight": 100
   },
   {
     "type": "PROJECT_BIRTHRIGHT_REGAINED",

@@ -112,6 +112,15 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
+- **Few things beside the clock move the Armageddon counter** (2027-01-02; the owner is considering stripping out most
+  things that alter it, since Armageddon is averted by restoring seals; the sizes and the measurements are in
+  docs/COUNTER_SOURCES.md). Gone: the changes by founding and spreading the Ashen Veil and the Octopus Overlords, their shrines
+  and the Pillar of Chains, razed cities (`RAZE_COST_*`), the deaths of good and evil civilizations, eleven heroes and demons (Basium, the Beast of
+  Agares, Eidolon, Hyborem, Mardero, Meshabber, Rosier, Sariel, Sphener, Valin, Wrath), the Republic of Ash's arrival and the holy
+  cities it purges or razes, the War item's kills, Rob Graveyard, Sanctify, a destroyed Necrototem, Purge the Unfaithful, Agares's Well, and the random
+  events (already in no game). Everything else these do is as it was. Left for the owner's ruling: the Tower of Mastery, the final Altar and Ascension
+  (+20 each), the Prophecy of Ragnarok, the Elegy, the Hallowing, and Corlindale's Peace. AI games reach 100 at turn 335 at
+  Normal at the median (285 before) and 229 at Quick (191).
 - **Civilization names** (the owner's decision, 2027-01-02): each civilization has a nation, an
   adjective and a people (Hell, Infernal, Infernals; Hippus, Hippian, Hippians; Illiand, Illian,
   Illians), where FFH2 used the people's name for all three. `short_description`, `adjective` and
@@ -2513,8 +2522,8 @@ now means read-only, so a read can never change a later result or the save bytes
 **Add and remove are symmetric** (2026-10-28; `crates/ffh-core/tests/add_remove.rs` adds and
 removes every promotion and building and compares the saves)
 
-- **A building's Armageddon-counter and magic-resistance effects are undone when it goes**
-  (`iModifyGlobalCounter`, `iGlobalResistModify`, `iGlobalResistEnemyModify`). C++ applied them
+- **A building's magic-resistance effects are undone when it goes** (and its Armageddon-counter ones, while
+  buildings had them: until 2027-01-02; `iModifyGlobalCounter`, `iGlobalResistModify`, `iGlobalResistEnemyModify`). C++ applied them
   again on removal, so a captured or destroyed wonder (Tower of Alteration, the counter wonders)
   doubled its effect instead of ending it.
 - **A radius building's city goes back to its own radius when the building goes** (3 for a full

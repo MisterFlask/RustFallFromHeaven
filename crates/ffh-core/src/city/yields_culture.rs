@@ -1141,17 +1141,9 @@ impl Game {
 
             let owner = self.cities[c].owner;
             if new_value {
-                // FfH: Added by Kael 08/13/2007
-                self.change_global_counter(d.religions[religion].global_counter_spread);
-                // FfH: End Add
-
                 // Python Event
                 self.ev_religion_spread(religion, owner, c);
             } else {
-                // FfH: Added by Kael 08/13/2007
-                self.change_global_counter(-1 * d.religions[religion].global_counter_spread);
-                // FfH: End Add
-
                 // Python Event
                 self.ev_religion_remove(religion, owner, c);
             }

@@ -74,7 +74,7 @@ those texts still speak of the great-person deck ("Drawn by evil civilizations o
 | Academy of War | II | `bard_academy_of_war.jsonc` | Plain stat stick (+5 XP land units) |
 | Admiralty | II | `merchant_admiralty.jsonc` | Plain stat stick (+5 XP naval units) |
 | Sanctified Steel | II | `prophet_sanctified_steel.jsonc` | Plain stat stick (Demon/Undead Slaying) |
-| Agares's Well | II | `prophet_agares_well.jsonc` | Minor utility (+1 chosen mana, +3 AC) |
+| Agares's Well | II | `prophet_agares_well.jsonc` | Minor utility (+1 chosen mana) |
 | Stoicism | II | `sage_stoicism.jsonc` | Spreadsheet civic (no war weariness, −15% culture) |
 | Gold Standard | III | `merchant_gold_standard.jsonc` | Spreadsheet civic (2g/hammer rush, −20% research) |
 | Muster | II | `bard_muster.jsonc` | Passive hammer-to-XP process |

@@ -5125,18 +5125,17 @@ Quick and scale with the speed.
 | `BuildLifeboat` | 40 to 70 by how early `victory::prep_races` has one ready, +15 once begun | the planner starts at three quarters of its start turn and prefers it |
 | `SeizeLifeboat` | everyone, 30 to 45 by power | from 40 turns before the counter reaches 100 the army target is half again as large and research goes to the best attacker in reach |
 | `Doom` | 100 for those who win only the demonic way; an evil civilization with the Ashen Veil in reach 38, less for power, +8 with the Veil as its state religion | the Ashen Veil, then Hyborem's Contract; the demonic side spares each other |
-| `HoldBack`, `Outlast` | 75: the Elohim, and the highest score beside them, when `counter_at_limit` is under 100 | no lifeboat of their own (+20 each), no religion that raises the counter, peace with each other; the Elohim repeat their Hallowing |
+| `HoldBack`, `Outlast` | 75: the Elohim, and the highest score beside them, when `counter_at_limit` is under 100 | no lifeboat of their own (+20 each), peace with each other; the Elohim repeat their Hallowing |
 
 With the counter switched off (`GAMEOPTION_NO_GLOBAL_COUNTER`) Armageddon never comes: nobody takes
 `SeizeLifeboat`, `Doom`, or `BuildLifeboat`, the demonic side has the other routes too and no
-partners in doom, `counter_at_limit` is the counter as it stands, and no religion is shunned for it.
+partners in doom, and `counter_at_limit` is the counter as it stands.
 
 **Religion.** What a religion gives its followers, and the leader's liking for it, are counted by
 "The state religion"; the route adds its part (`faith_bias`, 100 points, a leader's strongest
 liking). `Doom` is only had through the Ashen Veil, so it wants the Veil, researches the tech that
 founds it, then, if it is not on the demonic side yet, the Infernal Pact while Hyborem's Contract, which
-needs it, is untaken. `HoldBack` and
-`Outlast` shun a religion that raises the counter. No plan goes to war for a holy city.
+needs it, is untaken. No plan goes to war for a holy city.
 
 **Steps**: `Survive` while a war is being lost (peace first), `Secure` with a lifeboat to hold (no
 wars of expansion), `Expand` while there is good land (the smallest army), `BuildUp`, and `Spike`.

@@ -310,16 +310,6 @@ fn value(g: &Game, p: PlayerId, t: &EventTriggeredData, e: EventType, depth: u32
         v -= 2 * perm * ev.inflation_modifier as i64 * costs / 100;
     }
 
-    // FfH's Armageddon counter: the good fear it, the evil feed it.
-    if ev.global_counter != 0 {
-        let good = d.ty::<AlignmentType>("ALIGNMENT_GOOD");
-        let evil = d.ty::<AlignmentType>("ALIGNMENT_EVIL");
-        let a = g.players[p].alignment;
-        let sign = if a.is_some() && a == good { -1 } else if a.is_some() && a == evil { 1 } else { 0 };
-        // A point is a share of the doom clock, whose turns scale with the speed (as `permanent`).
-        v += sign * 15 * ev.global_counter as i64 * speed_pct(g) / 100;
-    }
-
     if let Some(r) = t.religion {
         let mut rv = 15;
         if g.player_get_state_religion(p) == Some(r) {

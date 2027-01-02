@@ -48,8 +48,8 @@ each player needs, in place of everyone attacking whoever is ahead.
 - **The counter.** The doom clock stands (the owner's ruling, 2026-12-06; docs/PORTING.md,
   "The doom clock"): the clock alone brings the counter to 100 by turn 600 at Normal speed (300
   until 2026-12-22, when the owner halved its rate; the timer kept its length). It replaces
-  this brief's first rule, a rise of 1 every fourth turn with nothing forcing 100. The mechanics
-  already in the game that raise or lower the counter stay. The Elohim may lower it as far as
+  this brief's first rule, a rise of 1 every fourth turn with nothing forcing 100. Most of the
+  mechanics that raised or lowered the counter were cut on 2027-01-02 (docs/COUNTER_SOURCES.md). The Elohim may lower it as far as
   they are able, until it reaches 100.
 - **Hyborem** and the Infernals arrive when the counter reaches 25, whatever else is happening, and
   nothing else brings them before 100 (the owner's ruling, 2026-12-24). He is the ending's spoiler,

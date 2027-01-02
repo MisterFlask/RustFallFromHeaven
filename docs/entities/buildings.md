@@ -1365,17 +1365,14 @@ lost there return once, which makes a siege of that city very expensive. It does
 
 **What it does.** +1 hammer for each unhappiness in the city, even if happiness offsets it (this does not
 stack with the Governor's Manor, and gives nothing while the city runs a process), civic anger is cancelled
-for its owner's team, -10% war weariness in every city and +4 culture. While it stands the
-Armageddon Counter is 4 higher.
+for its owner's team, -10% war weariness in every city and +4 culture.
 
 **Playing it well.** An evil empire's tool: switch to the civics you want without the anger, and
 put it in your largest city without a Governor's Manor: every citizen makes at least 1 unhappiness, so its hammers grow with
-the city's size, over the happiness cap or not. It also pushes the Armageddon
-Counter, which an evil player wants anyway.
+the city's size, over the happiness cap or not.
 
 **AI: Valued.** The generic value reads the 4 culture, the hammers from the city's unhappiness and
-the civic anger and the war weariness it ends in each of our cities (and +300 for Flauros); the
-Armageddon Counter is not read.
+the civic anger and the war weariness it ends in each of our cities (and +300 for Flauros).
 
 ### Prophecy of Ragnarok (`BUILDING_PROPHECY_OF_RAGNAROK`)
 *World wonder · 500 hammers · Way of the Wicked · every civilization · favourite of the Sheaim
@@ -2344,8 +2341,7 @@ holy city*
 
 **What it does.** As the Code of Junil, for the Ashen Veil, but its religion commerce is +1 research
 per Veil city; Entropy mana, two Priest slots and a Sage slot, +4 culture; units trained in its city
-get Stigmata (+1% combat strength for every 2 points of the Armageddon Counter); while it stands the
-Armageddon Counter is 5 higher.
+get Stigmata (+1% combat strength for every 2 points of the Armageddon Counter).
 
 **Playing it well.** For the Veil's evil empire: research from every Veil city and units that grow
 stronger as the world ends.
@@ -2389,8 +2385,7 @@ own city.
 city*
 
 **What it does.** As the Code of Junil, for the Octopus Overlords: +1 gold per Overlords city,
-Water mana, two Priest slots and a Sage slot, +4 culture, 2 Great Prophet points; while it stands
-the Armageddon Counter is 3 higher.
+Water mana, two Priest slots and a Sage slot, +4 culture, 2 Great Prophet points.
 
 **Playing it well.** As the other shrines: spread the Overlords to collect the gold.
 
@@ -2605,7 +2600,7 @@ building left with a positive value. The giants serve in the army as siege units
 (`units::beasts_off_animal_ai`).
 
 ### Purge the Unfaithful (`PROJECT_PURGE_THE_UNFAITHFUL`)
-*Ritual, one per game · 350 hammers · Priesthood, a state religion · +3 to the Armageddon counter*
+*Ritual, one per game · 350 hammers · Priesthood, a state religion*
 
 **What it does.** Removes every religion but the state religion (holy cities excepted) and their
 buildings from the builder's cities; each city falls into disorder for a turn per religion

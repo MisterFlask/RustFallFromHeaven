@@ -148,7 +148,7 @@ flag | ReligionInfo | sneak_attack | its units may enter borders without a treat
 flag | ReligionInfo | deniable_raids | raid wars its followers declare give no casus belli and meet no pact (Council of Esus) | handled | esus.rs: a follower declares raid wars whatever its leader (raid_wars)
 flag | ReligionInfo | betrayal | half the guards of a foreign city with it desert to its followers (Council of Esus) | handled | esus.rs sends agents to spread it to rival cities (turn); combat_sim::visible_defenders leaves the deserters out
 flag | ReligionInfo | update_sight | its followers' cities are seen (Council of Esus) | safe | sight comes from the rules (plot_update_sight)
-flag | ReligionInfo | tech_prereq free_unit_class num_free_units spread_factor global_religion_commerce holy_city_commerce state_religion_commerce global_counter_found global_counter_spread alignment alignment_best alignment_worst religion_hero1 religion_hero2 adjective_key | plain facts of a religion | plain | the same for everyone who follows it
+flag | ReligionInfo | tech_prereq free_unit_class num_free_units spread_factor global_religion_commerce holy_city_commerce state_religion_commerce alignment alignment_best alignment_worst religion_hero1 religion_hero2 adjective_key | plain facts of a religion | plain | the same for everyone who follows it
 flag | ReligionInfo | religion_tech1 religion_tech2 | - | unread | the C++ AI's research hints: no rule reads them
 
 # --- Buildings -----------------------------------------------------------------------------------
