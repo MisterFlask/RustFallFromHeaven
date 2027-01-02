@@ -29,10 +29,17 @@ cities of empires with a state religion had it alone, 6% had others beside it, a
 
 - `empire::city_value` prices what a civic could give: one faith in full where it holds and by half where a missionary
   or an inquisitor can bring it, a Mage Guild the city may build and a mana tile it may work by half.
-- `one_faith.rs` (new): while one faith pays, missionaries are trained one for every three cities without the religion,
-  one more than before (`production::missionary_home`, which adds the city's bonus to their value), and one priest
-  is trained and sent from city to city to cast Inquisition. It spares a city with another religion's wonder.
+- `one_faith.rs` (new): while one faith pays, a city that reaches cities to convert makes a Temple where no Temple
+  serves them, then missionaries (one, and one more for every three such cities), and one priest is trained and sent
+  from city to city to cast Inquisition. It spares a city with another religion's wonder. The step is the governor's
+  (`governor::decide`) as well as the ladder's.
 - `governor_tile_commerce` and the citizens count a mana tile's research, and the building values the Mage Guild's.
+
+First tried as a bonus on the value of the missionary that `production::missionary_home` already sent: in 45 turns from
+saved games it converted almost nothing. A missionary needs a Temple in the city that trains him, hardly a city had
+one, and nothing asked for it; and a governed city never takes an ordinary building from the ladder. With the step
+above, 35 empires made to run Theocracy for 45 turns from turn 160 went from 39% of their cities with the state
+religion to 51%, and from 36% with it alone to 43%. Most of them lacked Priesthood then, so few had an inquisitor.
 
 ## Rushing with population (2027-01-02, kept)
 
