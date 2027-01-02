@@ -358,7 +358,7 @@ fn the_guild_of_the_nine_hires_a_mercenary() {
     }
 }
 
-/// Each robbery takes the Graveyard and raises the counter by 1, and brings gold, undead or a
+/// Each robbery takes the Graveyard, and brings gold, undead or a
 /// technology; robbing on until gold and undead have both come, whatever the rolls.
 #[test]
 fn a_robbed_grave_is_gone_and_holds_something() {
@@ -379,15 +379,10 @@ fn a_robbed_grave_is_gone_and_holds_something() {
         assert!(n < 1000, "gold {gold_found}, undead {undead_found}");
         improve(&mut g, 9, 8, "IMPROVEMENT_GRAVEYARD");
         g.units[robber].has_casted = false;
-        g.global_counter = 0;
         let known = techs(&g);
         let (new, paid) = cast(&mut g, robber, SPELL, &[]);
         assert_eq!(g.map.plots[grave].improvement_type, None, "the Graveyard is gone");
         let (gold, learned) = (-paid, techs(&g) - known);
-        if learned == 0 {
-            // (A technology can found a religion, which may move the counter too.)
-            assert_eq!(g.global_counter, 1, "the Armageddon Counter");
-        }
         let risen: Vec<UnitId> = new.into_iter().filter(|&u| g.units[u].owner == g.barbarian_player()).collect();
         let kinds = [gold > 0, !risen.is_empty(), learned > 0];
         assert_eq!(kinds.iter().filter(|&&k| k).count(), 1, "one find: gold {gold}, {} undead, {learned} technologies", risen.len());

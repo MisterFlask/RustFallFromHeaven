@@ -28,6 +28,33 @@ squad for it, as the Elohim do (`Game::doom_stake`, `doom_sites.rs`); the demoni
 breaking. Only checked in built situations. Few empires follow the Order (3 of 16 good ones in eight games), most of them
 late, so it will show seldom. The AI does not choose the religion for it, nor count Demon Slaying when it picks units.
 
+## The doom clock alone moves the counter (2027-01-02; a rules change the AI answered)
+
+The owner's rulings of docs/COUNTER_SOURCES.md. What the AI lost: the routes `HoldBack` and `Outlast` with
+`counter_at_limit` (never chosen in any game), `turns_to_100_likely` (now `turns_to_100`, which is exact) and `order_eta`, which
+told the two apart. `doom_sites::due_in` is exact too. What it gained: `own::seal_ritual` in place of one Elegy or
+Hallowing a game.
+
+The exact clock is long: at the start of the game it asked every civilization for culture bids 400 turns ahead (a test
+showed it). `culture_bid` now waits for the last third of the clock, which is as far as the old estimate ever looked.
+The Tower of Mastery and the final Altar have no such limit, so more civilizations may go for them, and earlier: not measured.
+
+Seven whole Quick games (Standard, six civilizations, seeds 1-6, seed 4 twice) followed the clock exactly. Seeds 2, 3, 5 and 6 ended with the
+timer on turn 468, seed 4 on 488 after a fight for the last seal, and seed 1 by the Endless Winter on 192. The rituals
+are rare: in six small games with the Sheaim and the Elohim one Elegy was made (turn 205) and one Hallowing (290). They cost 402 hammers at Quick, and a seal
+fails for 20 turns.
+
+## The counter's lesser sources are gone (2027-01-02; a rules change the AI answered)
+
+With the rules (docs/COUNTER_SOURCES.md, which has the measurements). The AI no longer prices what these did to the
+counter: `magic::sanctify_value` lost its 10 points for City Ruins or a Graveyard, `grand_plan::faith_bias` no longer
+has `HoldBack` and `Outlast` shun the Veil and the Overlords, and event choices have no counter term.
+
+The two estimates of the rise were checked and kept (and went the same day, above). `victory::turns_to_100_likely` counts on a third of
+the clock's turns: what was left was 0.24 to 0.49 of them at the median from turn 60 to 200 at Quick (0.25 to 0.39
+before), and 0.28 to 0.48 at Normal. `grand_plan::counter_at_limit` takes the clock for 57 of the 100 points: it is 55. Both
+must change if the +20 of the Tower of Mastery and the final Altar goes, or the clock's rate does.
+
 ## Social Order's courts (2027-01-02, kept)
 
 With the rules (docs/PORTING.md, "Five Cultural Values with a use each"). A Courthouse or Basilica the city has counts

@@ -704,15 +704,12 @@ fn the_scorched_host_descends_on_the_free_site_nearest_its_own() {
     let d = w.g.d;
     let c0 = w.city(w.p0, &[]);
     let site = nc::nearest_free_sites(&w.g, w.g.city_plot(c0), 1)[0];
-    // Sariel raises the counter by himself, then the card adds its 5 points to what it shows.
-    let limit = w.g.global_counter_limit;
-    let with_sariel = w.g.global_counter + d.units[d.t::<UnitType>("UNIT_SARIEL")].modify_global_counter;
-    let points = with_sariel * 100 / limit + nc::SCORCHED_ARRIVAL_COUNTER;
+    let counter = w.g.global_counter;
     let np = w.scorched();
 
     assert_eq!(w.g.player_get_leader_type(np), Some(d.t::<LeaderHeadType>("LEADER_SARIEL")));
     assert_eq!(w.g.players[np].alignment, Some(AlignmentType::ALIGNMENT_EVIL));
-    assert_eq!(w.g.global_counter, (points * limit + 99) / 100, "+5 Armageddon counter, and Sariel's own 5");
+    assert_eq!(w.g.global_counter, counter, "only the clock moves the Armageddon counter");
     // A walled capital with an arsenal, an armory and normal food growth.
     assert_eq!(w.g.players[np].cities.len(), 1);
     let cap = w.g.players[np].cities[0];
@@ -893,7 +890,7 @@ fn the_pyre_spawns_cinder_angels_from_razed_cities_and_flames_the_ruins() {
     assert_eq!(w.units_of(host, "UNIT_CINDER_ANGEL").len(), before + 2, "2 from size-6 city razed by another civ");
 
     // The Scorched Host razing a size-6 holy city spawns 2 + 1 (razer) + 1 (holy) = 4 Cinder Angels,
-    // adds +2 Armageddon counter for the holy city, and ignites Flames on the ruins.
+    // and ignites Flames on the ruins.
     let target_city = w.city(host, &[w.g.city_plot(c1), cap_plot]);
     w.g.cities[target_city].original_owner = w.p1;
     let order = d.t::<ReligionType>("RELIGION_THE_ORDER");
@@ -901,11 +898,9 @@ fn the_pyre_spawns_cinder_angels_from_razed_cities_and_flames_the_ruins() {
     w.g.city_set_population(target_city, 6);
     let target_plot = w.g.city_plot(target_city);
     let before2 = w.units_of(host, "UNIT_CINDER_ANGEL").len();
-    let ac_before = w.g.get_global_counter();
     assert!(w.g.player_can_raze(host, target_city));
     w.g.player_raze(host, target_city);
     assert_eq!(w.units_of(host, "UNIT_CINDER_ANGEL").len(), before2 + 4, "2 base + 1 razer + 1 holy");
-    assert!(w.g.get_global_counter() >= ac_before + nc::SCORCHED_HOLY_PURGE_COUNTER, "+2 AC for razed holy city");
     assert_eq!(w.g.map.plots[target_plot].feature_type, Some(d.t::<FeatureType>("FEATURE_FLAMES")), "ruins burn with Flames");
 }
 
@@ -957,14 +952,13 @@ fn scorched_host_purges_religions() {
     let c1 = w.city(w.p1, &[w.g.city_plot(c0)]);
     let host = w.scorched();
 
-    // Keeping a captured holy city purges all religions once, spawns 1 Cinder Angel, and adds +2 AC.
+    // Keeping a captured holy city purges all religions once and spawns 1 Cinder Angel.
     let order = d.t::<ReligionType>("RELIGION_THE_ORDER");
     let leaves = d.t::<ReligionType>("RELIGION_FELLOWSHIP_OF_LEAVES");
     w.g.set_holy_city(order, Some(c0), false);
     w.g.set_holy_city(leaves, Some(c1), false);
     w.g.city_set_has_religion(c0, leaves, true, false, false);
     let before = w.units_of(host, "UNIT_CINDER_ANGEL").len();
-    let ac_before = w.g.get_global_counter();
     let plot = w.g.city_plot(c0);
     w.g.city_set_population(c0, 5);
     w.g.player_acquire_city(host, c0, true, false, true);
@@ -973,7 +967,6 @@ fn scorched_host_purges_religions() {
     assert!(!w.g.cities[c0].has_religion[order] && !w.g.cities[c0].has_religion[leaves], "every religion purged");
     assert_eq!(w.g.get_holy_city(order), None, "holy city cleared");
     assert_eq!(w.units_of(host, "UNIT_CINDER_ANGEL").len(), before + 1, "+1 Cinder Angel for purged holy city");
-    assert!(w.g.get_global_counter() >= ac_before + nc::SCORCHED_HOLY_PURGE_COUNTER, "+2 AC for purged holy city");
     // Running city turn afterward does not double-count.
     w.g.ev_city_do_turn(c0, host);
     assert_eq!(w.units_of(host, "UNIT_CINDER_ANGEL").len(), before + 1, "no double count");

@@ -125,16 +125,9 @@ demons come for everyone.
 
 ## 3. The counter
 
-- It is the clock that brings the events. What raises or lowers it today stays, the Elohim's Hallowing
-  included.
-- **Armageddon comes only if the counter reaches 100.** If it has not by the turn limit (700 Normal,
-  469 Quick), the Elohim and the highest score among the others win, as now (the owner's rulings of
-  2026-12-06 and 2026-12-23), with the same exclusions as in section 2. Events that never started
-  count for nothing.
-- So the Elohim have two roads to one ending: cleanse the events, or hold the counter down. The second
-  is still open after four failures. It is the harder one: by turn 700 the clock alone adds 117 points,
-  and everything others do to raise the counter comes on top.
-- For the demonic side, raising the counter is the answer to an Elohim who holds it down.
+- It is the clock that brings the events, one every 60 turns at Normal. Nothing else moves it since 2027-01-02
+  (docs/COUNTER_SOURCES.md): until then the Elohim could also try to hold it under 100 to the turn limit.
+- The Elohim's Hallowing makes a failing event last 10 turns longer, and the Sheaim's Elegy 10 turns less.
 - A final event that is running at the turn limit is played out first.
 - Counter effects are not part of any event below.
 
@@ -354,8 +347,7 @@ timer, so the Winter has a clock of its own:
   holds the city he ascended in, that civilization wins alone.
 - It neither waits for the events nor changes them. Whichever ending comes first ends the game: this
   one, an averted Armageddon, or the lifeboats.
-- Everything else stays: Auric's death or the city's destruction ends it, Ascension adds 20 to the
-  counter, and one rival gets the Godslayer (its own, whatever became of the one at Letum Frigus).
+- Everything else stays: Auric's death or the city's destruction ends it, one rival gets the Godslayer (its own, whatever became of the one at Letum Frigus).
 
 ## 8. The AI
 
@@ -369,8 +361,7 @@ measured (CLAUDE.md).
   Once Armageddon is locked in, everyone weighs only the harm and the reward.
 - **Going there:** the site is a target for one squad when the battle forecast says it wins and it
   arrives in time. The final event is a target for the main army of both sides.
-- **Elohim:** city sites near the eight features score higher from turn 1. `HoldBack` and `Outlast` stay,
-  for the road by the counter.
+- **Elohim:** city sites near the eight features score higher from turn 1.
 - **The seal squad:** one squad each of the Elohim, the Sheaim, the Infernals and the followers of the Order
   (`Game::doom_stake`) serves only the seals, by land or in boats. The Elohim's sets out before a seal starts to fail; the others learn of it then.
 - **War over a site:** only for the final event, at first.

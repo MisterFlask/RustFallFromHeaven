@@ -250,8 +250,6 @@ pub struct PromotionInfo {
     pub free_xp_from_combat: i32,
     pub gold_from_combat: i32,
     pub min_level: i32,
-    pub modify_global_counter: i32,
-    pub modify_global_counter_on_combat: i32,
     pub resist_magic: i32,
     /// C++ `getSpellCasterXP()`.
     pub spell_caster_xp: i32,
@@ -429,8 +427,6 @@ pub fn read_promotion(rd: &Rd) -> PromotionInfo {
         free_xp_from_combat: rd.int("free_xp_from_combat"),
         gold_from_combat: rd.int("gold_from_combat"),
         min_level: rd.int("min_level"),
-        modify_global_counter: rd.int("modify_global_counter"),
-        modify_global_counter_on_combat: rd.int("modify_global_counter_on_combat"),
         resist_magic: rd.int("resist_magic"),
         spell_caster_xp: rd.int("spell_caster_xp"),
         work_rate_modify: rd.int("work_rate_modify"),
@@ -802,7 +798,6 @@ pub struct UnitInfo {
     pub never_intercepted: bool,
     pub min_level: i32,
     pub miscast_chance: i32,
-    pub modify_global_counter: i32,
     /// C++ `getDiploVoteType()` (`<DiploVoteType>`): the vote source this unit carries.
     pub diplo_vote_type: Option<VoteSourceType>,
     pub equipment_promotion: Option<PromotionType>,
@@ -1124,7 +1119,6 @@ pub fn read_unit(rd: &Rd) -> UnitInfo {
         never_intercepted: rd.bool("never_intercepted"),
         min_level: rd.int("min_level"),
         miscast_chance: rd.int("miscast_chance"),
-        modify_global_counter: rd.int("modify_global_counter"),
         diplo_vote_type: rd.rf::<VoteSourceType>("diplo_vote_type"),
         equipment_promotion: rd.rf::<PromotionType>("equipment_promotion"),
         prereq_alignment: rd.rf::<AlignmentType>("prereq_alignment"),

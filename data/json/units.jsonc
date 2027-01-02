@@ -2306,7 +2306,6 @@
       "PROMOTION_SENTRY": true,
       "PROMOTION_ANGEL": true
     },
-    "modify_global_counter": 5,
     "tier": 4,
     "weapon_tier": 3,
     "python_post_combat_lost": "postCombatBasium(pCaster,pOpponent)",
@@ -2445,7 +2444,6 @@
     "asset": 22,
     "power": 44,
     "free_promotions": {"PROMOTION_ROLE_COLOSSUS": true, "PROMOTION_DEMON": true},
-    "modify_global_counter": 1,
     "tier": 4,
     "python_post_combat_won": "postCombatConsumePaladin(pCaster,pOpponent)",
     "damage_type_attacks": {"DAMAGE_UNHOLY": 50}
@@ -4901,7 +4899,6 @@
     "asset": 22,
     "power": 44,
     "free_promotions": {"PROMOTION_MARCH": true, "PROMOTION_DEMON": true},
-    "modify_global_counter": 1,
     "tier": 4,
     "prereq_alignment": "ALIGNMENT_EVIL",
     "damage_type_attacks": {"DAMAGE_UNHOLY": 40}
@@ -7084,7 +7081,6 @@
       "PROMOTION_SENTRY": true,
       "PROMOTION_GELA": true
     },
-    "modify_global_counter": 5,
     "tier": 4,
     "weapon_tier": 3,
     "python_post_combat_lost": "postCombatHyborem(pCaster,pOpponent)",
@@ -8528,7 +8524,6 @@
       "PROMOTION_STIGMATA": true
     },
     "abandon": true,
-    "modify_global_counter": 3,
     "tier": 4,
     "damage_type_attacks": {"DAMAGE_UNHOLY": 40}
   },
@@ -8825,7 +8820,6 @@
       "PROMOTION_FIRE2": true
     },
     "abandon": true,
-    "modify_global_counter": 3,
     "prereq_global_counter": 70,
     "tier": 4,
     "weapon_tier": 3,
@@ -10593,7 +10587,6 @@
     "power": 28,
     "free_promotions": {"PROMOTION_ROLE_OATHBREAKER": true, "PROMOTION_HERO": true, "PROMOTION_IMMUNE_DISEASE": true},
     "abandon": true,
-    "modify_global_counter": 2,
     "tier": 4,
     "damage_type_attacks": {"DAMAGE_UNHOLY": 10}
   },
@@ -11573,7 +11566,6 @@
       "PROMOTION_MEDIC3": true
     },
     "abandon": true,
-    "modify_global_counter": -3,
     "tier": 4,
     "damage_type_attacks": {"DAMAGE_HOLY": 40}
   },
@@ -12003,7 +11995,6 @@
     "power": 24,
     "free_promotions": {"PROMOTION_ROLE_KNIGHT_CHAMPION": true, "PROMOTION_HERO": true, "PROMOTION_IMMUNE_DISEASE": true, "PROMOTION_DEMON_SLAYING": true},
     "abandon": true,
-    "modify_global_counter": -2,
     "tier": 4,
     "damage_type_attacks": {"DAMAGE_HOLY": 20}
   },
@@ -12588,7 +12579,6 @@
     "asset": 66,
     "power": 132,
     "free_promotions": {"PROMOTION_ROLE_WRATH_UNBOUND": true, "PROMOTION_WATER_WALKING": true, "PROMOTION_DEMON": true},
-    "modify_global_counter": 3,
     "tier": 4,
     "weapon_tier": 3
   },

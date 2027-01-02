@@ -86,8 +86,6 @@ pub fn effects(d: &GameData, r: ReligionType) -> String {
         update_sight,
         deniable_raids,
         betrayal,
-        global_counter_found,
-        global_counter_spread,
         alignment,
         alignment_best,
         alignment_worst,
@@ -206,13 +204,6 @@ pub fn effects(d: &GameData, r: ReligionType) -> String {
     if d.ty::<ReligionType>("RELIGION_THE_ORDER") == Some(r) {
         line(&mut b, "[ICON_BULLET]Infernal cities lose it each turn".to_string());
         line(&mut b, "[ICON_BULLET]With it as state religion: restoring a seal gives you [KW=KEYWORD_PROPHESIED_HEROES]Prophesied Heroes[\\KW]; breaking one gives you no research".to_string());
-    }
-    let counter = |n: i32| txt(d, "TXT_KEY_MESSAGE_MODIFY_GLOBAL_COUNTER", &[Arg::N(n)]);
-    if *global_counter_found != 0 {
-        line(&mut b, counter(*global_counter_found) + " when founded");
-    }
-    if *global_counter_spread != 0 {
-        line(&mut b, counter(*global_counter_spread) + " for each city it spreads to");
     }
 
     // Its heroes (Better AI's `getReligionHero1/2`), then what requires it.
@@ -339,8 +330,6 @@ mod tests {
         assert_eq!(esus.matches(steal.as_str()).count(), 1, "{esus}");
         assert!(esus.contains("[ICON_BULLET]For units of this religion, with it as state religion: spells "), "{esus}");
         let veil = religion("RELIGION_THE_ASHEN_VEIL");
-        assert!(veil.contains("[ICON_BULLET]+5 to the Armageddon Counter when founded"), "{veil}");
-        assert!(veil.contains("[ICON_BULLET]+1 to the Armageddon Counter for each city it spreads to"), "{veil}");
         assert!(veil.contains("techs [COLOR_TECH_TEXT]Infernal Pact[COLOR_REVERT]"), "{veil}");
         assert!(veil.contains("[ICON_BULLET]Mercurian cities lose it each turn; Infernal cities always have it"), "{veil}");
         // Fellowship: neutral, and adopting it changes no alignment.

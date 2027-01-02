@@ -68,9 +68,10 @@ fn loads_without_warnings() {
 #[test]
 fn table_sizes() {
     assert_eq!(d().special_buildings.len(), 1);
-    assert_eq!(d().building_classes.len() - ffh_data::card_entry_count("building_classes"), 131);
-    // 170 FFH2 buildings, less four stages of the Altar of the Luonnotar, plus four root-tech early wonders.
-    assert_eq!(d().buildings.len() - ffh_data::card_entry_count("buildings"), 170);
+    assert_eq!(d().building_classes.len() - ffh_data::card_entry_count("building_classes"), 130);
+    // 170 FFH2 buildings, less four stages of the Altar of the Luonnotar, plus four root-tech early wonders,
+    // less the Prophecy of Ragnarok.
+    assert_eq!(d().buildings.len() - ffh_data::card_entry_count("buildings"), 169);
     // 32 leader traits (the last three, Exile, Corrupted and Prophesied Heroes, after the perks) and 42 perk traits (docs/ROLLED_PERKS.md; applied by nothing).
     assert_eq!(d().traits.len() - ffh_data::card_entry_count("traits"), 32 + 42);
     assert_eq!(d().civilizations.len() - ffh_data::card_entry_count("civilizations"), 23);

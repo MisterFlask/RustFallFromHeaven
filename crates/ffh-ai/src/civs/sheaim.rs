@@ -49,6 +49,6 @@ impl CivPlay for Sheaim {
     }
 
     fn production(&self, _ai: &Ai, g: &Game, c: CityId, _threat: i32) -> Option<Choice> {
-        super::own::first_ritual(g, c, "PROJECT_ELEGY_OF_THE_SHEAIM")
+        super::own::seal_ritual(g, c, "PROJECT_ELEGY_OF_THE_SHEAIM")
     }
 }

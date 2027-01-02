@@ -864,11 +864,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 ### Devout (`UNIT_DEVOUT`)
 *Recon, tier 3 · 120 hammers · HP 60, attack 50, defense 50, 2 moves, -50% city attack and defense · Poisons and a Hunting Lodge · Elohim (replaces the Assassin)*
 
-**What it does.** The Elohim's assassin is a pilgrim: attack and defense 50 with the recon rows (2 strikes from the middle, a shot from the front and the rear), without the poison, stabs or Marksman, but with Channeling I and Life I and the Sanctify spell, and it explores rival territory without open borders. Sanctify removes City Ruins or a Graveyard on its plot (each -1 to the Armageddon counter; a Graveyard also gives an Einherjar) and clears the hell plot counters within one plot. With no SPELL rows, it casts Life I's Mend (heal 68) once as its innate spell as a battle opens (docs/ENGAGEMENTS.md, "Battle spells"). It upgrades to the Shadow or one of four priests (Confessor, Stonewarden, Priest of Leaves, Vicar).
+**What it does.** The Elohim's assassin is a pilgrim: attack and defense 50 with the recon rows (2 strikes from the middle, a shot from the front and the rear), without the poison, stabs or Marksman, but with Channeling I and Life I and the Sanctify spell, and it explores rival territory without open borders. Sanctify removes City Ruins or a Graveyard on its plot (a Graveyard gives an Einherjar) and clears the hell plot counters within one plot. With no SPELL rows, it casts Life I's Mend (heal 68) once as its innate spell as a battle opens (docs/ENGAGEMENTS.md, "Battle spells"). It upgrades to the Shadow or one of four priests (Confessor, Stonewarden, Priest of Leaves, Vicar).
 
-**Playing it well.** The Elohim's tool against the Armageddon counter: send Devouts to the ruins of razed cities and graveyards, even in foreign lands, and sanctify them; clean hell terrain around your cities. As a fighter it is ordinary; keep it for the spell.
+**Playing it well.** Send Devouts to graveyards, even in foreign lands, and sanctify them for an Einherjar each; clean hell terrain around your cities. As a fighter it is ordinary; keep it for the spell.
 
-**AI: Partial.** It is trained only as an attacker (`role_ok`: Attack steps, power 625 for 120 hammers, a weak pick against the Horse Archer or Champion), and it casts Sanctify only where it happens to end its turn on a Graveyard, on ruins, or by hell terrain of ours (`magic::sanctify_value`). Nothing in the AI tracks the Armageddon counter's ruins. Its upgrade is chosen by attack power (`units::upkeep`), not by the priests' spells.
+**AI: Partial.** It is trained only as an attacker (`role_ok`: Attack steps, power 625 for 120 hammers, a weak pick against the Horse Archer or Champion), and it casts Sanctify only where it happens to end its turn on a Graveyard, on ruins, or by hell terrain of ours (`magic::sanctify_value`). Its upgrade is chosen by attack power (`units::upkeep`), not by the priests' spells.
 
 ### Divided Soul (`UNIT_DIVIDED_SOUL`)
 *Recon, tier 2 · 60 hammers · HP 60, attack 40, defense 40, 2 moves, -20% city attack, +50% against animals, carries one bird · Hunting and a Hunting Lodge · Sidar (replaces the Hunter)*
@@ -1238,7 +1238,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Valued.** As the Acolyte: one at a time for the state religion, our own cities and, once our shrine stands, abroad (`units::missionary`); no Great Work, rarely an upgrade.
 
 ### Eidolon (`UNIT_EIDOLON`)
-*Disciple, tier 4 · 240 hammers · HP 60, attack 110 +40 unholy, defense 110, 1 move · Malevolent Designs, Evil alignment, Iron or Mithril · every civilization · national unit, 4 at the normal cost, then 500% each · Demon and March free; +1 to the Armageddon counter*
+*Disciple, tier 4 · 240 hammers · HP 60, attack 110 +40 unholy, defense 110, 1 move · Malevolent Designs, Evil alignment, Iron or Mithril · every civilization · national unit, 4 at the normal cost, then 500% each · Demon and March free*
 
 **What it does.** The evil counterpart of the Paladin: a demon (immune to death, poison and unholy damage, fearless, weak to holy damage, +10% on hell terrain) of attack 110 +40 unholy that heals every turn wherever it is (March: +10% healing in friendly, neutral and enemy land, even after moving). Melee units and priests can upgrade into it and keep their promotions and divine spells, except Bronze, Iron and Mithril Weapons (an Eidolon carries none), a priest's Found Temple, and a Mauler, Berserker, Breacher or Physician archetype, which does not fit an Eidolon: it is lost and its slot is open again.
 
@@ -1545,11 +1545,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 
 **Role.** Colossus: juggernaut's rule (docs/PROMOTIONS.md, "Fixed roles").
 
-**What it does.** The Veil's demon beast: attack and defense 110 with 50 unholy attack and defense and two moves for 120 hammers, a demon (immune to death, poison, unholy and fear), healed fully after it defeats a Paladin. Only a city of at least 6 population can train it (Infernal cities too). The price is outside the hammers: the city that builds it loses 4 population (to 1 at least) and falls into 4 turns of disorder, unless it is an Infernal city, and each Beast raises the Armageddon counter by 1.
+**What it does.** The Veil's demon beast: attack and defense 110 with 50 unholy attack and defense and two moves for 120 hammers, a demon (immune to death, poison, unholy and fear), healed fully after it defeats a Paladin. Only a city of at least 6 population can train it (Infernal cities too). The price is outside the hammers: the city that builds it loses 4 population (to 1 at least) and falls into 4 turns of disorder, unless it is an Infernal city.
 
-**Playing it well.** Build it only in a big, unimportant city or as the Infernals, who pay no population. Four Beasts are a fast, hard-hitting core against holy armies; aim them at Paladins and Angels, and keep in mind the counter if you do not want Armageddon.
+**Playing it well.** Build it only in a big, unimportant city or as the Infernals, who pay no population. Four Beasts are a fast, hard-hitting core against holy armies; aim them at Paladins and Angels.
 
-**AI: Valued.** Attack role (`production::role_ok`) by its ratings with the unholy points (attack power 2000 with its second move, for 120 hammers). Since 2026-12-23 its price in `best_unit` counts what it does to its city (`production::harm_turns`: the 4 turns of disorder, and the food to grow the citizens back at a hammer each), and outside an Infernal city it is trained neither in the capital nor for a garrison (`production::may_harm`). The Armageddon point is not counted. It fights as an army unit (`military::army`, `campaign.rs`).
+**AI: Valued.** Attack role (`production::role_ok`) by its ratings with the unholy points (attack power 2000 with its second move, for 120 hammers). Since 2026-12-23 its price in `best_unit` counts what it does to its city (`production::harm_turns`: the 4 turns of disorder, and the food to grow the citizens back at a hammer each), and outside an Infernal city it is trained neither in the capital nor for a garrison (`production::may_harm`). It fights as an army unit (`military::army`, `campaign.rs`).
 
 ## Heroes
 
@@ -1638,7 +1638,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Valued.** The hero step trains him (his `UNITAI_HERO`), and once the empire has three cities it starts him whatever the 500 hammers' turns (`production::decide`), and he fights as an army unit that hunts what it can beat (`military::army`), which feeds the werewolf chance. Nothing aims his fights at living, weak targets for the sake of the pack.
 
 ### Basium (`UNIT_BASIUM`)
-*Hero (angel), tier 4 · 240 hammers · HP 90, attack 100 +40 holy, defense 100, 2 moves · Iron Working · Mercurians · world unit · Angel, Hero, Loyalty, Sentry free; +5 to the Armageddon counter*
+*Hero (angel), tier 4 · 240 hammers · HP 90, attack 100 +40 holy, defense 100, 2 moves · Iron Working · Mercurians · world unit · Angel, Hero, Loyalty, Sentry free*
 
 **Role.** Avenger: berserker's rule (docs/PROMOTIONS.md, "Fixed roles").
 
@@ -1682,9 +1682,9 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 ### Corlindale (`UNIT_CORLINDALE`)
 *Hero (arcane), tier 2 · 300 hammers · HP 35, attack 0, defense 0, 2 moves · Fanaticism · Elohim · world unit · Channeling I-III, Earth I, Hero, Mind I, Spirit I free*
 
-**What it does.** The Elohim sage: attack and defense 0 and magic 0, so he deals nothing in a battle, but he has Channeling III and the first rank of three spheres from the start, and like any arcane unit he chooses two spheres, which rise to the third rank with it: his own or others his mana allows. His spells: Courage (Spirit I: fear immunity and +10% healing for the living units of his stack), Inspiration (Mind I: +2 research and +1 Sage point in his city while he stays), Wall of Stone (Earth I: +25% defense in his city while he stays) and Peace (his own: he sacrifices himself to make peace with every civilization at war with us, and the Armageddon counter is halved).
+**What it does.** The Elohim sage: attack and defense 0 and magic 0, so he deals nothing in a battle, but he has Channeling III and the first rank of three spheres from the start, and like any arcane unit he chooses two spheres, which rise to the third rank with it: his own or others his mana allows. His spells: Courage (Spirit I: fear immunity and +10% healing for the living units of his stack), Inspiration (Mind I: +2 research and +1 Sage point in his city while he stays), Wall of Stone (Earth I: +25% defense in his city while he stays) and Peace (his own: he sacrifices himself to make peace with every civilization at war with us).
 
-**Playing it well.** A superb mage kept safe in the middle of a stack, or a city's sage. Peace is the Elohim's emergency exit from a losing war, and the 10 points it takes off the Armageddon counter can hold a seal back; it costs the hero, so hold it for the moment it saves a city or the world.
+**Playing it well.** A superb mage kept safe in the middle of a stack, or a city's sage. Peace is the Elohim's emergency exit from a losing war; it costs the hero, so hold it for the moment it saves a city.
 
 **AI: Partial.** Production trains him because of a rule written for him: a hero of attack 0 passes the Hero role when it is born a caster (`production::born_caster`, Channeling I free), and a hero that cannot attack moves as a caster (`units::role_of`), with the stack nearest an operation's target (`magic::caster_target`: Courage makes him a combat caster). Docs/AI.md: Corlindale trained in 0% -> 67% of Elohim games after the rule. His spheres are taken by the spells they open; Courage is valued as a lasting blessing, Inspiration and Wall of Stone as a quarter of their building's value in the city he is in, and a caster keeping one stays (`magic::upkeep_value`). Peace is never cast: FfH's terms charge the sacrifice (level x his worth, `casting::ffh_value`), and nothing in the AI considers it as a way out of a war.
 
@@ -1791,7 +1791,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Valued.** The hero step trains him, scored with his moves and withdrawal (`production::best_unit`), and research heads for his techs as the Kuriotates' own content (`civs::own::own_tech`); he fights as an army unit. Blitz is not exploited: a campaign strike attacking again with Blitz units was tried and measured flat (`civs/hippus.rs`).
 
 ### Hyborem (`UNIT_HYBOREM`)
-*Hero (demon), tier 4 · 100 hammers · HP 90, attack 100 +20 unholy, defense 100, 2 moves · the Infernals' founding · Infernal · world unit · Demon, Gela, Hero, Loyalty, Sentry free (and Immortal at the start); +5 to the Armageddon counter*
+*Hero (demon), tier 4 · 100 hammers · HP 90, attack 100 +20 unholy, defense 100, 2 moves · the Infernals' founding · Infernal · world unit · Demon, Gela, Hero, Loyalty, Sentry free (and Immortal at the start)*
 
 **Role.** Soul-Taker: abductor's rule (docs/PROMOTIONS.md, "Fixed roles").
 
@@ -1855,7 +1855,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Valued.** The hero step trains him, scored with his moves and withdrawal, and research heads for his techs as the Hippus' own content (`civs::own::own_tech`); he fights as an army unit. Hire Units is `allow_ai` off, so ffh-ai never casts it; Commando's road use is incidental.
 
 ### Mardero (`UNIT_MARDERO`)
-*Hero (disciple), tier 4 · 240 hammers · HP 35, attack 100 +40 unholy, defense 50, 2 moves · Malevolent Designs, the Ashen Veil as state religion · every civilization · world unit; leaves a civilization without the religion · Channeling I-III, Demon, Entropy I, Hero, March, Stigmata free; +3 to the Armageddon counter*
+*Hero (disciple), tier 4 · 240 hammers · HP 35, attack 100 +40 unholy, defense 50, 2 moves · Malevolent Designs, the Ashen Veil as state religion · every civilization · world unit; leaves a civilization without the religion · Channeling I-III, Demon, Entropy I, Hero, March, Stigmata free*
 
 **Role.** Dark Prophet: physician's rule (docs/PROMOTIONS.md, "Fixed roles").
 
@@ -1877,7 +1877,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Partial.** The hero step trains him, but it scores heroes by attack (his 60, against a defense of 120), and trained as `UNITAI_HERO` he is a field army unit (`military::army`), not a garrison: the AI uses its best city defender as a slow attacker. He defends a city only when he happens to stand in an undefended city of ours (he then becomes its garrison) or the stack defends a city in peril.
 
 ### Meshabber of Dis (`UNIT_MESHABBER`)
-*Hero (demon), tier 4 · 1200 hammers · HP 60, attack 190 +60 fire +60 unholy, defense 190, 6 unholy, 2 moves · Infernal Pact, the Ashen Veil as state religion, the Veil's holy city, an Armageddon counter of 70 · every civilization · world unit; leaves a civilization without the religion · Demon, Divine, Fire II, Immune to Fire, Sentry free; +3 to the Armageddon counter*
+*Hero (demon), tier 4 · 1200 hammers · HP 60, attack 190 +60 fire +60 unholy, defense 190, 6 unholy, 2 moves · Infernal Pact, the Ashen Veil as state religion, the Veil's holy city, an Armageddon counter of 70 · every civilization · world unit; leaves a civilization without the religion · Demon, Divine, Fire II, Immune to Fire, Sentry free*
 
 **Role.** Archdemon: juggernaut's rule (docs/PROMOTIONS.md, "Fixed roles").
 
@@ -1930,7 +1930,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Not an AI choice.** No path gives him to anyone; were he created, his `UNITAI_HERO` would make him an army unit.
 
 ### Rosier the Fallen (`UNIT_ROSIER`)
-*Hero (mounted), tier 4 · 180 hammers · HP 50, attack 77 +10 unholy, defense 56, 3 moves, 25% withdrawal · Corruption of Spirit, the Ashen Veil as state religion · every civilization · world unit; leaves a civilization without the religion · Hero, Immune to Disease free; +2 to the Armageddon counter*
+*Hero (mounted), tier 4 · 180 hammers · HP 50, attack 77 +10 unholy, defense 56, 3 moves, 25% withdrawal · Corruption of Spirit, the Ashen Veil as state religion · every civilization · world unit; leaves a civilization without the religion · Hero, Immune to Disease free*
 
 **Role.** Oathbreaker: breacher's rule (docs/PROMOTIONS.md, "Fixed roles").
 
@@ -1952,13 +1952,13 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Valued.** The hero step trains him once the Overlords are the state religion, and he fights as an army unit.
 
 ### Sphener (`UNIT_SPHENER`)
-*Hero (angel, disciple), tier 4 · 300 hammers · HP 53, attack 150 +40 holy, defense 90, 2 moves · Righteousness, the Order as state religion · every civilization · world unit; leaves a civilization without the religion · Angel, Channeling I-III, Demon Slaying I, Divine, Hero, Life I, Medic I-III free; -3 to the Armageddon counter*
+*Hero (angel, disciple), tier 4 · 300 hammers · HP 53, attack 150 +40 holy, defense 90, 2 moves · Righteousness, the Order as state religion · every civilization · world unit; leaves a civilization without the religion · Angel, Channeling I-III, Demon Slaying I, Divine, Hero, Life I, Medic I-III free*
 
 **Role.** Archangel: physician's rule (docs/PROMOTIONS.md, "Fixed roles").
 
-**What it does.** The Order's archangel: attack 150 +40 holy, defense 90, 2 moves, +40% against demons, an angel's resistances, Medic III, and the Order's high-priest spells: Bless, Heal, Cure Disease, Unyielding Order (ends unrest in one of our cities while he stays), Sanctify (Life I: removes city ruins and graveyards, -1 Armageddon each, a graveyard yielding an Einherjar; with the No Plot Counter option it also restores hell terrain around), and Sacrifice (`allow_ai` off). Life stays at the first rank: his career is a disciple's. With no SPELL rows, he casts Life I's Mend (heal 68) once as his innate spell as a battle opens (docs/ENGAGEMENTS.md, "Battle spells").
+**What it does.** The Order's archangel: attack 150 +40 holy, defense 90, 2 moves, +40% against demons, an angel's resistances, Medic III, and the Order's high-priest spells: Bless, Heal, Cure Disease, Unyielding Order (ends unrest in one of our cities while he stays), Sanctify (Life I: removes city ruins and graveyards, a graveyard yielding an Einherjar; with the No Plot Counter option it also restores hell terrain around), and Sacrifice (`allow_ai` off). Life stays at the first rank: his career is a disciple's. With no SPELL rows, he casts Life I's Mend (heal 68) once as his innate spell as a battle opens (docs/ENGAGEMENTS.md, "Battle spells").
 
-**Playing it well.** The Order's best unit: lead the army against demons and the Veil, bless and heal the stack each turn, and sanctify ruins to pull the Armageddon counter back.
+**Playing it well.** The Order's best unit: lead the army against demons and the Veil, bless and and heal the stack each turn.
 
 **AI: Valued.** The hero step trains him once the Order is the state religion; he fights as an army unit, blesses and heals his stack by `magic.rs` (Bless before strikes and at the end of the turn, Heal on the hurt), and casts Unyielding Order as a city spell when he stands in a city. Sanctify is cast where he happens to stand on a Graveyard, on ruins, or by hell terrain of ours (`magic::sanctify_value`).
 
@@ -2014,7 +2014,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Not an AI choice.** No civilization trains him; barbarian cities put him near the top of their fixed list once they can (`cf_barb_city_production`: 100000 while none exists, below only the Acheron's 150000), called from `production::choose`. He then raids as a barbarian unit (`units::barbarian`).
 
 ### Valin Phanuel (`UNIT_VALIN`)
-*Hero (mounted), tier 4 · 180 hammers · HP 50, attack 66 +20 holy, defense 48, 3 moves, 25% withdrawal · Orders from Heaven, the Order as state religion · every civilization · world unit; leaves a civilization without the religion · Demon Slaying I, Hero, Immune to Disease free; -2 to the Armageddon counter*
+*Hero (mounted), tier 4 · 180 hammers · HP 50, attack 66 +20 holy, defense 48, 3 moves, 25% withdrawal · Orders from Heaven, the Order as state religion · every civilization · world unit; leaves a civilization without the religion · Demon Slaying I, Hero, Immune to Disease free*
 
 **Role.** Knight-Champion: duelist's rule (docs/PROMOTIONS.md, "Fixed roles").
 
@@ -2534,13 +2534,13 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Not an AI choice.** An AI gets one only by capturing it. A unit ending the turn on it picks it up (weight 50 + the minimum value: fear is not valued), and a stronger unit in the stack takes it over (AI gate).
 
 ### War (`EQUIPMENT_WAR`)
-*Item · not trainable · carried as the War promotion: +30 unholy attack and defense, +1 to the Armageddon counter per living unit its bearer kills in combat · Buboes's own item*
+*Item · not trainable · carried as the War promotion: +30 unholy attack and defense · Buboes's own item*
 
-**What it does.** An item (see Athame). Its bearer gets 30 unholy attack and defense, and every living unit it kills in combat adds 1 to the Armageddon counter (`modify_global_counter_on_combat`; the counter plays the Armageddon deck's cards as it rises, and starts Armageddon at 100). It enters play when Buboes, the second Horseman of the Apocalypse (barbarian, counter 50), is killed.
+**What it does.** An item (see Athame). Its bearer gets 30 unholy attack and defense. It enters play when Buboes, the second Horseman of the Apocalypse (barbarian, counter 50), is killed.
 
-**Playing it well.** For an evil civilization that wants Armageddon, a fighting bearer pushes the counter; a good civilization should keep it off the battlefield (or on a garrison unit that rarely fights), since every living unit it kills brings the next disaster closer.
+**Playing it well.** Give it to your best attacker.
 
-**AI: Not an AI choice.** Picked up by a unit ending the turn on it (weight 50 + 30 unholy points x 4), passed to a stronger unit in the stack (Take (promotion), weight 50, AI gate); its effect on the Armageddon counter is not weighed by anything in the AI, whatever the civilization's alignment.
+**AI: Not an AI choice.** Picked up by a unit ending the turn on it (weight 50 + 30 unholy points x 4), passed to a stronger unit in the stack (Take (promotion), weight 50, AI gate).
 
 ## Animals
 
@@ -2768,11 +2768,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A type 
 **AI: Not an AI choice.** It never appears. Were one given to an AI, its default `UNITAI_CITY_DEFENSE` would make it a garrison (`units::garrison_unit`).
 
 ### Avatar of Wrath (`UNIT_WRATH`)
-*Melee, tier 4 · not trainable, world unit · HP 60, attack 330, defense 330, 2 moves · Demon, Water Walking · +3 to the Armageddon counter · Ira Unleashed · barbarian, Armageddon counter 90*
+*Melee, tier 4 · not trainable, world unit · HP 60, attack 330, defense 330, 2 moves · Demon, Water Walking · Ira Unleashed · barbarian, Armageddon counter 90*
 
 **Role.** Wrath Unbound: berserker's rule (docs/PROMOTIONS.md, "Fixed roles").
 
-**What it does.** The last and strongest of the Armageddon creatures: at counter 90 it appears for the barbarians (`random_events_a.rs::do_armageddon_wrath`), and each living land unit of every player that is not a world unit becomes Enraged with the define's chance. While it lives the counter is 3 higher. Ira Unleashed (`spells_a.rs::spell_ira_unleashed`) fills its owner's Ira up to four, beside it.
+**What it does.** The last and strongest of the Armageddon creatures: at counter 90 it appears for the barbarians (`random_events_a.rs::do_armageddon_wrath`), and each living land unit of every player that is not a world unit becomes Enraged with the define's chance. Ira Unleashed (`spells_a.rs::spell_ira_unleashed`) fills its owner's Ira up to four, beside it.
 
 **Playing it well.** It cannot be beaten in a fair fight; weaken it with spells and collateral first, then throw many units at it in one turn, and note that its Ira lose 30 attack and defense with each living unit they kill (see Ira). Walls and many defenders delay it.
 

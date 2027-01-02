@@ -952,9 +952,8 @@ impl Game {
                     // the movie before awarding free techs, for example
                     self.ev_project_built(c, project);
 
-                    // FfH: Added by Kael 10/03/2008
-                    self.change_global_counter(d.projects[project].modify_global_counter);
-                    // FfH: End Add
+                    // This game's: the Elegy and the Hallowing.
+                    self.doom_move_seal(project);
 
                     self.team_change_project_count(team, project, 1);
                     self.ev_project_counted(self.cities[c].owner, project);

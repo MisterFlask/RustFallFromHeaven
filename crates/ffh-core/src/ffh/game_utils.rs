@@ -49,8 +49,7 @@ impl Game {
     }
 
     /// Why `cannotConstruct` refuses `building` in city `c` (its first refusing check), `None`
-    /// when it does not. The AI-only branch (`BUILDING_PROPHECY_OF_RAGNAROK` for non-evil AIs) is
-    /// omitted (AI policy).
+    /// when it does not.
     pub fn py_construct_refusal(&self, c: CityId, building: BuildingType, _continue: bool, _test_visible: bool, _ignore_cost: bool) -> Option<PyConstructRefusal> {
         let d = self.d;
         let owner = self.cities[c].owner;
@@ -286,7 +285,7 @@ impl Game {
 
     /// The game option that bars `project` for the whole game: without the Armageddon counter, the
     /// rituals that do nothing then. Hyborem's Contract gives only its side of the ending, which
-    /// never comes; the Elegy and the Hallowing only move the counter; no seal is ever corrupted for the
+    /// never comes; the Elegy and the Hallowing only move a failing seal; no seal is ever corrupted for the
     /// Raising of Carcosa.
     pub fn project_barring_option(&self, project: ProjectType) -> Option<GameOptionType> {
         let option = GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER;
@@ -355,9 +354,14 @@ impl Game {
                 return Some(PyCreateRefusal::CorruptedSeals { have, need });
             }
         }
-        // This game's: the two rituals that only move the Armageddon counter, once nothing can.
-        if (is("PROJECT_ELEGY_OF_THE_SHEAIM") || is("PROJECT_HALLOWING_OF_THE_ELOHIM")) && self.armageddon.reached {
-            return Some(PyCreateRefusal::CounterFixed);
+        // This game's: the rituals that move a failing seal. (Listed while only the seal is missing.)
+        if d.projects[project].seal_turns != 0 {
+            if self.armageddon.reached {
+                return Some(PyCreateRefusal::CounterAtLimit);
+            }
+            if !test_visible && self.doom_next_to_break().is_none() {
+                return Some(PyCreateRefusal::NoFailingSeal);
+            }
         }
         // Cards: the Weather Engine, the Tidecall of Danalin (docs/CARDS.md): not while the city
         // holds the ritual's charge; the Tidecall in coastal cities only.

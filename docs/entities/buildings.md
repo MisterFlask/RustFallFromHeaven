@@ -1365,34 +1365,14 @@ lost there return once, which makes a siege of that city very expensive. It does
 
 **What it does.** +1 hammer for each unhappiness in the city, even if happiness offsets it (this does not
 stack with the Governor's Manor, and gives nothing while the city runs a process), civic anger is cancelled
-for its owner's team, -10% war weariness in every city and +4 culture. While it stands the
-Armageddon Counter is 4 higher.
+for its owner's team, -10% war weariness in every city and +4 culture.
 
 **Playing it well.** An evil empire's tool: switch to the civics you want without the anger, and
 put it in your largest city without a Governor's Manor: every citizen makes at least 1 unhappiness, so its hammers grow with
-the city's size, over the happiness cap or not. It also pushes the Armageddon
-Counter, which an evil player wants anyway.
+the city's size, over the happiness cap or not.
 
 **AI: Valued.** The generic value reads the 4 culture, the hammers from the city's unhappiness and
-the civic anger and the war weariness it ends in each of our cities (and +300 for Flauros); the
-Armageddon Counter is not read.
-
-### Prophecy of Ragnarok (`BUILDING_PROPHECY_OF_RAGNAROK`)
-*World wonder · 500 hammers · Way of the Wicked · every civilization · favourite of the Sheaim
-leaders and Hyborem*
-
-**What it does.** Every unit trained in the city whose unit combat the Prophecy Mark promotion lists
-(not siege units, ships, or units with no unit combat: Settlers, Workers, Caravans, Hawks, most golems, Loki, and
-some card units such as the Pioneer) gets it: the Armageddon
-Counter rises by 1 while that unit lives and falls when it dies. +8 culture, a Priest slot, 2 Great
-Prophet points.
-
-**Playing it well.** For the Sheaim or another evil civilization racing the Armageddon Counter: make
-it your unit factory, and every soldier it trains pushes the counter toward Armageddon spells and
-the end of the world. A good civilization should take the city or kill its units.
-
-**AI: Partial.** The generic value reads the culture, the Priest slot and the GPP (and +700 for the Sheaim leaders); the Prophecy Mark is invisible. FfH's AI-only rule that only evil AIs may
-build it is not applied (docs/AI_ONLY_RULES.md), so good AIs build it too.
+the civic anger and the war weariness it ends in each of our cities (and +300 for Flauros).
 
 ### Ride of the Nine Kings (`BUILDING_RIDE_OF_THE_NINE_KINGS`)
 *World wonder · 600 hammers · Warhorses, Horse connected · every civilization · favourite of
@@ -1621,7 +1601,7 @@ city · good and neutral civilizations only · never captured*
 
 **What it does.** The third and last stage of the altar, built with hammers where the two stages
 made by Great Prophets stand; it replaces the Consecrated altar. Since 2026-12-06 it wins nothing
-(docs/ARMAGEDDON_ENDING.md): its completion raises the Armageddon counter by 20, and its city is a
+(docs/ARMAGEDDON_ENDING.md): its city is a
 lifeboat once the counter reaches 100. Its own effects: a golden age, +3 happiness in all cities, +3
 hammers from every Priest and Great Prophet specialist, three Priest slots, +14 experience for new
 disciple units and Blessed (+10 holy attack and defense, +20% against demons, lost in combat) for units trained
@@ -1974,7 +1954,7 @@ it is the last the AI picks for that unless its deposits favor it.
 every civilization · never captured*
 
 **What it does.** Since 2026-12-06 it wins nothing (docs/ARMAGEDDON_ENDING.md: there is no Tower
-of Mastery victory). Its completion raises the Armageddon counter by 20, and its city is a
+of Mastery victory). Its city is a
 lifeboat once the counter reaches 100. Since 2026-12-13 it gives its owner one of every mana
 sphere (the 17 with a node, not Ice), lost with the Tower. Since
 2026-12-27 it is a Ritual: everyone sees it coming, no gold hurries it, and done late it puts the
@@ -2344,8 +2324,7 @@ holy city*
 
 **What it does.** As the Code of Junil, for the Ashen Veil, but its religion commerce is +1 research
 per Veil city; Entropy mana, two Priest slots and a Sage slot, +4 culture; units trained in its city
-get Stigmata (+1% combat strength for every 2 points of the Armageddon Counter); while it stands the
-Armageddon Counter is 5 higher.
+get Stigmata (+1% combat strength for every 2 points of the Armageddon Counter).
 
 **Playing it well.** For the Veil's evil empire: research from every Veil city and units that grow
 stronger as the world ends.
@@ -2389,8 +2368,7 @@ own city.
 city*
 
 **What it does.** As the Code of Junil, for the Octopus Overlords: +1 gold per Overlords city,
-Water mana, two Priest slots and a Sage slot, +4 culture, 2 Great Prophet points; while it stands
-the Armageddon Counter is 3 higher.
+Water mana, two Priest slots and a Sage slot, +4 culture, 2 Great Prophet points.
 
 **Playing it well.** As the other shrines: spread the Overlords to collect the gold.
 
@@ -2453,7 +2431,7 @@ which casts none, included).
 *Illian ritual, one per game · 1650 hammers · Religious Law, Mithril Working, or Sorcery*
 
 **What it does.** Auric Ascended (300 ATK, 300 DEF, 330 MAG and 300 cold damage, 3 moves, flying, the
-Avatar promotion) joins the builder in this city, the Armageddon counter rises by 20, and
+Avatar promotion) joins the builder in this city, and
 the Endless Winter begins (docs/ARMAGEDDON_ENDING.md): if Auric is alive and the builder holds this city
 when Armageddon's timer runs out, the builder alone wins. Everyone is told and sees the city. The
 strongest rival (a random roll plus rank, humans first; never the builder's vassal, master, or fellow
@@ -2535,18 +2513,18 @@ every capital and everyone sees where: have an army, or a fleet, on its way.
 **AI: Directed.** `grand_plan::raise_carcosa` builds it as soon as it can, in the most productive city, at peace.
 
 ### Elegy of the Sheaim (`PROJECT_ELEGY_OF_THE_SHEAIM`)
-*Sheaim ritual, repeatable · 600 hammers · Way of the Wicked · +5 to the Armageddon counter*
+*Sheaim ritual, repeatable · 600 hammers · Way of the Wicked · a failing seal breaks sooner*
 
-**What it does.** Raises the Armageddon counter by 5, each time it is built. Not once Armageddon has
-begun, nor in a game without the counter: nothing moves it then.
+**What it does.** The failing seal closest to breaking breaks 10 turns sooner (6 at Quick), at the end of the
+turn at the soonest. Not with no seal failing, nor for the last one, nor once the Armageddon counter has
+reached 100.
 
-**Playing it well.** The Sheaim gain from a high counter (their Planar Gates call more creatures, and
-the counter's events hurt others), so they build it repeatedly in a spare city, watching the
-thresholds' disasters.
+**Playing it well.** Time it for a seal the restorers are about to reach: they lose 10 of its 30 turns. A
+seal it breaks pays nobody the reward of a unit that breaks one, so where a unit of yours can do it, send that.
 
-**AI: Directed.** `civs/sheaim.rs` builds it once a game in the most productive city, at peace,
-in no danger of falling and within 30 turns (`own::first_ritual`); `ai_weight` 0 keeps it from
-`production::best_project`.
+**AI: Directed.** `civs/sheaim.rs` builds it in the most productive city, at peace, in no danger of falling
+and within 30 turns, at most one for each seal that has started to fail, when it will be done in time and no
+unit of its own stands at the seal (`own::seal_ritual`); `ai_weight` 0 keeps it from `production::best_project`.
 
 ### Genesis (`PROJECT_GENESIS`)
 *Ritual, one per game · 1250 hammers (double speed with Nature mana) · Commune with Nature · not for the Illians*
@@ -2577,16 +2555,16 @@ build it when the enemy's army is mostly demons and undead, and yours is not.
 logic builds it.
 
 ### Hallowing of the Elohim (`PROJECT_HALLOWING_OF_THE_ELOHIM`)
-*Elohim ritual, repeatable · 600 hammers · Way of the Wise · -5 to the Armageddon counter*
+*Elohim ritual, repeatable · 600 hammers · Way of the Wise · a failing seal breaks later*
 
-**What it does.** Lowers the Armageddon counter by 5 each time (it needs a counter of at least 1, and
-cannot be built once Armageddon has begun, when nothing moves the counter).
+**What it does.** The failing seal closest to breaking breaks 10 turns later (6 at Quick), never with more
+turns left than the 30 a seal starts with. Not with no seal failing, nor for the last one, nor once the
+Armageddon counter has reached 100.
 
-**Playing it well.** The Elohim's way to hold back the Armageddon: keep a spare city on it when the
-counter approaches a threshold you want to avoid.
+**Playing it well.** Start it when a seal starts to fail, so that it is done with the seal's turns
+running out and your unit still on the way.
 
-**AI: Directed.** `civs/elohim.rs` builds it once a game, as the Sheaim their Elegy
-(`own::first_ritual`).
+**AI: Directed.** `civs/elohim.rs` builds it as the Sheaim their Elegy (`own::seal_ritual`).
 
 ### Nature's Revolt (`PROJECT_NATURES_REVOLT`)
 *Ritual, one per game · 1000 hammers (double speed with Nature mana) · Animal Handling*
@@ -2617,7 +2595,7 @@ building left with a positive value. The giants serve in the army as siege units
 (`units::beasts_off_animal_ai`).
 
 ### Purge the Unfaithful (`PROJECT_PURGE_THE_UNFAITHFUL`)
-*Ritual, one per game · 350 hammers · Priesthood, a state religion · +3 to the Armageddon counter*
+*Ritual, one per game · 350 hammers · Priesthood, a state religion*
 
 **What it does.** Removes every religion but the state religion (holy cities excepted) and their
 buildings from the builder's cities; each city falls into disorder for a turn per religion

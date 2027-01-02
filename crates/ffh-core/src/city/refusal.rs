@@ -335,9 +335,11 @@ pub enum PyCreateRefusal {
     Vassal,
     /// The Raising of Carcosa with too few corrupted seals in the world.
     CorruptedSeals { have: usize, need: usize },
-    /// The Elegy or the Hallowing, whose only effect is the Armageddon counter, once Armageddon
-    /// has begun: nothing moves the counter then.
-    CounterFixed,
+    /// The Elegy or the Hallowing (`ProjectInfo::seal_turns`) once the counter has reached 100: a ritual
+    /// never holds back the end.
+    CounterAtLimit,
+    /// The same with no seal failing.
+    NoFailingSeal,
 }
 
 /// Why a city cannot create a project: [`crate::game::Game::city_create_refusal`] (C++

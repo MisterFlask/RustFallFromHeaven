@@ -444,8 +444,6 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         free_xp_from_combat,
         gold_from_combat,
         min_level,
-        modify_global_counter,
-        modify_global_counter_on_combat,
         resist_magic,
         spell_caster_xp,
         work_rate_modify,
@@ -763,8 +761,6 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
     for (n, key) in [
         (*free_xp_from_combat, "TXT_KEY_PROMOTION_FREE_XP_FROM_COMBAT"),
         (*gold_from_combat, "TXT_KEY_UNIT_GOLD_FROM_COMBAT"),
-        (*modify_global_counter, "TXT_KEY_MESSAGE_MODIFY_GLOBAL_COUNTER"),
-        (*modify_global_counter_on_combat, "TXT_KEY_MESSAGE_MODIFY_GLOBAL_COUNTER_ON_COMBAT"),
     ] {
         if n != 0 {
             line(b, d, key, &[Arg::N(n)]);

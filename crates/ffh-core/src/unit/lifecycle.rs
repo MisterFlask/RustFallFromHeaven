@@ -180,7 +180,6 @@ impl Game {
             self.unit_change_free_promotion_pick(u, info.free_promotion_pick);
             self.unit_set_promotion_ready(u, true);
         }
-        self.change_global_counter(info.modify_global_counter);
         self.units[u].religion = info.religion_type;
         for bonus in d.bonuses.keys() {
             self.unit_change_bonus_affinity(u, bonus, info.bonus_affinity[bonus]);
@@ -683,10 +682,8 @@ impl Game {
         if self.telemetry.on() && !quiet {
             self.tel_unit_died(u);
         }
-        self.change_global_counter(-info.modify_global_counter);
         for promotion in d.promotions.keys() {
             if self.units[u].has_promotion[promotion] {
-                self.change_global_counter(-d.promotions[promotion].modify_global_counter);
                 if d.promotions[promotion].equipment {
                     for equipment_unit in d.units.keys() {
                         if d.units[equipment_unit].equipment_promotion == Some(promotion) {

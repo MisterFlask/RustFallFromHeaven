@@ -211,11 +211,17 @@ fn a_great_prophet_makes_the_altars_stages_and_the_final_altar_is_built() {
     assert_eq!(victory::guard(&g, capital), 2);
 }
 
+/// The doom clock enters its last third, when culture bids are made.
+fn last_third(g: &mut Game) {
+    g.global_counter = (g.global_counter_limit * 2 + 2) / 3;
+}
+
 #[test]
 fn the_most_cultured_city_is_bid_for_until_the_counter_reaches_100() {
     let mut g = game();
     let d = g.d;
     let floor = g.culture_threshold(d.t::<CultureLevelType>(ffh_core::armageddon::CULTURE_LIFEBOAT_LEVEL));
+    last_third(&mut g);
     // Nobody is near Influential.
     for p in [BANNOR, ELVES, SHEAIM] {
         assert_eq!(victory::culture_bid(&g, p), None, "{p:?}");
@@ -228,7 +234,7 @@ fn the_most_cultured_city_is_bid_for_until_the_counter_reaches_100() {
     assert_eq!(victory::plan_ours(&g, ELVES).goal(), Some(Goal::Culture));
     assert_eq!(victory::culture_slider(&g, ELVES), 0);
     assert!(!victory::culture_city(&g, capital), "nothing to build for it");
-    assert_eq!(victory::guard(&g, capital), if victory::turns_to_100_likely(&g) <= victory::threat_horizon(&g) + 30 { 2 } else { 0 });
+    assert_eq!(victory::guard(&g, capital), if victory::turns_to_100(&g) <= victory::threat_horizon(&g) + 30 { 2 } else { 0 });
     assert_eq!(victory::culture_bid(&g, BANNOR), None, "the Bannor cannot catch up");
 
     // A little short of it at today's rate: production turned to culture and the culture slider
@@ -285,6 +291,7 @@ fn the_most_cultured_city_is_bid_for_until_the_counter_reaches_100() {
 #[test]
 fn a_culture_bid_under_way_is_kept() {
     let mut g = game();
+    last_third(&mut g);
     let capital = g.player_get_capital_city(ELVES).unwrap();
     let floor = g.culture_threshold(g.d.t::<CultureLevelType>(ffh_core::armageddon::CULTURE_LIFEBOAT_LEVEL));
     give_techs(&mut g, ELVES, &["TECH_DRAMA"]);
@@ -304,6 +311,7 @@ fn a_culture_bid_under_way_is_kept() {
 #[test]
 fn two_players_do_not_take_turns_at_the_culture_bid() {
     let mut g = game();
+    last_third(&mut g);
     for (p, commerce) in [(ELVES, 60), (BANNOR, 100)] {
         give_techs(&mut g, p, &["TECH_DRAMA"]);
         let c = g.player_get_capital_city(p).unwrap();
@@ -316,38 +324,12 @@ fn two_players_do_not_take_turns_at_the_culture_bid() {
     assert_eq!(bids(&g), down, "its slider up");
 }
 
-/// A culture bid is due when we count on the counter reaching 100, not at the end of the doom clock;
-/// a Tower under way that stands a little later keeps the plan.
-#[test]
-fn a_culture_bid_does_not_take_the_plan_from_a_tower() {
-    let mut g = game();
-    let capital = g.player_get_capital_city(BANNOR).unwrap();
-    give_techs(&mut g, BANNOR, &TOWER_TECHS);
-    for name in ["BUILDING_TOWER_OF_DIVINATION", "BUILDING_TOWER_OF_THE_ELEMENTS"] {
-        let b = building(&g, name);
-        g.city_set_num_real_building(capital, b, 1);
-    }
-    g.players[BANNOR].grand_plan.route = Route::BuildLifeboat;
-    g.global_counter = g.global_counter_limit / 2;
-    let (likely, clock) = (victory::turns_to_100_likely(&g), victory::turns_to_100(&g));
-    let found = (1..=400).rev().any(|hammers| {
-        let now = g.city_yield_rate(capital, YieldType::YIELD_PRODUCTION);
-        g.city_change_base_yield_rate(capital, YieldType::YIELD_PRODUCTION, hammers - now);
-        victory::tower_eta(&g, BANNOR).is_some_and(|eta| eta > likely && eta < clock && eta <= victory::prep_turns(&g) - 5)
-    });
-    assert!(found, "no production gives a Tower between {likely} and {clock} turns away");
-    let floor = g.culture_threshold(g.d.t::<CultureLevelType>(ffh_core::armageddon::CULTURE_LIFEBOAT_LEVEL));
-    g.city_set_culture(capital, BANNOR, floor, true, true);
-    let bid = victory::prep_races(&g, BANNOR).into_iter().find(|r| r.goal == Goal::Culture).expect("a culture bid");
-    assert_eq!(bid.eta, likely);
-    assert_eq!(victory::plan_ours(&g, BANNOR).goal(), Some(Goal::Tower));
-}
-
 /// A Great Bard goes to the culture bid's city, but one on an island with no way there is left to
 /// his other uses (`units::great_person`).
 #[test]
 fn a_bard_without_a_way_to_the_bids_city_is_left_to_other_uses() {
     let mut g = game();
+    last_third(&mut g);
     let d = g.d;
     let capital = g.player_get_capital_city(ELVES).unwrap();
     let floor = g.culture_threshold(d.t::<CultureLevelType>(ffh_core::armageddon::CULTURE_LIFEBOAT_LEVEL));

@@ -10,7 +10,7 @@ formula stays available as the *legacy score* for tools.
 
 What a game's end reads from it has narrowed since it was designed. With Armageddon, which every
 game has unless its option is off, the lifeboats decide the end, not the score. The score decides
-only the turn limit of a game without Armageddon, and there only when the Elohim are not in the game
+only the turn limit of a game without Armageddon
 (docs/ARMAGEDDON_ENDING.md). The cultural victory was removed on 2026-12-14. The measurements below
 are of games at Normal speed that had the cultural victory and ran to a 690-turn limit.
 
@@ -128,7 +128,7 @@ unit changes.
 
 | Consumer | Behaviour with v2 |
 |---|---|
-| Time victory (`armageddon_test_victory`, `turn_limit_winners`) | at the turn limit without Armageddon: the Elohim win if they are in the game and not a vassal, and with them the other team with the largest share of the world's people, land and knowledge; tied teams win together. As measured, with a tie as no winner and no Elohim rule, it differs from FFH2's winner in 10 of the 26 time games of the dataset; the closest final margin was 3 bp, no exact ties. |
+| Time victory (`armageddon_test_victory`, `turn_limit_winners`) | at the turn limit without Armageddon: the team with the largest share of the world's people, land and knowledge; tied teams win together. As measured, with a tie as no winner, it differs from FFH2's winner in 10 of the 26 time games of the dataset; the closest final margin was 3 bp, no exact ties. |
 | Score victory (`target_score`) | the target is in bp: 5000 = half the world; 0 = off. No victory in `data/json/victories.jsonc` uses it now, so a target ends no game. |
 | ffh-stress `victory` matrix (`target_score: 150`) | set, and without effect for the same reason. |
 | Ranks (`update_score`; ties to the higher index) | unchanged, computed from `world_scores()`. |

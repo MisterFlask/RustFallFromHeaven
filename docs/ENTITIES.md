@@ -479,5 +479,5 @@ Birthright Regained by their effect, the others their `ai_weight`), within 40 tu
 dedicated logic (Samhain, The Deepening, the Ascension, Stir from Slumber, Bane Divine, Glory Everlasting, Purge the
 Unfaithful). The Illians build their rituals, from Samhain to Ascension, in their two most
 productive cities (`civs/illians.rs`), a Tolerant leader The White Hand and Stir from Slumber in a
-captured Illian city (`captured_ritual` there), and the Sheaim and Elohim their Elegy and Hallowing once a
-game (`civs::own::first_ritual`). The Pact of the Nilhorn is ordered as army units at peace (`nilhorn_pact`).
+captured Illian city (`captured_ritual` there), and the Sheaim and Elohim their Elegy and Hallowing when a
+seal fails (`civs::own::seal_ritual`). The Pact of the Nilhorn is ordered as army units at peace (`nilhorn_pact`).

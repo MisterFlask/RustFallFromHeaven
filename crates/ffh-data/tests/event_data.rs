@@ -280,7 +280,6 @@ fn event_misc_effects() {
     let d = data();
     let e = event("EVENT_ANGELIC_PROCESSION_2");
     assert_eq!(e.plot_extra_yield, [0, 0, 1]);
-    assert_eq!(e.global_counter, -2);
     assert_eq!(e.prereq_civilization, Some(d.t::<CivilizationType>("CIVILIZATION_ELOHIM")));
 
     let e = event("EVENT_INSPIRED_MISSION_1");

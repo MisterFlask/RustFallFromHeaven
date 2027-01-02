@@ -116,8 +116,6 @@ pub struct ReligionInfo {
     /// This game's: half the guards of a foreign city that has it desert when a follower attacks
     /// the city (ffh-core/src/council.rs).
     pub betrayal: bool,
-    pub global_counter_found: i32,
-    pub global_counter_spread: i32,
     pub alignment: Option<AlignmentType>,
     pub alignment_best: Option<AlignmentType>,
     pub alignment_worst: Option<AlignmentType>,
@@ -149,8 +147,6 @@ pub fn read_religion(rd: &Rd) -> ReligionInfo {
         update_sight: rd.bool("update_sight"),
         deniable_raids: rd.bool("deniable_raids"),
         betrayal: rd.bool("betrayal"),
-        global_counter_found: rd.int("global_counter_found"),
-        global_counter_spread: rd.int("global_counter_spread"),
         alignment: rd.rf("alignment"),
         alignment_best: rd.rf("alignment_best"),
         alignment_worst: rd.rf("alignment_worst"),
@@ -715,7 +711,9 @@ pub struct ProjectInfo {
     pub allows_nukes: bool,
     // FfH
     pub ai_weight: i32,
-    pub modify_global_counter: i32,
+    /// Completing it makes the failing seal closest to breaking break this many turns later (below 0:
+    /// sooner), at Normal speed (`Game::doom_move_seal`; not in FFH2).
+    pub seal_turns: i32,
     pub prereq_civilization: Option<CivilizationType>,
     pub prereq_global_counter: i32,
     // arrays
@@ -774,7 +772,7 @@ pub fn read_project(rd: &Rd) -> ProjectInfo {
         victory_delay_percent: rd.int("victory_delay_percent"),
         success_rate: rd.int("success_rate"),
         ai_weight: rd.int("ai_weight"),
-        modify_global_counter: rd.int("modify_global_counter"),
+        seal_turns: rd.int("seal_turns"),
         prereq_civilization: rd.rf("prereq_civilization"),
         prereq_global_counter: rd.int("prereq_global_counter"),
         // readPass2 in C++ (references other projects)

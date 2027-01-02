@@ -91,8 +91,8 @@ const SITE_LANDMASS: i32 = 20;
 
 /// The doom clock (not in FFH2; the owner's decision, 2026-11-21): the turns, at Normal speed,
 /// in which the clock alone takes the counter from 0 to 100 (scaled by the game speed's
-/// `victory_delay_percent`). Events add to it and subtract from it as in FFH2. It was 300 until
-/// 2026-12-22, when the owner halved the clock's rate.
+/// `victory_delay_percent`). It was 300 until 2026-12-22, when the owner
+/// halved the clock's rate; since 2027-01-02 nothing else moves the counter.
 pub const CLOCK_TURNS: i32 = 600;
 
 /// How far an event has come.
@@ -226,6 +226,15 @@ impl Game {
         self.change_global_counter(add);
     }
 
+    /// The turns until the clock brings the counter to `percent` (0 once it is there).
+    pub fn doom_turns_until(&self, percent: i32) -> i32 {
+        let limit = self.global_counter_limit.max(1) as i64;
+        let rate = if self.is_option(GameOptionType::GAMEOPTION_DOUBLE_GLOBAL_COUNTER) { 2 } else { 1 };
+        let missing = (limit * percent as i64 - self.global_counter as i64 * 100).max(0);
+        let whole = limit * 100 * rate;
+        ((missing * self.doom_clock_turns() as i64 + whole - 1) / whole) as i32
+    }
+
     /// The clock's calculation for the counter's tooltip: its change a turn, worked out. Empty
     /// with GAMEOPTION_NO_GLOBAL_COUNTER, and once the counter has reached 100.
     pub fn doom_clock_calc(&self) -> Vec<String> {
@@ -252,6 +261,36 @@ impl Game {
     /// The turns an event runs at this game's speed ([`EVENT_TURNS`] at Normal).
     pub fn doom_event_turns(&self) -> i32 {
         (EVENT_TURNS * self.d.game_speeds[self.game_speed_type()].victory_delay_percent / 100).max(1)
+    }
+
+    /// The failing seal closest to breaking, the last seal aside: the one the Elegy of the Sheaim and the
+    /// Hallowing of the Elohim move.
+    pub fn doom_next_to_break(&self) -> Option<usize> {
+        let failing = |i: &usize| self.doom.slots[*i].ordinary() && self.doom.slots[*i].running();
+        (0..self.doom.slots.len()).filter(failing).filter_map(|i| Some((self.doom.slots[i].ends?, i))).min().map(|(_, i)| i)
+    }
+
+    /// The turns `project` moves a failing seal by, at this game's speed (`ProjectInfo::seal_turns`).
+    pub fn project_seal_turns(&self, project: ProjectType) -> i32 {
+        self.d.projects[project].seal_turns * self.d.game_speeds[self.game_speed_type()].victory_delay_percent / 100
+    }
+
+    /// `project` is complete: if it moves a failing seal, the one closest to breaking breaks sooner
+    /// (this turn at the soonest) or later, never with more turns left than a seal starts with.
+    pub(crate) fn doom_move_seal(&mut self, project: ProjectType) {
+        let change = self.project_seal_turns(project);
+        if change == 0 || self.armageddon.reached {
+            return;
+        }
+        let Some(i) = self.doom_next_to_break() else { return };
+        let turn = self.game_turn();
+        let Some(ends) = self.doom.slots[i].ends else { return };
+        self.doom.slots[i].ends = Some((ends + change).clamp(turn, (turn + self.doom_event_turns() - 1).max(ends)));
+        let (name, seal) = (self.d.text.name(&self.d.projects[project].base.description).to_string(), self.doom_seal_name(i));
+        let left = self.doom_turns_left(i).unwrap_or(0);
+        let xy = self.doom.slots[i].site.map(|q| self.map.xy(q));
+        let turns = if left == 1 { "1 turn".to_string() } else { format!("{left} turns") };
+        self.log.msg_doom(turn, xy, DoomNews::Act, || format!("{name}: {seal} now breaks in {turns}."));
     }
 
     // ------------------------------------------------------------------ the deal

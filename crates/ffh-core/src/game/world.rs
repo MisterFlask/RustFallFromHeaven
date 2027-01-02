@@ -240,25 +240,14 @@ impl Game {
         self.holy_city[religion].filter(|&c| self.cities.contains(c))
     }
 
-    /// C++ `CvGame::setHolyCity(eIndex, pNewValue, bAnnounce)`: FfH also changes the
-    /// Armageddon counter by the religion's `iGlobalCounterFound`; moves the holy city
-    /// influence and religion commerce; announcement messages.
+    /// C++ `CvGame::setHolyCity(eIndex, pNewValue, bAnnounce)`: moves the holy city influence
+    /// and religion commerce; announcement messages.
     pub fn set_holy_city(&mut self, religion: ReligionType, new_value: Option<CityId>, announce: bool) {
         let d = self.d;
         let old_value = self.get_holy_city(religion);
 
         if old_value != new_value {
             self.holy_city[religion] = new_value;
-
-            if new_value.is_some() {
-                // FfH: Added by Kael 08/13/2007
-                self.change_global_counter(d.religions[religion].global_counter_found);
-            } else {
-                // FfH: Added by Kael 08/13/2007
-                self.change_global_counter(-d.religions[religion].global_counter_found);
-            }
-            // C++ quirk: moving a holy city from one city to another raises the counter again
-            // (only the change to "no holy city" lowers it).
 
             let influence = d.defines.holy_city_influence;
 

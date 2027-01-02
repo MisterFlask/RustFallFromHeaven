@@ -231,7 +231,6 @@ because: read: player_ai_found_value in ffh-core/src/found_value.rs
 ImprovementBonusInfo.yield_change
 
 because: read: player_apply_event in ffh-core/src/player/events.rs
-EventInfo.global_counter
 EventInfo.world_news
 
 because: read: player_calculate_inflation_rate in ffh-core/src/player/economy.rs

@@ -1165,13 +1165,12 @@ fn apply_explore_lair_portal1(g: &mut Game, _event: EventType, data: &EventTrigg
     }
 }
 
-/// `doFlareEntropyNode(argsList)`: +100 plot counter around the node, +2 Armageddon counter.
+/// `doFlareEntropyNode(argsList)`: +100 plot counter around the node.
 fn do_flare_entropy_node(g: &mut Game, data: &EventTriggeredData, _p: PlayerId) {
     // UI: EFFECT_SPELL1, AS3D_SPELL_DEFILE.
     for plot in square(g, data.plot_x, data.plot_y, 1).into_iter().flatten() {
         g.plot_change_plot_counter(plot, 100);
     }
-    g.change_global_counter(2);
 }
 
 /// `doFlareFireNode(argsList)`: forests and jungles around the node catch fire.
@@ -1189,13 +1188,12 @@ fn do_flare_fire_node(g: &mut Game, data: &EventTriggeredData, _p: PlayerId) {
     }
 }
 
-/// `doFlareLifeNode(argsList)`: -100 plot counter in a 5x5 square, -2 Armageddon counter.
+/// `doFlareLifeNode(argsList)`: -100 plot counter in a 5x5 square.
 fn do_flare_life_node(g: &mut Game, data: &EventTriggeredData, _p: PlayerId) {
     // UI: EFFECT_SPELL1, AS3D_SPELL_SANCTIFY.
     for plot in square(g, data.plot_x, data.plot_y, 2).into_iter().flatten() {
         g.plot_change_plot_counter(plot, -100);
     }
-    g.change_global_counter(-2);
 }
 
 /// `doFlareNatureNode(argsList)`: new forest on bare land around the node.
@@ -1979,10 +1977,8 @@ fn apply_shrine_camulos2(g: &mut Game, _event: EventType, data: &EventTriggeredD
     }
 }
 
-/// `doSignAeron(argsList)`.
-fn do_sign_aeron(g: &mut Game, _data: &EventTriggeredData, _p: PlayerId) {
-    g.change_global_counter(3);
-}
+/// `doSignAeron(argsList)`: +3 to the Armageddon counter in FFH2; nothing here.
+fn do_sign_aeron(_g: &mut Game, _data: &EventTriggeredData, _p: PlayerId) {}
 
 /// `doSignBhall(argsList)`: the player's land temporarily warms up one step.
 fn do_sign_bhall(g: &mut Game, data: &EventTriggeredData, _p: PlayerId) {
@@ -2024,10 +2020,8 @@ fn do_sign_mulcarn(g: &mut Game, data: &EventTriggeredData, _p: PlayerId) {
     sign_terrain(g, data, "SignMulcarn", &[(tundra, snow), (grass, tundra), (plains, tundra), (desert, plains)]);
 }
 
-/// `doSignSirona(argsList)`.
-fn do_sign_sirona(g: &mut Game, _data: &EventTriggeredData, _p: PlayerId) {
-    g.change_global_counter(-3);
-}
+/// `doSignSirona(argsList)`: -3 to the Armageddon counter in FFH2; nothing here.
+fn do_sign_sirona(_g: &mut Game, _data: &EventTriggeredData, _p: PlayerId) {}
 
 /// `doSignSucellus(argsList)`: the player's units are cured of disease and heal half their damage.
 fn do_sign_sucellus(g: &mut Game, data: &EventTriggeredData, _p: PlayerId) {
@@ -3411,25 +3405,22 @@ mod tests {
     }
 
     #[test]
-    fn flares_change_plot_and_global_counters() {
+    fn flares_change_plot_counters() {
         let mut g = game(&[("CIVILIZATION_BANNOR", "LEADER_SABATHIEL")]);
         with_map(&mut g, 6, 6);
-        g.global_counter_limit = 100;
         let p = PlayerId(0);
         let mut ev = data(p);
         ev.plot_x = 0;
         ev.plot_y = 0;
         do_flare_entropy_node(&mut g, &ev, p);
-        assert_eq!(g.global_counter, 2);
         // 3x3 around (0, 0): x wraps to 5, y = -1 is off the map.
         for (x, y) in [(5, 0), (5, 1), (0, 0), (0, 1), (1, 0), (1, 1)] {
             assert_eq!(g.map.plots[g.map.plot_xy(x, y).unwrap()].plot_counter, 100, "({x}, {y})");
         }
         assert_eq!(g.map.plots[g.map.plot_xy(2, 0).unwrap()].plot_counter, 0);
         assert_eq!(g.map.plots[g.map.plot_xy(0, 2).unwrap()].plot_counter, 0);
-        // Life node: 5x5 back down to 0 (clamped), -2 on the Armageddon counter.
+        // Life node: 5x5 back down to 0 (clamped).
         do_flare_life_node(&mut g, &ev, p);
-        assert_eq!(g.global_counter, 0);
         assert!(g.map.plots.iter().all(|plot| plot.plot_counter == 0));
     }
 

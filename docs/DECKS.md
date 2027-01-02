@@ -189,7 +189,7 @@ exists. **(new)** marks a lever the engine does not have yet.
 - Betrayal chance; hidden nationality; visibility change; held (cannot move); not alive; race;
   per-turn script (`py_per_turn`).
 - Movement: double moves on terrain or feature, river, hills, enemy routes; blitz; boarding.
-- Moves the global counter (`modify_global_counter`, also per fight).
+- Moves the global counter (`modify_global_counter`).
 
 ### 1.3 Spells
 
@@ -225,7 +225,7 @@ exists. **(new)** marks a lever the engine does not have yet.
 - Trade routes and trade route modifier; maintenance; war weariness; food kept; city radius
   (`plot_radius`).
 - Religion: holy city, religion change, state religion commerce, global religion commerce.
-- Moves the global counter (`modify_global_counter`); team share; never captured; conquest
+- Team share; never captured; conquest
   probability; equipment storage; requires a caster; unhappy production.
 - **Building tiers**: removed 2026-12-10 (every city had been Standard since the city perks of
   2026-11-15, docs/SPECIALTIES.md); the tier-reroll ideas below are moot.
@@ -2342,7 +2342,7 @@ docs/CARDS.md section 5.
 - *Breath of Tali* (I): the Windcaller's Tailwind, +2 speed in round 1; +1 move on flat land.
 - *Lantern of Lugus* [good] (I): a holy shooter with Glare (-15 enemy accuracy); sees
   invisible.
-- *Agares's Well* [evil] (I): a mana resource of your choice; +3 counter.
+- *Agares's Well* [evil] (I): a mana resource of your choice.
 - *Relic Cult* (I): a dead hero's relic Sanctifies the city that holds it.
 - *Ancestor Worship* (I, civic): cities you founded calm with age; captured cities are
   restless.

@@ -138,7 +138,6 @@ const PROD: &[(&str, u8)] = &[
     ("BUILDINGCLASS_HALL_OF_KINGS", 1),
     ("BUILDINGCLASS_GREAT_LIBRARY", 1),
     ("BUILDINGCLASS_GREAT_LIGHTHOUSE", 1),
-    ("BUILDINGCLASS_PROPHECY_OF_RAGNAROK", 1),
     ("BUILDINGCLASS_TEMPLE_OF_TEMPORENCE", 1),
     ("BUILDINGCLASS_HEROIC_EPIC", 1),
     ("BUILDINGCLASS_NATIONAL_EPIC", 1),
@@ -1427,9 +1426,6 @@ impl Cai {
                     if uccpm(disciple) == 0 {
                         add!(disciple, 3000);
                     }
-                    if religion == "RELIGION_THE_ASHEN_VEIL" {
-                        set!("BUILDINGCLASS_PROPHECY_OF_RAGNAROK", 2000);
-                    }
                 }
             }
 
@@ -1901,7 +1897,6 @@ impl Cai {
                 set!("BUILDINGCLASS_CATACOMB_LIBRALUS", 3000);
             }
             add!("BUILDING_PLANAR_GATE", -400 * 30 * prod_diff);
-            set!("BUILDINGCLASS_PROPHECY_OF_RAGNAROK", 2000);
             if conquest {
                 if conquest_city(min_city_size - 6) {
                     let cq = Conquest::new(g, p, area, reli);

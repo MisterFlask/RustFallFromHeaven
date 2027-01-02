@@ -379,7 +379,7 @@ impl Game {
     }
 
     /// `improvementDestroyed` -> `onImprovementDestroyed`: the Ring of Carcer's minimum level is
-    /// lifted; a destroyed Necrototem lowers the Armageddon counter by 2.
+    /// lifted.
     pub fn ev_improvement_destroyed(&mut self, improvement: ImprovementType, _player: Option<PlayerId>, x: i32, y: i32) {
         let d = self.d;
         if d.improvements[improvement].unique {
@@ -389,10 +389,6 @@ impl Game {
                     self.map.plots[plot].min_level = -1;
                 }
             }
-        }
-
-        if improvement == d.t::<ImprovementType>("IMPROVEMENT_NECROTOTEM") {
-            self.change_global_counter(-2);
         }
 
         // Scenario: sf.onImprovementDestroyed(..).
@@ -1329,24 +1325,15 @@ impl Game {
         crate::ffh::world_ritual_spells::check(self, None);
     }
 
-    /// `setPlayerAlive` -> `onSetPlayerAlive`: a dying good player raises the Armageddon counter
-    /// by 5, a dying evil player lowers it by 5 (from game year 5 on).
-    pub fn ev_set_player_alive(&mut self, p: PlayerId, alive: bool) {
-        let d = self.d;
+    /// `setPlayerAlive` -> `onSetPlayerAlive`. (FFH2's moved the Armageddon counter by the dead
+    /// player's alignment.)
+    pub fn ev_set_player_alive(&mut self, _p: PlayerId, alive: bool) {
         // Not in Python: a world ritual aimed at a dead rival ends (The Tithe).
         if !alive {
             crate::ffh::world_ritual_spells::check(self, None);
         }
         // `CvUtil.pyPrint` of the new alive status (logging).
-        if !alive && self.game_turn_year() >= 5 {
-            if self.players[p].alignment == Some(d.t::<AlignmentType>("ALIGNMENT_GOOD")) {
-                self.change_global_counter(5);
-            }
-            if self.players[p].alignment == Some(d.t::<AlignmentType>("ALIGNMENT_EVIL")) {
-                self.change_global_counter(-5);
-            }
-            // Scenario: sf.playerDefeated(pPlayer); otherwise the leader's defeat popup (UI).
-        }
+        // Scenario: sf.playerDefeated(pPlayer); otherwise the leader's defeat popup (UI).
     }
 
     /// `playerChangeStateReligion` -> `onPlayerChangeStateReligion`: does nothing.
@@ -2350,45 +2337,6 @@ mod tests {
         assert_eq!(g.players[human].ai_memory_count[ai][positive], 5);
     }
 
-    #[test]
-    fn coming_alive_leaves_the_armageddon_counter_alone() {
-        let mut g = game(2);
-        let d = g.d;
-        let p = PlayerId(0);
-        g.global_counter = 20;
-        g.global_counter_limit = 100;
-        g.players[p].alignment = Some(d.t::<AlignmentType>("ALIGNMENT_GOOD"));
-        g.ev_set_player_alive(p, true);
-        assert_eq!(g.global_counter, 20);
-    }
-
-    #[test]
-    fn dying_players_move_the_armageddon_counter_by_alignment() {
-        let mut g = game(2);
-        let d = g.d;
-        let p = PlayerId(0);
-        g.global_counter = 20;
-        g.global_counter_limit = 100;
-
-        // Before game year 5 nothing happens.
-        g.start_year = -100;
-        assert!(g.game_turn_year() < 5);
-        g.players[p].alignment = Some(d.t::<AlignmentType>("ALIGNMENT_GOOD"));
-        g.ev_set_player_alive(p, false);
-        assert_eq!(g.global_counter, 20);
-
-        g.start_year = 100;
-        assert!(g.game_turn_year() >= 5);
-        g.ev_set_player_alive(p, false);
-        assert_eq!(g.global_counter, 25);
-        g.players[p].alignment = Some(d.t::<AlignmentType>("ALIGNMENT_EVIL"));
-        g.ev_set_player_alive(p, false);
-        assert_eq!(g.global_counter, 20);
-        g.players[p].alignment = Some(d.t::<AlignmentType>("ALIGNMENT_NEUTRAL"));
-        g.ev_set_player_alive(p, false);
-        assert_eq!(g.global_counter, 20);
-    }
-
     /// Purge the Unfaithful adds its disorder to a conquered city's: it never ends an occupation
     /// early (the entity audit, F1692).
     #[test]
@@ -2512,18 +2460,6 @@ mod tests {
         complete_in_its_turn(&mut g, c, OrderType::ORDER_TRAIN, beast.i());
         assert!(g.units.iter().any(|(_, u)| u.unit_type == beast), "trained");
         assert_eq!(g.cities[c].occupation_timer, 4);
-    }
-
-    #[test]
-    fn destroyed_necrototem_lowers_the_armageddon_counter() {
-        let mut g = game(2);
-        let d = g.d;
-        g.global_counter = 10;
-        g.global_counter_limit = 100;
-        g.ev_improvement_destroyed(d.t::<ImprovementType>("IMPROVEMENT_NECROTOTEM"), None, 0, 0);
-        assert_eq!(g.global_counter, 8);
-        g.ev_improvement_destroyed(d.t::<ImprovementType>("IMPROVEMENT_FARM"), None, 0, 0);
-        assert_eq!(g.global_counter, 8);
     }
 
     #[test]

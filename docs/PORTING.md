@@ -112,6 +112,21 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
+- **Only the doom clock moves the Armageddon counter** (the owner's decision, 2027-01-02; save format 139; the sizes, the
+  measurements and the details are in docs/COUNTER_SOURCES.md). It reaches 100 at turn 600 at Normal and 402 at Quick, where AI
+  games reached it at 285 and 191.
+  - *Gone with no replacement:* the changes by founding and spreading the Ashen Veil and the Octopus Overlords, their shrines
+    and the Pillar of Chains, razed cities (`RAZE_COST_*`), the deaths of good and evil civilizations, eleven heroes and demons (Basium, the Beast of
+    Agares, Eidolon, Hyborem, Mardero, Meshabber, Rosier, Sariel, Sphener, Valin, Wrath), the Republic of Ash's arrival and the holy
+    cities it purges or razes, the War item's kills, Rob Graveyard, Sanctify, a destroyed Necrototem, Purge the Unfaithful, Agares's Well, the random
+    events (already in no game), the Tower of Mastery, the final Altar and Ascension (+20 each), and Corlindale's Peace.
+    Everything else these do is as it was.
+  - *The Prophecy of Ragnarok* and its Prophecy Mark are gone.
+  - *The Elegy of the Sheaim* (+5 before) makes the failing seal closest to breaking break 10 turns sooner, and *the Hallowing of
+    the Elohim* (-5 before) 10 turns later (6 at Quick).
+  - *The Elohim* no longer win at a turn limit that comes before 100: the highest score does, alone (a default, not the owner's words).
+  - A saved game keeps the points already added. One with a Prophecy of Ragnarok loses it, but its city keeps the culture, the
+    Priest slot and the Great Prophet points it gave (a default).
 - **Corrupted seals and the Raising of Carcosa** (2027-01-02, the owner's design; docs/ARMAGEDDON_EVENTS.md,
   "Corruption", docs/ARMAGEDDON_ENDING.md, "The Raising of Carcosa"). A civilization with the Octopus Overlords as
   state religion that knows Message from the Deep corrupts the seals it breaks: what they let loose is
@@ -141,7 +156,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   upgraded, changes hands or comes back from the dead is the same unit and draws no new mutations
   (`Game::unit_undo_birth_mutation`). No leader has it, and the Adaptive and Insane traits cannot pick it. That it comes
   on top of the other gains is a reading of the request.
-- **Prophesied Heroes** (the owner's design, 2027-01-02; save format 139; docs/ARMAGEDDON_EVENTS.md, "Prophesied
+- **Prophesied Heroes** (the owner's design, 2027-01-02; save format 140; docs/ARMAGEDDON_EVENTS.md, "Prophesied
   Heroes"). Who restores a seal with the Order as state religion gains this trait while it keeps the Order: +1
   happiness in all its cities for each seal it restored so (up to 8), Demon Slaying for all its combat units, and the
   most experienced unit of each squad that restored one becomes a Hero. It gets no research for a seal it breaks.
@@ -462,8 +477,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   saved before it keep the Potency they have, and no Adept is added to it.
 - **The Seven Pines' Peace no longer halves the Armageddon Counter** (2026-12-30, the owner's request): they
   are the last seal's site, and it still ends the wars.
-- **Corlindale's Peace lowers the Armageddon Counter by 10 points** of its 100 (2026-12-31, the owner's
-  request), not by half: at 90 that undid most of the way to Armageddon.
+- **Corlindale's Peace no longer halves the Armageddon Counter** (by 10 points from 2026-12-31, not at all since
+  2027-01-02).
 - **The last seal takes 10 turns to restore or break** (6 on Quick; the others 3), and another unit of the
   player's on the site goes on when the one at work dies (2026-12-30, the owner's request for a showdown;
   docs/ARMAGEDDON_EVENTS.md).
@@ -820,11 +835,10 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   win by a lifeboat too until 2026-12-27; until 2026-12-08: when the last lifeboat was razed,
   at once); vassals never win; a game can end with no winner. Hyborem comes at 25
   (until 2026-12-24: at 75, if the first Infernal Pact had not brought him), once. The Tower
-  and the final Altar each add 20 to the counter when built.
+  and the final Altar each added 20 to the counter when built until 2027-01-02.
   The Infernals, the Sheaim and the Contract's civilization can raze their own cities. The turn
   limit is the doom clock plus the timer (700 turns at Normal, 469 Quick; FFH2: 690 and 480),
-  and at it the Elohim win if in the game, and the highest score among the others with them (until
-  2026-12-23 only without the Elohim). The AI plays the ending
+  and at it the highest score wins (until 2027-01-02 the Elohim too, if in the game). The AI plays the ending
   since 2026-12-07 (`ffh-ai` `ending.rs`; docs/AI.md, "The Armageddon ending").
 - **Armageddon can be averted** (docs/ARMAGEDDON_EVENTS.md; the owner's design, built 2026-12-29).
   FFH2's Armageddon events struck and were over. Here each of the eight events (20 to 90) runs for 30
@@ -2554,8 +2568,8 @@ now means read-only, so a read can never change a later result or the save bytes
 **Add and remove are symmetric** (2026-10-28; `crates/ffh-core/tests/add_remove.rs` adds and
 removes every promotion and building and compares the saves)
 
-- **A building's Armageddon-counter and magic-resistance effects are undone when it goes**
-  (`iModifyGlobalCounter`, `iGlobalResistModify`, `iGlobalResistEnemyModify`). C++ applied them
+- **A building's magic-resistance effects are undone when it goes** (and its Armageddon-counter ones, while
+  buildings had them: until 2027-01-02; `iModifyGlobalCounter`, `iGlobalResistModify`, `iGlobalResistEnemyModify`). C++ applied them
   again on removal, so a captured or destroyed wonder (Tower of Alteration, the counter wonders)
   doubled its effect instead of ending it.
 - **A radius building's city goes back to its own radius when the building goes** (3 for a full
@@ -2654,7 +2668,7 @@ Those the data does have no longer come up either ("No random events" above).
   `player_legacy_score` for tools; no rule reads it. The final/victory variants of
   `getScoreComponent` (Hall of Fame, replays: not ported) were removed. Save format 2.
   Player-visible effects:
-  - **The turn limit** (when the Elohim are not in the game: "The Armageddon ending" above) goes to
+  - **The turn limit** ("The Armageddon ending" above) goes to
     the team with the largest share of the world at max turns (a tie
     still means no winner). In the 26 time-victory games of the score dataset the winner changed
     in 10.
@@ -2927,8 +2941,8 @@ that no player chooses):
     conquered city's early.
   - *The Godslayer* lying on the map is visible, as every other item is, so whoever reaches it takes it. FFH2
     hid it from every enemy, and nobody could win it from The Blade Returns or a fallen bearer.
-  - *The Endless Winter* (2026-12-26; docs/ARMAGEDDON_ENDING.md, "Winning"): Ascension adds 20 to the
-    Armageddon counter and begins a victory of its own. If Auric Ascended is alive and his civilization
+  - *The Endless Winter* (2026-12-26; docs/ARMAGEDDON_ENDING.md, "Winning"): Ascension
+    begins a victory of its own. If Auric Ascended is alive and his civilization
     holds the city he ascended in 50 turns later (Normal; since 2026-12-29 a clock of its own, until then
     when Armageddon's timer ran out), it alone wins. In FFH2 he was only a
     unit. *The Draw* (war with every team, every city and unit halved, no diplomacy with enemies) is
@@ -2994,7 +3008,7 @@ that no player chooses):
 - **A crusade's Host is no civilization of its own** (2026-12-23): it is not in the list of world
   rituals, The Gilded Legion does not choose it, Name the Tithe does not name it, and Hellfire's
   Champions, Manes, Angels, and Carcosa never go to it though it has its target's civilization type.
-  Nor does it win the demonic victory beside the Infernals, or the turn limit's beside the Elohim.
+  Nor does it win the demonic victory beside the Infernals, or at the turn limit.
   No event names it. It has none of its target's powers: the cities it holds keep their religions
   (against the Republic of Ash, the Infernals, or the Mercurians) and gain no demonic building, Dwarven
   Vault, or hell terrain, and its battles raise no Cinder Angels, Pyre Zombies, or Angels. It is not the Infernals of

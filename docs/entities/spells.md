@@ -569,7 +569,7 @@ catapults and ships between sieges.
 
 **Playing it well.** Graveyards are rare (map generation places a few); a Life archmage turns one
 into a free tier-3 unit with some experience. The alternatives on the same tile: Sanctify makes a
-Host of the Einherjar and lowers the Armageddon counter, Raise Skeleton makes three Skeletons.
+Host of the Einherjar, Raise Skeleton makes three Skeletons.
 
 **AI: Incidental.** FfH's terms only: its `ai_weight` 300, so it is cast whenever a Life III caster
 happens to stand on a Graveyard; nothing sends a caster to one (`magic::caster_target` has no such
@@ -626,22 +626,19 @@ with a Forge and by Enchanted Blade) and loses its Bronze, Iron and Mithril Weap
 **AI: Not an AI choice.** No unit of any player can cast it; `magic::spell_worth` values it at 0 (`wonder_outcome`, the field the data's `wonder_only` sets), so it adds nothing to its sphere promotion. A Chaos III caster's Wonder may cast it.
 
 ### Sanctify (`SPELL_SANCTIFY`)
-*Sphere spell, Life I (with Channeling I) · cleanses hell terrain around the caster, or removes City Ruins or a Graveyard to lower the Armageddon counter · adepts with Life I; Devout, Sphener, Yvain*
+*Sphere spell, Life I (with Channeling I) · cleanses hell terrain around the caster, or removes City Ruins or a Graveyard · adepts with Life I; Devout, Sphener, Yvain*
 
-**What it does.** Python (`spellSanctify`, `reqSanctify`): on City Ruins it removes them and lowers
-the Armageddon counter by 1; on a Graveyard it does the same and raises a Host of the Einherjar
+**What it does.** Python (`spellSanctify`, `reqSanctify`): on City Ruins it removes them; on a Graveyard it does the same and raises a Host of the Einherjar
 for us; and it turns hell terrain within one tile back (the plot counters reset, or, with the No
 Plot Counter option, Broken Lands to grassland, Burning Sands to desert, Fields of Perdition to
 plains, Shallows to marsh). An AI caster needs the tile south-east of it to be its own (a Python
 quirk) and may not be Infernal (docs/AI_ONLY_RULES.md, A2).
 
-**Playing it well.** The good civilizations' brake on Armageddon: sweep ruins and graveyards with a
-Life adept, and clean the hell terrain the Ashen Veil spreads around your cities before it ruins
-their tiles. Graveyards also give a free Einherjar.
+**Playing it well.** Sweep graveyards with a Life adept for a free Einherjar each, and clean the hell terrain the Ashen Veil spreads around your cities before it ruins
+their tiles.
 
 **AI: Partial.** Cast at the end of the turn by a caster that happens to stand where it does something
-(`magic::sanctify_value`): the Einherjar of a Graveyard as any lasting summon, 10 for the counter's
-point (City Ruins or a Graveyard), and 5 for each hell tile of ours within one; an Ashen Veil player
+(`magic::sanctify_value`): the Einherjar of a Graveyard as any lasting summon, and 5 for each hell tile of ours within one; an Ashen Veil player
 counts only the Einherjar. Nothing sends a caster to a Graveyard, ruins, or hell terrain, and
 `spell_worth` is 0: the AI values Life I by Mend, its battle heal (80).
 
@@ -2443,20 +2440,20 @@ feast in a small city or in your best producer.
 ### Peace (`SPELL_PEACE`)
 *Hero spell · Corlindale (Elohim) · while at war with a civilization · the caster dies · AI weight 0*
 
-**What it does.** The player makes peace with every civilization it is at war with (not the barbarians, nor a crusade's Host, which makes none), and the Armageddon counter falls by 10. Corlindale dies. It needs one war it can end, and is not possible under Permanent War or Peace. Under Always War it does not end a war between a human (or a human's vassal) and an AI, which would be declared again at once.
+**What it does.** The player makes peace with every civilization it is at war with (not the barbarians, nor a crusade's Host, which makes none). Corlindale dies. It needs one war it can end, and is not possible under Permanent War or Peace. Under Always War it does not end a war between a human (or a human's vassal) and an AI, which would be declared again at once.
 
-**Playing it well.** An emergency exit from a war you are losing on several fronts, and a way to push back Armageddon. It costs a 300-hammer hero, so use it when the war would cost more. A lost war ended this way still leaves the enemy free to declare again later.
+**Playing it well.** An emergency exit from a war you are losing on several fronts. It costs a 300-hammer hero, so use it when the war would cost more. A lost war ended this way still leaves the enemy free to declare again later.
 
-**AI: Directed.** `casting::corlindales_peace`: cast at the end of the turn when the AI is losing a war (`diplomacy::losing_war`: the enemy hits harder and is stronger) to a civilization with a way to its cities by land, and wants peace in every war the cast would end (`diplomacy::want_peace`). A war that only drags on is left to diplomacy. The Armageddon counter is not weighed.
+**AI: Directed.** `casting::corlindales_peace`: cast at the end of the turn when the AI is losing a war (`diplomacy::losing_war`: the enemy hits harder and is stronger) to a civilization with a way to its cities by land, and wants peace in every war the cast would end (`diplomacy::want_peace`). A war that only drags on is left to diplomacy.
 
 ### Peace (`SPELL_PEACE_SEVEN_PINES`)
 *Improvement spell · any unit on the Seven Pines, in our borders · while at war with a civilization · once · AI weight 0*
 
-**What it does.** As Peace (`SPELL_PEACE`), with the same conditions: peace with every civilization we are at war with, but the Armageddon counter stays as it is (FFH2 halves it). The caster survives, and the Seven Pines lose this power after one cast.
+**What it does.** As Peace (`SPELL_PEACE`), with the same conditions: peace with every civilization we are at war with. The caster survives, and the Seven Pines lose this power after one cast.
 
-**Playing it well.** If the Seven Pines lie in your land, keep a unit there and use it when a war turns bad, or to slow Armageddon.
+**Playing it well.** If the Seven Pines lie in your land, keep a unit there and use it when a war turns bad.
 
-**AI: Incidental.** A unit of ours that ends the turn on the Seven Pines casts it when the AI wants peace in every war the cast would end (`casting::seven_pines_peace`, `diplomacy::want_peace`). Nothing sends a unit there, and the Armageddon counter is not weighed.
+**AI: Incidental.** A unit of ours that ends the turn on the Seven Pines casts it when the AI wants peace in every war the cast would end (`casting::seven_pines_peace`, `diplomacy::want_peace`). Nothing sends a unit there.
 
 ### Pillar of Fire (`SPELL_PILLAR_OF_FIRE`)
 *Hero spell · Chalid Astrakein (Empyrean hero) · range 2 · AI weight 0*
@@ -3204,16 +3201,16 @@ most often more than 30, so Roar comes mainly where the Meteor has no fight wort
 `magic::before_attack` does not use it: nothing in `magic.rs` values what it does.
 
 ### Rob Graveyard (`SPELL_ROB_GRAVE`)
-*Ability · any unit on a Graveyard · +1 Armageddon counter · `allow_ai`, `ai_weight` 5*
+*Ability · any unit on a Graveyard · `allow_ai`, `ai_weight` 5*
 
-**What it does.** Removes the Graveyard (a rare improvement that map generation places),
-raises the Armageddon counter by 1, and gives one result, equally likely: 20-60 gold,
+**What it does.** Removes the Graveyard (a rare improvement that map generation places)
+and gives one result, equally likely: 20-60 gold,
 20-120 gold, hostile skeletons, a hostile spectre, or a tech when one can be received
 (`spellRobGrave`).
 
-**Playing it well.** For evil and neutral civilizations, rob it early with a unit that can handle a
+**Playing it well.** Rob it early with a unit that can handle a
 skeleton or a spectre (a warrior alone may die): the gold or tech is worth more at turn 50 than at
-turn 200. A good civilization that wants to keep Armageddon away leaves it.
+turn 200.
 
 **AI: Incidental.** FfH's terms give its weight, 5, and nothing else, so it is cast whenever a
 non-Good AI unit ends its turn on a graveyard and has nothing better; the rules' AI-only gate
@@ -3861,22 +3858,20 @@ enemies not immune to fear may sit it out; immune to fear; from lairs and Treasu
 *Equipment ability (from a unit) · `allow_ai`, `ai_weight` 50*
 
 **What it does.** As Take Athame (promotion), for War, Buboes's (the Horseman of the Apocalypse): +30
-unholy attack, and each living unit its carrier kills adds 1 to the Armageddon counter.
+unholy attack and defense.
 
-**Playing it well.** Evil civilizations that want Armageddon carry it into every fight; good ones
-should leave it or keep it out of combat.
+**Playing it well.** Give it to your best attacker.
 
-**AI: Incidental.** Value 50, under the rules' gate; the counter is not weighed.
+**AI: Incidental.** Value 50, under the rules' gate.
 
 ### Take War (`SPELL_TAKE_WAR_UNIT`)
 *Equipment ability (pick up) · `allow_ai`, `ai_weight` 50*
 
 **What it does.** Picks up War.
 
-**Playing it well.** See above: a good civilization gains 30 unholy attack and defense and speeds Armageddon.
+**Playing it well.** See above.
 
-**AI: Partial.** Value 170 (30 unholy points x 4, the spell's 50), taken whatever the AI's alignment; the
-Armageddon counter is not considered.
+**AI: Partial.** Value 170 (30 unholy points x 4, the spell's 50), taken whatever the AI's alignment.
 
 ### Taunt (`SPELL_TAUNT`)
 *Unit ability · the Harlequin (Balseraphs' Ranger, attack 60, defense 60, 2 moves, needs a Carnival) · range 1,

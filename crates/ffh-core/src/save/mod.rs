@@ -364,12 +364,15 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 137: the ritual The Raising of Carcosa, at the end of the game's own (the cards' move up past it),
 ///   and the keyword Corrupt. `DoomSlot::corrupted` and `Armageddon::carcosa_raised`, false in an older save.
 /// - 138: `TRAIT_CORRUPTED`, after Exile and before the cards' traits: nobody has it in an older save.
-/// - 139: `TRAIT_PROPHESIED_HEROES` after it, its keyword, `DoomSlot::prophesied` and `Doom::slain`: nobody has
+/// - 139: the Prophecy of Ragnarok (the building, its class, and the promotion Prophecy Mark) and the AI's
+///   two routes to the turn limit are gone. An older save's city loses the building and an order for
+///   it; what it had added to the city's stored totals, and the marks to the counter, stays.
+/// - 140: `TRAIT_PROPHESIED_HEROES` after Corrupted, its keyword, `DoomSlot::prophesied` and `Doom::slain`: nobody has
 ///   restored a seal as a follower of the Order in an older save.
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 139;
+pub const FORMAT_VERSION: u32 = 140;
 
 /// The stats [`CAREERS_BEFORE_134`] lists.
 const GROWN_BEFORE_134: [StatType; 5] = [StatType::Hp, StatType::Attack, StatType::Defense, StatType::Magic, StatType::MagicDefense];
@@ -528,9 +531,24 @@ pub(crate) fn spell_index_since_103(old: i32) -> i32 {
     old - SPELLS_GONE_103.iter().filter(|&&(gone, _)| old > gone).count() as i32
 }
 
-/// The promotions format 131 took out (each did nothing but strengthen defensive strikes), by the
-/// number each had.
-pub(crate) const PROMOTIONS_GONE_131: [(usize, &str); 2] = [(150, "PROMOTION_KEEN_SIGHT"), (200, "PROMOTION_PRECISION")];
+/// A type a later format took out: the format, the number it had just before it went, its name.
+type Gone = (u32, usize, &'static str);
+
+/// The promotions taken out, in order. (Format 131's two did nothing but strengthen defensive strikes.)
+pub(crate) const PROMOTIONS_GONE: [Gone; 3] = [(131, 200, "PROMOTION_PRECISION"), (131, 150, "PROMOTION_KEEN_SIGHT"), (139, 199, "PROMOTION_PROPHECY_MARK")];
+pub(crate) const BUILDINGS_GONE: [Gone; 1] = [(139, 119, "BUILDING_PROPHECY_OF_RAGNAROK")];
+pub(crate) const BUILDING_CLASSES_GONE: [Gone; 1] = [(139, 67, "BUILDINGCLASS_PROPHECY_OF_RAGNAROK")];
+
+/// [`Gone`] types without their names (`io::types_gone`).
+pub(crate) const fn gone_numbers<const N: usize>(gone: [Gone; N]) -> [(u32, usize); N] {
+    let mut out = [(0, 0); N];
+    let mut i = 0;
+    while i < N {
+        out[i] = (gone[i].0, gone[i].1);
+        i += 1;
+    }
+    out
+}
 
 /// The promotions that gave first strikes before format 131.
 const FIRST_STRIKE_PROMOTIONS_BEFORE_131: [&str; 8] = [
@@ -539,17 +557,19 @@ const FIRST_STRIKE_PROMOTIONS_BEFORE_131: [&str; 8] = [
 ];
 
 /// The keyword format 131 took out.
-const KEYWORD_GONE_131: (usize, &str) = (22, "KEYWORD_FIRST_STRIKE");
+const KEYWORDS_GONE: [Gone; 1] = [(131, 22, "KEYWORD_FIRST_STRIKE")];
 
 /// The names of the types of table `class` with those gone since format `version` back in place.
 fn names_with_the_gone<'a>(d: &'a GameData, class: &str, version: u32) -> Vec<&'a str> {
     let mut names: Vec<&str> = d.reg.names_of(class).iter().map(|s| &**s).collect();
-    let gone: &[(usize, &str)] = match class {
-        c if c == PromotionType::CLASS => &PROMOTIONS_GONE_131,
-        c if c == KeywordType::CLASS => &[KEYWORD_GONE_131],
+    let gone: &[Gone] = match class {
+        c if c == PromotionType::CLASS => &PROMOTIONS_GONE,
+        c if c == BuildingType::CLASS => &BUILDINGS_GONE,
+        c if c == BuildingClassType::CLASS => &BUILDING_CLASSES_GONE,
+        c if c == KeywordType::CLASS => &KEYWORDS_GONE,
         _ => &[],
     };
-    for &(at, name) in gone.iter().filter(|_| version < 131) {
+    for &(_, at, name) in gone.iter().rev().filter(|g| version < g.0) {
         names.insert(at, name);
     }
     names
@@ -594,8 +614,8 @@ const TYPES_NEW_137: [&str; 2] = [crate::armageddon::CARCOSA_RITUAL, "KEYWORD_CO
 /// The trait format 138 added.
 const TYPES_NEW_138: [&str; 1] = ["TRAIT_CORRUPTED"];
 
-/// The trait and the keyword format 139 added.
-const TYPES_NEW_139: [&str; 2] = [crate::deck::doom::PROPHECY_TRAIT, "KEYWORD_PROPHESIED_HEROES"];
+/// The trait and the keyword format 140 added.
+const TYPES_NEW_140: [&str; 2] = [crate::deck::doom::PROPHECY_TRAIT, "KEYWORD_PROPHESIED_HEROES"];
 
 /// The mission format 123 alone lacks: Pillage.
 pub(crate) const MISSION_NOT_IN_123: MissionType = MissionType::MISSION_PILLAGE;
@@ -621,8 +641,8 @@ pub(crate) const ROLES_ADDED_109: (usize, usize) = (339, 21);
 /// Is `name` a type added after format `version`?
 fn added_since(d: &GameData, name: &str, version: u32) -> bool {
     // (The roles came in two formats: 111's follow the Goblin race.)
-    let role = |first| name.starts_with("PROMOTION_ROLE_") && d.t::<PromotionType>(name).idx() + PROMOTIONS_GONE_131.len() >= first;
-    version < 139 && TYPES_NEW_139.contains(&name)
+    let role = |first| name.starts_with("PROMOTION_ROLE_") && d.t::<PromotionType>(name).idx() + PROMOTIONS_GONE.len() >= first;
+    version < 140 && TYPES_NEW_140.contains(&name)
         || version < 138 && TYPES_NEW_138.contains(&name)
         || version < 137 && TYPES_NEW_137.contains(&name)
         || version < 121 && (TYPES_NEW_121.contains(&name) || name == "KEYWORD_WILD_GATE")
@@ -638,7 +658,7 @@ fn added_since(d: &GameData, name: &str, version: u32) -> bool {
 const UPKEEPS_GONE_128: (&str, [&str; 3]) = ("UpkeepInfo", ["UPKEEP_LOW", "UPKEEP_MEDIUM", "UPKEEP_HIGH"]);
 
 /// The fingerprint a save of format `version` has with this data: the names later formats changed,
-/// as they were (139: Prophesied Heroes; 138: Corrupted; 137: the Raising of Carcosa; 123: Pillage; 121: Mettle, Winter's Wrath, and the wild gates; 120: Exile; 118: the event civilizations; 116: the Armageddon events; 111 and 109: the roles;
+/// as they were (140: Prophesied Heroes; 138: Corrupted; 137: the Raising of Carcosa; 123: Pillage; 121: Mettle, Winter's Wrath, and the wild gates; 120: Exile; 118: the event civilizations; 116: the Armageddon events; 111 and 109: the roles;
 /// 110: the goblins; 107: The Draw and the Endless Winter; 103: Hidden Nationality's end).
 fn data_fingerprint_at(d: &GameData, version: u32) -> Vec<FingerprintEntry> {
     let mut v = data_fingerprint(d);
@@ -767,7 +787,7 @@ impl Game {
         if setup_version < 117 {
             g.split_the_barbarians();
         }
-        if version < 137 {
+        if version < 139 {
             g.renumber_card_orders(version);
         }
         // (Before the step below, which counts on the civics' yields of today.)
@@ -1236,7 +1256,10 @@ impl Game {
     /// Units, buildings and projects in a production queue are plain integers, outside their typed
     /// identifiers' migrations. Account for *all* changes since the saved format.
     fn renumber_card_orders(&mut self, version: u32) {
+        // (The Prophecy of Ragnarok came before every type added since: its number never changed.)
+        let gone = BUILDINGS_GONE[0].1 as i32;
         for c in self.cities.ids() {
+            self.cities[c].order_queue.retain(|o| o.order_type != OrderType::ORDER_CONSTRUCT || o.data1 != gone);
             for o in &mut self.cities[c].order_queue {
                 let old = o.data1 as usize;
                 o.data1 = match o.order_type {
@@ -2654,6 +2677,45 @@ mod tests {
         }
     }
 
+    /// Format 139 took out the Prophecy of Ragnarok and the Prophecy Mark, and two of the AI's routes:
+    /// every other building and promotion stays itself, in the tables and in the orders.
+    #[test]
+    fn older_saves_lose_the_prophecy_and_keep_the_rest() {
+        let mut g = small_game(5);
+        let d = g.d;
+        let p = PlayerId(0);
+        let u = g.players[p].units[0];
+        let (x, y) = (g.units[u].x, g.units[u].y);
+        let c = g.player_init_city(p, x, y, true, true);
+        let ends = |n: usize, at: usize| [0, at - 1, at, n - 1];
+        let buildings = ends(d.buildings.len(), BUILDINGS_GONE[0].1).map(BuildingType::from_usize);
+        let promotions = ends(d.promotions.len(), PROMOTIONS_GONE[2].1).map(PromotionType::from_usize);
+        for b in buildings {
+            g.cities[c].num_real_building[b] = 1;
+        }
+        for pr in promotions {
+            g.units[u].has_promotion[pr] = true;
+        }
+        let order = |data1: usize| crate::structs::OrderData { order_type: OrderType::ORDER_CONSTRUCT, data1: data1 as i32, data2: -1, save: false, empire: false, muster: None };
+        // (The orders' numbers are plain, as the older format's: the one before, the Prophecy, the one after.)
+        let at = BUILDINGS_GONE[0].1;
+        g.cities[c].order_queue = [at - 1, at, at + 1].map(order).into_iter().collect();
+        for version in [118, 130, 136, 138] {
+            let h = Game::load(d, &legacy_save(&g, version)).expect("loads");
+            assert_eq!(h.cities[c].num_real_building, g.cities[c].num_real_building, "{version}");
+            assert_eq!(h.units[u].has_promotion, g.units[u].has_promotion, "{version}");
+            assert_eq!(h.players[p].building_class_count.len(), d.building_classes.len());
+            assert_eq!(h.cities[c].order_queue.iter().map(|o| o.data1 as usize).collect::<Vec<_>>(), [at - 1, at], "{version}");
+        }
+        use crate::player::grand_plan::Route;
+        for (tag, want) in [(4, Route::Doom), (5, Route::None), (6, Route::None)] {
+            let mut r = Reader::new(std::slice::from_ref(&tag));
+            r.version = 138;
+            assert_eq!(Route::read(&mut r), Ok(want));
+            assert_eq!(Route::read(&mut Reader::new(&[tag])).is_ok(), tag < 5);
+        }
+    }
+
     /// Format 120 put Exile before the cards' traits: those keep their holders, and Decius gets it.
     #[test]
     fn older_formats_give_decius_exile_and_keep_the_cards_traits() {
@@ -2661,16 +2723,16 @@ mod tests {
         let d = g.d;
         let p = PlayerId(0);
         let exile = d.t::<TraitType>("TRAIT_EXILE");
-        // (Formats 138 and 139 put Corrupted and Prophesied Heroes after it, where nobody had them.)
+        // (Formats 138 and 140 put Corrupted and Prophesied Heroes after it, where nobody had them.)
         let at = |name: &str| d.t::<TraitType>(name).idx();
-        assert_eq!(io::types_added::<TraitType>(), [(120, exile.idx(), 1), (138, at(TYPES_NEW_138[0]), 1), (139, at(TYPES_NEW_139[0]), 1)]);
+        assert_eq!(io::types_added::<TraitType>(), [(120, exile.idx(), 1), (138, at(TYPES_NEW_138[0]), 1), (140, at(TYPES_NEW_140[0]), 1)]);
         let card = d.traits.keys().last().unwrap();
         assert!(card > exile);
         g.setup.players[0].leader = Some(d.t::<LeaderHeadType>("LEADER_DECIUS"));
         g.player_set_has_trait(p, exile, false);
         g.player_set_has_trait(p, card, true);
         g.players[p].card_traits.push(card);
-        for version in [137, 138] {
+        for version in [137, 138, 139] {
             let now = Game::load(d, &legacy_save(&g, version)).expect("loads");
             assert!(now.save() == g.save(), "{version}: nothing else changed since");
         }
@@ -2843,7 +2905,7 @@ mod tests {
             assert_eq!(d.t::<UnitType>(name).idx(), at);
         }
         assert_eq!(d.t::<UnitClassType>("UNITCLASS_GOBLIN_BRAWLER").idx(), 255);
-        assert_eq!(d.t::<PromotionType>("PROMOTION_GOBLIN").idx(), 358);
+        assert_eq!(d.t::<PromotionType>("PROMOTION_GOBLIN").idx(), 357);
         let p = PlayerId(0);
         let (x, y) = (g.units[g.players[p].units[0]].x, g.units[g.players[p].units[0]].y);
         let card_units: Vec<UnitType> = d.units.keys().filter(|&t| t.idx() > 337 && d.units[t].domain_type == Some(DomainType::DOMAIN_LAND)).take(5).collect();
@@ -3215,13 +3277,13 @@ mod tests {
         assert_eq!(h.save(), g.save());
     }
 
-    /// Format 139 added what a seal restored by a follower of the Order leaves.
+    /// Format 140 added what a seal restored by a follower of the Order leaves.
     #[test]
     fn an_older_save_has_no_prophecies() {
         let mut g = small_game(5);
         g.doom.slots[0].prophesied = true;
         g.doom.slain = vec![(g.players[PlayerId(0)].units[0], PlayerId(1))];
-        let h = Game::load(g.d, &legacy_save(&g, 138)).unwrap();
+        let h = Game::load(g.d, &legacy_save(&g, 139)).unwrap();
         assert!(!h.doom.slots[0].prophesied && h.doom.slain.is_empty());
         let h = Game::load(g.d, &g.save()).unwrap();
         assert!(h.doom == g.doom && h.save() == g.save());
@@ -3236,7 +3298,7 @@ mod tests {
         let p = PlayerId(0);
         let (x, y) = (g.units[g.players[p].units[0]].x, g.units[g.players[p].units[0]].y);
         let (mettle, wrath) = (d.t::<PromotionType>("PROMOTION_METTLE"), d.t::<PromotionType>("PROMOTION_WINTERS_WRATH"));
-        assert_eq!((mettle.idx(), wrath.idx()), (403, 404));
+        assert_eq!((mettle.idx(), wrath.idx()), (402, 403));
         g.setup.players[p.idx()].civ = Some(d.t("CIVILIZATION_ILLIANS"));
         let u = g.player_init_unit(p, d.t("UNIT_AXEMAN"), x, y, None, None);
         let hero = g.player_init_unit(p, d.t("UNIT_ADVENTURER"), x, y, None, None);
@@ -3276,7 +3338,7 @@ mod tests {
         let mut g = small_game(5);
         let d = g.d;
         for (i, p) in d.promotions.keys().enumerate() {
-            assert_eq!(d.type_name(p).starts_with("PROMOTION_ROLE_"), ((337..358).contains(&i) || (359..403).contains(&i)), "{}", d.type_name(p));
+            assert_eq!(d.type_name(p).starts_with("PROMOTION_ROLE_"), ((336..357).contains(&i) || (358..402).contains(&i)), "{}", d.type_name(p));
         }
         let p = PlayerId(0);
         let (x, y) = (g.units[g.players[p].units[0]].x, g.units[g.players[p].units[0]].y);
