@@ -113,7 +113,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 **This game's own systems**
 
 - **Dominions and Tributaries** (2027-01-02, the owner's design; docs/VASSALS.md section 1, save format
-  132). FFH2's vassals all keep their own technologies. Now a vassal its master founded (of its own
+  133). FFH2's vassals all keep their own technologies. Now a vassal its master founded (of its own
   cities, of a captured city, or by a card) is a Dominion: it has one tech tree with its master, its
   research goes into its master's technology, it keeps its gold and pays no tribute. A captured
   city's Dominion therefore knows its conqueror's technologies, not its old owner's. A vassal that was
@@ -125,6 +125,10 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   owner's decision; it did from 2026-11-28). The capitulator becomes a Tributary beside it. Why: no
   exception in the rules. `Player::absorbed_by` is gone.
 
+- **The Deepening lasts longer on slower speeds** (2027-01-02, the owner's decision). It cools each tile for
+  10 to 89 turns at Normal speed, as before, and both ends now scale by the game speed's `growth_percent`:
+  6 to 59 turns on Quick, 15 to 133 on Epic, 30 to 267 on Marathon. FFH2 counted by the speed's index, which
+  runs from Marathon to Quick, so it was longest on Quick (10 to 109) and shortest on Marathon (10 to 49).
 - **No first-shot bonus for the Archer** (2027-01-01, the owner's decision). The Archer, its Scorpion Clan
   form, the Goblin Archer, the Dwarven Slinger, the Javelin Thrower and the Dawnbringer dealt 130% in a
   battle's first pass (`pass_percent`, left from battles of several rounds); their shots are all alike now and
@@ -1419,6 +1423,20 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     them) and of rituals (`building_production_modifier`, `ritual_production_modifier`).
   - C++ kept a building's or a project's own modifier (`getProductionModifier`) at 0 or more, which would have made
     that penalty nothing in most cities; the city's total is what stops at 0 now.
+- **Three governments worth their technologies** (2027-01-02, the owner's design; save format 132). Theocracy,
+  Magocracy, and Republic come late and were almost never adopted. Aristocracy is unchanged.
+  - *Theocracy*, for an empire of one faith: a city where the state religion is the only religion gives +20%
+    production and commerce (`one_faith_yield_modifiers`). Wars against empires with another state religion cause no
+    war weariness unhappiness (`no_religious_war_weariness`; an empire with no state religion is not one of them).
+    New Disciple units get +4 experience (`unit_combat_experience`), beside the +2 every unit gets in a city with the
+    state religion. A priest (a Disciple unit with Channeling II) casts Inquisition without the Inquisitor promotion
+    (`priest_spells`), which since the class careers no land unit can pick: otherwise nothing could remove the other
+    religions. A holy city keeps its religion, so another religion's holy city never gets the bonus.
+  - *Magocracy*, for mages: +5 research from each Mage Guild and from each worked tile with mana (`guild_buildings`,
+    `guild_building_commerces`, `mana_tile_research`; before the city's percentages), in place of +10% research in
+    every city. Adepts still cost half, other units 25% more.
+  - *Republic*, for peace: +10% commerce while at peace (`peace_commerce_modifier`). A raid war is not a war here
+    (`Game::team_at_peace`).
 - **Slavery's rush turns food into production** (2027-01-02, the owner's design; save format 130). Rushing with
   population gives 45 production a citizen (was 30), on an item with no production yet too (FFH2 gave a third less
   there, and still asks 50% more gold), and its unhappiness does not stack: each use sets the city's timer to 10
@@ -1923,8 +1941,9 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     lairs, Aeron's Chosen, alignment picks) still fire. Crime, which only enabled random
     events, is gone: the global and city crime, the crime of buildings, votes and events, and the
     triggers' crime thresholds (a new city no longer draws two random numbers for it).
-  - **Magocracy** (2026-12-19) is a Government civic that Sorcery opens: +10% research in every
-    city, arcane units at half cost, other units at +25%. It is in no stronghold (it was a card,
+  - **Magocracy** (2026-12-19) is a Government civic that Sorcery opens: arcane units at half cost,
+    other units at +25%, and research from Mage Guilds and mana tiles (+10% research in every city
+    until 2027-01-02; "Three governments worth their technologies" above). It is in no stronghold (it was a card,
     then a Wonder). FFH2 has no such civic.
   - **The Wonders' rules** (the name on the map; numbers and requirements in
     docs/STRONGHOLD_WONDERS.md and the card files, the data keys in docs/CARDS.md section 2). "The

@@ -716,20 +716,19 @@ pub fn groups(v: &Viewer) -> Json {
 /// (`atSpeed` in markup.js): the game speed's column that the rule reads.
 fn speed_percents(g: &Game) -> Json {
     let s = &g.d.game_speeds[g.game_speed_type()];
-    // (The Adaptive trait and The Deepening count by speeds of their own: `ffh/events.rs`.)
+    // (The Adaptive trait counts by speeds of its own: `ffh/events.rs`.)
     let adaptive = match s.base.type_.as_str() {
         "GAMESPEED_QUICK" => 75,
         "GAMESPEED_EPIC" => 150,
         "GAMESPEED_MARATHON" => 300,
         _ => 100,
     };
-    let cooling = ((49 + g.game_speed_type().i() * 20) * 100 + 88) / 89;
     crate::jobj! {
         "hurry" => s.hurry_percent, "anger" => s.hurry_conscript_anger_percent, "growth" => s.growth_percent,
         "construct" => s.construct_percent, "train" => s.train_percent, "discover" => s.unit_discover_percent,
         "great_work" => s.unit_great_work_percent, "great_people" => s.great_people_percent,
         "golden_age" => s.golden_age_percent, "band" => s.barb_percent, "chance" => s.feature_production_percent,
-        "adaptive" => adaptive, "cooling" => cooling,
+        "adaptive" => adaptive,
     }
 }
 

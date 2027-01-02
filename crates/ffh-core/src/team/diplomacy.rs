@@ -431,7 +431,7 @@ impl Game {
 
             for p in self.player_ids() {
                 if self.players[p].alive && ((self.players[p].team == t) || (self.players[p].team == other)) {
-                    self.player_update_war_weariness_percent_anger(p);
+                    self.player_update_war_effects(p);
                 }
             }
 
@@ -612,7 +612,7 @@ impl Game {
 
         for p in self.player_ids() {
             if self.players[p].alive && ((self.players[p].team == t) || (self.players[p].team == other)) {
-                self.player_update_war_weariness_percent_anger(p);
+                self.player_update_war_effects(p);
             }
         }
         for p in self.player_ids() {
@@ -760,7 +760,7 @@ impl Game {
 
             for p in self.player_ids() {
                 if self.players[p].alive && ((self.players[p].team == t) || (self.players[p].team == other)) {
-                    self.player_update_war_weariness_percent_anger(p);
+                    self.player_update_war_effects(p);
                 }
             }
 
@@ -807,6 +807,11 @@ impl Game {
         }
 
         count
+    }
+
+    /// Whether team `t` is at war with no civilization, a raid war left out.
+    pub fn team_at_peace(&self, t: TeamId) -> bool {
+        !civ_team_ids(self).any(|o| self.team_at_full_war(t, o) && self.team_is_alive(o) && !self.team_is_minor_civ(o))
     }
 
     /// C++ `CvTeam::getWarPlanCount`.

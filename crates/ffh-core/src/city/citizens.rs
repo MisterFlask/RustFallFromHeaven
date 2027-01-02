@@ -1695,6 +1695,10 @@ impl Game {
                 }
             }
 
+            if self.city_tile_research(c, plot) != 0 {
+                self.city_update_commerce(c, CommerceType::COMMERCE_RESEARCH);
+            }
+
             // UI: pPlot->updateSymbolDisplay() for the active team / debug mode.
         }
 

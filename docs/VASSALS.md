@@ -9,7 +9,7 @@ it plays badly.
 ## 1. Dominions and Tributaries; when
 
 The owner's design (2027-01-02; `crates/ffh-core/src/dominion.rs`, `Team::dominion`, save format
-132), so that "vassalage [is] a reasonable way of projecting power". There are two kinds of vassal.
+133), so that "vassalage [is] a reasonable way of projecting power". There are two kinds of vassal.
 Every rule here that says *vassal* holds for both.
 
 | | Dominion | Tributary |

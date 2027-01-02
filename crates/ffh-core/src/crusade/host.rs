@@ -115,7 +115,7 @@ impl Game {
         self.map_verify_unit_valid_plot();
         for &p in &both {
             if self.players[p].alive {
-                self.player_update_war_weariness_percent_anger(p);
+                self.player_update_war_effects(p);
                 self.player_update_plot_groups(p);
             }
         }

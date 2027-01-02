@@ -515,6 +515,9 @@ impl Game {
             modifier -= city.raid_percent;
         }
 
+        // This game's: one faith (Theocracy), peace (Republic).
+        modifier += self.city_civic_yield_modifier(c, yield_type);
+
         modifier += extra;
 
         // note: player->invalidateYieldRankCache() must be called for anything that is checked here
@@ -701,9 +704,25 @@ impl Game {
         }
         base_commerce_rate += 100 * self.city_specialty_religion_commerce(c, commerce);
         if commerce == CommerceType::COMMERCE_RESEARCH {
-            base_commerce_rate += 100 * self.city_caster_research(c);
+            base_commerce_rate += 100 * (self.city_caster_research(c) + self.city_mana_research(c));
         }
         base_commerce_rate
+    }
+
+    /// Research a turn, before its modifiers, from the tiles with mana city `c` works (Magocracy).
+    pub fn city_mana_research(&self, c: CityId) -> i32 {
+        if self.player_mana_tile_research(self.cities[c].owner) == 0 {
+            return 0;
+        }
+        (0..NUM_CITY_PLOTS).filter(|&i| self.cities[c].working_plot[i]).filter_map(|i| self.city_index_plot(c, i)).map(|q| self.city_tile_research(c, q)).sum()
+    }
+
+    /// Research a turn, before its modifiers, tile `q` gives city `c` while worked (Magocracy: a tile
+    /// with mana), beside the tile's yields.
+    pub fn city_tile_research(&self, c: CityId, q: PlotIdx) -> i32 {
+        let owner = self.cities[c].owner;
+        let each = self.player_mana_tile_research(owner);
+        if each != 0 && self.plot_get_bonus_type(q, Some(self.players[owner].team)).is_some_and(|b| crate::mana::is_mana(self.d, b)) { each } else { 0 }
     }
 
     /// Research a turn, before its modifiers, from the casters in city `c` of a civilization whose
@@ -1086,6 +1105,7 @@ impl Game {
             self.city_update_maintenance(c);
             self.city_update_religion_happiness(c);
             self.city_update_religion_commerces(c);
+            self.city_update_commerces(c); // (one faith: Theocracy)
 
             self.cities[c].ai_assign_work_dirty = true;
 

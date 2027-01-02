@@ -92,15 +92,15 @@ impl Persist for crate::player::CapitalsClaimed {
     }
 }
 
-/// Whether a vassal is a Dominion, added by format 132 (`Game::found_old_dominions`).
+/// Whether a vassal is a Dominion, added by format 133 (`Game::found_old_dominions`).
 impl Persist for crate::dominion::Dominion {
     fn write(&self, w: &mut Writer) {
-        if !w.before(132) {
+        if !w.before(133) {
             self.0.write(w);
         }
     }
     fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
-        Ok(Self(if r.before(132) { false } else { Persist::read(r)? }))
+        Ok(Self(if r.before(133) { false } else { Persist::read(r)? }))
     }
 }
 
@@ -1078,7 +1078,7 @@ persist_struct!(Player {
     tributes, armies, army_count, muster_levy_percent, muster_pool,
     governor_priorities, once_spells, card_traits, alignment_attitude, inspired, inspired_window, inspired_before,
     world_ritual_completions, world_ritual_refunds, world_spell_casts, tithe_target,
-    world_ritual_pending, recovering, fallen, [before 132: Option<PlayerId>] vassal_bonus_to, vassal_bonus_sent,
+    world_ritual_pending, recovering, fallen, [before 133: Option<PlayerId>] vassal_bonus_to, vassal_bonus_sent,
     capitals_claimed, sidar,
 });
 

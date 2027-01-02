@@ -114,7 +114,7 @@ impl Game {
         lines
     }
 
-    /// Before format 132 every vassal was of one kind: each vassal its master founded (its parent)
+    /// Before format 133 every vassal was of one kind: each vassal its master founded (its parent)
     /// becomes a Dominion. It gets its master's techs and loses the others, so that no load gives
     /// the master a tech.
     pub(crate) fn found_old_dominions(&mut self) {

@@ -945,7 +945,10 @@ Great Person points are priced as a building's (`valuation::GREAT_PERSON_POINT`,
 Hurrying with gold is not priced. Since 2027-01-01 (docs/AI_LOG.md, "The Labor civics") these are: spending
 citizens (Slavery, `rush_value`: the hammers a citizen gives less its work until the city has regrown), slaves
 (`enslavement_value`: the workers still needed), Guilds' buildings, and the production of the building or ritual a
-city makes at the review (Conquest, Arete).
+city makes at the review (Conquest, Arete). Since 2027-01-02 (docs/AI_LOG.md, "Three governments") these are:
+Theocracy's bonus where the state religion is alone (half where a missionary or an inquisitor can make it so,
+`one_faith::share`), the anger of its holy wars, and the experience of the disciple in training; Republic's commerce
+while at peace; Magocracy's Mage Guilds and mana tiles (half for a guild the city may build or a tile it may work).
 A civic's free experience keeps its old constant; its war weariness is priced by the citizens it
 angers or calms today, none at peace (`war_weariness_value`). Leaders have no favourite civic
 (2027-01-02; it added `empire::switch_gain`, and 300 + 50 a city until 2026-12-23).

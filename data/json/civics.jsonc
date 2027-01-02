@@ -85,6 +85,10 @@
     "no_non_state_religion_spread": true,
     "state_religion_happiness": 1,
     "state_religion_free_experience": 2,
+    "one_faith_yield_modifiers": [0, 20, 20],
+    "no_religious_war_weariness": true,
+    "unit_combat_experience": {"UNITCOMBAT_DISCIPLE": 4},
+    "priest_spells": ["SPELL_INQUISITION"],
     "specialist_valids": {"SPECIALIST_PRIEST": true},
     "improvement_yield_changes": "",
     "we_love_the_king": "TXT_KEY_CIVIC_WE_LOVE_PRIME_MINISTER"
@@ -101,6 +105,7 @@
     "largest_city_happiness": 3,
     "civic_percent_anger": 200,
     "commerce_modifiers": [0, 0, 20],
+    "peace_commerce_modifier": 10,
     "improvement_yield_changes": "",
     "we_love_the_king": "TXT_KEY_CIVIC_WE_LOVE_PRIME_MINISTER"
   },

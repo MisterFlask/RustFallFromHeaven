@@ -529,6 +529,8 @@ test("a build's unlock card tells the yields of a river and of irrigation", () =
 test("a placeholder pedia text is no lore quote", () => {
   for (const pedia of ["Needs text.", "No entry yet.", "No Pedia entry yet.", "No history yet.", "", null]) assert.equal(pediaQuote({ pedia }), null, String(pedia));
   assert.equal(pediaQuote({ pedia: "No entry yet speaks of the Nightmare." }), "No entry yet speaks of the Nightmare.");
+  const rules = "Cools the land ([SPEED=growth:10] to [SPEED=growth:89] turns).";
+  assert.equal(pediaQuote({ pedia: rules, strategy: rules }), null, "the rules text is no quote");
 });
 
 test("a unit with an upgrade_civ upgrades along that civilization's line, whoever looks at it", () => {

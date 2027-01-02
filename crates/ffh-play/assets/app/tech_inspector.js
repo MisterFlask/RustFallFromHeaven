@@ -591,10 +591,11 @@ export function unlockMeta(kind, id, live = null) {
   return "";
 }
 
-/** Cleans placeholder Civ4 pedia text so we only render real lore quotes. Pure (tested). */
+/** Cleans placeholder Civ4 pedia text so we only render real lore quotes, not the rules text again
+ *  (an entry whose pedia text is its `strategy`). Pure (tested). */
 export function pediaQuote(e) {
   const p = e?.pedia;
-  if (!p || /placeholder/i.test(p)) return null;
+  if (!p || p === e.strategy || /placeholder/i.test(p)) return null;
   const clean = String(p).replace(/\[NEWLINE\]/g, " ").replace(/\[[^\]]+\]/g, "").replace(/\s+/g, " ").trim();
   if (!clean || /^(needs text|no (history|(pedia )?entry) yet)\.?$/i.test(clean) || clean.startsWith("Chapter 1:")) return null;
   if (clean.length <= 240) return clean;

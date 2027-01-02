@@ -329,7 +329,7 @@ impl Game {
 
         self.player_verify_civics(p);
 
-        self.player_update_war_weariness_percent_anger(p);
+        self.player_update_war_effects(p);
 
         // FfH: Added by Kael 11/02/2007
         if self.players[p].temp_player_timer > 0 {

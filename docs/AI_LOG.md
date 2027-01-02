@@ -33,6 +33,18 @@ A Dominion's research was a median 19% of its master's whole rate in them. Thirt
 captured city and two of three cities of the master's own, nearly all after turn 200. Not priced: the palace a new
 Dominion gets, which makes a lone city's research more than the estimate. A Dominion's AI chooses no technology; its
 slider and its savings are any AI's. Not judged against the rules before.
+## Three governments (2027-01-02, kept)
+
+With the rules (docs/PORTING.md, "Three governments worth their technologies"). In saved games at turn 220, 31% of the
+cities of empires with a state religion had it alone, 6% had others beside it, and 62% did not have it; an empire had
+1.4 Mage Guilds and worked 0.3 mana tiles. So an AI that only read what it has would seldom use either civic.
+
+- `empire::city_value` prices what a civic could give: one faith in full where it holds and by half where a missionary
+  or an inquisitor can bring it, a Mage Guild the city may build and a mana tile it may work by half.
+- `one_faith.rs` (new): while one faith pays, missionaries are trained one for every three cities without the religion,
+  one more than before (`production::missionary_home`, which adds the city's bonus to their value), and one priest
+  is trained and sent from city to city to cast Inquisition. It spares a city with another religion's wonder.
+- `governor_tile_commerce` and the citizens count a mana tile's research, and the building values the Mage Guild's.
 
 ## Rushing with population (2027-01-02, kept)
 

@@ -402,6 +402,17 @@ impl Game {
         valid
     }
 
+    /// Whether unit `u` is a priest: of the Disciple unit combat, with Channeling II.
+    pub fn unit_is_priest(&self, u: UnitId) -> bool {
+        self.unit_get_unit_combat_type(u) == self.d.ty("UNITCOMBAT_DISCIPLE") && self.d.ty::<PromotionType>("PROMOTION_CHANNELING2").is_some_and(|p| self.units[u].has_promotion[p])
+    }
+
+    /// Whether a civic of its owner lets unit `u`, a priest, cast `spell` without its promotion
+    /// (Theocracy: Inquisition).
+    pub fn unit_casts_by_civic(&self, u: UnitId, spell: SpellType) -> bool {
+        self.players[self.units[u].owner].civics.iter().flatten().any(|&c| self.d.civics[c].priest_spells.contains(&spell)) && self.unit_is_priest(u)
+    }
+
     /// C++ `CvUnit::canCast` (CvUnit.cpp:13675-14101).
     /// C++ non-const; changes nothing (the FfH `req*` Python requirement functions have no side
     /// effects). The spell's `PyRequirement` goes through `crate::ffh`.
@@ -494,7 +505,7 @@ impl Game {
         // policy, applied by the AIs themselves (ffh-ai casts such a spell only where it has logic
         // for it; docs/PORTING.md, "Changes from FFH2"), so the rule is the same for every player.
         if let Some(promotion) = info.promotion_prereq1 {
-            if !unit.has_promotion[promotion] {
+            if !unit.has_promotion[promotion] && !self.unit_casts_by_civic(u, spell) {
                 return Some(SpellRefusal::Promotion(promotion));
             }
         }
