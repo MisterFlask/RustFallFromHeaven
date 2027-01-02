@@ -96,7 +96,7 @@ const LIST: &[Achievement] = &[
     a("win_time", VICTORY, "Died of Old Age, Undefeated", "Win at the turn limit.", "The rarest cause of death in Erebus.", 1, Victory("VICTORY_TIME")),
     a("win_mortal", VICTORY, "Well, That Could Have Gone Worse", "Win a Mortal victory.", "", 1, Victory("VICTORY_MORTAL")),
     a("win_demonic", VICTORY, "You'll Get Used to the Heat", "Win a Demonic victory.", "", 1, Victory("VICTORY_DEMONIC")),
-    a("win_winter", VICTORY, "A God Am I", "Win an Endless Winter victory.", "Everyone keeps so well.", 1, Victory("VICTORY_WINTER")),
+    a("win_winter", VICTORY, "Slightly Better Than Literal Hell", "Win an Endless Winter victory.", "", 1, Victory("VICTORY_WINTER")),
     a("win_averted", VICTORY, "Not Today", "Win as Elohim by averting Armageddon.", "", 1, Is(averted_as_elohim)),
     a("win_prince", VICTORY, "Royal Blood", "Win on Prince or harder.", "", 1, Handicap("HANDICAP_PRINCE")),
     a("win_emperor", VICTORY, "Imperial", "Win on Emperor or harder.", "", 1, Handicap("HANDICAP_EMPEROR")),
