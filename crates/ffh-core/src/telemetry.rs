@@ -907,9 +907,6 @@ impl Game {
             t.count(pa, "engage_rounds", rounds_key, rounds as i64);
             t.count(pa, "engage_slots", SLOT_KEYS[(r.sides[0].slots.clamp(0, 24)) as usize], n_att as i64);
             t.count(pd, "engage_slots_def", SLOT_KEYS[(r.sides[1].slots.clamp(0, 24)) as usize], n_def as i64);
-            if e.strikes > 0 {
-                t.count(pa, "engage_strike", "n", e.strikes as i64);
-            }
             t.event(|| {
                 ev(turn, "engagement", pa)
                     .i("vs", pd.0 as i64)

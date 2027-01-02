@@ -18,7 +18,6 @@
   {
     "type": "PROMOTION_AERONS_CHOSEN",
     "description": "TXT_KEY_PROMOTION_AERONS_CHOSEN",
-    "immune_to_first_strikes": true,
     "button": "Art/Interface/Buttons/Promotions/AeronsChosen.dds",
     "immune_to_fear": true,
     "combat_heal_percent": 20,
@@ -199,9 +198,9 @@
   },
   {
     "type": "PROMOTION_BLUR",
+    "stat_changes": {"evasion": {"flat": 20}},
     "description": "TXT_KEY_PROMOTION_BLUR",
     "tech_prereq": "TECH_NEVER",
-    "immune_to_first_strikes": true,
     "unit_combats": {
       "UNITCOMBAT_ADEPT": true,
       "UNITCOMBAT_ANIMAL": true,
@@ -214,7 +213,6 @@
       "UNITCOMBAT_RECON": true
     },
     "button": "Art/Interface/Buttons/Promotions/Blur.dds",
-    "immune_to_defensive_strike": true,
     "ai_weight": 50,
     "expire_chance": 50,
     "min_level": -1
@@ -715,10 +713,10 @@
   },
   {
     "type": "PROMOTION_COMMANDO",
+    "stat_changes": {"speed": {"flat": 1}},
     "description": "TXT_KEY_PROMOTION_COMMANDO",
     "promotion_prereq": "PROMOTION_COMBAT4",
     "enemy_route": true,
-    "chance_first_strikes_change": 1,
     "unit_combats": {
       "UNITCOMBAT_ARCHER": true,
       "UNITCOMBAT_BEAST": true,
@@ -807,9 +805,9 @@
   },
   {
     "type": "PROMOTION_DANCE_OF_BLADES",
+    "stat_changes": {"speed": {"flat": 2}},
     "description": "TXT_KEY_PROMOTION_DANCE_OF_BLADES",
     "tech_prereq": "TECH_NEVER",
-    "first_strikes_change": 1,
     "unit_combats": {
       "UNITCOMBAT_ADEPT": true,
       "UNITCOMBAT_ANIMAL": true,
@@ -998,51 +996,42 @@
   },
   {
     "type": "PROMOTION_DRILL1",
-    "stat_changes": {"accuracy": {"flat": 5}, "crit": {"flat": 10}},
+    "stat_changes": {"accuracy": {"flat": 5}, "crit": {"flat": 10}, "speed": {"flat": 1}},
     "description": "TXT_KEY_PROMOTION_DRILL1",
-    "chance_first_strikes_change": 1,
     "unit_combats": {
       "UNITCOMBAT_ARCHER": true,
       "UNITCOMBAT_BEAST": true,
       "UNITCOMBAT_DISCIPLE": true,
       "UNITCOMBAT_MELEE": true,
       "UNITCOMBAT_MOUNTED": true,
-      "UNITCOMBAT_NAVAL": true,
       "UNITCOMBAT_RECON": true,
       "UNITCOMBAT_SIEGE": true
     },
     "button": ",Art/Interface/Buttons/Promotions/Drill1.dds,Art/Interface/Buttons/Promotions_Atlas.dds,2,3",
-    "defensive_strike_chance": 10,
-    "defensive_strike_damage": 5,
     "promotion_next_level": "PROMOTION_DRILL2"
   },
   {
     "type": "PROMOTION_DRILL2",
-    "stat_changes": {"accuracy": {"flat": 5}, "crit": {"flat": 10}},
+    "stat_changes": {"accuracy": {"flat": 5}, "crit": {"flat": 10}, "speed": {"flat": 2}},
     "description": "TXT_KEY_PROMOTION_DRILL2",
     "promotion_prereq": "PROMOTION_DRILL1",
-    "first_strikes_change": 1,
     "unit_combats": {
       "UNITCOMBAT_ARCHER": true,
       "UNITCOMBAT_BEAST": true,
       "UNITCOMBAT_DISCIPLE": true,
       "UNITCOMBAT_MELEE": true,
       "UNITCOMBAT_MOUNTED": true,
-      "UNITCOMBAT_NAVAL": true,
       "UNITCOMBAT_RECON": true,
       "UNITCOMBAT_SIEGE": true
     },
     "button": ",Art/Interface/Buttons/Promotions/Drill2.dds,Art/Interface/Buttons/Promotions_Atlas.dds,3,3",
-    "defensive_strike_chance": 10,
-    "defensive_strike_damage": 5,
     "promotion_next_level": "PROMOTION_DRILL3"
   },
   {
     "type": "PROMOTION_DRILL3",
-    "stat_changes": {"accuracy": {"flat": 5}, "crit": {"flat": 10}},
+    "stat_changes": {"accuracy": {"flat": 5}, "crit": {"flat": 10}, "speed": {"flat": 2}},
     "description": "TXT_KEY_PROMOTION_DRILL3",
     "promotion_prereq": "PROMOTION_DRILL2",
-    "chance_first_strikes_change": 2,
     "collateral_damage_protection": 20,
     "unit_combats": {
       "UNITCOMBAT_ARCHER": true,
@@ -1053,16 +1042,13 @@
       "UNITCOMBAT_RECON": true
     },
     "button": ",Art/Interface/Buttons/Promotions/Drill3.dds,Art/Interface/Buttons/Promotions_Atlas.dds,4,3",
-    "defensive_strike_chance": 10,
-    "defensive_strike_damage": 5,
     "promotion_next_level": "PROMOTION_DRILL4"
   },
   {
     "type": "PROMOTION_DRILL4",
-    "stat_changes": {"accuracy": {"flat": 5}, "crit": {"flat": 10}},
+    "stat_changes": {"accuracy": {"flat": 5}, "crit": {"flat": 10}, "speed": {"flat": 4}},
     "description": "TXT_KEY_PROMOTION_DRILL4",
     "promotion_prereq": "PROMOTION_DRILL3",
-    "first_strikes_change": 2,
     "collateral_damage_protection": 20,
     "unit_combat_mods": {"UNITCOMBAT_MOUNTED": 10},
     "unit_combats": {
@@ -1073,9 +1059,7 @@
       "UNITCOMBAT_MOUNTED": true,
       "UNITCOMBAT_RECON": true
     },
-    "button": ",Art/Interface/Buttons/Promotions/Drill4.dds,Art/Interface/Buttons/Promotions_Atlas.dds,5,3",
-    "defensive_strike_chance": 10,
-    "defensive_strike_damage": 5
+    "button": ",Art/Interface/Buttons/Promotions/Drill4.dds,Art/Interface/Buttons/Promotions_Atlas.dds,5,3"
   },
   {
     "type": "PROMOTION_DWARF",
@@ -1489,7 +1473,6 @@
     "stat_changes": {"evasion": {"flat": 8}},
     "description": "TXT_KEY_PROMOTION_FLANKING3",
     "promotion_prereq": "PROMOTION_FLANKING2",
-    "immune_to_first_strikes": true,
     "withdrawal_change": 10,
     "unit_combats": {"UNITCOMBAT_MOUNTED": true, "UNITCOMBAT_NAVAL": true},
     "button": "Art/Interface/Buttons/Promotions/Flanking3.dds"
@@ -1792,9 +1775,9 @@
   },
   {
     "type": "PROMOTION_HIDDEN",
+    "stat_changes": {"speed": {"flat": 2}},
     "description": "TXT_KEY_PROMOTION_HIDDEN",
     "tech_prereq": "TECH_NEVER",
-    "first_strikes_change": 1,
     "unit_combats": {
       "UNITCOMBAT_ADEPT": true,
       "UNITCOMBAT_ANIMAL": true,
@@ -1993,14 +1976,6 @@
     "equipment": true,
     "resist_magic": 20,
     "damage_type_resists": {"DAMAGE_POISON": 100}
-  },
-  {
-    "type": "PROMOTION_KEEN_SIGHT",
-    "description": "TXT_KEY_PROMOTION_KEEN_SIGHT",
-    "promotion_prereq": "PROMOTION_DRILL4",
-    "unit_combats": {"UNITCOMBAT_ARCHER": true},
-    "button": "Art/Interface/Buttons/Promotions/KeenSight.dds",
-    "defensive_strike_chance": 20
   },
   {
     "type": "PROMOTION_LAW1",
@@ -2687,14 +2662,6 @@
     "equipment": true
   },
   {
-    "type": "PROMOTION_PRECISION",
-    "description": "TXT_KEY_PROMOTION_PRECISION",
-    "promotion_prereq": "PROMOTION_DRILL4",
-    "unit_combats": {"UNITCOMBAT_ARCHER": true},
-    "button": "Art/Interface/Buttons/Promotions/Precision.dds",
-    "defensive_strike_damage": 10
-  },
-  {
     "type": "PROMOTION_PROPHECY_MARK",
     "description": "TXT_KEY_PROMOTION_PROPHECY_MARK",
     "help": "TXT_KEY_PROMOTION_PROPHECY_MARK_PEDIA",
@@ -2882,7 +2849,6 @@
     },
     "button": "Art/Interface/Buttons/Promotions/ShadowWalk.dds",
     "ignore_building_defense": true,
-    "immune_to_defensive_strike": true,
     "ai_weight": 150,
     "expire_chance": 25,
     "min_level": -1
@@ -3115,10 +3081,9 @@
   },
   {
     "type": "PROMOTION_STONESKIN",
-    "stat_changes": {"defense": {"flat": 20}},
+    "stat_changes": {"defense": {"flat": 20}, "speed": {"flat": 6}},
     "description": "TXT_KEY_PROMOTION_STONESKIN",
     "tech_prereq": "TECH_NEVER",
-    "first_strikes_change": 3,
     "unit_combats": {
       "UNITCOMBAT_ADEPT": true,
       "UNITCOMBAT_ANIMAL": true,

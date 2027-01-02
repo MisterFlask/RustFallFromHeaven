@@ -57,13 +57,13 @@ const LOG: &[&str] = &[
 const SIDE: &[&str] = &["player", "civ", "leader", "leader_name", "label", "lanes", "ordered"];
 const FIGHTER: &[&str] = &[
     "b", "unit", "illusion", "summoner", "on_kill", "unit_type", "look", "name", "owner", "side", "lane", "row", "large", "level", "xp", "hero", "promotions", "bodyguard", "max_hp", "hp_start", "hp_battle", "speed",
-    "first_strikes", "chance_first_strikes", "rolled_first_strikes", "actions", "bonus_action", "spell", "accuracy", "calc", "evasion", "crit", "anti_flank", "flanker", "withdraw_pct",
-    "combat_limit", "collateral_limit", "splash", "def_strike", "immune", "fear", "a_x100", "dv_x100", "ma_x100", "md_x100", "a", "dv", "mag", "mdef", "fate", "dealt", "taken", "healed",
+    "actions", "bonus_action", "spell", "accuracy", "calc", "evasion", "crit", "anti_flank", "flanker", "withdraw_pct",
+    "combat_limit", "collateral_limit", "splash", "immune", "fear", "a_x100", "dv_x100", "ma_x100", "md_x100", "a", "dv", "mag", "mdef", "fate", "dealt", "taken", "healed",
 ];
 const STAT: &[&str] = &["base_x100", "terms", "total_x100"];
 const PAIR: &[&str] = &["h", "t", "a_x100", "dv_x100", "mean", "ma_x100", "md_x100", "spell_pct", "magic_mean", "a_extra", "dv_extra"];
 const GROUND: &[&str] = &["city", "forest", "hills", "open", "marsh", "crossing", "flanking", "rules"];
-const PARAMS: &[&str] = &["rounds", "bolt_pct", "splash_pct", "first_strike_speed", "extra_action_tier", "extra_actions"];
+const PARAMS: &[&str] = &["rounds", "bolt_pct", "splash_pct", "extra_action_tier", "extra_actions"];
 const OUTCOME: &[&str] = &["result", "rounds", "plot_taken", "city_captured", "moved_in", "defenders_left", "pushed", "hp_lost", "loser", "decided_by", "calc", "lines_down", "sides"];
 const LINE: &[&str] = &["committed", "sat_out", "fallen", "escaped", "standing"];
 const SUMMARY: &[&str] = &["id", "turn", "x", "y", "from", "place", "city", "viewer_side", "result", "rounds", "plot_taken", "city_captured", "defenders_left", "pushed", "hp_lost", "loser", "decided_by", "has_log", "sides"];
@@ -82,7 +82,6 @@ const KINDS: &[&str] = &["Strike", "Charge", "Stab", "Shoot", "Spell", "Bombard"
 /// action kind).
 const EVENTS: &[(&str, &[&str])] = &[
     ("Afraid", &["round", "pass", "kind", "actor", "target"]),
-    ("DefStrike", &["round", "pass", "kind", "actor", "target", "hits", "chance", "roll", "pct"]),
     ("Cast", &["round", "pass", "kind", "actor", "spell", "fx", "targets", "effect", "hits"]),
     ("Starvation", &["round", "pass", "kind", "units", "dealt_pct"]),
     ("Ambush", &["round", "pass", "kind", "actor", "spell", "building", "units"]),
@@ -608,9 +607,7 @@ fn republican_drill_is_visible_in_the_plan_and_the_replay() {
 
     cmd(&mut s, &format!(r#"{{"c":"engage","army":{army},"to":{to}}}"#)).unwrap();
     let played = fusilier(q(&s, r#"{"q":"battle_log","report":0}"#));
-    // The replay also knows which chance first strikes actually fired.
-    let rolled = int(&played, "rolled_first_strikes");
-    assert_eq!(int(&played, "speed"), int(&supported, "speed") + rolled * s.g.d.defines.engagement_first_strike_speed as i64);
+    assert_eq!(int(&played, "speed"), int(&supported, "speed"));
     for key in ["accuracy", "md_x100", "calc"] {
         assert_eq!(supported.get(key), played.get(key), "{key}");
     }

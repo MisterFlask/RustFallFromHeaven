@@ -126,11 +126,6 @@
     "reminder": "TXT_KEY_KEYWORD_LARGE_REMINDER"
   },
   {
-    "type": "KEYWORD_FIRST_STRIKE",
-    "description": "TXT_KEY_KEYWORD_FIRST_STRIKE",
-    "reminder": "TXT_KEY_KEYWORD_FIRST_STRIKE_REMINDER"
-  },
-  {
     "type": "KEYWORD_WITHDRAWAL",
     "description": "TXT_KEY_KEYWORD_WITHDRAWAL",
     "reminder": "TXT_KEY_KEYWORD_WITHDRAWAL_REMINDER"

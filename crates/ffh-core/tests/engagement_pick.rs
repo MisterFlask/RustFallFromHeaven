@@ -6,7 +6,7 @@
 //! candidates; the rules' auto formation (one of each kind first, healthy and strong first, home
 //! rows, large units).
 
-use ffh_core::engagement::formation::{GroundRule, Params, RuleUnits};
+use ffh_core::engagement::formation::{GroundRule, RuleUnits};
 use ffh_core::engagement::{HitCtx, Place, Side, Slots, WarTest};
 use ffh_core::game::Game;
 use ffh_core::ids::*;

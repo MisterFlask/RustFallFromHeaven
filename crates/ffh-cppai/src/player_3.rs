@@ -1694,9 +1694,6 @@ impl Cai {
                 if ui.drop_range > 0 {
                     value -= temp_value / 2;
                 }
-                if ui.first_strike_immune {
-                    value += (temp_value * 8) / 100;
-                }
                 value += (combat_value * ui.city_attack_modifier) / 100;
                 value += (combat_value * ui.collateral_damage) / 400;
                 value += (combat_value * ui.moves * fast_mover_multiplier) / 4;

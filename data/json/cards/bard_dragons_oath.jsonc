@@ -32,7 +32,7 @@
   "units": [
     {
       "type": "UNIT_SYLVARITH",
-      "stats": {"hp": 90, "attack": 150, "defense": 120, "magic": 0, "magic_defense": 84, "accuracy": 90, "evasion": 0, "crit": 10, "speed": 4},
+      "stats": {"hp": 90, "attack": 150, "defense": 120, "magic": 0, "magic_defense": 84, "accuracy": 90, "evasion": 0, "crit": 10, "speed": 6},
       "engage_rows": [
         {"action": "STRIKE", "count": 2},
         {"action": "STRIKE", "count": 1},
@@ -62,7 +62,6 @@
       "combat_limit": 100,
       "xp_value_attack": 32,
       "xp_value_defense": 16,
-      "first_strikes": 1,
       "culture_garrison": 16,
       "asset": 42,
       "power": 84,

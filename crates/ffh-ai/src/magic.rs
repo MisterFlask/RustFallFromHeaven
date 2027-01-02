@@ -307,7 +307,7 @@ fn expected_damage_at(g: &Game, caster: UnitId, t: UnitId, dmg: i32, limit: i32,
 /// Strength change, in percent, that promotion `pr` makes to `t` attacking (`attack`) or
 /// defending; `city`: the fight is for a city (its attack or defense bonus counts, and a unit
 /// ignoring building defense gains those walls). Its attack (defence) and typed points count
-/// against the unit's rating, a first strike about 10%; a unit that may only defend loses its
+/// against the unit's rating, a point of speed about 5%; a unit that may only defend loses its
 /// whole attack.
 fn promo_pct(g: &Game, t: UnitId, pr: PromotionType, attack: bool, city: Option<CityId>) -> i32 {
     let info = &g.d.promotions[pr];
@@ -324,7 +324,7 @@ fn promo_pct(g: &Game, t: UnitId, pr: PromotionType, attack: bool, city: Option<
             pct += g.city_defense_modifier(c, false) - g.city_defense_modifier(c, true);
         }
     }
-    pct + info.first_strikes_change * 10 + info.chance_first_strikes_change * 5
+    pct + info.stat_changes[StatType::Speed.idx()].flat * 5
 }
 
 /// Does the spell's promotion `pr` go to `t` (C++ `castAddPromotion`: units of a unit combat it
@@ -952,12 +952,6 @@ fn summon_fight_at(g: &Game, p: PlayerId, ut: UnitType, tp: PlotIdx, health: &dy
         defender_hit_points: d_hp,
         defender_max_hit_points: max_hp,
         attacker_combat_limit: info.combat_limit,
-        attacker_first_strikes: info.first_strikes,
-        attacker_chance_first_strikes: info.chance_first_strikes,
-        attacker_immune_to_first_strikes: info.first_strike_immune,
-        defender_first_strikes: g.unit_first_strikes(best),
-        defender_chance_first_strikes: g.unit_chance_first_strikes(best),
-        defender_immune_to_first_strikes: g.unit_immune_to_first_strikes(best),
     };
     let defines = &d.defines;
     let odds = combat_odds(&k, defines.combat_die_sides, defines.combat_damage) as i64;
@@ -1997,7 +1991,7 @@ pub fn spell_worth(d: &GameData, s: SpellType) -> i32 {
         } else {
             let gain = p.combat_percent().max(p.combat_percent_defense())
                 + (p.stat_changes[StatType::Attack.idx()].flat.max(p.stat_changes[StatType::Defense.idx()].flat) + p.damage_type_attack.iter().sum::<i32>()) * 2
-                + p.first_strikes_change * 10
+                + p.stat_changes[StatType::Speed.idx()].flat.max(0) * 5
                 + p.friendly_heal_change.max(p.neutral_heal_change).max(p.enemy_heal_change).max(p.same_tile_heal_change).max(0);
             let stack = if info.buff_caster_only { 1 } else { 3 };
             let lasting = if p.expire_chance == 0 && !p.removed_by_combat { 3 } else { 2 };

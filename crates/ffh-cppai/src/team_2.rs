@@ -2014,9 +2014,6 @@ impl Cai {
             value *= info.air_combat;
         } else {
             value *= info.attack_rating() / 10;
-
-            value *= ((info.first_strikes * 2) + info.chance_first_strikes) * (g.d.defines.combat_damage / 5) + 100;
-            value /= 100;
         }
 
         value /= (g.best_land_unit_rating() / 10).max(1);

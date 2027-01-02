@@ -22,7 +22,7 @@ function warLines(confirm, keys) {
 
 /** The messages of a command that fought a battle (the plan's attack, or a move that attacked:
  *  the battle screens open for it): shown when the screens close. The battle's own message is the
- *  screens' to show; the others (a city captured, a defensive strike) would tell how the battle
+ *  screens' to show; the others (a city captured) would tell how the battle
  *  ends before its replay does. */
 let heldLines = [];
 on("battle-closed", () => {

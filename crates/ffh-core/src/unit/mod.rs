@@ -50,7 +50,7 @@ use crate::engagement::Side;
 use crate::ids::*;
 use ffh_data::*;
 
-pub(crate) use combat::{apply_combat_modifier, attack_move_cost, Declared, DefStrikeHit, DefStrikeRoll, KillCreate, UnitOverlay, WonEffect, WonMode};
+pub(crate) use combat::{apply_combat_modifier, attack_move_cost, KillCreate, UnitOverlay, WonEffect, WonMode};
 
 /// Which strength [`Game::unit_combat_terms`](crate::game::Game::unit_combat_terms) computes.
 #[derive(Copy, Clone, Debug)]
@@ -207,16 +207,10 @@ pub struct DefenderCombatValues {
 pub struct UnitResetInfo {
     /// `getCargoSpace()` -> `m_iCargoCapacity`.
     pub cargo_space: i32,
-    /// `getDefensiveStrikeChance()` -> `m_iDefensiveStrikeChance`.
-    pub defensive_strike_chance: i32,
-    /// `getDefensiveStrikeDamage()` -> `m_iDefensiveStrikeDamage`.
-    pub defensive_strike_damage: i32,
     /// `isIgnoreBuildingDefense()` -> `m_iIgnoreBuildingDefense` (0/1).
     pub ignore_building_defense: bool,
     /// `isImmortal()` -> `m_iImmortal` (0/1).
     pub immortal: bool,
-    /// `isImmuneToDefensiveStrike()` -> `m_iImmuneToDefensiveStrike` (0/1).
-    pub immune_to_defensive_strike: bool,
     /// `getCombatLimit()` -> `m_iCombatLimit`.
     pub combat_limit: i32,
     /// `getGoldFromCombat()` -> `m_iGoldFromCombat`.
@@ -234,11 +228,8 @@ impl UnitResetInfo {
     pub fn from_info(info: &UnitInfo) -> UnitResetInfo {
         UnitResetInfo {
             cargo_space: info.cargo_space,
-            defensive_strike_chance: info.defensive_strike_chance,
-            defensive_strike_damage: info.defensive_strike_damage,
             ignore_building_defense: info.ignore_building_defense,
             immortal: info.immortal,
-            immune_to_defensive_strike: info.immune_to_defensive_strike,
             combat_limit: info.combat_limit,
             gold_from_combat: info.gold_from_combat,
             invisible_type: info.invisible_type,
@@ -288,8 +279,6 @@ pub struct Unit {
     pub attack_plot_y: i32,
     /// C++ `m_iCombatTimer` (`getCombatTimer`, `setCombatTimer`).
     pub combat_timer: i32,
-    /// C++ `m_iCombatFirstStrikes` (`getCombatFirstStrikes`, `setCombatFirstStrikes`).
-    pub combat_first_strikes: i32,
     /// C++ `m_iFortifyTurns` (`getFortifyTurns`; set through `unit_set_fortify_turns`).
     pub fortify_turns: i32,
     /// C++ `m_iBlitzCount` (`getBlitzCount`).
@@ -304,8 +293,6 @@ pub struct Unit {
     pub always_heal_count: i32,
     /// C++ `m_iHillsDoubleMoveCount` (`getHillsDoubleMoveCount`).
     pub hills_double_move_count: i32,
-    /// C++ `m_iImmuneToFirstStrikesCount` (`getImmuneToFirstStrikesCount`).
-    pub immune_to_first_strikes_count: i32,
     /// C++ `m_iExtraVisibilityRange` (`getExtraVisibilityRange`).
     pub extra_visibility_range: i32,
     /// C++ `m_iExtraMoves` (`getExtraMoves`).
@@ -319,10 +306,6 @@ pub struct Unit {
     pub extra_intercept: i32,
     /// C++ `m_iExtraEvasion` (`getExtraEvasion`).
     pub extra_evasion: i32,
-    /// C++ `m_iExtraFirstStrikes` (`getExtraFirstStrikes`).
-    pub extra_first_strikes: i32,
-    /// C++ `m_iExtraChanceFirstStrikes` (`getExtraChanceFirstStrikes`).
-    pub extra_chance_first_strikes: i32,
     /// C++ `m_iExtraWithdrawal` (`getExtraWithdrawal`).
     pub extra_withdrawal: i32,
     /// C++ `m_iExtraCollateralDamage` (`getExtraCollateralDamage`).
@@ -389,10 +372,6 @@ pub struct Unit {
     pub ai_control: i32,
     /// C++ `m_iBoarding` (`isBoarding`).
     pub boarding: i32,
-    /// C++ `m_iDefensiveStrikeChance` (`getDefensiveStrikeChance`).
-    pub defensive_strike_chance: i32,
-    /// C++ `m_iDefensiveStrikeDamage` (`getDefensiveStrikeDamage`).
-    pub defensive_strike_damage: i32,
     /// C++ `m_iDoubleFortifyBonus` (`isDoubleFortifyBonus`).
     pub double_fortify_bonus: i32,
     /// C++ `m_iFear` (`isFear`).
@@ -407,8 +386,6 @@ pub struct Unit {
     pub immortal: i32,
     /// C++ `m_iImmuneToCapture` (`isImmuneToCapture`).
     pub immune_to_capture: i32,
-    /// C++ `m_iImmuneToDefensiveStrike` (`isImmuneToDefensiveStrike`).
-    pub immune_to_defensive_strike: i32,
     /// C++ `m_iImmuneToFear` (`isImmuneToFear`: also true when not alive).
     pub immune_to_fear: i32,
     /// C++ `m_iImmuneToMagic` (`isImmuneToMagic`).
@@ -669,7 +646,6 @@ impl Unit {
             attack_plot_x: INVALID_PLOT_COORD,
             attack_plot_y: INVALID_PLOT_COORD,
             combat_timer: 0,
-            combat_first_strikes: 0,
             fortify_turns: 0,
             blitz_count: 0,
             amphib_count: 0,
@@ -677,7 +653,6 @@ impl Unit {
             enemy_route_count: 0,
             always_heal_count: 0,
             hills_double_move_count: 0,
-            immune_to_first_strikes_count: 0,
             extra_visibility_range: 0,
             trained_specialty: None,
             extra_moves: 0,
@@ -685,8 +660,6 @@ impl Unit {
             extra_air_range: 0,
             extra_intercept: 0,
             extra_evasion: 0,
-            extra_first_strikes: 0,
-            extra_chance_first_strikes: 0,
             extra_withdrawal: 0,
             extra_collateral_damage: 0,
             extra_bombard_rate: 0,
@@ -718,8 +691,6 @@ impl Unit {
             alive: 0,
             ai_control: 0,
             boarding: 0,
-            defensive_strike_chance: info.defensive_strike_chance,
-            defensive_strike_damage: info.defensive_strike_damage,
             double_fortify_bonus: 0,
             fear: 0,
             flying: 0,
@@ -727,7 +698,6 @@ impl Unit {
             ignore_building_defense: info.ignore_building_defense as i32,
             immortal: info.immortal as i32,
             immune_to_capture: 0,
-            immune_to_defensive_strike: info.immune_to_defensive_strike as i32,
             immune_to_fear: 0,
             immune_to_magic: 0,
             invisible: 0,
@@ -893,7 +863,6 @@ mod tests {
         // units.jsonc values.
         let archer = info("UNIT_ARCHER_SCORPION_CLAN");
         assert_eq!(archer.combat_limit, 100);
-        assert_eq!((archer.defensive_strike_chance, archer.defensive_strike_damage), (20, 10));
         assert_eq!(archer.invisible_type, None);
         assert!(!archer.immortal);
         assert_eq!(archer.damage_type_attack[DamageType::DAMAGE_POISON], 10);
@@ -903,7 +872,7 @@ mod tests {
         assert_eq!((pirate.cargo_space, pirate.gold_from_combat), (1, 3));
 
         let shadowrider = info("UNIT_SHADOWRIDER");
-        assert!(shadowrider.ignore_building_defense && shadowrider.immune_to_defensive_strike);
+        assert!(shadowrider.ignore_building_defense);
 
         let brigit = info("UNIT_BRIGIT");
         assert!(brigit.immortal);

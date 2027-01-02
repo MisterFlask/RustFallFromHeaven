@@ -1100,7 +1100,6 @@ pub fn unit_details(v: &Viewer, u: UnitId) -> Json {
             "role" => g.unit_type_role(unit.unit_type).is_some(),
         });
     }
-    j.set("first_strikes", crate::jarr![g.unit_first_strikes(u), g.unit_chance_first_strikes(u)]);
     j.set("withdrawal", g.unit_withdrawal_probability(u));
     j.set("collateral", g.unit_collateral_damage(u));
     j.set("cargo", Json::Arr(g.map.plots[g.unit_plot(u)].units.iter().filter(|&&c| g.units[c].transport_unit == Some(u)).map(|&c| Json::from(c)).collect()));
@@ -1429,8 +1428,6 @@ fn duel_combat(v: &Viewer, units: &[UnitId], x: i32, y: i32) -> Result<Json, Que
         "withdraw" => withdraw,
         "attacker_strength" => att_str,
         "defender_strength" => def_str,
-        "attacker_first_strikes" => crate::jarr![g.unit_first_strikes(att), g.unit_chance_first_strikes(att)],
-        "defender_first_strikes" => crate::jarr![g.unit_first_strikes(def), g.unit_chance_first_strikes(def)],
         "collateral" => g.unit_collateral_damage(att),
         // The sea (docs/NAVAL.md, 3.2 and 3.4): a warship's wear as one more term of its
         // strength (`sea_wear`, negative), and a defender in boats (strength 1, no modifier).

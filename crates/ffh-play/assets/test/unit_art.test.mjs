@@ -449,7 +449,7 @@ function checkAttacks(u, fig, kinds) {
 
 test("every role, recruit and hero has a distinct drawing for each of its possible attacks", () => {
   // Include card units and converted bodies. A figure can serve several units, each
-  // bringing different rows, defensive strikes or equipment to the same primary.
+  // bringing different rows or equipment to the same primary.
   const cards = new URL("../../../../data/json/cards/", import.meta.url);
   const cardUnits = fs.readdirSync(cards).filter((f) => f.endsWith(".jsonc")).flatMap((f) =>
     JSON.parse(fs.readFileSync(new URL(f, cards), "utf8").replace(/\/\/.*$/gm, "")).units ?? []);
@@ -464,7 +464,7 @@ test("every role, recruit and hero has a distinct drawing for each of its possib
     // and a Chaos mutation can let an adept shoot or strike from an otherwise magical kit.
     const kinds = new Set(rows.filter((r) => r.n && r.kind !== "None").map((r) => r.kind === "Stab" ? "Strike" : r.kind));
     if (kinds.has("Charge") || u.unit_combat === "UNITCOMBAT_ADEPT") kinds.add("Strike");
-    if (u.defensive_strike_chance || u.unit_combat === "UNITCOMBAT_ADEPT") kinds.add("Shoot");
+    if (u.unit_combat === "UNITCOMBAT_ADEPT") kinds.add("Shoot");
     if (u.unit_combat !== "UNITCOMBAT_ANIMAL") kinds.add("Spell");
     if (u.engage_first_pass?.action === "BOMBARD") kinds.add("Bombard");
     // Heroes without a recruit identity use their original unit art, except where a role has its own.

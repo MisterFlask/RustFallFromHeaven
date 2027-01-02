@@ -1823,7 +1823,7 @@ pub enum Role {
     Priest,
     Explore,
     Siege,
-    /// Attackers for a war: strength against cities (city attack bonus, first strikes), not
+    /// Attackers for a war: strength against cities (city attack bonus, speed), not
     /// mobility.
     CityAttack,
     /// Work boats (sea resources).
@@ -2067,10 +2067,17 @@ fn defense_base(d: &GameData, info: &UnitInfo) -> i32 {
     base * d.unit_race_power_percent(info) / 100
 }
 
-/// `base`, a rating, as a strength x100 with the unit type's city defense and first strikes.
+/// What a unit type's speed adds to its power, in percent: 5 for each point over the frontline's 4, at
+/// most 10 (acting before the line is worth it once).
+fn speed_percent(info: &UnitInfo) -> i64 {
+    const LINE: i32 = 4;
+    info.stats.map_or(0, |s| (s[StatType::Speed.idx()] - LINE).clamp(0, 2) as i64 * 5)
+}
+
+/// `base`, a rating, as a strength x100 with the unit type's city defense and speed.
 fn in_a_city(info: &UnitInfo, base: i32) -> i64 {
     let mut v = (base * 10) as i64 * (100 + info.city_defense_modifier.max(-50)) as i64 / 100;
-    v += v * (info.first_strikes * 2 + info.chance_first_strikes) as i64 / 20;
+    v += v * speed_percent(info) / 100;
     v
 }
 
@@ -2080,19 +2087,19 @@ fn attack_role_steps(d: &GameData, u: UnitType) -> [(&'static str, i64); 5] {
     let info = &d.units[u];
     let attack = type_attack_power(d, u) as i64;
     let moves = attack + attack * (info.moves.max(1) as i64 - 1) / 4;
-    let strikes = moves + moves * (info.first_strikes * 2 + info.chance_first_strikes) as i64 / 20;
-    let withdrawal = strikes + strikes * info.withdrawal_probability as i64 / 200;
+    let speed = moves + moves * speed_percent(info) / 100;
+    let withdrawal = speed + speed * info.withdrawal_probability as i64 / 200;
     let collateral = withdrawal + info.collateral_damage as i64;
-    [("attack_power", attack), ("moves", moves), ("first_strikes", strikes), ("withdrawal", withdrawal), ("siege_and_collateral", collateral)]
+    [("attack_power", attack), ("moves", moves), ("speed", speed), ("withdrawal", withdrawal), ("siege_and_collateral", collateral)]
 }
 
 /// [`attack_role_steps`] for an attacker of cities ([`Role::CityAttack`]).
 fn city_attack_role_steps(d: &GameData, u: UnitType) -> [(&'static str, i64); 3] {
     let info = &d.units[u];
     let attack = type_attack_power(d, u) as i64 * (100 + info.city_attack_modifier.max(-50)) as i64 / 100;
-    let strikes = attack + attack * (info.first_strikes * 2 + info.chance_first_strikes) as i64 / 20;
-    let collateral = strikes + info.collateral_damage as i64 * 2;
-    [("attack_power", attack), ("first_strikes", strikes), ("siege_and_collateral", collateral)]
+    let speed = attack + attack * speed_percent(info) / 100;
+    let collateral = speed + info.collateral_damage as i64 * 2;
+    [("attack_power", attack), ("speed", speed), ("siege_and_collateral", collateral)]
 }
 
 /// The power [`best_unit`] gives a unit type in the Attack role (without its `ai_weight`).
@@ -4054,7 +4061,7 @@ mod tests {
         assert!(!top_wonder_city(&g, coastal, guild) && top_wonder_city(&g, inland, guild));
     }
 
-    /// A Horseman's attack is 10% above an Axeman's, but with its moves, first strike and withdrawal,
+    /// A Horseman's attack is 10% above an Axeman's, but with its moves, speed and withdrawal,
     /// which the Attack role counts, it is worth a Stable.
     #[test]
     fn a_facility_is_judged_by_the_power_of_the_role() {

@@ -112,6 +112,15 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
+- **No first strikes and no defensive strikes** (2027-01-01, the owner's decision; save format 131).
+  Defensive strikes are gone with nothing in their place. First strikes were Speed in a land battle and are
+  plain Speed in the data now: +2 for each and +1 for each chance one, on 41 units (the Archer 4 -> 6,
+  the Horse Archer 6 -> 8, the Assassin 7 -> 9, the Spiderkin 4 -> 8) and on Drill I-IV (+1, +2, +2, +4),
+  Commando (+1), Dance of Blades (+2), Hidden (+2) and Stoneskin (+6); the Fey Glamour gives +4 Speed in
+  a forest. The chance ones are no longer rolled. Ships' duels have none either, so ships no longer take
+  Drill I and II. Of what gave only the removed rules (defaults chosen while building it): Keen Sight and Precision are deleted, Blur
+  gives +20 Evasion. False Colours denies the defenders their fortification only. An older save's units keep what they have; its
+  deleted promotions and its battle reports' defensive strikes are read past.
 - **Guardsman is Bodyguard** (2027-01-01, the owner's design; save format 129; docs/ENGAGEMENTS.md, "Bodyguard").
   Once per battle, a unit with it takes a hit that would kill the ally behind it. The Bannor's trait gives it to
   their melee units only (archery units had it too), so their front line protects the archers and casters behind it;
@@ -1696,8 +1705,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   elephants, dragons, golems, treants, ...) fill two cells. A unit's kind and role (Frontline,
   Screen, Flanker, Assassin, Archer, Siege, Arcane, Divine) say what it does from each row (strike,
   charge, stab, shoot, bombard, cast, heal), its stat sheet how fast and how well;
-  units of tier 4 and heroes act once more. Fear sits units out and defensive strikes open the
-  battle (reserves included), then come passes, fastest first (first strikes are speed),
+  units of tier 4 and heroes act once more. Fear sits units out (defensive strikes opened the
+  battle until 2027-01-01), then come passes, fastest first,
   every hit landing at once: melee reaches the front of a lane, shots, spells and stones its back,
   stabs anyone, a cavalry charge anyone in the field (+50%); each unit
   takes the units within a lane of it first, then the kill on offer or the most hurt; misses, crits
@@ -1949,7 +1958,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
       cannot end a turn over water, and charge any enemy on any ground. Hall of False Banners: the
       Masker (2) raises false colours over its stack for a turn: the stack may attack units of a
       civilization at peace on land with no declaration; the battle declares the war, and its
-      defenders get no fortification and no defensive strikes. Shrine of Whispers: while a Whisperer
+      defenders get no fortification. Shrine of Whispers: while a Whisperer
       (2) is in the line at the start, the enemy unit with the highest attack hits its own side in
       the first pass. Witch Hunters' Lodge: the Witch-Hunter (3) stabs, +100% damage to adepts and
       disciples, which it attacks first; immune to hexes. Ceridwen's Lute: the Lutist (2), whose hex

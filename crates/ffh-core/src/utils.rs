@@ -807,19 +807,11 @@ pub struct CombatOddsInput {
     pub defender_max_hit_points: i32,
     /// `pAttacker->combatLimit()`.
     pub attacker_combat_limit: i32,
-    pub attacker_first_strikes: i32,
-    pub attacker_chance_first_strikes: i32,
-    pub attacker_immune_to_first_strikes: bool,
-    pub defender_first_strikes: i32,
-    pub defender_chance_first_strikes: i32,
-    pub defender_immune_to_first_strikes: bool,
 }
 
 /// The arithmetic of C++ `getCombatOdds`: attacker victory odds in 0..=1000, with the same
 /// mixed int/float evaluation order (`COMBAT_DIE_SIDES`, `COMBAT_DAMAGE` defines as arguments).
 pub fn combat_odds(k: &CombatOddsInput, combat_die_sides: i32, combat_damage: i32) -> i32 {
-    let mut odds: i32 = 0;
-
     let defender_odds = (combat_die_sides * k.defender_strength) / (k.attacker_strength + k.defender_strength);
     if defender_odds == 0 {
         return 1000;
@@ -844,67 +836,18 @@ pub fn combat_odds(k: &CombatOddsInput, combat_die_sides: i32, combat_damage: i3
     let needed_rounds_defender = (k.attacker_hit_points + damage_to_attacker - 1) / damage_to_attacker;
     let max_rounds = needed_rounds_attacker + needed_rounds_defender - 1;
 
-    // possible first strikes distribution
-    let attacker_low_fs = if k.defender_immune_to_first_strikes { 0 } else { k.attacker_first_strikes };
-    let attacker_high_fs =
-        if k.defender_immune_to_first_strikes { 0 } else { k.attacker_first_strikes + k.attacker_chance_first_strikes };
-    let defender_low_fs = if k.attacker_immune_to_first_strikes { 0 } else { k.defender_first_strikes };
-    let defender_high_fs =
-        if k.attacker_immune_to_first_strikes { 0 } else { k.defender_first_strikes + k.defender_chance_first_strikes };
-
     let die = combat_die_sides as f32;
     let p_att = attacker_odds as f32 / die;
-    let p_def = defender_odds as f32 / die;
 
-    for i in attacker_low_fs..attacker_high_fs + 1 {
-        for j in defender_low_fs..defender_high_fs + 1 {
-            if i >= j {
-                // attacker gets more or equal first strikes than defender
-                let first_strikes = i - j;
-                for i3 in 0..first_strikes + 1 {
-                    // event: i3 first strikes hit the defender
-                    let odds_event = (get_binomial_coefficient(first_strikes, i3) as f32)
-                        * pow_int_f32(p_att, i3)
-                        * pow_int_f32(1.0f32 - p_att, first_strikes - i3);
-                    let odds_after_event: f32 = if i3 >= needed_rounds_attacker {
-                        1.0
-                    } else {
-                        let mut f: f32 = 0.0;
-                        for i4 in (needed_rounds_attacker - i3)..(max_rounds - i3 + 1) {
-                            f += (get_binomial_coefficient(max_rounds - i3, i4) as f32)
-                                * pow_int_f32(p_att, i4)
-                                * pow_int_f32(1.0f32 - p_att, (max_rounds - i3) - i4);
-                        }
-                        f
-                    };
-                    odds += (1000.0f64 * ((odds_event * odds_after_event) as f64 + 0.0005)) as i32;
-                }
-            } else {
-                // attacker gets less first strikes than defender
-                let first_strikes = j - i;
-                for i3 in 0..first_strikes + 1 {
-                    // check if the attacker is still alive
-                    if i3 < needed_rounds_defender {
-                        let odds_event = (get_binomial_coefficient(first_strikes, i3) as f32)
-                            * pow_int_f32(p_def, i3)
-                            * pow_int_f32(1.0f32 - p_def, first_strikes - i3);
-                        let mut odds_after_event: f32 = 0.0;
-                        for i4 in needed_rounds_attacker..(max_rounds - i3 + 1) {
-                            odds_after_event += (get_binomial_coefficient(max_rounds - i3, i4) as f32)
-                                * pow_int_f32(p_att, i4)
-                                * pow_int_f32(1.0f32 - p_att, (max_rounds - i3) - i4);
-                        }
-                        odds += (1000.0f64 * ((odds_event * odds_after_event) as f64 + 0.0005)) as i32;
-                    }
-                }
-            }
-        }
+    if needed_rounds_attacker <= 0 {
+        return 1000;
     }
-
-    // weigh the total to the number of possible combinations of first strikes events
-    odds /= ((if k.defender_immune_to_first_strikes { 0 } else { k.attacker_chance_first_strikes }) + 1)
-        * ((if k.attacker_immune_to_first_strikes { 0 } else { k.defender_chance_first_strikes }) + 1);
-    odds
+    // The attacker wins when it wins enough of the rounds the fight can last.
+    let mut odds: f32 = 0.0;
+    for won in needed_rounds_attacker..max_rounds + 1 {
+        odds += (get_binomial_coefficient(max_rounds, won) as f32) * pow_int_f32(p_att, won) * pow_int_f32(1.0f32 - p_att, max_rounds - won);
+    }
+    (1000.0f64 * (odds as f64 + 0.0005)) as i32
 }
 
 // ------------------------------------------------------------------------------------------
@@ -1216,12 +1159,6 @@ impl Game {
             defender_max_hit_points: self.unit_max_hit_points(defender),
             // `combatLimit()` returns the FfH `m_iCombatLimit` member.
             attacker_combat_limit: self.units[attacker].combat_limit,
-            attacker_first_strikes: self.unit_first_strikes(attacker),
-            attacker_chance_first_strikes: self.unit_chance_first_strikes(attacker),
-            attacker_immune_to_first_strikes: self.unit_immune_to_first_strikes(attacker),
-            defender_first_strikes: self.unit_first_strikes(defender),
-            defender_chance_first_strikes: self.unit_chance_first_strikes(defender),
-            defender_immune_to_first_strikes: self.unit_immune_to_first_strikes(defender),
         };
 
         debug_assert!(k.attacker_strength + k.defender_strength > 0);
@@ -1559,18 +1496,12 @@ mod tests {
         // MSVC `_Pow_int`), COMBAT_DIE_SIDES = 1000, COMBAT_DAMAGE = 20.
         // (aS aF dS dF aHP dHP dMaxHP aLimit aFS aCFS aImmune dFS dCFS dImmune) -> odds
         #[rustfmt::skip]
-        let cases: [([i32; 14], i32); 11] = [
-            ([500, 500, 500, 500, 100, 100, 100, 100, 0, 0, 0, 0, 0, 0], 500),
-            ([600, 600, 500, 500, 100, 100, 100, 100, 0, 0, 0, 0, 0, 0], 730),
-            ([800, 800, 500, 500, 100, 100, 100, 100, 0, 0, 0, 0, 0, 0], 956),
-            ([500, 500, 600, 600, 100, 100, 100, 100, 0, 0, 0, 0, 0, 0], 272),
-            ([500, 500, 500, 500, 100, 100, 100, 100, 2, 0, 0, 0, 0, 0], 636),
-            ([500, 500, 500, 500, 100, 100, 100, 100, 0, 1, 0, 0, 0, 0], 534),
-            ([500, 500, 500, 500, 100, 100, 100, 100, 1, 0, 0, 0, 0, 0], 568),
-            ([700, 650, 900, 820, 64, 100, 100, 100, 1, 2, 0, 2, 1, 0], 65),
-            ([300, 300, 450, 400, 100, 35, 100, 75, 0, 0, 0, 3, 2, 0], 690),
-            ([1200, 1100, 400, 450, 90, 100, 100, 100, 0, 0, 0, 0, 0, 0], 996),
-            ([450, 450, 500, 500, 100, 100, 100, 100, 3, 0, 1, 2, 2, 1], 315),
+        let cases: [([i32; 8], i32); 5] = [
+            ([500, 500, 500, 500, 100, 100, 100, 100], 500),
+            ([600, 600, 500, 500, 100, 100, 100, 100], 730),
+            ([800, 800, 500, 500, 100, 100, 100, 100], 956),
+            ([500, 500, 600, 600, 100, 100, 100, 100], 272),
+            ([1200, 1100, 400, 450, 90, 100, 100, 100], 996),
         ];
         for (k, expect) in cases {
             let inp = CombatOddsInput {
@@ -1582,12 +1513,6 @@ mod tests {
                 defender_hit_points: k[5],
                 defender_max_hit_points: k[6],
                 attacker_combat_limit: k[7],
-                attacker_first_strikes: k[8],
-                attacker_chance_first_strikes: k[9],
-                attacker_immune_to_first_strikes: k[10] != 0,
-                defender_first_strikes: k[11],
-                defender_chance_first_strikes: k[12],
-                defender_immune_to_first_strikes: k[13] != 0,
             };
             assert_eq!(combat_odds(&inp, 1000, 20), expect, "{k:?}");
         }
@@ -1800,8 +1725,9 @@ mod tests {
         // (they learn none of them: `no_promotions`, docs/UNIT_STATS.md section 11).
         // +1 pair and +676 in all: Mettle, free on the Adventurer, and Winter's Wrath, which no unit
         // combat allows, docs/PORTING.md.
+        // -64: Keen Sight and Precision are gone, and ships take no Drill I and II.
         // 96 training entries add class matches (-15: siege engines left three archetypes), and the roles one per unit (+35). A unit can only pick its own offers.
-        assert_eq!((n, own_promotions * own_units), (27059 + 5750 + 58 + 512 + 3541 + 1, 407 * 338));
+        assert_eq!((n, own_promotions * own_units), (27059 + 5750 + 58 + 512 + 3541 + 1 - 64, 405 * 338));
     }
 
     #[test]

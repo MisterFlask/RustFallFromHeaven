@@ -27,9 +27,9 @@ const OUT = path.join(here, "..", "app", "battle_fixture.js");
 const RUNS = 200;
 const BASE = 40;
 /** The rule values the screens word (the protocol's `params`): the prototype's (its magic bolt,
- *  its spells' splash of half a hit, its LARGE_HP, two speed a first strike, one more action from
+ *  its spells' splash of half a hit, its LARGE_HP, one more action from
  *  tier 4: `bonus_action` below). */
-const PARAMS = { bolt_pct: En.SPELLS.bolt.power, splash_pct: 50, large_hp_pct: 150, first_strike_speed: 2, extra_action_tier: 4, extra_actions: 1 };
+const PARAMS = { bolt_pct: En.SPELLS.bolt.power, splash_pct: 50, large_hp_pct: 150, extra_action_tier: 4, extra_actions: 1 };
 
 const TYPE = {
   Champion: "UNIT_CHAMPION",
@@ -105,9 +105,8 @@ const SCENARIOS = {
   },
   city: {
     sc: { ...Sc.SCENARIOS.city, ...POOLS.city },
-    text: "The 1st Army assaults Strages, a Calabim city behind walls at 50%: their arrows strike the first attacker as it comes in.",
+    text: "The 1st Army assaults Strages, a Calabim city behind walls at 50%.",
     def: { player: 1, civ: "CIVILIZATION_CALABIM", leader: "LEADER_FLAUROS", label: "Strages", army: null, garrison_of: CITY.id },
-    defStrike: { pct: 15 },
   },
 };
 
@@ -189,7 +188,6 @@ function fighterOf(u, side, b, unit, owner) {
     combat_limit: u.lim ?? 100,
     // collateral damage (the prototype's siege); a caster's spell splashes as the spell (`spell`)
     splash: u.role === "siege",
-    first_strikes: u.fs ?? 0,
   };
 }
 
@@ -262,20 +260,9 @@ function forecastOf(F, sc, g, damage) {
 }
 
 /** The battle log of fighters `F` (seed `seed`) in the protocol's shape. */
-function logOf(key, def, F, sc, g, seed, { id, defStrike }) {
-  const damage = {};
-  const opening = [];
-  if (defStrike) {
-    // The walls' archers strike the first attacker in the front row as it comes in (the
-    // prototype has no opening: the strike's damage is its start damage, the event says so).
-    const striker = F.find((f) => f.side === 1 && f.lane !== null && sc.def[f.b - sc.att.length]?.role === "archer");
-    const target = F.filter((f) => f.side === 0 && f.row === 0).sort((a, b) => a.lane - b.lane)[0];
-    damage[target.b] = defStrike.pct;
-    const hp = Math.round((target.max_hp * (100 - defStrike.pct)) / 100);
-    opening.push({ round: 0, pass: 0, kind: "DefStrike", actor: striker.b, target: target.b, hits: [{ target: target.b, dmg: (target.max_hp - hp) * 100 }] });
-  }
-  const { r, B } = battle(F, sc, g, seed, damage);
-  const events = [...opening];
+function logOf(key, def, F, sc, g, seed, { id }) {
+  const { r, B } = battle(F, sc, g, seed, {});
+  const events = [];
   for (const ev of r.log) {
     const e = { round: ev.round, pass: ev.pass, actor: B[ev.actor], kind: KIND[ev.kind] };
     if (ev.kind === "spell") e.spell = F[B[ev.actor]].spell;
@@ -388,15 +375,10 @@ function make(name, s, n) {
   const auto = autoPlace(F, sc, 0, g);
   const autoF = withPlace(F, 0, auto);
   const autoList = formationOf(auto, F);
-  const damageOf = (Fx) => {
-    if (!s.defStrike) return {};
-    const t = Fx.filter((f) => f.side === 0 && f.row === 0).sort((a, b) => a.lane - b.lane)[0];
-    return t ? { [t.b]: s.defStrike.pct } : {};
-  };
   const forecasts = {};
   const autoKey = formationKey(autoList);
-  forecasts[autoKey] = forecastOf(autoF, sc, g, damageOf(autoF));
-  const logs = [{ formation: autoList, log: logOf(autoKey, s.def, autoF, sc, g, 104729 * (n + 1) + 1, { id: 12 + 2 * n, defStrike: s.defStrike }) }];
+  forecasts[autoKey] = forecastOf(autoF, sc, g, {});
+  const logs = [{ formation: autoList, log: logOf(autoKey, s.def, autoF, sc, g, 104729 * (n + 1) + 1, { id: 12 + 2 * n }) }];
   for (const l of logs) delete l.log._key;
   return {
     scenario: s.text,

@@ -5559,8 +5559,6 @@ TXT_KEY_CONCEPT_COMMERCE	Commerce
 TXT_KEY_CONCEPT_CORPORATIONS	Corporations
 TXT_KEY_CONCEPT_CORPORATIONS_PEDIA	[H1]Corporations[\H1][PARAGRAPH:2][BOLD]Founding a Corporation[\BOLD][PARAGRAPH:1]There are a number of requirements that must be fulfilled before a player can found a Corporation. First they must have researched the Corporations Technology, in addition to another more specific technology required by each Corporation. This second technology varies by Corporation. Once players have researched the proper techs, they must then move a Great Person into a city that has one or more of the resources required by the Corporation they wish to create. By expending the proper type of Great Person, they may found the Corporate Headquarters in their city.[PARAGRAPH:1]Each Corporation requires a different type of Great Person:[PARAGRAPH:2][LINK=BUILDING_CORPORATION_6]Aluminum Co.[\LINK] and [LINK=BUILDING_CORPORATION_3]Standard Ethanol[\LINK] require a [LINK=UNIT_SCIENTIST]Great Scientist[\LINK].[PARAGRAPH:1][LINK=BUILDING_CORPORATION_4]Creative Constructions[\LINK] and [LINK=BUILDING_CORPORATION_5]Mining Inc.[\LINK] require a [LINK=UNIT_ENGINEER]Great Engineer[\LINK].[PARAGRAPH:1][LINK=BUILDING_CORPORATION_1]Cereal Mills[\LINK] and [LINK=BUILDING_CORPORATION_2]Sid's Sushi[\LINK] require a [LINK=UNIT_MERCHANT]Great Merchant[\LINK].[PARAGRAPH:1][LINK=BUILDING_CORPORATION_7]Civilized Jewelers[\LINK] requires a [LINK=UNIT_ARTIST]Great Artist[\LINK].[PARAGRAPH:2][BOLD]Corporate Benefits and Hindrances[\BOLD][PARAGRAPH:1]Each Corporation requires a resource or a group of resources be present in a city in order for the Corporation to be constructed there. Once a Corporation is constructed, it incurs a maintenance cost, but also provides the city with a resource or yield bonus. These bonuses can range from providing a significant boost to a city's culture to granting access to Oil to a player who could not otherwise acquire it. The owner of the Corporate Headquarters will also receive a gold bonus for each city in which their Corporation is present.[PARAGRAPH:2][BOLD]Spreading a Corporation[\BOLD][PARAGRAPH:1]Once a Corporation is constructed in a city, that city may produce Corporate Executives. The emissaries of economy and the missionaries of moolah, Corporate Executives spread Corporate presence outside the Headquarters city. By building a Corporate Executive and moving it to a city with the appropriate resources, a player may expand the influence of a Corporation and increase the income produced by his Corporate HQ.[PARAGRAPH:1]When a Corporate Executive spreads a Corporation to a new city, it removes a certain amount of Gold from the player's treasury. This amount is increased if the player is attempting to spread the Corporation to a foreign city. Two corporations that consume the same resource cannot coexist in the same city and it will cost extra to replace one Corporation that consumes a resource with another that consumes the same resource.[PARAGRAPH:1]You may block foreign Corporations from entering your cities by adopting the Mercantilism Civic and may block all Corporations from your cities by adopting the State Property Civic.
 TXT_KEY_CONCEPT_CULTURE	Culture
-TXT_KEY_CONCEPT_DEFENSIVE_STRIKE	Defensive Strike
-TXT_KEY_CONCEPT_DEFENSIVE_STRIKE_PEDIA	[H1]Defensive Strike[\H1][PARAGRAPH:2]Whenever any unit attacks the game checks for any enemy unit with defensive strike in the defending stack. Only units with Blitz or haven't attacked can make defensive strikes. Each unit that qualifies has a chance equal to his defensive strike chance to be able to make the attack. If multiple defending units can make a defensive strike only the one that does the most damage is used (so an attacking unit will only face one strike).[PARAGRAPH:2]A defensive strike does an average of the unit's Defensive Strike damage. But it is randomized and could be as little as 0 damage or twice that average. The number is modified based on the attacking unit's defensive strength and level and the unit performing the defensive strike is marked as having attacked.[PARAGRAPH:2]For example:[PARAGRAPH:2]A level 4 Clan of Embers champion with bronze weapons (str 7) attacks a stack with a Bannor champion and three Malakim longbowmen, one of the longbowmen has Drill 1 and Drill 2. The clan is at war with both the Bannor and the Malakim, since the Bannor champion has higher defensive strength he is selected to defend. None of the Malakim Longbowmen have attacked so they are all valid for defensive strikes. The three individually check to see if they can make a defensive strike with (30%, 30% and 50%) and one of the normal longbowmen and the one with drill 1 and 2 both succeed.[PARAGRAPH:2]The game takes the longbowman with drill 1 and 2 because he can do more damage (average 25 instead of average 15). The game rolls on the average 25 (0-50 weighted toward the middle) and comes up with 34 damage. The Clan of Embers Champion subtracts his level (4) and a fifth of his defense (70 / 5 = 14) so the damage is reduced from 34 to 16.[PARAGRAPH:2]The Clan of Embers champion takes 16% damage and then fights the Bannor champion as normal.
 TXT_KEY_CONCEPT_DIPLOMACY	Diplomacy
 TXT_KEY_CONCEPT_DRAFT	Draft
 TXT_KEY_CONCEPT_EQUIPMENT	Equipment
@@ -5952,7 +5950,6 @@ TXT_KEY_ENGAGE_HELP_BLITZ	[ICON_BULLET]Blitz: it may fight one more battle in a 
 TXT_KEY_ENGAGE_HELP_COLLATERAL	[ICON_BULLET]Collateral damage splashes its hits: each one also hits the target's neighbours (beside it, in front and behind) for half, never past its collateral limit
 TXT_KEY_ENGAGE_HELP_COLLATERAL_PATTERN	[ICON_BULLET]Collateral damage splashes its hits from rows without an attack pattern: each one also hits the target's neighbours (beside it, in front and behind) for half, never past its collateral limit
 TXT_KEY_ENGAGE_HELP_COMBAT_LIMIT	[ICON_BULLET]Its combat limit holds for each target: on attack it never takes a unit below the limit, and does not aim at one already there
-TXT_KEY_ENGAGE_HELP_FIRST_STRIKES	[ICON_BULLET]First strikes are speed: each one (and each chance first strike rolled at the battle's start) adds %d1 to its speed, so it acts earlier in each pass
 TXT_KEY_ENGAGE_HELP_HEAD	[COLOR_HIGHLIGHT_TEXT]In a battle (engagements):[COLOR_REVERT]
 TXT_KEY_ENGAGE_ASSAULT_RULE	A squad that attacks a city may attack it again the same turn, at no movement, while units of it live: %d1 battles a turn at most.
 TXT_KEY_ENGAGE_HELP_WITHDRAWAL	[ICON_BULLET]Withdrawal is rolled when a hit would kill it: on a success it leaves the battle alive instead (an attacker, or a defender outside a city)
@@ -7704,7 +7701,7 @@ TXT_KEY_FEAT_LUXURY_CONNECTED	Congratulations! You have gained access to your fi
 TXT_KEY_FEAT_NATIONAL_WONDER	Congratulations, you have completed your first National Wonder ([COLOR_BUILDING_TEXT]%s1Building_Name[COLOR_REVERT]) in %s2City_Name! These powerful buildings are useful for specializing your cities - it is wise to plan ahead, though, as only two National Wonders can be built in each one.
 TXT_KEY_FEAT_TRADE_ROUTE	Congratulations! You have connected your first city (%s1City_Name) with your Capital. Because the cities are connected, they will share resources and increase their commerce.
 TXT_KEY_FEAT_UNITCOMBAT_ADEPT	Congratulations, you have trained your first Adept Unit ([COLOR_UNIT_TEXT]%s1Unit_Name[COLOR_REVERT]) in %s2City_Name! These units gain xp automatically over time, and can use the promotions they gain from leveling up to learn new spells.[PARAGRAPH:1]The promotions an adept has to choose from depend on the mana types the civilization has access too. Every civilization has a few mana types provided by their palace and new mana sources can be gained from some wonders and from the mana resources in your borders, once you know their technology.
-TXT_KEY_FEAT_UNITCOMBAT_ARCHER	Congratulations, you have trained your first Archery Unit ([COLOR_UNIT_TEXT]%s1Unit_Name[COLOR_REVERT]) in %s2City_Name! These units get a special first-strike ability that allows them a chance to hit their opponent before regular combat begins.
+TXT_KEY_FEAT_UNITCOMBAT_ARCHER	Congratulations, you have trained your first Archery Unit ([COLOR_UNIT_TEXT]%s1Unit_Name[COLOR_REVERT]) in %s2City_Name! These units act early in battle and shoot from behind the line.
 TXT_KEY_FEAT_UNITCOMBAT_ARMOR	Congratulations, you have trained your first Armored Unit ([COLOR_UNIT_TEXT]%s1Unit_Name[COLOR_REVERT]) in %s2City_Name! They are the strongest offensive units available - use them to crush your enemies!
 TXT_KEY_FEAT_UNITCOMBAT_GUN	Congratulations, you have trained your first Gunpowder Unit ([COLOR_UNIT_TEXT]%s1Unit_Name[COLOR_REVERT]) in %s2City_Name! All units whose weaponry is based on gunpowder can ignore man-made city fortifications.
 TXT_KEY_FEAT_UNITCOMBAT_HELICOPTER	Congratulations, you have trained your first Helicopter Unit ([COLOR_UNIT_TEXT]%s1Unit_Name[COLOR_REVERT]) in %s2City_Name! These units can fly over short distances, allowing them to ignore regular terrain costs.
@@ -9419,8 +9416,6 @@ TXT_KEY_MESSAGE_DAY_CYCLE_LATE_NIGHT	- (Late Night)
 TXT_KEY_MESSAGE_DAY_CYCLE_MIDNIGHT	- (Midnight)
 TXT_KEY_MESSAGE_DAY_CYCLE_MORNING	- (Morning)
 TXT_KEY_MESSAGE_DAY_CYCLE_NOON	- (Noon)
-TXT_KEY_MESSAGE_DEFENSIVE_STRIKE	Defensive Strike: Your %s1_UnitName damaged an enemy %s2_UnitName %d3%
-TXT_KEY_MESSAGE_DEFENSIVE_STRIKE_BY	Defensive Strike: Your %s1_UnitName damaged %d2% by an enemy %s3_UnitName
 TXT_KEY_MESSAGE_DIFFICULTY	Difficulty: %s1
 TXT_KEY_MESSAGE_DISABLE_PRODUCTION	Production disabled for %d1 turns
 TXT_KEY_MESSAGE_DISABLE_RESEARCH	Research disabled for %d1 turns
@@ -10933,9 +10928,6 @@ TXT_KEY_PROMOTION_DEATH2	Death II
 TXT_KEY_PROMOTION_DEATH3	Death III
 TXT_KEY_PROMOTION_DEFENSE_TEXT	[ICON_BULLET]%D1_Bonus%% %s2_TerrFeat Defense
 TXT_KEY_PROMOTION_DEFENSIVE	Defensive
-TXT_KEY_PROMOTION_DEFENSIVE_STRIKE_CHANCE_PEDIA	[ICON_BULLET]+%d1% chance to launch Defensive Strikes
-TXT_KEY_PROMOTION_DEFENSIVE_STRIKE_DAMAGE_PEDIA	[ICON_BULLET]Defensive Strikes do +%d1% more damage
-TXT_KEY_PROMOTION_DEFENSIVE_STRIKE_PEDIA	[ICON_BULLET]+%d1%% Defensive Strike chance, +%d2%% Defensive Strike damage
 TXT_KEY_PROMOTION_DEMON	Demon
 TXT_KEY_PROMOTION_DEMON_SLAYING	Demon Slaying I
 TXT_KEY_PROMOTION_DEXTEROUS	Dexterous
@@ -10989,10 +10981,6 @@ TXT_KEY_PROMOTION_FIRE1	Fire I
 TXT_KEY_PROMOTION_FIRE2	Fire II
 TXT_KEY_PROMOTION_FIRE3	Fire III
 TXT_KEY_PROMOTION_FIRE_RESISTANCE	Resist Fire
-TXT_KEY_PROMOTION_FIRST_STRIKES_CHANCE_TEXT	[ICON_BULLET]%D1_Change First Strike Chances
-TXT_KEY_PROMOTION_FIRST_STRIKES_TEXT	[ICON_BULLET]%D1_Change First Strikes
-TXT_KEY_PROMOTION_FIRST_STRIKE_CHANCE_TEXT	[ICON_BULLET]%d1_Num Extra First Strike Chance
-TXT_KEY_PROMOTION_FIRST_STRIKE_TEXT	[ICON_BULLET]%d1_Num Extra First Strike
 TXT_KEY_PROMOTION_FLAMING_ARROWS	Flaming Arrows
 TXT_KEY_PROMOTION_FLANKING1	Flanking I
 TXT_KEY_PROMOTION_FLANKING2	Flanking II
@@ -11053,13 +11041,11 @@ TXT_KEY_PROMOTION_IMMUNE_DEATH_TEXT	[ICON_BULLET]Immune to Death Damage
 TXT_KEY_PROMOTION_IMMUNE_DISEASE	Immune to Disease
 TXT_KEY_PROMOTION_IMMUNE_FIRE	Immune to Fire
 TXT_KEY_PROMOTION_IMMUNE_FIRE_TEXT	[ICON_BULLET]Immune to Fire Damage
-TXT_KEY_PROMOTION_IMMUNE_FIRST_STRIKES_TEXT	[ICON_BULLET]Immune to First Strikes (ship battles only)
 TXT_KEY_PROMOTION_IMMUNE_HOLY_TEXT	[ICON_BULLET]Immune to Holy Damage
 TXT_KEY_PROMOTION_IMMUNE_LIGHTNING	Immune to Lightning
 TXT_KEY_PROMOTION_IMMUNE_LIGHTNING_TEXT	[ICON_BULLET]Immune to Lightning Damage
 TXT_KEY_PROMOTION_IMMUNE_POISON_TEXT	[ICON_BULLET]Immune to Poison Damage
 TXT_KEY_PROMOTION_IMMUNE_TO_CAPTURE_PEDIA	[ICON_BULLET]Immune to Capture
-TXT_KEY_PROMOTION_IMMUNE_TO_DEFENSIVE_STRIKE_PEDIA	[ICON_BULLET]Immune to Defensive Strikes
 TXT_KEY_PROMOTION_IMMUNE_TO_FEAR_PEDIA	[ICON_BULLET]Immune to Fear
 TXT_KEY_PROMOTION_IMMUNE_TO_MAGIC_PEDIA	[ICON_BULLET]Immune to spells cast on the map and to [KW=KEYWORD_AURA]auras[\KW], including your own (not to battle spells)
 TXT_KEY_PROMOTION_IMMUNE_UNHOLY_TEXT	[ICON_BULLET]Immune to Unholy Damage
@@ -11072,7 +11058,6 @@ TXT_KEY_PROMOTION_INVISIBLE	Invisible
 TXT_KEY_PROMOTION_INVISIBLE_PEDIA	[ICON_BULLET]Makes the unit invisible, except in its own cities
 TXT_KEY_PROMOTION_IRON_WEAPONS	Iron Weapons
 TXT_KEY_PROMOTION_KAMIKAZE_TEXT	[ICON_BULLET]Sacrificed in Combat in Exchange for %D1_percent%% [ICON_STRENGTH]
-TXT_KEY_PROMOTION_KEEN_SIGHT	Keen Sight
 TXT_KEY_PROMOTION_LAW1	Law I
 TXT_KEY_PROMOTION_LAW2	Law II
 TXT_KEY_PROMOTION_LAW3	Law III
@@ -11134,7 +11119,6 @@ TXT_KEY_PROMOTION_POISONED_BLADE	Poisoned Blade
 TXT_KEY_PROMOTION_POISONED_PEDIA	[ICON_BULLET]Inflicted by units with poison damage on the living enemies they damage that survive the battle, unless the enemy resists poison
 TXT_KEY_PROMOTION_POISON_RESISTANCE	Resist Poison
 TXT_KEY_PROMOTION_POTENCY	Potency
-TXT_KEY_PROMOTION_PRECISION	Precision
 TXT_KEY_PROMOTION_PROPHECY_MARK	Prophecy Mark
 TXT_KEY_PROMOTION_PROPHECY_MARK_PEDIA	[ICON_BULLET]The Armageddon Counter is increased when this unit is created and decreased when it is killed
 TXT_KEY_PROMOTION_PUPPET	Puppet
@@ -13060,7 +13044,6 @@ TXT_KEY_UNIT_BUDDHIST_MISSIONARY	Buddhist Missionary
 TXT_KEY_UNIT_BUDDHIST_MISSIONARY_STRATEGY	Use this missionary to actively spread [COLOR_HIGHLIGHT_TEXT]Buddhism[COLOR_REVERT] in friendly cities (or rival cities with whom you have [COLOR_HIGHLIGHT_TEXT]Open Borders[COLOR_REVERT]). This increases your income if you have the [COLOR_BUILDING_TEXT]Mahabodhi[COLOR_REVERT].
 TXT_KEY_UNIT_BUILDS_FASTER	Builds %d1_Change%% Faster with [LINK=literal]%s2_Bonus[\LINK]
 TXT_KEY_UNIT_BYZANTINE_CATAPHRACT	Cataphract
-TXT_KEY_UNIT_BYZANTINE_CATAPHRACT_STRATEGY	The [COLOR_UNIT_TEXT]Cataphract[COLOR_REVERT], the Byzantine replacement for the [COLOR_UNIT_TEXT]Knight[COLOR_REVERT], has a higher strength but lacks immunity to first strikes.
 TXT_KEY_UNIT_CAMEL_ARCHER	Camel Archer
 TXT_KEY_UNIT_CAMEL_ARCHER_PEDIA	Long accustomed to dodging abrupt sandstorms before the Malakim began utilizing them for their mounted archers, if a trained camel is matched with a capable rider they can virtually become the sandstorms themselves, arriving in a flurry and disappearing at a moments notice. 
 TXT_KEY_UNIT_CAMEL_ARCHER_STRATEGY	Camel Archers are identical to other civilizations Horse Archers except they don't require horses, which are hard to find in the Malakim's deserts.
@@ -13107,7 +13090,7 @@ TXT_KEY_UNIT_CELTIC_GALLIC_WARRIOR_STRATEGY	This powerful melee combat unit (the
 TXT_KEY_UNIT_CELT_CELTIC_WARRIOR	Celtic Warrior
 TXT_KEY_UNIT_CENTAUR	Centaur
 TXT_KEY_UNIT_CENTAUR_ARCHER	Centaur Archer
-TXT_KEY_UNIT_CENTAUR_ARCHER_STRATEGY	Centaur Archer's are great balanced units for harassing your enemies, mobile enough to cross your empire quickly and their defensive strikes make them able city defenders.
+TXT_KEY_UNIT_CENTAUR_ARCHER_STRATEGY	Centaur Archer's are great balanced units for harassing your enemies, mobile enough to cross your empire quickly.
 TXT_KEY_UNIT_CENTAUR_CHARGER	Centaur Charger
 TXT_KEY_UNIT_CENTAUR_CHARGER_STRATEGY	The Kuriotate Centaur Charger has two advantages over the Chariot it replaces: it requires neither the horse resource, nor the expensive siege workshop building. Their use remains the same. They have good withdrawal and high attack, providing a decent way to soften up advanced enemy units, although their defense is low so consider sending them in with some of their Centaur Archer brethren for protection.
 TXT_KEY_UNIT_CENTAUR_LANCER	Centaur Lancer
@@ -13125,7 +13108,6 @@ TXT_KEY_UNIT_CHARIOT	Chariot
 TXT_KEY_UNIT_CHARIOT_PEDIA	Charioteers are fast, nimble and murderous. Although primarily just platforms for carrying warriors into battle, they can hunt down all but the fastest of units and bring the fight to them.
 TXT_KEY_UNIT_CHARIOT_STRATEGY	Chariots require both a siege workshop and horses, but provide a unit a decent way to soften up advanced enemy units with their strong attack and withdrawal. They lack much defensive strength, though, so they need a protected place to retreat to if they are to survive retaliation.
 TXT_KEY_UNIT_CHINA_CHOKONU	Cho-Ko-Nu
-TXT_KEY_UNIT_CHINA_CHOKONU_STRATEGY	This powerful archery combat unit (the Chinese replacement for the [COLOR_UNIT_TEXT]Crossbowman[COLOR_REVERT]) gets 2 first strikes, collateral damage, and a bonus versus melee units. 
 TXT_KEY_UNIT_CHRISTIAN_MISSIONARY	Christian Missionary
 TXT_KEY_UNIT_CHRISTIAN_MISSIONARY_STRATEGY	Use this missionary to actively spread [COLOR_HIGHLIGHT_TEXT]Christianity[COLOR_REVERT] in friendly cities (or rival cities with whom you have [COLOR_HIGHLIGHT_TEXT]Open Borders[COLOR_REVERT]). This increases your income if you have the [COLOR_BUILDING_TEXT]Church of the Nativity[COLOR_REVERT]
 TXT_KEY_UNIT_CIRCLE_OF_URD	Circle of Urd
@@ -13138,7 +13120,6 @@ TXT_KEY_UNIT_CLOCKWORK_GOLEM_PEDIA	It takes the fine tools of a Sculptor's Studi
 TXT_KEY_UNIT_CLOCKWORK_GOLEM_STRATEGY	Clockwork Golems fight like Berserkers, with front-row strikes that cleave, but have higher attack, defense, and HP. They require Engineering and Bowyers. Being golems prevents leveling up to take promotions.
 TXT_KEY_UNIT_COLLATERAL_DAMAGE	[ICON_BULLET]Causes Collateral Damage (max. %d1%%)
 TXT_KEY_UNIT_MISSILE_STRIKE	[ICON_BULLET]Attacking, it strikes one defender once, then deals collateral damage to up to %d1 defenders on the tile, and is destroyed. Bombarding a city also destroys it
-TXT_KEY_UNIT_DEFENSIVE_STRIKE	[ICON_BULLET]Defensive Strike: %d1%% chance to deal about %d2%% damage to a unit attacking this stack, reduced by 1%% per 5 Defense and 1%% per level of the attacker
 TXT_KEY_UNIT_COLLATERAL_DAMAGE_EXTRA	[ICON_BULLET]Causes Collateral Damage (%D1_Amount%%)
 TXT_KEY_UNIT_COLLATERAL_IMMUNE	[ICON_BULLET]Immune to collateral damage from [LINK=literal]%s1_units[\LINK]
 TXT_KEY_UNIT_COMBAT_LIMIT	[ICON_BULLET]Maximum %d1%% damage to enemy on attack
@@ -13263,7 +13244,6 @@ TXT_KEY_UNIT_EGYPT_AXEMAN_III	Egyptian Axeman III
 TXT_KEY_UNIT_EGYPT_WARCHARIOT	War Chariot
 TXT_KEY_UNIT_EGYPT_WARCHARIOT_II	War Chariot II
 TXT_KEY_UNIT_EGYPT_WARCHARIOT_III	War Chariot III
-TXT_KEY_UNIT_EGYPT_WARCHARIOT_STRATEGY	This early mounted combat unit (the Egyptian replacement for the [COLOR_UNIT_TEXT]Chariot[COLOR_REVERT]) is immune to first strikes but gets no defensive bonuses.
 TXT_KEY_UNIT_EIDOLON	Eidolon
 TXT_KEY_UNIT_EIDOLON_PEDIA	For here, apart, dwells one whose hands have wrought[NEWLINE]Strange eidola that chill the world with fear;[NEWLINE]Whose graven runes in tomes of dread have taught[NEWLINE]What things beyond the star-gulfs lurk and leer.[NEWLINE]Dark Lord of Averoigne-whose windows stare[NEWLINE]On pits of dream no other gaze could bear!"[NEWLINE][NEWLINE]Eidolon serve no master but willingly enlist in any deadly conflict. Good religions shun these demonic creatures, or seek them out for destruction, but those who tolerate their vile presence find them to be fearless, deadly warriors, nearly unmatched on any battlefield.[NEWLINE][NEWLINE]Only evil players can build Eidolon's.
 TXT_KEY_UNIT_EIDOLON_STRATEGY	Eidolons are demon disciple units that offer alternate upgrades for Champions and Priests. They require Iron or Mithril and an evil alignment, but no specific building. A priest that upgrades to an Eidolon keeps its divine spells, but cannot found a temple. A melee unit that upgrades keeps its promotions, except Bronze, Iron, or Mithril Weapons, which Eidolons cannot use. A unit with Mauler, Berserker, Breacher, or Physician loses it and gets a new choice. Eidolons have high attack and defense and start with March.
@@ -13297,7 +13277,6 @@ TXT_KEY_UNIT_ENGLISH_REDCOAT_STRATEGY	This powerful gunpowder combat unit (the E
 TXT_KEY_UNIT_ENSLAVEMENT_CHANCE	[ICON_BULLET]%D1% chance to create a slave from each living unit killed, except animals
 TXT_KEY_UNIT_ESPIONAGE_MISSION	[ICON_BULLET]Can Infiltrate another player's City (%D1_Change[ICON_ESPIONAGE])
 TXT_KEY_UNIT_ETHIOPIAN_OROMO_WARRIOR	Oromo Warrior
-TXT_KEY_UNIT_ETHIOPIAN_OROMO_WARRIOR_STRATEGY	This early gunpowder unit (the Ethiopian replacement for the [COLOR_UNIT_TEXT]Musketman[COLOR_REVERT]) is immune to first strikes, has 1 first strike of its own and begins with the [COLOR_HIGHLIGHT_TEXT]Drill I[COLOR_REVERT] and [COLOR_HIGHLIGHT_TEXT]Drill II[COLOR_REVERT] promotions.
 TXT_KEY_UNIT_EURABATRES	Eurabatres the Gold Dragon
 TXT_KEY_UNIT_EURABATRES_PEDIA	It remembered its glory days, remembered speed, talons, acid and the beat of leathery wings. Above all it remembered fire and burning. There was no nose to smell with, no skin to feel with, but the sensation of heat and smoke and flame lingered.[PARAGRAPH:1]The consciousness stirred. The gods had lost interest in it and its kind long ago, or yesterday. Tomorrow, possibly. Time and physical space had little meaning in this place, there was only thought. Consciousness. Existence. Existence was the word. Cogito, ergo existo.[PARAGRAPH:1]This was the place where the war machines of the gods went to... not die. Be stored. Rest. The consciousness would not rest. It remembered when it had been the Golden One, the most powerful creature of the created. Then it had fought the enemy across the planes. With fire, with acid. The enemy was still there, disturbing rest like a tingling pain, a constant drip of water in the darkened room of the mind. How could it be possible to rest without cauterizing this mental sore?[PARAGRAPH:1]And so, while the others rested, the consciousness had spent all this time-these few short moments-searching for a gate back to the world, a way to complete work left unfinished. Finally, after much trial and error, the mind had broken free, to flit about in an alien world. Physical form, however, would have to come later. That would require help. Rituals would have to be said, a portal created. It would have to enlist the aid of some the diverse, chattering, confused, weak but numerous intelligences that had risen to become masters of this planet since the consciousness had been put to rest.[PARAGRAPH:1]For many of this place's years, the consciousness had been searching for a suitable host and ally among the occasional spikes of brilliance in a sea of mundane and feeble minds. Some spikes had been heavy and brooding, like a pregnant storm cloud, some sharp and cold as a stiletto. Some had been as wispy and intangible as fog, and some had lit up in bright and shifting flashes of color and noise, signifying a growing madness. Far too many had stung with the taint of the enemy.[PARAGRAPH:1]None had been perfect, before this one. Awash with potential both magical and cerebral, but still malleable. As the consciousness approached, the source of the spike became clear: a small child crying amid the ruins of a burned homestead.[PARAGRAPH:1]Their minds would merge, to mutual benefit. One would gain long life and power. The other, eventually, would gain... form.
 TXT_KEY_UNIT_EURABATRES_STRATEGY	C'mon, it's a dragon! Build him already, Eurabatres strength is unmatched.
@@ -13334,7 +13313,6 @@ TXT_KEY_UNIT_FIREBOW_STRATEGY	The Amurite Longbowman is as proficient with fire 
 TXT_KEY_UNIT_FIRE_ELEMENTAL	Fire Elemental
 TXT_KEY_UNIT_FIRE_ELEMENTAL_PEDIA	[TAB]Some say the world will end in fire,[PARAGRAPH:1]Some say in ice.[PARAGRAPH:1]From what I've tasted of desire[PARAGRAPH:1]I hold with those who favor fire.[PARAGRAPH:1]But if it had to perish twice,[PARAGRAPH:1]I think I know enough of hate[PARAGRAPH:1]To say that for destruction ice[PARAGRAPH:1]Is also great[PARAGRAPH:1]And would suffice..
 TXT_KEY_UNIT_FIRE_ELEMENTAL_STRATEGY	Fire Elementals grow stronger with each source of Fire mana you own, and the Tower of the Elements makes all your Elementals stronger. They are immune to fire damage. A bound Fire Elemental fights only in its caster's battles.
-TXT_KEY_UNIT_FIRST_STRIKE_CHANCES	[ICON_BULLET]%d1_Num1-%d2_Num2 First Strikes
 TXT_KEY_UNIT_FLAGBEARER	Flagbearer
 TXT_KEY_UNIT_FLAGBEARER_PEDIA	A Flagbearer can cast Morale on your living units within 1 tile, except animals and beasts.
 TXT_KEY_UNIT_FLAGBEARER_STRATEGY	Useful added to your stacks, Flagbearers give your units nearby a bonus to attack, defense, magic defense, and city attack.
@@ -13485,7 +13463,6 @@ TXT_KEY_UNIT_HILL_GIANT	Hill Giant
 TXT_KEY_UNIT_HILL_GIANT_PEDIA	Primitive and violent, the Hill Giants are the terrors of the hinterland. They seldom if ever stray into civilized lands, but they eat careless explorers for breakfast. Literally.
 TXT_KEY_UNIT_HINDU_MISSIONARY	Hindu Missionary
 TXT_KEY_UNIT_HINDU_MISSIONARY_STRATEGY	Use this missionary to actively spread [COLOR_HIGHLIGHT_TEXT]Hinduism[COLOR_REVERT] in friendly cities (or rival cities with whom you have [COLOR_HIGHLIGHT_TEXT]Open Borders[COLOR_REVERT]). This increases your income if you have the [COLOR_BUILDING_TEXT]Kashi Vishwanath[COLOR_REVERT].
-TXT_KEY_UNIT_HOLKAN_STRATEGY	This early melee unit (the Mayan replacement for the [COLOR_UNIT_TEXT]Spearman[COLOR_REVERT]) is immune to first strikes and does not require iron or copper to build.
 TXT_KEY_UNIT_HOLY_ROMAN_LANDSKNECHT	Landsknecht
 TXT_KEY_UNIT_HOLY_ROMAN_LANDSKNECHT_STRATEGY	This powerful melee unit (the Holy Roman replacement for the [COLOR_UNIT_TEXT]Pikeman[COLOR_REVERT]) receives bonuses against both mounted and melee units.
 TXT_KEY_UNIT_HORSEMAN	Horseman
@@ -13495,7 +13472,7 @@ TXT_KEY_UNIT_HORSE_ARCHER	Horse Archer
 TXT_KEY_UNIT_HORSE_ARCHER_II	Horse Archer II
 TXT_KEY_UNIT_HORSE_ARCHER_III	Horse Archer III
 TXT_KEY_UNIT_HORSE_ARCHER_PEDIA	A horse archer (or horsed archer or mounted archer) is a cavalryman armed with a bow. Because using a bow requires a horseman to let go of the reins with both hands, horse archers need superb equestrian skills. Horse archery is typically associated with steppe nomads. [PARAGRAPH:1]The weapon of choice for horse archers was the recurve bow, because it was compact enough to shoot from a horse and retained sufficient range and penetrating power. The most serious threat to horse archers was arrows, and they could wheel away out of bowshot after every attack. Mounted archers therefore needed little or no armor and could ride light, fast mounts such as ponies. This made them cheap to equip and increased their strategic mobility. [PARAGRAPH:1]A drawback of horse archers was that the movements of a running horse disturbed the accuracy of the shot. After the invention of the stirrup, horse archers would stand up in their stirrups to absorb the motion of the horse. Another method to facilitate accurate shooting was to time shots between the strides of the horse.
-TXT_KEY_UNIT_HORSE_ARCHER_STRATEGY	Stronger than the Horseman, and shoots from the middle and rear rows. It has a defensive strike, but not the Horseman's bonus damage against archers, adepts, disciples, and siege units.
+TXT_KEY_UNIT_HORSE_ARCHER_STRATEGY	Stronger than the Horseman, and shoots from the middle and rear rows. It lacks the Horseman's bonus damage against archers, adepts, disciples, and siege units.
 TXT_KEY_UNIT_HUNTER	Hunter
 TXT_KEY_UNIT_HUNTER_PEDIA	Years of living in the wilderness on their own terms have taught these men a thing or two about the importance of stealth, speed and senses. When called upon to do so, they make excellent scouts, moving fast and missing little. Though not as magnificently in tune with the land as the Rangers and Elves, hunters know how to bend Nature to their will, and make use of the advantages She gives. Many Hunters are excellent animal trainers, and you will rarely find one without a large hound and a bird of prey as travelling companions.
 TXT_KEY_UNIT_HUNTER_STRATEGY	Hunters continue the Scout tradition of 2 movement and bonus strength against animals. They can also carry Hawks and use them to scout out areas without having to waste time or risk their lives investigating it themselves.
@@ -13513,7 +13490,6 @@ TXT_KEY_UNIT_ILLUSIONIST	Illusionist
 TXT_KEY_UNIT_ILLUSIONIST_STRATEGY	Illusionists are similar to Mages, except that any creature they summon is an illusion. When attacking, an illusion cannot take an enemy below 10% HP, so it leaves the kill to another unit. When defending, it can kill.
 TXT_KEY_UNIT_IMMORTAL	Immortal
 TXT_KEY_UNIT_IMMORTAL_STRATEGY	Most believe the Immortals to be insane or undying; they are the first into battle and the last to leave. They are left to guard the cities soon to fall and sent alone deep behind enemy lines looking for exposed troops. They are not insane, and they do die, but after each death they are reborn in the capital of their civilization.
-TXT_KEY_UNIT_IMMUNE_FIRST_STRIKES	[ICON_BULLET]Immune to First Strikes
 TXT_KEY_UNIT_IMP	Imp
 TXT_KEY_UNIT_IMPROVE_PLOTS	[ICON_BULLET]Can Improve Tiles
 TXT_KEY_UNIT_IMP_PEDIA	Onsir Ellis, strangled to death during a barroom brawl. His wife entered the bar an hour before and begged him to come home, but he hit her and she left crying.[PARAGRAPH:1]Perris Loon, fell from the rafters of a temple while trying to break in. He lay on the temple floor, back broken and blamed the carved angels looking down at for his situation.[PARAGRAPH:1]Adian Mor, a lonely man with dark impulses. He attempted to contain his desires by limiting his exposure to other people, and staying at the edges of the small village he lived in. When that wasn't enough he would capture an animal, usually a cat or stray farm dog, to satiate his desires for a while. He imagined the greatest of his perversions acted out on a wolf that also lurked at the edges of the village. When Adian captured the wolf he took it to his basement, a place of torment. The wolf broke free of its restraints and the two predators fought. The wolf was more merciful than Adian was and it killed him quickly.[PARAGRAPH:1]Twilla Margelin, successful merchant and landowner. His is the largest mausoleum in Girona. He died by choking on what he thought was the finest imported veal, and was actually just tenderized beef from the local stockyards.[PARAGRAPH:1]But the Infernals don't care for history or culture, and nothing causes a refocus from the trivialities of life to the eternal war better than the flames of hell. Now they are alike, hateful legions consumed only by the desire to inflict pain on the living.
@@ -13540,7 +13516,6 @@ TXT_KEY_UNIT_ISLAMIC_MISSIONARY	Islamic Missionary
 TXT_KEY_UNIT_ISLAMIC_MISSIONARY_STRATEGY	Use this missionary to actively spread [COLOR_HIGHLIGHT_TEXT]Islam[COLOR_REVERT] in friendly cities (or rival cities with whom you have [COLOR_HIGHLIGHT_TEXT]Open Borders[COLOR_REVERT]). This increases your income if you have the [COLOR_BUILDING_TEXT]Masjid al-Haram[COLOR_REVERT].
 TXT_KEY_UNIT_IS_SPY	[ICON_BULLET]Can perform Espionage Missions in an opponent's territory. The longer the unit is stationary the lower the cost to perform a Mission
 TXT_KEY_UNIT_JAPAN_SAMURAI	Samurai
-TXT_KEY_UNIT_JAPAN_SAMURAI_STRATEGY	This powerful melee combat unit (the Japanese replacement for the [COLOR_UNIT_TEXT]Maceman[COLOR_REVERT]) is special because it gets 2 first strikes, starts with the [COLOR_HIGHLIGHT_TEXT]Drill I[COLOR_REVERT] promotion and is particularly effective against other melee units.
 TXT_KEY_UNIT_JAVELIN_THROWER	Javelin Thrower
 TXT_KEY_UNIT_JET_FIGHTER	Jet Fighter
 TXT_KEY_UNIT_JET_FIGHTER_STRATEGY	[COLOR_UNIT_TEXT]Jet Fighters[COLOR_REVERT] have greater range than regular [COLOR_UNIT_TEXT]Fighters[COLOR_REVERT], and they are better at intercepting and destroying enemy aircraft. 
@@ -13734,14 +13709,12 @@ TXT_KEY_UNIT_NO_WAR_WEARINESS	[ICON_BULLET]Death won't cause War Weariness
 TXT_KEY_UNIT_NULLSTONE_GOLEM	Nullstone Golem
 TXT_KEY_UNIT_NULLSTONE_GOLEM_PEDIA	It was upon watching an armorer from a friendly neighboring civilization produce armor for their Knights that a Luchuirp enchanter had an epiphany. In the same manor that the forged armor deflected arrows, a properly shaped and sufficiently polished stone body might deflect spells sent its way. The experiment was more successful than the enchanter was prepared for. The Nullstone Golem deflects magical energy completely, often keeping spells intact and sending them in unpredictable directions. The first time a Nullstone Golem advanced on a group of well-prepared enemy mages, a nearby iron golem was rusted instead, three fireballs were returned towards their senders, and four passing cows were charmed.
 TXT_KEY_UNIT_NULLSTONE_GOLEM_STRATEGY	The Nullstone Golem's very high magic defense, and its resistance to cold, death, fire, and lightning damage, suit it to defending cities against attackers who favor damage spells. It also does better than its defense would predict against units that rely on one of those damage types. The Golem promotion makes it immune to death damage, poison damage, and fear, forcing foes to take it down head on.
-TXT_KEY_UNIT_NUM_FIRST_STRIKES	[ICON_BULLET]%d1_Num First Strikes
 TXT_KEY_UNIT_NYXKIN	Nyxkin
 TXT_KEY_UNIT_OGRE	Ogre
 TXT_KEY_UNIT_OGRE_STRATEGY	Horsemen can cover ground very swiftly, taking the fight to enemies across the realm. Few orcs have the patience or aptitude for animal training however, and the Clan of Embers has no Horse Archers or Knights. The Ogres, huge brutes with giant strides, fill the heavy cavalry niche quite effectively, slamming into enemy formations with more mass, if less speed. 
 TXT_KEY_UNIT_OGRE_WARCHIEF	Ogre Warchief
 TXT_KEY_UNIT_OGRE_WARCHIEF_PEDIA	In human societies 'chief' often denotes a wise and revered leader. Ogres, however, respect only strength. Leadership of their cities can change in a single brawl. Actually, when these brutes begin to march on human cities, they can change leadership with a single brawl as well. One look at what the War chief does to the first defender will often induce all the back up to flee in terror.
 TXT_KEY_UNIT_OGRE_WARCHIEF_STRATEGY	Say what you will about the lumbering Ogre Warchief, but they are to crafty to be trapped in battle. They will reappear in your capital if they are defeated.
-TXT_KEY_UNIT_ONE_FIRST_STRIKE	[ICON_BULLET]1 First Strike
 TXT_KEY_UNIT_ONLY_DEFENSIVE	[ICON_BULLET]Cannot attack
 TXT_KEY_UNIT_OPHANIM	Ophanim
 TXT_KEY_UNIT_OPHANIM_STRATEGY	The Ophanim is a flying angelic chariot. Use it to attack across water and land alike.
@@ -14835,8 +14808,6 @@ TXT_KEY_KEYWORD_SPLASH	Splash
 TXT_KEY_KEYWORD_SPLASH_REMINDER	Also hits units directly in front of, behind, and beside the target for 50% damage.
 TXT_KEY_KEYWORD_LARGE	Large
 TXT_KEY_KEYWORD_LARGE_REMINDER	Occupies two adjacent cells in a row and takes 2 squad slots. Counts as the front or back unit in both lanes.
-TXT_KEY_KEYWORD_FIRST_STRIKE	First strike
-TXT_KEY_KEYWORD_FIRST_STRIKE_REMINDER	Adds +2 Speed per first strike in battle. First strike chances are rolled at the start of battle.
 TXT_KEY_KEYWORD_WITHDRAWAL	Withdrawal
 TXT_KEY_KEYWORD_WITHDRAWAL_REMINDER	Before a fatal hit, rolls its withdrawal chance to negate the hit and retreat alive. A unit type's own chance applies when it attacks (for Loki and Puppet Loki, when it defends outside a city). A chance from promotions applies to both.
 TXT_KEY_KEYWORD_COMBAT_LIMIT	Combat limit

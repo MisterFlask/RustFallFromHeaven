@@ -43,6 +43,11 @@ fn hold_capital(g: &mut Game, h: PlayerId, enemy: PlayerId, turns: Option<i32>) 
     let plot = g.team_capital_hold(their, my).ok_or("no war capital")?.plot;
     let c = g.map.plots[plot].plot_city.ok_or("no capital")?;
     g.player_acquire_city(h, c, false, true, true);
+    // (Its old army around it would invest it, which pauses the count.)
+    let c = g.map.plots[plot].plot_city.ok_or("no capital")?;
+    for u in g.city_investment_besiegers(c) {
+        g.unit_kill(u, false, None);
+    }
     let need = g.team_capital_hold(their, my).ok_or("no hold")?.need;
     let w = g.teams[their].war_capitals.0.iter_mut().find(|w| w.enemy == my).ok_or("no war capital")?;
     w.held = turns.unwrap_or(need);

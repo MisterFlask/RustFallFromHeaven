@@ -18,7 +18,6 @@ pub fn params_from_defines(d: &Defines) -> Params {
         rand_min: d.engagement_damage_rand_min,
         rand_max: d.engagement_damage_rand_max.max(d.engagement_damage_rand_min),
         rounds: d.engagement_rounds,
-        first_strike_speed: d.engagement_first_strike_speed,
         shoot_miss_pct: d.engagement_shoot_miss_percent,
         bombard_miss_pct: d.engagement_bombard_miss_percent,
         crit_damage_pct: d.engagement_crit_damage_percent,

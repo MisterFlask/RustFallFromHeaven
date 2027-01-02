@@ -124,7 +124,7 @@ fn a_unit_types_own_values() {
 
     // The horseman: its sheet's evasion and crit; its rows charge.
     let h = unit("UNIT_HORSEMAN");
-    assert_eq!((stat("UNIT_HORSEMAN", StatType::Evasion), stat("UNIT_HORSEMAN", StatType::Crit), stat("UNIT_HORSEMAN", StatType::Speed)), (0, 35, 6));
+    assert_eq!((stat("UNIT_HORSEMAN", StatType::Evasion), stat("UNIT_HORSEMAN", StatType::Crit), stat("UNIT_HORSEMAN", StatType::Speed)), (0, 35, 8));
     assert_eq!(d.engage_rows(h), [row(Charge, 2), row(Strike, 1), row(Strike, 1)]);
     assert!(d.engage_flanks(h));
 

@@ -145,10 +145,6 @@ test("actions and reach in words", () => {
   const mageNotes = L.specials(mage, field.ground, field.params).join(" ");
   assert.match(mageNotes, /Casts Maelstrom: a full hit on its target and half damage on the target's neighbours/);
   assert.doesNotMatch(mageNotes, /Collateral damage/, "a caster's spell splashes, not its other hits");
-  const quick = { ...champ, first_strikes: 2 };
-  assert.match(L.specials(quick, field.ground, field.params).join(" "), /First strikes: \+4 speed/);
-  assert.match(L.specials(quick, field.ground, { first_strike_speed: 3 }).join(" "), /First strikes: \+6 speed/);
-  assert.match(L.specials(quick, field.ground).join(" "), /First strikes: it acts sooner/);
 });
 
 test("the ground's rules in words, and what they do to a unit's hits", () => {
@@ -329,12 +325,11 @@ test("the log's lines: a head for each round and pass, a line an event, worded f
     ["a spell", (e) => e.kind === "Spell"],
     ["a bombard", (e) => e.kind === "Bombard"],
     ["a stab", (e) => e.kind === "Stab"],
-    ["a defensive strike", (e) => e.kind === "DefStrike"],
   ])
     assert.ok(all.some(pred), `no fixture battle has ${what}`);
 });
 
-test("the opening: a defensive strike and a unit afraid", () => {
+test("the opening: a spell and a unit afraid", () => {
   const F = [
     { b: 0, unit: 1, name: "Axeman", side: 0, lane: 0, row: 0, max_hp: 120, hp_start: 12000, speed: 4, actions: [{ kind: "Strike", n: 2 }, { kind: "Strike", n: 1 }, { kind: "Strike", n: 1 }] },
     { b: 1, unit: 2, name: "Horseman", side: 0, lane: 1, row: 0, max_hp: 100, hp_start: 10000, speed: 6, actions: [{ kind: "Charge", n: 2 }, { kind: "Strike", n: 1 }, { kind: "Strike", n: 1 }] },
@@ -347,7 +342,7 @@ test("the opening: a defensive strike and a unit afraid", () => {
     fighters: F,
     events: [
       { round: 0, pass: 0, kind: "Afraid", actor: 3, target: 1 },
-      { round: 0, pass: 0, kind: "DefStrike", actor: 4, target: 0, hits: [{ target: 0, dmg: 1800 }] },
+      { round: 0, pass: 0, kind: "Cast", actor: 2, spell: "SPELL_MAELSTROM", targets: [0], effect: { kind: "Damage", hits: [[0, 1800]] }, hits: [{ target: 0, dmg: 1800 }] },
       { round: 1, pass: 1, actor: 2, kind: "Shoot", target: 0, hits: [{ target: 0, dmg: 2250, crit: true }] },
     ],
     outcome: { plot_taken: false, rounds: 1, defenders_left: 3, sides: [{ fallen: 0, escaped: 0, standing: 1 }, { fallen: 0, escaped: 0, standing: 2 }] },
@@ -363,16 +358,12 @@ test("the opening: a defensive strike and a unit afraid", () => {
   const text = (l) => l.parts.map((p) => p.text).join("");
   assert.equal(lines[0].text, "Before the battle");
   assert.equal(text(lines[1]), "Horseman is afraid of Hill Giant and sits out the battle.");
-  assert.equal(text(lines[2]), "Archer strikes the arriving Axeman 18.");
+  assert.equal(text(lines[2]), "Longbowman casts Maelstrom on Axeman 18.");
   assert.equal(lines[3].text, "Round 1 · pass 1");
   assert.equal(text(lines[4]), "Longbowman shoots Axeman 23 critical.");
-  // A strike that did no harm (the attacker too strong for it), as the engine sends it.
-  const harmless = { ...log, events: [{ round: 0, pass: 0, kind: "DefStrike", actor: 4, target: 0, hits: [{ target: 0, dmg: 0, miss: true }], chance: 40, roll: 12, pct: 0 }] };
-  assert.equal(text(L.logLines(harmless)[1]), "Archer strikes the arriving Axeman, to no effect.");
   // A unit that heals itself is named once.
   const healed = { ...log, events: [{ round: 1, pass: 1, kind: "Heal", actor: 2, heal: { target: 2, amount: 2200 } }] };
   assert.equal(text(L.logLines(healed)[1]), "Longbowman heals itself +22.");
-  assert.equal(L.finalState(harmless).hp[0], 12000);
   // Phase 7's opening spells (none yet): a cast's hits fold as an action's.
   const cast = { ...log, events: [{ round: 0, pass: 0, kind: "Cast", actor: 2, spell: "SPELL_MAELSTROM", targets: [0], effect: { kind: "Damage", hits: [[0, 1500]] }, hits: [{ target: 0, dmg: 1500 }] }] };
   assert.equal(text(L.logLines(cast)[1]), "Longbowman casts Maelstrom on Axeman 15.");

@@ -205,12 +205,8 @@
   {
    "id": "first strikes",
    "words": "first strike",
-   "why": "On land first strikes are speed; only ships' duels roll them.",
-   "doc": "docs/PORTING.md: first strikes are speed",
-   "except": [
-    "TXT_KEY_ENGAGE_HELP_FIRST_STRIKES"
-   ],
-   "except_why": "the new rule's own text"
+   "why": "There are no first strikes: they are Speed.",
+   "doc": "docs/PORTING.md: no first strikes and no defensive strikes"
   },
   {
    "id": "strength",

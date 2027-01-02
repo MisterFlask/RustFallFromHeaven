@@ -231,8 +231,8 @@ fn the_preview_fields() {
     let _ = (p0, from);
 }
 
-/// A move that declares war previews the battle its attack fights once the war is declared: the
-/// archers' defensive strikes are in its opening. So its forecast is that of the preview made
+/// A move that declares war previews the battle its attack fights once the war is declared. So
+/// its forecast is that of the preview made
 /// after the declaration, and the attack freezes the numbers the player saw.
 #[test]
 fn a_declare_war_preview_is_the_battle_after_the_declaration() {

@@ -345,10 +345,14 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   save lose it (`Game::retire_archer_guardsmen`).
 /// - 130: no new fields. The perk Willing Hands needs Slavery; a city of an older save whose owner can
 ///   never run it chooses a new perk (`Game::offer_for_useless_rush_perks`).
+/// - 131: first strikes and defensive strikes are gone: the units' and the battle reports' fields, the
+///   reports' defensive strikes (an older save's are read past), the promotions Keen Sight and
+///   Precision and the keyword First strike. First strikes are Speed: an older save's units get
+///   the Speed of the promotions they hold (`Game::first_strikes_as_speed`).
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 130;
+pub const FORMAT_VERSION: u32 = 131;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -439,6 +443,33 @@ pub(crate) fn spell_index_since_103(old: i32) -> i32 {
     old - SPELLS_GONE_103.iter().filter(|&&(gone, _)| old > gone).count() as i32
 }
 
+/// The promotions format 131 took out (each did nothing but strengthen defensive strikes), by the
+/// number each had.
+pub(crate) const PROMOTIONS_GONE_131: [(usize, &str); 2] = [(150, "PROMOTION_KEEN_SIGHT"), (200, "PROMOTION_PRECISION")];
+
+/// The promotions that gave first strikes before format 131.
+const FIRST_STRIKE_PROMOTIONS_BEFORE_131: [&str; 8] = [
+    "PROMOTION_COMMANDO", "PROMOTION_DANCE_OF_BLADES", "PROMOTION_DRILL1", "PROMOTION_DRILL2", "PROMOTION_DRILL3",
+    "PROMOTION_DRILL4", "PROMOTION_HIDDEN", "PROMOTION_STONESKIN",
+];
+
+/// The keyword format 131 took out.
+const KEYWORD_GONE_131: (usize, &str) = (22, "KEYWORD_FIRST_STRIKE");
+
+/// The names of the types of table `class` with those gone since format `version` back in place.
+fn names_with_the_gone<'a>(d: &'a GameData, class: &str, version: u32) -> Vec<&'a str> {
+    let mut names: Vec<&str> = d.reg.names_of(class).iter().map(|s| &**s).collect();
+    let gone: &[(usize, &str)] = match class {
+        c if c == PromotionType::CLASS => &PROMOTIONS_GONE_131,
+        c if c == KeywordType::CLASS => &[KEYWORD_GONE_131],
+        _ => &[],
+    };
+    for &(at, name) in gone.iter().filter(|_| version < 131) {
+        names.insert(at, name);
+    }
+    names
+}
+
 /// The types format 110 added, each at the end of the game's own in its table (`io::types_added`).
 const TYPES_NEW_110: [&str; 6] =
     ["PROMOTION_GOBLIN", "UNIT_GOBLIN_SLINGER", "UNIT_GOBLIN_ARCHER", "UNIT_GOBLIN_BRAWLER", "UNIT_GOBLIN_CHARIOT", "UNITCLASS_GOBLIN_BRAWLER"];
@@ -494,7 +525,7 @@ pub(crate) const ROLES_ADDED_109: (usize, usize) = (339, 21);
 /// Is `name` a type added after format `version`?
 fn added_since(d: &GameData, name: &str, version: u32) -> bool {
     // (The roles came in two formats: 111's follow the Goblin race.)
-    let role = |first| name.starts_with("PROMOTION_ROLE_") && d.t::<PromotionType>(name).idx() >= first;
+    let role = |first| name.starts_with("PROMOTION_ROLE_") && d.t::<PromotionType>(name).idx() + PROMOTIONS_GONE_131.len() >= first;
     version < 121 && (TYPES_NEW_121.contains(&name) || name == "KEYWORD_WILD_GATE")
         || version < 120 && TYPES_NEW_120.contains(&name)
         || version < 118 && TYPES_NEW_118.contains(&name)
@@ -524,7 +555,7 @@ fn data_fingerprint_at(d: &GameData, version: u32) -> Vec<FingerprintEntry> {
         UnitType::CLASS, UnitClassType::CLASS, PromotionType::CLASS, VictoryType::CLASS, KeywordType::CLASS,
         BuildingType::CLASS, BuildingClassType::CLASS, SpellType::CLASS, TraitType::CLASS,
     ].contains(&e.0.as_str())) {
-        let names: Vec<_> = d.reg.names_of(&e.0).iter().filter(|n| !added_since(d, n, version)).collect();
+        let names: Vec<_> = names_with_the_gone(d, &e.0, version).into_iter().filter(|n| !added_since(d, n, version)).collect();
         (e.1, e.2) = (names.len() as u32, fnv1a(names.iter().map(|s| s.as_bytes())));
     }
     for e in v.iter_mut().filter(|e| version == 123 && e.0 == MissionType::CLASS) {
@@ -537,7 +568,7 @@ fn data_fingerprint_at(d: &GameData, version: u32) -> Vec<FingerprintEntry> {
     }
     let changed = [ProjectType::CLASS, VictoryType::CLASS, PromotionType::CLASS, SpellType::CLASS, KeywordType::CLASS];
     for e in v.iter_mut().filter(|e| changed.contains(&e.0.as_str())) {
-        let mut names: Vec<&str> = d.reg.names_of(&e.0).iter().map(|s| &**s).collect();
+        let mut names = names_with_the_gone(d, &e.0, version);
         if e.0 == ProjectType::CLASS {
             names.insert(PROJECT_GONE_107.0, PROJECT_GONE_107.1);
         }
@@ -721,6 +752,9 @@ impl Game {
         }
         if version < 129 {
             g.retire_archer_guardsmen();
+        }
+        if version < 131 {
+            g.first_strikes_as_speed(1);
         }
         g.retire_feasting();
         Ok(g)
@@ -1045,6 +1079,21 @@ impl Game {
             let player = &mut self.players[p];
             for dead in player.recovering.iter_mut().chain(player.fallen.iter_mut()).filter(|f| archers(f.unit_type)) {
                 dead.promotions.retain(|&pr| pr != guardsman);
+            }
+        }
+    }
+
+    /// Before format 131 these promotions gave first strikes, which are Speed now. (A unit holds the
+    /// sums of its promotions' effects.) `sign`: 1 gives it, -1 takes it back.
+    fn first_strikes_as_speed(&mut self, sign: i32) {
+        let d = self.d;
+        let speed = StatType::Speed.idx();
+        for name in FIRST_STRIKE_PROMOTIONS_BEFORE_131 {
+            let pr = d.t::<PromotionType>(name);
+            for u in self.units.ids() {
+                if self.units[u].has_promotion[pr] {
+                    self.units[u].stat_flat[speed] += sign * d.promotions[pr].stat_changes[speed].flat;
+                }
             }
         }
     }
@@ -2350,8 +2399,37 @@ mod tests {
             old.player_change_distance_maintenance_modifier(p, -change);
             old.player_change_num_cities_maintenance_modifier(p, -change);
         }
+        // (Before 131 some promotions gave first strikes in place of their Speed.)
+        if version < 131 {
+            old.first_strikes_as_speed(-1);
+        }
         write_game(&old, &mut w);
         w.into_bytes()
+    }
+
+    /// Before format 131 Stoneskin and its like gave first strikes, which are Speed now: an older
+    /// save's holder has the Speed, every promotion stays itself past the two that are gone, and losing
+    /// the promotion takes the Speed back.
+    #[test]
+    fn older_saves_hold_their_first_strikes_as_speed() {
+        let mut g = small_game(5);
+        let d = g.d;
+        let u = g.players[PlayerId(0)].units[0];
+        let (x, y) = (g.units[u].x, g.units[u].y);
+        let a = g.player_init_unit(PlayerId(0), d.t::<UnitType>("UNIT_WARRIOR"), x, y, None, None);
+        let plain = g.unit_engage_speed(a);
+        let held = ["PROMOTION_STONESKIN", "PROMOTION_BLUR", "PROMOTION_SHIELD_OF_FAITH"].map(|n| d.t::<PromotionType>(n));
+        for p in held {
+            g.unit_set_has_promotion(a, p, true);
+        }
+        let has = g.units[a].has_promotion.clone();
+        for version in [104, 129, 130] {
+            let mut h = Game::load(d, &legacy_save(&g, version)).expect("an older save loads");
+            assert_eq!(h.units[a].has_promotion, has, "{version}");
+            assert_eq!(h.unit_engage_speed(a), plain + 6, "{version}");
+            h.unit_set_has_promotion(a, held[0], false);
+            assert_eq!(h.unit_engage_speed(a), plain, "{version}");
+        }
     }
 
     /// Format 120 put Exile before the cards' traits: those keep their holders, and Decius gets it.
@@ -2537,7 +2615,7 @@ mod tests {
             assert_eq!(d.t::<UnitType>(name).idx(), at);
         }
         assert_eq!(d.t::<UnitClassType>("UNITCLASS_GOBLIN_BRAWLER").idx(), 255);
-        assert_eq!(d.t::<PromotionType>("PROMOTION_GOBLIN").idx(), 360);
+        assert_eq!(d.t::<PromotionType>("PROMOTION_GOBLIN").idx(), 358);
         let p = PlayerId(0);
         let (x, y) = (g.units[g.players[p].units[0]].x, g.units[g.players[p].units[0]].y);
         let card_units: Vec<UnitType> = d.units.keys().filter(|&t| t.idx() > 337 && d.units[t].domain_type == Some(DomainType::DOMAIN_LAND)).take(5).collect();
@@ -2886,7 +2964,7 @@ mod tests {
         let p = PlayerId(0);
         let (x, y) = (g.units[g.players[p].units[0]].x, g.units[g.players[p].units[0]].y);
         let (mettle, wrath) = (d.t::<PromotionType>("PROMOTION_METTLE"), d.t::<PromotionType>("PROMOTION_WINTERS_WRATH"));
-        assert_eq!((mettle.idx(), wrath.idx()), (405, 406));
+        assert_eq!((mettle.idx(), wrath.idx()), (403, 404));
         g.setup.players[p.idx()].civ = Some(d.t("CIVILIZATION_ILLIANS"));
         let u = g.player_init_unit(p, d.t("UNIT_AXEMAN"), x, y, None, None);
         let hero = g.player_init_unit(p, d.t("UNIT_ADVENTURER"), x, y, None, None);
@@ -2913,7 +2991,7 @@ mod tests {
         let mut g = small_game(5);
         let d = g.d;
         for (i, p) in d.promotions.keys().enumerate() {
-            assert_eq!(d.type_name(p).starts_with("PROMOTION_ROLE_"), ((339..360).contains(&i) || (361..405).contains(&i)), "{}", d.type_name(p));
+            assert_eq!(d.type_name(p).starts_with("PROMOTION_ROLE_"), ((337..358).contains(&i) || (359..403).contains(&i)), "{}", d.type_name(p));
         }
         let p = PlayerId(0);
         let (x, y) = (g.units[g.players[p].units[0]].x, g.units[g.players[p].units[0]].y);

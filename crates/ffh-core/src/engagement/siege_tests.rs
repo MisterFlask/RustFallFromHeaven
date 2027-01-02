@@ -213,7 +213,7 @@ fn no_xp_for_or_from_a_guard() {
         w.g.units[u].damage = 90;
     }
     let attackers: Vec<UnitId> = (0..4).map(|_| w.unit(p0, "UNIT_CHAMPION", from)).collect();
-    let out = w.g.engage(EngageOrder { p: p0, from, to, launcher: None, squad: None, forced: None, log: Some(false), surprise: false }).expect("a battle");
+    let out = w.g.engage(EngageOrder { p: p0, from, to, launcher: None, squad: None, forced: None, log: Some(false) }).expect("a battle");
     let r = w.g.battle_report(out.report).expect("a report");
     assert!(r.sides[1].fallen > 0, "a guard fell");
     for u in attackers.into_iter().filter(|&u| w.g.units.contains(u)) {
@@ -242,7 +242,7 @@ fn the_xp_percentages_hold_for_shared_kills() {
         for &u in &squad {
             g.units[u].experience_percent = percent;
         }
-        g.engage(EngageOrder { p: p0, from, to, launcher: None, squad: None, forced: None, log: Some(false), surprise: false }).expect("a battle");
+        g.engage(EngageOrder { p: p0, from, to, launcher: None, squad: None, forced: None, log: Some(false) }).expect("a battle");
         let gains: Vec<i32> = squad.iter().map(|&u| if g.units.contains(u) { g.units[u].experience * 100 + g.units[u].xp_carry } else { 0 }).collect();
         (gains, g.players[p0].combat_experience)
     };

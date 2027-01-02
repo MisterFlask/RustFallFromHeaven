@@ -180,7 +180,7 @@ mod tests {
         let u = g.player_init_unit(PlayerId(0), g.d.t("UNIT_WARRIOR"), x, y, None, None);
         let to = g.city_plot(c);
         let group = g.units[u].group;
-        g.engage(crate::engagement::engage::EngageOrder { p: PlayerId(0), from, to, launcher: group, squad: None, forced: None, log: None, surprise: false }).unwrap();
+        g.engage(crate::engagement::engage::EngageOrder { p: PlayerId(0), from, to, launcher: group, squad: None, forced: None, log: None }).unwrap();
         assert_eq!(g.cities[c].betrayal_turn.0, g.game_turn() + g.d.defines.betrayal_turns);
         assert!(g.city_guard_units(c).len() <= 3);
     }

@@ -461,7 +461,6 @@ struct SideAgg {
     taken: i64,
     cost: i64,
     cost_lost: i64,
-    def_strike_dmg: i64,
 }
 
 #[derive(Default)]
@@ -729,10 +728,6 @@ fn add_report(a: &mut Agg, r: &BattleReport, name: &str) {
                     *a.by_kind[s].entry("Heal".into()).or_default() += h.amount as i64;
                 }
             }
-            LogEvent::DefStrike { striker, dmg, .. } => {
-                let s = log.fighters[*striker as usize].side.index();
-                a.sides[s].def_strike_dmg += *dmg as i64;
-            }
             LogEvent::End { rounds, .. } => a.rounds += *rounds as i64,
             _ => {}
         }
@@ -761,8 +756,8 @@ fn json(spec: &Spec, a: &Agg) -> String {
         }
         let _ = write!(
             s,
-            "{{\"committed\":{},\"fallen\":{},\"escaped\":{},\"max_hp\":{},\"taken\":{},\"cost\":{},\"cost_lost\":{},\"def_strike_dmg\":{},\"by_kind\":{{",
-            x.committed, x.fallen, x.escaped, x.max_hp, x.taken, x.cost, x.cost_lost, x.def_strike_dmg
+            "{{\"committed\":{},\"fallen\":{},\"escaped\":{},\"max_hp\":{},\"taken\":{},\"cost\":{},\"cost_lost\":{},\"by_kind\":{{",
+            x.committed, x.fallen, x.escaped, x.max_hp, x.taken, x.cost, x.cost_lost
         );
         for (i, (kind, v)) in a.by_kind[k].iter().enumerate() {
             let _ = write!(s, "{}{:?}:{}", if i > 0 { "," } else { "" }, kind, v);

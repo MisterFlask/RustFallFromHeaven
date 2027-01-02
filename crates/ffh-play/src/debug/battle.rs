@@ -228,12 +228,9 @@ fn tally(r: &BattleReport) -> Result<[(i64, i64); 2], String> {
         s.1 += i64::from(f.summoner.is_none() && matches!(f.fate, Some(LogFate::Fell { .. })));
     }
     for e in &log.events {
-        let (by, dmg) = match e {
-            LogEvent::DefStrike { striker, dmg, .. } => (*striker, i64::from(*dmg)),
-            LogEvent::Cast { caster, effect: CastEffect::Damage(hits), .. } => (*caster, hits.iter().map(|h| i64::from(h.1)).sum()),
-            _ => continue,
-        };
-        t[log.fighters[by as usize].side.index()].0 += dmg;
+        if let LogEvent::Cast { caster, effect: CastEffect::Damage(hits), .. } = e {
+            t[log.fighters[*caster as usize].side.index()].0 += hits.iter().map(|h| i64::from(h.1)).sum::<i64>();
+        }
     }
     Ok(t)
 }

@@ -1353,10 +1353,7 @@ impl Cai {
     /// C++ `int CvPlayerAI::AI_combatValue(UnitTypes eUnit) const` (CvPlayerAI.cpp:19560-19567)
     pub fn player_ai_combat_value(&self, g: &Game, p: PlayerId, unit: UnitType) -> i32 {
         let d = g.d;
-        let info = &d.units[unit];
         let mut value = 100 * self.player_ai_true_combat_value(g, p, unit);
-        value *= (((info.first_strikes * 2) + info.chance_first_strikes) * (d.defines.combat_damage / 5)) + 100;
-        value /= 100;
         value /= (g.best_land_unit_rating() / 10).max(1);
         value
     }

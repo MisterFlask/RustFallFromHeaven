@@ -754,11 +754,7 @@ fn ai_unit_impassable_count(g: &Game, p: PlayerId, unit: UnitType) -> i32 {
 
 /// AI: C++ `CvPlayerAI::AI_combatValue` (FfH; replaces `CvGameAI::AI_combatValue`).
 fn ai_combat_value(g: &Game, p: PlayerId, unit: UnitType) -> i32 {
-    let d = g.d;
-    let info = &d.units[unit];
     let mut value = 100 * ai_true_combat_value(g, p, unit);
-    value *= (((info.first_strikes * 2) + info.chance_first_strikes) * (d.defines.combat_damage / 5)) + 100;
-    value /= 100;
     value /= g.best_land_unit_rating();
     value
 }

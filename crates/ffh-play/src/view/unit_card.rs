@@ -80,8 +80,6 @@ pub struct Sheet {
     pub collateral: bool,
     /// Its heal, in percent of a hit (`None`: the define's).
     pub heal_pct: Option<i32>,
-    /// It has first strikes or chance first strikes (`KEYWORD_FIRST_STRIKE`).
-    pub first_strike: bool,
     /// It has a withdrawal chance, attacking or defending (`KEYWORD_WITHDRAWAL`).
     pub withdrawal: bool,
     /// It has a combat limit below 100% and can attack (`KEYWORD_COMBAT_LIMIT`;
@@ -119,7 +117,6 @@ impl Sheet {
             // (A missile's strike does not splash: `engage_missile_strike`.)
             collateral: g.unit_collateral_damage(u) > 0 && !g.unit_is_suicide(u),
             heal_pct: g.d.units[t].heal_percent,
-            first_strike: g.unit_first_strikes(u) + g.unit_chance_first_strikes(u) > 0,
             withdrawal: g.unit_withdrawal_probability(u) > 0 || g.unit_get_withdrawl_prob_defensive(u) > 0,
             combat_limit: g.units[u].combat_limit < g.d.defines.max_hit_points && g.unit_attack_rating(u) > 0 && !g.d.units[t].only_defensive,
         }
@@ -169,11 +166,10 @@ impl Sheet {
         // A and Dv against nobody, standing nowhere: the rating (sheet and typed points) plus the
         // promotions' points, x10, under the own percentage (`Game::engage_combat_terms` with no
         // place term).
-        // First strikes, withdrawal and the combat limit, as a unit has them once made: its type's
-        // and its promotions' changes (`unit_first_strikes`, `unit_withdrawal_probability`,
+        // Withdrawal and the combat limit, as a unit has them once made: its type's
+        // and its promotions' changes (`unit_withdrawal_probability`,
         // `unit_get_withdrawl_prob_defensive`, `unit_calc_combat_limit`: the lowest limit).
         let promos = || d.promotions.keys().filter(|&p| free[p]).map(|p| &d.promotions[p]);
-        let first_strikes = info.first_strikes + info.chance_first_strikes + promos().map(|p| p.first_strikes_change + p.chance_first_strikes_change).sum::<i32>();
         let extra_withdrawal: i32 = promos().map(|p| p.withdrawal_change).sum();
         let limit = promos().map(|p| p.combat_limit).filter(|&v| v != 0).fold(info.combat_limit, i32::min);
         let rated = |rating: i32, s: StatType| CombatTerms { base: (rating + flat[s.idx()] + typed) * 10, modifier: pct[s.idx()] }.strength();
@@ -204,7 +200,6 @@ impl Sheet {
             innate_calc: stats::innate_magic_calc(d, t, &flat, &pct),
             collateral: info.collateral_damage > 0 && !info.suicide,
             heal_pct: info.heal_percent,
-            first_strike: first_strikes > 0,
             withdrawal: info.withdrawal_probability + extra_withdrawal > 0 || info.withdrawl_prob_defensive + extra_withdrawal > 0,
             combat_limit: limit < d.defines.max_hit_points && info.attack_rating() + flat[StatType::Attack.idx()] + typed > 0 && !info.only_defensive,
         })
@@ -330,7 +325,7 @@ fn pattern_keyword(p: AttackPattern) -> Option<&'static str> {
 }
 
 /// The sheet's keywords, each once: for each row front to rear that acts, its kind's, its
-/// pattern's and Splash when it splashes; then First strike, Withdrawal and Combat limit when it
+/// pattern's and Splash when it splashes; then Withdrawal and Combat limit when it
 /// has them; last Large.
 pub fn keywords(d: &GameData, s: &Sheet) -> Vec<KeywordType> {
     keyword_names(s, &rows(d, s)).into_iter().filter_map(|n| d.ty::<KeywordType>(n)).collect()
@@ -358,8 +353,8 @@ fn keyword_names(s: &Sheet, rows: &[Row]) -> Vec<&'static str> {
     if s.innate.is_some() {
         add("KEYWORD_INNATE");
     }
-    // Its properties: first strikes, withdrawal, a combat limit; then its size.
-    for (has, name) in [(s.first_strike, "KEYWORD_FIRST_STRIKE"), (s.withdrawal, "KEYWORD_WITHDRAWAL"), (s.combat_limit, "KEYWORD_COMBAT_LIMIT"), (s.large, "KEYWORD_LARGE")] {
+    // Its properties: withdrawal, a combat limit; then its size.
+    for (has, name) in [(s.withdrawal, "KEYWORD_WITHDRAWAL"), (s.combat_limit, "KEYWORD_COMBAT_LIMIT"), (s.large, "KEYWORD_LARGE")] {
         if has {
             add(name);
         }
@@ -681,7 +676,6 @@ mod tests {
             ("KEYWORD_TRAMPLE", &[x.engagement_trample_percent]),
             ("KEYWORD_SPLASH", &[x.engagement_splash_percent]),
             ("KEYWORD_LARGE", &[2]),
-            ("KEYWORD_FIRST_STRIKE", &[x.engagement_first_strike_speed]),
             ("KEYWORD_WITHDRAWAL", &[]),
             // An illustration, not a define: a 75% limit leaves 25%.
             ("KEYWORD_COMBAT_LIMIT", &[75, 25]),

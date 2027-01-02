@@ -129,11 +129,11 @@ fn rigged<F: FnMut(&'static str, i32) -> i32>(f: F) -> Rigged<F> {
 }
 
 /// Every physical action lands, nothing crits, r is 100, every withdrawal fails, every coin is 0
-/// (equal speeds keep fighter order), no chance first strike is rolled.
+/// (equal speeds keep fighter order).
 fn sure(label: &'static str, n: i32) -> i32 {
     match label {
         "Engagement hit" | "Engagement heal" => 20,
-        "Engagement order" | "Engagement first strikes" => 0,
+        "Engagement order" => 0,
         _ => n - 1,
     }
 }
@@ -837,14 +837,6 @@ fn the_order_of_a_pass() {
     assert_eq!(play(&even, &mut rigged(coins(5, 9))).events[0].actor, 0);
     assert_eq!(play(&even, &mut rigged(coins(9, 5))).events[0].actor, 1);
     assert_eq!(play(&even, &mut rigged(coins(7, 7))).events[0].actor, 0, "equal coins: fighter order");
-    // First strikes add speed, rolled chance first strikes too.
-    let mut quick = frontline(Attacker, 0, 0);
-    quick.first_strikes = 1;
-    quick.chance_first_strikes = 2;
-    let b = one_round(battle(OPEN, vec![quick, frontline(Defender, 0, 0)]));
-    let out = play(&b, &mut rigged(|label, n| if label == "Engagement first strikes" { 1 } else { sure(label, n) }));
-    assert_eq!((out.fighters[0].speed, out.fighters[0].rolled_first_strikes), (4 + 2 * 2, 1));
-    assert_eq!(out.fighters[1].speed, 4);
     // Passes: pass 1 everyone with an action, pass 2 those with two, ...; a unit acts once a
     // pass. The frontline units have 2 actions from the front: passes 1 and 2.
     let out = play(&even, &mut rigged(sure));
@@ -875,25 +867,20 @@ fn a_unit_killed_before_its_turn_does_not_act() {
 #[test]
 fn the_draw_order() {
     use Side::*;
-    // Per battle the chance first strikes (in fighter order), per pass the coins (in fighter
-    // order), per action miss, crit, r, the withdrawal, then the splash's r's.
+    // Per pass the coins (in fighter order), per action miss, crit, r, the withdrawal, then the splash's r's.
     let mut a = frontline(Attacker, 0, 0);
-    a.chance_first_strikes = 1;
     a.collateral_limit = Some(100);
     a.speed = 9;
     a.actions[0].count = 1;
     let mut d0 = hurt(frontline(Defender, 0, 0), 500);
     d0.withdraw_pct = 50;
-    let mut d1 = frontline(Defender, 1, 0);
-    d1.chance_first_strikes = 1;
+    let d1 = frontline(Defender, 1, 0);
     let b = one_round(battle(OPEN, vec![a, d0, d1]));
     let mut rng = rigged(sure);
     play(&b, &mut rng);
     assert_eq!(
-        &rng.labels[..9],
+        &rng.labels[..7],
         [
-            "Engagement first strikes",
-            "Engagement first strikes",
             "Engagement order",
             "Engagement order",
             "Engagement order",
@@ -903,7 +890,7 @@ fn the_draw_order() {
             "Engagement withdraw",
         ]
     );
-    assert_eq!(rng.labels[9], "Engagement hit", "the splash on unit 2");
+    assert_eq!(rng.labels[7], "Engagement hit", "the splash on unit 2");
 }
 
 /// A random battle: up to 10 units a side of every role, some large, some hurt, on random
@@ -943,8 +930,7 @@ fn random_battle(seed: u32) -> Formation {
                 f.hp = 1 + r(f.max_hp * 100);
             }
             f.withdraw_pct = [0, 0, 25, 80][r(4) as usize];
-            f.first_strikes = r(2);
-            f.chance_first_strikes = r(2);
+            f.speed += 2 * r(2);
             if r(5) == 0 {
                 f.collateral_limit = Some(50 + r(51));
             }
@@ -1246,7 +1232,7 @@ fn the_auto_formation() {
 }
 
 /// A unit of the prototype's scenarios (`scenarios.js`): role, strength, defence, level, tier,
-/// first strikes, withdrawal, combat limit, large, a known spell.
+/// speed bonus, withdrawal, combat limit, large, a known spell.
 #[derive(Clone, Copy)]
 struct Proto {
     role: usize,
@@ -1341,8 +1327,7 @@ fn proto_scenario(key: &str) -> (Formation, Vec<String>) {
             let max_hp = r.2 * if u.large { 150 } else { 100 } / 100;
             let mut f = at(Fighter::new(side, max_hp), p.lane, p.row);
             f.large = u.large;
-            f.speed = r.3;
-            f.first_strikes = u.fs;
+            f.speed = r.3 + 2 * u.fs;
             f.actions = r.4.map(|(kind, count)| row(kind, count));
             f.a = u.str_ * r.0 * (100 + 10 * (u.level - 1)) / 100;
             f.evasion = r.5;
@@ -1810,7 +1795,7 @@ fn a_one_round_battle_has_its_charms() {
 }
 
 /// Wading: when the attacker crosses a river, its units that do not cross rivers freely act at
-/// `wading_speed` (6) less for the battle, after their first strikes, never below 0; its river
+/// `wading_speed` (6) less for the battle, never below 0; its river
 /// units and the defender's units do not. It changes no hit's damage.
 #[test]
 fn wading_slows_the_attackers_that_do_not_cross_rivers_freely() {
@@ -1819,7 +1804,7 @@ fn wading_slows_the_attackers_that_do_not_cross_rivers_freely() {
     let mut quick = frontline(Attacker, 0, 0);
     quick.speed = 8;
     let mut striker = frontline(Attacker, 1, 0);
-    striker.first_strikes = 2; // 4 + 2 x 2 = 8, then 2
+    striker.speed = 8; // then 2
     let mut river = frontline(Attacker, 2, 0);
     river.river = true;
     river.speed = 3;

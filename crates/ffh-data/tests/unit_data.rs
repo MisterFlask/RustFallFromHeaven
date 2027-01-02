@@ -58,10 +58,10 @@ fn table_sizes() {
     // "Summons"), and this game's PROMOTION_WOUNDED (a hero's Wounds, docs/PORTING.md), and the
     // three caravan guards (docs/TRADE.md), the Doviello's Pack-Hardened, the Illians'
     // Winter's Wrath, the Adventurer's Mettle, and the
-    // Goblin race (docs/PORTING.md).
+    // Goblin race (docs/PORTING.md); less Keen Sight and Precision.
     // Two career choices, the seven fixed roles, 18 primary/secondary sphere pairs and eight Chaos II mutations.
     assert_eq!(d.training_promotions.len(), 15 + 7 + 15 + 2 * 18 + 66);
-    assert_eq!(own(d.promotions.len(), "promotions"), 268 + d.training_promotions.len());
+    assert_eq!(own(d.promotions.len(), "promotions"), 266 + d.training_promotions.len());
     // 267 and this game's SPELL_FIREBALL_BARGE, 40 sphere spells in battle and Wonder's 10
     // outcomes (docs/ENGAGEMENTS.md, "Battle spells").
     // (Less Mother Lode, River of Blood, Wild Hunt, Gifts of Nantosuelta and Arcane Lacuna, and
@@ -184,8 +184,7 @@ fn angel_of_death_ffh_fields() {
     assert_eq!(u.damage_type_attack[DamageType::DAMAGE_HOLY], 30);
     assert_eq!(u.damage_type_attack[DamageType::DAMAGE_FIRE], 0);
     assert_eq!(u.min_level, 4);
-    assert_eq!(u.first_strikes, 1);
-    assert!(u.first_strike_immune && u.rival_territory);
+    assert!(u.rival_territory);
 }
 
 #[test]
@@ -330,7 +329,7 @@ fn tier_1_roots() {
     assert_eq!(set_names(&militia.upgrade_unit_class), ["UNITCLASS_WARRIOR"]);
     // The Slinger has none of the Archer's extras.
     let slinger = unit("UNIT_SLINGER");
-    assert_eq!((slinger.first_strikes, slinger.city_defense_modifier, slinger.hills_defense_modifier, slinger.defensive_strike_chance), (0, 0, 0, 0));
+    assert_eq!((slinger.city_defense_modifier, slinger.hills_defense_modifier), (0, 0));
     assert_eq!(slinger.default_unit_ai_type, unit("UNIT_ARCHER").default_unit_ai_type);
     // The Warrior keeps both its upgrades.
     assert_eq!(set_names(&unit("UNIT_WARRIOR").upgrade_unit_class), ["UNITCLASS_ARCHER", "UNITCLASS_AXEMAN"]);

@@ -31,7 +31,7 @@ old owner for cities fallen); `--json` writes everything, each fallen city with 
 
 In `crates/ffh-core/src/telemetry_autopsy.rs`, only when telemetry is on.
 
-**`battle`** (event), as each engagement is launched (before summons, defensive strikes and the
+**`battle`** (event), as each engagement is launched (before summons and the
 battle): the attacker `p`, the defender `vs` (the city's owner, else the first defender's owner),
 `x`, `y`, `city`, the plot's owner `owner` and the launch plot's `from_owner` (-1: unowned),
 `att_n` / `att_str` (the committed force), `def_n` / `def_str` / `def_full` (the military of teams

@@ -32,7 +32,7 @@
 //!   holder's units on it heal as in a city of their own.
 //! - **False Colours** (unit, spell, promotion `false_colours`): the stack may attack units of a
 //!   civ at peace with it without a declaration; the war is declared at the battle, whose defenders
-//!   get no defensive strikes and no fortification.
+//!   get no fortification.
 
 use std::sync::OnceLock;
 
@@ -428,15 +428,15 @@ impl Game {
 
     /// False Colours, at the attack (`group_attack_engage`): the war on the target team is declared
     /// now, the defenders lose their fortification, and the stack's colours are spent (one
-    /// battle). Returns whether the battle is a surprise (the war began with it).
-    pub(crate) fn group_false_colours_strike(&mut self, g: GroupId, dest: PlotIdx) -> bool {
-        let Some(target) = self.group_false_colours_team(g, dest) else { return false };
-        let Some(from) = self.group_plot(g) else { return false };
+    /// battle).
+    pub(crate) fn group_false_colours_strike(&mut self, g: GroupId, dest: PlotIdx) {
+        let Some(target) = self.group_false_colours_team(g, dest) else { return };
+        let Some(from) = self.group_plot(g) else { return };
         let owner = self.groups[g].owner;
         let team = self.players[owner].team;
         self.team_declare_war(team, target, true, None);
         if !self.teams[team].at_war[target] {
-            return false;
+            return;
         }
         for d in self.map.plots[dest].units.clone() {
             if self.units.contains(d) && self.unit_is_enemy(d, Some(team), Some(dest)) {
@@ -456,7 +456,6 @@ impl Game {
         let turn = self.game_turn();
         let enemy = self.team_label(target);
         self.log.msg(turn, Some(owner), || format!("False Colours: a surprise attack, war on the {enemy}."));
-        true
     }
 
     // ---------------------------------------------------------------------------------------

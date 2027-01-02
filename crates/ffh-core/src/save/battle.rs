@@ -65,9 +65,9 @@ impl super::Persist for UnitAppearance {
 
 persist_struct!(LogFighter {
     unit, unit_type, appearance, name, owner, [before 103: u8] side, place, large, level, xp, hero, max_hp,
-    hp_start, hp_battle, speed, first_strikes, chance_first_strikes, rolled_first_strikes, actions,
+    hp_start, hp_battle, speed, [before 131: i32] [before 131: i32] [before 131: i32] actions,
     spell, accuracy, evasion, crit, anti_flank, flanker, withdraw_pct, combat_limit, collateral_limit,
-    def_strike, immune, fear, a, dv, mag, mdef, fate, dealt, taken, healed, summoner, on_kill,
+    [before 131: Option<(i32, i32)>] immune, fear, a, dv, mag, mdef, fate, dealt, taken, healed, summoner, on_kill,
 });
 persist_enum!(LogFate { 0 => Standing, 1 => Fell { by, round }, 2 => Withdrew { round }, 3 => SatOut });
 persist_newtype!(Immunities);
@@ -115,7 +115,6 @@ persist_enum!(LogEvent {
     1 => Cast { caster, spell, targets, effect },
     2 => Morale { unit, source, chance, roll, passed },
     3 => SatOut { unit, why },
-    4 => DefStrike { striker, target, rolled, chance, roll, pct, dmg },
     5 => Action(ev),
     6 => End { rounds, down },
     7 => Heal { unit, amount, source },
@@ -128,7 +127,9 @@ persist_enum!(LogEvent {
     31 => Starvation { units, dealt_pct },
     32 => ShoreFire { ship, owner, side, hits },
     33 => Ambush { by, units },
-});
+}
+// (A defensive strike: striker, target, strikers that rolled; chance, roll, percent; damage.)
+gone before 131: 4 => ((u16, u16, i32), (i32, i32, i32), i32));
 persist_struct!(Event { round, pass, actor, kind, spell, target, hits, heal, knocked, note, entered, charmed });
 persist_struct!(Entry { unit, lane, row, hp });
 impl super::Persist for Hit {
@@ -171,7 +172,8 @@ persist_enum!(CastEffect { 0 => Mod { a_pct, dv_pct }, 1 => Damage(hits), 2 => S
 persist_enum!(AmbushBy { 0 => Unit(b), 1 => Spell(s), 2 => Building(b) });
 persist_enum!(SatOutWhy { 0 => Afraid });
 persist_enum!(HealSource { 0 => Medic { b, unit_type, adjacent }, 1 => OnKill, 2 => Spell(s) });
-persist_enum!(XpSource { 0 => Kill { victim, share_permille }, 1 => Withdrew, 2 => DefStrike });
+// (2 was a defensive strike, gone with format 131.)
+persist_enum!(XpSource { 0 => Kill { victim, share_permille }, 1 => Withdrew } gone before 131: 2 => ());
 persist_enum!(KillKind {
     0 => Capture(t),
     1 => Enslave(t),
@@ -228,9 +230,6 @@ mod tests {
             hp_start: 9000,
             hp_battle: 8000,
             speed: 6,
-            first_strikes: 1,
-            chance_first_strikes: 2,
-            rolled_first_strikes: 1,
             actions: [row(ActionKind::Spell, 1), row(ActionKind::Heal, 2), row(ActionKind::None, 0)],
             spell: Some(SpellType(4)),
             accuracy: 95,
@@ -241,8 +240,7 @@ mod tests {
             withdraw_pct: 30,
             combat_limit: 100,
             collateral_limit: Some(50),
-            def_strike: Some((20, 10)),
-            immune: Immunities::default().with(Immunities::FEAR, true).with(Immunities::DEF_STRIKE, true),
+            immune: Immunities::default().with(Immunities::FEAR, true),
             fear: true,
             a: stat(400),
             dv: stat(300),
@@ -324,7 +322,6 @@ mod tests {
             LogEvent::Ambush { by: AmbushBy::Building(BuildingType(3)), units: [2, 1] },
             LogEvent::Morale { unit: 1, source: 0, chance: 12, roll: 30, passed: true },
             LogEvent::SatOut { unit: 2, why: SatOutWhy::Afraid },
-            LogEvent::DefStrike { striker: 1, target: 0, rolled: 2, chance: 20, roll: 7, pct: 10, dmg: 1000 },
             LogEvent::Action(Event {
                 round: 1,
                 pass: 2,
@@ -361,7 +358,7 @@ mod tests {
             LogEvent::Heal { unit: 0, amount: 2400, source: HealSource::Medic { b: None, unit_type: UnitType(9), adjacent: true } },
             LogEvent::Heal { unit: 0, amount: 1000, source: HealSource::OnKill },
             LogEvent::Heal { unit: 0, amount: 500, source: HealSource::Spell(SpellType(6)) },
-            LogEvent::Xp { unit: 0, amount: 4, from: vec![XpSource::Kill { victim: 1, share_permille: 750 }, XpSource::Withdrew, XpSource::DefStrike] },
+            LogEvent::Xp { unit: 0, amount: 4, from: vec![XpSource::Kill { victim: 1, share_permille: 750 }, XpSource::Withdrew] },
             LogEvent::Flee { unit: 6, to: PlotIdx(12) },
             LogEvent::PushBack { units: vec![1, 2], to: PlotIdx(13) },
             LogEvent::MoveIn { units: vec![5], city: Some(CityId(3)) },
@@ -486,6 +483,38 @@ mod tests {
             assert_eq!(LogFighter::read(&mut r).unwrap(), f);
             assert_eq!(r.remaining(), 0);
         }
+    }
+
+    /// Before format 131 a battle could hold defensive strikes: a report's are read past.
+    #[test]
+    fn older_reports_load_without_their_defensive_strikes() {
+        let r = every_variant();
+        let mut w = Writer::new();
+        w.legacy = 130;
+        r.write(&mut w);
+        let bytes = w.into_bytes();
+        let mut old = Reader::new(&bytes);
+        old.version = 130;
+        assert_eq!(BattleReport::read(&mut old).unwrap(), r);
+        assert_eq!(old.remaining(), 0);
+
+        let (before, after) = (LogEvent::SatOut { unit: 2, why: SatOutWhy::Afraid }, LogEvent::End { rounds: 3, down: [false, true] });
+        let mut w = Writer::new();
+        w.len(3);
+        before.write(&mut w);
+        w.u8(4);
+        ((1u16, 0u16, 2i32), (20i32, 7i32, 10i32), 1000i32).write(&mut w);
+        after.write(&mut w);
+        w.len(2);
+        w.u8(2);
+        XpSource::Withdrew.write(&mut w);
+        let bytes = w.into_bytes();
+        let mut old = Reader::new(&bytes);
+        old.version = 130;
+        assert_eq!(Vec::<LogEvent>::read(&mut old).unwrap(), [before, after]);
+        assert_eq!(Vec::<XpSource>::read(&mut old).unwrap(), [XpSource::Withdrew]);
+        assert_eq!(old.remaining(), 0);
+        assert!(Vec::<LogEvent>::read(&mut Reader::new(&bytes)).is_err(), "no such event today");
     }
 
     #[test]

@@ -338,7 +338,6 @@ fn in_boats_strength_1_without_modifiers() {
     assert!(on_land > 100);
     w.g.unit_move(u, w.at(10, 1));
     assert_eq!(w.g.unit_max_combat_str(u, Some(w.at(10, 1)), Some(enemy), None), 100);
-    assert_eq!(w.g.unit_first_strikes(u), 0);
     assert!(w.g.unit_can_defend(u, None));
 }
 

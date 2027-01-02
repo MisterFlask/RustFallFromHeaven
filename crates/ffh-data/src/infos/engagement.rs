@@ -47,7 +47,7 @@ pub enum StatType {
     Evasion,
     /// The chance to crit on STRIKE, CHARGE, STAB and SHOOT, in percent.
     Crit,
-    /// The order in each pass of a round (first strikes add to it).
+    /// The order in each pass of a round (the faster first).
     Speed,
 }
 

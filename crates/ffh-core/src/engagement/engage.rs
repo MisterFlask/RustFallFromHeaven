@@ -1,5 +1,5 @@
 //! The engagement on `Game` (spec 1.7 to 1.9; docs/ENGAGEMENTS.md, "The engagement"): the set-up
-//! from the units onto the formation resolver, the morale check, the opening's defensive strikes,
+//! from the units onto the formation resolver, the morale check, the opening,
 //! the battle on the game's RNG, then the post-battle steps ([`super::apply`]) and the report.
 //! Reached only through `group_attack_force` (every order of a group into an enemy land plot under
 //! the option) and `unit_attack` (Taunt, the Shrine of Camulos, Gift of Kylorin: a one-unit
@@ -18,15 +18,11 @@
 //!    (`rand(40) > max(4, str + 20 + level - str(src) - level(src))`, "Im afeared!"): one that
 //!    fails sits out (its attack is spent, its cell stays empty); then a Fear attacker that did not
 //!    sit out does the same to the committed defenders, which stay on the plot but do not fight.
-//! 3. *Opening*: defensive strikes (Q5): for each committed attacker that did not sit out, in the
-//!    engagement's order and not immune, every unit on the plot with a strike chance, at war and
-//!    not used up (committed or not) rolls, and the best success strikes (today's damage, never
-//!    past 95%). It never kills. The round model's collateral step is gone: units with collateral
-//!    damage splash their hits in the battle instead. Then phase 7's opening hook
+//! 3. *Opening*: the city's buildings and the ships on the coast strike, and phase 7's opening hook
 //!    ([`Game::engage_opening_spells`]).
 //! 4. *The battle*: the committed units that did not sit out, with their HP after the opening,
-//!    fought by the formation resolver ([`formation::resolve`]) on `soren_rand`: per battle the
-//!    chance first strikes; per pass the coins; per action the miss, the crit, r, a withdrawal,
+//!    fought by the formation resolver ([`formation::resolve`]) on `soren_rand`: per pass
+//!    the coins; per action the miss, the crit, r, a withdrawal,
 //!    the splash's r's and withdrawals (docs/ENGAGEMENTS.md, "RNG").
 //! 5. *Post-battle* ([`super::apply`], with phase 7's post-battle hook,
 //!    [`Game::engage_post_battle_spells`]) and the report ([`super::report`]), telemetry. Who lost:
@@ -67,7 +63,6 @@ use super::stats::HitCtx;
 use super::summons::CalledUnit;
 use crate::game::Game;
 use crate::ids::*;
-use crate::unit::{DefStrikeHit, DefStrikeRoll, UnitOverlay};
 
 /// HP in centi-HP from the damage field (plan 4.1): `(100 - damage) x max_hp`.
 pub fn hp_from_damage(damage: i32, max_hp: i32) -> i32 {
@@ -101,9 +96,6 @@ pub(crate) struct EngageOrder {
     pub forced: Option<Vec<UnitId>>,
     /// Write the battle log: `None` decides by whether a human could see the battle.
     pub log: Option<bool>,
-    /// A surprise attack (the card False Colours, docs/CARDS.md): the defenders make no
-    /// defensive strikes.
-    pub surprise: bool,
 }
 
 /// The attacking side of a sally (docs/RAIDS.md, section 5.1; `raid.rs`): a city's guard squad
@@ -451,7 +443,6 @@ impl Fought {
 /// The engagement's working value (plan 6.1): lives for the call, never saved.
 pub(crate) struct Eng {
     pub p: PlayerId,
-    pub team: TeamId,
     pub from: PlotIdx,
     pub to: PlotIdx,
     pub launcher: Option<GroupId>,
@@ -461,8 +452,6 @@ pub(crate) struct Eng {
     pub units: Vec<UnitId>,
     /// Failed the morale check.
     pub sat_out: Vec<bool>,
-    /// Opening counts (telemetry): defensive strikes that hit.
-    pub strikes: i32,
     /// The defended plot as it was.
     pub place: PlotSnap,
     /// Per side: its player, the player the other side saw, every real owner in the battle.
@@ -507,18 +496,10 @@ pub(crate) struct MoraleRoll {
     pub passed: bool,
 }
 
-/// The opening's rolls (Q5; [`Game::engage_opening_rolls`]): per committed attacker that was
-/// struck at, its strike roll and the strike's damage.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct OpeningRolls {
-    pub strikes: Vec<(usize, DefStrikeRoll, DefStrikeHit)>,
-}
-
 impl Game {
     /// Unit `u` as a fighter of side `side` in cell `place` (spec 1.2-1.6): its values through
     /// the per-unit accessors (speed, actions with the extra ones, dodge, crit bonus, flanker,
-    /// anti-flank), HP from the damage field (a large unit's more), first
-    /// strikes and their chance, its A against nobody, withdrawal (attackers'
+    /// anti-flank), HP from the damage field (a large unit's more), its A against nobody, withdrawal (attackers'
     /// `withdrawalProbability`; defenders' defensive withdrawal outside a city, none in one, Q3),
     /// combat limit (attackers only), collateral limit (units with collateral damage splash) and
     /// its extra (Barrage), collateral protection (Drill), its spell.
@@ -531,8 +512,6 @@ impl Game {
         f.river = self.unit_is_river(u);
         f.hp = hp_from_damage(self.units[u].damage, max_hp);
         f.speed = self.unit_engage_speed(u);
-        f.first_strikes = self.unit_first_strikes(u);
-        f.chance_first_strikes = self.unit_chance_first_strikes(u);
         f.actions = self.unit_engage_actions(u);
         f.a = self.engage_a_alone(u, side, ctx);
         f.accuracy = self.unit_engage_accuracy(u);
@@ -587,7 +566,7 @@ impl Game {
         f.class_bit = self.unit_get_unit_combat_type(u).map_or(0, |c| 1u64 << (c.idx() % 64));
         f.prefer = ty.target_preference.iter().fold(0u64, |m, c| m | 1u64 << (c.idx() % 64));
         // Card: its battle magic (battle_magic.rs).
-        self.engage_fighter_magic(u, side, &mut f, ctx, params);
+        self.engage_fighter_magic(u, side, &mut f, ctx);
         // Card: its battle kit (more_cards.rs).
         self.engage_fighter_kit(u, &mut f);
         self.engage_training(u, &mut f, ctx);
@@ -728,7 +707,7 @@ impl Game {
     }
 
     /// Phase 7 hook (plan 6.4 step 3, 14): the opening spells' effects on the battle of `setup`
-    /// with its HP `hp` after the defensive strikes (opening damage spells, Q11's missile casts).
+    /// with its HP `hp` (opening damage spells, Q11's missile casts).
     /// None in phase 6.
     pub(crate) fn engage_opening_spells(&self, _setup: &Setup, _hp: &[i32]) -> Vec<BattleEffect> {
         Vec::new()
@@ -769,7 +748,7 @@ impl Game {
     }
 
     fn engage_inner(&mut self, ord: EngageOrder, sally: Option<SallyForce>) -> Result<EngageOutcome, &'static str> {
-        let EngageOrder { p, from, to, launcher, squad, forced, log, surprise } = ord;
+        let EngageOrder { p, from, to, launcher, squad, forced, log } = ord;
         let is_sally = sally.is_some();
         // docs/RAIDS.md, section 13: a raid attacks no city.
         if !is_sally && self.plot_raid_war_city(to, self.players[p].team).is_some() {
@@ -847,13 +826,11 @@ impl Game {
         let att_units: Vec<UnitId> = setup.units[..setup.n_att].to_vec();
         let mut e = Eng {
             p,
-            team: self.players[p].team,
             from,
             to,
             launcher,
             units: setup.units.clone(),
             sat_out: setup.initial_sat_out(),
-            strikes: 0,
             place: {
                 let mut place = self.engage_place(from, to);
                 // (A sally crosses no river: docs/RAIDS.md, section 5.1.)
@@ -925,10 +902,9 @@ impl Game {
         // 2. Morale.
         self.engage_morale(&mut e, &mut sink);
 
-        // 3. Opening: defensive strikes (never kill; none against a surprise attack, the card
-        // False Colours), then phase 7's opening spells.
-        if !surprise {
-            self.engage_opening(&mut e, &mut sink);
+        // 3. Opening: phase 7's spells, the city's buildings, the ships on the coast.
+        if let Some(s) = sink.as_mut() {
+            s.stage(super::report::Stage::Opening);
         }
         let mut hp: Vec<i32> = (0..n).map(|i| hp_from_damage(self.units[e.units[i]].damage, e.setup.fighters[i].max_hp)).collect();
         effects.extend(self.engage_opening_spells(&e.setup, &hp));
@@ -1236,58 +1212,6 @@ impl Game {
         }
     }
 
-    /// The opening's rolls (Q5; module comment, step 3) for the committed `units` (the first
-    /// `n_att` attack; those in `sat_out` never close in), over the units `on_plot` (the plot's
-    /// own for the real fight; what the attacker sees for a preview), reading and updating `ov`,
-    /// drawing from `rng` in the fight's order: each attacker's defensive strike (roll, then the
-    /// strike's damage). Changes nothing in the game.
-    pub(crate) fn engage_opening_rolls(&self, units: &[UnitId], n_att: usize, sat_out: &[bool], on_plot: &[UnitId], ov: &mut UnitOverlay, rng: &mut impl formation::BattleRng) -> OpeningRolls {
-        let mut out = OpeningRolls::default();
-        for i in 0..n_att {
-            let a = units[i];
-            if sat_out[i] || self.unit_is_immune_to_defensive_strike(a) {
-                continue;
-            }
-            let roll = self.unit_defensive_strike_roll_on(on_plot, a, ov, rng);
-            if let Some(best) = roll.best {
-                let hit = self.unit_defensive_strike_damage(best, a, ov, rng);
-                if hit.used_up {
-                    ov.use_up(best);
-                }
-                if hit.damage > 0 {
-                    let now = ov.damage(self, a);
-                    ov.set_damage(a, crate::utils::range(now + hit.damage, 0, self.unit_max_hit_points(a)));
-                }
-                out.strikes.push((i, roll, hit));
-            }
-        }
-        out
-    }
-
-    /// Q5 (module comment, step 3): the rolls on the sync RNG, then their writes (damage,
-    /// strikers used up, XP, messages) and log events in the same order.
-    fn engage_opening(&mut self, e: &mut Eng, sink: &mut Option<Sink>) {
-        if let Some(s) = sink.as_mut() {
-            s.stage(super::report::Stage::Opening);
-        }
-        let on_plot = self.map.plots[e.to].units.clone();
-        let n_att = e.setup.n_att;
-        let rolls = self.with_sync_rng(|g, rng| g.engage_opening_rolls(&e.units, n_att, &e.sat_out, &on_plot, &mut UnitOverlay::default(), rng));
-        for (i, roll, hit) in rolls.strikes {
-            let a = e.units[i];
-            let Some(best) = roll.best else { continue };
-            self.unit_defensive_strike_write(best, a, hit);
-            let pct = hit.damage;
-            if pct > 0 {
-                e.strikes += 1;
-            }
-            if let Some(s) = sink.as_mut() {
-                let striker = s.ensure(self, e, best, Side::Defender);
-                s.def_strike(striker, i, &roll, pct, pct * e.setup.fighters[i].max_hp);
-            }
-        }
-    }
-
     /// A missile strike (Q11; module comment): one hit on a unit of the defender's formation
     /// (`formation::missile_hit`), then its collateral; the missile dies. A kill gives it the kill
     /// (no advance). `Err`: no defender there, nothing changed.
@@ -1424,7 +1348,7 @@ impl Game {
         }
         let Some(from) = self.unit_plot_opt(u) else { return true };
         let launcher = self.units[u].group.filter(|&g| self.groups.contains(g));
-        let _ = self.engage(EngageOrder { p, from, to, launcher, squad: None, forced: Some(vec![u]), log: None, surprise: false });
+        let _ = self.engage(EngageOrder { p, from, to, launcher, squad: None, forced: Some(vec![u]), log: None });
         true
     }
 }
@@ -1469,7 +1393,7 @@ mod tests {
     }
 
     fn order(from: PlotIdx, to: PlotIdx, log: bool) -> EngageOrder {
-        EngageOrder { p: PlayerId(0), from, to, launcher: None, squad: None, forced: None, log: Some(log), surprise: false }
+        EngageOrder { p: PlayerId(0), from, to, launcher: None, squad: None, forced: None, log: Some(log) }
     }
 
     fn clone(g: &Game) -> Game {

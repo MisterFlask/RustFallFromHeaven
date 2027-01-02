@@ -69,12 +69,6 @@ struct Pair {
     a_fp: i32,
     a_hp: i32,
     a_limit: i32,
-    a_fs: i32,
-    a_cfs: i32,
-    a_immune: bool,
-    d_fs: i32,
-    d_cfs: i32,
-    d_immune: bool,
     /// The defender is of a world unit class (the rules halve it when choosing a defender).
     d_world: bool,
     /// The attacker's strength and firepower without regard to the defender, and its withdrawal
@@ -110,12 +104,6 @@ fn pair(g: &Game, a: UnitId, d: UnitId, dp: PlotIdx) -> Pair {
         a_fp: g.unit_curr_firepower(a, None, Some(d)),
         a_hp: g.unit_curr_hit_points(a),
         a_limit: g.units[a].combat_limit,
-        a_fs: g.unit_first_strikes(a),
-        a_cfs: g.unit_chance_first_strikes(a),
-        a_immune: g.unit_immune_to_first_strikes(a),
-        d_fs: g.unit_first_strikes(d),
-        d_cfs: g.unit_chance_first_strikes(d),
-        d_immune: g.unit_immune_to_first_strikes(d),
         d_world: ffh_core::utils::is_world_unit_class(g.d, g.unit_get_unit_class_type(d)),
         ai_str: g.unit_curr_combat_str(a, None, None, None),
         ai_fp: g.unit_curr_firepower(a, None, None),
@@ -150,12 +138,6 @@ impl Pair {
             defender_hit_points: hp,
             defender_max_hit_points: max_hp,
             attacker_combat_limit: self.a_limit,
-            attacker_first_strikes: self.a_fs,
-            attacker_chance_first_strikes: self.a_cfs,
-            attacker_immune_to_first_strikes: self.a_immune,
-            defender_first_strikes: self.d_fs,
-            defender_chance_first_strikes: self.d_cfs,
-            defender_immune_to_first_strikes: self.d_immune,
         };
         let defs = &g.d.defines;
         let odds = combat_odds(&k, defs.combat_die_sides, defs.combat_damage);
@@ -164,24 +146,9 @@ impl Pair {
         let to_att = (defs.combat_damage * (d_fp + sf) / (a_fp + sf)).max(1);
         let to_def = (defs.combat_damage * (a_fp + sf) / (d_fp + sf)).max(1);
         let q = a_str as i64 * 1000 / (a_str + d_str) as i64; // per mille a round goes our way
-        // First strikes (`CvUnit::resolveCombat`): while a side has first
-        // strikes left it cannot be hurt, and both count down each round, so the side with more
-        // has that many rounds in which only the other is hurt (a chance first strike counts
-        // half). Left out, a Moroi at strength 7 against Acheron (19, four first strikes) was
-        // expected to take 12 hit points off him, and dealt none: it dies in the rounds he
-        // cannot be hurt.
-        let (mut a_hp_left, mut free_wound) = (a_hp as i64, 0i64);
-        let fs_d = if self.a_immune { 0 } else { self.d_fs as i64 * 2 + self.d_cfs as i64 };
-        let fs_a = if self.d_immune { 0 } else { self.a_fs as i64 * 2 + self.a_cfs as i64 };
-        let net2 = fs_d - fs_a; // twice the defender's free rounds (negative: ours)
-        if net2 > 0 {
-            a_hp_left -= net2 * (1000 - q) * to_att as i64 / 2000;
-        } else {
-            free_wound = -net2 * q * to_def as i64 / 2000;
-        }
-        let losses = if a_hp_left > 0 { (a_hp_left + to_att as i64 - 1) / to_att as i64 } else { 0 };
+        let losses = (a_hp as i64 + to_att as i64 - 1) / to_att as i64;
         let won = losses * q / (1000 - q).max(50);
-        let mut wound = (won * to_def as i64 + free_wound).min(hp as i64) as i32;
+        let mut wound = (won * to_def as i64).min(hp as i64) as i32;
         if cap {
             wound = wound.min((hp + to_def - 1) / to_def * to_def - to_def).max(0);
         }
@@ -195,7 +162,7 @@ impl Pair {
 
     /// The rules' own odds estimate, out of 100, with the defender at `hp` hit points (C++
     /// `CvUnitAI::AI_attackOdds`, which `AI_getBestGroupAttacker` picks the attacker by: the
-    /// attacker's strength without regard to the defender, first strikes as rounds, withdrawal
+    /// attacker's strength without regard to the defender, withdrawal
     /// counted as a win).
     fn ai_odds(&self, g: &Game, hp: i32) -> i32 {
         let mut ours = self.ai_str;
@@ -214,14 +181,8 @@ impl Pair {
         let to_us = 1.max(damage * (their_fp + sf) / (self.ai_fp + sf).max(1));
         let to_them = 1.max(damage * (self.ai_fp + sf) / (their_fp + sf).max(1));
         let hit_limit = self.d_max_hp - self.a_limit;
-        let mut rounds_us = (0.max(hp - hit_limit) + to_them - 1) / to_them;
-        let mut rounds_them = (0.max(self.a_hp) + to_us - 1) / to_us;
-        if !self.d_immune {
-            rounds_us -= (base * self.a_fs + base * self.a_cfs / 2) / 100;
-        }
-        if !self.a_immune {
-            rounds_them -= ((100 - base) * self.d_fs + (100 - base) * self.d_cfs / 2) / 100;
-        }
+        let rounds_us = (0.max(hp - hit_limit) + to_them - 1) / to_them;
+        let rounds_them = (0.max(self.a_hp) + to_us - 1) / to_us;
         let diff = rounds_us.max(1) - rounds_them.max(1);
         if diff > 0 {
             theirs *= 1 + diff;
@@ -234,17 +195,10 @@ impl Pair {
     }
 
     /// How the rules rank this defender against this attacker at `hp` hit points
-    /// (`CvUnit::isBetterDefenderThan`: its strength against the attacker at its health, first
-    /// strikes weighed, a world unit halved; ties and the rarer tests left out).
-    fn rank(&self, g: &Game, hp: i32) -> i64 {
-        let fsd = (g.d.defines.combat_damage * 2 / 5) as i64;
+    /// (`CvUnit::isBetterDefenderThan`: its strength against the attacker at its health,
+    /// a world unit halved; ties and the rarer tests left out).
+    fn rank(&self, hp: i32) -> i64 {
         let mut s = self.d_max as i64 * hp.clamp(0, self.d_max_hp) as i64 / self.d_max_hp as i64;
-        if !self.a_immune {
-            s = s * ((self.d_fs as i64 * 2 + self.d_cfs as i64) * fsd + 100) / 100;
-        }
-        if self.d_immune {
-            s = s * ((self.a_fs as i64 * 2 + self.a_cfs as i64) * fsd + 100) / 100;
-        }
         if self.d_world {
             s /= 2;
         }
@@ -366,7 +320,7 @@ pub fn simulate_softened(g: &Game, tp: PlotIdx, defs: &[UnitId], soften: &[i32],
         let cands: Vec<(usize, usize, i32, i32)> = left
             .iter()
             .filter_map(|&i| {
-                let j = alive.iter().copied().filter(|&j| pairs[i][j].is_some()).max_by_key(|&j| (pairs[i][j].unwrap().rank(g, ds[j].1), std::cmp::Reverse(ds[j].0)))?;
+                let j = alive.iter().copied().filter(|&j| pairs[i][j].is_some()).max_by_key(|&j| (pairs[i][j].unwrap().rank(ds[j].1), std::cmp::Reverse(ds[j].0)))?;
                 let (odds, wound) = pairs[i][j].unwrap().fight_capped(g, ds[j].1, true);
                 Some((i, j, odds, wound))
             })

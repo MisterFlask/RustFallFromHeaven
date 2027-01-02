@@ -178,7 +178,7 @@ flag | SpecialBuildingInfo | production_traits | hammers for temples by trait (S
 flag | PromotionInfo | always_heal | healing while moving | safe | a unit heals by the rules whatever its orders; the AI rests it only where group_can_start_mission allows
 flag | PromotionInfo | not_alive prereq_alive | living units only: feasts, plagues, courage, experience from the dead | safe | asked as unit_is_alive, or by the rules that refuse the promotion
 flag | PromotionInfo | false_colours boarding | - | handled | capture at sea is the rules'
-flag | PromotionInfo | immortal immune_to_capture immune_to_defensive_strike immune_to_fear immune_to_first_strikes immune_to_magic fear flying target_weakest_unit bodyguard anti_flank double_fortify_bonus blitz river amphib ignore_building_defense | one unit's battles | safe | battles are forecast by the rules themselves (forecast.rs), which read the unit
+flag | PromotionInfo | immortal immune_to_capture immune_to_fear immune_to_magic fear flying target_weakest_unit bodyguard anti_flank double_fortify_bonus blitz river amphib ignore_building_defense | one unit's battles | safe | battles are forecast by the rules themselves (forecast.rs), which read the unit
 flag | PromotionInfo | invisible see_invisible | who sees the unit | safe | asked as unit_is_invisible
 flag | PromotionInfo | enemy_route hills_double_move water_walking | one unit's movement | safe | paths and moves come from the rules
 flag | PromotionInfo | ai_control held only_defensive | a unit that will not obey, move or attack (Enraged, Held, Charmed) | safe | asked as unit_is_ai_control, unit_can_move and unit_can_attack
@@ -205,7 +205,7 @@ flag | UnitInfo | military_support | support cost | safe | finance.rs least_valu
 flag | UnitInfo | no_upkeep | unit, soldier and supply costs (gate creatures, the National Guard) | handled | armies.rs commission_saving, economy.rs commission_has_room and finance.rs is_field_soldier leave them out; every other cost is asked of the rules
 flag | UnitInfo | military_happiness | happiness from garrisons (Social Order) | handled | finance.rs least_valued keeps the two that calm a city
 flag | UnitInfo | military_production | Conquest's food, military production modifiers | safe | production turns come from the rules
-flag | UnitInfo | no_war_weariness immortal immune_to_defensive_strike first_strike_immune ignore_building_defense no_defensive_bonus no_capture large armor_piercing suicide bombard_besieges | one unit's battles | safe | battles are forecast by the rules themselves (forecast.rs), which read the unit
+flag | UnitInfo | no_war_weariness immortal ignore_building_defense no_defensive_bonus no_capture large armor_piercing suicide bombard_besieges | one unit's battles | safe | battles are forecast by the rules themselves (forecast.rs), which read the unit
 flag | UnitInfo | only_defensive animal | units that cannot attack, beasts | handled | the roles (production.rs role_ok) and the garrisons read them; animals are told from raiders in production.rs and forecast.rs
 flag | UnitInfo | auto_raze | the tiles the unit enters lose their feature, and their improvement in a full war (Ars, Buboes, Stephanos, Yersinia, War Machine); the cities only of the barbarians' own | unhandled | UNTRIAGED: nothing reads it, so an AI Doviello walks the War Machine through its own forests (a city it takes for a civilization is kept as any other: only a barbarian's unit razes one)
 flag | UnitInfo | abandon | the unit may desert (heroes under another religion) | handled | prices.rs deserters

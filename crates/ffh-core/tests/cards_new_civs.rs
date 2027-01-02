@@ -304,17 +304,17 @@ fn the_fey_court_needs_a_forest_and_fights_well_in_it() {
     assert!(d.units[w.g.units[erlking].unit_type].large && d.units[w.g.units[erlking].unit_type].tier == 4);
     assert!(w.vassal(np));
 
-    // The Glamour: +2 first strikes and +50% defence in forest, every land unit (Treants too).
+    // The Glamour: +4 speed and +50% defence in forest, every land unit (Treants too).
     let satyr = w.units_of(np, "UNIT_SATYR")[0];
     // (Its cities' guards, docs/SIEGES.md, are no land units.)
     for u in w.g.players[np].units.clone().into_iter().filter(|&u| !w.g.unit_is_city_guard(u)) {
         assert!(w.has(u, "PROMOTION_FEY_GLAMOUR"), "{}", d.units[w.g.units[u].unit_type].base.type_);
     }
     let in_forest = *block.iter().find(|&&q| w.g.map.plots[q].feature_type == Some(forest) && w.g.map.plots[q].plot_city.is_none()).unwrap();
-    let base = w.g.unit_first_strikes(satyr);
+    let base = w.g.unit_engage_speed(satyr);
     let (x, y) = w.g.map.xy(in_forest);
     w.g.unit_set_xy(satyr, x, y, false);
-    assert_eq!(w.g.unit_first_strikes(satyr), base + new_civs::GLAMOUR_FIRST_STRIKES);
+    assert_eq!(w.g.unit_engage_speed(satyr), base + new_civs::GLAMOUR_SPEED);
     assert!(w.g.unit_feature_defense_modifier(satyr, forest) >= 50);
 }
 

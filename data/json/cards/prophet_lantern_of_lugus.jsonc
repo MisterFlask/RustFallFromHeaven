@@ -32,7 +32,7 @@
   "units": [
     {
       "type": "UNIT_DAWNBRINGER",
-      "stats": {"hp": 40, "attack": 36, "defense": 30, "magic": 0, "magic_defense": 40, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 4},
+      "stats": {"hp": 40, "attack": 36, "defense": 30, "magic": 0, "magic_defense": 40, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
       "engage_rows": [
         {"action": "SHOOT", "count": 1},
         {"action": "SHOOT", "count": 2},
@@ -64,7 +64,6 @@
       "combat_limit": 100,
       "xp_value_attack": 8,
       "xp_value_defense": 4,
-      "first_strikes": 1,
       "culture_garrison": 4,
       "asset": 3,
       "power": 6,

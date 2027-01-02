@@ -82,7 +82,7 @@ pub(super) fn magic_lines(b: &mut String, d: &GameData, m: &BattleMagic) {
         say(format!("once per battle, its heal also brings back the first unit of its side that fell, at {revive}% HP, in its cell if free, else the rear cell of its lane"));
     }
     if *dispel {
-        say("each hit it lands ends the target's charms and the attack, defense, magic defense, and first strikes from its dispellable promotions for the rest of the battle; damage resistances stay".to_string());
+        say("each hit it lands ends the target's charms and the attack, defense, magic defense, and speed from its dispellable promotions for the rest of the battle; damage resistances stay".to_string());
     }
     if *damage_vs_summons != 0 {
         say(format!("{damage_vs_summons:+}% damage to temporary summoned units (bound summons included) and illusions"));
@@ -91,7 +91,7 @@ pub(super) fn magic_lines(b: &mut String, d: &GameData, m: &BattleMagic) {
         say(format!("knows the battle spell {}", display(d, *s)));
     }
     if let Some(s) = strike_spell {
-        say(format!("casts {} in place of its first strike, with half its attack as its magic", display(d, *s)));
+        say(format!("casts {} in place of its first Strike action each round, with half its attack as its magic", display(d, *s)));
     }
     if *opening_cast {
         say("when its tile is attacked, it casts its damage spell (else the magic bolt) before the first pass; the promotion is then lost".to_string());
@@ -314,8 +314,6 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         cargo_change,
         collateral_damage_change,
         bombard_rate_change,
-        first_strikes_change,
-        chance_first_strikes_change,
         enemy_heal_change,
         neutral_heal_change,
         friendly_heal_change,
@@ -354,7 +352,6 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         enemy_route,
         always_heal,
         hills_double_move,
-        immune_to_first_strikes,
         terrain_attack_percent,
         terrain_defense_percent,
         feature_attack_percent,
@@ -389,7 +386,6 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         ignore_building_defense,
         immortal,
         immune_to_capture,
-        immune_to_defensive_strike,
         immune_to_fear,
         immune_to_magic,
         invisible,
@@ -415,8 +411,6 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         combat_heal_percent,
         combat_limit,
         combat_percent_in_borders,
-        defensive_strike_chance,
-        defensive_strike_damage,
         expire_chance,
         free_xp_per_turn,
         free_xp_from_combat,
@@ -515,12 +509,9 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         }
     }
     // Ships fight a duel, land units a formation battle (docs/NAVAL.md), and each reads its own
-    // stats. In a land battle a first strike is speed, and immunity to them does nothing.
+    // stats.
     let for_ships = unit_combat[d.t::<UnitCombatType>("UNITCOMBAT_NAVAL")];
     let ships_only = for_ships && unit_combat.iter().filter(|&&c| c).count() == 1;
-    if *immune_to_first_strikes && for_ships {
-        line(b, d, "TXT_KEY_PROMOTION_IMMUNE_FIRST_STRIKES_TEXT", &[]);
-    }
     for t in d.terrains.keys().filter(|&t| terrain_double_move[t]) {
         line(b, d, "TXT_KEY_PROMOTION_DOUBLE_MOVE_TEXT", &[Arg::S(&display(d, t))]);
     }
@@ -543,16 +534,6 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         if n != 0 {
             line(b, d, key, &[Arg::N(n)]);
         }
-    }
-    if *first_strikes_change == 1 {
-        line(b, d, "TXT_KEY_PROMOTION_FIRST_STRIKE_TEXT", &[Arg::N(*first_strikes_change)]);
-    } else if *first_strikes_change != 0 {
-        line(b, d, "TXT_KEY_PROMOTION_FIRST_STRIKES_TEXT", &[Arg::N(*first_strikes_change)]);
-    }
-    if *chance_first_strikes_change == 1 {
-        line(b, d, "TXT_KEY_PROMOTION_FIRST_STRIKE_CHANCE_TEXT", &[Arg::N(*chance_first_strikes_change)]);
-    } else if *chance_first_strikes_change != 0 {
-        line(b, d, "TXT_KEY_PROMOTION_FIRST_STRIKES_CHANCE_TEXT", &[Arg::N(*chance_first_strikes_change)]);
     }
     // Healing: one line when it is the same everywhere (FfH BUG addon, Denev), else one per kind of
     // land.
@@ -716,23 +697,6 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
     for bonus in d.bonuses.keys().filter(|&x| bonus_affinity[x] != 0) {
         line(b, d, "TXT_KEY_BONUS_AFFINITY", &[Arg::N(bonus_affinity[bonus]), Arg::S(&display(d, bonus))]);
     }
-    if *defensive_strike_chance == 0 {
-        if *defensive_strike_damage > 0 {
-            line(b, d, "TXT_KEY_PROMOTION_DEFENSIVE_STRIKE_DAMAGE_PEDIA", &[Arg::N(*defensive_strike_damage)]);
-        }
-    } else if *defensive_strike_damage > 0 {
-        line(
-            b,
-            d,
-            "TXT_KEY_PROMOTION_DEFENSIVE_STRIKE_PEDIA",
-            &[Arg::N(*defensive_strike_chance), Arg::N(*defensive_strike_damage)],
-        );
-    } else {
-        line(b, d, "TXT_KEY_PROMOTION_DEFENSIVE_STRIKE_CHANCE_PEDIA", &[Arg::N(*defensive_strike_chance)]);
-    }
-    if *immune_to_defensive_strike {
-        line(b, d, "TXT_KEY_PROMOTION_IMMUNE_TO_DEFENSIVE_STRIKE_PEDIA", &[]);
-    }
     if *combat_percent_in_borders != 0 {
         line(b, d, "TXT_KEY_PROMOTION_COMBAT_PERCENT_IN_BORDERS", &[Arg::N(*combat_percent_in_borders)]);
     }
@@ -809,7 +773,7 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
     // This game's card (docs/CARDS.md, False Colours).
     if *false_colours {
         b.push_str(NEWLINE);
-        b.push_str("[ICON_BULLET]May attack units of a civ you are at peace with, without a declaration: war follows at the battle, whose defenders get no defensive strikes and no fortification. Not against a civ you have a peace treaty or truce with, nor its vassals. Ends for the whole stack at that battle, or at the end of the turn");
+        b.push_str("[ICON_BULLET]May attack units of a civ you are at peace with, without a declaration: war follows at the battle, whose defenders get no fortification. Not against a civ you have a peace treaty or truce with, nor its vassals. Ends for the whole stack at that battle, or at the end of the turn");
     }
     if *ambush {
         b.push_str(NEWLINE);
@@ -1119,9 +1083,6 @@ mod tests {
         }
         assert!(ranks > 0);
         assert!(of("PROMOTION_MIND3").contains("Learned with the Mind sphere at Channeling III"));
-        // No unit gains it any more.
-        let keen = of("PROMOTION_KEEN_SIGHT");
-        assert!(!keen.contains("Requires") && !keen.contains("Available To"), "{keen}");
     }
 
     /// Ships fight a duel and land units a formation battle: a line only one of them reads says so,
@@ -1131,10 +1092,6 @@ mod tests {
         for (name, line) in [
             ("PROMOTION_FLANKING1", "[ICON_BULLET]+8 Evasion (land battles only)"),
             ("PROMOTION_FLANKING3", "[ICON_BULLET]+8 Evasion (land battles only)"),
-            ("PROMOTION_DRILL1", "[ICON_BULLET]+5 Accuracy (land battles only)"),
-            ("PROMOTION_DRILL2", "[ICON_BULLET]+10 Crit (land battles only)"),
-            ("PROMOTION_FLANKING3", "[ICON_BULLET]Immune to First Strikes (ship battles only)"),
-            ("PROMOTION_BLUR", "[ICON_BULLET]Immune to First Strikes (ship battles only)"),
             // The Airship takes the crews too, and has ratings in place of strength (F1498).
             ("PROMOTION_BUCCANEERS", "[ICON_BULLET]+1 Strength (Airship: +10 Attack and Defense)"),
             ("PROMOTION_SKELETON_CREW", "[ICON_BULLET]-1 Strength (Airship: -10 Attack and Defense)"),
@@ -1145,12 +1102,12 @@ mod tests {
             ("PROMOTION_WOUNDED", "[ICON_BULLET]-20% Magic defense (land battles only)"),
             // A land unit's stats have no mark.
             ("PROMOTION_PUPPET", "[ICON_BULLET]-20% Magic defense"),
+            ("PROMOTION_DRILL1", "[ICON_BULLET]+5 Accuracy"),
+            ("PROMOTION_DRILL2", "[ICON_BULLET]+10 Crit"),
         ] {
             let t = of(name);
             assert!(t.split(NEWLINE).any(|l| l == line), "{line}: {t}");
         }
-        // Only an Assassin, a land unit, gets it.
-        assert!(!of("PROMOTION_AERONS_CHOSEN").contains("First Strikes"));
         assert_eq!([ship_strength(10), ship_strength(-10), ship_strength(-5), ship_strength(25)], ["+1", "-1", "-0.5", "+2.5"]);
     }
 
@@ -1183,7 +1140,7 @@ mod tests {
         assert!(!of("PROMOTION_FAIR_WINDS").contains("wearing off"));
         // One effect, one line.
         assert_eq!(of("PROMOTION_UNHOLY_TAINT").matches("of 1 XP per turn").count(), 1);
-        assert!(of("PROMOTION_SPELLBREAKER").contains("first strikes from its dispellable promotions for the rest of the battle; damage resistances stay"));
+        assert!(of("PROMOTION_SPELLBREAKER").contains("speed from its dispellable promotions for the rest of the battle; damage resistances stay"));
         let mut kit = String::new();
         kit_lines(&mut kit, &d.units[d.t::<UnitType>("UNIT_GRYPHON_RIDER")].kit);
         assert!(kit.contains("its Charge works on any ground") && !kit.contains("bonus"), "{kit}");

@@ -1811,20 +1811,6 @@ impl Game {
         }
     }
 
-    /// C++ `CvUnit::changeDefensiveStrikeChance` (CvUnit.cpp:15326-15332).
-    pub fn unit_change_defensive_strike_chance(&mut self, u: UnitId, change: i32) {
-        if change != 0 {
-            self.units[u].defensive_strike_chance += change;
-        }
-    }
-
-    /// C++ `CvUnit::changeDefensiveStrikeDamage` (CvUnit.cpp:15339-15345).
-    pub fn unit_change_defensive_strike_damage(&mut self, u: UnitId, change: i32) {
-        if change != 0 {
-            self.units[u].defensive_strike_damage += change;
-        }
-    }
-
     /// C++ `CvUnit::isDoubleFortifyBonus` (CvUnit.cpp:15347-15350).
     pub fn unit_is_double_fortify_bonus(&self, u: UnitId) -> bool {
         self.units[u].double_fortify_bonus != 0
@@ -1914,18 +1900,6 @@ impl Game {
     pub fn unit_change_immune_to_capture(&mut self, u: UnitId, change: i32) {
         if change != 0 {
             self.units[u].immune_to_capture += change;
-        }
-    }
-
-    /// C++ `CvUnit::isImmuneToDefensiveStrike` (CvUnit.cpp:15467-15470).
-    pub fn unit_is_immune_to_defensive_strike(&self, u: UnitId) -> bool {
-        self.units[u].immune_to_defensive_strike != 0
-    }
-
-    /// C++ `CvUnit::changeImmuneToDefensiveStrike` (CvUnit.cpp:15472-15478).
-    pub fn unit_change_immune_to_defensive_strike(&mut self, u: UnitId, change: i32) {
-        if change != 0 {
-            self.units[u].immune_to_defensive_strike += change;
         }
     }
 

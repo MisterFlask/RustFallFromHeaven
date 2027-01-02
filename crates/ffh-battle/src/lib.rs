@@ -9,8 +9,7 @@
 //! **Order.** A battle is `rounds` rounds (the game's one). In each, pass k
 //! (from 1 to the most actions any unit has from its row at the round's start) lets every unit on
 //! the field with at least k actions from its current row act once. Within a pass the faster act
-//! first (speed: the unit's, plus `first_strike_speed` per first strike and per chance first
-//! strike rolled at the battle's start, less `wading_speed` for an attacker's unit wading a river);
+//! first (speed: the unit's, less `wading_speed` for an attacker's unit wading a river);
 //! equal speeds by a coin each mover draws at the pass's start. Before the first round (round 0)
 //! every caster that knows a charm or hex casts its first, at no action, and every fighter with an
 //! innate spell ([`Innate`]: it knows a battle spell but has no SPELL action) casts it once. One unit acts at a time
@@ -42,8 +41,7 @@
 //! rolled for the ally. It draws nothing.
 //!
 //! **RNG** ([`BattleRng`], the game's sync RNG in a real fight), in this order and nowhere else:
-//! per battle, each fighter with chance first strikes in fighter order ("Engagement first
-//! strikes", `0..=chance`); per pass, each mover in fighter order ("Engagement order", the coin,
+//! per pass, each mover in fighter order ("Engagement order", the coin,
 //! `0..COIN`); per action, a Wonder's outcome ("Engagement wonder", `0..` its weights), a physical
 //! one's miss ("Engagement miss", `0..100`), if it lands a crit
 //! roll for strike, charge, stab and shoot ("Engagement crit"), then r ("Engagement hit"), the
@@ -350,8 +348,6 @@ pub struct Params {
     pub rand_min: i32,
     pub rand_max: i32,
     pub rounds: i32,
-    /// Speed per first strike (and per chance first strike rolled).
-    pub first_strike_speed: i32,
     /// The miss chance of a physical action, and what a shot and a bombardment add to it.
     pub shoot_miss_pct: i32,
     pub bombard_miss_pct: i32,
@@ -398,7 +394,6 @@ impl Default for Params {
             rand_min: 80,
             rand_max: 120,
             rounds: 2,
-            first_strike_speed: 2,
             shoot_miss_pct: 10,
             bombard_miss_pct: 15,
             crit_damage_pct: 150,
@@ -529,12 +524,8 @@ pub struct Fighter {
     pub max_hp: i32,
     /// HP at the start of the battle, in centi-HP; 1..=`max_hp * 100`.
     pub hp: i32,
-    /// Its speed before first strikes, which the resolver adds (the rules pass
-    /// `Game::unit_engage_speed`: its type's own, else its role's).
+    /// Its speed (the rules pass `Game::unit_engage_speed`).
     pub speed: i32,
-    pub first_strikes: i32,
-    /// Rolled at the battle's start: `0..=chance` more first strikes.
-    pub chance_first_strikes: i32,
     /// What it does from each row, with a tier 4 unit's or a hero's extra action
     /// (`Game::unit_engage_actions`: its type's own rows, else its role's).
     pub actions: [RowActions; ROWS],
@@ -637,8 +628,6 @@ impl Fighter {
             max_hp,
             hp: max_hp * 100,
             speed: 4,
-            first_strikes: 0,
-            chance_first_strikes: 0,
             actions: [strike(2), strike(1), strike(1)],
             a: 400,
             accuracy: 90,
@@ -1022,7 +1011,7 @@ pub struct State {
     pub alive: Vec<bool>,
     /// Left the battle alive (withdrew).
     pub gone: Vec<bool>,
-    /// Speed after the battle's first strike rolls (and the charms and hexes on it).
+    /// Speed in the battle (with the charms and hexes on it).
     pub speed: Vec<i32>,
     /// The charms and hexes on each fighter: percent more damage dealt and taken, points of
     /// accuracy, evasion and crit.
@@ -1036,8 +1025,7 @@ pub struct State {
 }
 
 impl State {
-    /// The battle's start: every fighter on the field in its row with its HP and its speed
-    /// before first strikes.
+    /// The battle's start: every fighter on the field in its row with its HP and its speed.
     pub fn new(f: &Formation) -> State {
         State {
             hp: f.fighters.iter().map(|x| x.hp).collect(),
@@ -1186,9 +1174,8 @@ pub struct End {
     pub hp: i32,
     /// The row it ended in.
     pub row: u8,
-    /// Its speed in the battle and the chance first strikes it rolled.
+    /// Its speed in the battle.
     pub speed: i32,
-    pub rolled_first_strikes: i32,
     pub fate: Fate,
     /// Damage it dealt and took (centi-HP; a killing hit counts the HP the victim had).
     pub dealt: i32,
@@ -1287,7 +1274,6 @@ struct Run<'a> {
     kills: Vec<Kill>,
     dealt: Vec<i32>,
     fate: Vec<Fate>,
-    rolled: Vec<i32>,
     healed: Vec<i32>,
     was_healed: Vec<i32>,
     round: u8,
@@ -1558,7 +1544,6 @@ impl<'a> Run<'a> {
             kills: Vec::new(),
             dealt: vec![0; n * n],
             fate: vec![Fate::Standing; n],
-            rolled: vec![0; n],
             healed: vec![0; n],
             was_healed: vec![0; n],
             round: 0,
@@ -1577,13 +1562,8 @@ impl<'a> Run<'a> {
         let f = self.f;
         debug_assert_eq!(f.validate(), Ok(()));
         let p = f.params;
-        // The battle's start: chance first strikes, in fighter order.
         for i in 0..f.len() {
             let x = &f.fighters[i];
-            if x.chance_first_strikes > 0 {
-                self.rolled[i] = rng.rand(x.chance_first_strikes + 1, "Engagement first strikes");
-            }
-            self.s.speed[i] = x.speed + p.first_strike_speed * (x.first_strikes.max(0) + self.rolled[i]);
             // Wading: the attacker's units that do not cross rivers freely act slower for the
             // battle, never below 0.
             if f.ground.crossing && x.side == Side::Attacker && !x.river {
@@ -1657,7 +1637,6 @@ impl<'a> Run<'a> {
                     hp: self.s.hp[i],
                     row: self.s.row[i],
                     speed: self.s.speed[i],
-                    rolled_first_strikes: self.rolled[i],
                     fate: self.fate[i],
                     dealt,
                     taken,

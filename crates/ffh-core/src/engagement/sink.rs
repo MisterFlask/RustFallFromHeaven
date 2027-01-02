@@ -10,7 +10,6 @@ use super::formation::{Event, FighterIdx, Formation, Outcome, Side};
 use super::report::{AmbushBy, BattleLog, FrozenForecast, Immunities, LogEvent, LogFighter, LogPair, SatOutWhy, Stage, Term};
 use crate::game::Game;
 use crate::ids::*;
-use crate::unit::DefStrikeRoll;
 
 /// Card: the display name of a battle's illusions (a text key; docs/CARDS.md).
 pub const ILLUSION_NAME: &str = "TXT_KEY_UNIT_ILLUSORY_SOLDIER";
@@ -89,7 +88,7 @@ impl Sink {
             // Read the actual deployment, including Republican drill. Later
             // rolls overwrite speed for those who reach the battle itself.
             lf.accuracy = s.fighters[i].accuracy;
-            lf.speed = s.fighters[i].speed + s.params.first_strike_speed * lf.first_strikes.max(0);
+            lf.speed = s.fighters[i].speed;
             if s.is_on_kill(i) {
                 lf.on_kill = true;
                 lf.summoner = s.fighters[i].spawner;
@@ -104,7 +103,6 @@ impl Sink {
     }
 
     fn push(&mut self, g: &Game, e: &Eng, u: UnitId, side: Side, place: Option<(u8, u8)>) -> FighterIdx {
-        let d = g.d;
         let unit = &g.units[u];
         let max_hp = g.unit_engage_max_hp(u);
         let withdraw_pct = match side {
@@ -112,9 +110,8 @@ impl Sink {
             Side::Defender if e.in_city() => 0,
             Side::Defender => g.unit_get_withdrawl_prob_defensive(u),
         };
-        let immune = Immunities::default().with(Immunities::DEF_STRIKE, g.unit_is_immune_to_defensive_strike(u)).with(Immunities::FEAR, g.unit_is_immune_to_fear(u));
+        let immune = Immunities::default().with(Immunities::FEAR, g.unit_is_immune_to_fear(u));
         let hp = hp_from_damage(unit.damage, max_hp);
-        let first_strikes = g.unit_first_strikes(u);
         let f = LogFighter {
             unit: u,
             unit_type: unit.unit_type,
@@ -130,10 +127,7 @@ impl Sink {
             max_hp,
             hp_start: hp,
             hp_battle: hp,
-            speed: g.unit_engage_speed(u) + d.defines.engagement_first_strike_speed * first_strikes.max(0),
-            first_strikes,
-            chance_first_strikes: g.unit_chance_first_strikes(u),
-            rolled_first_strikes: 0,
+            speed: g.unit_engage_speed(u),
             actions: g.unit_engage_actions(u),
             spell: g.unit_engage_spell(u),
             accuracy: g.unit_engage_accuracy(u),
@@ -144,7 +138,6 @@ impl Sink {
             withdraw_pct,
             combat_limit: if side == Side::Attacker { unit.combat_limit } else { 100 },
             collateral_limit: (g.unit_collateral_damage(u) > 0).then(|| g.unit_collateral_damage_limit(u)),
-            def_strike: (unit.defensive_strike_chance > 0).then_some((unit.defensive_strike_chance, unit.defensive_strike_damage)),
             immune,
             fear: g.unit_is_fear(u),
             a: g.engage_stat(u, None, side, true, e.ctx()),
@@ -163,23 +156,9 @@ impl Sink {
         (self.index.len() - 1) as FighterIdx
     }
 
-    /// The log index of `u` on side `side`.
-    pub fn idx(&self, u: UnitId, side: Side) -> Option<FighterIdx> {
-        self.index.iter().position(|&x| x == (Some(u), side)).map(|i| i as FighterIdx)
-    }
-
     /// The log index of `u` on either side.
     pub fn index_of(&self, u: UnitId) -> Option<FighterIdx> {
         self.index.iter().position(|&(x, _)| x == Some(u)).map(|i| i as FighterIdx)
-    }
-
-    /// The log index of `u`, added as a reserve if it is not in the log yet (a defensive striker
-    /// not among the candidates).
-    pub fn ensure(&mut self, g: &Game, e: &Eng, u: UnitId, side: Side) -> FighterIdx {
-        match self.idx(u, side) {
-            Some(i) => i,
-            None => self.push(g, e, u, side, None),
-        }
     }
 
     /// The plan as the attacker saw it.
@@ -213,14 +192,9 @@ impl Sink {
         }
     }
 
-    /// A defensive strike of log fighter `striker` on attacker `target` (set-up index).
-    pub fn def_strike(&mut self, striker: FighterIdx, target: usize, roll: &DefStrikeRoll, pct: i32, dmg: i32) {
-        self.event(LogEvent::DefStrike { striker, target: target as FighterIdx, rolled: roll.rolled, chance: roll.chance, roll: roll.roll, pct, dmg });
-    }
-
     /// The battle as the resolver fought it (`f`, its fighters' log indices `map`, `out`): every
-    /// action, the end, the fighters' values in the battle (HP when it began, speed, the first
-    /// strikes rolled, damage dealt, taken and healed) and the pairs that hit.
+    /// action, the end, the fighters' values in the battle (HP when it began, speed, damage
+    /// dealt, taken and healed) and the pairs that hit.
     pub fn battle(&mut self, g: &Game, e: &Eng, f: &Formation, map: &[usize], out: &Outcome) {
         // Card: the battle's illusions get log fighters of their own (battle_magic.rs).
         let lmap = self.illusions(g, e, f, map);
@@ -241,7 +215,6 @@ impl Sink {
             let lf = &mut self.log.fighters[map[k]];
             lf.hp_battle = f.fighters[k].hp;
             lf.speed = end.speed;
-            lf.rolled_first_strikes = end.rolled_first_strikes;
             lf.dealt = end.dealt;
             lf.taken = end.taken;
             lf.healed = end.healed;
@@ -302,11 +275,8 @@ impl Sink {
             lf.hp_start = x.hp;
             lf.hp_battle = x.hp;
             lf.speed = 0;
-            lf.first_strikes = 0;
-            lf.chance_first_strikes = 0;
             lf.actions = x.actions;
             lf.spell = None;
-            lf.def_strike = None;
             lf.fear = false;
             for st in [&mut lf.a, &mut lf.dv, &mut lf.mag, &mut lf.mdef] {
                 st.terms.clear();
