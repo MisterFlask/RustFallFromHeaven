@@ -21,7 +21,9 @@
       "button": "Art/Interface/Buttons/Civics/Statefundededucation.dds",
       "tech_prereq": "TECH_SORCERY",
       "anarchy_length": 1,
-      "commerce_modifiers": [0, 10, 0],
+      "guild_buildings": ["BUILDINGCLASS_MAGE_GUILD"],
+      "guild_building_commerces": [0, 5, 0],
+      "mana_tile_research": 5,
       "unit_cost_modifier": 25,
       "unit_combat_cost_modifiers": {"UNITCOMBAT_ADEPT": -50}
     }

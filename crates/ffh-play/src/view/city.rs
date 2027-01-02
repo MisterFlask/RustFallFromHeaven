@@ -289,8 +289,9 @@ pub fn bad_health_parts(g: &ffh_core::game::Game, c: CityId) -> Vec<Part> {
 
 /// City `c`'s commerce `k` by its sources, times 100 (C++ `getBaseCommerceRateTimes100`,
 /// `updateCommerce`): [from the city's commerce at the owner's rate, specialists, buildings,
-/// religions and corporations, the empire's free commerce, processes, casters who study there].
-fn commerce_parts(g: &ffh_core::game::Game, c: CityId, k: CommerceType) -> [i32; 7] {
+/// religions and corporations, the empire's free commerce, processes, casters who study there,
+/// worked tiles with mana].
+fn commerce_parts(g: &ffh_core::game::Game, c: CityId, k: CommerceType) -> [i32; 8] {
     let i = k.idx();
     let city = &g.cities[c];
     let player = &g.players[city.owner];
@@ -304,6 +305,7 @@ fn commerce_parts(g: &ffh_core::game::Game, c: CityId, k: CommerceType) -> [i32;
         100 * player.free_city_commerce[i],
         g.city_yield_rate(c, YieldType::YIELD_PRODUCTION) * city.production_to_commerce_modifier[i],
         if k == CommerceType::COMMERCE_RESEARCH { 100 * g.city_caster_research(c) } else { 0 },
+        if k == CommerceType::COMMERCE_RESEARCH { 100 * g.city_mana_research(c) } else { 0 },
     ]
 }
 
@@ -339,6 +341,8 @@ pub fn city(v: &Viewer, c: CityId) -> Result<Json, QueryErr> {
             "worked_by" => pl.working_city.filter(|&w| w != c && v.plot_revealed(p) && v.city_revealed(w)),
             "override" => pl.working_city_override,
             "yields" => if v.plot_visible(p) { Json::from(pl.yields.to_vec()) } else { Json::Null },
+            // What the tile gives beside its yields while worked (Magocracy's mana).
+            "research" => if v.plot_visible(p) { g.city_tile_research(c, p) } else { 0 },
         });
     }
     let specialists = d.specialists.keys().map(|s| {
@@ -388,6 +392,7 @@ pub fn city(v: &Viewer, c: CityId) -> Result<Json, QueryErr> {
             "empire" => parts[4] / 100,
             "process" => parts[5] / 100,
             "casters" => parts[6] / 100,
+            "mana" => parts[7] / 100,
             "modifier" => g.city_total_commerce_rate_modifier(c, k) - 100,
             // The city perk multiplies the whole (`city_update_commerce`).
             "perk_percent" => if k == CommerceType::COMMERCE_CULTURE && g.city_has_specialty(c, CULTURE) { 150 } else { 100 },

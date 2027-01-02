@@ -346,10 +346,26 @@ pub struct CivicInfo {
     /// The percent the production of rituals (every project) changes by (Arete, Conquest).
     pub ritual_production_modifier: i32,
     /// The building classes each of whose buildings gives its city `guild_building_yield` and
-    /// `guild_building_commerce` (Guilds).
+    /// `guild_building_commerce` (Guilds; Magocracy's Mage Guilds).
     pub guild_buildings: Vec<BuildingClassType>,
     pub guild_building_yield: [i32; YieldType::NUM],
     pub guild_building_commerce: [i32; CommerceType::NUM],
+    /// Research a turn, before the city's modifiers, for each tile with mana a city works
+    /// (Magocracy).
+    pub mana_tile_research: i32,
+    /// The percent the yields of a city change by while its owner's state religion is the only
+    /// religion there (Theocracy).
+    pub one_faith_yield_modifier: [i32; YieldType::NUM],
+    /// The percent the commerce of every city changes by while its owner is at peace
+    /// (`Game::team_at_peace`; Republic).
+    pub peace_commerce_modifier: i32,
+    /// War against a team that follows another religion causes no unhappiness (Theocracy).
+    pub no_religious_war_weariness: bool,
+    /// The experience new units of a unit combat start with (Theocracy's disciples).
+    pub unit_combat_experience: Vec<(UnitCombatType, i32)>,
+    /// Spells its player's priests (`Game::unit_is_priest`) cast without the promotion they need
+    /// (Theocracy: Inquisition).
+    pub priest_spells: Vec<SpellType>,
     /// Building classes whose regular soldiers may be trained in other connected cities.
     pub shared_training: Vec<BuildingClassType>,
     /// This game's military civic (docs/MUSTER.md, section 5): it gives its player commissions
@@ -453,6 +469,12 @@ pub fn read_civic(rd: &Rd) -> CivicInfo {
         guild_buildings: rd.ref_list("guild_buildings"),
         guild_building_yield: rd.yields("guild_building_yields"),
         guild_building_commerce: rd.commerces("guild_building_commerces"),
+        mana_tile_research: rd.int("mana_tile_research"),
+        one_faith_yield_modifier: rd.yields("one_faith_yield_modifiers"),
+        peace_commerce_modifier: rd.int("peace_commerce_modifier"),
+        no_religious_war_weariness: rd.bool("no_religious_war_weariness"),
+        unit_combat_experience: rd.pair_list_int("unit_combat_experience"),
+        priest_spells: rd.ref_list("priest_spells"),
         shared_training: rd.ref_list("shared_training"),
         commissions: rd.bool("commissions"),
     }

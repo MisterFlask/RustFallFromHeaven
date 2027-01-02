@@ -1568,20 +1568,8 @@ impl Game {
 
     /// C++ `CvPlayer::updateWarWearinessPercentAnger`.
     pub fn player_update_war_weariness_percent_anger(&mut self, p: PlayerId) {
-        let mut new_war_weariness_percent_anger = 0;
-
-        if !self.player_is_barbarian(p) && !self.player_is_minor_civ(p) {
-            let team = self.players[p].team;
-
-            for t in self.civ_team_ids() {
-                if self.team_is_alive(t) && !self.team_is_minor_civ(t) && self.teams[t].at_war[team] {
-                    new_war_weariness_percent_anger +=
-                        (self.teams[team].war_weariness[t] * 0.max(100 + self.teams[t].enemy_war_weariness_modifier)) / 10000;
-                }
-            }
-        }
-
-        new_war_weariness_percent_anger = self.player_get_modified_war_weariness_percent_anger(p, new_war_weariness_percent_anger);
+        let content = self.player_content_in_holy_wars(p);
+        let new_war_weariness_percent_anger = self.player_calculate_war_weariness_percent_anger(p, content);
 
         // (C++ compares against the getter, which here reads 0 under Stoicism: a new value of 0
         // then never reset a stale member, which came back as anger when Stoicism ended.)
@@ -1590,6 +1578,28 @@ impl Game {
 
             self.player_ai_make_assign_work_dirty(p);
         }
+    }
+
+    /// The unhappiness of war weariness in the cities of player `p`, as [`Player::war_weariness_percent_anger`]
+    /// holds it: of every war, or, `content_in_holy_wars` (Theocracy), only of those against teams that
+    /// do not follow another religion.
+    ///
+    /// [`Player::war_weariness_percent_anger`]: crate::player::Player::war_weariness_percent_anger
+    pub fn player_calculate_war_weariness_percent_anger(&self, p: PlayerId, content_in_holy_wars: bool) -> i32 {
+        let mut new_war_weariness_percent_anger = 0;
+
+        if !self.player_is_barbarian(p) && !self.player_is_minor_civ(p) {
+            let team = self.players[p].team;
+
+            for t in self.civ_team_ids() {
+                if self.team_is_alive(t) && !self.team_is_minor_civ(t) && self.teams[t].at_war[team] && !(content_in_holy_wars && self.player_faith_differs(p, t)) {
+                    new_war_weariness_percent_anger +=
+                        (self.teams[team].war_weariness[t] * 0.max(100 + self.teams[t].enemy_war_weariness_modifier)) / 10000;
+                }
+            }
+        }
+
+        self.player_get_modified_war_weariness_percent_anger(p, new_war_weariness_percent_anger)
     }
 
     /// C++ `CvPlayer::getModifiedWarWearinessPercentAnger(iWarWearinessPercentAnger)`.
@@ -1715,6 +1725,70 @@ impl Game {
     /// The percent the civics of player `p` change the production of rituals by (Conquest, Arete).
     pub fn player_civic_ritual_production(&self, p: PlayerId) -> i32 {
         self.player_civic_sum(p, |i| i.ritual_production_modifier)
+    }
+
+    /// Research each worked tile with mana gives the cities of player `p` by its civics (Magocracy).
+    pub fn player_mana_tile_research(&self, p: PlayerId) -> i32 {
+        self.player_civic_sum(p, |i| i.mana_tile_research)
+    }
+
+    /// The experience the civics of player `p` give its new units of unit combat `k` (Theocracy).
+    pub fn player_civic_combat_experience(&self, p: PlayerId, k: UnitCombatType) -> i32 {
+        self.player_civic_sum(p, |i| i.unit_combat_experience.iter().filter(|&&(c, _)| c == k).map(|&(_, n)| n).sum())
+    }
+
+    /// The percent the civics of its owner change yield `y` of city `c` by as things stand: while the
+    /// state religion is the only one there (Theocracy), while the owner is at peace (Republic).
+    pub fn city_civic_yield_modifier(&self, c: CityId, y: YieldType) -> i32 {
+        let p = self.cities[c].owner;
+        let mut sum = 0;
+        for &civic in self.players[p].civics.iter().flatten() {
+            let info = &self.d.civics[civic];
+            let faith = info.one_faith_yield_modifier[y.idx()];
+            if faith != 0 && self.city_has_one_faith(c) {
+                sum += faith;
+            }
+            if y == YieldType::YIELD_COMMERCE && info.peace_commerce_modifier != 0 && self.team_at_peace(self.players[p].team) {
+                sum += info.peace_commerce_modifier;
+            }
+        }
+        sum
+    }
+
+    /// Whether the state religion of its owner is in city `c` and no other religion is.
+    pub fn city_has_one_faith(&self, c: CityId) -> bool {
+        let Some(state) = self.player_get_state_religion(self.cities[c].owner) else { return false };
+        self.cities[c].has_religion[state] && self.city_religion_count(c) == 1
+    }
+
+    /// Whether a civic of player `p` keeps its cities content in a war against a team that follows
+    /// another religion (Theocracy; [`Game::player_faith_differs`]).
+    pub fn player_content_in_holy_wars(&self, p: PlayerId) -> bool {
+        self.players[p].civics.iter().flatten().any(|&c| self.d.civics[c].no_religious_war_weariness)
+    }
+
+    /// Whether player `p` has a state religion, a member of team `other` has one, and none there has
+    /// `p`'s.
+    pub fn player_faith_differs(&self, p: PlayerId, other: TeamId) -> bool {
+        let Some(ours) = self.player_get_state_religion(p) else { return false };
+        let mut differs = false;
+        for o in self.player_ids().filter(|&o| self.players[o].alive && self.players[o].team == other) {
+            match self.player_get_state_religion(o) {
+                Some(r) if r == ours => return false,
+                Some(_) => differs = true,
+                None => {}
+            }
+        }
+        differs
+    }
+
+    /// What war and peace change for player `p`: the unhappiness of war weariness, and the commerce
+    /// of a civic that wants peace (Republic).
+    pub(crate) fn player_update_war_effects(&mut self, p: PlayerId) {
+        self.player_update_war_weariness_percent_anger(p);
+        if self.player_civic_sum(p, |i| i.peace_commerce_modifier) != 0 {
+            self.player_update_commerce(p);
+        }
     }
 
     /// Gives (`change` 1) or takes (-1) what `civic` gives the cities of player `p` for their

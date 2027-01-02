@@ -166,6 +166,11 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
     if let Some(p) = promotions.as_ref().filter(|_| !*wonder_outcome) {
         b.push_str(NEWLINE);
         b.push_str(&format!("[ICON_BULLET]Requires {}", the(p)));
+        // (Theocracy: Inquisition.)
+        let civics: Vec<String> = d.civics.keys().filter(|&c| d.civics[c].priest_spells.contains(&s)).map(|c| display(d, c).into_owned()).collect();
+        if !civics.is_empty() {
+            b.push_str(&format!(", or a priest under {}", civics.join(" or ")));
+        }
     }
 
     // (A world spell spends a charge of its world ritual, docs/CARDS.md: no longer once a game.)
