@@ -975,7 +975,8 @@ function manageView(c, task, waypoint) {
       { disabled: !x.enabled, "data-hurry": x.hurry, title: why ?? dname("HurryType", x.hurry), "aria-label": why ? `${label}: ${why}` : null, onclick: () => task("TASK_HURRY", x.hurry) },
       label,
     );
-    return why ? [button, h("span.dim.small.hurry-note", why)] : button;
+    const note = why ?? (x.population ? `+${x.production} production${x.anger_turns ? `. 1 unhappiness for ${turns(x.anger_turns)} (does not stack)` : ""}.` : null);
+    return note ? [button, h("span.dim.small.hurry-note", note)] : button;
   });
   // A governed city's emphasis is its role's (shown, not chosen).
   const governed = !!c.governance?.governed;

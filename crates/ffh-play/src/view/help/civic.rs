@@ -440,7 +440,16 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
     let start = |n: i32| format!("{NEWLINE}{}", txt(d, "TXT_KEY_CIVIC_FEATURE_HAPPINESS", &[Arg::N(n.abs()), Arg::S(happy(n))]));
     grouped_help(&mut b, &start, d.features.keys().map(|f| (feature_happiness_changes[f], display(d, f).into_owned())));
     for h in d.hurries.keys().filter(|&h| hurry[h]) {
-        line(&mut b, format!("[ICON_BULLET]{}", display(d, h)));
+        let (made, mut text) = (d.hurries[h].production_per_population, format!("[ICON_BULLET]{}", display(d, h)));
+        if made > 0 {
+            let fresh = made * 100 / (100 + d.defines.new_hurry_modifier);
+            text += &format!(": {made}[ICON_PRODUCTION] per population at Normal speed ({fresh}[ICON_PRODUCTION] on an item with no production yet)");
+        }
+        line(&mut b, text);
+        if made > 0 && d.hurries[h].anger {
+            let (unhappy, turns) = (d.defines.hurry_pop_anger, d.defines.hurry_anger_divisor);
+            line(&mut b, format!("[ICON_BULLET]Each use sets {unhappy}[ICON_UNHAPPY] in that city for {turns} turns at Normal speed (does not stack)"));
+        }
     }
     // FfH. Without a player, every requirement is written.
     if *prereq_war && requirements {
@@ -602,6 +611,9 @@ mod tests {
         // Military State drafts 3 units on a standard map: 1 to 5 over the world sizes.
         assert!(civic("CIVIC_MILITARY_STATE").contains("Can Draft 1-5 Units per Turn (by world size)"));
         let slavery = civic("CIVIC_SLAVERY");
+        for part in [": 45[ICON_PRODUCTION] per population at Normal speed (30[ICON_PRODUCTION] on an item with no production yet)", "Each use sets 1[ICON_UNHAPPY] in that city for 10 turns at Normal speed (does not stack)"] {
+            assert!(slavery.contains(part), "{part}: {slavery}");
+        }
         assert!(slavery.contains("Sacrifice Population") && slavery.contains("+25% chance to create a slave"), "{slavery}");
         assert!(civic("CIVIC_ARETE").contains("Reqs [LINK=literal]Runes of Kilmorph"));
         assert!(civic("CIVIC_THEOCRACY").contains("[ICON_BULLET]Unlimited[SPACE]Priest"));

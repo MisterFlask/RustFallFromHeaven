@@ -265,7 +265,7 @@ pub fn citizen_points(g: &Game, c: CityId, grown: bool) -> i32 {
 
 /// The growths city `c` has before its happiness or health cap stops it: the content citizens to
 /// spare (none counted when the city knows no unhappiness) and the health to spare, the smaller.
-fn growth_room(g: &Game, c: CityId) -> i32 {
+pub(crate) fn growth_room(g: &Game, c: CityId) -> i32 {
     let happy = if g.city_is_no_unhappiness(c) { i32::MAX } else { g.city_happy_level(c) - g.city_unhappy_level(c, 0) };
     happy.min(g.city_good_health(c) - g.city_bad_health(c, false, 0))
 }

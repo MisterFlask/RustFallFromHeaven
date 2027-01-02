@@ -80,7 +80,8 @@ against them before it is added.
 - The unit-class XP effect is one pool entry; its class is drawn from trainable unit combats
   when offered and saved with the offer. The naval entry requires a coast, the religions entry a
   religion in the city, the settlers entry land left to settle (`Game::player_has_city_site`: a
-  revealed plot the player can found on with 8 unowned land tiles that yield food in reach), and
+  revealed plot the player can found on with 8 unowned land tiles that yield food in reach), the
+  population rush entry an owner that can run Slavery now or later (not a good one), and
   the mana entry a typed mana the player has none of. The food
   and double growth entries are not offered to a player that ignores food (Fallow), whose cities
   never grow by food. The mana entry rolls one typed mana source when offered; its type is shown before selection and saved with it.
@@ -92,7 +93,8 @@ against them before it is added.
   costs are; the first at once), leaving at least 3 population (normal city eligibility still applies), with no unhappiness. Civic drafts remain available between these
   extra drafts, using the civic's normal cost and unhappiness. At most one draft per city/turn.
 - Gold rushing requires no civic and costs half; ritual restrictions still apply. Population
-  rushing always has access and causes no unhappiness. Existing population limits still apply.
+  rushing needs Slavery, and the perk adds 30 production per citizen to the rules' 45 (Normal speed;
+  until 2027-01-02 it needed no civic and caused no unhappiness). Existing population limits still apply.
 - Full healing (Sanctuary: `Friendly units in this city heal fully each turn.`) is blocked by an
   invested city's Hunger (docs/SIEGES.md) and a Blizzard, as any healing is; until supply lines were removed
   (2026-11-29) it also needed supply. While the city is
@@ -103,7 +105,7 @@ against them before it is added.
   productive cities, Sages by its specialists, unit experience by the share of its units it reaches,
   healing near a rival), the draft by the unit's hammers
   less the food of its citizens, for a third of the time; the AI uses it in peril, at war, and where
-  citizens are idle). The AI hurries in a city with a rushing
+  citizens are idle). The AI hurries in a city with the gold rushing
   perk without the civic, by its usual tests (`empire::hurry`). Rules are not gated on AI tuning.
 
 ### City-screen UX
@@ -186,7 +188,7 @@ Each has its access and an extra on top (principle 6).
 
 | # | Perk | Rule |
 |---|---|---|
-| 12 | This city can always rush production with population, and rushing here causes no unhappiness. *(owner, the access)* | |
+| 12 | Rushing production with population here gives +30 production per population (Normal speed). *(owner, 2027-01-02)* | Requires Slavery. Not offered to an empire that can never run it (the good). |
 | 13 | This city can draft one unit every 10 turns (Normal speed) with no unhappiness, leaving at least 3 population. | In addition to civic drafts. |
 | 14 | Rushing production with gold costs half here. | No civic required. |
 

@@ -343,10 +343,12 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 129: a battle report's `Hit::guarded` (the ally a bodyguard took the hit for); none in an older
 ///   save. Guardsman is Bodyguard, and the Bannor's archers no longer get it: those of an older
 ///   save lose it (`Game::retire_archer_guardsmen`).
+/// - 130: no new fields. The perk Willing Hands needs Slavery; a city of an older save whose owner can
+///   never run it chooses a new perk (`Game::offer_for_useless_rush_perks`).
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 129;
+pub const FORMAT_VERSION: u32 = 130;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -647,6 +649,9 @@ impl Game {
         }
         if version < 128 {
             g.give_organized_cheaper_cities();
+        }
+        if version < 130 {
+            g.offer_for_useless_rush_perks();
         }
         g.remove_old_aristocracy_yields();
         g.retire_magocracy_wonder();
@@ -991,6 +996,17 @@ impl Game {
             let change: i32 = self.d.traits.keys().filter(|&t| self.players[p].traits[t]).map(|t| self.d.traits[t].maintenance_modifier).sum();
             self.player_change_distance_maintenance_modifier(p, change);
             self.player_change_num_cities_maintenance_modifier(p, change);
+        }
+    }
+
+    /// Before format 130 Willing Hands let its city rush with population under any civic.
+    fn offer_for_useless_rush_perks(&mut self) {
+        use crate::city::specialties::POP_RUSH;
+        let ids: Vec<_> = self.cities.iter().filter(|(_, c)| c.specialty == Some(POP_RUSH)).map(|(c, _)| c).collect();
+        for c in ids {
+            if !self.player_may_ever_rush_population(self.cities[c].owner) {
+                self.cities[c].specialty = None; // (the next turn offers three)
+            }
         }
     }
 
@@ -3220,6 +3236,24 @@ mod tests {
         }
         g.player_set_has_trait(p, organized, false);
         assert_eq!(now(&g), (was.0 + 25, was.1 + 25));
+    }
+
+    /// Before format 130 Willing Hands needed no civic: a city whose owner can never run Slavery gets
+    /// another choice.
+    #[test]
+    fn an_older_save_takes_back_a_useless_rush_perk() {
+        use crate::city::specialties::POP_RUSH;
+        let mut g = small_game(5);
+        let (d, p) = (g.d, PlayerId(0));
+        let u = g.players[p].units[0];
+        let (x, y) = (g.units[u].x, g.units[u].y);
+        let c = g.player_init_city(p, x, y, true, true);
+        g.cities[c].specialty = Some(POP_RUSH);
+        for (alignment, kept) in [("ALIGNMENT_GOOD", None), ("ALIGNMENT_EVIL", Some(POP_RUSH))] {
+            g.players[p].alignment = Some(d.t(alignment));
+            assert_eq!(Game::load(d, &legacy_save(&g, 129)).unwrap().cities[c].specialty, kept, "{alignment}");
+            assert_eq!(Game::load(d, &g.save()).unwrap().cities[c].specialty, Some(POP_RUSH));
+        }
     }
 
     #[test]

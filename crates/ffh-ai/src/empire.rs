@@ -20,8 +20,8 @@ pub fn manage(g: &mut Game, p: PlayerId) {
 /// Caste System, Guilds, Military State; population under Slavery; either in a city whose perk
 /// grants it, docs/SPECIALTIES.md): a defender for a city
 /// under threat, a settler or worker, a lifeboat wonder; with gold well above the reserve, anything nearly done
-/// buys its last turns. Population only as [`citizens_to_spend`] says, once the anger from the last
-/// time has passed: for what is urgent, and for anything where it pays ([`rush_gain`]).
+/// buys its last turns. Population for anything where it pays ([`rush_gain`]), and for what is urgent as
+/// [`citizens_to_spend`] says. Its unhappiness does not stack, so it is no reason to wait.
 fn hurry(g: &mut Game, p: PlayerId) {
     let d = g.d;
     // Cards: the Condottieri Free State, Gold Standard (docs/CARDS.md): a player that buys units at
@@ -80,7 +80,10 @@ fn hurry(g: &mut Game, p: PlayerId) {
                 }
             } else if d.hurries[h].production_per_population > 0 {
                 let spent = g.city_hurry_population(c, h);
-                if (urgent || rush_gain(g, c, h) > 0) && g.cities[c].hurry_anger_timer == 0 && spent <= citizens_to_spend(g, c) {
+                // (What is made past the cost is kept up to the cost again.)
+                let hammers = g.city_hurry_production(c, h).min(g.city_production_left(c) + g.city_production_needed(c));
+                let pays = spent <= g.cities[c].population - RUSH_LEAVES && rush_gain(g, c, spent, hammers) > 0;
+                if pays || urgent && spent <= citizens_to_spend(g, c) {
                     crate::trace!(g, p, "hurries {} with {} citizens", g.cities[c].name, spent);
                     g.city_hurry(c, h);
                     break;
@@ -90,7 +93,10 @@ fn hurry(g: &mut Game, p: PlayerId) {
     }
 }
 
-/// The citizens city `c` may spend at once to finish something urgent (`hurry`), at least 3 left in
+/// The citizens a rush with population leaves in its city at the least.
+const RUSH_LEAVES: i32 = 3;
+
+/// The citizens city `c` may spend at once to finish something urgent (`hurry`), [`RUSH_LEAVES`] left in
 /// it: at its happy cap one, or all its angry ones, who eat and do not work; and up to 3 for a
 /// defender when the threat overwhelms the garrison (`oracle::garrison_endangered`), whatever its
 /// happiness: they are lost with the city.
@@ -107,32 +113,39 @@ fn citizens_to_spend(g: &Game, c: CityId) -> i32 {
             n = n.max(3);
         }
     }
-    n.min(g.cities[c].population - 3)
+    n.min(g.cities[c].population - RUSH_LEAVES)
 }
 
-/// What a citizen of city `c` spent by hurry `h` gains, in civic points times turns: the hammers, less
-/// the work of the citizen the anger idles until it passes. 0 unless the city is at its happy cap
-/// with a food surplus: there the citizen grows again, and would be angry.
-fn rush_gain(g: &Game, c: CityId, h: HurryType) -> i32 {
+/// What spending `n` citizens of city `c` for `hammers` gains, in civic points times turns: the hammers,
+/// less the work those citizens would do until the city, regrown, is as large as it can get. One it
+/// has no room for does no work and costs nothing, save the one the rush itself leaves unhappy. 0 in a
+/// city that does not grow. (What they would eat is in the turns: [`surplus_without`].)
+fn rush_gain(g: &Game, c: CityId, n: i32, hammers: i32) -> i32 {
     use crate::valuation as val;
-    let each = g.production_per_population(Some(h));
-    if each <= 0 || g.cities[c].population < 4 || g.city_is_no_unhappiness(c) || g.city_happy_level(c) - g.city_unhappy_level(c, 0) > 0 || g.city_food_difference(c, true) <= 0 {
-        return 0;
-    }
-    let hammers = g.city_extra_production_difference(c, each) * val::BUILDING_YIELD_WEIGHTS[YieldType::YIELD_PRODUCTION.idx()];
-    (hammers - g.city_hurry_anger_length(c, h) * val::citizen_points(g, c, false) / val::CIVIC_POINT).max(0)
+    let room = val::growth_room(g, c).clamp(0, 20);
+    let Some(turns) = val::growth_turns(g, c, room + n, surplus_without(g, c, n)) else { return 0 };
+    let working = (n - (g.city_angry_population(c, 0) - 1).max(0)).max(0);
+    let work = working * turns.min(val::horizon(g)) * val::citizen_points(g, c, false) / val::CIVIC_POINT;
+    (hammers * val::BUILDING_YIELD_WEIGHTS[YieldType::YIELD_PRODUCTION.idx()] - work).max(0)
+}
+
+/// City `c`'s food to spare a turn without `n` of its citizens, who no longer eat. (What they worked counts
+/// as no food: a city at its limit works its plots for other things.)
+fn surplus_without(g: &Game, c: CityId, n: i32) -> i32 {
+    g.city_food_difference(c, true) + g.city_food_consumption(c, false, 0) - g.city_food_consumption(c, false, -n)
 }
 
 /// What hurrying with citizens (Slavery) is worth in city `c`, in civic points: a citizen's
-/// [`rush_gain`] each time one grows back and the anger has passed.
+/// [`rush_gain`] each time one grows back.
 fn rush_value(g: &Game, c: CityId, info: &CivicInfo) -> i32 {
+    let surplus = surplus_without(g, c, 1);
     let v = g.d.hurries.keys().filter(|&h| info.hurry[h]).map(|h| {
-        let gain = rush_gain(g, c, h);
-        if gain == 0 {
+        let each = g.city_production_per_population(c, h);
+        if each <= 0 || g.cities[c].population <= RUSH_LEAVES || surplus <= 0 {
             return 0;
         }
-        let regrown = g.city_growth_threshold(c) / g.city_food_difference(c, true).max(1);
-        gain / regrown.max(g.city_hurry_anger_length(c, h)).max(1)
+        let regrown = (g.city_growth_threshold(c) + surplus - 1) / surplus;
+        rush_gain(g, c, 1, g.city_extra_production_difference(c, each)) / regrown.max(1)
     }).max().unwrap_or(0);
     dlog::term("civic", "citizens_hurried", v);
     v
@@ -1290,21 +1303,26 @@ mod tests {
         assert!((kept - worth).abs() * 10 <= worth, "{worth} {kept}");
     }
 
-    /// Citizens are spent where they come back angry: at the happy cap with a food surplus.
+    /// A citizen the city has no room to grow past costs only its work until it grows back; one of a
+    /// city still growing costs its work all the way.
     #[test]
-    fn slavery_is_worth_the_citizens_that_would_be_angry() {
+    fn slavery_is_worth_most_at_the_citys_largest() {
         let d = ffh_data::global();
         let h = d.t::<HurryType>("HURRY_POPULATION");
         let slavery = &d.civics[d.t::<CivicType>("CIVIC_SLAVERY")];
-        let (g, c) = crate::valuation::tests::growing_city(9, 9);
-        assert!(g.city_food_difference(c, true) > 0);
-        assert_eq!((rush_gain(&g, c, h), rush_value(&g, c, slavery)), (0, 0), "room to grow");
-        let mut g = g;
-        g.cities[c].extra_happiness -= g.city_happy_level(c) - g.city_unhappy_level(c, 0);
-        g.city_set_population(c, g.cities[c].population.max(4));
-        let hammers = g.city_extra_production_difference(c, g.production_per_population(Some(h)));
-        assert!(rush_gain(&g, c, h) <= hammers * crate::valuation::BUILDING_YIELD_WEIGHTS[1]);
-        assert_eq!(rush_gain(&g, c, d.t("HURRY_GOLD")), 0, "gold takes no citizen");
+        let worth = |room: i32| {
+            let (mut g, c) = crate::valuation::tests::growing_city(9, 9);
+            g.cities[c].extra_happiness -= g.city_happy_level(c) - g.city_unhappy_level(c, 0) - room;
+            g.city_set_population(c, 4);
+            let hammers = g.city_extra_production_difference(c, g.city_production_per_population(c, h));
+            let gain = rush_gain(&g, c, 1, hammers);
+            assert!(gain <= hammers * crate::valuation::BUILDING_YIELD_WEIGHTS[1]);
+            // The unhappiness of an earlier rush is no reason to wait.
+            g.cities[c].hurry_anger_timer = 1;
+            (gain, rush_value(&g, c, slavery))
+        };
+        let (full, growing) = (worth(1), worth(9));
+        assert!(full.0 > growing.0 && full.1 > 0, "{full:?} {growing:?}");
     }
 
     /// With Mysticism known and a capital that makes something, God King replaces Despotism.

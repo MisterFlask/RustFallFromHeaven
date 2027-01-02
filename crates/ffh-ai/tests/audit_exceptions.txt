@@ -247,7 +247,7 @@ skip | decision_log.rs | the decision log (docs/AUDIT.md): it records what the c
 # --- Readers of food -----------------------------------------------------------------------------
 reader | food | empire.rs | specialist_value | handled | - | a food shortage stops no job under ignore_food
 reader | food | empire.rs | slot_value | handled | - | a food shortage stops no job under ignore_food
-reader | food | empire.rs | rush_gain rush_value enslavement_value | handled | - | 0 without a food surplus, so 0 under ignore_food; enslavement_value reads the yields' weight for production only
+reader | food | empire.rs | rush_gain surplus_without enslavement_value | handled | - | rush_gain is 0 where nothing regrows (growth_turns is None under ignore_food), and rush_value with it; enslavement_value reads the yields' weight for production only
 reader | food | empire.rs | city_value | handled | - | its food goes through civic_food_value, 0 under ignore_food
 reader | food | empire.rs | civic_food_value | handled | - | 0 under ignore_food
 reader | food | empire.rs | old_value | handled | - | valuation.rs eaten_weights gives food no weight

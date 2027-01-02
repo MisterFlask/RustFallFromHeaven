@@ -21,6 +21,19 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## Rushing with population (2027-01-02, kept)
+
+With the rule (docs/PORTING.md, "Slavery's rush turns food into production"). The AI rushed only at the happiness
+limit, once the last rush's anger had passed: in 7 games 65 rushes by 49 empires, over half of them through the city
+perk, and about one in 8 turns under Slavery. `rush_gain` no longer reads the anger: it sets the production against the
+work the citizens would do until the city has regrown as far as it can. So a city near its limit rushes each time it
+regrows, and one with room keeps growing. The perk is priced by the city's surplus food (`specialty::value`).
+
+Checked at 24 saved empires (turns 90, 160, and 220) played 45 turns on. Pricing a citizen's work in full, rather than
+net of the food it eats, left about 10% more population and no other clear difference, so it was kept. Made to run
+Slavery from the first turn, 20 empires rushed 0.4 times per city per 10 turns and made 15% less production and commerce (4 to 24%
+less, rushed production counted) than with the civics the AI chose.
+
 ## No favorite civics (2027-01-02, kept)
 
 The owner removed the leaders' favorite civics (docs/PORTING.md, "No favorite civics"). `civic_value` added

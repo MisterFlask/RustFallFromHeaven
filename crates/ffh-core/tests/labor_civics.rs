@@ -84,3 +84,36 @@ fn caste_system_works_the_farms() {
     adopt(&mut g, "CIVIC_ARETE");
     assert_eq!((g.players[P].improvement_yield_change[farm], g.players[P].improvement_yield_change[mine]), ([0, 0, 0], [0, 2, 0]));
 }
+
+/// Rushes with population leave the city one unhappiness between them, from the latest; what a spell
+/// adds still stacks.
+#[test]
+fn the_unhappiness_of_rushes_does_not_stack() {
+    let (mut g, c) = city();
+    let d = g.d;
+    let pop = d.t::<HurryType>("HURRY_POPULATION");
+    adopt(&mut g, "CIVIC_SLAVERY");
+    let length = g.city_hurry_anger_length(c, pop);
+    let mut rush = |g: &mut Game| {
+        g.city_set_population(c, 12);
+        let warrior = d.t::<UnitType>("UNIT_WARRIOR");
+        g.cities[c].unit_production[warrior] = 0;
+        g.city_push_order(c, OrderType::ORDER_TRAIN, warrior.i(), -1, false, false, false, true);
+        let (spent, made) = (g.city_hurry_population(c, pop), g.city_hurry_production(c, pop));
+        assert!(g.city_can_hurry(c, pop, false), "{spent} of {} for {made}", g.cities[c].population);
+        // (A third less: nothing was made of it yet.)
+        assert_eq!(made, spent * g.at_hurry_speed(45) * 100 / (100 + d.defines.new_hurry_modifier), "{made} for {spent}");
+        g.city_hurry(c, pop);
+        assert_eq!(g.cities[c].population, 12 - spent);
+        g.city_pop_order(c, 0, false, false);
+    };
+    for left in [0, length - 3, length] {
+        g.cities[c].hurry_anger_timer = left;
+        rush(&mut g);
+        assert_eq!(g.cities[c].hurry_anger_timer, length, "{left}");
+        assert_eq!(g.city_hurry_percent_anger(c, 0) * g.cities[c].population / d.defines.percent_anger_divisor, 1);
+    }
+    g.city_change_hurry_anger_timer(c, 2 * length);
+    rush(&mut g);
+    assert_eq!(g.cities[c].hurry_anger_timer, 3 * length);
+}

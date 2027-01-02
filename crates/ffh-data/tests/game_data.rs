@@ -215,7 +215,7 @@ fn goodies() {
 fn hurries() {
     let d = d();
     let pop = &d.hurries[d.t::<HurryType>("HURRY_POPULATION")];
-    assert_eq!((pop.gold_per_production, pop.production_per_population, pop.anger), (0, 30, true));
+    assert_eq!((pop.gold_per_production, pop.production_per_population, pop.anger), (0, 45, true));
     let gold = &d.hurries[d.t::<HurryType>("HURRY_GOLD")];
     assert_eq!((gold.gold_per_production, gold.production_per_population, gold.anger), (3, 0, false));
 }

@@ -774,7 +774,12 @@ impl Game {
         let Some(hurry) = hurry else {
             return 0;
         };
-        (self.d.hurries[hurry].production_per_population * 100) / std::cmp::max(1, self.d.game_speeds[self.game_speed_type()].hurry_percent)
+        self.at_hurry_speed(self.d.hurries[hurry].production_per_population)
+    }
+
+    /// Production `n` per citizen spent, at the game's speed.
+    pub fn at_hurry_speed(&self, n: i32) -> i32 {
+        n * 100 / self.d.game_speeds[self.game_speed_type()].hurry_percent.max(1)
     }
 
     /// C++ `CvGame::goldenAgeLength` (`GOLDEN_AGE_LENGTH` scaled by the speed).

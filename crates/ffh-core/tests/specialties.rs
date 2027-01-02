@@ -137,10 +137,13 @@ fn economic_and_training_effects_apply_at_their_sources() {
     assert!(grown > 0 && !g.city_ai_stop_growth(c));
     g.cities[c].specialty = None;
     assert_eq!((g.city_current_production_difference(c, false, false), g.city_food_difference(c, true)), (made, 0));
-    offer(&mut g, c, POP_RUSH);
     let pop = d.hurries.keys().find(|&h| d.hurries[h].production_per_population > 0).unwrap();
-    assert!(g.city_specialty_can_hurry(c, pop));
-    assert_eq!(g.city_hurry_anger_length(c, pop), 0);
+    g.cities[c].specialty = None;
+    let (base, anger) = (g.city_production_per_population(c, pop), g.city_hurry_anger_length(c, pop));
+    offer(&mut g, c, POP_RUSH);
+    assert!(!g.city_specialty_can_hurry(c, pop), "Slavery's to allow");
+    assert_eq!(g.city_production_per_population(c, pop), base + g.at_hurry_speed(PERK_RUSH_PRODUCTION));
+    assert_eq!(g.city_hurry_anger_length(c, pop), anger);
     offer(&mut g, c, GOLD_RUSH);
     let gold = d.hurries.keys().find(|&h| d.hurries[h].gold_per_production > 0).unwrap();
     assert!(g.city_specialty_can_hurry(c, gold));
@@ -358,4 +361,24 @@ fn a_fleet_academy_gives_ships_experience() {
     let before = xp(&g);
     offer(&mut g, c, NAVAL);
     assert_eq!(xp(&g), (before.0 + PERK_NAVAL_XP, before.1));
+}
+
+/// Slavery is closed to the good: their cities are not offered its perk, and a pending offer of it is
+/// drawn anew.
+#[test]
+fn a_good_empire_is_not_offered_the_perk_of_slavery() {
+    let (mut g, cs) = game(1);
+    let (p, c, d) = (PlayerId(0), cs[0], g.d);
+    for (alignment, may) in [("ALIGNMENT_GOOD", false), ("ALIGNMENT_NEUTRAL", true), ("ALIGNMENT_EVIL", true)] {
+        g.players[p].alignment = Some(d.t(alignment));
+        assert_eq!(g.city_specialty_eligible(c, POP_RUSH), may, "{alignment}");
+    }
+    g.players[p].alignment = Some(d.t("ALIGNMENT_GOOD"));
+    g.players[p].human = true;
+    g.cities[c].specialty = None;
+    g.cities[c].specialty_options = [POP_RUSH, CULTURE, WONDERS].map(|s| (s, None, None)).to_vec();
+    g.city_set_culture_level(c, Some(CultureLevelType::from_usize(3)), true);
+    g.city_offer_specialty(c);
+    assert_eq!(g.cities[c].specialty_options.len(), 3);
+    assert!(g.cities[c].specialty_options.iter().all(|o| o.0 != POP_RUSH));
 }

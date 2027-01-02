@@ -1345,7 +1345,9 @@ impl Game {
         self.players[owner].gold -= hurry_gold;
         self.city_change_population(c, -hurry_population);
 
-        self.city_change_hurry_anger_timer(c, hurry_anger_length);
+        // (A rush's unhappiness does not stack: it lasts its turns from the latest one. What spells add does.)
+        let anger = hurry_anger_length - self.cities[c].hurry_anger_timer;
+        self.city_change_hurry_anger_timer(c, anger.max(0));
 
         // UI: selection buttons dirty bit for the active player's selected city.
 
@@ -1489,12 +1491,12 @@ impl Game {
     }
 
     /// C++ `CvCity::getHurryPopulation(HurryTypes, int iHurryCost)` (CvCity.cpp:5098-5108).
-    pub fn city_hurry_population_for_cost(&self, _c: CityId, hurry: HurryType, hurry_cost: i32) -> i32 {
+    pub fn city_hurry_population_for_cost(&self, c: CityId, hurry: HurryType, hurry_cost: i32) -> i32 {
         if self.d.hurries[hurry].production_per_population == 0 {
             return 0;
         }
 
-        let population = (hurry_cost - 1) / self.production_per_population(Some(hurry));
+        let population = (hurry_cost - 1) / self.city_production_per_population(c, hurry);
 
         (population + 1).max(1)
     }
@@ -1502,7 +1504,7 @@ impl Game {
     /// C++ `CvCity::hurryProduction` (CvCity.cpp:5110-5125).
     pub fn city_hurry_production(&self, c: CityId, hurry: HurryType) -> i32 {
         if self.d.hurries[hurry].production_per_population > 0 {
-            let extra = self.city_hurry_population(c, hurry) * self.production_per_population(Some(hurry));
+            let extra = self.city_hurry_population(c, hurry) * self.city_production_per_population(c, hurry);
             (100 * self.city_extra_production_difference(c, extra)) / self.city_hurry_cost_modifier(c, false).max(1)
         } else {
             self.city_production_left(c)
@@ -1522,7 +1524,6 @@ impl Game {
 
     /// C++ `CvCity::hurryAngerLength` (CvCity.cpp:5142-5152).
     pub fn city_hurry_anger_length(&self, c: CityId, hurry: HurryType) -> i32 {
-        if self.city_has_specialty(c, POP_RUSH) { return 0; }
         if self.d.hurries[hurry].anger {
             self.city_flat_hurry_anger_length(c)
         } else {

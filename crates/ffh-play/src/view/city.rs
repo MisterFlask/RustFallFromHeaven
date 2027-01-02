@@ -466,6 +466,8 @@ pub fn city(v: &Viewer, c: CityId) -> Result<Json, QueryErr> {
         .map(|hu| crate::jobj! {
             "hurry" => Json::idx(hu), "enabled" => g.city_can_hurry(c, hu, false),
             "gold" => g.city_hurry_gold(c, hu), "population" => g.city_hurry_population(c, hu),
+            // What the citizens give, and how long their rush leaves the city unhappy.
+            "production" => g.city_hurry_production(c, hu), "anger_turns" => if d.hurries[hu].anger { g.city_hurry_anger_length(c, hu) } else { 0 },
             // A ritual at the head (ffh-core's `ffh::rituals`): why its gold hurry is disabled.
             "reason" => crate::view::rituals::hurry_reason(g, c, hu),
             // Why a disabled hurry is disabled (`view::reasons`): the gate's failing check.

@@ -1392,6 +1392,13 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     them) and of rituals (`building_production_modifier`, `ritual_production_modifier`).
   - C++ kept a building's or a project's own modifier (`getProductionModifier`) at 0 or more, which would have made
     that penalty nothing in most cities; the city's total is what stops at 0 now.
+- **Slavery's rush turns food into production** (2027-01-02, the owner's design; save format 130). Rushing with
+  population gives 45 production a citizen (was 30; on an item with no production yet, still a third less), and its unhappiness does not stack: each use sets the city's
+  timer to 10 turns, so rushes leave 1 unhappiness between them. Each one added 10 turns before, and 1 unhappiness for
+  each 10. What spells (Feast, Disrupt, Inquisition) and the vote Fund Dissidents add to the same timer still stacks. A citizen of a size 6 city takes 30 food to grow
+  back, so 30 production was break-even at best; an empire under Slavery rushed about once in 8 turns.
+  The city perk Willing Hands needs Slavery now and gives 30 more a citizen, in place of rushing under any civic
+  without unhappiness. It is not offered to an empire that can never run Slavery.
 - **No favorite civics** (2027-01-02, the owner's order). Every leader had a favorite civic, which its AI
   preferred whatever the civic did for the empire. The field is gone from every leader, with the attitude it gave
   in FFH2 to those who ran it and the demand that another empire adopt it (this game's AI used neither). An AI

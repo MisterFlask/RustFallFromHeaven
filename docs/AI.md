@@ -943,9 +943,9 @@ stays only for a council's membership (Membership, not derived). A government ha
 vassal is one plan among several"), so its rules alone decide. A civic's
 Great Person points are priced as a building's (`valuation::GREAT_PERSON_POINT`, since 2026-12-27).
 Hurrying with gold is not priced. Since 2027-01-01 (docs/AI_LOG.md, "The Labor civics") these are: spending
-citizens (Slavery, `rush_value`: at a happy cap with food to spare, the hammers a citizen gives less the work the
-anger idles), slaves (`enslavement_value`: the workers still needed), Guilds' buildings, and the production of the
-building or ritual a city makes at the review (Conquest, Arete).
+citizens (Slavery, `rush_value`: the hammers a citizen gives less its work until the city has regrown), slaves
+(`enslavement_value`: the workers still needed), Guilds' buildings, and the production of the building or ritual a
+city makes at the review (Conquest, Arete).
 A civic's free experience keeps its old constant; its war weariness is priced by the citizens it
 angers or calms today, none at peace (`war_weariness_value`). Leaders have no favourite civic
 (2027-01-02; it added `empire::switch_gain`, and 300 + 50 a city until 2026-12-23).

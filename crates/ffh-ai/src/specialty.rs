@@ -11,7 +11,7 @@ use crate::production as prod;
 use crate::valuation as val;
 
 /// What a perk that only helps now and then is worth: units healing or moving faster in a city no rival is
-/// near, a rush without the civic.
+/// near, a rush with gold without the civic.
 const NOW_AND_THEN: i32 = 60;
 
 /// What perk `s` is worth to city `c`, for the units of `class` or with the resource `mana` it rolled.
@@ -54,7 +54,15 @@ pub fn value(g: &Game, c: CityId, s: u8, class: Option<UnitCombatType>, mana: Op
         NAVAL => experience(2 * PERK_NAVAL_XP, crate::code_effects::naval_share(g, c)),
         MANA => mana.map_or(0, |b| crate::mana::free_bonus_value(g, p, b, 1)),
         HEALING if front => 3 * NOW_AND_THEN,
-        HEALING | MOVEMENT | POP_RUSH | GOLD_RUSH => NOW_AND_THEN,
+        HEALING | MOVEMENT | GOLD_RUSH => NOW_AND_THEN,
+        // Its production from each citizen the city's food grows: about every other one is spent under
+        // Slavery. An empire that has not adopted it may never: a third of that.
+        POP_RUSH => {
+            let surplus = g.city_food_difference(c, true).max(0);
+            let rushes = d.hurries.keys().any(|h| d.hurries[h].production_per_population > 0 && g.player_can_hurry(p, h));
+            let each = g.city_extra_production_difference(c, g.at_hurry_speed(PERK_RUSH_PRODUCTION));
+            each * hammer * surplus / g.city_growth_threshold(c).max(1) / if rushes { 2 } else { 6 }
+        }
         // The unit's hammers less the food its citizens grew on, for the third of the time the AI
         // drafts (`draft::turn`: in peril, at war, or citizens idle).
         DRAFT => g.city_conscript_unit(c).map_or(0, |u| {

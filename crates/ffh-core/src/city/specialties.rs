@@ -32,6 +32,8 @@ pub const PERK_RELIGION_CULTURE: i32 = 3;
 pub const PERK_RELIGION_GOLD: i32 = 3;
 /// The population a perk's draft leaves in its city at the least.
 pub const PERK_DRAFT_FLOOR: i32 = 3;
+/// Production per citizen spent on a rush, at Normal speed, on top of the rules' own.
+pub const PERK_RUSH_PRODUCTION: i32 = 30;
 /// Turns between a perk's drafts at Normal speed ([`Game::specialty_draft_turns`]).
 const PERK_DRAFT_TURNS: i32 = 10;
 /// The unit classes a Class Academy is rolled from: its owner's most numerous.
@@ -71,7 +73,7 @@ impl Game {
             HEALING => "Friendly units in this city heal fully each turn.",
             MOVEMENT => "Friendly units move at double speed in this city's cultural radius.",
             FOOD => return format!("This city gains +{PERK_FOOD} food each turn."),
-            POP_RUSH => "This city can always rush production with population, and rushing here causes no unhappiness.",
+            POP_RUSH => return format!("Rushing production with population here gives +{} production per population.\nRequires the Slavery civic.", self.at_hurry_speed(PERK_RUSH_PRODUCTION)),
             DRAFT => return format!("This city can draft one unit every {} turns with no unhappiness, in addition to civic drafts.\nThe draft must leave at least {PERK_DRAFT_FLOOR} population.", self.specialty_draft_turns()),
             GOLD_RUSH => "Rushing production with gold costs half here and requires no civic.",
             _ => "",
@@ -127,6 +129,7 @@ impl Game {
             SETTLERS => self.player_has_city_site(self.cities[c].owner),
             // Cities of a player that ignores food (Fallow) never grow by food.
             FOOD | DOUBLE_GROWTH => !self.players[self.cities[c].owner].ignore_food,
+            POP_RUSH => self.player_may_ever_rush_population(self.cities[c].owner),
             _ => SPECIALTIES.contains(&s),
         }
     }
@@ -151,8 +154,9 @@ impl Game {
         let mut repeats: Vec<_> = eligible.into_iter().filter(|s| used.contains(s)).collect();
         // A previously offered option may have been chosen in another city. Keep all three
         // offers stable until that happens, including across saves and repeated queries. A city
-        // taken by a player that ignores food draws anew where the offer holds a food entry.
-        let dead = |s: u8| matches!(s, FOOD | DOUBLE_GROWTH) && !self.city_specialty_eligible(c, s);
+        // taken by a player that ignores food draws anew where the offer holds a food entry, as does
+        // one whose owner can no longer come to rush with population.
+        let dead = |s: u8| matches!(s, FOOD | DOUBLE_GROWTH | POP_RUSH) && !self.city_specialty_eligible(c, s);
         if self.cities[c].specialty_options.len() == 3 && self.cities[c].specialty_options.iter().all(|(s, _, _)| SPECIALTIES.contains(s) && !dead(*s) && (!used.contains(s) || unused < 3)) {
             if !self.players[owner].human { self.ai_choose_specialty(c); }
             return;
@@ -264,8 +268,25 @@ impl Game {
 
 impl Game {
     pub fn city_specialty_can_hurry(&self, c: CityId, h: HurryType) -> bool {
-        (self.city_has_specialty(c, POP_RUSH) && self.d.hurries[h].production_per_population > 0)
-            || (self.city_has_specialty(c, GOLD_RUSH) && self.d.hurries[h].gold_per_production > 0)
+        self.city_has_specialty(c, GOLD_RUSH) && self.d.hurries[h].gold_per_production > 0
+    }
+    /// Production from each citizen that city `c` spends on rush `h`, before the city's own modifiers.
+    pub fn city_production_per_population(&self, c: CityId, h: HurryType) -> i32 {
+        let base = self.d.hurries[h].production_per_population;
+        let perk = if base > 0 && self.city_has_specialty(c, POP_RUSH) { PERK_RUSH_PRODUCTION } else { 0 };
+        self.at_hurry_speed(base + perk)
+    }
+    /// Whether player `p` can, now or later, run a civic that rushes with population (Slavery): its
+    /// alignment allows one, and it knows or can research the technology.
+    pub fn player_may_ever_rush_population(&self, p: PlayerId) -> bool {
+        let d = self.d;
+        let (alignment, team) = (self.players[p].alignment, self.players[p].team);
+        d.civics.iter().any(|i| {
+            d.hurries.keys().any(|h| i.hurry[h] && d.hurries[h].production_per_population > 0)
+                && i.block_alignment.is_none_or(|a| alignment != Some(a))
+                && i.prereq_alignment.is_none_or(|a| alignment == Some(a))
+                && i.tech_prereq.is_none_or(|t| self.team_is_has_tech(team, Some(t)) || self.player_can_ever_research(p, t))
+        })
     }
     pub fn city_specialty_draft_ready(&self, c: CityId) -> bool {
         self.city_has_specialty(c, DRAFT) && self.game_turn() - self.cities[c].specialty_draft_turn >= self.specialty_draft_turns()

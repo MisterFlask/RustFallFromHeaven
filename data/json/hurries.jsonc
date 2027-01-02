@@ -7,7 +7,7 @@
   {
     "type": "HURRY_POPULATION",
     "description": "TXT_KEY_HURRY_POPULATION",
-    "production_per_population": 30,
+    "production_per_population": 45,
     "anger": true,
     "button": "Art/Interface/MainScreen/CityScreen/hurry_slavery.dds"
   },
