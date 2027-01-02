@@ -167,7 +167,7 @@ fn prophecy_line(g: &Game, p: PlayerId, i: usize, end: DoomState) -> Option<Stri
     }
     let (now, name) = (g.player_prophecies(p), names::display(g.d, g.d.t::<KeywordType>(PROPHECY_KEYWORD)));
     let before = if now > 0 { format!(" (now {now:+})") } else { String::new() };
-    Some(format!("[COLOR_CIV_RULE]The Order: {name}, {:+}[ICON_HAPPY] in all your cities{before}, and a unit of the squad becomes a Hero.[COLOR_REVERT]", now + 1))
+    Some(format!("[COLOR_CIV_RULE]The Order: {name}, {:+}[ICON_HAPPY] in all your cities{before}.\nThe unit with the most XP in the squad that restores the seal, other than Heroes, becomes a Hero.[COLOR_REVERT]", now + 1))
 }
 
 /// The keyword of [`prophecy_line`].
@@ -378,11 +378,11 @@ mod tests {
         g.players[p].state_religion_count = 1;
         g.player_set_last_state_religion(p, Some(g.d.t::<ReligionType>(ffh_core::deck::doom::PROPHECY_RELIGION)));
         let text = reward_lines(&g, p, i, DoomState::Cleansed).unwrap();
-        assert!(text.contains("The Order: Prophesied Heroes, +1[ICON_HAPPY] in all your cities, and"), "{text}");
+        assert!(text.contains("The Order: Prophesied Heroes, +1[ICON_HAPPY] in all your cities.\nThe unit with the most XP in the squad"), "{text}");
         let other = g.doom.slots.iter().rposition(|s| s.ordinary()).unwrap();
         (g.doom.slots[other].prophesied, g.doom.slots[other].by) = (true, Some(p));
         let text = reward_lines(&g, p, i, DoomState::Cleansed).unwrap();
-        assert!(text.contains("+2[ICON_HAPPY] in all your cities (now +1), and"), "{text}");
+        assert!(text.contains("+2[ICON_HAPPY] in all your cities (now +1).\nThe unit"), "{text}");
         assert!(!reward_lines(&g, p, i, DoomState::Failed).unwrap_or_default().contains("The Order"));
     }
 }

@@ -203,7 +203,8 @@ pub fn effects(d: &GameData, r: ReligionType) -> String {
     }
     if d.ty::<ReligionType>("RELIGION_THE_ORDER") == Some(r) {
         line(&mut b, "[ICON_BULLET]Infernal cities lose it each turn".to_string());
-        line(&mut b, "[ICON_BULLET]With it as state religion: restoring a seal gives you [KW=KEYWORD_PROPHESIED_HEROES]Prophesied Heroes[\\KW]; breaking one gives you no research".to_string());
+        line(&mut b, "[ICON_BULLET]With it as state religion, restoring a seal gives you [KW=KEYWORD_PROPHESIED_HEROES]Prophesied Heroes[\\KW], and the unit with the most XP in the squad that restores it, other than Heroes, becomes a [LINK=PROMOTION_HERO]Hero[\\LINK]".to_string());
+        line(&mut b, "[ICON_BULLET]With it as state religion, breaking a seal gives you no research".to_string());
     }
 
     // Its heroes (Better AI's `getReligionHero1/2`), then what requires it.

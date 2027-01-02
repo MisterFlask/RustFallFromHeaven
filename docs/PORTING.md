@@ -161,8 +161,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   on top of the other gains is a reading of the request.
 - **Prophesied Heroes** (the owner's design, 2027-01-02; save format 140; docs/ARMAGEDDON_EVENTS.md, "Prophesied
   Heroes"). Who restores a seal with the Order as state religion gains this trait while it keeps the Order: +1
-  happiness in all its cities for each seal it restored so (up to 8), Demon Slaying for all its combat units, and the
-  most experienced unit of each squad that restored one becomes a Hero. It gets no research for a seal it breaks.
+  happiness in all its cities for each seal it restored so (up to 8), and Demon Slaying for all its combat units. Beside
+  the trait, the most experienced unit of the squad becomes a Hero at each such seal. It gets no research for a seal it breaks.
   No leader has the trait, and the Adaptive and Insane traits cannot pick it.
 - **A seal restored by a kill in battle is the victor's** (a fix, 2027-01-02). A Horseman, the Alpha, Sariel, or the
   Avatar killed in a battle restored the seal for nobody: no research, no golden age for the Elohim. The killer was

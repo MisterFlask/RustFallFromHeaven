@@ -115,11 +115,12 @@ demons come for everyone.
 - **+1 happiness in all its cities** for each seal it restored so: levels 1 to 8.
 - **All its combat units have Demon Slaying**: those it has when the trait comes (default), and every new one of any
   unit combat.
-- **For each seal, the most experienced of the squad that restored it becomes a Hero.** Heroes are passed over
+- The trait stops while another religion, or none, is the state religion, and comes back with the Order (default).
+  Units keep their Demon Slaying.
+- **For each seal, the most experienced of the squad that restored it becomes a Hero**, there and then. It is a reward
+  for the restoring and no part of the trait, whose text leaves it out (the owner, 2027-01-02). Heroes are passed over
   (default). At the site the squad is the one of the unit that did it; by the kill, who survived the battle. A
   kill outside a battle (a spell) makes none.
-- The trait stops while another religion, or none, is the state religion, and comes back with the Order (default).
-  Heroes stay Heroes, and units keep their Demon Slaying.
 - A follower of the Order gets **no research for a seal it breaks** (default). The Elohim keep their golden age
   beside all this.
 
